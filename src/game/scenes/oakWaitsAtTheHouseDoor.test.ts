@@ -79,6 +79,7 @@ function atTheBoltholeDoor() {
     },
     oakToHisShore: () => events.push("Oak to his lab's cloud"),
     lookAtTheCloud: () => false,
+    hearFirstWords: () => undefined,
   });
   return { scene: scene as unknown as Driven, said, stamped, events, oak };
 }

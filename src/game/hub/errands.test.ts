@@ -644,7 +644,8 @@ describe('errands', () => {
     expect(clampErrandRecords(undefined)).toEqual([]);
     expect(
       clampErrandRecords([
-        { id: 'brocks-crate', status: 'started', found: 2, lossesHeard: 9 },
+        { id: 'brocks-crate', status: 'started', found: 2, lossesHeard: 9, told: 'yes' },
+        { id: 'gold-teeth', status: 'started', found: 0, lossesHeard: 0, told: true },
         { id: 'brocks-crate', status: 'completed', found: 0, lossesHeard: 0 },
         { id: 'nobody', status: 'started', found: 0, lossesHeard: 0 },
         { id: 'old-amber', status: 'lost', found: 0, lossesHeard: 0 },
@@ -653,6 +654,7 @@ describe('errands', () => {
       ]),
     ).toEqual([
       { id: 'brocks-crate', status: 'started', found: 2, lossesHeard: 2 },
+      { id: 'gold-teeth', status: 'started', found: 0, lossesHeard: 0, told: true },
       { id: 'oaks-parcel', status: 'completed', found: 0, lossesHeard: 0 },
     ]);
   });
