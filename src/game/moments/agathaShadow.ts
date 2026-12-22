@@ -121,11 +121,15 @@ export function agathaEntrance(kit: EntranceKit): Entrance {
   const behind = beside(long + 12, 13);
   const beyond = beside(long + 20, 9);
   const [looks, grins] = [shade(false), shade(true)];
-  const edges = Uint8Array.from({ length: width * height }, (_, at) => {
-    const [x, y] = [at % width, Math.floor(at / width)];
-    const off = Math.hypot((x - width / 2) / Math.min(width, height * 1.7), (y - height * 0.52) / height) * 2;
-    return Math.round(unit((off - 0.24) / 0.7) * 200 + DITHER[(y & 3) * 4 + (x & 3)] * 20);
-  });
+  // How dark each speck of the screen gets, 0 to 220, most at its corners.
+  const edges = new Uint8Array(width * height);
+  const acrossX = Float64Array.from({ length: width }, (_, x) => (((x - width / 2) / Math.min(width, height * 1.7)) * 2) ** 2);
+  for (let y = 0, at = 0; y < height; y += 1) {
+    const down = (((y - height * 0.52) / height) * 2) ** 2;
+    for (let x = 0; x < width; x += 1, at += 1) {
+      edges[at] = Math.round(unit((Math.sqrt(acrossX[x] + down) - 0.24) / 0.7) * 200 + DITHER[(y & 3) * 4 + (x & 3)] * 20);
+    }
+  }
   /** How far something is up out of the ground, its first rows first. */
   const risen = (picture: Inked, share: number): Inked | null => {
     const rows = Math.ceil(picture.height * unit(share));
