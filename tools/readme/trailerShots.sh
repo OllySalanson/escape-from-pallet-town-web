@@ -1,5 +1,5 @@
-# Films the front page's trailer's shots of the running game (`trailer.mts` cuts them,
-# and draws the story's own films itself). On GitHub's machines, from the branch:
+# Films the front page's shots of the running game (`trailer.mts` cuts the trailer and the
+# two pictures out of them, and draws the story's own films itself). On GitHub's machines, from the branch:
 #
 #   node tools/playtest/filmOnline.mjs tools/readme/trailerShots.sh <shots>
 #
@@ -14,7 +14,7 @@ shot() {
 }
 TEAM=eevee:10,psyduck:11,pidgey:9 MISSIONS=5 WAITS=1500 LASTS=8100 shot dive &
 { shot chase; LASTS=9000 shot chasedOut; } &
-TEAM=psyduck,eevee MISSIONS=5 shot rideHome &
+{ TEAM=psyduck,eevee MISSIONS=5 shot rideHome; shot ember; shot streetWakes; } &
 wait
 tail -n 3 "$FILM_OUT"/*.log
 ls -la "$FILM_OUT"
