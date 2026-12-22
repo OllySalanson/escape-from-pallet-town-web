@@ -245,6 +245,8 @@ export interface PackHunter {
   comingUntilMs?: number;
   /** Come for you in sight: its "!" is held until your first step, and `HUNTER_IN_SIGHT_SET_OFF_MS` on, then it runs (`comeFor`'s `sight`). */
   holdsTillYouMove?: boolean;
+  /** How long after that first step it runs, where that is not `HUNTER_IN_SIGHT_SET_OFF_MS` (`ChaseShape.setsOffMs`). */
+  setsOffMs?: number;
 }
 
 /** The tiles wholly on the player's screen, edges included: where a hunter that comes in sight may stand. */
@@ -271,6 +273,19 @@ export type PackEvent =
   /** It heard a fight and is coming to look (`heardFight`). */
   | { readonly kind: 'heard'; readonly hunter: PackHunter };
 
+/** Where a hunter that comes for you starts, and how soon it runs (`comeFor`). */
+export interface ChaseShape {
+  /** On the far side of you from the ways out, or level with you, off to one side. Never between you and them. */
+  readonly from: 'behind' | 'beside';
+  /** Whether it comes on to your screen and holds its "!" until your first step, or starts out of sight. */
+  readonly inSight: boolean;
+  /** How far off, in your steps. */
+  readonly least: number;
+  readonly most: number;
+  /** How long after your first step it runs, or after it came where it is out of sight. */
+  readonly setsOffMs: number;
+}
+
 /** What the pack reads of the world on a frame. Indexes are `y * width + x`. */
 export interface PackWorld {
   readonly width: number;
@@ -294,6 +309,49 @@ export interface PackWorld {
 }
 
 const UNREACHED = -1;
+
+/** Steps of the walk home a hunter from beside you is beside of. */
+const HOMEWARD_STEPS = 6;
+/** Less than any tile's worth: what puts one nearer home than you behind every other. */
+const BETWEEN_YOU_AND_HOME = -1_000;
+
+/**
+ * How well a tile suits a hunter that comes for you, the most the best: the
+ * walk from it to the nearest way out, so that the run home is away from it, or
+ * for one from beside you (`ChaseShape.from`) how square on it is to the way
+ * you will run. `out` is the walk to the nearest way out from every tile.
+ */
+function suitsTheChase(world: PackWorld, out: Int32Array | null, from: ChaseShape['from'] = 'behind'): (tile: GridPosition, steps: number) => number {
+  // Off every way out (a pocket the exits do not reach) is the furthest of all.
+  const walkFrom = (tile: GridPosition): number => {
+    const walk = out?.[tile.y * world.width + tile.x] ?? UNREACHED;
+    return walk < 0 ? Number.MAX_SAFE_INTEGER : walk;
+  };
+  if (!out) {
+    return (_tile, steps) => steps;
+  }
+  if (from === 'behind') {
+    return walkFrom;
+  }
+  const yours = walkFrom(world.player);
+  let ahead = world.player;
+  for (let step = 0; step < HOMEWARD_STEPS; step += 1) {
+    const here = walkFrom(ahead);
+    const next = Object.values(DIRECTION_DELTAS)
+      .map(({ x, y }) => ({ x: ahead.x + x, y: ahead.y + y }))
+      .find((tile) => tile.x >= 0 && tile.y >= 0 && tile.x < world.width && tile.y < world.height && walkFrom(tile) < here);
+    if (!next) {
+      break;
+    }
+    ahead = next;
+  }
+  const home = { x: ahead.x - world.player.x, y: ahead.y - world.player.y };
+  return (tile) => {
+    const to = { x: tile.x - world.player.x, y: tile.y - world.player.y };
+    const squareOn = Math.abs(home.x * to.y - home.y * to.x) / (Math.hypot(home.x, home.y) * Math.hypot(to.x, to.y) || 1);
+    return walkFrom(tile) < yours ? BETWEEN_YOU_AND_HOME + squareOn : squareOn;
+  };
+}
 
 export const isTouching = (a: GridPosition, b: GridPosition): boolean =>
   Math.abs(a.x - b.x) + Math.abs(a.y - b.y) <= 1;
@@ -935,8 +993,10 @@ export class HunterPack {
    * same for a quick player and a slow one, so a walk to the ride keeps it
    * behind, and every stop on the way is what lets it close. Out of sight as
    * before where no tile on screen will do.
+   *
+   * `shape` is the one chase out of several it is to be (`world/liftChase.ts`).
    */
-  comeFor(world: PackWorld, ways: readonly GridPosition[], headStartMs = 0, sight?: PackSight): PackEvent[] {
+  comeFor(world: PackWorld, ways: readonly GridPosition[], headStartMs = 0, sight?: PackSight, shape?: ChaseShape): PackEvent[] {
     if (this.hunters.some((hunter) => isAbroad(hunter) && isAfterYou(hunter))) {
       return [];
     }
@@ -950,13 +1010,13 @@ export class HunterPack {
     if (!hunter) {
       return [];
     }
-    return this.comesOn(hunter, world, ways, headStartMs, sight) ? [{ kind: 'noticed', hunter }] : [];
+    return this.comesOn(hunter, world, ways, headStartMs, sight, shape) ? [{ kind: 'noticed', hunter }] : [];
   }
 
   /** `comeFor`'s one hunter stood where it comes from, on its "!". Answers whether there was anywhere to stand it. */
-  private comesOn(hunter: PackHunter, world: PackWorld, ways: readonly GridPosition[], headStartMs: number, sight?: PackSight): boolean {
-    const inSight = sight ? this.comingInSight(world, ways, sight) : null;
-    const tile = inSight ?? this.comingFrom(world, ways);
+  private comesOn(hunter: PackHunter, world: PackWorld, ways: readonly GridPosition[], headStartMs: number, sight?: PackSight, shape?: ChaseShape): boolean {
+    const inSight = sight ? this.comingInSight(world, ways, sight, shape) : null;
+    const tile = inSight ?? this.comingFrom(world, ways, shape && !shape.inSight ? shape.most : COME_FOR_MOST_STEPS, shape);
     if (!tile) {
       return false;
     }
@@ -979,6 +1039,7 @@ export class HunterPack {
       path: [],
       facing: directionTowards(tile, world.player, hunter.facing),
       holdsTillYouMove: inSight !== null,
+      setsOffMs: inSight === null ? undefined : shape?.setsOffMs,
     });
     return true;
   }
@@ -990,15 +1051,16 @@ export class HunterPack {
    * nearest way out, as `comingFrom` chooses, then the furthest off. Null
    * where no tile on screen will do.
    */
-  private comingInSight(world: PackWorld, ways: readonly GridPosition[], sight: PackSight): GridPosition | null {
-    const out = ways.length > 0 ? this.walksToNearest(world, ways) : null;
+  private comingInSight(world: PackWorld, ways: readonly GridPosition[], sight: PackSight, shape?: ChaseShape): GridPosition | null {
+    const { least, most } = shape?.inSight ? shape : { least: COME_IN_SIGHT_LEAST_STEPS, most: COME_IN_SIGHT_MOST_STEPS };
+    const suits = suitsTheChase(world, ways.length > 0 ? this.walksToNearest(world, ways) : null, shape?.from);
     const start = world.player.y * world.width + world.player.x;
     const seen = new Set<number>([start]);
     let frontier = [start];
     let found: GridPosition | null = null;
     let foundFar = Number.NEGATIVE_INFINITY;
     let foundOff = Number.NEGATIVE_INFINITY;
-    for (let steps = 1; steps <= COME_IN_SIGHT_MOST_STEPS && frontier.length > 0; steps += 1) {
+    for (let steps = 1; steps <= most && frontier.length > 0; steps += 1) {
       const next: number[] = [];
       for (const index of frontier) {
         const x = index % world.width;
@@ -1015,7 +1077,7 @@ export class HunterPack {
           seen.add(neighbour);
           next.push(neighbour);
           if (
-            steps < COME_IN_SIGHT_LEAST_STEPS ||
+            steps < least ||
             tile.x < sight.left ||
             tile.x > sight.right ||
             tile.y < sight.top ||
@@ -1025,7 +1087,7 @@ export class HunterPack {
           ) {
             continue;
           }
-          const far = out ? (out[neighbour] < 0 ? Number.MAX_SAFE_INTEGER : out[neighbour]) : steps;
+          const far = suits(tile, steps);
           const off = Math.hypot(tile.x - world.player.x, tile.y - world.player.y);
           if (far > foundFar || (far === foundFar && off > foundOff)) {
             found = tile;
@@ -1049,8 +1111,9 @@ export class HunterPack {
    * the walk than the player is can never be on their shortest way out. Null
    * where the player is too hemmed in to have one yet.
    */
-  private comingFrom(world: PackWorld, ways: readonly GridPosition[], most: number = COME_FOR_MOST_STEPS): GridPosition | null {
-    const out = ways.length > 0 ? this.walksToNearest(world, ways) : null;
+  private comingFrom(world: PackWorld, ways: readonly GridPosition[], most: number = COME_FOR_MOST_STEPS, shape?: ChaseShape): GridPosition | null {
+    const suits = suitsTheChase(world, ways.length > 0 ? this.walksToNearest(world, ways) : null, shape?.from);
+    const least = shape && !shape.inSight ? shape.least : COME_FOR_LEAST_STEPS;
     const start = world.player.y * world.width + world.player.x;
     const seen = new Set<number>([start]);
     let frontier = [start];
@@ -1076,11 +1139,10 @@ export class HunterPack {
           }
           seen.add(neighbour);
           next.push(neighbour);
-          if (steps < COME_FOR_LEAST_STEPS || Math.hypot(tile.x - world.player.x, tile.y - world.player.y) < HUNTER_ARRIVAL_CLEARANCE) {
+          if (steps < least || Math.hypot(tile.x - world.player.x, tile.y - world.player.y) < HUNTER_ARRIVAL_CLEARANCE) {
             continue;
           }
-          // Off every way out (a pocket the exits do not reach) is the furthest of all.
-          const far = out ? (out[neighbour] < 0 ? Number.MAX_SAFE_INTEGER : out[neighbour]) : steps;
+          const far = suits(tile, steps);
           if (far > foundFar) {
             found = tile;
             foundFar = far;
@@ -1286,7 +1348,7 @@ export class HunterPack {
       if (hunter.holdsTillYouMove && (hunter.mode !== 'alerted' || world.playerMoving)) {
         hunter.holdsTillYouMove = false;
         if (hunter.mode === 'alerted') {
-          hunter.timerMs = Math.min(hunter.timerMs, HUNTER_IN_SIGHT_SET_OFF_MS);
+          hunter.timerMs = Math.min(hunter.timerMs, hunter.setsOffMs ?? HUNTER_IN_SIGHT_SET_OFF_MS);
         }
       }
       if (hunter.timerMs > 0) {

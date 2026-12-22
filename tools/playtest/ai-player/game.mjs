@@ -198,6 +198,7 @@ export function createHands(page) {
       if (route === null) return { ok: false, steps, note: `no way to ${what} from ${here.tile.x},${here.tile.y}` };
       if (route.length === 0) return arrive({ ok: true, steps, note: `at ${what}` });
       for (const key of route) {
+        if (steps >= maxSteps) break;
         const before = here.tile;
         await press(key, FRAMES_PER_STEP - 1);
         screen = await settle(60);
