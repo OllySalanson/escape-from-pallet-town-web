@@ -80,7 +80,7 @@ function inHisRoom(stock: Readonly<Record<string, number>>) {
   (scene.openBillsShop as () => void).call(scene);
   return { ...launched[0], scene, launched, pause, goTo, favour, openHub, saveManager, closes: () => resumed.splice(0).forEach((then) => then()) };
 }
-const POTION = { itemId: 'potion', quantity: 1 };
+const POTION = { itemId: 'potion', quantity: 1 } as const;
 
 describe("BILL'S shop, over his room", () => {
   it('waits under it, with the pack the player wears on his counter', () => {

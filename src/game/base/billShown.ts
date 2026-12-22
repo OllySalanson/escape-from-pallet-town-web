@@ -63,9 +63,10 @@ export function billShown(counter: TraderCounter): BillShown {
       };
     }
     const deal = good.kind === 'barter' ? TRADER_BARTERS.find(({ id }) => id === good.barterId) : undefined;
-    const gives = deal ? deal.gives : { itemId: common.id, quantity: 1 };
-    const item = getItemById(gives.itemId);
-    const price = good.kind === 'stock' ? TRADER_STOCK.find(({ itemId }) => itemId === good.itemId)?.price : undefined;
+    const stocked = good.kind === 'stock' ? TRADER_STOCK.find(({ itemId }) => itemId === good.itemId) : undefined;
+    const gives = deal?.gives ?? (stocked ? { itemId: stocked.itemId, quantity: 1 } : undefined);
+    const item = gives && getItemById(gives.itemId);
+    const price = stocked?.price;
     const parts = (deal?.takes ?? []).map(({ itemId, quantity }) => ({ itemId, quantity, held: Math.min(quantity, counter.stash.itemCount(itemId)) }));
     const asked = parts.reduce((sum, { quantity }) => sum + quantity, 0);
     return {
