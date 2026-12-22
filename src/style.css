@@ -158,6 +158,24 @@ body {
   }
 }
 /* RESCUE's torches: along the strip of the hall's own flames. */
+@keyframes learn-floats {
+  to {
+    translate: 0 calc(var(--u) * -1);
+  }
+}
+
+@keyframes learn-shines {
+  to {
+    background-position: 100% 0;
+  }
+}
+
+@keyframes learn-trembles {
+  to {
+    translate: var(--u) 0;
+  }
+}
+
 @keyframes rescue-burns {
   to {
     background-position-x: calc(var(--u) * -11 * var(--frames));
@@ -9309,11 +9327,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   position: absolute;
   pointer-events: none;
 }
-.pixel-ui .kit-room .learn-bubble,
-.menu-drag-ghost > .learn-bubble {
-  image-rendering: pixelated;
-}
 .pixel-ui .kit-room .learn-bubble {
+  image-rendering: pixelated;
   left: 0;
   top: 0;
   width: 100%;
@@ -9328,11 +9343,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 .pixel-ui .kit-room .learn-move:nth-child(3n) > :is(.learn-bubble, .learn-shine) {
   animation-delay: -0.9s;
-}
-@keyframes learn-floats {
-  to {
-    translate: 0 calc(var(--u) * -1);
-  }
 }
 .pixel-ui .kit-room .learn-move > span {
   left: 50%;
@@ -9360,11 +9370,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   display: block;
   animation: learn-shines 0.9s steps(2, jump-none) infinite;
 }
-@keyframes learn-shines {
-  to {
-    background-position: 100% 0;
-  }
-}
 /* The one on its way out has gone grey, and trembles. */
 .pixel-ui .kit-room .learn-move.is-leaving > .learn-bubble {
   filter: grayscale(1) brightness(0.86);
@@ -9372,11 +9377,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 .pixel-ui .kit-room .learn-move.is-leaving > span {
   color: #c8bfae;
-}
-@keyframes learn-trembles {
-  to {
-    translate: var(--u) 0;
-  }
 }
 /* A mouse carrying the new one: what it is held over grows its corners. */
 .pixel-ui .kit-room .learn-move.is-drag-source > * {

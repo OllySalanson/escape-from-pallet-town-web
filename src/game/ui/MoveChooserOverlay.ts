@@ -128,6 +128,8 @@ class MoveChooserRoom {
   private endPoof: (() => void) | undefined;
   private showing: { readonly move: MoveBase; readonly spot: MoveSpot; at: number; lands: boolean; quiet: boolean } | undefined;
   private burst: { readonly spot: MoveSpot; readonly at: number } | undefined;
+  /** What is to happen, and when: all on the one clock the pictures are drawn by. */
+  private beats: readonly { readonly at: number; readonly run: () => void }[] = [];
   private frame: number | undefined;
 
   public constructor(scene: Phaser.Scene, view: MoveChooserView, onChoice: (choice: MoveChoice) => void, { ground }: MoveChooserPlace) {
@@ -341,6 +343,7 @@ class MoveChooserRoom {
       this.frame = undefined;
     }
     this.showing = undefined;
+    this.beats = [];
     this.drag.forget();
     this.stage.takePhone(false);
   }
@@ -381,18 +384,28 @@ class MoveChooserRoom {
     }
     const { move } = shownAt(this.view, this.state.swapped, spot);
     this.showing = { move, spot, at: performance.now() + (quiet ? 260 : 40), lands: false, quiet };
-    this.frame ??= requestAnimationFrame(() => this.draw());
+    this.keepDrawing();
+  }
+
+  private keepDrawing(): void {
+    this.frame ??= requestAnimationFrame(() => {
+      this.frame = undefined;
+      this.keepDrawing();
+      this.draw();
+    });
   }
 
   private draw(): void {
-    this.frame = requestAnimationFrame(() => this.draw());
+    const now = performance.now();
+    const due = this.beats.filter(({ at }) => at <= now);
+    this.beats = this.beats.filter(({ at }) => at > now);
+    due.forEach(({ run }) => run());
     const { room, showing, burst } = this;
     const air = this.overlay.root.querySelector<HTMLCanvasElement>('.learn-air')?.getContext('2d');
     if (!room || !air) {
       return;
     }
     air.clearRect(0, 0, room.width, room.height);
-    const now = performance.now();
     const put = (bits: readonly SignBit[], from: { readonly x: number; readonly y: number }): void =>
       bits.forEach(({ rows, x, y, flipX, flipY }) => {
         const piece = pieceOf(rows);
@@ -464,8 +477,9 @@ class MoveChooserRoom {
     const unit = this.room?.unit ?? 2;
     root.classList.add('is-over');
     this.showing = undefined;
-    const waits = new Set<ReturnType<typeof setTimeout>>();
-    const after = (ms: number, what: () => void): void => void waits.add(setTimeout(what, ms));
+    const from = performance.now();
+    const beats: { at: number; run: () => void }[] = [];
+    const after = (ms: number, run: () => void): void => void beats.push({ at: from + ms, run });
     const leaving = root.querySelector<HTMLElement>('[data-incoming]');
     for (const [index, ms] of POOF.shakes.entries()) {
       after(ms, () => {
@@ -486,12 +500,10 @@ class MoveChooserRoom {
         [0, -4, -7, -8, -7, -4, 0, -3, -4, -3, 0].map((y) => ({ translate: `0 ${y * unit}px`, easing: 'steps(1, end)' })),
         { duration: 360 },
       ));
-    const over = (): void => {
-      waits.forEach(clearTimeout);
-      this.finish(choice);
-    };
-    this.endPoof = over;
-    after(POOF.over, over);
+    this.endPoof = () => this.finish(choice);
+    after(POOF.over, this.endPoof);
+    this.beats = beats;
+    this.keepDrawing();
   }
 }
 

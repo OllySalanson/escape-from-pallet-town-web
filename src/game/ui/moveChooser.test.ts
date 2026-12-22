@@ -24,7 +24,7 @@ describe('four moves and a fifth', () => {
     expect(markup.match(/data-forget="/g)).toHaveLength(4);
     expect(markup.match(/data-incoming/g)).toHaveLength(1);
     expect(markup).toContain('pokemon/front/4.png');
-    const said = words(markup.slice(0, markup.indexOf('<section')));
+    const said = words(markup.slice(0, markup.indexOf('<section')).replace(/<span aria-hidden="true">.<\/span>/, ''));
     expect(said).toBe(['WATER GUN', ...view.pokemon.moves.map((move) => move.base.name.toUpperCase())].sort((a, b) => said.indexOf(a) - said.indexOf(b)).join(' '));
     // No page of paper, no heading and no way out but the big button.
     expect(markup).not.toMatch(/px-window|px-title|kit-sign|kit-close|px-row/);

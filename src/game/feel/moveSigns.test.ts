@@ -45,7 +45,8 @@ describe('a move done to be looked at', () => {
   const to = { x: -76, y: -40 };
   it('is in the air on the way there, and over a moment after', () => {
     for (const [name, move] of MOVES) {
-      const seen = [0.3, 0.5, 0.7, 0.9].some((share) => shownBits(move, SHOWN_LANDS_MS * share, to).length > 0);
+      // What is sipped comes back from there, so it is only seen once it has landed.
+      const seen = [0.3, 0.5, 0.7, 0.9, 1.2, 1.5].some((share) => shownBits(move, SHOWN_LANDS_MS * share, to).length > 0);
       expect(seen, name).toBe(true);
       expect(shownBits(move, 5000, to), name).toEqual([]);
       expect(shownBits(move, -1, to), name).toEqual([]);

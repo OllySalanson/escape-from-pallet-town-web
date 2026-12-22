@@ -84,7 +84,7 @@ const BY_LOOK: Readonly<Record<MoveLook, readonly SignBit[]>> = {
   sting: [bit('needle', -2, -6), bit('needle', 3, 1), bit('venomBig', -6, 7), bit('venom', 6, 8)],
   gust: [bit(GUST, 0, -7), bit(EDDY, 1, 0), bit(GUST, -1, 7)],
   // Flung up and to the right, spreading as it goes.
-  sand: Array.from({ length: 20 }, (_grain, at) => bit('grain', -10 + (at % 5) * 5 + (at % 3), 7 - (at % 5) * 1.5 - ((at * 7) % 11) * (0.4 + (at % 5) * 0.2), at % 2)),
+  sand: Array.from({ length: 20 }, (_grain, at) => bit('grain', -10 + (at % 5) * 5 + (at % 3), 7 - (at % 5) * 1.5 - ((at * 7) % 11) * (0.4 + (at % 5) * 0.2), at % 2)).filter(({ x, y }) => Math.hypot(x, y) < 14),
   thread: Array.from({ length: 15 }, (_link, at) => bit(THREAD, at * 1.7 - 12, Math.round(Math.sin(at / 1.6) * 6))),
   spark: [bit('bolt'), bit('spark', -9, 1), bit('spark', 9, -1, 1)],
   voice: [bit(VOICE, -7, 0), bit(VOICE, 0, 0), bit(VOICE, 7, 0)],

@@ -12,9 +12,11 @@
 //
 // `--machine` is a disc read in the raid's own bag instead of a level.
 // `--before` only photographs a build from before 22 Dec 2026, a page of rows.
+// `--moves` films it instead, 40ms to a picture on a clock of its own: the new
+// one shown, an old one shown, the two changed about, and 1, 2, and... poof.
 //
 //   node tools/playtest/learnAMove.mjs <test-mode build url> <out dir>
-//     [--window=WxH | --device=portrait|small|landscape] [--machine] [--before]
+//     [--window=WxH | --device=portrait|small|landscape] [--machine] [--before | --moves]
 import { mkdirSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
@@ -27,10 +29,12 @@ const phone = DEVICES[option('device')];
 const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? '1280x720').split('x').map(Number);
 const machine = args.includes('--machine');
 const before = args.includes('--before');
+const filming = args.includes('--moves');
 mkdirSync(out, { recursive: true });
 
 const url = new URL(base);
 url.searchParams.set('testmode', 'pixels');
+if (filming) url.searchParams.set('menumotion', '1');
 const SLOW_MS = 60_000;
 const DISC = 'tm13-ice-beam';
 const browser = await launchBrowser({ window: { width, height } });
@@ -60,7 +64,7 @@ const tap = async (selector, settle = 450) => {
 let shots = 0;
 const shot = async (name) => {
   shots += 1;
-  await page.screenshot(`${out}/${String(shots).padStart(2, '0')}-${name}.png`);
+  await page.screenshot(`${out}/${String(shots).padStart(filming ? 3 : 2, '0')}-${name}.png`);
 };
 let failed = false;
 const check = (ok, what, detail = '') => {
@@ -122,6 +126,47 @@ const lookAt = async (index) => {
 };
 /** The big button along the foot, by finger or by key. */
 const big = async (deed) => (phone ? tap(`[data-hand="${deed}"]`, 600) : press('Enter', 600));
+
+/** The page's clock in our hands: what is drawn by it and what the browser moves by itself, both on by as much. */
+const HOLD_THE_CLOCK = `(() => {
+  let at = performance.now();
+  performance.now = () => at;
+  window.__step = (ms) => {
+    at += ms;
+    for (const each of document.getAnimations()) {
+      if (each.playState !== 'paused') { each.pause(); each.currentTime ??= 0; }
+      const ends = each.effect.getComputedTiming().endTime;
+      const next = Number(each.currentTime) + ms;
+      if (next >= ends) each.finish();
+      else each.currentTime = next;
+    }
+    return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))));
+  };
+})()`;
+
+async function film() {
+  const STEP_MS = 40;
+  const run = async (ms) => {
+    for (let at = 0; at < ms; at += STEP_MS) {
+      await page.evaluate(`window.__step(${STEP_MS})`);
+      await shot('film');
+    }
+  };
+  const go = async (key, selector) => {
+    if (phone) await tap(selector, 60);
+    else await press(key, 60);
+  };
+  await page.evaluate(HOLD_THE_CLOCK);
+  await run(1200);
+  await go('ArrowLeft', spot(0));
+  await run(1200);
+  await go('ArrowRight', spot(1));
+  await run(1000);
+  await go('Enter', '[data-hand="swap"]');
+  await run(1200);
+  await go('Enter', '[data-hand="forget"]');
+  await run(1200);
+}
 
 /** The question as it is now, all the way to the answer. */
 async function answer() {
@@ -249,6 +294,8 @@ try {
     await page.evaluate(`document.querySelector('[data-forget-confirm]').click()`);
     await sleep(600);
     await shot('after');
+  } else if (filming) {
+    await film();
   } else {
     await answer();
   }
