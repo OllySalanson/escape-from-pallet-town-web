@@ -279,7 +279,7 @@ const CORDON_LEDGER: RaidContract = {
     },
   ],
   reward: {
-    summary: 'THE LOCKER grows a column: more of what you carry comes home from every raid, even a lost one.',
+    summary: 'RESCUE grows a column: more of what you carry comes home from every raid, even a lost one.',
     items: [],
     secureItemStack: true,
   },

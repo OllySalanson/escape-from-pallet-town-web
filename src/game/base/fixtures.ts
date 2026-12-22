@@ -121,7 +121,7 @@ export const BASE_FIXTURES: readonly BaseFixture[] = [
   },
   {
     upgradeId: 'secure-locker-2',
-    name: 'THE SECOND LOCKER',
+    name: 'RESCUE II',
     note: 'A second door, and room behind it',
     props: [{ name: 'cellarDoors', x: 31, y: 39 }],
     at: { x: 31, y: 39 },
