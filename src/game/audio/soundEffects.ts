@@ -20,8 +20,11 @@
  * `hall` is THE RAID ARENA's own big noises, the crowd and the wind of a fall: on
  * `world` a partner's chirp cut a raid's groan off a tenth of a second in. A
  * film's long ones are on it for the same reason.
+ *
+ * `heart` is the player's own while a hunter is close: under everything else,
+ * cutting nothing and cut by nothing, or a chase would drop a beat at every step.
  */
-export type SoundChannel = 'ui' | 'world' | 'hall' | 'battle' | 'alert' | 'fanfare' | 'cry';
+export type SoundChannel = 'ui' | 'world' | 'hall' | 'heart' | 'battle' | 'alert' | 'fanfare' | 'cry';
 
 export type SoundWave = 'square' | 'triangle' | 'sawtooth' | 'noise';
 
@@ -662,6 +665,12 @@ export const SOUND_EFFECTS = {
     channel: 'alert',
     moment: 'The hunter closes to within a few tiles',
     tones: [tri(82, 0.09, 0.09), tri(82, 0.12, 0.075, 0.14)],
+  },
+  heartbeat: {
+    channel: 'heart',
+    moment: "The player's heart while a hunter is close: faster and louder the nearer it is",
+    // Two soft knocks, the second lower. The noise is what a phone's speaker has to say it with.
+    tones: [tri(110, 0.07, 0.1), noise(260, 0.05, 0.07), tri(87, 0.1, 0.09, 0.15), noise(200, 0.07, 0.05, 0.15)],
   },
   hunterSnag: {
     channel: 'world',

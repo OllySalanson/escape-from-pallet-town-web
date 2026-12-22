@@ -353,6 +353,8 @@ import { CRATE_OPEN_MS, PICK_TURNS_MS, PRICE_SHOWN_MS, REACTION_MS, knockedClock
 import { MapScreen, chartOfMap, warmChart } from '../ui/MapScreen';
 import { PanelLean, type SidePanelView } from '../ui/sidePanel';
 import { HunterEdgeGlow } from '../ui/HunterEdgeGlow';
+import { DangerDark } from '../ui/DangerDark';
+import { DANGER_HEART, Heart } from '../feel/heartbeat';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { LANDING_DROP, landingDrop, partnerDustAt } from '../feel/landingDrop';
 import { RainOverlay } from '../ui/rainOverlay';
@@ -1873,6 +1875,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private hunterArrived: { readonly atMs: number; readonly returning: boolean } | null = null;
   /** The red rim round the screen while the hunter is on the player's tail. */
   private hunterGlow: HunterEdgeGlow | undefined;
+  /** The heart a close hunter sets going, and the dark it beats at the screen's edge (`feel/heartbeat.ts`). */
+  private heart = new Heart();
+  private dangerDark: DangerDark | undefined;
+  private heartAtMs = 0;
   /**
    * The way the hunter last walked. Scene state rather than hunter state: it
    * is how the figure is drawn, and after a battle it starts facing down again
@@ -7755,6 +7761,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
     this.raidHud = new RaidHud(this);
     this.hunterGlow = new HunterEdgeGlow(this);
+    this.dangerDark = new DangerDark(this);
+    this.heart = new Heart();
+    this.heartAtMs = this.time.now;
     this.searchPanel = new SearchPanel(this);
     this.listenForSearchDrag();
     this.noteDistrict(this.arrivedFromBattle);
@@ -8344,23 +8353,40 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       dialogOver,
       this.panelLean.covering,
     );
+    const stepsAway = this.hunterState.defeated ? null : this.hunterStepsAway();
+    const lostYou =
+      isHunterSearching(this.hunterState) ||
+      (this.playerIsHidden() && isHunterOffTheScent(this.hunterState, this.currentTile));
+    // Round what can be seen: beside a side panel the rim's east side would be under it.
+    const seenWidth = this.scale.width - this.panelLean.covering;
+    const squeeze = DANGER_HEART ? this.beatHeart(lostYou ? null : stepsAway, seenWidth) : undefined;
     this.hunterGlow?.render(
       hunterWarningStrength({
         nowMs: this.time.now,
         arrivedAtMs: Math.max(this.hunterArrived?.atMs ?? Number.NEGATIVE_INFINITY, this.packCameOutAtMs) > Number.NEGATIVE_INFINITY
           ? Math.max(this.hunterArrived?.atMs ?? Number.NEGATIVE_INFINITY, this.packCameOutAtMs)
           : null,
-        stepsAway: this.hunterState.defeated ? null : this.hunterStepsAway(),
-        lostYou:
-          isHunterSearching(this.hunterState) ||
-          (this.playerIsHidden() && isHunterOffTheScent(this.hunterState, this.currentTile)),
+        stepsAway,
+        lostYou,
         reducedMotion: prefersReducedMotion(),
+        ...(squeeze === undefined ? {} : { squeeze }),
       }),
-      // Round what can be seen: beside a side panel the rim's east side would be under it.
-      this.scale.width - this.panelLean.covering,
+      seenWidth,
       this.scale.height,
     );
     this.renderSearch();
+  }
+
+  /** The heart, one frame on: its beat heard, its dark drawn. Says how much of the beat is left, for the red rim to beat with. */
+  private beatHeart(stepsAway: number | null, width: number): number {
+    const now = this.time.now;
+    const beat = this.heart.advance(Math.max(0, now - this.heartAtMs), stepsAway, prefersReducedMotion());
+    this.heartAtMs = now;
+    if (beat.beat !== null) {
+      audioManager.play('heartbeat', { loudness: beat.beat });
+    }
+    this.dangerDark?.render(beat.dark, width, this.scale.height);
+    return beat.squeeze;
   }
 
   /**
@@ -8590,6 +8616,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.raidHud = undefined;
     this.hunterGlow?.destroy();
     this.hunterGlow = undefined;
+    this.dangerDark?.destroy();
+    this.dangerDark = undefined;
     this.searchPanel?.destroy();
     this.searchPanel = undefined;
   }

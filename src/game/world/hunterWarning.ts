@@ -50,6 +50,8 @@ export interface HunterWarningInput {
   /** True while the hunter has lost the player: the flee window, or off the scent under a roof. */
   readonly lostYou: boolean;
   readonly reducedMotion: boolean;
+  /** How much of the last heartbeat is left, 0 to 1, when the trail beats with the heart (`feel/heartbeat.ts`) rather than at its own one pace. */
+  readonly squeeze?: number;
 }
 
 /** 0 to 1 and back to 0 across one pulse, a triangle so every frame is a whole step of it. */
@@ -81,7 +83,7 @@ export function hunterWarningStrength(input: HunterWarningInput): number {
   }
   const arrival = arriving ? pulse(sinceArrival) : 0;
   const beat = (((input.nowMs % HUNTER_WARNING_HEARTBEAT_MS) + HUNTER_WARNING_HEARTBEAT_MS) % HUNTER_WARNING_HEARTBEAT_MS);
-  const heartbeat = beat < HUNTER_WARNING_PULSE_MS ? trail * pulse(beat) : 0;
+  const heartbeat = input.squeeze !== undefined ? trail * input.squeeze : beat < HUNTER_WARNING_PULSE_MS ? trail * pulse(beat) : 0;
   return Math.max(arrival, heartbeat);
 }
 
