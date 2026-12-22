@@ -63,13 +63,15 @@ export interface LookingUp {
   readonly from: number;
   readonly length: number;
   readonly up: number;
+  /** Which way they look, for something that is not straight up the map. */
+  readonly yaw?: number;
 }
 
 /** Down behind the player and up at the sky, and back: the camera, how much of the way down it is and how much of the way up they look. */
-export function lookingUp(ms: number, { from, length, up }: LookingUp, middle: Spot, you: Spot, screen: Screen): { readonly camera: LandCamera; readonly down: number; readonly up: number } {
+export function lookingUp(ms: number, { from, length, up, yaw = 0 }: LookingUp, middle: Spot, you: Spot, screen: Screen): { readonly camera: LandCamera; readonly down: number; readonly up: number } {
   const down = Math.min(eased(ms, from, from + 600), 1 - eased(ms, length - 420, length));
   const lift = eased(ms, from + 250, from + 850) * (1 - eased(ms, length - 560, length - 160));
-  const to = behind(you, 0, screen, { size: 2, back: (screen.width * FOCAL_SHARE) / 2, tilt: 0.4, row: screen.height * 0.8 });
+  const to = behind(you, yaw, screen, { size: 2, back: (screen.width * FOCAL_SHARE) / 2, tilt: 0.4, row: screen.height * 0.8 });
   const camera = cameraFor(viewBetween(mapView(middle, screen), to, down));
   return { camera: { ...camera, horizon: camera.horizon + lift * screen.height * up }, down, up: lift };
 }
@@ -108,6 +110,8 @@ export interface LandFigure extends Spot {
   readonly picture: Inked;
   /** Seen whole however far off: never in the haze, with a shadow under them, and nothing that stands on the land drawn between them and the view. */
   readonly kept?: boolean;
+  /** Draws itself in its turn, from the furthest to the nearest, given where its feet are on the screen, and says how dark whatever is nearer than it is, in sixteenths. */
+  readonly draws?: (at: { readonly x: number; readonly y: number; readonly scale: number }) => number;
 }
 
 /** The shadow of something big going over: where its middle is on the ground, how far it reaches across and along, and which way it is going. */
@@ -138,6 +142,8 @@ const TILE = 16;
 /** Half how much of the ground somebody kept in sight takes up, in pixels of the map. */
 const KEPT_WIDE = 9;
 const SHADOW = ink(24, 40, 48);
+/** What it goes as something shining comes down out of the sky. */
+export const NIGHTFALL = ink(12, 12, 40);
 const hazeAt = (away: number): number => Math.min(14, Math.floor(unit((away - HAZE_FROM) / 480) * 15));
 
 export class LandPainter {
@@ -196,9 +202,19 @@ export class LandPainter {
     return { x: this.width / 2 + side * scale, y: camera.horizon + camera.high * scale, scale, away };
   }
 
-  /** A picture over it all, its foot in the middle of here on the screen, `white` for the shape of it in one ink. */
-  public put(picture: Inked, x: number, foot: number, scale: number, white?: number): void {
-    this.stand(white === undefined ? picture : { ...picture, inks: picture.inks.map((each) => (each === 0 ? 0 : white)) }, x, foot, scale, 0);
+  /** A picture over it all, its foot in the middle of here on the screen, `white` for the shape of it in one ink, and `squash` for how tall it is of its own height. */
+  public put(picture: Inked, x: number, foot: number, scale: number, white?: number, squash = 1): void {
+    this.stand(white === undefined ? picture : { ...picture, inks: picture.inks.map((each) => (each === 0 ? 0 : white)) }, x, foot, scale, { squash });
+  }
+
+  /** One colour over everything painted so far, in sixteenths. */
+  public wash(colour: number, amount: number): void {
+    if (amount > 0) {
+      const { inks } = this;
+      for (let at = 0; at < inks.length; at += 1) {
+        inks[at] = into(inks[at], colour, amount);
+      }
+    }
   }
 
   public dot(x: number, y: number, size: number, colour: number): void {
@@ -368,11 +384,16 @@ export class LandPainter {
     }
     figures.forEach((figure) => look(figure, figure));
     seen.sort((a, b) => b.at.away - a.at.away);
+    let dark = 0;
     for (const { thing, at, haze } of seen) {
+      if ('draws' in thing && thing.draws) {
+        dark = thing.draws(at);
+        continue;
+      }
       if (down && !('wide' in thing)) {
         this.shadow(at.x, at.y - (this.under(thing.picture) + 1) * at.scale, 7 * at.scale);
       }
-      this.stand(thing.picture, at.x, at.y, at.scale, haze, 'wide' in thing);
+      this.stand(thing.picture, at.x, at.y, at.scale, { haze, dark, joined: 'wide' in thing });
     }
   }
 
@@ -387,12 +408,12 @@ export class LandPainter {
     }
   }
 
-  private stand(picture: Inked, x: number, foot: number, scale: number, haze: number, joined = false): void {
+  private stand(picture: Inked, x: number, foot: number, scale: number, { haze = 0, dark = 0, squash = 1, joined = false }): void {
     // A piece of a wall ends on the pixel the next begins on; a figure keeps its width as it moves.
     const reach = picture.width * scale;
     const left = Math.round(x - (joined ? reach : Math.max(1, Math.round(reach))) / 2);
     const wide = Math.max(1, joined ? Math.round(x + reach / 2) - left : Math.round(reach));
-    const top = joined ? Math.round(foot - picture.height * scale) : Math.round(foot) - Math.max(1, Math.round(picture.height * scale));
+    const top = joined ? Math.round(foot - picture.height * scale) : Math.round(foot) - Math.max(1, Math.round(picture.height * scale * squash));
     const tall = Math.max(1, Math.round(foot) - top);
     const { width, height, inks, low } = this;
     const first = Math.max(0, -left);
@@ -406,7 +427,8 @@ export class LandPainter {
       for (let k = first; k < last; k += 1, at += 1, column += step) {
         const colour = picture.inks[row + (column | 0)];
         if (colour !== 0) {
-          inks[at] = haze > 0 ? into(colour, low, haze) : colour;
+          const far = haze > 0 ? into(colour, low, haze) : colour;
+          inks[at] = dark > 0 ? into(far, NIGHTFALL, dark) : far;
         }
       }
     }

@@ -146,6 +146,8 @@ export interface ActiveRunSession {
   hunterLooked?: boolean;
   /** When TEAM PLANET's ship goes over this raid, on its clock (`moments/shipOver.ts`): null for never, or not again. */
   shipAtMs?: number | null;
+  /** The legendary birds that have come down on to their perches this raid, by who they are on the map (`moments/legendLands.ts`). */
+  legendsLanded?: string[];
   /**
    * The ride home has been called on a guided mission's raid (`RunPlan.guidedMission`):
    * its thing was picked up, or the clock came down to a minute. Until then
