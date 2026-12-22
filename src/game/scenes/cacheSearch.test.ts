@@ -225,9 +225,9 @@ describe('searching a cache in a raid', () => {
     const pieces = searchPieces(cache.reward);
     scene.tryActivatePoiAt(cache.position);
     const launch = vi.fn();
-    Object.assign(scene as object, { scene: { pause: vi.fn(), launch } });
+    const hide = vi.fn();
+    Object.assign(scene as object, { scene: { pause: vi.fn(), launch }, searchPanel: { hide, render: vi.fn() } });
     Object.assign(scene.runSession as object, { secureSlot: {} });
-    const hide = vi.spyOn((scene as unknown as { searchPanel: { hide(): void } }).searchPanel, 'hide');
     const opened = (): BagFinds => {
       (scene as unknown as { openBag(): void }).openBag();
       return (launch.mock.calls.at(-1)![1] as { finds: BagFinds }).finds;
