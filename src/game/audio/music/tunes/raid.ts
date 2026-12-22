@@ -8,14 +8,16 @@ const BARS = 40;
  * room: a harp a long way off, one breath of flute every few bars. It is on for
  * the whole of every raid, so it says little and never the same thing twice.
  *
- * Three dials (`audio/raidMusic.ts` works them out). **clock** (0 with the clock
+ * Four dials (`audio/raidMusic.ts` works them out). **clock** (0 with the clock
  * full, 1 at nothing) lets in a tick, a walking bass, then strings that will not
  * sit down: it tightens by getting busier and never by getting faster, so the
  * bar line stays where it is. **hunter** (0 nobody, 1 on your heels) is
  * footsteps low down, and no heartbeat: the player's own is a sound the game
  * makes (`feel/heartbeat.ts`), and two hearts out of step are nobody's.
  * **planet** is TEAM PLANET's first few notes, low and far off, for as long as
- * they are about. All of it sits on the same chords as the quiet, so any
+ * they are about. **carry** (1 with what the raid was for in the bag) takes the
+ * top off it: the flute, the glint and most of the harp go, and a cello walks
+ * underneath, so the way home is the same tune with its head down. All of it sits on the same chords as the quiet, so any
  * mixture is in tune.
  */
 const CHORDS = `
@@ -62,11 +64,13 @@ const between = (value: number, from: number, to: number): number => Math.max(0,
 export function raidLayers(state: TuneState): Record<string, number> {
   const clock = state.clock ?? 0;
   const hunter = state.hunter ?? 0;
+  const carry = state.carry ?? 0;
   return {
     // The far-off things give way as it closes in, so it tightens rather than piling up.
-    far: 1 - 0.55 * between(clock, 0.5, 1),
+    far: (1 - 0.55 * between(clock, 0.5, 1)) * (1 - carry),
+    harp: 1 - 0.6 * carry,
     tick: between(clock, 0.2, 0.5),
-    walk: between(clock, 0.4, 0.65),
+    walk: Math.max(between(clock, 0.4, 0.65), 0.8 * carry),
     nerves: between(clock, 0.6, 0.85),
     last: between(clock, 0.8, 0.95),
     steps: between(hunter, 0, 0.5),
@@ -87,7 +91,7 @@ export function raidTune(): Tune {
       { name: 'breath', on: 'flute', db: -6, pan: -0.15, room: 0.6, layer: 'far', line: BREATH },
       { name: 'glint', on: 'celesta', db: -11, pan: 0.45, room: 0.65, layer: 'far', line: GLINT },
       {
-        name: 'harp', on: 'harp', db: -6, pan: 0.25, room: 0.5, floor: 'e3',
+        name: 'harp', on: 'harp', db: -6, pan: 0.25, room: 0.5, layer: 'harp', floor: 'e3',
         figures: { a: '1 . 3 . 4 . 5 .', b: '. . 5 . 4 . . .', c: '1 . 4 . . 3 . .', d: '. 2 . 4 . . 3 .', e: '1 - - - . . . .' },
         plan: 'abcb adeb cbad cbeb abdb cbab eb.. eb.. cbab adeb',
       },
@@ -101,7 +105,7 @@ export function raidTune(): Tune {
       { name: 'last', on: 'tom', db: -5, pan: 0.15, room: 0.25, layer: 'last', figures: { a: 'x . o . x . o o', b: 'x . o o x . x o' }, plan: 'abab abab abab abab abab abab abab abab abab abab' },
       { name: 'hurry', on: 'shaker', db: -8, pan: -0.25, room: 0.15, layer: 'last', figures: { a: 'x o x o x o x o' }, plan: 'aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa' },
       // The hunter: the riff their fight is built on.
-      { name: 'steps', on: 'reed', db: -9, pan: 0.2, room: 0.3, layer: 'steps', floor: 'e2', hold: 0.5, figures: { a: 'r r . t . r . f', b: 'r r . t . . . .' }, plan: 'abab abab abab abab abab abab abab abab abab abab' },
+      { name: 'steps', on: 'reed', db: -6, pan: 0.2, room: 0.3, layer: 'steps', floor: 'e2', hold: 0.5, figures: { a: 'r r . t . r . f', b: 'r r . t . . . .' }, plan: 'abab abab abab abab abab abab abab abab abab abab' },
       { name: 'heels', on: 'cello', db: -6, pan: -0.3, room: 0.25, layer: 'heels', floor: 'e2', hold: 0.5, figures: { a: 'r r o t r r o f', b: 'r r o t r o f t' }, plan: 'abab abab abab abab abab abab abab abab abab abab' },
       { name: 'chase', on: 'tom', db: -6, pan: 0.1, room: 0.25, layer: 'heels', figures: { a: 'x . . x . . x .', b: 'x . . x . x x .' }, plan: 'abab abab abab abab abab abab abab abab abab abab' },
       { name: 'planet', on: 'reed', db: -5, pan: 0.45, room: 0.55, layer: 'planet', line: PLANET },
