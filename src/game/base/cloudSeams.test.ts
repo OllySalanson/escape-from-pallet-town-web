@@ -49,6 +49,7 @@ function harbour() {
     pictures: [going, shut],
     wobbling: shut,
     wobbleMs: 120,
+    flags: { fall: () => undefined },
     paintBanks(lifted: number) {
       painted.push(lifted);
       order.push(`paint ${lifted}`);

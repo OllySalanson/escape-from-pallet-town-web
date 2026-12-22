@@ -21,19 +21,22 @@
  * see the whole vale (`ARENA_TELESCOPES`), the pit plays a raid back as it
  * comes home (`docs/agents/raid-arena.md`), and a mission's thing home lifts a
  * bank of the cloud (`harbourCloud.ts`) - and what the missions fetch is what
- * the town lost: Joy's bag, the Bolthole's key, Oak's own parcel.
+ * TEAM PLANET took: Joy's bag, the Bolthole's key, Oak's own parcel. It was a
+ * storm that opened the pit and a cloud that swallowed the town, all by itself,
+ * until 22 Dec 2026, and nobody who heard it could say who the baddies were:
+ * it is somebody's doing now, and his first two lines say whose.
  */
 export const ARENA_TALE: readonly string[] = [
   // The first mission's four walks: to Joy, on to the POLICEMAN, back to the
   // arena's door (why it stands there) and up its hall to the rail (why you jump).
-  'That pit opened in a storm.',
-  'Its cloud swallowed our town!',
+  'TEAM PLANET live in that pit!',
+  'Their cloud hid our town!',
   'So we built THE RAID ARENA!',
   'Jump in, bring things back!',
   // The later missions' walks, one or two lines each: what there is to find.
   'Your finds lift the cloud!',
   "Down there's GREYSTONE VALE.",
-  'All we lost fell in there.',
+  'All they took is down there.',
   'Its telescopes see it all.',
   'The pit replays every raid!',
   'Ah, but I do go on!',
