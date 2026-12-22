@@ -27,22 +27,52 @@ vi.mock('../ui/OakWireless', () => ({
     destroy(): void {}
   },
 }));
+// Nor is how his call is drawn (`ui/oakCall.ts`): a stand-in that keeps what it was told.
+vi.mock('../ui/oakCall', () => ({
+  OakCall: class {
+    public mode: 'down' | 'ringing' | 'saying' = 'down';
+    public line: unknown = null;
+    get saying(): boolean {
+      return this.mode === 'saying';
+    }
+    get ringing(): boolean {
+      return this.mode === 'ringing';
+    }
+    ring(): void {
+      this.mode = 'ringing';
+    }
+    say(line: unknown): void {
+      this.mode = 'saying';
+      this.line = line;
+    }
+    dismiss(): void {
+      this.mode = 'down';
+    }
+    hide(): void {
+      this.mode = 'down';
+    }
+    update(): void {}
+  },
+}));
 vi.mock('../objectives/oakWireless', async (original) => ({
   ...(await original<typeof OakWirelessModule>()),
   buildWireless: () => ON_THE_SET,
 }));
 
 const ON_THE_SET = [
-  { id: 'job', name: 'THE CASE', tone: 'gold' },
-  { id: 'home', name: 'WAY HOME', tone: 'green' },
-  { id: 'hunter', name: 'A HUNTER', tone: 'red' },
-  { id: 'you', name: 'YOU' },
+  { id: 'job', name: 'THE CASE', tone: 'gold', say: 'Up the road.' },
+  { id: 'home', name: 'WAY HOME', tone: 'green', icon: 'bicycle', say: 'A bike, to the west. Hop on!' },
+  { id: 'hunter', name: 'A HUNTER', tone: 'red', unmet: true, say: "Far off, east. Hasn't seen you yet." },
+  { id: 'you', name: 'YOU', figure: 'player', say: 'Under a minute left. Get home!' },
 ];
 
 interface Driven {
   listenForOakNews(remainingMs: number, contractSteps: readonly string[]): void;
   touchShortcuts(): readonly TouchShortcut[];
   callOak(): void;
+  answerOaksRing(): boolean;
+  tendOaksCall(deltaMs: number): void;
+  oakCall?: { readonly mode: string; readonly line: unknown };
   runSession: { oak?: { calls: number; asked?: string; follows?: string; rang?: readonly OakNews[]; ringing?: OakNews } };
   wireless: unknown;
   time: { now: number };
@@ -123,6 +153,65 @@ describe('Oak rings (objectives/oakRings.ts)', () => {
     scene.callOak();
     expect(scene.runSession.oak).toEqual({ calls: 1, asked: 'hunter', rang: ['hunter'] });
     expect(oakKey(scene)?.ringing).toBeUndefined();
+  });
+
+  it('brings his face up with the ring, and not before it sounds', () => {
+    const scene = raiding({ cameOut: true });
+    scene.listenForOakNews(240_000, []);
+    expect(scene.oakCall).toBeUndefined();
+    scene.timers[0].run();
+    expect(scene.oakCall?.mode).toBe('ringing');
+  });
+
+  it('answered while he rings, says his one line and stops nothing: no set, and the light goes out', () => {
+    const scene = raiding({ cameOut: true });
+    scene.listenForOakNews(240_000, []);
+    scene.timers[0].run();
+    expect(scene.answerOaksRing()).toBe(true);
+    expect(scene.wireless).toBeUndefined();
+    expect(scene.oakCall?.mode).toBe('saying');
+    expect(scene.oakCall?.line).toEqual({ name: 'A HUNTER', tone: 'red', picture: { pin: 'red' }, say: "Far off, east. Hasn't seen you yet." });
+    // The set has not been called: its first call still sweeps the dial, and it opens on what he said.
+    expect(scene.runSession.oak).toEqual({ calls: 0, asked: 'hunter', rang: ['hunter'] });
+    expect(oakKey(scene)?.ringing).toBeUndefined();
+    // O again puts his line away, and after that O is the set's.
+    expect(scene.answerOaksRing()).toBe(true);
+    expect(scene.oakCall?.mode).toBe('down');
+    expect(scene.answerOaksRing()).toBe(false);
+  });
+
+  it("heads the way home with its name and the clock with the player's own face", () => {
+    const scene = raiding();
+    scene.listenForOakNews(240_000, FIRST_CONTRACT.markers.map((marker) => marker.id));
+    scene.answerOaksRing();
+    expect(scene.oakCall?.line).toMatchObject({ name: 'WAY HOME', tone: 'green', picture: { icon: 'bicycle' } });
+    scene.answerOaksRing();
+    scene.listenForOakNews(60_000, FIRST_CONTRACT.markers.map((marker) => marker.id));
+    scene.answerOaksRing();
+    expect(scene.oakCall?.line).not.toHaveProperty('name');
+    expect(scene.oakCall?.line).toMatchObject({ picture: { face: { key: 'player' } }, say: 'Under a minute left. Get home!' });
+  });
+
+  it('answered before the ring has sounded, does not call again after', () => {
+    const scene = raiding({ cameOut: true });
+    scene.listenForOakNews(240_000, []);
+    expect(scene.answerOaksRing()).toBe(true);
+    scene.timers[0].run();
+    expect(scene.oakCall?.mode).toBe('saying');
+  });
+
+  it("is not Oak's to answer under a box, where the box is what is being read", () => {
+    const scene = raiding({ cameOut: true });
+    scene.listenForOakNews(240_000, []);
+    Object.assign(scene as object, { dialogBox: { visible: true } });
+    expect(scene.answerOaksRing()).toBe(false);
+    expect(scene.runSession.oak?.ringing).toBe('hunter');
+  });
+
+  it('with no news, O is the set\'s as it always was', () => {
+    const scene = raiding();
+    expect(scene.answerOaksRing()).toBe(false);
+    expect(scene.oakCall).toBeUndefined();
   });
 
   it('leaves every other key as it was', () => {

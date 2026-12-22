@@ -833,17 +833,15 @@ body.touch-play #screens .arena-panel.is-rim[data-rim-side][data-rim-folded] .ri
   -webkit-mask-image: var(--px-ask);
 }
 /* Oak's key while he rings, where no controls bar or touch pad stands to light
-   (`frameLayout`'s `oak`): gold, as the bar's ringing tile is, with the bar's
-   picture for OAK in whole pixels of its own, shaking for the second it rings. */
+   (`frameLayout`'s `oak`): gold, as the bar's ringing tile is, with his face
+   (`.ringer-face`) in whole pixels of its own, shaking for the second it rings. */
 .stage-frame-oak,
 .stage-frame-oak:hover {
   background: #ffc823;
   box-shadow: inset 0 0 0 2px #221d1e;
 }
-.stage-frame-oak img {
-  width: calc(var(--gu, 1px) * 16);
-  height: calc(var(--gu, 1px) * 16);
-  image-rendering: pixelated;
+.stage-frame-oak .ringer-face {
+  --face-u: var(--gu, 1px);
 }
 /* Where it has the room, the key says what it is as the house's hint does: its
    keycap in ink, then OAK (`.oak-label`), and the picture after them - side by
@@ -1883,6 +1881,75 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   }
   50% {
     transform: translateX(calc(var(--tp-unit, var(--u, 1px)) * 1));
+  }
+}
+/* Whoever is ringing, on the key that answers them (`ui/ringerFace.ts`): their
+   face from their own figure, in whole pixels, nodding twice every few seconds
+   while a ring of gold goes out from the key - as Oak does over the raid
+   (`ui/oakCall.ts`). A key with no news on it has none of this and never moves. */
+.ringer-face {
+  display: block;
+  flex: none;
+  width: calc(var(--face-u, 1px) * 16);
+  height: calc(var(--face-u, 1px) * 16);
+  /* White behind him: his fair hair was lost on the key's gold. */
+  background-color: #ffffff;
+  background-image: var(--face-sheet);
+  background-repeat: no-repeat;
+  background-size: calc(var(--face-u, 1px) * 64) calc(var(--face-u, 1px) * 128);
+  background-position: 0 calc(var(--face-u, 1px) * var(--face-top, 0) * -1);
+  image-rendering: pixelated;
+}
+.pixel-ui.controls-bar .ringer-face {
+  --face-u: var(--u);
+}
+.tp-chip.is-ringing {
+  grid-auto-flow: column;
+  justify-content: center;
+  gap: 4px;
+}
+.tp-chip.is-ringing,
+.stage-frame-oak,
+.pixel-ui.controls-bar .cb-tile.is-ringing {
+  outline: var(--tp-unit, var(--u, 2px)) solid transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ringer-face {
+    animation: ringer-nod 2.6s step-end infinite;
+  }
+  .tp-chip.is-ringing:not(.is-ring-now),
+  .stage-frame-oak:not(.is-ring-now),
+  .pixel-ui.controls-bar .cb-tile.is-ringing:not(.is-ring-now) {
+    animation: key-calls 2.6s step-end infinite;
+  }
+}
+@keyframes ringer-nod {
+  0%,
+  8%,
+  16% {
+    transform: none;
+  }
+  4%,
+  12% {
+    transform: translateY(calc(var(--face-u, 1px) * -1));
+  }
+}
+@keyframes key-calls {
+  0% {
+    outline-color: #ffc823;
+    outline-offset: 0;
+  }
+  6% {
+    outline-color: #ffc823;
+    outline-offset: calc(var(--tp-unit, var(--u, 2px)) * 1);
+  }
+  12% {
+    outline-color: #ffc82380;
+    outline-offset: calc(var(--tp-unit, var(--u, 2px)) * 2);
+  }
+  18% {
+    outline-color: transparent;
+    outline-offset: calc(var(--tp-unit, var(--u, 2px)) * 2);
   }
 }
 @media (prefers-reduced-motion: reduce) {

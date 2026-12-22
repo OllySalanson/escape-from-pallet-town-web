@@ -304,6 +304,7 @@ import {
   type FirstMissionKeeper,
 } from '../world/firstCatch';
 import { CallerPlate } from '../ui/callerPlate';
+import { OakCall } from '../ui/oakCall';
 import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp } from '../base/missionStamp';
 import { missionTitle, type MissionTitle } from '../base/bankMissions';
 import { carriedBalls, usableBattleItems } from '../pokemon/battle/battleItems';
@@ -362,6 +363,7 @@ import { RIDE_NOUNS, rideOnMap, type ExitVehicle } from '../world/exitVehicles';
 import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
 import { ChoicePrompt, lastPromptAnswer } from '../ui/ChoicePrompt';
 import { OakWireless } from '../ui/OakWireless';
+import { wirelessLaidOut } from '../ui/oakWirelessWords';
 import { OAK_RING_AFTER_STING_MS, OAK_RING_SHAKE_MS, oakNewsDue, ringOpensOn, withRing, withRingAnswered } from '../objectives/oakRings';
 import {
   buildWireless,
@@ -1762,6 +1764,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private wireless: OakWireless | undefined;
   /** Whose face is on a call over the wireless while its lines are read (`ui/callerPlate.ts`); made when first wanted. */
   private callerPlate: CallerPlate | null = null;
+  /** Oak's face over the raid while he rings, and his one line when he is answered (`ui/oakCall.ts`); made when first wanted. */
+  private oakCall: OakCall | undefined;
   /** A mission given out here, its ribbon stamped on the screen (`base/missionStamp.ts`). */
   private missionStamp: MissionStamp | null = null;
   /**
@@ -2067,6 +2071,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.wireless = undefined;
     // Both went with the last scene's pictures; made again when next wanted.
     this.callerPlate = null;
+    this.oakCall = undefined;
     this.missionStamp = null;
     this.radioDue = false;
     // Destroyed with the scene.
@@ -2665,6 +2670,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.updateFriend(deltaMs);
     this.refreshHint();
     this.tendCall(deltaMs);
+    this.tendOaksCall(deltaMs);
     if (Date.now() - this.raidWrittenAt >= RAID_RESUME_EVERY_MS) {
       this.writeRaid();
     }
@@ -3259,8 +3265,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.containWorldLabels();
     if (this.keyPresses.justPressed(this.controls.objectives)) {
       this.learnKey('objectives');
-      this.answerRadioKey();
-      return;
+      // Oak answered: his line comes up and this very frame of the raid goes on.
+      if (!this.answerOaksRing()) {
+        this.answerRadioKey();
+        return;
+      }
     }
 
     this.dialogBox.update(deltaMs);
@@ -4311,7 +4320,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const searching = this.searchPanel?.occupied ? [this.searchPanel.occupied] : [];
     const covered = this.panelLean.covering;
     const panel = covered > 0 ? [{ x: this.scale.width - covered, y: 0, width: covered, height: this.scale.height }] : [];
-    return [...(tab ? [tab] : []), ...(this.raidHud?.occupied ?? []), ...searching, ...panel];
+    const oak = this.oakCall?.covers;
+    return [...(tab ? [tab] : []), ...(this.raidHud?.occupied ?? []), ...(oak ? [oak] : []), ...searching, ...panel];
   }
 
   /**
@@ -8081,6 +8091,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
                   : null,
               // The news Oak's key is lit for and not yet answered (`objectives/oakRings.ts`), and all he has rung about.
               oakRinging: session.oak?.ringing ?? null,
+              // His face over the raid while he rings, or the line he was answered for (`ui/oakCall.ts`).
+              oakCall: this.oakCall?.describe() ?? null,
               oakRang: [...(session.oak?.rang ?? [])],
               exits: (session.plan?.extractionPoints ?? [])
                 .filter((point) => point.mapId === this.currentMap.id)
@@ -9084,6 +9096,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The clock and the compass are read, not walked to: a tap on them is not
     // a tap on the ground drawn under them (`RaidHud.holds`).
     if (this.raidHud?.holds(screen)) {
+      return;
+    }
+    // Oak's face is tapped to hear him, as his key is, and his line to put it away.
+    if (this.oakCall?.holds(screen)) {
+      this.answerOaksRing();
       return;
     }
     // An open search says WALK AWAY TO LEAVE, and the pad's arrow does: so
@@ -10498,6 +10515,64 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
+   * O while Oak rings: his one line comes up beside his face and the raid goes
+   * on under it - no set, no standing still, not a frame of the walk lost
+   * (`ui/oakCall.ts`). O again puts the line away, as it does the set; with
+   * nothing ringing O brings the set up, which then opens on what he said.
+   * False when there was nothing of his to answer, and O is the set's.
+   */
+  private answerOaksRing(): boolean {
+    if (this.oakCall?.saying) {
+      this.oakCall.dismiss();
+      audioManager.play('menuClose');
+      return true;
+    }
+    const session = this.runSession;
+    const news = session?.oak?.ringing;
+    if (!session || news === undefined || session.manager.phase !== RunPhase.InRun || this.pendingHubTransition || this.wireless || this.radioBusy()) {
+      return false;
+    }
+    const things = buildWireless(session, this.askedContext(session));
+    const about = ringOpensOn(news, things);
+    const thing = things.find((each) => each.id === about);
+    if (!thing) {
+      return false;
+    }
+    session.oak = { ...withRingAnswered(session.oak ?? { calls: 0 }), asked: thing.id };
+    audioManager.play('select');
+    this.oaksCall().say({
+      // The set heads the clock with YOU, which is no answer on its own: there the player's own face says it.
+      ...(thing.figure === 'player' ? {} : { name: thing.name }),
+      ...(thing.tone === 'red' || thing.tone === 'green' ? { tone: thing.tone } : {}),
+      picture:
+        thing.figure === 'player'
+          ? { face: { key: this.walkingTexture(), frame: getIdleFrame('down'), headY: CHARACTER_HEAD_PIXEL_Y } }
+          : this.compassPicture(thing),
+      say: wirelessLaidOut(thing.say),
+    });
+    return true;
+  }
+
+  /** Oak's call, made the first time he rings or is answered. */
+  private oaksCall(): OakCall {
+    this.oakCall ??= new OakCall(this, this.reducedMotion);
+    return this.oakCall;
+  }
+
+  /** A frame of Oak's call: under a box, a screen or a scene change it waits, and a ring answered some other way is over. */
+  private tendOaksCall(deltaMs: number): void {
+    const call = this.oakCall;
+    if (!call) {
+      return;
+    }
+    if (call.ringing && this.runSession?.oak?.ringing === undefined) {
+      call.hide();
+      return;
+    }
+    call.update(deltaMs, this.radioBusy() || this.wireless !== undefined || Boolean(this.mapScreen || this.revealScreen) || this.pendingHubTransition);
+  }
+
+  /**
    * O in a raid: Oak's wireless comes up (`callOak`), and O again puts it
    * away. Pressed while something else is being read it does nothing: the box
    * on screen is what is being answered.
@@ -10543,14 +10618,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!session || session.manager.phase !== RunPhase.InRun || this.pendingHubTransition || this.wireless || this.radioBusy()) {
       return;
     }
-    // Every way the set names - in Oak's words and on its dial - is the way the
-    // needle under the clock would point for it: a few steps along the walk
-    // there, round the cliff rather than at it. Worked out from the straight
-    // line, Oak said "A bike, to the west" while the needle pointed north up
-    // the road, and four of five fresh players were sent two ways (usability
-    // retest, 15 Dec 2026). Asked only here, as the set comes up: the compass
-    // asks the set what it is after every step, and needs only where things are.
-    const context: WirelessContext = { ...this.wirelessContext(session), towards: (target: GridPosition) => this.needleLeadTo(target) };
+    const context = this.askedContext(session);
     const built = buildWireless(session, context);
     const asked = session.oak?.asked;
     // A ring answered: the set opens on what the news was about.
@@ -10574,6 +10642,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.wirelessTuned = false;
     // What the compass was sent after is kept: a set looked at again changes nothing.
     session.oak = { ...withRingAnswered(session.oak ?? {}), calls: (session.oak?.calls ?? 0) + 1, asked: this.wireless.current().id };
+  }
+
+  /**
+   * What Oak is told when he is asked something. Every way he names - in his
+   * words and on the set's dial - is the way the needle under the clock would
+   * point for it: a few steps along the walk there, round the cliff rather
+   * than at it. Worked out from the straight line, Oak said "A bike, to the
+   * west" while the needle pointed north up the road, and four of five fresh
+   * players were sent two ways (usability retest, 15 Dec 2026). Asked only as
+   * he answers: the compass asks the set what it is after every step, and
+   * needs only where things are.
+   */
+  private askedContext(session: ActiveRunSession): WirelessContext {
+    return { ...this.wirelessContext(session), towards: (target: GridPosition) => this.needleLeadTo(target) };
   }
 
   /**
@@ -10629,9 +10711,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * Oak rings (`objectives/oakRings.ts`): the hunters have come out, the job
    * is done and wants taking home, or there is a minute left. His key beside
-   * the game lights and rings once (`touchShortcuts`), nothing comes up, and
-   * the raid goes on; O then opens the set on what the news was about. Each
-   * rings once a raid, and never while the set is already up.
+   * the game lights and rings once (`touchShortcuts`), his face comes up in the
+   * corner with it (`ui/oakCall.ts`), and the raid goes on; O then has him say
+   * it (`answerOaksRing`). Each rings once a raid, and never while the set is
+   * already up.
    */
   private listenForOakNews(remainingMs: number, contractSteps: readonly string[]): void {
     const session = this.runSession;
@@ -10657,7 +10740,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // so there the ring, and the key's shake with it, wait for that to end.
     const wait = news === 'hunter' ? OAK_RING_AFTER_STING_MS : 0;
     this.oakRangAtMs = this.time.now + wait;
-    this.time.delayedCall(wait, () => audioManager.play('oakRings'));
+    this.time.delayedCall(wait, () => {
+      audioManager.play('oakRings');
+      // Answered already, in the moment before it rang: there is nobody to call.
+      if (this.runSession?.oak?.ringing === news) {
+        this.oaksCall().ring();
+      }
+    });
   }
 
   /** A key, a pin or an arrow tuned the set to another thing: a click, and a hunter close by is heard. */

@@ -315,9 +315,11 @@ to a way home, with its picture beside the dial, still after it once the set is
 looked at again and put away untouched, and back on the raid's own errand once the
 set is left on YOU; on a new save's first raid it fails a compass that left
 the catch. With `--hunter=N` it brings the hunters out, the nearest after the player N steps' walk off, and checks that Oak rings
-(`objectives/oakRings.ts`): his key beside the game - the bar's on a desktop, the
-tray's on a phone - is lit, no box came up, it has stopped shaking and is still lit
-two seconds on, O opens the set on the hunter, and the light then goes.
+(`objectives/oakRings.ts`): his face is up over the raid (`ui/oakCall.ts`), his key
+beside the game - the bar's on a desktop, the tray's on a phone - is lit, no box
+came up, it has stopped shaking and is still lit two seconds on, O has him say his
+line while the player walks and the clock runs and the light goes, O puts the line
+away, and the next O opens the set on the hunter. `--ring-only` stops there.
 `--face=ride,glitter,guard,gate,box` stands the player in front of each of those in
 turn, back turned and then facing it, and fails unless the set opens on the thing
 faced with Oak's line about it (`--level=30` for the glitter, which is laid only
