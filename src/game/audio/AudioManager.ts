@@ -33,6 +33,8 @@ export interface PlayOptions {
    * as loud as it is written.
    */
   readonly loudness?: number;
+  /** A blow on the player's own Pokemon: the same sound, felt harder in the hand (`feel/rumble.ts`). */
+  readonly taken?: boolean;
 }
 
 /**
@@ -130,6 +132,8 @@ function browserMuteStore(): MuteStore | null {
  * Call activate from a user input handler before requesting audio playback.
  */
 export class AudioManager {
+  /** Told of every effect asked for, whether or not it could be heard. */
+  public onAsked: ((name: SoundEffectName, options: PlayOptions) => void) | null = null;
   private context: AudioContext | null = null;
   private isThemePlaying = false;
   private muted = false;
@@ -303,6 +307,8 @@ export class AudioManager {
    * Returns whether it sounded.
    */
   public play(name: SoundEffectName, options: PlayOptions = {}): boolean {
+    // Asked before the mute is: a phone on silent still feels it (`feel/rumble.ts`).
+    this.onAsked?.(name, options);
     const context = this.context;
     if (this.muted || context === null || this.masterGain === null || context.state !== 'running') {
       return false;

@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { FULL_SCREEN_KEYS, fullScreenOffered, isFullScreen, toggleFullScreen } from '../display/fullScreen';
+import { rumbleOffered, rumbleWith } from '../feel/rumble';
 import { mapTooltipsOn, setMapTooltips } from '../settings/mapTooltips';
+import { rumbleOn, setRumble } from '../settings/rumbleSetting';
 import { KEY_GUIDE, type KeyGuideGroup } from '../input/keyGuide';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { escapeAttribute, pixelScreen, pixelWindow } from '../ui/pixelUi';
@@ -48,6 +50,9 @@ export interface SettingsState {
   readonly fullScreenOffered: boolean;
   /** Whether the harbour's place labels say themselves as the player walks up (`settings/mapTooltips.ts`). */
   readonly mapTooltips: boolean;
+  /** Whether what is in the player's hands buzzes (`settings/rumbleSetting.ts`), and whether there is anything here that can. */
+  readonly rumble?: boolean;
+  readonly rumbleOffered?: boolean;
 }
 
 /**
@@ -63,6 +68,9 @@ export function settingsBody(state: SettingsState): string {
     + `<span class="cs-switch ${on ? 'is-on' : 'is-off'}">${now}</span></button>`;
   const rows = [
     row('data-sound', 'N', 'Sound', state.soundOn ? 'ON' : 'OFF', state.soundOn, state.soundOn ? 'Turn the sound off.' : 'Turn the sound on.'),
+    state.rumbleOffered
+      ? row('data-rumble', '', 'Rumble', state.rumble ? 'ON' : 'OFF', state.rumble === true, state.rumble ? 'Stop the buzzing.' : 'Feel the hits and the landings.')
+      : '',
     row(
       'data-map-tooltips',
       '',
@@ -117,6 +125,8 @@ export class ControlsScene extends Phaser.Scene {
       fullScreen: isFullScreen(document),
       fullScreenOffered: fullScreenOffered(document),
       mapTooltips: mapTooltipsOn(),
+      rumble: rumbleOn(),
+      rumbleOffered: rumbleOffered(),
     };
   }
 
@@ -170,6 +180,12 @@ export class ControlsScene extends Phaser.Scene {
     } else if (target.hasAttribute('data-sound')) {
       audioManager.toggleMute();
       this.render('[data-sound]');
+    } else if (target.hasAttribute('data-rumble')) {
+      setRumble(!rumbleOn());
+      audioManager.play('select');
+      // Turned on, it says so in the hand.
+      rumbleWith('landClean');
+      this.render('[data-rumble]');
     } else if (target.hasAttribute('data-map-tooltips')) {
       setMapTooltips(!mapTooltipsOn());
       audioManager.play('select');
