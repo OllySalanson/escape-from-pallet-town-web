@@ -101,3 +101,15 @@ export function areaHopIndex(
   const chosen = landing(to, indices);
   return chosen !== undefined && indices.includes(chosen) ? chosen : indices[0];
 }
+
+/**
+ * What names a control across a redraw: its `data-` attributes, which a screen
+ * writes the same each time it draws the same control, less the help line,
+ * which says what the control would do now. Null for one that carries none.
+ */
+export function focusKeyOf(control: Pick<HTMLElement, 'dataset'>): string | null {
+  const entries = Object.entries(control.dataset).filter(([name]) => name !== 'help');
+  return entries.length === 0
+    ? null
+    : entries.map(([name, value]) => `${name}=${value}`).sort().join('|');
+}
