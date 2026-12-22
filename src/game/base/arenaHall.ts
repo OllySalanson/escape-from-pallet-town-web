@@ -732,6 +732,9 @@ const PLATE_RIGHT_CLEAR = 14;
  * edge and read as cut (the first session's look, 9 Dec 2026).
  */
 const PLATE_EDGE_CLEAR = 4;
+/** Kept clear of the stone round the pit, whose glow is dotted this far out over the hole and speckled a plate's first letter. */
+const PLATE_STONE_CLEAR = 12;
+const PLATE_ROOM: Oval = { ...PIT_RIM, rx: PIT_RIM.rx - PLATE_STONE_CLEAR, ry: PIT_RIM.ry - PLATE_STONE_CLEAR };
 
 /**
  * Where a way in's name plate sits for a view of the hall, or null if it would
@@ -768,8 +771,8 @@ export function namePlatePlace(
       [at + plate.width, y],
       [at, y + plate.height],
       [at + plate.width, y + plate.height],
-    ].every(([cornerX, cornerY]) => acrossOval(PIT_RIM, cornerX, cornerY) < 1);
-  const inwards = x + plate.width / 2 < PIT_RIM.x ? 1 : -1;
+    ].every(([cornerX, cornerY]) => acrossOval(PLATE_ROOM, cornerX, cornerY) < 1);
+  const inwards = x + plate.width / 2 < PLATE_ROOM.x ? 1 : -1;
   for (let at = x; at >= left && at + plate.width <= right && at <= mark.x && at + plate.width >= mark.x; at += inwards) {
     if (overThePit(at)) {
       return { x: at, y };
