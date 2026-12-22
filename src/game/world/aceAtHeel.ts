@@ -20,7 +20,7 @@ const touching = (a: GridPosition, b: GridPosition): boolean => Math.abs(a.x - b
 /**
  * Where a Pokemon at a hunter's heels is: on the tile the hunter left last,
  * stepping as they step. Before they have left one it stands behind them, or
- * beside them where there is no room behind.
+ * beside them where there is no room behind or it would be hidden there.
  */
 export class HeelTrail {
   private on: GridPosition;
@@ -51,7 +51,8 @@ export class HeelTrail {
 
   private standsBy(hunter: Runner, open: (tile: GridPosition) => boolean): GridPosition {
     const back = OPPOSITE[hunter.facing];
-    const ways = [back, ...(['left', 'right', 'up', 'down'] as const).filter((way) => way !== back && way !== hunter.facing)];
+    // The tile above is the last asked: there it is squeezed between their hair and the "!" over them.
+    const ways = [back, 'left', 'right', 'down', 'up'].filter((way, at) => way !== hunter.facing && (way !== 'up' || at > 0)) as Direction[];
     const tiles = ways.map((way) => ({ x: hunter.position.x + DIRECTION_DELTAS[way].x, y: hunter.position.y + DIRECTION_DELTAS[way].y }));
     return tiles.find(open) ?? { ...hunter.position };
   }

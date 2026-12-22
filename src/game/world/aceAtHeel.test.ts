@@ -16,8 +16,13 @@ describe("BLUE's starter at his heels", () => {
     expect(new HeelTrail(at(5, 5), anywhere).follow(at(5, 5), anywhere)).toEqual({ at: { x: 4, y: 5 }, facing: 'right', pose: 0 });
     const walled = (tile: GridPosition): boolean => tile.x !== 4;
     const beside = new HeelTrail(at(5, 5), walled).follow(at(5, 5), walled).at;
-    expect(beside.x).toBe(5);
-    expect(Math.abs(beside.y - 5)).toBe(1);
+    expect(beside).toEqual({ x: 5, y: 6 });
+  });
+
+  it('is never under the "!" over his head while there is anywhere else to stand', () => {
+    expect(new HeelTrail(at(5, 5, 'down'), anywhere).follow(at(5, 5, 'down'), anywhere).at).toEqual({ x: 4, y: 5 });
+    const lane = (tile: GridPosition): boolean => tile.x === 5;
+    expect(new HeelTrail(at(5, 5, 'down'), lane).follow(at(5, 5, 'down'), lane).at).toEqual({ x: 5, y: 4 });
   });
 
   it('takes each tile as he leaves it, round a corner too, and never the one he is on', () => {
