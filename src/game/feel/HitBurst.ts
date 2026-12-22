@@ -11,7 +11,11 @@ const BURST_DEPTH = 2.6;
 export class HitBurst {
   private image: Phaser.GameObjects.Image | undefined;
 
-  constructor(private readonly scene: Phaser.Scene) {}
+  private readonly scene: Phaser.Scene;
+
+  constructor(scene: Phaser.Scene) {
+    this.scene = scene;
+  }
 
   /** Up, whole, at a place on the field. `scale` is what a Pokemon's pixel is drawn at. */
   show(kind: 'hit' | 'hurt', x: number, y: number, radius: number, scale: number): void {
