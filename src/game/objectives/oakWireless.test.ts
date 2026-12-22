@@ -673,7 +673,7 @@ describe("what Oak says sits in the wireless's window", () => {
                   ...base,
                   mast,
                   firstCatch: { name: 'Pidgey', position: at },
-                  stake: { words: '₽1,250', position: at, money: true },
+                  stake: { words: '₽1,250', position: at, itemId: 'money' },
                   nearestOpenExit: { label: 'X', position: at },
                   ride: () => 'bird',
                   hardHunter: { name: rival.name, position: at, design: rival.design, possessive: rival.possessive, met },

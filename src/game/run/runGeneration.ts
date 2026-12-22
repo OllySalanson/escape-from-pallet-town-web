@@ -761,8 +761,10 @@ export interface RunOutfitting {
    * comes as much sooner as the clock is short (`authoredTimeIn`).
    */
   readonly raidClockMs?: number;
-  /** This is the save's first raid (`hub/firstRaid.ts`): it is staged, and its stake is money. */
+  /** This is the save's first raid (`hub/firstRaid.ts`): it is staged. */
   readonly firstRaid?: boolean;
+  /** This is its second, whose stake is what the first's was: a Potion for the next raid's pack (`OPENING_STAKE`). */
+  readonly secondRaid?: boolean;
   /** The save still owes the catch (`world/firstCatch.ts` `owesTheFirstCatch`): the square's PIDGEY fights. */
   readonly catchLesson?: boolean;
   /**
@@ -1004,7 +1006,7 @@ export function generateRunPlan(
         stakes,
         reserved,
         createSeededRng((seed ^ STAKE_STREAM) >>> 0),
-        outfitting.firstRaid === true,
+        outfitting.firstRaid === true || outfitting.secondRaid === true,
       ),
     ];
   }
@@ -1113,7 +1115,7 @@ export function generateRunPlan(
       standingGround(insertionMap),
       reservedTiles.get(insertion.mapId) ?? new Set<string>(),
       createSeededRng((seed ^ STAKE_STREAM) >>> 0),
-      outfitting.firstRaid === true,
+      outfitting.firstRaid === true || outfitting.secondRaid === true,
     );
     if (pastTheThing) {
       loot[insertion.mapId] = [...(loot[insertion.mapId] ?? []), pastTheThing];
