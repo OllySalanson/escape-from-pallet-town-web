@@ -1037,6 +1037,8 @@ export class BattleScene extends Phaser.Scene {
   private teachingBattle = false;
   /** The first raid's catch (`WildEncounter.lesson`): whether its "throw a BALL now" is still to say. */
   private catchLesson: 'owed' | 'said' | null = null;
+  /** The wild one is there to be caught, and hangs on (`WildEncounter.hangsOn`). */
+  private foeHangsOn = false;
   /** Whether the teaching fight has said what ITEM does (`itemLessonMessage`). */
   private itemLessonGiven = false;
   private hunterState: HunterState | undefined;
@@ -1322,7 +1324,8 @@ export class BattleScene extends Phaser.Scene {
     this.returnScene = data.returnScene;
     this.exhibition = data.exhibition;
     setFightForShow(data.exhibition !== undefined);
-    setFightKeptUp(this.outForAPidgey());
+    this.foeHangsOn = data.wild?.hangsOn === true;
+    setFightKeptUp(this.outForAPidgey(), this.foeHangsOn);
     if (data.exhibition && data.runSession) {
       throw new Error('A bout for show cannot be fought on a raid.');
     }
@@ -4888,12 +4891,13 @@ export class BattleScene extends Phaser.Scene {
     return [line];
   }
 
-  /** The first raid's catch: "BALL it now! It may break free.", once, the turn it drops to two thirds (`catchLessonMessage`). */
+  /** The first raid's catch: "BALL it now! It may break free.", once, the turn it drops to two thirds (`catchLessonMessage`), and again each time it hangs on. */
   private catchLessonLine(): string[] {
-    if (this.catchLesson !== 'owed') {
+    const foe = this.state.enemy;
+    // Hanging on, it is said every time, and the menu is back on BALL every time.
+    if (this.catchLesson !== 'owed' && !(this.foeHangsOn && foe.currentHp === 1)) {
       return [];
     }
-    const foe = this.state.enemy;
     const line = catchLessonMessage({
       enemyHp: foe.currentHp,
       enemyMaxHp: foe.pokemon.maxHp,
