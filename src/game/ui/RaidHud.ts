@@ -640,26 +640,29 @@ export class RaidHud {
     this.giftText?.setVisible(false);
   }
 
+  /**
+   * Left up over a raid that has run out of time, whatever is drawn over the
+   * world from this depth on, and gone into the dark with it: the clock at
+   * GET OUT 0:00 is the last thing it ever says (`moments/theRise.ts`).
+   */
+  public goesDark(over: number, [from, to]: readonly [from: number, to: number]): void {
+    const pieces = this.pieces();
+    pieces.forEach((piece) => piece.setDepth(over + piece.depth));
+    this.scene.tweens.add({ targets: pieces, alpha: 0, delay: from, duration: to - from });
+  }
+
   public destroy(): void {
-    this.frames.destroy();
-    this.instrument.destroy();
-    this.boardFrame.destroy();
-    this.clockText.destroy();
-    this.placeText.destroy();
-    this.weatherText.destroy();
-    this.friendText.destroy();
-    this.raceText.destroy();
-    this.standsText.destroy();
-    this.foundText.destroy();
-    this.priceText?.destroy();
-    this.clockWordsText?.destroy();
-    this.giftText?.destroy();
-    this.foundPicture?.destroy();
-    this.jarRoom?.destroy();
-    this.jarFill?.destroy();
-    this.foundFlyer?.destroy();
-    this.compassPicture?.destroy();
-    this.acePicture?.destroy();
+    this.pieces().forEach((piece) => piece.destroy());
+  }
+
+  /** Everything of it there is to draw so far. */
+  private pieces(): (Phaser.GameObjects.Graphics | Phaser.GameObjects.Text | Phaser.GameObjects.Image)[] {
+    return [
+      this.frames, this.instrument, this.boardFrame,
+      this.clockText, this.placeText, this.weatherText, this.friendText, this.raceText, this.standsText, this.foundText,
+      this.priceText, this.clockWordsText, this.giftText,
+      this.foundPicture, this.jarRoom, this.jarFill, this.foundFlyer, this.compassPicture, this.acePicture,
+    ].filter((piece) => piece !== undefined);
   }
 
   /**

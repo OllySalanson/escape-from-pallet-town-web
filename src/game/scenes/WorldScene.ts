@@ -389,7 +389,7 @@ import { SHIP_KEEPS_OFF, SHIP_LEAVES_MS, SHIP_WAITS_MS, WHOLE_SHIPS, shipComesAt
 import { shipOverRaid } from '../moments/shipView';
 import { cloudBanksLifted } from '../base/harbourCloud';
 import { PARTNER_FALLS_FROM, THE_DIVE, WHOLE_DIVES, divePress } from '../moments/theDive';
-import { KEEPS_ITS_COLOUR, THE_RISE } from '../moments/theRise';
+import { KEEPS_ITS_COLOUR, THE_RISE, riseTimes } from '../moments/theRise';
 import type { RidesHome } from './RideHomeScene';
 import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
 import { ChoicePrompt, lastPromptAnswer } from '../ui/ChoicePrompt';
@@ -17342,6 +17342,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
             goesUp: (leaves) => {
               // The grey of the last seconds is painted by it from here, so they go up out of it in their own colours.
               this.colourDrain?.render(0, [], null);
+              this.raidHud?.goesDark(ARRIVAL_CLOUD_DEPTH, riseTimes(true).darkens);
               return goUp(this, wayUp, { depth: ARRIVAL_CLOUD_DEPTH, left: lostHaul !== undefined, outOfTime: true, kept: wipe.securedItems.map(({ itemId }) => itemIconName(itemId)), leaves });
             },
           }
