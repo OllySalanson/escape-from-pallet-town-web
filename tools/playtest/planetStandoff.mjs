@@ -191,6 +191,7 @@ try {
         if (way !== 'catch' && !(await lies())) failures.push('they went, and the thing is not there');
         if (mission === 11 && way === 'fight' && !live && gone === 0) failures.push('the bell never went up with them');
         if (mission !== 11 && gone > 0) failures.push('the thing went with them');
+        if (way === 'late' && gone > 0) failures.push('it left the ground, with nobody having the time to wait for it');
       }
       // And the thing is the player's.
       let now = await look(goal);

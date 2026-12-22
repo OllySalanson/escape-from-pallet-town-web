@@ -18,6 +18,15 @@ import { NET_LIFTS_AT_MS } from './planetNet';
  *
  * What is where when is here, in whole pixels; `planetBellView.ts` draws it.
  */
+/** With less than this on the clock, their net misses. */
+export const BELL_NEEDS_MS = 30_000;
+/**
+ * Whether there is time for them to nearly win. Out of time, or with a hunter after
+ * them, a player cannot stand and wait for a bell to come down: AGATHA is there as
+ * it lands. So the net comes away empty, and the bell never leaves the ground.
+ */
+export const timeToNearlyWin = (remainingMs: number, hunted: boolean): boolean => !hunted && remainingMs >= BELL_NEEDS_MS;
+
 /** Never right before, and they have told everybody they were leaving orbit until now. */
 export const BELL_SAYS = 'WE GOT ONE!';
 export const BELL_SAYS_FOR_MS = 1100;

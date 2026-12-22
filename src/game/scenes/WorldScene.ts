@@ -613,6 +613,7 @@ import {
   type Guard,
 } from '../world/guards';
 import { handOverLine, heldTrainerId } from '../world/heldThings';
+import { timeToNearlyWin } from '../world/planetBell';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
 import type { PlanetFishing } from '../world/planetFishing';
 import { PLANET_FISHING_TEXTURE, PlanetFishingView } from '../world/planetFishingView';
@@ -5632,7 +5633,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     session.planetLaunched = true;
     const { walks } = standoffApproach(pair, this.currentTile, (tile) => this.isBlocked(tile), inANet);
     // What they were beaten for goes up with them, in their net, and is let go of (`world/planetBell.ts`).
-    const bell = inANet && thing && !this.collectedLootIds.has(thing.id) ? thing : undefined;
+    const hunted = this.hunterPackHere()?.lead(this.currentTile) !== undefined;
+    const bell = inANet && thing && !this.collectedLootIds.has(thing.id) && timeToNearlyWin(session.manager.remainingMs(), hunted) ? thing : undefined;
     if (inANet) {
       this.createPlanetNet(pair, pair.position, 'beaten', bell?.position);
     }
