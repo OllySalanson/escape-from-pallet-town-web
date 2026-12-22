@@ -142,14 +142,16 @@ try {
     }
   };
   /** Fights with the first move, or until nothing is left standing, reading everything on the way. */
-  const fight = async (lose) => {
+  const fight = async (lose, theirs = true) => {
+    await hold(null);
     await until(`${sceneIs('battle')} && ${GAME}.scene.getScene('battle').state`, 'the fight');
     await wait(900);
-    await shoot('fight-1-challenge');
+    if (theirs) await shoot('fight-1-challenge');
+    else console.log('somebody else on the way fights the player');
     if (lose) await battle('b.party.pokemon.forEach((each, i) => { each.currentHp = i === 0 ? 1 : 0; }) ?? true');
     let said = '';
     let beaten = false;
-    let shown = false;
+    let shown = !theirs;
     for (let guard = 0; guard < 900 && (await page.evaluate(sceneIs('battle'))); guard += 1) {
       const now = await battle(`({ mode: b.mode, text: b.dialog.visible ? b.dialog.shownText ?? '' : '', whole: b.dialog.isCurrentMessageComplete !== false, outcome: b.state.outcome })`);
       if (now.whole && now.text && now.text !== said) {
@@ -169,15 +171,19 @@ try {
       await press('Space');
       await wait(110);
     }
+    if (!theirs) {
+      await until(sceneIs('world'), 'the raid again');
+      await wait(400);
+    }
   };
 
   // Up to them, the way the compass goes.
   if (before) {
     let now = await lookAlong();
-    for (let guard = 0; guard < 4000 && now.away > 6; guard += 1) {
-      if (now.fight) throw new Error('a fight began on the way: try another seed');
+    for (let guard = 0; guard < 4000 && !(now.away <= 6); guard += 1) {
+      if (now.fight) await fight(false, false);
       if (now.box) await readOn();
-      else await hold(now.way);
+      else await hold(now.fight ? null : now.way);
       await frames(3);
       now = await lookAlong();
     }
@@ -194,7 +200,11 @@ try {
     let now = await look(to, looks);
     let shown = false;
     for (let guard = 0; guard < 4000 && now.away > 0; guard += 1) {
-      if (now.fight) throw new Error('a fight began on the way round: try another seed');
+      if (now.fight) {
+        await fight(false, false);
+        now = await look(to, looks);
+        continue;
+      }
       if (now.stuck) throw new Error('there is no way round them');
       if (now.box) await readOn();
       else await hold(now.way);
@@ -238,8 +248,13 @@ try {
     let now = await lookAlong();
     let shown = false;
     let caught = false;
-    for (let guard = 0; guard < 4000 && !now.fight; guard += 1) {
-      if (now.scene && !caught) {
+    for (let guard = 0; guard < 4000 && !(now.fight && caught); guard += 1) {
+      if (now.fight) {
+        await fight(false, false);
+        now = await lookAlong();
+        continue;
+      }
+      if (now.scene && !caught && (await world('b.pendingTrainerBattle?.trainer.id.startsWith("planet-") === true'))) {
         caught = true;
         await hold(null);
         await shoot('seen');
@@ -259,7 +274,7 @@ try {
       now = await lookAlong();
       if (now.away === 0) throw new Error('walked on to the thing, and they never saw the player');
     }
-    if (!caught) throw new Error('some other fight began on the way: try another seed');
+    if (!caught) throw new Error('they never saw the player');
     await fight(way === 'lose');
     if (way === 'lose') {
       await wait(1500);
