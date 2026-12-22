@@ -5,7 +5,7 @@ import { BANK_MISSIONS } from './bankMissions';
 import { LEAD_REACH } from './scriptedWalker';
 import { getBaseMapFor } from './baseMap';
 import { doorAt, doorNamed } from './doors';
-import { cloudBankIndexAt, isUnderCloud } from './harbourCloud';
+import { CLOUD_BANK_COUNT, cloudBankIndexAt, isUnderCloud } from './harbourCloud';
 import {
   JOY_HOME,
   OAK_GOES_BACK,
@@ -25,7 +25,7 @@ import {
   oakTakesYouOn,
   oakTourDue,
   thingOakHails,
-  OAK_BACK_TO_HIS_LAB,
+  OAK_GOODBYES,
   OAK_YOUR_OWN_WAY,
   OAK_FOUND_THE_KEY,
   OAK_TOURS,
@@ -246,7 +246,7 @@ describe('what is said on the way', () => {
       OAK_GOES_BACK,
       OAK_FOUND_THE_KEY,
       OAK_YOUR_OWN_WAY,
-      OAK_BACK_TO_HIS_LAB,
+      ...OAK_GOODBYES,
       ...oakGoodbye({ cloudEarned: 4, cloudLifted: 4 }, true).lines,
       ...BANK_MISSIONS.map(({ errand }) => oakComeAndSee(errand)),
       ...BANK_MISSIONS.map(({ errand }) => oakTakesYouOn(errand)),
@@ -259,8 +259,8 @@ describe('what is said on the way', () => {
     expect(oakComeAndSee(getErrand('coin-case')!)).toBe('OAK: "You\'ve got the COIN CASE! Come on, this way!"');
     // His own parcel is his, not a label read off the box (6 Dec 2026).
     expect(oakComeAndSee(getErrand('oaks-parcel')!)).toBe('OAK: "You\'ve got my PARCEL! Come on, this way!"');
-    expect(oakComeAndSee(getErrand('tackle-box')!)).toBe('OAK: "You\'ve got NED\'S TACKLE BOX! Come on, this way!"');
-    expect(thingOakHails(errandThingSaid(getErrand('library-book')!))).toBe("MAUD'S LIBRARY BOOK");
+    expect(oakComeAndSee(getErrand('tackle-box')!)).toBe('OAK: "You\'ve got the ANGLER\'S TACKLE BOX! Come on, this way!"');
+    expect(thingOakHails(errandThingSaid(getErrand('library-book')!))).toBe("the READER'S LIBRARY BOOK");
     expect(thingOakHails("BROCK'S CRATE")).toBe("BROCK'S CRATE");
   });
 
@@ -304,33 +304,47 @@ describe('what is said on the way', () => {
 
 /**
  * The later-missions hunt, 6 Dec 2026: the board deals no THREE POSTS until
- * Oak has said what his signposts are, and he said it only at his cork board,
- * so a player who never walked into his lab was never dealt one.
+ * Oak has spoken of it, and he spoke of it only at his cork board, so a player
+ * who never walked into his lab was never dealt one.
  */
 describe('what Oak says as he leaves a walk', () => {
+  const home = (lifted: number, firstWordsHeard: readonly string[] = ['lab']) => ({ cloudEarned: lifted, cloudLifted: lifted, firstWordsHeard });
+
   it('goes up to the rail while his lab is still in the cloud', () => {
-    expect(oakGoodbye({ cloudEarned: 1, cloudLifted: 1 }, false)).toEqual({ lines: [OAK_GOES_BACK], explainsPosts: false });
+    expect(oakGoodbye(home(1), false)).toEqual({ lines: [OAK_GOES_BACK] });
     // JOY's bag still the thing to find, nobody has heard of the POLICEMAN's MEOWTH.
-    expect(oakGoodbye({}, false)).toEqual({ lines: [OAK_TO_THE_RAIL], explainsPosts: false });
+    expect(oakGoodbye({}, false)).toEqual({ lines: [OAK_TO_THE_RAIL] });
   });
 
   // "Is that instead of the tools, or as well? What posts?" (a non-gamer's playtest, 22 Dec 2026).
-  it("leaves his signposts unsaid while BROCK'S CRATE is the job just given", () => {
-    expect(oakGoodbye({ cloudEarned: 3, cloudLifted: 3, firstWordsHeard: ['lab'] }, true)).toEqual({ lines: [OAK_BACK_TO_HIS_LAB], explainsPosts: false });
+  it("says nothing of his board while BROCK'S CRATE is the job just given", () => {
+    expect(oakGoodbye(home(3), true)).toEqual({ lines: [OAK_GOODBYES[0]] });
   });
 
-  it("explains his signposts the first time he goes back to his lab with BROCK'S CRATE home, and says where the job is", () => {
-    const first = oakGoodbye({ cloudEarned: 4, cloudLifted: 4, firstWordsHeard: ['lab'] }, true);
-    expect(first.explainsPosts).toBe(true);
-    expect(first.lines).toEqual([
-      'OAK: "Oh, and my SIGNPOSTS are up all over the vale!"',
-      'OAK: "Touch each one, then come home. That\'s THREE POSTS!"',
-      'OAK: "That job\'s on my board in the lab. Come and see me!"',
-    ]);
+  // "Fishing box, or signposts, or the lab?" (a new player on a phone, 22 Dec 2026).
+  it("says once, in one line, that there is a job on his board too, with BROCK'S CRATE home", () => {
+    expect(oakGoodbye(home(4), true)).toEqual({
+      lines: ['OAK: "There\'s a job on my board too, whenever you like."'],
+      hears: 'oaksBoard',
+    });
+    expect(oakGoodbye(home(5, ['lab', 'oaksBoard']), true)).toEqual({ lines: [OAK_GOODBYES[2]] });
+    // Told what his signposts are at the board before then, there is nothing to point at.
+    expect(oakGoodbye(home(4, ['stakes']), true)).toEqual({ lines: [OAK_GOODBYES[1]] });
   });
 
-  it('only says he will be in his lab once they have been explained, wherever that was', () => {
-    expect(oakGoodbye({ cloudEarned: 4, cloudLifted: 4, firstWordsHeard: ['stakes'] }, true)).toEqual({ lines: [OAK_BACK_TO_HIS_LAB], explainsPosts: false });
+  // "He said back to the lab. Why am I here?" (the same player).
+  it('goes home himself and sends nobody', () => {
+    for (const line of OAK_GOODBYES) {
+      expect(line).toMatch(/^OAK: "I'm off/);
+    }
+  });
+
+  // The one goodbye ended ten walks (a veteran, 22 Dec 2026).
+  it('never says the same goodbye two missions running, and has four', () => {
+    const said = Array.from({ length: CLOUD_BANK_COUNT - 2 }, (_, index) => oakGoodbye(home(index + 3, ['oaksBoard']), true).lines[0]);
+    expect(said.every((line, index) => line !== said[index - 1])).toBe(true);
+    expect(new Set(said)).toEqual(new Set(OAK_GOODBYES));
+    expect(OAK_GOODBYES).toHaveLength(4);
   });
 });
 

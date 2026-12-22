@@ -699,6 +699,10 @@ the pictures for a build from before the fixes, where the claims fail
 lands at THE HERON HIDE raid after raid: the BURNER's WIFE must call something new each time, and the hide itself, searched
 on two raids, holds one small thing more on the first of them.
 
+`standingFight.mjs <test-mode build url> <out dir> [--species=farfetchd] [--at=164,171] [--insertion=ID] [--phone=portrait|small | --window=WxH]`
+walks up to a Pokemon standing in the vale and presses SPACE: it cries, and then it must fight as a wild one
+(THE WIDE WATER's FARFETCH'D by default, which only ever said its name until 22 Dec 2026).
+
 `comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--walk-up] [--expect-oak] [--expect=<words>]... [--port=N]`
 comes back to any save as a player does: the storage seeded before the page
 loads (one a tab left behind, `act storage`'s or the driver's own

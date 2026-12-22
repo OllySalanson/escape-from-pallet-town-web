@@ -60,7 +60,14 @@ describe('pixel text', () => {
     for (const size of [8, 10, 11, 13, 14, 16, 22]) {
       expect(letterGap(size)).toBeGreaterThanOrEqual(1);
     }
-    expect(letterGap(16)).toBe(2);
+  });
+
+  it('sets a word as wide as a menu screen sets it: one clear column at the sizes words are read at', () => {
+    for (const size of [12, 13, 14]) {
+      expect(letterGap(size)).toBe(1);
+    }
+    // The big words keep the same share of their size.
+    expect([25, 32, 50].map(letterGap)).toEqual([2, 3, 4]);
   });
 
   it('sets an inked glyph tight and leaves a space the width the face gives it', () => {

@@ -18533,6 +18533,7 @@
    "x": 89,
    "y": 132,
    "species": "tauros",
+   "level": 6,
    "beat": {
     "everyMs": 2800,
     "roam": [
@@ -18547,6 +18548,7 @@
    "x": 101,
    "y": 178,
    "species": "psyduck",
+   "level": 4,
    "beat": {
     "everyMs": 2500,
     "roam": [
@@ -18590,7 +18592,8 @@
   {
    "x": 93,
    "y": 174,
-   "species": "slowpoke"
+   "species": "slowpoke",
+   "level": 4
   },
   {
    "x": 76,
@@ -18622,6 +18625,7 @@
    "x": 84,
    "y": 104,
    "species": "spearow",
+   "level": 9,
    "beat": {
     "everyMs": 1700,
     "glances": [
@@ -18745,6 +18749,7 @@
    "x": 97,
    "y": 72,
    "species": "pidgey",
+   "level": 9,
    "beat": {
     "everyMs": 1500,
     "roam": [
@@ -18778,7 +18783,8 @@
   {
    "x": 117,
    "y": 99,
-   "species": "slowpoke"
+   "species": "slowpoke",
+   "level": 9
   },
   {
    "x": 97,
@@ -18829,6 +18835,7 @@
    "x": 170,
    "y": 109,
    "species": "spearow",
+   "level": 9,
    "beat": {
     "everyMs": 1300,
     "roam": [
@@ -18868,7 +18875,8 @@
   {
    "x": 164,
    "y": 108,
-   "species": "mankey"
+   "species": "mankey",
+   "level": 9
   },
   {
    "x": 162,
@@ -18885,6 +18893,7 @@
    "x": 174,
    "y": 69,
    "species": "pidgey",
+   "level": 9,
    "beat": {
     "everyMs": 1500,
     "roam": [
@@ -18966,6 +18975,7 @@
    "x": 166,
    "y": 106,
    "species": "meowth",
+   "level": 9,
    "beat": {
     "everyMs": 2100,
     "roam": [
@@ -18985,7 +18995,8 @@
   {
    "x": 231,
    "y": 118,
-   "species": "weedle"
+   "species": "weedle",
+   "level": 6
   },
   {
    "x": 243,
@@ -19002,7 +19013,8 @@
   {
    "x": 217,
    "y": 107,
-   "species": "caterpie"
+   "species": "caterpie",
+   "level": 6
   },
   {
    "x": 229,
@@ -19063,6 +19075,7 @@
    "x": 205,
    "y": 77,
    "species": "pidgey",
+   "level": 8,
    "beat": {
     "everyMs": 1500,
     "roam": [
@@ -19097,6 +19110,7 @@
    "x": 237,
    "y": 84,
    "species": "pidgey",
+   "level": 8,
    "beat": {
     "everyMs": 1500,
     "roam": [
@@ -19117,6 +19131,7 @@
    "x": 236,
    "y": 78,
    "species": "vulpix",
+   "level": 8,
    "beat": {
     "everyMs": 2000,
     "roam": [
@@ -19131,6 +19146,7 @@
    "x": 207,
    "y": 112,
    "species": "nidoran-f",
+   "level": 8,
    "beat": {
     "everyMs": 1800,
     "roam": [
@@ -19144,7 +19160,8 @@
   {
    "x": 202,
    "y": 119,
-   "species": "metapod"
+   "species": "metapod",
+   "level": 8
   },
   {
    "x": 251,
@@ -19193,6 +19210,7 @@
    "x": 151,
    "y": 153,
    "species": "poliwag",
+   "level": 8,
    "beat": {
     "everyMs": 2100,
     "roam": [
@@ -19271,6 +19289,7 @@
    "x": 175,
    "y": 157,
    "species": "meowth",
+   "level": 8,
    "beat": {
     "everyMs": 2000,
     "roam": [
@@ -19370,6 +19389,7 @@
    "x": 164,
    "y": 171,
    "species": "farfetchd",
+   "level": 8,
    "beat": {
     "everyMs": 2400,
     "roam": [
@@ -19475,6 +19495,7 @@
    "x": 205,
    "y": 137,
    "species": "paras",
+   "level": 8,
    "beat": {
     "everyMs": 2900,
     "roam": [
@@ -19494,6 +19515,7 @@
    "x": 228,
    "y": 145,
    "species": "pidgey",
+   "level": 8,
    "beat": {
     "everyMs": 1500,
     "roam": [
@@ -19647,7 +19669,8 @@
   {
    "x": 237,
    "y": 178,
-   "species": "caterpie"
+   "species": "caterpie",
+   "level": 6
   },
   {
    "x": 198,
@@ -19707,7 +19730,8 @@
    "area": "greystone-caves-1f",
    "x": 13,
    "y": 19,
-   "species": "sandshrew"
+   "species": "sandshrew",
+   "level": 8
   },
   {
    "area": "greystone-caves-b1f",
@@ -19720,7 +19744,8 @@
    "area": "greystone-caves-b1f",
    "x": 45,
    "y": 10,
-   "species": "clefairy"
+   "species": "clefairy",
+   "level": 9
   },
   {
    "area": "greystone-caves-b1f",
@@ -19740,13 +19765,15 @@
    "area": "greystone-caves-b2f",
    "x": 21,
    "y": 6,
-   "species": "zubat"
+   "species": "zubat",
+   "level": 9
   },
   {
    "area": "greystone-caves-b2f",
    "x": 28,
    "y": 8,
-   "species": "zubat"
+   "species": "zubat",
+   "level": 9
   },
   {
    "area": "greystone-caves-b2f",
@@ -19807,6 +19834,7 @@
    "x": 106,
    "y": 199,
    "species": "pidgey",
+   "level": 8,
    "beat": {
     "everyMs": 1500,
     "roam": [
@@ -19847,6 +19875,7 @@
    "x": 104,
    "y": 210,
    "species": "venonat",
+   "level": 8,
    "beat": {
     "everyMs": 2100,
     "roam": [
@@ -19861,6 +19890,7 @@
    "x": 120,
    "y": 203,
    "species": "poliwag",
+   "level": 8,
    "beat": {
     "everyMs": 1900,
     "roam": [
@@ -19874,7 +19904,8 @@
   {
    "x": 113,
    "y": 208,
-   "species": "slowpoke"
+   "species": "slowpoke",
+   "level": 8
   },
   {
    "x": 116,
@@ -19895,6 +19926,7 @@
    "x": 122,
    "y": 219,
    "species": "poliwag",
+   "level": 8,
    "beat": {
     "everyMs": 1700,
     "roam": [
@@ -20029,6 +20061,7 @@
    "x": 86,
    "y": 241,
    "species": "farfetchd",
+   "level": 8,
    "beat": {
     "everyMs": 2600,
     "roam": [
@@ -20042,7 +20075,8 @@
   {
    "x": 68,
    "y": 232,
-   "species": "metapod"
+   "species": "metapod",
+   "level": 8
   },
   {
    "x": 74,
@@ -20107,6 +20141,7 @@
    "x": 136,
    "y": 229,
    "species": "krabby",
+   "level": 9,
    "beat": {
     "everyMs": 1500,
     "roam": [
@@ -20121,6 +20156,7 @@
    "x": 153,
    "y": 234,
    "species": "krabby",
+   "level": 9,
    "beat": {
     "everyMs": 1300,
     "roam": [
@@ -20146,6 +20182,7 @@
    "x": 149,
    "y": 207,
    "species": "doduo",
+   "level": 9,
    "beat": {
     "everyMs": 1700,
     "roam": [
@@ -20160,6 +20197,7 @@
    "x": 149,
    "y": 201,
    "species": "spearow",
+   "level": 9,
    "beat": {
     "everyMs": 1400,
     "roam": [
@@ -20200,7 +20238,8 @@
   {
    "x": 164,
    "y": 229,
-   "species": "slowpoke"
+   "species": "slowpoke",
+   "level": 9
   },
   {
    "x": 181,
@@ -20252,7 +20291,8 @@
   {
    "x": 224,
    "y": 238,
-   "species": "tauros"
+   "species": "tauros",
+   "level": 10
   },
   {
    "x": 229,
@@ -20304,6 +20344,7 @@
    "x": 208,
    "y": 199,
    "species": "meowth",
+   "level": 8,
    "beat": {
     "everyMs": 2000,
     "roam": [
@@ -20322,7 +20363,8 @@
   {
    "x": 233,
    "y": 202,
-   "species": "pidgey"
+   "species": "pidgey",
+   "level": 8
   },
   {
    "x": 238,
@@ -20409,6 +20451,7 @@
    "x": 248,
    "y": 225,
    "species": "rattata",
+   "level": 8,
    "beat": {
     "everyMs": 1400,
     "roam": [
@@ -20487,17 +20530,20 @@
   {
    "x": 304,
    "y": 112,
-   "species": "magnemite"
+   "species": "magnemite",
+   "level": 12
   },
   {
    "x": 269,
    "y": 70,
-   "species": "voltorb"
+   "species": "voltorb",
+   "level": 12
   },
   {
    "x": 279,
    "y": 100,
    "species": "magnemite",
+   "level": 12,
    "beat": {
     "everyMs": 1300,
     "roam": [
@@ -20537,6 +20583,7 @@
    "x": 281,
    "y": 105,
    "species": "voltorb",
+   "level": 12,
    "beat": {
     "everyMs": 1900,
     "roam": [
@@ -20577,6 +20624,7 @@
    "x": 277,
    "y": 108,
    "species": "rattata",
+   "level": 12,
    "beat": {
     "everyMs": 1400,
     "roam": [
@@ -20611,6 +20659,7 @@
    "x": 306,
    "y": 69,
    "species": "poliwag",
+   "level": 12,
    "beat": {
     "everyMs": 1500,
     "roam": [
@@ -20636,6 +20685,7 @@
    "x": 300,
    "y": 110,
    "species": "grimer",
+   "level": 12,
    "beat": {
     "everyMs": 2300,
     "roam": [
@@ -20720,7 +20770,8 @@
    "area": "turbine-hall",
    "x": 22,
    "y": 4,
-   "species": "magnemite"
+   "species": "magnemite",
+   "level": 12
   },
   {
    "area": "turbine-hall",
@@ -20749,7 +20800,8 @@
    "area": "bunker-b2f",
    "x": 24,
    "y": 16,
-   "species": "grimer"
+   "species": "grimer",
+   "level": 13
   },
   {
    "area": "bunker-b3f",
@@ -20762,13 +20814,15 @@
    "area": "bunker-b1f",
    "x": 18,
    "y": 5,
-   "species": "rattata"
+   "species": "rattata",
+   "level": 12
   },
   {
    "area": "bunker-b2f",
    "x": 9,
    "y": 19,
-   "species": "koffing"
+   "species": "koffing",
+   "level": 13
   },
   {
    "area": "falls-cave",
@@ -20781,7 +20835,8 @@
    "area": "falls-cave",
    "x": 40,
    "y": 16,
-   "species": "geodude"
+   "species": "geodude",
+   "level": 12
   },
   {
    "x": 5,
@@ -20919,6 +20974,7 @@
    "x": 272,
    "y": 144,
    "species": "psyduck",
+   "level": 16,
    "beat": {
     "everyMs": 2300,
     "roam": [
@@ -20933,6 +20989,7 @@
    "x": 285,
    "y": 139,
    "species": "venonat",
+   "level": 16,
    "beat": {
     "everyMs": 1200,
     "roam": [
@@ -20958,7 +21015,8 @@
   {
    "x": 295,
    "y": 170,
-   "species": "psyduck"
+   "species": "psyduck",
+   "level": 16
   },
   {
    "x": 296,
@@ -20976,6 +21034,7 @@
    "x": 282,
    "y": 180,
    "species": "rhyhorn",
+   "level": 16,
    "beat": {
     "everyMs": 3100,
     "roam": [
@@ -20996,6 +21055,7 @@
    "x": 300,
    "y": 158,
    "species": "tauros",
+   "level": 16,
    "beat": {
     "everyMs": 2800,
     "roam": [
@@ -21029,12 +21089,14 @@
   {
    "x": 277,
    "y": 160,
-   "species": "venonat"
+   "species": "venonat",
+   "level": 16
   },
   {
    "x": 274,
    "y": 175,
    "species": "paras",
+   "level": 16,
    "beat": {
     "everyMs": 1800,
     "roam": [
@@ -21048,7 +21110,8 @@
   {
    "x": 280,
    "y": 186,
-   "species": "poliwag"
+   "species": "poliwag",
+   "level": 16
   },
   {
    "x": 303,
@@ -21060,6 +21123,7 @@
    "x": 267,
    "y": 210,
    "species": "spearow",
+   "level": 15,
    "beat": {
     "everyMs": 1100,
     "roam": [
@@ -21080,6 +21144,7 @@
    "x": 269,
    "y": 212,
    "species": "spearow",
+   "level": 15,
    "beat": {
     "everyMs": 1300,
     "roam": [
@@ -21114,6 +21179,7 @@
    "x": 286,
    "y": 229,
    "species": "meowth",
+   "level": 15,
    "beat": {
     "everyMs": 2100,
     "roam": [
@@ -21163,6 +21229,7 @@
    "x": 289,
    "y": 237,
    "species": "krabby",
+   "level": 15,
    "beat": {
     "everyMs": 1300,
     "roam": [
@@ -21208,6 +21275,7 @@
    "x": 283,
    "y": 212,
    "species": "pidgey",
+   "level": 15,
    "beat": {
     "everyMs": 1700,
     "roam": [
@@ -21262,28 +21330,33 @@
    "x": 2,
    "y": 7,
    "species": "rattata",
+   "level": 15,
    "area": "wreck-the-forward-hold"
   },
   {
    "x": 13,
    "y": 9,
    "species": "tentacool",
+   "level": 15,
    "area": "wreck-the-forward-hold"
   },
   {
    "x": 136,
    "y": 274,
-   "species": "slowpoke"
+   "species": "slowpoke",
+   "level": 12
   },
   {
    "x": 181,
    "y": 269,
-   "species": "krabby"
+   "species": "krabby",
+   "level": 12
   },
   {
    "x": 160,
    "y": 269,
    "species": "meowth",
+   "level": 12,
    "beat": {
     "everyMs": 1900,
     "glances": [
@@ -21296,6 +21369,7 @@
    "x": 152,
    "y": 268,
    "species": "pidgey",
+   "level": 12,
    "beat": {
     "everyMs": 1400,
     "roam": [
@@ -21309,7 +21383,8 @@
   {
    "x": 151,
    "y": 276,
-   "species": "rattata"
+   "species": "rattata",
+   "level": 12
   },
   {
    "x": 168,
@@ -21377,6 +21452,7 @@
    "x": 141,
    "y": 308,
    "species": "shellder",
+   "level": 12,
    "beat": {
     "everyMs": 2100,
     "roam": [
@@ -21531,7 +21607,8 @@
   {
    "x": 121,
    "y": 301,
-   "species": "rattata"
+   "species": "rattata",
+   "level": 11
   },
   {
    "x": 111,
@@ -21582,12 +21659,14 @@
   {
    "x": 135,
    "y": 32,
-   "species": "voltorb"
+   "species": "voltorb",
+   "level": 14
   },
   {
    "x": 156,
    "y": 13,
-   "species": "psyduck"
+   "species": "psyduck",
+   "level": 14
   },
   {
    "x": 147,
@@ -21599,6 +21678,7 @@
    "x": 164,
    "y": 46,
    "species": "geodude",
+   "level": 14,
    "beat": {
     "everyMs": 1550,
     "roam": [
@@ -21613,6 +21693,7 @@
    "x": 173,
    "y": 43,
    "species": "mankey",
+   "level": 14,
    "beat": {
     "everyMs": 1050,
     "roam": [
@@ -21646,17 +21727,20 @@
   {
    "x": 170,
    "y": 15,
-   "species": "spearow"
+   "species": "spearow",
+   "level": 14
   },
   {
    "x": 183,
    "y": 57,
-   "species": "sandshrew"
+   "species": "sandshrew",
+   "level": 14
   },
   {
    "x": 143,
    "y": 26,
-   "species": "primeape"
+   "species": "primeape",
+   "level": 15
   },
   {
    "x": 135,
@@ -21695,7 +21779,8 @@
    "area": "greystone-caves-b5f",
    "x": 22,
    "y": 31,
-   "species": "zubat"
+   "species": "zubat",
+   "level": 12
   },
   {
    "area": "greystone-caves-b5f",
@@ -21714,12 +21799,14 @@
   {
    "x": 9,
    "y": 84,
-   "species": "gastly"
+   "species": "gastly",
+   "level": 14
   },
   {
    "x": 26,
    "y": 76,
    "species": "zubat",
+   "level": 14,
    "beat": {
     "everyMs": 1150,
     "roam": [
@@ -21753,6 +21840,7 @@
    "x": 41,
    "y": 78,
    "species": "venonat",
+   "level": 14,
    "beat": {
     "everyMs": 1750,
     "roam": [
@@ -21806,7 +21894,8 @@
   {
    "x": 13,
    "y": 84,
-   "species": "poliwag"
+   "species": "poliwag",
+   "level": 14
   },
   {
    "x": 43,
@@ -21840,7 +21929,8 @@
    "area": "moor-chapel-crypt",
    "x": 3,
    "y": 10,
-   "species": "cubone"
+   "species": "cubone",
+   "level": 14
   },
   {
    "area": "moor-chapel-crypt",
@@ -21904,12 +21994,14 @@
   {
    "x": 374,
    "y": 103,
-   "species": "psyduck"
+   "species": "psyduck",
+   "level": 12
   },
   {
    "x": 357,
    "y": 115,
    "species": "venonat",
+   "level": 12,
    "beat": {
     "everyMs": 1750,
     "roam": [
@@ -21935,7 +22027,8 @@
   {
    "x": 361,
    "y": 109,
-   "species": "butterfree"
+   "species": "butterfree",
+   "level": 12
   },
   {
    "x": 349,
@@ -21946,7 +22039,8 @@
   {
    "x": 370,
    "y": 85,
-   "species": "pidgeotto"
+   "species": "pidgeotto",
+   "level": 12
   },
   {
    "x": 349,
@@ -21964,6 +22058,7 @@
    "x": 334,
    "y": 338,
    "species": "seel",
+   "level": 13,
    "beat": {
     "everyMs": 1350,
     "roam": [
@@ -21997,7 +22092,8 @@
   {
    "x": 356,
    "y": 344,
-   "species": "slowpoke"
+   "species": "slowpoke",
+   "level": 13
   },
   {
    "x": 336,
@@ -22027,7 +22123,8 @@
    "area": "berg-cave-b1f",
    "x": 5,
    "y": 14,
-   "species": "cloyster"
+   "species": "cloyster",
+   "level": 15
   },
   {
    "x": 25,
@@ -22057,7 +22154,8 @@
   {
    "x": 10,
    "y": 371,
-   "species": "ponyta"
+   "species": "ponyta",
+   "level": 14
   },
   {
    "x": 21,
@@ -22076,7 +22174,8 @@
   {
    "x": 37,
    "y": 347,
-   "species": "geodude"
+   "species": "geodude",
+   "level": 14
   },
   {
    "x": 51,
@@ -22097,6 +22196,7 @@
    "x": 9,
    "y": 368,
    "species": "growlithe",
+   "level": 14,
    "beat": {
     "everyMs": 1550,
     "roam": [
@@ -22117,6 +22217,7 @@
    "x": 30,
    "y": 378,
    "species": "krabby",
+   "level": 14,
    "beat": {
     "everyMs": 1150,
     "roam": [
@@ -22138,7 +22239,8 @@
    "area": "lava-tube",
    "x": 8,
    "y": 6,
-   "species": "growlithe"
+   "species": "growlithe",
+   "level": 14
   }
  ],
  "areas": [

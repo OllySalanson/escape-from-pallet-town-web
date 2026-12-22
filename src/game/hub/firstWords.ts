@@ -26,7 +26,7 @@ import { landingsHeldBack, quarterOfLanding } from '../world/valeQuarters';
  * the keepers had) is dropped from an old save as it loads (`isFirstWordsId`),
  * and nothing else about that save changes.
  */
-export const FIRST_WORDS_IDS = ['lab', 'moved', 'coast', 'marsh', 'benchCatch', 'enraged', 'stakes', 'cascadeWorn', 'soulWorn', 'gymsBeaten', 'harbourAwake', 'firstGym', 'replay', 'freeToExplore'] as const;
+export const FIRST_WORDS_IDS = ['lab', 'moved', 'coast', 'marsh', 'benchCatch', 'enraged', 'stakes', 'oaksBoard', 'cascadeWorn', 'soulWorn', 'gymsBeaten', 'harbourAwake', 'firstGym', 'replay', 'freeToExplore'] as const;
 export type FirstWordsId = (typeof FIRST_WORDS_IDS)[number];
 
 export interface FirstWords {
@@ -202,6 +202,19 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
       'My SIGNPOSTS! I put them up all over the vale.',
       "Touch each one, then come home. That's THREE POSTS!",
     ],
+  },
+  // Said by Oak as he leaves the walk round with BROCK'S CRATE home, once
+  // (`base/oakEscort.ts`, `oakGoodbye`): that his board has work on it too. It
+  // was his signposts explained on the spot and where the job was pinned, three
+  // boxes in the breath after the next mission was given, and a tester asked
+  // "Is that instead of the tools, or as well?" and the next "Fishing box, or
+  // signposts, or the lab?" (22 Dec 2026). "Whenever you like" is the answer,
+  // and what a signpost is waits for his board, where the job is there to see.
+  oaksBoard: {
+    speaker: 'prof-oak',
+    name: 'Professor Oak',
+    says: 'OAK',
+    lines: ["There's a job on my board too, whenever you like."],
   },
   // Said by Oak on the hall's mat to a player who walked in without him, the
   // harbour awake and no gym beaten: he leads them up to the telescope, and it
