@@ -1190,6 +1190,17 @@ export const SOUND_EFFECTS = {
       tri(330, 0.36, 0.05, 0.43),
     ],
   },
+  // The two of them take turns, sooner and louder each time (`ui/Evolves.ts`), and B shuts them up.
+  evolvesOn: {
+    channel: 'battle',
+    moment: 'A Pokemon evolving: it takes its new shape for an instant',
+    tones: [tri(784, 0.12, 0.075), sq(1175, 0.1, 0.03, 0.03)],
+  },
+  evolvesBack: {
+    channel: 'battle',
+    moment: 'A Pokemon evolving: it is itself again for an instant',
+    tones: [tri(523, 0.12, 0.075), sq(784, 0.1, 0.03, 0.03)],
+  },
   moveLearned: {
     channel: 'fanfare',
     moment: 'A new move is learned',

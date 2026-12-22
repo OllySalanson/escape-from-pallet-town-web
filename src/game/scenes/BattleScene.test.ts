@@ -4407,11 +4407,10 @@ describe('an evolution B can stop, as FireRed lets you', () => {
 
   it('comes out into the middle to evolve, stands there while its line does, and goes home when that is read', () => {
     const { driven, renderedTexts, dialog, evolutionTimers } = evolvingBattle();
-    const { evolves } = driven as unknown as { evolves?: { isDone: boolean } };
-    expect(evolves).toBeUndefined();
     const stage = () => (driven as unknown as { evolves?: { isDone: boolean; leaves(): void } }).evolves;
-
+    driven.onMessagesComplete();
     scratch(renderedTexts);
+    expect(stage()).toBeUndefined();
     readUntil(driven, dialog, 'evolving');
     expect(stage()?.isDone).toBe(false);
 

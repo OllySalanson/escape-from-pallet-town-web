@@ -6354,7 +6354,7 @@ export class BattleScene extends Phaser.Scene {
     sprite?.setVisible(false);
     this.evolves = new Evolves(
       this,
-      slot && home ? { x: home.x, y: this.seatedY(slot), scale: home.scale, back: () => this.spriteTexture('player', pokemon) } : null,
+      slot && home ? { x: home.x, y: () => this.seatedY(slot), scale: home.scale, back: () => this.spriteTexture('player', pokemon) } : null,
       { x: stands.x, y: stands.ground - 44, ground: stands.ground, scale: stands.scale, shadowScale: shadow.scale },
       { was: shape(dexId), is: shape(becomes) },
       prefersReducedMotion(),

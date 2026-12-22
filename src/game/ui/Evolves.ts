@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { audioManager } from '../audio/AudioManager';
 import { MAX_STAGE_WIDTH, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
 import { COMES_OUT_MS, EVOLVES_MS, evolvedAt, evolvingAt, GOES_BACK_MS, type Mote, type Shape } from '../feel/evolves';
 
@@ -47,9 +48,9 @@ export interface EvolvesOn {
 
 export interface Home {
   readonly x: number;
-  readonly y: number;
   readonly scale: number;
-  /** Its back, as it fights: what it was, and what it goes back as. */
+  /** Its back, as it fights, and where that is drawn: what it was, and what it goes back as. */
+  readonly y: () => number;
   readonly back: () => string;
 }
 
@@ -72,6 +73,8 @@ export class Evolves {
   /** What it is standing there as, once the light has burst. */
   private stands: Shape | null = null;
   private isLeaving = false;
+  /** The shape it was last drawn in: each change is heard. */
+  private shape: Shape = 'was';
 
   /** `home` is null for one that was not out on the field, and `gone` is it back where it fought, to be drawn there again. */
   constructor(scene: Phaser.Scene, home: Home | null, on: EvolvesOn, shapes: Readonly<Record<Shape, Shown>>, still: boolean, gone: () => void) {
@@ -144,6 +147,10 @@ export class Evolves {
     this.shadow.setTexture(shapes[now.shadow.shape].texture()).setPosition(on.x, shapes[now.shadow.shape].shadowY).setAlpha(SHADOW_STRENGTH * now.shadow.strength);
     this.placeFigure(now.out, now.back, now.wide, now.swell, shown);
     this.white.setTexture(this.figureTexture(now.back, shown)).setAlpha(now.white);
+    if (now.shape !== this.shape) {
+      this.shape = now.shape;
+      audioManager.play(now.shape === 'is' ? 'evolvesOn' : 'evolvesBack', { loudness: 0.4 + (0.6 * ms) / EVOLVES_MS });
+    }
     this.light.clear();
     this.drawMotes(now.motes, LIGHT);
     if (now.bloom > 0) {
@@ -190,7 +197,7 @@ export class Evolves {
   /** `out` of its way from where it fights to the middle, on its feet whatever size it is. */
   private placeFigure(out: number, isBack: boolean, wide: number, swell: number, shown: Shown): void {
     const { on } = this;
-    const home = this.home ?? { x: on.x, y: shown.y, scale: on.scale };
+    const home = this.home ? { x: this.home.x, y: this.home.y(), scale: this.home.scale } : { x: on.x, y: shown.y, scale: on.scale };
     const scale = home.scale + (on.scale - home.scale) * out;
     const [x, y] = [home.x + (on.x - home.x) * out, home.y + (shown.y - home.y) * out];
     for (const each of [this.figure, this.white]) {
