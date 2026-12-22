@@ -73,8 +73,14 @@ const HOME: Tried = { behind: [], before: [], x: 0, y: 0, nearer: 0, sunk: 0, wh
 
 const share = (ms: number, from: number, to: number): number => Math.min(1, Math.max(0, (ms - from) / (to - from)));
 const mix = (from: number, to: number, much: number): number => Math.round(from + (to - from) * much);
-/** The same scatter every time, 0 to 1. */
+/** Spread out evenly, 0 to 1, the same every time. */
 const strewn = (index: number, by = 0.618): number => (index * by + 0.13) % 1;
+/** Any old how, 0 to 1, and the same every time too: no dice, so nothing a raid is seeded by is spent on a picture. */
+const tossed = (index: number): number => {
+  let mixed = Math.imul(index + 1, 0x9e3779b1);
+  mixed = Math.imul(mixed ^ (mixed >>> 15), 0x85ebca6b);
+  return ((mixed ^ (mixed >>> 13)) >>> 0) / 2 ** 32;
+};
 /** A knock that dies away. */
 const shaken = (ms: number, at: number, hard: number, lasts = 260): Spot => {
   if (ms < at || ms >= at + lasts) return HOME.shake;
@@ -109,7 +115,7 @@ const cut: Tries = (ms, glass) => {
   const at = ms - (HITS_MS - 70);
   return {
     before: at < 0 || at >= 260 ? [] : [{ kind: 'art', art: 'claws', frame: at < 35 ? 0 : at < 70 ? 1 : at < 180 ? 2 : 3, x: glass.x, y: Math.round(glass.high / 2), scale: Math.max(4, Math.round(glass.high / 28)) }],
-    slid: ms < HITS_MS ? 0 : Math.round(glass.high * 0.09 * (1 - share(ms, HITS_MS + 260, HITS_MS + 620) ** 2)),
+    slid: ms < HITS_MS ? 0 : Math.round(glass.high * 0.17 * share(ms, HITS_MS, HITS_MS + 60) * (1 - share(ms, HITS_MS + 380, HITS_MS + 680) ** 2)),
     shake: shaken(ms, HITS_MS, 5),
   };
 };
@@ -122,7 +128,7 @@ const aerialAce: Tries = (ms, { wide, high, x, ground, scale }) => {
     const [near, far] = which ? [wide + 8, -8] : [-8, wide + 8];
     const from = { x: near, y: Math.round(high * 0.12) };
     const to = { x: mix(near, far, share(at, 0, 60)), y: mix(from.y, high * 0.9, share(at, 0, 60)) };
-    const thick = Math.round((scale * 5) * (1 - share(at, 80, 330)));
+    const thick = Math.round((scale * 7) * (1 - share(at, 80, 330)));
     return thick < 1 ? [] : [
       { kind: 'line', from, to, thick: thick + 4, ink: '#a0b8d0', alpha: 0.7 },
       { kind: 'line', from, to, thick, ink: '#ffffff' },
@@ -143,13 +149,13 @@ const bulletSeed: Tries = (ms, glass) => {
     const x = glass.wide * (index % 2 ? 0.05 + strewn(index) * 0.28 : 0.67 + strewn(index) * 0.28);
     const y = glass.high * (0.1 + strewn(index, 0.379) * 0.74);
     if (flown < 1) {
-      return { kind: 'art', art: 'seed', frame: 0, x: mix(from.x, x, flown), y: mix(from.y, y, flown), scale: 1 + Math.floor(flown ** 2 * (glass.scale + 2)) };
+      return { kind: 'art', art: 'seed', frame: 0, x: mix(from.x, x, flown), y: mix(from.y, y, flown), scale: 1 + Math.floor(flown ** 2 * (glass.scale + 4)) };
     }
     const there = ms - lands;
     const falls = share(ms, 1600 + (index % 4) * 20, ALONE_FROM_MS);
     if (falls >= 1) return null;
     const grown = ms >= HITS_MS + 470 + index * 14;
-    return { kind: 'art', art: there < 60 ? 'star' : grown ? 'sprout' : 'seed', frame: 0, x: Math.round(x), y: Math.round(y + falls ** 2 * glass.high), scale: there < 60 ? 2 : grown ? glass.scale + 1 : glass.scale + 2 };
+    return { kind: 'art', art: there < 60 ? 'star' : grown ? 'sprout' : 'seed', frame: 0, x: Math.round(x), y: Math.round(y + falls ** 2 * glass.high), scale: there < 60 ? 3 : grown ? glass.scale + 2 : glass.scale + 4 };
   }).filter((mark) => mark !== null);
   return { before, y: ms > 620 && ms < HITS_MS + SEEDS * GAP - 200 ? (Math.floor(ms / 42) % 2) * -2 : 0, shake: shaken(ms, HITS_MS, 2, SEEDS * GAP) };
 };
@@ -182,15 +188,25 @@ const iceBeam: Tries = (ms, glass) => {
   if (ms >= HITS_MS && ms < ALONE_FROM_MS) {
     const melts = share(ms, 1560, ALONE_FROM_MS);
     const come = share(ms, HITS_MS, HITS_MS + 220) - melts;
-    for (const thick of [0.05, 0.1, 0.16]) {
-      const [across, down] = [Math.round(wide * thick * come), Math.round(high * thick * come)];
-      if (across > 0 && down > 0) {
-        const ice = { kind: 'box', ink: '#a8dcf8', alpha: 0.26 } as const;
-        before.push({ ...ice, x: 0, y: 0, wide, high: down }, { ...ice, x: 0, y: high - down, wide, high: down }, { ...ice, x: 0, y: down, wide: across, high: high - down * 2 }, { ...ice, x: wide - across, y: down, wide: across, high: high - down * 2 });
+    // Splinters of ice in from every edge, longest in the corners.
+    const SPLINTER = 6;
+    const deepest = Math.min(wide, high) * 0.3 * come;
+    for (const [long, isAcross] of [[wide, false], [high, true]] as const) {
+      for (let at = 0; at < long; at += SPLINTER) {
+        const corner = (Math.abs(at / long - 0.5) * 2) ** 2;
+        for (const end of [0, 1]) {
+          const deep = Math.round(deepest * (0.2 + 0.8 * corner) * (0.35 + 0.65 * tossed(at * 2 + end + (isAcross ? 7919 : 0))));
+          for (const [much, ink, alpha] of [[1, '#a8dcf8', 0.45], [0.5, '#f0faff', 0.6]] as const) {
+            const reach = Math.round(deep * much);
+            if (reach < 1) continue;
+            const from = end ? (isAcross ? wide : high) - reach : 0;
+            before.push(isAcross ? { kind: 'box', x: from, y: at, wide: reach, high: SPLINTER, ink, alpha } : { kind: 'box', x: at, y: from, wide: SPLINTER, high: reach, ink, alpha });
+          }
+        }
       }
     }
     // Flakes all round the edge, from the corners in.
-    const FLAKES = 34;
+    const FLAKES = 26;
     for (let index = 0; index < FLAKES; index += 1) {
       const round = (index / FLAKES) * 2 * (wide + high);
       const side = round < wide ? 0 : round < wide + high ? 1 : round < 2 * wide + high ? 2 : 3;
@@ -198,7 +214,7 @@ const iceBeam: Tries = (ms, glass) => {
       const deep = (index % 3) * 0.045 + 0.015;
       const [x, y] = side === 0 ? [along, high * deep] : side === 1 ? [wide * (1 - deep), along] : side === 2 ? [wide - along, high * (1 - deep)] : [wide * deep, high - along];
       const grown = Math.min(share(ms, HITS_MS + strewn(index) * 240, HITS_MS + strewn(index) * 240 + 110), 1 - share(ms, 1540 + strewn(index, 0.379) * 160, ALONE_FROM_MS));
-      const flake = Math.round(grown * (scale + 2 - (index % 3)));
+      const flake = Math.round(grown * (scale + 3 - (index % 3) * 2));
       if (flake > 0) before.push({ kind: 'art', art: 'frost', frame: 0, x: Math.round(x), y: Math.round(y), scale: flake });
     }
     const light = 0.95 * (1 - share(ms, HITS_MS, HITS_MS + 200));
@@ -219,7 +235,7 @@ const ironTail: Tries = (ms, { wide, high, scale }) => {
       let [turn, from] = [((index + strewn(index, 0.379) * 0.5) / CRACKS) * Math.PI * 2, at];
       for (let piece = 0; piece < 3; piece += 1) {
         const to = { x: Math.round(from.x + Math.cos(turn) * (long / 3)), y: Math.round(from.y + Math.sin(turn) * (long / 3)) };
-        before.push({ kind: 'line', from: { x: from.x + 1, y: from.y + 1 }, to: { x: to.x + 1, y: to.y + 1 }, thick: 3 - piece, ink: '#182038', alpha: 0.6 * goes }, { kind: 'line', from, to, thick: 3 - piece, ink: '#f0f8ff', alpha: 0.95 * goes });
+        before.push({ kind: 'line', from: { x: from.x + 1, y: from.y + 1 }, to: { x: to.x + 1, y: to.y + 1 }, thick: 4 - piece, ink: '#182038', alpha: 0.6 * goes }, { kind: 'line', from, to, thick: 4 - piece, ink: '#f0f8ff', alpha: 0.95 * goes });
         // A piece across to the next one round, near the middle, as a cracked pane has.
         if (piece === 0) {
           const next = ((index + 1 + strewn(index + 1, 0.379) * 0.5) / CRACKS) * Math.PI * 2;
@@ -243,21 +259,21 @@ const rainDance: Tries = (ms, { wide, high }) => {
   if (come > 0) {
     before.push({ kind: 'box', x: 0, y: 0, wide, high, ink: '#101840', alpha: 0.35 * come });
     if (ms >= 780) {
-      const STREAKS = 54;
+      const STREAKS = 110;
       for (let index = 0; index < STREAKS; index += 1) {
-        const fallen = (strewn(index, 0.379) + (ms - 780) / (330 + (index % 3) * 60));
+        const fallen = (tossed(index) + (ms - 780) / (330 + (index % 3) * 60));
         // Each one falls again until the clouds go.
         if (ms >= 1620 && fallen - Math.floor(fallen) < (ms - 1620) / 330) continue;
         const down = (fallen % 1) * (high + 24) - 12;
-        before.push({ kind: 'box', x: Math.round((strewn(index) * (wide + 60)) - down * 0.16), y: Math.round(down), wide: 2, high: 9 + (index % 3) * 4, ink: index % 3 ? '#a8dcf8' : '#70b0e8', alpha: 0.85 });
+        before.push({ kind: 'box', x: Math.round((strewn(index) * (wide + 60)) - down * 0.16), y: Math.round(down), wide: 2, high: 12 + (index % 3) * 6, ink: index % 3 ? '#a8dcf8' : '#70b0e8', alpha: 0.85 });
       }
     }
-    const CLOUDS = 9;
-    for (const [ink, higher] of [['#485070', 0], ['#707898', 7]] as const) {
+    const CLOUDS = 11;
+    for (const [ink, higher] of [['#384060', 0], ['#586080', 8], ['#8088a8', 20]] as const) {
       for (let index = 0; index < CLOUDS; index += 1) {
         const rests = (index / (CLOUDS - 1)) * wide;
         const away = index < CLOUDS / 2 ? -wide * 0.7 : wide * 0.7;
-        before.push({ kind: 'disc', x: Math.round(rests + away * (1 - come) ** 2), y: (index % 2) * 9 - 2 - higher, r: Math.round(high * 0.1 + strewn(index) * 12), ink });
+        before.push({ kind: 'disc', x: Math.round(rests + away * (1 - come) ** 2), y: Math.round(tossed(index) * high * 0.07) - higher, r: Math.round(high * (0.12 + tossed(index + 40) * 0.08)), ink });
       }
     }
   }
@@ -354,8 +370,8 @@ const surf: Tries = (ms, { wide, high }) => {
   // Up on the back of it, and then it comes down over the glass.
   const over = ms < 800 || ms >= DRY ? 0 : ms < FULL ? share(ms, 800, FULL) * 1.1 : 1.1 * (1 - share(ms, DRAINS, DRY) ** 1.5);
   const drips = ms < DRAINS + 160 || ms >= ALONE_FROM_MS ? [] : Array.from({ length: 12 }, (_drop, index): Mark | null => {
-    const y = high * (0.08 + strewn(index, 0.379) * 0.5) + ((ms - DRAINS - 160) / 5) * (0.6 + strewn(index));
-    return y >= high ? null : { kind: 'art', art: 'drop', frame: 0, x: Math.round(strewn(index) * wide), y: Math.round(y), scale: 2 + (index % 2) };
+    const y = high * (0.08 + tossed(index) * 0.5) + ((ms - DRAINS - 160) / 5) * (0.6 + strewn(index));
+    return y >= high ? null : { kind: 'art', art: 'drop', frame: 0, x: Math.round(strewn(index) * wide), y: Math.round(y), scale: 3 + (index % 2) };
   }).filter((mark) => mark !== null);
   const rides = ms < FULL + 60 ? rises : 0;
   return { behind: ms < FULL + 60 ? sea(rises * 0.5, 1) : [], before: [...sea(over, 0.9), ...(ms >= 1700 ? drips.filter((_drop, index) => index % 2 === Math.floor(ms / 50) % 2) : drips)], y: Math.round(-high * 0.16 * rides + (rides > 0 ? Math.sin(ms / 70) * 3 : 0)), shake: shaken(ms, HITS_MS, 6, 240) };

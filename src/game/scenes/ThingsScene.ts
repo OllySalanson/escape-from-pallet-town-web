@@ -54,12 +54,13 @@ import {
   TEACH_MOMENT_ARMING_MS,
   TEACH_MOMENT_HIT_MS,
   TEACH_MOMENT_MS,
-  teachMomentBody,
+  teachMomentScreen,
   teachMomentHitSound,
   type TeachMomentView,
 } from '../ui/teachScreen';
 import { EVOLVE_MOMENT_ARMING_MS, evolveMomentScreen, type EvolveMomentView } from '../ui/evolveMoment';
 import { soundsEvolved, StoneMoment } from '../ui/StoneMoment';
+import { TeachMoment } from '../ui/TeachMoment';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { homeUseOf, staysHome, stoneTargetsBody, whereItIsUsed } from '../ui/thingsView';
 
@@ -154,7 +155,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
   /**
    * The moment a stone has just evolved one of the player's Pokémon
    * (`evolveMomentBody`), held until it has been seen and a key ends it, or a
-   * disc has just been read to one (`teachMomentBody`), the raid pack's own,
+   * disc has just been read to one (`teachMomentScreen`), the raid pack's own,
    * which ends itself after `TEACH_MOMENT_MS`. Either is the whole saying: the
    * list it returns to says nothing more, as FireRed's bag says nothing after
    * its evolution scene.
@@ -167,6 +168,8 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     | undefined;
   /** The stone's evolution being drawn, where there is a page to draw it on (`feel/stoneMoment.ts`). */
   private stoneMoment: StoneMoment | null = null;
+  /** The move being tried on you, the same way (`feel/triedOnYou.ts`). */
+  private teachMoment: TeachMoment | null = null;
   /** The teach moment's hit sound and its end, stopped if a key ends it first. */
   private momentTimers: Phaser.Time.TimerEvent[] = [];
   /**
@@ -196,6 +199,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.handSaid = undefined;
     this.moment = undefined;
     this.stoneMoment = null;
+    this.teachMoment = null;
     this.momentTimers = [];
     this.arrangingValue = undefined;
     this.page = 0;
@@ -587,9 +591,10 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       const hints = 'Any key · back to your bag';
       overlay.root.innerHTML =
         this.moment.kind === 'teach'
-          ? pixelScreen({ title: 'Teach a move', body: teachMomentBody(this.moment, 'Back to your bag.'), hints })
+          ? teachMomentScreen(this.moment, { title: 'Teach a move', back: 'Back to your bag.', hints })
           : evolveMomentScreen(this.moment, { title: this.title, back: 'Back to your bag.', hints });
       this.stoneMoment?.stand(overlay.root);
+      this.teachMoment?.stand(overlay.root);
       overlay.root.querySelector<HTMLButtonElement>('[data-moment-done]')?.addEventListener('click', () => this.pressMoment());
       overlay.refocus('[data-moment-done]');
       return;
@@ -1349,6 +1354,8 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.moment = undefined;
     this.stoneMoment?.destroy();
     this.stoneMoment = null;
+    this.teachMoment?.destroy();
+    this.teachMoment = null;
     this.status = undefined;
     this.render([stashPieceSelector(moment.itemId)]);
   }
@@ -1370,6 +1377,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     const machine = machineForItem(item);
     if (learned && machine) {
       this.moment = { kind: 'teach', item, machine, pokemon: pupil, itemId: item.id, openedAt: this.time.now };
+      this.teachMoment = TeachMoment.of(this, machine.move.name, prefersReducedMotion());
       this.momentTimers = [
         this.time.delayedCall(TEACH_MOMENT_HIT_MS, () => audioManager.play(teachMomentHitSound(machine))),
         this.time.delayedCall(TEACH_MOMENT_MS, () => this.endMoment()),

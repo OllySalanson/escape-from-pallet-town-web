@@ -20,12 +20,15 @@
  * Phaser-free, so the words and the verdicts are tested without a browser; the
  * screen that renders it and spends the disc is `BagScene`.
  */
+import { HITS_MS, TRIED_ON_YOU, TRIED_ON_YOU_MS, triedIn } from '../feel/triedOnYou';
 import { dropTarget } from './menuDrag';
 import type { ItemDefinition } from '../items';
 import { canLearnFromMachine, type MachineDefinition } from '../pokemon/machines';
 import type { Pokemon } from '../pokemon';
+import { pokemonSpritePath } from '../pokemon/pokemonSprites';
+import { publicAssetUrl } from '../publicAssetUrl';
 import { conditionLine } from './condition';
-import { itemIcon } from './icons';
+import { iconUrl, itemIcon, itemIconName } from './icons';
 import { moveFacts } from './moveChooser';
 import { RELEASE_ARMING_MS } from './spatialFocus';
 import {
@@ -34,6 +37,7 @@ import {
   pixelColumns,
   pixelCommitBar,
   pixelPortrait,
+  pixelScreen,
   pixelShinyStar,
   pixelTag,
   pixelTypeBadge,
@@ -234,7 +238,7 @@ export function learnersLine(machine: MachineDefinition, pokemon: readonly Pokem
  * How long the moment after a disc is read lasts unless a key cuts it short:
  * two seconds, enough to see the move tried once and read the line under it.
  */
-export const TEACH_MOMENT_MS = 2000;
+export const TEACH_MOMENT_MS = TRIED_ON_YOU_MS;
 
 /**
  * How long the moment ignores keys: the ENTER that read the disc is still
@@ -242,8 +246,8 @@ export const TEACH_MOMENT_MS = 2000;
  */
 export const TEACH_MOMENT_ARMING_MS = Math.min(RELEASE_ARMING_MS, 300);
 
-/** When, inside the moment, the practice hit lands - for its sound. */
-export const TEACH_MOMENT_HIT_MS = 900;
+/** When, inside the moment, the move lands - for its sound. */
+export const TEACH_MOMENT_HIT_MS = HITS_MS;
 
 /** What the move sounds like striking the post, at `TEACH_MOMENT_HIT_MS`: as it sounds in a fight. */
 export const teachMomentHitSound = (machine: MachineDefinition): 'statusMove' | 'hitSpecial' | 'hitPhysical' => {
@@ -258,6 +262,27 @@ export interface TeachMomentView {
 }
 
 /**
+ * The moment, for a menu's whole screen: `TeachMoment` draws the move tried on
+ * you on its canvas, from its pictures, which are here for the browser to
+ * fetch. `title`, `aside` and `hints` are the menu's bar round the practice
+ * post it was (`TRIED_ON_YOU` false, or a move with nothing of its own to do).
+ */
+export function teachMomentScreen(view: TeachMomentView, { title, aside, back, hints }: { readonly title: string; readonly aside?: string; readonly back: string; readonly hints: string }): string {
+  if (!TRIED_ON_YOU || triedIn(view.machine.move.name) === null) {
+    return pixelScreen({ title, ...(aside ? { aside } : {}), body: teachMomentBody(view, back), hints });
+  }
+  const { dexId } = view.pokemon.base;
+  const pupil = `<img hidden alt="" data-shape="pupil" src="${publicAssetUrl(pokemonSpritePath('front', dexId, view.pokemon.shiny))}" />`;
+  const disc = `<img hidden alt="" data-shape="disc" src="${iconUrl(itemIconName(view.item.id))}" />`;
+  // All of it is the button: a tap anywhere is a press.
+  return `<main class="moment-stage"><button class="moment-stage-press" data-moment-done><canvas data-moment-picture aria-hidden="true"></canvas>${pupil}${disc}<span class="px-window moment-stage-words teach-moment-words" aria-live="polite">${learnedLine(view)}</span></button></main>`;
+}
+
+/** FireRed's line, the move's type and what became of the disc. */
+const learnedLine = ({ machine, pokemon }: TeachMomentView): string =>
+  `<strong class="px-name">${escapeAttribute(pokemon.name.toUpperCase())} learned ${machine.move.name.toUpperCase()}!</strong> ${pixelTypeBadge(machine.move.type)} ${machine.reusable ? "The HM isn't used up." : 'The TM is used up.'}`;
+
+/**
  * The moment a disc has been read: the Pokémon, the move tried once at a
  * practice target, and the line that says it is learned. It plays for
  * `TEACH_MOMENT_MS` and any key or click cuts it short, so it costs nobody a
@@ -265,16 +290,13 @@ export interface TeachMomentView {
  */
 export function teachMomentBody(view: TeachMomentView, back = 'Back to the pack.'): string {
   const move = view.machine.move;
-  const name = view.pokemon.name.toUpperCase();
   const type = move.type.toLowerCase();
   const stage = `<div class="teach-moment" aria-hidden="true">${pixelPortrait(view.pokemon.base.dexId, view.pokemon.name, view.pokemon.shiny)}<span class="teach-moment-track"><span class="teach-moment-hit px-type-${type}"></span></span><span class="teach-moment-target"><span class="teach-moment-spark px-type-${type}"></span></span></div>`;
   // FireRed's line and what became of the disc, and no more: the swing at the
   // post is the picture over it, so the words never said so again, and "it's
   // one of its moves for good" said nothing a learned move needs saying (the
   // AI-stank hunt, 9 Dec 2026).
-  const words = `<p class="px-wrap teach-moment-words"><strong class="px-name">${name} learned ${move.name.toUpperCase()}!</strong> ${pixelTypeBadge(move.type)} ${
-    view.machine.reusable ? "The HM isn't used up." : 'The TM is used up.'
-  }</p>`;
+  const words = `<p class="px-wrap teach-moment-words">${learnedLine(view)}</p>`;
   const done = `<div class="px-grid-bar"><button class="px-window px-chip" data-moment-done data-help="${escapeAttribute(back)}">Carry on</button></div>`;
   // No note beside the heading: "ANY KEY SKIPS" said again what the keys line
   // under the screen and the CARRY ON button already say (the AI-stank hunt,

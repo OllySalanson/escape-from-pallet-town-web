@@ -6010,9 +6010,9 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   opacity: 0;
   animation: teach-moment-spark 0.4s steps(2, end) 0.9s forwards;
 }
-/* A stone used from a bag (`ui/StoneMoment.ts`): the whole screen goes, and is one press. */
-.pixel-ui .stone-moment,
-.pixel-ui .stone-moment-press {
+/* A stone used or a disc read from a bag (`ui/momentStage.ts`): the whole screen goes, and is one press. */
+.pixel-ui .moment-stage,
+.pixel-ui .moment-stage-press {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -6021,17 +6021,17 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   outline: none;
   box-shadow: none;
 }
-.pixel-ui .stone-moment-press canvas {
+.pixel-ui .moment-stage-press canvas {
   position: absolute;
   left: 0;
   top: 0;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
-.pixel-ui .stone-moment-press [hidden] {
+.pixel-ui .moment-stage-press [hidden] {
   display: none;
 }
-.pixel-ui .stone-moment-words {
+.pixel-ui .moment-stage-words {
   position: absolute;
   left: calc(var(--u) * 8);
   right: calc(var(--u) * 8);
