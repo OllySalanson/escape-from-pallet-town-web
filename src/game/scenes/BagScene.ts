@@ -884,6 +884,10 @@ export class BagScene extends Phaser.Scene {
     const cell = pressed ? cellAt(grid, pressed.x, pressed.y) : null;
     const there = cell ? pieceAt(this.bag.layout(), cell.x, cell.y) : null;
     const hand = there ? this.handOf(this.blockOf(there)) : pressed ? undefined : this.handOf(target);
+    if (hand) {
+      // Pointed at, even where the cursor was already.
+      this.droppedLastOf = undefined;
+    }
     if (hand && looked === handId(hand)) {
       this.hand = hand;
       this.act();
@@ -905,6 +909,7 @@ export class BagScene extends Phaser.Scene {
       this.stopUsing();
       return;
     }
+    this.droppedLastOf = undefined;
     this.hand = hand;
     this.act();
   }

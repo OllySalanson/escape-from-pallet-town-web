@@ -476,12 +476,11 @@ try {
     await press('KeyB');
     await until(`document.querySelectorAll('.menu-overlay').length > 0`, 'the bag');
     await wait(200);
-    // The row, then who reads it. Every pocket is on screen at once, so there
-    // is no tab to find first: the row is a button a player clicks, found by
-    // what it says, and pressing it is what asks who it is for.
+    // The disc in the bag on the ground, then who reads it: pressing it is
+    // what asks who it is for.
     await until(
-      `(() => { const r = [...document.querySelectorAll('[data-item]')].find((r) => r.innerText.toLowerCase().includes(${JSON.stringify(itemId.slice(0, 4))})); if (!r) return false; r.click(); return true; })()`,
-      `a bag row for ${itemId}`,
+      `(() => { const r = document.querySelector('[data-item="${itemId}"]'); if (!r) return false; r.click(); return true; })()`,
+      `${itemId} in the bag`,
     );
     await wait(150);
     // The first card the teaching screen lets be chosen: canon decides who may
@@ -516,7 +515,7 @@ try {
         if (!(await page.evaluate(`Boolean(document.querySelector('[data-forget]'))`))) break;
       }
     }
-    note(`bag says: ${await page.evaluate(`document.querySelector('.px-status-line')?.innerText ?? '(nothing)'`)}`);
+    note(`bag says: ${await page.evaluate(`document.querySelector('.bag-menu .kit-foot')?.innerText ?? '(nothing)'`)}`);
     // Its own back button rather than the key that opened it: the chooser is an
     // overlay of its own on top of the bag, and the topmost overlay is the one
     // a key reaches (`ui/overlayKeyboard.ts`).

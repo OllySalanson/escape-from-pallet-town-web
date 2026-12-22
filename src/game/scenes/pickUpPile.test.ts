@@ -185,7 +185,7 @@ describe('two or more things on one tile', () => {
  */
 describe('what lies in front of the pack', () => {
   const lying = (finds: BagFinds): readonly string[] => finds.left().map(({ itemId, quantity }) => `${itemId} ${quantity}`);
-  const potion = (id: number): WorldLoot => ({ id: `dropped/${id}-potion`, itemId: 'potion', quantity: 1, position: AT }) as WorldLoot;
+  const potion = (id: number): WorldLoot => ({ id: `dropped/${id}-potion`, itemId: 'potion', quantity: 1, position: AT });
 
   it('is everything on the tile, a row to a kind, taken a kind at a time', () => {
     const { scene, taken } = standingOnThePile(3, [potion(1), POKE_BALL, potion(2)]);

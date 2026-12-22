@@ -91,13 +91,17 @@ try {
   await wait(600);
   await clearDialog();
 
-  // -- The pack offers it, in FireRed's word -------------------------------
+  // -- The pack offers it, and a press rides it -------------------------------
   await press('KeyB');
   await until(`Boolean(document.querySelector('button[data-item="bicycle"]'))`, 'the Bicycle in the pack');
-  const help = await page.evaluate(`document.querySelector('button[data-item="bicycle"]').dataset.help`);
-  check(help.includes('USE: ride the Bicycle'), `the pack offers USE ("${help}")`);
-  await page.evaluate(`document.querySelector('button[data-item="bicycle"]').focus()`);
-  await wait(200);
+  // What the foot of the screen offers for the thing under the cursor.
+  const offered = async () => {
+    await page.evaluate(`document.querySelector('button[data-item="bicycle"]').focus()`);
+    await wait(200);
+    return page.evaluate(`document.querySelector('.bag-menu .kit-foot').textContent`);
+  };
+  const ride = await offered();
+  check(/ride/i.test(ride), `the pack offers a ride ("${ride}")`);
   await page.screenshot(`${outDir}/bicycle-pack.png`);
   await page.evaluate(`document.querySelector('button[data-item="bicycle"]').click()`);
   await until(sceneIs('world') + ` && !${GAME}.scene.isActive('bag')`, 'the pack to close onto the world');
@@ -142,11 +146,11 @@ try {
   const perTile = await page.evaluate(`${WORLD}.stepDurationMs`);
   check(perTile === 75, `a ridden tile is 75ms of raid clock (${perTile})`);
 
-  // -- WALK puts them back on foot ------------------------------------------
+  // -- The same press puts them back on foot ------------------------------------------
   await press('KeyB');
   await until(`Boolean(document.querySelector('button[data-item="bicycle"]'))`, 'the pack again');
-  const walkHelp = await page.evaluate(`document.querySelector('button[data-item="bicycle"]').dataset.help`);
-  check(walkHelp.includes('WALK: get off the Bicycle'), `the pack offers WALK ("${walkHelp}")`);
+  const off = await offered();
+  check(/get off/i.test(off), `the pack offers to get off it ("${off}")`);
   await page.evaluate(`document.querySelector('button[data-item="bicycle"]').click()`);
   await until(sceneIs('world') + ` && !${GAME}.scene.isActive('bag')`, 'the pack to close again');
   await wait(300);

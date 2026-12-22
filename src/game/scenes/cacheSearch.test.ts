@@ -118,6 +118,7 @@ function searchingWithTheHunterNear() {
         phase: RunPhase.InRun,
         isEnraged: false,
         isEnrageGraceExpired: false,
+        remainingMs: () => 60_000,
         snapshot: () => ({ elapsedMs: clock.elapsedMs }),
         tick: (deltaMs: number) => {
           clock.elapsedMs += deltaMs;

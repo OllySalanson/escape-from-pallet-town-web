@@ -135,14 +135,15 @@ describe('what is on the ground', () => {
   const screen = (more: Partial<PackDownScreen> = {}): string => {
     const layout = new Bag({ potion: 1 }).layout();
     const team = [mon('squirtle', 8), mon('pidgey', 5, 3)];
-    const room = packDown({ width: 1280, height: 720, ratio: 1, world: 3, touch: false, pack: layout.size, team: team.length, finds: 0 });
+    const room = packDown({ width: 1280, height: 720, ratio: 1, world: 3, touch: false, pack: layout.size, team: team.length });
     return packDownScreen({ room, touch: false, layout, team, ground: [], ...more });
   };
 
   it('has no sign, no boards, no keys line and no words but the foot’s', () => {
     const html = screen();
     expect(html).not.toMatch(/kit-sign|kit-board|data-keys/);
-    expect(words(html)).toBe('');
+    // The first letter of each name is what a portrait with no picture yet has in its place.
+    expect(words(html.replace(/<span aria-hidden="true">\w<\/span>/g, ''))).toBe('');
   });
 
   it('puts whoever it is no use to back in the shade while a thing is held up', () => {
