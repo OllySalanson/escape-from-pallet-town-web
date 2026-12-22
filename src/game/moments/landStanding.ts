@@ -50,6 +50,8 @@ export interface LandSource {
   readonly layers: Pick<MapLayers, 'ground' | 'overlay' | 'detail'>;
   readonly terrain: readonly (readonly Material[])[];
   readonly planted: readonly { readonly x: number; readonly y: number; readonly prop: PropDefinition }[];
+  /** Open water, which is left out of the ground: whoever paints it paints a sea there (`LandLook.sea`). */
+  readonly sea?: (x: number, y: number) => boolean;
   /** The trees a wood is made of, on a map whose woods are drawn that way. */
   readonly lattice?: LatticeTiles;
   /** The dark under them, and of anywhere with no ground drawn. */
@@ -185,6 +187,10 @@ export function standLandUp(map: LandSource, left: number, top: number, across: 
         if (!clouded(x, y + 1) || !clouded(x, y - 1) || !clouded(x - 1, y) || !clouded(x + 1, y) || (x * 7 + y * 13) % 23 === 0) {
           things.push({ picture: map.cloud.lump, x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, wide: TILE, deep: TILE });
         }
+        continue;
+      }
+      if (map.sea?.(x, y)) {
+        cells[at] = floor.square('sea', () => undefined);
         continue;
       }
       const ground = inside(x, y) ? map.layers.ground.tiles[y][x] : -1;
