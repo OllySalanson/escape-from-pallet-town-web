@@ -166,7 +166,7 @@ describe('a disc read at home', () => {
     const moment = scene.overlay.root.innerHTML;
     expect(moment).toContain('teach-moment-words');
     expect(moment).toContain('PIKACHU learned IRON TAIL!');
-    expect(moment).toContain('data-help="Back to your bag."');
+    expect(moment).toContain('data-moment-done');
     expect(timers).toHaveLength(2);
 
     // The ENTER that read the disc, still coming up, does not skip it.
