@@ -12,8 +12,9 @@ anything. Now, in every fight, wild, roadside, hunter or gym:
   poison for somebody already poisoned, a move your type does not feel;
 - **it never uses the same makes-you-worse move twice running**: one GROWL, one
   LEER, one SAND ATTACK at a time;
-- **it hits as often as it did**. A foe that may not growl twice is not handed an
-  extra hit for it, so the first fights are as winnable as they were.
+- **not growling twice never buys it an extra hit**. A foe with one GROWL and one
+  SCRATCH scratches as often as it did. Only a turn that would have done nothing
+  becomes a turn that does something.
 
 A Pokémon that knows nothing better still takes its turn, and a MAGIKARP still
 splashes. WITHDRAW may be used again: it makes the foe better, and the vale's
@@ -22,8 +23,8 @@ first fights were measured with it (`../hunter-fight-drag/`).
 ## What it did to the fights
 
 A hundred of each played out by computer, before and after
-(`npx vite-node tools/trainers/wastedTurns.mts`). The player only throws its best
-hit and drinks its Potions, so a person does better than this.
+(`npx vite-node tools/trainers/wastedTurns.mts`). The player throws its best hit,
+plants LEECH SEED when that is worth a turn, and drinks its Potions.
 
 | Fights | Won | Turns, most | Foe's turns wasted |
 |---|---|---|---|
@@ -39,8 +40,17 @@ hit and drinks its Potions, so a person does better than this.
 The wild 4% is Pokémon that know nothing else: a MACHOP with only LEER, an EKANS
 with only LEER.
 
-A few got harder, because throwing powder at somebody already poisoned was half of
-what they did. A lone level 8 SQUIRTLE beats a PARAS in THE OLD BLOOM one time in
+## What got harder
+
+A foe that never wastes a turn is a better foe, and in a few fights that shows.
+
+**HIKER PELL himself, for a BULBASAUR that only ever uses TACKLE.** At level 8 it
+won 40 fights in 100 and now wins 7 (three hundred of each). BREAKER FINN, BREAKER
+DUNN and CAVER RUDGE bring the same DIGLETT and GEODUDE and went the same way. The
+same BULBASAUR using LEECH SEED wins 99 in 100 before and after, one at level 10
+with VINE WHIP wins every time, and so do a level 8 CHARMANDER and SQUIRTLE.
+
+The rest: throwing powder at somebody already poisoned was half of what some did. A lone level 8 SQUIRTLE beats a PARAS in THE OLD BLOOM one time in
 ten, from two in three, and a GASTLY in THE CHURCHYARD one in five, from two in
 five. Four roadside trainers on maps that are put away went the same way. Their
 levels are left for the balance stage; the tests' floors say what they are now.

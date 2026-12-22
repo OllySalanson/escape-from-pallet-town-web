@@ -252,7 +252,7 @@ const createTrainer = (
  */
 export const TOLL_BAND = {
   floor: 0.55,
-  spread: 0.4,
+  spread: 0.45,
   potions: 3,
   levelOn: (mapId: WorldMapId): number => (mapId === 'viridian-forest' ? 10 : 8),
   /**

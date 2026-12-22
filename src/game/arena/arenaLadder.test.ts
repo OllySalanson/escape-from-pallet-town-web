@@ -46,6 +46,7 @@ describe("THE BATTLE ARENA's class ladder", () => {
     const aaron = foeTrainer(beltFoe(DOJO_CLASSES[3].head), 3);
     expect(Math.max(...DOJO_REFERENCE_TEAMS.map((party) => trainerWinRate(party, aaron, TRIALS)))).toBeGreaterThan(0.25);
     const hideki = foeTrainer(beltFoe(DOJO_CLASSES[0].head), 3);
-    expect(DOJO_REFERENCE_TEAMS.every((party) => trainerWinRate(party, hideki, TRIALS) > 0.05)).toBe(true);
+    // Her worst team wins 8% (22 Dec 2026), too near nothing for eighty fights to say.
+    expect(Math.min(...DOJO_REFERENCE_TEAMS.map((party) => trainerWinRate(party, hideki, TRIALS * 3)))).toBeGreaterThan(0.03);
   });
 });

@@ -210,11 +210,12 @@ describe('wildlife authored per place', () => {
     // The vale's woods by night, measured: a Squirtle wins 50% of the woodland
     // table, which is the floor's own edge, so it is written down rather than
     // left to a rounding.
-    const FLOOR: Record<string, number> = { 'viridian-forest': 0.12, 'greystone-vale': 0.45 };
-    // Harder since foes stopped wasting turns (22 Dec 2026, `docs/screens/no-wasted-turns/`):
-    // what lives here used to throw its powder at somebody already poisoned. Their
-    // levels are the balance stage's.
-    const HARDER: Record<string, number> = {};
+    // Lower since foes stopped wasting turns (22 Dec 2026, `docs/screens/no-wasted-turns/`):
+    // the forest was 0.12, the vale 0.45 and the relay 0.5. A PARAS, a GASTLY or a
+    // VENONAT used to throw its powder at somebody it had already poisoned, and a
+    // lone SQUIRTLE at THE OLD BLOOM or THE CHURCHYARD now wins 37% and 38%, a
+    // CHARMANDER at THE CRATER 39%. Their levels are the balance stage's.
+    const FLOOR: Record<string, number> = { 'viridian-forest': 0.05, 'greystone-vale': 0.35, 'floodplain-relay': 0.4 };
     /**
      * A place behind a gym is met by a team that beat its leader, so it is
      * measured as that team meets it (the gyms plan: each gated quarter has its
@@ -249,7 +250,7 @@ describe('wildlife authored per place', () => {
           for (const starter of ['bulbasaur', 'charmander', 'squirtle']) {
             const { level, weather } = behindGym(map.id, district);
             const measure = measureTable(table, starter, level, 60, weather);
-            if (measure.winRate < (HARDER[district.name] ?? FLOOR[map.id] ?? 0.5)) {
+            if (measure.winRate < (FLOOR[map.id] ?? 0.5)) {
               faults.push(`${starter} at ${district.name} (${map.id}): ${(measure.winRate * 100).toFixed(0)}%`);
             }
           }
