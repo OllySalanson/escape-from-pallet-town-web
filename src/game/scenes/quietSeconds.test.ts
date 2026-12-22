@@ -146,3 +146,36 @@ describe('the street', () => {
     expect(heard({ landingBreathMs: 900 })).toBeNull();
   });
 });
+
+describe('the bird that goes over a raid now and then', () => {
+  const HERE = { x: 100, y: 100 };
+
+  function keepsOff({ thing, session = {}, remainingMs = 150_000, ...fields }: { thing?: { x: number; y: number }; session?: object; remainingMs?: number } & Record<string, unknown> = {}): boolean {
+    const scene = sceneWith({
+      currentTile: HERE,
+      dialogBox: { visible: false },
+      isHunted: () => false,
+      guidedMissionThing: () => thing && { itemId: 'medicine-bag', position: thing },
+      runSession: { manager: { isEnraged: false, remainingMs: () => remainingMs }, ...session },
+      ...fields,
+    }) as unknown as { birdKeepsOff(): boolean };
+    return scene.birdKeepsOff();
+  }
+
+  it('goes over on the way there, but never so late that it is still in the air as the thing is lifted', () => {
+    expect(keepsOff()).toBe(false);
+    expect(keepsOff({ thing: { x: 141, y: 100 } })).toBe(false);
+    expect(keepsOff({ thing: { x: 120, y: 120 } })).toBe(true);
+  });
+
+  it('is not in the few steps before the hunter who heard it lifted, nor while they are after you', () => {
+    expect(keepsOff({ session: { liftHeard: true } })).toBe(true);
+    expect(keepsOff({ session: { liftHeard: true, liftChaseCome: true } })).toBe(false);
+    expect(keepsOff({ isHunted: () => true })).toBe(true);
+  });
+
+  it('is not over a box, nor in the last minute, when the sky is for 0:00', () => {
+    expect(keepsOff({ dialogBox: { visible: true } })).toBe(true);
+    expect(keepsOff({ remainingMs: 30_000 })).toBe(true);
+  });
+});

@@ -145,6 +145,8 @@ export interface ActiveRunSession {
   liftChaseCome?: boolean;
   /** This raid has been seen through a hunter's eyes, which is once (`moments/hunterEyes.ts`). */
   hunterLooked?: boolean;
+  /** BLUE's starter has been seen coming past 0:00, as he said it would, which is once (`WorldScene.seeHimKeepHisWord`). */
+  rivalAceCame?: boolean;
   /** When TEAM PLANET's ship goes over this raid, on its clock (`moments/shipOver.ts`): null for never, or not again. */
   shipAtMs?: number | null;
   /** The legendary birds that have come down on to their perches this raid, by who they are on the map (`moments/legendLands.ts`). */
