@@ -95,13 +95,15 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
       world(`(() => {
         if (!b.sys.isActive()) return { fight: true };
         const at = b.currentTile, key = (x, y) => x + ',' + y;
+        // The way on is from the tile the step under way ends at: a key still down there is one step past the corner.
+        const from = b.targetTile ?? at;
         const seen = { at: { x: at.x, y: at.y }, away: Math.hypot(at.x - ${to.x}, at.y - ${to.y}), box: b.dialogBox.visible ? b.dialogBox.shownText : null, scene: Boolean(b.cutscene), theirs: b.pendingTrainerBattle?.trainer.id.startsWith('planet-') === true, ran: b.runSession.planetSeen === true, clock: b.runSession.manager.snapshot().remainingMs };
-        if (at.x === ${to.x} && at.y === ${to.y}) return { ...seen, way: null };
+        if (from.x === ${to.x} && from.y === ${to.y}) return { ...seen, way: null };
         const steps = ${JSON.stringify(STEP)};
         const shut = (x, y) => b.collisionData[y]?.[x] !== false || b.isBlocked({ x, y });
         const known = window.standoffWalk?.to === '${to.x},${to.y}' ? window.standoffWalk.ways : null;
-        const next = known?.get(key(at.x, at.y));
-        if (next && !shut(at.x + steps[next][0], at.y + steps[next][1])) return { ...seen, way: next };
+        const next = known?.get(key(from.x, from.y));
+        if (next && !shut(from.x + steps[next][0], from.y + steps[next][1])) return { ...seen, way: next };
         // Grown from where it is going, dearest last, so every tile of it knows its own next step.
         const off = new Set(${JSON.stringify(keepOff)}), ways = new Map([['${to.x},${to.y}', null]]), done = new Set(), rings = [[[${to.x}, ${to.y}]]];
         for (let cost = 0; cost < rings.length; cost += 1) {
@@ -110,18 +112,18 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
             done.add(key(x, y));
             const price = b.currentMap.tallGrass?.[y]?.[x] ? 12 : 1;
             for (const [name, [dx, dy]] of Object.entries(steps)) {
-              const from = [x - dx, y - dy], id = key(...from);
-              if (done.has(id) || off.has(id) || (shut(...from) && !(from[0] === at.x && from[1] === at.y))) continue;
+              const before = [x - dx, y - dy], id = key(...before);
+              if (done.has(id) || off.has(id) || (shut(...before) && !(before[0] === from.x && before[1] === from.y))) continue;
               const best = ways.get(id + '$') ?? Infinity;
               if (cost + price >= best) continue;
               ways.set(id + '$', cost + price);
               ways.set(id, name);
-              (rings[cost + price] ??= []).push(from);
+              (rings[cost + price] ??= []).push(before);
             }
           }
         }
         window.standoffWalk = { to: '${to.x},${to.y}', ways };
-        const way = ways.get(key(at.x, at.y)) ?? null;
+        const way = ways.get(key(from.x, from.y)) ?? null;
         return { ...seen, way, stuck: way === null };
       })()`);
     const readOn = async () => {
