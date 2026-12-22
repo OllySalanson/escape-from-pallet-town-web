@@ -2,13 +2,14 @@
 // heel well, below half its health and at a quarter, walking and standing, and
 // then given a Potion - and fails one that is ever in the way.
 //
-//   node tools/playtest/hurtPartner.mjs <pixels test-mode build url> <out dir> [--only=raid,potion,harbour] [--starter=Charmander] [--phone] [--before] [--still]
+//   node tools/playtest/hurtPartner.mjs <pixels test-mode build url> <out dir> [--only=raid,both,potion,harbour] [--starter=Charmander] [--phone] [--before] [--still]
 //
 // It walks the same nine tiles there and back at each health on Greystone Vale,
 // stepping the loop itself at 30 pictures a second, and says how far behind the
 // partner fell, how long it took to come up to the player's heel, and whether
 // the walk took any longer. `potion` opens the pack with B and gives it one, as
-// a player would; `harbour` is the same walk at base. `--before` photographs a
+// a player would; `harbour` is the same walk at base. `both` has Oak ring while
+// the partner is hurt, so his key and PACK are lit at once, and answers him. `--before` photographs a
 // build from before it and judges nothing. `--still` is reduced motion.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { animatedPng, decodePng } from './apng.mjs';
@@ -21,7 +22,7 @@ const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice
 const [base, out] = args.filter((arg) => !arg.startsWith('--'));
 if (!base || !out) throw new Error('usage: hurtPartner.mjs <pixels test-mode build url> <out dir> [--only=..] [--starter=Name] [--phone] [--before] [--still]');
 mkdirSync(out, { recursive: true });
-const only = (option('only') ?? 'raid,potion,harbour').split(',');
+const only = (option('only') ?? 'raid,both,potion,harbour').split(',');
 const starter = option('starter') ?? 'Charmander';
 const phone = args.includes('--phone');
 const before = args.includes('--before');
@@ -179,6 +180,35 @@ try {
     const stood = await walks('world', raidHealth);
     check(stood.spent.thinks === 'potion', `it thinks of the Potion in the pack (${stood.spent.thinks})`);
     check((await keys()).includes('PACK:lit'), `and PACK is lit (${JSON.stringify(await keys())})`);
+  }
+  if (only.includes('both')) {
+    await raidHealth(0.2);
+    await wait(2500);
+    // The hunters come out, which is what Oak rings about (`objectives/oakRings.ts`).
+    await page.evaluate(`(() => { const s = ${W}.runSession; s.plan = { ...s.plan, hunter: { ...s.plan.hunter, spawnDelayMs: 0 } }; s.stepsTaken = 99; })()`);
+    await until(`${W}.describeForTest().raid.oakCall?.mode === 'ringing'`, "Oak's face", 60);
+    await wait(500);
+    await shot('both-ringing');
+    /** Every gold key a player can see, by its word, and whether it wears a face or its own picture. */
+    const gold = () =>
+      page.evaluate(`[...document.querySelectorAll('.touch-pad:not([hidden]) .tp-chip.is-ringing, .controls-bar .cb-tile.is-ringing, .stage-frame-oak:not([hidden])')].filter((key) => key.getBoundingClientRect().width > 0)
+        .map((key) => (/PACK/.test(key.textContent) ? 'PACK' : 'OAK') + (key.querySelector('.ringer-face') ? ' face' : ''))`);
+    const over = await page.evaluate(`(() => { const w = ${W}; const oak = w.describeForTest().raid.oakCall.at; const b = w.partner?.bubbleRect?.() ?? null; const view = w.cameras.main.worldView;
+      if (!b) return 'no thought'; const x = b.x - view.x; const y = b.y - view.y;
+      return x < oak.x + oak.width && x + b.width > oak.x && y < oak.y + oak.height && y + b.height > oak.y; })()`);
+    const lit = await gold();
+    // A phone and a bar have both keys; the frame has room for one, and the partner's comes first.
+    const one = await page.evaluate(`Boolean(document.querySelector('.stage-frame-oak:not([hidden])'))`);
+    check(JSON.stringify([...lit].sort()) === JSON.stringify(one ? ['PACK'] : ['OAK face', 'PACK']), `both lit, only Oak's key wears a face (${JSON.stringify(lit)})`);
+    check(over === false, `his face and what the partner thinks of are clear of each other (${over})`);
+    if (phone) await page.evaluate(`document.querySelector('.touch-pad .tp-chip[data-key="KeyO"]').getBoundingClientRect().toJSON()`).then((r) => touchTap(page, r.x + r.width / 2, r.y + r.height / 2));
+    else await press('KeyO');
+    await until(`${W}.describeForTest().raid.oakCall?.mode === 'saying'`, "Oak's one line", 20);
+    await wait(500);
+    await shot('both-answered');
+    check(JSON.stringify(await gold()) === JSON.stringify(['PACK']), `Oak answered, PACK is still lit and his key is not (${JSON.stringify(await gold())})`);
+    await wait(9000);
+    await readPast();
   }
   if (only.includes('potion')) {
     await raidHealth(0.2);
