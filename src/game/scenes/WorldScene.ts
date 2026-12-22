@@ -380,7 +380,7 @@ import {
 import { placeAt } from '../world/placeLooks';
 import { PRESS_ARROWS } from '../ui/pressArrows';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
-import { placeCaptions, placeDialog, seatedOver, type CaptionPlacement, type Rect } from '../ui/labelPlacement';
+import { placeCaptions, placeDialog, seatedOver, type CaptionPlacement, type CaptionSurroundings, type Rect } from '../ui/labelPlacement';
 import { PARTNER_FRAME, arrivalPlace } from '../base/partner';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { PartnerFigure, type PartnerHost } from '../base/partnerFigure';
@@ -388,6 +388,7 @@ import { ShinyGlints, glintHeadStart } from '../base/shinyGlint';
 import { HiddenGlints } from '../world/hiddenGlint';
 import { raidFollower, sameFollower, shinyFollowerSheets, type RaidFollower } from '../world/raidFollower';
 import { advanceLookMs, isLooking } from '../ui/captionReveal';
+import { LookAnswer } from '../ui/lookAnswer';
 import { GAME_FONT } from '../ui/gameFont';
 import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
 import { PausePlate } from '../ui/PausePlate';
@@ -1468,6 +1469,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }> = [];
   /** Every map caption, so each one can be asked whether it speaks and seated each frame. */
   private worldLabels: WorldLabel[] = [];
+  /** What a look that names nothing says instead (`ui/lookAnswer.ts`). */
+  private lookAnswer: LookAnswer | null = null;
   /**
    * What is left of the glance a tap of the look key bought. Held down, the key
    * itself keeps the look open; this is only so that a tap is longer than a
@@ -2171,6 +2174,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.villageBubble = null;
     this.villageCall = NO_CALL;
     this.seatedCaptions = [];
+    // Its caption went with the scene too.
+    this.lookAnswer = new LookAnswer(this, CANOPY_BAND + 0.2);
     this.resetStateFromPreviousRaid();
     this.runSession = data.runSession;
     // Trainers and who has been beaten come first: which gates are open is
@@ -3197,6 +3202,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const looked = this.keyPresses.justPressed(this.controls.look);
     if (looked) {
       this.learnKey('look');
+      this.lookAnswer?.ask();
     }
     this.lookMs = advanceLookMs(this.lookMs, looked, deltaMs);
     this.containWorldLabels();
@@ -12544,6 +12550,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.trainerGlints.clear();
     this.worldLabels.forEach((label) => label.destroy());
     this.worldLabels = [];
+    this.lookAnswer?.clear();
     this.watchedGround = [];
     this.figureGlints.forEach(({ glints }) => glints.destroy());
     this.figureGlints = [];
@@ -12602,7 +12609,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   private containWorldLabels(): void {
-    if (this.worldLabels.length === 0) {
+    if (this.worldLabels.length === 0 && !this.lookAnswer?.waiting) {
       return;
     }
     const looking = isLooking(this.lookMs, this.controls.look.isDown);
@@ -12630,22 +12637,36 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       width: chip.width,
       height: chip.height,
     }));
+    const surroundings: CaptionSurroundings = {
+      bounds,
+      furniture,
+      keepClear: this.captionKeepClear(),
+      canopy: [...this.canopyInView(bounds), ...this.lidsInView()],
+      player: this.captionPlayer(),
+      follower: this.partner?.shown ? [this.partner.rect()] : [],
+    };
     const placements = placeCaptions(
       this.worldLabels.map((label) => label.request()),
-      {
-        bounds,
-        furniture,
-        keepClear: this.captionKeepClear(),
-        canopy: [...this.canopyInView(bounds), ...this.lidsInView()],
-        player: this.captionPlayer(),
-        follower: this.partner?.shown ? [this.partner.rect()] : [],
-      },
+      surroundings,
     );
     this.worldLabels.forEach((label, index) => label.seat(placements[index]));
     this.seatedCaptions = placements.flatMap((placement, index) => {
       const { width, height } = this.worldLabels[index].request();
       return placement.visible ? [{ x: placement.x, y: placement.y, width, height }] : [];
     });
+    if (this.lookAnswer?.waiting) {
+      this.lookAnswer.answer({
+        looking,
+        // The weather's chip comes up for a look as the names do.
+        named: this.seatedCaptions.length > 0 || weatherChipLine(this.currentWeather()) !== null,
+        player: { x: this.player.x, y: this.player.y + CHARACTER_HEAD_PIXEL_Y, width: TILE_SIZE, height: FIGURE_HEIGHT },
+        surroundings,
+      });
+      const said = this.lookAnswer.shown();
+      if (said) {
+        this.seatedCaptions.push(said);
+      }
+    }
     this.veilPartnerUnderCaptions(placements);
   }
 

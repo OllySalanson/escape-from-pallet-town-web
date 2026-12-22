@@ -111,8 +111,9 @@ import {
   type YardKeyId,
 } from '../input/keyBindings';
 import { WorldLabel, type WorldLabelTone } from '../ui/WorldLabel';
-import { captionBoundsOverRoom, placeCaptions, placeDialog, seatedOver, type Rect } from '../ui/labelPlacement';
+import { captionBoundsOverRoom, placeCaptions, placeDialog, seatedOver, type CaptionSurroundings, type Rect } from '../ui/labelPlacement';
 import { advanceLookMs, isLooking } from '../ui/captionReveal';
+import { LookAnswer } from '../ui/lookAnswer';
 import { GAME_FONT } from '../ui/gameFont';
 import { WINDOW_PAPER, WINDOW_INK, drawPixelWindow } from '../ui/pixelWindow';
 import { UI } from '../ui/uiPalette';
@@ -1005,6 +1006,8 @@ export class BaseScene extends Phaser.Scene {
   /** When this visit's room was drawn: drawn again, it is drawn as of then (`redrawRoom`). */
   private roomBuiltAt = new Date();
   private worldLabels: WorldLabel[] = [];
+  /** What a look that names nothing says instead (`ui/lookAnswer.ts`). */
+  private lookAnswer: LookAnswer | null = null;
   /**
    * The screen's own camera, while the harbour is drawn twice over on a phone
    * held upright (`base/harbourZoom.ts`): it draws, at the screen's size,
@@ -1913,6 +1916,7 @@ export class BaseScene extends Phaser.Scene {
     this.momentLine = '';
     this.figures.clear();
     this.worldLabels = [];
+    this.lookAnswer = new LookAnswer(this, CANOPY_BAND + 0.19);
     this.screenCamera = null;
     this.leftToScreen = new WeakSet();
     this.inspecting = null;
@@ -2690,6 +2694,7 @@ export class BaseScene extends Phaser.Scene {
     const looked = this.keyPresses.justPressed(this.controls.look);
     if (looked) {
       this.learnKey('look');
+      this.lookAnswer?.ask();
     }
     this.lookMs = advanceLookMs(this.lookMs, looked, deltaMs);
     this.dialogBox.update(deltaMs);
@@ -9351,13 +9356,14 @@ export class BaseScene extends Phaser.Scene {
   }
 
   private containWorldLabels(): void {
-    if (this.worldLabels.length === 0) {
+    if (this.worldLabels.length === 0 && !this.lookAnswer?.waiting) {
       return;
     }
     // Decorating is looking at the room itself: no caption over it. Nor over the
     // hall with a panel up: the panel is saying it.
     if (this.decor || this.arenaPanel || this.telescope) {
       this.worldLabels.forEach((label) => label.hide());
+      this.lookAnswer?.clear();
       // Decorating, the partner is read through, as the player is.
       this.partner?.setVeiled(this.decor !== null);
       return;
@@ -9385,98 +9391,108 @@ export class BaseScene extends Phaser.Scene {
     const bounds: Rect = room ? captionBoundsOverRoom(view, this.place.width * TILE_SIZE) : { x: view.left, y: view.top, width: view.width, height: view.height };
     const partner = this.partner?.place.out ? this.partner : null;
     const bubble = partner ? partner.bubbleRect() : null;
+    const surroundings: CaptionSurroundings = {
+      bounds,
+      // The dialogue box is drawn over the captions, as the hint line is, so
+      // while one is up it is ground no caption may take - the raid's rule
+      // (`WorldScene`), which the base had not been told: a caption came out
+      // half under the box whenever anything here was spoken to.
+      furniture: [
+        // Each drawn on the screen, so each is the world under it (`screenOnWorld`).
+        ...(this.hintShown ? [this.hintRect()] : []),
+        ...this.placeSignIn(),
+        ...this.feedbackTabIn(),
+        // The quick-phrase list (T), drawn over the corner: THE RAID ARENA's
+        // door caption came out under it, cut at "Every raid starts her"
+        // (persona playtest, 23 Nov 2026).
+        ...(this.phrasePicker ? [this.screenOnWorld(this.phrasePicker.rect)] : []),
+        // The favours' side panel, so a caption is never half under it.
+        ...(this.panelLean.covering > 0
+          ? [this.screenOnWorld({ x: this.scale.width - this.panelLean.covering, y: 0, width: this.panelLean.covering, height: this.scale.height })]
+          : []),
+        ...(this.dialogBox.visible ? [this.screenOnWorld({ x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT })] : []),
+        // And so is a question asked in its frame - a favour's YES or NOT
+        // NOW, or a knock at the door - which is up while the box is down.
+        ...[this.boxQuestion?.prompt, this.knockPrompt?.prompt]
+          .filter((prompt): prompt is ChoicePrompt => prompt !== undefined)
+          .map(({ bounds }) => this.screenOnWorld(bounds)),
+      ],
+      keepClear: [
+        ...(room?.keeper ? [figureRect(room.keeper.position)] : []),
+        ...(room ? [] : [figureRect(DAY_CARE_KEEPER.position)]),
+        ...this.penPokemon.map((pen) => figureRect(pen.tile)),
+        // And the garden's, as the pen's: a name seated across six of them hid the garden.
+        ...(this.garden?.standing() ?? []).map((tile) => figureRect(tile)),
+        // The harbour's people (`base/harbourLife.ts`), as the Day-Care man
+        // is: a caption seated across a person reads as their head stuck on
+        // a sign.
+        ...(this.harbourLife?.standing('person') ?? []).map((tile) => figureRect(tile)),
+        // What the other players are saying: a caption seated over it would be read as said.
+        ...(this.harbourFigures?.bubbleRects() ?? []),
+        // This player's own hand while it is up.
+        ...(this.ownWave ? [{ x: this.ownWave.bubble.x, y: this.ownWave.bubble.y, width: BUBBLE_WIDTH, height: BUBBLE_HEIGHT }] : []),
+        // And what they are saying.
+        ...(this.ownBubble?.box ? [{ ...this.ownBubble.box }] : []),
+        // And the "!" over anybody with a favour on their mind.
+        ...[...(this.keeperMark ? [this.keeperMark] : []), ...this.harbourMarks.values()].map((mark) => ({
+          x: mark.x,
+          y: mark.y,
+          width: BUBBLE_WIDTH,
+          height: BUBBLE_HEIGHT,
+        })),
+        // And what anybody waiting on a mission is thinking of, at the shore or at home.
+        ...[...this.thoughts.values(), ...(this.shoreKeeper ? [this.shoreKeeper.bubble] : [])].map((thought) => ({
+          x: thought.x,
+          y: thought.y,
+          width: THOUGHT_WIDTH,
+          height: THOUGHT_HEIGHT,
+        })),
+        // What the partner is saying: a door's name seated across its bubble hid
+        // the heart it answers a word with, on the quay and at the Day-Care.
+        ...(bubble ? [bubble] : []),
+        // A piece of furniture is drawn among the figures, over any caption under it.
+        ...(this.place.room?.home?.placed ?? [])
+          .filter((piece) => piece.definition.layer !== 'floor')
+          .map(furnitureRect),
+      ],
+      canopy: this.canopyInView(bounds),
+      player: [figureRect(this.currentTile), figureRect(this.targetTile ?? this.currentTile)],
+      // The partner itself is company, as it is on a raid: a caption would
+      // rather sit clear of it, but never goes unseated for it, and it goes
+      // faint under one instead. Kept clear outright, it tucked in under the
+      // player on THE BOLTHOLE's step - where everybody comes out - and took
+      // the house's name away, with the trees over the roof and the workshop
+      // beside it already taken.
+      // The harbour's Pokemon are company the same way, and small enough
+      // that a name seated over one still reads.
+      follower: [
+        ...(partner ? [partner.rect()] : []),
+        ...(this.harbourLife?.standing('pokemon') ?? []).map((tile) => figureRect(tile)),
+        // And the partners walking at other players' heels.
+        ...(this.harbourFigures?.heelRects() ?? []),
+        // And the other players themselves, and the regulars: somebody
+        // standing about beside a door never takes its name away. A regular
+        // knocking at the Pokémon Center had the only seat its name has from
+        // the doorstep, and the favour on it went unread for as long as they
+        // stood there. A name that has to sit across them is read through
+        // them (`HarbourFigures.veilUnder`).
+        ...(this.harbourFigures?.rects() ?? []),
+      ],
+    };
     const placements = placeCaptions(
       labels.map((label) => label.request()),
-      {
-        bounds,
-        // The dialogue box is drawn over the captions, as the hint line is, so
-        // while one is up it is ground no caption may take - the raid's rule
-        // (`WorldScene`), which the base had not been told: a caption came out
-        // half under the box whenever anything here was spoken to.
-        furniture: [
-          // Each drawn on the screen, so each is the world under it (`screenOnWorld`).
-          ...(this.hintShown ? [this.hintRect()] : []),
-          ...this.placeSignIn(),
-          ...this.feedbackTabIn(),
-          // The quick-phrase list (T), drawn over the corner: THE RAID ARENA's
-          // door caption came out under it, cut at "Every raid starts her"
-          // (persona playtest, 23 Nov 2026).
-          ...(this.phrasePicker ? [this.screenOnWorld(this.phrasePicker.rect)] : []),
-          // The favours' side panel, so a caption is never half under it.
-          ...(this.panelLean.covering > 0
-            ? [this.screenOnWorld({ x: this.scale.width - this.panelLean.covering, y: 0, width: this.panelLean.covering, height: this.scale.height })]
-            : []),
-          ...(this.dialogBox.visible ? [this.screenOnWorld({ x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT })] : []),
-          // And so is a question asked in its frame - a favour's YES or NOT
-          // NOW, or a knock at the door - which is up while the box is down.
-          ...[this.boxQuestion?.prompt, this.knockPrompt?.prompt]
-            .filter((prompt): prompt is ChoicePrompt => prompt !== undefined)
-            .map(({ bounds }) => this.screenOnWorld(bounds)),
-        ],
-        keepClear: [
-          ...(room?.keeper ? [figureRect(room.keeper.position)] : []),
-          ...(room ? [] : [figureRect(DAY_CARE_KEEPER.position)]),
-          ...this.penPokemon.map((pen) => figureRect(pen.tile)),
-          // And the garden's, as the pen's: a name seated across six of them hid the garden.
-          ...(this.garden?.standing() ?? []).map((tile) => figureRect(tile)),
-          // The harbour's people (`base/harbourLife.ts`), as the Day-Care man
-          // is: a caption seated across a person reads as their head stuck on
-          // a sign.
-          ...(this.harbourLife?.standing('person') ?? []).map((tile) => figureRect(tile)),
-          // What the other players are saying: a caption seated over it would be read as said.
-          ...(this.harbourFigures?.bubbleRects() ?? []),
-          // This player's own hand while it is up.
-          ...(this.ownWave ? [{ x: this.ownWave.bubble.x, y: this.ownWave.bubble.y, width: BUBBLE_WIDTH, height: BUBBLE_HEIGHT }] : []),
-          // And what they are saying.
-          ...(this.ownBubble?.box ? [{ ...this.ownBubble.box }] : []),
-          // And the "!" over anybody with a favour on their mind.
-          ...[...(this.keeperMark ? [this.keeperMark] : []), ...this.harbourMarks.values()].map((mark) => ({
-            x: mark.x,
-            y: mark.y,
-            width: BUBBLE_WIDTH,
-            height: BUBBLE_HEIGHT,
-          })),
-          // And what anybody waiting on a mission is thinking of, at the shore or at home.
-          ...[...this.thoughts.values(), ...(this.shoreKeeper ? [this.shoreKeeper.bubble] : [])].map((thought) => ({
-            x: thought.x,
-            y: thought.y,
-            width: THOUGHT_WIDTH,
-            height: THOUGHT_HEIGHT,
-          })),
-          // What the partner is saying: a door's name seated across its bubble hid
-          // the heart it answers a word with, on the quay and at the Day-Care.
-          ...(bubble ? [bubble] : []),
-          // A piece of furniture is drawn among the figures, over any caption under it.
-          ...(this.place.room?.home?.placed ?? [])
-            .filter((piece) => piece.definition.layer !== 'floor')
-            .map(furnitureRect),
-        ],
-        canopy: this.canopyInView(bounds),
-        player: [figureRect(this.currentTile), figureRect(this.targetTile ?? this.currentTile)],
-        // The partner itself is company, as it is on a raid: a caption would
-        // rather sit clear of it, but never goes unseated for it, and it goes
-        // faint under one instead. Kept clear outright, it tucked in under the
-        // player on THE BOLTHOLE's step - where everybody comes out - and took
-        // the house's name away, with the trees over the roof and the workshop
-        // beside it already taken.
-        // The harbour's Pokemon are company the same way, and small enough
-        // that a name seated over one still reads.
-        follower: [
-          ...(partner ? [partner.rect()] : []),
-          ...(this.harbourLife?.standing('pokemon') ?? []).map((tile) => figureRect(tile)),
-          // And the partners walking at other players' heels.
-          ...(this.harbourFigures?.heelRects() ?? []),
-          // And the other players themselves, and the regulars: somebody
-          // standing about beside a door never takes its name away. A regular
-          // knocking at the Pokémon Center had the only seat its name has from
-          // the doorstep, and the favour on it went unread for as long as they
-          // stood there. A name that has to sit across them is read through
-          // them (`HarbourFigures.veilUnder`).
-          ...(this.harbourFigures?.rects() ?? []),
-        ],
-      },
+      surroundings,
     );
     labels.forEach((label, index) => label.seat(placements[index]));
+    if (this.lookAnswer?.waiting) {
+      this.lookAnswer.answer({
+        looking: audience.looking,
+        // The other players' names come up for a look as the places' do.
+        named: placements.some(({ visible }) => visible) || (this.harbourFigures?.plateRects() ?? []).some((plate) => overlaps(plate, view)),
+        player: { x: this.player.x, y: this.player.y + CHARACTER_HEAD_PIXEL_Y, width: TILE_SIZE, height: FIGURE_HEIGHT },
+        surroundings,
+      });
+    }
     this.harbourFigures?.veilUnder(
       placements.flatMap((placement, index) => {
         const { width, height } = labels[index].request();

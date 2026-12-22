@@ -229,6 +229,10 @@ export const PLAYER_MARKER_HEAD_LAYERS: readonly MarkerLayer[] = [
   { colour: PLAYER_MARKER_COLOUR, alpha: 1, rects: chevronRows() },
 ];
 
+/** How far the head mark stands above the player's hair, its outline included: room for a caption over them to leave. */
+export const PLAYER_MARKER_RISE =
+  CHARACTER_HEAD_PIXEL_Y - Math.min(...PLAYER_MARKER_HEAD_LAYERS.flatMap((layer) => layer.rects.map((rect) => rect.y)));
+
 /** Where a figure is drawn: the top-left of its frame, as the player's sprite is placed. */
 export interface FigurePlace {
   readonly x: number;

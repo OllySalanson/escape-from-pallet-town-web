@@ -81,7 +81,7 @@ export class WorldLabel {
    */
   private made: { readonly frame: Phaser.GameObjects.Graphics; readonly label: Phaser.GameObjects.Text } | null = null;
   private text: string;
-  private readonly subject: Rect;
+  private subject: Rect;
   private readonly preferred: WorldLabelPlacement;
   private speech: CaptionSpeech;
   private readonly grouping: WorldLabelGrouping;
@@ -127,6 +127,11 @@ export class WorldLabel {
     this.made.label.setText(text);
     this.made.label.setColor(tone.ink);
     this.draw(this.windowX, this.windowY);
+  }
+
+  /** For a caption about somebody who walks: what it names is here now. The next `seat` takes it along. */
+  public moveTo(subject: Rect): void {
+    this.subject = subject;
   }
 
   /**
