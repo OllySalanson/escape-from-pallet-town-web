@@ -1,0 +1,22 @@
+// What the mission sent you for, walked onto where it lies: JOY's bag, in a first raid.
+export default async ({ deploy, world, press, wait, until, film, sceneIs }) => {
+  await deploy({ raids: 1, missions: 0, level: 9, starter: 'Charmander' });
+  for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 250);
+  await wait(300);
+  const went = await world(`(() => {
+    const bag = Object.values(w.runSession.plan.loot).flat().find(({ id }) => id.startsWith('errand-'));
+    if (!bag) return null;
+    const ways = [['up', 0, 1, 'ArrowUp'], ['left', 1, 0, 'ArrowLeft'], ['right', -1, 0, 'ArrowRight'], ['down', 0, -1, 'ArrowDown']];
+    const free = ({ x, y }) => w.collisionData[y]?.[x] === false;
+    const way = ways.find(([, x, y]) => free({ x: bag.position.x + x, y: bag.position.y + y }) && free({ x: bag.position.x + x * 2, y: bag.position.y + y * 2 })) ?? ways.find(([, x, y]) => free({ x: bag.position.x + x, y: bag.position.y + y }));
+    const { returnLocation, ...rest } = w.raidCarriage();
+    w.scene.start('world', { ...rest, returnLocation: { mapId: w.currentMap.id, position: { x: bag.position.x + way[1] * 2, y: bag.position.y + way[2] * 2 }, facing: way[0] } });
+    return { key: way[3], id: bag.id };
+  })()`);
+  if (!went) throw new Error('foundIt: nothing of a mission lies on this raid');
+  await until(sceneIs('world'), 'the raid again');
+  await wait(600);
+  for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 200);
+  await film(3600, { 150: `+${went.key}`, 1050: `-${went.key}`, 2700: 'Space' });
+  if (!(await world(`w.collectedLootIds.has('${went.id}')`))) throw new Error('foundIt: walked past it');
+};

@@ -66,7 +66,7 @@ import {
 import { StarterPreview } from '../ui/StarterPreview';
 import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArrives';
 import { PartnerArrival } from '../ui/PartnerArrival';
-import { HANDED_OVER } from '../feel/handedOver';
+import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER } from '../feel/handedOver';
 import { HandedOver, type Stack } from '../ui/HandedOver';
 import { SEND_OUT_OPEN_MS, sendOutPose, type Point } from '../base/partnerSendOut';
 import {
@@ -15183,9 +15183,6 @@ const SLEEP_DARK_MS = 600;
 const OAK_TAKES_BALL_MS = 420;
 /** How long BLUE takes over a tile of the hall: brisker than anybody's walk, because he is in a hurry. */
 const RIVAL_STEP_MS = 170;
-/** Over the head of whoever has been given a thing, from the middle of their hands (`handAcross`): the player's, and a partner's, who is shorter. */
-const HELD_OVER_HEAD = 22;
-const HELD_OVER_PARTNER = 17;
 /** How long BLUE looks down at the pit, out of it, before he says what he read there. */
 const RIVAL_READS_MS = 700;
 /** Out of the hall behind Oak, a moment to see where they are before he sets off. */

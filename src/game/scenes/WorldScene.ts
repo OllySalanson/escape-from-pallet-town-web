@@ -455,6 +455,8 @@ import { HarbourFigures } from '../base/harbourFigures';
 import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
 import { RARE_LIGHT, lightLeaking, lightRisen, rareBeingSearched, type LightNow, type RareTier } from '../feel/rareLight';
 import { RareLight } from '../ui/RareLight';
+import { HANDED_OVER, HELD_OVER_HEAD } from '../feel/handedOver';
+import { HandedOver } from '../ui/HandedOver';
 import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
 import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/heelPuffs';
 import { Flocks } from '../ui/Flocks';
@@ -1455,6 +1457,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private chunkAnchor: Phaser.GameObjects.Zone | null = null;
   private tileAnimator: TileAnimator | null = null;
   private bird: HarbourBird | null = null;
+  /** What is held up over the player's head when the box comes to its line, and what is up there now with that line (`feel/handedOver.ts`). */
+  private toHoldUp: { readonly itemId: ItemId; readonly line: string; readonly from: GridPosition | null }[] = [];
+  private heldUp: { readonly shown: HandedOver; readonly line: string } | null = null;
   /** The light a rare find comes up in (`feel/rareLight.ts`), and the find risen in it. */
   private rareLight: RareLight | null = null;
   private rareRisen: { readonly at: GridPosition; readonly tier: RareTier; readonly itemId: ItemId; ms: number } | null = null;
@@ -2351,6 +2356,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.bird = null;
     // The light over a rare find with them.
     this.rareLight = null;
+    this.toHoldUp = [];
+    this.heldUp = null;
     this.rareRisen = null;
     this.rareLeaking = false;
     // The small birds and the dust with them.
@@ -2693,8 +2700,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // Gear is the rarest thing a raid hands over, and it used to go by as
       // one more line pressed through after the fight (playtest 42): it is
       // FireRed's obtained-an-item beat now, a jingle with the line held.
+      const got = `${drop.name} was carrying ${withArticle(gearName)}. You take it.`;
+      if (item) {
+        this.toHoldUp?.push({ itemId: item.id, line: got, from: null });
+      }
       lines.push(
-        { text: `${drop.name} was carrying ${withArticle(gearName)}. You take it.${this.reseatNote()}`, obtained: true },
+        { text: `${got}${this.reseatNote()}`, obtained: true },
         `${item?.description ?? ''} Give it to a POKéMON from the party screen - and get it home.`,
       );
     }
@@ -2757,6 +2768,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.callOffTappedWalk();
     }
     this.walkMarker?.update(deltaMs);
+    this.holdUpWhatIsSaid(deltaMs);
     this.reactions?.update(deltaMs);
     this.searchPanelInMs = Math.max(0, this.searchPanelInMs - deltaMs);
     this.settlePanelLean(deltaMs);
@@ -15824,6 +15836,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // found at the end of a box about a rope (missions first-hour playtest,
     // 6 Dec 2026).
     const found = `You ${handedOver ? 'got' : 'found'} ${isTheGiversOwn(errand) ? '' : 'the '}${findName(itemId, 1)}!${putDown ? ` ${madeRoomLine(putDown, 'it')}` : ''}`;
+    this.toHoldUp?.push({ itemId, line: found, from: handedOver ? nextTileFromDirection(this.currentTile, this.facing) : null });
     new SaveManager().recordErrandFound(itemId);
     this.goOnAir();
     const called = this.missionRideHeld() === itemId ? this.callTheMissionRide(true) : null;
@@ -15839,6 +15852,40 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private missionRideWaitsFor(): string | undefined {
     const held = this.missionRideHeld();
     return held === undefined ? undefined : ITEMS[held].displayName;
+  }
+
+  /**
+   * What a mission sent them for, or a beaten boss was carrying, comes up into the
+   * player's hands and is held over their head as the box names it, and is put
+   * away when the box goes on (`feel/handedOver.ts`): the bag a whole first raid
+   * is for went into nothing in a flash, and they stood there with empty hands.
+   */
+  private holdUpWhatIsSaid(deltaMs: number): void {
+    if (!this.heldUp && !this.toHoldUp?.length) {
+      return;
+    }
+    // A long line is read in more than one box, and one may have a note of the pack's after it.
+    const box = this.dialogBox.boxText.replace(/\s+/g, ' ');
+    const isSaid = (line: string): boolean => box !== '' && (line.includes(box) || box.startsWith(line));
+    if (this.heldUp) {
+      if (!isSaid(this.heldUp.line)) {
+        this.heldUp.shown.putAway();
+      }
+      if (!this.heldUp.shown.update(deltaMs)) {
+        this.heldUp = null;
+      }
+      return;
+    }
+    const next = this.toHoldUp.find(({ line }) => isSaid(line));
+    if (!next) {
+      return;
+    }
+    this.toHoldUp = this.toHoldUp.filter((each) => each !== next);
+    const hands = (tile: GridPosition, y = 4): { readonly x: number; readonly y: number } => ({ x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + y });
+    const to = hands(this.currentTile);
+    const from = next.from ? hands(next.from) : hands(this.currentTile, TILE_SIZE - 2);
+    const shown = HANDED_OVER ? HandedOver.of(this, [{ itemId: next.itemId, quantity: 1 }], from, to, { x: to.x, y: to.y - HELD_OVER_HEAD }, this.reducedMotion) : null;
+    this.heldUp = shown && { shown, line: next.line };
   }
 
   /**

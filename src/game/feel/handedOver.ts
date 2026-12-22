@@ -7,7 +7,8 @@
  * given comes across to you and is held up over your head, shining, while the
  * line that says what it is is read, as a hero holds up what was in the chest.
  * Then it is put away. What is put on the partner goes to the partner, who hops
- * for it.
+ * for it. And in a raid, what a mission sent you for is held up the same way as
+ * you find it.
  *
  * It takes no time of its own: it is there beside the words, and goes when they
  * do. With less motion asked for it is simply over whoever has been given it.
@@ -23,6 +24,9 @@ export const NEXT_ONE_MS = 80;
 export const PUT_AWAY_MS = 170;
 /** No more than this many are drawn, however many there are. */
 export const MOST_DRAWN = 5;
+/** Over the head of whoever has it, from the middle of their hands: the player's, and a partner's, who is shorter. */
+export const HELD_OVER_HEAD = 22;
+export const HELD_OVER_PARTNER = 17;
 /** How high it is thrown, and how far apart a few are held. */
 const THROWN = 13;
 const APART = 11;
