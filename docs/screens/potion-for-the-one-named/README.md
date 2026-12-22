@@ -1,5 +1,7 @@
 # The Potion goes where Oak says
 
+Oak's line is gone since 22 Dec 2026 (`docs/screens/hurt-partner/`); the pack's list still opens on the first hurt in the team, who walks at the player's heel.
+
 After the first raid's catch, with the starter hurt, Oak says:
 
 > OAK: CHARMANDER is worn out! Open your PACK (B) and give it a POTION before the next fight.

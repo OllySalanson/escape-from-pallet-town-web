@@ -1477,6 +1477,7 @@ a raid and its pack, DROP pressed, and a fight out of the raid with its tray - p
 `harbourNoticeTouch.mjs <test-mode build url> <dir> [--phone=portrait|landscape|small] [--before]` puts the harbour board's LOOK notice in the dialogue box on a phone and photographs it, with `--before` for its old "Hold L" (`docs/screens/harbour-notice-touch/`).
 `libraryBookTouch.mjs <test-mode build url> <dir> [--phone=portrait|landscape|small] [--before]` opens THE GREAT LIBRARY's golden book on a phone and fails a pad still offering the harbour's keys under it, or a hint asking a phone to click (`docs/screens/library-book-touch/`).
 `cornersTouch.mjs <test-mode build url> <dir> [portrait|narrow|small|landscape]` opens SETTINGS and FEEDBACK from the corner buttons on a phone, from a new save, and photographs each with the keys line it says (`docs/screens/feedback-tab-touch/`).
+`hurtPartner.mjs <pixels test-mode build url> <dir> [--only=raid,potion,harbour] [--starter=Name] [--phone] [--before] [--still]` walks the same road with the partner well, hurt and spent, gives it a Potion out of the pack, and walks it round the harbour; it films each and fails one that does not fall behind, does not come up again, slows the player or puts up a box (`docs/screens/hurt-partner/`).
 `phonePause.mjs <plain build url> <dir>` hides a raid's page as a phone does going
 to another app, photographs the pause plate and taps OK to play on; it needs a
 build that is not in test mode, which never pauses.

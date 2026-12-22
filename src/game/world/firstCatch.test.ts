@@ -70,25 +70,19 @@ describe("the first raid's catch", () => {
     // One box, read with the clock running (the menus hunt, 2 Dec 2026).
     expect(lines).toEqual(['OAK: Got PIDGEY! Out by WESTWARD ROAD!']);
     expect(lines.join(' ')).not.toMatch(/square/i);
-    // Hurt, the Potion comes straight after: the hunter is next.
-    expect(firstCatchCaughtLines('Pidgey', 'Westward Road', { heal: 'POTION LINE' })[1]).toBe('POTION LINE');
   });
 
   // The tutorial rule-keeper pass, 6 Dec 2026: after the catch, two boxes
   // brought the way, the hunter and the Potion at once, with the clock running.
-  // The hunter comes six steps later and announces itself, so the catch says
-  // only the way, and the Potion is the one new thing after it.
+  // The hunter comes six steps later and announces itself, and a hurt partner
+  // shows it is hurt (`base/partnerWear.ts`), so the catch says only the way.
   it('says the way after the catch and leaves the hunter to announce itself', () => {
     for (const lines of [
-      firstCatchCaughtLines('Pidgey', 'Westward Road', { heal: 'POTION LINE' }),
-      firstCatchCaughtForMissionLines("JOY's MEDICINE BAG", { heal: 'POTION LINE' }),
+      firstCatchCaughtLines('Pidgey', 'Westward Road'),
+      firstCatchCaughtForMissionLines("JOY's MEDICINE BAG"),
     ]) {
       expect(lines.join(' ')).not.toMatch(/hunter/i);
     }
-    expect(firstCatchCaughtForMissionLines("JOY's MEDICINE BAG", { heal: 'POTION LINE' })).toEqual([
-      "OAK: Caught it! Now find JOY's MEDICINE BAG!",
-      'POTION LINE',
-    ]);
     expect(firstCatchCaughtForMissionLines("JOY's MEDICINE BAG")).toEqual(["OAK: Caught it! Now find JOY's MEDICINE BAG!"]);
   });
 });
@@ -245,12 +239,8 @@ describe('JOY ringing in after the first catch', () => {
   });
 
   it('gives the mission on her last word, and only there', () => {
-    const lines = firstCatchCallsTheKeeperLines('Pidgey', JOY, { heal: 'OAK: POTION LINE' });
+    const lines = firstCatchCallsTheKeeperLines('Pidgey', JOY);
     expect(lines.filter((line) => line.gives).map((line) => line.text)).toEqual(["JOY: TEAM PLANET took it! They're in MILLBROOK!"]);
-  });
-
-  it("keeps Oak's Potion line, in his voice, after hers", () => {
-    expect(firstCatchCallsTheKeeperLines('Pidgey', JOY, { heal: 'OAK: POTION LINE' }).at(-1)).toEqual({ text: 'OAK: POTION LINE', caller: 'prof-oak' });
   });
 
   it('names a nicknamed catch by its name, in capitals', () => {
@@ -280,9 +270,5 @@ describe('JOY ringing in after a first fight that caught nothing', () => {
   it("says JOY's words exactly as she says them after a catch", () => {
     const hers = (lines: readonly { readonly caller: string; readonly text: string }[]) => lines.filter((line) => line.caller === 'nurse-joy');
     expect(hers(missedCatchCallsTheKeeperLines(JOY, true))).toEqual(hers(firstCatchCallsTheKeeperLines('Pidgey', JOY)));
-  });
-
-  it("keeps Oak's Potion line, in his voice, after hers", () => {
-    expect(missedCatchCallsTheKeeperLines(JOY, true, { heal: 'OAK: POTION LINE' }).at(-1)).toEqual({ text: 'OAK: POTION LINE', caller: 'prof-oak' });
   });
 });

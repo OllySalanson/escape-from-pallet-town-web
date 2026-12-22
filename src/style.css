@@ -909,6 +909,9 @@ body.touch-play #screens .arena-panel.is-rim[data-rim-side][data-rim-folded] .ri
 .stage-frame-oak .oak-word {
   color: #221d1e;
 }
+.stage-frame-oak.is-wordless .oak-word {
+  display: none;
+}
 .stage-frame-oak.is-ring-now {
   animation: key-ring 0.3s steps(6, end) 4;
 }

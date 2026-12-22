@@ -439,8 +439,6 @@ function firstCatchTakenUp(caught: boolean, cut: RaidCutOff = {}) {
     dialogBox: { linesLeft: [] },
     interrupt: (lines: readonly WorldLine[]) => said.push([...lines]),
     nearestExitCue: () => ({ label: 'Westward Road' }),
-    fieldHealLine: () => null,
-    sayFieldHealHint: () => undefined,
   });
   return { world, said, session: taken.data.runSession, data: { ...taken.data, resumed: true } };
 }
@@ -743,72 +741,6 @@ describe('what Oak was saying as the page went, on the raid taken up', () => {
     expect(session.firstDeploymentBriefingShown).toBe(true);
     expect(said[0][0]).toBe(stands);
     expect(said[0].length).toBeGreaterThan(1);
-  });
-});
-
-interface HealingWorld {
-  sayOnArrival(data: { resumed?: boolean }, openedGates: readonly string[]): void;
-}
-
-/** A raid taken up with its lead on `hp`, the pack known or not, and what the world says as it comes up. */
-function healTakenUp(hp: number, packKnown = false) {
-  const storage = new MemoryStorage();
-  seedSave(storage);
-  const raid = deploy(storage);
-  raid.runSession!.firstDeploymentBriefingShown = true;
-  const lead = raid.party.pokemon[0];
-  lead.takeDamage(lead.currentHp - hp);
-  writeRaidResume(new SaveManager(storage), 'world', raid);
-  const taken = takeUpRaid(new SaveManager(storage), nobodyElse)!;
-  const said: string[][] = [];
-  const world = Object.create(WorldScene.prototype) as HealingWorld;
-  Object.assign(world as object, {
-    runSession: taken.data.runSession,
-    party: taken.data.party,
-    bag: taken.data.bag,
-    keysLearned: new Set(packKnown ? ['bag'] : []),
-    bagLines: [],
-    interrupt: (lines: readonly string[]) => said.push([...lines]),
-  });
-  return { world, said, session: taken.data.runSession };
-}
-
-describe('Oak\'s Potion line on a raid taken up', () => {
-  beforeEach(() => {
-    if (activeRunManager.phase === RunPhase.InRun) {
-      activeRunManager.resolveEscape();
-    }
-  });
-
-  afterEach(() => {
-    raidHeartbeat.stop();
-  });
-
-  it('is said after where the raid stands, when the team is worn out and the pack is not known', () => {
-    // Taken up after a getaway at 4 HP, the raid walked on unwarned: the line
-    // was owed by the way back from the fight, which a reload never takes
-    // (the reload hunt, 3 Dec 2026).
-    const { world, said, session } = healTakenUp(4);
-    world.sayOnArrival({ resumed: true }, []);
-    expect(said).toEqual([
-      [
-        raidTakenUpLine(session.manager.snapshot().remainingMs),
-        "OAK: CHARMANDER's hurt! PACK (B) has a POTION.",
-      ],
-    ]);
-    // Once a raid, as on the way back from a fight.
-    said.length = 0;
-    world.sayOnArrival({ resumed: true }, []);
-    expect(said).toEqual([[raidTakenUpLine(session.manager.snapshot().remainingMs)]]);
-  });
-
-  it.each([
-    ['a team that is not worn out', 20, false],
-    ['a player who has opened the pack', 4, true],
-  ] as const)('is not said to %s', (_who, hp, packKnown) => {
-    const { world, said, session } = healTakenUp(hp, packKnown);
-    world.sayOnArrival({ resumed: true }, []);
-    expect(said).toEqual([[raidTakenUpLine(session.manager.snapshot().remainingMs)]]);
   });
 });
 

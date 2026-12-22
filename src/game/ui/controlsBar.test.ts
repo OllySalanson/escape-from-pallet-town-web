@@ -129,8 +129,13 @@ describe('the key that rings, for the frame where no bar stands', () => {
   const raid = (ringing?: 'ring' | 'lit') => ({ touchShortcuts: () => [{ ...letterShortcut('O', 'OAK'), ...(ringing ? { ringing } : {}) }, letterShortcut('L', 'LOOK')] });
 
   it('is Oak\'s key while he rings, shaking and then lit', () => {
-    expect(ringingKey([running(raid('ring'))])).toEqual({ code: 'KeyO', ringing: 'ring' });
-    expect(ringingKey([running(raid('lit'))])).toEqual({ code: 'KeyO', ringing: 'lit' });
+    expect(ringingKey([running(raid('ring'))])).toEqual({ code: 'KeyO', label: 'OAK', ringing: 'ring' });
+    expect(ringingKey([running(raid('lit'))])).toEqual({ code: 'KeyO', label: 'OAK', ringing: 'lit' });
+  });
+
+  it('is PACK while a hurt partner wants what is in it, whatever Oak has to say', () => {
+    const both = { touchShortcuts: () => [{ ...letterShortcut('O', 'OAK'), ringing: 'lit' as const }, { ...letterShortcut('B', 'PACK'), ringing: 'lit' as const }] };
+    expect(ringingKey([running(both)])).toEqual({ code: 'KeyB', label: 'PACK', ringing: 'lit' });
   });
 
   it('is none while he has no news', () => {

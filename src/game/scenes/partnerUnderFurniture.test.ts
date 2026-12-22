@@ -15,6 +15,7 @@ vi.mock('phaser', () => ({
 
 import { BaseScene } from './BaseScene';
 import { PartnerFigure } from '../base/partnerFigure';
+import { PartnerTrail } from '../base/partnerWear';
 import { baseGame } from '../base/baseGames.testkit';
 import { buildRoom, roomNamed } from '../base/rooms';
 import type { Placement } from '../home/arrangement';
@@ -67,6 +68,7 @@ function houseWithPartnerAt(tile: GridPosition) {
     placeValue: { tile: { ...tile }, out: true, facing: 'left' },
     tuck: null,
     step: null,
+    trail: new PartnerTrail(),
     sprite: { setVisible: () => ({ setAlpha: () => undefined }) },
     draw: () => undefined,
   });

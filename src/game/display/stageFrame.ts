@@ -1,6 +1,6 @@
 import { reserveTopRightCorner } from './cornerReserve';
 import { feedbackTabEdge, FEEDBACK_TAB_STRIP } from './menuStage';
-import { BAR_REFRESH_MS, keycapOf, keyPicture } from '../ui/controlsBar';
+import { BAR_REFRESH_MS, keycapOf, keyPicture, type RingingKey } from '../ui/controlsBar';
 import { iconUrl } from '../ui/icons';
 import { escapeAttribute } from '../ui/pixelUi';
 
@@ -323,11 +323,12 @@ export interface StageFrameHost {
   /** Opens SETTINGS or HELP over the game, as the controls bar's tiles do. */
   openScreen(view: ControlsView): void;
   /**
-   * Oak's key while it rings - shaking (`'ring'`) or lit (`'lit'`) - read off
-   * the same keys the controls bar draws; null while he has no news, or while
-   * the bar would show no keys (a fight, a menu over the game).
+   * The key that rings - Oak's while he has news, PACK while a hurt partner
+   * wants what is in it - shaking (`'ring'`) or lit (`'lit'`), read off the
+   * same keys the controls bar draws; null while none does, or while the bar
+   * would show no keys (a fight, a menu over the game).
    */
-  ringing?(): { readonly code: string; readonly ringing: 'ring' | 'lit' } | null;
+  ringing?(): RingingKey | null;
   /** Presses a key as the controls bar's tiles do. */
   pressKey?(code: string): void;
 }
@@ -340,16 +341,20 @@ const place = (element: HTMLElement, box: Box): void => {
 };
 
 /**
- * What Oak's key in the frame holds: the keycap, then the word, as the house's
- * "H DECORATE" lays out a key, and the controls bar's picture for him after
+ * What the lit key in the frame holds: the keycap, then the word, as the house's
+ * "H DECORATE" lays out a key, and the controls bar's picture for it after
  * them. OAK above its key read as "OAK 0" to two of four laptop players (the
  * usability re-test, 15 Dec 2026). Where the frame has room for only a square,
  * the stylesheet shows the picture alone.
  */
-export function oakKeyMarkup(code: string): string {
-  return `<span class="oak-label"><span class="oak-cap">${escapeAttribute(keycapOf(code))}</span><span class="oak-word">OAK</span></span>`
-    + `<img src="${iconUrl(keyPicture('OAK') ?? 'radio-mast')}" alt="" aria-hidden="true" />`;
+export function litKeyMarkup({ code, label }: Pick<RingingKey, 'code' | 'label'>): string {
+  return `<span class="oak-label"><span class="oak-cap">${escapeAttribute(keycapOf(code))}</span><span class="oak-word">${escapeAttribute(label)}</span></span>`
+    + `<img src="${iconUrl(keyPicture(label) ?? 'radio-mast')}" alt="" aria-hidden="true" />`;
 }
+
+/** The lit key's own name, for a reader and a pointer over it. */
+const litKeyTitle = ({ code, label }: Pick<RingingKey, 'code' | 'label'>): string =>
+  `${keycapOf(code)}: ${label === 'OAK' ? 'OAK has news' : `${label} has medicine for your Pokémon`}`;
 
 /** One of the frame's buttons: never focused, since SPACE and ENTER are the game's. */
 const frameButton = (document: Document, kind: string, glyph: string, act: () => void, inside = `<span class="cb-glyph ${glyph}"></span>`): HTMLButtonElement => {
@@ -384,13 +389,16 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
   const help = frameButton(document, 'help', 'cb-ask', () => host.openScreen('help'));
   help.setAttribute('aria-label', 'Help: every key');
   help.title = 'Help: every key';
-  // Oak's key, gold, as the bar's tile for it is: its keycap, the bar's
-  // picture and the word; a click answers him as O does.
-  let ringingCode = 'KeyO';
-  const oak = frameButton(document, 'oak', '', () => host.pressKey?.(ringingCode), oakKeyMarkup(ringingCode));
-  const oakCap = oak.querySelector<HTMLElement>('.oak-cap');
-  oak.setAttribute('aria-label', 'O: OAK has news');
-  oak.title = 'O: OAK has news';
+  // The lit key, Oak's or PACK, gold as the bar's tile for it is: its keycap,
+  // the bar's picture and the word; a click answers it as the key does.
+  let lit: Pick<RingingKey, 'code' | 'label'> = { code: 'KeyO', label: 'OAK' };
+  const oak = frameButton(document, 'oak', '', () => host.pressKey?.(lit.code), '');
+  const dressLitKey = (): void => {
+    oak.innerHTML = litKeyMarkup(lit);
+    oak.setAttribute('aria-label', litKeyTitle(lit));
+    oak.title = litKeyTitle(lit);
+  };
+  dressLitKey();
   document.body.prepend(field);
   document.body.append(button, settings, help, oak);
 
@@ -437,9 +445,9 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
       return;
     }
     rang = now;
-    ringingCode = news.code;
-    if (oakCap) {
-      oakCap.textContent = keycapOf(news.code);
+    if (lit.code !== news.code) {
+      lit = news;
+      dressLitKey();
     }
     place(oak, box);
     // Stacked down the column, side by side along a row; only the picture where there is room for no more.
@@ -453,6 +461,10 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
     const across = Math.min(box.width, box.height);
     const down = box.height > box.width ? Math.floor((box.height - 4) / OAK_STACK) : Number.POSITIVE_INFINITY;
     oak.style.setProperty('--gu', `${Math.max(1, Math.min(Math.floor((across - 4) / 16), down))}px`);
+    // A word wider than the gold it stands on - PACK, down a laptop's narrow column - ran into the ink at
+    // both ends, so it is left to its key and its picture.
+    oak.classList.remove('is-wordless');
+    oak.classList.toggle('is-wordless', (oak.querySelector<HTMLElement>('.oak-word')?.offsetWidth ?? 0) > box.width - 4);
   };
   const timer = host.ringing ? setInterval(drawOak, BAR_REFRESH_MS) : null;
 

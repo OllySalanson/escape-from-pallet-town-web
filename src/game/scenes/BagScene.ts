@@ -27,9 +27,9 @@ import {
   type ItemDefinition,
 } from '../items';
 import { evolutionByStone, type Pokemon, type PokemonParty } from '../pokemon';
+import { whoToHealFirst } from '../pokemon/wear';
 import { moveChoiceMessage } from '../ui/moveChooser';
 import { bikeAction } from '../world/bicycle';
-import { whoToHealFirst } from '../world/fieldHealHint';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { itemIcon } from '../ui/icons';
 import { MenuOverlay } from '../ui/MenuOverlay';
@@ -1383,15 +1383,15 @@ export function fieldItemRefusal(item: ItemDefinition, pokemon: Pokemon): string
 
 /**
  * Who the recipient list opens on: the one the item is for - for medicine that
- * heals, the one Oak names when he says to give it (`whoToHealFirst`), the first
- * it would cure or evolve otherwise - and the lead when it would do nothing for
+ * heals, the first hurt in the team, who walks at the player's heel and fights
+ * next (`whoToHealFirst`), the first it would cure or evolve otherwise - and the lead when it would do nothing for
  * anybody. It opened on the lead whatever the item, so Oak's "give MEOWTH a
  * POTION" and two presses of SPACE spent it on a Charmander 4 HP down (the
  * overnight retest's key masher, 23 Nov 2026).
  */
 export function firstTargetFor(party: readonly Pokemon[], item: ItemDefinition): number | undefined {
   if (item.effect.type === 'heal') {
-    return whoToHealFirst(party.map((pokemon) => ({ name: pokemon.name, currentHp: pokemon.isFainted ? 0 : pokemon.currentHp, maxHp: pokemon.maxHp })));
+    return whoToHealFirst(party.map((pokemon) => ({ currentHp: pokemon.isFainted ? 0 : pokemon.currentHp, maxHp: pokemon.maxHp })));
   }
   const helped = party.findIndex((pokemon) => itemWouldHelp(pokemon, item));
   return helped === -1 ? undefined : helped;
