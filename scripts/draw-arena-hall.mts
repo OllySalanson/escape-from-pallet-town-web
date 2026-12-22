@@ -55,6 +55,7 @@ import {
   type ArenaTelescope,
   type ArenaTorch,
 } from '../src/game/base/arenaHall';
+import { GATE_BOX, GATE_GAP_HALF, GATE_MIDDLE_X, GATE_POSTS } from '../src/game/base/railGate';
 
 const ROOT = new URL('../', import.meta.url);
 const WIDTH = ARENA_HALL_WIDTH * ARENA_TILE;
@@ -537,6 +538,8 @@ function paintRunnerArms(): void {
  */
 function paintFence(): void {
   const outer = grownOval(PIT_RIM, KERB_WIDTH);
+  /** Where the gate stands there is no rail; `post` widens that for a post's own half. */
+  const inTheGateway = (x: number, y: number, post = 0): boolean => y > ARENA_CENTRE.y && Math.abs(x - GATE_MIDDLE_X) < GATE_GAP_HALF + 5 + post;
   for (let y = 0; y < HEIGHT; y += 1) {
     for (let x = 0; x < WIDTH; x += 1) {
       const px = x + 0.5;
@@ -575,13 +578,18 @@ function paintFence(): void {
   /** Every so many posts, a great one: taller and wider, with iron horns on its cap. */
   const GREAT_POST_EVERY = 5;
   const GREAT_POST_HEIGHT = 16;
-  const pictureFor = (y: number): Picture => (y < ARENA_CENTRE.y ? over : ground);
+  // The rail either side of the gate stands over its leaves, thrown back behind it
+  // (`railGateView.ts`): no figure ever reaches that high from the floor in front.
+  const pictureFor = (y: number, x: number): Picture => (y < ARENA_CENTRE.y || Math.abs(x - GATE_MIDDLE_X) < GATE_BOX.width / 2 + 8 ? over : ground);
   // The rails first, then the posts over them.
   for (let step = 0; step < steps; step += 1) {
     const point = ovalPoint(kerb, (step / steps) * Math.PI * 2);
     const x = Math.round(point.x);
     const y = Math.round(point.y);
-    const picture = pictureFor(y);
+    if (inTheGateway(x, y)) {
+      continue;
+    }
+    const picture = pictureFor(y, x);
     // Two runs of heavy chain, a link at a time rather than a line.
     const link = Math.floor(step / 7) % 2 === 0;
     picture.set(x, y - RAIL_RISE, link ? IRON_LIGHT : IRON);
@@ -592,7 +600,10 @@ function paintFence(): void {
   // Rails first, nearer posts last.
   const great = new Set(points.filter((_point, index) => index % GREAT_POST_EVERY === 0));
   for (const point of [...points].sort((a, b) => a.y - b.y)) {
-    const picture = pictureFor(point.y);
+    if (inTheGateway(point.x, point.y, 5)) {
+      continue;
+    }
+    const picture = pictureFor(point.y, point.x);
     const light = torchLight(point.x, point.y, ARENA_TORCHES);
     const face = stoneAt(5.2 + light * 3, point.x, point.y);
     const lit = stoneAt(6.8 + light * 2.6, point.x, point.y);
@@ -643,6 +654,121 @@ function paintFence(): void {
     picture.set(point.x + 3, capY + 1, dark);
     // Where it stands on the kerb, in shadow to the east.
     picture.set(point.x + 3, point.y, STONE_RAMP[3]);
+  }
+}
+
+// --- the gate ----------------------------------------------------------------
+
+/** The kerb's outside, and the pit's edge, this far either side of the runner's middle. */
+const kerbOutsideY = (dx: number): number => ARENA_CENTRE.y + (PIT_RIM.ry + KERB_WIDTH) * Math.sqrt(1 - (dx / (PIT_RIM.rx + KERB_WIDTH)) ** 2);
+const pitEdgeY = (dx: number): number => PIT_RIM.y + PIT_RIM.ry * Math.sqrt(1 - (dx / PIT_RIM.rx) ** 2);
+
+/** How far the sill stands out over the pit at the middle of the gate, and how far in from its edge its gold line runs. */
+const SILL_REACH = 7;
+const SILL_INLAY = 3;
+
+/**
+ * What the gate opens onto (`railGate.ts`): a sill of dressed stone in place of
+ * the kerb, bowed out a little over the pit with a gold line round it, and the
+ * runner carried on over it to the very edge, where it ends in a fringe. The
+ * leaves are the scene's.
+ */
+function paintGateway(): void {
+  const half = GATE_GAP_HALF + 1;
+  const front = (dx: number): number => pitEdgeY(dx) - SILL_REACH * Math.sqrt(Math.max(0, 1 - (dx / half) ** 2));
+  for (let y = 815; y < 845; y += 1) {
+    for (let x = GATE_MIDDLE_X - half; x < GATE_MIDDLE_X + half; x += 1) {
+      const dx = x + 0.5 - GATE_MIDDLE_X;
+      const py = y + 0.5;
+      const fromEdge = py - front(dx);
+      if (py >= kerbOutsideY(dx) || fromEdge < -3) {
+        continue;
+      }
+      // Its shadow on the steps under it: the drop.
+      if (fromEdge < 0) {
+        if (dithered(fromEdge >= -1.5 ? 0.9 : 0.5, x, y)) {
+          ground.set(x, y, STONE_RAMP[0]);
+        }
+        continue;
+      }
+      const light = torchLight(x, y, ARENA_TORCHES);
+      if (fromEdge < 1) {
+        ground.set(x, y, STONE_RAMP[1]);
+      } else if (fromEdge < 2) {
+        ground.set(x, y, stoneAt(8.6 + light * 1.2, x, y));
+      } else if (fromEdge >= SILL_INLAY && fromEdge < SILL_INLAY + 1) {
+        ground.set(x, y, dithered(0.5 + light * 0.4, x, y) ? GOLD : GOLD_DARK);
+      } else {
+        ground.set(x, y, stoneAt(6.2 + light * 2.4, x, y));
+      }
+    }
+  }
+  // The runner, on over it. Its last rows are a gold fringe, hanging a little over the edge.
+  const top = Math.round(front(0)) + 2;
+  const foot = Math.ceil(kerbOutsideY(0));
+  for (let y = top; y < foot; y += 1) {
+    for (let px = -13; px < 13; px += 1) {
+      const x = GATE_MIDDLE_X + px;
+      const light = torchLight(x, y, ARENA_TORCHES);
+      const share = 0.45 + light * 0.75;
+      const fromSide = Math.min(px + 13, 12 - px);
+      const fromTop = y - top;
+      if (fromTop < 2) {
+        if (fromTop === 1 || (px + 13) % 2 === 0) {
+          ground.set(x, y, dithered(share, x, y) ? GOLD : GOLD_DARK);
+        }
+      } else if (fromSide <= 0) {
+        ground.set(x, y, dithered(share, x, y) ? GOLD_DARK : WOOD);
+      } else if (fromSide === 1) {
+        ground.set(x, y, dithered(share, x, y) ? GOLD : GOLD_DARK);
+      } else {
+        ground.set(x, y, dithered(share + ((y >> 1) % 2 === 0 ? 0.08 : 0), x, y) ? RED : RED_DARK);
+      }
+    }
+  }
+  GATE_POSTS.forEach(paintGatePost);
+}
+
+/** One of the gate's great posts: twice the width of the rail's, an iron band at its middle and a brass fire bowl on its cap. */
+function paintGatePost({ x: middle, y: foot, height }: (typeof GATE_POSTS)[number]): void {
+  const light = torchLight(middle, foot, ARENA_TORCHES);
+  const face = (x: number, y: number): Rgb => stoneAt(5.4 + light * 2.4, x, y);
+  const lit = (x: number, y: number): Rgb => stoneAt(7.4 + light * 2, x, y);
+  // Its shadow on the kerb, to the east.
+  for (let dy = 0; dy < 3; dy += 1) {
+    for (let dx = 6; dx < 10 - dy; dx += 1) {
+      if (dithered(0.7, middle + dx, foot - dy)) {
+        ground.set(middle + dx, foot - dy, STONE_RAMP[2]);
+      }
+    }
+  }
+  const row = (dy: number, half: number, ink: (dx: number, x: number, y: number) => Rgb): void => {
+    const y = foot - dy;
+    for (let dx = -half; dx <= half; dx += 1) {
+      over.set(middle + dx, y, Math.abs(dx) === half ? STONE_RAMP[1] : ink(dx, middle + dx, y));
+    }
+  };
+  // A foot a step wider, the shaft with its band, and the cap.
+  row(0, 6, () => STONE_RAMP[1]);
+  row(1, 6, (dx, x, y) => (dx < 0 ? lit(x, y) : face(x, y)));
+  row(2, 6, (dx, x, y) => (dx < -1 ? lit(x, y) : face(x, y)));
+  row(3, 6, () => STONE_RAMP[2]);
+  for (let dy = 4; dy < height; dy += 1) {
+    const joint = dy === 9 || dy === 17;
+    const band = dy === 12 || dy === 13;
+    row(dy, 5, (dx, x, y) => (band ? (dy === 13 ? (dx < 0 ? GOLD : GOLD_DARK) : GOLD_DARK) : joint ? STONE_RAMP[3] : dx < -2 ? lit(x, y) : dx > 2 ? STONE_RAMP[3] : face(x, y)));
+  }
+  row(height, 6, (dx, x, y) => (dx < -1 ? lit(x, y) : face(x, y)));
+  row(height + 1, 6, () => STONE_RAMP[1]);
+  // The bowl, and its coals: the fire is the scene's.
+  const bowl = height + 2;
+  [3, 5, 6].forEach((half, index) => {
+    for (let dx = -half; dx <= half; dx += 1) {
+      over.set(middle + dx, foot - bowl - index, Math.abs(dx) === half ? IRON : dx < 0 ? GOLD : GOLD_DARK);
+    }
+  });
+  for (let dx = -5; dx <= 5; dx += 1) {
+    over.set(middle + dx, foot - bowl - 3, dx % 3 === 0 ? [248, 160, 48] : [176, 48, 24]);
   }
 }
 
@@ -722,6 +848,10 @@ function paintTorchStand(torch: ArenaTorch, put: (x: number, y: number, ink: Rgb
 
 /** A torch's stick, and the bracket holding it; the flame is the scene's (`arenaView.ts`). */
 function paintTorch(torch: ArenaTorch): void {
+  if (torch.on === 'gate') {
+    // It burns in the bowl on the gate's own post (`paintGatePost`).
+    return;
+  }
   const put = (x: number, y: number, ink: Rgb): void => {
     (torch.on === 'pillar' || (torch.on === 'stand' && y < STAND_FOOT_TOP) ? over : ground).set(x, y, ink);
   };
@@ -1283,6 +1413,7 @@ paintRunnerArms();
 paintPorch();
 paintDoorFrame();
 paintFence();
+paintGateway();
 // Back to front, because a nearer pillar's capital stands over a further one's foot.
 for (const pillar of [...ARENA_PILLARS].sort((a, b) => a.y - b.y)) {
   paintPillar(pillar.x, pillar.y);

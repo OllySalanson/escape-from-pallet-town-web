@@ -640,7 +640,7 @@ partner between them (the key is his). Every claim is checked; `--before` names
 the pictures for a build from before the fixes, where the claims fail
 (`docs/screens/fresh-player-beats/`).
 
-`comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--expect-oak] [--port=N]`
+`comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--arrive=raid|hall] [--answer=yes|no] [--walk-out] [--expect-oak] [--port=N]`
 comes back to any save as a player does: the storage seeded before the page
 loads (one a tab left behind, `act storage`'s or the driver's own
 `end.storage.json`), CONTINUE pressed, and where they stand, how far off Oak
@@ -648,6 +648,10 @@ is and every box said printed and photographed until nobody is leading them.
 `--close-at` closes the tab on the first box that says those words and comes
 back again, `--expect-oak` fails unless he is beside them, and several saves go
 through one browser, about ten seconds each (`docs/screens/oak-beside-on-continue/`).
+`--arrive=raid` comes home from a raid with the save instead of off CONTINUE and
+`--arrive=hall` walks in at THE RAID ARENA's door; `--answer` answers Joy's
+question and `--walk-out` leaves the room a walk ends in, to see who is outside
+(`docs/screens/fainted-partner-to-joy/`).
 
 `oakToJoy.mjs <test-mode build url> <dir> [--port=N] [--before]` plays Oak
 taking the player to Joy home from the first raid (`base/oakEscort.ts`): a
@@ -758,7 +762,7 @@ is measured by (`docs/screens/joy-road-meeting/`).
 
 `oakToJoysDoor.mjs <test-mode build url> <dir> [--port=N] [--before]` plays
 Oak walking the player to Joy's door when the partner comes home fainted from
-a later raid (`oakWalksYouToJoysDoor`). The raid starts with the square
+a later raid (`joyForTheFaintedPartner`). The raid starts with the square
 already out of the cloud. The player goes out by the first open exit, and the
 partner comes home fainted. The script checks each step and takes a picture of
 it, and fails if any step goes wrong:
@@ -1376,6 +1380,8 @@ real touches through `Input.dispatchTouchEvent`. A step is `{ "tap": [x, y] }`,
 `{ "wait": ms }`, `{ "eval": "js" }` or `{ "shot": "name" }`; `emulateDevice`,
 `touchTap` and `centreOf` are exported for a driver of its own.
 `roomTaps.mjs <test-mode build url> <dir> [--device=iphone|small|narrow] [--only=room,room,raid] [--before]` plays every room of the base by finger alone: something in each tapped and wanted to answer, then its mat, staircase or arch tapped and wanted to let the player out, then the mat of a raid's POKéMON CENTER. The rooms are the doors' own and whatever their stairs lead to, so a new room is played without being named; it fails if one ignores a finger (`docs/screens/room-taps/`).
+
+`labelTaps.mjs <test-mode build url> <dir> [--device=iphone|small|narrow] [--before]` taps the keys the game draws on itself, by real touches on a phone: LOOK DOWN at THE RAID ARENA's rail, BACK on the coin telescope, "stop" and "leave" on POKéMON JUMP, and the ring of a second raid's landing. It fails if one does not do what it says (`docs/screens/label-taps/`). A phone must be emulated before the page opens: Phaser listens for touches only on a page that had them when it started, and a driver that turns them on later is ignored without a word.
 
 `tapToWalk.mjs <build url> <dir> [--device=portrait|desktop-touch] [--port=N] [--only=raid|harbour]` plays a fresh save by finger in the yard, THE RAID ARENA's hall and a first raid: a spot round something tapped and walked to, a spot nobody can get to refused with the red cross, the pad pressed against a walk, and on a desktop window a mouse click on the ground that must walk nobody; run it at real speed on a plain build and on `main`'s for the before pictures (`docs/screens/tap-to-walk/`). A driver tapping the world waits for the camera to stop (it leads the way the player faces) and makes one touch first, because the first touch after a key puts the game in touch play and the view moves under the finger; a picture of the moment of a tap sleeps Phaser's own loop (`game.loop.sleep()`) while it is taken, which works in any build.
 

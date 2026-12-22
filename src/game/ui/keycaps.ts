@@ -34,6 +34,34 @@ export function keyedPieces(line: string): KeyedPiece[] {
   return pieces;
 }
 
+/** A stretch of a line, as it was written, and the key a tap on it presses; none for words that belong to no key. */
+export interface KeyStretch {
+  readonly key?: string;
+  readonly said: string;
+}
+
+/**
+ * A line cut at its keys, for a tap on it: a key has the words after it, `[ESC]
+ * stop`, up to the next. Words before the first key are nobody's - "Choose a
+ * POKéMON  [ESC] cancel" must not cancel at its first word - unless the line is
+ * one key and ends on it, `PRESS [SPACE]`, when all of it says to press that.
+ */
+export function keyStretches(line: string): KeyStretch[] {
+  const stretches: { key?: string; said: string }[] = [];
+  for (const piece of keyedPieces(line)) {
+    const last = stretches.at(-1);
+    if ('key' in piece) {
+      stretches.push({ key: piece.key, said: `[${piece.key}]` });
+    } else if (last) {
+      last.said += piece.words;
+    } else {
+      stretches.push({ said: piece.words });
+    }
+  }
+  const [lead, only, ...more] = stretches;
+  return only && more.length === 0 && lead.key === undefined && line.endsWith(']') ? [{ key: only.key, said: line }] : stretches;
+}
+
 /**
  * The keys a keys line names as keys, longest first: every one a player can
  * press. A word that is not a key - FIND, TYPE, CLICK, TALK - stays a word.

@@ -69,6 +69,26 @@ export function codeForHintKey(name: string): string | undefined {
   return undefined;
 }
 
+/** The keys a line names by a word, and what a press of each is. */
+const CAPPED: Readonly<Record<string, string>> = {
+  SPACE: 'Space',
+  ENTER: 'Enter',
+  ESC: 'Escape',
+  LEFT: 'ArrowLeft',
+  RIGHT: 'ArrowRight',
+  UP: 'ArrowUp',
+  DOWN: 'ArrowDown',
+};
+
+/**
+ * The `code` of any one key a line draws as a cap - `[SPACE]`, `[ESC]`, `[B]` -
+ * for a tap on it (`ui/keyedLine.ts`). Undefined for a cap that is several
+ * keys, `[ARROWS]` or `[1-3]`: there is no one key to press.
+ */
+export function codeForKeycap(name: string): string | undefined {
+  return CAPPED[name] ?? codeForHintKey(name);
+}
+
 /** The part of a document the pad presses keys into. */
 export interface KeyTarget {
   readonly activeElement: Element | null;

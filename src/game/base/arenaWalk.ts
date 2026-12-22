@@ -64,6 +64,8 @@ export function slideRound(
   const open = { [first]: true, [second]: true } as Record<Direction, boolean>;
   const reached = { [first]: from, [second]: from } as Record<Direction, GridPosition>;
   for (let along = 1; along <= SLIDE_REACH; along += 1) {
+    // A telescope this near is what the key is pressed at, before a way on that is further off.
+    let telescope: Direction | null = null;
     for (const side of [first, second]) {
       if (!open[side]) {
         continue;
@@ -74,9 +76,16 @@ export function slideRound(
         continue;
       }
       reached[side] = tile;
-      if (!isBlocked(nextTileFromDirection(tile, direction))) {
+      const beyond = nextTileFromDirection(tile, direction);
+      if (!isBlocked(beyond)) {
         return side;
       }
+      if (arenaTelescopeAt(beyond)) {
+        telescope = side;
+      }
+    }
+    if (telescope) {
+      return telescope;
     }
   }
   return null;

@@ -22,9 +22,12 @@ class KeyedSlot {
   private line: KeyedLine | null = null;
 
   private readonly scene: Phaser.Scene;
+  private readonly ownTaps: boolean;
 
-  constructor(scene: Phaser.Scene) {
+  /** `ownTaps` for a row, which a mouse drags to the pack and a finger takes by its whole width (`SearchPanel.rowAt`). */
+  constructor(scene: Phaser.Scene, ownTaps = false) {
     this.scene = scene;
+    this.ownTaps = ownTaps;
   }
 
   set(said: string, ink: number): this {
@@ -32,7 +35,7 @@ class KeyedSlot {
       this.line?.container.destroy();
       this.said = said;
       this.ink = ink;
-      this.line = addKeyedLine(this.scene, 0, 0, said, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: toCssColor(ink), capFill: ink, capInk: toCssColor(WINDOW_PAPER) });
+      this.line = addKeyedLine(this.scene, 0, 0, said, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: toCssColor(ink), capFill: ink, capInk: toCssColor(WINDOW_PAPER), ownTaps: this.ownTaps });
       this.line.container.setScrollFactor(0, 0, true).setDepth(SEARCH_PANEL_DEPTH + 1).setVisible(false);
     }
     return this;
@@ -201,7 +204,7 @@ export class SearchPanel {
     const footer = this.footer.slice(0, view.footer.length);
     const footerHeight = footer.reduce((sum, slot) => sum + slot.height + FOOTER_LINE_GAP, 0) - (footer.length > 0 ? FOOTER_LINE_GAP : 0);
     while (this.rowTexts.length < view.rows.length) {
-      this.rowTexts.push(new KeyedSlot(this.scene));
+      this.rowTexts.push(new KeyedSlot(this.scene, true));
       this.rowIcons.push(this.scene.add.image(0, 0, iconTextureKey(itemIconName('potion'))).setOrigin(0, 0).setScrollFactor(0).setDepth(SEARCH_PANEL_DEPTH + 1));
     }
     const touch = touchPlay();
