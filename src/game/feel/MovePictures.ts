@@ -16,7 +16,11 @@ export class MovePictures {
   private readonly images: Phaser.GameObjects.Image[] = [];
   private playing: Phaser.Tweens.Tween | undefined;
 
-  constructor(private readonly scene: Phaser.Scene) {}
+  private readonly scene: Phaser.Scene;
+
+  constructor(scene: Phaser.Scene) {
+    this.scene = scene;
+  }
 
   /** `from` and `to` are the middles of the two, on the screen; `scale` is what a Pokemon's pixel is drawn at. */
   play(look: MoveLook, lands: number, from: Spot, to: Spot, scale: number): void {
