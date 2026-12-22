@@ -263,10 +263,11 @@ export const FOG_HOLD_MS = 500;
 export const FOG_LIFT_MS = FOG_APPROACH_MS + FOG_LIFT_STEPS * FOG_STEP_MS + FOG_HOLD_MS;
 /**
  * How long the portal's cloud takes to roll back off the vale when a mission
- * home has lifted a step of it (`pitHeldCloud.ts`): longer than a raid's walk
- * clears, because it is the whole first ring opening at once (the
+ * home has lifted the last of it (`HeldOpening.whole`): longer than a raid's
+ * walk clears, because it is the whole first ring opening at once (the
  * guided-missions plan's "plateau moment"), and in more steps, so the front
- * is seen moving rather than jumping.
+ * is seen moving rather than jumping. THE CROSSING before it had as long, and
+ * was four and a half seconds of cloud that looked no different at the end.
  */
 export const VALE_OPEN_STEPS = 28;
 export const VALE_OPEN_STEP_MS = 100;

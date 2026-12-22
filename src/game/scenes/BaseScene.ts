@@ -248,7 +248,7 @@ import { standingArt } from '../base/harbourCloudPaint';
 import { BANK_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionOfBank, missionOpen, missionTitle, missionWantedBy, withMissionsGiven, type BankMission } from '../base/bankMissions';
 import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp } from '../base/missionStamp';
 import { BoltholeDoor } from '../base/boltholeDoor';
-import { blueReadsTheRaid, oakSeesTheChase } from '../base/replayReading';
+import { blueReadsTheRaid, oakSeesTheChase, pitPlaysTheRaidBack } from '../base/replayReading';
 import {
   ESCORT_STEP_MS,
   JOY_HOME,
@@ -556,7 +556,7 @@ import { planGroundWalk } from '../world/tapWalk';
 import { WalkMarker } from '../world/walkMarker';
 import { PhrasePicker } from '../ui/PhrasePicker';
 import { harbourRegulars, regularsClock, type RegularsWatcher } from '../base/harbourRegulars';
-import { requestedTestMode } from '../dev/testMode';
+import { filmsAreShown, requestedTestMode } from '../dev/testMode';
 import { THINGS_TAKEN } from '../base/planetHeist';
 import { FILM_ARMING_MS } from '../film/film';
 import { filmIsReady } from '../film/filmSheets';
@@ -2427,7 +2427,7 @@ export class BaseScene extends Phaser.Scene {
         this.hallSign.show(data.closeCall);
       }
       this.beginFogLift();
-      this.beginReplay();
+      this.beginReplay(data.raidMood !== 'groan');
     }
     // Arriving in the harbour - off the title or off the boat, not out of a
     // door - it says its name, as a FireRed town does.
@@ -4189,15 +4189,17 @@ export class BaseScene extends Phaser.Scene {
     const sign = new PlaceNameSign(this, PORTAL_SIGN_DEPTH, () => this.portal?.rimOnScreen() ?? null);
     this.standStill();
     const opening = lifted.opened !== null;
-    const of = opening ? VALE_OPEN_STEPS : FOG_LIFT_STEPS;
-    const stepMs = opening ? VALE_OPEN_STEP_MS : FOG_STEP_MS;
+    // Only the whole vale takes long enough to open to be watched for longer than a walk's cloud.
+    const whole = lifted.opened?.whole === true;
+    const of = whole ? VALE_OPEN_STEPS : FOG_LIFT_STEPS;
+    const stepMs = whole ? VALE_OPEN_STEP_MS : FOG_STEP_MS;
     // After the look round at the crowd, if there is one to look at.
     this.fogLift = {
       elapsedMs: -this.crowdLookMs,
       steps: 0,
       of,
       stepMs,
-      ms: FOG_APPROACH_MS + of * stepMs + (opening ? VALE_OPEN_HOLD_MS : FOG_HOLD_MS),
+      ms: FOG_APPROACH_MS + of * stepMs + (whole ? VALE_OPEN_HOLD_MS : FOG_HOLD_MS),
       opening,
       sign,
       heldMs: 0,
@@ -4213,10 +4215,11 @@ export class BaseScene extends Phaser.Scene {
    * Home from a raid, the pit plays it back (the first-hour plan's "the pit
    * replays the raid from above: Sam's route in yellow, and a red one a step
    * behind it all the way"), after the crowd's look and whatever cloud lifts off
-   * it. A raid that kept no times to play it by is not played.
+   * it. A raid that kept no times to play it by is not played, and nor is one that
+   * brought a piece of the harbour home, which has a film to come.
    */
-  private beginReplay(): void {
-    if (!this.arena?.hasReplay) {
+  private beginReplay(gotOut: boolean): void {
+    if (!this.arena?.hasReplay || !pitPlaysTheRaidBack(this.savedGame.raidProgress, gotOut)) {
       return;
     }
     this.arena.prepareReplay();
@@ -5436,7 +5439,7 @@ export class BaseScene extends Phaser.Scene {
    * one whose pictures have not come, and `onceASave` one is not shown again.
    */
   private showFilm<Id extends FilmId>(film: Id, told: FilmTold<Id>, then: () => void, onceASave = false): boolean {
-    if (this.leaving || requestedTestMode() !== 'off' || !filmIsReady(this.textures, FILMS[film].needs) || (onceASave && !this.saveManager.watchFilm(film))) {
+    if (this.leaving || !filmsAreShown() || !filmIsReady(this.textures, FILMS[film].needs) || (onceASave && !this.saveManager.watchFilm(film))) {
       return false;
     }
     this.savedGame = this.saveManager.load() ?? this.savedGame;
