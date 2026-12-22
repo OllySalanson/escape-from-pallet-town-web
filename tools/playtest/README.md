@@ -554,6 +554,10 @@ its log for two minutes of silence can tell a hang from a long stretch of play.
 On a phone a fight's row is tapped where it is on the glass, through the battle
 camera's scroll and zoom.
 
+`gateArrow.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small] [--balls=...]` takes each of Oak's three balls on a new game,
+reads everything out and then presses nothing: the arrow in the gate has to be lit straight ahead of them and `[SPACE] JUMP` drawn from every
+one, neither before BLUE has gone in, and walking up has to look down.
+
 `starterBalls.mjs <url> <dir> [--port=N] [--window=normal|small]` plays Oak's balls at THE RAID ARENA's rail and the partner swap
 with real pointer paths, clicks and keys at a normal and a small window, failing
 if looking at a ball writes anything, a NOT NOW takes one, the door lets a new
@@ -1255,6 +1259,9 @@ nothing the first is playing. `abandonRaid.mjs` plays the raid that cannot be
 taken up, with storage refusing its record (`NO_RAID_RESUME` in `deploy.mjs`),
 and so does `pokedexMet.mjs`. `docs/screens/raid-survives-reload/` is what
 `--shot` photographs.
+`jumpCutOff.mjs <build url> <out dir> [--device=portrait|small] [--ways=closed,reload,crash,locked]`
+loses the page during the jump itself, at the rail, in the hop and in the fall,
+and wants them to come down where they were falling to with everything they packed.
 
 `twoTabRaid.mjs <test-mode build url> <out dir> [--port=N] [--before] [--frozen]`
 is the other two-tab case: a fresh second tab, whose copy of the save is

@@ -422,7 +422,7 @@ import { SeaTelescopeView } from '../base/seaTelescopeView';
 import { landingJumpedFrom, landingToOpenOn, type LastLanding } from '../base/edgeShown';
 import { everyGymBeatenDue, everyGymBeatenLines, valeBadges } from '../base/everyGymBeaten';
 import { CheerView, everyGymBeatenShow, harbourAwakeShow, type CheerShow } from '../base/cheerView';
-import { HARBOUR_AWAKE_LINES, harbourAwakeDue } from '../base/harbourAwake';
+import { endingDue, endingSeen, HARBOUR_AWAKE_LINES, harbourAwakeDue } from '../base/harbourAwake';
 import { firstGymDue, GYM_TELESCOPE, gymOnTheGlass, OAK_TO_THE_TELESCOPE, OAK_WAITS_IN_THE_HALL } from '../base/firstGym';
 import { vaultOf } from '../hub/nextStep';
 import { seaHourAt, turnBehind } from '../base/seaTelescope';
@@ -2547,7 +2547,10 @@ export class BaseScene extends Phaser.Scene {
     } else if (!room && !this.visit && !isPlaytestRun() && harbourAwakeDue(this.savedGame.raidProgress)) {
       // The last of the harbour's cloud, for a player who was not out in the
       // yard when its last thing was handed over (a reload, or a room).
-      this.beginHarbourAwake();
+      this.theEnding(() => this.beginHarbourAwake());
+    } else if (!room && !this.visit && !isPlaytestRun() && endingDue(this.savedGame.raidProgress)) {
+      // Everything home before there was an ending to see.
+      this.theEnding(() => undefined);
     } else if (!room && !this.visit && mapsMovedNews(this.savedGame.raidProgress)) {
       this.hearFirstWords('moved');
       this.say(FIRST_WORDS.moved.lines, []);
@@ -5555,12 +5558,31 @@ export class BaseScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * The last thing taken is home and handed over: how TEAM PLANET lose, and
+   * everybody out (`film/ending.ts`), once a save; and then the harbour's own
+   * celebration, or whatever `then` is.
+   */
+  private theEnding(then: () => void): void {
+    const goOn = (): void => {
+      this.posters?.destroy();
+      this.posters = null;
+      this.putThePostersUp();
+      then();
+    };
+    const figure = this.partner?.figureTexture;
+    const partner = figure ? ({ kind: 'player', textureKey: figure } as const) : null;
+    if (!this.showFilm('ending', { progress: this.savedGame.raidProgress, player: this.playerTexture, name: houseName(), partner }, goOn, true)) {
+      then();
+    }
+  }
+
   /** TEAM PLANET's posters of the player, on the town's walls once they have been dropped (`base/wantedPosters.ts`): `arriving` ones go up as they look. */
   private putThePostersUp(arriving = false): void {
     if (this.place.room || this.visit || this.posters || !postersAreUp(this.savedGame.raidProgress)) {
       return;
     }
-    this.posters = new WantedPostersView(this, this.playerTexture, arriving && !this.still);
+    this.posters = new WantedPostersView(this, this.playerTexture, { arriving: arriving && !this.still, ours: endingSeen(this.savedGame.raidProgress) });
   }
 
   /** The poster of the player on this tile of wall, where there is one to be seen. */
@@ -6088,17 +6110,19 @@ export class BaseScene extends Phaser.Scene {
     if (harbourAwakeDue(this.savedGame.raidProgress)) {
       const [awake, lab] = HARBOUR_AWAKE_LINES;
       // And no gym beaten yet, he walks them to the telescope from it (`base/firstGym.ts`), his second line said on the way out.
-      this.beginHarbourAwake({
-        from: oak.tile,
-        lines: [awake],
-        then: () => {
-          if (firstGymDue(this.savedGame.raidProgress) && !this.visit) {
-            this.oakWalksYouToTheRail(escort, oak, { lines: [OAK_TO_THE_TELESCOPE], read: () => undefined, ifAlone: [lab] }, home);
-          } else {
-            this.say([lab], [oak.tile], home);
-          }
-        },
-      });
+      this.theEnding(() =>
+        this.beginHarbourAwake({
+          from: oak.tile,
+          lines: [awake],
+          then: () => {
+            if (firstGymDue(this.savedGame.raidProgress) && !this.visit) {
+              this.oakWalksYouToTheRail(escort, oak, { lines: [OAK_TO_THE_TELESCOPE], read: () => undefined, ifAlone: [lab] }, home);
+            } else {
+              this.say([lab], [oak.tile], home);
+            }
+          },
+        }),
+      );
       return;
     }
     const labAwake = hasLifted('lab', cloudBanksLifted(this.savedGame.raidProgress));
@@ -9499,7 +9523,8 @@ export class BaseScene extends Phaser.Scene {
       const coin = this.canTossACoin() && this.railStandMs >= COIN_HINT_AFTER_MS ? coinKeyHint(new Set(this.savedGame.raidProgress.keysLearned ?? [])) : '';
       // SPACE looks down over their own shoulder: that is what it does from
       // every rail, so that is what it says (the jump is a press on from there).
-      const line = RAIL_HINT;
+      // In front of the gate it says what they are there to do.
+      const line = beforeTheGate(this.currentTile) ? GATE_HINT : RAIL_HINT;
       return coin && this.railKeyLearned() ? `${line}   ${coin}` : line;
     }
     // A thing at home with something to say says SPACE, beside the house's
@@ -9552,14 +9577,17 @@ export class BaseScene extends Phaser.Scene {
    * the save has looked down and through its second raid's way in, and from then
    * on for anybody who has stood there a moment - a rail with nothing on it on
    * the third jump left a phone player tapping about for what to press
-   * (22 Dec 2026). Never in front of the gate, where walking on is looking down
-   * and the arrow in it says so (`runnerShowsTheWay`).
+   * (22 Dec 2026). In front of the gate it is `[SPACE] JUMP`, through the first
+   * two raids and no longer: walking on is looking down there, and from then on
+   * the arrow says so by itself (`runnerShowsTheWay`). Not while BLUE is there,
+   * who goes first.
    */
   private railHintDrawn(): boolean {
-    if (beforeTheGate(this.currentTile)) {
+    if (this.rivalAtTheRail) {
       return false;
     }
-    return !this.railKeyLearned() || raidsDeployed(this.savedGame.raidProgress) < RAIL_HINT_DRAWN_THROUGH_RAIDS || this.stoodAtTheRail;
+    const newToIt = raidsDeployed(this.savedGame.raidProgress) < RAIL_HINT_DRAWN_THROUGH_RAIDS;
+    return newToIt || (!beforeTheGate(this.currentTile) && (!this.railKeyLearned() || this.stoodAtTheRail));
   }
 
   /** Whether they have stood at the rail long enough to be wondering what to press. */
@@ -9618,10 +9646,11 @@ export class BaseScene extends Phaser.Scene {
     // the game has no room for a SPACE tile.
     // Only its own key: a coin's, offered to somebody stood looking over the
     // rail a while, stays on the bar, found rather than advertised.
-    const rail = line.startsWith(RAIL_HINT) && this.railHintDrawn();
+    const railKey = [GATE_HINT, RAIL_HINT].find((hint) => line.startsWith(hint));
+    const rail = railKey && this.railHintDrawn() ? railKey : undefined;
     const newcomer = this.choosing || line === yardKeyHintLine(new Set(), true);
     // In the house, only its own key is drawn, never the mat's way out beside it.
-    this.showHint(line, this.firstLookRoundTheHouse(line) ? this.houseKeys() : rail ? RAIL_HINT : newcomer);
+    this.showHint(line, this.firstLookRoundTheHouse(line) ? this.houseKeys() : (rail ?? newcomer));
   }
 
   /**
@@ -12252,14 +12281,21 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * Whether the runner's arrows are lit: all the way up it the first time, and
-   * the second as Oak leads them back to it; and at any raid, the one in the
+   * the second as Oak leads them back to it, and in the gate from either side
+   * of it, which is where the left and the right ball are chosen from: a
+   * newcomer who had just taken one stood there with no arrow and no words
+   * (a new phone player, 22 Dec 2026); and at any raid, the one in the
    * gate for somebody stood a moment in front of it. Walking on through is
-   * looking down, so that is the whole of what the gate has to say.
+   * looking down, so from the third raid that is the whole of what the gate has
+   * to say. BLUE goes through it first, and then it is theirs.
    */
   private runnerShowsTheWay(): boolean {
+    if (this.rivalAtTheRail) {
+      return false;
+    }
     const { raidProgress } = this.savedGame;
     return isFirstRaid(raidProgress) || (this.ledToTheRail && showsTheWayToTheArena(raidProgress))
-      ? this.currentTile.x === ARENA_MAT.x
+      ? this.currentTile.x === ARENA_MAT.x || beforeTheGate(this.currentTile)
       : this.stoodAtTheRail && beforeTheGate(this.currentTile);
   }
 
@@ -12359,7 +12395,7 @@ export class BaseScene extends Phaser.Scene {
     this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading || led, captions, () => this.theWalkToTheWayMark());
     this.runnerWayMarks?.frame(
       this.wayMarkMs,
-      this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2,
+      { x: this.player.x + TILE_SIZE / 2, y: this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2 },
       reading || this.arenaPanel !== null || this.telescope !== null || this.closeUp !== null || !this.runnerShowsTheWay(),
     );
   }
@@ -13304,6 +13340,7 @@ export class BaseScene extends Phaser.Scene {
               onComplete: () => {
                 sprite.destroy();
                 this.rivalAtTheRail = null;
+                this.showMoment();
                 then();
               },
             }),
@@ -14169,7 +14206,7 @@ export class BaseScene extends Phaser.Scene {
       const goOn = ending
         ? (): void => {
             then();
-            this.beginHarbourAwake();
+            this.theEnding(() => this.beginHarbourAwake());
           }
         : then;
       // Walked home by Oak, it waits for his lab to wake (`joyWokeTheSquare`).
@@ -14817,8 +14854,10 @@ const OWN_WAY_HINT = '[ESC] GO ALONE';
 const WAY_MARK_WALK_LIMIT = 400;
 /** How often the free way mark is worked out again (`settleTheWayOn`): soon enough to follow a word said, seldom enough to cost nothing. */
 const WAY_ON_CHECK_MS = 200;
-/** What SPACE does at THE RAID ARENA's rail, from every stretch of it. */
+/** What SPACE does at THE RAID ARENA's rail, from every stretch of it but the gate. */
 export const RAIL_HINT = '[SPACE] LOOK DOWN';
+/** And in front of the gate, which is there to be jumped from: the look down's own word for its one press. */
+export const GATE_HINT = '[SPACE] JUMP';
 /** How long standing at the rail with nothing pressed is before what to do there is shown again, on every raid. */
 export const RAIL_STOOD_MS = 1500;
 /** How many jumps the rail's SPACE is drawn on the screen for at once, the second one included. */
