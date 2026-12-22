@@ -11297,17 +11297,19 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   background: var(--paper-sunk);
   color: var(--ink-soft);
 }
-/* A level: a block a step, each taller than the last, the ones it has not
-   reached left dim. */
+/* A level: a block a step, each a pixel taller than the last, the ones it has
+   not reached left dim. As tall as a switch with a word on it. */
 :where(.pixel-ui) .cs-level {
+  box-sizing: border-box;
   display: flex;
   align-items: flex-end;
   gap: var(--u);
-  height: calc(var(--u) * 9);
+  height: calc(var(--u) * 12);
+  padding: calc(var(--u) * 2) 0;
 }
 :where(.pixel-ui) .cs-level > i {
   width: calc(var(--u) * 3);
-  height: calc(var(--u) * 3);
+  height: calc(var(--u) * 4);
   background: currentColor;
   opacity: 0.35;
 }
@@ -11315,16 +11317,16 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   opacity: 1;
 }
 :where(.pixel-ui) .cs-level > i:nth-child(2) {
-  height: calc(var(--u) * 4);
+  height: calc(var(--u) * 5);
 }
 :where(.pixel-ui) .cs-level > i:nth-child(3) {
-  height: calc(var(--u) * 5);
+  height: calc(var(--u) * 6);
 }
 :where(.pixel-ui) .cs-level > i:nth-child(4) {
   height: calc(var(--u) * 7);
 }
 :where(.pixel-ui) .cs-level > i:nth-child(5) {
-  height: calc(var(--u) * 9);
+  height: calc(var(--u) * 8);
 }
 
 /* A level is "Lv 8" wherever it stands, a capitals heading included
