@@ -11,7 +11,8 @@
 // one who is not BLUE), from their look at you to the commands of the fight, a
 // picture every 50 ms (`film-00000.png`...).
 // `--live` starts the fight at real speed and says how its frames came;
-// `--reload` closes the page in the fight and comes back to it. It says what the
+// `--reload` closes the page in the fight and comes back to it. Both are with a wild
+// Pokemon, or with `--who=blue` against that hunter, two blows in. It says what the
 // raid's hour was and what drawing the field cost, and fails if the fight's hour
 // is another.
 import { GAME, sceneIs } from './deploy.mjs';
@@ -75,7 +76,10 @@ try {
 
 /** One fight after another in the same place, each at its commands. */
 async function stills(clock) {
-  const start = `b.transitionToBattle({ wild: { speciesId: '${foes[0]}', level: 4, shiny: false }, teachingBattle: false })`;
+  const who = option('who');
+  const start = who
+    ? `b.transitionToBattle({ trainer: b.hunterFight({ id: '${who}' }), teachingBattle: false, hunterBattle: true })`
+    : `b.transitionToBattle({ wild: { speciesId: '${foes[0]}', level: 4, shiny: false }, teachingBattle: false })`;
   if (flag('live')) {
     const gaps = await world(`new Promise((done) => {
       const gaps = []; let last = performance.now(); const until = last + 5000;
@@ -85,7 +89,15 @@ async function stills(clock) {
     console.log(`the fight starting at real speed: ${gaps.length} frames in 5 s, usually ${gaps[gaps.length >> 1].toFixed(1)} ms apart, the longest ${gaps.slice(-3).map((gap) => gap.toFixed(0)).join(', ')} ms`);
   } else await world(`(${start}, 0)`);
   await toTheCommands();
-  await shoot(`fight-${foes[0]}`);
+  await shoot(`fight-${who ?? foes[0]}`);
+  for (let blow = 0; who && blow < 2; blow += 1) {
+    await press('Space');
+    await wait(400);
+    await press('Space');
+    await wait(400);
+    await toTheCommands();
+    await shoot(`fight-${who}-${blow + 1}`);
+  }
   const sky = await battle(`(b.fight.wash ? (b.fight.wash.alpha > 0.3 ? 'night' : 'dusk') : 'day')`);
   console.log(`the fight's hour: ${sky}`);
   if (sky !== clock) throw new Error(`the valley is at ${clock} and the fight at ${sky}`);
