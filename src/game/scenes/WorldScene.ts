@@ -1733,7 +1733,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * again from where the player is; `replannedFrom` is where it last was, so a
    * step that never happens is given up on rather than asked for forever.
    */
-  private tappedWalk: (TapWalk & { readonly answers: boolean; at: GridPosition; replannedFrom: GridPosition | null }) | null = null;
+  private tappedWalk: (TapWalk & {
+    readonly answers: boolean;
+    /** The way to press once there, when what was tapped is the way through drawn there (`wayThroughDrawnAt`). */
+    readonly through: Direction | null;
+    at: GridPosition;
+    replannedFrom: GridPosition | null;
+  }) | null = null;
   /** The ring on the ground where a tapped walk is going (`world/walkMarker.ts`); made on the first tap. */
   private walkMarker: WalkMarker | null = null;
   /** O was pressed mid-step: he is called on the tile the step ends on. */
@@ -8787,7 +8793,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     // Mid-step, the walk is planned from where the step is going.
     const from = this.targetTile ?? this.currentTile;
-    const walk = this.planTappedWalk(from, tile, answers);
+    // A way through is tapped on its picture, and gone through from the tile in front of it, or on it.
+    const way = answers ? undefined : this.wayThroughDrawnAt(tile);
+    const goal = way?.source ?? tile;
+    const walk = this.planTappedWalk(from, goal, answers);
     this.walkMarker ??= new WalkMarker(this, this.reducedMotion);
     if (!walk) {
       this.tappedWalk = null;
@@ -8795,8 +8804,25 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.walkMarker.refuse(tile);
       return;
     }
-    this.tappedWalk = { ...walk, answers, at: from, replannedFrom: null };
+    this.tappedWalk = { ...walk, answers, through: way?.toward ?? null, at: from, replannedFrom: null };
     this.walkMarker.headFor(tile);
+  }
+
+  /**
+   * The doorway pressed into whose picture this tile is part of: a room's mat,
+   * a staircase, a door. A mat is stood on, so a walk onto it ended facing
+   * nothing and went nowhere: tapped again and again in MILLBROOK's POKéMON
+   * CENTER with the clock running, it let nobody out (the new-phone testers,
+   * 22 Dec 2026). Of a wide one, the tile of it tapped, or its own.
+   */
+  private wayThroughDrawnAt(tile: GridPosition): MapWarp | undefined {
+    const drawn = this.currentMap.warps.filter(
+      ({ activation, art }) =>
+        activation === 'push' &&
+        art !== undefined &&
+        tile.x >= art.x && tile.x < art.x + art.width && tile.y >= art.y && tile.y < art.y + art.height,
+    );
+    return drawn.find(({ source }) => source.x === tile.x && source.y === tile.y) ?? drawn.find(({ secondary }) => !secondary);
   }
 
   /** Whether a point on the screen is on the search panel while it is up. */
@@ -8827,7 +8853,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * The input a tapped walk gives this frame: its next step, while no key is
    * down - any key calls it off and is answered instead. Once there, it faces
    * the thing and does what OK would, or stands on the ground tapped - or, at a
-   * door it was tapped on, goes through it - and the frame is spent (null).
+   * door or a mat it was tapped on, goes through it - and the frame is spent (null).
    */
   private followTappedWalk(input: GridInputState): GridInputState | null {
     let walk = this.tappedWalk;
@@ -8847,7 +8873,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.callOffTappedWalk();
         return input;
       }
-      walk = { ...again, answers: walk.answers, at: { ...this.currentTile }, replannedFrom: { ...this.currentTile } };
+      walk = { ...again, answers: walk.answers, through: walk.through, at: { ...this.currentTile }, replannedFrom: { ...this.currentTile } };
       this.tappedWalk = walk;
     }
     const step = walk.steps.shift();
@@ -8872,9 +8898,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return null;
     }
     this.walkMarker?.arrive();
-    // A door tapped on is gone through, as the key into it would.
-    if (walk.facing && getWarpAt(this.currentMap, this.currentTile, 'push', walk.facing)) {
-      this.tryPushThrough(walk.facing);
+    // A door, a staircase or a mat tapped on is gone through, as the key into it would.
+    const toward = walk.through ?? walk.facing;
+    if (toward && getWarpAt(this.currentMap, this.currentTile, 'push', toward)) {
+      this.tryPushThrough(toward);
     }
     return null;
   }
