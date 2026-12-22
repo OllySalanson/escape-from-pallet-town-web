@@ -562,7 +562,9 @@ import type { WorkshopSceneData } from './WorkshopScene';
 import type { TeamSceneData } from './TeamScene';
 import type { PokedexSceneData } from './PokedexScene';
 import { PanelLean } from '../ui/sidePanel';
-import { ROOM_DARK_MARGIN, WIDE_ROOM_DARK_MARGIN, harbourZoom, placeSpan } from '../base/harbourZoom';
+import { ROOM_MARGIN, WIDE_ROOM_MARGIN, harbourZoom, placeSpan, roomDown } from '../base/harbourZoom';
+import { isInTheStreet, streetUnder } from '../base/streetOutside';
+import { StreetOutsideView } from '../base/streetOutsideView';
 import { ScreenCamera, screenRectOnWorld, worldRectOnScreen, type ZoomRect } from '../display/screenCamera';
 import { favourEntries } from '../hub/favourList';
 import { housePlace, SHARED_HARBOUR_ROOMS, type HarbourPlace } from '../harbour/harbourProtocol';
@@ -2219,6 +2221,7 @@ export class BaseScene extends Phaser.Scene {
     this.still =
       typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
     const detail = this.drawMap();
+    this.openTheFront(loaded);
     this.raisePlaytestBoard();
     // Out in the harbour for the first time since a raid, the boat that brought
     // it all home ties up and says so.
@@ -7926,12 +7929,12 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The way out of the room drawn on this tile - its mat, a staircase or an arch
-   * cut in its wall - and what going out by it does, or null.
+   * The way out of the room drawn on this tile - its mat, the street past it, a
+   * staircase or an arch cut in its wall - and what going out by it does, or null.
    */
   private wayOutAt(room: BaseRoom, tile: GridPosition): { readonly from: GridPosition; readonly go: () => void } | null {
     const { mat } = room;
-    if (mat && Math.abs(tile.x - mat.x) <= 1 && tile.y === mat.y) {
+    if (mat && ((Math.abs(tile.x - mat.x) <= 1 && tile.y === mat.y) || (!this.place.room?.pit && isInTheStreet(room, tile)))) {
       return { from: mat, go: () => this.leaveRoom(room) };
     }
     const stair = flightAt(room, tile) ?? stairAt(room, tile);
@@ -8590,6 +8593,24 @@ export class BaseScene extends Phaser.Scene {
     }
     this.tilemap = map;
     return map.getLayer('base-detail')?.tilemapLayer ?? null;
+  }
+
+  /** The street outside a room's own door, past its front wall and its sides (`base/streetOutside.ts`). */
+  private openTheFront(game: RestoredGame): void {
+    const built = this.place.room;
+    const under = built && !built.pit ? streetUnder(built.room, roomNamed) : null;
+    if (!built || !under) {
+      return;
+    }
+    const open = cloudBanksLifted(game.raidProgress);
+    const street = new StreetOutsideView(this, {
+      room: built,
+      under,
+      harbour: { ...getBaseMapFor(game.raidProgress), sources: BASE_TILESET.sources },
+      isCloud: (tile) => isUnderCloud(tile, open),
+      wash: harbourWash(new Date()),
+    });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => street.destroy());
   }
 
   /**
@@ -10154,11 +10175,11 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * The yard is bigger than the screen and the camera follows the player
-   * across it. A room is smaller than the screen and stands still in the
-   * middle of it, in the dark, the way a FireRed room does: the bounds are
-   * widened to the view round the room so the camera cannot scroll and the
-   * room lands centred, on whole pixels. `eased` goes to a new size in a
-   * moment rather than at once.
+   * across it. A room smaller than the screen stands still, its back wall
+   * along the top and the street outside below it and to its sides
+   * (`base/streetOutside.ts`): the bounds are widened to the view, so the
+   * camera cannot scroll and the room lands on whole pixels. `eased` goes to
+   * a new size in a moment rather than at once.
    */
   private configureCamera(eased = false): void {
     const camera = this.cameras.main;
@@ -10178,13 +10199,14 @@ export class BaseScene extends Phaser.Scene {
       // The hall's stands stand outside its own grid (`arenaStands.ts`).
       camera.setBounds(STANDS_ORIGIN.x, STANDS_ORIGIN.y, STANDS_WIDTH, Math.max(STANDS_HEIGHT, height + ARENA_DARK_BELOW - STANDS_ORIGIN.y));
     } else {
-      // A room bigger than the view is followed a little way into the dark
-      // round it, so a player at its wall is never at the screen's edge; the
-      // yard's edges are drawn ground, and it is held to them.
+      // A room bigger than the view is followed a little way out past its
+      // walls, so a player at one is never at the screen's edge; the yard's
+      // edges are drawn ground, and it is held to them.
       const upright = held.height > held.width;
-      const margin = !this.place.room ? { across: 0, down: 0 } : zoom > 1 && !upright ? WIDE_ROOM_DARK_MARGIN : { across: ROOM_DARK_MARGIN, down: ROOM_DARK_MARGIN };
+      const margin = !this.place.room ? { across: 0, down: 0 } : zoom > 1 && !upright ? WIDE_ROOM_MARGIN : ROOM_MARGIN;
       const across = placeSpan(width, viewWidth, margin.across);
-      const down = placeSpan(height, viewHeight, margin.down);
+      // Arranged, it stands in the middle, to be got at from every side.
+      const down = this.place.room && !this.decor ? roomDown(height, viewHeight, margin.down) : placeSpan(height, viewHeight, margin.down);
       camera.setBounds(across.start, down.start, across.length, down.length);
     }
     this.panelLean.boundsWereSet();
