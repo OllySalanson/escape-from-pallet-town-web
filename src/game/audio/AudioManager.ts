@@ -1,3 +1,4 @@
+import { clampVolume, musicGainAt, storedMusicVolume, storeMusicVolume } from '../settings/musicVolume';
 import { CRY_GAIN, cryPlaybackRate, cryUrl, hasCry } from './cries';
 import {
   ducksMusic,
@@ -10,6 +11,8 @@ import {
   type SoundEffectName,
   type SoundTone,
 } from './soundEffects';
+import type { MusicPlayer } from './music/MusicPlayer';
+import type { Tune, TuneState } from './music/score';
 
 type AudioContextFactory = () => AudioContext | null;
 /** Fetches a cry's file. A parameter so a test can hand over bytes without a network. */
@@ -75,34 +78,34 @@ export const DUCK_RELEASE_S = 0.15;
 
 export type AudioTheme = 'title' | 'overworld' | 'battle';
 
-interface ThemeDefinition {
-  readonly melody: readonly number[];
-  readonly bass: readonly number[];
-  readonly noteDuration: number;
-}
-
-const THEMES: Record<AudioTheme, ThemeDefinition> = {
-  title: {
-    melody: [523, 659, 784, 1047, 784, 659, 587, 698],
-    bass: [131, 131, 147, 147],
-    noteDuration: 0.16,
-  },
-  overworld: {
-    melody: [392, 440, 523, 587, 523, 440, 392, 330, 349, 392, 440, 523, 440, 392, 349, 330],
-    bass: [98, 98, 110, 110, 87, 87, 98, 98],
-    noteDuration: 0.14,
-  },
-  battle: {
-    melody: [659, 784, 698, 831, 784, 698, 659, 587, 659, 784, 880, 784, 698, 659, 587, 523],
-    bass: [165, 165, 147, 147, 131, 131, 147, 147],
-    noteDuration: 0.11,
-  },
-};
-
 const DEFAULT_VOLUME = 0.55;
 
-/** Temporary playtesting measure: looping themes stay silent. Set to false to bring the music back. */
+/** Music stays off until the captain has picked the new tunes by ear. Set to false to bring it back. */
 const SILENCE_BACKGROUND_THEMES: boolean = true;
+
+/** What the music is made of, fetched as a part of its own (`music/musicBox.ts`). */
+export interface MusicBox {
+  tuneFor(theme: AudioTheme): Tune | null;
+  createMusicPlayer(context: AudioContext, out: AudioNode): MusicPlayer;
+}
+
+export interface MusicOptions {
+  readonly silenced: boolean;
+  readonly load: () => Promise<MusicBox>;
+  /** The page, whose being looked away from pauses the music. */
+  readonly page?: Pick<Document, 'hidden' | 'addEventListener'>;
+}
+
+/** A build made with `VITE_EPTW_MUSIC=on` has its music, for hearing it in the game before the switch is thrown. */
+const GAME_MUSIC: MusicOptions = {
+  silenced: SILENCE_BACKGROUND_THEMES && import.meta.env.VITE_EPTW_MUSIC !== 'on',
+  load: () => import('./music/musicBox'),
+  ...(typeof document === 'undefined' ? {} : { page: document }),
+};
+
+/** How long the music takes to go when it is told to: by a scene, and by the mute key or a page turned away from. */
+const MUSIC_STOP_S = 0.8;
+const MUSIC_HUSH_S = 0.2;
 
 /**
  * Where the mute key's choice is kept (`MUTE_KEY`), so a player who muted the game is not met by its
@@ -131,12 +134,18 @@ function browserMuteStore(): MuteStore | null {
  */
 export class AudioManager {
   private context: AudioContext | null = null;
-  private isThemePlaying = false;
   private muted = false;
   private volume = DEFAULT_VOLUME;
   private theme: AudioTheme = 'title';
-  private nextThemeStart = 0;
-  private readonly themeSources = new Set<AudioScheduledSourceNode>();
+  /** Whether a scene wants its theme, whatever the mute or the volume says about hearing it. */
+  private themeWanted = false;
+  private themeState: TuneState = {};
+  private musicStep: number;
+  private readonly music: MusicOptions;
+  private player: MusicPlayer | null = null;
+  private musicBox: Promise<MusicBox | null> | null = null;
+  /** Counts what was last decided, so a tune that took a while to arrive knows whether it is still wanted. */
+  private musicAsked = 0;
   private readonly voices = new Set<Voice>();
   /** Keyed by effect, and by whose cry for a cry: two Pokemon crying together are two events. */
   private readonly lastPlayedAt = new Map<string, number>();
@@ -149,10 +158,11 @@ export class AudioManager {
   private readonly cryBuffers = new Map<number, AudioBuffer>();
   /** A cry being fetched or decoded, so asking twice fetches once. */
   private readonly cryLoads = new Map<number, Promise<void>>();
-  private themeTimer: number | null = null;
   private masterGain: GainNode | null = null;
   /** Everything the themes sound goes through this, so a sting can duck it as one. */
   private musicGain: GainNode | null = null;
+  /** The player's own say, before the ducking: SETTINGS' music volume. */
+  private musicVolumeGain: GainNode | null = null;
 
   private readonly muteStore: MuteStore | null;
 
@@ -160,10 +170,13 @@ export class AudioManager {
     contextFactory: AudioContextFactory = createBrowserAudioContext,
     cryFetcher: CryFetcher = fetchCry,
     muteStore: MuteStore | null = browserMuteStore(),
+    music: MusicOptions = GAME_MUSIC,
   ) {
     this.contextFactory = contextFactory;
     this.cryFetcher = cryFetcher;
     this.muteStore = muteStore;
+    this.music = music;
+    this.musicStep = storedMusicVolume(muteStore);
     try {
       this.muted = muteStore?.getItem(MUTE_STORAGE_KEY) === 'true';
     } catch {
@@ -187,7 +200,7 @@ export class AudioManager {
     this.muted = muted;
 
     if (muted) {
-      this.stopTheme();
+      this.hushMusic(MUSIC_HUSH_S);
       this.stopEffects();
     }
   }
@@ -200,7 +213,7 @@ export class AudioManager {
       // A browser that refuses to store anything keeps the choice for this visit only.
     }
     if (!this.muted) {
-      void this.startTheme();
+      void this.soundTheme();
     }
     return this.muted;
   }
@@ -208,6 +221,33 @@ export class AudioManager {
   public setVolume(volume: number): void {
     this.volume = Math.max(0, Math.min(1, volume));
     this.updateMasterGain();
+  }
+
+  /** Whether there is any music to turn up or down, which is whether SETTINGS offers to. */
+  public get musicOffered(): boolean {
+    return !this.music.silenced;
+  }
+
+  /** The music's step in SETTINGS: 0 is off (`settings/musicVolume.ts`). */
+  public get musicVolume(): number {
+    return this.musicStep;
+  }
+
+  /** Turns the music up or down, for this browser, and starts or stops it where that is what it comes to. */
+  public setMusicVolume(volume: number): void {
+    const before = this.musicStep;
+    this.musicStep = clampVolume(volume);
+    storeMusicVolume(this.musicStep, this.muteStore);
+    if (this.musicStep === 0) {
+      this.hushMusic(MUSIC_HUSH_S);
+      return;
+    }
+    if (this.context !== null) {
+      this.musicVolumeGain?.gain.setTargetAtTime(musicGainAt(this.musicStep), this.context.currentTime, 0.05);
+    }
+    if (before === 0) {
+      void this.soundTheme();
+    }
   }
 
   /**
@@ -248,42 +288,93 @@ export class AudioManager {
     return this.play(name, options);
   }
 
-  public async startTheme(theme: AudioTheme = this.theme): Promise<void> {
-    if (this.theme !== theme) {
-      this.stopTheme();
-      this.theme = theme;
-    }
-
-    if (this.muted || this.isThemePlaying || !(await this.activate()) || this.context === null) {
+  /**
+   * Asks for the music a moment calls for. It takes over from what is playing
+   * at that tune's next bar line, and asked for again it only hears the new
+   * state: how much of the town is home, how hard the clock presses.
+   */
+  public async startTheme(theme: AudioTheme = this.theme, state: TuneState = {}): Promise<void> {
+    this.theme = theme;
+    this.themeState = state;
+    this.themeWanted = true;
+    if (this.muted || !(await this.activate())) {
       return;
     }
+    await this.soundTheme();
+  }
 
-    if (SILENCE_BACKGROUND_THEMES) {
-      return;
-    }
-
-    this.isThemePlaying = true;
-    this.nextThemeStart = this.context.currentTime + 0.05;
-    this.scheduleThemeMeasure();
-    const measureDuration = THEMES[this.theme].melody.length * THEMES[this.theme].noteDuration;
-    this.themeTimer = window.setInterval(
-      () => this.scheduleThemeMeasure(),
-      Math.max(250, measureDuration * 1000 - 100),
-    );
+  /** Moves the dials of the theme that is playing, and is heard as its layers coming and going. */
+  public setThemeState(state: TuneState): void {
+    this.themeState = state;
+    this.player?.setState(state);
   }
 
   public stopTheme(): void {
-    this.isThemePlaying = false;
+    this.themeWanted = false;
+    this.hushMusic(MUSIC_STOP_S);
+  }
 
-    if (this.themeTimer !== null) {
-      window.clearInterval(this.themeTimer);
-      this.themeTimer = null;
+  /** Sounds the theme that is wanted, if there is anybody to hear it. */
+  private async soundTheme(): Promise<void> {
+    this.musicAsked += 1;
+    const asked = this.musicAsked;
+    if (!this.musicHeard() || !(await this.activate())) {
+      return;
     }
+    const box = await this.loadMusic();
+    if (box === null || asked !== this.musicAsked || !this.musicHeard()) {
+      return;
+    }
+    const tune = box.tuneFor(this.theme);
+    if (tune === null) {
+      this.player?.stop(MUSIC_STOP_S);
+      return;
+    }
+    this.player ??= this.createPlayer(box);
+    await this.player?.play(tune, { state: this.themeState });
+  }
 
-    for (const source of this.themeSources) {
-      source.stop();
+  private musicHeard(): boolean {
+    return this.themeWanted && !this.muted && !this.music.silenced && this.musicStep > 0 && !this.music.page?.hidden;
+  }
+
+  /** Lets the music go, leaving what is wanted as it was. */
+  private hushMusic(seconds: number): void {
+    this.musicAsked += 1;
+    this.player?.stop(seconds);
+  }
+
+  /** The music's own part of the game, fetched once. One that would not come is asked for again next time. */
+  private loadMusic(): Promise<MusicBox | null> {
+    this.musicBox ??= this.music.load().catch(() => {
+      this.musicBox = null;
+      return null;
+    });
+    return this.musicBox;
+  }
+
+  private createPlayer(box: MusicBox): MusicPlayer | null {
+    if (this.context === null || this.musicGain === null) {
+      return null;
     }
-    this.themeSources.clear();
+    this.musicVolumeGain = this.context.createGain();
+    this.musicVolumeGain.gain.value = musicGainAt(this.musicStep);
+    this.musicVolumeGain.connect(this.musicGain);
+    this.music.page?.addEventListener('visibilitychange', () => this.pageTurned());
+    return box.createMusicPlayer(this.context, this.musicVolumeGain);
+  }
+
+  /**
+   * The game stops when its page is hidden, so its music does too: a tab
+   * nobody is looking at that goes on playing is the first thing anybody
+   * closes, and a phone in a pocket is paying for it.
+   */
+  private pageTurned(): void {
+    if (this.music.page?.hidden) {
+      this.hushMusic(MUSIC_HUSH_S);
+    } else {
+      void this.soundTheme();
+    }
   }
 
   /**
@@ -434,8 +525,10 @@ export class AudioManager {
       sources: new Set(),
       logged,
       endsAt: startsAt + buffer.duration / rate,
+      duckUntil: startsAt + buffer.duration / rate,
     };
     this.voices.add(voice);
+    this.duckMusic(startsAt);
 
     const source = context.createBufferSource();
     source.buffer = buffer;
@@ -536,9 +629,7 @@ export class AudioManager {
    *
    * This is the tutorial's `PlaySfx(id, pauseMusic)` as data: the effect says
    * whether it wants the room (`ducksMusic`) and the length it needs is the
-   * effect's own. Music is off by design (`SILENCE_BACKGROUND_THEMES`); this
-   * works on whatever is on the music bus, so the day a theme is wanted it
-   * already ducks.
+   * effect's own.
    */
   private duckMusic(from: number): void {
     const gain = this.musicGain?.gain;
@@ -562,40 +653,6 @@ export class AudioManager {
     }
     gain.cancelScheduledValues(now);
     gain.setTargetAtTime(1, now, DUCK_RELEASE_S);
-  }
-
-  private scheduleThemeMeasure(): void {
-    if (!this.isThemePlaying || this.muted || this.context === null) {
-      return;
-    }
-
-    const context = this.context;
-    this.nextThemeStart = Math.max(this.nextThemeStart, context.currentTime + 0.03);
-
-    const definition = THEMES[this.theme];
-    const measureStart = this.nextThemeStart;
-    for (const frequency of definition.melody) {
-      this.playToneAt(
-        frequency,
-        definition.noteDuration * 0.88,
-        'square',
-        0.032,
-        this.nextThemeStart,
-        this.themeSources,
-      );
-      this.nextThemeStart += definition.noteDuration;
-    }
-
-    definition.bass.forEach((frequency, index) => {
-      this.playToneAt(
-        frequency,
-        definition.noteDuration * 1.75,
-        'triangle',
-        0.028,
-        measureStart + index * definition.noteDuration * 2,
-        this.themeSources,
-      );
-    });
   }
 
   private stopEffects(): void {
@@ -687,34 +744,6 @@ export class AudioManager {
       this.noiseBuffer = buffer;
     }
     return this.noiseBuffer;
-  }
-
-  private playToneAt(
-    frequency: number,
-    duration: number,
-    wave: OscillatorType,
-    volume: number,
-    startTime: number,
-    sources: Set<AudioScheduledSourceNode>,
-  ): void {
-    if (this.context === null || this.masterGain === null) {
-      return;
-    }
-
-    const oscillator = this.context.createOscillator();
-    const gain = this.context.createGain();
-    const endTime = startTime + duration;
-
-    oscillator.type = wave;
-    oscillator.frequency.setValueAtTime(frequency, startTime);
-    gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, endTime);
-    oscillator.connect(gain).connect(this.musicGain ?? this.masterGain);
-    oscillator.onended = () => sources.delete(oscillator);
-    sources.add(oscillator);
-    oscillator.start(startTime);
-    oscillator.stop(endTime + 0.01);
   }
 
   private createMasterGain(): void {

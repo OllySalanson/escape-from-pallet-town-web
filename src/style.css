@@ -11297,6 +11297,35 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   background: var(--paper-sunk);
   color: var(--ink-soft);
 }
+/* A level: a block a step, each taller than the last, the ones it has not
+   reached left dim. */
+:where(.pixel-ui) .cs-level {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--u);
+  height: calc(var(--u) * 9);
+}
+:where(.pixel-ui) .cs-level > i {
+  width: calc(var(--u) * 3);
+  height: calc(var(--u) * 3);
+  background: currentColor;
+  opacity: 0.35;
+}
+:where(.pixel-ui) .cs-level > i.is-lit {
+  opacity: 1;
+}
+:where(.pixel-ui) .cs-level > i:nth-child(2) {
+  height: calc(var(--u) * 4);
+}
+:where(.pixel-ui) .cs-level > i:nth-child(3) {
+  height: calc(var(--u) * 5);
+}
+:where(.pixel-ui) .cs-level > i:nth-child(4) {
+  height: calc(var(--u) * 7);
+}
+:where(.pixel-ui) .cs-level > i:nth-child(5) {
+  height: calc(var(--u) * 9);
+}
 
 /* A level is "Lv 8" wherever it stands, a capitals heading included
    (`pokemon/levelText.ts`; the cynic's row 10: LV8, Lv8, Lv 5 and a bare 16
