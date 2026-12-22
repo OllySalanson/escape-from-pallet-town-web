@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SEND_OUT_OPEN_MS } from '../base/partnerSendOut';
-import { besideThem, comesOutAt, heldUp, looksAt, LOOKED_BACK_MS, LOOKS_BACK_MS, TURNS_ROUND_MS } from './newFriend';
+import { besideThem, comesOutAt, heldUp, looksAt, LOOKED_BACK_MS, LOOKS_BACK_MS, TURNS_ROUND_MS, turnsTo } from './newFriend';
 
 const bill = { x: 14, y: 43 };
 const you = { x: 15, y: 43 };
@@ -35,6 +35,11 @@ describe('a Pokemon given away', () => {
     expect(comesOutAt(bill, you, ({ y }) => y < 44)).toEqual({ x: 13, y: 43 });
     expect(comesOutAt(bill, { x: 13, y: 43 }, ({ y }) => y === 43)).toEqual({ x: 15, y: 43 });
     expect(comesOutAt(bill, you, (tile) => tile.x === you.x && tile.y === you.y)).toBeNull();
+  });
+
+  it('is seen to turn, even with you stood behind them', () => {
+    expect(turnsTo({ x: 13, y: 43 }, bill, you)).toBe('down');
+    expect(turnsTo({ x: 14, y: 44 }, bill, you)).toBe('right');
   });
 
   it('looks across before it looks up or down', () => {

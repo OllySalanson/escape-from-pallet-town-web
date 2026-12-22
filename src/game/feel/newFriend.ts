@@ -71,6 +71,12 @@ export function comesOutAt(them: GridPosition, you: GridPosition, isOpen: (tile:
   );
 }
 
+/** Which way it turns to look at `you` from `them`: out of the picture when you stand behind them, or it would not be seen to turn. */
+export function turnsTo(from: GridPosition, them: GridPosition, you: GridPosition): Direction {
+  const way = looksAt(from, you);
+  return way === looksAt(from, them) ? 'down' : way;
+}
+
 /** Which way one looks at another, across the screen first. */
 export function looksAt(from: GridPosition, to: GridPosition): Direction {
   const [x, y] = [to.x - from.x, to.y - from.y];
