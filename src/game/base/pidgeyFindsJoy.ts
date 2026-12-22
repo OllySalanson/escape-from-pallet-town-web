@@ -29,8 +29,8 @@ export const OAK_WANTS_A_PIDGEY = saidBy('OAK', "They've got a SPACESHIP. We nee
 export const LOOKS_UP_MS = 900;
 /** Up off the floor. */
 const TAKES_OFF_MS = 260;
-/** Each tile of the way out, once it is going. */
-const FLIES_TILE_MS = 60;
+/** Each tile of the way out, once it is going: quick, and slow enough to be seen to go. */
+const FLIES_TILE_MS = 80;
 /** The door has shut behind it, and there is nothing at all. */
 export const QUIET_MS = 1_100;
 /** JOY runs. */
@@ -40,6 +40,8 @@ const LANDS_BEFORE_MS = 240;
 /** How high it flies, in pixels. */
 const FLIES_AT = 14;
 const WING_MS = 90;
+/** How far down the hall the view goes after it, in tiles, before it lets it go. */
+const FOLLOWED_TILES = 1.5;
 
 export interface PidgeyNow {
   /** The tile it is over, part-way between two of them as it flies. */
@@ -105,6 +107,19 @@ export function pidgeyAt(flight: PidgeyFlight, ms: number): PidgeyNow | null {
     seen: true,
   };
 }
+
+/**
+ * What the view is in close on (`closeUp.ts`), in tiles: the PIDGEY and whoever
+ * caught it, a little of the way after it as it goes, and back up with it to where
+ * JOY will stand.
+ */
+export function watchedAt(flight: PidgeyFlight, player: GridPosition, ms: number): { readonly x: number; readonly y: number } {
+  const gone = (pidgeyAt(flight, ms)?.y ?? flight.from.y) - flight.from.y;
+  return { x: player.x, y: (player.y + flight.from.y) / 2 + Math.min(FOLLOWED_TILES, Math.max(0, gone)) };
+}
+
+/** The first tile down the hall that is out of that view, which shows `tiles` of it from top to bottom. */
+export const outOfTheCloseUp = (from: GridPosition, tiles: number): number => Math.ceil(from.y + FOLLOWED_TILES + tiles / 2) + 1;
 
 /** What JOY says, a box at a time, and which of them her POTION goes with. */
 export interface JoysWords {

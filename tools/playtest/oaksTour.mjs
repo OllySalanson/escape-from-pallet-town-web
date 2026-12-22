@@ -250,7 +250,7 @@ const OWN_WAY_ENDING = [
 const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
   1: [
     // Said out at THE RAID ARENA's door: he no longer leads, so no "Follow me!".
-    /^OAK: "(Let's get .+ to|Come meet) JOY!"$/,
+    /^OAK: "(Let's get .+ to JOY!|JOY's waiting\. Come on!)"$/,
     /^JOY: "Oh, thank you - my MEDICINE BAG!"$/,
     /^JOY: "Come with me!"$/,
     /^JOY: "Here - LEFTOVERS for .+ to hold!"$/,

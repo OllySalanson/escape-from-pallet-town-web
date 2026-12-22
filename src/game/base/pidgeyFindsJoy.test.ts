@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getErrand } from '../hub/errands';
-import { JOY_STEP_MS, QUIET_MS, goneAtMs, joyComesAtMs, joysWords, landsAtMs, pidgeyAt, type PidgeyFlight } from './pidgeyFindsJoy';
+import { JOY_STEP_MS, QUIET_MS, goneAtMs, joyComesAtMs, joysWords, landsAtMs, outOfTheCloseUp, pidgeyAt, watchedAt, type PidgeyFlight } from './pidgeyFindsJoy';
 import { SEND_OUT_OPEN_MS } from './partnerSendOut';
 
 const FLIGHT: PidgeyFlight = { from: { x: 34, y: 54 }, outOfSightY: 63, joyRunsMs: 10 * JOY_STEP_MS };
@@ -40,6 +40,30 @@ describe('the PIDGEY that finds JOY', () => {
         expect(Math.abs(now.lift - last.lift), `${ms} ms`).toBeLessThanOrEqual(2);
       }
       last = now;
+    }
+  });
+
+  it('is followed a little of the way, let go, and followed back up to where they stand', () => {
+    const player = { x: 35, y: 53 };
+    const start = watchedAt(FLIGHT, player, 0);
+    expect(start).toEqual({ x: 35, y: 53.5 });
+    let last = start;
+    let furthest = 0;
+    for (let ms = 0; ms < joyComesAtMs(FLIGHT) + FLIGHT.joyRunsMs; ms += 1000 / 60) {
+      const now = watchedAt(FLIGHT, player, ms);
+      expect(Math.abs(now.y - last.y), `${ms} ms`).toBeLessThan(0.5);
+      furthest = Math.max(furthest, now.y - start.y);
+      last = now;
+    }
+    expect(furthest).toBe(1.5);
+    expect(last).toEqual(start);
+  });
+
+  it('is out of the close view before it is gone, as tall as it is and as high as it flies', () => {
+    for (const tiles of [120 / 16, 163 / 16]) {
+      const tile = outOfTheCloseUp(FLIGHT.from, tiles);
+      const foot = FLIGHT.from.y - 0.5 + 1.5 + 0.5 + tiles / 2;
+      expect(tile + 1 - (24 + 14) / 16, `${tiles} tiles`).toBeGreaterThanOrEqual(foot - 0.1);
     }
   });
 
