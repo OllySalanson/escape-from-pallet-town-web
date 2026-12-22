@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { letterShortcut, spaceInHint, withMoment } from '../input/touchShortcuts';
-import { DPAD_DEAD_ZONE, chipFit, chipNeeds, trayFontSize, chipHeightIn, chipWordParts, padSmallTextSize, dpadDirection, trayOrder, padIconPixel, padPixel, padTextSize, padKeys, rowsFor, rowsWanted, shareKeys, shortcutsFrom, switchStep, SWITCH_MAX_BACKS, typedLineForm } from './touchPad';
+import { DPAD_DEAD_ZONE, chipFit, chipNeeds, trayFontSize, chipHeightIn, chipWordParts, padSmallTextSize, dpadDirection, trayOrder, padIconPixel, padPixel, padTextSize, padKeys, rowsFor, rowsWanted, shareKeys, shortcutsFrom, switchStep, SWITCH_MAX_BACKS, trayStands, typedLineForm } from './touchPad';
 
 describe('the touch pad', () => {
   /** A fight's keys are the raid's, out of sight: it asks for no rows for them (`LOW_STAGE_HEIGHT`). */
@@ -19,6 +19,25 @@ describe('the touch pad', () => {
     // A harbour minigame hides the yard's keys too, and keeps the tray's shape.
     const minigame = { dimsTouchTray: true };
     expect(rowsWanted([raid, minigame], padKeys([raid, minigame], standing, ''), 4)).toBe(2);
+  });
+
+  /**
+   * 22 Dec 2026: a small phone's page closed in the middle of a fight and opened again.
+   * There had been no keys and there were none, so the tray was left as it was, with
+   * the room for two rows the page starts with, and the fight was drawn that much shorter.
+   */
+  it('asks for its rows again when no key is any different', () => {
+    const fight = { dimsTouchTray: true, givesUpTouchTray: true };
+    const none = padKeys([fight], [], '');
+    const rows = rowsWanted([fight], none, 4);
+    expect([none.length, rows]).toEqual([0, 0]);
+    expect(trayStands({ keys: [], drawn: 0, rows: 2 }, { keys: none, placed: 0, rows })).toBe(false);
+    expect(trayStands({ keys: [], drawn: 0, rows }, { keys: none, placed: 0, rows })).toBe(true);
+    // And as ever for a key that is another, or is not drawn yet.
+    const pack = [letterShortcut('B', 'PACK')];
+    expect(trayStands({ keys: pack, drawn: 1, rows: 2 }, { keys: pack, placed: 1, rows: 2 })).toBe(true);
+    expect(trayStands({ keys: pack, drawn: 0, rows: 2 }, { keys: pack, placed: 1, rows: 2 })).toBe(false);
+    expect(trayStands({ keys: pack, drawn: 1, rows: 2 }, { keys: [letterShortcut('B', 'BAG')], placed: 1, rows: 2 })).toBe(false);
   });
 
   /**

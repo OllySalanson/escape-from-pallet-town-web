@@ -30,13 +30,16 @@ const lead = ({ yours, theirs }: TeamsLeft): number => total(yours) / Math.max(1
 export class FightTurns {
   /** How it stands: what somebody who took up the fight half way through would see. */
   public stands: 'ahead' | 'level' | 'behind';
+  /** Whether it was nearly done already when it was taken up: it is never said, and somebody who saw it has not forgotten. */
+  public readonly wasNearly: boolean;
   private nearlySaid: boolean;
   private over = false;
 
   constructor(teams: TeamsLeft) {
     const by = lead(teams);
     this.stands = by >= CLEARLY ? 'ahead' : by <= -CLEARLY ? 'behind' : 'level';
-    this.nearlySaid = this.isNearly(teams);
+    this.wasNearly = this.isNearly(teams);
+    this.nearlySaid = this.wasNearly;
   }
 
   /** What has just happened to a bar has done this to the fight, or nothing that has not been said. */
