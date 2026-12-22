@@ -33,6 +33,11 @@ press has it back. B opens it on your things and P on your team, and it is one p
 | --- | --- | --- | --- |
 | ![](before-412x915.png) | ![](after-412x915.png) | ![](before-375x667.png) | ![](after-375x667.png) |
 
+On the smallest phone the bubble with the POTION in it stood over whoever was in the middle at the back, and hid
+them whole. It stands beside them now (before, and after):
+
+![](bubble-375x667.png)
+
 Everything to press on a phone is 44 pixels or more each way. The rules underneath are the ones there were:
 the same squares, the same things that will and will not help, the same clock.
 

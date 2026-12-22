@@ -93,6 +93,9 @@ import { joyAfter } from '../feel/partnerJoy';
 import { CAUGHT_JOINS } from '../feel/caughtJoins';
 import { WILD_APPEARS, shakesAt, wayIn } from '../feel/wildAppears';
 import { BATTLE_PIC_COORDS } from '../pokemon/generated/battlePicCoords';
+import { FightTurns, type FightTurn, type TeamsLeft } from '../feel/fightTurns';
+import { BLUE_WATCHES, BlueWatching, STANDS_X, type FieldPlaces } from '../feel/blueWatches';
+import { BLUE_WATCHING_SHEET, BlueWatches, type BlueStands } from '../ui/BlueWatches';
 import { ComingOn } from '../ui/ComingOn';
 import { JoinsYou, type Stood } from '../ui/JoinsYou';
 import { CALL_BACK_MS, SEND_OUT, SEND_OUT_MS, comingOut, goingBack } from '../feel/sendOut';
@@ -453,6 +456,8 @@ const GRASS_BACKDROP_ART = { x: 0, y: 1, width: 255, height: 143 } as const;
  * top is at 174.
  */
 const GRASS_BACKDROP_DEPTH = 180;
+/** How much further along the sky is looked at from when BLUE is under it (`BattleScene.drawSky`). */
+const SKY_ALONG = 240;
 /** The rain over the field: over the Pokemon (2), the sparkle and the ball (3), under the plates (5). */
 const BATTLE_RAIN_DEPTH = 4;
 /** The backdrop carried to the screen's edges, made at run time from the art (`widenedBackdrop`). */
@@ -741,6 +746,8 @@ export const BALL_THROWN_LINE_MS = 900;
 export const SAID_LINE_MS = 650;
 /** The same for a blow, whose lunge and falling bar are being watched. */
 export const SAID_BLOW_MS = 800;
+/** What is heard of BLUE as the fight turns; the rest of it is only seen. */
+const BLUE_SAYS: Partial<Record<FightTurn, SoundEffectName>> = { ahead: 'blueLooksUp', nearly: 'blueFumbles', last: 'blueDrops' };
 /** Lines that are news however often they are said: somebody is down, somebody new is out, and a catch, which has its own pace. */
 const ALWAYS_NEWS: ReadonlySet<BattleEvent['type']> = new Set(['fainted', 'enemy-sent-out', 'ball-thrown', 'catch-shake', 'caught', 'broke-free']);
 
@@ -765,6 +772,11 @@ export class BattleScene extends Phaser.Scene {
   private sprites = new Map<string, Phaser.GameObjects.Image>();
   /** The trainer's picture while it stands on the field, challenging (`standTrainerOnField`); gone once they send out. */
   private trainerPic: Phaser.GameObjects.Image | undefined;
+  /** BLUE, who stays for his fight (`feel/blueWatches.ts`), and what tells him how it is going (`feel/fightTurns.ts`). */
+  private blue: BlueWatches | undefined;
+  private turning: FightTurns | undefined;
+  /** Everybody who could fight when this began. */
+  private fighters: { readonly yours: readonly PokemonInstance[]; readonly theirs: readonly PokemonInstance[] } | undefined;
   /** How this screen's height is spent (`battleDepth`): flat on any screen no taller than a landscape one. */
   private depth: BattleDepth = FLAT_BATTLE;
   /** The field, kept so a phone turned in a fight can draw it again deeper or flatter. */
@@ -1530,6 +1542,16 @@ export class BattleScene extends Phaser.Scene {
     ) {
       this.standTrainerOnField(frontPic);
     }
+    this.blue = undefined;
+    this.fighters = undefined;
+    this.turning = undefined;
+    if (this.blueStays()) {
+      this.fighters = { yours: this.party.pokemon.filter((pokemon) => !pokemon.isFainted), theirs: this.foesFought.filter((pokemon) => !pokemon.isFainted) };
+      this.turning = new FightTurns(this.teamsLeft());
+      if (data.resumed !== undefined && !wonAlready && !lostAlready) {
+        this.blueTakesHisPlace();
+      }
+    }
     // After a hunter has taken their Pokemon's spot: theirs is sent out later, and is not on its way in.
     this.bringEverybodyOn(data.resumed !== undefined);
     const trainerOnField = this.trainerPic !== undefined;
@@ -1727,6 +1749,8 @@ export class BattleScene extends Phaser.Scene {
       this.updateRain(delta);
       this.advanceLastWobble(delta);
       this.joinsYou?.update(delta);
+      // At the fight's own pace: he drops it as slowly as the last blow is seen.
+      this.blue?.update(delta * (this.time?.timeScale ?? 1), this.blueStands(), this.finderPlaces());
     }
     // A press is an answer to the line as it stood when the frame began. Typed
     // first, a line whose last letters landed in the frame of the press counted
@@ -1978,7 +2002,9 @@ export class BattleScene extends Phaser.Scene {
     // Past every edge by more than the hardest hit shakes the field (`feel/bigHitBlow.ts`), and a row under the ground's first.
     const over = 8;
     const offset = battleCompositionOffset({ width: this.scale.width, height: this.scale.height });
-    const width = this.scale.width + over * 2;
+    // Somebody who stands there for the whole fight does not have a cloud sat on his head: his sky is wider, and seen from further along.
+    const along = this.blueStays() ? SKY_ALONG : 0;
+    const width = this.scale.width + over * 2 + along;
     const horizon = Math.ceil((HORIZON - this.deepRows) * (GRASS_BACKDROP_DEPTH / GRASS_BACKDROP_ART.height));
     const height = horizon + offset.y + over + 1;
     const greyed = this.fight.greyed ?? 0;
@@ -1991,7 +2017,7 @@ export class BattleScene extends Phaser.Scene {
         .putImageData(new ImageData(new Uint8ClampedArray(inks.buffer as ArrayBuffer), width, height), 0, 0);
       (this.textures.get(key) as Phaser.Textures.CanvasTexture).refresh();
     }
-    this.sky = this.add.image(-offset.x - over, -offset.y - over, key).setOrigin(0, 0).setDepth(-2);
+    this.sky = this.add.image(-offset.x - over - along, -offset.y - over, key).setOrigin(0, 0).setDepth(-2);
   }
 
   /**
@@ -2409,7 +2435,15 @@ export class BattleScene extends Phaser.Scene {
     }
     this.trainerPic = undefined;
     this.slides?.delete(pic);
-    this.slideOntoSpot(pic, trainerPicSpot(this.fieldRise).offX, 0, () => pic.destroy());
+    if (this.blueStays()) {
+      // He only steps back, behind them.
+      this.slideOntoSpot(pic.setDepth(1.92), STANDS_X, 0, () => {
+        pic.destroy();
+        this.blueTakesHisPlace();
+      });
+    } else {
+      this.slideOntoSpot(pic, trainerPicSpot(this.fieldRise).offX, 0, () => pic.destroy());
+    }
     for (const ref of slotsOf(this.state, 'enemy')) {
       const combatant = unitAt(this.state, ref);
       this.standOnSpot(ref)?.setVisible(true);
@@ -2417,6 +2451,50 @@ export class BattleScene extends Phaser.Scene {
       if (combatant) {
         this.sparkleIfShiny(ref, combatant.pokemon);
       }
+    }
+  }
+
+  /** Whether this is BLUE's fight, one against one, and there is a picture of him for it. */
+  private blueStays(): boolean {
+    return BLUE_WATCHES && this.trainer?.frontPic === 'blue' && this.state.unitCount === 1 && this.textures.exists(BLUE_WATCHING_SHEET.key);
+  }
+
+  private blueTakesHisPlace(): void {
+    this.blue = new BlueWatches(this, new BlueWatching(this.turning?.stands ?? 'level', prefersReducedMotion()));
+  }
+
+  /** Where he stands: worked out as he is drawn, for a phone turned in a fight. */
+  private blueStands(): BlueStands {
+    return { ...trainerPicSpot(this.fieldRise), x: STANDS_X, top: -battleCompositionOffset({ width: this.scale.width, height: this.scale.height }).y };
+  }
+
+  /** What BLUE's finder is round: a Pokemon on its spot, whoever it is. */
+  private finderPlaces(): FieldPlaces {
+    const [yours, his] = (['player', 'enemy'] as const).map((side) => combatantSpot(side, 0, this.state.unitCount, this.fieldRise));
+    return {
+      yours: { x: yours.x, y: yours.ground - 34, wide: 44, tall: 30, ground: yours.ground - 4 },
+      his: { x: his.x, y: his.ground - 27, wide: 27, tall: 31, ground: his.ground + 6 },
+    };
+  }
+
+  /** What each side has left, by the bars as they stand on the screen and not by the turn's end. */
+  private teamsLeft(): TeamsLeft {
+    const shown = new Map([...this.displayed].map(([key, pokemon]) => [pokemon, this.displayedHp.get(key) ?? pokemon.currentHp]));
+    const left = (pokemon: PokemonInstance): number =>
+      this.fallen.has(pokemon) ? 0 : (shown.get(pokemon) ?? pokemon.currentHp) / Math.max(1, pokemon.maxHp);
+    return { yours: (this.fighters?.yours ?? []).map(left), theirs: (this.fighters?.theirs ?? []).map(left) };
+  }
+
+  /** A bar has moved: if that has turned the fight, whoever is watching it sees that it has. */
+  private seeIfItTurned(): void {
+    const turn = this.turning?.now(this.teamsLeft());
+    if (!turn || !this.blue) {
+      return;
+    }
+    this.blue.watching.turned(turn);
+    const said = BLUE_SAYS[turn];
+    if (said) {
+      audioManager.play(said);
     }
   }
 
@@ -5982,6 +6060,7 @@ export class BattleScene extends Phaser.Scene {
     const from = this.displayedHp.get(key) ?? pokemon.currentHp;
     const to = Math.min(pokemon.maxHp, Math.max(0, from - damage));
     this.displayedHp.set(key, to);
+    this.seeIfItTurned();
     if (
       damage > 0 &&
       ref.side === 'player' &&
@@ -6143,7 +6222,10 @@ export class BattleScene extends Phaser.Scene {
                   ? trainerBeatenLine(this.trainer.name, this.trainer.defeatText)
                   : `${this.trainer.name} was defeated!`,
                 sound: 'victory',
-                onShow: () => this.trainerComesBack(),
+                onShow: () => {
+                  this.trainerComesBack();
+                  this.blue?.watching.pretends();
+                },
               },
               ...this.payPrizeMoney(),
             ]
@@ -7205,7 +7287,13 @@ export class BattleScene extends Phaser.Scene {
       // to say to it, and walking it again took the HP off twice.
       const standing = (): Phaser.GameObjects.Image | undefined =>
         targetRef && struck && this.plateFor(targetRef) === struckPlate && !this.fallen.has(struck) ? this.spriteFor(targetRef) : undefined;
+      if (targetRef?.side === 'player' && step.hpDelta > 0) {
+        this.blue?.watching.aims(LUNGE_LANDS_MS);
+      }
       const land = (): void => {
+        if (targetRef?.side === 'enemy') {
+          this.blue?.watching.struck();
+        }
         if (!still) {
           const shake = blow?.shake ?? (big ? BIG_HIT_SHAKE : { ms: 60, strength: 0.003 });
           this.cameras.main.shake(shake.ms, shake.strength);

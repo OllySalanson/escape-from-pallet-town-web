@@ -17,7 +17,7 @@ vi.mock('phaser', () => ({
 }));
 
 vi.mock('../audio/AudioManager', () => ({
-  audioManager: { play: vi.fn(), startTheme: vi.fn() },
+  audioManager: { play: vi.fn(), startTheme: vi.fn(), stopTheme: vi.fn() },
 }));
 
 const overlayRoots: FakeRoot[] = [];

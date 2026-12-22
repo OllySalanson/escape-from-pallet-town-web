@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FINGERTIP, type Box } from './bagRoomArt';
-import { GROUND_TILE, groundRoundHere, packDown, paintPackDown, type PackDownAsk } from './packDownArt';
+import { bubbleAside, GROUND_TILE, groundRoundHere, packDown, paintPackDown, type PackDownAsk } from './packDownArt';
 import { UNDERFOOT } from './teamRoomArt';
 
 const PACKS = [{ width: 4, height: 3 }, { width: 6, height: 3 }, { width: 6, height: 5 }];
@@ -79,6 +79,25 @@ describe('the pack put down on a raid', () => {
       return bag.y - places[3].y;
     };
     expect(back(TALL)).toBeGreaterThan(back(SMALL) + 20);
+  });
+
+  it('holds a thing out over somebody without hiding whoever is behind them, however small the phone', () => {
+    for (const [name, ask] of EVERY) {
+      const room = packDown(ask);
+      room.places.forEach(({ x, y }, index) => {
+        for (const head of [30, 44, 58]) {
+          const aside = bubbleAside(room, index, head);
+          const bubble = { x: x + aside - 16, y: y - head - 32, width: 32, height: 28 };
+          expect(aside === 0 || (bubble.x >= 0 && bubble.x + bubble.width <= room.width), `${name}: off the glass over ${index}`).toBe(true);
+          room.places.forEach((other, at) => {
+            const face = { x: other.x - 6, y: other.y - 40, width: 12, height: 24 };
+            expect(at !== index && meet(bubble, face), `${name}: ${head} tall, over ${index} hides ${at}`).toBe(false);
+          });
+        }
+      });
+    }
+    // With nobody behind them it is straight over their head.
+    expect(bubbleAside(packDown({ ...SMALL, team: 3 }), 1, 44)).toBe(0);
   });
 
   it('is drawn as big as the raid is on a laptop, with six of them and the pack most are wearing', () => {

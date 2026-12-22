@@ -3161,8 +3161,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       (this.hunterSigned ??= new Map()).set(hunter.id, this.time.now);
       this.signsGiven.add(hunter.id);
     }
-    if (HUNTER_SIGNS[hunter.rivalId]?.hushes) {
-      raidMusic.hush();
+    // The first time anybody sees you like this, there is only their own sound.
+    if (whole) {
+      raidMusic.hush(true);
     }
     const partner = this.partner?.place.out ? this.partner : null;
     this.moment = new RaidMoment(
@@ -3526,7 +3527,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (pose.landed && !arrival.landed) {
       arrival.landed = true;
       audioManager.play(clean ? 'landClean' : 'landThud');
-      raidMusic.begin(false);
+      raidMusic.landed();
       if (!LANDING_DROP) {
         this.cameras.main.shake(LANDING_SHAKE_MS, LANDING_SHAKE_PX / this.scale.height);
       }

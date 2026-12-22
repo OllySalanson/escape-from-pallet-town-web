@@ -928,6 +928,29 @@ export const SOUND_EFFECTS = {
       sweep(tri(330, 0.28, 0.05, 0.12), 990),
     ],
   },
+  blueLooksUp: {
+    channel: 'hunter',
+    moment: 'BLUE looks up from his POKéDEX, for the first time in the fight',
+    // The whistle he comes with, broken off: two of its notes, and the third goes up like a question.
+    tones: [tri(988, 0.06, 0.06, 0.08), noise(3200, 0.04, 0.015, 0.08), sweep(tri(1175, 0.16, 0.07, 0.16), 1568), noise(3400, 0.06, 0.02, 0.16)],
+  },
+  blueFumbles: {
+    channel: 'hunter',
+    moment: 'BLUE fumbles his POKéDEX: hand, hand, hand, hand, and it says what it thinks of each of them',
+    tones: [
+      ...[0.15, 0.3, 0.45, 0.6].flatMap((at, toss) => [noise(1500, 0.025, 0.06, at), sweep(sq(toss % 2 === 0 ? 1319 : 988, 0.07, 0.035, at), toss % 2 === 0 ? 988 : 1319)]),
+      // It has found somebody, and it is his.
+      sq(1568, 0.04, 0.035, 0.76), sq(1568, 0.04, 0.035, 0.86),
+    ],
+  },
+  blueDrops: {
+    channel: 'hunter',
+    moment: 'BLUE drops his POKéDEX: it hits the ground, and hits it again, and runs down',
+    tones: [
+      noise(2400, 0.04, 0.09, 0.33), tri(330, 0.06, 0.08, 0.33), noise(1800, 0.04, 0.06, 0.52), tri(262, 0.05, 0.06, 0.52),
+      held(sweep(sq(988, 0.42, 0.03, 0.58), 110)),
+    ],
+  },
   lanceNear: {
     channel: 'hunter',
     ducksMusic: true,
