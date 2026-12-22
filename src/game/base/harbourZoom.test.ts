@@ -3,7 +3,7 @@ import { computeTouchLayout } from '../display/touchLayout';
 import { CANOPY_BAND, CAPTION_BAND, FIGURE_BAND } from '../world/depths';
 import { WASH_DEPTH } from './harbourNight';
 import { drawnByTheScreen, screenRectOnWorld, viewCorner, worldRectOnScreen } from '../display/screenCamera';
-import { ROOM_DARK_MARGIN, harbourZoom, placeSpan, UPRIGHT_ZOOM } from './harbourZoom';
+import { ROOM_MARGIN, WIDE_ROOM_MARGIN, harbourZoom, placeSpan, roomDown, UPRIGHT_ZOOM } from './harbourZoom';
 import { TILE_SIZE } from '../worldMap';
 
 const ROOM = { hall: false, room: { width: 15 * TILE_SIZE, height: 9 * TILE_SIZE } };
@@ -76,24 +76,37 @@ describe("a room's camera on a phone held upright", () => {
   // Amira's phone, usability test, 15 Dec 2026: upstairs in THE BOLTHOLE, at
   // the stairs on the room's last column, she was drawn against the screen's
   // edge, the camera held to the wall beside her.
-  it('follows a room bigger than the view two tiles into the dark, so a player at its wall is never at the edge', () => {
+  it('follows a room bigger than the view two tiles out past its sides, so a player at its wall is never at the edge', () => {
     // A 412-wide phone's screen is 360 game pixels: 180 of the world at 2x.
     const view = 360 / UPRIGHT_ZOOM;
     for (const tiles of [14, 15]) {
       const room = tiles * TILE_SIZE;
-      const span = placeSpan(room, view, ROOM_DARK_MARGIN);
+      const span = placeSpan(room, view, ROOM_MARGIN.across);
       // Stood on the last column, the camera as far over as it goes.
       const furthest = span.start + span.length - view;
-      expect(furthest + view - room).toBe(ROOM_DARK_MARGIN);
+      expect(furthest + view - room).toBe(ROOM_MARGIN.across);
       // And on the first, as far the other way.
-      expect(0 - span.start).toBe(ROOM_DARK_MARGIN);
+      expect(0 - span.start).toBe(ROOM_MARGIN.across);
     }
-    expect(ROOM_DARK_MARGIN).toBe(2 * TILE_SIZE);
+    expect(ROOM_MARGIN.across).toBe(2 * TILE_SIZE);
   });
 
-  it('stands a room that fits still in the middle, and holds the yard to its own drawn edges, as before', () => {
-    // THE BOLTHOLE is 9 tall: in a view 232 high it stands 44 down from the top of it.
-    expect(placeSpan(9 * TILE_SIZE, 232, ROOM_DARK_MARGIN)).toEqual({ start: -44, length: 232 });
+  it('stands a room that fits still in the middle from side to side, and holds the yard to its own drawn edges', () => {
+    expect(placeSpan(9 * TILE_SIZE, 232, ROOM_MARGIN.across)).toEqual({ start: -44, length: 232 });
     expect(placeSpan(100 * TILE_SIZE, 180, 0)).toEqual({ start: 0, length: 100 * TILE_SIZE });
+  });
+
+  // Round 4's two new players on phones, 22 Dec 2026: "Rooms still have black bars above and below on both phones."
+  it('has its back wall along the top of the screen in every window, and what it does not fill below it', () => {
+    // THE BOLTHOLE, nine tiles tall, on a tall phone, a small one and a laptop; OAK'S LAB, twelve, on the same.
+    for (const [tall, view, margin, length] of [[9, 232, ROOM_MARGIN.down, 232], [9, 141, ROOM_MARGIN.down, 160], [9, 120, WIDE_ROOM_MARGIN.down, 144], [12, 232, ROOM_MARGIN.down, 232], [12, 141, ROOM_MARGIN.down, 208]] as const) {
+      expect(roomDown(tall * TILE_SIZE, view, margin)).toEqual({ start: 0, length });
+    }
+  });
+
+  it("keeps whoever is behind the counter on a small phone's screen as the player comes in on the mat", () => {
+    // JOY's counter is on the room's third row. The camera is as far down as it goes.
+    const { start, length } = roomDown(9 * TILE_SIZE, 141, ROOM_MARGIN.down);
+    expect(start + length - 141).toBeLessThan(2 * TILE_SIZE);
   });
 });

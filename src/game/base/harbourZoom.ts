@@ -40,23 +40,25 @@ export function harbourZoom(held: RoomSize, place: { readonly hall: boolean; rea
 }
 
 /**
- * How far past its walls a room's camera may look where the room is bigger
- * than the view and follows the player: two tiles of the dark it stands in.
+ * How far past its side walls a room's camera may look where the room is bigger
+ * than the view and follows the player: two tiles of the street outside
+ * (`streetOutside.ts`), and one past its foot, so that whoever is behind the
+ * counter is still on a small phone's screen as the player comes in on the mat.
  * Held to its walls, the camera drew a player on the last row of floor
  * against the screen's edge - in THE BOLTHOLE, upstairs at the stairs, half
  * of them past it (Amira's phone, usability test, 15 Dec 2026). FireRed's
  * camera keeps its player in the middle; this keeps them two tiles in from
  * the edge and the room in view, with its wall the edge of the light.
  */
-export const ROOM_DARK_MARGIN = 2 * TILE_SIZE;
+export const ROOM_MARGIN = { across: 2 * TILE_SIZE, down: TILE_SIZE } as const;
 
 /**
  * The same on a wide window, where a room drawn twice over is a tile and a
  * half taller than the view: a tile at its sides and nothing over or under it.
- * Two tiles of dark under the mat pushed the far wall, and JOY at her counter,
+ * Two tiles more under the mat pushed the far wall, and JOY at her counter,
  * off the top of the screen as the player walked in to see her.
  */
-export const WIDE_ROOM_DARK_MARGIN = { across: TILE_SIZE, down: 0 } as const;
+export const WIDE_ROOM_MARGIN = { across: TILE_SIZE, down: 0 } as const;
 
 /**
  * Where a camera may look along one side of a place, in the world's pixels:
@@ -65,4 +67,13 @@ export const WIDE_ROOM_DARK_MARGIN = { across: TILE_SIZE, down: 0 } as const;
  */
 export function placeSpan(size: number, view: number, margin: number): { readonly start: number; readonly length: number } {
   return size < view ? { start: Math.floor((size - view) / 2), length: view } : { start: 0 - margin, length: size + margin * 2 };
+}
+
+/**
+ * The same from a room's back wall to its foot. Its back wall is the top of the
+ * screen, always, and what the room does not fill is the street out in front of
+ * it: stood in the middle, a phone had black over it and black under it.
+ */
+export function roomDown(size: number, view: number, margin: number): { readonly start: number; readonly length: number } {
+  return { start: 0, length: Math.max(view, size + margin) };
 }

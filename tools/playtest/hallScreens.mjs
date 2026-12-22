@@ -25,7 +25,7 @@ export const SAVES = {
  * RESCUE's station unless it says otherwise, `room` the room it is in, and `home`
  * is who is kept besides the team.
  */
-export async function standInTheHall(browser, { url, out, stage, size, faults, items = {}, name: called = stage, at = { x: 45, y: 66 }, room = 'raid-arena', save = {}, home = [] }) {
+export async function standInTheHall(browser, { url, out, stage, size, faults, items = {}, name: called = stage, at = { x: 45, y: 66 }, room = 'raid-arena', save = {}, home = [], hour = 13 }) {
   const phone = DEVICES[size] ? { ...DEVICES[size], deviceScaleFactor: 2 } : null;
   const [width, height] = phone ? [phone.width, phone.height] : size.split('x').map(Number);
   const name = `${called}-${size}`;
@@ -36,8 +36,8 @@ export async function standInTheHall(browser, { url, out, stage, size, faults, i
   const page = await browser.openPage('about:blank');
   if (phone) await emulateDevice(page, phone);
   else await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-  // One o'clock, whatever hour the machine is at: the vale through the arch is in the hour's light.
-  const shift = ((13 - new Date().getHours() + 24) % 24) * 3600000;
+  // One o'clock unless it is asked for, whatever hour the machine is at: the vale through the arch is in the hour's light.
+  const shift = ((hour - new Date().getHours() + 24) % 24) * 3600000;
   await page.send('Page.addScriptToEvaluateOnNewDocument', {
     source: `(() => { const D = Date; const shift = ${shift}; class F extends D { constructor(...a) { if (a.length === 0) { super(D.now() + shift); } else { super(...a); } } static now() { return D.now() + shift; } } window.Date = F; })()`,
   });
