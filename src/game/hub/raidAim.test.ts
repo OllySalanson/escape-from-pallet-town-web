@@ -15,6 +15,14 @@ describe('what a raid is out for, chosen at the rim', () => {
     expect(aimChosen(held, jobs, jobs[0].id)).toEqual({ kind: 'mission', mission: held });
   });
 
+  it('is the mission alone until free roam too, whatever was picked before', () => {
+    const parcel = { errandId: 'oaks-parcel', held: false, alone: true as const };
+    expect(aimChoices(parcel, jobs)).toEqual([MISSION_AIM]);
+    for (const chosen of [undefined, jobs[0].id, NO_AIM]) {
+      expect(aimChosen(parcel, jobs, chosen)).toEqual({ kind: 'mission', mission: parcel });
+    }
+  });
+
   it('puts the mission first in free play, then each job, then nothing, and follows the mission by default', () => {
     const choices = aimChoices(free, jobs);
     expect(choices[0]).toBe(MISSION_AIM);

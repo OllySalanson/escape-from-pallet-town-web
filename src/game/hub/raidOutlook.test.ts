@@ -8,6 +8,8 @@ import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS } from '../run/raidClock';
 import { frontDoorFor } from '../run/runGeneration';
 import { DEFAULT_RAID_PROGRESS, SaveManager, type RaidProgress, type RestoredGame, type StorageLike } from '../save/SaveManager';
 import { createStartingStash } from '../stash';
+import { BANK_MISSIONS } from '../base/bankMissions';
+import { CHAPTER_MISSIONS } from '../base/firstChapter';
 import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
 import { RETIRED_MAPS, retireMapsForTests } from '../world/mapRoster';
 import { RaidOutlook } from './raidOutlook';
@@ -90,6 +92,24 @@ describe('what the next raid would be', () => {
     }
     const jobs = new RaidOutlook(game, {}, at(12)).jobsAt(way.id).map(({ id }) => id);
     expect(picked).toEqual([jobs[0], jobs[1], 'none', jobs[0]]);
+  });
+
+  // Olly, 22 Dec 2026: "it should be quite strict until you're at the free roam stage".
+  it("is out for nothing but the mission in hand until the first chapter is over, and offers the jobs beside it from then on", () => {
+    const way = frontDoorFor('greystone-vale')!;
+    const home = (missions: number): RestoredGame =>
+      gameWith({
+        raidRecord: { 'greystone-vale': { deployed: missions, extracted: missions, wiped: 0 } },
+        cloudEarned: missions,
+        cloudLifted: missions,
+        errands: BANK_MISSIONS.slice(0, missions + 1).map(({ errand }, index) => ({ id: errand.id, status: index < missions ? ('completed' as const) : ('started' as const), found: index < missions ? 1 : 0, lossesHeard: 0, told: true })),
+      });
+    for (let missions = 1; missions < CHAPTER_MISSIONS; missions += 1) {
+      const outlook = new RaidOutlook(home(missions), { aim: 'none' }, at(12));
+      expect(outlook.aimsAt(way.id), `${missions} home`).toHaveLength(1);
+      expect(outlook.aimAt(way.id)).toMatchObject({ kind: 'mission', mission: { errandId: BANK_MISSIONS[missions].errand.id } });
+    }
+    expect(new RaidOutlook(home(CHAPTER_MISSIONS), {}, at(12)).aimsAt(way.id).length).toBeGreaterThan(1);
   });
 
   it('can wait only for the skies still to come, and a wait costs a minute', () => {
