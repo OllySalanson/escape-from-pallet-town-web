@@ -39,7 +39,6 @@ export interface PlanetNetOptions {
 
 /** TEAM PLANET's net, as the raid draws it (`planetNet.ts`): theirs, then on them, and then gone with them, or on the ground for the rest of the raid if they had to run. */
 export class PlanetNetView {
-  private readonly scene: Phaser.Scene;
   private readonly options: PlanetNetOptions;
   private readonly net: Phaser.GameObjects.Sprite;
   private readonly poles: Phaser.GameObjects.Sprite;
@@ -47,7 +46,6 @@ export class PlanetNetView {
   private ms = 0;
 
   public constructor(scene: Phaser.Scene, options: PlanetNetOptions) {
-    this.scene = scene;
     this.options = options;
     this.doing = options.doing;
     const { x, y } = netOver(options.stands);
