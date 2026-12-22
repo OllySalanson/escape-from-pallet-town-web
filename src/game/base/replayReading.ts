@@ -1,10 +1,23 @@
+import type { RaidProgress } from '../save/SaveManager';
 import type { WorldMapId } from '../worldMap';
 import { districtAt } from '../world/districts';
 import { GIOVANNI, HUNTER_RIVALS } from '../world/hunters';
 import type { RaidMemory } from '../world/raidMemory';
+import { cloudBanksEarned, cloudBanksLifted } from './harbourCloud';
 
 /** The longest line BLUE says it in, so it sits in the dialogue box's two rows. */
 const LINE_LONGEST = 68;
+
+/**
+ * Whether the pit plays the raid back as the player comes home. Not when they
+ * bring a piece of the harbour with them: that homecoming has a film of its own
+ * waiting at whoever wanted the thing (`film/homecoming.ts`), the ride home and
+ * the result came before it, and the replay between them made it twenty seconds
+ * of watching before a step of their own (22 Dec 2026). The walk still lies on
+ * the pit's floor to be looked at, and the next raid home is played back.
+ */
+export const pitPlaysTheRaidBack = (progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>, gotOut: boolean): boolean =>
+  !gotOut || cloudBanksEarned(progress) <= cloudBanksLifted(progress);
 
 /**
  * BLUE reads the last raid like homework once the pit has played it back (the

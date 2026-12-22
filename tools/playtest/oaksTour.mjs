@@ -68,7 +68,7 @@
 // The name screen is pictured, put among the lines where it came, and put off
 // with LATER, which sends nothing; --name=ASH gives it a name instead, kept on
 // the stand-in only. It must come once the hall has finished with the player,
-// BLUE's reading of the replay too, with Oak's first line straight after it.
+// with Oak's first line straight after it.
 //
 // --live plays the same homecoming at real speed on a plain build (`npx vite
 // build`, no test mode), nothing paused or stepped, as firstRaid.mjs --live
@@ -782,7 +782,7 @@ try {
   if (names) {
     const asked = heard.indexOf(NAME_ASKED);
     check(heard.filter((line) => line === NAME_ASKED).length === 1, 'YOUR NAME? was asked once');
-    // The hall has finished with them first - BLUE's reading of the replay too -
+    // The hall has finished with them first,
     // and Oak leads off straight after: nothing is said between the two.
     check(asked >= 0 && EXPECTED[0].test(heard[asked + 1] ?? ''), `YOUR NAME? came once the hall had finished, and the tour straight after it (${JSON.stringify(heard.slice(Math.max(0, asked - 1), asked + 2))})`);
   }
