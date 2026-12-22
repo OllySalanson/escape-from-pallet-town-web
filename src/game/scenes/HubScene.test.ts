@@ -968,6 +968,31 @@ describe('the standing board in the lobby', () => {
   });
 
   /**
+   * A tester walked straight past the PIDGEY to JOY's bag and was home with it in
+   * 31 seconds, MISSION 1 HOME, with no PIDGEY and JOY never met (22 Dec 2026).
+   */
+  describe('on the raid out for a PIDGEY', () => {
+    const wanted = { id: 'medicine-bag', status: 'started', found: 0, lossesHeard: 0 } as const;
+    const once = { raidRecord: { 'greystone-vale': { deployed: 1, extracted: 0, wiped: 1 } } };
+    it.each([
+      ['a new game', {}],
+      ['one begun when the bag came first, and never jumped', { errands: [wanted] }],
+      ['one that came home without a PIDGEY', once],
+    ] as readonly (readonly [string, Partial<RaidProgress>])[])('%s: there is no MEDICINE BAG in the valley, nor anything else anybody wants', (_when, progress) => {
+      const { hub, start } = createHub({ ...DEFAULT_RAID_PROGRESS, ...progress });
+      hub.flow.togglePokemon('bulbasaur-1');
+      hub.flow.chooseInsertion(frontDoorFor('greystone-vale')!.id);
+      readyToDeploy(hub);
+      deploy(hub, start);
+      const { plan } = (start.mock.calls[0][1] as WorldSceneData).runSession;
+      expect(plan?.pidgeyMission).toBe(true);
+      expect(plan?.guidedMission).toBeUndefined();
+      const lying = Object.values(plan?.loot ?? {}).flat();
+      expect(lying.filter(({ id, itemId }) => id.startsWith('errand-') || itemId === 'medicine-bag')).toEqual([]);
+    });
+  });
+
+  /**
    * The mission in hand comes first, on Oak's red ribbon. Until free roam it is
    * the only thing there is to go for (`base/firstChapter.ts`; Olly, 22 Dec 2026:
    * "it should be quite strict until you're at the free roam stage"); from then on
