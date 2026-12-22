@@ -17,11 +17,11 @@ describe("Oak's red ribbon", () => {
   });
 
   it('carries MISSION and its number over the name full size, and the number in a coin compact', () => {
-    const mission = { number: 2, title: "NED'S TACKLE BOX" };
+    const mission = { number: 2, title: "ANGLER'S TACKLE BOX" };
     const full = missionRibbonMarkup(mission, 'full');
     expect(full).toContain('mission-ribbon is-full');
     expect(full).toContain('MISSION 2');
-    expect(full).toContain('NED&#39;S TACKLE BOX'.replace('&#39;', "'"));
+    expect(full).toContain('ANGLER&#39;S TACKLE BOX'.replace('&#39;', "'"));
     const compact = missionRibbonMarkup(mission);
     expect(compact).toContain('<span class="mission-ribbon-coin" aria-hidden="true">2</span>');
     expect(compact).toContain('Mission 2: ');

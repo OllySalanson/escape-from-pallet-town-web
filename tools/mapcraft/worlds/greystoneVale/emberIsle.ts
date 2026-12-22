@@ -294,17 +294,17 @@ export function emberIsle(): MapcraftResult {
         // Moltres in the crater, as FireRed keeps it on Mt. Ember's summit.
         { x: 30, y: 37, species: 'moltres', level: 50, legendary: true },
         { x: 50, y: 53, species: 'vulpix', level: 11 },
-        { x: 10, y: 51, species: 'ponyta' },
+        { x: 10, y: 51, species: 'ponyta', level: 14 },
         { x: 21, y: 21, species: 'vulpix', beat: { everyMs: 1350, roam: [[1, 0]] } },
-        { x: 37, y: 27, species: 'geodude' },
+        { x: 37, y: 27, species: 'geodude', level: 14 },
         { x: 51, y: 26, species: 'ponyta', level: 14, beat: { everyMs: 1750, roam: [[1, 0]] } },
-        { x: 9, y: 48, species: 'growlithe', beat: { everyMs: 1550, roam: [[1, 0]] } },
+        { x: 9, y: 48, species: 'growlithe', level: 14, beat: { everyMs: 1550, roam: [[1, 0]] } },
         { x: 40, y: 54, species: 'geodude', level: 14 },
-        { x: 30, y: 58, species: 'krabby', beat: { everyMs: 1150, roam: [[1, 0]] } },
+        { x: 30, y: 58, species: 'krabby', level: 14, beat: { everyMs: 1150, roam: [[1, 0]] } },
         // In the Lava Tube: a Graveler in the warm north-east chamber and a
         // Growlithe asleep in the north-west one.
         { area: 'lava-tube', x: 18, y: 4, species: 'graveler', level: 15 },
-        { area: 'lava-tube', x: 8, y: 6, species: 'growlithe' },
+        { area: 'lava-tube', x: 8, y: 6, species: 'growlithe', level: 14 },
       ],
     },
   });
