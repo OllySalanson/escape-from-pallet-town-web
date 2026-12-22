@@ -121,6 +121,20 @@ describe('AudioManager', () => {
     expect(made).toBe(0);
   });
 
+  it('is heard again when the sound comes back on, on a page that opened with it off (22 Dec 2026)', async () => {
+    const stub = createStubAudioContext();
+    const kept = new Map([[MUTE_STORAGE_KEY, 'true']]);
+    const audio = new AudioManager(() => stub.context, undefined, { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => void kept.set(key, value) });
+    // Any press wakes the sound, muted or not.
+    await audio.activate();
+    expect(audio.play('select')).toBe(false);
+
+    expect(audio.toggleMute()).toBe(false);
+    expect(audio.play('select')).toBe(true);
+    const [master] = stub.gains;
+    expect(master.events.at(-1)?.value).toBeGreaterThan(0);
+  });
+
   it('mutes sound effects when muted and resumes them when unmuted', async () => {
     const stub = createStubAudioContext();
     const audio = new AudioManager(() => stub.context);

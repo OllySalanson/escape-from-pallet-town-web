@@ -874,7 +874,10 @@ export class AudioManager {
       return;
     }
 
-    this.masterGain.gain.setValueAtTime(this.muted ? 0 : this.volume, this.context.currentTime);
+    // Never nothing for being muted, which is `play` and the music's own to
+    // keep: made at nothing on a page that opened muted, it stayed there, and
+    // the sound turned back on was silence until the next visit.
+    this.masterGain.gain.setValueAtTime(this.volume, this.context.currentTime);
   }
 }
 
