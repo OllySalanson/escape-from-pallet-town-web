@@ -5,9 +5,10 @@
 //
 //   node tools/playtest/tapThePit.mjs <test-mode build url> <out dir> [--device=portrait|small|desktop]
 //
-// The player is stood on the hall's mat for each tap, or as near it up the runner as has the thing on the
-// screen, with the ways in a save has early on (`--ways=<id>,<id>` for others).
-// Pictures of the tap and of where it ended, and a line for each.
+// The player is stood on the hall's mat for each tap, or as near it up the runner
+// as has the thing on the screen, with the ways in a save has early on
+// (`--ways=<id>,<id>` for others). Pictures of the tap, of where it ended and of
+// where in the hall that was, and a line for each.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser, sleep } from './browser.mjs';
@@ -78,7 +79,8 @@ try {
     pit: async () => ({ x: 38.5 * 16, y: 49.5 * 16 }),
     light: async () => {
       const seen = [];
-      for (const each of await base(lands)) if (await onScreen(each.x, each.y)) seen.push(each);
+      // Not one at the very edge, where a finger would be half off the game.
+      for (const each of await base(lands)) if ((await onScreen(each.x - 14, each.y - 14)) && (await onScreen(each.x + 14, each.y))) seen.push(each);
       return seen.sort((a, b) => Math.hypot(b.x - 568, b.y - 836) - Math.hypot(a.x - 568, a.y - 836))[0] ?? null;
     },
   };
@@ -120,6 +122,12 @@ try {
     await step(1200);
     await page.screenshot(join(out, `${name}-${what}-2-ended.png`));
     const ended = await base(`({ tile: { ...b.currentTile }, looking: Boolean(b.edge), asked: Boolean(b.boxQuestion), wayIn: b.kit?.flow?.insertionId ?? null })`);
+    // Back from the edge: where in the hall that left them.
+    for (let guard = 0; guard < 6 && (await base('Boolean(b.edge)')); guard += 1) {
+      await page.tap('Escape', 0);
+      await step(600);
+    }
+    await page.screenshot(join(out, `${name}-${what}-3-standing.png`));
     console.log(`${name} ${what}: tapped ${JSON.stringify(spot)} from ${from.x},${from.y}; walked ${steps} steps to ${ended.tile.x},${ended.tile.y}; ${JSON.stringify(ended)}`);
     if (what !== 'light' && ended.tile.y < 52) failures += 1;
   }
