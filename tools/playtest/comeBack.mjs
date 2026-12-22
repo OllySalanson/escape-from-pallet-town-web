@@ -101,6 +101,13 @@ async function playedFrom(storagePath, outDir) {
     await page.screenshot(path);
     return path;
   };
+  /** A raid's result, whole and photographed: the card is the page's own, and its things fall by the page's clock rather than the game's. */
+  const CARD = `document.querySelector('[data-moment-stage]')`;
+  const readTheCard = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    await step(6000);
+    console.log(`card: ${await page.evaluate(`${CARD}.innerText.replace(/\\s+/g, ' ')`)}\n     ${await shoot('card')}`);
+  };
   /** GIVE UP RAID, by the arrows: kept the first time it is asked, then given up, and its card read and put away. */
   const giveUp = async () => {
     const choice = (id) => `${GAME}.scene.getScene('title').choice === '${id}'`;
@@ -122,11 +129,8 @@ async function playedFrom(storagePath, outDir) {
     await until(choice('give-up'), 'the cursor on GIVE IT UP');
     await shoot('give-it-up');
     await press('Space');
-    await until(`Boolean(document.querySelector('[data-loss-stage]'))`, 'the card of a lost raid');
-    // The card is the page's own, and its things fall by the page's clock rather than the game's.
-    await new Promise((resolve) => setTimeout(resolve, 5000));
-    await step(6000);
-    console.log(`card: ${await page.evaluate(`document.querySelector('[data-loss-stage]').innerText.replace(/\\s+/g, ' ')`)}\n     ${await shoot('card')}`);
+    await until(`Boolean(${CARD})`, 'the card of a lost raid');
+    await readTheCard();
     await press('Space');
   };
   /** The title with this storage and no other, and CONTINUE pressed. */
@@ -150,7 +154,13 @@ async function playedFrom(storagePath, outDir) {
     } else {
       await press('Space');
     }
-    await until(`(${sceneIs('base')} && ${BASE}.ready && !${BASE}.leaving) || (${sceneIs('world')} && ${WORLD}.describeForTest?.()) || ${sceneIs('battle')} || ${sceneIs('film')}`, 'the game come back to');
+    const THERE = `(${sceneIs('base')} && ${BASE}.ready && !${BASE}.leaving) || (${sceneIs('world')} && ${WORLD}.describeForTest?.()) || ${sceneIs('battle')} || ${sceneIs('film')}`;
+    await until(`${THERE} || Boolean(${CARD})`, 'the game come back to');
+    if (await page.evaluate(`Boolean(${CARD})`)) {
+      await readTheCard();
+      await press('Space');
+      await until(THERE, 'the harbour, the card put away');
+    }
   };
   const storageNow = () => page.evaluate(`Object.fromEntries(Object.keys(localStorage).map((key) => [key, localStorage.getItem(key)]))`);
   /** Where they stand and where Oak is: his walker, his figure at the rail, or him at his own cloud. */
