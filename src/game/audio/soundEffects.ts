@@ -820,6 +820,11 @@ export const SOUND_EFFECTS = {
     moment: 'A Poké Ball is thrown',
     tones: [sweep(tri(400, 0.18, 0.06), 1200)],
   },
+  ballOpen: {
+    channel: 'battle',
+    moment: 'A thrown ball opens on a Pokemon and draws it in',
+    tones: [noise(3200, 0.04, 0.04), sweep(tri(1320, 0.22, 0.05, 0.02), 440)],
+  },
   ballShake: {
     channel: 'battle',
     moment: 'The ball shakes',
