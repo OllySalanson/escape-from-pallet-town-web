@@ -69,6 +69,7 @@ import { StarterPreview } from '../ui/StarterPreview';
 import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArrives';
 import { PartnerArrival } from '../ui/PartnerArrival';
 import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER } from '../feel/handedOver';
+import { HAT_WORN, SUN_HAT } from '../feel/hatWorn';
 import { HandedOver, type Stack } from '../ui/HandedOver';
 import { SEND_OUT_OPEN_MS, sendOutPose, type Point } from '../base/partnerSendOut';
 import {
@@ -9599,7 +9600,7 @@ export class BaseScene extends Phaser.Scene {
   private createPlayer(): void {
     // The player is drawn in what they wear (`look/look.ts`); a save that has
     // never been to the boutique wears the classic figure the game always drew.
-    this.playerTexture = lookTexture(this, readLook(this.savedGame.raidProgress.look), this.wornPack(), this.wornHonours());
+    this.playerTexture = lookTexture(this, readLook(this.savedGame.raidProgress.look), this.wornPack(), this.wornHonours(), this.wearsTheHat());
     this.player = this.add
       .sprite(0, 0, this.playerTexture, getIdleFrame(this.facing))
       .setOrigin(0, 0);
@@ -14749,6 +14750,10 @@ export class BaseScene extends Phaser.Scene {
       this.say(lines, about, after, (index) => {
         if (index === 0) {
           this.handAcross([{ itemId: errand.itemId, quantity: 1 }], about[0], 'them');
+          if (errand.itemId === SUN_HAT) {
+            // Off their head, and into the hands of whoever wanted it.
+            this.dressPlayer();
+          }
         }
         if (index === receivedAt) {
           this.handAcross(done.reward.items, about[0], done.heldBy === undefined ? 'player' : 'partner');
@@ -15097,13 +15102,18 @@ export class BaseScene extends Phaser.Scene {
     return this.choosing ? [] : honoursWorn(this.savedGame.raidProgress);
   }
 
+  /** The little girl's sun hat, brought home on their head, until it is handed over (`feel/hatWorn.ts`). */
+  private wearsTheHat(): boolean {
+    return HAT_WORN && !this.choosing && this.savedGame.stash.itemCount(SUN_HAT) > 0;
+  }
+
   /** Draws the player in what the save says they wear, with the pack they have on, and tells the harbour. */
   private dressPlayer(): void {
     const look = readLook(this.savedGame.raidProgress.look);
     const pack = this.wornPack();
     const honours = this.wornHonours();
     harbour()?.link.wear(look, pack, honours);
-    const texture = lookTexture(this, look, pack, honours);
+    const texture = lookTexture(this, look, pack, honours, this.wearsTheHat());
     if (texture === this.playerTexture) {
       return;
     }
