@@ -183,19 +183,19 @@ try {
   // TEACH answers nothing within RELEASE_ARMING_MS (500ms) of the card being chosen.
   await wait(600);
   await page.evaluate(`document.querySelector('[data-teach]').click()`);
-  await until(`Boolean(document.querySelector('.teach-moment-words')) || Boolean(document.querySelector('[data-forget]'))`, 'the moment or the chooser');
+  await until(`Boolean(document.querySelector('.teach-moment-words, .tried-on-you-words')) || Boolean(document.querySelector('[data-forget]'))`, 'the moment or the chooser');
   if (await page.evaluate(`Boolean(document.querySelector('[data-forget]'))`)) {
     await page.evaluate(`document.querySelector('[data-forget="0"]').click()`);
     await wait(300);
     await page.evaluate(`document.querySelector('[data-forget-confirm]').click()`);
-    await until(`Boolean(document.querySelector('.teach-moment-words'))`, 'the moment');
+    await until(`Boolean(document.querySelector('.teach-moment-words, .tried-on-you-words'))`, 'the moment');
   }
   await wait(1050);
-  const moment = await page.evaluate(`document.querySelector('.teach-moment-words')?.innerText ?? ''`);
+  const moment = await page.evaluate(`document.querySelector('.teach-moment-words, .tried-on-you-words')?.innerText ?? ''`);
   check(/GEODUDE learned ROCK TOMB!/i.test(moment), `the moment says it: ${moment}`);
   await shot('5-disc-read');
   // It ends by itself after two seconds.
-  await until(`!document.querySelector('.teach-moment-words')`, 'the moment to end by itself');
+  await until(`!document.querySelector('.teach-moment-words, .tried-on-you-words')`, 'the moment to end by itself');
   check(!/learned ROCK TOMB/i.test(await statusLine()), `the pack does not say it again: ${await statusLine()}`);
   check((await bagCount('tm39-rock-tomb')) === 0, 'the TM is used up');
   await shot('6-after-the-moment');

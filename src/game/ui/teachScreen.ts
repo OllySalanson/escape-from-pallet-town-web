@@ -275,7 +275,7 @@ export function teachMomentScreen(view: TeachMomentView, { title, aside, back, h
   const pupil = `<img hidden alt="" data-shape="pupil" src="${publicAssetUrl(pokemonSpritePath('front', dexId, view.pokemon.shiny))}" />`;
   const disc = `<img hidden alt="" data-shape="disc" src="${iconUrl(itemIconName(view.item.id))}" />`;
   // All of it is the button: a tap anywhere is a press.
-  return `<main class="moment-stage"><button class="moment-stage-press" data-moment-done><canvas data-moment-picture aria-hidden="true"></canvas>${pupil}${disc}<span class="px-window moment-stage-words teach-moment-words" aria-live="polite">${learnedLine(view)}</span></button></main>`;
+  return `<main class="moment-stage"><button class="moment-stage-press" data-moment-done><canvas data-moment-picture aria-hidden="true"></canvas>${pupil}${disc}<span class="px-window moment-stage-words tried-on-you-words" aria-live="polite">${learnedLine(view)}</span></button></main>`;
 }
 
 /** FireRed's line, the move's type and what became of the disc. */

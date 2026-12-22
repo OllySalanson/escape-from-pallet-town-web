@@ -164,7 +164,7 @@ describe('a disc read at home', () => {
     scene.teach();
 
     const moment = scene.overlay.root.innerHTML;
-    expect(moment).toContain('teach-moment-words');
+    expect(moment).toContain('tried-on-you-words');
     expect(moment).toContain('PIKACHU learned IRON TAIL!');
     expect(moment).toContain('data-moment-done');
     expect(timers).toHaveLength(2);
@@ -172,12 +172,12 @@ describe('a disc read at home', () => {
     // The ENTER that read the disc, still coming up, does not skip it.
     scene.time.now = 2_300;
     scene.onKey(key('Enter'));
-    expect(scene.overlay.root.innerHTML).toContain('teach-moment-words');
+    expect(scene.overlay.root.innerHTML).toContain('tried-on-you-words');
 
     scene.time.now = 3_000;
     scene.onKey(key('Enter'));
     const list = scene.overlay.root.innerHTML;
-    expect(list).not.toContain('teach-moment-words');
+    expect(list).not.toContain('tried-on-you-words');
     expect(list).not.toContain('learned IRON TAIL');
     expect((scene as unknown as { handSaid?: string }).handSaid).toBeUndefined();
     // Ended by a key, its own end and its sound are called off.

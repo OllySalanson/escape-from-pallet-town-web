@@ -46,7 +46,7 @@ export default async ({ page, GAME, deploy, world, press, wait, until, film, sce
     await wait(700);
     await film(150);
     await page.evaluate(`(document.querySelector('[data-teach]').click(), true)`);
-    const up = `!!document.querySelector('.teach-moment-words')`;
+    const up = `!!document.querySelector('.teach-moment-words, .tried-on-you-words')`;
     if (!(await page.evaluate(up))) throw new Error(`taught: ${who} was not taught ${disc}`);
     await film(SKIPS ? 1350 : 2550, SKIPS ? { 1050: 'Enter' } : {});
     if (await page.evaluate(up)) throw new Error('taught: it is still up');

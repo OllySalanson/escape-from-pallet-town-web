@@ -6031,7 +6031,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .moment-stage-press [hidden] {
   display: none;
 }
-.pixel-ui .moment-stage-words.teach-moment-words {
+.pixel-ui .moment-stage-words.tried-on-you-words {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
