@@ -905,6 +905,28 @@ export const SOUND_EFFECTS = {
       sweep(tri(330, 0.28, 0.05, 0.12), 990),
     ],
   },
+  lanceNear: {
+    channel: 'hunter',
+    ducksMusic: true,
+    moment: 'LANCE is near, seen or not: two slow beats of something with wings, the second right over you',
+    tones: [
+      // A beat is all the air there is pushed down at once, with a crack of the wing in it and a weight under it.
+      ...[0, 0.52].flatMap((at, nearer) => [
+        held(sweep(noise(1700 + nearer * 500, 0.24, 0.1, at), 480)), sweep(noise(900, 0.2, 0.03 + nearer * 0.03, at + 0.03), 400), noise(2800, 0.03, 0.03, at + 0.03),
+        tri(130, 0.2, 0.03, at + 0.04),
+      ]),
+      held(sweep(noise(900, 0.5, 0.06, 0.82), 300)),
+    ],
+  },
+  lanceWings: {
+    channel: 'hall',
+    moment: 'The shadow of something with wings comes over LANCE and over you, and so does what it is the shadow of',
+    tones: [
+      held(sweep(noise(300, 0.3, 0.05), 1500)),
+      // Right over whoever is looking: the two after it are `lanceNear`, over you.
+      held(sweep(noise(2000, 0.26, 0.1, 0.31), 420)), sweep(noise(900, 0.2, 0.05, 0.34), 400), noise(2800, 0.03, 0.03, 0.34), tri(130, 0.22, 0.035, 0.35),
+    ],
+  },
   heartbeat: {
     channel: 'heart',
     moment: "The player's heart while a hunter is close: faster and louder the nearer it is",
