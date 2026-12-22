@@ -12058,7 +12058,7 @@ export class BaseScene extends Phaser.Scene {
     const led = (this.escort !== null && !this.walkingWithOak()) || this.toJoysDoor !== null || this.sentIn || (this.cloud?.frozen ?? false);
     // The edge arrow clear of every caption on show, as the raid's is
     // (`WorldScene.settleWayMark`), and of the hint's plate: at the foot of the
-    // screen on Oak's short walk the chevron stood on the R of [ESC] YOUR OWN WAY.
+    // screen on Oak's short walk the chevron stood on the hint's own words.
     const plate = this.hintPlate && this.hintText.visible ? [this.onTheWorld(this.hintPlate)] : [];
     const captions = this.yardWayMark ? [...this.worldLabels, ...(this.inspectLabel ? [this.inspectLabel] : [])].flatMap((label) => label.shown() ?? []).concat(plate) : [];
     this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading || led, captions, () => this.theWalkToTheWayMark());
@@ -14512,8 +14512,11 @@ function insideThePit(x: number, y: number): boolean {
 const TALK_SKIP_HINT = '[ESC] SKIP';
 /** Drawn while a watched beat can be cut short (`showBeatSkip`); any key does it, and ESC is the one named. */
 export const BEAT_SKIP_HINT = '[ESC] SKIP';
-/** On Oak's short walk, from the third mission on (`goYourOwnWay`). */
-const OWN_WAY_HINT = '[ESC] YOUR OWN WAY';
+/**
+ * On Oak's short walk, from the third mission on (`goYourOwnWay`). It said YOUR
+ * OWN WAY, which a new phone player could make nothing of (22 Dec 2026).
+ */
+const OWN_WAY_HINT = '[ESC] GO ALONE';
 
 /** The longest walk to a way mark that is searched for, in tiles: the harbour corner to corner, and round the bay. */
 const WAY_MARK_WALK_LIMIT = 400;

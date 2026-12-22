@@ -505,7 +505,7 @@ describe("Oak's walks home, walked by him", () => {
     expect(comeToHeel).toHaveBeenCalledOnce();
   });
 
-  it("points the way clear of the hint's plate: on Oak's short walk it stood on the R of [ESC] YOUR OWN WAY", () => {
+  it("points the way clear of the hint's plate: on Oak's short walk it stood on the hint's own words", () => {
     const frame = vi.fn();
     const plate = { left: 200, top: 340, width: 170, height: 24 };
     const scene = aScene({
