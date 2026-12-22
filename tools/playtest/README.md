@@ -382,6 +382,13 @@ on a throttled line with the cache off and photographs the first load until the
 title is up, for what a friend on poor wifi sees before the game can draw
 (`docs/screens/slow-load/`).
 
+`fightLength.mjs <test-mode build url> <dir> [--trainers=HIKER PELL,SCOUT TAM] [--starter=] [--level=] [--partner=machop] [--foes=diglett:5] [--rounds=3 | --only=N] [--device=laptop|phone|small]`
+plays whole trainer fights as a newcomer does, best hit every turn and a POTION
+when hurt, and prints each one's turns, taps and seconds and where the seconds
+went: typing, reading, choosing or watching. The dice are seeded by the round, so
+two builds play the same fight; `--shoot=<words>` and `--shoot-turn=N` photograph
+it (`docs/screens/no-wasted-turns/`).
+
 `walkJudder.mjs <url> [--scene=base|world] [--fps=N]` holds a direction on a
 stepped loop and prints how far the player moved on each frame, failing if any
 frame of the walk is off the steady rate: a judder loses no game time, so a

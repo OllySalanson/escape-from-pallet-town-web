@@ -1151,7 +1151,7 @@ export function generateRunPlan(
     compassWalkOver(insertionMap.collision, insertionMap.width, insertion.position, laidGuided!.position, compassCosts(insertionMap, shimmer?.position), playerLinks(insertionMap)) ?? [],
     standoffGround(insertionMap, isReachable.steps, trainers, loot[insertion.mapId] ?? []),
   ];
-  const standoffAt = standoff && standoffSeat(...theirGround());
+  const standoffAt = standoff && standoffSeat(...theirGround(), standoff.disguise !== undefined);
   // Or down a hole of their own beside it (`world/planetHole.ts`), on the same ground.
   const holeAt = outOnTheMap === PLANET_HOLE_ERRAND ? holeSeat(...theirGround()) : undefined;
   // Or gone fishing at the nearest water worth the name (`world/planetFishing.ts`).

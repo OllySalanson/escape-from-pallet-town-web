@@ -64,6 +64,10 @@ import {
   starterQuestion,
 } from '../base/starterTable';
 import { StarterPreview } from '../ui/StarterPreview';
+import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArrives';
+import { PartnerArrival } from '../ui/PartnerArrival';
+import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER } from '../feel/handedOver';
+import { HandedOver, type Stack } from '../ui/HandedOver';
 import { SEND_OUT_OPEN_MS, sendOutPose, type Point } from '../base/partnerSendOut';
 import {
   ERRANDS,
@@ -1467,10 +1471,15 @@ export class BaseScene extends Phaser.Scene {
     readonly floorDepth: number;
     readonly ball: Phaser.GameObjects.Image;
     readonly burst: Phaser.GameObjects.Graphics;
+    readonly starter: StarterSpeciesId;
     readonly place: PartnerPlace;
     readonly greeting: PartnerEmote | null;
     readonly then: () => void;
   } | null = null;
+  /** What was last handed over, from one pair of hands to the other's and until it is put away (`feel/handedOver.ts`). */
+  private handed: HandedOver | null = null;
+  /** The new partner up in its light, from its ball opening until it is down at the player's heel (`feel/partnerArrives.ts`). */
+  private arrival: { readonly shown: PartnerArrival; readonly place: PartnerPlace; readonly greeting: PartnerEmote | null } | null = null;
   /**
    * From YES until the player's first step: the hall's view stays lifted for
    * the box along the foot, as it was while choosing, so the box Oak hands the
@@ -2034,6 +2043,8 @@ export class BaseScene extends Phaser.Scene {
     this.rivalAtTheRail = null;
     this.rivalBall = null;
     this.sendOut = null;
+    this.arrival = null;
+    this.handed = null;
     this.handingOver = false;
     this.partnerInBall = null;
     this.harbourMarks = new Map();
@@ -2706,6 +2717,12 @@ export class BaseScene extends Phaser.Scene {
       this.panelLean.settle(deltaMs);
     }
     this.updateWalkers(deltaMs);
+    if (this.arrival && !this.arrival.shown.update(deltaMs)) {
+      this.arrival = null;
+    }
+    if (this.handed && !this.handed.update(deltaMs)) {
+      this.handed = null;
+    }
     this.tendTheHallWalk();
     this.missionStamp?.update(deltaMs);
     this.posters?.update(deltaMs);
@@ -6213,6 +6230,23 @@ export class BaseScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * What is given goes across from whoever stands at `from`, to the player, or to
+   * the partner for what it is given to hold, and is held up until its words are
+   * read. For `them` it goes the other way, and is theirs.
+   */
+  private handAcross(stacks: readonly Stack[], from: GridPosition | undefined, who: 'player' | 'partner' | 'them' = 'player'): void {
+    if (!HANDED_OVER || !from || stacks.length === 0) {
+      return;
+    }
+    const hands = (tile: GridPosition): Point => ({ x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + 4 });
+    const partner = who === 'partner' && this.partner?.shown ? this.partner : null;
+    const [giver, taker] = who === 'them' ? [this.currentTile, from] : [from, partner?.place.tile ?? this.currentTile];
+    const to = hands(taker);
+    this.handed?.destroy();
+    this.handed = HandedOver.of(this, stacks, hands(giver), to, who === 'them' ? null : { x: to.x, y: to.y - (partner ? HELD_OVER_PARTNER : HELD_OVER_HEAD) }, this.still, () => partner?.hop());
+  }
+
   /** Joy behind her counter: her figure, turned to look one way. */
   private joyTurns(facing: Direction): void {
     const keeper = this.place.room?.room.keeper;
@@ -6331,6 +6365,7 @@ export class BaseScene extends Phaser.Scene {
         lines,
         [joy],
         () => {
+          this.handed?.putAway();
           this.giftTold();
           this.atJoysCounter = false;
           this.showMoment();
@@ -6338,6 +6373,7 @@ export class BaseScene extends Phaser.Scene {
         },
         (index) => {
           if (index === receivedAt) {
+            this.handAcross(reward?.items ?? [], joy, heldBy === undefined ? 'player' : 'partner');
             audioManager.play('itemObtained');
           }
         },
@@ -11157,7 +11193,7 @@ export class BaseScene extends Phaser.Scene {
    * while no partner is out, so no way of healing it can forget to.
    */
   private partnerOutOfItsBall(greeting: PartnerEmote | null = 'happy'): void {
-    if (this.partner || this.leaving || this.jump || this.sendOut || this.partnerInBall) {
+    if (this.partner || this.leaving || this.jump || this.sendOut || this.arrival || this.partnerInBall) {
       return;
     }
     const partner = partnerOf(this.savedGame.stash);
@@ -13481,6 +13517,7 @@ export class BaseScene extends Phaser.Scene {
       floorDepth: atRow(FIGURE_BAND, lands.y + 0.5),
       ball,
       burst: this.add.graphics().setDepth(atRow(FIGURE_BAND, lands.y + 1.5)),
+      starter,
       place: due.place,
       greeting: due.greeting,
       then,
@@ -13539,16 +13576,41 @@ export class BaseScene extends Phaser.Scene {
     if (pose.opened && !wasOpen) {
       audioManager.play('sendOut');
       const partner = partnerOf(this.savedGame.stash);
-      if (partner && !this.partner) {
+      if (partner && !this.partner && !this.partnerLeapsOut(out.starter, pose.middle, out.place, out.greeting)) {
         this.partner = new PartnerFigure(this, this.partnerHost(), partner, out.place, { greeting: out.greeting, outOfItsBall: true });
       }
     }
-    if (pose.done) {
+    if (pose.done || (this.arrival && out.elapsedMs >= SEND_OUT_OPEN_MS + LINE_AFTER_MS)) {
       out.ball.destroy();
       out.burst.destroy();
       this.sendOut = null;
       out.then();
     }
+  }
+
+  /** Out of its ball and up at the player, in its own light (`feel/partnerArrives.ts`). False where it is simply there. */
+  private partnerLeapsOut(starter: StarterSpeciesId, opened: Point, place: PartnerPlace, greeting: PartnerEmote | null): boolean {
+    const texture = `pokemon-front-${getStarterSpecies(starter).dexId}`;
+    if (!PARTNER_ARRIVES || this.still || !this.textures.exists(texture)) {
+      return false;
+    }
+    const ground = (): Point => {
+      const { x, y } = this.worldOnScreen({ x: opened.x, y: opened.y, width: 0, height: 0 });
+      return { x, y };
+    };
+    const box = speechBox(this.scale);
+    this.arrival = { shown: new PartnerArrival(this, starter, texture, box.height + box.margin * 2, ground), place, greeting };
+    return true;
+  }
+
+  /** Its line read, it drops to the player's heel, and is the one that follows them from there. */
+  private partnerDropsToHeel({ shown, place, greeting }: NonNullable<BaseScene['arrival']>): void {
+    const partner = partnerOf(this.savedGame.stash);
+    shown.sendDown();
+    if (!partner || this.partner) {
+      return;
+    }
+    this.partner = new PartnerFigure(this, this.partnerHost(), partner, place, { greeting, outOfItsBall: true, inMs: GOES_DOWN_MS });
   }
 
   /**
@@ -13573,7 +13635,12 @@ export class BaseScene extends Phaser.Scene {
     // met wanting a bag for no reason (the captain, 8 Dec 2026).
     // He sets off as the box goes up, so nobody stands waiting for him to walk once it is read.
     const hearHim = this.rivalTakesHisBall(rivalStarterFor(starter), () => undefined);
-    this.say([receivedLine(houseName(), species)], about, hearHim);
+    this.say([receivedLine(houseName(), species)], about, () => {
+      if (this.arrival) {
+        this.partnerDropsToHeel(this.arrival);
+      }
+      hearHim();
+    });
   }
 
   /**
@@ -14274,8 +14341,19 @@ export class BaseScene extends Phaser.Scene {
     // Oak's last reward is the Hauler frame: it goes straight on.
     this.dressPlayer();
     audioManager.play('itemObtained');
-    this.say(milestoneWords(given.milestone, given.owned, continuing).lines, about, () =>
-      this.oakGives(about, then, true),
+    this.say(
+      milestoneWords(given.milestone, given.owned, continuing).lines,
+      about,
+      () => {
+        this.handed?.putAway();
+        this.oakGives(about, then, true);
+      },
+      (index) => {
+        // "Here, take ...", after what he makes of the count.
+        if (index === (continuing ? 1 : 2)) {
+          this.handAcross(given.milestone.reward, about[0]);
+        }
+      },
     );
   }
 
@@ -14539,6 +14617,7 @@ export class BaseScene extends Phaser.Scene {
         : then;
       // Walked home by Oak, it waits for his lab to wake (`joyWokeTheSquare`).
       const after = (): void => {
+        this.handed?.putAway();
         this.giftTold();
         if (this.escort) {
           goOn();
@@ -14546,8 +14625,14 @@ export class BaseScene extends Phaser.Scene {
           this.showTheBoss(errand.id, goOn);
         }
       };
+      // The jingle and the thing itself on the line that names it, and not on what it is for after.
+      const receivedAt = lines.length - rewardLines(done.reward, (said) => said, done.heldBy).length;
       this.say(lines, about, after, (index) => {
-        if (index === lines.length - 1) {
+        if (index === 0) {
+          this.handAcross([{ itemId: errand.itemId, quantity: 1 }], about[0], 'them');
+        }
+        if (index === receivedAt) {
+          this.handAcross(done.reward.items, about[0], done.heldBy === undefined ? 'player' : 'partner');
           audioManager.play('itemObtained');
         }
       });

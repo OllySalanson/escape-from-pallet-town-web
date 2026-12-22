@@ -2,7 +2,7 @@
 // player's, played the way somebody who does not read plays it: SPACE on anything
 // that asks, the key that goes where they can see they want to go, and nothing else.
 //
-//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 [--dpr=1.25] | --phone=portrait|iphone|small|narrow|landscape [--dpr=1] [--touch]] [--shots] [--catch [--ko | --miss] [--try-the-ride] [--greedy] [--late] [--home [--again]] [--full-pack]] [--live]
+//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 [--dpr=1.25] | --phone=portrait|iphone|small|narrow|landscape [--dpr=1] [--touch]] [--shots] [--reel=<ms>] [--catch [--ko | --miss] [--try-the-ride] [--greedy] [--late] [--home [--again]] [--full-pack]] [--live]
 //
 // --phone plays it in a phone's shoes (`phone.mjs`), still by keys; each picture is
 // taken in touch play, as the phone shows it, with the touch pad up. --touch, with
@@ -86,6 +86,12 @@ if (touch && !phone) {
 const again = args.includes('--again');
 // --seed=7 deals the first raid that seed (the hub draws it with `crypto.getRandomValues`), to play one raid before and after a change.
 const seed = option('seed');
+// --reel=500 keeps a picture every 500ms of it, whatever is happening, in `<out>/reel`: the whole way in to look
+// through for a moment that has nothing in it. Each line printed gives its own second, so a picture's number finds it.
+const reelMs = Number(option('reel') ?? 0);
+if (reelMs) {
+  mkdirSync(`${out}/reel`, { recursive: true });
+}
 const address = url;
 const FRAME_MS = 1000 / 60;
 const REACTION_MS = 250;
@@ -121,9 +127,21 @@ try {
   const log = [];
   let stageStart = { clockMs: 0, presses: 0 };
   const stages = [];
-  const frames = async (count) => {
+  const step = async (count) => {
     clockMs += count * FRAME_MS;
     await (live ? new Promise((done) => setTimeout(done, count * FRAME_MS)) : page.evaluate(`${GAME}.stepFrames(${count}, ${FRAME_MS})`));
+  };
+  let reeled = 0;
+  const frames = async (count) => {
+    for (let left = count; left > 0; ) {
+      const next = reelMs ? Math.min(left, Math.max(1, Math.ceil((reeled * reelMs - clockMs) / FRAME_MS))) : left;
+      await step(next);
+      left -= next;
+      if (reelMs && clockMs >= reeled * reelMs) {
+        await page.screenshot(`${out}/reel/${String(reeled).padStart(5, '0')}.png`);
+        reeled += 1;
+      }
+    }
   };
   const wait = (ms) => frames(Math.max(1, Math.round(ms / FRAME_MS)));
   const stamp = () => `${(clockMs / 1000).toFixed(1).padStart(6)}s ${String(presses).padStart(3)} presses`;
