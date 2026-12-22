@@ -1526,7 +1526,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private askedFor: HandedOver | null = null;
   /** The answer BACK gives the question that is up, where it gives one, and the moment from which a key answers it. */
   private promptBacksTo: number | undefined;
-  private promptAnswersFrom = 0;
+  private promptAnswersFrom: number | undefined;
   /** Whether the sun hat is drawn on the player's head (`feel/hatWorn.ts`). */
   private hatOn: boolean | undefined;
   /** The badges won in the fight just come back from, and the one held up now (`feel/badgeWon.ts`). */
@@ -2495,7 +2495,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.heldUp = null;
     this.askedFor = null;
     this.promptBacksTo = undefined;
-    this.promptAnswersFrom = 0;
+    this.promptAnswersFrom = undefined;
     this.badgesToHoldUp = [];
     this.badgeWon = null;
     this.badgeComesMs = 0;
@@ -14207,7 +14207,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
       return;
     }
-    if (this.time.now < this.promptAnswersFrom) {
+    if (this.promptAnswersFrom !== undefined && this.time.now < this.promptAnswersFrom) {
       return;
     }
     if (this.promptBacksTo !== undefined && this.keyPresses.justPressed(this.controls.back)) {
@@ -20034,6 +20034,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.trainerPrompt?.destroy();
         this.trainerPrompt = undefined;
         this.promptBacksTo = undefined;
+        this.promptAnswersFrom = undefined;
         this.askedFor?.destroy();
         this.askedFor = null;
         if (index !== HANDS_IT_OVER || !this.bag.remove(wanted, 1)) {
