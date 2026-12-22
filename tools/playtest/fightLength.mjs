@@ -3,7 +3,7 @@
 //
 //   node tools/playtest/fightLength.mjs <test-mode build url> <out dir> [--trainers=HIKER PELL,SCOUT TAM]
 //     [--wild=meowth:3,...] [--starter=Bulbasaur] [--level=8] [--team=pidgey:3] [--rounds=3 | --only=N] [--potions=3] [--foes=diglett:5] [--device=phone|small|laptop]
-//     [--shoot=<words>] [--shoot-turn=N] [--lines]
+//     [--read=ms] [--shoot=<words>] [--shoot-turn=N] [--lines]
 //
 // One raid is deployed and each fight is started from the world as walking up to
 // the trainer starts it, with a fresh team at the level asked for and a new
@@ -19,6 +19,9 @@
 // whole line, waiting for the tap), `choosing` (a menu) and `watching` (nothing
 // to press: a lunge, a health bar, a ball).
 //
+// `--read=` is how long a line is looked at once it is whole. A new phone player's
+// 250 taps in five minutes (22 Dec 2026) were 1.2 seconds each, which is 900.
+//
 // `--shoot=<words>` photographs the first line of each fight that has those words
 // in it, and `--shoot-turn=N` the first line of turn N, so a build that never says
 // the words still has a picture. `--shoot-moves` takes one of the moves to choose
@@ -32,7 +35,6 @@ import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
 import { GAME, NO_RAID_RESUME, deploy, sceneIs } from './deploy.mjs';
 
-const READ_MS = 350;
 const CHOOSE_MS = 800;
 const FRAME_MS = 50;
 const GIVE_UP_MS = 15 * 60_000;
@@ -49,6 +51,7 @@ const team = option('team', '').split(',').filter(Boolean).map((each) => each.sp
 const partner = option('partner', '');
 const foesAsked = option('foes', '').split(',').filter(Boolean).map((each) => each.split(':'));
 const rounds = Number(option('rounds', 3));
+const READ_MS = Number(option('read', 350));
 const only = Number(option('only', 0));
 const potions = Number(option('potions', 3));
 const words = option('shoot');
@@ -152,6 +155,20 @@ try {
       if (foes === null) throw new Error(`no ${name} on this raid`);
       await until(`${sceneIs('battle')} && ${GAME}.scene.getScene('battle').state && (${wild.length > 0} || ${GAME}.scene.getScene('battle').state.trainer?.name === ${JSON.stringify(name)})`, 'the fight');
       const spent = { typing: 0, reading: 0, choosing: 0, watching: 0 };
+      /** Steps while nothing changes that anybody would act on: a line going up, or a blow playing out. All inside the page, which is twenty times quicker than asking each frame. */
+      const watch = async (kind) => {
+        spent[kind] += await page.evaluate(`(() => {
+          const battle = ${GAME}.scene.getScene('battle');
+          const line = () => {
+            if (window.__fightLost || !${sceneIs('battle')} || !battle.state) return 'over';
+            const { mode, message } = battle.describeForTest();
+            return [mode, message?.complete ? message.text : '', battle.dialog?.prompting !== false].join('|');
+          };
+          const from = line(); let ms = 0;
+          do { ${GAME}.stepFrames(1, ${FRAME_MS}); ms += ${FRAME_MS}; } while (line() === from && ms < 400);
+          return ms;
+        })()`);
+      };
       const step = async (kind, ms = FRAME_MS) => {
         const frames = Math.max(1, Math.round(ms / FRAME_MS));
         await page.evaluate(`${GAME}.stepFrames(${frames}, ${FRAME_MS})`);
@@ -199,14 +216,14 @@ try {
         } else if (seen.mode !== 'events' && seen.mode !== 'finished' && seen.mode !== 'starting') {
           await pick(seen.cursor);
         } else if (seen.line && !seen.whole) {
-          await step('typing');
+          await watch('typing');
         } else if (seen.line) {
           if (lines.length > 0) lines.at(-1).whole = true;
           if (words && seen.line.includes(words) && !shot.has('words')) await shoot('words');
           if (shootTurn > 0 && seen.turns >= shootTurn && !shot.has(`turn-${shootTurn}`)) await shoot(`turn-${shootTurn}`);
           // A line that shows no prompt asks for no tap: it is watched until it goes.
           if (!seen.asks) {
-            await step('watching');
+            await watch('watching');
             continue;
           }
           await step('reading', READ_MS);
@@ -214,7 +231,7 @@ try {
           const still = await look();
           if (!still.over && still.line === seen.line) await tap('reading');
         } else {
-          await step('watching');
+          await watch('watching');
         }
       }
       const seconds = Object.fromEntries(Object.entries(spent).map(([kind, ms]) => [kind, Number((ms / 1000).toFixed(1))]));
