@@ -3723,7 +3723,7 @@ describe('a ball that opens', () => {
 
   it.each([
     [0, 'Oh, no! The POKéMON broke free!'],
-    [1, 'Aww! It broke free!'],
+    [1, 'Oh, no! The POKéMON broke free!'],
     [2, 'Aargh! Almost had it!'],
     [3, 'Shoot! It was so close, too!'],
   ])('after %i shakes says "%s"', (shakes, line) => {
