@@ -226,6 +226,7 @@ describe('searching a cache in a raid', () => {
     scene.tryActivatePoiAt(cache.position);
     const launch = vi.fn();
     Object.assign(scene as object, { scene: { pause: vi.fn(), launch } });
+    Object.assign(scene.runSession as object, { secureSlot: {} });
     const opened = (): BagFinds => {
       (scene as unknown as { openBag(): void }).openBag();
       return (launch.mock.calls.at(-1)![1] as { finds: BagFinds }).finds;

@@ -398,7 +398,7 @@ describe('the pack opened over what it is making room for', () => {
 
   it('draws what is left beside the squares, dark until it would go in', () => {
     // A pack of two squares, and both of them full.
-    const bag = new Bag({ antidote: 2 }, { columns: 2, rows: 1 });
+    const bag = new Bag({ antidote: 2 }, { width: 2, height: 1 });
     const scene = packOver(bag, () => 'refused', () => [{ row: 2, itemId: 'poke-ball', quantity: 3 }]);
     scene.render();
 
