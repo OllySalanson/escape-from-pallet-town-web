@@ -229,7 +229,7 @@ export function highMoor(): MapcraftResult {
       // What grazes and hops about the foot of the moor. One of the Tauros has
       // had enough of walking and will say so.
       pokemon: [
-        { x: 38, y: 60, species: 'tauros', level: 7 },
+        { x: 38, y: 60, species: 'tauros', level: 4 },
         { x: 22, y: 59, species: 'clefairy', beat: { everyMs: 2300, roam: [[0, 1]] } },
         { x: 20, y: 40, species: 'spearow', level: 9, beat: { everyMs: 1700, glances: ['down', 'left'] } },
         // The flock the Shepherd will not discuss, and the dog that does not believe it either.

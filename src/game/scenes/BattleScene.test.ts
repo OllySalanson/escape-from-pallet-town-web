@@ -4450,6 +4450,23 @@ describe('an evolution B can stop, as FireRed lets you', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
+  it('comes out into the middle to evolve, stands there while its line does, and goes home when that is read', () => {
+    const { driven, renderedTexts, dialog, evolutionTimers } = evolvingBattle();
+    const stage = () => (driven as unknown as { evolves?: { isDone: boolean; leaves(): void } }).evolves;
+    driven.onMessagesComplete();
+    scratch(renderedTexts);
+    expect(stage()).toBeUndefined();
+    readUntil(driven, dialog, 'evolving');
+    expect(stage()?.isDone).toBe(false);
+
+    evolutionTimers.at(-1)?.();
+    expect(dialog.visibleText).toBe('Congratulations! Your CHARMANDER evolved into CHARMELEON!');
+    expect(stage()?.isDone).toBe(true);
+    const leaves = vi.spyOn(stage()!, 'leaves');
+    driven.onMessagesComplete();
+    expect(leaves).toHaveBeenCalledTimes(1);
+  });
+
   it('says it is evolving after the level, and B stops it with FireRed\'s own words', () => {
     const { driven, renderedTexts, dialog, charmander, evolutionTimers } = evolvingBattle();
     driven.onMessagesComplete();

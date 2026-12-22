@@ -325,3 +325,57 @@ describe('LANCE, and what comes over first', () => {
     }
   });
 });
+
+describe('BLUE past 0:00, with who he said he would bring', () => {
+  const ACE = 0xffffff00;
+  const LAND_INK = 0xff80c080;
+  const kit = (screen: { width: number; height: number }, more: Partial<LookKit> = {}): LookKit => ({
+    screen, whole: true, land: LAND, sky: 'day', hunter: standing(THEM.x, THEM.y, HUNTER), you: standing(ME.x, ME.y, YOU), partner: null, others: [],
+    entrance: HUNTER_ENTRANCES.blue({ screen, light: 'day', name: 'BLUE', face: figure(FACE), plate: HUNTER_PLATES.blue!, hunter: THEM, you: ME, open: () => true }),
+    ...more,
+  });
+  const painted = (of: LookKit, ms: number): Uint32Array => {
+    const inks = new Uint32Array(of.screen.width * of.screen.height);
+    new LookPainter(of).paint(inks, ms, MIDDLE);
+    return inks;
+  };
+  /** Where on the screen the middle of everything of one colour is, across. */
+  const across = (inks: Uint32Array, ink: number, width: number): number => {
+    let [sum, of] = [0, 0];
+    inks.forEach((each, at) => {
+      if (each === ink) {
+        sum += at % width;
+        of += 1;
+      }
+    });
+    return sum / of;
+  };
+  // It follows him on the map from the tile behind.
+  const beside = standing(THEM.x - 16, THEM.y, ACE);
+
+  it.each(SCREENS)('has it whole at his free side while the view is down, covering neither of you, on a $width by $height screen', (screen) => {
+    const [without, withIt] = [painted(kit(screen), GETS_THERE_MS + 330), painted(kit(screen, { beside }), GETS_THERE_MS + 330)];
+    expect(count(withIt, ACE)).toBeGreaterThan(300);
+    expect(count(withIt, YOU)).toBe(count(without, YOU));
+    expect(count(withIt, HUNTER)).toBeGreaterThan(count(without, HUNTER) * 0.9);
+    expect(across(withIt, ACE, screen.width)).toBeLessThan(across(withIt, HUNTER, screen.width));
+  });
+
+  it('is off its feet as the name goes up, and at his heels where the raid has it as the view comes back', () => {
+    const [screen] = SCREENS;
+    const top = (ms: number): number => Math.floor(painted(kit(screen, { beside }), ms).indexOf(ACE) / screen.width);
+    expect(top(GETS_THERE_MS + 80)).toBeLessThan(top(GETS_THERE_MS + 330) - 6);
+    const before = painted(kit(screen, { beside: null, others: [{ x: THEM.x - 16, y: THEM.y, picture: figure(ACE) }] }), 0);
+    expect(painted(kit(screen, { beside }), 0)).toEqual(before);
+  });
+
+  it('takes the colour out of the valley and out of nobody it is about', () => {
+    const [screen] = SCREENS;
+    const [full, grey] = [painted(kit(screen, { beside }), 800), painted(kit(screen, { beside, greyed: 15 }), 800)];
+    expect(count(full, LAND_INK)).toBeGreaterThan(1_000);
+    expect(count(grey, LAND_INK)).toBe(0);
+    for (const ink of [YOU, HUNTER, ACE]) {
+      expect(count(grey, ink)).toBe(count(full, ink));
+    }
+  });
+});

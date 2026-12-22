@@ -23,11 +23,12 @@ import {
 } from '../playerFrames';
 import type { Direction } from '../movement/gridMovement';
 import { isPackId } from '../items/packs';
-import { BIKE_FRAME_RATE, BIKE_FRAME_SIZE, BIKE_SHEET_COLUMNS, BIKE_TEXTURE } from '../world/bicycle';
+import { BIKE_FRAME_RATE, BIKE_FRAME_SIZE, BIKE_HEAD_DROP, BIKE_SHEET_COLUMNS, BIKE_TEXTURE } from '../world/bicycle';
 import { SHARED_CHARACTER_TEXTURE } from '../world/characterPresentation';
 import { composeLook, PIECE_HEIGHT, PIECE_WIDTH, type Pixels } from './composeLook';
 import { lookKey, type PlayerLook } from './look';
 import { honourArts, honoursKey, orderedHonours } from './gymHonours';
+import { SUN_HAT_ART } from './sunHat';
 import { dressIn, packArt, type WornArt } from './wornPack';
 
 export const WEARABLES_TEXTURE = 'wearables';
@@ -38,20 +39,23 @@ const WALK_FRAME_RATE = 10;
 
 /**
  * The texture a look is drawn from, with `pack` on its back if it is one and the
- * gym `honours` it wears (`gymHonours.ts`), composing it the first time. A figure that cannot be composed is drawn in the classic
- * clothes with nothing on its back, which is always better than no figure.
+ * gym `honours` it wears (`gymHonours.ts`), composing it the first time. `inTheHat` is
+ * the little girl's sun hat on top of all of it (`feel/hatWorn.ts`). A figure that cannot
+ * be composed is drawn in the classic clothes with nothing on its back, which is
+ * always better than no figure.
  */
 export function lookTexture(
   scene: Phaser.Scene,
   look: PlayerLook,
   pack?: string | null,
   honours: readonly string[] = [],
+  inTheHat = false,
 ): string {
-  const worn = wornOn(pack, honours);
+  const worn = wornOn(pack, honours, inTheHat);
   if (!look && worn.length === 0) {
     return SHARED_CHARACTER_TEXTURE;
   }
-  const key = `look:${lookKey(look)}${wornKey(pack, honours)}`;
+  const key = `look:${lookKey(look)}${wornKey(pack, honours, inTheHat)}`;
   const textures = scene.textures as Phaser.Textures.TextureManager | undefined;
   if (!textures || typeof textures.exists !== 'function') {
     return SHARED_CHARACTER_TEXTURE;
@@ -59,7 +63,7 @@ export function lookTexture(
   if (textures.exists(key)) {
     return key;
   }
-  const pixels = look ? dressedPixels(textures, look, worn, key) : classicPixels(textures, worn);
+  const pixels = look ? dressedPixels(textures, look, worn, key) : classicPixels(textures, worn, key);
   if (!pixels || !addSheet(textures, key, pixels, PIECE_WIDTH, CHARACTER_FRAME_WIDTH * CHARACTER_SHEET_COLUMNS, PIECE_HEIGHT, CHARACTER_FRAME_WIDTH, CHARACTER_FRAME_HEIGHT)) {
     return SHARED_CHARACTER_TEXTURE;
   }
@@ -72,12 +76,12 @@ export function lookTexture(
  * figure is FireRed's own, but what they carry is still theirs. Its pedalling is
  * under `getWalkAnimationKey(direction, texture)`, as on the rider with no pack.
  */
-export function bikeTexture(scene: Phaser.Scene, pack?: string | null, honours: readonly string[] = []): string {
-  const worn = wornOn(pack, honours);
+export function bikeTexture(scene: Phaser.Scene, pack?: string | null, honours: readonly string[] = [], inTheHat = false): string {
+  const worn = wornOn(pack, honours, inTheHat);
   if (worn.length === 0) {
     return BIKE_TEXTURE;
   }
-  const key = `${BIKE_TEXTURE}${wornKey(pack, honours)}`;
+  const key = `${BIKE_TEXTURE}${wornKey(pack, honours, inTheHat)}`;
   const textures = scene.textures as Phaser.Textures.TextureManager | undefined;
   if (!textures || typeof textures.exists !== 'function') {
     return BIKE_TEXTURE;
@@ -91,6 +95,9 @@ export function bikeTexture(scene: Phaser.Scene, pack?: string | null, honours: 
     return BIKE_TEXTURE;
   }
   const pixels = dressIn({ width: side, under: sheet.data }, 'rider', worn);
+  if (inTheHat) {
+    headRows.set(key, firstDrawnRow(dressIn({ width: side, under: sheet.data }, 'rider', [SUN_HAT_ART]), side, BIKE_FRAME_SIZE));
+  }
   if (!addSheet(textures, key, pixels, side, side, side, BIKE_FRAME_SIZE, BIKE_FRAME_SIZE)) {
     return BIKE_TEXTURE;
   }
@@ -101,16 +108,16 @@ export function bikeTexture(scene: Phaser.Scene, pack?: string | null, honours: 
 /**
  * Everything worn over the figure, in the order it is drawn: the pack, then the
  * gym honours (`gymHonours.ts`), so a neckerchief's collar shows over a pack's top
- * rather than vanishing under it from behind.
+ * rather than vanishing under it from behind. The sun hat goes on last, over a band.
  */
-function wornOn(pack: string | null | undefined, honours: readonly string[]): readonly WornArt[] {
-  return [...(isPackId(pack) ? [packArt(pack)] : []), ...honourArts(honours)];
+function wornOn(pack: string | null | undefined, honours: readonly string[], inTheHat: boolean): readonly WornArt[] {
+  return [...(isPackId(pack) ? [packArt(pack)] : []), ...honourArts(honours), ...(inTheHat ? [SUN_HAT_ART] : [])];
 }
 
-/** The part of a texture key that says what is worn over the look: `#pack` and `~honours`. */
-function wornKey(pack: string | null | undefined, honours: readonly string[]): string {
+/** The part of a texture key that says what is worn over the look: `#pack`, `~honours` and `^hat`. */
+function wornKey(pack: string | null | undefined, honours: readonly string[], inTheHat: boolean): string {
   const shown = honoursKey(orderedHonours(honours));
-  return `${isPackId(pack) ? `#${pack}` : ''}${shown ? `~${shown}` : ''}`;
+  return `${isPackId(pack) ? `#${pack}` : ''}${shown ? `~${shown}` : ''}${inTheHat ? '^hat' : ''}`;
 }
 
 function dressedPixels(
@@ -124,7 +131,7 @@ function dressedPixels(
     return null;
   }
   const { under, head } = composeLook(atlas, look, 'layers');
-  headRows.set(key, firstDrawnRow(head));
+  headRows.set(key, firstDrawnRow(worn.includes(SUN_HAT_ART) ? dressIn({ width: PIECE_WIDTH, under, head }, 'firered', [SUN_HAT_ART]) : head));
   if (worn.length > 0) {
     return dressIn({ width: PIECE_WIDTH, under, head }, 'firered', worn);
   }
@@ -137,7 +144,7 @@ function dressedPixels(
 }
 
 /** The classic figure's walking frames with what is worn on: the first four columns of `character.png`. */
-function classicPixels(textures: Phaser.Textures.TextureManager, worn: readonly WornArt[]): Uint8ClampedArray | null {
+function classicPixels(textures: Phaser.Textures.TextureManager, worn: readonly WornArt[], key: string): Uint8ClampedArray | null {
   const sheet = sheetPixels(textures, SHARED_CHARACTER_TEXTURE);
   if (!sheet) {
     return null;
@@ -145,6 +152,9 @@ function classicPixels(textures: Phaser.Textures.TextureManager, worn: readonly 
   const under = new Uint8ClampedArray(PIECE_WIDTH * PIECE_HEIGHT * 4);
   for (let y = 0; y < PIECE_HEIGHT; y += 1) {
     under.set(sheet.data.subarray(y * sheet.width * 4, (y * sheet.width + PIECE_WIDTH) * 4), y * PIECE_WIDTH * 4);
+  }
+  if (worn.includes(SUN_HAT_ART)) {
+    headRows.set(key, firstDrawnRow(dressIn({ width: PIECE_WIDTH, under }, 'classic', [SUN_HAT_ART])));
   }
   return dressIn({ width: PIECE_WIDTH, under }, 'classic', worn);
 }
@@ -177,14 +187,14 @@ function addSheet(
   return true;
 }
 
-/** Where each composed look's head starts, by texture: a cap stands taller than a crop. */
+/** Where each composed look's head starts, by texture: a cap stands taller than a crop, and the sun hat than either. */
 const headRows = new Map<string, number>();
 
 /** The first row the standing frame facing down draws anything on. */
-function firstDrawnRow(pixels: Uint8ClampedArray): number {
+function firstDrawnRow(pixels: Uint8ClampedArray, width = PIECE_WIDTH, frameWidth = CHARACTER_FRAME_WIDTH): number {
   for (let y = 0; y < CHARACTER_FRAME_HEIGHT; y += 1) {
-    for (let x = 0; x < CHARACTER_FRAME_WIDTH; x += 1) {
-      if (pixels[(y * PIECE_WIDTH + x) * 4 + 3]) return y;
+    for (let x = 0; x < frameWidth; x += 1) {
+      if (pixels[(y * width + x) * 4 + 3]) return y;
     }
   }
   return CHARACTER_HEAD_PIXEL_Y;
@@ -198,6 +208,11 @@ function firstDrawnRow(pixels: Uint8ClampedArray): number {
  */
 export function lookHeadDrop(texture: string): number {
   return (headRows.get(texture) ?? CHARACTER_HEAD_PIXEL_Y) - CHARACTER_HEAD_PIXEL_Y;
+}
+
+/** The same for the Bicycle's rider, whose head is lower to begin with. */
+export function bikeHeadDrop(texture: string): number {
+  return (headRows.get(texture) ?? CHARACTER_HEAD_PIXEL_Y + BIKE_HEAD_DROP) - CHARACTER_HEAD_PIXEL_Y;
 }
 
 /** The walk cycle's key for a figure drawn from `texture`, the classic one included. */
