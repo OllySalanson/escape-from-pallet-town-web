@@ -240,13 +240,13 @@ describe('JOY ringing in after the first catch', () => {
     expect(firstCatchCallsTheKeeperLines('Pidgey', JOY)).toEqual([
       { text: "OAK: Caught it! Let's get PIDGEY to JOY!", caller: 'prof-oak' },
       { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
-      { text: "JOY: It's lost in MILLBROOK - please find it!", caller: 'nurse-joy', gives: true },
+      { text: "JOY: TEAM PLANET took it! They're in MILLBROOK!", caller: 'nurse-joy', gives: true },
     ]);
   });
 
   it('gives the mission on her last word, and only there', () => {
     const lines = firstCatchCallsTheKeeperLines('Pidgey', JOY, { heal: 'OAK: POTION LINE' });
-    expect(lines.filter((line) => line.gives).map((line) => line.text)).toEqual(["JOY: It's lost in MILLBROOK - please find it!"]);
+    expect(lines.filter((line) => line.gives).map((line) => line.text)).toEqual(["JOY: TEAM PLANET took it! They're in MILLBROOK!"]);
   });
 
   it("keeps Oak's Potion line, in his voice, after hers", () => {
@@ -267,14 +267,14 @@ describe('JOY ringing in after a first fight that caught nothing', () => {
     expect(lines).toEqual([
       { text: 'OAK: Out of BALLS - but JOY needs help!', caller: 'prof-oak' },
       { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
-      { text: "JOY: It's lost in MILLBROOK - please find it!", caller: 'nurse-joy', gives: true },
+      { text: "JOY: TEAM PLANET took it! They're in MILLBROOK!", caller: 'nurse-joy', gives: true },
     ]);
   });
 
   it('gives it as well when no other PIDGEY is left to try', () => {
     const lines = missedCatchCallsTheKeeperLines(JOY, false);
     expect(lines[0]).toEqual({ text: 'OAK: No catch - but JOY needs help!', caller: 'prof-oak' });
-    expect(lines.filter((line) => line.gives).map((line) => line.text)).toEqual(["JOY: It's lost in MILLBROOK - please find it!"]);
+    expect(lines.filter((line) => line.gives).map((line) => line.text)).toEqual(["JOY: TEAM PLANET took it! They're in MILLBROOK!"]);
   });
 
   it("says JOY's words exactly as she says them after a catch", () => {

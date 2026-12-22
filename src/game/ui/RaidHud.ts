@@ -226,7 +226,7 @@ export interface RaidHudState {
   } | null;
   /** Which way the raid is going, under the clock; null when there is nowhere to point. */
   readonly compass: CompassView | null;
-  /** BLUE's starter by the clock, once he has said it comes at time's up; null otherwise. */
+  /** BLUE's starter by the clock, once he has said it comes at 0:00; null otherwise. */
   readonly ace?: RivalAceView | null;
   /**
    * BLUE's starter's face on its way off him to the clock, as his line closes
