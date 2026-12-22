@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MACHINES } from '../pokemon/machines';
 import { MOVE_ART } from './moveArt';
-import { ALONE_FROM_MS, discAt, GOES_IN_MS, HITS_MS, triedAt, triedIn, TRIED_ON_YOU, TRIED_ON_YOU_MS, type Glass, type Mark } from './triedOnYou';
+import { ALONE_FROM_MS, discAt, GOES_IN_MS, heardBetween, HITS_MS, triedAt, triedIn, TRIED_ON_YOU, TRIED_ON_YOU_MS, type Glass, type Mark } from './triedOnYou';
 
 const LAPTOP: Glass = { wide: 602, high: 312, x: 301, ground: 236, head: 76, scale: 3 };
 const SMALL_PHONE: Glass = { wide: 345, high: 256, x: 173, ground: 208, head: 48, scale: 3 };
@@ -31,7 +31,7 @@ describe('a move tried on you', () => {
         for (const ms of EVERY_STEP) {
           const now = triedAt(move, ms, glass);
           const marks = [...now.behind, ...now.before];
-          if (marks.length > 900) faults.push(`${move} at ${ms}: ${marks.length} things to draw`);
+          if (marks.length > 700) faults.push(`${move} at ${ms}: ${marks.length} things to draw`);
           if (![now.x, now.y, now.slid, now.shake.x, now.shake.y].every(Number.isInteger)) faults.push(`${move} at ${ms}: stands between pixels`);
           for (const mark of marks) {
             if (!numbersOf(mark).every(Number.isInteger)) faults.push(`${move} at ${ms}: ${JSON.stringify(mark)}`);
@@ -65,6 +65,16 @@ describe('a move tried on you', () => {
     expect(Math.min(...rocks.map(({ x }) => x))).toBeLessThan(40);
     expect(Math.max(...rocks.map(({ x }) => x))).toBeGreaterThan(LAPTOP.wide - 40);
     expect(Math.min(...rocks.map(({ y }) => y))).toBeLessThan(60);
+  });
+
+  it('is heard as it lands, and is quiet by the time it stands alone', () => {
+    for (const move of MOVES) {
+      const heard = heardBetween(move, 0, TRIED_ON_YOU_MS);
+      expect(heard.some(({ at }) => Math.abs(at - HITS_MS) <= 100), move).toBe(true);
+      expect(heard.every(({ at }) => at >= GOES_IN_MS && at < ALONE_FROM_MS), move).toBe(true);
+      // A frame at a time says each of them once.
+      expect(EVERY_STEP.flatMap((ms) => heardBetween(move, ms, ms + 15)), move).toEqual([...heard].sort((a, b) => a.at - b.at));
+    }
   });
 
   it('only stands there where less motion is asked for', () => {

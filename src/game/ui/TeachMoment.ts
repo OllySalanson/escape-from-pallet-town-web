@@ -1,5 +1,8 @@
 import type Phaser from 'phaser';
-import { discAt, triedAt, triedIn, TRIED_ON_YOU, type Glass, type Tried } from '../feel/triedOnYou';
+import { audioManager } from '../audio/AudioManager';
+import { discAt, heardBetween, HITS_MS, triedAt, triedIn, TRIED_ON_YOU, type Glass, type Tried } from '../feel/triedOnYou';
+import type { MachineDefinition } from '../pokemon/machines';
+import { teachMomentHitSound } from './teachScreen';
 import { css, DARK, drawMarks, drawWall, fitted, inkOf, PIC, rowsOf, shapeOf, WHITE, type Ink } from './momentStage';
 
 /** Which way the cut leans: this far across for each pixel down. */
@@ -17,12 +20,13 @@ interface Cut {
 /** Draws a disc being read and its move tried on you (`feel/triedOnYou.ts`), on the canvas `teachMomentScreen` leaves for it. */
 export class TeachMoment {
   /** Null where there is no page to draw it on, or nothing of the move's own to draw. */
-  public static of(scene: Phaser.Scene, move: string, still: boolean): TeachMoment | null {
-    const light = triedIn(move);
-    return TRIED_ON_YOU && light !== null && typeof document !== 'undefined' ? new TeachMoment(scene, move, inkOf(light), still) : null;
+  public static of(scene: Phaser.Scene, machine: MachineDefinition, still: boolean): TeachMoment | null {
+    const light = triedIn(machine.move.name);
+    return TRIED_ON_YOU && light !== null && typeof document !== 'undefined' ? new TeachMoment(scene, machine, inkOf(light), still) : null;
   }
 
   private readonly scene: Phaser.Scene;
+  private readonly machine: MachineDefinition;
   private readonly move: string;
   private readonly light: Ink;
   private readonly still: boolean;
@@ -33,14 +37,17 @@ export class TeachMoment {
   private pupil: Cut | undefined;
   private ms = 0;
   private readonly tick = (_time: number, deltaMs: number): void => {
+    const was = this.ms;
     this.ms += deltaMs;
+    this.sound(was);
     this.draw();
   };
   private readonly shut = (): void => this.destroy();
 
-  private constructor(scene: Phaser.Scene, move: string, light: Ink, still: boolean) {
+  private constructor(scene: Phaser.Scene, machine: MachineDefinition, light: Ink, still: boolean) {
     this.scene = scene;
-    this.move = move;
+    this.machine = machine;
+    this.move = machine.move.name;
     this.light = light;
     this.still = still;
     scene.events.on('update', this.tick);
@@ -61,6 +68,19 @@ export class TeachMoment {
     this.scene.events.off('update', this.tick);
     this.scene.events.off('shutdown', this.shut);
     this.canvas = null;
+  }
+
+  /** Everything of it heard since `was`: the blow alone, where it only stands there. */
+  private sound(was: number): void {
+    if (this.still) {
+      if (was < HITS_MS && this.ms >= HITS_MS) {
+        audioManager.play(teachMomentHitSound(this.machine));
+      }
+      return;
+    }
+    for (const { sound, loudness } of heardBetween(this.move, was, this.ms)) {
+      audioManager.play(sound, { loudness: loudness ?? 1 });
+    }
   }
 
   private draw(): void {

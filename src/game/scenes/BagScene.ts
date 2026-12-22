@@ -1725,9 +1725,10 @@ export class BagScene extends Phaser.Scene {
    */
   private startMoment(view: TeachMomentView, said: string): void {
     this.moment = { ...view, said, openedAt: this.time.now };
-    this.teachMoment = TeachMoment.of(this, view.machine.move.name, prefersReducedMotion());
+    this.teachMoment = TeachMoment.of(this, view.machine, prefersReducedMotion());
     this.momentTimers = [
-      this.time.delayedCall(TEACH_MOMENT_HIT_MS, () => audioManager.play(teachMomentHitSound(view.machine))),
+      // Drawn, it sounds for itself.
+      ...(this.teachMoment ? [] : [this.time.delayedCall(TEACH_MOMENT_HIT_MS, () => audioManager.play(teachMomentHitSound(view.machine)))]),
       this.time.delayedCall(TEACH_MOMENT_MS, () => this.endMoment()),
     ];
     this.render();

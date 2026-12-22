@@ -1377,9 +1377,10 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     const machine = machineForItem(item);
     if (learned && machine) {
       this.moment = { kind: 'teach', item, machine, pokemon: pupil, itemId: item.id, openedAt: this.time.now };
-      this.teachMoment = TeachMoment.of(this, machine.move.name, prefersReducedMotion());
+      this.teachMoment = TeachMoment.of(this, machine, prefersReducedMotion());
       this.momentTimers = [
-        this.time.delayedCall(TEACH_MOMENT_HIT_MS, () => audioManager.play(teachMomentHitSound(machine))),
+        // Drawn, it sounds for itself.
+        ...(this.teachMoment ? [] : [this.time.delayedCall(TEACH_MOMENT_HIT_MS, () => audioManager.play(teachMomentHitSound(machine)))]),
         this.time.delayedCall(TEACH_MOMENT_MS, () => this.endMoment()),
       ];
       this.render();

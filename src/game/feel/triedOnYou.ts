@@ -1,3 +1,4 @@
+import type { SoundEffectName } from '../audio/soundEffects';
 import type { MoveArtName } from './moveArt';
 
 /**
@@ -354,7 +355,7 @@ const sunnyDay: Tries = (ms, { wide, high, x }) => {
 };
 
 const surf: Tries = (ms, { wide, high }) => {
-  const COLUMN = 4;
+  const COLUMN = 6;
   const [RISES, FULL, DRAINS, DRY] = [540, HITS_MS, HITS_MS + 130, 1560];
   const sea = (level: number, alpha: number): Mark[] => {
     if (level <= 0) return [];
@@ -377,24 +378,36 @@ const surf: Tries = (ms, { wide, high }) => {
   return { behind: ms < FULL + 60 ? sea(rises * 0.5, 1) : [], before: [...sea(over, 0.9), ...(ms >= 1700 ? drips.filter((_drop, index) => index % 2 === Math.floor(ms / 50) % 2) : drips)], y: Math.round(-high * 0.16 * rides + (rides > 0 ? Math.sin(ms / 70) * 3 : 0)), shake: shaken(ms, HITS_MS, 6, 240) };
 };
 
-/** What each disc's move does to the glass, by the move's name, and the light it is done in. */
-const TRIES: Readonly<Record<string, { readonly light: string; readonly tries: Tries }>> = {
-  'Aerial Ace': { light: '#88a8e8', tries: aerialAce },
-  'Bullet Seed': { light: '#68d058', tries: bulletSeed },
-  Cut: { light: '#b8b8a0', tries: cut },
-  Dig: { light: '#d8a858', tries: dig },
-  'Ice Beam': { light: '#78c8e8', tries: iceBeam },
-  'Iron Tail': { light: '#a8b0d0', tries: ironTail },
-  'Rain Dance': { light: '#5888e0', tries: rainDance },
-  'Rock Smash': { light: '#d06848', tries: rockSmash },
-  'Rock Tomb': { light: '#b89858', tries: rockTomb },
-  Strength: { light: '#c8b098', tries: strength },
-  'Sunny Day': { light: '#f89838', tries: sunnyDay },
-  Surf: { light: '#4890e8', tries: surf },
+/** Something heard, `at` this far in. */
+export interface Heard {
+  readonly at: number;
+  readonly sound: SoundEffectName;
+  readonly loudness?: number;
+}
+/** One after another, each a little louder. */
+const pelting = (sound: SoundEffectName, count: number, from: number, gap: number): readonly Heard[] => Array.from({ length: count }, (_one, index) => ({ at: from + index * gap, sound, loudness: 0.5 + (0.5 * index) / count }));
+
+/** What each disc's move does to the glass, by the move's name, the light it is done in, and what is heard of it. */
+const TRIES: Readonly<Record<string, { readonly light: string; readonly tries: Tries; readonly heard: readonly Heard[] }>> = {
+  'Aerial Ace': { light: '#88a8e8', tries: aerialAce, heard: [{ at: 720, sound: 'flockUp' }, { at: HITS_MS - 40, sound: 'hitPhysical' }, { at: HITS_MS + 90, sound: 'hitPhysical', loudness: 0.8 }] },
+  'Bullet Seed': { light: '#68d058', tries: bulletSeed, heard: pelting('bump', 6, HITS_MS, 84) },
+  Cut: { light: '#b8b8a0', tries: cut, heard: [{ at: HITS_MS - 30, sound: 'hitPhysical' }, { at: HITS_MS + 660, sound: 'bump' }] },
+  Dig: { light: '#d8a858', tries: dig, heard: [{ at: 560, sound: 'grassRustle' }, { at: 680, sound: 'grassRustle' }, { at: HITS_MS, sound: 'barrierLifts' }, { at: HITS_MS + 420, sound: 'bump' }] },
+  'Ice Beam': { light: '#78c8e8', tries: iceBeam, heard: [{ at: 800, sound: 'hitSpecial' }, { at: HITS_MS + 60, sound: 'stoneBursts', loudness: 0.7 }] },
+  'Iron Tail': { light: '#a8b0d0', tries: ironTail, heard: [{ at: HITS_MS, sound: 'hitHeavy' }, { at: HITS_MS + 40, sound: 'barrierLifts' }] },
+  'Rain Dance': { light: '#5888e0', tries: rainDance, heard: [{ at: 640, sound: 'thunder', loudness: 0.7 }, { at: HITS_MS, sound: 'statusMove' }] },
+  'Rock Smash': { light: '#d06848', tries: rockSmash, heard: [{ at: 520, sound: 'landThud', loudness: 0.7 }, { at: HITS_MS, sound: 'hitHeavy' }, { at: HITS_MS + 30, sound: 'barrierLifts' }] },
+  'Rock Tomb': { light: '#b89858', tries: rockTomb, heard: [...pelting('landThud', 5, 810, 95), { at: 1400, sound: 'barrierLifts', loudness: 0.7 }] },
+  Strength: { light: '#c8b098', tries: strength, heard: [{ at: 660, sound: 'bump' }, { at: HITS_MS, sound: 'landThud', loudness: 0.5 }, { at: 1680, sound: 'landThud' }] },
+  'Sunny Day': { light: '#f89838', tries: sunnyDay, heard: [{ at: HITS_MS, sound: 'statusMove' }] },
+  Surf: { light: '#4890e8', tries: surf, heard: [{ at: 560, sound: 'waveLap' }, { at: HITS_MS, sound: 'fishDives' }, { at: HITS_MS + 220, sound: 'waveLap' }] },
 };
 
 /** The colour of the light a move is tried in, or null for one with nothing of its own to do. */
 export const triedIn = (move: string): string | null => TRIES[move]?.light ?? null;
+
+/** What is heard of a move between two moments. */
+export const heardBetween = (move: string, from: number, to: number): readonly Heard[] => (TRIES[move]?.heard ?? []).filter(({ at }) => at >= from && at < to);
 
 /** The disc on its way down, turning over: how far above the head it is, and how wide it is drawn, 0 to 1. Null once it is in. */
 export function discAt(ms: number): { readonly up: number; readonly turned: number } | null {
