@@ -1,11 +1,9 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
-import { JUMP_CLOUD_TEXTURE, cloudSheet } from '../base/cloudSheet';
 import { partnerFrame } from '../base/partner';
 import type { GridPosition } from '../movement/gridMovement';
 import { getIdleFrame } from '../playerFrames';
 import { WORLD_ICONS, iconTextureKey } from '../ui/icons';
-import { ensureTexture } from '../ui/paintedTexture';
 import type { Spot } from './landPaint';
 import { PixelReader } from './pixelReader';
 import { drawnOut, raidLand, type OutThere, type RaidPlace } from './raidLand';
@@ -37,7 +35,8 @@ export interface RiseOptions {
   readonly depth: number;
   /** Whether what they found lies where they fell, for the next raid. */
   readonly left: boolean;
-  readonly dark: boolean;
+  /** Lost to the clock rather than in a fight. */
+  readonly outOfTime: boolean;
   /** The icons of what THE LOCKER kept. */
   readonly kept: readonly string[];
   /** Goes on to the losing card. */
@@ -48,18 +47,16 @@ export interface RiseOptions {
 export function goUp(
   scene: Phaser.Scene,
   { place, tile, middle, you, partner, cap, greyed, others }: WayUp,
-  { depth, left, dark, kept, leaves }: RiseOptions,
+  { depth, left, outOfTime, kept, leaves }: RiseOptions,
 ): RaidMoment {
-  ensureTexture(scene, JUMP_CLOUD_TEXTURE, cloudSheet);
   const reader = new PixelReader(scene.textures);
   const steps = (key: string): Faller['from'] => (facing, step) => reader.inks(key, partnerFrame(facing, step === 0 ? 0 : 1));
   const painter = new RisePainter({
     screen: { width: scene.scale.width, height: scene.scale.height },
-    dark,
+    outOfTime,
     greyed,
     land: raidLand(reader, place, tile, RISE_REACH),
     sky: place.light,
-    cloud: reader.inks(JUMP_CLOUD_TEXTURE),
     middle,
     you: { foot: you.foot, from: (facing) => reader.inks(you.sheet, getIdleFrame(facing)) },
     partner: partner && { foot: partner.foot, from: steps(partner.sheet) },
@@ -68,7 +65,7 @@ export function goUp(
     bag: left ? reader.inks(iconTextureKey(WORLD_ICONS.trainerBag)) : null,
     others: drawnOut(reader, others),
   });
-  const { lasts, lifts, shuts } = riseTimes(dark);
+  const { lasts, lifts, darkens } = riseTimes(outOfTime);
   const reached = (at: number, was: number, ms: number): boolean => was < at && ms >= at;
   return new RaidMoment(scene, depth, {
     lasts,
@@ -77,7 +74,7 @@ export function goUp(
       if (reached(lifts[0], was, ms)) {
         audioManager.play('liftedAway');
       }
-      if (left && reached((shuts[0] + shuts[1]) / 2, was, ms)) {
+      if (left && reached((darkens[0] + darkens[1]) / 2, was, ms)) {
         audioManager.play('leftShining');
       }
     },

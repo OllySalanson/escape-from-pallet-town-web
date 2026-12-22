@@ -7,7 +7,6 @@ import { heldIn, paintBag } from './bagLeftBehind';
 import type { Inked } from './inks';
 import { LandPainter, cameraFor, eased, mapView, viewBetween, wayTo, type LandCamera, type LandFigure, type LandView, type Screen, type Spot } from './landPaint';
 import type { StandingLand } from './landStanding';
-import { TornCloud } from './tornCloud';
 
 /**
  * The dive: the jump into a raid never cuts. The cloud tears open high over the
@@ -51,10 +50,10 @@ export function divePress(elapsedMs: number, isOk: boolean): 'landing' | 'ends' 
   return isOk && ringShows(elapsedMs) ? 'landing' : 'ends';
 }
 
+/** How wide the bright edge of the torn cloud is, of the half-height of the screen. */
+const RIM = 0.24;
 /** How long the cloud takes to tear open. */
 const TEARS_MS = { whole: 620, short: 300 } as const;
-/** How big the hole in it is once it is all gone, of the half-height of the screen. */
-const TORN_WIDE = 2.2;
 /** How high above its tile the partner still is as the player touches down: it lands a beat later, as it always has. */
 export const PARTNER_FALLS_FROM = 56;
 /** How far to the side of the player the partner falls, on the screen. */
@@ -112,12 +111,24 @@ export interface DiveKit {
 export class DivePainter {
   private readonly kit: DiveKit;
   private readonly painter: LandPainter;
-  private readonly cloud: TornCloud;
+  /** The cloud's own shape, worked out once: how far out each pixel is, and which way, in 256ths of a turn. */
+  private readonly out: Float32Array;
+  private readonly way: Uint8Array;
 
   public constructor(kit: DiveKit) {
     this.kit = kit;
     this.painter = new LandPainter(kit.screen, kit.land, kit.sky);
-    this.cloud = new TornCloud(kit.screen, kit.cloud);
+    const { width, height } = kit.screen;
+    this.out = new Float32Array(width * height);
+    this.way = new Uint8Array(width * height);
+    for (let y = 0, at = 0; y < height; y += 1) {
+      const dy = (y - height / 2) / (height / 2);
+      for (let x = 0; x < width; x += 1, at += 1) {
+        const dx = (x - width / 2) / (width / 2);
+        this.out[at] = Math.sqrt(dx * dx + dy * dy);
+        this.way[at] = (Math.atan2(dy, dx) / (Math.PI * 2)) * 256;
+      }
+    }
   }
 
   /** Where on the screen the player is to land, this far into the landing. */
@@ -144,10 +155,7 @@ export class DivePainter {
     }
     this.falls(you, t, lands, kit.left ? side * YOU_ASIDE : 0, ms, kit.cap);
     const open = whole ? ms : ms - (DIVE_MS - SHORT_MS);
-    const torn = eased(open, 60, whole ? TEARS_MS.whole : TEARS_MS.short);
-    if (torn < 1) {
-      this.cloud.paint(inks, torn * TORN_WIDE, open);
-    }
+    this.cloud(inks, 1 - eased(open, 60, whole ? TEARS_MS.whole : TEARS_MS.short), open);
   }
 
   private camera(t: number, middle: Spot): LandCamera {
@@ -213,6 +221,37 @@ export class DivePainter {
       const out = 4 + (t - 0.78) * 90;
       const angle = (each / 8) * Math.PI * 2;
       this.painter.dot(x + Math.cos(angle) * out, y - 8 + Math.sin(angle) * out, 2, ink(255, 232, 144));
+    }
+  }
+
+  /** The cloud the jump ends in, tearing open from its middle. */
+  private cloud(inks: Uint32Array, amount: number, ms: number): void {
+    if (amount <= 0) {
+      return;
+    }
+    const { out, way } = this;
+    const [bright, pale] = [ink(248, 248, 248), ink(192, 208, 240)];
+    // It drifts as it did when they went into it (`arenaDiveView.ts`), from the same place.
+    const sheet = this.kit.cloud;
+    const { width, height } = this.kit.screen;
+    const across = Math.round(ms / 4);
+    const down = Math.round(ms / 2);
+    const torn = Float32Array.from({ length: 256 }, (_, turn) => {
+      const angle = (turn / 256) * Math.PI * 2;
+      return 1 + 0.12 * Math.sin(angle * 5 + ms / 240) + 0.09 * Math.abs(Math.sin(angle * 8 - ms / 190));
+    });
+    // Whole till it begins to go, rim and all.
+    const hole = (1 - amount) * 2.2 - RIM;
+    for (let y = 0, at = 0; y < height; y += 1) {
+      const row = sheet ? ((y + down) % sheet.height) * sheet.width : 0;
+      for (let x = 0; x < width; x += 1, at += 1) {
+        const inside = out[at] * torn[way[at]] - hole;
+        if (inside >= RIM && sheet) {
+          inks[at] = sheet.inks[row + ((x + across) % sheet.width)];
+        } else if (inside >= 0) {
+          inks[at] = inside > 0.1 ? bright : pale;
+        }
+      }
     }
   }
 }

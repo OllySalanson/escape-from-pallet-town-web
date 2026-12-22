@@ -26,7 +26,7 @@ const picture = (colour: number, width = 16, height = 32): Inked => ({ width, he
 
 function rise(more: Partial<RiseKit> = {}): RisePainter {
   return new RisePainter({
-    screen: SCREEN, dark: false, greyed: 0, sky: 'day', cloud: picture(0xfff0f0f0, 64, 64), land: standLandUp(VALLEY, 6, 6, 48, 48, TILES),
+    screen: SCREEN, outOfTime: false, greyed: 0, sky: 'day', land: standLandUp(VALLEY, 6, 6, 48, 48, TILES),
     middle: { x: FOOT.x, y: FOOT.y - 8 }, you: { foot: FOOT, from: () => picture(YOU) }, partner: null, cap: null, kept: [], bag: picture(BAG, 10, 10), others: [], ...more,
   });
 }
@@ -44,9 +44,9 @@ describe('the rise', () => {
     // The flash and the shake of a lost fight, and the fade of a raid out of time and the black after it.
     expect(riseTimes(false).lasts).toBe(700);
     expect(riseTimes(true).lasts).toBe(1_000 + 400);
-    for (const dark of [true, false]) {
-      const { lasts, lifts, climbs, shuts } = riseTimes(dark);
-      expect(Math.max(lifts[1], climbs[1], shuts[1])).toBeLessThanOrEqual(lasts);
+    for (const outOfTime of [true, false]) {
+      const { lasts, lifts, climbs, darkens } = riseTimes(outOfTime);
+      expect(Math.max(lifts[1], climbs[1], darkens[1])).toBeLessThanOrEqual(lasts);
     }
   });
 
@@ -58,15 +58,17 @@ describe('the rise', () => {
     expect(count(painted(painter, riseTimes(false).lifts[1]), YOU)).toBe(0);
   });
 
-  it('leaves the bag where they fell, as big as it is however high they are, and ends with the cloud all round it', () => {
-    const painter = rise();
-    const { lasts } = riseTimes(false);
-    const last = painted(painter, lasts);
-    const { x, y } = painter.fellAt(lasts);
-    expect(count(last, BAG)).toBe(10 * 10);
-    expect(last[Math.round(y - 4) * SCREEN.width + Math.round(x)]).toBe(BAG);
-    expect(last[0]).toBe(0xfff0f0f0);
-    expect(last[SCREEN.width * SCREEN.height - 1]).toBe(0xfff0f0f0);
+  it('leaves the bag where they fell, as big as it is however high they are, the one bright thing in a valley gone dark', () => {
+    for (const outOfTime of [true, false]) {
+      const painter = rise({ outOfTime });
+      const { lasts } = riseTimes(outOfTime);
+      const last = painted(painter, lasts);
+      const { x, y } = painter.fellAt(lasts);
+      expect(count(last, BAG)).toBe(10 * 10);
+      expect(last[Math.round(y - 4) * SCREEN.width + Math.round(x)]).toBe(BAG);
+      expect(count(last, PALE)).toBeGreaterThan(0);
+      expect(light(last[SCREEN.width * SCREEN.height - 1])).toBeLessThan(200);
+    }
   });
 
   it('has no light in it with nothing left behind', () => {
@@ -84,7 +86,7 @@ describe('the rise', () => {
 
   it('keeps the grey the last seconds left, and they go up out of it in their own colours', () => {
     const grey = (colour: number): boolean => Math.max(colour & 255, (colour >> 8) & 255, (colour >> 16) & 255) - Math.min(colour & 255, (colour >> 8) & 255, (colour >> 16) & 255) < 12;
-    const painter = rise({ dark: true, greyed: 15 });
+    const painter = rise({ outOfTime: true, greyed: 15 });
     const first = painted(painter, 0);
     const { x, y } = painter.fellAt(0);
     const row = Math.round(y - 8) * SCREEN.width;
@@ -92,16 +94,6 @@ describe('the rise', () => {
     expect(grey(first[row + Math.round(x) + 14])).toBe(false);
     expect(grey(first[row + Math.round(x) + KEEPS_ITS_COLOUR + 2])).toBe(true);
     expect(count(painted(painter, 500), YOU)).toBeGreaterThan(16 * 32);
-  });
-
-  it('goes dark for the clock, with the bag the one bright thing in it', () => {
-    const { lasts } = riseTimes(true);
-    const painter = rise({ dark: true });
-    const last = painted(painter, lasts);
-    const { x, y } = painter.fellAt(lasts);
-    expect(light(last[SCREEN.width * SCREEN.height - 1])).toBeLessThan(200);
-    expect(last[Math.round(y - 4) * SCREEN.width + Math.round(x)]).toBe(BAG);
-    expect(count(last, PALE)).toBeGreaterThan(0);
   });
 });
 

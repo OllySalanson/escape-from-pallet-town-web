@@ -17157,7 +17157,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
             goesUp: (leaves) => {
               // The grey of the last seconds is painted by it from here, so they go up out of it in their own colours.
               this.colourDrain?.render(0, [], null);
-              return goUp(this, wayUp, { depth: ARRIVAL_CLOUD_DEPTH, left: lostHaul !== undefined, dark: true, kept: wipe.securedItems.map(({ itemId }) => itemIconName(itemId)), leaves });
+              return goUp(this, wayUp, { depth: ARRIVAL_CLOUD_DEPTH, left: lostHaul !== undefined, outOfTime: true, kept: wipe.securedItems.map(({ itemId }) => itemIconName(itemId)), leaves });
             },
           }
         : { delayMs: TIME_UP_FADE_MS + TIME_UP_BLACK_MS },

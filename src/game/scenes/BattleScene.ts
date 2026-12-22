@@ -6924,7 +6924,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.wayUp && !settledElsewhere && this.scene.manager.keys.extraction) {
       // Under the flash and the shake, in the time those always had to themselves.
       const kept = wipe.securedItems.map(({ itemId }) => itemIconName(itemId));
-      this.goingUp = goUp(this, this.wayUp, { depth: RISE_DEPTH, left: lostHaul !== undefined, dark: false, kept, leaves: () => this.scene.start('extraction', { report }) });
+      this.goingUp = goUp(this, this.wayUp, { depth: RISE_DEPTH, left: lostHaul !== undefined, outOfTime: false, kept, leaves: () => this.scene.start('extraction', { report }) });
       const hurried = (): void => this.goingUp?.hurry();
       this.input.on('pointerdown', hurried);
       this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {

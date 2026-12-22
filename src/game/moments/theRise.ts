@@ -6,20 +6,17 @@ import type { Inked } from './inks';
 import { LandPainter, cameraFor, eased, mapView, viewBetween, type LandCamera, type LandFigure, type LandView, type Screen, type Spot } from './landPaint';
 import type { StandingLand } from './landStanding';
 import type { Faller } from './theDive';
-import { TornCloud } from './tornCloud';
 
 /**
  * Losing: the dive (`theDive.ts`) run backwards. They are lifted off the ground
  * where they fell with their partner, whoever is safe on their cap and what THE
  * LOCKER kept, up past the view and away; and the bag they dropped is left behind,
- * shining in a valley getting smaller, till the cloud closes round it. It is the
- * bag the next look into the pit has hanging over the place, and the next dive
- * comes down past it (`bagLeftBehind.ts`), so they have seen where to go back to
- * (Olly's go-ahead of 22 Dec 2026, after the dive).
- *
- * Out of time, the valley is as grey as the last seconds left it (`feel/lastSeconds.ts`)
- * and goes black instead, and the bag is the last colour and the last light in it:
- * "fade to black if you don't make it" (the captain, 16 Dec 2026).
+ * the last light in a valley getting smaller and going dark: "fade to black if you
+ * don't make it" (the captain, 16 Dec 2026). It is the bag the next look into the
+ * pit has hanging over the place, and the next dive comes down past it
+ * (`bagLeftBehind.ts`), so they have seen where to go back to (Olly's go-ahead of
+ * 22 Dec 2026, after the dive). A raid whose last seconds had taken the colour out
+ * of the valley (`feel/lastSeconds.ts`) is left as grey as it was.
  *
  * It costs a loss nothing. Everything from the last blow to the next jump was
  * already right, and is as it was (a new player's best ten minutes, 22 Dec 2026):
@@ -37,23 +34,20 @@ export const THE_RISE = true;
 type Stretch = readonly [from: number, to: number];
 interface RiseTimes {
   readonly lasts: number;
-  /** When they go up past the view, when the view itself goes up, and when the cloud closes or the dark comes. */
+  /** When they go up past the view, when the view itself goes up, and when the dark comes. */
   readonly lifts: Stretch;
   readonly climbs: Stretch;
-  readonly shuts: Stretch;
+  readonly darkens: Stretch;
 }
 /** A lost fight always flashed and shook this long before its card, and a raid out of time always faded this long. */
-const FELL: RiseTimes = { lasts: 700, lifts: [70, 500], climbs: [40, 690], shuts: [330, 690] };
-const OUT_OF_TIME: RiseTimes = { lasts: 1_400, lifts: [80, 860], climbs: [100, 1_340], shuts: [620, 1_380] };
+const FELL: RiseTimes = { lasts: 700, lifts: [70, 480], climbs: [40, 690], darkens: [180, 620] };
+const OUT_OF_TIME: RiseTimes = { lasts: 1_400, lifts: [80, 860], climbs: [100, 1_340], darkens: [620, 1_380] };
 
-export const riseTimes = (dark: boolean): RiseTimes => (dark ? OUT_OF_TIME : FELL);
+export const riseTimes = (outOfTime: boolean): RiseTimes => (outOfTime ? OUT_OF_TIME : FELL);
 
-/** How much of the cloud is still open round the bag as it ends, of the half-height of the screen. */
-const LEFT_OPEN = 0.86;
-const WIDE_OPEN = 2.7;
 /** How far round where they fell the ground keeps its colour, in pixels of the map: what the raid itself kept round them. */
 export const KEEPS_ITS_COLOUR = 56;
-/** How dark the valley is as the clock's loss ends, in sixteenths. */
+/** How dark the valley is as it ends, in sixteenths. */
 const DARKEST = 13;
 const BLACK = ink(8, 8, 16);
 /** How many times their own size somebody is as they go by the view. */
@@ -73,12 +67,11 @@ export function riseCamera(t: number, middle: Spot, fell: Spot, screen: Screen):
 export interface RiseKit {
   readonly screen: Screen;
   /** Lost to the clock rather than in a fight. */
-  readonly dark: boolean;
+  readonly outOfTime: boolean;
   /** How much of the valley's colour had gone by then, in sixteenths. */
   readonly greyed: number;
   readonly land: StandingLand;
   readonly sky: WindowLight;
-  readonly cloud: Inked | null;
   /** The point of the map in the middle of the raid's own screen. */
   readonly middle: Spot;
   readonly you: Faller;
@@ -94,12 +87,10 @@ export interface RiseKit {
 export class RisePainter {
   private readonly kit: RiseKit;
   private readonly painter: LandPainter;
-  private readonly cloud: TornCloud | null;
 
   public constructor(kit: RiseKit) {
     this.kit = kit;
     this.painter = new LandPainter(kit.screen, kit.land, kit.sky);
-    this.cloud = kit.dark ? null : new TornCloud(kit.screen, kit.cloud, this.fellAt(riseTimes(false).lasts));
   }
 
   /** Where on the screen they fell, this far in: where the bag is. */
@@ -109,20 +100,15 @@ export class RisePainter {
   }
 
   public paint(inks: Uint32Array, ms: number): void {
-    const { painter, cloud } = this;
-    const { dark, greyed, you, partner, cap, bag, others } = this.kit;
-    const { lifts, shuts } = riseTimes(dark);
+    const { painter } = this;
+    const { outOfTime, greyed, you, partner, cap, bag, others } = this.kit;
+    const { lifts, darkens } = riseTimes(outOfTime);
     painter.paint(inks, this.camera(ms), others);
-    const shut = eased(ms, ...shuts);
     const fell = this.fellAt(ms);
     if (greyed > 0) {
       painter.drain(greyed, { x: fell.x, y: fell.y - 8 * fell.scale, radius: KEEPS_ITS_COLOUR * fell.scale });
     }
-    if (dark) {
-      painter.wash(BLACK, Math.round(DARKEST * shut));
-    } else if (shut > 0) {
-      cloud?.paint(inks, WIDE_OPEN + (LEFT_OPEN - WIDE_OPEN) * shut, ms);
-    }
+    painter.wash(BLACK, Math.round(DARKEST * eased(ms, ...darkens)));
     if (bag) {
       // It shines once they are off it.
       paintBag(painter, bag, { x: fell.x, y: fell.y + 1 - this.hop(ms) }, ms, eased(ms, lifts[0], lifts[1]));
@@ -134,8 +120,8 @@ export class RisePainter {
   }
 
   private camera(ms: number): LandCamera {
-    const { dark, middle, you, screen } = this.kit;
-    return riseCamera(eased(ms, ...riseTimes(dark).climbs), middle, you.foot, screen);
+    const { outOfTime, middle, you, screen } = this.kit;
+    return riseCamera(eased(ms, ...riseTimes(outOfTime).climbs), middle, you.foot, screen);
   }
 
   /** How far off the ground the bag is: it drops from them and bounces the once. */
@@ -147,8 +133,8 @@ export class RisePainter {
   /** Somebody going up from where they stood, past the view and out of it over the top. */
   private goesUp({ foot, from }: Faller, ms: number, aside: number, rides?: Faller['from'] | null): void {
     const { painter } = this;
-    const { dark, screen, kept } = this.kit;
-    const [starts, gone] = riseTimes(dark).lifts;
+    const { outOfTime, screen, kept } = this.kit;
+    const [starts, gone] = riseTimes(outOfTime).lifts;
     const t = unit((ms - starts) / (gone - starts));
     const at = painter.seen(this.camera(ms), foot);
     const turned = QUARTERS[Math.floor(Math.max(0, ms - starts) / TURNS_MS) % 4];
