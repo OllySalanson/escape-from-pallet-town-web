@@ -26,4 +26,4 @@ A test-mode build of `main` and one of this change, walked with real keys a step
     node tools/playtest/planetTug.mjs <build url> <out> --seed=1 --level=20 [--phone=portrait|small]
     node tools/playtest/planetTug.mjs <build url> <out> --seed=1 --level=20 --before
 
-`--way=fight|leave|reload` plays the other ways it can go, and `--live` lets them go at real speed. The sack is drawn by `scripts/draw-planet-tug.mjs`.
+`--way=fight|lose|leave|reload|late` plays the other ways it can go, and `--live` lets them go at real speed. The sack is drawn by `scripts/draw-planet-tug.mjs`.
