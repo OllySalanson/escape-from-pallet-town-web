@@ -3,7 +3,7 @@
 // the pair of them leaving orbit (`planetLaunch.ts`).
 //
 //   TZ=Asia/Tokyo node tools/playtest/planetStandoff.mjs <pixels build url> <out dir>
-//        [--mission=4] [--way=fight|lose|round|speak|reload] [--seed=7] [--level=5]
+//        [--mission=4] [--way=fight|lose|round|speak|reload|late] [--seed=7] [--level=5]
 //        [--window=1280x720 | --phone=portrait|small] [--at=0,200,...] [--before] [--logic]
 //
 // The raid is walked round whatever stands in the way, on paused and stepped
@@ -13,7 +13,9 @@
 // went. `round` goes behind their backs and takes the thing: they must run and
 // not fight. `speak` walks up from the side and talks, says NOT NOW, and is let
 // go. `reload` closes the page in the middle of the pair going up and opens it
-// again: the raid must come back beaten, with nobody going up twice. `--before`
+// again: the raid must come back beaten, with nobody going up twice. `late` has
+// the clock run out while they talk: the fight goes on and the thing can still
+// be had. `--before`
 // is for a build without them: the same walk, a picture six tiles off. `--seed`
 // lays the same raid every time. `--logic` takes no pictures and draws nothing in
 // colour, for asking only whether it works, on any test-mode build.
@@ -27,7 +29,7 @@ const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const [url, out = 'planet-standoff'] = args.filter((arg) => !arg.startsWith('--'));
 if (!url) {
-  console.error('usage: planetStandoff.mjs <pixels build url> <out dir> [--mission=4] [--way=fight|lose|round|speak|reload] [--seed=7] [--level=5] [--window=WxH | --phone=portrait|small] [--at=0,200,...] [--before]');
+  console.error('usage: planetStandoff.mjs <pixels build url> <out dir> [--mission=4] [--way=fight|lose|round|speak|reload|late] [--seed=7] [--level=5] [--window=WxH | --phone=portrait|small] [--at=0,200,...] [--before]');
   process.exit(2);
 }
 const mission = Number(option('mission') ?? '4');
@@ -152,11 +154,10 @@ try {
   /** Fights with the first move, or until nothing is left standing, reading everything on the way. */
   const fight = async (lose, theirs = true) => {
     await hold(null);
-    await until(`${sceneIs('battle')} && ${GAME}.scene.getScene('battle').state`, 'the fight');
+    await until(`${sceneIs('battle')} && Boolean(${GAME}.scene.getScene('battle').state)`, 'the fight');
     await wait(900);
     if (theirs) await shoot('fight-1-challenge');
     else console.log('somebody else on the way fights the player');
-    if (lose) await battle('b.party.pokemon.forEach((each, i) => { each.currentHp = i === 0 ? 1 : 0; }) ?? true');
     let said = '';
     let beaten = false;
     let shown = !theirs;
@@ -175,7 +176,8 @@ try {
         await wait(900);
         await shoot('fight-3-beaten');
       }
-      if (lose && now.mode === 'main') await battle('b.party.pokemon.forEach((each) => { each.currentHp = Math.min(each.currentHp, 1); }) ?? true');
+      // One HP left, and a MEOWTH there is no getting through, until it is over.
+      if (lose && now.mode === 'main') await battle('(b.state = { ...b.state, player: { ...b.state.player, currentHp: Math.min(1, b.state.player.currentHp) }, enemy: { ...b.state.enemy, currentHp: b.state.enemy.pokemon.maxHp } }) && true');
       await press('Space');
       await wait(110);
     }
@@ -207,6 +209,7 @@ try {
     const elbows = pair.stands.flatMap(({ x, y }) => [{ x: x + dy, y: y + dx }, { x: x - dy, y: y - dx }, { x: x - dx, y: y - dy }]);
     const open = await world(`${JSON.stringify(elbows)}.filter((tile) => !b.isBlocked(tile))`);
     const to = way === 'round' ? goal : open[0];
+    if (way === 'speak') looks.push(`${goal.x},${goal.y}`);
     let now = await look(to, looks);
     let shown = false;
     for (let guard = 0; guard < 4000 && now.away !== 0; guard += 1) {
@@ -270,6 +273,7 @@ try {
         await shoot('seen');
         await wait(700);
         await shoot('walk-up');
+        if (way === 'late') await world('(b.runSession.manager.elapsedMsValue = b.runSession.manager.durationMs - 400) && true');
       }
       if (now.box) {
         await wait(700);
@@ -285,13 +289,17 @@ try {
       now = await look(infront);
     }
     if (!caught) throw new Error(`they never saw the player: ${JSON.stringify(now)}, ${JSON.stringify(await world('b.describeForTest?.()')).slice(0, 1500)}`);
+    if (way === 'late') {
+      const { clock, enraged } = await battle('({ clock: b.runSession.manager.snapshot().remainingMs, enraged: b.runSession.manager.isEnraged })');
+      console.log(`the fight began with ${Math.round(clock)}ms on the clock${enraged ? ', and the raid already out of time' : ''}`);
+    }
     await fight(way === 'lose');
     if (way === 'lose') {
       await wait(1500);
       await shoot('lost');
       console.log(`beaten by them, and on: ${await page.evaluate(`${GAME}.scene.getScenes(true).map((scene) => scene.sys.settings.key).join(', ')`)}`);
     } else {
-      await until(`${sceneIs('world')} && ${GAME}.scene.getScene('world').planetLaunch`, 'the pair going up');
+      await until(`${sceneIs('world')} && Boolean(${GAME}.scene.getScene('world').planetLaunch)`, 'the pair going up');
       let ms = 0;
       const from = (await look(goal)).clock;
       for (const mark of marks) {
