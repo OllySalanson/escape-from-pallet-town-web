@@ -145,6 +145,8 @@ const GAME_MUSIC: MusicOptions = {
 /** How long the music takes to go when it is told to: by a scene, and by the mute key or a page turned away from. */
 const MUSIC_STOP_S = 0.8;
 const MUSIC_HUSH_S = 0.2;
+/** Too quick to be heard going, and not so quick that it clicks. */
+const MUSIC_DEAD_S = 0.06;
 
 /** What a browser takes for a press, and so lets a page be heard after. */
 const FIRST_PRESSES = ['keydown', 'mousedown', 'pointerup', 'touchend', 'click'] as const;
@@ -382,9 +384,10 @@ export class AudioManager {
     await this.player?.prepare(tune, state);
   }
 
-  public stopTheme(): void {
+  /** Lets the music go; `dead` is stopped short, with only the room it was in ringing on. */
+  public stopTheme(dead = false): void {
     this.themeWanted = false;
-    this.hushMusic(MUSIC_STOP_S);
+    this.hushMusic(dead ? MUSIC_DEAD_S : MUSIC_STOP_S);
   }
 
   /** Sounds the theme that is wanted, if there is anybody to hear it. */
