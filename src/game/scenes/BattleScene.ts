@@ -6306,7 +6306,7 @@ export class BattleScene extends Phaser.Scene {
       };
       this.time.delayedCall(LUNGE_LANDS_MS, () => {
         if (cue?.at === 'impact') {
-          audioManager.play(big ? 'hitHeavy' : cue.name);
+          audioManager.play(big ? 'hitHeavy' : cue.name, { taken: targetRef?.side === 'player' });
         }
         // Only a blow that took HP shakes the screen and blinks its target:
         // Growl landing like a Tackle read as a hit that did no damage.

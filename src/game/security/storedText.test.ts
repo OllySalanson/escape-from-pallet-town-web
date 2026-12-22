@@ -166,6 +166,7 @@ const NOT_READ_AS_TEXT: Readonly<Record<string, string>> = {
   'escape-from-pallet-town.muted': "compared with 'true' (`AudioManager.ts`)",
   'escape-from-pallet-town.music-volume': 'kept only when it is a single step, read as a number (`musicVolume.ts`)',
   'escape-from-pallet-town.map-tooltips': "compared with 'on' (`mapTooltips.ts`)",
+  'escape-from-pallet-town.rumble': "compared with 'off' (`rumbleSetting.ts`)",
   'escape-from-pallet-town.play-counter.visitor': 'kept only when it is a UUID (`storedVisitorId`)',
   'escape-from-pallet-town.play-counter.tester': "compared with 'yes' and 'no' (`playCounter.ts`)",
   'escape-from-pallet-town.review.after': "compared with 'stats' (`takeSignInDestination`)",

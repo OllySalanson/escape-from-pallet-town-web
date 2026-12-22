@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { FULL_SCREEN_KEYS, fullScreenOffered, isFullScreen, toggleFullScreen } from '../display/fullScreen';
+import { rumbleOffered, rumbleWith } from '../feel/rumble';
 import { mapTooltipsOn, setMapTooltips } from '../settings/mapTooltips';
 import { LOUDEST_MUSIC } from '../settings/musicVolume';
-import { focusDirectionForKey } from '../ui/spatialFocus';
+import { rumbleOn, setRumble } from '../settings/rumbleSetting';
 import { KEY_GUIDE, type KeyGuideGroup } from '../input/keyGuide';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { escapeAttribute, pixelScreen, pixelWindow } from '../ui/pixelUi';
+import { focusDirectionForKey } from '../ui/spatialFocus';
 
 /** Which of the controls bar's two screens is open. */
 export type ControlsView = 'help' | 'settings';
@@ -52,6 +54,9 @@ export interface SettingsState {
   readonly mapTooltips: boolean;
   /** How loud the music is, 0 for off (`settings/musicVolume.ts`), or left out where there is no music to turn up. */
   readonly music?: number;
+  /** Whether what is in the player's hands buzzes (`settings/rumbleSetting.ts`), and whether there is anything here that can. */
+  readonly rumble?: boolean;
+  readonly rumbleOffered?: boolean;
 }
 
 /** A level as blocks to count rather than a number to read, and OFF as every other switch says it. */
@@ -79,6 +84,9 @@ export function settingsBody(state: SettingsState): string {
     state.music === undefined
       ? ''
       : row('data-music', '', 'Music', level(state.music, LOUDEST_MUSIC), state.music > 0, 'Only the music. The other sounds stay as they are.'),
+    state.rumbleOffered
+      ? row('data-rumble', '', 'Rumble', state.rumble ? 'ON' : 'OFF', state.rumble === true, state.rumble ? 'Stop the buzzing.' : 'Feel the hits and the landings.')
+      : '',
     row(
       'data-map-tooltips',
       '',
@@ -134,6 +142,8 @@ export class ControlsScene extends Phaser.Scene {
       fullScreenOffered: fullScreenOffered(document),
       mapTooltips: mapTooltipsOn(),
       ...(audioManager.musicOffered ? { music: audioManager.musicVolume } : {}),
+      rumble: rumbleOn(),
+      rumbleOffered: rumbleOffered(),
     };
   }
 
@@ -197,6 +207,12 @@ export class ControlsScene extends Phaser.Scene {
     } else if (target.hasAttribute('data-music')) {
       // A press has only one way to go, so past the loudest it comes round to OFF.
       this.setMusic(audioManager.musicVolume === LOUDEST_MUSIC ? 0 : audioManager.musicVolume + 1);
+    } else if (target.hasAttribute('data-rumble')) {
+      setRumble(!rumbleOn());
+      audioManager.play('select');
+      // Turned on, it says so in the hand.
+      rumbleWith('landClean');
+      this.render('[data-rumble]');
     } else if (target.hasAttribute('data-map-tooltips')) {
       setMapTooltips(!mapTooltipsOn());
       audioManager.play('select');
