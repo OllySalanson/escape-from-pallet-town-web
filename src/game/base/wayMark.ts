@@ -12,7 +12,7 @@ import { FLOOR_FURNITURE_DEPTH, HARBOUR_CLOUD_SPILL_DEPTH } from '../world/depth
  * box's small red arrow at the screen's edge, pointing the way to it; and
  * floor arrows up the hall's runner to the rail, a light running up them. The
  * runner's are there until the first raid has begun; the door's stays for a
- * newcomer's next two homecomings too (`showsTheWayToTheArena` in
+ * newcomer's first six missions (`showsTheWayToTheArena` in
  * `hub/firstRaid.ts`), and Oak's walks and Joy's floor put it on the spot
  * they lead to. It was a gold chevron stood over the spot, drawn at twice the
  * world's pixels, on a keeper's face or a thought; the captain said it "looks
@@ -40,16 +40,21 @@ const FLOOR_TEXTURE = 'way-mark-floor-arrow';
 const FLOOR_UNLIT_INKS: Inks = { W: [144, 152, 176], S: [112, 120, 144], D: [56, 64, 88] };
 const FLOOR_UNLIT_TEXTURE = 'way-mark-floor-arrow-unlit';
 
-/** The dialogue box's arrow, red, pointing up: the one at the screen's edge. */
+/**
+ * The dialogue box's arrow, red, pointing up: the one at the screen's edge. The
+ * white round it is what keeps it off FOSSIL AVENUE's red carpet and the flowers.
+ */
 const EDGE_ARROW: readonly string[] = [
-  '....D....',
-  '...DLD...',
-  '..DLRRD..',
-  '.DLRRRRD.',
-  'DLRRRRRRD',
-  'DDDDDDDDD',
+  '.....W.....',
+  '....WDW....',
+  '...WDLDW...',
+  '..WDLRRDW..',
+  '.WDLRRRRDW.',
+  'WDLRRRRRRDW',
+  'WDDDDDDDDDW',
+  'WWWWWWWWWWW',
 ];
-const EDGE_INKS: Inks = { R: [232, 64, 48], L: [248, 152, 128], D: [112, 24, 16] };
+const EDGE_INKS: Inks = { R: [232, 64, 48], L: [248, 152, 128], D: [112, 24, 16], W: [248, 248, 248] };
 const EDGE_TEXTURE = 'way-mark-edge-arrow';
 
 /** A picture of so few pixels, once a game. Canvas, so no art file stands behind so small a thing. */
@@ -83,10 +88,9 @@ export interface ScreenRect {
   readonly height: number;
 }
 
-/** How far inside the screen's edge the arrow there stands, and its hop: the dialogue box's, a pixel and back. */
+/** How far inside the screen's edge the middle of the arrow there stands, and never with less than `EDGE_GAP` of ground outside it. */
 const EDGE_CLEAR = 16;
-const HOP_PX = 1;
-const HOP_MS = 260;
+const EDGE_GAP = 4;
 /**
  * How much ground the edge arrow keeps between itself and a sign, caption or
  * plate it slides off. Slid to a pixel off the keys line's outline, it read as
@@ -99,21 +103,17 @@ const BLINK_MS = 700;
 const BLINK_SHOWN_MS = 480;
 
 /**
- * The edge arrow as it comes on: twice its size and bouncing, until it has been
- * up this long and the player has set off. Oak says they are free to explore
- * and goes, and for the first time there is nobody to follow: the newcomer
- * looked round for ten seconds with a red arrow nine pixels wide at the edge
- * of the screen (22 Dec 2026, finding 7; `docs/screens/arrow-calls/`). Once
- * they are on their way it is the small one it always was.
+ * The edge arrow is drawn this many times the size of everything round it, and
+ * bounces, for as long as it is up. It was nine pixels wide, and missed; then it
+ * was this for its first four seconds (`docs/screens/arrow-calls/`), and two new
+ * players on phones, who had looked away and back or wandered off, each had to
+ * hunt the screen for the small one it went back to (22 Dec 2026;
+ * `docs/screens/arrow-to-the-rail/`).
  */
-export const ARROW_CALLS_MS = 4000;
-const CALLING_SCALE = 2;
+const EDGE_SIZE = 2;
 /** Its bounce, in the arrow's own small pixels in from the edge, a step at a time: up fast, over the top, and down. */
 const BOUNCE_PX: readonly number[] = [0, 3, 5, 6, 6, 5, 3, 0, 0];
 const BOUNCE_STEP_MS = 60;
-
-/** Whether the edge arrow is still calling: up less than `ARROW_CALLS_MS`, or nobody has moved since it came. */
-export const arrowCalls = (shownMs: number, setOff: boolean): boolean => shownMs < ARROW_CALLS_MS || !setOff;
 
 /** Half of each arrow, standing pointing up: across it, and along the way it points. */
 const FLOOR_HALF = { across: Math.ceil(FLOOR_ARROW[0].length / 2), along: FLOOR_ARROW.length / 2 } as const;
@@ -154,15 +154,16 @@ export function wayMarkAt(
   still = false,
   edgeScale = 1,
   leaves: { readonly x: number; readonly y: number } | null = null,
-  calling = false,
 ): WayMarkPlace {
   if (isOnScreen(spot, view)) {
     return { on: 'floor', x: Math.round(spot.x), y: Math.round(spot.y), angle: ANGLE[face], shown: still || elapsedMs % BLINK_MS < BLINK_SHOWN_MS };
   }
   // The edge arrow drawn `size` times over takes that much more room, and hops that much further.
-  const size = edgeScale * (calling ? CALLING_SCALE : 1);
-  const hopPx = calling ? Math.max(...BOUNCE_PX) * edgeScale : HOP_PX * edgeScale;
-  const hop = still ? 0 : calling ? BOUNCE_PX[Math.floor(elapsedMs / BOUNCE_STEP_MS) % BOUNCE_PX.length] * edgeScale : Math.floor(elapsedMs / HOP_MS) % 2 === 0 ? 0 : hopPx;
+  const size = edgeScale * EDGE_SIZE;
+  const hopPx = Math.max(...BOUNCE_PX) * edgeScale;
+  const hop = still ? 0 : BOUNCE_PX[Math.floor(elapsedMs / BOUNCE_STEP_MS) % BOUNCE_PX.length] * edgeScale;
+  const inFromTheEdge = Math.max(EDGE_CLEAR, EDGE_HALF.short * size + EDGE_GAP);
+  const inFromTheCorner = Math.max(EDGE_CLEAR, EDGE_HALF.long * size + EDGE_GAP);
   const signs = keepOff.map((rect): ScreenRect => ({ ...rect, left: rect.left - view.left, top: rect.top - view.top }));
   // Where the walk to the spot leaves the screen, the arrow stands there and
   // points out of it (`whereTheWalkLeaves`); with no walk known, at the
@@ -187,21 +188,21 @@ export function wayMarkAt(
   const reach = EDGE_HALF.short * size + hopPx;
   const long = EDGE_HALF.long * size;
   if (across) {
-    const rest = west ? EDGE_CLEAR : view.width - EDGE_CLEAR;
-    const y = Math.round(Math.max(EDGE_CLEAR, Math.min(view.height - EDGE_CLEAR, beside.y - view.top)));
+    const rest = west ? inFromTheEdge : view.width - inFromTheEdge;
+    const y = Math.round(Math.max(inFromTheCorner, Math.min(view.height - inFromTheCorner, beside.y - view.top)));
     return {
       on: 'edge',
       x: west ? rest + hop : rest - hop,
-      y: slideClear(y, rest, long, reach, signs, 'top', view.height),
+      y: slideClear(y, rest, long, reach, signs, 'top', view.height, inFromTheCorner),
       angle: west ? ANGLE.left : ANGLE.right,
       scale: size,
     };
   }
-  const rest = north ? EDGE_CLEAR : view.height - EDGE_CLEAR;
-  const x = Math.round(Math.max(EDGE_CLEAR, Math.min(view.width - EDGE_CLEAR, beside.x - view.left)));
+  const rest = north ? inFromTheEdge : view.height - inFromTheEdge;
+  const x = Math.round(Math.max(inFromTheCorner, Math.min(view.width - inFromTheCorner, beside.x - view.left)));
   return {
     on: 'edge',
-    x: slideClear(x, rest, long, reach, signs, 'left', view.width),
+    x: slideClear(x, rest, long, reach, signs, 'left', view.width, inFromTheCorner),
     y: north ? rest + hop : rest - hop,
     angle: north ? ANGLE.up : ANGLE.down,
     scale: size,
@@ -260,7 +261,6 @@ export function wayMarkAtZoom(
   keepOff: readonly ScreenRect[] = [],
   still = false,
   leaves: { readonly x: number; readonly y: number } | null = null,
-  calling = false,
 ): WayMarkPlace {
   const scaled = (rect: ScreenRect): ScreenRect => ({ left: rect.left * zoom, top: rect.top * zoom, width: rect.width * zoom, height: rect.height * zoom });
   const at = wayMarkAt(
@@ -273,19 +273,19 @@ export function wayMarkAtZoom(
     still,
     edgeArrowScale(zoom),
     leaves && { x: leaves.x * zoom, y: leaves.y * zoom },
-    calling,
   );
   return at.on === 'floor' ? { ...at, x: Math.round(spot.x), y: Math.round(spot.y) } : at;
 }
 
-/** How many times over the edge arrow is drawn: the world's whole zoom, and never under once. */
+/** How many times over everything round the edge arrow is drawn: the world's whole zoom, and never under once. The arrow is `EDGE_SIZE` times that. */
 export const edgeArrowScale = (zoom: number): number => Math.max(1, Math.round(zoom));
 
 /**
  * Where along the screen's edge the arrow stands clear of every sign: where
  * it would be, or slid along the edge to the nearer side of whatever it would
  * cover, as long as that is still on the screen. `along` is the coordinate it
- * slides on, `out` the other; `axis` says which of a rect's sides is `along`.
+ * slides on, `out` the other; `axis` says which of a rect's sides is `along`,
+ * and `corner` how near the edge's ends it may come.
  */
 function slideClear(
   along: number,
@@ -295,6 +295,7 @@ function slideClear(
   signs: readonly ScreenRect[],
   axis: 'top' | 'left',
   room: number,
+  corner: number,
 ): number {
   const span = (rect: ScreenRect) =>
     axis === 'top'
@@ -316,7 +317,7 @@ function slideClear(
     return [Math.floor(sign.from - halfAlong - KEEP_OFF_GAP), Math.ceil(sign.to + halfAlong + KEEP_OFF_GAP)];
   });
   const fits = candidates
-    .filter((at) => at >= EDGE_CLEAR && at <= room - EDGE_CLEAR && !covers(at))
+    .filter((at) => at >= corner && at <= room - corner && !covers(at))
     .sort((a, b) => Math.abs(a - along) - Math.abs(b - along));
   return fits[0] ?? along;
 }
@@ -391,9 +392,6 @@ export class YardWayMark {
   private readonly keepOff: readonly ScreenRect[];
   private readonly floor: Phaser.GameObjects.Image;
   private readonly edge: Phaser.GameObjects.Image;
-  /** How long the edge arrow has been up, by the clock it is handed, and where the player stood as it came: null until it has. */
-  private came: { readonly atMs: number; readonly player: { readonly x: number; readonly y: number } } | null = null;
-  private setOff = false;
 
   public constructor(scene: Phaser.Scene, spot: GridPosition, face: Direction, tileSize: number, still: boolean, keepOff: readonly ScreenRect[] = []) {
     this.scene = scene;
@@ -439,25 +437,12 @@ export class YardWayMark {
       captions.length > 0 ? [...this.keepOff, ...captions] : this.keepOff,
       this.still,
       way && whereTheWalkLeaves(way, view, this.tileSize),
-      this.calls(elapsedMs, player),
     );
-    if (!hidden && at.on === 'edge') {
-      this.came ??= { atMs: elapsedMs, player: { x: player.x, y: player.y } };
-    }
     this.floor.setVisible(!hidden && at.on === 'floor' && at.shown);
     this.edge.setVisible(!hidden && at.on === 'edge');
     if (at.on === 'edge') {
       this.edge.setPosition(at.x, at.y).setAngle(at.angle).setScale(at.scale);
     }
-  }
-
-  /** Whether the edge arrow is still calling (`arrowCalls`): a tile walked, whichever way, is setting off. */
-  private calls(elapsedMs: number, player: { readonly x: number; readonly y: number }): boolean {
-    if (this.came === null) {
-      return true;
-    }
-    this.setOff ||= Math.abs(player.x - this.came.player.x) + Math.abs(player.y - this.came.player.y) >= this.tileSize;
-    return arrowCalls(elapsedMs - this.came.atMs, this.setOff);
   }
 
   public destroy(): void {

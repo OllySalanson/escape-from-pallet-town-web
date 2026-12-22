@@ -563,6 +563,10 @@ camera's scroll and zoom.
 `askedAtTheEdge.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small]` walks up to the gate with an EEVEE at base that has never
 been on a raid: "TAKE EEVEE" has to show them first on SAFE, and NOT NOW first AT HOME.
 
+`arrowToTheRail.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small] [--before]` is a new player who has lost a raid, with MISSION 3
+just said: it wanders to the fountain, waits ten seconds, and follows the arrow up FOSSIL AVENUE and into the hall, failing wherever none is up or
+the one at the screen's edge is under a fortieth of the picture across.
+
 `gateArrow.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small] [--balls=...]` takes each of Oak's three balls on a new game,
 reads everything out and then presses nothing: the arrow in the gate has to be lit straight ahead of them and `[SPACE] JUMP` drawn from every
 one, neither before BLUE has gone in, and walking up has to look down.

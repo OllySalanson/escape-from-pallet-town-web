@@ -244,6 +244,7 @@ import { harbourWash, lightsAreOn } from '../base/harbourLight';
 import {
   CLOUD_BANK_COUNT,
   CLOUD_BANKS,
+  cloudBankIndex,
   cloudBankIndexAt,
   cloudBanksEarned,
   cloudBanksLifted,
@@ -255,7 +256,7 @@ import {
 } from '../base/harbourCloud';
 import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
 import { standingArt } from '../base/harbourCloudPaint';
-import { BANK_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionOfBank, missionOpen, missionTitle, missionWantedBy, withMissionsGiven, type BankMission } from '../base/bankMissions';
+import { BANK_MISSIONS, GUIDED_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionOfBank, missionOpen, missionTitle, missionWantedBy, withMissionsGiven, type BankMission } from '../base/bankMissions';
 import { bossFilmOwed, missionsDone, posterOn, postersAreUp, type WantedPoster } from '../base/wantedPosters';
 import { WantedPostersView } from '../base/wantedPostersView';
 import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp, type StampedMission } from '../base/missionStamp';
@@ -12655,12 +12656,14 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * Whether the runner's arrows are lit: all the way up it the first time, and
-   * the second as Oak leads them back to it, and in the gate from either side
+   * as Oak leads them back to it, and in the gate from either side
    * of it, which is where the left and the right ball are chosen from: a
    * newcomer who had just taken one stood there with no arrow and no words
-   * (a new phone player, 22 Dec 2026); and at any raid, the one in the
+   * (a new phone player, 22 Dec 2026); up the runner for anybody the yard's way
+   * mark brought to the door (`showsTheWayToTheArena`), once whoever has the
+   * mission has had their word; and at any raid, the one in the
    * gate for somebody stood a moment in front of it. Walking on through is
-   * looking down, so from the third raid that is the whole of what the gate has
+   * looking down, so for them that is the whole of what the gate has
    * to say. BLUE goes through it first, and then it is theirs.
    */
   private runnerShowsTheWay(): boolean {
@@ -12668,9 +12671,27 @@ export class BaseScene extends Phaser.Scene {
       return false;
     }
     const { raidProgress } = this.savedGame;
-    return isFirstRaid(raidProgress) || (this.ledToTheRail && showsTheWayToTheArena(raidProgress))
-      ? this.currentTile.x === ARENA_MAT.x || beforeTheGate(this.currentTile)
-      : this.stoodAtTheRail && beforeTheGate(this.currentTile);
+    const onTheRunner = this.currentTile.x === ARENA_MAT.x;
+    const atTheGate = beforeTheGate(this.currentTile);
+    const shown = showsTheWayToTheArena(raidProgress);
+    if (isFirstRaid(raidProgress) || (this.ledToTheRail && shown)) {
+      return onTheRunner || atTheGate;
+    }
+    return atTheGate ? this.stoodAtTheRail : onTheRunner && shown && !this.somebodyHasAWordFirst();
+  }
+
+  /**
+   * Whether whoever has the mission in hand is still to be spoken to before a
+   * raid is the next thing: with it told or its thing home, as at the shore
+   * (`theWayOnWhenFree`), but not for the first two, which are told on the way.
+   */
+  private somebodyHasAWordFirst(): boolean {
+    const mission = keeperAtTheShore(this.savedGame.raidProgress);
+    if (!mission) {
+      return false;
+    }
+    const told = this.missionTold(mission) || cloudBankIndex(mission.bank) < GUIDED_MISSIONS;
+    return keeperHasAWord(told, this.favourHere(mission.errand.giver)?.kind === 'thanks');
   }
 
   /**
