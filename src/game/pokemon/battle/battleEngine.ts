@@ -50,7 +50,7 @@ import {
   typeRefusesStatus,
 } from './status';
 import { getTypeEffectiveness } from './typeChart';
-import { chooseTrainerMove, type TrainerAi, type TrainerMoveChoice } from './trainerAi';
+import { chooseTrainerMove, isUselessMove, movesWorthATurn, type TrainerAi, type TrainerMoveChoice } from './trainerAi';
 import type { TrainerFrontPicId } from './trainerFrontPics';
 import { WEATHER_MOVE_TURNS, WeatherId, weatherChipDamage } from './weather';
 import {
@@ -183,6 +183,13 @@ export interface BattleCombatant {
    * does.
    */
   readonly seededBy: SlotRef | null;
+  /**
+   * The last move this Pokemon used since it came out, or null before its
+   * first: a foe never uses the same makes-you-worse move twice running
+   * (`movesWorthATurn` in `trainerAi.ts`). A turn lost to sleep or a flinch
+   * used no move and leaves this as it was.
+   */
+  readonly lastMove: MoveBase | null;
 }
 
 export interface PendingMove {
@@ -219,9 +226,9 @@ export interface TrainerBattle {
    */
   readonly unitCount?: number;
   /**
-   * How this trainer chooses its moves. Absent is at random from whatever it has
-   * PP for, which is every wild Pokemon, every hunter and every trainer this
-   * game shipped before its gyms; `gym` is FireRed's own trainer AI, as much of
+   * How this trainer chooses its moves. Absent is at random from whatever is
+   * worth a turn, which is every wild Pokemon, every hunter and every trainer
+   * this game shipped before its gyms; `gym` is FireRed's own trainer AI, as much of
    * it as a designed combo needs (`trainerAi.ts`).
    */
   readonly ai?: TrainerAi;
@@ -660,6 +667,7 @@ const toCombatant = (pokemon: Pokemon): BattleCombatant => ({
   flinching: false,
   pendingMove: null,
   seededBy: null,
+  lastMove: null,
 });
 
 /**
@@ -1007,21 +1015,25 @@ export const STRUGGLE_MOVE_INDEX = -1;
 export const mustStruggle = (combatant: BattleCombatant): boolean =>
   combatant.moves.length > 0 && combatant.moves.every((move) => move.pp <= 0);
 
-export const chooseEnemyMove = (combatant: BattleCombatant, random: RandomSource): number | null => {
-  const usableMoves = combatant.moves
-    .map((move, index) => ({ move, index }))
-    .filter(({ move }) => move.pp > 0);
-  if (usableMoves.length === 0) {
+/**
+ * The move a foe with no plan uses: one of those worth a turn, at random. Null
+ * when it has nothing left to pay for.
+ */
+export const chooseEnemyMove = (state: BattleState, ref: SlotRef, random: RandomSource): number | null => {
+  const worth = movesWorthATurn(state, ref);
+  if (worth.length === 0) {
     return null;
   }
-
-  return usableMoves[Math.floor(clampRandom(random()) * usableMoves.length)]?.index ?? null;
+  return worth[Math.floor(clampRandom(random()) * worth.length)] ?? null;
 };
 
 /**
  * What the enemy does this turn: a move it can pay for, Struggle when every move
  * it knows is spent, or nothing at all for a Pokemon that knows no move - which
  * no Pokemon in a real fight does, and which tests use to stand a target still.
+ *
+ * This is the one door every foe's move comes through, wild and trainer, and
+ * `movesWorthATurn` is asked behind it whichever way the foe chooses.
  */
 const enemyAction = (
   state: BattleState,
@@ -1033,16 +1045,20 @@ const enemyAction = (
   if (locked !== null) {
     return { moveIndex: locked };
   }
+  const struggling = mustStruggle(combatant) ? { moveIndex: STRUGGLE_MOVE_INDEX } : null;
   // A trainer that plays its combo chooses the move and the foe together; every
-  // other enemy chooses a move here and is aimed by `chooseTarget`, as always.
-  const chosen =
-    state.trainer?.ai === 'gym'
-      ? chooseTrainerMove(state, ref, random)
-      : (() => {
-          const moveIndex = chooseEnemyMove(combatant, random);
-          return moveIndex === null ? null : { moveIndex };
-        })();
-  return chosen ?? (mustStruggle(combatant) ? { moveIndex: STRUGGLE_MOVE_INDEX } : null);
+  // other enemy chooses a move here and then who it is for.
+  if (state.trainer?.ai === 'gym') {
+    return chooseTrainerMove(state, ref, random) ?? struggling;
+  }
+  const moveIndex = chooseEnemyMove(state, ref, random);
+  if (moveIndex === null) {
+    return struggling;
+  }
+  // Where there are two to aim at, it is for one the move does something to.
+  const move = combatant.moves[moveIndex].base;
+  const minded = engagedSlots(state, 'player').filter((foe) => !isUselessMove(state, ref, move, foe));
+  return { moveIndex, ...(minded.length > 0 ? { target: chooseTarget(minded, random) } : {}) };
 };
 
 /** The move an action names: a slot of the moveset, or Struggle. */
@@ -1175,7 +1191,7 @@ export const resolveTurn = (
     enemyActions.push({
       ref,
       moveIndex: action.moveIndex,
-      target: action.target ?? chooseTarget(state, 'player', random),
+      target: action.target ?? chooseTarget(engagedSlots(state, 'player'), random),
     });
   }
 
@@ -1296,12 +1312,7 @@ const turnSpeed = (state: BattleState, combatant: BattleCombatant): number => {
  * spends no randomness at all where there is only one of them - which is every
  * single battle in the game.
  */
-const chooseTarget = (
-  state: BattleState,
-  side: BattleSide,
-  random: RandomSource,
-): SlotRef | undefined => {
-  const candidates = engagedSlots(state, side);
+const chooseTarget = (candidates: readonly SlotRef[], random: RandomSource): SlotRef | undefined => {
   if (candidates.length <= 1) {
     return candidates[0];
   }
@@ -1458,7 +1469,7 @@ export const resolveEnemyTurn = (state: BattleState, random: RandomSource): Turn
     if (action === null) {
       continue;
     }
-    const target = action.target ?? chooseTarget(nextState, 'player', random);
+    const target = action.target ?? chooseTarget(engagedSlots(nextState, 'player'), random);
     const acted = applyMove(nextState, ref, action.moveIndex, random, target);
     const eaten = eatBerries(acted.state, 'after-move');
     nextState = eaten.state;
@@ -1715,6 +1726,7 @@ const applyMove = (
   const spentAttacker: BattleCombatant = {
     ...attackerAfterStatus,
     pendingMove: null,
+    lastMove: move.base,
     moves: releasingCharge
       ? attackerAfterStatus.moves
       : attackerAfterStatus.moves.map((known, index) =>

@@ -9,6 +9,7 @@ import {
   resolveTurn,
   slotsOf,
   unitAt,
+  type BattleEvent,
   type BattleState,
   type SlotRef,
   type TrainerBattle,
@@ -125,7 +126,12 @@ export interface TrainerBattleResult {
   readonly healthLeft: number;
   /** Potions drunk out of the pack, which is the other half of what a win cost. */
   readonly potionsUsed: number;
+  /** How many turns it took, a turn spent drinking counted. */
+  readonly turns: number;
 }
+
+/** Told of every turn as it is played: the fight as it stood, and what the turn said. */
+export type TurnWatcher = (before: BattleState, events: readonly BattleEvent[]) => void;
 
 /**
  * One whole trainer fight, played to the end. The engine sends the next enemy in.
@@ -147,8 +153,9 @@ export function playTrainerBattle(
   weather: WeatherId | null = null,
   potions = 0,
   plan?: PartyPlan,
+  onTurn?: TurnWatcher,
 ): TrainerBattleResult {
-  return playOut(party, trainer, seed, weather, potions, plan).result;
+  return playOut(party, trainer, seed, weather, potions, plan, onTurn).result;
 }
 
 /**
@@ -195,6 +202,7 @@ function playOut(
   weather: WeatherId | null,
   potions: number,
   plan?: PartyPlan,
+  onTurn?: TurnWatcher,
 ): {
   readonly result: TrainerBattleResult;
   readonly state: BattleState;
@@ -215,6 +223,7 @@ function playOut(
   const benched = (): readonly Pokemon[] => party.filter((pokemon) => !sentOut.has(pokemon));
   state = { ...state, playerParty: benched() };
   let left = potions;
+  let turns = 0;
   // A combatant owns its HP while it is out and this harness never writes it
   // back to the Pokemon, so the party's own `currentHp` is not the fight's:
   // whoever is out is read off the state, anyone who has been out and is not is
@@ -235,7 +244,7 @@ function playOut(
     return (standing + bench) / maximum;
   };
   const ended = (result: TrainerBattleResult) => ({ result, state, sentOut });
-  const lost = () => ended({ won: false, healthLeft: 0, potionsUsed: potions - left });
+  const lost = () => ended({ won: false, healthLeft: 0, potionsUsed: potions - left, turns });
   /** Whoever on the field most wants the Potion, if anybody is worth one. */
   const drinker = (): SlotRef | null => {
     let worst: SlotRef | null = null;
@@ -286,20 +295,23 @@ function playOut(
 
   for (let turn = 0; turn < 400 && state.outcome === 'active'; turn += 1) {
     const before = state;
+    let said: readonly BattleEvent[];
     const thirsty = left > 0 ? drinker() : null;
     if (thirsty) {
       const combatant = unitAt(state, thirsty)!;
       const max = combatant.pokemon.maxHp;
       left -= 1;
       state = healSlot(state, thirsty, Math.min(max, combatant.currentHp + POTION_HP));
-      state = resolveEnemyTurn(state, random).state;
+      ({ state, events: said } = resolveEnemyTurn(state, random));
     } else {
       const choices = engagedSlots(state, 'player').map((ref) => ({
         slot: ref.slot,
         ...(openingPlay(state, ref) ?? bestPlayFor(state, ref)),
       }));
-      state = resolveTurn(state, choices, random).state;
+      ({ state, events: said } = resolveTurn(state, choices, random));
     }
+    turns += 1;
+    onTurn?.(before, said);
     // Anybody who went down is replaced from the bench, slot by slot. The
     // battle is only lost once there is nobody for any empty slot.
     for (const ref of slotsOf(state, 'player')) {
@@ -324,7 +336,7 @@ function playOut(
     }
   }
   return state.outcome === 'victory'
-    ? ended({ won: true, healthLeft: healthLeft(), potionsUsed: potions - left })
+    ? ended({ won: true, healthLeft: healthLeft(), potionsUsed: potions - left, turns })
     : lost();
 }
 
