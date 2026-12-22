@@ -2464,7 +2464,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private takesTheirPlace(): void {
-    this.stayer = this.whoStays()?.takesTheirPlace(this, this.turning?.stands ?? 'level', prefersReducedMotion());
+    this.stayer = this.whoStays()?.takesTheirPlace(this, this.turning?.stands ?? 'level', prefersReducedMotion(), this.turning?.wasNearly ?? false);
   }
 
   /** Both of the Pokemon this far off the ground, by their origin: where each stands, and what moves it from there, is left alone. */

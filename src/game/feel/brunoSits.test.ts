@@ -57,6 +57,14 @@ describe('BRUNO, sitting', () => {
     expect(last(seen)).toMatchObject({ cell: CELLS.grins, stones: 1, hop: 0 });
   });
 
+  it('has the ground up already in a fight come back to after that', () => {
+    const bruno = new BrunoSitting('ahead', false, true);
+    expect(bruno.seen()).toMatchObject({ cell: CELLS.grins, stones: 1, hop: 0, glint: 0 });
+    expect(over(bruno, 1000).every(({ cell, stones }) => cell === CELLS.grins && stones === 1)).toBe(true);
+    // And one that had not got that far has not.
+    expect(new BrunoSitting('ahead').seen()).toMatchObject({ cell: CELLS.eye, stones: 0 });
+  });
+
   it('is off the ground himself at the last, and bows, and nothing after it has him up again', () => {
     const bruno = new BrunoSitting('level');
     bruno.struck();
