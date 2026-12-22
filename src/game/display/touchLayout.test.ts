@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MENU_MIN_WIDTH } from './menuStage';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH } from './stage';
-import { FINGERTIP, LEAST_SIDEWAYS_PAD_SCALE, MAX_PAD_SCALE, MIN_PAD_SCALE, OK_DIAMETER_SHARE, PAD, computeTouchLayout, type Rect } from './touchLayout';
+import { PANEL_GROW_MOST, battleDepth, rowButton } from '../scenes/battlePresentation';
+import { FINGERTIP, LEAST_SIDEWAYS_PAD_SCALE, LOW_STAGE_HEIGHT, MAX_PAD_SCALE, MIN_PAD_SCALE, OK_DIAMETER_SHARE, PAD, TRAY_ROWS, computeTouchLayout, type Rect } from './touchLayout';
 
 /** [css width, css height, devicePixelRatio] */
 const PHONES: readonly (readonly [number, number, number])[] = [
@@ -218,5 +219,51 @@ describe('laying a touch screen out round the pad', () => {
     const byWidth = (width - PAD.margin * 2) / (PAD.dpad + PAD.buttonsWidth + PAD.gap);
     expect(layout.padScale).toBeCloseTo(Math.min(1, byWidth), 6);
     expect(layout.stage.height).toBeGreaterThan(BASE_STAGE_HEIGHT);
+  });
+});
+
+/**
+ * The new-phone testers, 22 Dec 2026: at 375x667 a fight's move and ball
+ * buttons were 20 pixels tall, with a black gap under them where the raid's
+ * keys had stood. An iPhone with its browser's bars up is as short (390x664).
+ */
+describe('a fight on a short phone', () => {
+  const UPRIGHT = [
+    ...PHONES.filter(([width, height]) => height > width),
+    // Browsers with their bars up: Safari on an iPhone 14 and an SE, Chrome on two Androids.
+    [390, 664, 3],
+    [375, 553, 2],
+    [360, 592, 3],
+    [412, 732, 2.625],
+  ] as const;
+
+  it.each(UPRIGHT)('has buttons a fingertip can hit at %ix%i, and moves nothing under the thumbs', (width, height, ratio) => {
+    const raid = computeTouchLayout(width, height, ratio);
+    const fight = computeTouchLayout(width, height, ratio, undefined, 0);
+    const { grow } = battleDepth(fight.stage);
+    expect(rowButton(0, grow).height * fight.stage.zoom).toBeGreaterThanOrEqual(40);
+
+    expect(fight.dpad).toEqual(raid.dpad);
+    expect(fight.buttons).toEqual(raid.buttons);
+    expect(fight.system).toEqual(raid.system);
+    expect(fight.stage.zoom).toBe(raid.stage.zoom);
+    for (const control of [fight.dpad, fight.buttons, ...fight.trays]) {
+      expect(overlaps(control, fight.canvas), JSON.stringify(control)).toBe(false);
+      expect(overlaps(control, fight.menus), JSON.stringify(control)).toBe(false);
+    }
+  });
+
+  it('takes no more of the tray than its buttons need, and nothing where they had the room', () => {
+    expect(battleDepth({ width: 360, height: LOW_STAGE_HEIGHT }).grow).toBe(PANEL_GROW_MOST);
+    expect(battleDepth({ width: 360, height: LOW_STAGE_HEIGHT - 2 }).grow).toBeLessThan(PANEL_GROW_MOST);
+    expect(computeTouchLayout(375, 667, 2, undefined, 0).trayRows).toBe(1);
+    expect(computeTouchLayout(390, 844, 3, undefined, 0)).toEqual(computeTouchLayout(390, 844, 3));
+    // A raid's own keys want both rows, on any phone.
+    expect(computeTouchLayout(375, 667, 2).trayRows).toBe(TRAY_ROWS);
+  });
+
+  it('keeps the rows the party and the bag have keys for while they are up over it', () => {
+    expect(computeTouchLayout(375, 553, 2, undefined, 0).trayRows).toBe(0);
+    expect(computeTouchLayout(375, 553, 2, undefined, 1).trayRows).toBe(1);
   });
 });

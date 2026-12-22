@@ -1,7 +1,7 @@
 import type { PhoneFullScreen } from '../display/fullScreen';
 import { BACK_DIAMETER_SHARE, OK_DIAMETER_SHARE, TRAY_ROWS, type TouchLayout, type Rect } from '../display/touchLayout';
 import { sendKey, type KeyTarget } from '../input/syntheticKeys';
-import { asExtra, dimsTouchTray, hasTouchShortcuts, sameShortcuts, withMoment, type TouchShortcut } from '../input/touchShortcuts';
+import { asExtra, dimsTouchTray, givesUpTouchTray, hasTouchShortcuts, sameShortcuts, withMoment, type TouchShortcut } from '../input/touchShortcuts';
 import { helpLineKeys } from '../input/touchWords';
 import { screenKeyLines } from './menuWords';
 import { arrowRuns, bottomEdgeRuns, crossRuns, discRuns, iconRuns, outlineRuns, runsPath, topEdgeRuns, type PadIcon, type PixelRun } from './touchPadArt';
@@ -277,6 +277,18 @@ export function chipNeeds(chip: {
 export function rowsFor(count: number, columns: number): number {
   return Math.max(TRAY_ROWS, Math.ceil(count / Math.max(1, columns)));
 }
+
+/**
+ * The rows the screen up wants of an upright phone's tray: `rowsFor` its keys,
+ * or for a fight (`givesUpTouchTray`) only the rows it has a key to put in,
+ * which is none until the party or the bag is up over it.
+ */
+export function rowsWanted(scenes: readonly unknown[], keys: readonly TouchShortcut[], columns: number): number {
+  return scenes.some(givesUpTouchTray) ? Math.ceil(inSight(keys).length / Math.max(1, columns)) : rowsFor(keys.length, columns);
+}
+
+/** The keys that are drawn: one that is `away` only keeps its place. */
+const inSight = (keys: readonly TouchShortcut[]): readonly TouchShortcut[] => keys.filter((key) => !key.away);
 
 /**
  * How tall a key is drawn in a tray: as designed, or smaller where the keys
@@ -818,14 +830,19 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
     for (const chip of trays.querySelectorAll<HTMLElement>('.tp-chip')) {
       chip.classList.toggle('is-open', screenUp && chip.dataset.key === openedBy);
     }
-    if (!layout || (sameShortcuts(list, shown) && trays.querySelectorAll('.tp-chip:not(.is-spare)').length === list.length)) {
+    if (!layout) {
+      return;
+    }
+    // A tray short of its two rows keeps no places: only a key in sight stands in it.
+    const placed = layout.orientation === 'portrait' && layout.trayRows < TRAY_ROWS ? inSight(list) : list;
+    if (sameShortcuts(list, shown) && trays.querySelectorAll('.tp-chip:not(.is-spare)').length === placed.length) {
       return;
     }
     shown = list;
     // Upright, a screen naming more keys than two rows hold asks for the room
     // for another row (YOUR THINGS: OUT, LOCK and its pockets); the window is
     // laid out again round it and this drawn again into the new tray.
-    const rows = layout.orientation === 'portrait' ? rowsFor(list.length, layout.trayColumns) : TRAY_ROWS;
+    const rows = layout.orientation === 'portrait' ? rowsWanted(host.scenes(), list, layout.trayColumns) : TRAY_ROWS;
     if (rows !== wantedRows) {
       wantedRows = rows;
       for (const listener of [...rowListeners]) {
@@ -835,7 +852,7 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
         return;
       }
     }
-    const shared = shareKeys(list, layout.trays.length, layout.trayColumns);
+    const shared = shareKeys(placed, layout.trays.length, layout.trayColumns);
     const designedChip = Math.round(48 * Math.min(1, layout.padScale));
     [...trays.children].forEach((tray, index) => {
       const keys = shared[index] ?? [];
