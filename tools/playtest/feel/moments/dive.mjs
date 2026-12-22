@@ -20,7 +20,7 @@ export default async ({ page, GAME, deploy, press, film }) => {
     if (error.message !== AT_THE_EDGE) throw error;
   });
   if (Number(DIVES) > 0) {
-    await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); save.raidProgress.landings = { streak: 0, best: 0, dives: ${Number(DIVES)} }; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
+    await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); save.raidProgress.momentsSeen = { dive: ${Number(DIVES)} }; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   }
   // What standing the valley up costs, once, as the raid opens, and then each frame of the fall.
   await page.evaluate(`(() => {
@@ -32,5 +32,5 @@ export default async ({ page, GAME, deploy, press, film }) => {
   })()`);
   const [at, key] = PRESS.split(':');
   await film(Number(LASTS), { 300: 'Space', ...(key ? { [at]: key } : {}) });
-  console.log(await page.evaluate(`(() => { const { made, frames } = window.__dive; const sorted = [...frames].sort((a, b) => a - b); return 'stood up in ' + Math.round(made) + ' ms, ' + sorted.length + ' frames, middle ' + (sorted[sorted.length >> 1] ?? 0).toFixed(1) + ' ms, slowest ' + (sorted.at(-1) ?? 0).toFixed(1) + ' ms'; })()`));
+  console.log(await page.evaluate(`(() => { const { made, frames: [first, ...frames] } = window.__dive; const sorted = [...frames].sort((a, b) => a - b); return 'as the raid opens: stood up in ' + Math.round(made) + ' ms, first frame ' + Math.round(first ?? 0) + ' ms; then ' + sorted.length + ' frames, middle ' + (sorted[sorted.length >> 1] ?? 0).toFixed(1) + ' ms, slowest ' + (sorted.at(-1) ?? 0).toFixed(1) + ' ms'; })()`));
 };

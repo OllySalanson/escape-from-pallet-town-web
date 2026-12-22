@@ -2675,7 +2675,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const held = new SaveManager().load()?.raidProgress;
-    const wholeDive = (held?.landings?.dives ?? 0) < WHOLE_DIVES;
+    const wholeDive = (held?.momentsSeen?.dive ?? 0) < WHOLE_DIVES;
     const dive = this.openTheDive(wholeDive);
     const cloud = dive ? null : this.arrivalCloud();
     // Its shadow on the ground, closing in as it comes down.
@@ -2835,7 +2835,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       arrival.dust.destroy();
       arrival.ring.destroy();
       arrival.ringHint?.destroy();
-      this.settleLanding(clean, arrival.wholeDive);
+      this.settleLanding(clean);
+      if (arrival.wholeDive) {
+        new SaveManager().sawMoment('dive', WHOLE_DIVES);
+      }
       this.partner?.setDropHeight(0);
       this.cameras.main.setFollowOffset(0, 0);
       this.player.setY(arrival.restY);
@@ -2883,8 +2886,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /** Written down once the landing is over, and a clean one says so over their head while the raid gets going. */
-  private settleLanding(clean: boolean, wholeDive = false): void {
-    const streak = new SaveManager().recordLanding(clean, wholeDive);
+  private settleLanding(clean: boolean): void {
+    const streak = new SaveManager().recordLanding(clean);
     if (!clean) {
       return;
     }
