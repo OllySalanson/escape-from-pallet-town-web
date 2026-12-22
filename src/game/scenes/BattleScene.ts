@@ -4632,7 +4632,7 @@ export class BattleScene extends Phaser.Scene {
     const [away, { depth }] = [this.spriteTexture(ref.side, pokemon), sprite];
     const [seat, turned] = [this.seatedY(ref), seatedSpriteY(spot, 'enemy', dexId)];
     const [under, , , over] = BATTLE_PIC_COORDS[dexId] ?? [0, 0, 0, 0];
-    const room: Room = { fills: (spot.ground - 3) / ((sprite.height - under - over) * spot.scale), sky: battleCompositionOffset({ width: this.scale.width, height: this.scale.height }).y };
+    const room: Room = { fills: (spot.ground - 3) / ((sprite.height - under - over) * spot.scale), sky: battleCompositionOffset(this.screenSize).y };
     this.ballTrip(
       ref,
       lasts,
