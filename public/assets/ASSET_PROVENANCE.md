@@ -156,17 +156,19 @@ the typeface every battle line, HUD banner and field-guide heading is set in
   the old build's was 4. No attribution is required; the credit above is
   voluntary.
 
-### `battle/orange-kid-signs.otf` - the three signs Orange Kid lacks, and three figures of our own
+### `battle/orange-kid-signs.otf` - the three signs Orange Kid lacks, three figures and a letter of our own
 
 Orange Kid has no Pokedollar sign (U+20BD) and no female or male sign (U+2640,
 U+2642, in NIDORAN♀ and NIDORAN♂), and its 6 and 9 read as its 0 and its 3 as
-its 8, so this is a six-glyph OpenType face drawn here by
+its 8, and the games write POKéMON with a small é however the words round it are
+capitalised, so this is a seven-glyph OpenType face drawn here by
 `scripts/draw-orange-kid-signs.mjs` and joined to the Orange Kid family for those
 characters alone by `unicode-range` in `src/style.css`. The Pokedollar
 is Orange Kid's own P, cell for cell on its grid, with the stem moved in a cell
 and two bars through it; the female and male signs are its O's ring on the same
 grid, with a cross under it and an arrow out of it; the 3, the 6 and the 9 are
-drawn new on that grid, no wider than the ones they stand in for. The vertical
+drawn new on that grid, no wider than the ones they stand in for; and the capital
+É (U+C9) is drawn as Orange Kid's own small é. The vertical
 metrics, alignment zones and stem widths are copied from Orange Kid's tables;
 the file is written by hand in the script, so it is byte-stable and has no other
 source. It was `battle/pokedollar.ttf`, the Pokedollar alone, until 9 Dec 2026,
