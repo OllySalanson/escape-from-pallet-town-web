@@ -161,11 +161,9 @@ try {
   await readOut();
   if (!before) {
     // Asked again and answered YES on purpose: the question opens on NOT NOW, so Left, then the key.
+    // Words just put away do not come straight back to somebody still tapping (`input/pressedAgain.ts`).
+    await wait(2500);
     await press('Space');
-    await wait(400);
-    const heard = await base('b.dialogBox.visible');
-    expect('one press asks him again', heard, heard ? '' : JSON.stringify(await base(`Object.fromEntries(Object.entries(b).filter(([, value]) => value === true || typeof value === 'number').slice(0, 80))`)));
-    if (!heard) await press('Space');
     await until(`${GAME}.scene.getScene('base').dialogBox.visible`, 'Bill on the Potion again');
     await readOut();
     expect('his question opens on NOT NOW', (await base('b.boxQuestion?.prompt.selected')) === 1);
