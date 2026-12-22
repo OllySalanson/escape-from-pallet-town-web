@@ -1,5 +1,7 @@
 # The compass keeps to a mission's thing nearer than the hunter
 
+*Since 22 Dec 2026 it keeps to the thing however near the hunter is: [compass-keeps-the-thing](../compass-keeps-the-thing/).*
+
 Mission 6, BILL'S OLD AMBER, on a 390x844 phone. A newcomer runs from every wild fight in Tanglewood, and the patch's hunter hears the fights and comes after them. That is the moment in these pictures: the amber is 53 steps north-east, the hunter 74 steps off, and DEER GAP, the nearest way out, the other way.
 
 | | Before (main at 30bb03f27) | After |
