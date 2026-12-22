@@ -59,7 +59,7 @@ try {
     await press('Space');
     await until(`${sceneIs('base')} && ${base}.ready`, 'the base again');
   };
-  const hasBeenOut = `save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } }; save.raidProgress.benchRaids = 9; save.raidProgress.arenaIntroSeen = true;`;
+  const hasBeenOut = `save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } }; save.raidProgress.arenaIntroSeen = true;`;
 
   // Fault 11: the canvas follows the stage at 1x as it does at every other zoom.
   await gameWith(`(save) => { ${hasBeenOut} }`);
@@ -110,7 +110,7 @@ try {
   check('SPACE alone heals somebody with nobody left, and soon', (await healthNow()) > 0 && presses <= 4, `${presses} presses`);
 
   // Fault 8: a save from before the maps moved, with a team and no bench.
-  await gameWith(`(save) => { save.raidProgress.raidRecord = { 'route-1': { deployed: 20, extracted: 12, wiped: 8 } }; save.raidProgress.arenaIntroSeen = true; save.raidProgress.benchRaids = 9; delete save.raidProgress.lastBench; save.stash.pokemon.push({ id: 'pidgey-1', pokemon: { speciesId: 'pidgey', level: 8, currentHp: 9999, xp: 0, moves: [], pendingMoves: [], primaryStatus: null, heldItemId: null } }); }`);
+  await gameWith(`(save) => { save.raidProgress.raidRecord = { 'route-1': { deployed: 20, extracted: 12, wiped: 8 } }; save.raidProgress.arenaIntroSeen = true; delete save.raidProgress.lastBench; save.stash.pokemon.push({ id: 'pidgey-1', pokemon: { speciesId: 'pidgey', level: 8, currentHp: 9999, xp: 0, moves: [], pendingMoves: [], primaryStatus: null, heldItemId: null } }); }`);
   await wait(300);
   await shot('old-save-news');
   const news = await page.evaluate(`${base}.dialogBox.visible`);
@@ -122,7 +122,7 @@ try {
   check('somebody is coming, at the edge', await page.evaluate(`${edgeShows}.team.length > 0`));
 
   // Fault 13: the stamp over the pit says what it is.
-  await gameWith(`(save) => { ${hasBeenOut} save.raidProgress.benchRaids = 1; save.raidProgress.lastBench = ['squirtle-1', 'pidgey-1']; save.stash.pokemon.push({ id: 'pidgey-1', pokemon: { speciesId: 'pidgey', level: 8, currentHp: 9999, xp: 0, moves: [], pendingMoves: [], primaryStatus: null, heldItemId: null } }); }`);
+  await gameWith(`(save) => { ${hasBeenOut} save.raidProgress.lastBench = ['squirtle-1', 'pidgey-1']; save.stash.pokemon.push({ id: 'pidgey-1', pokemon: { speciesId: 'pidgey', level: 8, currentHp: 9999, xp: 0, moves: [], pendingMoves: [], primaryStatus: null, heldItemId: null } }); }`);
   await walkIntoBase(page, 'raid-arena', { press, until, wait });
   await openHallPanel(page, 'rim', { press, until, wait });
   await shot('edge-two');

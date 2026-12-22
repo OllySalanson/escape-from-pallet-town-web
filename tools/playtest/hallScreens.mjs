@@ -112,7 +112,6 @@ export async function standInTheHall(browser, { url, out, stage, size, faults, i
     for (const each of [...team, ...${JSON.stringify(home)}]) { save.stash.pokemon.push(each); save.stash.boxes?.[0]?.pokemonIds.push(each.id); }
     p.lastBench = [partner.id, ...team.map((each) => each.id)];
     p.benchKnown = p.lastBench;
-    p.benchRaids = raids;
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   await toTheStation();
   const press = async (x, y) => {

@@ -568,6 +568,18 @@ export const SOUND_EFFECTS = {
     // higher air coming in over it as the fall gathers.
     tones: [held(noise(420, 1.6, 0.05)), held(noise(1200, 1.35, 0.035, 0.25)), held(noise(2800, 0.95, 0.024, 0.65))],
   },
+  liftedAway: {
+    channel: 'hall',
+    moment: 'A raid lost: up off the ground and away from the valley, with what was dropped left shining in it (`moments/theRise.ts`)',
+    // The dive's own wind the other way: wide open as they go by, and closing as the valley gets small.
+    tones: [held(sweep(noise(2200, 1.1, 0.042), 380))],
+  },
+  leftShining: {
+    channel: 'world',
+    moment: 'A raid lost: the bag they dropped is a spark in the valley, and the next raid can go back for it (`moments/theRise.ts`)',
+    // The ride home's bell, higher and further off, and not come to rest: there is something still to do.
+    tones: [tri(988, 0.05, 0.05), tri(1480, 0.4, 0.046, 0.06)],
+  },
   planetLooms: {
     channel: 'hall',
     moment: "TEAM PLANET's ship comes down over the town in a film, or goes over a raid (`moments/shipOver.ts`)",
