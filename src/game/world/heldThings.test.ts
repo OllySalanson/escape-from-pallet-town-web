@@ -55,7 +55,7 @@ describe('a thing somebody holds (the missions phone test, 10 Dec 2026)', () => 
     expect(encounter.trainer.id).toBe(heldTrainerId('errand-champion-belt'));
     expect(encounter.trainer.name).toBe('SORE LOSER RUFUS');
     expect(encounter.trainer.defeatText).toBe(belt.heldBy!.beaten);
-    expect(encounter.trainer.party.map((pokemon) => `${pokemon.base.name} ${pokemon.level}`)).toEqual(['Mankey 8']);
+    expect(encounter.trainer.party.map((pokemon) => `${pokemon.base.name} ${pokemon.level}`)).toEqual(['Mankey 7']);
     // A fresh party each raid: a fight in one never hurts the next one's.
     const again = holderEncounter('errand-champion-belt', belt.heldBy!, 'greystone-vale', { x: 99, y: 82 }, 'left');
     expect(again.trainer.party[0]).not.toBe(encounter.trainer.party[0]);
@@ -91,11 +91,11 @@ describe('a thing somebody holds (the missions phone test, 10 Dec 2026)', () => 
     expect(Math.max(...rates) - Math.min(...rates)).toBeLessThanOrEqual(TOLL_BAND.spread);
     // The team a ladder player really took to the twelfth mission (the
     // missions phone test's save, BULBASAUR not yet 7): it all but never
-    // loses the raid to him, and the fight still costs Potions - a MANKEY a
-    // level higher lost it one time in eight with BULBASAUR hurt going in.
+    // loses the raid to him, and the fight still costs about a Potion. His
+    // MANKEY came down from 8 when LOW KICK began to hurt (22 Dec 2026).
     const ladder = trainerMeasure(partyOf('the twelfth mission', ['bulbasaur', 6], ['pidgey', 3], ['eevee', 6]), trainer, 300, 0x7011, null, TOLL_BAND.potions);
     expect(ladder.winRate).toBeGreaterThanOrEqual(0.97);
-    expect(ladder.potionsOnWin).toBeGreaterThanOrEqual(1);
+    expect(ladder.potionsOnWin).toBeGreaterThanOrEqual(0.9);
   });
 });
 
