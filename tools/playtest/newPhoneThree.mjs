@@ -139,7 +139,11 @@ try {
     w.rebuildMapInPlace(); return way; })()`);
   await sleep(400);
   await page.tap(way, 120);
-  await page.waitFor(`${WORLD}.describeForTest().search?.footer?.some((line) => line.includes('ALL'))`, { what: 'the search', timeoutMs: 30_000 });
+  await page.waitFor(`${WORLD}.describeForTest().search?.footer?.some((line) => line.includes('ALL'))`, { what: 'the search', timeoutMs: 30_000 }).catch(async (error) => {
+    await shot('no-search');
+    console.log(await page.evaluate(`JSON.stringify({ way: ${JSON.stringify(way)}, tile: ${WORLD}.currentTile, search: ${WORLD}.describeForTest().search ?? null, bag: ${WORLD}.runSession?.trainerBags?.['bag:new-phone'] ?? null, moment: ${WORLD}.describeForTest() })`));
+    throw error;
+  });
   await sleep(2500);
   await shot('bag-open');
   const held = await page.evaluate(`JSON.stringify(${WORLD}.describeForTest().search)`);

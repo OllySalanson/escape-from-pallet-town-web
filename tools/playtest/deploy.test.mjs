@@ -10,6 +10,7 @@
 // one it only changes when frames are stepped.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BANK_MISSIONS } from '../../src/game/base/bankMissions';
+import { firstGymDue } from '../../src/game/base/firstGym';
 import { harbourAwakeDue } from '../../src/game/base/harbourAwake';
 import { MISSION_LADDER, WHOLE_HARBOUR, startExplorerRun, walkIntoBase } from './deploy.mjs';
 
@@ -349,8 +350,10 @@ describe("the drivers' mission ladder", () => {
   // favourList's O opened nothing (22 Dec 2026).
   it('makes a harbour that is awake with its party over, and keeps what the save had heard', () => {
     const progress = (0, eval)(WHOLE_HARBOUR)({ errands: [], firstWordsHeard: ['lab'] });
-    expect(progress.firstWordsHeard).toEqual(['lab', 'harbourAwake']);
+    expect(progress.firstWordsHeard).toEqual(['lab', 'harbourAwake', 'firstGym']);
     expect(harbourAwakeDue(progress)).toBe(false);
+    // Nor is Oak's walk to the telescope still owed, which took baseRooms off up the hall.
+    expect(firstGymDue({ ...progress, defeatedBosses: [] })).toBe(false);
     expect(harbourAwakeDue({ ...progress, firstWordsHeard: ['lab'] })).toBe(true);
   });
 });

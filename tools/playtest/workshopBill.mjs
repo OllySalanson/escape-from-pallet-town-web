@@ -9,7 +9,7 @@
 // Attaches to a browser somebody else started, as this PC's WSL Chromium helper
 // starts one. A broken promise throws.
 import { attachBrowser, launchBrowser, sleep, PIXEL_WINDOW } from './browser.mjs';
-import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
+import { GAME, SAVE_KEY, WHOLE_HARBOUR, sceneIs } from './deploy.mjs';
 
 const [url, out] = process.argv.slice(2);
 const port = process.argv.find((arg) => arg.startsWith('--port='))?.slice(7);
@@ -143,6 +143,8 @@ try {
   await sleep(800);
 
   // --- Brock ---------------------------------------------------------------
+  // Every mission home: before the first of them OAK takes a player to THE RAID ARENA, and this walks to BROCK.
+  await editSave(`(save) => { save.raidProgress = ${WHOLE_HARBOUR}(save.raidProgress); }`);
   await editSave((save) => {
     save.stash.items['parts-crate'] = 4;
     save.stash.items['linen-roll'] = 4;
