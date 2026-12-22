@@ -25,7 +25,7 @@
 //                card that says so, and then the harbour it comes home to.
 // --walk-out     out of a room the walk ends in, once nothing more is said there.
 // --walk-up      up to the counter or the bench, left at the door of a room with nothing said.
-// --expect=T     fails unless a box says T, or film:<id> is shown, after the tab was closed
+// --expect=T     fails unless a box says T, film:<id> is shown or ribbon:<words> comes down, after the tab was closed
 //                (from the start, with no --close-at). Any number of them.
 // --expect-oak   fails unless Oak is standing beside the player as they land.
 //
@@ -282,6 +282,12 @@ async function playedFrom(storagePath, outDir) {
       await step(600);
       quietMs = 0;
       continue;
+    }
+    const ribbon = !now.scene && (await page.evaluate(`${BASE}.missionStamp?.says ?? null`));
+    if (ribbon && !met.includes(`ribbon:${ribbon}`)) {
+      met.push(`ribbon:${ribbon}`);
+      await step(300);
+      console.log(`ribbon:${ribbon}\n     ${await shoot('ribbon')}`);
     }
     const busy = await page.evaluate(BUSY);
     quietMs = busy ? 0 : quietMs + 200;

@@ -115,6 +115,10 @@ function comeBackTo(progress: Partial<RaidProgress>, holding: readonly ItemId[] 
       said.push(...lines);
       then?.();
     },
+    // Its ribbon again, for a mission in hand that nobody has a word to add to.
+    leaving: false,
+    missionStamp: null,
+    putTheRibbonUp: () => undefined,
     stampTheMission: (escort: { mission: (typeof BANK_MISSIONS)[number] }, then: () => void) => {
       stamped.push(escort.mission.errand.id);
       then();
@@ -457,5 +461,63 @@ describe('closed part way through', () => {
     opened!([1]);
     expect(saves.load()!.raidProgress.cloudLifted).toBe(2);
     expect(openTheCloud).toHaveBeenCalledWith(2);
+  });
+});
+
+// Five tabs closed with a mission in hand, five times alone, facing away, with no word of what it was (a veteran, 22 Dec 2026, finding 11).
+describe('CONTINUE with a mission in hand and nobody to walk them anywhere', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const inHand = (index: number): Partial<RaidProgress> => ({
+    cloudEarned: index,
+    cloudLifted: index,
+    homeLayout: [],
+    workshopShown: true,
+    filmsSeen: ['robbery', 'boss', 'turn'],
+    errands: [...done(index), { ...wanted(index), told: true }],
+  });
+  /** The ribbon asked for, and nothing drawn. */
+  const cameBackTo = (progress: Partial<RaidProgress>, fields: Record<string, unknown> = {}) => {
+    const up: { number: number; title: string; place?: string }[] = [];
+    const back = comeBackTo(progress, [], { putTheRibbonUp: (mission: (typeof up)[number]) => up.push(mission), ...fields });
+    return { ...back, up };
+  };
+
+  it("has the mission's ribbon come down with the place under it, and not a box to press", () => {
+    const bell = BANK_MISSIONS.findIndex(({ errand }) => errand.id === 'ships-bell');
+    const { scene, said, up } = cameBackTo(inHand(bell));
+
+    scene.walkOnInTheYard({ continued: true });
+
+    expect(up).toEqual([expect.objectContaining({ number: bell + 1, title: "THE SHIP'S BELL", place: 'GULL STRAND' })]);
+    expect(said).toEqual([]);
+    expect(scene.escort).toBeNull();
+  });
+
+  it('says where they fell instead, when the last raid lost it there', () => {
+    const bell = BANK_MISSIONS.findIndex(({ errand }) => errand.id === 'ships-bell');
+    const { errand } = BANK_MISSIONS[bell];
+    const lostHaul = { mapId: errand.mapId, position: { x: 5, y: 5 }, items: [{ itemId: errand.itemId, quantity: 1 }] } as unknown as RaidProgress['lostHaul'];
+    const { scene, up } = cameBackTo(inHand(bell));
+    Object.assign(scene.savedGame.raidProgress, { lostHaul });
+
+    scene.walkOnInTheYard({ continued: true });
+
+    expect(up[0]?.place).toBe('WHERE YOU FELL');
+  });
+
+  it('is not said to a player who only walked out of a room, nor over a box, nor where Oak comes himself', () => {
+    const walkedOut = cameBackTo(inHand(10));
+    walkedOut.scene.walkOnInTheYard({});
+    expect(walkedOut.up).toEqual([]);
+
+    const reading = cameBackTo(inHand(10), { dialogBox: { visible: true } });
+    reading.scene.walkOnInTheYard({ continued: true });
+    expect(reading.up).toEqual([]);
+
+    const unheard = cameBackTo({ ...inHand(10), errands: [...done(10), wanted(10)] });
+    unheard.scene.walkOnInTheYard({ continued: true });
+    expect(unheard.up).toEqual([]);
+    expect(unheard.scene.escort).not.toBeNull();
   });
 });

@@ -77,7 +77,9 @@ import {
   giftUntoldLines,
   harbourGiver,
   oakRemindsOf,
+  errandPlace,
   saidWhereItIs,
+  waitsWhereYouFell,
   thingHandedOver,
   withErrandAsked,
   type AskedErrand,
@@ -251,7 +253,7 @@ import { standingArt } from '../base/harbourCloudPaint';
 import { BANK_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionOfBank, missionOpen, missionTitle, missionWantedBy, withMissionsGiven, type BankMission } from '../base/bankMissions';
 import { bossFilmOwed, missionsDone, posterOn, postersAreUp, type WantedPoster } from '../base/wantedPosters';
 import { WantedPostersView } from '../base/wantedPostersView';
-import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp } from '../base/missionStamp';
+import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp, type StampedMission } from '../base/missionStamp';
 import { BoltholeDoor } from '../base/boltholeDoor';
 import { blueReadsTheRaid, oakSeesTheChase, pitPlaysTheRaidBack } from '../base/replayReading';
 import {
@@ -444,7 +446,7 @@ import { flashScreen } from '../ui/screenFlash';
 import { BREATH_LISTENS_AFTER_MS, betOf, breathTimes, railStamps, wordsUpAt, type AtRisk, type BreathTimes, type RailBet, type StakeThing } from '../base/heldBreath';
 import { STANDS_HEIGHT, STANDS_ORIGIN, STANDS_WIDTH } from '../base/arenaStands';
 import { ARENA_RIM, RUNNER_AT_THE_RAIL, fenceBeside, isAtRim, landingBelow, rimTileOver, type RimLanding } from '../base/arenaRim';
-import { whatOakOwes, whereHeGoesOnTo } from '../base/comingBack';
+import { missionToRemindOf, whatOakOwes, whereHeGoesOnTo } from '../base/comingBack';
 import { joyForTheFaintedPartner, type JoyFor } from '../base/faintedPartner';
 import { whereContinueOpens } from '../base/continueAtTheRail';
 import { atTheBallTaken, rivalStillToGoIn } from '../base/rivalGoesFirst';
@@ -2504,6 +2506,7 @@ export class BaseScene extends Phaser.Scene {
       // Closed on the box that said what came back for a thing: said now, and then the way on.
       this.tellTheGift(gift, () => {
         if (room) {
+          this.remindOfTheMission();
           return;
         }
         this.theEndIfItHasCome();
@@ -2576,6 +2579,10 @@ export class BaseScene extends Phaser.Scene {
     const doneHere = room?.id === BROCK_HOME ? !data.brocksShow : room?.id === JOY_HOME && data.said !== undefined;
     if (doneHere && oakWaitsOutside?.door === room?.id) {
       this.showTheWayOutToOak();
+    }
+    if (room && data.continued === true && gift.length === 0) {
+      // In the hall by the rail, where the first two missions' games are come back to (`base/continueAtTheRail.ts`).
+      this.remindOfTheMission();
     }
     if (!room) {
       // The square's cloud waits for Joy's healing while she is the one to see,
@@ -4840,6 +4847,10 @@ export class BaseScene extends Phaser.Scene {
   private oakIsAtTheirSide(): void {
     // The harbour's ending playing as they come back is its own moment, and says where he is waiting.
     const owes = this.visit || this.cheer ? null : whatOakOwes(this.savedGame, isPlaytestRun());
+    if (owes === null) {
+      this.remindOfTheMission();
+      return;
+    }
     if (owes === 'joy-at-the-shore') {
       this.walkToJoy(false, true, true);
       return;
@@ -4848,7 +4859,7 @@ export class BaseScene extends Phaser.Scene {
     const bank = owes === 'joys-counter' || owes === 'joys-door' ? 'center' : owes === 'house' ? 'bolthole' : this.shoreKeeper?.mission.bank;
     // The missions all done, the walk to the first gym carries the last of them.
     const mission = owes === 'first-gym' ? BANK_MISSIONS[BANK_MISSIONS.length - 1] : BANK_MISSIONS.find((each) => each.bank === bank);
-    if (owes === null || !at || !mission) {
+    if (!at || !mission) {
       return;
     }
     if (owes === 'own-want' && !hasHeard(this.savedGame.raidProgress.firstWordsHeard, 'freeToExplore')) {
@@ -6605,10 +6616,37 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     escort.phase = 'stamp';
+    this.putTheRibbonUp({ ...title, icon: itemIconName(escort.mission.errand.itemId) }, then);
+  }
+
+  /**
+   * A game come back to with a mission in hand and nobody to walk them
+   * anywhere: its ribbon comes down again, with where its thing is on a slip
+   * under it, and goes on its own. It holds nobody up: they can walk off under
+   * it. They came back alone, facing away, with no word of what they had been
+   * doing, five times out of five (the veteran of 22 Dec 2026, finding 11).
+   */
+  private remindOfTheMission(): void {
+    const { raidProgress } = this.savedGame;
+    const mission = this.visit || isPlaytestRun() ? null : missionToRemindOf(raidProgress);
+    const title = mission && missionTitle(mission.errand);
+    if (!mission || !title) {
+      return;
+    }
+    const place = waitsWhereYouFell(mission.errand, raidProgress) ? 'WHERE YOU FELL' : errandPlace(mission.errand);
+    // From out of the title's cloud, and never over something begun since.
+    this.time.delayedCall(this.still ? 0 : FILM_AFTER_LOADING_MS, () => {
+      if (!this.leaving && !this.dialogBox.visible && !this.escort && !this.missionStamp) {
+        this.putTheRibbonUp({ ...title, icon: itemIconName(mission.errand.itemId), place }, () => undefined);
+      }
+    });
+  }
+
+  private putTheRibbonUp(mission: StampedMission, then: () => void): void {
     this.missionStamp?.destroy();
     this.missionStamp = new MissionStamp(
       this,
-      { ...title, icon: itemIconName(escort.mission.errand.itemId) },
+      mission,
       () => {
         audioManager.play('missionGiven');
         if (!this.still) {
