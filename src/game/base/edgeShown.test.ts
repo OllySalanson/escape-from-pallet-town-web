@@ -209,9 +209,9 @@ describe('what is seen over the player\'s shoulder', () => {
   describe('the way in it opens on', () => {
     const home = (...ids: readonly string[]) => ids.map((id) => ({ id, status: 'completed' as const, found: 1, lossesHeard: 0 }));
     const out = (id: string) => ({ id, status: 'started' as const, found: 0, lossesHeard: 0 });
-    /** A save with OAK'S PARCEL in hand, home from the two missions before it: its two ways in. */
+    /** A save with OAK'S PARCEL in hand, home from the two missions before it: MILL SQUARE, and THE CROSSING it walked through on the second. */
     const parcel = (): Kit =>
-      kitOn({ ...raided(2), cloudEarned: 2, cloudLifted: 2, firstContractExtracted: true, errands: [...home('medicine-bag', 'bolthole-key'), out('oaks-parcel')] });
+      kitOn({ ...raided(2), cloudEarned: 2, cloudLifted: 2, firstContractExtracted: true, reachedInsertions: ['greystone-vale-stepping-stones'], errands: [...home('medicine-bag', 'bolthole-key'), out('oaks-parcel')] });
     /** How far the view draws each way in from the ribbon. */
     const fromTheRibbon = (kit: Kit) => {
       const { places, goal } = edgeShown(kit, VALE, NOON);
@@ -240,9 +240,11 @@ describe('what is seen over the player\'s shoulder', () => {
     });
 
     it('is the one they went by last with no mission out, and never one no longer offered', () => {
-      const kit = kitOn({ ...raided(30), cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT, firstContractExtracted: true });
+      const kit = kitOn({ ...raided(30), cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT, firstContractExtracted: true, reachedInsertions: ['greystone-vale-stepping-stones'] });
       expect(new RaidOutlook(kit.game, {}).missionAt(kit.flow.insertionId)).toBeUndefined();
-      const last = edgeWays(kit).at(-1)!.id;
+      const last = requireInsertion('greystone-vale-stepping-stones').id;
+      expect(edgeWays(kit).map(({ id }) => id)).toContain(last);
+      expect(last).not.toBe(kit.flow.insertionId);
       expect(landingToOpenOn(kit, { id: last, errandId: undefined })).toBe(last);
       expect(landingToOpenOn(kit, { id: 'viridian-forest', errandId: undefined })).toBe(kit.flow.insertionId);
       expect(landingToOpenOn(kit, null)).toBe(kit.flow.insertionId);
