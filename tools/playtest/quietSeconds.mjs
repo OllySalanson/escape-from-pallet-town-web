@@ -142,8 +142,14 @@ try {
   };
 
   // The camera rolls from the moment there is a valley to fall into: the deploy is back only once they are down.
-  const rolling = until(sceneIs('world'), 'the raid', 300_000).then(() => page.send('Page.startScreencast', { format: 'jpeg', quality: 70, everyNthFrame: 2 }));
-  await deploy(page, base, { press, click, until, wait: sleep, errands: ['medicine-bag'] });
+  const rolling = (async () => {
+    for (const end = Date.now() + 300_000; Date.now() < end; await sleep(100)) {
+      // The deploy loads the page again on its save: asked in the middle of that there is nobody to answer.
+      if (await page.evaluate(sceneIs('world')).catch(() => false)) return page.send('Page.startScreencast', { format: 'jpeg', quality: 70, everyNthFrame: 2 });
+    }
+    throw new Error('never saw the raid open');
+  })();
+  await deploy(page, base, { press, click, until, wait: sleep, missions: 0, errands: ['medicine-bag'] });
   await rolling;
   if (phone) await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
 
