@@ -1,21 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { EMBER, GROWL, Pokemon, experienceForLevel } from '../pokemon';
+import { Pokemon, experienceForLevel } from '../pokemon';
 import { CHARMANDER } from '../pokemon/species';
-import {
-  XP_BAR_WIDTH,
-  experienceBarFill,
-  experienceLine,
-  experienceProgress,
-  moveSlotNote,
-  moveSummary,
-} from './pokemonSummary';
+import { experienceLine, experienceProgress } from './pokemonSummary';
 
 /**
  * Every Pokemon in this file is a starter or a Pidgey, and FireRed puts all
  * four on the medium-slow curve - which is the curve a level is read on here.
  */
 const STARTER_CURVE = 'medium-slow' as const;
-
 
 describe('experience progress', () => {
   it('measures the level from its own start, not from zero', () => {
@@ -40,19 +32,9 @@ describe('experience progress', () => {
 
     expect(progress.intoLevel).toBe(0);
     expect(progress.fraction).toBe(0);
-    expect(experienceBarFill(progress)).toBe(0);
     expect(experienceLine(progress)).toBe(
       `${(experienceForLevel(9, STARTER_CURVE) - experienceForLevel(8, STARTER_CURVE)).toLocaleString('en-GB')} XP to Lv 9`,
     );
-  });
-
-  it('shows a pixel for any experience at all, and never more than the bar', () => {
-    const pokemon = new Pokemon(CHARMANDER, 8);
-    pokemon.experience = experienceForLevel(8, STARTER_CURVE) + 1;
-    expect(experienceBarFill(experienceProgress(pokemon))).toBe(1);
-
-    pokemon.experience = experienceForLevel(9, STARTER_CURVE) - 1;
-    expect(experienceBarFill(experienceProgress(pokemon))).toBe(XP_BAR_WIDTH);
   });
 
   /**
@@ -68,27 +50,5 @@ describe('experience progress', () => {
     expect(progress.atTopOfCurve).toBe(true);
     expect(progress.toNextLevel).toBe(0);
     expect(experienceLine(progress)).toBe('Fully grown.');
-    expect(experienceBarFill(progress)).toBe(XP_BAR_WIDTH);
-  });
-});
-
-describe('move summary', () => {
-  it('says the type, the category, the numbers and what the move is for', () => {
-    const summary = moveSummary({ base: EMBER, pp: 21 });
-
-    expect(summary.detail).toBe('FIRE · POWER 40 · ACCURACY 100 · PP 21/25');
-    expect(summary.description).toBe(EMBER.description);
-  });
-
-  /** A status move has no power, and a zero there reads as a broken number. */
-  it('names a status move as doing no damage rather than printing a zero', () => {
-    const summary = moveSummary({ base: GROWL, pp: 30 });
-
-    expect(summary.detail).toBe('NORMAL · NO DAMAGE · ACCURACY 100 · PP 30/30');
-    expect(summary.description).toBe(GROWL.description);
-  });
-
-  it('counts the slots so an empty one is visible', () => {
-    expect(moveSlotNote(3)).toBe('3 of 4 known');
   });
 });

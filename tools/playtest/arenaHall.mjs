@@ -12,8 +12,7 @@
 // over and looks down at it over the player's shoulder, ESC steps back, walking
 // on through the gate looks down again and TEAM opens off it and comes back
 // to it; SPACE goes over the edge, down through the cloud and lands in the raid;
-// a raid's ending comes home to the rim with the cloud lifting off what it
-// walked. `--tour` also stops at the compass points of the
+// a raid got out of comes home to the rim with nothing to be watched first. `--tour` also stops at the compass points of the
 // ring, `--port=` drives a browser already running, and `--still` asks for
 // reduced motion: no dive, and the fires hold still. Exit code 1 is anything not
 // where it should be.
@@ -195,7 +194,7 @@ try {
   // same tile: the bench is TEAM and the rack BAG. RESCUE beside
   // them is `rescue.mjs`'s.
   for (const [station, along, scene, heading, name] of [
-    ['bench', 3, 'team', 'Your team', '3-bench'],
+    ['bench', 3, 'team', 'Team', '3-bench'],
     ['rack', 1, 'things', 'Bag', '4-rack'],
   ]) {
     const tile = await front(station, along);
@@ -228,7 +227,7 @@ try {
   await step(300);
   await shot('6-rim');
   const hint = await base('b.momentLine');
-  expect(`the rim says where it is over (${hint})`, hint.startsWith('[SPACE] jump'));
+  expect(`the rim says where it is over (${hint})`, hint.startsWith('[SPACE] JUMP'));
 
   if (args.includes('--tour')) {
     for (const [name, x, y] of [['east', 59, 33], ['north', 35, 9], ['west', 11, 33]]) {
@@ -280,7 +279,7 @@ try {
   await shot('11-landed');
   expect('and lands on the way in', await page.evaluate(sceneIs('world')));
 
-  // Home again: back on the rim, with the cloud lifting off what the raid walked.
+  // Home again: back on the rim, and the hall is the player's at once.
   for (let guard = 0; guard < 4 && (await page.evaluate(`${GAME}.scene.getScene('world').dialogBox.visible`)); guard += 1) {
     await press('Space');
     await step(400);
@@ -296,18 +295,9 @@ try {
   await until(sceneIs('base'), 'home');
   expect('home is the hall, on the rim it left from', await base(`b.room?.id === 'raid-arena' && b.currentTile.x === ${mat.x} && b.currentTile.y === 53`));
   expect('the great doors stand open behind a raid come home', await base('b.hallDoors?.open === true'));
-  if (!still) {
-    expect('the cloud lifts off what the raid walked', await base('Boolean(b.fogLift)'));
-    await step(900);
-    await shot('12-fog-lifting');
-    await step(1100);
-    await shot('13-fog-lifted');
-  }
-  for (let guard = 0; guard < 40 && (await base('Boolean(b.fogLift)')); guard += 1) {
-    await step(200);
-  }
+  expect('and no cloud to be watched lifting after a way out', !(await base('Boolean(b.fogLift)')));
   await step(300);
-  await shot('14-home');
+  await shot('12-home');
 } finally {
   await browser.close();
 }

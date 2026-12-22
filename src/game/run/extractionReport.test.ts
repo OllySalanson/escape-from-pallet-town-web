@@ -197,11 +197,31 @@ describe('extraction report after a survived raid', () => {
     });
 
     // One Potion was drunk; the other and the crate went on the ground.
+    expect(report.handedOver).toBeUndefined();
     expect(report.spent).toEqual([{ itemId: 'potion', label: 'Potion', quantity: 1 }]);
     expect(report.dropped).toEqual([
       { itemId: 'parts-crate', label: 'Parts Crate', quantity: 1 },
       { itemId: 'potion', label: 'Potion', quantity: 1 },
     ]);
+  });
+
+  it('counts nothing a hunter was handed as used', () => {
+    const manager = startedRun({ party: [new Pokemon(BULBASAUR, 5)], items: [{ itemId: 'potion', quantity: 3 }] });
+    manager.registerHandedOver('potion');
+    manager.resolveEscape();
+
+    const report = buildExtractionReport({
+      outcome: 'ESCAPED',
+      snapshot: manager.snapshot(),
+      durationMs: RAID_DURATION_MS,
+      exitLabel: 'FERRY DOCK',
+      banked: { pokemon: [], items: [{ itemId: 'potion', quantity: 1 }] },
+      carriedOut: { potion: 1 },
+      saved: true,
+    });
+
+    expect(report.spent).toEqual([{ itemId: 'potion', label: 'Potion', quantity: 1 }]);
+    expect(report.handedOver).toEqual([{ itemId: 'potion', label: 'Potion', quantity: 1 }]);
   });
 
   /**

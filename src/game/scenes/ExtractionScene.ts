@@ -1268,7 +1268,7 @@ export class ExtractionScene extends Phaser.Scene {
   }
 
   private costFacts(): readonly string[] {
-    const spent = this.report.spent;
+    const { spent, handedOver = [] } = this.report;
     return [
       // An undefined spend means the losing screen could not see the bag, which
       // is not the same claim as "nothing was spent".
@@ -1279,6 +1279,7 @@ export class ExtractionScene extends Phaser.Scene {
       ...(this.report.dropped.length > 0
         ? [`Put down to make room: ${itemsSaid(this.report.dropped)}`]
         : []),
+      ...(handedOver.length > 0 ? [`Handed over: ${itemsSaid(handedOver)}`] : []),
       ...this.report.pressure,
     ];
   }
@@ -1686,7 +1687,7 @@ function escapeHtml(value: string): string {
 
 /**
  * What a Pokemon that did not level is short of, in the words the stash's
- * dossier says it in (`experienceLine`): "1 to go" left one what unsaid.
+ * TEAM says it in (`experienceLine`): "1 to go" left one what unsaid.
  */
 function shortOfNextLevel(entry: { readonly toLevel: number; readonly experienceToNextLevel: number }): string {
   return entry.experienceToNextLevel > 0
