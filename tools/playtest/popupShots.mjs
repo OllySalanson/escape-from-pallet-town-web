@@ -72,7 +72,7 @@ try {
     const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     Object.assign(save.raidProgress, { firstContractExtracted: true, completedContracts: ['recover-lost-field-kit'],
       firstWordsHeard: ['lab', 'loadout', 'check', 'center'],
-      errands: ['oaks-parcel', 'medicine-bag', 'brocks-crate', 'old-amber'].map((id) => ({ id, status: 'started', found: 0, lossesHeard: 0 })) });
+      errands: ['oaks-parcel', 'medicine-bag', 'brocks-crate', 'old-amber'].map((id) => ({ id, status: 'started', found: 0, lossesHeard: 0, told: true })) });
     const seed = save.stash.pokemon[0];
     const species = ['pidgey', 'rattata', 'caterpie', 'weedle', 'oddish', 'poliwag', 'spearow', 'pikachu', 'nidoran-m', 'mankey', 'growlithe', 'abra'];
     const extra = species.map((speciesId, i) => ({ id: 'seeded-' + i, pokemon: { ...seed.pokemon, speciesId, moves: ['Tackle'], level: 5 + (i % 12), xp: 120 + i * 60, currentHp: i % 5 === 0 ? 6 : 999 } }));

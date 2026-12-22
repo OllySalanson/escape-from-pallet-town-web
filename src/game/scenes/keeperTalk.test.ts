@@ -629,6 +629,8 @@ describe('at the rail', () => {
       },
       nobodyJumps: (line: string) => refused.push(line),
       keepTheBench: () => undefined,
+      // Nobody has anything still to ask for (`walkedPastTheKeeper.test.ts`).
+      whoComesFirst: () => null,
       // Looking down is learning SPACE at the rail (`railKeyHint.test.ts`).
       learnKey: (key: string) => learned.push(key),
     };

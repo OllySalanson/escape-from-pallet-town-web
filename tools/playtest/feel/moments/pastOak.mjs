@@ -87,7 +87,7 @@ export default async ({ page, GAME, press, until, wait, sceneIs, deploy, world, 
   await film(3000, { 0: 'Space' });
   for (let i = 0; i < 300 && !((await page.evaluate(sceneIs('world'))) && (await world('!w.arrival'))); i += 1) await roll();
   await film(3600);
-  console.log(`in the valley: ${JSON.stringify(await world(`({ laid: (w.runPlan?.errands ?? w.runPlan?.errandLoot ?? []).map?.((each) => each.itemId ?? each.id) ?? null, ribbon: w.missionStamp?.mission ?? null })`))}`);
+  console.log(`in the valley: ${JSON.stringify(await world(`({ laid: Object.values(w.runSession.plan.loot).flat().filter((each) => each.id.startsWith('errand-')).map((each) => each.itemId), sentFor: w.runSession.plan.guidedMission?.errandId ?? null })`))}`);
   console.log(asked?.told ? 'PASS: OAK had asked for it' : "FAIL: sent for OAK'S PARCEL, and OAK never asked");
   if (!asked?.told) process.exitCode = 1;
 };

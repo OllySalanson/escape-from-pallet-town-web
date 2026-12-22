@@ -2037,6 +2037,7 @@ export class BaseScene extends Phaser.Scene {
     this.targetTile = null;
     this.stepCarryMs = null;
     this.pushingAgainst = null;
+    this.nearestToThem = undefined;
     this.lookMs = 0;
     this.hintShown = '';
     this.hintPlate = null;
