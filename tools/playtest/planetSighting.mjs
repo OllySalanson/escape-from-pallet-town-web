@@ -13,8 +13,9 @@
 // stopped by it, or if the thing cannot be picked up afterwards. `--seed` lays
 // the same raid every time, so a before and an after are of the same place.
 // `--by` is mission 3's chase: the clock starts as they first run by with the
-// parcel, and the raid is then walked on to them over it and each time they run
-// by is said. `--landing` is which way in.
+// parcel, and the raid is then walked on to them over it, saying each time they
+// run by. With `--before` its pictures are of the same walk, ten steps in.
+// `--landing` is which way in.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
@@ -99,7 +100,7 @@ try {
         .map(([way, dx, dy]) => ({ way, tile: { x: at.x + dx, y: at.y + dy }, cost: field[at.y + dy]?.[at.x + dx] ?? -1 }))
         .filter((each) => each.cost >= 0 && !b.isBlocked(each.tile)).sort((p, q) => p.cost - q.cost);
       return { at: { x: at.x, y: at.y }, away: Math.hypot(at.x - ${goal.x}, at.y - ${goal.y}), way: ways[0]?.way ?? null,
-        box: b.dialogBox.visible ? b.dialogBox.shownText : null, there: Boolean(b.planet), seen: b.planet?.seen === true, by: b.planetPass?.view.seen === true, times: b.runSession.planetPassed?.length ?? 0,
+        box: b.dialogBox.visible ? b.dialogBox.shownText : null, there: Boolean(b.planet), seen: b.planet?.seen === true, by: b.planetPass?.view.seen === true, times: b.runSession.planetPassed?.length ?? 0, steps: b.runSession.stepsTaken ?? 0,
         clock: b.runSession.manager.snapshot().remainingMs }; })()`);
   const readOn = async () => {
     await hold(null);
@@ -112,7 +113,7 @@ try {
   };
   let now = await look();
   let shown = false;
-  for (let guard = 0; guard < 4000 && !(before ? now.away <= 6 : by ? now.by : now.seen); guard += 1) {
+  for (let guard = 0; guard < 4000 && !(before && by ? now.steps >= 10 : before ? now.away <= 6 : by ? now.by : now.seen); guard += 1) {
     if (now.fight) throw new Error('a fight began on the way: run it again');
     if (now.box) await readOn();
     else await hold(now.way);
@@ -141,7 +142,7 @@ try {
   await hold(null);
   console.log(`${Math.round(from - now.clock)}ms of the raid's clock over ${Math.round(ms)}ms, ${now.away.toFixed(1)} tiles off at the end${now.box ? `; the raid says: ${now.box}` : ''}`);
   // In less than this nobody has had time to walk up to it.
-  if (by) {
+  if (by && !before) {
     // On to them over it: every time they run by, how long for, and that they are still met at the end.
     let was = now;
     for (let guard = 0; guard < 6000 && !now.seen; guard += 1) {
