@@ -850,7 +850,7 @@ export const SOUND_EFFECTS = {
     channel: 'battle',
     moment: 'A Low Kick takes the legs from under somebody',
     // A foot scuffing along the ground, the knock of it on a shin, and a bump as they come down.
-    tones: [noise(900, 0.09, 0.06), saw(220, 0.04, 0.07, 0.06), sweep(sq(147, 0.1, 0.06, 0.09), 73), noise(500, 0.07, 0.06, 0.16)],
+    tones: [noise(900, 0.09, 0.06), saw(220, 0.04, 0.07, 0.06), sweep(sq(165, 0.1, 0.06, 0.09), 82), noise(500, 0.07, 0.06, 0.16)],
   },
   hitSpecial: {
     channel: 'battle',

@@ -51,9 +51,7 @@ export const MOVE_ART: Readonly<Record<MoveArtName, readonly (readonly string[])
   star: [star(7, 3), star(12, 5.5), star(13, 7, true)],
   chip: [['.y.', 'ywy', '.y.']],
   // A bare foot, toes first, side on: Low Kick's.
-  foot: [
-    ['..UUUUU......', '..UwttU......', '..UwttU......', '..UwttU......', '..UwtttUU....', '.UwtttttwUUU.', '.UtttttttttwU', '.UuttutttuttU', '..UUUUUUUUUU.'],
-  ],
+  foot: [['....UUUU.......', '...UtttuU......', '...UtttuU......', '...UtttuU......', '...UtttuUUU....', '..UttttttuuUUU.', '.UtttttttttwtwU', '.UttttttttttUtU', '.UuttuuutttuUuU', '..UUUUUUUUUUUU.']],
   needle: [['........ww.', '.....wwwpP.', '..wwwpppP..', 'wwpppPP....', '.PPPP......']],
   venom: [['..P..', '.PpP.', 'PpwpP', 'PpppP', '.PPP.']],
   gust: [['....wwwwww....', '..wwsssssww...', '.wss......ww..', 'ws..........w.', 's............s'], ['.....wwww.....', '...wwsssww....', '..ws.....sw...', '..s........w..', '............s.']],
