@@ -198,6 +198,8 @@ const CROWD_WIDTH = CROWD_SHIRTS.length * (CROWD_PERSON + CROWD_GAP) + 1;
 const CROWD_BOB_MS = 140;
 /** A cry's chip drops a pixel as it lands, and settles, so it arrives rather than appears. */
 const STANDS_LANDING_MS = 90;
+/** Time given to the clock, and its digits as they take it in: the compass's own green for the good way. */
+const GAINED_INK = COMPASS_INKS.out.head;
 /** The gap between a find's icon and its name on the chip. */
 const FOUND_ICON_GAP = 2;
 /** How long each way the pack shakes its head at a find it has no room for. */
@@ -211,6 +213,17 @@ export interface ScreenPoint {
 
 export interface RaidHudState {
   readonly clock: RaidClockView;
+  /**
+   * The clock being wound up to a longer raid (`ui/woundClock.ts`): what it is
+   * given, over the player's head and then in the air to it, and how it takes
+   * it. Null, or left out, when nothing is.
+   */
+  readonly clockWound?: {
+    readonly gained: boolean;
+    readonly swell: number;
+    /** Its words, "+2:30", the middle of their foot as they set off, and how much of the flight is done, 0 to 1. */
+    readonly gift: { readonly words: string; readonly from: ScreenPoint; readonly flown: number } | null;
+  } | null;
   /** Which way the raid is going, under the clock; null when there is nowhere to point. */
   readonly compass: CompassView | null;
   /** BLUE's starter by the clock, once he has said it comes at 0:00; null otherwise. */
@@ -308,6 +321,8 @@ export class RaidHud {
   private readonly raceText: Phaser.GameObjects.Text;
   private readonly standsText: Phaser.GameObjects.Text;
   private readonly foundText: Phaser.GameObjects.Text;
+  /** The time on its way into the clock; made the first time there is some. */
+  private giftText: Phaser.GameObjects.Text | undefined;
   /** What the compass is after, beside the dial; made the first time there is one to draw. */
   private compassPicture: Phaser.GameObjects.Image | undefined;
   /** BLUE's starter by the clock; made the first time there is one to show. */
@@ -389,7 +404,9 @@ export class RaidHud {
     // column there starts at the very top.
     const top: PixelWindowRect = { x: EDGE_MARGIN, y: EDGE_MARGIN - CHIP_GAP, width: 0, height: 0 };
 
-    const clockStyle = CLOCK_STYLES[state.clock.tone];
+    const wound = state.clockWound ?? null;
+    const plainStyle = CLOCK_STYLES[state.clock.tone];
+    const clockStyle = wound?.gained ? { ...plainStyle, ink: GAINED_INK } : plainStyle;
     const clockAlpha = state.clock.pulses
       ? 0.72 + (Math.sin(timeMs / 130) + 1) * 0.14
       : 1;
@@ -406,8 +423,11 @@ export class RaidHud {
         const reserved = Math.ceil(topRightCornerReserved() / unit);
         return { x, y: reserved > 0 ? reserved + CHIP_GAP : EDGE_MARGIN };
       },
+      0,
+      wound?.swell ?? 0,
     );
     this.corner.push(onScreen(clock, unit));
+    this.flyGift(wound?.gift ?? null, clock, unit);
 
     if (state.ace) {
       this.placeAce(instrument, state.ace, clock, timeMs, clockAlpha, state.aceArriving ?? null);
@@ -492,6 +512,27 @@ export class RaidHud {
     }
   }
 
+  /**
+   * The time a longer raid is given, over the player's head and then in the
+   * air to the clock's own digits, in the clock's letters at the clock's size,
+   * so it is a piece of the clock on its way home.
+   */
+  private flyGift(gift: { readonly words: string; readonly from: ScreenPoint; readonly flown: number } | null, clock: PixelWindowRect, unit: number): void {
+    if (!gift) {
+      this.giftText?.setVisible(false);
+      return;
+    }
+    this.giftText ??= this.createText(CLOCK_FONT_SIZE).setDepth(HUD_DEPTH + 3);
+    const text = this.giftText.setVisible(true).setColor(toCssColor(GAINED_INK)).setText([gift.words]).setScale(unit);
+    wearHalo(text, WINDOW_PAPER);
+    const width = Math.ceil(text.width) * unit;
+    const start = { x: Math.round(gift.from.x - width / 2), y: Math.round(gift.from.y - Math.ceil(text.height) * unit) };
+    // Its last digit over the clock's last digit.
+    const landed = { x: (clock.x + clock.width - TEXT_PADDING_X) * unit - width, y: (clock.y + TEXT_PADDING_Y) * unit };
+    const at = flightPoint(start, landed, gift.flown);
+    text.setPosition(at.x, at.y);
+  }
+
   private hideFoundPictures(): void {
     this.foundPicture?.setVisible(false);
     this.jarRoom?.setVisible(false);
@@ -531,6 +572,7 @@ export class RaidHud {
     for (const text of [this.clockText, this.placeText, this.weatherText, this.friendText, this.raceText, this.standsText, this.foundText]) {
       text.setVisible(false);
     }
+    this.giftText?.setVisible(false);
   }
 
   public destroy(): void {
@@ -544,6 +586,7 @@ export class RaidHud {
     this.raceText.destroy();
     this.standsText.destroy();
     this.foundText.destroy();
+    this.giftText?.destroy();
     this.foundPicture?.destroy();
     this.jarRoom?.destroy();
     this.jarFill?.destroy();
@@ -786,6 +829,8 @@ export class RaidHud {
     anchor: (width: number, height: number) => { readonly x: number; readonly y: number },
     /** Room kept on the chip's left for a picture drawn there (the stands' crowd). */
     picture = 0,
+    /** How far its paper stands out past its edge this moment (`thumpSwell`): its seat and its words stay where they are. */
+    swell = 0,
   ): PixelWindowRect {
     text.setVisible(true).setColor(toCssColor(style.ink)).setText([...lines]);
     // Sized by its words alone: an outline they are wearing is not their size.
@@ -806,13 +851,14 @@ export class RaidHud {
     // The paper and its line fade, so what stands behind reads whole; the words do not.
     const seenThrough = this.behind.some((thing) => overlaps(seen, thing));
     const alpha = seenThrough ? chipAlpha * SEEN_THROUGH_ALPHA : chipAlpha;
-    drawPixelWindow(graphics, rect, { fill: style.fill, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: seenThrough ? alpha : 1 });
+    const drawn = { x: rect.x - swell, y: rect.y - swell, width: rect.width + swell * 2, height: rect.height + swell * 2 };
+    drawPixelWindow(graphics, drawn, { fill: style.fill, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: seenThrough ? alpha : 1 });
     if (style.heavy) {
       graphics.fillStyle(WINDOW_BORDER, alpha);
-      graphics.fillRect(rect.x + 2, rect.y + 1, rect.width - 4, 1);
-      graphics.fillRect(rect.x + 2, rect.y + rect.height - 2, rect.width - 4, 1);
-      graphics.fillRect(rect.x + 1, rect.y + 2, 1, rect.height - 4);
-      graphics.fillRect(rect.x + rect.width - 2, rect.y + 2, 1, rect.height - 4);
+      graphics.fillRect(drawn.x + 2, drawn.y + 1, drawn.width - 4, 1);
+      graphics.fillRect(drawn.x + 2, drawn.y + drawn.height - 2, drawn.width - 4, 1);
+      graphics.fillRect(drawn.x + 1, drawn.y + 2, 1, drawn.height - 4);
+      graphics.fillRect(drawn.x + drawn.width - 2, drawn.y + 2, 1, drawn.height - 4);
     }
     // Their paper round the words while it fades, and the words back where
     // they stand without it: Phaser sets them in by half the outline's width.

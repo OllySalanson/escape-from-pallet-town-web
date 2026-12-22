@@ -42,9 +42,16 @@ describe('where Oak takes a player whose partner is fainted', () => {
   it('is nowhere while she would only turn them away until after the next raid', () => {
     const today = new Date(2026, 11, 22, 12);
     // Today's free heal had, and as much of the next raid spent as she will take.
-    const spent = { ...home({ cloudEarned: 1, cloudLifted: 1 }), freeHealDay: healDayOf(today), pendingRecoveryMs: MAX_PENDING_RECOVERY_MS };
+    const spentAfter = (deployed: number) => ({
+      ...home({ cloudEarned: 1, cloudLifted: 1, raidRecord: { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } } }),
+      freeHealDay: healDayOf(today),
+      pendingRecoveryMs: MAX_PENDING_RECOVERY_MS,
+    });
+    const spent = spentAfter(2);
     expect(joyForTheFaintedPartner(spent, false, today)).toBeNull();
     expect(joyForTheFaintedPartner(spent, true, today)).toBe('center');
     expect(joyForTheFaintedPartner({ ...spent, pendingRecoveryMs: 0 }, false, today)).toBe('center');
+    // Before the second raid she charges nothing (`hub/firstRaid.ts` `isOpeningRaid`), so she never turns them away.
+    expect(joyForTheFaintedPartner(spentAfter(1), false, today)).toBe('center');
   });
 });

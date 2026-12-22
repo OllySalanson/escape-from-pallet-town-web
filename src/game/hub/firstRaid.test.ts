@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_JUMP_ANSWERS, WAY_MARK_RAIDS, firstJumpPlates, goesStraightOver, isFirstRaid, isSecondRaid, kitWords, layKitPlates, showsTheWayToTheArena, yardWayMarkDoor, type KitMeasures } from './firstRaid';
+import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS } from '../run/raidClock';
+import { FIRST_JUMP_ANSWERS, WAY_MARK_RAIDS, clockGrownBy, firstJumpPlates, goesStraightOver, isFirstRaid, isSecondRaid, kitWords, layKitPlates, raidClockFor, showsTheWayToTheArena, yardWayMarkDoor, type KitMeasures } from './firstRaid';
 import { buildContractBoard } from './contractBoard';
 import { DEFAULT_RAID_PROGRESS } from '../save/SaveManager';
 
@@ -20,6 +21,26 @@ describe('the way into a first raid', () => {
     expect(isSecondRaid(begun(1))).toBe(true);
     expect(isSecondRaid(begun(2))).toBe(false);
     expect(isSecondRaid({ raidRecord: { 'greystone-vale': { deployed: 1 }, 'route-1': { deployed: 1 } } })).toBe(false);
+  });
+
+  it('runs on the short clock for two raids, and on the full one from the third', () => {
+    const begun = (deployed: number) => ({ raidRecord: { 'greystone-vale': { deployed } } });
+    expect([DEFAULT_RAID_PROGRESS, begun(1), begun(2), begun(9)].map(raidClockFor)).toEqual([
+      OPENING_RAID_DURATION_MS,
+      OPENING_RAID_DURATION_MS,
+      RAID_DURATION_MS,
+      RAID_DURATION_MS,
+    ]);
+    // A save from before raids were counted is past them.
+    expect(raidClockFor({ completedContracts: ['floodplain-kit'] })).toBe(RAID_DURATION_MS);
+  });
+
+  it('grows the clock in front of the player on the third raid alone, by what it really gained', () => {
+    const landed = (deployed: number) => ({ raidRecord: { 'greystone-vale': { deployed } } });
+    expect([1, 2, 3, 4].map((deployed) => clockGrownBy(landed(deployed), RAID_DURATION_MS))).toEqual([0, 0, 150_000, 0]);
+    // Joy's healing came off it first.
+    expect(clockGrownBy(landed(3), RAID_DURATION_MS - 30_000)).toBe(120_000);
+    expect(clockGrownBy(landed(3), 100_000)).toBe(0);
   });
 
   it('skips the card only when there is nothing on it to decide', () => {
