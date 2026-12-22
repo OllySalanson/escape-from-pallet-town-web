@@ -2124,7 +2124,7 @@ describe('SaveManager', () => {
     const paid = saves.buyTraderBerth();
     expect(paid).toMatchObject({ ok: true });
     // The receipt says what the row it was bought from says: squares, this raid.
-    expect(paid.message).toBe('Shelf paid. +2 safe squares in THE LOCKER, this raid.');
+    expect(paid.message).toBe('Shelf paid. +2 safe squares in RESCUE, this raid.');
     expect(saves.load()!.traderBerthPaid).toBe(true);
     expect(saves.load()!.stash.itemCount('money')).toBe(1_000 - 250);
 

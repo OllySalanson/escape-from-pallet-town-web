@@ -1158,7 +1158,7 @@ export class ExtractionScene extends Phaser.Scene {
     // KEPT SAFE - the partner and THE LOCKER - beside GONE FOR GOOD, never AT
     // STAKE over a stake already lost.
     return pixelWindow(
-      `<div class="px-list px-scroll" data-reads>${partnerRows}<h3 class="px-subheading">The locker</h3>${securedRows || `<p class="px-empty">${escapeHtml(report.securedEmptyText)}</p>`}${risked}<p class="px-wrap gamble-verdict">${escapeHtml(keepNamesWhole(report.gambleVerdict))}</p></div>`,
+      `<div class="px-list px-scroll" data-reads>${partnerRows}<h3 class="px-subheading">Rescue</h3>${securedRows || `<p class="px-empty">${escapeHtml(report.securedEmptyText)}</p>`}${risked}<p class="px-wrap gamble-verdict">${escapeHtml(keepNamesWhole(report.gambleVerdict))}</p></div>`,
       { className: 'extraction-gamble', heading: report.outcome === 'ESCAPED' ? 'At stake' : 'Kept safe' },
     );
   }

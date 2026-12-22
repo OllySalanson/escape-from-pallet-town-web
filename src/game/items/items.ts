@@ -426,7 +426,7 @@ export const ITEMS = {
     displayName: 'Parts Crate',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
-    description: 'Hinges, bolts and hasps. Brock builds the secure lockers out of them.',
+    description: 'Hinges, bolts and hasps. Brock builds RESCUE bigger out of them.',
     effect: { type: 'material' },
   },
   'lamp-oil': {
@@ -442,7 +442,7 @@ export const ITEMS = {
     displayName: 'Mooring Rope',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
-    description: 'Tarred rope off a ferry post. Brock guys the mast and lashes the second locker with it.',
+    description: 'Tarred rope off a ferry post. Brock guys the mast and makes RESCUE bigger with it.',
     effect: { type: 'material' },
   },
   'linen-roll': {
