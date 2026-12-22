@@ -1,8 +1,11 @@
 import Phaser from 'phaser';
+import type { PaintedCorner } from './RaidHud';
 
 const COLOUR_DRAIN = 'ColourDrain';
 /** The most circles of the picture that keep their colour: the player and three ways out. */
 const KEPT_CIRCLES = 4;
+/** The most papers beside the clock: its own, its words', BLUE's Pokémon's and what the compass is after. */
+const KEPT_PAPERS = 4;
 
 const FRAGMENT = `
 #define SHADER_NAME COLOUR_DRAIN_FS
@@ -10,7 +13,9 @@ precision mediump float;
 uniform sampler2D uMainSampler;
 uniform float uGone;
 uniform vec2 uSize;
-uniform vec4 uPlate;
+uniform vec4 uPapers[${KEPT_PAPERS}];
+uniform vec3 uDial;
+uniform float uUnit;
 uniform vec3 uKept[${KEPT_CIRCLES}];
 varying vec2 outTexCoord;
 void main() {
@@ -21,7 +26,12 @@ void main() {
     kept = max(kept, 1.0 - smoothstep(uKept[i].z * 0.5, uKept[i].z, distance(at, uKept[i].xy) + 0.01));
   }
   kept = floor(kept * 4.0 + 0.5) / 4.0;
-  if (at.x > uPlate.x && at.y > uPlate.y && at.x < uPlate.z && at.y < uPlate.w) kept = 1.0;
+  for (int i = 0; i < ${KEPT_PAPERS}; i += 1) {
+    vec2 edge = min(at - uPapers[i].xy, uPapers[i].zw - at);
+    if (min(edge.x, edge.y) > 0.0 && max(edge.x, edge.y) > uUnit) kept = 1.0;
+  }
+  vec2 cell = floor((at - uDial.xy) / uUnit);
+  if (uDial.z > 0.0 && distance(cell, vec2(uDial.z)) <= uDial.z + 0.5) kept = 1.0;
   float grey = dot(colour.rgb, vec3(0.299, 0.587, 0.114));
   gl_FragColor = vec4(mix(colour.rgb, vec3(grey), uGone * (1.0 - kept)), colour.a);
 }`;
@@ -33,17 +43,12 @@ export interface KeptCircle {
   readonly radius: number;
 }
 
-export interface KeptPlate {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
 interface DrainPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline {
   gone: number;
   size: readonly [number, number];
-  plate: readonly [number, number, number, number];
+  papers: number[];
+  dial: readonly [number, number, number];
+  unit: number;
   kept: number[];
 }
 
@@ -52,7 +57,9 @@ function drainPipelineClass(): new (game: Phaser.Game) => DrainPipeline {
   return class extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline implements DrainPipeline {
     public gone = 0;
     public size: readonly [number, number] = [1, 1];
-    public plate: readonly [number, number, number, number] = [0, 0, 0, 0];
+    public papers: number[] = [];
+    public dial: readonly [number, number, number] = [0, 0, -1];
+    public unit = 1;
     public kept: number[] = [];
 
     constructor(game: Phaser.Game) {
@@ -62,15 +69,19 @@ function drainPipelineClass(): new (game: Phaser.Game) => DrainPipeline {
     public onPreRender(): void {
       this.set1f('uGone', this.gone);
       this.set2f('uSize', this.size[0], this.size[1]);
-      this.set4f('uPlate', this.plate[0], this.plate[1], this.plate[2], this.plate[3]);
+      this.set4fv('uPapers', this.papers);
+      this.set3f('uDial', this.dial[0], this.dial[1], this.dial[2]);
+      this.set1f('uUnit', this.unit);
       this.set3fv('uKept', this.kept);
     }
   };
 }
 
 /**
- * Takes the colour out of everything a camera draws but a few circles and a
- * plate (`feel/lastSeconds.ts` says when, and how much). One pass over the
+ * Takes the colour out of everything a camera draws but a few circles, and the
+ * clock and what stands with it, each to its own edge: one box round them all left
+ * a bright piece of the map beside the compass (two new players, 22 Dec 2026).
+ * `feel/lastSeconds.ts` says when, and how much. One pass over the
  * picture at the game's own size, and none at all while nothing is gone.
  */
 export class ColourDrain {
@@ -82,7 +93,7 @@ export class ColourDrain {
     this.scene = scene;
   }
 
-  render(gone: number, kept: readonly KeptCircle[], plate: KeptPlate | null): void {
+  render(gone: number, kept: readonly KeptCircle[], corner: PaintedCorner | null): void {
     const camera = this.scene.cameras.main;
     const renderer = this.scene.game?.renderer;
     // The canvas renderer has no shaders: there the world keeps its colours.
@@ -111,7 +122,10 @@ export class ColourDrain {
     }
     pipeline.gone = gone;
     pipeline.size = [this.scene.scale.width, this.scene.scale.height];
-    pipeline.plate = plate ? [plate.x, plate.y, plate.x + plate.width, plate.y + plate.height] : [0, 0, 0, 0];
+    pipeline.papers = Array.from({ length: KEPT_PAPERS }, (_paper, index) => corner?.papers[index] ?? { x: 0, y: 0, width: 0, height: 0 }).flatMap(({ x, y, width, height }) => [x, y, x + width, y + height]);
+    pipeline.unit = corner?.unit ?? 1;
+    // The dial is a circle of its own pixels: its middle one, and as far from it as half its size.
+    pipeline.dial = corner?.dial ? [corner.dial.x, corner.dial.y, (corner.dial.width / corner.unit - 1) / 2] : [0, 0, -1];
     pipeline.kept = Array.from({ length: KEPT_CIRCLES }, (_circle, index) => kept[index] ?? { x: -9999, y: -9999, radius: 1 }).flatMap(({ x, y, radius }) => [x, y, radius]);
   }
 }

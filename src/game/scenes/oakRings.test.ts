@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { RunManager } from '../run';
 import { Pokemon, BULBASAUR } from '../pokemon';
 import { FIRST_CONTRACT } from '../objectives/contracts';
-import { OAK_RING_AFTER_STING_MS, OAK_RING_SHAKE_MS, type OakNews } from '../objectives/oakRings';
+import { OAK_RING_SHAKE_MS, type OakNews } from '../objectives/oakRings';
+import { HUNTER_WARNING_ARRIVAL_MS, HUNTER_WARNING_DISTANCE } from '../world/hunterWarning';
 import type * as OakWirelessModule from '../objectives/oakWireless';
 import type { TouchShortcut } from '../input/touchShortcuts';
 import { WorldScene } from './WorldScene';
@@ -76,13 +77,17 @@ interface Driven {
   runSession: { oak?: { calls: number; asked?: string; follows?: string; rang?: readonly OakNews[]; ringing?: OakNews } };
   wireless: unknown;
   time: { now: number };
+  packCameOutAtMs: number;
+  moment?: unknown;
+  hunterStepsAway: () => number | null;
+  hunterLostYou: () => boolean;
+  cutscene?: unknown;
 }
 
 /** The real scene mid-raid on a five-minute clock, with a pack that has or has not come out. */
-function raiding(pack: { cameOut: boolean } | undefined = { cameOut: false }): Driven & { readonly timers: { readonly delayMs: number; readonly run: () => void }[] } {
+function raiding(pack: { cameOut: boolean } | undefined = { cameOut: false }): Driven {
   const manager = new RunManager();
   manager.startRun({ party: [new Pokemon(BULBASAUR, 5)], items: [] }, { mapId: 'greystone-vale', durationMs: 300_000 });
-  const timers: { delayMs: number; run: () => void }[] = [];
   const scene = Object.create(WorldScene.prototype) as WorldScene;
   Object.assign(scene as object, {
     currentMap: { id: 'greystone-vale' },
@@ -90,15 +95,18 @@ function raiding(pack: { cameOut: boolean } | undefined = { cameOut: false }): D
     hunterPackHere: () => pack,
     hunterArrived: null,
     oakRangAtMs: Number.NEGATIVE_INFINITY,
-    time: { now: 5_000, delayedCall: (delayMs: number, run: () => void) => timers.push({ delayMs, run }) },
+    packCameOutAtMs: Number.NEGATIVE_INFINITY,
+    hunterState: { defeated: false },
+    hunterStepsAway: () => null,
+    hunterLostYou: () => false,
+    time: { now: 5_000 },
     dialogBox: { visible: false },
     momentLine: '',
     wirelessContext: () => ({ compassOut: false, mast: false }),
     showIdlePose: () => undefined,
     walkingTexture: () => 'player',
-    timers,
   });
-  return scene as unknown as Driven & { readonly timers: { readonly delayMs: number; readonly run: () => void }[] };
+  return scene as unknown as Driven;
 }
 
 const oakKey = (scene: Driven): TouchShortcut | undefined => scene.touchShortcuts().find((key) => key.code === 'KeyO');
@@ -109,34 +117,59 @@ describe('Oak rings (objectives/oakRings.ts)', () => {
     scene.listenForOakNews(240_000, []);
     expect(scene.runSession.oak).toBeUndefined();
     expect(oakKey(scene)?.ringing).toBeUndefined();
-    expect(scene.timers).toEqual([]);
   });
 
-  it("lights Oak's key at once when the hunters come out, and rings and shakes it after their own sting", () => {
+  it("lets the hunters come out first: no light and no ring until the screen's edge has done with its red", () => {
     const pack = { cameOut: false };
     const scene = raiding(pack);
     pack.cameOut = true;
+    scene.packCameOutAtMs = scene.time.now;
     scene.listenForOakNews(240_000, []);
+    scene.time.now += HUNTER_WARNING_ARRIVAL_MS - 1;
+    scene.listenForOakNews(238_300, []);
+    expect(scene.runSession.oak).toBeUndefined();
+    expect(oakKey(scene)?.ringing).toBeUndefined();
+    scene.time.now += 1;
+    scene.listenForOakNews(238_200, []);
     expect(scene.runSession.oak).toEqual({ calls: 0, rang: ['hunter'], ringing: 'hunter' });
-    expect(scene.timers.map((timer) => timer.delayMs)).toEqual([OAK_RING_AFTER_STING_MS]);
-    // Lit now; shaking only once the ring sounds, and for the length of it.
-    expect(oakKey(scene)?.ringing).toBe('lit');
-    scene.time.now += OAK_RING_AFTER_STING_MS;
+    // Lit, and shaking for the length of the ring.
     expect(oakKey(scene)?.ringing).toBe('ring');
     scene.time.now += OAK_RING_SHAKE_MS;
     expect(oakKey(scene)?.ringing).toBe('lit');
-    // Asked again the next frame, it has already rung.
-    scene.listenForOakNews(239_900, []);
-    expect(scene.timers).toHaveLength(1);
+    // Asked again, it has already rung.
+    scene.listenForOakNews(237_000, []);
+    expect(oakKey(scene)?.ringing).toBe('lit');
   });
 
-  it('rings once for a job that is done and once for the last minute, with no wait', () => {
+  it('keeps any news while a hunter is being looked at or is close behind, and gives it once they are not', () => {
+    const scene = raiding({ cameOut: true });
+    const quiet = (): void => {
+      scene.listenForOakNews(60_000, []);
+      expect(scene.runSession.oak).toBeUndefined();
+    };
+    scene.moment = {};
+    quiet();
+    scene.moment = null;
+    scene.hunterStepsAway = () => HUNTER_WARNING_DISTANCE;
+    quiet();
+    // Somebody is talking: his plate would only wait under the box.
+    scene.hunterStepsAway = () => null;
+    scene.cutscene = {};
+    quiet();
+    scene.cutscene = undefined;
+    // Shaken off, as near as ever.
+    scene.hunterStepsAway = () => 2;
+    scene.hunterLostYou = () => true;
+    scene.listenForOakNews(60_000, []);
+    expect(scene.runSession.oak?.ringing).toBe('clock');
+  });
+
+  it('rings once for a job that is done and once for the last minute, one after the other', () => {
     const scene = raiding();
     scene.listenForOakNews(240_000, FIRST_CONTRACT.markers.map((marker) => marker.id));
     expect(scene.runSession.oak?.ringing).toBe('job');
     scene.listenForOakNews(60_000, FIRST_CONTRACT.markers.map((marker) => marker.id));
     expect(scene.runSession.oak).toEqual({ calls: 0, rang: ['job', 'clock'], ringing: 'clock' });
-    expect(scene.timers.map((timer) => timer.delayMs)).toEqual([0, 0]);
     expect(oakKey(scene)?.ringing).toBe('ring');
   });
 
@@ -155,18 +188,15 @@ describe('Oak rings (objectives/oakRings.ts)', () => {
     expect(oakKey(scene)?.ringing).toBeUndefined();
   });
 
-  it('brings his face up with the ring, and not before it sounds', () => {
+  it('brings his face up with the ring', () => {
     const scene = raiding({ cameOut: true });
     scene.listenForOakNews(240_000, []);
-    expect(scene.oakCall).toBeUndefined();
-    scene.timers[0].run();
     expect(scene.oakCall?.mode).toBe('ringing');
   });
 
   it('answered while he rings, says his one line and stops nothing: no set, and the light goes out', () => {
     const scene = raiding({ cameOut: true });
     scene.listenForOakNews(240_000, []);
-    scene.timers[0].run();
     expect(scene.answerOaksRing()).toBe(true);
     expect(scene.wireless).toBeUndefined();
     expect(scene.oakCall?.mode).toBe('saying');
@@ -190,14 +220,6 @@ describe('Oak rings (objectives/oakRings.ts)', () => {
     scene.answerOaksRing();
     expect(scene.oakCall?.line).not.toHaveProperty('name');
     expect(scene.oakCall?.line).toMatchObject({ picture: { face: { key: 'player' } }, say: 'Under a minute left. Get home!' });
-  });
-
-  it('answered before the ring has sounded, does not call again after', () => {
-    const scene = raiding({ cameOut: true });
-    scene.listenForOakNews(240_000, []);
-    expect(scene.answerOaksRing()).toBe(true);
-    scene.timers[0].run();
-    expect(scene.oakCall?.mode).toBe('saying');
   });
 
   it("is not Oak's to answer under a box, where the box is what is being read", () => {
