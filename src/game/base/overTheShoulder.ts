@@ -1,5 +1,7 @@
 import type { Rect } from '../ui/labelPlacement';
 import { HOP_MS, JUMP_MS, TURN_BACK_MS } from './arenaDive';
+import type { WindowLight } from './homeClock';
+import type { FollowerSpeciesId } from './partner';
 
 /**
  * The moment before a jump, over the player's shoulder (Olly's pick of three,
@@ -56,9 +58,9 @@ export const LISTENS_AFTER_MS = 160;
  */
 export const MASHED_WITHIN_MS = 300;
 
-/** Whether a press at `nowMs` jumps, the last press of the same keys having been at `lastPressMs` (both since the view came over their shoulder). */
-export function pressJumps(nowMs: number, lastPressMs: number): boolean {
-  return nowMs >= LISTENS_AFTER_MS && nowMs - lastPressMs >= MASHED_WITHIN_MS;
+/** Whether a press jumps, with JUMP there to press for `readyMs` (`OverTheShoulderView.readyMs`) and `sinceMs` gone since the press before it. */
+export function pressJumps(readyMs: number, sinceMs: number): boolean {
+  return readyMs >= LISTENS_AFTER_MS && sinceMs >= MASHED_WITHIN_MS;
 }
 
 const unit = (value: number): number => Math.max(0, Math.min(1, value));
@@ -107,10 +109,63 @@ export function edgeRows(goals: number, skies: number): readonly EdgeRow[] {
   return rows.filter(([, changes]) => changes).map(([row]) => row);
 }
 
+// -- what it shows ---------------------------------------------------------------
+
+export interface EdgeMember {
+  readonly species: FollowerSpeciesId;
+  readonly shiny: boolean;
+  /** Beside the player, or on their cap. */
+  readonly rides: boolean;
+  /** Whether it comes home whatever happens: it has a little house over it. */
+  readonly safe: boolean;
+  /** How much of its HP it has, 0 to 1, for one that is hurt; undefined for one that is not. */
+  readonly hurt?: number;
+}
+
+export interface EdgePlace {
+  readonly id: string;
+  readonly name: string;
+  /** Where it is on the pit's floor picture, or null when it is a way in to another map. */
+  readonly at: Point | null;
+}
+
+export interface EdgeGoal {
+  /** Oak's mission, on his red ribbon; a job, on a plain plate; or neither. */
+  readonly kind: 'mission' | 'job' | 'none';
+  readonly name: string;
+  readonly at: Point | null;
+}
+
+/** Everything the view shows (`edgeShown.ts` reads it off the save and what has been picked). */
+export interface EdgeShown {
+  /** The map under them. */
+  readonly mapId: string;
+  readonly members: readonly EdgeMember[];
+  /** The ways in, west to east, and which is chosen. */
+  readonly places: readonly EdgePlace[];
+  readonly chosen: string;
+  readonly goal: EdgeGoal;
+  /** How many things the raid could be for. */
+  readonly goals: number;
+  readonly sky: WindowLight;
+  /** How many skies it could go under. */
+  readonly skies: number;
+  /** The raid's clock, or null for a raid that is not told of one. */
+  readonly clock: { readonly words: string; readonly short: boolean } | null;
+  /** What the pack cannot do, in a word or two. */
+  readonly warning: string | null;
+  /** The room being raided with friends, if there is one. */
+  readonly room: string | null;
+  /** Where the last raid's lost things lie, if it is on this map. */
+  readonly lostAt: Point | null;
+  /** Whether there is a way back to press: never on a first jump, whose one thing to press is JUMP. */
+  readonly canGoBack: boolean;
+}
+
 // -- the vale, running away ------------------------------------------------------
 
 /** The middle of the pit's floor, a square picture with the map in the middle of it (`arenaPit.ts`, `ArenaView.floorPixelOf`). */
-const FLOOR_MIDDLE = 512;
+export const FLOOR_MIDDLE: Point = { x: 512, y: 512 };
 /** How far round the view turns for a way in this far off the middle, in radians: the vale's own edge is 192. */
 const TURNS = 0.35;
 const TURNS_BY = 192;
@@ -144,7 +199,7 @@ export interface ShoulderCamera {
  */
 export function shoulderCamera(under: Point, risen: number, fallen: number, screen: { readonly width: number; readonly height: number }): ShoulderCamera {
   const { width, height } = screen;
-  const yaw = ((under.x - FLOOR_MIDDLE) / TURNS_BY) * TURNS;
+  const yaw = ((under.x - FLOOR_MIDDLE.x) / TURNS_BY) * TURNS;
   const up = (LOW + (HIGH - LOW) * risen) * (1 - fallen * 0.86);
   const focal = width * FOCAL_SHARE;
   const horizon = Math.round(height * (HORIZON_SHARE + 0.14 * (1 - risen)) - fallen * height * 0.6);

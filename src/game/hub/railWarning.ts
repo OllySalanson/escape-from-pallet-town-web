@@ -43,7 +43,8 @@ const STATUS_WORDS: Readonly<Record<string, string>> = {
   freeze: 'frozen',
 };
 
-function isHurt(member: RailMember): boolean {
+/** Whether somebody is in no state to go over: below half their HP, or with a status on them. */
+export function isHurt(member: RailMember): boolean {
   return member.primaryStatus !== null || member.currentHp < member.maxHp * NAMED_BELOW_SHARE;
 }
 

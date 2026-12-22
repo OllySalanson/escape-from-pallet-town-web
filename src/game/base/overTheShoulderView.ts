@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
+import { publicAssetUrl } from '../publicAssetUrl';
 import type { Direction } from '../movement/gridMovement';
 import { getIdleFrame } from '../playerFrames';
 import { inkTop } from '../ui/figureSilhouette';
@@ -10,11 +11,11 @@ import type { Rect } from '../ui/labelPlacement';
 import { paintMissionRibbon, RIBBON_INKS } from '../ui/missionRibbonArt';
 import { drawPixelWindow } from '../ui/pixelWindow';
 import { CHIP_FONT_SIZE } from '../ui/screenType';
-import type { WindowLight } from './homeClock';
 import { TURN_BACK_MS } from './arenaDive';
 import type { ArenaDiveView } from './arenaDiveView';
-import { PARTNER_FEET_PIXEL_Y, partnerFrame } from './partner';
+import { PARTNER_FEET_PIXEL_Y, PARTNER_FRAME, followerAssetPath, followerTextureKey, partnerFrame } from './partner';
 import {
+  FLOOR_MIDDLE,
   GOES_OUT_MS,
   LISTENS_AFTER_MS,
   MARKED_FROM_MS,
@@ -32,7 +33,10 @@ import {
   shoulderCamera,
   sideOf,
   swungTo,
+  type EdgeMember,
+  type EdgePlace,
   type EdgeRow,
+  type EdgeShown,
   type Point,
   type ShoulderCamera,
 } from './overTheShoulder';
@@ -62,55 +66,6 @@ const CREAM = 0xf8f7dd;
 const CREAM_INK = '#f8f7dd';
 const RED_INK = '#ffb0a0';
 const SCREEN_TEXTURE = 'over-the-shoulder';
-
-export interface EdgeMember {
-  /** The walking art it is drawn with (`followerTextureKey`). */
-  readonly texture: string;
-  /** Beside the player, or on their cap. */
-  readonly rides: boolean;
-  /** Whether it comes home whatever happens: it has a little house over it. */
-  readonly safe: boolean;
-  /** How much of its HP it has, 0 to 1, for one that is hurt; undefined for one that is not. */
-  readonly hurt?: number;
-}
-
-export interface EdgePlace {
-  readonly id: string;
-  readonly name: string;
-  /** Where it is on the pit's floor picture. */
-  readonly at: Point;
-}
-
-export interface EdgeGoal {
-  /** Oak's mission, on his red ribbon; a job, on a plain plate; or neither. */
-  readonly kind: 'mission' | 'job' | 'none';
-  readonly name: string;
-  readonly at: Point | null;
-}
-
-/** Everything the view shows. */
-export interface EdgeShown {
-  readonly members: readonly EdgeMember[];
-  /** The ways in, west to east, and which is chosen. */
-  readonly places: readonly EdgePlace[];
-  readonly chosen: string;
-  readonly goal: EdgeGoal;
-  /** How many things the raid could be for. */
-  readonly goals: number;
-  readonly sky: WindowLight;
-  /** How many skies it could go under. */
-  readonly skies: number;
-  /** The raid's clock, or null for a raid that is not told of one. */
-  readonly clock: { readonly words: string; readonly short: boolean } | null;
-  /** What the pack cannot do, in a word or two. */
-  readonly warning: string | null;
-  /** The room being raided with friends, if there is one. */
-  readonly room: string | null;
-  /** Where the last raid's lost things lie, if it is on this map. */
-  readonly lostAt: Point | null;
-  /** Whether there is a way back to press: never on a first jump, whose one thing to press is JUMP. */
-  readonly canGoBack: boolean;
-}
 
 export interface EdgeHost {
   readonly scene: Phaser.Scene;
@@ -147,6 +102,7 @@ const eased = (t: number): number => t * t * (3 - 2 * t);
 export class OverTheShoulderView {
   private readonly host: EdgeHost;
   private shown: EdgeShown;
+  private mapId: string;
   private rowShown: EdgeRow = 'place';
   /** Since the view was asked for, and since it came over their shoulder. */
   private ms = 0;
@@ -165,6 +121,8 @@ export class OverTheShoulderView {
   private painted = '';
   private backs: Back[] = [];
   private teamKey = '';
+  private readonly sheetsAsked = new Set<string>();
+  private gone = false;
   private readonly marks: Phaser.GameObjects.Graphics;
   private readonly ribbon: Phaser.GameObjects.Graphics;
   private readonly ribbonText: Phaser.GameObjects.Text;
@@ -184,8 +142,9 @@ export class OverTheShoulderView {
   public constructor(host: EdgeHost, shown: EdgeShown) {
     this.host = host;
     this.shown = shown;
+    this.mapId = shown.mapId;
     const { scene } = host;
-    const at = this.place.at;
+    const at = this.place.at ?? FLOOR_MIDDLE;
     this.swing = { from: at, to: at, ms: Number.POSITIVE_INFINITY };
     const fixed = <T extends { setScrollFactor(x: number, y?: number): T; setDepth(depth: number): T; setVisible(seen: boolean): T }>(thing: T, depth: number): T =>
       thing.setScrollFactor(0).setDepth(depth).setVisible(false);
@@ -230,10 +189,14 @@ export class OverTheShoulderView {
     this.shown = shown;
     const now = this.place;
     if (now.id !== before.id) {
-      this.swing = { from: under, to: now.at, ms: this.host.still ? Number.POSITIVE_INFINITY : 0 };
-      this.lookWay = now.at.x < before.at.x ? 'left' : 'right';
+      const to = now.at ?? FLOOR_MIDDLE;
+      // Another map altogether is another floor: nothing to swing across.
+      const across = !this.host.still && this.mapId === shown.mapId;
+      this.swing = { from: across ? under : to, to, ms: across ? 0 : Number.POSITIVE_INFINITY };
+      this.lookWay = to.x < (before.at ?? FLOOR_MIDDLE).x ? 'left' : 'right';
       this.lookMs = 520;
     }
+    this.mapId = shown.mapId;
     if (!this.rows.includes(this.rowShown)) {
       this.rowShown = 'place';
     }
@@ -285,7 +248,7 @@ export class OverTheShoulderView {
   /** The player, whoever is on their cap and the rest beside them, as they stand now. */
   private lineUp(): void {
     const { scene, playerTexture } = this.host;
-    const key = [playerTexture, ...this.shown.members.map(({ texture, rides }) => `${texture}${rides ? '^' : ''}`)].join('|');
+    const key = [playerTexture, ...this.shown.members.map((member) => `${this.sheetOf(member)}${member.rides ? '^' : ''}`)].join('|');
     if (key === this.teamKey) {
       return;
     }
@@ -300,7 +263,7 @@ export class OverTheShoulderView {
     this.backs = [
       { image: make(playerTexture, getIdleFrame('up'), 1, PLAYER_DEPTH), kind: 'you', x: 0, order: 0, member: null, landed: true, gone: false },
       ...beside.map((member, order): Back => ({
-        image: make(member.texture, partnerFrame('up', 0), feet, TEAM_DEPTH - order * 0.01),
+        image: make(this.sheetOf(member), partnerFrame('up', 0), feet, TEAM_DEPTH - order * 0.01),
         kind: 'beside',
         x: places[order],
         order,
@@ -312,8 +275,32 @@ export class OverTheShoulderView {
       ...this.shown.members
         .filter(({ rides }) => rides)
         .slice(0, 1)
-        .map((member): Back => ({ image: make(member.texture, partnerFrame('up', 0), feet, RIDER_DEPTH), kind: 'rider', x: 0, order: 1, member, landed: again, gone: false })),
+        .map((member): Back => ({ image: make(this.sheetOf(member), partnerFrame('up', 0), feet, RIDER_DEPTH), kind: 'rider', x: 0, order: 1, member, landed: again, gone: false })),
     ];
+  }
+
+  /**
+   * The sheet a member is drawn from. A shiny one's colours are not loaded with
+   * the game: the first sight of one asks for them, and it stands in its
+   * ordinary ones until they come.
+   */
+  private sheetOf({ species, shiny }: EdgeMember): string {
+    const { textures, load } = this.host.scene;
+    const key = followerTextureKey(species, shiny);
+    if (!shiny || textures.exists(key)) {
+      return key;
+    }
+    if (!this.sheetsAsked.has(key)) {
+      this.sheetsAsked.add(key);
+      load.spritesheet(key, publicAssetUrl(followerAssetPath(species, true)), { frameWidth: PARTNER_FRAME, frameHeight: PARTNER_FRAME });
+      load.once(`filecomplete-spritesheet-${key}`, () => {
+        if (!this.gone) {
+          this.lineUp();
+        }
+      });
+      load.start();
+    }
+    return followerTextureKey(species);
   }
 
   // -- a frame of it ----------------------------------------------------------------
@@ -335,6 +322,10 @@ export class OverTheShoulderView {
     if (this.host.still || this.upMs < 0) {
       this.leavingMs = GOES_OUT_MS;
     }
+  }
+
+  public get goingOut(): boolean {
+    return this.leavingMs !== null;
   }
 
   /** Whether it has gone back out, and there is nothing left of it. */
@@ -531,7 +522,7 @@ export class OverTheShoulderView {
     // The one chosen last, over the rest.
     const chosen = this.place;
     for (const place of [...this.shown.places.filter((each) => each !== chosen), chosen]) {
-      const at = onTheScreen(camera, place.at);
+      const at = place.at && onTheScreen(camera, place.at);
       if (!at || at.x < 0 || at.x > width) {
         continue;
       }
@@ -800,11 +791,12 @@ export class OverTheShoulderView {
       clock: clock?.words ?? null,
       warning,
       room,
-      team: members.map(({ texture, rides, safe, hurt }) => ({ who: texture, ...(rides ? { onTheCap: true } : {}), ...(safe ? { safe: true } : {}), ...(hurt === undefined ? {} : { hp: hurt }) })),
+      team: members.map(({ species, rides, safe, hurt }) => ({ who: species, ...(rides ? { onTheCap: true } : {}), ...(safe ? { safe: true } : {}), ...(hurt === undefined ? {} : { hp: hurt }) })),
     };
   }
 
   public destroy(): void {
+    this.gone = true;
     for (const each of [
       this.marks,
       this.ribbon,
