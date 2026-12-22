@@ -69,6 +69,8 @@ describe('what Oak still owes a game come back to', () => {
     const progress = { cloudEarned: home, cloudLifted: home, homeLayout: [], errands: [...done(home), wanted(home)] };
     expect(whatOakOwes(saved(progress))).toBe('workshop');
     expect(whatOakOwes(saved({ ...progress, workshopShown: true }))).toBe('next-keeper');
+    // Walked out on, and the tab closed as the ANGLER asks: he is not back with "Come in." a second time.
+    expect(whatOakOwes(saved({ ...progress, workshopShown: false }))).toBe('next-keeper');
     // A save from before it was written down, already on its way to the next thing, is not taken back.
     expect(whatOakOwes(saved({ ...progress, errands: withErrandTold(progress.errands, BANK_MISSIONS[home].errand.id) }))).toBeNull();
     expect(whatOakOwes(saved({ ...progress, cloudEarned: home + 1, cloudLifted: home + 1, errands: [...done(home + 1), wanted(home + 1)] }))).toBe('next-keeper');

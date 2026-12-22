@@ -3302,6 +3302,17 @@ describe('errands (hub/errands.ts)', () => {
     expect(saves.workshopHasBeenShown()).toBe(true);
     expect(saves.workshopHasBeenShown()).toBe(false);
     expect(new SaveManager(storage).load()!.raidProgress.workshopShown).toBe(true);
+    expect(saves.workshopWalkedOutOn()).toBe(false);
+  });
+
+  it("remembers that BROCK's workshop was walked out on, with the first look at it still to come", () => {
+    const storage = new MemoryStorage();
+    const saves = askedSave(storage);
+    expect(saves.workshopWalkedOutOn()).toBe(true);
+    expect(saves.workshopWalkedOutOn()).toBe(false);
+    expect(new SaveManager(storage).load()!.raidProgress.workshopShown).toBe(false);
+    expect(saves.workshopHasBeenShown()).toBe(true);
+    expect(new SaveManager(storage).load()!.raidProgress.workshopShown).toBe(true);
   });
 });
 

@@ -13781,6 +13781,15 @@ export class BaseScene extends Phaser.Scene {
       this.joyCallsYouBack();
       return;
     }
+    if (this.brocksShowWaits) {
+      this.saveManager.workshopWalkedOutOn();
+      this.freshGame();
+    }
+    // Taken in from the rail, his door is the way back to it: whoever wants the next thing is there, and nobody is in the yard.
+    if (backToTheRail) {
+      this.backFromBrocks(backToTheRail);
+      return;
+    }
     if (room.screen === 'arena') {
       hallDoorsOpen = false;
     }
