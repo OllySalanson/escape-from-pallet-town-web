@@ -203,9 +203,15 @@ export const SOUND_EFFECTS = {
     moment: 'Walking into something solid',
     tones: [tri(110, 0.08, 0.05)],
   },
+  lastSteps: {
+    channel: 'world',
+    moment: "The player's own feet in the last ten seconds of a raid, louder as it runs out",
+    // A boot on hard ground: a thump, and the scuff a phone's speaker can say.
+    tones: [tri(130, 0.05, 0.09), noise(900, 0.03, 0.06), noise(420, 0.05, 0.05, 0.03)],
+  },
   grassRustle: {
     channel: 'world',
-    moment: 'A step enters tall grass - the only footstep, because it is the only ground with a risk on it',
+    moment: 'A step enters tall grass - the only footstep until the last ten seconds, because it is the only ground with a risk on it',
     tones: [noise(2600, 0.05, 0.045), noise(1800, 0.06, 0.035, 0.045)],
     // The step that enters the grass is often the step that finds something in it.
     yields: true,
