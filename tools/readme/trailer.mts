@@ -5,15 +5,17 @@
  * and the poster to end on. And takes the page's two still pictures from the
  * same shots.
  *
- *   npx vite-node tools/readme/trailer.mts -- <shots dir> [--strip=<png>] [--write]
+ *   npx vite-node tools/readme/trailer.mts -- <shots dir> [--strip=<png>] [--write [--quick]]
  *
- * It wants `ffmpeg`, and a minute or two for `--write`. `--strip` lays a picture
- * every half second of it out on one sheet, for an eye that cannot watch it.
+ * It wants `ffmpeg`, and a minute or two for `--write` (`--quick` is a bigger file
+ * sooner). `--strip` lays a picture every half second of it out on one sheet, for
+ * an eye that cannot watch it.
  */
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFile, execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { stillTaken, THINGS_TAKEN } from '../../src/game/base/planetHeist';
 import type { FilmPainter, FilmSheet } from '../../src/game/film/film';
 import { FILMS } from '../../src/game/film/films';
@@ -23,6 +25,7 @@ import { DEFAULT_RAID_PROGRESS } from '../../src/game/save/SaveManager';
 import { bigger, dressed, save, sheet } from '../film/sheets.mts';
 import { poster } from './poster.mts';
 
+const run = promisify(execFile);
 const WIDTH = 400;
 const HEIGHT = 240;
 /** `clip.mjs` takes a picture this often. */
@@ -49,19 +52,20 @@ interface Cut {
 
 /** The best second or two of each. */
 const CUTS: readonly Cut[] = [
-  { of: 'film:robbery', from: 5850, lasts: 1260 },
-  { of: 'film:robbery', from: 9590, lasts: 1440, says: { lines: ['THEY STOLE', 'YOUR TOWN'], at: 90, y: 120 } },
-  { of: 'shot:dive', from: 600, lasts: 900, says: { lines: ['SO JUMP IN'], y: 44 } },
-  { of: 'shot:dive', from: 2940, lasts: 3000, every: 60 },
-  { of: 'shot:shipOver', from: 1300, lasts: 1620 },
-  { of: 'shot:hunterEyes', from: 1100, lasts: 1620, says: { lines: ["DON'T GET CAUGHT"], at: 450, y: 60 } },
-  { of: 'shot:legendLands', from: 1500, lasts: 1440 },
-  { of: 'shot:chasedOut', from: 2100, lasts: 1260, close: { x: 134, y: 0 }, says: { lines: ['BEAT THE CLOCK'], at: 90, y: 84 } },
-  { of: 'shot:rideHome', from: 1400, lasts: 1080 },
-  { of: 'film:homecoming', from: 60, lasts: 3900, pace: 1.4, says: { lines: ['WIN IT HOME'], at: 2900, y: 60 } },
-  { of: 'film:turn', from: 4100, lasts: 2700 },
-  { of: 'shot:dock', from: 3000, lasts: 1800 },
-  { of: 'poster', from: 0, lasts: 1530 },
+  { of: 'film:robbery', from: 5850, lasts: 990 },
+  { of: 'film:robbery', from: 9590, lasts: 1350, says: { lines: ['THEY STOLE', 'YOUR TOWN'], at: 90, y: 120 } },
+  { of: 'shot:dive', from: 600, lasts: 810, says: { lines: ['SO JUMP IN'], y: 44 } },
+  { of: 'shot:dive', from: 2940, lasts: 3240, pace: 1.25, every: 72 },
+  { of: 'shot:shipOver', from: 1290, lasts: 1350 },
+  { of: 'shot:hunterEyes', from: 840, lasts: 1350, says: { lines: ["DON'T GET CAUGHT"], at: 360, y: 34 } },
+  { of: 'shot:legendLands', from: 1380, lasts: 1530 },
+  { of: 'shot:chasedOut', from: 2100, lasts: 1080, close: { x: 134, y: 0 }, says: { lines: ['BEAT THE CLOCK'], y: 84 } },
+  { of: 'shot:rideHome', from: 1700, lasts: 900 },
+  { of: 'film:homecoming', from: 60, lasts: 4060, pace: 1.6, says: { lines: ['WIN IT HOME'], at: 2900, y: 60 } },
+  { of: 'film:turn', from: 3560, lasts: 1080 },
+  { of: 'film:turn', from: 5540, lasts: 2010, pace: 1.4 },
+  { of: 'shot:dock', from: 1700, lasts: 1800 },
+  { of: 'poster', from: 0, lasts: 1350 },
 ];
 /** The two pictures under it: a moment of a shot each, one pixel to one of the game's. */
 const STILLS = { battle: { of: 'ember', at: 630 }, harbour: { of: 'streetWakes', at: 5520 } } as const;
@@ -70,7 +74,7 @@ const args = process.argv.slice(2).filter((arg) => arg !== '--');
 const [shots] = args.filter((arg) => !arg.startsWith('--'));
 const option = (name: string): string | undefined => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 if (!shots) {
-  console.error('usage: trailer.mts <shots dir> [--strip=<png>] [--write]');
+  console.error('usage: trailer.mts <shots dir> [--strip=<png>] [--write [--quick]]');
   process.exit(2);
 }
 
@@ -148,10 +152,11 @@ function frameOf({ of, from, pace = 1, every = FRAME_MS, close, says }: Cut, ms:
   return shown;
 }
 
-const frames = CUTS.flatMap((cut) => {
+const cuts = CUTS.map((cut) => {
   const every = cut.every ?? FRAME_MS;
-  return Array.from({ length: Math.round(cut.lasts / (cut.pace ?? 1) / every) }, (_frame, index) => ({ picture: frameOf(cut, index * every), every }));
+  return { of: cut.of, every, pictures: Array.from({ length: Math.round(cut.lasts / (cut.pace ?? 1) / every) }, (_frame, index) => frameOf(cut, index * every)) };
 });
+const frames = cuts.flatMap(({ every, pictures }) => pictures.map((picture) => ({ picture, every })));
 const lasts = frames.reduce((sum, { every }) => sum + every, 0);
 console.log(`${frames.length} pictures, ${(lasts / 1000).toFixed(1)}s`);
 
@@ -167,22 +172,54 @@ if (strip) {
     }
     now += every;
   }
-  const columns = 5;
+  const columns = 6;
   const all = blank(columns * (WIDTH * 2 + 8), Math.ceil(picked.length / columns) * (HEIGHT * 2 + 8));
   bar(all, 0, 0, all.width, all.height, ink('#000000'));
   picked.forEach((picture, index) => lay(all, picture, (index % columns) * (WIDTH * 2 + 8), Math.floor(index / columns) * (HEIGHT * 2 + 8)));
   save(strip, all);
 }
 
+/** The pieces of a WebP file: what each is called, and its bytes with their eight of heading. */
+function* piecesOf(file: Buffer): Generator<{ readonly name: string; readonly bytes: Buffer }> {
+  for (let at = 12; at < file.length; ) {
+    const size = file.readUInt32LE(at + 4);
+    const next = at + 8 + size + (size % 2);
+    yield { name: file.toString('latin1', at, at + 4), bytes: file.subarray(at, next) };
+    at = next;
+  }
+}
+
+/** Films of one size as one, each beginning where the last stopped. A film's first picture is a whole one, so nothing of the last shows through. */
+function joined(files: readonly Buffer[]): Buffer {
+  const all = files.map((file) => [...piecesOf(file)]);
+  const heading = all[0].filter(({ name }) => name === 'VP8X' || name === 'ANIM').map(({ bytes }) => Buffer.from(bytes));
+  for (const { bytes } of all.flat().filter(({ name }) => name === 'VP8X')) heading[0][8] |= bytes[8];
+  const body = Buffer.concat([...heading, ...all.flat().filter(({ name }) => name === 'ANMF').map(({ bytes }) => bytes)]);
+  const riff = Buffer.alloc(12, 'RIFF....WEBP', 'latin1');
+  riff.writeUInt32LE(body.length + 4, 4);
+  return Buffer.concat([riff, body]);
+}
+
 if (args.includes('--write')) {
-  for (const [name, { of, at }] of Object.entries(STILLS)) if (!option('to')) save(`docs/readme/${name}.png`, shotAt(of, at));
+  if (!args.includes('--quick')) for (const [name, { of, at }] of Object.entries(STILLS)) save(`docs/readme/${name}.png`, stepped(shotAt(of, at)));
   const folder = mkdtempSync(join(tmpdir(), 'trailer-'));
-  const list = frames.map(({ picture, every }, index) => {
-    const file = join(folder, `${index}.png`);
-    save(file, picture);
-    return `file '${file}'\nduration ${every / 1000}`;
-  });
-  writeFileSync(join(folder, 'list.txt'), `ffconcat version 1.0\n${list.join('\n')}\n`);
-  ffmpeg(['-f', 'concat', '-safe', '0', '-i', join(folder, 'list.txt'), '-fps_mode', 'passthrough', '-c:v', 'libwebp_anim', '-lossless', '1', '-compression_level', option('squeeze') ?? '6', '-quality', option('squeeze') ? '75' : '100', '-loop', '0', option('to') ?? 'docs/readme/trailer.webp']);
+  const packed: Buffer[] = [];
+  // Without a loss: on pixels this size that is both smaller and sharper. Three at a time, the longest wait in it.
+  const waiting = cuts.map((cut, index) => ({ ...cut, index }));
+  const pack = async (): Promise<void> => {
+    for (let cut = waiting.shift(); cut; cut = waiting.shift()) {
+      const { of, every, pictures, index } = cut;
+      pictures.forEach((picture, at) => save(join(folder, `${index}-${String(at).padStart(3, '0')}.png`), picture));
+      const file = join(folder, `${index}.webp`);
+      const hard = args.includes('--quick') ? ['-compression_level', '3', '-quality', '60'] : ['-compression_level', '5', '-quality', '90'];
+      await run('ffmpeg', ['-nostdin', '-loglevel', 'error', '-y', '-framerate', `1000/${every}`, '-i', join(folder, `${index}-%03d.png`), '-c:v', 'libwebp_anim', '-lossless', '1', ...hard, '-loop', '0', file]);
+      packed[index] = readFileSync(file);
+      console.log(`${String(index).padStart(2)} ${of}: ${pictures.length} pictures, ${Math.round(packed[index].length / 1024)} KB`);
+    }
+  };
+  await Promise.all([pack(), pack(), pack()]);
   rmSync(folder, { recursive: true });
+  const trailer = joined(packed);
+  writeFileSync(option('to') ?? 'docs/readme/trailer.webp', trailer);
+  console.log(`${(trailer.length / 1024 / 1024).toFixed(2)} MB`);
 }

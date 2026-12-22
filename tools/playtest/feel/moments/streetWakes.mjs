@@ -14,7 +14,7 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
   await page.evaluate(`(() => {
     const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     Object.assign(save.raidProgress, {
-      cloudEarned: ${home}, cloudLifted: ${home - 1}, firstContractExtracted: true,
+      cloudEarned: ${home}, cloudLifted: ${home - 1},
       firstWordsHeard: ['lab', 'stakes', 'replay', 'freeToExplore'],
       raidRecord: { 'greystone-vale': { deployed: ${home}, extracted: ${home}, wiped: 0 } },
       errands: ${JSON.stringify(LADDER)}.slice(0, ${home}).map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 0 })),
