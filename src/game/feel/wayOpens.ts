@@ -12,8 +12,8 @@
  */
 export const WAY_OPENS: boolean = true;
 
-/** How near the player is when it goes, in tiles either way: a phone's narrowest view shows seven. */
-export const SEEN_WITHIN = 5;
+/** How near the player is when it goes, in tiles either way: near enough to have seen it standing. */
+export const SEEN_WITHIN = 4;
 /** One bag after another. */
 export const NEXT_BAG_MS = 110;
 const SHIVERS_MS = 150;

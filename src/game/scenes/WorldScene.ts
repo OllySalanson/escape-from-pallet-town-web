@@ -5384,7 +5384,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   private tendWaysOpening(deltaMs: number): void {
-    const seen = this.waysOpening?.update(deltaMs, this.currentTile, this.dialogBox.visible) ?? [];
+    const seen = this.waysOpening?.update(deltaMs, this.currentTile, this.dialogBox.boxText.replace(/\s+/g, ' ')) ?? [];
     if (seen.length > 0 && this.runSession) {
       this.runSession.waysSeenToOpen = [...(this.runSession.waysSeenToOpen ?? []), ...seen];
     }
@@ -11472,7 +11472,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.currentMap = this.mapFor(this.currentMap.id);
     this.rebuildMapInPlace();
     if (WAY_OPENS && !this.reducedMotion) {
-      (this.waysOpening ??= new WaysOpening(this, this.currentMap.tileset)).fell(gate);
+      (this.waysOpening ??= new WaysOpening(this, this.currentMap.tileset)).fell(gate, lines[0]);
     }
     return [...lines, fieldMoveOpenedLine(gate.label)];
   }

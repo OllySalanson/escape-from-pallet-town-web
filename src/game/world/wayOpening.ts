@@ -19,6 +19,9 @@ interface Standing {
   readonly stump: Phaser.GameObjects.Image | null;
   /** Since it began to go; null while it waits to be seen. */
   ms: number | null;
+  /** What is said over a tree before it is cut, and whether that has been up yet. */
+  readonly saidFirst: string;
+  heard: boolean;
 }
 
 /** Draws what shut a road over the road it no longer shuts, until it has been seen to go (`feel/wayOpens.ts`). */
@@ -36,22 +39,24 @@ export class WaysOpening {
 
   /** A keeper's sandbags, standing until the player comes in sight of them. */
   stand(gate: MapGate): void {
-    this.add(gate, false);
+    this.add(gate, false, '');
   }
 
-  /** The small tree just cut, which goes now. */
-  fell(gate: MapGate): void {
-    this.add(gate, true);
+  /** The small tree just cut, which goes when the box has moved on from `saidFirst`. */
+  fell(gate: MapGate, saidFirst: string): void {
+    this.add(gate, true, saidFirst);
   }
 
-  /** Once a frame. Answers the gates that began to go in it. */
-  update(deltaMs: number, player: GridPosition, busy: boolean): readonly string[] {
+  /** Once a frame, with what the dialogue box says now. Answers the gates that began to go in it. */
+  update(deltaMs: number, player: GridPosition, box: string): readonly string[] {
     const began: string[] = [];
     this.bits.clear();
     for (const way of this.standing) {
       if (way.ms === null) {
-        const seen = way.things.some(({ at }) => Math.max(Math.abs(at.x - player.x), Math.abs(at.y - player.y)) <= SEEN_WITHIN);
-        if (!seen || busy) {
+        const saysIt = box !== '' && way.saidFirst.includes(box);
+        way.heard ||= saysIt;
+        const goes = way.stump ? way.heard && !saysIt : box === '' && way.things.some(({ at }) => Math.max(Math.abs(at.x - player.x), Math.abs(at.y - player.y)) <= SEEN_WITHIN);
+        if (!goes) {
           continue;
         }
         way.ms = 0;
@@ -78,7 +83,7 @@ export class WaysOpening {
     this.bits.destroy();
   }
 
-  private add(gate: MapGate, isTree: boolean): void {
+  private add(gate: MapGate, isTree: boolean, saidFirst: string): void {
     const props = gate.closed.props ?? [];
     const things = props.flatMap(({ name, x, y }) => {
       const image = this.pictureOf(name, x, y);
@@ -94,7 +99,7 @@ export class WaysOpening {
       stump.setCrop(0, CUT_AT, TILE, TILE - CUT_AT);
     }
     this.bits.setDepth(atRow(FIGURE_BAND, Math.max(...things.map((thing) => thing.at.y))) + 0.0006);
-    this.standing.push({ gate, things, stump, ms: isTree ? 0 : null });
+    this.standing.push({ gate, things, stump, ms: null, saidFirst, heard: false });
   }
 
   private pictureOf(name: string, x: number, y: number): Phaser.GameObjects.Image | null {
