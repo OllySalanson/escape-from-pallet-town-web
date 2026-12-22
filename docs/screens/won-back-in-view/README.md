@@ -16,8 +16,8 @@ Now the camera slides to it while it sparkles, holds, and comes back to you.
 | 375x667 | 0 of 14 | 14 of 14 | 1.6 seconds |
 
 Where the place is in the picture already the camera does not move. It waits,
-though, if a film is next: TEAM PLANET's used to be up before BROCK'S WORKSHOP
-had sparkled once, on a laptop too.
+though, if a film is next: TEAM PLANET's used to be up 0.8 of a second after
+BROCK'S WORKSHOP began to sparkle, on a laptop too.
 
 Made by `tools/playtest/cameHome.mjs` through `tools/playtest/filmOnline.mjs`: a
 save for each mission with its thing in the chest, CONTINUE, OAK's walk and every

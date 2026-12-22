@@ -10364,7 +10364,7 @@ export class BaseScene extends Phaser.Scene {
     };
     // Its name up and its people looking round, all of it is seen before the
     // player is let go, or the next film cuts in: with BROCK's in the picture
-    // already, TEAM PLANET's was on the screen before it had sparkled once.
+    // already, TEAM PLANET's was up under a second into its sparkle.
     const awake = (woken: readonly number[]): void => {
       if (!this.cloudLook) {
         this.lookAtThePlace(last, woke !== undefined || this.oakAfterTheLook || this.cheerAfterTheLook);
