@@ -912,7 +912,7 @@ describe("a hunter's picture", () => {
   });
 
   it('steps back behind them and stays if it is a hunter who does, one against one', () => {
-    for (const [frontPic, stays] of [['blue', true], ['lorelei', true], ['bruno', true], ['giovanni', false]] as const) {
+    for (const [frontPic, stays] of [['blue', true], ['lorelei', true], ['bruno', true], ['agatha', true], ['giovanni', false]] as const) {
       const { scene } = createBattleSceneHarness({ hunterBattle: true, runSession: startedRunSession() });
       const intro = scene as unknown as Intro & { trainer: object };
       intro.trainer = { ...intro.trainer, frontPic };
