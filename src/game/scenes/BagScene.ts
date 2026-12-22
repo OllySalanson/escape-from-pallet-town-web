@@ -16,6 +16,7 @@ import {
   lastBlockOf,
   ITEM_CATEGORY_LABELS,
   ItemCategory,
+  ITEMS,
   machineForItem,
   relicKeeper,
   stackSizeOf,
@@ -25,6 +26,7 @@ import {
   type Bag,
   type GridPieceRef,
   type ItemDefinition,
+  type ItemId,
 } from '../items';
 import { evolutionByStone, type Pokemon, type PokemonParty } from '../pokemon';
 import { whoToHealFirst } from '../pokemon/wear';
@@ -187,6 +189,8 @@ export interface PackKeys {
   readonly drops: boolean;
   /** R turns it, or the piece in hand: it is a different shape lying down. */
   readonly turns: boolean;
+  /** ENTER takes it: the cursor is on one of the finds the pack was opened over. */
+  readonly takes?: boolean;
 }
 
 /**
@@ -199,9 +203,9 @@ export interface PackKeys {
  * finger. Before, R was named wherever anything in the pack turned, which in a
  * first raid with JOY's MEDICINE BAG was everywhere.
  */
-export function packKeys({ drops, turns }: PackKeys): string {
+export function packKeys({ drops, turns, takes = false }: PackKeys): string {
   const letter = turns ? ` · ${PACK_TURN_KEY} turn` : drops ? ' · X drop' : '';
-  return `ARROWS move · ENTER use${letter} · ESC back`;
+  return `ARROWS move · ENTER ${takes ? 'take' : 'use'}${letter} · ESC back`;
 }
 
 const arrangeHelp = (turns: boolean): string =>
@@ -222,6 +226,32 @@ export interface BagRepel {
   readonly spray: (item: ItemDefinition) => { readonly used: boolean; readonly message: string };
 }
 
+/** One thing still to take where the player stands, and the row of the search it is. */
+export interface WaitingFind {
+  readonly row: number;
+  readonly itemId: ItemId;
+  readonly quantity: number;
+}
+
+/**
+ * What the pack was opened over: the cache being gone through, or the pile at
+ * the player's feet. Room is made for something, and the panel that listed it
+ * stood under this one, so what to put down was chosen from memory (a player
+ * of many hours, 22 Dec 2026). It is drawn beside the squares instead, and
+ * goes in from there.
+ */
+export interface BagFinds {
+  /** The cache's name, or the ground. */
+  readonly title: string;
+  /** What is still there and has come to light. Asked again at every press: a thing put down joins a pile. */
+  readonly left: () => readonly WaitingFind[];
+  /**
+   * Takes a row's thing, as its number key does in the world. `over` is when
+   * there is nothing more to take, or something the world has to say about it.
+   */
+  readonly take: (row: number) => 'taken' | 'refused' | 'over';
+}
+
 interface BagSceneData {
   readonly bag: Bag;
   readonly party: PokemonParty;
@@ -234,6 +264,8 @@ interface BagSceneData {
   readonly repel?: BagRepel;
   /** The world beside the panel, told what the panel covers. */
   readonly view?: SidePanelView;
+  /** Absent when nothing was being gone through as the pack was opened. */
+  readonly finds?: BagFinds;
   /**
    * The partner, when it came on this raid. It has a place of its own that no
    * wipe can touch, and the pack is where a player looks to see what the raid
@@ -265,6 +297,7 @@ export class BagScene extends Phaser.Scene {
   private bike?: BagBike;
   private repel?: BagRepel;
   private view?: SidePanelView;
+  private finds?: BagFinds;
   private partner?: Pokemon;
   /** The item whose recipient list is open, if one is. */
   private usingItemId?: string;
@@ -364,6 +397,7 @@ export class BagScene extends Phaser.Scene {
     this.bike = data.bike;
     this.repel = data.repel;
     this.view = data.view;
+    this.finds = data.finds;
     this.partner = data.partner;
     this.usingItemId = undefined;
     this.pupilIndex = undefined;
@@ -579,6 +613,7 @@ export class BagScene extends Phaser.Scene {
       this.render();
     });
     on('[data-item]', (button) => this.pressItem(button.dataset.item!));
+    on('[data-take]', (button) => this.takeFind(Number(button.dataset.take)));
     on('[data-drop]', (button) => this.dropOne(button.dataset.drop!));
     on('[data-target]', (button) => this.giveTo(Number(button.dataset.target)));
     on('[data-pupil]', (button) => this.choosePupil(Number(button.dataset.pupil)));
@@ -632,7 +667,7 @@ export class BagScene extends Phaser.Scene {
     }
     const piece = this.pieceToTurn(focused);
     const ref = piece instanceof HTMLElement ? parsePieceRef(piece.closest<HTMLElement>('[data-grid-piece]')?.dataset.gridPiece) : null;
-    return { drops: this.shownItem() !== undefined, turns: ref !== null && this.refTurns(ref) };
+    return { drops: this.shownItem() !== undefined, turns: ref !== null && this.refTurns(ref), takes: focused.closest('[data-take]') !== null };
   }
 
   /** Whether a piece in the pack is a different shape lying down. */
@@ -665,7 +700,50 @@ export class BagScene extends Phaser.Scene {
       }${details}`,
       { className: 'raid-pockets', heading: 'Carried', note: `${this.kinds} ${this.kinds === 1 ? 'kind' : 'kinds'}` },
     );
-    return `<main class="px-body raid-bag-layout">${carried}<div class="raid-bag-side">${this.packWindow()}${this.partnerWindow()}</div></main>`;
+    return `<main class="px-body raid-bag-layout">${carried}<div class="raid-bag-side">${this.packWindow()}${this.findsWindow() || this.partnerWindow()}</div></main>`;
+  }
+
+  /**
+   * What the room is being made for, in the partner's place while there is any
+   * of it: the same tiles as what is carried, each lit once it would go in as
+   * the pack now stands. ENTER or a tap takes one, and a mouse drags it onto
+   * the squares.
+   */
+  private findsWindow(): string {
+    const left = this.finds?.left() ?? [];
+    if (!this.finds || left.length === 0) {
+      return '';
+    }
+    const tiles = left
+      .map(({ row, itemId, quantity }) => {
+        const item = ITEMS[itemId];
+        const squares = this.squares(itemId);
+        const fits = this.bag.wouldTakeFind(itemId);
+        const help = `${item.displayName}, ${squares} ${squares === 1 ? 'square' : 'squares'}. ${fits ? 'ENTER takes it.' : 'No room for it yet.'}`;
+        return pixelItemTile(item, itemCountTag(itemId, quantity), `data-take="${row}" data-help="${escapeAttribute(help)}" ${dragSource('find', row)}`, fits ? [] : ['no-room']);
+      })
+      .join('');
+    return pixelWindow(`<div class="px-item-tiles">${tiles}</div>`, { className: 'finds-window', heading: this.finds.title });
+  }
+
+  /** Takes one of the finds: the squares it lands on light up, and the cursor stays among what is left. */
+  private takeFind(row: number): void {
+    const find = this.finds?.left().find((each) => each.row === row);
+    if (!this.finds || !find) {
+      return;
+    }
+    const answer = this.finds.take(row);
+    if (answer === 'over') {
+      this.close();
+      return;
+    }
+    if (answer === 'refused') {
+      this.status = `No room for the ${ITEMS[find.itemId].displayName} yet.`;
+    }
+    this.render([`[data-take="${row}"]`, '[data-take]']);
+    if (answer === 'taken') {
+      this.markPack(find.itemId);
+    }
   }
 
   /**
@@ -807,6 +885,7 @@ export class BagScene extends Phaser.Scene {
       className: 'pack-window',
       heading: 'Pack',
       note: this.packLabel(),
+      attributes: dropTarget('pack', 'squares'),
     });
   }
 
@@ -1059,6 +1138,10 @@ export class BagScene extends Phaser.Scene {
 
   /** Whether the Pokémon under a carried thing would take it - lit green, or greyed with why. */
   private dropAnswer(source: DragRef, target: DragRef): DropAnswer | null {
+    if (source.kind === 'find') {
+      const find = this.finds?.left().find(({ row }) => row === Number(source.id));
+      return find && target.kind === 'pack' ? (this.bag.wouldTakeFind(find.itemId) ? { ok: true } : { ok: false, why: `No room for the ${ITEMS[find.itemId].displayName} yet.` }) : null;
+    }
     const item = source.kind === 'item' ? this.itemById(source.id) : undefined;
     const pokemon = target.kind === 'mon' ? this.party.pokemon[Number(target.id)] : undefined;
     if (!item || !pokemon) {
@@ -1079,6 +1162,10 @@ export class BagScene extends Phaser.Scene {
    * pupil and asks, because reading it cannot be undone - TEACH is the deed.
    */
   private dropOn(source: DragRef, target: DragRef): void {
+    if (source.kind === 'find') {
+      this.takeFind(Number(source.id));
+      return;
+    }
     const index = Number(target.id);
     const item = this.itemById(source.id);
     if (item && machineForItem(item)) {

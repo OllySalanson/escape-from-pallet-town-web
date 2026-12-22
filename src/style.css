@@ -8662,6 +8662,17 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui .pack-window {
   grid-template-rows: auto auto auto;
 }
+/* What the room is being made for, beside the squares (`BagScene.findsWindow`):
+   dark until it would go in, so each thing put down is seen to buy something. */
+.pixel-ui .finds-window > .px-item-tiles {
+  grid-template-columns: repeat(auto-fill, calc(var(--u) * 34));
+}
+.pixel-ui .finds-window .px-item-tile {
+  width: calc(var(--u) * 34);
+}
+.pixel-ui .finds-window .px-item-tile.no-room > .item-icon {
+  filter: brightness(0.35);
+}
 /* The pack's partner: its icon and its name on one line. */
 :where(.pixel-ui) .px-row.pack-partner {
   grid-template-columns: auto minmax(0, 1fr);

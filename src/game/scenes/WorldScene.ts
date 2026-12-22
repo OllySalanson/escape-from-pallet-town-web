@@ -361,6 +361,7 @@ import { RaidHud, type ClockBlow } from '../ui/RaidHud';
 import { CRATE_OPEN_MS, PICK_TURNS_MS, PRICE_SHOWN_MS, REACTION_MS, WANTED_SHOWN_MS, knockedClock, thumpSwell, type CratePose, type KnockedClock } from '../ui/reactions';
 import { MapScreen, chartOfMap, warmChart } from '../ui/MapScreen';
 import { PanelLean, type SidePanelView } from '../ui/sidePanel';
+import type { BagFinds, WaitingFind } from './BagScene';
 import { HunterEdgeGlow } from '../ui/HunterEdgeGlow';
 import { ColourDrain } from '../ui/ColourDrain';
 import { WAY_OUT_GLOW, colourGone, lastSeconds, stepHeard, wayOutGlowAt, wayOutLight } from '../feel/lastSeconds';
@@ -11632,6 +11633,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       bike: { riding: this.riding, toggle: () => this.toggleBike() },
       repel: { spray: (item: ItemDefinition) => this.sprayRepel(item) },
       view: this.besidePanel,
+      ...(this.search ? { finds: this.findsUnderThePack(this.search) } : {}),
       ...(this.runSession?.secureSlot.partner ? { partner: this.runSession.secureSlot.partner } : {}),
     });
   }
@@ -15502,6 +15504,38 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.search) {
       this.takeSearched(this.searchView(this.search).rows[row]?.takes ?? []);
     }
+  }
+
+  /**
+   * The open search, for the pack that is opened over it to make room: what is
+   * left in it, and its rows taken from there exactly as their number keys take
+   * them here. A row that takes the last of it, or finds what somebody asked
+   * for, is the world's again: the pack shuts on it.
+   */
+  private findsUnderThePack(search: CacheSearchOpen | PileSearchOpen): BagFinds {
+    const left = (): readonly WaitingFind[] =>
+      this.search === search
+        ? this.searchView(search).rows.flatMap(({ itemId, takes }, row) =>
+            itemId === null || takes.length === 0
+              ? []
+              : [{ row, itemId, quantity: search.kind === 'pile' ? takes.reduce((sum, index) => sum + this.pilePieces(search)[index].loot.quantity, 0) : takes.length }],
+          )
+        : [];
+    const amount = (): number => left().reduce((sum, { quantity }) => sum + quantity, 0);
+    return {
+      title: this.searchTitle(search),
+      left,
+      take: (row) => {
+        const before = amount();
+        this.takeSearchRow(row);
+        if (this.search !== search) {
+          return 'over';
+        }
+        // Said on the pack, where it was pressed: the panel is not on screen to say it.
+        search.said = null;
+        return amount() < before ? 'taken' : 'refused';
+      },
+    };
   }
 
   /** Puts the search panel away; the cache keeps what was not taken. */
