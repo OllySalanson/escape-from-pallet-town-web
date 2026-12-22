@@ -3,7 +3,7 @@ import { STARTING_PACK_ID } from '../items/packs';
 import type { GridPosition } from '../movement/gridMovement';
 import type { WorldMapId } from '../worldMap';
 import type { HunterRivalId } from '../world/hunters';
-import type { ExtractionReport, ReportItem, ReportPokemon } from './extractionReport';
+import type { ExtractionReport, ReportItem, ReportMission, ReportPokemon } from './extractionReport';
 
 /**
  * What a lost raid opens on: one card, built like the one a raid that got out
@@ -49,6 +49,13 @@ export interface LossMoment {
   readonly packLost: boolean;
   /** What RESCUE brought home, flying into THE CHEST; null when it held nothing. */
   readonly home: LossPile | null;
+  /**
+   * The mission whose thing RESCUE brought home, its ribbon stamped HOME.
+   * Lost a raid with JOY's MEDICINE BAG kept, a player read only that it was
+   * lost, and was thanked for it at her door as though it had been won (a new
+   * player, 12, 22 Dec 2026).
+   */
+  readonly mission?: ReportMission;
   /** What waits where the player fell, one raid (`lostHaul.ts`); null when nothing does. */
   readonly waits: LossPile | null;
   /** The very place it waits, whose ground the card lays the bag on (`world/groundPatch.ts`); absent for a report that does not say. */
@@ -137,6 +144,7 @@ export function lossMoment(report: ExtractionReport): LossMoment | null {
     packItemId: report.pack?.itemId ?? STARTING_PACK_ID,
     packLost,
     home: pileOf(report.secured.items.map(itemThing)),
+    ...(report.missionsHome?.[0] ? { mission: report.missionsHome[0] } : {}),
     // A Pokémon caught on the way before the things: it is somebody.
     waits: waiting ? pileOf([...waiting.pokemon.map(pokemonThing), ...waiting.items.map(itemThing)]) : null,
     ...(waiting?.at ? { fell: waiting.at } : {}),
