@@ -52,6 +52,29 @@ describe('AudioManager', () => {
     expect(stub.sources).toHaveLength(0);
   });
 
+  it('opens or closes a noise as it is written to, as it slides the other three voices', async () => {
+    // Seventeen sounds asked for it and none got it, until 22 Dec 2026: a page turned on one flat hiss.
+    const sliding = SOUND_EFFECT_NAMES.filter((name) => {
+      const effect = SOUND_EFFECTS[name];
+      return !isCryEffect(effect) && effect.tones.some((tone) => tone.wave === 'noise' && tone.slideTo !== undefined);
+    });
+    expect(sliding).toContain('pageTurn');
+    for (const name of sliding) {
+      const stub = createStubAudioContext();
+      const audio = new AudioManager(() => stub.context);
+      await audio.activate();
+      audio.play(name);
+      const effect = SOUND_EFFECTS[name];
+      const noises = isCryEffect(effect) ? [] : effect.tones.filter((tone) => tone.wave === 'noise');
+      expect(stub.filters.map(({ from, slide }) => [from, slide?.to]), name).toEqual(noises.map((tone) => [tone.frequency, tone.slideTo]));
+      // Over the whole of it, not all at once.
+      const starts = stub.sources.filter(({ kind }) => kind === 'noise').map(({ startAt }) => startAt ?? 0);
+      stub.filters.forEach(({ slide }, index) => {
+        if (slide) expect(slide.at - starts[index], name).toBeCloseTo(noises[index].duration);
+      });
+    }
+  });
+
   it('still plays sound effects while background themes are silenced', async () => {
     const stub = createStubAudioContext();
     const audio = new AudioManager(() => stub.context);

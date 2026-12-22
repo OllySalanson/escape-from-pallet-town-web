@@ -38,7 +38,7 @@ export interface SoundTone {
   readonly volume: number;
   /** Seconds after the effect starts. */
   readonly delay?: number;
-  /** Glide to this pitch over the tone's length - the hardware's sweep. */
+  /** Glide to this pitch over the tone's length - the hardware's sweep. A `noise` opens, or closes, to this brightness. */
   readonly slideTo?: number;
   /**
    * Comes up, stays up and goes, where a tone is otherwise struck and dying away

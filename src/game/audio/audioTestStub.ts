@@ -14,6 +14,12 @@ export interface StubSource {
   rate: number | null;
 }
 
+/** A noise's filter: the brightness it starts at, and where it goes if it goes anywhere. */
+export interface StubFilter {
+  from: number;
+  slide: { readonly to: number; readonly at: number } | null;
+}
+
 /** One gain node's automation, in the order it was asked for. */
 export interface StubGain {
   readonly events: { readonly kind: 'set' | 'ramp' | 'target' | 'cancel'; readonly value: number; readonly at: number }[];
@@ -26,6 +32,8 @@ export interface StubContext {
   readonly sources: StubSource[];
   /** Every gain node made, in creation order: master, then music, then a voice each. */
   readonly gains: StubGain[];
+  /** Every filter made, a noise each. */
+  readonly filters: StubFilter[];
   /** Moves the context clock, in seconds. */
   advance(seconds: number): void;
 }
@@ -42,6 +50,7 @@ export function createStubAudioContext(): StubContext {
     cancelScheduledValues: () => undefined,
   });
   const gains: StubGain[] = [];
+  const filters: StubFilter[] = [];
   const node = () => ({ connect: (target: unknown) => target, disconnect: () => undefined });
   const gainNode = () => {
     const record: StubGain = { events: [], connectedTo: undefined };
@@ -101,7 +110,16 @@ export function createStubAudioContext(): StubContext {
     destination: {},
     resume: () => Promise.resolve(),
     createGain: gainNode,
-    createBiquadFilter: () => ({ ...node(), type: 'lowpass', frequency: param() }),
+    createBiquadFilter: () => {
+      const record: StubFilter = { from: 0, slide: null };
+      filters.push(record);
+      const frequency = {
+        ...param(),
+        setValueAtTime: (value: number) => (record.from = value),
+        exponentialRampToValueAtTime: (to: number, at: number) => (record.slide = { to, at }),
+      };
+      return { ...node(), type: 'lowpass', frequency };
+    },
     createStereoPanner: () => ({ ...node(), pan: param() }),
     createConvolver: () => ({ ...node(), normalize: true, buffer: null }),
     createBuffer: (_channels: number, length: number) => ({
@@ -119,6 +137,7 @@ export function createStubAudioContext(): StubContext {
     context: context as unknown as AudioContext,
     sources,
     gains,
+    filters,
     advance: (seconds) => {
       context.currentTime += seconds;
     },
