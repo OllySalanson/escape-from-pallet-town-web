@@ -46,12 +46,12 @@ try {
     await touchAgain();
     await page.screenshot(join(out, `${name}-${what}.png`));
   };
-  /** A button of the touch pad's by its word, touched; its key on a laptop. */
-  const pad = async (word, key) => {
+  /** A button of the touch pad's, touched; its key on a laptop. */
+  const pad = async (which, key) => {
     if (!device) return page.tap(key, 60);
     await touchAgain();
-    const at = await page.evaluate(`(() => { const b = [...document.querySelectorAll('button')].find((each) => each.innerText.trim() === ${JSON.stringify(word)} && each.getClientRects().length > 0)?.getBoundingClientRect(); return b ? [b.left + b.width / 2, b.top + b.height / 2] : null; })()`);
-    if (!at) throw new Error(`no ${word} on the pad`);
+    const at = await page.evaluate(`(() => { const b = document.querySelector(${JSON.stringify(which)})?.getBoundingClientRect(); return b ? [b.left + b.width / 2, b.top + b.height / 2] : null; })()`);
+    if (!at) throw new Error(`no ${which} on the pad`);
     return touchTap(page, at[0], at[1], 80);
   };
   const title = async () => {
@@ -108,19 +108,19 @@ try {
     await sleep(200);
   }
   await shot('pit');
-  await pad('TEAM', 'KeyP');
+  await pad('.tp-chip[data-key="KeyP"]', 'KeyP');
   await sleep(1200);
   await shot('pit-team-up');
   if (device) {
-    const team = await page.evaluate(`(() => { const chip = [...document.querySelectorAll('.tp-chip')].find((each) => each.textContent.trim() === 'TEAM'); const style = getComputedStyle(chip); return { open: chip.classList.contains('is-open'), extra: chip.classList.contains('is-extra'), word: style.color, on: style.backgroundColor }; })()`);
+    const team = await page.evaluate(`(() => { const chip = document.querySelector('.tp-chip[data-key="KeyP"]'); const style = getComputedStyle(chip); return { open: chip.classList.contains('is-open'), extra: chip.classList.contains('is-extra'), word: style.color, on: style.backgroundColor }; })()`);
     check(team.open && team.extra && team.word !== team.on, `TEAM is lit, and its word is not its button's colour (${JSON.stringify(team)})`);
   }
-  await pad('BACK', 'Escape');
+  await pad('.tp-back', 'Escape');
   await page.waitFor(atTheEdge, { what: 'the edge again' });
 
   // 3. In the raid: a bag stood on and searched, and BACK.
   await sleep(600);
-  await pad('JUMP', 'Space').catch(() => page.tap('Space', 60));
+  await pad('.tp-ok', 'Space');
   await page.waitFor(sceneIs('world'), { what: 'the raid', timeoutMs: 90_000 });
   await sleep(1500);
   const readAway = async () => {
@@ -145,11 +145,11 @@ try {
   await sleep(2500);
   await shot('bag-open');
   const held = await page.evaluate(`JSON.stringify(${WORLD}.describeForTest().search)`);
-  await pad('BACK', 'Escape');
+  await pad('.tp-back', 'Escape');
   await sleep(1500);
   await shot('bag-back');
   check((await page.evaluate(`${WORLD}.search === null`)) === true, `BACK shuts the bag, and it stays shut (${held})`);
-  await pad('OK', 'Space');
+  await pad('.tp-ok', 'Space');
   await sleep(1200);
   check((await page.evaluate(`Boolean(${WORLD}.search)`)) === true, 'and OK opens it again, everything still in it');
 } finally {
