@@ -3101,9 +3101,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     session.hunterLooked = true;
     const whole = own !== null || (seen?.eyes ?? 0) < WHOLE_LOOKS;
-    if (whole) {
-      saves.sawMoment(own ?? 'eyes', own ? 1 : WHOLE_LOOKS);
-    }
     if (own) {
       (this.hunterSigned ??= new Map()).set(hunter.id, this.time.now);
       this.signsGiven.add(hunter.id);
@@ -3121,6 +3118,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         partner: partner && { sprite: partner.figure, facing: partner.place.facing, frame: (facing, step) => partnerFrame(facing, step === 0 ? 0 : 1) },
         first: own,
         open: (x, y) => this.collisionData[y]?.[x] === false,
+        seen: () => (whole ? saves.sawMoment(own ?? 'eyes', own ? 1 : WHOLE_LOOKS) : undefined),
         over: (entrance) => {
           if (entrance) {
             this.leftOnGround?.destroy();
@@ -3240,10 +3238,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!ship) {
       return;
     }
-    if (whole) {
-      saves.sawMoment('ship', WHOLE_SHIPS);
-    }
-    this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, ship);
+    this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, { ...ship, seen: () => (whole ? saves.sawMoment('ship', WHOLE_SHIPS) : undefined) });
   }
 
   /** Whether one of the legendary birds is near the player, on its perch or about to be. */
@@ -3314,10 +3309,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         lands();
         return;
       }
-      if (whole) {
-        saves.sawMoment('bird', WHOLE_LANDINGS);
-      }
-      this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, landing);
+      this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, { ...landing, seen: () => (whole ? saves.sawMoment('bird', WHOLE_LANDINGS) : undefined) });
       return;
     }
   }
