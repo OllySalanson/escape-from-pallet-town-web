@@ -87,7 +87,7 @@ describe('the result screen ledger', () => {
         ledgerPaid: { pokemon: [], items: [] },
         ledgerHeading: 'Brought home',
         ledgerEmptyText: 'Nothing new.',
-        missionsHome: [{ number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' }],
+        missionsHome: [{ number: 2, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' }],
         progress: [],
         gear: [],
         gearSummary: null,

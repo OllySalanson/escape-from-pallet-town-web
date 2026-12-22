@@ -9,8 +9,9 @@ import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS } from '../run/raidClock';
  * nothing stands between the title and the fall that the fall does not need. No
  * name asked for, no trailer, no favours, no job on the board, no words at the
  * rail and no card to read. All of that is one raid later, when somebody knows
- * what it is about. What it does add is a fright: a hunter comes for the player
- * once, when the mission's thing is picked up (`RunPlan.stagedChase`, `liftChaseDue`).
+ * what it is about. Nor is there anybody in the valley to be afraid of: the first
+ * raid is for a PIDGEY (`hub/pidgeyMission.ts`), and the fright is the second's,
+ * when JOY's bag is picked up (`RunPlan.stagedChase`, `liftChaseDue`).
  *
  * It is read off what the save has done rather than kept, so a save written before
  * any of this, which has raids behind it or a contract banked, is simply past it.
@@ -27,11 +28,19 @@ export interface FirstRaidProgress {
 }
 
 /**
- * Whether this save is about to go on its second raid, and no further: its prize
- * is the first raid's again (`run/runGeneration.ts`).
+ * How many raids run on the short clock: one for the PIDGEY, one for JOY's
+ * MEDICINE BAG and one for the BOLTHOLE's key, for a player who loses none. It was
+ * two until the PIDGEY had a raid of its own (22 Dec 2026).
  */
-export function isSecondRaid(progress: FirstRaidProgress): boolean {
-  return raidsBegun(progress) === 1;
+export const OPENING_RAIDS = 3;
+
+/**
+ * Whether this save is about to go on one of the short raids after its first,
+ * and no further: their prize is the first raid's again (`run/runGeneration.ts`).
+ */
+export function isEarlyRaid(progress: FirstRaidProgress): boolean {
+  const begun = raidsBegun(progress);
+  return begun >= 1 && begun < OPENING_RAIDS;
 }
 
 /** How many raids this save has jumped into, on every map. */
@@ -71,11 +80,11 @@ export function yardWayMarkDoor(nobodyCanFight: boolean, centerOpen: boolean): '
 }
 
 /**
- * Whether the raid this save is about to go on is one of its first two, which
+ * Whether the raid this save is about to go on is one of its first few, which
  * run on the short clock.
  */
 export function isOpeningRaid(progress: FirstRaidProgress): boolean {
-  return isFirstRaid(progress) || isSecondRaid(progress);
+  return isFirstRaid(progress) || isEarlyRaid(progress);
 }
 
 /** The clock this save's next raid runs on, before Nurse Joy's healing is taken out of it. */
@@ -85,12 +94,12 @@ export function raidClockFor(progress: FirstRaidProgress): number {
 
 /**
  * How much longer the raid just landed in is than the one before it, on the
- * one raid where the clock grows - the third, already counted as it lands
+ * one raid where the clock grows - the fourth, already counted as it lands
  * (`SaveManager.recordDeployment`) - and nothing on any other. The clock winds
  * up by it where the player can see (`ui/woundClock.ts`).
  */
 export function clockGrownBy(progress: FirstRaidProgress, durationMs: number): number {
-  return raidsBegun(progress) === 3 ? Math.max(0, durationMs - OPENING_RAID_DURATION_MS) : 0;
+  return raidsBegun(progress) === OPENING_RAIDS + 1 ? Math.max(0, durationMs - OPENING_RAID_DURATION_MS) : 0;
 }
 
 /**

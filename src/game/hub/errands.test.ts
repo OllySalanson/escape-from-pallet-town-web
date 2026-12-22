@@ -573,8 +573,8 @@ describe('errands', () => {
     expect(errandsToLay({ errands }, joyHome, () => false)).toEqual([brock]);
     // Nor what nobody has asked for yet: BROCK stood at his shore with it still to say (Olly's rule, 22 Dec 2026).
     expect(errandsToLay({ errands: withErrandAsked(undefined, brock.id) }, () => 0, () => false)).toEqual([]);
-    // JOY rings in from the pit with hers, so it is out there before she has.
-    expect(errandsToLay({ errands: withErrandAsked(undefined, 'medicine-bag') }, () => 0, () => false).map((errand) => errand.id)).toEqual(['medicine-bag']);
+    // JOY no differently, on a save from before she ran in with it: hers used to be out there first.
+    expect(errandsToLay({ errands: withErrandAsked(undefined, 'medicine-bag') }, () => 0, () => false)).toEqual([]);
     // A find is only counted for an errand in hand.
     expect(withErrandFound(errands, oak.id)).toEqual(errands);
   });

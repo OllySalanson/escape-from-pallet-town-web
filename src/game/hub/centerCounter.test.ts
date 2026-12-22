@@ -6,7 +6,7 @@ import { formatRecoveryClock, healDayOf, MAX_PENDING_RECOVERY_MS, quoteRecovery 
 import { fireRedCaps } from '../ui/fireRedCaps';
 
 /** The test base past its first two raids, before either of which every heal is free (`firstRaid.ts` `raidClockFor`). */
-function raidedGame(deployed = 2) {
+function raidedGame(deployed = 3) {
   const game = baseGame();
   return { ...game, raidProgress: { ...game.raidProgress, raidRecord: { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } } } };
 }
@@ -15,7 +15,7 @@ function raidedGame(deployed = 2) {
  * A save that has had today's free heal, and whose PIDGEY came home fainted:
  * bringing it round is the one thing she charges for. The partner is fit.
  */
-function hurtGame(deployed = 2) {
+function hurtGame(deployed = 3) {
   const game = { ...raidedGame(deployed), freeHealDay: healDayOf(new Date()) };
   const stored = game.stash.listPokemon().find((entry) => entry.id !== game.stash.partnerId());
   if (!stored) throw new Error('the test save has no Pokémon beside the partner');
@@ -68,13 +68,13 @@ describe('Joy at her counter', () => {
     expect(game.pendingRecoveryMs).toBe(0);
   });
 
-  it('charges nothing for a faint before the first two raids, whose clock is the short one already', () => {
-    for (const deployed of [0, 1]) {
+  it('charges nothing for a faint before the opening raids, whose clock is the short one already', () => {
+    for (const deployed of [0, 1, 2]) {
       const { game, stored } = hurtGame(deployed);
       expect(centerOffer(game).question, `after ${deployed} raids`).toBe(`Shall I heal ${fireRedCaps(stored.pokemon.name)}? It's on the house!`);
       expect(centerOffer(game).spendsForGood).toBe(false);
     }
-    expect(centerOffer(hurtGame(2).game).question).toContain('It takes');
+    expect(centerOffer(hurtGame(3).game).question).toContain('It takes');
   });
 
   it('opens on YES when the partner is down, the one Oak walks you to her for', () => {

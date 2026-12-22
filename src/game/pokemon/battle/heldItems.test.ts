@@ -16,6 +16,7 @@ import { PrimaryStatus } from './status';
 import { PokemonType } from '../PokemonType';
 import { BULBASAUR, CHARMANDER, PIDGEY, SQUIRTLE, getSpeciesById } from '../species';
 import { Pokemon } from '../Pokemon';
+import { setFightKeptUp } from '../../dev/playtestMode';
 import {
   createBattleState,
   createTrainerBattleState,
@@ -182,6 +183,28 @@ describe('gear in a real fight', () => {
     // The Pokemon underneath is untouched: HP belongs to the combatant until
     // the battle writes it back.
     expect(player.currentHp).toBe(before);
+  });
+
+  it('is not needed by a PIDGEY that is there to be caught: it hangs on, every time, and says so', () => {
+    const attacker = new Pokemon(CHARMANDER, 30);
+    const hit = attacker.moves.findIndex((move) => move.base.power > 0);
+    setFightKeptUp(true, true);
+    try {
+      let state = createBattleState(attacker, new Pokemon(PIDGEY, 2));
+      for (let turn = 0; turn < 3; turn += 1) {
+        const result = resolveTurn(state, hit, rolls(0.5, 0.9, 0.9, 0.5, 0.5, 0.5, 0.5, 0.5));
+        const said = result.events.find((event) => event.type === 'gear-endured');
+        expect(said).toMatchObject({ user: 'enemy', name: 'Pidgey' });
+        expect(said).not.toHaveProperty('item');
+        expect(result.state.enemy.currentHp).toBe(1);
+        expect(result.state.outcome).toBe('active');
+        state = result.state;
+      }
+    } finally {
+      setFightKeptUp(false);
+    }
+    // And any other wild one is knocked out, as it always was.
+    expect(resolveTurn(createBattleState(attacker, new Pokemon(PIDGEY, 2)), hit, rolls(0.5, 0.9, 0.9, 0.5, 0.5, 0.5, 0.5, 0.5)).state.enemy.currentHp).toBe(0);
   });
 
   it('takes the blow that would have ended it, once, and says so', () => {

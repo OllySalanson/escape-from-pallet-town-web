@@ -21,6 +21,7 @@ import { roomNamed, type BaseRoom } from '../base/rooms';
 import type { BaseScreen } from '../base/doors';
 import { KEEPER_GREETINGS } from '../hub/keeperGreetings';
 import { errandOf, forgetDeclinedErrands } from '../hub/errands';
+import { askedFor } from '../hub/errands.testkit';
 import { FIRST_CONTRACT_ID } from '../objectives/contracts';
 import { Bag } from '../items';
 import { CHARMANDER, PokemonParty } from '../pokemon';
@@ -277,7 +278,7 @@ describe("a keeper's favour waits until what they keep is done with", () => {
   });
 
   it('has Oak remind a player of the mission open after his question, in one line, when he has no favour of his own', () => {
-    const manager = fresh({ errands: [{ id: 'medicine-bag', status: 'started', found: 0, lossesHeard: 0 }] });
+    const manager = fresh({ errands: askedFor('medicine-bag') });
     const { log, speak } = visit(manager, false);
     speak(roomNamed('oaks-lab')!);
     expect(log.at(-1)).toEqual({ kind: 'box', text: "JOY's MEDICINE BAG - last seen in MILLBROOK. Bring it home, would you?" });

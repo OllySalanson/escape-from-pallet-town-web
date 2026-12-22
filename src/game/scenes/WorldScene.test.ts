@@ -250,9 +250,10 @@ describe('hunter disengagement wiring', () => {
     // winds on to its first five minutes (`ui/woundClock.ts`). Nor is the
     // question of a nickname, as the naming screen after it never was. Nor is
     // the breath before Oak speaks on a first landing, nor a box that has not
-    // come in yet, over whatever the player has just picked up.
+    // come in yet, over whatever the player has just picked up. And MISSION 1's
+    // raid, which cannot be lost, stops its clock short of the minute.
     expect(clock.replace(/\s+/g, ' ')).toContain(
-      "this.pendingTrainerBattle || this.pendingWildBattle || this.battleWipe !== undefined || this.openingBriefingOpen || this.landingBreathMs !== undefined || this.dialogBox.unseen || this.beingNamed !== undefined || this.wireless !== undefined || this.rideGlance !== undefined || this.clockGrows !== undefined || cutsceneRunning || this.runSession.race?.phase === 'countdown' ? 0 : deltaMs;",
+      "this.pendingTrainerBattle || this.pendingWildBattle || this.battleWipe !== undefined || this.openingBriefingOpen || this.landingBreathMs !== undefined || this.dialogBox.unseen || this.beingNamed !== undefined || this.wireless !== undefined || this.rideGlance !== undefined || this.clockGrows !== undefined || cutsceneRunning || this.runSession.race?.phase === 'countdown' ? 0 : this.outForAPidgey() ? Math.min(deltaMs, Math.max(0, this.runSession.manager.remainingMs() - PIDGEY_CLOCK_KEPT_MS)) : deltaMs;",
     );
     // A race's countdown is the world's own beat too (`world/races.ts`).
     // And the same rule for an authored beat: the raid is charged for time the

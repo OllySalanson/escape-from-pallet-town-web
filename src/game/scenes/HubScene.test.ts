@@ -169,7 +169,7 @@ function walkedOnto(mapId: WorldMapId, labels: readonly string[]): RaidProgress[
 }
 
 /** Past the first two raids, which run on the short clock (`hub/firstRaid.ts` `raidClockFor`). */
-const ON_THE_FULL_CLOCK: RaidProgress = { ...DEFAULT_RAID_PROGRESS, raidRecord: { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } } };
+const ON_THE_FULL_CLOCK: RaidProgress = { ...DEFAULT_RAID_PROGRESS, cloudEarned: 2, raidRecord: { 'greystone-vale': { deployed: 3, extracted: 3, wiped: 0 } } };
 
 function createHub(
   raidProgress: RaidProgress = DEFAULT_RAID_PROGRESS,
@@ -340,14 +340,14 @@ describe('a panel over the hall', () => {
     expect(flowForGame(home).party.map(({ id }) => id)).toEqual(['charmander-1']);
   });
 
-  it('sends a save’s first two raids out for a Potion, and rolls the prize from the third', () => {
+  it('sends a save’s opening raids out for a Potion, and rolls the prize from the fourth', () => {
     const vale = frontDoorFor('greystone-vale')!;
     const prizes = (deployed: number): Set<string> => {
       const found = new Set<string>();
       for (let raid = 0; raid < 8; raid += 1) {
         const { hub, start } = createHub({
           ...DEFAULT_RAID_PROGRESS,
-          // No cloud over the vale, so every raid of the three has ground for a prize.
+          // No cloud over the vale, so every raid of the four has ground for a prize.
           cloudEarned: CLOUD_BANK_COUNT,
           unlockedInsertions: [vale.id],
           raidRecord: deployed === 0 ? {} : { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } },
@@ -365,7 +365,8 @@ describe('a panel over the hall', () => {
     };
     expect(prizes(0)).toEqual(new Set(['1 potion']));
     expect(prizes(1)).toEqual(new Set(['1 potion']));
-    expect(prizes(2)).not.toEqual(new Set(['1 potion']));
+    expect(prizes(2)).toEqual(new Set(['1 potion']));
+    expect(prizes(3)).not.toEqual(new Set(['1 potion']));
   });
 });
 
@@ -506,8 +507,8 @@ describe('hub deployment route', () => {
     });
   });
 
-  it('sends a save with a raid behind it into Floodplain Relay carrying a contract that lives there', () => {
-    const { hub, start } = createHub({ ...DEFAULT_RAID_PROGRESS, raidRecord: { 'floodplain-relay': { deployed: 1, extracted: 0, wiped: 1 } } });
+  it('sends a save past JOY’s bag into Floodplain Relay carrying a contract that lives there', () => {
+    const { hub, start } = createHub({ ...DEFAULT_RAID_PROGRESS, cloudEarned: 1, raidRecord: { 'floodplain-relay': { deployed: 1, extracted: 0, wiped: 1 } } });
 
     hub.flow.togglePokemon('charmander-1');
     readyToDeploy(hub);
@@ -884,7 +885,8 @@ describe('the hunter a loadout draws', () => {
   it('sends the next hunter on the next raid', () => {
     const { hub, start } = createHub({
       ...DEFAULT_RAID_PROGRESS,
-      raidRecord: { 'floodplain-relay': { deployed: 1, extracted: 1, wiped: 0 } },
+      cloudEarned: 1,
+      raidRecord: { 'floodplain-relay': { deployed: 2, extracted: 2, wiped: 0 } },
     });
     hub.flow.togglePokemon('bulbasaur-1');
     readyToDeploy(hub);
@@ -904,6 +906,7 @@ describe('the standing board in the lobby', () => {
   const chainBanked = (standingContractsBanked: number): RaidProgress => ({
     ...DEFAULT_RAID_PROGRESS,
     firstContractExtracted: true,
+    cloudEarned: 1,
     completedContracts: RAID_CONTRACTS.map((contract) => contract.id),
     unlockedInsertions: ['floodplain-relay', 'town-square', 'route-1', 'viridian-forest'],
     standingContractsBanked,
@@ -962,6 +965,31 @@ describe('the standing board in the lobby', () => {
     deploy(hub, start);
     const { runSession } = start.mock.calls[0][1] as WorldSceneData;
     expect(runSession.plan?.contract?.id).toBe(pick === 'none' ? undefined : jobs[1].id);
+  });
+
+  /**
+   * A tester walked straight past the PIDGEY to JOY's bag and was home with it in
+   * 31 seconds, MISSION 1 HOME, with no PIDGEY and JOY never met (22 Dec 2026).
+   */
+  describe('on the raid out for a PIDGEY', () => {
+    const wanted = { id: 'medicine-bag', status: 'started', found: 0, lossesHeard: 0 } as const;
+    const once = { raidRecord: { 'greystone-vale': { deployed: 1, extracted: 0, wiped: 1 } } };
+    it.each([
+      ['a new game', {}],
+      ['one begun when the bag came first, and never jumped', { errands: [wanted] }],
+      ['one that came home without a PIDGEY', once],
+    ] as readonly (readonly [string, Partial<RaidProgress>])[])('%s: there is no MEDICINE BAG in the valley, nor anything else anybody wants', (_when, progress) => {
+      const { hub, start } = createHub({ ...DEFAULT_RAID_PROGRESS, ...progress });
+      hub.flow.togglePokemon('bulbasaur-1');
+      hub.flow.chooseInsertion(frontDoorFor('greystone-vale')!.id);
+      readyToDeploy(hub);
+      deploy(hub, start);
+      const { plan } = (start.mock.calls[0][1] as WorldSceneData).runSession;
+      expect(plan?.pidgeyMission).toBe(true);
+      expect(plan?.guidedMission).toBeUndefined();
+      const lying = Object.values(plan?.loot ?? {}).flat();
+      expect(lying.filter(({ id, itemId }) => id.startsWith('errand-') || itemId === 'medicine-bag')).toEqual([]);
+    });
   });
 
   /**
@@ -1529,8 +1557,8 @@ describe('the lab with only Greystone Vale in play', () => {
   });
   afterEach(() => retireMapsForTests([]));
 
-  it('sends a save with a raid behind it into Greystone Vale on a contract that lives there', () => {
-    const { hub, start } = createHub({ ...DEFAULT_RAID_PROGRESS, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 0, wiped: 1 } } });
+  it('sends a save past JOY’s bag into Greystone Vale on a contract that lives there', () => {
+    const { hub, start } = createHub({ ...DEFAULT_RAID_PROGRESS, cloudEarned: 1, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 0, wiped: 1 } } });
 
     expect(hub.flow.insertionId).toBe('greystone-vale');
     hub.flow.togglePokemon('charmander-1');

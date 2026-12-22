@@ -38,8 +38,8 @@ describe('TEAM PLANET’s ship over a raid', () => {
   it('never comes on a save’s first raids, nor once everything is home', () => {
     const ever = (raid: number, home: number): boolean => Array.from({ length: 400 }, (_, seed) => shipComesAt(seed * 7_919, raid, home)).some((at) => at !== null);
     expect(ever(1, 0)).toBe(false);
-    expect(ever(2, 0)).toBe(false);
-    expect(ever(3, 0)).toBe(true);
+    expect(ever(3, 0)).toBe(false);
+    expect(ever(4, 0)).toBe(true);
     expect(ever(40, RING_CHUNKS - 1)).toBe(true);
     expect(ever(40, RING_CHUNKS)).toBe(false);
   });

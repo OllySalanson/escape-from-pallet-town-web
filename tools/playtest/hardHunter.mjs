@@ -1,5 +1,5 @@
-// Plays a fifth raid against GIOVANNI, the one hard hunter (`src/game/world/hunters.ts`):
-// deploys a save four raids in, reads which patch he keeps, walks at him through
+// Plays a sixth raid against GIOVANNI, the one hard hunter (`src/game/world/hunters.ts`):
+// deploys a save five raids in, reads which patch he keeps, walks at him through
 // the scene's own input, and either fights him or runs.
 //
 //   node tools/playtest/hardHunter.mjs <url of a test-mode build> <out dir> [--level=14] [--starter=Bulbasaur]
@@ -113,7 +113,7 @@ const main = async () => {
   await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 });
   await page.evaluate(`(() => { localStorage.clear(); sessionStorage.clear(); })()`);
   await page.send('Page.reload', {});
-  await deploy(page, base, { press, click, until, wait, paused: true, ...deployOptions(args), raids: option('raids', '4'), level: option('level', '14') });
+  await deploy(page, base, { press, click, until, wait, paused: true, ...deployOptions(args), raids: option('raids', '5'), level: option('level', '14') });
   await until(sceneIs('world'));
   for (let i = 0; i < 12 && (await page.evaluate(`${world}.dialogBox.visible`)); i += 1) { await press('Space'); await wait(250); }
 

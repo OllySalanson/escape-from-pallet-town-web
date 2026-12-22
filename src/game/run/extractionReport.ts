@@ -26,6 +26,7 @@ import { formatElapsedClock, formatRaidClock } from './raidClock';
 import { errandForItem, errandThingSaid, giverCalled, type Errand } from '../hub/errands';
 import { missionTitle } from '../base/bankMissions';
 import { DAY_CARE_LEAST_RAID_MS } from '../hub/dayCare';
+import { PIDGEY_DEX, PIDGEY_MISSION } from '../hub/pidgeyMission';
 import { recoveryStillOwedLine } from '../hub/recovery';
 import { BADGES } from '../base/badgeCase';
 import { fireRedCaps } from '../ui/fireRedCaps';
@@ -152,7 +153,8 @@ export interface ReportPack {
 export interface ReportMission {
   readonly number: number;
   readonly title: string;
-  readonly itemId: string;
+  /** Absent on MISSION 1, whose thing is a PIDGEY and comes home in its ball. */
+  readonly itemId?: string;
 }
 
 export interface ReportContract {
@@ -191,6 +193,8 @@ export interface ExtractionReport {
   readonly closeCall?: string;
   readonly haulTier: HaulTier;
   readonly clockLabel: string;
+  /** A raid with no clock on its screen (`RunPlan.pidgeyMission`): the result says nothing of one either. */
+  readonly noClock?: true;
   readonly elapsedMs: number;
   readonly durationMs: number;
   /** Everything the stash gained (ESCAPED) or lost for good (WIPED). */
@@ -378,6 +382,8 @@ export interface ExtractionReportInput {
    * every errand's thing is reported as wanted.
    */
   readonly favoursInHand?: readonly string[];
+  /** The raid was out for a PIDGEY (`RunPlan.pidgeyMission`), and nothing else. */
+  readonly pidgeyMission?: boolean;
   /** What beat you in the fight the raid was lost in, if one thing stands out (`whatBeatYou`). */
   readonly beatenBy?: string;
   /** Who knocked the last of the team out (`knockedOutLine`). */
@@ -535,6 +541,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     haulTier,
     // 'used': '1:32 of 5:00' was read as time left as often as time taken (AI playtest, 22 Nov 2026).
     clockLabel: `${formatElapsedClock(snapshot.elapsedMs)} used of ${formatRaidClock(input.durationMs)}`,
+    ...(input.pidgeyMission ? { noClock: true as const } : {}),
     elapsedMs: snapshot.elapsedMs,
     durationMs: input.durationMs,
     ledger,
@@ -580,7 +587,9 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     gearSummary: gearSummary(gear, escaped),
     pack,
     packSummary: packSummary(pack),
-    ...missionsBroughtHome(escaped ? ledger.items : secured.items, input.favoursInHand),
+    ...(input.pidgeyMission && escaped && snapshot.caughtPokemon.some((pokemon) => pokemon.base.dexId === PIDGEY_DEX)
+      ? { missionsHome: [PIDGEY_MISSION] }
+      : missionsBroughtHome(escaped ? ledger.items : secured.items, input.favoursInHand)),
     pressure: [
       ...errandLines(
         escaped ? ledger.items : [],

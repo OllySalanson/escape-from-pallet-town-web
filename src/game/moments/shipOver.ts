@@ -1,5 +1,6 @@
 import type { WindowLight } from '../base/homeClock';
 import { drawShip, holdsWith, RING_CHUNKS, type Riding } from '../film/planetShip';
+import { OPENING_RAIDS } from '../hub/firstRaid';
 import type { Direction } from '../movement/gridMovement';
 import { createSeededRng } from '../run/rng';
 import { sideSeen, type Standing } from './hunterEyes';
@@ -28,9 +29,9 @@ import type { StandingLand } from './landStanding';
  */
 export const SHIP_OVER = true;
 
-/** How often it comes, in raids, and the first raid it may. */
+/** How often it comes, in raids, and the first raid it may: the first on the full clock. */
 const ONE_RAID_IN = 5;
-const FIRST_RAID = 3;
+const FIRST_RAID = OPENING_RAIDS + 1;
 /** How far into a raid it comes, at the soonest and at the latest. */
 const COMES_MS = [40_000, 130_000] as const;
 /** How long after a legendary bird's shadow has begun to cross. */

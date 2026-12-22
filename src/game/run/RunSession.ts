@@ -183,7 +183,7 @@ export interface ActiveRunSession {
    * and whether and where the catch was made. On the session
    * because the world is rebuilt after the fight.
    */
-  firstCatch?: { tried: string[]; caughtBefore: number; answered: boolean; caught: boolean; knockedOut?: boolean; caughtAtStep?: number; caughtAt?: GridPosition; settledAtMs?: number };
+  firstCatch?: { tried: string[]; caughtBefore: number; answered: boolean; caught: boolean; knockedOut?: boolean; hangsOn?: true; caughtAtStep?: number; caughtAt?: GridPosition; settledAtMs?: number };
   /**
    * Beaten trainers whose watch has already been seen to lift. The world is
    * rebuilt on every return from a fight, so the payoff for a win - the shading

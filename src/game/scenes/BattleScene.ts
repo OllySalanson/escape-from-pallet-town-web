@@ -12,7 +12,7 @@ import Phaser from 'phaser';
 import { cloudPassLanded, cloudPassUp } from '../ui/cloudPass';
 import { MUTE_KEY } from '../input/keyBindings';
 import { aimedThere } from '../input/pointerAim';
-import { setFightForShow } from '../dev/playtestMode';
+import { setFightForShow, setFightKeptUp } from '../dev/playtestMode';
 import { recordAction } from '../feedback/actionLog';
 import { markFightOnScreen } from '../feedback/feedbackTabCover';
 import type { FeedbackDetail } from '../feedback/feedbackContext';
@@ -370,6 +370,8 @@ const COMMAND_Y = BATTLE_PANEL.y;
 const BAG_ICON_ROOM = 18;
 /** How long a line watched rather than read stands (`quietSteps`): the bar's own walk and a breath. */
 const QUIET_BEAT_MS = 550;
+/** What MISSION 1's ball is worth against any other: a PIDGEY at full HP is held for certain (`catchOdds`). */
+const BALL_THAT_HOLDS = 4;
 /** How long a Pokemon flashes white as a stat it raised again rises. */
 const QUIET_FLASH_MS = 120;
 const BAG_ICON_SIZE = 16;
@@ -1033,6 +1035,8 @@ export class BattleScene extends Phaser.Scene {
   private teachingBattle = false;
   /** The first raid's catch (`WildEncounter.lesson`): whether its "throw a BALL now" is still to say. */
   private catchLesson: 'owed' | 'said' | null = null;
+  /** The wild one is there to be caught, and hangs on (`WildEncounter.hangsOn`). */
+  private foeHangsOn = false;
   /** Whether the teaching fight has said what ITEM does (`itemLessonMessage`). */
   private itemLessonGiven = false;
   private hunterState: HunterState | undefined;
@@ -1318,6 +1322,8 @@ export class BattleScene extends Phaser.Scene {
     this.returnScene = data.returnScene;
     this.exhibition = data.exhibition;
     setFightForShow(data.exhibition !== undefined);
+    this.foeHangsOn = data.wild?.hangsOn === true;
+    setFightKeptUp(this.outForAPidgey(), this.foeHangsOn);
     if (data.exhibition && data.runSession) {
       throw new Error('A bout for show cannot be fought on a raid.');
     }
@@ -4884,17 +4890,19 @@ export class BattleScene extends Phaser.Scene {
     return [line];
   }
 
-  /** The first raid's catch: "BALL it now! It may break free.", once, the turn it drops to two thirds (`catchLessonMessage`). */
+  /** The first raid's catch: "BALL it now! It may break free.", once, the turn it drops to two thirds (`catchLessonMessage`), and again each time it hangs on. */
   private catchLessonLine(): string[] {
-    if (this.catchLesson !== 'owed') {
+    const foe = this.state.enemy;
+    // Hanging on, it is said every time, and the menu is back on BALL every time.
+    if (this.catchLesson !== 'owed' && !(this.foeHangsOn && foe.currentHp === 1)) {
       return [];
     }
-    const foe = this.state.enemy;
     const line = catchLessonMessage({
       enemyHp: foe.currentHp,
       enemyMaxHp: foe.pokemon.maxHp,
       fightGoesOn: this.state.outcome === 'active',
       ballInPack: carriedBalls(this.bag).length > 0,
+      holds: this.outForAPidgey(),
     });
     if (!line) {
       return [];
@@ -5062,7 +5070,7 @@ export class BattleScene extends Phaser.Scene {
     const result = resolveCatchAttempt(
       this.state,
       () => Math.random(),
-      ballModifierOf(ball),
+      this.ballModifierFor(ball),
       ball.displayName,
     );
     this.state = result.state;
@@ -5120,9 +5128,15 @@ export class BattleScene extends Phaser.Scene {
     this.showCombatEvents(result.events, [], [this.legendFleesNote(), { message: legendWornLine(this.state.enemy.pokemon.name) }]);
   }
 
-  /** A ball's modifier, and at a beaten legend's one throw how worn down it is (`legendWear`). */
+  /** A ball's modifier: what it is, how worn down a beaten legend is at its one throw (`legendWear`), and enough to hold whatever it is thrown at on MISSION 1. */
   private ballModifierFor(ball: ItemDefinition): number {
-    return ballModifierOf(ball) * (this.legendThrow === 'offered' ? legendWear(this.legendMisses) : 1);
+    const helped = this.outForAPidgey() ? BALL_THAT_HOLDS : 1;
+    return ballModifierOf(ball) * helped * (this.legendThrow === 'offered' ? legendWear(this.legendMisses) : 1);
+  }
+
+  /** Whether this fight is MISSION 1's (`RunPlan.pidgeyMission`), which cannot be lost: the ball holds, and the partner stays up. */
+  private outForAPidgey(): boolean {
+    return this.runSession?.plan?.pidgeyMission === true;
   }
 
   /**
