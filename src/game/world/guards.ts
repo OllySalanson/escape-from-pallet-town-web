@@ -7,6 +7,32 @@ import { spaceHint } from '../ui/hintLine';
 import { pokemonName, type FigureSpeciesId } from './pokemonFigures';
 
 /**
+ * The highest wild level a first job's road may cross: a fresh starter's 5 and
+ * one. A first job's stop was near, but the one exit that banked it was not:
+ * every new save's second raid carried the SEALED DISPATCH case from THE
+ * CROSSING to TAILRACE PATH through Pine Hollow's level 6-8 woods, and both
+ * runs of the first-hour playtest of 2 Dec 2026 lost there - one wiped, its pack
+ * gone, the other's partner knocked out 35 steps from the case. So while a save
+ * is on its near jobs, the compass's road to each stop and on to the exit that
+ * banks it keeps to grass no higher than this (`nearGround`, `coolRoadsFrom` in `objectives/standingBoard.ts`),
+ * and out of the reach of any guard above it (`nearJobGuardReaches`).
+ */
+export const NEAR_JOB_TOP_WILD_LEVEL = 6;
+
+/**
+ * Whether a guard at `level` is one a fresh team cannot be walked into: above
+ * `NEAR_JOB_TOP_WILD_LEVEL`, or of no level said. A near job's road keeps out
+ * of its reach (`nearJobGuardReaches`) and the compass's walk is priced round
+ * it (`WorldScene.routeCosts`, `world/missionWalk.ts`). A gentle guard at or
+ * below it - HIVE ROW's WEEDLE Lv 4, MEOWTH'S HOARD's MEOWTH Lv 3 - is left on
+ * the road: it is there to teach the rule before a stone is at stake
+ * (`guardsPlaced.test.ts`), and every starter's team beats it.
+ */
+export function outlevelsAFreshTeam(level: number | undefined): boolean {
+  return (level ?? Infinity) > NEAR_JOB_TOP_WILD_LEVEL;
+}
+
+/**
  * A guard: a wild Pokemon sat in front of something worth having, which comes
  * at the player the moment they step beside it.
  *

@@ -46,7 +46,7 @@ const isOff = ({ x, y }: { readonly x: number; readonly y: number }, eye: Planet
  * Words over somebody's head - and still on the screen, at the edge they went
  * off by, once they are away: they run faster than their words are read.
  */
-function seatWords(bubble: SpeechBubble, at: { readonly x: number; readonly y: number }, eye: PlanetEye, clearOf: () => readonly BubbleBox[]): void {
+export function seatWords(bubble: SpeechBubble, at: { readonly x: number; readonly y: number }, eye: PlanetEye, clearOf: () => readonly BubbleBox[]): void {
   const within = (value: number, least: number, most: number): number => Math.min(most, Math.max(least, value));
   const x = within(at.x + TILE_SIZE / 2, eye.left + EDGE, eye.right - EDGE);
   const tip = within(at.y + CHARACTER_HEAD_PIXEL_Y, eye.top + bubble.height + EDGE * 2, eye.bottom - EDGE);

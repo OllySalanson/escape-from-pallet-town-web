@@ -2111,6 +2111,16 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  /** Beaten, a trainer with a picture of that comes back on to the field to say so, as FireRed's do. */
+  private trainerComesBack(): void {
+    if (!this.trainer?.beatenPic || this.trainerPic) {
+      return;
+    }
+    const spot = trainerPicSpot(this.fieldRise);
+    this.trainerPic = this.add.image(spot.offX, spot.y, trainerFrontPicTextureKey(this.trainer.beatenPic)).setScale(spot.scale).setDepth(2);
+    this.slideOntoSpot(this.trainerPic, spot.x, 0, () => undefined);
+  }
+
   /**
    * The trainer's send-out: their picture slides back off the field the way it
    * came, and their Pokemon is on its spot, plate and all, as a trainer's next
@@ -5570,6 +5580,7 @@ export class BattleScene extends Phaser.Scene {
                   ? trainerBeatenLine(this.trainer.name, this.trainer.defeatText)
                   : `${this.trainer.name} was defeated!`,
                 sound: 'victory',
+                onShow: () => this.trainerComesBack(),
               },
               ...this.payPrizeMoney(),
             ]

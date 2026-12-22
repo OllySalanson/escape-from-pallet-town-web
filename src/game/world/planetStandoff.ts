@@ -1,0 +1,205 @@
+import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
+import { Pokemon } from '../pokemon';
+import { getSpeciesById } from '../pokemon/species';
+import type { WorldMapId } from '../worldMap';
+import type { CastCharacterDesignId } from './characterDesigns';
+import type { RunTrainerEncounter } from './trainers';
+
+/**
+ * TEAM PLANET stood between the player and what they took, to be fought for it.
+ *
+ * The first three missions' things are run off from (`planetSightings.ts`), and
+ * after them nobody from TEAM PLANET was ever seen again: ten missions of being
+ * told they had been there, and a player who never once got to fight them (the
+ * story read mission by mission, 22 Dec 2026). So the two of them are met again
+ * on some of the missions after, always the same two. VENUS gives the orders
+ * and PLUTO says sorry for them, their MEOWTH does the fighting, and what they
+ * shout as they go is what they have always shouted.
+ *
+ * They stand a few steps short of the thing on the way the landing comes to it,
+ * side by side, each watching the ground ahead of them as any trainer does, with
+ * room to walk all the way round the pair of them. The thing lies loose behind
+ * them. So there are two ways to have it: beat them, and they are sent flying
+ * (`planetLaunch.ts`), or go round and take it from behind their backs, and they
+ * run for it. Where the ground has no room for that they are met over it and run,
+ * as on the missions before (`PLANET_SIGHTINGS`).
+ */
+export interface PlanetStandoff {
+  /** The mission's thing they stand in front of (`hub/errands.ts`). */
+  readonly errandId: string;
+  /** Their Pokémon, by species id and level: for a new player with one tired partner to beat. */
+  readonly party: readonly (readonly [speciesId: string, level: number])[];
+  /** What they say as they come at the player, a box each. */
+  readonly says: readonly string[];
+  /** Said in the fight as they lose it, by the pair of them. */
+  readonly beaten: string;
+}
+
+/** The two of them, as a fight names them. */
+export const PLANET_PAIR = 'VENUS & PLUTO';
+export const VENUS: CastCharacterDesignId = 'planet-grunt-woman';
+export const PLUTO: CastCharacterDesignId = 'planet-grunt';
+
+export const PLANET_STANDOFFS: readonly PlanetStandoff[] = [
+  {
+    errandId: 'brocks-crate',
+    // Lv 4 beat a Lv 5 starter with half its health gone nine times in ten; this loses to one, and never beats a player who drinks a Potion.
+    party: [['meowth', 2]],
+    says: ['VENUS: "Hands off! We stole it FIRST!"', 'PLUTO: "Sorry about this!"'],
+    beaten: 'That was our only MEOWTH!',
+  },
+];
+
+export const planetStandoffFor = (errandId: string | undefined): PlanetStandoff | undefined =>
+  PLANET_STANDOFFS.find((standoff) => standoff.errandId === errandId);
+
+const ID = 'planet-';
+/** The id their fight is recorded under, beaten, from the mission's thing. */
+export const standoffTrainerId = (errandId: string): string => `${ID}${errandId}`;
+/** Whether a trainer of the raid's is the pair of them. */
+export const isPlanetStandoff = (encounter: Pick<RunTrainerEncounter, 'trainer'>): boolean =>
+  PLANET_STANDOFFS.some((standoff) => standoffTrainerId(standoff.errandId) === encounter.trainer.id);
+
+/** How far down their look each of them sees somebody coming, in tiles. */
+export const STANDOFF_SIGHT = 3;
+/** How many steps short of the thing they stand, the best first: near enough to be at it, with the thing seen past them. */
+const STEPS_SHORT = [3, 2, 4, 5, 6, 7] as const;
+
+const WAYS: readonly Direction[] = ['down', 'left', 'right', 'up'];
+const step = (from: GridPosition, way: Direction, by = 1): GridPosition => ({ x: from.x + DIRECTION_DELTAS[way].x * by, y: from.y + DIRECTION_DELTAS[way].y * by });
+const same = (a: GridPosition, b: GridPosition): boolean => a.x === b.x && a.y === b.y;
+const SIDES: Readonly<Record<Direction, readonly Direction[]>> = { up: ['right', 'left'], down: ['left', 'right'], left: ['up', 'down'], right: ['down', 'up'] };
+
+export interface StandoffSeat {
+  readonly lead: GridPosition;
+  readonly alongside: GridPosition;
+  readonly facing: Direction;
+}
+
+/** What there is to stand on round the thing. */
+export interface StandoffGround {
+  /** Ground anybody could stand on, with nobody and nothing on it. */
+  readonly open: (tile: GridPosition) => boolean;
+  /** Ground that can be walked over, whatever is lying on it. */
+  readonly walked: (tile: GridPosition) => boolean;
+  /** Ground they would be hidden to the knees in. */
+  readonly inGrass: (tile: GridPosition) => boolean;
+}
+
+/** How far out of the way walking round them may take anybody, in tiles from her. */
+const ROUND_THEM = 7;
+
+/**
+ * Whether the pair stood there can be walked round: from any tile beside them to
+ * any other, without going far, so they shut no lane and wall off nothing.
+ */
+function canBeWalkedRound({ lead, alongside }: StandoffSeat, ground: StandoffGround): boolean {
+  const key = (tile: GridPosition): string => `${tile.x},${tile.y}`;
+  const stood = new Set([key(lead), key(alongside)]);
+  const beside = [lead, alongside].flatMap((tile) => WAYS.map((way) => step(tile, way))).filter((tile) => !stood.has(key(tile)) && ground.walked(tile));
+  const reached = new Set(beside.slice(0, 1).map(key));
+  const queue = beside.slice(0, 1);
+  for (let at = 0; at < queue.length; at += 1) {
+    for (const way of WAYS) {
+      const next = step(queue[at], way);
+      const near = Math.max(Math.abs(next.x - lead.x), Math.abs(next.y - lead.y)) <= ROUND_THEM;
+      if (near && !stood.has(key(next)) && !reached.has(key(next)) && ground.walked(next)) {
+        reached.add(key(next));
+        queue.push(next);
+      }
+    }
+  }
+  return beside.length > 0 && beside.every((tile) => reached.has(key(tile)));
+}
+
+/**
+ * Where the pair stand: on the walk the compass leads by, `STEPS_SHORT` of the
+ * thing it ends at, looking back down it, side by side across it, where they can
+ * be walked round. Whoever follows the compass is seen by them, and of the
+ * places they could stand it is the one they see the most of that walk from.
+ */
+export function standoffSeat(walk: readonly GridPosition[], ground: StandoffGround): StandoffSeat | undefined {
+  const thing = walk.at(-1);
+  let best: StandoffSeat | undefined;
+  let bestScore = -Infinity;
+  STEPS_SHORT.forEach((short, order) => {
+    const lead = walk[walk.length - 1 - short];
+    const before = walk[walk.length - 2 - short];
+    const facing = before && WAYS.find((way) => same(step(lead, way), before));
+    if (!thing || !facing) {
+      return;
+    }
+    for (const side of SIDES[facing]) {
+      const seat = { lead, alongside: step(lead, side), facing };
+      const looks = [seat.lead, seat.alongside].flatMap((from) => Array.from({ length: STANDOFF_SIGHT }, (_each, at) => step(from, facing, at + 1)));
+      const seen = walk.filter((tile) => looks.some((look) => same(look, tile))).length;
+      // Half a figure in the grass is not who anybody greets: worth two steps of the walk to be out of it.
+      const score = seen - (ground.inGrass(lead) || ground.inGrass(seat.alongside) ? 2 : 0) - order * 0.5;
+      const fits = [lead, seat.alongside].every((tile) => ground.open(tile) && !same(tile, thing)) && canBeWalkedRound(seat, ground);
+      if (fits && score > bestScore) {
+        best = seat;
+        bestScore = score;
+      }
+    }
+  });
+  return best;
+}
+
+/**
+ * The pair coming at whoever `player` is, stood in the look of one of them:
+ * that one up to a tile short of the player, as any trainer comes, and the
+ * other the same few steps beside them as far as the ground goes. Hers first,
+ * then his, each their own tile and the tiles they walk on to. Neither moves
+ * for somebody who walked up and spoke to them.
+ */
+export function standoffApproach(
+  pair: Pick<RunTrainerEncounter, 'position' | 'alongside' | 'facing' | 'sightRange'>,
+  player: GridPosition,
+  blocked: (tile: GridPosition) => boolean,
+): { readonly caughtBy: 0 | 1 | undefined; readonly walks: readonly [readonly GridPosition[], readonly GridPosition[]] } {
+  const posts = [pair.position, pair.alongside?.position ?? pair.position] as const;
+  const inLook = (post: GridPosition): number => Array.from({ length: pair.sightRange ?? 0 }, (_each, at) => step(post, pair.facing, at + 1)).findIndex((tile) => same(tile, player));
+  const caughtBy = inLook(posts[0]) >= 0 ? 0 : inLook(posts[1]) >= 0 ? 1 : undefined;
+  if (caughtBy === undefined) {
+    return { caughtBy, walks: [[posts[0]], [posts[1]]] };
+  }
+  const steps = inLook(posts[caughtBy]);
+  const walk = (post: GridPosition, who: 0 | 1): GridPosition[] => {
+    const way = [post];
+    for (let at = 1; at <= steps; at += 1) {
+      const next = step(post, pair.facing, at);
+      if (who !== caughtBy && blocked(next)) {
+        break;
+      }
+      way.push(next);
+    }
+    return way;
+  };
+  return { caughtBy, walks: [walk(posts[0], 0), walk(posts[1], 1)] };
+}
+
+/** The figure of whoever is alongside a trainer, by the trainer's own id. */
+export const alongsideId = (trainerId: string): string => `${trainerId}-alongside`;
+
+/** The pair as the raid stands them: one trainer, with the other one alongside. */
+export function standoffEncounter(standoff: PlanetStandoff, mapId: WorldMapId, seat: StandoffSeat): RunTrainerEncounter {
+  return {
+    mapId,
+    position: seat.lead,
+    facing: seat.facing,
+    // Where the raid stood them, and nowhere else: never moved again.
+    fixedPosition: true,
+    sightRange: STANDOFF_SIGHT,
+    design: VENUS,
+    alongside: { position: seat.alongside, design: PLUTO },
+    introLines: standoff.says,
+    trainer: {
+      id: standoffTrainerId(standoff.errandId),
+      name: PLANET_PAIR,
+      party: standoff.party.map(([speciesId, level]) => new Pokemon(getSpeciesById(speciesId)!, level)),
+      defeatText: standoff.beaten,
+      frontPic: 'planet-pair',
+      beatenPic: 'planet-pair-beaten',
+    },
+  };
+}

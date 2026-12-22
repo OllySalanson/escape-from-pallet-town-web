@@ -994,6 +994,19 @@ accepted knowingly.
   lit key are painted at run time by the same painter and are no file; the pictures
   on its keys are the game's own icons and figures, which have their own entries.
 
+### `trainers/planet-pair.png`, `trainers/planet-pair-beaten.png`, `planet-launch.png` - VENUS and PLUTO in a fight, and after it
+
+- **What they are.** TEAM PLANET's two as they challenge the player and as they
+  are once beaten, 64x64 each, stood on the foe's side of the field as FireRed
+  stands a trainer (`src/game/pokemon/battle/trainerFrontPics.ts`); and the two
+  of them flung through the air, near, further and far, for when they are
+  beaten on the map (`src/game/world/planetLaunch.ts`).
+- **Who made them.** Drawn for this game by `scripts/draw-planet-pair.mjs` on
+  22 Dec 2026: shapes shaded by that file and pixels set by hand in it. Nothing
+  is taken from any other source. They are the two of `characters/planet-grunt.png`
+  and `characters/planet-grunt-woman.png` below, in the same hats.
+- **Licence.** This project's own work.
+
 ### `characters/planet-grunt.png`, `characters/planet-grunt-woman.png`, `planet-ship.png`, `team-planet.png` - TEAM PLANET
 
 - **What they are.** The story's villains, who robbed the town

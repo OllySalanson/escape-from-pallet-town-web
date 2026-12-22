@@ -226,6 +226,8 @@ export interface ActiveRunSession {
    * again.
    */
   planetPassed?: readonly number[];
+  /** Whether TEAM PLANET, beaten, have gone up in the air (`world/planetLaunch.ts`): once a raid, whatever the world is rebuilt for. */
+  planetLaunched?: boolean;
   /**
    * Whether this raid has lifted what it went down for - its stake, a prize,
    * or a thing somebody at home is waiting on - and so is on air: the pit's
