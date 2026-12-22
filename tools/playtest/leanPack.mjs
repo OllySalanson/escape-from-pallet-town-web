@@ -147,7 +147,7 @@ try {
     await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'the game to write its save');
     await editSave(`for (const id of Object.keys(save.stash.items)) if (/potion|ball/.test(id)) delete save.stash.items[id];
       save.stash.items['poke-ball'] = 1; save.stash.items.potion = 1;
-      delete save.raidProgress.lastPackChosen; delete save.raidProgress.lastPack; delete save.raidProgress.packLeftOut;
+      delete save.raidProgress.lastPackChosen; delete save.raidProgress.lastPack; delete save.raidProgress.packLeftOut; delete save.raidProgress.packFilled;
       save.raidProgress.firstWordsHeard = ['lab', 'loadout', 'check', 'center']`);
 
     // The lean raid: the rack untouched, and over the rim, which is where the

@@ -1235,7 +1235,7 @@ export class HubScene extends Phaser.Scene {
     if (!this.flow.benchIsStandIn) {
       new SaveManager().recordBench(deployment.party.map((stored) => stored.id));
     }
-    new SaveManager().choosePack(this.flow.packToKeep, this.flow.leftOut);
+    new SaveManager().choosePack(this.flow.packToKeep, this.flow.leftOut, this.flow.packedForYou);
     // The same moment, for the same reason: it is what the player chose, and a
     // raid that goes badly chose it too.
     new SaveManager().recordContainerArrangements(
