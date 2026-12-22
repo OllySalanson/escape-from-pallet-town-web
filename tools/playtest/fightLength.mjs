@@ -21,7 +21,8 @@
 //
 // `--shoot=<words>` photographs the first line of each fight that has those words
 // in it, and `--shoot-turn=N` the first line of turn N, so a build that never says
-// the words still has a picture. `--only=N` plays round N
+// the words still has a picture. `--shoot-moves` takes one of the moves to choose
+// from, the first time they are up. `--only=N` plays round N
 // alone, which is not the fight round N is after the ones before it. `--foes=` gives
 // the trainer another team, which is how the softer one of a first job is timed: the
 // raid keeps only the team it fields.
@@ -186,6 +187,7 @@ try {
           const item = seen.commands.findIndex((label) => /^ITEM/.test(label.replace(/^\W+/, '')) && !/ 0$/.test(label));
           await pick(seen.hurt < 1 / 3 && item >= 0 && /[1-9]/.test(seen.commands[item]) ? item : 0);
         } else if (seen.mode === 'moves') {
+          if (args.includes('--shoot-moves') && !shot.has('moves')) await shoot('moves');
           await pick(Math.max(0, seen.best));
         } else if (seen.mode === 'items') {
           await pick(Math.max(0, seen.commands.findIndex((label) => /POTION/.test(label))));
