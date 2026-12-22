@@ -13,6 +13,7 @@ import {
   tileMiddle,
   type RimLanding,
 } from './arenaRim';
+import { isGateTile } from './railGate';
 
 const VALE = pitFrameFor(384, 384);
 const valeLandings: readonly RimLanding[] = insertionsOn('greystone-vale').map((insertion) => ({
@@ -27,7 +28,9 @@ describe('the rim of the pit', () => {
     for (const tile of ARENA_RIM) {
       expect(solid[tile.y][tile.x]).toBe(false);
       expect(isAtRim(tile)).toBe(true);
-      expect(ARENA_FENCE).toContainEqual(fenceBeside(tile));
+      // Or the open gate, with the pit under the next step from it.
+      const beside = fenceBeside(tile)!;
+      expect(ARENA_FENCE.some((each) => each.x === beside.x && each.y === beside.y) || isGateTile(beside) || isGateTile(tile), `${tile.x},${tile.y}`).toBe(true);
     }
     expect(isAtRim(ARENA_MAT)).toBe(false);
   });

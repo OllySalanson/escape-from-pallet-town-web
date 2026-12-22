@@ -10,6 +10,7 @@
 // round on every one of them.
 import { STEP_DURATION_MS } from '../movement/stepClock';
 import { ARENA_CENTRE, ARENA_TILE, arenaCollision, isArenaFence } from './arenaHall';
+import { isGateTile } from './railGate';
 
 type Point = { readonly x: number; readonly y: number };
 
@@ -70,7 +71,8 @@ export function ringWalk(turns = 1): Point[] {
   const rail: { tile: Point; angle: number }[] = [];
   solid.forEach((row, y) =>
     row.forEach((_blocked, x) => {
-      if (besideTheFence({ x, y }, solid)) {
+      // The gate is walked past, not into and out of.
+      if (besideTheFence({ x, y }, solid) && !isGateTile({ x, y })) {
         rail.push({ tile: { x, y }, angle: Math.atan2((y + 0.5) * ARENA_TILE - ARENA_CENTRE.y, (x + 0.5) * ARENA_TILE - ARENA_CENTRE.x) });
       }
     }),

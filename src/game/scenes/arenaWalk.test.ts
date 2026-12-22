@@ -20,7 +20,8 @@ vi.mock('phaser', () => ({
 }));
 
 import { BaseScene } from './BaseScene';
-import { ARENA_KEEPER_TILE, ARENA_MAT, ARENA_TELESCOPES, arenaCollision } from '../base/arenaHall';
+import { ARENA_KEEPER_TILE, ARENA_MAT, arenaCollision } from '../base/arenaHall';
+import { GATEWAY } from '../base/railGate';
 import { SLIDE_AFTER_MS } from '../base/arenaWalk';
 import { PEEK_AFTER_MS } from '../base/hallCamera';
 import type { GridPosition } from '../movement/gridMovement';
@@ -95,8 +96,8 @@ describe("a key held against a stair of THE RAID ARENA's curve", () => {
   });
 });
 
-/** At the head of the runner, on the rail: the fence straight ahead, up. */
-const AT_THE_RAIL: GridPosition = { x: ARENA_MAT.x, y: ARENA_TELESCOPES[0].stance.y };
+/** At the head of the runner, stood in the open gate: the pit straight ahead, up. */
+const AT_THE_RAIL: GridPosition = { x: ARENA_MAT.x, y: GATEWAY.y };
 const up = { up: true, down: false, left: false, right: false };
 const facingUp = { facing: 'up' as const, target: null };
 

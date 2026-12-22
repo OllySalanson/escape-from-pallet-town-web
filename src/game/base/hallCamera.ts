@@ -1,5 +1,6 @@
 import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
 import { ARENA_CENTRE, ARENA_TILE, CAMERA_LEAN_CLEAR, CAMERA_LEAN_CLEAR_SOUTH, cameraLean, isArenaFence } from './arenaHall';
+import { isGateTile } from './railGate';
 
 /**
  * THE RAID ARENA's camera, and the peek over its rail.
@@ -166,7 +167,7 @@ export function peekLean(player: Point, view: View): Point {
 /**
  * The key that leans the player over the fence from this tile, or null: the way
  * of the four most nearly towards the pit's middle, and only with the fence that
- * way. That way is shut, so it never takes a step anybody wanted; on a curve the
+ * way, or stood in the open gate with the pit under the next step. That way is shut, so it never takes a step anybody wanted; on a curve the
  * other key into the fence still walks round it (`arenaWalk.ts`), and walking on
  * from the last step always does.
  */
@@ -176,7 +177,7 @@ export function peekWay(tile: GridPosition): Direction | null {
   const way: Direction =
     Math.abs(toMiddle.x) > Math.abs(toMiddle.y) ? (toMiddle.x < 0 ? 'left' : 'right') : toMiddle.y < 0 ? 'up' : 'down';
   const ahead = { x: tile.x + DIRECTION_DELTAS[way].x, y: tile.y + DIRECTION_DELTAS[way].y };
-  return isArenaFence(ahead) ? way : null;
+  return isArenaFence(ahead) || isGateTile(tile) ? way : null;
 }
 
 /** How far a layer of the pit slides, `depth` of the way into a peek: the deeper it is, the more. */

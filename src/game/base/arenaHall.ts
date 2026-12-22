@@ -1,4 +1,5 @@
 import type { GridPosition } from '../movement/gridMovement';
+import { GATE_FIRE_RISE, GATE_POSTS, isGateTile } from './railGate';
 
 /**
  * THE RAID ARENA's inside, as geometry: a great oval hall about four times as
@@ -23,7 +24,8 @@ import type { GridPosition } from '../movement/gridMovement';
  * **the fence is one low run nobody but the player needs to get past**: it is
  * solid, one tile thick, and every tile of it (`ARENA_FENCE`) has a tile of
  * platform to stand on beside it, so going over it is one authored hop from
- * anywhere on the ring. `pitTileAt` says which tile of the map any point in the
+ * anywhere on the ring. At the head of the runner there is a gate in it
+ * (`railGate.ts`), and the way in is through that. `pitTileAt` says which tile of the map any point in the
  * pit is showing, and `pitPointOf` where on the floor any tile of the map lies.
  */
 
@@ -211,8 +213,13 @@ export function isTunnelPixel(x: number, y: number): boolean {
 const isTunnelFloor = (tile: GridPosition): boolean =>
   inBox(ARENA_ANTEROOM, tile) || inBox(ARENA_CORRIDOR, tile) || inPorch(tile) || isArenaDoor(tile);
 
-/** Every tile of the platform before anything stands on it. */
+/** Every tile of the platform before anything stands on it, and the gateway through the rail (`railGate.ts`). */
 function isPlatform(tile: GridPosition): boolean {
+  return isGateTile(tile) || isRing(tile);
+}
+
+/** The platform as the hall's ovals make it, with the rail all the way round. */
+function isRing(tile: GridPosition): boolean {
   if (isTunnel(tile)) {
     return isTunnelFloor(tile);
   }
@@ -369,7 +376,7 @@ const TELESCOPE_ROW = Math.floor((ARENA_CENTRE.y + PIT_RIM.ry + KERB_WIDTH) / AR
 const telescopeOn = (side: ArenaTelescope['side']): ArenaTelescope => {
   const way = side === 'east' ? 1 : -1;
   let x = ARENA_MAT.x;
-  while (!isPlatform({ x, y: TELESCOPE_ROW })) {
+  while (!isRing({ x, y: TELESCOPE_ROW })) {
     x += way;
   }
   return { side, tile: { x, y: TELESCOPE_ROW }, stance: { x, y: TELESCOPE_ROW + 1 } };
@@ -450,7 +457,7 @@ const WALLED_OFF: ReadonlySet<string> = (() => {
     for (let y = 0; y < ARENA_HALL_HEIGHT; y += 1) {
       for (let x = 0; x < ARENA_HALL_WIDTH; x += 1) {
         const tile = { x, y };
-        if (open(tile) && !inPorch(tile) && !frontsAStation(tile) && SIDES.filter(([dx, dy]) => open({ x: x + dx, y: y + dy })).length <= 1) {
+        if (open(tile) && !inPorch(tile) && !isGateTile(tile) && !frontsAStation(tile) && SIDES.filter(([dx, dy]) => open({ x: x + dx, y: y + dy })).length <= 1) {
           walled.add(key(tile));
           changed = true;
         }
@@ -512,7 +519,7 @@ export interface ArenaTorch {
   readonly x: number;
   readonly y: number;
   /** What it is fixed to, which decides how its stick is drawn. */
-  readonly on: 'pillar' | 'wall' | 'stand';
+  readonly on: 'pillar' | 'wall' | 'stand' | 'gate';
 }
 
 /** How far above its tile's top a pillar's torch burns, in pixels. */
@@ -542,8 +549,9 @@ export const ARENA_BANNERS: readonly { readonly x: number; readonly y: number }[
 
 /**
  * Every torch in the hall: one on each pillar, one on the bare wall in every
- * other gap along the north side, where the wall's face can be seen, and the two
- * standing either side of the way up from the door.
+ * other gap along the north side, where the wall's face can be seen, the ones
+ * standing either side of the way up from the door, and the fire on each post of
+ * the gate through the rail.
  */
 export const ARENA_TORCHES: readonly ArenaTorch[] = (() => {
   const torches: ArenaTorch[] = ARENA_PILLARS.map((pillar) => ({
@@ -557,6 +565,9 @@ export const ARENA_TORCHES: readonly ArenaTorch[] = (() => {
   }
   for (const stand of ARENA_STAND_TORCHES) {
     torches.push({ x: stand.x * ARENA_TILE + 8, y: stand.y * ARENA_TILE - STAND_TORCH_RISE, on: 'stand' });
+  }
+  for (const post of GATE_POSTS) {
+    torches.push({ x: post.x, y: post.y - post.height - GATE_FIRE_RISE, on: 'gate' });
   }
   return torches;
 })();

@@ -157,7 +157,7 @@ export const OAK_GO_ON = oakSays("Go on, choose one! They're in the POKé BALLS 
 /** FireRed's own line, for anybody who heads for the door first. */
 export const OAK_DONT_GO = oakSays("Hey! Don't go away yet! Your partner is on the rail.");
 /** Oak at the rail once the partner is handed over, spoken to again. */
-export const OAK_OVER_YOU_GO = oakSays("Go on, over the rail! The vale won't wait for you.");
+export const OAK_OVER_YOU_GO = oakSays("Go on, through the gate! The vale won't wait for you.");
 /**
  * Oak at the rail when everybody the player has is fainted and Joy's is open:
  * the one thing to do next, before any errand. After a wipe he went on about

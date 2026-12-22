@@ -20,6 +20,7 @@ import {
   ballsLeftFor,
   rivalStarterFor,
   rivalTakesItLine,
+  ballTile,
   ballTiles,
   CHOOSING_HINT,
   CHOOSING_ROOM,
@@ -140,13 +141,13 @@ describe("a ball's preview card", () => {
 });
 
 describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
-  it('rest one to a tile along the rail at the runner’s end, and each answers for the ball on it', () => {
+  it('rest one to a tile on the gate’s sill at the runner’s end, and each answers for the ball on it', () => {
     STARTER_SPECIES.forEach(({ id }, index) => {
       const tiles = ballTiles(id);
       expect(tiles).toEqual([{ x: RAIL_BALLS.x + index, y: RAIL_BALLS.y }]);
       for (const tile of tiles) {
         expect(ballAt(tile)).toBe(id);
-        // The rail is solid, so a ball is faced rather than walked over.
+        // The gate is shut behind them, so a ball is faced rather than walked over.
         expect(rail.collision[tile.y][tile.x]).toBe(true);
       }
     });
@@ -173,11 +174,15 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
     expect(rail.collision[OAK_AT_THE_RAIL.y][OAK_AT_THE_RAIL.x]).toBe(true);
   });
 
-  it('leave Oak the one nobody took once BLUE has the one that beats the partner, and he stays to see the partner off', () => {
+  it('are all off the gate’s sill once one is chosen, BLUE with the one that beats it and Oak with the last, and he stays to see the partner off', () => {
     const storage = new MemoryStorage();
     const game = startNewGame(new SaveManager(storage), 'charmander')!;
     const handedOver = buildRoom(hall, game, new Date(2026, 9, 31), { oakAtTheRail: true });
-    expect(handedOver.sprites).toHaveLength(1);
+    expect(handedOver.sprites).toHaveLength(0);
+    for (const { id } of STARTER_SPECIES) {
+      const { x, y } = ballTile(id);
+      expect(handedOver.collision[y][x]).toBe(false);
+    }
     expect(handedOver.things.some((thing) => thing.starter)).toBe(false);
     expect(handedOver.things.find((thing) => thing.name === 'PROF. OAK')?.lines).toEqual([OAK_OVER_YOU_GO]);
     // FireRed's rival takes the one that beats yours: water beats fire, grass water, fire grass.
@@ -188,10 +193,9 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
     expect(ballsLeftFor('squirtle')).toEqual(['charmander']);
     expect(ballsLeftFor(null)).toHaveLength(3);
     expect(rivalTakesItLine('squirtle')).toBe('BLUE: "SQUIRTLE beats that. Smell ya later!"');
-    // His lab is under the harbour's cloud, so he waits at the rail with the
-    // one, and once a raid has gone down he shows his board from there.
+    // His lab is under the harbour's cloud, so he waits at the rail, and once a raid has gone down he shows his board from there.
     const waiting = buildRoom(hall, game, new Date(2026, 9, 31));
-    expect(waiting.sprites).toHaveLength(1);
+    expect(waiting.sprites).toHaveLength(0);
     expect(waiting.people).toEqual(rail.people);
     const raided = { ...game, raidProgress: { ...game.raidProgress, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } } };
     const oak = buildRoom(hall, raided, new Date(2026, 9, 31)).things.find((thing) => thing.name === 'PROF. OAK');
