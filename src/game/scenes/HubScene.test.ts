@@ -1390,7 +1390,7 @@ describe('Brock', () => {
 
     expect(markupOf(hub)).not.toContain('data-view="workshop"');
     hub.setView('workshop');
-    expect(markupOf(hub)).toContain('Locker I');
+    expect(markupOf(hub)).toContain('Rescue I');
   });
 
   it('lists every rung with its price in materials, and marks what this vault cannot pay yet', () => {
@@ -1398,7 +1398,7 @@ describe('Brock', () => {
 
     hub.setView('workshop');
     const ladder = markupOf(hub);
-    expect(ladder).toContain('Locker I');
+    expect(ladder).toContain('Rescue I');
     // The price is on the rung's card, one part a salvage's icon and its count,
     // and it is materials and nothing else (playtest 42, option A).
     const lockerOne = ladder.slice(ladder.indexOf('data-outfit="secure-locker-1"'), ladder.indexOf('data-outfit="secure-locker-2"'));
@@ -1411,13 +1411,13 @@ describe('Brock', () => {
     // where its price would be: its price is in the card on the right.
     const lockerTwo = ladder.slice(ladder.indexOf('data-outfit="secure-locker-2"'));
     const lockerTwoCard = lockerTwo.slice(0, lockerTwo.indexOf('</button>'));
-    expect(lockerTwoCard).toContain('aria-label="After Locker I"');
-    // LOCKER I is kept whole, so a narrow card breaks before it rather than leaving its I on a line alone (the phone hunt, 6 Dec 2026).
-    expect(lockerTwoCard).toMatch(/padlock\.png[^]*?Needs Locker\u00a0I<\/span>/);
+    expect(lockerTwoCard).toContain('aria-label="After Rescue I"');
+    // RESCUE I is kept whole, so a narrow card breaks before it rather than leaving its I on a line alone (the phone hunt, 6 Dec 2026).
+    expect(lockerTwoCard).toMatch(/padlock\.png[^]*?Needs Rescue\u00a0I<\/span>/);
     // Its words are a box of their own, so the padlock stands beside them
     // rather than at the card's edge when they take two lines (the first
     // session's look, 9 Dec 2026).
-    expect(lockerTwoCard).toMatch(/padlock\.png[^]*?<span class="workshop-after-words">Needs Locker\u00a0I<\/span><\/span>/);
+    expect(lockerTwoCard).toMatch(/padlock\.png[^]*?<span class="workshop-after-words">Needs Rescue\u00a0I<\/span><\/span>/);
     // Short is said in words as well as red, never colour alone (playtest 40
     // #4), so the row needs no legend strip over it.
     expect(ladder).not.toContain('Red is not yet spare');
@@ -1430,7 +1430,7 @@ describe('Brock', () => {
     expect(ladder).toContain('data-shown-by="secure-locker-2"');
     // What ENTER on a rung it can pay does, as the player hears it: "you are
     // asked once more" was the screen talking about itself (the first-missions hunt, 6 Dec 2026).
-    expect(lockerOne).toMatch(/data-help="Build Locker I(, then pick its spot in the yard)?\. Nothing is spent until you say yes\."/);
+    expect(lockerOne).toMatch(/data-help="Build Rescue I(, then pick its spot in the yard)?\. Nothing is spent until you say yes\."/);
     expect(ladder).not.toContain('you are asked');
   });
 
@@ -1457,7 +1457,7 @@ describe('Brock', () => {
     // Built: the same line, still there, gold and tagged BUILT, and what it
     // cost with nothing marked short.
     const built = rowOf('secure-locker-1');
-    expect(built).toContain('Two more squares in THE LOCKER.');
+    expect(built).toContain('Two more squares in RESCUE.');
     expect(built).toContain('workshop-card is-built');
     expect(built).toContain('>Built<');
     expect(built).not.toContain('is-short');
@@ -1483,7 +1483,7 @@ describe('Brock', () => {
     expect(lockerOne).toContain('In a raid');
     expect(lockerOne).toContain('ws-squares');
     // The second waits on the first, and says so by name with a lock.
-    expect(paneOf('secure-locker-2')).toContain('After Locker I');
+    expect(paneOf('secure-locker-2')).toContain('After Rescue I');
     expect(paneOf('secure-locker-2')).not.toContain('Build it');
   });
 
@@ -1550,7 +1550,7 @@ describe('Brock', () => {
     hub.armUpgrade('secure-locker-1');
     hub.buildUpgrade('secure-locker-1');
 
-    expect(statusOf(hub)).toBe('Locker I built.');
+    expect(statusOf(hub)).toBe('Rescue I built.');
     expect(hub.stash.listPokemon().map(({ id }) => id)).toEqual(['charmander-1', 'pidgey-1', 'pidgey-2', 'bulbasaur-9']);
     expect(hub.stash.itemCount('parts-crate')).toBe(1);
     expect(hub.stash.itemCount('poke-ball')).toBe(9);

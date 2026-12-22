@@ -806,9 +806,9 @@ describe('deployment flow', () => {
 
       expect(flow.secureFit('charizard-1')).toBe('never');
       const refusal = flow.toggleSecurePokemon('charizard-1');
-      expect(refusal).toMatch(/CHARIZARD is too big for THE LOCKER at any size/);
+      expect(refusal).toMatch(/CHARIZARD is too big for RESCUE at any size/);
       expect(refusal).toMatch(/A wipe will take it/);
-      expect(refusal).not.toMatch(/Take something out|grow THE LOCKER|Brock|berth/);
+      expect(refusal).not.toMatch(/Take something out|grow RESCUE|Brock|berth/);
     });
 
     it('does not tell a third stage to take something out of a small container either', () => {
@@ -818,8 +818,8 @@ describe('deployment flow', () => {
       flow.togglePokemon('charizard-1');
 
       const refusal = flow.toggleSecurePokemon('charizard-1');
-      expect(refusal).toMatch(/too big for THE LOCKER at any size/);
-      expect(refusal).not.toMatch(/Take something out|grow THE LOCKER|Brock|berth/);
+      expect(refusal).toMatch(/too big for RESCUE at any size/);
+      expect(refusal).not.toMatch(/Take something out|grow RESCUE|Brock|berth/);
     });
 
     it('names the way to grow the container when growing it is what would seat the Pokemon', () => {
@@ -836,8 +836,8 @@ describe('deployment flow', () => {
 
       expect(flow.secureFit('charmeleon-1')).toBe('grow');
       const refusal = flow.toggleSecurePokemon('charmeleon-1');
-      expect(refusal).toMatch(/CHARMELEON needs 6 squares - THE LOCKER is only 2x2/);
-      expect(refusal).toMatch(/build Locker I at Brock's Workshop, or rent a locker shelf from Bill/);
+      expect(refusal).toMatch(/CHARMELEON needs 6 squares - RESCUE is only 2x2/);
+      expect(refusal).toMatch(/build Rescue I at Brock's Workshop, or rent a rescue shelf from Bill/);
       // Emptying a 2x2 cannot seat a 3x2, so it is not offered.
       expect(refusal).not.toMatch(/Take something out/);
     });
@@ -857,19 +857,19 @@ describe('deployment flow', () => {
 
       expect(flow.secureFit('charmeleon-1')).toBe('fits');
       const refusal = flow.toggleSecurePokemon('charmeleon-1');
-      expect(refusal).toBe('CHARMELEON needs 6 squares - THE LOCKER is full. Take something out.');
+      expect(refusal).toBe('CHARMELEON needs 6 squares - RESCUE is full. Take something out.');
     });
 
     it('lists only the routes still open: built rungs, a paid berth and retired contracts are gone', () => {
       expect(secureGrowthLeft(['cordon-ledger'], ['secure-locker-1', 'secure-locker-2'], true)).toEqual([]);
       expect(secureGrowthLeft([], ['secure-locker-1'], true)).toEqual([
-        { kind: 'workshop', name: 'Locker II' },
+        { kind: 'workshop', name: 'Rescue II' },
         { kind: 'contract', name: 'Cordon ledger' },
       ]);
       retireMapsForTests(RETIRED_MAPS);
       try {
         // The cordon ledger stands on Pallet Town, which is put away.
-        expect(secureGrowthLeft([], ['secure-locker-1'], true)).toEqual([{ kind: 'workshop', name: 'Locker II' }]);
+        expect(secureGrowthLeft([], ['secure-locker-1'], true)).toEqual([{ kind: 'workshop', name: 'Rescue II' }]);
       } finally {
         retireMapsForTests([]);
       }

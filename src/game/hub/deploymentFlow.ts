@@ -126,7 +126,7 @@ export type RescueAnswer = 'up' | 'down' | 'too-big' | 'no';
  */
 export function secureNeverReason(piece: { readonly width: number; readonly height: number }, grid: GridSize): string {
   return Math.min(piece.width, piece.height) > grid.height
-    ? `it is ${piece.width}x${piece.height}, and THE LOCKER only ever grows sideways from ${grid.height} squares tall`
+    ? `it is ${piece.width}x${piece.height}, and it only ever grows sideways from ${grid.height} squares tall`
     : `it is ${piece.width}x${piece.height}, and no container this base can build is that wide`;
 }
 
@@ -1307,7 +1307,7 @@ export class DeploymentFlow {
   private noRoomForPokemonMessage(id: string): string {
     const stored = this.party.find((member) => member.id === id);
     if (!stored) {
-      return 'THE LOCKER is full. Take something out of it first.';
+      return 'RESCUE is full. Take something out of it first.';
     }
     const name = stored.pokemon.name.toUpperCase();
     const piece = pokemonCargo(stored.id, stored.pokemon);
@@ -1315,19 +1315,19 @@ export class DeploymentFlow {
     const shape = `${this.secureGrid.width}x${this.secureGrid.height}`;
     const fit = this.secureFit(id);
     if (fit === 'never') {
-      return `${name} is too big for THE LOCKER at any size: ${secureNeverReason(piece, this.secureGrid)}. A wipe will take it.`;
+      return `${name} is too big for RESCUE at any size: ${secureNeverReason(piece, this.secureGrid)}. A wipe will take it.`;
     }
     const grow = this.secureGrowthAdvice;
     if (fit === 'grow') {
-      return `${name} needs ${squares} - THE LOCKER is only ${shape}. To make it safe, ${grow}.`;
+      return `${name} needs ${squares} - RESCUE is only ${shape}. To make it safe, ${grow}.`;
     }
     const total = gridCells(this.secureGrid);
     const free = total - this.secureLayout().cellsUsed;
     const room =
       free === 0
-        ? 'THE LOCKER is full'
+        ? 'RESCUE is full'
         : `only ${cargoSquaresLabel(free)} of it ${free === 1 ? 'is' : 'are'} free`;
-    return `${name} needs ${squares} - ${room}. Take something out${grow ? ', or grow THE LOCKER' : ''}.`;
+    return `${name} needs ${squares} - ${room}. Take something out${grow ? ', or grow RESCUE' : ''}.`;
   }
 
   /**
@@ -1362,7 +1362,7 @@ export class DeploymentFlow {
     if (next === current) {
       if (squares > blocksFor(itemId, current)) {
         if (ceiling === 0) {
-          return 'Pack some of this first - THE LOCKER protects what you carry.';
+          return 'Pack some of this first - RESCUE protects what you carry.';
         }
         return this.noRoomInContainerMessage();
       }
@@ -1411,8 +1411,8 @@ export class DeploymentFlow {
 
   private noRoomInContainerMessage(): string {
     return this.securedCargo.length > 0
-      ? `No room - ${this.securedCargo.map((piece) => piece.name.toUpperCase()).join(' and ')} ${this.securedCargo.length === 1 ? 'is' : 'are'} taking THE LOCKER. Take a Pokémon out, or grow it.`
-      : 'THE LOCKER is full. Take something out of it first.';
+      ? `No room - ${this.securedCargo.map((piece) => piece.name.toUpperCase()).join(' and ')} ${this.securedCargo.length === 1 ? 'is' : 'are'} taking RESCUE. Take a Pokémon out, or grow it.`
+      : 'RESCUE is full. Take something out of it first.';
   }
 
   /** Whether one more square of a kind would go into the secure container. */

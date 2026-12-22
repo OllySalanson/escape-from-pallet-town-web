@@ -553,7 +553,7 @@ describe('extraction report after a lost raid', () => {
     expect(report.secured.items).toEqual([{ itemId: 'potion', label: 'Potion', quantity: 1 }]);
     expect(report.spent).toEqual([{ itemId: 'potion', label: 'Potion', quantity: 2 }]);
     expect(report.gambleVerdict).toBe(
-      'THE LOCKER brought PIDGEY and a Potion home. The raid kept the rest.',
+      'RESCUE brought PIDGEY and a Potion home. The raid kept the rest.',
     );
     // A loss is never graded as a haul, whatever the secure slot rescued.
     expect(report.haulTier).toBe('empty');
@@ -591,7 +591,7 @@ describe('extraction report after a lost raid', () => {
     expect(report.ledger.pokemon[0].level).toBe(4);
     expect(report.secured.pokemon.map(({ level }) => level)).toEqual([6]);
     expect(report.summary).toBe(
-      'The raid ended where you fell. You lost PIDGEY and 2 Poké Balls. CHARMELEON, your partner, came home with you. THE LOCKER held PIDGEY.',
+      'The raid ended where you fell. You lost PIDGEY and 2 Poké Balls. CHARMELEON, your partner, came home with you. RESCUE brought PIDGEY home.',
     );
     // The gear on the partner came home on it, so it is no loss.
     expect(report.gear.find((piece) => piece.holder === 'Charmeleon')?.fate).toBe('kept');
@@ -621,9 +621,9 @@ describe('extraction report after a lost raid', () => {
     };
 
     expect(report({ partner }, [partner])).toBe("CHARMELEON's Charcoal came home with your partner, in its own place.");
-    expect(report({ pokemon: [secured] }, [secured])).toBe("PIDGEY's Quick Claw came home in THE LOCKER.");
+    expect(report({ pokemon: [secured] }, [secured])).toBe("PIDGEY's Quick Claw came home with RESCUE.");
     expect(report({ pokemon: [secured], partner }, [partner, secured])).toBe(
-      "CHARMELEON's Charcoal came home with your partner, in its own place. PIDGEY's Quick Claw came home in THE LOCKER.",
+      "CHARMELEON's Charcoal came home with your partner, in its own place. PIDGEY's Quick Claw came home with RESCUE.",
     );
   });
 
@@ -665,7 +665,7 @@ describe('extraction report after a lost raid', () => {
     expect(result.lostPokemon).toEqual([]);
     expect(report.headline).toBe('You went down.');
     expect(report.summary).toBe('The raid ended where you fell. You lost 2 Poké Balls. CHARMANDER, your partner, came home with you.');
-    expect(report.securedEmptyText).toBe('You put nothing in THE LOCKER.');
+    expect(report.securedEmptyText).toBe('You left nothing with RESCUE.');
   });
 
   it('says a fainted partner was carried home, never that it came home with you', () => {
@@ -725,7 +725,7 @@ describe('extraction report after a lost raid', () => {
     expect(report.summary).toContain('The raid ended where you fell.');
     expect(report.summary).toContain('Nothing was protected.');
     expect(report.gambleVerdict).toBe(
-      'THE LOCKER was empty, so CHARMANDER and 2 Poké Balls went with the raid.',
+      'RESCUE had nobody to bring home, so CHARMANDER and 2 Poké Balls went with the raid.',
     );
     // No bag was available to the losing scene, which is not the same claim as
     // "nothing was spent", so the screen is given nothing to print.
@@ -1516,7 +1516,7 @@ describe('what the raid had at stake', () => {
 
   it('leaves what rode out at risk and what THE LOCKER held to their own panes', () => {
     // The plate over them read both out: "5 Poké Balls and your Raid Pack were
-    // at risk, and came home safe. 2 Potions came home in THE LOCKER." beside
+    // at risk, and came home safe. 2 Potions came home with RESCUE." beside
     // AT RISK and THE LOCKER showing each with a picture (8 Dec 2026).
     const starter = new Pokemon(BULBASAUR, 5);
     const manager = startedRun({
@@ -1713,10 +1713,10 @@ describe('what the raid had at stake', () => {
       saved: true,
     });
 
-    expect(report.summary).toBe('The raid ended where you fell. You lost your Raid Pack. THE LOCKER held BULBASAUR.');
+    expect(report.summary).toBe('The raid ended where you fell. You lost your Raid Pack. RESCUE brought BULBASAUR home.');
     expect(report.summary).not.toContain('Nothing was taken');
-    expect(report.ledgerEmptyText).toBe('Only your Raid Pack went down outside THE LOCKER.');
-    expect(report.gambleVerdict).toBe('THE LOCKER brought BULBASAUR home. The raid kept the rest.');
+    expect(report.ledgerEmptyText).toBe('Only your Raid Pack was not safe with RESCUE.');
+    expect(report.gambleVerdict).toBe('RESCUE brought BULBASAUR home. The raid kept the rest.');
   });
 
   it('names the gear that went down with an unprotected Pokemon in the loss', () => {

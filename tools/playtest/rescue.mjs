@@ -120,6 +120,9 @@ async function play(stage, size) {
     await wait(600);
   };
 
+  // A new game each time: the browser is the last one's too.
+  await load();
+  await page.evaluate('localStorage.clear()');
   await load();
   await wait(600);
   await key('Space');

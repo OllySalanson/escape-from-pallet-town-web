@@ -160,9 +160,10 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
     icon: 'supply-crate',
     // One name a build, said the same at its bay, by Brock and on its card:
     // the room called this THE FIRST LOCKER, Brock "Secure locker I" and the
-    // card LOCKER I (the harbour critic tour, 26 Nov 2026).
-    name: 'Locker I',
-    effect: 'Two more squares in THE LOCKER.',
+    // card LOCKER I (the harbour critic tour, 26 Nov 2026). And it is named for
+    // the place it makes bigger: nobody wants a friend put in a locker (Olly, 3 Dec 2026).
+    name: 'Rescue I',
+    effect: 'Two more squares in RESCUE.',
     detail: 'More of what you carry comes home from every raid - even a lost one.',
     cost: {
       supplies: [{ itemId: 'parts-crate', quantity: 4 }],
@@ -172,10 +173,10 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
   {
     id: 'secure-locker-2',
     icon: 'supply-crate',
-    name: 'Locker II',
+    name: 'Rescue II',
     effect: 'A second protected Pokémon, and the room for it.',
     detail:
-      'A Pokémon takes four squares, so the slot alone would have been a promise THE LOCKER could not keep: it brings a column with it.',
+      'A Pokémon takes four squares, so the slot alone would have been a promise RESCUE could not keep: it brings a column with it.',
     requires: 'secure-locker-1',
     cost: {
       supplies: [

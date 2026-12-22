@@ -3221,7 +3221,7 @@ export class BaseScene extends Phaser.Scene {
     }
     this.hallDoors = new ArenaDoorsView(this, hallDoorsOpen, this.still);
     this.railGate = new RailGateView(this, this.still, this.currentTile, this.choosing || this.handingOver);
-    this.furniture = new ArenaFurniture(this);
+    this.furniture = new ArenaFurniture(this, () => this.howTheyLook());
     this.furniture.show(flow, partnerOf(game.stash)?.id ?? null);
     // A pointer can walk the room too: the rest of the harbour is walked with the
     // keys, but everything a raid is got ready with should answer a click.
@@ -3848,8 +3848,8 @@ export class BaseScene extends Phaser.Scene {
     this.spentPresses.spendHeld(this.directionKeys());
     this.keepTheBench(this.kit.flow);
     this.savedGame = this.saveManager.load() ?? this.kit.game;
-    this.furniture?.show(this.kit.flow, partnerOf(this.savedGame.stash)?.id ?? null);
     this.dressPlayer();
+    this.furniture?.show(this.kit.flow, partnerOf(this.savedGame.stash)?.id ?? null);
     this.sayStationNotes();
     if (!quietly) {
       audioManager.play('menuClose');
@@ -7732,7 +7732,7 @@ export class BaseScene extends Phaser.Scene {
     return new AtTheEdge({
       scene: this,
       kit,
-      you: () => ({ texture: this.playerTexture, headTop: CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(this.playerTexture) }),
+      you: () => this.howTheyLook(),
       onTheCarpet: isGateTile(this.currentTile),
       get touch() {
         return touchPlay();
@@ -7776,6 +7776,11 @@ export class BaseScene extends Phaser.Scene {
     }
   }
 
+  /** The player as they are drawn now, and the row of their frame their head starts at. */
+  private howTheyLook(): { readonly texture: string; readonly headTop: number } {
+    return { texture: this.playerTexture, headTop: CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(this.playerTexture) };
+  }
+
   /** The hall seen from close to, whichever way: over the player's shoulder, or from in front of them. */
   private get closeUp(): AtTheEdge | AtRescue | null {
     return this.edge ?? this.rescue;
@@ -7792,7 +7797,7 @@ export class BaseScene extends Phaser.Scene {
     return new AtRescue({
       scene: this,
       flow,
-      you: () => ({ texture: this.playerTexture, headTop: CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(this.playerTexture) }),
+      you: () => this.howTheyLook(),
       get touch() {
         return touchPlay();
       },
@@ -7812,6 +7817,7 @@ export class BaseScene extends Phaser.Scene {
     this.saveManager.recordContainerArrangements(flow.bagArrangement, flow.secureArrangement);
     this.saveManager.recordSecurePreference(flow.securePreference);
     this.savedGame = this.saveManager.load() ?? this.savedGame;
+    this.furniture?.show(flow, partnerOf(this.savedGame.stash)?.id ?? null);
     this.sayStationNotes();
   }
 
@@ -11724,8 +11730,8 @@ export class BaseScene extends Phaser.Scene {
       // In the hall what was packed stands on the rack and the pack chosen is
       // on the player's back, as it does after the hall's own panels.
       if (this.kit) {
-        this.furniture?.show(this.kit.flow, partnerOf(this.savedGame.stash)?.id ?? null);
         this.dressPlayer();
+        this.furniture?.show(this.kit.flow, partnerOf(this.savedGame.stash)?.id ?? null);
         this.sayStationNotes();
       }
       this.closeUp?.refresh();
