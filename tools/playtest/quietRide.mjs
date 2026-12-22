@@ -3,9 +3,9 @@
 //
 //   node tools/playtest/quietRide.mjs <pixels test-mode build url> <out dir> [--phone] [--before]
 //
-// On a save three raids in, at midday, it stands two tiles from the ride at
-// CHARCOAL TRACK and at LOW WATER STAIR, asks the compass for the way home and
-// listens for thirty seconds. It fails on anything said by somebody at that
+// On a save three raids in, at midday, out on a job that goes home by that
+// ride, it stands two tiles from CHARCOAL TRACK and from LOW WATER STAIR, asks
+// the compass for the way home and listens for thirty seconds. It fails on anything said by somebody at that
 // gate, and then asks for nothing and fails if they have stopped calling to
 // somebody passing. `--before` reports a build from before it.
 import { mkdirSync } from 'node:fs';
@@ -97,7 +97,8 @@ try {
       }
       return heard;
     };
-    await page.evaluate(`(() => { const s = ${W}.runSession; s.oak = { ...(s.oak ?? { calls: 0 }), follows: 'home' }; })()`);
+    await page.evaluate(`(() => { const s = ${W}.runSession; s.oak = { ...(s.oak ?? { calls: 0 }), follows: 'home' };
+      s.plan = { ...s.plan, contract: s.plan.contract && { ...s.plan.contract, requiredExitLabel: ${JSON.stringify(label)} } }; ${W}.wayCacheKey = ''; })()`);
     await wait(300);
     const way = await page.evaluate(`(() => { const { mark } = ${W}.raidWay(); return mark && { out: mark.out, x: Math.floor(mark.target.x / 16), y: Math.floor(mark.target.y / 16) }; })()`);
     if (!way?.out || way.x !== gate.x || way.y !== gate.y) throw new Error(`${label}: the compass is not on it (${JSON.stringify(way)})`);
