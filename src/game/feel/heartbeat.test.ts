@@ -34,6 +34,17 @@ describe('the heart', () => {
     expect(near.beats[0]).toBe(1);
   });
 
+  it('is felt on every beat: the edge comes in by a third of the whole, and lets go before the next', () => {
+    const heart = new Heart();
+    const seen: number[] = [];
+    for (let at = 0; at < 4000; at += FRAME_MS) {
+      const { dark } = heart.advance(FRAME_MS, 1);
+      if (at > 1500) seen.push(dark);
+    }
+    expect(Math.max(...seen)).toBe(1);
+    expect(Math.min(...seen)).toBeLessThan(0.7);
+  });
+
   it('never flashes at the pace flashing content must stay under', () => {
     expect(1000 / beatMs(1)).toBeLessThan(3);
   });

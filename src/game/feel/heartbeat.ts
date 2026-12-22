@@ -26,10 +26,13 @@ const SLOWEST_BEAT_MS = 1150;
 const FASTEST_BEAT_MS = 430;
 /** How loud a beat is there, as a share of the sound's own loudness. */
 const FAINTEST_BEAT = 0.4;
-/** How dark the edge is there, and how much darker a beat makes it. */
-const FAINTEST_DARK = 0.45;
-const DARKEST = 0.85;
-const BEAT_DARK = 0.15;
+/**
+ * How dark the edge is there between beats, and how much darker a beat makes
+ * it: a third of the whole, or it is a dim edge and not a heart.
+ */
+const FAINTEST_DARK = 0.4;
+const DARKEST = 0.68;
+const BEAT_DARK = 0.32;
 /** How long the dark takes to come all the way in, and to go. */
 const DARK_IN_MS = 500;
 const DARK_OUT_MS = 500;
