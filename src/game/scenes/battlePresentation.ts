@@ -65,6 +65,10 @@ export function battlePanelFrame(screen: { readonly width: number; readonly heig
  * between them. What is left is sky, never less than `SKY_KEPT`. A screen no
  * taller than the tallest landscape one (`MAX_STAGE_HEIGHT`) is `FLAT_BATTLE`
  * and drawn exactly as it always was.
+ *
+ * The buttons have the first of it, and the field and the sky what they leave.
+ * Shared half and half, a short phone's fight had buttons 20 pixels tall, half
+ * a fingertip, under as much sky again (the new-phone testers, 22 Dec 2026).
  */
 export interface BattleDepth {
   /** How much taller than `BATTLE_PANEL` the panel stands. */
@@ -86,7 +90,7 @@ export function battleDepth(screen: { readonly width: number; readonly height: n
   }
   const sky = screen.height - BASE_STAGE_HEIGHT - (MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2;
   // In even steps, so a row's text stands on a whole pixel in the middle of it.
-  const grow = Math.min(PANEL_GROW_MOST, 2 * Math.floor(sky / 4));
+  const grow = Math.min(PANEL_GROW_MOST, 2 * Math.floor(sky / 2));
   return { grow, rise: Math.max(0, Math.min(FIELD_RISE_MOST, sky - grow - SKY_KEPT)) };
 }
 /**

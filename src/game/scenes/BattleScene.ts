@@ -654,6 +654,8 @@ export class BattleScene extends Phaser.Scene {
    * do nothing in it: they stay where they stood, dimmed (`input/touchShortcuts.ts`).
    */
   public readonly dimsTouchTray = true as const;
+  /** And where a phone is too short for full-sized buttons, the fight has the room those keys stood in. */
+  public readonly givesUpTouchTray = true as const;
 
   private state!: BattleState;
   private dialog!: DialogBox;

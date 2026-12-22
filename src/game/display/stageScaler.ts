@@ -18,6 +18,7 @@ import { viewportSize } from './viewport';
 
 interface ScalableGame {
   readonly scale: {
+    getParentBounds(): unknown;
     setZoom(zoom: number): unknown;
     resize(width: number, height: number): unknown;
   };
@@ -35,12 +36,6 @@ export function applyStage(
   // Clear of the FEEDBACK tab's strip where that costs no zoom (`placeCanvas`).
   const desk = placed ? undefined : placeCanvas(viewportWidth, viewportHeight, devicePixelRatio);
   const stage = placed?.stage ?? desk!.stage;
-  // In this order: Phaser writes the canvas's CSS size only when told the zoom
-  // afterwards. `resize` tells it for itself at any zoom but 1, so a window that
-  // stayed at 1x (a phone) kept the canvas at the size it last was and drew the
-  // art at a fractional scale.
-  game.scale.resize(stage.width, stage.height);
-  game.scale.setZoom(stage.zoom);
   if (parent) {
     const width = stage.width * stage.zoom;
     const height = stage.height * stage.zoom;
@@ -63,6 +58,18 @@ export function applyStage(
     // scale a sprite of unknown size by exactly the zoom, with no resampling.
     parent.style.setProperty('--zoom', `${stage.zoom}`);
   }
+  // Phaser centres the canvas in the box above by the size it last read it at,
+  // and reads it only when the window changes and twice a second. The touch pad
+  // changes it with no window behind it - a fight takes the room of the raid's
+  // keys - and the picture stood 18 pixels off its place for the first half
+  // second of every fight on a short phone, over the page's own buttons.
+  game.scale.getParentBounds();
+  // In this order: Phaser writes the canvas's CSS size only when told the zoom
+  // afterwards. `resize` tells it for itself at any zoom but 1, so a window that
+  // stayed at 1x (a phone) kept the canvas at the size it last was and drew the
+  // art at a fractional scale.
+  game.scale.resize(stage.width, stage.height);
+  game.scale.setZoom(stage.zoom);
   return stage;
 }
 

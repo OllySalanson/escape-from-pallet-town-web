@@ -10,7 +10,7 @@ function fakeParent(): { style: Record<string, string> & { setProperty(name: str
   return { style };
 }
 
-const game = () => ({ scale: { setZoom: vi.fn(), resize: vi.fn() } });
+const game = () => ({ scale: { getParentBounds: vi.fn(), setZoom: vi.fn(), resize: vi.fn() } });
 
 describe('applyStage', () => {
   it('sizes the canvas box and nothing else: the DOM screens have their own', () => {
@@ -31,11 +31,31 @@ describe('applyStage', () => {
     // `setZoom` always has it written, so it has to come second.
     const calls: string[] = [];
     const scale = {
+      getParentBounds: () => undefined,
       setZoom: () => calls.push('zoom'),
       resize: () => calls.push('resize'),
     };
     applyStage({ scale }, fakeParent() as unknown as HTMLElement, 320, 240);
     expect(calls).toEqual(['resize', 'zoom']);
+  });
+
+  it('has Phaser read the box at its new size before it centres the canvas in it', () => {
+    // Read late, the canvas is centred in the box as it was: a fight on a short
+    // phone, which takes the room of the raid's keys, opened 18 pixels too high.
+    const parent = fakeParent();
+    let read = '';
+    const centredIn: string[] = [];
+    const scale = {
+      getParentBounds: () => {
+        read = `${parent.style.width} ${parent.style.height}`;
+      },
+      resize: () => centredIn.push(read),
+      setZoom: () => centredIn.push(read),
+    };
+
+    applyStage({ scale }, parent as unknown as HTMLElement, 1920, 950);
+
+    expect(centredIn).toEqual(['1200px 768px', '1200px 768px']);
   });
 
   it('hands the canvas box one game pixel, as a length and as a bare number', () => {
