@@ -1,11 +1,12 @@
 import { BAR_MARGIN, barColumnLeft, type BarPlacement } from '../display/controlsBarLayout';
 import { FULL_SCREEN_KEYS } from '../display/fullScreen';
+import { RAID_KEY_LETTERS } from '../input/keyBindings';
 import { sendKey } from '../input/syntheticKeys';
 import { dimsTouchTray, hasTouchShortcuts, type TouchShortcut } from '../input/touchShortcuts';
 import { iconMarkup } from './icons';
 import { monIconCell, monIconPace } from './monIcon';
 import { escapeAttribute } from './pixelUi';
-import { ringerFaceMarkup } from './ringerFace';
+import { hasRinger, ringerFaceMarkup } from './ringerFace';
 import { shortcutsFrom } from './touchPad';
 
 const escapeHtml = escapeAttribute;
@@ -88,17 +89,29 @@ export function keycapOf(code: string): string {
   return named[code] ?? code.replace(/^(Key|Digit)/, '');
 }
 
+/** The raid's PACK key. */
+const PACK_KEY_CODE = `Key${RAID_KEY_LETTERS.bag}`;
+
+/** A key that is lit, and the word on it. */
+export interface RingingKey {
+  readonly code: string;
+  readonly label: string;
+  readonly ringing: 'ring' | 'lit';
+}
+
 /**
  * The key that rings now, as the bar would draw it - none in a fight or under a
- * menu, where the bar shows no keys - for the frame's own OAK button where no
+ * menu, where the bar shows no keys - for the frame's own lit button where no
  * bar stands (`display/stageFrame.ts`).
  */
-export function ringingKey(scenes: readonly unknown[]): { readonly code: string; readonly ringing: 'ring' | 'lit' } | null {
+export function ringingKey(scenes: readonly unknown[]): RingingKey | null {
   if (menuOverTheGame(scenes) || scenes.some((scene) => dimsTouchTray(scene))) {
     return null;
   }
-  const key = shortcutsFrom(scenes).find((each) => each.ringing && !each.inert);
-  return key?.ringing ? { code: key.code, ringing: key.ringing } : null;
+  const ringing = shortcutsFrom(scenes).filter((each) => each.ringing && !each.inert);
+  // One button, so one key: a hurt partner's medicine before anybody's news.
+  const key = ringing.find((each) => each.code === PACK_KEY_CODE) ?? ringing[0];
+  return key?.ringing ? { code: key.code, label: key.label, ringing: key.ringing } : null;
 }
 
 /** The picture beside a key's word, where the game has one for what it does. */
@@ -141,8 +154,8 @@ function keyTile(key: TouchShortcut): string {
     .join(' ');
   return `<button type="button" class="${classes}"${pressable} tabindex="-1" aria-label="${escapeAttribute(`${keycapOf(key.code)}: ${key.label}`)}">`
     + `<span class="cb-cap">${escapeHtml(keycapOf(key.code))}</span>`
-    // Ringing, it wears the face of whoever is calling in place of its picture.
-    + (key.ringing ? ringerFaceMarkup() : picture ? iconMarkup(picture, '') : '')
+    // Oak's, while he rings, wears his face in place of its picture.
+    + (key.ringing && hasRinger(key.label) ? ringerFaceMarkup() : picture ? iconMarkup(picture, '') : '')
     + `<span class="cb-word">${escapeHtml(key.label)}</span></button>`;
 }
 

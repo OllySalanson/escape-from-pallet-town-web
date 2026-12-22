@@ -5,7 +5,6 @@ import { resetTouchPlay, setTouchPlay } from './touchPlay';
 import { shortcutsInHint } from './touchShortcuts';
 import { WINDOW_PAUSE_LINES } from '../world/windowPause';
 import { READ_IN_A_RAID } from '../items/teaching';
-import { fieldHealHint } from '../world/fieldHealHint';
 import { awayLine } from '../base/homeGarden';
 import { minigameTouchShortcuts, PICK_KEY_WORDS } from '../scenes/minigameCards';
 import { EMPTY_CHEST } from '../ui/teamView';
@@ -189,9 +188,7 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
    * button's word, and the letter in an aside the pad drops.
    */
   it('tells a thumb the button to press, never a letter it has no key for', () => {
-    const worn = fieldHealHint([{ name: 'Bulbasaur', currentHp: 3, maxHp: 19 }], 'Potion', false)!;
-    expect(worn).toContain('PACK (B)');
-    expect(touchWording(worn)).toBe("OAK: BULBASAUR's hurt! PACK has a POTION.");
+    expect(touchWording("OAK: BULBASAUR's hurt! PACK (B) has a POTION.")).toBe("OAK: BULBASAUR's hurt! PACK has a POTION.");
     expect(touchWording(awayLine('PIDGEY', 'team'))).toBe("PIDGEY is on the next raid's team. Change it on YOUR TEAM.");
     expect(touchWording('PIDGEY will go on the next raid. See it on YOUR TEAM (P).')).toBe('PIDGEY will go on the next raid. See it on YOUR TEAM.');
     expect(touchWording('Put it out in THE BOLTHOLE: DECORATE (H) in the house.')).toBe('Put it out in THE BOLTHOLE: DECORATE in the house.');

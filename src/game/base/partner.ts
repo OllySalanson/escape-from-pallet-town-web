@@ -1,5 +1,6 @@
 import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
 import type { Pokemon } from '../pokemon/Pokemon';
+import { wearOf } from '../pokemon/wear';
 import type { Stash, StashedPokemon } from '../stash/Stash';
 import { FOLLOWER_ART } from './generated/followerArt';
 
@@ -336,8 +337,9 @@ export const IDLE_BEAT_MIN_MS = 3500;
 export const IDLE_BEAT_SPREAD_MS = 5000;
 
 /**
- * The next idle beat, chosen from a roll in [0, 1). A worn-out partner does
- * not bounce about, and a fainted one only ever looks up at the player.
+ * The next idle beat, chosen from a roll in [0, 1). A hurt partner, which is
+ * panting (`partnerWear.ts`), does not bounce about, and a fainted one only
+ * ever looks up at the player.
  */
 export function idleBeat(
   roll: number,
@@ -346,11 +348,10 @@ export function idleBeat(
   if (pokemon.isFainted) {
     return null;
   }
-  const tired = pokemon.currentHp * 4 <= pokemon.maxHp;
   if (roll < 0.45) {
     return 'glance';
   }
-  if (tired) {
+  if (wearOf(pokemon) !== 'fine') {
     return null;
   }
   return roll < 0.85 ? 'hop' : 'hop-and-chirp';
@@ -414,7 +415,7 @@ export function partnerReaction(
   if (status) {
     return { line: status(name), emote: 'ellipsis', hops: false };
   }
-  if (pokemon.currentHp * 4 <= pokemon.maxHp) {
+  if (wearOf(pokemon) !== 'fine') {
     return {
       line: `${name} is tired out, but it's putting on a brave face for you.`,
       emote: 'ellipsis',

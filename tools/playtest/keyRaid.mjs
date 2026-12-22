@@ -5,7 +5,7 @@
 // searches the hoard, takes the key (which calls the ride home), takes what else
 // the MEOWTH had, and walks out by the way the compass points.
 //
-//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N [--stay]] [--phone=portrait|narrow|small|landscape | --window=WxH] [--lose] [--live] [--carry-on] [--all]
+//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N [--stay]] [--phone=portrait|narrow|small|landscape | --window=WxH] [--lose | --flee] [--live] [--carry-on] [--all]
 //
 // --all takes the hoard with SPACE (ALL) rather than the key alone with 1, as
 // three of five first-hour players did (usability test, 12 Dec 2026): it checks
@@ -54,6 +54,12 @@ const FRAME_MS = 1000 / 60;
 const REACTION_MS = 250;
 const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 const lose = args.includes('--lose');
+// --flee runs from a hunter once, as a newcomer does: with the key in the pack
+// the player stands reading until the hunter it sent walks into them, presses
+// FLEE, and goes home. It checks that what the command says, what goes off the
+// raid clock and what falls off the clock on the map are one number, and says
+// how much of the clock was left at the gate (`run/fleePenalty.ts`).
+//
 // --live plays the same raid at real speed on a plain build (`npx vite build`,
 // no test mode): nothing paused or stepped, as firstRaid.mjs --live does, so
 // its seconds are the wall clock's, roughly. A plain build is the live project;
@@ -62,6 +68,7 @@ const live = args.includes('--live');
 const carryOn = args.includes('--carry-on');
 const stay = args.includes('--stay');
 const takeAll = args.includes('--all');
+const flee = args.includes('--flee');
 if (stay && !option('port')) {
   throw new Error('--stay leaves its tab open for another driver, so it wants --port=N');
 }
@@ -225,6 +232,24 @@ try {
     }
     throw new Error(`the cursor never reached ${prefix}`);
   };
+  const clockLeft = () => page.evaluate(`${GAME}.scene.getScene('world').runSession?.manager.remainingMs() ?? null`);
+  const asClock = (ms) => `${Math.floor(Math.ceil(ms / 1000) / 60)}:${String(Math.ceil(ms / 1000) % 60).padStart(2, '0')}`;
+  // --flee: what the one escape said it cost, and what it took.
+  let fled = null;
+  /** Out of the hunter's fight by FLEE, and back on the map as its price falls off the clock. */
+  const runFromTheHunter = async (view) => {
+    const label = view.commands.find((command) => command.startsWith('FLEE'));
+    const before = await clockLeft();
+    await shot('flee-says');
+    await choose('FLEE');
+    for (let guard = 0; guard < 300 && !(await active('world')); guard += 1) await wait(50);
+    fled = { label, foe: view.foe.name, before, after: await clockLeft(), chip: null };
+    for (let guard = 0; guard < 80 && !fled.chip; guard += 1) {
+      await frames(2);
+      fled.chip = await world(`b.clockKnock?.atMs != null && b.time.now - b.clockKnock.atMs > 150 ? b.clockBlow(b.clockKnocked(b.runSession.manager.remainingMs(), false))?.price?.words ?? null : null`);
+    }
+    await shot('flee-off-the-clock');
+  };
   let meowthFought = false;
   let heals = 0;
   // Who came after the key on the way out, and how close they got, read after each straight run.
@@ -256,7 +281,7 @@ try {
         // Worn down to a third, a POTION, as Oak taught on the first raid: HEAL is one press.
         // Never healing, the run lost to LORELEI on the way out about one time in two (phone tester, 9 Dec 2026).
         // --lose means to lose, on 1 HP, and never heals.
-        const hurt = !lose && view.yours && view.yours.hp * 3 <= view.yours.maxHp && heals < 3 && (view.commands ?? []).some((command) => /^(HEAL|ITEM)/.test(command));
+        const hurt = !lose && !(flee && view.trainer && !fled) && view.yours && view.yours.hp * 3 <= view.yours.maxHp && heals < 3 && (view.commands ?? []).some((command) => /^(HEAL|ITEM)/.test(command));
         if (hurt) {
           heals += 1;
           say(`heals ${view.yours.name} at ${view.yours.hp}/${view.yours.maxHp} HP`);
@@ -272,6 +297,8 @@ try {
               await tap('Escape');
             }
           }
+        } else if (flee && view.trainer && !fled) {
+          await runFromTheHunter(view);
         } else if (meowth || view.trainer) await choose('FIGHT');
         else if (!(await choose('RUN'))) await choose('FIGHT');
       } else if (view.mode === 'moves') {
@@ -575,7 +602,24 @@ try {
     check(await world(`b.runSession.missionRideCalled === true`), 'which calls the ride home');
     await shot('the-key-back');
   } else {
-
+    if (flee) {
+      for (let guard = 0; guard < 400 && !(await active('battle')); guard += 1) {
+        await wait(100);
+        if (await world(`b.sys.isActive() && b.dialogBox?.visible === true`)) await readOn();
+      }
+      await fight();
+      const cost = fled ? Math.round((fled.before - fled.after) / 1000) : null;
+      say(`ran from the hunter: ${JSON.stringify(fled)}`);
+      // The hunter the key sends came to them here, not on the way out.
+      if (fled) {
+        chasedBy = 'the hunter';
+        closest = 0;
+      }
+      check(cost !== null && fled.label.startsWith(`FLEE -${cost}s`), `FLEE says what it takes off the clock (${fled?.label}, and ${cost}s went)`);
+      check(fled?.chip === `-${asClock((cost ?? 0) * 1000)}`, `and the same falls off the clock on the map (${fled?.chip})`);
+      await readOn();
+    }
+    let left = await clockLeft();
     for (let attempt = 0; attempt < 10 && !(await active('extraction')); attempt += 1) {
       if (await active('battle')) {
         say(`a fight on the way out: ${await fight()}`);
@@ -589,6 +633,7 @@ try {
         continue;
       }
       await walk([exit], `the way out at ${exit.x},${exit.y}`).catch((error) => say(String(error.message)));
+      left = (await clockLeft()) ?? left;
       for (let guard = 0; guard < 30 && !(await active('extraction')); guard += 1) {
         await wait(100);
       }
@@ -600,6 +645,7 @@ try {
     await shot('home');
     const result = (await page.evaluate(`document.querySelector('[aria-label="Raid result"]')?.innerText ?? ''`)).replace(/\s+/g, ' ').trim();
     say(`the result: ${result.slice(0, 500)}`);
+    say(`left on the clock at the gate: ${asClock(left)}`);
     // Taking the key sends a hunter, from out of sight once the hoard is shut
     // (`liftChaseDue`): LORELEI stood on the next tile as it shut, and the
     // mission ended in a fight on the spot (round 3, 8 Dec 2026, #1697).

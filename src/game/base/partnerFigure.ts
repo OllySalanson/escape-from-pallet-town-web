@@ -3,10 +3,14 @@ import { audioManager } from '../audio/AudioManager';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { STEP_DURATION_MS } from '../movement/stepClock';
 import { CHARACTER_FEET_PIXEL_Y, CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
+import type { ItemId } from '../items/items';
 import type { Pokemon } from '../pokemon/Pokemon';
+import { wearOf, type Wear } from '../pokemon/wear';
 import { PLAYER_MARKER_DEPTH } from '../world/characterPresentation';
 import { CANOPY_BAND, FIGURE_BAND, atRow } from '../world/depths';
 import type { Rect } from '../ui/labelPlacement';
+import { prefersReducedMotion } from '../ui/reducedMotion';
+import { THOUGHT_HEIGHT, THOUGHT_WIDTH, thoughtBubble } from '../ui/thoughtBubble';
 import { TILE_SIZE } from '../worldMap';
 import { FOLLOWER_ART } from './generated/followerArt';
 import {
@@ -34,6 +38,7 @@ import {
   type FollowerSpeciesId,
 } from './partner';
 import { JUMP_ON_MS, TROT_STEP_MS, cushionLift, jumpOnLift, settleFacing } from './partnerBed';
+import { PartnerTrail, SweatBeads, beadsAt, pantSunk, sunkTexture, type TrailPlace } from './partnerWear';
 import { GLINT_OVER, ShinyGlints } from './shinyGlint';
 
 /**
@@ -74,6 +79,10 @@ export const PARTNER_SPRITE_Y_OFFSET = PLAYER_SPRITE_Y_OFFSET + CHARACTER_FEET_P
 const FIGURE_HEIGHT = CHARACTER_FEET_PIXEL_Y - CHARACTER_HEAD_PIXEL_Y + 1;
 /** How far below the top of its picture the middle of a partner's head is, for a shiny one's glints (`shinyGlint.ts`). */
 export const PARTNER_GLINT_DROP = 7;
+/** How long the player has stood still before the partner is seen thinking of what it wants. */
+const THINKS_AFTER_MS = 350;
+/** How far in from the near side of its tile a thought stands, so its tail is on the partner's head. */
+const THOUGHT_IN = 3;
 /** The bubble's drawn size, tail and all. */
 export const BUBBLE_WIDTH = 11;
 export const BUBBLE_HEIGHT = 15;
@@ -120,6 +129,12 @@ export interface PartnerHost {
   standingAbout(): boolean;
   /** Whether the idle beats are held this frame, for something being looked at closely. */
   quiet(): boolean;
+  /**
+   * The partner's health as the game has it now, where that is not on the
+   * Pokemon the figure was made with: at base every heal reads the save again,
+   * and the Pokemon in it is another object.
+   */
+  health?(): Pick<Pokemon, 'currentHp' | 'maxHp'> | null;
 }
 
 /** The Pokemon the figure is of, and the walking art it is drawn with. */
@@ -188,6 +203,16 @@ export class PartnerFigure {
   private outOfSight = false;
   /** A shiny one's glints, over its shiny colours (`shinyGlint.ts`). */
   private readonly glints: ShinyGlints | null;
+  /** How worn out it is, and for how long it has been (`partnerWear.ts`). */
+  private wear: Wear;
+  private wearMs = 0;
+  private readonly trail = new PartnerTrail();
+  private readonly beads: SweatBeads;
+  /** The sheet it is drawn from this frame: its own, or that one sunk on its feet mid-pant. */
+  private drawnFrom: string;
+  private readonly still = prefersReducedMotion();
+  /** What it is thinking of, seen over its head while the player stands about (`thinkOf`). */
+  private thought: { readonly of: ItemId; readonly bubble: Phaser.GameObjects.Container; readonly turn: (left: boolean) => void } | null = null;
   private readonly scene: Phaser.Scene;
   private readonly host: PartnerHost;
 
@@ -211,6 +236,9 @@ export class PartnerFigure {
     this.nextBeatMs = nextBeatDelay();
     const shinyTexture = followerTextureKey(who.species, true);
     this.texture = who.pokemon.shiny && scene.textures.exists(shinyTexture) ? shinyTexture : followerTextureKey(who.species);
+    this.drawnFrom = this.texture;
+    this.wear = wearOf(host.health?.() ?? who.pokemon);
+    this.beads = new SweatBeads(scene);
     this.sprite = scene.add
       .sprite(0, 0, this.texture, partnerFrame(place.facing, 0))
       .setOrigin(0, 0)
@@ -251,6 +279,10 @@ export class PartnerFigure {
     }
     // Coming out beside them as they set off: it is where it was going, and follows from there.
     this.emerge = null;
+    // Turned back into it while it trails behind: past them at once, never under their feet.
+    if (sameTile(to, this.placeValue.tile)) {
+      this.trail.hurry();
+    }
     const { move, place } = followStep(this.placeValue, from, to);
     this.placeValue = place;
     this.stillMs = 0;
@@ -258,11 +290,13 @@ export class PartnerFigure {
     this.nextBeatMs = nextBeatDelay();
     if (move.kind === 'step') {
       this.step = { from: move.from, to: move.to };
+      this.trail.step(move.from, move.to);
       this.walkPose = this.walkPose === 0 ? 1 : 0;
       return;
     }
     // Out from where it was tucked away, onto the tile the player has left.
     this.step = null;
+    this.trail.restart();
     this.appearMs = 0;
     this.sprite.setVisible(true).setAlpha(0);
     audioManager.play('partnerAppear');
@@ -284,6 +318,7 @@ export class PartnerFigure {
     this.emerge = { from, facing: directionBetween(from, place.tile) ?? place.facing, elapsedMs: 0 };
     this.placeValue = place;
     this.step = null;
+    this.trail.restart();
     this.appearMs = null;
     this.stillMs = 0;
     this.walkPose = this.walkPose === 0 ? 1 : 0;
@@ -356,6 +391,7 @@ export class PartnerFigure {
     }
     const facing = facingTowards(this.placeValue.tile, player) ?? this.placeValue.facing;
     this.step = null;
+    this.trail.restart();
     this.appearMs = null;
     this.placeValue = { ...this.placeValue, facing };
     this.tuck = { from, to: { ...player }, elapsedMs: 0 };
@@ -393,6 +429,7 @@ export class PartnerFigure {
   public standAt(place: PartnerPlace): void {
     this.leaveBed();
     this.step = null;
+    this.trail.restart();
     this.tuck = null;
     this.emerge = null;
     this.hopMs = null;
@@ -401,6 +438,31 @@ export class PartnerFigure {
     this.appearMs = place.out ? 0 : null;
     this.sprite.setVisible(place.out).setAlpha(0);
     this.draw();
+  }
+
+  /** Where it is drawn while it trails behind its place, for the scene to see whether anybody has come onto that ground. */
+  public get trailingAt(): GridPosition | null {
+    const trailed = this.trailed();
+    return trailed && { ...(trailed.progress < 0.5 ? trailed.from : trailed.to) };
+  }
+
+  /** Somebody is coming through where it trails: it closes up to its place at once. */
+  public closeUp(): void {
+    this.trail.hurry();
+  }
+
+  /**
+   * What would put it right, or null: seen in a thought over its head while
+   * the player stands about, as the harbour's people think of what they are
+   * waiting to have carried home.
+   */
+  public thinkOf(itemId: ItemId | null): void {
+    if ((this.thought?.of ?? null) === itemId) {
+      return;
+    }
+    this.thought?.bubble.destroy();
+    this.thought = itemId === null ? null : { of: itemId, ...thoughtBubble(this.scene, itemId, CANOPY_BAND + 0.15) };
+    this.thought?.bubble.setVisible(false);
   }
 
   /** Turns it to look at the player, and keeps it looking. */
@@ -454,9 +516,11 @@ export class PartnerFigure {
    * saying is what the player is looking at. Null while it says nothing.
    */
   public bubbleRect(): Rect | null {
-    return this.bubble
-      ? { x: this.bubble.x, y: this.bubble.y, width: BUBBLE_WIDTH, height: BUBBLE_HEIGHT }
-      : null;
+    if (this.bubble) {
+      return { x: this.bubble.x, y: this.bubble.y, width: BUBBLE_WIDTH, height: BUBBLE_HEIGHT };
+    }
+    const thought = this.thought?.bubble;
+    return thought?.visible ? { x: thought.x, y: thought.y, width: THOUGHT_WIDTH, height: THOUGHT_HEIGHT } : null;
   }
 
   /**
@@ -468,7 +532,8 @@ export class PartnerFigure {
     if (!this.greeting) {
       return;
     }
-    if (this.greeting === 'heart' || this.greeting === 'happy') {
+    // Glad all the same, but in no state to jump about.
+    if ((this.greeting === 'heart' || this.greeting === 'happy') && this.wear === 'fine') {
       if (this.quietGreeting) {
         this.hopMs = 0;
       } else {
@@ -481,6 +546,8 @@ export class PartnerFigure {
 
   public update(deltaMs: number): void {
     const reading = this.host.reading();
+    this.feel(deltaMs);
+    this.trail.update(deltaMs, this.wear, this.step !== null && this.host.playerStepping());
     this.goOnToBed(deltaMs);
     if (this.tuck) {
       this.tuck.elapsedMs += deltaMs;
@@ -528,7 +595,8 @@ export class PartnerFigure {
         this.dropBubble();
       }
     }
-    const standing = this.step === null && this.tuck === null && !this.emerge && !this.goingItsOwnWay && this.host.standingAbout();
+    const standing =
+      this.step === null && this.tuck === null && !this.emerge && !this.goingItsOwnWay && this.trail.behindTiles === 0 && this.host.standingAbout();
     if (standing && this.placeValue.out) {
       this.standAbout(deltaMs, reading);
     }
@@ -559,6 +627,8 @@ export class PartnerFigure {
 
   public destroy(): void {
     this.dropBubble();
+    this.thinkOf(null);
+    this.beads.destroy();
     this.glints?.destroy();
     this.sprite.destroy();
     this.host.playerHeadMark.setDepth(PLAYER_MARKER_DEPTH);
@@ -571,6 +641,7 @@ export class PartnerFigure {
     this.tuck = null;
     this.emerge = null;
     this.step = null;
+    this.trail.restart();
     this.appearMs = null;
     this.hopMs = null;
     this.dropBubble();
@@ -581,6 +652,33 @@ export class PartnerFigure {
   private dropBubble(): void {
     this.bubble?.destroy();
     this.bubble = null;
+  }
+
+  /** How worn out it is now; and better than it was a moment ago, it perks up on the spot. */
+  private feel(deltaMs: number): void {
+    this.wearMs += deltaMs;
+    const wear = wearOf(this.host.health?.() ?? this.pokemon);
+    if (wear === this.wear) {
+      return;
+    }
+    const better = wear === 'fine' || (wear === 'hurt' && this.wear === 'spent');
+    this.wear = wear;
+    this.wearMs = 0;
+    // Joy's machine has a shine and a hop of its own to give it (`healed`).
+    if (better && this.placeValue.out && this.healMs === null) {
+      this.hop();
+      if (wear === 'fine') {
+        this.showBubble('happy');
+      }
+    }
+  }
+
+  /** Where it is along its own footsteps while it trails behind its place, or null at the player's heel. */
+  private trailed(): TrailPlace | null {
+    if (this.tuck || this.emerge || this.trot?.started) {
+      return null;
+    }
+    return this.trail.place(this.step && this.host.playerStepping() ? 1 - this.host.stepProgress() : 0);
   }
 
   /** Standing still: turning to look at the player, glancing about, hopping. */
@@ -654,7 +752,7 @@ export class PartnerFigure {
   /** A tile of the trot at a time, and once on the bed, round once and settled. */
   private goOnToBed(deltaMs: number): void {
     if (this.trot && !this.trot.started) {
-      if (this.step !== null && this.host.playerStepping()) {
+      if ((this.step !== null && this.host.playerStepping()) || this.trail.behindTiles > 0) {
         return;
       }
       this.step = null;
@@ -710,6 +808,10 @@ export class PartnerFigure {
     if (this.trot?.started) {
       return between(this.trot.from, this.trot.path[this.trot.index], Math.min(1, this.trot.elapsedMs / this.trotStepMs()));
     }
+    const trailed = this.trailed();
+    if (trailed) {
+      return trailed.at;
+    }
     if (this.step && this.host.playerStepping()) {
       return between(this.step.from, this.step.to, this.host.stepProgress());
     }
@@ -718,16 +820,19 @@ export class PartnerFigure {
 
   private draw(): void {
     const at = this.position();
+    const trailed = this.trailed();
     const trotting = this.trot?.started === true;
-    const moving = this.tuck !== null || Boolean(this.emerge) || trotting || (this.step !== null && this.host.playerStepping());
+    const moving = this.tuck !== null || Boolean(this.emerge) || trotting || trailed !== null || (this.step !== null && this.host.playerStepping());
     const progress = this.tuck
       ? Math.min(1, this.tuck.elapsedMs / STEP_DURATION_MS)
       : this.emerge
         ? Math.min(1, this.emerge.elapsedMs / STEP_DURATION_MS)
       : this.trot && trotting
         ? Math.min(1, this.trot.elapsedMs / this.trotStepMs())
-        : this.host.stepProgress();
-    const pose = partnerPose({ moving, progress, walkPose: this.walkPose });
+        : trailed
+          ? trailed.progress
+          : this.host.stepProgress();
+    const pose = partnerPose({ moving, progress, walkPose: trailed ? (trailed.step % 2 === 0 ? 0 : 1) : this.walkPose });
     const jumping = trotting && this.jumpingOn();
     const lift = (this.hopMs === null ? 0 : hopLift(this.hopMs)) + cushionLift(at, this.cushion) + (jumping ? jumpOnLift(progress) : 0);
     const x = at.x * TILE_SIZE + PARTNER_SPRITE_X_OFFSET;
@@ -741,8 +846,15 @@ export class PartnerFigure {
     // their legs (playtest wave 3, finding 4).
     const reaches = at.y > playerY && at.y - playerY < 2 && Math.abs(at.x - player.x / TILE_SIZE) < 2;
     const depth = Math.min(atRow(FIGURE_BAND, at.y), reaches ? player.depth : Infinity) - 0.00005;
+    const facing = trailed ? directionBetween(trailed.from, trailed.to) : undefined;
+    const sunk = pantSunk(this.wear, this.wearMs, this.still);
+    const sheet = sunk === 0 ? this.texture : sunkTexture(this.scene, this.texture, sunk);
+    if (sheet !== this.drawnFrom) {
+      this.drawnFrom = sheet;
+      this.sprite.setTexture(sheet);
+    }
     this.sprite
-      .setFrame(partnerFrame(this.emerge?.facing ?? this.placeValue.facing, pose))
+      .setFrame(partnerFrame(this.emerge?.facing ?? facing ?? this.placeValue.facing, pose))
       .setPosition(x, y)
       .setDepth(depth);
     // The player's head mark rides above every figure so the player can always
@@ -787,6 +899,16 @@ export class PartnerFigure {
         this.glints.hide();
       }
     }
+    if (this.sprite.visible && this.wear !== 'fine') {
+      const top = y + FOLLOWER_ART[this.species].topPixelY + sunk;
+      // Off the side the player is not on, wherever on its row they are.
+      const toPlayer = player.x / TILE_SIZE - at.x;
+      const away = Math.abs(playerY - at.y) < 1 && Math.abs(toPlayer) >= 0.5 ? (toPlayer > 0 ? -1 : 1) : 0;
+      this.beads.place(beadsAt(this.wear, this.wearMs, this.still, away), x + TILE_SIZE, top, depth + GLINT_OVER, this.sprite.alpha);
+    } else {
+      this.beads.hide();
+    }
+    this.drawThought(at);
     if (this.bubble) {
       const art = FOLLOWER_ART[this.species];
       let bubbleX = Math.round(at.x * TILE_SIZE + TILE_SIZE / 2 - 5);
@@ -806,6 +928,29 @@ export class PartnerFigure {
       }
       this.bubble.setPosition(bubbleX, bubbleY);
     }
+  }
+
+  /** What it is thinking of, over its head: only while it stands at the player's heel with nothing else said. */
+  private drawThought(at: Point): void {
+    if (!this.thought) {
+      return;
+    }
+    const { bubble, turn } = this.thought;
+    const seen = this.placeValue.out && this.sprite.alpha === 1 && !this.bubble && this.stillMs >= THINKS_AFTER_MS && !this.host.reading() && !this.host.quiet();
+    bubble.setVisible(seen);
+    if (!seen) {
+      return;
+    }
+    const { player } = this.host;
+    // On the player's left it leans away from them; on their right, or above or
+    // below them, it leans the other way - and off their face, from below.
+    const left = at.x * TILE_SIZE < player.x - TILE_SIZE / 2;
+    const below = Math.abs(at.x * TILE_SIZE - player.x) < TILE_SIZE / 2 && at.y * TILE_SIZE > player.y + CHARACTER_HEAD_PIXEL_Y;
+    turn(left);
+    bubble.setPosition(
+      Math.round(below ? player.x + TILE_SIZE : at.x * TILE_SIZE + (left ? TILE_SIZE - THOUGHT_IN - THOUGHT_WIDTH : THOUGHT_IN)),
+      Math.round(at.y * TILE_SIZE + PARTNER_SPRITE_Y_OFFSET + FOLLOWER_ART[this.species].topPixelY - THOUGHT_HEIGHT),
+    );
   }
 }
 
