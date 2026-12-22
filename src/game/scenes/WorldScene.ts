@@ -34,6 +34,7 @@ import type { FeedbackDetail } from '../feedback/feedbackContext';
 import type { SceneDescription } from '../dev/testDescribe';
 import { describeBag, describeTeam, inView, tileOf, viewTiles } from '../dev/describeParts';
 import {
+  DIRECTION_DELTAS,
   nextTileFromDirection,
   planNextGridStep,
   type Direction,
@@ -157,7 +158,9 @@ import {
   holdingStill,
   idleFrames,
   idleHeldTiles,
+  LEAN_MS,
   pursuingFigure,
+  waitingBeside,
   type IdleFigure,
 } from '../world/npcIdle';
 import {
@@ -1867,6 +1870,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private readonly dropInLabels = new Map<string, WorldLabel>();
   /** The wall the player is already leaning on, so it thuds once. See `nextBump`. */
   private pushingAgainst: Direction | null = null;
+  /** When that lean began, by the scene's clock, for a Pokemon leant on (`LEAN_MS`). */
+  private leaningSince = 0;
   /** Whether the hunter's approach has already been announced. See `nextHunterProximity`. */
   private hunterNear = false;
   /**
@@ -3488,16 +3493,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const bump = nextBump(this.pushingAgainst, !decision.target && pushing ? decision.facing : null);
     this.pushingAgainst = bump.pushingAgainst;
     if (bump.thud) {
+      this.leaningSince = this.time.now;
       audioManager.play('bump');
       // Walked into, the cloud gives, as the harbour's does: it is cloud, not a wall.
       if (pushing) {
         this.raidCloudView?.bumped(nextTileFromDirection(this.currentTile, decision.facing));
       }
     }
-    // Walked into, a townsperson keeping a beat steps aside along it (`giveWay`).
+    // Walked into, a townsperson keeping a beat steps aside along it (`giveWay`),
+    // and a Pokemon, there to be met, only once it is leant on (`LEAN_MS`).
     if (!decision.target && pushing && this.idleFigures.length > 0) {
       const ahead = nextTileFromDirection(this.currentTile, decision.facing);
-      this.idleFigures = giveWay(this.idleFigures, ahead, (tile) => !this.isBlocked(tile) && !this.isPlayerOn(tile), Math.random);
+      if (this.time.now - this.leaningSince >= LEAN_MS || !this.entitiesHolding(ahead).some((entity) => entity.pokemon)) {
+        this.idleFigures = giveWay(this.idleFigures, ahead, (tile) => !this.isBlocked(tile) && !this.isPlayerOn(tile), Math.random);
+      }
     }
     this.facing = decision.facing;
 
@@ -6583,9 +6592,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.pendingHubTransition ||
         this.trainerPrompt !== undefined ||
         this.dialogBox.visible;
-      this.idleFigures = holdingStill(
-        this.idleFigures,
-        advanceIdleFigures(this.idleFigures, {
+      const before = this.idleFigures;
+      const after = holdingStill(
+        before,
+        advanceIdleFigures(before, {
           deltaMs,
           frozen,
           isTileFree: (tile) => !this.isBlocked(tile) && !this.isPlayerOn(tile),
@@ -6595,11 +6605,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         }),
         held?.id,
       );
+      this.idleFigures = frozen ? after : waitingBeside(before, after, this.pokemonBeside(), this.currentTile);
       for (const frame of idleFrames(this.idleFigures)) {
         this.placeFigure(frame.id, frame.x, frame.y, frame.facing, { striding: frame.striding });
       }
     }
     this.markFirstCatch(held, deltaMs);
+  }
+
+  /** The standing Pokemon on the four tiles round the player, by id. */
+  private pokemonBeside(): readonly string[] {
+    return Object.values(DIRECTION_DELTAS).flatMap(({ x, y }) =>
+      this.entitiesHolding({ x: this.currentTile.x + x, y: this.currentTile.y + y })
+        .filter((entity) => entity.pokemon)
+        .map((entity) => entity.id),
+    );
   }
 
   /**
