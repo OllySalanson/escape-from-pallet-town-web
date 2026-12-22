@@ -2178,7 +2178,7 @@ export class BaseScene extends Phaser.Scene {
     this.hallStoneLit = 16;
     this.hallStoneTiles = null;
     this.arena = this.place.room?.pit ? this.openTheHall(loaded) : null;
-    // Every room is walked by a finger; the keepers' rooms answer a pointer on what is in them too.
+    // Every room is walked by a finger, and answers a pointer on what is in it; the hall listens for itself (`openTheHall`).
     if (this.place.room && !this.place.room.pit) {
       this.listenForPointerInRoom();
     }
@@ -6857,9 +6857,9 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The keepers' rooms answer a pointer as the hall does: a click on a bay, a
-   * thing on a shelf, what is on the wall or the keeper walks up to it and asks,
-   * and a click on the mat goes out. What they used to deal over was a screen a
+   * A room answers a pointer as the hall does: a click on a bay, a thing on a
+   * shelf, what is on the wall or the keeper walks up to it and asks, and a click
+   * on the mat goes out. What the keepers used to deal over was a screen a
    * mouse could work, and the mouse must not lose it by the deal moving into the
    * room - Joy's heal and BILL'S PC included.
    */
@@ -6954,33 +6954,57 @@ export class BaseScene extends Phaser.Scene {
     return { x: Math.floor(world.x / TILE_SIZE), y: Math.floor(world.y / TILE_SIZE) };
   }
 
-  /** Whether a click on this tile would do anything but walk. */
-  private answersAPointer(tile: GridPosition): boolean {
-    const room = this.place.room?.room;
+  /** Whether somebody or something on this tile of the room would answer SPACE, faced: the same things `tryInteract` asks after. */
+  private roomAnswersAt(room: BaseRoom, tile: GridPosition): boolean {
     return (
-      room !== undefined &&
-      ROOMS_ANSWERING_A_POINTER.has(room.id) &&
-      (this.thingFaced(tile) !== undefined ||
-        servesFrom(room, tile) ||
-        (room.mat !== null && Math.abs(tile.x - room.mat.x) <= 1 && tile.y === room.mat.y))
+      this.thingFaced(tile) !== undefined ||
+      servesFrom(room, tile) ||
+      this.rivalOn(tile) ||
+      this.leaderOn(tile) !== undefined ||
+      this.otherPlayerAt(tile)
     );
   }
 
-  /** Walks up to what was clicked and asks it, by the same key press a player would make. */
+  /**
+   * The way out of the room drawn on this tile - its mat, a staircase or an arch
+   * cut in its wall - and what going out by it does, or null.
+   */
+  private wayOutAt(room: BaseRoom, tile: GridPosition): { readonly from: GridPosition; readonly go: () => void } | null {
+    const { mat } = room;
+    if (mat && Math.abs(tile.x - mat.x) <= 1 && tile.y === mat.y) {
+      return { from: mat, go: () => this.leaveRoom(room) };
+    }
+    const stair = flightAt(room, tile) ?? stairAt(room, tile);
+    return stair ? { from: stair.tile, go: () => this.climb(room, stair.to) } : null;
+  }
+
+  /** Whether a click on this tile would do anything but walk. */
+  private answersAPointer(tile: GridPosition): boolean {
+    const room = this.place.room?.room;
+    return room !== undefined && (this.roomAnswersAt(room, tile) || this.wayOutAt(room, tile) !== null);
+  }
+
+  /**
+   * Walks up to what was clicked and asks it, by the same key press a player
+   * would make; a click on the way out goes out by it. Every room answers alike:
+   * there was a list of the rooms that did, and a room nobody had added to it -
+   * the player's own house - walked a finger up to THE CHEST and onto the mat and
+   * stopped there, shut in (the new-phone testers, 22 Dec 2026).
+   */
   private pointInRoom(clicked: GridPosition, byTouch = false): void {
     const room = this.place.room?.room;
-    if (!room) {
+    if (!room || !this.mayWalkOnATap()) {
       return;
     }
     if (!this.answersAPointer(clicked)) {
-      if (byTouch && !this.choosing) {
+      if (byTouch) {
         this.walkToGround(clicked);
       }
       return;
     }
-    const { mat } = room;
-    if (mat && !this.thingFaced(clicked) && !servesFrom(room, clicked)) {
-      this.walkThen([mat], null, () => this.leaveRoom(room));
+    const way = this.roomAnswersAt(room, clicked) ? null : this.wayOutAt(room, clicked);
+    if (way) {
+      this.walkThen([way.from], null, way.go);
       return;
     }
     // A keeper behind a counter is walked up to across it, as the key asks them.
@@ -7017,13 +7041,15 @@ export class BaseScene extends Phaser.Scene {
       this.game.canvas.style.cursor = this.canTakeAPointer() && ball ? 'pointer' : '';
       return;
     }
-    this.game.canvas.style.cursor = this.canTakeAPointer() && this.hallThingAt(pointer) ? 'pointer' : '';
+    this.game.canvas.style.cursor =
+      this.canTakeAPointer() && (this.hallThingAt(pointer) || this.answersAPointer(this.tileUnder(pointer))) ? 'pointer' : '';
   }
 
   /**
    * A click in the hall walks the player to what it was on, and opens it when
    * they get there: a station from its front, the pit from the nearest stretch of
-   * rim over the way in nearest the click.
+   * rim over the way in nearest the click. Whoever stands there, the friend
+   * board and the mat answer as they do in any other room (`pointInRoom`).
    */
   private pointAtHall(pointer: Phaser.Input.Pointer, byTouch = false): void {
     if (this.jump?.breath) {
@@ -7074,8 +7100,8 @@ export class BaseScene extends Phaser.Scene {
       }
       return;
     }
-    if (!over && byTouch) {
-      this.walkToGround(this.tileUnder(pointer));
+    if (!over) {
+      this.pointInRoom(this.tileUnder(pointer), byTouch);
     }
   }
 
@@ -7107,7 +7133,8 @@ export class BaseScene extends Phaser.Scene {
       !this.toJoysDoor &&
       !this.atJoysCounter &&
       !this.brocksShow &&
-      !this.inspecting
+      // Looked along with the keys; a pointer resting on Bill's shelves holds nobody.
+      this.inspecting?.by !== 'keys'
     );
   }
 
@@ -7123,10 +7150,7 @@ export class BaseScene extends Phaser.Scene {
     }
     // Mid-step, the walk is planned from where the step is going.
     const from = this.targetTile ?? this.currentTile;
-    // A finger on a room's drawn stairs walks onto their mat, which climbs them.
-    const room = this.place.room?.room;
-    const goal = (room && flightAt(room, tile)?.tile) ?? tile;
-    const walk = planGroundWalk(from, goal, this.bounds, (at) => this.isBlocked(at));
+    const walk = planGroundWalk(from, tile, this.bounds, (at) => this.isBlocked(at));
     this.walkMarker ??= new WalkMarker(this, this.still);
     if (!walk) {
       this.walkPlan = null;
@@ -7148,7 +7172,7 @@ export class BaseScene extends Phaser.Scene {
     };
     this.walkPlan = plan;
     this.markedPlan = plan;
-    marker.headFor(goal);
+    marker.headFor(tile);
   }
 
   /** With the rim's panel up the pit is still there above it, and a click on a light in it chooses that way in. */
@@ -13991,15 +14015,6 @@ const PEN_STEP_SPREAD_MS = 2400;
 /** How long the screen takes to go dark for a sleep, and how long it stays dark. */
 const SLEEP_FADE_MS = 450;
 const SLEEP_DARK_MS = 600;
-
-/** The rooms a click walks about in, besides the hall (`listenForPointerInRoom`). */
-const ROOMS_ANSWERING_A_POINTER: ReadonlySet<string> = new Set([
-  'oaks-lab',
-  'pokemon-centre',
-  'brocks-workshop',
-  'bills-cottage',
-  'boutique',
-]);
 
 /**
  * A thought bubble, as FireRed's people wonder: a cream box with a dark rim,
