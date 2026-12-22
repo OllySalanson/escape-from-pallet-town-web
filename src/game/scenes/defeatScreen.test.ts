@@ -53,7 +53,7 @@ vi.mock('../ui/MenuOverlay', () => ({
   pokemonAvatar: () => '',
 }));
 
-vi.mock('../analytics/playCounter', async (original) => ({ ...(await original<typeof import('../analytics/playCounter')>()), countPlay: vi.fn() }));
+vi.mock('../analytics/playCounter', async (original) => ({ ...(await original<object>()), countPlay: vi.fn() }));
 
 import { countPlay } from '../analytics/playCounter';
 import { baseGame } from '../base/baseGames.testkit';

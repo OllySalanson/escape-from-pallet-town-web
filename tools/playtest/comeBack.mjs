@@ -106,6 +106,8 @@ async function playedFrom(storagePath, outDir) {
   const readTheCard = async () => {
     await new Promise((resolve) => setTimeout(resolve, 5000));
     await step(6000);
+    // The stamp comes down as the card can be answered.
+    await new Promise((resolve) => setTimeout(resolve, 1500));
     console.log(`card: ${await page.evaluate(`${CARD}.innerText.replace(/\\s+/g, ' ')`)}\n     ${await shoot('card')}`);
   };
   /** GIVE UP RAID, by the arrows: kept the first time it is asked, then given up, and its card read and put away. */
