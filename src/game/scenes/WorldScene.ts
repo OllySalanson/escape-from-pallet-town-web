@@ -8743,7 +8743,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         figures.push(sprite);
       }
     }
-    this.playerHeadMark.setAlpha(headMarkCoversSomebody(this.player, figures, TILE_SIZE) ? 0 : 1);
+    // And to what is held up over their head, which it was drawn over the foot of.
+    const holdsSomething = Boolean(this.heldUp ?? this.badgeWon);
+    this.playerHeadMark.setAlpha(holdsSomething || headMarkCoversSomebody(this.player, figures, TILE_SIZE) ? 0 : 1);
   }
 
   // -- the partner -----------------------------------------------------------

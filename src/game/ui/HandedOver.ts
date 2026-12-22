@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
-import { ACROSS_MS, MOST_DRAWN, handedAt, type Handing, type Place } from '../feel/handedOver';
+import { audioManager } from '../audio/AudioManager';
+import { ACROSS_MS, MOST_DRAWN, PUT_AWAY_MS, handedAt, type Handing, type Place } from '../feel/handedOver';
+import { THINGS_THAT_DO, WHAT_IT_DOES, type Doing } from '../feel/whatItDoes';
 import type { ItemId } from '../items/items';
 import { CANOPY_BAND } from '../world/depths';
 import { iconTextureKey, itemIconName } from './icons';
@@ -16,6 +18,8 @@ const SHINE = [
 const RAYS = 8;
 const RAY_HALF = 0.2;
 const NOWHERE: Place = { x: 0, y: 0 };
+/** From the middle of somebody's hands down to between their feet. */
+const TO_THEIR_FEET = 10;
 
 export interface Stack {
   readonly itemId: ItemId;
@@ -31,17 +35,22 @@ export class HandedOver {
   private readonly still: boolean;
   private readonly scale: number;
   private readonly caught: () => void;
+  /** What the thing does while it is up there, for one that does anything (`feel/whatItDoes.ts`). */
+  private readonly doing: Doing | null;
+  private readonly does: Phaser.GameObjects.Graphics | null;
   private ms = 0;
   private readAt: number | null = null;
 
-  private constructor(scene: Phaser.Scene, textures: readonly string[], handing: Handing, still: boolean, caught: () => void, scale: number) {
+  private constructor(scene: Phaser.Scene, textures: readonly string[], handing: Handing, still: boolean, caught: () => void, scale: number, doing: Doing | null = null) {
     this.handing = handing;
+    this.doing = doing;
     this.scale = scale;
     this.still = still;
     this.caught = caught;
     this.images = textures.map((texture) => scene.add.image(0, 0, texture).setDepth(DEPTH).setVisible(false));
     this.glints = scene.add.graphics().setDepth(DEPTH + 0.001);
     this.shine = scene.add.graphics().setDepth(DEPTH - 0.001);
+    this.does = doing ? scene.add.graphics().setDepth(DEPTH + 0.0005) : null;
     this.draw();
   }
 
@@ -51,7 +60,8 @@ export class HandedOver {
       .flatMap(({ itemId, quantity }) => Array.from({ length: itemId === 'money' ? 1 : Math.min(quantity, MOST_DRAWN) }, () => iconTextureKey(itemIconName(itemId))))
       .filter((key) => scene.textures.exists(key))
       .slice(0, MOST_DRAWN);
-    return textures.length > 0 ? new HandedOver(scene, textures, { from, to, held, count: textures.length }, still, caught, 1) : null;
+    const doing = WHAT_IT_DOES && !still && held && textures.length === 1 ? (THINGS_THAT_DO[stacks[0].itemId] ?? null) : null;
+    return textures.length > 0 ? new HandedOver(scene, textures, { from, to, held, count: textures.length }, still, caught, 1, doing) : null;
   }
 
   /** One picture that is no item's - a gym's badge - drawn at a whole scale. */
@@ -70,6 +80,9 @@ export class HandedOver {
     this.ms += deltaMs;
     if (!this.still && was < ACROSS_MS && this.ms >= ACROSS_MS) {
       this.caught();
+      if (this.doing?.sound) {
+        audioManager.play(this.doing.sound);
+      }
     }
     return this.draw(by);
   }
@@ -80,14 +93,15 @@ export class HandedOver {
       this.destroy();
       return false;
     }
+    const { x: across, y: down } = this.whatItIsDoing(now.things[0], by);
     now.things.forEach((thing, index) => {
       const image = this.images[index];
       image.setVisible(thing !== null);
       if (thing) {
-        image.setPosition(thing.x + by.x, thing.y + by.y).setScale(thing.size * this.scale);
+        image.setPosition(thing.x + across + by.x, thing.y + down + by.y).setScale(thing.size * this.scale);
       }
     });
-    this.shine.clear().setPosition(by.x, by.y);
+    this.shine.clear().setPosition(across + by.x, down + by.y);
     if (now.shine) {
       const { x, y, reach, strength, turn } = now.shine;
       for (const { ink, alpha, wide, far } of SHINE) {
@@ -113,7 +127,31 @@ export class HandedOver {
     return true;
   }
 
+  /** Draws what the thing does, and says how far it has moved to do it. */
+  private whatItIsDoing(thing: Place | null, by: Place): Place {
+    const { doing, does, handing } = this;
+    const up = this.ms - ACROSS_MS;
+    if (!doing || !does || !thing || up <= 0) {
+      return NOWHERE;
+    }
+    const left = this.readAt === null ? 1 : Math.max(0, 1 - (this.ms - this.readAt) / PUT_AWAY_MS);
+    const moved = doing.moves?.(up) ?? NOWHERE;
+    const at = { x: Math.round(moved.x * left), y: Math.round(moved.y * left) };
+    does.clear().setPosition(by.x, by.y);
+    doing.draws(
+      (x, y, width, height, ink, alpha = 1) => {
+        does.fillStyle(ink, alpha).fillRect(x, y, width, height);
+      },
+      { x: thing.x + at.x, y: thing.y + at.y },
+      { x: handing.to.x, y: handing.to.y + TO_THEIR_FEET },
+      up,
+      left,
+    );
+    return at;
+  }
+
   destroy(): void {
+    this.does?.destroy();
     this.images.forEach((image) => image.destroy());
     this.glints.destroy();
     this.shine.destroy();

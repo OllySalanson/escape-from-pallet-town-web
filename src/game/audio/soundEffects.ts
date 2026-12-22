@@ -206,7 +206,7 @@ export const SOUND_EFFECTS = {
   },
   pageTurn: {
     channel: 'ui',
-    moment: 'A page of a book in THE GREAT LIBRARY turns over',
+    moment: 'A page of a book in THE GREAT LIBRARY turns over, and the pages of its lost book get out as it is found',
     // The paper lifting, then laid down: a brightening hiss and a soft settle.
     tones: [held(sweep(noise(900, 0.14, 0.008), 2400)), noise(700, 0.07, 0.035, 0.16)],
   },
@@ -259,8 +259,13 @@ export const SOUND_EFFECTS = {
   },
   coinPlink: {
     channel: 'world',
-    moment: 'A very long way down, the coin lands. It is a small sound and not a question',
+    moment: 'A very long way down, the coin lands. It is a small sound and not a question. And the GAME CORNER\'s coins, jumping in their case as it is found',
     tones: [tri(1480, 0.07, 0.05), tri(1175, 0.1, 0.05, 0.13)],
+  },
+  bellRung: {
+    channel: 'world',
+    moment: "The S.S. ANNE's bell, found and held up, swings in the hand and rings: ding-ding, as a ship's bell is struck",
+    tones: [tri(1047, 0.26, 0.06), tri(1568, 0.12, 0.02), tri(1047, 0.32, 0.055, 0.2), tri(1568, 0.14, 0.02, 0.2)],
   },
   pitGives: {
     channel: 'world',
