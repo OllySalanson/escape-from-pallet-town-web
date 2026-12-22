@@ -108,7 +108,7 @@ try {
   for (let i = 0; i < 24 && took === null; i += 1) {
     await press('Space');
     await wait(400);
-    if (await page.evaluate(`${WORLD}.search?.poiId === '${box.id}' || ${WORLD}.activatedPoiIds.has('${box.id}')`)) took = clock - from;
+    if (await page.evaluate(`${WORLD}.search?.poi?.id === '${box.id}' || ${WORLD}.activatedPoiIds.has('${box.id}')`)) took = clock - from;
   }
   await wait(600);
   await picture('after-ok');
