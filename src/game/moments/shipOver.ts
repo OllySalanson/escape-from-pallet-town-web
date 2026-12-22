@@ -64,6 +64,8 @@ const SHIPS = {
 /** Half the hull as it goes away over the wood, and how many times that it is overhead. */
 const HULL = 24;
 const OVERHEAD = 7;
+/** Big enough to have everything on it that it has overhead. */
+const OUT_OF_SIGHT = 41;
 const AWAY = 0.55;
 
 export const shipMs = (whole: boolean): number => (whole ? SHIPS.whole : SHIPS.short).length;
@@ -101,6 +103,8 @@ export class ShipPainter {
     this.kit = kit;
     this.painter = new LandPainter(kit.screen, kit.land, kit.sky);
     this.holds = holdsWith(kit.home);
+    // Drawn once out of sight as the raid stops, or the first sight of it is the slowest frame there is.
+    drawShip({ width: 90, height: 90, data: new Uint32Array(90 * 90) }, 45, 45, OUT_OF_SIGHT, { ms: 0, holds: this.holds });
   }
 
   public paint(inks: Uint32Array, ms: number, middle: Spot): void {
