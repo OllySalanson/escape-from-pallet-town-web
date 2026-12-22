@@ -1640,7 +1640,7 @@ body.touch-play .pixel-ui .cs-setting:focus::before {
 /* On a small phone, or one on its side, five rows that deep are taller than the
    screen, and the last, FEEDBACK, was cut through its middle. The board takes
    the whole width there and its rows stand two abreast (`data-columns`). */
-body.touch-play .pixel-ui[data-short] .cs-settings > .px-window {
+body.touch-play .pixel-ui[data-shallow] .cs-settings > .px-window {
   width: 100%;
 }
 /* MAKE A MAP on a phone: the map fills the screen and its columns are tabs
