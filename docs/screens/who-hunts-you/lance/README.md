@@ -20,9 +20,9 @@ LANCE and along the ground, and the whole of you is in it. Then what it is the s
 everything loose goes with it. Nobody says what it was. As you come back to your own shoes it turns, and the
 shadow goes over you once more and away across the raid.
 
-| The shadow, over LANCE | Back in your own shoes |
-| --- | --- |
-| ![](shadow-1280x720.png) | ![](back-1280x720.png) |
+| The shadow, over LANCE | And away over you | Back in your own shoes |
+| --- | --- | --- |
+| ![](shadow-1280x720.png) | ![](name-1280x720.png) | ![](back-1280x720.png) |
 
 **After that you know who it is before you see him.** Two slow beats of something with wings, and the shadow
 comes from the side LANCE is on, right over you. It never stops you.
