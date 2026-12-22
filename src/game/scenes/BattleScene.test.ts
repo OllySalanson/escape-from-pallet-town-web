@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BLOWS } from '../feel/bigHitBlow';
+import { STANDS_X } from '../feel/blueWatches';
+import { FightTurns } from '../feel/fightTurns';
 import { HitStop } from '../feel/hitStop';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { UI } from '../ui/uiPalette';
@@ -905,6 +907,49 @@ describe("a hunter's picture", () => {
     // Said once: a second send-out line moves nothing.
     intro.trainerMakesWay();
     expect(intro.slides.get(pic)?.toX).toBeGreaterThan(combatantSpot('enemy', 0, 1).x);
+  });
+
+  it('steps back behind them and stays if he is BLUE, one against one', () => {
+    for (const [frontPic, stays] of [['blue', true], ['lorelei', false]] as const) {
+      const { scene } = createBattleSceneHarness({ hunterBattle: true, runSession: startedRunSession() });
+      const intro = scene as unknown as Intro & { trainer: object };
+      intro.trainer = { ...intro.trainer, frontPic };
+      intro.standTrainerOnField('blue');
+      const pic: unknown = intro.add.image.mock.results.at(-1)?.value;
+
+      intro.trainerMakesWay();
+
+      expect(intro.slides.get(pic)?.toX === STANDS_X).toBe(stays);
+      expect(intro.sprites.get('enemy0')?.setVisible).toHaveBeenLastCalledWith(true);
+    }
+  });
+
+  it('hears how the fight is going from the bars as they move, not from the turn worked out before them', () => {
+    const { scene } = createBattleSceneHarness({ hunterBattle: true, runSession: startedRunSession() });
+    const battle = scene as unknown as {
+      displayed: Map<string, Pokemon>;
+      displayedHp: Map<string, number>;
+      state: { enemy: { currentHp: number } };
+      animateHpDelta(ref: { side: 'enemy'; slot: number }, damage: number): void;
+    };
+    const [yours, theirs] = [battle.displayed.get('player0')!, battle.displayed.get('enemy0')!];
+    battle.displayedHp.set('player0', yours.maxHp).set('enemy0', theirs.maxHp);
+    const turned = vi.fn();
+    Object.assign(scene as object, {
+      fallen: new Set(),
+      fighters: { yours: [yours], theirs: [theirs] },
+      turning: new FightTurns({ yours: [1], theirs: [1] }),
+      blue: { watching: { turned } },
+    });
+    // The whole turn is resolved before a line of it is read.
+    battle.state.enemy.currentHp = 0;
+
+    battle.animateHpDelta({ side: 'enemy', slot: 0 }, 1);
+    expect(turned).not.toHaveBeenCalled();
+    battle.animateHpDelta({ side: 'enemy', slot: 0 }, Math.ceil(theirs.maxHp * 0.7));
+    expect(turned.mock.calls).toEqual([['nearly']]);
+    battle.animateHpDelta({ side: 'enemy', slot: 0 }, theirs.maxHp);
+    expect(turned.mock.calls).toEqual([['nearly'], ['last']]);
   });
 });
 
