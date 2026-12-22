@@ -466,6 +466,7 @@ import { WADING } from '../feel/wading';
 import { Wading } from '../ui/Wading';
 import { resolveTile } from '../world/tileset/catalogue';
 import { SpeechBubble, bubbleSeat, offScreenSides, wholeOnScreen, type BubbleBox } from '../base/speechBubble';
+import { cacheSurprise } from '../world/cacheSurprise';
 import { advanceCalls, CALL_EVERY_MS, NO_CALL, quietByTheRide, type CallState } from '../world/villageCalls';
 import { TILE_ANIMATION_SOURCE, TileAnimator, type AnimatedLayer } from '../world/tileAnimation';
 import { nearestOpenExit, walkingStepsFrom } from '../world/nearestExit';
@@ -1487,6 +1488,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     readonly shadow: Phaser.GameObjects.Image | undefined;
   } | null = null;
   private villageCall: CallState = NO_CALL;
+  /** Which landing of the save's this raid is, read as its world is built. */
+  private landing: number | undefined;
   private untilWaterMs = WATER_EVERY_MS;
   private villageBubble: SpeechBubble | null = null;
   /**
@@ -4652,6 +4655,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       frozen: this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.planetHasTheStage(),
       callers,
       random: Math.random,
+      landing: this.landing,
     });
     this.seatVillageBubble();
   }
@@ -5119,7 +5123,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private createEntities(): void {
     this.createRaidCloud();
-    this.guardHoardsBanked = new Set(new SaveManager().load()?.raidProgress.guardHoardsBanked ?? []);
+    const progress = new SaveManager().load()?.raidProgress;
+    this.guardHoardsBanked = new Set(progress?.guardHoardsBanked ?? []);
+    this.landing = progress ? raidsDeployed(progress) : 0;
     this.createSwitchPlates();
     this.createLoot();
     this.createPlanetSighting();
@@ -14838,7 +14844,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private cacheReward(poi: WorldPoi): WorldPoi['reward'] {
     // What an errand left in it this raid comes to light first (`RunPlan.cacheFinds`): it is what the walk here was for.
     const finds = this.runSession?.plan?.cacheFinds?.[poi.id] ?? [];
-    return [...finds, ...rewardThisRaid(poi.reward, this.hoardIn(poi.id), this.hoardBanked(poi.id))] as WorldPoi['reward'];
+    const pays = rewardThisRaid(poi.reward, this.hoardIn(poi.id), this.hoardBanked(poi.id));
+    const surprise = this.surpriseIn(poi);
+    return [...finds, ...pays, ...(surprise ? [{ itemId: surprise, quantity: 1 }] : [])] as WorldPoi['reward'];
+  }
+
+  /**
+   * What is under a hiding place's usual things this raid, if it is one of the
+   * six (`world/cacheSurprise.ts`): last, so it is the last ??? to come to
+   * light. Never in a trainer's bag or the last raid's, which are rolled
+   * already, nor anywhere on a raid led by the hand to one thing.
+   */
+  private surpriseIn(poi: WorldPoi): ItemId | undefined {
+    const plan = this.runSession?.plan;
+    if (plan?.seed === undefined || plan.stagedChase || plan.guidedMission?.held || poi.reward.length === 0 || isBagId(poi.id)) {
+      return undefined;
+    }
+    return cacheSurprise(plan.seed, poi.id, poi.reward);
   }
 
   /**
