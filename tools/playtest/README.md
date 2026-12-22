@@ -382,7 +382,7 @@ on a throttled line with the cache off and photographs the first load until the
 title is up, for what a friend on poor wifi sees before the game can draw
 (`docs/screens/slow-load/`).
 
-`fightLength.mjs <test-mode build url> <dir> [--trainers=HIKER PELL,SCOUT TAM] [--starter=] [--level=] [--foes=diglett:5] [--rounds=3 | --only=N] [--device=laptop|phone|small]`
+`fightLength.mjs <test-mode build url> <dir> [--trainers=HIKER PELL,SCOUT TAM] [--starter=] [--level=] [--partner=machop] [--foes=diglett:5] [--rounds=3 | --only=N] [--device=laptop|phone|small]`
 plays whole trainer fights as a newcomer does, best hit every turn and a POTION
 when hurt, and prints each one's turns, taps and seconds and where the seconds
 went: typing, reading, choosing or watching. The dice are seeded by the round, so

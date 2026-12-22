@@ -25,7 +25,8 @@
 // from, the first time they are up. `--only=N` plays round N
 // alone, which is not the fight round N is after the ones before it. `--foes=` gives
 // the trainer another team, which is how the softer one of a first job is timed: the
-// raid keeps only the team it fields.
+// raid keeps only the team it fields. `--partner=machop` sends out a catch instead of
+// the starter, copied from somebody on the map who has one.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
@@ -45,6 +46,7 @@ const device = DEVICES[deviceName];
 const starter = option('starter', 'Bulbasaur');
 const level = Number(option('level', 8));
 const team = option('team', '').split(',').filter(Boolean).map((each) => each.split(':'));
+const partner = option('partner', '');
 const foesAsked = option('foes', '').split(',').filter(Boolean).map((each) => each.split(':'));
 const rounds = Number(option('rounds', 3));
 const only = Number(option('only', 0));
@@ -90,7 +92,7 @@ try {
     const Pokemon = lead.constructor;
     const bases = new Map(world.trainerEncounters.flatMap((each) => [...each.trainer.party, ...(each.firstContractParty ?? [])]).map((each) => [each.base.id, each.base]));
     bases.set(lead.base.id, lead.base);
-    const fresh = [[lead.base.id, ${level}], ...${JSON.stringify(team)}].map(([id, at]) => {
+    const fresh = [[${JSON.stringify(partner)} || lead.base.id, ${level}], ...${JSON.stringify(team)}].map(([id, at]) => {
       if (!bases.has(id)) throw new Error('nobody on this map has a ' + id + ' to copy');
       return new Pokemon(bases.get(id), Number(at));
     });
@@ -208,7 +210,7 @@ try {
         }
       }
       const seconds = Object.fromEntries(Object.entries(spent).map(([kind, ms]) => [kind, Number((ms / 1000).toFixed(1))]));
-      const result = { trainer: name, foes, against: [`${starter} ${level}`, ...team.map((each) => each.join(' '))].join(', '), round: round + 1, outcome: last.outcome, turns: last.turns, taps, seconds: Number((total() / 1000).toFixed(1)), ...seconds, lines: lines.length };
+      const result = { trainer: name, foes, against: [`${partner || starter} ${level}`, ...team.map((each) => each.join(' '))].join(', '), round: round + 1, outcome: last.outcome, turns: last.turns, taps, seconds: Number((total() / 1000).toFixed(1)), ...seconds, lines: lines.length };
       results.push(result);
       console.log(JSON.stringify(result));
       if (args.includes('--lines')) for (const line of lines) console.log(`   ${String(line.turn).padStart(3)} ${(line.atMs / 1000).toFixed(1).padStart(6)}s  ${line.text}`);
