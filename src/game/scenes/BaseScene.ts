@@ -247,6 +247,8 @@ import {
 import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
 import { standingArt } from '../base/harbourCloudPaint';
 import { BANK_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionOfBank, missionOpen, missionTitle, missionWantedBy, withMissionsGiven, type BankMission } from '../base/bankMissions';
+import { missionsDone, posterOn, postersAreUp, TURN_AT, type WantedPoster } from '../base/wantedPosters';
+import { WantedPostersView } from '../base/wantedPostersView';
 import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp } from '../base/missionStamp';
 import { BoltholeDoor } from '../base/boltholeDoor';
 import { blueReadsTheRaid, oakSeesTheChase, pitPlaysTheRaidBack } from '../base/replayReading';
@@ -323,6 +325,9 @@ import { wallMapPoster } from '../base/wallMap';
 import { fitPicture, type PaintedPicture } from '../world/minimap';
 import { mapPictureSize } from '../hub/dropIn';
 import {
+  followerTextureKey,
+  isFollowerSpecies,
+  partnerFrame,
   PARTNER_THROUGH_THE_DOOR_MS,
   arrivalPlace,
   throughTheDoorPlace,
@@ -421,6 +426,8 @@ import { HARBOUR_AWAKE_LINES, harbourAwakeDue } from '../base/harbourAwake';
 import { firstGymDue, GYM_TELESCOPE, gymOnTheGlass, OAK_TO_THE_TELESCOPE, OAK_WAITS_IN_THE_HALL } from '../base/firstGym';
 import { vaultOf } from '../hub/nextStep';
 import { seaHourAt, turnBehind } from '../base/seaTelescope';
+import { DockView } from '../moments/dockView';
+import { SITS_AFTER_MS, atTheEndOfThePier } from '../moments/theDock';
 import { wayInCards } from '../base/wayInCard';
 import { isNightRaid } from '../world/nightRaids';
 import { ArenaFurniture } from '../base/arenaFurniture';
@@ -1197,12 +1204,17 @@ export class BaseScene extends Phaser.Scene {
   private telescope: ValeOverviewView | null = null;
   /** Somebody's eye to THE POINT's coin telescope, out over the sea (`base/seaTelescopeView.ts`). */
   private seaGlass: SeaTelescopeView | null = null;
+  /** Sat on the end of the ferry pier (`moments/theDock.ts`), and how long they have stood there doing nothing: less than none once they have got up from it. */
+  private dock: DockView | null = null;
+  private pierMs = 0;
   /**
    * The yard's fireworks for an ending, while they are up: every gym in the
    * vale beaten (`base/everyGymBeaten.ts`), or the last of the harbour's cloud
    * (`base/harbourAwake.ts`).
    */
   private cheer: CheerView | null = null;
+  /** TEAM PLANET's posters of the player on the walls, once they are up. */
+  private posters: WantedPostersView | null = null;
   /** What Oak says once the fireworks are done, from where, and what happens when his box is put away. */
   private cheerWords: CheerWords | null = null;
   /** The ending, put off while the camera is away watching a bank of cloud lift: it plays once the view is back. */
@@ -1731,6 +1743,8 @@ export class BaseScene extends Phaser.Scene {
       seaTelescope: this.seaGlass?.describeForTest() ?? null,
       // The view over their shoulder at the pit's edge, while they are about to jump.
       edge: this.edge?.describeForTest() ?? null,
+      // TEAM PLANET's posters of the player, once they are on the walls.
+      posters: this.posters !== null,
       // RESCUE from in front of them, while they choose who comes home whatever happens.
       rescue: this.rescue?.describeForTest() ?? null,
       // The yard's fireworks for every gym beaten, while they are up.
@@ -2008,6 +2022,8 @@ export class BaseScene extends Phaser.Scene {
     this.arenaPanel = null;
     this.telescope = null;
     this.seaGlass = null;
+    this.dock = null;
+    this.pierMs = 0;
     this.cheer = null;
     this.cheerWords = null;
     this.cheerAfterTheLook = false;
@@ -2268,6 +2284,8 @@ export class BaseScene extends Phaser.Scene {
     this.createFigures();
     this.handingOver = data.chose !== undefined;
     this.createPlayer();
+    this.posters = null;
+    this.putThePostersUp();
     // Somebody else's partner arrives where this player's own could, and never on top of it.
     this.harbourFigures = new HarbourFigures(
       this,
@@ -2344,6 +2362,8 @@ export class BaseScene extends Phaser.Scene {
       this.namePrompt = null;
       this.seaGlass?.destroy();
       this.seaGlass = null;
+      this.dock?.destroy();
+      this.dock = null;
       this.cheer?.destroy();
       this.cheer = null;
       // Through a door the harbour hears where the player is again in a moment;
@@ -2637,6 +2657,7 @@ export class BaseScene extends Phaser.Scene {
     this.updateWalkers(deltaMs);
     this.tendTheHallWalk();
     this.missionStamp?.update(deltaMs);
+    this.posters?.update(deltaMs);
     this.boltholeDoor?.update(deltaMs, this.currentTile);
     if (this.boltholeDoor?.gone) {
       this.boltholeDoor = null;
@@ -2771,6 +2792,17 @@ export class BaseScene extends Phaser.Scene {
     if (this.seaGlass) {
       this.closePhrases();
       this.advanceSeaGlass(deltaMs);
+      return;
+    }
+
+    if (this.dock) {
+      this.closePhrases();
+      if (!this.dock.update()) {
+        this.dock = null;
+        this.pierMs = Number.NEGATIVE_INFINITY;
+        this.spentPresses.spendHeld(this.directionKeys());
+        this.showMoment();
+      }
       return;
     }
 
@@ -3026,6 +3058,9 @@ export class BaseScene extends Phaser.Scene {
       this.facing = planned.facing;
       this.player.stop();
       this.player.setFrame(getIdleFrame(this.facing));
+      return;
+    }
+    if (this.sitsOnThePier(planned, input, deltaMs)) {
       return;
     }
     const round = this.roundTheStair(planned, input, carriedMs !== null, deltaMs);
@@ -3690,6 +3725,43 @@ export class BaseScene extends Phaser.Scene {
         return fresh;
       },
     });
+  }
+
+  /**
+   * At the end of the ferry pier (`moments/theDock.ts`), a push on off it is
+   * sitting down on it, and so is standing there a while doing nothing. Once
+   * they have got up, only another push sits them down again, till they have
+   * walked away from it.
+   */
+  private sitsOnThePier(planned: GridStepDecision, input: GridInputState, deltaMs: number): boolean {
+    if (this.place.room || !atTheEndOfThePier(this.currentTile)) {
+      this.pierMs = 0;
+      return false;
+    }
+    const pressed = input.up || input.down || input.left || input.right;
+    this.pierMs = pressed && this.pierMs > 0 ? 0 : this.pierMs + deltaMs;
+    const pushedOff = input.down && !planned.target;
+    if (this.still || this.leaving || !this.savedGame || !(pushedOff || this.pierMs >= SITS_AFTER_MS)) {
+      return false;
+    }
+    this.walkPlan = null;
+    this.facing = 'down';
+    this.standStill();
+    this.showHint('');
+    this.dock = new DockView(this, PORTAL_SIGN_DEPTH + 1, {
+      map: getBaseMapFor(this.savedGame.raidProgress),
+      tile: this.currentTile,
+      light: windowLight(new Date()),
+      you: { sprite: this.player, facing: this.facing, frame: (facing) => getIdleFrame(facing) },
+      team: teamOnTheBar(this.savedGame).flatMap(({ base, shiny }) => {
+        if (!isFollowerSpecies(base.id)) {
+          return [];
+        }
+        const own = followerTextureKey(base.id, shiny);
+        return [{ texture: this.textures.exists(own) ? own : followerTextureKey(base.id), frame: (facing: Direction, step: number) => partnerFrame(facing, step === 0 ? 0 : 1) }];
+      }),
+    });
+    return true;
   }
 
   /** For a playtest driver: the coin telescope's glass while it is up (`tools/playtest/seaTelescope.mjs`). */
@@ -5453,20 +5525,48 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * OAK'S PARCEL is home and his lab is awake: whoever sent TEAM PLANET feels
-   * it, once a save (`film/boss.ts`), and the harbour goes on where it was.
+   * A mission's thing handed over, and whoever sent TEAM PLANET feels it, once a
+   * save each: with OAK'S PARCEL home he is enjoying it (`film/boss.ts`), and
+   * with half of the ring gone he is not (`film/turn.ts`), and his posters of
+   * the player go up in the town. Then the harbour goes on where it was.
    */
   private showTheBoss(broughtHome: Errand['id'], then: () => void): void {
-    if (broughtHome !== 'oaks-parcel') {
-      then();
+    const { raidProgress } = this.savedGame;
+    const home = ERRANDS.filter(({ id }) => errandRecord(raidProgress.errands, id)?.status === 'completed').map(({ itemId }) => itemId as string);
+    const stillTaken = THINGS_TAKEN.map(({ icon }) => icon).filter((icon) => !home.includes(icon));
+    const pieces = missionsDone(raidProgress);
+    if (pieces >= TURN_AT && pieces < CLOUD_BANK_COUNT && BANK_MISSIONS.some(({ errand }) => errand.id === broughtHome)) {
+      const goOn = (): void => {
+        this.putThePostersUp(true);
+        then();
+      };
+      if (!this.showFilm('turn', { stillTaken, home: pieces, player: this.playerTexture, name: houseName() }, goOn, true)) {
+        goOn();
+      }
       return;
     }
-    const { errands } = this.savedGame.raidProgress;
-    const home = ERRANDS.filter(({ id }) => errandRecord(errands, id)?.status === 'completed').map(({ itemId }) => itemId as string);
-    const stillTaken = THINGS_TAKEN.map(({ icon }) => icon).filter((icon) => !home.includes(icon));
-    if (!this.showFilm('boss', { stillTaken }, then, true)) {
+    if (broughtHome !== 'oaks-parcel' || !this.showFilm('boss', { stillTaken }, then, true)) {
       then();
     }
+  }
+
+  /** TEAM PLANET's posters of the player, on the town's walls once they have been dropped (`base/wantedPosters.ts`): `arriving` ones go up as they look. */
+  private putThePostersUp(arriving = false): void {
+    if (this.place.room || this.visit || this.posters || !postersAreUp(this.savedGame.raidProgress)) {
+      return;
+    }
+    this.posters = new WantedPostersView(this, this.playerTexture, arriving && !this.still);
+  }
+
+  /** The poster of the player on this tile of wall, where there is one to be seen. */
+  private posterAt(tile: GridPosition): WantedPoster | undefined {
+    return this.posters && !this.underCloud(tile) ? posterOn(tile) : undefined;
+  }
+
+  /** Reads one: it is held up over the box, face and all, for as long as the box is up. */
+  private readPoster(poster: WantedPoster, target: GridPosition): void {
+    this.say([poster.says], [target], () => this.posters?.putDown());
+    this.posters?.read(poster, { top: this.dialogBox.y, bottom: this.dialogBox.y + DIALOG_HEIGHT });
   }
 
   /**
@@ -7321,6 +7421,7 @@ export class BaseScene extends Phaser.Scene {
       this.fixtures.some((standing) => sameTile(standing.at, tile)) ||
       COURSE_GATE_FRONT.some((each) => sameTile(each, tile)) ||
       sameTile(tile, COIN_TELESCOPE) ||
+      this.posterAt(tile) !== undefined ||
       HARBOUR_LANDMARKS.some((each) => landmarkFaced(each, tile))
     );
   }
@@ -8219,6 +8320,8 @@ export class BaseScene extends Phaser.Scene {
         // him asking for his crate (the first session's look, 9 Dec 2026).
         (this.shoreKeeper !== null && this.shoreKeeper.sprite.visible && sameTile(this.shoreKeeper.mission.shore, above)) ||
         this.walkers.some((walker) => !walker.gone && walker.toward === null && sameTile(walker.tile, above)) ||
+        // One of TEAM PLANET's posters: it is the player's own face, and the mark was its nose.
+        this.posterAt(above) !== undefined ||
         // A picture on the wall the player is reading - the dojo's class board,
         // the Game Corner's HIGH SCORES - wore the mark over its writing (playtest wave 3).
         (this.place.room?.posters ?? []).some(
@@ -9297,6 +9400,9 @@ export class BaseScene extends Phaser.Scene {
       if (!partner && this.beachBottle.length > 0 && sameTile(facing, BEACH_BOTTLE)) {
         return BOTTLE_HINT;
       }
+      if (!partner && this.posterAt(facing)) {
+        return '[SPACE] WANTED!';
+      }
       // A landmark faced says its name, as a keeper does: THE DIG's sign was
       // walked round by AI playtesters pressing SPACE everywhere but at it,
       // because the line under them said only [ARROWS] WALK (22 Nov 2026).
@@ -9388,7 +9494,8 @@ export class BaseScene extends Phaser.Scene {
       const coin = this.canTossACoin() && this.railStandMs >= COIN_HINT_AFTER_MS ? coinKeyHint(new Set(this.savedGame.raidProgress.keysLearned ?? [])) : '';
       // SPACE looks down over their own shoulder: that is what it does from
       // every rail, so that is what it says (the jump is a press on from there).
-      const line = RAIL_HINT;
+      // In front of the gate it says what they are there to do.
+      const line = beforeTheGate(this.currentTile) ? GATE_HINT : RAIL_HINT;
       return coin && this.railKeyLearned() ? `${line}   ${coin}` : line;
     }
     // A thing at home with something to say says SPACE, beside the house's
@@ -9441,14 +9548,17 @@ export class BaseScene extends Phaser.Scene {
    * the save has looked down and through its second raid's way in, and from then
    * on for anybody who has stood there a moment - a rail with nothing on it on
    * the third jump left a phone player tapping about for what to press
-   * (22 Dec 2026). Never in front of the gate, where walking on is looking down
-   * and the arrow in it says so (`runnerShowsTheWay`).
+   * (22 Dec 2026). In front of the gate it is `[SPACE] JUMP`, through the first
+   * two raids and no longer: walking on is looking down there, and from then on
+   * the arrow says so by itself (`runnerShowsTheWay`). Not while BLUE is there,
+   * who goes first.
    */
   private railHintDrawn(): boolean {
-    if (beforeTheGate(this.currentTile)) {
+    if (this.rivalAtTheRail) {
       return false;
     }
-    return !this.railKeyLearned() || raidsDeployed(this.savedGame.raidProgress) < RAIL_HINT_DRAWN_THROUGH_RAIDS || this.stoodAtTheRail;
+    const newToIt = raidsDeployed(this.savedGame.raidProgress) < RAIL_HINT_DRAWN_THROUGH_RAIDS;
+    return newToIt || (!beforeTheGate(this.currentTile) && (!this.railKeyLearned() || this.stoodAtTheRail));
   }
 
   /** Whether they have stood at the rail long enough to be wondering what to press. */
@@ -9507,10 +9617,11 @@ export class BaseScene extends Phaser.Scene {
     // the game has no room for a SPACE tile.
     // Only its own key: a coin's, offered to somebody stood looking over the
     // rail a while, stays on the bar, found rather than advertised.
-    const rail = line.startsWith(RAIL_HINT) && this.railHintDrawn();
+    const railKey = [GATE_HINT, RAIL_HINT].find((hint) => line.startsWith(hint));
+    const rail = railKey && this.railHintDrawn() ? railKey : undefined;
     const newcomer = this.choosing || line === yardKeyHintLine(new Set(), true);
     // In the house, only its own key is drawn, never the mat's way out beside it.
-    this.showHint(line, this.firstLookRoundTheHouse(line) ? this.houseKeys() : rail ? RAIL_HINT : newcomer);
+    this.showHint(line, this.firstLookRoundTheHouse(line) ? this.houseKeys() : (rail ?? newcomer));
   }
 
   /**
@@ -11442,6 +11553,11 @@ export class BaseScene extends Phaser.Scene {
       this.lookOutToSea();
       return;
     }
+    const poster = this.posterAt(target);
+    if (poster) {
+      this.readPoster(poster, target);
+      return;
+    }
     const landmark = HARBOUR_LANDMARKS.find((each) => landmarkFaced(each, target));
     // THE PROMENADE's outdoor games: facing a game's board plays it.
     if (landmark && OUTDOOR_GAME_LANDMARKS.includes(landmark)) {
@@ -12083,14 +12199,21 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * Whether the runner's arrows are lit: all the way up it the first time, and
-   * the second as Oak leads them back to it; and at any raid, the one in the
+   * the second as Oak leads them back to it, and in the gate from either side
+   * of it, which is where the left and the right ball are chosen from: a
+   * newcomer who had just taken one stood there with no arrow and no words
+   * (a new phone player, 22 Dec 2026); and at any raid, the one in the
    * gate for somebody stood a moment in front of it. Walking on through is
-   * looking down, so that is the whole of what the gate has to say.
+   * looking down, so from the third raid that is the whole of what the gate has
+   * to say. BLUE goes through it first, and then it is theirs.
    */
   private runnerShowsTheWay(): boolean {
+    if (this.rivalAtTheRail) {
+      return false;
+    }
     const { raidProgress } = this.savedGame;
     return isFirstRaid(raidProgress) || (this.ledToTheRail && showsTheWayToTheArena(raidProgress))
-      ? this.currentTile.x === ARENA_MAT.x
+      ? this.currentTile.x === ARENA_MAT.x || beforeTheGate(this.currentTile)
       : this.stoodAtTheRail && beforeTheGate(this.currentTile);
   }
 
@@ -12190,7 +12313,7 @@ export class BaseScene extends Phaser.Scene {
     this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading || led, captions, () => this.theWalkToTheWayMark());
     this.runnerWayMarks?.frame(
       this.wayMarkMs,
-      this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2,
+      { x: this.player.x + TILE_SIZE / 2, y: this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2 },
       reading || this.arenaPanel !== null || this.telescope !== null || this.closeUp !== null || !this.runnerShowsTheWay(),
     );
   }
@@ -13135,6 +13258,7 @@ export class BaseScene extends Phaser.Scene {
               onComplete: () => {
                 sprite.destroy();
                 this.rivalAtTheRail = null;
+                this.showMoment();
                 then();
               },
             }),
@@ -14648,8 +14772,10 @@ const OWN_WAY_HINT = '[ESC] GO ALONE';
 const WAY_MARK_WALK_LIMIT = 400;
 /** How often the free way mark is worked out again (`settleTheWayOn`): soon enough to follow a word said, seldom enough to cost nothing. */
 const WAY_ON_CHECK_MS = 200;
-/** What SPACE does at THE RAID ARENA's rail, from every stretch of it. */
+/** What SPACE does at THE RAID ARENA's rail, from every stretch of it but the gate. */
 export const RAIL_HINT = '[SPACE] LOOK DOWN';
+/** And in front of the gate, which is there to be jumped from: the look down's own word for its one press. */
+export const GATE_HINT = '[SPACE] JUMP';
 /** How long standing at the rail with nothing pressed is before what to do there is shown again, on every raid. */
 export const RAIL_STOOD_MS = 1500;
 /** How many jumps the rail's SPACE is drawn on the screen for at once, the second one included. */

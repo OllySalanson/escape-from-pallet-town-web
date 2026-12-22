@@ -1,12 +1,13 @@
 // The jump, from the press at the pit's edge to standing in the valley.
 // `RAIDS=0` is a save's very first, `DIVES=3` one that has had its whole dives and gets
 // the short one, `MISSIONS=n` how much of the vale is out of the cloud, `LANDING=<id>` which
-// way in, `HOUR=day|dusk|night` the sky, `PRESS=<ms>:<key>` a press on the way down.
+// way in, `HOUR=day|dusk|night` the sky, `PRESS=<ms>:<key>` a press on the way down, and
+// `HUNTER=1` puts a hunter by the landing who sees the player as they stand up from it.
 import { SAVE_KEY, atTheEdge } from '../../deploy.mjs';
 
-const { RAIDS = '3', DIVES = '0', MISSIONS = '3', LANDING, HOUR = 'day', PRESS = '', LASTS = '6900' } = process.env;
+const { RAIDS = '3', DIVES = '0', MISSIONS = '3', LANDING, HOUR = 'day', PRESS = '', HUNTER = '', LASTS = '6900' } = process.env;
 const AT_THE_EDGE = 'at the edge';
-export default async ({ page, GAME, deploy, press, film }) => {
+export default async ({ page, GAME, deploy, press, world, film }) => {
   // The driver's own way there, up to the press that jumps.
   const upToTheEdge = async (code, after) => {
     if (code === 'Space' && (await page.evaluate(atTheEdge))) throw new Error(AT_THE_EDGE);
@@ -34,7 +35,17 @@ export default async ({ page, GAME, deploy, press, film }) => {
     timed('openTheDive', (ms) => { cost.made = ms; });
     timed('drawTheDive', (ms, [arrival]) => { if (arrival.dive) cost.frames.push(ms); });
   })()`);
+  // Out, on the nearest open ground along a row or a column, and looking straight at the landing.
+  const seenByAHunter = () => world(`(() => {
+    const pack = w.hunterPackHere(); const { x, y } = w.currentTile;
+    for (const far of [6, 5, 4]) for (const [dx, dy, facing] of [[-1, 0, 'right'], [1, 0, 'left'], [0, -1, 'down'], [0, 1, 'up']]) {
+      if (Array.from({ length: far }, (_, step) => ({ x: x + dx * (step + 1), y: y + dy * (step + 1) })).some((tile) => w.isBlocked(tile))) continue;
+      pack.cameOut = true; Object.assign(pack.hunters[0], { mode: 'patrol', position: { x: x + dx * far, y: y + dy * far }, facing, timerMs: 9e6, from: undefined }); w.drawHunterPack();
+      return 1;
+    }
+    throw new Error('dive: no open ground for a hunter');
+  })()`);
   const [at, key] = PRESS.split(':');
-  await film(Number(LASTS), { 300: 'Space', ...(key ? { [at]: key } : {}) });
+  await film(Number(LASTS), { 300: 'Space', ...(HUNTER ? { 5700: seenByAHunter } : {}), ...(key ? { [at]: key } : {}) });
   console.log(await page.evaluate(`(() => { const { made, frames: [first, ...frames] } = window.__dive; const sorted = [...frames].sort((a, b) => a - b); return 'as the raid opens: stood up in ' + Math.round(made) + ' ms, first frame ' + Math.round(first ?? 0) + ' ms; then ' + sorted.length + ' frames, middle ' + (sorted[sorted.length >> 1] ?? 0).toFixed(1) + ' ms, slowest ' + (sorted.at(-1) ?? 0).toFixed(1) + ' ms'; })()`));
 };

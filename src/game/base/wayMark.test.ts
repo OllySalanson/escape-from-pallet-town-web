@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ARROW_CALLS_MS, YardWayMark, arrowCalls, edgeArrowScale, gateArrow, RunnerWayMarks, runnerArrows, wayMarkAt, wayMarkAtZoom, whereTheWalkLeaves } from './wayMark';
 import { CHARACTER_FEET_PIXEL_Y, CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
+import { ARENA_MAT, ARENA_TILE } from './arenaHall';
+import { GATEWAY } from './railGate';
 
 const VIEW = { left: 100, top: 200, width: 400, height: 256 };
 /** The edge arrow's half, along the edge and out from it, and how far in from the edge it stands. */
@@ -331,16 +333,45 @@ describe('the way up the runner to the rail', () => {
       expect(Array.from({ length: 70 }, (_each, step) => gateArrow(step * 10, before, rail, true).lit)).not.toContain(false);
     });
 
-    it("has the player's own mark give way to it there, and nowhere further down the runner nor with nothing shown", () => {
-      const image = { setDepth: () => image, setVisible: () => image, setY: () => image, setTexture: () => image, destroy: vi.fn() };
+    const middle = (column: number): number => column * ARENA_TILE + ARENA_TILE / 2;
+    const drawn = () => {
+      const at = { x: Number.NaN };
+      const image = {
+        setDepth: () => image,
+        setVisible: () => image,
+        setPosition: (x: number) => {
+          at.x = x;
+          return image;
+        },
+        setTexture: () => image,
+        destroy: vi.fn(),
+      };
       const scene = { textures: { exists: () => true }, add: { image: () => image } } as unknown as ConstructorParameters<typeof RunnerWayMarks>[0];
-      const marks = new RunnerWayMarks(scene, rail, false);
-      marks.frame(0, before, false);
+      return { at, marks: new RunnerWayMarks(scene, rail, false) };
+    };
+
+    it("has the player's own mark give way to it there, and nowhere further down the runner nor with nothing shown", () => {
+      const { marks } = drawn();
+      const x = middle(ARENA_MAT.x);
+      marks.frame(0, { x, y: before }, false);
       expect(marks.overThePlayer).toBe(true);
-      marks.frame(0, before, true);
+      marks.frame(0, { x, y: before }, true);
       expect(marks.overThePlayer).toBe(false);
-      marks.frame(0, before + 16, false);
+      marks.frame(0, { x, y: before + 16 }, false);
       expect(marks.overThePlayer).toBe(false);
+    });
+
+    it('is straight ahead of whoever stands before any of its three tiles, and on the runner until then', () => {
+      const { at, marks } = drawn();
+      for (let column = GATEWAY.x; column < GATEWAY.x + GATEWAY.width; column += 1) {
+        marks.frame(0, { x: middle(column), y: before }, false);
+        expect(at.x).toBe(middle(column));
+      }
+      // Stepping across between two of them, never drawn between two pixels.
+      marks.frame(0, { x: middle(GATEWAY.x) + 4.4, y: before }, false);
+      expect(at.x).toBe(middle(GATEWAY.x) + 4);
+      marks.frame(0, { x: middle(GATEWAY.x), y: before + 16 }, false);
+      expect(at.x).toBe(middle(ARENA_MAT.x));
     });
   });
 

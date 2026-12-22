@@ -22,7 +22,7 @@ import { CHOOSING_ROOM } from '../base/starterTable';
 import type { GridPosition } from '../movement/gridMovement';
 import { SAVE_KEY, SaveManager, type RestoredGame, type StorageLike } from '../save/SaveManager';
 import choseThenClosed from '../save/realSave.choseThenClosed.fixture.json';
-import { BaseScene, RAIL_HINT, type BaseSceneData } from './BaseScene';
+import { BaseScene, GATE_HINT, type BaseSceneData } from './BaseScene';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -108,14 +108,13 @@ describe("CONTINUE on a game that chose its partner and never jumped", () => {
     expect(data).toMatchObject({ room: CHOOSING_ROOM, at: atTheBallTaken(game.starterSpeciesId!), facing: 'up', rivalDue: game.starterSpeciesId });
   });
 
-  // It said SPACE LOOK DOWN there until the rail had a gate in it: the way on is
-  // through the gate in front of them now, and an arrow in it is all that says so.
-  it('stands them in front of the open gate, with an arrow in it and no words', () => {
+  // The way on is through the gate in front of them: an arrow in it, and the key that jumps.
+  it('stands them in front of the open gate, with an arrow in it and JUMP on the screen', () => {
     const { data, game } = openedOn(blueWentIn, { continued: true });
 
     expect(beforeTheGate(data.at as GridPosition)).toBe(true);
     expect(isGateTile(data.at as GridPosition)).toBe(false);
-    expect(keysLineIn(game, data)).toEqual({ said: RAIL_HINT, drawn: '' });
+    expect(keysLineIn(game, data)).toEqual({ said: GATE_HINT, drawn: GATE_HINT });
   });
 
   const jumped = { ...choseThenClosed.raidProgress, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } };

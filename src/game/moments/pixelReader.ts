@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { Pixels } from '../homeward/homewardTown';
+import { inked, type Inked } from './inks';
 
 /**
  * Reads pictures out of the textures the game already holds, all of them through
@@ -9,6 +10,7 @@ import type { Pixels } from '../homeward/homewardTown';
 export class PixelReader {
   private readonly textures: Phaser.Textures.TextureManager;
   private readonly context: CanvasRenderingContext2D | null;
+  private readonly known = new Map<string, Inked | null>();
 
   public constructor(textures: Phaser.Textures.TextureManager) {
     this.textures = textures;
@@ -22,6 +24,18 @@ export class PixelReader {
     }
     const { cutX, cutY, cutWidth, cutHeight, source } = this.textures.get(key).get(frame);
     return this.read(source.image as CanvasImageSource, cutX, cutY, cutWidth, cutHeight);
+  }
+
+  /** The same as inks, in no wash, and read once: whoever is drawn over the raid's night is asked for a side and a step at a time. */
+  public inks(key: string, frame?: number): Inked | null {
+    const name = `${key} ${frame ?? ''}`;
+    let picture = this.known.get(name);
+    if (picture === undefined) {
+      const pixels = this.cell(key, frame);
+      picture = pixels && inked(pixels);
+      this.known.set(name, picture);
+    }
+    return picture;
   }
 
   /** All of a sheet, whatever it is cut into. */
