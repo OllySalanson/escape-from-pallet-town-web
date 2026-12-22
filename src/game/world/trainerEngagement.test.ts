@@ -63,8 +63,9 @@ describe('the caption over watched ground', () => {
   it('is the only thing WorldScene writes into a watch caption', () => {
     // Written as a literal here once, the caption said where the price was but
     // never what it cost, and the two surfaces could drift apart word by word.
+    // It names them as they are seen: TEAM PLANET got up as somebody are not named by it (`planetGranny.ts`).
     expect(worldSceneSource).toContain(
-      'trainerWatchCaption(encounter.trainer.name, encounter.facing)',
+      'trainerWatchCaption(this.namedOnSight(encounter), encounter.facing)',
     );
     expect(worldSceneSource).not.toContain('FACING ${');
   });
@@ -94,8 +95,8 @@ describe('every road into an authored trainer fight', () => {
     // And nothing else may start one: the only place a spoken trainer becomes
     // a pending battle is behind the prompt.
     expect(worldSceneSource).toContain('this.askForTrainerChallenge(trainer);');
-    // And the question is the trainer's own first line.
-    expect(worldSceneSource).toContain('trainerChallengePrompt(encounter.trainer.name, encounter.introLines[spokenLineIndex(encounter.introLines)])');
+    // And the question is the trainer's own first line, but for TEAM PLANET's, who have something else to say first.
+    expect(worldSceneSource).toMatch(/trainerChallengePrompt\(this\.namedOnSight\(encounter\), [^\n]*encounter\.introLines\[spokenLineIndex\(encounter\.introLines\)\]\)/);
     expect(worldSceneSource.match(/isHunter: false,/g)).toHaveLength(2);
   });
 
