@@ -14,6 +14,17 @@ vi.mock('../audio/AudioManager', () => ({
 
 vi.mock('../ui/WorldLabel', () => ({ WorldLabel: class {} }));
 
+/** Every picture the scene asked for, painted as the game paints it, by its texture's key. */
+const painted = vi.hoisted(() => new Map<string, PaintedPicture>());
+vi.mock('../ui/paintedTexture', () => ({
+  ensureTexture: (_scene: unknown, key: string, paint: () => PaintedPicture) => {
+    if (!painted.has(key)) {
+      painted.set(key, paint());
+    }
+  },
+}));
+
+import type { PaintedPicture } from '../world/minimap';
 import type { RunTrainerEncounter } from '../world/trainers';
 import { createRunTrainerEncounters } from '../world/trainers';
 import { trainerSightTiles } from '../world/trainerSight';
@@ -30,42 +41,45 @@ type Rgb = readonly [number, number, number];
 const GROUNDS: Record<string, Rgb> = { sand: [0xe0, 0xc8, 0x90], grass: [0x70, 0xc0, 0x60] };
 
 /**
- * The real scene draws one trainer's watch onto a recording canvas laid over
- * plain ground, and hands back each watched tile as its pixels' colours.
+ * The real scene lays one trainer's watch as pictures on plain ground, each
+ * blended over what is under it as the screen blends it, and hands back each
+ * watched tile as its pixels' colours.
  */
 function paintedWatch(encounter: RunTrainerEncounter, ground: Rgb): Rgb[][] {
   const map = getWorldMap(encounter.mapId);
   const canvas = new Map<string, Rgb>();
-  let style: { colour: Rgb; alpha: number } = { colour: [0, 0, 0], alpha: 0 };
-  const graphics = {
-    setDepth: () => graphics,
-    fillStyle: (colour: number, alpha: number) => {
-      style = { colour: [(colour >> 16) & 0xff, (colour >> 8) & 0xff, colour & 0xff], alpha };
-      return graphics;
-    },
-    fillRect: (x: number, y: number, width: number, height: number) => {
-      for (let py = y; py < y + height; py += 1) {
-        for (let px = x; px < x + width; px += 1) {
-          const under = canvas.get(`${px},${py}`) ?? ground;
-          const over = under.map(
-            (channel, index) => channel * (1 - style.alpha) + style.colour[index] * style.alpha,
-          ) as unknown as Rgb;
-          canvas.set(`${px},${py}`, over);
-        }
-      }
-      return graphics;
-    },
-  };
+  const laid: { readonly x: number; readonly y: number; readonly key: string }[] = [];
+  const image = { setOrigin: () => image, setDepth: () => image };
   const scene = Object.create(WorldScene.prototype) as WorldScene;
   Object.assign(scene as object, {
     currentMap: map,
     collisionData: map.collision.map((row) => [...row]),
-    add: { graphics: () => graphics },
+    add: {
+      image: (x: number, y: number, key: string) => {
+        laid.push({ x, y, key });
+        return image;
+      },
+    },
     mapObjects: [],
     watchedGround: [],
     worldLabels: [],
   });
   (scene as unknown as Driven).createTrainerWatch(encounter);
+  for (const { x, y, key } of laid) {
+    const picture = painted.get(key);
+    if (!picture) {
+      throw new Error(`no picture was painted for ${key}`);
+    }
+    for (let py = 0; py < picture.height; py += 1) {
+      for (let px = 0; px < picture.width; px += 1) {
+        const at = (py * picture.width + px) * 4;
+        const alpha = picture.data[at + 3] / 255;
+        const under = canvas.get(`${x + px},${y + py}`) ?? ground;
+        const over = under.map((channel, index) => channel * (1 - alpha) + picture.data[at + index] * alpha) as unknown as Rgb;
+        canvas.set(`${x + px},${y + py}`, over);
+      }
+    }
+  }
   const watched = trainerSightTiles(encounter, (tile) => map.collision[tile.y]?.[tile.x] !== false);
   return watched.map((tile) => {
     const pixels: Rgb[] = [];

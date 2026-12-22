@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getItemById, ItemCategory, ITEMS, packContents } from '../items';
 import { Pokemon, getSpeciesById } from '../pokemon';
+import { pokemonCargo } from '../pokemon/pokemonCargo';
 import {
   ALL_POCKETS,
   ableCount,
@@ -9,7 +10,11 @@ import {
   homeUseOf,
   memberCard,
   findRoomBody,
+  lockerDoorCard,
+  lockerOpen,
   teamDoorCard,
+  teamShown,
+  thingsKeysLine,
   pocketOf,
   pocketTabs,
   POCKET_TAB_WORDS,
@@ -23,6 +28,7 @@ import {
   whereItIsUsed,
   MEDICINE_AT_BASE,
   type ThingsScreen,
+  CHEST_ALL_PACKED,
 } from './thingsView';
 
 const item = (id: string) => getItemById(id)!;
@@ -179,20 +185,53 @@ describe('the stash as squares', () => {
 });
 
 describe('the screen', () => {
-  it('draws home safe on one side and the next raid on the other, and offers nothing to drop', () => {
+  // The usability re-test, 15 Dec 2026: it opened on the chest, the team, the
+  // pack worn, the pack and the locker, sixty-one words, and every one of
+  // five players read it as a wall. It opens on the chest and the pack.
+  it("opens on home safe on one side and the next raid's pack on the other, and offers nothing to drop", () => {
     const html = thingsScreen(screen({ potion: 2, 'fire-stone': 1 }), '');
     expect(html).toContain('data-grid="stash"');
     expect(html).toContain('data-grid="pack"');
-    expect(html).toContain('data-grid="locker"');
     expect(html).toMatch(/things-stash.*things-chest.*Chest<\/span><small>Safe/);
-    expect(html).toMatch(/things-team.*Next raid/);
     expect(html).toMatch(/px-tone-risk things-pack.*Raid Pack.*At risk/);
-    // The locker says KEPT in its heading, as the chest says SAFE, and its count alone under its squares
-    // (the cynic's rows 3 and 18: KEPT ON A / WIPE under them broke, and at 3x stood its button out of the card).
-    expect(html).toContain('Locker</span><small class="things-kept-note">Safe</small></header>');
-    expect(html).not.toContain('Kept on a wipe');
     expect(html).toContain('>2/18</b>');
     expect(html).not.toMatch(/data-drop|Drop one/);
+    // No team strip, no WORN, and the locker shut: its padlock and how full, a door and nothing else.
+    expect(html).not.toContain('things-team');
+    expect(html).not.toContain('data-team');
+    expect(html).not.toMatch(/>Worn</);
+    expect(html).not.toContain('data-grid="locker"');
+    expect(html).toMatch(/things-locker is-shut"><header class="px-heading"><span class="item-icon"><img src="\/assets\/icons\/padlock\.png"/);
+    expect(html).not.toMatch(/>Locker</);
+  });
+
+  it('heads the pack with its own picture, as the pack worn', () => {
+    expect(thingsScreen(screen({}), '')).toMatch(/things-pack-name"><span class="item-icon"><img src="\/assets\/icons\/raid-pack\.png"[^]*<\/span><\/span>Raid Pack</);
+  });
+
+  it('opens the locker once it keeps what the pack does not show: a Pokémon, or room for a find', () => {
+    const open = (locker: ThingsScreen['locker']) => lockerOpen(screen({}, { locker }));
+    expect(open({ layout: packContents({}, { width: 2, height: 2 }), used: 0, total: 4 })).toBe(false);
+    expect(open({ layout: packContents({ potion: 2 }, { width: 2, height: 2 }), used: 2, total: 4 })).toBe(false);
+    expect(open({ layout: packContents({ 'parts-crate': 1 }, { width: 2, height: 2 }), used: 4, total: 4 })).toBe(true);
+    const meowth = pokemonCargo('meowth-1', new Pokemon(getSpeciesById('meowth')!, 5));
+    expect(open({ layout: packContents({}, { width: 2, height: 2 }, [meowth]), used: 4, total: 4 })).toBe(true);
+    // Open, it says KEPT in its heading, as the chest says SAFE, and its count alone under its squares
+    // (the cynic's rows 3 and 18: KEPT ON A / WIPE under them broke, and at 3x stood its button out of the card).
+    const html = thingsScreen(screen({}, { locker: { layout: packContents({ 'parts-crate': 1 }, { width: 2, height: 2 }), used: 4, total: 4 } }), '');
+    expect(html).toContain('data-grid="locker"');
+    expect(html).toContain('Locker</span><small class="things-kept-note">Safe</small></header>');
+    expect(html).not.toContain('Kept on a wipe');
+  });
+
+  // The phones bug hunt, 12 Dec 2026: a lost raid's card flew 2 Potions into
+  // THE CHEST, and the chest here said it was empty, the Potions packed beside it.
+  it('calls the chest empty only when nothing is packed out of it either', () => {
+    expect(thingsScreen(screen({}), '')).toContain(`things-empty">${CHEST_ALL_PACKED}</p>`);
+    expect(thingsScreen(screen({}), '')).not.toContain('The chest is empty.');
+    const nothingPacked = screen({}, { pack: { name: 'Raid Pack', layout: packContents({}, { width: 6, height: 3 }), used: 0, total: 18, locked: {} } });
+    expect(thingsScreen(nothingPacked, '')).toContain('things-empty">The chest is empty.</p>');
+    expect(thingsScreen(screen({ potion: 1 }), '')).not.toContain('things-empty');
   });
 
   it('counts each kind on its own corner', () => {
@@ -226,6 +265,7 @@ describe('the screen', () => {
       screen({}, { team: [member('Squirtle', 'squirtle', 'partner'), member('Pidgey', 'pidgey', 'locked'), member('Rattata', 'rattata', 'risk')] }),
       '',
     );
+    expect(html).toContain('<main class="px-body things-layout" data-team>');
     expect(html).toContain('Team 3 of 6');
     // The three free places are YOUR TEAM's door.
     expect(html.match(/is-free" data-team-open/g)).toHaveLength(3);
@@ -233,6 +273,14 @@ describe('the screen', () => {
     expect(html).toMatch(/is-partner" data-team-member="squirtle-1" tabindex="-1" aria-label="Squirtle: always comes home".*things-rosette/);
     expect(html).toMatch(/is-locked" data-team-member="pidgey-1" tabindex="-1" aria-label="Pidgey: kept by the locker".*padlock/);
     expect(html).toMatch(/is-risk" data-team-member="rattata-1" tabindex="-1" aria-label="Rattata: lost on a wipe".*things-torn/);
+  });
+
+  it('draws the team only while one of it is at risk, when who the locker keeps is a choice', () => {
+    const member = (speciesId: string, fate: 'partner' | 'locked' | 'risk') => ({ id: `${speciesId}-1`, name: speciesId, speciesId, currentHp: 10, maxHp: 10, fate });
+    expect(teamShown(screen({}, { team: [member('squirtle', 'partner')] }))).toBe(false);
+    expect(teamShown(screen({}, { team: [member('squirtle', 'partner'), member('meowth', 'locked')] }))).toBe(false);
+    expect(teamShown(screen({}, { team: [member('squirtle', 'partner'), member('meowth', 'risk')] }))).toBe(true);
+    expect(thingsScreen(screen({}, { team: [member('squirtle', 'partner'), member('meowth', 'locked')] }), '')).not.toContain('things-team');
   });
 
   it('lines the blocks of the pack the locker keeps, and draws a padlock in the locker for each, never the thing twice', () => {
@@ -247,21 +295,39 @@ describe('the screen', () => {
           locked: { potion: 2 },
         },
         locker: { layout: packContents({ potion: 2 }, { width: 2, height: 2 }), used: 2, total: 4 },
+        // Open for the Pokémon it keeps beside them.
       }),
       '',
     );
     const pack = html.slice(html.indexOf('things-pack'), html.indexOf('things-locker'));
-    const locker = html.slice(html.indexOf('things-locker'), html.indexOf('things-hand'));
     expect(pack.match(/is-locked/g)).toHaveLength(2);
-    // The locker draws the same two, lined as the pack lines them.
+    // Shut, the locker draws none of them again: they are the pack's, padlocked, and its count says how full.
+    const shut = html.slice(html.indexOf('things-locker'), html.indexOf('things-hand'));
+    expect(shut).not.toContain('px-grid-block');
+    expect(shut).toContain('>2/4</b>');
+    // Open, it draws the same two, lined as the pack lines them.
+    const meowth = pokemonCargo('meowth-1', new Pokemon(getSpeciesById('meowth')!, 5));
+    const opened = thingsScreen(
+      screen({}, { locker: { layout: packContents({ potion: 2 }, { width: 4, height: 2 }, [meowth]), used: 6, total: 8 } }),
+      '',
+    );
+    const locker = opened.slice(opened.indexOf('things-locker'), opened.indexOf('things-hand'));
     expect(locker.match(/px-grid-block is-locked[^>]*data-grid-piece="item:\d+:potion"/g)).toHaveLength(2);
   });
 });
 
 describe('ROOM FOR A FIND', () => {
-  it('is a button on the locker card where the screen offers it', () => {
-    expect(thingsScreen(screen({}, { findRoom: true }), '')).toContain('data-find-open');
+  it('is a button on the locker card where the screen offers it, open or shut', () => {
+    expect(thingsScreen(screen({}, { findRoom: true }), '')).toMatch(/things-locker is-shut">.*<button[^>]*data-find-open/);
     expect(thingsScreen(screen({}), '')).not.toContain('data-find-open');
+    const crate = { layout: packContents({ 'parts-crate': 1 }, { width: 2, height: 2 }), used: 4, total: 4 };
+    expect(thingsScreen(screen({}, { findRoom: true, locker: crate }), '')).toMatch(/things-locker">.*data-find-open/);
+  });
+
+  it('is the shut locker\'s door, and its card says what the locker keeps', () => {
+    const html = lockerDoorCard(3, 4);
+    expect(html).toContain('<span>Locker</span><small>Kept on a wipe · 3 of 4 squares, padlocked in the pack.</small>');
+    expect(html).toMatch(/data-hand="finds"[^>]*><span class="things-cap">ENTER<\/span>Room for a find/);
   });
 
   it('lists each find with what the locker keeps for it, and greys one with no room', () => {
@@ -278,6 +344,34 @@ describe('ROOM FOR A FIND', () => {
     expect(html).toMatch(/data-find="money"[^>]*aria-disabled="true">.*No room/);
     expect(html).toMatch(/data-find="radio-valve"[^>]*>.*Keep room/);
     expect(html).toContain('data-grid="locker"');
+  });
+});
+
+describe('the keys line', () => {
+  const key = (keyName: string, deed: string, words: string, disabled = false) => ({ key: keyName, deed, words, disabled });
+  // The usability re-test, 15 Dec 2026: it named eight keys wherever the
+  // cursor was, L and BKSP on things in the chest they did nothing to.
+  it('names the keys the card offers for the thing under the cursor, and the pockets only in the chest', () => {
+    expect(thingsKeysLine([key('ENTER', 'pack', 'Put in the pack'), key('U', 'use', 'Teach')], { pockets: true })).toBe(
+      'ARROWS move · ENTER pack · U teach · Q E tab · ESC back',
+    );
+    expect(thingsKeysLine([key('L', 'lock', 'Unlock'), key('BKSP', 'out', 'Take one out'), key('R', 'turn', 'Turn')], { pockets: false })).toBe(
+      'ARROWS move · L unlock · BKSP out · R turn · ESC back',
+    );
+    expect(thingsKeysLine([], { pockets: false })).toBe('ARROWS move · ESC back');
+  });
+
+  it('leaves off a key the card greys, and says ESC once while carrying', () => {
+    expect(thingsKeysLine([key('ENTER', 'pack', 'Put in the pack', true)], { pockets: false })).toBe('ARROWS move · ESC back');
+    expect(thingsKeysLine([key('ENTER', 'drop', 'Put down'), key('R', 'turn', 'Turn'), key('ESC', 'cancel', 'Put back')], { pockets: false })).toBe(
+      'ARROWS move · ENTER put down · R turn · ESC put back',
+    );
+  });
+
+  it('says a lock that lets another go by its first word, and a pack worn as WEAR', () => {
+    expect(thingsKeysLine([key('L', 'lock', 'Lock · RATTATA out')], { pockets: false })).toBe('ARROWS move · L lock · ESC back');
+    expect(thingsKeysLine([key('ENTER', 'pack', 'Wear it')], { pockets: false })).toBe('ARROWS move · ENTER wear · ESC back');
+    expect(thingsKeysLine([key('P', 'team', 'Your team')], { pockets: false })).toBe('ARROWS move · P Pokémon · ESC back');
   });
 });
 

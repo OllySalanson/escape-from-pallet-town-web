@@ -9,6 +9,7 @@ import { CONTRACT_REWARD_INSERTIONS, DEFAULT_RAID_PROGRESS } from '../save/SaveM
 import { retireMapsForTests, RETIRED_MAPS } from '../world/mapRoster';
 import { HARBOUR_PEOPLE, harbourLifeAt } from '../base/harbourLife';
 import { stepDistances } from '../world/mapStructure';
+import { heldTrainerId } from '../world/heldThings';
 import { getWorldMap } from '../worldMap';
 import { gymsBefore, KOGA_BOSS_ID, MISTY_BOSS_ID } from '../world/valeQuarters';
 import {
@@ -234,6 +235,25 @@ describe('errands', () => {
     // Where Oak has just spoken, the giver's own words are named; what went across and came back are not.
     const named = errandLines({ kind: 'thanks', errand: brock }, brock.reward, (line) => `BROCK: "${line}"`);
     expect(named).toEqual(["You handed over BROCK'S CRATE.", ...brock.thanks.map((line) => `BROCK: "${line}"`), 'You received TM39 from BROCK.']);
+  });
+
+  // The usability test, 12 Dec 2026: "Keep it - and this, off the step." was
+  // read by three of five first-hour players as keeping the key they had just
+  // handed over ("Keep what? I just gave it to you."). Between "You handed over
+  // the BOLTHOLE KEY." and "You received a BALL CUSHION." he says the house is
+  // theirs and where the cushion was, and tells them to keep nothing.
+  it("has the POLICEMAN say the house is the player's as the key is handed over, and the cushion was on its step", () => {
+    const key = ERRANDS.find((errand) => errand.id === 'bolthole-key')!;
+    const named = (line: string) => `POLICEMAN: "${line}"`;
+    expect(errandLines({ kind: 'thanks', errand: key }, key.reward, named)).toEqual([
+      'You handed over the BOLTHOLE KEY.',
+      'POLICEMAN: "Well I never - you found it!"',
+      'POLICEMAN: "Your house! This was on its step."',
+      'You received a BALL CUSHION.',
+    ]);
+    for (const line of key.thanks) {
+      expect(line).not.toMatch(/\bkeep\b/i);
+    }
   });
 
   // The first-session critic, 7 Dec 2026: the heal ended on three boxes and a
@@ -603,13 +623,17 @@ describe('errands', () => {
         const others = withIt.loot['greystone-vale'].filter((piece) => piece.itemId !== errand.itemId);
         if (JSON.stringify(others) !== JSON.stringify(without.loot['greystone-vale'])) moved.push(`${errand.id} seed ${seed}: loot`);
         if (JSON.stringify(withIt.shimmer) !== JSON.stringify(without.shimmer)) moved.push(`${errand.id} seed ${seed}: shimmer`);
-        if (JSON.stringify(withIt.trainers) !== JSON.stringify(without.trainers)) moved.push(`${errand.id} seed ${seed}: trainers`);
+        // Whoever holds it (`world/heldThings.ts`) is the one trainer more.
+        const holder = heldTrainerId(`errand-${errand.id}`);
+        const otherTrainers = withIt.trainers.filter((trainer) => trainer.trainer.id !== holder);
+        if (JSON.stringify(otherTrainers) !== JSON.stringify(without.trainers)) moved.push(`${errand.id} seed ${seed}: trainers`);
         // And it shares a tile with nothing.
         const laid = withIt.loot['greystone-vale'].find((piece) => piece.itemId === errand.itemId);
         if (laid) {
           const at = `${laid.position.x},${laid.position.y}`;
           if (others.some((piece) => `${piece.position.x},${piece.position.y}` === at)) moved.push(`${errand.id} seed ${seed}: shares ${at}`);
           if (withIt.shimmer && `${withIt.shimmer.position.x},${withIt.shimmer.position.y}` === at) moved.push(`${errand.id} seed ${seed}: on the shimmer`);
+          if (otherTrainers.some((trainer) => `${trainer.position.x},${trainer.position.y}` === at)) moved.push(`${errand.id} seed ${seed}: under a trainer`);
         }
       }
     }
@@ -620,7 +644,8 @@ describe('errands', () => {
     expect(clampErrandRecords(undefined)).toEqual([]);
     expect(
       clampErrandRecords([
-        { id: 'brocks-crate', status: 'started', found: 2, lossesHeard: 9 },
+        { id: 'brocks-crate', status: 'started', found: 2, lossesHeard: 9, told: 'yes' },
+        { id: 'gold-teeth', status: 'started', found: 0, lossesHeard: 0, told: true },
         { id: 'brocks-crate', status: 'completed', found: 0, lossesHeard: 0 },
         { id: 'nobody', status: 'started', found: 0, lossesHeard: 0 },
         { id: 'old-amber', status: 'lost', found: 0, lossesHeard: 0 },
@@ -629,6 +654,7 @@ describe('errands', () => {
       ]),
     ).toEqual([
       { id: 'brocks-crate', status: 'started', found: 2, lossesHeard: 2 },
+      { id: 'gold-teeth', status: 'started', found: 0, lossesHeard: 0, told: true },
       { id: 'oaks-parcel', status: 'completed', found: 0, lossesHeard: 0 },
     ]);
   });

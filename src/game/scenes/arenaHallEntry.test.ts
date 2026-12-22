@@ -57,28 +57,37 @@ describe("THE RAID ARENA's marshal", () => {
 
 describe('coming home to the cloud lifting', () => {
   /** A lift under way on a stand-in of the hall, with the keys pressed as told. */
-  function lifting(pressed: { interact?: boolean; other?: boolean }, heldMs = 1000) {
+  function lifting(pressed: { interact?: boolean; other?: boolean }, heldMs = 1000, rest: object | null = null) {
+    const laid: unknown[][] = [];
     const hall = {
-      fogLift: { elapsedMs: 100, steps: 0, tile: { x: 1, y: 1 }, sign: { show: () => undefined, update: () => undefined, destroy: () => undefined }, heldMs, line: '+1%' } as object | null,
+      fogLift: { elapsedMs: 100, steps: 0, of: 28, stepMs: 60, ms: 5_000, tile: { x: 1, y: 1 }, sign: { show: () => undefined, update: () => undefined, destroy: () => undefined }, heldMs, line: '+1%' } as object | null,
       crowdLookMs: 0,
-      arena: { endFog: () => undefined, thinTheFog: () => undefined },
+      arena: { endFog: () => undefined, thinTheFog: () => undefined, liftTheRest: () => rest },
+      portal: { refreshFloor: (...args: unknown[]) => laid.push(args) },
       isInteractionPressed: () => pressed.interact === true,
       anyKeyPressed: () => pressed.other === true,
     };
     const answer = (BaseScene.prototype as unknown as { advanceFogLift: (this: typeof hall, deltaMs: number) => unknown }).advanceFogLift.call(hall, 16);
-    return { answer, lifted: hall.fogLift === null };
+    return { answer, lifted: hall.fogLift === null, laid };
   }
 
   it('says which key cut it short, so that the same press goes on to do its job', () => {
-    expect(lifting({ interact: true })).toEqual({ answer: 'interact', lifted: true });
-    expect(lifting({ other: true })).toEqual({ answer: 'other', lifted: true });
+    expect(lifting({ interact: true })).toMatchObject({ answer: 'interact', lifted: true });
+    expect(lifting({ other: true })).toMatchObject({ answer: 'other', lifted: true });
   });
 
   it('runs on with nothing pressed', () => {
-    expect(lifting({})).toEqual({ answer: null, lifted: false });
+    expect(lifting({})).toMatchObject({ answer: null, lifted: false, laid: [] });
   });
 
   it('does not count a key still on its way up from the result screen', () => {
-    expect(lifting({ interact: true }, 100)).toEqual({ answer: null, lifted: false });
+    expect(lifting({ interact: true }, 100)).toMatchObject({ answer: null, lifted: false, laid: [] });
+  });
+
+  it("cut short, takes the rest of the cloud off the portal's floor too, or the portal shows it after the pit has lost it", () => {
+    const rest = { left: 3, top: 4, width: 5, cleared: new Uint32Array([1, 2]) };
+    expect(lifting({ other: true }, 1000, rest).laid).toEqual([[false, rest]]);
+    // With no cloud left the portal's floor is already the floor.
+    expect(lifting({ other: true }, 1000, null).laid).toEqual([]);
   });
 });

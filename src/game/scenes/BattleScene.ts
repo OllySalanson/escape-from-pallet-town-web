@@ -1,15 +1,18 @@
 import { levelText } from '../pokemon/levelText';
 import { addKeyedLine } from '../ui/keyedLine';
 import type { Direction, GridPosition } from '../movement/gridMovement';
+import type { HarbourWash } from '../base/harbourLight';
 import { chargeFight } from '../world/races';
 import type { HunterRivalId } from '../world/hunters';
 import { fellLine } from '../world/raidMemory';
 import { bossesBeatenOnRaid } from '../world/trainers';
 import Phaser from 'phaser';
+import { cloudPassLanded, cloudPassUp } from '../ui/cloudPass';
 import { MUTE_KEY } from '../input/keyBindings';
 import { aimedThere } from '../input/pointerAim';
 import { setFightForShow } from '../dev/playtestMode';
 import { recordAction } from '../feedback/actionLog';
+import { markFightOnScreen } from '../feedback/feedbackTabCover';
 import type { FeedbackDetail } from '../feedback/feedbackContext';
 import type { SceneDescription } from '../dev/testDescribe';
 import { homeAfterRaid } from '../maker/tryIt';
@@ -66,16 +69,17 @@ import { WeatherId } from '../pokemon/battle/weather';
 import type { DojoRun } from '../arena/arenaRuns';
 import { whatBeatYou } from '../pokemon/battle/whatBeatYou';
 import { statusAbbreviation } from '../pokemon/battle/status';
+import { canvasDips, dipCanvas } from '../ui/canvasDip';
 import { DialogBox } from '../ui/DialogBox';
 import { flashScreen } from '../ui/screenFlash';
 import { RainOverlay } from '../ui/rainOverlay';
-import { BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, widenedBackdrop } from './battleBackdrop';
-import { iconTextureKey, itemIconName } from '../ui/icons';
+import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, washedBackdrop, widenedBackdrop } from './battleBackdrop';
+import { ICON_SIZE, iconTextureKey, itemIconName } from '../ui/icons';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
 import { moveChoiceMessage } from '../ui/moveChooser';
 import { MoveCategory, MoveTarget, type MoveBase } from '../pokemon/MoveBase';
-import { layDroppedPiece, prizesLeftBehind } from '../world/loot';
+import { layDroppedPiece } from '../world/loot';
 import type { WildEncounter } from '../world/wildEncounters';
 import { legendFledLine, legendOneThrowLine, legendTooStrongLine, legendWear, legendWornLine } from '../world/legends';
 import { owesItemLesson } from '../world/teachingEncounter';
@@ -125,7 +129,8 @@ import {
   type PackRoomChoice,
 } from '../run/raidCargo';
 import type { ActiveRunSession } from '../run/RunSession';
-import type { RaidCarriage } from '../run/raidCarriage';
+import type { PackedCatch, RaidCarriage } from '../run/raidCarriage';
+import { packFill } from '../ui/packJar';
 import {
   HUNTER_SEARCH_MS,
   beginHunterDisengage,
@@ -144,7 +149,7 @@ import {
 } from '../pokemon/battle/battleItems';
 import { prizeLeftLine, prizeLine, prizePaidBeforeLine } from '../world/prizeMoney';
 import { Bag, CURRENCY_ITEM_ID, formatMoney, heldItemName, type ItemDefinition, type ItemId } from '../items';
-import { BASE_STAGE_WIDTH, MAX_STAGE_WIDTH, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
+import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_WIDTH, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
 import { WINDOW_INK, drawFramedWindow, drawPixelWindow } from '../ui/pixelWindow';
 import { isFigureSpecies, pokemonIconFrames, POKEMON_ICON_TEXTURE } from '../world/pokemonFigures';
 import { UI } from '../ui/uiPalette';
@@ -155,7 +160,7 @@ import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { fitToRaidOnceHome } from '../hub/recovery';
 import {
   BATTLE_PANEL,
-  BATTLE_PANEL_FRAME,
+  battlePanelFrame,
   NO_BATTLE_ITEMS_MESSAGE,
   PARTY_COLUMNS,
   levelLabel,
@@ -306,6 +311,10 @@ type BattleAction =
 const COMMAND_Y = BATTLE_PANEL.y;
 /** A bag card's picture, at the art's own size, and the room it takes before the name. */
 const BAG_ICON_ROOM = 18;
+/** How long a line watched rather than read stands (`quietSteps`): the bar's own walk and a breath. */
+const QUIET_BEAT_MS = 550;
+/** How long a Pokemon flashes white as a stat it raised again rises. */
+const QUIET_FLASH_MS = 120;
 const BAG_ICON_SIZE = 16;
 /** How far a bag card reaches left of its picture. */
 const BAG_CARD_PAD = 1;
@@ -423,6 +432,13 @@ export interface BattleSceneData extends Partial<RaidCarriage> {
    */
   weather?: WeatherId | null;
   /**
+   * The wash over the place the fight started in - the dusk's or the night's,
+   * as the world drew it there (`world/raidNight.ts`) - which the backdrop is
+   * drawn under (`washedBackdrop`). Read off the world as the weather is, and
+   * absent by day, in a room and in any fight for sport.
+   */
+  wash?: HarbourWash | null;
+  /**
    * This fight is being taken up after the page it was in went
    * (`run/raidResume.ts`): the other side as the last resolved turn left it,
    * in the order the fight holds it.
@@ -431,7 +447,7 @@ export interface BattleSceneData extends Partial<RaidCarriage> {
 }
 
 /** The fight itself, as a payload names it: what a taken-up fight is started from again. */
-type FightPayload = Pick<BattleSceneData, 'wild' | 'trainer' | 'teachingBattle' | 'hunterBattle' | 'weather'>;
+type FightPayload = Pick<BattleSceneData, 'wild' | 'trainer' | 'teachingBattle' | 'hunterBattle' | 'weather' | 'wash'>;
 
 /** What a resolved turn left a Pokemon on the other side with, off the field if it is there. */
 function foeStateOf(pokemon: Pokemon, onField: BattleCombatant | undefined): FoeState {
@@ -661,6 +677,8 @@ export class BattleScene extends Phaser.Scene {
   /** The rows the buttons were drawn for: any other panel since has none. */
   private rowButtonsFor: readonly Phaser.GameObjects.Text[] = [];
   /** Entrances still sliding in to their spots, on the scene's own clock (`slideOntoSpot`). */
+  /** The panel's frames up now, each state's own (`createPanelFrame`), to draw again when the screen changes. */
+  private panelFrames?: Set<Phaser.GameObjects.Graphics>;
   private slides = new Map<Phaser.GameObjects.Image, { readonly fromX: number; readonly toX: number; readonly startsAt: number; readonly landed: () => void }>();
   /**
    * The moves chosen so far this turn, one per slot. A double battle asks each
@@ -683,7 +701,14 @@ export class BattleScene extends Phaser.Scene {
   private mode: CommandMode = 'main';
   /** Combat lines put up this fight, so a timer set for one line never moves on another. */
   private combatLinesShown = 0;
+  /**
+   * The lines of this fight read once and watched after (`quietSteps`): a
+   * holder's gear heal, and a Pokemon raising its own stat with the same move.
+   */
+  private repeatsRead = new Set<string>();
   private selectedCommand = 0;
+  /** While the panel is a pixel down under a press (`dipPanel`). */
+  private panelDipped = false;
   /**
    * Where the cursor was left, for the length of one battle, as FireRed keeps
    * it: the main command last chosen, and each Pokemon's last move. Opening a
@@ -715,6 +740,13 @@ export class BattleScene extends Phaser.Scene {
    * (the churchyard critic, round 2, 26 Nov 2026).
    */
   private replacementOpenedAt = Number.NEGATIVE_INFINITY;
+  /**
+   * When the panel to make room in the pack last opened (scene time). A drop
+   * is a choice, so the panel takes no OK until `RELEASE_ARMING_MS` has passed:
+   * the press that read "No room in the pack!" and the one behind it dropped
+   * whatever led the list (the characters bug hunt, 11 Nov 2026).
+   */
+  private makeRoomOpenedAt = Number.NEGATIVE_INFINITY;
   /**
    * The ball last thrown, or last left highlighted when the list was backed
    * out of. The list opens on it, so a press made without looking never spends
@@ -755,6 +787,8 @@ export class BattleScene extends Phaser.Scene {
   private launchedFromWorld = false;
   /** The guard this fight is with (`world/guards.ts`), by its entity id, recorded met only once it is beaten or caught. */
   private guardId: string | null = null;
+  /** The standing Pokemon this fight is with (`WildEncounter.standing`), if it is one. */
+  private standingId: string | null = null;
   private party!: PokemonParty;
   private forcedReplacement = false;
   private partyMessage = '';
@@ -873,6 +907,10 @@ export class BattleScene extends Phaser.Scene {
   private readonly collectedLootIds = new Set<string>();
   /** Carried through untouched: a fight neither finds nor forgets a prize. */
   private readonly seenPrizeIds = new Set<string>();
+  /** Carried for the world (`RaidCarriage.rivalAceShown`). */
+  private rivalAceShown = false;
+  /** What this fight put into the pack, for the world to show going in (`RaidCarriage.packedCatch`). */
+  private packedCatch: PackedCatch | null = null;
   /** The kinds this fight has already told the Pokédex it met (`registerFoesSeen`). */
   private readonly metThisFight = new Set<number>();
   private readonly activatedPoiIds = new Set<string>();
@@ -931,6 +969,8 @@ export class BattleScene extends Phaser.Scene {
     readonly offerMove?: { readonly pokemon: PokemonInstance; readonly move: MoveBase };
     /** The Pokemon whose level evolution plays under this line. */
     readonly evolve?: PokemonInstance;
+    /** Watched rather than read: the field moves, nothing is said, no press (`quietSteps`). */
+    readonly quiet?: boolean;
   }[] = [];
   /** The move the last line announced, waiting on the chooser before the next is read. */
   private moveOffer: { readonly pokemon: PokemonInstance; readonly move: MoveBase } | null = null;
@@ -1098,6 +1138,8 @@ export class BattleScene extends Phaser.Scene {
     this.catchLesson = data.wild?.lesson === 'catch' ? 'owed' : null;
     this.itemLessonGiven = false;
     this.hunterState = data.hunterState;
+    this.rivalAceShown = data.rivalAceShown === true;
+    this.packedCatch = null;
     this.returnLocation = data.returnLocation;
     this.returnScene = data.returnScene;
     this.exhibition = data.exhibition;
@@ -1123,6 +1165,7 @@ export class BattleScene extends Phaser.Scene {
     this.legendThrow = data.wild?.legendary ? 'fighting' : null;
     this.legendMisses = data.wild?.legendary ? Math.max(0, data.wild.legendMisses ?? 0) : 0;
     this.wildEscapeAttempts = 0;
+    this.repeatsRead.clear();
     // Phaser reuses this scene instance after it returns to the overworld.
     // A completed first battle must not leave the return guard armed for the
     // next encounter, or its completed escape dialogue cannot hand back control.
@@ -1165,6 +1208,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.launchedFromWorld = Boolean((data.wild || data.trainer) && data.party);
     this.guardId = data.wild?.guard ?? null;
+    this.standingId = data.wild?.standing ?? null;
     // The whole party rides on the state, so the engine counts the bench as it
     // counts a trainer's: the field emptying is not the battle lost while
     // somebody is left to send in.
@@ -1202,6 +1246,7 @@ export class BattleScene extends Phaser.Scene {
       ...(data.teachingBattle ? { teachingBattle: true } : {}),
       ...(data.hunterBattle ? { hunterBattle: true } : {}),
       weather: data.weather ?? null,
+      ...(data.wash ? { wash: data.wash } : {}),
     };
     this.foesFought = data.trainer ? [...data.trainer.party] : [wildPokemon];
     // A fight in a wet place is in the rain from its first frame; the last
@@ -1232,15 +1277,26 @@ export class BattleScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#1c1819');
     this.depth = battleDepth({ width: this.scale.width, height: this.scale.height });
     this.centreComposition();
-    this.cameras.main.fadeIn(180, 0, 0, 0);
+    // A fight taken up from the title on CONTINUE (`run/raidResume.ts`) opens
+    // here straight from the harbour, under the title's cloud: the cloud is
+    // told it has landed, and its clearing is the fade. Told nothing, it stood
+    // over the fight - a plain blue screen - for its whole thirty seconds, while
+    // the fight waited on a line nobody could see (playtest, 10 Dec 2026).
+    if (!cloudPassUp()) {
+      this.cameras.main.fadeIn(180, 0, 0, 0);
+    }
+    cloudPassLanded();
     this.drawBackdrop();
     const recentre = () => this.fitDepthToScreen();
     this.scale.on?.(Phaser.Scale.Events.RESIZE, recentre);
     this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () =>
       this.scale.off?.(Phaser.Scale.Events.RESIZE, recentre),
     );
+    // The FEEDBACK tab keeps off the player's HP plate (`feedbackTabCover.ts`).
+    this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, markFightOnScreen());
     this.plates.clear();
     this.platesUnderParty = [];
+    this.panelFrames = new Set();
     this.sprites.clear();
     this.slides?.clear();
     this.displayed.clear();
@@ -1255,9 +1311,11 @@ export class BattleScene extends Phaser.Scene {
     this.choosingSlot = 0;
     this.replacementSlot = 0;
     this.lastMainCommand = 0;
+    this.panelDipped = false;
     this.commandsBackAt = Number.NEGATIVE_INFINITY;
     this.ballsOpenedAt = Number.NEGATIVE_INFINITY;
     this.replacementOpenedAt = Number.NEGATIVE_INFINITY;
+    this.makeRoomOpenedAt = Number.NEGATIVE_INFINITY;
     this.lastMoveOf.clear();
     this.drawCombatants();
     this.drawStatusBoxes();
@@ -1285,7 +1343,7 @@ export class BattleScene extends Phaser.Scene {
     this.commandContainer = this.add.container(0, 0).setDepth(10);
     this.dialog = new DialogBox(this, {
       ...BATTLE_PANEL,
-      frame: { ...BATTLE_PANEL_FRAME, x: BATTLE_PANEL_FRAME.x - BATTLE_PANEL.x, y: 0 },
+      frame: this.dialogFrame(),
       padding: 12,
       charsPerSecond: 55,
       indicatorText: 'SPACE ▼',
@@ -1383,9 +1441,15 @@ export class BattleScene extends Phaser.Scene {
       this.dialog.showMessages([lostAlready ? FIGHT_ALREADY_LOST_LINE : FIGHT_ALREADY_WON_LINE]);
       return;
     }
-    const takenUp = data.resumed !== undefined ? [FIGHT_TAKEN_UP_LINE] : [];
-    this.dialog.showMessages([
-      ...takenUp,
+    // Taken up after a reload, the fight goes straight back to the choice it
+    // stood at: "The fight picks up where it left off." and nothing of its
+    // opening - no "would like to battle!", no send-outs, no lesson, no weather
+    // said again - because all of that was said before the page went (the
+    // veteran of the 10 Dec 2026 playtest heard LORELEI challenge them twice).
+    // What a send-out's ability did is still said, because the field taken up
+    // is a fresh one and it has done it again.
+    const takenUp = data.resumed !== undefined;
+    const opening = takenUp ? [] : [
       ...(this.catchLesson !== null
         ? catchLessonOpening(this.state.enemy.pokemon.name)
         : this.teachingBattle
@@ -1409,13 +1473,19 @@ export class BattleScene extends Phaser.Scene {
       // same words a move that brought it on would use. Nothing else announces
       // it: after this it speaks only when it takes HP off somebody.
       ...(this.state.weather ? [weatherSetMessage(this.state.weather.id, false)] : []),
+    ];
+    this.dialog.showMessages([
+      ...(takenUp ? [FIGHT_TAKEN_UP_LINE] : opening),
       ...this.noteOpening(openingAbilityEvents(this.state)).map((event) => eventToMessage(event, this.foeWord())),
     ], (index) => {
+      if (takenUp) {
+        return;
+      }
       // The line after the challenge is the send-out: the trainer makes way.
-      if (index - takenUp.length === 1) {
+      if (index === 1) {
         this.trainerMakesWay();
       }
-      const line = openingSounds[index - takenUp.length];
+      const line = openingSounds[index];
       if (line?.sound) {
         audioManager.play(line.sound);
       }
@@ -1535,8 +1605,9 @@ export class BattleScene extends Phaser.Scene {
    * Whether the panel on screen is still too new to take an OK. The key that
    * read the turn's last line on is not an answer to the menu it brought back
    * (`commandsBackAt`), nothing opens the ball list and throws from it in
-   * one double press (`ballsOpenedAt`), and nobody is sent in after a faint
-   * by the presses that read it (`replacementOpenedAt`). Every OK - Space, Enter, a click, a
+   * one double press (`ballsOpenedAt`), nobody is sent in after a faint
+   * by the presses that read it (`replacementOpenedAt`), and nothing is put
+   * down by the presses that read "No room" (`makeRoomOpenedAt`). Every OK - Space, Enter, a click, a
    * tap - comes through `confirm`, so this is asked there and nowhere else.
    */
   private stillArming(): boolean {
@@ -1552,7 +1623,9 @@ export class BattleScene extends Phaser.Scene {
         ? this.ballsOpenedAt
         : this.mode === 'party' && this.forcedReplacement
           ? this.replacementOpenedAt
-          : undefined;
+          : this.mode === 'make-room'
+            ? this.makeRoomOpenedAt
+            : undefined;
   }
 
   /**
@@ -1617,6 +1690,7 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     this.centreComposition();
+    this.redrawPanelFrames();
   }
 
   private centreComposition(): void {
@@ -1638,9 +1712,12 @@ export class BattleScene extends Phaser.Scene {
   private drawBackdrop(): void {
     const double = this.state.unitCount > 1;
     const rows = this.deepRows;
-    const key = `${double ? WIDE_DOUBLE_BACKDROP_KEY : WIDE_BACKDROP_KEY}${rows > 0 ? `-deep-${rows}` : ''}`;
+    // After dark the field is the dark the fight started in (`washedBackdrop`): one picture a wash, kept like the rest.
+    const wash = this.fight.wash ?? null;
+    const washed = wash ? `-wash-${wash.colour.toString(16)}-${wash.alpha}` : '';
+    const key = `${double ? WIDE_DOUBLE_BACKDROP_KEY : WIDE_BACKDROP_KEY}${rows > 0 ? `-deep-${rows}` : ''}${washed}`;
     if (!this.textures.exists(key)) {
-      this.createWideBackdrop(key, double, rows);
+      this.createWideBackdrop(key, double, rows, wash);
     }
     // Still a fractional scale, 320 / 255 across: this art is 255 pixels wide
     // and the field is 320, so nothing short of a 320-wide redraw lands every
@@ -1656,7 +1733,7 @@ export class BattleScene extends Phaser.Scene {
       .setDepth(-1)
       .setDisplaySize(
         (GRASS_BACKDROP_ART.width + BACKDROP_SIDE * 2) * across,
-        (GRASS_BACKDROP_ART.height + BACKDROP_SKY + rows) * down,
+        (GRASS_BACKDROP_ART.height + BACKDROP_SKY + BACKDROP_FOOT + rows) * down,
       );
     this.centreComposition();
   }
@@ -1713,7 +1790,7 @@ export class BattleScene extends Phaser.Scene {
    * a double, the double's own field first - see `battleBackdrop.ts` for what
    * changes and why.
    */
-  private createWideBackdrop(key: string, double: boolean, rows = 0): void {
+  private createWideBackdrop(key: string, double: boolean, rows = 0, wash: HarbourWash | null = null): void {
     const { x, y, width, height } = GRASS_BACKDROP_ART;
     const source = this.textures.get('battle-background-grass').getSourceImage() as CanvasImageSource;
     const scratch = document.createElement('canvas');
@@ -1726,7 +1803,8 @@ export class BattleScene extends Phaser.Scene {
     scratchContext.drawImage(source, x, y, width, height, 0, 0, width, height);
     const art = { width, height, data: scratchContext.getImageData(0, 0, width, height).data };
     const field = double ? doubleBattleBackdrop(art) : singleBattleBackdrop(art);
-    const wide = rows > 0 ? deepenedBackdrop(widenedBackdrop(field), rows, double ? FIELD_BEHIND : FIELD_BETWEEN) : widenedBackdrop(field);
+    const widened = rows > 0 ? deepenedBackdrop(widenedBackdrop(field), rows, double ? FIELD_BEHIND : FIELD_BETWEEN) : widenedBackdrop(field);
+    const wide = wash ? washedBackdrop(widened, wash) : widened;
     const canvas = this.textures.createCanvas(key, wide.width, wide.height);
     if (!canvas) {
       return;
@@ -2317,11 +2395,40 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  /** The frame every state of the bottom panel is drawn in: the dialogue's own. */
+  /** The frame every state of the bottom panel is drawn in: the dialogue's own, a few pixels in from this screen's edges. */
   private createPanelFrame(): Phaser.GameObjects.Graphics {
     const frame = this.add.graphics();
-    drawFramedWindow(frame, BATTLE_PANEL_FRAME);
+    drawFramedWindow(frame, this.panelFrame);
+    // Drawn again if a phone turns while it is up (`fitDepthToScreen`).
+    const frames = (this.panelFrames ??= new Set());
+    frames.add(frame);
+    frame.once?.('destroy', () => frames.delete(frame));
     return frame;
+  }
+
+  /** The screen the battle is on, read through a scene made without one (the tests' stand-ins). */
+  private get screenSize(): { readonly width: number; readonly height: number } {
+    return { width: this.scale?.width ?? BASE_STAGE_WIDTH, height: this.scale?.height ?? BASE_STAGE_HEIGHT };
+  }
+
+  /** The panel's window on this screen (`battlePanelFrame`). */
+  private get panelFrame(): ReturnType<typeof battlePanelFrame> {
+    return battlePanelFrame(this.screenSize);
+  }
+
+  /** The panel's window as the dialogue box draws it, from the box's own corner at `BATTLE_PANEL`. */
+  private dialogFrame(): ReturnType<typeof battlePanelFrame> {
+    const frame = this.panelFrame;
+    return { ...frame, x: frame.x - BATTLE_PANEL.x, y: frame.y - BATTLE_PANEL.y };
+  }
+
+  /** Every panel frame up and the dialogue's, drawn again for the screen as it is now. */
+  private redrawPanelFrames(): void {
+    for (const frame of this.panelFrames ?? []) {
+      frame.clear();
+      drawFramedWindow(frame, this.panelFrame);
+    }
+    this.dialog?.setFrame(this.dialogFrame());
   }
 
   /** Takes the plates down under the party screen, which stands in their place. */
@@ -2351,6 +2458,14 @@ export class BattleScene extends Phaser.Scene {
   private createPartyBox(): Phaser.GameObjects.Container {
     this.coverPlatesForParty();
     const container = this.add.container(0, 0);
+    // The party screen over the field, as FireRed's (`partySlotLayout`): a
+    // slot a Pokémon, with its icon, level, bar, health and status. The field
+    // is dimmed under it, over the whole of the tallest and widest screen and
+    // the field round the panel too, with the panel standing on it.
+    const cover = this.add.graphics();
+    cover.fillStyle(0x101418, 0.9);
+    cover.fillRect(-MAX_STAGE_WIDTH, -MAX_UPRIGHT_STAGE_HEIGHT, MAX_STAGE_WIDTH * 3, MAX_UPRIGHT_STAGE_HEIGHT * 2);
+    container.add(cover);
     container.add(this.createPanelFrame());
     // Its key as a keycap, as every screen names one (`ui/keyedLine.ts`).
     container.add(
@@ -2374,14 +2489,6 @@ export class BattleScene extends Phaser.Scene {
         },
       ).container,
     );
-    // The party screen over the field, as FireRed's (`partySlotLayout`): a
-    // slot a Pokémon, with its icon, level, bar, health and status. The field
-    // is dimmed under it, across the whole screen the panel spans.
-    const cover = this.add.graphics();
-    cover.fillStyle(0x101418, 0.9);
-    // Up to the top of the tallest screen, whose sky is far over the composition's top.
-    cover.fillRect(BATTLE_PANEL_FRAME.x, -MAX_UPRIGHT_STAGE_HEIGHT, BATTLE_PANEL_FRAME.width, BATTLE_PANEL.y + MAX_UPRIGHT_STAGE_HEIGHT);
-    container.add(cover);
     this.bagCard = undefined;
     this.bagCardEdge = undefined;
     this.bagCardRects = [];
@@ -2439,8 +2546,7 @@ export class BattleScene extends Phaser.Scene {
         container.add(plate);
         container.add(label);
       }
-      // The name is the slot's row: the cursor stands in the gutter before it,
-      // and the pointer answers on it, as every list in the panel does.
+      // The name is the slot's row: the cursor stands in the gutter before it.
       const text = this.add.text(slot.x + parts.name.x, slot.y + parts.name.y, pokemon.name.toUpperCase(), {
         fontFamily: BATTLE_FONT,
         fontSize: CAPTION_FONT_SIZE,
@@ -2449,12 +2555,20 @@ export class BattleScene extends Phaser.Scene {
       if (pokemon.isFainted) {
         refused.add(text);
       }
-      text
-        .setInteractive({ useHandCursor: !pokemon.isFainted })
-        .on('pointerover', (pointer?: Phaser.Input.Pointer) => this.lightRow(text, index, pointer))
-        .on('pointerout', () => this.unlightRow())
-        .on('pointerdown', () => this.clickRow(index));
       container.add(text);
+      // The whole card takes the pointer, as a tall screen's row button does:
+      // only the name did, a strip a few pixels high, and on a phone three
+      // thumbs on CHARMANDER's card asking for a POTION did nothing at 5 HP
+      // against BLUE (Amira, usability test, 15 Dec 2026).
+      container.add(
+        this.add
+          .zone(slot.x, slot.y, slot.width, slot.height)
+          .setOrigin(0, 0)
+          .setInteractive({ useHandCursor: !pokemon.isFainted })
+          .on('pointerover', (pointer?: Phaser.Input.Pointer) => this.lightRow(text, index, pointer))
+          .on('pointerout', () => this.unlightRow())
+          .on('pointerdown', () => this.clickRow(index)),
+      );
       return text;
     });
     this.selectedCommand = Math.min(this.selectedCommand, this.commandTexts.length - 1);
@@ -2588,14 +2702,17 @@ export class BattleScene extends Phaser.Scene {
    * What is in the pack and what each piece stands on, so the player can buy
    * the squares a catch needs without leaving the fight.
    *
-   * The first row is always KEEP THE PACK, and the cursor opens on it:
-   * declining has to be as visible as dropping, because it is the right answer
-   * for anyone who would rather keep the Potion, and a press made through the
-   * refusal must not put anything down. First rather than last, because a pack
-   * of more than five kinds is two pages, and opening on the last would have
-   * shown the way out alone. Only the page the cursor is on is drawn - six kinds fit the
-   * panel and a pack can hold more - and the prompt above answers the row the
-   * cursor is on, the way the party list's own prompt does.
+   * The pack's kinds, and last KEEP THE PACK: declining has to be as visible
+   * as dropping, because it is the right answer for anyone who would rather
+   * keep the Potion. It led the list, and the cursor opened on it, so one
+   * steady press called the catch off - Hana's MEOWTH, in a pack that looked
+   * roomy (the usability re-test, 15 Dec 2026). Now the cursor opens on the
+   * first kind that makes the room on its own, so a steady press catches; a
+   * press made through the refusal still puts nothing down, because the panel
+   * takes none for a moment (`makeRoomOpenedAt`). Only the page the cursor is
+   * on is drawn - six kinds fit the panel and a pack can hold more - and the
+   * prompt above answers the row the cursor is on, the way the party list's
+   * own prompt does.
    */
   private createMakeRoomBox(): Phaser.GameObjects.Container {
     const container = this.add.container(0, 0);
@@ -2663,12 +2780,18 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /**
-   * The way out, then the pack's kinds. Undefined is KEEP THE PACK, which is a
+   * The pack's kinds, then the way out. Undefined is KEEP THE PACK, which is a
    * row rather than a hint so that a mouse can reach it and the cursor can
    * explain it.
    */
   private makeRoomRows(): readonly (PackRoomChoice | undefined)[] {
-    return [undefined, ...this.makeRoomChoices(this.heldBallId)];
+    return [...this.makeRoomChoices(this.heldBallId), undefined];
+  }
+
+  /** Where the panel opens: on the first kind whose putting down lets the ball follow, or the first kind. */
+  private makeRoomOpeningRow(): number {
+    const rows = this.makeRoomRows();
+    return Math.max(0, rows.findIndex((row) => row?.freesEnough === true));
   }
 
   /** What the pack could put down, keeping the ball the throw is waiting on. */
@@ -2719,12 +2842,13 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     // The cursor stays on the kind just put down while some is left, and goes
-    // back to KEEP THE PACK when none is - never onto another kind. Kept at its
+    // to KEEP THE PACK when none is - never onto another kind. Kept at its
     // index, it slid onto the next row when a kind ran out, which was often
     // POKéDOLLARS at the foot of the list, and the next SPACE put all the
     // money down (AI playtest, 22 Nov 2026).
-    const same = this.makeRoomRows().findIndex((row) => row?.itemId === choice.itemId);
-    this.selectedCommand = Math.max(0, same);
+    const rows = this.makeRoomRows();
+    const same = rows.findIndex((row) => row?.itemId === choice.itemId);
+    this.selectedCommand = same >= 0 ? same : rows.length - 1;
     this.showCommands();
   }
 
@@ -2744,7 +2868,7 @@ export class BattleScene extends Phaser.Scene {
     // menu is. On FIGHT, one SPACE more than the panel needed used the first
     // move on the Pokémon the player was trying to catch: a Pikachu on 4 HP
     // fainted to EMBER (scenario loop, 23 Nov 2026).
-    this.selectedCommand = this.lastMainCommand;
+    this.selectedCommand = this.restingMainCommand();
     this.showCommands();
     audioManager.play('cancel');
   }
@@ -3047,6 +3171,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    this.dipPanel();
     if (this.mode === 'main') {
       this.lastMainCommand = this.selectedCommand;
       this.dispatchAction(this.mainActions()[this.selectedCommand]);
@@ -3114,6 +3239,22 @@ export class BattleScene extends Phaser.Scene {
           : { type: 'switch-pokemon', partyIndex: this.selectedCommand },
       );
     }
+  }
+
+  /**
+   * The panel goes a pixel down as a row of it is pressed and comes back
+   * (`ui/canvasDip.ts`). The whole panel, because the press has already put
+   * the next list or the turn's first line where the row was: what the player
+   * pressed is the panel, and it is the panel that gives.
+   */
+  private dipPanel(): void {
+    if (this.panelDipped || !canvasDips()) {
+      return;
+    }
+    this.panelDipped = true;
+    dipCanvas(this.time, [this.commandContainer, this.dialog], () => {
+      this.panelDipped = false;
+    });
   }
 
   private dispatchAction(action: BattleAction): void {
@@ -3339,7 +3480,7 @@ export class BattleScene extends Phaser.Scene {
     const returningToItems = this.mode === 'party' && this.pendingItem !== undefined;
     this.pendingItem = undefined;
     this.mode = returningToItems ? 'items' : 'main';
-    this.selectedCommand = returningToItems ? 0 : this.lastMainCommand;
+    this.selectedCommand = returningToItems ? 0 : this.restingMainCommand();
     this.showCommands();
     audioManager.play('cancel');
   }
@@ -3584,7 +3725,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.choosingSlot = next.slot;
     this.mode = 'main';
-    this.selectedCommand = this.lastMainCommand;
+    this.selectedCommand = this.restingMainCommand();
     this.showCommands();
   }
 
@@ -3598,7 +3739,7 @@ export class BattleScene extends Phaser.Scene {
     const answered = this.answeredSlots();
     this.choosingSlot = this.choosingSlots().find((ref) => !answered.has(ref.slot))?.slot ?? 0;
     this.mode = 'main';
-    this.selectedCommand = this.lastMainCommand;
+    this.selectedCommand = this.restingMainCommand();
     this.commandsBackAt = this.time.now;
     this.showCommands();
   }
@@ -3784,7 +3925,8 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /**
-   * The ITEM lesson, once, on the first turn that hurt: in the teaching fight,
+   * The ITEM lesson, once, on the first turn that hurt - a turn of moves, or
+   * one spent on a ball that broke open (`throwBall`): in the teaching fight,
    * and in any fight of a first-contract raid that has not yet heard it
    * (`owesItemLesson`), because the teaching fight can be left unhurt.
    */
@@ -3807,10 +3949,23 @@ export class BattleScene extends Phaser.Scene {
     if (this.runSession) {
       this.runSession.itemLessonSaid = true;
     }
+    // The menu comes back on the command the line names - HEAL in a wild
+    // fight, ITEM in a hunter's - as the catch's comes back on BALL. On FIGHT,
+    // a newcomer pressing only OK never drank a Potion: Oak said "Hurt? HEAL
+    // gives it a POTION!" at 3 of 18 HP, the next OK scratched, and BLUE's
+    // EEVEE ended the first raid 28 seconds in with three Potions unopened
+    // (the launch rounds, 11 Dec 2026). Drunk, the cursor is back on FIGHT
+    // (`useItem`), so the same player attacks again.
+    const actions = this.mainActions();
+    const heal = actions.findIndex((action) => action.type === 'quick-heal');
+    const named = heal >= 0 ? heal : actions.findIndex((action) => action.type === 'choose-item');
+    if (named >= 0) {
+      this.lastMainCommand = named;
+    }
     return [line];
   }
 
-  /** The first raid's catch: "throw a BALL now", once, the turn it drops under half (`catchLessonMessage`). */
+  /** The first raid's catch: "BALL it now! It may break free.", once, the turn it drops to two thirds (`catchLessonMessage`). */
   private catchLessonLine(): string[] {
     if (this.catchLesson !== 'owed') {
       return [];
@@ -4005,7 +4160,14 @@ export class BattleScene extends Phaser.Scene {
     this.prepareForcedReplacement();
     this.mode = 'events';
     this.commandContainer.setVisible(false);
-    this.showCombatEvents(events);
+    // A ball that broke open is a turn that hurt as any other, so Oak's HEAL
+    // is owed after it too (`itemLesson` says nothing of a catch or a faint).
+    // Said only after a turn of moves, a newcomer who threw before fighting
+    // took the first PIDGEY's TACKLE three throws running - 18, 11, 8, 5 - with
+    // nothing said, attacked, and heard it at 2 of 18, one critical hit from
+    // losing the first raid in its catch lesson with three Potions unopened
+    // (the launch rounds, 11 Dec 2026).
+    this.showCombatEvents(events, [], this.itemLesson());
   }
 
   /**
@@ -4094,7 +4256,14 @@ export class BattleScene extends Phaser.Scene {
   private settleGuard(): void {
     const session = this.runSession;
     const guard = this.guardId;
-    if (guard === null || !session || (this.state.outcome !== 'victory' && this.state.outcome !== 'caught')) {
+    const won = this.state.outcome === 'victory' || this.state.outcome === 'caught';
+    // A standing Pokemon beaten or caught is gone for the raid as a guard is;
+    // run from, it stays (`world/fledPursuit.ts`).
+    const standing = this.standingId;
+    if (standing && session && won && !session.pokemonMet?.includes(standing)) {
+      (session.pokemonMet ??= []).push(standing);
+    }
+    if (guard === null || !session || !won) {
       return;
     }
     if (session.pokemonMet?.includes(guard)) {
@@ -4102,6 +4271,19 @@ export class BattleScene extends Phaser.Scene {
     }
     (session.pokemonMet ??= []).push(guard);
     session.guardBeaten = guard;
+  }
+
+  /**
+   * How the first raid's catch fight ended, for Oak on the way back
+   * (`WorldScene.sayFirstCatchOutcome`): knocked out, or left standing by a
+   * player who ran. A fight run from ends as it stood, so only a win is the
+   * Pidgey fainting.
+   */
+  private noteFirstCatchFight(): void {
+    const first = this.runSession?.firstCatch;
+    if (this.catchLesson !== null && first && !first.answered) {
+      first.knockedOut = this.state.outcome === 'victory';
+    }
   }
 
   private storeCaughtPokemon(): void {
@@ -4114,9 +4296,16 @@ export class BattleScene extends Phaser.Scene {
     caughtPokemon.primaryStatus = this.state.enemy.primaryStatus;
     this.runSession?.manager.registerCaughtPokemon(caughtPokemon);
     // A catch is cargo whether it walks in the party or rides in the raid's
-    // stash - neither was deployed - so the squares are charged either way.
+    // stash - neither was deployed - so the squares are charged either way,
+    // and the world shows it going into the pack.
     if (this.runSession) {
+      const before = this.bag.layout();
       syncPackCargo(this.bag, this.runSession.manager.snapshot());
+      this.packedCatch = {
+        speciesId: caughtPokemon.base.id,
+        name: caughtPokemon.name.toUpperCase(),
+        fillBefore: packFill(before.cellsUsed, before.cellsTotal),
+      };
     }
     if (this.party.pokemon.length < PARTY_LIMIT) {
       this.party.addPokemon(caughtPokemon);
@@ -4401,6 +4590,23 @@ export class BattleScene extends Phaser.Scene {
    * turn to spend here, because the Pokemon the swap is being made against has
    * not been sent out yet.
    */
+  /**
+   * The command the menu comes back on: the one last chosen, as FireRed's
+   * does - unless its stack is spent, and then FIGHT. A newcomer's third ball
+   * broke open on the first raid's Pidgey, the menu came back on BALL x0, and
+   * every OK after it said there were no POKé BALLS in the pack and came back
+   * to BALL x0 again: a player pressing only OK was in a loop with no way out
+   * of it but the arrow keys nobody had told them of (the launch rounds,
+   * 11 Dec 2026).
+   */
+  private restingMainCommand(): number {
+    const label = this.mainCommandLabels()[this.lastMainCommand];
+    if (label === undefined || !isEmptyStackLabel(label)) {
+      return this.lastMainCommand;
+    }
+    return Math.max(0, this.mainActions().findIndex((action) => action.type === 'choose-fight'));
+  }
+
   /** The next time the command menu opens, it opens on FIGHT. */
   private rememberFight(): void {
     const fight = this.mainActions().findIndex((action) => action.type === 'choose-fight');
@@ -4556,6 +4762,8 @@ export class BattleScene extends Phaser.Scene {
       activatedPoiIds: [...this.activatedPoiIds],
       returnLocation: this.returnLocation,
       hunterState: this.hunterState,
+      rivalAceShown: this.rivalAceShown,
+      packedCatch: this.packedCatch,
     };
   }
 
@@ -4946,12 +5154,14 @@ export class BattleScene extends Phaser.Scene {
     if (this.pendingMakeRoom) {
       this.pendingMakeRoom = false;
       this.mode = 'make-room';
-      // The cursor opens on KEEP THE PACK, the first row: the press that read
-      // the refusal is often followed by another, and a drop is for good, so
-      // nothing is put down until the player moves to it (the characters bug
-      // hunt, 11 Nov 2026: two quick presses dropped whatever led the list).
-      this.selectedCommand = 0;
-      this.makeRoomPage = 0;
+      // The cursor opens on the kind that makes the room, and KEEP THE PACK is
+      // last (`createMakeRoomBox`). The press that read the refusal is often
+      // followed by another, so the panel takes no OK for a moment (the
+      // characters bug hunt, 11 Nov 2026: two quick presses dropped whatever
+      // led the list).
+      this.selectedCommand = this.makeRoomOpeningRow();
+      this.makeRoomPage = Math.floor(this.selectedCommand / MAKE_ROOM_PAGE);
+      this.makeRoomOpenedAt = this.time.now;
       this.showCommands();
       return;
     }
@@ -5368,21 +5578,6 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
-  /**
-   * The player's Pokemon that fainted last, read off this fight's own lines:
-   * in a double battle the first slot is not the last one standing, and the
-   * wipe screen named the Squirtle that fell first while the Oddish beside it
-   * fought on (AI playtests, 22 Nov 2026). Its slot still holds it, because a
-   * wipe sends nobody in after it.
-   */
-  private lastToFall(): PokemonInstance {
-    const fainted = (this.fightTurns ?? [])
-      .flat()
-      .filter((event): event is Extract<BattleEvent, { type: 'fainted' }> => event.type === 'fainted' && event.user === 'player')
-      .at(-1);
-    return (fainted && unitAt(this.state, slotRef('player', fainted.slot ?? 0))?.pokemon) ?? this.state.player.pokemon;
-  }
-
   private awardVictoryExperience(defeatedPokemon: PokemonInstance): StagedNote[] {
     // A bout pays nothing: no experience, so no level, no move and no evolving.
     if (this.exhibition) {
@@ -5562,10 +5757,11 @@ export class BattleScene extends Phaser.Scene {
       // A scene a test builds without `create` has no log yet: it starts here.
       (this.fightTurns ??= []).push(events);
     }
+    const quiet = this.quietSteps(events);
     this.pendingCombatMessages = [
       ...leadingMessages.map(stagedNote),
       ...events.flatMap((event, index) => [
-        { event, message: eventToMessage(event, this.foeWord()) },
+        { event, message: eventToMessage(event, this.foeWord()), quiet: quiet.has(index) },
         ...(afterEvents.get(index) ?? []).map(stagedNote),
       ]),
       ...trailingMessages.map(stagedNote),
@@ -5597,6 +5793,10 @@ export class BattleScene extends Phaser.Scene {
       this.beginEvolution(next.evolve, next.message);
       return;
     }
+    if (next.quiet && next.event) {
+      this.watchQuietly(next.event);
+      return;
+    }
     if (next.event) {
       this.presentCombatEvent(next.event);
       this.advanceStatusLabel(next.event);
@@ -5624,6 +5824,115 @@ export class BattleScene extends Phaser.Scene {
       // was set for, and only once that line is whole.
       this.moveOnBySelf(next.event.type === 'ball-thrown' ? BALL_THROWN_LINE_MS : CATCH_SHAKE_LINE_MS);
     }
+  }
+
+  /**
+   * Which of a turn's events are watched rather than read. Rosa's playtest (12
+   * Dec 2026): a hunter's SHELLDER used WITHDRAW turn after turn, and every
+   * turn also said "SQUIRTLE's LEFTOVERS restored its HP a little!" - a minute
+   * of pressing OK with nothing to decide. Both lines teach something the first
+   * time (Pat called the LEFTOVERS line a delight), so each is read once a
+   * fight, and every time after it plays on the field with nothing to press:
+   *
+   *  - a gear heal: the bar rises under the gear's own picture;
+   *  - a move that only raises its user's own stat, used again by the same
+   *    Pokemon: the lunge, then the stat chime and a flash, for the move's line
+   *    and the stat's.
+   *
+   * Only the reading changes. The engine, its rolls and every fight's outcome
+   * are what they were: the foe that spends its turns raising a stat is part of
+   * why the vale's first fights are easy (`districtEncounters.test.ts`).
+   */
+  private quietSteps(events: readonly BattleEvent[]): ReadonlySet<number> {
+    const quiet = new Set<number>();
+    const onceAFight = (key: string): boolean => {
+      if (this.repeatsRead.has(key)) {
+        return true;
+      }
+      this.repeatsRead.add(key);
+      return false;
+    };
+    events.forEach((event, index) => {
+      if (event.type === 'gear-heal') {
+        if (onceAFight(`heal:${event.user}:${event.slot ?? 0}:${event.name}:${event.item}`)) {
+          quiet.add(index);
+        }
+        return;
+      }
+      const raised = events[index + 1];
+      const risen =
+        (raised?.type === 'stat-stage-changed' && raised.stages > 0) || (raised?.type === 'stat-capped' && raised.rising)
+          ? raised
+          : undefined;
+      if (
+        event.type === 'used-move' &&
+        !event.damage &&
+        risen &&
+        risen.user === event.user &&
+        (risen.slot ?? 0) === (event.slot ?? 0) &&
+        onceAFight(`raise:${event.user}:${event.slot ?? 0}:${event.name}:${event.move}`)
+      ) {
+        quiet.add(index).add(index + 1);
+      }
+    });
+    return quiet;
+  }
+
+  /**
+   * A line watched rather than read (`quietSteps`): it plays on the field, the
+   * box stands empty for the beat, and the turn reads on by itself. No key
+   * moves it - there is nothing on it to read.
+   */
+  private watchQuietly(event: BattleEvent): void {
+    this.presentCombatEvent(event);
+    this.advanceStatusLabel(event);
+    if (event.type === 'gear-heal') {
+      this.liftGearPicture(slotRef(event.user, event.slot ?? 0));
+    }
+    if (event.type === 'stat-stage-changed') {
+      const sprite = this.spriteFor(slotRef(event.user, event.slot ?? 0));
+      sprite?.setTintFill(0xffffff);
+      this.time.delayedCall(QUIET_FLASH_MS, () => sprite?.clearTint());
+    }
+    this.dialog.showProgress('');
+    this.combatLinesShown += 1;
+    const line = this.combatLinesShown;
+    this.time.delayedCall(event.type === 'used-move' ? LUNGE_LANDS_MS : QUIET_BEAT_MS, () => {
+      if (this.combatLinesShown === line && this.isPresentingCombatEvents) {
+        this.onMessagesComplete();
+      }
+    });
+  }
+
+  /**
+   * The held gear's picture lifts off the plate as it heals, beside the gear's
+   * own name where the plate shows one, and past the bar's end where it does not.
+   */
+  private liftGearPicture(ref: SlotRef): void {
+    const plate = this.plateFor(ref);
+    const itemId = unitAt(this.state, ref)?.pokemon.heldItemId;
+    if (!plate || !itemId) {
+      return;
+    }
+    const gear = plate.gearText;
+    const beside = ICON_SIZE / 2 + 2;
+    const seat = gear
+      ? {
+          x: gear.originX === 0 ? gear.x + gear.width + beside : gear.x - gear.width - beside,
+          y: gear.y + gear.height / 2,
+        }
+      : { x: plate.barX + plate.barWidth + beside, y: plate.barY };
+    const icon = this.add.image(Math.round(seat.x), Math.round(seat.y), iconTextureKey(itemIconName(itemId)));
+    plate.container.add(icon);
+    this.tweens.add({
+      targets: icon,
+      alpha: { from: 1, to: 0 },
+      y: icon.y - 6,
+      duration: QUIET_BEAT_MS,
+      ease: 'Stepped',
+      easeParams: [4],
+      onComplete: () => icon.destroy(),
+    });
   }
 
   /**
@@ -5911,6 +6220,7 @@ export class BattleScene extends Phaser.Scene {
         this.runSession?.manager.registerTrainerDefeat();
       }
       this.settleGuard();
+      this.noteFirstCatchFight();
       this.persistActivePokemonHp();
       // Typed as the whole carriage, so a field the world packed and this
       // scene forgot to hand back is a compile error rather than a raid that
@@ -5933,6 +6243,8 @@ export class BattleScene extends Phaser.Scene {
           this.trainer && this.state.outcome === 'victory' && this.hunterBattle && this.hunterState
             ? { ...this.hunterState, defeated: true }
             : this.hunterState,
+        rivalAceShown: this.rivalAceShown,
+        packedCatch: this.packedCatch,
       };
       this.scene.start('world', carriage);
     }
@@ -6045,14 +6357,6 @@ export class BattleScene extends Phaser.Scene {
       durationMs: snapshot.durationMs,
       // A thing found for a favour that is done is nobody's errand (`favoursInHand`).
       favoursInHand: favoursInHand(new SaveManager().load()?.raidProgress),
-      // The world hands its seen-prize list through the carriage like every
-      // other per-raid fact, so a raid lost in a fight says the same thing a
-      // raid lost to the clock does.
-      leftBehind: prizesLeftBehind(
-        this.runSession?.plan?.loot ?? {},
-        this.seenPrizeIds,
-        this.collectedLootIds,
-      ),
       lost: { pokemon: result.lostPokemon, items: wipe.destroyedItems },
       // What of it waits where the fight was, one raid: the haul this raid wrote.
       ...(lostHaul && !settledElsewhere ? { waiting: { pokemon: caughtAndLost, items: lostHaul.items } } : {}),
@@ -6063,14 +6367,10 @@ export class BattleScene extends Phaser.Scene {
         this.defeatedTrainerIds,
         this.runSession?.plan?.defeatedBosses ?? [],
       ),
-      // The one that was out when the party ran out. The result screen's defeat
-      // sequence names it, and it cannot be recovered afterwards: by then every
-      // member of the party is at 0 HP and indistinguishable from every other.
-      lastStand: this.lastToFall(),
-      // Whether anybody was there to go through the bag: a wild Pokemon is not.
-      lostTo: this.trainer || this.hunterBattle ? 'trainer' : 'wild',
       // The one thing the other side did that beat you, read off this fight's own lines.
       beatenBy: this.whatBeatThePlayer() ?? undefined,
+      // Who was out on the other side as the last of the team fell: the card stands it over that line.
+      foe: this.state.enemy.pokemon,
       // A wipe restocks the kit but revives nobody, so whether the lab will
       // let this player out again is read off the save just written - and
       // Oak's free revive while Joy's is under the cloud (`fitToRaidOnceHome`).

@@ -114,7 +114,7 @@ try {
     await wait(5000);
   }
   console.log(`     lost ${fought ? 'in a fight' : 'to the clock'}`);
-  // A defeat holds each of its beats for a key.
+  // A press or two through the last of the fight's lines; the card itself takes none.
   for (let i = 0; i < 40 && !(await page.evaluate(resultUp)); i += 1) {
     await press('Space');
     await wait(500);

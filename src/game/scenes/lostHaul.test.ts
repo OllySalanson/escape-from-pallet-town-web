@@ -45,6 +45,11 @@ function raid(haul: LostHaul, mapId = 'greystone-vale', bag = new Bag()) {
     currentMap: { id: mapId },
     // Next door to where they fell, as a bag finds the nearest tile it can lie on.
     bagRestingTile: (tile: { x: number; y: number }) => ({ x: tile.x + 1, y: tile.y }),
+    // No guard on the ground, open ground everywhere, and a bag may lie anywhere.
+    guardsHere: () => [],
+    guardGroundBlocked: () => false,
+    isBlocked: () => false,
+    boulderMayRest: () => true,
     bag,
     party: new PokemonParty([new Pokemon(CHARMANDER, 6)]),
     caughtPokemonStash: [],
@@ -75,6 +80,19 @@ describe('the last raid’s things, on the map', () => {
     const laid = bags[LOST_HAUL_BAG_ID];
     call('layLostHaul');
     expect(bags[LOST_HAUL_BAG_ID]).toBe(laid);
+  });
+
+  it('lie out of the reach of a guard they fell beside, never where its charge caught them (the mid-game look, 9 Dec 2026)', () => {
+    const { scene, session, call } = raid(haulWith());
+    // A DODUO on the tile right of where they fell: the tile the bag would
+    // have come to rest on, next door, is the DODUO's own.
+    const doduo = { id: 'vale/pokemon-1', position: { x: FELL.x + 1, y: FELL.y }, species: 'doduo', level: 9, guards: { poiId: 'vale/landmark-1', key: 'vale/apple-cart', name: 'Apple Cart' } };
+    scene.guardsHere = () => [doduo];
+    call('layLostHaul');
+    const at = (session.trainerBags as Record<string, { position: { x: number; y: number } }>)[LOST_HAUL_BAG_ID].position;
+    // Out of the three by three round it, on the player's side, a step from where they fell.
+    expect(Math.max(Math.abs(at.x - doduo.position.x), Math.abs(at.y - doduo.position.y))).toBeGreaterThan(1);
+    expect(at).toEqual({ x: FELL.x - 1, y: FELL.y });
   });
 
   it('lie nowhere on another map', () => {

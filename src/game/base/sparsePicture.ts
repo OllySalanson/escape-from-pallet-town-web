@@ -44,15 +44,16 @@ function hasInk(data: Uint8ClampedArray, width: number, left: number, top: numbe
 /** Each texture is read once: a restarted scene stands the same squares up again. */
 const cellsOfTexture = new WeakMap<Phaser.Textures.Texture, readonly GridPosition[]>();
 
-function cellsOf(texture: Phaser.Textures.Texture): readonly GridPosition[] {
+function cellsOf(texture: Phaser.Textures.Texture, inked?: readonly GridPosition[]): readonly GridPosition[] {
   const known = cellsOfTexture.get(texture);
   if (known) {
     return known;
   }
-  const canvas = texture.getSourceImage() as HTMLCanvasElement;
-  const { width, height } = canvas;
-  const ink = canvas.getContext('2d')?.getImageData(0, 0, width, height).data;
-  const cells = ink ? inkedCells(ink, width, height) : [];
+  const source = texture.getSourceImage() as HTMLCanvasElement | HTMLImageElement;
+  const { width, height } = source;
+  // A picture loaded from a file has no canvas to read, so its squares come with it.
+  const ink = inked ? undefined : (source as HTMLCanvasElement).getContext?.('2d')?.getImageData(0, 0, width, height).data;
+  const cells = inked ?? (ink ? inkedCells(ink, width, height) : []);
   for (const { x, y } of cells) {
     texture.add(frameName({ x, y }), 0, x, y, Math.min(SPARSE_CELL, width - x), Math.min(SPARSE_CELL, height - y));
   }
@@ -62,16 +63,21 @@ function cellsOf(texture: Phaser.Textures.Texture): readonly GridPosition[] {
 
 const frameName = (cell: GridPosition): string => `sparse:${cell.x},${cell.y}`;
 
-/** A painted canvas texture, drawn at its top-left corner as only the squares of it that hold anything. */
+/**
+ * A picture, drawn at its top-left corner as only the squares of it that hold
+ * anything: read off a painted canvas, or handed in as `inked` for a picture
+ * loaded from a file (`arenaStillArt.ts`).
+ */
 export function addSparsePicture(
   scene: Phaser.Scene,
   texture: string,
   x: number,
   y: number,
   depth: number,
+  inked?: readonly GridPosition[],
 ): Phaser.GameObjects.Blitter {
   const blitter = scene.add.blitter(x, y, texture).setDepth(depth);
-  for (const cell of cellsOf(scene.textures.get(texture))) {
+  for (const cell of cellsOf(scene.textures.get(texture), inked)) {
     blitter.create(cell.x, cell.y, frameName(cell));
   }
   return blitter;

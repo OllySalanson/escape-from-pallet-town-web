@@ -1,91 +1,236 @@
 import { describe, expect, it } from 'vitest';
-import { chevronTowards, runnerChevrons } from './wayMark';
+import { edgeArrowScale, runnerArrows, wayMarkAt, wayMarkAtZoom, whereTheWalkLeaves } from './wayMark';
 
 const VIEW = { left: 100, top: 200, width: 400, height: 256 };
+/** The edge arrow's half, along the edge and out from it, and how far in from the edge it stands. */
+const HALF = { long: 5, short: 3 };
+const EDGE_CLEAR = 16;
+/** The ground it keeps between itself and whatever it slid off. */
+const GAP = 4;
 
-describe('the way shown to a first raid', () => {
-  it('stands over what it points at while that is on the screen, pointing down at it', () => {
-    const at = chevronTowards({ x: 300, y: 320 }, VIEW, { x: 300, y: 330 }, 0);
-    expect(at.angle).toBe(180);
-    expect(at.x).toBe(200);
-    expect(at.y).toBeLessThan(120);
+describe('the way shown in the harbour', () => {
+  it("lies on the spot's own tile while that is on the screen, pointing the way to face there", () => {
+    for (const [face, angle] of [
+      ['up', 0],
+      ['right', 90],
+      ['down', 180],
+      ['left', 270],
+    ] as const) {
+      const at = wayMarkAt({ x: 312, y: 328 }, face, VIEW, { x: 300, y: 360 }, 0);
+      expect(at).toEqual({ on: 'floor', x: 312, y: 328, angle, shown: true });
+    }
+  });
+
+  it('blinks as an exit mat does, and holds still for anybody who asked for less movement', () => {
+    const shown = new Set<boolean>();
+    for (let ms = 0; ms < 2100; ms += 50) {
+      const at = wayMarkAt({ x: 312, y: 328 }, 'left', VIEW, { x: 300, y: 360 }, ms);
+      shown.add(at.on === 'floor' && at.shown);
+    }
+    expect([...shown].sort()).toEqual([false, true]);
+    for (let ms = 0; ms < 2100; ms += 50) {
+      expect(wayMarkAt({ x: 312, y: 328 }, 'left', VIEW, { x: 300, y: 360 }, ms, [], true)).toMatchObject({ on: 'floor', shown: true });
+    }
+  });
+
+  it('is never on a keeper nor their thought: it is on the floor, wherever they stand (the mid-game look, 9 Dec 2026)', () => {
+    // The READER on THE GREEN, spoken to from the tile on her right, her book over her head.
+    const spot = { x: 312, y: 328 };
+    const reader = { left: 288, top: 314, width: 16, height: 23 };
+    const thought = { left: 291, top: 289, width: 20, height: 25 };
+    expect(wayMarkAt(spot, 'left', VIEW, { x: 312, y: 344 }, 0, [reader, thought])).toEqual({ on: 'floor', x: 312, y: 328, angle: 270, shown: true });
+  });
+
+  it('is the edge arrow while any of the floor arrow would be off the screen', () => {
+    // Two pixels in from the bottom edge: the arrow would be cut by it.
+    expect(wayMarkAt({ x: 300, y: VIEW.top + VIEW.height - 2 }, 'up', VIEW, { x: 300, y: 320 }, 0).on).toBe('edge');
+    expect(wayMarkAt({ x: 300, y: VIEW.top + VIEW.height - 8 }, 'up', VIEW, { x: 300, y: 320 }, 0).on).toBe('floor');
   });
 
   it('stands at the edge of the screen pointing at it when it is off the screen', () => {
-    const west = chevronTowards({ x: 0, y: 320 }, VIEW, { x: 300, y: 320 }, 0);
-    expect(west.angle).toBe(270);
+    const west = wayMarkAt({ x: 0, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0);
+    expect(west).toMatchObject({ on: 'edge', angle: 270 });
     expect(west.x).toBeLessThan(40);
-    const east = chevronTowards({ x: 900, y: 320 }, VIEW, { x: 300, y: 320 }, 0);
-    expect(east.angle).toBe(90);
+    const east = wayMarkAt({ x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0);
+    expect(east).toMatchObject({ on: 'edge', angle: 90 });
     expect(east.x).toBeGreaterThan(VIEW.width - 40);
+    expect(wayMarkAt({ x: 300, y: 0 }, 'down', VIEW, { x: 300, y: 320 }, 0)).toMatchObject({ on: 'edge', angle: 0 });
+    expect(wayMarkAt({ x: 300, y: 9000 }, 'down', VIEW, { x: 300, y: 320 }, 0)).toMatchObject({ on: 'edge', angle: 180 });
+  });
+
+  it("stands at the screen's own edge, beside the player where they are drawn, in a room drawn twice over", () => {
+    // A view of 200 by 128 of the world's pixels fills a screen of 400 by 256.
+    const half = { left: 100, top: 200, width: 200, height: 128 };
+    const east = wayMarkAtZoom(2, { x: 900, y: 260 }, 'up', half, { x: 150, y: 260 }, 0);
+    expect(east).toMatchObject({ on: 'edge', angle: 90, y: 120 });
+    expect(east.x).toBeGreaterThan(400 - 40);
+    // On the floor, it is in the world's pixels, as it always was.
+    expect(wayMarkAtZoom(2, { x: 200, y: 260 }, 'up', half, { x: 150, y: 260 }, 0)).toMatchObject({ on: 'floor', x: 200, y: 260 });
+    // And once over, what it always said.
+    expect(wayMarkAtZoom(1, { x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0)).toEqual(wayMarkAt({ x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0));
+  });
+
+  it('is drawn twice over at the edge of a room drawn twice over, and once over anywhere else', () => {
+    // The launch rounds, 11 Dec 2026: nine pixels wide on a phone's 390, the
+    // one thing saying where to go was a quarter of the player's size.
+    const half = { left: 100, top: 200, width: 200, height: 128 };
+    expect(wayMarkAtZoom(2, { x: 900, y: 260 }, 'up', half, { x: 150, y: 260 }, 0)).toMatchObject({ on: 'edge', scale: 2 });
+    expect(wayMarkAtZoom(1, { x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0)).toMatchObject({ on: 'edge', scale: 1 });
+    expect(wayMarkAt({ x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0)).toMatchObject({ on: 'edge', scale: 1 });
+    expect(edgeArrowScale(0.5)).toBe(1);
+    expect(edgeArrowScale(2)).toBe(2);
+  });
+
+  it('keeps the bigger arrow as clear of a caption as the small one, and whole on the screen', () => {
+    const half = { left: 100, top: 200, width: 200, height: 128 };
+    // A caption at the right edge of the screen at the player's height, in the world's pixels.
+    const caption = { left: 280, top: 254, width: 20, height: 12 };
+    for (const ms of [0, 260]) {
+      const at = wayMarkAtZoom(2, { x: 900, y: 260 }, 'up', half, { x: 150, y: 260 }, ms, [caption]);
+      expect(at.on).toBe('edge');
+      // The caption on the screen: 108 to 132 down it. Twice over, the arrow is 10 either way along the edge.
+      const clearAbove = at.y + 10 <= (caption.top - half.top) * 2;
+      const clearBelow = at.y - 10 >= (caption.top + caption.height - half.top) * 2;
+      expect(clearAbove || clearBelow).toBe(true);
+      // Six pixels out from where it stands, and its hop, and still on the screen.
+      expect(at.x + 6).toBeLessThanOrEqual(400);
+    }
+  });
+
+  describe('with the walk to the spot known', () => {
+    // FOSSIL AVENUE, the launch rounds, 11 Dec 2026: the spot is a long way
+    // east and a little south, and the only way to it is down the carpet first.
+    const player = { x: 300, y: 320 };
+    const spot = { x: 900, y: 420 };
+    const down = Array.from({ length: 12 }, (_, step) => ({ x: 18, y: 20 + step }));
+    const walk = [...down, ...Array.from({ length: 38 }, (_, step) => ({ x: 19 + step, y: 31 }))];
+
+    it('finds where the walk leaves the screen: the middle of its first tile off it', () => {
+      // The view's foot is at 456: row 28's middle is on it, and row 29's at 472 is off.
+      expect(whereTheWalkLeaves(walk, VIEW, 16)).toEqual({ x: 18 * 16 + 8, y: 29 * 16 + 8 });
+      // A walk that never leaves it has nowhere to stand the arrow.
+      expect(whereTheWalkLeaves(down.slice(0, 5), VIEW, 16)).toBeNull();
+      expect(whereTheWalkLeaves([], VIEW, 16)).toBeNull();
+    });
+
+    it('stands where the walk leaves the screen and points out of it, not at the spot through a wall', () => {
+      // As the crow flies the spot is east, at the player's height.
+      expect(wayMarkAt(spot, 'up', VIEW, player, 0)).toMatchObject({ on: 'edge', angle: 90, y: player.y - VIEW.top });
+      // The walk goes off the foot of the screen, in the carpet's column.
+      const leaves = whereTheWalkLeaves(walk, VIEW, 16);
+      const at = wayMarkAt(spot, 'up', VIEW, player, 0, [], false, 1, leaves);
+      expect(at).toMatchObject({ on: 'edge', angle: 180, x: 18 * 16 + 8 - VIEW.left });
+      expect(at.y).toBeGreaterThan(VIEW.height - 40);
+    });
+
+    it('moves to the side the walk turns out of, at the height it leaves by', () => {
+      // Further down the carpet the walk's first tile off the screen is east, on the street's row.
+      const lower = { ...VIEW, top: VIEW.top + 176 };
+      const leaves = whereTheWalkLeaves(walk.slice(11), lower, 16);
+      // The view's right edge is at 500: column 31's middle, at 504, is the first past it.
+      expect(leaves).toEqual({ x: 31 * 16 + 8, y: 31 * 16 + 8 });
+      const at = wayMarkAt(spot, 'up', lower, { x: 296, y: 496 }, 0, [], false, 1, leaves);
+      expect(at).toMatchObject({ on: 'edge', angle: 90, y: 31 * 16 + 8 - lower.top });
+      expect(at.x).toBeGreaterThan(VIEW.width - 40);
+    });
+
+    it('is the floor arrow once the spot is on the screen, whatever the walk', () => {
+      expect(wayMarkAt({ x: 312, y: 328 }, 'left', VIEW, player, 0, [], false, 1, { x: 9000, y: 9000 })).toMatchObject({ on: 'floor', x: 312, y: 328 });
+    });
+
+    it('stands at the same place on a screen drawn twice over', () => {
+      const half = { left: 100, top: 200, width: 200, height: 128 };
+      // Off the foot of the half-sized view, at x 150 of the world: 100 across a screen of 400.
+      const at = wayMarkAtZoom(2, { x: 900, y: 260 }, 'up', half, { x: 150, y: 260 }, 0, [], false, { x: 150, y: 340 });
+      expect(at).toMatchObject({ on: 'edge', angle: 180, x: 100, scale: 2 });
+    });
   });
 
   it('slides along the edge off a sign it would stand over, and stays put with none there (playtest 51, finding 12)', () => {
-    const plain = chevronTowards({ x: 0, y: 320 }, VIEW, { x: 300, y: 320 }, 0);
+    const plain = wayMarkAt({ x: 0, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0);
     // THE DIG's sign, at the left edge of the screen at the player's height.
     const sign = { left: VIEW.left + 4, top: 300, width: 32, height: 32 };
-    const clear = chevronTowards({ x: 0, y: 320 }, VIEW, { x: 300, y: 320 }, 0, [sign]);
+    const clear = wayMarkAt({ x: 0, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0, [sign]);
     expect(clear.angle).toBe(plain.angle);
     expect(clear.x).toBe(plain.x);
     const top = clear.y + VIEW.top;
-    expect(top + 11 <= sign.top || top - 11 >= sign.top + sign.height).toBe(true);
+    expect(top + HALF.long + GAP <= sign.top || top - HALF.long - GAP >= sign.top + sign.height).toBe(true);
     expect(clear.y).toBeGreaterThanOrEqual(0);
     expect(clear.y).toBeLessThanOrEqual(VIEW.height);
     // A sign somewhere else on the screen moves nothing.
-    expect(chevronTowards({ x: 0, y: 320 }, VIEW, { x: 300, y: 320 }, 0, [{ ...sign, left: VIEW.left + 200 }])).toEqual(plain);
+    expect(wayMarkAt({ x: 0, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0, [{ ...sign, left: VIEW.left + 200 }])).toEqual(plain);
   });
 
   it('slides along the edge off a caption seated there, so it never stands on its first letter', () => {
     // THE WAREHOUSES' caption as the harbour seated it: against the left edge
     // of the screen at the player's height, most of the way to the player.
-    const caption = { left: VIEW.left + 18, top: 306, width: 176, height: 33 };
+    const caption = { left: VIEW.left + 10, top: 306, width: 176, height: 33 };
     for (let ms = 0; ms < 2000; ms += 37) {
-      const at = chevronTowards({ x: 0, y: 320 }, VIEW, { x: 300, y: 320 }, ms, [caption]);
+      const at = wayMarkAt({ x: 0, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, ms, [caption]);
       const top = at.y + VIEW.top;
       expect(at.angle).toBe(270);
-      expect(top + 11 <= caption.top || top - 11 >= caption.top + caption.height, `${ms}ms: at ${top}`).toBe(true);
+      expect(top + HALF.long + GAP <= caption.top || top - HALF.long - GAP >= caption.top + caption.height, `${ms}ms: at ${top}`).toBe(true);
       // Still beside the player's row: a caption's height away, not across the screen.
-      expect(Math.abs(top - 320)).toBeLessThanOrEqual(caption.height + 11);
+      expect(Math.abs(top - 320)).toBeLessThanOrEqual(caption.height + HALF.long + GAP);
     }
   });
 
-  it('does not hop along the edge and back with its bob, beside a caption it only just reaches', () => {
-    // Two pixels past where it rests: covered at the top of the bob and clear at the bottom.
-    const caption = { left: VIEW.left + 22 + 8 + 1, top: 306, width: 176, height: 33 };
+  it('does not slide along the edge and back with its hop, beside a caption it only just reaches', () => {
+    // Where its edge reaches at the top of its hop and not at the bottom.
+    const caption = { left: VIEW.left + EDGE_CLEAR + HALF.short + GAP, top: 306, width: 176, height: 33 };
     const heights = new Set<number>();
     const across = new Set<number>();
     for (let ms = 0; ms < 2000; ms += 17) {
-      const at = chevronTowards({ x: 0, y: 320 }, VIEW, { x: 300, y: 320 }, ms, [caption]);
+      const at = wayMarkAt({ x: 0, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, ms, [caption]);
       heights.add(at.y);
       across.add(at.x);
     }
     expect(heights.size).toBe(1);
-    // And it still bobs.
+    // And it still hops.
     expect(across.size).toBeGreaterThan(1);
+  });
+
+  it('keeps a few pixels of ground between itself and a plate it slid off, never touching its outline', () => {
+    // The keys line, as it stands at the foot of the screen under the player's column.
+    const plate = { left: VIEW.left + 150, top: VIEW.top + VIEW.height - 24, width: 120, height: 18 };
+    for (let ms = 0; ms < 2000; ms += 37) {
+      const at = wayMarkAt({ x: 300, y: 9000 }, 'down', VIEW, { x: 300, y: 320 }, ms, [plate]);
+      const left = at.x + VIEW.left;
+      expect(left + HALF.long + GAP <= plate.left || left - HALF.long - GAP >= plate.left + plate.width, `${ms}ms: at ${left}`).toBe(true);
+    }
   });
 
   it('is always whole pixels and on the screen', () => {
     for (let ms = 0; ms < 2000; ms += 37) {
-      const at = chevronTowards({ x: 0, y: 9000 }, VIEW, { x: 300, y: 320 }, ms);
+      const at = wayMarkAt({ x: 0, y: 9000 }, 'up', VIEW, { x: 300, y: 320 }, ms);
       expect(Number.isInteger(at.x) && Number.isInteger(at.y)).toBe(true);
       expect(at.x).toBeGreaterThanOrEqual(0);
       expect(at.y).toBeLessThanOrEqual(VIEW.height);
     }
   });
+});
 
-  it('runs up the runner ahead of the player, to the rail and no further', () => {
-    const rows = runnerChevrons(500, 1000, 850);
-    expect(rows.length).toBeGreaterThan(0);
-    for (const y of rows) {
-      expect(y).toBeLessThan(1000);
-      expect(y).toBeGreaterThanOrEqual(850);
-    }
-    // Later, the same ones are further up.
-    const later = runnerChevrons(510, 1000, 850);
-    expect(later[0]).toBeLessThan(rows[0]);
+describe('the way up the runner to the rail', () => {
+  it('lies on every other tile from the rail to the one ahead of the player, and no further', () => {
+    expect(runnerArrows(500, 1000, 840).map(({ y }) => y)).toEqual([840, 872, 904, 936, 968]);
+    // Painted on the floor: walking up takes the ones behind away and moves none of the rest.
+    expect(runnerArrows(500, 936, 840).map(({ y }) => y)).toEqual([840, 872, 904]);
+  });
+
+  it('has a light running up it to the rail, the rest unlit but never gone', () => {
+    const litAt = [0, 160, 320, 480].map((ms) =>
+      runnerArrows(ms, 1000, 840)
+        .filter(({ lit }) => lit)
+        .map(({ y }) => y),
+    );
+    // Each beat the light is on the arrow a step nearer the rail than the last.
+    expect(litAt).toEqual([[840, 968], [936], [904], [872]]);
+    // Every arrow is there whether or not the light is on it.
+    expect(runnerArrows(160, 1000, 840)).toHaveLength(5);
   });
 
   it('holds still for anybody who asked for less movement', () => {
-    expect(runnerChevrons(500, 1000, 850, true)).toEqual(runnerChevrons(9000, 1000, 850, true));
+    expect(runnerArrows(500, 1000, 840, true)).toEqual(runnerArrows(9000, 1000, 840, true));
+    expect(runnerArrows(500, 1000, 840, true).every(({ lit }) => lit)).toBe(true);
   });
 });

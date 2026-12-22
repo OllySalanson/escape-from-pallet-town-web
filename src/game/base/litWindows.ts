@@ -7,7 +7,9 @@
  * Bolthole's window boxes far too small - so nobody has to say where any
  * building's windows are, and a building swapped for another lights its own.
  * A window's glints break its glass into pieces a pixel apart; those are one
- * window. What lights is everything inside a window's box but its frame.
+ * pane. Panes too narrow to be windows alone, side by side with a bar between
+ * each (the terraced houses' three-pane window), are one window of several.
+ * What lights is everything inside a window's panes but their frame.
  *
  * Pure: handed RGBA pixels, it answers in pixels. `harbourNight.ts` draws it.
  */
@@ -19,6 +21,20 @@ export interface PixelBox {
   readonly height: number;
 }
 
+/**
+ * A window: the box round its glass, which its glow is laid round, and, for a
+ * window of several panes, each pane's own box, so the bars between them stay
+ * dark when it lights.
+ */
+export interface WindowBox extends PixelBox {
+  readonly panes?: readonly PixelBox[];
+}
+
+/** What of a window lights: each of its panes, or the whole of a window of one. */
+export function windowPanes(window: WindowBox): readonly PixelBox[] {
+  return window.panes ?? [window];
+}
+
 /** FireRed's window glass: a pale blue, bluer than it is green. */
 export function isGlass(r: number, g: number, b: number): boolean {
   return b >= 180 && b - r >= 50 && g >= 120 && g < b;
@@ -28,7 +44,7 @@ export function isGlass(r: number, g: number, b: number): boolean {
 const WINDOW = { minGlass: 20, minWidth: 5, minHeight: 4, maxWidth: 16, maxHeight: 14 } as const;
 
 /** Every window in a picture of a building, as the box round its glass. */
-export function findWindows(pixels: ArrayLike<number>, width: number, height: number): PixelBox[] {
+export function findWindows(pixels: ArrayLike<number>, width: number, height: number): WindowBox[] {
   const seen = new Uint8Array(width * height);
   const glassAt = (x: number, y: number): boolean => {
     const i = (y * width + x) * 4;
@@ -61,34 +77,38 @@ export function findWindows(pixels: ArrayLike<number>, width: number, height: nu
       pieces.push({ box, glass });
     }
   }
-  // Glints split one pane into pieces: anything within a pixel of another is one window.
-  let merged = true;
-  while (merged) {
-    merged = false;
-    for (let i = 0; i < pieces.length && !merged; i += 1) {
-      for (let j = i + 1; j < pieces.length && !merged; j += 1) {
-        const a = pieces[i].box;
-        const b = pieces[j].box;
-        if (a.left <= b.right + 2 && b.left <= a.right + 2 && a.top <= b.bottom + 2 && b.top <= a.bottom + 2) {
-          pieces[i] = {
-            box: {
-              left: Math.min(a.left, b.left),
-              top: Math.min(a.top, b.top),
-              right: Math.max(a.right, b.right),
-              bottom: Math.max(a.bottom, b.bottom),
-            },
-            glass: pieces[i].glass + pieces[j].glass,
-          };
-          pieces.splice(j, 1);
-          merged = true;
-        }
-      }
-    }
-  }
-  return pieces
-    .map(({ box, glass }) => ({
-      glass,
-      box: { x: box.left, y: box.top, width: box.right - box.left + 1, height: box.bottom - box.top + 1 },
+  // Glints split one pane into pieces: a piece within a pixel of another is
+  // the same pane. Measured between the pieces as found, never the box round
+  // what has been joined so far: a box that grows reaches pieces none of its
+  // own are near (the terraced house's door and the pale step under it took
+  // in the first pane of its window).
+  type Box = (typeof pieces)[number]['box'];
+  const panes = joined(
+    pieces,
+    (a, b) => a.box.left <= b.box.right + 2 && b.box.left <= a.box.right + 2 && a.box.top <= b.box.bottom + 2 && b.box.top <= a.box.bottom + 2,
+  ).map((group) => ({ box: around(group.map((piece) => piece.box)), glass: group.reduce((sum, piece) => sum + piece.glass, 0) }));
+  // A row of panes too narrow to be windows alone, upright and on the same
+  // rows, with a bar up to two pixels wide between each, is one window:
+  // FireRed's three-pane window, on the terraced houses and THE BOUTIQUE. A
+  // row of flowers is never taller than it is wide, and a pair of glass
+  // doors, each a window's width, stay two.
+  const narrow = (box: Box): boolean => box.bottom - box.top > box.right - box.left && box.right - box.left + 1 < WINDOW.minWidth;
+  const windows = joined(
+    panes,
+    (a, b) =>
+      a.box.top === b.box.top &&
+      a.box.bottom === b.box.bottom &&
+      narrow(a.box) &&
+      narrow(b.box) &&
+      a.box.left <= b.box.right + 3 &&
+      b.box.left <= a.box.right + 3,
+  );
+  const asPixels = (box: Box): PixelBox => ({ x: box.left, y: box.top, width: box.right - box.left + 1, height: box.bottom - box.top + 1 });
+  return windows
+    .map((group) => ({
+      glass: group.reduce((sum, pane) => sum + pane.glass, 0),
+      box: asPixels(around(group.map((pane) => pane.box))),
+      panes: group.length > 1 ? [...group].sort((a, b) => a.box.left - b.box.left).map((pane) => asPixels(pane.box)) : undefined,
     }))
     .filter(
       ({ glass, box }) =>
@@ -98,7 +118,40 @@ export function findWindows(pixels: ArrayLike<number>, width: number, height: nu
         box.width <= WINDOW.maxWidth &&
         box.height <= WINDOW.maxHeight,
     )
-    .map(({ box }) => box);
+    .map(({ box, panes: each }) => (each ? { ...box, panes: each } : box));
+}
+
+/** The things in `items` joined into groups, where `near` joins two directly and anything joined to either is in their group. */
+function joined<T>(items: readonly T[], near: (a: T, b: T) => boolean): T[][] {
+  const joinedTo = items.map((_, index) => index);
+  const groupOf = (index: number): number => (joinedTo[index] === index ? index : (joinedTo[index] = groupOf(joinedTo[index])));
+  for (let i = 0; i < items.length; i += 1) {
+    for (let j = i + 1; j < items.length; j += 1) {
+      if (near(items[i], items[j])) joinedTo[groupOf(j)] = groupOf(i);
+    }
+  }
+  const groups = new Map<number, T[]>();
+  items.forEach((item, index) => {
+    const group = groups.get(groupOf(index)) ?? [];
+    group.push(item);
+    groups.set(groupOf(index), group);
+  });
+  return [...groups.values()];
+}
+
+/** The box round several boxes. */
+function around(boxes: readonly { left: number; top: number; right: number; bottom: number }[]): {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+} {
+  return {
+    left: Math.min(...boxes.map((box) => box.left)),
+    top: Math.min(...boxes.map((box) => box.top)),
+    right: Math.max(...boxes.map((box) => box.right)),
+    bottom: Math.max(...boxes.map((box) => box.bottom)),
+  };
 }
 
 /** The pixels inside a window that are glass or glint rather than frame. */

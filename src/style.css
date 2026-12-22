@@ -8,16 +8,18 @@
   font-display: block;
 }
 
-/* Orange Kid has no Pokedollar sign, so the game draws one on its grid and joins
-   it to the same family for that one character: the browser takes the sign from
+/* Orange Kid has no Pokedollar sign, nor the female and male signs NIDORAN♀ and
+   NIDORAN♂ are named with, so the game draws them on its grid and joins them to
+   the same family for those characters alone: the browser takes the signs from
    here and everything else from the face above, in the DOM and in a canvas
-   alike. `scripts/draw-pokedollar-glyph.mjs` draws it; `formatMoney` prints it.
+   alike. `scripts/draw-orange-kid-signs.mjs` draws them; `formatMoney` prints
+   the Pokedollar.
    Root-absolute, because the dev server serves a public file as it is named and
    the build prefixes the base - a relative url resolves against /src/ in dev. */
 @font-face {
   font-family: 'Orange Kid';
-  src: url('/assets/battle/pokedollar.ttf') format('truetype');
-  unicode-range: U+20BD;
+  src: url('/assets/battle/orange-kid-signs.ttf') format('truetype');
+  unicode-range: U+20BD, U+2640, U+2642;
   font-display: block;
 }
 
@@ -149,10 +151,11 @@ body {
    and the portal - the pit seen whole - has the rest (`HubScene.dockPanel`). */
 #screens .arena-panel.is-rim[data-rim-side] {
   left: auto;
-  /* Under SETTINGS and HELP where they stand over the game's corner
-     (`cornerReserve.ts`): the card has no title bar to cover them with, and
-     at 1024x768 they stuck out over its top edge. */
-  top: max(calc(var(--u) * var(--corner-taken, 0)), var(--game-inset-top, 0px));
+  /* Under SETTINGS and HELP where they stand over the game's corner, a game
+     pixel clear (`cornerInsetTop`, in the layer's own CSS pixels): the card
+     has no title bar to cover them with, and at 1024x768 they stuck out over
+     its top edge. */
+  top: max(var(--corner-inset-top, 0px), var(--game-inset-top, 0px));
   /* ...and inside the game's box round the touch pad, where the layer is taller
      than the game (`gameInset`). */
   right: var(--game-inset-right, 0px);
@@ -399,6 +402,75 @@ body {
     transform: scale(1.3);
   }
 }
+/* The loss card's flights (`.loss-flight`): over to THE CHEST on the left,
+   over to the bag where they fell on the right with a bounce as it lands, or
+   down out of the pack, losing its colour as it goes. */
+@keyframes loss-home {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(var(--flight) * -1));
+  }
+}
+@keyframes loss-waits {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  80% {
+    opacity: 1;
+    transform: translateX(var(--flight));
+  }
+  90% {
+    opacity: 1;
+    transform: translate(var(--flight), calc(var(--u) * -4));
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(var(--flight));
+  }
+}
+@keyframes loss-gone {
+  0% {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+  40% {
+    opacity: 1;
+    filter: grayscale(1);
+    transform: translateY(calc(var(--u) * -6));
+  }
+  100% {
+    opacity: 0;
+    filter: grayscale(1);
+    transform: translateY(calc(var(--u) * 30));
+  }
+}
+@keyframes loss-pack-greys {
+  to {
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+}
+/* The bag where they fell catches the light now and then, as a find in the raid does. */
+@keyframes loss-glint {
+  0% {
+    filter: none;
+  }
+  80% {
+    filter: brightness(1.6);
+  }
+  90% {
+    filter: none;
+  }
+}
 /* A thing arriving in its square as it lands in the chest. */
 @keyframes moment-in {
   0% {
@@ -487,6 +559,16 @@ body {
 #screens .arena-panel.is-rim[data-rim-side][data-room='tight'] {
   bottom: max(calc(var(--u) * 12), var(--game-inset-bottom, 0px));
 }
+/* A narrow card's keys go only under the pad, which has buttons of its own for
+   them. Played by keyboard they stay, at the right of the help line's first line
+   as on a wide card: a laptop whose browser leaves it under 720 pixels of height
+   draws the game at 2x, where the card is always narrow. Without them the card
+   never said ENTER JUMP IN: its arrows choose a landing and SPACE on a row is a
+   bump, so a newcomer pressing SPACE 120 times at 1366x643 never jumped in (the
+   laptop look, 10 Dec 2026). */
+body.touch-play #screens .arena-panel.is-rim[data-rim-narrow] .rim-keys {
+  display: none;
+}
 /* A phone held sideways has the game's height only, and the card down its
    side was still taller than that with the sentence under it: folded, the
    sentence is behind DETAILS with the tiles (the visual hunt, 6 Dec 2026). */
@@ -534,8 +616,12 @@ body.touch-play #screens .arena-panel.is-rim[data-rim-side][data-rim-folded] .ri
    the game keeps its pattern, undimmed, with any menu up (the captain, 28 Nov
    2026); round the touch pad it is the pad's own surround that stays. Only a
    screen meant to be seen beside the game - a side column, the hall's panels -
-   leaves the game itself showing. */
-#screens:has(> .menu-overlay.pixel-ui:not([data-layout='side']):not(.arena-panel)) {
+   leaves the game itself showing. Every whole screen, not only a pixel-ui one:
+   THE MAP and a lost raid's line-up are their own pictures, and on a phone on
+   its side, where the game runs past the menus' room, the harbour showed a
+   sliver each side of THE MAP with the frame's red ring round it (the phone
+   hunt, 9 Dec 2026). */
+#screens:has(> .menu-overlay:not([data-layout='side']):not(.arena-panel)) {
   box-shadow:
     0 0 0 2px #221d1e,
     0 0 0 200vmax #000;
@@ -758,6 +844,70 @@ body.touch-play #screens .arena-panel.is-rim[data-rim-side][data-rim-folded] .ri
   width: calc(var(--gu, 1px) * 16);
   height: calc(var(--gu, 1px) * 16);
   image-rendering: pixelated;
+}
+/* Where it has the room, the key says what it is as the house's hint does: its
+   keycap in ink, then OAK (`.oak-label`), and the picture after them - side by
+   side along a row (`is-wide`), and down the column (`is-tall`) with OAK beside
+   its key where the column is wide enough and under it where it is not. A
+   square has room for the picture alone. A picture with no word was taken for
+   a warning sign (the usability test, 12 Dec 2026), and OAK over its key read
+   as "OAK 0" to two laptop players in four (the re-test, 15 Dec 2026): the key
+   leads, as H leads DECORATE. The word is Orange Kid at its own 12.5-pixel
+   grid, in the picture's whole pixels. */
+.stage-frame-oak .oak-label {
+  display: none;
+}
+.stage-frame-oak .oak-cap,
+.stage-frame-oak .oak-word {
+  display: block;
+  font-family: 'Orange Kid', monospace;
+  font-size: calc(var(--gu, 1px) * 12.5);
+  line-height: 1;
+  white-space: nowrap;
+  /* Each its own transparent layer, so the letters are antialiased in greys
+     rather than the LCD's colour fringes (as `.px-screen` is). */
+  position: relative;
+  will-change: transform;
+}
+.stage-frame-oak:is(.is-tall, .is-wide):not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.stage-frame-oak:is(.is-tall, .is-wide) .oak-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gu, 1px) calc(var(--gu, 1px) * 2);
+}
+/* Down the column: the key and OAK, then the picture under them. */
+.stage-frame-oak.is-tall {
+  flex-direction: column;
+  gap: var(--gu, 1px);
+}
+.stage-frame-oak.is-tall .oak-label {
+  flex-wrap: wrap;
+}
+.stage-frame-oak.is-wide {
+  gap: calc(var(--gu, 1px) * 2);
+}
+.stage-frame-oak .oak-cap {
+  min-width: calc(var(--gu, 1px) * 12);
+  height: calc(var(--gu, 1px) * 12);
+  padding: 0 calc(var(--gu, 1px) * 2);
+  color: #ffffff;
+  text-align: center;
+  line-height: calc(var(--gu, 1px) * 12);
+}
+.stage-frame-oak .oak-cap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #221d1e;
+}
+.stage-frame-oak .oak-word {
+  color: #221d1e;
 }
 .stage-frame-oak.is-ring-now {
   animation: key-ring 0.3s steps(6, end) 4;
@@ -1101,684 +1251,6 @@ button {
   }
 }
 
-/* The defeat sequence that opens a lost raid, in front of the result screen's
-   own accounting.
-
-   Built from the game's own pixels: the party's front sprites, the character
-   sheet's idle frame for the trainer, the battle font, and the losing screen's
-   warm ramp. Chunky frames, hard shadows, no radii, no modern chrome.
-
-   The composition is one line-up standing on a band of ground, each figure over
-   a plate carrying its name, its level and what the raid did with it. Every beat
-   is an additive state on `[data-beat]`, so a figure animates from one beat to
-   the next rather than being redrawn, and each state holds once it lands. */
-.defeat-stage {
-  --defeat-band: clamp(42px, 7vh, 56px);
-  position: absolute;
-  inset: 0;
-  display: grid;
-  /* One column the stage's own width: an `auto` column grows to the widest
-     child, which let a long line-up widen the stage it was drawn on. */
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
-  justify-items: center;
-  gap: clamp(12px, 3vh, 28px);
-  padding: clamp(14px, 3vw, 30px);
-  background:
-    repeating-linear-gradient(0deg, rgb(0 0 0 / 22%) 0 2px, transparent 2px 4px),
-    radial-gradient(ellipse at 50% 62%, #3d1a17 0%, #1b1520 52%, #080609 100%);
-  font-family: 'Orange Kid', monospace;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  user-select: none;
-}
-.defeat-flash {
-  position: absolute;
-  inset: 0;
-  background: #fff6ea;
-  opacity: 0;
-  pointer-events: none;
-}
-.defeat-stage[data-beat~='fall'] .defeat-flash {
-  animation: defeat-flash 300ms steps(3) forwards;
-}
-@keyframes defeat-flash {
-  0% {
-    opacity: 0.9;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-/* Out of time: the raid's own clock rings out over a line-up still standing,
-   and the line-up is what it costs. Nobody falls - the clock is nobody's fight
-   - so what the raid keeps fades out where it stood, and what was protected
-   hops up in full colour. */
-.defeat-stage[data-beat~='clock'] .defeat-flash {
-  background: #ff6b5a;
-  animation: defeat-flash 300ms steps(3) forwards;
-}
-.defeat-clock {
-  display: grid;
-  place-items: center;
-  width: 80px;
-  height: 80px;
-  border: 4px solid #a8564a;
-  background: #2a1013;
-  box-shadow:
-    0 0 0 4px #080609,
-    6px 6px 0 rgb(0 0 0 / 50%);
-  opacity: 0;
-}
-.defeat-clock img {
-  width: 64px;
-  height: 64px;
-  image-rendering: pixelated;
-}
-.defeat-stage[data-beat~='clock'] .defeat-clock {
-  animation: defeat-clock-ring 900ms steps(9) forwards;
-}
-@keyframes defeat-clock-ring {
-  0% {
-    opacity: 1;
-    transform: scale(1.5) rotate(0);
-  }
-  15% {
-    transform: scale(1.2) rotate(-14deg);
-  }
-  30% {
-    transform: scale(1.1) rotate(14deg);
-  }
-  45% {
-    transform: scale(1) rotate(-10deg);
-  }
-  60% {
-    transform: rotate(10deg);
-  }
-  75% {
-    transform: rotate(-4deg);
-  }
-  100% {
-    opacity: 1;
-    transform: rotate(0);
-    filter: grayscale(0.6) brightness(0.8);
-  }
-}
-.defeat-stage[data-cause='timer'][data-beat~='taken'] .defeat-figure[data-fate='taken']:not(.is-trainer) .defeat-sprite {
-  animation: defeat-left-behind 640ms steps(6) forwards;
-  animation-delay: calc(var(--figure-index, 0) * 90ms);
-}
-@keyframes defeat-left-behind {
-  0% {
-    transform: translateY(0) scale(1);
-    filter: none;
-  }
-  100% {
-    /* Dimmed as well by the taken beat's own fade, on the picture inside. */
-    transform: translateY(10px) scale(0.78);
-    filter: grayscale(1) brightness(0.6);
-  }
-}
-.defeat-stage[data-cause='timer'][data-beat~='held'] .defeat-figure[data-kind][data-fate='held'] .defeat-sprite {
-  animation: defeat-hop 420ms steps(4) forwards;
-}
-@keyframes defeat-hop {
-  0% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-18px);
-  }
-  100% {
-    transform: translateY(-8px);
-  }
-}
-/* The field is only ever a band of ground under the line-up: the overworld's
-   grass is 16px art built for a top-down camera and reads as wallpaper here. */
-.defeat-field {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  width: 100%;
-  max-width: 100%;
-  padding: 0 clamp(4px, 1.5vw, 16px);
-}
-.defeat-field::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--defeat-band);
-  background:
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 26%) 0 4px, transparent 4px 8px),
-    linear-gradient(#1e2f1e, #0d1710);
-  border-top: 3px solid #3a5233;
-  box-shadow: 0 5px 0 rgb(0 0 0 / 45%);
-}
-/* The cast is the window's width and no wider: nine figures (you, six Pokemon,
-   two kinds of ball) at their roomy widths are wider than a 1280 window, and a
-   line-up that scrolled sideways cut you off at the left edge (playtest 42).
-   The margin either side keeps the end figures off the window's edge once the
-   columns fill it. */
-.defeat-cast {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: clamp(4px, 1.4vw, 16px);
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  padding-inline: clamp(8px, 2.5vw, 40px);
-}
-/* Columns of a set width: the plates below stay side by side however long a
-   species name is, which is what stopped "CHARMANDER" from running under its
-   neighbour. A full line-up shares out the room it has instead, every column
-   giving way alike, and a plate wraps a long name onto a second line. */
-.defeat-figure {
-  position: relative;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) var(--defeat-band);
-  justify-items: center;
-  flex: 0 1 auto;
-  width: clamp(72px, 10.5vw, 116px);
-  min-width: 0;
-  margin: 0;
-}
-.defeat-figure.is-last-stand {
-  width: clamp(96px, 14vw, 152px);
-}
-/* A crowded line-up (you, six Pokemon and the supplies) gives the room
-   between columns and the last stand's extra width to the plates, so a
-   ten-letter name like CHARMANDER stays whole on a 900-pixel window rather
-   than breaking as CHARMANDE / R (playtest 42). A supply's column gives way
-   first: its crate is small and its name, two words, breaks at the space -
-   down to the width its count and verdict need on one line. */
-.defeat-cast:has(> .defeat-figure:nth-child(7)) {
-  gap: clamp(2px, 0.5vw, 8px);
-}
-.defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure[data-kind='item'] {
-  flex-shrink: 6;
-  min-width: 54px;
-}
-.defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure.is-last-stand {
-  width: clamp(72px, 10.5vw, 116px);
-}
-.defeat-sprite {
-  display: grid;
-  place-items: end center;
-  align-self: end;
-  width: 100%;
-  height: clamp(94px, 17vh, 132px);
-  transform-origin: 50% 100%;
-}
-.defeat-figure.is-last-stand .defeat-sprite,
-.defeat-figure.is-trainer .defeat-sprite {
-  --defeat-tall: clamp(126px, 23vh, 182px);
-  height: var(--defeat-tall);
-}
-/* Species sprites ship at 36x44 to 64x64. They are scaled to fill the column
-   rather than left at their intrinsic size, because a line-up drawn at native
-   resolution on a 720px stage is too small to recognise anyone in. */
-.defeat-sprite img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: bottom center;
-  image-rendering: pixelated;
-}
-.defeat-trainer {
-  /* As tall as the column, unless the column is too narrow for that: a figure
-     wider than its column ran under its neighbour's. */
-  width: min(100%, calc(var(--defeat-tall) * 16 / 22));
-  height: auto;
-  /* Frame 0 of the character sheet - the player standing, facing the camera -
-     cropped to the drawn figure rather than to its frame. The frame is 16x32 but
-     the figure only occupies rows 5 to 27 (see CHARACTER_HEAD_PIXEL_Y and
-     CHARACTER_FEET_PIXEL_Y), so framing the whole 16x32 cell drew the player at
-     two thirds the height of the Pokemon standing beside them.
-
-     1163.6% is 256/22, which scales the sheet so 22 of its pixels fill the box.
-     A percentage background-position is not an offset - it aligns that point of
-     the image with that point of the box - so shifting up by 5 of those 22 pixels
-     is 5/22 divided by (1163.6% - 100%), which is 2.137%, not 22.727%. */
-  aspect-ratio: 16 / 22;
-  background: url('/assets/character.png') 0 2.137% / 1700% 1163.6% no-repeat;
-  image-rendering: pixelated;
-  transform-origin: 50% 100%;
-}
-/* Supplies stand in a crate rather than on their own feet. The icon inside is
-   16x16 art drawn at a whole multiple of itself, as `.item-icon` does, so every
-   source pixel lands on a whole block of screen pixels. */
-.defeat-item-glyph {
-  display: grid;
-  place-items: center;
-  width: min(80px, 100%);
-  aspect-ratio: 1;
-  border: 3px solid #a8564a;
-  background: #2c1a1b;
-  box-shadow: inset 0 0 0 2px #14090b;
-}
-.defeat-item-glyph img {
-  width: 48px;
-  height: 48px;
-  display: block;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-}
-@media (width <= 720px), (height <= 560px) {
-  .defeat-item-glyph {
-    width: min(56px, 100%);
-  }
-  .defeat-item-glyph img {
-    width: 32px;
-    height: 32px;
-  }
-}
-/* The plate lies on the ground under its figure, HUD-box style. */
-.defeat-plate {
-  /* Always over the bodies. A figure lying at an angle reaches across the top of
-     its own plate, and the plate is the information the player came for. */
-  position: relative;
-  z-index: 2;
-  align-self: end;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 1px;
-  width: 100%;
-  height: var(--defeat-band);
-  padding: 2px 1px;
-  border: 2px solid #593330;
-  background: rgb(10 7 10 / 82%);
-  color: #f4ece2;
-  /* One size for the whole plate, and the face's own: at 12.5 pixels a stem of
-     Orange Kid is one pixel. The level, the count and the verdict used to be
-     drawn smaller than the name, at nine pixels on a laptop, where the face no
-     longer holds its letters (playtest 6). */
-  font-size: 12.5px;
-  font-weight: 400;
-  line-height: 1.05;
-  text-align: center;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-.defeat-figure.is-last-stand .defeat-plate {
-  border-color: #a8564a;
-}
-.defeat-figure.is-last-stand .defeat-plate b {
-  color: #ffd9d1;
-}
-/* A name is a `<b>`, and Orange Kid has no bold cut: the browser would smear
-   every letter a pixel sideways to fake one. */
-.defeat-plate b {
-  font-weight: 400;
-}
-.defeat-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0 5px;
-  /* "x12" and "Lv 12" are one reading each: never a count on one line and its
-     number on the next. */
-  white-space: nowrap;
-  color: #a78a86;
-}
-/* The level and the count are a `<small>`, which is a size down by default. The
-   plate breaks anywhere, which let a flex row squeeze both of these under their
-   own width and print LV 5 over HELD on a narrow column: each keeps its width
-   and the verdict takes the next line. */
-.defeat-meta small,
-.defeat-tag {
-  flex: none;
-  overflow-wrap: normal;
-}
-.defeat-meta small {
-  font-size: inherit;
-}
-.defeat-tag {
-  opacity: 0;
-  color: var(--menu-danger);
-}
-.defeat-figure.is-trainer .defeat-meta {
-  color: #d8a79c;
-}
-/* A phone held upright has room for four or five columns, not nine: the
-   line-up squeezed every column under its own picture until YOU, SQUIRTLE and
-   PIDGEY stood in one place, their names printed through each other, and
-   POKÉDOLLARS broke as POKÉDOLL / ARS (the fresh-phone hunt, 2 Dec 2026,
-   finding 7). There it stands in rows, each column at its own width on a
-   strip of the ground of its own, and a name breaks only between words. */
-@media (width <= 600px) {
-  .defeat-cast,
-  .defeat-cast:has(> .defeat-figure:nth-child(7)) {
-    flex-wrap: wrap;
-    align-content: flex-end;
-    gap: 10px 6px;
-  }
-  .defeat-field::before {
-    display: none;
-  }
-  .defeat-figure,
-  .defeat-figure.is-last-stand,
-  .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure.is-last-stand {
-    flex: none;
-    width: 76px;
-  }
-  .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure[data-kind='item'] {
-    flex: none;
-    width: 76px;
-  }
-  .defeat-figure::before {
-    content: '';
-    position: absolute;
-    left: -3px;
-    right: -3px;
-    bottom: 0;
-    height: var(--defeat-band);
-    background:
-      repeating-linear-gradient(90deg, rgb(0 0 0 / 26%) 0 4px, transparent 4px 8px),
-      linear-gradient(#1e2f1e, #0d1710);
-    border-top: 3px solid #3a5233;
-  }
-  /* Two rows on a screen a third the height of a desktop's: everything a
-     size down, so the stage holds without a scroll bar. */
-  .defeat-stage {
-    gap: 10px;
-  }
-  .defeat-clock {
-    width: 56px;
-    height: 56px;
-  }
-  .defeat-clock img {
-    width: 48px;
-    height: 48px;
-  }
-  .defeat-sprite,
-  .defeat-figure.is-last-stand .defeat-sprite,
-  .defeat-figure.is-trainer .defeat-sprite {
-    --defeat-tall: 64px;
-    height: 64px;
-  }
-  .defeat-figure.is-last-stand .defeat-sprite,
-  .defeat-figure.is-trainer .defeat-sprite {
-    height: var(--defeat-tall);
-  }
-  .defeat-plate {
-    overflow-wrap: normal;
-    word-break: keep-all;
-  }
-}
-/* Beat one: the line-up goes down. Stepped easing keeps the motion reading as
-   sprite animation rather than as a CSS transition, and each kind falls the way
-   its kind would: a Pokemon tips over, a bag of supplies just drops. */
-.defeat-stage[data-beat~='fall'] .defeat-figure[data-kind='pokemon'] .defeat-sprite {
-  animation: defeat-drop 420ms steps(4) forwards;
-  animation-delay: calc(var(--figure-index, 0) * 70ms);
-}
-@keyframes defeat-drop {
-  0% {
-    transform: rotate(0) scale(1);
-    filter: none;
-  }
-  40% {
-    transform: translateX(6%) rotate(-16deg) scale(1.02);
-  }
-  100% {
-    /* Scaled down and pushed back over its own column as it turns: a body as
-       tall as its column is wider than the column once it is on its side, and
-       pivoting at the feet swings it across its neighbour's name plate. */
-    transform: translateX(26%) rotate(-56deg) scale(0.72);
-    filter: grayscale(0.85) brightness(0.5);
-  }
-}
-.defeat-stage[data-beat~='fall'] .defeat-figure[data-kind='item'] .defeat-sprite {
-  animation: defeat-spill 420ms steps(4) forwards;
-  animation-delay: calc(var(--figure-index, 0) * 70ms);
-}
-@keyframes defeat-spill {
-  0% {
-    transform: translateY(0) scale(1);
-    filter: none;
-  }
-  100% {
-    transform: translateY(9px) scale(0.86);
-    filter: grayscale(0.85) brightness(0.5);
-  }
-}
-/* The trainer slumps rather than falling flat: an extraction raid takes you
-   down and takes your gear, it does not kill you. */
-.defeat-stage[data-beat~='fall'] .defeat-figure.is-trainer .defeat-sprite {
-  animation: defeat-slump 520ms steps(5) forwards;
-}
-@keyframes defeat-slump {
-  0% {
-    transform: translate(0, 0) rotate(0deg) scale(1);
-    filter: none;
-  }
-  55% {
-    transform: translate(calc(var(--defeat-tall) * 0.17), 0) rotate(-18deg) scale(0.66);
-  }
-  100% {
-    /* Down like the rest of them, but never greyed: this is the player, not an
-       asset the raid took. */
-    /* Laid across its own column, which is the first of the line-up: tipped
-       about its feet and pushed back over the column as it goes, and shrunk to
-       the size the fallen Pokemon beside it are. Slumped at full size it lay
-       half out of the column and, with a full line-up, half off the screen
-       (playtest 47). Turned about the middle of its feet, the downhill foot
-       swings below the ground line, so it is lifted by that dip: the drawn
-       figure is 12 of its frame's 16 pixels wide with rounded soles, so the dip
-       is measured rather than derived - 19px on a 182px figure at 0.82, which
-       is 0.07 of the figure at 0.55. `style.test.ts` lays the body out at real
-       window sizes and holds it inside its column. */
-    transform: translate(calc(var(--defeat-tall) * 0.25), calc(var(--defeat-tall) * -0.07)) rotate(-54deg) scale(0.55);
-    filter: brightness(0.72) saturate(0.7);
-  }
-}
-/* Beat two: what was lifted off you is stamped and dulled, and stays visible.
-   Dragging it off screen would have made the comparison the beat exists for
-   impossible to read, and the name plate is never dimmed with the body - the
-   plate is the information the player came for. */
-.defeat-stage[data-beat~='taken'] .defeat-figure[data-fate='taken'] .defeat-sprite > * {
-  animation: defeat-taken 460ms ease-out forwards;
-  animation-delay: calc(var(--figure-index, 0) * 60ms);
-}
-@keyframes defeat-taken {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.34;
-  }
-}
-.defeat-stage[data-beat~='taken'] .defeat-figure[data-fate='taken'] .defeat-tag {
-  animation: defeat-stamp 260ms steps(3) forwards;
-  animation-delay: calc(var(--figure-index, 0) * 60ms + 120ms);
-}
-/* What waits where the raid fell (`run/lostHaul.ts`) is stamped in the same
-   beat, gold rather than red, and dims only part way: it is still to be had,
-   one raid. */
-.defeat-stage[data-beat~='taken'] .defeat-figure[data-fate='waits'] .defeat-sprite > * {
-  animation: defeat-waits 460ms ease-out forwards;
-  animation-delay: calc(var(--figure-index, 0) * 60ms);
-}
-@keyframes defeat-waits {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.7;
-  }
-}
-.defeat-figure[data-fate='waits'] .defeat-tag {
-  color: var(--gold);
-}
-.defeat-stage[data-beat~='taken'] .defeat-figure[data-fate='waits'] .defeat-tag {
-  animation: defeat-stamp 260ms steps(3) forwards;
-  animation-delay: calc(var(--figure-index, 0) * 60ms + 120ms);
-}
-/* Beat three: whatever the secure slot held stands back up in full colour. It is
-   the only thing on this screen allowed to look alive. */
-.defeat-stage[data-beat~='held'] .defeat-figure[data-kind='pokemon'][data-fate='held'] .defeat-sprite {
-  animation: defeat-recover 520ms steps(5) forwards;
-}
-@keyframes defeat-recover {
-  0% {
-    transform: translateX(26%) rotate(-56deg) scale(0.72);
-    filter: grayscale(0.85) brightness(0.5);
-  }
-  100% {
-    transform: translateX(0) rotate(0) translateY(-8px) scale(1);
-    filter: none;
-  }
-}
-.defeat-stage[data-beat~='held'] .defeat-figure[data-kind='item'][data-fate='held'] .defeat-sprite {
-  animation: defeat-reclaim 520ms steps(5) forwards;
-}
-@keyframes defeat-reclaim {
-  0% {
-    transform: translateY(9px) scale(0.86);
-    filter: grayscale(0.85) brightness(0.5);
-  }
-  100% {
-    transform: translateY(-8px) scale(1);
-    filter: none;
-  }
-}
-.defeat-stage[data-beat~='held'] .defeat-figure[data-fate='held'] .defeat-plate {
-  border-color: var(--menu-accent);
-  background: #0b2420;
-}
-.defeat-stage[data-beat~='held'] .defeat-figure[data-fate='held'] .defeat-plate b {
-  color: #d8fff4;
-}
-.defeat-stage[data-beat~='held'] .defeat-figure[data-fate='held'] .defeat-tag {
-  color: var(--menu-accent);
-  animation: defeat-stamp 260ms steps(3) forwards;
-  animation-delay: 200ms;
-}
-@keyframes defeat-stamp {
-  0% {
-    opacity: 0;
-    transform: translateY(-6px) scale(1.6);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-/* The caption's room is kept for its longest beat - a headline, three lines
-   and the prompt - and the caption hangs from the top of it, so a beat whose
-   words run a line longer than the last never lifts the line-up above it: the
-   stage is centred, and a growing caption moved every figure up the screen
-   at each beat. */
-.defeat-caption-room {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  width: 100%;
-  min-height: calc(
-    2 * clamp(9px, 1.8vw, 15px) + 8px + 0.95 * clamp(24px, 4.2vw, 40px) + 8px + 3.6 * clamp(14px, 1.9vw, 20px) + 7px +
-      1.3 * clamp(15px, 2.1vw, 22px)
-  );
-}
-.defeat-caption {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  gap: 4px;
-  justify-items: center;
-  width: min(100%, 700px);
-  padding: clamp(9px, 1.8vw, 15px) clamp(12px, 2.4vw, 22px);
-  border: 4px solid #a8564a;
-  outline: 3px solid #2a1013;
-  outline-offset: -10px;
-  background: linear-gradient(#2a1013, #140a10);
-  box-shadow:
-    0 0 0 5px #080609,
-    10px 10px 0 rgb(0 0 0 / 50%);
-  text-align: center;
-}
-.defeat-stage:not([data-beat~='fall']):not([data-beat~='clock']) .defeat-caption {
-  opacity: 0;
-}
-/* Only the words animate in. Fading the whole panel made its heavy frame blink
-   out of existence for a fifth of a second at every beat change, which reads as
-   a glitch rather than as a beat landing. */
-.defeat-caption.is-entering .defeat-headline,
-.defeat-caption.is-entering .defeat-detail {
-  animation: defeat-caption-in 200ms steps(3);
-}
-.defeat-caption.is-entering .defeat-detail {
-  animation-delay: 60ms;
-  animation-fill-mode: backwards;
-}
-@keyframes defeat-caption-in {
-  0% {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.defeat-headline {
-  margin: 0;
-  color: #ffd9d1;
-  font-size: clamp(24px, 4.2vw, 40px);
-  line-height: 0.95;
-  text-transform: uppercase;
-}
-.defeat-detail {
-  margin: 0;
-  max-width: 54ch;
-  color: #e6cfc7;
-  font-size: clamp(14px, 1.9vw, 20px);
-  line-height: 1.2;
-  /* Two lines carrying one sentence, so they are balanced rather than left with
-     a one-word orphan under a full line. */
-  text-wrap: balance;
-}
-/* The continue prompt: the only way any beat moves on, so it is never subtle.
-   The words hold and only the glyph blinks, on the same 300ms phase as the
-   battle dialogue's own SPACE indicator - it is that indicator said out loud,
-   and a prompt that blinked out with it would be unreadable half the time. */
-.defeat-advance {
-  margin: 7px 0 0;
-  color: #ffe8b0;
-  font-size: clamp(15px, 2.1vw, 22px);
-  letter-spacing: 0.08em;
-  text-shadow: 0 3px 0 #1a0a0c;
-}
-.defeat-advance-cursor {
-  display: inline-block;
-  animation: defeat-advance-blink 600ms steps(1, end) infinite;
-}
-@keyframes defeat-advance-blink {
-  0%,
-  50% {
-    opacity: 1;
-  }
-  51%,
-  100% {
-    opacity: 0;
-  }
-}
-/* Motion is the whole point of this screen, so it is not removed for a player
-   who asked for less of it - it is made instant, and the words still land. */
-@media (prefers-reduced-motion: reduce) {
-  .defeat-stage *,
-  .defeat-stage *::before,
-  .defeat-stage *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-  }
-}
-
 /* The FEEDBACK tab (`feedback/feedbackDesk.ts`): on every screen, half way down
    the right edge of the window, where the game puts nothing of its own. It is
    the page's, not a pixel-ui screen's, so it is sized in CSS pixels at the
@@ -1786,9 +1258,11 @@ button {
 .feedback-tab {
   position: fixed;
   right: 0;
-  top: calc(50% - 56px);
+  top: calc(50% - 60px);
   z-index: 3;
-  height: 112px;
+  /* "feedback plz" is 102 pixels at 25px: seven at each end inside the border
+     (`FEEDBACK_TAB_LENGTH` in display/menuStage.ts). */
+  height: 120px;
   width: 30px;
   padding: 0;
   writing-mode: vertical-rl;
@@ -1802,7 +1276,9 @@ button {
   font-size: 25px;
   line-height: 26px;
   letter-spacing: 0;
-  text-transform: uppercase;
+  /* Its words as the captain wrote them, feedback plz, lower case (10 Dec 2026);
+     the panel's title keeps the title bar's capitals. */
+  text-transform: none;
   cursor: pointer;
   box-shadow: 2px 0 0 #e3350d;
 }
@@ -1819,8 +1295,8 @@ button {
   .feedback-tab {
     top: auto;
     bottom: 0;
-    right: calc(50% - 56px);
-    width: 112px;
+    right: calc(50% - 60px);
+    width: 120px;
     height: 30px;
     writing-mode: horizontal-tb;
     transform: none;
@@ -1829,13 +1305,19 @@ button {
   }
 }
 /* A window with no room on any edge (640x480): over a menu the tab stands in the
-   corner of the help bar, the one place on a menu screen with no words in it
-   (a right-hand strip here covered Squirtle's note and the name screen's lead). */
+   corner of the help bar (a right-hand strip here covered Squirtle's note and the
+   name screen's lead), and a screen's keys line stops short of it: YOUR THINGS'
+   ran on under the tab, its "P Pokemon" cut in half there. The line ends in its
+   ellipsis before the tab instead. */
 @media (max-width: 671px) and (max-height: 511px) and (orientation: landscape) {
+  :root {
+    /* Its words and four pixels at each end, as FEEDBACK had here at 96. */
+    --feedback-corner-tab: 112px;
+  }
   body:has(#screens > .pixel-ui) .feedback-tab {
     top: auto;
     bottom: 0;
-    width: 96px;
+    width: var(--feedback-corner-tab);
     height: 24px;
     line-height: 20px;
     writing-mode: horizontal-tb;
@@ -1844,6 +1326,19 @@ button {
     border-right: 0;
     border-bottom: 0;
     box-shadow: none;
+  }
+  /* Four pixels clear of the tab, inside the help bar's own padding. */
+  #screens > .pixel-ui .px-keys {
+    margin-right: calc(var(--feedback-corner-tab) + 4px - var(--u) * 6);
+  }
+}
+/* The same window with the game at 2x, over a fight: half way down the right edge
+   the tab stood on the corner of the player's HP plate, so in a fight it hangs a
+   game pixel under SETTINGS and HELP, which stand over the game's corner here,
+   over the sky above the foe (`markFightOnScreen` in feedback/feedbackTabCover.ts). */
+@media (min-width: 640px) and (max-width: 671px) and (min-height: 480px) and (max-height: 511px) {
+  body.fight-on-screen .feedback-tab {
+    top: 28px;
   }
 }
 /* A window the size of the smallest screen at 1x: any tab of the usual size stands
@@ -1855,7 +1350,8 @@ button {
     top: auto;
     right: 0;
     bottom: 0;
-    width: 50px;
+    /* feedback plz is 51 pixels at 12.5px: three at each end, as FEEDBACK had at 50. */
+    width: 58px;
     height: 14px;
     font-size: 12.5px;
     line-height: 12px;
@@ -1938,6 +1434,18 @@ button {
   }
   75% {
     transform: none;
+  }
+}
+/* The rim card's JUMP IN, winked at as the ring lands on it (`.rim-actions [data-start].is-pointed`). */
+@keyframes rim-jump-wink {
+  0%,
+  50% {
+    outline: calc(var(--u) * 2) solid var(--gold);
+    outline-offset: calc(var(--u) * -1);
+  }
+  25%,
+  75% {
+    outline: none;
   }
 }
 /* Brock's chosen bay: the gold ring winks (`.room-pic-mark`). */
@@ -2214,21 +1722,67 @@ body.touch-play .feedback-tab {
 .tp-chip.is-away {
   visibility: hidden;
 }
+/* A press answers: every button on the page goes a game pixel down under a
+   press and pops a pixel proud on its way back up, for a mouse, a key and a
+   thumb alike. `ui/pressDip.ts` puts the two classes on and carries them
+   across a redraw, so nothing here is `:active`, which a key's press never is.
+   A button off the menus has a pixel of its own, or none. */
+button.is-dipped {
+  translate: 0 var(--u, var(--gu, 2px));
+  filter: brightness(0.93);
+}
+button.is-popping {
+  translate: 0 calc(var(--u, var(--gu, 2px)) * -1);
+}
+/* Asked for less motion, a press is a shade darker where it stands. */
+@media (prefers-reduced-motion: reduce) {
+  button.is-dipped,
+  button.is-popping {
+    translate: none;
+  }
+  button.is-dipped {
+    filter: brightness(0.88);
+  }
+}
 /* Kept out of the Pixel UI block below, whose every rule is scoped to a screen: these hang off the page's touch play. */
 /* Tapped, each row and button is a fingertip tall: at a phone's game pixel
    they were 16 to 18 CSS pixels, under half a thumb, while the card had room
    to spare (the fresh-phone hunt, 2 Dec 2026, finding 13). Rounded to an even
-   number of game pixels, so what is centred in one stays on the grid. */
+   number of game pixels, so what is centred in one stays on the grid. A raid's
+   result card is the same: its FULL REPORT and BACK TO THE ARENA were 15 and
+   16 CSS pixels tall on a phone (the phones-and-looks hunt, 12 Dec 2026, F3). */
 body.touch-play .pixel-ui .rim-choice,
-body.touch-play .pixel-ui .rim-actions .px-button {
+body.touch-play .pixel-ui .rim-actions .px-button,
+body.touch-play .pixel-ui .moment-buttons .px-button {
   height: max(calc(var(--u) * 18), round(up, 40px, calc(var(--u) * 2)));
   min-height: max(calc(var(--u) * 18), round(up, 40px, calc(var(--u) * 2)));
 }
-body.touch-play .pixel-ui .rim-actions .px-button {
+body.touch-play .pixel-ui .rim-actions .px-button,
+body.touch-play .pixel-ui .moment-buttons .px-button {
   display: grid;
   place-items: center;
 }
 body.touch-play .pixel-ui .rim-choice:focus::before {
+  top: calc(50% - var(--u) * 2);
+}
+/* The TEAM tile's +N AT BASE is a fingertip tall to a finger, as the card's
+   rows are, without growing the tile: its press reaches past its plate. */
+body.touch-play .pixel-ui .rim-card .rim-home::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 20px) calc(var(--u) * -2);
+}
+/* SETTINGS by finger: each setting a fingertip tall, as the rim's rows are. At
+   a phone's game pixel they were 14 CSS pixels, a third of a thumb, stacked
+   one on another with the screen's room for three times the list left empty
+   below them (the phone hunt, 9 Dec 2026). The rows stand on the window's
+   planks, 16 game pixels apiece, so a row and the pixel between rows step a
+   whole number of planks: at 40 pixels the seams crossed every row at a
+   different height. */
+body.touch-play .pixel-ui .cs-setting {
+  min-height: calc(round(up, 40px + var(--u), var(--u) * 16) - var(--u));
+}
+body.touch-play .pixel-ui .cs-setting:focus::before {
   top: calc(50% - var(--u) * 2);
 }
 /* MAKE A MAP on a phone: the map fills the screen and its columns are tabs
@@ -3291,7 +2845,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 
    What stands on a raised plate is written in the plate's ink: a button's
    words, a square's level, a count. */
-.pixel-ui:is(.wood-floor, .dex-floor) .px-body :is(.px-button, .px-grid-block, .chest-mon, .chest-slot, .chest-key, .chest-gift, .things-member, .things-worn, .result-tile) {
+.pixel-ui:is(.wood-floor, .dex-floor) .px-body :is(.px-button, .px-grid-block, .chest-mon, .chest-slot, .chest-key, .chest-gift, .things-member, .result-tile) {
   --ink: var(--raised-ink);
   --ink-soft: var(--raised-ink-soft);
 }
@@ -4352,7 +3906,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .secure-layout > .px-window,
 :where(.pixel-ui) .raid-bag-layout > .px-window,
 :where(.pixel-ui) .raid-bag-side > .px-window,
-:where(.pixel-ui) .raid-party-layout > .px-window {
+:where(.pixel-ui) .raid-party-layout > .px-window,
+:where(.pixel-ui) .favour-list > .px-window {
   display: grid;
   /* Named, or the implicit column is as wide as the longest unbroken line. */
   grid-template-columns: minmax(0, 1fr);
@@ -4367,7 +3922,12 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
    read as belonging to nothing - and the final check drew an empty pink field
    eight hundred pixels tall over the words "nothing extra is at risk".
    It is a maximum as well as a hug: a window with more in it than the screen
-   holds still stops at the screen and scrolls inside its own frame. */
+   holds still stops at the screen and scrolls inside its own frame. FAVOURS'
+   notebook is one such window: drawn as a block it never stopped, so once a
+   save had done more favours than its window held the list ran on past the
+   frame and under the help line, marked as fitting and so never scrolled - on
+   a 360x740 phone seven of fourteen could not be read at all (the phone hunt,
+   9 Dec 2026; `docs/screens/favours-scroll/`). */
 :where(.pixel-ui) .objectives-panel,
 :where(.pixel-ui) .kit-layout > .px-window,
 :where(.pixel-ui) .kit-layout > .loadout-side > .px-window,
@@ -4377,7 +3937,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .secure-layout > .px-window,
 :where(.pixel-ui) .raid-bag-layout > .px-window,
 :where(.pixel-ui) .raid-bag-side > .px-window,
-:where(.pixel-ui) .raid-party-layout > .px-window {
+:where(.pixel-ui) .raid-party-layout > .px-window,
+:where(.pixel-ui) .favour-list > .px-window {
   align-self: start;
   max-height: 100%;
 }
@@ -4385,7 +3946,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui .loadout-layout > .px-window:has(.px-detail),
 .pixel-ui .daycare-layout > .px-window:has(.px-detail),
 .pixel-ui .raid-bag-layout > .px-window:has(.px-detail),
-.pixel-ui .raid-party-layout > .px-window:has(.px-detail) {
+.pixel-ui .raid-party-layout > .px-window:has(.px-detail),
+.pixel-ui .favour-list > .px-window:has(.px-detail) {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 /* A Pokemon's dossier is the one pane under a list that has more to say than
@@ -4667,8 +4229,10 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 /* The locker's list is about squares and its column is narrow: a bar beside a
    short name and under a long one made rows of two heights, and the health is
-   on the line below in figures anyway. */
-:where(.pixel-ui) .secure-group .px-row-line > .px-hp {
+   on the line below in figures anyway. So is a raid result's AT STAKE, about
+   what was kept: RAID LOST stood CHARMANDER's bar under its name and EEVEE's
+   beside it, two rows two shapes (the first session's look, 9 Dec 2026). */
+:where(.pixel-ui) :is(.secure-group, .extraction-gamble) .px-row-line > .px-hp {
   display: none;
 }
 
@@ -4790,6 +4354,12 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .extraction-verdict {
   display: grid;
 }
+/* Its sentences are evened out over their lines, never run on to a scrap of
+   one: at 1280x720 RAID LOST's ended on "Potions." alone under a full line
+   (the first session's look, 9 Dec 2026). */
+:where(.pixel-ui) .extraction-verdict > .px-wrap {
+  text-wrap: balance;
+}
 /* The moment a raid that got out opens on (`run/resultMoment.ts`) is a scene,
    not a card: the place the raid got out of is still there behind it, gone dim
    (`ExtractionScene.standInThePlace`), and on it stand the team that walked
@@ -4843,6 +4413,16 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 :where(.pixel-ui) .moment-stage.is-in-place.is-tight .moment-scene {
   margin-top: calc(var(--u) * 10);
+}
+/* And the row under it stands as clear of the band's foot, which reaches
+   eight units under the line-up: at the stage's gap of six, the money, what
+   is in the chest and the clock stood on the band's edge, the chest's board
+   flush with it (the first session's look, 9 Dec 2026). */
+:where(.pixel-ui) .moment-stage.is-in-place .moment-stats {
+  margin-top: calc(var(--u) * 4);
+}
+:where(.pixel-ui) .moment-stage.is-in-place.is-tight .moment-stats {
+  margin-top: calc(var(--u) * 8);
 }
 :where(.pixel-ui) .moment-stage.is-in-place .moment-scene::before {
   --band: rgb(18 16 17 / 72%);
@@ -5060,6 +4640,11 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   height: 100%;
   background: #4a86c8;
 }
+/* Carried home fainted: grey, as YOUR TEAM draws one (`.team-stand.is-fainted`). */
+:where(.pixel-ui) .moment-mate.is-fainted img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
 :where(.pixel-ui) .moment-mate.is-new::after {
   content: '';
   height: calc(var(--u) * 4);
@@ -5103,12 +4688,15 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   gap: calc(var(--u) * 6);
   opacity: 0;
 }
-/* A number is on a plate of the lighter wood, in its dark ink. */
+/* A number is on a plate of the lighter wood, in its dark ink. Every plate in
+   the row is as tall as the money's, whose gold figures stand 24 units tall
+   inside its rim: at 20, the clock stood 12 pixels shorter than the money
+   beside it, on every result (the first session's look, 9 Dec 2026). */
 :where(.pixel-ui) .moment-stat {
   display: inline-flex;
   align-items: center;
   gap: calc(var(--u) * 3);
-  min-height: calc(var(--u) * 20);
+  min-height: calc(var(--u) * 26);
   padding: 0 calc(var(--u) * 5) 0 calc(var(--u) * 3);
   border: var(--u) solid var(--line);
   background: var(--paper-raised);
@@ -5239,6 +4827,15 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   /* Two lines of even length, never a last word alone on the second. */
   text-wrap: balance;
 }
+/* And a line breaks between its sentences before it breaks one: evened out
+   on a phone, the slip read "For the POLICEMAN. Jump / in at the RAID ARENA."
+   (the first session's look, 8 Dec 2026). A sentence too long for a line
+   still wraps inside itself, evened out the same way. */
+:where(.pixel-ui) .moment-next-sentence {
+  display: inline-block;
+  max-width: 100%;
+  text-wrap: balance;
+}
 :where(.pixel-ui) .moment-actions {
   flex: none;
   display: grid;
@@ -5289,7 +4886,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   right: calc(var(--u) * -2);
   bottom: calc(var(--u) * -2);
 }
-:where(.pixel-ui) .moment-stage.is-tightest .moment-line,
+:where(.pixel-ui) .moment-stage.is-tightest:not(.is-loss) .moment-line,
 :where(.pixel-ui) .moment-stage.is-tightest .moment-next-where {
   display: none;
 }
@@ -5386,6 +4983,254 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   }
 }
 
+/* The card a lost raid opens on (`run/lossMoment.ts`): the win's stage turned
+   over. The deed is cold - the paper's white with the red shadow, never gold -
+   and beside the thing that beat them, the foe turned to the team or the
+   clock at nought, the one line that says how. Under it the team that came
+   home stands beside THE CHEST, carried home fainted, and the raid's pack
+   spills three ways: into the chest (home, green as a haul banked), onto the
+   bag lying where they fell (gold, still to be had, one raid), and down out of
+   the pack (gone, the red cross). Where a thing lands is what became of it,
+   and the row under each place is what went there. The launch morning's
+   MISSING 2 (11 Dec 2026): four screens and fourteen sentences before. */
+:where(.pixel-ui) .moment-stage.is-loss .bold-moment-headline {
+  color: var(--plate);
+}
+:where(.pixel-ui) .loss-beaten {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 4);
+  max-width: calc(var(--u) * 360);
+}
+:where(.pixel-ui) .loss-beaten .moment-line {
+  text-align: left;
+  text-wrap: balance;
+}
+/* The foe stands as it stood in the fight, as big as the team: its feet on
+   the line its picture's own empty rows put them on (`frontPicSeat`). */
+:where(.pixel-ui) .loss-foe {
+  position: relative;
+  flex: none;
+  width: calc(var(--u) * 64);
+  height: calc(var(--u) * 64);
+  overflow: hidden;
+}
+:where(.pixel-ui) .loss-foe img {
+  width: calc(var(--u) * 64);
+  height: calc(var(--u) * 64);
+  max-width: none;
+  image-rendering: pixelated;
+}
+:where(.pixel-ui) .loss-clock {
+  flex: none;
+}
+/* The places: THE CHEST, the pack and the bag where they fell, each its
+   picture over the row of what went there. They stand on one line from their
+   heads, so a row of three under the chest never lifts the pack beside it. */
+/* Whatever still cannot fit loses its foot, never the deed at its head. */
+:where(.pixel-ui) .moment-stage.is-loss {
+  align-content: safe center;
+}
+:where(.pixel-ui) .moment-stage.is-loss .moment-scene {
+  align-items: flex-start;
+}
+/* What beat them is the one line a loss says, so no step of the fit takes it
+   away (`fitMomentStage`): the win's second line goes, never this. On a narrow
+   stage the team stands on a row of its own over the places. */
+:where(.pixel-ui) .moment-stage.is-loss.is-stacked .moment-scene {
+  flex-wrap: wrap;
+  row-gap: calc(var(--u) * 6);
+}
+:where(.pixel-ui) .moment-stage.is-loss.is-stacked .moment-team {
+  flex-basis: 100%;
+}
+:where(.pixel-ui) .loss-spill {
+  --place-u: 112;
+  --flight: calc(var(--u) * (var(--haul-gap, 40) + var(--place-u)));
+  align-items: flex-start;
+}
+/* A place is as wide as a row of three of the chest's cells, so the rows of
+   three places never meet; and its picture as tall as one of the team, so
+   everyone and everything stands on one line. */
+:where(.pixel-ui) .loss-place {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: calc(var(--u) * 6);
+  width: calc(var(--u) * var(--place-u));
+}
+:where(.pixel-ui) .loss-picture {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: calc(var(--u) * 64);
+}
+:where(.pixel-ui) .loss-place .moment-ring {
+  right: auto;
+  left: calc(50% - var(--u) * 36);
+}
+/* The bag they will find lying where they fell, drawn as the raid draws it
+   (`WORLD_ICONS.trainerBag`), at twice the world's size as the pack is. */
+:where(.pixel-ui) .loss-fell {
+  position: relative;
+  opacity: 0;
+}
+:where(.pixel-ui) .loss-fell img {
+  display: block;
+  width: calc(var(--u) * 32);
+  height: calc(var(--u) * 32);
+  image-rendering: pixelated;
+}
+:where(.pixel-ui) .loss-fell::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  bottom: calc(var(--u) * -2);
+  width: calc(var(--u) * 36);
+  height: calc(var(--u) * 6);
+  translate: -50% 0;
+  background: rgb(0 0 0 / 45%);
+}
+/* Each pile's row, under its place: no wider than three cells, so three places
+   stand side by side; the cells as YOUR THINGS draws them. */
+:where(.pixel-ui) .loss-pile {
+  justify-content: center;
+  width: max-content;
+  opacity: 0;
+}
+/* Under the bag, where it lies: the one place on the card that needs its name. */
+:where(.pixel-ui) .loss-where {
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+}
+/* Closed up, a place is as wide as three of the smaller cells. */
+:where(.pixel-ui) .moment-stage.is-tighter .loss-spill {
+  --place-u: 72;
+}
+/* A Pokémon in a closed-up cell is drawn at the game's own pixel, as the items
+   beside it are: at half size a PIDGEY was a smudge eight pixels high beside a
+   whole Potion (the phones bug hunt, 12 Dec 2026). Its 32-pixel frame is wider
+   than the cell, so the frame stands centred on where its figure is drawn
+   (`ICON_FIGURE`) and is cut to the cell. */
+:where(.pixel-ui) .moment-stage.is-tighter .loss-cell .px-mon-icon {
+  margin: calc(var(--u) * -10) calc(var(--u) * -6) calc(var(--u) * -2);
+  clip-path: inset(calc(var(--u) * 10) calc(var(--u) * 6) calc(var(--u) * 2));
+}
+:where(.pixel-ui) .loss-cell.is-in::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--u) * -2);
+  right: calc(var(--u) * -2);
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 5);
+  background: var(--safe-ink);
+  mask: var(--px-tick) center / 100% 100% no-repeat;
+  -webkit-mask: var(--px-tick) center / 100% 100% no-repeat;
+}
+:where(.pixel-ui) .loss-pile.is-home .loss-cell {
+  background: var(--safe-wash);
+}
+:where(.pixel-ui) .loss-pile.is-waits .loss-cell {
+  background: var(--gold-wash);
+}
+:where(.pixel-ui) .loss-pile.is-waits .loss-cell.is-in::after {
+  content: none;
+}
+:where(.pixel-ui) .loss-pile.is-gone .loss-cell {
+  background: var(--risk-wash);
+}
+/* Dulled, never drained, as a lost tile in the report: a Potion and an
+   Antidote are still two things. */
+:where(.pixel-ui) .loss-pile.is-gone .moment-home-thing > * {
+  filter: saturate(0.45);
+}
+:where(.pixel-ui) .loss-pile.is-gone .loss-cell.is-in::after {
+  width: calc(var(--u) * 5);
+  background: var(--red);
+  mask-image: var(--px-cross);
+  -webkit-mask-image: var(--px-cross);
+}
+:where(.pixel-ui) .loss-pile .is-more {
+  font-style: normal;
+}
+/* The pack the raid went down in: grey, and crossed out, once all of it is out. */
+:where(.pixel-ui) .moment-pack.is-lost::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--u) * -2);
+  right: calc(var(--u) * -6);
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 10);
+  background: var(--red);
+  mask: var(--px-cross) center / 100% 100% no-repeat;
+  -webkit-mask: var(--px-cross) center / 100% 100% no-repeat;
+  opacity: 0;
+}
+/* A thing on its way: from the middle of the pack, over to the chest's middle
+   or the bag's, or down out of it. */
+:where(.pixel-ui) .loss-flight {
+  left: calc(50% - var(--u) * 16);
+  display: grid;
+  place-items: center;
+}
+:where(.pixel-ui) .loss-flight .px-mon-icon {
+  --icon-u: var(--u);
+}
+/* A loss can have three places' worth to throw out of the pack, so it throws
+   them closer together than the win's: a full party's nine took four seconds. */
+:where(.pixel-ui) .moment-stage.is-playing .loss-flight {
+  animation-delay: calc(0.9s + var(--at) * 0.22s);
+}
+:where(.pixel-ui) .moment-stage.is-playing .loss-flight i {
+  animation-delay: calc(0.9s + var(--at) * 0.22s);
+}
+:where(.pixel-ui) .moment-stage.is-playing .loss-flight.is-home {
+  animation-name: loss-home;
+}
+:where(.pixel-ui) .moment-stage.is-playing .loss-flight.is-waits {
+  animation-name: loss-waits;
+}
+:where(.pixel-ui) .moment-stage.is-playing .loss-flight.is-gone {
+  animation-name: loss-gone;
+}
+:where(.pixel-ui) .moment-stage.is-playing .loss-flight.is-gone i {
+  animation: none;
+}
+:where(.pixel-ui) .moment-stage.is-playing :is(.loss-fell, .loss-pile, .loss-where) {
+  animation: moment-rise 0.2s steps(4, end) 0.3s both;
+}
+:where(.pixel-ui) .moment-stage.is-loss .moment-mate {
+  animation-delay: calc(0.3s + var(--at) * 0.08s);
+}
+/* All of it out: the lid shuts on what came home, the pack greys and is
+   crossed out, and the bag where they fell glints, gold, for the one raid. */
+:where(.pixel-ui) .moment-stage.is-playing.is-stowed .moment-pack.is-lost img {
+  animation: loss-pack-greys 0.3s steps(3, end) forwards;
+}
+:where(.pixel-ui) .moment-stage.is-playing.is-stowed .moment-pack.is-lost::after {
+  animation: moment-in 0.15s steps(3, end) 0.3s forwards;
+}
+:where(.pixel-ui) .moment-stage.is-playing.is-stowed .loss-fell img {
+  animation: loss-glint 1.6s steps(1, end) 0.2s infinite;
+}
+:where(.pixel-ui) .moment-stage.is-still :is(.loss-fell, .loss-pile, .loss-where) {
+  animation: none;
+  opacity: 1;
+}
+:where(.pixel-ui) .moment-stage.is-still .moment-pack.is-lost img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+:where(.pixel-ui) .moment-stage.is-still .moment-pack.is-lost::after {
+  opacity: 1;
+}
+
 /* A lost stack is drained of colour, so the ledger reads at a glance. */
 :where(.pixel-ui) .px-row.is-lost img {
   filter: grayscale(1) brightness(0.8);
@@ -5426,8 +5271,9 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   place-items: center;
   background: var(--paper-lit);
 }
-/* The count a stack carries, tucked into the block's own corner. */
-:where(.pixel-ui) .px-grid-block > b {
+/* The count a stack carries, tucked into the block's own corner - and the
+   ghost's, which carries the same thing. */
+:where(.pixel-ui) :is(.px-grid-block, .px-grid-ghost) > b {
   position: absolute;
   right: var(--u);
   bottom: 0;
@@ -5495,7 +5341,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 /* Nothing inside a block is the drag's target, and nothing in it is draggable
    by the browser: pressing on the icon used to start Chromium's own image drag,
    which swallows every mouse event until it ends. */
-:where(.pixel-ui) .px-grid.is-arranging .px-grid-block * {
+:where(.pixel-ui) .px-grid.is-arranging :is(.px-grid-block, .px-grid-ghost) * {
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
@@ -5504,10 +5350,35 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   touch-action: none;
   user-select: none;
 }
+/* The piece the cursor is on, in every container the player arranges: a ring,
+   and the red arrow bobbing over it. The raid pack's pieces are lit plates
+   already, so its ring is the red edge its own CARRIED tiles take under the
+   cursor (THE CHEST's, on raised plates, is gold); with neither, the d-pad
+   walked a cursor nobody could see across the raid pack's squares (the phone
+   hunt, 9 Dec 2026). A piece in the hand has no arrow where it came from: the
+   ghost is where it is going, and that is the cursor while it is carried. */
+.pixel-ui .px-grid.is-arranging button.px-grid-block:focus {
+  z-index: 2;
+  box-shadow: inset 0 0 0 var(--u) var(--red);
+}
+.pixel-ui .px-grid.is-arranging button.px-grid-block:focus:not(.is-carried)::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - var(--u) * 3);
+  top: calc(var(--u) * -6);
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 4);
+  background: var(--red);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  animation: things-bob 0.6s steps(2, jump-none) infinite alternate;
+}
 /* A piece lying down, drawn lying down. The art is a 16-pixel square turned a
    quarter about its own centre, which lands on whole pixels at every zoom, so
-   nothing is resampled and the shape on the grid and the thing in it agree. */
-:where(.pixel-ui) .px-grid-block.is-turned > .item-icon {
+   nothing is resampled and the shape on the grid and the thing in it agree.
+   The ghost is the piece in hand, so it lies down with it: a Pickaxe turned in
+   hand to two squares side by side was drawn upright where it was picked up
+   (the captain, 12 Dec 2026). */
+:where(.pixel-ui) :is(.px-grid-block, .px-grid-ghost).is-turned > .item-icon {
   transform: rotate(90deg);
 }
 /* The block that is in the player's hand: still drawn where it came from, so
@@ -5526,6 +5397,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .px-grid-ghost {
   position: relative;
   z-index: 1;
+  display: grid;
+  place-items: center;
   pointer-events: none;
   box-shadow: inset 0 0 0 var(--u) var(--ink);
   background: var(--safe-wash);
@@ -5533,6 +5406,12 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .px-grid-ghost.is-bad {
   background: var(--risk-wash);
   box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--red);
+}
+/* Over a square that will not take it, the thing in the ghost stands back, so
+   red is not said by the outline alone. */
+:where(.pixel-ui) .px-grid-ghost.is-bad > .item-icon {
+  filter: grayscale(1);
+  opacity: 0.5;
 }
 /* The strip under a container: the way back to an automatic pack. It is a chip
    on its own because the pack's column is a third of the stage wide - what the
@@ -5873,6 +5752,28 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   /* Wide enough that a bar says how much at a glance, in a column that is
      otherwise as narrow as its words. */
   min-width: calc(var(--u) * 140);
+}
+
+/* --- A press answers ----------------------------------------------------- *
+   How a pressed button sits on its ledge: it goes into it, and the ledge
+   stays where it was. The dip itself is the page's, for every button there is
+   (`button.is-dipped`, above this block; `ui/pressDip.ts`). */
+.pixel-ui .px-button.is-dipped {
+  box-shadow: none;
+}
+.pixel-ui .px-button.is-popping {
+  box-shadow: 0 calc(var(--u) * 3) 0 calc(var(--u) * -1) var(--line);
+}
+.pixel-ui .rim-card .rim-home.is-dipped {
+  box-shadow: inset 0 0 0 var(--u) var(--line);
+}
+/* The arena's cards lean over a drop shadow, and the one under the cursor
+   stands six pixels up: a press comes down from there. */
+.pixel-ui .bold-card.is-dipped:focus {
+  translate: 0 calc(var(--u) * -5);
+}
+.pixel-ui .bold-card.is-popping:focus {
+  translate: 0 calc(var(--u) * -7);
 }
 
 /* --- Where the pointer is, on a screen where it only previews ------------ *
@@ -7166,8 +7067,12 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 /* A small, narrow or shallow window's shelf holds the seven held berries on
    one plank: at 54 a prize, the seventh stood alone on a plank of its own
    (800x600 and 1920x1080; the cynic's row 27; and 1024x768, a narrow screen,
-   the visual hunt, 6 Dec 2026). */
-.pixel-ui:is([data-room='tight'], [data-room='narrow'], [data-short], [data-shallow]) .prize-group.is-berries .prize-thing {
+   the visual hunt, 6 Dec 2026). The things for raids and the rumour mill's
+   are as narrow, so the two groups share their plank: at 54 they were six
+   pixels too wide for a 360x740 phone's, the rumour mill went down a line
+   of its own, and the Pokémon shelf under it went under the MORE strip whole,
+   an empty band of wall over 20 MORE (the first session's look, 9 Dec 2026). */
+.pixel-ui:is([data-room='tight'], [data-room='narrow'], [data-short], [data-shallow]) .prize-group:is(.is-berries, .is-raids, .is-rumours) .prize-thing {
   width: calc(var(--u) * 46);
 }
 /* And where even 46 a prize is wider than the shelf - seven of them are 322,
@@ -8661,9 +8566,14 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   text-transform: uppercase;
   white-space: nowrap;
 }
+/* The card's buttons share their row evenly, and a button the card does not
+   draw takes no share of it: in a card with room for its tiles DETAILS is not
+   drawn, and a row of two fixed columns stood JUMP IN in the left one with a
+   hole beside it (the first session's look, 9 Dec 2026). */
 :where(.pixel-ui) .rim-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   margin: auto 0 0;
 }
 :where(.pixel-ui) .rim-actions .px-button {
@@ -8673,6 +8583,21 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui .rim-actions .px-button:focus {
   outline: calc(var(--u) * 2) solid var(--gold);
   outline-offset: calc(var(--u) * -1);
+}
+/* ENTER, SPACE or the pad's OK puts that gold ring on JUMP IN with two winks,
+   and a press too soon after (a mash) winks it again, so the eye goes to where
+   the way in is (`HubScene.rimEnter`). Not held after: a focused JUMP IN keeps
+   its own ring. Under reduced motion the ring stands still. The frames are
+   `@keyframes rim-jump-wink`, with the other keyframes above. */
+.pixel-ui .rim-actions [data-start].is-pointed {
+  animation: rim-jump-wink 0.48s steps(1) 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-ui .rim-actions [data-start].is-pointed {
+    animation: none;
+    outline: calc(var(--u) * 2) solid var(--gold);
+    outline-offset: calc(var(--u) * -1);
+  }
 }
 /* Who they bring, as a ball each. */
 :where(.pixel-ui) .rim-balls {
@@ -8749,6 +8674,13 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui:is([data-room='tight']):not([data-rim-side]) .rim-card:not(.is-detailed) .rim-grid {
   grid-template-columns: minmax(0, 1fr);
 }
+/* In a narrow window - a phone held upright - the pit stands over the card,
+   not beside it, so the card has the window's width folded as it has with
+   DETAILS open. Held to 190 pixels, half a 390 phone, FOR's ribbon read
+   BILL'S OLD AM... (the first session's look, 9 Dec 2026). */
+.pixel-ui:is([data-room='tight'][data-rim-narrow]) .rim-card:not(.is-detailed) {
+  width: auto;
+}
 /* A card down the side that cannot stand there whole folds the same way
    (`foldRimCard`): the tiles behind DETAILS, and DETAILS shows them where
    LAND, JOB, SKY and the clock were, so it is whole either way. */
@@ -8758,6 +8690,20 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui:is([data-rim-side][data-rim-folded]) .rim-card:not(.is-detailed) .rim-board,
 .pixel-ui:is([data-rim-side][data-rim-folded]) .rim-card.is-detailed .rim-controls > :not(.rim-actions) {
   display: none;
+}
+/* And so does a narrow one along the foot, a phone held upright among them.
+   Beside the four tiles its rows had 150 pixels, and FOR's ribbon read BROC...
+   with DETAILS open, whole a press before (the first session's look, 9 Dec
+   2026). Over the tiles, the rows each button's help line says it leaves
+   behind give way: DETAILS shows the tiles alone, and the second raid's MORE
+   the sky, the clock and the tiles - LESS goes back to where and what for.
+   The tiles have the card's width, and the ribbon is whole whenever shown. */
+.pixel-ui:is([data-room='tight'][data-rim-narrow]) .rim-card.is-detailed:not(.is-shortened) .rim-controls > :not(.rim-actions),
+.pixel-ui:is([data-room='tight'][data-rim-narrow]) .rim-card.is-detailed.is-shortened .rim-controls > :is([data-rim-row='landing'], [data-rim-row='job']) {
+  display: none;
+}
+.pixel-ui:is([data-room='tight'][data-rim-narrow]) .rim-card.is-detailed .rim-grid {
+  grid-template-columns: minmax(0, 1fr);
 }
 /* A new save's second raid opens on a short card - LAND, FOR, TEAM and
    JUMP IN - with MORE for the rest, in any window (`HubScene.rimView`,
@@ -8769,6 +8715,19 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui .rim-card.is-short.is-shortened:not(.is-detailed) .rim-board {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+}
+/* A hurt team is shown on any card (`HubScene.rimView`, `hub/railWarning.ts`):
+   where the tiles wait behind DETAILS, the team's stays out, alone, with its
+   HP bars and HURT. A second session opened with CHARMANDER at 6/18, and the
+   landing was the first place HP showed (the first session's look, 9 Dec 2026). */
+.pixel-ui:is([data-room='tight']):not([data-rim-side]) .rim-card.is-hurt:not(.is-detailed) .rim-board,
+.pixel-ui:is([data-rim-side][data-rim-folded]) .rim-card.is-hurt:not(.is-detailed) .rim-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pixel-ui:is([data-room='tight']):not([data-rim-side]) .rim-card.is-hurt:not(.is-detailed) .rim-board > :not([data-rim-tile='team']),
+.pixel-ui:is([data-rim-side][data-rim-folded]) .rim-card.is-hurt:not(.is-detailed) .rim-board > :not([data-rim-tile='team']) {
+  display: none;
 }
 /* What stops a catch, heading the card: a red strip the card's width, its
    words white. Salmon on the card's brown under the X, it was hard to read. */
@@ -8784,9 +8743,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 :where(.pixel-ui[data-rim-narrow]) .rim-tile .rim-walk {
   grid-template-columns: minmax(0, 1fr) auto;
-}
-:where(.pixel-ui[data-rim-narrow]) .rim-keys {
-  display: none;
 }
 :where(.pixel-ui[data-rim-narrow]) .rim-tile {
   padding-left: calc(var(--u) * 3);
@@ -8829,6 +8785,22 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 :where(.pixel-ui) .rim-team-notes > .rim-note {
   white-space: normal;
+}
+/* +N AT BASE is pressed, to YOUR TEAM, so it stands in a lit window as the
+   card's LAND, JOB and SKY do. */
+.pixel-ui .rim-card .rim-home {
+  position: relative;
+  margin: 0;
+  padding: var(--u) calc(var(--u) * 3);
+  border: 0;
+  font: inherit;
+  color: var(--raised-ink);
+  background: var(--paper-lit);
+  box-shadow: inset 0 0 0 var(--u) var(--line), 0 var(--u) 0 var(--line);
+  cursor: pointer;
+}
+.pixel-ui .rim-card .rim-home:hover {
+  background: #ffffff;
 }
 :where(.pixel-ui) .rim-mons {
   display: flex;
@@ -9737,14 +9709,24 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   height: 100%;
   min-height: 0;
   grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   grid-template-areas:
-    'stash team team'
     'stash pack locker'
     'hand hand hand';
   align-content: stretch;
   column-gap: calc(var(--u) * 3);
   row-gap: calc(var(--u) * 6);
+}
+/* The next raid's team over the pack, while one of it is at risk and which of
+   them the locker keeps is a choice (`teamShown`): otherwise the screen opens
+   on the chest and the pack, and nothing else to read (usability re-test,
+   15 Dec 2026). */
+.pixel-ui .things-layout[data-team] {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'stash team team'
+    'stash pack locker'
+    'hand hand hand';
 }
 /* A small window: beside the team, the pack and the locker the chest had room
    for three and a half of its eight squares across, and it does not scroll
@@ -9754,11 +9736,18 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
    that leaves beside the pack: all eight across, fewer down, and down is what
    scrolls. */
 .pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-layout {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'stash locker locker'
+    'stash pack pack'
+    'hand hand hand';
+  row-gap: calc(var(--u) * 2);
+}
+.pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-layout[data-team] {
   grid-template-areas:
     'team team locker'
     'stash pack pack'
     'hand hand hand';
-  row-gap: calc(var(--u) * 2);
 }
 /* The team's row closes up there, so the pack under it is three squares deep
    inside its card: its third row stood ten pixels out of the card's foot,
@@ -9798,32 +9787,32 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   grid-template-columns: repeat(var(--cols), calc(var(--u) * var(--sq)));
   grid-template-rows: repeat(var(--rows), calc(var(--u) * var(--sq)));
 }
-.pixel-ui.things-menu .px-grid-block > .item-icon {
+.pixel-ui.things-menu :is(.px-grid-block, .px-grid-ghost) > .item-icon {
   transform: scale(2);
 }
 /* A window too small for the big squares keeps the raid's own size. */
 .pixel-ui.things-menu[data-room='tight'] {
   --sq: 16;
 }
-.pixel-ui.things-menu[data-room='tight'] .px-grid-block > .item-icon {
+.pixel-ui.things-menu[data-room='tight'] :is(.px-grid-block, .px-grid-ghost) > .item-icon {
   transform: none;
 }
-.pixel-ui.things-menu[data-room='tight'] .px-grid-block.is-turned > .item-icon {
+.pixel-ui.things-menu[data-room='tight'] :is(.px-grid-block, .px-grid-ghost).is-turned > .item-icon {
   transform: rotate(90deg);
 }
-.pixel-ui.things-menu .px-grid-block.is-turned > .item-icon {
+.pixel-ui.things-menu :is(.px-grid-block, .px-grid-ghost).is-turned > .item-icon {
   transform: scale(2) rotate(90deg);
 }
-.pixel-ui.things-menu .px-grid-block.is-big > .item-icon {
+.pixel-ui.things-menu :is(.px-grid-block, .px-grid-ghost).is-big > .item-icon {
   transform: scale(4);
 }
-.pixel-ui.things-menu .px-grid-block.is-big.is-turned > .item-icon {
+.pixel-ui.things-menu :is(.px-grid-block, .px-grid-ghost).is-big.is-turned > .item-icon {
   transform: scale(4) rotate(90deg);
 }
-.pixel-ui.things-menu[data-room='tight'] .px-grid-block.is-big > .item-icon {
+.pixel-ui.things-menu[data-room='tight'] :is(.px-grid-block, .px-grid-ghost).is-big > .item-icon {
   transform: scale(2);
 }
-.pixel-ui.things-menu[data-room='tight'] .px-grid-block.is-big.is-turned > .item-icon {
+.pixel-ui.things-menu[data-room='tight'] :is(.px-grid-block, .px-grid-ghost).is-big.is-turned > .item-icon {
   transform: scale(2) rotate(90deg);
 }
 .pixel-ui.things-menu .px-grid-cells > i {
@@ -9834,7 +9823,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   box-shadow: var(--raised);
 }
 /* How many, on the block's own corner: white on the frame's line. */
-.pixel-ui.things-menu .px-grid-block > b {
+.pixel-ui.things-menu :is(.px-grid-block, .px-grid-ghost) > b {
   right: var(--u);
   bottom: var(--u);
   padding: 0 calc(var(--u) * 2);
@@ -9846,7 +9835,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
    size covered nearly all of it: on a phone held upright the chest's Poké
    Balls were a count with no ball (visual hunt, 5 Dec 2026). There the count
    is the number alone, tucked into the corner, as the raid's pack has it. */
-.pixel-ui.things-menu[data-room='tight'] .px-grid-block > b {
+.pixel-ui.things-menu[data-room='tight'] :is(.px-grid-block, .px-grid-ghost) > b {
   right: 0;
   bottom: 0;
   padding: 0 var(--u);
@@ -9864,28 +9853,51 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   background: var(--mist-2);
   color: var(--ink-soft);
 }
-/* The thing the cursor is on: gold all round, and the red arrow bobbing over it. */
+/* The thing the cursor is on: its pieces are raised plates, so gold all round
+   (the red arrow over it is every arranged container's). */
 .pixel-ui.things-menu .px-grid button.px-grid-block:focus {
-  z-index: 2;
   box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--gold);
 }
-.pixel-ui.things-menu .px-grid button.px-grid-block:focus::after {
-  content: '';
-  position: absolute;
-  left: calc(50% - var(--u) * 3);
-  top: calc(var(--u) * -6);
-  width: calc(var(--u) * 7);
-  height: calc(var(--u) * 4);
-  background: var(--red);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  animation: things-bob 0.6s steps(2, jump-none) infinite alternate;
-}
-/* A thing carried over the other container: that container is where it goes. */
+/* A pack carried onto the raid pack: it is worn, so the whole pack is what changes. */
 .pixel-ui.things-menu .px-grid.is-drop-target {
   box-shadow: 0 0 0 calc(var(--u) * 2) var(--gold);
 }
 .pixel-ui.things-menu .px-grid-ghost {
   background: var(--gold-wash);
+}
+/* A thing carried over the other container stands on the squares it would
+   land on there (the captain, 12 Dec 2026: "the yellow squares within the raid
+   pack become yellow squares within the chest and vice versa"), drawn in them,
+   with the count the square will hold once it lands: let go on the chest's own
+   pile, the pile's new count. Its ghost at home is hidden meanwhile, so there
+   is one ghost, where the pointer is. */
+.pixel-ui.things-menu .px-grid-ghost.is-foreign {
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--gold);
+}
+.pixel-ui.things-menu .px-grid-ghost.is-foreign > .item-icon {
+  opacity: 0.8;
+}
+.pixel-ui.things-menu .px-grid-ghost.is-foreign > b {
+  position: absolute;
+  font-weight: 400;
+}
+.pixel-ui.things-menu .px-grid-ghost.is-foreign.is-bad {
+  background: var(--risk-wash);
+  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--red);
+}
+.pixel-ui.things-menu .px-grid-ghost.is-foreign.is-bad > .item-icon {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.pixel-ui.things-menu .px-grid-ghost.is-away {
+  display: none;
+}
+/* The chest's pile of the kind carried, when it is let go on another square:
+   the pile comes too, so it stands back as a carried piece does. */
+.pixel-ui.things-menu .px-grid-block.is-leaving {
+  opacity: 0.45;
 }
 
 /* Home: its name over it, then the pocket tabs on a strip of their own, ALL
@@ -9964,6 +9976,36 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 .pixel-ui .things-stash-scroll > .px-grid {
   justify-self: center;
+}
+/* A pane of squares says it has more below on a strip under it rather than
+   over its last row, and its top edge hides nothing: a thing let go on THE
+   CHEST's bottom row grew it a row, the MORE strip was raised over the row it
+   had just landed on, and scrolling up and down hid and showed it again (the
+   captain, 12 Dec 2026; `markSquaresPane` in MenuOverlay.ts). Its room is
+   always kept, blank while nothing is below, so the pane is one height however
+   much the squares hold and wherever they are scrolled to. */
+:where(.pixel-ui) .px-scroll[data-squares] {
+  scroll-padding-bottom: 0;
+}
+:where(.pixel-ui) [data-squares-more]::after {
+  content: attr(data-squares-more);
+  height: calc(var(--u) * 13);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 calc(var(--u) * 10) 0 calc(var(--u) * 3);
+  line-height: calc(var(--u) * 12);
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+:where(.pixel-ui) [data-squares-more]:not([data-squares-more=''])::after {
+  background:
+    var(--px-more) right calc(var(--u) * 3) bottom calc(var(--u) * 5) / calc(var(--u) * 5) calc(var(--u) * 3)
+      no-repeat,
+    linear-gradient(rgb(23 23 23 / 25%), rgb(23 23 23 / 25%)) 0 0 / 100% var(--u) no-repeat,
+    linear-gradient(var(--fill, var(--paper)), var(--fill, var(--paper)));
 }
 :where(.pixel-ui) .things-empty {
   margin-top: calc(var(--u) * 4);
@@ -10081,22 +10123,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .things-place > .things-member.is-free {
   width: 100%;
 }
-/* The pack worn: its picture in a slot of its own at the end of the team, as
-   the gear a raid goes out in. */
-:where(.pixel-ui) .things-worn {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: calc(var(--u) * 34);
-  height: calc(var(--u) * 34);
-  background: var(--paper-raised);
-  box-shadow: inset 0 0 0 var(--u) var(--red);
-}
-.pixel-ui .things-worn-place {
-  margin-left: auto;
-}
-/* Each place of the team over a word: SAFE in green, AT RISK in red, WORN
-   under the pack. */
+/* Each place of the team over a word: SAFE in green, AT RISK in red. */
 :where(.pixel-ui) .things-place {
   display: grid;
   justify-items: center;
@@ -10109,12 +10136,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   white-space: nowrap;
   color: var(--safe-ink);
 }
-:where(.pixel-ui) .things-member.is-risk + .things-tag,
-:where(.pixel-ui) .things-worn + .things-tag {
+:where(.pixel-ui) .things-member.is-risk + .things-tag {
   color: var(--red-ink);
-}
-.pixel-ui .things-worn > .item-icon {
-  transform: scale(2);
 }
 /* What the locker keeps of the pack: lined in green stitching, a padlock on
    its corner. It is still the pack's squares, so it is drawn on them. */
@@ -10148,6 +10171,50 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
    pack's solid three beside them (the menus hunt, 2 Dec 2026). */
 .pixel-ui.things-menu .things-locker-grid .px-grid-block.is-locked > .item-icon {
   opacity: 0.45;
+}
+/* The locker shut, while all it keeps is what the pack shows padlocked: its
+   padlock over how full it is, a door to ROOM FOR A FIND (`thingsView.ts`). */
+:where(.pixel-ui) .things-locker.is-shut {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+}
+.pixel-ui .things-locker.is-shut > .px-heading {
+  justify-self: stretch;
+  justify-content: center;
+}
+.pixel-ui .px-button.things-locker-door {
+  align-self: start;
+  /* Room above for the cursor's arrow, clear of the heading. */
+  margin: calc(var(--u) * 7) calc(var(--u) * 3) calc(var(--u) * 3);
+  padding: calc(var(--u) * 2);
+}
+/* The cursor on the shut locker is the cursor on the pieces beside it - gold
+   all round, the red arrow over it - not a button's arrow, which stood on the
+   first figure of its count. */
+.pixel-ui .px-button.things-locker-door:focus::before {
+  content: none;
+}
+.pixel-ui .px-button.things-locker-door:focus {
+  outline: calc(var(--u) * 2) solid var(--gold);
+  outline-offset: 0;
+}
+.pixel-ui .px-button.things-locker-door:focus::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - var(--u) * 3);
+  top: calc(var(--u) * -6);
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 4);
+  background: var(--red);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  opacity: 0.3;
+}
+.pixel-ui .things-locker-door > .things-count {
+  margin: 0;
+  background: var(--safe);
+  color: #ffffff;
 }
 /* L refused for want of room: the locker shakes once, its count in red. */
 .pixel-ui .things-locker.is-refusing {
@@ -10889,6 +10956,21 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
      between them was a see-through strip with the title's buttons in it. */
   row-gap: 0;
 }
+/* Over the title, on CONTINUE: the strip across the top cut the top off the
+   title's ESCAPE FROM, and the pop-up, centred, stood over GRAB THE LOOT. BEAT
+   THE CLOCK. LEGIT. (the 10 Dec playtest, fault 8). The strip only said where
+   the screen is, and the pop-up's own heading says YOUR NAME?, so there it is
+   left off - its room kept, so nothing else moves - and the pop-up stands at
+   the foot of the screen, over the keys line, with the title whole above it. */
+.pixel-ui.player-name-menu[data-over-title] > .px-screen > .px-title {
+  visibility: hidden;
+}
+.pixel-ui.player-name-menu[data-over-title] .naming-screen {
+  align-content: end;
+  /* Stood off the keys line as a question in the yard stands off the map's foot,
+     not with its shadow on the line's edge. */
+  padding-bottom: calc(var(--u) * 8);
+}
 
 /* A boutique card's price as the things themselves (`priceChips` in
    `look/boutiqueView.ts`): the money, then each material's icon and count,
@@ -10929,6 +11011,14 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 /* The shelf for parts takes the rest of the column: as tall as its cards, it
    left a dark band under it (the cynic's row 22). */
 .pixel-ui .trader-goods > .trader-table {
+  align-self: stretch;
+}
+/* And with nothing to trade for parts, the shelf for money is the column's
+   one shelf and takes the whole of it: two cards tall, it left the rest of
+   the column bare black beside Bill's card, in every window (the first
+   session's look, 9 Dec 2026). */
+.pixel-ui .trader-goods > .trader-shelf:only-child {
+  grid-row: 1 / -1;
   align-self: stretch;
 }
 :where(.pixel-ui) .trader-side {
@@ -11062,7 +11152,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   color: var(--ink-soft);
 }
 /* A part a deal or a build takes: its picture and how many, green where there
-   is enough, grey where there is not. */
+   is enough, and a red chip of what is spare against what it takes where
+   there is not (below). */
 :where(.pixel-ui) .part-tags {
   display: flex;
   flex-wrap: wrap;
@@ -11078,10 +11169,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   color: var(--ink);
   box-shadow: 0 0 0 var(--u) var(--line);
 }
-:where(.pixel-ui) .part-tag.is-short {
-  background: var(--paper-sunk);
-  color: var(--ink-soft);
-}
 /* A build's count is never broken across lines: on a card too narrow for it
    beside its picture it stands under the picture whole, where at 360x740 it
    read "0 of" over a lone "4" (the phone hunt, 6 Dec 2026). */
@@ -11092,8 +11179,14 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .workshop-cost small {
   white-space: nowrap;
 }
-/* A part Brock's base is short of: a red chip of what it has against what it
-   takes, "1 of 4" (the cynic's row 22). */
+/* So is a part's "0 of 3" in the card on the right. */
+:where(.pixel-ui) .part-tag small {
+  white-space: nowrap;
+}
+/* A part the base is short of: a red chip of what it has against what it
+   takes, "1 of 4" (the cynic's row 22), on a card and in the card on the
+   right alike (`ui/shopCard.ts` `partTag`). */
+:where(.pixel-ui) .part-tag.is-short,
 :where(.pixel-ui) .workshop-cost.is-short {
   background: var(--red);
   color: #ffffff;
@@ -11615,6 +11708,13 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   white-space: normal;
   text-align: center;
 }
+/* ...and its words are as wide as their widest line, so the padlock stands
+   beside them: broken over two lines, the words' box kept the card's whole
+   width and centred them in it, and the padlock hung at the card's left edge
+   a gap away from NEEDS (the first session's look, 9 Dec 2026). */
+.pixel-ui .workshop-card .workshop-after-words {
+  width: min-content;
+}
 :where(.pixel-ui) .trader-cards {
   grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 64), 1fr));
 }
@@ -11767,9 +11867,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui.controls-bar :is(.cb-tile, .cb-team):not(.is-inert):hover {
   background: var(--paper-lit);
   box-shadow: inset 0 0 0 var(--u) var(--gold-ink);
-}
-.pixel-ui.controls-bar :is(.cb-tile, .cb-team):not(.is-inert):active {
-  transform: translateY(var(--u));
 }
 /* The team, front and centre: who is in the party, each at its pace, a pip of
    health under it. */

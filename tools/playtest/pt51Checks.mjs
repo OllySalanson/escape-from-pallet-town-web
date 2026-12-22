@@ -122,7 +122,8 @@ try {
   // --- #12 and #10: THE BEACH, before a first raid --------------------------------------
   await walkTo({ x: 108, y: 43 }, 'the beach by the bottle');
   await wait(600);
-  const chevron = await page.evaluate(`(() => { const b = ${base}; const m = b.yardWayMark; if (!m) return null; const i = m.image; const v = b.cameras.main.worldView;
+  // The edge arrow, on the way along the beach (the floor arrow lies at the arena's doorstep, far off).
+  const chevron = await page.evaluate(`(() => { const b = ${base}; const m = b.yardWayMark; if (!m) return null; const i = m.edge; const v = b.cameras.main.worldView;
     return { x: i.x + v.left, y: i.y + v.top, visible: i.visible }; })()`);
   // THE DIG's sign, 2x2 tiles at 70,19.
   const sign = { left: 70 * 16, top: 19 * 16, right: 72 * 16, bottom: 21 * 16 };

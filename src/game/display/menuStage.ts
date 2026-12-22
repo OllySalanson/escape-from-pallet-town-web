@@ -49,7 +49,7 @@
  * - Height is deliberately uncapped. Rows are what a taller window buys, and a
  *   screen that stopped growing at some height would go back to hiding them.
  */
-import { computeStage, onDevicePixel, phonePixelZoom, type StageSize } from './stage';
+import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, computeStage, onDevicePixel, phonePixelZoom, pixelRatio, type StageSize } from './stage';
 
 export const MENU_MIN_WIDTH = 320;
 export const MENU_MIN_HEIGHT = 240;
@@ -85,6 +85,15 @@ export const MAX_MENU_SCALE = 4;
  * the tab sat over its frame and the ends of its right-hand column.
  */
 export const FEEDBACK_TAB_STRIP = 32;
+
+/**
+ * The FEEDBACK tab's length along its edge, in CSS pixels: its words,
+ * "feedback plz", are 102 pixels of Orange Kid at 25px, and this keeps seven
+ * at each end inside its border (it was 112 for FEEDBACK's 86). `style.css`
+ * sizes it, centred on its edge; the tests that ask what it stands over draw it
+ * from here.
+ */
+export const FEEDBACK_TAB_LENGTH = 120;
 
 /**
  * The narrowest window the tab's strip fits beside the narrowest menu screen
@@ -154,11 +163,23 @@ export const MENU_ROOM_HEIGHT = 320;
  * than the world's zoom, at which the box still holds a `MENU_ROOM_WIDTH` x
  * `MENU_ROOM_HEIGHT` screen - the room every screen is laid out for - and never
  * under 2x, where the face is hard to read. A phone's fractional zoom (whole
- * device pixels) is the world's own.
+ * device pixels) is the world's own. On a screen whose ratio is not whole - a
+ * laptop at 125% - the same rule is counted in whole device pixels, and never
+ * under 2x is the least whole number of them at or over two CSS pixels: at 125%,
+ * three, where 2x was 2.5 of them and drew the face in uneven columns.
  */
 
-export function menuScaleFor(zoom: number, boxWidth: number, boxHeight: number): number {
-  if (!Number.isInteger(zoom) || zoom <= MIN_MENU_SCALE) {
+export function menuScaleFor(zoom: number, boxWidth: number, boxHeight: number, devicePixelRatio = 1): number {
+  const ratio = pixelRatio(devicePixelRatio);
+  if (zoom <= MIN_MENU_SCALE) {
+    return zoom;
+  }
+  if (!Number.isInteger(ratio)) {
+    const world = Math.round(zoom * ratio);
+    const roomy = Math.min(Math.floor((boxWidth * ratio) / MENU_ROOM_WIDTH), Math.floor((boxHeight * ratio) / MENU_ROOM_HEIGHT));
+    return clamp(roomy, Math.min(world, Math.ceil(MIN_MENU_SCALE * ratio - 1e-9)), world) / ratio;
+  }
+  if (!Number.isInteger(zoom)) {
     return zoom;
   }
   const roomy = Math.min(Math.floor(boxWidth / MENU_ROOM_WIDTH), Math.floor(boxHeight / MENU_ROOM_HEIGHT));
@@ -181,7 +202,8 @@ export function placeCanvas(
   viewportHeight: number,
   devicePixelRatio = 1,
 ): { readonly stage: StageSize; readonly left: number; readonly top: number } {
-  const centred = computeStage(viewportWidth, viewportHeight, devicePixelRatio);
+  // A window too small for the game at 1x has it drawn smaller (`underOnePixel` in stage.ts).
+  const centred = computeStage(viewportWidth, viewportHeight, devicePixelRatio, viewportHeight > viewportWidth, true);
   const at = (stage: StageSize, width: number, height: number) => ({
     stage,
     left: Math.max(0, onDevicePixel((width - stage.width * stage.zoom) / 2, devicePixelRatio)),
@@ -191,10 +213,14 @@ export function placeCanvas(
   const room = menuRoom(viewportWidth, viewportHeight);
   const underTab =
     placed.left + centred.width * centred.zoom > room.width || placed.top + centred.height * centred.zoom > room.height;
-  if (!underTab || !Number.isInteger(centred.zoom)) {
+  // A phone's fractional zoom stays where it is; a desk screen whose ratio is
+  // not whole is zoomed in its own pixels too, and steps clear as any desk
+  // window does.
+  const phone = phonePixelZoom(viewportWidth, viewportHeight, devicePixelRatio, BASE_STAGE_WIDTH, BASE_STAGE_HEIGHT, 2) !== undefined;
+  if (!underTab || (!Number.isInteger(centred.zoom) && phone)) {
     return placed;
   }
-  const clear = computeStage(room.width, room.height, devicePixelRatio);
+  const clear = computeStage(room.width, room.height, devicePixelRatio, room.height > room.width, true);
   return clear.zoom === centred.zoom ? at(clear, room.width, room.height) : placed;
 }
 
@@ -215,7 +241,7 @@ export function canvasMenu(
   if (left + across > room.width || top + down > room.height) {
     return null;
   }
-  const scale = menuScaleFor(canvas.zoom, across, down);
+  const scale = menuScaleFor(canvas.zoom, across, down, devicePixelRatio);
   const stage = {
     width: Math.max(MENU_MIN_WIDTH, toEven(across / scale)),
     height: Math.max(MENU_MIN_HEIGHT, toEven(down / scale)),
@@ -273,16 +299,35 @@ export function computeMenuStage(
       scale: devicePixels.zoom,
     };
   }
-  const scale = holdsSmallestScreen
-    ? clamp(
-        Math.min(
-          Math.floor(usableWidth / MENU_STEP_WIDTH),
-          Math.floor(usableHeight / MENU_STEP_HEIGHT),
-        ),
-        MIN_MENU_SCALE,
-        MAX_MENU_SCALE,
-      )
-    : SMALL_WINDOW_MENU_SCALE;
+  // A screen whose ratio is not whole counts the same steps in its own pixels
+  // (`fractionalRatioZoom` in stage.ts says why), between the least whole
+  // number of them at or over 2x and the most at or under 4x - and never more
+  // than the window holds the smallest screen at, which at 640x480 and 125% is
+  // two of them where 2x would be 2.5.
+  const ratio = pixelRatio(devicePixelRatio);
+  const holds = Math.max(1, Math.min(Math.floor((across * ratio) / MENU_MIN_WIDTH), Math.floor((down * ratio) / MENU_MIN_HEIGHT)));
+  const scale = !holdsSmallestScreen
+    ? SMALL_WINDOW_MENU_SCALE
+    : Number.isInteger(ratio)
+      ? clamp(
+          Math.min(
+            Math.floor(usableWidth / MENU_STEP_WIDTH),
+            Math.floor(usableHeight / MENU_STEP_HEIGHT),
+          ),
+          MIN_MENU_SCALE,
+          MAX_MENU_SCALE,
+        )
+      : Math.min(
+          holds,
+          clamp(
+            Math.min(
+              Math.floor((usableWidth * ratio) / MENU_STEP_WIDTH),
+              Math.floor((usableHeight * ratio) / MENU_STEP_HEIGHT),
+            ),
+            Math.ceil(MIN_MENU_SCALE * ratio - 1e-9),
+            Math.floor(MAX_MENU_SCALE * ratio + 1e-9),
+          ),
+        ) / ratio;
 
   return {
     width: clamp(toEven(usableWidth / scale), MENU_MIN_WIDTH, MENU_MAX_WIDTH),

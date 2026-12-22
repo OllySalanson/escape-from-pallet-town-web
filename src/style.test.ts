@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
+import { FEEDBACK_TAB_LENGTH } from './game/display/menuStage';
 
 const stylesheet = await readFile(new URL('./style.css', import.meta.url), 'utf8');
 
@@ -401,138 +402,15 @@ describe('a row of wrapped copy', () => {
       .join(';');
     expect(body).toMatch(/align-self:\s*start;/);
   });
-});
 
-describe('the defeat line-up', () => {
-  // The line-up in front of a lost raid's report is not a pixel-ui screen, but
-  // it is set in the same face, and the face has two limits that hold anywhere
-  // it is drawn: there is no bold cut, so a weight above 400 is the browser
-  // smearing the letters sideways, and below twelve pixels `W` reads `V`.
-  const block = stylesheet
-    .slice(stylesheet.indexOf('.defeat-stage {'), stylesheet.indexOf('@media (prefers-reduced-motion: reduce)'))
-    .replace(/\/\*[\s\S]*?\*\//g, '');
-  const rule = (selector: string): string =>
-    new RegExp(`(?:^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(block)?.[1] ?? '';
-  const declared = (body: string, property: string): string | undefined =>
-    new RegExp(`(?:^|[\\s;])${property}:\\s*([^;]+);`).exec(body)?.[1]?.trim();
-
-  it('never asks the face for a bold it does not have', () => {
-    const weights = [...block.matchAll(/font-weight:\s*([^;]+);/g)].map((match) => match[1].trim());
-    expect(weights.filter((weight) => weight !== '400')).toEqual([]);
-    // A plate's name is a `<b>`, which the browser draws bold unless told not to.
-    expect(declared(rule('.defeat-plate b'), 'font-weight')).toBe('400');
-  });
-
-  it('writes a plate at one readable size: the level, the count and the verdict as large as the name', () => {
-    // Orange Kid's own grid is 12.5 pixels: at that size a stem is one pixel.
-    expect(declared(rule('.defeat-plate'), 'font-size')).toBe('12.5px');
-    for (const selector of ['.defeat-meta', '.defeat-tag', '.defeat-plate b']) {
-      expect({ selector, size: declared(rule(selector), 'font-size') }).toEqual({ selector, size: undefined });
-    }
-    // The level and the count are a `<small>`, which the browser draws a size
-    // down unless told to keep its parent's.
-    expect(declared(rule('.defeat-meta small'), 'font-size')).toBe('inherit');
-  });
-
-  /**
-   * The player is the first column of the line-up, and slumped at full size
-   * they lay half out of it - with a full line-up, half off the screen
-   * (playtest 47). This lays the drawn figure out frame by frame, as the
-   * stepped animation shows it, at real window sizes, and holds it inside its
-   * own column: never past the column's left edge, which is the line-up's, and
-   * never further right than the gap to the next column.
-   */
-  it('lays the fallen player inside their own column at every window size', () => {
-    const keyframes = /@keyframes defeat-slump \{([\s\S]*?)\n\}/.exec(block)?.[1] ?? '';
-    const tall = String.raw`calc\(var\(--defeat-tall\) \* (-?[\d.]+)\)`;
-    const frame = new RegExp(
-      String.raw`(\d+)% \{\s*transform: translate\((?:${tall}|0), (?:${tall}|0)\) rotate\((-?[\d.]+)deg\) scale\(([\d.]+)\);`,
-      'g',
-    );
-    const frames = [...keyframes.matchAll(frame)].map((match) => ({
-      at: Number(match[1]) / 100,
-      x: Number(match[2] ?? 0),
-      degrees: Number(match[4]),
-      scale: Number(match[5]),
-    }));
-    // Every frame says the same functions, so the browser interpolates each
-    // number rather than a matrix, and this can do the same.
-    expect(frames.map((one) => one.at)).toEqual([0, 0.55, 1]);
-    const steps = Number(/defeat-slump \d+ms steps\((\d+)\)/.exec(block)?.[1]);
-    const shown = Array.from({ length: steps + 1 }, (_, index) => index / steps).map((at) => {
-      const next = frames.findIndex((one) => one.at >= at);
-      const from = frames[Math.max(0, next - 1)];
-      const to = frames[next];
-      const part = to.at === from.at ? 1 : (at - from.at) / (to.at - from.at);
-      const mix = (key: 'x' | 'degrees' | 'scale') => from[key] + (to[key] - from[key]) * part;
-      return { x: mix('x'), degrees: mix('degrees'), scale: mix('scale') };
-    });
-    const clampTo = (low: number, value: number, high: number) => Math.min(high, Math.max(low, value));
-    for (const [width, height] of [[640, 480], [800, 600], [1024, 768], [1280, 800], [1366, 768], [1920, 1080], [2560, 1440]]) {
-      // `.defeat-figure`'s column, and the trainer's `--defeat-tall`.
-      const column = clampTo(72, width * 0.105, 116);
-      const figure = clampTo(126, height * 0.23, 182);
-      // `.defeat-cast`'s gap, which is empty ground between two columns.
-      const gap = clampTo(4, width * 0.014, 16);
-      for (const { x, degrees, scale } of shown) {
-        // The drawn figure, from the middle of its feet: 12 of 22 rows wide.
-        const half = (figure * 12) / 22 / 2;
-        const radians = (degrees * Math.PI) / 180;
-        const across = [
-          [-half, 0],
-          [half, 0],
-          [-half, -figure],
-          [half, -figure],
-        ].map(([px, py]) => (px * Math.cos(radians) - py * Math.sin(radians)) * scale + x * figure);
-        expect({ width, height, degrees, left: Math.min(...across) >= -column / 2 }).toEqual({
-          width,
-          height,
-          degrees,
-          left: true,
-        });
-        expect({ width, height, degrees, right: Math.max(...across) <= column / 2 + gap }).toEqual({
-          width,
-          height,
-          degrees,
-          right: true,
-        });
-      }
-    }
-  });
-
-  it('fits a full line-up in the window rather than scrolling it sideways (playtest 42)', () => {
-    // Nine figures (you, six Pokemon, two kinds of ball) at their roomy widths
-    // are wider than a 1280 window: every column has to be able to give way,
-    // and nothing inside one may hold it open at a fixed width.
-    expect(declared(rule('.defeat-stage'), 'grid-template-columns')).toBe('minmax(0, 1fr)');
-    expect(declared(rule('.defeat-figure'), 'min-width')).toBe('0');
-    expect(declared(rule('.defeat-figure'), 'flex')).toBe('0 1 auto');
-    expect(declared(rule('.defeat-cast'), 'width')).toBe('100%');
-    expect(declared(rule('.defeat-item-glyph'), 'width')).toMatch(/^min\(.*100%\)$/);
-    expect(declared(rule('.defeat-trainer'), 'width')).toMatch(/^min\(100%,/);
-    // A margin either side keeps the end figures off the window's edge.
-    expect(declared(rule('.defeat-cast'), 'padding-inline')).toBeDefined();
-  });
-
-  it('keeps a ten-letter name whole in a full line-up on a 900-pixel window (playtest 42)', () => {
-    // Measured in the browser: at 900x600 nine columns came out 67 pixels
-    // wide, a plate's inside 61, and CHARMANDER is 62 - so it broke as
-    // CHARMANDE / R. A crowded line-up (seven figures or more after you)
-    // closes the gaps, stops widening the last stand and lets a supply's
-    // column give way first; it came out 83 at 900 and 71 at 800.
-    const crowded = '.defeat-cast:has(> .defeat-figure:nth-child(7))';
-    const roomyGap = declared(rule('.defeat-cast'), 'gap') ?? '';
-    const crowdedGap = declared(rule(crowded), 'gap') ?? '';
-    const middle = (value: string) => Number(/,\s*([\d.]+)vw/.exec(value)?.[1]);
-    expect(middle(crowdedGap)).toBeLessThan(middle(roomyGap));
-    expect(declared(rule(`${crowded} .defeat-figure.is-last-stand`), 'width')).toBe(
-      declared(rule('.defeat-figure'), 'width'),
-    );
-    const supply = rule(`${crowded} .defeat-figure[data-kind='item']`);
-    expect(Number(declared(supply, 'flex-shrink'))).toBeGreaterThan(1);
-    // ...but never so far that its count breaks from its number.
-    expect(declared(supply, 'min-width')).toMatch(/^\d+px$/);
-    expect(declared(rule('.defeat-meta'), 'white-space')).toBe('nowrap');
+  // RAID LOST at 1280x720 ran its sentences on to "Potions." alone under a
+  // full line (the first session's look, 9 Dec 2026).
+  it("evens out a raid result's sentences over their lines", () => {
+    const body = [...pixelUiRules.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, selectors]) => selectors.split(',').some((one) => one.trim() === ':where(.pixel-ui) .extraction-verdict > .px-wrap'))
+      .map(([, , rule]) => rule)
+      .join(';');
+    expect(body).toMatch(/text-wrap:\s*balance;/);
   });
 });
 
@@ -847,6 +725,21 @@ describe('the shops and HELP on the wood floor', () => {
     expect(body('.pixel-ui.wood-floor .px-body .px-arming .px-warning')).toContain('color: var(--wash-red-ink);');
   });
 
+  // With no parts brought home Bill has no shelf for parts, and the shelf for
+  // money stood two cards tall over a black void the rest of its column (the
+  // first session's look, 9 Dec 2026).
+  it("stands Bill's shelf for money the whole height of its column when it is the only shelf", () => {
+    expect(body('.pixel-ui .trader-goods > .trader-shelf:only-child')).toMatch(/grid-row: 1 \/ -1;\s*align-self: stretch;/);
+    expect(body('.pixel-ui .trader-goods > .trader-table')).toContain('align-self: stretch;');
+  });
+
+  // The padlock on a card that waits for another build hung at the card's left
+  // edge, a gap away from NEEDS / LOCKER I centred in the rest of the card (the
+  // first session's look, 9 Dec 2026).
+  it("stands a locked build's padlock beside its words, which are as wide as their widest line", () => {
+    expect(body('.pixel-ui .workshop-card .workshop-after-words')).toContain('width: min-content;');
+  });
+
   it('HELP and SETTINGS are both on it, and a switch that is on is lettered in white', async () => {
     // SETTINGS was left on paper at first; drawn in the world's pixel, its one sheet was 16% of the screen.
     const scene = await readFile(new URL('./game/scenes/ControlsScene.ts', import.meta.url), 'utf8');
@@ -890,11 +783,18 @@ describe('a small window', () => {
     expect(body(':where(.pixel-ui) .workshop-cost small')).toContain('white-space: nowrap;');
   });
 
-  it("gives the chest its eight squares across: the locker stands beside the team, over the pack", () => {
+  it("gives the chest its eight squares across: the locker stands over the pack, beside the team when it is drawn", () => {
     // The chest does not scroll sideways, so what was past its third square could not be seen at all.
     // A wider window takes the same arrangement wherever its chest would be cut (1920x1080: `chestIsSqueezed`).
-    const areas = body(".pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-layout").replace(/\s+/g, ' ');
-    expect(areas).toContain("grid-template-areas: 'team team locker' 'stash pack pack' 'hand hand hand';");
+    const tight = ".pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-layout";
+    expect(body(tight).replace(/\s+/g, ' ')).toContain("grid-template-areas: 'stash locker locker' 'stash pack pack' 'hand hand hand';");
+    expect(body(`${tight}[data-team]`).replace(/\s+/g, ' ')).toContain("grid-template-areas: 'team team locker' 'stash pack pack' 'hand hand hand';");
+  });
+
+  // The usability re-test, 15 Dec 2026: YOUR THINGS opens on the chest and the pack, and the team only while one of it is at risk.
+  it('lays YOUR THINGS out with no row for the team until it is drawn', () => {
+    expect(body(':where(.pixel-ui) .things-layout').replace(/\s+/g, ' ')).toContain("grid-template-areas: 'stash pack locker' 'hand hand hand';");
+    expect(body('.pixel-ui .things-layout[data-team]').replace(/\s+/g, ' ')).toContain("grid-template-areas: 'stash team team' 'stash pack locker' 'hand hand hand';");
   });
 
   it("stands ROOM FOR A FIND beside the locker's squares in a small window", () => {
@@ -1068,6 +968,21 @@ describe('the last white screens on the wood floor', () => {
     expect(body('.pixel-ui.wood-floor .px-body .rim-card .rim-choice .px-warning')).toContain('color: var(--red);');
   });
 
+  it("gives the rim card's buttons their row evenly, and no share to DETAILS where it is not drawn (the first session's look, 9 Dec 2026)", () => {
+    // Two fixed columns stood a lone JUMP IN in the left one, a hole beside it.
+    const actions = body(':where(.pixel-ui) .rim-actions');
+    expect(actions).toContain('grid-auto-flow: column;');
+    expect(actions).toContain('grid-auto-columns: minmax(0, 1fr);');
+    expect(actions).not.toContain('grid-template-columns');
+  });
+
+  it("breaks the result slip's line between its sentences before it breaks one", () => {
+    const sentence = body(':where(.pixel-ui) .moment-next-sentence');
+    expect(sentence).toContain('display: inline-block;');
+    expect(sentence).toContain('max-width: 100%;');
+    expect(sentence).toContain('text-wrap: balance;');
+  });
+
   it("sets a mission's ribbon into the rim card's row, its trim on the row's edge and its tails inside", () => {
     // The row is 18u; the ribbon's body 14u, with 2u of trim round it. With 2u
     // of room each side the trim stands on the row's own top and bottom lines,
@@ -1104,6 +1019,41 @@ describe('the last white screens on the wood floor', () => {
   });
 });
 
+describe('the FEEDBACK tab', () => {
+  // The captain, 10 Dec 2026: "instead of the label saying feedback, it should
+  // say \"feedback plz\"" - the tab reads his words as written, in every window.
+  // Innermost rules only, so one inside an @media is read by its own selector, not the query's.
+  const rules = [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{([^{}]*)\}/g)].filter(([, selectors]) =>
+    selectors.includes('.feedback-tab'),
+  );
+  const ruleFor = (selector: string) => rules.find(([, selectors]) => selectors.trim() === selector)?.[2] ?? '';
+
+  it('shows its words as they are written, in every window, and never in capitals', () => {
+    expect(rules.length).toBeGreaterThan(6);
+    expect(ruleFor('.feedback-tab')).toContain('text-transform: none;');
+    expect(rules.filter(([, , body]) => /text-transform:\s*uppercase/.test(body)).map(([, selectors]) => selectors.trim())).toEqual([]);
+  });
+
+  it('is as long as the tests that ask what it stands over draw it, centred on whichever edge it stands', () => {
+    // On the right, standing up; under a menu with no room beside it, lying down.
+    const [onTheRight, underneath] = rules.filter(([, selectors]) => selectors.trim() === '.feedback-tab').map(([, , body]) => body);
+    expect(onTheRight).toContain(`height: ${FEEDBACK_TAB_LENGTH}px;`);
+    expect(onTheRight).toContain(`top: calc(50% - ${FEEDBACK_TAB_LENGTH / 2}px);`);
+    expect(underneath).toContain(`width: ${FEEDBACK_TAB_LENGTH}px;`);
+    expect(underneath).toContain(`right: calc(50% - ${FEEDBACK_TAB_LENGTH / 2}px);`);
+  });
+
+  it("keeps a screen's keys line short of the tab in the corner of a window with room on no edge", () => {
+    // 640x480: YOUR THINGS' keys ran on under the tab, "P Pokemon" cut in half there.
+    const noRoom = /@media \(max-width: 671px\) and \(max-height: 511px\) and \(orientation: landscape\) \{([\s\S]*?)\n\}/.exec(
+      stylesheet.replace(/\/\*[\s\S]*?\*\//g, ''),
+    )?.[1];
+    expect(noRoom).toMatch(/--feedback-corner-tab: \d+px;/);
+    expect(noRoom).toMatch(/\.feedback-tab \{[^}]*width: var\(--feedback-corner-tab\);/);
+    expect(noRoom).toMatch(/#screens > \.pixel-ui \.px-keys \{\s*margin-right: calc\(var\(--feedback-corner-tab\) \+ 4px - var\(--u\) \* 6\);/);
+  });
+});
+
 describe("the touch pad's FULL SCREEN corner", () => {
   const corner = /\n\.tp-corner \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
 
@@ -1125,6 +1075,20 @@ describe("THE PRIZE WINDOW's held berries", () => {
     const thing = new RegExp(`${room} \\.prize-thing \\{\\s*flex: 0 1 auto;\\s*min-width: calc\\(var\\(--u\\) \\* (\\d+)\\);`).exec(stylesheet);
     // No narrower than a berry's 32-pixel picture with a little plank either side.
     expect(Number(thing?.[1])).toBeGreaterThan(32);
+  });
+
+  it('are as narrow as the things for raids and the rumour mill, so those two share a plank on a phone', () => {
+    // At 54 a prize the two groups were 328 game pixels with the gap between
+    // them, and a 360x740 phone's shelf 322: the rumour mill went down a line,
+    // and the Pokémon shelf went under the MORE strip whole, an empty band of
+    // wall over 20 MORE (the first session's look, 9 Dec 2026).
+    const room = String.raw`\.pixel-ui:is\(\[data-room='tight'\], \[data-room='narrow'\], \[data-short\], \[data-shallow\]\)`;
+    const narrow = new RegExp(`${room} \\.prize-group:is\\(\\.is-berries, \\.is-raids, \\.is-rumours\\) \\.prize-thing \\{\\s*width: calc\\(var\\(--u\\) \\* (\\d+)\\);`).exec(stylesheet);
+    const width = Number(narrow?.[1]);
+    const gap = Number(/\n\.pixel-ui \.prize-shelf \{[^}]*gap: calc\(var\(--u\) \* \d+\) calc\(var\(--u\) \* (\d+)\);/.exec(stylesheet)?.[1]);
+    // Four things for raids, the rumour mill's plate (102 wide at 360x740), and the gap.
+    expect(width * 4 + gap + 102).toBeLessThanOrEqual(322);
+    expect(width).toBeGreaterThan(32);
   });
 });
 
@@ -1198,6 +1162,18 @@ describe("the rim's card at the foot of the window", () => {
     expect(stylesheet.slice(at, stylesheet.indexOf('}', at))).toContain('content: none;');
     expect(stylesheet.indexOf(':where(.pixel-ui) .px-screen::after {')).toBeGreaterThan(0);
   });
+
+  // Down the side it stands under SETTINGS and HELP by the layer's own CSS
+  // pixels (`cornerInsetTop`): counted in the menus' pixel, which at 1200x768
+  // is 2 to the game's 3, its top line ran through both buttons.
+  it('stands down the side under the corner buttons by a length, never by the menus\' pixel', () => {
+    const rule = '#screens .arena-panel.is-rim[data-rim-side] {';
+    const at = stylesheet.indexOf(rule);
+    expect(at).toBeGreaterThan(0);
+    const body = stylesheet.slice(at, stylesheet.indexOf('}', at));
+    expect(body).toContain('top: max(var(--corner-inset-top, 0px), var(--game-inset-top, 0px));');
+    expect(stylesheet).not.toContain('--corner-taken');
+  });
 });
 
 describe('a long press on a phone', () => {
@@ -1208,5 +1184,170 @@ describe('a long press on a phone', () => {
     expect(page).toContain('-webkit-touch-callout: none;');
     const fields = /body\.touch-play :is\(input, textarea, \[contenteditable\]\) \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
     expect(fields).toContain('-webkit-touch-callout: default;');
+  });
+});
+
+describe("a raid result card's buttons on a phone", () => {
+  it("stands each a fingertip tall by touch, as tall as the rim card's rows (the phones-and-looks hunt, 12 Dec 2026, F3)", async () => {
+    // BACK TO THE ARENA was 102x16 CSS pixels on a 740x360 phone, and FULL
+    // REPORT 15 tall upright: the rim's rows had the touch rule and these not.
+    const rules = [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)];
+    const selectorsOf = (selectors: string): string[] => selectors.split(/,(?![^()]*\))/).map((each) => each.trim());
+    const sized = rules.find(([, selectors]) => selectorsOf(selectors).includes('body.touch-play .pixel-ui .rim-choice'));
+    expect(sized?.[2]).toContain('min-height: max(');
+    expect(selectorsOf(sized?.[1] ?? '')).toContain('body.touch-play .pixel-ui .moment-buttons .px-button');
+    // Its words stay centred in the taller button, as the rim's do.
+    const centred = rules.find(([, selectors, body]) => selectorsOf(selectors).includes('body.touch-play .pixel-ui .moment-buttons .px-button') && body.includes('place-items: center'));
+    expect(centred).toBeDefined();
+    // The win card and the loss card both still draw their buttons there, so the rule cannot quietly stop matching.
+    const scene = await readFile(new URL('./game/scenes/ExtractionScene.ts', import.meta.url), 'utf8');
+    expect(scene.match(/<div class="moment-buttons"><button class="px-window px-button"/g)?.length).toBe(2);
+  });
+});
+
+describe('SETTINGS on a phone', () => {
+  it('stands each setting a fingertip tall, with the cursor level with its words (the phone hunt, 9 Dec 2026)', () => {
+    // They were 14 CSS pixels on a 360-wide phone: a third of a thumb.
+    const row = /body\.touch-play \.pixel-ui \.cs-setting \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+    // A row and the pixel under it are whole planks of the window, 16 game pixels each.
+    expect(row).toContain('min-height: calc(round(up, 40px + var(--u), var(--u) * 16) - var(--u));');
+    const cursor = /body\.touch-play \.pixel-ui \.cs-setting:focus::before \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+    expect(cursor).toContain('top: calc(50% - var(--u) * 2);');
+  });
+});
+
+describe('the cursor on a piece of a container the player arranges', () => {
+  // The phone hunt of 9 Dec 2026: the ring and the arrow were THE CHEST's
+  // alone, and the raid pack's pieces are lit plates already, so the d-pad
+  // walked a cursor nobody could see across the raid pack's squares.
+  const bodyOf = (selector: string): string | undefined =>
+    [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)].find(([, selectors]) => selectors.trim() === selector)?.[2];
+
+  it('is drawn in every arranged container, the raid pack too, as a red edge and the red arrow', () => {
+    const ring = bodyOf('.pixel-ui .px-grid.is-arranging button.px-grid-block:focus');
+    expect(ring).toMatch(/box-shadow:\s*inset 0 0 0 var\(--u\) var\(--red\);/);
+    const arrow = bodyOf('.pixel-ui .px-grid.is-arranging button.px-grid-block:focus:not(.is-carried)::after');
+    expect(arrow).toContain("content: '';");
+    expect(arrow).toContain('background: var(--red);');
+  });
+
+  it('leaves THE CHEST its gold ring on its raised plates', () => {
+    expect(bodyOf('.pixel-ui.things-menu .px-grid button.px-grid-block:focus')).toMatch(/box-shadow:\s*inset 0 0 0 calc\(var\(--u\) \* 2\) var\(--gold\);/);
+  });
+});
+
+describe("the rim card's DETAILS in a narrow window", () => {
+  // The first session's look, 9 Dec 2026: on a phone held upright (and at
+  // 800x600) DETAILS laid the four tiles beside the rows, which kept 150
+  // pixels, and FOR's ribbon read BROC... - whole a press before. Over the
+  // tiles, the rows each button's help line says it leaves behind give way.
+  const bodyOf = (selector: string): string =>
+    [...pixelUiRules.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, selectors]) => selectors.split(/,(?![^()]*\))/).some((one) => one.trim() === selector))
+      .map(([, , rule]) => rule)
+      .join(';');
+  const narrow = ".pixel-ui:is([data-room='tight'][data-rim-narrow]) .rim-card.is-detailed";
+
+  it('shows the tiles alone under DETAILS, the card wide, and the second raid\'s MORE keeps its sky and clock', () => {
+    expect(bodyOf(`${narrow}:not(.is-shortened) .rim-controls > :not(.rim-actions)`)).toContain('display: none;');
+    expect(bodyOf(`${narrow}.is-shortened .rim-controls > :is([data-rim-row='landing'], [data-rim-row='job'])`)).toContain('display: none;');
+    expect(bodyOf(`${narrow} .rim-grid`)).toContain('grid-template-columns: minmax(0, 1fr);');
+  });
+
+  it("keeps a hurt team's tile out, alone, on a card whose tiles wait behind DETAILS", () => {
+    // The first session's look, 9 Dec 2026: CHARMANDER at 6/18, and the landing the first place HP showed.
+    for (const card of [
+      ".pixel-ui:is([data-room='tight']):not([data-rim-side]) .rim-card.is-hurt:not(.is-detailed)",
+      ".pixel-ui:is([data-rim-side][data-rim-folded]) .rim-card.is-hurt:not(.is-detailed)",
+    ]) {
+      expect(bodyOf(`${card} .rim-board`)).toContain('display: grid;');
+      expect(bodyOf(`${card} .rim-board > :not([data-rim-tile='team'])`)).toContain('display: none;');
+    }
+  });
+
+  it("has the window's width folded too, as it has with DETAILS open", () => {
+    // Held to 190 pixels, half a 390 phone, FOR's ribbon read BILL'S OLD AM...
+    const folded = ".pixel-ui:is([data-room='tight'][data-rim-narrow]) .rim-card:not(.is-detailed)";
+    expect(bodyOf(folded)).toContain('width: auto;');
+    // It overrides the small window's 190 by coming after it at the same weight.
+    const held = ".pixel-ui:is([data-room='tight']):not([data-rim-side]) .rim-card:not(.is-detailed)";
+    expect(bodyOf(held)).toContain('width: calc(var(--u) * 190);');
+    expect(pixelUiRules.indexOf(`${folded} {`)).toBeGreaterThan(pixelUiRules.indexOf(`${held} {`));
+  });
+
+  it('keeps its keys line in keyboard play, and gives it up only under the touch pad', () => {
+    // The laptop look, 10 Dec 2026: at 1366x643 the game is drawn at 2x, where the
+    // card is always narrow, and on a card that never said ENTER JUMP IN a
+    // newcomer pressed SPACE 120 times and never jumped in.
+    const rules = [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)];
+    const hiding = rules.filter(([, selectors, body]) => selectors.includes('[data-rim-narrow]') && selectors.includes('.rim-keys') && body.includes('display: none'));
+    expect(hiding.length).toBeGreaterThan(0);
+    for (const [, selectors] of hiding) {
+      for (const selector of selectors.split(/,(?![^()]*\))/)) {
+        expect(selector.trim().startsWith('body.touch-play ')).toBe(true);
+      }
+    }
+  });
+
+  it('names rows the card still draws, so the rule cannot quietly stop matching', () => {
+    const card = gameSources.find((source) => source.includes('class="rim-controls"')) ?? '';
+    expect(card).toContain("id: 'landing'");
+    expect(card).toContain("id: 'job'");
+    expect(gameSources.some((source) => source.includes('data-rim-row="${options.id}"'))).toBe(true);
+  });
+});
+
+describe("FAVOURS' notebook", () => {
+  // The phone hunt of 9 Dec 2026: a block window never stopped its list, so a
+  // save with more favours done than the window held ran them on past its frame
+  // and under the help line, unscrollable - seven of fourteen unread on a phone.
+  const rulesFor = (selector: string): string =>
+    [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, selectors]) => selectors.split(',').some((one) => one.trim() === selector))
+      .map(([, , body]) => body)
+      .join('');
+
+  it('stops at the screen and scrolls its list inside its own frame, its detail pane under the list', () => {
+    const window = rulesFor(':where(.pixel-ui) .favour-list > .px-window');
+    expect(window).toMatch(/display:\s*grid;/);
+    expect(window).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\);/);
+    expect(window).toMatch(/max-height:\s*100%;/);
+    expect(rulesFor('.pixel-ui .favour-list > .px-window:has(.px-detail)')).toMatch(/grid-template-rows:\s*auto minmax\(0, 1fr\) auto;/);
+  });
+});
+
+describe("a narrow column's Pokémon rows", () => {
+  // A bar beside a short name and under a long one made rows of two shapes:
+  // RAID LOST's AT STAKE stood CHARMANDER's bar under its name and EEVEE's
+  // beside it (the first session's look, 9 Dec 2026). The health is in figures
+  // on the line below, so the bar is left out where the column is narrow.
+  it("leave the health bar out in THE LOCKER's list and a raid result's AT STAKE", () => {
+    const plain = stylesheet.replace(/\/\*[\s\S]*?\*\//g, '');
+    const hidden = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, , body]) => /(?:^|[\s;])display:\s*none;/.test(body))
+      .map(([, selector]) => selector.trim());
+    for (const column of ['.secure-group', '.extraction-gamble']) {
+      expect(
+        hidden.some((selector) => selector.includes(column) && selector.endsWith('.px-row-line > .px-hp')),
+        column,
+      ).toBe(true);
+    }
+  });
+});
+
+describe("a raid result's row of plates", () => {
+  // The first session's look, 9 Dec 2026: the clock's plate stood 12 pixels
+  // shorter than the money's beside it, on every result.
+  it('stands every plate as tall as the money, its figures and its rim', () => {
+    const plain = stylesheet.replace(/\/\*[\s\S]*?\*\//g, '');
+    const units = (selector: string, property: string): number => {
+      const body = new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(plain)?.[1] ?? '';
+      return Number(new RegExp(`(?:^|[\\s;])${property}:\\s*calc\\(var\\(--u\\) \\* (\\d+)\\);`).exec(body)?.[1]);
+    };
+    const figures = units(':where(.pixel-ui) .bold-moment-money', 'line-height');
+    expect(figures).toBeGreaterThan(0);
+    // The rim is one unit, top and bottom.
+    expect(plain).toMatch(/:where\(\.pixel-ui\) \.moment-stat \{[^}]*border: var\(--u\) solid/);
+    expect(units(':where(.pixel-ui) .moment-stat', 'min-height')).toBe(figures + 2);
   });
 });

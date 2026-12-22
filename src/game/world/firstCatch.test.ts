@@ -1,22 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { RUN_INSERTIONS } from '../run/runGeneration';
 import { getWorldMap } from '../worldMap';
-import { catchLessonMessage, catchLessonOpening } from '../pokemon/battle/battleFlow';
+import { CATCH_LESSON_LINE, CATCH_LESSON_SHARE, catchLessonMessage, catchLessonOpening } from '../pokemon/battle/battleFlow';
+import { getCatchChance } from '../pokemon/battle/battleEngine';
+import { getSpeciesById } from '../pokemon/species';
 import {
   afterAMissedCatch,
   FIRST_CATCH_AGAIN_LINE,
+  FIRST_CATCH_STILL_OWED_LINE,
+  firstCatchAgainLine,
   FIRST_CATCH_LEVEL,
+  FIRST_CATCH_SPECIES,
   FIRST_CATCH_NO_BALL_LINE,
   firstCatchCaughtForMissionLines,
   firstCatchCaughtLines,
+  firstCatchCallsTheKeeperLines,
   firstCatchFigures,
   FIRST_CATCH_LANDING_LINES,
+  missedCatchCallsTheKeeperLines,
   offersTheFirstCatch,
   owesTheFirstCatch,
   rideHeldLine,
 } from './firstCatch';
 import { TEACHING_ENCOUNTER } from './teachingEncounter';
 import { stepDistances } from './mapStructure';
+
+const JOY = { name: 'JOY', design: 'nurse-joy', thing: 'MEDICINE BAG', place: 'MILLBROOK' } as const;
 
 /** A new save's first raid begins with a catch: the overnight critic's problems 4 and 6. */
 describe("the first raid's catch", () => {
@@ -138,10 +147,13 @@ describe('the catch, eight words a box', () => {
     ...firstCatchCaughtLines('Pidgey', undefined),
     ...firstCatchCaughtForMissionLines("JOY's MEDICINE BAG"),
     ...firstCatchCaughtForMissionLines('the BOLTHOLE KEY'),
+    ...firstCatchCallsTheKeeperLines('Pidgey', JOY).map((line) => line.text),
     rideHeldLine("JOY's MEDICINE BAG", true),
     rideHeldLine("JOY's MEDICINE BAG", false),
     FIRST_CATCH_AGAIN_LINE,
     FIRST_CATCH_NO_BALL_LINE,
+    ...missedCatchCallsTheKeeperLines(JOY, true).map((line) => line.text),
+    ...missedCatchCallsTheKeeperLines(JOY, false).map((line) => line.text),
   ])('%s', (box) => {
     expect(wordsIn(box)).toBeLessThanOrEqual(8);
   });
@@ -154,6 +166,14 @@ describe('after a first fight that caught nothing', () => {
     expect(afterAMissedCatch({ anotherStands: true, ballInPack: false })).toBe('no-ball');
     expect(afterAMissedCatch({ anotherStands: false, ballInPack: true })).toBe('done');
     expect(afterAMissedCatch({ anotherStands: false, ballInPack: false })).toBe('done');
+  });
+
+  it('says the first one fainted only when it did', () => {
+    expect(firstCatchAgainLine(true)).toBe(FIRST_CATCH_AGAIN_LINE);
+    // Run from, the bird is still at full HP: the catch is still owed, in the words a held ride says it in.
+    expect(firstCatchAgainLine(false)).toBe(rideHeldLine("JOY's MEDICINE BAG", true));
+    expect(firstCatchAgainLine(false)).toBe(FIRST_CATCH_STILL_OWED_LINE);
+    expect(firstCatchAgainLine(false)).not.toMatch(/faint/i);
   });
 
   it('says so in one line that fits the box', () => {
@@ -171,9 +191,24 @@ describe("the catch lesson's words", () => {
     expect(catchLessonMessage({ enemyHp: 13, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })).toBeNull();
     expect(catchLessonMessage({ enemyHp: 9, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })).toBeNull();
     // One Scratch from full, 5 to 7 HP: 13 to 8 at the least.
-    expect(catchLessonMessage({ enemyHp: 8, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })).toBe('OAK: Weak enough! BALL it before it faints!');
+    expect(catchLessonMessage({ enemyHp: 8, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })).toBe(CATCH_LESSON_LINE);
     expect(catchLessonMessage({ enemyHp: 0, enemyMaxHp: 13, fightGoesOn: false, ballInPack: true })).toBeNull();
     expect(catchLessonMessage({ enemyHp: 3, enemyMaxHp: 13, fightGoesOn: false, ballInPack: true })).toBeNull();
+  });
+
+  it('never promise a catch the odds do not give', () => {
+    // "Weak enough!" was heard as a promise, and two balls broke free (the
+    // usability test, 12 Dec 2026). Wherever the line is said, a Poke Ball on
+    // the square's PIDGEY can still fail, so the line must say it can.
+    const pidgey = getSpeciesById(FIRST_CATCH_SPECIES);
+    expect(pidgey).toBeDefined();
+    const maxHp = 13;
+    for (let hp = 1; hp <= Math.floor(maxHp * CATCH_LESSON_SHARE); hp += 1) {
+      expect(catchLessonMessage({ enemyHp: hp, enemyMaxHp: maxHp, fightGoesOn: true, ballInPack: true })).toBe(CATCH_LESSON_LINE);
+      expect(getCatchChance(pidgey!.catchRate, hp, maxHp, null)).toBeLessThan(1);
+    }
+    expect(CATCH_LESSON_LINE).not.toMatch(/enough/i);
+    expect(CATCH_LESSON_LINE).toMatch(/break free/);
   });
 
   it('never say "throw a BALL now" with no ball in the pack to throw', () => {
@@ -193,5 +228,61 @@ describe("the square's Pidgey, asked again", () => {
     // And other figures are another map, however alike.
     expect(firstCatchFigures([...map.entities], landing)).toEqual(first);
     expect(firstCatchFigures([...map.entities], landing)).not.toBe(first);
+  });
+});
+
+// The captain, 8 Dec 2026: "After the first catch, the guide pops up
+// congratulating you and takes you to the healer to get it healed. The healer
+// says she needs her medicine bag and sets that mission, so the bag mission
+// has context."
+describe('JOY ringing in after the first catch', () => {
+  it('is Oak taking the catch to her, then her want and why, each in its own voice', () => {
+    expect(firstCatchCallsTheKeeperLines('Pidgey', JOY)).toEqual([
+      { text: "OAK: Caught it! Let's get PIDGEY to JOY!", caller: 'prof-oak' },
+      { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
+      { text: "JOY: It's lost in MILLBROOK - please find it!", caller: 'nurse-joy', gives: true },
+    ]);
+  });
+
+  it('gives the mission on her last word, and only there', () => {
+    const lines = firstCatchCallsTheKeeperLines('Pidgey', JOY, { heal: 'OAK: POTION LINE' });
+    expect(lines.filter((line) => line.gives).map((line) => line.text)).toEqual(["JOY: It's lost in MILLBROOK - please find it!"]);
+  });
+
+  it("keeps Oak's Potion line, in his voice, after hers", () => {
+    expect(firstCatchCallsTheKeeperLines('Pidgey', JOY, { heal: 'OAK: POTION LINE' }).at(-1)).toEqual({ text: 'OAK: POTION LINE', caller: 'prof-oak' });
+  });
+
+  it('names a nicknamed catch by its name, in capitals', () => {
+    expect(firstCatchCallsTheKeeperLines('Biscuit', JOY)[0].text).toBe("OAK: Caught it! Let's get BISCUIT to JOY!");
+  });
+});
+
+// The whole-jobs bug hunt, 12 Dec 2026 (F2): a ten-year-old threw all three
+// balls at the PIDGEY at full HP and missed, heard "Out of BALLS! Just follow
+// the compass.", and was sent for a MEDICINE BAG nobody had asked for.
+describe('JOY ringing in after a first fight that caught nothing', () => {
+  it('gives her bag, with her reason, when every ball is thrown and missed', () => {
+    const lines = missedCatchCallsTheKeeperLines(JOY, true);
+    expect(lines).toEqual([
+      { text: 'OAK: Out of BALLS - but JOY needs help!', caller: 'prof-oak' },
+      { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
+      { text: "JOY: It's lost in MILLBROOK - please find it!", caller: 'nurse-joy', gives: true },
+    ]);
+  });
+
+  it('gives it as well when no other PIDGEY is left to try', () => {
+    const lines = missedCatchCallsTheKeeperLines(JOY, false);
+    expect(lines[0]).toEqual({ text: 'OAK: No catch - but JOY needs help!', caller: 'prof-oak' });
+    expect(lines.filter((line) => line.gives).map((line) => line.text)).toEqual(["JOY: It's lost in MILLBROOK - please find it!"]);
+  });
+
+  it("says JOY's words exactly as she says them after a catch", () => {
+    const hers = (lines: readonly { readonly caller: string; readonly text: string }[]) => lines.filter((line) => line.caller === 'nurse-joy');
+    expect(hers(missedCatchCallsTheKeeperLines(JOY, true))).toEqual(hers(firstCatchCallsTheKeeperLines('Pidgey', JOY)));
+  });
+
+  it("keeps Oak's Potion line, in his voice, after hers", () => {
+    expect(missedCatchCallsTheKeeperLines(JOY, true, { heal: 'OAK: POTION LINE' }).at(-1)).toEqual({ text: 'OAK: POTION LINE', caller: 'prof-oak' });
   });
 });

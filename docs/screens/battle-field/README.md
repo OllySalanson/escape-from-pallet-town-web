@@ -4,7 +4,7 @@
 
 The cynic's menu teardown (28 Nov 2026), row 1: in every fight the player's own Pokémon stood on the top of the command panel with no platform under it, so its back picture's straight cut read as a Pokémon cut in half; its HP box sat on the foe's platform; and the panel was a white slab narrower than the screen, with black either side and under it.
 
-Now the single battle's field (`singleBattleBackdrop` in `src/game/scenes/battleBackdrop.ts`) paints out the old platform and ground and stands the foe's platform a little higher and a copy of it under the player. The player's Pokémon stands whole on its platform, its HP box sits between the two platforms, and the panel (`BATTLE_PANEL_FRAME`) spans the screen. A flier is lifted only as far as the screen allows, so no foe loses its head off the top.
+Now the single battle's field (`singleBattleBackdrop` in `src/game/scenes/battleBackdrop.ts`) paints out the old platform and ground and stands the foe's platform a little higher and a copy of it under the player. The player's Pokémon stands whole on its platform, its HP box sits between the two platforms, and the panel (`BATTLE_PANEL_FRAME`) spans the screen. (Since 9 Dec 2026 the panel is framed a few pixels in from the screen's edges instead, the field round it: `docs/screens/battle-panel-frame/`.) A flier is lifted only as far as the screen allows, so no foe loses its head off the top.
 
 | window | before | after |
 |---|---|---|

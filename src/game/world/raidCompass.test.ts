@@ -5,11 +5,14 @@ import {
   COMPASS_SIZE,
   COMPASS_SWITCH_MS,
   COMPASS_TURNS_OUT_MS,
+  CompassNeedle,
+  NEEDLE_SWING_MS,
   aheadAlongWalk,
   compassLeaving,
   compassNeedlePoint,
   compassPixels,
   compassPoint,
+  needleSwing,
 } from './raidCompass';
 
 /** A distance field to `goal` over an open grid with walls where `walls` says. */
@@ -129,5 +132,51 @@ describe('the dial', () => {
 
   it('has no needle stood on the very tile', () => {
     expect(compassPixels(null).some((pixel) => pixel.ink === 'head' || pixel.ink === 'tail')).toBe(false);
+  });
+});
+
+describe('the needle swinging round to a new heading', () => {
+  const swing = (from: number, to: number) => {
+    const drawn: number[] = [];
+    for (let ms = 0; ms <= NEEDLE_SWING_MS * 12; ms += NEEDLE_SWING_MS) {
+      drawn.push(needleSwing(from, to, ms));
+    }
+    return drawn;
+  };
+
+  it('steps a single point with no overshoot', () => {
+    expect(swing(3, 4).slice(0, 2)).toEqual([4, 4]);
+  });
+
+  it('passes through every point between, then runs one past and comes back', () => {
+    expect(swing(2, 5).slice(0, 6)).toEqual([3, 4, 5, 6, 6, 5]);
+    expect(swing(2, 5).at(-1)).toBe(5);
+  });
+
+  it('goes the short way round, across north', () => {
+    expect(swing(14, 1).slice(0, 6)).toEqual([15, 0, 1, 2, 2, 1]);
+    expect(swing(1, 14).slice(0, 6)).toEqual([0, 15, 14, 13, 13, 14]);
+  });
+
+  it('is simply where it points with reduced motion', () => {
+    expect(needleSwing(2, 9, 0, true)).toBe(9);
+  });
+
+  it('starts a second turn from wherever the first had got to', () => {
+    const needle = new CompassNeedle();
+    expect(needle.aim(0, 0)).toBe(0);
+    expect(needle.aim(4, 1000)).toBe(1);
+    expect(needle.aim(4, 1000 + NEEDLE_SWING_MS)).toBe(2);
+    // Turned back to 0 half-way: it swings back from 2, not from 4.
+    expect(needle.aim(0, 2000)).toBe(1);
+    expect(needle.aim(0, 2000 + NEEDLE_SWING_MS)).toBe(0);
+    expect(needle.aim(0, 2000 + NEEDLE_SWING_MS * 10)).toBe(0);
+  });
+
+  it('has no needle with nothing to point at, and stands still once held', () => {
+    const needle = new CompassNeedle();
+    expect(needle.aim(null, 0)).toBeNull();
+    needle.hold(7);
+    expect(needle.aim(7, 50)).toBe(7);
   });
 });

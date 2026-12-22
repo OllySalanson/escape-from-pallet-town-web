@@ -71,13 +71,17 @@ describe('the Pokedollar', () => {
 });
 
 /**
- * Orange Kid has no glyph for the sign, so the game ships its own one-glyph face
- * in the same family. What matters is that it covers the sign, is declared for
- * that sign only, is fetched with the document, and does not make a line with a
- * price in it any taller than one without.
+ * Orange Kid has no glyph for the sign, so the game ships its own face of the
+ * signs it lacks in the same family. What matters is that it covers each sign,
+ * is declared for those signs only, is fetched with the document, and does not
+ * make a line with a price in it any taller than one without.
  */
-describe('the Pokedollar glyph', () => {
-  const fontFile = new URL('../../../public/assets/battle/pokedollar.ttf', import.meta.url);
+describe('the signs Orange Kid lacks', () => {
+  const fontFile = new URL('../../../public/assets/battle/orange-kid-signs.ttf', import.meta.url);
+  // The Pokedollar, and the female and male signs NIDORAN♀ and NIDORAN♂ are
+  // named with: a borrowed ♂ stood thin and half the height of the N before it
+  // (the first session's look, 9 Dec 2026).
+  const SIGNS = [0x20bd, 0x2640, 0x2642];
 
   const tables = (font: Buffer): Map<string, Buffer> => {
     const count = font.readUInt16BE(4);
@@ -90,7 +94,7 @@ describe('the Pokedollar glyph', () => {
     return found;
   };
 
-  it('maps U+20BD to a drawn glyph, on Orange Kid\'s own vertical metrics', async () => {
+  it("maps each sign to a drawn glyph of its own, on Orange Kid's own vertical metrics", async () => {
     const font = await readFile(fontFile);
     const table = tables(font);
     const cmap = table.get('cmap')!;
@@ -99,11 +103,21 @@ describe('the Pokedollar glyph', () => {
     const ends = Array.from({ length: segments }, (_, i) => format4.readUInt16BE(14 + i * 2));
     const starts = Array.from({ length: segments }, (_, i) => format4.readUInt16BE(16 + segments * 2 + i * 2));
     const deltas = Array.from({ length: segments }, (_, i) => format4.readInt16BE(16 + segments * 4 + i * 2));
-    const segment = ends.findIndex((end, i) => starts[i] <= 0x20bd && end >= 0x20bd);
-    expect(segment).toBeGreaterThanOrEqual(0);
-    expect((0x20bd + deltas[segment]) & 0xffff).toBe(1);
-    // Glyph 1 has contours: it is drawn, not a blank that would print a gap.
-    expect(table.get('glyf')!.readInt16BE(0)).toBeGreaterThan(0);
+    // `head` says the offsets are long; each glyph's outline starts at its own.
+    expect(table.get('head')!.readInt16BE(50)).toBe(1);
+    const loca = table.get('loca')!;
+    const glyf = table.get('glyf')!;
+    const glyphIds = SIGNS.map((code) => {
+      const segment = ends.findIndex((end, i) => starts[i] <= code && end >= code);
+      expect(segment, code.toString(16)).toBeGreaterThanOrEqual(0);
+      const glyph = (code + deltas[segment]) & 0xffff;
+      // It has contours: it is drawn, not a blank that would print a gap.
+      const from = loca.readUInt32BE(glyph * 4);
+      expect(loca.readUInt32BE(glyph * 4 + 4), code.toString(16)).toBeGreaterThan(from);
+      expect(glyf.readInt16BE(from), code.toString(16)).toBeGreaterThan(0);
+      return glyph;
+    });
+    expect(new Set(glyphIds).size).toBe(SIGNS.length);
 
     const hhea = table.get('hhea')!;
     expect([hhea.readInt16BE(4), hhea.readInt16BE(6), hhea.readInt16BE(8)]).toEqual([978, -222, 0]);
@@ -112,14 +126,14 @@ describe('the Pokedollar glyph', () => {
     expect(table.get('head')!.readUInt16BE(18)).toBe(1000);
   });
 
-  it('joins the game family for the sign alone, and is fetched with the document', async () => {
+  it('joins the game family for the signs alone, and is fetched with the document', async () => {
     const [css, html] = await Promise.all([
       readFile(new URL('../../style.css', import.meta.url), 'utf8'),
       readFile(new URL('../../../index.html', import.meta.url), 'utf8'),
     ]);
-    const face = css.match(/@font-face\s*\{[^}]*pokedollar\.ttf[^}]*\}/)?.[0] ?? '';
+    const face = css.match(/@font-face\s*\{[^}]*orange-kid-signs\.ttf[^}]*\}/)?.[0] ?? '';
     expect(face).toContain("font-family: 'Orange Kid'");
-    expect(face).toContain('unicode-range: U+20BD;');
-    expect(html).toMatch(/rel="preload"[\s\S]*pokedollar\.ttf/);
+    expect(face).toContain('unicode-range: U+20BD, U+2640, U+2642;');
+    expect(html).toMatch(/rel="preload"[\s\S]*orange-kid-signs\.ttf/);
   });
 });

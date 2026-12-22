@@ -10,6 +10,7 @@ import {
   readArrangement,
   seatPiece,
   turnPiece,
+  withoutPiece,
   type GridPieceRef,
 } from './gridArrange';
 import {
@@ -242,5 +243,24 @@ describe('tidying', () => {
   it('says nothing is wrong with a pack that already fits', () => {
     expect(tidyWouldFit({ potion: 1 }, RAID_BAG_GRID)).toBe(false);
     expect(tidyArrangement({ potion: 1 }, RAID_BAG_GRID).items).toHaveLength(1);
+  });
+});
+
+describe('the picture less one piece', () => {
+  it('drops that block\'s seat and keeps every other where it stands', () => {
+    const packing = packContents({ 'poke-ball': 3, potion: 2 }, { width: 6, height: 3 }, [], { items: [], cargo: [] });
+    const balls = packing.placements.filter((piece) => piece.itemId === 'poke-ball');
+    const kept = withoutPiece(packing, { kind: 'item', itemId: 'poke-ball', index: 1 });
+    expect(kept.items.filter((seat) => seat.itemId === 'poke-ball')).toEqual([
+      expect.objectContaining({ x: balls[0].x, y: balls[0].y }),
+      expect.objectContaining({ x: balls[2].x, y: balls[2].y }),
+    ]);
+    expect(kept.items.filter((seat) => seat.itemId === 'potion')).toHaveLength(2);
+    // Two Poké Balls packed to that picture stand where the first and the last stood.
+    const after = packContents({ 'poke-ball': 2, potion: 2 }, { width: 6, height: 3 }, [], kept);
+    expect(after.placements.filter((piece) => piece.itemId === 'poke-ball').map((piece) => [piece.x, piece.y])).toEqual([
+      [balls[0].x, balls[0].y],
+      [balls[2].x, balls[2].y],
+    ]);
   });
 });

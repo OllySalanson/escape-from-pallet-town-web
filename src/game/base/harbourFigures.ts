@@ -287,8 +287,9 @@ export class HarbourFigures {
       // The partner first: a tall one walking behind its player stands
       // where the plate would go, and the plate is lifted over it.
       this.drawHeel(drawn, figure);
-      const plateWidth = plateWidthOf(drawn.name);
-      const plateHeight = plateHeightOf(drawn.name);
+      const unit = this.unit;
+      const plateWidth = plateWidthOf(drawn.name, unit);
+      const plateHeight = plateHeightOf(drawn.name, unit);
       const plateX = withinPlace(
         clearOfSelf(Math.round(x + TILE_SIZE / 2 - plateWidth / 2), plateWidth, x, y, self),
         plateWidth,
@@ -306,8 +307,8 @@ export class HarbourFigures {
         },
         townspeople,
       );
-      drawn.plate.setPosition(plateX, plateY).setDepth(this.plateDepth(row));
-      drawn.name.setPosition(plateX + PLATE_PAD_X, plateY).setDepth(this.plateDepth(row) + 0.0001);
+      drawn.plate.setPosition(plateX, plateY).setScale(unit).setDepth(this.plateDepth(row));
+      drawn.name.setPosition(plateX + PLATE_PAD_X * unit, plateY).setScale(unit).setDepth(this.plateDepth(row) + 0.0001);
       const underSelf =
         self !== null &&
         ((Math.abs(x - self.x) < TILE_SIZE / 2 && Math.abs(y - self.y) < TILE_SIZE / 2) ||
@@ -334,33 +335,34 @@ export class HarbourFigures {
 
   /** Names side by side, slid apart along the row so each can be read: two people talking stand closer than a name is wide. */
   private spreadNames(): void {
+    const unit = this.unit;
     const shown = [...this.drawn.values()].filter(({ name }) => name.visible);
     const spread = spreadPlates(
       shown.map(({ plate, name, sprite }) => ({
         x: plate.x,
         y: plate.y,
-        width: plateWidthOf(name),
-        height: plateHeightOf(name),
+        width: plateWidthOf(name, unit),
+        height: plateHeightOf(name, unit),
         headX: Math.round(sprite.x + TILE_SIZE / 2),
       })),
     );
     const seated = shown.map(({ plate, name }, index) => ({
-      x: withinPlace(spread[index], plateWidthOf(name), this.placeWidth?.() ?? null),
+      x: withinPlace(spread[index], plateWidthOf(name, unit), this.placeWidth?.() ?? null),
       y: plate.y,
-      width: plateWidthOf(name),
-      height: plateHeightOf(name),
+      width: plateWidthOf(name, unit),
+      height: plateHeightOf(name, unit),
     }));
     const ys = stackPlates(seated);
     shown.forEach(({ plate, name }, index) => {
       plate.setPosition(seated[index].x, ys[index]);
-      name.setPosition(seated[index].x + PLATE_PAD_X, ys[index]);
+      name.setPosition(seated[index].x + PLATE_PAD_X * unit, ys[index]);
     });
   }
 
   /** No name is drawn under this bubble this frame: this player's own, seated after everybody else's. */
   public clearNamesUnder(bubble: BubbleBox): void {
     for (const { plate, name, bubbleBox } of this.drawn.values()) {
-      if (bubbleBox !== bubble && name.visible && overlaps(bubble, { x: plate.x, y: plate.y, width: plateWidthOf(name), height: plateHeightOf(name) })) {
+      if (bubbleBox !== bubble && name.visible && overlaps(bubble, { x: plate.x, y: plate.y, width: plateWidthOf(name, this.unit), height: plateHeightOf(name, this.unit) })) {
         plate.setVisible(false);
         name.setVisible(false);
       }
@@ -441,7 +443,15 @@ export class HarbourFigures {
   public plateRects(): { x: number; y: number; width: number; height: number }[] {
     return [...this.drawn.values()]
       .filter(({ name }) => name.visible)
-      .map(({ plate, name }) => ({ x: plate.x, y: plate.y, width: plateWidthOf(name), height: plateHeightOf(name) }));
+      .map(({ plate, name }) => ({ x: plate.x, y: plate.y, width: plateWidthOf(name, this.unit), height: plateHeightOf(name, this.unit) }));
+  }
+
+  /**
+   * One of a plate's own pixels, in the world's: a half while the world is
+   * drawn twice over, so a name is the size a caption is.
+   */
+  private get unit(): number {
+    return 1 / (this.scene.cameras?.main?.zoom ?? 1);
   }
 
   /** How many are on screen, for a playtest to read. */
@@ -725,8 +735,13 @@ function heelArt(heel: Heel | null): Box | null {
   };
 }
 
-const plateWidthOf = (name: Phaser.GameObjects.Text): number => Math.ceil(name.width) + PLATE_PAD_X * 2;
-const plateHeightOf = (name: Phaser.GameObjects.Text): number => Math.ceil(name.height) + 1;
+/**
+ * A plate's size around its name, in its own pixels - which are the screen's -
+ * times `unit`, one of them in the world's: a half while the world is drawn
+ * twice over (`harbourZoom.ts`) and the plate, a caption's size, is not.
+ */
+const plateWidthOf = (name: Phaser.GameObjects.Text, unit = 1): number => (Math.ceil(name.width) + PLATE_PAD_X * 2) * unit;
+const plateHeightOf = (name: Phaser.GameObjects.Text, unit = 1): number => (Math.ceil(name.height) + 1) * unit;
 
 /** Where a figure's head starts in its frame: the classic one's, or lower for a look's (`look/lookTexture.ts`). */
 const headOf = (drawn: Drawn): number => CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(drawn.texture);

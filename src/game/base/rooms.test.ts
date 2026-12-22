@@ -16,6 +16,7 @@ import {
   LADDER_TALLY,
   WORKSHOP_DISPLAY,
   buildRoom,
+  flightAt,
   propTiles,
   WALL_MAP_TILES,
   restingBalls,
@@ -488,6 +489,33 @@ describe('THE BOLTHOLE, the player\'s own house', () => {
     }
     expect(downstairs.stairs.map((stair) => stair.to)).toEqual(['bolthole-upstairs']);
     expect(upstairs.stairs.map((stair) => stair.to)).toEqual(['bolthole']);
+  });
+
+  /**
+   * FireRed's houses go up the stairs they draw: Up at the foot of THE
+   * BOLTHOLE's "did nothing, no word why", and a finger on their top did
+   * nothing, for two of five first-hour players (the usability re-test, 15
+   * Dec 2026). Each floor's drawn staircase is climbed by walking into it.
+   */
+  it('climbs either floor\'s drawn stairs by walking into them, from ground the player can stand on', () => {
+    for (const each of [downstairs, upstairs]) {
+      const built = buildRoom(each, baseGame());
+      const steps = stepsFrom(built.collision, entrancesOf(each)[0]);
+      const [stair] = each.stairs;
+      expect(stair.flight?.length).toBeGreaterThan(0);
+      for (const tile of stair.flight!) {
+        expect([each.id, tile, built.collision[tile.y][tile.x]]).toEqual([each.id, tile, true]);
+        expect(flightAt(each, tile)).toBe(stair);
+      }
+      // Walked into from the floor: some tile beside the flight is reached.
+      const beside = stair.flight!.flatMap((tile) => [
+        { x: tile.x, y: tile.y + 1 },
+        { x: tile.x - 1, y: tile.y },
+        { x: tile.x + 1, y: tile.y },
+      ]);
+      expect([each.id, beside.some((tile) => steps[tile.y]?.[tile.x] < Infinity)]).toEqual([each.id, true]);
+    }
+    expect(flightAt(downstairs, { x: 12, y: 2 })).toBeUndefined();
   });
 
   it('reaches every tile of both floors from where the player comes in', () => {

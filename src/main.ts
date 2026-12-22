@@ -18,6 +18,7 @@ import { watchMenuWords } from './game/ui/menuWords';
 import { menuLayer } from './game/display/menuStage';
 import { installTouchPad } from './game/ui/touchPad';
 import { installSystemBack } from './game/input/systemBack';
+import { installPressDip } from './game/ui/pressDip';
 import { sendKey } from './game/input/syntheticKeys';
 import { installControlsBar, ringingKey } from './game/ui/controlsBar';
 import {
@@ -37,6 +38,7 @@ import { pausesForWindow, watchWindowFocus } from './game/world/windowPause';
 import { keepSavesSafe } from './game/save/keepSavesSafe';
 import { resetBetaSaves } from './game/save/betaReset';
 import { SaveManager } from './game/save/SaveManager';
+import { startPrebuilding } from './game/world/prebuiltCompositions';
 import { guardLeavingDuringRaid } from './game/run/leaveGuard';
 import { boutHeartbeat, raidHeartbeat } from './game/run/raidInFlight';
 
@@ -55,6 +57,9 @@ if (import.meta.env.DEV) {
 const stopWatchingTouch = watchTouchPlay(window);
 // ...and a long press there is a press, never the browser's menu for what was pressed.
 const stopWithholdingMenu = withholdBrowserMenu(window);
+
+// Every button on the page dips as it is pressed and pops back (`ui/pressDip.ts`).
+const stopPressDip = installPressDip();
 
 // Before the first scene exists, so no text is ever painted the soft way.
 installPixelText(Phaser.GameObjects.Text);
@@ -85,10 +90,19 @@ function safeLocalStorage(): Storage | undefined {
 if (testMode === 'off') {
   // Once, before anything reads the save: the beta's games start again from
   // the very beginning (`save/betaReset.ts`). Never in test mode, whose drivers
-  // clear storage and seed a save before the page that reads it opens.
+  // clear storage and seed a save before the page that reads it opens. A game
+  // it takes leaves a note, and the title says the game started over until
+  // there is a new one (`owesResetNotice`).
   resetBetaSaves(safeLocalStorage());
   void keepSavesSafe(navigator.storage, new SaveManager().describe().kind !== 'none');
 }
+// Greystone Vale composed in a worker while the title is up, for a new game's
+// doors and the save's, so NEW GAME and CONTINUE do not compose it on the page
+// (`world/prebuiltCompositions.ts`). After the reset, because it reads the save.
+startPrebuilding(
+  new SaveManager().stamp(),
+  () => new Worker(new URL('./game/world/valeWorker.ts', import.meta.url), { type: 'module' }),
+);
 const game = mountGame(() => {
   const created = new Phaser.Game(createGameConfig(developmentScenes, testMode));
   // The handle a driver already reaches for gains `pauseLoop`, `stepFrames` and
@@ -268,6 +282,7 @@ if (import.meta.hot) {
     stopWatchingViewport();
     stopWatchingTouch();
     stopWithholdingMenu();
+    stopPressDip();
     stopRewording();
     menuWords.stop();
     touchPad.destroy();

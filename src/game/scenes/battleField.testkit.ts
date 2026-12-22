@@ -28,7 +28,7 @@ import {
   widenedBackdrop,
   type RgbaImage,
 } from './battleBackdrop';
-import { BATTLE_PANEL, combatantSpot, seatedSpriteY, statusPlateLayout, type SpotLayout } from './battlePresentation';
+import { battlePanelFrame, combatantSpot, seatedSpriteY, statusPlateLayout, type SpotLayout } from './battlePresentation';
 
 export type Side = 'player' | 'enemy';
 
@@ -164,13 +164,8 @@ export interface Cover {
   readonly height: number;
 }
 
-/** The panel, across the widest screen and down to its foot (`BATTLE_PANEL_FRAME`). */
-export const PANEL_COVER: Cover = {
-  x: -(MAX_STAGE_WIDTH - BASE_STAGE_WIDTH) / 2,
-  y: BATTLE_PANEL.y,
-  width: MAX_STAGE_WIDTH,
-  height: MAX_STAGE_HEIGHT,
-};
+/** The panel, on the narrowest and shortest screen, where it covers least (`battlePanelFrame`). */
+export const PANEL_COVER: Cover = battlePanelFrame({ width: BASE_STAGE_WIDTH, height: BASE_STAGE_HEIGHT });
 
 /** Everything drawn over the Pokémon in a fight of this size: every plate in play, and the panel. */
 export const coversFor = (unitCount: number): readonly Cover[] => {
@@ -317,9 +312,11 @@ export const drawField = (seated: readonly SeatedPicture[], unitCount: number): 
   }
   for (const cover of coversFor(unitCount)) {
     const panel = cover === PANEL_COVER;
-    for (let y = cover.y; y < cover.y + cover.height; y += 1) {
-      for (let x = cover.x; x < cover.x + cover.width; x += 1) {
-        const edge = y === cover.y || (!panel && (y === cover.y + cover.height - 1 || x === cover.x || x === cover.x + cover.width - 1));
+    // The panel as this picture's screen frames it, a few pixels in from its edges.
+    const rect = panel ? battlePanelFrame({ width, height }) : cover;
+    for (let y = rect.y; y < rect.y + rect.height; y += 1) {
+      for (let x = rect.x; x < rect.x + rect.width; x += 1) {
+        const edge = y === rect.y || y === rect.y + rect.height - 1 || x === rect.x || x === rect.x + rect.width - 1;
         put(x, y, edge ? PLATE_INK : panel ? PANEL_PAPER : PLATE_PAPER);
       }
     }

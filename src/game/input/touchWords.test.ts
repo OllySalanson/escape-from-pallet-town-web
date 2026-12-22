@@ -198,7 +198,13 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
     expect(touchWording('Hold LOOK (L) to read the name of everything in view.')).toBe('Hold LOOK to read the name of everything in view.');
   });
 
-  it('is held to by every line in the game: none says "press" or "hold" and a letter', () => {
+  it("names LOOK in SETTINGS' map tooltips, which a phone holds on the tray (the phone hunt, 9 Dec 2026)", () => {
+    expect(touchWording('Names over the places as you walk up. LOOK (L) shows them whenever.')).toBe('Names over the places as you walk up. LOOK shows them whenever.');
+    expect(touchWording('Names only while LOOK (L) is held.')).toBe('Names only while LOOK is held.');
+  });
+
+  // "while L is held" too: SETTINGS said it of its map tooltips (the phone hunt, 9 Dec 2026).
+  it('is held to by every line in the game: none says "press", "hold" or "while" and a letter', () => {
     const sources = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const path = join(dir, entry.name);
@@ -211,7 +217,7 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
     const pressed = sources(game).flatMap((file) =>
       readFileSync(file, 'utf8')
         .split('\n')
-        .filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line) && /\b(?:[Pp]ress|[Hh]old) [A-Z](?![A-Za-z])/.test(line))
+        .filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line) && /\b(?:[Pp]ress|[Hh]old|while) [A-Z](?![A-Za-z])/.test(line))
         .map((line) => `${file.slice(game.length + 1)}: ${line.trim()}`),
     );
     expect(pressed).toEqual([]);
@@ -226,7 +232,7 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
 
   it('taps where a mouse would click', () => {
     expect(touchWording('[ARROWS] or click a page to turn')).toBe('[D-PAD] or tap a page to turn');
-    expect(touchWording('The arrows go between the lights on the map, or click one.')).toBe('The arrows go between the lights on the map, or tap one.');
+    expect(touchWording('The path comes up in a hut outside: go OUTSIDE and click one.')).toBe('The path comes up in a hut outside: go OUTSIDE and tap one.');
     expect(touchWording('Click it. CLICK HERE. Clicked twice, clicking on.')).toBe('Tap it. TAP HERE. Tapped twice, tapping on.');
     expect(touchWording('A clicker of clicks')).toBe('A clicker of taps');
   });

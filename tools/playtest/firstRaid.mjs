@@ -2,31 +2,55 @@
 // player's, played the way somebody who does not read plays it: SPACE on anything
 // that asks, the key that goes where they can see they want to go, and nothing else.
 //
-//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 | --phone=portrait|iphone|small|narrow|landscape [--dpr=1]] [--shots] [--catch [--ko] [--try-the-ride] [--greedy] [--home] [--full-pack]]
+//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 [--dpr=1.25] | --phone=portrait|iphone|small|narrow|landscape [--dpr=1] [--touch]] [--shots] [--catch [--ko | --miss] [--try-the-ride] [--greedy] [--late] [--home [--again]] [--full-pack]] [--live]
 //
 // --phone plays it in a phone's shoes (`phone.mjs`), still by keys; each picture is
-// taken in touch play, as the phone shows it, with the touch pad up. --home goes
+// taken in touch play, as the phone shows it, with the touch pad up. --touch, with
+// --phone, plays it by thumb instead: every press is a real touch (CDP's touch
+// events) on the pad's own button for it - the d-pad's arm, OK, BACK, a letter's
+// chip - held as long as the key would be. A press the pad has no button for at
+// that moment is said (PAD: ...), counted, and made as a key, so the run goes on. --home goes
 // on from the result into the harbour: Oak's tour after the first mission, every
-// line read and pictured, until the player is their own again.
+// line read and pictured - out of Joy's Center by its mat once she is done, as a
+// player walks out, on with Oak to the POLICEMAN, and back with him to the
+// Raid Arena and in - until the player is their own again. --again goes on
+// from there to the second raid: up the runner to the fence (through the
+// Arena's door first, on a build that leaves them outside), SPACE on whatever asks and the
+// key the rim card's keys line names, every box and screen read and pictured,
+// until the second raid is the player's.
 //
 // With --catch it plays on through the first raid as a newcomer follows the chip:
 // walks up to the Pidgey Oak names, fights it under half HP and throws a ball (or,
-// with --ko, knocks it out and goes to the second), then fetches Joy's MEDICINE BAG
+// with --ko, knocks it out and goes to the second; with --miss, throws every ball at
+// it at full HP, each breaking free, and runs), then fetches Joy's MEDICINE BAG
 // the compass turns to (the ride home waits for it), then walks out by the nearest
 // exit, running from anything else wild, to the result card. With --greedy it
 // goes for the raid's stake once the bag is in the pack and the ride called -
 // the one a new save's first raid lays a few steps past the bag - and says
-// whether a hunter is after it by the time it has the money.
+// whether a hunter is after it by the time it has the money. With --late it never
+// gets to the bag: once the catch is read through it runs the raid's clock on to
+// a minute left and stands there, so Oak calls the ride in without the thing and
+// says to follow the compass, and it is pictured with the compass turned to the
+// ride; then it walks out by that ride, the bag left lying. With --wireless, once
+// the bag's lines are read, it calls Oak (O) as one fresh player of 15 Dec did,
+// pictures his set beside the compass and says what it said of the way home,
+// and puts it away (O). While Oak calls the ride in, the view's glance out to it
+// and back (`WorldScene.glanceAtTheRide`) is pictured along its way.
 //
 // It presses real keys into the real scene on stepped 60fps frames, so the seconds
 // it reports are game seconds, with a quarter of a second of a person's reaction
-// charged before each press. Every line is what happened: the time, the presses so
+// charged before each press. --live plays the same walk at real speed on a plain
+// build (`npx vite build`, no test mode), nothing paused or stepped: the game runs
+// on its own clock while the driver reads it and presses, so its seconds are the
+// wall clock's, roughly - the one real-speed pass, for how it plays on the glass. Every line is what happened: the time, the presses so
 // far, and what changed on the screen. At the end it prints the barriers in order and
 // the totals, and writes them to `<out>/first-raid.json`. Run it on a test-mode build
 // (`tools/playtest/README.md`). Exit code 1 is a raid never reached.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
 import { GAME, sceneIs } from './deploy.mjs';
+import { WAY_TILE, followTheWay } from './followTheWay.mjs';
+import { watchOpenBoard } from './openBoard.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -45,9 +69,23 @@ const fullPack = args.includes('--full-pack');
 const shots = args.includes('--shots');
 const playCatch = args.includes('--catch');
 const knockOut = args.includes('--ko');
+// --miss: every ball thrown at the Pidgey breaks free, all three, and then RUN - the
+// ball-first newcomer of the 12 Dec bug hunt (F2), one in three of whom misses so.
+const missEvery = args.includes('--miss');
 // Walks to the ride first, while it waits for the mission's thing, and steps on it.
 const tryTheRide = args.includes('--try-the-ride');
 const greedy = args.includes('--greedy');
+const late = args.includes('--late');
+const wireless = args.includes('--wireless');
+const live = args.includes('--live');
+const touch = args.includes('--touch');
+if (touch && !phone) {
+  throw new Error('--touch plays by thumb on a phone: give --phone too');
+}
+// After --home, on again as the same newcomer to the second raid's landing.
+const again = args.includes('--again');
+// --seed=7 deals the first raid that seed (the hub draws it with `crypto.getRandomValues`), to play one raid before and after a change.
+const seed = option('seed');
 const address = url;
 const FRAME_MS = 1000 / 60;
 const REACTION_MS = 250;
@@ -61,13 +99,21 @@ try {
   const page = await browser.openPage('about:blank');
   if (phone) {
     await emulateDevice(page, phone);
+  } else if (option('dpr')) {
+    // A laptop's window on a screen of that ratio - 1.25 is Windows' 125% - held for the whole run, as a real screen's is.
+    await page.send('Emulation.setDeviceMetricsOverride', { ...window, deviceScaleFactor: Number(option('dpr')), mobile: false });
   }
   await page.send('Page.navigate', { url: address });
   await page.waitFor(sceneIs('title'), { what: 'the title', timeoutMs: 120000 });
   await page.evaluate(`localStorage.clear()`);
   await page.send('Page.navigate', { url: address });
   await page.waitFor(sceneIs('title'), { what: 'the title', timeoutMs: 120000 });
-  await page.evaluate(`${GAME}.pauseLoop()`);
+  if (seed !== undefined) {
+    await page.evaluate(`(() => { const real = crypto.getRandomValues.bind(crypto); crypto.getRandomValues = (into) => { if (into instanceof Uint32Array && into.length === 1) { into[0] = ${Number(seed)} >>> 0; return into; } return real(into); }; })()`);
+  }
+  if (!live) {
+    await page.evaluate(`${GAME}.pauseLoop()`);
+  }
 
   let clockMs = 0;
   let presses = 0;
@@ -77,7 +123,7 @@ try {
   const stages = [];
   const frames = async (count) => {
     clockMs += count * FRAME_MS;
-    await page.evaluate(`${GAME}.stepFrames(${count}, ${FRAME_MS})`);
+    await (live ? new Promise((done) => setTimeout(done, count * FRAME_MS)) : page.evaluate(`${GAME}.stepFrames(${count}, ${FRAME_MS})`));
   };
   const wait = (ms) => frames(Math.max(1, Math.round(ms / FRAME_MS)));
   const stamp = () => `${(clockMs / 1000).toFixed(1).padStart(6)}s ${String(presses).padStart(3)} presses`;
@@ -96,6 +142,40 @@ try {
       await page.screenshot(`${out}/${String(shotNumber).padStart(2, '0')}-${name}.png`);
     }
   };
+  // The pad's button for a key, where a thumb would press it: an arm of the d-pad a
+  // third of its width out from the middle, or the middle of OK, BACK or a chip.
+  const padPoint = (code) =>
+    page.evaluate(`((code) => {
+      const shown = (node) => { if (!node) return null; const r = node.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
+      if (code.startsWith('Arrow')) {
+        const r = shown(document.querySelector('.touch-pad .tp-dpad'));
+        if (!r) return null;
+        const [dx, dy] = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[code];
+        return { x: r.left + r.width / 2 + (dx * r.width) / 3, y: r.top + r.height / 2 + (dy * r.height) / 3 };
+      }
+      const r = [...document.querySelectorAll('.touch-pad [data-key="' + code + '"]')].map(shown).find(Boolean);
+      return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+    })(${JSON.stringify(code)})`);
+  const padMissing = [];
+  let touching = null;
+  const keyDown = async (code) => {
+    if (!touch) return page.keyDown(code);
+    const at = await padPoint(code);
+    if (!at) {
+      padMissing.push(code);
+      say(`PAD: no button for ${code} here - pressed as a key`);
+      touching = { key: code };
+      return page.keyDown(code);
+    }
+    touching = { at };
+    return page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+  };
+  const keyUp = async (code) => {
+    const was = touching;
+    touching = null;
+    if (!touch || was?.key) return page.keyUp(code);
+    return page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
   /** A named stretch of the way in, with what it cost. */
   const stage = (name) => {
     stages.push({
@@ -109,9 +189,9 @@ try {
   const tap = async (code) => {
     await wait(REACTION_MS);
     presses += 1;
-    await page.keyDown(code);
+    await keyDown(code);
     await frames(2);
-    await page.keyUp(code);
+    await keyUp(code);
     await frames(2);
   };
   const base = (expression) => page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); return ${expression}; })()`);
@@ -133,14 +213,15 @@ try {
       if (line.slice(0, 12) !== lastLine?.slice(0, 12)) {
         boxes += 1;
         lastLine = line;
-        // What is said at the rail, each box read and pictured whole once it has typed out.
-        if (why === 'The hall') {
+        // What is said in the hall and at the rail, each box read and pictured whole once it has typed out.
+        const read = why === 'The hall' || why === 'The rail';
+        if (read) {
           for (let typing = 0; typing < 40 && (await base(`b.dialogBox?.isCurrentMessageComplete === false`)); typing += 1) {
             await wait(50);
           }
-          await shot('the-hall-says');
+          await shot(why === 'The hall' ? 'the-hall-says' : 'the-rail-says');
         }
-        say(`${why} says: ${(why === 'The hall' ? await boxLine() : line).replaceAll('\n', ' ')}`);
+        say(`${why} says: ${(read ? await boxLine() : line).replaceAll('\n', ' ')}`);
       }
       await tap('Space');
     }
@@ -177,19 +258,35 @@ try {
    * 2000-frame guard instead, every catch cost about 33 seconds of nothing.
    */
   const walk = async (goalsExpression, what, on = base, replans = 2) => {
+    // The shortest walk with straight runs in it, as a person walks: steps to the
+    // nearest goal from every tile, then down them the way already faced first.
+    // A plain breadth-first route turned on nearly every other tile across open
+    // ground, and stood the reaction at each corner - a walk no player makes,
+    // and one the lift's hunter caught (round 4 of the first-session critic).
     const route = await on(`(() => { const goals = ${goalsExpression};
       const c = b.collision ?? b.collisionData, H = c.length, W = c[0].length, s = b.currentTile, id = (x, y) => y * W + x;
-      const at = (x, y) => goals.some((g) => g.x === x && g.y === y);
-      const prev = new Map([[id(s.x, s.y), null]]); const queue = [[s.x, s.y]]; let found = null;
-      while (queue.length) { const [x, y] = queue.shift(); if (at(x, y)) { found = [x, y]; break; }
-        for (const [dx, dy, k] of (Math.abs(goals[0].x - s.x) > Math.abs(goals[0].y - s.y) ? [[-1,0,'left'],[1,0,'right'],[0,-1,'up'],[0,1,'down']] : [[0,-1,'up'],[0,1,'down'],[-1,0,'left'],[1,0,'right']])) { const nx = x + dx, ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= W || ny >= H || prev.has(id(nx, ny))) continue;
-          if (!at(nx, ny) && b.isBlocked({ x: nx, y: ny })) continue;
-          prev.set(id(nx, ny), [x, y, k]); queue.push([nx, ny]); } }
-      if (!found) return null; const steps = []; let cur = found;
-      for (;;) { const p = prev.get(id(cur[0], cur[1])); if (!p) break; steps.unshift(p[2]); cur = [p[0], p[1]]; }
+      const dist = new Map(); const queue = [];
+      for (const g of goals) { if (!dist.has(id(g.x, g.y))) { dist.set(id(g.x, g.y), 0); queue.push([g.x, g.y]); } }
+      for (let head = 0; head < queue.length && !dist.has(id(s.x, s.y)); head += 1) { const [x, y] = queue[head];
+        for (const [dx, dy] of [[0,-1],[0,1],[-1,0],[1,0]]) { const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H || dist.has(id(nx, ny))) continue;
+          if (!(nx === s.x && ny === s.y) && b.isBlocked({ x: nx, y: ny })) continue;
+          dist.set(id(nx, ny), dist.get(id(x, y)) + 1); queue.push([nx, ny]); } }
+      if (!dist.has(id(s.x, s.y))) return null;
+      const ways = Math.abs(goals[0].x - s.x) > Math.abs(goals[0].y - s.y) ? [[-1,0,'left'],[1,0,'right'],[0,-1,'up'],[0,1,'down']] : [[0,-1,'up'],[0,1,'down'],[-1,0,'left'],[1,0,'right']];
+      const steps = []; let x = s.x, y = s.y;
+      while (dist.get(id(x, y)) > 0) { const here = dist.get(id(x, y));
+        const faced = ways.find((way) => way[2] === steps.at(-1));
+        const [dx, dy, k] = [...(faced ? [faced] : []), ...ways].find(([wx, wy]) => dist.get(id(x + wx, y + wy)) === here - 1);
+        steps.push(k); x += dx; y += dy; }
       return steps; })()`);
     if (!route) {
+      // The world is let move on before the walk is given up, so a caller that plans
+      // again finds it changed. A hunter caught the player in a pocket with one way
+      // out, stood in it, and his line was still to come: planned again at once,
+      // forty walks went by in no game time at all, the line never came up to be
+      // read, and the raid "never ended" (1366x768 at 125%, 10 Dec 2026).
+      await wait(300);
       throw new Error(`nothing walks to ${what}`);
     }
     const runs = [];
@@ -205,7 +302,7 @@ try {
       await wait(REACTION_MS);
       presses += 1;
       const from = await on(`({ ...b.currentTile })`);
-      await page.keyDown(KEY[run.direction]);
+      await keyDown(KEY[run.direction]);
       let stalled = false;
       let gone = false;
       let still = 0;
@@ -227,7 +324,7 @@ try {
           break;
         }
       }
-      await page.keyUp(KEY[run.direction]);
+      await keyUp(KEY[run.direction]);
       for (let guard = 0; guard < 40 && (await on(`Boolean(b.targetTile) && b.sys.isActive()`)); guard += 1) {
         await frames(1);
       }
@@ -347,7 +444,17 @@ try {
     // speaking, until the question, the card or the jump.
     const settled = async () =>
       (await page.evaluate(jumping)) || (await active('hub')) || (await base(`Boolean(b.boxQuestion)`));
-    for (let guard = 0; guard < 40 && !(await settled()); guard += 1) {
+    // The jump's own question has no words, only JUMP IN. Any other - the
+    // partner's "Is BULBASAUR your choice?", which on a slow phone can come
+    // after the driver is already at the fence - is answered and pressed on from.
+    const otherQuestion = () => base(`Boolean(b.boxQuestion) && (b.boxQuestion.prompt.questionLines ?? []).join('').trim() !== ''`);
+    for (let guard = 0; guard < 40 && (!(await settled()) || (await otherQuestion())); guard += 1) {
+      if (await otherQuestion()) {
+        say(`asked first: ${await questionLine()}`);
+        await wait(600);
+        await tap('Space');
+        continue;
+      }
       if (await boxUp()) {
         await mash('The rail');
         continue;
@@ -443,9 +550,9 @@ try {
         if (view.message && view.message.text !== lastLine) {
           lastLine = view.message.text;
           stalled = 0;
-          toldToThrow ||= lastLine.includes('BALL it before it faints');
+          toldToThrow ||= lastLine.includes('BALL it now!');
           say(`the fight says: ${lastLine}`);
-          if (target && /Weaken it with FIGHT|^(OAK: )?Hurt\?|Weak enough!/.test(lastLine)) {
+          if (target && /Weaken it with FIGHT|^(OAK: )?Hurt\?|BALL it now!/.test(lastLine)) {
             // The teaching fight's lessons, once each line has typed out.
             await wait(1200);
             await shot('lesson');
@@ -476,7 +583,11 @@ try {
           // never at a trainer's Pokémon: BLUE can catch up mid-catch at forty seconds, and the
           // driver threw at his Eevee until the fight stood still (the first-missions hunt, 6 Dec 2026).
           const catchNow = target && !view.trainer && !knockOut && view.foe.hp > 0 && (toldToThrow || view.foe.hp <= view.foe.maxHp / 2);
-          if (catchNow) {
+          if (target && missEvery) {
+            // Thrown at full HP, straight away, until there is none left.
+            const ballsLeft = await page.evaluate(`${GAME}.scene.getScene('battle').bag.count('poke-ball')`);
+            await choose(ballsLeft > 0 ? 'BALL' : 'RUN');
+          } else if (catchNow) {
             await shot('ball-now');
             await choose('BALL');
           } else if (target || view.trainer) {
@@ -484,6 +595,12 @@ try {
           } else if (!(await choose('RUN'))) {
             await choose('FIGHT');
           }
+        } else if (view.mode === 'balls' && target && missEvery) {
+          // The ball is thrown on this press, and every one of its shakes rolled high, so it
+          // breaks free; only for the press, as Phaser's own drawing reads the same dice.
+          await page.evaluate(`(Math.trueRandom ??= Math.random, Math.random = () => 0.99, true)`);
+          await tap('Space');
+          await page.evaluate(`(Math.random = Math.trueRandom, true)`);
         } else if (view.mode === 'moves') {
           if (target && !movesShown) {
             movesShown = true;
@@ -516,9 +633,27 @@ try {
         if (/^BLUE: "/.test(line)) {
           await lineShot('the-hunter-says');
         }
-        // Oak calling the ride in, once the mission's thing is in the pack.
-        if (/^OAK: (Got it|Leave it)/.test(line)) {
+        // Oak calling the ride in, once the mission's thing is in the pack,
+        // and the view's glance out to it and back while he says so.
+        // The box cannot be pressed on until the view is home, so the glance is
+        // pictured as it goes, the line typing under it, before the whole line is.
+        if (/^OAK: (Leave it|.*(coming to|here at|on its way))/.test(line)) {
+          for (let guard = 0; guard < 12 && (await inWorld(`b.rideGlance != null`)); guard += 1) {
+            await shot('the-ride-glance');
+            await wait(400);
+          }
           await lineShot('oak-calls-the-ride');
+        }
+        // Oak taking the catch to JOY, and JOY ringing in to give her bag, each on the caller's plate.
+        if (/^OAK: Caught it! Let's get/.test(line)) {
+          await lineShot('oak-takes-it-to-joy');
+        }
+        // --miss: no catch, and Oak's word before JOY rings in all the same.
+        if (/^OAK: (Out of BALLS|No catch)/.test(line)) {
+          await lineShot('oak-no-catch');
+        }
+        if (/^JOY: /.test(line)) {
+          await lineShot('joy-on-the-line');
         }
         await tap('Space');
       }
@@ -566,6 +701,24 @@ try {
     let grabbed = false;
     stage('The catch');
     await shot('after-the-catch');
+    // --late: the clock run on to a minute and a second left with the bag still lying out there.
+    if (late) {
+      await readOn();
+      // Joy's ribbon gone first: a minute of walking about would have seen it off.
+      for (let guard = 0; guard < 60 && (await inWorld(`b.missionStamp != null`)); guard += 1) {
+        await wait(100);
+      }
+      const left = await inWorld(`b.runSession.manager.remainingMs()`);
+      await inWorld(`(b.runSession.manager.tick(${Math.max(0, left - 61_000)}), true)`);
+      say(`ran the clock on to ${Math.round((await inWorld(`b.runSession.manager.remainingMs()`)) / 1000)}s left`);
+      for (let guard = 0; guard < 60 && !(await inWorld(`b.dialogBox?.visible === true`)); guard += 1) {
+        await wait(100);
+      }
+      await readOn();
+      say(`the chip at the minute: ${await chip()}`);
+      await wait(600);
+      await shot('compass-at-the-minute');
+    }
     // A walk is cut short by whatever the raid says on the way - a find, a pack too full - so it is tried again.
     for (let attempt = 0; attempt < 40 && !(await active('extraction')); attempt += 1) {
       if (await active('battle')) {
@@ -606,6 +759,29 @@ try {
         await lineShot('the-mission-said');
         await readOn();
         await shot('compass-home');
+        if (wireless) {
+          await tap('KeyO');
+          for (let guard = 0; guard < 40 && !(await inWorld(`b.describeForTest().wireless !== null`)); guard += 1) {
+            await wait(100);
+          }
+          await wait(900);
+          // It opens on whatever matters most - a hunter close by - so it is tuned along to the way home.
+          for (let guard = 0; guard < 8 && (await inWorld(`b.describeForTest().wireless?.tuned`)) !== 'home'; guard += 1) {
+            await tap('ArrowLeft');
+            await wait(300);
+          }
+          await wait(600);
+          const set = await inWorld(`b.describeForTest().wireless`);
+          // The needle is one of the compass's sixteen points, 0 north and 4 east.
+          const needle = await inWorld(`b.describeForTest().raid?.way?.needle ?? null`);
+          const points = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+          say(`Oak's wireless, tuned to ${set?.tuned ?? '?'}: "${set?.says ?? ''}"; the needle under the clock points ${needle === null ? '?' : points[needle]}`);
+          await shot('oaks-wireless-home');
+          await tap('KeyO');
+          for (let guard = 0; guard < 40 && (await inWorld(`b.describeForTest().wireless !== null`)); guard += 1) {
+            await wait(100);
+          }
+        }
         stage('The mission');
         await shot('the-mission-found');
         continue;
@@ -633,7 +809,11 @@ try {
         continue;
       }
       await walk(`[${JSON.stringify(exit)}]`, `the way out at ${exit.x},${exit.y}`, inWorld).catch((error) => say(String(error.message)));
-      for (let guard = 0; guard < 30 && !(await active('extraction')); guard += 1) {
+      // Got there, the raid is ending; stopped short by somebody in the way, the
+      // walk goes on at once, as a person's would - stood three seconds waiting
+      // for an ending that was not coming, BLUE caught the player in the plaza.
+      const there = await inWorld(`b.currentTile.x === ${exit.x} && b.currentTile.y === ${exit.y}`).catch(() => true);
+      for (let guard = 0; there && guard < 30 && !(await active('extraction')); guard += 1) {
         await wait(100);
       }
     }
@@ -646,6 +826,10 @@ try {
       throw new Error('the raid never ended');
     }
     stage('Out');
+    // The raid's rides are behind it: the harbour has none on their way, and
+    // its nothing is no ride coming into sight.
+    ridesComing = 0;
+    framesSinceSeen = null;
     const resultWords = async () =>
       (await page.evaluate(`document.querySelector('[aria-label="Raid result"]')?.innerText ?? ''`)).replace(/\s+/g, ' ').trim();
     await shot('the-result');
@@ -659,7 +843,8 @@ try {
       (await page.evaluate(`(() => {
         const stage = document.querySelector('[data-moment-stage]');
         const card = document.querySelector('[data-next-card]');
-        return (stage !== null && !stage.classList.contains('is-stowed')) || (card !== null && getComputedStyle(card).opacity !== '1');
+        const shown = (node) => node === null || getComputedStyle(node).opacity === '1';
+        return (stage !== null && !stage.classList.contains('is-stowed')) || !shown(card);
       })()`));
       guard += 1
     ) {
@@ -677,11 +862,22 @@ try {
     if (goHome) {
       // Home: the result is left as a newcomer leaves it, and whatever the harbour says is read and pictured.
       await tap('Space');
+      // Pressed again only if the result is still up and not already on its way
+      // out - a second press while it fades lands on whatever comes next - and,
+      // on a phone, with OK, the pad's one way to say yes.
       for (let guard = 0; guard < 120 && !(await active('base')); guard += 1) {
-        if (await page.evaluate(`Boolean(document.querySelector('[data-continue]'))`)) {
-          await tap('Enter');
-        }
         await wait(300);
+        const stillUp = await page.evaluate(
+          `(() => { const x = ${GAME}.scene.getScene('extraction'); return Boolean(x?.sys.isActive() && !x.leaving && document.querySelector('[data-continue]:not([disabled])')); })()`,
+        );
+        if (stillUp && !(await active('base'))) {
+          await tap(touch ? 'Space' : 'Enter');
+        }
+      }
+      // The pit rolls the cloud back off what the mission home opened, under its board.
+      const board = await watchOpenBoard(page, { wait, shot, prefix: 'crossing-open-board' });
+      if (board) {
+        say(`home, the board: ${board.line}${board.picture ? ` with ${board.picture} on it${board.pinShown ? ', pinned on its spot in the pit' : ', and nothing pinned'}` : ''}; its highest top ${board.highest}${board.highest !== null && board.highest < 0 ? ' - OVER THE WINDOW\'S TOP EDGE' : ''}`);
       }
       stageStart = { clockMs, presses };
       let lastLine = '';
@@ -692,9 +888,43 @@ try {
       let heard = false;
       // The pit plays the raid back first, with nothing said: quiet counts only once the tour has begun.
       for (let guard = 0; guard < 3000 && !(quiet >= 80 && (heard || outside)); guard += 1) {
-        const at = await base(`b.ready ? { line: b.dialogBox?.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '', escort: b.escort?.phase ?? null, room: b.place.room?.room?.id ?? null, stamp: Boolean(b.missionStamp), question: Boolean(b.boxQuestion), walk: b.toJoysDoor ? 'to the door' : b.atJoysCounter ? 'to the counter' : null } : null`).catch(() => null);
+        const at = await base(`b.ready ? { line: b.dialogBox?.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '', escort: b.escort?.phase ?? null, room: b.place.room?.room?.id ?? null, stamp: Boolean(b.missionStamp), question: Boolean(b.boxQuestion), naming: Boolean(b.namePrompt), walk: b.walkingWithOak?.() ? 'with Oak' : b.toJoysDoor ? 'to the door' : b.followingIn ? 'after Joy' : b.joysBagWaits ? 'up to her counter' : b.atJoysCounter ? 'at her counter' : null, way: ${WAY_TILE} } : null`).catch(() => null);
         if (!at) {
           await wait(100);
+          continue;
+        }
+        // A plain build asks a nameless save's name once its first raid is home
+        // (`BaseScene.askTheNameOnceHome`; test mode has nobody to ask): read and
+        // pictured, and put off with LATER, which sends nothing.
+        if (at.naming) {
+          await wait(800);
+          await shot('home-your-name');
+          say(`home asks: ${(await page.evaluate(`(() => { const screen = document.querySelector('.naming-screen'); return (screen?.closest('.pixel-ui') ?? screen)?.innerText ?? ''; })()`)).replace(/\s+/g, ' ').trim()}`);
+          await wait(REACTION_MS);
+          presses += 1;
+          await page.evaluate(`document.querySelector('[data-name-away]')?.click()`);
+          await wait(400);
+          quiet = 0;
+          continue;
+        }
+        // Joy has seen to them and nobody is speaking: out of her door as a
+        // player goes, down to her mat and through it, to Oak waiting outside.
+        // Ended here instead, every run stopped at her counter and never played
+        // his walk on to the next mission's keeper.
+        if (at.room === 'pokemon-centre' && !at.line && !at.escort && !at.walk && !at.question && quiet > 10) {
+          await shot('home-joy-done');
+          // With Oak waiting outside, the floor arrow lies on her mat, pointing out (`BaseScene.showTheWayOutToOak`).
+          const wayOut = await base(`b.yardWayMark ? { ...b.yardWayMark.spot, face: b.yardWayMark.face } : null`).catch(() => null);
+          say(`Joy is done; the way out ${wayOut ? `is shown on her mat (${wayOut.x},${wayOut.y}, pointing ${wayOut.face})` : 'is not shown'}`);
+          say('walks out of Joy\'s Center, down to her mat');
+          await wait(REACTION_MS);
+          presses += 1;
+          await keyDown('ArrowDown');
+          for (let guard = 0; guard < 200 && (await base(`b.place.room?.room?.id ?? null`)) === 'pokemon-centre'; guard += 1) {
+            await frames(3);
+          }
+          await keyUp('ArrowDown');
+          quiet = 0;
           continue;
         }
         // Each beat of the walk home, on the game clock: the escort's phase, the walk in to Joy, the room.
@@ -702,6 +932,24 @@ try {
         if (beat !== lastBeat) {
           lastBeat = beat;
           say(`home beat: ${beat}`);
+        }
+        // Oak has set off for a keeper or THE BOLTHOLE's door, Joy has said
+        // "Come with me!" and gone in ahead, or is at her counter for her bag:
+        // there on the player's own feet, where the floor arrow points
+        // (`followTheWay.mjs`), as nobody walks them anywhere any more.
+        if ((at.walk === 'with Oak' || at.walk === 'after Joy' || at.walk === 'up to her counter') && !at.line && !at.question) {
+          const inside = at.walk === 'up to her counter';
+          // A few frames on, as a player looks up from the box (on the frame it
+          // closed the arrow had not been put on her doorstep yet), or once the
+          // room has faded in.
+          await frames(inside ? 24 : 6);
+          await shot(at.walk === 'with Oak' ? 'home-with-oak' : at.walk === 'after Joy' ? 'home-after-joy' : 'home-up-to-her-counter');
+          say(`${at.walk === 'with Oak' ? 'walks with Oak' : at.walk === 'after Joy' ? 'follows Joy in' : "walks up to Joy's counter"}, the floor arrow ${at.way ? `on (${at.way.x},${at.way.y})` : 'not down'}`);
+          const { ended, keys } = await followTheWay(page, { base, advance: () => frames(1), react: () => wait(REACTION_MS) });
+          presses += keys;
+          say(`... ${ended}, ${keys} key${keys === 1 ? '' : 's'}`);
+          quiet = 0;
+          continue;
         }
         quiet = at.line || at.escort || at.stamp ? 0 : quiet + 1;
         if (!outside && at.room === null) {
@@ -729,6 +977,84 @@ try {
       stage('Oak\'s tour');
       await wait(1000);
       await shot('home-their-own-again');
+      if (again) {
+        // The second raid, as the same newcomer: back in the Arena - Oak walks
+        // them there from the POLICEMAN ("To the rail!", the captain's
+        // homecoming, 10 Dec 2026), else through its door on their own - up the
+        // runner to the fence, SPACE on whatever asks, every box and every new
+        // screen read and pictured, and over.
+        if (!(await base(`b.room?.id === 'raid-arena'`))) {
+          await walk(`b.doors.find((door) => door.id === 'raid-arena').tiles`, 'the Raid Arena\'s door');
+        }
+        for (let guard = 0; guard < 40 && !(await base(`b.sys.isActive() && b.ready && !b.leaving && b.room?.id === 'raid-arena'`)); guard += 1) {
+          if (await base(`b.sys.isActive() && b.ready && !b.leaving && !b.room && !b.targetTile`)) {
+            await tap('ArrowUp');
+          }
+          await wait(300);
+        }
+        await wait(600);
+        stage('Back to the Arena');
+        await shot('again-the-hall');
+        await mash('The hall');
+        await walk(`b.arenaRim.filter((tile) => tile.x === b.currentTile.x)`, 'the fence, straight ahead');
+        await wait(200);
+        stage('Up to the rail again');
+        await shot('again-at-the-rail');
+        await tap('Space');
+        let lastScreen = '';
+        let onTheCard = 0;
+        for (let guard = 0; guard < 120 && !(await active('world')) && !(await page.evaluate(jumping)); guard += 1) {
+          await wait(400);
+          if (await active('hub')) {
+            const screen = (await page.evaluate(`document.querySelector('#screens .pixel-ui')?.innerText ?? ''`)).replace(/\s+/g, ' ').trim();
+            if (screen !== lastScreen) {
+              lastScreen = screen;
+              await shot('again-the-screen');
+              say(`the screen: ${screen.slice(0, 400)}`);
+            }
+            // SPACE, as everywhere: on the rim card it is ENTER, the first press
+            // putting the ring on JUMP IN and the next going (`HubScene.rimEnter`;
+            // Sam and Tilly, the launch playtest of 11 Dec 2026, pressed SPACE
+            // three times there and it only winked).
+            const card = /\bJUMP IN\b/.test(screen) && (await page.evaluate(`Boolean(document.querySelector('.arena-panel.is-rim'))`));
+            if (card) onTheCard += 1;
+            await tap('Space');
+            if (card) say(`presses SPACE on the card (${onTheCard} there)`);
+            if (card && onTheCard <= 3) {
+              // Past the ring's wink (0.48s), so the picture is where it rests.
+              await wait(600);
+              await shot(`again-card-space-${onTheCard}`);
+            }
+          } else if (await boxUp()) {
+            await mash('The rail');
+          } else if (await base(`Boolean(b.boxQuestion)`)) {
+            await wait(600);
+            await shot('again-asked');
+            say(`asked: ${await questionLine()}`);
+            await tap('Space');
+          } else if (await base(`b.sys.isActive() && b.ready && !b.leaving && !b.portal`)) {
+            await tap('Space');
+          }
+        }
+        stage('The second look down');
+        for (let guard = 0; guard < 900 && !(await active('world')); guard += 1) {
+          await wait(50);
+        }
+        for (let guard = 0; guard < 300 && (await page.evaluate(`Boolean(${GAME}.scene.getScene('world')?.arrival)`)); guard += 1) {
+          await wait(50);
+        }
+        stage('The second jump');
+        await shot('again-landed');
+        for (let guard = 0; guard < 60 && (await page.evaluate(`${GAME}.scene.getScene('world').dialogBox?.visible === true`)); guard += 1) {
+          await wait(1200);
+          say(`the second raid says: ${String(await page.evaluate(`${GAME}.scene.getScene('world').dialogBox?.textObject?.text ?? ''`)).replaceAll('\n', ' ')}`);
+          await shot('again-said');
+          await tap('Space');
+        }
+        await wait(300);
+        await shot('again-the-raid-is-yours');
+        stage('The second raid opens');
+      }
     }
   }
   const total = { seconds: Number((clockMs / 1000).toFixed(1)), presses };
@@ -739,7 +1065,10 @@ try {
   console.log(`  ${'Title to walking in the raid'.padEnd(38)} ${String(total.seconds).padStart(6)}s  ${String(total.presses).padStart(3)} presses`);
   const fromTheChoice = stages.filter((each) => !['Title to the rail', 'Choosing a partner', 'Oak after the choice'].includes(each.name));
   console.log(`  ${'The partner to walking in the raid'.padEnd(38)} ${fromTheChoice.reduce((sum, each) => sum + each.seconds, 0).toFixed(1).padStart(6)}s  ${String(fromTheChoice.reduce((sum, each) => sum + each.presses, 0)).padStart(3)} presses`);
-  writeFileSync(`${out}/first-raid.json`, JSON.stringify({ total, stages, log }, null, 2));
+  if (touch) {
+    console.log(padMissing.length === 0 ? '  Every press was a touch on the pad.' : `  The pad had no button for ${padMissing.length} press${padMissing.length === 1 ? '' : 'es'}: ${[...new Set(padMissing)].join(', ')}`);
+  }
+  writeFileSync(`${out}/first-raid.json`, JSON.stringify({ total, stages, log, ...(touch ? { padMissing } : {}) }, null, 2));
 } catch (error) {
   failed = true;
   console.error(error);

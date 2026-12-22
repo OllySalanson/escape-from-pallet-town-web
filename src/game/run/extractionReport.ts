@@ -49,8 +49,6 @@ export type ExtractionOutcome = 'ESCAPED' | 'WIPED';
 /** Why a lost raid ended, which changes the headline but not the accounting. */
 export type WipeCause = 'defeated' | 'timer';
 
-export type LostTo = 'wild' | 'trainer';
-
 /** How much a successful raid was actually worth, used to grade the headline. */
 export type HaulTier = 'empty' | 'thin' | 'solid' | 'loaded';
 
@@ -70,22 +68,6 @@ export interface ReportPokemon {
   readonly shiny?: true;
   /** Set only for one the last raid lost, come back from where it fell (`RunSnapshot.returnedPokemon`): carried home, not caught. */
   readonly cameBack?: true;
-}
-
-/**
- * One member of the party that was on the field when the raid was lost.
- *
- * The result screen's defeat sequence is built from this rather than from the
- * ledger, because the ledger only lists what was deleted: the secured member
- * came home and would be missing from the line-up that actually went down.
- */
-export interface FallenPokemon extends ReportPokemon {
-  /** True when the secure slot is why this one came home rather than dying. */
-  readonly secured: boolean;
-  /** The one still standing when the party ran out, so it can be named. */
-  readonly lastStand: boolean;
-  /** A catch that waits where the raid fell, one raid (`ExtractionReport.waiting`): neither held nor gone. */
-  readonly waits?: true;
 }
 
 export interface ReportGroup {
@@ -287,17 +269,16 @@ export interface ExtractionReport {
    */
   readonly missionsHome?: readonly ReportMission[];
   /**
-   * The party as the raid was lost, in deployment order: as it went down in a
-   * battle, or as it stood when the clock ran out. Present only on a lost raid.
-   */
-  readonly fallen?: readonly FallenPokemon[];
-  /** What won the fight the raid was lost in, when it was lost in one. */
-  readonly lostTo?: LostTo;
-  /**
    * What beat you in that fight, when one thing stands out: a fact and a count
    * read off the fight's own lines (`pokemon/battle/whatBeatYou.ts`).
    */
   readonly beatenBy?: string;
+  /**
+   * The Pokémon of the other side's that was out as the last of the team
+   * fell: the lost raid's card stands it over what beat them (`lossMoment.ts`).
+   * Absent for a raid lost to the clock.
+   */
+  readonly foe?: ReportPokemon;
   /**
    * A line for every keeper's badge the raid won, in the badge case's order:
    * the badge, and what its keeper no longer holds. Beating one is the biggest
@@ -323,15 +304,6 @@ export interface ExtractionReport {
    * over a team that cannot deploy sent the player to a lab that refused them.
    */
   readonly baseNote: string | null;
-  /**
-   * What Oak's starter kit put back at base after a lost raid, in words ("a
-   * Satchel and 3 Poké Balls"), or absent when the vault needed nothing. The
-   * wipe's own line about the pack says it too (`defeatSequence.ts`): said
-   * only in `baseNote`, under the ledger, five of the overnight retest's
-   * players (23 Nov 2026) read "gone for good" and then found the same Satchel
-   * and balls at base, and took the loss for a lie.
-   */
-  readonly kitAtBase?: string;
   /**
    * A raid home too soon to pay for the healing it owed (`DAY_CARE_LEAST_RAID_MS`)
    * says so, and what the next raid's clock still is. Absent when nothing is owed.
@@ -391,29 +363,10 @@ export interface ExtractionReportInput {
    * every errand's thing is reported as wanted.
    */
   readonly favoursInHand?: readonly string[];
-  /**
-   * The Pokemon that was out when the party ran out of Pokemon. Naming the one
-   * that actually fell last is the whole point of the defeat sequence, and it
-   * cannot be recovered from the party afterwards: by then they are all at 0 HP.
-   */
-  readonly lastStand?: Pokemon;
-  /**
-   * What won the fight a raid was lost in: a wild Pokemon, or a trainer (the
-   * hunter is one). A wild Pokemon takes nothing off anybody, so the defeat
-   * sequence only says somebody stripped you when somebody was there. Absent
-   * reads as a trainer.
-   */
-  readonly lostTo?: LostTo;
   /** What beat you in the fight the raid was lost in, if one thing stands out (`whatBeatYou`). */
   readonly beatenBy?: string;
-  /**
-   * Rare finds this raid saw and left on the ground, by display name.
-   *
-   * It is passed in rather than derived because only the world knows what was
-   * ever in view (`world/loot.ts`, `prizesLeftBehind`), and a report that
-   * guessed at it from the plan would name things the player never met.
-   */
-  readonly leftBehind?: readonly string[];
+  /** The other side's Pokémon out as the raid was lost in a fight (`ExtractionReport.foe`). */
+  readonly foe?: Pokemon;
   /**
    * Whether anyone at base can fight once a lost raid's losses are applied,
    * read off the stash the caller just wrote. Absent is taken as yes, which is
@@ -558,16 +511,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
         ))
       : wipeHeadline(input.cause, secured, partner),
     summary: escaped
-      ? escapeSummary(
-        ledgerFound,
-        risked,
-        contractBanked,
-        progress,
-        gear,
-        pack,
-        contract?.missedGate,
-        secured,
-      )
+      ? escapeSummary(contract?.missedGate)
       : wipeSummary(input.cause, stakes, secured, partner, waiting),
     haulTier,
     // 'used': '1:32 of 5:00' was read as time left as often as time taken (AI playtest, 22 Nov 2026).
@@ -581,20 +525,20 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     // Where it fell leads a loss that left things there: under GONE FOR GOOD,
     // the things waiting by the fountain were said to be gone.
     ledgerHeading: escaped ? 'Brought home' : waiting ? 'Where you fell' : 'Gone for good',
+    // What is true of the pane, and no more: each line went on to point at the
+    // rows under it ("What your party earned is below.", "What the raid used
+    // up is counted below.", "Only your Raid Pack, below, went down"), the
+    // screen read aloud to the player looking at it (the AI-stank hunt, 8 Dec
+    // 2026). The rows say what they are.
     ledgerEmptyText: escaped
-      ? gear.some((piece) => piece.fate === 'found')
-        // The pack is empty and the gear is on a Pokemon, which is exactly why
-        // gear has its own rows: "nothing new" is not true of a raid that walked
-        // a piece of gear out of the field.
-        ? 'Nothing new in the pack. What came out on your party is below.'
-        : progress.length > 0
-        ? 'Nothing new in the pack. What your party earned is below.'
-        // "Exactly what you took in" is only true of a raid that drank nothing.
-        : (spent ?? []).length > 0
-          ? 'Nothing new. What the raid used up is counted below.'
-          : 'Nothing new. You leave with exactly what you took in.'
+      ? gear.some((piece) => piece.fate === 'found') || progress.length > 0
+        // The pack is empty and the gear is on a Pokemon, or the party levelled,
+        // which is exactly why those have their own rows: "nothing new" is not
+        // true of a raid that walked a piece of gear out of the field.
+        ? 'Nothing new in the pack.'
+        : 'Nothing new.'
       : lostPack !== null
-        ? `Only your ${lostPack.name}, below, went down outside THE LOCKER.`
+        ? `Only your ${lostPack.name} went down outside THE LOCKER.`
         : 'Nothing outside THE LOCKER was at stake.',
     ...(contract ? { contract } : {}),
     ...(partner === undefined ? {} : { partner }),
@@ -633,18 +577,14 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
         input.favoursInHand,
         waiting?.items ?? [],
       ),
-      ...pressureLines(snapshot, escaped, input.leftBehind ?? []),
+      ...pressureLines(snapshot, escaped),
     ],
-    ...(input.cause === 'defeated' ? { fallen: fallenParty(snapshot, input.lastStand ?? 'last', waitingSource?.pokemon ?? []) } : {}),
-    // The clock takes the whole line-up at once, so nobody stands front and centre.
-    ...(input.cause === 'timer' ? { fallen: fallenParty(snapshot, null, waitingSource?.pokemon ?? []) } : {}),
-    ...(input.cause === 'defeated' && input.lostTo ? { lostTo: input.lostTo } : {}),
     ...beatenByLine(input.cause === 'defeated' ? input.beatenBy : undefined, input.cause === 'defeated' ? unusedMedicineLine(input.carriedOut, spent) : null),
+    ...(input.cause === 'defeated' && input.foe ? { foe: toReportPokemon(input.foe) } : {}),
     ...badgeLines(input.bossesBeaten ?? []),
     ...(honoursEarned(input.bossesBeaten ?? []).length > 0 ? { honoursWon: honoursEarned(input.bossesBeaten ?? []) } : {}),
     ...(snapshot.secureFilledForYou ? { secureFilledForYou: true } : {}),
     baseNote: escaped ? null : wipedBaseNote(input.fitToRaid ?? true, input.restocked ?? [], waiting !== undefined),
-    ...(escaped ? {} : kitAtBaseOf(input.restocked ?? [])),
     ...(escaped && (input.recoveryStillOwedMs ?? 0) > 0
       ? { recoveryStillOwed: recoveryStillOwedLine(input.recoveryStillOwedMs ?? 0, DAY_CARE_LEAST_RAID_MS) }
       : {}),
@@ -652,12 +592,6 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     ...(input.settledElsewhere ? { settledElsewhere: true } : {}),
     ...(input.settledElsewhere && input.takenUpElsewhere ? { takenUpElsewhere: true } : {}),
   };
-}
-
-/** `ExtractionReport.kitAtBase`, when the restock put anything back. */
-function kitAtBaseOf(restocked: readonly Stack[]): { readonly kitAtBase?: string } {
-  const kit = describeGroup({ pokemon: [], items: toReportItems(restocked) });
-  return kit === null ? {} : { kitAtBase: kit };
 }
 
 /** True of any wipe: the restock adds only what the kit is short of, so a stocked vault is given nothing. */
@@ -681,31 +615,6 @@ function wipedBaseNote(fitToRaid: boolean, restocked: readonly Stack[], somethin
   return fitToRaid ? 'You still have what you need to raid again.' : `You have the supplies to raid again. ${notFit}`;
 }
 
-
-/**
- * The deployed party in the order it was deployed, then every Pokemon the raid
- * caught or was given, flagged with what the secure slot did for each member.
- * A catch goes down with the raid like the rest of them - it was named among
- * what "they stripped" off you and stood in no column of its own (playtest 47)
- * - and is often the one still standing, sent in once the party had fallen.
- *
- * The last-stand flag falls back to the final member rather than going missing:
- * a losing battle always has one Pokemon out when it ends, and a caller that
- * cannot name it should still get a line-up with a subject. Null names nobody:
- * the clock runs out on the whole line-up at once.
- */
-function fallenParty(snapshot: RunSnapshot, lastStand: Pokemon | 'last' | null, waiting: readonly Pokemon[]): FallenPokemon[] {
-  const deployed = snapshot.loadout?.party ?? [];
-  const party = [...deployed, ...snapshot.caughtPokemon];
-  const standing =
-    lastStand === null ? null : party.includes(lastStand as Pokemon) ? lastStand : deployed[deployed.length - 1];
-  return party.map((member) => ({
-    ...toReportPokemon(member),
-    secured: protectedPokemon(snapshot).includes(member),
-    lastStand: member === standing,
-    ...(waiting.includes(member) ? { waits: true as const } : {}),
-  }));
-}
 
 /** Every Pokemon the raid's secure container protected. The partner is not one: it has its own place. */
 function securedPokemon(snapshot: RunSnapshot): readonly Pokemon[] {
@@ -797,66 +706,25 @@ function wipeHeadline(cause: WipeCause | undefined, secured: ReportGroup, partne
   return isEmptyGroup(secured) && partner === undefined ? 'You went down with everything on you.' : 'You went down.';
 }
 
-/** `fieldHaul` is the ledger less whatever the contract paid. */
-/**
- * What came home in THE LOCKER, said after what rode out at risk: said only
- * lower on the screen, "5 Poké Balls and your Raid pack rode out unprotected
- * and came home" read as the Potions in the locker being lost (the overnight
- * retest's tidy packer, 23 Nov 2026).
- */
-function lockerLine(secured: ReportGroup | undefined): string {
-  const held = secured === undefined ? null : describeGroup(secured);
-  return held === null ? '' : ` ${capitalise(held)} came home in THE LOCKER.`;
-}
-
 /** Whether what rode out at risk is said as more than one thing: two names, or a count past one. */
 function riskedAreMany(risked: ReportGroup, pack: ReportPack | null): boolean {
   const named = risked.pokemon.length + risked.items.length + (pack === null ? 0 : 1);
   return named > 1 || risked.items.some((item) => item.quantity > 1 && item.itemId !== CURRENCY_ITEM_ID);
 }
 
-function escapeSummary(
-  fieldHaul: ReportGroup,
-  risked: ReportGroup,
-  contractComplete: boolean,
-  progress: readonly ReportProgress[],
-  gear: readonly ReportGear[],
-  pack: ReportPack | null,
-  missedGate?: string,
-  secured?: ReportGroup,
-): string {
-  const lost = missedGate === undefined ? null : `Job unpaid: ${missedGate}.`;
-  // A catch of a kind already in the team: "Banked Pidgey. Pidgey, Rattata
-  // ... rode out" named two Pokémon one way (break-it test, 23 Nov 2026).
-  const twice = namesSeenTwice([...fieldHaul.pokemon, ...risked.pokemon]);
-  const haul = describeStakes(fieldHaul, [], null, twice);
-  const carried = gear.filter((piece) => piece.fate === 'found');
-  // The pack is never protected, so a raid that wore one never took nothing in
-  // exposed. What did ride out is named, never counted: "One entry" was ledger
-  // talk, and read beside CARRIED AT RISK - Potion x3 - it was not even the
-  // count the player could see.
-  const riskLine = isEmptyGroup(risked)
-    ? pack === null
-      ? 'Nothing you took in was at risk.'
-      : `Only your ${pack.name} was at risk.`
-    : // "rode out unprotected" was a briefing's words (the first-hour words pass,
-      // 2 Dec 2026), and "3 Poké Balls and your Raid pack: at risk, and home
-      // safe." a label stuck on a list (the first-missions hunt, 6 Dec 2026).
-      `${capitalise(describeStakes(risked, [], pack, twice) ?? '')} ${riskedAreMany(risked, pack) ? 'were' : 'was'} at risk, and came home safe.${lockerLine(secured)}`;
-  if (haul === null) {
-    // A raid that levelled a Pokemon, or walked a piece of gear out of the
-    // field, is not an empty raid - and saying "no new haul" about it was the
-    // screen's own contradiction.
-    const earned =
-      carried.length > 0
-        ? `${listNames(carried)} came out of the field with you.`
-        : progressSummary(progress);
-    const opening = contractComplete ? 'Job done.' : earned === null ? 'Nothing new.' : null;
-    return [lost, opening, earned, riskLine].filter((part) => part !== null).join(' ');
-  }
-  return [lost, `${contractComplete ? 'Job done, and you brought home ' : 'You brought home '}${haul}. ${riskLine}`]
-    .filter((part) => part !== null)
-    .join(' ');
+/**
+ * The sentence under an escape's headline, which says only what no pane under
+ * it does: a job unpaid, and which job. It used to read the panes out first -
+ * "You brought home PIDGEY, JOY's MEDICINE BAG and ₽32. 2 Poké Balls and your
+ * Raid Pack were at risk, and came home safe. 3 Potions came home in THE
+ * LOCKER." over BROUGHT HOME, AT RISK and THE LOCKER showing each of those with
+ * a picture and a tick (the AI-stank hunt, 8 Dec 2026). The pack's own sentence
+ * went the same way on 2 Dec, because its row says CAME HOME
+ * (`docs/screens/result-report-newcomer/`); a job done is its row's DONE stamp,
+ * gear walked out is its row, and a level is the Field experience rows.
+ */
+function escapeSummary(missedGate: string | undefined): string {
+  return missedGate === undefined ? '' : `Job unpaid: ${missedGate}.`;
 }
 
 function wipeSummary(
@@ -879,7 +747,7 @@ function wipeSummary(
     partner === undefined
       ? ''
       : ` ${fireRedCaps(partner.name)}, your partner, ${partner.currentHp <= 0 ? 'was carried home' : 'came home with you'}.`;
-  const where = waitingLine(waiting);
+  const where = waitingLine(waiting, opening !== '');
   const left = where === null ? '' : ` ${where}`;
   if (gone === null) {
     return `${opening}${left}${where === null ? ' Nothing was taken from you.' : ''}${home}`.trim();
@@ -1044,21 +912,8 @@ function missionsBroughtHome(home: readonly ReportItem[], favoursInHand: readonl
   return missions.length === 0 ? {} : { missionsHome: missions.sort((one, other) => one.number - other.number) };
 }
 
-function pressureLines(
-  snapshot: RunSnapshot,
-  escaped: boolean,
-  leftBehind: readonly string[],
-): string[] {
+function pressureLines(snapshot: RunSnapshot, escaped: boolean): string[] {
   const lines: string[] = [];
-  // First, because it is the only line here that is about the next raid rather
-  // than about this one. A raid is for something, and this is the screen saying
-  // what it was for and that you did not get it.
-  if (leftBehind.length > 0) {
-    const named = [...new Set(leftBehind)].map((name) => name.toUpperCase());
-    // It said "- you walked out past it", which got 'it' and 'them' wrong of a
-    // prize of two (persona playtest, 23 Nov 2026) and told the player off.
-    lines.push(`Left behind: ${named.join(', ')}`);
-  }
   if (snapshot.hunterFlees > 0) {
     const clockCost = Array.from({ length: snapshot.hunterFlees }, (_unused, index) =>
       hunterFleePenaltyMs(index),
@@ -1076,7 +931,7 @@ function pressureLines(
     lines.push(`${snapshot.visitedMapIds.length} areas crossed`);
   }
   if (snapshot.isEnraged && escaped) {
-    lines.push('Out after the clock ran out');
+    lines.push('Out with the hunters enraged');
   }
   return lines;
 }
@@ -1345,9 +1200,13 @@ function gradeHaul(
 /**
  * "Bulbasaur and 3 Potions", or null when the group holds nothing.
  *
- * Exported so the defeat sequence names a loss in the same words the report
- * beneath it uses; two phrasings of one loss is how they drift apart.
+ * Exported so every screen that names a stack (the result card's words, the
+ * harbour's) says it in the report's own words; two phrasings drift apart.
  */
+export function describeGroup(group: ReportGroup): string | null {
+  return describeStakes(group, [], null);
+}
+
 /** Names more than one of `members` answers to, which a sentence must then tell apart by level. */
 function namesSeenTwice(members: readonly { readonly name: string }[]): ReadonlySet<string> {
   const seen = new Set<string>();
@@ -1358,20 +1217,19 @@ function namesSeenTwice(members: readonly { readonly name: string }[]): Readonly
   return twice;
 }
 
-export function describeGroup(group: ReportGroup): string | null {
-  return describeStakes(group, [], null);
-}
-
 /**
  * "Bulbasaur, Bulbasaur's Leftovers and your Raid pack": a group, the gear
  * riding on Pokemon and the pack, in the one sentence - or null for nothing.
+ * Two of a kind are told apart by level: "Had you gone down, you would have
+ * lost PIDGEY and PIDGEY" after catching one beside the one in the team
+ * (break-it test, 23 Nov 2026, said of the line over it until 8 Dec 2026).
  */
 function describeStakes(
   group: ReportGroup,
   gear: readonly ReportGear[],
   pack: ReportPack | null,
-  twice: ReadonlySet<string> = new Set(),
 ): string | null {
+  const twice = namesSeenTwice(group.pokemon);
   const parts = [
     // A Pokémon in the capitals the battle and every box name one in: "Bulbasaur,
     // your partner, came home with you." and "THE LOCKER held Magnemite." sat
@@ -1425,27 +1283,17 @@ export function ledgerCount(report: ExtractionReport): number {
 
 /**
  * What waits where a lost raid fell, as a sentence: "PIDGEY and JOY's MEDICINE
- * BAG wait where you fell, for one raid." Null when nothing does.
+ * BAG wait where you fell, for one raid." Null when nothing does. Straight
+ * after "The raid ended where you fell." it waits `there`: "IVY's WATERING CAN
+ * waits where you fell" said the place twice in two sentences (the first
+ * session's look, 9 Dec 2026).
  */
-export function waitingLine(waiting: ReportGroup | undefined): string | null {
+export function waitingLine(waiting: ReportGroup | undefined, there = false): string | null {
   const named = waiting === undefined ? null : describeStakes(waiting, [], null);
   if (waiting === undefined || named === null) {
     return null;
   }
-  return `${capitalise(named)} ${riskedAreMany(waiting, null) ? 'wait' : 'waits'} where you fell, for one raid.`;
-}
-
-/**
- * What a lost raid took, in the words the report beneath the defeat sequence
- * uses: the ledger, the gear that went down with its holder, and the pack.
- * Exported so the line-up and the report cannot name one loss two ways.
- */
-export function describeLoss(report: ExtractionReport): string | null {
-  return describeStakes(
-    report.ledger,
-    report.gear.filter((piece) => piece.fate === 'lost'),
-    report.pack?.fate === 'lost' ? report.pack : null,
-  );
+  return `${capitalise(named)} ${riskedAreMany(waiting, null) ? 'wait' : 'waits'} ${there ? 'there' : 'where you fell,'} for one raid.`;
 }
 
 /**

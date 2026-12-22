@@ -73,12 +73,13 @@ describe('EventWatcher', () => {
     expect(log.since().filter((event) => event.kind === 'found').map((event) => event.text)).toEqual(['+ POTION', '+ POTION', '+ ₽40']);
   });
 
-  it('writes down the answer a prompt was left on when it closes, and a menu press', () => {
+  it('writes down the answer a prompt was confirmed with, and a menu press', () => {
     const log = new TestEventLog();
     const watcher = new EventWatcher(log);
-    watcher.observe(probe({ base: { choice: { question: 'Take it?', options: ['YES', 'NOT NOW'], selected: 0 } } }));
-    watcher.observe(probe({ base: { choice: { options: ['YES', 'NOT NOW'], selected: 1 } } }));
-    watcher.observe(probe({ base: { choice: null } }));
+    const asked = { question: 'Take it?', options: ['YES', 'NOT NOW'] };
+    watcher.observe(probe({ base: { choice: { ...asked, selected: 0 }, answered: null } }));
+    watcher.observe(probe({ base: { choice: { ...asked, selected: 1 }, answered: null } }));
+    watcher.observe(probe({ base: { choice: null, answered: { n: 1, label: 'NOT NOW', options: asked.options } } }));
     watcher.pressed('JUMP IN', 'THE RIM');
     expect(log.since().filter((event) => event.kind === 'talked').map((event) => event.asks)).toEqual([['YES', 'NOT NOW']]);
     const chose = log.since().filter((event) => event.kind === 'chose');
@@ -86,6 +87,33 @@ describe('EventWatcher', () => {
       ['NOT NOW', 'prompt'],
       ['JUMP IN', 'menu'],
     ]);
+  });
+
+  it('writes down the answer a tap gave, not the one the cursor stood on the frame before (the phone hunt, 9 Dec 2026)', () => {
+    // Oak asks whether to have the Pokédex; the cursor rests on YES, and a tap on
+    // NOT NOW moves it and confirms in one frame, so no frame shows it on NOT NOW.
+    const log = new TestEventLog();
+    const watcher = new EventWatcher(log);
+    const options = ['YES', 'NOT NOW'];
+    watcher.observe(probe({ base: { choice: { question: 'Want the POKéDEX?', options, selected: 0 }, answered: null } }));
+    watcher.observe(probe({ base: { choice: null, answered: { n: 1, label: 'NOT NOW', options } } }));
+    // The answer stays in the scene's describe until the next one; it is written down once.
+    watcher.observe(probe({ base: { choice: null, answered: { n: 1, label: 'NOT NOW', options } } }));
+    // A scene stopped and started again keeps its count, and is not news.
+    watcher.observe(probe({}));
+    watcher.observe(probe({ base: { choice: null, answered: { n: 1, label: 'NOT NOW', options } } }));
+    const chose = log.since().filter((event) => event.kind === 'chose');
+    expect(chose.map((event) => event.label)).toEqual(['NOT NOW']);
+  });
+
+  it('says a question went unanswered when it closed with nothing confirmed, as BACK closes one', () => {
+    const log = new TestEventLog();
+    const watcher = new EventWatcher(log);
+    watcher.observe(probe({ base: { choice: { question: 'Let them in?', options: ['YES', 'NO'], selected: 0 }, answered: null } }));
+    watcher.observe(probe({ base: { choice: null, answered: null } }));
+    const chose = log.since().filter((event) => event.kind === 'chose');
+    expect(chose).toHaveLength(1);
+    expect(chose[0]).toMatchObject({ label: null, unanswered: true, options: ['YES', 'NO'] });
   });
 
   it('writes down a fight starting and how it ended, and a raid ending', () => {

@@ -15,6 +15,7 @@ export {
 export {
   arrangementOf,
   blocksFor,
+  canRotate,
   cargoCells,
   cellsFor,
   EMPTY_ARRANGEMENT,
@@ -47,6 +48,7 @@ export {
   placementOf,
   readArrangement,
   seatPiece,
+  withoutPiece,
   shapeOf,
   turnPiece,
   type GridPieceRef,

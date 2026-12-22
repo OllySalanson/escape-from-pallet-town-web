@@ -4,7 +4,7 @@ import { audioManager } from '../audio/AudioManager';
 import { menuClickSound } from '../audio/menuSounds';
 import { menuLayer } from '../display/menuStage';
 import { columnTracks, isLeastRoom, isLowRoom, isShallowRoom, isShortRoom, planColumns, roomFor } from './columnLayout';
-import { areaHopIndex, CURSOR_CONTROLS, firstMatching, READING_PANES } from './menuFocus';
+import { areaHopIndex, CURSOR_CONTROLS, firstMatching, focusKeyOf, READING_PANES } from './menuFocus';
 import { followsAnother, movesAsScreen, playArrival, playLeaving } from './menuMotion';
 import { claimOverlayKeyboard } from './overlayKeyboard';
 import { POINTABLE, PointerPreview } from './pointerPreview';
@@ -47,6 +47,8 @@ export class MenuOverlay {
   private shiftHeld = false;
   /** The frame the cursor is waiting on, while it is waiting on one. */
   private cursorFrame: number | undefined;
+  /** The only controls the keys may move the cursor between, while a screen asks one question (`keepCursorIn`). */
+  private cursorScope: string | null = null;
   /** Watches for the screen's first markup, to play its arrival on it (`menuMotion.ts`); gone once it has. */
   private arrival: MutationObserver | undefined;
   /** Whether the screen has been taken down: a scene shuts down and is destroyed, and says so twice. */
@@ -322,7 +324,13 @@ export class MenuOverlay {
 
   /** Starts the cursor on the first of these selectors the screen has. */
   public focus(...selectors: string[]): void {
-    this.placeCursorNextFrame(() => this.moveCursorTo(this.firstMatch(selectors)));
+    this.placeCursorNextFrame(() => {
+      // Chosen once laid out, because which control is drawn can hang on the
+      // measure: a rim card folded down the side hides LAND under its tiles,
+      // and picked before the fold the cursor went to LAND and so nowhere.
+      this.relayout();
+      this.moveCursorTo(this.firstMatch(selectors));
+    });
   }
 
   /**
@@ -350,6 +358,8 @@ export class MenuOverlay {
   public refocus(...selectors: string[]): void {
     this.placeCursorNextFrame(() => {
       this.showPaneHolding(this.lastFocusKey);
+      // Laid out before choosing, as `focus` is.
+      this.relayout();
       const controls = this.cursorControls();
       // Nothing to put back on a screen just opened: a control with no key of its
       // own would otherwise answer to having no memory at all.
@@ -511,8 +521,20 @@ export class MenuOverlay {
    */
   private cursorControls(): HTMLElement[] {
     return [...this.root.querySelectorAll<HTMLElement>(CURSOR_CONTROLS)].filter(
-      (control) => control.offsetParent !== null,
+      (control) => control.offsetParent !== null && (this.cursorScope === null || control.matches(this.cursorScope)),
     );
+  }
+
+  /**
+   * Keeps the keys' cursor among the controls `selector` matches, or lets it go
+   * everywhere again with null. A screen asking one question - who gets the
+   * Potion - has other things drawn beside it that answer something else, and
+   * Down from the cards went into the pack's squares, where ENTER picked up a
+   * Poké Ball instead of giving the Potion (the usability test, 12 Dec 2026).
+   * The pointer still reaches everything: only the keys are kept.
+   */
+  public keepCursorIn(selector: string | null): void {
+    this.cursorScope = selector;
   }
 
   /** Tried one selector at a time - see `menuFocus.ts` for why a list cannot be. */
@@ -644,8 +666,8 @@ export class MenuOverlay {
     });
   }
 
+  /** On a screen just laid out (`relayout`), as `focus` and `refocus` leave it. */
   private moveCursorTo(control: HTMLElement | null, { keepScroll = false } = {}): void {
-    this.relayout();
     if (this.restoreScroll) {
       this.restoreScroll();
       this.restoreScroll = undefined;
@@ -806,6 +828,10 @@ export class MenuOverlay {
       if (unit > 0 && settledScrollTop(pane, unit) !== pane.scrollTop) {
         pane.scrollTop = settledScrollTop(pane, unit);
       }
+      if (pane.hasAttribute('data-squares')) {
+        markSquaresPane(pane, unit);
+        return;
+      }
       const scrolled = unit > 0 && pane.scrollTop > 0.5;
       const more = unit > 0 && hasMoreBelow(pane, unit);
       if (pane.hasAttribute('data-reads')) {
@@ -926,6 +952,39 @@ export class MenuOverlay {
     // the stylesheet leaves the bar's own width drawn.
     pane.style.setProperty('--above-bar', `${Math.max(0, pane.offsetWidth - pane.clientWidth)}px`);
   }
+}
+
+/**
+ * A pane of squares - THE CHEST's - says it has more below on a strip under
+ * it, never on one over it. A list's strip is raised to cover a row it would
+ * cut, and its top edge hides a row it cuts; over squares that hid a whole row
+ * of the very squares a thing is put down on, and scrolled it back again: a
+ * thing let go on the chest's bottom row grew it a row, the strip went up over
+ * that row, and scrolling down one brought it back and scrolling up took it
+ * away (the captain, 12 Dec 2026). So every square of the pane is drawn
+ * whatever it is scrolled to, cut by the pane's edge as a square in a box is,
+ * and the strip is drawn by the pane's own window (`[data-squares-more]`),
+ * which keeps its room under the pane whether or not there is more below - a
+ * strip that came only once the chest outgrew its pane shrank the pane as a
+ * thing landed on its last row, and cut that very thing in half on a phone.
+ */
+export function markSquaresPane(pane: HTMLElement, unit: number): void {
+  pane.removeAttribute('data-above');
+  pane.removeAttribute('data-more');
+  pane.style.removeProperty('--more-cover');
+  const window = pane.parentElement;
+  if (!window) {
+    return;
+  }
+  if (unit <= 0 || pane.hasAttribute('data-flush') || !hasMoreBelow(pane, unit)) {
+    window.setAttribute('data-squares-more', '');
+    return;
+  }
+  const fold = pane.getBoundingClientRect().bottom;
+  const entries = [...pane.querySelectorAll<HTMLElement>(SCROLL_ENTRIES)].map((entry) => ({
+    bottom: entry.getBoundingClientRect().bottom,
+  }));
+  window.setAttribute('data-squares-more', moreLabel(entries, fold));
 }
 
 /**
@@ -1589,13 +1648,6 @@ function areaOf(control: HTMLElement, root: HTMLElement): string {
 
 /** Keys held with another rather than pressed for themselves. */
 const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'Meta']);
-
-function focusKeyOf(control: HTMLElement): string | null {
-  const entries = Object.entries(control.dataset).filter(([name]) => name !== 'help');
-  return entries.length === 0
-    ? null
-    : entries.map(([name, value]) => `${name}=${value}`).sort().join('|');
-}
 
 /**
  * The nearest ancestor that scrolls its own contents, or null. A control inside

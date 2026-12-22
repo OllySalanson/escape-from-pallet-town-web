@@ -15,6 +15,7 @@ import {
   cloudBanksLifted,
   cutByCloud,
   earnCloudBank,
+  figuresOverTheCloud,
   isUnderCloud,
   onCloudIsland,
   teasesShowing,
@@ -217,6 +218,53 @@ describe('a figure at the cloud’s edge (the veteran hunt, 2 Dec 2026)', () => 
   it('is buried, not cut, when it stands in a shut bank', () => {
     expect(cutByCloud(pokemonOn(inABank), 0)).toBe(false);
     expect(cutByCloud(personOn(inABank), 0)).toBe(false);
+  });
+});
+
+describe('the figures drawn over the cloud (the phone hunt, 10 Dec 2026)', () => {
+  // As the harbour sorts them: a row further down is drawn in front (`atRow`).
+  const personOn = (tile: GridPosition) => ({ left: tile.x * 16, top: tile.y * 16 - 11, width: 16, height: 32, row: tile.y, depth: 2 + tile.y / 1000 });
+  const pokemonOn = (tile: GridPosition) => ({ left: tile.x * 16 - 8, top: tile.y * 16 - 11, width: 32, height: 32, row: tile.y, depth: 2 + tile.y / 1000 });
+  // A keeper with a shut bank at their back and three clear rows in front of them, as BROCK
+  // stands at his workshop's door while three banks have lifted, with the player before him.
+  const [lifted, keeper] = Array.from({ length: CLOUD_BANK_COUNT }, (_, banks) => banks)
+    .map((banks): [number, GridPosition | undefined] => {
+      const clear = (x: number, y: number) => !isUnderCloud({ x, y }, banks);
+      return [banks, everyTile().find((tile) => clear(tile.x, tile.y) && !clear(tile.x, tile.y - 1) && [1, 2, 3].every((down) => clear(tile.x, tile.y + down)))];
+    })
+    .find(([, tile]) => tile !== undefined) as [number, GridPosition];
+  const handingOver = { x: keeper.x, y: keeper.y + 1 };
+
+  it('takes whoever stands in front of a cut figure with it, so the keeper is not drawn over the head of the player before him', () => {
+    expect(keeper).toBeDefined();
+    expect(cutByCloud(personOn(keeper), lifted)).toBe(true);
+    expect(cutByCloud(personOn(handingOver), lifted)).toBe(false);
+    expect([...figuresOverTheCloud([personOn(keeper), personOn(handingOver)], lifted)].sort()).toEqual([0, 1]);
+  });
+
+  it('takes the next one in front too, a row at a time', () => {
+    const behindThePlayer = { x: keeper.x, y: keeper.y + 2 };
+    expect(cutByCloud(personOn(behindThePlayer), lifted)).toBe(false);
+    expect([...figuresOverTheCloud([personOn(behindThePlayer), personOn(handingOver), personOn(keeper)], lifted)].sort()).toEqual([0, 1, 2]);
+  });
+
+  it('leaves where it is anybody not over its picture, anybody behind it, and everybody once the bank has lifted', () => {
+    const aside = { x: keeper.x + 1, y: keeper.y + 1 };
+    expect([...figuresOverTheCloud([personOn(keeper), personOn(aside)], lifted)]).not.toContain(1);
+    // Drawn behind the keeper, as somebody a row up would be, though over the same pixels.
+    expect([...figuresOverTheCloud([personOn(keeper), { ...personOn(handingOver), depth: personOn(keeper).depth - 0.0005 }], lifted)]).toEqual([0]);
+    const bank = cloudBankIndexAt({ x: keeper.x, y: keeper.y - 1 })!;
+    expect([...figuresOverTheCloud([personOn(keeper), personOn(handingOver)], bank + 1)]).toEqual([]);
+  });
+
+  it('leaves buried whoever stands in a shut bank, in front or not', () => {
+    // A Pokémon at the keeper's heel, wide over his picture, on a tile of a shut bank.
+    const pair = everyTile()
+      .filter((tile) => cutByCloud(pokemonOn(tile), 0))
+      .map((tile) => ({ cut: tile, buried: { x: tile.x + 1, y: tile.y + 1 } }))
+      .find(({ buried }) => isUnderCloud(buried, 0));
+    expect(pair).toBeDefined();
+    expect([...figuresOverTheCloud([pokemonOn(pair!.cut), pokemonOn(pair!.buried)], 0)]).toEqual([0]);
   });
 });
 

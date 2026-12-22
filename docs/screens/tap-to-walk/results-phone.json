@@ -1,0 +1,229 @@
+{
+  "device": "portrait",
+  "url": "http://localhost:46865/escape-from-pallet-town-web/",
+  "places": {
+    "yard": [
+      {
+        "what": "a tap 6 steps away round something (4 straight) walks onto the tile tapped",
+        "ok": true,
+        "detail": {
+          "from": {
+            "x": 28,
+            "y": 21
+          },
+          "tapped": {
+            "x": 24,
+            "y": 21
+          },
+          "ended": {
+            "x": 24,
+            "y": 21
+          }
+        }
+      },
+      {
+        "what": "the ring lands where the walk is going",
+        "ok": true,
+        "detail": {
+          "state": "heading",
+          "tile": {
+            "x": 24,
+            "y": 21
+          }
+        }
+      },
+      {
+        "what": "the ring is gone once the walk is there",
+        "ok": true
+      },
+      {
+        "what": "a tap on a spot nobody can get to moves nobody",
+        "ok": true,
+        "detail": {
+          "tapped": {
+            "x": 22,
+            "y": 21
+          },
+          "stood": {
+            "x": 24,
+            "y": 21
+          }
+        }
+      },
+      {
+        "what": "and shows the red cross there",
+        "ok": true,
+        "detail": {
+          "state": "refused",
+          "tile": {
+            "x": 22,
+            "y": 21
+          }
+        }
+      },
+      {
+        "what": "the pad pressed mid-walk calls the walk off",
+        "ok": true,
+        "detail": {
+          "tile": {
+            "x": 26,
+            "y": 23
+          },
+          "moving": false,
+          "walk": false,
+          "marker": null,
+          "box": false
+        }
+      }
+    ],
+    "hall": [
+      {
+        "what": "a tap 14 steps away round something (6 straight) walks onto the tile tapped",
+        "ok": true,
+        "detail": {
+          "from": {
+            "x": 30,
+            "y": 66
+          },
+          "tapped": {
+            "x": 30,
+            "y": 60
+          },
+          "ended": {
+            "x": 30,
+            "y": 60
+          }
+        }
+      },
+      {
+        "what": "the ring lands where the walk is going",
+        "ok": true,
+        "detail": {
+          "state": "heading",
+          "tile": {
+            "x": 30,
+            "y": 60
+          }
+        }
+      },
+      {
+        "what": "the ring is gone once the walk is there",
+        "ok": true
+      },
+      {
+        "what": "a tap on a spot nobody can get to moves nobody",
+        "ok": true,
+        "detail": {
+          "tapped": {
+            "x": 27,
+            "y": 50
+          },
+          "stood": {
+            "x": 30,
+            "y": 60
+          }
+        }
+      },
+      {
+        "what": "and shows the red cross there",
+        "ok": true,
+        "detail": {
+          "state": "refused",
+          "tile": {
+            "x": 27,
+            "y": 50
+          }
+        }
+      },
+      {
+        "what": "the pad pressed mid-walk calls the walk off",
+        "ok": true,
+        "detail": {
+          "tile": {
+            "x": 30,
+            "y": 58
+          },
+          "moving": false,
+          "walk": false,
+          "marker": null,
+          "box": false
+        }
+      }
+    ],
+    "raid": [
+      {
+        "what": "a tap 14 steps away round something (10 straight) walks onto the tile tapped",
+        "ok": true,
+        "detail": {
+          "from": {
+            "x": 96,
+            "y": 161
+          },
+          "tapped": {
+            "x": 98,
+            "y": 153
+          },
+          "ended": {
+            "x": 98,
+            "y": 153
+          }
+        }
+      },
+      {
+        "what": "the ring lands where the walk is going",
+        "ok": true,
+        "detail": {
+          "state": "heading",
+          "tile": {
+            "x": 98,
+            "y": 153
+          }
+        }
+      },
+      {
+        "what": "the ring is gone once the walk is there",
+        "ok": true
+      },
+      {
+        "what": "a tap on a spot nobody can get to moves nobody",
+        "ok": true,
+        "detail": {
+          "tapped": {
+            "x": 97,
+            "y": 154
+          },
+          "stood": {
+            "x": 98,
+            "y": 153
+          }
+        }
+      },
+      {
+        "what": "and shows the red cross there",
+        "ok": true,
+        "detail": {
+          "state": "refused",
+          "tile": {
+            "x": 97,
+            "y": 154
+          }
+        }
+      },
+      {
+        "what": "the pad pressed mid-walk calls the walk off",
+        "ok": true,
+        "detail": {
+          "tile": {
+            "x": 98,
+            "y": 151
+          },
+          "moving": false,
+          "walk": false,
+          "marker": null,
+          "box": false
+        }
+      }
+    ]
+  },
+  "failures": 0
+}

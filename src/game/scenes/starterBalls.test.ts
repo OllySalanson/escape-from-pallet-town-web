@@ -14,7 +14,6 @@ vi.mock('phaser', () => ({
   },
 }));
 
-import { firstMissionLine } from '../base/bankMissions';
 import {
   ballAt,
   ballPreviewLines,
@@ -40,7 +39,6 @@ import {
 } from '../base/starterTable';
 import { buildRoom, roomNamed } from '../base/rooms';
 import { withErrandAsked } from '../hub/errands';
-import { FIRST_WORDS } from '../hub/firstWords';
 import { gameBeforeChoosing, startNewGame } from '../save/newGame';
 import { SAVE_KEY, SaveManager, type StorageLike } from '../save/SaveManager';
 import { getStarterSpecies, STARTER_SPECIES, type StarterSpeciesId } from '../stash';
@@ -108,11 +106,36 @@ function room(storage: StorageLike, answers: readonly boolean[] = []) {
 describe("a ball's preview card", () => {
   it('says a starter\'s moves on one line where they fit, and under "Lv 5:" whole where they do not', () => {
     const squirtle = getStarterSpecies('squirtle');
-    expect(ballPreviewLines(squirtle).at(-1)).toBe('Lv 5: Tackle, Tail Whip');
+    expect(ballPreviewLines(squirtle).at(-1)).toBe('Lv 5: TACKLE, TAIL WHIP');
     // A card one line of twenty letters wide: TAIL WHIP is never cut in two.
     const twenty = (line: string): boolean => line.length <= 20;
-    expect(ballPreviewLines(squirtle, twenty).slice(-2)).toEqual(['Lv 5:', 'Tackle, Tail Whip']);
-    expect(ballPreviewLines(getStarterSpecies('charmander'), twenty).at(-1)).toBe('Lv 5: Scratch, Growl');
+    expect(ballPreviewLines(squirtle, twenty).slice(-2)).toEqual(['Lv 5:', 'TACKLE, TAIL WHIP']);
+    expect(ballPreviewLines(getStarterSpecies('charmander'), twenty).at(-1)).toBe('Lv 5: SCRATCH, GROWL');
+  });
+
+  /**
+   * The card said "Fire" and "Scratch, Growl" a screen before the battle's
+   * "CHARMANDER used SCRATCH!": a type and a move are in FireRed's capitals
+   * everywhere the canvas names them (the AI-stank hunt, 8 Dec 2026).
+   */
+  it('names the type and the moves in the capitals the battle names them in', () => {
+    expect(ballPreviewLines(getStarterSpecies('charmander')).slice(0, 1)).toEqual(['FIRE']);
+    expect(ballPreviewLines(getStarterSpecies('bulbasaur'))[0]).toBe('GRASS · POISON');
+  });
+
+  /**
+   * BULBASAUR's card said "Beats the first gym's water types" at the rail, the
+   * first minute of a new game, before anybody has said what a gym is: two of
+   * five first-hour players did not know (usability test, 12 Dec 2026).
+   */
+  it('says what each starter is good for without a word the newcomer has not met yet', () => {
+    expect(ballPreviewLines(getStarterSpecies('bulbasaur'))[1]).toBe('Beats water types');
+    // The same kind of fact on all three, so they can be compared (the usability re-test, 15 Dec 2026).
+    expect(ballPreviewLines(getStarterSpecies('charmander'))[1]).toBe('Beats grass types');
+    expect(ballPreviewLines(getStarterSpecies('squirtle'))[1]).toBe('Beats fire types');
+    for (const { id } of STARTER_SPECIES) {
+      expect(ballPreviewLines(getStarterSpecies(id)).join(' ')).not.toMatch(/\bgym/i);
+    }
   });
 });
 
@@ -323,7 +346,7 @@ describe('choosing, from the room', () => {
     expect(went[0].room).toBe(CHOOSING_ROOM);
   });
 
-  it('hands the ball over and says what a raid is, once', () => {
+  it("hands the ball over, BLUE takes his, and the rail is the player's with nothing more said", () => {
     const storage = new MemoryStorage();
     const manager = new SaveManager(storage);
     const game = startNewGame(manager, 'bulbasaur')!;
@@ -347,12 +370,14 @@ describe('choosing, from the room', () => {
 
     (scene.handOverPartner as (this: typeof stand, starter: string, about: unknown[]) => void).call(stand, 'bulbasaur', []);
 
+    expect(said).toHaveLength(1);
     expect(said[0]).toContain('BULBASAUR');
-    // BLUE takes the one that beats it between the fanfare and Oak's words.
+    // BLUE takes the one that beats it after the fanfare.
     expect(rival).toEqual(['charmander']);
-    // What a raid is, then the square's want - Joy's, from the harbour's missions - then over the rail.
-    expect(said.slice(1)).toEqual([FIRST_WORDS.lab.lines[0], firstMissionLine(), ...FIRST_WORDS.lab.lines.slice(1)].map((line) => `OAK: "${line}"`));
-    expect(firstMissionLine()).toBe("Bring JOY's MEDICINE BAG home from MILLBROOK!");
-    expect(manager.load()?.raidProgress.firstWordsHeard).toContain('lab');
+    // "Our town's under cloud" waits for THE RAID ARENA's door after the first
+    // raid, where the town's cloud is (`oakWalkedOnFoot.test.ts`); the square's
+    // want is JOY's to give, ringing in after the first catch.
+    expect(said.join(' ')).not.toMatch(/cloud|MEDICINE BAG/);
+    expect(manager.load()?.raidProgress.firstWordsHeard ?? []).not.toContain('lab');
   });
 });

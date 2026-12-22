@@ -55,6 +55,7 @@ import { encodeSurvey } from '../world/survey';
 import { getWorldMap, type WorldMapId } from '../worldMap';
 import { PUBLISHED_FIXTURE_MAP_ID } from '../world/publishedMapFixture.testkit';
 import { setActiveSaveSlot } from '../dev/playtestMode';
+import { RIM_MASH_MS } from '../hub/rimCard';
 import { HubScene, RELEASE_ARMING_MS, RIM_REFUSED_TITLE, roomKeptFor, STALE_SAVE_REFUSAL, type HubSceneData, wildlifeKinds } from './HubScene';
 
 describe('the lobby as a screen of the game', () => {
@@ -298,6 +299,7 @@ describe('a panel over the hall', () => {
         calls.push('jump');
       },
       aim: (id) => calls.push(`aim:${id}`),
+      team: () => calls.push('team'),
     };
     return { kit, calls, world: () => world };
   }
@@ -325,6 +327,25 @@ describe('a panel over the hall', () => {
     expect(start).not.toHaveBeenCalled();
     // What was chosen on one panel is still chosen on the next.
     expect(kit.flow.includesPokemon('charmander-1')).toBe(true);
+  });
+
+  // A fresh phone player, 12 Dec 2026: "+1 AT BASE" on the TEAM tile did
+  // nothing when tapped, and YOUR TEAM was only found on the pad's TEAM.
+  it('opens YOUR TEAM from the TEAM tile\'s +N AT BASE, for the hall to bring the card back after', () => {
+    const { hub, calls } = panelOn('rim');
+    const buttons = new Map<string, { onclick?: (event: { detail: number }) => void }>();
+    const internals = hub as unknown as { overlay: { root: { querySelectorAll(selector: string): unknown[] } } };
+    internals.overlay.root.querySelectorAll = (selector: string) => {
+      if (selector !== '[data-rim-team]') return [];
+      const button = buttons.get(selector) ?? {};
+      buttons.set(selector, button);
+      return [button];
+    };
+    hub.render();
+    const markup = (hub as unknown as { content(): string }).content();
+    expect(markup).toMatch(/<button[^>]*data-rim-team[^>]*>\+\d+ AT BASE<\/button>/);
+    buttons.get('[data-rim-team]')!.onclick!({ detail: 1 });
+    expect(calls).toEqual(['team']);
   });
 
   it('looks the plan over from the rim, and hands the raid to the hall to jump into', () => {
@@ -416,7 +437,7 @@ describe('a panel over the hall', () => {
     const onRaid = (deployed: number) => {
       const { hub } = createHub({ ...DEFAULT_RAID_PROGRESS, raidRecord: { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } } });
       const game = (hub as unknown as { savedGame: RestoredGame }).savedGame;
-      const kit: ArenaKit = { game, flow: flowForGame(game), close: () => undefined, dress: () => undefined, jump: () => undefined, aim: () => undefined };
+      const kit: ArenaKit = { game, flow: flowForGame(game), close: () => undefined, dress: () => undefined, jump: () => undefined, aim: () => undefined, team: () => undefined };
       kit.flow.togglePokemon('charmander-1');
       hub.init({ view: 'rim', kit });
       return hub as unknown as { content(): string; rimDetails: boolean };
@@ -1609,12 +1630,33 @@ describe('what the base screen leads with', () => {
 
     hub.setView('reselect');
     swapping.reselectStarterId = 'charmander';
-    expect(markupOf(hub)).toContain('Level 5 · 1/18\u00a0HP');
+    expect(markupOf(hub)).toContain('Lv 5 · 1/18\u00a0HP');
 
     swapping.swapArmed = true;
     const armed = markupOf(hub);
     expect(armed).toContain('data-swap-confirm');
-    expect(armed).toContain('Level 5 · 1/18\u00a0HP');
+    expect(armed).toContain('Lv 5 · 1/18\u00a0HP');
+  });
+
+  it('says what goes once, in the question the swap asks', () => {
+    // The first-missions hunt (9 Dec 2026): the brief asked "just as hurt?"
+    // over a partner at full HP, SWAP's help said "You will be asked once more
+    // before anything is released.", and the question said "This cannot be
+    // undone. It is gone for good." under a brief that had said "goes for good".
+    const { hub } = createSpentHub();
+    const swapping = hub as unknown as { reselectStarterId: string; swapArmed: boolean };
+    hub.setView('reselect');
+    swapping.reselectStarterId = 'charmander';
+
+    const choosing = markupOf(hub);
+    expect(choosing).toContain('<p class="starter-brief">Swap Squirtle (Lv 5) for another starter?</p>');
+    expect(choosing).toContain('data-swap-arm data-help="Swap Squirtle for Charmander. Nothing changes until you say yes."');
+    expect(choosing).not.toMatch(/just as hurt|asked once more|for good/);
+
+    swapping.swapArmed = true;
+    const armed = markupOf(hub);
+    expect(armed).toContain('Squirtle won\'t come back. Charmander arrives as Lv 5 · 1/18\u00a0HP.');
+    expect(armed).not.toMatch(/cannot be undone|gone for good|goes for good/);
   });
 
   it('cannot be released by double-clicking SWAP FOR X', () => {
@@ -1780,26 +1822,64 @@ describe('what the base screen leads with', () => {
     expect(rim).not.toMatch(/data-start data-cursor-start/);
   });
 
+  // The first session's look, 9 Dec 2026: a second session opened with
+  // CHARMANDER at 6/18, and a card that keeps its tiles behind DETAILS kept the
+  // team's there too - the landing was the first place HP showed. A hurt
+  // team's card is marked, and `style.css` keeps its team tile out.
+  it("marks a hurt team's card so its team tile stays out where the tiles wait behind DETAILS", () => {
+    const { hub } = createHub();
+    hub.flow.togglePokemon('charmander-1');
+    hub.setView('rim');
+    readyToDeploy(hub);
+    expect(markupOf(hub)).not.toContain('is-hurt');
+    const { pokemon } = hub.flow.party[0];
+    pokemon.takeDamage(pokemon.currentHp - Math.floor(pokemon.maxHp / 3));
+    const rim = markupOf(hub);
+    expect(rim).toMatch(/class="[^"]*rim-card[^"]*is-hurt/);
+    expect(rim).toMatch(/data-rim-tile="team"[\s\S]*?HURT/);
+    expect(rimSays(rim, 'team')).toMatch(/is at \d+\/\d+/);
+  });
+
 
   /**
    * Presses `key` on the rim with the highlight on `on` - JUMP IN (`start`) or
    * one of the card's rows - and answers where the highlight is afterwards,
-   * and whether JUMP IN was pressed (`HubScene.rimKey`).
+   * and whether JUMP IN was pressed (`HubScene.rimKey`). The press comes
+   * `restMs` after the one before, by default long enough not to be a mash.
    */
   function pressOnTheRim(hub: HubInternals, on: string, key: string, shiftKey = false): string {
     return pressOnTheRimFully(hub, on, key, shiftKey).at;
   }
 
-  function pressOnTheRimFully(hub: HubInternals, on: string, key: string, shiftKey = false): { at: string; jumped: boolean } {
+  let rimClock = 0;
+
+  function pressOnTheRimFully(
+    hub: HubInternals,
+    on: string,
+    key: string,
+    shiftKey = false,
+    restMs = RIM_MASH_MS,
+  ): { at: string; jumped: boolean; winked: boolean } {
+    rimClock += restMs;
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(rimClock);
     const document = { activeElement: null as unknown };
     let jumped = false;
+    let winked = false;
     const make = (name: string) => {
       const control = {
         name,
+        tagName: 'BUTTON',
         dataset: name === 'start' ? {} : { rimRow: name },
         hasAttribute: () => false,
         matches: () => false,
         closest: () => null,
+        getBoundingClientRect: () => ({}),
+        classList: {
+          add: (token: string) => {
+            winked ||= name === 'start' && token === 'is-pointed';
+          },
+          remove: () => undefined,
+        },
         focus: () => {
           document.activeElement = control;
         },
@@ -1823,10 +1903,11 @@ describe('what the base screen leads with', () => {
       (hub as unknown as { handleKey(event: KeyboardEvent): void }).handleKey({ key, shiftKey, preventDefault: () => undefined } as KeyboardEvent);
     } finally {
       vi.unstubAllGlobals();
+      clock.mockRestore();
       root.querySelectorAll = saved.all;
       root.querySelector = saved.one;
     }
-    return { at: (document.activeElement as { name: string } | undefined)?.name ?? 'nothing', jumped };
+    return { at: (document.activeElement as { name: string } | undefined)?.name ?? 'nothing', jumped, winked };
   }
 
   // The second characters hunt of 11 Nov 2026, finding 1: a hurt team's card
@@ -1860,9 +1941,79 @@ describe('what the base screen leads with', () => {
     pokemon.takeDamage(pokemon.currentHp - 1);
     hub.setView('rim');
     readyToDeploy(hub);
-    expect(pressOnTheRimFully(hub, 'landing', 'Enter')).toEqual({ at: 'start', jumped: false });
-    expect(pressOnTheRimFully(hub, 'nothing', 'Enter')).toEqual({ at: 'start', jumped: false });
-    expect(pressOnTheRimFully(hub, 'start', 'Enter')).toEqual({ at: 'start', jumped: true });
+    expect(pressOnTheRimFully(hub, 'landing', 'Enter')).toMatchObject({ at: 'start', jumped: false });
+    expect(pressOnTheRimFully(hub, 'nothing', 'Enter')).toMatchObject({ at: 'start', jumped: false });
+    expect(pressOnTheRimFully(hub, 'start', 'Enter')).toMatchObject({ at: 'start', jumped: true });
+  });
+
+  // The launch playtest, 11 Dec 2026: from the second raid on, SPACE only
+  // winked JUMP IN and let go of it, so SPACE, SPACE, SPACE never went (Sam,
+  // and Tilly on her retry). SPACE is ENTER on the card: the first press puts
+  // the gold ring on JUMP IN with a wink, the next one jumps.
+  it('takes SPACE as ENTER: the first puts the ring on JUMP IN, the next jumps', () => {
+    const { hub } = createHub();
+    hub.flow.togglePokemon('charmander-1');
+    hub.setView('rim');
+    readyToDeploy(hub);
+    const landing = hub.flow.insertionId;
+    expect(pressOnTheRimFully(hub, 'landing', ' ')).toEqual({ at: 'start', jumped: false, winked: true });
+    expect(pressOnTheRimFully(hub, 'nothing', ' ')).toEqual({ at: 'start', jumped: false, winked: true });
+    expect(pressOnTheRimFully(hub, 'start', ' ')).toEqual({ at: 'start', jumped: true, winked: false });
+    expect(hub.flow.insertionId).toBe(landing);
+    // On JOB or SKY the card leaves SPACE alone, and the row is stepped by it as
+    // before (`overlayKeyboard.pressFocusedButton`).
+    const rimKey = (hub as unknown as { rimKey(event: KeyboardEvent): boolean }).rimKey.bind(hub);
+    const spaceTaken = (activeElement: unknown): boolean => {
+      vi.stubGlobal('document', { activeElement });
+      try {
+        return rimKey({ key: ' ', shiftKey: false } as KeyboardEvent);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    };
+    expect(spaceTaken({ tagName: 'BUTTON', dataset: { rimRow: 'job' } })).toBe(false);
+  });
+
+  // The fix's own phone run, 11 Dec 2026: a phone held upright opens the card
+  // on MORE, and SPACE there turned it to LESS and back, 115 times, and never
+  // jumped. SPACE is ENTER on whatever the card opened on; once Tab has taken
+  // the highlight to a button, SPACE presses that button.
+  it('takes SPACE as ENTER on the button the card opened on, and presses one Tab went to', () => {
+    const { hub } = createHub();
+    hub.flow.togglePokemon('charmander-1');
+    hub.setView('rim');
+    readyToDeploy(hub);
+    const internals = hub as unknown as { rimKey(event: KeyboardEvent): boolean; rimTabbed: boolean };
+    const more = { tagName: 'BUTTON', dataset: {} };
+    const spaceTaken = (): boolean => {
+      vi.stubGlobal('document', { activeElement: more });
+      try {
+        return internals.rimKey({ key: ' ', shiftKey: false } as KeyboardEvent);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    };
+    expect(internals.rimTabbed).toBe(false);
+    expect(spaceTaken()).toBe(true);
+    pressOnTheRim(hub, 'landing', 'Tab');
+    expect(internals.rimTabbed).toBe(true);
+    expect(spaceTaken()).toBe(false);
+  });
+
+  // SPACE is the key mashed through Oak's words at the rail, so a mash stops on
+  // the ring: a press too soon after the last winks it again and waits, and only
+  // a press after a rest jumps. ENTER is held to the same.
+  it.each([' ', 'Enter'])('stops a mash of %j on JUMP IN, and jumps on the press after a rest', (key) => {
+    const { hub } = createHub();
+    hub.flow.togglePokemon('charmander-1');
+    hub.setView('rim');
+    readyToDeploy(hub);
+    const mash = RIM_MASH_MS / 2;
+    expect(pressOnTheRimFully(hub, 'landing', key, false, mash)).toEqual({ at: 'start', jumped: false, winked: true });
+    for (let press = 0; press < 8; press += 1) {
+      expect(pressOnTheRimFully(hub, 'start', key, false, mash)).toEqual({ at: 'start', jumped: false, winked: true });
+    }
+    expect(pressOnTheRimFully(hub, 'start', key)).toEqual({ at: 'start', jumped: true, winked: false });
   });
 
   it('takes two Enters to jump with a fit team too, from anywhere on the card', () => {
@@ -1870,8 +2021,8 @@ describe('what the base screen leads with', () => {
     hub.flow.togglePokemon('charmander-1');
     hub.setView('rim');
     readyToDeploy(hub);
-    expect(pressOnTheRimFully(hub, 'job', 'Enter')).toEqual({ at: 'start', jumped: false });
-    expect(pressOnTheRimFully(hub, 'start', 'Enter')).toEqual({ at: 'start', jumped: true });
+    expect(pressOnTheRimFully(hub, 'job', 'Enter')).toMatchObject({ at: 'start', jumped: false });
+    expect(pressOnTheRimFully(hub, 'start', 'Enter')).toMatchObject({ at: 'start', jumped: true });
   });
 
   it('has nothing beside JUMP IN for the highlight to reach: the way back is the X', () => {
@@ -2077,6 +2228,10 @@ describe('Brock', () => {
     expect(lockerTwoCard).toContain('aria-label="After Locker I"');
     // LOCKER I is kept whole, so a narrow card breaks before it rather than leaving its I on a line alone (the phone hunt, 6 Dec 2026).
     expect(lockerTwoCard).toMatch(/padlock\.png[^]*?Needs Locker\u00a0I<\/span>/);
+    // Its words are a box of their own, so the padlock stands beside them
+    // rather than at the card's edge when they take two lines (the first
+    // session's look, 9 Dec 2026).
+    expect(lockerTwoCard).toMatch(/padlock\.png[^]*?<span class="workshop-after-words">Needs Locker\u00a0I<\/span><\/span>/);
     // Short is said in words as well as red, never colour alone (playtest 40
     // #4), so the row needs no legend strip over it.
     expect(ladder).not.toContain('Red is not yet spare');
@@ -2146,7 +2301,7 @@ describe('Brock', () => {
     expect(paneOf('secure-locker-2')).not.toContain('Build it');
   });
 
-  it('shows what a build still needs as grey tags, and offers no key to build it', () => {
+  it('shows what a build still needs as red chips of what is spare, and offers no key to build it', () => {
     const { hub } = createWorkshopHub();
 
     hub.setView('workshop');
@@ -2154,9 +2309,11 @@ describe('Brock', () => {
     const from = markup.slice(markup.indexOf('shop-card" data-shown-by="beacon"'));
     const pane = from.slice(0, from.indexOf('shop-card" data-shown-by=', 1));
 
-    // No lamp oil and no cable at all: both crossed and grey, and the head says SHORT.
-    expect(pane).toMatch(/<span class="part-tag is-short"><span class="cost-mark" aria-hidden="true"><\/span><span class="item-icon"><img src="[^"]*lamp-oil\.png"[^]*?<small>×4<\/small>/);
-    expect(pane).toMatch(/<span class="part-tag is-short">[^]*?cable-coil\.png[^]*?<small>×3<\/small>/);
+    // No lamp oil and no cable at all: both "0 of" chips, as the card under it
+    // says them, and the head says SHORT.
+    expect(pane).toMatch(/<span class="part-tag is-short"><span class="item-icon"><img src="[^"]*lamp-oil\.png"[^]*?<small>0 of 4<\/small>/);
+    expect(pane).toMatch(/<span class="part-tag is-short">[^]*?cable-coil\.png[^]*?<small>0 of 3<\/small>/);
+    expect(pane).not.toContain('cost-mark');
     expect(pane).toContain('<span>Short</span>');
     expect(pane).not.toContain('All here');
     expect(pane).not.toContain('Build it');
@@ -2237,7 +2394,7 @@ describe('Brock', () => {
     hub.armUpgrade('radio-mast');
     hub.buildUpgrade('radio-mast');
 
-    expect(statusOf(hub)).toBe('Radio mast built.');
+    expect(statusOf(hub)).toBe('Radio Mast built.');
     expect(hub.stash.listPokemon().map(({ id }) => id)).toEqual(['charmander-1']);
   });
 
@@ -2251,7 +2408,7 @@ describe('Brock', () => {
     // Choosing a rung that cannot be paid for is answered, and goes nowhere.
     workshop.armUpgrade('radio-mast');
     const refused = markupOf(hub);
-    expect(refused).toContain('Radio mast still needs 3 Radio Valves and 1 Mooring Rope.');
+    expect(refused).toContain('Radio Mast still needs 3 Radio Valves and 1 Mooring Rope.');
     expect(refused).not.toContain('data-outfit-confirm');
   });
 

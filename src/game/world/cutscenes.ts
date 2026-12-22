@@ -113,6 +113,12 @@ export function trainerApproachCutscene(
  */
 export const CATCH_ALERT_MS = 380;
 export const CATCH_SETTLE_MS = 160;
+/**
+ * How long BLUE's starter's face takes to fly off him to the clock once his
+ * line has closed: half a second, the eye's time to follow it there before the
+ * fight takes the screen (usability re-test, 15 Dec 2026).
+ */
+export const ACE_FLIGHT_MS = 500;
 
 /**
  * Being caught by the hunter.
@@ -128,6 +134,10 @@ export const CATCH_SETTLE_MS = 160;
  * hunter has already done its walking, tile by tile, for the whole raid - which
  * is what makes it the second user of this machinery rather than a second copy
  * of it: the turn, the mark, the breath, the line.
+ *
+ * When the line is BLUE's first word this raid that his starter comes at
+ * time's up (`world/hunters.ts` `warnsOfAce`), `sendsAce` closes the beat on
+ * its face flying off him to the clock, where it stays.
  */
 export function hunterCatchCutscene(
   hunterId: string,
@@ -135,6 +145,7 @@ export function hunterCatchCutscene(
   player: GridPosition,
   playerFacing: Direction,
   lines: readonly string[],
+  sendsAce = false,
 ): Cutscene {
   const towardsPlayer = bearingFrom(hunter, player) ?? 'down';
   return {
@@ -154,6 +165,7 @@ export function hunterCatchCutscene(
         : { kind: 'emote', actor: hunterId, emote: 'spotted', durationMs: CATCH_ALERT_MS },
       { kind: 'wait', durationMs: CATCH_SETTLE_MS },
       { kind: 'say', lines, about: [hunter] },
+      ...(sendsAce ? [{ kind: 'fly', actor: hunterId, picture: 'rival-ace', durationMs: ACE_FLIGHT_MS } as CutsceneAction] : []),
     ],
   };
 }

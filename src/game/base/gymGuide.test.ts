@@ -78,7 +78,7 @@ describe("the Gym Guide's word on the raid just had", () => {
     expect(line({ leftMs: 900 })).toBe('Out with ONE second on the clock?! Ice in your veins, champ!');
     expect(line({ leftMs: 25_000 })).toBe('Out with half a minute to spare? You like it close, champ!');
     // At 0:00 and after it, in the hunters' grace.
-    expect(line({ leftMs: 0 })).toBe("Out AFTER the clock ran out?! I couldn't look, champ!");
+    expect(line({ leftMs: 0 })).toBe("Out with the hunters ENRAGED?! I couldn't look, champ!");
     expect(line({ leftMs: -6_000 })).toBe(line({ leftMs: 0 }));
   });
 

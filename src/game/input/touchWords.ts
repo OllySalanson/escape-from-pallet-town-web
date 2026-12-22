@@ -38,7 +38,8 @@ const LINES: Readonly<Record<string, string>> = {
     'Drag with two fingers to move the map, and pinch to zoom.',
   // PALLET BLOCKS on THE CONSOLE (`console/consoleGames.ts`): its C is the
   // tray's HOLD while it is played (the phone hunt, 6 Dec 2026).
-  'ARROWS move, UP turns, SPACE drops, C holds. ESC on its title screen comes back to the house.':
+  // A phone has no Z or X: the pad's UP is the one turn it names.
+  'ARROWS move, Z X or UP turns, SPACE drops, C holds. ESC on its title screen comes back to the house.':
     'D-PAD moves, UP turns, OK drops, HOLD holds. BACK on its title screen comes back to the house.',
 };
 
@@ -167,8 +168,8 @@ export function touchWording(text: string): string {
     said = said.replace(alternative, '');
   }
   // A finger taps: "[D-PAD] or click a page to turn" in THE GREAT LIBRARY's
-  // book, and the landing card's "or click one", asked a phone for a mouse
-  // (the phone hunt, 5 Dec 2026).
+  // book, and the landing card's "or click one" (since cut), asked a phone for
+  // a mouse (the phone hunt, 5 Dec 2026).
   said = said.replace(/\b(click|Click|CLICK)(s|ed|ing|S|ED|ING)?\b/g, (_match, word: string, ending: string | undefined) => {
     const end = ending ?? '';
     const tap = word === 'CLICK' ? 'TAP' : word === 'Click' ? 'Tap' : 'tap';

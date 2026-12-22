@@ -56,6 +56,7 @@ import {
   slotRef,
   unitAt,
   type BattleCombatant,
+  type BattleEvent,
   type BattleState,
 } from '../pokemon/battle/battleEngine';
 import { BULBASAUR, PIDGEY, SQUIRTLE, getSpeciesById } from '../pokemon/species';
@@ -68,7 +69,6 @@ import { RunManager } from '../run/RunManager';
 import { createActiveRunSession } from '../run/RunSession';
 import type { RunPlan } from '../run/runGeneration';
 import { FIRST_CONTRACT } from '../objectives/contracts';
-import { buildDefeatSequence } from '../run/defeatSequence';
 import type { ExtractionReport } from '../run/extractionReport';
 import { HUNTER_SEARCH_MS, createHunterState } from '../world/hunter';
 import { SaveManager } from '../save/SaveManager';
@@ -81,6 +81,27 @@ import { audioManager } from '../audio/AudioManager';
 const CURSOR_GUTTER = 10;
 /** A bag card's picture and the room after it: the cursor stands before the picture, not the name. */
 const BAG_ICON_ROOM = 18;
+
+/** A stretch of the screen that takes the pointer for a card (`add.zone`), as the scene laid it. */
+interface RenderedZone {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly handlers: Record<string, (pointer?: { readonly event: { readonly type: string } }) => void>;
+}
+
+/** Every zone a harness's scene has laid, kept beside its texts so a test reaches both through one array. */
+const zones = new WeakMap<RenderedText[], RenderedZone[]>();
+const zonesOf = (texts: RenderedText[]): RenderedZone[] => {
+  const known = zones.get(texts) ?? [];
+  zones.set(texts, known);
+  return known;
+};
+
+/** The card a row's words are written on: the last zone laid round where they stand. */
+const cardOf = (texts: RenderedText[], row: RenderedText): RenderedZone | undefined =>
+  zonesOf(texts).findLast((zone) => row.x >= zone.x && row.x < zone.x + zone.width && row.y >= zone.y && row.y < zone.y + zone.height);
 
 const cursors = new WeakMap<RenderedText[], { cursor: RenderedText; after: number }[]>();
 const cursorsOf = (texts: RenderedText[]): { cursor: RenderedText; after: number }[] => {
@@ -217,6 +238,7 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
     }),
     advance: vi.fn(),
     holdWithNote: vi.fn(),
+    showProgress: vi.fn(),
     isCurrentMessageComplete: false,
     visibleText: '',
     shownMessages: [] as string[],
@@ -268,7 +290,7 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
       }
       const key = `${side}${slot}`;
       plates.set(key, {
-        container: { destroy: vi.fn(), setVisible: vi.fn(), setY: vi.fn() },
+        container: { add: vi.fn(), destroy: vi.fn(), setVisible: vi.fn(), setY: vi.fn() },
         hpBar: graphicsStub(),
         barX: 0,
         barY: 0,
@@ -320,6 +342,24 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
           setY: vi.fn(() => stub),
         };
         return stub;
+      }),
+      // A party card takes the pointer over its whole face, not only its name.
+      zone: vi.fn((x: number, y: number, width: number, height: number) => {
+        const zone = {
+          x,
+          y,
+          width,
+          height,
+          handlers: {} as RenderedZone['handlers'],
+          setOrigin: vi.fn(() => zone),
+          setInteractive: vi.fn(() => zone),
+          on: vi.fn((event: string, handler: RenderedZone['handlers'][string]) => {
+            zone.handlers[event] = handler;
+            return zone;
+          }),
+        };
+        zonesOf(renderedTexts).push(zone);
+        return zone;
       }),
       // The ball a throw puts on the field.
       image: vi.fn(() => ({
@@ -407,6 +447,7 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
     shownStatus: new Map(),
     pendingCombatMessages: [],
     combatLinesShown: 0,
+    repeatsRead: new Set(),
     pendingChoices: [],
     // What each slot has answered this turn: class fields too.
     struggleLines: new Map(),
@@ -427,6 +468,7 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
       ? { ...createHunterState(), spawned: true, mapId: 'route-1', position: { x: 4, y: 4 } }
       : undefined,
     runSession: options.runSession,
+    packedCatch: null,
     bag: options.bag ?? new Bag({ potion: 2, 'poke-ball': 5 }),
     pendingItem: undefined,
     wildEscapeAttempts: 0,
@@ -478,6 +520,69 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
 }
 
 describe('BattleScene command presentation', () => {
+  it('reads a LEFTOVERS heal once a fight, then shows the next ones without a line to press', () => {
+    // Rosa's playtest, 12 Dec 2026: every turn of a hunter fight carried
+    // "SQUIRTLE's LEFTOVERS restored its HP a little!", one more press each.
+    const { scene, dialog } = createBattleSceneHarness();
+    Object.assign(scene as object, { commandTexts: [] });
+    const internals = scene as unknown as {
+      showCombatEvents(events: readonly BattleEvent[]): void;
+      onMessagesComplete(): void;
+      isPresentingCombatEvents: boolean;
+    };
+    const turn: readonly BattleEvent[] = [
+      { type: 'stat-stage-changed', user: 'enemy', name: 'Shellder', stat: 'defense', stages: 1 },
+      { type: 'gear-heal', user: 'player', name: 'Squirtle', item: 'Leftovers', amount: 1 },
+    ];
+    const heals = (): string[] => dialog.shownMessages.filter((line) => line.includes('LEFTOVERS'));
+
+    internals.showCombatEvents(turn);
+    internals.onMessagesComplete();
+    expect(heals()).toEqual(["Your SQUIRTLE's LEFTOVERS restored its HP a little!"]);
+    internals.onMessagesComplete();
+    expect(internals.isPresentingCombatEvents).toBe(false);
+
+    internals.showCombatEvents(turn);
+    internals.onMessagesComplete();
+    // The heal is watched: no new line, and the turn read on by itself.
+    expect(heals()).toHaveLength(1);
+    expect((dialog as unknown as { showProgress: ReturnType<typeof vi.fn> }).showProgress).toHaveBeenCalledWith('');
+    expect(internals.isPresentingCombatEvents).toBe(false);
+  });
+
+  it('reads a foe raising its own stat once a fight, then plays the same raise without lines', () => {
+    // The same playtest: LORELEI's SHELLDER used WITHDRAW for eight turns, two
+    // lines a turn. The engine is untouched; only the repeats are watched.
+    const { scene, dialog } = createBattleSceneHarness();
+    Object.assign(scene as object, { commandTexts: [] });
+    const internals = scene as unknown as {
+      showCombatEvents(events: readonly BattleEvent[]): void;
+      onMessagesComplete(): void;
+      isPresentingCombatEvents: boolean;
+    };
+    const withdraw: readonly BattleEvent[] = [
+      { type: 'used-move', user: 'enemy', name: 'Shellder', move: 'Withdraw' },
+      { type: 'stat-stage-changed', user: 'enemy', name: 'Shellder', stat: 'defense', stages: 1 },
+    ];
+    const read = (): number => dialog.shownMessages.filter((line) => line.includes('SHELLDER')).length;
+    const playOut = (events: readonly BattleEvent[]): void => {
+      internals.showCombatEvents(events);
+      for (let presses = 0; internals.isPresentingCombatEvents && presses < 10; presses += 1) {
+        internals.onMessagesComplete();
+      }
+    };
+
+    playOut(withdraw);
+    expect(read()).toBe(2);
+    playOut(withdraw);
+    playOut([withdraw[0], { type: 'stat-capped', user: 'enemy', name: 'Shellder', stat: 'defense', rising: true }]);
+    expect(read()).toBe(2);
+    // A move that hurts is always read, whoever used it before.
+    playOut([{ type: 'used-move', user: 'enemy', name: 'Shellder', move: 'Tackle', target: 'player', damage: 3 }]);
+    playOut([{ type: 'used-move', user: 'enemy', name: 'Shellder', move: 'Tackle', target: 'player', damage: 3 }]);
+    expect(read()).toBe(4);
+  });
+
   it('tells test mode the HP the plate shows, which falls with the line that says so', () => {
     // Three AI playtesters on 23 Nov 2026 read the hit landing before it was
     // announced: the turn is resolved before its lines, and test mode read the
@@ -566,7 +671,8 @@ describe('BattleScene command presentation', () => {
     );
     // Charmander's Scratch is highlighted, so the panel describes that move.
     expect(summaryLine.text).toBe('NORMAL · POWER 40 · PP 35/35');
-    expect(matchupLine.text).toBe('vs BULBASAUR: NORMAL DAMAGE');
+    // SCRATCH on BULBASAUR is neither, and FireRed's fight says nothing of that.
+    expect(matchupLine.text).toBe('');
 
     (scene as unknown as { goBack(): void }).goBack();
 
@@ -1034,15 +1140,14 @@ describe('using an item in a battle', () => {
     };
     const beforeItemList = renderedTexts.length;
     clickLast('ITEM ×');
-    const beforeTargetList = renderedTexts.length;
+    const beforeTargetList = zonesOf(renderedTexts).length;
     clickLast(`${itemName} ×`, beforeItemList);
-    // The target is picked on the party screen, by a slot's name: the rows
-    // there that answer a click.
-    const names = read(renderedTexts).slice(beforeTargetList).filter((row) => typeof row.handlers.pointerdown === 'function' && /[A-Z]{3,}/.test(row.text) && !/ ×\d/.test(row.text));
-    if (names.length === 0) {
+    // The target is picked on the party screen by a slot's card, anywhere on it.
+    const cards = zonesOf(renderedTexts).slice(beforeTargetList);
+    if (cards.length === 0) {
       throw new Error('No party slot to choose');
     }
-    names.at(-1)!.handlers.pointerdown();
+    cards.at(-1)!.handlers.pointerdown();
   };
 
   it('is offered in an authored trainer battle, which is the fight that cannot be left', () => {
@@ -1077,6 +1182,37 @@ describe('using an item in a battle', () => {
     expect(hurt.currentHp).toBe(state().player.currentHp);
     // One Potion, out of the bag the raid deployed with.
     expect(bag.count('potion')).toBe(1);
+  });
+
+  // Amira, usability test, 15 Dec 2026: three thumbs on CHARMANDER's card at
+  // 5 HP did nothing, because only the name a few pixels high took a tap.
+  it('takes the target from anywhere on its card, not only its name', () => {
+    const hurt = new Pokemon(CHARMANDER, 12);
+    hurt.takeDamage(15);
+    const benched = new Pokemon(PIDGEY, 8);
+    benched.takeDamage(10);
+    const bag = new Bag({ potion: 1 });
+    const { scene, renderedTexts, dialog } = createBattleSceneHarness({ bag, party: new PokemonParty([hurt, benched]) });
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
+    renderedTexts.filter(({ text }) => text.includes('ITEM ×')).at(-1)!.handlers.pointerdown();
+    renderedTexts.filter(({ text }) => text.includes('POTION ×')).at(-1)!.handlers.pointerdown();
+    expect((scene as unknown as { mode: string }).mode).toBe('party');
+
+    const cards = [hurt, benched].map((pokemon, index) => {
+      const name = renderedTexts.findLast(({ text }) => text === pokemon.name.toUpperCase())!;
+      const card = cardOf(renderedTexts, name)!;
+      // The card's whole frame, icon, level, bar and health with the name.
+      expect({ x: card.x, y: card.y, width: card.width, height: card.height }).toEqual({ ...partySlotLayout(index), ...PARTY_SLOT });
+      // And the name is the card's words, not a target of its own over it.
+      expect(name.handlers.pointerdown).toBeUndefined();
+      return card;
+    });
+    cards[1].handlers.pointerdown();
+
+    expect(dialog.shownMessages[0]).toBe("PIDGEY's HP was restored by 10 points.");
+    expect(benched.currentHp).toBe(benched.maxHp);
+    expect(bag.count('potion')).toBe(0);
   });
 
   it('costs the turn, so the enemy answers the heal', () => {
@@ -1128,7 +1264,7 @@ describe('using an item in a battle', () => {
       '  ANTIDOTE ×1',
       '  ORAN BERRY ×1',
     ]);
-    expect(renderedTexts.slice(beforeList).some(({ text }) => text.startsWith('Page 1 of 2'))).toBe(true);
+    expect(renderedTexts.slice(beforeList).some(({ text }) => text === '1/2 ▼')).toBe(true);
     // Each row is a card with its item's picture beside the name (the round-3 look's bag in a fight).
     const pictures = (scene as unknown as { add: { image: { mock: { calls: unknown[][] } } } }).add.image.mock.calls.map((call) => call[2]);
     for (const id of ['potion', 'super-potion', 'antidote', 'oran-berry']) {
@@ -1140,7 +1276,7 @@ describe('using an item in a battle', () => {
     battle.moveSelection('down');
 
     expect(rowsFrom(beforePage)).toEqual(['▶ PECHA BERRY ×1', '  CHERI BERRY ×1']);
-    expect(renderedTexts.slice(beforePage).some(({ text }) => text.startsWith('Page 2 of 2'))).toBe(true);
+    expect(renderedTexts.slice(beforePage).some(({ text }) => text === '2/2 ▲')).toBe(true);
 
     // The rows on the second page are the list's own fifth and sixth: the
     // pointer on CHERI BERRY chooses Cheri Berry, not the second row of page one.
@@ -1342,6 +1478,110 @@ describe('the teaching fight teaching ITEM', () => {
     }
     expect(dialog.shownMessages).toContain('OAK: Hurt? Open ITEM and give it a POTION!');
     expect(dialog.shownMessages.join(' ')).not.toContain('HEAL gives it');
+    // And the menu is back on ITEM, the command the line names.
+    const battle = scene as unknown as { selectedCommand: number; mainActions(): readonly { readonly type: string }[] };
+    expect(battle.mainActions()[battle.selectedCommand]?.type).toBe('choose-item');
+  });
+
+  // The launch rounds, 11 Dec 2026: a ten-year-old threw before fighting. Three
+  // balls broke open, the PIDGEY's TACKLE landed after each - 18, 11, 8, 5 -
+  // and Oak said nothing until a turn of moves left 2 of 18.
+  it('says it after a ball that broke open, too, and brings the menu back on HEAL', () => {
+    const charmander = new Pokemon(CHARMANDER, 5);
+    charmander.currentHp = Math.floor(charmander.maxHp / 2) + 1;
+    const { scene, dialog } = createBattleSceneHarness({
+      teachingBattle: true,
+      party: new PokemonParty([charmander]),
+      wild: new Pokemon(PIDGEY, 5),
+    });
+    // The first shake fails, so the ball breaks open; then low rolls, and the Pidgey's Tackle lands.
+    vi.spyOn(Math, 'random').mockReturnValueOnce(0.99).mockReturnValue(0.1);
+    const battle = scene as unknown as {
+      mode: string;
+      selectedCommand: number;
+      throwBall(index: number): void;
+      onMessagesComplete(): void;
+      mainActions(): readonly { readonly type: string }[];
+      state: { outcome: string; player: { currentHp: number } };
+    };
+    battle.onMessagesComplete();
+
+    battle.throwBall(0);
+    dialog.isCurrentMessageComplete = true;
+    for (let step = 0; step < 40 && battle.mode !== 'main'; step += 1) {
+      battle.onMessagesComplete();
+    }
+
+    expect(battle.state.outcome).toBe('active');
+    expect(dialog.shownMessages.some((line) => line.includes('broke free'))).toBe(true);
+    expect(battle.state.player.currentHp).toBeLessThanOrEqual(charmander.maxHp / 2);
+    expect(dialog.shownMessages.filter((line) => line === ITEM_LESSON)).toHaveLength(1);
+    expect(battle.mainActions()[battle.selectedCommand]?.type).toBe('quick-heal');
+  });
+
+  it('says nothing of HEAL after a ball that broke open with the Pokémon still over half', () => {
+    const { scene, dialog } = createBattleSceneHarness({
+      teachingBattle: true,
+      party: new PokemonParty([new Pokemon(CHARMANDER, 5)]),
+      wild: new Pokemon(PIDGEY, 5),
+    });
+    vi.spyOn(Math, 'random').mockReturnValueOnce(0.99).mockReturnValue(0.1);
+    const battle = scene as unknown as {
+      mode: string;
+      selectedCommand: number;
+      throwBall(index: number): void;
+      onMessagesComplete(): void;
+      mainActions(): readonly { readonly type: string }[];
+    };
+    battle.onMessagesComplete();
+
+    battle.throwBall(0);
+    dialog.isCurrentMessageComplete = true;
+    for (let step = 0; step < 40 && battle.mode !== 'main'; step += 1) {
+      battle.onMessagesComplete();
+    }
+
+    expect(dialog.shownMessages.some((line) => line.includes('broke free'))).toBe(true);
+    expect(dialog.shownMessages).not.toContain(ITEM_LESSON);
+  });
+
+  // The launch rounds, 11 Dec 2026: a newcomer pressing only OK heard "Hurt?
+  // HEAL gives it a POTION!" at 3 of 18 HP with the cursor on FIGHT, scratched
+  // on, and lost the first raid with three Potions unopened.
+  it('brings the menu back on HEAL, the command the line names, and on FIGHT once it is drunk', () => {
+    const charmander = new Pokemon(CHARMANDER, 5);
+    charmander.currentHp = Math.floor(charmander.maxHp / 2) + 1;
+    const { scene, dialog } = createBattleSceneHarness({
+      teachingBattle: true,
+      party: new PokemonParty([charmander]),
+      wild: new Pokemon(PIDGEY, 5),
+    });
+    vi.spyOn(Math, 'random').mockReturnValue(0.1);
+    const battle = scene as unknown as {
+      mode: string;
+      selectedCommand: number;
+      confirm(): void;
+      onMessagesComplete(): void;
+      mainActions(): readonly { readonly type: string }[];
+      state: { player: { currentHp: number } };
+    };
+    const readOn = (): void => {
+      dialog.isCurrentMessageComplete = true;
+      for (let step = 0; step < 40 && battle.mode !== 'main'; step += 1) {
+        battle.onMessagesComplete();
+      }
+    };
+    playTurn(scene);
+    readOn();
+    expect(dialog.shownMessages).toContain(ITEM_LESSON);
+    expect(battle.mainActions()[battle.selectedCommand]?.type).toBe('quick-heal');
+
+    // One OK drinks the Potion, and the next menu is on FIGHT again.
+    const hurt = battle.state.player.currentHp;
+    battle.confirm();
+    readOn();
+    expect(battle.state.player.currentHp).toBeGreaterThan(hurt);
+    expect(battle.mainActions()[battle.selectedCommand]?.type).toBe('choose-fight');
   });
 });
 
@@ -1411,12 +1651,13 @@ describe('a lost raid resolved inside a battle', () => {
     expect(report.spent.map(({ itemId, quantity }) => [itemId, quantity])).toEqual([['potion', 1]]);
   });
 
-  /** Playtest 43 B6: a wild Pokemon won, and the screen said "THEY STRIPPED YOU." */
-  it.each([
-    [{}, 'YOUR PACK IS LOST.'],
-    [{ authoredTrainer: true }, 'THEY STRIPPED YOU.'],
-    [{ hunterBattle: true }, 'THEY STRIPPED YOU.'],
-  ] as const)('only blames somebody for the pack when somebody won (%o)', (fight, headline) => {
+  /**
+   * The loss card stands the Pokémon that was out on the other side over what
+   * beat the player (`run/lossMoment.ts`), in a wild fight, a trainer's and a
+   * hunter's alike.
+   */
+  it.each([[{}], [{ authoredTrainer: true }], [{ hunterBattle: true }]] as const)(
+    'names which of theirs was out when the raid is lost in a fight (%o)', (fight) => {
     const manager = new RunManager();
     const deployed = new Pokemon(CHARMANDER, 5);
     manager.startRun(
@@ -1435,8 +1676,10 @@ describe('a lost raid resolved inside a battle', () => {
     (scene as unknown as { resolveRunWipe(): void }).resolveRunWipe();
 
     const { report } = start.mock.calls[0][1] as { report: ExtractionReport };
-    expect(buildDefeatSequence(report)?.beats[1].headline).toBe(headline);
-  });
+    const out = (scene as unknown as { state: { enemy: { pokemon: Pokemon } } }).state.enemy.pokemon;
+    expect(report.foe).toMatchObject({ name: out.name, dexId: out.base.dexId, level: out.level });
+  },
+  );
 
   it('never claims supplies were spent by a raid that did not open the pack', () => {
     const manager = new RunManager();
@@ -2136,6 +2379,72 @@ describe('the battle menu remembers where the cursor was left, as FireRed does',
   });
 });
 
+describe('a remembered command whose stack is spent', () => {
+  // The launch rounds, 11 Dec 2026: the third ball broke open on the first
+  // raid's Pidgey, the menu came back on BALL x0, and a newcomer pressing only
+  // OK was told there were no POKé BALLS in the pack for as long as they pressed.
+  it('comes back on FIGHT after the last ball is thrown, never on BALL x0', () => {
+    const { scene, dialog } = createBattleSceneHarness({
+      bag: new Bag({ 'poke-ball': 1 }),
+      party: new PokemonParty([new Pokemon(CHARMANDER, 5)]),
+      wild: new Pokemon(PIDGEY, 5),
+    });
+    // A roll no shake check clears: the ball breaks open.
+    vi.spyOn(Math, 'random').mockReturnValue(0.999);
+    const battle = scene as unknown as {
+      mode: string;
+      selectedCommand: number;
+      bag: Bag;
+      confirm(): void;
+      onMessagesComplete(): void;
+      mainActions(): readonly { readonly type: string }[];
+      mainCommandLabels(): readonly string[];
+    };
+    const readOn = (): void => {
+      dialog.isCurrentMessageComplete = true;
+      for (let step = 0; step < 40 && battle.mode !== 'main'; step += 1) {
+        battle.onMessagesComplete();
+      }
+    };
+    battle.onMessagesComplete();
+    expect(battle.mode).toBe('main');
+    battle.selectedCommand = battle.mainActions().findIndex((action) => action.type === 'choose-ball');
+    battle.confirm();
+    expect(battle.mode).toBe('balls');
+    battle.confirm();
+    readOn();
+
+    expect(battle.bag.count('poke-ball')).toBe(0);
+    expect(battle.mainCommandLabels()).toContain('BALL ×0');
+    expect(battle.mainActions()[battle.selectedCommand]?.type).toBe('choose-fight');
+  });
+
+  it('still comes back on BALL while a ball is left, so the next throw is one press', () => {
+    const { scene, dialog } = createBattleSceneHarness({
+      bag: new Bag({ 'poke-ball': 2 }),
+      party: new PokemonParty([new Pokemon(CHARMANDER, 5)]),
+      wild: new Pokemon(PIDGEY, 5),
+    });
+    vi.spyOn(Math, 'random').mockReturnValue(0.999);
+    const battle = scene as unknown as {
+      mode: string;
+      selectedCommand: number;
+      confirm(): void;
+      onMessagesComplete(): void;
+      mainActions(): readonly { readonly type: string }[];
+    };
+    battle.onMessagesComplete();
+    battle.selectedCommand = battle.mainActions().findIndex((action) => action.type === 'choose-ball');
+    battle.confirm();
+    battle.confirm();
+    dialog.isCurrentMessageComplete = true;
+    for (let step = 0; step < 40 && battle.mode !== 'main'; step += 1) {
+      battle.onMessagesComplete();
+    }
+    expect(battle.mainActions()[battle.selectedCommand]?.type).toBe('choose-ball');
+  });
+});
+
 describe("HEAL, the wild fight's sixth command", () => {
   // The captain, 25 Nov 2026: keep the 3x2 grid so catching stays one press,
   // and fill the empty cell with something useful not already one press away.
@@ -2261,7 +2570,7 @@ describe('BattleScene about-to-use switch prompt', () => {
     yes.handlers.pointerover();
     yes.handlers.pointerdown();
     expect((scene as unknown as { mode: string }).mode).toBe('party');
-    read(renderedTexts).findLast(({ text }) => text.includes('BULBASAUR'))!.handlers.pointerdown();
+    cardOf(renderedTexts, renderedTexts.findLast(({ text }) => text === 'BULBASAUR')!)!.handlers.pointerdown();
 
     const { state } = scene as unknown as { state: BattleState };
     expect(state.player.pokemon).toBe(benched);
@@ -2746,10 +3055,14 @@ describe('a catch the pack has no room for', () => {
     expect(panel.some((text) => text.includes('KEEP THE PACK'))).toBe(true);
   });
 
-  it('opens on KEEP THE PACK, so a press made through the refusal never puts anything down', () => {
-    // The characters bug hunt (11 Nov 2026): the SPACE that read the refusal
-    // opened the panel and the next one dropped whatever the cursor stood on.
-    const bag = fullPack();
+  /**
+   * KEEP THE PACK led the list and the cursor opened on it, so a steady press
+   * called the catch off: Hana's MEOWTH (the usability re-test, 15 Dec 2026).
+   * The kinds lead now, and the cursor opens on the first that makes the room.
+   */
+  it('opens on the first kind that makes the room, with KEEP THE PACK last', () => {
+    // A Potion's square is not a seat for a 2x2 Bulbasaur; the crate's four are.
+    const bag = new Bag({ potion: 13, 'parts-crate': 1, 'poke-ball': 1 });
     const { scene, press, renderedTexts } = open(bag);
     const internals = scene as unknown as {
       mode: string;
@@ -2757,7 +3070,6 @@ describe('a catch the pack has no room for', () => {
       selectedCommand: number;
       makeRoomPage: number;
       onMessagesComplete(): void;
-      confirm(): void;
     };
     const before = renderedTexts.length;
 
@@ -2765,15 +3077,40 @@ describe('a catch the pack has no room for', () => {
     press('POKé BALL ×1');
     internals.onMessagesComplete();
     expect(internals.mode).toBe('make-room');
-    expect(internals.commandTexts[internals.selectedCommand - internals.makeRoomPage * 6]?.text).toContain('KEEP THE PACK');
-    // And the prompt above the rows answers that row, not a Potion's.
-    expect(read(renderedTexts).slice(before).map(({ text }) => text)).toContain('Keep everything. The catch is off.');
+    const rows = read(renderedTexts).slice(before).map(({ text }) => text.trim());
+    const listed = rows.filter((text) => /^(?:▶ )?(?:POTION|PARTS CRATE|KEEP THE PACK)/.test(text));
+    expect(listed.map((text) => text.replace(/^▶ /, '').split(' ×')[0])).toEqual(['POTION', 'PARTS CRATE', 'KEEP THE PACK']);
+    expect(internals.commandTexts[internals.selectedCommand - internals.makeRoomPage * 6]?.text).toContain('PARTS CRATE');
+    // And the prompt above the rows answers that row.
+    expect(rows).toContain('Frees 4 squares - the ball follows.');
+  });
+
+  it('takes no press for a moment, so the one made through the refusal never puts anything down', () => {
+    // The characters bug hunt (11 Nov 2026): the SPACE that read the refusal
+    // opened the panel and the next one dropped whatever the cursor stood on.
+    const clock = { now: 1_000 };
+    const bag = fullPack();
+    const harness = createBattleSceneHarness({ bag });
+    const internals = harness.scene as unknown as {
+      mode: string;
+      time: { now: number };
+      onMessagesComplete(): void;
+      confirm(): void;
+      dispatchAction(action: { type: string; ballIndex?: number }): void;
+    };
+    Object.defineProperty(internals.time, 'now', { get: () => clock.now, configurable: true });
+    internals.onMessagesComplete();
+    internals.dispatchAction({ type: 'throw-ball', ballIndex: 0 });
+    internals.onMessagesComplete();
+    expect(internals.mode).toBe('make-room');
 
     internals.confirm();
-
     expect(bag.count('potion')).toBe(17);
-    expect(bag.count('poke-ball')).toBe(1);
-    expect(internals.mode).not.toBe('make-room');
+    expect(internals.mode).toBe('make-room');
+
+    clock.now += RELEASE_ARMING_MS;
+    internals.confirm();
+    expect(bag.count('potion')).toBe(16);
   });
 
   it('keeps every row inside the panel, a disc with a long name included', () => {
@@ -2806,8 +3143,8 @@ describe('a catch the pack has no room for', () => {
     press('POKé BALL ×3');
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
     expect((scene as unknown as { mode: string }).mode).toBe('make-room');
-    // Seven rows are two pages - KEEP THE PACK and five kinds, then the disc -
-    // and each page is fitted on its own, so each is asked on its own.
+    // Seven rows are two pages - the six kinds, then KEEP THE PACK - and each
+    // page is fitted on its own, so each is asked on its own.
     const cursor = scene as unknown as { selectedCommand: number; showCommands(): void };
     const kinds = ['POKé BALL', 'SUPER POTION', 'PARTS CRATE', 'MOORING ROPE', 'THUNDER STONE', 'TM09'];
     const pageRows = (from: number, to = renderedTexts.length) =>
@@ -2817,8 +3154,9 @@ describe('a catch the pack has no room for', () => {
     cursor.selectedCommand = 6;
     cursor.showCommands();
     const secondPage = pageRows(secondFrom);
-    expect(firstPage).toHaveLength(5);
-    expect(secondPage).toHaveLength(1);
+    expect(firstPage).toHaveLength(6);
+    expect(secondPage).toHaveLength(0);
+    expect(read(renderedTexts).slice(secondFrom).some(({ text }) => text.includes('KEEP THE PACK'))).toBe(true);
     const shown = [...firstPage, ...secondPage].map(({ text }) => text);
     expect(kinds.every((name) => shown.some((text) => text.startsWith(name)))).toBe(true);
     expect(shown.some((text) => text.startsWith('TM09 BULLET SEED'))).toBe(true);
@@ -2863,7 +3201,8 @@ describe('a catch the pack has no room for', () => {
 
     expect(bag.count('sitrus-berry')).toBe(0);
     expect((scene as unknown as { mode: string }).mode).toBe('make-room');
-    expect((scene as unknown as { selectedCommand: number }).selectedCommand).toBe(0);
+    // On KEEP THE PACK, the last row: POTION and POKéDOLLARS are left.
+    expect((scene as unknown as { selectedCommand: number }).selectedCommand).toBe(2);
     expect(bag.count('money')).toBe(50);
   });
 
@@ -3624,6 +3963,38 @@ describe("a Pokemon's own cry", () => {
     harness.dialog.isCurrentMessageComplete = true;
     timers.at(-1)!.run();
     expect(harness.dialog.advance).toHaveBeenCalledTimes(1);
+  });
+
+  // Usability re-test, 15 Dec 2026: nothing said a catch takes room in the
+  // pack until it was full, so the world shows it going in (`ui/packJar.ts`).
+  it('hands the world the catch it put into the pack, with how full the pack was before it', () => {
+    const wild = new Pokemon(PIDGEY, 3);
+    wild.takeDamage(wild.maxHp - 1);
+    const harness = createBattleSceneHarness({ wild, runSession: startedRunSession() });
+    type Catching = {
+      onMessagesComplete(): void;
+      throwBall(index: number): void;
+      cameras: unknown;
+      packedCatch: unknown;
+      bag: Bag;
+      raidCarriageNow(): { packedCatch: unknown };
+    };
+    const scene = harness.scene as unknown as Catching;
+    scene.cameras = { main: { flash: vi.fn(), shake: vi.fn(), fadeOut: vi.fn(), once: vi.fn() } };
+    const before = scene.bag.layout();
+    expect(scene.raidCarriageNow().packedCatch).toBeNull();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    scene.onMessagesComplete();
+    scene.throwBall(0);
+    harness.dialog.isCurrentMessageComplete = true;
+    for (let step = 0; step < 20 && scene.packedCatch === null; step += 1) {
+      scene.onMessagesComplete();
+    }
+    // The ball thrown is gone from the pack before the catch is in it, so "before" is the pack the throw left.
+    const packed = scene.raidCarriageNow().packedCatch as { speciesId: string; name: string; fillBefore: number };
+    expect([packed.speciesId, packed.name]).toEqual(['pidgey', 'PIDGEY']);
+    expect(packed.fillBefore).toBeCloseTo((before.cellsUsed - 1) / before.cellsTotal, 5);
+    expect(scene.bag.layout().cellsUsed).toBe(before.cellsUsed - 1 + 4);
   });
 
   describe('a nickname for the catch', () => {
@@ -4427,9 +4798,15 @@ describe('a legend', () => {
     press('POKé BALL ×', 0);
     readOn();
     expect(asking.mode).toBe('make-room');
-    expect(read(renderedTexts).map(({ text }) => text)).toContain('Keep everything. ARTICUNO gets away.');
 
-    // The press that read the refusal, and one more: the question, on NO.
+    // KEEP THE PACK, the last row: the question, on NO, and back to the row
+    // whose line says the legend leaves.
+    press('KEEP THE PACK');
+    expect(asking.mode).toBe('let-go');
+    asking.confirm();
+    expect(asking.mode).toBe('make-room');
+    expect(read(renderedTexts).map(({ text }) => text)).toContain('Keep everything. ARTICUNO gets away.');
+    // Two presses more on it: the question again, and NO again.
     asking.confirm();
     expect(asking.mode).toBe('let-go');
     asking.confirm();

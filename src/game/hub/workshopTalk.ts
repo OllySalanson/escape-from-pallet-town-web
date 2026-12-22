@@ -31,15 +31,20 @@ export function builtLine(name: string): string {
   return `${name} is in, and it's staying.`;
 }
 
-/** What he says about one build, built or still chalk. */
+/**
+ * What he says about one build, built or still chalk. A build is named in his
+ * box in capitals, as the parts it takes are ("RADIO MAST ... 3 RADIO
+ * VALVES") and as the room's caption names it.
+ */
 export function brockQuote(offer: WorkshopOffer): BrockQuote {
   const { upgrade } = offer;
-  const what = `${upgrade.name}. ${upgrade.effect}`;
+  const called = upgrade.name.toUpperCase();
+  const what = `${called}. ${upgrade.effect}`;
   if (offer.state === 'built') {
-    return { lines: [builtLine(upgrade.name)], upgradeId: upgrade.id };
+    return { lines: [builtLine(called)], upgradeId: upgrade.id };
   }
   if (offer.state === 'locked') {
-    return { lines: [what, `It goes in after ${offer.requires?.name ?? 'the one before it'}. One thing at a time.`], upgradeId: upgrade.id };
+    return { lines: [what, `It goes in after ${offer.requires?.name.toUpperCase() ?? 'the one before it'}. One thing at a time.`], upgradeId: upgrade.id };
   }
   const price = itemAmountsSaid(upgrade.cost.supplies);
   if (!offer.affordable) {

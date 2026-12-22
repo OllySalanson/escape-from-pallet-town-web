@@ -87,7 +87,7 @@ import { raidsDeployed, traderCounterFor } from '../save/SaveManager';
 import { cabinetOddities, type Oddity } from '../hub/traderCabinet';
 import { ERRANDS, errandRecord, errandThing, oakRemindsOf } from '../hub/errands';
 import { BAG_ON_THE_COUNTER, BAG_SEAT } from './joysCounter';
-import { missionOpen } from './bankMissions';
+import { keeperAtTheShore, missionOpen } from './bankMissions';
 import { TILE_SIZE } from '../worldMap';
 import {
   CABINET_UNITS,
@@ -758,6 +758,14 @@ export interface RoomStair {
    * the way back (playtest 51, finding 10).
    */
   readonly push?: { readonly key: 'up' | 'down' | 'left' | 'right'; readonly says: string };
+  /**
+   * The staircase drawn beside the mat, solid: walked into, it is climbed as
+   * the mat is, and a finger on it walks to the mat - as FireRed's houses go
+   * up the stairs they draw. Up at their foot "did nothing, no word why", and
+   * a tap on their top did nothing either, for two of five first-hour players
+   * in THE BOLTHOLE (the usability re-test, 15 Dec 2026).
+   */
+  readonly flight?: readonly GridPosition[];
 }
 
 /**
@@ -1618,7 +1626,8 @@ export const BASE_ROOMS: readonly BaseRoom[] = [
     mat: { x: 7, y: 8 },
     keeper: null,
     counter: [],
-    stairs: [{ tile: { x: 12, y: 2 }, to: 'bolthole-upstairs' }],
+    // The stairs up (`homeStairsUp`, planted at 13,1) are solid along their top two rows.
+    stairs: [{ tile: { x: 12, y: 2 }, to: 'bolthole-upstairs', flight: wallTiles({ x: 13, y: 1, width: 2, height: 2 }) }],
   },
   {
     id: 'bolthole-upstairs',
@@ -1629,7 +1638,8 @@ export const BASE_ROOMS: readonly BaseRoom[] = [
     mat: null,
     keeper: null,
     counter: [],
-    stairs: [{ tile: { x: 13, y: 2 }, to: 'bolthole' }],
+    // The stairs down (`homeStairsDown`, planted at 11,1) are solid all three rows.
+    stairs: [{ tile: { x: 13, y: 2 }, to: 'bolthole', flight: wallTiles({ x: 11, y: 1, width: 2, height: 3 }) }],
   },
 ];
 
@@ -1645,6 +1655,11 @@ export function stairArrival(from: RoomId, to: BaseRoom): GridPosition | undefin
 /** The stair a tile is the foot of, in a room. */
 export function stairAt(room: BaseRoom, tile: GridPosition): RoomStair | undefined {
   return room.stairs.find((stair) => stair.tile.x === tile.x && stair.tile.y === tile.y);
+}
+
+/** The stair whose drawn staircase a tile is part of, in a room (`RoomStair.flight`). */
+export function flightAt(room: BaseRoom, tile: GridPosition): RoomStair | undefined {
+  return room.stairs.find((stair) => stair.flight?.some((each) => each.x === tile.x && each.y === tile.y));
 }
 
 /** Every tile a planted prop covers. */
@@ -2668,10 +2683,20 @@ function buildArenaHall(
 /**
  * Whether Oak is waiting at THE RAID ARENA's rail: his lab is under the
  * harbour's cloud until his lab wakes (`harbourCloud.ts`), so he keeps to the
- * rail with the ball nobody took, and shows his board from there.
+ * rail with the ball nobody took, and shows his board from there - until his
+ * own parcel is the mission in hand, when he waits at his lab's cloud instead
+ * (`keeperAtTheShore`), and there is one of him. Home from THE BOLTHOLE with
+ * its key turned, he stood at the rail and at his cloud by the Pokémon Center
+ * at once (the captain, 12 Dec 2026). He still meets a raid at the rail when
+ * he has somewhere to take the player (`BaseScene.oakTakesYouTo`).
  */
 export function oakWaitsAtTheRail(game: Pick<RestoredGame, 'raidProgress'>): boolean {
-  return !hasLifted('lab', cloudBanksLifted(game.raidProgress));
+  return !hasLifted('lab', cloudBanksLifted(game.raidProgress)) && !oakWaitsAtHisCloud(game);
+}
+
+/** Whether the keeper waiting at the next cloud's edge is Oak himself, with his own parcel (`bankMissions.ts`). */
+export function oakWaitsAtHisCloud(game: Pick<RestoredGame, 'raidProgress'>): boolean {
+  return keeperAtTheShore(game.raidProgress)?.errand.speaker === 'prof-oak';
 }
 
 function oakAtTheRailOf(

@@ -1,4 +1,5 @@
 import type { Minimap, PaintedPicture } from '../world/minimap';
+import { takePrebuiltPitFloor } from '../world/prebuiltCompositions';
 import {
   PIT_RIM,
   PIT_TREAD,
@@ -18,7 +19,7 @@ import { cloudAt, cloudField } from './cloudNoise';
 export { cloudAt };
 import type { WindowLight } from './homeClock';
 import { inkAtHour } from './pitClock';
-import { cloudEdgeField } from './cloudEdge';
+import { cloudEdgeField, type CloudEdgeField } from './cloudEdge';
 import { cloudEdgeDrifted, cloudThickness, seaCloudInk, tornCloudInk } from './harbourCloudPaint';
 import { JUMP_CLOUD_INKS, SEA_CLOUD_INKS } from './cloudSheet';
 import { PIT_GATES } from './pitLife';
@@ -282,26 +283,33 @@ const HELD_TEAR_RAMP = 14;
  * gaps: the harbour's own cloud (`tornCloudInk`), so the cloud is one thing
  * wherever it lies - what is not yours yet - torn less the deeper it lies over
  * what the portal holds (`closed`, from 0 to 1). Through a gap, the vale's own
- * ground in the cloud's shade (`ground`, the map's own character for this
- * pixel) or, with no picture of it, only its mass and coastline; thinning to
- * nothing towards the map's edge.
+ * ground in the cloud's shade (`groundChar`, the map's own character for this pixel,
+ * its ink picked by `variant`) or, with no picture of it, only its mass and
+ * coastline; thinning to nothing towards the map's edge.
  */
 function unknownInk(
   x: number,
   y: number,
   char: string | undefined,
-  ground: { readonly char: string | undefined; readonly variant: number },
+  groundChar: string | undefined,
+  variant: number,
   fromEdge: number,
   closed: number,
 ): { readonly ink: Rgb; readonly cloud: boolean } {
-  const inside = Math.max(0, fromEdge);
-  const inks = ground.char === undefined ? undefined : AIR_INKS[ground.char];
-  const under = inks ? hazed(inks[Math.floor(ground.variant * inks.length)], x, y) : UNDER_CLOUD[char ?? ''];
-  const below = under && dithered(inside / EDGE_CLOUD_BANK, x, y) ? under : PAST_THE_MAP;
   const need = OPEN_TEAR + (HELD_TEAR - OPEN_TEAR) * closed;
   const shade = Math.round(OPEN_GAP_SHADE + (HELD_GAP_SHADE - OPEN_GAP_SHADE) * closed);
   const litFrom = OPEN_TEAR + (HELD_LIT_FROM - OPEN_TEAR) * closed;
-  return overGround(tornCloudInk(x, y, need, shade, litFrom), below);
+  const torn = tornCloudInk(x, y, need, shade, litFrom);
+  if (torn !== null && torn[3] === 255) {
+    // Solid cloud, and nothing of what lies under it shows: most of a new
+    // save's floor, which is left unworked out.
+    return { ink: [torn[0], torn[1], torn[2]], cloud: true };
+  }
+  const inside = Math.max(0, fromEdge);
+  const inks = groundChar === undefined ? undefined : AIR_INKS[groundChar];
+  const under = inks ? hazed(inks[Math.floor(variant * inks.length)], x, y) : UNDER_CLOUD[char ?? ''];
+  const below = under && dithered(inside / EDGE_CLOUD_BANK, x, y) ? under : PAST_THE_MAP;
+  return overGround(torn, below);
 }
 
 /** A pixel of the harbour's cloud over the floor: its ink where it is solid, the ground in its shade through a gap. */
@@ -332,8 +340,8 @@ function overGround(cloud: readonly [number, number, number, number] | null, gro
  * goes, and thins to wisps and a dither, so a walked lane is a soft path
  * through the cloud rather than a staircase of tiles.
  */
-const PIT_EDGE_SOFTNESS = 2.5;
-const PIT_EDGE_DRIFT = 1;
+export const PIT_EDGE_SOFTNESS = 2.5;
+export const PIT_EDGE_DRIFT = 1;
 const PIT_SPILL_LEAST = 0.5;
 const PIT_SPILL = 2;
 
@@ -370,40 +378,90 @@ export function condensedFloor(
   square: { readonly left: number; readonly top: number; readonly width: number; readonly height: number },
   size: { readonly width: number; readonly height: number },
 ): PaintedPicture {
-  const data = new Uint8ClampedArray(size.width * size.height * 4);
-  const spanX = square.width / size.width;
-  const spanY = square.height / size.height;
-  const snap = (value: number): number => Math.min(248, Math.round(value / 8) * 8);
+  const picture = { width: size.width, height: size.height, data: new Uint8ClampedArray(size.width * size.height * 4) };
   for (let y = 0; y < size.height; y += 1) {
-    const fromY = square.top + y * spanY;
-    const toY = fromY + spanY;
     for (let x = 0; x < size.width; x += 1) {
-      const fromX = square.left + x * spanX;
-      const toX = fromX + spanX;
-      let red = 0;
-      let green = 0;
-      let blue = 0;
-      let weight = 0;
-      for (let row = Math.floor(fromY); row < Math.ceil(toY); row += 1) {
-        const tall = Math.min(toY, row + 1) - Math.max(fromY, row);
-        for (let column = Math.floor(fromX); column < Math.ceil(toX); column += 1) {
-          const share = tall * (Math.min(toX, column + 1) - Math.max(fromX, column));
-          const at = (row * floor.width + column) * 4;
-          red += floor.data[at] * share;
-          green += floor.data[at + 1] * share;
-          blue += floor.data[at + 2] * share;
-          weight += share;
-        }
-      }
-      const to = (y * size.width + x) * 4;
-      data[to] = snap(red / weight);
-      data[to + 1] = snap(green / weight);
-      data[to + 2] = snap(blue / weight);
-      data[to + 3] = 255;
+      condensePixel(floor, square, picture, x, y);
     }
   }
-  return { width: size.width, height: size.height, data };
+  return picture;
 }
+
+/**
+ * Condenses again the pixels of `picture` (`condensedFloor` of the same floor
+ * square) that are drawn from any of the floor's `changed` pixels, given by
+ * index (`y * floor.width + x`), once those have changed. Every other pixel is
+ * the mean of floor pixels that did not change, so the picture is the one
+ * `condensedFloor` would draw of the floor as it is now.
+ */
+export function recondenseFloor(
+  floor: { readonly data: Uint8ClampedArray; readonly width: number },
+  square: { readonly left: number; readonly top: number; readonly width: number; readonly height: number },
+  picture: PaintedPicture,
+  changed: Iterable<number>,
+): void {
+  const spanX = square.width / picture.width;
+  const spanY = square.height / picture.height;
+  const touched = new Uint8Array(picture.width * picture.height);
+  for (const at of changed) {
+    const column = at % floor.width;
+    const row = Math.floor(at / floor.width);
+    // Every pixel whose span of the floor reaches this one, and one more each way for the rounding at a span's edge.
+    const fromX = Math.max(0, Math.floor((column - square.left) / spanX) - 1);
+    const toX = Math.min(picture.width - 1, Math.ceil((column + 1 - square.left) / spanX));
+    const fromY = Math.max(0, Math.floor((row - square.top) / spanY) - 1);
+    const toY = Math.min(picture.height - 1, Math.ceil((row + 1 - square.top) / spanY));
+    for (let y = fromY; y <= toY; y += 1) {
+      for (let x = fromX; x <= toX; x += 1) {
+        touched[y * picture.width + x] = 1;
+      }
+    }
+  }
+  for (let at = 0; at < touched.length; at += 1) {
+    if (touched[at] === 1) {
+      condensePixel(floor, square, picture, at % picture.width, Math.floor(at / picture.width));
+    }
+  }
+}
+
+/** One pixel of a condensed floor: the mean of the floor pixels it covers, snapped to the 15-bit steps (`condensedFloor`). */
+function condensePixel(
+  floor: { readonly data: Uint8ClampedArray; readonly width: number },
+  square: { readonly left: number; readonly top: number; readonly width: number; readonly height: number },
+  picture: PaintedPicture,
+  x: number,
+  y: number,
+): void {
+  const spanX = square.width / picture.width;
+  const spanY = square.height / picture.height;
+  const fromY = square.top + y * spanY;
+  const toY = fromY + spanY;
+  const fromX = square.left + x * spanX;
+  const toX = fromX + spanX;
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+  let weight = 0;
+  for (let row = Math.floor(fromY); row < Math.ceil(toY); row += 1) {
+    const tall = Math.min(toY, row + 1) - Math.max(fromY, row);
+    for (let column = Math.floor(fromX); column < Math.ceil(toX); column += 1) {
+      const share = tall * (Math.min(toX, column + 1) - Math.max(fromX, column));
+      const at = (row * floor.width + column) * 4;
+      red += floor.data[at] * share;
+      green += floor.data[at + 1] * share;
+      blue += floor.data[at + 2] * share;
+      weight += share;
+    }
+  }
+  const to = (y * picture.width + x) * 4;
+  picture.data[to] = snapToStep(red / weight);
+  picture.data[to + 1] = snapToStep(green / weight);
+  picture.data[to + 2] = snapToStep(blue / weight);
+  picture.data[to + 3] = 255;
+}
+
+/** A mean snapped back to the 15-bit steps this hardware draws in. */
+const snapToStep = (value: number): number => Math.min(248, Math.round(value / 8) * 8);
 
 /** The grey-blue everything under the cloud is drawn towards through a telescope, at an hour. */
 export function calmCloudInk(light: WindowLight): Rgb {
@@ -503,6 +561,63 @@ export interface PitFloorCloud {
 }
 
 /**
+ * How far round the known ground the pit floor's edge field is made, in floor
+ * pixels: past the edge's drift (`PIT_EDGE_DRIFT`, read at most two and a half
+ * pixels to a side) and the reach of its three blurs of `PIT_EDGE_SOFTNESS`
+ * (two pixels each), with room to spare.
+ */
+const KNOWN_EDGE_MARGIN = 16;
+
+/**
+ * The cloud's edge field (`cloudEdge.ts`) over the floor's known ground and
+ * `KNOWN_EDGE_MARGIN` round it, cut to the floor: the field is read only on
+ * known ground, and there it is the field made over the whole floor - the
+ * distance to the cloud is never further than the cloud just past the known
+ * ground, and no blur reaches in from the margin's edge. Made over the whole
+ * million pixels of the floor, it cost a phone at a quarter of a laptop's speed
+ * a second at NEW GAME, where almost none is known (the phone hunt, 9 Dec 2026).
+ * Null with nothing known, when it is never read.
+ */
+export function knownEdgeField(
+  picture: Minimap,
+  size: number,
+  offsetX: number,
+  offsetY: number,
+  scale: number,
+): { readonly field: CloudEdgeField; readonly origin: { readonly x: number; readonly y: number } } | null {
+  let fromX = Infinity;
+  let fromY = Infinity;
+  let toX = -Infinity;
+  let toY = -Infinity;
+  picture.rows.forEach((row, mapY) => {
+    for (let mapX = 0; mapX < row.length; mapX += 1) {
+      if (isKnown(row[mapX])) {
+        fromX = Math.min(fromX, mapX);
+        toX = Math.max(toX, mapX);
+        fromY = Math.min(fromY, mapY);
+        toY = Math.max(toY, mapY);
+      }
+    }
+  });
+  if (fromX === Infinity) {
+    return null;
+  }
+  const left = Math.max(0, Math.floor(offsetX + fromX * scale) - KNOWN_EDGE_MARGIN);
+  const top = Math.max(0, Math.floor(offsetY + fromY * scale) - KNOWN_EDGE_MARGIN);
+  const right = Math.min(size, Math.ceil(offsetX + (toX + 1) * scale) + KNOWN_EDGE_MARGIN);
+  const bottom = Math.min(size, Math.ceil(offsetY + (toY + 1) * scale) + KNOWN_EDGE_MARGIN);
+  const rows = picture.rows;
+  const field = cloudEdgeField(
+    right - left,
+    bottom - top,
+    1,
+    (x, y) => !isKnown(rows[Math.floor((y + top - offsetY) / scale)]?.[Math.floor((x + left - offsetX) / scale)]),
+    PIT_EDGE_SOFTNESS,
+  );
+  return { field, origin: { x: left, y: top } };
+}
+
+/**
  * The floor of the pit: the map, centred, with cloud over everything that is not
  * known, in and past the map, so nothing shows where the map's own square stops,
  * and over everything the portal still holds. Known ground goes into cloud on a
@@ -527,19 +642,18 @@ export function paintPitFloor(picture: Minimap, light: WindowLight = 'day', clou
   const rows = picture.rows;
   const charAt = (mapX: number, mapY: number): string | undefined => rows[mapY]?.[mapX];
   // Where the cloud lies, with its corners rounded: everything not known, in the map and past it.
-  const edge = cloudEdgeField(
-    size,
-    size,
-    1,
-    (x, y) => !isKnown(charAt(Math.floor((x - offsetX) / frame.scale), Math.floor((y - offsetY) / frame.scale))),
-    PIT_EDGE_SOFTNESS,
-  );
+  const edge = knownEdgeField(picture, size, offsetX, offsetY, frame.scale);
+  // The floor is round, as far as the hole can ever slide to show: past that
+  // the corners of a square picture would stand outside the hall. Measured in
+  // squares, which are exact in whole pixels (a square root a pixel was a
+  // tenth of the paint).
+  const radius = size / 2;
   for (let y = 0; y < size; y += 1) {
     const mapY = Math.floor((y - offsetY) / frame.scale);
+    const down = y - radius;
     for (let x = 0; x < size; x += 1) {
-      // Round, as far as the hole can ever slide to show: past that the corners
-      // of a square picture would stand outside the hall.
-      if (Math.hypot(x - size / 2, y - size / 2) > size / 2) {
+      const across = x - radius;
+      if (across * across + down * down > radius * radius) {
         continue;
       }
       const mapX = Math.floor((x - offsetX) / frame.scale);
@@ -557,8 +671,8 @@ export function paintPitFloor(picture: Minimap, light: WindowLight = 'day', clou
       if (!isKnown(char) || (closed > 0 && held !== null && held.at(x, y))) {
         // What shows through thins to nothing towards the map's edge, or the
         // cloud would draw the map's own square.
-        const under = { char: inside ? groundMap?.rows[mapY]?.[mapX] : undefined, variant: scatter(mapX, mapY) };
-        putCloud(at, unknownInk(x, y, char, under, fromEdge, closed));
+        const groundChar = inside ? groundMap?.rows[mapY]?.[mapX] : undefined;
+        putCloud(at, unknownInk(x, y, char, groundChar, scatter(mapX, mapY), fromEdge, closed));
         continue;
       }
       const mark = MARK_INKS[char as string];
@@ -589,7 +703,8 @@ export function paintPitFloor(picture: Minimap, light: WindowLight = 'day', clou
       // The cloud's edge, spilt out over walked ground and thinning as it goes.
       const wave = (cloudThickness(x * 0.3 + 101, y * 0.3 + 57) - 0.5) / 0.2;
       const reach = PIT_SPILL_LEAST + (PIT_SPILL - PIT_SPILL_LEAST) * ((Math.max(-1, Math.min(1, wave)) + 1) / 2);
-      const toGo = reach - cloudEdgeDrifted(edge, x, y, PIT_EDGE_DRIFT);
+      // Known ground always has its field: it is made round all of it.
+      const toGo = reach - cloudEdgeDrifted(edge!.field, x, y, PIT_EDGE_DRIFT, edge!.origin);
       if (toGo > 0 && (toGo >= 1 || dithered(toGo, x, y))) {
         const spilt = overGround(seaCloudInk(x, y, Math.min(1, toGo / reach), false), ground);
         if (spilt.cloud) {
@@ -603,6 +718,65 @@ export function paintPitFloor(picture: Minimap, light: WindowLight = 'day', clou
     }
   }
   return { width: size, height: size, data };
+}
+
+/**
+ * Everything the pit's floor is painted from, as one string: the same string,
+ * the same floor. The held cloud is known by its key, which names the steps
+ * still over the vale, the one map that has one.
+ */
+export function pitFloorKey(picture: Minimap, light: WindowLight = 'day', cloud: PitFloorCloud = {}): string {
+  return [
+    light,
+    cloud.held ? `held ${cloud.held.key}` : 'open',
+    `${picture.width}x${picture.height}`,
+    picture.rows.join('\n'),
+    cloud.ground ? `${cloud.ground.width}x${cloud.ground.height}\n${cloud.ground.rows.join('\n')}` : 'no ground',
+  ].join('|');
+}
+
+/** How many painted floors are kept: a homecoming asks again for the one before the jump and the one it has just painted. */
+export const FLOORS_KEPT = 2;
+
+/**
+ * A keeper of the last few paints asked for, by key: `paint` runs only for a
+ * key that is not one of them, and the oldest asked for goes to make room.
+ */
+export function keptPaints<T>(kept: number): (key: string, paint: () => T) => T {
+  const paints: { readonly key: string; readonly painted: T }[] = [];
+  return (key, paint) => {
+    const at = paints.findIndex((each) => each.key === key);
+    if (at >= 0) {
+      const [again] = paints.splice(at, 1);
+      paints.push(again);
+      return again.painted;
+    }
+    const painted = paint();
+    paints.push({ key, painted });
+    if (paints.length > kept) {
+      paints.shift();
+    }
+    return painted;
+  };
+}
+
+const keptFloors = keptPaints<PaintedPicture>(FLOORS_KEPT);
+
+/**
+ * The pit's floor as `paintPitFloor` paints it, painted again only when it is
+ * not one of the last two asked for. Coming home asks for a floor three times -
+ * the hall's own, then the floor as it stood at the jump and the floor now, for
+ * the fog to lift between them - and each is a million pixels: on a phone at a
+ * quarter of a laptop's speed the three held the raid's result screen for eight
+ * seconds after OK (the phone hunt, 9 Dec 2026). A floor painted from the same
+ * picture, light, ground and held cloud (`pitFloorKey`) is the same floor, so
+ * it is painted once. The floor handed back is shared: read it, never write to it.
+ */
+export function paintedPitFloor(picture: Minimap, light: WindowLight = 'day', cloud: PitFloorCloud = {}): PaintedPicture {
+  const key = pitFloorKey(picture, light, cloud);
+  // A new game's floor was painted in the worker while the title was up
+  // (`world/prebuiltCompositions.ts`), and is taken when it is this one.
+  return keptFloors(key, () => takePrebuiltPitFloor(key) ?? paintPitFloor(picture, light, cloud));
 }
 
 /**

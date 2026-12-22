@@ -3,6 +3,7 @@ import type { OakNews } from '../objectives/oakRings';
 import type { LostHaul } from './lostHaul';
 import type { RaceState } from '../world/races';
 import type { RepelState } from '../world/repel';
+import type { EncounterCooldownState } from '../world/encounterCooldown';
 import type { RaidWalk } from '../world/raidMemory';
 import type { DressedLook } from '../look/look';
 import type { SecureSlot as StashSecureSlot } from '../stash';
@@ -135,7 +136,8 @@ export interface ActiveRunSession {
   /**
    * The fight the raid ends in when the enrage's fifteen seconds run out
    * (`WorldScene.makeLastStand`): begun, then won (out by the nearest open
-   * exit) or not (lost to the clock, as it always was).
+   * exit) or not (lost to the clock, as it always was). Only while the last
+   * stand is on (`run/lastStand.ts`); as the game ships it never begins.
    */
   lastStand?: 'fighting' | 'won' | 'lost';
   /** A new save's first chase has come (`RunPlan.stagedChase`), so a fight does not bring it twice. */
@@ -174,10 +176,12 @@ export interface ActiveRunSession {
    * A new save's first catch (`world/firstCatch.ts`): which of the square's
    * Pidgey have been fought, how many catches the raid held before the last
    * fight began (so the return from it can tell a catch), whether that fight
-   * is still to be answered, and whether and where the catch was made. On the session
+   * is still to be answered, whether it ended with the Pidgey knocked out
+   * (`BattleScene.noteFirstCatchFight`: Oak says it fainted only when it did),
+   * and whether and where the catch was made. On the session
    * because the world is rebuilt after the fight.
    */
-  firstCatch?: { tried: string[]; caughtBefore: number; answered: boolean; caught: boolean; caughtAtStep?: number; caughtAt?: GridPosition };
+  firstCatch?: { tried: string[]; caughtBefore: number; answered: boolean; caught: boolean; knockedOut?: boolean; caughtAtStep?: number; caughtAt?: GridPosition; settledAtMs?: number };
   /**
    * Beaten trainers whose watch has already been seen to lift. The world is
    * rebuilt on every return from a fight, so the payoff for a win - the shading
@@ -204,17 +208,19 @@ export interface ActiveRunSession {
    */
   guardBeaten?: string;
   /**
+   * The standing Pokemon a fight was just begun with (`WorldScene.meetPokemon`),
+   * by entity id, and the tile it stood on then: beaten or caught, the fight
+   * records it in `pokemonMet`; run from, the world rebuilt after the fight
+   * stands it there and it follows the player a little way and goes home
+   * (`world/fledPursuit.ts`).
+   */
+  standingFought?: { readonly id: string; readonly at: { readonly x: number; readonly y: number } };
+  /**
    * Whether this raid's patch of shimmering grass has been stepped into
    * (`world/shimmer.ts`): met once, win, lose or run, and the grass stops
    * glittering - which the world, rebuilt after the fight, has to be told.
    */
   shimmerMet?: boolean;
-  /**
-   * Whether this raid has said in a box that the pack is full. After that, a
-   * different piece walked onto is refused without stopping the walk
-   * (`WorldScene.shakeRefusedFind`); kept here because a fight rebuilds the world.
-   */
-  fullPackSaid?: boolean;
   /**
    * Whether this raid has lifted what it went down for - its stake, a prize,
    * or a thing somebody at home is waiting on - and so is on air: the pit's
@@ -325,6 +331,13 @@ export interface ActiveRunSession {
    * because a fight rebuilds the world and a Repel lasts across it.
    */
   repel?: RepelState;
+  /**
+   * FireRed's breather between wild fights (`world/encounterCooldown.ts`): the
+   * steps that rolled since a step last started one, and the rate buff of the
+   * rolls that found nothing. On the raid because a fight rebuilds the world
+   * and a trainer's fight must leave the count where it was.
+   */
+  wildCooldown?: EncounterCooldownState;
   /**
    * The barred exits this raid has opened - dug out with a Pickaxe or unlocked
    * with their key - by label (`ExtractionPoint.label`).

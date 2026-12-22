@@ -17,7 +17,8 @@ import { KeyPresses } from '../input/KeyPresses';
 import { Bag } from '../items';
 import { RunPhase } from '../run/RunManager';
 import { getWorldMap } from '../worldMap';
-import { CATCH_ALERT_MS, CATCH_SETTLE_MS } from '../world/cutscenes';
+import { ACE_FLIGHT_MS, CATCH_ALERT_MS, CATCH_SETTLE_MS } from '../world/cutscenes';
+import { DEFAULT_HUNTER_TUNING } from '../world/hunter';
 import { CUTSCENE_TIMED_CAP_MS } from '../cutscene/cutscene';
 import { Pokemon, PokemonParty } from '../pokemon';
 import { CHARMANDER } from '../pokemon/species';
@@ -119,9 +120,11 @@ function caughtByTheHunter() {
       tryStartHunterBattle(): boolean;
       advanceCutscene(deltaMs: number): boolean;
       endCutscene(): void;
+      handleRunResolutionComplete(): void;
       facing: string;
       cutscene: { waitingForPlayer: boolean } | undefined;
       pendingTrainerBattle: unknown;
+      aceFlight: unknown;
     },
     dialogBox,
     hunterSprite,
@@ -184,6 +187,54 @@ describe('the hunter catching the player, as an authored beat', () => {
     harness.scene.endCutscene();
     expect(harness.graphics[0].calls.destroyed).toBe(1);
     expect(harness.scene.cutscene).toBeUndefined();
+  });
+
+  // Usability re-test, 15 Dec 2026, played in a browser: the fight started as
+  // BLUE's box closed, and the face it was to fly to the clock never left him.
+  it("holds BLUE's fight behind his starter's face flying to the clock, and starts it as the face lands", () => {
+    const fights: unknown[] = [];
+    Object.assign(harness.scene as object, {
+      reducedMotion: false,
+      rivalAceShown: false,
+      aceFlight: null,
+      time: { now: 0 },
+      transitionToBattle: (encounter: unknown) => fights.push(encounter),
+      prizeMoneyFor: () => 0,
+      prizePaidBefore: () => 0,
+    });
+    (harness.scene as unknown as { runSession: { plan: unknown } }).runSession.plan = {
+      hunter: { ...DEFAULT_HUNTER_TUNING, rivalId: 'blue', rivalStarter: 'squirtle' },
+    };
+    harness.scene.tryStartHunterBattle();
+    harness.scene.advanceCutscene(CATCH_ALERT_MS + CATCH_SETTLE_MS);
+    expect(harness.scene.cutscene?.waitingForPlayer).toBe(true);
+
+    // The box is read and closed: the fight waits, and the face is sent.
+    harness.dialogBox.visible = false;
+    harness.scene.handleRunResolutionComplete();
+    expect(fights).toEqual([]);
+    expect(harness.scene.advanceCutscene(16)).toBe(true);
+    expect(harness.scene.aceFlight).not.toBeNull();
+    expect(fights).toEqual([]);
+
+    // Landed, the beat is over and the fight it was leading to starts.
+    expect(harness.scene.advanceCutscene(ACE_FLIGHT_MS)).toBe(false);
+    expect(harness.scene.cutscene).toBeUndefined();
+    expect(fights).toEqual([expect.objectContaining({ hunterBattle: true })]);
+  });
+
+  it('starts a fight behind a line that ends its beat as the box closes, as ever', () => {
+    const fights: unknown[] = [];
+    Object.assign(harness.scene as object, {
+      transitionToBattle: (encounter: unknown) => fights.push(encounter),
+      prizeMoneyFor: () => 0,
+      prizePaidBefore: () => 0,
+    });
+    harness.scene.tryStartHunterBattle();
+    harness.scene.advanceCutscene(CATCH_ALERT_MS + CATCH_SETTLE_MS);
+    harness.dialogBox.visible = false;
+    harness.scene.handleRunResolutionComplete();
+    expect(fights).toHaveLength(1);
   });
 
   it('runs itself out even if every frame is a long one', () => {

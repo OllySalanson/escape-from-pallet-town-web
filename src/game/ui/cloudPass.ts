@@ -20,6 +20,12 @@ import { inkAtHour } from '../base/pitClock';
  * frame the cloud clears off it - the cloud is its fade in, so it does not
  * fade up from black under it as well - and the first look down the pit
  * (`base/hallOpening.ts`) waits for it to have cleared (`cloudPassUp`).
+ * CONTINUE on a raid in flight goes on from the harbour, before it draws,
+ * into the raid or the fight it was taken up at (`run/raidResume.ts`), so
+ * `WorldScene` and `BattleScene` say they have landed too: neither did, and a
+ * fight taken up on CONTINUE stood under the cloud, a plain blue screen, for
+ * the whole of `LONGEST_MS` (playtest, 10 Dec 2026). Any other scene the pass
+ * can end on must say so as well.
  *
  * Two layers of one sheet, the nearer flipped and see-through, each moved in
  * whole game pixels (`steps()`), so the pixels stay on the screen's own grid.

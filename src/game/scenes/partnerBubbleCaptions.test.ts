@@ -57,6 +57,7 @@ function standInScene(): Phaser.Scene {
     setOrigin: () => label,
     setDepth: () => label,
     setColor: () => label,
+    setScale: () => label,
     setVisible: (visible: boolean) => {
       label.visible = visible;
       return label;

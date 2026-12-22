@@ -102,7 +102,11 @@ describe('the teaching screen', () => {
     const markup = teachBody(view(null));
     expect(markup).not.toContain('is-selected');
     expect(markup).toMatch(/data-teach aria-disabled="true"/);
-    expect(markup).toContain('Who should learn AERIAL ACE?');
+    // FireRed's question, which choosing a card fills in; the cards already ask
+    // who learns it and count who can, and the help line says nothing happens yet.
+    expect(markup).toContain('Teach AERIAL ACE to a Pokémon?');
+    expect(markup).not.toContain('Who should learn');
+    expect(markup).not.toContain('can learn it. Choose one above');
   });
 
   it('marks the chosen card and asks, naming who and what', () => {
@@ -169,6 +173,8 @@ describe('the disc row and the moment a disc is read', () => {
     const body = teachMomentBody({ item: AERIAL_ACE, machine: machineOf(AERIAL_ACE), pokemon });
     expect(body).toContain('CHARMANDER learned AERIAL ACE!');
     expect(body).toContain('The TM is used up.');
+    // The swing at the post is the picture; the words do not tell it again.
+    expect(body).not.toMatch(/practice swing|for good/);
     expect(body).toContain('data-moment-done');
     const hm = teachMomentBody({ item: ROCK_SMASH, machine: machineOf(ROCK_SMASH), pokemon });
     expect(hm).toContain("The HM isn't used up.");

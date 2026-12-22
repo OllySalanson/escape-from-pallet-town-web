@@ -17,7 +17,16 @@ import type { StepCosts } from './mapStructure';
  * grass priced at `GRASS_STEP_COST` plain steps: a road a few steps longer
  * beats wading, and where the grass is the only way through, through it goes.
  * The shimmering patch is priced at `SHIMMER_STEP_COST`, so the compass never
- * leads onto it: it is gone for, never trodden on (`shimmer.ts`).
+ * leads onto it: it is gone for, never trodden on (`shimmer.ts`). So is the
+ * ground a guard still standing above a fresh team's level holds, its tile and
+ * its reach (`guards.ts`, `outlevelsAFreshTeam` in `standingBoard.ts`): the
+ * compass leads round such a guard wherever there is a way round, and through
+ * only where there is none (`WorldScene.routeCosts`; the mid-game look, 10 Dec
+ * 2026, where it led a mission's team into a level 11 ONIX and under a level 9
+ * DODUO it could have gone round). A gentle guard at or below that level - the
+ * WEEDLE at HIVE ROW, the MEOWTH at MEOWTH'S HOARD - is priced as its ground
+ * is: it teaches the rule with a fight every starter wins, so the road may
+ * pass it.
  *
  * Only the needle's way is priced. How far a thing is - the gym's door being
  * near, which piece of money is still ahead - is still counted in steps
@@ -27,13 +36,14 @@ import type { StepCosts } from './mapStructure';
 /** What stepping onto tall grass costs the compass's walk, in plain steps. */
 export const GRASS_STEP_COST = 3;
 
-/** What stepping onto the shimmering patch costs it: never worth it while there is any other way. */
+/** What stepping onto the shimmering patch, or the ground of a standing guard above a fresh team's level, costs it: never worth it while there is any other way. */
 export const SHIMMER_STEP_COST = 40;
 
 /**
  * The price of every tile of a map for the compass's walk: plain ground 1,
  * tall grass `GRASS_STEP_COST`, and each tile of `avoid` (the shimmering
- * patch) `SHIMMER_STEP_COST`.
+ * patch, and the tile and reach of every standing guard above a fresh team's
+ * level) `SHIMMER_STEP_COST`.
  */
 export function compassStepCosts(
   tallGrass: readonly (readonly boolean[])[],

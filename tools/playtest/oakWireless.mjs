@@ -8,7 +8,7 @@
 //        [--window=1280x800] [--phone=portrait|landscape|small] [--at=3,40]
 //        [deploy options: --raids=N --errands=a,b --level=N ...]
 //
-// `--hunter=N` brings the pack out and puts the nearest hunter N tiles off and
+// `--hunter=N` brings the pack out and puts the nearest hunter N steps' walk off and
 // after the player before the set comes up (`--met` for one who has caught them
 // before, `--mast` for a base with Brock's radio mast), and stops once every key
 // is photographed: put away, the set would hand the player to the hunter.
@@ -27,6 +27,12 @@
 // those in turn, facing it, and calls: the set must open on that thing with
 // Oak's one line about it ("That bike takes you home. Hop on when you're
 // ready."). A kind the map has none of this raid is skipped and said so.
+//
+// `--stand=x,y` stands the player on that tile before the first call, and
+// `--ride-called` opens the guided mission's ride as its thing being found
+// does, so the set's way home is that ride: `--stand=74,141 --ride-called` on
+// a new save's first raid is the spot where the walk to WESTWARD ROAD's bike
+// sets off south and the bike lies south-west (`docs/screens/raid-guidance/`).
 //
 // `--live` plays it on a plain URL at real speed, with nothing stepped: the
 // one pass a change is owed before it is called done.
@@ -106,6 +112,17 @@ try {
     await (phone ? padTap('.tp-ok') : press('Space'));
     await wait(250);
   }
+  const stand = option('stand');
+  if (stand || args.includes('--ride-called')) {
+    const [x, y] = (stand ?? '').split(',').map(Number);
+    await page.evaluate(`(() => { const w = ${world};
+      if (${args.includes('--ride-called')} && w.runSession) { w.runSession.missionRideCalled = true; w.refreshExtractionMarkers(); }
+      if (${stand ? 'true' : 'false'}) { const off = w.player.y - w.currentTile.y * 16; w.currentTile = { x: ${x || 0}, y: ${y || 0} }; w.targetTile = null;
+        w.setPlayerPosition(${x || 0} * 16, ${y || 0} * 16 + off); w.configureCamera(); w.cameras.main.centerOn(w.player.x, w.player.y); }
+    })()`);
+    await wait(1500);
+    console.log(`stood at ${stand ?? 'the landing'}: the needle points ${await page.evaluate(`${world}.describeForTest().raid?.way?.needle ?? null`)} (of 16, 0 north)`);
+  }
   const callOak = async () => {
     if (phone) {
       await padTap('[data-key="KeyO"]');
@@ -173,10 +190,29 @@ try {
         const w = ${world}; const pack = w.runSession.hunterPacks.get(w.currentMap.id); const here = w.currentTile;
         const far = (h) => Math.abs(h.position.x - here.x) + Math.abs(h.position.y - here.y);
         const h = [...pack.hunters].filter((each) => each.rivalId !== 'giovanni').sort((a, b) => far(a) - far(b))[0];
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1], [0, 1]]) {
-          const t = { x: here.x + dx * ${hunterAt}, y: here.y + dy * ${hunterAt} };
-          if (w.isBlocked(t)) continue;
-          Object.assign(h, { mode: 'chase', position: t, next: null, lastSeen: { ...here } });
+        // N steps' walk off, as the set counts them: ten tiles east across a wall
+        // was a fifteen-step walk. A tile in a straight line first, so the pack's
+        // own measure, which is the line until its hunter has walked, agrees.
+        const walked = new Map([[here.x + ',' + here.y, 0]]);
+        let ring = [here];
+        for (let step = 1; step <= ${hunterAt} && ring.length > 0; step += 1) {
+          const next = [];
+          for (const at of ring) {
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1], [0, 1]]) {
+              const t = { x: at.x + dx, y: at.y + dy };
+              if (walked.has(t.x + ',' + t.y) || w.isBlocked(t)) continue;
+              walked.set(t.x + ',' + t.y, step);
+              next.push(t);
+            }
+          }
+          ring = next;
+        }
+        const line = (t) => Math.abs(t.x - here.x) + Math.abs(t.y - here.y);
+        const straight = (t) => t.x === here.x || t.y === here.y;
+        const ends = ring.sort((a, b) => line(b) - line(a) || Number(straight(b)) - Number(straight(a)));
+        for (const t of ends) {
+          // Its gap is the route it was walking, which is not this one: kept, a hunter stood 15 tiles off was RUN! close.
+          Object.assign(h, { mode: 'chase', position: t, next: null, gap: null, lastSeen: { ...here } });
           const key = 'escape-from-pallet-town.save.v1'; const save = JSON.parse(localStorage.getItem(key));
           if (${args.includes('--met')}) save.raidProgress.huntersMet = [h.rivalId];
           // The mast is the raid's own: what was built when it deployed.
@@ -187,7 +223,7 @@ try {
         return null;
       })()`);
       if (!after) throw new Error('no open tile to stand the hunter on');
-      console.log(`${after} is ${hunterAt} tiles off and after the player`);
+      console.log(`${after} is ${hunterAt} steps' walk off and after the player`);
     }
     await page.screenshot(`${out}/t${at}-before.png`);
     await callOak();

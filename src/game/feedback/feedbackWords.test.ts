@@ -29,8 +29,11 @@ describe("the feedback panel's words", () => {
     }
   });
 
-  it('keeps the tab one plain word, so nobody has to guess what it is', () => {
-    expect(words.FEEDBACK_TAB_LABEL.toUpperCase()).toBe('FEEDBACK');
+  it("asks for feedback on the tab in the captain's words, and names the panel Feedback", () => {
+    // The captain, 10 Dec 2026: "instead of the label saying feedback, it should say \"feedback plz\"".
+    expect(words.FEEDBACK_TAB_LABEL).toBe('feedback plz');
+    // The tab only: the panel's title bar and the SETTINGS row keep the one name.
+    expect(words.PANEL_TITLE).toBe('Feedback');
   });
 
   it('never names the tools behind the game, and never types an em dash', () => {

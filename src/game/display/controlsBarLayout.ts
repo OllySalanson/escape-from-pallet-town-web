@@ -1,4 +1,4 @@
-import { BASE_STAGE_HEIGHT, computeStage, phonePixelZoom, BASE_STAGE_WIDTH } from './stage';
+import { BASE_STAGE_HEIGHT, computeStage, phonePixelZoom, pixelRatio, BASE_STAGE_WIDTH } from './stage';
 
 /**
  * Where the controls bar stands (`ui/controlsBar.ts`): the keys, the team and
@@ -47,9 +47,23 @@ export interface BarPlacement {
   readonly gameViewportHeight: number;
 }
 
-/** The bar's own pixel for a game drawn at `zoom`: a step smaller, and never less than one. */
-export function barUnit(zoom: number): number {
-  return Math.max(1, zoom - 1);
+/**
+ * The bar's own pixel for a game drawn at `zoom`: a step smaller, and never less
+ * than one. On a screen whose ratio is not whole the game is drawn in whole
+ * device pixels (`fractionalRatioZoom` in stage.ts), and the step is one of
+ * those: at 125%, two where the game takes three, not 2.5 of them.
+ */
+export function barUnit(zoom: number, devicePixelRatio = 1): number {
+  const ratio = pixelRatio(devicePixelRatio);
+  if (Number.isInteger(ratio)) {
+    return Math.max(1, zoom - 1);
+  }
+  return Math.max(Math.ceil(ratio - 1e-9), Math.round(zoom * ratio) - 1) / ratio;
+}
+
+/** The most whole device pixels at or under `cssPixels`, in CSS pixels; `cssPixels` itself where every CSS pixel is whole device pixels. */
+function wholeOnScreen(cssPixels: number, ratio: number): number {
+  return Number.isInteger(ratio) ? Math.floor(cssPixels) : Math.floor(cssPixels * ratio + 1e-9) / ratio;
 }
 
 export function controlsBarPlacement(viewportWidth: number, viewportHeight: number, devicePixelRatio = 1): BarPlacement | null {
@@ -61,13 +75,18 @@ export function controlsBarPlacement(viewportWidth: number, viewportHeight: numb
   if (whole.zoom < 2) {
     return null;
   }
-  const unit = barUnit(whole.zoom);
+  const ratio = pixelRatio(devicePixelRatio);
+  const unit = barUnit(whole.zoom, ratio);
   const below = Math.floor(viewportHeight) - BAR_HEIGHT * unit - BAR_MARGIN;
   if (below >= BASE_STAGE_HEIGHT * whole.zoom && computeStage(viewportWidth, below, devicePixelRatio).zoom === whole.zoom) {
     return { side: 'below', unit, gameViewportHeight: below };
   }
   const beside = (Math.floor(viewportWidth) - whole.width * whole.zoom) / 2 - BAR_MARGIN * 2;
-  const columnUnit = Math.min(unit, Math.floor(beside / BAR_COLUMN_WIDTH), Math.floor(Math.floor(viewportHeight) / BAR_COLUMN_MIN_HEIGHT));
+  const columnUnit = Math.min(
+    unit,
+    wholeOnScreen(beside / BAR_COLUMN_WIDTH, ratio),
+    wholeOnScreen(Math.floor(viewportHeight) / BAR_COLUMN_MIN_HEIGHT, ratio),
+  );
   if (columnUnit >= 2) {
     return { side: 'left', unit: columnUnit, gameViewportHeight: Math.floor(viewportHeight) };
   }

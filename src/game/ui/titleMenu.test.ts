@@ -7,6 +7,7 @@ import {
   moveTitleChoiceAcross,
   needsEraseConfirmation,
   playtestMenu,
+  RESTART_NOTICE,
   sandboxMenu,
   SANDBOX_QUESTION,
   saveDetail,
@@ -49,12 +50,32 @@ describe('the title menu', () => {
     expect(saveDetail({ kind: 'game', pokemon: 1, badges: 0, raids: 0 })).toBe('1 POKÉMON · 0 BADGES');
   });
 
+  it('names the mission in hand in place of the badges, while there is one', () => {
+    expect(saveDetail({ kind: 'game', pokemon: 2, badges: 0, raids: 4, mission: 3 })).toBe('2 POKÉMON · MISSION 3');
+    expect(saveDetail({ kind: 'game', pokemon: 6, badges: 1, raids: 30, mission: 14 })).toBe('6 POKÉMON · MISSION 14');
+    expect(saveDetail({ kind: 'game', pokemon: 6, badges: 1, raids: 40 })).toBe('6 POKÉMON · 1 BADGE');
+  });
+
   it('names a save it cannot read rather than calling it empty', () => {
     const menu = titleMenu(BROKEN);
 
     expect(menu.choices[0]).toMatchObject({ enabled: false, detail: 'SAVE UNREADABLE' });
     expect(menu.choices[1].detail).toBe('REPLACES THE SAVE');
     expect(needsEraseConfirmation(BROKEN)).toBe(true);
+  });
+
+  it('has Oak say over NEW GAME that the game started over, while the reset owes the player word of it', () => {
+    const menu = titleMenu(NONE, true);
+
+    expect(menu.notice).toBe(RESTART_NOTICE);
+    expect(menu.notice).toMatch(/^OAK: /);
+    // News, not a question: the keys line and the choices are a first visit's.
+    expect(menu.question).toBeUndefined();
+    expect(menu.choices).toEqual(titleMenu(NONE).choices);
+    expect(titleHint(menu, menu.initial)).toBe(titleHint(titleMenu(NONE), 'new'));
+    // Nothing to say once there is a game again, nor to a device never reset.
+    expect(titleMenu(GAME, true).notice).toBeUndefined();
+    expect(titleMenu(NONE).notice).toBeUndefined();
   });
 
   it('asks before erasing, and only when there is something to erase', () => {
@@ -161,7 +182,7 @@ describe('the title menu layout', () => {
     const height = stageHeight - CHASE_LANE;
     const menus = [
       titleMenu(NONE),
-      titleMenu(GAME),
+      titleMenu(NONE, true),
       titleMenu(GAME),
       titleMenu(BROKEN),
       eraseMenu(),

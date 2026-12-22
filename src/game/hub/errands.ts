@@ -11,6 +11,7 @@ import type { CharacterDesignId } from '../world/characterDesigns';
 import { districtsForMap, type MapDistrict } from '../world/districts';
 import { openedDoors } from '../world/gates';
 import { findName, type WorldLoot } from '../world/loot';
+import type { LootHolder } from '../world/heldThings';
 import { withArticle } from '../ui/article';
 import { quarterOfPlace, type ValeQuarter } from '../world/valeQuarters';
 import { worldMapName, type BuiltInMapId } from '../worldMap';
@@ -171,6 +172,15 @@ interface ErrandCommon {
    */
   readonly keptIn?: { readonly landmark: string; readonly keepsakes: readonly ItemId[] };
   /**
+   * Somebody has hold of it: the giver said who, and there he is, standing on
+   * it in its place, and it is had from him by beating him
+   * (`world/heldThings.ts`). THE BATTLE ARENA's RECEPTIONIST said a sore loser
+   * was hiding at THE GREY STONES with the CHAMPION BELT, and the belt lay
+   * there on the ground with nobody near it (the missions phone test, 10 Dec
+   * 2026).
+   */
+  readonly heldBy?: LootHolder;
+  /**
    * Oak's word as the raid out for it lands, while it is the raid's guided
    * mission (`base/bankMissions.ts` `guidedMission`). A raid with a job, or a
    * new save's first, is told what those are instead.
@@ -183,7 +193,7 @@ interface ErrandCommon {
    * whole rim is over it and the rail keeps its shape. THE BOLTHOLE KEY's raid
    * landed at Millbrook again, on the square raid 1 had, and its ride came to
    * WESTWARD ROAD, 86 steps back past the landing: THE CROSSING has no way out
-   * of its own (first-session critic, 7 Dec 2026). From the Stepping Stones the
+   * of its own (first-session critic, 7 Dec 2026). From THE HERON HIDE the
    * raid runs one way west - the hoard, BRIDGE ROAD, Millbrook - to the ride.
    * With none, the map's ways in as ever.
    */
@@ -288,7 +298,10 @@ export const ERRANDS: readonly Errand[] = [
     // His thing as the giver names their own ("my PARCEL", `errandThingSaid`):
     // "My Mart parcel's" named a shop in neither case the game writes one in,
     // beside the ribbon's OAK'S PARCEL (the AI-stank hunt, 7 Dec 2026).
-    asks: ["Wait! My PARCEL's lost on HIGH MOOR."],
+    // Said as the player walks up to him at his lab's cloud, not called after
+    // them off THE BOLTHOLE's doorstep: its "Wait!" went with the calling (the
+    // captain's homecoming, 10 Dec 2026).
+    asks: ["My PARCEL's lost on HIGH MOOR."],
     // The first line is FireRed's own, when the parcel is delivered ("Ah! This
     // is the custom POKé BALL I ordered! Thank you!"), in eight words. It was
     // "Ah! It’s the custom Poké Ball! I had it on order. Thank you!", its
@@ -511,20 +524,33 @@ export const ERRANDS: readonly Errand[] = [
     keptIn: {
       landmark: 'Meowth’s Hoard',
       // The small pieces from the empty house, each a square or two, so any
-      // one rides home beside the key in the smallest pack.
-      keepsakes: ['ball-cushion', 'pika-cushion', 'fire-cushion', 'water-cushion', 'tropical-plant', 'pretty-flowers'],
+      // one rides home beside the key in the smallest pack. Never the BALL
+      // CUSHION: that is the POLICEMAN's, off the step (`reward`), and the
+      // partner's bed. Rolled here too, a raid home with it held two of them,
+      // and the house's one reward came out of the hoard first (first-session
+      // critic, round 3, 9 Dec 2026).
+      keepsakes: ['pika-cushion', 'fire-cushion', 'water-cushion', 'tropical-plant', 'pretty-flowers'],
     },
-    // Said at the Stepping Stones (`landsAt`), already over the bridge and in.
+    // Said at THE HERON HIDE (`landsAt`), already over the bridge and in.
     // One box, the thing and the way to it: the landing's card says THE
     // CROSSING, and "The cloud's off THE CROSSING!" said it again before the
     // compass did (the AI-stank hunt, 7 Dec 2026). The hoard is out of sight
     // from the stones, so the compass is named.
     landing: ["OAK: The key's with MEOWTH. Follow the compass!"],
     landsAt: 'greystone-vale-stepping-stones',
-    asks: ["A MEOWTH's been robbing THE BOLTHOLE!", 'It took the key to THE CROSSING.'],
+    // Where the thief is, and that it has the key: "It took the key to THE
+    // CROSSING.", just after the pit's "THE CROSSING IS OPEN", was read by two
+    // of five first-hour players as the key *of* THE CROSSING (the usability
+    // re-test, 15 Dec 2026). Eight words with his name, as every first-hour box is.
+    asks: ["A MEOWTH's been robbing THE BOLTHOLE!", "It's in THE CROSSING with the key."],
     // Oak has just said "The BOLTHOLE KEY!" and goes on to "In you go - it's
     // yours!": the POLICEMAN said all three first (the first-missions hunt, 6 Dec 2026).
-    thanks: ['Well I never - you found it!', 'And somebody left this on your step.'],
+    // The key is handed over and still turns in the door a moment later, so his
+    // second line says whose the house is and where the cushion was: "Keep it -
+    // and this, off the step." was read by three of five first-hour players as
+    // keeping the key they had just handed him ("Keep what? I just gave it to
+    // you.", the usability test, 12 Dec 2026).
+    thanks: ['Well I never - you found it!', 'Your house! This was on its step.'],
     // The last line is where the key will be: said only once the bag where the
     // player fell is past (`LOST_THING_WAITS_LINE`), so the first says nothing of it.
     lost: ["Lost the key? Well, I've seen worse on this beat.", 'That MEOWTH will have it back in its hoard in THE CROSSING.'],
@@ -686,6 +712,20 @@ export const ERRANDS: readonly Errand[] = [
     // all the way up to THE / GREY STONES!", the name broken over the box's
     // two rows (the AI-stank hunt, 7 Dec 2026).
     asks: ['A sore loser ran off with our CHAMPION BELT!', "He's hiding at THE GREY STONES!"],
+    // And he is: a spoilt boy who lost the final, with the one MANKEY that
+    // lost it for him. Measured against the team a ladder player took to
+    // this, the twelfth mission (BULBASAUR 6, PIDGEY 3, EEVEE 6, the missions
+    // phone test's save): at 8 it wins 99 fights in 100 for about two
+    // Potions; at 9 it lost one in eight with BULBASAUR hurt going in. Each
+    // starter alone at the toll band's 8 wins 96-98% (`heldThings.test.ts`).
+    heldBy: {
+      name: 'SORE LOSER RUFUS',
+      look: 'rich-boy',
+      party: [['mankey', 8]],
+      says: "This belt's MINE! The ref blinked, so that final doesn't count!",
+      beaten: "That one doesn't count either!",
+      handsOver: 'Fine! Take the dumb belt. It pinches anyway.',
+    },
     thanks: ['Back on its hook, where it belongs!', 'Take this FOCUS BAND. It keeps a fighter on their feet.'],
     lost: ['You had the belt, and lost it? That stings.', "That sore loser's back up at THE GREY STONES."],
     reward: {
@@ -749,6 +789,8 @@ export interface ErrandRecord {
   readonly found: number;
   /** How many of those the giver has already said something about. */
   readonly lossesHeard: number;
+  /** Whether its keeper has said what they want, to the end of it: until they have, Oak still has somebody to take the player to (`base/comingBack.ts`). */
+  readonly told?: true;
 }
 
 export function getErrand(id: string): Errand | undefined {
@@ -854,10 +896,18 @@ export function errandThing(errand: Errand): string {
  * label stuck to the line, beside "our CHAMPION BELT" in the giver's own.
  */
 export function thingHandedOver(errand: Errand): string {
-  const name = errandThing(errand);
-  const owner = /^(\S+)'s /.exec(name)?.[1]?.toLowerCase();
-  const giversOwn = owner !== undefined && errand.name.toLowerCase().split(/\s+/).includes(owner);
-  return `${giversOwn ? '' : 'the '}${name.toUpperCase()}`;
+  return `${isTheGiversOwn(errand) ? '' : 'the '}${errandThing(errand).toUpperCase()}`;
+}
+
+/**
+ * Whether the thing's name already says whose it is, and it is the giver's:
+ * BROCK'S CRATE, to Brock. Such a name takes no "the" in any line - "You found
+ * the BROCK'S CRATE!" read as a mistake (the first session's look, 9 Dec
+ * 2026) - while the SHIP'S BELL, a dock worker's errand, keeps it.
+ */
+export function isTheGiversOwn(errand: Errand): boolean {
+  const owner = /^(\S+)'s /.exec(errandThing(errand))?.[1]?.toLowerCase();
+  return owner !== undefined && errand.name.toLowerCase().split(/\s+/).includes(owner);
 }
 
 /**
@@ -1192,6 +1242,7 @@ export function errandLoot(errand: Errand): WorldLoot {
     chance: 1,
     district: errandDistrict(errand)?.id ?? errand.place,
     ...(errand.keptIn ? { keptIn: errand.keptIn } : {}),
+    ...(errand.heldBy ? { heldBy: errand.heldBy } : {}),
   };
 }
 
@@ -1199,6 +1250,11 @@ export function errandLoot(errand: Errand): WorldLoot {
 export function withErrandAsked(records: readonly ErrandRecord[] | undefined, id: string): readonly ErrandRecord[] {
   const list = records ?? [];
   return errandRecord(list, id) ? list : [...list, { id, status: 'started', found: 0, lossesHeard: 0 }];
+}
+
+/** Records that an errand's keeper has said what they want. Only an errand in hand has been. */
+export function withErrandTold(records: readonly ErrandRecord[] | undefined, id: string): readonly ErrandRecord[] {
+  return (records ?? []).map((record) => (record.id === id && record.status === 'started' ? { ...record, told: true as const } : record));
 }
 
 /** Records an errand's thing as picked up in a raid. Only an errand in hand counts. */
@@ -1240,7 +1296,7 @@ export function clampErrandRecords(value: unknown): readonly ErrandRecord[] {
     if (typeof entry !== 'object' || entry === null) {
       continue;
     }
-    const { id, status, found, lossesHeard } = entry as Record<string, unknown>;
+    const { id, status, found, lossesHeard, told } = entry as Record<string, unknown>;
     if (typeof id !== 'string' || !getErrand(id) || seen.has(id)) {
       continue;
     }
@@ -1249,7 +1305,7 @@ export function clampErrandRecords(value: unknown): readonly ErrandRecord[] {
     }
     seen.add(id);
     const times = count(found);
-    records.push({ id, status, found: times, lossesHeard: Math.min(times, count(lossesHeard)) });
+    records.push({ id, status, found: times, lossesHeard: Math.min(times, count(lossesHeard)), ...(told === true ? { told: true as const } : {}) });
   }
   return records;
 }

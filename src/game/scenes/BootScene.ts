@@ -63,6 +63,7 @@ import {
 } from '../world/bicycle';
 
 import { WEARABLES_ASSET_PATH, WEARABLES_TEXTURE } from '../look/lookTexture';
+import { ARENA_STILL_TEXTURES, arenaStillPath } from '../base/arenaStillArt';
 
 const DIRECTIONS: readonly Direction[] = ['down', 'left', 'up', 'right'];
 
@@ -119,6 +120,12 @@ export class BootScene extends Phaser.Scene {
       frameWidth: RAID_ARENA_CROWD_SHEET.frameWidth,
       frameHeight: RAID_ARENA_CROWD_SHEET.frameHeight,
     });
+    // THE RAID ARENA's stands, and its pit's podium and rings of steps: the
+    // same for every save, so painted once by a script rather than by the hall
+    // as the player walks in (`base/arenaStillArt.ts`).
+    for (const texture of ARENA_STILL_TEXTURES) {
+      art.image(texture, arenaStillPath(texture));
+    }
     art.image(PUNT_TEXTURE, PUNT_PATH);
     // The rides that stand on a raid's ways out (`world/exitVehicles.ts`): the
     // boat, the bicycle and the minecart on one strip, and Pidgeot on its own.

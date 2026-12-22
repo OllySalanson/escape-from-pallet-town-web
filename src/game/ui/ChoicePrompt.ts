@@ -3,6 +3,9 @@ import { LARGE_CURSOR_HEIGHT, LARGE_CURSOR_WIDTH, drawFramedWindow, drawPopupCur
 import { GAME_FONT } from './gameFont';
 import { DIALOG_FONT_SIZE } from './screenType';
 import { FRAME_DEPTH, UI } from './uiPalette';
+import { touchPlay } from '../input/touchPlay';
+import { keepingNamesWhole, withNamesWhole, withoutWidow } from './dialogBoxes';
+import { canvasDips, dipCanvas } from './canvasDip';
 
 /**
  * A decision the player has to take before something irreversible happens.
@@ -61,13 +64,43 @@ export interface ChoicePromptOptions {
 
 const DEFAULT_PADDING = 10;
 const LINE_HEIGHT = 20;
-/** One answer's row: tall enough to be a finger's target at the zoom a phone gets. */
+/** One answer's row, as FireRed spaces its YES/NO. */
 const ANSWER_ROW = 16;
+/**
+ * One answer's row while the pad is up: a fingertip tall. At FireRed's 16 the
+ * rows were 16 CSS pixels on a phone, touching, and a tap answers at once, so
+ * a finger a few pixels off its aim answered the other way - Joy's YES that
+ * takes a minute off the next raid, a trainer's challenge that starts a fight
+ * (the phone hunt, 9 Dec 2026). The box and its words stay FireRed's.
+ */
+export const TOUCH_ANSWER_ROW = 24;
 /** Paper either side of the answers, inside the frame. */
 const ANSWER_INSET = 4;
 /** The cursor's column, left of the words: the cursor, its shadow and two pixels of paper. */
 const CURSOR_COLUMN = LARGE_CURSOR_WIDTH + 3;
 const ANSWER_COLUMN_GAP = 8;
+
+/**
+ * The last answer a prompt in a scene was given, numbered from 1 across the
+ * page's life, for test mode's `describe()` (`dev/testEvents.ts`).
+ */
+export interface PromptAnswer {
+  readonly n: number;
+  readonly label: string;
+  readonly options: readonly string[];
+}
+
+const answers = new WeakMap<Phaser.Scene, PromptAnswer>();
+
+/**
+ * What a scene's last question was answered with, as it was confirmed. The log
+ * read the answer off the cursor it last saw instead, and a tap moves the
+ * cursor and confirms in one frame: a tap on NOT NOW was written down as YES,
+ * where the cursor had stood the frame before (the phone hunt, 9 Dec 2026).
+ */
+export function lastPromptAnswer(scene: Phaser.Scene): PromptAnswer | null {
+  return answers.get(scene) ?? null;
+}
 
 export class ChoicePrompt extends Phaser.GameObjects.Container {
   private readonly optionTexts: Phaser.GameObjects.Text[];
@@ -77,13 +110,24 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
   /** Each answer's row in the container's space, so the lit row and the cursor are drawn where it is. */
   private readonly rows: { x: number; y: number; width: number }[];
   private selectedIndex: number;
+  /** The scene asking, whose last answer this is (`lastPromptAnswer`). */
+  private readonly askedIn: Phaser.Scene;
   private readonly answerBounds: { x: number; y: number; width: number; height: number };
   /** The question's paper, or null when nothing is asked on it and the answers stand alone. */
   private readonly boxBounds: { width: number; height: number } | null;
+  /** How tall each answer's row is: FireRed's, or a fingertip while the pad is up. */
+  private readonly answerRow: number;
+  /** The answers' window: what is left standing for a beat, dipped, once one is given. */
+  private readonly answerFrame: Phaser.GameObjects.Graphics;
+  /** True while an answer is being given, when the caller takes the question down. */
+  private answering = false;
 
   public constructor(scene: Phaser.Scene, options: ChoicePromptOptions) {
     super(scene, options.x, options.y);
+    this.askedIn = scene;
     const padding = options.padding ?? DEFAULT_PADDING;
+    const answerRow = touchPlay() ? TOUCH_ANSWER_ROW : ANSWER_ROW;
+    this.answerRow = answerRow;
     this.onChoose = options.onChoose;
     this.questionLines = options.picture && options.lines.length === 0 ? [options.picture.says] : options.lines;
     this.selectedIndex = options.selected ?? 0;
@@ -100,14 +144,20 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
       // One text, its lines broken where they were written and wrapped by the
       // box: drawn a line apiece at a pitch of their own, a question of two lines
       // stood further apart than the dialogue box's two rows did.
-      this.add(
-        scene.add.text(padding, padding, options.lines.join('\n'), {
-          fontFamily: GAME_FONT,
-          fontSize: DIALOG_FONT_SIZE,
-          color: UI.ink.css,
-          wordWrap: { width: options.width - padding * 2 },
-        }),
-      );
+      const question = scene.add.text(padding, padding, '', {
+        fontFamily: GAME_FONT,
+        fontSize: DIALOG_FONT_SIZE,
+        color: UI.ink.css,
+        wordWrap: { width: options.width - padding * 2 },
+      });
+      // Each line set as the dialogue box sets its own (`dialogBoxes.ts`): never
+      // ending on a word alone, and never broken inside a name. Joy's "Shall I
+      // heal CHARMANDER? It takes 0:35 off your next / raid." left its last word
+      // under a full row (the first session's look, 9 Dec 2026).
+      const wrap = (words: string): readonly string[] => question.getWrappedText(words);
+      const kept = keepingNamesWhole(wrap);
+      question.setText(options.lines.map((line) => withNamesWhole(withoutWidow(line, kept), wrap)).join('\n'));
+      this.add(question);
     }
 
     if (options.picture) {
@@ -125,7 +175,7 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     const columnWidth = CURSOR_COLUMN + Math.max(0, ...this.optionTexts.map((text) => Math.ceil(text.width ?? 0))) + 2;
     const innerWidth = columns * columnWidth + (columns - 1) * ANSWER_COLUMN_GAP;
     const windowWidth = Math.min(options.width, innerWidth + (FRAME_DEPTH + ANSWER_INSET) * 2);
-    const windowHeight = answerRows * ANSWER_ROW + (FRAME_DEPTH + ANSWER_INSET / 2) * 2;
+    const windowHeight = answerRows * answerRow + (FRAME_DEPTH + ANSWER_INSET / 2) * 2;
     const windowX = options.width - windowWidth;
     // One pixel down, so the two windows share one frame line rather than
     // stacking two lines and two rims between their papers. A question seated at
@@ -139,6 +189,7 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     const answerFrame = scene.add.graphics();
     drawFramedWindow(answerFrame, { x: windowX, y: windowY, width: windowWidth, height: windowHeight });
     this.add(answerFrame);
+    this.answerFrame = answerFrame;
     this.marks = scene.add.graphics();
     this.add(this.marks);
 
@@ -147,17 +198,17 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     const rowWidth = columns === 1 ? windowWidth - (FRAME_DEPTH + ANSWER_INSET / 2) * 2 : columnWidth + ANSWER_INSET;
     this.rows = this.optionTexts.map((_, index) => ({
       x: left + (index % columns) * (columnWidth + ANSWER_COLUMN_GAP),
-      y: top + Math.floor(index / columns) * ANSWER_ROW,
+      y: top + Math.floor(index / columns) * answerRow,
       width: rowWidth,
     }));
     this.optionTexts.forEach((text, index) => {
       const row = this.rows[index];
-      text.setPosition(row.x + ANSWER_INSET / 2 + CURSOR_COLUMN, row.y + Math.floor((ANSWER_ROW - LINE_HEIGHT) / 2) + 2);
+      text.setPosition(row.x + ANSWER_INSET / 2 + CURSOR_COLUMN, row.y + Math.floor((answerRow - LINE_HEIGHT) / 2) + 2);
       // The whole row answers a press, not just the letters: a finger is wider
       // than a word. On the answer itself, because a pointer is tested against
       // an object's own scroll factor, and an answer left at the default was only
       // where it is drawn on a screen whose camera had not scrolled.
-      const hit = new Phaser.Geom.Rectangle(row.x - text.x, row.y - text.y, row.width, ANSWER_ROW);
+      const hit = new Phaser.Geom.Rectangle(row.x - text.x, row.y - text.y, row.width, answerRow);
       text
         .setScrollFactor(0)
         .setInteractive({ hitArea: hit, hitAreaCallback: (area: Phaser.Geom.Rectangle, x: number, y: number) => Phaser.Geom.Rectangle.Contains(area, x, y), useHandCursor: true })
@@ -200,7 +251,33 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
   }
 
   public confirm(): void {
+    const options = this.optionLabels;
+    answers.set(this.askedIn, { n: (answers.get(this.askedIn)?.n ?? 0) + 1, label: options[this.selectedIndex] ?? '', options });
+    this.answering = true;
     this.onChoose(this.selectedIndex);
+    this.answering = false;
+  }
+
+  /**
+   * Taken down by its own answer, the question goes at once and the answers'
+   * window stays one beat, pressed in with the answer given lit
+   * (`canvasDip.ts`), under whatever is said next and dead to a press. Backed
+   * out of, or gone with its scene, all of it goes at once.
+   */
+  public override destroy(fromScene?: boolean): void {
+    if (fromScene || !this.answering || !this.scene || !canvasDips()) {
+      super.destroy(fromScene);
+      return;
+    }
+    this.answering = false;
+    const kept: readonly unknown[] = [this.answerFrame, this.marks, ...this.optionTexts];
+    for (const child of this.list) {
+      (child as unknown as Phaser.GameObjects.Components.Visible).setVisible?.(kept.includes(child));
+    }
+    this.optionTexts.forEach((text) => text.disableInteractive());
+    this.render(true);
+    this.setDepth(this.depth - 1);
+    dipCanvas(this.scene.time, [this], () => super.destroy());
   }
 
   public get selected(): number {
@@ -250,13 +327,17 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
   /**
    * The cursor stands in its column beside the answer it is on, and that is
    * the whole of the mark: FireRed's YES/NO lights no row and greys no answer,
-   * and an answer in soft ink read as one that could not be chosen.
+   * and an answer in soft ink read as one that could not be chosen. The one
+   * moment a row is lit is as it is `given`.
    */
-  private render(): void {
+  private render(given = false): void {
     this.marks.clear();
     const row = this.rows[this.selectedIndex];
     if (row) {
-      drawPopupCursor(this.marks, row.x + ANSWER_INSET / 2, row.y + Math.floor((ANSWER_ROW - LARGE_CURSOR_HEIGHT) / 2) + 1);
+      if (given) {
+        this.marks.fillStyle(UI.paperLit.value, 1).fillRect(row.x, row.y, row.width, this.answerRow);
+      }
+      drawPopupCursor(this.marks, row.x + ANSWER_INSET / 2, row.y + Math.floor((this.answerRow - LARGE_CURSOR_HEIGHT) / 2) + 1);
     }
   }
 }

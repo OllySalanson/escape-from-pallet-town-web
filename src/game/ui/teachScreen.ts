@@ -27,6 +27,7 @@ import type { Pokemon } from '../pokemon';
 import { conditionLine } from './condition';
 import { itemIcon } from './icons';
 import { moveFacts } from './moveChooser';
+import { RELEASE_ARMING_MS } from './spatialFocus';
 import {
   COLUMN_MEASURES,
   escapeAttribute,
@@ -163,16 +164,24 @@ function teachBar(view: TeachView): string {
   const pupil = view.chosen === null ? undefined : view.party[view.chosen];
   const able = view.party.filter((pokemon) => canChoosePupil(pupilVerdict(view.machine, pokemon))).length;
   if (!pupil) {
-    const line =
-      able === 0
-        ? view.home
-          ? `None of your Pokémon can learn ${move}. The disc stays in storage.`
-          : `Nobody in the party can learn ${move}. The disc stays in the pack.`
-        : `${able} of ${view.party.length} can learn it. Choose one above - nothing is used up until you press TEACH.`;
+    // FireRed's own question as a disc is booted up, which choosing a card
+    // fills in. "Who should learn AERIAL ACE?" over "1 of 2 can learn it.
+    // Choose one above - nothing is used up until you press TEACH." asked the
+    // cards' own WHO LEARNS AERIAL ACE? again, counted their 1 OF 2 CAN again,
+    // and said the help line's "Nothing happens until you press TEACH" before
+    // it did (the AI-stank hunt, 8 Dec 2026). Only nobody able to is news.
+    const nobody =
+      able > 0
+        ? []
+        : [
+            `<p class="px-wrap">${
+              view.home ? `None of your Pokémon can learn ${move}. The disc stays in storage.` : `Nobody in the party can learn ${move}. The disc stays in the pack.`
+            }</p>`,
+          ];
     return pixelCommitBar({
-      title: `Who should learn ${move}?`,
+      title: `Teach ${move} to a Pokémon?`,
       className: 'teach-bar',
-      lines: [`<p class="px-wrap">${line}</p>`],
+      lines: nobody,
       // The way back is the title bar's own PACK and ESC; a second one here
       // would put two buttons beside a question only a card can answer.
       actions: `<button class="px-window px-button is-primary" data-teach aria-disabled="true" data-help="Choose a Pokémon above first.">Teach ${move}</button>`,
@@ -227,8 +236,20 @@ export function learnersLine(machine: MachineDefinition, pokemon: readonly Pokem
  */
 export const TEACH_MOMENT_MS = 2000;
 
+/**
+ * How long the moment ignores keys: the ENTER that read the disc is still
+ * coming up, and the moment must be seen before it can be skipped.
+ */
+export const TEACH_MOMENT_ARMING_MS = Math.min(RELEASE_ARMING_MS, 300);
+
 /** When, inside the moment, the practice hit lands - for its sound. */
 export const TEACH_MOMENT_HIT_MS = 900;
+
+/** What the move sounds like striking the post, at `TEACH_MOMENT_HIT_MS`: as it sounds in a fight. */
+export const teachMomentHitSound = (machine: MachineDefinition): 'statusMove' | 'hitSpecial' | 'hitPhysical' => {
+  const category = machine.move.category.toLowerCase();
+  return category === 'status' ? 'statusMove' : category === 'special' ? 'hitSpecial' : 'hitPhysical';
+};
 
 export interface TeachMomentView {
   readonly item: ItemDefinition;
@@ -242,18 +263,24 @@ export interface TeachMomentView {
  * `TEACH_MOMENT_MS` and any key or click cuts it short, so it costs nobody a
  * press; under reduced motion it is the same picture standing still.
  */
-export function teachMomentBody(view: TeachMomentView): string {
+export function teachMomentBody(view: TeachMomentView, back = 'Back to the pack.'): string {
   const move = view.machine.move;
   const name = view.pokemon.name.toUpperCase();
   const type = move.type.toLowerCase();
   const stage = `<div class="teach-moment" aria-hidden="true">${pixelPortrait(view.pokemon.base.dexId, view.pokemon.name, view.pokemon.shiny)}<span class="teach-moment-track"><span class="teach-moment-hit px-type-${type}"></span></span><span class="teach-moment-target"><span class="teach-moment-spark px-type-${type}"></span></span></div>`;
-  const words = `<p class="px-wrap teach-moment-words"><strong class="px-name">${name} learned ${move.name.toUpperCase()}!</strong> ${pixelTypeBadge(move.type)} A practice swing at the post, and it's one of its moves for good. ${
+  // FireRed's line and what became of the disc, and no more: the swing at the
+  // post is the picture over it, so the words never said so again, and "it's
+  // one of its moves for good" said nothing a learned move needs saying (the
+  // AI-stank hunt, 9 Dec 2026).
+  const words = `<p class="px-wrap teach-moment-words"><strong class="px-name">${name} learned ${move.name.toUpperCase()}!</strong> ${pixelTypeBadge(move.type)} ${
     view.machine.reusable ? "The HM isn't used up." : 'The TM is used up.'
   }</p>`;
-  const done = `<div class="px-grid-bar"><button class="px-window px-chip" data-moment-done data-help="Back to the pack.">Carry on</button></div>`;
+  const done = `<div class="px-grid-bar"><button class="px-window px-chip" data-moment-done data-help="${escapeAttribute(back)}">Carry on</button></div>`;
+  // No note beside the heading: "ANY KEY SKIPS" said again what the keys line
+  // under the screen and the CARRY ON button already say (the AI-stank hunt,
+  // 8 Dec 2026).
   return `<main class="px-body teach-moment-layout">${pixelWindow(`${stage}${words}${done}`, {
     className: 'teach-moment-window px-tone-primary',
     heading: `${view.machine.number} read`,
-    note: 'Any key skips',
   })}</main>`;
 }

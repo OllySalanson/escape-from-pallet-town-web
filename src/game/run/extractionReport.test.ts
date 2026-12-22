@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BULBASAUR, CHARMANDER, CHARMELEON, PIDGEY } from '../pokemon/species';
 import { Pokemon, experienceForLevel } from '../pokemon';
 import { RunManager, type ItemStack, type RunSnapshot, type SecureSlot } from './RunManager';
-import { buildExtractionReport, ledgerCount } from './extractionReport';
+import { buildExtractionReport, ledgerCount, type WipeCause } from './extractionReport';
 import { RAID_DURATION_MS, formatRaidClock } from './raidClock';
 import { Stash } from '../stash/Stash';
 import { anyoneFitToRaid, fitToRaidOnceHome } from '../hub/recovery';
@@ -248,7 +248,8 @@ describe('extraction report after a survived raid', () => {
       saved: true,
     });
 
-    expect(report.ledgerEmptyText).toBe('Nothing new. What the raid used up is counted below.');
+    // What was used up is the THIS RAID row's to say, not this line's.
+    expect(report.ledgerEmptyText).toBe('Nothing new.');
     expect(report.secured.items).toEqual([]);
     expect(report.securedEmptyText).toBe('Everything you protected was used up in the field.');
     expect(report.risked.items).toEqual([{ itemId: 'poke-ball', label: 'Poké Ball', quantity: 1 }]);
@@ -322,9 +323,10 @@ describe('extraction report after a survived raid', () => {
     });
 
     expect(report.contract).toMatchObject({ complete: false });
-    // Said first, at the top: the contract's own row is the last thing in its
-    // pane and was under the fold (break-it test, 23 Nov 2026).
-    expect(report.summary.startsWith('Job unpaid: SOUTH GATE is not WEST CULVERT. You brought home ')).toBe(true);
+    // Said at the top, and alone: the contract's own row is the last thing in its
+    // pane and was under the fold (break-it test, 23 Nov 2026), and nothing else
+    // the plate used to say is missing from the panes under it (8 Dec 2026).
+    expect(report.summary).toBe('Job unpaid: SOUTH GATE is not WEST CULVERT.');
     // The haul is graded on what was actually banked, so an unpaid contract
     // cannot flatter the headline.
     expect(report.summary.startsWith('Job done')).toBe(false);
@@ -372,11 +374,15 @@ describe('extraction report after a survived raid', () => {
     // The ledger still lists what the stash received, contract pay included.
     expect(withHaul.ledger.items.map(({ itemId }) => itemId)).toEqual(['cable-coil', 'great-ball']);
     expect(withHaul.ledger.pokemon).toHaveLength(2);
-    expect(withHaul.summary).toMatch(/^Job done, and you brought home PIDGEY and 2 Cable Coils\. /);
+    // ...and tags what was found apart from what the job paid, HOME and REWARD.
+    expect(withHaul.ledgerFound.items.map(({ itemId }) => itemId)).toEqual(['cable-coil']);
+    expect(withHaul.ledgerPaid.items.map(({ itemId }) => itemId)).toEqual(['great-ball']);
+    // A job done is its row's DONE stamp, never a sentence over it.
+    expect(withHaul.summary).toBe('');
 
     const contractOnly = reportFor(false);
-    expect(contractOnly.summary).toMatch(/^Job done\. /);
-    expect(contractOnly.summary).not.toContain('Great Ball');
+    expect(contractOnly.ledgerFound.items).toEqual([]);
+    expect(contractOnly.summary).toBe('');
   });
 
   it('grades a pile of money as one find, not as forty', () => {
@@ -473,7 +479,8 @@ describe('extraction report after a survived raid', () => {
 
     expect(report.haulTier).toBe('thin');
     expect(report.headline).toBe('You got out with a little.');
-    expect(report.summary).toContain('You brought home an Antidote');
+    // The Antidote is its row under BROUGHT HOME, not a sentence over it.
+    expect(report.summary).toBe('');
     // Nothing was protected, so every entry was exposed and the screen says so -
     // but the three Potions were drunk, and a wipe cannot take what is gone.
     expect(report.secured).toEqual({ pokemon: [], items: [] });
@@ -502,7 +509,7 @@ describe('extraction report after a survived raid', () => {
     expect(report.haulTier).toBe('empty');
     expect(report.headline).toBe('You got out clean, and empty.');
     expect(report.ledger).toEqual({ pokemon: [], items: [] });
-    expect(report.ledgerEmptyText).toContain('exactly what you took in');
+    expect(report.ledgerEmptyText).toBe('Nothing new.');
     expect(report.spent).toEqual([]);
   });
 });
@@ -576,7 +583,6 @@ describe('extraction report after a lost raid', () => {
       snapshot: manager.snapshot(),
       durationMs: RAID_DURATION_MS,
       lost: { pokemon: result.lostPokemon, items: result.lostItems },
-      lastStand: exposed,
       saved: true,
     });
 
@@ -589,12 +595,6 @@ describe('extraction report after a lost raid', () => {
     );
     // The gear on the partner came home on it, so it is no loss.
     expect(report.gear.find((piece) => piece.holder === 'Charmeleon')?.fate).toBe('kept');
-    // And the line-up stands the partner back up with the container's own.
-    expect(report.fallen?.map(({ name, level, secured }) => [name, level, secured])).toEqual([
-      ['Charmeleon', 16, true],
-      ['Pidgey', 6, true],
-      ['Pidgey', 4, false],
-    ]);
   });
 
   /**
@@ -829,10 +829,10 @@ describe('extraction report after a lost raid', () => {
       { itemId: 'money', quantity: 32 },
       { itemId: 'medicine-bag', quantity: 1 },
     ];
-    const built = (waits: boolean) =>
+    const built = (waits: boolean, cause: WipeCause = 'timer') =>
       buildExtractionReport({
         outcome: 'WIPED',
-        cause: 'timer',
+        cause,
         snapshot: manager.snapshot(),
         durationMs: RAID_DURATION_MS,
         lost: { pokemon: result.lostPokemon, items: lostItems },
@@ -848,6 +848,12 @@ describe('extraction report after a lost raid', () => {
     expect(report.ledger.pokemon).toEqual([]);
     expect(report.ledger.items.map((item) => item.itemId)).toEqual(['poke-ball']);
     expect(report.summary).toContain("PIDGEY, ₽32 and JOY's MEDICINE BAG wait where you fell, for one raid.");
+    // Gone down rather than out of time, the summary opens "The raid ended
+    // where you fell." and does not say the place again (the first session's
+    // look, 9 Dec 2026: "IVY's WATERING CAN waits where you fell").
+    const fell = built(true, 'defeated').summary;
+    expect(fell).toContain("The raid ended where you fell. PIDGEY, ₽32 and JOY's MEDICINE BAG wait there for one raid.");
+    expect(fell.match(/where you fell/g)).toHaveLength(1);
     expect(report.summary).toContain('You lost 2 Poké Balls');
     expect(report.baseNote).toBe('Oak keeps a starter kit for this: a Satchel is waiting at base.');
     expect(report.pressure).toContain('MEDICINE BAG waits where you fell - get it next raid');
@@ -1050,8 +1056,8 @@ describe('what the party earned', () => {
     expect(report.haulTier).not.toBe('empty');
     // ...and nothing was banked, so it is not "with the goods" either (veteran playtest, 20 Nov 2026).
     expect(report.headline).toBe('You got out empty-handed, but stronger.');
-    expect(report.summary).toContain('BULBASAUR at level 7 came home.');
-    // Said once, at the top of the screen: the panel below lists the rows.
+    // Said once, by the Field experience rows: the plate over them is silent.
+    expect(report.summary).toBe('');
   });
 
   it('marks a shiny on its experience row as the party row marks it', () => {
@@ -1087,7 +1093,7 @@ describe('what the party earned', () => {
       `Nobody levelled. BULBASAUR came out ${experienceForLevel(6, STARTER_CURVE) - starter.experience} experience short of level 6.`,
     );
     expect(report.haulTier).toBe('thin');
-    expect(report.summary).toContain('experience short of level 6.');
+    expect(report.summary).toBe('');
     // Not 'stronger' over 'Nobody levelled.' (AI playtest, 22 Nov 2026).
     expect(report.headline).toBe('You got out with nothing but experience.');
   });
@@ -1107,7 +1113,7 @@ describe('what the party earned', () => {
 
     expect(report.progress).toEqual([]);
     expect(report.progressSummary).toBeNull();
-    expect(report.ledgerEmptyText).toBe('Nothing new. You leave with exactly what you took in.');
+    expect(report.ledgerEmptyText).toBe('Nothing new.');
   });
 
   it('never reports a level on a Pokemon the same screen says is gone for good', () => {
@@ -1335,60 +1341,6 @@ describe('what the result screen says about the pack', () => {
   });
 });
 
-/**
- * The other half of greed, and the cheaper half: the screen asking once more,
- * after it is too late, about the thing the raid was for.
- */
-describe('what the raid left on the ground', () => {
-  const raid = (leftBehind: readonly string[], outcome: 'ESCAPED' | 'WIPED' = 'ESCAPED') => {
-    const manager = startedRun({ party: [new Pokemon(BULBASAUR, 5)], items: [] });
-    const snapshot = outcome === 'ESCAPED' ? manager.resolveEscape() : manager.resolveWipe();
-    return buildExtractionReport({
-      outcome,
-      ...(outcome === 'WIPED' ? { cause: 'timer' as const } : {}),
-      snapshot: manager.snapshot(),
-      durationMs: RAID_DURATION_MS,
-      leftBehind,
-      saved: true,
-      ...(outcome === 'ESCAPED' ? { banked: { pokemon: [], items: snapshot.bankedItems } } : {}),
-    });
-  };
-
-  it('names what was seen and walked past, in the words the map used', () => {
-    expect(raid(['Fire Stone']).pressure[0]).toBe(
-      'Left behind: FIRE STONE',
-    );
-  });
-
-  it('names each one once, however many were in view of the same clearing', () => {
-    expect(raid(['Fire Stone', 'Fire Stone', 'Ranger Pack']).pressure[0]).toBe(
-      'Left behind: FIRE STONE, RANGER PACK',
-    );
-  });
-
-  it('says "them" of more than one thing walked past, and "it" of one', () => {
-    expect(raid(['Water Stone', 'Raid Pack', 'TM09 Bullet Seed']).pressure[0]).toBe(
-      'Left behind: WATER STONE, RAID PACK, TM09 BULLET SEED',
-    );
-    expect(raid(['Fire Stone', 'Fire Stone']).pressure[0]).toBe(
-      'Left behind: FIRE STONE',
-    );
-  });
-
-  it('says "them" of one prize that is several things, and "it" of one sum of money', () => {
-    expect(raid(['2 Parts Crates']).pressure[0]).toBe('Left behind: 2 PARTS CRATES');
-    expect(raid(['₽40']).pressure[0]).toBe('Left behind: ₽40');
-  });
-
-  it('says it of a raid that was lost too, without the walking out', () => {
-    expect(raid(['Moon Stone'], 'WIPED').pressure[0]).toBe('Left behind: MOON STONE');
-  });
-
-  it('says nothing at all on the raids that saw nothing, which is most of them', () => {
-    expect(raid([]).pressure.some((line) => line.startsWith('Left behind'))).toBe(false);
-  });
-});
-
 /** Somebody's errand (`hub/errands.ts`), said plainly whichever way the raid went. */
 describe('what became of an errand', () => {
   const report = (outcome: 'ESCAPED' | 'WIPED') => {
@@ -1412,8 +1364,8 @@ describe('what became of an errand', () => {
     expect(home.pressure.some((line) => line.includes("BROCK'S CRATE"))).toBe(false);
   });
 
-  it("names the thing in the summary as its ribbon does: BROCK'S CRATE, never a Brock's Crate", () => {
-    expect(report('ESCAPED').summary).toContain("You brought home BROCK'S CRATE.");
+  it('says a mission that came home on its ribbon row alone, and nowhere over it', () => {
+    expect(report('ESCAPED').summary).toBe('');
   });
 
   it('has no mission row for a thing that went down with the pack', () => {
@@ -1540,9 +1492,10 @@ describe('what the raid had at stake', () => {
     );
   });
 
-  it('says, after what rode out at risk, what came home in THE LOCKER', () => {
-    // "5 Poké Balls and your Raid pack rode out unprotected and came home" read
-    // as the Potions in the locker being lost (the overnight retest, 23 Nov 2026).
+  it('leaves what rode out at risk and what THE LOCKER held to their own panes', () => {
+    // The plate over them read both out: "5 Poké Balls and your Raid Pack were
+    // at risk, and came home safe. 2 Potions came home in THE LOCKER." beside
+    // AT RISK and THE LOCKER showing each with a picture (8 Dec 2026).
     const starter = new Pokemon(BULBASAUR, 5);
     const manager = startedRun({
       party: [starter],
@@ -1562,10 +1515,12 @@ describe('what the raid had at stake', () => {
       carriedOut: { 'poke-ball': 5, potion: 2 },
       saved: true,
     });
-    expect(report.summary).toMatch(/ at risk, and came home safe\. 2 Potions came home in THE LOCKER\.$/);
+    expect(report.risked.items).toEqual([expect.objectContaining({ itemId: 'poke-ball', quantity: 5 })]);
+    expect(report.secured.items).toEqual([expect.objectContaining({ itemId: 'potion', quantity: 2 })]);
+    expect(report.summary).toBe('');
   });
 
-  it('names the pack beside what else rode out unprotected and came home', () => {
+  it('names the pack beside what else rode out unprotected, in what going down would have cost', () => {
     const starter = new Pokemon(BULBASAUR, 5);
     const manager = startedRun({
       party: [starter],
@@ -1584,12 +1539,8 @@ describe('what the raid had at stake', () => {
       saved: true,
     });
 
-    // The gamble already says a wipe would have cost the Potions *and* the
-    // pack, so the headline may not count the Potions and forget the pack.
-    // And it names them: "One entry" was the ledger's word, and the player
+    // Named, never counted: "One entry" was the ledger's word, and the player
     // could see three Potions under CARRIED AT RISK beside it.
-    expect(report.summary).toContain('3 Potions and your Raid Pack were at risk, and came home safe.');
-    expect(report.summary).not.toContain('entry');
     expect(report.gambleVerdict).toBe('Had you gone down, you would have lost 3 Potions and your Raid Pack.');
   });
 
@@ -1615,11 +1566,12 @@ describe('what the raid had at stake', () => {
       saved: true,
     });
 
-    expect(report.summary).toContain('BULBASAUR, 2 Potions and a Poké Ball were at risk, and came home safe.');
+    expect(report.gambleVerdict).toBe('Had you gone down, you would have lost BULBASAUR, 2 Potions and a Poké Ball.');
   });
 
   // Break-it test, 23 Nov 2026: 'Banked Pidgey and ₽25. Pidgey, Rattata ...
-  // rode out unprotected' - a catch of a kind already in the team.
+  // rode out unprotected' - a catch of a kind already in the team. That line
+  // is gone (8 Dec 2026); the pane's "PIDGEY and PIDGEY" was the same fault.
   it('tells a catch apart by level from one of its kind that rode out with it', () => {
     const starter = new Pokemon(CHARMANDER, 5);
     const pidgey = new Pokemon(PIDGEY, 6);
@@ -1637,8 +1589,7 @@ describe('what the raid had at stake', () => {
       saved: true,
     });
 
-    expect(report.summary).toContain('You brought home PIDGEY Lv 4.');
-    expect(report.summary).toContain('PIDGEY Lv 6 was at risk, and came home safe.');
+    expect(report.gambleVerdict).toBe('Had you gone down, you would have lost PIDGEY Lv 6 and PIDGEY Lv 4.');
   });
 
   it('says a protected party was still a gamble on the pack', () => {
@@ -1693,7 +1644,6 @@ describe('what the raid had at stake', () => {
       durationMs: RAID_DURATION_MS,
       lost: { pokemon: [], items: [{ itemId: 'raid-pack', quantity: 2 }] },
       carriedOut: { 'raid-pack': 2 },
-      lastStand: starter,
       saved: true,
     });
     expect(lost.summary).toContain('You lost 2 spare Raid Packs and your Raid Pack.');
@@ -1738,13 +1688,12 @@ describe('what the raid had at stake', () => {
       durationMs: RAID_DURATION_MS,
       lost: { pokemon: [], items: [] },
       carriedOut: {},
-      lastStand: starter,
       saved: true,
     });
 
     expect(report.summary).toBe('The raid ended where you fell. You lost your Raid Pack. THE LOCKER held BULBASAUR.');
     expect(report.summary).not.toContain('Nothing was taken');
-    expect(report.ledgerEmptyText).not.toBe('Nothing outside THE LOCKER was at stake.');
+    expect(report.ledgerEmptyText).toBe('Only your Raid Pack went down outside THE LOCKER.');
     expect(report.gambleVerdict).toBe('THE LOCKER brought BULBASAUR home. The raid kept the rest.');
   });
 

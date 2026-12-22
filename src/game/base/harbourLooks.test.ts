@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GridPosition } from '../movement/gridMovement';
+import { FEEDBACK_TAB_LENGTH } from '../display/menuStage';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH } from '../display/stage';
 import { WORKSHOP_UPGRADES } from '../hub/workshop';
 import { FRLG_GRASS_FLOWERS_TILE } from '../world/tileset/frlgTileset';
@@ -479,7 +480,7 @@ describe.each([
       for (const zoom of [2, 3]) {
         const window = { left: 0, top: 0, width: BASE_STAGE_WIDTH * zoom, height: BASE_STAGE_HEIGHT * zoom };
         const tab = tabOverGame(
-          { left: window.width - 30, top: window.height / 2 - 56, width: 30, height: 112 },
+          { left: window.width - 30, top: window.height / 2 - FEEDBACK_TAB_LENGTH / 2, width: 30, height: FEEDBACK_TAB_LENGTH },
           window,
           { width: BASE_STAGE_WIDTH, height: BASE_STAGE_HEIGHT },
         )!;

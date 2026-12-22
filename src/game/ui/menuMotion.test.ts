@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { LEAVE_MS, arrivalLength, arrivalPlan, movesAsScreen, screensMove } from './menuMotion';
+import { describe, expect, it, vi } from 'vitest';
+import { LEAVE_MS, arrivalLength, arrivalPlan, movesAsScreen, playRefusal, screensMove } from './menuMotion';
 
 describe('a screen arriving', () => {
   it('takes about a fifth of a second, however many cards it holds', () => {
@@ -62,5 +62,51 @@ describe('test mode', () => {
   it('plays the move when the address asks for it, and always for a player', () => {
     expect(screensMove('pixels', '?testmode=pixels&menumotion=1')).toBe(true);
     expect(screensMove('off', '')).toBe(true);
+  });
+});
+
+/**
+ * A refused put-down or turn in a grid (`gridArranging.ts`): the piece shakes
+ * in whole steps, or, for a player who asked for less motion, blinks where it
+ * stands - never nothing but the sound (the phone hunt, 9 Dec 2026).
+ */
+describe('a refused piece', () => {
+  const played = (reduced: boolean) => {
+    const calls: { frames: Keyframe[]; options: KeyframeAnimationOptions }[] = [];
+    vi.stubGlobal('window', {
+      location: { search: '' },
+      matchMedia: (query: string) => ({ matches: reduced && query.includes('reduce') }),
+    });
+    vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: (name: string) => (name === '--u' ? '3' : '') }));
+    try {
+      playRefusal({ animate: (frames: Keyframe[], options: KeyframeAnimationOptions) => calls.push({ frames, options }) } as unknown as HTMLElement);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    return calls;
+  };
+
+  it('shakes two game pixels either way in whole steps, and settles where it was', () => {
+    const [shake] = played(false);
+    expect(shake.frames.map((frame) => frame.transform)).toEqual([
+      'translateX(0px)',
+      'translateX(-6px)',
+      'translateX(6px)',
+      'translateX(-6px)',
+      'translateX(6px)',
+      'translateX(0px)',
+    ]);
+    expect(shake.frames.every((frame) => frame.easing === 'steps(1, end)')).toBe(true);
+    expect(shake.options.duration).toBeLessThanOrEqual(200);
+  });
+
+  it('blinks where it stands, and moves nothing, for reduced motion', () => {
+    const [blink] = played(true);
+    expect(blink.frames.some((frame) => 'transform' in frame)).toBe(false);
+    expect(blink.frames.map((frame) => frame.filter)).toEqual(['brightness(1)', 'brightness(1.6)', 'brightness(1)', 'brightness(1.6)', 'brightness(1)']);
+  });
+
+  it('does nothing with nothing to shake', () => {
+    expect(() => playRefusal(null)).not.toThrow();
   });
 });

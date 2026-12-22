@@ -4,7 +4,7 @@
 //   2. What was dropped lies on the tile the player stood on, drawn there, for
 //      the rest of the raid - and stepping off and back on picks it up again,
 //      with the drop taken back rather than a find recorded.
-//   3. A disc's row says how many of yours could learn it.
+//   3. A disc's pane says how many of yours could learn it.
 //   4. Reading a disc plays the two-second moment (the move tried once at a
 //      practice post), which any key cuts short.
 //
@@ -101,12 +101,15 @@ try {
     await wait(250);
   }
 
-  // 1 and 3: the pocket, a disc row saying who can learn it, and X dropping.
+  // 1 and 3: the pocket, a disc's pane saying who can learn it, and X dropping.
+  // The pack's tiles are pictures and counts: a disc's learners are said in the
+  // pane beside them (`BagScene.itemRow`), and the keys are the screen's keys
+  // line, which never goes (`pixelScreen`'s `.px-keys`).
   await openBag();
-  const discRow = await page.evaluate(`document.querySelector('[data-item="tm39-rock-tomb"]')?.innerText ?? ''`);
-  check(/1 of yours can learn it/i.test(discRow), `the disc row says who can learn it: ${JSON.stringify(discRow.replace(/\n/g, ' / '))}`);
-  const hints = await page.evaluate(`document.querySelector('[data-help-text]')?.dataset.helpDefault ?? ''`);
-  check(hints.includes('X drop'), `the hints say X drops: ${hints}`);
+  const discPane = await page.evaluate(`document.querySelector('[data-shown-by="tm39-rock-tomb"]')?.textContent ?? ''`);
+  check(/1 of yours can learn it/i.test(discPane), `the disc's pane says who can learn it: ${JSON.stringify(discPane.replace(/\s+/g, ' ').trim())}`);
+  const hints = await page.evaluate(`document.querySelector('.px-keys')?.dataset.keys ?? ''`);
+  check(hints.includes('X drop'), `the keys line says X drops: ${hints}`);
   await page.evaluate(`document.querySelector('[data-item="potion"]').focus()`);
   await wait(200);
   const help = await page.evaluate(`document.querySelector('[data-help-text]')?.textContent ?? ''`);

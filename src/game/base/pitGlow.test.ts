@@ -17,6 +17,7 @@ import {
   paintRimGlow,
   rimGlowFrame,
   rimGlowLevel,
+  rimGlowShare,
   sixteenthsTint,
   stoneLight,
 } from './pitGlow';
@@ -169,6 +170,22 @@ describe('the pit waking up', () => {
         }
       }
     });
+  });
+
+  it('keeps a square for every pixel round the rim that has any light in it', () => {
+    const { cells } = paintRimGlow();
+    const kept = new Set(cells.map((cell) => `${cell.x},${cell.y}`));
+    const missed: string[] = [];
+    const reach = 60;
+    for (let y = PIT_RIM.y - PIT_RIM.ry - reach; y < PIT_RIM.y + PIT_RIM.ry + reach; y += 1) {
+      for (let x = PIT_RIM.x - PIT_RIM.rx - reach; x < PIT_RIM.x + PIT_RIM.rx + reach; x += 1) {
+        const corner = `${Math.floor(x / RIM_GLOW_CELL) * RIM_GLOW_CELL},${Math.floor(y / RIM_GLOW_CELL) * RIM_GLOW_CELL}`;
+        if (rimGlowShare(outsideOval(PIT_RIM, { x: x + 0.5, y: y + 0.5 })) > 0 && !kept.has(corner)) {
+          missed.push(`${x},${y}`);
+        }
+      }
+    }
+    expect(missed.slice(0, 5)).toEqual([]);
   });
 
   it('swells the ways in with the breath, and holds them still for reduced motion', () => {

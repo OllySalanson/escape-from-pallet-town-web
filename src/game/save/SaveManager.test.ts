@@ -1,4 +1,5 @@
 import { caseBadges } from '../base/badgeCase';
+import { BANK_MISSIONS } from '../base/bankMissions';
 import { MISTY_BOSS_ID } from '../world/valeQuarters';
 import { afterBout } from '../base/boutLadder';
 import { DERBY_LEVELS } from '../minigames/derby';
@@ -219,7 +220,28 @@ describe('SaveManager', () => {
       });
 
       // Contracts banked are not badges: a save with no keeper beaten has none.
-      expect(saves.describe()).toEqual({ kind: 'game', pokemon: 2, badges: 0, raids: 3 });
+      expect(saves.describe()).toEqual({ kind: 'game', pokemon: 2, badges: 0, raids: 3, mission: 1 });
+    });
+
+    it("names the mission in hand, and none once Oak's ladder is done", () => {
+      const saves = new SaveManager(new MemoryStorage());
+      const save = (cloudEarned: number) =>
+        saves.save({
+          party: new PokemonParty(),
+          mapId: 'pallet-town',
+          position: { x: 6, y: 8 },
+          bag: new Bag(),
+          stash: createStartingStash(CHARMANDER),
+          starterSpeciesId: 'charmander',
+          raidProgress: { ...DEFAULT_RAID_PROGRESS, cloudEarned },
+        });
+
+      save(0);
+      expect(saves.describe()).toMatchObject({ mission: 1 });
+      save(2);
+      expect(saves.describe()).toMatchObject({ mission: 3 });
+      save(BANK_MISSIONS.length);
+      expect(saves.describe()).not.toHaveProperty('mission');
     });
 
     it('counts the badges won, as the badge case does', () => {
@@ -2689,15 +2711,42 @@ describe('SaveManager', () => {
     });
   });
 
+  describe('whom the rail knows (`hub/benchOffer.ts`)', () => {
+    it('starts from every Pokemon a save from before it holds, and adds each team as it goes down and each one asked about', () => {
+      const storage = new MemoryStorage();
+      const saves = freshSave(storage);
+      const game = saves.load()!;
+      game.stash.addPokemon(new Pokemon(CHARMANDER, 5), 'charmander-1');
+      game.stash.addPokemon(new Pokemon(PIDGEY, 5), 'pidgey-2');
+      saves.save(game);
+      const known = () => new SaveManager(storage).load()?.raidProgress.benchKnown;
+      expect(known()).toBeUndefined();
+
+      saves.recordBench(['charmander-1']);
+      // The PIDGEY was in the chest before the rail kept a list: known, never asked about.
+      expect(known()).toEqual(['charmander-1', 'pidgey-2']);
+
+      // Bill's EEVEE comes home after, and is asked about at the rail once.
+      const later = saves.load()!;
+      later.stash.addPokemon(new Pokemon(SPECIES_BY_ID.eevee, 5), 'eevee-1');
+      saves.save(later);
+      expect(known()).not.toContain('eevee-1');
+      expect(saves.noteBenchAsked('eevee-1')).toBe(true);
+      expect(known()).toEqual(['charmander-1', 'pidgey-2', 'eevee-1']);
+      saves.recordBench(['charmander-1', 'eevee-1']);
+      expect(known()).toEqual(['charmander-1', 'pidgey-2', 'eevee-1']);
+    });
+  });
+
   describe('what the pack held as it was left', () => {
     it('is remembered, and a save that never laid one out has none', () => {
       const storage = new MemoryStorage();
       const saves = freshSave(storage);
-      expect(new SaveManager(storage).load()?.raidProgress.lastPack).toBeUndefined();
+      expect(new SaveManager(storage).load()?.raidProgress.lastPackChosen).toBeUndefined();
 
       expect(saves.choosePack({ 'old-rod': 1, 'poke-ball': 3 })).toBe(true);
 
-      expect(new SaveManager(storage).load()?.raidProgress.lastPack).toEqual({ 'old-rod': 1, 'poke-ball': 3 });
+      expect(new SaveManager(storage).load()?.raidProgress.lastPackChosen).toEqual({ 'old-rod': 1, 'poke-ball': 3 });
     });
 
     it('remembers what was taken out, and forgets a kind that is packed again', () => {
@@ -2717,7 +2766,41 @@ describe('SaveManager', () => {
       const storage = new MemoryStorage();
       const saves = freshSave(storage);
       saves.choosePack({ potion: 2, 'poke-ball': 0, 'great-ball': 1.5 });
-      expect(new SaveManager(storage).load()?.raidProgress.lastPack).toEqual({ potion: 2 });
+      expect(new SaveManager(storage).load()?.raidProgress.lastPackChosen).toEqual({ potion: 2 });
+    });
+
+    /** A save as one written before 12 Dec 2026 holds it: the whole pack, under `lastPack`. */
+    const savedBeforeTheFix = (raidProgress: Record<string, unknown>): MemoryStorage => {
+      const storage = new MemoryStorage();
+      freshSave(storage);
+      const raw = JSON.parse(storage.getItem(SAVE_KEY)!) as { raidProgress: Record<string, unknown> };
+      raw.raidProgress = { ...raw.raidProgress, ...raidProgress };
+      storage.setItem(SAVE_KEY, JSON.stringify(raw));
+      return storage;
+    };
+
+    /**
+     * The old-saves bug hunt of 15 Dec 2026, F1: before 12 Dec the whole pack
+     * was kept, the default's medicine and balls with the player's own, and a
+     * default packed lean from a short chest came back as a choice for good.
+     * Only what the default never packs can be told for the player's.
+     */
+    it('reads a pack kept whole before 12 Dec as the things the default never packs, and never writes it back', () => {
+      const storage = savedBeforeTheFix({
+        lastPack: { 'old-rod': 1, repel: 2, potion: 3, 'super-potion': 1, 'poke-ball': 1, 'great-ball': 2 },
+      });
+      const saves = new SaveManager(storage);
+      expect(saves.load()?.raidProgress.lastPackChosen).toEqual({ 'old-rod': 1, repel: 2 });
+
+      expect(saves.save(saves.load()!)).toBe(true);
+      const stored = (JSON.parse(storage.getItem(SAVE_KEY)!) as { raidProgress: Record<string, unknown> }).raidProgress;
+      expect(stored.lastPack).toBeUndefined();
+      expect(stored.lastPackChosen).toEqual({ 'old-rod': 1, repel: 2 });
+    });
+
+    it('reads the counts the player set over an older record beside them', () => {
+      const storage = savedBeforeTheFix({ lastPack: { 'poke-ball': 1 }, lastPackChosen: { 'poke-ball': 6 } });
+      expect(new SaveManager(storage).load()?.raidProgress.lastPackChosen).toEqual({ 'poke-ball': 6 });
     });
   });
 

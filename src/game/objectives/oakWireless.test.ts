@@ -158,6 +158,17 @@ describe("Oak's wireless", () => {
     );
   });
 
+  it('names the way the needle points, along the walk, not as the crow flies', () => {
+    // The bike lies west, but the walk there goes up the road first: the needle
+    // under the clock points north, and Oak's words and his pin go with it - he
+    // said "to the west" under a needle pointing north, and four of five fresh
+    // players were sent two ways (usability retest, 15 Dec 2026).
+    const exit = { label: 'WESTWARD ROAD', position: { x: HERE.x - 30, y: HERE.y } };
+    const upTheRoad = { x: HERE.x, y: HERE.y - 6 };
+    const home = thing(buildWireless(raid(VALE), standing({ nearestOpenExit: exit, towards: () => upTheRoad })), 'home');
+    expect(home).toMatchObject({ bearing: 0, steps: 30, say: 'A bike, to the north. Ride it home!' });
+  });
+
   it('opens on the way home while the compass is on it, and on what the raid is out for otherwise', () => {
     const session = raid(VALE, job('dispatch', { x: HERE.x, y: HERE.y + 60 }));
     const things = buildWireless(session, standing());
@@ -173,6 +184,18 @@ describe("Oak's wireless", () => {
     const met = thing(buildWireless(raid(VALE), standing({ hunter: hunter({ met: true }) })), 'hunter');
     expect(met).toMatchObject({ name: 'LORELEI', say: 'Hunting you. Far off, north.' });
     expect(met.unmet).toBeUndefined();
+  });
+
+  it('never calls a hunter far off who is a short walk away, short of running', () => {
+    // Ten steps off is on the screen: "10 steps away" over "Far off" was the set contradicting itself.
+    const near = (steps: number, met = false) =>
+      thing(buildWireless(raid(VALE), standing({ hunter: hunter({ met, distance: steps, position: { x: HERE.x, y: HERE.y - steps } }) })), 'hunter');
+    expect(near(10)).toMatchObject({ steps: 10, say: 'Somebody is hunting you. Close by, north.' });
+    expect(near(10, true).say).toBe('Hunting you. Close by, north.');
+    expect(near(12).say).toBe('Somebody is hunting you. Close by, north.');
+    expect(near(13).say).toBe('Somebody is hunting you. Far off, north.');
+    expect(near(9).hot).toBeUndefined();
+    expect(near(8)).toMatchObject({ hot: true, say: 'Just north of you. RUN!' });
   });
 
   it('says of a hunter who is about and has not seen the player only where they are', () => {

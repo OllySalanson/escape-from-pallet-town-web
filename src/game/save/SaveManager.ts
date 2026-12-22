@@ -1,3 +1,4 @@
+import { taleToldFrom } from '../base/arenaTale';
 import { wonBadges } from '../base/badgeCase';
 import { afterBout, readBouts, type BoutRecord } from '../base/boutLadder';
 import { readDojoRecord, type DojoRecord } from '../arena/dojoRecord';
@@ -32,7 +33,7 @@ import { isWearableId } from '../look/wearables';
 import { getWorkshopUpgrade, takePayment, type PaymentCheck } from '../hub/workshop';
 import { BASE_FIXTURES, type FixturePlaces } from '../base/fixtures';
 import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted, hasLifted } from '../base/harbourCloud';
-import { withMissionPiecesEarned, withMissionsGiven } from '../base/bankMissions';
+import { missionTitle, withMissionPiecesEarned, withMissionsGiven } from '../base/bankMissions';
 import { readLostHaul, type LostHaul } from '../run/lostHaul';
 import {
   applyRecovery,
@@ -43,12 +44,14 @@ import {
   type RecoveryOutcome,
 } from '../hub/recovery';
 import { recoveryTermsFor } from '../hub/centerCounter';
+import { nextMission } from '../hub/nextStep';
 import { DAY_CARE_LEAST_RAID_MS, raidsCompleted, takeBack, type TakenBackFromDayCare } from '../hub/dayCare';
 import {
   DEFAULT_SECURE_PREFERENCE,
   readSecurePreference,
   type SecurePreference,
 } from '../hub/secureAutofill';
+import { isPackedByDefault } from '../hub/deploymentFlow';
 import {
   CURRENCY_ITEM_ID as TRADER_CURRENCY_ITEM_ID,
   EMPTY_ARRANGEMENT,
@@ -83,6 +86,7 @@ import {
   withErrandCompleted,
   withErrandFound,
   withErrandLossesHeard,
+  withErrandTold,
   errandRewardFor,
   type Errand,
   type ErrandReward,
@@ -100,7 +104,9 @@ import {
   isStandingBoardOpen,
   isStandingContractId,
   rewardPokemon,
+  standingBoardProgressOf,
   standingRoundOf,
+  type StandingBoardProgress,
 } from '../objectives/standingBoard';
 import {
   Move,
@@ -395,6 +401,12 @@ export interface RaidProgress {
    */
   readonly welcomedHomeFrom?: string;
   /**
+   * How many lines of Oak's tale of THE RAID ARENA this save has heard, told a
+   * line at a time as he walks the player round (`base/arenaTale.ts`), so a
+   * walk never says again what an earlier one said. Absent is none.
+   */
+  readonly arenaTaleTold?: number;
+  /**
    * The first words already said (`../hub/firstWords`): Professor Oak and Nurse
    * Joy speak a few lines the first time each of their screens opens, once per
    * save. Recorded at the moment they are shown, as the battle lesson is.
@@ -575,14 +587,29 @@ export interface RaidProgress {
    */
   readonly lastBench?: readonly string[];
   /**
-   * What was in the pack, by kind and count, when it was last laid out at the
-   * ARMOURY RACK or taken down, so the next loadout packs it again
-   * (`DeploymentFlow`). The rack packed only its default every time, and a
-   * player who added the Old Rod found it back on the shelf after one raid (the
-   * overnight playtest of 20 Nov 2026). Absent reads as never laid out - so no
-   * version bump.
+   * Every Pokemon, by stash id, the rail has asked about or seen go down on a
+   * raid (`hub/benchOffer.ts`): one received that is not here is asked about
+   * once, at the rail, while the team has room. Absent on every save written
+   * before it, which reads as every Pokemon it holds known - a chest of old
+   * catches is never asked about one raid at a time - and is written so, with
+   * the stash as it stands, the first time either writes it.
    */
-  readonly lastPack?: BagContents;
+  readonly benchKnown?: readonly string[];
+  /**
+   * The counts the player set in the pack, by kind, when it was last laid out
+   * at the ARMOURY RACK or taken down, so the next loadout packs them again
+   * (`DeploymentFlow`) and the default fills in around them. The rack packed
+   * only its default every time, and a player who added the Old Rod found it
+   * back on the shelf after one raid (the overnight playtest of 20 Nov 2026).
+   * Absent reads as never laid out - so no version bump.
+   *
+   * A save written before 12 Dec 2026 kept the whole pack under `lastPack`,
+   * the default's counts with the player's, so a default packed lean from a
+   * short chest came back as a choice and never topped up again (the old-saves
+   * bug hunt of 15 Dec 2026, F1). That record is read once, by
+   * `readPackChosen`, and never written again.
+   */
+  readonly lastPackChosen?: BagContents;
   /**
    * The kinds the player took out of the pack at the rack, so the default
    * medicine and balls are not packed over that choice next time
@@ -1091,12 +1118,24 @@ export type SaveSummary =
       /** Gym badges won, as the badge case counts them (`wonBadges`). */
       readonly badges: number;
       readonly raids: number;
+      /**
+       * The number of the mission in hand, while Oak's ladder has one left
+       * (`nextMission`): what CONTINUE goes back to, said under it.
+       */
+      readonly mission?: number;
       /** The partner's species, for the title screen to run beside the trainer. */
       readonly partner?: string;
       /** What the player wears, for the title screen's trainer; absent is the classic look. */
       readonly look?: DressedLook;
       /** The gym honours they wear with it (`../look/gymHonours`). */
       readonly honours?: readonly HonourId[];
+      /**
+       * What the standing board is dealt from, when CONTINUE opens onto a
+       * harbour with one: no raid in flight, and the authored chain finished.
+       * The title hands it to the worker that deals the board while it is up
+       * (`world/prebuiltCompositions.ts`).
+       */
+      readonly board?: StandingBoardProgress;
     };
 
 /** What a prize bought at THE GAME CORNER came to: the game after it, and what it said or gave. */
@@ -1161,14 +1200,20 @@ export class SaveManager {
     }
     const progress = game.raidProgress;
     const partner = game.stash.partner();
+    const inHand = nextMission(progress);
+    const mission = inHand && missionTitle(inHand.errand)?.number;
     return {
       kind: 'game',
       pokemon: game.stash.listPokemon().length,
       badges: wonBadges(game).length,
       raids: raidsDeployed(progress),
+      ...(mission ? { mission } : {}),
       ...(partner ? { partner: partner.pokemon.base.id } : {}),
       ...(progress.look ? { look: progress.look } : {}),
       ...(honoursWorn(progress).length > 0 ? { honours: honoursWorn(progress) } : {}),
+      ...(!game.raidInFlight && isStandingBoardOpen(progress.completedContracts)
+        ? { board: standingBoardProgressOf(progress) }
+        : {}),
     };
   }
 
@@ -1823,6 +1868,19 @@ export class SaveManager {
   }
 
   /**
+   * Writes down that Oak has now told this many lines of his tale of THE RAID
+   * ARENA (`base/arenaTale.ts`), as each is shown. Never fewer than before.
+   * Loads first, as every write from the harbour does.
+   */
+  public tellArenaTale(told: number): boolean {
+    const game = this.load();
+    if (!game || told <= (game.raidProgress.arenaTaleTold ?? 0)) {
+      return false;
+    }
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, arenaTaleTold: taleToldFrom(told) } });
+  }
+
+  /**
    * Nurse Joy heals everyone at her counter (`../hub/centerCounter`): the whole
    * team restored and the time booked to the next raid, in one write. Read from
    * storage rather than handed a copy, so a tab behind the one that banked or
@@ -1858,10 +1916,10 @@ export class SaveManager {
   }
 
   /**
-   * The banks of the harbour's cloud the player is about to watch go
-   * (`base/harbourCloud.ts`), written as the breath starts, so a reload in the
-   * middle of it never shows it twice. Never more than the save has earned, and
-   * never fewer than it had already watched.
+   * The banks of the harbour's cloud the player has watched go
+   * (`base/harbourCloud.ts`), written once it is off the ground, so a reload in
+   * the middle of it shows it again: seen twice is better than never. Never more
+   * than the save has earned, and never fewer than it had already watched.
    */
   public recordCloudLifted(count: number): boolean {
     const game = this.load();
@@ -2599,6 +2657,23 @@ export class SaveManager {
     });
   }
 
+  /**
+   * Records that a mission's keeper has said what they want, once the last of
+   * it is read: closed before that, the game is come back to with Oak ready to
+   * walk the player to them (`../base/comingBack.ts`).
+   */
+  public tellErrand(id: string): boolean {
+    const game = this.load();
+    const record = game && errandRecord(game.raidProgress.errands, id);
+    if (!game || record?.status !== 'started') {
+      return false;
+    }
+    return (
+      record.told === true ||
+      this.save({ ...game, raidProgress: { ...game.raidProgress, errands: withErrandTold(game.raidProgress.errands, id) } })
+    );
+  }
+
   /** Records that the giver has said their piece about an errand's lost thing. */
   public hearErrandLoss(id: string): boolean {
     const game = this.load();
@@ -2988,14 +3063,29 @@ export class SaveManager {
     const before = new Set(game.raidProgress.lastBench ?? []);
     const sameTeam = before.size === team.length && team.every((id) => before.has(id));
     const benchRaids = sameTeam ? (game.raidProgress.benchRaids ?? 0) + 1 : 1;
-    return this.save({ ...game, raidProgress: { ...game.raidProgress, lastBench: team, benchRaids } });
+    const benchKnown = benchKnownWith(game, pokemonIds);
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, lastBench: team, benchRaids, benchKnown } });
+  }
+
+  /**
+   * Writes down that the rail has asked about `pokemonId` (`hub/benchOffer.ts`),
+   * whatever the answer, so it is asked once.
+   */
+  public noteBenchAsked(pokemonId: string): boolean {
+    const game = this.load();
+    if (!game) {
+      return false;
+    }
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, benchKnown: benchKnownWith(game, [pokemonId]) } });
   }
 
   /**
    * What the pack holds as the player left it, written at the door and as the
    * ARMOURY RACK is put away, so the next loadout packs it again
-   * (`DeploymentFlow`'s `packLastPack`). Nothing is written when it is
-   * already what the save holds.
+   * (`DeploymentFlow`'s `packLastPack`). Only the counts the player set
+   * (`DeploymentFlow.packToKeep`), under `lastPackChosen`: a default kept here
+   * would never top up again. Nothing is written when it is already what the
+   * save holds.
    */
   public choosePack(contents: Readonly<Record<string, number>>, leftOut: readonly string[] = []): boolean {
     const game = this.load();
@@ -3004,7 +3094,7 @@ export class SaveManager {
     }
     const kept = bagContents(contents);
     const out = [...new Set(leftOut.map(currentItemId))].filter((itemId) => !(kept[itemId] > 0)).sort();
-    const before = game.raidProgress.lastPack;
+    const before = game.raidProgress.lastPackChosen;
     const outBefore = game.raidProgress.packLeftOut ?? [];
     const same =
       before !== undefined &&
@@ -3015,7 +3105,7 @@ export class SaveManager {
     if (same) {
       return true;
     }
-    const raidProgress: RaidProgress = { ...game.raidProgress, lastPack: kept, packLeftOut: out };
+    const raidProgress: RaidProgress = { ...game.raidProgress, lastPackChosen: kept, packLeftOut: out };
     if (out.length === 0) {
       delete (raidProgress as { packLeftOut?: readonly string[] }).packLeftOut;
     }
@@ -3442,6 +3532,16 @@ export function raidsDeployed(progress: RaidProgress): number {
   return Object.values(progress.raidRecord ?? {}).reduce((total, record) => total + record.deployed, 0);
 }
 
+/**
+ * The rail's known Pokemon with `pokemonIds` added (`RaidProgress.benchKnown`).
+ * A save from before it knew every Pokemon it held, so the first write starts
+ * from the stash as it stands.
+ */
+function benchKnownWith(game: RestoredGame, pokemonIds: readonly string[]): readonly string[] {
+  const known = game.raidProgress.benchKnown ?? game.stash.listPokemon().map(({ id }) => id);
+  return uniqueStrings([...known, ...pokemonIds]);
+}
+
 /** A team as chosen, with every fainted member of the team before it kept in their place. */
 export function withFaintedKept(before: readonly string[], chosen: readonly string[], stash: Stash): string[] {
   const team = [...chosen];
@@ -3818,6 +3918,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(value.raidMemory === undefined ? {} : { raidMemory: readRaidMemory(value.raidMemory) }),
     ...(readRaidLog(value.raidLog) === undefined ? {} : { raidLog: readRaidLog(value.raidLog) }),
     ...(typeof value.welcomedHomeFrom === 'string' ? { welcomedHomeFrom: value.welcomedHomeFrom } : {}),
+    ...(taleToldFrom(value.arenaTaleTold) === undefined ? {} : { arenaTaleTold: taleToldFrom(value.arenaTaleTold) }),
     ...(Array.isArray(value.firstWordsHeard)
       ? { firstWordsHeard: uniqueStrings(value.firstWordsHeard).filter(isFirstWordsId) }
       : {}),
@@ -3866,7 +3967,8 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     // the default is exactly what such a player wants: lead with the Pokemon.
     securePreference: readSecurePreference(value.securePreference),
     ...(value.lastBench === undefined ? {} : { lastBench: uniqueStrings(value.lastBench) }),
-    ...(value.lastPack === undefined ? {} : { lastPack: bagContents(value.lastPack) }),
+    ...(value.benchKnown === undefined ? {} : { benchKnown: uniqueStrings(value.benchKnown) }),
+    ...readPackChosen(value),
     ...(value.packLeftOut === undefined ? {} : { packLeftOut: uniqueStrings(value.packLeftOut).map(currentItemId) }),
     ...(value.garden === undefined ? {} : { garden: uniqueStrings(value.garden) }),
     ...(Number.isInteger(value.benchRaids) && (value.benchRaids as number) > 0 ? { benchRaids: value.benchRaids as number } : {}),
@@ -4365,6 +4467,33 @@ function clampInteger(value: unknown, minimum: number, maximum: number, fallback
 
 function stringArray(value: unknown): readonly string[] {
   return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+}
+
+/**
+ * The counts the player set in the pack (`RaidProgress.lastPackChosen`). A
+ * save written before 12 Dec 2026 has only `lastPack`, which kept the whole
+ * pack as it went down, and nothing in it tells the default's counts from the
+ * player's: kept whole, a pack the default filled from a short chest stayed
+ * lean for good, one Poke Ball raid after raid with five in the chest (the
+ * old-saves bug hunt of 15 Dec 2026, F1). So of that record only the kinds the
+ * default never packs are kept - those were the player's - and the medicine and
+ * balls are left to the default, which packs as much as the chest now holds.
+ * The cost: a count of medicine or balls set by hand before then is the
+ * default's for one loadout, and set again at the rack. It is never written
+ * back under `lastPack`, so this happens once.
+ */
+function readPackChosen(value: Record<string, unknown>): { readonly lastPackChosen?: BagContents } {
+  if (value.lastPackChosen !== undefined) {
+    return { lastPackChosen: bagContents(value.lastPackChosen) };
+  }
+  if (value.lastPack === undefined) {
+    return {};
+  }
+  return {
+    lastPackChosen: Object.fromEntries(
+      Object.entries(bagContents(value.lastPack)).filter(([itemId]) => !isPackedByDefault(itemId)),
+    ),
+  };
 }
 
 function bagContents(value: unknown): BagContents {

@@ -1,60 +1,79 @@
 import type Phaser from 'phaser';
 import { ARENA_MAT, ARENA_TILE } from './arenaHall';
-import type { PaintedPicture } from '../world/minimap';
-import { FLOOR_FURNITURE_DEPTH } from '../world/depths';
+import type { Direction, GridPosition } from '../movement/gridMovement';
+import { FLOOR_FURNITURE_DEPTH, HARBOUR_CLOUD_SPILL_DEPTH } from '../world/depths';
 
 /**
- * The one thing a new save is shown to do next, with no words: a gold chevron over
- * the Raid Arena's door, or at the edge of the screen on the way to it, and chevrons
- * running up the hall's runner to the rail. The runner's are there until the first
- * raid has begun; the door's stays for a newcomer's next two homecomings too
- * (`showsTheWayToTheArena` in `hub/firstRaid.ts`). Where each goes is a pure function of
+ * The one thing a player is shown to do next, with no words: FireRed's floor
+ * arrow, painted on the tile to stand on and pointing the way to face there -
+ * at the keeper it is for, into a door, out over a room's mat - and blinking
+ * as an exit mat's arrow does; while that tile is off the screen, the dialogue
+ * box's small red arrow at the screen's edge, pointing the way to it; and
+ * floor arrows up the hall's runner to the rail, a light running up them. The
+ * runner's are there until the first raid has begun; the door's stays for a
+ * newcomer's next two homecomings too (`showsTheWayToTheArena` in
+ * `hub/firstRaid.ts`), and Oak's walks and Joy's floor put it on the spot
+ * they lead to. It was a gold chevron stood over the spot, drawn at twice the
+ * world's pixels, on a keeper's face or a thought; the captain said it "looks
+ * really silly" (9 Dec 2026) and chose this from four looks shot in the game
+ * (`docs/screens/way-mark-designs/`). Where each goes is a pure function of
  * the time and the view, so it is held by a test rather than by eye.
  */
 
-const CHEVRON: readonly string[] = [
-  '.....D.....',
-  '....DGD....',
-  '...DGGGD...',
-  '..DGGDGGD..',
-  '.DGGD.DGGD.',
-  'DGGD...DGGD',
-  'DGD.....DGD',
-  '.D.......D.',
+type Inks = Readonly<Record<string, readonly [number, number, number]>>;
+
+/** FireRed's floor arrow, pointing up: white, shaded down its right, outlined in the dark blue of its mats. */
+const FLOOR_ARROW: readonly string[] = [
+  '....D....',
+  '...DWD...',
+  '..DWWSD..',
+  '.DWWWWSD.',
+  'DDDWWSDDD',
+  '..DWWSD..',
+  '..DWWSD..',
+  '..DDDDD..',
 ];
+const FLOOR_INKS: Inks = { W: [248, 248, 248], S: [192, 200, 216], D: [56, 64, 88] };
+const FLOOR_TEXTURE = 'way-mark-floor-arrow';
+/** The same arrow unlit, on the runner while the light is on another: its own darker inks, never a see-through white that turned pink on the red carpet. */
+const FLOOR_UNLIT_INKS: Inks = { W: [144, 152, 176], S: [112, 120, 144], D: [56, 64, 88] };
+const FLOOR_UNLIT_TEXTURE = 'way-mark-floor-arrow-unlit';
 
-const GOLD: Readonly<Record<string, readonly [number, number, number]>> = {
-  G: [248, 208, 88],
-  D: [96, 56, 16],
-};
+/** The dialogue box's arrow, red, pointing up: the one at the screen's edge. */
+const EDGE_ARROW: readonly string[] = [
+  '....D....',
+  '...DLD...',
+  '..DLRRD..',
+  '.DLRRRRD.',
+  'DLRRRRRRD',
+  'DDDDDDDDD',
+];
+const EDGE_INKS: Inks = { R: [232, 64, 48], L: [248, 152, 128], D: [112, 24, 16] };
+const EDGE_TEXTURE = 'way-mark-edge-arrow';
 
-const TEXTURE = 'way-mark-chevron';
-
-/** The chevron's picture, once a game. Canvas, so no art file stands behind so small a thing. */
-function ensureChevron(scene: Phaser.Scene, key = TEXTURE, inks = GOLD): void {
-  if (scene.textures.exists(key)) {
-    return;
+/** A picture of so few pixels, once a game. Canvas, so no art file stands behind so small a thing. */
+function ensureArt(scene: Phaser.Scene, key: string, rows: readonly string[], inks: Inks): string {
+  if (!scene.textures.exists(key)) {
+    const width = rows[0].length;
+    const height = rows.length;
+    const data = new Uint8ClampedArray(width * height * 4);
+    rows.forEach((row, y) =>
+      [...row].forEach((cell, x) => {
+        const ink = inks[cell];
+        if (ink) {
+          data.set([...ink, 255], (y * width + x) * 4);
+        }
+      }),
+    );
+    const texture = scene.textures.createCanvas(key, width, height);
+    texture?.context.putImageData(new ImageData(data, width, height), 0, 0);
+    texture?.refresh();
   }
-  const picture = paintChevron(inks);
-  const texture = scene.textures.createCanvas(key, picture.width, picture.height);
-  texture?.context.putImageData(new ImageData(picture.data, picture.width, picture.height), 0, 0);
-  texture?.refresh();
+  return key;
 }
 
-function paintChevron(inks: Readonly<Record<string, readonly [number, number, number]>>): PaintedPicture {
-  const width = CHEVRON[0].length;
-  const height = CHEVRON.length;
-  const data = new Uint8ClampedArray(width * height * 4);
-  CHEVRON.forEach((row, y) =>
-    [...row].forEach((cell, x) => {
-      const ink = inks[cell];
-      if (ink) {
-        data.set([...ink, 255], (y * width + x) * 4);
-      }
-    }),
-  );
-  return { width, height, data };
-}
+/** The turn that points an arrow drawn pointing up each way. */
+const ANGLE: Readonly<Record<Direction, number>> = { up: 0, right: 90, down: 180, left: 270 };
 
 export interface ScreenRect {
   readonly left: number;
@@ -63,67 +82,185 @@ export interface ScreenRect {
   readonly height: number;
 }
 
-/** How far inside the screen's edge the chevron stands when what it points at is off it, and how far it bobs. */
-const EDGE_CLEAR = 22;
-const BOB_PX = 2;
-const BOB_MS = 170;
-/** The chevron over a door stands clear of the door's top. */
-const OVER_THE_DOOR = 14;
+/** How far inside the screen's edge the arrow there stands, and its hop: the dialogue box's, a pixel and back. */
+const EDGE_CLEAR = 16;
+const HOP_PX = 1;
+const HOP_MS = 260;
+/**
+ * How much ground the edge arrow keeps between itself and a sign, caption or
+ * plate it slides off. Slid to a pixel off the keys line's outline, it read as
+ * the plate's own arrow rather than the way to go
+ * (`docs/screens/edge-arrow-gap/`).
+ */
+const KEEP_OFF_GAP = 4;
+/** The floor arrow's blink, as an exit mat's: shown for most of each beat and gone for the rest. */
+const BLINK_MS = 700;
+const BLINK_SHOWN_MS = 480;
 
-const isOnScreen = (target: { readonly x: number; readonly y: number }, view: ScreenRect): boolean =>
-  target.x >= view.left && target.x < view.left + view.width && target.y - OVER_THE_DOOR >= view.top && target.y < view.top + view.height;
+/** Half of each arrow, standing pointing up: across it, and along the way it points. */
+const FLOOR_HALF = { across: Math.ceil(FLOOR_ARROW[0].length / 2), along: FLOOR_ARROW.length / 2 } as const;
+const EDGE_HALF = { long: Math.ceil(EDGE_ARROW[0].length / 2), short: EDGE_ARROW.length / 2 } as const;
+
+/** The whole of the floor arrow on the spot's tile is on the screen. */
+const isOnScreen = (spot: { readonly x: number; readonly y: number }, view: ScreenRect): boolean =>
+  spot.x - FLOOR_HALF.across >= view.left &&
+  spot.x + FLOOR_HALF.across <= view.left + view.width &&
+  spot.y - FLOOR_HALF.along >= view.top &&
+  spot.y + FLOOR_HALF.along <= view.top + view.height;
+
+/** Where the way mark is this frame: on the spot's floor, in the world's pixels, or at the screen's edge, in the screen's. */
+export type WayMarkPlace =
+  | { readonly on: 'floor'; readonly x: number; readonly y: number; readonly angle: number; readonly shown: boolean }
+  | { readonly on: 'edge'; readonly x: number; readonly y: number; readonly angle: number; readonly scale: number };
 
 /**
- * Where the chevron stands on the screen for a target in the world, and which way
- * it points: over the target while that is on the screen, else at the screen's edge
- * pointing at it. Whole pixels, because anything else is a blurred one.
+ * The way mark for a spot in the world - the middle of its tile - and the way
+ * to face on it: the floor arrow on the spot while the whole of it is on the
+ * screen, pointing that way, else the red arrow at the screen's edge pointing
+ * at the spot. Whole pixels, because anything else is a blurred one.
+ *
+ * On the floor it lies under everybody and every caption, so it is never on a
+ * face or a thought: the chevron it replaced stood over the spot, on BROCK's
+ * face at his feet (the second session's look) and on the READER's thought
+ * beside her (the mid-game look, 9 Dec 2026). `keepOff` is what the edge
+ * arrow never stands over: a sign it hid was a sign nobody read (playtest 51,
+ * finding 12).
  */
-export function chevronTowards(
-  target: { readonly x: number; readonly y: number },
+export function wayMarkAt(
+  spot: { readonly x: number; readonly y: number },
+  face: Direction,
   view: ScreenRect,
   player: { readonly x: number; readonly y: number },
   elapsedMs: number,
   keepOff: readonly ScreenRect[] = [],
-): { readonly x: number; readonly y: number; readonly angle: number } {
-  const bob = Math.round(Math.sin(elapsedMs / BOB_MS) * BOB_PX);
-  // What it must not stand over, on the screen: a sign it hid was a sign nobody read (playtest 51, finding 12).
-  const signs = keepOff.map((rect) => ({ ...rect, left: rect.left - view.left, top: rect.top - view.top }));
-  if (isOnScreen(target, view)) {
-    const x = Math.round(target.x - view.left);
-    const y = Math.round(target.y - view.top - OVER_THE_DOOR + bob);
-    return { x, y: riseClear(x, y, signs), angle: 180 };
+  still = false,
+  edgeScale = 1,
+  leaves: { readonly x: number; readonly y: number } | null = null,
+): WayMarkPlace {
+  if (isOnScreen(spot, view)) {
+    return { on: 'floor', x: Math.round(spot.x), y: Math.round(spot.y), angle: ANGLE[face], shown: still || elapsedMs % BLINK_MS < BLINK_SHOWN_MS };
   }
-  const dx = target.x - player.x;
-  const dy = target.y - player.y;
-  const across = Math.abs(dx) / Math.max(1, view.width) >= Math.abs(dy) / Math.max(1, view.height);
-  // Whether it is clear is asked of the whole of its bob, from where it rests:
-  // asked of where it is this frame, a caption two pixels off it was covered
-  // on the way in and clear on the way out, and it hopped along the edge and
-  // back with every bob.
-  const reach = CHEVRON_HALF.short + BOB_PX;
+  // The edge arrow drawn `edgeScale` times over takes that much more room, and hops that much further.
+  const hopPx = HOP_PX * edgeScale;
+  const hop = still ? 0 : Math.floor(elapsedMs / HOP_MS) % 2 === 0 ? 0 : hopPx;
+  const signs = keepOff.map((rect): ScreenRect => ({ ...rect, left: rect.left - view.left, top: rect.top - view.top }));
+  // Where the walk to the spot leaves the screen, the arrow stands there and
+  // points out of it (`whereTheWalkLeaves`); with no walk known, at the
+  // player's own height or column, pointing at the spot as the crow flies.
+  const aim = leaves ?? spot;
+  const beside = leaves ?? player;
+  const dx = aim.x - player.x;
+  const dy = aim.y - player.y;
+  const offX = !leaves ? 0 : leaves.x < view.left ? -1 : leaves.x > view.left + view.width ? 1 : 0;
+  const offY = !leaves ? 0 : leaves.y < view.top ? -1 : leaves.y > view.top + view.height ? 1 : 0;
+  const across =
+    offX !== 0 && offY === 0
+      ? true
+      : offY !== 0 && offX === 0
+        ? false
+        : Math.abs(dx) / Math.max(1, view.width) >= Math.abs(dy) / Math.max(1, view.height);
+  const west = offX !== 0 ? offX < 0 : dx < 0;
+  const north = offY !== 0 ? offY < 0 : dy < 0;
+  // Whether it is clear is asked of the whole of its hop, from where it rests:
+  // asked of where it is this frame, a caption a pixel off it was covered on
+  // the way in and clear on the way out, and it hopped along the edge and back.
+  const reach = EDGE_HALF.short * edgeScale + hopPx;
+  const long = EDGE_HALF.long * edgeScale;
   if (across) {
-    const rest = dx < 0 ? EDGE_CLEAR : view.width - EDGE_CLEAR;
-    const y = Math.round(Math.max(EDGE_CLEAR, Math.min(view.height - EDGE_CLEAR, player.y - view.top)));
+    const rest = west ? EDGE_CLEAR : view.width - EDGE_CLEAR;
+    const y = Math.round(Math.max(EDGE_CLEAR, Math.min(view.height - EDGE_CLEAR, beside.y - view.top)));
     return {
-      x: dx < 0 ? rest + bob : rest - bob,
-      y: slideClear(y, rest, CHEVRON_HALF.long, reach, signs, 'top', view.height),
-      angle: dx < 0 ? 270 : 90,
+      on: 'edge',
+      x: west ? rest + hop : rest - hop,
+      y: slideClear(y, rest, long, reach, signs, 'top', view.height),
+      angle: west ? ANGLE.left : ANGLE.right,
+      scale: edgeScale,
     };
   }
-  const rest = dy < 0 ? EDGE_CLEAR : view.height - EDGE_CLEAR;
-  const x = Math.round(Math.max(EDGE_CLEAR, Math.min(view.width - EDGE_CLEAR, player.x - view.left)));
+  const rest = north ? EDGE_CLEAR : view.height - EDGE_CLEAR;
+  const x = Math.round(Math.max(EDGE_CLEAR, Math.min(view.width - EDGE_CLEAR, beside.x - view.left)));
   return {
-    x: slideClear(x, rest, CHEVRON_HALF.long, reach, signs, 'left', view.width),
-    y: dy < 0 ? rest + bob : rest - bob,
-    angle: dy < 0 ? 0 : 180,
+    on: 'edge',
+    x: slideClear(x, rest, long, reach, signs, 'left', view.width),
+    y: north ? rest + hop : rest - hop,
+    angle: north ? ANGLE.up : ANGLE.down,
+    scale: edgeScale,
   };
 }
 
-/** Half the chevron's size as it stands, drawn at twice its pixels: along the edge it runs, and out from it. */
-const CHEVRON_HALF = { long: CHEVRON[0].length, short: CHEVRON.length } as const;
+/**
+ * Where a walk leaves the screen: the middle of the first tile of it that is
+ * off the screen, in the world's pixels, or null for a walk that never leaves
+ * it. `walk` is tiles, from where the player stands to the spot.
+ *
+ * The edge arrow pointed at the spot as the crow flies, and on FOSSIL AVENUE
+ * the crow flies through a fire bowl and a statue's plinth: a player back on
+ * CONTINUE with a walk of Oak's owed followed it two steps east into the bowl,
+ * with the way round a dozen tiles down the carpet (the launch rounds, 11 Dec
+ * 2026; `docs/screens/edge-arrow-walk/`). Standing where the walk goes off
+ * the screen, it is followed by walking at it.
+ */
+export function whereTheWalkLeaves(
+  walk: readonly { readonly x: number; readonly y: number }[],
+  view: ScreenRect,
+  tileSize: number,
+): { readonly x: number; readonly y: number } | null {
+  for (const tile of walk) {
+    const x = tile.x * tileSize + tileSize / 2;
+    const y = tile.y * tileSize + tileSize / 2;
+    if (x < view.left || x > view.left + view.width || y < view.top || y > view.top + view.height) {
+      return { x, y };
+    }
+  }
+  return null;
+}
 
 /**
- * Where along the screen's edge the chevron stands clear of every sign: where
+ * `wayMarkAt` with the world drawn `zoom` times over, as a room is on a phone
+ * held upright (`harbourZoom.ts`): worked out in the screen's pixels, which the
+ * edge arrow is drawn in, so it stands at the screen's own edge and beside the
+ * player where they are drawn. Everything is given in the world's pixels, and
+ * a floor answer comes back in them.
+ *
+ * And the edge arrow is drawn `zoom` times over too (`edgeArrowScale`), as the
+ * floor arrow and everybody it points past are. At its own nine pixels on a
+ * phone's 390, it was a quarter of the player's size and a millimetre and a
+ * half across: home on CONTINUE with Oak's walk owed, it was the one thing on
+ * the screen saying where to go, and it was missed twice in still pictures by
+ * somebody looking for it (the launch rounds, 11 Dec 2026;
+ * `docs/screens/edge-arrow-phone/`).
+ */
+export function wayMarkAtZoom(
+  zoom: number,
+  spot: { readonly x: number; readonly y: number },
+  face: Direction,
+  view: ScreenRect,
+  player: { readonly x: number; readonly y: number },
+  elapsedMs: number,
+  keepOff: readonly ScreenRect[] = [],
+  still = false,
+  leaves: { readonly x: number; readonly y: number } | null = null,
+): WayMarkPlace {
+  const scaled = (rect: ScreenRect): ScreenRect => ({ left: rect.left * zoom, top: rect.top * zoom, width: rect.width * zoom, height: rect.height * zoom });
+  const at = wayMarkAt(
+    { x: spot.x * zoom, y: spot.y * zoom },
+    face,
+    scaled(view),
+    { x: player.x * zoom, y: player.y * zoom },
+    elapsedMs,
+    keepOff.map(scaled),
+    still,
+    edgeArrowScale(zoom),
+    leaves && { x: leaves.x * zoom, y: leaves.y * zoom },
+  );
+  return at.on === 'floor' ? { ...at, x: Math.round(spot.x), y: Math.round(spot.y) } : at;
+}
+
+/** How many times over the edge arrow is drawn: the world's whole zoom, and never under once. */
+export const edgeArrowScale = (zoom: number): number => Math.max(1, Math.round(zoom));
+
+/**
+ * Where along the screen's edge the arrow stands clear of every sign: where
  * it would be, or slid along the edge to the nearer side of whatever it would
  * cover, as long as that is still on the screen. `along` is the coordinate it
  * slides on, `out` the other; `axis` says which of a rect's sides is `along`.
@@ -144,12 +281,17 @@ function slideClear(
   const covers = (at: number) =>
     signs.some((rect) => {
       const sign = span(rect);
-      return at + halfAlong > sign.from && at - halfAlong < sign.to && out + halfOut > sign.outFrom && out - halfOut < sign.outTo;
+      return (
+        at + halfAlong + KEEP_OFF_GAP > sign.from &&
+        at - halfAlong - KEEP_OFF_GAP < sign.to &&
+        out + halfOut + KEEP_OFF_GAP > sign.outFrom &&
+        out - halfOut - KEEP_OFF_GAP < sign.outTo
+      );
     });
   if (!covers(along)) return along;
   const candidates = signs.flatMap((rect) => {
     const sign = span(rect);
-    return [Math.floor(sign.from - halfAlong - 1), Math.ceil(sign.to + halfAlong + 1)];
+    return [Math.floor(sign.from - halfAlong - KEEP_OFF_GAP), Math.ceil(sign.to + halfAlong + KEEP_OFF_GAP)];
   });
   const fits = candidates
     .filter((at) => at >= EDGE_CLEAR && at <= room - EDGE_CLEAR && !covers(at))
@@ -157,104 +299,116 @@ function slideClear(
   return fits[0] ?? along;
 }
 
-/**
- * Where the chevron over a thing stands clear of every caption: where it would
- * be, or just above whatever it would cover - still over the thing and pointing
- * down at it, because rising never puts it below what it points at - as long
- * as that is still on the screen (the north bug hunt of 11 Nov 2026 saw it sat
- * on THE WEEPING PINE's caption, which is seated round the very thing it marks).
- */
-function riseClear(x: number, y: number, captions: readonly ScreenRect[]): number {
-  const { long: halfAcross, short: halfUp } = CHEVRON_HALF;
-  let at = y;
-  // Each caption risen over can put it on the one above, so rise until clear.
-  for (let step = 0; step <= captions.length; step += 1) {
-    const covered = captions.filter(
-      (rect) => x + halfAcross > rect.left && x - halfAcross < rect.left + rect.width && at + halfUp > rect.top && at - halfUp < rect.top + rect.height,
-    );
-    if (covered.length === 0) {
-      return at;
-    }
-    at = Math.floor(Math.min(...covered.map((rect) => rect.top)) - halfUp - 1);
-    if (at - halfUp < 0) {
-      return y;
-    }
-  }
-  return y;
-}
-
-/** How many run up the runner at once, how far apart in pixels, and how fast. */
-const RUNNER_CHEVRONS = 4;
-const RUNNER_SPACING = 40;
-const RUNNER_SPEED_PX_PER_MS = 0.075;
+/** How far apart the runner's arrows are, in tiles, how long the light takes from one to the next, and how many it passes before it comes round again. */
+const RUNNER_EVERY_TILES = 2;
+const RUNNER_STEP_MS = 160;
+const RUNNER_WAVE = 4;
 
 /**
- * Where the chevrons on the runner are, from just ahead of the player to the rail:
- * rows of the hall in pixels, all of them moving north, so the floor itself says
- * which way to go. With nothing to run (reduced motion) they stand still.
+ * The arrows on the hall's runner: one on every other tile from the rail down
+ * to the tile ahead of the player, rows of the hall in pixels, painted on the
+ * floor where they lie and pointing up; and a light running up them to the
+ * rail, one arrow in `RUNNER_WAVE` lit at a time and the rest unlit, never
+ * gone, so the floor itself says which way to go. For anybody who asked for less movement every one is lit
+ * and nothing runs.
  */
-export function runnerChevrons(elapsedMs: number, playerY: number, railY: number, still = false): readonly number[] {
-  const offset = still ? 0 : (elapsedMs * RUNNER_SPEED_PX_PER_MS) % RUNNER_SPACING;
-  const rows: number[] = [];
-  for (let index = 0; index < RUNNER_CHEVRONS * 3; index += 1) {
-    const y = Math.round(playerY - ARENA_TILE - (index * RUNNER_SPACING + offset));
-    if (y >= railY) {
-      rows.push(y);
+export function runnerArrows(elapsedMs: number, playerY: number, railY: number, still = false): readonly { readonly y: number; readonly lit: boolean }[] {
+  const beat = Math.floor(elapsedMs / RUNNER_STEP_MS);
+  const arrows: { y: number; lit: boolean }[] = [];
+  for (let index = 0; ; index += 1) {
+    const y = railY + index * RUNNER_EVERY_TILES * ARENA_TILE;
+    if (y > playerY - ARENA_TILE) {
+      return arrows;
     }
+    arrows.push({ y, lit: still || (index + beat) % RUNNER_WAVE === 0 });
   }
-  return rows;
 }
 
-/** The yard's chevron's depth: over the map and its markers, under anything that is being read. */
+/** The edge arrow's depth: over the map and its markers, under anything that is being read. */
 export const YARD_WAY_MARK_DEPTH = FLOOR_FURNITURE_DEPTH + 3;
 
-/** The chevron in the yard: over the Arena's door, or at the screen's edge on the way there. */
-export class YardWayMark {
-  private readonly scene: Phaser.Scene;
-  private readonly target: { readonly x: number; readonly y: number };
-  private readonly still: boolean;
-  private readonly image: Phaser.GameObjects.Image;
-  /** The signs it never stands over, in the world's pixels. */
-  private readonly keepOff: readonly ScreenRect[];
+/**
+ * A floor arrow's depth: over the night's wash and the cloud's edge lapping
+ * round feet - the READER stands at it - so it is as bright at night as by day
+ * and never lost in the cloud, and under every caption and figure, so it is
+ * never on anybody.
+ */
+export const WAY_MARK_FLOOR_DEPTH = HARBOUR_CLOUD_SPILL_DEPTH + 0.01;
 
-  public constructor(scene: Phaser.Scene, target: { readonly x: number; readonly y: number }, still: boolean, keepOff: readonly ScreenRect[] = []) {
+/** The way shown in the yard or a room: the floor arrow on one spot, or the edge arrow on the way to it. */
+export class YardWayMark {
+  /** The spot's tile and the way its arrow points, as a driver following it reads them (`tools/playtest/followTheWay.mjs`). */
+  public readonly spot: GridPosition;
+  public readonly face: Direction;
+  private readonly scene: Phaser.Scene;
+  /** The middle of the spot's tile, in the world's pixels. */
+  private readonly middle: { readonly x: number; readonly y: number };
+  private readonly tileSize: number;
+  private readonly still: boolean;
+  /** The signs the edge arrow never stands over, in the world's pixels. */
+  private readonly keepOff: readonly ScreenRect[];
+  private readonly floor: Phaser.GameObjects.Image;
+  private readonly edge: Phaser.GameObjects.Image;
+
+  public constructor(scene: Phaser.Scene, spot: GridPosition, face: Direction, tileSize: number, still: boolean, keepOff: readonly ScreenRect[] = []) {
     this.scene = scene;
-    this.target = target;
+    this.spot = { x: spot.x, y: spot.y };
+    this.face = face;
+    this.middle = { x: spot.x * tileSize + tileSize / 2, y: spot.y * tileSize + tileSize / 2 };
+    this.tileSize = tileSize;
     this.still = still;
     this.keepOff = keepOff;
-    ensureChevron(scene);
-    this.image = scene.add.image(0, 0, TEXTURE).setScrollFactor(0).setScale(2).setDepth(YARD_WAY_MARK_DEPTH);
+    this.floor = scene.add
+      .image(this.middle.x, this.middle.y, ensureArt(scene, FLOOR_TEXTURE, FLOOR_ARROW, FLOOR_INKS))
+      .setAngle(ANGLE[face])
+      .setDepth(WAY_MARK_FLOOR_DEPTH)
+      .setVisible(false);
+    this.edge = scene.add.image(0, 0, ensureArt(scene, EDGE_TEXTURE, EDGE_ARROW, EDGE_INKS)).setScrollFactor(0).setDepth(YARD_WAY_MARK_DEPTH).setVisible(false);
   }
 
   /**
-   * `captions` are the ones on show, in the world's pixels: it stands on none
-   * of them, as the raid's does not. At the screen's edge it stood on the
-   * first letter of whichever place's caption was seated there, and THE
-   * WAREHOUSES read HE WAREHOUSES.
+   * `captions` are the ones on show, in the world's pixels: the edge arrow
+   * stands on none of them, as the raid's does not. At the screen's edge the
+   * chevron stood on the first letter of whichever place's caption was seated
+   * there, and THE WAREHOUSES read HE WAREHOUSES. `walk`, asked only while
+   * the edge arrow is the one to show, is the tiles walked to the spot from
+   * where the player stands: the arrow stands where they leave the screen.
    */
   public frame(
     elapsedMs: number,
     player: { readonly x: number; readonly y: number },
     hidden: boolean,
     captions: readonly ScreenRect[] = [],
+    walk: () => readonly GridPosition[] | null = () => null,
   ): void {
-    const view = this.scene.cameras.main.worldView;
-    const at = chevronTowards(
-      this.target,
-      { left: view.left, top: view.top, width: view.width, height: view.height },
+    const camera = this.scene.cameras.main;
+    const view = { left: camera.worldView.left, top: camera.worldView.top, width: camera.worldView.width, height: camera.worldView.height };
+    const way = hidden || isOnScreen(this.middle, view) ? null : walk();
+    const at = wayMarkAtZoom(
+      camera.zoom,
+      this.middle,
+      this.face,
+      view,
       player,
       this.still ? 0 : elapsedMs,
       captions.length > 0 ? [...this.keepOff, ...captions] : this.keepOff,
+      this.still,
+      way && whereTheWalkLeaves(way, view, this.tileSize),
     );
-    this.image.setVisible(!hidden).setPosition(at.x, at.y).setAngle(at.angle);
+    this.floor.setVisible(!hidden && at.on === 'floor' && at.shown);
+    this.edge.setVisible(!hidden && at.on === 'edge');
+    if (at.on === 'edge') {
+      this.edge.setPosition(at.x, at.y).setAngle(at.angle).setScale(at.scale);
+    }
   }
 
   public destroy(): void {
-    this.image.destroy();
+    this.floor.destroy();
+    this.edge.destroy();
   }
 }
 
-/** The chevrons in the hall, running up the runner to the rail. */
+/** The arrows on the hall's runner, up to the rail. */
 export class RunnerWayMarks {
   private readonly scene: Phaser.Scene;
   private readonly railY: number;
@@ -265,24 +419,20 @@ export class RunnerWayMarks {
     this.scene = scene;
     this.railY = railY;
     this.still = still;
-    ensureChevron(scene);
+    ensureArt(scene, FLOOR_TEXTURE, FLOOR_ARROW, FLOOR_INKS);
+    ensureArt(scene, FLOOR_UNLIT_TEXTURE, FLOOR_ARROW, FLOOR_UNLIT_INKS);
   }
 
   public frame(elapsedMs: number, playerY: number, hidden: boolean): void {
-    const rows = hidden ? [] : runnerChevrons(elapsedMs, playerY, this.railY, this.still);
-    while (this.images.length < rows.length) {
-      this.images.push(
-        this.scene.add
-          .image(ARENA_MAT.x * ARENA_TILE + ARENA_TILE / 2, 0, TEXTURE)
-          .setDepth(FLOOR_FURNITURE_DEPTH + 0.02)
-          .setAlpha(0.85),
-      );
+    const arrows = hidden ? [] : runnerArrows(elapsedMs, playerY, this.railY, this.still);
+    while (this.images.length < arrows.length) {
+      this.images.push(this.scene.add.image(ARENA_MAT.x * ARENA_TILE + ARENA_TILE / 2, 0, FLOOR_TEXTURE).setDepth(WAY_MARK_FLOOR_DEPTH));
     }
     this.images.forEach((image, index) => {
-      const y = rows[index];
-      image.setVisible(y !== undefined);
-      if (y !== undefined) {
-        image.setY(y);
+      const arrow = arrows[index];
+      image.setVisible(arrow !== undefined);
+      if (arrow !== undefined) {
+        image.setY(arrow.y).setTexture(arrow.lit ? FLOOR_TEXTURE : FLOOR_UNLIT_TEXTURE);
       }
     });
   }

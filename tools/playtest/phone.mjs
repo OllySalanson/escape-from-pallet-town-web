@@ -31,6 +31,9 @@ export const DEVICES = {
   // A tall narrow Android (Galaxy S20 / A51 class): as narrow, and the taller one.
   tall: { width: 360, height: 800, deviceScaleFactor: 3, mobile: true, touch: true },
   tablet: { width: 820, height: 1180, deviceScaleFactor: 2, mobile: true, touch: true },
+  // An iPad of the 1024x768 kind (9th generation and the minis before it), held upright and on its side, at its pixel ratio of 2.
+  ipad: { width: 768, height: 1024, deviceScaleFactor: 2, mobile: true, touch: true },
+  'ipad-landscape': { width: 1024, height: 768, deviceScaleFactor: 2, mobile: true, touch: true },
   desktop: { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false, touch: false },
 };
 

@@ -12,9 +12,9 @@ import { KeyPresses } from '../input/KeyPresses';
 import { Bag } from '../items';
 import { RunPhase } from '../run/RunManager';
 import { getWorldMap } from '../worldMap';
-import { HUNTER_SEARCH_MS, beginHunterDisengage, type HunterState } from '../world/hunter';
-import { HUNTER_ALERT_MS, HUNTER_COME_FOR_MS, HunterPack, createHunterPack, isTouching, type PackHunter } from '../world/hunterPack';
-import { LIFT_CHASE_HEAD_START_MS } from '../world/firstCatch';
+import { DEFAULT_HUNTER_TUNING, HUNTER_SEARCH_MS, beginHunterDisengage, type HunterState } from '../world/hunter';
+import { HUNTER_ALERT_MS, HUNTER_COME_FOR_MS, HUNTER_IN_SIGHT_SET_OFF_MS, HunterPack, createHunterPack, isTouching, type PackHunter } from '../world/hunterPack';
+import { FIRST_RAID_CHASE_MS, LIFT_CHASE_HEAD_START_MS } from '../world/firstCatch';
 import { hunterRival } from '../world/hunters';
 import type { GridPosition } from '../movement/gridMovement';
 import { Pokemon, PokemonParty } from '../pokemon';
@@ -34,7 +34,7 @@ function stub() {
  * on the real Floodplain: a hunter of the pack standing beside the player in
  * open ground.
  */
-function packBeside(mode: PackHunter['mode']) {
+function packBeside(mode: PackHunter['mode'], rival: Parameters<typeof createHunterPack>[1][number] = 'lorelei') {
   const map = getWorldMap('floodplain-relay');
   const walkable = (tile: GridPosition): boolean => map.collision[tile.y]?.[tile.x] === false;
   const open = (tile: GridPosition): boolean =>
@@ -48,7 +48,7 @@ function packBeside(mode: PackHunter['mode']) {
     post: beside,
     route: [beside],
   };
-  const hunters = createHunterPack([ground], ['lorelei']);
+  const hunters = createHunterPack([ground], [rival]);
   Object.assign(hunters[0], { mode, position: beside, lastSeen: player, facing: 'left' });
   const pack = new HunterPack(hunters);
   const dialogBox = { visible: false, showMessages: vi.fn(), showMessage: vi.fn(), setY: vi.fn() };
@@ -103,14 +103,16 @@ function packBeside(mode: PackHunter['mode']) {
       advanceHunterPack(clockMs: number, elapsedMs: number): void;
       packShouter: PackHunter | null;
       currentTile: GridPosition;
-      runSession: { plan: unknown; stagedChaseCome?: boolean; stepsTaken?: number; liftHeard?: boolean; liftChaseCome?: boolean; missionRideCalled?: boolean };
+      runSession: { manager: { isEnraged: boolean }; plan: unknown; stagedChaseCome?: boolean; stepsTaken?: number; liftHeard?: boolean; liftChaseCome?: boolean; missionRideCalled?: boolean; firstCatch?: unknown };
+      party: PokemonParty;
       callTheMissionRide(found: boolean): string | null;
       huntersOnTheMap(): GridPosition[];
       hunterRival(): { name: string };
       time: { now: number };
       hunterState: HunterState;
       cutscene: unknown;
-      pendingTrainerBattle: { trainer: { name: string }; isHunter: boolean; introLines: readonly string[] } | undefined;
+      pendingTrainerBattle: { trainer: { name: string; party: readonly Pokemon[] }; isHunter: boolean; introLines: readonly string[] } | undefined;
+      rivalAceShown: boolean;
     },
     pack,
     hunter: hunters[0],
@@ -163,6 +165,7 @@ describe('a mission\'s thing lifted', () => {
     stagedChase,
     hunter: { spawnDelayMs: 40_000 },
     insertion: { mapId: 'floodplain-relay', position: { x: 1, y: 1 } },
+    loot: {},
     guidedMission: { errandId: 'medicine-bag', itemId: 'medicine-bag', held: true },
   });
   const ready = (stagedChase: boolean) => {
@@ -175,15 +178,36 @@ describe('a mission\'s thing lifted', () => {
       exitsOpened: [],
       refreshExtractionMarkers: vi.fn(),
       nearestExitCue: () => ({ label: 'Westward Road', heading: 'WEST', position: { x: 2, y: 9 } }),
+      // A screen fifteen tiles by ten round the landing, as 1280x720 shows the raid.
+      cameras: { main: { worldView: SCREEN, fadeIn: vi.fn(), fadeOut: vi.fn() } },
     });
     return raid;
   };
+  const SCREEN = { left: 6 * 16, top: 4 * 16, right: 21 * 16, bottom: 14 * 16 };
 
-  it('keeps a new save\'s first raid empty of hunters until the thing is lifted, catch or no catch', () => {
+  it('keeps a new save\'s first raid empty of hunters while the player gets on with it', () => {
     const { scene, hunter, pack } = ready(true);
-    scene.advanceHunterPack(0, 90_000);
+    scene.advanceHunterPack(0, FIRST_RAID_CHASE_MS - 1);
+    expect(hunter.mode).toBe('waiting');
+    // The Pidgey's fight over at 30 seconds: forty more from there.
+    scene.runSession.firstCatch = { tried: [], caughtBefore: 0, answered: true, caught: true, caughtAtStep: 30, settledAtMs: 30_000 };
+    scene.advanceHunterPack(0, 69_000);
     expect(hunter.mode).toBe('waiting');
     expect(pack.cameOut).toBe(false);
+  });
+
+  it('chases a player who never gets to the lift anyway, set off or not, and once (the distracted player, 10 Dec 2026)', () => {
+    const { scene, hunter, pack } = ready(true);
+    scene.runSession.stepsTaken = 0;
+    const dialogBox = (scene as unknown as { dialogBox: { visible: boolean } }).dialogBox;
+    dialogBox.visible = true;
+    scene.advanceHunterPack(0, FIRST_RAID_CHASE_MS);
+    expect(hunter.mode).toBe('waiting');
+    dialogBox.visible = false;
+    scene.advanceHunterPack(0, FIRST_RAID_CHASE_MS + 100);
+    expect(pack.cameOut).toBe(true);
+    expect(hunter.mode).toBe('alerted');
+    expect(scene.runSession.stagedChaseCome).toBe(true);
   });
 
   it('sends a hunter for the player once the find and the ride\'s call are read, and counts it the first raid\'s one chase', () => {
@@ -197,13 +221,37 @@ describe('a mission\'s thing lifted', () => {
     dialogBox.visible = false;
     scene.advanceHunterPack(0, 90_100);
     expect(hunter.mode).toBe('alerted');
-    expect(Math.hypot(hunter.position.x - THE_LANDING.x, hunter.position.y - THE_LANDING.y)).toBeGreaterThanOrEqual(12);
-    // It stands its "!" and a head start before it runs, so going straight for the ride gets away.
+    // On the screen, a tile in from its edges and below the clock's row (round 4
+    // of the first-session critic; which side of the player is `comeFor`'s own test).
+    expect(hunter.position.x).toBeGreaterThan(SCREEN.left / 16);
+    expect(hunter.position.x).toBeLessThan(SCREEN.right / 16 - 1);
+    expect(hunter.position.y).toBeGreaterThan(SCREEN.top / 16 + 1);
+    expect(hunter.position.y).toBeLessThan(SCREEN.bottom / 16 - 1);
+    // Its "!" is held till the player's first step, the head start at most, so going straight for the ride gets away.
+    expect(hunter.holdsTillYouMove).toBe(true);
     expect(hunter.timerMs).toBe(HUNTER_ALERT_MS + LIFT_CHASE_HEAD_START_MS);
     // The head start is stood, not taken off how long it knows where they are.
     expect(hunter.comingUntilMs! - (pack as unknown as { clockMs: number }).clockMs).toBe(LIFT_CHASE_HEAD_START_MS + HUNTER_COME_FOR_MS);
     expect(scene.runSession.liftChaseCome).toBe(true);
     expect(scene.runSession.stagedChaseCome).toBe(true);
+  });
+
+  it('holds the lift\'s hunter where it came on to the screen until the player sets off', () => {
+    const { scene, hunter } = ready(false);
+    scene.callTheMissionRide(true);
+    scene.advanceHunterPack(0, 20_000);
+    const cameTo = { ...hunter.position };
+    scene.advanceHunterPack(2_000, 22_000);
+    expect(hunter.mode).toBe('alerted');
+    expect(hunter.position).toEqual(cameTo);
+    Object.assign(scene as object, { targetTile: { x: THE_LANDING.x - 1, y: THE_LANDING.y } });
+    scene.advanceHunterPack(16, 22_016);
+    // They see it start: a moment on its "!" after their first step, then the run.
+    expect(hunter.holdsTillYouMove).toBe(false);
+    expect(hunter.mode).toBe('alerted');
+    expect(hunter.position).toEqual(cameTo);
+    scene.advanceHunterPack(HUNTER_IN_SIGHT_SET_OFF_MS, 22_016 + HUNTER_IN_SIGHT_SET_OFF_MS);
+    expect(hunter.mode).toBe('chase');
   });
 
   it('waits while the search the thing was taken from is still open', () => {
@@ -214,6 +262,49 @@ describe('a mission\'s thing lifted', () => {
     expect(hunter.mode).toBe('waiting');
     Object.assign(scene as object, { search: null });
     scene.advanceHunterPack(0, 20_100);
+    expect(hunter.mode).toBe('alerted');
+  });
+
+  // The first-session critic, round 3, 9 Dec 2026: MEOWTH'S HOARD shut for
+  // the key's box and Oak's, and opened again on its furniture once they were
+  // read. LORELEI was sent in the frame between, stood her "!" and head start
+  // out while a cushion was chosen, and was a tile off as the hoard shut.
+  it('waits while the search the thing came out of is about to open again on what is left, and goes as it is shut', () => {
+    const { scene, hunter } = ready(false);
+    const hoard = { id: 'greystone-vale/hoard', position: { ...THE_LANDING } };
+    Object.assign(scene as object, {
+      search: null,
+      searchShutAt: null,
+      isLootAvailable: () => true,
+      pileHere: () => [],
+      poisHere: () => [hoard],
+      activatedPoiIds: new Set([hoard.id]),
+      piecesLeftIn: () => 2,
+    });
+    scene.callTheMissionRide(true);
+    scene.advanceHunterPack(0, 20_000);
+    expect(hunter.mode).toBe('waiting');
+    // Shut by a step away, or by taking the last of it, and the hunter is sent.
+    (scene as unknown as { searchShutAt: GridPosition }).searchShutAt = { ...THE_LANDING };
+    scene.advanceHunterPack(0, 20_100);
+    expect(hunter.mode).toBe('alerted');
+  });
+
+  it('goes once the search under the player has nothing left to open on', () => {
+    const { scene, hunter } = ready(false);
+    const hoard = { id: 'greystone-vale/hoard', position: { ...THE_LANDING } };
+    Object.assign(scene as object, {
+      search: null,
+      searchShutAt: null,
+      isLootAvailable: () => true,
+      pileHere: () => [],
+      poisHere: () => [hoard],
+      activatedPoiIds: new Set([hoard.id]),
+      piecesLeftIn: () => 0,
+      lostPokemonWaitBy: () => false,
+    });
+    scene.callTheMissionRide(true);
+    scene.advanceHunterPack(0, 20_000);
     expect(hunter.mode).toBe('alerted');
   });
 
@@ -255,6 +346,50 @@ describe('the pack in the scene', () => {
     expect(scene.pendingTrainerBattle?.introLines).toEqual(hunterRival('lorelei').caught);
     expect(scene.cutscene).toBeDefined();
     expect(pack.engagedId).toBe(hunter.id);
+  });
+
+  /**
+   * BLUE's "CHARMANDER comes at time's up!" was misread by all five players of
+   * the first-hour usability test (12 Dec 2026): the catch that says it puts
+   * the starter's face by the clock for the rest of the raid, and no other does.
+   */
+  it('puts BLUE\'s starter by the clock on the catch that names it, and no other hunter\'s', () => {
+    const plan = { hunter: { ...DEFAULT_HUNTER_TUNING, rivalStarter: 'charmander' }, insertion: { mapId: 'floodplain-relay', position: { x: 1, y: 1 } } };
+    const blue = packBeside('chase', 'blue');
+    blue.scene.runSession.plan = plan;
+    expect(blue.scene.rivalAceShown).toBeFalsy();
+    expect(blue.scene.tryStartHunterBattle()).toBe(true);
+    expect(blue.scene.pendingTrainerBattle?.introLines[1]).toContain('CHARMANDER');
+    expect(blue.scene.rivalAceShown).toBe(true);
+    // And its face flies off him to the clock as his line closes (usability re-test, 15 Dec 2026).
+    const beat = (scene: typeof blue.scene) =>
+      (scene as unknown as { cutscene?: { player: { cutscene: { actions: readonly { kind: string }[] } } } }).cutscene?.player.cutscene.actions.map((action) => action.kind);
+    expect(beat(blue.scene)?.at(-1)).toBe('fly');
+
+    const lorelei = packBeside('chase');
+    lorelei.scene.runSession.plan = plan;
+    expect(lorelei.scene.tryStartHunterBattle()).toBe(true);
+    expect(lorelei.scene.rivalAceShown).toBeFalsy();
+    expect(beat(lorelei.scene)).not.toContain('fly');
+  });
+
+  it('brings its best team and its late lines past 0:00, but never on a new save\'s first raid (the distracted player, 10 Dec 2026)', () => {
+    const late = packBeside('chase');
+    late.scene.runSession.manager.isEnraged = true;
+    late.scene.party = new PokemonParty([new Pokemon(CHARMANDER, 5), new Pokemon(CHARMANDER, 4)]);
+    expect(late.scene.tryStartHunterBattle()).toBe(true);
+    expect(late.scene.pendingTrainerBattle?.introLines).toEqual(hunterRival('lorelei').lateCaught);
+    expect(late.scene.pendingTrainerBattle?.trainer.party).toHaveLength(2);
+
+    const first = packBeside('chase');
+    first.scene.runSession.manager.isEnraged = true;
+    first.scene.runSession.plan = { stagedChase: true, hunter: { ...DEFAULT_HUNTER_TUNING, spawnDelayMs: 40_000 }, insertion: { mapId: 'floodplain-relay', position: { x: 1, y: 1 } } };
+    first.scene.party = new PokemonParty([new Pokemon(CHARMANDER, 5), new Pokemon(CHARMANDER, 4)]);
+    expect(first.scene.tryStartHunterBattle()).toBe(true);
+    expect(first.scene.pendingTrainerBattle?.introLines).toEqual(hunterRival('lorelei').caught);
+    // One Pokemon, at the level the chase brings before 0:00, against the strongest.
+    expect(first.scene.pendingTrainerBattle?.trainer.party).toHaveLength(1);
+    expect(first.scene.pendingTrainerBattle?.trainer.party[0].level).toBeLessThan(late.scene.pendingTrainerBattle!.trainer.party[0].level);
   });
 
   it('lets a hunter that has not seen the player stand beside them, until it does', () => {

@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { FLOOR_FURNITURE_DEPTH } from '../world/depths';
 import { DOOR_FRAMES, DOOR_LIGHT_ORIGIN, doorFrameAt, doorsOpenShare, paintDoorLight, paintDoorStrip } from './arenaDoors';
 import { DOOR_OPENING } from './arenaHall';
-import { ensureTexture } from './arenaView';
+import { ensureTexture } from '../ui/paintedTexture';
 
 const TEXTURE = 'arena-doors';
 const LIGHT_TEXTURE = 'arena-doors-light';

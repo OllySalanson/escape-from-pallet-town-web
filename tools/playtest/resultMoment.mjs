@@ -1,13 +1,14 @@
 // Photographs the stage a raid that got out opens on (`ExtractionScene`'s
-// moment, `run/resultMoment.ts`) for seven raids - a haul, a catch, a job done,
-// an empty one, a team of six, a mission home over a catch and one the browser could not save - on a save that has been on one raid, so Oak's next job is
+// moment, `run/resultMoment.ts`) for eight raids - a haul, a catch, a job done,
+// an empty one, a team of six, a mission home over a catch, a mission home with
+// the partner carried out fainted and one the browser could not save - on a save that has been on one raid, so Oak's next job is
 // on its card. It deploys into the vale and ends the raid there on a report
 // made here, through the world's own hand-over, so the stage stands in the
 // place the raid got out of; the others are opened on the same picture of
 // the place. It checks that everything on the stage is inside the window, that
 // the place was handed over, and that every find reached the chest.
 //
-//   node tools/playtest/resultMoment.mjs <test-mode build dir> <out dir> [--window=1280x800 | --phone=<device>] [--clip] [--port=CDP port]
+//   node tools/playtest/resultMoment.mjs <test-mode build dir> <out dir> [--window=1280x800 | --phone=<device>] [--clip | --clip=<name>] [--port=CDP port]
 //
 // `--clip` also records the haul's stage playing in, a frame every 100ms, as
 // one animated PNG at half size, and every fourth frame as a picture of its own.
@@ -32,7 +33,8 @@ const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
 const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? '1280x800').split('x').map(Number);
-const clip = args.includes('--clip');
+// `--clip` records the haul; `--clip=<name>` records another of `REPORTS`.
+const clip = args.includes('--clip') ? 'haul' : option('clip');
 if (!dist) throw new Error('resultMoment: name a test-mode build directory');
 mkdirSync(out, { recursive: true });
 
@@ -100,6 +102,17 @@ const REPORTS = {
     ledgerFound: group([pidgey], [item('money', 'Pokédollars', 32), item('great-ball', 'Great Ball', 2), item('potion', 'Potion', 1)]),
     ledgerPaid: group([], []),
   },
+  // A mission home with the partner carried out fainted, as mission 4 came home
+  // on the second session's look (9 Dec 2026): grown a level on the way, and
+  // grey on the stage, as YOUR TEAM draws a fainted one.
+  fainted: {
+    ...common, eyebrow: 'Out by Goat Track', headline: 'YOU GOT OUT!', elapsedMs: 109000,
+    missionsHome: [{ number: 4, title: "BROCK'S CRATE", itemId: 'brocks-crate' }],
+    team: [{ ...mate('Charmander', 4, 6, 5, 0, 0.1), currentHp: 0 }, mate('Pidgey', 16, 2, 2, 0.3, 0.6)],
+    ledger: group([], [item('brocks-crate', "Brock's Crate", 1)]),
+    ledgerFound: group([], [item('brocks-crate', "Brock's Crate", 1)]),
+    ledgerPaid: group([], []),
+  },
   // A raid the browser could not save: nothing went into the chest, so none is drawn.
   unsaved: { ...common, eyebrow: 'Out by Mere Path', haulTier: 'thin', elapsedMs: 70000, saved: false, ledger: group([], haul), ledgerFound: group([], haul), ledgerPaid: group([], []) },
 };
@@ -118,6 +131,14 @@ const ESCAPED = `(() => {
   return [...stage.querySelectorAll('.moment-deed, .moment-haul, .moment-mate, .moment-mate img, .moment-stats, .moment-home, .moment-next, .moment-actions')]
     .filter((node) => { const r = node.getBoundingClientRect(); return r.top < top - 0.5 || r.bottom > bottom + 0.5 || r.left < box.left - 0.5 || r.right > box.right + 0.5; })
     .map((node) => node.className);
+})()`;
+
+/** Any two things in the row under the line-up - the money, HOME, the clock - drawn over each other. */
+const CROWDED = `(() => {
+  const row = [...document.querySelectorAll('[data-moment-stage] .moment-stats > *')];
+  const rects = row.map((node) => node.getBoundingClientRect());
+  const over = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+  return row.flatMap((node, i) => row.slice(i + 1).filter((_, j) => over(rects[i], rects[i + j + 1])).map((other) => node.className + ' over ' + other.className));
 })()`;
 
 /** What the stage shows once it has played: where it stands, who is on it and what reached the chest. */
@@ -199,7 +220,7 @@ try {
   await page.evaluate(`(() => { const plugin = ${world}.scene; const start = plugin.start.bind(plugin);
     plugin.start = (key, data) => { window.__place = data?.place; return start(key, data); }; })()`);
   for (const [name, report] of Object.entries(REPORTS)) {
-    const recording = clip && name === 'haul';
+    const recording = clip === name;
     if (recording) {
       // Slowed for the camera, the stylesheet's moves and the scene's own clock alike, never the game.
       await page.send('Animation.enable');
@@ -222,7 +243,7 @@ try {
       const started = Date.now();
       let stowedAt = null;
       // Until the chest is shut and the bars and the card have had their second.
-      while (frames.length < 60 && (stowedAt === null || Date.now() - stowedAt < 1100 / RECORD_RATE)) {
+      while (frames.length < 90 && (stowedAt === null || Date.now() - stowedAt < 1100 / RECORD_RATE)) {
         const { data } = await page.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width, height, scale: 0.5 } });
         frames.push(decodePng(Buffer.from(data, 'base64')));
         stamps.push(Date.now() - started);
@@ -239,12 +260,16 @@ try {
     }
     // Played out: the chest is shut, and the bars and the card that follow it have had their second.
     await until(`document.querySelector('[data-moment-stage]').classList.contains('is-stowed')`, `the ${name} stage played out`);
-    await sleep(1300);
+    // And while the last of it comes in.
+    await sleep(300);
+    for (const each of JSON.parse(await page.evaluate(`JSON.stringify(${CROWDED})`))) fault(`drawn over each other as it comes in: ${each}`);
+    await sleep(1000);
     await page.screenshot(`${out}/${name}-${width}x${height}.png`);
     const escaped = JSON.parse(await page.evaluate(`JSON.stringify(${ESCAPED})`));
     const words = await page.evaluate(`document.querySelector('[data-moment-stage]')?.innerText.replace(/\\s+/g, ' ').trim()`);
     console.log(`${name.padEnd(6)} ${words}`);
     for (const each of escaped) fault(`drawn off the stage: ${each}`);
+    for (const each of JSON.parse(await page.evaluate(`JSON.stringify(${CROWDED})`))) fault(`drawn over each other: ${each}`);
     const stage = JSON.parse(await page.evaluate(STAGE));
     console.log(`       ${JSON.stringify(stage)}`);
     if (!stage.inPlace) fault('the stage does not stand in the place the raid got out of');

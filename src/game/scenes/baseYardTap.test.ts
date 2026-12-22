@@ -24,8 +24,9 @@ interface YardStandIn {
   walkPlan: { steps: string[]; then: () => void } | null;
   facing: string;
   currentTile: GridPosition;
-  pointInYard(tile: GridPosition): void;
+  pointInYard(tile: GridPosition, byTouch?: boolean): void;
   tryInteract: () => void;
+  isBlocked: (tile: GridPosition) => boolean;
 }
 
 function yard(): YardStandIn & { talked: number } {
@@ -44,6 +45,11 @@ function yard(): YardStandIn & { talked: number } {
     fixtures: [],
     isBlocked: (tile: GridPosition) => tile.x === LOCAL.x && tile.y === LOCAL.y,
     player: { setFrame: () => undefined },
+    // A finger's walk asks the scene's own pointer rule, and draws its ring.
+    bounds: { width: 80, height: 80 },
+    targetTile: null,
+    canTakeAPointer: () => true,
+    walkMarker: { headFor: () => undefined, refuse: () => undefined, arrive: () => undefined },
   });
   scene.tryInteract = () => {
     scene.talked += 1;
@@ -63,10 +69,33 @@ describe('a tap in the harbour yard', () => {
     expect(scene.talked).toBe(1);
   });
 
-  it('on bare ground does nothing: the pad walks', () => {
+  it('on bare ground by a mouse does nothing: the keys walk', () => {
     const scene = yard();
     scene.pointInYard({ x: 43, y: 44 });
     expect(scene.walkPlan).toBeNull();
     expect(scene.talked).toBe(0);
+  });
+
+  it('on bare ground by a finger walks there, and says nothing to anybody', () => {
+    const scene = yard();
+    scene.pointInYard({ x: 43, y: 42 }, true);
+    expect(scene.walkPlan?.steps).toHaveLength(5);
+    expect([...scene.walkPlan!.steps].sort()).toEqual(['right', 'right', 'right', 'up', 'up']);
+    scene.currentTile = { x: 43, y: 42 };
+    scene.walkPlan!.then();
+    expect(scene.talked).toBe(0);
+  });
+
+  it('round a person stood in the way, never through them', () => {
+    const scene = yard();
+    scene.pointInYard({ x: 40, y: 38 }, true);
+    expect(scene.walkPlan?.steps).toHaveLength(8);
+  });
+
+  it('on ground nobody can get to sets nobody walking', () => {
+    const scene = yard();
+    scene.isBlocked = (tile: GridPosition) => tile.y < 44 || tile.y > 44 || tile.x < 38 || tile.x > 42;
+    scene.pointInYard({ x: 40, y: 30 }, true);
+    expect(scene.walkPlan).toBeNull();
   });
 });

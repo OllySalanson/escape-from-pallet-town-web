@@ -167,6 +167,11 @@ interface Spotted {
 export class SeaTelescopeView {
   private readonly scene: Phaser.Scene;
   private readonly options: SeaTelescopeOptions;
+  /**
+   * The harbour's own zoom, which the swoop starts from and comes back to: 2 on
+   * a phone held upright (`harbourZoom.ts`), else 1.
+   */
+  private readonly harbourZoom: number;
   private readonly sightings: SightingShown[];
   private readonly seaLayer: Phaser.GameObjects.Container;
   private readonly glassLayer: Phaser.GameObjects.Container;
@@ -215,6 +220,7 @@ export class SeaTelescopeView {
   public constructor(scene: Phaser.Scene, options: SeaTelescopeOptions) {
     this.scene = scene;
     this.options = options;
+    this.harbourZoom = scene.cameras.main.zoom;
     this.phase = options.still ? 'lens-open' : 'swoop-in';
     const add = scene.add;
     this.seaLayer = add.container(0, 0).setVisible(false);
@@ -278,7 +284,7 @@ export class SeaTelescopeView {
     const main = this.scene.cameras.main;
     switch (this.phase) {
       case 'swoop-in': {
-        const at = swoopAt(this.phaseMs / SWOOP_MS, this.options.turn);
+        const at = swoopAt(this.phaseMs / SWOOP_MS, this.options.turn, this.harbourZoom);
         main.setZoom(at.zoom).setRotation(at.rotation);
         if (this.phaseMs >= SWOOP_MS) this.next('behind-in', () => this.standBehind());
         break;
@@ -328,10 +334,10 @@ export class SeaTelescopeView {
         if (this.phaseMs >= BEHIND_IN_MS) this.next('swoop-out', () => this.backInTheHarbour());
         break;
       case 'swoop-out': {
-        const at = swoopAt(1 - this.phaseMs / SWOOP_BACK_MS, this.options.turn);
+        const at = swoopAt(1 - this.phaseMs / SWOOP_BACK_MS, this.options.turn, this.harbourZoom);
         main.setZoom(at.zoom).setRotation(at.rotation);
         if (this.phaseMs >= SWOOP_BACK_MS) {
-          main.setZoom(1).setRotation(0);
+          main.setZoom(this.harbourZoom).setRotation(0);
           this.padTheHarbour(false);
           this.next('done');
         }
@@ -479,7 +485,7 @@ export class SeaTelescopeView {
     this.seaLayer.setVisible(false);
     this.glassLayer.setVisible(false);
     const main = this.scene.cameras.main.setVisible(true);
-    if (this.options.still) main.setZoom(1).setRotation(0);
+    if (this.options.still) main.setZoom(this.harbourZoom).setRotation(0);
   }
 
   /** Where the round of the glass stands, above the keys. */
@@ -1108,7 +1114,7 @@ export class SeaTelescopeView {
   public destroy(): void {
     for (const { event, fn } of this.listeners) this.scene.input.off(event, fn);
     this.removeCameras();
-    this.scene.cameras.main.setVisible(true).setZoom(1).setRotation(0);
+    this.scene.cameras.main.setVisible(true).setZoom(this.harbourZoom).setRotation(0);
     this.padTheHarbour(false);
     this.seaLayer.destroy(true);
     this.glassLayer.destroy(true);

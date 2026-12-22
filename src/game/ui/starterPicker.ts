@@ -1,4 +1,3 @@
-import type { PokemonBase } from '../pokemon';
 import { STARTER_SPECIES, type StarterSpeciesId } from '../stash';
 import { pixelPortrait, pixelTypeBadge } from './pixelUi';
 
@@ -12,10 +11,18 @@ export const STARTER_NOTES: Readonly<Record<StarterSpeciesId, string>> = {
   // defense' either, which was the same stat jargon (the harbour critic tour,
   // 26 Nov 2026). Grass hits Water twice as hard, and MISTY's gym is the vale's
   // first (`world/valeQuarters.ts`); base Speed 65 against 45 and 43; base
-  // Defense 65 against 49 and 43.
-  bulbasaur: 'Beats the first gym’s water types',
-  charmander: 'The quickest: often hits first',
-  squirtle: 'Hardest to knock down with a tackle',
+  // Defense 65 against 49 and 43. Not 'the first gym's water types': four of
+  // five first-hour players on 12 Dec 2026 met the card before the word gym,
+  // and two did not know what one was (usability report, finding 12).
+  // All three the same kind of fact - what each beats - so the three can be
+  // set side by side and BLUE's first taunt, about which beats which, lands:
+  // "The quickest" beside "Beats water types" beside "Hardest to knock down"
+  // was three kinds of fact nobody could compare (the usability re-test, 15
+  // Dec 2026, finding 5). FireRed's own chart: FIRE on GRASS, WATER on FIRE,
+  // GRASS on WATER, each twice as hard.
+  bulbasaur: 'Beats water types',
+  charmander: 'Beats grass types',
+  squirtle: 'Beats fire types',
 };
 
 export interface StarterCardOptions {
@@ -53,13 +60,4 @@ export function starterCards(
     const help = starterCardHelp(species.id, selectedId, options);
     return `<button class="px-window px-card starter-card${selected ? ' is-selected' : ''}" data-starter="${species.id}" data-help="${help}" aria-pressed="${selected}"><span class="starter-number">No. ${String(species.dexId).padStart(3, '0')}${held ? ' · yours' : ''}</span>${pixelPortrait(species.dexId, species.name)}<strong class="px-name">${species.name}</strong><span>${pixelTypeBadge(species.primaryType)}${species.secondaryType ? pixelTypeBadge(species.secondaryType) : ''}</span><small class="px-wrap">${STARTER_NOTES[species.id]}</small></button>`;
   }).join('');
-}
-
-/** Describes exactly what a fresh copy of a starter arrives with. */
-export function starterLoadoutSummary(species: PokemonBase): string {
-  const moves = species.learnset
-    .filter(({ level }) => level <= 5)
-    .map(({ move }) => move.name)
-    .join(', ');
-  return `Level 5 · ${moves}`;
 }

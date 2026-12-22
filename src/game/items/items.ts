@@ -1077,13 +1077,20 @@ export const ITEMS = {
      Found on a raid, carried home in the pack and put down in THE BOLTHOLE
      (`../home/furniture`). Each shares its id with the piece it is, and is
      sized by how it travels: a mat rolls up to two squares, and nothing is more
-     than two squares on a side. */
+     than two squares on a side. A description says what the piece is and no
+     more: each ended "Furniture: bring it home and put it down in THE
+     BOLTHOLE.", 21 times, under the pack's FURNITURE label and over its help
+     bar's "Carry it home and put it down in THE BOLTHOLE.", and wrong at home,
+     where a keepsake or a coin over the rail hands one over (THE GAME CORNER
+     already wrote its own line round it) (the AI-stank hunt, 8 Dec 2026).
+     Where it goes is each screen's own line (`BagScene`'s `useLabel`,
+     `thingsView.whereItIsUsed`, `gameCornerView`'s `prizeAbout`). */
   'pika-cushion': {
     id: 'pika-cushion',
     displayName: 'Pika Cushion',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 1 },
-    description: 'A cushion with PIKACHU on it. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A cushion with PIKACHU on it.',
     effect: { type: 'furniture' },
   },
   'ball-cushion': {
@@ -1091,7 +1098,7 @@ export const ITEMS = {
     displayName: 'Ball Cushion',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 1 },
-    description: 'A cushion done up as a POKé BALL. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A cushion done up as a POKé BALL.',
     effect: { type: 'furniture' },
   },
   'fire-cushion': {
@@ -1099,7 +1106,7 @@ export const ITEMS = {
     displayName: 'Fire Cushion',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 1 },
-    description: 'A red cushion with a flame on it. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A red cushion with a flame on it.',
     effect: { type: 'furniture' },
   },
   'water-cushion': {
@@ -1107,7 +1114,7 @@ export const ITEMS = {
     displayName: 'Water Cushion',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 1 },
-    description: 'A blue cushion with a drop on it. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A blue cushion with a drop on it.',
     effect: { type: 'furniture' },
   },
   'pokemon-chair': {
@@ -1115,7 +1122,7 @@ export const ITEMS = {
     displayName: 'Pokémon Chair',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 1 },
-    description: 'A chair with a POKé BALL on its back. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A chair with a POKé BALL on its back.',
     effect: { type: 'furniture' },
   },
   'comfort-chair': {
@@ -1123,7 +1130,7 @@ export const ITEMS = {
     displayName: 'Comfort Chair',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 1 },
-    description: 'A soft green chair. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A soft green chair.',
     effect: { type: 'furniture' },
   },
   'pokemon-desk': {
@@ -1131,7 +1138,7 @@ export const ITEMS = {
     displayName: 'Pokémon Desk',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 1 },
-    description: 'A little desk a doll can stand on. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A little desk a doll can stand on.',
     effect: { type: 'furniture' },
   },
   'heavy-desk': {
@@ -1139,7 +1146,7 @@ export const ITEMS = {
     displayName: 'Heavy Desk',
     category: ItemCategory.Furniture,
     footprint: { width: 2, height: 2 },
-    description: 'A big steel desk, three tiles across. Dolls stand on it. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A big steel desk, three tiles across. Dolls stand on it.',
     effect: { type: 'furniture' },
   },
   'tropical-plant': {
@@ -1147,7 +1154,7 @@ export const ITEMS = {
     displayName: 'Tropical Plant',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 2 },
-    description: 'A tall tropical plant in a pot. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A tall tropical plant in a pot.',
     effect: { type: 'furniture' },
   },
   'pretty-flowers': {
@@ -1155,7 +1162,7 @@ export const ITEMS = {
     displayName: 'Pretty Flowers',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 2 },
-    description: 'Pink flowers in a pot. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'Pink flowers in a pot.',
     effect: { type: 'furniture' },
   },
   'big-plant': {
@@ -1163,7 +1170,7 @@ export const ITEMS = {
     displayName: 'Big Plant',
     category: ItemCategory.Furniture,
     footprint: { width: 2, height: 2 },
-    description: 'A big leafy plant in a big pot. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A big leafy plant in a big pot.',
     effect: { type: 'furniture' },
   },
   'surf-mat': {
@@ -1171,7 +1178,7 @@ export const ITEMS = {
     displayName: 'Surf Mat',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 2 },
-    description: 'A round mat printed with a wave, rolled up. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A round mat printed with a wave, rolled up.',
     effect: { type: 'furniture' },
   },
   'thunder-mat': {
@@ -1179,7 +1186,7 @@ export const ITEMS = {
     displayName: 'Thunder Mat',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 2 },
-    description: 'A round mat printed with lightning, rolled up. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A round mat printed with lightning, rolled up.',
     effect: { type: 'furniture' },
   },
   'fire-blast-mat': {
@@ -1187,7 +1194,7 @@ export const ITEMS = {
     displayName: 'Fire Blast Mat',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 2 },
-    description: 'A round mat printed with fire, rolled up. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A round mat printed with fire, rolled up.',
     effect: { type: 'furniture' },
   },
   'powder-snow-mat': {
@@ -1195,7 +1202,7 @@ export const ITEMS = {
     displayName: 'Powder Snow Mat',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 2 },
-    description: 'A round mat printed with snowflakes, rolled up. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A round mat printed with snowflakes, rolled up.',
     effect: { type: 'furniture' },
   },
   'cute-tv': {
@@ -1203,7 +1210,7 @@ export const ITEMS = {
     displayName: 'Cute TV',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 1 },
-    description: 'A little pink television. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A little pink television.',
     effect: { type: 'furniture' },
   },
   'glitter-mat': {
@@ -1211,7 +1218,7 @@ export const ITEMS = {
     displayName: 'Glitter Mat',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 1 },
-    description: 'A mat that glitters whichever way the light comes. Super rare. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A mat that glitters whichever way the light comes. Super rare.',
     effect: { type: 'furniture' },
   },
   'gorgeous-plant': {
@@ -1219,7 +1226,7 @@ export const ITEMS = {
     displayName: 'Gorgeous Plant',
     category: ItemCategory.Furniture,
     footprint: { width: 2, height: 2 },
-    description: 'A gorgeous plant in a carved pot. Super rare. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A gorgeous plant in a carved pot. Super rare.',
     effect: { type: 'furniture' },
   },
   'gold-shield': {
@@ -1227,7 +1234,7 @@ export const ITEMS = {
     displayName: 'Gold Shield',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 2 },
-    description: 'A gold shield on a stand. Super rare. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A gold shield on a stand. Super rare.',
     effect: { type: 'furniture' },
   },
   'silver-shield': {
@@ -1235,7 +1242,7 @@ export const ITEMS = {
     displayName: 'Silver Shield',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 2 },
-    description: 'A silver shield on a stand. Super rare. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A silver shield on a stand. Super rare.',
     effect: { type: 'furniture' },
   },
   // Emerald's own, and only ever dug up: THE DIG's top find on THE BEACH
@@ -1254,7 +1261,7 @@ export const ITEMS = {
     displayName: 'Glass Ornament',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 2 },
-    description: 'A glass ornament of a POKéMON. The rarest thing a raid can bring home. Furniture: bring it home and put it down in THE BOLTHOLE.',
+    description: 'A glass ornament of a POKéMON. The rarest thing a raid can bring home.',
     effect: { type: 'furniture' },
   },
 
@@ -1308,13 +1315,18 @@ export const ITEMS = {
   /* --- Clothes -------------------------------------------------------------
      The boutique's raid finds (`../look/wearables`), each sharing its id with
      the piece it is: never sold, found only on a raid, and in the wardrobe
-     once a raid brings one home. Folded, each is one square. */
+     once a raid brings one home. Folded, each is one square. A description is
+     the piece and no more: each ended "Found only on a raid: bring it home and
+     it's in YOUR WARDROBE.", 12 times, read in the pack over its help bar's
+     "Carry it home and it's in YOUR WARDROBE" (the AI-stank hunt, 8 Dec 2026,
+     as the furniture's above). The boutique says a raid piece is never sold on
+     its own shelf and card (`look/boutiqueView.ts`). */
   'articuno-wave': {
     id: 'articuno-wave',
     displayName: 'Articuno Crest',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "Ice-blue hair, like the legendary bird of Seafoam. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
+    description: "Ice-blue hair, like the legendary bird of Seafoam.",
     effect: { type: 'wearable' },
   },
   'zapdos-jacket': {
@@ -1322,7 +1334,7 @@ export const ITEMS = {
     displayName: 'Zapdos Jacket',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "A jacket gold as the legendary bird of the Power Plant. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
+    description: "A jacket gold as the legendary bird of the Power Plant.",
     effect: { type: 'wearable' },
   },
   'moltres-tee': {
@@ -1330,7 +1342,7 @@ export const ITEMS = {
     displayName: 'Moltres Tee',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "A flame-coloured tee, like the legendary bird of Mt. Ember. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
+    description: "A flame-coloured tee, like the legendary bird of Mt. Ember.",
     effect: { type: 'wearable' },
   },
   'mewtwo-robe': {
@@ -1338,7 +1350,7 @@ export const ITEMS = {
     displayName: 'Mewtwo Robe',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "A robe in psychic violet, for the Pokémon made on Cinnabar. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
+    description: "A robe in psychic violet, for the Pokémon made on Cinnabar.",
     effect: { type: 'wearable' },
   },
   'mew-dress': {
@@ -1346,7 +1358,7 @@ export const ITEMS = {
     displayName: 'Mew Dress',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "A dress pink as the mythical Mew. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
+    description: "A dress pink as the mythical Mew.",
     effect: { type: 'wearable' },
   },
   'shiny-charizard-jacket': {
@@ -1354,7 +1366,7 @@ export const ITEMS = {
     displayName: 'Shiny Charizard Jacket',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "A jet-black jacket, like a one-in-a-thousand Charizard. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
+    description: "A jet-black jacket, like a one-in-a-thousand Charizard.",
     effect: { type: 'wearable' },
   },
   'shiny-gyarados-cap': {
@@ -1362,7 +1374,7 @@ export const ITEMS = {
     displayName: 'Shiny Gyarados Cap',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "A cap red as the Gyarados nobody believes you saw. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
+    description: "A cap red as the Gyarados nobody believes you saw.",
     effect: { type: 'wearable' },
   },
   'shiny-pikachu-crop': {
@@ -1370,7 +1382,7 @@ export const ITEMS = {
     displayName: 'Shiny Pikachu Crop',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "Hair gold a shade deeper than any Pikachu. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
+    description: "Hair gold a shade deeper than any Pikachu.",
     effect: { type: 'wearable' },
   },
   'shiny-mew-hair': {
@@ -1378,7 +1390,7 @@ export const ITEMS = {
     displayName: 'Shiny Mew Long Hair',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "Long hair in sky blue, the rarest Mew of all. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
+    description: "Long hair in sky blue, the rarest Mew of all.",
     effect: { type: 'wearable' },
   },
   'shiny-onix-trousers': {
@@ -1386,7 +1398,7 @@ export const ITEMS = {
     displayName: 'Shiny Onix Trousers',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "Gold trousers, like Crystal Onix of the Sevii rumours. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
+    description: "Gold trousers, like Crystal Onix of the Sevii rumours.",
     effect: { type: 'wearable' },
   },
   'legend-knit-hat': {
@@ -1394,7 +1406,7 @@ export const ITEMS = {
     displayName: 'Legendary Knit Hat',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "An ice-blue knit hat nobody knows who knitted. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
+    description: "An ice-blue knit hat nobody knows who knitted.",
     effect: { type: 'wearable' },
   },
   'shiny-rocket-tunic': {
@@ -1402,7 +1414,7 @@ export const ITEMS = {
     displayName: 'Gold Rocket Tunic',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "Giovanni's own, they say, gold where it should be black. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
+    description: "Giovanni's own, they say, gold where it should be black.",
     effect: { type: 'wearable' },
   },
 } as const satisfies Record<string, ItemDefinition>;

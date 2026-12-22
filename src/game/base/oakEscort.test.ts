@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { GridPosition } from '../movement/gridMovement';
+import type { Direction, GridPosition } from '../movement/gridMovement';
 import { errandThingSaid, getErrand } from '../hub/errands';
 import { BANK_MISSIONS } from './bankMissions';
+import { LEAD_REACH } from './scriptedWalker';
 import { getBaseMapFor } from './baseMap';
 import { doorAt, doorNamed } from './doors';
 import { cloudBankIndexAt, isUnderCloud } from './harbourCloud';
@@ -30,8 +31,12 @@ import {
   oakTakesYou,
   oakTakesYouToTheCenter,
   oakWalksYouToJoysDoor,
+  OAK_WAITS_OFF,
+  leadWay,
+  oakStandsAside,
   planEscort,
   straightestPath,
+  waysIn,
 } from './oakEscort';
 
 const same = (a: GridPosition, b: GridPosition): boolean => a.x === b.x && a.y === b.y;
@@ -231,8 +236,8 @@ describe('the straightest walk between two tiles', () => {
 
 describe('what is said on the way', () => {
   it('names who needs JOY, and never a partner at full health', () => {
-    expect(oakTakesYou('PIDGEY')).toBe(`OAK: "Let's get PIDGEY to JOY. Follow me!"`);
-    expect(oakTakesYou(undefined)).toBe(`OAK: "Come meet JOY. Follow me!"`);
+    expect(oakTakesYou('PIDGEY')).toBe(`OAK: "Let's get PIDGEY to JOY!"`);
+    expect(oakTakesYou(undefined)).toBe(`OAK: "Come meet JOY!"`);
   });
 
   // FireRed's longest nickname.
@@ -357,6 +362,172 @@ describe('the short walk, from the third mission on, on the harbour as each piec
       expect(on, `on to ${next.bank}`).not.toBeNull();
     },
   );
+});
+
+// The missions 8-14 phone run, 10 Dec 2026: on five of the last six hand-overs
+// the line ran out along the row the player walked in on, and Oak, nearer, got
+// to his place first and stood in their lane, 1 to 3 tiles short of the arrow.
+describe('Oak is never in the lane the player walks in on', () => {
+  const map = getBaseMapFor({ workshopUpgrades: [] });
+  const outside = doorNamed('raid-arena')!.returnTo;
+  const tall = (tile: GridPosition): boolean =>
+    (map.layers.canopy.tiles[tile.y]?.[tile.x] ?? -1) >= 0 || (map.layers.brimDepth[tile.y]?.[tile.x] ?? 0) > 0;
+  const blockedAt = (lifted: number, ...standing: GridPosition[]) => (tile: GridPosition): boolean =>
+    (map.collision[tile.y]?.[tile.x] ?? true) || isUnderCloud(tile, lifted) || doorAt(tile) !== undefined || standing.some((at) => same(tile, at));
+  const key = (tile: GridPosition): string => `${tile.x},${tile.y}`;
+
+  /**
+   * Where Oak stands while they walk in, and that the player's straightest walk
+   * in, from where they stand the way they face, goes as it would with him
+   * nowhere; and whether he is off every straight way in, as near tiles allow.
+   */
+  const walkIn = (player: GridPosition, oakFrom: GridPosition, facing: Direction, mission: (typeof BANK_MISSIONS)[number], lifted: number) => {
+    const blocked = blockedAt(lifted, mission.shore);
+    const plan = planEscort(player, oakFrom, mission.shore, mission.facing, (tile) => blocked(tile) || same(tile, player), tall);
+    expect(plan, `to ${mission.bank}`).not.toBeNull();
+    const aside = oakStandsAside(plan!, player, blocked, tall, facing);
+    const waits = aside?.wait ?? plan!.aside;
+    // His walk there ends where he waits, and his step in ends in his place, round the player and the partner's.
+    if (aside) {
+      expect(aside.oak.at(-1)).toEqual(aside.wait);
+      expect(aside.stepIn[0]).toEqual(aside.wait);
+      expect(aside.stepIn.at(-1)).toEqual(plan!.aside);
+      expect(aside.stepIn.length - 1).toBeLessThanOrEqual(OAK_WAITS_OFF);
+      expect(aside.stepIn.some((tile) => same(tile, plan!.front) || same(tile, plan!.beside))).toBe(false);
+    }
+    const without = straightestPath(player, facing, plan!.front, blocked)!;
+    expect(without.some((tile) => same(tile, waits)), `Oak waits at ${key(waits)} on the walk in to ${mission.bank} at ${key(plan!.front)}`).toBe(false);
+    const round = straightestPath(player, facing, plan!.front, (tile) => blocked(tile) || same(tile, waits))!;
+    expect(round.length, `to ${mission.bank}`).toBe(without.length);
+    expect(turns(round), `to ${mission.bank}`).toBe(turns(without));
+    // Leading them: out in front onto their walk, round them, along it ahead of them, and off it to where he waits.
+    const lead = leadWay(player, facing, plan!.front, oakFrom, waits, blocked, (tile) => same(tile, plan!.front) || same(tile, plan!.beside));
+    if (lead) {
+      const route = [...lead.toTheFront, ...lead.on.slice(1)];
+      expect(route[0]).toEqual(oakFrom);
+      route.slice(1).forEach((tile, index) => expect(neighbours(route[index], tile), `Oak's lead to ${mission.bank}`).toBe(true));
+      expect(lead.toTheFront.at(-1)).toEqual(without[2]);
+      expect(lead.toTheFront.some((tile) => same(tile, player) || without.slice(3).some((step) => same(step, tile)))).toBe(false);
+      expect(lead.on.slice(0, 2)).toEqual(without.slice(2, 4));
+      expect(lead.on.at(-1)).toEqual(waits);
+      expect(lead.on.some((tile) => same(tile, plan!.front) || same(tile, without.at(-2)!))).toBe(false);
+    }
+    return { plan: plan!, lead, offEveryStraightWay: !waysIn(player, plan!.front, blocked, { straight: true }).has(key(waits)) };
+  };
+
+  it.each(BANK_MISSIONS.map((mission, index) => [mission.bank, mission, index] as const))(
+    'out of THE RAID ARENA to whoever wants %s, and on to the next',
+    (_bank, mission, index) => {
+      const there = walkIn(outside, { x: outside.x, y: outside.y + 1 }, 'down', mission, index);
+      // Out of THE RAID ARENA, every walk is long enough for him to lead, and he does.
+      expect(there.lead, `Oak leads to ${mission.bank}`).not.toBeNull();
+      const next = BANK_MISSIONS[index + 1];
+      if (next) {
+        walkIn(there.plan.front, there.plan.aside, mission.facing, next, index + 1);
+      }
+    },
+  );
+
+  // Missions 11 to 14 on the phone: the pier, THE BATTLE ARENA, THE GAME CORNER and THE PROMENADE.
+  it.each(['long-pier', 'battle-arena', 'game-corner', 'promenade'])('off every straight way in to whoever wants %s, out of THE RAID ARENA and on from the last', (bank) => {
+    const index = BANK_MISSIONS.findIndex((mission) => mission.bank === bank);
+    const mission = BANK_MISSIONS[index];
+    expect(walkIn(outside, { x: outside.x, y: outside.y + 1 }, 'down', mission, index).offEveryStraightWay).toBe(true);
+    const last = BANK_MISSIONS[index - 1];
+    const before = walkIn(outside, { x: outside.x, y: outside.y + 1 }, 'down', last, index - 1).plan;
+    expect(walkIn(before.front, before.aside, last.facing, mission, index).offEveryStraightWay).toBe(true);
+  });
+
+  it('waits a step off the row they walk in on, before a keeper faced from the side down a lane', () => {
+    // A lane two tiles wide running right to the keeper, faced from her left:
+    // the line runs back down the lane, along the row the player walks in on.
+    const ground = ['#########', '.......K#', '........#', '#########'];
+    const keeper = { x: 7, y: 1 };
+    const blocked = (tile: GridPosition): boolean => (ground[tile.y]?.[tile.x] ?? '#') !== '.';
+    const player = { x: 0, y: 1 };
+    const plan = planEscort(player, { x: 0, y: 2 }, keeper, 'right', (tile) => blocked(tile) || same(tile, player))!;
+    expect(plan.front).toEqual({ x: 6, y: 1 });
+    expect(waysIn(player, plan.front, blocked, { straight: true }).has(key(plan.aside))).toBe(true);
+    const aside = oakStandsAside(plan, player, blocked)!;
+    expect(aside).not.toBeNull();
+    expect(waysIn(player, plan.front, blocked).has(key(aside.wait))).toBe(false);
+    expect(aside.stepIn.at(-1)).toEqual(plan.aside);
+  });
+
+  it('goes straight to his place when it is off their way', () => {
+    const ground = ['.....', '.....', '.....', '..K..'];
+    const keeper = { x: 2, y: 3 };
+    const blocked = (tile: GridPosition): boolean => (ground[tile.y]?.[tile.x] ?? '#') !== '.';
+    const player = { x: 2, y: 0 };
+    const plan = planEscort(player, { x: 3, y: 0 }, keeper, 'down', (tile) => blocked(tile) || same(tile, player))!;
+    expect(waysIn(player, plan.front, blocked, { straight: true }).has(key(plan.aside))).toBe(false);
+    expect(oakStandsAside(plan, player, blocked)).toBeNull();
+  });
+});
+
+/**
+ * The captain's homecoming, 10 Dec 2026: "Oak should lead you to the
+ * policeman", a step ahead of them as firstmate picked. Beside them at their
+ * own pace he was level with them or behind them on most of the way (the
+ * first-session critic's tenth round): he steps out in front of them first.
+ */
+describe("Oak's way when he leads them", () => {
+  const open = (width: number, height: number) => (tile: GridPosition): boolean => tile.x < 0 || tile.y < 0 || tile.x >= width || tile.y >= height;
+
+  it('steps out in front of them onto their walk, round them, while they stand: never further than LEAD_REACH from them', () => {
+    const player = { x: 5, y: 0 };
+    const lead = leadWay(player, 'down', { x: 5, y: 9 }, { x: 6, y: 0 }, { x: 7, y: 9 }, open(11, 12))!;
+    expect(lead.toTheFront).toEqual([{ x: 6, y: 0 }, { x: 6, y: 1 }, { x: 5, y: 1 }, { x: 5, y: 2 }]);
+    for (const tile of lead.toTheFront) {
+      expect(Math.abs(tile.x - player.x) + Math.abs(tile.y - player.y)).toBeLessThanOrEqual(LEAD_REACH);
+    }
+  });
+
+  it('walks their walk ahead of them, and off it to where he stands from the tile of it nearest there, never onto the spot or the tile before it', () => {
+    const lead = leadWay({ x: 5, y: 0 }, 'down', { x: 5, y: 9 }, { x: 6, y: 0 }, { x: 7, y: 9 }, open(11, 12))!;
+    expect(lead.on.slice(0, 6)).toEqual([2, 3, 4, 5, 6, 7].map((y) => ({ x: 5, y })));
+    expect(lead.on.at(-1)).toEqual({ x: 7, y: 9 });
+    expect(lead.on.some((tile) => tile.x === 5 && tile.y >= 8)).toBe(false);
+    lead.on.slice(1).forEach((tile, index) => expect(neighbours(lead.on[index], tile)).toBe(true));
+  });
+
+  it('before a keeper faced from the side, leads them down the lane and steps off it before their place in the line', () => {
+    const ground = ['############', '..........K#', '...........#', '############'];
+    const blocked = (tile: GridPosition): boolean => (ground[tile.y]?.[tile.x] ?? '#') !== '.';
+    const player = { x: 0, y: 1 };
+    const plan = planEscort(player, { x: 0, y: 2 }, { x: 10, y: 1 }, 'right', (tile) => blocked(tile) || same(tile, player))!;
+    const aside = oakStandsAside(plan, player, blocked, () => false, 'right')!;
+    const lead = leadWay(player, 'right', plan.front, { x: 0, y: 2 }, aside.wait, blocked, (tile) => same(tile, plan.front) || same(tile, plan.beside))!;
+    expect(lead.toTheFront.at(-1)).toEqual({ x: 2, y: 1 });
+    expect(lead.on[0]).toEqual({ x: 2, y: 1 });
+    expect(lead.on.at(-1)).toEqual(aside.wait);
+    expect(lead.on.some((tile) => same(tile, plan.front) || same(tile, plan.beside))).toBe(false);
+  });
+
+  it('is nothing where their walk is too short to lead along', () => {
+    expect(leadWay({ x: 5, y: 0 }, 'down', { x: 5, y: 3 }, { x: 6, y: 0 }, { x: 7, y: 3 }, open(11, 12))).toBeNull();
+  });
+});
+
+describe('every tile on a shortest way in', () => {
+  it('is every tile some shortest walk crosses, and no other', () => {
+    const open = (tile: GridPosition): boolean => tile.x >= 0 && tile.y >= 0 && tile.x < 3 && tile.y < 3;
+    const ways = waysIn({ x: 0, y: 0 }, { x: 2, y: 0 }, (tile) => !open(tile));
+    expect([...ways].sort()).toEqual(['0,0', '1,0', '2,0']);
+    const square = waysIn({ x: 0, y: 0 }, { x: 1, y: 1 }, (tile) => !open(tile));
+    expect([...square].sort()).toEqual(['0,0', '0,1', '1,0', '1,1']);
+  });
+
+  it('is empty when there is no way', () => {
+    expect(waysIn({ x: 0, y: 0 }, { x: 5, y: 0 }, (tile) => tile.x === 2).size).toBe(0);
+  });
+
+  it('walked straight, is the ways in as few runs as there are: the two corners of a square, not its middle', () => {
+    const open = (tile: GridPosition): boolean => tile.x >= 0 && tile.y >= 0 && tile.x < 4 && tile.y < 4;
+    const ways = waysIn({ x: 0, y: 0 }, { x: 3, y: 3 }, (tile) => !open(tile), { straight: true });
+    expect([...ways].sort()).toEqual(['0,0', '0,1', '0,2', '0,3', '1,0', '1,3', '2,0', '2,3', '3,0', '3,1', '3,2', '3,3']);
+    expect(waysIn({ x: 0, y: 0 }, { x: 3, y: 3 }, (tile) => !open(tile)).size).toBe(16);
+  });
 });
 
 // Missions first-hour playtest, 6 Dec 2026: before the POLICEMAN, faced from

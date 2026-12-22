@@ -64,7 +64,7 @@ describe('YOUR TEAM', () => {
     expect(teamPill(state)).toContain('6 OF 6');
     // Not greyed: a full team is no reason it cannot go in.
     expect(html).not.toMatch(/data-member="diglett-6"[^>]*aria-disabled="true"/);
-    expect(html).toContain('ENTER swaps Diglett in.');
+    expect(html).toContain('ENTER swaps DIGLETT in.');
     expect(html).toMatch(/team-key is-go is-swap"><span class="team-swap-mark" aria-hidden="true"><\/span>Swap in</);
     expect(html).not.toMatch(/Team full|team is full/i);
   });
@@ -76,7 +76,7 @@ describe('YOUR TEAM', () => {
     const html = teamBody({ entries: pickerEntries(stash), team, hand: 'diglett-6' });
     expect(html).toMatch(/class="[^"]*team-box-tile is-in-hand[^"]*"[^>]*data-member="diglett-6"/);
     expect(html.match(/class="team-stand is-swap-target"/g)).toHaveLength(6);
-    expect(html).toContain('data-help="ENTER swaps Diglett in for Pidgey."');
+    expect(html).toContain('data-help="ENTER swaps DIGLETT in for PIDGEY."');
     expect(swapQuestion('DIGLETT')).toBe('Swap DIGLETT in for which Pokémon?');
   });
 
@@ -98,8 +98,8 @@ describe("YOUR TEAM's lead", () => {
   it('says L puts one of the team in front, on every slot but the lead, and on the hint bar', () => {
     const stash = stashOf(['charmander', 10], ['squirtle', 9]);
     const [first, second] = pickerEntries(stash);
-    expect(teamRowHelp(first, true, true, 2)).toBe(`${first.pokemon.name} leads. ENTER leaves it at home.`);
-    expect(teamRowHelp(second, true, false, 2)).toBe(`${second.pokemon.name} is going. ENTER leaves it at home, L puts it in front.`);
+    expect(teamRowHelp(first, true, true, 2)).toBe(`${first.pokemon.name.toUpperCase()} leads. ENTER leaves it at home.`);
+    expect(teamRowHelp(second, true, false, 2)).toBe(`${second.pokemon.name.toUpperCase()} is going. ENTER leaves it at home, L puts it in front.`);
     expect(TEAM_HINTS).toContain('L lead');
     expect(leadLine('IVYSAUR')).toBe('IVYSAUR leads now: out first in every fight.');
   });
@@ -137,6 +137,15 @@ describe("YOUR TEAM's chest, with everybody going (the captain, 29 Nov 2026)", (
     const html = teamBody({ entries: pickerEntries(stash), team: only });
     expect(html).toMatch(new RegExp(`<p class="team-chest-room" data-drop-target="chest:all">${NOBODY_AT_HOME}</p>`));
     expect(html).not.toContain('leave it at home');
+  });
+
+  // The laptop look, 10 Dec 2026: "Charmander is the whole team, so it always
+  // goes." stood under a plate that said CHARMANDER.
+  it('names a Pokémon in capitals, as its plate and every other screen do', () => {
+    const stash = stashOf(['charmander', 5]);
+    const [entry] = pickerEntries(stash);
+    expect(teamRowHelp(entry, true, true, 1)).toBe('CHARMANDER is the whole team, so it always goes.');
+    expect(teamRowHelp(entry, false, false, 1)).toBe('ENTER takes CHARMANDER on the next raid.');
   });
 });
 

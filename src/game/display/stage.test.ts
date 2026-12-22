@@ -9,6 +9,7 @@ import {
   MIN_STAGE_ZOOM,
   baseCompositionOffset,
   computeStage,
+  fractionalRatioZoom,
   onDevicePixel,
   phonePixelZoom,
 } from './stage';
@@ -112,13 +113,38 @@ describe('fitting the game screen to a window', () => {
     }
   });
 
-  it('leaves every window that holds 2x, and every screen of ratio 1, exactly as it was', () => {
+  it('leaves every window at a whole ratio, and every screen of ratio 1, exactly as it was', () => {
     for (const [width, height] of VIEWPORTS) {
       expect(computeStage(width, height, 2)).toEqual(computeStage(width, height));
-      expect(computeStage(width, height, 1.5)).toEqual(computeStage(width, height));
+      expect(computeStage(width, height, 3)).toEqual(computeStage(width, height));
     }
     expect(computeStage(390, 844, 1)).toEqual(computeStage(390, 844));
+    expect(computeStage(1366, 643, 1)).toEqual({ width: 400, height: 256, zoom: 2 });
     expect(phonePixelZoom(400, 300, 1, 320, 240, 2)).toBeUndefined();
+    expect(fractionalRatioZoom(1536, 730, 2, BASE_STAGE_WIDTH, BASE_STAGE_HEIGHT, MAX_STAGE_ZOOM)).toBeUndefined();
+  });
+
+  it('draws a window on a screen whose ratio is not whole in whole device pixels, as large as it fits', () => {
+    // The laptop look, 10 Dec 2026: a 1920x1080 laptop at Windows' 125% leaves
+    // a page of about 1536x730, where 3x in CSS pixels was 3.75 of the screen's
+    // own - every fourth column of the art a pixel narrower - and is now 3.
+    expect(computeStage(1536, 730, 1.25)).toEqual({ width: 400, height: 256, zoom: 2.4 });
+    for (const [width, height] of VIEWPORTS) {
+      for (const ratio of [1.25, 1.5, 1.75, 1.1, 0.9, 2.25]) {
+        const label = `${width}x${height}@${ratio}`;
+        const stage = computeStage(width, height, ratio);
+        const devicePerPixel = stage.zoom * ratio;
+        expect(devicePerPixel, label).toBeCloseTo(Math.round(devicePerPixel), 9);
+        expect(stage.width * stage.zoom, label).toBeLessThanOrEqual(width + 1e-9);
+        expect(stage.height * stage.zoom, label).toBeLessThanOrEqual(height + 1e-9);
+        expect(stage.width, label).toBeGreaterThanOrEqual(BASE_STAGE_WIDTH);
+        expect(stage.height, label).toBeGreaterThanOrEqual(BASE_STAGE_HEIGHT);
+        // Never smaller than the CSS zoom it replaces, rounded down to whole device pixels.
+        const css = computeStage(width, height);
+        expect(Math.round(devicePerPixel), label).toBeGreaterThanOrEqual(Math.floor(css.zoom * ratio + 1e-9));
+        expect(stage.zoom, label).toBeLessThanOrEqual(MAX_STAGE_ZOOM);
+      }
+    }
   });
 
   it('never draws a phone smaller than 1x to keep whole device pixels', () => {
@@ -143,5 +169,41 @@ describe('fitting the game screen to a window', () => {
   it('places a corner on a whole device pixel', () => {
     expect(onDevicePixel(10.3, 2.625) * 2.625).toBeCloseTo(27, 9);
     expect(onDevicePixel(7.5, 1)).toBe(7);
+  });
+});
+
+/**
+ * The 10 Dec playtest, fault 7: a window 300 wide held a canvas 320 wide, its
+ * box 20 pixels off the side and the picture squeezed across but not down.
+ */
+describe('a window too small for the game at 1x', () => {
+  it.each([
+    [300, 700, 1],
+    [300, 700, 2],
+    [240, 200, 1],
+    [400, 200, 1],
+    [319, 239, 1],
+  ])('draws the whole game inside a %ix%i window at ratio %i, the same size both ways', (width, height, ratio) => {
+    const stage = computeStage(width, height, ratio, height > width, true);
+    expect(stage.zoom).toBeLessThan(1);
+    expect(stage.width).toBeGreaterThanOrEqual(BASE_STAGE_WIDTH);
+    expect(stage.height).toBeGreaterThanOrEqual(BASE_STAGE_HEIGHT);
+    expect(stage.width * stage.zoom).toBeLessThanOrEqual(width);
+    expect(stage.height * stage.zoom).toBeLessThanOrEqual(height);
+  });
+
+  it('fills the window it can, rather than shrinking further than it has to', () => {
+    // 300 wide: a game pixel is 300/320 of a CSS pixel, and the upright room below grows the screen down.
+    expect(computeStage(300, 700, 1, true, true)).toEqual({ width: 320, height: 480, zoom: 300 / 320 });
+  });
+
+  it('leaves every window that holds 1x as it was', () => {
+    for (const [width, height] of [[320, 240], [400, 256], [640, 480], [1280, 800]] as const) {
+      expect(computeStage(width, height, 1, height > width, true)).toEqual(computeStage(width, height, 1));
+    }
+  });
+
+  it('is asked for only by the desk: a room round the touch pad a pixel short stays at 1x', () => {
+    expect(computeStage(319, 256, 2, false).zoom).toBe(1);
   });
 });

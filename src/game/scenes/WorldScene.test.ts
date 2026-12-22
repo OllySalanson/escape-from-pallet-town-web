@@ -244,9 +244,11 @@ describe('hunter disengagement wiring', () => {
     );
     // A placed Pokemon met on the map commits to its fight the same way: the
     // cry is read and the battle follows, so neither is billed. Nor is the
-    // world going to pieces into the fight (`world/battleWipe.ts`).
+    // world going to pieces into the fight (`world/battleWipe.ts`). Nor is the
+    // view's glance out to the ride Oak calls in and back, which the player
+    // cannot press through (`world/rideGlance.ts`).
     expect(clock.replace(/\s+/g, ' ')).toContain(
-      "this.pendingTrainerBattle || this.pendingWildBattle || this.battleWipe !== undefined || this.openingBriefingOpen || this.wireless !== undefined || cutsceneRunning || this.runSession.race?.phase === 'countdown' ? 0 : deltaMs;",
+      "this.pendingTrainerBattle || this.pendingWildBattle || this.battleWipe !== undefined || this.openingBriefingOpen || this.wireless !== undefined || this.rideGlance !== undefined || cutsceneRunning || this.runSession.race?.phase === 'countdown' ? 0 : deltaMs;",
     );
     // A race's countdown is the world's own beat too (`world/races.ts`).
     // And the same rule for an authored beat: the raid is charged for time the
@@ -381,18 +383,17 @@ describe('raid resolution hand-off', () => {
     // activates, which also covers the mouse.
     expect(extractionSceneSource).toContain('const INPUT_LOCK_MS = 900;');
     expect(extractionSceneSource).toContain('control.disabled = true;');
-    // A defeat spends that tap on the first beat of its own sequence instead,
-    // and every beat after it is a deliberate press, so the report only has to
-    // survive the last of those presses being held a moment too long.
+    // A lost raid's card is the first thing up too (`run/lossMoment.ts`), so
+    // every ending holds its way out for the same moment.
     expect(extractionSceneSource).toContain('this.showReport(INPUT_LOCK_MS);');
-    expect(extractionSceneSource).toContain('this.showReport(SETTLED_LOCK_MS);');
+    expect(extractionSceneSource).not.toContain('SETTLED_LOCK_MS');
     expect(extractionSceneSource).toContain('this.time.delayedCall(lockMs, () => {');
     expect(extractionSceneSource).toContain('if (this.leaving || this.locked) {');
-    // Focus is only handed to the button once it can act on the keypress.
+    // The cursor is only put down - on the first card with more to read, or
+    // the button - once the button can act on the keypress.
     const unlock = extractionSceneSource.slice(extractionSceneSource.indexOf('delayedCall(lockMs'));
-    expect(unlock.indexOf('control.disabled = false;')).toBeLessThan(
-      unlock.indexOf("this.overlay.focus('[data-continue]')"),
-    );
+    expect(unlock.indexOf('control.disabled = false;')).toBeLessThan(unlock.indexOf('this.cursorToWhatIsRead();'));
+    expect(extractionSceneSource).toContain("this.overlay.focus(READING_PANES, '[data-continue]');");
   });
 
   /**

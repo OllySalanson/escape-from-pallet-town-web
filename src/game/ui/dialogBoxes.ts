@@ -15,6 +15,15 @@
 
 /** A word that ends a sentence: a full stop, a question or an exclamation, a closing quote or bracket after it allowed. */
 const SENTENCE_END = /[.!?…]["'’”)]*$/;
+/**
+ * Letters each with its stop, as a name's first half is written: the S.S. of
+ * the S.S. ANNE. Its last stop ends nothing - the harbour's map board was cut
+ * "THE LONG PIER out to the S.S." and the next box began "ANNE." (the
+ * usability re-test, 15 Dec 2026).
+ */
+const INITIALS = /^["'‘“(]*(?:\p{L}\.){2,}$/u;
+/** Whether a word ends a sentence, which a word of initials never does. */
+const endsASentence = (word: string): boolean => SENTENCE_END.test(word) && !INITIALS.test(word);
 /** A word that ends a clause: a pause, though a weaker one. */
 const CLAUSE_END = /[,;:-]["'’”)]*$/;
 /** A colon, semicolon or dash: a firmer pause than a comma, so a cut prefers it when the two cost the same otherwise. */
@@ -75,7 +84,7 @@ export function shareLine(text: string, rows: number, wrap: (text: string) => re
     }
     return known;
   };
-  const endsSentence = (index: number): boolean => index === 0 || SENTENCE_END.test(words[index - 1]);
+  const endsSentence = (index: number): boolean => index === 0 || endsASentence(words[index - 1]);
   const boxCost = (from: number, to: number, used: number): number => {
     const length = words.slice(from, to).join(' ').length;
     // A short box is fine only if it is a sentence of its own: "Go on." is a line, "boat shed." is a tail.
@@ -86,7 +95,7 @@ export function shareLine(text: string, rows: number, wrap: (text: string) => re
   const cutCost = (at: number): number => {
     if (at === count) return 0;
     const word = words[at - 1];
-    if (SENTENCE_END.test(word)) return CUT_COST.sentence;
+    if (endsASentence(word)) return CUT_COST.sentence;
     // A colon before a comma: Nurse Joy's welcome read 'Poison, paralysis,'
     // alone and then the rest, when 'Poison, paralysis, a burn:' was the pause
     // (AI playtest, 22 Nov 2026).
@@ -181,7 +190,7 @@ const IN_CAPITALS = /^["'‘“(]*\p{Lu}[\p{Lu}\p{N}é'’&.-]*(?:['’]s)?["'�
 
 /** Whether a row may not be broken between these two words: inside a name in capitals, or between a name and the THE before it. */
 function inOneName(word: string, next: string): boolean {
-  if (PAUSED.test(word) || !IN_CAPITALS.test(next)) {
+  if ((PAUSED.test(word) && !INITIALS.test(word)) || !IN_CAPITALS.test(next)) {
     return false;
   }
   return word === 'the' || IN_CAPITALS.test(word);

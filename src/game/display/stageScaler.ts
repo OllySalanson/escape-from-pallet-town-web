@@ -1,4 +1,5 @@
 import { BAR_COLUMN_WIDTH, BAR_HEIGHT, BAR_MARGIN, barColumnLeft, controlsBarPlacement, type BarPlacement } from './controlsBarLayout';
+import { cornerInsetTop, topRightCornerReserved } from './cornerReserve';
 import { applyMenuStage, gameCoverClip, gameInset, menuLayer, placeCanvas } from './menuStage';
 import { type StageSize } from './stage';
 import { RING } from './stageFrame';
@@ -63,6 +64,28 @@ export function applyStage(
     parent.style.setProperty('--zoom', `${stage.zoom}`);
   }
   return stage;
+}
+
+/**
+ * Calls `onChange` whenever the screen's pixel ratio changes - a window dragged
+ * to a monitor of another scaling - which fires no resize of its own, and which
+ * the stage is fitted in whole device pixels of wherever the ratio is not whole
+ * (`fractionalRatioZoom` in stage.ts). Returns its teardown.
+ */
+export function watchPixelRatio(onChange: () => void, view: Pick<Window, 'devicePixelRatio' | 'matchMedia'> = window): () => void {
+  let query: MediaQueryList | null = null;
+  const listen = (): void => {
+    query = typeof view.matchMedia === 'function' ? view.matchMedia(`(resolution: ${view.devicePixelRatio || 1}dppx)`) : null;
+    query?.addEventListener('change', changed);
+  };
+  // A query names one ratio, so each change asks again at the new one.
+  const changed = (): void => {
+    query?.removeEventListener('change', changed);
+    listen();
+    onChange();
+  };
+  listen();
+  return () => query?.removeEventListener('change', changed);
 }
 
 /** What the viewport watcher needs to stand the controls bar beside the game (`ui/controlsBar.ts`). */
@@ -183,12 +206,20 @@ export function watchViewport(game: ScalableGame, touch?: TouchFit, parentId = '
         unit: stage.zoom,
       });
     }
+    if (canvas) {
+      // Under SETTINGS and HELP where the frame just stood them over the game's corner (`cornerInsetTop`).
+      const layer = menuLayer();
+      const top = cornerInsetTop(topRightCornerReserved(), canvas.y, stage.zoom, layer.getBoundingClientRect().top);
+      layer.style.setProperty('--corner-inset-top', `${top}px`);
+    }
   };
   update();
   window.addEventListener('resize', update);
+  const stopRatio = watchPixelRatio(update);
   const stopTouch = touch?.onChange(update);
   return () => {
     window.removeEventListener('resize', update);
+    stopRatio();
     stopTouch?.();
   };
 }

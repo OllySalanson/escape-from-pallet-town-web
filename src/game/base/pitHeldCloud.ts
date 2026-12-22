@@ -1,10 +1,12 @@
 import { fileMap } from '../world/playerMaps';
+import { takePrebuiltPitHeld } from '../world/prebuiltCompositions';
 import { raidCloud } from '../world/raidCloud';
-import { cloudOver, VALE_CLOUD_MAP_ID, VALE_CLOUD_STEPS } from '../world/valeCloud';
+import { CLOUD_FREE_PLACES, cloudOver, VALE_CLOUD_MAP_ID, VALE_CLOUD_STEPS, type ValeCloudStep } from '../world/valeCloud';
 import { worldMapName, type WorldMapId } from '../worldMap';
 import { dithered, pitFrameFor } from './arenaHall';
 import { PIT_FLOOR_SIZE } from './arenaPit';
-import { cloudEdgeAway, cloudEdgeField } from './cloudEdge';
+import { BANK_MISSIONS } from './bankMissions';
+import { cloudEdgeAway, cloudEdgeField, type CloudEdgeField } from './cloudEdge';
 
 /**
  * The portal's cloud over Greystone Vale (`world/valeCloud.ts`), as THE RAID
@@ -46,11 +48,35 @@ const EDGE_BAND = 1.5;
 const EDGE_CELL = 2;
 
 /**
+ * The portal's cloud over the floor as plain numbers, which a worker can make
+ * and hand over (`world/prebuiltCompositions.ts`): `heldFrom` reads it.
+ */
+export interface PitHeldField {
+  /** `PitHeld.key`. */
+  readonly key: string;
+  /** How far each cell of the floor lies from the cloud's edge. */
+  readonly field: CloudEdgeField;
+  /** `PitHeld.deepest`. */
+  readonly deepest: number;
+}
+
+/**
  * The portal's cloud over this map with this many missions home, as the pit's
  * floor shows it, or null where none lies: on any map but the vale, and once
  * every step has lifted.
  */
 export function pitHeld(mapId: WorldMapId, missionsHome: number): PitHeld | null {
+  const made = pitHeldField(mapId, missionsHome);
+  return made && heldFrom(made);
+}
+
+/**
+ * The cloud `pitHeld` reads, as numbers: made here, or taken when the worker
+ * made the same cloud while the title was up - its field over the whole floor
+ * was a quarter of a second of a phone's NEW GAME at a quarter of a laptop's
+ * speed.
+ */
+export function pitHeldField(mapId: WorldMapId, missionsHome: number): PitHeldField | null {
   if (mapId !== VALE_CLOUD_MAP_ID) {
     return null;
   }
@@ -59,6 +85,11 @@ export function pitHeld(mapId: WorldMapId, missionsHome: number): PitHeld | null
   const cloud = file ? raidCloud({ width: file.file.width, height: file.file.height }, file.districts, clouded) : null;
   if (!file || !cloud) {
     return null;
+  }
+  const key = clouded.join('+');
+  const madeAhead = takePrebuiltPitHeld(key);
+  if (madeAhead !== undefined) {
+    return madeAhead;
   }
   const { width, height } = file.file;
   const frame = pitFrameFor(width, height);
@@ -85,15 +116,26 @@ export function pitHeld(mapId: WorldMapId, missionsHome: number): PitHeld | null
     },
     EDGE_SOFTNESS,
   );
-  const depth = (x: number, y: number): number => -cloudEdgeAway(field, x + 0.5, y + 0.5);
+  const depth = depthIn(field);
   let deepest = 1;
   for (let y = Math.ceil(offsetY); y < offsetY + height * frame.scale; y += EDGE_CELL) {
     for (let x = Math.ceil(offsetX); x < offsetX + width * frame.scale; x += EDGE_CELL) {
       deepest = Math.max(deepest, depth(x, y));
     }
   }
+  return { key, field, deepest };
+}
+
+/** How far into the cloud a pixel of the floor lies, read off its field. */
+function depthIn(field: CloudEdgeField): (x: number, y: number) => number {
+  return (x, y) => -cloudEdgeAway(field, x + 0.5, y + 0.5);
+}
+
+/** The cloud as the pit asks it, from its numbers. */
+export function heldFrom({ key, field, deepest }: PitHeldField): PitHeld {
+  const depth = depthIn(field);
   return {
-    key: clouded.join('+'),
+    key,
     depth,
     deepest,
     at: (x, y) => {
@@ -104,11 +146,30 @@ export function pitHeld(mapId: WorldMapId, missionsHome: number): PitHeld | null
 }
 
 /**
- * What a homecoming opens of the vale, as the pit's sign says it: the places
- * the steps that have lifted since the jump named, or the vale itself for the
- * last, which names none. Nothing when nothing lifted.
+ * What a homecoming opened of the vale, as the pit's board says it, and what
+ * waits in it: the next mission's thing, where it lies in what came out of the
+ * cloud, which the board carries as its picture and the pit pins on the spot.
  */
-export function heldOpened(mapId: WorldMapId, before: PitHeld | null, after: PitHeld | null): string | null {
+export interface HeldOpening {
+  /** THE CROSSING IS OPEN: the places the steps that have lifted since the jump named, or the vale itself for the last, which names none. */
+  readonly line: string;
+  /**
+   * The next mission's thing, where it waits in the ground that opened: by its
+   * keeper's landmark, or the middle of the place it is laid in. "THE CROSSING
+   * IS OPEN" was followed by the POLICEMAN's "It took the key to THE CROSSING",
+   * read as a key wanted to get in, and "GREYSTONE VALE IS OPEN" left a
+   * player asking what GREYSTONE VALE was (the usability test, 12 Dec 2026):
+   * the key on the board and on its spot in the pit say both without a word.
+   * Null when the next mission's thing is not in what opened.
+   */
+  readonly waiting: { readonly itemId: string; readonly tile: { readonly x: number; readonly y: number } } | null;
+}
+
+/**
+ * What a homecoming opens of the vale, as the pit's sign says it, and what
+ * waits there (`HeldOpening`). Nothing when nothing lifted.
+ */
+export function heldOpened(mapId: WorldMapId, before: PitHeld | null, after: PitHeld | null): HeldOpening | null {
   if (!before) {
     return null;
   }
@@ -118,5 +179,32 @@ export function heldOpened(mapId: WorldMapId, before: PitHeld | null, after: Pit
     return null;
   }
   const last = lifted[lifted.length - 1];
-  return `${(last.lifts?.[0] ?? worldMapName(mapId)).toUpperCase()} IS OPEN`;
+  return {
+    line: `${(last.lifts?.[0] ?? worldMapName(mapId)).toUpperCase()} IS OPEN`,
+    waiting: waitingIn(mapId, lifted, last.missionsHome),
+  };
+}
+
+/**
+ * The thing of the mission after `missionsHome` and where it waits, if it is in
+ * a place one of the `lifted` steps opened (a step that names no place opens
+ * every place no other step names, bar the one never clouded).
+ */
+function waitingIn(mapId: WorldMapId, lifted: readonly ValeCloudStep[], missionsHome: number): HeldOpening['waiting'] {
+  const errand = BANK_MISSIONS[missionsHome]?.errand;
+  const file = fileMap(mapId);
+  if (!errand || errand.mapId !== mapId || !file) {
+    return null;
+  }
+  const named = VALE_CLOUD_STEPS.flatMap((step) => step.lifts ?? []);
+  const opened = lifted.some((step) =>
+    step.lifts ? step.lifts.includes(errand.place) : !named.includes(errand.place) && !CLOUD_FREE_PLACES.includes(errand.place),
+  );
+  if (!opened) {
+    return null;
+  }
+  const kept = errand.keptIn && file.pois.find((poi) => poi.label === errand.keptIn!.landmark.toUpperCase())?.position;
+  const area = file.districts.find((district) => district.name === errand.place)?.areas[0];
+  const tile = kept || (area && { x: area.x + Math.floor(area.width / 2), y: area.y + Math.floor(area.height / 2) });
+  return tile ? { itemId: errand.itemId, tile: { x: tile.x, y: tile.y } } : null;
 }

@@ -176,6 +176,18 @@ const DEVICE = (() => {
 })();
 
 /**
+ * The screen's pixel ratio for a window (`EPTW_DPR`, 1 by default): 1.25 is a
+ * laptop at Windows' 125%, where the stage draws in whole device pixels
+ * (`fractionalRatioZoom` in src/game/display/stage.ts). Held from the page's
+ * load, as a real screen's is: one set by another connection lasts only as long
+ * as that connection, and every action here sets the window again.
+ */
+const RATIO = (() => {
+  const ratio = Number(process.env.EPTW_DPR);
+  return Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
+})();
+
+/**
  * The window the game is played in: 400x256 by default, which is the
  * smallest a logic check needs, and `EPTW_WINDOW=1200x768` for the window a
  * player on a laptop has - a harbour judged only at 400x256 broke at a normal
@@ -192,7 +204,7 @@ async function openGame(cdpPort, url, save, storage = null) {
   const target = await (await fetch(`http://127.0.0.1:${cdpPort}/json/new?about:blank`, { method: 'PUT' })).json();
   const page = await reattachPage(cdpPort, target.id, { window: WINDOW });
   if (DEVICE) await emulateDevice(page, DEVICE);
-  else await page.send('Emulation.setDeviceMetricsOverride', { ...WINDOW, deviceScaleFactor: 1, mobile: false });
+  else await page.send('Emulation.setDeviceMetricsOverride', { ...WINDOW, deviceScaleFactor: RATIO, mobile: false });
   await page.send('Network.enable');
   await page.send('Network.setBlockedURLs', { urls: ['*supabase.co*'] });
   // A whole page's storage - a save and the raid written down beside it
@@ -314,6 +326,15 @@ async function stopRun(runId, why) {
   console.log(`stopped ${runId}${why ? `: ${why}` : ''}`);
 }
 
+/**
+ * Waits for the page's next two renderings, or half a second if it renders
+ * none: the stage re-fits to a changed pixel ratio with the first of them
+ * (`watchPixelRatio`), never with the override that changed it.
+ */
+function letTheStageRefit(page) {
+  return page.evaluate(`new Promise((done) => { const at = () => done(window.devicePixelRatio); requestAnimationFrame(() => requestAnimationFrame(at)); setTimeout(at, 500); })`);
+}
+
 async function act(runId) {
   const session = readSession(runId);
   let status = readStatus(runId);
@@ -327,8 +348,27 @@ async function act(runId) {
     page = await reattachPage(session.cdpPort, session.targetId);
     // A window of the caller's own is held on every action: an override lives
     // only as long as the connection that set it.
-    if (DEVICE) await emulateDevice(page, DEVICE);
-    else if (WINDOW !== LOGIC_WINDOW) await page.send('Emulation.setDeviceMetricsOverride', { ...WINDOW, deviceScaleFactor: 1, mobile: false });
+    if (DEVICE) {
+      await emulateDevice(page, DEVICE);
+      // A phone's ratio (2.625) is set again too, and its re-fit let land the
+      // same way, or a tap went to where a row stood before it: the phone
+      // driver's taps landed on the wrong row (usability tests, 12 and 15 Dec
+      // 2026). A real phone never changes its ratio, so no player meets this.
+      await letTheStageRefit(page);
+    } else if (WINDOW !== LOGIC_WINDOW) {
+      await page.send('Emulation.setDeviceMetricsOverride', { ...WINDOW, deviceScaleFactor: RATIO, mobile: false });
+      // Between actions the page is back at the screen's own ratio, so a ratio of
+      // its own changes again here, and the stage re-fits on that change
+      // (`watchPixelRatio`), which comes with the page's next rendering, not with
+      // the override. It is let land before the beat's frames are stepped, or
+      // they drew the game at the old size and every picture was the canvas the
+      // re-fit had just cleared, black and off its frame (1366x768 at 125%,
+      // 10 Dec 2026). A live game draws it again a frame later; a paused one
+      // only when stepped.
+      if (RATIO !== 1) {
+        await letTheStageRefit(page);
+      }
+    }
   } catch (error) {
     fail(`the game tab is gone (${error.message}). Start the run again with: act.mjs start --resume=${runId}`);
   }

@@ -32,12 +32,12 @@ export function boardDrop(ms: number, holdMs: number): number | null {
   return leaving < PLACE_BOARD_SLIDE_MS ? 1 - leaving / PLACE_BOARD_SLIDE_MS : null;
 }
 
-/** The board's plank and frame, at this rect; `alpha` fades the plank and its wood, never the name on it. */
-export function drawPlaceBoard(graphics: Phaser.GameObjects.Graphics, rect: PixelWindowRect, alpha = 1): void {
+/** The board's plank and frame, at this rect, solid wherever it hangs. */
+export function drawPlaceBoard(graphics: Phaser.GameObjects.Graphics, rect: PixelWindowRect): void {
   const { x, y, width, height } = rect;
-  drawPixelWindow(graphics, rect, { fill: WINDOW_PAPER, fillAlpha: alpha, border: PLACE_BOARD_WOOD, borderAlpha: alpha });
+  drawPixelWindow(graphics, rect, { fill: WINDOW_PAPER, border: PLACE_BOARD_WOOD });
   // The plank's inner rule, a pixel in from the wood all round, in whole pixels.
-  graphics.fillStyle(PLACE_BOARD_RULE, alpha);
+  graphics.fillStyle(PLACE_BOARD_RULE, 1);
   graphics.fillRect(x + 2, y + 2, width - 4, 1);
   graphics.fillRect(x + 2, y + height - 3, width - 4, 1);
   graphics.fillRect(x + 2, y + 3, 1, height - 6);

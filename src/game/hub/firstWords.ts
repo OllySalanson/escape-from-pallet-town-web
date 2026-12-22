@@ -4,8 +4,8 @@ import { isMapRetired } from '../world/mapRoster';
 import { landingsHeldBack, quarterOfLanding } from '../world/valeQuarters';
 
 /**
- * What somebody says once, the first time it is true, and never again: Oak as
- * he hands the partner over, the news in the yard of a map put away or a
+ * What somebody says once, the first time it is true, and never again: Oak at
+ * THE RAID ARENA's door home from the first raid, the news in the yard of a map put away or a
  * landing held back, the radio's word at a minute left, Oak's on his survey
  * stakes, the Gym Guide's on a gym's honour worn, Oak's when every gym is
  * beaten, and the rail's on a catch at base.
@@ -27,7 +27,7 @@ import { landingsHeldBack, quarterOfLanding } from '../world/valeQuarters';
  * the keepers had) is dropped from an old save as it loads (`isFirstWordsId`),
  * and nothing else about that save changes.
  */
-export const FIRST_WORDS_IDS = ['lab', 'moved', 'coast', 'marsh', 'benchCatch', 'enraged', 'stakes', 'cascadeWorn', 'soulWorn', 'gymsBeaten', 'harbourAwake', 'replay'] as const;
+export const FIRST_WORDS_IDS = ['lab', 'moved', 'coast', 'marsh', 'benchCatch', 'enraged', 'stakes', 'cascadeWorn', 'soulWorn', 'gymsBeaten', 'harbourAwake', 'replay', 'freeToExplore'] as const;
 export type FirstWordsId = (typeof FIRST_WORDS_IDS)[number];
 
 export interface FirstWords {
@@ -62,11 +62,18 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     greeting: 'there you are!',
     says: 'OAK',
     lines: [
-      // The premise, in the box that says what a raid is: who the player is
-      // (one of the town's own, the one Oak sends), why the vale matters (the
-      // town is under the cloud, and what comes home wins it back, a piece a
-      // mission: `base/harbourCloud.ts`) and the grab. The next box, the first
-      // mission's "Bring ... home", is the getting out. "Raiding? Grab what you
+      // The premise: why the vale matters (the town is under the cloud, and
+      // what comes home wins it back, a piece a mission: `base/harbourCloud.ts`)
+      // and the grab. Said out at THE RAID ARENA's door after the first raid,
+      // with the town's cloud all round, a few steps before JOY's bag rolls it
+      // off the P.C. (`BaseScene.oakSaysWhereTo`): said at the rail before the
+      // first jump, ten fresh players in two tests read it as a figure of
+      // speech, even with the view gliding over the pit's cloud as it was said
+      // (usability tests, 12 and 15 Dec 2026). The first mission is
+      // not said here: JOY gives it herself, ringing in after the first catch
+      // with why she wants her bag (the captain, 8 Dec 2026;
+      // `world/firstCatch.ts`), where Oak's "Bring JOY's MEDICINE BAG home
+      // from MILLBROOK!" was a nurse nobody had met. "Raiding? Grab what you
       // can, get out!" said what a raid was and never why (the first-session
       // critic's item 7, 7 Dec 2026); before it, "On a raid, grab what you can
       // and walk out through an exit." read as a rulebook's line (6 Dec 2026).
@@ -78,8 +85,7 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
       // And no third box: "GREYSTONE VALE's below. Over the rail!" was said
       // with the player already at the rail, facing the pit, where the keys
       // chip says SPACE LOOK DOWN, the look down asks only JUMP IN and the
-      // landing's card names MILLBROOK, the place Oak's mission line names
-      // (the AI-stank hunt's box cut, 7 Dec 2026).
+      // landing's card names MILLBROOK (the AI-stank hunt's box cut, 7 Dec 2026).
     ],
   },
   // Said in the yard, once, to somebody back from before the old maps were put
@@ -169,13 +175,15 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
   // (`WorldScene.warnOfEnrage`): what 0:00 does, while it is about to be true.
   // Four AI newcomers waited out the clock expecting the raid to end and met
   // an ENRAGED hunter with nothing having said what that was (22 Nov 2026).
+  // And what the fifteen seconds after it end in: the raid lost, in the black
+  // (`WorldScene.resolveExpiredRun`; the captain, 16 Dec 2026).
   enraged: {
     speaker: 'prof-oak',
     name: 'Professor Oak',
     // One page: "..., and you've 15 seconds to get out. Head for an exit!" ran
     // to a second page with no speaker on it, and said "get out" twice (the
     // AI-stank hunt, 7 Dec 2026).
-    lines: [`OAK: One minute left! At 0:00 the hunters turn ENRAGED - ${ENRAGE_GRACE_MS / 1000} seconds to get out!`],
+    lines: [`OAK: One minute left! At 0:00 the hunters turn ENRAGED - ${ENRAGE_GRACE_MS / 1000} seconds to get out, or the raid's lost!`],
   },
   // Said by Oak as his board is walked up to, the first time it would pin up
   // a survey job (`base/labBoard.ts`, `oakExplainsStakes`), and the job is on
@@ -200,6 +208,20 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     speaker: 'blue',
     name: 'BLUE',
     lines: ['Predictable.'],
+  },
+  // Said by Oak out of THE BOLTHOLE with the house had: the harbour is theirs
+  // now, and the two ways on from here (the captain's homecoming, 10 Dec 2026:
+  // "Oak says, You're now free to explore ... it should also be clear that you
+  // can just free play and raid if you want to, or do missions to unlock more
+  // of the harbour"). One box, and then he goes to stand at his lab's cloud and
+  // the view goes with him (`BaseScene.oakCallsYouBack`): the cloud is what the
+  // missions open, shown rather than explained. The words are the captain's to
+  // set; these are his, cut to a box.
+  freeToExplore: {
+    speaker: 'prof-oak',
+    name: 'Professor Oak',
+    says: 'OAK',
+    lines: ["You're free to explore now! Raid as you like, or do missions to open up more of the harbour."],
   },
 };
 

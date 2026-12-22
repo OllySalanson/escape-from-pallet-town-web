@@ -42,7 +42,8 @@ export const MAX_UPRIGHT_STAGE_HEIGHT = 480;
 /**
  * A window that cannot hold the screen at 2x - in practice a phone, whose pixels
  * are small - gets 1x and the whole of the game. Handed 2x, the canvas was
- * squeezed to the window one axis at a time, which drew every figure thin.
+ * squeezed to the window one axis at a time, which drew every figure thin. Only
+ * a window too small for 1x goes under it (`underOnePixel`).
  */
 export const MIN_STAGE_ZOOM = 1;
 export const MAX_STAGE_ZOOM = 6;
@@ -69,7 +70,8 @@ const toEven = (value: number): number => Math.floor(value / 2) * 2;
  * A window that can only hold 1x - a phone - is zoomed in the screen's own
  * pixels instead (`phonePixelZoom`), because there one CSS pixel is 2.625 or 3
  * of them: 1x drew every game pixel two device pixels wide and the next three,
- * and smaller than the screen could have held it.
+ * and smaller than the screen could have held it. So is any window on a screen
+ * whose ratio is not whole (`fractionalRatioZoom`).
  */
 export function computeStage(
   viewportWidth: number,
@@ -82,6 +84,14 @@ export function computeStage(
    * is a little wider than tall and would otherwise be held to 256.
    */
   upright = viewportHeight > viewportWidth,
+  /**
+   * Whether a window too small for the base screen at 1x has the game drawn
+   * under 1x to fit it (`underOnePixel`). The desk's window does: there is
+   * nothing else to give. The touch layout does not: it lays its own room out
+   * round the pad, shrinking the pad for the game, and a room a pixel short of
+   * 320 there (667x375 on its side) is better at 1x than resampled.
+   */
+  fitUnderOnePixel = false,
 ): StageSize {
   const usableWidth = Math.max(1, Math.floor(viewportWidth));
   const usableHeight = Math.max(1, Math.floor(viewportHeight));
@@ -94,12 +104,19 @@ export function computeStage(
     BASE_STAGE_HEIGHT,
     2,
   );
-  if (devicePixels !== undefined) {
+  // A screen whose ratio is not whole - a laptop at Windows' 125% - is zoomed
+  // in its own pixels too, whatever it holds (`fractionalRatioZoom`).
+  const wholeDevice =
+    devicePixels ?? fractionalRatioZoom(viewportWidth, viewportHeight, devicePixelRatio, BASE_STAGE_WIDTH, BASE_STAGE_HEIGHT, MAX_STAGE_ZOOM);
+  if (wholeDevice !== undefined) {
     return {
-      width: clamp(toEven(devicePixels.deviceWidth / devicePixels.devicePerPixel), BASE_STAGE_WIDTH, MAX_STAGE_WIDTH),
-      height: clamp(toEven(devicePixels.deviceHeight / devicePixels.devicePerPixel), BASE_STAGE_HEIGHT, maxHeight),
-      zoom: devicePixels.zoom,
+      width: clamp(toEven(wholeDevice.deviceWidth / wholeDevice.devicePerPixel), BASE_STAGE_WIDTH, MAX_STAGE_WIDTH),
+      height: clamp(toEven(wholeDevice.deviceHeight / wholeDevice.devicePerPixel), BASE_STAGE_HEIGHT, maxHeight),
+      zoom: wholeDevice.zoom,
     };
+  }
+  if (fitUnderOnePixel && (usableWidth < BASE_STAGE_WIDTH || usableHeight < BASE_STAGE_HEIGHT)) {
+    return underOnePixel(usableWidth, usableHeight, maxHeight);
   }
   const zoom = clamp(
     Math.min(
@@ -110,6 +127,26 @@ export function computeStage(
     MAX_STAGE_ZOOM,
   );
 
+  return {
+    width: clamp(toEven(usableWidth / zoom), BASE_STAGE_WIDTH, MAX_STAGE_WIDTH),
+    height: clamp(toEven(usableHeight / zoom), BASE_STAGE_HEIGHT, maxHeight),
+    zoom,
+  };
+}
+
+/**
+ * A window that cannot hold even the base screen at 1x - under 320 CSS pixels
+ * across or 240 down - draws a game pixel smaller than a CSS pixel, the same
+ * amount both ways, and as big as the window holds. Held to 1x, the canvas was
+ * 320 wide in a 300-pixel window: its box ran 20 pixels off the side, and the
+ * stylesheet's `max-width` squeezed the picture into the window across but not
+ * down, so every figure was drawn thin (the 10 Dec playtest, fault 7). Nothing
+ * whole is left under 1x worth the name - whole device pixels on a screen of
+ * ratio 2 would draw it at half the window - so the art is resampled here,
+ * and only here: soft but whole beats cut off or stretched.
+ */
+function underOnePixel(usableWidth: number, usableHeight: number, maxHeight: number): StageSize {
+  const zoom = Math.min(usableWidth / BASE_STAGE_WIDTH, usableHeight / BASE_STAGE_HEIGHT);
   return {
     width: clamp(toEven(usableWidth / zoom), BASE_STAGE_WIDTH, MAX_STAGE_WIDTH),
     height: clamp(toEven(usableHeight / zoom), BASE_STAGE_HEIGHT, maxHeight),
@@ -156,10 +193,56 @@ export function phonePixelZoom(
   minHeight: number,
   cssZoomFloor: number,
 ): DevicePixelZoom | undefined {
-  const ratio = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
+  const ratio = pixelRatio(devicePixelRatio);
   if (ratio <= 1 || (viewportWidth >= minWidth * cssZoomFloor && viewportHeight >= minHeight * cssZoomFloor)) {
     return undefined;
   }
+  return wholeDevicePixels(viewportWidth, viewportHeight, ratio, minWidth, minHeight);
+}
+
+/**
+ * The zoom for a screen whose pixel ratio is not a whole number - a laptop at
+ * Windows' 125% or 150%, or a page the browser is zoomed in or out on - in a
+ * window of any size: the most whole device pixels a game pixel can take while
+ * `minWidth` x `minHeight` still fits, held to `maxCssZoom` CSS pixels.
+ * Undefined at a whole ratio, where every whole CSS zoom is whole device pixels
+ * too. Counted in CSS pixels, 3x at 125% was 3.75 of the screen's own: every
+ * fourth column of the art a pixel narrower than the rest, shimmering as the
+ * camera scrolled, and the menus' 2x was 2.5 (the laptop look, 10 Dec 2026).
+ */
+export function fractionalRatioZoom(
+  viewportWidth: number,
+  viewportHeight: number,
+  devicePixelRatio: number,
+  minWidth: number,
+  minHeight: number,
+  maxCssZoom: number,
+): DevicePixelZoom | undefined {
+  const ratio = pixelRatio(devicePixelRatio);
+  if (Number.isInteger(ratio)) {
+    return undefined;
+  }
+  const whole = wholeDevicePixels(viewportWidth, viewportHeight, ratio, minWidth, minHeight);
+  if (whole === undefined) {
+    return undefined;
+  }
+  const devicePerPixel = Math.min(whole.devicePerPixel, Math.max(1, Math.floor(maxCssZoom * ratio + 1e-9)));
+  return { ...whole, devicePerPixel, zoom: devicePerPixel / ratio };
+}
+
+/** A pixel ratio the browser reported, or 1 where it reported none worth the name. */
+export function pixelRatio(devicePixelRatio: number): number {
+  return Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
+}
+
+/** The most whole device pixels a game pixel can take while `minWidth` x `minHeight` fits; undefined under one CSS pixel. */
+function wholeDevicePixels(
+  viewportWidth: number,
+  viewportHeight: number,
+  ratio: number,
+  minWidth: number,
+  minHeight: number,
+): DevicePixelZoom | undefined {
   const deviceWidth = Math.floor(viewportWidth * ratio);
   const deviceHeight = Math.floor(viewportHeight * ratio);
   const devicePerPixel = Math.min(Math.floor(deviceWidth / minWidth), Math.floor(deviceHeight / minHeight));

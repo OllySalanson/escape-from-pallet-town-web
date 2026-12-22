@@ -77,6 +77,29 @@ describe('gear on the raid party screen', () => {
 });
 
 describe('the order of the raid party', () => {
+  it('is titled YOUR TEAM, as the P key that opens it says TEAM', () => {
+    const scene = partyScreen(new Pokemon(PIDGEY, 5), new Bag()) as PartyInternals & {
+      markup(): string;
+      render(): void;
+    };
+    scene.render();
+
+    expect(scene.markup()).toMatch(/<h1>[^]*Your team<\/h1>/);
+    expect(scene.markup()).not.toMatch(/<h1>[^]*Party<\/h1>/);
+  });
+
+  it('says a Pokemon holds nothing once, and under GEAR only that the pack has none', () => {
+    const scene = partyScreen(new Pokemon(PIDGEY, 5), new Bag()) as PartyInternals & {
+      markup(): string;
+      render(): void;
+    };
+    scene.render();
+
+    expect(scene.markup().match(/Holding nothing/g)).toHaveLength(1);
+    expect(scene.markup()).toContain('No gear in the pack.');
+    expect(scene.markup()).not.toContain('Nothing held');
+  });
+
   it('does not offer to pick up a lone Pokemon it would refuse to move', () => {
     const scene = partyScreen(new Pokemon(PIDGEY, 5), new Bag()) as PartyInternals & {
       markup(): string;

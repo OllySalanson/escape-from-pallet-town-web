@@ -1,8 +1,8 @@
-// The first mission's homecoming as a film: Oak at the rail, down the avenue to
+// The first mission's homecoming as a film: Oak's line at THE RAID ARENA's door, down the avenue to
 // Joy on the road, her line, her square waking, the walk in through her door,
 // the bag handed over and set down on her counter, the team on her machine,
 // the Leftovers, and out to Oak, who walks on to the POLICEMAN
-// (`BaseScene.walkToJoy`, `joyLeadsYouIn`, `joyTakesHerBag`).
+// (`BaseScene.walkToJoy`, `keeperLeadsYouIn`, `joyTakesHerBag`).
 //
 // Every frame is stepped at 100ms of game time and photographed, so the film is
 // the game's own clock at ten frames a second; each box is held for a reader's
@@ -17,6 +17,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
 import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
+import { followTheWay } from './followTheWay.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -70,6 +71,9 @@ try {
       ready: true,
       line: b.dialogBox.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '',
       busy: Boolean(b.escort || b.toJoysDoor || b.atJoysCounter || b.escortDue || b.missionStamp || b.leaving || b.walkers.length),
+      // Oak has set off for Joy or the next keeper, Joy has said "Come with me!" and gone in
+      // ahead, or is at her counter for her bag: the player walks there on their own feet.
+      follow: Boolean(b.walkingWithOak?.() || b.followingIn || b.joysBagWaits),
       room: b.place.room?.room?.id ?? null,
       // Where everybody in the scene is, and where the camera looks: a frame that moves none of it, with no words up, is a gap.
       motion: [b.player.x, b.player.y, b.partner?.sprite?.x, b.partner?.sprite?.y, b.partner?.sprite?.visible,
@@ -110,12 +114,27 @@ try {
   let lastLine = '';
   let outOfTheCenter = false;
   let doneFor = 0;
-  for (let i = 0; i < 1500; i += 1) {
+  const film = async () => {
     const at = await state();
     const path = join(frames, `${String(index).padStart(4, '0')}.png`);
     await page.screenshot(path);
     log.push({ frame: index, ms: index * FRAME_MS, line: at.line ?? '', room: at.room ?? null, busy: at.busy ?? false, ready: at.ready, motion: at.motion ?? '' });
     index += 1;
+    return at;
+  };
+  for (let i = 0; i < 1500; i += 1) {
+    const at = await film();
+    // Beside Oak or after Joy on their own feet, where the floor arrow points, a frame filmed at every step of the game (`followTheWay.mjs`).
+    if (at.follow && !at.line) {
+      await followTheWay(page, {
+        base: (expression) => page.evaluate(`(() => { const b = ${BASE}; return ${expression}; })()`),
+        advance: async () => {
+          await page.evaluate(`${GAME}.stepFrames(1, ${FRAME_MS})`);
+          await film();
+        },
+      });
+      continue;
+    }
     if (at.line) {
       if (at.line !== lastLine) {
         lastLine = at.line;
@@ -167,7 +186,7 @@ if (run) gaps.push({ ...run, ms: run.frames * FRAME_MS });
 // A blank frame: one with almost nothing in it (the fade through a door at its darkest).
 const blank = log.filter((entry) => !entry.ready).length;
 const longest = gaps.reduce((most, gap) => Math.max(most, gap.ms), 0);
-// The scene is from Oak's word about JOY at the rail - before it, the pit plays the raid back - to the end, where the player stands free.
+// The scene is from Oak's word about JOY at THE RAID ARENA's door - before it, the pit plays the raid back - to the end, where the player stands free.
 const start = log.find((entry) => /JOY/.test(entry.line))?.ms ?? 0;
 const inScene = gaps.filter((gap) => gap.from >= start && gap.from + gap.ms < log[log.length - 1].ms - 1000);
 const summary = {

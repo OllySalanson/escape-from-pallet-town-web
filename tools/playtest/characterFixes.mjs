@@ -158,22 +158,18 @@ try {
   await until(sceneIs('world'), 'the raid');
   await until(`!${GAME}.scene.getScene('world').arrival`, 'the landing');
 
-  // Fault 10: the defeat line-up, with a Pokemon in the secure slot.
+  // Fault 10: the lost raid's card (`run/lossMoment.ts`), with a Pokemon in the secure slot.
   await page.evaluate(`void ${GAME}.scene.getScene('world').transitionToBattle({ wild: { speciesId: 'rattata', level: 3 }, teachingBattle: false })`);
   await until(`${sceneIs('battle')} && ${GAME}.scene.getScene('battle').state`, 'the fight');
   await wait(1500);
   await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); b.resolveRunWipe(); })()`);
   await until(sceneIs('extraction'), 'the result');
-  for (let guard = 0; guard < 8 && !(await page.evaluate(`document.querySelector('[data-defeat]')?.dataset.beat?.includes('held')`)); guard += 1) {
-    await wait(900);
-    await press('Space');
-  }
-  await wait(900);
-  // The stamps are CSS, which keeps the page's clock and not the stepped one.
-  await sleep(1500);
-  await shot('defeat-held');
-  const overlapping = await page.evaluate(`[...document.querySelectorAll('.defeat-meta')].some((meta) => { const [a, b] = meta.children; if (!a || !b) return false; const r = a.getBoundingClientRect(), s = b.getBoundingClientRect(); return r.right > s.left && s.right > r.left && r.bottom > s.top && s.bottom > r.top; })`);
-  check('no level and verdict print over each other', overlapping === false);
+  // The card's flights are CSS, which keeps the page's clock and not the stepped one.
+  await page.waitFor(`Boolean(document.querySelector('[data-loss-stage].is-stowed'))`, { timeoutMs: 60000 });
+  await sleep(500);
+  await shot('defeat-card');
+  const overlapping = await page.evaluate(`(() => { const parts = [...document.querySelectorAll('[data-loss-stage] :is(.moment-mate, .loss-place)')].map((part) => part.getBoundingClientRect()); return parts.some((r, i) => parts.some((s, j) => j > i && r.right > s.left + 1 && s.right > r.left + 1 && r.bottom > s.top + 1 && s.bottom > r.top + 1)); })()`);
+  check('no one of the team stands over a place on the card', overlapping === false);
 } finally {
   await browser.close();
 }

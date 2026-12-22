@@ -43,11 +43,18 @@ const HOURS: Readonly<Record<WindowLight, Readonly<Record<FloorPart, Rgb>>>> = {
   },
 };
 
-/** An ink at an hour, still a colour the GBA could draw: 15-bit, a step of eight. */
+/** A channel of a colour on the GBA's 15-bit ramp: a step of eight. */
+const stepOfEight = (value: number): number => Math.min(248, Math.round(value / 8) * 8);
+
+/**
+ * An ink at an hour, still a colour the GBA could draw: 15-bit, a step of eight.
+ * The pit's floor asks it for most of a million pixels, so it reads the hour's
+ * shares by index: unpacked into names, and with its step made afresh each
+ * call, it was a tenth of the floor's paint.
+ */
 export function inkAtHour(ink: Rgb, part: FloorPart, light: WindowLight): Rgb {
-  const [red, green, blue] = HOURS[light][part];
-  const step = (value: number): number => Math.min(248, Math.round(value / 8) * 8);
-  return [step(ink[0] * red), step(ink[1] * green), step(ink[2] * blue)];
+  const share = HOURS[light][part];
+  return [stepOfEight(ink[0] * share[0]), stepOfEight(ink[1] * share[1]), stepOfEight(ink[2] * share[2])];
 }
 
 /** A tile with something people live or work at on it, as the map says: a door, a landmark. */

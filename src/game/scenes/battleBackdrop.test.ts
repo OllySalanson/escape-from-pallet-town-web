@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { decodePng } from '../testing/pngPixels';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
-import { battleCompositionOffset } from './battlePresentation';
+import { PANEL_GROW_MOST, battleCompositionOffset, battleDepth, battlePanelFrame } from './battlePresentation';
+import { washFor } from '../base/harbourLight';
 import {
   DOUBLE_PLAYER_PLATFORM,
   FOE_PLATFORM,
@@ -13,9 +14,11 @@ import {
   SINGLE_FOE_PLATFORM,
   SINGLE_PLAYER_PLATFORM,
   widenedBackdrop,
+  washedBackdrop,
   deepenedBackdrop,
   FIELD_BETWEEN,
   FIELD_BEHIND,
+  BACKDROP_FOOT,
   BACKDROP_SIDE,
   BACKDROP_SKY,
   type RgbaImage,
@@ -211,6 +214,13 @@ describe('the backdrop carried to the edges of the screen (the box in a box, 25 
     expect((BACKDROP_SKY * 180) / source.height).toBeGreaterThanOrEqual((MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2);
     // An upright phone stands the battle on its foot, so all its extra height is sky.
     expect((BACKDROP_SKY * 180) / source.height).toBeGreaterThanOrEqual(battleCompositionOffset({ width: MAX_STAGE_WIDTH, height: MAX_UPRIGHT_STAGE_HEIGHT }).y);
+    // And on under the panel to the foot of the tallest, whose panel is grown most.
+    const tallest = { width: MAX_STAGE_WIDTH, height: MAX_UPRIGHT_STAGE_HEIGHT };
+    expect(battleDepth(tallest).grow).toBe(PANEL_GROW_MOST);
+    expect(180 + (BACKDROP_FOOT * 180) / source.height).toBeGreaterThanOrEqual(tallest.height - battleCompositionOffset(tallest).y);
+    // What shows round the panel's frame is this field, not the dark under it.
+    const frame = battlePanelFrame(tallest);
+    expect(frame.y + frame.height).toBeLessThan(180 + (BACKDROP_FOOT * 180) / source.height);
   });
 
   for (const [name, art] of [
@@ -233,6 +243,18 @@ describe('the backdrop carried to the edges of the screen (the box in a box, 25 
         for (let y = 0; y < BACKDROP_SKY; y += 1) {
           for (let x = 0; x < wide.width; x += 1) {
             expect(pixel(wide, x, y)).toBe(blue);
+          }
+        }
+      });
+
+      it('puts one green under the art, the bottom row\'s at its right edge, so the field runs on round the panel', () => {
+        // The first session's look, 9 Dec 2026: the panel's frame stands a few
+        // pixels in from the screen's edges, and round it was the dark under the art.
+        const green = pixel(art, art.width - 1, art.height - 1);
+        expect(wide.height).toBe(BACKDROP_SKY + art.height + BACKDROP_FOOT);
+        for (let y = BACKDROP_SKY + art.height; y < wide.height; y += 1) {
+          for (let x = 0; x < wide.width; x += 1) {
+            expect(pixel(wide, x, y)).toBe(green);
           }
         }
       });
@@ -337,5 +359,41 @@ describe('a double battle\'s field drawn deeper behind both pairs (the phone hun
 
   it('never lays a far row straight under itself', () => {
     expectNoStripes(deep, from, to + rows);
+  });
+});
+
+describe("a fight after dark: the backdrop under the place's wash", () => {
+  const wide = widenedBackdrop(singleBattleBackdrop(art()));
+  const night = washFor('night')!;
+
+  it("lays the world's night over every pixel, as the vale's wash is blended over its art", () => {
+    const washed = washedBackdrop(wide, night);
+    const ink = [(night.colour >> 16) & 0xff, (night.colour >> 8) & 0xff, night.colour & 0xff];
+    for (const [x, y] of [[0, 0], [wide.width - 1, BACKDROP_SKY + 10], [BACKDROP_SIDE + FOE_PLATFORM.left + 20, BACKDROP_SKY + FOE_PLATFORM.top + 10]]) {
+      const day = pixel(wide, x, y).split(',').map(Number);
+      const expected = day.map((value, channel) => Math.round(value * (1 - night.alpha) + ink[channel] * night.alpha)).join(',');
+      expect(pixel(washed, x, y), `${x},${y}`).toBe(expected);
+    }
+  });
+
+  it('is darker than the day everywhere, keeps every pixel solid and leaves the day picture as it was', () => {
+    const before = Array.from(wide.data);
+    const washed = washedBackdrop(wide, night);
+    expect(Array.from(wide.data)).toEqual(before);
+    expect(washed.width).toBe(wide.width);
+    expect(washed.height).toBe(wide.height);
+    for (let i = 0; i < washed.data.length; i += 4) {
+      expect(washed.data[i + 3]).toBe(wide.data[i + 3]);
+    }
+    const brightness = (image: RgbaImage): number => image.data.reduce((sum, value, i) => (i % 4 === 3 ? sum : sum + value), 0);
+    expect(brightness(washed)).toBeLessThan(brightness(wide) * 0.5);
+  });
+
+  it("at dusk is the dusk's warm wash, lighter than the night's", () => {
+    const dusk = washedBackdrop(wide, washFor('dusk')!);
+    const darkest = washedBackdrop(wide, night);
+    const red = (image: RgbaImage, x: number, y: number): number => image.data[(y * image.width + x) * 4];
+    expect(red(dusk, 0, 0)).toBeGreaterThan(red(darkest, 0, 0));
+    expect(pixel(dusk, 0, 0)).not.toBe(pixel(wide, 0, 0));
   });
 });

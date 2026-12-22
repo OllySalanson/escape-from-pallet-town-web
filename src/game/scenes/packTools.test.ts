@@ -70,13 +70,24 @@ describe('a tool in the raid pack', () => {
     expect(row).not.toContain('on a Pokémon');
   });
 
-  it('says gear is given on the PARTY screen, in its help as when it is pressed', () => {
+  it('says gear is given on YOUR TEAM, the screen P opens, in its help as when it is pressed', () => {
     const scene = packHolding('leftovers') as PackHarness & { itemRow(item: unknown): string };
-    expect(scene.itemRow(getItemById('leftovers'))).toContain('PARTY screen');
+    expect(scene.itemRow(getItemById('leftovers'))).toContain('on YOUR TEAM');
     expect(scene.itemRow(getItemById('leftovers'))).not.toContain('Use Leftovers on a Pokémon');
     scene.pressItem('leftovers');
     expect(scene.usingItemId).toBeUndefined();
-    expect(scene.status).toContain('PARTY screen');
+    expect(scene.status).toContain('on YOUR TEAM');
+  });
+
+  it('says in its help whether a disc is used up, as the flute and the repel say theirs', () => {
+    const tm = packHolding('tm40-aerial-ace') as PackHarness & { itemRow(item: unknown): string };
+    // The help sits in an attribute, where an apostrophe is written as an entity.
+    expect(tm.itemRow(getItemById('tm40-aerial-ace'))).toMatch(/Read TM40 Aerial Ace to a Pokémon\. It(&#39;|')s used up once it(&#39;|')s learned\./);
+    const hm = packHolding('hm01-cut') as PackHarness & { itemRow(item: unknown): string };
+    expect(hm.itemRow(getItemById('hm01-cut'))).toMatch(/Read HM01 Cut to a Pokémon\. It(&#39;|')s never used up\./);
+    for (const row of [tm.itemRow(getItemById('tm40-aerial-ace')), hm.itemRow(getItemById('hm01-cut'))]) {
+      expect(row).not.toContain('learned for good');
+    }
   });
 
   it('still opens the list of Pokemon for a Potion', () => {

@@ -116,6 +116,7 @@ import { GAME_FONT } from '../ui/gameFont';
 import { WINDOW_PAPER, WINDOW_INK, drawPixelWindow } from '../ui/pixelWindow';
 import { UI } from '../ui/uiPalette';
 import { BASE_STAGE_WIDTH } from '../display/stage';
+import { viewportSize } from '../display/viewport';
 import { HINT_MARGIN, HINT_PADDING_X, HINT_PADDING_Y } from '../ui/hintLine';
 import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
 import {
@@ -130,7 +131,7 @@ import {
 } from '../world/depths';
 import type { TileSource } from '../world/tileset/catalogue';
 import { brimRuns, type MapLayers } from '../world/tiles';
-import { BASE_PLACE_NAME, BASE_SIGNS, BASE_SPAWN, COIN_TELESCOPE, HOME_SIGN, MOORED_ROWING_BOATS, NOTICE_BOARD, getBaseMapFor } from '../base/baseMap';
+import { BASE_PLACE_NAME, BASE_SIGNS, BASE_SPAWN, COIN_TELESCOPE, HOME_SIGN, MOORED_ROWING_BOATS, NOTICE_BOARD, SQUARE_MAP, getBaseMapFor, squareMapLines } from '../base/baseMap';
 import { noticeFor } from '../base/harbourNotices';
 import { dayNumber, rumourFrom, type RumourSource } from '../world/rumours';
 import { amberWeeps, fossilAwake, fossilMachineLines, fossilsForTheMachine } from '../hub/fossils';
@@ -157,7 +158,7 @@ import {
 } from '../treasure/treasureMap';
 import { chartLeads } from '../treasure/chartTable';
 import { BASE_TILESET, type BasePropName } from '../base/baseTileset';
-import { BASE_DOORS, HOUSE_DOOR_ID, doorAt, doorFace, doorNamed, isHouseDoor, type BaseDoor, type BaseScreen } from '../base/doors';
+import { BASE_DOORS, HOUSE_DOOR_ID, doorAt, doorFace, doorNamed, doorstep, isHouseDoor, type BaseDoor, type BaseScreen } from '../base/doors';
 import type { SceneDescription } from '../dev/testDescribe';
 import { describeBag, describeTeam, inView, tileOf, viewTiles } from '../dev/describeParts';
 import { doorStatusLine } from '../base/doorStatus';
@@ -176,7 +177,9 @@ import {
   servesFrom,
   stairArrival,
   stairAt,
+  flightAt,
   type BaseRoom,
+  ERRAND_DISPLAY,
   type BuiltRoom,
   type RoomPerson,
   type RoomSprite,
@@ -205,7 +208,7 @@ import {
   type HarbourPerson,
 } from '../base/harbourLife';
 import { HARBOUR_PLACES, harbourPlaceAt } from '../base/harbourPlaces';
-import { PlaceNameSign } from '../base/placeNameSign';
+import { PlaceNameSign, SIGN_SLIDE_MS } from '../base/placeNameSign';
 import { FloatingBoats } from '../base/floatingBoats';
 import { anglerLines, harbourBite, openWater, reeledInLines } from '../base/harbourFishing';
 import { spyglassLines } from '../base/spyglass';
@@ -231,20 +234,25 @@ import {
   cloudBankIndexAt,
   cloudBanksEarned,
   cloudBanksLifted,
-  cutByCloud,
+  figuresOverTheCloud,
   hasLifted,
   isUnderCloud,
+  type FigureAtTheCloud,
 } from '../base/harbourCloud';
 import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
 import { standingArt } from '../base/harbourCloudPaint';
-import { BANK_MISSIONS, firstMissionLine, keeperAtTheShore, missionOfBank, missionOpen, missionTitle, missionWantedBy, type BankMission } from '../base/bankMissions';
-import { MissionStamp } from '../base/missionStamp';
+import { BANK_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionOfBank, missionOpen, missionTitle, missionWantedBy, type BankMission } from '../base/bankMissions';
+import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp } from '../base/missionStamp';
 import { BoltholeDoor } from '../base/boltholeDoor';
 import { blueReadsTheRaid, oakSeesTheChase } from '../base/replayReading';
 import {
   ESCORT_STEP_MS,
   JOY_HOME,
+  BROCK_HOME,
+  brockComeAndSee,
   OAK_DESIGN,
+  OAK_FREE_TO_EXPLORE,
+  OAK_TOURS,
   OAK_SENDS_YOU_IN,
   OAK_SHOWS_THE_KEY,
   OAK_TO_THE_DOOR,
@@ -259,6 +267,7 @@ import {
   oakComeAndSee,
   oakSendsYouToJoy,
   oakShortTourDue,
+  oakTakesYou,
   oakTakesYouOn,
   oakTakesYouToTheCenter,
   oakTourDue,
@@ -266,7 +275,10 @@ import {
   OAK_YOUR_OWN_WAY,
   saidBy,
   oakWalksYouToJoysDoor,
+  oakStandsAside,
+  leadWay,
   planEscort,
+  type EscortPlan,
   straightestPath,
 } from '../base/oakEscort';
 import { ScriptedWalker } from '../base/scriptedWalker';
@@ -307,6 +319,7 @@ import { wallMapPoster } from '../base/wallMap';
 import { fitPicture, type PaintedPicture } from '../world/minimap';
 import { mapPictureSize } from '../hub/dropIn';
 import {
+  PARTNER_THROUGH_THE_DOOR_MS,
   arrivalPlace,
   throughTheDoorPlace,
   directionBetween,
@@ -405,11 +418,13 @@ import { benchToKeep, flowForGame, heldRoomMapId, offeredInsertions, teamOnTheBa
 import { ArenaDiveView } from '../base/arenaDiveView';
 import { ArenaPortalView, PORTAL_SIGN_DEPTH } from '../base/arenaPortalView';
 import { PORTAL_OPEN_MS, portalShapeFor, REPLAY_ZOOM_MS } from '../base/arenaPortal';
-import { RunnerWayMarks, YardWayMark } from '../base/wayMark';
+import { RunnerWayMarks, type ScreenRect, YardWayMark } from '../base/wayMark';
 import { flashScreen } from '../ui/screenFlash';
 import { BREATH_LISTENS_AFTER_MS, betOf, breathMs, railStamps, wordsUpAt, type AtRisk, type RailBet, type StakeThing } from '../base/heldBreath';
 import { STANDS_HEIGHT, STANDS_ORIGIN, STANDS_WIDTH } from '../base/arenaStands';
-import { ARENA_RIM, fenceBeside, isAtRim, landingBelow, rimTileOver, type RimLanding } from '../base/arenaRim';
+import { ARENA_RIM, RUNNER_AT_THE_RAIL, fenceBeside, isAtRim, landingBelow, rimTileOver, type RimLanding } from '../base/arenaRim';
+import { whatOakOwes } from '../base/comingBack';
+import { whereContinueOpens } from '../base/continueAtTheRail';
 import {
   FOG_APPROACH_MS,
   FOG_LIFT_LEAST_GAIN,
@@ -441,6 +456,9 @@ import { FIRST_JUMP_ANSWERS, firstJumpPlates, goesStraightOver, isFirstRaid, kit
 import { benchOffer, benchOfferAnswers } from '../hub/benchOffer';
 import { centerOffer, healedLine, NOT_HEALED_LINE } from '../hub/centerCounter';
 import { brockFromTheMat } from '../hub/workshopTalk';
+import { WORKSHOP_UPGRADES } from '../hub/workshop';
+import { bayArea } from '../base/chalk';
+import { BEFORE_BROCK, BrocksShow, planBrocksShow } from '../base/brocksShow';
 import { FRIEND_BOARD_QUESTION, heldRoomQuestion, keeperGreeting, OAK_POKEDEX_QUESTION } from '../hub/keeperGreetings';
 import {
   billQuote,
@@ -491,7 +509,7 @@ import {
 } from '../home/knocking';
 import { openKnockScreen, type LetIn } from '../ui/KnockOverlay';
 import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
-import { ChoicePrompt, type ChoicePromptOptions } from '../ui/ChoicePrompt';
+import { ChoicePrompt, lastPromptAnswer, type ChoicePromptOptions } from '../ui/ChoicePrompt';
 import { drawKitPlates } from '../ui/kitPlates';
 import { openFavourList } from '../ui/FavourListOverlay';
 import {
@@ -509,15 +527,19 @@ import type { ThingsSceneData } from './ThingsScene';
 import type { TeamSceneData } from './TeamScene';
 import type { PokedexSceneData } from './PokedexScene';
 import { PanelLean } from '../ui/sidePanel';
+import { ROOM_DARK_MARGIN, drawnByTheScreen, harbourZoom, placeSpan, screenRectOnWorld, worldRectOnScreen, type ZoomRect } from '../base/harbourZoom';
 import { favourEntries } from '../hub/favourList';
 import { housePlace, SHARED_HARBOUR_ROOMS, type HarbourPlace } from '../harbour/harbourProtocol';
 import { HarbourFigures } from '../base/harbourFigures';
 import { OWN_SPEAKER, harbourTalk } from '../base/harbourTalk';
-import { SpeechBubble } from '../base/speechBubble';
+import { SpeechBubble, overlaps, type BubbleBox } from '../base/speechBubble';
+import { WalkingTale } from '../base/arenaTale';
 import { HARBOUR_PHRASES, type HarbourPhraseId } from '../harbour/harbourPhrases';
 import { asExtra, letterShortcut, shortcutsInHint, withMoment, type TouchShortcut } from '../input/touchShortcuts';
 import { sourceText } from '../input/touchWords';
 import { touchPlay } from '../input/touchPlay';
+import { planGroundWalk } from '../world/tapWalk';
+import { WalkMarker } from '../world/walkMarker';
 import { PhrasePicker } from '../ui/PhrasePicker';
 import { harbourRegulars, regularsClock, type RegularsWatcher } from '../base/harbourRegulars';
 import { requestedTestMode } from '../dev/testMode';
@@ -598,12 +620,38 @@ let harbourToBeNamed = false;
 
 /**
  * Where Oak stands outside the POKéMON CENTER while Joy sees to the player
- * inside with her bag (`joyLeadsYouIn`): out of her door again, he is there,
- * and walks them on to whoever wants the next thing (`oakMeetsYouAtJoysDoor`).
- * Kept only while the page is: a reload has the next keeper waiting at their
- * shore with a thought bubble, as anybody not walked to them finds them.
+ * inside with her bag, or outside BROCK'S WORKSHOP while Brock shows them what
+ * he builds (`keeperLeadsYouIn`, set as they go in): out of that door again, he
+ * is there, and walks them on to whoever wants the next thing
+ * (`oakMeetsYouAtTheDoor`).
+ * Kept only while the page is: come back to with the title's CONTINUE, he is
+ * at the player's side to walk them on instead (`oakIsAtTheirSide`).
  */
-let oakWaitsAtJoysDoor: GridPosition | null = null;
+let oakWaitsOutside: { readonly door: string; readonly at: GridPosition } | null = null;
+/**
+ * Where Oak stands beside THE BOLTHOLE's door once he has sent the player in
+ * (`oakGivesHisOwn`), his own want - the parcel - still to say. The house is
+ * the opening's payoff and is had whole; the next raid is said as they come
+ * back out to him, or walk off the doorstep, where the way to THE RAID ARENA
+ * starts (`oakCallsYouBack`). Said between the key turning and "In you go",
+ * the parcel was lost in the house's reveal, and the room a newcomer walked
+ * into next said nothing of what came after it (the first-session critic,
+ * round 3, 9 Dec 2026). Kept only while the page is: come back to with the
+ * title's CONTINUE, he is at the player's side to say it (`oakIsAtTheirSide`).
+ */
+let oakWaitsAtTheHouseDoor: GridPosition | null = null;
+/**
+ * Which of Oak's walks round waits on the player in the yard and cannot be
+ * worked out from the save: on to whoever wants the next thing
+ * (`oakWalksYouOn`), or to THE BOLTHOLE's door (`oakToTheDoor`). The yard is
+ * the player's while he comes over (`walkingWithOak`), its doors and all, so a
+ * room gone into on the way has him standing there when they come back out
+ * (`oakWaitsThere`). The walk to the keeper whose thing came home is the
+ * save's own (`tourKeeperWaits`). Kept only while the page is: come back to
+ * with the title's CONTINUE, what he owes is read off the save
+ * (`base/comingBack.ts`).
+ */
+let oakWaitsFor: { readonly leg: 'on' | 'door'; readonly bank: BankMission['bank'] } | null = null;
 /** How long the view looks round at the crowd on coming home, and how far towards them. */
 const CROWD_LOOK_MS = 1700;
 /** How long THE CHEST stands open before its screen comes up: long enough to see the lid go. */
@@ -623,6 +671,10 @@ const FOG_LISTENS_AFTER_MS = 200;
 const CLOUD_LOOK_PAN_MS = 1_100;
 /** How long it stays on the place once it is awake, its name up, before it comes back. */
 const CLOUD_LOOK_HOLD_MS = 1_600;
+/** How far behind Oak the view trails as it goes with him to his lab's cloud: the time it takes to close most of the gap. */
+const OAK_FOLLOWED_EASE_MS = 220;
+/** How long the view stays on Oak at his lab's cloud, its edge stirring, before it comes back to the player. */
+const OAK_HOME_HOLD_MS = 1_200;
 /** How long the end of the replay stays on the floor before the view comes back to the hall. */
 const REPLAY_HOLD_MS = 900;
 /** How often a held raid room is told this player is getting ready, and asked who else is. */
@@ -770,8 +822,10 @@ export interface BaseSceneData {
    * raid, on the way to Joy at the shore (true), or home with the partner
    * fainted, on the way to her Center's door ('center'), or home with a
    * mission's thing from the third on, on his short walk to its keeper ('tour').
+   * Or into it with him, home from the first raid, for him to lead them up the
+   * hall to the rail ('rail', `oakLeadsYouUpTheHall`).
    */
-  readonly escort?: true | 'center' | 'tour';
+  readonly escort?: true | 'center' | 'tour' | 'rail';
   /** Walked in through Joy's door by Oak: she speaks to the player first (`walkToJoysDoor`). */
   readonly joySeesYou?: boolean;
   /**
@@ -780,6 +834,11 @@ export interface BaseSceneData {
    * her machine, and the Leftovers given (`joyTakesHerBag`).
    */
   readonly joysBag?: boolean;
+  /**
+   * Led in through his door by Brock with his crate home: at his bench he
+   * shows them what he builds, and his screen opens on it (`brockShowsYouRound`).
+   */
+  readonly brocksShow?: boolean;
   /** What the crowd made of the raid that has just ended, handed over by the result screen. */
   readonly raidMood?: CrowdMood;
   /** How close a raid out was, when it was, said on the board in front of the crowd. */
@@ -818,6 +877,13 @@ export interface BaseSceneData {
    * room's keeper: the TRADER, after his list. Absent is the Day-Care Man.
    */
   readonly saidBy?: GridPosition;
+  /**
+   * Opened by the title's CONTINUE: the game is picked up where it was left,
+   * which for a game whose next step is the jump is at THE RAID ARENA's rail
+   * rather than out in the harbour (`base/continueAtTheRail.ts`), and out there
+   * is with Oak beside them while he still owes them a walk (`base/comingBack.ts`).
+   */
+  readonly continued?: boolean;
   /** A new game, with nothing written yet: this is Oak at THE RAID ARENA's rail with all three balls on it (`base/starterTable.ts`). */
   readonly choosing?: boolean;
   /** The ball just taken off that rail, so Oak hands it over and says what a raid is. */
@@ -909,6 +975,8 @@ export class BaseScene extends Phaser.Scene {
   /** The hint as it is drawn: its keys as keycaps (`ui/keyedLine.ts`), over `hintText`, which is what is measured and read. */
   private hintLine?: KeyedLine;
   private hintShown = '';
+  /** Where the hint's plate stands on the screen while one is drawn: the way mark's edge arrow keeps off it (`tendTheWayMarks`). */
+  private hintPlate: ScreenRect | null = null;
   /**
    * What the keys do here and now (`hintHere`), whether or not it is drawn. The
    * harbour is FireRed's screen and writes no key on it (`showMoment`), so this
@@ -925,6 +993,20 @@ export class BaseScene extends Phaser.Scene {
   /** When this visit's room was drawn: drawn again, it is drawn as of then (`redrawRoom`). */
   private roomBuiltAt = new Date();
   private worldLabels: WorldLabel[] = [];
+  /**
+   * The screen's own camera, while the harbour is drawn twice over on a phone
+   * held upright (`base/harbourZoom.ts`): it draws, at the screen's size,
+   * everything fixed to the screen - the dialogue box, the hint, the place's
+   * board - which the main camera would draw twice over with the world. Null
+   * otherwise, and every camera of the scene is made afresh when it starts.
+   */
+  private screenCamera: Phaser.Cameras.Scene2D.Camera | null = null;
+  /**
+   * What the main camera was told to leave to the screen's: only these, so
+   * what it was told to ignore for a camera of its own - THE POINT's telescope
+   * draws its sea and its glass with two - stays ignored.
+   */
+  private leftToScreen = new WeakSet<Phaser.GameObjects.GameObject>();
   private fixtures: readonly BaseFixture[] = [];
   private currentTile: GridPosition = BASE_SPAWN;
   private targetTile: GridPosition | null = null;
@@ -1055,7 +1137,7 @@ export class BaseScene extends Phaser.Scene {
   private portal: ArenaPortalView | null = null;
   /** Where the hall's camera stood as a jump began, less however far the portal had moved by then. */
   private jumpScroll: { readonly x: number; readonly y: number } | null = null;
-  /** The first look down into the pit: the portal, and one JUMP IN. */
+  /** The first look down into the pit: the portal, the kit's strip, and one JUMP IN. */
   private firstJumpAsking = false;
   /** What the player is getting ready with in THE RAID ARENA's hall (`base/arenaKit.ts`). */
   private kit: ArenaKit | null = null;
@@ -1081,6 +1163,8 @@ export class BaseScene extends Phaser.Scene {
   private cheerWords: CheerWords | null = null;
   /** The ending, put off while the camera is away watching a bank of cloud lift: it plays once the view is back. */
   private cheerAfterTheLook = false;
+  /** Oak, put off the same way on a game come back to: at the player's side once the view is back (`oakIsAtTheirSide`). */
+  private oakAfterTheLook = false;
   /**
    * The camera gone to watch a bank of THE HARBOUR's cloud lift, and where it
    * left from, so it comes back to the player: the player is held while it is
@@ -1142,6 +1226,8 @@ export class BaseScene extends Phaser.Scene {
     readonly opening: boolean;
     readonly sign: PlaceNameSign;
     readonly line: string;
+    /** What waits in the ground the vale opened, carried on the board and stood on its spot in the pit (`HeldOpening.waiting`). */
+    readonly waiting: { readonly texture: string; readonly floorPixel: { readonly x: number; readonly y: number } } | null;
   } | null = null;
   /**
    * The last raid played back in the pit on coming home, once the cloud has
@@ -1180,8 +1266,15 @@ export class BaseScene extends Phaser.Scene {
   /** What has come back, on its way or lying by the runner. */
   private pitGiftImage: Phaser.GameObjects.Image | null = null;
   private pitGiftFlight: { ms: number } | null = null;
-  /** Walking somewhere the pointer asked for: the steps left, and what to do on getting there. */
-  private walkPlan: { readonly steps: Direction[]; readonly then: () => void } | null = null;
+  /**
+   * Walking somewhere the pointer asked for: the steps left, and what to do on
+   * getting there. `ground` marks a walk a finger asked for onto open ground,
+   * which stops where it is if somebody steps into its way.
+   */
+  private walkPlan: { readonly steps: Direction[]; readonly then: () => void; readonly ground?: true } | null = null;
+  /** The ring on the ground where a tapped walk is going (`world/walkMarker.ts`), and the walk it marks. */
+  private walkMarker: WalkMarker | null = null;
+  private markedPlan: BaseScene['walkPlan'] = null;
   private roomTickMs = 0;
   /** The hall's furniture and its caption, to say again when a panel closes. */
   private readonly stationLabels = new Map<RoomThing, WorldLabel>();
@@ -1238,9 +1331,36 @@ export class BaseScene extends Phaser.Scene {
   private railBalls = new Map<StarterSpeciesId, Phaser.GameObjects.Image>();
   /** Until the first raid has begun, what shows the way to it: over the Arena's door, and up the hall's runner. */
   private yardWayMark: YardWayMark | null = null;
+  /** The walk to the way mark's spot last searched for, and the ground and tiles it was searched on (`theWalkToTheWayMark`). */
+  private wayMarkWalk: { readonly ground: boolean[][]; readonly from: GridPosition; readonly to: GridPosition; readonly walk: readonly GridPosition[] | null } | null = null;
   /** Whether a push into an arch stood on goes through it: not until the key that came through is let go. */
   private archReady = false;
   private runnerWayMarks: RunnerWayMarks | null = null;
+  /** Led into the hall by Oak home from the first raid: the runner's floor arrows run up to the rail for them as they did the first time. */
+  private ledToTheRail = false;
+  /**
+   * Oak leading the player up the hall to his place at the rail
+   * (`oakLeadsYouUpTheHall`): the walker, the figure who stands there once he
+   * is, and how far up he is - on his way to the great doors, at them while
+   * they swing, and on up the runner.
+   */
+  private hallWalk: {
+    readonly oak: ScriptedWalker;
+    readonly seated: Phaser.GameObjects.Sprite;
+    readonly toTheDoors: readonly GridPosition[];
+    readonly upTheRunner: readonly GridPosition[];
+    /** Whether his place at the rail was solid before it was cleared for him to walk onto. */
+    readonly solid: boolean;
+    leg: 'to-the-doors' | 'at-the-doors' | 'up';
+  } | null = null;
+  /**
+   * The player's steps up the runner to the rail, taken for them behind Oak
+   * (`walkUpTheHall`), and him: until they stand at its top, whether or not he
+   * is in his place yet.
+   */
+  private upTheHall: { readonly oak: ScriptedWalker; readonly trail: GridPosition[] } | null = null;
+  /** Oak's tale of THE RAID ARENA on the walk he is walking the player on (`tellTheTale`): which walk, the tale on it, and the bubble it is said in. */
+  private tale: { readonly walk: readonly GridPosition[]; readonly teller: WalkingTale; bubble: SpeechBubble | null } | null = null;
   private wayMarkMs = 0;
   /** The name a new game was not stopped for, asked each time a raid comes home until there is one. */
   private nameDue = false;
@@ -1286,6 +1406,12 @@ export class BaseScene extends Phaser.Scene {
   /** Where the partner just chosen will stand once it is out of its ball, and what it says as it comes out. */
   private partnerInBall: { readonly place: PartnerPlace; readonly greeting: PartnerEmote | null } | null = null;
   /**
+   * Through a door with the partner still behind it: how long the player has
+   * stood still since, until it comes out beside them by itself
+   * (`partnerFollowsThroughTheDoor`). Null once it is out, or with no door.
+   */
+  private partnerBehindTheDoorMs: number | null = null;
+  /**
    * Oak is to take the player to Joy (`base/oakEscort.ts`): home from the first
    * raid, to her at the shore; home with the partner fainted, to her Center's door.
    */
@@ -1294,12 +1420,23 @@ export class BaseScene extends Phaser.Scene {
   private toJoysDoor: DoorEscort | null = null;
   /** The step being taken is into Joy's door behind Oak, so she speaks first inside (`enterRoom`). */
   private intoJoysDoor = false;
-  /** The step being taken is into Joy's door behind her, with her bag (`joyLeadsYouIn`). */
-  private intoJoysDoorWithHerBag = false;
+  /**
+   * Joy has said "Come with me!", or Brock "Come in", and gone in ahead with
+   * the thing home, and the player is walked in after them
+   * (`keeperLeadsYouIn`). Whose door, and where Oak stands to wait for them,
+   * once they are in (`oakWaitsOutside`).
+   */
+  private followingIn: { readonly door: string; readonly oakWaits: GridPosition | null } | null = null;
+  /** In through Brock's door after him with his crate home: his bench is walked up to, and he shows them his workshop there (`brockShowsYouRound`). */
+  private brocksShowWaits = false;
+  /** Brock's show playing at his bench, and nobody walks off mid-beat (`brockShows`). */
+  private brocksShow: BrocksShow | null = null;
+  /** In through her door after her with her bag: her counter is walked up to, and she takes it there (`joyTakesHerBag`). */
+  private joysBagWaits = false;
   /** The Poké Balls on Joy's counter, waiting to be treated: onto her machine they go (`joysMachine`). */
   private counterBalls: Phaser.GameObjects.Image[] = [];
-  /** Joy at her counter with her bag: the walk up to it, then the bag, her machine and the Leftovers (`joyTakesHerBag`). */
-  private atJoysCounter: { pause: { leftMs: number; readonly then: () => void } | null; readonly trail: GridPosition[]; arrived: boolean } | null = null;
+  /** Joy taking her bag at her counter: it set down, her machine and the Leftovers, and nobody walks off mid-beat (`handJoyHerBag`). */
+  private atJoysCounter = false;
   /**
    * Oak has just sent the player in at THE BOLTHOLE's door he opened, and the
    * way to THE RAID ARENA waits until they have been through a door: it came
@@ -1307,6 +1444,23 @@ export class BaseScene extends Phaser.Scene {
    * past the door he meant (missions first-hour playtest, 6 Dec 2026).
    */
   private sentIn = false;
+  /** Oak on his way from THE BOLTHOLE's door to his lab's cloud (`oakToHisShore`): nobody is waiting there yet. */
+  private oakGoesToHisShore = false;
+  /** Oak on his way to his lab's cloud with the view going with him, and his parcel in a thought over his head (`watchOakGoHome`). */
+  private oakGoingHome: {
+    readonly oak: ScriptedWalker;
+    readonly thought: Phaser.GameObjects.Container;
+    /** Where the view is, exactly: drawn rounded (`followOakHome`). */
+    readonly view: { x: number; y: number };
+  } | null = null;
+  /** How long since the free way mark was last worked out (`settleTheWayOn`). */
+  private wayOnCheckMs = WAY_ON_CHECK_MS;
+  /**
+   * Oak beside THE BOLTHOLE's door with his own want still to say
+   * (`oakWaitsAtTheHouseDoor`), and the doorstep he sent the player in from:
+   * off it, or spoken to, he says it (`oakCallsYouBack`).
+   */
+  private oakAtTheHouseDoor: { readonly oak: ScriptedWalker; readonly mission: BankMission; readonly doorstep: GridPosition } | null = null;
   /**
    * Oak walking the player down FOSSIL AVENUE to Joy, and her healing that
    * breathes the square's cloud away (`walkToJoy`): while it plays, the
@@ -1438,9 +1592,15 @@ export class BaseScene extends Phaser.Scene {
     // opened (`updateWalking` returns before it reads them): the pad showed
     // them lit and a finger pressed them for nothing. They stay in their
     // places, dimmed, as the raid's do. LOOK is read before all of that and
-    // still answers.
+    // still answers. So is a beat the player is taken through (`watchingABeat`).
     const held = Boolean(
-      this.dialogBox?.visible || this.boxQuestion || this.knockPrompt || this.fishing || this.inspecting?.by === 'keys' || this.homecomingHeld,
+      this.dialogBox?.visible ||
+        this.boxQuestion ||
+        this.knockPrompt ||
+        this.fishing ||
+        this.inspecting?.by === 'keys' ||
+        this.homecomingHeld ||
+        this.watchingABeat,
     );
     const inUse = this.yardKeysInUse();
     const standing = YARD_KEY_WORDS.filter(([id]) => id !== 'walk' && inUse.has(id)).map(([id, key, word]) => ({
@@ -1504,6 +1664,8 @@ export class BaseScene extends Phaser.Scene {
           }
         : null,
       choice: question ? { question: question.question.join(' '), options: question.optionLabels, selected: question.selected } : null,
+      // The answer the last question was confirmed with, numbered (`lastPromptAnswer`).
+      answered: lastPromptAnswer(this),
       // What the keys do here, drawn or not: the harbour draws it only for a newcomer (`showMoment`).
       hint: this.momentLine ? this.momentLine.replace(/\s+/g, ' ').trim() : null,
       hintDrawn: this.hintText?.visible === true,
@@ -1625,7 +1787,26 @@ export class BaseScene extends Phaser.Scene {
     return line;
   }
 
-  public create(data: BaseSceneData = {}): void {
+  /**
+   * The scene as it is to open: as asked, except that the title's CONTINUE on
+   * a game whose next step is the jump opens at THE RAID ARENA's rail with Oak,
+   * and not out on FOSSIL AVENUE (`base/continueAtTheRail.ts`). Nothing of
+   * Oak's walks this page remembers is a game's that is picked up again.
+   */
+  private whereItOpens(opened: BaseSceneData): BaseSceneData {
+    if (opened.continued !== true) {
+      return opened;
+    }
+    oakWaitsFor = null;
+    oakWaitsOutside = null;
+    oakWaitsAtTheHouseDoor = null;
+    const game = this.saveManager.load() ?? opened.savedGame;
+    const landing = game ? whereContinueOpens(game.raidProgress, whatOakOwes(game)) : null;
+    return landing ? { ...opened, ...landing } : opened;
+  }
+
+  public create(opened: BaseSceneData = {}): void {
+    const data = this.whereItOpens(opened);
     this.ready = false;
     // Every raid ending comes home to the base, so a raid this page was
     // playing is over by now and has nothing left to keep alive.
@@ -1708,9 +1889,12 @@ export class BaseScene extends Phaser.Scene {
     this.pushingAgainst = null;
     this.lookMs = 0;
     this.hintShown = '';
+    this.hintPlate = null;
     this.momentLine = '';
     this.figures.clear();
     this.worldLabels = [];
+    this.screenCamera = null;
+    this.leftToScreen = new WeakSet();
     this.inspecting = null;
     this.placing = null;
     this.placingGhost = null;
@@ -1761,6 +1945,7 @@ export class BaseScene extends Phaser.Scene {
     this.cheer = null;
     this.cheerWords = null;
     this.cheerAfterTheLook = false;
+    this.oakAfterTheLook = false;
     this.cloudLook = null;
     this.aimed = null;
     this.portal = null;
@@ -1774,17 +1959,32 @@ export class BaseScene extends Phaser.Scene {
     this.redLineHeld = false;
     this.escortDue = null;
     this.escort = null;
+    this.ledToTheRail = false;
+    this.hallWalk = null;
+    this.upTheHall = null;
+    // Its bubble went with the scene before.
+    this.tale = null;
     this.toJoysDoor = null;
     this.intoJoysDoor = false;
     this.sentIn = false;
-    this.intoJoysDoorWithHerBag = false;
-    this.atJoysCounter = null;
+    this.oakGoesToHisShore = false;
+    this.oakGoingHome = null;
+    this.wayOnCheckMs = WAY_ON_CHECK_MS;
+    this.oakAtTheHouseDoor = null;
+    this.followingIn = null;
+    this.joysBagWaits = false;
+    this.brocksShowWaits = false;
+    this.brocksShow = null;
+    this.atJoysCounter = false;
     this.counterBalls = [];
     this.walkers = [];
     this.offTheirBeat = new Set();
     this.missionStamp = null;
     this.boltholeDoor = null;
     this.walkPlan = null;
+    // Its picture went with the scene before.
+    this.walkMarker = null;
+    this.markedPlan = null;
     this.roomTickMs = 0;
     this.pointedBall = null;
     this.railBalls = new Map();
@@ -1808,12 +2008,7 @@ export class BaseScene extends Phaser.Scene {
       // while his lab is under the harbour's cloud (`base/harbourCloud.ts`).
       const drawn = buildRoom(room, visit ? visit.game : loaded, this.roomBuiltAt, {
         choosing: this.choosing,
-        // And home with a mission's thing from the third on, to walk them round (`oakShortTourDue`).
-        oakAtTheRail:
-          this.choosing ||
-          data.chose !== undefined ||
-          oakWaitsAtTheRail(visit ? visit.game : loaded) ||
-          (!visit && data.arrival === 'raid' && oakShortTourDue(loaded.raidProgress)),
+        oakAtTheRail: this.oakStandsAtTheRail(data, visit ? visit.game : loaded, visit !== null),
       });
       const built = visit
         ? {
@@ -1839,7 +2034,7 @@ export class BaseScene extends Phaser.Scene {
       const climbedTo =
         data.stairsFrom === undefined ? undefined : stairArrival(data.stairsFrom as BaseRoom['id'], room);
       // Home from a raid is back on the rim, where it left from.
-      const fromTheRaid = data.arrival === 'raid' ? (lastJumpedFrom ?? rimAboveTheDoor()) : undefined;
+      const fromTheRaid = data.arrival === 'raid' ? (lastJumpedFrom ?? RUNNER_AT_THE_RAIL) : undefined;
       const standing =
         data.at !== undefined && built.collision[data.at.y]?.[data.at.x] === false
           ? data.at
@@ -1983,7 +2178,8 @@ export class BaseScene extends Phaser.Scene {
     this.hallStoneLit = 16;
     this.hallStoneTiles = null;
     this.arena = this.place.room?.pit ? this.openTheHall(loaded) : null;
-    if (this.place.room && ROOMS_ANSWERING_A_POINTER.has(this.place.room.room.id)) {
+    // Every room is walked by a finger, and answers a pointer on what is in it; the hall listens for itself (`openTheHall`).
+    if (this.place.room && !this.place.room.pit) {
       this.listenForPointerInRoom();
     }
     if (!this.place.room) {
@@ -2058,6 +2254,9 @@ export class BaseScene extends Phaser.Scene {
     // centres a small room in it, so a resized window re-does both.
     const relayout = (): void => this.layoutForStage();
     this.scale.on(Phaser.Scale.Events.RESIZE, relayout);
+    // A room drawn twice over sends each thing to the camera that draws it (`routeToCameras`), every frame.
+    const route = (): void => this.routeToCameras();
+    this.events.on(Phaser.Scenes.Events.PRE_RENDER, route);
     // A click moves a box on as the key does, so nobody who got here is ever
     // stranded on a line. A question's answers take their own clicks.
     const clicked = (_pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => {
@@ -2070,6 +2269,7 @@ export class BaseScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.off('pointerdown', clicked);
       this.scale.off(Phaser.Scale.Events.RESIZE, relayout);
+      this.events.off(Phaser.Scenes.Events.PRE_RENDER, route);
       // Decorating listens on the canvas itself, which outlives the scene.
       this.decor?.release();
       this.decor = null;
@@ -2134,7 +2334,11 @@ export class BaseScene extends Phaser.Scene {
     if (boatHome) {
       audioManager.play('shipHorn');
     }
+    this.ledToTheRail = this.arena !== null && data.escort === 'rail' && !this.visit;
     this.showTheWayToTheArena();
+    if (this.ledToTheRail) {
+      this.oakLeadsYouUpTheHall();
+    }
     this.layThePitGift();
     this.standTheRival(data.bout ? hunterRival(data.bout.rival) : undefined);
     // The rival and the leaders stand after the partner arrived: one that came
@@ -2163,7 +2367,7 @@ export class BaseScene extends Phaser.Scene {
       this.nameDue = nameService() !== null && !isPlaytestRun() && houseName() === null && raidsDeployed(this.savedGame.raidProgress) >= 1;
       this.crowdHeardFrom(data.raidMood);
       if (data.closeCall) {
-        this.hallSign ??= new PlaceNameSign(this);
+        this.hallSign ??= new PlaceNameSign(this, undefined, () => this.portal?.rimOnScreen() ?? null);
         this.hallSign.show(data.closeCall);
       }
       this.beginFogLift();
@@ -2178,7 +2382,8 @@ export class BaseScene extends Phaser.Scene {
     // And walking in through a door, or up or down the stairs, a room says its
     // own: a small room stood in a black field with nothing to say where you
     // were (the cynic's row 31). Not when put back after a screen or a fight.
-    if (room && data.throughDoor === true) {
+    // Opened in one off the title, it says it as the harbour does.
+    if (room && (data.throughDoor === true || data.continued === true)) {
       this.placeSign?.show(room.name.toUpperCase());
     }
     // Back from a keeper's screen, they turn to you with their favour, after
@@ -2221,6 +2426,9 @@ export class BaseScene extends Phaser.Scene {
     } else if (room && data.joysBag && room.id === JOY_HOME) {
       // Led in by Joy with her bag: she is at her counter, and they walk up to it.
       this.joyTakesHerBag();
+    } else if (room && data.brocksShow && room.id === BROCK_HOME) {
+      // Led in by Brock with his crate home: he is at his bench, and they walk up to it.
+      this.brockShowsYouRound();
     } else if (room && data.joySeesYou && room.screen) {
       // Walked to her door by Oak, the partner fainted: she speaks as they come in.
       this.speakToKeeper(room, room.screen);
@@ -2257,29 +2465,42 @@ export class BaseScene extends Phaser.Scene {
     if (data.placing && !room && !this.visit) {
       this.beginPlacing(data.placing);
     }
+    // Back in Brock's workshop from his screen, with Oak waiting outside: the way out to him is shown.
+    if (room?.id === BROCK_HOME && !data.brocksShow && oakWaitsOutside?.door === BROCK_HOME) {
+      this.showTheWayOutToOak();
+    }
     if (!room) {
       // The square's cloud waits for Joy's healing while she is the one to see,
       // and the house's for its key handed to the POLICEMAN (`base/oakEscort.ts`):
-      // behind Oak, out of the hall, they go to the keeper now; otherwise the
-      // keeper is at the shore for them, and it happens when they are spoken to.
-      const keeperWaits = !this.visit && this.tourKeeperWaits();
-      if (keeperWaits && data.escort === true) {
-        this.walkToJoy();
-      } else if (!this.visit && data.escort === 'tour' && this.shortTourKeeperWaits()) {
-        // From the third mission on, his short walk: theirs to take or leave.
-        this.walkToJoy(true);
-      } else if (!keeperWaits) {
-        this.breatheTheCloudIn();
-        // A bank lifting is watched first, and the walk waits under it (`cloudLook`).
-        if (data.escort === 'center') {
-          this.walkToJoysDoor();
-        }
+      // with Oak, out of the hall, he walks them to the keeper now, and back in
+      // the yard any other way, Oak is waiting there with them.
+      this.walkOnInTheYard(data);
+      // Out of Joy's or Brock's door with the thing handed over: Oak waited there, and walks them on.
+      const oakWaits = oakWaitsOutside;
+      oakWaitsOutside = null;
+      // Out of hers with her bag still in hand, walked out before she took it, he has gone: she takes it when spoken to.
+      const bagStillInHand = oakWaits?.door === JOY_HOME && this.favourHere('stash')?.kind === 'thanks';
+      if (oakWaits && data.from === oakWaits.door && !this.visit && !this.escort && !this.toJoysDoor && !bagStillInHand) {
+        this.oakMeetsYouAtTheDoor(oakWaits.at, oakWaits.door);
       }
-      // Out of Joy's door with the bag handed over: Oak waited there, and walks them on.
-      const oakWaits = oakWaitsAtJoysDoor;
-      oakWaitsAtJoysDoor = null;
-      if (oakWaits && data.from === JOY_HOME && !this.visit && !this.escort && !this.toJoysDoor) {
-        this.oakMeetsYouAtJoysDoor(oakWaits);
+      // Back in the yard, out of THE BOLTHOLE or from a screen: Oak waited by its door with his own want.
+      const oakAtTheDoor = oakWaitsAtTheHouseDoor;
+      oakWaitsAtTheHouseDoor = null;
+      if (oakAtTheDoor && !this.visit && !this.escort && !this.toJoysDoor) {
+        this.oakMeetsYouAtTheHouseDoor(oakAtTheDoor);
+      }
+      // Back in the yard from a room gone into on one of his walks round: he waited there.
+      const waits = oakWaitsFor;
+      if (waits && !this.visit && !this.escort && !this.toJoysDoor) {
+        const stillThere =
+          waits.leg === 'door'
+            ? hasLifted('bolthole', cloudBanksLifted(this.savedGame.raidProgress)) && this.oakAtTheHouseDoor === null
+            : this.shoreKeeper?.mission.bank === waits.bank;
+        if (stillThere) {
+          this.oakWaitsThere(waits.leg);
+        } else {
+          oakWaitsFor = null;
+        }
       }
     }
     // Somebody waving at this player: a hand over them, and a "hi!" to say so.
@@ -2303,6 +2524,11 @@ export class BaseScene extends Phaser.Scene {
     if (!this.ready) {
       return;
     }
+    // A walk dropped for any reason - a key, a door, a box - takes its ring with it.
+    if (this.walkMarker?.heading && this.walkPlan !== this.markedPlan) {
+      this.walkMarker.clear();
+    }
+    this.walkMarker?.update(deltaMs);
     this.frameTime = time;
     const shared = harbour();
     shared?.tick(time, deltaMs);
@@ -2331,12 +2557,14 @@ export class BaseScene extends Phaser.Scene {
       this.panelLean.settle(deltaMs);
     }
     this.updateWalkers(deltaMs);
+    this.tendTheHallWalk();
     this.missionStamp?.update(deltaMs);
     this.boltholeDoor?.update(deltaMs, this.currentTile);
     if (this.boltholeDoor?.gone) {
       this.boltholeDoor = null;
     }
     this.updateWalking(deltaMs);
+    this.tellTheTale(deltaMs);
     this.clearThoughtsOffThePlayer();
     // After the walk, so every figure and name is seated against where this
     // player is this frame rather than where they were last frame.
@@ -2389,6 +2617,7 @@ export class BaseScene extends Phaser.Scene {
     this.settleOwnBubble();
     this.bird?.update(deltaMs);
     this.partnerOutOfItsBall();
+    this.partnerFollowsThroughTheDoor(deltaMs);
     this.sendThePartnerToBed();
     this.partner?.update(deltaMs);
     this.wanderPen(deltaMs);
@@ -2413,7 +2642,7 @@ export class BaseScene extends Phaser.Scene {
     // frame, a bubble it had just put up was a frame late into the seating and
     // a caption was drawn across it for that frame.
     this.containWorldLabels();
-    // And the chevron after them, against this frame's captions: placed
+    // And the way mark after them, against this frame's captions: placed
     // before, it stood on a caption for the frame that caption arrived.
     this.tendTheWayMarks(deltaMs);
     // Last of all, against where every figure stands this frame.
@@ -2482,6 +2711,8 @@ export class BaseScene extends Phaser.Scene {
     // back"): the cloud and the replay wait under them, and go on after.
     if (this.homecomingHeld && !this.dialogBox.visible) {
       const cut = this.advanceHomecoming(deltaMs);
+      // Put away with it the frame it ends, so nothing it opened on to stands under a SKIP.
+      this.showBeatSkip();
       if (this.homecomingHeld) {
         return;
       }
@@ -2533,8 +2764,10 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
 
-    // The camera away watching a part of the harbour wake: the player waits for it.
+    // The camera away watching a part of the harbour wake, or going with Oak
+    // to his lab's cloud: the player waits for it.
     if (this.cloudLook) {
+      this.followOakHome(deltaMs);
       return;
     }
 
@@ -2545,16 +2778,24 @@ export class BaseScene extends Phaser.Scene {
       this.oakTakesYouToJoy(to);
       return;
     }
-    if (this.escort) {
-      this.advanceEscort(deltaMs);
+    // Walking up to Oak where he waits, the frame goes on to the player's own keys (`walkingWithOak`); walked by him, it does not.
+    if (this.escort && !this.advanceEscort(deltaMs)) {
       return;
     }
     if (this.toJoysDoor) {
       this.advanceDoorEscort(this.toJoysDoor, deltaMs);
       return;
     }
+    // Up the hall behind Oak: their steps are his to take until they are at the rail (`walkUpTheHall`).
+    if (this.upTheHall) {
+      this.walkUpTheHall(deltaMs);
+      return;
+    }
+    if (this.brocksShow) {
+      this.brocksShow.update(deltaMs);
+      return;
+    }
     if (this.atJoysCounter) {
-      this.advanceJoysCounter(deltaMs);
       return;
     }
 
@@ -2594,7 +2835,7 @@ export class BaseScene extends Phaser.Scene {
       // reason: begun on the following frame, a held walk judders once a tile.
       // A door the step went through owns the frame, and so would anything
       // else the guards above answer first.
-      if (this.targetTile || this.stepCarryMs === null || this.leaving || this.dialogBox.visible) {
+      if (this.targetTile || this.stepCarryMs === null || this.leaving || this.dialogBox.visible || (this.escort && !this.walkingWithOak())) {
         return;
       }
       carriedMs = this.stepCarryMs;
@@ -2705,6 +2946,16 @@ export class BaseScene extends Phaser.Scene {
     // first press that only turned the player to face it read as being walled
     // in, at doors and in THE BEACH's corner (AI playtests, 22 Nov 2026).
     const pushing = input.up || input.down || input.left || input.right;
+    // Into the staircase drawn beside a stair's mat: up it, or down it, as
+    // stepping onto the mat is - once the key that came down or up is let go.
+    const flight = room && !decision.target && pushing && this.archReady ? flightAt(room, nextTileFromDirection(this.currentTile, decision.facing)) : undefined;
+    if (room && flight) {
+      this.facing = decision.facing;
+      this.player.stop();
+      this.player.setFrame(getIdleFrame(this.facing));
+      this.climb(room, flight.to);
+      return;
+    }
     const bump = nextBump(this.pushingAgainst, !decision.target && pushing && !round.waiting ? decision.facing : null);
     this.pushingAgainst = bump.pushingAgainst;
     if (bump.thud) {
@@ -2798,13 +3049,20 @@ export class BaseScene extends Phaser.Scene {
     this.arena?.crowdReacts(doorsWelcome(crowdShare(this.savedGame.raidProgress.raidRecord)), through);
   }
 
-  /** Whether somebody the player would press into to speak to stands on a tile of the hall. */
+  /**
+   * Whether somebody stands on a tile of the hall: one the player would press
+   * into to speak to, or one walking there. Nobody is slid round: held behind
+   * Oak while he waits at the great doors, a player slid round him and went up
+   * the hall beside him rather than behind him (the first-session critic's
+   * tenth round, 10 Dec 2026).
+   */
   private personOn(tile: GridPosition): boolean {
     const keeper = this.place.room?.room.keeper?.position;
     return (
       (keeper !== undefined && sameTile(keeper, tile)) ||
       this.rivalOn(tile) ||
-      this.leaderOn(tile) !== undefined
+      this.leaderOn(tile) !== undefined ||
+      this.walkers.some((walker) => walker.holds(tile))
     );
   }
 
@@ -2855,6 +3113,10 @@ export class BaseScene extends Phaser.Scene {
       dress: () => this.dressPlayer(),
       jump: (world) => this.beginJump(world),
       aim: (id) => this.aimAtInsertion(id),
+      team: () => {
+        this.closeHallPanel(true);
+        this.openTeam(() => this.openHallPanel('rim'));
+      },
     };
     const mapId = requireInsertion(flow.insertionId).mapId;
     const view = new ArenaView(this, game, this.still, mapId, this.landingsOn(mapId, game));
@@ -2873,7 +3135,7 @@ export class BaseScene extends Phaser.Scene {
       if (this.telescope) {
         this.telescope.pointerDown(pointer.x, pointer.y);
       } else {
-        this.pointAtHall(pointer);
+        this.pointAtHall(pointer, pointer.wasTouch === true || touchPlay());
       }
     };
     const moved = (pointer: Phaser.Input.Pointer): void => {
@@ -2903,9 +3165,14 @@ export class BaseScene extends Phaser.Scene {
     return view;
   }
 
-  /** The ways in on a map this save can take, as the rim knows them: those out of doors. */
+  /**
+   * The ways in on a map this save can take, as the rim knows them: those out
+   * of doors, inside the size its picture will be - asked without drawing it,
+   * because drawing the vale's was a sixth of a second of a phone's NEW GAME
+   * at a quarter of a laptop's speed, a frame before the hall drew it again.
+   */
   private landingsOn(mapId: WorldMapId, game: RestoredGame = this.savedGame): readonly RimLanding[] {
-    const { width, height } = wallMapPicture(game, mapId);
+    const { width, height } = mapPictureSize(mapId);
     return offeredInsertions(game.raidProgress)
       .filter(
         (insertion) =>
@@ -2947,7 +3214,7 @@ export class BaseScene extends Phaser.Scene {
     };
     this.arena.hush(Boolean(this.arenaPanel) || Boolean(this.telescope) || this.dialogBox.visible || Boolean(this.jump));
     this.arena.leanOver(peekDepth(this.hallView));
-    this.arena.update(deltaMs, middle, isAtRim(this.targetTile ?? this.currentTile));
+    this.arena.update(deltaMs, middle, isAtRim(this.targetTile ?? this.currentTile), middle);
     this.lightTheHallStone(this.arena.stoneLight);
     this.hallDoors?.update(deltaMs);
     this.tellTheLap(middle);
@@ -3037,8 +3304,10 @@ export class BaseScene extends Phaser.Scene {
     portal.aim(this.aimed?.id ?? null, this.aimed ? this.landingName(this.aimed) : '');
     portal.update(deltaMs);
     arena.marksElsewhere(portal.showing, this.rimCardInTheHall());
-    // Stood on the portal's edge, they are not also stood faintly at the rail under it.
+    // Stood on the portal's edge, they are not also stood faintly at the rail under it,
+    // and nor is anything the pit marks, which the portal marks itself.
     const away = portal.covers;
+    arena.coveredByThePortal(away);
     this.player.setAlpha(away ? 0 : 1);
     this.partner?.setOutOfSight(away);
     this.playerHeadMark.setAlpha(away ? 0 : 1);
@@ -3493,11 +3762,11 @@ export class BaseScene extends Phaser.Scene {
       this.saveManager.chooseBench(changed);
     }
     // The pack, for the same reason: the rack is built afresh from the save too.
-    this.saveManager.choosePack(flow.packedContents, flow.leftOut);
+    this.saveManager.choosePack(flow.packToKeep, flow.leftOut);
   }
 
   /** Back from a panel: what was chosen in it now stands in the room. */
-  private closeHallPanel(): void {
+  private closeHallPanel(quietly = false): void {
     if (!this.arenaPanel) {
       return;
     }
@@ -3515,7 +3784,9 @@ export class BaseScene extends Phaser.Scene {
     this.furniture?.show(this.kit.flow, partnerOf(this.savedGame.stash)?.id ?? null);
     this.dressPlayer();
     this.sayStationNotes();
-    audioManager.play('menuClose');
+    if (!quietly) {
+      audioManager.play('menuClose');
+    }
   }
 
   /** The cursor on the rim's panel has come to another way in: the pit swings round to it. */
@@ -3754,6 +4025,33 @@ export class BaseScene extends Phaser.Scene {
     this.showOpening(cut ? OPENING_MS : opening.elapsedMs, deltaMs);
   }
 
+  /**
+   * Whether a key cuts short the beat the player is watching: coming home to
+   * the cloud lifting and the raid played back - except the first replay played
+   * whole, which Oak and BLUE talk over. Everything else watched is a second or
+   * so (a new game's first look is `OPENING_MS`), over before a SKIP could be read.
+   */
+  private get beatCanBeCut(): boolean {
+    if (this.dialogBox.visible) {
+      return false;
+    }
+    return Boolean(this.fogLift ?? (this.replay && !this.replay.whole));
+  }
+
+  /**
+   * The key that cuts it is drawn while it can be: two of five fresh players
+   * watched these with ESC working and nothing on screen ever saying so, one
+   * of them thinking the game had frozen (usability test, 12 Dec 2026). On the
+   * touch pad it reads [BACK], the pad's own key, as every drawn hint does. It
+   * stands over the portal's dimming, as the portal's own sign does.
+   */
+  private showBeatSkip(): void {
+    this.showHint(this.beatCanBeCut ? BEAT_SKIP_HINT : '');
+    const over = this.hintShown === BEAT_SKIP_HINT;
+    this.hintFrame.setDepth(over ? PORTAL_SIGN_DEPTH : CANOPY_BAND + 0.2);
+    this.hintLine?.container.setDepth(over ? PORTAL_SIGN_DEPTH + 0.01 : CANOPY_BAND + 0.21);
+  }
+
   /** The first look as it stands `ms` in (`base/hallOpening.ts`), and the hall's own view, and Oak, once it is done. */
   private showOpening(ms: number, deltaMs = 0): void {
     const opening = this.opening;
@@ -3786,6 +4084,12 @@ export class BaseScene extends Phaser.Scene {
     );
   }
 
+  /** Whether the hall's and the portal's mark round the way in steps back for the jump's stake card. */
+  private markStepsBack(up: boolean): void {
+    this.portal?.stakeShown(up);
+    this.arena?.stakeShown(up);
+  }
+
   /** On the rail: the words go up, and the hop waits until they are read or a key says to get on with it. */
   private holdTheBreath(jump: NonNullable<BaseScene['jump']>, deltaMs: number): void {
     const breath = jump.breath;
@@ -3795,10 +4099,13 @@ export class BaseScene extends Phaser.Scene {
     breath.elapsedMs += deltaMs;
     const up = wordsUpAt(breath.elapsedMs, breath.words);
     jump.dive?.stakesUp(up.count, up.newestMs, this.portal?.stillToGo);
+    // The mark round the way in steps back while the card is up, and comes back with it gone.
+    this.markStepsBack(up.count > 0);
     const pressed = this.anyKeyPressed();
     if (breath.cut || breath.elapsedMs >= breath.ms || (pressed && breath.elapsedMs > BREATH_LISTENS_AFTER_MS)) {
       jump.breath = null;
       jump.dive?.stakesGone();
+      this.markStepsBack(false);
       this.arena?.holdBreath(false);
       this.spentPresses.spendHeld(this.directionKeys());
     }
@@ -3896,7 +4203,7 @@ export class BaseScene extends Phaser.Scene {
       this.arena?.endFog();
       return;
     }
-    const sign = new PlaceNameSign(this, PORTAL_SIGN_DEPTH);
+    const sign = new PlaceNameSign(this, PORTAL_SIGN_DEPTH, () => this.portal?.rimOnScreen() ?? null);
     this.standStill();
     const opening = lifted.opened !== null;
     const of = opening ? VALE_OPEN_STEPS : FOG_LIFT_STEPS;
@@ -3911,7 +4218,8 @@ export class BaseScene extends Phaser.Scene {
       opening,
       sign,
       heldMs: 0,
-      line: lifted.opened ?? `+${lifted.gained}% OF ${worldMapName(this.arena!.mapId).toUpperCase()}`,
+      line: lifted.opened?.line ?? `+${lifted.gained}% OF ${worldMapName(this.arena!.mapId).toUpperCase()}`,
+      waiting: lifted.opened?.waiting && lifted.waitsAt ? { texture: iconTextureKey(itemIconName(lifted.opened.waiting.itemId)), floorPixel: lifted.waitsAt } : null,
     };
   }
 
@@ -3937,6 +4245,31 @@ export class BaseScene extends Phaser.Scene {
   /** Whether coming home still holds the view: the cloud lifting, or the raid being played back. */
   private get homecomingHeld(): boolean {
     return Boolean(this.fogLift ?? this.replay);
+  }
+
+  /**
+   * Whether the player is being taken through a beat they only watch: Oak's
+   * walk and Joy's, BLUE at the rail, the partner out of its ball, the camera
+   * away at a part of the harbour waking, the harbour's last cheer, a door or
+   * the bed going dark. Every frame of one ends before the yard's lists are
+   * read (`updateWalking`), so THINGS, TEAM and the rest stood lit on the pad
+   * all through Oak's walks and a finger on them opened nothing (the phone
+   * hunt, 8 Dec 2026).
+   */
+  private get watchingABeat(): boolean {
+    return Boolean(
+      (this.escort && !this.walkingWithOak()) ||
+        this.upTheHall ||
+        this.toJoysDoor ||
+        this.atJoysCounter ||
+        this.brocksShow ||
+        this.rivalAtTheRail ||
+        this.sendOut ||
+        this.cloudLook ||
+        this.cheer ||
+        this.leaving ||
+        this.resting,
+    );
   }
 
   /**
@@ -4111,16 +4444,44 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
+   * Whether the hall draws Oak at the rail as the scene starts: while a new
+   * game chooses there and he hands the partner over (`base/starterTable.ts`);
+   * while his lab is under the cloud and he is not waiting at its edge with his
+   * own parcel (`oakWaitsAtTheRail`); and home from a raid with somewhere to
+   * take them - a mission's thing from the third on (`oakShortTourDue`), the
+   * partner fainted (`oakWalksYouToJoysDoor`) - since that is said and walked
+   * from here, and his place at his cloud is put away while he walks
+   * (`oakLeavesHisShore`). Never while he is out in the yard waiting on a walk
+   * of his (`oakWaitsThere`): there is one of him. Home from THE BOLTHOLE with
+   * its key turned, he stood at the rail and at his lab's cloud by the Pokémon
+   * Center at once (the captain, 12 Dec 2026).
+   */
+  private oakStandsAtTheRail(data: BaseSceneData, game: RestoredGame, visiting: boolean): boolean {
+    if (this.choosing || data.chose !== undefined) {
+      return true;
+    }
+    if (visiting) {
+      return oakWaitsAtTheRail(game);
+    }
+    const progress = game.raidProgress;
+    const meetsTheRaid = data.arrival === 'raid' && (oakShortTourDue(progress) || this.oakTakesYouTo(data) !== null);
+    return (oakWaitsAtTheRail(game) || meetsTheRaid) && oakWaitsFor === null && !(oakTourDue(progress) && data.arrival !== 'raid');
+  }
+
+  /**
    * Where Oak is to take a player arriving in the hall (`base/oakEscort.ts`):
-   * to Joy at the shore while the first homecoming is owed, to her Center's door
-   * when a raid has brought the partner home fainted, else nowhere.
+   * out to the keeper whose thing came home while one of the first
+   * homecomings is owed - straight home from the raid only, since one walked
+   * back into the hall on the way finds him waiting by that keeper in the yard
+   * (`oakWaitsThere`) - to her Center's door when a raid has brought the
+   * partner home fainted, else nowhere.
    */
   private oakTakesYouTo(data: BaseSceneData): 'shore' | 'center' | 'tour' | null {
     const progress = this.savedGame.raidProgress;
     if (oakTourDue(progress)) {
-      return 'shore';
+      return data.arrival === 'raid' ? 'shore' : null;
     }
-    // Only straight home from the raid: a reload in the hall has the piece wake as they walk out.
+    // Only straight home from the raid: back in the yard any other way, he is waiting there with them (`walkOnInTheYard`).
     if (data.arrival === 'raid' && oakShortTourDue(progress) && keeperAtTheShore(progress)?.bank === missionOfBank(cloudBanksLifted(progress))?.bank) {
       return 'tour';
     }
@@ -4137,11 +4498,24 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * Oak at the rail (`base/oakEscort.ts`): he says where they are going, and
-   * out through the hall's door they go together.
+   * Oak at the rail (`base/oakEscort.ts`): out through the hall's door they go
+   * together. On a walk to the keeper whose thing came home, his one line is
+   * said out at the door, where the yard is theirs (`walkToJoy`); on any
+   * other, here.
    */
   private oakTakesYouToJoy(to: 'shore' | 'center' | 'tour'): void {
     this.standStill();
+    const out = (): void => {
+      hallDoorsOpen = false;
+      this.goTo(
+        { savedGame: this.savedGame, from: CHOOSING_ROOM, throughDoor: true, escort: to === 'center' ? 'center' : to === 'tour' ? 'tour' : true },
+        'interiorLeave',
+      );
+    };
+    if (to === 'shore') {
+      out();
+      return;
+    }
     const partner = this.partnerName() ?? 'your Pokémon';
     const home = keeperAtTheShore(this.savedGame.raidProgress);
     const line =
@@ -4150,13 +4524,7 @@ export class BaseScene extends Phaser.Scene {
         : to === 'tour' && home
           ? oakComeAndSee(home.errand)
           : oakAtTheRail(this.savedGame.raidProgress, this.hurtAtBase());
-    this.say([line], [OAK_AT_THE_RAIL], () => {
-      hallDoorsOpen = false;
-      this.goTo(
-        { savedGame: this.savedGame, from: CHOOSING_ROOM, throughDoor: true, escort: to === 'center' ? 'center' : to === 'tour' ? 'tour' : true },
-        'interiorLeave',
-      );
-    });
+    this.say([line], [OAK_AT_THE_RAIL], out);
   }
 
   /**
@@ -4177,6 +4545,10 @@ export class BaseScene extends Phaser.Scene {
     }
     const oak = ScriptedWalker.standing(this, OAK_DESIGN, oakFrom, this.facing, ESCORT_STEP_MS);
     this.walkers.push(oak);
+    // Home with the partner fainted while his parcel is the mission in hand,
+    // he stood at his lab's cloud with it in his thoughts as well as walking
+    // them to Joy (the first session's look, 9 Dec 2026: two PROF. OAKs).
+    this.oakLeavesHisShore();
     this.standStill();
     this.toJoysDoor = {
       pause: { leftMs: this.still ? 0 : ESCORT_SET_OFF_MS, then: () => oak.walk(plan.oak) },
@@ -4184,6 +4556,7 @@ export class BaseScene extends Phaser.Scene {
       trail: plan.player.slice(),
       doorway,
       sentIn: false,
+      tells: true,
     };
   }
 
@@ -4207,36 +4580,38 @@ export class BaseScene extends Phaser.Scene {
       this.facing = 'up';
       this.player.setFrame(getIdleFrame(this.facing));
       const oak = walk.oak;
-      // Behind Joy with her bag: she has said it, and in they go after her, Oak waiting at the door.
-      if (walk.ahead) {
-        oak?.face(facingToward(oak.tile, walk.doorway));
-        oakWaitsAtJoysDoor = oak ? { ...oak.tile } : null;
-        this.intoJoysDoorWithHerBag = true;
-        walk.trail.push(walk.doorway);
-        return;
-      }
       if (!oak) {
         return;
       }
       oak.face(facingToward(oak.tile, this.currentTile));
-      this.say([oakAtJoysDoor(this.partnerName() ?? 'your Pokémon')], [oak.tile], () => {
+      const hurt = (walk.withHerBag ? this.hurtAtBase() : undefined) ?? this.partnerName() ?? 'your Pokémon';
+      this.say([oakAtJoysDoor(hurt)], [oak.tile], () => {
         oak.face(facingToward(oak.tile, walk.doorway));
         // The step up into the doorway is what takes them in (`enterRoom`).
-        this.intoJoysDoor = true;
+        if (walk.withHerBag) {
+          this.followingIn = { door: JOY_HOME, oakWaits: { ...oak.tile } };
+        } else {
+          this.intoJoysDoor = true;
+        }
         walk.trail.push(walk.doorway);
       });
     });
   }
 
   /**
-   * Out of THE RAID ARENA with Oak: he leads the player down FOSSIL AVENUE to
-   * Joy at the cloud's edge, a step ahead, and they walk beside him
-   * (`planEscort`). With no clear way to her - somebody standing round her -
-   * the cloud lifts as it did before anybody took them.
+   * Out of THE RAID ARENA with Oak: at its door he says his one line, where
+   * they are off to, and walks them there - the keeper whose thing came home
+   * waits at the cloud's edge, and Oak leads a step ahead with the player's
+   * steps taken for them behind him (`setOffWithOak`, `oakWalksThePlayer`,
+   * `planEscort`), telling his tale of THE RAID ARENA as they go (the captain,
+   * 12 Dec 2026: "I think Oak should just walk you"). His short walk from the
+   * third mission on said its line at the rail, or says it here to a game come
+   * back to (`continued`). With no clear way to her - somebody
+   * standing round her - the cloud lifts as it did before anybody took them.
    */
-  private walkToJoy(short = false): void {
+  private walkToJoy(short = false, continued = false): void {
     const keeper = this.shoreKeeper;
-    const oakFrom = this.besideThePlayer();
+    const oakFrom = this.besideThePlayer(true);
     const plan = keeper && oakFrom ? this.escortPlan(oakFrom, keeper.mission.shore, keeper.mission.facing) : null;
     if (!keeper || !oakFrom || !plan) {
       this.breatheTheCloudIn();
@@ -4246,21 +4621,220 @@ export class BaseScene extends Phaser.Scene {
     this.walkers.push(oak);
     this.standStill();
     // His own want, the parcel: there is one of him, and he is the one walking.
-    if (keeper.mission.errand.speaker === OAK_DESIGN) {
-      keeper.sprite.setVisible(false);
-      keeper.bubble.setVisible(false);
-    }
+    this.oakLeavesHisShore();
+    const setOff = (): void => {
+      if (!short) {
+        this.oakSaysWhereTo(escort, oak, plan);
+      } else if (continued) {
+        this.say([oakComeAndSee(keeper.mission.errand)], [oak.tile], () => this.setOffWithOak(escort, oak, plan));
+      } else {
+        this.setOffWithOak(escort, oak, plan);
+      }
+    };
     const escort: Escort = {
       short,
+      meets: continued,
       phase: 'walking',
-      pause: { leftMs: this.still ? 0 : ESCORT_SET_OFF_MS, then: () => oak.walk(plan.oak) },
+      pause: { leftMs: this.still ? 0 : ESCORT_SET_OFF_MS, then: setOff },
       oak,
-      trail: plan.player.slice(),
+      spot: plan.front,
+      heel: plan.beside,
       arrive: () => this.arriveAtJoy(escort),
       mission: keeper.mission,
       joy: null,
     };
     this.escort = escort;
+    this.turnToOak(escort, oak);
+    // Out in front of them while they look round and he says where they are off to.
+    this.oakStepsOutInFront(escort, oak, plan);
+  }
+
+  /**
+   * Into the yard, with a walk of Oak's owed or not: the square's cloud waits
+   * for Joy's healing while she is the one to see, the house's for its key
+   * handed to the POLICEMAN, and from the third mission on each piece's for its
+   * thing handed to its keeper (`base/oakEscort.ts`). Out of the hall with Oak,
+   * he walks them there now, and so he does on the title's CONTINUE, from their
+   * side (`oakIsAtTheirSide`); back in the yard out of a room gone into on the
+   * way, he is waiting there with them, and on his short walk BACK still lets
+   * them go their own way. Come back to after mission 9, the READER stood at her
+   * cloud's edge with no mark at all, the piece woken round her and his walk
+   * gone (the first session's look, 10 Dec 2026).
+   */
+  private walkOnInTheYard(data: Pick<BaseSceneData, 'escort' | 'continued'>): void {
+    const keeperWaits = !this.visit && this.tourKeeperWaits();
+    const shortWalkWaits = !this.visit && this.shortTourKeeperWaits();
+    const continued = data.continued === true;
+    if (keeperWaits && (data.escort === true || continued)) {
+      this.walkToJoy(false, continued);
+    } else if (shortWalkWaits && (data.escort === 'tour' || continued)) {
+      // From the third mission on, his short walk: theirs to take or leave.
+      this.walkToJoy(true, continued);
+    } else if (keeperWaits) {
+      this.oakWaitsThere('tour');
+    } else if (shortWalkWaits) {
+      this.oakWaitsThere('tour', true);
+    } else {
+      const breathing = this.breatheTheCloudIn();
+      // A bank lifting is watched first, and the walk waits under it (`cloudLook`).
+      if (data.escort === 'center') {
+        this.walkToJoysDoor();
+      } else if (continued && breathing) {
+        this.oakAfterTheLook = true;
+      } else if (continued) {
+        this.oakIsAtTheirSide();
+      }
+    }
+  }
+
+  /**
+   * A game come back to with the title's CONTINUE while Oak still has somewhere
+   * to take the player (`whatOakOwes`): he is standing right beside them, says
+   * so, and walks them on from there. In to Joy with her bag still in their
+   * hands, to THE BOLTHOLE's door, on to whoever wants the next thing - or
+   * nowhere, when the next thing is his own. He used to be left where the walk
+   * was going, up to 29 steps away and off the screen, or was nowhere at all
+   * (Olly, 22 Dec 2026: "oak can go beside the player on continue").
+   */
+  private oakIsAtTheirSide(): void {
+    const owes = this.visit ? null : whatOakOwes(this.savedGame);
+    const at = this.besideThePlayer(true);
+    const bank = owes === 'joys-counter' ? 'center' : owes === 'house' ? 'bolthole' : this.shoreKeeper?.mission.bank;
+    const mission = BANK_MISSIONS.find((each) => each.bank === bank);
+    if (owes === null || !at || !mission) {
+      return;
+    }
+    if (owes === 'own-want' && !hasHeard(this.savedGame.raidProgress.firstWordsHeard, 'freeToExplore')) {
+      this.oakMeetsYouAtTheHouseDoor(at);
+      this.turnToward(at);
+      return;
+    }
+    const oak = ScriptedWalker.standing(this, OAK_DESIGN, at, facingToward(at, this.currentTile), ESCORT_STEP_MS);
+    this.walkers.push(oak);
+    this.oakLeavesHisShore();
+    this.standStill();
+    const escort: Escort = {
+      short: cloudBanksLifted(this.savedGame.raidProgress) > OAK_TOURS,
+      meets: true,
+      phase: 'farewell',
+      pause: null,
+      oak,
+      spot: null,
+      arrive: () => undefined,
+      mission,
+      joy: null,
+    };
+    const walkOn = (): void => {
+      if (owes === 'joys-counter') {
+        this.oakWalksYouInWithHerBag(escort, oak);
+      } else if (owes === 'house') {
+        this.oakToTheDoor(escort, oak);
+      } else if (owes === 'own-want') {
+        this.oakSaysHisOwn(escort, oak);
+      } else {
+        this.oakWalksYouOn(escort, oak);
+      }
+    };
+    escort.pause = { leftMs: this.still ? 0 : ESCORT_SET_OFF_MS, then: walkOn };
+    this.escort = escort;
+    this.turnToOak(escort, oak);
+  }
+
+  /** On a game come back to, the player looks at Oak where he stands to say his line (`Escort.meets`). */
+  private turnToOak(escort: Escort, oak: ScriptedWalker): void {
+    if (escort.meets && !this.targetTile) {
+      this.turnToward(oak.tile);
+    }
+  }
+
+  /** The player, standing, turned to look at a tile. */
+  private turnToward(tile: GridPosition): void {
+    this.facing = facingToward(this.currentTile, tile);
+    this.player.setFrame(getIdleFrame(this.facing));
+  }
+
+  /** Oak's own want, said from beside the player: its ribbon comes down, and he goes to stand at his lab's cloud with it. */
+  private oakSaysHisOwn(escort: Escort, oak: ScriptedWalker): void {
+    const { errand } = escort.mission;
+    escort.phase = 'talking';
+    this.say(errand.asks.map((line) => saidBy('OAK', line)), [oak.tile], () => {
+      this.tellMission(errand.id);
+      this.stampTheMission(escort, () => {
+        this.escort = null;
+        this.oakToHisShore(oak);
+      });
+    });
+  }
+
+  /**
+   * Out at THE RAID ARENA's door, Oak turns to the player and says where they
+   * are off to: his one line home (`oakAtTheRail`). The first time, with the
+   * town still all under cloud, it comes after the game's premise, word for
+   * word as it was said at the rail - "Our town's under cloud. Grab it back!"
+   * (`FIRST_WORDS.lab`). Said there, before the first jump, with only the
+   * pit's cloud over the vale in sight, five fresh players of 12 Dec 2026 and
+   * five more of 15 Dec read it as a figure of speech; every one of them got
+   * it the moment the cloud rolled off the P.C., a few steps from this door.
+   * Here it is said where its picture is, just before that.
+   */
+  private oakSaysWhereTo(escort: Escort, oak: ScriptedWalker, plan: EscortPlan): void {
+    // Stepping out in front of them, he turns back to them once he is there (`oakAtTheFront`).
+    if (oak.standing) {
+      oak.face(facingToward(oak.tile, this.currentTile));
+    }
+    const progress = this.savedGame.raidProgress;
+    const premise = cloudBanksLifted(progress) === 0 && !hasHeard(progress.firstWordsHeard, 'lab');
+    this.say([...(premise ? namedLines(FIRST_WORDS.lab, FIRST_WORDS.lab.lines) : []), oakAtTheRail(progress, this.hurtAtBase())], [oak.tile], () => {
+      // Heard once it is read: closed under it, CONTINUE has him say it again.
+      if (premise) {
+        this.hearFirstWords('lab');
+      }
+      this.setOffWithOak(escort, oak, plan);
+    });
+  }
+
+  /**
+   * Oak waiting in the yard where a walk of his was going, come back to from a
+   * room gone into on the way: he stands in his place beside the
+   * spot, turned to whoever it is for, and the floor arrow is on the spot
+   * - the keeper whose thing came home (`tourKeeperWaits`, or on his `short`
+   * walk `shortTourKeeperWaits`, BACK still theirs), whoever wants the next
+   * thing, or THE BOLTHOLE's door (`oakWaitsFor`). Nothing, and his walk
+   * forgotten, with no place to stand.
+   */
+  private oakWaitsThere(leg: 'tour' | 'on' | 'door', short = false): void {
+    const keeper = this.shoreKeeper;
+    const doorway = leg === 'door' ? doorNamed(HOUSE_DOOR_ID)?.tiles[0] : undefined;
+    const mission = leg === 'door' ? BANK_MISSIONS.find((each) => each.bank === 'bolthole') : keeper?.mission;
+    const target = leg === 'door' ? doorway : keeper?.mission.shore;
+    const facing = leg === 'door' ? 'up' : keeper?.mission.facing;
+    const plan = target && facing ? this.escortPlan(this.currentTile, target, facing) : null;
+    if (!mission || !target || !plan || (doorway && !sameTile(plan.front, { x: doorway.x, y: doorway.y + 1 }))) {
+      oakWaitsFor = null;
+      return;
+    }
+    // His place on their way in to the spot, he waits a step off it until they are on it (`oakStandsAside`).
+    const aside = this.oakStandsAsideFor(plan);
+    const standing = aside?.wait ?? plan.aside;
+    const oak = ScriptedWalker.standing(this, OAK_DESIGN, standing, facingToward(standing, target), ESCORT_STEP_MS);
+    this.walkers.push(oak);
+    this.oakLeavesHisShore();
+    const escort: Escort = {
+      short,
+      phase: 'walking',
+      pause: null,
+      oak,
+      spot: plan.front,
+      heel: plan.beside,
+      from: { ...this.currentTile },
+      stepIn: aside?.stepIn ?? null,
+      arrive: () =>
+        leg === 'tour' ? this.arriveAtJoy(escort) : leg === 'on' ? this.keeperGivesTheMission(escort, oak) : this.theKeyTurns(escort, oak, doorway!),
+      mission,
+      joy: null,
+    };
+    this.escort = escort;
+    this.showTheWayTo(plan.front, plan.face);
   }
 
   /**
@@ -4289,6 +4863,7 @@ export class BaseScene extends Phaser.Scene {
   private goYourOwnWay(escort: Escort): void {
     const oak = escort.oak;
     this.escort = null;
+    oakWaitsFor = null;
     this.standStill();
     this.showMoment();
     if (escort.mission.errand.speaker === OAK_DESIGN && this.shoreKeeper?.mission === escort.mission) {
@@ -4310,47 +4885,55 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * Joy at the shore, spoken to by a player who came down to her on their own
-   * while she is the one to see (a reload part way through Oak's walk): she
+   * while she is the one to see (no way for Oak to walk them there): she
    * sees to the team herself, and the cloud goes all the same.
    */
   private joySeesYouAlone(mission: BankMission, mendingOnly = false): void {
     this.standStill();
-    const escort: Escort = { phase: 'talking', pause: null, oak: null, trail: [], arrive: () => undefined, mission, joy: null, mendingOnly };
+    const escort: Escort = { phase: 'talking', pause: null, oak: null, spot: null, arrive: () => undefined, mission, joy: null, mendingOnly };
     this.escort = escort;
     this.talkWithJoy(escort);
   }
 
   /**
    * A frame of the walk to Joy and what follows it: a pause running down, the
-   * player walking beside Oak, or the square's cloud being watched until it
-   * is grey.
+   * player walked to the spot behind Oak (`oakWalksThePlayer`) or on their own
+   * feet up to him where he waits (`oakWaitsThere`), or the square's cloud
+   * being watched until it is grey. True only while they walk up to him
+   * themselves: then the frame goes on to their keys, as anywhere in the yard.
    */
-  private advanceEscort(deltaMs: number): void {
+  private advanceEscort(deltaMs: number): boolean {
     const escort = this.escort;
     if (!escort) {
-      return;
+      return true;
     }
     const pause = escort.pause;
     if (pause) {
       pause.leftMs -= deltaMs;
       if (pause.leftMs > 0) {
-        return;
+        return false;
       }
       escort.pause = null;
       pause.then();
-      return;
+      return false;
     }
     if (escort.phase === 'walking') {
+      if (escort.from === undefined) {
+        return false;
+      }
       if (escort.short && this.keyPresses.justPressed(this.controls.back)) {
         this.goYourOwnWay(escort);
-        return;
+        return false;
       }
-      // The one key that leaves his walk is named while they walk; whatever is said next takes its place.
-      if (escort.short && this.momentLine !== OWN_WAY_HINT) {
-        this.showHint(OWN_WAY_HINT);
+      if (escort.reached || (!this.targetTile && escort.spot !== null && sameTile(this.currentTile, escort.spot))) {
+        this.thereWithOak(escort);
+        return false;
       }
-      this.walkWithOak(escort, deltaMs, escort.arrive);
-      return;
+      if (escort.trail) {
+        this.oakWalksThePlayer(escort, deltaMs);
+        return false;
+      }
+      return true;
     }
     // The breath has gone up the avenue and left the square grey: Joy's healing
     // wakes it, from where she stands.
@@ -4361,6 +4944,223 @@ export class BaseScene extends Phaser.Scene {
         then: () => this.cloud?.stepped(escort.joy?.tile ?? escort.mission.shore),
       };
     }
+    return false;
+  }
+
+  /**
+   * The player walking up on their own feet to where Oak waits for them, the
+   * floor arrow on where they are to stand and every key of the yard theirs
+   * (`oakWaitsThere`: come back to a walk of his from a room).
+   * Null on a walk he walks them on himself (`oakWalksThePlayer`), where their
+   * keys move nothing.
+   */
+  private walkingWithOak(): Escort | null {
+    const escort = this.onOaksWalk();
+    return escort && escort.trail === undefined ? escort : null;
+  }
+
+  /** On a walk with Oak to the spot, walked by him or on their own feet: from his setting off until they are there. */
+  private onOaksWalk(): Escort | null {
+    const escort = this.escort;
+    return escort && escort.phase === 'walking' && escort.pause === null && escort.spot !== null && escort.from !== undefined && !escort.reached
+      ? escort
+      : null;
+  }
+
+  /**
+   * Oak walks the player to the spot (the captain, 12 Dec 2026: "I think Oak
+   * should just walk you. You shouldn't have control over the keys, he'd take
+   * you to the place"): their steps are taken for them, behind him along the
+   * way he leads (`leadWay`), as FireRed's Oak walks the player from the
+   * long grass to his lab. They wait while he steps out in front, and for any
+   * tile he is on; stood in their way at his place, he is walked round. Their
+   * keys move nothing, and his tale is told as they go (`tellTheTale`).
+   */
+  private oakWalksThePlayer(escort: Escort, deltaMs: number): void {
+    const trail = escort.trail;
+    const oak = escort.oak && !escort.oak.gone ? escort.oak : null;
+    if (escort.short) {
+      this.showHint(OWN_WAY_HINT);
+    }
+    if (!trail || (escort.lead && !escort.lead.atTheFront)) {
+      return;
+    }
+    const next = trail[0];
+    if (!this.targetTile && next && oak?.standing && oak.holds(next) && escort.spot) {
+      // He is at his place, and it is on their way: round him to the spot.
+      const round = straightestPath(this.currentTile, this.facing, escort.spot, (tile) => this.leadBlocks(oak)(tile) || oak.holds(tile));
+      if (round) {
+        trail.splice(0, trail.length, ...round.slice(1));
+      }
+    }
+    this.walkWithOak({ oak, trail }, deltaMs, () => undefined);
+    if (escort.short) {
+      this.showHint(OWN_WAY_HINT);
+    }
+  }
+
+  /**
+   * Oak sets off and walks the player to the spot: a step ahead of them all
+   * the way (`ScriptedWalker.leads`, `LEAD_REACH`), their steps taken for them
+   * behind him along the way he leads (`oakWalksThePlayer`). The captain's
+   * homecoming (10 Dec 2026): "Oak should lead you to the policeman"; and on
+   * 12 Dec: "Oak should just walk you. You shouldn't have control over the
+   * keys". A walk that is not the keeper whose thing came home's is
+   * remembered past a room gone into (`oakWaitsFor`).
+   */
+  private setOffWithOak(escort: Escort, oak: ScriptedWalker, plan: EscortPlan, leg?: 'on' | 'door'): void {
+    oak.patient = true;
+    escort.from = { ...this.currentTile };
+    if (escort.lead === undefined) {
+      this.oakStepsOutInFront(escort, oak, plan);
+    }
+    const spot = escort.spot;
+    // Behind him along the way he leads, which is the way they would walk (`leadWay`).
+    escort.trail = (spot ? straightestPath(this.currentTile, this.facing, spot, this.leadBlocks(oak))?.slice(1) : undefined) ?? plan.player.slice();
+    oak.leads = () => (this.escort === escort && !escort.reached && spot ? { them: this.targetTile ?? this.currentTile, to: spot } : null);
+    // Gone round him and on ahead, on the way he has still to walk: straight to his place instead.
+    const place = escort.lead?.to ?? escort.oakWay?.at(-1) ?? null;
+    oak.overtaken = place ? () => this.oakStraightTo(oak, place, spot) : null;
+    if (escort.lead) {
+      // Out in front already, he leads on now; on his way there, he does once he is (`oakAtTheFront`).
+      if (escort.lead.atTheFront) {
+        this.oakLeadsOn(escort, oak);
+      }
+    } else if (escort.oakWay) {
+      oak.walk(escort.oakWay);
+      escort.oakWay = null;
+    }
+    if (leg) {
+      oakWaitsFor = { leg, bank: escort.mission.bank };
+    }
+  }
+
+  /**
+   * Oak steps out in front of the player as he says where they are off to
+   * (`leadWay`): onto their walk to the spot, two tiles along it, and turned
+   * back to them once there. Beside them, at their own pace, he could never get
+   * ahead of them (the first-session critic's tenth round, 10 Dec 2026: set off
+   * at once beside them, he was level or behind them on most of the way, and
+   * behind them all the way to a keeper whose line he ends at the back of). He
+   * leads on from there once the walk is theirs (`oakLeadsOn`). Where he cannot
+   * lead, he stays where he is, and goes straight to his place when it is.
+   */
+  private oakStepsOutInFront(escort: Escort, oak: ScriptedWalker, plan: EscortPlan): void {
+    const aside = this.oakStandsAsideFor(plan, oak);
+    escort.stepIn = aside?.stepIn ?? null;
+    const to = aside?.wait ?? plan.aside;
+    const lead = this.leadWayFor(plan, oak, to);
+    escort.lead = lead ? { on: lead.on, to, atTheFront: false } : null;
+    escort.oakWay = lead ? null : (aside?.oak ?? plan.oak);
+    if (lead) {
+      oak.walk(lead.toTheFront, () => this.oakAtTheFront(escort, oak));
+    }
+  }
+
+  /** Out in front of them: turned back to them while his line is said, or on at once if the walk is already theirs. */
+  private oakAtTheFront(escort: Escort, oak: ScriptedWalker): void {
+    if (this.escort !== escort || !escort.lead) {
+      return;
+    }
+    escort.lead.atTheFront = true;
+    if (escort.from === undefined) {
+      oak.face(facingToward(oak.tile, this.currentTile));
+      this.turnToOak(escort, oak);
+    } else {
+      this.oakLeadsOn(escort, oak);
+    }
+  }
+
+  /**
+   * On along their walk ahead of them (`leadWay`): a step ahead, no more than
+   * `LEAD_REACH` from them (`ScriptedWalker.leads`). Where they set off before
+   * he was out in front and are further on than he is, he goes straight to
+   * where he stands instead, rather than walking their way behind them.
+   */
+  private oakLeadsOn(escort: Escort, oak: ScriptedWalker): void {
+    const lead = escort.lead;
+    if (!lead || !escort.spot) {
+      return;
+    }
+    escort.lead = null;
+    const them = this.targetTile ?? this.currentTile;
+    const spot = escort.spot;
+    const toTheSpot = (tile: GridPosition): number => Math.abs(tile.x - spot.x) + Math.abs(tile.y - spot.y);
+    if (toTheSpot(them) < toTheSpot(oak.tile)) {
+      this.oakStraightTo(oak, lead.to, spot);
+      return;
+    }
+    oak.walk(lead.on);
+  }
+
+  /** Oak straight to where he stands, round the player and off the spot they are walking to: led no further. */
+  private oakStraightTo(oak: ScriptedWalker, to: GridPosition, spot: GridPosition | null): void {
+    const them = this.targetTile ?? this.currentTile;
+    const blocked = this.leadBlocks(oak);
+    oak.walk(straightestPath(oak.tile, oak.facing, to, (tile) => blocked(tile) || sameTile(tile, them) || (spot !== null && sameTile(tile, spot))) ?? [oak.tile]);
+  }
+
+  /** What Oak does not walk through to lead them: anything solid but himself, and a doorway. */
+  private leadBlocks(oak: ScriptedWalker): (tile: GridPosition) => boolean {
+    return (tile) => (this.isBlocked(tile) && !oak.holds(tile)) || doorAt(tile) !== undefined;
+  }
+
+  /** Oak's way out in front of the player and along their walk to `to` (`leadWay`), round the line and their partner. */
+  private leadWayFor(plan: EscortPlan, oak: ScriptedWalker, to: GridPosition): ReturnType<typeof leadWay> {
+    const partner = this.partner?.standingTile() ?? null;
+    const inTheWay = (tile: GridPosition): boolean =>
+      sameTile(tile, plan.front) || sameTile(tile, plan.beside) || (partner !== null && sameTile(tile, partner));
+    return leadWay(this.currentTile, this.facing, plan.front, oak.tile, to, this.leadBlocks(oak), inTheWay);
+  }
+
+  /**
+   * On the spot, or speaking to whoever they were walking to: they stand, and
+   * once Oak is beside them too - or can get no nearer for somebody in his
+   * way - the walk is over and the beat it was for goes on (`escort.arrive`).
+   * The way mark goes back to whatever it showed in the yard before.
+   */
+  private thereWithOak(escort: Escort): void {
+    escort.reached = true;
+    this.standStill();
+    const oak = escort.oak && !escort.oak.gone ? escort.oak : null;
+    // Waiting a step off their way in, he steps into his place now they are on the spot.
+    if (oak && escort.stepIn && oak.standing) {
+      oak.walk(escort.stepIn);
+      escort.stepIn = null;
+    }
+    if (oak && (!oak.standing || escort.stepIn) && !oak.held) {
+      return;
+    }
+    escort.stepIn = null;
+    oakWaitsFor = null;
+    if (oak) {
+      oak.halt();
+      oak.patient = false;
+    }
+    this.yardWayMark?.destroy();
+    this.yardWayMark = null;
+    this.showTheWayToTheArena();
+    this.partnerStepsBeside(escort.heel);
+    escort.arrive();
+  }
+
+  /**
+   * Come straight down onto the spot, the partner at their heel stood on the
+   * player's head, or over their feet from below (`over` in
+   * `base/oakEscort.ts`): it trots round to its place in the line beside them,
+   * as Oak's walk put it when it walked them there.
+   */
+  private partnerStepsBeside(heel: GridPosition | undefined): void {
+    const partner = this.partner;
+    const at = partner?.standingTile();
+    if (!partner || !heel || !at || at.x !== this.currentTile.x || Math.abs(at.y - this.currentTile.y) !== 1) {
+      return;
+    }
+    const here = { ...this.currentTile };
+    const way = straightestPath(at, 'down', heel, (tile) => this.isBlocked(tile) || sameTile(tile, here));
+    if (way && way.length > 1) {
+      partner.comeToHeel(way.slice(1));
+    }
   }
 
   /**
@@ -4370,23 +5170,22 @@ export class BaseScene extends Phaser.Scene {
    * the next in it (`movement/stepClock.ts`).
    */
   private walkWithOak(
-    escort: { readonly oak: ScriptedWalker | null; readonly ahead?: ScriptedWalker; readonly trail: GridPosition[] },
+    escort: { readonly oak: ScriptedWalker | null; readonly trail: GridPosition[] },
     deltaMs: number,
     arrive: () => void,
+    shut: (tile: GridPosition) => boolean = () => false,
   ): void {
     const oak = escort.oak;
-    const ahead = escort.ahead;
-    const mayStepInto = (tile: GridPosition): boolean => {
-      // Somebody leading them in is followed, never walked into: they hold their tile till they are gone through the door.
-      if (ahead?.holds(tile)) {
-        return false;
-      }
-      if (!oak || oak.gone) {
-        return true;
-      }
-      const toward = oak.toward;
-      return !(toward && sameTile(toward, tile)) && !(toward === null && sameTile(oak.tile, tile));
-    };
+    // Nobody walked by a script is walked into - Oak, Joy ahead of them, a keeper going home - and nothing shut is.
+    const mayStepInto = (tile: GridPosition): boolean =>
+      !shut(tile) &&
+      [oak, ...this.walkers].every((walker) => {
+        if (!walker || walker.gone) {
+          return true;
+        }
+        const toward = walker.toward;
+        return !(toward && sameTile(toward, tile)) && !(toward === null && sameTile(walker.tile, tile));
+      });
     let leftMs = deltaMs;
     for (;;) {
       if (this.targetTile) {
@@ -4410,7 +5209,7 @@ export class BaseScene extends Phaser.Scene {
       }
     }
     this.standStill();
-    if (escort.trail.length === 0 && (!oak || oak.gone || oak.standing) && (!ahead || ahead.gone || ahead.standing)) {
+    if (escort.trail.length === 0 && (!oak || oak.gone || oak.standing)) {
       arrive();
     }
   }
@@ -4438,7 +5237,7 @@ export class BaseScene extends Phaser.Scene {
   /**
    * Joy at the shore. Home with her bag, she sees it and says so in one box,
    * and the square wakes from where she stands; then she leads them in to her
-   * counter (`joyLeadsYouIn`). With no bag yet - a Pokémon at base fainted
+   * counter (`keeperLeadsYouIn`). With no bag yet - a Pokémon at base fainted
    * before any raid came home - she mends the team where she stands, and the
    * partner shines with each chime of her jingle.
    */
@@ -4572,7 +5371,14 @@ export class BaseScene extends Phaser.Scene {
     const joy = escort.joy;
     // Home with the key: the POLICEMAN goes back to his beat, and Oak on to
     // the door. From the third mission on, the keeper goes home and Oak walks
-    // them on to whoever wants the next thing.
+    // them on to whoever wants the next thing - but Brock, whose workshop is
+    // what his crate unlocks, leads them in to see it first (the captain, 16
+    // Dec 2026: "just like with the bolt hole, you should be taken into
+    // Brock's pad").
+    if (escort.mission.bank === 'workshop') {
+      this.keeperLeadsYouIn(escort, BROCK_HOME, brockComeAndSee());
+      return;
+    }
     if (escort.mission.bank !== 'center') {
       if (joy && !joy.gone) {
         this.walkBackToTheirBeat(joy, escort.mission);
@@ -4589,24 +5395,27 @@ export class BaseScene extends Phaser.Scene {
       }
       return;
     }
-    this.joyLeadsYouIn(escort);
+    this.keeperLeadsYouIn(escort, JOY_HOME, joyComeWithMe());
   }
 
   /**
    * Her square awake, Joy leads them in (the captain, 6 Dec 2026: "and then
    * you all walk together into the Pokemon Center"): she sets off for her
-   * door, and a couple of her steps behind the player follows her with the
-   * partner at their heel, Oak walking with them to stand aside at the door
-   * and wait there (`oakWaitsAtJoysDoor`). Nobody walks into anybody: Oak
-   * keeps behind her, and the player steps where she has been, into her
-   * doorway once she has gone through it - and inside, she is at her counter
-   * (`joyTakesHerBag`). With no clear way, she goes home and Oak walks them
-   * on, as he did before she led anybody in.
+   * door, Oak walks behind her to stand aside at it and wait there
+   * (`oakWaitsOutside`), and the player is walked in after her, their keys
+   * moving nothing, as Oak's walks are (the captain, 12 Dec 2026). Walked in a step behind her, the first
+   * homecoming outlasted the raid before it, two judges in a row naming it
+   * where they would have closed the tab (the first-session critic's rounds 4
+   * and 5, 9 Dec 2026; firstmate's call: pace only, every line kept). Inside,
+   * she is at her counter (`joyTakesHerBag`). With no clear way, she goes home
+   * and Oak walks them on, as he did before she led anybody in. Brock leads
+   * them into his workshop the same way, with his crate home, to show them
+   * what he builds (`brockShowsYouRound`).
    */
-  private joyLeadsYouIn(escort: Escort): void {
+  private keeperLeadsYouIn(escort: Escort, home: string, comeWithMe: string): void {
     const joy = escort.joy && !escort.joy.gone ? escort.joy : null;
     const oak = escort.oak && !escort.oak.gone ? escort.oak : null;
-    const doorway = joysDoorway();
+    const doorway = middleDoorway(home);
     const front = doorway ? { x: doorway.x, y: doorway.y + 1 } : null;
     const partner = this.partner?.standingTile() ?? null;
     // Her way in goes round whoever is standing about, as theirs goes after her.
@@ -4639,91 +5448,155 @@ export class BaseScene extends Phaser.Scene {
         this.oakWalksYouOn(escort, oak);
       };
       if (joy) {
-        this.walkThroughDoor(joy, JOY_HOME, oakGoes);
+        this.walkThroughDoor(joy, home, oakGoes);
       } else {
         oakGoes();
       }
       return;
     }
     this.escort = null;
+    const walked = [...trail, doorway];
     joy.face(facingToward(joy.tile, this.currentTile));
-    this.say([joyComeWithMe()], [joy.tile], () => {
+    this.say([comeWithMe], [joy.tile], () => {
       joy.walk(joysWay, () => joy.fadeOut());
-      if (oak) {
+      if (oak && oaksWay) {
         oak.followsBehind = joy;
+        oak.walk(oaksWay, () => oak.face(facingToward(oak.tile, doorway)));
       }
-      this.toJoysDoor = {
-        pause: { leftMs: this.still ? 0 : JOY_LEADS_BY_MS, then: () => (oaksWay ? oak?.walk(oaksWay) : undefined) },
-        oak,
-        ahead: joy,
-        trail,
-        doorway,
-        sentIn: false,
-      };
+      this.followingIn = { door: home, oakWaits: oak ? { ...(oaksWay?.[oaksWay.length - 1] ?? oak.tile) } : null };
+      // In behind her, walked as Oak's walks are: the step up into her doorway is what takes them in (`enterRoom`).
+      this.toJoysDoor = { pause: null, oak: joy, trail: walked, doorway, sentIn: true, tells: false };
     });
   }
 
   /**
-   * Out of Joy's door with her bag handed over and the team healed: Oak is
-   * where he stood to wait, turns to them, and walks them on to whoever wants
-   * the next thing (`oakWalksYouOn`), whose ribbon is stamped.
+   * Out of Joy's door with her bag handed over and the team healed, or out of
+   * Brock's having been shown his workshop: Oak is where he stood to wait,
+   * turns to them, and walks them on to whoever wants the next thing
+   * (`oakWalksYouOn`), whose ribbon is stamped.
    */
-  private oakMeetsYouAtJoysDoor(at: GridPosition): void {
-    const mission = BANK_MISSIONS.find((each) => each.bank === 'center');
+  private oakMeetsYouAtTheDoor(at: GridPosition, door: string): void {
+    const mission = BANK_MISSIONS.find((each) => each.bank === (door === BROCK_HOME ? 'workshop' : 'center'));
     if (!mission || this.isBlocked(at) || sameTile(at, this.currentTile)) {
       return;
     }
     const oak = ScriptedWalker.standing(this, OAK_DESIGN, at, facingToward(at, this.currentTile), ESCORT_STEP_MS);
     this.walkers.push(oak);
     this.standStill();
-    const escort: Escort = { phase: 'farewell', pause: null, oak, trail: [], arrive: () => undefined, mission, joy: null };
+    const escort: Escort = { phase: 'farewell', pause: null, oak, spot: null, arrive: () => undefined, mission, joy: null };
     escort.pause = { leftMs: this.still ? 0 : ESCORT_SET_OFF_MS, then: () => this.oakWalksYouOn(escort, oak) };
     this.escort = escort;
   }
 
   /**
-   * Led in by Joy with her bag (the captain, 6 Dec 2026: "you give the bag to
-   * her, she puts it on the table, then she heals your Squirtle for you, and
-   * then she gives you the leftovers"). She went in ahead and is at her
-   * counter as they come in; they walk up to it. With no way up to it, she is
-   * spoken to as anybody coming in speaks to her.
+   * Followed in by the player with her bag (the captain, 6 Dec 2026: "you give
+   * the bag to her, she puts it on the table, then she heals your Squirtle for
+   * you, and then she gives you the leftovers"). She went in ahead and is at
+   * her counter as they come in, and they walk up to it themselves, the
+   * floor arrow on the tile before her: stepping onto it, or speaking to her
+   * from anywhere in the room, hands it over (`joyTakesItHere`). With no way
+   * up to it, she is spoken to as anybody coming in speaks to her.
    */
   private joyTakesHerBag(): void {
     const room = this.place.room?.room;
-    const path = straightestPath(this.currentTile, 'up', BEFORE_JOY, (tile) => this.isBlocked(tile));
-    if (!path) {
+    if (!straightestPath(this.currentTile, 'up', BEFORE_JOY, (tile) => this.isBlocked(tile))) {
       if (room?.screen) {
         this.speakToKeeper(room, room.screen);
       }
       return;
     }
-    this.standStill();
     // She has seen her bag: she is not thinking of it now, she is waiting for it.
     this.thoughts.get(ROOM_THOUGHT)?.destroy();
     this.thoughts.delete(ROOM_THOUGHT);
-    this.atJoysCounter = { pause: { leftMs: this.still ? 0 : ESCORT_SET_OFF_MS, then: () => undefined }, trail: path.slice(1), arrived: false };
+    this.joysBagWaits = true;
+    this.showTheWayTo(BEFORE_JOY, 'up');
   }
 
-  /** A frame of the walk up to Joy's counter; what happens there is said and played out by `handJoyHerBag`. */
-  private advanceJoysCounter(deltaMs: number): void {
-    const beat = this.atJoysCounter;
-    if (!beat || beat.arrived) {
-      return;
-    }
-    const pause = beat.pause;
-    if (pause) {
-      pause.leftMs -= deltaMs;
-      if (pause.leftMs > 0) {
-        return;
+  /** Up to Joy's counter with her bag, or speaking to her with it: what happens there is said and played out by `handJoyHerBag`. */
+  private joyTakesItHere(): void {
+    this.joysBagWaits = false;
+    this.yardWayMark?.destroy();
+    this.yardWayMark = null;
+    this.standStill();
+    this.atJoysCounter = true;
+    this.handJoyHerBag();
+  }
+
+  /**
+   * Followed in by the player with his crate home (the captain, 16 Dec 2026:
+   * "The whole purpose is for you to learn about that thing"): Brock went in
+   * ahead and is at his bench as they come in, and they walk up to it
+   * themselves, the floor arrow on the tile before him, as Joy's counter is
+   * walked up to; stepping onto it, or speaking to him from anywhere in the
+   * room, starts his show (`brockShows`). With no way up to it, he is spoken
+   * to as anybody coming in speaks to him.
+   */
+  private brockShowsYouRound(): void {
+    const room = this.place.room?.room;
+    if (!straightestPath(this.currentTile, 'up', BEFORE_BROCK, (tile) => this.isBlocked(tile))) {
+      if (room?.screen) {
+        this.speakToKeeper(room, room.screen);
       }
-      beat.pause = null;
-      pause.then();
       return;
     }
-    this.walkWithOak({ oak: null, trail: beat.trail }, deltaMs, () => {
-      beat.arrived = true;
-      this.handJoyHerBag();
+    this.thoughts.get(ROOM_THOUGHT)?.destroy();
+    this.thoughts.delete(ROOM_THOUGHT);
+    this.brocksShowWaits = true;
+    this.showTheWayTo(BEFORE_BROCK, 'up');
+  }
+
+  /**
+   * At his bench: shown, never told (`base/brocksShow.ts`). The parts his next
+   * build takes hop out of his crate one by one into the bay he has chalked
+   * for it, the chalk flashing as each lands, he lights up when the last is
+   * in - and then his screen opens on that build, as it does from his mat,
+   * with what it does and what it takes. With nothing left chalked, or no
+   * bay for it, the screen opens at once.
+   */
+  private brockShows(): void {
+    this.brocksShowWaits = false;
+    this.yardWayMark?.destroy();
+    this.yardWayMark = null;
+    this.standStill();
+    this.facing = 'up';
+    this.player.setFrame(getIdleFrame(this.facing));
+    const room = this.place.room?.room;
+    if (!room?.screen) {
+      return;
+    }
+    const screen = room.screen;
+    const { stash, raidProgress } = this.freshGame();
+    const next = brockFromTheMat({ stash }, raidProgress.workshopUpgrades).upgradeId;
+    const upgrade = WORKSHOP_UPGRADES.find((each) => each.id === next);
+    const chalk = this.place.room?.things.find((thing) => thing.chalked !== undefined && thing.chalked === next);
+    let over = false;
+    const open = (): void => {
+      over = true;
+      this.brocksShow = null;
+      this.oweFavour(room, screen);
+      this.openWorkshop(next);
+    };
+    if (!upgrade || !chalk) {
+      open();
+      return;
+    }
+    const bay = bayArea(chalk.tiles);
+    const crate = ERRAND_DISPLAY['brocks-crate'];
+    const plan = planBrocksShow({ x: crate.x, y: crate.y }, bay, upgrade.cost.supplies);
+    const brock = room.keeper ? this.figures.get(room.keeper.id) : undefined;
+    const show = new BrocksShow(this, plan, bay, atRow(MARKER_BAND, bay.y + bay.height), this.still, {
+      landed: () => audioManager.play('machineBall'),
+      flashed: () => {
+        audioManager.play('placeFilledIn');
+        if (brock && !this.still) {
+          this.hopFigure(brock);
+        }
+      },
+      done: open,
     });
+    if (!over) {
+      this.brocksShow = show;
+    }
   }
 
   /** Joy behind her counter: her figure, turned to look one way. */
@@ -4755,6 +5628,10 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     this.savedGame = this.saveManager.load() ?? this.savedGame;
+    // She has the team from here, so they are healed in the save from here: her
+    // machine is the show of it (`joysMachine`). Closed as she took them, they
+    // came back as hurt as they went in, her bag gone (22 Dec 2026).
+    this.saveManager.healAtTheShore();
     this.stopThinkingOf(errand);
     this.clearKeeperMark();
     const bag = this.add
@@ -4840,8 +5717,9 @@ export class BaseScene extends Phaser.Scene {
         lines,
         [joy],
         () => {
-          this.atJoysCounter = null;
+          this.atJoysCounter = false;
           this.showMoment();
+          this.showTheWayOutToOak();
         },
         (index) => {
           if (index === receivedAt) {
@@ -4878,10 +5756,11 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The tour's last beat (the guided-missions plan, section 7): Oak walks the
-   * player on to whoever waits at the next cloud's edge, they say what they
-   * want, its ribbon is stamped on the screen, and Oak goes back to the rail.
-   * With nobody there, or no way to them, he goes back at once.
+   * The tour's last beat (the guided-missions plan, section 7): Oak says who
+   * wants a word, and walks the player to whoever waits at the next cloud's
+   * edge (`setOffWithOak`); they say what they want, its ribbon is stamped
+   * on the screen, and Oak goes back to the rail. With nobody there, or no
+   * way to them, he goes back at once.
    */
   private oakWalksYouOn(escort: Escort, oak: ScriptedWalker): void {
     const keeper = this.shoreKeeper;
@@ -4891,20 +5770,22 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     const { errand } = keeper.mission;
-    this.say([oakTakesYouOn(errand)], [oak.tile], () => {
-      const onward: Escort = {
-        short: escort.short,
-        phase: 'walking',
-        pause: null,
-        oak,
-        trail: plan.player.slice(),
-        arrive: () => this.keeperGivesTheMission(onward, oak),
-        mission: keeper.mission,
-        joy: null,
-      };
-      this.escort = onward;
-      oak.walk(plan.oak);
-    });
+    const onward: Escort = {
+      short: escort.short,
+      meets: escort.meets,
+      phase: 'walking',
+      pause: null,
+      oak,
+      spot: plan.front,
+      heel: plan.beside,
+      arrive: () => this.keeperGivesTheMission(onward, oak),
+      mission: keeper.mission,
+      joy: null,
+    };
+    this.escort = onward;
+    // Out in front of them as he says who wants a word.
+    this.oakStepsOutInFront(onward, oak, plan);
+    this.say([oakTakesYouOn(errand)], [oak.tile], () => this.setOffWithOak(onward, oak, plan, 'on'));
   }
 
   /** There: the keeper turns to them, says what they want in their own two boxes, and its ribbon comes down. */
@@ -4919,9 +5800,17 @@ export class BaseScene extends Phaser.Scene {
     keeper?.sprite.setFrame(worldCharacterIdleFrame(appearance, directionBetween(shore, this.currentTile) ?? escort.mission.facing));
     const name = (errand.called ?? errand.name).toUpperCase();
     this.say(errand.asks.map((line) => saidBy(name, line)), [shore, oak.tile], () => {
+      this.tellMission(errand.id);
       keeper?.sprite.setFrame(worldCharacterIdleFrame(appearance, escort.mission.facing));
       this.stampTheMission(escort, () => this.oakGoesBack(escort, oak));
     });
+  }
+
+  /** A mission's keeper has said what they want, to the end of it: written down, so nobody is walked to them for it again. */
+  private tellMission(id: string): void {
+    if (this.saveManager.tellErrand(id)) {
+      this.savedGame = this.saveManager.load() ?? this.savedGame;
+    }
   }
 
   /**
@@ -4946,11 +5835,267 @@ export class BaseScene extends Phaser.Scene {
       this.beginHarbourAwake({ from: oak.tile, then: home });
       return;
     }
-    const goodbye = oakGoodbye(this.savedGame.raidProgress, hasLifted('lab', cloudBanksLifted(this.savedGame.raidProgress)));
+    const labAwake = hasLifted('lab', cloudBanksLifted(this.savedGame.raidProgress));
+    const goodbye = oakGoodbye(this.savedGame.raidProgress, labAwake);
     if (goodbye.explainsPosts) {
       this.hearFirstWords('stakes');
     }
-    this.say(goodbye.lines, [oak.tile], home);
+    // His lab still under the cloud, "To the rail!" is where they are both
+    // going: he walks them back to it rather than going alone.
+    if (labAwake || this.visit) {
+      this.say(goodbye.lines, [oak.tile], home);
+      return;
+    }
+    this.oakWalksYouToTheRail(escort, oak, goodbye.lines, home);
+  }
+
+  /**
+   * Home from the first raid, the POLICEMAN's want said: Oak leads the player
+   * back to the rail and they jump back in (the captain's homecoming, 10 Dec
+   * 2026: "Oak leads you back to the rail and you jump back in"). To THE RAID
+   * ARENA's door it is a walk like his others (`setOffWithOak`) - and in they
+   * go together, as they came out; up the hall he walks them, to the top of
+   * the runner (`oakLeadsYouUpTheHall`), and the jump is the player's to take
+   * when they choose. With no clear way to the door he goes alone, as he did.
+   */
+  private oakWalksYouToTheRail(escort: Escort, oak: ScriptedWalker, lines: readonly string[], alone: () => void): void {
+    const door = doorNamed(CHOOSING_ROOM);
+    const doorway = door?.tiles[Math.floor((door.tiles.length - 1) / 2)];
+    const plan = doorway ? this.escortPlan(oak.tile, doorway, 'up') : null;
+    if (!doorway || !plan || !sameTile(plan.front, { x: doorway.x, y: doorway.y + 1 })) {
+      this.say(lines, [oak.tile], alone);
+      return;
+    }
+    const toTheRail: Escort = {
+      phase: 'walking',
+      pause: null,
+      oak,
+      spot: plan.front,
+      heel: plan.beside,
+      arrive: () => this.inToTheHallWithOak(),
+      mission: escort.mission,
+      joy: null,
+    };
+    this.escort = toTheRail;
+    // Out in front of them as he says "To the rail!".
+    this.oakStepsOutInFront(toTheRail, oak, plan);
+    this.say(lines, [oak.tile], () => this.setOffWithOak(toTheRail, oak, plan));
+  }
+
+  /** On THE RAID ARENA's doorstep with Oak: in they go together, as they came out of it. */
+  private inToTheHallWithOak(): void {
+    this.escort = null;
+    this.standStill();
+    this.goTo({ savedGame: this.savedGame, room: CHOOSING_ROOM, throughDoor: true, escort: 'rail' }, 'interiorEnter');
+  }
+
+  /**
+   * In the hall with Oak, home from the first raid: he went in ahead of them,
+   * and stands on the runner two tiles in front of the mat, and leads them up
+   * it a step ahead (`leadWay`, `ScriptedWalker.leads`), pushing the great
+   * doors open if they are shut, and off it at the top to his place at the rail.
+   * The player is walked up behind him to the top of the runner
+   * (`walkUpTheHall`), and the jump is theirs. No box: his "To the rail!" was
+   * said in the yard, and his tale goes on over his head. Nothing, and he is at the
+   * rail as he always is, with no way up for him.
+   */
+  private oakLeadsYouUpTheHall(): void {
+    const seated = this.figures.get('prof-oak');
+    const partner = this.partner?.standingTile() ?? null;
+    const free = (tile: GridPosition): boolean => !this.isBlocked(tile) && !sameTile(tile, this.currentTile) && !(partner && sameTile(tile, partner));
+    const from = [1, -1]
+      .map((across) => ({ x: this.currentTile.x + across, y: this.currentTile.y }))
+      .concat([{ x: this.currentTile.x, y: this.currentTile.y - 1 }])
+      .find(free);
+    if (!seated || !from) {
+      return;
+    }
+    // His place at the rail is somebody standing there: clear for him to step onto.
+    const seat = OAK_AT_THE_RAIL;
+    const solidBut = (tile: GridPosition): boolean => !sameTile(tile, seat) && this.isBlocked(tile);
+    // Up the runner in front of them, to its top at the rail, and off it to his place (`leadWay`).
+    const top = RUNNER_AT_THE_RAIL;
+    const lead = leadWay(this.currentTile, 'up', top, from, seat, solidBut, (tile) => partner !== null && sameTile(tile, partner));
+    // He went in at the door ahead of them, as he led them to it: there is no
+    // line here to step out in front of them during, and from beside them a
+    // player who walks at once is up the runner before he is in front of them.
+    const path = lead?.on ?? straightestPath(from, 'up', seat, (tile) => solidBut(tile) || sameTile(tile, this.currentTile));
+    if (!path) {
+      return;
+    }
+    const shut = this.hallDoors !== null && !this.hallDoors.open;
+    const atDoors = shut ? path.findIndex((tile) => this.hallDoorsBar(tile)) : -1;
+    seated.setVisible(false);
+    // Where he stands is solid while he stands there; open for him until he does.
+    const solid = this.collision[seat.y]?.[seat.x] === true;
+    if (solid) {
+      this.collision[seat.y][seat.x] = false;
+    }
+    const oak = ScriptedWalker.standing(this, OAK_DESIGN, path[0], 'up', ESCORT_STEP_MS);
+    oak.patient = true;
+    this.walkers.push(oak);
+    const upTheRunner = atDoors > 0 ? path.slice(atDoors - 1) : [];
+    // Theirs up the runner behind him, to its top at the rail: through the great doors, which are shut to them until they swing.
+    // Up the runner itself, behind him: he is no wall, but somebody to wait behind.
+    const trail = straightestPath(this.currentTile, 'up', top, (tile) => this.isBlocked(tile) && !oak.holds(tile))?.slice(1) ?? [];
+    const walk: NonNullable<BaseScene['hallWalk']> = {
+      oak,
+      seated,
+      toTheDoors: atDoors > 0 ? path.slice(0, atDoors) : path,
+      upTheRunner,
+      solid,
+      leg: upTheRunner.length > 0 ? 'to-the-doors' : 'up',
+    };
+    this.upTheHall = trail.length > 0 ? { oak, trail } : null;
+    this.hallWalk = walk;
+    // A step ahead of them up the hall, as he led them to its door.
+    oak.leads = () => (this.hallWalk === walk ? { them: this.targetTile ?? this.currentTile, to: top } : null);
+    // Gone round him and on ahead, on the way he has still to walk: straight to his place instead.
+    oak.overtaken = () => {
+      const them = this.targetTile ?? this.currentTile;
+      walk.leg = 'up';
+      oak.walk(straightestPath(oak.tile, oak.facing, seat, (tile) => solidBut(tile) || sameTile(tile, them) || sameTile(tile, top)) ?? [oak.tile], () => {
+        oak.face('left');
+        this.oakSeatedAtTheRail(walk);
+      });
+    };
+    oak.walk(walk.toTheDoors, () => {
+      if (walk.upTheRunner.length > 0) {
+        walk.leg = 'at-the-doors';
+        oak.face('up');
+      } else {
+        oak.face('left');
+        this.oakSeatedAtTheRail(walk);
+      }
+    });
+  }
+
+  /** Oak walking the player, on whichever walk he is: to a keeper or a door, to Joy's door, or up the hall. Null on none. */
+  private oaksWalkWithTheTale(): { readonly oak: ScriptedWalker; readonly trail: readonly GridPosition[] } | null {
+    const escort = this.onOaksWalk();
+    if (escort?.trail && escort.oak && !escort.oak.gone) {
+      return { oak: escort.oak, trail: escort.trail };
+    }
+    const door = this.toJoysDoor;
+    if (door?.tells && door.pause === null && !door.sentIn && door.oak && !door.oak.gone) {
+      return { oak: door.oak, trail: door.trail };
+    }
+    const hall = this.upTheHall;
+    return hall && !hall.oak.gone ? hall : null;
+  }
+
+  /**
+   * Oak's tale of THE RAID ARENA, said over his head as he walks the player
+   * (`base/arenaTale.ts`): a line while there is walk enough left to read it,
+   * the next after a breath, and the rest on his next walk. OK puts up the
+   * next line at once; the walk goes on regardless. Nothing is said over a box,
+   * and the line up goes when the walk is over.
+   */
+  private tellTheTale(deltaMs: number): void {
+    const walk = this.dialogBox.visible || this.leaving ? null : this.oaksWalkWithTheTale();
+    if (!walk) {
+      this.endTheTale();
+      return;
+    }
+    if (this.tale?.walk !== walk.trail) {
+      this.endTheTale();
+      this.tale = { walk: walk.trail, teller: new WalkingTale(this.saveManager.load()?.raidProgress.arenaTaleTold ?? 0), bubble: null };
+    }
+    const tale = this.tale;
+    const leftMs = walk.trail.length * ESCORT_STEP_MS + (this.targetTile ? (1 - this.stepProgress) * this.stepDurationMs : 0);
+    const skipped = tale.teller.line !== null && this.isInteractionPressed();
+    if (skipped ? tale.teller.skip(leftMs) : tale.teller.frame(deltaMs, leftMs)) {
+      this.saveManager.tellArenaTale(tale.teller.told);
+    }
+    const line = tale.teller.line;
+    if (line === null) {
+      tale.bubble?.destroy();
+      tale.bubble = null;
+      return;
+    }
+    tale.bubble ??= new SpeechBubble(this);
+    tale.bubble.say(line);
+    const at = walk.oak.drawnAt;
+    const centreX = at.x + TILE_SIZE / 2;
+    const width = this.collision[0].length * TILE_SIZE;
+    const seated = this.harbourFigures?.bubbleRects() ?? [];
+    // Over his head, unless that is over the player's or their partner's,
+    // walking behind him down the screen: then it hangs under his feet.
+    const over = tale.bubble.wouldSit(centreX, at.y + CHARACTER_HEAD_PIXEL_Y - 2, width, seated);
+    const box = this.overTheWalkers(over)
+      ? tale.bubble.placeUnder(centreX, at.y + CHARACTER_FEET_PIXEL_Y + 2, width)
+      : tale.bubble.place(centreX, at.y + CHARACTER_HEAD_PIXEL_Y - 2, width, seated);
+    this.harbourFigures?.clearNamesUnder(box);
+  }
+
+  /** Whether a box drawn over the world covers the player, or their partner while it is out. */
+  private overTheWalkers(box: BubbleBox): boolean {
+    const player = { x: this.player.x, y: this.player.y + CHARACTER_HEAD_PIXEL_Y, width: TILE_SIZE, height: FIGURE_HEIGHT };
+    const place = this.partner?.place;
+    const partner = place?.out ? { x: place.tile.x * TILE_SIZE, y: (place.tile.y - 1) * TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE * 2 } : null;
+    return overlaps(box, player) || (partner !== null && overlaps(box, partner));
+  }
+
+  /** The tale's walk over: the line up goes with it. */
+  private endTheTale(): void {
+    this.tale?.teller.end();
+    this.tale?.bubble?.destroy();
+    this.tale = null;
+  }
+
+  /**
+   * A frame of the player walked up the hall behind Oak: a step behind him up
+   * the runner, never into him, and held at the great doors while they are shut
+   * and swinging. At the top the rail is theirs, and the jump.
+   */
+  private walkUpTheHall(deltaMs: number): void {
+    const walk = this.upTheHall;
+    if (!walk) {
+      return;
+    }
+    this.walkWithOak({ oak: walk.oak.gone ? null : walk.oak, trail: walk.trail }, deltaMs, () => undefined, (tile) => this.hallDoorsBar(tile));
+    if (walk.trail.length === 0 && !this.targetTile) {
+      this.upTheHall = null;
+      this.showMoment();
+    }
+  }
+
+  /** A frame of Oak's walk up the hall (`oakLeadsYouUpTheHall`): the great doors pushed open for him, and on up the runner. */
+  private tendTheHallWalk(): void {
+    const walk = this.hallWalk;
+    if (!walk) {
+      return;
+    }
+    if (walk.oak.gone) {
+      this.oakSeatedAtTheRail(walk);
+      return;
+    }
+    if (walk.leg === 'at-the-doors') {
+      if (this.hallDoors?.open ?? true) {
+        walk.leg = 'up';
+        walk.oak.walk(walk.upTheRunner, () => {
+          walk.oak.face('left');
+          this.oakSeatedAtTheRail(walk);
+        });
+      } else if (!this.hallDoors?.swinging) {
+        this.pushTheDoors();
+      }
+    }
+  }
+
+  /** Oak at the rail, the walk up the hall over: the figure who stands there in place of the walker. */
+  private oakSeatedAtTheRail(walk: NonNullable<BaseScene['hallWalk']>): void {
+    if (this.hallWalk !== walk) {
+      return;
+    }
+    this.hallWalk = null;
+    if (!walk.oak.gone) {
+      walk.oak.destroy();
+    }
+    if (walk.solid) {
+      this.collision[OAK_AT_THE_RAIL.y][OAK_AT_THE_RAIL.x] = true;
+    }
+    walk.seated.setVisible(true);
   }
 
   /**
@@ -4968,10 +6113,32 @@ export class BaseScene extends Phaser.Scene {
     escort.phase = 'farewell';
     this.say([oakTakesYouToTheCenter(this.partnerName() ?? 'your Pokémon')], [oak.tile], () => {
       this.escort = null;
-      this.toJoysDoor = { pause: null, oak, trail: plan.player.slice(), doorway, sentIn: false };
+      this.toJoysDoor = { pause: null, oak, trail: plan.player.slice(), doorway, sentIn: false, tells: true };
       oak.walk(plan.oak);
     });
     return true;
+  }
+
+  /**
+   * Joy's square awake and her bag still in the player's hands, closed on the
+   * way in after her: Oak walks them to her door, waits outside it as he does
+   * when she leads them in (`keeperLeadsYouIn`), and she takes it at her counter
+   * (`joyTakesHerBag`). With no clear way there, he goes home.
+   */
+  private oakWalksYouInWithHerBag(escort: Escort, oak: ScriptedWalker): void {
+    const doorway = middleDoorway(JOY_HOME);
+    const plan = doorway ? this.escortPlan(oak.tile, doorway, 'up') : null;
+    if (!doorway || !plan || !sameTile(plan.front, { x: doorway.x, y: doorway.y + 1 })) {
+      this.escort = null;
+      this.oakGoesHome(oak);
+      return;
+    }
+    escort.phase = 'farewell';
+    this.say([oakTakesYou(this.hurtAtBase())], [oak.tile], () => {
+      this.escort = null;
+      this.toJoysDoor = { pause: null, oak, trail: plan.player.slice(), doorway, sentIn: false, tells: true, withHerBag: true };
+      oak.walk(plan.oak);
+    });
   }
 
   /** Oak walks home: to his lab once it is out of the cloud, else back up the avenue to the rail. */
@@ -5010,9 +6177,9 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The house awake: Oak leads them the last few steps to its door, and they
-   * stand before it with the key. With no clear way, he gives his own want
-   * where he stands.
+   * The house awake: Oak walks the player the last few steps to its doorstep
+   * (`setOffWithOak`), to stand before it with the key. With no clear way, he
+   * gives his own want where he stands.
    */
   private oakToTheDoor(escort: Escort, oak: ScriptedWalker): void {
     const doorway = doorNamed(HOUSE_DOOR_ID)?.tiles[0];
@@ -5022,31 +6189,32 @@ export class BaseScene extends Phaser.Scene {
       this.oakGivesHisOwn(escort, oak);
       return;
     }
-    this.say([OAK_TO_THE_DOOR], [oak.tile], () => {
-      const toTheDoor: Escort = {
-        phase: 'walking',
-        pause: null,
-        oak,
-        trail: plan.player.slice(),
-        arrive: () => this.theKeyTurns(toTheDoor, oak, doorway),
-        mission: escort.mission,
-        joy: null,
-      };
-      this.escort = toTheDoor;
-      oak.walk(plan.oak);
-    });
+    const toTheDoor: Escort = {
+      meets: escort.meets,
+      phase: 'walking',
+      pause: null,
+      oak,
+      spot: plan.front,
+      heel: plan.beside,
+      arrive: () => this.theKeyTurns(toTheDoor, oak, doorway),
+      mission: escort.mission,
+      joy: null,
+    };
+    this.escort = toTheDoor;
+    this.oakStepsOutInFront(toTheDoor, oak, plan);
+    this.say([OAK_TO_THE_DOOR], [oak.tile], () => this.setOffWithOak(toTheDoor, oak, plan, 'door'));
   }
 
   /**
    * What came home with the key stands in the house before its door opens
    * (`home/arrangement.ts`, `standWhatCameHome`), written as decorating writes.
+   * Written with nothing to stand as well: a house with a layout is one whose
+   * key has turned (`base/comingBack.ts`).
    */
   private standWhatCameHome(): void {
     const game = this.saveManager.load() ?? this.savedGame;
-    const layout = standWhatCameHome(homeFloorPlans(game), homeLayoutOf(game.raidProgress), ownedFurniture(game));
-    if (layout) {
-      this.savedGame = this.saveManager.arrangeHome(layout) ?? this.savedGame;
-    }
+    const layout = homeLayoutOf(game.raidProgress);
+    this.savedGame = this.saveManager.arrangeHome(standWhatCameHome(homeFloorPlans(game), layout, ownedFurniture(game)) ?? layout) ?? this.savedGame;
   }
 
   /** The show: the key turns in THE BOLTHOLE's door, and it opens. */
@@ -5063,9 +6231,10 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The house is theirs, and Oak's own want is next: he turns to them and says
-   * it, its ribbon comes down, he sends them in, and he goes to stand at his
-   * lab's cloud, where he is the keeper at the shore from then on.
+   * The house is theirs, and they are sent in: "In you go - it's yours!". His
+   * own want, the parcel, waits beside the door for them to come back out
+   * (`oakWaitsAtTheHouseDoor`); with nothing of his to say, he goes to stand
+   * at his lab's cloud now.
    */
   private oakGivesHisOwn(escort: Escort, oak: ScriptedWalker): void {
     escort.phase = 'talking';
@@ -5080,24 +6249,92 @@ export class BaseScene extends Phaser.Scene {
       this.say([OAK_SENDS_YOU_IN], [oak.tile], done);
       return;
     }
-    const next: Escort = { ...escort, mission: keeper.mission };
-    this.escort = next;
-    this.say(keeper.mission.errand.asks.map((line) => saidBy('OAK', line)), [oak.tile], () =>
-      this.stampTheMission(next, () => {
-        const fainted = this.faintedAtBase();
-        // Sent to Joy instead, the way to the arena is no less wrong a way.
-        this.sentIn = true;
-        this.say([fainted ? oakSendsYouToJoy(fainted) : OAK_SENDS_YOU_IN], [oak.tile], done);
-      }),
-    );
+    // His own want waits until the house has been had: in they go first, and
+    // he says it as they come back out to him (`oakWaitsAtTheHouseDoor`).
+    const fainted = this.faintedAtBase();
+    // Sent to Joy instead, the way to the arena is no less wrong a way.
+    this.sentIn = true;
+    this.say([fainted ? oakSendsYouToJoy(fainted) : OAK_SENDS_YOU_IN], [oak.tile], () => {
+      this.escort = null;
+      this.oakAtTheHouseDoor = { oak, mission: keeper.mission, doorstep: { ...this.currentTile } };
+      oakWaitsAtTheHouseDoor = { ...oak.tile };
+    });
+  }
+
+  /**
+   * Back in the yard with Oak's own want still to say (`oakWaitsAtTheHouseDoor`):
+   * he is where he stood by THE BOLTHOLE's door, turned to them, and after a
+   * breath he calls them back (`oakCallsYouBack`). Nothing, if his want is no
+   * longer the one waiting, or his tile is taken.
+   */
+  private oakMeetsYouAtTheHouseDoor(at: GridPosition): void {
+    const mission = keeperAtTheShore(this.savedGame.raidProgress);
+    if (!mission || mission.errand.speaker !== OAK_DESIGN || this.isBlocked(at) || sameTile(at, this.currentTile)) {
+      // Whoever waits at the shore is drawn there after all.
+      this.placeShoreKeeper();
+      return;
+    }
+    const oak = ScriptedWalker.standing(this, OAK_DESIGN, at, facingToward(at, this.currentTile), ESCORT_STEP_MS);
+    this.walkers.push(oak);
+    // There is one of him: the one at his lab's cloud is not there yet.
+    this.shoreKeeper?.sprite.setVisible(false);
+    this.shoreKeeper?.bubble.setVisible(false);
+    this.standStill();
+    this.oakAtTheHouseDoor = { oak, mission, doorstep: { ...this.currentTile } };
+    const escort: Escort = { phase: 'farewell', pause: null, oak, spot: null, arrive: () => undefined, mission, joy: null };
+    escort.pause = {
+      leftMs: this.still ? 0 : ESCORT_SET_OFF_MS,
+      then: () => {
+        this.escort = null;
+        this.oakCallsYouBack();
+      },
+    };
+    this.escort = escort;
+  }
+
+  /**
+   * Out of the house, off its doorstep or spoken to (`oakWaitsAtTheHouseDoor`):
+   * the harbour is theirs now, and Oak says so in one box, to them, beside
+   * them (`OAK_FREE_TO_EXPLORE`). Then he goes to stand at his lab's cloud
+   * with his own want, the parcel, in his thought bubble, said when they walk
+   * up to him (`speakToShoreKeeper`), rather than called after them here with
+   * its ribbon (the captain's homecoming, 10 Dec 2026: the parcel waits as a
+   * mission, not on the doorstep) - and the view goes with him, the parcel
+   * over his head, sees the cloud's edge stir as he gets there, and comes back
+   * to them (`watchOakGoHome`). The view used to look along the cloud to his
+   * lab while he said it, with the player off the screen, and come back before
+   * he set off: five fresh players then stood outside the house wondering what
+   * was next, Mo finding the parcel only by a small arrow at the screen's edge
+   * and Bev never noticing it (usability retest, 15 Dec 2026). Now where the
+   * next job stands is seen before the arrow is needed.
+   */
+  private oakCallsYouBack(): void {
+    const waiting = this.oakAtTheHouseDoor;
+    this.oakAtTheHouseDoor = null;
+    oakWaitsAtTheHouseDoor = null;
+    if (!waiting || waiting.oak.gone) {
+      return;
+    }
+    const { oak, mission } = waiting;
+    this.walkPlan = null;
+    this.standStill();
+    oak.face(facingToward(oak.tile, this.currentTile));
+    const escort: Escort = { phase: 'talking', pause: null, oak, spot: null, arrive: () => undefined, mission, joy: null };
+    this.escort = escort;
+    this.say([OAK_FREE_TO_EXPLORE], [oak.tile], () => {
+      this.hearFirstWords('freeToExplore');
+      this.sentIn = false;
+      this.escort = null;
+      this.oakToHisShore(oak, true);
+    });
   }
 
   /**
    * Oak walks from the door to his lab's cloud, and stands there as the
    * keeper at the shore: he is taken off it while he walks, so there is one
-   * of him.
+   * of him. `watched`, the view goes with him (`watchOakGoHome`).
    */
-  private oakToHisShore(oak: ScriptedWalker): void {
+  private oakToHisShore(oak: ScriptedWalker, watched = false): void {
     const mission = this.shoreKeeper?.mission;
     if (!mission || mission.errand.speaker !== OAK_DESIGN) {
       this.walkThroughDoor(oak, CHOOSING_ROOM);
@@ -5105,10 +6342,16 @@ export class BaseScene extends Phaser.Scene {
     }
     this.dropShoreKeeper();
     const path = straightestPath(oak.tile, oak.facing, mission.shore, (tile) => this.isBlocked(tile) || sameTile(tile, this.currentTile));
+    this.oakGoesToHisShore = true;
+    const watching = watched && path !== null && this.watchOakGoHome(oak, mission.errand.itemId);
     const stand = (): void => {
+      this.oakGoesToHisShore = false;
       oak.destroy();
       if (!this.shoreKeeper && keeperAtTheShore(this.savedGame.raidProgress) === mission) {
         this.placeShoreKeeper();
+      }
+      if (watching) {
+        this.oakIsHome();
       }
     };
     if (!path) {
@@ -5116,6 +6359,59 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     oak.walk(path, stand);
+  }
+
+  /**
+   * The view goes with Oak as he walks to his lab's cloud, his parcel in a
+   * thought bubble over his head, a little behind him as a camera that follows
+   * somebody is: the player waits, as for any look at the cloud (`cloudLook`).
+   * None in a room, or with less motion asked for: he walks there as ever.
+   * Answers whether it went.
+   */
+  private watchOakGoHome(oak: ScriptedWalker, itemId: string): boolean {
+    if (this.still || this.place.room || this.cloudLook) {
+      return false;
+    }
+    const camera = this.cameras.main;
+    this.standStill();
+    this.cloudLook = { from: { x: camera.midPoint.x, y: camera.midPoint.y }, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false };
+    camera.stopFollow();
+    this.oakGoingHome = { oak, thought: this.thinkingOf(itemId, HARBOUR_CLOUD_DEPTH + 0.02), view: { x: camera.midPoint.x, y: camera.midPoint.y } };
+    this.followOakHome(0);
+    return true;
+  }
+
+  /**
+   * A frame of the view going with Oak: eased toward him at the same pace at
+   * any frame rate, and drawn in whole pixels. The ease is kept exact and only
+   * the drawing rounded: rounded each frame, it stopped seven pixels short of
+   * him at 60fps, where a frame's share of the gap was under half a pixel.
+   */
+  private followOakHome(deltaMs: number): void {
+    const going = this.oakGoingHome;
+    if (!going) {
+      return;
+    }
+    const at = going.oak.drawnAt;
+    this.seatThought(going.thought, at, OAK_DESIGN);
+    const share = 1 - Math.exp(-Math.max(0, deltaMs) / OAK_FOLLOWED_EASE_MS);
+    going.view.x += (at.x + TILE_SIZE / 2 - going.view.x) * share;
+    going.view.y += (at.y + TILE_SIZE / 2 - going.view.y) * share;
+    this.cameras.main.centerOn(Math.round(going.view.x), Math.round(going.view.y));
+  }
+
+  /**
+   * Oak is at his lab's cloud, standing as its keeper with his own parcel in
+   * his thought: its edge stirs as somebody walking into it does, the view
+   * holds a moment, and comes back to the player.
+   */
+  private oakIsHome(): void {
+    const going = this.oakGoingHome;
+    this.oakGoingHome = null;
+    going?.thought.destroy();
+    const lab = CLOUD_BANKS.findIndex((bank) => bank.id === 'lab');
+    this.cloud?.bumped(CLOUD_BANKS[lab].look);
+    this.time.delayedCall(OAK_HOME_HOLD_MS, () => this.lookBackFromTheCloud());
   }
 
   /**
@@ -5161,12 +6457,30 @@ export class BaseScene extends Phaser.Scene {
     return (tile) => this.isBlocked(tile) || sameTile(tile, here) || doorAt(tile) !== undefined;
   }
 
-  /** Where Oak stands to set off with the player: the tile ahead of them, else at their side. */
-  private besideThePlayer(): GridPosition | undefined {
+  /**
+   * Where Oak waits off the player's way in to the spot, when his place in the
+   * line is on it (`oakStandsAside`): their way worked out as if he were not
+   * there, since he is the one who moves.
+   */
+  private oakStandsAsideFor(plan: EscortPlan, oak?: ScriptedWalker): ReturnType<typeof oakStandsAside> {
+    const { canopy, brimDepth } = this.place.layers;
+    const tall = (tile: GridPosition): boolean =>
+      (canopy.tiles[tile.y]?.[tile.x] ?? -1) >= 0 || (brimDepth[tile.y]?.[tile.x] ?? 0) > 0;
+    const blocked = (tile: GridPosition): boolean => (this.isBlocked(tile) && !(oak?.holds(tile) ?? false)) || doorAt(tile) !== undefined;
+    return oakStandsAside(plan, this.currentTile, blocked, tall, this.facing);
+  }
+
+  /**
+   * Where Oak stands to set off with the player: the tile ahead of them, else
+   * at their side - or at their side first, out of the way they are going,
+   * when they are to go first (`walkToJoy`).
+   */
+  private besideThePlayer(aside = false): GridPosition | undefined {
     const blocked = this.escortBlocks();
-    return [this.facing, 'left', 'right']
+    const across: readonly Direction[] = this.facing === 'up' || this.facing === 'down' ? ['left', 'right'] : ['up', 'down'];
+    return (aside ? [...across, this.facing] : [this.facing, 'left', 'right'])
       .map((direction) => nextTileFromDirection(this.currentTile, direction as Direction))
-      .find((tile) => !blocked(tile));
+      .find((tile) => !blocked(tile) && !(this.partner?.standsOn(tile) ?? false));
   }
 
   /** Somebody walked home through a door, fading as they go in. */
@@ -5581,7 +6895,11 @@ export class BaseScene extends Phaser.Scene {
       // One board at a time: whatever the crowd was shown has had its moment.
       this.hallSign?.destroy();
       this.hallSign = null;
-      lift.sign.show(lift.line);
+      // Opening ground, the board stays up while the cloud rolls back, with what waits there on it and on its spot.
+      lift.sign.show(lift.line, lift.waiting?.texture ?? null, lift.opening ? lift.ms - 2 * SIGN_SLIDE_MS : undefined);
+      if (lift.waiting) {
+        this.portal?.pinAt(lift.waiting.floorPixel, lift.waiting.texture);
+      }
       // The portal's cloud draws breath as it starts to roll back off the vale.
       if (lift.opening) {
         audioManager.play('cloudBreath');
@@ -5591,9 +6909,9 @@ export class BaseScene extends Phaser.Scene {
     const due = Math.min(lift.of, Math.max(0, Math.floor((lift.elapsedMs - FOG_APPROACH_MS) / lift.stepMs)));
     while (lift.steps < due) {
       lift.steps += 1;
-      this.arena?.thinTheFog(lift.of);
+      const lifted = this.arena?.thinTheFog(lift.of) ?? null;
       // The vale's cloud rolls back with no glint: the lighter vale coming out from under it is the show.
-      this.portal?.refreshFloor(!lift.opening);
+      this.portal?.refreshFloor(!lift.opening, lifted);
       // Off the last of it, the vale rings and the house is on its feet.
       if (lift.opening && lift.steps === lift.of) {
         audioManager.play('cloudFlash');
@@ -5605,8 +6923,15 @@ export class BaseScene extends Phaser.Scene {
     const listening = lift.heldMs > FOG_LISTENS_AFTER_MS;
     const cut = !listening ? null : this.isInteractionPressed() ? 'interact' : this.anyKeyPressed() ? 'other' : null;
     if (lift.elapsedMs >= lift.ms || cut) {
-      this.arena?.endFog();
+      // Cut short, the rest of the cloud goes at once, off the portal's floor as well as the pit's.
+      const rest = this.arena?.liftTheRest() ?? null;
+      if (rest) {
+        this.portal?.refreshFloor(false, rest);
+      }
       lift.sign.destroy();
+      if (lift.waiting) {
+        this.portal?.pinAt(null);
+      }
       this.fogLift = null;
       this.crowdLookMs = 0;
     }
@@ -5669,16 +6994,16 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The keepers' rooms answer a pointer as the hall does: a click on a bay, a
-   * thing on a shelf, what is on the wall or the keeper walks up to it and asks,
-   * and a click on the mat goes out. What they used to deal over was a screen a
+   * A room answers a pointer as the hall does: a click on a bay, a thing on a
+   * shelf, what is on the wall or the keeper walks up to it and asks, and a click
+   * on the mat goes out. What the keepers used to deal over was a screen a
    * mouse could work, and the mouse must not lose it by the deal moving into the
    * room - Joy's heal and BILL'S PC included.
    */
   private listenForPointerInRoom(): void {
     const pressed = (pointer: Phaser.Input.Pointer): void => {
       if (this.canTakeAPointer()) {
-        this.pointInRoom(this.tileUnder(pointer));
+        this.pointInRoom(this.tileUnder(pointer), pointer.wasTouch === true || touchPlay());
       }
     };
     const moved = (pointer: Phaser.Input.Pointer): void => {
@@ -5701,13 +7026,14 @@ export class BaseScene extends Phaser.Scene {
    * tap on a person, a door, a sign or anything else SPACE answers walks up
    * beside it, turns to it and does what SPACE does there (firstmate, 6 Dec
    * 2026: "same rule everywhere" - a phone player who learned to tap in the
-   * hall tapped a keeper in the yard and nothing happened). Bare ground does
-   * nothing: the pad walks.
+   * hall tapped a keeper in the yard and nothing happened). Bare ground,
+   * tapped by a finger, is walked to (`walkToGround`); a mouse on it does
+   * nothing, as the keys walk.
    */
   private listenForPointerInYard(): void {
     const pressed = (pointer: Phaser.Input.Pointer): void => {
       if (this.canTakeAPointer() && !this.seaGlass) {
-        this.pointInYard(this.tileUnder(pointer));
+        this.pointInYard(this.tileUnder(pointer), pointer.wasTouch === true || touchPlay());
       }
     };
     const moved = (pointer: Phaser.Input.Pointer): void => {
@@ -5739,8 +7065,11 @@ export class BaseScene extends Phaser.Scene {
     );
   }
 
-  private pointInYard(clicked: GridPosition): void {
+  private pointInYard(clicked: GridPosition, byTouch = false): void {
     if (!this.yardAnswersAPointer(clicked)) {
+      if (byTouch) {
+        this.walkToGround(clicked);
+      }
       return;
     }
     const fronts = (['up', 'down', 'left', 'right'] as const)
@@ -5756,29 +7085,63 @@ export class BaseScene extends Phaser.Scene {
   }
 
   private tileUnder(pointer: Phaser.Input.Pointer): GridPosition {
-    return { x: Math.floor(pointer.worldX / TILE_SIZE), y: Math.floor(pointer.worldY / TILE_SIZE) };
+    // Through the camera that draws the world: a pointer's own world point is
+    // whichever camera Phaser asked last, and a room drawn twice over has two.
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    return { x: Math.floor(world.x / TILE_SIZE), y: Math.floor(world.y / TILE_SIZE) };
+  }
+
+  /** Whether somebody or something on this tile of the room would answer SPACE, faced: the same things `tryInteract` asks after. */
+  private roomAnswersAt(room: BaseRoom, tile: GridPosition): boolean {
+    return (
+      this.thingFaced(tile) !== undefined ||
+      servesFrom(room, tile) ||
+      this.rivalOn(tile) ||
+      this.leaderOn(tile) !== undefined ||
+      this.otherPlayerAt(tile)
+    );
+  }
+
+  /**
+   * The way out of the room drawn on this tile - its mat, a staircase or an arch
+   * cut in its wall - and what going out by it does, or null.
+   */
+  private wayOutAt(room: BaseRoom, tile: GridPosition): { readonly from: GridPosition; readonly go: () => void } | null {
+    const { mat } = room;
+    if (mat && Math.abs(tile.x - mat.x) <= 1 && tile.y === mat.y) {
+      return { from: mat, go: () => this.leaveRoom(room) };
+    }
+    const stair = flightAt(room, tile) ?? stairAt(room, tile);
+    return stair ? { from: stair.tile, go: () => this.climb(room, stair.to) } : null;
   }
 
   /** Whether a click on this tile would do anything but walk. */
   private answersAPointer(tile: GridPosition): boolean {
     const room = this.place.room?.room;
-    return (
-      room !== undefined &&
-      (this.thingFaced(tile) !== undefined ||
-        servesFrom(room, tile) ||
-        (room.mat !== null && Math.abs(tile.x - room.mat.x) <= 1 && tile.y === room.mat.y))
-    );
+    return room !== undefined && (this.roomAnswersAt(room, tile) || this.wayOutAt(room, tile) !== null);
   }
 
-  /** Walks up to what was clicked and asks it, by the same key press a player would make. */
-  private pointInRoom(clicked: GridPosition): void {
+  /**
+   * Walks up to what was clicked and asks it, by the same key press a player
+   * would make; a click on the way out goes out by it. Every room answers alike:
+   * there was a list of the rooms that did, and a room nobody had added to it -
+   * the player's own house - walked a finger up to THE CHEST and onto the mat and
+   * stopped there, shut in (the new-phone testers, 22 Dec 2026).
+   */
+  private pointInRoom(clicked: GridPosition, byTouch = false): void {
     const room = this.place.room?.room;
-    if (!room || !this.answersAPointer(clicked)) {
+    if (!room || !this.mayWalkOnATap()) {
       return;
     }
-    const { mat } = room;
-    if (mat && !this.thingFaced(clicked) && !servesFrom(room, clicked)) {
-      this.walkThen([mat], null, () => this.leaveRoom(room));
+    if (!this.answersAPointer(clicked)) {
+      if (byTouch) {
+        this.walkToGround(clicked);
+      }
+      return;
+    }
+    const way = this.roomAnswersAt(room, clicked) ? null : this.wayOutAt(room, clicked);
+    if (way) {
+      this.walkThen([way.from], null, way.go);
       return;
     }
     // A keeper behind a counter is walked up to across it, as the key asks them.
@@ -5815,15 +7178,17 @@ export class BaseScene extends Phaser.Scene {
       this.game.canvas.style.cursor = this.canTakeAPointer() && ball ? 'pointer' : '';
       return;
     }
-    this.game.canvas.style.cursor = this.canTakeAPointer() && this.hallThingAt(pointer) ? 'pointer' : '';
+    this.game.canvas.style.cursor =
+      this.canTakeAPointer() && (this.hallThingAt(pointer) || this.answersAPointer(this.tileUnder(pointer))) ? 'pointer' : '';
   }
 
   /**
    * A click in the hall walks the player to what it was on, and opens it when
    * they get there: a station from its front, the pit from the nearest stretch of
-   * rim over the way in nearest the click.
+   * rim over the way in nearest the click. Whoever stands there, the friend
+   * board and the mat answer as they do in any other room (`pointInRoom`).
    */
-  private pointAtHall(pointer: Phaser.Input.Pointer): void {
+  private pointAtHall(pointer: Phaser.Input.Pointer, byTouch = false): void {
     if (this.jump?.breath) {
       this.jump.breath.cut = true;
       return;
@@ -5870,7 +7235,81 @@ export class BaseScene extends Phaser.Scene {
           this.lookDown();
         });
       }
+      return;
     }
+    if (!over) {
+      this.pointInRoom(this.tileUnder(pointer), byTouch);
+    }
+  }
+
+  /**
+   * Whether a finger on the ground may set the player walking: the pointer's
+   * own rule, and nothing else on screen or under way that the walk would
+   * walk out of - a build being placed, the house being decorated, a walk
+   * Oak or Joy is leading, a line, a fish on.
+   */
+  private mayWalkOnATap(): boolean {
+    return (
+      this.canTakeAPointer() &&
+      !this.choosing &&
+      !this.decor &&
+      !this.placing &&
+      !this.seaGlass &&
+      !this.sendOut &&
+      !this.cheer &&
+      !this.resting &&
+      !this.namePrompt &&
+      !this.knockPrompt &&
+      !this.knockScreen &&
+      !this.favoursScreen &&
+      !this.fishing &&
+      !this.rivalAtTheRail &&
+      !this.cloudLook &&
+      !this.escort &&
+      !this.escortDue &&
+      !this.toJoysDoor &&
+      !this.atJoysCounter &&
+      !this.brocksShow &&
+      // Looked along with the keys; a pointer resting on Bill's shelves holds nobody.
+      this.inspecting?.by !== 'keys'
+    );
+  }
+
+  /**
+   * A finger on open ground in the harbour, a room or the hall: walk there the
+   * shortest way round, or up beside it and facing it if it is solid, as the
+   * raid does (`WorldScene.walkToTapped`). A ring lands where the walk is
+   * going; a spot nobody can get to gets a red cross and the refusal.
+   */
+  private walkToGround(tile: GridPosition): void {
+    if (!this.mayWalkOnATap()) {
+      return;
+    }
+    // Mid-step, the walk is planned from where the step is going.
+    const from = this.targetTile ?? this.currentTile;
+    const walk = planGroundWalk(from, tile, this.bounds, (at) => this.isBlocked(at));
+    this.walkMarker ??= new WalkMarker(this, this.still);
+    if (!walk) {
+      this.walkPlan = null;
+      audioManager.play('denied');
+      this.walkMarker.refuse(tile);
+      return;
+    }
+    const marker = this.walkMarker;
+    const plan = {
+      steps: [...walk.steps],
+      ground: true as const,
+      then: () => {
+        if (walk.facing) {
+          this.facing = walk.facing;
+          this.player.setFrame(getIdleFrame(walk.facing));
+        }
+        marker.arrive();
+      },
+    };
+    this.walkPlan = plan;
+    this.markedPlan = plan;
+    marker.headFor(tile);
   }
 
   /** With the rim's panel up the pit is still there above it, and a click on a light in it chooses that way in. */
@@ -5952,6 +7391,11 @@ export class BaseScene extends Phaser.Scene {
       plan.then();
       return null;
     }
+    // Somebody stepped into a finger's walk: it stops where it is.
+    if (plan.ground && this.isBlocked(nextTileFromDirection(this.currentTile, step))) {
+      this.walkPlan = null;
+      return input;
+    }
     return { up: step === 'up', down: step === 'down', left: step === 'left', right: step === 'right' };
   }
 
@@ -5997,12 +7441,15 @@ export class BaseScene extends Phaser.Scene {
       // The first look down is the pit and one JUMP IN (`FIRST_JUMP_ANSWERS`),
       // and BACK steps away: the look is the confirm, so one press never
       // throws a newcomer into the vale, and the second is the jump. It used
-      // to ask over a picture of what was SAFE, AT RISK and AT HOME, its
-      // cursor on NOT YET, and a newcomer who pressed the SPACE just taught
-      // was bounced back to the hall from a sum about losing things before
-      // they owned any (first-session critic, round 1, 7 Dec 2026). That
-      // picture is first asked at the second jump, over a catch the player
-      // chose to bring (`hub/benchOffer.ts`). JUMP IN takes no press for
+      // to ask with its cursor on NOT YET, and a newcomer who pressed the
+      // SPACE just taught was bounced back to the hall (first-session critic,
+      // round 1, 7 Dec 2026), so NOT YET went and the picture went with it.
+      // The picture is back without the button: the SAFE / AT RISK / AT HOME
+      // strip stands over JUMP IN and goes with the box when it is pressed,
+      // because three of five fresh players jumped not knowing a raid could
+      // cost them anything, and the one who saw it at the second jump called
+      // it the clearest thing in the hour (the usability test, 12 Dec 2026;
+      // the captain's pick). JUMP IN takes no press for
       // `RELEASE_ARMING_MS`, so OK tapped on through Oak's lines at the rail
       // still never jumps (first-hour playtest, 3 Dec 2026). SPACE at the
       // rail is learned only by going over, so its hint stays until then.
@@ -6016,15 +7463,16 @@ export class BaseScene extends Phaser.Scene {
             this.openHallPanel('rim', true);
           }
         },
-        { options: FIRST_JUMP_ANSWERS, keysArmingMs: RELEASE_ARMING_MS },
+        { options: FIRST_JUMP_ANSWERS, picture: this.kitPicture(kit), keysArmingMs: RELEASE_ARMING_MS },
       );
       return;
     }
     this.learnKey('rail');
-    // A catch at base and one on the bench: asked once (`hub/benchOffer.ts`).
+    // A Pokemon at base that has never raided, while the team has room: asked
+    // once each (`hub/benchOffer.ts`).
     const offer = kit && benchOffer(this.savedGame.raidProgress, kit.flow.party, kit.game.stash.listPokemon());
     if (kit && offer) {
-      this.sayFirstWords('benchCatch', [], () => {
+      const ask = (): void => {
         // Asked as the kit would go over with the catch along: the locker fills
         // itself with Pokemon first, so its medicine may move to AT RISK, and
         // that is shown before YES rather than found on the wipe.
@@ -6032,6 +7480,7 @@ export class BaseScene extends Phaser.Scene {
         this.askInBox(
           '',
           (yes) => {
+            this.noteBenchAsked(offer.id);
             if (yes) {
               kit.flow.togglePokemon(offer.id);
             }
@@ -6040,7 +7489,13 @@ export class BaseScene extends Phaser.Scene {
           },
           { options: benchOfferAnswers(offer), picture: along },
         );
-      });
+      };
+      // Oak's reason is for a lone Pokemon, said once; to a team it is only the question.
+      if (kit.flow.party.length === 1) {
+        this.sayFirstWords('benchCatch', [], ask);
+      } else {
+        ask();
+      }
       return;
     }
     audioManager.play('select');
@@ -6298,6 +7753,12 @@ export class BaseScene extends Phaser.Scene {
         (this.place.room?.people ?? []).some((person) => sameTile(person.tile, above)) ||
         (this.garden?.holds(above) ?? false) ||
         this.partnerAt(above) ||
+        // Whoever waits at a cloud's edge, and whoever a beat walks - Oak,
+        // Joy with her bag, the POLICEMAN - stood still: Oak's tour stops the
+        // player under the keeper, and the mark sat on BROCK's face all through
+        // him asking for his crate (the first session's look, 9 Dec 2026).
+        (this.shoreKeeper !== null && this.shoreKeeper.sprite.visible && sameTile(this.shoreKeeper.mission.shore, above)) ||
+        this.walkers.some((walker) => !walker.gone && walker.toward === null && sameTile(walker.tile, above)) ||
         // A picture on the wall the player is reading - the dojo's class board,
         // the Game Corner's HIGH SCORES - wore the mark over its writing (playtest wave 3).
         (this.place.room?.posters ?? []).some(
@@ -7515,6 +8976,11 @@ export class BaseScene extends Phaser.Scene {
     return this.savedGame.raidProgress.keysLearned?.includes('rail') === true;
   }
 
+  /** Whether the rail's `[SPACE] LOOK DOWN` is drawn on the screen: until the save has looked down, and through its second raid's way in. */
+  private railHintDrawn(): boolean {
+    return !this.railKeyLearned() || raidsDeployed(this.savedGame.raidProgress) < RAIL_HINT_DRAWN_THROUGH_RAIDS;
+  }
+
   /**
    * A key used for the first time on this save, so the yard stops naming it.
    * The scene's copy of the game learns it too: every door and room hands that
@@ -7551,19 +9017,48 @@ export class BaseScene extends Phaser.Scene {
    * and [ARROWS] WALK until the first door has been walked through.
    */
   private showMoment(): void {
+    // The one key that leaves Oak's short walk is named, drawn, while they walk with him.
+    if (this.onOaksWalk()?.short) {
+      this.showHint(OWN_WAY_HINT);
+      return;
+    }
     const line = this.hintHere();
-    // The rail's SPACE is drawn too until it has been pressed: a player who
-    // had only ever been taken over by Oak stood at the rail of their second
-    // raid with nothing anywhere saying what to press (fresh-player playtest,
-    // 2 Dec 2026). The bar beside the game has no room for a SPACE tile.
-    const newcomer = this.choosing || line === yardKeyHintLine(new Set(), true) || (line === RAIL_HINT && !this.railKeyLearned());
-    this.showHint(line, newcomer);
+    // The rail's SPACE is drawn too until the second jump: a player who had
+    // only ever been taken over by Oak stood at the rail of their second raid
+    // with nothing anywhere saying what to press (fresh-player playtest, 2 Dec
+    // 2026), and drawn only until the first press, it had gone by the second
+    // rail, where Mo pressed SPACE only from memory and Bev said a newcomer who
+    // forgot would be stuck (usability retest, 15 Dec 2026). The bar beside
+    // the game has no room for a SPACE tile.
+    // Only its own key: a coin's, offered to somebody stood looking over the
+    // rail a while, stays on the bar, found rather than advertised.
+    const rail = line.startsWith(RAIL_HINT) && this.railHintDrawn();
+    const newcomer = this.choosing || line === yardKeyHintLine(new Set(), true);
+    // In the house, only its own key is drawn, never the mat's way out beside it.
+    this.showHint(line, this.firstLookRoundTheHouse(line) ? this.houseKeys() : rail ? RAIL_HINT : newcomer);
   }
 
-  /** The hint centred along the foot of the screen; `drawn` false keeps it for the controls bar only (`momentLine`). */
-  private showHint(said: string, drawn = true): void {
+  /**
+   * The house's one key is drawn on screen through the player's first visit,
+   * as the starter table's SPACE and the rail's are: three of five fresh
+   * players loved THE BOLTHOLE, walked round it and left without ever finding
+   * decorating, with H named only on the bar beside the game (usability test,
+   * 12 Dec 2026). Pressing it, or walking out of the house, puts it back on the
+   * bar alone (`leaveRoom`). On the touch pad it is the tray's own DECORATE
+   * key, lit as a key of the moment, so nothing is drawn over the game.
+   */
+  private firstLookRoundTheHouse(line: string): boolean {
+    const house = this.houseKeys();
+    return house !== '' && line.includes(house) && !touchPlay() && this.savedGame.raidProgress.keysLearned?.includes('decorate') !== true;
+  }
+
+  /**
+   * The hint centred along the foot of the screen; `drawn` false keeps it for
+   * the controls bar only (`momentLine`), and a line draws only that part of it.
+   */
+  private showHint(said: string, drawn: boolean | string = true): void {
     this.momentLine = said;
-    const text = drawn ? said : '';
+    const text = typeof drawn === 'string' ? drawn : drawn ? said : '';
     if (text === this.hintShown) {
       return;
     }
@@ -7572,6 +9067,7 @@ export class BaseScene extends Phaser.Scene {
     this.hintLine?.container.destroy();
     this.hintLine = undefined;
     this.hintText.setText(text).setVisible(text !== '');
+    this.hintPlate = null;
     if (text === '') {
       return;
     }
@@ -7585,6 +9081,7 @@ export class BaseScene extends Phaser.Scene {
     const width = line.width + HINT_PADDING_X * 2;
     const height = Math.ceil(this.hintText.height) + HINT_PADDING_Y * 2;
     const { x, y } = this.hintPlace(width, height);
+    this.hintPlate = { left: x, top: y, width, height };
     drawPixelWindow(this.hintFrame, { x, y, width, height }, { fill: WINDOW_PAPER });
     this.hintText.setPosition(x + HINT_PADDING_X, y + HINT_PADDING_Y);
     line.container.setPosition(x + HINT_PADDING_X, y + HINT_PADDING_Y);
@@ -7597,8 +9094,14 @@ export class BaseScene extends Phaser.Scene {
    */
   private hintPlace(width: number, height: number): { readonly x: number; readonly y: number } {
     const foot = this.scale.height - height - HINT_MARGIN;
+    // A watched beat's SKIP keeps to the corner, off the figures at the rail and the pit being watched.
+    if (this.hintShown === BEAT_SKIP_HINT) {
+      return { x: this.scale.width - width - HINT_MARGIN, y: foot };
+    }
     const centred = Math.round((this.scale.width - width) / 2);
-    const under = (this.currentTile.y + 1) * TILE_SIZE - this.cameras.main.scrollY > foot;
+    // The player's tile where it is drawn on the screen, which in a room drawn twice over is twice the size.
+    const standing = this.worldOnScreen({ x: this.currentTile.x * TILE_SIZE, y: this.currentTile.y * TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE });
+    const under = standing.y + standing.height > foot;
     if (!under) {
       return { x: centred, y: foot };
     }
@@ -7606,8 +9109,8 @@ export class BaseScene extends Phaser.Scene {
     // the top of the room, the Battle Arena's class board under it (playtest 50).
     // The side away from the partner first, so it stands clear of both of them.
     const partner = this.partner?.standingTile();
-    const left = this.currentTile.x * TILE_SIZE - this.cameras.main.scrollX;
-    const right = left + TILE_SIZE;
+    const left = standing.x;
+    const right = left + standing.width;
     const westOf = { x: left - HINT_MARGIN - width, y: foot };
     const eastOf = { x: right + HINT_MARGIN, y: foot };
     const sides = partner && partner.x < this.currentTile.x ? [eastOf, westOf] : [westOf, eastOf];
@@ -7643,27 +9146,105 @@ export class BaseScene extends Phaser.Scene {
     const camera = this.cameras.main;
     const width = this.place.width * TILE_SIZE;
     const height = this.place.height * TILE_SIZE;
-    const viewWidth = this.scale.width / CAMERA_ZOOM;
-    const viewHeight = this.scale.height / CAMERA_ZOOM;
-    const left = width < viewWidth ? Math.floor((width - viewWidth) / 2) : 0;
-    const top = height < viewHeight ? Math.floor((height - viewHeight) / 2) : 0;
+    // The harbour on a phone held upright is drawn twice over (`base/harbourZoom.ts`):
+    // a room that still fits stands in the middle as before, the yard and a bigger room follow.
+    // The window, not the game's screen: an SE's screen is wider than tall over its pad.
+    const held = typeof window === 'undefined' ? this.scale : viewportSize();
+    const zoom = CAMERA_ZOOM * harbourZoom(held, { hall: this.place.room?.pit === true });
+    const viewWidth = this.scale.width / zoom;
+    const viewHeight = this.scale.height / zoom;
     camera.setBackgroundColor(0x000000);
-    const below = this.place.room?.pit ? ARENA_DARK_BELOW : 0;
     if (this.place.room?.pit) {
       // The hall's stands stand outside its own grid (`arenaStands.ts`).
-      camera.setBounds(STANDS_ORIGIN.x, STANDS_ORIGIN.y, STANDS_WIDTH, Math.max(STANDS_HEIGHT, height + below - STANDS_ORIGIN.y));
+      camera.setBounds(STANDS_ORIGIN.x, STANDS_ORIGIN.y, STANDS_WIDTH, Math.max(STANDS_HEIGHT, height + ARENA_DARK_BELOW - STANDS_ORIGIN.y));
     } else {
-      camera.setBounds(left, top, Math.max(width, viewWidth), Math.max(height + below, viewHeight));
+      // A room bigger than the view is followed a little way into the dark
+      // round it, so a player at its wall is never at the screen's edge; the
+      // yard's edges are drawn ground, and it is held to them.
+      const margin = this.place.room ? ROOM_DARK_MARGIN : 0;
+      const across = placeSpan(width, viewWidth, margin);
+      const down = placeSpan(height, viewHeight, margin);
+      camera.setBounds(across.start, down.start, across.length, down.length);
     }
     this.panelLean.boundsWereSet();
-    camera.setZoom(CAMERA_ZOOM);
+    camera.setZoom(zoom);
     camera.setRoundPixels(true);
+    this.fitScreenCamera(zoom);
     // The hall's camera is placed by hand, a whole pixel from a whole pixel
     // (`settleHallCamera`), because it leans as well as follows.
     if (!this.place.room?.pit) {
       camera.startFollow(this.player, true);
       camera.setFollowOffset(FOLLOW_TILE.x, FOLLOW_TILE.y);
     }
+  }
+
+  /**
+   * The screen's own camera, made while the world is drawn more than once over
+   * and taken away when it is not (a phone turned on its side), with everything
+   * the main camera was told to leave to it given back.
+   */
+  private fitScreenCamera(zoom: number): void {
+    if (zoom > 1) {
+      this.screenCamera ??= this.cameras.add(0, 0, this.scale.width, this.scale.height, false, 'screen').setRoundPixels(true);
+      this.screenCamera.setSize(this.scale.width, this.scale.height);
+      this.routeToCameras();
+      return;
+    }
+    const screen = this.screenCamera;
+    if (!screen) {
+      return;
+    }
+    const main = this.cameras.main.id;
+    for (const object of this.children.list) {
+      // The screen's id is free again, and a camera made later may be given it.
+      object.cameraFilter &= ~screen.id;
+      if (this.leftToScreen.has(object)) {
+        object.cameraFilter &= ~main;
+        this.leftToScreen.delete(object);
+      }
+    }
+    this.cameras.remove(screen);
+    this.screenCamera = null;
+  }
+
+  /**
+   * Before every frame is drawn, while there is a screen camera: what is fixed
+   * to the screen and drawn over the world (a scroll factor of nought and a
+   * depth at the captions or above, as the dialogue box, the hint and the
+   * place's board are) is drawn by it at the screen's size, and everything
+   * else by the main camera with the world, the night's wash included
+   * (`drawnByTheScreen`). A door's fade is the main
+   * camera's, and the screen's things go with it, as they did when one camera
+   * drew both; so does the main camera being put away (behind the telescope's
+   * glass). What the main camera ignores for a camera of its own is drawn by
+   * neither. A camera is also the only one that answers a press on what it
+   * draws (Phaser asks `willRender`), so a tap on YES is the screen's.
+   */
+  private routeToCameras(): void {
+    const screen = this.screenCamera;
+    if (!screen) {
+      return;
+    }
+    const main = this.cameras.main;
+    for (const object of this.children.list) {
+      // Anything without a scroll factor of its own scrolls with the world.
+      const fixed = drawnByTheScreen(object as Partial<Phaser.GameObjects.Components.ScrollFactor & Phaser.GameObjects.Components.Depth>);
+      const left = this.leftToScreen.has(object);
+      if ((object.cameraFilter & main.id) !== 0 && !left) {
+        object.cameraFilter |= screen.id;
+      } else if (fixed) {
+        object.cameraFilter = (object.cameraFilter | main.id) & ~screen.id;
+        this.leftToScreen.add(object);
+      } else {
+        object.cameraFilter = (object.cameraFilter | screen.id) & ~main.id;
+        this.leftToScreen.delete(object);
+      }
+    }
+    screen.setVisible(main.visible);
+    // How dark the main camera's fade is: Phaser's own sum, which its types keep private.
+    const fade = main.fadeEffect;
+    const dark = fade.isRunning ? (fade.direction ? fade.progress : 1 - fade.progress) : fade.isComplete && fade.direction ? 1 : 0;
+    screen.setAlpha(1 - dark);
   }
 
   private containWorldLabels(): void {
@@ -7710,25 +9291,24 @@ export class BaseScene extends Phaser.Scene {
         // (`WorldScene`), which the base had not been told: a caption came out
         // half under the box whenever anything here was spoken to.
         furniture: [
-          ...(this.hintShown ? [this.hintRect(view)] : []),
-          ...this.placeSignIn(view),
-          ...this.feedbackTabIn(view),
+          // Each drawn on the screen, so each is the world under it (`screenOnWorld`).
+          ...(this.hintShown ? [this.hintRect()] : []),
+          ...this.placeSignIn(),
+          ...this.feedbackTabIn(),
           // The quick-phrase list (T), drawn over the corner: THE RAID ARENA's
           // door caption came out under it, cut at "Every raid starts her"
           // (persona playtest, 23 Nov 2026).
-          ...(this.phrasePicker ? [{ ...this.phrasePicker.rect, x: this.phrasePicker.rect.x + view.left, y: this.phrasePicker.rect.y + view.top }] : []),
+          ...(this.phrasePicker ? [this.screenOnWorld(this.phrasePicker.rect)] : []),
           // The favours' side panel, so a caption is never half under it.
           ...(this.panelLean.covering > 0
-            ? [{ x: view.right - this.panelLean.covering, y: view.top, width: this.panelLean.covering, height: view.height }]
+            ? [this.screenOnWorld({ x: this.scale.width - this.panelLean.covering, y: 0, width: this.panelLean.covering, height: this.scale.height })]
             : []),
-          ...(this.dialogBox.visible
-            ? [{ x: this.dialogBox.x + view.left, y: this.dialogBox.y + view.top, width: DIALOG_WIDTH, height: DIALOG_HEIGHT }]
-            : []),
+          ...(this.dialogBox.visible ? [this.screenOnWorld({ x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT })] : []),
           // And so is a question asked in its frame - a favour's YES or NOT
           // NOW, or a knock at the door - which is up while the box is down.
           ...[this.boxQuestion?.prompt, this.knockPrompt?.prompt]
             .filter((prompt): prompt is ChoicePrompt => prompt !== undefined)
-            .map(({ bounds }) => ({ ...bounds, x: bounds.x + view.left, y: bounds.y + view.top })),
+            .map(({ bounds }) => this.screenOnWorld(bounds)),
         ],
         keepClear: [
           ...(room?.keeper ? [figureRect(room.keeper.position)] : []),
@@ -7811,27 +9391,37 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /** The place-name board while it is up, in world space: ground no caption may take. */
-  private placeSignIn(view: Phaser.Geom.Rectangle): Rect[] {
+  private placeSignIn(): Rect[] {
     const sign = this.placeSign?.rect();
-    return sign ? [{ ...sign, x: sign.x + view.left, y: sign.y + view.top }] : [];
+    return sign ? [this.screenOnWorld(sign)] : [];
   }
 
   /** The FEEDBACK tab where it stands over the yard, in world space (`feedbackTabCover.ts`). */
-  private feedbackTabIn(view: Phaser.Geom.Rectangle): Rect[] {
+  private feedbackTabIn(): Rect[] {
     const tab = feedbackTabOverGame(this.game?.canvas, this.scale?.gameSize);
-    return tab ? [{ ...tab, x: tab.x + view.left, y: tab.y + view.top }] : [];
+    return tab ? [this.screenOnWorld(tab)] : [];
   }
 
-  private hintRect(view: Phaser.Geom.Rectangle): Rect {
+  private hintRect(): Rect {
     const height = Math.ceil(this.hintText.height) + HINT_PADDING_Y * 2;
     const width = Math.ceil(this.hintText.width) + HINT_PADDING_X * 2;
     const at = this.hintPlace(width, height);
-    return {
-      x: view.left,
-      y: view.top + at.y,
-      width: view.width,
-      height: height + HINT_MARGIN,
-    };
+    return this.screenOnWorld({ x: 0, y: at.y, width: this.scale.width, height: height + HINT_MARGIN });
+  }
+
+  /**
+   * A rect drawn on the screen, in the world's pixels under it: the same place,
+   * a second camera's way, while the harbour is drawn twice over (`base/harbourZoom.ts`).
+   */
+  private screenOnWorld(rect: ZoomRect): ZoomRect {
+    const camera = this.cameras.main;
+    return screenRectOnWorld(rect, camera.worldView, camera.zoom);
+  }
+
+  /** A rect of the world, where it is drawn on the screen. */
+  private worldOnScreen(rect: ZoomRect): ZoomRect {
+    const camera = this.cameras.main;
+    return worldRectOnScreen(rect, camera.worldView, camera.zoom);
   }
 
   /** Every crown in view, as one rectangle a row, and the tops of them: writing may not sit under one. */
@@ -8008,8 +9598,10 @@ export class BaseScene extends Phaser.Scene {
   /**
    * Out in the harbour after a raid come home from: the pit breathes in the
    * banks of cloud the save has earned and the player has not watched go
-   * (`base/harbourCloudView.ts`). Written down as lifted before it is shown, so
-   * a reload part way through never plays it twice.
+   * (`base/harbourCloudView.ts`). Written down as lifted once it is off the
+   * ground: written before it was shown, a tab closed as it rolled lost the
+   * moment every fresh player of 15 Dec 2026 named as the one the game made
+   * sense at. Seen twice is better than never.
    */
   private breatheTheCloudIn(woke?: () => void): boolean {
     const cloud = this.cloud;
@@ -8019,10 +9611,9 @@ export class BaseScene extends Phaser.Scene {
     const progress = this.savedGame.raidProgress;
     const earned = cloudBanksEarned(progress);
     const lifted = cloudBanksLifted(progress);
-    if (earned <= lifted || !this.saveManager.recordCloudLifted(earned)) {
+    if (earned <= lifted) {
       return false;
     }
-    this.savedGame = this.saveManager.load() ?? this.savedGame;
     const banks = Array.from({ length: earned - lifted }, (_, index) => lifted + index);
     this.time.delayedCall(this.still ? 0 : 700, () => {
       if (this.cloud !== cloud) {
@@ -8034,7 +9625,10 @@ export class BaseScene extends Phaser.Scene {
       }
       const looked = this.lookAtTheCloud(banks[banks.length - 1]);
       cloud.breathe(banks, {
-        opened: (opened) => this.openTheCloud(Math.max(...opened) + 1),
+        opened: (opened) => {
+          this.saveManager.recordCloudLifted(earned);
+          this.openTheCloud(Math.max(...opened) + 1);
+        },
         awake: (woken) => {
           this.wakeTheCloudedPlace(woken);
           woke?.();
@@ -8078,10 +9672,11 @@ export class BaseScene extends Phaser.Scene {
     return true;
   }
 
-  /** Back to the player from the place that woke, and the harbour is theirs again. */
-  private lookBackFromTheCloud(): void {
+  /** Back to the player from the place that woke, and the harbour is theirs again; `then` once the camera is home. */
+  private lookBackFromTheCloud(then?: () => void): void {
     const look = this.cloudLook;
     if (!look || look.back) {
+      then?.();
       return;
     }
     look.back = true;
@@ -8091,6 +9686,7 @@ export class BaseScene extends Phaser.Scene {
       camera.setFollowOffset(look.offset.x, look.offset.y);
       this.cloudLook = null;
       this.afterTheLook();
+      then?.();
     };
     if (this.still) {
       camera.centerOn(look.from.x, look.from.y);
@@ -8104,8 +9700,12 @@ export class BaseScene extends Phaser.Scene {
     });
   }
 
-  /** Whatever waited for the cloud: the ending, if it is due. */
+  /** Whatever waited for the cloud: the ending, if it is due, or Oak, for a game come back to with him still owed. */
   private afterTheLook(): void {
+    if (this.oakAfterTheLook) {
+      this.oakAfterTheLook = false;
+      this.oakIsAtTheirSide();
+    }
     if (this.cheerAfterTheLook) {
       this.cheerAfterTheLook = false;
       this.beginCheer();
@@ -8211,9 +9811,25 @@ export class BaseScene extends Phaser.Scene {
     this.shoreKeeper = { mission, sprite, bubble };
     // Oak, while he is walking the player round: there is one of him, and he
     // is beside them until he goes to stand there (`oakToHisShore`).
-    if (errand.speaker === OAK_DESIGN && this.escort?.oak && !this.escort.oak.gone) {
+    if (
+      errand.speaker === OAK_DESIGN &&
+      ((this.escort?.oak && !this.escort.oak.gone) || (this.toJoysDoor?.oak && !this.toJoysDoor.oak.gone) || this.oakAtTheHouseDoor || oakWaitsAtTheHouseDoor)
+    ) {
       sprite.setVisible(false);
       bubble.setVisible(false);
+    }
+  }
+
+  /**
+   * There is one of him: Oak waiting at his lab's cloud with his own want is
+   * not drawn there while he is beside the player, walking them somewhere.
+   * Nothing for any other keeper.
+   */
+  private oakLeavesHisShore(): void {
+    const keeper = this.shoreKeeper;
+    if (keeper?.mission.errand.speaker === OAK_DESIGN) {
+      keeper.sprite.setVisible(false);
+      keeper.bubble.setVisible(false);
     }
   }
 
@@ -8228,6 +9844,12 @@ export class BaseScene extends Phaser.Scene {
    * where it is - or, with it home already, take it there and then.
    */
   private speakToShoreKeeper(mission: BankMission, at: GridPosition): void {
+    // Spoken to by the player Oak is walking to them: they are there.
+    const walk = this.walkingWithOak();
+    if (walk?.spot && walk.mission === mission && Math.abs(walk.spot.x - at.x) + Math.abs(walk.spot.y - at.y) === 1) {
+      this.thereWithOak(walk);
+      return;
+    }
     const toward = this.towardThePlayer(at);
     const appearance = getWorldCharacterAppearance('npc', mission.errand.speaker);
     this.shoreKeeper?.sprite.setFrame(worldCharacterIdleFrame(appearance, toward));
@@ -8250,16 +9872,45 @@ export class BaseScene extends Phaser.Scene {
     const back = (): void => {
       this.shoreKeeper?.sprite.setFrame(worldCharacterIdleFrame(appearance, mission.facing));
     };
+    // Oak's own want carries his name, as every other line of his does: "My
+    // PARCEL's lost on HIGH MOOR." with no name on it was taken for "the blond
+    // man with the parcel bubble" by two of five first-hour players, and one of
+    // them then thought OAK'S PARCEL was somebody else's (the usability
+    // re-test, 15 Dec 2026). The keepers at their own doors are known by them.
+    const spoken = mission.errand.speaker === OAK_DESIGN ? (line: string): string => saidBy('OAK', line) : undefined;
     if (beat && beat.kind !== 'ask') {
       this.sayFavour(beat, [at], () => {
         back();
         this.placeShoreKeeper();
-      }, () => undefined);
+      }, () => undefined, spoken);
       return;
     }
     // Said again while it is in hand, it ends on where the thing is - and a
     // thing the last raid lost is where the player fell, not in the hoard.
-    this.say(saidWhereItIs(mission.errand.asks, mission.errand, this.savedGame.raidProgress), [at], back);
+    const where = saidWhereItIs(mission.errand.asks, mission.errand, this.savedGame.raidProgress);
+    const lines = spoken ? where.map(spoken) : where;
+    // Oak's own, the first time he is walked up to with it: its ribbon comes down.
+    if (mission.errand.speaker === OAK_DESIGN && !this.escort && missionTitle(mission.errand) && !this.missionTold(mission)) {
+      const escort: Escort = { phase: 'talking', pause: null, oak: null, spot: null, arrive: () => undefined, mission, joy: null };
+      this.escort = escort;
+      this.say(lines, [at], () => {
+        this.tellMission(mission.errand.id);
+        this.stampTheMission(escort, () => {
+          this.escort = null;
+          back();
+        });
+      });
+      return;
+    }
+    this.say(lines, [at], () => {
+      this.tellMission(mission.errand.id);
+      back();
+    });
+  }
+
+  /** Whether this keeper has said what they want: the save's to know, so CONTINUE does not have it said again. */
+  private missionTold(mission: BankMission): boolean {
+    return errandRecord(this.savedGame.raidProgress.errands, mission.errand.id)?.told === true;
   }
 
   /** The harbour's people, but nobody whose beat is still under the cloud. */
@@ -8365,15 +10016,35 @@ export class BaseScene extends Phaser.Scene {
     this.partner?.arrived();
     const room = this.place.room?.room;
     if (room) {
+      if (this.joysBagWaits && sameTile(this.currentTile, BEFORE_JOY)) {
+        this.joyTakesItHere();
+        return;
+      }
+      if (this.brocksShowWaits && sameTile(this.currentTile, BEFORE_BROCK)) {
+        this.brockShows();
+        return;
+      }
       const stair = stairAt(room, this.currentTile);
       if (stair) {
         this.climb(room, stair.to);
       }
       return;
     }
+    // Onto the spot Oak is walking them to: they stop on it, held keys and all (`thereWithOak`).
+    const walk = this.walkingWithOak();
+    if (walk?.spot && sameTile(this.currentTile, walk.spot)) {
+      this.stepCarryMs = null;
+      this.thereWithOak(walk);
+      return;
+    }
     const door = doorAt(this.currentTile);
     if (door) {
       this.enterRoom(door);
+      return;
+    }
+    // Off THE BOLTHOLE's doorstep without going in, Oak's own want still to say: "Wait!"
+    if (this.oakAtTheHouseDoor && !sameTile(this.currentTile, this.oakAtTheHouseDoor.doorstep)) {
+      this.oakCallsYouBack();
       return;
     }
     this.pickUpBottle(this.currentTile);
@@ -8400,6 +10071,7 @@ export class BaseScene extends Phaser.Scene {
    * whole team fainted, it said nothing of the wipe (first-hour playtest, 3 Dec 2026).
    */
   private createPartner(data: BaseSceneData): void {
+    this.partnerBehindTheDoorMs = data.throughDoor ? 0 : null;
     const partner = partnerOf(this.savedGame.stash);
     if (!partner || partner.pokemon.isFainted) {
       return;
@@ -8409,7 +10081,7 @@ export class BaseScene extends Phaser.Scene {
       : arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), false, partner.species);
     const fromARaid = data.arrival === 'raid';
     const greeting: PartnerEmote | null =
-      fromARaid || data.chose || (data.from === undefined && data.room === undefined && data.at === undefined)
+      fromARaid || data.chose || data.continued || (data.from === undefined && data.room === undefined && data.at === undefined)
         ? partner.pokemon.currentHp * 4 <= partner.pokemon.maxHp || data.raidMood === 'groan'
           ? 'ellipsis'
           : fromARaid
@@ -8423,6 +10095,37 @@ export class BaseScene extends Phaser.Scene {
     }
     // Home from a raid the house has the floor, and the chirp would talk over it.
     this.partner = new PartnerFigure(this, this.partnerHost(), partner, place, { greeting, quietGreeting: fromARaid });
+  }
+
+  /**
+   * Through a door, the partner comes behind the player and their first step
+   * brings it out (`throughTheDoorPlace`). A player who stands still instead -
+   * reading Oak's word on THE BOLTHOLE's step, looking round a room - has it
+   * walk out from behind them onto a tile beside them after a breath, so it is
+   * never left on the far side of the door (usability test, 12 Dec 2026).
+   */
+  private partnerFollowsThroughTheDoor(deltaMs: number): void {
+    const partner = this.partner;
+    if (this.partnerBehindTheDoorMs === null || !partner) {
+      return;
+    }
+    if (partner.place.out || partner.tucking) {
+      this.partnerBehindTheDoorMs = null;
+      return;
+    }
+    if (this.targetTile !== null || this.leaving || this.jump) {
+      this.partnerBehindTheDoorMs = 0;
+      return;
+    }
+    this.partnerBehindTheDoorMs += deltaMs;
+    if (this.partnerBehindTheDoorMs < PARTNER_THROUGH_THE_DOOR_MS) {
+      return;
+    }
+    const place = arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), false, partner.species);
+    if (place.out) {
+      partner.comeOut(place);
+      this.partnerBehindTheDoorMs = null;
+    }
   }
 
   /**
@@ -8967,6 +10670,11 @@ export class BaseScene extends Phaser.Scene {
       this.talkToPartner();
       return;
     }
+    // Oak by THE BOLTHOLE's door, his own want still to say: spoken to, he says it.
+    if (this.oakAtTheHouseDoor && sameTile(target, this.oakAtTheHouseDoor.oak.tile)) {
+      this.oakCallsYouBack();
+      return;
+    }
     if (room && this.choosing) {
       this.chooseAt(room, target);
       return;
@@ -9306,10 +11014,13 @@ export class BaseScene extends Phaser.Scene {
       // so a player back from a raid reads what is new before what they know.
       // Under it, a rumour about one of the vale's secrets (`world/rumours.ts`).
       const rumour = sign === NOTICE_BOARD ? this.hearRumour('board') : undefined;
+      // The town map board names only what is out of the cloud.
       const lines =
         sign === NOTICE_BOARD
           ? [`TODAY'S NOTICE: ${noticeFor(new Date())}`, ...(rumour ? [rumour] : []), ...sign.lines]
-          : sign.lines;
+          : sign === SQUARE_MAP
+            ? squareMapLines((tile) => !this.underCloud(tile))
+            : sign.lines;
       this.say(lines, [target]);
       return;
     }
@@ -9375,17 +11086,13 @@ export class BaseScene extends Phaser.Scene {
   ): void {
     this.afterSaid = then ?? null;
     this.talkingWithSomebody = about.length > 0;
-    const view = this.cameras.main.worldView;
     const seat = placeDialog({
       viewHeight: this.scale.height,
       box: { x: this.dialogBox.x, width: DIALOG_WIDTH, height: DIALOG_HEIGHT },
       margin: DIALOG_MARGIN,
       // The player is always one of the two in a conversation: the box keeps
-      // clear of them as well as of whoever it is about.
-      about: [...about, this.currentTile].map((tile) => {
-        const figure = figureRect(tile);
-        return { ...figure, x: figure.x - view.left, y: figure.y - view.top };
-      }),
+      // clear of them as well as of whoever it is about, where each is drawn.
+      about: [...about, this.currentTile].map((tile) => this.worldOnScreen(figureRect(tile))),
     });
     this.dialogBox.setY(seat.y);
     this.dialogBox.showMessages([...lines], onLineShown);
@@ -9682,8 +11389,9 @@ export class BaseScene extends Phaser.Scene {
    * YOUR TEAM (`scenes/TeamScene.ts`): the next raid's team, picked from every
    * box, a side panel over the paused harbour, anywhere in it. In the hall it is
    * the bench itself, so the bench is stood with whoever was chosen on the way back.
+   * `then` runs once it is shut: asked from the rim's card, the card comes back.
    */
-  private openTeam(): void {
+  private openTeam(then?: () => void): void {
     if (this.leaving || this.choosing) {
       return;
     }
@@ -9703,6 +11411,7 @@ export class BaseScene extends Phaser.Scene {
         this.sayStationNotes();
       }
       this.showMoment();
+      then?.();
     });
     const pit = Boolean(this.place.room?.pit);
     this.scene.pause();
@@ -9808,11 +11517,23 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     const joySeesYou = this.intoJoysDoor && door.id === JOY_HOME;
-    const joysBag = this.intoJoysDoorWithHerBag && door.id === JOY_HOME;
+    const following = this.followingIn?.door === door.id ? this.followingIn : null;
+    const joysBag = following !== null && door.id === JOY_HOME;
+    const brocksShow = following !== null && door.id === BROCK_HOME;
+    if (following) {
+      oakWaitsOutside = following.oakWaits ? { door: door.id, at: following.oakWaits } : null;
+    }
     this.intoJoysDoor = false;
-    this.intoJoysDoorWithHerBag = false;
+    this.followingIn = null;
     this.goTo(
-      { savedGame: this.savedGame, room: door.id, throughDoor: true, ...(joySeesYou ? { joySeesYou } : {}), ...(joysBag ? { joysBag } : {}) },
+      {
+        savedGame: this.savedGame,
+        room: door.id,
+        throughDoor: true,
+        ...(joySeesYou ? { joySeesYou } : {}),
+        ...(joysBag ? { joysBag } : {}),
+        ...(brocksShow ? { brocksShow } : {}),
+      },
       'interiorEnter',
     );
   }
@@ -9851,58 +11572,168 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * A save yet to go on a raid is shown the way to one, with no words
-   * (`base/wayMark.ts`), and a newcomer home from one is shown the way back to
-   * THE RAID ARENA's door (`showsTheWayToTheArena`), or to Joy's while she is
-   * the only way on (`yardWayMarkDoor`).
+   * Healed at Joy's counter with Oak waiting outside to walk them on, the way
+   * out is shown, with no words: the floor arrow on the Center's mat, pointing out.
+   * Joy's last line gave the LEFTOVERS and the room went quiet, with Oak out
+   * of sight on the step and nothing in it saying there was anywhere to be
+   * (the real-speed first-hour tester, 9 Dec 2026). It goes with the room.
+   */
+  private showTheWayOutToOak(): void {
+    const room = this.place.room?.room;
+    const mat = room?.mat;
+    if (!mat || oakWaitsOutside?.door !== room?.id || this.yardWayMark) {
+      return;
+    }
+    this.yardWayMark = new YardWayMark(this, mat, 'down', TILE_SIZE, this.still);
+  }
+
+  /**
+   * A save yet to go on a raid is shown the way up the hall's runner to the
+   * rail, with no words (`base/wayMark.ts`). The yard's way mark is
+   * `settleTheWayOn`'s.
    */
   private showTheWayToTheArena(): void {
     if (this.choosing || this.visit || !showsTheWayToTheArena(this.savedGame.raidProgress)) {
       return;
     }
-    const room = this.place.room?.room;
     if (this.arena) {
-      // Up the runner only the first time: from the second raid on the rail has its own words (`RAIL_HINT`).
-      if (!isFirstRaid(this.savedGame.raidProgress)) {
+      // Up the runner the first time, and the second as Oak leads them back to
+      // it: from then on the rail has its own words (`RAIL_HINT`).
+      if (!isFirstRaid(this.savedGame.raidProgress) && !this.ledToTheRail) {
         return;
       }
-      const rail = ARENA_RIM.filter((tile) => tile.x === ARENA_MAT.x).reduce((a, b) => (a.y > b.y ? a : b));
-      this.runnerWayMarks = new RunnerWayMarks(this, rail.y * TILE_SIZE + TILE_SIZE / 2, this.still);
-    } else if (!room) {
-      // Or Joy's door, while nobody at base can fight and her Center is open (`yardWayMarkDoor`).
-      const progress = this.savedGame.raidProgress;
-      const away = awayOnRaid(this.savedGame);
-      const home = this.savedGame.stash.listPokemon().filter((stored) => !away.has(stored.id));
-      const nobodyCanFight = home.length > 0 && home.every((stored) => stored.pokemon.isFainted);
-      const goesTo = yardWayMarkDoor(nobodyCanFight, hasLifted('center', cloudBanksLifted(progress)));
-      const door = BASE_DOORS.find((each) => each.screen === goesTo)?.tiles[0];
-      if (door) {
-        // Clear of every sign and board the harbour stands: pointing west along the beach it hid THE DIG's (playtest 51, finding 12).
-        const signs = HARBOUR_LANDMARKS.filter((landmark) => !landmark.floats).map((landmark) => {
-          const rect = propsRect(landmark.props);
-          return { left: rect.x, top: rect.y, width: rect.width, height: rect.height };
-        });
-        this.yardWayMark = new YardWayMark(this, { x: door.x * TILE_SIZE + TILE_SIZE / 2, y: door.y * TILE_SIZE }, this.still, signs);
-      }
+      this.runnerWayMarks = new RunnerWayMarks(this, RUNNER_AT_THE_RAIL.y * TILE_SIZE + TILE_SIZE / 2, this.still);
     }
   }
 
+  /**
+   * Where the yard's way mark stands while the player is free - nobody leading
+   * them, nothing being said - and the way to face there: before the keeper at
+   * the shore while they have a word to say (`keeperHasAWord`), so whoever has
+   * the next mission is the next thing shown; else, for a newcomer, THE RAID
+   * ARENA's door (`showsTheWayToTheArena`), or Joy's while she is the only way
+   * on (`yardWayMarkDoor`). Null for nothing to show, and anywhere but the yard.
+   */
+  private theWayOnWhenFree(): { readonly spot: GridPosition; readonly face: Direction } | null {
+    if (this.place.room || this.arena || this.choosing || this.visit) {
+      return null;
+    }
+    const keeper = this.shoreKeeper;
+    if (keeper?.sprite.visible) {
+      const { errand } = keeper.mission;
+      if (keeperHasAWord(this.missionTold(keeper.mission), this.favourHere(errand.giver)?.kind === 'thanks')) {
+        const before = beforeTheKeeper(keeper.mission, (tile) => !this.isBlocked(tile) && !this.underCloud(tile) && doorAt(tile) === undefined);
+        if (before) {
+          return { spot: before.tile, face: before.face };
+        }
+      }
+    }
+    const progress = this.savedGame.raidProgress;
+    if (!showsTheWayToTheArena(progress)) {
+      return null;
+    }
+    const away = awayOnRaid(this.savedGame);
+    const home = this.savedGame.stash.listPokemon().filter((stored) => !away.has(stored.id));
+    const nobodyCanFight = home.length > 0 && home.every((stored) => stored.pokemon.isFainted);
+    const goesTo = yardWayMarkDoor(nobodyCanFight, hasLifted('center', cloudBanksLifted(progress)));
+    const tiles = BASE_DOORS.find((each) => each.screen === goesTo)?.tiles ?? [];
+    const door = tiles[Math.floor((tiles.length - 1) / 2)];
+    return door ? { spot: doorstep(door), face: 'up' } : null;
+  }
+
+  /**
+   * The player free in the yard, the way mark is put where `theWayOnWhenFree`
+   * says, a few times a second: a keeper told or a thing handed over moves it
+   * on, to the next keeper or to THE RAID ARENA's door. While somebody leads
+   * them it is left where the walk put it.
+   */
+  private settleTheWayOn(deltaMs: number): void {
+    this.wayOnCheckMs += deltaMs;
+    if (this.wayOnCheckMs < WAY_ON_CHECK_MS) {
+      return;
+    }
+    this.wayOnCheckMs = 0;
+    const led =
+      this.escort !== null || this.toJoysDoor !== null || this.sentIn || this.oakAtTheHouseDoor !== null || this.oakGoesToHisShore || (this.cloud?.frozen ?? false);
+    if (led || this.place.room || this.arena) {
+      return;
+    }
+    const way = this.theWayOnWhenFree();
+    const mark = this.yardWayMark;
+    if (mark && way && sameTile(mark.spot, way.spot) && mark.face === way.face) {
+      return;
+    }
+    mark?.destroy();
+    this.yardWayMark = way ? new YardWayMark(this, way.spot, way.face, TILE_SIZE, this.still, harbourSigns()) : null;
+  }
+
+  /**
+   * The floor arrow on one tile, pointing the way to face there, in place of
+   * wherever it pointed: before the keeper Oak walks the player to, before
+   * Joy's door as she leads them in and before her counter once they are in
+   * (`keeperLeadsYouIn`, `joyTakesHerBag`).
+   */
+  private showTheWayTo(tile: GridPosition, face: Direction): void {
+    this.yardWayMark?.destroy();
+    this.yardWayMark = new YardWayMark(this, tile, face, TILE_SIZE, this.still, this.place.room ? [] : harbourSigns());
+  }
+
+  /** A rect on the screen, in the world's pixels under it. */
+  private onTheWorld(rect: ScreenRect): ScreenRect {
+    const world = this.screenOnWorld({ x: rect.left, y: rect.top, width: rect.width, height: rect.height });
+    return { left: world.x, top: world.y, width: world.width, height: world.height };
+  }
+
   private tendTheWayMarks(deltaMs: number): void {
+    this.settleTheWayOn(deltaMs);
     if (!this.yardWayMark && !this.runnerWayMarks) {
       return;
     }
     this.wayMarkMs += deltaMs;
     const reading = this.dialogBox.visible || this.boxQuestion !== null || this.leaving;
-    // While Oak or Joy lead the player somewhere, the chevron does not point another way.
-    const led = this.escort !== null || this.toJoysDoor !== null || this.sentIn || (this.cloud?.frozen ?? false);
-    // Clear of every caption on show, as the raid's is (`WorldScene.settleWayMark`).
-    const captions = this.yardWayMark ? [...this.worldLabels, ...(this.inspectLabel ? [this.inspectLabel] : [])].flatMap((label) => label.shown() ?? []) : [];
-    this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading || led, captions);
+    // While Oak or Joy lead the player somewhere, the way mark does not point
+    // another way - and walking there with Oak, it points where they are going.
+    const led = (this.escort !== null && !this.walkingWithOak()) || this.toJoysDoor !== null || this.sentIn || (this.cloud?.frozen ?? false);
+    // The edge arrow clear of every caption on show, as the raid's is
+    // (`WorldScene.settleWayMark`), and of the hint's plate: at the foot of the
+    // screen on Oak's short walk the chevron stood on the R of [ESC] YOUR OWN WAY.
+    const plate = this.hintPlate && this.hintText.visible ? [this.onTheWorld(this.hintPlate)] : [];
+    const captions = this.yardWayMark ? [...this.worldLabels, ...(this.inspectLabel ? [this.inspectLabel] : [])].flatMap((label) => label.shown() ?? []).concat(plate) : [];
+    this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading || led, captions, () => this.theWalkToTheWayMark());
     this.runnerWayMarks?.frame(
       this.wayMarkMs,
       this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2,
       reading || this.arenaPanel !== null || this.telescope !== null || this.currentTile.x !== ARENA_MAT.x,
     );
+  }
+
+  /**
+   * The walk from where the player stands to the way mark's spot, over the
+   * ground as it is now and through no door: where it leaves the screen is
+   * where the edge arrow stands (`whereTheWalkLeaves`). Searched once a tile,
+   * and again when the ground is rebuilt - a bank of cloud lifting opens a
+   * way. Null with no way, and the arrow points at the spot as it did.
+   */
+  private theWalkToTheWayMark(): readonly GridPosition[] | null {
+    const mark = this.yardWayMark;
+    if (!mark) {
+      return null;
+    }
+    const from = this.currentTile;
+    const kept = this.wayMarkWalk;
+    if (kept && kept.ground === this.collision && sameTile(kept.from, from) && sameTile(kept.to, mark.spot)) {
+      return kept.walk;
+    }
+    const inTheYard = !this.place.room;
+    const walk = straightestPath(
+      from,
+      this.facing,
+      mark.spot,
+      (tile) => (this.collision[tile.y]?.[tile.x] ?? true) || (inTheYard && doorAt(tile) !== undefined),
+      WAY_MARK_WALK_LIMIT,
+    );
+    this.wayMarkWalk = { ground: this.collision, from: { ...from }, to: { ...mark.spot }, walk };
+    return walk;
   }
 
   /** The name screen kept every key to itself, so a key this scene saw go down before it opened never came back up here. */
@@ -9938,10 +11769,22 @@ export class BaseScene extends Phaser.Scene {
    * Home from a raid, somebody now knows what the stands are for: the name a new
    * game was not stopped for is asked here, once the hall has finished with
    * them (`hub/firstRaid.ts`). LATER is an answer for this raid only, and the
-   * next one home asks again, until there is a name.
+   * next one home asks again, until there is a name. The hall has finished only
+   * once BLUE has read the replay and gone back over the fence: his climb out
+   * and his look down at the pit say nothing, and in that quiet YOUR NAME? came
+   * up over him, so "MILLBROOK. Predictable." answered the name screen (the
+   * first-hour real-speed pass, 9 Dec 2026).
    */
   private askTheNameOnceHome(): void {
-    if (!this.nameDue || this.homecomingHeld || this.crowdLookMs > 0 || this.dialogBox.visible || this.namePrompt || this.arenaPanel) {
+    if (
+      !this.nameDue ||
+      this.homecomingHeld ||
+      this.crowdLookMs > 0 ||
+      this.dialogBox.visible ||
+      this.rivalAtTheRail ||
+      this.namePrompt ||
+      this.arenaPanel
+    ) {
       return;
     }
     this.nameDue = false;
@@ -10331,6 +12174,10 @@ export class BaseScene extends Phaser.Scene {
     if (room.screen === 'arena') {
       hallDoorsOpen = false;
     }
+    // One whole visit with the house's key drawn is its showing (`firstLookRoundTheHouse`).
+    if (this.houseKeys() !== '') {
+      this.learnKey('decorate');
+    }
     this.goTo({ savedGame: this.savedGame, from: room.id, throughDoor: true }, 'interiorLeave');
   }
 
@@ -10429,9 +12276,19 @@ export class BaseScene extends Phaser.Scene {
         greet(() => this.oakAsksAfterThePokedex(about));
         return;
       case 'stash':
+        // Followed in with her bag: she takes it, wherever in the room she is spoken to from.
+        if (this.joysBagWaits) {
+          this.joyTakesItHere();
+          return;
+        }
         greet(() => this.joyOffers(about));
         return;
       case 'workshop':
+        // Followed in with his crate home: he shows them, wherever in the room he is spoken to from.
+        if (this.brocksShowWaits) {
+          this.brockShows();
+          return;
+        }
         // His screen opens on the next thing he would build (`hub/workshopTalk.ts`).
         greet(() => {
           const { stash, raidProgress } = this.freshGame();
@@ -10658,16 +12515,17 @@ export class BaseScene extends Phaser.Scene {
     void audioManager.loadCries([species.dexId]);
     audioManager.play('itemObtained');
     audioManager.play('cry', { species: species.dexId });
-    this.hearFirstWords('lab');
-    // At the rail already, with the pit in front of them: Oak's words, and
-    // over they go - after BLUE, who takes the starter that beats it and goes
-    // first (the first-hour plan's NEW GAME).
-    // And the square's want, Joy's, in hand from here (`base/bankMissions.ts`):
-    // a new game goes over the rail before it ever walks out to her.
-    const [raid, ...over] = FIRST_WORDS.lab.lines;
-    this.say([receivedLine(houseName(), species)], about, () =>
-      this.rivalTakesHisBall(rivalStarterFor(starter), () => this.say(namedLines(FIRST_WORDS.lab, [raid, firstMissionLine(), ...over]), about)),
-    );
+    // At the rail already, with the pit in front of them, and over they go -
+    // after BLUE, who takes the starter that beats it and goes first (the
+    // first-hour plan's NEW GAME). Oak says nothing more here: his "Our
+    // town's under cloud" is said out at THE RAID ARENA's door after the first
+    // raid, with the town's cloud all round them (`oakSaysWhereTo`). The
+    // square's want, Joy's, is in hand from here (`base/bankMissions.ts`) but
+    // not said: she gives it herself, ringing in on Oak's wireless after the
+    // first catch, with why she wants it (`world/firstCatch.ts`,
+    // `firstCatchCallsTheKeeperLines`). Said here, it was a nurse nobody had
+    // met wanting a bag for no reason (the captain, 8 Dec 2026).
+    this.say([receivedLine(houseName(), species)], about, () => this.rivalTakesHisBall(rivalStarterFor(starter), () => undefined));
   }
 
   /**
@@ -12047,7 +13905,10 @@ export class BaseScene extends Phaser.Scene {
    * A thought bubble stands over its thinker's head, which is where the player
    * stands to talk to somebody facing up: there it went over the player's own
    * head and their marker (the veteran hunt, 2 Dec 2026). It fades while the
-   * player is under it, every frame, as the player walks up to it.
+   * player is under it, every frame, as the player walks up to it - and while
+   * the floor arrow is, so the spot to stand on shows: before the DOCK WORKER
+   * and the ATTENDANT, faced from the tile above them, the arrow was wholly
+   * under their bubble (the missions 8-14 phone run, 10 Dec 2026).
    */
   private clearThoughtsOffThePlayer(): void {
     const player = this.player as Phaser.GameObjects.Sprite | undefined;
@@ -12055,8 +13916,11 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     const body = player.getBounds();
+    const spot = this.yardWayMark?.spot;
+    const arrow = spot ? new Phaser.Geom.Rectangle(spot.x * TILE_SIZE, spot.y * TILE_SIZE, TILE_SIZE, TILE_SIZE) : null;
     for (const thought of [...this.thoughts.values(), ...(this.shoreKeeper ? [this.shoreKeeper.bubble] : [])]) {
-      const over = Phaser.Geom.Intersects.RectangleToRectangle(new Phaser.Geom.Rectangle(thought.x, thought.y, THOUGHT_WIDTH, THOUGHT_HEIGHT), body);
+      const bubble = new Phaser.Geom.Rectangle(thought.x, thought.y, THOUGHT_WIDTH, THOUGHT_HEIGHT);
+      const over = Phaser.Geom.Intersects.RectangleToRectangle(bubble, body) || (arrow !== null && Phaser.Geom.Intersects.RectangleToRectangle(bubble, arrow));
       thought.setAlpha(over ? 0 : 1);
     }
   }
@@ -12067,8 +13931,9 @@ export class BaseScene extends Phaser.Scene {
    * place, so a picture reaching over a shut bank - a Pokémon wider than its
    * tile, a head over the row behind - lost a slice to it (`cutByCloud`). Such a
    * figure is drawn over the cloud for the frame, whole, in its row's order; the
-   * row is the one its depth was given (`atRow`). Put back first, so a figure
-   * its owner did not move this frame is asked again where it stands.
+   * row is the one its depth was given (`atRow`), and whoever stands in front of
+   * it and over its picture goes with it (`figuresOverTheCloud`). Put back first,
+   * so a figure its owner did not move this frame is asked again where it stands.
    */
   private keepFiguresWholeAtTheCloud(): void {
     for (const [figure, depths] of this.wholeAtTheCloud) {
@@ -12078,17 +13943,23 @@ export class BaseScene extends Phaser.Scene {
     if (this.place.room || this.cloudOpen >= CLOUD_BANK_COUNT || this.cloud?.busy) {
       return;
     }
+    const figures: (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] = [];
+    const pictures: FigureAtTheCloud[] = [];
     for (const object of this.children.list) {
       if (!(object instanceof Phaser.GameObjects.Sprite || object instanceof Phaser.GameObjects.Image)) continue;
       if (!object.visible || object.alpha === 0 || !(object.depth >= FIGURE_BAND && object.depth < CANOPY_BAND)) continue;
-      const picture = {
+      figures.push(object);
+      pictures.push({
         left: object.x - object.displayOriginX * Math.abs(object.scaleX),
         top: object.y - object.displayOriginY * Math.abs(object.scaleY),
         width: object.displayWidth,
         height: object.displayHeight,
         row: Math.round((object.depth - FIGURE_BAND) * 1000),
-      };
-      if (!cutByCloud(picture, this.cloudOpen, TILE_SIZE)) continue;
+        depth: object.depth,
+      });
+    }
+    for (const index of figuresOverTheCloud(pictures, this.cloudOpen, TILE_SIZE)) {
+      const object = figures[index];
       const lifted = HARBOUR_CLOUD_DEPTH + FIGURES_OVER_THE_CLOUD + (object.depth - FIGURE_BAND) / 100;
       this.wholeAtTheCloud.set(object, { was: object.depth, lifted });
       object.setDepth(lifted);
@@ -12123,6 +13994,17 @@ export class BaseScene extends Phaser.Scene {
 
   /** The keeper's screen, which is what the room is the way to. */
   /** Writes down that these first words have been said, in storage and in this scene's copy of the game. */
+  /** Writes down that the rail has asked about a Pokemon, in storage and in this scene's copy (`hub/benchOffer.ts`). */
+  private noteBenchAsked(pokemonId: string): void {
+    this.saveManager.noteBenchAsked(pokemonId);
+    const { raidProgress } = this.savedGame;
+    const known = raidProgress.benchKnown ?? this.savedGame.stash.listPokemon().map(({ id }) => id);
+    this.savedGame = {
+      ...this.savedGame,
+      raidProgress: { ...raidProgress, benchKnown: known.includes(pokemonId) ? known : [...known, pokemonId] },
+    };
+  }
+
   private hearFirstWords(id: FirstWordsId): void {
     this.saveManager.hearFirstWords(id);
     const { raidProgress } = this.savedGame;
@@ -12205,12 +14087,6 @@ const risenRect = (tiles: readonly GridPosition[], rise: number): Rect => ({ ...
 /** How many steps off a station still names itself. */
 const STATION_NAMED_WITHIN = 3;
 
-/** The stretch of rim straight in from the door, for a raid come home that this page did not see leave. */
-function rimAboveTheDoor(): GridPosition {
-  const straightUp = ARENA_RIM.filter((tile) => tile.x === ARENA_MAT.x);
-  return straightUp.reduce((nearest, tile) => (tile.y > nearest.y ? tile : nearest), straightUp[0]);
-}
-
 /** Whether a point of the hall is inside the fence. */
 function insideThePit(x: number, y: number): boolean {
   return acrossOval(PIT_RIM, x, y) < 1;
@@ -12218,10 +14094,19 @@ function insideThePit(x: number, y: number): boolean {
 
 /** Offered on the controls bar while somebody has more to say (`showTalkHint`). */
 const TALK_SKIP_HINT = '[ESC] SKIP';
+/** Drawn while a watched beat can be cut short (`showBeatSkip`); any key does it, and ESC is the one named. */
+export const BEAT_SKIP_HINT = '[ESC] SKIP';
 /** On Oak's short walk, from the third mission on (`goYourOwnWay`). */
 const OWN_WAY_HINT = '[ESC] YOUR OWN WAY';
+
+/** The longest walk to a way mark that is searched for, in tiles: the harbour corner to corner, and round the bay. */
+const WAY_MARK_WALK_LIMIT = 400;
+/** How often the free way mark is worked out again (`settleTheWayOn`): soon enough to follow a word said, seldom enough to cost nothing. */
+const WAY_ON_CHECK_MS = 200;
 /** What SPACE does at THE RAID ARENA's rail, from every stretch of it. */
 export const RAIL_HINT = '[SPACE] LOOK DOWN';
+/** How many jumps the rail's SPACE is drawn on the screen for, the second one included. */
+export const RAIL_HINT_DRAWN_THROUGH_RAIDS = 2;
 
 /** How far a ball on the rail rises off its ledge while it is looked at, in pixels: clear of the marker over the head of whoever faces it from below. */
 export const RAIL_BALL_LIFT = 10;
@@ -12283,15 +14168,6 @@ const PEN_STEP_SPREAD_MS = 2400;
 const SLEEP_FADE_MS = 450;
 const SLEEP_DARK_MS = 600;
 
-/** The rooms a click walks about in, besides the hall (`listenForPointerInRoom`). */
-const ROOMS_ANSWERING_A_POINTER: ReadonlySet<string> = new Set([
-  'oaks-lab',
-  'pokemon-centre',
-  'brocks-workshop',
-  'bills-cottage',
-  'boutique',
-]);
-
 /**
  * A thought bubble, as FireRed's people wonder: a cream box with a dark rim,
  * corners cut, and two small rounds trailing down to the head it rises from.
@@ -12305,9 +14181,6 @@ const RIVAL_READS_MS = 700;
 const ESCORT_SET_OFF_MS = 450;
 /** The key turning in THE BOLTHOLE's door and the door going up, before Oak speaks. */
 const KEY_TURN_MS = 900;
-/** The screen giving under a mission's ribbon as it lands: short, and two pixels. */
-const MISSION_STAMP_SHAKE_MS = 140;
-const MISSION_STAMP_SHAKE_PX = 2;
 
 /** One of the harbour's own people, by the giver an errand names (`harbourGiver`). */
 function harbourPersonOf(giver: ErrandGiver): HarbourFigure | undefined {
@@ -12321,12 +14194,19 @@ const ESCORT_HEAL_MS = 1_300;
 const ESCORT_GREY_MS = 450;
 /** The square awake, a moment to see it before Joy goes home to it. */
 const ESCORT_AWAKE_MS = 900;
-/** Joy's lead on the way in to her Center: two of her steps before the player and Oak set off after her. */
-const JOY_LEADS_BY_MS = ESCORT_STEP_MS * 2;
+
+/** Every sign and board the harbour stands, which the way mark's edge arrow stands clear of: pointing west along the beach it hid THE DIG's (playtest 51, finding 12). */
+function harbourSigns(): ScreenRect[] {
+  return HARBOUR_LANDMARKS.filter((landmark) => !landmark.floats).map((landmark) => {
+    const rect = propsRect(landmark.props);
+    return { left: rect.x, top: rect.y, width: rect.width, height: rect.height };
+  });
+}
 
 /** Joy's door, met from below as every door in the harbour is: its middle tile. */
-function joysDoorway(): GridPosition | undefined {
-  const door = doorNamed(JOY_HOME);
+/** The middle tile of a door, which is where it is met from below. */
+function middleDoorway(id: string): GridPosition | undefined {
+  const door = doorNamed(id);
   return door?.tiles[Math.floor(door.tiles.length / 2)];
 }
 
@@ -12335,28 +14215,66 @@ function joysDoorway(): GridPosition | undefined {
 interface DoorEscort {
   /** A pause running down, and what comes after it. */
   pause: { leftMs: number; readonly then: () => void } | null;
-  /** Oak, or null when Joy leads the player in on their own (`joyLeadsYouIn`). */
+  /** Oak, beside them - or Joy, ahead of them, leading them in. */
   readonly oak: ScriptedWalker | null;
-  /** Joy, going in ahead of them with her bag: nobody steps where she is (`joyLeadsYouIn`). */
-  readonly ahead?: ScriptedWalker;
   /** The player's tiles still to step, beside Oak and then into the doorway. */
   readonly trail: GridPosition[];
   /** The door's tile the player steps up into. */
   readonly doorway: GridPosition;
-  /** Oak has said "In you go". */
+  /** Oak has said "In you go" - or nobody is to: following Joy in, the doorway is on the trail from the start. */
   sentIn: boolean;
+  /** Whether it is Oak walking them, who tells his tale of THE RAID ARENA as they go (`tellTheTale`): Joy leading them in does not. */
+  readonly tells: boolean;
+  /** Whether they have her bag for her, taken at her counter, and Oak waits outside (`oakWalksYouInWithHerBag`). */
+  readonly withHerBag?: boolean;
 }
 
 interface Escort {
   /** Oak's short walk, from the third mission on: BACK while walking goes the player's own way (`goYourOwnWay`). */
   readonly short?: boolean;
+  /** A game come back to: they turn to him where he stands to say his line, rather than keep their back to him (`oakIsAtTheirSide`). */
+  readonly meets?: boolean;
   phase: 'walking' | 'talking' | 'healing' | 'breath' | 'flash' | 'awake' | 'farewell' | 'show' | 'stamp';
   /** A pause running down, and what comes after it. */
   pause: { leftMs: number; readonly then: () => void } | null;
   /** Oak, or null when the player found Joy on their own. */
   readonly oak: ScriptedWalker | null;
-  /** The player's tiles still to step, in Oak's footsteps. */
-  readonly trail: GridPosition[];
+  /**
+   * Where the player is to stand, walked to behind Oak (`oakWalksThePlayer`),
+   * or on their own feet up to him where he waits, the floor arrow on it
+   * (`walkingWithOak`); null on a beat that is no walk.
+   */
+  readonly spot: GridPosition | null;
+  /** Beside the spot, where the partner is to stand in the line Oak makes before the keeper (`EscortPlan.beside`). */
+  readonly heel?: GridPosition;
+  /** On the spot, or speaking to whoever they were walking to: the walk is over once Oak is there too (`thereWithOak`). */
+  reached?: boolean;
+  /**
+   * Where the player stood as the walk became theirs (`setOffWithOak`): unset
+   * while Oak says his line, when the frame is not theirs yet.
+   */
+  from?: GridPosition;
+  /**
+   * With his place on the player's way in to the spot, Oak's way waits a step
+   * off it (`oakStandsAside`): this is his step into his place, taken once they
+   * are on the spot (`thereWithOak`).
+   */
+  stepIn?: readonly GridPosition[] | null;
+  /**
+   * Oak leading them (`oakStepsOutInFront`): his way on along their walk once
+   * he is out in front of them, where he is to stand at its end, and whether
+   * he is out in front yet. Null where he goes straight to his place, and
+   * unset until his way is worked out.
+   */
+  lead?: { readonly on: readonly GridPosition[]; readonly to: GridPosition; atTheFront: boolean } | null;
+  /** His way straight to where he stands, where he does not lead, until he sets off along it (`setOffWithOak`). */
+  oakWay?: readonly GridPosition[] | null;
+  /**
+   * The player's steps still to take to the spot, taken for them as Oak walks
+   * them there (`oakWalksThePlayer`). Unset where they walk to him themselves,
+   * to where he waits for them (`oakWaitsThere`).
+   */
+  trail?: GridPosition[];
   /** What happens when the walk is over: Joy, the POLICEMAN, the next keeper, or THE BOLTHOLE's door. */
   readonly arrive: () => void;
   readonly mission: BankMission;

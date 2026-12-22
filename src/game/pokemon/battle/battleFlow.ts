@@ -89,6 +89,9 @@ export function catchLessonOpening(enemyName: string): string[] {
  */
 export const CATCH_LESSON_SHARE = 2 / 3;
 
+/** Oak's line at that moment (`catchLessonMessage`). */
+export const CATCH_LESSON_LINE = 'OAK: BALL it now! It may break free.';
+
 /**
  * Said once in the first raid's catch, the first turn that leaves the wild one
  * at or under `CATCH_LESSON_SHARE` of its HP and still up: the moment a ball holds, and the one rule a
@@ -97,6 +100,14 @@ export const CATCH_LESSON_SHARE = 2 / 3;
  * who threw all three at a bird still at full HP was told "Throw a BALL now"
  * and put back on BALL, and every OK after said there were no POKé BALLS in
  * the pack (missions first-hour playtest, 6 Dec 2026).
+ *
+ * It promises nothing the dice do not give. It said "Weak enough! BALL it
+ * before it faints!", and at two thirds of its HP a Poke Ball holds a Lv 2
+ * Pidgey three times in five (`getCatchChance`, FireRed's own odds):
+ * a newcomer heard a promise, threw two that broke free and felt misled (the
+ * usability test, 12 Dec 2026). So it says the ball can fail, in the words
+ * FireRed's own line answers a failed throw with ("broke free!"), and the
+ * ball list's chance and the ball's wobbles show how close each one was.
  */
 export function catchLessonMessage(facts: {
   readonly enemyHp: number;
@@ -108,7 +119,7 @@ export function catchLessonMessage(facts: {
   if (!facts.fightGoesOn || !facts.ballInPack || facts.enemyHp <= 0 || facts.enemyHp > facts.enemyMaxHp * CATCH_LESSON_SHARE) {
     return null;
   }
-  return 'OAK: Weak enough! BALL it before it faints!';
+  return CATCH_LESSON_LINE;
 }
 
 /**

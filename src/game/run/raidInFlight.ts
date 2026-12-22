@@ -174,7 +174,7 @@ export function awayOnRaid(game: { readonly raidInFlight?: RaidInFlight | null }
 
 /** The line every screen at base says when it is asked to touch a Pokemon the raid has. */
 export function outOnRaidLine(name: string): string {
-  return `${name} is out on a raid in your other window. Finish it there first.`;
+  return `${name.toUpperCase()} is out on a raid in your other window. Finish it there first.`;
 }
 
 /** The line for supplies the raid packed. */

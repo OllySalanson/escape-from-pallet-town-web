@@ -154,6 +154,8 @@ function facingMaya() {
             this.text = value;
             return this;
           }),
+          // A question's lines are set by the box's own wrap (`ChoicePrompt`): one row a line here.
+          getWrappedText: (value: string) => value.split('\n'),
           setColor: vi.fn().mockReturnThis(),
           setPosition: vi.fn().mockReturnThis(),
         };

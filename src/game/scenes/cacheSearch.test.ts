@@ -207,6 +207,78 @@ describe('searching a cache in a raid', () => {
     expect(scene.tryActivatePoiAt(cache.position)).toBeNull();
   });
 
+  it('takes everything with the interact key even when an errand\'s thing is among it, and only then says the find', () => {
+    // SPACE ALL on MEOWTH'S HOARD took the BOLTHOLE KEY alone: Oak broke in
+    // about the bike and a second SPACE took the rest (usability test, 12 Dec 2026).
+    const { scene, press, controls, bag, cache } = searchingWithTheHunterNear();
+    const pieces = searchPieces(cache.reward);
+    const errandThing = cache.reward[0].itemId;
+    const found = ['You found the thing!', "OAK: The bike's coming to WESTWARD ROAD!"];
+    const interrupt = vi.fn();
+    Object.assign(scene as object, {
+      interrupt,
+      errandThingFound: (itemId: string) => (itemId === errandThing ? found : null),
+    });
+    scene.tryActivatePoiAt(cache.position);
+    frames(scene, searchDurationMs(pieces));
+
+    press(controls.interact[0]);
+
+    for (const { itemId, quantity } of cache.reward) {
+      expect(bag.count(itemId)).toBe(quantity);
+    }
+    expect(scene.search).toBeNull();
+    expect(interrupt).toHaveBeenCalledTimes(1);
+    expect(interrupt).toHaveBeenCalledWith(found);
+    expect(scene.tryActivatePoiAt(cache.position)).toBeNull();
+  });
+
+  it('pressed before the rest has come to light, holds the errand\'s find until the rest is in too', () => {
+    const { scene, press, controls, bag, cache } = searchingWithTheHunterNear();
+    const pieces = searchPieces(cache.reward);
+    const errandThing = cache.reward[0].itemId;
+    const found = ['You found the thing!'];
+    const interrupt = vi.fn();
+    Object.assign(scene as object, {
+      interrupt,
+      errandThingFound: (itemId: string) => (itemId === errandThing ? found : null),
+    });
+    scene.tryActivatePoiAt(cache.position);
+    press(controls.interact[0]);
+
+    // The errand's thing comes to light first and is taken; the box waits.
+    frames(scene, searchDurationMs(pieces.slice(0, 1)) + 50);
+    expect(bag.count(errandThing)).toBeGreaterThan(0);
+    expect(interrupt).not.toHaveBeenCalled();
+    expect(scene.search?.poi.id).toBe(cache.id);
+
+    frames(scene, searchDurationMs(pieces));
+    for (const { itemId, quantity } of cache.reward) {
+      expect(bag.count(itemId)).toBe(quantity);
+    }
+    expect(scene.search).toBeNull();
+    expect(interrupt).toHaveBeenCalledTimes(1);
+    expect(interrupt).toHaveBeenCalledWith(found);
+  });
+
+  it('takes only the row asked for when that row is an errand\'s thing', () => {
+    const { scene, press, controls, bag, cache } = searchingWithTheHunterNear();
+    const pieces = searchPieces(cache.reward);
+    const errandThing = cache.reward[0].itemId;
+    Object.assign(scene as object, {
+      errandThingFound: (itemId: string) => (itemId === errandThing ? ['You found the thing!'] : null),
+    });
+    scene.tryActivatePoiAt(cache.position);
+    frames(scene, searchDurationMs(pieces));
+
+    press(controls.phrases[0]);
+
+    expect(bag.count(errandThing)).toBe(cache.reward[0].quantity);
+    for (const { itemId } of cache.reward.slice(1)) {
+      expect(bag.count(itemId)).toBe(0);
+    }
+  });
+
   it('stays open under the arrow that walked the player onto it, and closes on the next press', () => {
     // The captain's trainer bags in Cerulean Gym: walked onto with the arrow
     // held, the search flashed up and closed on the next frame, and a bag once

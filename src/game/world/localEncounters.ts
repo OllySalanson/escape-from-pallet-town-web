@@ -96,8 +96,16 @@ export function wildAbove(
   const width = map.collision[0]?.length ?? 0;
   const byDay = districtEncounterTables(map.id, false);
   const byNight = districtEncounterTables(map.id, true);
-  const tops = (table: WildEncounterTable | undefined): number =>
-    Math.max(0, ...(table?.entries ?? []).map((entry) => entry.maxLevel));
+  // Each table's top level once, rather than a list made of it for every tile.
+  const topOf = new Map<WildEncounterTable | undefined, number>();
+  const tops = (table: WildEncounterTable | undefined): number => {
+    let top = topOf.get(table);
+    if (top === undefined) {
+      top = Math.max(0, ...(table?.entries ?? []).map((entry) => entry.maxLevel));
+      topOf.set(table, top);
+    }
+    return top;
+  };
   const mask = new Uint8Array(width * height);
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {

@@ -137,6 +137,29 @@ export function playArrival(root: HTMLElement, following: boolean): void {
   }
 }
 
+/** How far a refused piece shakes either way, in game pixels, and how long the shake takes. */
+const REFUSAL_SHAKE = 2;
+const REFUSAL_MS = 160;
+
+/**
+ * A piece the player tried to put down or turn where it will not go shakes
+ * once, side to side in whole steps, the denied sound with it: the answer is on
+ * the squares, as the red ghost is, never a line of words under them. Two lines
+ * were written for it once, and a redraw straight after wiped each before it
+ * was drawn, so on a phone a refusal was a sound and nothing that moved (the
+ * phone hunt, 9 Dec 2026). Reduced motion blinks it twice where it stands
+ * instead, so the refusal is never the sound alone. Played only when screens move.
+ */
+export function playRefusal(element: HTMLElement | null | undefined): void {
+  if (!element || typeof element.animate !== 'function' || !screensMove()) {
+    return;
+  }
+  const frames = prefersReducedMotion()
+    ? [1, 1.6, 1, 1.6, 1].map((bright) => ({ filter: `brightness(${bright})`, easing: 'steps(1, end)' }))
+    : [0, -1, 1, -1, 1, 0].map((side) => ({ transform: `translateX(${side * REFUSAL_SHAKE * unitOf(element)}px)`, easing: 'steps(1, end)' }));
+  element.animate(frames, { duration: REFUSAL_MS });
+}
+
 /**
  * A sheet slid up over what it covers - MAKE A MAP's tabs on a phone, each a
  * panel brought up over the map: it rises from the foot of the screen in

@@ -156,15 +156,18 @@ the typeface every battle line, HUD banner and field-guide heading is set in
   the old build's was 4. No attribution is required; the credit above is
   voluntary.
 
-### `battle/pokedollar.ttf` - the one glyph Orange Kid lacks
+### `battle/orange-kid-signs.ttf` - the three glyphs Orange Kid lacks
 
-Orange Kid has no Pokedollar sign (U+20BD), so this is a one-glyph TrueType face
-drawn here by `scripts/draw-pokedollar-glyph.mjs` and joined to the Orange Kid
-family for that character alone by `unicode-range` in `src/style.css`. The
-glyph is Orange Kid's own P, cell for cell on its grid, with the stem moved in a
-cell and two bars through it, and the vertical metrics are copied from Orange
-Kid's tables; the file is written by hand in the script, so it is byte-stable and
-has no other source. **Licence: CC0 1.0**, as the face it is drawn after is, and
+Orange Kid has no Pokedollar sign (U+20BD) and no female or male sign (U+2640,
+U+2642, in NIDORAN♀ and NIDORAN♂), so this is a three-glyph TrueType face drawn
+here by `scripts/draw-orange-kid-signs.mjs` and joined to the Orange Kid family
+for those characters alone by `unicode-range` in `src/style.css`. The Pokedollar
+is Orange Kid's own P, cell for cell on its grid, with the stem moved in a cell
+and two bars through it; the female and male signs are its O's ring on the same
+grid, with a cross under it and an arrow out of it. The vertical metrics are
+copied from Orange Kid's tables; the file is written by hand in the script, so
+it is byte-stable and has no other source. It was `battle/pokedollar.ttf`, the
+Pokedollar alone, until 9 Dec 2026. **Licence: CC0 1.0**, as the face it is drawn after is, and
 its name table says so.
 
 ### `src/game/ui/generated/orangeKidGlyphs.json` - the two faces above, cut to pixels
@@ -948,8 +951,23 @@ accepted knowingly.
   at a time, in FireRed's 15-bit colours and its conventions (one shading ramp,
   ordered dither, hard outlines, light from the top left). Nothing is taken from
   any other source; FireRed has no round room to cut one from.
-- **Licence.** This project's own work. What is in the pit (the steps, the cloud,
-  the vale from the air) and the flames are painted at run time and are no file.
+- **Licence.** This project's own work. The cloud and the vale from the air in
+  the pit, and the flames, are painted at run time and are no file; the pit's
+  steps and the stands are the next entry.
+
+### `arena-stands.png`, `arena-podium.png`, `arena-tier-0.png` to `arena-tier-3.png` - THE RAID ARENA's still pictures
+
+- **What they are.** The stands round THE RAID ARENA's hall (seats, arcade and
+  roof, with nobody in them), and the pit's podium and four rings of steps, each
+  a picture the size of what it covers, transparent round it.
+- **Who made them.** Painted for this game by `paintStands`
+  (`src/game/base/arenaStands.ts`), `paintPodium` and `paintTier`
+  (`src/game/base/arenaPit.ts`), a pixel at a time in the hall's own stone, and
+  written to these files by `scripts/draw-arena-still.mts`, so the hall loads
+  them rather than painting them as the player walks in. Nothing is taken from
+  any other source. `src/game/base/arenaStillArt.test.ts` holds each file to its
+  painter byte for byte.
+- **Licence.** This project's own work.
 
 ### `oak-wireless.png` - Professor Oak's wireless, the set a raid calls him on
 
@@ -966,12 +984,18 @@ accepted knowingly.
   lit key are painted at run time by the same painter and are no file; the pictures
   on its keys are the game's own icons and figures, which have their own entries.
 
-### `standing-stones.png` - the vale's strange stones
+### `standing-stones.png` - the vale's strange stones, and its small stumps
 
 - **What it is.** Two tiles by two: a tall standing stone with a cup-and-ring
   mark cut into its face and a shorter stone leaning on it, lichen on both. Every
   `strange-stone` a map file plants (The Cairn, The Little Stones, The Waystones,
-  Bridge End, The Shrine Glade).
+  Bridge End, The Shrine Glade). Beside them, one tile each, the two small stumps
+  every map file plants (`stump`, `dead-stump`): a cut face with growth rings (the
+  dead one grey and split) over a bark collar and roots, filling its tile. Added
+  13 Dec 2026 by the same script, in the same conventions, in place of the CC0
+  sheet's stubs (`Overworld.png`, still shipped for its other pieces), which were
+  a few pixels high, solid, and read as something in the grass (a usability
+  test, 12 Dec 2026).
 - **Who made it.** Drawn for this game by `scripts/draw-standing-stones.mts` on
   2 Dec 2026, a pixel at a time, in FireRed's conventions (one grey ramp, ordered
   dither, a hard one-pixel outline, light from the top left). Nothing is taken

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cycleChoice, foldRimCard, JUMP_IN_HELP, jumpInHelp, tallestFoot, rimArrowDirection, rimChoiceRow, rimHunterTile, rimLandingOrder, rimLandingToward, rimPackTile, rimSkyValue, rimTabStep } from './rimCard';
+import { cycleChoice, FINGERTIP_HALF_PX, foldRimCard, JUMP_IN_HELP, jumpInHelp, tallestFoot, rimArrowDirection, rimChoiceRow, rimHunterTile, rimLandingOrder, rimLandingToward, rimPackTile, rimPressStepsBack, rimSkyValue, rimTabStep } from './rimCard';
 
 const way = (id: string, x: number, y: number, mapId = 'vale') => ({ id, mapId, position: { x, y } });
 // Five lights as the vale's lie in the pit: two up top, one left, the middle, one down right.
@@ -61,6 +61,26 @@ describe('the card values', () => {
     expect(row.match(/<button/g)).toHaveLength(1);
     expect(row).toContain('is-fixed');
     expect(row).toContain('data-rim-row="sky"');
+  });
+
+  // The FOR row on a 360-wide phone: the row from 24 to 206, its left arrow 3 pixels wide at 59 to 62.
+  const arrow = { left: 59, right: 62 };
+
+  it('steps back on a finger anywhere left of a fingertip past the left arrow (the phone hunt, 9 Dec 2026)', () => {
+    const tap = (x: number) => rimPressStepsBack({ x, onBackArrow: false, finger: true }, arrow);
+    // The row's name, the arrow's own neighbourhood, and the value's first fingertip.
+    expect([30, 50, 58, 65, 82].map(tap)).toEqual([true, true, true, true, true]);
+    expect(tap(60.5 + FINGERTIP_HALF_PX + 1)).toBe(false);
+    // The value's middle and the right arrow go on, as they always did.
+    expect([120, 196].map(tap)).toEqual([false, false]);
+  });
+
+  it('keeps a pointer to the arrow itself, and a key to its own step', () => {
+    expect(rimPressStepsBack({ x: 70, onBackArrow: false, finger: false }, arrow)).toBe(false);
+    expect(rimPressStepsBack({ x: 60, onBackArrow: true, finger: false }, arrow)).toBe(true);
+    expect(rimPressStepsBack({ x: 0, onBackArrow: false, finger: false }, arrow)).toBe(false);
+    // A row drawn with no arrow (one choice) has nothing to go back to.
+    expect(rimPressStepsBack({ x: 30, onBackArrow: false, finger: true }, null)).toBe(false);
   });
 
   it("names the morning's twilight DAWN, as the raid's clock does, and the evening's DUSK", () => {

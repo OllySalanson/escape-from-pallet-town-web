@@ -8,7 +8,7 @@ import type { Rect } from './interiors';
 import { layOutAreas, type PlacedArea } from './areaLayout';
 import type { WorldMapId } from '../worldMap';
 import { liftsOf, type MapLift } from './lifts';
-import { applyGates } from './gates';
+import { applyGates, isGateOpen, type MapGate } from './gates';
 import { sailingOf, type MapSailing } from './sailing';
 import {
   buildingDoorAt,
@@ -23,8 +23,8 @@ import {
   type MapFileLink,
   type MapFileLinkEnd,
 } from './mapFile';
-import { MapSketch } from './mapGrid';
-import { buildMapLayers, type MapLayers, type TileLayer } from './tiles';
+import { MapSketch, type PlantedProp } from './mapGrid';
+import { buildMapLayers, landmarksStandOn, landmarkTiles, layLandmarks, type MapLayers, type TileLayer } from './tiles';
 import type { TileSource, TilesetCatalogue } from './tileset/catalogue';
 import {
   caveWays,
@@ -40,6 +40,7 @@ import {
   type InsidePropName,
 } from './tileset/insideTileset';
 import { PLAYER_MAP_TILESET } from './tileset/playerMapTileset';
+import { takePrebuiltComposition } from './prebuiltCompositions';
 import { MATERIAL_CHARS, type Material } from './tileset/materials';
 
 export { layOutAreas, type PlacedArea } from './areaLayout';
@@ -382,20 +383,31 @@ function paste(
   sketch: MapSketch<string>,
   at: Rect,
 ): void {
-  for (let y = 0; y < at.height; y += 1) {
-    for (let x = 0; x < at.width; x += 1) {
-      const tx = at.x + x;
-      const ty = at.y + y;
-      for (const name of LAYER_NAMES) {
-        into[name].tiles[ty][tx] = from[name].tiles[y][x];
-        into[name].tints[ty][tx] = from[name].tints[y][x];
-        into[name].flips[ty][tx] = from[name].flips[y][x];
+  // A grid at a time and a row at a time, each row looked up once: tile by
+  // tile, looking every grid's row up again for each, was the biggest part of
+  // composing the vale on a phone (the phone hunt, 9 Dec 2026).
+  const grids: [unknown[][], readonly unknown[][]][] = [
+    ...LAYER_NAMES.flatMap((name) =>
+      (['tiles', 'tints', 'flips'] as const).map((part): [unknown[][], readonly unknown[][]] => [into[name][part], from[name][part]]),
+    ),
+    [into.brimDepth, from.brimDepth],
+    [into.collision, from.collision],
+    [into.tallGrass, from.tallGrass],
+    [into.crowned, from.crowned],
+  ];
+  for (const [to, source] of grids) {
+    for (let y = 0; y < at.height; y += 1) {
+      const toRow = to[at.y + y];
+      const sourceRow = source[y];
+      for (let x = 0; x < at.width; x += 1) {
+        toRow[at.x + x] = sourceRow[x];
       }
-      into.brimDepth[ty][tx] = from.brimDepth[y][x];
-      into.collision[ty][tx] = from.collision[y][x];
-      into.tallGrass[ty][tx] = from.tallGrass[y][x];
-      into.crowned[ty][tx] = from.crowned[y][x];
-      terrain[ty][tx] = sketch.surfaceAt(x, y);
+    }
+  }
+  for (let y = 0; y < at.height; y += 1) {
+    const row = terrain[at.y + y];
+    for (let x = 0; x < at.width; x += 1) {
+      row[at.x + x] = sketch.surfaceAt(x, y);
     }
   }
 }
@@ -412,10 +424,149 @@ function joinedTileset(catalogues: readonly TilesetCatalogue[]): TilesetCatalogu
 }
 
 /**
+ * A door that only lays landmarks - a keeper's sandbags, the portal's, a Cut
+ * tree - on ground it leaves as it is, and ground that is no wood: open or
+ * shut, the map under it is the same map, and the landmarks are laid over it
+ * last, as `buildMapLayers` lays every landmark. Under a landmark the wood is
+ * drawn as cleared, which is part of the ground, so a door on wood is not one.
+ */
+function laysLandmarksOnly(door: MapGate): boolean {
+  return (
+    door.closed.material === door.open.material &&
+    PLAYER_MAP_TILESET.materials[door.open.material]?.lattice === undefined &&
+    [door.closed, door.open].every((state) => landmarksStandOn(state.props ?? [], PLAYER_MAP_TILESET, door.tiles))
+  );
+}
+
+/** Every value each layer holds on one tile. */
+export interface TileUnder {
+  readonly x: number;
+  readonly y: number;
+  readonly drawn: Readonly<Record<(typeof LAYER_NAMES)[number], readonly [tile: number, tint: number, flip: boolean]>>;
+  readonly brimDepth: number;
+  readonly collision: boolean;
+  readonly tallGrass: boolean;
+  readonly crowned: boolean;
+}
+
+function tileUnder(layers: MapLayers, { x, y }: GridPosition): TileUnder {
+  const drawn = Object.fromEntries(
+    LAYER_NAMES.map((name) => [name, [layers[name].tiles[y][x], layers[name].tints[y][x], layers[name].flips[y][x]] as const]),
+  ) as TileUnder['drawn'];
+  return {
+    x,
+    y,
+    drawn,
+    brimDepth: layers.brimDepth[y][x],
+    collision: layers.collision[y][x],
+    tallGrass: layers.tallGrass[y][x],
+    crowned: layers.crowned[y][x],
+  };
+}
+
+function putBack(layers: MapLayers, under: TileUnder): void {
+  const { x, y } = under;
+  for (const name of LAYER_NAMES) {
+    [layers[name].tiles[y][x], layers[name].tints[y][x], layers[name].flips[y][x]] = under.drawn[name];
+  }
+  layers.brimDepth[y][x] = under.brimDepth;
+  layers.collision[y][x] = under.collision;
+  layers.tallGrass[y][x] = under.tallGrass;
+  layers.crowned[y][x] = under.crowned;
+}
+
+/** Layers whose rows in `rows` are copies, and every other row the same row as before. */
+function rowsCopied(layers: MapLayers, rows: ReadonlySet<number>): MapLayers {
+  const copy = <T>(grid: T[][]): T[][] => grid.map((row, y) => (rows.has(y) ? [...row] : row));
+  const layer = (from: TileLayer): TileLayer => ({ tiles: copy(from.tiles), tints: copy(from.tints), flips: copy(from.flips) });
+  return {
+    ...layers,
+    ...Object.fromEntries(LAYER_NAMES.map((name) => [name, layer(layers[name])])),
+    brimDepth: copy(layers.brimDepth),
+    collision: copy(layers.collision),
+    tallGrass: copy(layers.tallGrass),
+    crowned: copy(layers.crowned),
+  };
+}
+
+/** The last grid a file was composed into, and what its doors that only lay landmarks stand over. */
+interface LastComposed {
+  readonly mapId: WorldMapId | undefined;
+  readonly doors: readonly MapGate[];
+  readonly opened: readonly string[];
+  readonly composed: ComposedMap;
+  /** Every tile a door that only lays landmarks may write to, as it was before any was laid. */
+  readonly under: readonly TileUnder[];
+}
+
+/**
+ * Each file's last grid, and only the last: a lazy map keeps one build
+ * (`getWorldMap`), and this is that build's grid, not a second copy of it.
+ */
+const lastComposed = new WeakMap<MapFile, LastComposed>();
+
+/**
+ * A grid composed elsewhere - by `valeWorker.ts`, while the title is up - and
+ * what lies under each door that only lays landmarks: everything of a
+ * `LastComposed` that is costly to make. Its tileset and its doors are the
+ * page's own (`seeded`, `composedTileset`), so nothing in a map built on it
+ * is a copy of what every other build of that map shares.
+ */
+export interface CompositionSeed {
+  readonly composed: Omit<ComposedMap, 'tileset'>;
+  readonly under: readonly TileUnder[];
+}
+
+/** The file composed for `opened` as `composeMapFile` composes it from nothing, to be handed over. */
+export function compositionSeed(file: MapFile, opened: readonly string[], mapId: WorldMapId): CompositionSeed {
+  return seedOf(composedWhole(file, opened, mapId, true));
+}
+
+/**
+ * `compositionSeed`, with the grid also kept as the file's last, as
+ * `composeMapFile` keeps one: the worker deals the board on it next, and
+ * composing the vale again for that was a second second of its time.
+ */
+export function compositionSeedKept(file: MapFile, opened: readonly string[], mapId: WorldMapId): CompositionSeed {
+  const whole = composedWhole(file, opened, mapId, true);
+  lastComposed.set(file, whole);
+  return seedOf(whole);
+}
+
+function seedOf({ composed, under }: LastComposed): CompositionSeed {
+  // Everything but the tileset, which is the page's own; in the same order of keys.
+  const plain = Object.fromEntries(Object.entries(composed).filter(([key]) => key !== 'tileset')) as Omit<ComposedMap, 'tileset'>;
+  return { composed: plain, under };
+}
+
+/**
+ * Whether a grid composed for one set of doors serves another: every door
+ * either only lays landmarks, which are laid again over the grid, or stands
+ * the same in both.
+ */
+export function composesAlike(file: MapFile, mapId: WorldMapId, one: readonly string[], other: readonly string[]): boolean {
+  return layDoorsOver(fileDoorGates(file, mapId), one, other);
+}
+
+function layDoorsOver(doors: readonly MapGate[], composedWith: readonly string[], opened: readonly string[]): boolean {
+  return doors.every((door) => laysLandmarksOnly(door) || isGateOpen(door, composedWith) === isGateOpen(door, opened));
+}
+
+/**
  * The file as the one grid it is played on, with the doors named in `opened`
  * open (`gateKey`) and every other Cut tree and Surf water shut. Assumes
  * `readMapFile` accepted it: an end in an area the file does not have is a bug
  * in the caller.
+ *
+ * Where the last grid this file was composed into differs from the one asked
+ * for only by doors that lay landmarks (`laysLandmarksOnly`), it is that grid
+ * with those doors laid again: what was under them put back, and each door's
+ * landmarks for this state laid over. A grid composed whole took Greystone
+ * Vale three and a half seconds on a phone at a quarter of a laptop's speed,
+ * and the hall, the board and the raid each ask for it with different doors -
+ * the raid's with the portal's sandbags across every place still under the
+ * cloud (the phone hunt, 9 Dec 2026). Rows no door writes to are the last
+ * grid's own: a built map is never written to after it is built.
  */
 export function composeMapFile(
   file: MapFile,
@@ -423,11 +574,118 @@ export function composeMapFile(
   // The map's id, when it is not a player's `player-` one: its doors' gate ids carry it.
   mapId?: WorldMapId,
 ): ComposedMap {
+  const own = lastComposed.get(file);
+  const last =
+    own !== undefined && own.mapId === mapId && layDoorsOver(own.doors, own.opened, opened) ? own : seeded(file, opened, mapId);
+  if (last !== undefined) {
+    const composed = doorsLaidAgain(last, opened);
+    lastComposed.set(file, { ...last, opened, composed });
+    return composed;
+  }
+  const whole = composedWhole(file, opened, mapId, true);
+  lastComposed.set(file, whole);
+  return whole.composed;
+}
+
+/**
+ * A grid this file was composed into before the page asked (`prebuiltCompositions.ts`),
+ * with this page's own doors and tileset, if one serves these doors.
+ */
+function seeded(file: MapFile, opened: readonly string[], mapId: WorldMapId | undefined): LastComposed | undefined {
+  if (mapId === undefined) {
+    return undefined;
+  }
+  // Its doors are read only if there is a grid to ask them of.
+  let doors: readonly MapGate[] | undefined;
+  const doorsOf = (): readonly MapGate[] => (doors ??= fileDoorGates(file, mapId));
+  const taken = takePrebuiltComposition(mapId, (composedWith) => layDoorsOver(doorsOf(), composedWith, opened));
+  return taken && {
+    mapId,
+    doors: doorsOf(),
+    opened: taken.opened,
+    composed: { ...taken.seed.composed, tileset: composedTileset(file) },
+    under: taken.seed.under,
+  };
+}
+
+/**
+ * The tileset a file's grid is drawn from, joined as `composeOutdoorsAndAreas`
+ * joins it - the outdoors' sheets and each place's - out of the page's own
+ * catalogues.
+ */
+function composedTileset(file: MapFile): TilesetCatalogue {
+  const areas = file.areas ?? [];
+  const links = (file.links ?? []).filter((link) => !isSailing(link));
+  return areas.length === 0 && links.length === 0
+    ? PLAYER_MAP_TILESET
+    : joinedTileset([PLAYER_MAP_TILESET, ...areas.map(areaTileset)]);
+}
+
+/**
+ * The file composed whole, every door drawn into its sketch before the
+ * layers are built: what `composeMapFile` is held to (`composedDoors.test.ts`).
+ */
+export function composeMapFileWhole(file: MapFile, opened: readonly string[] = [], mapId?: WorldMapId): ComposedMap {
+  return composedWhole(file, opened, mapId, false).composed;
+}
+
+/**
+ * Composed from nothing. With `landmarksLast`, the doors that only lay
+ * landmarks are left out of the sketch and laid over its layers once they are
+ * built, which is the same picture, with what is under each kept for the next.
+ */
+function composedWhole(file: MapFile, opened: readonly string[], mapId: WorldMapId | undefined, landmarksLast: boolean): LastComposed {
   // A field-move door stands outdoors, which is laid out at the origin, so its
   // tiles are the grid's own.
   const doors = mapId === undefined ? fileDoorGates(file) : fileDoorGates(file, mapId);
-  const outdoors = applyGates(sketchMapFile(file), doors, opened);
+  const landmarkDoors = landmarksLast ? doors.filter(laysLandmarksOnly) : [];
+  const outdoors = applyGates(
+    sketchMapFile(file),
+    doors.filter((door) => !landmarkDoors.includes(door)),
+    opened,
+  );
+  // Their ground, which is the same open or shut, and their landmarks laid over the layers below.
+  for (const door of landmarkDoors) {
+    for (const tile of door.tiles) {
+      outdoors.raw(tile.x, tile.y, MATERIAL_CHARS[door.open.material]);
+    }
+  }
   const outdoorLayers = buildMapLayers(outdoors, PLAYER_MAP_TILESET);
+  const under = landmarkDoors
+    .flatMap((door) => [door.open, door.closed].flatMap((state) => landmarkTiles(state.props ?? [], PLAYER_MAP_TILESET)))
+    .map((tile) => tileUnder(outdoorLayers, tile));
+  layLandmarks(landmarksFor(landmarkDoors, opened), PLAYER_MAP_TILESET, outdoorLayers);
+  return { mapId, doors, opened, composed: composeOutdoorsAndAreas(file, outdoors, outdoorLayers), under };
+}
+
+/** Each door's landmarks as it stands for these opened doors, in the order the doors are listed. */
+function landmarksFor(doors: readonly MapGate[], opened: readonly string[]): PlantedProp[] {
+  return doors.flatMap((door) => (isGateOpen(door, opened) ? door.open : door.closed).props ?? []);
+}
+
+/**
+ * The last grid with its landmark doors laid again for `opened`: everything
+ * under them put back, then each door's landmarks laid, then every doorway
+ * made solid again, as composing makes it after the layers are laid.
+ */
+function doorsLaidAgain(last: LastComposed, opened: readonly string[]): ComposedMap {
+  const landmarkDoors = last.doors.filter(laysLandmarksOnly);
+  const layers = rowsCopied(last.composed.layers, new Set(last.under.map((tile) => tile.y)));
+  for (const tile of last.under) {
+    putBack(layers, tile);
+  }
+  layLandmarks(landmarksFor(landmarkDoors, opened), PLAYER_MAP_TILESET, layers);
+  const touched = new Set(last.under.map((tile) => `${tile.x},${tile.y}`));
+  for (const { doorway } of last.composed.doorways) {
+    if (touched.has(`${doorway.x},${doorway.y}`)) {
+      layers.collision[doorway.y][doorway.x] = true;
+    }
+  }
+  return { ...last.composed, layers };
+}
+
+/** The outdoors drawn and its layers, and the file's areas beside it, as one grid. */
+function composeOutdoorsAndAreas(file: MapFile, outdoors: MapSketch<string>, outdoorLayers: MapLayers): ComposedMap {
   const areas = file.areas ?? [];
   // A boat is a link that is sailed rather than gone through: it is laid out
   // as nothing on the grid and handed over beside it, outdoors being the origin.
@@ -627,11 +885,80 @@ export function placedAreaAt(
   areas: readonly PlacedArea[],
   tile: GridPosition,
 ): PlacedArea | undefined {
-  return areas.find(
-    ({ rect }) =>
-      tile.x >= rect.x &&
-      tile.y >= rect.y &&
-      tile.x < rect.x + rect.width &&
-      tile.y < rect.y + rect.height,
-  );
+  const grid = placeGridOf(areas);
+  if (grid === null) {
+    return areas.find(
+      ({ rect }) =>
+        tile.x >= rect.x &&
+        tile.y >= rect.y &&
+        tile.x < rect.x + rect.width &&
+        tile.y < rect.y + rect.height,
+    );
+  }
+  // Every rect is whole tiles, so a tile is in one exactly when the whole tile it is on is.
+  const x = Math.floor(tile.x) - grid.left;
+  const y = Math.floor(tile.y) - grid.top;
+  if (!(x >= 0 && y >= 0 && x < grid.width && y < grid.height)) {
+    return undefined;
+  }
+  const index = grid.cells[y * grid.width + x];
+  return index === 0 ? undefined : areas[index - 1];
+}
+
+/**
+ * Which of a list of places each tile is in, as the place's index plus one: a
+ * whole map's survey asks about every tile of it, and a search of the vale's
+ * seventy-five places for each of its 210,000 tiles was a large part of the
+ * standing board's first deal on a phone (the phone hunt, 9 Dec 2026). Made
+ * for a list once it is long enough for a search to cost more than the grid,
+ * and only where every rect is whole tiles; the first place listed wins a tile,
+ * as `find` does.
+ */
+interface PlaceGrid {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+  readonly cells: Int16Array;
+}
+
+const PLACE_GRID_FROM = 8;
+const placeGrids = new WeakMap<readonly PlacedArea[], PlaceGrid | null>();
+
+function placeGridOf(areas: readonly PlacedArea[]): PlaceGrid | null {
+  if (areas.length < PLACE_GRID_FROM) {
+    return null;
+  }
+  const known = placeGrids.get(areas);
+  if (known !== undefined) {
+    return known;
+  }
+  const whole = areas.every(({ rect }) => [rect.x, rect.y, rect.width, rect.height].every(Number.isSafeInteger));
+  const grid = whole && areas.length < 32767 ? placeGridFor(areas) : null;
+  placeGrids.set(areas, grid);
+  return grid;
+}
+
+function placeGridFor(areas: readonly PlacedArea[]): PlaceGrid | null {
+  const shown = areas.filter(({ rect }) => rect.width > 0 && rect.height > 0);
+  if (shown.length === 0) {
+    return { left: 0, top: 0, width: 0, height: 0, cells: new Int16Array(0) };
+  }
+  const left = Math.min(...shown.map(({ rect }) => rect.x));
+  const top = Math.min(...shown.map(({ rect }) => rect.y));
+  const width = Math.max(...shown.map(({ rect }) => rect.x + rect.width)) - left;
+  const height = Math.max(...shown.map(({ rect }) => rect.y + rect.height)) - top;
+  // A grid much bigger than the places in it is one that would cost more than it saves.
+  if (width * height > 4 * 1024 * 1024) {
+    return null;
+  }
+  const cells = new Int16Array(width * height);
+  // Last listed first, so an earlier place laid over a later one wins its tiles.
+  for (let index = areas.length - 1; index >= 0; index -= 1) {
+    const { rect } = areas[index];
+    for (let y = Math.max(rect.y, top); y < rect.y + rect.height; y += 1) {
+      cells.fill(index + 1, (y - top) * width + (rect.x - left), (y - top) * width + (rect.x - left) + Math.max(0, rect.width));
+    }
+  }
+  return { left, top, width, height, cells };
 }

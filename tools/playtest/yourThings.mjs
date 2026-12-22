@@ -6,7 +6,8 @@
 //     and B closes it onto the harbour again;
 //   - ENTER on a thing packs it, and on one that does nothing in a raid says
 //     where it is used;
-//   - TM40 is read to the partner at home (U on it), and the disc is gone from storage;
+//   - TM40 is read to the partner at home (U on it), on the raid pack's moment of
+//     the move tried at a post, and the disc is gone from storage;
 //   - U then a quick ENTER on a Thunder Stone open the list of who it is for and
 //     evolve nobody; then it is used on the Pikachu, which evolves on a moment
 //     of its own that a key ends, and is a Raichu at home;
@@ -164,9 +165,13 @@ try {
   if (!(await page.evaluate(`document.querySelector('#screens .things-menu .things-pack')?.textContent.includes('At risk')`))) {
     fail('the next raid pack is not shown');
   }
-  if (!(await page.evaluate(`document.querySelector('#screens .things-menu .things-team')?.textContent.includes('Next raid')`))) {
-    fail('the next raid team is not shown');
-  }
+  // The team over the pack only while one of it is at risk, when who the
+  // locker keeps is a choice; the screen opens on the chest and the pack
+  // (usability re-test, 15 Dec 2026).
+  const teamDrawn = await page.evaluate(`Boolean(document.querySelector('#screens .things-menu .things-team'))`);
+  const atRisk = await page.evaluate(`(() => { const g = window.__escapeFromPalletTownGame__; const flow = g.scene.getScene('things').flow; return flow.party.some((one) => flow.partnerOnRaid?.id !== one.id && !flow.securesPokemon(one.id)); })()`);
+  if (teamDrawn !== atRisk) fail(`the next raid team is ${teamDrawn ? '' : 'not '}drawn with ${atRisk ? 'one' : 'nobody'} at risk`);
+  if (await page.evaluate(`Boolean(document.querySelector('#screens .things-menu .things-worn'))`)) fail('the pack worn stands in a place of its own');
   // L on a Potion in the pack the locker keeps lets go of it, and L again keeps
   // it: the block's lining comes and goes, and the save remembers.
   const lined = () => page.evaluate(`document.querySelectorAll('#screens .things-menu [data-grid="pack"] .is-locked').length`);
@@ -206,12 +211,24 @@ try {
   await wait(400);
   await click('[data-teach]');
   await wait(300);
+  // The reading is a moment of its own, the raid pack's (`teachMomentBody`).
+  const said = await page.evaluate(`document.querySelector('#screens .teach-moment-words')?.textContent ?? ''`);
+  if (!/learned AERIAL ACE/i.test(said)) fail(`the reading was not shown as a moment: "${said}"`);
   await shoot('04-taught');
   const taught = await saved();
   const charmander = taught.stash.pokemon.find((entry) => entry.pokemon.speciesId === 'charmander');
   const moves = JSON.stringify(charmander);
   if (!/Aerial Ace/i.test(moves)) fail('TM40 was not learned');
   if ((taught.stash.items['tm40-aerial-ace'] ?? 0) !== 0) fail('TM40 is still in storage');
+  // Any key ends it, and the moment was the saying: "CHARMANDER learned AERIAL
+  // ACE!" once stood on the card under the GREAT BALL, with the TM used up (the
+  // AI-stank hunt, 9 Dec 2026).
+  await press('Enter');
+  await until(`!document.querySelector('#screens .teach-moment-words') && ${thingsUp}`, 'the list again after the reading');
+  const afterReading = await page.evaluate(`document.querySelector('#screens .things-menu [data-hand-card] .px-status-line')?.textContent ?? ''`);
+  if (afterReading) fail(`the card says "${afterReading}" after the reading`);
+  console.log('after the reading the card says nothing more');
+  await shoot('04b-back-on-the-list');
 
   // A stone used at home. Two quick ENTERs on its row open the list of who it
   // is for and evolve nobody: the second is the double-tap's, and it lands on
@@ -246,10 +263,13 @@ try {
   await wait(1200);
   await press('Enter');
   await until(`!document.querySelector('#screens [data-evolve-moment]') && ${thingsUp}`, 'the list again after the evolution');
+  // The moment was the saying: the card answers for the thing under the cursor
+  // and says nothing of the evolution, which once stood under the GREAT BALL
+  // after the stone was used up (the AI-stank hunt, 8 Dec 2026).
   const after = await page.evaluate(`document.querySelector('#screens .things-menu [data-hand-card] .px-status-line')?.textContent ?? ''`);
-  if (!/Raichu/.test(after)) fail(`the card says "${after}" after the evolution`);
-  console.log(`after the evolution the card says "${after}"`);
-  await shoot('06b-said-on-the-card');
+  if (after) fail(`the card says "${after}" after the evolution`);
+  console.log('after the evolution the card says nothing more');
+  await shoot('06b-back-on-the-list');
   await closeThings('the yard');
 
   // Every room.

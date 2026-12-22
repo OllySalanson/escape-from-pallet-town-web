@@ -1,5 +1,6 @@
 import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
 import type { WorldEntity } from './npcs';
+import { PURSUIT_STRIDE_MS, PURSUIT_TILE_MS, pursuitStep, type Pursuit } from './fledPursuit';
 
 /**
  * Townsfolk who shift and turn on their own small schedules.
@@ -66,6 +67,13 @@ export interface IdleFigure {
   readonly walk: { readonly from: GridPosition; readonly elapsedMs: number } | null;
   /** Where a figure the player walked into is stepping aside to, on its next beat (`giveWay`). */
   readonly stepAsideTo?: GridPosition;
+  /**
+   * A standing Pokemon the player ran from, following them on its lead and
+   * then going home (`fledPursuit.ts`); gone once it is home again.
+   */
+  readonly pursuit?: Pursuit;
+  /** How long one stride takes this figure, when it is not `IDLE_STEP_MS`. */
+  readonly stepMs?: number;
 }
 
 /**
@@ -100,6 +108,14 @@ export interface AdvanceIdleOptions {
   /** Whether a tile is free for this figure to step onto, asked of the live world. */
   readonly isTileFree: (tile: GridPosition) => boolean;
   readonly random: () => number;
+  /** Where the player stands, for a figure following them (`pursuit`). */
+  readonly player?: GridPosition;
+  /**
+   * Whether a figure following the player may stand on a tile: stricter than
+   * `isTileFree`, since it walks off its authored beat (no exit, door or
+   * thing to pick up, `WorldScene.boulderMayRest`'s list). `isTileFree` without it.
+   */
+  readonly mayFollowOnto?: (tile: GridPosition) => boolean;
 }
 
 const sameTile = (left: GridPosition, right: GridPosition): boolean =>
@@ -162,7 +178,7 @@ export function idleFrames(figures: readonly IdleFigure[]): IdleFigureFrame[] {
     if (!figure.walk) {
       return { id: figure.id, x: figure.position.x, y: figure.position.y, facing: figure.facing, striding: false };
     }
-    const gone = Math.min(1, figure.walk.elapsedMs / IDLE_STEP_MS);
+    const gone = Math.min(1, figure.walk.elapsedMs / strideMs(figure));
     return {
       id: figure.id,
       x: figure.walk.from.x + (figure.position.x - figure.walk.from.x) * gone,
@@ -202,7 +218,7 @@ export function advanceIdleFigures(
     // beat that landed on top of it would take the figure off two tiles at once.
     if (figure.walk) {
       const elapsedMs = figure.walk.elapsedMs + options.deltaMs;
-      return elapsedMs >= IDLE_STEP_MS
+      return elapsedMs >= strideMs(figure)
         ? { ...figure, walk: null, untilBeatMs: figure.idle.beatMs }
         : { ...figure, walk: { ...figure.walk, elapsedMs } };
     }
@@ -211,7 +227,52 @@ export function advanceIdleFigures(
   });
 }
 
+const strideMs = (figure: IdleFigure): number => figure.stepMs ?? IDLE_STEP_MS;
+
+/**
+ * A Pokemon the player ran from, standing on its own tile and facing them
+ * (`fledPursuit.ts`): it keeps a beat a tile long, and every beat it either
+ * steps after the player, turns to them, or goes home.
+ */
+export function pursuingFigure(id: string, home: GridPosition, at: GridPosition, facing: Direction): IdleFigure {
+  return {
+    id,
+    position: at,
+    facing,
+    idle: { beatMs: PURSUIT_TILE_MS - PURSUIT_STRIDE_MS },
+    beat: [home],
+    glances: [facing],
+    untilBeatMs: PURSUIT_TILE_MS - PURSUIT_STRIDE_MS,
+    walk: null,
+    pursuit: { home, phase: 'chase', chasedMs: 0 },
+    stepMs: PURSUIT_STRIDE_MS,
+  };
+}
+
+function beatPursuer(figure: IdleFigure & { pursuit: Pursuit }, options: AdvanceIdleOptions): IdleFigure {
+  // Beats are a tile apart whatever the last one did: a stride and its pause,
+  // or a whole tile's wait standing (`PURSUIT_TILE_MS`).
+  const move = pursuitStep(figure.pursuit, figure.position, figure.facing, options.player ?? figure.position, PURSUIT_TILE_MS, options.mayFollowOnto ?? options.isTileFree);
+  if (move.done) {
+    return { ...figure, facing: move.facing, untilBeatMs: PURSUIT_TILE_MS, pursuit: undefined, glances: [move.facing] };
+  }
+  if (!move.to) {
+    return { ...figure, facing: move.facing, untilBeatMs: PURSUIT_TILE_MS, pursuit: move.pursuit };
+  }
+  return {
+    ...figure,
+    position: move.to,
+    facing: move.facing,
+    untilBeatMs: figure.idle.beatMs,
+    pursuit: move.pursuit,
+    walk: { from: figure.position, elapsedMs: 0 },
+  };
+}
+
 function beatFigure(figure: IdleFigure, options: AdvanceIdleOptions): IdleFigure {
+  if (figure.pursuit) {
+    return beatPursuer({ ...figure, pursuit: figure.pursuit }, options);
+  }
   // The whole interval again, not the overflow: a frame that ran long must not
   // make the next beat arrive early, and test mode hands the world 100ms frames.
   const untilBeatMs = figure.idle.beatMs;

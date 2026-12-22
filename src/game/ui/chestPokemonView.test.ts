@@ -4,7 +4,8 @@ import { Stash } from '../stash';
 import { pickerEntries } from './boxPicker';
 import { escapeAttribute } from './pixelUi';
 import { getItemById } from '../items';
-import { CHEST_COLUMNS, CHEST_GIFT_KEYS, CHEST_GIVING_KEYS, CHEST_POKEMON_KEYS, chestAsk, chestGifts, chestKept, chestPokemonBody, chestPokemonKeys, fitChestCard, giftAnswer, chestTabs, giftShows, whereItIs, type ChestPokemonState } from './chestPokemonView';
+import { CHEST_ASK_KEYS, CHEST_COLUMNS, CHEST_GIFT_KEYS, CHEST_GIVING_KEYS, CHEST_POKEMON_KEYS, chestAsk, chestGifts, chestKept, chestPokemonBody, chestPokemonKeys, fitChestCard, giftAnswer, chestTabs, giftShows, whereItIs, type ChestPokemonState } from './chestPokemonView';
+import { helpLineKeys, touchHelpLine } from '../input/touchWords';
 
 const stashOf = (...members: readonly (readonly [string, number])[]): Stash => {
   const stash = new Stash();
@@ -211,6 +212,28 @@ describe('giving a thing to a Pokémon from THE CHEST', () => {
     // In hand already, the line is the giving one wherever the cursor is.
     expect(chestPokemonKeys({ ...state, giving: getItemById('leftovers')! }, undefined, true)).toBe(CHEST_GIVING_KEYS);
     expect(chestPokemonKeys(stateOf(stash, { team: ['charmander-0'], away: new Set(['pidgey-1']) }), 'pidgey-1')).toBe('ARROWS move · ENTER team · B things · ESC back');
+  });
+
+  // The phone hunt, 9 Dec 2026: under "GIVE THE QUICK CLAW TO PIDGEY?" the line
+  // said OK team and THINGS, the page's under the question, with nothing that
+  // answered them while it was up.
+  it("names the question's own keys while it is asked, whatever is under it", () => {
+    const stash = stashOf(['charmander', 5], ['pidgey', 4]);
+    const state = stateOf(stash, { team: ['charmander-0'] });
+    for (const line of [
+      chestPokemonKeys(state, 'pidgey-1', false, true),
+      chestPokemonKeys(state, undefined, true, true),
+      chestPokemonKeys({ ...state, giving: getItemById('quick-claw')! }, 'pidgey-1', false, true),
+    ]) {
+      expect(line).toBe(CHEST_ASK_KEYS);
+    }
+    expect(CHEST_ASK_KEYS).not.toMatch(/team|things|give/i);
+    // On the pad: the D-PAD and OK, and YES and NO on the tray.
+    expect(touchHelpLine(CHEST_ASK_KEYS)).toBe('D-PAD choose · OK answer · [YES] · [NO]');
+    expect(helpLineKeys(CHEST_ASK_KEYS).map((key) => [key.code, key.label])).toEqual([
+      ['KeyY', 'YES'],
+      ['KeyN', 'NO'],
+    ]);
   });
 
   // The captain, 29 Nov 2026: hovering TO GIVE did not say what the berries were for.

@@ -250,7 +250,8 @@ export function itemIcon(itemId: string, label = ''): string {
 
 /**
  * The icon file an item resolves to, for the one surface that draws an item
- * outside a menu row and needs its own box: the defeat sequence's line-up.
+ * outside a menu row and needs its own box: the search panel's rows, and the
+ * result cards' flights and cells.
  */
 export function itemIconName(itemId: string): string {
   return (ITEM_ICONS as Record<string, string | undefined>)[itemId] ?? WORLD_ICONS.supplyCrate;

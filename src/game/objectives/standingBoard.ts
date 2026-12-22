@@ -19,6 +19,7 @@ import {
   gatesForMap,
   isGateOpen,
   openedDoors,
+  wallsWithKeeperBeaten,
   type MapGate,
 } from '../world/gates';
 import { HUNTER_TIERS } from '../world/hunter';
@@ -52,6 +53,7 @@ import {
 } from './contracts';
 import { formatStacks } from './RunObjectives';
 import { guardedTiles } from '../world/guards';
+import { takePrebuiltBoard } from '../world/prebuiltCompositions';
 
 /**
  * The standing board: what the contract board offers once the authored chain is
@@ -110,6 +112,38 @@ export interface StandingBoardProgress {
    * (`surveyStakesExplained`). Optional with none heard, as the save field is.
    */
   readonly firstWordsHeard?: readonly string[];
+}
+
+/**
+ * Every field of `StandingBoardProgress`, so a field added to it and not here
+ * is named by the compiler: these are what is handed to the worker that deals
+ * the board off the page (`standingBoardProgressOf`).
+ */
+const STANDING_BOARD_FIELDS: Readonly<Record<keyof StandingBoardProgress, true>> = {
+  completedContracts: true,
+  standingContractsBanked: true,
+  defeatedBosses: true,
+  openedGates: true,
+  workshopUpgrades: true,
+  unlockedInsertions: true,
+  reachedInsertions: true,
+  raidRecord: true,
+  firstWordsHeard: true,
+};
+
+/**
+ * Only the part of a save's progress the board is derived from: a few short
+ * lists, where the whole of `raidProgress` holds the raid log and every walk
+ * remembered. What the title hands the worker (`world/prebuiltCompositions.ts`).
+ */
+export function standingBoardProgressOf(progress: StandingBoardProgress): StandingBoardProgress {
+  const picked: Partial<Record<keyof StandingBoardProgress, unknown>> = {};
+  for (const field of Object.keys(STANDING_BOARD_FIELDS) as (keyof StandingBoardProgress)[]) {
+    if (progress[field] !== undefined) {
+      picked[field] = progress[field];
+    }
+  }
+  return picked as StandingBoardProgress;
 }
 
 /** The first words that say what a survey stake is: Oak's, as his board is read (`base/labBoard.ts`). */
@@ -194,16 +228,11 @@ export function standingOffers(seed: number, progress: StandingBoardProgress): r
   }
   const round = Math.max(0, Math.floor(progress.standingContractsBanked));
   const mapIds = deployableMapIds(progress);
-  const key = JSON.stringify([
-    seed >>> 0,
-    round,
-    mapIds,
-    [...openedDoors(progress)].sort(),
-    workshopMaterialKinds(progress.workshopUpgrades),
-    surveyStakesExplained(progress),
-  ]);
-  const remembered = boards.get(key);
+  const key = boardKey(seed, round, mapIds, progress);
+  // Dealt already, on this page or in the worker while the title was up.
+  const remembered = boards.get(key) ?? takePrebuiltBoard(key);
   if (remembered) {
+    boards.set(key, remembered);
     return remembered;
   }
 
@@ -230,9 +259,41 @@ export function standingOffers(seed: number, progress: StandingBoardProgress): r
   return offers;
 }
 
+/**
+ * What a dealt board is remembered under: everything the deal reads, so two
+ * progresses with one key are dealt the same board.
+ */
+function boardKey(seed: number, round: number, mapIds: readonly WorldMapId[], progress: StandingBoardProgress): string {
+  return JSON.stringify([
+    seed >>> 0,
+    round,
+    mapIds,
+    [...openedDoors(progress)].sort(),
+    workshopMaterialKinds(progress.workshopUpgrades),
+    surveyStakesExplained(progress),
+  ]);
+}
+
 /** The board as the game sees it for this save. */
 export function standingBoard(progress: StandingBoardProgress): readonly RaidContract[] {
   return standingOffers(standingBoardSeed(progress), progress);
+}
+
+/**
+ * The board for this save with the key it is remembered under, dealt as the
+ * page deals it: the worker deals it while the title is up
+ * (`world/valeWorker.ts`), and the page takes it when its own key is the same.
+ * Undefined while the authored chain is unfinished, when there is no board.
+ */
+export function dealtStandingBoard(
+  progress: StandingBoardProgress,
+): { readonly key: string; readonly offers: readonly RaidContract[] } | undefined {
+  if (!isStandingBoardOpen(progress.completedContracts)) {
+    return undefined;
+  }
+  const seed = standingBoardSeed(progress);
+  const round = Math.max(0, Math.floor(progress.standingContractsBanked));
+  return { key: boardKey(seed, round, deployableMapIds(progress), progress), offers: standingOffers(seed, progress) };
 }
 
 /** What a second job's id ends with, after the board's own: `standing-3-greystone-vale-other`. */
@@ -663,14 +724,17 @@ function measureGround(
   const districts = gateBossIds(gates)
     .filter((bossId) => !defeatedBosses.includes(bossId) && canBeChallengedToday(bossId))
     .flatMap((bossId): SealedDistrict[] => {
-      const sealedOff = walkedEmptyHanded(getWorldMap(mapId, [...opened, bossId]));
+      // The ground's own walls with this keeper's doors open, never the map
+      // built again: the same walls (`wallsWithKeeperBeaten`), and the build
+      // cost a phone seconds and the build of the vale everybody else was using.
+      const sealedOff = walkedEmptyHanded({ ...map, collision: wallsWithKeeperBeaten(map.collision, gates, bossId) });
       const beyond = stepDistances(sealedOff.collision, frontDoor.position, undefined, sealedOff.links);
       const newlyWalkable = (tile: GridPosition): boolean => reached(beyond, tile) && !reached(steps, tile);
       const gate = gates.find(
         (candidate) => candidate.bossId === bossId && !isGateOpen(candidate, opened),
       );
       const boss = trainers.find((trainer) => trainer.bossId === bossId);
-      const tiles = allTiles(map).filter((tile) => newlyWalkable(tile) && free(tile));
+      const tiles = tilesWhere(map, (tile) => newlyWalkable(tile) && free(tile));
       return gate && boss && tiles.length > 0
         ? [
             {
@@ -685,12 +749,18 @@ function measureGround(
         : [];
     });
 
-  const open = allTiles(map).filter((tile) => reached(steps, tile) && free(tile));
+  const open = tilesWhere(map, (tile) => reached(steps, tile) && free(tile));
+  // A loop rather than every open tile spread into one call: Safari takes no
+  // more than 65,536 arguments, and the vale has 37,313 walkable tiles and grows.
+  let longestWalk = 0;
+  for (const tile of open) {
+    longestWalk = Math.max(longestWalk, steps[tile.y][tile.x]);
+  }
   return {
     map,
     landing: { label: frontDoor.label, position: frontDoor.position },
     steps,
-    longestWalk: Math.max(0, ...open.map((tile) => steps[tile.y][tile.x])),
+    longestWalk,
     open,
     exits: mapExits.filter((exit) => reached(steps, exit.position)),
     districts,
@@ -797,9 +867,22 @@ function nearRoads(map: WorldMapDefinition): NearRoads {
 export function nearJobGuardReaches(map: Pick<WorldMapDefinition, 'entities' | 'collision'>): GridPosition[] {
   const isBlocked = (tile: GridPosition): boolean => map.collision[tile.y]?.[tile.x] ?? true;
   return guardedTiles(
-    map.entities.filter((entity) => (entity.wildLevel ?? Infinity) > NEAR_JOB_TOP_WILD_LEVEL),
+    map.entities.filter((entity) => outlevelsAFreshTeam(entity.wildLevel)),
     isBlocked,
   ).filter((tile) => !isBlocked(tile));
+}
+
+/**
+ * Whether a guard at `level` is one a fresh team cannot be walked into: above
+ * `NEAR_JOB_TOP_WILD_LEVEL`, or of no level said. A near job's road keeps out
+ * of its reach (`nearJobGuardReaches`) and the compass's walk is priced round
+ * it (`WorldScene.routeCosts`, `world/missionWalk.ts`). A gentle guard at or
+ * below it - HIVE ROW's WEEDLE Lv 4, MEOWTH'S HOARD's MEOWTH Lv 3 - is left on
+ * the road: it is there to teach the rule before a stone is at stake
+ * (`guardsPlaced.test.ts`), and every starter's team beats it.
+ */
+export function outlevelsAFreshTeam(level: number | undefined): boolean {
+  return (level ?? Infinity) > NEAR_JOB_TOP_WILD_LEVEL;
 }
 
 /**
@@ -1719,11 +1802,23 @@ function insidePlace(map: WorldMapDefinition, tile: GridPosition): string | unde
   return place && place.id !== undefined ? place.name : undefined;
 }
 
-function allTiles(map: WorldMapDefinition): GridPosition[] {
-  return Array.from({ length: map.width * map.height }, (_, index) => ({
-    x: index % map.width,
-    y: Math.floor(index / map.width),
-  }));
+/**
+ * The tiles of a map that `keep` holds, in reading order. Only those are made:
+ * the vale is 210,000 tiles, and a list of all of them, made again for every
+ * keeper whose district the board measures and thrown away by a filter, was a
+ * large part of a save's first deal on a phone (the phone hunt, 9 Dec 2026).
+ */
+function tilesWhere(map: WorldMapDefinition, keep: (tile: GridPosition) => boolean): GridPosition[] {
+  const tiles: GridPosition[] = [];
+  for (let y = 0; y < map.height; y += 1) {
+    for (let x = 0; x < map.width; x += 1) {
+      const tile = { x, y };
+      if (keep(tile)) {
+        tiles.push(tile);
+      }
+    }
+  }
+  return tiles;
 }
 
 function tileKey(tile: GridPosition): string {

@@ -2,14 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 /**
- * Drives the real ExtractionScene through a lost raid's defeat sequence.
- *
- * The sequence sits between a defeat and the accounting the player needs, so the
- * things worth proving are the ones that could trap somebody: that a defeat
- * reaches it, that it never moves on without the player, that any key does move
- * it on from the very first frame, that the result screen is still what the
- * player is left holding, and that a second defeat on the same reused scene
- * object plays rather than inheriting the first one's finished state.
+ * Drives the real ExtractionScene through a lost raid's result: the one card it
+ * opens on (`run/lossMoment.ts`), the full account one key away, and the way
+ * home - and that a second loss on the same reused scene object opens on its
+ * own card rather than inheriting the first one's account.
  */
 
 vi.mock('phaser', () => ({
@@ -62,6 +58,8 @@ import { BULBASAUR, CHARMANDER, Pokemon } from '../pokemon';
 import { RunManager } from '../run/RunManager';
 import { buildExtractionReport, type ExtractionReport } from '../run/extractionReport';
 import { ExtractionScene, haulGap, matesOverlap } from './ExtractionScene';
+import { POKEMON_ICON_ORDER, POKEMON_ICON_SHEET } from '../pokemon/generated/pokemonIcons';
+import { decodePng } from '../testing/pngPixels';
 
 /**
  * Just enough DOM for the scene's own reads. The project runs its tests without
@@ -70,10 +68,8 @@ import { ExtractionScene, haulGap, matesOverlap } from './ExtractionScene';
 class FakeElement {
   public dataset: Record<string, string> = {};
   public textContent = '';
-  public readonly style: { visibility?: string } = {};
   public disabled = false;
   public onclick: (() => void) | undefined;
-  public onpointerdown: (() => void) | undefined;
   public readonly offsetWidth = 0;
   public parentElement: FakeElement | undefined;
   public readonly classes = new Set<string>();
@@ -118,22 +114,14 @@ class FakeRoot {
   public readonly classList = {
     add: (name: string) => this.classes.add(name),
     toggle: (name: string, on: boolean) => (on ? this.classes.add(name) : this.classes.delete(name)),
+    contains: (name: string) => this.classes.has(name),
   };
-  public readonly stage = new FakeElement();
   public readonly continueButton = new FakeElement();
   /** The last of the haul's tiles, where the markup has any. */
   public readonly lastTile = new FakeElement();
 
-  public constructor() {
-    this.stage.child('[data-defeat-headline]');
-    this.stage.child('[data-defeat-detail]');
-    this.stage.child('[data-defeat-prompt]');
-  }
-
   public set innerHTML(value: string) {
     this.html = value;
-    // A fresh render is a fresh stage, exactly as it is in the browser.
-    this.stage.dataset = {};
   }
 
   public get innerHTML(): string {
@@ -143,9 +131,6 @@ class FakeRoot {
   public setAttribute(): void {}
 
   public querySelector(selector: string): FakeElement | null {
-    if (selector === '[data-defeat]') {
-      return this.html.includes('data-defeat ') ? this.stage : null;
-    }
     if (selector === '[data-continue]') {
       return this.html.includes('data-continue') ? this.continueButton : null;
     }
@@ -195,7 +180,7 @@ function press(key: string, repeat = false): void {
   }
 }
 
-/** Longer than a beat holds before it listens, so a press after it is a real answer. */
+/** Longer than the result holds its way out, so a press after it is a real answer. */
 const READ_MS = 1_000;
 
 interface Harness {
@@ -284,7 +269,6 @@ function defeatReport(secureSecond = true, cause: 'defeated' | 'timer' = 'defeat
     durationMs: DURATION_MS,
     lost: { pokemon: result.lostPokemon, items: result.lostItems },
     carriedOut: new Bag().toJSON(),
-    lastStand: party[0],
     saved: true,
   });
 }
@@ -315,102 +299,88 @@ function open(report: ExtractionReport, full = false): Harness {
 }
 
 describe('the result screen on a defeat', () => {
-  it('accounts for a lost raid on the wood floor, never on a sheet of white', () => {
-    const { root, advance } = open(defeatReport());
-    readThrough(advance);
-
-    expect(root.html).toContain('extraction-lost');
-    expect(root.classes.has('wood-floor')).toBe(true);
-    expect(root.classes.has('is-moment')).toBe(false);
-    expect(root.html).toContain('class="px-window extraction-verdict px-plate px-tone-risk"');
-  });
-
-  it('opens on the fallen party rather than straight on the ledger', () => {
+  // The launch morning's MISSING 2 (11 Dec 2026): a lost raid was three pages
+  // of line-up and a page of fourteen sentences. It is one card now.
+  it('opens a lost raid on one card, on the wood floor, with the way home on it', () => {
     const { root } = open(defeatReport());
 
-    expect(root.html).toContain('defeat-stage');
-    expect(root.html).toContain('Charmander');
-    expect(root.html).toContain('/assets/pokemon/front/4.png');
-    // The gamble, drawn: one figure taken off the body, one held by the slot.
-    expect(root.html).toContain('data-fate="taken"');
-    expect(root.html).toContain('data-fate="held"');
-    // Supplies at stake are drawn with the game's own item art, never a glyph.
-    expect(root.html).toContain('/assets/icons/potion.png');
-    expect(root.html).not.toContain('data-continue');
-  });
-
-  it('opens a raid lost to the clock on the clock ringing out over the party still standing', () => {
-    const { root, advance } = open(defeatReport(true, 'timer'));
-    const headline = root.stage.child('[data-defeat-headline]');
-
-    expect(root.html).toContain('data-cause="timer"');
-    expect(root.html).toContain('/assets/icons/raid-clock.png');
-    expect(root.html).toContain('Out of time');
-    advance(READ_MS);
-    expect(root.stage.dataset.beat).toBe('clock');
-    expect(headline.textContent).toBe('THE CLOCK RAN OUT.');
-
-    press(' ');
-    expect(root.stage.dataset.beat).toBe('clock taken');
-    expect(headline.textContent).toBe('THE RAID KEPT THEM.');
-  });
-
-  it('plays its beats in order on the key it advertises, keeping each one as it reaches the next', () => {
-    const { root, advance } = open(defeatReport());
-    const headline = root.stage.child('[data-defeat-headline]');
-
-    advance(READ_MS);
-    expect(root.stage.dataset.beat).toBe('fall');
-    expect(headline.textContent).toBe('CHARMANDER FAINTED.');
-
-    press(' ');
-    expect(root.stage.dataset.beat).toBe('fall taken');
-    expect(headline.textContent).toBe('THEY STRIPPED YOU.');
-
-    advance(READ_MS);
-    press(' ');
-    expect(root.stage.dataset.beat).toBe('fall taken held');
-    expect(headline.textContent).toBe('THE LOCKER HELD.');
-  });
-
-  /** The captain's whole complaint: it moved on while he was still reading. */
-  it('never advances on its own, however long it is left alone', () => {
-    const { root, advance } = open(defeatReport());
-
-    advance(60_000);
-
-    expect(root.html).toContain('defeat-stage');
-    expect(root.html).not.toContain('data-continue');
-    expect(root.stage.dataset.beat).toBe('fall');
-    expect(root.stage.child('[data-defeat-prompt]').textContent).toBe('PRESS SPACE');
-  });
-
-  it('holds the last beat until the player asks for the accounting', () => {
-    const { root, start, advance } = open(defeatReport());
-
-    advance(READ_MS);
-    press(' ');
-    advance(READ_MS);
-    press(' ');
-    expect(root.stage.child('[data-defeat-prompt]').textContent).toBe(
-      'PRESS SPACE FOR THE RESULT',
-    );
-    advance(60_000);
-    expect(root.html).toContain('defeat-stage');
-
-    press(' ');
-    expect(root.html).toContain('extraction-lost');
-    expect(root.html).toContain('data-continue');
-    expect(root.html).toContain('THE LOCKER brought BULBASAUR home.');
-    // A raid ends on the harbour's quay, beside Bill, not inside Oak's Lab, so
-    // the one way out says where it puts the player down.
+    expect(root.html).toContain('data-loss-stage');
+    expect(root.classes.has('wood-floor')).toBe(true);
+    expect(root.classes.has('is-moment')).toBe(true);
+    expect(root.html).toContain('YOU WENT DOWN.');
     expect(root.html).toContain('data-continue>Back to the Arena</button>');
+    expect(root.html).toContain('data-full-report');
+    expect(root.html).not.toContain('extraction-verdict');
     expect(root.html).not.toContain('Back to the lab');
+  });
 
-    advance(400);
+  it('stands who came home beside THE CHEST, and draws what went where with the game\'s own art', () => {
+    const { root } = open(defeatReport());
+
+    // BULBASAUR, held by THE LOCKER, carried home beside the chest.
+    expect(root.html).toContain('/assets/pokemon/front/1.png');
+    expect(root.html).toContain('moment-mate is-fainted');
+    // CHARMANDER and the two Potions fall out of the pack, gone.
+    expect(root.html).toContain('loss-pile is-gone');
+    expect(root.html).toContain('/assets/icons/potion.png');
+    expect(root.html).toMatch(/aria-label="[^"]*Gone for good: Charmander, 2 Potions/);
+  });
+
+  it('opens a raid lost to the clock on the clock at nought, where a foe would stand', () => {
+    const { root } = open(defeatReport(true, 'timer'));
+
+    expect(root.html).toContain('is-clock-out');
+    expect(root.html).toContain('THE CLOCK RAN OUT.');
+    expect(root.html).toContain('/assets/icons/raid-clock.png');
+    expect(root.html).toContain('0:00');
+  });
+
+  it('stands the foe beside what beat the player', () => {
+    const report: ExtractionReport = {
+      ...defeatReport(),
+      beatenBy: 'BUBBLE hit you twice.',
+      foe: { name: 'Squirtle', dexId: 7, level: 6, currentHp: 20, maxHp: 22 },
+    };
+    const { root } = open(report);
+
+    expect(root.html).toMatch(/class="loss-foe"[^>]*aria-label="Squirtle, which beat you"><img src="[^"]*\/assets\/pokemon\/front\/7\.png"/);
+    expect(root.html).toContain('What beat you? BUBBLE hit you twice.');
+  });
+
+  /** The player arrives pressing SPACE, as they read the faint off the battle screen. */
+  it('holds the way home for a moment, so the press that closed the fight does not leave the card unseen', () => {
+    const { start, advance } = open(defeatReport());
+
+    press(' ');
+    press('Enter');
+    expect(start).not.toHaveBeenCalled();
+
+    advance(READ_MS);
     press('Enter');
 
     expect(start).toHaveBeenCalledWith('base', { arrival: 'raid', room: 'raid-arena', raidMood: 'groan' });
+  });
+
+  it('never moves on by itself, however long it is left', () => {
+    const { root, start, advance } = open(defeatReport());
+    const card = root.html;
+
+    advance(60_000);
+
+    expect(root.html).toBe(card);
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('opens the whole account on L, its names kept whole', () => {
+    const { root, advance } = open(defeatReport());
+
+    readThrough(advance);
+    expect(root.html).toContain('extraction-lost');
+    expect(root.classes.has('is-moment')).toBe(false);
+    expect(root.html).toContain('class="px-window extraction-verdict px-plate px-tone-risk"');
+    // The verdict keeps a name whole on a line: THE LOCKER, with no-break spaces.
+    expect(root.html).toContain('THE LOCKER brought BULBASAUR home.');
+    expect(root.html).toContain('<h2>Kept safe</h2>');
   });
 });
 
@@ -530,140 +500,36 @@ describe('the result screen on what a contract paid', () => {
 });
 
 /** Walks the whole sequence the way a player who reads it does. */
+/** Waits out the card's lock and opens the full account, with L, as a player does. */
 function readThrough(advance: (ms: number) => void): void {
-  for (let beat = 0; beat < 3; beat += 1) {
-    advance(READ_MS);
-    press(' ');
-  }
+  advance(READ_MS);
+  press('l');
 }
 
-describe('moving the defeat sequence on', () => {
+describe('the result screen across raids', () => {
   /**
-   * The player arrives here pressing SPACE - it is how they read the faint off
-   * the battle screen - and two presses of that rhythm used to carry them to the
-   * final beat without having seen one.
+   * Phaser reuses one instance per scene key, so a second defeat is opened by
+   * the object that already showed the first one's whole account. A card that
+   * never came back would be the same class of bug as the flags that froze the
+   * raid loop.
    */
-  it('swallows the presses carried in from the battle, so no beat is skipped unseen', () => {
-    const { root, advance } = open(defeatReport());
-
-    press(' ');
-    advance(150);
-    press(' ');
-    advance(150);
-    press(' ');
-    advance(150);
-    press(' ');
-
-    expect(root.html).toContain('defeat-stage');
-    expect(root.stage.dataset.beat).toBe('fall');
-  });
-
-  it('is not moved on by a key held down, however long it is held', () => {
-    const { root, advance } = open(defeatReport());
-
-    for (let held = 0; held < 100; held += 1) {
-      advance(33);
-      press(' ', true);
-    }
-
-    expect(root.stage.dataset.beat).toBe('fall');
-  });
-
-  it('says PRESS SPACE only once the beat is listening', () => {
-    const { root, advance } = open(defeatReport());
-    const promptLine = root.stage.child('[data-defeat-prompt]').parentElement!;
-
-    advance(300);
-    expect(promptLine.style.visibility).toBe('hidden');
-
-    advance(READ_MS);
-    expect(promptLine.style.visibility).toBe('');
-  });
-
-  it('reaches the result screen in three presses', () => {
-    const { root, advance } = open(defeatReport());
-
-    readThrough(advance);
-
-    expect(root.html).toContain('data-continue');
-    expect(root.html).not.toContain('defeat-stage');
-  });
-
-  it('advances on a click anywhere on the stage', () => {
-    const { root, advance } = open(defeatReport());
-
-    advance(READ_MS);
-    root.stage.onpointerdown?.();
-    expect(root.stage.dataset.beat).toBe('fall taken');
-  });
-
-  it('leaves nothing behind it to rewrite the result screen', () => {
-    const { root, advance } = open(defeatReport());
-
-    readThrough(advance);
-    const afterSequence = root.html;
-    advance(10_000);
-
-    expect(root.html).toBe(afterSequence);
-  });
-
-  it('is not moved on by a modifier on its own', () => {
-    const { root, advance } = open(defeatReport());
-
-    advance(READ_MS);
-    press('Shift');
-
-    expect(root.html).toContain('defeat-stage');
-    expect(root.stage.dataset.beat).toBe('fall');
-  });
-
-  /**
-   * The last press of the sequence must not carry through the ledger as well,
-   * so the result screen's own short lock still stands behind it.
-   */
-  it('still holds the way out of the result screen behind it', () => {
-    const { root, start, advance } = open(defeatReport());
-
-    readThrough(advance);
-    expect(root.html).toContain('data-continue');
-
-    press(' ');
-    expect(start).not.toHaveBeenCalled();
-
-    advance(1_000);
-    press(' ');
-
-    expect(start).toHaveBeenCalledWith('base', { arrival: 'raid', room: 'raid-arena', raidMood: 'groan' });
-  });
-});
-
-describe('the defeat sequence across raids', () => {
-  /**
-   * Phaser reuses one instance per scene key, so a second defeat is played by
-   * the object that already finished the first. A sequence that never replayed
-   * would be the same class of bug as the flags that froze the raid loop.
-   */
-  it('plays again on the same scene object after an earlier defeat has finished', () => {
+  it('opens a second loss on its own card on the same scene object, after the first was read in full', () => {
     const { scene, root, advance } = open(defeatReport());
     readThrough(advance);
-    expect(root.html).toContain('data-continue');
+    expect(root.html).toContain('extraction-lost');
 
     scene.init({ report: defeatReport() });
     scene.create();
     const second = overlayRoots[overlayRoots.length - 1];
 
-    expect(second.html).toContain('defeat-stage');
-
-    // Through the lead-in rather than a press: the harness leaves the finished
-    // raid's overlay listening, so one press would reach both of them.
-    advance(300);
-    expect(second.stage.dataset.beat).toBe('fall');
+    expect(second.html).toContain('data-loss-stage');
+    expect(second.html).not.toContain('extraction-verdict');
   });
 
   it('leaves an extraction untouched: a survived raid opens on its moment, and its haul is one key away', () => {
     const { root } = open(escapeReport());
 
-    expect(root.html).not.toContain('defeat-stage');
+    expect(root.html).not.toContain('data-loss-stage');
     expect(root.html).toContain('data-moment-headline');
     expect(root.html).toContain('data-full-report');
     expect(open(escapeReport(), true).root.html).toContain('extraction-won');
@@ -711,6 +577,35 @@ describe('the defeat sequence across raids', () => {
     expect(full.classes.has('is-moment')).toBe(false);
     expect(full.classes.has('wood-floor')).toBe(true);
     expect(full.html).toContain('class="px-window extraction-verdict px-plate px-tone-primary"');
+  });
+
+  it('carries one that fainted on the way home grey, as YOUR TEAM draws it, and stands the rest as they are', () => {
+    // The second session's look, 9 Dec 2026: CHARMANDER fainted in mission 4's
+    // last fight and stood on the stage in full colour while Oak said it needed JOY.
+    const fainted = new Pokemon(CHARMANDER, 12);
+    const standing = new Pokemon(BULBASAUR, 10);
+    const manager = new RunManager();
+    manager.startRun({ party: [fainted, standing], items: [], packItemId: 'raid-pack' }, { mapId: 'floodplain-relay', durationMs: DURATION_MS });
+    fainted.currentHp = 0;
+    const result = manager.resolveEscape();
+    const report = buildExtractionReport({
+      outcome: 'ESCAPED',
+      snapshot: manager.snapshot(),
+      durationMs: DURATION_MS,
+      banked: { pokemon: result.bankedPokemon, items: result.bankedItems },
+      saved: true,
+    });
+    const { html } = open(report).root;
+
+    expect(html).toMatch(/class="moment-mate is-fainted" style="--at: 0; [^"]*" role="img" aria-label="Charmander, level 12, fainted"/);
+    expect(html).toMatch(/class="moment-mate" style="--at: 1; [^"]*" role="img" aria-label="Bulbasaur, level 10"/);
+    // Grey and faded, by the same two properties as a fainted one in YOUR TEAM.
+    const css = readFileSync('src/style.css', 'utf8');
+    const rule = (selector: string) => css.slice(css.indexOf(selector)).split('}')[0];
+    for (const declaration of ['filter: grayscale(1);', 'opacity: 0.6;']) {
+      expect(rule(':where(.pixel-ui) .moment-mate.is-fainted img {')).toContain(declaration);
+      expect(rule(':where(.pixel-ui) .team-stand.is-fainted .px-portrait img {')).toContain(declaration);
+    }
   });
 
   it('closes a long team up by whole game pixels, and never stands one wholly behind another', () => {
@@ -777,9 +672,8 @@ describe('the result screen as it arrives', () => {
     expect(laidOut.at(-1)).toContain('data-continue');
   });
 
-  it('is measured as soon as the accounting follows a defeat, before its lock lifts', () => {
-    const { root, advance } = open(defeatReport());
-    readThrough(advance);
+  it('is measured as soon as a lost raid\'s card is drawn, before its lock lifts', () => {
+    const { root } = open(defeatReport());
 
     expect(root.continueButton.disabled).toBe(true);
     expect(laidOut.at(-1)).toBe(root.html);
@@ -812,6 +706,54 @@ describe('the result screen on what was lost', () => {
   });
 });
 
+describe('the loss card\'s piles on a phone', () => {
+  // The phones bug hunt (12 Dec 2026, F2): at 360 wide the PIDGEY waiting where
+  // the player fell was drawn at half size, eight pixels high in its cell, beside
+  // a Potion that filled its own. Read off the stylesheet in game pixels (`--u`).
+  const css = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
+  const ruleOf = (selector: string): string => {
+    const at = css.indexOf(`${selector} {`);
+    expect(at, selector).toBeGreaterThan(-1);
+    return css.slice(at, css.indexOf('}', at));
+  };
+  const cell = Number(/--cell: calc\(var\(--u\) \* (\d+)\)/.exec(ruleOf(':where(.pixel-ui) .moment-stage.is-tighter .moment-home'))?.[1]);
+  const item = ruleOf(':where(.pixel-ui) .moment-stage.is-tighter .moment-home-thing img');
+  const mon = ruleOf(':where(.pixel-ui) .moment-stage.is-tighter .loss-cell .px-mon-icon');
+  const margin = /margin: calc\(var\(--u\) \* -(\d+)\) calc\(var\(--u\) \* -(\d+)\) calc\(var\(--u\) \* -(\d+)\);/.exec(mon)?.slice(1).map(Number) ?? [];
+  const clip = /clip-path: inset\(calc\(var\(--u\) \* (\d+)\) calc\(var\(--u\) \* (\d+)\) calc\(var\(--u\) \* (\d+)\)\);/.exec(mon)?.slice(1).map(Number) ?? [];
+
+  it('draws a Pokémon at the same size as the items in its pile: one game pixel to a pixel of its art', () => {
+    // An item's 16-pixel icon is drawn 16 game pixels wide: a pixel to a pixel.
+    expect(item).toContain('width: calc(var(--u) * 16);');
+    expect(readFileSync(new URL('../../../public/assets/icons/potion.png', import.meta.url)).readUInt32BE(16)).toBe(16);
+    // The Pokémon's frame is not shrunk (`--icon-u` unset is one game pixel), anywhere it lands in a cell.
+    expect(mon).not.toContain('--icon-u');
+    expect(css).not.toMatch(/\.loss-cell \.px-mon-icon \{[^}]*--icon-u/);
+  });
+
+  it('cuts the frame to exactly its cell, and keeps all of a PIDGEY in it, both frames', () => {
+    const [top, side, bottom] = margin;
+    expect(clip).toEqual([top, side, bottom]);
+    expect(32 - top - bottom).toBe(cell);
+    expect(32 - side * 2).toBe(cell);
+    const sheet = decodePng(readFileSync(new URL(`../../../public/${POKEMON_ICON_SHEET.imagePath}`, import.meta.url)));
+    const index = POKEMON_ICON_ORDER.indexOf('pidgey');
+    let inked = 0;
+    for (let frame = index * POKEMON_ICON_SHEET.framesPerSpecies; frame < (index + 1) * POKEMON_ICON_SHEET.framesPerSpecies; frame += 1) {
+      const left = (frame % POKEMON_ICON_SHEET.columns) * 32;
+      const high = Math.floor(frame / POKEMON_ICON_SHEET.columns) * 32;
+      for (let y = 0; y < 32; y += 1) {
+        for (let x = 0; x < 32; x += 1) {
+          if (sheet.at(left + x, high + y)[3] === 0) continue;
+          inked += 1;
+          expect(y >= top && y < 32 - bottom && x >= side && x < 32 - side, `PIDGEY's pixel at ${x},${y}`).toBe(true);
+        }
+      }
+    }
+    expect(inked).toBeGreaterThan(0);
+  });
+});
+
 describe('the stage a raid that got out opens on, standing in the place', () => {
   it('stands the line-up on a band of its own, so nothing of the place stands among the team (the fresh-player playtest, 2 Dec 2026)', () => {
     const css = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
@@ -822,5 +764,29 @@ describe('the stage a raid that got out opens on, standing in the place', () => 
     const stage = /\.moment-stage\.is-in-place \{\s*background: rgb\(18 16 17 \/ (\d+)%\);/.exec(css);
     const core = /--band: rgb\(18 16 17 \/ (\d+)%\);/.exec(band);
     expect(Number(core?.[1])).toBeGreaterThan(Number(stage?.[1]));
+  });
+
+  it('keeps the band two units clear of the line over it and the row under it, at either gap the stage keeps (the first session\'s look, 9 Dec 2026)', () => {
+    const css = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
+    const units = (pattern: RegExp): number => Number(pattern.exec(css)?.[1] ?? Number.NaN);
+    const band = /\.moment-stage\.is-in-place \.moment-scene::before \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    const over = Number(/top: calc\(var\(--u\) \* -(\d+)\);/.exec(band)?.[1]);
+    const under = Number(/bottom: calc\(var\(--u\) \* -(\d+)\);/.exec(band)?.[1]);
+    const gaps = {
+      wide: units(/:where\(\.pixel-ui\) \.moment-stage \{[^}]*?gap: calc\(var\(--u\) \* (\d+)\);/),
+      tight: units(/\.moment-stage\.is-tight,\s*:where\(\.pixel-ui\) \.moment-stage\.is-tight \.moment-stats \{\s*gap: calc\(var\(--u\) \* (\d+)\);/),
+    };
+    const scene = {
+      wide: units(/\.moment-stage\.is-in-place \.moment-scene \{[^}]*?margin-top: calc\(var\(--u\) \* (\d+)\);/),
+      tight: units(/\.moment-stage\.is-in-place\.is-tight \.moment-scene \{\s*margin-top: calc\(var\(--u\) \* (\d+)\);/),
+    };
+    const stats = {
+      wide: units(/\.moment-stage\.is-in-place \.moment-stats \{\s*margin-top: calc\(var\(--u\) \* (\d+)\);/),
+      tight: units(/\.moment-stage\.is-in-place\.is-tight \.moment-stats \{\s*margin-top: calc\(var\(--u\) \* (\d+)\);/),
+    };
+    for (const fit of ['wide', 'tight'] as const) {
+      expect(gaps[fit] + scene[fit] - over, `over the band, ${fit}`).toBe(2);
+      expect(gaps[fit] + stats[fit] - under, `under the band, ${fit}`).toBe(2);
+    }
   });
 });

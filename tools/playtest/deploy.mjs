@@ -690,14 +690,28 @@ async function enterRaid(page, { press, click, until, wait, insertion, starter, 
     if (secure.length > 0) {
       // The locker keeps the team's best Pokémon by itself, and a first-stage
       // one is all four squares a save starts with - so a driver asking for
-      // gear lets the Pokémon go first, as a player choosing gear would.
-      for (let guard = 0; guard < 6 && (await focusAndPress('[data-team-member].is-locked', 'KeyL')); guard += 1) {
+      // gear lets the Pokémon go first, as a player choosing gear would: L on
+      // it in the locker's own squares (the team strip over the pack is drawn
+      // only while one of the team is at risk), or on the strip.
+      for (
+        let guard = 0;
+        guard < 6 && ((await focusAndPress('[data-grid="locker"] [data-grid-piece^="cargo:"]', 'KeyL')) || (await focusAndPress('[data-team-member].is-locked', 'KeyL')));
+        guard += 1
+      ) {
         // one let go at a time
       }
     }
     for (const entry of secure) {
       const [itemId, count = '1'] = entry.split(':');
-      for (let guard = 0; guard < 99 && (await focusAndPress(`[data-grid="locker"] [data-grid-piece$=":${itemId}"]`, 'Backspace')); guard += 1) {
+      // BACKSPACE on it in the locker's squares, or - the locker shut, while
+      // all it keeps is what the pack shows - L on it padlocked in the pack.
+      for (
+        let guard = 0;
+        guard < 99 &&
+        ((await focusAndPress(`[data-grid="locker"] [data-grid-piece$=":${itemId}"]`, 'Backspace')) ||
+          (await focusAndPress(`[data-grid="pack"] .is-locked[data-grid-piece$=":${itemId}"]`, 'KeyL')));
+        guard += 1
+      ) {
         // one let go at a time, until the locker keeps none
       }
       for (let i = 0; i < Number(count); i += 1) {

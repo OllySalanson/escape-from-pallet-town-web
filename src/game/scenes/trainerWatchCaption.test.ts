@@ -14,6 +14,9 @@ vi.mock('../audio/AudioManager', () => ({
 
 /** Every caption the scene stands up, by what it says. */
 const captions: string[] = [];
+// The marks a raid paints on the ground are pictures painted once (`world/groundMarks.ts`), and a stand-in scene has no textures to keep them in.
+vi.mock('../ui/paintedTexture', () => ({ ensureTexture: vi.fn() }));
+
 vi.mock('../ui/WorldLabel', () => ({
   WorldLabel: class {
     public constructor(_scene: unknown, spec: { readonly text: string }) {
@@ -42,7 +45,7 @@ function watchCaptionOf(encounter: RunTrainerEncounter): string | undefined {
   Object.assign(scene as object, {
     currentMap: map,
     collisionData: map.collision.map((row) => [...row]),
-    add: { graphics: () => graphics },
+    add: { graphics: () => graphics, image: () => graphics },
     mapObjects: [],
     watchedGround: [],
     worldLabels: [],

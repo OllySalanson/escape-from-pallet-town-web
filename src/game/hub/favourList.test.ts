@@ -15,6 +15,7 @@ import {
   type ErrandProgress,
 } from './errands';
 import { isUnderCloud } from '../base/harbourCloud';
+import { missionTitle } from '../base/bankMissions';
 import { favourEntries, favourGiverTile, favourGiverWhere, favourListMarkup } from './favourList';
 
 const nothing = (): number => 0;
@@ -160,6 +161,24 @@ describe('the favours list', () => {
     const rowOf = (id: string) => new RegExp(`<button[^>]*data-shows="favour-${id}"[^>]*>(.*?)</button>`).exec(markup)![1];
     expect(rowOf(joy.id)).not.toContain('<small>for');
     expect(rowOf(key.id)).toContain(`<small>for ${key.name}</small>`);
+  });
+
+  it('lists the missions under each heading by their number, and the other favours after them', () => {
+    // In the catalogue's order, DONE's numbered ribbons read 3, 1, 4, 6, 2, 7, 5
+    // (the first session's look, 9 Dec 2026).
+    const everyDone = ERRANDS.reduce(
+      (records, errand) => withErrandCompleted(withErrandAsked(records, errand.id), errand.id),
+      withErrandAsked(undefined, ERRANDS[0].id),
+    );
+    const done = favourEntries({ ...BEEN_OUT, errands: everyDone }, nothing, 0);
+    const numbers = done.map((entry) => missionTitle(entry.errand)?.number);
+    const missions = numbers.filter((number) => number !== undefined);
+    expect(missions.length).toBeGreaterThan(1);
+    expect(missions).toEqual([...missions].sort((a, b) => a - b));
+    expect(numbers.slice(0, missions.length)).toEqual(missions);
+    // The favours off the ladder keep the catalogue's order among themselves.
+    const others = done.filter((entry) => missionTitle(entry.errand) === undefined).map((entry) => entry.errand.id);
+    expect(others).toEqual(ERRANDS.filter((errand) => missionTitle(errand) === undefined).map((errand) => errand.id));
   });
 
   it('says so when there is nothing to list', () => {

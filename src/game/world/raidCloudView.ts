@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { GridPosition } from '../movement/gridMovement';
-import { RAID_CLOUD_DEPTH, RAID_CLOUD_SPILL_DEPTH } from './depths';
+import { NIGHT_WASH_OVER, RAID_CLOUD_DEPTH, RAID_CLOUD_SPILL_DEPTH } from './depths';
+import type { HarbourWash } from '../base/harbourLight';
 import type { CloudPicture } from '../base/harbourCloudPaint';
 import type { TileRect } from '../base/harbourCloud';
 import { paintRaidCloud, type RaidCloud } from './raidCloud';
@@ -35,12 +36,15 @@ export class RaidCloudView {
   private readonly state: string;
   private readonly waiting: TileRect[];
   private readonly pieces: Piece[] = [];
+  /** A raid at dusk or after dark: the cloud takes the night's wash, as the harbour's does (`HarbourCloudView`). */
+  private readonly wash: HarbourWash | null;
   private wobbleMs = 0;
 
-  public constructor(scene: Phaser.Scene, cloud: RaidCloud, state: string, from: GridPosition) {
+  public constructor(scene: Phaser.Scene, cloud: RaidCloud, state: string, from: GridPosition, wash: HarbourWash | null = null) {
     this.scene = scene;
     this.cloud = cloud;
     this.state = state;
+    this.wash = wash;
     this.forgetOtherStates();
     const away = (chunk: TileRect): number =>
       Math.hypot(chunk.x + chunk.width / 2 - from.x, chunk.y + chunk.height / 2 - from.y);
@@ -88,11 +92,22 @@ export class RaidCloudView {
       if (!origin || !this.scene.textures.exists(key)) {
         return [];
       }
-      const image = this.scene.add
+      const depth = layer === 'body' ? RAID_CLOUD_DEPTH : RAID_CLOUD_SPILL_DEPTH;
+      const image = this.scene.add.image(origin.x, origin.y, key).setOrigin(0, 0).setDepth(depth);
+      if (!this.wash) {
+        return [{ image, x: origin.x }];
+      }
+      // Over the night's wash, so it takes the wash again, through its own picture.
+      const washed = this.scene.add
         .image(origin.x, origin.y, key)
         .setOrigin(0, 0)
-        .setDepth(layer === 'body' ? RAID_CLOUD_DEPTH : RAID_CLOUD_SPILL_DEPTH);
-      return [{ image, x: origin.x }];
+        .setTintFill(this.wash.colour)
+        .setAlpha(this.wash.alpha)
+        .setDepth(depth + NIGHT_WASH_OVER);
+      return [
+        { image, x: origin.x },
+        { image: washed, x: origin.x },
+      ];
     });
     this.pieces.push({ chunk, images });
   }

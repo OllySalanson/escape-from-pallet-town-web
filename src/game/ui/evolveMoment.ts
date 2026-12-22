@@ -33,9 +33,11 @@ export function evolveMomentBody(view: EvolveMomentView, back: string): string {
   const stage = `<div class="evolve-moment" aria-hidden="true"><span class="evolve-moment-from">${pixelPortrait(view.fromDexId, view.fromName, view.shiny)}</span><span class="evolve-moment-to">${pixelPortrait(view.toDexId, view.toName, view.shiny)}</span></div>`;
   const words = `<p class="px-wrap evolve-moment-words"><strong class="px-name">${escapeAttribute(view.said)}</strong></p>`;
   const done = `<div class="px-grid-bar"><button class="px-window px-chip" data-moment-done data-help="${escapeAttribute(back)}">Carry on</button></div>`;
+  // No note beside the heading: "ANY KEY CARRIES ON" said again what the keys
+  // line under the screen and the CARRY ON button already say (the AI-stank
+  // hunt, 8 Dec 2026).
   return `<main class="px-body teach-moment-layout" data-evolve-moment>${pixelWindow(`${stage}${words}${done}`, {
     className: 'teach-moment-window px-tone-primary',
     heading: 'Evolution',
-    note: 'Any key carries on',
   })}</main>`;
 }

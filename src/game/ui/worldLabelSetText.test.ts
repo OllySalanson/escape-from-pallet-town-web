@@ -15,6 +15,7 @@ function captionWithPaintCount() {
     setOrigin: () => label,
     setDepth: () => label,
     setPosition: () => label,
+    setScale: () => label,
     setVisible: () => label,
     setAlpha: () => label,
     setText: (text: string) => {
@@ -29,6 +30,7 @@ function captionWithPaintCount() {
   };
   const frame = {
     setDepth: () => frame,
+    setScale: () => frame,
     setVisible: () => frame,
     setAlpha: () => frame,
     clear: () => {

@@ -78,6 +78,18 @@ describe('the ride home on a guided mission (the guided-missions plan, mission 1
     expect(raid.scene.callTheMissionRide(false)).toMatch(/^OAK: Leave it - get home safe! .*'s here at WESTWARD ROAD!$/);
   });
 
+  // The captain, 8 Dec 2026: if the mission is not done by the minute, the
+  // message "telling you where to get out should also remind you to follow the compass".
+  it('says where the ride is coming and to follow the compass, at a minute left without the thing', () => {
+    const raid = inARaid();
+    expect(raid.scene.callTheMissionRide(false)).toMatch(/^OAK: Leave it - get home safe! .*'s coming to WESTWARD ROAD! Follow the compass!$/);
+  });
+
+  it('says only where the ride is coming once the thing is found: the compass turning is no news there', () => {
+    const raid = inARaid();
+    expect(raid.scene.callTheMissionRide(true)).not.toMatch(/compass/);
+  });
+
   it('comes anyway at a minute left, said with the minute warning rather than over it', () => {
     const raid = inARaid();
     raid.scene.callTheMissionRideAtTheMinute(61_000);

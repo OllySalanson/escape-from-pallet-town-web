@@ -18,8 +18,11 @@
  * nearest light to the right - and Enter jumps in (the captain, 26 Nov 2026:
  * "you need to be able to navigate around the drop-ins with the arrow keys and
  * enter the raid with Enter"). Tab takes the highlight down the card's rows to
- * JUMP IN, and SPACE changes the JOB or SKY it is on. A click on a light in the
- * pit, or on a row's arrows, still does what it did.
+ * JUMP IN, and SPACE changes the JOB or SKY it is on, or presses a button Tab
+ * went to; anywhere else SPACE - the pad's OK - is Enter: a first press puts
+ * the gold ring on JUMP IN, the next jumps, and a mash stops on the ring
+ * (`HubScene.rimEnter`). A click on a light
+ * in the pit, or on a row's arrows, still does what it did.
  *
  * Phaser-free and a pure string, so the card's rules are tested without a browser.
  */
@@ -28,6 +31,14 @@ import { BRIEFING_ICONS, iconMarkup, itemIcon } from '../ui/icons';
 import { pixelMonIcon } from '../ui/monIcon';
 import { escapeAttribute, pixelFigure, pixelHpBar } from '../ui/pixelUi';
 import type { CharacterDesignId } from '../world/characterDesigns';
+
+/**
+ * How soon after the last ENTER or SPACE on the card a press on JUMP IN is a
+ * mash rather than a choice, and only winks its ring again. A thumb mashing
+ * through Oak's words at the rail presses every 100 to 200ms; a player who saw
+ * the ring land and means to go takes longer than this to press again.
+ */
+export const RIM_MASH_MS = 300;
 
 /** What JUMP IN says on the help line when nothing about going now is pressing. */
 export const JUMP_IN_HELP = "Jump, and the raid starts. Once you're down, there's no way back.";
@@ -151,10 +162,40 @@ export interface RimChoiceRowOptions {
 }
 
 /**
+ * Half a fingertip, in CSS pixels: a target a finger is sure of is 44 across
+ * (WCAG's AAA size, Apple's), so a tap meant for a mark lands within 22 of it.
+ */
+export const FINGERTIP_HALF_PX = 22;
+
+/**
+ * Whether a press on a value row steps it back rather than on. A pointer steps
+ * back on the left arrow itself, and anywhere else on the row steps on. A
+ * finger is wider than that arrow, three pixels across on a phone: a tap meant
+ * for it landed on the row's name or on the value beside it and stepped on, so
+ * going back from the second job to the first went on to the third, and only
+ * round the whole list came back (the phone hunt, 9 Dec 2026). A tap from a
+ * finger steps back anywhere left of a fingertip's reach past the arrow. A key
+ * has no place on the row, and is never a finger.
+ */
+export function rimPressStepsBack(
+  press: { readonly x: number; readonly onBackArrow: boolean; readonly finger: boolean },
+  backArrow: { readonly left: number; readonly right: number } | null,
+): boolean {
+  if (press.onBackArrow) {
+    return true;
+  }
+  if (!press.finger || !backArrow) {
+    return false;
+  }
+  return press.x <= (backArrow.left + backArrow.right) / 2 + FINGERTIP_HALF_PX;
+}
+
+/**
  * A row that holds a value, as `LAND < MILL SQUARE >`: one control, so the
  * highlight lands on the row. Its arrows are parts of it a pointer or a
  * finger can press - the left one back, the right one on - and a press on the
- * value goes on, as SPACE does on JOB and SKY.
+ * value goes on, as SPACE does on JOB and SKY. A finger's left arrow is a
+ * fingertip wide (`rimPressStepsBack`).
  */
 export function rimChoiceRow(options: RimChoiceRowOptions): string {
   const one = options.choices <= 1;
@@ -211,7 +252,13 @@ export function rimTeamTile(options: {
   const notes = [
     ...(options.hurt ? [`<small class="rim-note px-warning">${options.hurt}</small>`] : []),
     ...(partner ? [`<small class="rim-note rim-wide">PARTNER <b>${escapeAttribute(partner.name)}</b></small>`] : []),
-    ...(options.home > 0 ? [`<small class="rim-note">+${options.home} AT BASE</small>`] : []),
+    // A plate to press, as the card's rows are: it opens YOUR TEAM, where the
+    // ones at base are added. As small print it was read and tapped, and did
+    // nothing (a fresh phone player, 12 Dec 2026). Off the cursor's round, as
+    // the tiles are; P is the keys' way to YOUR TEAM.
+    ...(options.home > 0
+      ? [`<button class="rim-note rim-home" data-rim-team tabindex="-1" aria-label="${options.home} at base: your team">+${options.home} AT BASE</button>`]
+      : []),
   ].join('');
   const atRisk = options.members.filter((member) => !member.safe).length;
   const state =

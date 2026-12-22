@@ -9,22 +9,33 @@
 // harbour while the regulars and its people walk, and every frame asks each
 // figure drawn: standing out of the cloud, is its picture over a shut bank and
 // under the cloud? Standing in a shut bank, does its picture reach out of it?
-// Either is a figure cut in half. A picture is written of the first of each,
-// and of the first figure drawn whole over the cloud's edge instead.
+// Either is a figure cut in half. And is anybody drawn over somebody standing in
+// front of them, their pictures over each other? A figure lifted over the cloud
+// alone was: BROCK, at his workshop's door, stood on the player's hair as he took
+// his crate (the phone hunt, 10 Dec 2026). So with each count it also stands the
+// player on the tile before the keeper waiting at the shore, as a hand-over does.
+// A picture is written of the first of each, and of the first figure drawn whole
+// over the cloud's edge instead.
 //
-//   node tools/playtest/cloudEdge.mjs <test-mode build url> <out dir> [--port=N] [--frames=400]
+//   node tools/playtest/cloudEdge.mjs <test-mode build url> <out dir> [--port=N] [--frames=400] [--device=iphone|...]
+//
+// `--device` is a `phone.mjs` device, emulated, so the pictures are what that
+// phone shows - held upright, the harbour drawn twice over (`harbourZoom.ts`).
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW, sleep } from './browser.mjs';
+import { DEVICES, emulateDevice } from './phone.mjs';
 
 const [url, out] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 const option = (name) =>
   process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const port = option('port');
 const frames = Number(option('frames') ?? 400);
-if (!url || !out) {
-  throw new Error('usage: cloudEdge.mjs <test-mode build url> <out dir> [--port=N] [--frames=400]');
+const device = option('device') ? DEVICES[option('device')] : null;
+if (!url || !out || (option('device') && !device)) {
+  throw new Error('usage: cloudEdge.mjs <test-mode build url> <out dir> [--port=N] [--frames=400] [--device=iphone|...]');
 }
+const windowSize = device ? { width: device.width, height: device.height } : PIXEL_WINDOW;
 const GAME = 'window.__escapeFromPalletTownGame__';
 const SAVE = 'escape-from-pallet-town.save.v1';
 const FIXTURE = JSON.parse(
@@ -67,11 +78,43 @@ const CUT = `(() => {
   return cut;
 })()`;
 
+/** Every figure drawn over somebody standing in front of them this frame, their pictures over each other. */
+const OUT_OF_ORDER = `(() => {
+  const b = ${GAME}.scene.getScene('base');
+  if (b.place.room || b.cloud?.busy) return [];
+  const lifted = b.wholeAtTheCloud ?? new Map();
+  const figures = [];
+  for (const o of b.children.list) {
+    if (!o.visible || o.alpha === 0 || !(o.type === 'Sprite' || o.type === 'Image')) continue;
+    // Where it sorts among the figures, lifted over the cloud or not.
+    const was = lifted.get(o)?.was ?? o.depth;
+    if (!(was >= ${FIGURES} && was < ${CANOPY})) continue;
+    const left = o.x - o.displayOriginX * Math.abs(o.scaleX);
+    const top = o.y - o.displayOriginY * Math.abs(o.scaleY);
+    const width = o.displayWidth, height = o.displayHeight;
+    const stand = { x: Math.floor((left + width / 2) / 16), y: Math.round((was - ${FIGURES}) * 1000) };
+    // Buried in a shut bank, it is not seen to be drawn under anybody.
+    if (b.underCloud(stand)) continue;
+    figures.push({ was, drawn: o.depth, left, top, width, height, what: (o.texture?.key ?? '?') + ' at ' + stand.x + ',' + stand.y });
+  }
+  const wrong = [];
+  for (const behind of figures)
+    for (const front of figures)
+      if (behind.was < front.was && behind.drawn > front.drawn &&
+          behind.left < front.left + front.width && front.left < behind.left + behind.width &&
+          behind.top < front.top + front.height && front.top < behind.top + behind.height)
+        wrong.push(behind.what + ' over ' + front.what);
+  return wrong;
+})()`;
+
 const browser = port
-  ? attachBrowser(Number(port), { window: PIXEL_WINDOW })
-  : await launchBrowser({ window: PIXEL_WINDOW });
+  ? attachBrowser(Number(port), { window: windowSize })
+  : await launchBrowser({ window: windowSize });
 try {
   const page = await browser.openPage(url);
+  if (device) {
+    await emulateDevice(page, device);
+  }
   await page.waitFor(`${GAME}?.scene.isActive('title')`, { timeoutMs: 60_000, what: 'the title' });
   for (const lifted of [0, 1, 2, 3, 4, 5, 6, 7]) {
     const save = structuredClone(FIXTURE);
@@ -93,6 +136,7 @@ try {
     });
     await page.evaluate(`${GAME}.pauseLoop()`);
     const seen = new Set();
+    const outOfOrder = new Set();
     let pictured = false;
     let pictureWhole = true;
     for (let frame = 0; frame < frames; frame += 1) {
@@ -127,10 +171,28 @@ try {
         }
         seen.add(each.replace(/ at .*$/, '') + ' ' + each.replace(/^.* at /, '@'));
       }
+      for (const each of await page.evaluate(OUT_OF_ORDER)) outOfOrder.add(each);
     }
     expectThat(
       seen.size === 0,
       `${lifted} banks open: nobody cut by the cloud over ${frames} frames${seen.size ? ` (${[...seen].slice(0, 4).join('; ')})` : ''}`,
+    );
+    // The player on the tile before the keeper at the shore, as the hand-over stands them.
+    const before = await page.evaluate(
+      `(() => { const b = ${GAME}.scene.getScene('base'); const k = b.shoreKeeper; if (!k) return null; const at = { x: k.mission.shore.x, y: k.mission.shore.y + 1 }; if (b.isBlocked(at)) return null; b.scene.restart({ savedGame: b.savedGame, at }); return at; })()`,
+    );
+    if (before) {
+      await page.evaluate(`${GAME}.stepFrames(3, 100)`);
+      await page.waitFor(`${GAME}.scene.getScene('base').ready`, { timeoutMs: 60_000, what: 'the harbour again' });
+      for (let frame = 0; frame < 20; frame += 1) {
+        await page.evaluate(`${GAME}.stepFrames(1, 100)`);
+        for (const each of await page.evaluate(OUT_OF_ORDER)) outOfOrder.add(each);
+      }
+      await page.screenshot(join(out, `handover-${lifted}-banks-open.png`));
+    }
+    expectThat(
+      outOfOrder.size === 0,
+      `${lifted} banks open: nobody drawn over somebody in front of them, the player before the keeper at ${before ? `${before.x},${before.y}` : 'nowhere'} included${outOfOrder.size ? ` (${[...outOfOrder].slice(0, 4).join('; ')})` : ''}`,
     );
   }
 } finally {

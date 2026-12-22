@@ -11,18 +11,19 @@ import type { SignInTrouble } from '../maker/playerSignIn';
  * line that says a message got through carries its tag, because the tag is what
  * a player quotes if they write again.
  *
- * The tab itself is the one plain word on purpose: FEEDBACK, so nobody has to
- * guess what it is before they press it.
+ * The tab says what it is before anybody presses it, and says it the way the
+ * captain wrote it (10 Dec 2026): "instead of the label saying feedback, it
+ * should say \"feedback plz\"".
  */
 
-/** The always-there tab on the edge of the screen. */
-export const FEEDBACK_TAB_LABEL = 'Feedback';
+/** The always-there tab on the edge of the screen, in his words, lower case as he wrote them. */
+export const FEEDBACK_TAB_LABEL = 'feedback plz';
 
 /**
- * The panel's name, in its title bar: the tab's own word, so the one thing has
- * one name on the tab, the panel and the setting (the cynic's row 19).
+ * The panel's name, in its title bar: Feedback, the one name the panel and the
+ * setting share (the cynic's row 19). The tab asks for it in the captain's words.
  */
-export const PANEL_TITLE = FEEDBACK_TAB_LABEL;
+export const PANEL_TITLE = 'Feedback';
 
 /** Said once, small, beside the title: the game behind the panel is stopped. */
 export const PANEL_PAUSED = 'Game paused';

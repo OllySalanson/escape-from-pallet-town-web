@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import { MUTE_KEY } from '../input/keyBindings';
 import { aimedThere } from '../input/pointerAim';
+import { canvasDips, dipCanvas } from '../ui/canvasDip';
 import { audioManager } from '../audio/AudioManager';
-import { SaveManager, type SaveSummary } from '../save/SaveManager';
+import { DEFAULT_RAID_PROGRESS, SaveManager, type SaveSummary } from '../save/SaveManager';
+import { owesResetNotice } from '../save/betaReset';
 import { getStarterSpecies } from '../stash';
 import { GAME_FONT } from '../ui/gameFont';
 import { letteringMask, stampMask, tintedMask } from '../ui/stampedLettering';
@@ -56,6 +58,7 @@ import type { SceneDescription } from '../dev/testDescribe';
 import { requestedTestMode } from '../dev/testMode';
 import { windowLight } from '../base/homeClock';
 import { passThroughCloud } from '../ui/cloudPass';
+import { forgetPrebuiltExcept, prebuildPitFloor, prebuildStandingBoard, whenPrebuiltSettle } from '../world/prebuiltCompositions';
 
 /**
  * The first screen anyone sees, and the living version of the front page's
@@ -86,10 +89,12 @@ const SHADOW_ALPHA = 0.55;
  * `TITLE_ROW_HEIGHT_WITH_DETAIL` window: the pair sits in the paper inside the
  * frame's bevel, three pixels of paper over the label and three under the
  * detail. The detail used to be centred four pixels off the bottom of a
- * 32-high window, on the frame itself (the captain, 25 Nov 2026).
+ * 32-high window, on the frame itself (the captain, 25 Nov 2026). Between the
+ * two, room for an accent on the detail's capitals with a clear row over it
+ * (`TITLE_ROW_HEIGHT_WITH_DETAIL`).
  */
 const DETAIL_LABEL_Y = 11;
-const DETAIL_LINE_Y = 23;
+const DETAIL_LINE_Y = 24;
 /**
  * The hint's words, on its dark band: the tagline's pale ink, and its keys pale
  * caps lettered in the band's own dusk, as the search panel's caps stand on
@@ -187,9 +192,15 @@ export class TitleScene extends Phaser.Scene {
    */
   private readonly playtestSaveManager = new SaveManager(undefined, 'playtest');
   private playtestSummary: SaveSummary = { kind: 'none' };
+  /** Whether the beta's reset took this device's game and the title still owes word of it (`save/betaReset.ts`). */
+  private restarted = false;
   private menu: TitleMenu = titleMenu({ kind: 'none' });
   private choice: TitleChoiceId = 'new';
   private redrawPending = false;
+  /** Each choice's plate and what is written on it, which a press puts down (`canvasDip.ts`), and how proud of its shadow it stands. */
+  private plates = new Map<TitleChoiceId, { readonly things: readonly { y: number }[]; readonly lift: number }>();
+  /** While the plate just pressed is still down: its menu is about to be drawn again. */
+  private platePressed = false;
 
   /** When this visit began: everything that moves is a function of the time since. */
   private bornAt = 0;
@@ -216,6 +227,7 @@ export class TitleScene extends Phaser.Scene {
   public describeForTest(): SceneDescription {
     return {
       question: this.menu.question ?? null,
+      ...(this.menu.notice ? { notice: this.menu.notice } : {}),
       choices: this.menu.choices.map((choice) => ({
         label: choice.label,
         ...(choice.detail ? { detail: choice.detail } : {}),
@@ -235,6 +247,7 @@ export class TitleScene extends Phaser.Scene {
     this.hasStarted = false;
     this.naming = null;
     this.keepingName = false;
+    this.platePressed = false;
     this.sitting += 1;
     this.redrawPending = false;
     this.built = [];
@@ -270,6 +283,10 @@ export class TitleScene extends Phaser.Scene {
     // Asked once per visit, not per frame: the summary reads the whole save.
     this.summary = this.saveManager.describe();
     this.playtestSummary = this.playtestSaveManager.describe();
+    // The worker composing the vale deals this save's board next, for CONTINUE;
+    // or, with no save to continue, paints the pit's floor a new game opens on.
+    prebuildStandingBoard(this.summary.kind === 'game' ? this.summary.board : undefined);
+    prebuildPitFloor(this.summary.kind === 'game' ? undefined : { light: windowLight(new Date()), progress: DEFAULT_RAID_PROGRESS });
     // `?playtest` goes straight into the explorer run, resumed if there is one
     // (`dev/playtestMode.ts`), once: the address forgets it on the way in.
     if (isPlaytestRequest()) {
@@ -278,7 +295,8 @@ export class TitleScene extends Phaser.Scene {
       this.startPlaytestRun(this.playtestSummary.kind !== 'game');
       return;
     }
-    this.menu = titleMenu(this.summary);
+    this.restarted = owesResetNotice(this.summary.kind !== 'none');
+    this.menu = titleMenu(this.summary, this.restarted);
     this.choice = this.menu.initial;
     this.bornAt = this.time.now;
     this.still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -711,7 +729,7 @@ export class TitleScene extends Phaser.Scene {
       }
     }
     if (this.cursor) {
-      this.cursor.graphics.setPosition(this.still ? 0 : cursorNudge(since), 0);
+      this.cursor.graphics.setX(this.still ? 0 : cursorNudge(since));
     }
   }
 
@@ -758,10 +776,12 @@ export class TitleScene extends Phaser.Scene {
     const layout = layoutTitleMenu(this.menu, width, height - CHASE_LANE, titleBottom);
     const keep = <T extends Phaser.GameObjects.GameObject>(object: T): T => this.trackMenu(object);
     this.cursor = null;
-    if (this.menu.question && layout.question) {
+    this.plates.clear();
+    const heading = this.menu.question ?? this.menu.notice;
+    if (heading && layout.question) {
       // Set high in its band, so its edge stands three pixels clear of the
       // first choice's plate rather than one (visual hunt, 5 Dec 2026).
-      this.edgedWords(layout.question.x, layout.question.y - 9, this.menu.question, TITLE_MAIN, DIALOG_FONT_SIZE, 11, keep);
+      this.edgedWords(layout.question.x, layout.question.y - 9, heading, TITLE_MAIN, DIALOG_FONT_SIZE, 11, keep);
     }
     for (const row of layout.rows) {
       const choice = this.menu.choices.find((candidate) => candidate.id === row.id)!;
@@ -787,7 +807,9 @@ export class TitleScene extends Phaser.Scene {
       }
       const ink = choice.enabled ? WINDOW_INK : UI.inkSoft.css;
       const labelY = raised.y + (choice.detail ? DETAIL_LABEL_Y : Math.round(raised.height / 2));
-      this.trackMenu(
+      const plate: { y: number }[] = [bar, ...(selected && this.cursor ? [this.cursor.graphics] : [])];
+      this.plates.set(row.id, { things: plate, lift });
+      plate.push(this.trackMenu(
         this.add
           .text(raised.x + Math.round(raised.width / 2), labelY, choice.label, {
             align: 'center',
@@ -797,9 +819,9 @@ export class TitleScene extends Phaser.Scene {
           })
           .setOrigin(0.5)
           .setDepth(11),
-      );
+      ));
       if (choice.detail) {
-        this.trackMenu(
+        plate.push(this.trackMenu(
           this.add
             .text(raised.x + Math.round(raised.width / 2), raised.y + DETAIL_LINE_Y, choice.detail, {
               align: 'center',
@@ -809,7 +831,7 @@ export class TitleScene extends Phaser.Scene {
             })
             .setOrigin(0.5)
             .setDepth(11),
-        );
+        ));
       }
       if (choice.enabled) {
         const hit = this.add
@@ -826,6 +848,9 @@ export class TitleScene extends Phaser.Scene {
           }
         });
         hit.on(Phaser.Input.Events.POINTER_DOWN, () => {
+          if (this.platePressed) {
+            return;
+          }
           this.choice = row.id;
           this.chooseSelected();
         });
@@ -882,14 +907,37 @@ export class TitleScene extends Phaser.Scene {
    * under it.
    */
   private redraw(): void {
-    if (this.redrawPending) {
+    // A plate just pressed in is seen in before the next menu is drawn over it.
+    if (this.redrawPending || this.platePressed) {
       return;
     }
     this.redrawPending = true;
     this.time.delayedCall(0, () => {
       this.redrawPending = false;
-      this.rebuildMenu();
+      if (!this.platePressed) {
+        this.rebuildMenu();
+      }
     });
+  }
+
+  /**
+   * The plate pressed goes into the page, over its own shadow, and comes back:
+   * what was pressed has already been done, and a menu that asks something new
+   * is drawn as it comes up.
+   */
+  private pressPlate(): void {
+    const plate = this.plates.get(this.choice);
+    if (!plate || this.platePressed || !canvasDips()) {
+      return;
+    }
+    this.platePressed = true;
+    // To a pixel under where it would lie flat, from however proud it stood.
+    dipCanvas(this.time, plate.things, () => {
+      this.platePressed = false;
+      if (!this.hasStarted) {
+        this.rebuildMenu();
+      }
+    }, 1 + plate.lift);
   }
 
   private moveCursor(step: -1 | 1): void {
@@ -924,7 +972,7 @@ export class TitleScene extends Phaser.Scene {
     }
     const asking = this.menu.choices[0]?.id;
     // Each question backs out to the row that asked it.
-    this.showMenu(titleMenu(this.summary), asking === 'keep' ? 'new' : 'playtest');
+    this.showMenu(titleMenu(this.summary, this.restarted), asking === 'keep' ? 'new' : 'playtest');
   }
 
   private showMenu(menu: TitleMenu, choice: TitleChoiceId): void {
@@ -937,9 +985,13 @@ export class TitleScene extends Phaser.Scene {
     if (this.hasStarted || this.keepingName) {
       return;
     }
+    // Asked before the plate goes down: a press on a menu that has gone stale
+    // is not taken, and must not look as if it was.
     if (this.menuWentStale()) {
       return;
-    } else if (this.choice === 'continue') {
+    }
+    this.pressPlate();
+    if (this.choice === 'continue') {
       this.startGame('continue');
     } else if (this.choice === 'new') {
       if (needsEraseConfirmation(this.summary)) {
@@ -985,7 +1037,7 @@ export class TitleScene extends Phaser.Scene {
     this.summary = summary;
     this.playtestSummary = playtestSummary;
     if (stale) {
-      const menu = titleMenu(summary);
+      const menu = titleMenu(summary, this.restarted);
       this.showMenu(menu, menu.initial);
     }
     return stale;
@@ -1107,20 +1159,33 @@ export class TitleScene extends Phaser.Scene {
     if (!throughCloud) {
       this.cameras.main.fadeOut(180, 0, 0, 0);
     }
+    if (mode === 'new') {
+      // A new game opens no doors, so a grid of the vale for the save's is no use to it.
+      forgetPrebuiltExcept((opened) => opened.length === 0);
+    }
     this.time.delayedCall(180, () => {
       if (mode === 'resume-playtest' || mode === 'fresh-playtest') {
         this.startPlaytestRun(mode === 'fresh-playtest');
         return;
       }
-      if (mode === 'new') {
-        // Only reached once the erase question has been answered, or when there
-        // was nothing to erase.
-        this.saveManager.clear();
-        this.scene.start('starter');
-        return;
-      }
-      const savedGame = this.loadOrCreateGame();
-      this.scene.start(savedGame ? 'base' : 'starter', savedGame ? { savedGame } : undefined);
+      // Greystone Vale is being composed off the page while the title is up,
+      // and the save's board dealt or a new game's pit floor painted
+      // (`world/prebuiltCompositions.ts`): the game starts once what it needs
+      // is here, the cloud drifting on meanwhile, rather than doing it again
+      // on a page that cannot draw until it has. At once when nothing is coming.
+      whenPrebuiltSettle(() => {
+        if (mode === 'new') {
+          // Only reached once the erase question has been answered, or when there
+          // was nothing to erase.
+          this.saveManager.clear();
+          this.scene.start('starter');
+          return;
+        }
+        const savedGame = this.loadOrCreateGame();
+        // The harbour works out where a game is picked up: a game that has
+        // never jumped, at THE RAID ARENA's rail (`base/continueAtTheRail.ts`).
+        this.scene.start(savedGame ? 'base' : 'starter', savedGame ? { savedGame, continued: true } : undefined);
+      }, mode === 'continue' ? 'board' : 'floor');
     });
   }
 

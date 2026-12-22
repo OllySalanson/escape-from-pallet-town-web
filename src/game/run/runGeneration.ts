@@ -28,6 +28,8 @@ import { withWorkedExitsOpen } from '../world/workedLandmarks';
 import { isLandingOpen } from '../world/valeQuarters';
 import { isStakeTrail, type WorldLoot } from '../world/loot';
 import { hasRaidStake, layStakePastTheThing, layStakeTrail, stakeGround, stakeRoute, type StakeGround } from '../world/raidStake';
+import { FIRST_RAID_CHASE_MS, firstCatchFigures } from '../world/firstCatch';
+import { holderEncounter, holderFacing } from '../world/heldThings';
 import { hasShimmer, layShimmer, rarestOf, shimmerFor, shimmerSeats, type Shimmer } from '../world/shimmer';
 import { hasOmens, layOmen, type Omen } from '../world/omens';
 import {
@@ -306,10 +308,10 @@ export const RUN_INSERTIONS = {
   },
   'greystone-vale-stepping-stones': {
     id: 'greystone-vale-stepping-stones',
-    label: 'Stepping Stones',
+    label: 'The Heron Hide',
     mapId: 'greystone-vale',
     position: { x: 169, y: 184 },
-    description: 'By the heron hide at the foot of The Crossing, over the stepping stones from the west bank.',
+    description: 'By the heron hide at the foot of The Crossing.',
   },
   'greystone-vale-the-strand': {
     id: 'greystone-vale-the-strand',
@@ -558,12 +560,8 @@ export const RUN_GENERATION_BOUNDS = {
   hunterTeamTierMaximum: 0,
 } as const;
 
-/**
- * When a new save's first raid is chased (the staged chase, `HunterPack.comeFor`):
- * forty seconds in, because the first five minutes of the game should hold a
- * fright and a YOU GOT OUT, and left to the patrols most first raids held neither.
- */
-export const FIRST_RAID_CHASE_MS = 40_000;
+/** When a new save's first raid is chased (`world/firstCatch.ts`). */
+export { FIRST_RAID_CHASE_MS };
 
 export interface HunterTuning {
   readonly spawnDelayMs: number;
@@ -1071,6 +1069,16 @@ export function generateRunPlan(
     reserve(reservedTiles, insertion.mapId, laidShimmer.position);
   }
   const guidedLoot = outfitting.guidedMission === undefined ? undefined : `errand-${outfitting.guidedMission.errandId}`;
+  // A mission's thing is laid only where this landing walks to it without
+  // stepping into a guard's reach: BROCK'S CRATE could lie beside THE POWDER
+  // STORE, in a pocket shut by a trainer standing in its mouth and the level 11
+  // ONIX's reach, and a fresh team that fought its way in lost the pack every
+  // time - one mission 4 raid in twenty to forty (the mid-game look, 10 Dec 2026;
+  // `world/missionWalk.ts`).
+  const pastNoGuard =
+    guidedLoot === undefined
+      ? undefined
+      : unguardedReach(insertionMap, insertion.position, trainers.filter((trainer) => trainer.mapId === insertion.mapId).map((trainer) => trainer.position));
   const kept = keepErrands(errands, content.maps, isReachable, createSeededRng((seed ^ KEEPSAKE_STREAM) >>> 0));
   const laidGuided = layErrands(
     loot,
@@ -1082,6 +1090,7 @@ export function generateRunPlan(
     guidedLoot,
     // Only a held mission's thing is seated near: one followed in free play lies anywhere in its place, as any favour's does.
     outfitting.guidedMission?.held === true,
+    pastNoGuard,
   );
   // A held mission's raid whose ground laid no stake - a new save's first,
   // MILLBROOK alone under the cloud, which has no seat for one or whose few
@@ -1091,9 +1100,13 @@ export function generateRunPlan(
   // were all taken laid nothing, and passed this by as if it had.
   const stakeLaid = (loot[insertion.mapId] ?? []).some((piece) => piece.id === `${insertion.mapId}/stake`);
   if (!stakeLaid && hasRaidStake(insertion.mapId) && outfitting.guidedMission?.held === true && laidGuided && (loot[insertion.mapId] ?? []).includes(laidGuided)) {
+    // A raid that teaches the catch sends the player to the square's PIDGEY
+    // first, and from there to the thing: past it is past that walk too.
+    const teachesTheCatch = outfitting.firstRaid === true || outfitting.catchLesson === true;
     const pastTheThing = layStakePastTheThing(
       insertionMap,
       insertion.position,
+      teachesTheCatch ? firstCatchFigures(insertionMap.entities, insertion.position).map((figure) => figure.position) : [],
       laidGuided.position,
       openExits,
       watches,
@@ -1106,6 +1119,17 @@ export function generateRunPlan(
       loot[insertion.mapId] = [...(loot[insertion.mapId] ?? []), pastTheThing];
     }
   }
+  // Whoever holds a thing laid this raid stands on it (`world/heldThings.ts`),
+  // looking the way a raid out for it comes. Nothing is rolled for him, so he
+  // moves no other roll, and he stands in no other trainer's lists: the stake
+  // and the walk straight out were laid before he was.
+  const holders = (Object.entries(loot) as [WorldMapId, readonly WorldLoot[]][]).flatMap(([mapId, pieces]) =>
+    pieces.flatMap((piece) =>
+      piece.heldBy
+        ? [holderEncounter(piece.id, piece.heldBy, mapId, piece.position, holderFacing(piece.position, mapId === isReachable.mapId ? isReachable.steps : undefined))]
+        : [],
+    ),
+  );
   const keptGuided = kept.find((each) => each.errand.id === guidedLoot);
   // A thing the last raid lost is in its bag where the player fell, searched as a cache is.
   const waitingGuided = outfitting.guidedMission?.inTheLostHaul;
@@ -1142,7 +1166,7 @@ export function generateRunPlan(
     districtEncounters,
     night,
     loot,
-    trainers,
+    trainers: holders.length > 0 ? [...trainers, ...holders] : trainers,
     ...(stakes
       ? {
           roadsideTrainers: trainers
@@ -1680,6 +1704,12 @@ function layErrands(
   guidedId?: string,
   /** Whether it is seated a short walk from the landing (`guidedSeats`), as a held mission's is. */
   seatNear = false,
+  /**
+   * How far the landing walks to each tile without stepping into a guard's
+   * reach (`unguardedReach`): the mission's thing lies only where this reaches,
+   * wherever its place has such a tile.
+   */
+  pastNoGuard?: readonly Int32Array[],
 ): WorldLoot | undefined {
   let guided: WorldLoot | undefined;
   for (const errand of errands) {
@@ -1696,13 +1726,27 @@ function layErrands(
     const inAnyArea = validTiles(map, reservedTiles.get(map.id), isReachable).filter((tile) => inAreas(tile, areas));
     const named = inAnyArea.filter((tile) => namedFor(map.id, tile, district));
     const inPlace = named.length > 0 ? named : inAnyArea;
-    const seats = seatNear && errand.id === guidedId && map.id === isReachable.mapId ? guidedSeats(map, inPlace, isReachable.steps) : inPlace;
+    const isMission = errand.id === guidedId && map.id === isReachable.mapId;
+    const unguarded = isMission && pastNoGuard ? inPlace.filter((tile) => (pastNoGuard[tile.y]?.[tile.x] ?? -1) >= 0) : inPlace;
+    const free = unguarded.length > 0 ? unguarded : inPlace;
+    // Somebody holds it (`world/heldThings.ts`): he stands only where every
+    // tile round him is open ground, and out of the tall grass where his place
+    // has ground like that - stood in it, RUFUS was half a figure, his legs
+    // under the grass (the missions phone test, 10 Dec 2026). With nowhere
+    // open in its place this raid, it lies loose, as it always did.
+    const open = errand.heldBy ? free.filter((tile) => openAllRound(map, tile)) : [];
+    const clear = open.filter((tile) => !isTallGrassInMap(map, tile));
+    const standing = clear.length > 0 ? clear : open;
+    const held = standing.length > 0;
+    const ground = held ? standing : free;
+    const seats = seatNear && isMission ? guidedSeats(map, ground, isReachable.steps) : ground;
     if (seats.length === 0) {
       continue;
     }
     const position = seatOn(seats[rng.int(0, seats.length - 1)]);
     reserve(reservedTiles, map.id, position);
-    const laid = { ...errand, position };
+    const { heldBy, ...loose } = errand;
+    const laid = heldBy && held ? { ...errand, position } : { ...loose, position };
     loot[map.id] = [...(loot[map.id] ?? []), laid];
     if (errand.id === guidedId) {
       guided = laid;
@@ -1745,6 +1789,21 @@ function keepErrands(
 
 /** How often an errand kept in a landmark has a second keepsake beside it: one raid in two. */
 export const SECOND_KEEPSAKE_CHANCE = 0.5;
+
+/**
+ * How far every tile is from `from` by a walk that never steps into a guard's
+ * reach (`guardedTiles`), and -1 where every way there passes one: what a
+ * player who will not fight a guard can walk to. Everybody standing about -
+ * the map's people and Pokémon, and this raid's `trainers` - is a wall to it,
+ * as they are to the player, who steps round them.
+ */
+function unguardedReach(map: WorldMapDefinition, from: GridPosition, trainers: readonly GridPosition[]): readonly Int32Array[] {
+  const walls = new Set(guardedTiles(map.entities, (each) => map.collision[each.y]?.[each.x] !== false).map(tileKey));
+  for (const standing of [...map.entities.map((entity) => entity.position), ...trainers]) {
+    walls.add(tileKey(standing));
+  }
+  return stepDistances(map.collision, from, walls, playerLinks(map));
+}
 
 /**
  * How far from the landing, in walking steps, a guided mission's thing is laid
@@ -1905,6 +1964,41 @@ interface StandingTile {
   readonly key: string;
   /** `y * width + x`. */
   readonly index: number;
+}
+
+/** `standingGround` as a mask, one byte a tile, for asking about a tile's neighbours. */
+const standingMaskByMap = new WeakMap<WorldMapDefinition, Uint8Array>();
+
+function standingMask(map: WorldMapDefinition): Uint8Array {
+  const known = standingMaskByMap.get(map);
+  if (known) {
+    return known;
+  }
+  const mask = new Uint8Array(map.width * map.height);
+  for (const tile of standingGround(map)) {
+    mask[tile.index] = 1;
+  }
+  standingMaskByMap.set(map, mask);
+  return mask;
+}
+
+/**
+ * Whether all eight tiles round this one are standing ground, so a figure
+ * stood on it walls nothing off - its four sides join round its corners - and
+ * can be come at, and spoken to, from any side (`world/heldThings.ts`).
+ */
+function openAllRound(map: WorldMapDefinition, tile: GridPosition): boolean {
+  const standing = standingMask(map);
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      const x = tile.x + dx;
+      const y = tile.y + dy;
+      if ((dx !== 0 || dy !== 0) && (x < 0 || y < 0 || x >= map.width || y >= map.height || standing[y * map.width + x] !== 1)) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 function standingGround(map: WorldMapDefinition): readonly StandingTile[] {

@@ -380,7 +380,7 @@ export const GREYSTONE_VALE: WorldPlan = {
     { district: 'greystone-peaks', name: 'The Quarry', at: [56, 13], kind: 'landing' },
     { district: 'pine-hollow', name: 'Three Clearings', at: [34, 34], kind: 'secret' },
     { district: 'the-crossing', name: 'Stone Bridge', at: [24, 30], kind: 'landmark' },
-    { district: 'the-crossing', name: 'Stepping Stones', at: [40, 56], kind: 'landing' },
+    { district: 'the-crossing', name: 'The Heron Hide', at: [40, 56], kind: 'landing' },
     { district: 'tanglewood', name: 'Ruined Shrine', at: [40, 28], kind: 'landmark' },
     { district: 'reedmere', name: 'The Mere', at: [30, 32], kind: 'landmark' },
     { district: 'reedmere', name: 'Duck Hide', at: [12, 50], kind: 'secret' },

@@ -87,7 +87,17 @@ export function favourEntries(
     const asking = errandToSay(errand.giver, progress, held, raidsDeployed)?.kind === 'ask';
     return [{ errand, standing: asking ? 'ask' : 'ask-later', reward }];
   });
-  return [...entries].sort((a, b) => ORDER.indexOf(a.standing) - ORDER.indexOf(b.standing));
+  return [...entries].sort((a, b) => ORDER.indexOf(a.standing) - ORDER.indexOf(b.standing) || ladderPlace(a) - ladderPlace(b));
+}
+
+/**
+ * Where a favour stands among its heading's rows: a mission at its number on
+ * the ladder, and a favour off it after every mission, in the catalogue's
+ * order. In the catalogue's order alone, DONE's numbered ribbons read 3, 1, 4,
+ * 6, 2, 7, 5 (the first session's look, 9 Dec 2026).
+ */
+function ladderPlace(entry: FavourEntry): number {
+  return missionTitle(entry.errand)?.number ?? Number.MAX_SAFE_INTEGER;
 }
 
 /** The harbour tile somebody who gives a favour is found at: their keeper's door, or where they stand about. */

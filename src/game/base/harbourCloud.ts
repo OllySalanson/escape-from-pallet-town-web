@@ -306,8 +306,7 @@ export interface FigurePicture {
  * edge"). One standing in a shut bank is buried, as meant, so it is never cut.
  */
 export function cutByCloud(picture: FigurePicture, lifted: number, tile = 16): boolean {
-  const stand = { x: Math.floor((picture.left + picture.width / 2) / tile), y: picture.row };
-  if (isUnderCloud(stand, lifted)) {
+  if (standsInTheCloud(picture, lifted, tile)) {
     return false;
   }
   for (let y = Math.floor(picture.top / tile); y <= Math.floor((picture.top + picture.height - 1) / tile); y += 1) {
@@ -318,6 +317,51 @@ export function cutByCloud(picture: FigurePicture, lifted: number, tile = 16): b
     }
   }
   return false;
+}
+
+/** A figure at the cloud: its picture, and its depth among the figures, where a larger one is drawn in front. */
+export interface FigureAtTheCloud extends FigurePicture {
+  readonly depth: number;
+}
+
+/**
+ * Which figures are drawn over the cloud for the frame, by their places in the
+ * list: every one it would cut (`cutByCloud`), and every figure standing out of
+ * the cloud in front of one so drawn whose picture reaches over it. Lifting only
+ * the cut one drew it over whoever stood before it: BROCK, a row behind the
+ * player at his workshop with his head over a shut bank, stood on the player's
+ * hair as he took his crate (the phone hunt, 10 Dec 2026). Lifted together, they
+ * keep the order they had.
+ */
+export function figuresOverTheCloud(figures: readonly FigureAtTheCloud[], lifted: number, tile = 16): ReadonlySet<number> {
+  const over = new Set<number>();
+  const behind: number[] = [];
+  figures.forEach((figure, index) => {
+    if (cutByCloud(figure, lifted, tile)) {
+      over.add(index);
+      behind.push(index);
+    }
+  });
+  while (behind.length > 0) {
+    const under = figures[behind.pop() as number];
+    figures.forEach((figure, index) => {
+      if (over.has(index) || figure.depth < under.depth || !picturesOverlap(figure, under) || standsInTheCloud(figure, lifted, tile)) {
+        return;
+      }
+      over.add(index);
+      behind.push(index);
+    });
+  }
+  return over;
+}
+
+/** Whether a figure stands in a shut bank, where the cloud buries it whole. */
+function standsInTheCloud(picture: FigurePicture, lifted: number, tile: number): boolean {
+  return isUnderCloud({ x: Math.floor((picture.left + picture.width / 2) / tile), y: picture.row }, lifted);
+}
+
+function picturesOverlap(a: FigurePicture, b: FigurePicture): boolean {
+  return a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 }
 
 /** Whether a bank has lifted, once this many have. */

@@ -28,13 +28,13 @@ describe('THE CROSSING, walked two abreast', () => {
   // The road in from Millbrook, its first tile inside the valley.
   const ROAD_IN = { x: 0, y: 31 };
   // The landing at the foot of the valley.
-  const STEPPING_STONES = { x: 41, y: 56 };
+  const HERON_HIDE = { x: 41, y: 56 };
   const opened = everyDoorOpen(gatesForMap('greystone-vale'));
   const walked = walkDistrict(file, valeSolid(ORIGIN, opened), [ROAD_IN]);
 
-  it('comes in off Millbrook’s road, and lands at the Stepping Stones, with room to walk two abreast', () => {
+  it('comes in off Millbrook’s road, and lands at THE HERON HIDE, with room to walk two abreast', () => {
     expect(walked.twoAbreast(ROAD_IN.x, ROAD_IN.y)).toBe(0);
-    expect(walked.twoAbreast(STEPPING_STONES.x, STEPPING_STONES.y)).toBeGreaterThan(0);
+    expect(walked.twoAbreast(HERON_HIDE.x, HERON_HIDE.y)).toBeGreaterThan(0);
   });
 
   it('reaches every way out, door, sign, landmark, berry tree, person, trainer and find two abreast', () => {

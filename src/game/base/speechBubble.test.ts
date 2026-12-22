@@ -57,3 +57,35 @@ describe('a speech bubble over the world, on the screen', () => {
     expect(wholeOnScreen(boxAt(300, 200), view)).toBe(true);
   });
 });
+
+/**
+ * Oak's tale is said over his head as he walks the player (`arenaTale.ts`);
+ * leading them down the screen, the player walks right behind him, and a
+ * bubble over his head was over theirs. Hung under him, its tail points up.
+ */
+describe('a speech bubble hung under its speaker', () => {
+  /** A scene that keeps what is drawn: the frame's pixels, by row. */
+  const aScene = () => {
+    const rects: { x: number; y: number }[] = [];
+    const chain = <T extends object>(target: T): T => new Proxy(target, { get: (object, key) => (key in object ? object[key as keyof T] : () => chain(object)) });
+    const frame = chain({ fillRect: (x: number, y: number) => { rects.push({ x, y }); return frame; }, clear: () => { rects.length = 0; return frame; } });
+    const text = chain({ width: 40, height: 12 });
+    return { scene: { add: { graphics: () => frame, text: () => text }, cameras: { main: { zoom: 1 } } } as unknown as Phaser.Scene, rects };
+  };
+
+  it('stands with its tail\'s tip on the speaker\'s feet and its window below, as wide as over their head', async () => {
+    const { SpeechBubble } = await import('./speechBubble');
+    const { scene, rects } = aScene();
+    const bubble = new SpeechBubble(scene).say('That pit opened in a storm.');
+    const over = bubble.wouldSit(100, 50, null);
+    const under = bubble.placeUnder(100, 80, null);
+    expect(under).toEqual({ x: over.x, y: 80, width: over.width, height: over.height });
+    // The tail is drawn above the window's top row, pointing up at them.
+    expect(Math.min(...rects.map((rect) => rect.y))).toBe(-SPEECH_TAIL);
+    // Back over their head, the tail hangs below the window again.
+    const placed = bubble.place(100, 50, null);
+    expect(placed).toEqual(over);
+    expect(Math.min(...rects.map((rect) => rect.y))).toBe(0);
+    expect(Math.max(...rects.map((rect) => rect.y))).toBe(over.height - 1);
+  });
+});

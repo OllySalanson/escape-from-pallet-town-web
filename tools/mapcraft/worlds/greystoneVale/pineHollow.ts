@@ -259,7 +259,13 @@ export function pineHollow(): MapcraftResult {
         { x: 10, y: 20, species: 'spearow', level: 7 },
         { x: 11, y: 34, species: 'rattata', beat: { everyMs: 1400, roam: [[1, 0]] } },
         { x: 45, y: 20, species: 'pidgey', beat: { everyMs: 1500, roam: [[0, 1]] } },
-        { x: 30, y: 36, species: 'venonat', level: 9 },
+        // The mid-game look of 10 Dec 2026 lost a mission-6 team (starter Lv
+        // 5-7, PIDGEY Lv 2) to it at Lv 9. It stands in PINE HOLLOW, where
+        // mission 6's OLD AMBER lies, so it is held to the level that team
+        // beats: at 7 a starter at 5 with PIDGEY at 2 still lost 76-98% of the
+        // time, at 5 a BULBASAUR's lost 40%, at 4 none lose more than one in
+        // two hundred (`missionWalkGuards.test.ts`).
+        { x: 30, y: 36, species: 'venonat', level: 4 },
         { x: 44, y: 14, species: 'vulpix', beat: { everyMs: 2000, roam: [[1, 0]] } },
         { x: 15, y: 48, species: 'nidoran-f', beat: { everyMs: 1800, roam: [[1, 0]] } },
         { x: 10, y: 55, species: 'metapod' },

@@ -103,7 +103,7 @@ describe('the Tab mark', () => {
   it('is on the moves when the deeds are only a note, because that is where Tab goes', () => {
     // The raid's party screen with no gear about: GEAR said Tab, and Tab
     // landed on SCRATCH.
-    const html = paneWith('<span class="px-note">Nothing held, and no gear in the pack.</span>');
+    const html = paneWith('<span class="px-note">No gear in the pack.</span>');
     expect(tabLandsUnder(html)).toMatch(/^Moves/);
     expect(markedLabels(html)).toEqual(['Moves · 2 of 4 known · Tab']);
   });

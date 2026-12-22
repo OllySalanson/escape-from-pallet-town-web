@@ -1,10 +1,13 @@
 import { PACK_TURN_KEY } from '../input/keyBindings';
+import { playRefusal } from './menuMotion';
+import { ghostClass } from './pixelUi';
 import {
   canSeat,
   parsePieceRef,
   pieceAt,
   pieceRefKey,
   placementOf,
+  canRotate,
   seatPiece,
   shapeOf,
   turnPiece,
@@ -42,6 +45,30 @@ export interface HeldPiece {
   readonly rotated: boolean;
   /** Which container it came out of, so two grids on one screen never mix. */
   readonly owner: string;
+}
+
+/**
+ * Where a piece carried over another container would land, as that container
+ * answers it (`GridArrangingHost.dropAt`): the squares it would stand on there,
+ * drawn as the ghost is in its own container - so the gold squares under the
+ * pointer carry on from the pack into the chest and back, and the player puts a
+ * thing on a square, never into a container (the captain, 12 Dec 2026).
+ */
+export interface ForeignDrop {
+  /** The container the ghost is drawn in, when it is not the one under the pointer. */
+  readonly on?: string;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  /** Whether letting go there is taken: gold if so, red if not. */
+  readonly valid: boolean;
+  /** What is drawn in the ghost: the thing, and how many the square will hold. */
+  readonly body?: string;
+  /** Classes the ghost wears to draw its thing as a block of that shape draws it (`is-big`, `is-turned`). */
+  readonly className?: string;
+  /** A piece already there that leaves its own square for this one: drawn as a carried piece is. */
+  readonly leaving?: GridPieceRef;
 }
 
 /** What a key means while a container is being arranged. */
@@ -102,8 +129,6 @@ export interface GridArrangingHost {
   commit(name: string, arrangement: GridArrangement): void;
   /** Draw the container again with nothing changed: the ghost has moved. */
   redraw(): void;
-  /** Say something on the screen's own status line. */
-  say(message: string): void;
   /** A sound for a deed that landed, and one for a deed that did not. */
   sound(name: 'take' | 'place' | 'refused'): void;
   /**
@@ -124,6 +149,16 @@ export interface GridArrangingHost {
    */
   transfer?(from: string, to: string, ref: GridPieceRef, x: number, y: number, rotated: boolean): boolean;
   /**
+   * Where the piece would land if let go over that other container with its
+   * top-left on `x,y` - asked on every square the pointer crosses, so it must
+   * not change anything. Null when the container takes it as a whole rather
+   * than on a square (a pack, put on the player's back), which lights the
+   * whole container instead. A screen without it lights the whole container.
+   */
+  dropAt?(from: string, to: string, ref: GridPieceRef, x: number, y: number, rotated: boolean): ForeignDrop | null;
+  /** A piece let go on a square of another container that would not take it: the screen may say why. */
+  refused?(from: string, to: string, ref: GridPieceRef): void;
+  /**
    * THE CHEST's rule for a mouse (the captain, 28 Nov 2026): hovering is the
    * look and press, drag, release is the only move. A mouse press neither takes
    * the cursor nor picks anything up, a mouse click or right-click does
@@ -142,6 +177,9 @@ export function fromMouse(event: Event): boolean {
 /** How far a pointer must travel before a press counts as a drag. */
 const DRAG_SLOP_PX = 4;
 
+/** How many squares a second a pane scrolls under a drag held right at its edge. */
+const EDGE_SQUARES_PER_SECOND = 6;
+
 export class GridArranging {
   private readonly host: GridArrangingHost;
   private heldPiece: HeldPiece | undefined;
@@ -157,8 +195,12 @@ export class GridArranging {
   private dragging = false;
   /** Set when a drag put a piece down, so the click that follows is not a second deed. */
   private swallowClick = false;
-  /** The other container the carried piece is over, and the square it would stand on there. */
-  private foreign: { readonly grid: HTMLElement; readonly x: number; readonly y: number } | undefined;
+  /** The other container the carried piece is over, the square it would stand on there, and the answer drawn. */
+  private foreign:
+    | { readonly grid: HTMLElement; readonly x: number; readonly y: number; readonly drop: ForeignDrop | null }
+    | undefined;
+  /** What `overForeign` drew to answer it, taken down when the answer changes. */
+  private foreignMarks: { readonly ghost?: HTMLElement; readonly lit?: HTMLElement; readonly leaving?: HTMLElement; readonly away?: HTMLElement } = {};
   /** The press under way is a mouse's, on a screen where a mouse only drags. */
   private mousePress = false;
   /** Screens whose release anywhere has been wired, so a re-render wires none twice. */
@@ -167,6 +209,20 @@ export class GridArranging {
   private readonly wheelRoots = new WeakSet<object>();
   /** The containers this has wired, the only ones a pointer can carry a piece over. */
   private readonly wiredGrids = new WeakSet<object>();
+  /** Each container as last drawn, by name: where a refused piece's ghost is shaken. */
+  private readonly gridsByName = new Map<string, HTMLElement>();
+  /** Screens whose pointer moves have been wired for the edge scroll, so a re-render wires none twice. */
+  private readonly edgeRoots = new WeakSet<object>();
+  /**
+   * The pane a drag is held at the edge of, scrolling: where the pointer is,
+   * how fast the pane goes (pixels a second, less to scroll up), and where it
+   * has got to, kept in fractions so a slow scroll still moves.
+   */
+  private edge: { readonly pane: HTMLElement; readonly x: number; readonly y: number; readonly speed: number; at: number } | undefined;
+  private edgeFrame = 0;
+  private edgeLast = 0;
+  /** Where the pointer carrying a piece last was, over which container: where a piece turned in hand goes. */
+  private pointer: { readonly grid: HTMLElement; readonly x: number; readonly y: number } | undefined;
 
   public constructor(host: GridArrangingHost) {
     this.host = host;
@@ -176,8 +232,18 @@ export class GridArranging {
     return this.heldPiece;
   }
 
+  /**
+   * A pointer is down on a container: the piece under it is the one a drag
+   * will take, so what it crosses before the take is not what it is about.
+   */
+  public get pressing(): boolean {
+    return this.pressedCell !== undefined;
+  }
+
   /** Nothing is being carried: called when a screen changes out from under one. */
   public release(): void {
+    this.stopEdge();
+    this.pointer = undefined;
     this.overForeign(undefined);
     this.heldPiece = undefined;
     this.pressedAt = undefined;
@@ -192,6 +258,7 @@ export class GridArranging {
     readonly width: number;
     readonly height: number;
     readonly valid: boolean;
+    readonly rotated: boolean;
   } | undefined {
     const held = this.heldPiece;
     if (!held || held.owner !== name) {
@@ -209,6 +276,7 @@ export class GridArranging {
       width: shape.width,
       height: shape.height,
       valid: canSeat(packing, held.ref, held.x, held.y, held.rotated),
+      rotated: held.rotated,
     };
   }
 
@@ -220,6 +288,17 @@ export class GridArranging {
       this.wheelRoots.add(root);
       root.addEventListener('wheel', (event) => this.onWheel(event as WheelEvent), { passive: false });
     }
+    if (!this.edgeRoots.has(root)) {
+      // On the screen rather than each container, because a drag nearing a
+      // pane's foot is as often just past it - over the strip under it - as
+      // on its last row, and the pane must scroll there too.
+      this.edgeRoots.add(root);
+      root.addEventListener('pointermove', (event) => {
+        if (this.dragging && this.heldPiece) {
+          this.followEdge((event as PointerEvent).clientX, (event as PointerEvent).clientY);
+        }
+      });
+    }
     if (this.host.mouseDragOnly && !this.wiredRoots.has(root)) {
       // A drag let go off every container lands on nothing: it is finished
       // there too. The containers' own `pointerup` runs first and clears it.
@@ -228,9 +307,15 @@ export class GridArranging {
     }
     root.querySelectorAll<HTMLElement>('[data-grid]').forEach((grid) => {
       this.wiredGrids.add(grid);
+      this.gridsByName.set(gridName(grid), grid);
       grid.addEventListener('pointerdown', (event) => this.onPointerDown(grid, event));
       grid.addEventListener('pointermove', (event) => this.onPointerMove(this.gridUnder(event) ?? grid, event));
       grid.addEventListener('pointerup', () => this.onPointerUp());
+      // A touch the browser takes back (a scroll, a second finger) is no press any more.
+      grid.addEventListener('pointercancel', () => {
+        this.pressedAt = undefined;
+        this.pressedCell = undefined;
+      });
       grid.addEventListener('click', (event) => this.onClick(grid, event));
       grid.addEventListener('contextmenu', (event) => this.onContextMenu(grid, event));
     });
@@ -256,6 +341,7 @@ export class GridArranging {
       return false;
     }
     if (intent.kind === 'cancel') {
+      this.overForeign(undefined);
       this.heldPiece = undefined;
       this.host.sound('refused');
       this.host.redraw();
@@ -266,8 +352,7 @@ export class GridArranging {
       return true;
     }
     if (intent.kind === 'turn') {
-      this.heldPiece = { ...held, rotated: !held.rotated };
-      this.host.redraw();
+      this.turnHeld();
       return true;
     }
     this.putDown();
@@ -287,8 +372,63 @@ export class GridArranging {
     if (event.deltaY === 0) {
       return;
     }
-    this.heldPiece = { ...held, rotated: !held.rotated };
-    this.host.redraw();
+    this.turnHeld();
+  }
+
+  /**
+   * Turns the piece in hand a quarter where it is held: its ghost turns there
+   * with the thing drawn in it, kept inside the container's edges as a carried
+   * piece always is, and over the other container the ghost there turns too.
+   * Drawn into the screen already up, as a move is, rather than by rebuilding
+   * it: a rebuild took down the ghost over the other container and stood the
+   * piece back over its home, and under a finger it would drop the drag.
+   */
+  private turnHeld(): void {
+    const held = this.heldPiece;
+    if (!held) {
+      return;
+    }
+    const rotated = !held.rotated;
+    const packing = this.host.packing(held.owner);
+    const shape = packing ? shapeOf(packing, held.ref, rotated) : null;
+    const x = packing && shape ? clamp(held.x, 0, packing.size.width - shape.width) : held.x;
+    const y = packing && shape ? clamp(held.y, 0, packing.size.height - shape.height) : held.y;
+    this.heldPiece = { ...held, rotated, x, y };
+    const foreign = this.foreign;
+    const grid = this.gridsByName.get(held.owner);
+    const ghost = grid?.isConnected ? this.ownGhost(grid) : undefined;
+    if (!packing || !shape || !ghost) {
+      this.foreign = undefined;
+      this.foreignMarks = {};
+      this.host.redraw();
+      if (foreign) {
+        const again = this.gridsByName.get(gridName(foreign.grid));
+        if (again?.isConnected) {
+          this.overForeign(again, foreign.x, foreign.y);
+        }
+      }
+      return;
+    }
+    ghost.style.gridColumn = `${x + 1}/span ${shape.width}`;
+    ghost.style.gridRow = `${y + 1}/span ${shape.height}`;
+    ghost.classList.toggle('is-turned', rotated);
+    ghost.classList.toggle('is-bad', !canSeat(packing, held.ref, x, y, rotated));
+    // Under a pointer, the piece turns about the square it is held by and its
+    // ghost goes back under the pointer: kept where it stood, a Pickaxe held
+    // over the pack's last row - drawn a row up, two squares tall not fitting
+    // there - lay down on the row above the one the pointer was on.
+    const pointer = this.dragging ? this.pointer : undefined;
+    if (pointer?.grid.isConnected) {
+      // A quarter turn takes the square it is held by across its diagonal.
+      const [grabX, grabY] = [this.grabY, this.grabX];
+      this.grabX = clamp(grabX, 0, shape.width - 1);
+      this.grabY = clamp(grabY, 0, shape.height - 1);
+      this.carryOver(pointer.grid, pointer.x, pointer.y);
+      return;
+    }
+    if (foreign) {
+      this.overForeign(foreign.grid, foreign.x, foreign.y);
+    }
   }
 
   /** Turning a piece the cursor is merely resting on, with nothing carried. */
@@ -303,11 +443,18 @@ export class GridArranging {
     if (!packing) {
       return false;
     }
+    // A piece as wide as it is tall is the same either way round: it shakes
+    // where it stands, as any refusal does, and is never told "no room".
+    const placement = placementOf(packing, ref);
+    if (placement && !canRotate(placement)) {
+      this.host.sound('refused');
+      playRefusal(button);
+      return true;
+    }
     const turned = turnPiece(packing, ref);
     if (!turned) {
       this.host.sound('refused');
-      this.host.say('No room to turn it there. Pick it up and move it first.');
-      this.host.redraw();
+      playRefusal(button);
       return true;
     }
     this.host.sound('place');
@@ -410,11 +557,17 @@ export class GridArranging {
         this.take(pressed.grid, pressed.x, pressed.y, pressed.grid);
       }
     }
+    this.carryOver(grid, event.clientX, event.clientY);
+  }
+
+  /** The piece in hand, under a pointer at this point over a container: its ghost goes where it would land. */
+  private carryOver(grid: HTMLElement, clientX: number, clientY: number): void {
     const held = this.heldPiece;
     if (!held) {
       return;
     }
-    const cell = cellAt(grid, event.clientX, event.clientY);
+    this.pointer = { grid, x: clientX, y: clientY };
+    const cell = cellAt(grid, clientX, clientY);
     if (!cell) {
       return;
     }
@@ -426,34 +579,198 @@ export class GridArranging {
     this.hoverTo(grid, cell.x - this.grabX, cell.y - this.grabY);
   }
 
-  /** Marks the other container a carried piece is over as where it would go, or none. */
+  /**
+   * A drag held near the top or the foot of a pane that scrolls - THE CHEST's
+   * squares - scrolls it, faster the nearer the edge, and the ghost keeps to
+   * the square under the pointer as the squares go by: nothing else could
+   * reach a row below the fold with a thing in hand, because the wheel turns
+   * what is carried and a finger on the squares is a drag rather than a scroll.
+   */
+  private followEdge(x: number, y: number): void {
+    const found = this.edgeAt(x, y);
+    if (!found) {
+      this.stopEdge();
+      return;
+    }
+    const same = this.edge?.pane === found.pane;
+    this.edge = { pane: found.pane, x, y, speed: found.speed, at: same && this.edge ? this.edge.at : found.pane.scrollTop };
+    const view = found.pane.ownerDocument.defaultView;
+    if (this.edgeFrame === 0 && view?.requestAnimationFrame) {
+      this.edgeLast = 0;
+      this.edgeFrame = view.requestAnimationFrame((now) => this.edgeTick(now));
+    }
+  }
+
+  /** The scrolling pane a point is at the edge of, if any, and how fast it should go. */
+  private edgeAt(x: number, y: number): { readonly pane: HTMLElement; readonly speed: number } | undefined {
+    const panes = new Set<HTMLElement>();
+    for (const grid of this.gridsByName.values()) {
+      const pane = grid.isConnected ? scrollingPaneOf(grid) : undefined;
+      if (pane) {
+        panes.add(pane);
+      }
+    }
+    const over = [...panes][0]?.ownerDocument.elementFromPoint(x, y)?.closest<HTMLElement>('[data-grid]');
+    for (const pane of panes) {
+      const box = pane.getBoundingClientRect();
+      if (x < box.left || x > box.right) {
+        continue;
+      }
+      // Over another container, the drag is going there, not down this pane.
+      if (over && !pane.contains(over)) {
+        continue;
+      }
+      const square = pane.querySelector<HTMLElement>('.px-grid-cells > i, .raid-grid-cells > i')?.getBoundingClientRect().height ?? 0;
+      const band = Math.max(8, Math.min(box.height / 4, square > 0 ? square : 24));
+      const fastest = Math.max(1, square) * EDGE_SQUARES_PER_SECOND;
+      if (y < box.top + band && y > box.top - band && pane.scrollTop > 0) {
+        return { pane, speed: -fastest * Math.min(1, (box.top + band - y) / band) };
+      }
+      if (y > box.bottom - band && y < box.bottom + band * 2 && pane.scrollTop < pane.scrollHeight - pane.clientHeight) {
+        return { pane, speed: fastest * Math.min(1, (y - (box.bottom - band)) / band) };
+      }
+    }
+    return undefined;
+  }
+
+  private edgeTick(now: number): void {
+    this.edgeFrame = 0;
+    const edge = this.edge;
+    if (!edge || !this.heldPiece || !edge.pane.isConnected) {
+      this.stopEdge();
+      return;
+    }
+    const elapsed = this.edgeLast === 0 ? 1000 / 60 : Math.min(50, now - this.edgeLast);
+    this.edgeLast = now;
+    const bottom = edge.pane.scrollHeight - edge.pane.clientHeight;
+    edge.at = clamp(edge.at + (edge.speed * elapsed) / 1000, 0, bottom);
+    const before = edge.pane.scrollTop;
+    edge.pane.scrollTop = edge.at;
+    if (edge.pane.scrollTop !== before) {
+      const grid =
+        this.gridUnderPoint(edge.pane, edge.x, edge.y) ?? edge.pane.querySelector<HTMLElement>('[data-grid]') ?? undefined;
+      if (grid && this.wiredGrids.has(grid)) {
+        this.carryOver(grid, edge.x, edge.y);
+      }
+    }
+    if (edge.at <= 0 || edge.at >= bottom) {
+      this.stopEdge();
+      return;
+    }
+    this.edgeFrame = edge.pane.ownerDocument.defaultView?.requestAnimationFrame((time) => this.edgeTick(time)) ?? 0;
+  }
+
+  private stopEdge(): void {
+    if (this.edgeFrame !== 0) {
+      this.edge?.pane.ownerDocument.defaultView?.cancelAnimationFrame(this.edgeFrame);
+    }
+    this.edgeFrame = 0;
+    this.edge = undefined;
+  }
+
+  /** The container under a point, among those this has wired. */
+  private gridUnderPoint(within: HTMLElement, x: number, y: number): HTMLElement | undefined {
+    const over = within.ownerDocument.elementFromPoint(x, y)?.closest<HTMLElement>('[data-grid]');
+    return over && this.wiredGrids.has(over) ? over : undefined;
+  }
+
+  /**
+   * Draws where the carried piece would land in the other container it is
+   * over: a ghost on the squares that container answers with, gold or red, the
+   * thing itself in it, and the piece's own ghost hidden at home meanwhile -
+   * or, for a container that takes it whole, the container lit. None when it
+   * is over its own again.
+   */
   private overForeign(grid: HTMLElement | undefined, x = 0, y = 0): void {
     if (!this.host.transfer) {
       return;
     }
-    if (this.foreign && this.foreign.grid !== grid) {
-      this.foreign.grid.classList.remove('is-drop-target');
+    const held = this.heldPiece;
+    const drop = grid && held && this.host.dropAt ? this.host.dropAt(held.owner, gridName(grid), held.ref, x, y, held.rotated) : null;
+    const was = this.foreign;
+    if (grid && was && was.grid === grid && sameDrop(was.drop, drop) && this.foreignMarks.ghost?.isConnected !== false) {
+      this.foreign = { grid, x, y, drop };
+      return;
     }
-    this.foreign = grid ? { grid, x: Math.max(0, x), y: Math.max(0, y) } : undefined;
-    grid?.classList.add('is-drop-target');
+    this.clearForeignMarks();
+    this.foreign = grid ? { grid, x, y, drop } : undefined;
+    if (!grid || !held) {
+      return;
+    }
+    if (!drop) {
+      grid.classList.add('is-drop-target');
+      this.foreignMarks = { lit: grid };
+      return;
+    }
+    const target = drop.on ? this.gridsByName.get(drop.on) : grid;
+    const layer = target?.querySelector<HTMLElement>('.px-grid-blocks, .raid-grid-blocks');
+    if (!target || !layer) {
+      return;
+    }
+    const ghost = target.ownerDocument.createElement('span');
+    ghost.className = `${target.classList.contains('px-grid') ? 'px-grid-ghost' : 'raid-grid-ghost'} is-foreign${drop.valid ? '' : ' is-bad'}${drop.className ? ` ${drop.className}` : ''}`;
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.gridColumn = `${drop.x + 1}/span ${drop.width}`;
+    ghost.style.gridRow = `${drop.y + 1}/span ${drop.height}`;
+    if (drop.body) {
+      ghost.innerHTML = drop.body;
+    }
+    layer.append(ghost);
+    const leaving = drop.leaving
+      ? (target.querySelector<HTMLElement>(`[data-grid-piece="${cssEscape(pieceRefKey(drop.leaving))}"]`) ?? undefined)
+      : undefined;
+    leaving?.classList.add('is-leaving');
+    const away = this.ownGhost(this.gridsByName.get(held.owner));
+    away?.classList.add('is-away');
+    this.foreignMarks = { ghost, leaving, away };
   }
 
-  /** Lets the carried piece go over the other container: the screen decides what that means. */
-  private transferTo(grid: HTMLElement, x: number, y: number): boolean {
+  private clearForeignMarks(): void {
+    const marks = this.foreignMarks;
+    marks.lit?.classList.remove('is-drop-target');
+    marks.ghost?.remove();
+    marks.leaving?.classList.remove('is-leaving');
+    marks.away?.classList.remove('is-away');
+    this.foreignMarks = {};
+  }
+
+  /** The carried piece's ghost in its own container, never one drawn in it for another's piece. */
+  private ownGhost(grid: HTMLElement | undefined): HTMLElement | undefined {
+    return grid?.querySelector<HTMLElement>('.px-grid-ghost:not(.is-foreign), .raid-grid-ghost:not(.is-foreign)') ?? undefined;
+  }
+
+  /**
+   * Lets the carried piece go over the other container: the screen decides
+   * what that means. A square that would not take it refuses it as a square in
+   * its own container does - the red ghost shakes, and the piece stays in hand.
+   */
+  private transferTo(grid: HTMLElement, x: number, y: number): 'taken' | 'refused' {
     const held = this.heldPiece;
     if (!held || !this.host.transfer) {
-      return false;
+      return 'refused';
     }
+    if (this.foreign?.grid !== grid || this.foreign.x !== x || this.foreign.y !== y) {
+      this.overForeign(grid, x, y);
+    }
+    const drop = this.foreign?.drop;
+    if (drop && !drop.valid) {
+      this.host.sound('refused');
+      playRefusal(this.foreignMarks.ghost);
+      this.host.refused?.(held.owner, gridName(grid), held.ref);
+      return 'refused';
+    }
+    const at = drop && !drop.on ? { x: drop.x, y: drop.y } : { x: Math.max(0, x), y: Math.max(0, y) };
     this.overForeign(undefined);
     this.heldPiece = undefined;
-    const taken = this.host.transfer(held.owner, gridName(grid), held.ref, Math.max(0, x), Math.max(0, y), held.rotated);
+    const taken = this.host.transfer(held.owner, gridName(grid), held.ref, at.x, at.y, held.rotated);
     if (!taken) {
       this.host.redraw();
     }
-    return true;
+    return 'taken';
   }
 
   private onPointerUp(): void {
+    this.stopEdge();
     const dragged = this.dragging;
     const mouse = this.mousePress;
     this.pressedAt = undefined;
@@ -464,7 +781,12 @@ export class GridArranging {
       // A mouse's click is nothing on a drag-only screen, so there is none to swallow.
       this.swallowClick = !mouse;
       const foreign = this.foreign;
-      if (foreign && this.transferTo(foreign.grid, foreign.x, foreign.y)) {
+      if (foreign) {
+        if (this.transferTo(foreign.grid, foreign.x, foreign.y) === 'refused' && mouse) {
+          // Nothing fits there: the drag is over all the same, the piece back where it was.
+          this.release();
+          this.host.redraw();
+        }
         return;
       }
       this.putDown();
@@ -500,14 +822,28 @@ export class GridArranging {
       return;
     }
     const name = gridName(grid);
-    if (this.heldPiece) {
-      if (this.heldPiece.owner !== name) {
-        // Click, carry, click on the other container: the same move as a drag.
+    const held = this.heldPiece;
+    if (held) {
+      if (held.owner !== name) {
+        // Click, carry, click on the other container: the same move as a drag,
+        // the square of the piece it was held by landing on the square tapped.
         const cell = cellAt(grid, event.clientX, event.clientY);
         if (cell) {
-          this.transferTo(grid, cell.x, cell.y);
+          this.transferTo(grid, cell.x - this.grabX, cell.y - this.grabY);
         }
         return;
+      }
+      this.overForeign(undefined);
+      // A tap says where: a finger has no hover to have brought the ghost under
+      // it first, so a tap on another square put the piece down where it had
+      // been picked up (the phone hunt, 9 Dec 2026). The square of the piece it
+      // was held by lands on the square tapped, as a drag's does. ENTER's click
+      // (`detail` 0) puts it down where the arrows carried it.
+      const cell = event.detail === 0 ? null : cellAt(grid, event.clientX, event.clientY);
+      const packing = cell ? this.host.packing(name) : null;
+      const shape = packing ? shapeOf(packing, held.ref, held.rotated) : null;
+      if (cell && shape) {
+        this.hoverTo(grid, cell.x - Math.min(this.grabX, shape.width - 1), cell.y - Math.min(this.grabY, shape.height - 1));
       }
       this.putDown();
       return;
@@ -558,6 +894,7 @@ export class GridArranging {
     live?: HTMLElement,
   ): void {
     this.heldPiece = { ref, x, y, rotated, owner };
+    this.pointer = undefined;
     this.grabX = grabX;
     this.grabY = grabY;
     this.host.sound('take');
@@ -584,11 +921,21 @@ export class GridArranging {
       return;
     }
     const pixel = grid.classList.contains('px-grid');
-    grid
-      .querySelector(`[data-grid-piece="${cssEscape(pieceRefKey(held.ref))}"]`)
-      ?.classList.add('is-carried');
+    const block = grid.querySelector<HTMLElement>(`[data-grid-piece="${cssEscape(pieceRefKey(held.ref))}"]`);
+    block?.classList.add('is-carried');
     const ghost = grid.ownerDocument.createElement('span');
-    ghost.className = pixel ? 'px-grid-ghost' : 'raid-grid-ghost';
+    // The thing goes with its ghost, drawn as its block draws it, as the
+    // ghost a rebuilt screen draws does (`pixelGrid`).
+    ghost.className = pixel
+      ? ghostClass({
+          valid: canSeat(packing, held.ref, held.x, held.y, held.rotated),
+          rotated: held.rotated,
+          big: block?.classList.contains('is-big') === true,
+        })
+      : 'raid-grid-ghost';
+    if (pixel && block) {
+      ghost.innerHTML = block.innerHTML;
+    }
     ghost.setAttribute('aria-hidden', 'true');
     ghost.style.gridColumn = `${held.x + 1}/span ${shape.width}`;
     ghost.style.gridRow = `${held.y + 1}/span ${shape.height}`;
@@ -629,7 +976,7 @@ export class GridArranging {
     // A pointer move is a frame's worth of work, not a screen's: rebuilding the
     // markup under a held pointer would drop the drag and cost a re-layout of
     // the whole lobby for a square of movement.
-    const ghost = grid.querySelector<HTMLElement>('.px-grid-ghost, .raid-grid-ghost');
+    const ghost = this.ownGhost(grid);
     if (!ghost) {
       this.host.redraw();
       return;
@@ -647,9 +994,9 @@ export class GridArranging {
     }
     const arrangement = seatPiece(packing, held.ref, held.x, held.y, held.rotated);
     if (!arrangement) {
+      // The ghost is already red where it stands: it shakes, and stays in hand.
       this.host.sound('refused');
-      this.host.say('Nothing else will fit there - something is already standing on it.');
-      this.host.redraw();
+      playRefusal(this.ownGhost(this.gridsByName.get(held.owner)));
       return;
     }
     const was = placementOf(packing, held.ref);
@@ -660,6 +1007,24 @@ export class GridArranging {
   }
 }
 
+/** Whether two answers would draw the same thing, so a move within one square redraws nothing. */
+function sameDrop(a: ForeignDrop | null, b: ForeignDrop | null): boolean {
+  if (a === null || b === null) {
+    return a === b;
+  }
+  return (
+    a.on === b.on &&
+    a.x === b.x &&
+    a.y === b.y &&
+    a.width === b.width &&
+    a.height === b.height &&
+    a.valid === b.valid &&
+    a.body === b.body &&
+    a.className === b.className &&
+    (a.leaving ? pieceRefKey(a.leaving) : '') === (b.leaving ? pieceRefKey(b.leaving) : '')
+  );
+}
+
 function gridName(grid: HTMLElement): string {
   return grid.dataset.grid ?? '';
 }
@@ -668,6 +1033,18 @@ function gridName(grid: HTMLElement): string {
  * `CSS.escape`, which the suite's DOM does not have. */
 function cssEscape(value: string): string {
   return value.replace(/["\\]/g, '\\$&');
+}
+
+/** The nearest box around a container that scrolls up and down and has somewhere to scroll to. */
+function scrollingPaneOf(grid: HTMLElement): HTMLElement | undefined {
+  const view = grid.ownerDocument.defaultView;
+  for (let node = grid.parentElement; node; node = node.parentElement) {
+    const overflow = view?.getComputedStyle(node).overflowY;
+    if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight + 1) {
+      return node;
+    }
+  }
+  return undefined;
 }
 
 function clamp(value: number, low: number, high: number): number {

@@ -1,4 +1,5 @@
 import type { GridPosition } from '../movement/gridMovement';
+import type { CharacterDesignId } from './characterDesigns';
 import type { WorldEntity } from './npcs';
 
 /**
@@ -141,6 +142,43 @@ export function stagedChaseDue(now: {
 }
 
 /**
+ * When a new save's first raid is chased (the staged chase, `HunterPack.comeFor`):
+ * forty seconds in, because the first five minutes of the game should hold a
+ * fright and a YOU GOT OUT, and left to the patrols most first raids held
+ * neither. Out for a held mission, the lift sends the chase instead, and this
+ * is how long the raid waits on a player who never gets to it - from the
+ * landing, or from the Pidgey's fight once it is over (`firstRaidBackstopDue`).
+ */
+export const FIRST_RAID_CHASE_MS = 40_000;
+
+/**
+ * Whether a new save's first raid, out for a held mission, is chased now
+ * although its thing has not been lifted. The lift is what sends the chase
+ * (`liftChaseDue`), so a player who never got on with the raid - stood still,
+ * walked away from a window left in front, wandered off - met nobody for five
+ * minutes and then, at 0:00, BLUE's best team: a Lv 8 Squirtle against a Lv 5
+ * Charmander, and the very first raid lost (the distracted player of the
+ * 10 Dec 2026 playtest). Now the one chase comes forty seconds of raid clock
+ * after the landing, or after the Pidgey's fight if the player had that, and
+ * the lift has not come first - whether or not they have taken a step,
+ * because one who has not is the one it is for. A fight stops the raid clock,
+ * so a player away from the keys comes back to a fair fight with one easy
+ * hunter. Never while a line is read, and never twice.
+ */
+export function firstRaidBackstopDue(now: {
+  readonly elapsedMs: number;
+  readonly settledAtMs: number | undefined;
+  readonly lifted: boolean;
+  readonly come: boolean;
+  readonly reading: boolean;
+}): boolean {
+  if (now.come || now.lifted || now.reading) {
+    return false;
+  }
+  return now.elapsedMs >= (now.settledAtMs ?? 0) + FIRST_RAID_CHASE_MS;
+}
+
+/**
  * **Lifting what the raid went down for is heard.** On a raid out for one of
  * the ladder's first two missions the ride home waits at anchor for the
  * mission's thing (`WorldScene.missionRideHeld`), and picking it up calls the
@@ -162,16 +200,20 @@ export function liftChaseDue(now: { readonly liftHeard: boolean; readonly come: 
 }
 
 /**
- * How long the hunter the lift sends stands where it came out before it runs
- * (`HunterPack.comeFor`'s head start), on top of its "!": about thirteen of the
- * player's steps. Sent from fourteen to twenty-two steps off at the player's own
- * pace, with only the "!" a hunter was on a player who took two seconds to find
- * the compass after the boxes closed, three steps from the find (first-session
- * critic, the lift's first play, 7 Dec 2026). With it, going straight for the
- * ride gets away with the hunter out of sight behind, and stopping for things on
- * the way is what lets it catch up: greed, not reaction time, is what is paid.
+ * The longest the hunter the lift sends holds its "!" on a player who has not
+ * set off (`HunterPack.comeFor`'s head start): it comes on to the screen, four
+ * to ten steps off on the far side from the ride, and runs at the player's own
+ * pace a moment after their first step (`HUNTER_IN_SIGHT_SET_OFF_MS`), or after this. Sent with only the "!" a hunter was
+ * on a player who took two seconds to find the compass after the boxes closed,
+ * three steps from the find (first-session critic, the lift's first play, 7 Dec
+ * 2026). Then it was sent out of sight with a fixed two seconds, and a quick
+ * player left it twenty to thirty steps behind, never once on screen on either
+ * guided raid's walk out (round 4, 9 Dec 2026). Held till the first step, the
+ * gap is the same whoever is quick: a walk straight to the ride keeps it behind,
+ * and stopping for things on the way is what lets it catch up - greed, not
+ * reaction time, is what is paid.
  */
-export const LIFT_CHASE_HEAD_START_MS = 2_000;
+export const LIFT_CHASE_HEAD_START_MS = 3_000;
 
 /**
  * Said on the way back from the fight that caught it: one box, and the Potion
@@ -210,6 +252,69 @@ export function firstCatchCaughtForMissionLines(thing: string, after: AfterTheCa
   return [`OAK: Caught it! Now find ${thing}!`, ...(after.heal ? [after.heal] : [])];
 }
 
+/** A line of a call over Oak's wireless, and whose face is on it while it is read (`ui/callerPlate.ts`). */
+export interface CallLine {
+  readonly text: string;
+  readonly caller: CharacterDesignId;
+  /** The line that gives the mission: its ribbon is stamped as it goes up. */
+  readonly gives?: true;
+}
+
+/** Who rings in after the first catch, and what she wants: the ladder's first mission's keeper. */
+export interface FirstMissionKeeper {
+  /** As the box names her: JOY. */
+  readonly name: string;
+  readonly design: CharacterDesignId;
+  /** Her thing in her own mouth, without "my": MEDICINE BAG. */
+  readonly thing: string;
+  /** Where it lies: MILLBROOK. */
+  readonly place: string;
+}
+
+/**
+ * Said on the way back from the first catch on a raid out for the ladder's
+ * first mission, in place of "Caught it! Now find JOY's MEDICINE BAG!": Oak,
+ * as he says it at home, takes the catch to JOY, and she comes on the line
+ * herself, says why she cannot heal it, and gives the bag as her mission
+ * (its ribbon is stamped on her last word, `WorldScene.sayFirstCatchOutcome`).
+ * The captain, 8 Dec 2026: "After the first catch, the guide pops up
+ * congratulating you and takes you to the healer to get it healed. The healer
+ * says she needs her medicine bag and sets that mission, so the bag mission
+ * has context." Until then the bag was named by Oak at the rail, by a nurse
+ * nobody had met, for a reason nobody was given. Eight words a box, as every
+ * box of the catch is (`firstCatch.test.ts`).
+ */
+export function firstCatchCallsTheKeeperLines(caught: string, keeper: FirstMissionKeeper, after: AfterTheCatch = {}): readonly CallLine[] {
+  return [oak(`OAK: Caught it! Let's get ${caught.toUpperCase()} to ${keeper.name}!`), ...keeperGivesHerThing(keeper), ...(after.heal ? [oak(after.heal)] : [])];
+}
+
+/**
+ * Said after a first fight that caught nothing, on a raid out for the ladder's
+ * first mission, when there is no more catching to do: every ball thrown and
+ * missed (`outOfBalls`), or no other PIDGEY left standing. JOY rings in and
+ * gives her bag all the same, with her reason, as she does after a catch. One
+ * ball-first newcomer in three missed all three at full HP and heard only "Out
+ * of BALLS! Just follow the compass.", with the compass turned to a MEDICINE
+ * BAG nobody had asked for, and the win card naming a mission for a nurse they
+ * had never met (the whole-jobs bug hunt, 12 Dec 2026, F2).
+ */
+export function missedCatchCallsTheKeeperLines(keeper: FirstMissionKeeper, outOfBalls: boolean, after: AfterTheCatch = {}): readonly CallLine[] {
+  const opener = outOfBalls ? `OAK: Out of BALLS - but ${keeper.name} needs help!` : `OAK: No catch - but ${keeper.name} needs help!`;
+  return [oak(opener), ...keeperGivesHerThing(keeper), ...(after.heal ? [oak(after.heal)] : [])];
+}
+
+/** The first mission's keeper on the line: why she wants her thing, and where it lies, her last word giving it. */
+function keeperGivesHerThing(keeper: FirstMissionKeeper): readonly CallLine[] {
+  const her = (text: string): CallLine => ({ text: `${keeper.name}: ${text}`, caller: keeper.design });
+  return [her(`I can't heal without my ${keeper.thing}!`), { ...her(`It's lost in ${keeper.place} - please find it!`), gives: true }];
+}
+
+/** Oak, as his face is on a call. */
+const OAK_CALLER = 'prof-oak' satisfies CharacterDesignId;
+
+/** A line of Oak's on a call. */
+const oak = (text: string): CallLine => ({ text, caller: OAK_CALLER });
+
 /**
  * What Oak says at a ride held for a mission's thing (`WorldScene.missionRideHeld`)
  * while the catch is still the next thing to do. "Not without JOY's MEDICINE
@@ -223,12 +328,28 @@ export function firstCatchCaughtForMissionLines(thing: string, after: AfterTheCa
  */
 export function rideHeldLine(thing: string, catchFirst: boolean): string {
   return catchFirst
-    ? 'OAK: Not yet! Catch the PIDGEY first!'
+    ? FIRST_CATCH_STILL_OWED_LINE
     : `OAK: No ride without ${thing}!`;
 }
 
-/** Said when the first Pidgey was knocked out or left, and the square's other one is still there. */
+/** Said while the catch is still the next thing to do: at a ride held for it, and after a first fight the player ran from. */
+export const FIRST_CATCH_STILL_OWED_LINE = 'OAK: Not yet! Catch the PIDGEY first!';
+
+/** Said when the first Pidgey was knocked out, and the square's other one is still there. */
 export const FIRST_CATCH_AGAIN_LINE = "OAK: It fainted! Another PIDGEY's close - go gently!";
+
+/**
+ * What Oak says after a first fight that caught nothing, while the square's
+ * other Pidgey stands and there is a ball for it: that the first one fainted
+ * only when it did. A FireRed player's first move was RUN, the fight said
+ * "Got away safely!", and Oak said "It fainted!" of a bird left at full HP
+ * (the launch rounds, 11 Dec 2026; `docs/screens/ran-from-pidgey/`). Run
+ * from, it is the line the held ride says, and the compass turns to the
+ * other one as it did.
+ */
+export function firstCatchAgainLine(knockedOut: boolean): string {
+  return knockedOut ? FIRST_CATCH_AGAIN_LINE : FIRST_CATCH_STILL_OWED_LINE;
+}
 
 /** Said instead when the pack has no ball left to catch the other one with. */
 export const FIRST_CATCH_NO_BALL_LINE = 'OAK: Out of BALLS! Just follow the compass.';

@@ -21,11 +21,12 @@
  *
  * Unicode has no Pokedollar of its own, so this is the rouble sign - a P with a
  * bar - which is what everybody types for it. Orange Kid has no glyph for it,
- * so the game draws its own: `public/assets/battle/pokedollar.ttf`, a one-glyph
- * face joined to the game's family by `unicode-range` in `style.css`, which is
- * why the same character comes out in the pixel font on a DOM screen and in a
- * canvas scene alike. `scripts/draw-pokedollar-glyph.mjs` draws it, and
- * `formatMoney` in `../items` is how an amount is written with it.
+ * so the game draws its own: `public/assets/battle/orange-kid-signs.ttf`, the
+ * signs Orange Kid lacks (this one, and the female and male signs NIDORAN♀ and
+ * NIDORAN♂ are named with) joined to the game's family by `unicode-range` in
+ * `style.css`, which is why the same character comes out in the pixel font on a
+ * DOM screen and in a canvas scene alike. `scripts/draw-orange-kid-signs.mjs`
+ * draws them, and `formatMoney` in `../items` is how an amount is written.
  */
 export const POKEDOLLAR_SIGN = '\u20bd';
 
@@ -49,10 +50,11 @@ export const GAME_FONT_TIMEOUT_MS = 3000;
 
 /**
  * What each size is loaded against. The family is two faces - Orange Kid, and
- * the Pokedollar sign it lacks, joined to it by `unicode-range` - and a face
- * behind a range is only fetched for text that falls inside it, so the sample
- * names a character from each. Without the sign here the first price a canvas
- * scene painted would be painted in the fallback, for good.
+ * the signs it lacks, joined to it by `unicode-range` - and a face behind a
+ * range is only fetched for text that falls inside it, so the sample names a
+ * character from each. Without the sign here the first price a canvas scene
+ * painted would be painted in the fallback, for good; the female and male
+ * signs are in the same file, so loading it for the one loads them too.
  */
 export const GAME_FONT_SAMPLE = `A${POKEDOLLAR_SIGN}`;
 

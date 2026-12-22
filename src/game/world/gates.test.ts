@@ -21,6 +21,7 @@ import {
   gateStateKey,
   gateStatesToVerify,
   isGateOpen,
+  wallsWithKeeperBeaten,
   WORLD_GATES,
   type MapGate,
 } from './gates';
@@ -143,6 +144,34 @@ describe('authored gates', () => {
                 .toBe(`${bossId} changes ${x},${y}: its own tile`);
             }
           }
+        }
+      }
+    }
+  });
+
+  /**
+   * What the standing board leans on to measure a keeper's district without
+   * building the map again (`wallsWithKeeperBeaten`): asked with every door
+   * shut, and with every other keeper on the map already beaten, because a
+   * save asks with whatever it has opened.
+   */
+  it('is the walls already built with its own tiles opened, whatever else is open', () => {
+    const rows = (collision: readonly (readonly boolean[])[]): string[] =>
+      collision.map((row) => row.map((solid) => (solid ? '#' : '.')).join(''));
+    for (const mapId of GATED_MAP_IDS) {
+      const gates = gatesForMap(mapId);
+      const keepers = gateBossIds(gates);
+      const everyKeeper = rows(getWorldMap(mapId, keepers).collision);
+      for (const bossId of keepers) {
+        const others = keepers.filter((other) => other !== bossId);
+        const states: readonly (readonly [readonly string[], readonly string[]])[] = [
+          [rows(getWorldMap(mapId).collision), rows(getWorldMap(mapId, [bossId]).collision)],
+          [rows(getWorldMap(mapId, others).collision), everyKeeper],
+        ];
+        for (const [index, [before, after]] of states.entries()) {
+          const built = before.map((row) => [...row].map((cell) => cell === '#'));
+          expect(rows(wallsWithKeeperBeaten(built, gates, bossId)), `${mapId} ${bossId}, ${index === 0 ? 'every door shut' : 'every other keeper beaten'}`)
+            .toEqual(after);
         }
       }
     }

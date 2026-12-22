@@ -1,5 +1,6 @@
 import { helpLineKeys, touchHelpLine, touchKeycap, touchWording } from '../input/touchWords';
 import { keysLineMarkup } from './keycaps';
+import { PIXEL_STATUS_SELECTOR } from './pixelUi';
 
 /**
  * The menu screens say their keys the touch pad's way too, while it is up:
@@ -39,6 +40,24 @@ export function namingTrayKeys(sentence: string, keys: readonly { readonly code:
 }
 
 /**
+ * Where a sentence names one of the screen's letter keys - "X drops one
+ * Potion." - to be said by its tray word: the help for the control the cursor
+ * is on, and the status line a press leaves beside it. YOUR TEAM says "Pidgey
+ * is going. ENTER leaves it at home, L puts it in front." in both, and the
+ * help line said [LEAD] to a phone while the status line, the one a tap
+ * leaves up, said L, a key a phone has none of (the phone hunt, 9 Dec 2026).
+ */
+const SENTENCE_LINES = `[data-help-text], ${PIXEL_STATUS_SELECTOR}`;
+
+/** The screen's letter keys a line of text names in its sentences, if it is a line that does (`SENTENCE_LINES`). */
+export function sentenceTrayKeys(line: Element | null): readonly { readonly code: string; readonly label: string }[] {
+  if (line?.matches(SENTENCE_LINES) !== true) {
+    return [];
+  }
+  return helpLineKeys(screenKeyLines(line.closest('.px-help') ?? line).join(' · '));
+}
+
+/**
  * The lines a screen names its own keys on, as written for a keyboard: the
  * keys line that never goes (`data-keys`, `pixelScreen`) and a help line's own
  * default (`data-help-default`, which YOUR TEAM keeps its LEAD on). The touch
@@ -74,15 +93,10 @@ export function watchMenuWords(layer: HTMLElement, playing: () => boolean): Menu
     if (parent?.matches('[data-keys]') === true && parent.dataset.keys === source) {
       return touchHelpLine(source);
     }
-    const inHelp = parent?.matches('[data-help-text]') === true;
-    if (inHelp && parent.dataset.helpDefault === source) {
+    if (parent?.matches('[data-help-text]') === true && parent.dataset.helpDefault === source) {
       return touchHelpLine(source);
     }
-    // The help for the control the cursor is on, naming one of the screen's
-    // letter keys in a sentence - "X drops one Potion." - names it by its
-    // tray word instead.
-    const keys = inHelp ? helpLineKeys(screenKeyLines(parent.closest('.px-help') ?? parent).join(' · ')) : [];
-    return touchWording(namingTrayKeys(source, keys));
+    return touchWording(namingTrayKeys(source, sentenceTrayKeys(parent ?? null)));
   };
 
   /**
@@ -169,12 +183,22 @@ export function watchMenuWords(layer: HTMLElement, playing: () => boolean): Menu
     for (const mutation of mutations) {
       if (mutation.type === 'characterData') {
         rewordUnder(mutation.target);
+      } else if (mutation.type === 'attributes') {
+        // A keys line rewritten in place (YOUR TEAM's L, which it offers only
+        // on a Pokémon that is not the lead) changes which keys the sentences
+        // beside it name by their tray words, and the status line a tap left
+        // was said against the line before: "L puts it in front." under a
+        // keys line offering LEAD (the phone hunt, 9 Dec 2026).
+        const help = (mutation.target as Element).closest('.px-help');
+        if (help) {
+          rewordUnder(help);
+        }
       } else {
         mutation.addedNodes.forEach(rewordUnder);
       }
     }
   });
-  observer.observe(layer, { childList: true, subtree: true, characterData: true });
+  observer.observe(layer, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-keys', 'data-help-default'] });
 
   return {
     reword: () => rewordUnder(layer),

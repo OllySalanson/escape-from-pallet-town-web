@@ -118,7 +118,8 @@ export function renderScreen(screen, { events = [], advice = null, note = null }
       lines.push(`  (${story.length - shown.length} earlier lines not shown: act.mjs events ${shown[0].n - 1})`);
     }
     for (const e of shown) {
-      const detail = e.text ?? e.label ?? e.place ?? e.outcome ?? e.foe ?? e.milestone ?? e.message ?? '';
+      // A question closed with no answer confirmed (BACK) says so, rather than a bare "chose".
+      const detail = e.unanswered ? 'nothing - it closed unanswered' : (e.text ?? e.label ?? e.place ?? e.outcome ?? e.foe ?? e.milestone ?? e.message ?? '');
       lines.push(`  ${e.kind}${detail ? `: ${detail}` : ''}`);
     }
   }

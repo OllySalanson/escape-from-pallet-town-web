@@ -112,6 +112,17 @@ describe('a line shared out between dialogue boxes', () => {
     expect(boxes[0].split(' ').at(-1)).not.toBe('the');
   });
 
+  it('never ends a sentence at the stops of a name\'s initials', () => {
+    // The harbour's map board read "THE LONG PIER out to the S.S." and then
+    // "ANNE. East along THE DOCKS: ..." (the usability re-test, 15 Dec 2026).
+    const line = 'Past the lamps: THE LONG PIER and the S.S. ANNE. East: the fish stall and THE COVE.';
+    expect(shareLine(line, ROWS, keepingNamesWhole(wrap))).toEqual(['Past the lamps: THE LONG PIER and the S.S. ANNE.', 'East: the fish stall and THE COVE.']);
+    // Nor a pause: a box never ends on them, and the name runs on to its comma.
+    expect(shareLine('Down the lamps to THE LONG PIER and the S.S. ANNE, then east along THE DOCKS.', ROWS, keepingNamesWhole(wrap))[0]).toBe(
+      'Down the lamps to THE LONG PIER and the S.S. ANNE,',
+    );
+  });
+
   it('keeps a line with its own breaks as it was written', () => {
     const line = 'ONE\nTWO\nTHREE';
     expect(shareLine(line, ROWS, (text) => text.split('\n'))).toEqual(['ONE\nTWO', 'THREE']);
@@ -191,6 +202,12 @@ describe('a row never breaks inside a name', () => {
     const line = "Bring it all the way home, back to the BATTLE ARENA's door.";
     expect(wrap(line)[0]).toBe('Bring it all the way home, back to the');
     expect(withNamesWhole(line, wrap).split('\n')).toEqual(['Bring it all the way home, back to', "the BATTLE ARENA's door."]);
+  });
+
+  it('keeps the S.S. of the S.S. ANNE on the row with the rest of her name', () => {
+    const line = 'We polished every porthole on the S.S. ANNE today.';
+    expect(wrap(line)).toEqual(['We polished every porthole on the S.S.', 'ANNE today.']);
+    expect(withNamesWhole(line, wrap).split('\n')).toEqual(['We polished every porthole on', 'the S.S. ANNE today.']);
   });
 
   it('runs a name on past no pause', () => {

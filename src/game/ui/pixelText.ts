@@ -640,11 +640,45 @@ function paintBaked(glyph: BakedGlyph, paint: string): GlyphBitmap | null {
 }
 
 /**
+ * The glyphs a size breaks, by size, which are cut from the outline one pixel
+ * size up instead.
+ *
+ * At 12px the face's diagonals fall across the pixel columns so that each row's
+ * heavier side lands on a different column, and the cut keeps a stray pixel and
+ * a hook where a stroke was: the `M` of HOME and `+ LAMP OIL` lost its V, the
+ * `W` and `w` grew a bar across one leg, `m`'s arches came out one and two
+ * pixels wide and read `rn`, the double quote filled in to a blob and `&`
+ * thickened - in every chip, caption, speech bubble and stamp, since 12px is
+ * the size they are all set at (the first session's look, 9 Dec 2026). At 13px
+ * the capitals are the same 8 pixels tall and these come through whole, and
+ * every other letter but `C` and `P` (a column narrower at 12px, and whole) is
+ * cut the same pixel for pixel at both sizes - so these six are cut at 13px and
+ * set on 12px's own line, at 12px's letter gap.
+ */
+export const CUT_A_SIZE_UP: Readonly<Record<number, string>> = { 12: 'MWmw"&' };
+
+/**
  * One glyph cut by this browser, never the shipped one, cropped to its ink:
  * what `tools/pixelText/bakeGlyphs.mjs` writes into the shipped file. The
- * outline is cut as Phaser strokes it, with round joins.
+ * outline is cut as Phaser strokes it, with round joins. A glyph its size
+ * breaks is cut one size up and seated as its own size's (`CUT_A_SIZE_UP`).
  */
 export function cutGlyphOnThisHost(font: string, char: string, pass: Pass, lineWidth: number): BakedGlyph {
+  const size = fontSizeOf(font);
+  if (size === null || !CUT_A_SIZE_UP[size]?.includes(char)) {
+    return cutAsIs(font, char, pass, lineWidth);
+  }
+  const up = font.replace(`${size}px`, `${size + 1}px`);
+  const own = cutAsIs(font, char, 'fill', 0);
+  const upFill = cutAsIs(up, char, 'fill', 0);
+  const glyph = pass === 'fill' ? upFill : cutAsIs(up, char, pass, lineWidth);
+  // Its top where this size's own cut put it, so the line keeps one cap height;
+  // the outline moves with its letter.
+  return { ...glyph, top: glyph.top + own.top - upFill.top, advance: upFill.advance - letterGap(size + 1) + letterGap(size) };
+}
+
+/** One glyph cut at exactly the size `font` names. */
+function cutAsIs(font: string, char: string, pass: Pass, lineWidth: number): BakedGlyph {
   const context = document.createElement('canvas').getContext('2d');
   if (!context) {
     throw new Error('A 2D canvas context is required to cut a glyph.');

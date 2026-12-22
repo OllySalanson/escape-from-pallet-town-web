@@ -10,6 +10,7 @@ import type { Minimap, PaintedPicture } from '../world/minimap';
 import { GAME_FONT } from '../ui/gameFont';
 import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { drawPixelWindow } from '../ui/pixelWindow';
+import { ensureTexture } from '../ui/paintedTexture';
 import { NAME_PLATE_HEIGHT, NAME_PLATE_WORDS } from '../ui/namePlate';
 import {
   ARENA_GLINTS,
@@ -30,11 +31,13 @@ import {
 } from './arenaHall';
 import { deepened } from './hallCamera';
 import { cloudBanksEarned } from './harbourCloud';
-import { heldOpened, pitHeld, type PitHeld } from './pitHeldCloud';
+import { heldOpened, pitHeld, type HeldOpening, type PitHeld } from './pitHeldCloud';
 import { isPlaytestRun } from '../dev/playtestMode';
 import { windowLight, type WindowLight } from './homeClock';
-import { addSparsePicture } from './sparsePicture';
-import type { PortalSource } from './arenaPortalView';
+import { SPARSE_CELL, addSparsePicture } from './sparsePicture';
+import { ARENA_PODIUM_TEXTURE, ARENA_STANDS_TEXTURE, arenaTierTexture, cellsFromMask } from './arenaStillArt';
+import { ARENA_STILL_CELLS } from './generated/arenaStillCells';
+import type { LiftedStep, PortalSource } from './arenaPortalView';
 import { closeZooms, type PortalRegion } from './arenaPortal';
 import { CHART_CELLS, chartLight, fogChart, foggedChart, paintChart, tileCells, type ChartSheet } from '../world/chart';
 import { knownOnChart } from '../world/chartKnown';
@@ -48,7 +51,7 @@ import {
   isGroundKnown,
   paintMist,
   calmCloudInk,
-  paintPitFloor,
+  paintedPitFloor,
   paintPodium,
   paintTier,
 } from './arenaPit';
@@ -168,7 +171,6 @@ const floorTexture = (mapId: string): string => `arena-pit-floor-${mapId}`;
 const LIGHT_TEXTURE = 'arena-landing-light';
 const haloTexture = (light: WindowLight): string => `arena-landing-halo-${light}`;
 const LIFTING_TEXTURE = 'arena-lifting-cloud';
-const PODIUM_TEXTURE = 'arena-podium';
 const MIST_TEXTURE = 'arena-mist';
 const FLAME_TEXTURE = 'arena-flame';
 const HALO_TEXTURE = 'arena-halo';
@@ -176,14 +178,12 @@ const POOL_TEXTURE = 'arena-pool';
 const FLARE_TEXTURE = 'arena-flare';
 const BLAZE_TEXTURE = 'arena-blaze';
 const LOOK_TEXTURE = 'arena-look';
-const STANDS_TEXTURE = 'arena-stands';
 const CROWD_TEXTURE = 'arena-crowd-person';
 const CROWD_LAYER_TEXTURE = 'arena-crowd-layer';
 const POSED_TEXTURE = 'arena-crowd-posed';
 const BANNERS_TEXTURE = 'arena-banners';
 const SHADOW_TEXTURE = 'arena-pit-shadow';
 const EYES_TEXTURE = 'arena-pit-eyes';
-const tierTexture = (tier: number): string => `arena-tier-${tier}`;
 
 const FLAME_WIDTH = 11;
 const FLAME_HEIGHT = 15;
@@ -337,17 +337,6 @@ const LIGHT_BEAT_MS = 520;
  * and nowhere else: a game reloaded in between simply shows the ground as it is.
  */
 let lastSeenBelow: { readonly mapId: string; readonly picture: Minimap; readonly held: PitHeld | null } | null = null;
-
-/** A picture in a texture of its own, kept for the next visit: the steps never change. */
-export function ensureTexture(scene: Phaser.Scene, key: string, paint: () => PaintedPicture): void {
-  if (scene.textures.exists(key)) {
-    return;
-  }
-  const picture = paint();
-  const texture = scene.textures.createCanvas(key, picture.width, picture.height);
-  texture?.context.putImageData(new ImageData(picture.data, picture.width, picture.height), 0, 0);
-  texture?.refresh();
-}
 
 /** A round glow of one colour, its strength stepped in dithered rings, for adding over stone. */
 function paintGlow(radius: number, ink: readonly [number, number, number]): PaintedPicture {
@@ -556,8 +545,12 @@ export class ArenaView {
   private frameValue: PitFrame;
   private shareValue: RimShare;
   private aimedId: string | null = null;
+  /** Whether the jump's stake card is up over the hole (`stakeShown`). */
+  private stakeUp = false;
   /** The portal is up over the hall, with its own mark and name on the way in (`ArenaPortalView`). */
   private portalMarks = false;
+  /** The portal stands over the rail, the hall dimmed under it (`coveredByThePortal`). */
+  private underPortal = false;
   /** Where the rim's card stands over the hall, in hall pixels: it names the way in itself. */
   private card: HallRect | null = null;
   private lastPlayer = { x: 0, y: 0 };
@@ -649,15 +642,19 @@ export class ArenaView {
     this.haulGlow = scene.add.graphics().setDepth(MEMORY_DEPTH + 0.0002);
     this.drawMemory();
 
-    ensureTexture(scene, PODIUM_TEXTURE, paintPodium);
-    this.podium = addSparsePicture(scene, PODIUM_TEXTURE, 0, 0, PODIUM_DEPTH);
+    // The podium, the rings and the stands are the boot's pictures (`arenaStillArt.ts`),
+    // painted here only where a scene has not loaded them.
+    const inkOf = (texture: string): readonly GridPosition[] => cellsFromMask(ARENA_STILL_CELLS[texture], SPARSE_CELL);
+    ensureTexture(scene, ARENA_PODIUM_TEXTURE, paintPodium);
+    this.podium = addSparsePicture(scene, ARENA_PODIUM_TEXTURE, 0, 0, PODIUM_DEPTH, inkOf(ARENA_PODIUM_TEXTURE));
     for (let tier = 0; tier < PIT_TIERS; tier += 1) {
-      ensureTexture(scene, tierTexture(tier), () => paintTier(tier));
-      this.tiers.push(addSparsePicture(scene, tierTexture(tier), 0, 0, tierDepth(tier)));
+      const texture = arenaTierTexture(tier);
+      ensureTexture(scene, texture, () => paintTier(tier));
+      this.tiers.push(addSparsePicture(scene, texture, 0, 0, tierDepth(tier), inkOf(texture)));
     }
 
-    ensureTexture(scene, STANDS_TEXTURE, paintStands);
-    addSparsePicture(scene, STANDS_TEXTURE, STANDS_ORIGIN.x, STANDS_ORIGIN.y, STANDS_DEPTH);
+    ensureTexture(scene, ARENA_STANDS_TEXTURE, paintStands);
+    addSparsePicture(scene, ARENA_STANDS_TEXTURE, STANDS_ORIGIN.x, STANDS_ORIGIN.y, STANDS_DEPTH, inkOf(ARENA_STANDS_TEXTURE));
     this.house = crowdShare(game.raidProgress.raidRecord);
     if (crowdLayerShows !== this.house && scene.textures.exists(CROWD_LAYER_TEXTURE)) {
       scene.textures.remove(CROWD_LAYER_TEXTURE);
@@ -777,7 +774,7 @@ export class ArenaView {
       this.scene.textures.remove(key);
     }
     floorShows.set(mapId, shows);
-    ensureTexture(this.scene, key, () => paintPitFloor(picture, this.light, { ground: wallGroundPicture(this.game, mapId), held }));
+    ensureTexture(this.scene, key, () => paintedPitFloor(picture, this.light, { ground: wallGroundPicture(this.game, mapId), held }));
     return key;
   }
 
@@ -1284,9 +1281,9 @@ export class ArenaView {
     this.placeTheLights(deltaMs, eye);
     this.nameTheMark(eye);
     this.flyCoins(deltaMs);
-    this.newestMark.setVisible(this.still || Math.floor(this.lightMs / LIGHT_BEAT_MS) % 4 !== 3);
+    this.newestMark.setVisible(!this.underPortal && (this.still || Math.floor(this.lightMs / LIGHT_BEAT_MS) % 4 !== 3));
     // A beat behind the cross's, so the one shows through the other's blink.
-    this.haulGlow.setVisible(this.still || Math.floor(this.lightMs / LIGHT_BEAT_MS) % 4 !== 1);
+    this.haulGlow.setVisible(!this.underPortal && (this.still || Math.floor(this.lightMs / LIGHT_BEAT_MS) % 4 !== 1));
     if (this.still) {
       this.moveTheCrowd(deltaMs);
       return;
@@ -1675,7 +1672,7 @@ export class ArenaView {
       const point = pitPointOf(landing.tile, player, this.frameValue);
       image.setPosition(Math.round(point.x), Math.round(point.y));
       // A way in under cloud still rolling back off the vale comes on as it goes.
-      if (this.stillLiftingAt(this.floorPixelOf(landing.tile))) {
+      if (this.underPortal || this.stillLiftingAt(this.floorPixelOf(landing.tile))) {
         image.setVisible(false);
         around.setVisible(false);
         continue;
@@ -1686,13 +1683,15 @@ export class ArenaView {
       }
       if (landing.id === this.aimedId) {
         aimed = showsThroughTheHole(landing.tile, player, this.frameValue, this.podiumAmount()) ? point : null;
-        image.setVisible(!beat);
+        // Its light is the mark's middle, and steps back with it for the stake card.
+        image.setVisible(!beat && !this.stakeUp);
       } else {
         image.setVisible(true);
       }
     }
-    // Not where the portal or the rim's card says it already (`hallMarksTheWayIn`).
-    if (aimed && !hallMarksTheWayIn(aimed, this.portalMarks, this.card)) {
+    // Not where the portal or the rim's card says it already (`hallMarksTheWayIn`),
+    // nor in among the jump's stake card (`stakeShown`).
+    if (aimed && (this.stakeUp || !hallMarksTheWayIn(aimed, this.portalMarks, this.card))) {
       aimed = null;
     }
     this.look.setVisible(aimed !== null);
@@ -1720,6 +1719,37 @@ export class ArenaView {
   public marksElsewhere(portal: boolean, card: HallRect | null): void {
     this.portalMarks = portal;
     this.card = card;
+  }
+
+  /**
+   * Whether the portal stands over the rail, the hall dimmed to almost nothing
+   * under it. The portal draws the pit's marks itself, so the hall's own go
+   * while it does, as the player at the rail does: they are the brightest
+   * things in the hall, and stood through the dimming as a second trail, flag
+   * and light on the dark stands off the portal's side (the first session's
+   * look, 9 Dec 2026, on a phone home from THE BOLTHOLE KEY).
+   */
+  public coveredByThePortal(covered: boolean): void {
+    this.underPortal = covered;
+    for (const layer of [this.memoryLayer, this.townLightLayer, this.newestMark, this.haulGlow]) {
+      layer.setVisible(!covered);
+    }
+    if (covered) {
+      this.look.setVisible(false);
+      for (const { image, halo } of this.lights) {
+        image.setVisible(false);
+        halo.setVisible(false);
+      }
+    }
+  }
+
+  /**
+   * The jump's AT RISK and SAFE stand over the hole for a breath, and the mark
+   * round the way in steps back while they do, as the portal's does
+   * (`ArenaPortalView.stakeShown`).
+   */
+  public stakeShown(up: boolean): void {
+    this.stakeUp = up;
   }
 
   /** Which way in the mark is on, and what it is called, or nothing. */
@@ -1851,7 +1881,12 @@ export class ArenaView {
    * Hands back how much of the map was walked, and what was opened, or null when
    * there was nothing new - or nothing to compare with, after a reload.
    */
-  public liftFogFromLastRaid(): { readonly gained: number; readonly opened: string | null } | null {
+  public liftFogFromLastRaid(): {
+    readonly gained: number;
+    readonly opened: HeldOpening | null;
+    /** Where what waits in what opened lies, on the floor's own picture (`HeldOpening.waiting`). */
+    readonly waitsAt: { readonly x: number; readonly y: number } | null;
+  } | null {
     const before = lastSeenBelow;
     lastSeenBelow = null;
     if (!before || before.mapId !== this.mapIdValue || this.still) {
@@ -1860,8 +1895,8 @@ export class ArenaView {
     const size = PIT_FLOOR_SIZE;
     // What the cloud is torn onto is the same ground either side of the homecoming.
     const ground = wallGroundPicture(this.game, this.mapIdValue);
-    const old = paintPitFloor(before.picture, this.light, { ground, held: before.held });
-    const fresh = paintPitFloor(this.picture, this.light, { ground, held: this.held });
+    const old = paintedPitFloor(before.picture, this.light, { ground, held: before.held });
+    const fresh = paintedPitFloor(this.picture, this.light, { ground, held: this.held });
     const differs = (at: number): boolean =>
       old.data[at] !== fresh.data[at] || old.data[at + 1] !== fresh.data[at + 1] || old.data[at + 2] !== fresh.data[at + 2];
     let left = Infinity;
@@ -1919,6 +1954,7 @@ export class ArenaView {
     return {
       gained: Math.round(this.walkedShare * 100) - Math.round(oldShare(before.picture) * 100),
       opened,
+      waitsAt: opened?.waiting ? this.floorPixelOf(opened.waiting.tile) : null,
     };
   }
 
@@ -1942,25 +1978,44 @@ export class ArenaView {
    * Takes the next step of the old cloud away: each pixel goes at its own
    * share of the way through (`goneAt`), on an ordered dither where the cloud
    * thins as a whole, and from the open ground outward where it rolls back.
+   * Hands back the pixels it took, null if there was no step left to take.
    */
-  public thinTheFog(steps: number): void {
+  public thinTheFog(steps: number): LiftedStep | null {
     const lifting = this.lifting;
     if (!lifting || lifting.step >= steps) {
-      return;
+      return null;
     }
     lifting.step += 1;
     const { pixels, goneAt } = lifting;
     const through = lifting.step / steps;
+    // The last step takes whatever is left, as the cloud being done with is the floor showing whole.
+    const last = lifting.step >= steps;
+    const cleared: number[] = [];
     for (let at = 0; at < goneAt.length; at += 1) {
-      if (pixels.data[at * 4 + 3] !== 0 && goneAt[at] < through) {
+      if (pixels.data[at * 4 + 3] !== 0 && (last || goneAt[at] < through)) {
         pixels.data[at * 4 + 3] = 0;
+        cleared.push(at);
       }
     }
-    lifting.texture.context.putImageData(pixels, 0, 0);
-    lifting.texture.refresh();
-    if (lifting.step >= steps) {
+    const lifted = { left: lifting.left, top: lifting.top, width: pixels.width, cleared: Uint32Array.from(cleared) };
+    if (last) {
       this.endFog();
+    } else {
+      lifting.texture.context.putImageData(pixels, 0, 0);
+      lifting.texture.refresh();
     }
+    // What the step took away, for the portal to lay on the floor it has already read (`ArenaPortalView.refreshFloor`).
+    return lifted;
+  }
+
+  /**
+   * Takes whatever is left of the old cloud at once, for a lift cut short, and
+   * hands back what it took as `thinTheFog`'s last step does, for the portal's
+   * floor to lose it too. Null if no cloud was lifting.
+   */
+  public liftTheRest(): LiftedStep | null {
+    // The next step, taken as the last.
+    return this.lifting ? this.thinTheFog(this.lifting.step + 1) : null;
   }
 
   /** Done with the old cloud: the floor is the floor. */

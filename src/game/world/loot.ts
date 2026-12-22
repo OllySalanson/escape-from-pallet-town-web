@@ -1,7 +1,9 @@
 import { cellsFor, isCurrency, ITEMS, itemAmountFor, type ItemId } from '../items';
 import type { GridPosition } from '../movement/gridMovement';
+import type { PackItemId } from '../items/items';
 import { withArticle } from '../ui/article';
 import { fireRedCaps } from '../ui/fireRedCaps';
+import type { LootHolder } from './heldThings';
 
 export interface WorldLoot {
   readonly id: string;
@@ -9,8 +11,11 @@ export interface WorldLoot {
   readonly itemId: ItemId;
   readonly quantity: number;
   /**
-   * Lying where nobody can see it: drawn as nothing until it is stepped on, as
-   * FireRed hides an item in a tile. Only a map maker hides one.
+   * Lying where nobody can see it: drawn as nothing but a glint now and then
+   * (`world/hiddenGlint.ts`) until it is stepped on, as FireRed hides an item
+   * in a tile. Greystone Vale hides nearly half of its item spots (`hidden` on
+   * a district program's `itemSpots`), and a player's map hides one where its
+   * maker said so. A secret's nook lies hidden too, and does not glint.
    */
   readonly hidden?: boolean;
   /**
@@ -39,6 +44,12 @@ export interface WorldLoot {
    * it, and it lies nowhere else (`RunPlan.cacheFinds`).
    */
   readonly keptIn?: { readonly landmark: string; readonly keepsakes: readonly ItemId[] };
+  /**
+   * Held by somebody rather than lying loose (`Errand.heldBy`): a trainer
+   * stands on its tile with it and hands it over when beaten
+   * (`world/heldThings.ts`). Laid where none could stand, it lies loose.
+   */
+  readonly heldBy?: LootHolder;
   /**
    * The district (`./districts`) this piece is seated in, by id.
    *
@@ -165,8 +176,18 @@ export function findName(itemId: ItemId, quantity: number): string {
  * bush or in the open, is shown by the find, never said.
  */
 export function foundLine(itemId: ItemId, quantity: number): string {
+  return `You found ${findSaid(itemId, quantity)}!`;
+}
+
+/**
+ * A find as a sentence says it: "a SUPER POTION", "3 POTIONS", "₽40". The
+ * refusal says it as the find does - "No room for SUPER POTION" read as a
+ * line with a word missing, straight after "You found a SUPER POTION!" (the
+ * first session's look, 9 Dec 2026).
+ */
+function findSaid(itemId: ItemId, quantity: number): string {
   const name = findName(itemId, quantity);
-  return `You found ${quantity === 1 && !isCurrency(itemId) ? withArticle(name) : name}!`;
+  return quantity === 1 && !isCurrency(itemId) ? withArticle(name) : name;
 }
 
 /**
@@ -183,6 +204,20 @@ export function foundLine(itemId: ItemId, quantity: number): string {
  */
 export const FIND_CHIP_MS = 1_800;
 
+/**
+ * The pack a find went into, or would not go into, on the find's chip: its
+ * picture fills like a jar (`ui/packJar.ts`).
+ */
+export interface FindJar {
+  readonly pack: PackItemId;
+  /** How full the pack was before the find and after it, 0 to 1: the same when it was refused. */
+  readonly fill: { readonly before: number; readonly after: number };
+  /** Where on the screen the find left from, the player's head, to fly into the pack; absent, it is in at once. */
+  readonly from?: { readonly x: number; readonly y: number };
+  /** The pack had no room for it: it shakes its head, and nothing flies. */
+  readonly refused?: boolean;
+}
+
 /** The last ordinary find, for the corner (`findChip`); `n` counts finds, so two Potions in a row are two. */
 export interface FindHeard {
   readonly words: string;
@@ -190,6 +225,18 @@ export interface FindHeard {
   readonly icon: string;
   readonly atMs: number;
   readonly n: number;
+  readonly jar?: FindJar;
+  /** A Pokémon put into the pack, by species: it flies in as its party icon. */
+  readonly pokemon?: string;
+}
+
+/** A find on its chip, with how long it has been up. */
+export interface FindChipView {
+  readonly words: string;
+  readonly icon: string;
+  readonly ageMs: number;
+  readonly jar?: FindJar;
+  readonly pokemon?: string;
 }
 
 /** What the corner says of a find: "+ POTION", "+ 2 POKé BALLS", "+ ₽40". */
@@ -198,15 +245,21 @@ export function findChipWords(itemId: ItemId, quantity: number): string {
 }
 
 /** The find's chip while it is fresh, with how long it has been up; null once it has gone. */
-export function findChip(
-  found: FindHeard | null,
-  nowMs: number,
-): { readonly words: string; readonly icon: string; readonly ageMs: number } | null {
+export function findChip(found: FindHeard | null, nowMs: number): FindChipView | null {
   if (!found) {
     return null;
   }
   const ageMs = nowMs - found.atMs;
-  return ageMs >= 0 && ageMs < FIND_CHIP_MS ? { words: found.words, icon: found.icon, ageMs } : null;
+  if (ageMs < 0 || ageMs >= FIND_CHIP_MS) {
+    return null;
+  }
+  return {
+    words: found.words,
+    icon: found.icon,
+    ageMs,
+    ...(found.jar ? { jar: found.jar } : {}),
+    ...(found.pokemon ? { pokemon: found.pokemon } : {}),
+  };
 }
 
 /**
@@ -221,35 +274,7 @@ export function findChip(
  */
 export function lootRefusalLine(itemId: ItemId, quantity: number, carried: number): string {
   const squares = squaresFindNeeds(itemId, quantity, carried);
-  const name = findName(itemId, quantity);
-  return `No room for ${name} - it needs ${squares} ${squares === 1 ? 'square' : 'squares'}. Make room in your PACK, then take it.`;
-}
-
-/**
- * The rare things this raid laid eyes on and walked out without.
- *
- * The raid HUD asks about a prize for as long as it is on the map; this is the
- * question asked once more, on the result screen, after it is too late. That is
- * the other half of greed and the cheaper half: "you walked past a FIRE STONE"
- * is what makes the next raid have a destination, and it costs the player
- * nothing but the knowledge.
- *
- * Only what was *seen* - a prize the raid never came near was never a decision,
- * and naming it would be the screen telling the player what was on a map they
- * did not walk.
- */
-export function prizesLeftBehind(
-  lootByMap: Readonly<Record<string, readonly WorldLoot[]>>,
-  seenPrizeIds: ReadonlySet<string>,
-  collectedLootIds: ReadonlySet<string>,
-): readonly string[] {
-  return Object.values(lootByMap)
-    .flat()
-    .filter(
-      (loot) =>
-        isPrize(loot) && !isStakeMoney(loot) && seenPrizeIds.has(loot.id) && !collectedLootIds.has(loot.id),
-    )
-    .map(prizeWords);
+  return `No room for ${findSaid(itemId, quantity)} - it needs ${squares} ${squares === 1 ? 'square' : 'squares'}. Make room in your PACK, then take it.`;
 }
 
 /**

@@ -44,7 +44,7 @@ describe('the way into a first raid', () => {
  * BALLS off the RACK, 3 POTIONS safe in the LOCKER" - named three things he had
  * never seen. So the question is a picture of what goes and what stays.
  */
-describe("the yard's chevron to THE RAID ARENA", () => {
+describe("the yard's way mark to THE RAID ARENA", () => {
   const raided = (deployed: number, more: Partial<typeof DEFAULT_RAID_PROGRESS> = {}) => ({
     ...DEFAULT_RAID_PROGRESS,
     raidRecord: deployed === 0 ? {} : { 'greystone-vale': { deployed } },

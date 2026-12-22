@@ -90,9 +90,16 @@ export function teamHints(lead: boolean, canFind: boolean): string {
   return canFind ? line : line.replace(' · FIND a name', '');
 }
 
+/**
+ * A Pokémon in a line on YOUR TEAM, in capitals, as the result screen, the rim
+ * card and Oak name it: "Charmander is the whole team" stood under a plate that
+ * said CHARMANDER (the laptop look, 10 Dec 2026).
+ */
+const called = (name: string): string => name.toUpperCase();
+
 /** Said once a Pokémon is put in front. */
 export function leadLine(name: string): string {
-  return `${name} leads now: out first in every fight.`;
+  return `${called(name)} leads now: out first in every fight.`;
 }
 
 /** A thing dragged or dropped on YOUR TEAM, in `ui/menuDrag.ts`'s terms: its kind and stash id. */
@@ -137,17 +144,17 @@ const PLACES = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'] as const
  * own question when a Pokémon is picked up to be moved ("Move to where?").
  */
 export function swapQuestion(name: string): string {
-  return `Swap ${name} in for which Pokémon?`;
+  return `Swap ${called(name)} in for which Pokémon?`;
 }
 
 /** Said once one from the chest has gone in for one of the team. */
 export function swapLine(incoming: string, outgoing: string, index: number): string {
-  return index <= 0 ? `${incoming} goes in for ${outgoing}, and leads.` : `${incoming} goes in for ${outgoing}.`;
+  return index <= 0 ? `${called(incoming)} goes in for ${called(outgoing)}, and leads.` : `${called(incoming)} goes in for ${called(outgoing)}.`;
 }
 
 /** Said once a Pokémon is stood at a place on the stage (0 leads): dragged onto another's place, or L. */
 export function placeLine(name: string, index: number): string {
-  return index <= 0 ? leadLine(name) : `${name} goes ${PLACES[index] ?? 'last'} now.`;
+  return index <= 0 ? leadLine(name) : `${called(name)} goes ${PLACES[index] ?? 'last'} now.`;
 }
 
 /**
@@ -171,7 +178,7 @@ export const LAST_ONE_STAYS = 'Somebody has to go, so it stays.';
 
 /** What the help bar says of a slot or a tile, and the status line after it is pressed: short, because the card says the rest. */
 export function teamRowHelp(entry: PickerEntry, going: boolean, lead: boolean, size: number): string {
-  const name = entry.pokemon.name;
+  const name = called(entry.pokemon.name);
   if (going && size === 1) {
     return `${name} is the whole team, so it always goes.`;
   }
@@ -285,7 +292,7 @@ function teamStand(entry: PickerEntry, index: number, size: number, partner: boo
   const lead = index === 0;
   // With one in hand, every one standing is a place it can go in: lit as a
   // drag lights it, and its help says who for whom.
-  const help = hand ? `ENTER swaps ${hand.pokemon.name} in for ${pokemon.name}.` : teamRowHelp(entry, true, lead, size);
+  const help = hand ? `ENTER swaps ${called(hand.pokemon.name)} in for ${called(pokemon.name)}.` : teamRowHelp(entry, true, lead, size);
   // To a mouse (`ui/menuDrag.ts`) one standing is dragged back to the chest to
   // leave, or onto another's place to stand there; and its place is where one
   // is dropped - from the chest or the stage - to stand in it.

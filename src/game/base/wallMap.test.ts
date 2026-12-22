@@ -5,7 +5,9 @@ import { MINIMAP_PALETTE } from '../world/minimap';
 import { encodeSurvey } from '../world/survey';
 import { tilesAround } from '../world/minimap';
 import { frontDoorFor } from '../run/runGeneration';
-import { isMapInProgress, WORLD_MAPS } from '../worldMap';
+import { BUILT_IN_MAP_IDS, isMapInProgress, WORLD_MAPS, type WorldMapId } from '../worldMap';
+import { mapPictureSize } from '../hub/dropIn';
+import { PUBLISHED_FIXTURE_MAP_ID } from '../world/publishedMapFixture.testkit';
 import { RAID_CONTRACTS } from '../objectives/contracts';
 import type { RaidProgress } from '../save/SaveManager';
 import { restoreBase } from './baseGames.testkit';
@@ -19,6 +21,7 @@ import {
   wallMapEntry,
   wallMapOrder,
   wallMapNote,
+  wallMapPicture,
   wallMapPoster,
   wallSigns,
 } from './wallMap';
@@ -108,6 +111,17 @@ describe('the wall map in Oak’s Lab', () => {
     expect(route.walked).toBe(true);
     expect(route.known).toBeGreaterThan(0);
     expect(route.districtsKnown).toBeGreaterThan(0);
+  });
+});
+
+describe('the size of a map’s picture', () => {
+  // The pit's ways in are kept inside the picture by its size alone
+  // (`BaseScene.landingsOn`), asked without drawing the picture.
+  it.each<WorldMapId>([...BUILT_IN_MAP_IDS, PUBLISHED_FIXTURE_MAP_ID])('is the size it is drawn at, before and after the chain: %s', (mapId) => {
+    for (const progress of [{}, { completedContracts: RAID_CONTRACTS.map((contract) => contract.id) }]) {
+      const { width, height } = wallMapPicture(game(progress), mapId);
+      expect({ width, height }).toEqual(mapPictureSize(mapId));
+    }
   });
 });
 

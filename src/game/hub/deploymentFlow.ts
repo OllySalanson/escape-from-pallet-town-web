@@ -78,8 +78,8 @@ export const BALLS_PREPACKED = 3;
  */
 export const faintedRefusal = (name: string, only = false): string =>
   only
-    ? `${name} has fainted, and it's your only Pokémon. Joy can revive it.`
-    : `${name} has fainted and can't fight. Joy can revive it.`;
+    ? `${name.toUpperCase()} has fainted, and it's your only Pokémon. Joy can revive it.`
+    : `${name.toUpperCase()} has fainted and can't fight. Joy can revive it.`;
 
 /**
  * What the *base* has built: the container a wipe cannot touch, and how many
@@ -531,7 +531,7 @@ export class DeploymentFlow {
     const chosen = this.packItemId;
     return packsIn(this.stash.listItems()).map(({ itemId, held }) => {
       const squares = packSquares(itemId);
-      const holds = fitsInGrid(this.chosenContents, packGridFor(itemId));
+      const holds = fitsInGrid(this.packToKeep, packGridFor(itemId));
       return {
         itemId,
         name: packName(itemId),
@@ -561,7 +561,7 @@ export class DeploymentFlow {
     if (itemId === this.packItemId) {
       return undefined;
     }
-    if (!fitsInGrid(this.chosenContents, packGridFor(itemId))) {
+    if (!fitsInGrid(this.packToKeep, packGridFor(itemId))) {
       return `${packName(itemId)} holds ${packSquares(itemId)} squares and you have packed ${this.bagCells.used}. Take something out first.`;
     }
     // The medicine the default packed is not the player's choice yet, so it
@@ -588,11 +588,15 @@ export class DeploymentFlow {
   }
 
   /**
-   * What is packed less whatever the medicine default put in and the player
-   * has not touched since - the part of the pack that is the player's own
-   * choice, and so the part a change of pack has to make room for.
+   * What is packed less whatever the default put in and the player has not
+   * touched since - the part of the pack that is the player's own choice, and
+   * so the part a change of pack has to make room for, and the only part kept
+   * for the next loadout (`SaveManager.choosePack`). Kept whole, the default's
+   * counts came back as choices: a chest short of Poke Balls packed one, and
+   * the next pack still went down with one after Oak had handed over five
+   * (the bug hunt of 12 Dec 2026, F1).
    */
-  private get chosenContents(): Readonly<Record<string, number>> {
+  public get packToKeep(): Readonly<Record<string, number>> {
     const contents: Record<string, number> = { ...this.packedContents };
     for (const itemId of this.prepacked.keys()) {
       if (this.isPrepacked(itemId)) {
@@ -1424,6 +1428,17 @@ export class DeploymentFlow {
  */
 export function partnerPlaceLine(name: string): string {
   return `${name.toUpperCase()} is your partner.`;
+}
+
+/**
+ * Whether the default packs this kind - medicine (`packMedicine`) or a ball
+ * (`packBalls`) - and so whether a count of it in a pack could be the
+ * default's rather than the player's. A save written before 12 Dec 2026 kept
+ * the whole pack, the default's counts with the player's, and these are the
+ * kinds its record cannot vouch for (`SaveManager`'s `readPackChosen`).
+ */
+export function isPackedByDefault(itemId: string): boolean {
+  return getItemById(itemId)?.category === ItemCategory.Medicine || isBallItem(itemId);
 }
 
 /** A ball of any kind, as the battle's BALL command counts one (`carriedBalls`). */

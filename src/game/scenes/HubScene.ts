@@ -106,6 +106,7 @@ import {
   foldRimCard,
   holdRimFoot,
   jumpInHelp,
+  RIM_MASH_MS,
   rimChoiceRow,
   rimClock,
   rimHunterTile,
@@ -115,6 +116,7 @@ import {
   rimTabStep,
   rimLandingOrder,
   rimPackTile,
+  rimPressStepsBack,
   rimSkyValue,
   rimTeamTile,
   type RimChoiceRowOptions,
@@ -155,6 +157,7 @@ import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { moveChoiceMessage } from '../ui/moveChooser';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { conditionLine } from '../ui/condition';
+import { levelText } from '../pokemon/levelText';
 import { drawFixtureScaled, fixtureArt, fixtureDivisor } from '../ui/fixturePicture';
 import { canBeMoved } from '../base/fixtures';
 import { drawRoomPicture, fitRoomPictures, roomPictureMark, roomPictureMarkup, watchRoomPictures } from '../ui/roomPicture';
@@ -215,6 +218,7 @@ import { isDawn, skyNote, skyTurns } from '../base/homeClock';
 import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom';
 import { typedRoomCode } from '../raidRoom/roomCode';
 import { friendRoomView, friendStatusLine, type RoomMapChoice } from '../hub/friendRoomView';
+import { touchPlay } from '../input/touchPlay';
 import { keyHint } from '../input/keyBindings';
 import { withArticle } from '../ui/article';
 
@@ -295,7 +299,7 @@ const BUILD_STARS_MS = 900;
  * the right and the help bar say it in full.
  */
 export function cardName(name: string): string {
-  return name.replace(/^Healing machine/, 'Healing').replace(/^The ward$/, 'Ward');
+  return name.replace(/^Healing Machine/, 'Healing').replace(/^The Ward$/, 'Ward');
 }
 /**
  * A build's name with its numeral held to the word before it, so a card too
@@ -442,6 +446,18 @@ export class HubScene extends Phaser.Scene {
    */
   private releaseArmedAt = Number.NEGATIVE_INFINITY;
   /**
+   * When ENTER or SPACE last pressed on the rim's card without jumping
+   * (`rimEnter`): JUMP IN takes neither until they have rested `RIM_MASH_MS`,
+   * so a mash stops on its ring.
+   */
+  private rimCommitAt = Number.NEGATIVE_INFINITY;
+  /**
+   * Whether Tab has moved the rim card's highlight since it opened. Until it
+   * has, SPACE on the button the card opened on (MORE or DETAILS, in a small
+   * window) is ENTER rather than a press of that button (`spaceIsEnter`).
+   */
+  private rimTabbed = false;
+  /**
    * Set once a raid has been committed to. The screen stays up and keeps its
    * cursor on `Enter the raid` for the length of the fade, so a second press of
    * the key that started the raid used to start it again and throw.
@@ -519,6 +535,8 @@ export class HubScene extends Phaser.Scene {
     this.workshopStartsOn = data.build;
     this.waitedSky = undefined;
     this.jobPick = undefined;
+    this.rimCommitAt = Number.NEGATIVE_INFINITY;
+    this.rimTabbed = false;
     // Looking down from the rim is looking the plan over, as far as it can be.
     if (this.view === 'rim') {
       this.pointAtHeldRoom();
@@ -1213,7 +1231,7 @@ export class HubScene extends Phaser.Scene {
     if (!this.flow.benchIsStandIn) {
       new SaveManager().recordBench(deployment.party.map((stored) => stored.id));
     }
-    new SaveManager().choosePack(Object.fromEntries(items.map(({ itemId, quantity }) => [itemId, quantity])), this.flow.leftOut);
+    new SaveManager().choosePack(this.flow.packToKeep, this.flow.leftOut);
     // The same moment, for the same reason: it is what the player chose, and a
     // raid that goes badly chose it too.
     new SaveManager().recordContainerArrangements(
@@ -1291,6 +1309,8 @@ export class HubScene extends Phaser.Scene {
           chartWhole(this.savedGame.raidProgress.treasureHunt ?? NO_TREASURE_HUNT),
           this.savedGame.raidProgress.defeatedBosses,
           this.raidLight,
+          // A dusk waited for on the rim is the evening's, even at dawn.
+          !this.waitingForSky && isDawn(new Date()),
         ),
         known: {
           secretsFound: this.savedGame.raidProgress.secretsFound ?? [],
@@ -1663,15 +1683,23 @@ export class HubScene extends Phaser.Scene {
     on('[data-close]', () => this.leaveToBase());
     // A value row on the rim's card: its left arrow goes back, anywhere else on it goes on.
     on('[data-rim-row]', (button, event) => {
-      // A key on the LAND row is a bump: the arrows move the landing, and SPACE
-      // mashed through the result screen must never move it. SPACE on JOB or
-      // SKY, reached by Tab, steps it on. A click (a pointer's click has a
-      // count; a key's has none) steps any row.
+      // A key on the LAND row is ENTER's, never a step: the arrows move the
+      // landing, and SPACE mashed through Oak's words must never move it. SPACE
+      // on JOB or SKY, reached by Tab, steps it on. A click (a pointer's click
+      // has a count; a key's has none) steps any row.
       if (event.detail === 0 && button.dataset.rimRow === 'landing') {
-        audioManager.play('bump');
+        this.rimEnter();
         return;
       }
-      const back = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-rim-step]')?.dataset.rimStep === '-1';
+      // A tap is a finger's while the pad is up; a key's click has no count, and no place on the row.
+      const back = rimPressStepsBack(
+        {
+          x: event.clientX,
+          onBackArrow: (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-rim-step]')?.dataset.rimStep === '-1',
+          finger: touchPlay() && event.detail > 0,
+        },
+        button.querySelector<HTMLElement>('[data-rim-step="-1"]')?.getBoundingClientRect() ?? null,
+      );
       if (button.classList.contains('is-fixed')) {
         audioManager.play('bump');
         return;
@@ -1805,6 +1833,8 @@ export class HubScene extends Phaser.Scene {
       }),
     );
     on('[data-start]', () => this.startRun());
+    // The TEAM tile's +N AT BASE: YOUR TEAM, and this card again once it is shut.
+    on('[data-rim-team]', () => this.kit?.team());
     on('[data-rim-more]', () =>
       rerender(() => {
         this.rimDetails = !this.rimDetails;
@@ -2235,6 +2265,11 @@ export class HubScene extends Phaser.Scene {
     // one button (missions first-hour playtest, 6 Dec 2026).
     const shortened = isSecondRaid(this.savedGame.raidProgress);
     const short = shortened && !this.rimDetails;
+    // A hurt team is shown on any card, as the second raid's team is: a card
+    // that keeps its tiles behind DETAILS keeps the team's out, with its HP
+    // bars and HURT. A second session opened with CHARMANDER at 6/18 and the
+    // landing was the first place HP showed (the first session's look, 9 Dec 2026).
+    const hurt = this.railHurt() !== null;
     const rows = this.rimRows(chosen).filter((row) => !short || row.id !== 'sky');
     // Why nobody can go heads the card, in red, where the eye starts. At the
     // foot, in the small print under the stakes, it was missed: a player home
@@ -2278,7 +2313,7 @@ export class HubScene extends Phaser.Scene {
       // The card has no title bar, so its X stands in its own top corner, on
       // the line with whatever heads the card.
       `<div class="rim-top"><div class="rim-top-lines">${head.join('')}</div><button class="px-close rim-close" data-close aria-label="Close"></button></div><div class="rim-grid"><div class="rim-controls">${rows.map((row, index) => (index === 0 ? rimChoiceRow(row).replace('<button ', '<button data-cursor-start ') : rimChoiceRow(row))).join('')}${short ? '' : this.rimClockView()}${actions}</div><div class="rim-board" data-rim-about>${this.rimBoard(chosen, short)}</div></div><p class="rim-foot"><small class="rim-keys">${keycapMarkup(keys)}</small><span class="rim-help" data-help-text data-help-default="${escapeAttribute(landing.description)}">${landing.description}</span></p>`,
-      { className: `confirm-bar rim-card${this.rimDetails ? ' is-detailed' : ''}${shortened ? ' is-shortened' : ''}${short ? ' is-short' : ''}`, tag: 'div' },
+      { className: `confirm-bar rim-card${this.rimDetails ? ' is-detailed' : ''}${shortened ? ' is-shortened' : ''}${short ? ' is-short' : ''}${hurt ? ' is-hurt' : ''}`, tag: 'div' },
     );
     return `<main class="px-body rim-layout">${card}</main>`;
   }
@@ -2312,7 +2347,10 @@ export class HubScene extends Phaser.Scene {
       choices: landings.length,
       at: landings.findIndex((way) => way.id === insertionId) + 1,
       // A landing on another map says whose map it is (`worldMapMaker`), as the button that went there did.
-      help: `${landing.description}${landings.length > 1 ? ' The arrows go between the lights on the map, or click one.' : ''}${
+      // The place, and nothing of the keys: "The arrows go between the lights on
+      // the map, or click one." sat straight under the keys line's ARROWS LAND,
+      // and a click on a light still chooses it (the AI-stank hunt, 8 Dec 2026).
+      help: `${landing.description}${
         new Set(landings.map((way) => way.mapId)).size > 1
           ? ` On ${worldMapName(landing.mapId)}${worldMapMaker(landing.mapId) ? `, a map by ${worldMapMaker(landing.mapId)}` : ''}.`
           : ''
@@ -2422,7 +2460,10 @@ export class HubScene extends Phaser.Scene {
       }
       return true;
     }
-    if (event.key === 'Enter') {
+    // SPACE is ENTER on the card, save on JOB or SKY, which it steps, and on
+    // a button other than JUMP IN, which it presses (Sam and Tilly, the launch
+    // playtest of 11 Dec 2026: SPACE, SPACE, SPACE never went).
+    if (event.key === 'Enter' || (event.key === ' ' && this.spaceIsEnter())) {
       this.rimEnter();
       return true;
     }
@@ -2434,6 +2475,7 @@ export class HubScene extends Phaser.Scene {
       );
       const at = stops.indexOf(document.activeElement as HTMLElement);
       stops[rimTabStep(stops.length, at, event.shiftKey)]?.focus();
+      this.rimTabbed = true;
       audioManager.play('select');
       return true;
     }
@@ -2441,18 +2483,59 @@ export class HubScene extends Phaser.Scene {
   }
 
   /**
-   * Enter jumps in from anywhere on the card, but never from where it opened:
-   * the card opens off JUMP IN, a first Enter puts the highlight on it, and
-   * the next one goes. A press meant for the screen before never spends the raid.
+   * Whether SPACE - the pad's OK - is ENTER where the highlight is: on the LAND
+   * row, which never moves for a key mashed through the screen before, on
+   * nothing at all, on JUMP IN itself, so that its press waits as ENTER's does,
+   * and on whatever button the card opened on until Tab has moved the
+   * highlight. A phone held upright opens the card on MORE, and SPACE there
+   * turned it to LESS and back for as long as it was pressed (the launch-day
+   * fix's own phone run, 11 Dec 2026). On JOB or SKY it steps the row, and on
+   * a button Tab went to presses it.
+   */
+  private spaceIsEnter(): boolean {
+    const on = document.activeElement as HTMLElement | null | undefined;
+    if (typeof on?.tagName !== 'string' || on.tagName.toUpperCase() !== 'BUTTON') {
+      return true;
+    }
+    const row = on.dataset?.rimRow;
+    if (row !== undefined) {
+      return row === 'landing';
+    }
+    return on === this.overlay.root.querySelector('.rim-actions [data-start]') || !this.rimTabbed;
+  }
+
+  /**
+   * JUMP IN winks its gold ring twice (`.is-pointed`) and keeps it, so the eye
+   * goes to where the way in is without a word.
+   */
+  private winkJumpIn(jump: HTMLElement): void {
+    // Taken off and read before it goes back on, so a press during the wink starts it again.
+    jump.classList.remove('is-pointed');
+    jump.getBoundingClientRect();
+    jump.classList.add('is-pointed');
+  }
+
+  /**
+   * ENTER, or SPACE (`spaceIsEnter`), jumps in from anywhere on the card, but
+   * never from where it opened: the card opens off JUMP IN, a first press puts
+   * the gold ring on it with a wink, and the next one goes. And not while the
+   * key is being mashed: a press within `RIM_MASH_MS` of the last winks
+   * the ring again, bumps and waits, so SPACE mashed through Oak's words at
+   * the rail stops on JUMP IN and never spends the raid. A rest, then one
+   * press, goes.
    */
   private rimEnter(): void {
     const jump = this.overlay.root.querySelector<HTMLElement>('.rim-actions [data-start]');
     if (!jump) {
       return;
     }
-    if (document.activeElement !== jump) {
+    const now = performance.now();
+    const mashed = now - this.rimCommitAt < RIM_MASH_MS;
+    if (document.activeElement !== jump || mashed) {
+      audioManager.play(document.activeElement !== jump ? 'select' : 'bump');
+      this.rimCommitAt = now;
       jump.focus();
-      audioManager.play('select');
+      this.winkJumpIn(jump);
       return;
     }
     jump.focus();
@@ -3538,7 +3621,7 @@ export class HubScene extends Phaser.Scene {
           : `data-outfit="${upgrade.id}"${offer.affordable ? '' : ' aria-disabled="true"'}`;
         // One line of the help bar: what pressing this does and nothing else.
         // In a sentence a name is a thing's name, so THE WARD's card says "the
-        // ward" there; and the question it opens is what YES spends, said as
+        // Ward" there, as "Build the Ward"; and the question it opens is what YES spends, said as
         // the player hears it: "you are asked once more" was the screen talking
         // about itself (the first-missions hunt, 6 Dec 2026).
         const called = upgrade.name.replace(/^The /, 'the ');
@@ -3565,7 +3648,7 @@ export class HubScene extends Phaser.Scene {
           offer.state === 'locked'
             ? // The padlock and NEEDS the build it waits for: "[lock] LOCKER I"
               // alone on LOCKER II's card did not say so (the cynic's row 22).
-              `<span class="workshop-after" aria-label="${escapeAttribute(`After ${offer.requires?.name ?? 'an earlier one'}`)}">${iconMarkup('padlock', 'Locked')}Needs ${cardNameKept(offer.requires?.name ?? 'an earlier one')}</span>`
+              `<span class="workshop-after" aria-label="${escapeAttribute(`After ${offer.requires?.name ?? 'an earlier one'}`)}">${iconMarkup('padlock', 'Locked')}<span class="workshop-after-words">Needs ${cardNameKept(offer.requires?.name ?? 'an earlier one')}</span></span>`
             : parts
                 .map((part) => {
                   const count = /^(\d+)×/.exec(part.ask)?.[1];
@@ -3679,8 +3762,8 @@ export class HubScene extends Phaser.Scene {
     const spare = this.sparePartner;
     if (!spare) return '<main class="px-body"><p class="px-window px-empty">You have more than one Pokémon, so there is nothing to swap.</p></main>';
     const chosen = getStarterSpecies(this.reselectStarterId);
-    const held = `${spare.pokemon.name} (Level ${spare.pokemon.level})`;
-    return `<main class="px-body starter-shell reselect-shell"><p class="starter-brief">Swap ${held} for another starter, just as hurt? ${spare.pokemon.name} goes for good.</p><div class="starter-grid" ${pixelColumns(100, { maximum: 3, widest: 132 })}>${starterCards(this.reselectStarterId, { heldSpeciesId: spare.pokemon.base.id, selectHelp: 'Swap to this starter.' })}</div><div data-swap-footer>${this.swapFooter(spare, chosen)}</div></main>`;
+    const held = `${spare.pokemon.name} (${levelText(spare.pokemon.level)})`;
+    return `<main class="px-body starter-shell reselect-shell"><p class="starter-brief">Swap ${held} for another starter?</p><div class="starter-grid" ${pixelColumns(100, { maximum: 3, widest: 132 })}>${starterCards(this.reselectStarterId, { heldSpeciesId: spare.pokemon.base.id, selectHelp: 'Swap to this starter.' })}</div><div data-swap-footer>${this.swapFooter(spare, chosen)}</div></main>`;
   }
 
   private swapFooter(spare: StashedPokemon, chosen: PokemonBase): string {
@@ -3691,17 +3774,24 @@ export class HubScene extends Phaser.Scene {
         actions: `<button class="px-window px-button is-primary" disabled>Swap for ${chosen.name}</button>`,
       });
     }
+    // The screen says the swap once, where it is decided: the brief asks, the
+    // bar under the cards shows what arrives (hurt or not, which is why the
+    // brief no longer said "just as hurt" over a partner at full HP), SWAP's
+    // help says what pressing it does rather than that the screen asks again,
+    // and only the question it opens says what goes - once, as a trade of
+    // his asks it, not "This cannot be undone. It is gone for good." (the
+    // first-missions hunt, 9 Dec 2026).
     if (!this.swapArmed) {
       return pixelCommitBar({
         title: chosen.name,
         lines: [`<span class="px-wrap" data-swap-condition>Arrives as: ${this.swapArrival(spare, chosen)}</span>`],
-        actions: `<button class="px-window px-button is-primary" data-swap-arm data-help="You will be asked once more before anything is released.">Swap for ${chosen.name}</button>`,
+        actions: `<button class="px-window px-button is-primary" data-swap-arm data-help="${escapeAttribute(`Swap ${spare.pokemon.name} for ${chosen.name}. Nothing changes until you say yes.`)}">Swap for ${chosen.name}</button>`,
       });
     }
     return pixelCommitBar({
       className: 'is-arming',
-      title: `Release ${spare.pokemon.name} (Level ${spare.pokemon.level})?`,
-      lines: [`<span class="px-wrap px-warning" data-swap-condition>This cannot be undone. It is gone for good. ${chosen.name} arrives as ${conditionLine(starterInConditionOf(spare.pokemon, chosen))}.</span>`],
+      title: `Release ${spare.pokemon.name} (${levelText(spare.pokemon.level)})?`,
+      lines: [`<span class="px-wrap px-warning" data-swap-condition>${spare.pokemon.name} won't come back. ${chosen.name} arrives as ${conditionLine(starterInConditionOf(spare.pokemon, chosen))}.</span>`],
       // Keep stands last, in the seat the swap button had, so the second click
       // of a double-click lands on the answer that changes nothing.
       actions: `<button class="px-window px-button is-danger" data-swap-confirm data-help="Releases ${escapeAttribute(spare.pokemon.name)} for good.">Release and take ${chosen.name}</button><button class="px-window px-button" data-swap-cancel data-cursor-start data-help="Nothing changes.">Keep ${spare.pokemon.name}</button>`,

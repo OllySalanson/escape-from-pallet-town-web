@@ -87,7 +87,10 @@ In either test mode `window.__escapeFromPalletTownGame__` gains:
 - `eventLog(since)` - what happened since event number `since`: moved, talked,
   chose, battle start and end, extracted, wiped, milestone and page errors,
   written by a watcher on every frame (`dev/testEvents.ts`), so a line said and
-  dismissed inside one `stepFrames` call is still there.
+  dismissed inside one `stepFrames` call is still there. A question's `chose`
+  is the answer it was confirmed with (`ChoicePrompt`'s `lastPromptAnswer`),
+  never the cursor last seen, which a tap skips past; one closed with nothing
+  confirmed, as BACK closes it, is `chose` with no label and `unanswered`.
 - `pressMenu(label)` - presses the topmost DOM menu's control with that label.
 
 `ai-player/` is an AI playtester built on these: one short command per action
@@ -115,22 +118,42 @@ way a player does rather than calling `.click()`: `keyDescription` gives Enter a
 
 `billShopClip.mjs <cdp port> <test-mode build url> <save.json> <out dir>` records a visit to Bill's cottage the same way - the room from the mat, a word with Bill, YES to his list and the cursor walked along it - as `frames/*.png` and `visit.json` (the boxes, the question, every card's words and how many carry a padlock); `encodeClip.mjs <out> <visit dir>...` lays such visits end to end as one looping `<out>.webm` and a poster (`docs/screens/bill-small-counter/`). `shopMoneyBuy.mjs <cdp port> <test-mode build url> <save.json> <out dir> [--shop=bill|boutique] [--window=800x600]` makes one buy at Bill's counter or THE HARBOUR BOUTIQUE and photographs the MONEY box rolling down a few frames at a time, logging its words and width at each (`docs/screens/bill-money-box/`).
 
-`firstRaid.mjs <test-mode build url> <dir> [--shots] [--catch [--greedy]] [--home] [--full-pack] [--window=WxH | --phone=portrait|iphone|small|narrow|landscape|narrow-landscape [--dpr=1]]`
+`firstRaid.mjs <test-mode build url> <dir> [--shots] [--catch [--greedy] [--late]] [--home [--again]] [--full-pack] [--window=WxH [--dpr=1.25] | --phone=portrait|iphone|small|narrow|landscape|narrow-landscape|ipad|ipad-landscape [--dpr=1] [--touch]] [--live]`
 plays a brand new save from the title until the first raid is the player's, as
 somebody who does not read, and prints every barrier in order with its presses and
-seconds. `--catch` plays the first mission on - the Pidgey, the thing, the way out -
+seconds. `--touch` on a phone makes every press a real touch on the pad's own button
+for it, and names any press the pad had no button for. `--catch` plays the first mission on - the Pidgey, the thing, the way out -
 and `--home` on again through the pit's replay and Oak's walk round the harbour,
-until the player is their own again. `--full-pack` fills the pack with Potions
+out of Joy's Center by its mat and on to the POLICEMAN, until the player is their
+own again. `--again` goes on to the second raid as the same newcomer: back through
+the Raid Arena's door, up to the fence, SPACE on whatever asks and ENTER on the rim
+card, as its keys line says, until the second raid is the player's - the one run
+from the title to the second jump. `--full-pack` fills the pack with Potions
 before the walk to the mission's thing, to meet it the way a newcomer who took
 everything does (`docs/screens/room-for-the-errand/`). `--greedy` goes for the raid's
 stake once the bag is in the pack and the ride called - a new save's first raid lays
 it a few steps past the bag, the wrong way from the ride (`layStakePastTheThing`) -
 and says whether a hunter is after the player when the money is taken
-(`docs/screens/greed-past-the-bag/`). The raid's stake is named as the raid opens
-on every run, so a run that is not dealt one - about one first raid in five - can be
-stopped there and started again. `--phone` plays it on a phone's screen, tapped
+(`docs/screens/greed-past-the-bag/`). `--late` never gets to the bag: once the catch is read it runs the
+raid's clock on to a minute left, so Oak calls the ride in without the thing and says to follow the
+compass, pictured with the compass on the ride (`docs/screens/first-catch-joy-calls/`). `--seed=7` deals the first raid that seed,
+to play one raid before and after a change (`docs/screens/stake-off-the-way-in/`).
+The raid's stake, which every first raid lays, is named as the raid opens. `--phone` plays it on a phone's screen, tapped
 before each picture so the touch pad is drawn; `--dpr=1` draws the same layout at a
-seventh of the pixels, which is what a loaded machine can afford.
+seventh of the pixels, which is what a loaded machine can afford. With `--window`,
+`--dpr` is the screen's pixel ratio held for the whole run: `--window=1536x730 --dpr=1.25`
+is a 1920x1080 laptop at Windows' 125%, and `--window=1093x490 --dpr=1.25` a 1366x768 one
+(`docs/screens/laptop-125/`).
+`--live` plays the same walk on a plain build (`npx vite build --base=/`, served by
+`vite preview`) at real speed, nothing paused or stepped, so its seconds are roughly
+the wall clock's: the one real-speed pass of the first hour. A plain build has a
+names service, so the first raid home asks YOUR NAME?, which test mode never does;
+`--home` pictures it and answers LATER, which sends nothing. A plain build is the
+live project, wherever it is served (`harbourMode` is `live` for any production
+build): its harbour channel and names service are the ones players use. A nameless
+save only watches the harbour, sending no place and no steps (`HarbourLink.join`),
+so nobody sees the run; never give it a name, which would stand the driven player
+in everybody's harbour and claim the name for good.
 
 `hallBuild.mjs <production build url> <dir> [--runs=5] [--title-ms=3000] [--profile] [--clip] [--window=WxH]`
 times NEW GAME to THE RAID ARENA on a production build (`npx vite build`, served as it
@@ -159,6 +182,8 @@ crossed first, every line at the finish, the pack and the save's record.
 `pickUp.mjs <test-mode build url> <out dir> [--device=portrait|landscape|small]` is a phone from the first page, played by touch once the raid is deployed: a beaten trainer's bag searched by tapping its rows, stepped off and back on to, and a Great Ball the full pack refused lying with the Poké Ball dropped to make room for it, taken from the pile's own panel; it prints what the search, the box and the pack said at each picture (`docs/screens/pick-up/`).
 
 `stackedFinds.mjs <test-mode build url> <out dir> [--device=desktop|portrait] [--port=N]` lays a beaten trainer's bag whose rare find is two Lockpicks, and two Repels with a Potion on one tile, and takes each pair's row with one number key (a tap on a phone): a thing is one row with how many, never the find and then a plain copy of it (`docs/screens/stacked-finds/`).
+
+`timeUp.mjs <pixels test-mode build url> <out dir> <name> [--phone=portrait] [--level=N] [--last-moment] [--live] [--port=N]` plays a raid to the end of its clock from eight seconds left: Oak's minute warning, the ENRAGED fifteen seconds, any fight an enraged hunter brings (won for the picture: the foe at 1 HP and slowest, the player at full), and how the raid ends - the fade to black and the lost card as it ships, or on a build with the last stand on (`src/game/run/lastStand.ts`), the hunter brought to the player at 0:15 and wherever that fight ends. `--last-moment` skips to the grace's last third of a second so nobody catches the player first; `--live` plays a plain build on the wall clock (`docs/screens/time-up-fade/`).
 
 `stairs.mjs <test-mode build url> <dir>` drops the explorer run in at The Strand, walks to the foot of Gull Strand's cliff steps from each of its two tiles and presses UP until the player stands over their head (`src/game/world/stairs.test.ts` asks every flight a map file plants; `docs/screens/stairs-blocked/`).
 
@@ -190,9 +215,11 @@ open the list and throw nothing (`docs/screens/ball-choice/`).
 with the churchyard's Gastly, a paralysed lead and a CHERI BERRY packed: each swap
 must bring the menu back on FIGHT, not POKéMON (`docs/screens/graveyard-battle/`).
 
-`battleField.mjs <test-mode build dir> <dir> [--port=N] [--windows=WxH,..] [--lead=species] [--foe=species] [--before]` serves a build, starts a wild fight at 800x600, 1213x869, 1280x800 and 1920x1080 and photographs the commands; it fails a player's back picture whose straight cut does not end on the panel's top edge (above it, it reads as sunk into its platform; more than 2.5 game pixels under it, as sunk into the panel), or a panel whose paper stops short of the canvas's edges (`docs/screens/battle-field/`, `docs/screens/battle-sprite-placement/`).
+`battleField.mjs <test-mode build dir> <dir> [--port=N] [--windows=WxH,..] [--lead=species] [--foe=species] [--before]` serves a build, starts a wild fight at 800x600, 1213x869, 1280x800 and 1920x1080 and photographs the commands; it fails a player's back picture whose straight cut does not end on the panel's top edge (above it, it reads as sunk into its platform; more than 2.5 game pixels under it, as sunk into the panel), or a panel whose frame (`battlePanelFrame`) is not a few game pixels in from the canvas's left, right and foot with its paper filling it and the field round it (`docs/screens/battle-field/`, `docs/screens/battle-sprite-placement/`, `docs/screens/battle-panel-frame/`).
 
 `missingSprite.mjs <test-mode build dir> <dir> [--drop=front/90] [--before]` serves a build with a battle picture refused from boot until a fight is under way, has LORELEI's hunter catch a new save, photographs the fight and fails any Pokémon on the field drawn from Phaser's missing-texture square or still unseen once the picture could be fetched (`docs/screens/battle-missing-sprite/`).
+
+`leanPack.mjs <test-mode build dir> <dir> [--before]` starts a new game with one Poké Ball and one Potion in the chest, jumps in with the rack as it was packed for the player, then gives the chest six of each and opens the rack again: it fails unless the default packs three Poké Balls and more than one Potion again, because the door used to save the lean default as the player's own choice (bug hunt of 12 Dec 2026, F1; `docs/screens/lean-pack/`). `--save=<file>` plays a real save instead (a save's JSON, or a page's storage holding one): CONTINUE, the rack, over the rim and home to the same chest, failing unless both racks pack the default's Poké Balls - a save written before that fix had remembered its lean pack whole (old-saves bug hunt of 15 Dec 2026, F1; `docs/screens/lean-pack-old-saves/`). `--port=<CDP port>` drives a browser already running, such as `fm-browser.sh`'s.
 
 `rackPicture.mjs <test-mode build dir> <dir> [--drop=poke-ball] [--before]` serves a build with a menu icon refused from boot until YOUR THINGS is open at THE RAID ARENA's rack, plays a save whose last raid's pack held one Poke Ball onto the rack, and fails if the ball's square is still empty a few seconds after its picture could be fetched, with nothing pressed; then it takes the ball out and puts it back, the captain's own way out (`docs/screens/rack-picture/`).
 
@@ -205,6 +232,16 @@ and `--party` put the Charmander in a status and photograph the POKéMON list
 (`docs/screens/firered-words/`). `--moves` opens FIGHT on the move asked for and photographs it
 (`docs/screens/firered-move-text/`). `--full-pack` fills the pack and throws a ball, photographing the
 refusal and the panel it opens (`docs/screens/no-room-line/`).
+
+`dawnRaidClock.mjs <pixels test-mode build url> <out-dir> <name> [--phone=portrait]` sets the
+page's clock to 6:58:30 before the game loads (a `Date` shifted by an init script, which
+`__moveClock(ms)` moves on), deploys a new save and photographs the raid clock chip either side of
+7 am: a raid that left at dawn says DAWN all the way (`docs/screens/dawn-raid-clock/`).
+
+`firstHunterSeen.mjs <pixels test-mode build url> <out-dir> <name> [--phone=portrait] [--at=x,y]`
+deploys a new save at midday, finds the first tile of Millbrook's orchard from which the hunter
+would come in sight with a figure in front of him (or takes `--at`), sends him in sight from there as
+the lift does, and photographs him arriving and 2.5 s on (`docs/screens/first-hunter-seen/`).
 
 `graveyardRaid.mjs <test-mode build url> <storage.json> [--level=N] [--team=..] [--pack=..]`
 puts the page's clock at eleven at night, deploys at Moor Top, walks the sheep track
@@ -221,6 +258,8 @@ out first, since a hunter is on the set only once one is on the map), the clock 
 down to thirty seconds turns it green to the way out with its spin photographed
 frame by frame, and a raid with the job turned down at the rim still points
 somewhere and is told where the hunter is without the mast (`docs/screens/raid-compass/`).
+
+`needleSwing.mjs <test-mode build url> <out dir> [--port=N] [--phone=iphone] [--route=D2,R4,D1]` walks a new save's first raid leg by leg (a heading and a count of tiles) and photographs every frame of the compass's needle swinging when the way turns by two points or more (`needleSwing` in `world/raidCompass.ts`): it fails a needle that jumps rather than passing the points between (`docs/screens/raid-instrument/`).
 
 `jobNames.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|landscape|small] [--before] [--live] [deploy options]`
 lands a raid with a job and reads every place the job is named: Oak's words as
@@ -247,20 +286,24 @@ press once the board is put away. On the grid means within half a device pixel
 of it: a phone's game pixel is a fraction of a CSS pixel. `--before` reads a board that is still read out and counts its
 boxes (`docs/screens/cork-board/`).
 
-`oakWireless.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|landscape|small] [--at=3,40] [--hunter=N] [--face=ride,glitter,guard,gate,box] [--live] [deploy options]`
+`oakWireless.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|landscape|small] [--at=3,40] [--stand=x,y] [--ride-called] [--hunter=N] [--face=ride,glitter,guard,gate,box] [--live] [deploy options]`
 plays Oak's wireless (`ui/OakWireless.ts`, O in a raid): at each `--at` second of
 the raid it brings the set up, tunes to every key with the arrows and photographs
 each, and fails unless the arrows reach every key and wrap round, the raid clock
 stood still while it was up, a click on a key and on a pin tunes to it, a click off
 the set puts it away, it comes back up on what was asked last and O puts it away.
-Everything Oak said is written to `said.json`. After each call it sends the compass
+Everything Oak said is written to `said.json`. `--stand=x,y` stands the player on that
+tile first and `--ride-called` opens the guided mission's ride as finding its thing does,
+so the way home is that ride: `--stand=74,141 --ride-called` on a new save's first raid is
+where the walk to WESTWARD ROAD's bike sets off south with the bike south-west
+(`docs/screens/raid-guidance/`). After each call it sends the compass
 under the clock after a thing (`--follow=home,job,favour:oaks-parcel`; the way home
 unless told): it tunes the set to it and puts the set away, and fails unless the
 compass is then after that thing (`describe().raid.way.thing` and `.asked`), green
 to a way home, with its picture beside the dial, still after it once the set is
 looked at again and put away untouched, and back on the raid's own errand once the
 set is left on YOU; on a new save's first raid it fails a compass that left
-the catch. With `--hunter=N` it brings the hunters out and checks that Oak rings
+the catch. With `--hunter=N` it brings the hunters out, the nearest after the player N steps' walk off, and checks that Oak rings
 (`objectives/oakRings.ts`): his key beside the game - the bar's on a desktop, the
 tray's on a phone - is lit, no box came up, it has stopped shaking and is still lit
 two seconds on, O opens the set on the hunter, and the light then goes.
@@ -277,6 +320,8 @@ is the same for any square of the vale: it deploys at the landing asked for
 the rest are named after their drop-ins), at the hour asked for, walks to the tile
 asked for and writes the storage out, so a critic's tour of one square starts in it.
 Unset `XDG_RUNTIME_DIR` and point `EPTW_CHROME_LIBS` at `ensure-libs.sh`'s libraries.
+
+`orchardistBea.mjs <test-mode build url> <shot.png> [laptop|portrait|...]` walks a new save from Mill Square to ORCHARDIST BEA in Millbrook's orchard at noon and photographs her line, with the berry picker in the same frame (`docs/screens/gardeners-agree/`).
 
 `battleKeys.mjs <test-mode build url> <dir> [--port=N]` reads a wild fight's
 opening lines with mouse clicks alone, rests the pointer on ITEM (lit, the cursor
@@ -295,9 +340,11 @@ press used not to (`--no-keys` is the control).
 
 `menuMotion.mjs <test-mode build url> <out dir> [--port=CDP port]` plays how a screen arrives and leaves (`src/game/ui/menuMotion.ts`): YOUR THINGS, THE POKéDEX, FAVOURS and THE CHEST's tabs, failing unless every move is stepped and over in 260ms, a closed screen is out of the menu layer at once with nothing left behind, and reduced motion moves nothing; it records the move as animated pictures, slowed (`docs/screens/wood-floor/motion/`). `apng.mjs`'s `animatedPng(frames, frameMs)` holds each frame for a time of its own.
 
+`pressDip.mjs <test-mode build url> <out dir> [--phone] [--fight] [--before] [--port=CDP port]` presses menu buttons by mouse, key and thumb and measures how each answers (`src/game/ui/pressDip.ts`): one game pixel down, one proud, at rest inside a fifth of a second, the dip carried across a redraw, a greyed button shaken instead. It records each press as an animated picture at the game's own speed (`docs/screens/press-dip/`).
+
 `colourScore.mjs <picture.png | folder>... [--box=x0,y0,x1,y1]` reads pictures a driver already took and prints how colourful each is (mean saturation, 0 to 100), how much of it is plain white and how bright it is, inside the game's stage: the world scores 27 to 35, a menu that reads as part of the game 16 or more, and the white sheets were 13 or less (`docs/screens/wood-floor/`). `menusAudit.mjs <test-mode build url> <out dir> [--only=name,..] [--window=WxH] [--port=CDP port] [--fit]` is what takes a menu's picture the same way before and after. With `--fit` it also names anything on a screen that is not inside it - a card drawn past the body's edge, or one that is not a list and holds more than it shows - which is the check for a small window (`--window=800x600`; `docs/screens/small-window/`). `--phone=portrait|narrow|small|landscape` opens every screen as that phone (`phone.mjs`) and photographs it in touch play, the pad up; there a keys line is the pad's words, not keycaps, and SETTINGS is the corner's gear (a phone has no HELP tile).
 
-`resultMoment.mjs <test-mode build dir> <out dir> [--window=WxH | --phone=<device>] [--clip] [--port=CDP port]` photographs the stage a raid that got out opens on for a haul, a catch, a job, an empty raid, a team of six and a raid the browser could not save, on a save one raid in so Oak's next job is on its card. It deploys into the vale and ends the raid there on a report of its own through the world's own hand-over, so the stage stands in the place the raid got out of, and it fails any part drawn off the stage, a stage with no place behind it or not in the menus' one pixel, a find that did not reach the chest and a lid left open; `--clip` records the haul playing, slowed for the camera and played back at the game's speed (`docs/screens/wood-floor/`, 'After a raid'; `docs/screens/result-stage/` is the stage before it). `--phone` plays it in a `phone.mjs` device with the pad up, ends the raid with the browser's address bar showing and slides it away once the result is up, and fails unless the place the raid got out of still covers the stage (`docs/screens/result-place-resize/`).
+`resultMoment.mjs <test-mode build dir> <out dir> [--window=WxH | --phone=<device>] [--clip] [--port=CDP port]` photographs the stage a raid that got out opens on for a haul, a catch, a job, an empty raid, a team of six, the first mission home past a disc and the stake's ₽75, mission 4 home with the partner carried out fainted (grey on the stage), and a raid the browser could not save, on a save one raid in so Oak's next job is on its card. It deploys into the vale and ends the raid there on a report of its own through the world's own hand-over, so the stage stands in the place the raid got out of, and it fails any part drawn off the stage, two things in the row under the line-up drawn over each other (as the last of it comes in and once it has), what was walked past not shown (each cell counted, and each one seen - inside the stage, at full opacity and on top at its middle), a stage with no place behind it or not in the menus' one pixel, a find that did not reach the chest and a lid left open; `--clip` records the haul playing, slowed for the camera and played back at the game's speed (`docs/screens/wood-floor/`, 'After a raid'; `docs/screens/result-stage/` is the stage before it). `--phone` plays it in a `phone.mjs` device with the pad up, ends the raid with the browser's address bar showing and slides it away once the result is up, and fails unless the place the raid got out of still covers the stage (`docs/screens/result-place-resize/`).
 
 `phoneLoad.mjs <url> [--network=4g|slow4g|3g|none] [--warm] [--stall=0.005] [--hold=regex] [--runs=n] [--port=N] [--shots=dir] [--json=file]`
 times a first load as an Android phone on a mobile network sees it - to the
@@ -474,6 +521,21 @@ before its fix:
 - `dialogWidow.mjs` puts a line that used to end on a word alone in the raid's
   box and fails if its last row is one word.
 
+`retest15Fixes.mjs <test-mode build url> <out dir> [--port=N] [--window=1280x720 | --phone=small] [--only=..]`
+plays the screens and words the usability re-test of 15 Dec 2026 found, each
+where a player meets it, stepped, and fails on any that came back: a partner's
+card at the rail says what it beats; YOUR THINGS opens on the chest and the
+pack with its keys line naming only the keys the card offers; the town map
+board names only what is out of the cloud and never cuts S.S. ANNE; THE
+BOLTHOLE's drawn stairs are climbed by walking into them; a full pack's
+make-room list opens on a kind, KEEP THE PACK last; a find and a catch fly
+into the pack chip, which fills; Oak's key in the frame leads with its O; and
+BLUE's starter's face flies to the clock (`docs/screens/retest-15-dec/`). It
+says something at least every half minute it is playing, so a guard watching
+its log for two minutes of silence can tell a hang from a long stretch of play.
+On a phone a fight's row is tapped where it is on the glass, through the battle
+camera's scroll and zoom.
+
 `starterBalls.mjs <url> <dir> [--port=N] [--window=normal|small]` plays Oak's balls at THE RAID ARENA's rail and the partner swap
 with real pointer paths, clicks and keys at a normal and a small window, failing
 if looking at a ball writes anything, a NOT NOW takes one, the door lets a new
@@ -494,13 +556,24 @@ the pack is not put on with the first step, or the view comes back down by more
 than a few pixels a frame (`docs/screens/partner-send-out/`). `--before` only
 films, for a build from before the send-out.
 
+`followTheWay.mjs` walks the harbour's player to where its floor arrow points, by
+held keys a straight run at a time: since nobody walks them in after JOY's "Come
+with me!", every driver of the first homecoming (`firstRaid.mjs --home`,
+`oakToJoy.mjs`, `joyHandover.mjs`, `harbourCloud.mjs`, `oaksTour.mjs`) follows
+it to her doorstep and a step in, and up to her counter, as a player does. Each run's key goes down
+while the last step of the run before is still under way, so a run is counted
+from where that step lands; and while nobody can get through (Joy and Oak on the
+only way to her door) it waits where it stands and looks again. Handed a `goal`
+it walks there instead, as a player walks up to a keeper with no arrow on them
+(`BESIDE_THE_KEEPER` is the free tile beside the keeper at the shore).
+
 `harbourCloud.mjs <url> <dir> [--port=N]` plays THE HARBOUR under the portal's
 cloud (`base/harbourCloud.ts`) on stepped frames, seeding the save's
 `cloudEarned`/`cloudLifted` for each stage: a save from before the cloud arrives
 with every bank shut, the cloud is bumped and not walked into, the first breath
 is written down before it is shown (Joy sees her bag at the shore, and the
-square stays grey until the flash runs out from her; then she takes the player
-in to her counter, where the bag is handed over), THE DOCKS wake with no grey to wait on, the next
+square stays grey until the flash runs out from her; then she goes in ahead and
+the player follows her to her counter by the floor arrow, where the bag is handed over), THE DOCKS wake with no grey to wait on, the next
 bank's want is in hand on the way in with its keeper at the shore saying what
 it is (`base/bankMissions.ts`) and taken at home for its reward, and Oak waits
 at the rail while his lab is under it - failing on any of them, with a picture of each (`docs/screens/harbour-cloud/`,
@@ -515,6 +588,20 @@ writing it down, and read again from the save as a player coming back has it)
 with the bag of the player's own where they fell, the medicine bag not laid
 twice, and taken back out of it on air - failing on any of it, with a picture of
 each (`docs/screens/lost-haul/`).
+
+`lossCard.mjs <test-mode build url> <dir> [--port=N] [--phone=portrait] [--window=WxH] [--live]`
+plays a lost raid as a new player meets it (`run/lossMoment.ts`): a new save's
+first raid with Joy's medicine bag picked up and the team on 1 HP, lost to
+whatever finds it first, then every screen from the last battle line to the
+harbour photographed, with the presses it took to get back and the words each
+screen put in front of the player (`loss-card.json`), failing if the result
+never comes or ENTER does not lead home. It clears the origin's save first;
+`--live` leaves the game on its own clock, the real-speed pass. `lossFrames.mjs
+<url> <report.json> <dir> [--phone=…] [--every=ms] [--for=ms]` opens the card
+straight from the title on a report and photographs it as it plays, printing
+whether it is playing, landed and fitted at each frame; `npx vite-node
+tools/playtest/lossReports.ts <dir>` writes three to open it on - a first raid,
+the clock, and a full party lost with a full pack (`docs/screens/loss-card/`).
 
 `arenasOpen.mjs <test-mode build url> <dir> [--port=N]` plays raids six, seven
 and eight opening THE HARBOUR's arenas (`base/harbourCloud.ts`,
@@ -538,6 +625,12 @@ real speed, because BLUE's climb is tweened. `--before` plays the same raid and
 only photographs coming home, for a build from before the replay - failing on
 any of it, with a picture of each (`docs/screens/pit-replay/`).
 
+`beatSkip.mjs <test-mode build url> <dir> [--port=N] [--phone] [--before]` plays
+the same caught first raid home with the first replay already talked over, and
+checks that `[ESC] SKIP` stands in the corner while a key cuts the replay and
+goes with it when ESC does; `--phone` takes it on an upright phone in touch
+play (`[BACK] SKIP`), `--before` only photographs (`docs/screens/beat-skip/`).
+
 `freshPlayerBeats.mjs <test-mode build url> <dir> [--port=N] [--window=WxH] [--before]`
 plays three authored beats on seeded saves, by key presses: the result screen's
 card home from THE CASE with another dealt (it says "Another one");
@@ -547,39 +640,79 @@ partner between them (the key is his). Every claim is checked; `--before` names
 the pictures for a build from before the fixes, where the claims fail
 (`docs/screens/fresh-player-beats/`).
 
+`comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--expect-oak] [--port=N]`
+comes back to any save as a player does: the storage seeded before the page
+loads (one a tab left behind, `act storage`'s or the driver's own
+`end.storage.json`), CONTINUE pressed, and where they stand, how far off Oak
+is and every box said printed and photographed until nobody is leading them.
+`--close-at` closes the tab on the first box that says those words and comes
+back again, `--expect-oak` fails unless he is beside them, and several saves go
+through one browser, about ten seconds each (`docs/screens/oak-beside-on-continue/`).
+
 `oakToJoy.mjs <test-mode build url> <dir> [--port=N] [--before]` plays Oak
 taking the player to Joy home from the first raid (`base/oakEscort.ts`): a
 first raid with Charmander hurt, out by the first open exit and home with the
-town under cloud; Oak at the rail saying where they are going; out through the
-door with him and down the avenue a step behind, never on his tile; in a line
+town under cloud; out at THE RAID ARENA's door, Oak's one line - where they
+are going - and he walks them down the avenue, an arrow held against the walk
+every frame and failing on any step it steered, never on Oak's tile; in a line
 before Joy - the player, CHARMANDER at their heel, Oak; Joy seeing her bag;
 the breath, the grey square and the flash running out from her; the save having
-watched it go; in behind her through her door; at her counter the bag handed
-over and set down, the team on her machine and healed for nothing, the
-Leftovers; and out to Oak waiting at her door, who walks them on - failing on
-any of it, with a picture of each and the main ones as one strip. `--before` plays
+watched it go; walked in after her through her door (keys mashed against that
+too), and up to her counter on their own feet by the floor arrow; at her
+counter the bag handed over and set down, the team on her machine and healed
+for nothing, the Leftovers; and out to Oak waiting at her door, who walks them
+on to the POLICEMAN, keys mashed against it - failing on any of it, with a picture of each and the main ones as one strip. `--before` plays
 the same raid on a build from before the walk and photographs coming home and
 walking out (`docs/screens/oak-to-joy/`). Build it with
 `VITE_EPTW_TEST_MODE=pixels`: a build made with `=1` is in the Canvas mode at
 every URL, `?testmode=pixels` or not, and Canvas draws no tints - the frozen
 square comes out white and the partner never shines.
 
-`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--own-way] [--port=N] [--before] [--phone=portrait|narrow|small|landscape]`
+`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
 plays Oak's tour after a mission from a raid's result, with the mission's thing
-put in the vault there and the missions before it handed over: mission 1 is
+put in the vault there and the missions before it handed over (or, with
+`--tab`, in a tab another driver left in the hall with the thing home:
+`keyRaid.mjs --carry-on --port=N --stay` prints its tab, so the first session's
+three legs - `firstRaid.mjs --catch --home`, mission 2 and its homecoming - are
+one save and one page): mission 1 is
 Joy, her square waking, and Oak's walk on to the POLICEMAN with MISSION 2's
-ribbon stamped; mission 2 is the key handed to the POLICEMAN, the house waking,
-its door going up, and Oak giving MISSION 3 and going to his lab's cloud. From
+ribbon stamped, then back with him to THE RAID ARENA's door and up the runner
+behind him to his place at the rail, with Oak a step ahead of the player on
+every walk (`oak-a-step-ahead` pictures it once). Oak walks them on every walk
+of his (`docs/agents/harbour.md`): the driver holds an arrow against each frame
+of it and fails a step that was not onto the trail's next tile, and prints and
+pictures each line of his tale of THE RAID ARENA as it comes up over his head
+(`oak-tells-N`), failing a line said twice, out of order, not saved, or a first
+mission whose four walks do not end on why they jump; `--told=N` seeds a save
+that has heard N lines, as the missions before this one's walks told them; mission 2 is the key handed to the POLICEMAN,
+the house waking, its door going up, in and out, Oak saying the harbour is theirs
+as the camera looks along the cloud to his lab, and walked up to at his lab's
+cloud, his parcel said and MISSION 3's ribbon stamped. From
 mission 3 on it is his short walk ("Come on, this way!"): to the keeper, the piece
 waking, on to the next keeper with the next ribbon stamped, and Oak home to his
-lab; `--own-way` presses ESC on the walk out and checks the piece wakes anyway,
-the thing still to hand over. Every line said is printed and pictured, eight
+lab (with `--mission=4`, Brock first leads them into his workshop, shows the parts
+of his next build hopping into its chalked bay and opens his screen on it, and the
+driver fails a tour that never went in, `docs/screens/brock-shows-his-workshop/`); `--own-way` presses ESC on the walk out and checks the piece wakes anyway,
+the thing still to hand over, and `--reload` reloads the page out in the yard
+with Oak and presses CONTINUE, and checks he is waiting by the keeper with the
+floor arrow on their spot and the cloud still owed
+(`docs/screens/short-walk-reload/`). Every line said is printed and pictured, eight
 are laid out as `strip.png`, and it fails on a line out of order; `--before`
 only photographs (`docs/screens/guided-ladder/oaks-tour/`,
-`docs/screens/guided-ladder/short-tour/`).
+`docs/screens/guided-ladder/short-tour/`). `--names` plays it over the local
+harbour stand-in (`?harbour=local`), which gives test mode the names service a
+plain build has, so the nameless save is asked YOUR NAME? as the raid comes home:
+it is pictured, answered LATER (or with `--name=ASH`, kept on the stand-in only),
+and must come once the hall has finished, BLUE's reading of the replay included,
+with Oak's first line straight after it. Out of Joy's Center and THE BOLTHOLE
+the player walks out by keys, as a player does, never lifted out of the room.
+`--live` plays the same homecoming at real speed on a plain build, as
+`firstRaid.mjs --live` does: the live project's names service asks, so the name
+is checked as under `--names` and only ever put off with LATER, and `--name` is
+refused there.
 
-`keyRaid.mjs <test-mode build url> <dir> [--port=N] [--phone=portrait|narrow|small|landscape] [--lose]` plays the ladder's second
-mission, THE BOLTHOLE KEY, from the rim: the Stepping Stones the one way into
+`keyRaid.mjs <test-mode build url> <dir> [--port=N] [--window=WxH | --phone=portrait|narrow|small|landscape] [--lose] [--live] [--all]` plays the ladder's second
+mission, THE BOLTHOLE KEY, from the rim: THE HERON HIDE the one way into
 the vale it offers (pictured as `00-the-rim.png`), the landing there beside the
 hoard, Oak's word naming THE CROSSING and the hoard, the compass to MEOWTH'S HOARD, the hoard's caption naming the key,
 the MEOWTH coming at the player, the key first in the search and calling the
@@ -588,7 +721,12 @@ home. Every line said is printed, each step is pictured in order, and it fails
 on any of them (`docs/screens/guided-ladder/mission-2/`). It then goes on through
 the result into THE RAID ARENA's hall and watches the pit roll the portal's cloud
 back off the vale under `GREYSTONE VALE IS OPEN`, each way in lit once the cloud
-has gone off it (`docs/screens/guided-ladder/free-play/`).
+has gone off it (`docs/screens/guided-ladder/free-play/`). `--live` plays the
+same raid at real speed on a plain build, as `firstRaid.mjs --live` does; the save
+it seeds has no name, so on the live project it only watches the harbour.
+`--all` takes the hoard with SPACE rather than the key alone with 1, and checks the
+whole hoard is in the pack before the key's box and that it does not open again
+(`docs/screens/space-all-hoard/`).
 `--lose` goes down with the key instead, as a newcomer who never heals does: with
 it in the pack the team is put on 1 HP and stands by the hoard until the raid is
 lost. It checks that the key, and only what the raid found, waits where the player
@@ -608,8 +746,9 @@ one of `phone.mjs`'s devices, still by keys, each picture taken with the pad up.
 
 `joyHandover.mjs <test-mode build url> <dir> [--window=WxH | --phone=portrait|landscape|small] [--before]`
 films the first mission's homecoming from the raid's result, every 100ms of game
-time stepped and photographed: Oak at the rail, down the avenue to Joy on the
-road, her line, the square waking, in behind her through her door, the bag
+time stepped and photographed: Oak's line at THE RAID ARENA's door, down the
+avenue to Joy on the road, her line, the square waking, after her through her door on the player's
+own feet, the bag
 handed over and set down on her counter, the team on her machine, the
 Leftovers, and out to Oak, who walks on to the POLICEMAN. Each box is held a
 reader's second and a half. It writes `frames/`, `clip.webm`, `clip.gif` and
@@ -652,13 +791,15 @@ sea beside it (a cast), stands on the boutique's step (no WAREHOUSES), and on th
 smallest screen at 640x480 and 960x720 finds every arrival door on screen with its
 doorway clear of the FEEDBACK tab (`docs/screens/harbour-edges/`).
 
-`seaTelescope.mjs <test-mode build url> <dir> [--port=N] [--clock=day|dusk|night] [--clip]`
+`seaTelescope.mjs <test-mode build url> <dir> [--port=N] [--clock=day|dusk|night] [--clip] [--window=WxH]`
 looks through THE POINT's coin telescope from a new save: SPACE at it, the swoop
 down behind the player photographed as it goes, then the glass zoomed in with Z
 and steered with the arrow keys onto a near kind and a far one, each held until
 it is seen. It fails unless both are met and not owned in the save and ESC puts
 the harbour's camera back exactly as it was; `--clip` records it at the game's
-own pixels (`docs/screens/sea-telescope/`).
+own pixels (`docs/screens/sea-telescope/`). `--window=390x844` plays it in an
+upright window, where the harbour is drawn twice over and the swoop starts from
+and comes back to that.
 
 `raid.mjs --exit=LABEL` (`--exit=ferry-dock`) leaves by a named exit rather than
 the nearest one open from the first second: it stands beside the exit until its
@@ -741,6 +882,9 @@ first. `baseRooms.mjs <url> <dir> [--built=all|none|id,..] [--hurt=N]` walks
 into all four rooms, photographs each, and fails if the mat's key does not open
 the keeper's screen, backing out does not land in the room, or down off the mat
 does not leave it - `docs/screens/base-rooms/` is what it photographs.
+`roomsUpright.mjs <test-mode build url> <dir> --save=<save.json> [--device=iphone|desktop|...] [--rooms=a,b]` photographs rooms as a `phone.mjs` device sees them, by finger and with no key: on the mat, three tiles up by the pad's arrow, and with the keeper tapped and talking. It logs the camera's zoom and view, so a phone held upright shows each room drawn twice over and any other window the room as it always was (`docs/screens/rooms-upright-2x/`).
+`platesAndPhrase.mjs <test-mode build url> <out.png> --save=<save.json> [--device=iphone|small|...] [--at=x:y]` stands the player on a harbour tile with the names up and says the first quick phrase - SAY and OK on the pad by finger on a phone, T and Space at a desk - then photographs the screen and logs each name plate's place and scale, so a plate and a bubble can be held against the captions beside them at any zoom (`docs/screens/plates-own-size/`).
+`huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone [--dpr=1]] [--on]` carries a save from THE RAID ARENA's rim into the guided mission's raid, follows the compass four steps at a time and runs from every wild fight, and at the first moment a hunter leads after the player prints what the compass points at, how far the thing is and the hunter, and the nearest way out, and takes the picture; `--on` plays the raid to its end and says whether the thing came home. Stepped and dealt by `--seed` from the harbour on, so a build before a change and one after it play the same raid until the change shows (`docs/screens/hunted-mission-compass/`).
 `roomName.mjs <test-mode build url> <dir> [--window=WxH] [--port=N]` walks through each keeper's door and fails if the room does not say its name on FireRed's board on the way in (`docs/screens/room-name/`). It starts from clean storage, so it can share an attached browser.
 `firstHour2Fixes.mjs <url> <dir> [--only=marshal,noballs,fainted]` plays the second first-hour hunt's fixes - the marshal with no balls and Bill a stranger, the rim with no balls at base, the rim with everyone fainted - `docs/screens/first-hour-2-fixes/`.
 
@@ -927,7 +1071,11 @@ searched (`-searched.png`); `--work=heron-hide` on Greystone Vale is a two-piece
 to anything - the way along a reveal, which an exit once stood in.
 `--grab=itemId,..` walks to every piece of that item **this** raid laid, read off
 the run plan: a map's authored loot position is only a fallback, so nothing else
-can send a driver to a thing on the ground.
+can send a driver to a thing on the ground. With `--shot` it photographs the thing
+still on the ground (`-<itemId>-ground.png`), the pack once it is in
+(`-bag.png`) and the map with it in hand (`-carried.png`), the compass turned to
+the road home; `--carry-to=x:y` walks there first, to the fork where two roads
+home part, say (`docs/screens/mission-walk-guards/`).
 `--fight` stays in every fight instead of running from the wild ones.
 
 `raid.mjs --arrange` lays the pack out by hand in the middle of the raid - the
@@ -940,6 +1088,23 @@ the loadout's pack and the secure container arranged by keyboard *and* by
 pointer drag, turned with R, carried into a raid and read back there. Both are
 how the captain's case of 2026-09-20 is walked rather than reasoned about.
 
+`packChestDrag.mjs <test-mode build url> <out dir> [--window=WxH | --device=portrait] [--live]`
+drags between YOUR THINGS's chest and raid pack, by Chrome's own mouse or, with
+`--device`, its own touch: onto the chest's own pile, a free chest square, another
+thing, a chosen pack square and a taken one, photographing each held over its square
+and again once let go, and failing a ghost that is not on the square, a second ghost,
+a wrong count or colour, or a thing that lands anywhere else. `--live` plays a plain
+build at real speed and gives the save no name (`docs/screens/pack-chest-drag/`).
+
+`turnAndBottomRow.mjs <test-mode build url> <out dir> [--window=WxH | --device=portrait] [--raid] [--strip]`
+is the captain's two faults of 12 Dec 2026, played: the Pickaxe carried over the
+raid pack and turned there (on a phone tapped up and turned with TURN), the Old
+Rod turned in the chest, a thing let go on the chest's last row and the chest
+scrolled down and back with every square checked drawn by `elementFromPoint`, and
+a Poké Ball held at the chest's foot until the drag scrolls it, step by step off
+the animation frame. `--raid` turns the Pickaxe in the raid's own pack instead,
+`--strip` keeps frames of the scroll (`docs/screens/turn-and-bottom-row/`).
+
 `packFull.mjs <url> <out dir>` is the pack filled to its last square and walked
 into each refusal that fullness causes: the catch a fight has to make room for
 (`--drop`, the default, or `--keep`), the ground loot that will not go in
@@ -951,6 +1116,9 @@ vault that could fill it (`--stash`) and then a wild fight to be standing in.
 `staleTab.mjs <url> [--shot=path.png]` is two tabs on one save: the Pokemon
 Center left open in one while the other deploys a raid, then NEW BOX pressed in
 the stale one. It fails if the stale tab wrote over the raid the other recorded.
+With `--title` it is the title left open while the other tab starts a game: NEW GAME
+pressed there (`--mouse` clicks it) must leave the save letter for letter, turn the
+menu to CONTINUE, and not go down as a button that was taken does.
 
 `raidResume.mjs <url> [--shot=dir]` plays a raid surviving its page
 (`src/game/run/raidResume.ts`): a reload mid-walk is the same tile, clock and
@@ -1036,7 +1204,7 @@ out for the wide one; take a phone picture in its own run.
 
 `lookBubble.mjs <test-mode build dir> <dir> [--port=N] [--window=WxH] [--before] [--shots]` lands on Mill Square. From nine tiles it holds L, has every townsperson in reach say every one of their lines, and fails any bubble seated over a caption on the screen (`docs/screens/cut-words/`).
 
-`tabClear.mjs <test-mode build url> <dir> [--port=N] [--windows=WxH,..] [--before]` measures the canvas, the FEEDBACK tab, YOUR TEAM and FAVOURS in the harbour at four window sizes. It fails where the tab overlaps the game or a screen's edges are not the game's (`docs/screens/tab-clear/`).
+`tabClear.mjs <test-mode build url> <dir> [--port=N] [--windows=WxH,..] [--before]` measures the canvas, the FEEDBACK tab, YOUR TEAM, FAVOURS and YOUR THINGS in the harbour at four window sizes, and photographs the harbour with the tab. It fails where the tab overlaps the game, its words run past the tab's ends over the harbour or over a screen (where the small windows' corner tabs stand), the tab stands on a screen's words, or a screen's edges are not the game's (`docs/screens/tab-clear/`, `docs/screens/feedback-tab-case/`, `docs/screens/feedback-plz/`).
 
 `chestCardFit.mjs <test-mode build url> <dir> [--port=N] [--sizes=WxH,..] [--modes=keys,touch] [--right=N]` opens THE CHEST's POKéMON tab, resizes one browser through the window sizes players bring and plays each once on the keyboard and once by a finger on the glass (touch play shrinks the screen with no window resize), and fails a card with anything standing past its edge or a touch pad icon spilling out of its square; `--right=1` is the four-move PIKACHU (`docs/screens/chest-card-wide-touch/`).
 
@@ -1207,6 +1375,18 @@ real touches through `Input.dispatchTouchEvent`. A step is `{ "tap": [x, y] }`,
 `{ "touch": "selector" }`, `{ "hold": [x, y, ms] }`, `{ "key": "Space" }`,
 `{ "wait": ms }`, `{ "eval": "js" }` or `{ "shot": "name" }`; `emulateDevice`,
 `touchTap` and `centreOf` are exported for a driver of its own.
+`roomTaps.mjs <test-mode build url> <dir> [--device=iphone|small|narrow] [--only=room,room,raid] [--before]` plays every room of the base by finger alone: something in each tapped and wanted to answer, then its mat, staircase or arch tapped and wanted to let the player out, then the mat of a raid's POKéMON CENTER. The rooms are the doors' own and whatever their stairs lead to, so a new room is played without being named; it fails if one ignores a finger (`docs/screens/room-taps/`).
+
+`tapToWalk.mjs <build url> <dir> [--device=portrait|desktop-touch] [--port=N] [--only=raid|harbour]` plays a fresh save by finger in the yard, THE RAID ARENA's hall and a first raid: a spot round something tapped and walked to, a spot nobody can get to refused with the red cross, the pad pressed against a walk, and on a desktop window a mouse click on the ground that must walk nobody; run it at real speed on a plain build and on `main`'s for the before pictures (`docs/screens/tap-to-walk/`). A driver tapping the world waits for the camera to stop (it leads the way the player faces) and makes one touch first, because the first touch after a key puts the game in touch play and the view moves under the finger; a picture of the moment of a tap sleeps Phaser's own loop (`game.loop.sleep()`) while it is taken, which works in any build.
+
+`tapInstruments.mjs <test-mode build url> <dir> [--device=name]` plays a new save's first raid by finger on a phone held sideways (740x360 by default) and taps the clock and then the compass where the HUD seated them: neither may walk the player, nor draw a ring or a cross (`RaidHud.holds`; `docs/screens/tap-instruments/`).
+
+`compassOverFigure.mjs <pixels test-mode build url> <dir> [--device=portrait|window|...]` plays a new save's first raid on an upright phone (or a 1280x720 window with `--device=window`) and stands the player on walkable ground that brings a townsperson out under the compass's dial, the camera worked out rather than stood on, so no exit or trainer is set off on the way. It reads the person's own ink off their frame and fails if any pixel of the dial or its plate lands on it, with a picture of the screen and of the corner four times over (`docs/screens/compass-over-figure/`).
+
+`townspersonGivesWay.mjs <pixels test-mode build url> <dir> [--device=window|portrait|...]` plays a new save's first raid in a 1280x720 window (or on a phone) and stands the player just above NAN BIRCH, in MILLBROOK's one gap between the green's tree and its bench, then holds DOWN a frame at a time. It passes once the player is below her tile and fails if three seconds of DOWN leave them above it, with a picture as they push and one after (`docs/screens/townsperson-gives-way/`).
+
+`stubStep.mjs <pixels test-mode build url> <dir> [--device=portrait|window|...]` plays a new save's first raid in THE WEST BANK, photographs the small stump Rosa was stopped by (134,165) from two tiles south, then stands the player on the tile south of it and presses up once, the frames stepped by hand. It reads the stump's ink off the tile the game draws there: PASS when the step is refused and the stump fills most of its tile, FAIL otherwise (`docs/screens/small-stumps/`).
+
 `phoneTour.mjs <url> <dir> --device=...` photographs every screen the touch pad
 changes - the title, the harbour, YOUR THINGS and YOUR TEAM opened from the pad,
 a raid and its pack, DROP pressed, and a fight out of the raid with its tray - pressing everything after the deploy with a finger.

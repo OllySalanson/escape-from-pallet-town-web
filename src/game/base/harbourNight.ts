@@ -4,7 +4,7 @@ import type { BaseProp } from './fixtures';
 import type { FloatingBoats } from './floatingBoats';
 import { BASE_TILESET } from './baseTileset';
 import { beamAngle, harbourWash, lightsAreOn, type HarbourWash } from './harbourLight';
-import { findPortholes, findWindows, isPane, type PixelBox } from './litWindows';
+import { findPortholes, findWindows, isPane, windowPanes, type PixelBox, type WindowBox } from './litWindows';
 
 /**
  * THE HARBOUR after dark, by the player's own clock (`harbourLight.ts`).
@@ -22,8 +22,11 @@ import { findPortholes, findWindows, isPane, type PixelBox } from './litWindows'
 /** Under the captions, over the map art. */
 export const WASH_DEPTH = CAPTION_BAND - 0.05;
 const LIGHTS_DEPTH = WASH_DEPTH + 0.01;
-const LAMP = 0xf8d870;
-const LAMP_GLOW = 0xffc860;
+/** A lit pane, and the glow round a window and under a lamp: the harbour's, and a raid's night's (`world/raidNightView.ts`). */
+export const LAMP = 0xf8d870;
+export const LAMP_GLOW = 0xffc860;
+/** How strong a window's glow is round its glass. */
+export const WINDOW_GLOW_ALPHA = 0.16;
 /** How far the beacon's beam reaches, in pixels. */
 const BEAM_REACH = 230;
 /** Half the beam's width, in radians. */
@@ -66,20 +69,22 @@ function paintWindow(
   graphics: Phaser.GameObjects.Graphics,
   pixels: Uint8ClampedArray,
   width: number,
-  box: PixelBox,
+  box: WindowBox,
   ox: number,
   oy: number,
   panesOnly: boolean,
 ): void {
-  graphics.fillStyle(LAMP_GLOW, 0.16);
+  graphics.fillStyle(LAMP_GLOW, WINDOW_GLOW_ALPHA);
   graphics.fillRect(ox + box.x - 2, oy + box.y - 2, box.width + 4, box.height + 4);
   graphics.fillStyle(LAMP, 1);
-  for (let y = box.y; y < box.y + box.height; y += 1) {
-    for (let x = box.x; x < box.x + box.width; x += 1) {
-      const i = (y * width + x) * 4;
-      if (pixels[i + 3] === 0) continue;
-      if (panesOnly && !isPane(pixels[i], pixels[i + 1], pixels[i + 2])) continue;
-      graphics.fillRect(ox + x, oy + y, 1, 1);
+  for (const pane of windowPanes(box)) {
+    for (let y = pane.y; y < pane.y + pane.height; y += 1) {
+      for (let x = pane.x; x < pane.x + pane.width; x += 1) {
+        const i = (y * width + x) * 4;
+        if (pixels[i + 3] === 0) continue;
+        if (panesOnly && !isPane(pixels[i], pixels[i + 1], pixels[i + 2])) continue;
+        graphics.fillRect(ox + x, oy + y, 1, 1);
+      }
     }
   }
 }

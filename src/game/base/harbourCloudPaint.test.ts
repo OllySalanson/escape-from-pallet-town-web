@@ -6,6 +6,7 @@ import {
   CLOUD_SPILL,
   CLOUD_SPILL_OVER_WOOD,
   cloudGrid,
+  cloudThickness,
   cloudShape,
   paintCloudBank,
   railingTiles,
@@ -329,5 +330,18 @@ describe('THE HARBOUR’s cloud, painted', () => {
   it('is painted the same every time, so a bank is the same cloud on every visit', () => {
     expect(Buffer.from(paintCloudBank(4, 0)!.data).equals(Buffer.from(paintCloudBank(4, 0)!.data))).toBe(true);
     expect(paintCloudBank(0, 1)).toBeNull();
+  });
+});
+
+describe('the cloud’s field', () => {
+  it('repeats every 256 pixels both ways, on either side of nought and through fractions', () => {
+    const remainder = (n: number): number => ((Math.floor(n) % 256) + 256) % 256;
+    const points = [-1000.6, -257, -256, -1, -0.5, 0, 0.5, 1, 255, 255.9, 256, 300.2, 1023, 5000];
+    for (const u of points) {
+      for (const v of points) {
+        expect(cloudThickness(u, v)).toBe(cloudThickness(remainder(u), remainder(v)));
+      }
+    }
+    expect(cloudThickness(-1, 0)).not.toBe(cloudThickness(1, 0));
   });
 });

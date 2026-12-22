@@ -23,22 +23,35 @@ export const MOVE_COLUMN_WIDTH = 148;
  * enough to cover the player's own HP plate while they chose who to heal.
  */
 export const BATTLE_PANEL = { x: 8, y: 174, width: 304, height: 64 } as const;
+/** How far in from each edge of the screen the panel's frame stands. */
+export const PANEL_EDGE = 4;
+
 /**
- * The window the panel is drawn in: the screen's whole width and down to its
- * foot, on the widest and tallest screen the battle is drawn on, as FireRed's
- * text box spans its screen. Drawn at `BATTLE_PANEL` itself it was a white
- * slab narrower than the screen, with the field's black foot showing either
- * side and under it (the cynic's menu teardown, 28 Nov 2026, row 1). Only its
- * top edge is ever on a screen; everything in it is still laid out on
- * `BATTLE_PANEL`.
+ * The window the panel is drawn in on this screen: the dialogue's own frame on
+ * all four sides, `PANEL_EDGE` in from the screen's edges and its foot, its top
+ * where the panel's is, and the field running on to the edges above and round
+ * it (`BACKDROP_FOOT`), as the overworld's box sits on its map. Twice it was
+ * not: drawn at `BATTLE_PANEL` it was a white slab narrower than the screen,
+ * with the field's black foot either side and under it (the cynic's menu
+ * teardown, 28 Nov 2026, row 1); then drawn past every screen's edges so that
+ * only its top line ever showed, a flat white slab with no frame (the first
+ * session's look, 9 Dec 2026). Everything in it is still laid out on
+ * `BATTLE_PANEL`, whose words it holds on every screen.
  */
-export const BATTLE_PANEL_FRAME = {
-  x: -(MAX_STAGE_WIDTH - BASE_STAGE_WIDTH) / 2 - 8,
-  y: BATTLE_PANEL.y,
-  width: MAX_STAGE_WIDTH + 16,
-  // And on down past a tall screen's taller panel (`battleDepth`).
-  height: BASE_STAGE_HEIGHT - BATTLE_PANEL.y + (MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2 + 8 + 56,
-} as const;
+export function battlePanelFrame(screen: { readonly width: number; readonly height: number }): {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+} {
+  const offset = battleCompositionOffset(screen);
+  return {
+    x: PANEL_EDGE - offset.x,
+    y: BATTLE_PANEL.y,
+    width: screen.width - PANEL_EDGE * 2,
+    height: screen.height - offset.y - PANEL_EDGE - BATTLE_PANEL.y,
+  };
+}
 
 /**
  * How a battle spends a tall screen: a phone held upright is up to 480 tall
@@ -117,13 +130,20 @@ export const rowListPage = (
 };
 
 /**
- * Said under a row list that runs to more than one page, on the guidance line
- * the list leaves free, so a pack's sixth medicine is known to be there.
+ * A list's page mark when it runs to more than one page: '1/2 ▼' while there is
+ * more below, '2/2 ▲' on the last page. The battle's lists all say it this way.
  */
-export const rowListPageNote = (page: number, count: number): string => {
-  const pages = Math.ceil(count / ROW_LIST_PAGE);
-  return pages > 1 ? `Page ${page + 1} of ${pages} - more with Up and Down.` : '';
-};
+const pageMark = (page: number, pages: number): string =>
+  pages > 1 ? `${page + 1}/${pages} ${page + 1 < pages ? '▼' : '▲'}` : '';
+
+/**
+ * Said under a row list that runs to more than one page, on the guidance line
+ * the list leaves free, so a pack's sixth medicine is known to be there. It is
+ * the page mark the make-room list has (`makeRoomPageNote`), not "Page 1 of 2 -
+ * more with Up and Down.", which told the player which keys to press (the
+ * AI-stank hunt, 9 Dec 2026).
+ */
+export const rowListPageNote = (page: number, count: number): string => pageMark(page, Math.ceil(count / ROW_LIST_PAGE));
 
 export interface MoveCommandLayout {
   readonly x: number;
@@ -860,6 +880,11 @@ export interface MoveGuidance {
   readonly effectiveness: number;
 }
 
+/**
+ * How a hit lands, in words. NORMAL DAMAGE is test mode's word for a hit that
+ * is neither (`BattleScene.describeForTest`, which the AI playtester ranks moves
+ * by); the move panel never shows it, because FireRed has no words for it.
+ */
 export const effectivenessLabel = (multiplier: number): string => {
   if (multiplier === 0) {
     return 'NO EFFECT';
@@ -925,8 +950,13 @@ export const describeMoveGuidance = (
   const effectiveness = getTypeEffectiveness(move.base.type, defender.types);
   return {
     summary: `${move.base.type.toUpperCase()} · POWER ${move.base.power} · ${pp}`,
-    // The words alone: FireRed says "super effective", never "x2".
-    matchup: `vs ${defender.name.toUpperCase()}: ${effectivenessLabel(effectiveness)}`,
+    // The words alone: FireRed says "super effective", never "x2". And a hit
+    // that is neither says nothing, as FireRed's fight says nothing of it: "vs
+    // PIDGEY: NORMAL DAMAGE" under "NORMAL · POWER 40" was words of our own, and
+    // read as the move's type said twice, on the first fight of every new game
+    // (the AI-stank hunt, 8 Dec 2026). Said only when it is news, the line is
+    // read when it speaks.
+    matchup: effectiveness === 1 ? '' : `vs ${defender.name.toUpperCase()}: ${effectivenessLabel(effectiveness)}`,
     tone: matchupTone(effectiveness),
     effectiveness,
     ...refused,
@@ -1042,10 +1072,7 @@ export const makeRoomRowLayout = partyRowLayout;
  * dropped an Antidote before the four-square RAID PACK on the next page was
  * ever seen (AI playtest, 22 Nov 2026). Empty for a pack that fits.
  */
-export const makeRoomPageNote = (page: number, rows: number): string => {
-  const pages = Math.ceil(rows / MAKE_ROOM_PAGE);
-  return pages > 1 ? `${page + 1}/${pages} ${page + 1 < pages ? '▼' : '▲'}` : '';
-};
+export const makeRoomPageNote = (page: number, rows: number): string => pageMark(page, Math.ceil(rows / MAKE_ROOM_PAGE));
 
 /**
  * The row that changes nothing, spelled out rather than left to Escape.

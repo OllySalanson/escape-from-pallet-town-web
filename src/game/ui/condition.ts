@@ -7,6 +7,8 @@
  *
  * Kept clear of Phaser so it can be tested as the copy it is.
  */
+import { levelText } from '../pokemon/levelText';
+
 export interface PokemonCondition {
   readonly level: number;
   readonly currentHp: number;
@@ -16,7 +18,9 @@ export interface PokemonCondition {
 }
 
 export function conditionLine(pokemon: PokemonCondition): string {
-  return `Level ${pokemon.level} \u00b7 ${healthLine(pokemon)}`;
+  // `levelText`'s Lv 8, the one way a level is written: "Level 5 · 7/13 HP" sat
+  // beside "PIDGEY Lv 6" on one result screen (the AI-stank hunt, 8 Dec 2026).
+  return `${levelText(pokemon.level)} \u00b7 ${healthLine(pokemon)}`;
 }
 
 /**

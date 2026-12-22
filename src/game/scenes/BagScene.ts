@@ -1,10 +1,15 @@
-import { keycapMarkup } from '../ui/keycaps';
+import { keycapMarkup, keysLineMarkup } from '../ui/keycaps';
 import { errandForItem, giverCalled } from '../hub/errands';
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import {
+  canRotate,
   footprintOf,
   gridCells,
+  itemRefAt,
+  parsePieceRef,
+  pieceRefKey,
+  placementOf,
   isCurrency,
   itemAmountFor,
   itemCountTag,
@@ -18,6 +23,7 @@ import {
   useFieldItem,
   WONT_HAVE_EFFECT_LINE,
   type Bag,
+  type GridPieceRef,
   type ItemDefinition,
 } from '../items';
 import { evolutionByStone, type Pokemon, type PokemonParty } from '../pokemon';
@@ -40,13 +46,16 @@ import {
   pupilOutcome,
   pupilVerdict,
   teachBody,
+  TEACH_MOMENT_ARMING_MS,
   teachMomentBody,
+  teachMomentHitSound,
   TEACH_MOMENT_HIT_MS,
   TEACH_MOMENT_MS,
   type TeachMomentView,
 } from '../ui/teachScreen';
 import { EVOLVE_MOMENT_ARMING_MS, evolveMomentBody, type EvolveMomentView } from '../ui/evolveMoment';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
+import { PACK_TURN_KEY } from '../input/keyBindings';
 import {
   CLOCK_STOPPED,
   escapeAttribute,
@@ -148,9 +157,12 @@ const useLabel = (item: ItemDefinition): string => {
     case 'relic':
       return `Carry it home to ${relicKeeper(item).toUpperCase()}, or it's lost with the pack.`;
     case 'held':
-      return 'Give it to a Pokémon on the PARTY screen.';
+      return 'Give it to a Pokémon on YOUR TEAM.';
     case 'machine':
-      return `Read ${item.displayName} to a Pokémon. A move learned is learned for good.`;
+      // Whether the disc is spent, as the flute and the repel say theirs: "A
+      // move learned is learned for good." told nobody anything they had asked
+      // (the AI-stank hunt, 9 Dec 2026).
+      return `Read ${item.displayName} to a Pokémon. ${machineForItem(item)?.reusable ? "It's never used up." : "It's used up once it's learned."}`;
     case 'flute':
       return `Play the ${item.displayName}. It's never used up.`;
     case 'repel':
@@ -161,26 +173,39 @@ const useLabel = (item: ItemDefinition): string => {
 };
 
 /**
- * The short word beside a row's name, when a row has one to carry. Beside the
- * name rather than in a column of its own: a row with an icon has three
- * columns, and a fourth cell wrapped the count onto a line of its own.
+ * The kind of thing beside its name in the pane, when the kind says something.
+ * OTHER, the catch-all, named nothing beside a TM, a stone or a coil of cable,
+ * and gear said GEAR twice, as this label and as a tag after it (the AI-stank
+ * hunt, 8 Dec 2026).
  */
-const pocketTag = (item: ItemDefinition): string =>
-  item.category === ItemCategory.Held ? pixelTag('Gear', 'plain') : '';
+const kindLabel = (item: ItemDefinition): string =>
+  item.category === ItemCategory.Misc ? '' : `<small class="px-label">${ITEM_CATEGORY_LABELS[item.category]}</small>`;
+
+/** What the pack's letter keys would do on the thing under the cursor. */
+export interface PackKeys {
+  /** X puts one of it down: the cursor is on a thing, and nothing is in hand. */
+  readonly drops: boolean;
+  /** R turns it, or the piece in hand: it is a different shape lying down. */
+  readonly turns: boolean;
+}
 
 /**
- * What the keys do, said while the cursor is on a block. It is the help bar's
- * line rather than a strip of instructions under the grid, because the pack
- * stands in a column beside the pockets and a sentence there wraps.
+ * The pack's keys line: a letter key is named only where it would do
+ * something, because the touch pad offers exactly the letters the line names.
+ * R turn and X drop are never both named - the five keys ran past the panel's
+ * edge at 1280x720 as "ESC ..." for four players of five (the first-hour test,
+ * 12 Dec 2026) - and on a thing that turns R is named, since the card beside
+ * the line has its own DROP ONE button (X) and nothing else turns a piece by
+ * finger. Before, R was named wherever anything in the pack turned, which in a
+ * first raid with JOY's MEDICINE BAG was everywhere.
  */
-/**
- * How long the moment after a disc is read ignores keys: the ENTER that read
- * it is still coming up, and the moment must be seen before it can be skipped.
- */
-const MOMENT_ARMING_MS = Math.min(RELEASE_ARMING_MS, 300);
+export function packKeys({ drops, turns }: PackKeys): string {
+  const letter = turns ? ` · ${PACK_TURN_KEY} turn` : drops ? ' · X drop' : '';
+  return `ARROWS move · ENTER use${letter} · ESC back`;
+}
 
-const ARRANGE_HELP =
-  'ENTER picks this up and puts it down · arrows carry it · R turns it · ESC puts it back.';
+const arrangeHelp = (turns: boolean): string =>
+  `ENTER picks this up and puts it down · arrows carry it${turns ? ` · ${PACK_TURN_KEY} turns it` : ''} · ESC puts it back.`;
 
 /**
  * The Bicycle, as the world it is ridden in sees it: whether the player is on
@@ -318,10 +343,6 @@ export class BagScene extends Phaser.Scene {
         this.render();
       },
       redraw: () => this.render(),
-      say: (message) => {
-        this.status = message;
-        this.render();
-      },
       sound: (kind) =>
         audioManager.play(kind === 'refused' ? 'denied' : kind === 'take' ? 'menuOpen' : 'select'),
       // THE CHEST's mouse rule (the captain, 28 Nov 2026): hover to look, drag to move.
@@ -368,6 +389,7 @@ export class BagScene extends Phaser.Scene {
     this.menuOverlay.root.addEventListener('focusin', (event) => {
       const control = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-item]') : null;
       this.markPack(control?.dataset.item);
+      this.nameKeysWhereTheyWork();
     });
     // A square in the pack and the row above it are the same thing asked about
     // two ways (`ui/hoverDescribe.ts`), so pointing at one answers for the
@@ -412,7 +434,7 @@ export class BagScene extends Phaser.Scene {
     // it, still held or repeating, or the moment would never be seen.
     if (this.moment) {
       event.preventDefault();
-      if (!event.repeat && this.time.now - this.moment.openedAt >= MOMENT_ARMING_MS) {
+      if (!event.repeat && this.time.now - this.moment.openedAt >= TEACH_MOMENT_ARMING_MS) {
         this.endMoment();
       }
       return;
@@ -425,9 +447,18 @@ export class BagScene extends Phaser.Scene {
       return;
     }
     // A piece in the player's hand owns the arrow keys, R, ENTER and ESC: ESC
-    // puts it back where it came from rather than shutting the bag on it.
-    if (this.arranging.handleKey(event, document.activeElement)) {
+    // puts it back where it came from rather than shutting the bag on it. R
+    // with the cursor on a CARRIED tile turns that thing in the pack.
+    const turning = isTurnKey(event) && !this.usingItemId;
+    if (this.arranging.handleKey(event, turning ? this.pieceToTurn(document.activeElement) : document.activeElement)) {
       event.preventDefault();
+      return;
+    }
+    // R on what does not turn answers with the refusal rather than nothing,
+    // while anything in the pack turns (the keys line names R only on those).
+    if (turning && this.packTurns) {
+      event.preventDefault();
+      audioManager.play('denied');
       return;
     }
     // B is what opened this, so B is what the player will press to leave it.
@@ -445,9 +476,16 @@ export class BagScene extends Phaser.Scene {
       return;
     }
     // X puts one of the thing under the cursor down, as the row says: it lies
-    // on the tile the player is standing on for the rest of the raid.
+    // on the tile the player is standing on for the rest of the raid. Never
+    // while a piece is in the player's hand - the pad still offers DROP, so it
+    // answers rather than being a dead key, as R does on what does not turn.
     if (!this.usingItemId && !event.repeat && event.key.toLowerCase() === 'x') {
-      const itemId = this.cursorItem();
+      if (this.arranging.held) {
+        event.preventDefault();
+        audioManager.play('denied');
+        return;
+      }
+      const itemId = this.shownItem();
       if (itemId) {
         event.preventDefault();
         this.dropByKey(itemId);
@@ -520,9 +558,9 @@ export class BagScene extends Phaser.Scene {
             close: { attribute: 'data-close' },
             aside: CLOCK_STOPPED,
             body: using ? this.recipientBody(using) : this.pocketBody(),
-            hints: using
-              ? 'ARROWS move · ENTER give it · ESC back'
-              : 'ARROWS move · ENTER use · X drop · ESC back',
+            // The keys that work on the thing under the cursor, rewritten in
+            // place as it moves (`nameKeysWhereTheyWork`).
+            hints: using ? 'ARROWS move · ENTER give it · ESC back' : packKeys(this.keysUnderCursor()),
             status,
           },
     );
@@ -553,8 +591,54 @@ export class BagScene extends Phaser.Scene {
       audioManager.play('cancel');
       this.stopUsing();
     });
+    // Choosing who gets an item, the arrows walk the cards and nothing else:
+    // the pack beside them is there to look at and drag from, and ENTER in it
+    // would pick a piece up rather than give the item.
+    this.menuOverlay!.keepCursorIn(using && !machine ? '[data-target]' : null);
     this.menuOverlay!.refocus(...prefer, ...bagFocusPreference({ choosingPokemon: Boolean(using), teaching: Boolean(machine) }));
     this.drag.refresh();
+    this.nameKeysWhereTheyWork();
+  }
+
+  /**
+   * The pocket's keys line with X and R only where they work on the thing
+   * under the cursor or in hand (`packKeys`), rewritten in place as THE MAP's
+   * and YOUR TEAM's are: the touch pad offers its tray keys off this line.
+   */
+  private nameKeysWhereTheyWork(): void {
+    if (this.usingItemId || this.moment || this.evolving) {
+      return;
+    }
+    const keys = this.menuOverlay?.root.querySelector<HTMLElement>('[data-keys]');
+    const line = packKeys(this.keysUnderCursor());
+    if (!keys?.dataset || keys.dataset.keys === line) {
+      return;
+    }
+    keys.dataset.keys = line;
+    keys.innerHTML = keysLineMarkup(line);
+  }
+
+  /** What X and R would do now: X drops what the cursor is on, R turns it or the piece in hand. */
+  private keysUnderCursor(): PackKeys {
+    const held = this.arranging.held;
+    if (held) {
+      return { drops: false, turns: this.refTurns(held.ref) };
+    }
+    // Off the overlay's own document: drawn before the screen is on a page,
+    // nothing is under the cursor yet.
+    const focused = this.menuOverlay?.root.ownerDocument?.activeElement;
+    if (!focused || !this.menuOverlay?.root.contains(focused)) {
+      return { drops: false, turns: false };
+    }
+    const piece = this.pieceToTurn(focused);
+    const ref = piece instanceof HTMLElement ? parsePieceRef(piece.closest<HTMLElement>('[data-grid-piece]')?.dataset.gridPiece) : null;
+    return { drops: this.shownItem() !== undefined, turns: ref !== null && this.refTurns(ref) };
+  }
+
+  /** Whether a piece in the pack is a different shape lying down. */
+  private refTurns(ref: GridPieceRef): boolean {
+    const placement = placementOf(this.bag.layout(), ref);
+    return placement !== null && canRotate(placement);
   }
 
   /**
@@ -611,7 +695,10 @@ export class BagScene extends Phaser.Scene {
     // What the keys do with it, and no more: its name, its words and a disc's
     // learners are the pane's beside it, and said again here the help bar read
     // as the pane twice (the fresh-phone hunt, 2 Dec 2026, finding 17).
-    const help = `${this.useLabel(item)} X drops ${this.dropWords(item)}.`;
+    // It names the letter the keys line names on it (`packKeys`): R on a thing
+    // that turns, where DROP ONE is the card's own button.
+    const keys = canRotate(footprintOf(item.id)) ? `${PACK_TURN_KEY} turns it` : `X drops ${this.dropWords(item)}`;
+    const help = `${this.useLabel(item)} ${keys}.`;
     const count = itemCountTag(item.id, this.bag.count(item.id));
     const riding = item.effect.type === 'bike' && this.bike?.riding;
     // A thing that goes onto a Pokémon is dragged there; one that is ridden,
@@ -661,8 +748,8 @@ export class BagScene extends Phaser.Scene {
       : `${carried} carried · ${freed} each`;
     const machine = machineForItem(item);
     const learners = machine ? learnersLine(machine, this.party.pokemon) : undefined;
-    const tag = item.effect.type === 'bike' && this.bike?.riding ? pixelTag('Riding', 'plain') : pocketTag(item);
-    return `<div class="px-detail pack-detail" data-shown-by="${item.id}"${first ? '' : ' hidden'}><span class="px-row-line"><strong class="px-name">${item.displayName}</strong><small class="px-label">${ITEM_CATEGORY_LABELS[item.category]}</small>${tag}</span><span class="px-wrap">${item.description}</span>${learners ? `<small class="px-wrap">${learners}</small>` : ''}<div class="care-options"><small class="px-label">${holding}</small>${drop}</div></div>`;
+    const tag = item.effect.type === 'bike' && this.bike?.riding ? pixelTag('Riding', 'plain') : '';
+    return `<div class="px-detail pack-detail" data-shown-by="${item.id}"${first ? '' : ' hidden'}><span class="px-row-line"><strong class="px-name">${item.displayName}</strong>${kindLabel(item)}${tag}</span><span class="px-wrap">${item.description}</span>${learners ? `<small class="px-wrap">${learners}</small>` : ''}<div class="care-options"><small class="px-label">${holding}</small>${drop}</div></div>`;
   }
 
   /**
@@ -707,7 +794,8 @@ export class BagScene extends Phaser.Scene {
   private packWindow(): string {
     const grid = pixelGrid(this.bag.layout(), (itemId) => itemIcon(itemId), {
       label: 'The raid pack',
-      arrange: { name: 'pack', ghost: this.arranging.ghostFor('pack'), help: ARRANGE_HELP },
+      arrange: { name: 'pack', ghost: this.arranging.ghostFor('pack'), help: arrangeHelp },
+      blockShowsDetail: true,
     });
     // TIDY is the automatic pack made into a deed rather than the only
     // behaviour there is, and it says what it will do because it throws away an
@@ -778,6 +866,17 @@ export class BagScene extends Phaser.Scene {
     return active instanceof HTMLElement && this.menuOverlay?.root.contains(active)
       ? active.closest<HTMLElement>('[data-item]')?.dataset.item
       : undefined;
+  }
+
+  /**
+   * The item the card is answering for: the row the cursor is on, or the piece
+   * of it in the squares (`blockShowsDetail`), whose card offers DROP ONE (X)
+   * too - a key that did nothing there.
+   */
+  private shownItem(): string | undefined {
+    const active = document.activeElement;
+    const piece = active instanceof HTMLElement && this.menuOverlay?.root.contains(active) ? active.closest<HTMLElement>('[data-grid-piece][data-shows]') : null;
+    return this.cursorItem() ?? piece?.dataset.shows;
   }
 
   /**
@@ -1100,11 +1199,8 @@ export class BagScene extends Phaser.Scene {
    */
   private startMoment(view: TeachMomentView, said: string): void {
     this.moment = { ...view, said, openedAt: this.time.now };
-    const category = view.machine.move.category.toLowerCase();
     this.momentTimers = [
-      this.time.delayedCall(TEACH_MOMENT_HIT_MS, () =>
-        audioManager.play(category === 'status' ? 'statusMove' : category === 'special' ? 'hitSpecial' : 'hitPhysical'),
-      ),
+      this.time.delayedCall(TEACH_MOMENT_HIT_MS, () => audioManager.play(teachMomentHitSound(view.machine))),
       this.time.delayedCall(TEACH_MOMENT_MS, () => this.endMoment()),
     ];
     this.render();
@@ -1223,6 +1319,36 @@ export class BagScene extends Phaser.Scene {
     const footprint = footprintOf(itemId);
     return footprint.width * footprint.height;
   }
+
+  /** Whether anything in the pack is longer one way than the other, and so turns. */
+  private get packTurns(): boolean {
+    const layout = this.bag.layout();
+    return layout.placements.some(canRotate) || layout.cargo.some(canRotate);
+  }
+
+  /**
+   * The piece R turns: the one the cursor is on in the pack, or, with the
+   * cursor on a CARRIED tile, the first of that thing's own pieces that turns.
+   */
+  private pieceToTurn(focused: Element | null): Element | null {
+    const tile = focused instanceof HTMLElement && !focused.closest('[data-grid]') ? focused.closest<HTMLElement>('[data-item]') : null;
+    const itemId = tile?.dataset.item;
+    if (!itemId) {
+      return focused;
+    }
+    const layout = this.bag.layout();
+    const index = layout.placements.findIndex((placement) => placement.itemId === itemId && canRotate(placement));
+    if (index < 0) {
+      return focused;
+    }
+    const key = pieceRefKey(itemRefAt(layout, index)).replace(/["\\]/g, '\\$&');
+    return this.menuOverlay?.root.querySelector(`[data-grid="pack"] [data-grid-piece="${key}"]`) ?? focused;
+  }
+}
+
+/** R, the key that turns a piece in the pack, with no modifier (`arrangeIntentFor`). */
+function isTurnKey(event: KeyboardEvent): boolean {
+  return !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === PACK_TURN_KEY.toLowerCase();
 }
 
 /**

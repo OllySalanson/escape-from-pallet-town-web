@@ -39,7 +39,7 @@ never played an extraction game? Lucky you, here is the whole genre in five word
 | **Raid** | One trip out into the world, on a five-minute clock. |
 | **Extraction** | Walking out through an exit before the clock hits zero. It is the only way to keep anything. |
 | **Stash** | Everything you own back home: your Pokémon, your supplies, your loot. |
-| **Wipe** | Losing a raid, because your last Pokémon fainted, or the clock ran out and the hunter it sent for you won. The pack goes, with everything in it. |
+| **Wipe** | Losing a raid, because your last Pokémon fainted, or the clock ran out with you still inside. The pack goes, with everything in it. |
 | **The Locker** | One small pocket a wipe can't touch. Choose wisely. |
 
 That's it. Go out, get greedy, come home. Or don't come home, and learn something about greed.
@@ -431,7 +431,7 @@ a trackpad, and the keys just pick your tool.
 <kbd>Space</kbd>) and **BACK** (<kbd>Esc</kbd>), and a row of buttons for whatever the screen in
 front of you can do - PACK, TEAM, OAK, LOOK and MAP on a raid, DECORATE in your own house. Hold it upright
 and the game sits on top; turn it on its side and the pad splits either side of it. Every menu is
-tappable too, and in the harbour or on a raid a tap on a person or a thing walks you up to it. Plug a keyboard in and the pad steps aside until you touch the screen again. Your first
+tappable too, and in the harbour or on a raid you can just tap where you want to go: a little ring lands on the spot and off you trot, the long way round if there's a wall in it, and a tap on a person or a thing walks you up to it. The d-pad still wins the moment you touch it. Plug a keyboard in and the pad steps aside until you touch the screen again. Your first
 tap sends the browser's address bar packing and the game goes full screen; the button in the top
 corner takes you in and out after that. An iPhone has no full screen, so there that button shows you
 how to add the game to your home screen, where it opens full screen like any other game on there.

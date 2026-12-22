@@ -30,6 +30,7 @@ function harness(
 ) {
   const log: string[] = [];
   const posted: { game: string; name: string; score: ConsoleScore }[] = [];
+  const keptUnnamed: { game: string; score: ConsoleScore }[] = [];
   const hosts: { removed: boolean }[] = [];
   const queued: (() => void)[] = [];
   const touch = { playing: false };
@@ -39,6 +40,10 @@ function harness(
       post: (game, name, score): Promise<Posted> => {
         posted.push({ game, name, score });
         return Promise.resolve('pallet-town');
+      },
+      keepUnnamed: (game, score) => {
+        keptUnnamed.push({ game, score });
+        return true;
       },
     },
     hideMenu: () => log.push('menu down'),
@@ -53,9 +58,9 @@ function harness(
     later: (run) => void queued.push(run),
     touch: () => touch.playing,
     claimName: (typed) => Promise.resolve(typed in claims ? claims[typed] : typed),
-    scoreUnnamed: (game, score, typed) => log.push(`unnamed ${game.id} ${score} ${typed}`),
+    scoreUnnamed: (game, score, typed, kept) => log.push(`unnamed ${game.id} ${score} ${typed}${kept ? ' kept' : ''}`),
   });
-  return { session, log, posted, hosts, queued, touch };
+  return { session, log, posted, keptUnnamed, hosts, queued, touch };
 }
 
 describe('handing a game over from the console and back', () => {
@@ -107,15 +112,21 @@ describe('handing a game over from the console and back', () => {
     expect(posted.map((each) => each.name)).toEqual(['MAY', 'MAY']);
   });
 
-  it('posts nothing under a name it could not claim, and says so; nor a score the game asked no name for', async () => {
+  // Finn pressed ESC at ENTER YOUR NAME, and Amira played on after CANCEL at
+  // the name box: each score was dropped, and the board said NO SCORES YET
+  // (usability test, 15 Dec 2026).
+  it('posts nothing under no name, or a name it could not claim, but keeps each score on this console, and says so', async () => {
     const { game, seen } = fakeGame();
-    const { session, posted, log } = harness(undefined, { BROCK: null });
+    const { session, posted, keptUnnamed, log } = harness(undefined, { BROCK: null });
     await session.play(game, null);
     await seen.host!.onGameOver({ score: 300, lines: 2, level: 1, durationMs: 9_000, name: null });
     await seen.host!.onGameOver({ score: 4200, lines: 12, level: 2, durationMs: 95_000, name: 'BROCK' });
     expect(posted).toEqual([]);
-    expect(log).toContain('unnamed pallet-blocks 4200 BROCK');
-    expect(log.filter((line) => line.startsWith('unnamed'))).toHaveLength(1);
+    expect(keptUnnamed).toEqual([
+      { game: 'pallet-blocks', score: { score: 300, lines: 2, level: 1, durationMs: 9_000 } },
+      { game: 'pallet-blocks', score: { score: 4200, lines: 12, level: 2, durationMs: 95_000 } },
+    ]);
+    expect(log.filter((line) => line.startsWith('unnamed'))).toEqual(['unnamed pallet-blocks 300 null kept', 'unnamed pallet-blocks 4200 BROCK kept']);
   });
 
   it("shows the console's board on the game's own screens", async () => {

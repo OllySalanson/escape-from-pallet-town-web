@@ -227,7 +227,7 @@ const THE_CROSSING_ROUTES = [
   { name: 'round the bee garden to its hut door', corners: [[39, 31], [39, 45], [51, 45]] },
   { name: 'out along the heron walk', corners: [[39, 31], [39, 38], [30, 38]] },
   { name: 'down the lane and over the stepping stones to the heron hide', corners: [[16, 31], [16, 52], [33, 52], [33, 58], [35, 58]] },
-  { name: 'down the lane to the Stepping Stones landing', corners: [[16, 31], [16, 52], [40, 52], [40, 56]] },
+  { name: 'down the lane to THE HERON HIDE landing', corners: [[16, 31], [16, 52], [40, 52], [40, 56]] },
   { name: 'over the stones and away east through the trees', corners: [[16, 31], [16, 52], [62, 52]] },
   { name: 'to the charcoal burners’ shed door', corners: [[39, 31], [39, 52], [53, 52], [53, 51]] },
   { name: 'along the burners’ road to Collier Osk', corners: [[39, 31], [39, 52], [58, 52], [58, 50]] },

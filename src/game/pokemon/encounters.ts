@@ -203,11 +203,11 @@ export const PALLET_MARSH_WILDLIFE = wildlife(0.08, [
  * types were not.
  *
  * The rate is lower than any grass table because a cave floor rolls on **every
- * step** (`MapInterior.floorRolls`), not only on tall grass: at 0.05 over the
- * nineteen steps through the delve that is about a three-in-five chance of one
- * fight, which is the price of the short way and the same bargain Route 1's
- * grass makes. A cave here is dangerous by how often it stops you, not by any
- * single thing in it.
+ * step** (`MapInterior.floorRolls`), not only on tall grass: at 0.05, through
+ * FireRed's breather after each fight (`world/encounterCooldown.ts`), that is a
+ * fight every twenty-six steps or so and almost never two within five, as
+ * FireRed's Mt. Moon has them. A cave here is dangerous by how often it stops
+ * you, not by any single thing in it.
  */
 export const PALLET_DELVE_WILDLIFE = wildlife(0.05, [
   { speciesId: 'zubat', minLevel: 3, maxLevel: 5, weight: 4 },

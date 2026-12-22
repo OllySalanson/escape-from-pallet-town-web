@@ -62,7 +62,9 @@ describe('the result screen ledger', () => {
 
     const html = (scene as unknown as { ledgerPanel(): string }).ledgerPanel();
 
-    expect(html).toContain('Level 5 to 6');
+    // A level is Lv 6 wherever it stands, the capitals tag included (`levelText`, `.px-level`).
+    expect(html).toContain('Lv 5 to Lv 6');
+    expect(html).toContain('<span class="px-level">Lv 6</span>');
     expect(html.indexOf('Field experience')).toBeLessThan(html.indexOf('Job unpaid'));
     // News, not a warning: the page's red on the wood could hardly be read (the veteran hunt, 2 Dec 2026).
     expect(html).toContain('<small class="px-wrap">It stays on the board.</small>');
@@ -101,6 +103,48 @@ describe('the result screen ledger', () => {
     expect(at('Four more insertions')).toBeLessThan(at('Field experience'));
     expect(at('Field experience')).toBeLessThan(at('Mooring Rope'));
     expect(at('Field experience')).toBeLessThan(at('Satchel'));
+  });
+
+  /**
+   * Home with mission 1's bag and a PIDGEY, the pane drew JOY's MEDICINE BAG
+   * twice - its ribbon row, then a ×1 tile under it - and with no heading
+   * after MISSION, the PIDGEY and the money read as part of the mission (the
+   * AI-stank hunt, 8 Dec 2026).
+   */
+  it("draws a mission's thing once, on its ribbon, and heads what else came home FOUND", () => {
+    const pane = (found: readonly object[], pokemon: readonly object[]) => {
+      const scene = Object.create(ExtractionScene.prototype) as ExtractionScene;
+      const items = [{ itemId: 'medicine-bag', label: 'Medicine Bag', quantity: 1 }, ...found];
+      const report = {
+        outcome: 'ESCAPED',
+        ledger: { pokemon, items },
+        ledgerFound: { pokemon, items },
+        ledgerPaid: { pokemon: [], items: [] },
+        ledgerHeading: 'Brought home',
+        ledgerEmptyText: 'Nothing new.',
+        missionsHome: [{ number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' }],
+        progress: [],
+        gear: [],
+        gearSummary: null,
+        pack: null,
+        packSummary: null,
+      } as unknown as ExtractionReport;
+      Object.assign(scene as object, { report, locked: false });
+      return (scene as unknown as { ledgerPanel(): string }).ledgerPanel();
+    };
+
+    const withFinds = pane([{ itemId: 'money', label: 'Money', quantity: 32 }], [{ name: 'Pidgey', level: 2, currentHp: 7, maxHp: 13, dexId: 16 }]);
+    expect(withFinds.match(/data-mission-stamp/g)).toHaveLength(1);
+    expect(withFinds).not.toMatch(/result-tile[^>]*aria-label="Medicine Bag/);
+    expect(withFinds).toMatch(/result-tile[^>]*aria-label="Money/);
+    expect(withFinds.indexOf('Mission')).toBeLessThan(withFinds.indexOf('>Found<'));
+    expect(withFinds.indexOf('>Found<')).toBeLessThan(withFinds.toUpperCase().indexOf('PIDGEY'));
+
+    // Only the mission's thing home: its row is the news, and nothing says "Nothing new" under it.
+    const alone = pane([], []);
+    expect(alone).not.toContain('>Found<');
+    expect(alone).not.toContain('Nothing new.');
+    expect(alone).not.toContain('result-tile');
   });
 
   it('shows a job banked as the board pinned it up, stamped DONE, and never as a sentence', () => {
@@ -189,8 +233,8 @@ describe('the result screen ledger', () => {
 
     const html = (scene as unknown as { ledgerPanel(): string }).ledgerPanel();
 
-    expect(html).toContain('Level 5 · 1 XP to Lv 6');
-    expect(html).toContain('Level 60 · 12,345 XP to Lv 61');
+    expect(html).toContain('Lv 5 · 1 XP to Lv 6');
+    expect(html).toContain('Lv 60 · 12,345 XP to Lv 61');
     expect(html).not.toContain('to go');
   });
 
@@ -623,7 +667,7 @@ describe('the result screen of a map maker try', () => {
       Object.assign(scene as object, { report });
       return (scene as unknown as { clockAside(): string }).clockAside();
     };
-    expect(aside()).toBe('Raid clock 0:07 used of 480:00');
+    expect(aside()).toBe('Raid clock 479:53 left');
 
     beginTry('draft-a', sampleLane as MapFile, 'walk');
     setTryItRules(true);
@@ -632,22 +676,48 @@ describe('the result screen of a map maker try', () => {
 
     // RAID IT plays under the game's own clock, so it still reads as one.
     setTryItRules(false);
-    expect(aside()).toBe('Raid clock 0:07 used of 480:00');
+    expect(aside()).toBe('Raid clock 479:53 left');
   });
 
-  it("says the time left as the raid's clock does, so it and the time used add up to the raid", () => {
+  it("says the time left as the raid's clock does, on the stage and in the full report's corner alike", () => {
     // The first-missions hunt (6 Dec 2026): "4:15 left" on the stage beside
-    // "0:44 used of 5:00" in the full report.
+    // "0:44 used of 5:00" in the full report. Then the AI-stank hunt (8 Dec
+    // 2026): one clock said two ways a press apart, the second a meter reading.
     const scene = Object.create(ExtractionScene.prototype) as ExtractionScene;
     const report = { clockLabel: '0:44 used of 5:00', elapsedMs: 44_600, durationMs: 300_000 } as unknown as ExtractionReport;
     Object.assign(scene as object, { report });
     expect((scene as unknown as { timeLeft(): string }).timeLeft()).toBe('4:16 left');
+    expect((scene as unknown as { clockAside(): string }).clockAside()).toBe('Raid clock 4:16 left');
   });
 
   it('still lays out the gamble on a raid of the game', () => {
     const html = gamble('ESCAPED');
     expect(html).toContain('At stake');
     expect(html).toContain('Had you gone down, you would have lost Charizard');
+  });
+
+  // The 10 Dec playtest, fault 6: RAID LOST headed its partner and THE LOCKER
+  // AT STAKE beside GONE FOR GOOD, a stake already lost.
+  it('heads what a lost raid kept KEPT SAFE, never AT STAKE', () => {
+    const html = gamble('WIPED');
+    expect(html).toContain('Kept safe');
+    expect(html).not.toContain('At stake');
+  });
+
+  // The same playtest: the pane folds at MORE, and "you would have lost 3
+  // Potions, 4 Poké / Balls" stood over the fold as "4 Poké".
+  it('keeps each thing the verdict names whole on a line', () => {
+    const scene = Object.create(ExtractionScene.prototype) as ExtractionScene;
+    const report = {
+      outcome: 'ESCAPED',
+      secured: { pokemon: [], items: [] },
+      risked: { pokemon: [], items: [] },
+      securedEmptyText: 'You protected nothing.',
+      gambleVerdict: 'Had you gone down, you would have lost 3 Potions, 4 Poké Balls and your Raid Pack.',
+    } as unknown as ExtractionReport;
+    Object.assign(scene as object, { report });
+    const html = (scene as unknown as { gamblePanel(): string }).gamblePanel();
+    expect(html).toContain('lost 3\u00a0Potions, 4\u00a0Poké\u00a0Balls and your Raid\u00a0Pack.');
   });
 });
 

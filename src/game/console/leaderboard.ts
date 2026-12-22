@@ -107,6 +107,15 @@ type BoardStore = Pick<Storage, 'getItem' | 'setItem'>;
 export const DEVICE_BOARD_STORAGE_PREFIX = 'escape-from-pallet-town.console.board.';
 
 /**
+ * Who a score played under no name goes on this device's board as. It was
+ * dropped: ESC at ENTER YOUR NAME, or CANCEL at the console's name box, and
+ * the board went on saying NO SCORES YET over a 200 just played (Finn and
+ * Amira, usability test, 15 Dec 2026). It never goes to Pallet Town, whose
+ * names are each somebody's.
+ */
+export const UNNAMED_PLAYER = 'YOU';
+
+/**
  * This device's own board for one game: the best score under each name, best
  * first, ten of them - the same rule the shared board keeps per player. A
  * storage that is missing, refuses or holds rubbish is an empty board.
@@ -118,8 +127,15 @@ export class DeviceBoard {
     this.store = store;
   }
 
+  /** The board, with `me`'s rows marked - or, played with no name, the rows kept as `UNNAMED_PLAYER`. */
   public entries(game: string, me: string | null): BoardEntry[] {
-    return this.read(game).map((entry) => ({ name: entry.name, score: entry.score, mine: entry.name === me }));
+    const mine = me ?? UNNAMED_PLAYER;
+    return this.read(game).map((entry) => ({ name: entry.name, score: entry.score, mine: entry.name === mine }));
+  }
+
+  /** The best score this device keeps under `UNNAMED_PLAYER`, if it keeps one. */
+  public unnamedBest(game: string): StoredEntry | undefined {
+    return this.read(game).find((entry) => entry.name === UNNAMED_PLAYER);
   }
 
   public record(game: string, name: string, score: number, at: number): void {
@@ -156,6 +172,12 @@ export class DeviceBoard {
       return [];
     }
   }
+}
+
+/** A board with one more entry in its place, under any equal score: whoever got there first keeps it. */
+function withScoreInPlace(entries: readonly BoardEntry[], entry: BoardEntry): BoardEntry[] {
+  const at = entries.findIndex((other) => other.score < entry.score);
+  return at < 0 ? [...entries, entry] : [...entries.slice(0, at), entry, ...entries.slice(at)];
 }
 
 /** Best first; an equal score goes to whoever got there first. */
@@ -312,13 +334,35 @@ export class Leaderboards {
     return this.waiting.all().length;
   }
 
+  /**
+   * A game's board: Pallet Town's when it answers, this device's when not.
+   * Played with no name, the player's own best kept here as `UNNAMED_PLAYER`
+   * stands in Pallet Town's board where it would rank, on this screen alone:
+   * it is never sent, and without it a nameless 200 was on no board the
+   * console showed while Pallet Town answered.
+   */
   public async load(game: string, me: string | null): Promise<Board> {
     try {
       const entries = await answeredWithin(this.remote.load(game), BOARD_ANSWER_MS);
-      return { where: 'pallet-town', entries: entries.slice(0, BOARD_SIZE) };
+      const unnamed = me === null ? this.device.unnamedBest(game) : undefined;
+      const ranked = unnamed ? withScoreInPlace(entries, { name: unnamed.name, score: unnamed.score, mine: true }) : entries;
+      return { where: 'pallet-town', entries: ranked.slice(0, BOARD_SIZE) };
     } catch {
       return { where: 'device', entries: this.device.entries(game, me) };
     }
+  }
+
+  /**
+   * A score played under no name, kept on this device's board as
+   * `UNNAMED_PLAYER` and sent nowhere. False for a score no board takes.
+   */
+  public keepUnnamed(game: string, result: ConsoleScore): boolean {
+    const score = toConsoleScore(result);
+    if (!postableScore(score)) {
+      return false;
+    }
+    this.device.record(game, UNNAMED_PLAYER, score.score, this.now());
+    return true;
   }
 
   public async post(game: string, name: string, result: ConsoleScore): Promise<Posted> {

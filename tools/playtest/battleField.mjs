@@ -1,8 +1,10 @@
 // A fight's field at every window size: the player's own Pokémon stands on its
 // platform with its back picture's straight cut on the panel's edge, and the
-// panel spans the screen (the cynic's menu teardown, 28 Nov 2026, row 1; the
-// captain's Wartortle, 1 Dec 2026; `docs/screens/battle-field/`,
-// `docs/screens/battle-sprite-placement/`).
+// panel is a framed window a few pixels in from the screen's edges, with the
+// field round it (the cynic's menu teardown, 28 Nov 2026, row 1; the captain's
+// Wartortle, 1 Dec 2026; the first session's look, 9 Dec 2026;
+// `docs/screens/battle-field/`, `docs/screens/battle-sprite-placement/`,
+// `docs/screens/battle-panel-frame/`).
 //
 //   node tools/playtest/battleField.mjs <test-mode build dir> <out dir> [--port=N] [--windows=800x600,1213x869,1280x800,1920x1080] [--lead=bulbasaur] [--foe=rattata] [--before]
 //
@@ -16,8 +18,11 @@
 //   it: FireRed draws every back picture cut flat where the body goes on below
 //   the frame, so a row of field under the cut read as the Pokémon sunk into
 //   its platform, and more than a row or two under the panel as sunk into that;
-// - the panel's paper reaches both edges of the canvas, rather than standing
-//   in the middle of the field's black foot.
+// - the panel's frame (`battlePanelFrame`) stands a few game pixels in from
+//   the canvas's left, right and foot, its paper filling it to its line and
+//   the field - not paper, and not the dark under the field - round it: it
+//   was a white slab in the middle of the field's black foot, and then a
+//   slab past every edge with no frame at all.
 //
 // It fails on either unless `--before` is given, which reports what a build
 // without the fix does instead. Every species, front and back, in both kinds
@@ -62,6 +67,8 @@ const url = `http://127.0.0.1:${server.address().port}${BASE}?testmode=pixels`;
 const port = option('port');
 /** How far under the panel's edge the back picture's cut may end, in game pixels, before the Pokémon itself is hidden. */
 const TUCK = 2.5;
+/** The battle camera's background (`#1c1819`), which is what shows wherever the field does not reach. */
+const DARK_UNDER_FIELD = '28,24,25';
 const BATTLE = `${GAME}.scene.getScene('battle')`;
 /** The player's back picture and the panel, in screen pixels of the page. */
 const MEASURE = `(() => {
@@ -85,6 +92,11 @@ const MEASURE = `(() => {
     spriteBottom: toScreenY(spriteBottom),
     panelTop: toScreenY(b.dialog.y),
     panelRow: toScreenY(b.dialog.y + 24),
+    frame: (() => {
+      const f = b.panelFrame;
+      const toScreenX = (x) => canvas.left + (x - cam.scrollX) * zoom;
+      return { left: toScreenX(f.x), right: toScreenX(f.x + f.width), bottom: toScreenY(f.y + f.height) };
+    })(),
   };
 })()`;
 
@@ -143,15 +155,32 @@ try {
       const at = (Math.round(y) * png.width + Math.round(x)) * 4;
       return [...png.pixels.subarray(at, at + 3)].join(',');
     };
-    const middle = colour((measured.canvas.left + measured.canvas.right) / 2, measured.panelRow);
-    const leftEdge = colour(measured.canvas.left + 2, measured.panelRow);
-    const rightEdge = colour(measured.canvas.right - 3, measured.panelRow);
+    const { canvas, frame, zoom } = measured;
+    const middleX = (canvas.left + canvas.right) / 2;
+    const middle = colour(middleX, measured.panelRow);
+    // The frame's gaps to the canvas's edges, in game pixels; inside its line, paper; in the gap, the field.
+    const gaps = {
+      left: (frame.left - canvas.left) / zoom,
+      right: (canvas.right - frame.right) / zoom,
+      foot: (canvas.bottom - frame.bottom) / zoom,
+    };
+    // Two and a half game pixels in, past the frame's one-pixel line however a half rounds.
+    const paper = {
+      left: colour(frame.left + 2.5 * zoom, measured.panelRow),
+      right: colour(frame.right - 2.5 * zoom, measured.panelRow),
+      foot: colour(middleX, frame.bottom - 2.5 * zoom),
+    };
+    const round = {
+      left: colour((canvas.left + frame.left) / 2, measured.panelRow),
+      right: colour((canvas.right + frame.right) / 2, measured.panelRow),
+      foot: colour(middleX, (canvas.bottom + frame.bottom) / 2),
+    };
     const report = {
       window: name,
       lead,
       spriteBottom: Math.round(measured.spriteBottom),
       panelTop: Math.round(measured.panelTop),
-      panel: { left: leftEdge, middle, right: rightEdge },
+      panel: { middle, gaps, paper, round },
     };
     console.log(JSON.stringify(report));
     const under = (measured.spriteBottom - measured.panelTop) / measured.zoom;
@@ -160,8 +189,16 @@ try {
     } else if (under > TUCK) {
       faults.push(`${name}: ${lead}'s back picture ends ${Math.round(under)} game pixels under the panel, sunk into it`);
     }
-    if (leftEdge !== middle || rightEdge !== middle) {
-      faults.push(`${name}: the panel stops short of the screen's edge (${leftEdge} | ${middle} | ${rightEdge})`);
+    for (const side of ['left', 'right', 'foot']) {
+      if (gaps[side] < 2 || gaps[side] > 8) {
+        faults.push(`${name}: the panel's frame stands ${gaps[side]} game pixels from the screen's ${side}, not a few`);
+      }
+      if (paper[side] !== middle) {
+        faults.push(`${name}: the panel's paper stops short of its frame on the ${side} (${paper[side]}, not ${middle})`);
+      }
+      if (round[side] === middle || round[side] === DARK_UNDER_FIELD) {
+        faults.push(`${name}: what shows ${side} of the panel's frame is ${round[side] === middle ? 'paper' : 'the dark under the field'}, not the field`);
+      }
     }
     // The bar under a fight shows no key tiles, none of which answers there:
     // it was a row of dead grey ones (the cynic's row 24).
@@ -179,5 +216,5 @@ if (faults.length > 0) {
   console.log(faults.join('\n'));
   if (!before) process.exitCode = 1;
 } else {
-  console.log("every window: the player's cut stands on the edge of a panel that spans the screen");
+  console.log("every window: the player's cut stands on the edge of a panel framed a few pixels in from the screen, the field round it");
 }

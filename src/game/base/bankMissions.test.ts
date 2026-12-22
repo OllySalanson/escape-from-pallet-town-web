@@ -4,7 +4,7 @@ import { ERRANDS, errandDistrict, harbourGiver, withErrandCompleted } from '../h
 import { frontDoorFor } from '../run/runGeneration';
 import { districtsForMap } from '../world/districts';
 import { BASE_SPAWN, getBaseMap, getBaseMapWithEveryPlace } from './baseMap';
-import { BANK_MISSIONS, keeperAtTheShore, missionToFollow, missionWantedBy, missionsDue, withMissionPiecesEarned, withMissionsGiven } from './bankMissions';
+import { BANK_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionToFollow, missionWantedBy, missionsDue, withMissionPiecesEarned, withMissionsGiven } from './bankMissions';
 import { BASE_DOORS } from './doors';
 import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBankIndexAt, isUnderCloud } from './harbourCloud';
 import { DAY_CARE_KEEPER } from './dayCarePen';
@@ -162,5 +162,53 @@ describe('the mission a raid can be out for', () => {
     const third = { cloudEarned: 3, errands };
     expect(missionToFollow(third, laid(third).filter((errand) => errand.id !== BANK_MISSIONS[2].errand.id))).toBeUndefined();
     expect(missionToFollow({}, [])).toBeUndefined();
+  });
+});
+
+describe('the way mark before a keeper at the shore', () => {
+  it.each(BANK_MISSIONS.map((mission, index) => [mission.bank, mission, index] as const))(
+    'stands for %s on open ground beside them, off their cloud, facing them, and walked to from the spawn',
+    (_bank, mission, index) => {
+      for (const map of [getBaseMap(), getBaseMapWithEveryPlace()]) {
+        const { shore } = mission;
+        const doorway = (tile: GridPosition): boolean => BASE_DOORS.some((door) => door.tiles.some((each) => each.x === tile.x && each.y === tile.y));
+        const open = (tile: GridPosition): boolean =>
+          tile.x >= 0 && tile.y >= 0 && tile.y < map.height && tile.x < map.width && !map.collision[tile.y][tile.x] && !isUnderCloud(tile, index) && !doorway(tile);
+        const before = beforeTheKeeper(mission, open);
+        expect(before, `${mission.bank}: nowhere to stand`).not.toBeNull();
+        expect(open(before!.tile)).toBe(true);
+        expect(ahead(before!.tile, before!.face)).toEqual(shore);
+        // Reached on foot, round the keeper standing there.
+        const key = (tile: GridPosition): string => `${tile.x},${tile.y}`;
+        const seen = new Set([key(BASE_SPAWN)]);
+        const queue: GridPosition[] = [BASE_SPAWN];
+        for (let at = 0; at < queue.length; at += 1) {
+          for (const [dx, dy] of STEPS) {
+            const next = { x: queue[at].x + dx, y: queue[at].y + dy };
+            if (open(next) && !(next.x === shore.x && next.y === shore.y) && !seen.has(key(next))) {
+              seen.add(key(next));
+              queue.push(next);
+            }
+          }
+        }
+        expect(seen.has(key(before!.tile)), `${mission.bank}: not walked to`).toBe(true);
+      }
+    },
+  );
+
+  it('prefers their back, away from the cloud they look over, then their sides', () => {
+    const mission = { shore: { x: 5, y: 5 }, facing: 'down' as const };
+    expect(beforeTheKeeper(mission, () => true)).toEqual({ tile: { x: 5, y: 4 }, face: 'down' });
+    expect(beforeTheKeeper(mission, (tile) => tile.y !== 4)).toEqual({ tile: { x: 4, y: 5 }, face: 'right' });
+    expect(beforeTheKeeper(mission, (tile) => tile.x === 6)).toEqual({ tile: { x: 6, y: 5 }, face: 'left' });
+    expect(beforeTheKeeper(mission, () => false)).toBeNull();
+  });
+
+  it('is there while the keeper has a word: a mission not yet told, or its thing home', () => {
+    expect(keeperHasAWord(false, false)).toBe(true);
+    expect(keeperHasAWord(false, true)).toBe(true);
+    expect(keeperHasAWord(true, true)).toBe(true);
+    // Told, and the thing still out in the vale: the way on is a raid.
+    expect(keeperHasAWord(true, false)).toBe(false);
   });
 });
