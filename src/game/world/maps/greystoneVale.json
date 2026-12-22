@@ -18533,7 +18533,7 @@
    "x": 89,
    "y": 132,
    "species": "tauros",
-   "level": 6,
+   "level": 4,
    "beat": {
     "everyMs": 2800,
     "roam": [
@@ -18605,7 +18605,7 @@
    "x": 102,
    "y": 124,
    "species": "tauros",
-   "level": 7
+   "level": 4
   },
   {
    "x": 86,
@@ -19377,7 +19377,7 @@
    "x": 183,
    "y": 170,
    "species": "beedrill",
-   "level": 12
+   "level": 10
   },
   {
    "x": 161,
