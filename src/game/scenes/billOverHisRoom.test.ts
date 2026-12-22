@@ -14,7 +14,10 @@ vi.mock('phaser', () => ({
   },
 }));
 vi.mock('../audio/AudioManager', () => ({ audioManager: { play: vi.fn() } }));
+const shop = vi.hoisted(() => ({ open: true }));
+vi.mock('../base/billGoods', async (load) => ({ ...(await load<typeof BillGoods>()), billIsOpen: () => shop.open }));
 
+import type * as BillGoods from '../base/billGoods';
 import { inTheBag } from '../base/boughtIntoBag';
 import { roomNamed } from '../base/rooms';
 import { moneyHeld } from '../hub/trader';
@@ -75,7 +78,7 @@ function inHisRoom(stock: Readonly<Record<string, number>>) {
     favourOwedIn: () => favour,
   });
   (scene.openBillsShop as () => void).call(scene);
-  return { ...launched[0], pause, goTo, favour, openHub, saveManager, closes: () => resumed.splice(0).forEach((then) => then()) };
+  return { ...launched[0], scene, launched, pause, goTo, favour, openHub, saveManager, closes: () => resumed.splice(0).forEach((then) => then()) };
 }
 const POTION = { itemId: 'potion', quantity: 1 };
 
@@ -104,6 +107,22 @@ describe("BILL'S shop, over his room", () => {
     const before = JSON.stringify(saveManager.load()!.stash.listItems());
     expect(data.deal({ kind: 'berth' }, undefined).ok).toBe(false);
     expect(JSON.stringify(saveManager.load()!.stash.listItems())).toBe(before);
+  });
+
+  it('can be shut without a word: his list opens nothing, and he asks nobody to see it', () => {
+    shop.open = false;
+    try {
+      const { scene, launched, pause } = inHisRoom({ [CURRENCY_ITEM_ID]: 500 });
+      expect(launched).toEqual([]);
+      expect(pause).not.toHaveBeenCalled();
+      const [askInBox, sayFavourIfAny] = [vi.fn(), vi.fn()];
+      Object.assign(scene, { askInBox, sayFavourIfAny, hearRumour: () => undefined });
+      (scene.billOffersHisList as (room: unknown, about: unknown) => void).call(scene, roomNamed('bills-cottage'), []);
+      expect(askInBox).not.toHaveBeenCalled();
+      expect(sayFavourIfAny).toHaveBeenCalledOnce();
+    } finally {
+      shop.open = true;
+    }
   });
 
   it('put away after a purchase, or nothing, lets him say what he has to, and the room stands as it was', () => {

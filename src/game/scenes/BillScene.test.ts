@@ -12,8 +12,8 @@ vi.mock('phaser', () => ({
     Math: {},
   },
 }));
-const play = vi.fn();
-vi.mock('../audio/AudioManager', () => ({ audioManager: { play: (sound: string) => play(sound) } }));
+const play = vi.fn<(sound: string) => void>();
+vi.mock('../audio/AudioManager', () => ({ audioManager: { play: (sound: string): void => play(sound) } }));
 
 import type { TraderCounter } from '../hub/trader';
 import { CURRENCY_ITEM_ID } from '../items';
@@ -43,14 +43,18 @@ function shopWith(stock: Readonly<Record<string, number>>, more: Partial<BillSce
     berthPaid: false,
   });
   const struck: string[] = [];
-  const deal = vi.fn<BillSceneData['deal']>((good, gives) => {
+  const strikes: BillSceneData['deal'] = (good, gives) => {
     if (good.kind === 'stock') {
       stash.removeItem(CURRENCY_ITEM_ID, 120);
     } else if (good.kind === 'barter') {
       struck.push(good.barterId);
     }
-    return { ok: true, message: '', ...(gives ? { inBag: deal.mock.calls.length } : {}) };
-  });
+    if (gives) {
+      stash.addItem(gives.itemId, gives.quantity);
+    }
+    return { ok: true, message: '', ...(gives ? { inBag: stash.itemCount(gives.itemId) } : {}) };
+  };
+  const deal = vi.fn<BillSceneData['deal']>(more.deal ?? strikes);
   const scene = Object.create(BillScene.prototype) as BillInternals;
   const root = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
   const later: (() => void)[] = [];
@@ -60,12 +64,12 @@ function shopWith(stock: Readonly<Record<string, number>>, more: Partial<BillSce
     time: { now: 10_000, delayedCall: (_ms: number, run: () => void) => later.push(run) },
     scene: { stop: vi.fn(), resume: vi.fn(), isPaused: () => true },
   });
-  scene.init({ pausedBase: true, counter, deal, ...more });
+  scene.init({ pausedBase: true, counter, ...more, deal });
   Object.assign(scene as unknown as Record<string, unknown>, {
     overlay: { root, redraw: (html: string) => void (root.innerHTML = html), refocus: vi.fn(), moveCursor: () => false },
   });
   scene.render();
-  return { scene, stash, deal: (more.deal as typeof deal | undefined) ?? deal };
+  return { scene, stash, deal };
 }
 const press = (scene: BillInternals, key: string, after = 0, repeat = false): void => {
   scene.time.now += after;
@@ -125,12 +129,12 @@ describe("BILL'S shop", () => {
   });
 
   it('says why where the deal is off, and that it is in THE CHEST where the bag had no room', () => {
-    const off = shopWith({ [CURRENCY_ITEM_ID]: 500 }, { deal: vi.fn(() => ({ ok: false, message: "It wouldn't save." })) });
+    const off = shopWith({ [CURRENCY_ITEM_ID]: 500 }, { deal: () => ({ ok: false, message: "It wouldn't save." }) });
     press(off.scene, 'Enter');
     press(off.scene, 'Enter', LATER);
     expect([off.scene.said, off.scene.heldOut]).toEqual(["It wouldn't save.", false]);
 
-    const full = shopWith({ [CURRENCY_ITEM_ID]: 500 }, { deal: vi.fn(() => ({ ok: true, message: '', inBag: null })) });
+    const full = shopWith({ [CURRENCY_ITEM_ID]: 500 }, { deal: () => ({ ok: true, message: '', inBag: null }) });
     press(full.scene, 'Enter');
     press(full.scene, 'Enter', LATER);
     expect(full.scene.said).toBe('No room in your bag. It is in THE CHEST.');

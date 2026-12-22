@@ -265,7 +265,7 @@ describe('the pixel-ui stylesheet', () => {
         ...[...source.matchAll(/pixelWindow\([\s\S]*?className: ['`]([^'`$]*)/g)].flatMap((match) => match[1].split(/\s+/)),
       ].filter((name) => /^[\w-]+$/.test(name) && name !== 'px-window')),
     );
-    expect([...windowClasses]).toEqual(expect.arrayContaining(['objectives-panel']));
+    expect([...windowClasses]).toEqual(expect.arrayContaining(['move-chooser-known', 'extraction-ledger']));
     const dead = [...pixelUiRules.matchAll(/([^{}]+)\{([^}]*)\}/g)].flatMap(([, selectors, body]) => {
       if (!/(?:^|[\s;])padding(?:-top|-right|-bottom|-left)?\s*:/.test(body)) return [];
       return selectors.split(',').map((one) => one.trim()).filter((one) => {

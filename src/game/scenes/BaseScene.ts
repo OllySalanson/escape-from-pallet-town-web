@@ -510,7 +510,7 @@ import {
   type BillGood,
 } from '../hub/billTalk';
 import { roomPosterPicture } from '../base/roomPosters';
-import { goodsOnShelves } from '../base/billGoods';
+import { billIsOpen, goodsOnShelves } from '../base/billGoods';
 import type { GoodShown } from '../base/billShown';
 import { inTheBag, packWhatWasBought } from '../base/boughtIntoBag';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
@@ -14469,7 +14469,7 @@ export class BaseScene extends Phaser.Scene {
    * was.
    */
   private openBillsShop(): void {
-    if (this.leaving) {
+    if (this.leaving || !billIsOpen(traderCounterFor(this.freshGame()))) {
       return;
     }
     const room = this.place.room?.room;
@@ -14523,10 +14523,13 @@ export class BaseScene extends Phaser.Scene {
    * Everything on it is on his shelves too, a walk away. He cannot keep quiet
    * about anything old, once (`world/rumours.ts`) - but as the player turns to
    * go, never in the middle of his welcome, where it sat between the shop and
-   * its prices (the harbour critic tour, 26 Nov 2026).
+   * its prices (the harbour critic tour, 26 Nov 2026). With his shop shut
+   * (`billIsOpen`) there is nothing to ask.
    */
   private billOffersHisList(room: BaseRoom, about: readonly GridPosition[]): void {
-    this.askInBox(SEE_THE_LIST_QUESTION, (yes) => {
+    const seeIt = (answer: (yes: boolean) => void): void =>
+      billIsOpen(traderCounterFor(this.freshGame())) ? this.askInBox(SEE_THE_LIST_QUESTION, answer) : answer(false);
+    seeIt((yes) => {
       if (yes) {
         this.oweFavour(room, 'trader');
         this.openBillsShop();

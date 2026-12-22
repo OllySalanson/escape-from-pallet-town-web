@@ -75,38 +75,43 @@ const ROW = { deep: 33, tag: 13 } as const;
 /** The counter's edge, what a trade takes lying against it, and air. */
 const BEFORE_IT = 28;
 const MOST_APART = 40;
+/** The air between one of his goods and the next. */
+const BETWEEN = 2;
 
 function fitted(ask: BillCounterAsk, unit: number): BillCounter | null {
   const width = Math.floor(ask.width / unit / 2) * 2;
   const height = Math.floor(ask.height / unit);
   const tip = ask.touch ? Math.ceil(FINGERTIP / unit - 0.01) : 20;
   const stackedFoot = ask.touch && width < 260;
-  const over = ask.touch ? Math.max(tip, 22) + 6 : SIGN_FOOT + 3;
+  // Only the sign is over him: the X and the money are clear of his machine wherever there is the width.
+  const over = ask.touch && width < 320 ? Math.max(tip, 22) + 6 : SIGN_FOOT + 3;
   const said = stackedFoot ? SAID.over + tip + 3 : Math.max(SAID.beside, ask.touch ? tip : 0);
   const foot: Box = { x: EDGE, y: height - said - 3, width: width - EDGE * 2, height: said };
   const middle = width / 2;
 
   // As many either side of the bag, the first of them in the middle of each side and then outwards.
   const wing = middle - BAG_SIZE.width / 2 - EDGE - 4;
-  const least = Math.max(GOOD + 6, tip);
+  const least = Math.max(GOOD + 6, tip + BETWEEN);
   const inARow = Math.min(4, Math.floor(wing / least));
   if (inARow < 1) {
     return null;
   }
   const rows = Math.max(1, Math.ceil(ask.goods / (inARow * 2)));
-  const deep = Math.max(ROW.deep, tip);
   const across = Math.max(1, Math.ceil(ask.goods / rows / 2));
-  const apart = Math.min(MOST_APART, Math.floor(wing / across));
+  const apart = Math.min(Math.max(MOST_APART, least), Math.floor(wing / across));
 
-  const standing = Math.max(HIDDEN_FROM - OVER_THE_BAG + BAG_SIZE.height + 34, rows * deep + 8);
+  const row = Math.max(ROW.deep, tip + 1);
+  const standing = Math.max(HIDDEN_FROM - OVER_THE_BAG + BAG_SIZE.height + 34, rows * row + 8);
   const needed = over + ABOVE_HIM + HIDDEN_FROM + standing + BEFORE_IT;
   const slack = foot.y - 4 - needed;
   if (slack < 0) {
     return null;
   }
-  const him = over + ABOVE_HIM + Math.min(26, Math.round(slack * 0.35));
+  // An upright phone has far more wall and floor than there is anything to put on: he is brought down to the thumb, and his goods spread.
+  const him = over + ABOVE_HIM + Math.min(stackedFoot ? 60 : 26, Math.round(slack * 0.38));
   const back = him + HIDDEN_FROM;
-  const deeper = Math.min(18, Math.round(slack * 0.25));
+  const deeper = Math.min(stackedFoot ? 28 : 18, Math.round(slack * 0.25));
+  const deep = row + Math.min(7, Math.floor(deeper / 2 / rows));
   const front = back + standing + deeper;
   const bag: Box = { ...BAG_SIZE, x: middle - BAG_SIZE.width / 2, y: him + OVER_THE_BAG - 6 };
   const first = back + 3 + Math.round((front - back - 5 - rows * deep) / 2);
@@ -118,7 +123,7 @@ function fitted(ask: BillCounterAsk, unit: number): BillCounter | null {
     // From the bag outwards on either side, and read from left to right.
     const centre = at < left ? middle - BAG_SIZE.width / 2 - 4 - (left - at - 0.5) * apart : middle + BAG_SIZE.width / 2 + 4 + (at - left + 0.5) * apart;
     const y = first + row * deep;
-    return { x: Math.round(centre - apart / 2) + 1, y, width: apart - 2, height: deep - 1, stands: y + deep - ROW.tag - 3 };
+    return { x: Math.round(centre - apart / 2) + 1, y, width: apart - BETWEEN, height: deep - 1, stands: y + deep - ROW.tag - 4 };
   });
   return { unit, width, height, middle, rail: RAIL, him, back, front, bag, lip: bag.y + 9, places, parts: front + 9, foot, stackedFoot };
 }

@@ -93,6 +93,16 @@ export function goodsOnShow(counter: TraderCounter): readonly BillGood[] {
   return [...money, ...trades].slice(0, ON_SHOW_AT_MOST);
 }
 
+/**
+ * Whether his shop is open at all. With nothing out it is shut and nobody says
+ * so: his shelves are bare, his list is off the wall, and he greets and asks
+ * nothing. So whatever is to shut it for a while has `goodsOnShow` give
+ * nothing, and there is no other place to tell.
+ */
+export function billIsOpen(counter: TraderCounter): boolean {
+  return goodsOnShow(counter).length > 0;
+}
+
 /** Whether two goods are the same thing on his counter. */
 export function sameGood(a: BillGood, b: BillGood): boolean {
   if (a.kind === 'stock' && b.kind === 'stock') {

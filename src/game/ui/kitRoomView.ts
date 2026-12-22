@@ -120,5 +120,5 @@ export function kitFoot(name: string, does: string, presses: readonly KitPress[]
 /** The little house: whatever happens, it comes home (RESCUE), or it never leaves. */
 export const kitHouse = (label: string): string => `<span class="kit-house" role="img" aria-label="${escapeAttribute(label)}"></span>`;
 
-/** Something to be said in the foot's second line, in place of how it is. */
-export const kitSaid = (said: string): string => `<span class="px-status-line" role="status">${escapeAttribute(said)}</span>`;
+/** Something to be said in the foot's second line, in place of how it is: a no unless it is `good`. */
+export const kitSaid = (said: string, good = false): string => `<span class="px-status-line${good ? ' is-good' : ''}" role="status">${escapeAttribute(said)}</span>`;

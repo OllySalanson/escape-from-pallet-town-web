@@ -60,11 +60,11 @@ export function partsForIt({ parts }: GoodShown): string {
 }
 
 /** Along the foot: its name, what it does or what has just come of it, and the press for it. */
-export function billFoot(good: GoodShown, { heldOut, said, touch }: { readonly heldOut: boolean; readonly said?: string; readonly touch: boolean }): string {
+export function billFoot(good: GoodShown, { heldOut, said, pleased = false, touch }: { readonly heldOut: boolean; readonly said?: string; readonly pleased?: boolean; readonly touch: boolean }): string {
   const { word, does } = goodPress(good, heldOut);
   return kitFoot(
     good.name,
-    said === undefined ? escapeAttribute(good.does) : kitSaid(said),
+    said === undefined ? escapeAttribute(good.does) : kitSaid(said, pleased),
     [
       { deed: 'act', key: 'ENTER', word, off: does === null, ...(does === null && good.share > 0 ? { filled: good.share } : {}) },
       ...(heldOut ? [{ deed: 'back', key: 'ESC', word: 'Back', quiet: true }] : []),

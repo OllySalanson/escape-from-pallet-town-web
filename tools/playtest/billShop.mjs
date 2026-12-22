@@ -133,6 +133,8 @@ async function play(stage, size) {
     else await key('Enter');
     await frames(1);
   };
+  /** Whatever is on its way from his head to over the bag has got there. */
+  const still = () => page.evaluate(`Promise.all((document.querySelector('.bill-menu')?.getAnimations({ subtree: true }) ?? []).map((each) => each.finished.catch(() => null))).then(() => true)`);
   const back = async () => {
     if (phone) await press(...middle((await seen()).quiet));
     else await key('Escape');
@@ -212,6 +214,7 @@ async function play(stage, size) {
     await turnTo('potion');
     await shot('5-potion');
     await act();
+    await still();
     const asked = await seen();
     await shot('6-held-out');
     check(asked.out && asked.word === 'Pay ₽120', `BUY has him hold it out, and the press is now "${asked.word}"`);
@@ -225,6 +228,7 @@ async function play(stage, size) {
     await wait(LET_GO_MS);
     await act();
     await wait(600);
+    await still();
     const paid = await stored();
     check(paid.items.money === start.items.money - 120 && paid.items.potion === start.items.potion + 1, `PAY buys one (₽${start.items.money} to ₽${paid.items.money}, ${paid.items.potion} of them)`);
     const after = await seen();
@@ -242,6 +246,7 @@ async function play(stage, size) {
     const was = JSON.stringify(await stored());
     await turnTo(deal.id);
     await act();
+    await still();
     const asked = await seen();
     check(asked.out && asked.word === 'Hand over', `a trade is asked twice too ("${asked.word}")`);
     await same(was, 'a trade asked');

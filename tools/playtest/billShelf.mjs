@@ -137,7 +137,7 @@ try {
   const start = await purse();
   await press('Space');
   await until(`${GAME}.scene.getScene('base').dialogBox.visible`, 'Bill on the Potion');
-  const lastLine = `(() => { const d = ${GAME}.scene.getScene('base').dialogBox; return d.visible && d.isCurrentMessageComplete && /more for you till you raid/.test(d.textObject.text); })()`;
+  const lastLine = `(() => { const d = ${GAME}.scene.getScene('base').dialogBox; return d.visible && d.isCurrentMessageComplete && /₽\\d+ each/.test(d.textObject.text); })()`;
   for (let guard = 0; guard < 8 && !(await page.evaluate(lastLine)); guard += 1) {
     if (await page.evaluate(`${GAME}.scene.getScene('base').dialogBox.isCurrentMessageComplete`)) await press('Space');
     else await wait(200);

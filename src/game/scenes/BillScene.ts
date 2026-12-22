@@ -64,6 +64,8 @@ export class BillScene extends Phaser.Scene implements ProvidesFeedbackContext {
   private heldOutAt: number | undefined;
   /** What has just come of a deal, until the cursor goes on. */
   private said: string | undefined;
+  /** It is that they have it, and not that they cannot. */
+  private pleased = false;
   /** Counts what goes up into his hands, so only the last of them arrives there. */
   private lifts = 0;
 
@@ -230,7 +232,7 @@ export class BillScene extends Phaser.Scene implements ProvidesFeedbackContext {
       mark.style.cssText = boxAt(place);
     }
     parts.innerHTML = partsForIt(good);
-    foot.innerHTML = billFoot(good, { heldOut: this.heldOut, said: this.said, touch: touchPlay() });
+    foot.innerHTML = billFoot(good, { heldOut: this.heldOut, said: this.said, pleased: this.pleased, touch: touchPlay() });
   }
 
   /** The thing in his hands, there already. */
@@ -306,6 +308,7 @@ export class BillScene extends Phaser.Scene implements ProvidesFeedbackContext {
     audioManager.play('denied');
     this.heldOutAt = undefined;
     this.said = message;
+    this.pleased = false;
     this.showChosen();
     const root = this.overlay?.root;
     [...(root?.querySelectorAll<HTMLElement>('.works-floor .part-tag.is-short, .is-lifted .price-tag.is-off') ?? []), root?.querySelector<HTMLElement>('.bill-him')].forEach((each) => playRefusal(each));
@@ -324,6 +327,7 @@ export class BillScene extends Phaser.Scene implements ProvidesFeedbackContext {
     audioManager.play('coinPlink');
     this.countTheMoney(before.money);
     this.said = struck.inBag === null ? BAG_FULL : struck.inBag === undefined ? undefined : `${struck.inBag} in your bag.`;
+    this.pleased = true;
     // He goes for another while there is one, and what it costs.
     const again = this.good !== undefined && this.good.share >= 1;
     this.heldOutAt = again ? this.time.now : undefined;

@@ -68,6 +68,8 @@ describe('along the foot', () => {
 
   it('says what came of the last deal in place of what it does', () => {
     expect(words(billFoot(POTION, { heldOut: true, said: '3 in your bag.', touch: true }))).toContain('POTION 3 in your bag.');
+    expect(billFoot(POTION, { heldOut: true, said: '3 in your bag.', pleased: true, touch: true })).toContain('px-status-line is-good');
+    expect(billFoot(POTION, { heldOut: false, said: 'No.', touch: true })).not.toContain('is-good');
   });
 });
 

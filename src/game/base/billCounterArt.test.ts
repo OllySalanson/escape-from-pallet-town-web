@@ -35,7 +35,7 @@ describe("where everything stands on BILL'S counter", () => {
         expect(place.stands - GOOD).toBeGreaterThanOrEqual(place.y - 1);
         expect(meet(place, room.bag), `${index} of ${goods} in the bag`).toBe(false);
         if (ask.touch) {
-          expect(Math.min(place.width + 2, place.height + 1) * room.unit).toBeGreaterThanOrEqual(FINGERTIP - 0.6);
+          expect(Math.min(place.width, place.height) * room.unit).toBeGreaterThanOrEqual(FINGERTIP - 0.6);
         }
         expect(room.places.slice(index + 1).some((other) => meet(place, other))).toBe(false);
       });
