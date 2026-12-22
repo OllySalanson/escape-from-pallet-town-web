@@ -34,6 +34,10 @@ describe('HELP', () => {
 });
 
 describe('SETTINGS', () => {
+  it('may stand two abreast, where a small phone has no room for them in one column (22 Dec 2026)', () => {
+    expect(settingsBody({ soundOn: true, fullScreen: false, fullScreenOffered: true, mapTooltips: true })).toMatch(/<div class="px-list" data-columns="\d+" data-columns-max="2">/);
+  });
+
   it('says what each setting is set to now', () => {
     expect(settingsBody({ soundOn: true, fullScreen: false, fullScreenOffered: true, mapTooltips: true })).toMatch(/Sound<\/span><span class="cs-switch is-on">ON/);
     expect(settingsBody({ soundOn: false, fullScreen: false, fullScreenOffered: true, mapTooltips: true })).toMatch(/cs-switch is-off">OFF/);

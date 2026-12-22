@@ -68,6 +68,9 @@ function level(now: number, most: number): string {
   return `<span class="cs-level" role="img" aria-label="${now} of ${most}">${blocks}</span>`;
 }
 
+/** The narrowest a setting may be, in game pixels: MAP TOOLTIPS and its switch. Two stand abreast where the board is given the room. */
+const SETTING_WIDTH = 130;
+
 /**
  * SETTINGS: what can be changed, each a row that says what it is set to now.
  * Every row has a column for its keys, blank where it has none, so the names
@@ -105,7 +108,7 @@ export function settingsBody(state: SettingsState): string {
     // HELP, a button of its own beside this one, and is not repeated here.
     row('data-feedback', 'F', 'Feedback', 'OPEN', true, 'Write to the lab, with a picture of this moment.'),
   ];
-  return `<main class="px-body cs-settings">${pixelWindow(`<div class="px-list">${rows.join('')}</div>`)}</main>`;
+  return `<main class="px-body cs-settings">${pixelWindow(`<div class="px-list" data-columns="${SETTING_WIDTH}" data-columns-max="2">${rows.join('')}</div>`)}</main>`;
 }
 
 /**

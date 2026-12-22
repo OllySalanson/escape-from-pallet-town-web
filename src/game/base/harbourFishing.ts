@@ -90,7 +90,7 @@ export function harbourBite(tile: GridPosition, rng: () => number = Math.random)
 
 /** What is said once a bite is reeled in: what it was, that it went back, and whether the angler's book is the richer for it. */
 export function reeledInLines(bite: HarbourBite, newKind: boolean, kindsCaught: number): readonly string[] {
-  const lines = [`You reeled in a Lv. ${bite.level} ${bite.name}! It slips back into the harbour.`];
+  const lines = [`You reeled in a Lv ${bite.level} ${bite.name}! It slips back into the harbour.`];
   if (newKind) {
     lines.push(
       kindsCaught >= HARBOUR_KINDS.length
