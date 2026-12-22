@@ -36,6 +36,8 @@ export interface PlayOptions {
    * as loud as it is written.
    */
   readonly loudness?: number;
+  /** How high, as a share of what is written: for a sound made again and again that is never twice the same, a foot (`feel/ownFeet.ts`). */
+  readonly pitch?: number;
   /** A blow on the player's own Pokemon: the same sound, felt harder in the hand (`feel/rumble.ts`). */
   readonly taken?: boolean;
 }
@@ -537,7 +539,7 @@ export class AudioManager {
     };
     this.voices.add(voice);
     for (const tone of effect.tones) {
-      this.scheduleEffectTone(context, voice, tone, startsAt);
+      this.scheduleEffectTone(context, voice, tone, startsAt, options.pitch);
     }
 
     if (ducks) {
@@ -667,13 +669,13 @@ export class AudioManager {
   /**
    * The channel rule. A channel says one thing at a time - except the cry
    * channel, whose cries queue instead (see `playCry`) - anything that is not
-   * `ui` cuts `ui`, and a fanfare cuts everything.
+   * `ui` cuts `ui`, but for a foot, and a fanfare cuts everything.
    */
   private cutVoicesFor(channel: SoundChannel, now: number): void {
     for (const voice of [...this.voices]) {
       if (
         (voice.channel === channel && channel !== 'cry') ||
-        (voice.channel === 'ui' && channel !== 'ui') ||
+        (voice.channel === 'ui' && channel !== 'ui' && channel !== 'feet') ||
         channel === 'fanfare'
       ) {
         this.cutVoice(voice, now);
@@ -793,6 +795,7 @@ export class AudioManager {
     voice: Voice,
     tone: SoundTone,
     effectStart: number,
+    pitch = 1,
   ): void {
     const startTime = effectStart + (tone.delay ?? 0);
     const endTime = startTime + tone.duration;
@@ -815,18 +818,18 @@ export class AudioManager {
       noise.loop = true;
       const filter = context.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(tone.frequency, startTime);
+      filter.frequency.setValueAtTime(tone.frequency * pitch, startTime);
       if (tone.slideTo !== undefined) {
-        filter.frequency.exponentialRampToValueAtTime(tone.slideTo, endTime);
+        filter.frequency.exponentialRampToValueAtTime(tone.slideTo * pitch, endTime);
       }
       noise.connect(filter).connect(envelope);
       source = noise;
     } else {
       const oscillator = context.createOscillator();
       oscillator.type = tone.wave;
-      oscillator.frequency.setValueAtTime(tone.frequency, startTime);
+      oscillator.frequency.setValueAtTime(tone.frequency * pitch, startTime);
       if (tone.slideTo !== undefined) {
-        oscillator.frequency.exponentialRampToValueAtTime(tone.slideTo, endTime);
+        oscillator.frequency.exponentialRampToValueAtTime(tone.slideTo * pitch, endTime);
       }
       oscillator.connect(envelope);
       source = oscillator;
