@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FIRST_CONTRACT_ID, isFirstJob } from '../objectives/contracts';
+import { Pokemon } from '../pokemon/Pokemon';
+import { getSpeciesById } from '../pokemon/species';
 import { frontDoorFor, generateRunPlan } from '../run/runGeneration';
 import { MAP_FILE_TRAINER_TEAMS, trainerTemplate, type MapFileTrainerTeam } from './mapFile';
 import { trainersOn } from './mapTrainers';
@@ -74,6 +76,32 @@ describe("a newcomer's first job", () => {
       expect(Math.min(...rates), `${team}: ${rates.join(', ')}`).toBeGreaterThanOrEqual(0.7);
       // Never a fight so soft it teaches nothing: something still answers back.
       expect(soft.party.length).toBeGreaterThan(0);
+    },
+  );
+});
+
+/**
+ * Foes get smarter, never harder (Olly, 22 Dec 2026). The other measures give
+ * the player its best move, and a BULBASAUR's is LEECH SEED: they said HIKER
+ * PELL was won 99 times in 100 while a newcomer, who throws TACKLE, went from
+ * 51 to 7 the day his GEODUDE stopped wasting turns. So the full teams of every
+ * later raid are also played by somebody who only ever throws the first move.
+ */
+describe('a road met by somebody who only throws the first move', () => {
+  const newcomer = (starter: string) => ({
+    name: starter,
+    build: () => {
+      const partner = new Pokemon(getSpeciesById(starter)!, 8);
+      partner.restoreMoveset([partner.moves[0].base.name], []);
+      return [partner];
+    },
+  });
+
+  it.each(Object.keys(MAP_FILE_TRAINER_TEAMS) as MapFileTrainerTeam[])(
+    "is won at least half the time against the '%s' team, whoever the starter is",
+    (team) => {
+      const rates = STARTERS.map((starter) => trainerWinRate(newcomer(starter), trainerTemplate(team).trainer, 200, 0x51ede, null, 3));
+      expect(Math.min(...rates), `${team}: ${rates.join(', ')}`).toBeGreaterThanOrEqual(0.5);
     },
   );
 });

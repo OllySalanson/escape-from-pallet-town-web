@@ -40,18 +40,33 @@ plants LEECH SEED when that is worth a turn, and drinks its Potions.
 The wild 4% is Pokémon that know nothing else: a MACHOP with only LEER, an EKANS
 with only LEER.
 
-## What got harder
+## Smarter, never harder
 
-A foe that never wastes a turn is a better foe, and in a few fights that shows.
+A foe that never wastes a turn is a better foe. The table above hides that,
+because its player plants LEECH SEED, and a newcomer throws TACKLE. HIKER PELL's
+GEODUDE used to spend turn after turn curling up when it could curl no tighter;
+once it stopped, a level 8 BULBASAUR with only TACKLE went from beating him 51
+times in 100 to 7.
 
-**HIKER PELL himself, for a BULBASAUR that only ever uses TACKLE.** At level 8 it
-won 40 fights in 100 and now wins 7 (three hundred of each). BREAKER FINN, BREAKER
-DUNN and CAVER RUDGE bring the same DIGLETT and GEODUDE and went the same way. The
-same BULBASAUR using LEECH SEED wins 99 in 100 before and after, one at level 10
-with VINE WHIP wins every time, and so do a level 8 CHARMANDER and SQUIRTLE.
+So levels came down until nobody is worse off. Three hundred fights each, a lone
+level 8 starter that only ever throws its first move, three Potions in the pack
+(BULBASAUR / CHARMANDER / SQUIRTLE):
 
-The rest: throwing powder at somebody already poisoned was half of what some did. A lone level 8 SQUIRTLE beats a PARAS in THE OLD BLOOM one time in
-ten, from two in three, and a GASTLY in THE CHURCHYARD one in five, from two in
-five. Four roadside trainers on maps that are put away went the same way. Their
-levels are left for the balance stage; the tests' floors say what they are now.
+| Team, and who brings it | Before | Same team, smarter foe | Now | What changed |
+|---|---|---|---|---|
+| **HIKER PELL**, FINN, DUNN, RUDGE, DRAY, BRANN | 51 / 71 / 81 | 7 / 23 / 23 | **80 / 72 / 85** | GEODUDE 6 to 4 |
+| SCOUT TAM, OONA, INES, TAM, ASH, RUE | 88 / 88 / 92 | 74 / 86 / 83 | **100 / 99 / 100** | PIDGEY 5 to 4 |
+| ORCHARDIST BEA, CRAKE, PIP, ROWAN | 84 / 90 / 94 | 77 / 94 / 95 | **86 / 92 / 96** | CATERPIE 7 to 6 |
+| DROVER HALE, HUGH, BO | 82 / 94 / 93 | 81 / 92 / 88 | **94 / 94 / 94** | RATTATA 6 to 5 |
+| COLLIER BRAM, OSK | 77 / 100 / 92 | 81 / 100 / 90 | **83 / 100 / 94** | DIGLETT 5 to 4 |
+| NETTER BRYN, FEN, WYN | 100 / 91 / 100 | 100 / 93 / 100 | as it was | |
 
+On a first job, where a lone level 5 starter meets softer teams, CATERPIE, RATTATA
+and DIGLETT each come down one as well, and every starter wins 98 times in 100 or
+more. `firstJobTrainers.test.ts` now plays this newcomer against every team.
+
+LAST
+
+### In the grass
+
+PLACES
