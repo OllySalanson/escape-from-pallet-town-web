@@ -1835,6 +1835,11 @@ export class SaveManager {
     return true;
   }
 
+  /** Whether these first words have been said to this save, recording nothing: for words that count as said only once they have stood long enough to read. */
+  public hasHeardFirstWords(id: FirstWordsId): boolean {
+    return this.load()?.raidProgress.firstWordsHeard?.includes(id) === true;
+  }
+
   /**
    * Whether these first words still have to be said to this save, recording
    * that they now have been (`../hub/firstWords`). Asked as the screen opens, so

@@ -429,8 +429,8 @@ describe('two raids in a row on one WorldScene instance', () => {
     });
 
     it('holds the 0:15 fight for a line still up rather than ending the raid on the clock', () => {
-      // The night raid critic (26 Nov 2026) left Oak's "One minute left!" box
-      // open through 0:15: nobody came, and the raid ended on the timer screen.
+      // The night raid critic (26 Nov 2026) left a box of Oak's open through
+      // 0:15: nobody came, and the raid ended on the timer screen.
       const controls = makeControls();
       const scene = new WorldScene();
       attachSceneStubs(scene, controls);
@@ -1167,7 +1167,7 @@ describe('a guard carried through a battle and back', () => {
   const lastStart = <T>(scene: object, key: string): T =>
     starts(scene).mock.calls.filter(([started]) => started === key).at(-1)![1] as T;
 
-  it('stays when run from, comes on again with only its lunge, and is gone once beaten', () => {
+  it('stays when run from, comes on again with only a stamp and its lunge, and is gone once beaten', () => {
     const world = new WorldScene();
     attachSceneStubs(world, makeControls());
     // The vale has boats at its quays, which ask the texture manager for their frame.
@@ -1212,13 +1212,13 @@ describe('a guard carried through a battle and back', () => {
     expect(internals.pendingWildBattle).toMatchObject({ speciesId: 'gastly', guard: gastly.id });
     expect(internals.cutscene?.player.cutscene.actions.some((action) => action.kind === 'emote')).toBe(true);
 
-    // Run from: it is still there, and the next step within its reach is only the lunge and a line.
+    // Run from: it is still there, and the next step within its reach is only a stamp and the lunge.
     fight('active');
     expect(internals.guardsHere().map((guard) => guard.id)).toContain(gastly.id);
     expect(runSession.pokemonMet ?? []).not.toContain(gastly.id);
     stepInto({ x, y: y + 1 }, { x: x - 1, y: y + 1 });
     expect(internals.pendingWildBattle?.guard).toBe(gastly.id);
-    expect(internals.cutscene?.player.cutscene.actions.map((action) => action.kind)).toEqual(['turn', 'lunge', 'wait', 'say']);
+    expect(internals.cutscene?.player.cutscene.actions.map((action) => action.kind)).toEqual(['turn', 'stamp', 'lunge']);
 
     // Beaten: gone for the raid, and the way back says what it gave up.
     // Hurt, with a Potion in the pack: Oak's field-heal hint is raised as the

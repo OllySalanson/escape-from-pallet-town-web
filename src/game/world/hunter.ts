@@ -464,7 +464,6 @@ export const createHunterTrainer = (
       (member) => new Pokemon(member.species, member.level),
     ),
     defeatText: rival.defeat,
-    getawayText: rival.getaway,
   };
 };
 

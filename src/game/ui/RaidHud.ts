@@ -23,6 +23,7 @@ import {
   jarRowsFilled,
   packJarIcon,
 } from './packJar';
+import { headShake } from './reactions';
 import { topRightCornerReserved } from '../display/cornerReserve';
 import { silhouettesCover, type Silhouette } from './figureSilhouette';
 
@@ -200,8 +201,8 @@ const CROWD_BOB_MS = 140;
 const STANDS_LANDING_MS = 90;
 /** The gap between a find's icon and its name on the chip. */
 const FOUND_ICON_GAP = 2;
-/** How long each way the pack shakes its head at a find it has no room for. */
-const JAR_SHAKE_STEP_MS = 60;
+/** What is knocked off the clock, and the clock's digits as it goes: the clock's own alarm red. */
+const PRICE_INK = 0xb0201c;
 
 /** A point on the screen, in game pixels. */
 export interface ScreenPoint {
@@ -209,8 +210,22 @@ export interface ScreenPoint {
   readonly y: number;
 }
 
+/** Something done to the clock: a thump at a minute left, or time knocked off it. */
+export interface ClockBlow {
+  /** How far the chip stands out past its own edge, in its own pixels (`thumpSwell`). */
+  readonly swell?: number;
+  /** The digits in red, as they run down. */
+  readonly red?: boolean;
+  /** What came off, "-0:40", and how much of its fall it has done, 0 to 1. */
+  readonly price?: { readonly words: string; readonly fallen: number } | null;
+  /** A few words on the clock's left, in its own colours: the one thing a thump cannot say. */
+  readonly words?: string | null;
+}
+
 export interface RaidHudState {
   readonly clock: RaidClockView;
+  /** What is happening to the clock this moment (`ui/reactions.ts`); null when nothing is. */
+  readonly clockBlow?: ClockBlow | null;
   /** Which way the raid is going, under the clock; null when there is nowhere to point. */
   readonly compass: CompassView | null;
   /** BLUE's starter by the clock, once he has said it comes at time's up; null otherwise. */
@@ -308,6 +323,9 @@ export class RaidHud {
   private readonly raceText: Phaser.GameObjects.Text;
   private readonly standsText: Phaser.GameObjects.Text;
   private readonly foundText: Phaser.GameObjects.Text;
+  /** The price falling off the clock, and the words beside it; each made the first time there is one. */
+  private priceText: Phaser.GameObjects.Text | undefined;
+  private clockWordsText: Phaser.GameObjects.Text | undefined;
   /** What the compass is after, beside the dial; made the first time there is one to draw. */
   private compassPicture: Phaser.GameObjects.Image | undefined;
   /** BLUE's starter by the clock; made the first time there is one to show. */
@@ -382,14 +400,19 @@ export class RaidHud {
     // A question is two boxes - its own and its answers' - and a chip is only
     // under it where it is under one of them.
     this.under = under === null ? [] : Array.isArray(under) ? under : [under as Rect];
-    this.behind = state.behind ?? [];
+    // While something is happening to the clock it is the thing to look at, so
+    // for that moment it is solid whoever stands behind it.
+    this.behind = state.clockBlow ? [] : (state.behind ?? []);
     this.people = state.people ?? [];
 
     // Nothing stands in the top-left corner now but what comes and goes: the
     // column there starts at the very top.
     const top: PixelWindowRect = { x: EDGE_MARGIN, y: EDGE_MARGIN - CHIP_GAP, width: 0, height: 0 };
 
-    const clockStyle = CLOCK_STYLES[state.clock.tone];
+    const blow = state.clockBlow ?? null;
+    const plainStyle = CLOCK_STYLES[state.clock.tone];
+    // Red on the calm paper; the alarm boxes are red already, and keep their light type.
+    const clockStyle = blow?.red && !state.clock.pulses ? { ...plainStyle, ink: PRICE_INK } : plainStyle;
     const clockAlpha = state.clock.pulses
       ? 0.72 + (Math.sin(timeMs / 130) + 1) * 0.14
       : 1;
@@ -406,6 +429,8 @@ export class RaidHud {
         const reserved = Math.ceil(topRightCornerReserved() / unit);
         return { x, y: reserved > 0 ? reserved + CHIP_GAP : EDGE_MARGIN };
       },
+      0,
+      blow?.swell ?? 0,
     );
     this.corner.push(onScreen(clock, unit));
 
@@ -414,6 +439,8 @@ export class RaidHud {
     } else {
       this.acePicture?.setVisible(false);
     }
+    this.placeClockWords(instrument, blow?.words ?? null, clock, clockStyle, state.ace ? ACE_GAP + ACE_WIDTH : 0);
+    this.behind = state.behind ?? [];
 
     // The compass stands under the clock, its right edge on the clock's: the
     // corner is the time and the way, read together. It is seated before the
@@ -422,6 +449,7 @@ export class RaidHud {
     if (state.compass) {
       this.placeCompass(instrument, state.compass, clock);
     }
+    this.placePrice(blow?.price ?? null, clock, unit);
 
     // The left column is where the raid says where you are: the weather at
     // the top, and the place's board under the weather. The weather is the one of the two that
@@ -492,6 +520,43 @@ export class RaidHud {
     }
   }
 
+  /**
+   * A few words on the clock's left, past BLUE's starter where it stands
+   * there, in the clock's own box so they read as one thing with it. What they
+   * are beside is what they are about, so nothing in the corner moves for them.
+   */
+  private placeClockWords(layer: Layer, words: string | null, clock: PixelWindowRect, style: ChipStyle, past: number): void {
+    if (words === null) {
+      this.clockWordsText?.setVisible(false);
+      return;
+    }
+    this.clockWordsText ??= this.createText(CLOCK_FONT_SIZE);
+    const rect = this.placeChip(layer, this.clockWordsText, [words], style, 1, (width) => ({ x: clock.x - past - ACE_GAP - width, y: clock.y }));
+    this.corner.push(onScreen(rect, layer.unit));
+  }
+
+  /**
+   * What was knocked off the clock, falling out of it, down past the compass,
+   * and lying a moment on the open ground under the corner, clear of both: come
+   * to rest on the clock's own edge it ran into the digits. In red on a rim of
+   * the clock's paper, so it reads over whatever ground is there.
+   */
+  private placePrice(price: { readonly words: string; readonly fallen: number } | null, clock: PixelWindowRect, unit: number): void {
+    // Under a box drawn over the clock there is no clock for it to have come off.
+    if (price === null || !this.clockText.visible) {
+      this.priceText?.setVisible(false);
+      return;
+    }
+    this.priceText ??= this.createText(CLOCK_FONT_SIZE).setDepth(HUD_DEPTH + 3);
+    const text = this.priceText.setVisible(true).setColor(toCssColor(PRICE_INK)).setText([price.words]);
+    wearHalo(text, WINDOW_PAPER);
+    const from = clock.y + TEXT_PADDING_Y;
+    const rest = Math.max(...this.corner.map((rect) => rect.y + rect.height)) / unit + CHIP_GAP;
+    text
+      .setScale(unit)
+      .setPosition((clock.x + clock.width - TEXT_PADDING_X - Math.ceil(text.width) + 1) * unit, Math.round(from + (rest - from) * price.fallen) * unit);
+  }
+
   private hideFoundPictures(): void {
     this.foundPicture?.setVisible(false);
     this.jarRoom?.setVisible(false);
@@ -531,6 +596,8 @@ export class RaidHud {
     for (const text of [this.clockText, this.placeText, this.weatherText, this.friendText, this.raceText, this.standsText, this.foundText]) {
       text.setVisible(false);
     }
+    this.priceText?.setVisible(false);
+    this.clockWordsText?.setVisible(false);
   }
 
   public destroy(): void {
@@ -544,6 +611,8 @@ export class RaidHud {
     this.raceText.destroy();
     this.standsText.destroy();
     this.foundText.destroy();
+    this.priceText?.destroy();
+    this.clockWordsText?.destroy();
     this.foundPicture?.destroy();
     this.jarRoom?.destroy();
     this.jarFill?.destroy();
@@ -721,7 +790,7 @@ export class RaidHud {
       return;
     }
     this.foundPicture?.setVisible(false);
-    const shake = jar.refused && found.ageMs < JAR_SHAKE_MS ? (Math.floor(found.ageMs / JAR_SHAKE_STEP_MS) % 2 === 0 ? -1 : 1) : 0;
+    const shake = jar.refused ? headShake(found.ageMs, JAR_SHAKE_MS) : 0;
     this.placeJar(jar.pack, jarLevel(jar.fill, found.ageMs, flightMs), seat.x + shake, seat.y);
     if (jar.from && found.ageMs < flightMs) {
       // A Pokémon goes in as its party icon, a thing as its own; either way its
@@ -786,6 +855,8 @@ export class RaidHud {
     anchor: (width: number, height: number) => { readonly x: number; readonly y: number },
     /** Room kept on the chip's left for a picture drawn there (the stands' crowd). */
     picture = 0,
+    /** How far its paper stands out past its edge this moment (`thumpSwell`): its seat and its words stay where they are. */
+    swell = 0,
   ): PixelWindowRect {
     text.setVisible(true).setColor(toCssColor(style.ink)).setText([...lines]);
     // Sized by its words alone: an outline they are wearing is not their size.
@@ -806,13 +877,14 @@ export class RaidHud {
     // The paper and its line fade, so what stands behind reads whole; the words do not.
     const seenThrough = this.behind.some((thing) => overlaps(seen, thing));
     const alpha = seenThrough ? chipAlpha * SEEN_THROUGH_ALPHA : chipAlpha;
-    drawPixelWindow(graphics, rect, { fill: style.fill, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: seenThrough ? alpha : 1 });
+    const drawn = { x: rect.x - swell, y: rect.y - swell, width: rect.width + swell * 2, height: rect.height + swell * 2 };
+    drawPixelWindow(graphics, drawn, { fill: style.fill, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: seenThrough ? alpha : 1 });
     if (style.heavy) {
       graphics.fillStyle(WINDOW_BORDER, alpha);
-      graphics.fillRect(rect.x + 2, rect.y + 1, rect.width - 4, 1);
-      graphics.fillRect(rect.x + 2, rect.y + rect.height - 2, rect.width - 4, 1);
-      graphics.fillRect(rect.x + 1, rect.y + 2, 1, rect.height - 4);
-      graphics.fillRect(rect.x + rect.width - 2, rect.y + 2, 1, rect.height - 4);
+      graphics.fillRect(drawn.x + 2, drawn.y + 1, drawn.width - 4, 1);
+      graphics.fillRect(drawn.x + 2, drawn.y + drawn.height - 2, drawn.width - 4, 1);
+      graphics.fillRect(drawn.x + 1, drawn.y + 2, 1, drawn.height - 4);
+      graphics.fillRect(drawn.x + drawn.width - 2, drawn.y + 2, 1, drawn.height - 4);
     }
     // Their paper round the words while it fades, and the words back where
     // they stand without it: Phaser sets them in by half the outline's width.

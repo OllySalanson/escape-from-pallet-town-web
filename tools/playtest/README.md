@@ -183,7 +183,7 @@ crossed first, every line at the finish, the pack and the save's record.
 
 `stackedFinds.mjs <test-mode build url> <out dir> [--device=desktop|portrait] [--port=N]` lays a beaten trainer's bag whose rare find is two Lockpicks, and two Repels with a Potion on one tile, and takes each pair's row with one number key (a tap on a phone): a thing is one row with how many, never the find and then a plain copy of it (`docs/screens/stacked-finds/`).
 
-`timeUp.mjs <pixels test-mode build url> <out dir> <name> [--phone=portrait] [--level=N] [--last-moment] [--live] [--port=N]` plays a raid to the end of its clock from eight seconds left: Oak's minute warning, the ENRAGED fifteen seconds, any fight an enraged hunter brings (won for the picture: the foe at 1 HP and slowest, the player at full), and how the raid ends - the fade to black and the lost card as it ships, or on a build with the last stand on (`src/game/run/lastStand.ts`), the hunter brought to the player at 0:15 and wherever that fight ends. `--last-moment` skips to the grace's last third of a second so nobody catches the player first; `--live` plays a plain build on the wall clock (`docs/screens/time-up-fade/`).
+`timeUp.mjs <pixels test-mode build url> <out dir> <name> [--phone=portrait] [--level=N] [--last-moment] [--live] [--port=N]` plays a raid to the end of its clock from eight seconds left: the last minute's words by the clock, the ENRAGED fifteen seconds, any fight an enraged hunter brings (won for the picture: the foe at 1 HP and slowest, the player at full), and how the raid ends - the fade to black and the lost card as it ships, or on a build with the last stand on (`src/game/run/lastStand.ts`), the hunter brought to the player at 0:15 and wherever that fight ends. `--last-moment` skips to the grace's last third of a second so nobody catches the player first; `--live` plays a plain build on the wall clock (`docs/screens/time-up-fade/`).
 
 `stairs.mjs <test-mode build url> <dir>` drops the explorer run in at The Strand, walks to the foot of Gull Strand's cliff steps from each of its two tiles and presses UP until the player stands over their head (`src/game/world/stairs.test.ts` asks every flight a map file plants; `docs/screens/stairs-blocked/`).
 
@@ -255,9 +255,15 @@ plays the raid compass (`world/raidCompass.ts`): a new save's first raid points 
 gold at the catch, a later raid with a job and the radio mast points it gold at the
 job and has Oak weigh the hunter's team on his wireless (O, with the pack brought
 out first, since a hunter is on the set only once one is on the map), the clock run
-down to thirty seconds turns it green to the way out with its spin photographed
+down to a minute turns it green to the way out with its spin photographed
 frame by frame, and a raid with the job turned down at the rim still points
 somewhere and is told where the hunter is without the mast (`docs/screens/raid-compass/`).
+
+`worldAnswers.mjs <pixels test-mode build url> <out dir> [--only=minute,getaway,guard] [--phone] [--before] [--still] [--port=N]`
+films what a raid does back in place of a box of words (`src/game/ui/reactions.ts`) a frame at a time:
+the clock striking its last minute, the price of a getaway falling off it, a guard stamping. Each is
+written as stills and a looping `*-clip.png`, and it fails one that puts a box up or runs on
+(`docs/screens/world-answers/`). `--still` is reduced motion.
 
 `needleSwing.mjs <test-mode build url> <out dir> [--port=N] [--phone=iphone] [--route=D2,R4,D1]` walks a new save's first raid leg by leg (a heading and a count of tiles) and photographs every frame of the compass's needle swinging when the way turns by two points or more (`needleSwing` in `world/raidCompass.ts`): it fails a needle that jumps rather than passing the points between (`docs/screens/raid-instrument/`).
 

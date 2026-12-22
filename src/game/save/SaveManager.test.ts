@@ -95,7 +95,9 @@ describe('SaveManager', () => {
     const loaded = saves.load()!;
     expect(loaded.raidProgress.firstWordsHeard).toEqual(['lab', 'stakes']);
     expect({ ...loaded.raidProgress, firstWordsHeard: undefined }).toEqual({ ...before.raidProgress, firstWordsHeard: undefined });
+    expect(saves.hasHeardFirstWords('enraged')).toBe(false);
     saves.hearFirstWords('enraged');
+    expect(saves.hasHeardFirstWords('enraged')).toBe(true);
     expect(saves.load()!.raidProgress.firstWordsHeard).toEqual(['lab', 'stakes', 'enraged']);
   });
 

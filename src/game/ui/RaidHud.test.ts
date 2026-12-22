@@ -730,3 +730,67 @@ describe('the pack on a find\'s chip, filling like a jar (usability re-test, 15 
     expect(images.filter((image) => image.visible).map((image) => image.texture)).toEqual([iconTextureKey('potion')]);
   });
 });
+
+describe('RaidHud when something is done to the clock (ui/reactions.ts)', () => {
+  const clockOf = (hud: RaidHud): Rect => hud.occupied.find((chip) => chip.x > 200 && chip.y < 20)!;
+
+  it('swells its paper out past its edge for a thump, and moves nothing', () => {
+    const { scene, fills, texts } = stubScene(400);
+    const hud = new RaidHud(scene);
+    hud.render(STATE, 0);
+    const before = [...hud.occupied];
+    const clock = clockOf(hud);
+    const words = texts.find((text) => text.lines[0] === 'RAID 4:55')!;
+    const at = { x: words.x, y: words.y };
+    expect(fills.some((fill) => fill.x < clock.x && fill.x + fill.width > clock.x + clock.width)).toBe(false);
+    hud.render({ ...STATE, clockBlow: { swell: 2 } }, 0);
+    expect(fills.some((fill) => fill.x < clock.x && fill.x + fill.width > clock.x + clock.width)).toBe(true);
+    expect({ x: words.x, y: words.y }).toEqual(at);
+    expect(hud.occupied).toEqual(before);
+  });
+
+  it('drops the price down past the compass to clear ground, and takes it away with the blow', () => {
+    const { scene, texts } = stubScene(400);
+    const hud = new RaidHud(scene);
+    hud.render({ ...STATE, clockBlow: { red: true, price: { words: '-0:40', fallen: 0 } } }, 0);
+    const price = texts.find((text) => text.lines[0] === '-0:40')!;
+    const from = price.y;
+    const clock = clockOf(hud);
+    expect(from).toBeGreaterThan(clock.y);
+    expect(from).toBeLessThan(clock.y + clock.height);
+    hud.render({ ...STATE, clockBlow: { red: true, price: { words: '-0:40', fallen: 1 } } }, 16);
+    const dial = dialIn(hud);
+    expect(price.y).toBeGreaterThan(dial.y + dial.height);
+    expect(price.y).toBeLessThan(dial.y + dial.height + 10);
+    hud.render(STATE, 32);
+    expect(price.visible).toBe(false);
+  });
+
+  it('is solid while it lasts, whoever stands behind the clock, and seen through again after', () => {
+    const { scene, fills } = stubScene(400);
+    const hud = new RaidHud(scene);
+    hud.render(STATE, 0);
+    const clock = clockOf(hud);
+    const faint = () => fills.some((fill) => overlaps(fill, clock) && fill.alpha < 1);
+    const behind = [{ x: clock.x + 4, y: clock.y + clock.height - 4, width: 16, height: 24 }];
+    hud.render({ ...STATE, behind, clockBlow: { swell: 1 } }, 0);
+    expect(faint()).toBe(false);
+    hud.render({ ...STATE, behind }, 16);
+    expect(faint()).toBe(true);
+  });
+
+  it('stands its few words on the clock\'s left, clear of BLUE\'s starter', () => {
+    const { scene, texts } = stubScene(400);
+    const hud = new RaidHud(scene);
+    hud.render({ ...STATE, clockBlow: { words: 'OUT BY 0:00!' } }, 0);
+    const clock = clockOf(hud);
+    const words = hud.occupied.at(-1)!;
+    const beside = hud.occupied.filter((chip) => chip !== clock && chip.y === clock.y && chip.x > 60 && chip.x < clock.x);
+    expect(texts.some((text) => text.visible && text.lines[0] === 'OUT BY 0:00!')).toBe(true);
+    expect(beside).toHaveLength(1);
+    expect(beside[0].x + beside[0].width).toBeLessThan(clock.x);
+    expect(words).toBeDefined();
+    hud.render(STATE, 16);
+    expect(texts.some((text) => text.visible && text.lines[0] === 'OUT BY 0:00!')).toBe(false);
+  });
+});

@@ -130,7 +130,7 @@ try {
     note(`radio: ${JSON.stringify(lines)}`);
     check('with the mast the wireless weighs the hunter\'s team against the player\'s', lines.some((line) => /^(A HUNTER|BLUE|LORELEI|BRUNO|AGATHA|LANCE): .*(best is Lv \d+\. Yours is Lv \d+\.|RUN!$)/.test(line)), lines.join(' | '));
     // The clock short: the compass turns to the way out, and spins as it does.
-    await page.evaluate(`(() => { const m = ${world}.runSession.manager; m.tick(m.remainingMs() - 31_000); })()`);
+    await page.evaluate(`(() => { const m = ${world}.runSession.manager; m.tick(m.remainingMs() - 61_000); })()`);
     await step(3);
     await shot('switch-before');
     await page.evaluate(`(() => { const m = ${world}.runSession.manager; m.tick(1_500); })()`);
@@ -144,8 +144,8 @@ try {
     await wait(1200);
     const out = await way();
     await shot('way-out');
-    note(`last thirty seconds way: ${JSON.stringify(out)}`);
-    check('in the last thirty seconds the compass is green to the way out', out?.out === true, JSON.stringify(out));
+    note(`last minute way: ${JSON.stringify(out)}`);
+    check('in the last minute the compass is green to the way out', out?.out === true, JSON.stringify(out));
   }
 
   if (wanted('nojob')) {
