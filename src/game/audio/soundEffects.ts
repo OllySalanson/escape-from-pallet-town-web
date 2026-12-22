@@ -205,7 +205,7 @@ export const SOUND_EFFECTS = {
     channel: 'ui',
     moment: 'A page of a book in THE GREAT LIBRARY turns over',
     // The paper lifting, then laid down: a brightening hiss and a soft settle.
-    tones: [sweep(noise(900, 0.14, 0.05), 2400), noise(700, 0.07, 0.035, 0.16)],
+    tones: [held(sweep(noise(900, 0.14, 0.008), 2400)), noise(700, 0.07, 0.035, 0.16)],
   },
 
   // --- world: what the raid map says back --------------------------------
@@ -239,7 +239,7 @@ export const SOUND_EFFECTS = {
     moment: 'The sea lapping at the quay, heard now and then while the harbour is near',
     // A low wash coming in and drawing back: two dull swells of noise, the
     // second darker, so it reads as water rather than as a step or a hit.
-    tones: [sweep(noise(520, 0.28, 0.05), 900), sweep(noise(760, 0.26, 0.047, 0.24), 420)],
+    tones: [held(sweep(noise(520, 0.28, 0.018), 900)), held(sweep(noise(760, 0.26, 0.017, 0.24), 420))],
   },
   distantHorn: {
     channel: 'world',
@@ -263,7 +263,7 @@ export const SOUND_EFFECTS = {
     channel: 'world',
     moment: 'Something comes up out of the pit of the Raid Arena, and it is not a thing that gets explained',
     // The ground first, then air going past whatever it is.
-    tones: [sweep(tri(82, 0.3, 0.1), 110), sweep(noise(500, 0.45, 0.06, 0.08), 2600)],
+    tones: [sweep(tri(82, 0.3, 0.1), 110), held(sweep(noise(500, 0.45, 0.014, 0.08), 2600))],
   },
   torchCrackle: {
     channel: 'hall',
@@ -277,7 +277,7 @@ export const SOUND_EFFECTS = {
     moment: 'Leaning over the fence of the Raid Arena to look down: the air coming up out of the pit',
     // A long breath of the dullest noise opening a little as it rises, and far
     // under it one low note going lower, the bottom a long way down.
-    tones: [sweep(noise(180, 0.7, 0.035), 460), sweep(tri(98, 0.5, 0.016, 0.14), 82)],
+    tones: [held(sweep(noise(180, 0.7, 0.0075), 460)), sweep(tri(98, 0.5, 0.016, 0.14), 82)],
     yields: true,
   },
   pitBreath: {
@@ -292,8 +292,8 @@ export const SOUND_EFFECTS = {
       noise(240, 0.36, 0.006),
       noise(300, 0.42, 0.009, 0.16),
       noise(360, 0.48, 0.012, 0.34),
-      sweep(noise(330, 0.58, 0.011, 0.56), 240),
-      sweep(noise(260, 0.66, 0.007, 0.82), 160),
+      held(sweep(noise(330, 0.58, 0.007, 0.56), 240)),
+      held(sweep(noise(260, 0.66, 0.004, 0.82), 160)),
       sweep(tri(98, 1.3, 0.009, 0.12), 87),
     ],
     yields: true,
@@ -303,14 +303,14 @@ export const SOUND_EFFECTS = {
     moment: 'The Raid Arena on its feet for a big haul, or a lap of honour: sounded a few times over, it swells',
     // Two bands of filtered noise rising together, with no pitch to them at all:
     // a lot of people, a long way up, rather than one thing happening.
-    tones: [sweep(noise(700, 0.52, 0.06), 1100), sweep(noise(1500, 0.5, 0.05, 0.03), 2200)],
+    tones: [held(sweep(noise(700, 0.52, 0.023), 1100)), held(sweep(noise(1500, 0.5, 0.019, 0.03), 2200))],
     yields: true,
   },
   crowdCheer: {
     channel: 'hall',
     moment: "The Raid Arena's crowd pleased: a good raid home, a wave back, a runner coming past",
     // The roar's top band alone, falling away: fewer people, less sure of it.
-    tones: [sweep(noise(1900, 0.42, 0.05), 1300)],
+    tones: [held(sweep(noise(1900, 0.42, 0.021), 1300))],
     yields: true,
   },
   crowdClap: {
@@ -333,7 +333,7 @@ export const SOUND_EFFECTS = {
     moment: 'A raid lost: the whole of the Raid Arena lets its breath out',
     // Low and falling and the dullest noise there is, with a reed of sawtooth
     // under it so that it is a voice rather than the wind.
-    tones: [sweep(noise(520, 0.54, 0.055), 260), sweep(saw(130, 0.5, 0.022), 90)],
+    tones: [held(sweep(noise(520, 0.54, 0.031), 260)), sweep(saw(130, 0.5, 0.022), 90)],
     yields: true,
   },
   standsOoh: {
@@ -341,14 +341,14 @@ export const SOUND_EFFECTS = {
     moment: "The Raid Arena's stands heard on the radio as a raid lifts what it went down for: one long, rising ooh",
     // The crowd's noise, as narrow as a radio carries it, sliding up under a
     // soft vowel of two triangles a fifth apart: a lot of people impressed at once.
-    tones: [sweep(noise(900, 0.9, 0.03), 1300), sweep(tri(196, 0.9, 0.012), 262), sweep(tri(294, 0.9, 0.008), 392)],
+    tones: [held(sweep(noise(900, 0.9, 0.0185), 1300)), sweep(tri(196, 0.9, 0.012), 262), sweep(tri(294, 0.9, 0.008), 392)],
     yields: true,
   },
   standsGasp: {
     channel: 'hall',
     moment: "The Raid Arena's stands heard on the radio drawing breath together: a hunter has the player in its sights",
     // A breath in through the whole house: high noise rising fast and cut short.
-    tones: [sweep(noise(1200, 0.22, 0.06), 3200), sweep(noise(700, 0.16, 0.03, 0.02), 1800)],
+    tones: [held(sweep(noise(1200, 0.22, 0.012), 3200)), held(sweep(noise(700, 0.16, 0.006, 0.02), 1800))],
     yields: true,
   },
   arenaDoors: {
@@ -509,7 +509,7 @@ export const SOUND_EFFECTS = {
       noise(500, 0.5, 0.03),
       noise(800, 0.55, 0.04, 0.35),
       noise(1100, 0.6, 0.045, 0.75),
-      sweep(noise(1400, 0.65, 0.04, 1.1), 600),
+      held(sweep(noise(1400, 0.65, 0.026, 1.1), 600)),
       sweep(tri(98, 1.75, 0.05), 82),
     ],
   },
@@ -559,7 +559,7 @@ export const SOUND_EFFECTS = {
     channel: 'world',
     moment: 'Coming down out of the cloud on to a raid, from the Raid Arena',
     // The wind going past: noise, opening as the fall gathers.
-    tones: [sweep(noise(500, 0.5, 0.05), 2600)],
+    tones: [held(sweep(noise(500, 0.5, 0.008), 2600))],
   },
   diveWind: {
     channel: 'hall',
@@ -1051,7 +1051,7 @@ export const SOUND_EFFECTS = {
     channel: 'world',
     moment: 'The last step of a raid, on to the ride home, as the world goes slow under it',
     // A breath drawn in: air rising, and a low note leaning up under it.
-    tones: [sweep(noise(500, 0.42, 0.05), 1600), sweep(tri(147, 0.42, 0.05), 220)],
+    tones: [held(sweep(noise(500, 0.42, 0.012), 1600)), sweep(tri(147, 0.42, 0.05), 220)],
   },
   extract: {
     channel: 'fanfare',
