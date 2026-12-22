@@ -74,11 +74,19 @@ export function doorIn(pixels: Pixels): DoorLeaf | null {
     if (inside.filter((each) => each !== ink).length < inside.length / 2) {
       continue;
     }
-    // A door with a handle on one side is one door; one without is glass or a pair, and parts.
+    // A door with a handle on one side is one door; one without is glass or a
+    // pair, and parts. A handle is a few rows low on one side that the other
+    // side has not got: shading that differs all the way down is not one.
+    const lopsided = (from: number): readonly number[] => rows.filter((y) => inkAt(pixels, left + from, y) !== inkAt(pixels, right - from, y));
+    const shaped = [1, 2, 3].some((from) => {
+      const at = lopsided(from);
+      return at.length >= 2 && at.length <= 5 && at[0] >= sill / 2 && at[at.length - 1] - at[0] < 6;
+    });
+    // One polished enough to shine is known by that, whatever the shading round it does.
     const bright = (x: number, y: number): boolean => inkAt(pixels, x, y).split(',').every((part) => Number(part) >= 200);
-    const handle = rows.some((y) => y > sill / 2 && [1, 2].some((from) => bright(left + from, y) !== bright(right - from, y)));
+    const shines = rows.some((y) => y > sill / 2 && [1, 2].some((from) => bright(left + from, y) !== bright(right - from, y)));
     const [red, green, blue] = ink.split(',').map(Number);
-    return { x: left + 1, y: top, width: right - left - 1, height: sill - top, leaves: handle ? 1 : 2, ink: [red, green, blue] };
+    return { x: left + 1, y: top, width: right - left - 1, height: sill - top, leaves: shaped || shines ? 1 : 2, ink: [red, green, blue] };
   }
   return null;
 }
