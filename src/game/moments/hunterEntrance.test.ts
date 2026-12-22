@@ -6,8 +6,9 @@ import { CAMERA_MOMENTS } from './cameraMoments';
 import { EYES_SHUT, eyesAlone } from './agathaEyes';
 import { layScan, scanLeft } from './blueScan';
 import { splitGround, splitLeft } from './brunoCracks';
-import { GETS_THERE_MS, SETS_OFF_MS } from './entrance';
+import { GETS_THERE_MS, SETS_OFF_MS, type LeftBehind } from './entrance';
 import { HUNTER_ENTRANCES, type OwnEntrance } from './hunterEntrance';
+import { BEAT_MS, FLIES, SPAN, lanceEntrance, poseAt, wingAt } from './lanceWings';
 import { LookPainter, lookMs, type LookKit, type Standing } from './hunterEyes';
 import { HUNTER_PLATES } from './hunterPlate';
 import type { Inked } from './inks';
@@ -181,7 +182,7 @@ describe('the ground BRUNO splits', () => {
 });
 
 describe('AGATHA, who is already there', () => {
-  const { ground, them, standing: up, left, unmarked } = HUNTER_ENTRANCES.agatha({ screen: SCREENS[0], light: 'day', name: 'AGATHA', face: figure(FACE), plate: HUNTER_PLATES.agatha!, hunter: THEM, you: ME, open: () => true });
+  const { ground, them, standing: up, left: behind, unmarked } = HUNTER_ENTRANCES.agatha({ screen: SCREENS[0], light: 'day', name: 'AGATHA', face: figure(FACE), plate: HUNTER_PLATES.agatha!, hunter: THEM, you: ME, open: () => true });
   const shadows = (ms: number) => [ground(ms) ?? []].flat().filter(({ upTo }) => upTo >= 0);
   const middle = (ms: number): number => shadows(ms)[0].left + shadows(ms)[0].picture.width / 2;
 
@@ -220,6 +221,7 @@ describe('AGATHA, who is already there', () => {
   });
 
   it('leaves her shadow under you, looking, and it goes', () => {
+    const left = behind as LeftBehind;
     const inks = new Uint32Array(left.width * left.height);
     const there = (gone: number): number => {
       left.paint(inks, gone);
@@ -286,5 +288,40 @@ describe('BLUE, who does not look up', () => {
     expect(left(0.4)).toBeLessThan(left(0));
     expect(left(0.4)).toBeGreaterThan(0);
     expect(left(1)).toBe(0);
+  });
+});
+
+describe('LANCE, and what comes over first', () => {
+  const { shade, left, unmarked } = lanceEntrance({ screen: SCREENS[0], light: 'day', name: 'LANCE', face: figure(FACE), plate: HUNTER_PLATES.lance!, hunter: THEM, you: ME, open: () => true });
+
+  it('has a shadow that comes from behind, over LANCE and then over you as the name goes up', () => {
+    expect(shade!(200)).toBeNull();
+    const [behind, over, there] = [400, 640, GETS_THERE_MS].map((ms) => shade!(ms)!);
+    expect(behind.x).toBeLessThan(THEM.x);
+    expect(Math.abs(over.x - THEM.x)).toBeLessThan(16);
+    expect(Math.abs(there.x - ME.x)).toBeLessThan(16);
+    [behind, over, there].forEach(({ y }) => expect(y).toBeCloseTo(ME.y));
+    // The whole of you, your partner and the ground all round you is in it.
+    expect(there.wide).toBe(SPAN / 2);
+    expect(SPAN).toBeGreaterThan(SCREENS[1].width / 2);
+  });
+
+  it('goes on, turns, and is over you again as the look ends, for the raid to take it from there', () => {
+    expect(shade!(1_400)!.x).toBeGreaterThan(ME.x + 80);
+    const [coming, last] = [1_600, lookMs(true)].map((ms) => shade!(ms)!);
+    expect(coming.x - last.x).toBeCloseTo((lookMs(true) - 1_600) * FLIES);
+    expect(left).toMatchObject({ x: last.x, y: last.y, yaw: last.yaw });
+    expect(unmarked).toBeLessThanOrEqual(GETS_THERE_MS);
+  });
+
+  it('beats its wings, and is the same on both sides', () => {
+    const wide = (out: number): number => Array.from({ length: 200 }, (_, each) => each / 200).filter((across) => wingAt(across, out)).length;
+    expect(wide(1)).toBeGreaterThan(wide(0));
+    expect(new Set(Array.from({ length: 26 }, (_, each) => poseAt((each * BEAT_MS) / 26))).size).toBeGreaterThan(3);
+    for (let across = 0.08; across < 1; across += 0.07) {
+      expect(wingAt(across, 0.6)).toEqual(wingAt(-across, 0.6));
+      const [front, back] = wingAt(across, 1) ?? [-1, 1];
+      expect(front).toBeLessThan(back);
+    }
   });
 });

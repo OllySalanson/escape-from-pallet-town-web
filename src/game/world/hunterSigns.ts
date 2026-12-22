@@ -14,7 +14,9 @@ export type HunterEdgeKind = 'frost' | 'rocks' | 'eyes' | 'finder';
  */
 export interface HunterSign {
   readonly sound: SoundEffectName;
-  readonly edge: HunterEdgeKind;
+  readonly edge?: HunterEdgeKind;
+  /** The shadow of something with wings goes over you from that side instead (`ui/WingsOver.ts`). */
+  readonly wings?: true;
   /** It is over the look through their eyes as well, and is still there as that ends. */
   readonly inLook?: boolean;
   /** The raid's music goes out for as long as it is there: what is near is worse with nothing playing (`raidMusic.ts`). */
@@ -26,6 +28,7 @@ export const HUNTER_SIGNS: Readonly<Partial<Record<HunterRivalId, HunterSign>>> 
   lorelei: { sound: 'loreleiNear', edge: 'frost', inLook: true },
   bruno: { sound: 'brunoNear', edge: 'rocks' },
   agatha: { sound: 'agathaNear', edge: 'eyes', hushes: true },
+  lance: { sound: 'lanceNear', wings: true },
 };
 
 /**

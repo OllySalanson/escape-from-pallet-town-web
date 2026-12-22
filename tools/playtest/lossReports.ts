@@ -63,6 +63,7 @@ const sandshrew = new Pokemon(SPECIES_BY_ID.sandshrew, 4);
 /** `HUNTER=bruno` is whose the raid lost to a hunter is: what they lead with, and what it did. */
 const HUNTERS = {
   lorelei: { foe: 'shellder', beatenBy: 'Damage: SHELLDER hit for about 7 a turn, you for about 2.', knockedOutBy: "Knocked out by LORELEI's SHELLDER." },
+  lance: { foe: 'ekans', beatenBy: "Knocked out by EKANS's POISON STING.", knockedOutBy: "Knocked out by LANCE's EKANS." },
   blue: { foe: 'eevee', beatenBy: "Knocked out by EEVEE's TACKLE.", knockedOutBy: "Knocked out by BLUE's EEVEE." },
   agatha: { foe: 'zubat', beatenBy: "Knocked out by ZUBAT's LEECH LIFE.", knockedOutBy: "Knocked out by AGATHA's ZUBAT." },
   bruno: { foe: 'mankey', beatenBy: "Knocked out by MANKEY's LOW KICK.", knockedOutBy: "Knocked out by BRUNO's MANKEY." },

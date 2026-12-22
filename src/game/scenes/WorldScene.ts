@@ -373,6 +373,7 @@ import { WAY_OUT_GLOW, colourGone, lastSeconds, stepHeard, wayOutGlowAt, wayOutL
 import { DangerDark } from '../ui/DangerDark';
 import { HunterEdge } from '../ui/HunterEdge';
 import { LeftOnTheGround } from '../ui/LeftOnTheGround';
+import { WingsOver, readyWings } from '../ui/WingsOver';
 import { DANGER_HEART, Heart } from '../feel/heartbeat';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { DOORS_OPEN } from '../feel/doorOpens';
@@ -1389,7 +1390,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private eyesDue?: string | null;
   /** What each hunter here puts on the edge of the screen (`world/hunterSigns.ts`), and what a look through their eyes left on the ground. */
   private hunterEdges?: Map<HunterEdgeKind, HunterEdge>;
-  private leftOnGround?: LeftOnTheGround;
+  private leftOnGround?: LeftOnTheGround | WingsOver;
   /** The hunters whose sign has been given for as near as they now are, and when each was last heard. */
   private hunterSigned?: Map<string, number>;
   private readonly signsGiven = new Set<string>();
@@ -3156,9 +3157,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         over: (entrance) => {
           if (entrance) {
             this.leftOnGround?.destroy();
-            this.leftOnGround = new LeftOnTheGround(this, entrance.left, this.time.now);
+            const { left } = entrance;
+            this.leftOnGround = 'yaw' in left ? new WingsOver(this, left, this.time.now) : new LeftOnTheGround(this, left, this.time.now);
             const sign = HUNTER_SIGNS[hunter.rivalId];
-            if (sign?.inLook) {
+            if (sign?.inLook && sign.edge) {
               this.edgeFor(sign.edge).go(this.time.now);
             }
           }
@@ -3182,7 +3184,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (!sign) {
         continue;
       }
-      this.edgeFor(sign.edge);
+      if (sign.edge) {
+        this.edgeFor(sign.edge);
+      } else {
+        readyWings(this);
+      }
       const [x, y] = [hunter.position.x - this.currentTile.x, hunter.position.y - this.currentTile.y];
       const { gives, given } = signFrom(this.signsGiven.has(hunter.id), isAbroad(hunter) ? Math.abs(x) + Math.abs(y) : Infinity);
       if (gives) {
@@ -3227,7 +3233,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!sign) {
       return;
     }
-    this.edgeFor(sign.edge).come(this.time.now, towards);
+    if (sign.edge) {
+      this.edgeFor(sign.edge).come(this.time.now, towards);
+    } else if ((this.currentArea()?.kind ?? 'outdoors') === 'outdoors') {
+      // There is nothing for a shadow to fall on under a roof but the roof.
+      this.leftOnGround?.destroy();
+      this.leftOnGround = new WingsOver(this, { x: this.player.x + TILE_SIZE / 2, y: this.player.y + TILE_SIZE }, this.time.now, towards ?? undefined);
+    }
     this.hunterSigned ??= new Map();
     if (this.time.now - (this.hunterSigned.get(hunter.id) ?? -Infinity) >= HUNTER_SIGN_RESTS_MS) {
       this.hunterSigned.set(hunter.id, this.time.now);
@@ -17453,7 +17465,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       enraged: snapshot.isEnraged,
       hunterSteps: this.hunterState.defeated || this.hunterLostYou() ? null : this.hunterStepsAway(),
       planetAbout: this.planetIsAbout(),
-      hushed: Object.values(HUNTER_SIGNS).some(({ hushes, edge }) => hushes === true && this.hunterEdges?.get(edge)?.up === true),
+      hushed: Object.values(HUNTER_SIGNS).some(({ hushes, edge }) => hushes === true && edge !== undefined && this.hunterEdges?.get(edge)?.up === true),
     }));
     if (snapshot.isEnraged && this.runSession.manager.isEnrageGraceExpired) {
       this.endRaidOutOfTime();

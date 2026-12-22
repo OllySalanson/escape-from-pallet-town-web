@@ -41,6 +41,17 @@ vi.mock('../moments/raidMoment', async (original) => ({
     }
   },
 }));
+/** The shadow that LANCE has in place of an edge of the screen. */
+const { flown } = vi.hoisted((): { readonly flown: { over: (ms: number, towards: object | null) => void } } => ({ flown: { over: () => undefined } }));
+vi.mock('../ui/WingsOver', async (original) => ({
+  ...(await original<object>()),
+  WingsOver: class {
+    public constructor(_scene: unknown, _at: unknown, ms: number, towards?: object) {
+      flown.over(ms, towards ?? null);
+    }
+    public destroy(): void {}
+  },
+}));
 
 import { HUNTER_ENTRANCES, type OwnEntrance } from '../moments/hunterEntrance';
 import { HUNTER_SIGNS, HUNTER_SIGN_RESTS_MS } from '../world/hunterSigns';
@@ -53,6 +64,7 @@ import { WorldScene } from './WorldScene';
  */
 function raid(rivalId: string, position = { x: 14, y: 10 }) {
   const edge = { come: vi.fn(), go: vi.fn() };
+  flown.over = edge.come;
   const hunter = { id: 'the-hunter', rivalId, mode: 'chase', position, facing: 'left' };
   const scene = Object.create(WorldScene.prototype) as Record<string, unknown> & {
     eyesDue: string | null;
@@ -69,7 +81,7 @@ function raid(rivalId: string, position = { x: 14, y: 10 }) {
     npcAppearances: new Map([[hunter.id, {}]]),
     signsGiven: new Set<string>(),
     packMarks: new Map(),
-    hunterEdges: new Map(Object.values(HUNTER_SIGNS).map((sign) => [sign.edge, edge])),
+    hunterEdges: new Map(Object.values(HUNTER_SIGNS).flatMap((sign) => (sign.edge ? [[sign.edge, edge] as const] : []))),
     partner: null,
     player: {},
     collisionData: [],
