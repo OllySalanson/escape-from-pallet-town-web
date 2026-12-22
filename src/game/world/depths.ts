@@ -88,6 +88,13 @@ export const ROOF_BAND = 2.6;
 export const RAID_NAME_PLATE_DEPTH = 2.88;
 
 /**
+ * What is said over a head in a raid: over a ride home that is open, which is
+ * drawn in the canopy's band by its row, so south of the vale's 150th row a
+ * boat covered the words of whoever stood by it.
+ */
+export const RAID_SPEECH_DEPTH = 2.87;
+
+/**
  * The pit's beam on a player who is on air (`world/onAir.ts`), from the sky down
  * to their head: over every canopy and lid north of them, because a column of
  * light standing on the player is in front of whatever stands behind them, and

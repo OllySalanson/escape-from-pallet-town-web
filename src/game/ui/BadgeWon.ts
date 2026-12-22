@@ -5,6 +5,7 @@ import { BADGE_SCALE } from '../base/everyGymBeaten';
 import { SpeechBubble } from '../base/speechBubble';
 import { badgeUpMs, badgeWords } from '../feel/badgeWon';
 import { HELD_OVER_HEAD, type Place } from '../feel/handedOver';
+import { RAID_SPEECH_DEPTH } from '../world/depths';
 import { HandedOver } from './HandedOver';
 
 /** The badge's top over where it is held, which its words hang over. */
@@ -23,7 +24,7 @@ export class BadgeWon {
     this.roads = roads;
     // Its places are the player's own hands, and it is drawn wherever those are.
     this.held = HandedOver.picture(scene, badgeTexture(scene, badge), BADGE_SCALE, { x: 0, y: 8 }, { x: 0, y: 0 }, { x: 0, y: -HELD_OVER_HEAD }, still);
-    this.bubble = new SpeechBubble(scene);
+    this.bubble = new SpeechBubble(scene, RAID_SPEECH_DEPTH);
   }
 
   /** False once it is put away. `hands` is the middle of the player's hands now. */

@@ -447,6 +447,7 @@ import {
   WATCH_SHADING_DEPTH,
   AREA_DARK_DEPTH,
   RAID_NAME_PLATE_DEPTH,
+  RAID_SPEECH_DEPTH,
   RAIN_DEPTH,
   ON_AIR_BEAM_DEPTH,
   RAID_CLOUD_DEPTH,
@@ -4790,7 +4791,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.villageBubble = null;
       return;
     }
-    this.villageBubble ??= new SpeechBubble(this);
+    this.villageBubble ??= new SpeechBubble(this, RAID_SPEECH_DEPTH);
     this.villageBubble.say(saying.words);
     const bounds = sprite.getBounds();
     const tip = Math.round(bounds.top) + CALL_BUBBLE_DROP;
