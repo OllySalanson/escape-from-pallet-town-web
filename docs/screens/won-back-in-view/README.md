@@ -8,7 +8,7 @@ Now the camera slides to it while it sparkles, holds, and comes back to you.
   sparkle. The top two rows are before, the bottom two are now.
 - `fourteen-small.png`: the same on a 375x667 phone.
 - `the-slide-phone.png`: OAK'S LAB, which was right out of sight: the film ends, the
-  camera slides, holds and comes home, a quarter of a second between pictures.
+  camera slides, holds and comes home, 0.4 of a second between pictures.
 
 | Phone | Whole in the picture before | now | Whole for at least |
 | --- | --- | --- | --- |
