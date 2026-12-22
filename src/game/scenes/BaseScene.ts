@@ -7514,7 +7514,9 @@ export class BaseScene extends Phaser.Scene {
       kit,
       you: () => ({ texture: this.playerTexture, headTop: CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(this.playerTexture) }),
       onTheCarpet: isGateTile(this.currentTile),
-      touch: touchPlay(),
+      get touch() {
+        return touchPlay();
+      },
       still: this.still,
       raids: raidsDeployed(this.savedGame.raidProgress),
       floor: () => ({ mapId: arena.mapId, point: (tile) => arena.floorPixelOf(tile) }),
@@ -7609,15 +7611,13 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * The hall's view goes in behind them on the way to being over their shoulder:
-   * closer in whole steps of nothing but the camera, and round to their back.
+   * closer, and round to their back.
    */
   private goInBehindThem(): void {
     const camera = this.cameras.main;
     const going = this.edge?.goingIn ?? null;
     if (!going) {
-      if (camera.zoom !== 1 && !this.edge) {
-        camera.setZoom(1);
-      } else if (this.edge?.covers) {
+      if (camera.zoom !== 1 && (!this.edge || this.edge.covers)) {
         camera.setZoom(1);
       }
       return;

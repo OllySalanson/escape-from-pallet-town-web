@@ -321,8 +321,9 @@ const HANGS = 7;
 /**
  * Where Oak's ribbon hangs for a place: over it, else under it, else beside it,
  * else slid along to the side of what is in the way, the first that is clear of what must be read or seen (`clear`: the plate with
- * the way in's name, and whoever rides on the cap). A place off the screen has
- * it at that edge with an arrow to turn by.
+ * the way in's name, and whoever rides on the cap) - and, where one is, clear
+ * of the lights of the ways in as well (`lights`, the chosen one's last). A
+ * place off the screen has it at that edge with an arrow to turn by.
  */
 export function hangRibbon(
   place: Point | null,
@@ -331,13 +332,13 @@ export function hangRibbon(
   screen: { readonly width: number; readonly height: number },
   clear: readonly Rect[],
   lowest: number,
+  lights: readonly Rect[] = [],
 ): PinnedRibbon {
   const { width, height } = size;
   const within = (x: number): number => Math.round(Math.max(TAILS + 4, Math.min(screen.width - width - TAILS - 4, x)));
-  const free = (x: number, y: number): boolean =>
-    y >= 2 &&
-    y + height <= lowest &&
-    clear.every((rect) => x - TAILS >= rect.x + rect.width || x + width + TAILS <= rect.x || y >= rect.y + rect.height || y + height <= rect.y);
+  const misses = (x: number, y: number) => (rect: Rect): boolean =>
+    x - TAILS >= rect.x + rect.width || x + width + TAILS <= rect.x || y >= rect.y + rect.height || y + height <= rect.y;
+  const free = (x: number, y: number): boolean => y >= 2 && y + height <= lowest && clear.every(misses(x, y));
   const seen = place !== null && place.x > 6 && place.x < screen.width - 6 && place.y < lowest;
   if (seen) {
     const { x, y } = place;
@@ -356,7 +357,9 @@ export function hangRibbon(
       ),
       ...clear.map((rect) => ({ x: within(x - width / 2), y: rect.y - height - 2 })),
     ];
-    const seat = seats.find((each) => free(each.x, each.y)) ?? seats[0];
+    const roomy = seats.filter((each) => free(each.x, each.y));
+    const seat =
+      roomy.find((each) => lights.every(misses(each.x, each.y))) ?? roomy.find((each) => lights.slice(-1).every(misses(each.x, each.y))) ?? roomy[0] ?? seats[0];
     return { ...seat, y: Math.max(2, seat.y), pin: { x: Math.round(x), y: Math.round(y) }, turn: null };
   }
   const x = side < 0 ? within(0) + 8 : within(screen.width) - 8;

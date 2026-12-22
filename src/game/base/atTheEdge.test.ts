@@ -23,7 +23,7 @@ vi.mock('./overTheShoulderView', () => ({
     public show() {}
     public pressed() { view.pressed += 1; }
     public leave() { view.goingOut = true; }
-    public at() { return view.jumpIsUp ? { on: 'jump' } : null; }
+    public at(_x: number, y: number) { return y < 50 ? { on: 'team' } : view.jumpIsUp ? { on: 'jump' } : null; }
   },
 }));
 
@@ -34,6 +34,7 @@ const NOTHING: EdgePresses = { left: false, right: false, up: false, down: false
 
 describe('stood at the edge, about to jump', () => {
   let jumps = 0;
+  let teams = 0;
   let edge: AtTheEdge;
   /** Time goes by, in frames, with JUMP drawn once it listens. */
   const passes = (ms: number) => {
@@ -45,6 +46,7 @@ describe('stood at the edge, about to jump', () => {
 
   beforeEach(() => {
     jumps = 0;
+    teams = 0;
     Object.assign(view, { row: 'place', rows: ['place'], readyMs: -400, goingOut: false, jumpIsUp: false, pressed: 0 });
     edge = new AtTheEdge({
       scene: {},
@@ -58,7 +60,7 @@ describe('stood at the edge, about to jump', () => {
       floorPicture: () => null,
       jumps: () => { jumps += 1; },
       stepsAway: () => undefined,
-      team: () => undefined,
+      team: () => { teams += 1; },
       things: () => undefined,
     } as unknown as ConstructorParameters<typeof AtTheEdge>[0]);
   });
@@ -84,6 +86,17 @@ describe('stood at the edge, about to jump', () => {
     edge.press(50, 90);
     expect(jumps).toBe(1);
     expect(view.pressed).toBe(1);
+  });
+
+  it('opens nobody\'s list under a mash either, and does for a finger that means it', () => {
+    for (let count = 0; count < 20; count += 1) {
+      edge.press(50, 20);
+      passes(140);
+    }
+    expect(teams).toBe(0);
+    passes(MASHED_WITHIN_MS);
+    edge.press(50, 20);
+    expect(teams).toBe(1);
   });
 
   it('takes nothing once they are stepping away', () => {

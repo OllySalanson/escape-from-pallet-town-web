@@ -625,8 +625,8 @@ describe('at the rail', () => {
   /**
    * Walking up to the pit is the whole of it: the view goes over their shoulder
    * (`base/atTheEdge.ts`) with nothing said or asked first. The card that came
-   * up here went (Olly, 22 Dec 2026: "the jump card at the moment is just
-   * fucking terrible"), and that no key mashed through Oak's lines ever jumps
+   * up here went (Olly, 22 Dec 2026: "the jump card at the moment is ...
+   * absolutely terrible"), and that no key mashed through Oak's lines ever jumps
    * is the view's own rule (`pressJumps`, `overTheShoulder.test.ts`).
    */
   it.each([

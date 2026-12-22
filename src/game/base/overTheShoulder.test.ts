@@ -179,6 +179,18 @@ describe("Oak's ribbon", () => {
     }
   });
 
+  it('covers no light a raid can land by, where there is a seat that does not', () => {
+    // THE SHIP'S BELL stood over the light of THE HERON HIDE, the way in just chosen (22 Dec 2026).
+    const light = (x: number, y: number) => ({ x: x - 5, y: y - 5, width: 11, height: 11 });
+    const chosen = light(150, 62);
+    const seat = hangRibbon({ x: 144, y: 67 }, 1, size, screen, [plate, cap], 120, [chosen]);
+    expect(lies(seat, chosen)).toBe(false);
+    expect(lies(seat, cap)).toBe(false);
+    // Lights either side of it on every seat: the one chosen is the one it must not stand on.
+    const crowd = Array.from({ length: 30 }, (_, index) => light(10 * index, 90));
+    expect(lies(hangRibbon({ x: 144, y: 67 }, 1, size, screen, [plate, cap], 120, [...crowd, chosen]), chosen)).toBe(false);
+  });
+
   it('stands at the edge to turn to for a place off the screen', () => {
     const left = hangRibbon(null, -1, size, screen, [plate, cap], 120);
     expect(left).toMatchObject({ pin: null, turn: -1 });

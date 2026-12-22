@@ -38,6 +38,7 @@ import {
   type EdgePlace,
   type EdgeRow,
   type EdgeShown,
+  type PinnedRibbon,
   type Point,
   type ShoulderCamera,
 } from './overTheShoulder';
@@ -67,6 +68,8 @@ const CREAM = 0xf8f7dd;
 const CREAM_INK = '#f8f7dd';
 const RED_INK = '#ffb0a0';
 const SCREEN_TEXTURE = 'over-the-shoulder';
+/** How quickly the ribbon comes across to another seat: most of the way in this long. */
+const RIBBON_SETTLES_MS = 70;
 
 export interface EdgeHost {
   readonly scene: Phaser.Scene;
@@ -74,6 +77,7 @@ export interface EdgeHost {
   you(): { readonly texture: string; readonly headTop: number };
   /** Whether they stand on the runner, in the gate, rather than along the rail. */
   readonly onTheCarpet: boolean;
+  /** Whether it is being played by finger, asked every frame: a phone may have keys, and a laptop a touch screen. */
   readonly touch: boolean;
   /** How long the hall's view takes to go in behind them. */
   readonly goesInMs: number;
@@ -119,6 +123,11 @@ export class OverTheShoulderView {
   private pixels: { readonly from: HTMLCanvasElement; readonly data: ImageData } | null = null;
   private vale: { readonly image: Phaser.GameObjects.Image; readonly canvas: Phaser.Textures.CanvasTexture; readonly data: ImageData } | null = null;
   private painted = '';
+  /** The lights on the screen this frame, the chosen one's last. */
+  private lights: Rect[] = [];
+  /** Where the ribbon hangs off its place now, and how much of the way to its seat a frame takes it. */
+  private hung: ({ readonly name: string } & Point) | null = null;
+  private closes = 1;
   private backs: Back[] = [];
   private teamKey = '';
   private headTop = 0;
@@ -136,7 +145,7 @@ export class OverTheShoulderView {
   private readonly skyIcon: Phaser.GameObjects.Image;
   private readonly lostIcon: Phaser.GameObjects.Image;
   private readonly houses: Phaser.GameObjects.Image[] = [];
-  private readonly button: KeyedLine;
+  private button: { readonly line: KeyedLine; readonly touch: boolean };
   /** What each part of the view covers, for a pointer: read back to front. */
   private targets: { readonly rect: Rect; readonly target: EdgeTarget }[] = [];
 
@@ -162,7 +171,18 @@ export class OverTheShoulderView {
     this.roomText = text(SAYS_DEPTH + 0.1, CREAM_INK);
     this.skyIcon = fixed(scene.add.image(0, 0, iconTextureKey('sky-day')).setOrigin(0, 0), SAYS_DEPTH + 0.1);
     this.lostIcon = fixed(scene.add.image(0, 0, iconTextureKey('raid-pack')).setOrigin(0.5, 1), MARKS_DEPTH + 0.1);
-    this.button = addKeyedLine(scene, 0, 0, host.touch ? 'JUMP' : '[SPACE] JUMP', {
+    this.button = this.letterJump();
+    this.lineUp();
+    if (host.still) {
+      this.ms = host.goesInMs + 10_000;
+      this.backs.forEach((back) => (back.landed = true));
+    }
+  }
+
+  /** JUMP, with the key it is on beside it where there is a key. */
+  private letterJump(): { readonly line: KeyedLine; readonly touch: boolean } {
+    const { scene, touch } = this.host;
+    const line = addKeyedLine(scene, 0, 0, touch ? 'JUMP' : '[SPACE] JUMP', {
       // The button answers a tap itself, all of it (`view.at`).
       ownTaps: true,
       fontFamily: GAME_FONT,
@@ -171,12 +191,8 @@ export class OverTheShoulderView {
       capFill: 0xffffff,
       capInk: '#2a7a5c',
     });
-    this.button.container.setScrollFactor(0, 0, true).setDepth(SAYS_DEPTH + 0.1).setVisible(false);
-    this.lineUp();
-    if (host.still) {
-      this.ms = host.goesInMs + 10_000;
-      this.backs.forEach((back) => (back.landed = true));
-    }
+    line.container.setScrollFactor(0, 0, true).setDepth(SAYS_DEPTH + 0.1).setVisible(false);
+    return { line, touch };
   }
 
   // -- what it shows --------------------------------------------------------------
@@ -313,6 +329,7 @@ export class OverTheShoulderView {
   public update(deltaMs: number): void {
     this.ms += deltaMs;
     this.swing.ms += deltaMs;
+    this.closes = 1 - Math.exp(-deltaMs / RIBBON_SETTLES_MS);
     this.lookMs = Math.max(0, this.lookMs - deltaMs);
     this.pressedMs = Math.max(0, this.pressedMs - deltaMs);
     if (this.leavingMs !== null) {
@@ -388,7 +405,7 @@ export class OverTheShoulderView {
     this.drawMarks(camera, screen, marked);
     this.says.clear().setVisible(this.leapMs === null && leaving === 0);
     if (this.leapMs !== null || leaving > 0) {
-      for (const each of [this.ribbon, this.ribbonText, this.placeText, this.warningText, this.clockText, this.roomText, this.skyIcon, this.button.container, ...this.houses]) {
+      for (const each of [this.ribbon, this.ribbonText, this.placeText, this.warningText, this.clockText, this.roomText, this.skyIcon, this.button.line.container, ...this.houses]) {
         each.setVisible(false);
       }
       return;
@@ -517,6 +534,7 @@ export class OverTheShoulderView {
   private drawMarks(camera: ShoulderCamera, { width }: { readonly width: number }, marked: boolean): void {
     const g = this.marks.clear().setVisible(marked);
     this.lostIcon.setVisible(false);
+    this.lights = [];
     if (!marked) {
       return;
     }
@@ -534,6 +552,7 @@ export class OverTheShoulderView {
       const x = Math.round(at.x);
       const y = Math.round(at.y);
       const aimed = place === chosen;
+      this.lights.push({ x: x - 5, y: y - 5, width: 11, height: 11 });
       const tall = aimed ? Math.max(8, y - 22) : Math.round(Math.max(6, Math.min(26, 2600 / at.away)));
       const wide = aimed ? 5 : 3;
       g.fillStyle(aimed ? GOLD : CREAM, 0.4).fillRect(x - (wide >> 1), y - tall, wide, tall);
@@ -577,8 +596,8 @@ export class OverTheShoulderView {
     const seat =
       goal.kind === 'none'
         ? { x: Math.round((screen.width - width) / 2), y: plate.y + plate.height + 3, pin: null, turn: null }
-        : hangRibbon(goal.at ? onTheScreen(camera, goal.at) : null, goal.at ? sideOf(camera, goal.at) : 1, { width, height }, screen, clear, lowest);
-    const { x, y } = seat;
+        : hangRibbon(goal.at ? onTheScreen(camera, goal.at) : null, goal.at ? sideOf(camera, goal.at) : 1, { width, height }, screen, clear, lowest, this.lights);
+    const { x, y } = this.hangs(goal.name, seat, width, screen.width);
     if (seat.pin) {
       const ink = goal.kind === 'mission' ? RIBBON_INKS.body : INK;
       const from = seat.pin.y > y + height ? y + height : seat.pin.y < y ? seat.pin.y : null;
@@ -603,6 +622,20 @@ export class OverTheShoulderView {
     }
     this.ribbonText.setPosition(x + 5 + arrows, y + Math.round((height - this.ribbonText.height) / 2));
     this.touch('goal', { x, y, width, height }, this.shown.goals);
+  }
+
+  /** Where the ribbon is drawn: at its seat, and across to another as the view turns rather than there in one frame. */
+  private hangs(name: string, seat: PinnedRibbon, width: number, across: number): Point {
+    if (!seat.pin) {
+      this.hung = null;
+      return seat;
+    }
+    const wants = { x: seat.x - seat.pin.x, y: seat.y - seat.pin.y };
+    const from = this.hung?.name === name && !this.host.still ? this.hung : null;
+    const nearer = (now: number, to: number): number => (Math.abs(to - now) < 1 ? to : now + (to - now) * this.closes);
+    const off = from ? { x: nearer(from.x, wants.x), y: nearer(from.y, wants.y) } : wants;
+    this.hung = { name, ...off };
+    return { x: Math.round(Math.max(2, Math.min(across - width - 2, seat.pin.x + off.x))), y: Math.round(seat.pin.y + off.y) };
   }
 
   // -- what is said over it -------------------------------------------------------------
@@ -707,20 +740,25 @@ export class OverTheShoulderView {
   }
 
   private drawButton({ width, height }: { readonly width: number; readonly height: number }): void {
+    if (this.button.touch !== this.host.touch) {
+      this.button.line.container.destroy();
+      this.button = this.letterJump();
+    }
+    const { line } = this.button;
     if (this.upMs < LISTENS_AFTER_MS) {
-      this.button.container.setVisible(false);
+      line.container.setVisible(false);
       return;
     }
     const g = this.says;
     const tall = this.host.touch ? 24 : 17;
     const pad = this.host.touch ? 22 : 9;
-    const wide = Math.ceil(this.button.width) + pad * 2;
+    const wide = Math.ceil(line.width) + pad * 2;
     const down = this.pressedMs > 0 ? 1 : 0;
     const rect = { x: Math.round((width - wide) / 2), y: height - tall - 4 + down, width: wide, height: tall };
     drawPixelWindow(g, rect, { fill: 0x3aa57d });
     g.fillStyle(down ? 0x24735a : 0x7fdcb6, 1).fillRect(rect.x + 1, rect.y + 1, wide - 2, 1);
     g.fillStyle(0x24735a, 1).fillRect(rect.x + 1, rect.y + tall - 2, wide - 2, 1);
-    this.button.container.setVisible(true).setPosition(rect.x + pad, rect.y + Math.round((tall - this.button.height) / 2));
+    line.container.setVisible(true).setPosition(rect.x + pad, rect.y + Math.round((tall - line.height) / 2));
     const reach = this.host.touch ? 8 : 0;
     this.targets.push({ rect: { x: rect.x - reach, y: rect.y - reach, width: wide + reach * 2, height: tall + reach * 2 }, target: { on: 'jump' } });
   }
@@ -833,7 +871,7 @@ export class OverTheShoulderView {
       this.roomText,
       this.skyIcon,
       this.lostIcon,
-      this.button.container,
+      this.button.line.container,
       ...this.houses,
       ...this.backs.map(({ image }) => image),
     ]) {

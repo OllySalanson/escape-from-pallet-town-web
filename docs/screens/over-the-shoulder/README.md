@@ -1,7 +1,7 @@
 # The moment before a jump, over your shoulder
 
-Olly, 22 Dec 2026, of the card that opened at THE RAID ARENA's rail: "the jump card at the moment is
-just fucking terrible. Like it's absolutely terrible." Shown three ways to do it, he picked this one:
+Olly, 22 Dec 2026, of the card that opened at THE RAID ARENA's rail: "the jump card at the moment is ...
+absolutely terrible." Shown three ways to do it, Olly picked this one:
 "I really like the over your shoulder way, do the over the shoulder way."
 
 Walk up the red carpet and through the gate, and the view comes round behind you. The whole vale is
@@ -47,4 +47,4 @@ A first jump, a third and a twentieth.
 
 `tools/playtest/overTheShoulder.mjs <url> <dir> --at=first,third,twentieth --sizes=1280x720,small,portrait`
 against a test-mode build (`VITE_EPTW_TEST_MODE=pixels npx vite build --base=/`), its `3-at-the-edge` and
-`7-leap` pictures; the night is `--hour=22`. The old card is the same saves on `main`'s build.
+`7-leap` pictures; the night is `--at=twentieth --hour=22`. The old card is the same saves on `main`'s build.

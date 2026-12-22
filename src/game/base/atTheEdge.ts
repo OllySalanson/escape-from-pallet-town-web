@@ -29,6 +29,7 @@ export interface EdgeHall {
   you(): { readonly texture: string; readonly headTop: number };
   /** Whether they stand on the runner, in the gate, rather than along the rail. */
   readonly onTheCarpet: boolean;
+  /** Whether it is being played by finger now. */
   readonly touch: boolean;
   readonly still: boolean;
   /** How many raids this save has been on. */
@@ -62,9 +63,19 @@ export class AtTheEdge {
 
   public constructor(hall: EdgeHall) {
     this.hall = hall;
-    const { scene, onTheCarpet, touch, still, raids } = hall;
+    const { scene, onTheCarpet, still, raids } = hall;
     this.view = new OverTheShoulderView(
-      { scene, you: () => hall.you(), onTheCarpet, touch, still, goesInMs: goesInMs(raids), floor: () => hall.floorPicture() },
+      {
+        scene,
+        you: () => hall.you(),
+        onTheCarpet,
+        get touch() {
+          return hall.touch;
+        },
+        still,
+        goesInMs: goesInMs(raids),
+        floor: () => hall.floorPicture(),
+      },
       edgeShown(hall.kit, hall.floor()),
     );
   }
@@ -101,8 +112,8 @@ export class AtTheEdge {
       return;
     }
     const target = this.view.at(x, y);
-    if (!target) {
-      // A finger mashing where JUMP is about to be drawn has pressed, as a key has.
+    if (!target || (target.on === 'team' && !pressJumps(this.view.readyMs, this.sincePressMs))) {
+      // A finger mashing where JUMP is about to be drawn has pressed, as a key has, and it opens nobody's list either.
       this.sincePressMs = 0;
       return;
     }

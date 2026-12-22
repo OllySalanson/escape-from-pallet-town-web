@@ -4,12 +4,13 @@
 //
 //   node tools/playtest/overTheShoulder.mjs <test-mode build url> <out-dir>
 //        [--at=first,offer,third,twentieth,lone] [--sizes=1280x720,small,portrait,narrow]
-//        [--hour=13] [--quick] [--port=N]
+//        [--save=<save.json>] [--hour=13] [--quick] [--port=N]
 //
 // `--at` is how far on the save is: a first jump; a second with a catch Oak
 // offers a place; a third, with a friend on the cap; a twentieth, with six and
-// every way in reached; and a veteran's save with its partner alone. `--sizes`
-// is a window, or a phone of `phone.mjs`, which is then played by touch alone.
+// every way in reached; and a veteran's save with its partner alone. `--save`
+// plays somebody's own save instead (`src/game/save/realSave.*.fixture.json`
+// are testers', from before this view). `--sizes` is a window, or a phone of `phone.mjs`, which is then played by touch alone.
 // `--hour` is the player's own clock. `--quick` takes the pictures and leaves
 // out the checks that go round everything there is to choose.
 //
@@ -20,7 +21,7 @@
 // them out of the gate with nothing spent, and walking up again looks down
 // again; and a press after a rest goes over and lands on the way in chosen.
 // Exits 1 on any failure, with a picture of each step.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { attachBrowser, launchBrowser } from './browser.mjs';
 import { GAME, MISSION_LADDER, SAVE_KEY, atTheEdge, edgeShows, sceneIs } from './deploy.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
@@ -28,7 +29,8 @@ import { DEVICES, emulateDevice } from './phone.mjs';
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const [url = 'http://localhost:4173/', out = 'over-the-shoulder-shots'] = args.filter((arg) => !arg.startsWith('--'));
-const stages = (option('at') ?? 'first,third,twentieth').split(',');
+const own = option('save') ? readFileSync(option('save'), 'utf8') : null;
+const stages = own ? ['saved'] : (option('at') ?? 'first,third,twentieth').split(',');
 const sizes = (option('sizes') ?? '1280x720').split(',');
 const hour = Number(option('hour') ?? 13);
 const quick = args.includes('--quick');
@@ -141,7 +143,8 @@ for (const stage of stages) {
       await until(sceneIs('base'), 'the harbour');
       await until(`${GAME}.scene.getScene('base')?.takeStarterForDriver?.('squirtle') === true`, 'the starter');
       await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'the save');
-      await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = save.raidProgress;
+      if (own) await page.evaluate(`localStorage.setItem('${SAVE_KEY}', ${JSON.stringify(own)})`);
+      else await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = save.raidProgress;
         const { raids, missions, team, ways, grown, leftHome } = ${JSON.stringify(SAVES[stage])};
         const ladder = ${JSON.stringify(MISSION_LADDER)};
         p.cloudEarned = missions; p.cloudLifted = missions;
@@ -181,14 +184,17 @@ for (const stage of stages) {
       // Up the runner and through the gate, and the carpet does the rest. A catch who has never been is offered first.
       const walkUp = async () => {
         await page.keyDown('ArrowUp');
+        // A driver's key takes a phone out of touch play, and nobody walks up to it on a phone with a key.
+        if (phone) await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
         await until(`Boolean(${GAME}.scene.getScene('base').edge) || Boolean(${GAME}.scene.getScene('base').boxQuestion)`, 'the edge, walked up to');
         // Held on into the view, as a hand does.
         if (await base('Boolean(b.edge)')) await wait(250);
         await page.keyUp('ArrowUp');
       };
       await walkUp();
-      if (stage === 'offer') {
-        check(await base('Boolean(b.boxQuestion)'), 'a catch who has never been is offered a place first');
+      const offered = await base('Boolean(b.boxQuestion)');
+      if (stage === 'offer') check(offered, 'a catch who has never been is offered a place first');
+      if (offered) {
         await wait(700);
         await shot('2-offered');
         await key('Space');
@@ -204,9 +210,9 @@ for (const stage of stages) {
           else await key('Space');
           await wait(90);
         }
-        return base('Boolean(b.jump)');
+        return base(`Boolean(b.jump) || !b.edge || !${sceneIs('base')} || ${sceneIs('team')}`);
       };
-      check(!(await mashed()), 'a mash of the press that brought them here jumps nowhere');
+      check(!(await mashed()), 'a mash of the press that brought them here jumps nowhere and opens nothing');
       await wait(900);
       await shot('3-at-the-edge');
       const first = await edge();
