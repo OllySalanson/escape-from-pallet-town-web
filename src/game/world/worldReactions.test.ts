@@ -47,6 +47,16 @@ describe('a thing that will not open', () => {
     expect(drawn.every((each) => each.gone)).toBe(true);
   });
 
+  it('stands a frame of a sheet in the middle of the card, as an icon is', () => {
+    const { drawn, reactions } = onAMap(true);
+    reactions.refuse('icon', [], 'lockpick', OVER);
+    reactions.refuse('bird', [], { texture: 'partner-pidgey', frame: 0, art: { x: 9, y: 16, width: 13, height: 14 } }, OVER);
+    const [icon, bird] = drawn.filter((each) => each.kind !== 'graphics');
+    // The icon's sixteen pixels and the bird's thirteen by fourteen, round the one middle.
+    expect(Math.abs(bird.x + 9 + 13 / 2 - (icon.x + 8))).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(bird.y + 16 + 14 / 2 - (icon.y + 8))).toBeLessThanOrEqual(0.5);
+  });
+
   it('answers the press on the very frame it is made', () => {
     const { reactions } = onAMap();
     const crate = { x: 72, y: 40 };
