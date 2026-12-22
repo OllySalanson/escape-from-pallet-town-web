@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEVEL_LIGHT_MS, expFills, fillMs, levelHop, levelLight } from './levelUp';
+import { LEVEL_LIGHT_MS, expFills, fillMs, levelLight, levelSpring } from './levelUp';
 
 describe('experience going in', () => {
   it('runs from where the bar stood to where it stands', () => {
@@ -28,9 +28,12 @@ describe('a level going up', () => {
     expect(at(LEVEL_LIGHT_MS)).toEqual([]);
   });
 
-  it('hops once, once smaller, and stands', () => {
-    expect(levelHop(140)).toBeGreaterThan(levelHop(370));
-    expect(levelHop(370)).toBeGreaterThan(0);
-    expect([levelHop(0), levelHop(280), levelHop(460), levelHop(5000)]).toEqual([0, 0, 0, 0]);
+  it('crouches, once smaller, and stands - and never lifts off its seat, where the cut of a back picture shows', () => {
+    expect(levelSpring(140)).toBeGreaterThan(levelSpring(370));
+    expect(levelSpring(370)).toBeGreaterThan(0);
+    expect([levelSpring(0), levelSpring(280), levelSpring(460), levelSpring(5000)]).toEqual([0, 0, 0, 0]);
+    for (let since = 0; since <= 500; since += 1) {
+      expect(levelSpring(since)).toBeGreaterThanOrEqual(0);
+    }
   });
 });

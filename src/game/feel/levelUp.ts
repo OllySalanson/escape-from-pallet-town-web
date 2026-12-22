@@ -6,7 +6,7 @@
  * The bar along the foot of the player's own plate is FireRed's: it fills as the
  * line says what was earned, and carries on where it left off in the next fight.
  * A level fills it to the end, and then light goes up through the Pokémon, it
- * hops, and the bar begins again from nothing.
+ * crouches and springs, and the bar begins again from nothing.
  *
  * Nothing waits for any of it: a press reads on, and the bar is drawn where it
  * got to. Pure: `BattleScene` draws it. `LEVEL_UP` false is the lines alone.
@@ -80,8 +80,12 @@ export function levelLight(sinceMs: number): readonly Streak[] {
   });
 }
 
-/** The hop it gives, in pixels up: one, and a small one after it. */
-export function levelHop(sinceMs: number): number {
+/**
+ * The spring it gives, in pixels down from its seat: a crouch, up out of it as
+ * the light climbs, and a small one after. Down and never up: a Pokémon seen
+ * from the back ends in a straight cut, and the message box is what hides it.
+ */
+export function levelSpring(sinceMs: number): number {
   if (sinceMs < 0 || sinceMs >= 460) {
     return 0;
   }

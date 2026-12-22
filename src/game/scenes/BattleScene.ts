@@ -77,7 +77,7 @@ import { BIG_HIT_BLOW, BLOWS, KNOCK_MS, KNOCK_WHITE_MS, SHOVED, blowOn, hurtRed,
 import { HitBurst } from '../feel/HitBurst';
 import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_MS, HitStop, blowSize } from '../feel/hitStop';
 import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, darkRoundThePool, lastWobbleLineMs, wobblePose } from '../feel/lastWobble';
-import { EXP_INK, LEVEL_FLASH_MS, LEVEL_LIGHT_MS, LEVEL_UP, expFills, fillMs, levelHop, levelLight, type ExpFill } from '../feel/levelUp';
+import { EXP_INK, LEVEL_FLASH_MS, LEVEL_LIGHT_MS, LEVEL_UP, expFills, fillMs, levelLight, levelSpring, type ExpFill } from '../feel/levelUp';
 import { experienceProgress } from '../ui/pokemonSummary';
 import { RainOverlay } from '../ui/rainOverlay';
 import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, washedBackdrop, widenedBackdrop } from './battleBackdrop';
@@ -2320,7 +2320,7 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
-  /** A level said: light goes up through whoever gained it, it hops, and the bar begins again. */
+  /** A level said: light goes up through whoever gained it, it springs, and the bar begins again. */
   private showLevelUp(ref: SlotRef, pokemon: PokemonInstance, run: ExpFill): void {
     this.runExpBar(ref, run);
     const sprite = this.spriteFor(ref);
@@ -2344,7 +2344,7 @@ export class BattleScene extends Phaser.Scene {
           light.fillStyle(EXP_INK.full, streak.strength * 0.9).fillRect(spot.x + streak.x, spot.ground - streak.y - streak.height, streak.width, streak.height);
         }
         if (mine()) {
-          sprite.setY(seat - levelHop(since));
+          sprite.setY(seat + levelSpring(since));
           if (since >= LEVEL_FLASH_MS) {
             sprite.clearTint();
           }
