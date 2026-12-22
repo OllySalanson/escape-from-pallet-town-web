@@ -58,6 +58,7 @@ import {
   OAK_THAT_CAN_WAIT,
   CHOOSING_HINT,
   OAK_DONT_GO,
+  OAK_OVER_YOU_GO,
   OAK_GO_ON,
   oakOpeningLines,
   receivedLine,
@@ -264,7 +265,7 @@ import {
 import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
 import { paintCloudLying, standingArt } from '../base/harbourCloudPaint';
 import { BANK_MISSIONS, GUIDED_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionAskedFor, missionOfBank, missionTitle, missionWantedBy, withMissionsGiven, type BankMission } from '../base/bankMissions';
-import { CAUGHT_IN_THE_HALL_STEPS, WALKS_PAST_STEPS, comesIntoSight, whoComesBeforeThePit } from '../base/firstChapter';
+import { CAUGHT_IN_THE_HALL_STEPS, WALKS_PAST_STEPS, comesIntoSight, isFreeRoam, mayGoOut, whoComesBeforeThePit } from '../base/firstChapter';
 import { bossFilmOwed, missionsDone, posterOn, postersAreUp, type WantedPoster } from '../base/wantedPosters';
 import { WantedPostersView } from '../base/wantedPostersView';
 import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp, type StampedMission } from '../base/missionStamp';
@@ -3305,10 +3306,73 @@ export class BaseScene extends Phaser.Scene {
    * record has filled it (`doorsWelcome`). A push while they swing does nothing.
    */
   private pushTheDoors(): void {
+    if (!isTunnel(this.currentTile) && this.staysInTheHall() && this.oakFetchesYou()) {
+      return;
+    }
     if (!this.hallDoors?.push(() => this.doorsSwungOpen())) {
       return;
     }
     audioManager.play('arenaDoors');
+  }
+
+  /**
+   * Whether the pit is still the whole of the game to them, and the great doors
+   * stay shut on the way out (`mayGoOut`). Never to a player whose partner Oak has
+   * to take out to Joy, and never on the way in.
+   */
+  private staysInTheHall(): boolean {
+    if (this.visit || isPlaytestRun()) {
+      return false;
+    }
+    return this.choosing || (!mayGoOut(this.savedGame.raidProgress) && joyForTheFaintedPartner(this.savedGame) === null);
+  }
+
+  /**
+   * At the great doors before there is anything out there for them: Oak calls,
+   * runs down from the rail and walks them back up to it, where the gate opens as
+   * they come (`oakLeadsYouUpTheHall`). So the doors say no to nobody: they are
+   * where he comes and gets you. With a partner still to choose he only calls, as
+   * FireRed's does. Says whether he has: with no Oak at the rail, or no way for him
+   * to them, the doors open, and nobody is ever shut in.
+   */
+  private oakFetchesYou(): boolean {
+    if (this.escort || this.upTheHall || this.hallWalk) {
+      return true;
+    }
+    if (this.choosing) {
+      this.standStill();
+      this.say([OAK_DONT_GO], [OAK_AT_THE_RAIL]);
+      return true;
+    }
+    const seated = this.figures.get('prof-oak');
+    const beside = this.besideForTheWalkUp();
+    const way = seated && beside && straightestPath(OAK_AT_THE_RAIL, 'down', beside, (tile) => !sameTile(tile, OAK_AT_THE_RAIL) && (this.isBlocked(tile) || sameTile(tile, this.currentTile) || (this.partner?.standsOn(tile) ?? false)));
+    const mission = BANK_MISSIONS[0];
+    if (!seated || !beside || !way || !mission) {
+      return false;
+    }
+    this.walkPlan = null;
+    this.stepCarryMs = null;
+    this.standStill();
+    this.escort = { phase: 'talking', pause: null, oak: null, spot: null, arrive: () => undefined, mission, joy: null };
+    this.say([saidBy('OAK', COMES_AFTER_YOU)], [], () => {
+      seated.setVisible(false);
+      const oak = ScriptedWalker.standing(this, OAK_DESIGN, OAK_AT_THE_RAIL, 'down', COMES_AFTER_YOU_STEP_MS);
+      this.walkers.push(oak);
+      this.turnToward(OAK_AT_THE_RAIL);
+      oak.walk(way, () => {
+        oak.face(facingToward(oak.tile, this.currentTile));
+        this.turnToward(oak.tile);
+        this.say([OAK_OVER_YOU_GO], [oak.tile], () => {
+          oak.destroy();
+          seated.setVisible(true);
+          this.escort = null;
+          this.oakLeadsYouUpTheHall();
+          this.showMoment();
+        });
+      });
+    });
+    return true;
   }
 
   private doorsSwungOpen(): void {
@@ -3390,9 +3454,9 @@ export class BaseScene extends Phaser.Scene {
     const view = new ArenaView(this, game, this.still, mapId, this.landingsOn(mapId, game));
     this.portal = new ArenaPortalView(this, this.still);
     // Anybody already through the doors - home from a raid on the rim, back from a
-    // bout on the far floor - came through them open.
+    // bout on the far floor - came through them open, once they open to them at all.
     if (!isTunnel(this.currentTile)) {
-      hallDoorsOpen = true;
+      hallDoorsOpen = !this.staysInTheHall();
     }
     this.hallDoors = new ArenaDoorsView(this, hallDoorsOpen, this.still);
     this.railGate = new RailGateView(this, this.still, this.currentTile, this.choosing || this.handingOver, this.whoComesFirst() !== null);
@@ -5385,6 +5449,11 @@ export class BaseScene extends Phaser.Scene {
     return oakShortTourDue(progress) && mission !== undefined && mission.bank === missionOfBank(cloudBanksLifted(progress))?.bank;
   }
 
+  /** Whether a walk of Oak's is theirs to leave: his short ones, once the first chapter is over (`base/firstChapter.ts`). With his PARCEL in their hands it is not, and THE BOSS is still to be seen. */
+  private mayGoAlone(escort: Escort): boolean {
+    return escort.short === true && isFreeRoam(this.savedGame.raidProgress);
+  }
+
   /**
    * BACK on Oak's short walk: he lets them go, and goes home himself. The
    * piece wakes as it would have without him, watched from where they stand;
@@ -5451,7 +5520,7 @@ export class BaseScene extends Phaser.Scene {
       if (escort.from === undefined) {
         return false;
       }
-      if (escort.short && this.keyPresses.justPressed(this.controls.back)) {
+      if (this.mayGoAlone(escort) && this.keyPresses.justPressed(this.controls.back)) {
         this.goYourOwnWay(escort);
         return false;
       }
@@ -5509,7 +5578,7 @@ export class BaseScene extends Phaser.Scene {
   private oakWalksThePlayer(escort: Escort, deltaMs: number): void {
     const trail = escort.trail;
     const oak = escort.oak && !escort.oak.gone ? escort.oak : null;
-    if (escort.short) {
+    if (this.mayGoAlone(escort)) {
       this.showHint(OWN_WAY_HINT);
     }
     if (!trail || (escort.lead && !escort.lead.atTheFront)) {
@@ -5524,7 +5593,7 @@ export class BaseScene extends Phaser.Scene {
       }
     }
     this.walkWithOak({ oak, trail }, deltaMs, () => undefined);
-    if (escort.short) {
+    if (this.mayGoAlone(escort)) {
       this.showHint(OWN_WAY_HINT);
     }
   }
@@ -6751,11 +6820,7 @@ export class BaseScene extends Phaser.Scene {
   private oakLeadsYouUpTheHall(): void {
     const seated = this.figures.get('prof-oak');
     const partner = this.partner?.standingTile() ?? null;
-    const free = (tile: GridPosition): boolean => !this.isBlocked(tile) && !sameTile(tile, this.currentTile) && !(partner && sameTile(tile, partner));
-    const from = [1, -1]
-      .map((across) => ({ x: this.currentTile.x + across, y: this.currentTile.y }))
-      .concat([{ x: this.currentTile.x, y: this.currentTile.y - 1 }])
-      .find(free);
+    const from = this.besideForTheWalkUp();
     if (!seated || !from) {
       return;
     }
@@ -6820,6 +6885,15 @@ export class BaseScene extends Phaser.Scene {
         this.oakSeatedAtTheRail(walk);
       }
     });
+  }
+
+  /** Where Oak sets off up the hall from: beside the player, or in front of them. */
+  private besideForTheWalkUp(): GridPosition | undefined {
+    const partner = this.partner?.standingTile() ?? null;
+    return [1, -1]
+      .map((across) => ({ x: this.currentTile.x + across, y: this.currentTile.y }))
+      .concat([{ x: this.currentTile.x, y: this.currentTile.y - 1 }])
+      .find((tile) => !this.isBlocked(tile) && !sameTile(tile, this.currentTile) && !(partner && sameTile(tile, partner)));
   }
 
   /** Oak walking the player, on whichever walk he is: to a keeper or a door, to Joy's door, or up the hall. Null on none. */
@@ -10064,7 +10138,7 @@ export class BaseScene extends Phaser.Scene {
     if (this.atTelescope(facing)) {
       return '[SPACE] LOOK THROUGH THE TELESCOPE';
     }
-    if (this.hallDoorsBar(facing) && !this.hallDoors?.swinging) {
+    if (this.hallDoorsBar(facing) && !this.hallDoors?.swinging && (isTunnel(this.currentTile) || !this.staysInTheHall())) {
       return '[SPACE] PUSH THE DOORS';
     }
     const faced = this.thingFaced(facing);
@@ -10207,7 +10281,8 @@ export class BaseScene extends Phaser.Scene {
    */
   private showMoment(): void {
     // The one key that leaves Oak's short walk is named, drawn, while they walk with him.
-    if (this.onOaksWalk()?.short) {
+    const walk = this.onOaksWalk();
+    if (walk && this.mayGoAlone(walk)) {
       this.showHint(OWN_WAY_HINT);
       return;
     }
