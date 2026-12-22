@@ -9,17 +9,18 @@
 }
 
 /* Orange Kid has no Pokedollar sign, nor the female and male signs NIDORAN♀ and
-   NIDORAN♂ are named with, so the game draws them on its grid and joins them to
-   the same family for those characters alone: the browser takes the signs from
-   here and everything else from the face above, in the DOM and in a canvas
-   alike. `scripts/draw-orange-kid-signs.mjs` draws them; `formatMoney` prints
-   the Pokedollar.
+   NIDORAN♂ are named with, and its 6 and 9 read as its 0 and its 3 as its 8, so
+   the game draws those six on its grid and joins them to the same family for
+   those characters alone: the browser takes them from here and everything else
+   from the face above, in the DOM and in a canvas alike.
+   `scripts/draw-orange-kid-signs.mjs` draws them; `formatMoney` prints the
+   Pokedollar.
    Root-absolute, because the dev server serves a public file as it is named and
    the build prefixes the base - a relative url resolves against /src/ in dev. */
 @font-face {
   font-family: 'Orange Kid';
-  src: url('/assets/battle/orange-kid-signs.ttf') format('truetype');
-  unicode-range: U+20BD, U+2640, U+2642;
+  src: url('/assets/battle/orange-kid-signs.otf') format('opentype');
+  unicode-range: U+33, U+36, U+39, U+20BD, U+2640, U+2642;
   font-display: block;
 }
 

@@ -190,10 +190,46 @@ describe('the shipped lettering', () => {
       for (const [one, other] of [['6', '0'], ['S', '5'], ['G', '6'], ['8', 'B'], ['0', 'O']]) {
         expect([size, one, other, same(glyph(size, one), glyph(size, other))]).toEqual([size, one, other, false]);
       }
-      // A 6 is a 0 left open at the top right.
-      const six = glyph(size, '6');
-      expect(ink(six, six.width - 1, Math.floor(six.height / 4))).toBe(false);
-      expect(ink(glyph(size, '0'), six.width - 1, Math.floor(six.height / 4))).toBe(true);
+    }
+  });
+
+  it('keeps every two figures well apart, so a price or a level is never read as another', () => {
+    // Olly, 22 Dec 2026, of the title screen: a 6 that looks like a 0. It was
+    // four pixels different from one, its 9 the same, and its 3 was three off
+    // an 8. A letter can be guessed from its word; a figure has nothing round it.
+    const apart = (one: BakedGlyph, other: BakedGlyph): number => {
+      const at = (each: BakedGlyph, x: number, y: number): boolean =>
+        x >= 0 && x < each.width && y >= 0 && y < each.height && ink(each, x, y);
+      // The nearest they come, one slid a pixel or two along the other.
+      return Math.min(
+        ...[-2, -1, 0, 1, 2].map((slide) => {
+          let differ = 0;
+          for (let y = 0; y < Math.max(one.height, other.height); y += 1) {
+            for (let x = -2; x < Math.max(one.width, other.width) + 2; x += 1) {
+              differ += at(one, x, y) === at(other, x - slide, y) ? 0 : 1;
+            }
+          }
+          return differ;
+        }),
+      );
+    };
+    const figures = [...'0123456789'];
+    for (const size of [12, 13, 14]) {
+      const close = figures.flatMap((one, index) =>
+        figures
+          .slice(index + 1)
+          // An 8 is a 0 pinched in on both sides with a bar right across it, which is all an 8 has ever been.
+          .filter((other) => `${one}${other}` !== '08')
+          .filter((other) => apart(glyph(size, one), glyph(size, other)) < 6)
+          .map((other) => `${size}px ${one}${other}`),
+      );
+      expect(close).toEqual([]);
+    }
+  });
+
+  it('draws the 9 as the 6 turned round', () => {
+    for (const size of [12, 13, 14]) {
+      expect([...glyph(size, '9').mask], String(size)).toEqual([...glyph(size, '6').mask].reverse());
     }
   });
 });
