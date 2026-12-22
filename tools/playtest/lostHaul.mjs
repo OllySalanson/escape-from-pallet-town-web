@@ -138,8 +138,8 @@ try {
   await shot('1-result');
 
   // --- 2. Home: the pit ------------------------------------------------------
-  await page.evaluate(`document.querySelector('[data-continue]').click()`);
-  await until(`${GAME}.scene.isActive('base') && ${GAME}.scene.getScene('base').ready`, 'the hall');
+  // The card takes no press for its first moment (`INPUT_LOCK_MS`), so it is pressed until it goes, as a player would.
+  await until(`(() => { document.querySelector('[data-continue]')?.click(); return ${GAME}.scene.isActive('base') && ${GAME}.scene.getScene('base').ready; })()`, 'the hall');
   await wait(1500);
   await readThrough();
   check((await saved()).lostHaul?.items?.length > 0, 'home, it is still waiting');
