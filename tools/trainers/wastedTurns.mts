@@ -4,8 +4,8 @@
  *   npx vite-node tools/trainers/wastedTurns.mts [-- --fights=100 --each]
  *
  * Plays `--fights` of every kind of fight in the vale out over the real engine
- * (`trainerMeasure.ts`: the player throws its best hit, no switching before a
- * faint) and prints, for each kind: how often the player wins, how long the
+ * (`trainerMeasure.ts`: the player throws its best hit, or LEECH SEED where that is
+ * worth a turn, and never switches before a faint) and prints, for each kind: how often the player wins, how long the
  * fight is, and how many of the foe's turns were **wasted** - spent on a move
  * that did nothing ("won't go lower!", "doesn't affect") or on the same
  * makes-you-worse move twice running. Run it on both sides of a change to

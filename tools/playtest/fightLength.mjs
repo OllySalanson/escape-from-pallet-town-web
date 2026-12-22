@@ -2,15 +2,16 @@
 // turns, taps and seconds, and where the seconds go.
 //
 //   node tools/playtest/fightLength.mjs <test-mode build url> <out dir> [--trainers=HIKER PELL,SCOUT TAM]
-//     [--starter=Bulbasaur] [--level=8] [--team=pidgey:3] [--rounds=3] [--potions=3] [--job=first] [--device=phone|small|laptop]
+//     [--starter=Bulbasaur] [--level=8] [--team=pidgey:3] [--rounds=3 | --only=N] [--potions=3] [--job=first] [--device=phone|small|laptop]
 //     [--shoot=<words>] [--shoot-turn=N] [--lines]
 //
 // One raid is deployed and each fight is started from the world as walking up to
 // the trainer starts it, with a fresh team at the level asked for and a new
 // player's three POTIONS, its rolls seeded by the round so two builds play from
-// the same dice. The player throws the best hit it has, drinks a POTION under a
-// third of its health, and reads every line at a person's pace: a line is read as
-// it types, and tapped on `READ_MS` after it is whole; a menu is looked at for
+// the same dice. The player throws the best hit it has and nothing else (it never
+// plants LEECH SEED, as a newcomer does not), drinks a POTION under a third of
+// its health, and reads every line at a person's pace: a line is read as it
+// types, and tapped on `READ_MS` after it is whole; a menu is looked at for
 // `CHOOSE_MS`. The seconds are the game's own, stepped, so a slow machine only
 // takes longer to say them.
 //
@@ -20,7 +21,7 @@
 //
 // `--shoot=<words>` photographs the first line of each fight that has those words
 // in it, and `--shoot-turn=N` the first line of turn N, so a build that never says
-// the words still has a picture. `--job=first` fields the teams a first job meets.
+// the words still has a picture. `--only=N` plays round N alone. `--job=first` fields the teams a first job meets.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
@@ -41,6 +42,7 @@ const starter = option('starter', 'Bulbasaur');
 const level = Number(option('level', 8));
 const team = option('team', '').split(',').filter(Boolean).map((each) => each.split(':'));
 const rounds = Number(option('rounds', 3));
+const only = Number(option('only', 0));
 const potions = Number(option('potions', 3));
 const words = option('shoot');
 const shootTurn = Number(option('shoot-turn', 0));
@@ -133,7 +135,7 @@ try {
 
   const results = [];
   for (const name of names) {
-    for (let round = 0; round < rounds; round += 1) {
+    for (let round = only ? only - 1 : 0; round < (only || rounds); round += 1) {
       await until(`${sceneIs('world')} && ${GAME}.scene.getScene('world').party?.pokemon?.length > 0`, 'the world again');
       const foes = await start(name, round);
       if (foes === null) throw new Error(`no ${name} on this raid`);
@@ -146,11 +148,11 @@ try {
       };
       const lines = [];
       let taps = 0;
-      let shot = false;
+      const shot = new Set();
       let last = {};
       const shoot = async (why) => {
         await page.screenshot(join(out, `${deviceName}-${name.toLowerCase().replaceAll(' ', '-')}-${round + 1}-${why}.png`));
-        shot = true;
+        shot.add(why);
       };
       const tap = async (kind) => {
         await page.tap('Space', 0);
@@ -188,7 +190,8 @@ try {
           await step('typing');
         } else if (seen.line) {
           if (lines.length > 0) lines.at(-1).whole = true;
-          if (!shot && ((words && seen.line.includes(words)) || (shootTurn > 0 && seen.turns >= shootTurn))) await shoot(words && seen.line.includes(words) ? 'words' : `turn-${shootTurn}`);
+          if (words && seen.line.includes(words) && !shot.has('words')) await shoot('words');
+          if (shootTurn > 0 && seen.turns >= shootTurn && !shot.has(`turn-${shootTurn}`)) await shoot(`turn-${shootTurn}`);
           await step('reading', READ_MS);
           // A line that moves on by itself is not tapped after it has gone.
           const still = await look();
