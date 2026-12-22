@@ -563,7 +563,13 @@ describe('the pit', () => {
     // A mark off the screen has nothing to be named, the walk round the rim's case.
     expect(namePlatePlace({ x: 280 + shift, y: 420 }, plate, view)).toBeNull();
     expect(namePlatePlace({ x: 696 + shift, y: 420 }, plate, view)).toBeNull();
-    // Nor is it ever cut by the stone round the pit: the hall's floor is drawn over it.
+    // Beside the stone it slides out over the pit, no further than it must: YOUR
+    // THINGS ARE HERE over MILL SQUARE, from the west of the rail (22 Dec 2026).
+    const west = { x: ARENA_CENTRE.x - 229, y: ARENA_CENTRE.y + 18 };
+    const about = { x: west.x - 200, y: west.y - 120, width: 400, height: 240 };
+    expect(namePlatePlace(west, { width: 70, height: 13 }, about)?.x).toBe(west.x - 35);
+    expect(namePlatePlace(west, { width: 176, height: 13 }, about)?.x).toBe(west.x - 88 + 18);
+    // Never so far that it is no longer over what it names, and never cut: the hall's floor is drawn over it.
     expect(namePlatePlace({ x: ARENA_CENTRE.x + 370, y: 528 }, plate, { x: ARENA_CENTRE.x + 80, y: 400, width: 400, height: 256 })).toBeNull();
   });
 

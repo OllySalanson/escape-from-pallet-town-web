@@ -1185,11 +1185,11 @@ export class ArenaView {
   private nameTheMark(player: { readonly x: number; readonly y: number }): void {
     let best: (RaidMark & { readonly age: number }) | null = null;
     let point = { x: 0, y: 0 };
+    // The haul first: on the cross it fell by, it is the one named. Then the
+    // raid just played back (`markToName`).
+    const haul = this.lookingAtRim ? this.haulMark() : null;
     if (this.lookingAtRim) {
       const view = this.scene.cameras.main.worldView;
-      // The haul first: on the cross it fell by, it is the one named. Then the
-      // raid just played back (`markToName`).
-      const haul = this.haulMark();
       const seen = [...(haul ? [haul] : []), ...marksOn(this.game.raidProgress.raidMemory, this.mapIdValue)].flatMap((mark) => {
         const at = pitPointOf(mark, player, this.frameValue);
         return view.contains(at.x, at.y) && showsThroughTheHole(mark, player, this.frameValue, this.podiumAmount())
@@ -1217,15 +1217,21 @@ export class ArenaView {
       best && view.width > 0
         ? namePlatePlace(point, { width: this.markFrame.getData('width') as number, height: NAME_PLATE_HEIGHT }, view)
         : null;
-    // The way in's own name comes first: a mark's plate never lies over it.
-    const clear =
+    // Two plates never lie over each other. The way in's own name comes before
+    // an old raid's, and gives way to what the last one lost: fallen beside
+    // where they landed, the bag is what the player came to the rail for.
+    const over =
       plate !== null &&
-      !(
-        this.nameFrame.visible &&
-        Math.abs(plate.y - this.nameFrame.y) < NAME_PLATE_HEIGHT + 1 &&
-        plate.x < this.nameFrame.x + (this.nameFrame.getData('width') as number) &&
-        this.nameFrame.x < plate.x + (this.markFrame.getData('width') as number)
-      );
+      this.nameFrame.visible &&
+      Math.abs(plate.y - this.nameFrame.y) < NAME_PLATE_HEIGHT + 1 &&
+      plate.x < this.nameFrame.x + (this.nameFrame.getData('width') as number) &&
+      this.nameFrame.x < plate.x + (this.markFrame.getData('width') as number);
+    const theirThings = best !== null && best === haul;
+    if (over && theirThings) {
+      this.nameFrame.setVisible(false);
+      this.nameText.setVisible(false);
+    }
+    const clear = plate !== null && (!over || theirThings);
     this.markFrame.setVisible(clear);
     this.markText.setVisible(clear);
     if (plate && clear) {
