@@ -24,12 +24,23 @@ vi.mock('../save/SaveManager', async (original) => ({
 }));
 vi.mock('../moments/hunterLook', async (original) => ({
   ...(await original<object>()),
-  hunterLook: (_scene: unknown, { first }: { first: string | null }) => {
+  hunterLook: (_scene: unknown, { first, seen: watched }: { first: string | null; seen: () => void }) => {
     looks.push(first);
-    return {};
+    return { seen: watched };
   },
 }));
-vi.mock('../moments/raidMoment', async (original) => ({ ...(await original<object>()), RaidMoment: class {} }));
+/** Every one of them is watched to its end, unless it is tapped away. */
+const taps = vi.hoisted(() => ({ away: false }));
+vi.mock('../moments/raidMoment', async (original) => ({
+  ...(await original<object>()),
+  RaidMoment: class {
+    public constructor(_scene: unknown, _depth: number, moment: { readonly seen?: () => void }) {
+      if (!taps.away) {
+        moment.seen?.();
+      }
+    }
+  },
+}));
 
 import { HUNTER_ENTRANCES, type OwnEntrance } from '../moments/hunterEntrance';
 import { HUNTER_SIGNS, HUNTER_SIGN_RESTS_MS } from '../world/hunterSigns';
@@ -80,6 +91,7 @@ function raid(rivalId: string, position = { x: 14, y: 10 }) {
 beforeEach(() => {
   played.length = 0;
   looks.length = 0;
+  taps.away = false;
   Object.keys(seen).forEach((each) => delete seen[each]);
 });
 
@@ -115,6 +127,18 @@ describe.each(Object.keys(HUNTER_ENTRANCES) as OwnEntrance[])('who hunts you: %s
     scene.mayLookUp = () => true;
     sees();
     expect(looks).toEqual([who]);
+  });
+
+  it('gives it again to somebody who tapped it away before they could have seen who it was', () => {
+    const { sees } = raid(who);
+    taps.away = true;
+    sees();
+    expect(seen[who]).toBeUndefined();
+    taps.away = false;
+    sees();
+    sees();
+    expect(looks).toEqual([who, who]);
+    expect(seen[who]).toBe(1);
   });
 
   it('is near before they are on the screen, said once, from the side they are on', () => {

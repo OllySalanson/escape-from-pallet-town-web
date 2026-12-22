@@ -46,6 +46,8 @@ export function shipOverRaid(scene: Phaser.Scene, { place, tile, whole, you, par
   let heard = false;
   return {
     lasts: shipMs(whole),
+    // By half way all of it is over them.
+    seenAtMs: shipMs(whole) / 2,
     paint: (inks, ms, middle) => painter.paint(inks, ms, middle),
     sounds: () => {
       if (!heard) {

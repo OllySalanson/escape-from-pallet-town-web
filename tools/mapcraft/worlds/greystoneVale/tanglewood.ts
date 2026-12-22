@@ -408,7 +408,7 @@ export function tanglewood(): MapcraftResult {
         { x: 21, y: 51, species: 'weedle', level: 7 },
         // The oak.
         { x: 42, y: 50, species: 'pidgeotto', level: 12 },
-        { x: 45, y: 50, species: 'caterpie', level: 6 },
+        { x: 45, y: 50, species: 'kakuna', level: 8 },
         { x: 6, y: 57, species: 'nidoran-f', beat: { everyMs: 1900, roam: [[0, 1]] } },
         { x: 2, y: 58, species: 'rattata', level: 6 },
         { x: 38, y: 60, species: 'rattata', beat: { everyMs: 1500, roam: [[0, -1]] } },

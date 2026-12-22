@@ -264,7 +264,7 @@ import { litFromAlpha, twinkleHeart, twinkleReach, twinkleRects } from '../world
 import { OMEN_SHADOW_SCALE, isOmenBird, omenRoost, omenShadowAt } from '../world/omens';
 import { pokemonTextureKey } from '../pokemon/pokemonSprites';
 import { encounterTableAt, stepRolls } from '../world/localEncounters';
-import { FRESH_COOLDOWN, rollStepEncounter } from '../world/encounterCooldown';
+import { FRESH_COOLDOWN, MISSION_BREATHER, rollStepEncounter } from '../world/encounterCooldown';
 import {
   REPEL_LINGERED_LINE,
   REPEL_WORE_OFF_LINE,
@@ -729,6 +729,7 @@ import { SearchPanel, type SearchPanelView } from '../ui/SearchPanel';
 import { PILE_TITLE, isPile, pileFooter, pileRows, pileToTake, piecesOnTile, type PilePiece } from '../world/groundPile';
 import { TAP_RUN_MS, TapRun } from '../input/tapRun';
 import { rideInReach } from '../world/rideReach';
+import { walkToWhatIsBeside } from '../world/besideYou';
 import { touchPlay } from '../input/touchPlay';
 import {
   isLandmarkWorked,
@@ -3105,9 +3106,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     session.hunterLooked = true;
     const whole = own !== null || (seen?.eyes ?? 0) < WHOLE_LOOKS;
-    if (whole) {
-      saves.sawMoment(own ?? 'eyes', own ? 1 : WHOLE_LOOKS);
-    }
     if (own) {
       (this.hunterSigned ??= new Map()).set(hunter.id, this.time.now);
       this.signsGiven.add(hunter.id);
@@ -3125,6 +3123,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         partner: partner && { sprite: partner.figure, facing: partner.place.facing, frame: (facing, step) => partnerFrame(facing, step === 0 ? 0 : 1) },
         first: own,
         open: (x, y) => this.collisionData[y]?.[x] === false,
+        seen: () => (whole ? saves.sawMoment(own ?? 'eyes', own ? 1 : WHOLE_LOOKS) : undefined),
         over: (entrance) => {
           if (entrance) {
             this.leftOnGround?.destroy();
@@ -3244,10 +3243,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!ship) {
       return;
     }
-    if (whole) {
-      saves.sawMoment('ship', WHOLE_SHIPS);
-    }
-    this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, ship);
+    this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, { ...ship, seen: () => (whole ? saves.sawMoment('ship', WHOLE_SHIPS) : undefined) });
   }
 
   /** Whether one of the legendary birds is near the player, on its perch or about to be. */
@@ -3318,10 +3314,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         lands();
         return;
       }
-      if (whole) {
-        saves.sawMoment('bird', WHOLE_LANDINGS);
-      }
-      this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, landing);
+      this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, { ...landing, seen: () => (whole ? saves.sawMoment('bird', WHOLE_LANDINGS) : undefined) });
       return;
     }
   }
@@ -10671,6 +10664,41 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
+   * OK with nothing in front of the player goes to the nearest thing that is
+   * plainly beside them, as a finger on it would (`world/besideYou.ts`). Not one
+   * that is hidden, which would give it away, in somebody's hands, or under a
+   * guard, who is walked up to on purpose.
+   */
+  private goToWhatIsBeside(): boolean {
+    if (!this.isLootAvailable()) {
+      return false;
+    }
+    const guarded = new Set(this.guardsHere().map((guard) => guard.guards.poiId));
+    const lying = this.lootForCurrentMap().filter(
+      (loot) => !loot.hidden && !this.collectedLootIds.has(loot.id) && !this.isStillHeld(loot),
+    );
+    const caches = this.poisHere().filter(
+      (poi) =>
+        !guarded.has(poi.id) &&
+        !isLandmarkWorked(poi.id, this.completedContracts) &&
+        (!this.activatedPoiIds.has(poi.id) || this.piecesLeftIn(poi) > 0),
+    );
+    const walk = walkToWhatIsBeside(
+      this.currentTile,
+      [...caches, ...lying].map((thing) => thing.position),
+      this.bounds,
+      (tile) => this.isBlocked(tile),
+    );
+    if (!walk) {
+      return false;
+    }
+    this.tappedWalk = { ...walk, answers: true, through: null, at: { ...this.currentTile }, replannedFrom: null };
+    this.walkMarker ??= new WalkMarker(this, this.reducedMotion);
+    this.walkMarker.headFor(walk.target);
+    return true;
+  }
+
+  /**
    * The input a tapped walk gives this frame: its next step, while no key is
    * down - any key calls it off and is answered instead. Once there, it faces
    * the thing and does what OK would, or stands on the ground tapped - or, at a
@@ -10832,6 +10860,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const ride = tapped ? undefined : this.rideInReach(targetTile);
       if (ride) {
         this.pressOnRide(ride);
+        return;
+      }
+      // Nor is anything in front: the thing at their corner, or a step off, is what they mean.
+      if (!tapped && !isFishingWater(this.currentMap, targetTile) && this.goToWhatIsBeside()) {
         return;
       }
       this.tryFishAt(targetTile);
@@ -14305,6 +14337,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Whatever beat was playing has been overtaken by the fight it was leading
     // to, so it lets go of the frame before the world is torn down.
     this.endCutscene();
+    // Any fight on a mission leaves the grass quiet after it (`world/encounterCooldown.ts`).
+    if (this.runSession?.plan?.guidedMission) {
+      this.runSession.wildCooldown = MISSION_BREATHER;
+    }
     // A room is told: a player in a fight is nobody's quarry and nobody's
     // keeper, and while it is the hunter's own fight the hunter holds still.
     const rooms = friendRoom();

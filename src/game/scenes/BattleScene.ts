@@ -6,6 +6,7 @@ import { chargeFight } from '../world/races';
 import { hunterCalled, type HunterRivalId } from '../world/hunters';
 import { fellLine } from '../world/raidMemory';
 import { bossesBeatenOnRaid } from '../world/trainers';
+import { firstCatchWalks } from '../world/firstCatch';
 import Phaser from 'phaser';
 import { cloudPassLanded, cloudPassUp } from '../ui/cloudPass';
 import { MUTE_KEY } from '../input/keyBindings';
@@ -154,6 +155,7 @@ import {
   clearPackRoomForPokemon,
   packCouldEverHoldPokemon,
   packNeverFitsPokemonLine,
+  packHasRoomForPokemon,
   packHasRoomOnceThrown,
   packRoomChoices,
   packRoomOpening,
@@ -4885,7 +4887,7 @@ export class BattleScene extends Phaser.Scene {
     // itself and the ball is thrown, because a refusal a player cannot act on
     // from inside a fight is the whole fault this screen exists to answer.
     const held = carriedBalls(this.bag)[ballIndex]?.id;
-    if (!packHasRoomOnceThrown(this.bag, this.state.enemy.pokemon, held) && !clearPackRoomForPokemon(this.bag, this.state.enemy.pokemon).fits) {
+    if (!this.firstCatchFits() && !packHasRoomOnceThrown(this.bag, this.state.enemy.pokemon, held) && !clearPackRoomForPokemon(this.bag, this.state.enemy.pokemon).fits) {
       // With things to put down that would never be enough, none is offered.
       if (this.makeRoomChoices(held).length > 0 && !packCouldEverHoldPokemon(this.bag, this.state.enemy.pokemon)) {
         // Said once, and the ball kept.
@@ -5075,6 +5077,11 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  /** Whether a catch made now is a save's very first, which always fits, however full the pack is (`world/firstCatch.ts`). */
+  private firstCatchFits(): boolean {
+    return this.runSession !== undefined && firstCatchWalks(this.runSession.plan, this.runSession.manager.snapshot());
+  }
+
   private storeCaughtPokemon(): void {
     const caughtPokemon = this.state.enemy.pokemon;
     // A Pokemon in a ball is never one that fainted. Only a beaten legend's one
@@ -5083,11 +5090,13 @@ export class BattleScene extends Phaser.Scene {
     // a catch that cannot stand.
     caughtPokemon.currentHp = Math.max(1, this.state.enemy.currentHp);
     caughtPokemon.primaryStatus = this.state.enemy.primaryStatus;
-    this.runSession?.manager.registerCaughtPokemon(caughtPokemon);
+    const walks = this.firstCatchFits() && !packHasRoomForPokemon(this.bag, caughtPokemon);
+    this.runSession?.manager.registerCaughtPokemon(caughtPokemon, walks);
     // A catch is cargo whether it walks in the party or rides in the raid's
     // stash - neither was deployed - so the squares are charged either way,
-    // and the world shows it going into the pack.
-    if (this.runSession) {
+    // and the world shows it going into the pack. All but a save's first, which
+    // a full pack never turns away.
+    if (this.runSession && !walks) {
       const before = this.bag.layout();
       syncPackCargo(this.bag, this.runSession.manager.snapshot());
       this.packedCatch = {
