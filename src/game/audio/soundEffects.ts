@@ -379,6 +379,18 @@ export const SOUND_EFFECTS = {
     moment: 'Passing through a door or a map edge',
     tones: [sweep(tri(330, 0.16, 0.06), 660)],
   },
+  doorOpens: {
+    channel: 'world',
+    moment: 'A door opening as somebody comes up to it',
+    // A latch, then wood running up in its frame: quiet, because a street has many.
+    tones: [noise(1500, 0.025, 0.05), sweep(noise(500, 0.11, 0.035, 0.02), 1100)],
+  },
+  doorShuts: {
+    channel: 'world',
+    moment: 'A door going to behind whoever came through it',
+    // The same wood coming down, and a small thud as it meets its sill.
+    tones: [sweep(noise(900, 0.08, 0.03), 450), tri(110, 0.06, 0.055, 0.08)],
+  },
   interiorEnter: {
     channel: 'world',
     moment: 'Stepping in under a roof - a cave mouth, and the hill closing over',

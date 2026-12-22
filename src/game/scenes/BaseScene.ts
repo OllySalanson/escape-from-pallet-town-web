@@ -35,6 +35,7 @@ import {
   type MarkerLayer,
 } from '../world/characterPresentation';
 import { getCharacterDesign, type CharacterDesignId } from '../world/characterDesigns';
+import { DOORS_OPEN } from '../feel/doorOpens';
 import { TILE_SIZE, type TileLayer } from '../worldMap';
 import { DialogBox } from '../ui/DialogBox';
 import { WORLD_ICONS, iconTextureKey, itemIconName } from '../ui/icons';
@@ -554,6 +555,7 @@ import { TapRun } from '../input/tapRun';
 import { touchPlay } from '../input/touchPlay';
 import { planGroundWalk } from '../world/tapWalk';
 import { WalkMarker } from '../world/walkMarker';
+import { OpeningDoors } from '../ui/OpeningDoors';
 import { PhrasePicker } from '../ui/PhrasePicker';
 import { harbourRegulars, regularsClock, type RegularsWatcher } from '../base/harbourRegulars';
 import { filmsAreShown, requestedTestMode } from '../dev/testMode';
@@ -1522,6 +1524,8 @@ export class BaseScene extends Phaser.Scene {
   private missionStamp: MissionStamp | null = null;
   /** THE BOLTHOLE's door, opened with its key at the end of Oak's second tour, while it stands open. */
   private boltholeDoor: BoltholeDoor | null = null;
+  /** The yard's other doors standing open (`feel/doorOpens.ts`), once somebody has been at one. */
+  private openingDoors: OpeningDoors | undefined;
   /** The "!" over each person about the harbour with a favour to ask, by their id: it walks their beat with them. */
   private harbourMarks = new Map<string, Phaser.GameObjects.Graphics>();
   /**
@@ -2040,6 +2044,7 @@ export class BaseScene extends Phaser.Scene {
     this.offTheirBeat = new Set();
     this.missionStamp = null;
     this.boltholeDoor = null;
+    this.openingDoors = undefined;
     this.walkPlan = null;
     // Its picture went with the scene before.
     this.walkMarker = null;
@@ -2266,6 +2271,9 @@ export class BaseScene extends Phaser.Scene {
       () => this.collision[0].length * TILE_SIZE,
     );
     this.createPartner(data);
+    if (data.throughDoor && this.place.room === null) {
+      this.doorsHere()?.cameOut(nextTileFromDirection(this.currentTile, 'up'));
+    }
     harbour()?.stand(
       this.harbourWhere(),
       this.currentTile,
@@ -2627,6 +2635,7 @@ export class BaseScene extends Phaser.Scene {
       this.boltholeDoor = null;
     }
     this.updateWalking(deltaMs);
+    this.tendDoors(deltaMs);
     this.tellTheTale(deltaMs);
     this.clearThoughtsOffThePlayer();
     // After the walk, so every figure and name is seated against where this
@@ -11900,6 +11909,30 @@ export class BaseScene extends Phaser.Scene {
     });
     this.scene.pause();
     this.scene.launch('pokedex', { pausedBase: true } satisfies PokedexSceneData);
+  }
+
+  /**
+   * Every door somebody is at stands open: the player, coming up to it or in
+   * it, and anybody being walked in at one. The house's own opens by itself the
+   * day its key is turned (`BoltholeDoor`).
+   */
+  private tendDoors(deltaMs: number): void {
+    const going = this.targetTile ?? this.currentTile;
+    const wanted = this.place.room !== null ? [] : [
+      ...(this.facing === 'up' ? [going, nextTileFromDirection(going, 'up')] : []),
+      ...this.walkers.map(({ tile, toward }) => toward ?? tile),
+    ].filter((tile) => doorAt(tile) !== undefined && !this.underCloud(tile) && !(this.boltholeDoor && doorAt(tile)?.id === HOUSE_DOOR_ID));
+    if (wanted.length > 0 || this.openingDoors) {
+      this.doorsHere()?.update(deltaMs, wanted, this.still);
+    }
+  }
+
+  private doorsHere(): OpeningDoors | undefined {
+    // A scene under test draws nothing.
+    if (DOORS_OPEN && this.textures?.createCanvas) {
+      this.openingDoors ??= new OpeningDoors(this, this.place.sources, this.place.layers.detail);
+    }
+    return this.openingDoors;
   }
 
   /** Through a door: the same scene, started again inside the room behind it. */
