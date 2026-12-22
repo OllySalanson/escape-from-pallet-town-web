@@ -248,8 +248,8 @@ describe("the view goes with Oak to his lab's cloud, after he says the harbour i
     expect(walked().length).toBeGreaterThan(0);
     expect(walked().at(-1)).toEqual(parcel.shore);
     expect(events).toEqual(['player stands', 'camera lets go of the player', `thinks of ${parcel.errand.itemId}`]);
-    // The player waits as for any look at the cloud, and comes back to where they were.
-    expect(scene.cloudLook).toMatchObject({ from: { x: 400, y: 300 }, back: false });
+    // The player waits as for any look at the cloud; this one goes with him, to no place of its own.
+    expect(scene.cloudLook).toMatchObject({ to: null, back: false });
   });
 
   it('eases toward him in whole pixels, a little behind, the same at any frame rate', () => {

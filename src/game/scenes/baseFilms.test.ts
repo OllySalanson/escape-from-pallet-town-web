@@ -155,7 +155,8 @@ describe('a piece of the harbour come home', () => {
       pan: (x: number, y: number, _ms: number, _ease: string, _force?: boolean, done?: (camera: unknown, progress: number) => void) => pans.push({ x, y, arrived: () => done?.(camera, 1) }),
     };
     const place = { room: null, width: BASE_MAP_WIDTH, height: BASE_MAP_HEIGHT };
-    Object.assign(scene, { cameras: { main: camera }, place, still: false, standStill: () => undefined });
+    const player = { ...(scene as unknown as { player: object }).player, x: 33 * 16, y: 36.75 * 16 };
+    Object.assign(scene, { cameras: { main: camera }, place, player, still: false, standStill: () => undefined });
     delete (scene).lookAtThePlace;
     const woke = vi.fn();
     breathe(woke);
@@ -167,8 +168,46 @@ describe('a piece of the harbour come home', () => {
     expect(pans[1], 'and home to where they stand').toMatchObject(camera.midPoint);
     expect(woke).not.toHaveBeenCalled();
     pans[1].arrived();
+    expect(said.filter((each) => each === 'back on the player')).toHaveLength(1);
     expect(said.slice(-2)).toEqual(['back on the player', 'theirs again']);
     expect(woke).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('is still looked at when the stage is measured again, as a phone has it the moment the film is over', () => {
+    const { scene } = clouded(2, 1);
+    const said: string[] = [];
+    const camera = {
+      zoom: 1,
+      width: 400,
+      height: 480,
+      panEffect: { isRunning: false },
+      setBackgroundColor: () => undefined,
+      setBounds: () => undefined,
+      setRoundPixels: () => undefined,
+      setZoom: () => undefined,
+      setFollowOffset: () => undefined,
+      startFollow: () => said.push('on the player'),
+      centerOn: (x: number, y: number) => said.push(`on ${x},${y}`),
+    };
+    const measure = (cloudLook: object | null, panning = false): string[] => {
+      said.length = 0;
+      camera.panEffect.isRunning = panning;
+      Object.assign(scene, { cloudLook });
+      (scene as unknown as { configureCamera(): void }).configureCamera();
+      return [...said];
+    };
+    Object.assign(scene, {
+      cameras: { main: camera },
+      scale: { width: 400, height: 480 },
+      place: { room: null, width: BASE_MAP_WIDTH, height: BASE_MAP_HEIGHT },
+      panelLeanValue: { boundsWereSet: () => undefined },
+      screenCamera: { fit: () => undefined },
+    });
+    expect(measure(null)).toEqual(['on the player']);
+    expect(measure({ to: { x: 616, y: 536 }, back: false }), 'there, and in the middle of the new size').toEqual(['on 616,536']);
+    expect(measure({ to: { x: 616, y: 536 }, back: false }, true), 'on its way there').toEqual([]);
+    expect(measure({ to: { x: 616, y: 536 }, back: true }, true), 'on its way home').toEqual([]);
+    expect(measure({ to: null, back: false }), 'going with Oak').toEqual([]);
   });
 
   it('is the breath as it was when its pictures have not come', () => {

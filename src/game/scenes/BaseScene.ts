@@ -1228,11 +1228,12 @@ export class BaseScene extends Phaser.Scene {
   /** Oak, put off the same way on a game come back to: at the player's side once the view is back (`oakIsAtTheirSide`). */
   private oakAfterTheLook = false;
   /**
-   * The camera gone to watch a bank of THE HARBOUR's cloud lift, and where it
-   * left from, so it comes back to the player: the player is held while it is
-   * away, as they are while Oak walks them to Joy.
+   * The camera gone to watch a bank of THE HARBOUR's cloud lift, and what it
+   * went to see (nothing of its own, going with Oak), until it is back on the
+   * player: they are held while it is away, as they are while Oak walks them
+   * to Joy.
    */
-  private cloudLook: { readonly from: { readonly x: number; readonly y: number }; readonly offset: { readonly x: number; readonly y: number }; back: boolean; readonly panMs: number } | null = null;
+  private cloudLook: { readonly to: { readonly x: number; readonly y: number } | null; readonly offset: { readonly x: number; readonly y: number }; back: boolean; readonly panMs: number } | null = null;
   /** The way in the player is stood over, or has under the cursor. */
   private aimed: RimLanding | null = null;
   /** The rail tile whose way in has had its say: a way in chosen from here stays chosen until a step is taken. */
@@ -6843,7 +6844,7 @@ export class BaseScene extends Phaser.Scene {
     }
     const camera = this.cameras.main;
     this.standStill();
-    this.cloudLook = { from: { x: camera.midPoint.x, y: camera.midPoint.y }, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false, panMs: CLOUD_LOOK_PAN_MS };
+    this.cloudLook = { to: null, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false, panMs: CLOUD_LOOK_PAN_MS };
     camera.stopFollow();
     this.oakGoingHome = { oak, thought: this.thinkingOf(itemId, HARBOUR_CLOUD_DEPTH + 0.02), view: { x: camera.midPoint.x, y: camera.midPoint.y } };
     this.followOakHome(0);
@@ -9960,7 +9961,15 @@ export class BaseScene extends Phaser.Scene {
     }
     // The hall's camera is placed by hand, a whole pixel from a whole pixel
     // (`settleHallCamera`), because it leans as well as follows.
-    if (!this.place.room?.pit) {
+    if (this.cloudLook) {
+      // Away at a place that has come home: it stays there, still in the
+      // middle, and is not put back on the player. A phone's stage is measured
+      // again as the film gives it back, and as its address bar slides, and
+      // the building won was in the picture for a fifth of a second.
+      if (this.cloudLook.to && !this.cloudLook.back && !camera.panEffect.isRunning) {
+        camera.centerOn(this.cloudLook.to.x, this.cloudLook.to.y);
+      }
+    } else if (!this.place.room?.pit) {
       camera.startFollow(this.player, true);
       camera.setFollowOffset(FOLLOW_TILE.x, FOLLOW_TILE.y);
     }
@@ -10407,7 +10416,7 @@ export class BaseScene extends Phaser.Scene {
     this.standStill();
     const from = { x: camera.midPoint.x, y: camera.midPoint.y };
     const panMs = Math.min(CLOUD_LOOK_PAN_MS, CLOUD_LOOK_LEAST_PAN_MS + Math.hypot(to.x - from.x, to.y - from.y) * 2);
-    this.cloudLook = { from, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false, panMs };
+    this.cloudLook = { to, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false, panMs };
     camera.stopFollow();
     if (this.still) {
       camera.centerOn(to.x, to.y);
@@ -10441,12 +10450,14 @@ export class BaseScene extends Phaser.Scene {
       this.afterTheLook();
       then?.();
     };
+    // Where following them puts it, in the picture as it is now.
+    const to = { x: this.player.x - look.offset.x, y: this.player.y - look.offset.y };
     if (this.still) {
-      camera.centerOn(look.from.x, look.from.y);
+      camera.centerOn(to.x, to.y);
       home();
       return;
     }
-    camera.pan(look.from.x, look.from.y, look.panMs, 'Sine.easeInOut', true, (_camera: Phaser.Cameras.Scene2D.Camera, progress: number) => {
+    camera.pan(to.x, to.y, look.panMs, 'Sine.easeInOut', true, (_camera: Phaser.Cameras.Scene2D.Camera, progress: number) => {
       if (progress >= 1) {
         home();
       }
