@@ -170,10 +170,10 @@ export const oakAtJoysDoor = (partner: string): string => says('OAK', `In you go
  * after raid 1 he said "Let's get BULBASAUR seen to" over a Bulbasaur at 19/19
  * when only the Pidgey was hurt (first-hour critic, 3 Dec 2026). With nobody
  * hurt he still sends them, because Joy is who lifts the first cloud, and says
- * only that.
+ * only that: she has run in and been met by then (`pidgeyFindsJoy.ts`), so not "Come meet JOY!".
  */
 export const oakTakesYou = (hurt: string | undefined): string =>
-  says('OAK', hurt === undefined ? 'Come meet JOY!' : `Let's get ${hurt} to JOY!`);
+  says('OAK', hurt === undefined ? "JOY's waiting. Come on!" : `Let's get ${hurt} to JOY!`);
 
 /**
  * Joy at the shore, as she sees the bag in the player's pack: the one line on

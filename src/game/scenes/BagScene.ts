@@ -27,6 +27,7 @@ import { flyAcross } from '../ui/bagFlight';
 import { CarriedThing } from '../ui/carriedThing';
 import { EVOLVE_MOMENT_ARMING_MS, evolveMomentScreen, type EvolveMomentView } from '../ui/evolveMoment';
 import { soundsEvolved, StoneMoment } from '../ui/StoneMoment';
+import { TeachMoment } from '../ui/TeachMoment';
 import { fireRedCaps } from '../ui/fireRedCaps';
 import { cellAt, fromMouse, GridArranging, seatCovering } from '../ui/gridArranging';
 import { itemIcon } from '../ui/icons';
@@ -66,7 +67,7 @@ import {
   pupilVerdict,
   teachBody,
   TEACH_MOMENT_ARMING_MS,
-  teachMomentBody,
+  teachMomentScreen,
   teachMomentHitSound,
   TEACH_MOMENT_HIT_MS,
   TEACH_MOMENT_MS,
@@ -234,11 +235,11 @@ export class BagScene extends Phaser.Scene {
    */
   private droppedLastOf?: string;
   /**
-   * The moment a disc has just been read (`teachMomentBody`): the move tried
-   * once at a practice post, for `TEACH_MOMENT_MS` or until any key. What the
-   * pack says afterwards waits in `said`.
+   * The moment a disc has just been read (`teachMomentScreen`): the move tried
+   * once, on you, for `TEACH_MOMENT_MS` or until any key. It is
+   * the whole saying: the pack says nothing of it afterwards.
    */
-  private moment?: TeachMomentView & { readonly said: string; readonly openedAt: number };
+  private moment?: TeachMomentView & { readonly openedAt: number };
   private momentTimers: Phaser.Time.TimerEvent[] = [];
   /**
    * The moment a stone has just evolved a Pokemon in the party
@@ -248,6 +249,8 @@ export class BagScene extends Phaser.Scene {
   private evolving?: EvolveMomentView & { readonly openedAt: number };
   /** It being drawn, where there is a page to draw it on (`feel/stoneMoment.ts`). */
   private stoneMoment: StoneMoment | null = null;
+  /** The move being tried on you, the same way (`feel/triedOnYou.ts`). */
+  private teachMoment: TeachMoment | null = null;
   private menuOverlay?: MenuOverlay;
   private hand?: Hand;
   /** One of the team is looked at close up. */
@@ -341,6 +344,7 @@ export class BagScene extends Phaser.Scene {
     this.momentTimers = [];
     this.evolving = undefined;
     this.stoneMoment = null;
+    this.teachMoment = null;
     this.hand = undefined;
     this.looking = false;
     this.room = undefined;
@@ -788,9 +792,10 @@ export class BagScene extends Phaser.Scene {
     if (this.moment || this.evolving) {
       const hints = 'Any key · back to the pack';
       root.innerHTML = this.moment
-        ? pixelScreen({ title: 'Teach a move', aside: CLOCK_STOPPED, body: teachMomentBody(this.moment), hints })
+        ? teachMomentScreen(this.moment, { title: 'Teach a move', aside: CLOCK_STOPPED, back: 'Back to the pack.', hints })
         : evolveMomentScreen(this.evolving!, { title: 'Raid Pack', aside: CLOCK_STOPPED, back: 'Back to the pack.', hints });
       this.stoneMoment?.stand(root);
+      this.teachMoment?.stand(root);
       root.querySelector<HTMLButtonElement>('[data-moment-done]')!.onclick = () => (this.moment ? this.endMoment() : this.pressEvolving());
       overlay.refocus('[data-moment-done]');
       return;
@@ -1705,7 +1710,7 @@ export class BagScene extends Phaser.Scene {
     this.hand = undefined;
     const machine = machineForItem(item);
     if (learned && machine) {
-      this.startMoment({ item, machine, pokemon: target }, message);
+      this.startMoment({ item, machine, pokemon: target });
       return;
     }
     this.status = message;
@@ -1713,15 +1718,17 @@ export class BagScene extends Phaser.Scene {
   }
 
   /**
-   * The disc is read: the move is tried once at a practice post for two
-   * seconds, then the pack again with the line that says so. Nothing in it
+   * The disc is read: the move is tried once, on you, for two
+   * seconds, then the pack again. Nothing in it
    * spends anything or costs the raid clock - the world is paused under the
    * pack - and any key cuts it short.
    */
-  private startMoment(view: TeachMomentView, said: string): void {
-    this.moment = { ...view, said, openedAt: this.time.now };
+  private startMoment(view: TeachMomentView): void {
+    this.moment = { ...view, openedAt: this.time.now };
+    this.teachMoment = TeachMoment.of(this, view.machine, prefersReducedMotion());
     this.momentTimers = [
-      this.time.delayedCall(TEACH_MOMENT_HIT_MS, () => audioManager.play(teachMomentHitSound(view.machine))),
+      // Drawn, it sounds for itself.
+      ...(this.teachMoment ? [] : [this.time.delayedCall(TEACH_MOMENT_HIT_MS, () => audioManager.play(teachMomentHitSound(view.machine)))]),
       this.time.delayedCall(TEACH_MOMENT_MS, () => this.endMoment()),
     ];
     this.render();
@@ -1735,7 +1742,10 @@ export class BagScene extends Phaser.Scene {
     this.momentTimers.forEach((timer) => timer.remove(false));
     this.momentTimers = [];
     this.moment = undefined;
-    this.status = moment.said;
+    this.teachMoment?.destroy();
+    this.teachMoment = null;
+    // Said again here it stood under whatever the cursor lands on once the disc is used up, as a stone's did.
+    this.status = undefined;
     const itemId = moment.item.id;
     this.render(this.bag.count(itemId) > 0 ? [`[data-item="${itemId}"]`] : []);
   }

@@ -238,7 +238,7 @@ const ARROW_UNDER_A_BUBBLE = `const m = b.yardWayMark; if (!m) return null; cons
 const EXPECTED = {
   1: [
     // Said out at THE RAID ARENA's door: he no longer leads, so no "Follow me!".
-    /^OAK: "(Let's get .+ to|Come meet) JOY!"$/,
+    /^OAK: "(Let's get .+ to JOY!|JOY's waiting\. Come on!)"$/,
     /^JOY: "Oh, thank you - my MEDICINE BAG!"$/,
     /^JOY: "Come with me!"$/,
     /^JOY: "Here - LEFTOVERS for .+ to hold!"$/,
