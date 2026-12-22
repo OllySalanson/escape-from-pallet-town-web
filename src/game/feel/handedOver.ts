@@ -42,6 +42,8 @@ export interface HandedNow {
   /** One each, where its middle is, or null for one still in the giver's hands or already put away. */
   readonly things: readonly ({ readonly x: number; readonly y: number; readonly size: number } | null)[];
   readonly glints: readonly Glint[];
+  /** The light behind what is held up: how far it reaches, how strong, and how far round it has turned, in radians. */
+  readonly shine: (Place & { readonly reach: number; readonly strength: number; readonly turn: number }) | null;
 }
 
 export interface Handing {
@@ -63,7 +65,7 @@ const allCaughtAt = (count: number): number => ACROSS_MS + (count - 1) * NEXT_ON
 export function handedAt({ from, to, held, count }: Handing, ms: number, readAt: number | null, still = false): HandedNow | null {
   const goesAt = held === null ? null : readAt;
   if (still) {
-    return held === null || goesAt !== null ? null : { things: spread(held, count), glints: [] };
+    return held === null || goesAt !== null ? null : { things: spread(held, count), glints: [], shine: null };
   }
   if (held === null ? ms >= allCaughtAt(count) + PUT_AWAY_MS : goesAt !== null && ms >= goesAt + PUT_AWAY_MS) {
     return null;
@@ -79,7 +81,7 @@ export function handedAt({ from, to, held, count }: Handing, ms: number, readAt:
     const over = share * share * (3 - 2 * share);
     const at = {
       x: from.x + (rest.x - from.x) * over,
-      y: from.y + (rest.y - from.y) * over - THROWN * 4 * share * (1 - share) + dip(since - ACROSS_MS),
+      y: from.y + (rest.y - from.y) * over - THROWN * 4 * share * (1 - share) + rides(since - ACROSS_MS),
     };
     const goes = goesAt === null ? (held === null ? clamp01((since - ACROSS_MS) / PUT_AWAY_MS) : 0) : clamp01((ms - goesAt) / PUT_AWAY_MS);
     return {
@@ -88,11 +90,29 @@ export function handedAt({ from, to, held, count }: Handing, ms: number, readAt:
       size: Math.min(0.5 + since / 160, 1) * (1 - 0.75 * goes),
     };
   });
-  return { things, glints: held === null || goesAt !== null ? [] : glintsAt(held, count, ms - ACROSS_MS) };
+  if (held === null) {
+    return { things, glints: [], shine: null };
+  }
+  const up = ms - ACROSS_MS;
+  const strength = goesAt === null ? clamp01(up / 160) : clamp01((goesAt - ACROSS_MS) / 160) * (1 - clamp01((ms - goesAt) / PUT_AWAY_MS));
+  return {
+    things,
+    glints: goesAt === null ? glintsAt(held, count, up) : [],
+    // Further out for a moment as it is caught, and then steady.
+    shine: strength > 0 ? { ...held, reach: Math.round(wideOf(count) + 5 + (up < 260 ? 5 * Math.sin((Math.PI * up) / 260) : 0)), strength, turn: up / 1600 } : null,
+  };
 }
 
-/** It weighs something: down a little into the hands as it is caught, and up again. */
-const dip = (since: number): number => (since > 0 && since < 140 ? 3 * Math.sin((Math.PI * since) / 140) : 0);
+/** It weighs something: down a little into the hands as it is caught, and then it rides there, a pixel up and down. */
+function rides(since: number): number {
+  if (since <= 0) {
+    return 0;
+  }
+  return since < 140 ? 3 * Math.sin((Math.PI * since) / 140) : -(Math.floor((since - 140) / 420) % 2);
+}
+
+/** Half the width of all of them held side by side. */
+const wideOf = (count: number): number => 11 + ((count - 1) * APART) / 2;
 
 function spread(held: Place, count: number): readonly { readonly x: number; readonly y: number; readonly size: number }[] {
   return Array.from({ length: count }, (_each, index) => ({ x: Math.round(held.x + (index - (count - 1) / 2) * APART), y: held.y, size: 1 }));
@@ -103,16 +123,16 @@ function glintsAt(held: Place, count: number, since: number): readonly Glint[] {
   if (since < 0) {
     return [];
   }
-  const wide = 11 + ((count - 1) * APART) / 2;
+  const wide = wideOf(count);
   if (since < BURST_MS) {
     const out = 1 - (1 - since / BURST_MS) ** 2;
     return Array.from({ length: 8 }, (_each, index) => {
       const angle = (index / 8) * Math.PI * 2 + 0.4;
-      return { x: Math.round(held.x + Math.cos(angle) * (wide - 3 + 9 * out)), y: Math.round(held.y + Math.sin(angle) * (8 + 9 * out)), size: since < BURST_MS * 0.6 ? 2 : 1 };
+      return { x: Math.round(held.x + Math.cos(angle) * (wide - 3 + 9 * out)), y: Math.round(held.y + Math.sin(angle) * (8 + 9 * out)), size: since < BURST_MS * 0.45 ? 3 : 2 };
     });
   }
   const turn = Math.floor((since - BURST_MS) / TWINKLE_MS);
   const share = ((since - BURST_MS) % TWINKLE_MS) / TWINKLE_MS;
   const [across, down] = ([[0.9, -7], [-0.8, -5], [0.4, -10], [-1, 4]] as const)[turn % 4];
-  return share < 0.45 ? [{ x: Math.round(held.x + across * wide), y: held.y + down, size: share < 0.15 || share > 0.3 ? 1 : 3 }] : [];
+  return share < 0.45 ? [{ x: Math.round(held.x + across * wide), y: held.y + down, size: share < 0.12 || share > 0.33 ? 2 : 3 }] : [];
 }

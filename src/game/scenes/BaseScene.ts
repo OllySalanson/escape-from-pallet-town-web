@@ -6037,7 +6037,7 @@ export class BaseScene extends Phaser.Scene {
     const [giver, taker] = who === 'them' ? [this.currentTile, from] : [from, partner?.place.tile ?? this.currentTile];
     const to = hands(taker);
     this.handed?.destroy();
-    this.handed = HandedOver.of(this, stacks, hands(giver), to, who === 'them' ? null : { x: to.x, y: to.y - HELD_OVER_HEAD }, this.still, () => partner?.hop());
+    this.handed = HandedOver.of(this, stacks, hands(giver), to, who === 'them' ? null : { x: to.x, y: to.y - (partner ? HELD_OVER_PARTNER : HELD_OVER_HEAD) }, this.still, () => partner?.hop());
   }
 
   /** Joy behind her counter: her figure, turned to look one way. */
@@ -15183,8 +15183,9 @@ const SLEEP_DARK_MS = 600;
 const OAK_TAKES_BALL_MS = 420;
 /** How long BLUE takes over a tile of the hall: brisker than anybody's walk, because he is in a hurry. */
 const RIVAL_STEP_MS = 170;
-/** Over the head of whoever has been given a thing, from the middle of their hands (`handAcross`). */
-const HELD_OVER_HEAD = 21;
+/** Over the head of whoever has been given a thing, from the middle of their hands (`handAcross`): the player's, and a partner's, who is shorter. */
+const HELD_OVER_HEAD = 22;
+const HELD_OVER_PARTNER = 17;
 /** How long BLUE looks down at the pit, out of it, before he says what he read there. */
 const RIVAL_READS_MS = 700;
 /** Out of the hall behind Oak, a moment to see where they are before he sets off. */

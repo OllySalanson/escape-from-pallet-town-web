@@ -295,5 +295,5 @@ export function arrivalAt(who: StarterSpeciesId, ms: number, sentDownAt: number 
 
 /** How many times its own size its picture is drawn at its biggest, in a space this big: whole, so its pixels are square when it hangs there. */
 export function arrivalScale(width: number, height: number): number {
-  return Math.max(1, Math.min(6, Math.floor(Math.min(width / 80, height / 88))));
+  return Math.max(1, Math.min(4, Math.floor(Math.min(width / 80, height / 72))));
 }

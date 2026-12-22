@@ -7,6 +7,14 @@ import { iconTextureKey, itemIconName } from './icons';
 /** Over everybody and their roof, under the dialogue box. */
 const DEPTH = CANOPY_BAND + 0.14;
 const GLINT_EDGE = 0xf0a828;
+/** The light behind it: gold with a paler heart, so it reads over a white floor and a dark one. */
+const SHINE = [
+  { ink: 0xf8b830, alpha: 0.5, wide: 1, far: 1 },
+  { ink: 0xf8b830, alpha: 0.5, wide: 1, far: 0.8 },
+  { ink: 0xfff0a0, alpha: 0.8, wide: 0.55, far: 0.86 },
+] as const;
+const RAYS = 8;
+const RAY_HALF = 0.2;
 
 export interface Stack {
   readonly itemId: ItemId;
@@ -17,6 +25,7 @@ export interface Stack {
 export class HandedOver {
   private readonly images: readonly Phaser.GameObjects.Image[];
   private readonly glints: Phaser.GameObjects.Graphics;
+  private readonly shine: Phaser.GameObjects.Graphics;
   private readonly handing: Handing;
   private readonly still: boolean;
   private readonly caught: () => void;
@@ -29,6 +38,7 @@ export class HandedOver {
     this.caught = caught;
     this.images = textures.map((texture) => scene.add.image(0, 0, texture).setDepth(DEPTH).setVisible(false));
     this.glints = scene.add.graphics().setDepth(DEPTH + 0.001);
+    this.shine = scene.add.graphics().setDepth(DEPTH - 0.001);
     this.draw();
   }
 
@@ -69,6 +79,18 @@ export class HandedOver {
         image.setPosition(thing.x, thing.y).setScale(thing.size);
       }
     });
+    this.shine.clear();
+    if (now.shine) {
+      const { x, y, reach, strength, turn } = now.shine;
+      for (const { ink, alpha, wide, far } of SHINE) {
+        this.shine.fillStyle(ink, alpha * strength);
+        for (let index = 0; index < RAYS; index += 1) {
+          const angle = turn + (index / RAYS) * Math.PI * 2;
+          const [from, to, length] = [angle - RAY_HALF * wide, angle + RAY_HALF * wide, reach * far];
+          this.shine.fillTriangle(x, y, x + Math.cos(from) * length, y + Math.sin(from) * length, x + Math.cos(to) * length, y + Math.sin(to) * length);
+        }
+      }
+    }
     this.glints.clear();
     for (const { x, y, size } of now.glints) {
       if (size === 3) {
@@ -86,5 +108,6 @@ export class HandedOver {
   destroy(): void {
     this.images.forEach((image) => image.destroy());
     this.glints.destroy();
+    this.shine.destroy();
   }
 }

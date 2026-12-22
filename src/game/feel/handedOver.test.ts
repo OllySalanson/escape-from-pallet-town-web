@@ -8,14 +8,16 @@ describe('a thing handed over', () => {
     expect(handedAt(GIVEN, 0, null)!.things[0]).toMatchObject({ x: 100, y: 40 });
     const half = handedAt(GIVEN, ACROSS_MS / 2, null)!.things[0]!;
     expect(half.y).toBeLessThan((40 + 62) / 2 - 8);
-    for (const ms of [ACROSS_MS + 200, 5000, 60000]) {
-      expect(handedAt(GIVEN, ms, null)!.things[0]).toEqual({ x: 100, y: 62, size: 1 });
-    }
+    // Held there for as long as it takes to read, riding a pixel up and down.
+    const held = Array.from({ length: 200 }, (_each, step) => handedAt(GIVEN, ACROSS_MS + 200 + step * 100, null)!.things[0]!);
+    expect(new Set(held.map(({ x, y, size }) => `${x},${y},${size}`))).toEqual(new Set(['100,62,1', '100,61,1']));
   });
 
   it('shines as it is caught and now and then after, and not before', () => {
     expect(handedAt(GIVEN, ACROSS_MS - 15, null)!.glints).toEqual([]);
     expect(handedAt(GIVEN, ACROSS_MS + 15, null)!.glints).toHaveLength(8);
+    expect(handedAt(GIVEN, ACROSS_MS - 15, null)!.shine).toBeNull();
+    expect(handedAt(GIVEN, 3000, null)!.shine).toMatchObject({ x: 100, y: 62, reach: 16, strength: 1 });
     const later = Array.from({ length: 300 }, (_each, step) => handedAt(GIVEN, 1000 + step * 15, null)!.glints.length);
     expect(new Set(later)).toEqual(new Set([0, 1]));
   });
@@ -39,12 +41,12 @@ describe('a thing handed over', () => {
 
   it('given away, goes into their hands and is theirs', () => {
     const away = { ...GIVEN, held: null };
-    expect(handedAt(away, ACROSS_MS, null)!.things[0]).toMatchObject({ x: 100, y: 80 });
+    expect(handedAt(away, ACROSS_MS, null)).toMatchObject({ things: [{ x: 100, y: 80 }], glints: [], shine: null });
     expect(handedAt(away, ACROSS_MS + PUT_AWAY_MS, null)).toBeNull();
   });
 
   it('with less motion asked for is simply over whoever was given it, until it is read', () => {
-    expect(handedAt(GIVEN, 0, null, true)).toEqual({ things: [{ x: 100, y: 62, size: 1 }], glints: [] });
+    expect(handedAt(GIVEN, 0, null, true)).toEqual({ things: [{ x: 100, y: 62, size: 1 }], glints: [], shine: null });
     expect(handedAt(GIVEN, 10, 10, true)).toBeNull();
     expect(handedAt({ ...GIVEN, held: null }, 0, null, true)).toBeNull();
   });
