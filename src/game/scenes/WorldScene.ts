@@ -364,6 +364,7 @@ import { WAY_OUT_GLOW, colourGone, lastSeconds, stepHeard, wayOutGlowAt, wayOutL
 import { DangerDark } from '../ui/DangerDark';
 import { DANGER_HEART, Heart } from '../feel/heartbeat';
 import { prefersReducedMotion } from '../ui/reducedMotion';
+import { DOORS_OPEN } from '../feel/doorOpens';
 import { LANDING_DROP, landingDrop, partnerDustAt } from '../feel/landingDrop';
 import { RainOverlay } from '../ui/rainOverlay';
 import { hunterWarningStrength } from '../world/hunterWarning';
@@ -417,6 +418,7 @@ import { advanceLookMs, isLooking } from '../ui/captionReveal';
 import { LookAnswer } from '../ui/lookAnswer';
 import { GAME_FONT } from '../ui/gameFont';
 import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
+import { OpeningDoors } from '../ui/OpeningDoors';
 import { PausePlate } from '../ui/PausePlate';
 import { WINDOW_PAUSE_LINES, WINDOW_PAUSE_TITLE, type PausesForWindow } from '../world/windowPause';
 import {
@@ -757,6 +759,8 @@ const FIRST_CATCH_MARK_BOB_MS = 400;
 const FIRST_CATCH_MARK_SETTLED_MS = 1_000;
 /** The dark a doorway is gone through in, each way: FireRed's own door is about this quick. */
 const DOOR_FADE_MS = 180;
+/** How far up into an open door the player gets before the dark has them. */
+const DOOR_STEP_IN_PX = 10;
 /** A bird takes this long over a screen of a raid map, a harbour's width being a longer glide. */
 const RAID_BIRD_CROSSING_MS = 6_000;
 /** How often water is heard from beside it at the least, and how far off, in steps. */
@@ -1517,6 +1521,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private battleWipe:
     | { readonly wipe: BattleWipe; readonly from: GridPosition; elapsedMs: number; readonly graphics: Phaser.GameObjects.Graphics }
     | undefined;
+  /** The doors standing open on this map (`feel/doorOpens.ts`), once somebody has been at one. */
+  private openingDoors: OpeningDoors | undefined;
   /** When this raid was last written down (`run/raidResume.ts`), by the page's clock. */
   private raidWrittenAt = Number.NEGATIVE_INFINITY;
   /** Whether that write was taken: a driver reads it, as nothing on screen says. */
@@ -2074,6 +2080,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.lookMs = 0;
     // Its graphics went with the scene that started the fight.
     this.battleWipe = undefined;
+    this.openingDoors = undefined;
     this.tappedWalk = null;
     // Its picture went with the last raid's scene.
     this.walkMarker = null;
@@ -2728,6 +2735,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Last, so it is drawn where this frame's step has put the player.
     this.updatePartner(worldMs);
     this.drawWading();
+    this.tendDoors(deltaMs);
     this.drawOnAirBeam();
     this.tendFigureGlints(deltaMs);
     this.hiddenGlints?.update(deltaMs);
@@ -13247,6 +13255,46 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     });
   }
 
+  /** The door in front of a tile that goes in at it, or null for a tile with none before it. */
+  private doorBefore(tile: GridPosition): GridPosition | null {
+    const way = this.currentMap.warps.find(({ source, toward, art }) => toward === 'up' && art !== undefined && source.x === tile.x && source.y === tile.y);
+    return way ? { x: tile.x, y: tile.y - 1 } : null;
+  }
+
+  /** The door the player is coming up to or stood at stands open, and shuts once they are gone (`feel/doorOpens.ts`). */
+  private tendDoors(deltaMs: number): void {
+    // A scene under test draws nothing.
+    if (!DOORS_OPEN || !this.textures?.createCanvas) {
+      return;
+    }
+    const door = this.facing === 'up' ? this.doorBefore(this.targetTile ?? this.currentTile) : null;
+    if (door || this.openingDoors) {
+      this.doorsHere().update(deltaMs, door ? [door] : [], this.reducedMotion);
+    }
+  }
+
+  private doorsHere(): OpeningDoors {
+    this.openingDoors ??= new OpeningDoors(this, this.currentMap.tileset.sources, this.currentMap.layers.detail);
+    return this.openingDoors;
+  }
+
+  /** Out of a building and on its step: its door is open behind them, and goes to. */
+  private cameOutOfADoor(): void {
+    const door = !DOORS_OPEN || !this.textures?.createCanvas ? null : this.doorBefore(this.currentTile);
+    if (door) {
+      this.doorsHere().cameOut(door);
+    }
+  }
+
+  /** Going in at a door is a step up into it, taken while the screen goes dark. */
+  private stepIntoTheDark(warp: MapWarp): void {
+    if (!DOORS_OPEN || this.reducedMotion || !this.textures?.createCanvas || warp.toward !== 'up' || !this.doorBefore(warp.source)) {
+      return;
+    }
+    this.player.play(this.playerWalkKey(), true);
+    this.tweens.add({ targets: this.player, y: this.player.y - DOOR_STEP_IN_PX, duration: DOOR_FADE_MS });
+  }
+
   /**
    * Goes through a doorway into another place of the same map: the screen goes
    * dark, the player is stood on the far side facing away from it, and the
@@ -13264,6 +13312,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.player.stop();
     this.showIdlePose();
     this.partner?.tuckIn();
+    this.stepIntoTheDark(warp);
     this.cameras.main.fadeOut(DOOR_FADE_MS, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       const left = this.currentArea();
@@ -13294,6 +13343,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         : back.x > 0 ? [this.controls.left, this.controls.a]
         : [this.controls.right, this.controls.d],
       );
+      this.cameOutOfADoor();
       this.configureCamera();
       this.cameras.main.centerOn(this.player.x, this.player.y);
       this.saveGame();
@@ -13504,6 +13554,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   private clearMap(): void {
+    this.openingDoors?.clear();
+    this.openingDoors = undefined;
     this.reactions?.clear();
     this.chunkStream.clear();
     this.chunkAnchor = null;
