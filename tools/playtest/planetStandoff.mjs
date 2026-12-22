@@ -8,7 +8,7 @@
 //        [--before] [--logic] [--live]
 //
 // The raid is walked round whatever stands in the way, on paused and stepped
-// frames, with real keys. `fight` walks into their look, beats them with the first move each
+// frames, with real keys. `fight` walks into their look, beats them with their hardest move each
 // turn, and photographs the return at each of `--at`, in milliseconds, as it does being
 // seen by them at each of `--seen`; then the thing is picked up. `lose` is beaten by them instead, and says where the raid
 // went. `round` goes behind their backs and takes the thing: they must run and
