@@ -105,6 +105,12 @@ export const HUNTER_CHASE_LIMIT = 40;
 export const HUNTER_WALK_LIMIT = 160;
 /** How far from you a hunter is still walked at all; further off it holds where it is, out of sight. */
 export const HUNTER_AWAKE_RANGE = 40;
+/** Running off with what it was handed: quicker than the player walks, so nobody trails along behind it. */
+export const HUNTER_LEAVES_STEP_MS = 100;
+/** How far off is out of sight for one that has been paid: the longest way across the tallest phone, from its middle. */
+const LEAVES_PAST_STEPS = 18;
+/** How much ground it will look over for a way to run. */
+const LEAVES_WITHIN_TILES = 4_000;
 /** How far from you a hunter may come on to the map, so it never arrives in sight. */
 export const HUNTER_ARRIVAL_CLEARANCE = 12;
 /**
@@ -189,6 +195,8 @@ export type HunterMode =
   | 'return'
   /** Fled from: blind and solid for the search window (`HUNTER_SEARCH_MS`). */
   | 'stunned'
+  /** Handed what it asked for: running off with it, looking at nobody, until it is out of sight (`paidOff`). */
+  | 'leaving'
   | 'beaten';
 
 export interface PackHunter {
@@ -518,6 +526,10 @@ export const isAbroad = (hunter: PackHunter): boolean => hunter.mode !== 'waitin
 /** Whether a hunter is after you: the "!", the run, the enrage. */
 export const isAfterYou = (hunter: PackHunter): boolean =>
   hunter.mode === 'alerted' || hunter.mode === 'chase';
+
+/** Further from the player than any window shows. */
+const offEveryScreen = (tile: GridPosition, player: GridPosition): boolean =>
+  Math.max(Math.abs(tile.x - player.x), Math.abs(tile.y - player.y)) > LEAVES_PAST_STEPS;
 
 /** The tiles a hunter holds: where it stands, and where it is stepping. */
 export const heldTiles = (hunter: PackHunter): readonly GridPosition[] =>
@@ -931,7 +943,7 @@ export class HunterPack {
     const distanceTo = (hunter: PackHunter): number =>
       Math.abs(hunter.position.x - world.player.x) + Math.abs(hunter.position.y - world.player.y);
     // One still to come counts: the arrival leaves a keeper home when its whole loop is close by.
-    const free = this.hunters.filter((hunter) => hunter.mode !== 'beaten' && hunter.mode !== 'stunned');
+    const free = this.hunters.filter((hunter) => hunter.mode !== 'beaten' && hunter.mode !== 'stunned' && hunter.mode !== 'leaving');
     const hunter =
       free.find((candidate) => inGround(candidate.ground, world.player)) ??
       [...free].sort((one, other) => distanceTo(one) - distanceTo(other))[0];
@@ -1315,7 +1327,7 @@ export class HunterPack {
 
   /** What it sees from where it stands, and what it does about it. */
   private look(hunter: PackHunter, world: PackWorld, events: PackEvent[]): void {
-    if (hunter.mode === 'stunned') {
+    if (hunter.mode === 'stunned' || hunter.mode === 'leaving') {
       hunter.sees = false;
       return;
     }
@@ -1386,6 +1398,8 @@ export class HunterPack {
         return this.patrolStep(hunter, world);
       case 'return':
         return this.returnStep(hunter, world);
+      case 'leaving':
+        return this.leavingStep(hunter, world);
       case 'search':
         // Looking about where it lost you, a quarter-turn at a time, and then home.
         if (hunter.looks >= 3) {
@@ -1687,6 +1701,85 @@ export class HunterPack {
       sees: false,
       enraged: false,
     });
+  }
+
+  /**
+   * Handed the thing it asked for (`handItOver.ts`), it turns and runs off with
+   * it, and once it is off every screen it is gone for the raid, as a beaten
+   * one is. With nowhere to run to it is simply gone.
+   */
+  paidOff(hunter: PackHunter, world: PackWorld): void {
+    Object.assign(hunter, {
+      mode: 'leaving',
+      next: null,
+      stepMs: 0,
+      timerMs: 0,
+      lastSeen: null,
+      snagged: false,
+      straight: 0,
+      gap: null,
+      sees: false,
+      enraged: false,
+      holdsTillYouMove: false,
+      comingUntilMs: undefined,
+      path: this.wayOutOfSight(hunter, world),
+    });
+    if (hunter.path.length === 0) {
+      this.beaten(hunter);
+    }
+  }
+
+  /** The next step of running off with it: gone once it is out of sight, or stuck. */
+  private leavingStep(hunter: PackHunter, world: PackWorld): boolean {
+    if (offEveryScreen(hunter.position, world.player)) {
+      this.beaten(hunter);
+      return false;
+    }
+    const blocked = this.blockerFor(hunter, world);
+    const planned = hunter.path[0];
+    if (!planned || blocked(planned.y * world.width + planned.x)) {
+      hunter.path = this.wayOutOfSight(hunter, world);
+    }
+    const step = hunter.path.shift();
+    if (!step) {
+      this.beaten(hunter);
+      return false;
+    }
+    this.beginStep(hunter, step, HUNTER_LEAVES_STEP_MS, directionOf(hunter.position, step));
+    return true;
+  }
+
+  /** The shortest walk to anywhere the player cannot see, off its own feet and round the player; empty where there is none. */
+  private wayOutOfSight(hunter: PackHunter, world: PackWorld): GridPosition[] {
+    const blocked = this.blockerFor(hunter, world);
+    const start = hunter.position.y * world.width + hunter.position.x;
+    const cameFrom = new Map<number, number>([[start, start]]);
+    let frontier = [start];
+    while (frontier.length > 0 && cameFrom.size < LEAVES_WITHIN_TILES) {
+      const next: number[] = [];
+      for (const index of frontier) {
+        const at = { x: index % world.width, y: (index / world.width) | 0 };
+        if (offEveryScreen(at, world.player)) {
+          const walk: GridPosition[] = [];
+          for (let step = index; step !== start; step = cameFrom.get(step)!) {
+            walk.unshift({ x: step % world.width, y: (step / world.width) | 0 });
+          }
+          return walk;
+        }
+        for (const { x: dx, y: dy } of Object.values(DIRECTION_DELTAS)) {
+          const x = at.x + dx;
+          const y = at.y + dy;
+          const neighbour = y * world.width + x;
+          if (x < 0 || y < 0 || x >= world.width || y >= world.height || cameFrom.has(neighbour) || blocked(neighbour)) {
+            continue;
+          }
+          cameFrom.set(neighbour, index);
+          next.push(neighbour);
+        }
+      }
+      frontier = next;
+    }
+    return [];
   }
 
   beaten(hunter: PackHunter): void {
