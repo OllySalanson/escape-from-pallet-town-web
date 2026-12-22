@@ -28,7 +28,7 @@ describe('something under the usual thing in a hiding place', () => {
   it('is never more of what the place pays anyway', () => {
     const pays = [{ itemId: 'sitrus-berry' }, { itemId: 'great-ball' }];
     for (const seed of SEEDS) {
-      expect(['super-potion', 'repel', undefined]).toContain(cacheSurprise(seed, 'orchard', pays));
+      expect(['antidote', 'repel', undefined]).toContain(cacheSurprise(seed, 'orchard', pays));
     }
   });
 

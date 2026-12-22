@@ -18,7 +18,7 @@ import { createSeededRng } from '../run/rng';
 export const SURPRISE_ONE_IN = 6;
 
 /** What it can be: one small thing somebody would be glad of, one square each. */
-export const SURPRISES: readonly ItemId[] = ['great-ball', 'sitrus-berry', 'super-potion', 'repel'];
+export const SURPRISES: readonly ItemId[] = ['great-ball', 'sitrus-berry', 'antidote', 'repel'];
 
 const SURPRISE_STREAM = 0x2545f491;
 

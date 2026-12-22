@@ -116,7 +116,8 @@ try {
       const rows = (await page.evaluate(`${GAME}.describe().scene.world.search?.rows ?? []`)).map((row) => row.text ?? row);
       if (!shot && rows.length > 0) {
         shot = true;
-        await wait(300);
+        // The crate opens first, and then the panel slides in.
+        await wait(500);
         await shoot(`search-${seed}-1-begins`);
       }
       if (rows.length > 0 && !rows.some((row) => /\?\?\?|SEARCHING/.test(row))) break;
