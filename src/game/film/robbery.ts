@@ -26,13 +26,17 @@ export const ROBBERY: Film<RobberyTold> = {
   needs: [...TITLE_SHEETS, ...RING_SHEETS, ...HARBOUR_SHEETS],
   sounds: [
     { atMs: 200, effect: 'planetLooms' },
+    { atMs: 1620, effect: 'planetHums' },
     // They land, one and two; up goes the A, off goes the L, and in goes the N.
     { atMs: 2020, effect: 'landThud' },
     { atMs: 2220, effect: 'landThud' },
     { atMs: 2660, effect: 'ledgeHop' },
     { atMs: 3060, effect: 'spin' },
+    { atMs: 3180, effect: 'planetHums' },
     { atMs: 3560, effect: 'landThud' },
     { atMs: 3860, effect: 'textAdvance' },
+    // And at us, and there it is with the whole sky behind it.
+    { atMs: 4700, effect: 'planetLooms' },
     { atMs: 5020, effect: 'diveRush' },
     { atMs: TITLE_SHOT_MS + POWER_MS - SHIP_FROM, effect: 'planetLights' },
     { atMs: TITLE_SHOT_MS + NAME_MS - SHIP_FROM, effect: 'planetName' },

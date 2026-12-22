@@ -147,6 +147,22 @@ describe('AudioManager', () => {
     expect(playedAt()).toBe(1);
   });
 
+  it('keeps a held sound up for most of its length, where a struck one dies away from its first instant', async () => {
+    const stub = createStubAudioContext();
+    const audio = new AudioManager(() => stub.context);
+    await audio.activate();
+    const [tone] = SOUND_EFFECTS.diveWind.tones;
+    const first = stub.gains.length;
+    audio.play('diveWind');
+
+    // The voice's own gain, and then the first tone's envelope.
+    const [, up, still, gone] = stub.gains[first + 1].events;
+    expect(up).toMatchObject({ kind: 'ramp', value: tone.volume });
+    expect(still).toMatchObject({ kind: 'set', value: tone.volume });
+    expect(still.at - up.at).toBeGreaterThan(tone.duration / 2);
+    expect(gone.at).toBeCloseTo(stub.gains[first + 1].events[0].at + tone.duration);
+  });
+
   it('sounds one event once, however many times it is asked for', async () => {
     const stub = createStubAudioContext();
     const audio = new AudioManager(() => stub.context);

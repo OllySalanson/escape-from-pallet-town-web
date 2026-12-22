@@ -16,6 +16,8 @@ The story's few moments that stop being a map and become a picture (`docs/agents
 
 - `title/` - the title screen of a save that has not won it all back yet: TEAM PLANET's cloud over the town, and their ship with a chunk off its ring for every piece home, 22 Dec 2026. Not a film, so these are off the running game: `-before` is a save on the title until then, `-0` the same with nothing home, `-9` with nine of the fourteen, and `whole.gif` the cloud rolling in and the ship coming down as the title opens (four home).
 
+- `sound/` - what five moments sounded like and what they sound like now, 22 Dec 2026: each a strip of the pictures with how loud it is under them, `before` and `now`. The jump is the running game's, filmed by `tools/playtest/feel/clip.mjs --moment=newGame`; the rest are films. `tools/film/listen.mts` made the sound of all of them, and says where there is none.
+
 Every picture here but the title's is drawn by the film itself, with no browser:
 
 ```

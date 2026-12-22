@@ -1077,6 +1077,10 @@ motion.
 `feel/loop.mjs <out> <before frames> <after frames>` lays two of them side by
 side as one loop, for a pull request.
 
+A clip keeps the sounds the game asked for as well, in `sounds` in its
+`<moment>.json`, and `npx vite-node tools/film/listen.mts -- --clip=<that file>`
+says where in it there is nothing to hear.
+
 ## Filmed on GitHub's machine, not this one
 
 `filmOnline.mjs <driver> <out dir> [--before[=<commit>]] [--plain]` runs a driver
