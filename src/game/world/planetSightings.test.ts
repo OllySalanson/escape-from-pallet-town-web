@@ -201,6 +201,7 @@ describe('TEAM PLANET running by with the parcel, so mission 3 is a chase (a new
     for (let step = 0; step + RUNS_BEHIND < path.length; step += 1) {
       const [other, first] = [path[step], path[step + RUNS_BEHIND]];
       if ([walking(step), ahead[0]].some((at) => Math.min(apart(first, at), apart(other, at)) < 2)) found.push(`through the player at step ${step}`);
+      if (apart(first, other) < 1) found.push(`through each other at step ${step}`);
       seen += shows(first, viewFrom(walking(step), screen)) ? 1 : 0;
     }
     if (seen < PASS_SEEN_STEPS) found.push(`seen for ${seen} steps`);

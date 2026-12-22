@@ -339,6 +339,8 @@ export function runPast(
   let longest = 0;
   for (let joins = COMES_OUT.least; !best && joins <= COMES_OUT.most && joins < road.length; joins += 1) {
     const on = road.slice(joins + 1, joins + RUNS_ON.most);
+    // Never back along the tile they came in by: the first of them would turn on the spot and run through the other.
+    const turnsBack = on[0] ? keyOf(on[0]) : undefined;
     const toward = new Map<string, GridPosition | null>([[keyOf(road[joins]), null]]);
     let ring: GridPosition[] = [road[joins]];
     for (let back = 1; back <= COMES_OUT.from && ring.length > 0; back += 1) {
@@ -347,7 +349,7 @@ export function runPast(
         for (const way of WAYS) {
           const from = stepTo(tile, way);
           const key = keyOf(from);
-          if (collision[from.y]?.[from.x] !== false || toward.has(key) || blocked(from)) {
+          if (collision[from.y]?.[from.x] !== false || toward.has(key) || (back === 1 && key === turnsBack) || blocked(from)) {
             continue;
           }
           toward.set(key, tile);

@@ -276,14 +276,28 @@ export class PlanetPassView {
     this.carryTheThing();
     this.speak(deltaMs);
     if (this.bubble) {
-      seatWords(this.bubble, this.figures[0].drawnAt, eye, clearOf);
+      seatWords(this.bubble, this.speaker.drawnAt, eye, () => [...clearOf(), ...this.heldThing()]);
     }
   }
 
-  /** Their words, from when the first of them is on the screen and until they are read. */
+  /**
+   * Whoever shouts is the one at the back, with nothing in hand: over the head
+   * of the first, their words were drawn on top of the very thing to be chased.
+   */
+  private get speaker(): ScriptedWalker {
+    return this.figures[this.figures.length - 1];
+  }
+
+  /** Where the thing is held over the first one's head, for the words to keep clear of. */
+  private heldThing(): BubbleBox[] {
+    const { x, y, visible } = this.options.thing;
+    return visible ? [{ x: x - TILE_SIZE / 2, y: y - TILE_SIZE / 2, width: TILE_SIZE, height: TILE_SIZE }] : [];
+  }
+
+  /** Their words, from when whoever shouts them is on the screen and until they are read. */
   private speak(deltaMs: number): void {
     if (this.spokenMs === null) {
-      if (this.seen) {
+      if (this.shown.has(this.speaker)) {
         this.spokenMs = 0;
         this.bubble = new SpeechBubble(this.scene).say(this.options.says);
         audioManager.play('flee');
