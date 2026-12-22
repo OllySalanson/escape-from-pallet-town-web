@@ -4,6 +4,7 @@ import { EVOLUTIONS } from '../pokemon/evolution';
 import { getSpeciesById } from '../pokemon/species';
 import { outOnRaidLine } from '../run/raidInFlight';
 import type { Stash } from '../stash/Stash';
+import { withArticle } from '../ui/article';
 
 /**
  * THE TRADER on the lawn by the Pokémon Center: FireRed's in-game trades, and a
@@ -163,7 +164,7 @@ export function tradeQuestion(name: string, deal: TradeDeal): string {
   const was = name.toUpperCase();
   return deal.kind === 'swap'
     ? `Trade ${was} for ${deal.trade.nickname} the ${deal.gives.name.toUpperCase()}? ${was} will not come back.`
-    : `Send ${was} over and back? It comes home a ${deal.into.name.toUpperCase()}.`;
+    : `Send ${was} over and back? It comes home ${withArticle(deal.into.name.toUpperCase())}.`;
 }
 
 /** The Pokémon a trade of his hands back, at the level of the one that went: FireRed's own rule. */

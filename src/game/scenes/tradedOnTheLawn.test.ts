@@ -41,7 +41,7 @@ function onTheLawn(traded: TradeMade) {
 
 describe('a trade with THE TRADER, on the lawn', () => {
   it('is seen from the first word, and whoever came is held up on the last line', () => {
-    const play = vi.spyOn(audioManager, 'play').mockImplementation(() => undefined);
+    const play = vi.spyOn(audioManager, 'play').mockImplementation(() => true);
     const { tradeStands, friendJumpsUp, putAway, then, box } = onTheLawn(kadabra);
     expect(tradeStands).toHaveBeenCalledWith(TRADER_POSITION, kadabra);
     box.shown!(0);

@@ -10,6 +10,7 @@ import {
   tradeDealFor,
   tradedPokemon,
   tradeEvolution,
+  tradeQuestion,
   traderLines,
   tradeRefusal,
 } from './trades';
@@ -146,5 +147,12 @@ describe('a trade, written', () => {
     // The partner comes back, so a trade and back is no reason to refuse one.
     expect(after.stash.partnerId()).toBe(ids[0]);
     expect(after.raidProgress.pokedexOwned).toContain(getSpeciesById('gengar')!.dexId);
+  });
+});
+
+describe('the question a trade asks', () => {
+  it('says what it comes home as in English: an ALAKAZAM, and a GOLEM', () => {
+    expect(tradeQuestion('kadabra', { kind: 'and-back', into: getSpeciesById('alakazam')! })).toBe('Send KADABRA over and back? It comes home an ALAKAZAM.');
+    expect(tradeQuestion('graveler', { kind: 'and-back', into: getSpeciesById('golem')! })).toBe('Send GRAVELER over and back? It comes home a GOLEM.');
   });
 });
