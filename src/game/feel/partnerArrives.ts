@@ -46,7 +46,7 @@ export const ARRIVAL_INKS: Readonly<Record<StarterSpeciesId, { readonly ray: num
 };
 
 export interface Speck {
-  /** From the middle, as shares of how far the rays reach. */
+  /** From the middle of it, as shares of how far the rays reach. */
   readonly x: number;
   readonly y: number;
   readonly size: number;
@@ -76,7 +76,7 @@ export interface ArrivalNow extends Pose {
   readonly rays: number;
   readonly turn: number;
   readonly specks: readonly Speck[];
-  /** Its own kind's pictures, from the middle of the screen in its own pixels. */
+  /** Its own kind's pictures, from the middle of it in its own pixels, wherever it has got to. */
   readonly bits: readonly MoveBit[];
 }
 
@@ -101,6 +101,7 @@ function drifting(ms: number, from: number, count: number, life: number, each: (
 }
 
 const STAMP_MS = 340;
+const LEAP = 15;
 
 const WAYS: Readonly<Record<StarterSpeciesId, Way>> = {
   charmander: {
@@ -112,7 +113,7 @@ const WAYS: Readonly<Record<StarterSpeciesId, Way>> = {
       return {
         along: easeOut(rise),
         // Over the top of it, and down on both feet.
-        up: Math.round(ms < 210 ? 24 * easeOut(rise) : 24 * (1 - down * down)) + hop(ms, 480, 170, 8) + hop(ms, 650, 130, 5),
+        up: Math.round(ms < 210 ? LEAP * easeOut(rise) : LEAP * (1 - down * down)) + hop(ms, 480, 170, 8) + hop(ms, 650, 130, 5),
         size: 0.12 + 0.88 * easeOut(rise),
         wide: 1 + 0.2 * flat,
         tall: 1 - 0.2 * flat,
@@ -165,11 +166,13 @@ const WAYS: Readonly<Record<StarterSpeciesId, Way>> = {
           bits.push({ art: index % 3 === 0 ? 'bubbleBig' : index % 3 === 1 ? 'drop' : 'bubble', frame: 0, x: Math.round(Math.sin(index * 2.4 + ms / 60) * (5 + 9 * share)), y: Math.round(16 + 30 * (1 - share) * spout) });
         }
       }
-      const rain = between(ms, 300, 560);
-      if (rain > 0 && rain < 1) {
-        for (let index = 0; index < 10; index += 1) {
-          const way = (index - 4.5) / 4.5;
-          bits.push({ art: 'drop', frame: 0, x: Math.round(way * (10 + 28 * easeOut(rain))), y: Math.round(4 - Math.sin(Math.PI * Math.min(1, rain * 1.3)) * (22 + (index % 3) * 7) + rain * rain * 26) });
+      // Shaken off as it lands the right way up: each drop its own time, its own way.
+      for (let index = 0; index < 12; index += 1) {
+        const flown = (ms - 300 - ((index * 5) % 12) * 16) / 430;
+        if (flown > 0 && flown < 1) {
+          const side = index % 2 ? 1 : -1;
+          const [out, high] = [16 + ((index * 7) % 5) * 5, 20 + ((index * 3) % 4) * 6];
+          bits.push({ art: index % 4 === 0 ? 'bubbleSmall' : 'drop', frame: 0, x: side * Math.round(12 + out * flown), y: Math.round(-6 - 4 * high * flown * (1 - flown) + 30 * flown * flown) });
         }
       }
       return [
@@ -292,5 +295,5 @@ export function arrivalAt(who: StarterSpeciesId, ms: number, sentDownAt: number 
 
 /** How many times its own size its picture is drawn at its biggest, in a space this big: whole, so its pixels are square when it hangs there. */
 export function arrivalScale(width: number, height: number): number {
-  return Math.max(1, Math.min(4, Math.floor(Math.min(width / 80, height / 72))));
+  return Math.max(1, Math.min(6, Math.floor(Math.min(width / 80, height / 88))));
 }

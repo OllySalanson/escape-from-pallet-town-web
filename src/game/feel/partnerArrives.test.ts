@@ -65,7 +65,8 @@ describe('the three of them', () => {
   });
 
   it('are drawn a whole number of times their size, as big as the space takes', () => {
-    expect(arrivalScale(620, 290)).toBe(4);
+    expect(arrivalScale(1200, 560)).toBe(6);
+    expect(arrivalScale(412, 560)).toBe(5);
     expect(arrivalScale(200, 260)).toBe(2);
     expect(arrivalScale(60, 60)).toBe(1);
   });

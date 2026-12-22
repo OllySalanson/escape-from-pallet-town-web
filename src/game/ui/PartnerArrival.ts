@@ -6,8 +6,17 @@ import type { StarterSpeciesId } from '../stash';
 /** Over the hall and everybody in it, under the picture card and the dialogue box (`StarterPreview.ts`). */
 const DEPTH = 940;
 const RAYS = 12;
-/** Half a ray's width where it starts from nothing, in radians. */
-const RAY_HALF = 0.12;
+/** Half a ray's width, in radians. */
+const RAY_HALF = 0.13;
+/** Each ray laid over itself, shorter each time and paler at its heart, so it goes out in steps and has no end to see. */
+const BANDS = [
+  { ink: 'ray', wide: 1, far: 1 },
+  { ink: 'ray', wide: 1, far: 0.86 },
+  { ink: 'ray', wide: 1, far: 0.72 },
+  { ink: 'heart', wide: 0.55, far: 0.84 },
+  { ink: 'heart', wide: 0.55, far: 0.64 },
+] as const;
+const BAND_ALPHA = 0.26;
 /** How far under the middle of its picture its feet are, so it is squashed onto them and not into its middle. */
 const FEET_BELOW = 18;
 
@@ -69,10 +78,9 @@ export class PartnerArrival {
     const ground = this.ground();
     const middle = { x: Math.round(width / 2), y: Math.round(height / 2) };
     const scale = arrivalScale(width, height);
-    const at = {
-      x: Math.round(ground.x + (middle.x - ground.x) * now.along) + now.x * scale,
-      y: Math.round(ground.y + (middle.y - ground.y) * now.along) - now.up * scale,
-    };
+    // Where it has got to, before its own hops: its light and its pictures go up with it.
+    const heart = { x: Math.round(ground.x + (middle.x - ground.x) * now.along), y: Math.round(ground.y + (middle.y - ground.y) * now.along) };
+    const at = { x: heart.x + now.x * scale, y: heart.y - now.up * scale };
     this.dusk.setSize(width, this.scene.scale.height).setAlpha(now.dusk);
     const size = scale * now.size;
     this.picture
@@ -85,35 +93,33 @@ export class PartnerArrival {
     } else {
       this.picture.clearTint();
     }
-    this.bits.show(now.bits, middle, scale);
+    this.bits.show(now.bits, heart, scale);
     this.light.clear();
     const inks = ARRIVAL_INKS[this.who];
-    const reach = Math.min(width * 0.48, height * 0.56) * now.rays;
+    const spread = Math.min(width * 0.48, height * 0.56);
+    const reach = spread * now.rays;
     if (reach > 1) {
-      for (const [ink, alpha, wide, far] of [
-        [inks.ray, 0.55, 1, 1],
-        [inks.heart, 0.55, 0.5, 0.86],
-      ] as const) {
-        this.light.fillStyle(ink, alpha);
+      for (const { ink, wide, far } of BANDS) {
+        this.light.fillStyle(inks[ink], BAND_ALPHA);
         for (let index = 0; index < RAYS; index += 1) {
           const angle = now.turn + (index / RAYS) * Math.PI * 2;
           const length = reach * far * (index % 2 ? 0.74 : 1);
           this.light.fillTriangle(
-            middle.x,
-            middle.y,
-            middle.x + Math.cos(angle - RAY_HALF * wide) * length,
-            middle.y + Math.sin(angle - RAY_HALF * wide) * length,
-            middle.x + Math.cos(angle + RAY_HALF * wide) * length,
-            middle.y + Math.sin(angle + RAY_HALF * wide) * length,
+            heart.x,
+            heart.y,
+            heart.x + Math.cos(angle - RAY_HALF * wide) * length,
+            heart.y + Math.sin(angle - RAY_HALF * wide) * length,
+            heart.x + Math.cos(angle + RAY_HALF * wide) * length,
+            heart.y + Math.sin(angle + RAY_HALF * wide) * length,
           );
         }
       }
-      this.light.fillStyle(inks.ray, 0.45).fillCircle(middle.x, middle.y, reach * 0.5);
-      this.light.fillStyle(inks.heart, 0.6).fillCircle(middle.x, middle.y, reach * 0.38);
+      this.light.fillStyle(inks.ray, 0.4).fillCircle(heart.x, heart.y, reach * 0.56);
+      this.light.fillStyle(inks.ray, 0.4).fillCircle(heart.x, heart.y, reach * 0.48);
+      this.light.fillStyle(inks.heart, 0.6).fillCircle(heart.x, heart.y, reach * 0.4);
     }
     this.light.fillStyle(0xffffff, 1);
-    const spread = Math.min(width * 0.48, height * 0.56);
-    now.specks.forEach(({ x, y, size }) => this.light.fillRect(Math.round(middle.x + x * spread), Math.round(middle.y + y * spread), size, size));
+    now.specks.forEach(({ x, y, size }) => this.light.fillRect(Math.round(heart.x + x * spread), Math.round(heart.y + y * spread), size, size));
     return true;
   }
 

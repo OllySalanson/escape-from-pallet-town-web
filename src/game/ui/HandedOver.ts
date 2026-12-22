@@ -1,0 +1,90 @@
+import type Phaser from 'phaser';
+import { ACROSS_MS, MOST_DRAWN, handedAt, type Handing, type Place } from '../feel/handedOver';
+import type { ItemId } from '../items/items';
+import { CANOPY_BAND } from '../world/depths';
+import { iconTextureKey, itemIconName } from './icons';
+
+/** Over everybody and their roof, under the dialogue box. */
+const DEPTH = CANOPY_BAND + 0.14;
+const GLINT_EDGE = 0xf0a828;
+
+export interface Stack {
+  readonly itemId: ItemId;
+  readonly quantity: number;
+}
+
+/** Draws a thing going from one pair of hands to another's (`feel/handedOver.ts`). */
+export class HandedOver {
+  private readonly images: readonly Phaser.GameObjects.Image[];
+  private readonly glints: Phaser.GameObjects.Graphics;
+  private readonly handing: Handing;
+  private readonly still: boolean;
+  private readonly caught: () => void;
+  private ms = 0;
+  private readAt: number | null = null;
+
+  private constructor(scene: Phaser.Scene, textures: readonly string[], handing: Handing, still: boolean, caught: () => void) {
+    this.handing = handing;
+    this.still = still;
+    this.caught = caught;
+    this.images = textures.map((texture) => scene.add.image(0, 0, texture).setDepth(DEPTH).setVisible(false));
+    this.glints = scene.add.graphics().setDepth(DEPTH + 0.001);
+    this.draw();
+  }
+
+  /** Null when there is nothing with a picture among them. `held` is where it is held up, or null when it goes straight into their hands. */
+  static of(scene: Phaser.Scene, stacks: readonly Stack[], from: Place, to: Place, held: Place | null, still: boolean, caught: () => void = () => undefined): HandedOver | null {
+    const textures = stacks
+      .flatMap(({ itemId, quantity }) => Array.from({ length: itemId === 'money' ? 1 : Math.min(quantity, MOST_DRAWN) }, () => iconTextureKey(itemIconName(itemId))))
+      .filter((key) => scene.textures.exists(key))
+      .slice(0, MOST_DRAWN);
+    return textures.length > 0 ? new HandedOver(scene, textures, { from, to, held, count: textures.length }, still, caught) : null;
+  }
+
+  /** Its line has been read: it is put away. */
+  putAway(): void {
+    this.readAt ??= this.ms;
+  }
+
+  /** False once it is put away, and nothing of this is left. */
+  update(deltaMs: number): boolean {
+    const was = this.ms;
+    this.ms += deltaMs;
+    if (!this.still && was < ACROSS_MS && this.ms >= ACROSS_MS) {
+      this.caught();
+    }
+    return this.draw();
+  }
+
+  private draw(): boolean {
+    const now = handedAt(this.handing, this.ms, this.readAt, this.still);
+    if (!now) {
+      this.destroy();
+      return false;
+    }
+    now.things.forEach((thing, index) => {
+      const image = this.images[index];
+      image.setVisible(thing !== null);
+      if (thing) {
+        image.setPosition(thing.x, thing.y).setScale(thing.size);
+      }
+    });
+    this.glints.clear();
+    for (const { x, y, size } of now.glints) {
+      if (size === 3) {
+        // A star of five, with its edge so it reads over a pale floor.
+        this.glints.fillStyle(GLINT_EDGE, 1).fillRect(x - 2, y, 5, 1).fillRect(x, y - 2, 1, 5);
+        this.glints.fillStyle(0xffffff, 1).fillRect(x - 1, y, 3, 1).fillRect(x, y - 1, 1, 3);
+      } else {
+        this.glints.fillStyle(GLINT_EDGE, 1).fillRect(x, y, size, size);
+        this.glints.fillStyle(0xffffff, 1).fillRect(x, y, 1, 1);
+      }
+    }
+    return true;
+  }
+
+  destroy(): void {
+    this.images.forEach((image) => image.destroy());
+    this.glints.destroy();
+  }
+}
