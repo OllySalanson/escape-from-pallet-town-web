@@ -4,7 +4,7 @@
 //
 //   node tools/playtest/overTheShoulder.mjs <test-mode build url> <out-dir>
 //        [--at=first,offer,third,twentieth,lone] [--sizes=1280x720,small,portrait,narrow]
-//        [--save=<save.json>] [--hour=13] [--quick] [--port=N]
+//        [--save=<save.json>] [--hour=13] [--quick] [--through] [--port=N]
 //
 // `--at` is how far on the save is: a first jump; a second with a catch Oak
 // offers a place; a third, with a friend on the cap; a twentieth, with six and
@@ -12,7 +12,9 @@
 // plays somebody's own save instead (`src/game/save/realSave.*.fixture.json`
 // are testers', from before this view). `--sizes` is a window, or a phone of `phone.mjs`, which is then played by touch alone.
 // `--hour` is the player's own clock. `--quick` takes the pictures and leaves
-// out the checks that go round everything there is to choose.
+// out the checks that go round everything there is to choose. `--through`
+// films the jump on to the ground, and holds that nothing moves the raid's view
+// but the landing's own drop (`src/game/feel/landingDrop.ts`).
 //
 // It walks up the runner, and then, wherever it is played: JUMP is on the
 // screen and nothing on it is cut off; a mash of the key or the finger that
@@ -34,6 +36,7 @@ const stages = own ? ['saved'] : (option('at') ?? 'first,third,twentieth').split
 const sizes = (option('sizes') ?? '1280x720').split(',');
 const hour = Number(option('hour') ?? 13);
 const quick = args.includes('--quick');
+const through = args.includes('--through');
 const FRAME_MS = 1000 / 60;
 mkdirSync(out, { recursive: true });
 
@@ -281,6 +284,22 @@ for (const stage of stages) {
       }
       await until(sceneIs('world'), 'the raid');
       check((await page.evaluate(`${GAME}.scene.getScene('world').runSession.plan.insertion.id`)) === going.chosen, `and lands on ${going.place}`);
+      if (through) {
+        const views = [];
+        for (let frame = 0; frame < 84; frame += 1) {
+          views.push(await page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world'); const { scrollX: x, scrollY: y } = w.cameras.main; return { x, y, falling: Boolean(w.arrival), landed: w.arrival ? w.arrival.landed : true }; })()`));
+          if (frame % 4 === 0) await shot(`8-down-${String(frame).padStart(2, '0')}`);
+          await frames(1);
+        }
+        const rest = views.at(-1);
+        const off = views.map(({ x, y }) => ({ x: Math.round(x - rest.x), y: Math.round(y - rest.y) }));
+        const down = views.findIndex(({ landed }) => landed);
+        console.log(`     the view from the raid opening, a frame at a time, up and down: ${off.map(({ y }) => y).join(' ')} (down on ${down})`);
+        // The first frame is the scene being built, before its view has been put anywhere.
+        check(down > 1 && off.slice(1, down).every(({ x, y }) => x === 0 && y === 0), 'the view of the raid is still until they touch down');
+        const landing = off.slice(down);
+        check(landing.every(({ x, y }) => x === 0 && Math.abs(y) <= 8) && landing.some(({ y }) => y !== 0) && !rest.falling, 'and only drops with the landing, and comes back to rest');
+      }
     } catch (error) {
       faults.push(String(error?.message ?? error));
       console.error(error);
