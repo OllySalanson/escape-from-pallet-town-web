@@ -1475,7 +1475,6 @@ export class BattleScene extends Phaser.Scene {
     this.lastMoveOf.clear();
     this.drawCombatants();
     this.drawStatusBoxes();
-    this.bringEverybodyOn(data.resumed !== undefined);
     if (wonAlready) {
       // Taken up already won, the other side has fallen: it stood on the field
       // over its empty plate while the win was said, and while an evolution
@@ -1496,6 +1495,8 @@ export class BattleScene extends Phaser.Scene {
     ) {
       this.standTrainerOnField(frontPic);
     }
+    // After a hunter has taken their Pokemon's spot: theirs is sent out later, and is not on its way in.
+    this.bringEverybodyOn(data.resumed !== undefined);
     const trainerOnField = this.trainerPic !== undefined;
     this.commandContainer = this.add.container(0, 0).setDepth(10);
     this.dialog = new DialogBox(this, {
