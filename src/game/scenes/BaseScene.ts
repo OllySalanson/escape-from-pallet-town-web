@@ -247,6 +247,8 @@ import {
 import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
 import { standingArt } from '../base/harbourCloudPaint';
 import { BANK_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionOfBank, missionOpen, missionTitle, missionWantedBy, withMissionsGiven, type BankMission } from '../base/bankMissions';
+import { missionsDone, posterOn, postersAreUp, TURN_AT, type WantedPoster } from '../base/wantedPosters';
+import { WantedPostersView } from '../base/wantedPostersView';
 import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp } from '../base/missionStamp';
 import { BoltholeDoor } from '../base/boltholeDoor';
 import { blueReadsTheRaid, oakSeesTheChase, pitPlaysTheRaidBack } from '../base/replayReading';
@@ -1207,6 +1209,8 @@ export class BaseScene extends Phaser.Scene {
    * (`base/harbourAwake.ts`).
    */
   private cheer: CheerView | null = null;
+  /** TEAM PLANET's posters of the player on the walls, once they are up. */
+  private posters: WantedPostersView | null = null;
   /** What Oak says once the fireworks are done, from where, and what happens when his box is put away. */
   private cheerWords: CheerWords | null = null;
   /** The ending, put off while the camera is away watching a bank of cloud lift: it plays once the view is back. */
@@ -1735,6 +1739,8 @@ export class BaseScene extends Phaser.Scene {
       seaTelescope: this.seaGlass?.describeForTest() ?? null,
       // The view over their shoulder at the pit's edge, while they are about to jump.
       edge: this.edge?.describeForTest() ?? null,
+      // TEAM PLANET's posters of the player, once they are on the walls.
+      posters: this.posters !== null,
       // RESCUE from in front of them, while they choose who comes home whatever happens.
       rescue: this.rescue?.describeForTest() ?? null,
       // The yard's fireworks for every gym beaten, while they are up.
@@ -2273,6 +2279,8 @@ export class BaseScene extends Phaser.Scene {
     this.createFigures();
     this.handingOver = data.chose !== undefined;
     this.createPlayer();
+    this.posters = null;
+    this.putThePostersUp();
     // Somebody else's partner arrives where this player's own could, and never on top of it.
     this.harbourFigures = new HarbourFigures(
       this,
@@ -2642,6 +2650,7 @@ export class BaseScene extends Phaser.Scene {
     this.updateWalkers(deltaMs);
     this.tendTheHallWalk();
     this.missionStamp?.update(deltaMs);
+    this.posters?.update(deltaMs);
     this.boltholeDoor?.update(deltaMs, this.currentTile);
     if (this.boltholeDoor?.gone) {
       this.boltholeDoor = null;
@@ -5458,20 +5467,48 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * OAK'S PARCEL is home and his lab is awake: whoever sent TEAM PLANET feels
-   * it, once a save (`film/boss.ts`), and the harbour goes on where it was.
+   * A mission's thing handed over, and whoever sent TEAM PLANET feels it, once a
+   * save each: with OAK'S PARCEL home he is enjoying it (`film/boss.ts`), and
+   * with half of the ring gone he is not (`film/turn.ts`), and his posters of
+   * the player go up in the town. Then the harbour goes on where it was.
    */
   private showTheBoss(broughtHome: Errand['id'], then: () => void): void {
-    if (broughtHome !== 'oaks-parcel') {
-      then();
+    const { raidProgress } = this.savedGame;
+    const home = ERRANDS.filter(({ id }) => errandRecord(raidProgress.errands, id)?.status === 'completed').map(({ itemId }) => itemId as string);
+    const stillTaken = THINGS_TAKEN.map(({ icon }) => icon).filter((icon) => !home.includes(icon));
+    const pieces = missionsDone(raidProgress);
+    if (pieces >= TURN_AT && pieces < CLOUD_BANK_COUNT && BANK_MISSIONS.some(({ errand }) => errand.id === broughtHome)) {
+      const goOn = (): void => {
+        this.putThePostersUp(true);
+        then();
+      };
+      if (!this.showFilm('turn', { stillTaken, home: pieces, player: this.playerTexture, name: houseName() }, goOn, true)) {
+        goOn();
+      }
       return;
     }
-    const { errands } = this.savedGame.raidProgress;
-    const home = ERRANDS.filter(({ id }) => errandRecord(errands, id)?.status === 'completed').map(({ itemId }) => itemId as string);
-    const stillTaken = THINGS_TAKEN.map(({ icon }) => icon).filter((icon) => !home.includes(icon));
-    if (!this.showFilm('boss', { stillTaken }, then, true)) {
+    if (broughtHome !== 'oaks-parcel' || !this.showFilm('boss', { stillTaken }, then, true)) {
       then();
     }
+  }
+
+  /** TEAM PLANET's posters of the player, on the town's walls once they have been dropped (`base/wantedPosters.ts`): `arriving` ones go up as they look. */
+  private putThePostersUp(arriving = false): void {
+    if (this.place.room || this.visit || this.posters || !postersAreUp(this.savedGame.raidProgress)) {
+      return;
+    }
+    this.posters = new WantedPostersView(this, this.playerTexture, arriving && !this.still);
+  }
+
+  /** The poster of the player on this tile of wall, where there is one to be seen. */
+  private posterAt(tile: GridPosition): WantedPoster | undefined {
+    return this.posters && !this.underCloud(tile) ? posterOn(tile) : undefined;
+  }
+
+  /** Reads one: it is held up over the box, face and all, for as long as the box is up. */
+  private readPoster(poster: WantedPoster, target: GridPosition): void {
+    this.say([poster.says], [target], () => this.posters?.putDown());
+    this.posters?.read(poster, { top: this.dialogBox.y, bottom: this.dialogBox.y + DIALOG_HEIGHT });
   }
 
   /**
@@ -7326,6 +7363,7 @@ export class BaseScene extends Phaser.Scene {
       this.fixtures.some((standing) => sameTile(standing.at, tile)) ||
       COURSE_GATE_FRONT.some((each) => sameTile(each, tile)) ||
       sameTile(tile, COIN_TELESCOPE) ||
+      this.posterAt(tile) !== undefined ||
       HARBOUR_LANDMARKS.some((each) => landmarkFaced(each, tile))
     );
   }
@@ -8224,6 +8262,8 @@ export class BaseScene extends Phaser.Scene {
         // him asking for his crate (the first session's look, 9 Dec 2026).
         (this.shoreKeeper !== null && this.shoreKeeper.sprite.visible && sameTile(this.shoreKeeper.mission.shore, above)) ||
         this.walkers.some((walker) => !walker.gone && walker.toward === null && sameTile(walker.tile, above)) ||
+        // One of TEAM PLANET's posters: it is the player's own face, and the mark was its nose.
+        this.posterAt(above) !== undefined ||
         // A picture on the wall the player is reading - the dojo's class board,
         // the Game Corner's HIGH SCORES - wore the mark over its writing (playtest wave 3).
         (this.place.room?.posters ?? []).some(
@@ -9301,6 +9341,9 @@ export class BaseScene extends Phaser.Scene {
       // ignored was walked past by both AI playtesters (20 Nov 2026).
       if (!partner && this.beachBottle.length > 0 && sameTile(facing, BEACH_BOTTLE)) {
         return BOTTLE_HINT;
+      }
+      if (!partner && this.posterAt(facing)) {
+        return '[SPACE] WANTED!';
       }
       // A landmark faced says its name, as a keeper does: THE DIG's sign was
       // walked round by AI playtesters pressing SPACE everywhere but at it,
@@ -11498,6 +11541,11 @@ export class BaseScene extends Phaser.Scene {
     // THE POINT's coin telescope is looked through, out to sea.
     if (!this.place.room && sameTile(target, COIN_TELESCOPE)) {
       this.lookOutToSea();
+      return;
+    }
+    const poster = this.posterAt(target);
+    if (poster) {
+      this.readPoster(poster, target);
       return;
     }
     const landmark = HARBOUR_LANDMARKS.find((each) => landmarkFaced(each, target));

@@ -46,7 +46,9 @@ export type FilmSheet =
   | { readonly kind: 'icon'; readonly name: string }
   | { readonly kind: 'person'; readonly design: string }
   | { readonly kind: 'follower'; readonly species: string }
-  | { readonly kind: 'tiles'; readonly textureKey: string };
+  | { readonly kind: 'tiles'; readonly textureKey: string }
+  /** The player, in whatever they are wearing: the texture the game is drawing them from (`look/lookTexture.ts`). */
+  | { readonly kind: 'player'; readonly textureKey: string };
 
 /** What a film is made from, and for whom. */
 export interface FilmSetting {
