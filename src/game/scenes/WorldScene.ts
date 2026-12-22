@@ -8,7 +8,7 @@ import Phaser from 'phaser';
 import { cloudPassLanded, cloudPassUp } from '../ui/cloudPass';
 import { isPackId } from '../items/packs';
 import { lookKey, readLook } from '../look/look';
-import { bikeTexture, lookHeadDrop, lookTexture, lookWalkKey } from '../look/lookTexture';
+import { bikeHeadDrop, bikeTexture, lookHeadDrop, lookTexture, lookWalkKey } from '../look/lookTexture';
 import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
 import { LEAVE_TRY_PROMPT, currentTry, homeAfterRaid, tryClockLabel } from '../maker/tryIt';
 import { BADGES, type Badge } from '../base/badgeCase';
@@ -57,7 +57,6 @@ import { STEP_DURATION_MS, advanceStepClock } from '../movement/stepClock';
 import { activeSaveSlot, hunterComes, isPlaytestRun, PLAYTEST_RUN_DIVISOR } from '../dev/playtestMode';
 import {
   BICYCLE_ITEM_ID,
-  BIKE_HEAD_DROP,
   BIKE_ORIGIN_X,
   BIKE_SHEET_COLUMNS,
   stepDurationFor,
@@ -473,7 +472,8 @@ import { HarbourFigures } from '../base/harbourFigures';
 import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
 import { RARE_LIGHT, lightLeaking, lightRisen, rareBeingSearched, type LightNow, type RareTier } from '../feel/rareLight';
 import { RareLight } from '../ui/RareLight';
-import { HANDED_OVER, HELD_OVER_HEAD } from '../feel/handedOver';
+import { HANDED_OVER, HELD_OVER_HEAD, type Doing } from '../feel/handedOver';
+import { HAT_CROWN, HAT_WORN, SUN_HAT, hatComesDown } from '../feel/hatWorn';
 import { FAR_AIR } from '../feel/farAir';
 import { FIRST_SIGHT } from '../feel/firstSight';
 import { FarAir } from '../ui/FarAir';
@@ -485,6 +485,7 @@ import { stampsOffTo, TANTRUM } from '../feel/tantrum';
 import { Tantrum } from '../ui/Tantrum';
 import { farPlaceAt, type FarPlace } from '../world/farPlaces';
 import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
+import { OWN_FEET, OwnFeet } from '../feel/ownFeet';
 import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/heelPuffs';
 import { Flocks } from '../ui/Flocks';
 import { HeelPuffs } from '../ui/HeelPuffs';
@@ -937,6 +938,10 @@ const RUN_RESULT_DELAY_MS = 700;
 const CUT_FINE_MS = 15_000;
 /** How long TEAM PLANET are watched before what was found is said (`sayWhatWasFound`). */
 const THEIRS_FIRST_MS = 1_000;
+/** How long what the raid went down for is held up, its box read, before Oak says the ride is coming (`letThemHoldIt`). */
+const HOLDS_IT_MS = 1_000;
+/** How long a new save's first landing is left to be looked at before Oak speaks (`breatheOnLanding`). */
+const LANDING_BREATH_MS = 1_500;
 /**
  * A raid the clock and its grace ran out on fades to black over this long
  * (`WorldScene.resolveExpiredRun`): the captain's "fade to black if you don't
@@ -1503,7 +1508,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private bird: HarbourBird | null = null;
   /** What is held up over the player's head when the box comes to its line, and what is up there now with that line (`feel/handedOver.ts`). */
   private toHoldUp: { readonly itemId: ItemId; readonly line: string; readonly from: GridPosition | null }[] = [];
-  private heldUp: { readonly shown: HandedOver; readonly line: string } | null = null;
+  private heldUp: { readonly shown: HandedOver; readonly line: string; readonly itemId: ItemId } | null = null;
+  /** Whether the sun hat is drawn on the player's head (`feel/hatWorn.ts`). */
+  private hatOn: boolean | undefined;
   /** The badges won in the fight just come back from, and the one held up now (`feel/badgeWon.ts`). */
   private badgesToHoldUp: readonly Badge[] = [];
   private badgeWon: BadgeWon | null = null;
@@ -1520,6 +1527,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private heelPuffs: HeelPuffs | null = null;
   private runOfSteps = 0;
   private stoodMs = 0;
+  /** How long they had stood when the step they are on began, and what is heard of their feet (`feel/ownFeet.ts`). */
+  private setOffAfterMs = 0;
+  private ownFeet: OwnFeet | undefined;
   /** This world's own time, for the two of them. */
   private livingMs = 0;
   /** The step on to the ride home, while the world goes slow under it (`feel/lastStep.ts`). */
@@ -1691,6 +1701,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * (`world/rideGlance.ts`).
    */
   private rideGlanceDue: { readonly line: string; readonly exit: GridPosition } | undefined;
+  /** Oak's line calling the ride for the thing just lifted, till it is up; and whether it has been held back yet (`letThemHoldIt`). */
+  private rideToBeSaid: { readonly line: string; readonly waited: boolean } | undefined;
+  /** The step and the raid clock the player had got to when the last of what a lift says was read (`liftChaseDue`). */
+  private liftReadAt: { readonly step: number; readonly ms: number } | undefined;
+  /** What is left of the breath a first landing is given, or undefined once Oak has spoken (`breatheOnLanding`). */
+  private landingBreathMs: number | undefined;
   private rideGlance: {
     elapsedMs: number;
     readonly from: { readonly x: number; readonly y: number };
@@ -2299,6 +2315,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The camera it moved was the last raid's: this one follows the player from its first frame.
     this.rideGlanceDue = undefined;
     this.rideGlance = undefined;
+    this.rideToBeSaid = undefined;
+    this.liftReadAt = undefined;
+    this.landingBreathMs = undefined;
     // The compass's walks (`wayFields`, `routeFields`, `routeCostsFor`) are not
     // cleared: each is remembered against the grid it was searched over, the
     // map build's own (`collisionData`), and a fight hands back the same build,
@@ -2472,6 +2491,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tantrum = undefined;
     this.heelPuffs = null;
     this.runOfSteps = 0;
+    this.ownFeet = undefined;
     this.lastStep = null;
     this.wading = null;
     // And the rain's graphics with them.
@@ -2922,10 +2942,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.startTheClockKnock();
     const worldMs = this.slowedForLastStep(deltaMs);
     this.updateRaid(worldMs);
+    this.letThemHoldIt();
     this.raidCloudView?.update(deltaMs);
     this.drawRace();
     this.animateExitRides();
     this.drawHunterPack();
+    this.settleTheHat();
     this.settleHeadMark();
     // Last, so it is drawn where this frame's step has put the player.
     this.updatePartner(worldMs);
@@ -3482,7 +3504,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.player.setY(arrival.restY);
       this.playerHeadMark.setVisible(true);
       this.arrival = null;
-      this.showFirstDeploymentBriefing();
+      if (this.runSession?.plan?.stagedChase === true) {
+        this.landingBreathMs = LANDING_BREATH_MS;
+      } else {
+        this.showFirstDeploymentBriefing();
+      }
     }
   }
 
@@ -4022,6 +4048,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
 
+    this.breatheOnLanding(deltaMs);
+
     if (this.dialogBox.visible) {
       this.sameWords.stillUp(this.time.now);
       if (!this.openPastTheBox()) {
@@ -4154,7 +4182,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     if (this.isInteractionPressed()) {
-      this.pressOk();
+      // OK, tapped through the fall, is not yet asking for anything (`breatheOnLanding`).
+      if (this.landingBreathMs === undefined) {
+        this.pressOk();
+      }
       return;
     }
 
@@ -4253,6 +4284,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       !this.dialogBox.visible &&
       this.pendingTrainerBattle === undefined &&
       this.pendingWildBattle === undefined &&
+      // The first step of a first raid is as far as they get before Oak speaks (`breatheOnLanding`).
+      this.landingBreathMs === undefined &&
       // On the chalk mark the count has begun: nobody walks on through it.
       this.runSession?.race?.phase !== 'countdown'
     );
@@ -4945,8 +4978,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       nowMs: this.runSession?.manager.snapshot().elapsedMs ?? 0,
       // And nothing while TEAM PLANET are on the screen: "Baskets! Good baskets!"
       // was stood on the pair as they ran off with the only look anybody gets
-      // at them (the newcomer of 22 Dec 2026, finding 13).
-      frozen: this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.planetHasTheStage(),
+      // at them (the newcomer of 22 Dec 2026, finding 13). And the whole street goes
+      // quiet the moment a hunter has seen the player, and stays so while they are
+      // after them or the clock is out: "Turnips! Get your turnips!" were the
+      // biggest words on the screen as BLUE came for somebody for the first time
+      // ever (the first ten minutes watched as one film, 22 Dec 2026).
+      frozen:
+        this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.landingBreathMs !== undefined || this.planetHasTheStage() || this.isHunted() || this.runSession?.manager.isEnraged === true,
       callers,
       random: Math.random,
       landing: this.landing,
@@ -5383,6 +5421,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** A step beginning: far enough into a run, the player's heels and their partner's kick a little of the ground up. */
   private kickHeels(target: GridPosition): void {
     this.runOfSteps = this.stoodMs > RUN_LAPSES_MS ? 1 : this.runOfSteps + 1;
+    this.setOffAfterMs = this.stoodMs;
     this.stoodMs = 0;
     if (!HEEL_PUFFS || this.reducedMotion || this.runOfSteps < RUNNING_STEPS || !this.runSession || !this.textures?.createCanvas) {
       return;
@@ -8926,6 +8965,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.player = this.add
       .sprite(0, 0, this.walkingTexture(), getIdleFrame(this.facing))
       .setOrigin(0, 0);
+    this.hatOn = this.wearsTheHat();
     // Dressed on foot; `settleRiding` puts a rider back on straight after.
     this.riding = false;
     this.playerHeadMark =
@@ -8989,7 +9029,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         figures.push(sprite);
       }
     }
-    this.playerHeadMark.setAlpha(headMarkCoversSomebody(this.player, figures, TILE_SIZE) ? 0 : 1);
+    // And to what is held up over their head, which it was drawn over the foot of.
+    this.playerHeadMark.setAlpha(this.heldUp || this.badgeWon || headMarkCoversSomebody(this.player, figures, TILE_SIZE) ? 0 : 1);
   }
 
   // -- the partner -----------------------------------------------------------
@@ -10179,6 +10220,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Whether the hunter on the player's trail has lost them for now: the flee window, or off the scent under a roof. */
   private hunterLostYou(): boolean {
     return isHunterSearching(this.hunterState) || (this.playerIsHidden() && isHunterOffTheScent(this.hunterState, this.currentTile));
+  }
+
+  /** Steps to the hunter who is after the player, or null with nobody after them. */
+  private hunterStepsAfter(): number | null {
+    return this.hunterState.defeated || this.hunterLostYou() ? null : this.hunterStepsAway();
   }
 
   /** Steps to the hunter, or null when it is not on this map. */
@@ -13023,6 +13069,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!this.runSession || this.runSession.manager.phase !== RunPhase.InRun) {
       return NO_WAY;
     }
+    // Called for as the thing is lifted, the ride is on the compass as Oak says so (`letThemHoldIt`).
+    if (this.rideToBeSaid) {
+      return this.wayCache ?? NO_WAY;
+    }
     const hunted = this.isHunted();
     // At 0:00 the hunters are ENRAGED and there are 15 seconds to get out: no
     // job, stake or gym can be finished in that, and the arrow then kept pointing at
@@ -13538,6 +13588,26 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return { cue: `${sealedBy.label}: ${this.headingTo(sealedBy.position)}, THEN ${label}`, tile: sealedBy.position, out: false };
     }
     return { cue: `BANK VIA ${label}: ${this.headingTo(exit.position)}`, tile: exit.position, out: true };
+  }
+
+  /**
+   * A new save's first landing is looked at before it is talked over: a town, and
+   * a PIDGEY hopping by, for `LANDING_BREATH_MS` with nothing new on the screen and
+   * the clock standing still (`advanceRunClock`). Oak rings when it is over, or as
+   * soon as they have taken a step. His box was typing over the bottom of the town
+   * half a second after the best fall in the game (the first ten minutes watched as
+   * one film, 22 Dec 2026).
+   */
+  private breatheOnLanding(deltaMs: number): void {
+    if (this.landingBreathMs === undefined || this.targetTile || this.dialogBox.visible) {
+      return;
+    }
+    this.landingBreathMs -= deltaMs;
+    if (this.landingBreathMs > 0 && !this.runSession?.stepsTaken) {
+      return;
+    }
+    this.landingBreathMs = undefined;
+    this.showFirstDeploymentBriefing();
   }
 
   private showFirstDeploymentBriefing(): void {
@@ -14184,17 +14254,30 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * The one footstep the raid has: stepping *into* tall grass rustles, because
-   * that is the step that puts a risk under your feet. A sound under every step
-   * - even every step of grass, which on the Floodplain is most of them - is the
-   * kind of thing the captain turned the music off to be rid of. Anything the
-   * step goes on to find - loot, a wild Pokemon, a door - takes the same
-   * channel and is heard instead.
+   * What a step sounds of. The player's own feet, now and then (`feel/ownFeet.ts`);
+   * something louder over them in the last ten seconds; and stepping *into* tall
+   * grass rustles, because that is the step that puts a risk under your feet.
+   * Never every step: that is the kind of thing the captain turned the music off
+   * to be rid of. Anything the step goes on to find - loot, a wild Pokemon, a
+   * door - takes the rustle's channel and is heard instead of it.
    */
   private soundFootstep(from: GridPosition): void {
     const heard = stepHeard(this.raidEnding, this.runSession?.stepsTaken ?? 0);
     if (heard !== null) {
       audioManager.play('lastSteps', { loudness: heard });
+    }
+    // Every other step in the last ten seconds, as those are.
+    if (OWN_FEET && this.runSession && (heard !== null || this.raidEnding === 0)) {
+      const foot = (this.ownFeet ??= new OwnFeet()).step({
+        ground: this.currentMap.terrain[this.currentTile.y]?.[this.currentTile.x],
+        stoodMs: this.setOffAfterMs,
+        hunted: this.hunterStepsAfter() !== null,
+        last: heard !== null,
+      });
+      this.setOffAfterMs = 0;
+      if (foot) {
+        audioManager.play(foot.name, { loudness: foot.loudness, pitch: foot.pitch });
+      }
     }
     if (
       entersTallGrass(
@@ -14455,12 +14538,49 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * the Bicycle the rider is FireRed's own (`world/bicycle.ts`), and the pack
    * and the honours ride with them.
    */
-  private walkingTexture(): string {
-    return lookTexture(this, readLook(this.runSession?.look), this.runSession?.packItemId, this.wornHonours());
+  private walkingTexture(inTheHat = this.wearsTheHat()): string {
+    return lookTexture(this, readLook(this.runSession?.look), this.runSession?.packItemId, this.wornHonours(), inTheHat);
   }
 
-  private ridingTexture(): string {
-    return bikeTexture(this, this.runSession?.packItemId, this.wornHonours());
+  private ridingTexture(inTheHat = this.wearsTheHat()): string {
+    return bikeTexture(this, this.runSession?.packItemId, this.wornHonours(), inTheHat);
+  }
+
+  /** The sun hat is on for as long as it is carried, once it has come down (`feel/hatWorn.ts`). */
+  private wearsTheHat(): boolean {
+    if (!HAT_WORN || !((this.bag?.count(SUN_HAT) ?? 0) > 0)) {
+      return false;
+    }
+    const isToCome = this.dialogBox?.visible === true && this.toHoldUp?.some(({ itemId }) => itemId === SUN_HAT);
+    return !isToCome && !(this.heldUp?.itemId === SUN_HAT && !this.heldUp.shown.landed);
+  }
+
+  /** Puts it on them or takes it off as it lands, or leaves the pack. Asked every frame, and nearly always nothing to do. */
+  private settleTheHat(): void {
+    const on = this.wearsTheHat();
+    if (!this.player || on === (this.hatOn ?? false)) {
+      return;
+    }
+    this.hatOn = on;
+    // They turn round in it as it lands, whichever way they were going.
+    const lands = on && this.heldUp?.itemId === SUN_HAT;
+    this.player.setTexture(this.riding ? this.ridingTexture() : this.walkingTexture(), this.playerIdleFrame(lands ? 'down' : this.facing));
+    this.playerHeadMark.setY(this.player.y + this.headDrop());
+    if (this.targetTile) {
+      this.player.play(this.playerWalkKey(), true);
+    }
+    if (lands && !this.reducedMotion) {
+      this.partner?.hop();
+    }
+  }
+
+  /** The hat found comes down on to them from where it is held, `y` in the world. Nothing else does anything. */
+  private whatItDoes(itemId: ItemId, y: number): Doing | null {
+    if (!HAT_WORN || itemId !== SUN_HAT) {
+      return null;
+    }
+    const drop = this.riding ? bikeHeadDrop(this.ridingTexture(true)) : lookHeadDrop(this.walkingTexture(true));
+    return hatComesDown(this.player.y + CHARACTER_HEAD_PIXEL_Y + drop + HAT_CROWN - y);
   }
 
   /**
@@ -14473,7 +14593,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** How far the chevron over the player sits below the classic head: the Bicycle's rider, or this look's head. */
   private headDrop(): number {
-    return this.riding ? BIKE_HEAD_DROP : lookHeadDrop(this.walkingTexture());
+    return this.riding ? bikeHeadDrop(this.ridingTexture()) : lookHeadDrop(this.walkingTexture());
   }
 
   /** The player's standing frame, on foot or on the Bicycle. */
@@ -16968,11 +17088,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const box = this.dialogBox.boxText.replace(/\s+/g, ' ');
     const isSaid = (line: string): boolean => box !== '' && (line.includes(box) || box.startsWith(line));
     if (this.heldUp) {
-      if (!isSaid(this.heldUp.line)) {
+      // Kept up while what is said next waits to come in (`letThemHoldIt`).
+      if (!isSaid(this.heldUp.line) && !this.dialogBox.unseen) {
         this.heldUp.shown.putAway();
       }
       if (!this.heldUp.shown.update(deltaMs)) {
+        const { itemId } = this.heldUp;
         this.heldUp = null;
+        if (itemId === SUN_HAT && this.hatOn && !this.targetTile) {
+          this.player.setFrame(this.playerIdleFrame(this.facing));
+        }
       }
       return;
     }
@@ -16984,8 +17109,43 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const hands = (tile: GridPosition, y = 4): { readonly x: number; readonly y: number } => ({ x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + y });
     const to = hands(this.currentTile);
     const from = next.from ? hands(next.from) : hands(this.currentTile, TILE_SIZE - 2);
-    const shown = HANDED_OVER ? HandedOver.of(this, [{ itemId: next.itemId, quantity: 1 }], from, to, { x: to.x, y: to.y - HELD_OVER_HEAD }, this.reducedMotion) : null;
-    this.heldUp = shown && { shown, line: next.line };
+    const shown = HANDED_OVER ? HandedOver.of(this, [{ itemId: next.itemId, quantity: 1 }], from, to, { x: to.x, y: to.y - HELD_OVER_HEAD }, this.reducedMotion, undefined, this.whatItDoes(next.itemId, to.y - HELD_OVER_HEAD)) : null;
+    this.heldUp = shown && { shown, line: next.line, itemId: next.itemId };
+  }
+
+  /**
+   * What the raid went down for is theirs for a moment. Its box read, it stays over
+   * their head for `HOLDS_IT_MS` with nothing new on the screen and the clock
+   * standing still, and only then does Oak say the ride is coming, the compass turn
+   * to it and the view go to see it. All of it at once, each good thing wiped out
+   * the one before (the first ten minutes watched as one film, 22 Dec 2026). Asked
+   * straight after the raid's own frame, so Oak's box is never seen to blink.
+   */
+  private letThemHoldIt(): void {
+    const call = this.rideToBeSaid;
+    if (!call) {
+      return;
+    }
+    if (!this.dialogBox.visible) {
+      // Said once the search it came out of is shut; never said at all, there is nothing to wait for.
+      this.rideToBeSaid = this.search ? call : undefined;
+      return;
+    }
+    if (!this.boxSays(call.line)) {
+      return;
+    }
+    if (!call.waited) {
+      this.rideToBeSaid = { ...call, waited: true };
+      this.dialogBox.comeInAfter(HOLDS_IT_MS);
+    } else if (!this.dialogBox.unseen) {
+      this.rideToBeSaid = undefined;
+    }
+  }
+
+  /** Whether the box up now is this line, or a part of it. */
+  private boxSays(line: string): boolean {
+    const box = this.dialogBox.boxText.replace(/\s+/g, ' ').trim();
+    return box !== '' && line.replace(/\s+/g, ' ').includes(box);
   }
 
   /**
@@ -17026,6 +17186,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const line = found ? `OAK: ${coming}` : `OAK: Leave it - get home safe! ${coming}${follow}`;
     // The way out he names is shown as he names it (`glanceAtTheRide`).
     this.rideGlanceDue = exit && !standingOnIt ? { line, exit: exit.position } : undefined;
+    this.rideToBeSaid = found ? { line, waited: false } : undefined;
     return line;
   }
 
@@ -17310,7 +17471,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       you: {
         texture,
         frames: pedals ? getWalkFrames('up', BIKE_SHEET_COLUMNS) : [getIdleFrame('up')],
-        headTop: CHARACTER_HEAD_PIXEL_Y + (pedals ? BIKE_HEAD_DROP : lookHeadDrop(texture)),
+        headTop: CHARACTER_HEAD_PIXEL_Y + (pedals ? bikeHeadDrop(texture) : lookHeadDrop(texture)),
       },
       ...ridingHome({
         party: snapshot.loadout?.party ?? [],
@@ -17608,6 +17769,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     //
     // And a name is a moment to enjoy, not a cost: the naming screen has always
     // held the raid, and the question before it did not (a veteran, 22 Dec 2026).
+    //
+    // And so is a breath the world takes: the first landing's, and a box that has
+    // yet to come in (`DialogBox.comeInAfter`).
     this.openingBriefingOpen = this.openingBriefingOpen && this.dialogBox.visible;
     const cutsceneRunning = this.cutscene !== undefined && !this.cutscene.waitingForPlayer;
     // The wipe into a fight is the fight's first beat too (`world/battleWipe.ts`), so it is free.
@@ -17616,6 +17780,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.pendingWildBattle ||
       this.battleWipe !== undefined ||
       this.openingBriefingOpen ||
+      this.landingBreathMs !== undefined ||
+      this.dialogBox.unseen ||
       this.beingNamed !== undefined ||
       this.wireless !== undefined ||
       this.rideGlance !== undefined ||
@@ -17644,7 +17810,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       remainingMs: snapshot.remainingMs,
       durationMs: snapshot.durationMs,
       enraged: snapshot.isEnraged,
-      hunterSteps: this.hunterState.defeated || this.hunterLostYou() ? null : this.hunterStepsAway(),
+      hunterSteps: this.hunterStepsAfter(),
       planetAbout: this.planetIsAbout(),
       hushed: Object.values(HUNTER_SIGNS).some(({ hushes, edge }) => hushes === true && edge !== undefined && this.hunterEdges?.get(edge)?.up === true),
     }));
@@ -18264,9 +18430,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.rideGlanceDue = undefined;
       return;
     }
-    // Waits for the box that says it: the find is read first.
-    const box = this.dialogBox.boxText.replace(/\s+/g, ' ').trim();
-    if (box === '' || !due.line.replace(/\s+/g, ' ').includes(box)) {
+    // Waits for the box that says it: the find is read first, and held a moment (`letThemHoldIt`).
+    if (!this.boxSays(due.line) || this.dialogBox.unseen) {
       return;
     }
     this.rideGlanceDue = undefined;
@@ -19159,11 +19324,18 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // search underfoot is not looked for on every frame of every raid.
     const liftHeard = session.liftHeard === true;
     const liftChaseCome = session.liftChaseCome === true;
+    const reading = liftHeard && !liftChaseCome && (this.dialogBox.visible || Boolean(this.search) || this.searchReopensUnderfoot());
+    const steps = session.stepsTaken ?? 0;
+    if (reading || (liftHeard && !this.liftReadAt)) {
+      this.liftReadAt = { step: steps, ms: elapsedMs };
+    }
     if (
       liftChaseDue({
         liftHeard,
         come: liftChaseCome,
-        reading: liftHeard && !liftChaseCome && (this.dialogBox.visible || Boolean(this.search) || this.searchReopensUnderfoot()),
+        reading,
+        stepsSince: steps - (this.liftReadAt?.step ?? steps),
+        msSince: elapsedMs - (this.liftReadAt?.ms ?? elapsedMs),
       }) &&
       this.ridePlace() === 'outdoors'
     ) {

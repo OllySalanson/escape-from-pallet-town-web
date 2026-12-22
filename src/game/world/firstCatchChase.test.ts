@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_CATCH_HUNTER_STEPS, FIRST_RAID_CHASE_MS, firstRaidBackstopDue, liftChaseDue, stagedChaseDue } from './firstCatch';
+import { FIRST_CATCH_HUNTER_STEPS, FIRST_RAID_CHASE_MS, firstRaidBackstopDue, LIFT_CHASE_STEPS, LIFT_CHASE_WAITS_MS, liftChaseDue, stagedChaseDue } from './firstCatch';
 
 /** The first raid's one staged hunter (the fresh-phone hunt, 2 Dec 2026, finding 2). */
 describe("the first raid's staged hunter", () => {
@@ -38,10 +38,20 @@ describe('lifting a mission\'s thing', () => {
   });
 
   it('sends a hunter once the lines about the find are read, and once only', () => {
-    expect(liftChaseDue({ liftHeard: false, come: false, reading: false })).toBe(false);
-    expect(liftChaseDue({ liftHeard: true, come: false, reading: true })).toBe(false);
-    expect(liftChaseDue({ liftHeard: true, come: false, reading: false })).toBe(true);
-    expect(liftChaseDue({ liftHeard: true, come: true, reading: false })).toBe(false);
+    const walked = { stepsSince: LIFT_CHASE_STEPS, msSince: 1_000 };
+    expect(liftChaseDue({ liftHeard: false, come: false, reading: false, ...walked })).toBe(false);
+    expect(liftChaseDue({ liftHeard: true, come: false, reading: true, ...walked })).toBe(false);
+    expect(liftChaseDue({ liftHeard: true, come: false, reading: false, ...walked })).toBe(true);
+    expect(liftChaseDue({ liftHeard: true, come: true, reading: false, ...walked })).toBe(false);
+  });
+
+  // The first ten minutes watched as one film, 22 Dec 2026: BLUE came on the
+  // very frame the last box shut, on all three films.
+  it('lets them set off with it first, and comes in the end for one who does not', () => {
+    const read = { liftHeard: true, come: false, reading: false };
+    expect(liftChaseDue({ ...read, stepsSince: 0, msSince: 0 })).toBe(false);
+    expect(liftChaseDue({ ...read, stepsSince: LIFT_CHASE_STEPS - 1, msSince: LIFT_CHASE_WAITS_MS - 1 })).toBe(false);
+    expect(liftChaseDue({ ...read, stepsSince: 0, msSince: LIFT_CHASE_WAITS_MS })).toBe(true);
   });
 });
 
