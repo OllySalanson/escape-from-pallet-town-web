@@ -47,6 +47,12 @@ describe('how it moves', () => {
     }
   });
 
+  it("leaves its star out of a blow that has a big hit's own, and nothing else", () => {
+    const at = (starred: boolean) => moveBits('whip', LANDS + 20, LANDS, to, starred);
+    expect(at(false).filter(({ art }) => art === 'star')).toHaveLength(1);
+    expect(at(true)).toEqual(at(false).filter(({ art }) => art !== 'star'));
+  });
+
   it.each(['fire', 'bubbles', 'water', 'leaves', 'sting', 'sand', 'seeds'] as const)('the first of %s gets there as the blow lands', (look) => {
     const first = moveBits(look, LANDS - 1, LANDS, to)[0];
     expect(Math.hypot(first.x - to.x, first.y - to.y)).toBeLessThan(24);

@@ -6233,9 +6233,6 @@ export class BattleScene extends Phaser.Scene {
       }
       const home = combatantSpot(attackerRef.side, attackerRef.slot, this.state.unitCount, this.fieldRise).x;
       const direction = event.user === 'player' ? 16 : -16;
-      if (step.target) {
-        this.showMove(event.type === 'used-move' ? event.move : this.spreadMove, attackerRef, slotRef(step.target, step.targetSlot));
-      }
       // The blow lands on a clock of its own rather than on the lunge's own
       // completion, because the attacker can faint or be replaced before its
       // lunge is home - and the hit it was reporting still has to reach the
@@ -6253,6 +6250,9 @@ export class BattleScene extends Phaser.Scene {
           : 'small';
       const big = size !== 'small';
       const blow = size !== 'small' && BIG_HIT_BLOW && targetRef ? blowOn(targetRef.side, BLOWS[size]) : null;
+      if (targetRef) {
+        this.showMove(event.type === 'used-move' ? event.move : this.spreadMove, attackerRef, targetRef, blow !== null);
+      }
       const away = targetRef ? this.blowHeading(attackerRef, targetRef) : { x: Math.sign(direction), y: 0 };
       // Out from its spot and back to it, not from wherever the sprite happens
       // to be: a lunge that began while the entrance slide or another lunge was
@@ -6429,7 +6429,7 @@ export class BattleScene extends Phaser.Scene {
    * move that missed names nobody it reached, and is only its lean, as FireRed's
    * is; so is one a Pokemon used on itself.
    */
-  private showMove(name: string | undefined, from: SlotRef, to: SlotRef): void {
+  private showMove(name: string | undefined, from: SlotRef, to: SlotRef, starred: boolean): void {
     const attacker = this.displayed.get(plateKey(from.side, from.slot));
     const move = attacker?.moves.find(({ base }) => base.name === name);
     const look = move ? moveLook(move.base) : null;
@@ -6443,7 +6443,7 @@ export class BattleScene extends Phaser.Scene {
     };
     const at = middle(to, target.base.dexId);
     this.movePictures ??= new MovePictures(this);
-    this.movePictures.play(look, LUNGE_LANDS_MS, middle(from, attacker.base.dexId), at, at.scale);
+    this.movePictures.play(look, LUNGE_LANDS_MS, middle(from, attacker.base.dexId), at, at.scale, starred);
   }
 
   private returnToWorld(): void {

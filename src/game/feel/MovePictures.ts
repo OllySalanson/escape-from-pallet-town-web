@@ -22,8 +22,8 @@ export class MovePictures {
     this.scene = scene;
   }
 
-  /** `from` and `to` are the middles of the two, on the screen; `scale` is what a Pokemon's pixel is drawn at. */
-  play(look: MoveLook, lands: number, from: Spot, to: Spot, scale: number): void {
+  /** `from` and `to` are the middles of the two, on the screen; `scale` is what a Pokemon's pixel is drawn at; `starred` a blow with a star of its own. */
+  play(look: MoveLook, lands: number, from: Spot, to: Spot, scale: number, starred: boolean): void {
     this.clear();
     if (!this.painted()) {
       return;
@@ -34,7 +34,7 @@ export class MovePictures {
       from: 0,
       to: last,
       duration: last,
-      onUpdate: (tween: Phaser.Tweens.Tween) => this.draw(moveBits(look, tween.getValue() ?? 0, lands, across), from, scale),
+      onUpdate: (tween: Phaser.Tweens.Tween) => this.draw(moveBits(look, tween.getValue() ?? 0, lands, across, starred), from, scale),
       onComplete: () => this.draw([], from, scale),
     });
   }

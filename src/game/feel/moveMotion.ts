@@ -104,9 +104,15 @@ function struck(after: number, at: Spot, small = false): MoveBit[] {
  * Every picture of `look`, this long after its line went up. `lands` is when
  * the blow does. `to` is the middle of whoever it is aimed at, from the middle
  * of whoever threw it: up and to the right for the player's, down and to the
- * left for a foe's.
+ * left for a foe's. A big hit has a star of its own (`HitBurst.ts`), so a blow
+ * that is `starred` leaves this one out: two of them read as two hits.
  */
-export function moveBits(look: MoveLook, since: number, lands: number, to: Spot): readonly MoveBit[] {
+export function moveBits(look: MoveLook, since: number, lands: number, to: Spot, starred = false): readonly MoveBit[] {
+  const bits = bitsOf(look, since, lands, to);
+  return starred ? bits.filter(({ art }) => art !== 'star') : bits;
+}
+
+function bitsOf(look: MoveLook, since: number, lands: number, to: Spot): readonly MoveBit[] {
   if (since < 0 || since >= lands + MOVE_AFTER_MS) {
     return [];
   }
