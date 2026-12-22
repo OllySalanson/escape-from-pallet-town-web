@@ -494,6 +494,18 @@ export const SOUND_EFFECTS = {
     moment: 'A landmark is worked or a new drop-in point is reached - the sluice wheel turns, a station answers',
     tones: [tri(196, 0.09, 0.07), tri(262, 0.09, 0.07, 0.09), sq(392, 0.16, 0.05, 0.18)],
   },
+  farPlace: {
+    channel: 'world',
+    moment: "The first time a save ever comes to one of the vale's far places: a gust, and its name made out of the snow, the sparks or the petals on it",
+    // The wind getting up, and three soft notes going up inside it.
+    tones: [held(sweep(noise(600, 1, 0.03), 2200)), tri(523, 0.5, 0.04, 0.3), tri(784, 0.5, 0.04, 0.5), tri(1047, 0.9, 0.045, 0.7)],
+  },
+  thunder: {
+    channel: 'world',
+    moment: 'A sheet of lightning over Stormcrown, a moment after the sky goes white',
+    // A crack a long way off, and the hills handing it round.
+    tones: [noise(420, 0.3, 0.05), noise(260, 0.8, 0.055, 0.2), noise(180, 0.9, 0.04, 0.8), sweep(tri(72, 1.3, 0.05, 0.05), 44)],
+  },
   barrierLifts: {
     channel: 'world',
     moment: 'A boulder falls onto a floor switch or a lever is thrown, and a rock barrier somewhere lifts',

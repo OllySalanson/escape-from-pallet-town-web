@@ -111,7 +111,7 @@ import {
   standingRoundOf,
   type StandingBoardProgress,
 } from '../objectives/standingBoard';
-import { CAMERA_MOMENTS, type CameraMoment, type MomentsSeen } from '../moments/cameraMoments';
+import { CAMERA_MOMENTS, FIRST_SIGHTS, type CameraMoment, type MomentsSeen } from '../moments/cameraMoments';
 import {
   Move,
   Pokemon,
@@ -4206,7 +4206,7 @@ function readMomentsSeen(value: unknown): { readonly momentsSeen: MomentsSeen } 
     return null;
   }
   const held = value as Record<string, unknown>;
-  const seen = CAMERA_MOMENTS.flatMap((moment) => (Number.isInteger(held[moment]) && (held[moment] as number) > 0 ? [[moment, held[moment]] as const] : []));
+  const seen = [...CAMERA_MOMENTS, ...FIRST_SIGHTS].flatMap((moment) => (Number.isInteger(held[moment]) && (held[moment] as number) > 0 ? [[moment, held[moment]] as const] : []));
   return seen.length > 0 ? { momentsSeen: Object.fromEntries(seen) } : null;
 }
 
