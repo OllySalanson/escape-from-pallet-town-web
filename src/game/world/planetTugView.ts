@@ -9,7 +9,7 @@ import { getWorldCharacterAppearance, worldCharacterIdleFrame } from './characte
 import type { CastCharacterDesignId } from './characterDesigns';
 import { FIGURE_BAND, atRow } from './depths';
 import { lookingAt, type PlanetCat } from './planetCat';
-import { STAR_MS, starPoints, type Spot } from './planetLaunch';
+import { STAR_MS, UNDER_A_STAR, starPoints, type Spot } from './planetLaunch';
 import { IN_THE_AIR, PLANET_LAUNCH_TEXTURE, paintStar } from './planetLaunchView';
 import { seatWords, type PlanetEye } from './planetSightingView';
 import { LEAVING_ORBIT, WORDS_FOR_MS } from './planetSightings';
@@ -58,7 +58,10 @@ export interface PlanetTugOptions {
   readonly cat: PlanetCat | undefined;
   /** The player on a poster, and which side of MEOWTH it is held up on. */
   readonly poster: string | undefined;
-  readonly posterSide: -1 | 1;
+  readonly posterSide: (seat: GridPosition) => -1 | 1;
+  /** Whoever may be about to stand on MEOWTH, and where it may hop to. */
+  readonly comingAt: () => readonly (GridPosition | null | undefined)[];
+  readonly open: (tile: GridPosition) => boolean;
   readonly player: () => GridPosition;
   readonly catWay: () => readonly GridPosition[];
   readonly raiseMark: (tile: GridPosition) => Phaser.GameObjects.Graphics;
@@ -84,6 +87,9 @@ export class PlanetTugView {
   /** Spoken to: they have stopped, with an end each. */
   private stopped = false;
   private taken = false;
+  /** Where MEOWTH stood when it was last seen to, and which side of it the poster is. */
+  private heldAt: GridPosition | undefined;
+  private side: -1 | 1 = -1;
   /** Since there was nothing to pull and nothing over them to read, or null. */
   private goneMs: number | null = null;
 
@@ -158,6 +164,10 @@ export class PlanetTugView {
         this.argue(deltaMs);
       }
     }
+    if (this.goneMs === null) {
+      this.options.cat?.update(deltaMs);
+      this.options.cat?.makeWay(this.options.comingAt(), this.options.open);
+    }
     this.draw();
     if (this.said.length > 0) {
       // Clear of each other too, for whoever asks for less motion: they go from where they stand.
@@ -216,10 +226,10 @@ export class PlanetTugView {
     // A word each, and each at whoever is going that way.
     LEAVING_ORBIT.split(' ').forEach((word, who) => {
       if (passes(LET_GO_WORDS_AT_MS[who])) {
-        this.say(word, () => {
-          const at = this.stars[who]?.at ?? this.flownTo(who as 0 | 1);
-          return { x: at.x - TILE_SIZE / 2, y: at.y - TILE_SIZE };
-        });
+        const at = (): Spot => this.stars[who]?.at ?? this.flownTo(who as 0 | 1);
+        // Hung under them, clear of the clock and the compass, but for his off the bottom of the screen and for the two who go from where they stand.
+        const over = this.options.still || (who === 1 && this.options.facing === 'down');
+        this.say(word, () => (over ? { x: at().x - TILE_SIZE / 2, y: at().y - TILE_SIZE } : { x: at().x, y: at().y + UNDER_A_STAR }), !over);
       }
     });
     if (now >= LET_GO_WORDS_AT_MS[0] + WORDS_FOR_MS) {
@@ -321,15 +331,19 @@ export class PlanetTugView {
     if (!this.poster || !cat) {
       return;
     }
-    if (ms === null) {
+    if (this.heldAt !== cat.tile) {
+      this.heldAt = cat.tile;
+      this.side = posterSide(cat.tile);
+    }
+    if (ms === null && !cat.walking) {
       const now = still || this.stopped ? { at: 'player', jumped: 0 } : comparing(this.pulledMs);
-      cat.look(now.at === 'player' ? lookingAt(cat.tile, player()) : posterSide === 1 ? 'right' : 'left');
+      cat.look(now.at === 'player' ? lookingAt(cat.tile, player()) : this.side === 1 ? 'right' : 'left');
       cat.sprite.y -= now.jumped;
     }
     const { x, y, alpha, visible, depth } = cat.sprite;
     const off = cat.walking;
     this.poster
-      .setPosition(x + PARTNER_FRAME / 2 + (off ? 0 : posterSide * POSTER_OUT), y + PARTNER_FEET_PIXEL_Y - (off ? 5 : POSTER_UP))
+      .setPosition(x + PARTNER_FRAME / 2 + (off ? 0 : this.side * POSTER_OUT), y + PARTNER_FEET_PIXEL_Y - (off ? 5 : POSTER_UP))
       .setDepth(depth + (off ? -0.0003 : 0.0003))
       .setAlpha(alpha)
       .setVisible(visible);

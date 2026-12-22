@@ -5558,7 +5558,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       lying: () => (this.collectedLootIds.has(thing.id) ? undefined : this.lootSprites.get(thing.id)),
       cat,
       poster: cat ? wantedPosterTexture(this.textures, 'far', this.walkingTexture()) : undefined,
-      posterSide: cat ? posterSide(cat.tile, thing.position, (tile) => this.seenStandingOn(tile)) : -1,
+      posterSide: (tile) => posterSide(tile, thing.position, (beside) => this.seenStandingOn(beside)),
+      comingAt: () => this.comingAtMeowth(),
+      open: (tile) => !this.isBlocked(tile) && (tile.x !== thing.position.x || tile.y !== thing.position.y),
       player: () => this.currentTile,
       catWay: () => wayOff(this.collisionData, cat?.tile ?? thing.position, this.currentTile, (tile) => this.isBlocked(tile)),
       raiseMark: (tile) => this.raiseMarkOver(tile),
@@ -5631,7 +5633,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     if (!session.planetSeen) {
-      this.planetCat?.scrabble(deltaMs, { x: hole.position.x + 1, y: hole.position.y + 1 }, [this.currentTile, this.targetTile], (tile) => !this.isBlocked(tile), this.reducedMotion);
+      this.planetCat?.scrabble(deltaMs, { x: hole.position.x + 1, y: hole.position.y + 1 }, this.comingAtMeowth(), (tile) => !this.isBlocked(tile), this.reducedMotion);
       const thing = this.standoffThing();
       if (quiet && thing && this.collectedLootIds.has(thing.id)) {
         session.planetSeen = true;
@@ -5742,10 +5744,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!thing) {
       return;
     }
-    cat?.scrabble(deltaMs, thing.position, [this.currentTile, this.targetTile], (tile) => !this.isBlocked(tile), this.reducedMotion);
+    cat?.scrabble(deltaMs, thing.position, this.comingAtMeowth(), (tile) => !this.isBlocked(tile), this.reducedMotion);
     if (quiet && this.collectedLootIds.has(thing.id)) {
       this.runFromTheStandoff(session, cat);
     }
+  }
+
+  /** Whoever MEOWTH hops out from under: the player, and whoever is behind them. */
+  private comingAtMeowth(): readonly (GridPosition | null | undefined)[] {
+    return [this.currentTile, this.targetTile, this.partner?.place.out ? this.partner.place.tile : undefined];
   }
 
   private runFromTheStandoff(session: ActiveRunSession, cat: PlanetCat | null | undefined): void {

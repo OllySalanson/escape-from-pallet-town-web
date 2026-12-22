@@ -123,6 +123,8 @@ export function flungAt(ms: number, who: 0 | 1, from: Spot, star: Spot): Flung |
 }
 
 const STAR_POINTS = 11;
+/** From the middle of a star to the tail of what is said from it, clear of its points. */
+export const UNDER_A_STAR = STAR_POINTS + 2;
 /** The star one of them goes out as, `ms` after they do: how long its points are, in pixels. */
 export function starPoints(ms: number): number {
   const share = Math.max(0, ms) / STAR_MS;
