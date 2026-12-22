@@ -302,6 +302,12 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     return true;
   }
 
+  /** Gives this answer, wherever the cursor stands: a key that means it outright. */
+  public answer(index: number): void {
+    this.select(index);
+    this.confirm();
+  }
+
   public confirm(): void {
     const options = this.optionLabels;
     answers.set(this.askedIn, { n: (answers.get(this.askedIn)?.n ?? 0) + 1, label: options[this.selectedIndex] ?? '', options });
