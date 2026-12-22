@@ -865,7 +865,8 @@ export const bigPlateLayout = (
   const double = unitCount > 1;
   const inset = double ? 7 : 9;
   const height = side === 'player' ? 51 : 48;
-  const numbers = side === 'player' ? 70 : 0;
+  // 704/704, a CHANSEY's at Lv 100, is the widest there is.
+  const numbers = side === 'player' ? 75 : 0;
   const barX = inset + 39;
   const place = (): { readonly x: number; readonly y: number; readonly width: number } => {
     if (double) {
