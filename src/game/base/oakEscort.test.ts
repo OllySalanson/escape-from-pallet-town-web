@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { errandThingSaid, getErrand } from '../hub/errands';
 import { BANK_MISSIONS } from './bankMissions';
+import { CHAPTER_MISSIONS } from './firstChapter';
 import { LEAD_REACH } from './scriptedWalker';
 import { getBaseMapFor } from './baseMap';
 import { doorAt, doorNamed } from './doors';
 import { CLOUD_BANK_COUNT, cloudBankIndexAt, isUnderCloud } from './harbourCloud';
 import {
   JOY_HOME,
+  OAK_FREE_TO_EXPLORE,
   OAK_GOES_BACK,
   joyComeWithMe,
   joyHasHerBag,
@@ -318,7 +320,15 @@ describe('what Oak says as he leaves a walk', () => {
 
   // "Is that instead of the tools, or as well? What posts?" (a non-gamer's playtest, 22 Dec 2026).
   it("says nothing of his board while BROCK'S CRATE is the job just given", () => {
-    expect(oakGoodbye(home(3), true)).toEqual({ lines: [OAK_GOODBYES[0]] });
+    expect(oakGoodbye(home(3, ['lab', 'freeToExplore']), true)).toEqual({ lines: [OAK_GOODBYES[0]] });
+  });
+
+  // Said a mission sooner, it sent Olly into the pit past OAK with his parcel still to ask for (22 Dec 2026).
+  it('says once that they are free to explore, as the first chapter ends and not before', () => {
+    expect(oakGoodbye(home(CHAPTER_MISSIONS), true)).toEqual({ lines: [OAK_FREE_TO_EXPLORE], hears: 'freeToExplore' });
+    for (const lifted of Array.from({ length: CLOUD_BANK_COUNT + 1 }, (_, index) => index).filter((each) => each !== CHAPTER_MISSIONS)) {
+      expect(oakGoodbye(home(lifted), lifted > CHAPTER_MISSIONS).lines).not.toContain(OAK_FREE_TO_EXPLORE);
+    }
   });
 
   // "Fishing box, or signposts, or the lab?" (a new player on a phone, 22 Dec 2026).
@@ -341,7 +351,7 @@ describe('what Oak says as he leaves a walk', () => {
 
   // The one goodbye ended ten walks (a veteran, 22 Dec 2026).
   it('never says the same goodbye two missions running, and has four', () => {
-    const said = Array.from({ length: CLOUD_BANK_COUNT - 2 }, (_, index) => oakGoodbye(home(index + 3, ['oaksBoard']), true).lines[0]);
+    const said = Array.from({ length: CLOUD_BANK_COUNT - 2 }, (_, index) => oakGoodbye(home(index + 3, ['oaksBoard', 'freeToExplore']), true).lines[0]);
     expect(said.every((line, index) => line !== said[index - 1])).toBe(true);
     expect(new Set(said)).toEqual(new Set(OAK_GOODBYES));
     expect(OAK_GOODBYES).toHaveLength(4);

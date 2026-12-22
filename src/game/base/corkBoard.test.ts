@@ -3,6 +3,7 @@ import { baseGame } from './baseGames.testkit';
 import { BARE_CORK_LINE, corkBoard, corkBoardMarkup, pinnedOutdoors, type BoardSlip } from './corkBoard';
 import { boardNotices } from './labBoard';
 import { ERRANDS, getErrand, oakRemindsOf, withErrandAsked } from '../hub/errands';
+import { askedFor } from '../hub/errands.testkit';
 import { BANK_MISSIONS } from './bankMissions';
 import { linkTable } from '../movement/gridMovement';
 import { boardContracts } from '../objectives/standingBoard';
@@ -37,7 +38,7 @@ describe("Oak's cork board, up close", () => {
 
   it('is a slip for every job and every favour in hand, in the order they hang on the wall', () => {
     retireMapsForTests(RETIRED_MAPS);
-    const game = atRound(0, { errands: withErrandAsked(undefined, 'brocks-crate') });
+    const game = atRound(0, { errands: askedFor('brocks-crate') });
     const board = corkBoard(game);
 
     expect(board.slips.map((slip) => slip.kind)).toEqual([...boardContracts(game.raidProgress).map(() => 'job'), 'favour']);
@@ -159,13 +160,13 @@ describe("Oak's cork board, up close", () => {
 
   it('pins a favour on blue paper where its thing was last seen, and at home says who it goes to', () => {
     const errand = getErrand('brocks-crate')!;
-    const out = baseGame({ progress: { errands: withErrandAsked(undefined, 'brocks-crate') } });
+    const out = baseGame({ progress: { errands: askedFor('brocks-crate') } });
     const [away] = corkBoard(out).slips;
     expect(away).toMatchObject({ kind: 'favour', name: "BROCK'S CRATE", icon: 'brocks-crate', say: oakRemindsOf(errand, false) });
     expect(away.pins).toHaveLength(1);
     expect(away.pay.length).toBeGreaterThan(0);
 
-    const back = baseGame({ progress: { errands: withErrandAsked(undefined, 'brocks-crate') } });
+    const back = baseGame({ progress: { errands: askedFor('brocks-crate') } });
     back.stash.addItem(errand.itemId, 1);
     const [home] = corkBoard(back).slips;
     expect(home.pins).toEqual([]);
@@ -177,10 +178,10 @@ describe("Oak's cork board, up close", () => {
 
   // The captain, 4 Dec 2026: a mission is Oak's red ribbon wherever it appears.
   it("seals a mission in red wax and names it on Oak's ribbon, and nothing else", () => {
-    const [crate] = corkBoard(baseGame({ progress: { errands: withErrandAsked(undefined, 'brocks-crate') } })).slips;
+    const [crate] = corkBoard(baseGame({ progress: { errands: askedFor('brocks-crate') } })).slips;
     const number = BANK_MISSIONS.findIndex(({ errand }) => errand.id === 'brocks-crate') + 1;
     expect(crate.mission).toEqual({ number, title: "BROCK'S CRATE" });
-    const markup = corkBoardMarkup(corkBoard(baseGame({ progress: { errands: withErrandAsked(undefined, 'brocks-crate') } })));
+    const markup = corkBoardMarkup(corkBoard(baseGame({ progress: { errands: askedFor('brocks-crate') } })));
     expect(markup).toContain('class="cork-slip is-favour is-mission"');
     expect(markup).toContain('cork-pin is-seal');
     expect(markup).toContain(`<small class="mission-ribbon-number">MISSION ${number}</small>`);

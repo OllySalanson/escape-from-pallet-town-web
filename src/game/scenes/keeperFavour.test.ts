@@ -155,6 +155,7 @@ function workshop(
     visit: null,
     openHub: (payload: { view: string }) => opened.push(payload.view),
     openWorkshop: () => opened.push('workshop'),
+    openBillsShop: () => opened.push('shop'),
     say: (lines: readonly string[], _about: unknown, then?: () => void, onLine?: (index: number) => void) => {
       said.push([...lines]);
       afterSaid = then ?? null;

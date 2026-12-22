@@ -44,7 +44,7 @@ const PATCH = {
   errands: [
     { id: 'medicine-bag', status: 'completed', found: 1, lossesHeard: 0 },
     { id: 'bolthole-key', status: 'completed', found: 1, lossesHeard: 0 },
-    { id: 'oaks-parcel', status: 'started', found: 0, lossesHeard: 0 },
+    { id: 'oaks-parcel', status: 'started', found: 0, lossesHeard: 0, told: true },
   ],
 };
 

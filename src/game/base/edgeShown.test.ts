@@ -219,7 +219,7 @@ describe('what is seen over the player\'s shoulder', () => {
 
   describe('the way in it opens on', () => {
     const home = (...ids: readonly string[]) => ids.map((id) => ({ id, status: 'completed' as const, found: 1, lossesHeard: 0 }));
-    const out = (id: string) => ({ id, status: 'started' as const, found: 0, lossesHeard: 0 });
+    const out = (id: string) => ({ id, status: 'started' as const, found: 0, lossesHeard: 0, told: true as const });
     /** A save with OAK'S PARCEL in hand, home from the two missions before it: MILL SQUARE, and THE CROSSING it walked through on the second. */
     const parcel = (): Kit =>
       kitOn({ ...raided(2), cloudEarned: 2, cloudLifted: 2, firstContractExtracted: true, reachedInsertions: ['greystone-vale-stepping-stones'], errands: [...home('medicine-bag', 'bolthole-key'), out('oaks-parcel')] });

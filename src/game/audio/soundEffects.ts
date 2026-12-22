@@ -796,6 +796,30 @@ export const SOUND_EFFECTS = {
     // float going in, which is the sound the dots that follow are waiting on.
     tones: [noise(4200, 0.09, 0.05), sweep(tri(523, 0.08, 0.06, 0.09), 262)],
   },
+  castOut: {
+    channel: 'world',
+    moment: 'The line goes out over the water as the rod comes forward (`feel/theCast.ts`)',
+    // The line through the air, falling as it goes away from you.
+    tones: [sweep(noise(5200, 0.16, 0.05), 1800)],
+  },
+  floatLands: {
+    channel: 'world',
+    moment: 'The float comes down on the water at the end of its line (`feel/theCast.ts`)',
+    // One low plop, and the drop that goes up after it.
+    tones: [sweep(tri(494, 0.08, 0.06), 247), sweep(tri(659, 0.05, 0.05, 0.12), 784)],
+  },
+  fishLeaps: {
+    channel: 'world',
+    moment: 'What is on the line leaps out of the water (`feel/theCast.ts`)',
+    // Water thrown up as it comes out.
+    tones: [sweep(noise(2600, 0.14, 0.05), 5200)],
+  },
+  fishDives: {
+    channel: 'world',
+    moment: 'What leapt out of the water goes back in, still on the line (`feel/theCast.ts`)',
+    // The slap of it going under.
+    tones: [sweep(noise(3400, 0.2, 0.06), 900), sweep(tri(330, 0.1, 0.055), 131)],
+  },
   fishBite: {
     channel: 'world',
     moment: 'Something takes the float under - a Pokemon is on the hook',
@@ -926,6 +950,29 @@ export const SOUND_EFFECTS = {
       // Up and up, in the small steps of a thing that counts.
       ...Array.from({ length: 8 }, (_, step) => sq(440 + step * 90, 0.03, 0.03, 0.12 + step * 0.05)),
       sweep(tri(330, 0.28, 0.05, 0.12), 990),
+    ],
+  },
+  blueLooksUp: {
+    channel: 'hunter',
+    moment: 'BLUE looks up from his POKéDEX, for the first time in the fight',
+    // The whistle he comes with, broken off: two of its notes, and the third goes up like a question.
+    tones: [tri(988, 0.06, 0.06, 0.08), noise(3200, 0.04, 0.015, 0.08), sweep(tri(1175, 0.16, 0.07, 0.16), 1568), noise(3400, 0.06, 0.02, 0.16)],
+  },
+  blueFumbles: {
+    channel: 'hunter',
+    moment: 'BLUE fumbles his POKéDEX: hand, hand, hand, hand, and it says what it thinks of each of them',
+    tones: [
+      ...[0.15, 0.3, 0.45, 0.6].flatMap((at, toss) => [noise(1500, 0.025, 0.06, at), sweep(sq(toss % 2 === 0 ? 1319 : 988, 0.07, 0.035, at), toss % 2 === 0 ? 988 : 1319)]),
+      // It has found somebody, and it is his.
+      sq(1568, 0.04, 0.035, 0.76), sq(1568, 0.04, 0.035, 0.86),
+    ],
+  },
+  blueDrops: {
+    channel: 'hunter',
+    moment: 'BLUE drops his POKéDEX: it hits the ground, and hits it again, and runs down',
+    tones: [
+      noise(2400, 0.04, 0.09, 0.33), tri(330, 0.06, 0.08, 0.33), noise(1800, 0.04, 0.06, 0.52), tri(262, 0.05, 0.06, 0.52),
+      held(sweep(sq(988, 0.42, 0.03, 0.58), 110)),
     ],
   },
   lanceNear: {

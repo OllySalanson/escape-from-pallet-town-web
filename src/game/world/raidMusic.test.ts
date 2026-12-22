@@ -9,10 +9,11 @@ vi.mock('../audio/AudioManager', () => ({
   },
 }));
 
-import { raidLayers } from '../audio/music/tunes/raid';
+import { INSTRUMENTS } from '../audio/music/instruments';
+import { raidLayers, raidTune } from '../audio/music/tunes/raid';
 import { RAID_CLOCK_CAUTION_MS, RAID_CLOCK_URGENT_MS } from '../scenes/raidHud';
 import { standoffTrainerId, PLANET_STANDOFFS } from './planetStandoff';
-import { LIFT_QUIET_MS, clockDial, fightTheme, hunterDial, raidMusic, type RaidHeard } from './raidMusic';
+import { LANDING_QUIET_MS, LIFT_QUIET_MS, clockDial, fightTheme, hunterDial, raidDials, raidMusic, type RaidHeard } from './raidMusic';
 
 const quiet: RaidHeard = { remainingMs: 300_000, durationMs: 300_000, enraged: false, hunterSteps: null, planetAbout: false, carrying: false, heldUp: false, heardIt: false, hushed: false };
 const tend = (raid: Partial<RaidHeard> = {}): void => raidMusic.tend(1000, () => ({ ...quiet, ...raid }));
@@ -45,11 +46,27 @@ describe("the raid's music", () => {
     expect(steps(1)).toMatchObject({ steps: 1, heels: 1 });
   });
 
-  it('leaves the fall to the wind and comes in as they land, from the quiet', () => {
+  it('leaves the fall to the wind and the landing to a look round, and then comes in from the quiet', () => {
     raidMusic.begin(true);
+    raidMusic.landed();
+    for (let ms = 0; ms < LANDING_QUIET_MS - 250; ms += 250) raidMusic.tend(250, () => quiet);
     expect(heard).toEqual([]);
-    raidMusic.begin(false);
-    expect(heard).toEqual(['raid {}']);
+    raidMusic.tend(250, () => quiet);
+    expect(heard).toHaveLength(1);
+    expect(heard[0]).toMatch(/^raid .*"clock":0,"hunter":0,/);
+  });
+
+  it('is nothing but drums once the clock is, and not a moment before', () => {
+    const dials = (raid: Partial<RaidHeard>) => raidLayers(raidDials({ ...quiet, remainingMs: 200, carrying: true, planetAbout: true, hunterSteps: 2, ...raid }));
+    const { last, left, drums, ...notes } = dials({ remainingMs: 0, enraged: true });
+    expect([last, left]).toEqual([1, 1]);
+    expect(drums).toBeGreaterThan(0);
+    expect(Object.values(notes).every((layer) => layer === 0)).toBe(true);
+    expect(dials({})).toMatchObject({ ground: 1, last: 1, left: 0, steps: 1, planet: 1 });
+    const { parts } = raidTune();
+    for (const part of parts) {
+      expect(['last', 'left', 'drums'].includes(part.layer ?? ''), part.name).toBe(INSTRUMENTS[part.instrument].drum === true);
+    }
   });
 
   it('only speaks when something has changed', () => {

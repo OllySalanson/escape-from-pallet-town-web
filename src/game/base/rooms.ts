@@ -81,14 +81,14 @@ import type { TileSource } from '../world/tileset/catalogue';
 import type { BasePieceName } from './generated/basePieces';
 import type { BaseKeeper, BaseScreen } from './doors';
 import { bayArea } from './chalk';
-import { GOOD_LIFT, goodIcon, goodName, goodsOnShelves, SHELF_RUNS, SHELF_TILES } from './billGoods';
+import { billIsOpen, GOOD_LIFT, goodIcon, goodName, goodsOnShelves, SHELF_RUNS, SHELF_TILES } from './billGoods';
 import type { BillGood } from '../hub/billTalk';
 import { FOSSIL_MACHINE, fossilAwake } from '../hub/fossils';
 import { raidsDeployed, traderCounterFor } from '../save/SaveManager';
 import { cabinetOddities, type Oddity } from '../hub/traderCabinet';
 import { ERRANDS, errandRecord, errandThing, oakRemindsOf } from '../hub/errands';
 import { BAG_ON_THE_COUNTER, BAG_SEAT } from './joysCounter';
-import { keeperAtTheShore, missionOpen } from './bankMissions';
+import { keeperAtTheShore, missionAskedFor } from './bankMissions';
 import { TILE_SIZE } from '../worldMap';
 import {
   CABINET_UNITS,
@@ -2035,8 +2035,10 @@ function drawCottage(room: BaseRoom, game: RestoredGame): Drawn {
   sketch.plant(6, 14, 'billMat');
   // Not BILL'S PC: that is the Center's storage, and a player sent to it walked
   // in here to a shop; and it shows no counts (the harbour critic tour).
-  things.push({ name: "BILL'S LIST", note: 'Everything he deals, and the price', tiles: [BILL_PC], opens: 'list' });
   const counter = traderCounterFor(game);
+  if (billIsOpen(counter)) {
+    things.push({ name: "BILL'S LIST", note: 'Everything he deals, and the price', tiles: [BILL_PC], opens: 'list' });
+  }
   const icons: RoomIcon[] = [];
   for (const { good, tile } of goodsOnShelves(counter)) {
     things.push({ name: goodName(good).toUpperCase(), note: '', tiles: [tile], good, quiet: true });
@@ -2723,7 +2725,7 @@ function oakAtTheRailOf(
   // While a mission is open, he reminds them of it instead, in one line of his
   // own (the captain, 1 Dec 2026: "my mind wandered and I've forgotten what to
   // do ... just a one-liner if you speak to Oak again").
-  const open = missionOpen(game.raidProgress);
+  const open = missionAskedFor(game.raidProgress);
   // Nobody can jump: Joy first, whatever else is open.
   const kept = game.stash.listPokemon();
   const allFainted = kept.length > 0 && kept.every((stored) => stored.pokemon.isFainted);

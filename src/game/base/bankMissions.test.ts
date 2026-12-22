@@ -4,7 +4,7 @@ import { ERRANDS, errandDistrict, harbourGiver, withErrandCompleted } from '../h
 import { frontDoorFor } from '../run/runGeneration';
 import { districtsForMap } from '../world/districts';
 import { BASE_SPAWN, getBaseMap, getBaseMapWithEveryPlace } from './baseMap';
-import { BANK_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionToFollow, missionWantedBy, missionsDue, withMissionPiecesEarned, withMissionsGiven } from './bankMissions';
+import { BANK_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionAskedFor, missionToFollow, missionWantedBy, missionsDue, withMissionPiecesEarned, withMissionsGiven } from './bankMissions';
 import { BASE_DOORS } from './doors';
 import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBankIndexAt, isUnderCloud } from './harbourCloud';
 import { DAY_CARE_KEEPER } from './dayCarePen';
@@ -134,7 +134,11 @@ describe('a piece of the harbour’s cloud is earned only by a mission brought h
 });
 
 describe('the mission a raid can be out for', () => {
-  const given = (cloudEarned: number) => ({ cloudEarned, errands: withMissionsGiven({ cloudEarned, cloudLifted: cloudEarned }) });
+  /** Everything given by now, and whoever wants each of them having said so. */
+  const given = (cloudEarned: number) => ({
+    cloudEarned,
+    errands: (withMissionsGiven({ cloudEarned, cloudLifted: cloudEarned }) ?? []).map((record) => ({ ...record, told: true as const })),
+  });
   const laid = (progress: { readonly errands?: readonly { readonly id: string; readonly status: string }[] }) =>
     (progress.errands ?? []).filter((record) => record.status === 'started').map((record) => ({ id: record.id }));
 
@@ -149,6 +153,12 @@ describe('the mission a raid can be out for', () => {
     // JOY'S MEDICINE BAG still in hand and laid, with its piece earned: THE BOLTHOLE KEY is the raid's.
     const second = given(1);
     expect(missionToFollow(second, laid(second))).toEqual({ errand: BANK_MISSIONS[1].errand, held: true });
+  });
+
+  it('is none whose keeper has still to say what they want', () => {
+    const second = { cloudEarned: 1, errands: withErrandCompleted(withMissionsGiven({ cloudEarned: 1, cloudLifted: 1 }), 'medicine-bag') };
+    expect(missionToFollow(second, laid(second))?.held).not.toBe(true);
+    expect(missionAskedFor(second)).toBeUndefined();
   });
 
   it('is followed in free play from the third, and never held', () => {

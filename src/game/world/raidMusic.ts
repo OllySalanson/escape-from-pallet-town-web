@@ -7,7 +7,8 @@ import type { RunTrainerEncounter } from './trainers';
 
 /**
  * What the music of a raid hears of it (`audio/music/tunes/raid.ts` is the tune):
- * one tune from the landing to the way out, that gets busier as the clock runs,
+ * one tune from a breath after the landing to the way out, that gets busier as the
+ * clock runs and is nothing but its drums once there is no clock left,
  * has somebody else's footsteps in it while a hunter is after you, stops dead as
  * you pick up what you came for and comes back with its head down, and has TEAM
  * PLANET's first few notes a long way off in it for as long as they are about,
@@ -36,10 +37,14 @@ export const PLANET_HEARD_FROM = 22;
 const TENDED_EVERY_MS = 250;
 /** The least there is nothing at all for as they pick up what they came for: as long as it is over their head, if that is longer. */
 export const LIFT_QUIET_MS = 1000;
+/** And once their feet are on the ground: a look round comes before anything is asked of them. */
+export const LANDING_QUIET_MS = 1500;
 
 /** The tune's last drums start to come in with the clock's first warning, and are all there as it goes red. */
 const CAUTION_DIAL = 0.8;
 const URGENT_DIAL = 0.95;
+/** As far as it goes with any clock left: all the way round is the one thing left to be heard, the drums. */
+const LAST_DIAL = 0.975;
 
 /** How hard the clock presses, 0 with all of it left to 1 with none. */
 export function clockDial({ remainingMs, durationMs, enraged }: Pick<RaidHeard, 'remainingMs' | 'durationMs' | 'enraged'>): number {
@@ -69,7 +74,7 @@ const toTheNearest = (step: number, value: number): number => Number((Math.round
 
 /** The dials of the raid's tune, in steps no finer than an ear: every one of them is a change to the sound. */
 export function raidDials(heard: RaidHeard): TuneState {
-  return { clock: toTheNearest(0.025, clockDial(heard)), hunter: toTheNearest(0.125, hunterDial(heard.hunterSteps, heard.heardIt)), planet: heard.planetAbout ? 1 : 0, carry: heard.carrying ? 1 : 0 };
+  return { clock: heard.enraged ? 1 : Math.min(LAST_DIAL, toTheNearest(0.025, clockDial(heard))), hunter: toTheNearest(0.125, hunterDial(heard.hunterSteps, heard.heardIt)), planet: heard.planetAbout ? 1 : 0, carry: heard.carrying ? 1 : 0 };
 }
 
 /** Whose tune a fight has: a hunter's is the footsteps from the raid come up off the ground, and TEAM PLANET bring their own. */
@@ -102,6 +107,13 @@ class RaidMusic {
     this.play();
   }
 
+  /** Their feet are on the ground, and it lets them look round first. */
+  public landed(): void {
+    this.begin(true);
+    this.untendedMs = 0;
+    this.quietMs = LANDING_QUIET_MS;
+  }
+
   /** As the raid goes on: what is to be heard of it now, asked for a few times a second. */
   public tend(deltaMs: number, listen: () => RaidHeard): void {
     this.untendedMs += deltaMs;
@@ -131,11 +143,11 @@ class RaidMusic {
     audioManager.stopTheme(true);
   }
 
-  /** Quiet, until it is next tended. */
-  public hush(): void {
+  /** Quiet, until it is next tended: let go, or for a moment that has the raid stood still, `dead`. */
+  public hush(dead = false): void {
     if (this.playing) {
       this.playing = false;
-      audioManager.stopTheme();
+      audioManager.stopTheme(dead);
     }
   }
 

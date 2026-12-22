@@ -80,7 +80,7 @@ try {
     if (${raids} > 0) { p.raidRecord = { ...(p.raidRecord ?? {}), 'greystone-vale': { deployed: ${raids}, extracted: ${raids}, wiped: 0 } }; p.firstContractExtracted = true; }
     if (${option('banked') !== undefined}) p.standingContractsBanked = ${Number(option('banked', '0'))};
     p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), ...${JSON.stringify(list('told'))}])];
-    for (const id of ${JSON.stringify(list('errands'))}) p.errands = [...(p.errands ?? []).filter((e) => e.id !== id), { id, status: 'started', found: 0, lossesHeard: 0 }];
+    for (const id of ${JSON.stringify(list('errands'))}) p.errands = [...(p.errands ?? []).filter((e) => e.id !== id), { id, status: 'started', found: 0, lossesHeard: 0, told: true }];
     if (${list('heard').length > 0}) p.rumoursHeard = [...new Set([...(p.rumoursHeard ?? []), ...${JSON.stringify(list('heard'))}])];
     for (const entry of ${JSON.stringify(list('stash'))}) { const [itemId, count = '1'] = entry.split(':'); save.stash.items[itemId] = Number(count); }
     // His lab under the cloud still, and the square's mission handed over: he

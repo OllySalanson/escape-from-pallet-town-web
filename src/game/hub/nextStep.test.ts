@@ -174,7 +174,7 @@ describe("Oak's next thing as a card", () => {
     // Home with JOY'S MEDICINE BAG, the card said NEXT JOB: THE CASE and the
     // rim opened on MISSION 2 (newcomer bug hunt, 6 Dec 2026).
     const [first, second] = BANK_MISSIONS;
-    const given = (id: string) => ({ id, status: 'started' as const, found: 0, lossesHeard: 0 });
+    const given = (id: string) => ({ id, status: 'started' as const, found: 0, lossesHeard: 0, told: true as const });
     expect(nextStepCard(raided(1, { errands: [given(first.errand.id)] }))).toMatchObject({ heading: 'NEXT MISSION', mission: { number: 1 } });
     const card = nextStepCard(
       raided(1, { cloudEarned: 1, errands: [{ id: first.errand.id, status: 'completed', found: 1, lossesHeard: 0 }, given(second.errand.id)] }),
@@ -211,8 +211,11 @@ describe("Oak's next thing as a card", () => {
     // Not the board's job either, which is what the card said before the ladder had a card (#1282).
     expect(nextStepCard({ ...homeWithTheBag, standingContractsBanked: 0 })?.heading).not.toBe('NEXT JOB');
     // Once he has said it, a raid home without the key is told it again.
-    const given = { ...homeWithTheBag, cloudLifted: 1, errands: [{ id: first.errand.id, status: 'completed' as const, found: 1, lossesHeard: 0 }, { id: second.errand.id, status: 'started' as const, found: 0, lossesHeard: 0 }] };
+    const given = { ...homeWithTheBag, cloudLifted: 1, errands: [{ id: first.errand.id, status: 'completed' as const, found: 1, lossesHeard: 0 }, { id: second.errand.id, status: 'started' as const, found: 0, lossesHeard: 0, told: true as const }] };
     expect(nextStepCard(raided(2, given))).toMatchObject({ heading: 'NEXT MISSION', mission: { number: 2 } });
+    // Stood at his shore and walked past, he has not said it, and nor does the card (Olly's rule, 22 Dec 2026).
+    const unasked = { ...given, errands: [given.errands[0], { id: second.errand.id, status: 'started' as const, found: 0, lossesHeard: 0 }] };
+    expect(nextStepCard(raided(2, unasked))).toBeUndefined();
   });
 
   it('names the first gym once the ladder is done, before any job: Oak has just shown it to them', () => {

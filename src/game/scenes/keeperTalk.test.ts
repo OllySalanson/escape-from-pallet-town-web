@@ -109,6 +109,7 @@ function room(manager: SaveManager, answers: readonly boolean[] = []) {
     showTheWayOutToOak: () => undefined,
     freshGame: scene.freshGame,
     openWorkshop: (build?: string) => opened.push({ workshop: build }),
+    openBillsShop: () => opened.push('shop'),
     billOffersHisList: scene.billOffersHisList,
     billNames: scene.billNames,
     billStrikes: scene.billStrikes,
@@ -435,7 +436,7 @@ describe('Bill, at his cottage', () => {
     (BaseScene.prototype as unknown as { billNames: (this: unknown, good: BillGood, about: unknown) => void }).billNames.call(stand, good, []);
   };
 
-  it('greets and offers the list, which is a screen only on YES', () => {
+  it('greets and offers what is on his counter, which opens only on YES', () => {
     const bill = room(saved(), [false]);
     bill.speak('bills-cottage', 'trader');
     expect(bill.said).toEqual([KEEPER_GREETINGS.trader]);
@@ -444,7 +445,7 @@ describe('Bill, at his cottage', () => {
 
     const yes = room(saved(), [true]);
     yes.speak('bills-cottage', 'trader');
-    expect(yes.opened[0]).toMatchObject({ view: 'trader', from: 'bills-cottage' });
+    expect(yes.opened).toEqual(['shop']);
   });
 
   it('never reads the player out or counts what they need for more', () => {
@@ -629,6 +630,8 @@ describe('at the rail', () => {
       },
       nobodyJumps: (line: string) => refused.push(line),
       keepTheBench: () => undefined,
+      // Nobody has anything still to ask for (`walkedPastTheKeeper.test.ts`).
+      whoComesFirst: () => null,
       // Looking down is learning SPACE at the rail (`railKeyHint.test.ts`).
       learnKey: (key: string) => learned.push(key),
     };
