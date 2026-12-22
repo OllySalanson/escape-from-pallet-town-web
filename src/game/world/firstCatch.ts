@@ -213,12 +213,10 @@ export function firstRaidBackstopDue(now: {
 }
 
 /**
- * **Lifting what the raid went down for is heard.** On a raid out for one of
- * the ladder's first two missions the ride home waits at anchor for the
- * mission's thing (`WorldScene.missionRideHeld`), and picking it up calls the
- * ride; it sends a hunter for the player too, out of sight on the far side
- * from the ways out (`HunterPack.comeFor`), as taking a raid's stake does
- * (`raidStake.ts`). Both of the first raids were a calm walk out with the
+ * **Lifting what the raid went down for is heard,** on every mission, and who
+ * comes, from where and how soon is that mission's own (`liftChase.ts`). On the
+ * two raids whose ride waits at anchor for the thing
+ * (`WorldScene.missionRideHeld`) picking it up calls the ride as well. Both of the first raids were a calm walk out with the
  * thing in hand, 1:07 and 1:14 of a five-minute clock, and a newcomer left
  * having never felt the clock or the chase the title promises (first-session
  * critic, round 1, 7 Dec 2026): now the find is the turn of the raid, and the

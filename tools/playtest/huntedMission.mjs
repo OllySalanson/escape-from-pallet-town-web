@@ -14,10 +14,13 @@
 // build before a change and one after it play the same raid frame for frame
 // until the change shows.
 //
-//   node tools/playtest/huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=6] [--device=iphone [--dpr=1]] [--on] [--nearer]
+//   node tools/playtest/huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=6] [--device=iphone [--dpr=1]] [--on] [--nearer | --lifted]
 //
 // --nearer waits for the picture until that hunter is as near as the thing, or
 // nearer: where the compass turned for home until 22 Dec 2026.
+// --lifted (with a picture named -alone, eight steps on, where nobody has come yet)
+// waits for the hunter who heard the thing picked up instead: one step
+// at a time once it is in the pack, and the picture as they come.
 // --device is one of phone.mjs's DEVICES; without it the window is 1280x720.
 // --dpr=1 draws the phone's layout at one pixel to the point, to look for a
 // seed at a ninth of the cost before taking the picture at the phone's own.
@@ -34,7 +37,7 @@ const [url, out] = args.filter((arg) => !arg.startsWith('--'));
 const savePath = option('save');
 const device = option('device') ? DEVICES[option('device')] : null;
 if (!url || !out || !savePath || (option('device') && !device)) {
-  throw new Error('usage: huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone|...] [--on] [--nearer]');
+  throw new Error('usage: huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone|...] [--on] [--nearer | --lifted]');
 }
 const seed = Number(option('seed') ?? 6);
 const save = readFileSync(savePath, 'utf8');
@@ -62,6 +65,7 @@ const STANDING = `(() => {
     tile: { ...here },
     hunted: world.isHunted(),
     hunterSteps: world.hunterStepsAway(),
+    hunterAt: world.hunterPackHere?.()?.lead(here)?.position ?? null,
     thing: thing ? { ...thing } : null,
     got,
     toThing,
@@ -117,26 +121,31 @@ try {
   const say = (s) =>
     `at ${s.tile.x},${s.tile.y} with ${s.left}s left: compass ${s.out ? 'OUT' : 'on the thing'} (${s.cue ?? 'no words'}), ` +
     `the thing ${s.got ? 'in the pack' : s.toThing === null ? 'nowhere' : `${s.toThing} steps off at ${s.thing?.x},${s.thing?.y}`}, ` +
-    `the hunter ${s.hunterSteps === null ? 'after nobody' : `${s.hunterSteps} steps off`}, ` +
+    `the hunter ${s.hunterSteps === null ? 'after nobody' : `${s.hunterSteps} steps off${s.hunterAt ? ` at ${s.hunterAt.x},${s.hunterAt.y}` : ''}`}, ` +
     `the way out ${s.exit ? `${s.exit.label} at ${s.exit.x},${s.exit.y}` : 'none'}`;
   let pictured = false;
   let last = null;
+  let carried = 0;
+  const picture = async (to) => {
+    if (device) {
+      // Keys put the touch pad away; a touch on bare pad brings it back for the picture.
+      const bare = { x: Math.round(device.width / 2), y: Math.round(device.height * 0.79) };
+      await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [bare] });
+      await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await hands.step(4);
+    }
+    await page.screenshot(to);
+    console.log(`picture: ${to}`);
+  };
   for (let round = 0; round < 120; round += 1) {
     const standing = await page.evaluate(STANDING);
     if (standing) {
       last = standing;
       const nearer = standing.toThing !== null && standing.toThing >= 0 && standing.hunterSteps !== null && standing.hunterSteps <= standing.toThing;
-      if (standing.hunted && !pictured && (nearer || !flag('nearer'))) {
+      const waitedFor = flag('lifted') ? standing.got : nearer || !flag('nearer');
+      if (standing.hunted && !pictured && waitedFor) {
         console.log(`HUNTED ${say(standing)}`);
-        if (device) {
-          // Keys put the touch pad away; a touch on bare pad brings it back for the picture.
-          const bare = { x: Math.round(device.width / 2), y: Math.round(device.height * 0.79) };
-          await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [bare] });
-          await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-          await hands.step(4);
-        }
-        await page.screenshot(out);
-        console.log(`picture: ${out}`);
+        await picture(out);
         pictured = true;
         if (!flag('on')) {
           break;
@@ -149,14 +158,28 @@ try {
     } else if (screen.menu) {
       console.log(`the raid ended: ${screen.menu.heading ?? screen.menu.text.slice(0, 80)}`);
       break;
+    } else if (hands.interruption(screen)?.startsWith('a search')) {
+      // What is left in the bag the thing was in is left there.
+      await hands.press('Escape');
     } else if (hands.interruption(screen)) {
       await hands.readThrough();
     } else {
+      // Eight steps on with the thing, and nobody has come: what the raid was before anybody heard.
+      carried += last?.got ? 1 : 0;
+      if (flag('lifted') && carried === 9 && !pictured) {
+        await picture(out.replace(/\.png$/, '-alone.png'));
+      }
       // Four steps at a time, as a player glances at the compass on the way.
-      await hands.walkTo({ label: 'way' }, { maxSteps: 4 });
+      const walk = await hands.walkTo({ label: 'way' }, { maxSteps: flag('lifted') && last?.got ? 1 : 4 });
+      if (!walk.ok && !walk.steps) {
+        console.log(`stood still: ${walk.note}`);
+        await hands.step(5);
+      }
     }
   }
   if (!pictured) {
+    const stopped = hands.interruption(await hands.look());
+    if (stopped) console.log(`left on: ${stopped}`);
     console.log(`no hunter led after the player${last ? `; last ${say(last)}` : ''}`);
   }
   if (last) {
