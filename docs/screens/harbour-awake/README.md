@@ -35,9 +35,7 @@ paused loop:
 
 - `node tools/playtest/oaksTour.mjs <url> <out> --mission=14` is Oak's last
   walk. It made the "before" picture, on the build before this change, and the
-  two "last mission" pictures. With `--own-way` the player leaves the walk and
-  hands the SUN HAT over themselves, and the driver checks that the ending
-  follows the COURSE KEEPER's thanks.
+  two "last mission" pictures.
 - `node tools/playtest/harbourAwake.mjs <url> <out>` is the yard: a save with
   every mission handed over comes out of JOY's. It checks that the moment is
   recorded as heard, that keys do not walk the player off, that the player can

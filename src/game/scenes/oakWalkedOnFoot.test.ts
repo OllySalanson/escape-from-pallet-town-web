@@ -153,7 +153,7 @@ describe("Oak's walks home, walked by him", () => {
     expect(leads()).toBeNull();
   });
 
-  it('gone their own way, Oak leads them no further', () => {
+  it('with the walk over, Oak leads them no further', () => {
     const oak = oakWalking();
     const plan = { oak: [oak.tile, { x: spot.x + 2, y: spot.y }], player: [spot], front: spot, beside: { x: spot.x + 1, y: spot.y }, aside: { x: spot.x + 2, y: spot.y } };
     const scene = aScene({
@@ -592,14 +592,14 @@ describe("Oak's walks home, walked by him", () => {
       expect(fromTheHall.walkToJoy).toHaveBeenCalledWith(true, false);
       expect(fromTheHall.oakWaitsThere).not.toHaveBeenCalled();
 
-      // Their own way taken: the piece woke, and nobody waits for them.
-      const ownWay = homeFromMission9({ savedGame: { raidProgress: { cloudEarned: 9, cloudLifted: 9 } }, shoreKeeper: { mission: missionOfBank(9) } });
-      ownWay.scene.walkOnInTheYard({});
-      expect(ownWay.oakWaitsThere).not.toHaveBeenCalled();
-      expect(ownWay.breatheTheCloudIn).toHaveBeenCalled();
+      // The piece awake, nobody waits for them.
+      const awake = homeFromMission9({ savedGame: { raidProgress: { cloudEarned: 9, cloudLifted: 9 } }, shoreKeeper: { mission: missionOfBank(9) } });
+      awake.scene.walkOnInTheYard({});
+      expect(awake.oakWaitsThere).not.toHaveBeenCalled();
+      expect(awake.breatheTheCloudIn).toHaveBeenCalled();
     });
 
-    it('waits with the chevron over their spot, and BACK still lets them go their own way', () => {
+    it('waits with the chevron over their spot', () => {
       const plan = { oak: [{ x: 1, y: 1 }], player: [spot], front: spot, beside: { x: spot.x + 1, y: spot.y }, aside: { x: spot.x + 2, y: spot.y } };
       const oak = { ...oakWalking(), tile: plan.aside, standing: true };
       vi.spyOn(ScriptedWalker, 'standing').mockReturnValueOnce(oak as unknown as ScriptedWalker);

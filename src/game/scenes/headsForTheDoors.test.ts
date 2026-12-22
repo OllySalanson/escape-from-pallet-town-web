@@ -47,7 +47,6 @@ function game(missions: number, { fainted = false, spare = false }: { readonly f
 interface Driven {
   pushTheDoors(): void;
   staysInTheHall(): boolean;
-  mayGoAlone(escort: { short: boolean }): boolean;
   updateWalkers(deltaMs: number): void;
   escort: unknown;
   startled: unknown;
@@ -131,15 +130,5 @@ describe("THE RAID ARENA's great doors, before anything is won", () => {
 
   it('is the one question the rule asks', () => {
     expect([0, 1, 2, 3].map((missions) => mayGoOut({ cloudEarned: missions }))).toEqual([false, true, true, true]);
-  });
-});
-
-describe("leaving Oak on a walk of his", () => {
-  it('waits for the end of the first chapter: with his PARCEL in their hands there is THE BOSS still to see', () => {
-    for (let missions = 0; missions <= CHAPTER_MISSIONS + 1; missions += 1) {
-      const { scene } = hall(game(missions));
-      expect(scene.mayGoAlone({ short: true }), `${missions} home`).toBe(missions >= CHAPTER_MISSIONS);
-      expect(scene.mayGoAlone({ short: false })).toBe(false);
-    }
   });
 });

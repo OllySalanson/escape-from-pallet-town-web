@@ -814,7 +814,7 @@ square comes out white and the partner never shines.
 walks a save with every mission done into THE RAID ARENA's hall, and Oak takes it
 to the telescope and the first gym (`base/firstGym.ts`).
 
-`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
+`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--run | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
 plays Oak's tour after a mission from a raid's result (missions 1 to 3 and the
 last; from 4 to 13 they wait at the rail and `wayHome.mjs` plays it, so those are
 only for an older build, with `--before`), with the mission's thing
@@ -840,8 +840,8 @@ mission 3 on it is his short walk ("Come on, this way!"): to the keeper, the pie
 waking, on to the next keeper with the next ribbon stamped, and Oak home to his
 lab (with `--mission=4`, Brock first leads them into his workshop, shows the parts
 of his next build hopping into its chalked bay and opens his screen on it, and the
-driver fails a tour that never went in, `docs/screens/brock-shows-his-workshop/`); `--own-way` presses ESC on the walk out and checks the piece wakes anyway,
-the thing still to hand over, and `--reload` reloads the page out in the yard
+driver fails a tour that never went in, `docs/screens/brock-shows-his-workshop/`); `--run` presses ESC on the walk out and checks that Oak and they run it, with
+everything else as it was, and `--reload` reloads the page out in the yard
 with Oak and presses CONTINUE, and checks he is waiting by the keeper with the
 floor arrow on their spot and the cloud still owed
 (`docs/screens/short-walk-reload/`). Every line said is printed and pictured, eight

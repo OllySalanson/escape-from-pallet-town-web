@@ -16,6 +16,7 @@ vi.mock('phaser', () => ({
 
 
 import { BANK_MISSIONS } from '../base/bankMissions';
+import { ESCORT_RUN_MS, ESCORT_STEP_MS } from '../base/oakEscort';
 import type { GridPosition } from '../movement/gridMovement';
 import { BaseScene } from './BaseScene';
 
@@ -45,6 +46,7 @@ function anOak(tile: GridPosition) {
     patient: false,
     walk: vi.fn(),
     halt: vi.fn(),
+    pace: vi.fn(),
     face: vi.fn(),
     holds: (at: GridPosition) => at.x === tile.x && at.y === tile.y,
   };
@@ -80,6 +82,7 @@ function aMashedScene(fields: Record<string, unknown>) {
     isBlocked: () => false,
     setPlayerPosition: () => undefined,
     showHint: () => undefined,
+    showMoment: () => undefined,
     showTheWayTo: () => undefined,
     showTheWayToTheArena: () => undefined,
     oakStandsAsideFor: () => null,
@@ -153,5 +156,30 @@ describe('Oak walks the player: the keys do not', () => {
       scene.advanceEscort(16);
     }
     expect(scene.currentTile).not.toEqual(from);
+  });
+
+  // Olly, 22 Dec 2026, on missions 4, 5 and 6 done with nobody asking: BACK had sent Oak home.
+  it('BACK on his short walk has the two of them run, and never gets out of it', () => {
+    const walked = (short: boolean) => {
+      const oak = anOak({ x: spot.x + 2, y: spot.y });
+      const plan = { oak: [oak.tile], player: [spot], front: spot, beside: { x: spot.x + 1, y: spot.y }, aside: oak.tile };
+      const there = vi.fn();
+      const scene = aMashedScene({ currentTile: { x: spot.x, y: spot.y - 8 }, shoreKeeper: { mission: policeman }, escortPlan: () => plan, keeperGivesTheMission: there });
+      scene.oakWalksYouOn({ short, mission: BANK_MISSIONS[0] }, oak);
+      let ms = 0;
+      for (; ms < 6_000 && !there.mock.calls.length; ms += 15) {
+        expect(scene.advanceEscort(15)).toBe(false);
+        expect(scene.escort).not.toBeNull();
+      }
+      expect(there).toHaveBeenCalledOnce();
+      expect(scene.currentTile).toEqual(spot);
+      return { ms, paces: oak.pace.mock.calls.map(([stepMs]) => stepMs as number) };
+    };
+    const tour = walked(false);
+    const run = walked(true);
+    expect(tour.paces).toEqual([]);
+    // Off at a run on the first press and no other, and back to a walk once they are there.
+    expect(run.paces).toEqual([ESCORT_RUN_MS, ESCORT_STEP_MS]);
+    expect(run.ms).toBeLessThan(tour.ms * 0.6);
   });
 });

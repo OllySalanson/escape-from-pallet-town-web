@@ -273,6 +273,7 @@ import { BoltholeDoor } from '../base/boltholeDoor';
 import { blueReadsTheRaid, oakSeesTheChase, pitPlaysTheRaidBack } from '../base/replayReading';
 import { MEET_HOP_MS, besideYouAtTheRail, whoMeetsYouAtTheRail } from '../base/railMeeting';
 import {
+  ESCORT_RUN_MS,
   ESCORT_STEP_MS,
   JOY_HOME,
   BROCK_HOME,
@@ -299,7 +300,6 @@ import {
   oakTakesYouToTheCenter,
   oakTourDue,
   oakGoodbye,
-  OAK_YOUR_OWN_WAY,
   saidBy,
   oakStandsAside,
   leadWay,
@@ -3363,7 +3363,7 @@ export class BaseScene extends Phaser.Scene {
     this.escort = { phase: 'talking', pause: null, oak: null, spot: null, arrive: () => undefined, mission, joy: null };
     this.say([saidBy('OAK', COMES_AFTER_YOU)], [], () => {
       seated.setVisible(false);
-      const oak = ScriptedWalker.standing(this, OAK_DESIGN, OAK_AT_THE_RAIL, 'down', COMES_AFTER_YOU_STEP_MS);
+      const oak = ScriptedWalker.standing(this, OAK_DESIGN, OAK_AT_THE_RAIL, 'down', ESCORT_RUN_MS);
       this.walkers.push(oak);
       this.turnToward(OAK_AT_THE_RAIL);
       this.startle();
@@ -5169,9 +5169,8 @@ export class BaseScene extends Phaser.Scene {
    * thing handed to its keeper (`base/oakEscort.ts`). Out of the hall with Oak,
    * he walks them there now, and so he does on the title's CONTINUE, from their
    * side (`oakIsAtTheirSide`); back in the yard out of a room gone into on the
-   * way, he is waiting there with them, and on his short walk BACK still lets
-   * them go their own way. Come back to after mission 9, the READER stood at her
-   * cloud's edge with no mark at all, the piece woken round her and his walk
+   * way, he is waiting there with them. Come back to after mission 9, the READER
+   * stood at her cloud's edge with no mark at all, the piece woken round her and his walk
    * gone (the first session's look, 10 Dec 2026).
    */
   private walkOnInTheYard(data: Pick<BaseSceneData, 'escort' | 'continued'>): void {
@@ -5457,37 +5456,21 @@ export class BaseScene extends Phaser.Scene {
     return oakShortTourDue(progress) && mission !== undefined && mission.bank === missionOfBank(cloudBanksLifted(progress))?.bank;
   }
 
-  /** Whether a walk of Oak's is theirs to leave: his short ones, once the first chapter is over (`base/firstChapter.ts`). With his PARCEL in their hands it is not, and THE BOSS is still to be seen. */
-  private mayGoAlone(escort: Escort): boolean {
-    return escort.short === true && isFreeRoam(this.savedGame.raidProgress);
+  /** Whether BACK would have the two of them run: on Oak's short walks, once, while he is walking them. The first two are the tour of the town, at its own pace. */
+  private mayRun(escort: Escort): boolean {
+    return escort.short === true && escort.trail !== undefined && !escort.running;
   }
 
   /**
-   * BACK on Oak's short walk: he lets them go, and goes home himself. The
-   * piece wakes as it would have without him, watched from where they stand;
-   * the keeper takes the thing at home, as any favour is handed over.
+   * BACK on Oak's short walk: the two of them break into a run, as B has anybody
+   * run in FireRed. It let the player go, and he went home: then missions 4, 5 and 6
+   * could be read, fetched and paid for with nobody having asked, and whoever it was
+   * thanked them for a deal that never was (22 Dec 2026).
    */
-  private goYourOwnWay(escort: Escort): void {
-    const oak = escort.oak;
-    this.escort = null;
-    oakWaitsFor = null;
-    this.standStill();
+  private runWithOak(escort: Escort): void {
+    escort.running = true;
+    escort.oak?.pace(ESCORT_RUN_MS);
     this.showMoment();
-    if (escort.mission.errand.speaker === OAK_DESIGN && this.shoreKeeper?.mission === escort.mission) {
-      this.shoreKeeper.sprite.setVisible(true);
-      this.shoreKeeper.bubble.setVisible(true);
-    }
-    // He stops where he is, and turns to them to say so.
-    if (oak && !oak.gone) {
-      oak.halt();
-      oak.face(facingToward(oak.toward ?? oak.tile, this.currentTile));
-    }
-    this.say([OAK_YOUR_OWN_WAY], oak ? [oak.toward ?? oak.tile] : [], () => {
-      if (oak && !oak.gone) {
-        this.oakGoesHome(oak);
-      }
-      this.breatheTheCloudIn();
-    });
   }
 
   /**
@@ -5528,9 +5511,8 @@ export class BaseScene extends Phaser.Scene {
       if (escort.from === undefined) {
         return false;
       }
-      if (this.mayGoAlone(escort) && this.keyPresses.justPressed(this.controls.back)) {
-        this.goYourOwnWay(escort);
-        return false;
+      if (this.mayRun(escort) && this.keyPresses.justPressed(this.controls.back)) {
+        this.runWithOak(escort);
       }
       if (escort.reached || (!this.targetTile && escort.spot !== null && sameTile(this.currentTile, escort.spot))) {
         this.thereWithOak(escort);
@@ -5586,8 +5568,8 @@ export class BaseScene extends Phaser.Scene {
   private oakWalksThePlayer(escort: Escort, deltaMs: number): void {
     const trail = escort.trail;
     const oak = escort.oak && !escort.oak.gone ? escort.oak : null;
-    if (this.mayGoAlone(escort)) {
-      this.showHint(OWN_WAY_HINT);
+    if (this.mayRun(escort)) {
+      this.showHint(RUN_HINT);
     }
     if (!trail || (escort.lead && !escort.lead.atTheFront)) {
       return;
@@ -5600,9 +5582,9 @@ export class BaseScene extends Phaser.Scene {
         trail.splice(0, trail.length, ...round.slice(1));
       }
     }
-    this.walkWithOak({ oak, trail }, deltaMs, () => undefined);
-    if (this.mayGoAlone(escort)) {
-      this.showHint(OWN_WAY_HINT);
+    this.walkWithOak({ oak, trail, ...(escort.running ? { stepMs: ESCORT_RUN_MS } : {}) }, deltaMs, () => undefined);
+    if (this.mayRun(escort)) {
+      this.showHint(RUN_HINT);
     }
   }
 
@@ -5617,6 +5599,9 @@ export class BaseScene extends Phaser.Scene {
    */
   private setOffWithOak(escort: Escort, oak: ScriptedWalker, plan: EscortPlan, leg?: 'on' | 'door'): void {
     oak.patient = true;
+    if (escort.running) {
+      oak.pace(ESCORT_RUN_MS);
+    }
     escort.from = { ...this.currentTile };
     if (escort.lead === undefined) {
       this.oakStepsOutInFront(escort, oak, plan);
@@ -5743,6 +5728,9 @@ export class BaseScene extends Phaser.Scene {
     if (oak) {
       oak.halt();
       oak.patient = false;
+      if (escort.running) {
+        oak.pace(ESCORT_STEP_MS);
+      }
     }
     this.yardWayMark?.destroy();
     this.yardWayMark = null;
@@ -5777,7 +5765,7 @@ export class BaseScene extends Phaser.Scene {
    * the next in it (`movement/stepClock.ts`).
    */
   private walkWithOak(
-    escort: { readonly oak: ScriptedWalker | null; readonly trail: GridPosition[] },
+    escort: { readonly oak: ScriptedWalker | null; readonly trail: GridPosition[]; readonly stepMs?: number },
     deltaMs: number,
     arrive: () => void,
     shut: (tile: GridPosition) => boolean = () => false,
@@ -5810,7 +5798,7 @@ export class BaseScene extends Phaser.Scene {
       escort.trail.shift();
       this.facing = facingTowards(this.currentTile, next);
       this.beginStep(next);
-      this.stepDurationMs = ESCORT_STEP_MS;
+      this.stepDurationMs = escort.stepMs ?? ESCORT_STEP_MS;
       if (leftMs <= 0) {
         return;
       }
@@ -6678,6 +6666,7 @@ export class BaseScene extends Phaser.Scene {
     const { errand } = keeper.mission;
     const onward: Escort = {
       short: escort.short,
+      running: escort.running,
       meets: escort.meets,
       phase: 'walking',
       pause: null,
@@ -10313,10 +10302,10 @@ export class BaseScene extends Phaser.Scene {
    * and [ARROWS] WALK until the first door has been walked through.
    */
   private showMoment(): void {
-    // The one key that leaves Oak's short walk is named, drawn, while they walk with him.
+    // The one key that does anything on Oak's short walk is named, drawn, while they walk with him.
     const walk = this.onOaksWalk();
-    if (walk && this.mayGoAlone(walk)) {
-      this.showHint(OWN_WAY_HINT);
+    if (walk && this.mayRun(walk)) {
+      this.showHint(RUN_HINT);
       return;
     }
     const line = this.hintHere();
@@ -11472,7 +11461,7 @@ export class BaseScene extends Phaser.Scene {
       const seen = comesIntoSight(way, (tile) => this.onScreen(tile));
       // There is one of them: nobody is left standing at the shore.
       this.dropShoreKeeper();
-      const walker = ScriptedWalker.standing(this, errand.speaker, seen[0], facingToward(seen[0], this.currentTile), COMES_AFTER_YOU_STEP_MS);
+      const walker = ScriptedWalker.standing(this, errand.speaker, seen[0], facingToward(seen[0], this.currentTile), ESCORT_RUN_MS);
       this.walkers.push(walker);
       this.turnToward(seen[0]);
       walker.walk(seen, () => ask(walker));
@@ -15216,7 +15205,7 @@ export class BaseScene extends Phaser.Scene {
       // What was paid: an HM already owned comes as its worth at Bill's.
       const lines = errandLines(beat, done.reward, spoken, done.heldBy);
       // The last mission's thing handed over in the yard with Oak not walking
-      // them (gone their own way off his last walk): the harbour's ending
+      // them: the harbour's ending
       // follows the thanks, Oak on the radio. On his walk he says it himself
       // (`oakGoesBack`); in a room it waits for the yard.
       const ending = !this.escort && !this.place.room && harbourAwakeDue(this.savedGame.raidProgress);
@@ -15884,11 +15873,8 @@ function insideThePit(x: number, y: number): boolean {
 const TALK_SKIP_HINT = '[ESC] skip';
 /** Drawn while a watched beat can be cut short (`showBeatSkip`); any key does it, and ESC is the one named. */
 export const BEAT_SKIP_HINT = '[ESC] skip';
-/**
- * On Oak's short walk, from the third mission on (`goYourOwnWay`). It said YOUR
- * OWN WAY, which a new phone player could make nothing of (22 Dec 2026).
- */
-const OWN_WAY_HINT = '[ESC] go alone';
+/** On Oak's short walk, from the third mission on (`runWithOak`). */
+const RUN_HINT = '[ESC] run';
 
 /** The longest walk to a way mark that is searched for, in tiles: the harbour corner to corner, and round the bay. */
 const WAY_MARK_WALK_LIMIT = 400;
@@ -15976,8 +15962,6 @@ const RIVAL_READS_MS = 700;
 const ESCORT_SET_OFF_MS = 450;
 /** What is called after a player who has gone past somebody with the next thing to ask: FireRed's Oak, at the edge of PALLET TOWN. */
 export const COMES_AFTER_YOU = 'Hey! Wait!';
-/** How long they take over a tile, running to catch them up: twice the player's own pace. */
-const COMES_AFTER_YOU_STEP_MS = ESCORT_STEP_MS / 2;
 /** The key turning in THE BOLTHOLE's door and the door going up, before Oak speaks. */
 const KEY_TURN_MS = 900;
 
@@ -16037,8 +16021,10 @@ interface DoorEscort {
 
 /** Oak walking the player to Joy, and what follows it (`BaseScene.walkToJoy`, `base/oakEscort.ts`). */
 interface Escort {
-  /** Oak's short walk, from the third mission on: BACK while walking goes the player's own way (`goYourOwnWay`). */
+  /** Oak's short walk, from the third mission on: BACK has the two of them run (`runWithOak`). */
   readonly short?: boolean;
+  /** They are running it. */
+  running?: true;
   /** A game come back to: they turn to him where he stands to say his line, rather than keep their back to him (`oakIsAtTheirSide`). */
   readonly meets?: boolean;
   phase: 'walking' | 'talking' | 'healing' | 'breath' | 'flash' | 'awake' | 'farewell' | 'show' | 'stamp';
