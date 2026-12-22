@@ -81,8 +81,8 @@ describe('the signs Orange Kid lacks', () => {
   // The Pokedollar, and the female and male signs NIDORAN♀ and NIDORAN♂ are
   // named with: a borrowed ♂ stood thin and half the height of the N before it
   // (the first session's look, 9 Dec 2026).
-  // The 3, the 6 and the 9 are `bakedGlyphs.test.ts`'s to judge.
-  const SIGNS = [0x33, 0x36, 0x39, 0x20bd, 0x2640, 0x2642];
+  // How the 3, the 6, the 9 and the É look is `bakedGlyphs.test.ts`'s to judge.
+  const SIGNS = [0x33, 0x36, 0x39, 0xc9, 0x20bd, 0x2640, 0x2642];
 
   const tables = (font: Buffer): Map<string, Buffer> => {
     const count = font.readUInt16BE(4);
@@ -135,7 +135,7 @@ describe('the signs Orange Kid lacks', () => {
     ]);
     const face = css.match(/@font-face\s*\{[^}]*orange-kid-signs\.otf[^}]*\}/)?.[0] ?? '';
     expect(face).toContain("font-family: 'Orange Kid'");
-    expect(face).toContain('unicode-range: U+33, U+36, U+39, U+20BD, U+2640, U+2642;');
+    expect(face).toContain('unicode-range: U+33, U+36, U+39, U+C9, U+20BD, U+2640, U+2642;');
     expect(html).toMatch(/rel="preload"[\s\S]*orange-kid-signs\.otf/);
   });
 });

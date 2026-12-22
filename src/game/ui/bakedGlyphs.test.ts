@@ -227,6 +227,16 @@ describe('the shipped lettering', () => {
     }
   });
 
+  it('writes POKéMON one way, the accent on a small e, whether É or é was typed', () => {
+    for (const size of [12, 13, 14]) {
+      const [capital, small] = [glyph(size, 'É'), glyph(size, 'é')];
+      expect([size, capital.width, capital.height, capital.advance]).toEqual([size, small.width, small.height, small.advance]);
+      // Two outlines of one letter, each fitted to the pixels on its own: a corner may fall the other way.
+      const differ = capital.mask.reduce((count, bit, at) => count + (bit === small.mask[at] ? 0 : 1), 0);
+      expect(differ, String(size)).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('draws the 9 as the 6 turned round', () => {
     for (const size of [12, 13, 14]) {
       expect([...glyph(size, '9').mask], String(size)).toEqual([...glyph(size, '6').mask].reverse());

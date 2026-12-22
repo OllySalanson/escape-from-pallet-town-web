@@ -3,13 +3,16 @@
 // the scene's own input, and either fights him or runs.
 //
 //   node tools/playtest/hardHunter.mjs <url of a test-mode build> <out dir> [--level=14] [--starter=Bulbasaur]
-//        [--flee] [--seed=N] [--want=PLACE] [--attach=PORT] [--window=WxH]
+//        [--flee] [--again] [--seed=N] [--want=PLACE] [--attach=PORT] [--window=WxH]
 //
 // It prints where he stands, the moment his sting plays (`WorldScene.warnOfHardHunter`)
 // and how far off he was, what Oak's radio says about him, the fight's lead and
 // levels and how it ended, and photographs him on screen in his ring, the catch
 // and the result. Stepped throughout: nothing runs between presses. `--flee`
 // takes RUN the moment the fight opens (the hunter's escape never fails).
+// `--again` hurts him, flees, and is caught by him a second time with the lead
+// fainted: he must bring the same team, as hurt as it was left, and say another
+// line (`src/game/run/hunterTeams.ts`); it exits 1 if he does not.
 // Wild fights on the way are run from. `--seed` pins the page's randomness as
 // `raid.mjs`'s does, so a raid lays him in the same patch again; `--want=THE CROSSING`
 // stops early when he is somewhere else, which is how a seed is found.
@@ -51,6 +54,7 @@ const STATE = `(() => {
     const giovanni = pack?.hunters.find((h) => h.rivalId === 'giovanni');
     out.world = {
       tile: w.currentTile, dialog: w.dialogBox.visible, prompt: Boolean(w.trainerPrompt),
+      says: w.dialogBox.visible && w.dialogBox.isCurrentMessageComplete ? w.dialogBox.textObject?.text : undefined,
       pendingBattle: Boolean(w.pendingTrainerBattle || w.cutscene || w.isWarping),
       elapsedMs: w.runSession.manager.snapshot().elapsedMs,
       giovanni: giovanni ? { mode: giovanni.mode, at: giovanni.position, ground: giovanni.ground.name,
@@ -69,7 +73,8 @@ const STATE = `(() => {
       commands: b.commandTexts.map((t, i) => (i === cursor ? '\\u25b6 ' : '') + t.text),
       said: b.dialog?.isCurrentMessageComplete ? b.dialog.textObject?.text : undefined,
       mine: st?.player ? { name: st.player.pokemon.name, hp: st.player.currentHp, max: st.player.pokemon.maxHp, level: st.player.pokemon.level } : null,
-      theirs: st?.enemy ? { name: st.enemy.pokemon.name, hp: st.enemy.currentHp, level: st.enemy.pokemon.level } : null,
+      theirs: st?.enemy ? { name: st.enemy.pokemon.name, hp: st.enemy.currentHp, max: st.enemy.pokemon.maxHp, level: st.enemy.pokemon.level } : null,
+      team: b.trainer?.party.map((p) => p.name + ' Lv ' + p.level) ?? [],
       cursor: b.selectedCommand,
       // The move a careful player throws: the hardest-hitting one with PP left, as \`trainerMeasure.ts\` plays.
       best: st?.player ? (() => {
@@ -171,7 +176,10 @@ const main = async () => {
   let shotNear = false;
   let ended = null;
   let metGiovanni = false;
-  for (let leg = 0; leg < 12 && !metGiovanni; leg += 1) {
+  const again = flag('again');
+  const meetings = [];
+  let line = [];
+  for (let leg = 0; leg < 40 && (again ? meetings.length < 2 : !metGiovanni); leg += 1) {
     let battle = null;
     for (let guard = 0; guard < 900 && !battle; guard += 1) {
       s = await page.evaluate(STATE);
@@ -187,7 +195,15 @@ const main = async () => {
         await page.screenshot(`${outDir}/giovanni-on-screen.png`);
         note(`photographed GIOVANNI in his ring at ${s.world.giovanni.steps} steps, ${s.world.giovanni.mode}`);
       }
-      if (s.world.dialog || s.world.prompt) { await page.evaluate('window.__walking = false'); await press('Space'); await wait(200); continue; }
+      if (s.world.dialog || s.world.prompt) {
+        await page.evaluate('window.__walking = false');
+        if (s.world.says && s.world.pendingBattle && line.at(-1) !== s.world.says) {
+          line.push(s.world.says);
+          note(`he says: ${s.world.says.replace(/\s+/g, ' ')}`);
+          if (again) await page.screenshot(`${outDir}/catch-${meetings.length + 1}-line-${line.length}.png`);
+        }
+        await press('Space'); await wait(200); continue;
+      }
       if (s.world.pendingBattle) { await page.evaluate('window.__walking = false'); await wait(150); continue; }
       if (guard % 6 === 0 && s.world.giovanni) {
         await page.evaluate(`window.__routeTo(${JSON.stringify(s.world.giovanni.at)})`);
@@ -216,10 +232,18 @@ const main = async () => {
       if (s.overlays > 0) { await press('Escape'); await wait(250); continue; }
       const selected = b.commands.find((c) => c.startsWith('\u25b6')) ?? '';
       if (b.mode === 'main') {
-        if (metGiovanni && !shotBattle) { shotBattle = true; await page.screenshot(`${outDir}/giovanni-fight.png`); note(`fight: ${JSON.stringify(b.mine)} against ${JSON.stringify(b.theirs)}`); }
+        if (metGiovanni && !shotBattle) {
+          shotBattle = true;
+          meetings.push({ line: line.join(' / ').replace(/\s+/g, ' '), team: b.team, opened: b.theirs });
+          line = [];
+          await page.screenshot(`${outDir}/${again ? `catch-${meetings.length}-fight` : 'giovanni-fight'}.png`);
+          note(`fight: ${JSON.stringify(b.mine)} against ${JSON.stringify(b.theirs)}, of ${b.team.join(', ')}`);
+        }
         // A wild fight on the way is run from, as a careful player on the way to somebody would.
         // A hunter's escape is FLEE and its price (\`formatHunterFleeCommand\`); a wild one is RUN and its odds.
-        const wanted = !metGiovanni ? 'RUN' : flag('flee') ? 'FLEE' : 'FIGHT';
+        const hurt = meetings.length === 2 || (b.theirs && b.theirs.hp < b.theirs.max);
+        const wanted = !metGiovanni ? 'RUN' : flag('flee') || (again && hurt) ? 'FLEE' : 'FIGHT';
+        if (again && wanted === 'FLEE' && meetings.length === 1) meetings[0].left = b.theirs;
         if (!selected.includes(wanted)) {
           const key = seen.has(selected) ? 'ArrowDown' : 'ArrowRight';
           seen.add(selected);
@@ -236,8 +260,22 @@ const main = async () => {
       await press('Space');
       await wait(300);
     }
+    if (again && metGiovanni && meetings.length === 1) {
+      // The strong one down and a weak one left, as the veteran had it: this is what used to turn his level down.
+      note(`left him: ${JSON.stringify(meetings[0].left)}`);
+      note(await page.evaluate(`(() => { const team = ${world}.party.pokemon; team[0].currentHp = 0; return 'standing now: ' + team.filter((m) => !m.isFainted).map((m) => m.name + ' Lv ' + m.level).join(', '); })()`));
+    }
   }
   note(`fight over: ${ended}`);
+  if (again) {
+    const [first, second] = meetings;
+    const same = (ok, what) => { note(`${ok ? 'PASS' : 'FAIL'}: ${what}`); if (!ok) process.exitCode = 1; };
+    same(second !== undefined, 'he catches the player twice');
+    same(second && first.opened.name === second.opened.name && first.opened.level === second.opened.level, `the same Pokemon at the same level: ${JSON.stringify(first.opened)} and then ${JSON.stringify(second?.opened)}`);
+    same(second && second.opened.hp === first.left.hp, `as hurt as it was left: ${first.left.hp} HP and then ${second?.opened.hp}`);
+    same(second && second.team.join() === first.team.join(), `the same team: ${first.team.join(', ')} and then ${second?.team.join(', ')}`);
+    same(second && second.line !== first.line, `another line: ${first.line} and then ${second?.line}`);
+  }
   await wait(1500);
   for (let i = 0; i < 10; i += 1) {
     s = await page.evaluate(STATE);

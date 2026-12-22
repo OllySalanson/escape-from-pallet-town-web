@@ -699,6 +699,10 @@ partner between them (the key is his). Every claim is checked; `--before` names
 the pictures for a build from before the fixes, where the claims fail
 (`docs/screens/fresh-player-beats/`).
 
+`standingFight.mjs <test-mode build url> <out dir> [--species=farfetchd] [--at=164,171] [--insertion=ID] [--phone=portrait|small | --window=WxH]`
+walks up to a Pokemon standing in the vale and presses SPACE: it cries, and then it must fight as a wild one
+(THE WIDE WATER's FARFETCH'D by default, which only ever said its name until 22 Dec 2026).
+
 `comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--walk-up] [--expect-oak] [--expect=<words>]... [--port=N]`
 comes back to any save as a player does: the storage seeded before the page
 loads (one a tab left behind, `act storage`'s or the driver's own
@@ -1136,7 +1140,8 @@ row in the loadout.
   raid N + 1: `--raids=4` is the first raid GIOVANNI, the hard hunter, keeps a
   district in (`hardHunterForRaid`). `hardHunter.mjs` plays that raid: it reads
   his patch, walks at him, and fights him with the best move or takes `--flee`
-  (`--seed=1` lays him at THE CROSSING; `docs/screens/hard-hunter/`).
+  (`--seed=1` lays him at THE CROSSING; `docs/screens/hard-hunter/`). `--again`
+  hurts him, flees and is caught by him twice (`docs/screens/same-hunter-again/`).
 - `--missions=N` - a save with the ladder's first N missions home and handed
   over (`MISSION_LADDER`), so the next is in hand and the portal's cloud lies over
   the harbour and Greystone Vale as far as N has not lifted it
@@ -1415,6 +1420,10 @@ five `SPAN`s it was. `--raid` adds
 the three screens only reachable inside a raid, `--resize` drags one screen
 through every window size without reloading, and `--scrollbars` gives Chromium
 its scrollbars back so a pane's own track can be seen.
+
+`newPhoneThree.mjs <url> <dir> [--device=portrait|small|laptop]` plays three things a new
+phone player tripped on: BROCK's screen with nothing put by, TEAM at the pit while the team is
+up, and BACK over a bag being searched (`docs/screens/new-phone-three/`).
 
 `shopScreens.mjs <url> <dir> [--window=1600x900]` stands in front of a rung you
 can afford, one you cannot and one behind a door, and asks the screen the four

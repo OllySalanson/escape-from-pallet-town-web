@@ -262,7 +262,7 @@ export function smugglersCove(): MapcraftResult {
         { x: 55, y: 19, species: 'pidgey', beat: { everyMs: 1500, roam: [[0, 1]] } },
         { x: 8, y: 12, species: 'poliwag', beat: { everyMs: 2000, roam: [[0, 1]] } },
         { x: 24, y: 12, species: 'slowpoke', level: 11 },
-        { x: 57, y: 45, species: 'rattata' },
+        { x: 57, y: 45, species: 'rattata', level: 11 },
         { x: 47, y: 39, species: 'rattata', level: 11 },
       ],
       berryTrees: [
