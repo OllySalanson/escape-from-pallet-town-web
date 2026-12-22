@@ -3,8 +3,8 @@
 // after the closing is still said, and that the save ends where it would have.
 //
 //   node tools/playtest/closeEverywhere.mjs <test-mode build url> <out dir> [--missions=1,2,..]
-//        [--segments=new,raid,home,away] [--jobs=3] [--minutes=14] [--seed=7] [--level=60]
-//        [--only=<words>] [--trace]
+//        [--segments=new,raid,home,away] [--lose] [--jobs=3] [--minutes=14] [--seed=7] [--level=60]
+//        [--only=<words>] [--trace] [--shots]
 //
 // Each mission is played once with nothing closed - the raid from its landing by
 // the compass to the mission's thing and out (`raid`), the homecoming until
@@ -22,8 +22,11 @@
 // one never said again is listed under it, not failed. Fights are left to
 // `raidResume.mjs`: only the first and last words of one are kept.
 //
+// --lose      stands still with the mission's thing until a hunter comes, and is beaten: the
+//             raid lost, and the homecoming after it.
 // --only=T    comes back only to the closings whose words hold T.
 // --trace     says everything met on every coming back.
+// --shots     pictures everything said on every coming back, at 1280x720 (a pixels build).
 // --jobs=N    that many browsers side by side: 1 on a shared PC, 3 on GitHub's
 //             machine (`filmOnline.mjs`), which is where this belongs.
 // --minutes=N starts no more comings back after that long, and says what is left.
@@ -37,22 +40,24 @@ const args = process.argv.slice(2);
 const [base, out] = args.filter((arg) => !arg.startsWith('--'));
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 if (!base || !out) {
-  throw new Error('usage: closeEverywhere.mjs <test-mode build url> <out dir> [--missions=1,2] [--segments=new,raid,home,away] [--jobs=3] [--minutes=14] [--seed=7] [--level=60] [--only=words] [--trace]');
+  throw new Error('usage: closeEverywhere.mjs <test-mode build url> <out dir> [--missions=1,2] [--segments=new,raid,home,away] [--lose] [--jobs=3] [--minutes=14] [--seed=7] [--level=60] [--only=words] [--trace] [--shots]');
 }
 const MISSIONS = (option('missions') ?? MISSION_LADDER.map((_, index) => index + 1).join(',')).split(',').map(Number);
 const SEGMENTS = (option('segments') ?? 'raid,home,away').split(',');
 const JOBS = Number(option('jobs') ?? '1');
 const BY = Date.now() + Number(option('minutes') ?? '14') * 60_000;
-const LEVEL = Number(option('level') ?? '60');
+const LOSE = args.includes('--lose');
+const LEVEL = Number(option('level') ?? (LOSE ? '8' : '60'));
 const SEED = Number(option('seed') ?? '7');
 const ONLY = option('only')?.toLowerCase();
 const TRACE = args.includes('--trace');
+const SHOTS = args.includes('--shots');
 const FRAME_MS = 50;
 const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 const RAID_PULSE_KEY = 'escape-from-pallet-town.raid-pulse';
 mkdirSync(out, { recursive: true });
 const url = new URL(base);
-url.searchParams.set('testmode', '1');
+url.searchParams.set('testmode', SHOTS ? 'pixels' : '1');
 url.searchParams.set('films', '');
 
 /**
@@ -79,6 +84,7 @@ const KIT = `(() => {
     if (keys.includes('ride-home')) said.ride = 'the ride home';
     if (keys.includes('arenaIntro')) said.film = 'the arena trailer';
     if (keys.includes('extraction')) said.card = tidy(scene('extraction').report?.headline);
+    else if (document.querySelector('[data-loss-stage]')) said.card = 'the raid lost';
     for (const key of ['hub', 'boutique', 'team', 'things', 'starter', 'party', 'bag']) if (keys.includes(key)) said.screen = key;
     if (keys.includes('battle')) {
       const box = scene('battle').dialog;
@@ -96,6 +102,7 @@ const KIT = `(() => {
       if (b.planetLaunch?.playing) said.scene = 'TEAM PLANET go up';
     } else {
       if (b.missionStamp?.says) said.ribbon = tidy(b.missionStamp.says);
+      if (b.tale?.teller?.line) said.tale = tidy(b.tale.teller.line);
       if (b.cloudLook) said.scene = 'the look at the cloud';
       if (b.cheer) said.cheer = 'the yard cheers';
       if (b.namePrompt) said.asked = 'YOUR NAME?';
@@ -108,7 +115,7 @@ const KIT = `(() => {
     const said = saying(keys);
     for (const kind of Object.keys(said)) {
       if (kit.last[kind] === said[kind]) continue;
-      kit.met.push({ kind, words: said[kind], at: Math.round(kit.clock), store: kind === 'fight' ? null : kit.storage() });
+      kit.met.push({ kind, words: said[kind], at: Math.round(kit.clock), store: kind === 'fight' || kind === 'tale' ? null : kit.storage() });
     }
     // A fight's own words are kept only as its first and its last.
     kit.last = said;
@@ -123,7 +130,7 @@ const KIT = `(() => {
   /** Everything the driver chooses by, in one look. */
   kit.look = () => {
     const keys = active();
-    const at = { keys, card: Boolean(document.querySelector('[data-continue]')), name: Boolean(document.querySelector('[data-name-away]')) };
+    const at = { keys, card: Boolean(document.querySelector('[data-continue], [data-loss-stage]')), name: Boolean(document.querySelector('[data-name-away]')) };
     if (keys.includes('film') || keys.includes('ride-home') || keys.includes('arenaIntro')) return { ...at, scene: 'watch' };
     if (keys.includes('extraction')) return { ...at, scene: 'card' };
     if (keys.includes('battle')) {
@@ -191,8 +198,12 @@ const KIT = `(() => {
   };
 })()`;
 
-/** What is the player's and has to be there at the end, out of a save: not the clocks, the dice or how hurt anybody is. */
-const VOLATILE = /(^|\.)(savedAt|playTime\w*|playedMs|lastPlayed\w*|updatedAt|createdAt|startedAt|at|seed|nextSeed|raidSeed|id|currentHp|xp|experience|level|moves|pp|pendingMoves|primaryStatus|raidId|elapsedMs|durationMs|hash|checksum|friendship|steps\w*|pokemonIds)$/;
+/**
+ * What is the player's and has to be there at the end, out of a save: not the
+ * clocks, the dice, the ground walked, how hurt anybody is, the keys pressed so
+ * far or how much of Oak's tale a longer walk had room for.
+ */
+const VOLATILE = /(^|\.)raid(Memory|Progress\.raidMemory|Progress\.surveyed|Progress\.trodden|Progress\.arenaTaleTold|Progress\.keysLearned)\b|leftMs$|(^|\.)(savedAt|playTime\w*|playedMs|lastPlayed\w*|updatedAt|createdAt|startedAt|at|seed|nextSeed|raidSeed|id|currentHp|xp|experience|level|moves|pp|pendingMoves|primaryStatus|raidId|elapsedMs|durationMs|hash|checksum|friendship|steps\w*|pokemonIds)$/;
 function flat(value, path = '', into = {}) {
   if (Array.isArray(value)) {
     // Lists of ids are sets: what is in one matters, and not when it went in.
@@ -234,7 +245,7 @@ class Player {
     Object.assign(this, { name, browser, page, met: [], held: null });
   }
   static async open(name) {
-    const browser = await launchBrowser({ window: { width: 640, height: 400 } });
+    const browser = await launchBrowser({ window: SHOTS ? { width: 1280, height: 720 } : { width: 640, height: 400 } });
     const page = await browser.openPage('about:blank');
     await page.send('Page.addScriptToEvaluateOnNewDocument', {
       source: `{ const real = crypto.getRandomValues.bind(crypto); crypto.getRandomValues = (into) => { real(into); if (into instanceof Uint32Array && into.length === 1) into[0] = ${SEED}; return into; };
@@ -251,6 +262,7 @@ class Player {
       // Of a fight, the first words and the last.
       if (each.kind === 'fight' && this.met.at(-1)?.kind === 'fight' && this.met.at(-2)?.kind === 'fight') this.met.pop();
       this.met.push(each);
+      if (SHOTS && this.name.startsWith('mission-') && !UNOWED.has(each.kind)) await this.page.screenshot(join(out, `${this.name}-${String(this.met.length).padStart(2, '0')}-${each.kind}.png`));
       if (this.tracing && (each.kind !== 'fight' || this.met.at(-2)?.kind !== 'fight')) console.log(`    ${this.name} | ${each.kind}: ${each.words}`);
     }
   }
@@ -270,6 +282,7 @@ class Player {
   /** The title with this storage and no other, and its first choice pressed. */
   async comeBack(storage) {
     this.held = null;
+    this.doomed = false;
     await this.page.send('Page.navigate', { url: 'about:blank' });
     const { identifier } = await this.page.send('Page.addScriptToEvaluateOnNewDocument', {
       source: `if (location.protocol.startsWith('http')) { localStorage.clear(); for (const [key, value] of Object.entries(${JSON.stringify(storage)})) localStorage.setItem(key, value); }`,
@@ -290,7 +303,8 @@ class Player {
     if (now.mode === 'main') {
       const ball = this.catches && now.wild ? now.commands.findIndex((command) => command.startsWith('BALL')) : -1;
       if (ball >= 0 && now.cursor !== ball) return this.press(ball % 2 !== now.cursor % 2 ? 'ArrowRight' : 'ArrowDown');
-      if (ball < 0) await this.page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); if (b.state?.enemy?.currentHp > 1) b.state = { ...b.state, enemy: { ...b.state.enemy, currentHp: 1 } }; return true; })()`);
+      if (this.doomed) await this.page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); b.state = { ...b.state, player: { ...b.state.player, currentHp: Math.min(1, b.state.player.currentHp) }, enemy: { ...b.state.enemy, currentHp: b.state.enemy.pokemon.maxHp } }; return true; })()`);
+      else if (ball < 0) await this.page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); if (b.state?.enemy?.currentHp > 1) b.state = { ...b.state, enemy: { ...b.state.enemy, currentHp: 1 } }; return true; })()`);
       return this.press('Space');
     }
     if (now.mode === 'balls') {
@@ -385,6 +399,12 @@ class Player {
         if (now.busy) {
           await this.hold(null);
           await this.wait(100);
+          continue;
+        }
+        if (LOSE && now.way?.out) {
+          this.doomed = true;
+          await this.hold(null);
+          await this.wait(200);
           continue;
         }
         const goal = now.way?.toward ?? now.mission?.tile ?? now.exits?.find((each) => each.open)?.tile;
@@ -494,6 +514,8 @@ class Player {
 }
 
 const findings = [];
+/** Not asked after: a fight's words are its own, and Oak's tale goes on from where it was, as far as the walk is long. */
+const UNOWED = new Set(['fight', 'tale']);
 const said = (each) => `${each.kind}: ${each.words}`.slice(0, 110);
 
 /** One mission's storage at its landing, as `deploy` seeds it. */
@@ -516,7 +538,7 @@ async function landing(player, mission) {
     }
     throw new Error(`never saw ${what}`);
   };
-  await deploy(player.page, url.href, { press, until, wait: frames, click: async () => {}, paused: true, starter: 'Charmander', missions: mission - 1, raids: mission - 1, level: LEVEL, moves: ['Slash', 'Flamethrower', 'Scratch', 'Ember'], owned: mission > 1 ? ['pidgey', 'charmander'] : [] });
+  await deploy(player.page, url.href, { press, until, wait: frames, click: async () => {}, paused: true, starter: 'Charmander', missions: mission - 1, raids: mission - 1, level: LEVEL, moves: LOSE ? ['Scratch', 'Ember'] : ['Slash', 'Flamethrower', 'Scratch', 'Ember'], owned: mission > 1 ? [16] : [] });
   await player.page.evaluate(`${KIT}; true`);
 }
 
@@ -529,6 +551,7 @@ async function playMission(players, mission) {
   first.name = `${label} played through`;
   first.tracing = true;
   first.catches = mission === 1;
+  first.doomed = false;
   console.log(`=== ${label}: ${MISSION_LADDER[mission - 1]} ===`);
   try {
     const fresh = SEGMENTS.includes('new') && mission === 1;
@@ -582,16 +605,17 @@ async function playMission(players, mission) {
         try {
           player.name = name;
           player.met = [];
+          player.tracing = TRACE;
           player.catches = mission === 1;
           await player.comeBack(point.store);
           await player.play(point.segment);
           const end = await player.storage();
           const met = player.met.map(alike);
-          const owed = whole.met.slice(point.index + 1).filter((each) => each.kind !== 'fight' && !met.includes(alike(each)));
+          const owed = whole.met.slice(point.index + 1).filter((each) => !UNOWED.has(each.kind) && !met.includes(alike(each)));
           for (const each of owed) lines.push(`never said again: ${said(each)}`);
           for (const each of saveDiffers(whole.storage, end)) lines.push(`the save: ${each}`);
           const before = whole.met.map(alike);
-          const strange = player.met.filter((each) => each.kind !== 'fight' && !before.includes(alike(each)));
+          const strange = player.met.filter((each) => !UNOWED.has(each.kind) && !before.includes(alike(each)));
           console.log(`${lines.length === 0 ? 'ok  ' : 'FAIL'} ${name}, closed on ${said(point)}${point.with.length ? ` (and ${point.with.length} more with that storage)` : ''} [${Math.round((Date.now() - from) / 1000)}s]`);
           for (const line of lines) console.log(`       ${line}`);
           if (!met.includes(alike(point))) console.log(`       (what it was closed on is not said again)`);
