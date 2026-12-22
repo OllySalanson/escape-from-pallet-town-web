@@ -192,6 +192,14 @@ export class GridArranging {
    * piece that was under it - even when its first move is already over another.
    */
   private pressedCell: { readonly grid: HTMLElement; readonly x: number; readonly y: number } | undefined;
+  /**
+   * Where a finger really came down, for the click it ends in. The browser moves
+   * a tap on to the nearest button a fingertip could have meant, and in a
+   * container only the pieces are buttons: with a thing in hand, a tap on the
+   * empty square beside a packed one was heard on the packed one, and nothing
+   * happened (the new-phone testers' leftovers, 22 Dec 2026).
+   */
+  private fingerPress: { readonly grid: string; readonly clientX: number; readonly clientY: number } | undefined;
   private dragging = false;
   /** Set when a drag put a piece down, so the click that follows is not a second deed. */
   private swallowClick = false;
@@ -509,10 +517,13 @@ export class GridArranging {
     // ate the player's next real one instead (the menu audit's B1).
     this.swallowClick = false;
     this.mousePress = this.host.mouseDragOnly === true && fromMouse(event);
-    if (!this.mousePress) {
+    // With a thing already in hand the cursor is its: a press puts it down, and
+    // the piece the browser gave the tap to is not what the card should turn to.
+    if (!this.mousePress && !this.heldPiece) {
       (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-grid-piece]')?.focus();
     }
     this.pressedAt = { x: event.clientX, y: event.clientY };
+    this.fingerPress = fromMouse(event) ? undefined : { grid: gridName(grid), clientX: event.clientX, clientY: event.clientY };
     this.dragging = false;
     const held = this.heldPiece;
     if (held) {
@@ -814,6 +825,8 @@ export class GridArranging {
   }
 
   private onClick(grid: HTMLElement, event: MouseEvent): void {
+    const { fingerPress } = this;
+    this.fingerPress = undefined;
     if (this.swallowClick) {
       this.swallowClick = false;
       return;
@@ -824,10 +837,12 @@ export class GridArranging {
     const name = gridName(grid);
     const held = this.heldPiece;
     if (held) {
+      // The square under the finger, not under the button the browser gave the tap to.
+      const at = fingerPress?.grid === name ? fingerPress : event;
       if (held.owner !== name) {
         // Click, carry, click on the other container: the same move as a drag,
         // the square of the piece it was held by landing on the square tapped.
-        const cell = cellAt(grid, event.clientX, event.clientY);
+        const cell = cellAt(grid, at.clientX, at.clientY);
         if (cell) {
           this.transferTo(grid, cell.x - this.grabX, cell.y - this.grabY);
         }
@@ -839,7 +854,7 @@ export class GridArranging {
       // been picked up (the phone hunt, 9 Dec 2026). The square of the piece it
       // was held by lands on the square tapped, as a drag's does. ENTER's click
       // (`detail` 0) puts it down where the arrows carried it.
-      const cell = event.detail === 0 ? null : cellAt(grid, event.clientX, event.clientY);
+      const cell = event.detail === 0 ? null : cellAt(grid, at.clientX, at.clientY);
       const packing = cell ? this.host.packing(name) : null;
       const shape = packing ? shapeOf(packing, held.ref, held.rotated) : null;
       if (cell && shape) {
