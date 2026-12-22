@@ -1349,7 +1349,7 @@ export const WORKSHOP_DISPLAY: readonly RungDisplay[] = [
   {
     upgradeId: 'secure-locker-1',
     name: rungName('secure-locker-1'),
-    note: 'Two more safe squares',
+    note: 'Room for one that has evolved',
     props: [{ name: 'whCrate', x: 2, y: 4 }],
     shade: [
       { name: 'whShadow', x: 2, y: 6 },

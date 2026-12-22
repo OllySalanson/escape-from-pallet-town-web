@@ -240,7 +240,7 @@ describe('the pixel-ui stylesheet', () => {
         ),
       ),
     );
-    expect([...paneClasses]).toEqual(expect.arrayContaining(['px-list', 'px-detail', 'px-dossier', 'shop-detail']));
+    expect([...paneClasses]).toEqual(expect.arrayContaining(['px-list', 'px-detail', 'px-dossier']));
     const feet = [...pixelUiRules.matchAll(/([^{}]+)\{([^}]*)\}/g)].flatMap(([, selector, body]) => {
       const subjects = selector.split(',').map((one) => one.trim().split(/\s+/).at(-1) ?? '');
       const pane = [...paneClasses].find((name) =>
@@ -280,9 +280,7 @@ describe('the pixel-ui stylesheet', () => {
     });
     // One that was already dead when this was written, on a screen that is not
     // Bill's, left for its own change rather than restyled in passing: the
-    // one-Pokemon reselect message (`px-window px-empty`). The workshop's
-    // "Materials spent" window was the second, and went with Brock's payment
-    // screen when the ladder stopped taking Pokemon.
+    // one-Pokemon reselect message (`px-window px-empty`).
     expect(dead).toEqual([':where(.pixel-ui) .px-empty']);
   });
 
@@ -695,7 +693,7 @@ describe('the shops and HELP on the wood floor', () => {
     return found[2];
   };
 
-  it.each(['.shop-pick .px-count > b', '.shop-head', '.shop-count', '.ws-picture', '.trader-rank'])('draws %s as a strip no floor remaps', (selector) => {
+  it.each(['.shop-pick .px-count > b', '.shop-head', '.shop-count', '.trader-rank'])('draws %s as a strip no floor remaps', (selector) => {
     expect(body(`:where(.pixel-ui) ${selector}`)).toMatch(/background: var\(--bar\);\s*color: var\(--bar-text\);/);
   });
 
@@ -710,8 +708,8 @@ describe('the shops and HELP on the wood floor', () => {
   });
 
   it('letters whatever is lit or washed on that floor in the ink of the plate it is', () => {
-    expect(body('.pixel-ui.wood-floor .px-body :is(.trader-card, .workshop-card):is(:focus, .is-secured)')).toContain('--ink: var(--raised-ink);');
-    expect(body('.pixel-ui.wood-floor .px-body :is(.part-tag, .workshop-cost)')).toContain('color: var(--raised-ink);');
+    expect(body('.pixel-ui.wood-floor .px-body .trader-card:is(:focus, .is-secured)')).toContain('--ink: var(--raised-ink);');
+    expect(body('.pixel-ui.wood-floor .px-body .part-tag')).toContain('color: var(--raised-ink);');
     expect(body('.pixel-ui.wood-floor .px-body .px-arming')).toContain('--ink: var(--raised-ink);');
     expect(body('.pixel-ui.wood-floor .px-body .px-arming .px-warning')).toContain('color: var(--wash-red-ink);');
   });
@@ -722,13 +720,6 @@ describe('the shops and HELP on the wood floor', () => {
   it("stands Bill's shelf for money the whole height of its column when it is the only shelf", () => {
     expect(body('.pixel-ui .trader-goods > .trader-shelf:only-child')).toMatch(/grid-row: 1 \/ -1;\s*align-self: stretch;/);
     expect(body('.pixel-ui .trader-goods > .trader-table')).toContain('align-self: stretch;');
-  });
-
-  // The padlock on a card that waits for another build hung at the card's left
-  // edge, a gap away from NEEDS / LOCKER I centred in the rest of the card (the
-  // first session's look, 9 Dec 2026).
-  it("stands a locked build's padlock beside its words, which are as wide as their widest line", () => {
-    expect(body('.pixel-ui .workshop-card .workshop-after-words')).toContain('width: min-content;');
   });
 
   it('HELP and SETTINGS are both on it, and a switch that is on is lettered in white', async () => {
@@ -757,21 +748,6 @@ describe('a small window', () => {
   it("gives Bill's two shelves half the height each, so the second is never pushed off the screen", () => {
     expect(body(`${small} .trader-goods`)).toContain('grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);');
     expect(body(`${small} .trader-standing > .room-pic`)).toContain('display: none;');
-  });
-
-  it("stands Brock's builds in one row, without their pictures", () => {
-    expect(body(`${small} .workshop-skyline`)).toContain('grid-auto-flow: column;');
-    expect(body(`${small} .workshop-skyline .workshop-stage`)).toContain('display: none;');
-  });
-
-  it("never makes a build's card narrower than its words, nor breaks a count across lines (the phone hunt, 6 Dec 2026)", () => {
-    // Shared out evenly, HEALING II stood over its card's edge at 360x740, and "0 of 4" read "0 of" over a lone "4".
-    expect(body(`${small} .workshop-skyline`)).toContain('grid-auto-columns: minmax(min-content, 1fr);');
-    // Every window's rule for the row, the last of them being what stands.
-    const everyWindow = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selectors]) => selectors.trim() === ':where(.pixel-ui) .workshop-skyline');
-    expect(everyWindow.at(-1)?.[2]).toContain('grid-auto-columns: minmax(min-content, 1fr);');
-    expect(everyWindow.map(([, , rule]) => rule).join('')).not.toContain('minmax(0, 1fr)');
-    expect(body(':where(.pixel-ui) .workshop-cost small')).toContain('white-space: nowrap;');
   });
 
   it('keeps every card of HELP whole inside its pane, which scrolls', () => {
@@ -856,7 +832,7 @@ describe('the last white screens on the wood floor', () => {
     // The swap of a last Pokémon, RAID WITH A FRIEND and the stats page: the hub and the stats scene have nothing under them.
     const wall = body('.pixel-ui.wood-floor .px-body:is(.starter-shell, .stats-layout, .stats-message-layout, .friend-layout)');
     expect(wall).toContain('background: repeating-linear-gradient(180deg, var(--paper-sunk) 0 calc(var(--u) * 15), var(--line) calc(var(--u) * 15) calc(var(--u) * 16));');
-    expect(await readFile(new URL('./game/scenes/HubScene.ts', import.meta.url), 'utf8')).toContain("const WOOD_FLOOR_VIEWS: readonly HubView[] = ['workshop', 'trader', 'daycare', 'trades', 'reselect', 'friend'];");
+    expect(await readFile(new URL('./game/scenes/HubScene.ts', import.meta.url), 'utf8')).toContain("const WOOD_FLOOR_VIEWS: readonly HubView[] = ['trader', 'daycare', 'trades', 'reselect', 'friend'];");
     // And the starter under the cursor or the pointer is lit: lettered in the plate's ink.
     expect(body('.pixel-ui.wood-floor .px-body .starter-card:is(.is-selected, :hover)')).toContain('--ink: var(--raised-ink);');
   });

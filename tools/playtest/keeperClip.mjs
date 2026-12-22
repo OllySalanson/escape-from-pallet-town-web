@@ -59,7 +59,7 @@ async function stepUntil(expression, what, maxFrames = 1200) {
 const SCREEN = `(() => {
   const d = ${GAME}.describe();
   const b = d.scene.base ?? {};
-  const covered = ${sceneIs('hub')} || ${sceneIs('boutique')} || ${sceneIs('game-corner')} || ${sceneIs('dojo')} || ${sceneIs('library-book')};
+  const covered = ${sceneIs('hub')} || ${sceneIs('workshop')} || ${sceneIs('boutique')} || ${sceneIs('game-corner')} || ${sceneIs('dojo')} || ${sceneIs('library-book')};
   return { dialogue: b.dialogue ?? null, choice: b.choice ?? null, menu: covered || Boolean(d.menu) ? (d.menu?.heading ?? d.scenes.join(',')) : null, busy: d.busy };
 })()`;
 

@@ -13,6 +13,13 @@ describe("where Brock's builds may stand", () => {
     }
   });
 
+  it("calls every build in the yard what BROCK's slate calls it", () => {
+    const bare = (name: string): string => name.toUpperCase().replace(/^THE /, '');
+    for (const { upgradeId, name } of BASE_FIXTURES) {
+      expect(bare(name)).toBe(bare(WORKSHOP_UPGRADES.find(({ id }) => id === upgradeId)!.name));
+    }
+  });
+
   it('names every place, once a build', () => {
     for (const fixture of BASE_FIXTURES) {
       const names = fixture.places.map((place) => place.name);

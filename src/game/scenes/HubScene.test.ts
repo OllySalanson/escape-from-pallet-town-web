@@ -8,8 +8,7 @@ vi.mock('phaser', () => ({
   },
 }));
 
-import { Bag, MATERIAL_IDS } from '../items';
-import { itemIconName } from '../ui/icons';
+import { Bag } from '../items';
 import {
   BULBASAUR,
   CHARMANDER,
@@ -66,7 +65,7 @@ describe('the lobby as a screen of the game', () => {
   function everyScreen(): readonly string[] {
     const { hub } = createWornHub();
     const screens: string[] = [];
-    for (const view of ['reselect', 'workshop', 'trader', 'daycare'] as const) {
+    for (const view of ['reselect', 'trader', 'daycare'] as const) {
       hub.setView(view);
       screens.push(markupOf(hub));
     }
@@ -123,7 +122,7 @@ interface WorldSceneData {
 
 interface HubInternals {
   init(data?: HubSceneData): void;
-  setView(view: 'rim' | 'reselect' | 'workshop' | 'trader' | 'wallmap' | 'daycare' | 'trades'): void;
+  setView(view: 'rim' | 'reselect' | 'trader' | 'wallmap' | 'daycare' | 'trades'): void;
   goBack(): void;
   wallMapInspect: string | undefined;
   startRun(): void;
@@ -1091,31 +1090,6 @@ describe('what the base screen leads with', () => {
     return (hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
   }
 
-  /** A save exactly as a new player has it: one starter, nothing lost yet. */
-  function createFreshHub(): HubInternals {
-    const { hub } = createHub();
-    const stash = hub.stash;
-    for (const stored of stash.listPokemon().slice(1)) {
-      stash.removePokemon(stored.id);
-    }
-    return hub;
-  }
-
-  it("says in Brock's title bar what his parts come to at base, each by its picture", () => {
-    const hub = createFreshHub();
-    hub.setView('workshop');
-    const aside = /class="px-title-aside">([\s\S]*?)<\/div>/.exec(markupOf(hub))?.[1] ?? '';
-    const parts = MATERIAL_IDS.filter((itemId) => hub.stash.itemCount(itemId) > 0);
-    if (parts.length === 0) {
-      expect(aside).toBe('No parts yet');
-    } else {
-      expect(aside.startsWith('Parts ')).toBe(true);
-      for (const itemId of parts) {
-        expect(aside).toContain(`${itemIconName(itemId)}.png`);
-      }
-    }
-  });
-
   /**
    * Oak's Lab is a room, not a lobby. The stash, the Outfitter and the
    * Ferryman are three other buildings in the yard outside
@@ -1272,12 +1246,6 @@ describe('Brock', () => {
     }
   });
 
-  interface WorkshopInternals extends HubInternals {
-    armUpgrade(upgradeId: string): void;
-    buildUpgrade(upgradeId: string): void;
-    workshopArmed: string | undefined;
-  }
-
   function markupOf(hub: HubInternals): string {
     hub.render();
     return (hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
@@ -1285,7 +1253,7 @@ describe('Brock', () => {
 
   /** A stored mid-game save: a partner, three catches, spare kit and materials, these upgrades. */
   function createWorkshopHub(workshopUpgrades: readonly string[] = []): {
-    hub: WorkshopInternals;
+    hub: HubInternals;
     start: ReturnType<typeof vi.fn>;
     storage: MemoryStorage;
   } {
@@ -1321,73 +1289,14 @@ describe('Brock', () => {
       freeHealDay: healDayOf(new Date()),
     });
     const { hub, start } = createHub(DEFAULT_RAID_PROGRESS, storage);
-    return { hub: hub as WorkshopInternals, start, storage };
+    return { hub, start, storage };
   }
 
-  it('says nothing of his favour over the workshop: it is asked in the room, before the screen opens', () => {
-    const { hub, storage } = createWorkshopHub();
-    hub.setView('workshop');
-    expect(markupOf(hub)).not.toContain('GREYSTONE PEAKS');
-    expect(markupOf(hub)).not.toContain('data-speech-done');
-    // Opening his screen takes nothing on: only a YES in the room does.
-    expect(new SaveManager(storage).load()!.raidProgress.errands ?? []).toEqual([]);
-
-    // Nor is a crate that came home handed over by the screen.
-    const saves = new SaveManager(storage);
-    const game = saves.load()!;
-    game.stash.addItem('brocks-crate', 1);
-    saves.save({
-      ...game,
-      raidProgress: { ...game.raidProgress, errands: [{ id: 'brocks-crate', status: 'started', found: 1, lossesHeard: 0 }] },
-    });
-    const again = createHub(DEFAULT_RAID_PROGRESS, storage).hub as WorkshopInternals;
-    again.setView('workshop');
-    expect(markupOf(again)).not.toContain('You handed over');
-    expect(new SaveManager(storage).load()!.stash.itemCount('brocks-crate')).toBe(1);
-  });
-
-  it('opens on the build Brock talked about, or the chalked bay walked up to, rather than the first it can afford', () => {
-    const { hub } = createWorkshopHub();
-    hub.init({ view: 'workshop', build: 'quarantine-ward' });
-    const cards = markupOf(hub).match(/<button class="px-window px-card workshop-card[^>]*>/g) ?? [];
-    expect(cards.filter((card) => card.includes('data-cursor-start'))).toEqual([expect.stringContaining('data-shows="quarantine-ward"')]);
-
-    hub.init({ view: 'workshop' });
-    const plain = markupOf(hub).match(/<button class="px-window px-card workshop-card[^>]*>/g) ?? [];
-    expect(plain.filter((card) => card.includes('data-cursor-start'))).toEqual([expect.stringContaining('data-shows="radio-mast"')]);
-  });
-
-  it('lights one machine until the first can be built: the one the player is nearest to', () => {
-    // A new phone player, 22 Dec 2026, straight from bringing BROCK his crate: "I thought I was
-    // getting a present. It's a shopping list."
-    const cardsOf = (hub: WorkshopInternals) => markupOf(hub).match(/<button class="px-window px-card workshop-card[^>]*>/g) ?? [];
-    const open = (stock: Readonly<Record<string, number>>, built: readonly string[] = []) => {
-      const { hub } = createWorkshopHub(built);
-      const stash = createStartingStash(CHARMANDER);
-      Object.entries(stock).forEach(([itemId, count]) => stash.addItem(itemId, count));
-      Object.assign(hub as object, { stash });
-      hub.setView('workshop');
-      return cardsOf(hub);
-    };
-    const lit = (cards: readonly string[]) => cards.filter((card) => card.includes('is-lit'));
-
-    const first = open({});
-    expect(lit(first)).toEqual([expect.stringContaining('data-shows="secure-locker-1"')]);
-    expect(lit(first)[0]).toContain('data-cursor-start');
-    expect(lit(open({ 'radio-valve': 2 }))).toEqual([expect.stringContaining('data-shows="radio-mast"')]);
-    // One that can be built is READY, and says so itself; and so does a base with one standing.
-    expect(lit(open({ 'linen-roll': 4 }))).toEqual([]);
-    expect(lit(open({}, ['radio-mast']))).toEqual([]);
-  });
-
-  it("stands Brock's Workshop, Bill's Cottage, the Day-Care and the Trader on the wood floor, and not Oak's own screens", () => {
-    // 27 Nov 2026: the two shops were sheets of white paper (`docs/screens/wood-floor/`).
+  it("stands Bill's Cottage, the Day-Care and the Trader on the wood floor, and not Oak's own screens", () => {
+    // 27 Nov 2026: his shop was a sheet of white paper (`docs/screens/wood-floor/`).
     const { hub } = createWorkshopHub();
     const floor = (hub as unknown as { overlay: { root: { classList: { toggle: ReturnType<typeof vi.fn> } } } }).overlay.root.classList.toggle;
-    hub.init({ view: 'workshop' });
-    markupOf(hub);
-    expect(floor).toHaveBeenLastCalledWith('wood-floor', true);
-    hub.setView('trader');
+    hub.init({ view: 'trader' });
     markupOf(hub);
     expect(floor).toHaveBeenLastCalledWith('wood-floor', true);
     for (const view of ['daycare', 'trades'] as const) {
@@ -1398,227 +1307,6 @@ describe('Brock', () => {
     hub.setView('wallmap');
     markupOf(hub);
     expect(floor).toHaveBeenLastCalledWith('wood-floor', false);
-  });
-
-  it('says ALL HERE only of a build still to pay for, never of one that stands', () => {
-    const { hub } = createWorkshopHub(['secure-locker-1']);
-    hub.init({ view: 'workshop', build: 'secure-locker-1' });
-    const pane = markupOf(hub).match(/<div class="px-detail shop-card" data-shown-by="secure-locker-1"[^]*?<p class="ws-tally">/)?.[0] ?? '';
-    expect(pane).toContain('Built with');
-    expect(pane).not.toContain('All here');
-  });
-
-  it('is its own building, walked into rather than chosen off the lab screen', () => {
-    const { hub } = createWorkshopHub();
-
-    expect(markupOf(hub)).not.toContain('data-view="workshop"');
-    hub.setView('workshop');
-    expect(markupOf(hub)).toContain('Rescue I');
-  });
-
-  it('lists every rung with its price in materials, and marks what this vault cannot pay yet', () => {
-    const { hub } = createWorkshopHub();
-
-    hub.setView('workshop');
-    const ladder = markupOf(hub);
-    expect(ladder).toContain('Rescue I');
-    // The price is on the rung's card, one part a salvage's icon and its count,
-    // and it is materials and nothing else (playtest 42, option A).
-    const lockerOne = ladder.slice(ladder.indexOf('data-outfit="secure-locker-1"'), ladder.indexOf('data-outfit="secure-locker-2"'));
-    expect(lockerOne).toMatch(/<span class="workshop-cost"><span class="item-icon"><img src="[^"]*parts-crate\.png"[^]*?<small>×4<\/small>/);
-    expect(ladder).not.toContain('Pokémon</small>');
-    // A part the base cannot pay is a chip of what it has against what it
-    // takes, "1 of 4", on whichever card asks it (the cynic's row 22).
-    expect(ladder).toMatch(/<span class="workshop-cost is-short"><span class="item-icon"><img src="[^"]*\.png"[^]*?<small>\d+ of \d+<\/small>/);
-    // The second locker waits on the first, and its card says so with a lock
-    // where its price would be: its price is in the card on the right.
-    const lockerTwo = ladder.slice(ladder.indexOf('data-outfit="secure-locker-2"'));
-    const lockerTwoCard = lockerTwo.slice(0, lockerTwo.indexOf('</button>'));
-    expect(lockerTwoCard).toContain('aria-label="After Rescue I"');
-    // RESCUE I is kept whole, so a narrow card breaks before it rather than leaving its I on a line alone (the phone hunt, 6 Dec 2026).
-    expect(lockerTwoCard).toMatch(/padlock\.png[^]*?Needs Rescue\u00a0I<\/span>/);
-    // Its words are a box of their own, so the padlock stands beside them
-    // rather than at the card's edge when they take two lines (the first
-    // session's look, 9 Dec 2026).
-    expect(lockerTwoCard).toMatch(/padlock\.png[^]*?<span class="workshop-after-words">Needs Rescue\u00a0I<\/span><\/span>/);
-    // Short is said in words, never colour alone (playtest 40
-    // #4), so the row needs no legend strip over it.
-    expect(ladder).not.toContain('Red is not yet spare');
-    expect(ladder).not.toMatch(/class="workshop-cost is-short"><span class="cost-mark"/);
-    // A rung that cannot be built is still a control, so the cursor can reach it
-    // and the pane under the list can say what it does.
-    expect(ladder).toMatch(/data-outfit="secure-locker-1"(?![^>]*aria-disabled)[^>]* data-shows/);
-    expect(ladder).toMatch(/data-outfit="secure-locker-2" aria-disabled="true"/);
-    expect(ladder).not.toMatch(/<button[^>]* disabled/);
-    expect(ladder).toContain('data-shown-by="secure-locker-2"');
-    // What ENTER on a rung it can pay does, as the player hears it: "you are
-    // asked once more" was the screen talking about itself (the first-missions hunt, 6 Dec 2026).
-    expect(lockerOne).toMatch(/data-help="Build Rescue I(, then pick its spot in the yard)?\. Nothing is spent until you say yes\."/);
-    expect(ladder).not.toContain('you are asked');
-  });
-
-  /**
-   * The fault this screen was rebuilt for. A rung's own line used to be its
-   * price until it was built and its effect afterwards, so the one moment a
-   * player needed to know what a thing did - deciding whether to buy it - was
-   * the moment it was hidden, and the screen explained the purchase only once
-   * the money was gone.
-   */
-  it('says what every rung does, bought or not, and never in place of its price', () => {
-    const { hub } = createWorkshopHub(['secure-locker-1']);
-
-    hub.setView('workshop');
-    const ladder = markupOf(hub);
-    const rowOf = (id: string): string =>
-      /<button[^>]*>(?:(?!<\/button>)[\s\S])*<\/button>/g
-        .exec(ladder.slice(ladder.indexOf(`data-shows="${id}"`) - 400))![0];
-
-    // Unbought: the card says what it does, and the price is under it.
-    const unbought = rowOf('quarantine-ward');
-    expect(unbought).toContain('Between raids, three fainted Pokémon brought round free.');
-    expect(unbought).toContain('<span class="workshop-costs">');
-    // Built: the same line, still there, gold and tagged BUILT, and what it
-    // cost with nothing marked short.
-    const built = rowOf('secure-locker-1');
-    expect(built).toContain('Two more squares in RESCUE.');
-    expect(built).toContain('workshop-card is-built');
-    expect(built).toContain('>Built<');
-    expect(built).not.toContain('is-short');
-  });
-
-  it('prices the pointed-at build against what this base actually holds, as part tags', () => {
-    const { hub } = createWorkshopHub();
-
-    hub.setView('workshop');
-    const ladder = markupOf(hub);
-    const paneOf = (id: string): string => {
-      // The card on the right, not the gold ring over the room, which answers to the same id.
-      const from = ladder.slice(ladder.indexOf(`shop-card" data-shown-by="${id}"`));
-      return from.slice(0, from.indexOf('shop-card" data-shown-by=', 1));
-    };
-
-    // Four parts crates asked, five spare: a green tag, and ALL HERE.
-    const lockerOne = paneOf('secure-locker-1');
-    expect(lockerOne).toMatch(/<span class="part-tag"><span class="item-icon"><img src="[^"]*parts-crate\.png"[^]*?<small>×4<\/small>/);
-    expect(lockerOne).toContain('All here');
-    expect(lockerOne).toContain('Build it');
-    // What it does in a raid, as a picture of THE LOCKER's squares.
-    expect(lockerOne).toContain('In a raid');
-    expect(lockerOne).toContain('ws-squares');
-    // The second waits on the first, and says so by name with a lock.
-    expect(paneOf('secure-locker-2')).toContain('After Rescue I');
-    expect(paneOf('secure-locker-2')).not.toContain('Build it');
-  });
-
-  it('shows what a build still needs as chips of what is spare, and offers no key to build it', () => {
-    const { hub } = createWorkshopHub();
-
-    hub.setView('workshop');
-    const markup = markupOf(hub);
-    const from = markup.slice(markup.indexOf('shop-card" data-shown-by="beacon"'));
-    const pane = from.slice(0, from.indexOf('shop-card" data-shown-by=', 1));
-
-    // No lamp oil and no cable at all: both "0 of" chips, as the card under it
-    // says them, and the head says SHORT.
-    expect(pane).toMatch(/<span class="part-tag is-short"><span class="item-icon"><img src="[^"]*lamp-oil\.png"[^]*?<small>0 of 4<\/small>/);
-    expect(pane).toMatch(/<span class="part-tag is-short">[^]*?cable-coil\.png[^]*?<small>0 of 3<\/small>/);
-    expect(pane).not.toContain('cost-mark');
-    expect(pane).toContain('<span>Short</span>');
-    expect(pane).not.toContain('All here');
-    expect(pane).not.toContain('Build it');
-  });
-
-  it('names the materials it is spending, and asks before it spends them', () => {
-    const { hub, storage } = createWorkshopHub();
-    hub.setView('workshop');
-    // Walking in is when Brock asks his favour, which is a write of its own.
-    (hub as unknown as { render(): void }).render();
-    const before = storage.getItem(SAVE_KEY);
-    hub.armUpgrade('secure-locker-1');
-    const armed = markupOf(hub);
-    // The row becomes the question, as Bill's barters do, with the cursor on
-    // the answer that changes nothing and on no other row.
-    expect(hub.workshopArmed).toBe('secure-locker-1');
-    expect(armed).toContain('Spend the parts for good?');
-    expect(armed).toContain('data-help="Spends 4 Parts Crates for good."');
-    expect(armed).toContain('data-outfit-confirm="secure-locker-1"');
-    expect(armed).toMatch(/data-deal-cancel data-cursor-start[^>]*>Not now</);
-    expect(armed.match(/data-cursor-start/g)).toHaveLength(1);
-    // Nothing about a Pokemon is asked or named.
-    expect(armed).not.toContain('release');
-    // Arming spends nothing.
-    expect(storage.getItem(SAVE_KEY)).toBe(before);
-  });
-
-  it('puts the question down, not the screen, when backed out of', () => {
-    const { hub, storage } = createWorkshopHub();
-    hub.setView('workshop');
-    (hub as unknown as { render(): void }).render();
-    const before = storage.getItem(SAVE_KEY);
-    hub.armUpgrade('radio-mast');
-
-    hub.goBack();
-
-    expect((hub as unknown as { view: string }).view).toBe('workshop');
-    expect(hub.workshopArmed).toBeUndefined();
-    expect(markupOf(hub)).not.toContain('data-outfit-confirm');
-    expect(storage.getItem(SAVE_KEY)).toBe(before);
-  });
-
-  it('builds the locker out of materials, keeps every Pokémon, and protects a wider container from then on', () => {
-    const { hub, storage } = createWorkshopHub();
-    expect(hub.flow.secureGrid).toEqual({ width: 2, height: 2 });
-
-    hub.setView('workshop');
-    hub.armUpgrade('secure-locker-1');
-    hub.buildUpgrade('secure-locker-1');
-
-    expect(statusOf(hub)).toBe('Rescue I built.');
-    expect(hub.stash.listPokemon().map(({ id }) => id)).toEqual(['charmander-1', 'pidgey-1', 'pidgey-2', 'bulbasaur-9']);
-    expect(hub.stash.itemCount('parts-crate')).toBe(1);
-    expect(hub.stash.itemCount('poke-ball')).toBe(9);
-    expect(hub.stash.itemCount('potion')).toBe(7);
-    expect(hub.flow.secureGrid).toEqual({ width: 3, height: 2 });
-    expect(markupOf(hub)).toMatch(/data-built="secure-locker-1"[\s\S]*?has-tick">Built</);
-    // The upgrade is in storage, not just on screen.
-    expect(new SaveManager(storage).load()?.raidProgress.workshopUpgrades).toEqual(['secure-locker-1']);
-  });
-
-  it('builds for a player down to one Pokémon, which is the player who used to get nothing', () => {
-    const { hub } = createWorkshopHub();
-    for (const stored of hub.stash.listPokemon().slice(1)) {
-      hub.stash.removePokemon(stored.id);
-    }
-    (hub as unknown as { saveManager: SaveManager }).saveManager.save({
-      party: new PokemonParty(),
-      mapId: 'pallet-town',
-      position: { x: 6, y: 8 },
-      bag: new Bag(),
-      stash: hub.stash,
-      starterSpeciesId: 'charmander',
-      raidProgress: (hub as unknown as { savedGame: { raidProgress: RaidProgress } }).savedGame.raidProgress,
-    });
-
-    hub.setView('workshop');
-    hub.armUpgrade('radio-mast');
-    hub.buildUpgrade('radio-mast');
-
-    expect(statusOf(hub)).toBe('Radio Mast built.');
-    expect(hub.stash.listPokemon().map(({ id }) => id)).toEqual(['charmander-1']);
-  });
-
-  it('offers a base with no materials nothing to build', () => {
-    const { hub } = createHub();
-    const workshop = hub as WorkshopInternals;
-
-    hub.setView('workshop');
-    expect(markupOf(hub)).not.toMatch(/data-outfit="[a-z0-9-]+"(?! aria-disabled="true")/);
-
-    // Choosing a rung that cannot be paid for is answered, and goes nowhere.
-    workshop.armUpgrade('radio-mast');
-    const refused = markupOf(hub);
-    expect(refused).toContain('Radio Mast still needs 3 Radio Valves and 1 Mooring Rope.');
-    expect(refused).not.toContain('data-outfit-confirm');
   });
 
   it('deploys with a second protected Pokémon, the beacon and the mast once they are built', () => {
@@ -1724,7 +1412,7 @@ describe('taking a status line down', () => {
     views.setView('trader');
     internals.setStatus('Bought a Potion.');
 
-    views.setView('workshop');
+    views.setView('daycare');
 
     expect(statusOf(hub)).toBe('');
     expect(timers[0].remove).toHaveBeenCalledOnce();
@@ -2079,7 +1767,7 @@ describe('HubScene - Bill', () => {
     hub.setView('trader');
     armed.traderArmed = 'barter-quick-claw';
 
-    hub.setView('workshop');
+    hub.setView('daycare');
     hub.setView('trader');
 
     expect(armed.traderArmed).toBeUndefined();

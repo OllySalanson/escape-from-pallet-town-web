@@ -5,7 +5,7 @@
 //   node tools/playtest/newPhoneThree.mjs <test-mode build url> <out dir> [--device=portrait|small|laptop] [--before]
 //
 // A save with four missions home and nothing built. Every button is touched on
-// the pad, never called. Fails unless one machine is lit, the lit key's word
+// the pad, never called. Fails unless one machine is the one looked at, the lit key's word
 // can be read against its button, and BACK shuts the bag and leaves it shut;
 // `--before` looks at an older build and judges nothing.
 import { mkdirSync } from 'node:fs';
@@ -87,17 +87,15 @@ try {
   for (const [what, parts] of [['workshop', {}], ['workshop-part-way', { 'parts-crate': 2, 'linen-roll': 1 }]]) {
     await goInto('brocks-workshop', parts);
     await page.evaluate(`void ${BASE}.speakToKeeper(${BASE}.place.room.room, ${BASE}.place.room.room.screen)`);
-    for (let guard = 0; guard < 40 && !(await page.evaluate(sceneIs('hub'))); guard += 1) {
-      await page.tap('Space', 60);
+    for (let guard = 0; guard < 40 && !(await page.evaluate(sceneIs('workshop'))); guard += 1) {
+      await pad('.tp-ok', 'Space');
       await sleep(250);
     }
-    await page.waitFor(`document.querySelectorAll('.workshop-card').length === 7`, { what: "BROCK'S WORKSHOP" });
+    await page.waitFor(`document.querySelectorAll('[data-machine]').length === 7`, { what: "BROCK'S WORKSHOP" });
     await sleep(800);
     await shot(what);
-    const row = await page.evaluate(`[...document.querySelectorAll('.workshop-card')].map((card) => ({ id: card.dataset.shows, lit: card.classList.contains('is-lit'), here: card === document.activeElement, chips: [...card.querySelectorAll('.workshop-cost')].map((chip) => getComputedStyle(chip).backgroundImage + getComputedStyle(chip).backgroundColor) }))`);
-    const lit = row.filter((card) => card.lit);
-    check(lit.length === 1 && lit[0].id === 'secure-locker-1' && lit[0].here, `${what}: one machine lit, RESCUE I, with the cursor on it (${lit.map((card) => card.id).join(', ') || 'none'})`);
-    check(row.every((card) => card.chips.every((chip) => !chip.includes('227, 53, 13'))), `${what}: nothing on the row is red`);
+    const near = await page.evaluate(`({ chosen: ${GAME}.scene.getScene('workshop').describeForTest().chosen, marked: [...document.querySelectorAll('.is-looked-at')].map((each) => each.dataset.machine) })`);
+    check(near.chosen === 'secure-locker-1' && near.marked.join() === near.chosen, `${what}: one machine between them, RESCUE I, and only that one marked on the slate (${JSON.stringify(near)})`);
   }
 
   // 2. The pit's edge, and the team looked at from it.
@@ -115,7 +113,7 @@ try {
     const team = await page.evaluate(`(() => { const chip = document.querySelector('.tp-chip[data-key="KeyP"]'); const style = getComputedStyle(chip); return { open: chip.classList.contains('is-open'), extra: chip.classList.contains('is-extra'), word: style.color, on: style.backgroundColor }; })()`);
     check(team.open && team.extra && team.word !== team.on, `TEAM is lit, and its word is not its button's colour (${JSON.stringify(team)})`);
   }
-  await pad('.tp-back', 'Escape');
+  await pad('.kit-close', 'Escape');
   await page.waitFor(atTheEdge, { what: 'the edge again' });
 
   // 3. In the raid: a bag stood on and searched, and BACK.

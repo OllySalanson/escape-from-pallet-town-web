@@ -1,6 +1,7 @@
 // What the three screens the player gets ready on - TEAM, BAG and RESCUE - are
 // stood at with: a save, a window or a phone, and the kit room of THE RAID
-// ARENA's hall. `rescue.mjs`, `bag.mjs` and `team.mjs` each open one of them from here.
+// ARENA's hall. `rescue.mjs`, `bag.mjs` and `team.mjs` each open one of them from here, and
+// `workshop.mjs` BROCK'S WORKSHOP from his room.
 import { GAME, MISSION_LADDER, SAVE_KEY, sceneIs } from './deploy.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
@@ -21,10 +22,10 @@ export const SAVES = {
  * A new page with a new game in it, the save of `stage` put in, stood in the
  * kit room with nothing left to be said - and the hands to play it with. The
  * loop is paused: everything moves by `frames`. `at` is the tile to stand on,
- * RESCUE's station unless it says otherwise, and `home` is who is kept besides
- * the team.
+ * RESCUE's station unless it says otherwise, `room` the room it is in, and `home`
+ * is who is kept besides the team.
  */
-export async function standInTheHall(browser, { url, out, stage, size, faults, items = {}, name: called = stage, at = { x: 45, y: 66 }, save = {}, home = [] }) {
+export async function standInTheHall(browser, { url, out, stage, size, faults, items = {}, name: called = stage, at = { x: 45, y: 66 }, room = 'raid-arena', save = {}, home = [] }) {
   const phone = DEVICES[size] ? { ...DEVICES[size], deviceScaleFactor: 2 } : null;
   const [width, height] = phone ? [phone.width, phone.height] : size.split('x').map(Number);
   const name = `${called}-${size}`;
@@ -76,7 +77,7 @@ export async function standInTheHall(browser, { url, out, stage, size, faults, i
     await wait(600);
     await key('Space');
     await until(`${sceneIs('base')} && ${GAME}.scene.getScene('base').ready`, 'the harbour');
-    await page.evaluate(`(${GAME}.scene.getScene('base').scene.restart({ room: 'raid-arena', at: ${JSON.stringify(at)}, facing: 'up' }), 0)`);
+    await page.evaluate(`(${GAME}.scene.getScene('base').scene.restart({ room: '${room}', at: ${JSON.stringify(at)}, facing: 'up' }), 0)`);
     await frames(4);
     const free = `(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && !b.boxQuestion && !b.dialogBox?.visible; })()`;
     for (let guard = 0; guard < 120 && !(await page.evaluate(free)); guard += 1) {
@@ -148,5 +149,39 @@ export async function standInTheHall(browser, { url, out, stage, size, faults, i
     await press(...chip);
     await frames(3);
   };
-  return { page, phone, name, frames, wait, real, base, shot, until, key, check, press, openBy, toTheStation };
+  /**
+   * A mouse that rests on one thing in the room and then goes to the big button
+   * over whatever is between: it has to be about the same thing when it gets
+   * there. From whichever of them has the most between it and the button.
+   */
+  const crossToTheButton = async (screen) => {
+    const way = await page.evaluate(`(() => {
+      const middle = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+      const room = document.querySelector('.is-kit .kit-room');
+      const to = middle(room.querySelector('.kit-foot .kit-press'));
+      const all = [...room.querySelectorAll('[data-shows], [data-focus], button')].filter((el) => !el.closest('.kit-foot, .kit-close') && el.getBoundingClientRect().width > 0);
+      const at = ({ x, y }) => all.find((el) => el === document.elementFromPoint(x, y)?.closest('[data-shows], [data-focus], button'));
+      return all.filter((el) => at(middle(el)) === el).map((el) => {
+        const from = middle(el);
+        const points = Array.from({ length: 14 }, (_, step) => ({ x: from.x + ((to.x - from.x) * (step + 1)) / 14, y: from.y + ((to.y - from.y) * (step + 1)) / 14 }));
+        return { from, points, crossed: new Set(points.map(at).filter((each) => each && each !== el)).size };
+      }).sort((a, b) => b.crossed - a.crossed)[0] ?? null;
+    })()`);
+    if (!way || way.crossed === 0) {
+      check(true, `${screen}: nothing lies between a thing and the big button`);
+      return;
+    }
+    const about = () => page.evaluate(`document.querySelector('.is-kit .kit-foot').textContent.trim()`);
+    const move = ({ x, y }) => page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: Math.round(x), y: Math.round(y) });
+    await move(way.from);
+    await real(400);
+    await frames(2);
+    const rested = await about();
+    for (const point of way.points) await move(point);
+    await real(400);
+    await frames(2);
+    const arrived = await about();
+    check(arrived === rested, `${screen}: a mouse crosses ${way.crossed} on its way to the big button, which is still about ${rested}${arrived === rested ? '' : ` (${arrived})`}`);
+  };
+  return { page, phone, name, frames, wait, real, base, shot, until, key, check, press, openBy, toTheStation, crossToTheButton };
 }

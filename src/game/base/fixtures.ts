@@ -73,7 +73,7 @@ export interface FixturePlace {
 export const BASE_FIXTURES: readonly BaseFixture[] = [
   {
     upgradeId: 'radio-mast',
-    name: 'THE MAST',
+    name: 'THE RADIO MAST',
     note: 'The aerial that hears the hunter',
     // A red and white lattice aerial with a dish and a light on its tip, on
     // the lawn beside THE BOLTHOLE: the house the player lives in is where they
@@ -93,7 +93,7 @@ export const BASE_FIXTURES: readonly BaseFixture[] = [
   },
   {
     upgradeId: 'beacon',
-    name: 'THE HARBOUR LIGHT',
+    name: 'THE BEACON',
     note: 'It burns for your landing',
     // At the head of the breakwater, which is the harbour mouth and where a
     // light goes: the Seagallop comes in past it, and at night its beam
@@ -110,7 +110,7 @@ export const BASE_FIXTURES: readonly BaseFixture[] = [
   },
   {
     upgradeId: 'secure-locker-1',
-    name: 'THE STRONGROOM',
+    name: 'RESCUE I',
     note: 'What a lost raid cannot take',
     props: [{ name: 'cellarDoors', x: 24, y: 39 }],
     at: { x: 24, y: 39 },
@@ -132,7 +132,7 @@ export const BASE_FIXTURES: readonly BaseFixture[] = [
   },
   {
     upgradeId: 'recovery-bay-1',
-    name: 'THE HEALING MACHINE',
+    name: 'HEALING MACHINE I',
     note: 'Beds under a canopy, beside the Center',
     // A white canopy on legs. The sheet's awning is a flat yellow board and
     // read as a sign rather than as somewhere to be treated.
@@ -145,7 +145,7 @@ export const BASE_FIXTURES: readonly BaseFixture[] = [
   },
   {
     upgradeId: 'recovery-bay-2',
-    name: 'THE SECOND MACHINE',
+    name: 'HEALING MACHINE II',
     note: 'Twice the beds, half the wait',
     // A treatment tent, pitched beside the first machine's canopy. It was the
     // CC0 sheet's hut, the same hut as the ward's, and the two read as kennels.
