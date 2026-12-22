@@ -5,6 +5,8 @@ import { blank, type Picture } from '../../src/game/film/pixels';
 import { TILE_SOURCES } from '../../src/game/world/tileset/sheets';
 
 const FILES: Record<Exclude<FilmSheet['kind'], 'tiles'>, (sheet: never) => string> = {
+  // Whatever a player has on is made while the game runs: here they are in what everybody starts in.
+  player: () => 'character.png',
   icon: ({ name }: { name: string }) => `icons/${name}.png`,
   person: ({ design }: { design: string }) => `characters/${design}.png`,
   follower: ({ species }: { species: string }) => `followers/${species}.png`,

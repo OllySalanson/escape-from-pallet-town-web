@@ -47,8 +47,9 @@ export class LandCanvas {
     return ms;
   }
 
-  /** Paints a frame and shows it, or on a machine it is slow on leaves the last one up. */
-  public show(paint: (inks: Uint32Array) => void): void {
+  /** Paints a frame and shows it, or on a machine it is slow on leaves the last one up. `over` is how much of it is seen over what is under it. */
+  public show(paint: (inks: Uint32Array) => void, over = 1): void {
+    this.image.setAlpha(over);
     this.rested = this.paintMs > SLOW_PAINT_MS && !this.rested;
     if (this.rested) {
       return;
