@@ -48,6 +48,7 @@ import {
   packRoomRowForm,
   makeRoomPromptLayout,
   makeRoomRowLayout,
+  packRoomBriefly,
   packRoomPrompt,
   captionBySentence,
   combatPresentationSteps,
@@ -1146,6 +1147,21 @@ describe('the make-room list run to more than one page', () => {
     expect(makeRoomPageNote(0, MAKE_ROOM_PAGE)).toBe('');
     expect(makeRoomPageNote(0, MAKE_ROOM_PAGE + 1)).toBe('1/2 ▼');
     expect(makeRoomPageNote(1, MAKE_ROOM_PAGE + 1)).toBe('2/2 ▲');
+  });
+
+  it("says it at a phone's four cards a page too, in as few words as its one big line has room for (Olly, 22 Dec 2026)", () => {
+    expect(makeRoomPageNote(0, 4, ROW_LIST_PAGE)).toBe('');
+    expect(makeRoomPageNote(0, 5, ROW_LIST_PAGE)).toBe('1/2 ▼');
+    const wide = (words: string): number => [...words].reduce((sum, letter) => sum + (bakedGlyph(`${BIG_SPEECH} ${GAME_FONT}`, letter, 'fill', 0)?.advance ?? 0), 0);
+    const room = bigMenuFit({ width: 360, height: 362 }, 4, 'rows').line.width - wide('1/2 ▼') - 8;
+    const choices = [undefined, { squares: 1, freesEnough: false }, { squares: 4, freesEnough: true }, { itemId: 'money', drops: 50, squares: 1, freesEnough: false }];
+    for (const choice of choices) {
+      const ways = packRoomBriefly(choice);
+      expect(ways[0]).toBe(packRoomPrompt(choice));
+      expect(wide(ways[ways.length - 1])).toBeLessThanOrEqual(room);
+      expect(new Set(ways.map((way) => /follows|yet|off/.exec(way)?.[0])).size, 'every way says the same thing').toBe(1);
+    }
+    expect(wide(packRoomBriefly(undefined, 'ARTICUNO')[1])).toBeLessThanOrEqual(room);
   });
 });
 
