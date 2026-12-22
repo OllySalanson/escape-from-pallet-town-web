@@ -9285,7 +9285,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .menu-overlay.pixel-ui.is-kit.raid-pack {
   background: rgb(16 12 18 / 58%);
 }
-body.touch-play .menu-overlay.pixel-ui.is-kit.raid-pack {
+.menu-overlay.pixel-ui.is-kit.raid-pack:has(.kit-room.is-touch) {
   background: #100c12;
 }
 /* The raid clock, stopped: its two bars, and what it stopped at. */
