@@ -56,7 +56,7 @@ describe('a save from before MISSION 1 was a PIDGEY', () => {
   });
 
   it('is past it altogether with her bag found, told, handed over or its cloud gone', () => {
-    for (const bag of [{ ...wanted, found: 1 }, { ...wanted, told: true }, { ...wanted, status: 'completed' as const }]) {
+    for (const bag of [{ ...wanted, found: 1 }, { ...wanted, told: true as const }, { ...wanted, status: 'completed' as const }]) {
       expect(pidgeyStep({ ...jumped(2), errands: [bag] })).toBeNull();
     }
     expect(pidgeyStep({ ...jumped(2), cloudEarned: 1 })).toBeNull();

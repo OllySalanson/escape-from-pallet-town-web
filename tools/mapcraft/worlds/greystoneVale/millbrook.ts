@@ -389,7 +389,7 @@ export function millbrook(): MapcraftResult {
         { x: 51, y: 21, species: 'meowth', level: 4, beat: { everyMs: 1800, roam: [[0, -1]] } },
         // What the signs complain about.
         { x: 26, y: 13, species: 'oddish', level: 4, beat: { everyMs: 2400, roam: [[0, 1], [-1, 1]] } },
-        { x: 25, y: 4, species: 'tauros', level: 4, beat: { everyMs: 2800, roam: [[1, 0]] } },
+        { x: 25, y: 4, species: 'tauros', level: 3, beat: { everyMs: 2800, roam: [[1, 0]] } },
         { x: 37, y: 50, species: 'psyduck', level: 4, beat: { everyMs: 2500, roam: [[0, -1]] } },
         { x: 57, y: 35, species: 'butterfree', beat: { everyMs: 1600, roam: [[0, 1], [0, 2]] } },
         { x: 45, y: 47, species: 'caterpie', level: 3, beat: { everyMs: 2200, glances: ['down'] } },

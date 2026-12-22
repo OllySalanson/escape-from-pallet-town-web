@@ -197,7 +197,10 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
     const waiting = buildRoom(hall, game, new Date(2026, 9, 31));
     expect(waiting.sprites).toHaveLength(0);
     expect(waiting.people).toEqual(rail.people);
-    const raided = { ...game, raidProgress: { ...game.raidProgress, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } } };
+    // Home without a PIDGEY it is still that he wants, and nothing else.
+    const without = { ...game, raidProgress: { ...game.raidProgress, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } } };
+    expect(buildRoom(hall, without, new Date(2026, 9, 31)).things.find((thing) => thing.name === 'PROF. OAK')?.lines).toEqual([OAK_WANTS_A_PIDGEY]);
+    const raided = { ...without, raidProgress: { ...without.raidProgress, cloudEarned: 1, cloudLifted: 1 } };
     const oak = buildRoom(hall, raided, new Date(2026, 9, 31)).things.find((thing) => thing.name === 'PROF. OAK');
     expect(oak?.lines).toEqual([OAK_WAITS_FOR_HIS_LAB]);
     // Shown as he is spoken to, so it is his board as it stands then, and the
