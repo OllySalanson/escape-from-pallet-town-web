@@ -2041,12 +2041,14 @@ function standoffGround(
     ...trainers.filter((trainer) => trainer.mapId === map.id).flatMap((trainer) => [trainer.position, ...trainerSightTiles(trainer, isWall)]),
     ...laid.map((piece) => piece.position),
   ].map(key));
-  const figures = new Set(map.entities.map((entity) => key(entity.position)));
+  // Going round them is never through a guard: on two raids it was, past the quarry's ONIX (22 Dec 2026).
+  const others = trainers.filter((trainer) => trainer.mapId === map.id).flatMap(trainerStandsOn);
+  const keptOff = new Set([...map.entities.map((entity) => entity.position), ...guardedTiles(map.entities, isWall), ...others].map(key));
   return {
     open: (tile) =>
       tile.x >= 0 && tile.y >= 0 && tile.x < map.width && tile.y < map.height &&
       standing[tile.y * map.width + tile.x] === 1 && (fromLanding[tile.y]?.[tile.x] ?? -1) >= 0 && !taken.has(key(tile)),
-    walked: (tile) => !isWall(tile) && !figures.has(key(tile)),
+    walked: (tile) => !isWall(tile) && !keptOff.has(key(tile)),
     inGrass: (tile) => isTallGrassInMap(map, tile),
   };
 }

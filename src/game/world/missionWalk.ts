@@ -16,7 +16,7 @@ import type { StepCosts } from './mapStructure';
 import { nearestOpenExit } from './nearestExit';
 import type { WorldEntity } from './npcs';
 import { playerLinks } from './sailing';
-import { trainerSightTiles } from './trainerSight';
+import { trainerSightTiles, trainerStandsOn } from './trainerSight';
 import type { RunTrainerEncounter } from './trainers';
 import { cloudOver, VALE_CLOUD_MAP_ID } from './valeCloud';
 
@@ -178,8 +178,8 @@ export function missionWalk(number: number, landingId: RunInsertionId, seed: num
       }
     }
   }
-  for (const trainer of plan.trainers.filter((each) => each.mapId === map.id)) {
-    solid[trainer.position.y][trainer.position.x] = true;
+  for (const stood of plan.trainers.filter((each) => each.mapId === map.id).flatMap(trainerStandsOn)) {
+    solid[stood.y][stood.x] = true;
   }
   const open = solid.map((row) => [...row]);
   for (const entity of waiting) {

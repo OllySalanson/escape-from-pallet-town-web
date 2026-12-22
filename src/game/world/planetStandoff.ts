@@ -80,7 +80,7 @@ export interface StandoffSeat {
 export interface StandoffGround {
   /** Ground anybody could stand on, with nobody and nothing on it. */
   readonly open: (tile: GridPosition) => boolean;
-  /** Ground that can be walked over, whatever is lying on it. */
+  /** Ground that can be walked over, whatever is lying on it, and out of every guard's reach. */
   readonly walked: (tile: GridPosition) => boolean;
   /** Ground they would be hidden to the knees in. */
   readonly inGrass: (tile: GridPosition) => boolean;

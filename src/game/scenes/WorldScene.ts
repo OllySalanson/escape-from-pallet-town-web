@@ -5121,7 +5121,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
       return;
     }
-    const thing = this.standoffThing();
+    // Asked every frame of every raid, so nothing is looked for unless they are stood there.
+    const thing = this.standoffWatch ? this.standoffThing() : undefined;
     if (!thing) {
       return;
     }
