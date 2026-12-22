@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { flowForGame } from '../base/arenaKit';
 import { bagRoom, paintBagRoom, type BagRoom } from '../base/bagRoomArt';
-import { takeWholePhone } from '../display/wholePhone';
 import { recordAction } from '../feedback/actionLog';
 import type { FeedbackDetail, ProvidesFeedbackContext } from '../feedback/feedbackContext';
 import type { DeploymentFlow } from '../hub/deploymentFlow';
@@ -34,15 +33,16 @@ import { awayOnRaid, outOnRaidLine, PACKED_FOR_RAID_LINE } from '../run/raidInFl
 import { moveChoiceMessage } from '../ui/moveChooser';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { MenuOverlay } from '../ui/MenuOverlay';
-import { playRefusal, screensMove } from '../ui/menuMotion';
+import { playRefusal } from '../ui/menuMotion';
 import { cellAt, fromMouse, GridArranging, type ForeignDrop } from '../ui/gridArranging';
 import { bagFoot, bagScreen, chestLayout, chestPlaces, type BagPlace, type ChestPlace } from '../ui/bagView';
 import { flyAcross } from '../ui/bagFlight';
+import { KitRoomStage } from '../ui/kitRoomStage';
+import { pressesTheRail } from '../ui/kitRoomView';
 import { itemIcon } from '../ui/icons';
 import { dropAsNewBlock, ghostBody, refusedDrop, seatWithin } from '../ui/thingsDrop';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import { pixelScreen } from '../ui/pixelUi';
-import { prefersReducedMotion } from '../ui/reducedMotion';
 import {
   canChoosePupil,
   pupilOutcome,
@@ -126,17 +126,12 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
   /** The room as it was last laid out, and for what: laid out again when either changes. */
   private room: BagRoom | undefined;
   private roomFor = '';
-  /** The painted room, one canvas kept from draw to draw, and what is painted on it. */
-  private backdrop: HTMLCanvasElement | undefined;
-  private painted = '';
-  /** What is in the air, over everything, kept from draw to draw. */
-  private air: HTMLElement | undefined;
+  /** The painted room, and the air over it. */
+  private stage = new KitRoomStage();
   /** The squares something is still on its way to. */
   private readonly landing = new Set<string>();
   /** The picture under the finger or the mouse while a thing is dragged. */
   private carried: HTMLElement | undefined;
-  /** Gives the whole phone back to the game and its pad. */
-  private givePhoneBack: (() => void) | undefined;
   /** The thing the foot answers for: where it is, and which piece. */
   private hand: { readonly owner: string; readonly key: string } | undefined;
   private pressedAt: { readonly x: number; readonly y: number } | undefined;
@@ -195,12 +190,9 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.page = 0;
     this.room = undefined;
     this.roomFor = '';
-    this.backdrop = undefined;
-    this.painted = '';
-    this.air = undefined;
+    this.stage = new KitRoomStage();
     this.landing.clear();
     this.carried = undefined;
-    this.givePhoneBack = undefined;
     this.hand = undefined;
     this.pressedAt = undefined;
     this.askedAt = Number.NEGATIVE_INFINITY;
@@ -214,7 +206,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       this.events.off(Phaser.Scenes.Events.RESUME, uncovered);
       this.overlay?.destroy();
       this.overlay = undefined;
-      this.takePhone(false);
+      this.stage.takePhone(false);
     });
     recordAction('Opened the bag');
   }
@@ -257,7 +249,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       }
     };
     this.render();
-    this.arrive();
+    this.stage.arrive(root, this.room?.unit ?? 2, '.bag-pack, .bag-chest');
   }
 
   public feedbackContext(): readonly FeedbackDetail[] {
@@ -458,66 +450,6 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     return this.room;
   }
 
-  /** The wall, the open pack and the chest, painted when they change and stood behind the things on them. */
-  private standRoom(root: HTMLElement, room: BagRoom): void {
-    if (typeof document === 'undefined') {
-      return;
-    }
-    this.backdrop ??= Object.assign(document.createElement('canvas'), { className: 'bag-painted' });
-    this.air ??= Object.assign(document.createElement('div'), { className: 'bag-air' });
-    const pack = this.flow?.packItemId;
-    const picture = `${this.roomFor}|${pack}`;
-    if (picture !== this.painted) {
-      this.painted = picture;
-      this.backdrop.width = room.width;
-      this.backdrop.height = room.height;
-      const context = this.backdrop.getContext('2d');
-      const image = context?.createImageData(room.width, room.height);
-      if (context && image) {
-        paintBagRoom(image.data, room, pack);
-        context.putImageData(image, 0, 0);
-      }
-    }
-    const place = `width:${room.width * room.unit}px;height:${room.height * room.unit}px`;
-    this.backdrop.style.cssText = place;
-    this.air.style.cssText = place;
-    root.prepend(this.backdrop);
-    root.append(this.air);
-  }
-
-  /** It opens: the room comes up out of the dark and everything in it drops the last of the way in. */
-  private arrive(): void {
-    const root = this.overlay?.root;
-    if (!root || typeof root.animate !== 'function' || !screensMove() || prefersReducedMotion()) {
-      return;
-    }
-    const drop = (this.room?.unit ?? 2) * 6;
-    [...root.querySelectorAll<HTMLElement>('.bag-painted, .bag-room')].forEach((part) =>
-      part.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'steps(4, end)' }),
-    );
-    root
-      .querySelectorAll<HTMLElement>('.bag-pack, .bag-chest')
-      .forEach((part, index) =>
-        part.animate([{ transform: `translateY(${-drop}px)` }, { transform: 'none' }], {
-          duration: 150,
-          delay: 60 + index * 50,
-          easing: 'steps(3, end)',
-          fill: 'backwards',
-        }),
-      );
-  }
-
-  /** The bag is worked with a finger on the things themselves, so on a phone it has all of it. */
-  private takePhone(take: boolean): void {
-    if (take && !this.givePhoneBack && touchPlay()) {
-      this.givePhoneBack = takeWholePhone();
-    } else if (!take && this.givePhoneBack) {
-      const giveBack = this.givePhoneBack;
-      this.givePhoneBack = undefined;
-      giveBack();
-    }
-  }
-
   // -- what the foot says --------------------------------------------------------------------------------
 
   /**
@@ -550,12 +482,12 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     if (foot && this.hand?.owner !== 'stash') {
       foot.innerHTML = '';
     }
-    this.takePhone(false);
+    this.stage.takePhone(false);
   }
 
   private onUncovered(): void {
     if (this.drawnScreen === 'bag') {
-      this.takePhone(true);
+      this.stage.takePhone(true);
       this.showHand();
     }
   }
@@ -732,10 +664,8 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       return;
     }
     const { root } = overlay;
-    this.takePhone(true);
-    root.classList?.add('is-bag');
+    this.stage.takePhone(true);
     const room = this.layOutRoom();
-    root.style?.setProperty('--px', `${room.unit}px`);
     this.page = Math.min(this.page, this.pages - 1);
     const ghosts = { stash: this.arranging.ghostFor('stash'), pack: this.arranging.ghostFor('pack') };
     const markup = bagScreen({
@@ -751,7 +681,8 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     });
     this.handSaid = status;
     this.draw(markup, 'bag');
-    this.standRoom(root, room);
+    const pack = flow.packItemId;
+    this.stage.stand(root, room, `${this.roomFor}|${pack}`, (into) => paintBagRoom(into, room, pack));
     for (const key of this.landing) {
       root.querySelector(`[data-grid-piece="${key}"]`)?.classList.add('is-landing');
     }
@@ -798,12 +729,10 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
   /** Out of the bag's room, into a list in the menus' own look: its size, and a phone's pad, again. */
   private leaveRoom(): void {
     const overlay = this.overlay;
-    overlay?.root.classList?.remove('is-bag');
-    overlay?.root.style?.removeProperty('--px');
     overlay?.keepCursorIn?.(null);
     this.hand = undefined;
     this.landing.clear();
-    this.takePhone(false);
+    this.stage.leave(overlay?.root);
   }
 
   /** The chest's next page, and round to the first again. */
@@ -934,7 +863,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
   /** The thing under the pointer while it is dragged, a game pixel at a time. */
   private carry(event: PointerEvent | null): void {
     const held = this.arranging.held;
-    const air = this.air;
+    const air = this.stage.air;
     const itemId = held ? this.thingOf(pieceRefKey(held.ref)) : undefined;
     if (!event || !held || !air || !itemId || typeof document === 'undefined') {
       this.carried?.remove();
@@ -944,7 +873,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     if (!this.carried) {
       const { width, height } = seatWithin({ width: 99, height: 99 }, itemId, 0, 0, held.rotated);
       this.carried = Object.assign(document.createElement('span'), {
-        className: `bag-flying is-carried${Math.min(width, height) >= 2 ? ' is-big' : ''}`,
+        className: `kit-flying is-carried${Math.min(width, height) >= 2 ? ' is-big' : ''}`,
         innerHTML: itemIcon(itemId),
       });
       air.append(this.carried);
@@ -1070,7 +999,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
 
   /** Draws the screen with a thing where it has gone, and flies it there from where it was. */
   private arrivesAt(key: string | undefined, owner: string, itemId: string, from: DOMRect | undefined, prefer: readonly string[]): void {
-    const flies = key !== undefined && from !== undefined && this.air !== undefined;
+    const flies = key !== undefined && from !== undefined && this.stage.air !== undefined;
     if (flies) {
       this.landing.add(key);
     }
@@ -1085,11 +1014,11 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       audioManager.play('haulDrop');
     };
     const to = flies ? this.pieceAt(key, owner)?.getBoundingClientRect() : undefined;
-    if (!flies || !to || !this.air) {
+    if (!flies || !to || !this.stage.air) {
       land();
       return;
     }
-    flyAcross(this.air, itemIcon(itemId), from, to, this.room?.unit ?? 2, land);
+    flyAcross(this.stage.air, itemIcon(itemId), from, to, this.room?.unit ?? 2, land);
   }
 
   /** A piece let go over the other place: out of the chest it is packed, out of the bag it goes back. */
@@ -1155,6 +1084,9 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       event.preventDefault();
       return;
     }
+    if (!this.using && pressesTheRail(event.key)) {
+      return;
+    }
     if (!this.using && this.bagKey(event)) {
       event.preventDefault();
       return;
@@ -1195,6 +1127,10 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       }
       if (key === 'p' && this.toTeam) {
         this.goToTeam();
+        return true;
+      }
+      if (key === 'h' && this.toRescue) {
+        this.goToRescue();
         return true;
       }
     }

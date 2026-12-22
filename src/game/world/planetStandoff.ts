@@ -35,6 +35,8 @@ export interface PlanetStandoff {
   readonly beaten: string;
   /** What they are got up as until they are found out: stood in a row across the screen, whichever way they look, so the two of them can be one old lady (`planetGranny.ts`). */
   readonly disguise?: 'granny';
+  /** They have an end each of the thing and look at nobody else, so nobody is seen coming: they fight whoever speaks to them (`planetTug.ts`). */
+  readonly tug?: true;
 }
 
 /** The two of them, as a fight names them. */
@@ -62,6 +64,13 @@ export const PLANET_STANDOFFS: readonly PlanetStandoff[] = [
     says: ['VENUS: "I said LEFT foot!"', 'PLUTO: "Sorry! Which left?"'],
     beaten: 'Not our only MEOWTH! AGAIN!',
     disguise: 'granny',
+  },
+  {
+    errandId: 'feed-sack',
+    party: THEIR_ONLY_MEOWTH,
+    says: ['VENUS: "It\'s the kid off the poster! GET them!"', 'PLUTO: "Sorry! My hands are full!"'],
+    beaten: 'Our only MEOWTH! EVERY time!',
+    tug: true,
   },
 ];
 
@@ -92,6 +101,8 @@ export interface StandoffSeat {
   readonly lead: GridPosition;
   readonly alongside: GridPosition;
   readonly facing: Direction;
+  /** Which way the other one looks, if it is not the same way. */
+  readonly alongsideFacing?: Direction;
 }
 
 /** What there is to stand on round the thing. */
@@ -215,9 +226,9 @@ export function standoffEncounter(standoff: PlanetStandoff, mapId: WorldMapId, s
     facing: seat.facing,
     // Where the raid stood them, and nowhere else: never moved again.
     fixedPosition: true,
-    sightRange: STANDOFF_SIGHT,
+    sightRange: standoff.tug ? 0 : STANDOFF_SIGHT,
     design: VENUS,
-    alongside: { position: seat.alongside, design: PLUTO },
+    alongside: { position: seat.alongside, design: PLUTO, ...(seat.alongsideFacing ? { facing: seat.alongsideFacing } : {}) },
     introLines: standoff.says,
     trainer: {
       id: standoffTrainerId(standoff.errandId),

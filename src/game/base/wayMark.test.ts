@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ARROW_CALLS_MS, YardWayMark, arrowCalls, edgeArrowScale, gateArrow, RunnerWayMarks, runnerArrows, wayMarkAt, wayMarkAtZoom, whereTheWalkLeaves } from './wayMark';
+import { edgeArrowScale, gateArrow, RunnerWayMarks, runnerArrows, wayMarkAt, wayMarkAtZoom, whereTheWalkLeaves } from './wayMark';
 import { CHARACTER_FEET_PIXEL_Y, CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
 import { ARENA_MAT, ARENA_TILE } from './arenaHall';
 import { GATEWAY } from './railGate';
 
 const VIEW = { left: 100, top: 200, width: 400, height: 256 };
-/** The edge arrow's half, along the edge and out from it, and how far in from the edge it stands. */
-const HALF = { long: 5, short: 3 };
+/** The edge arrow's half as it is drawn on a laptop, along the edge and out from it, and how far in from the edge it stands. */
+const HALF = { long: 12, short: 8 };
 const EDGE_CLEAR = 16;
 /** The ground it keeps between itself and whatever it slid off. */
 const GAP = 4;
@@ -73,30 +73,31 @@ describe('the way shown in the harbour', () => {
     expect(wayMarkAtZoom(1, { x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0)).toEqual(wayMarkAt({ x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0));
   });
 
-  it('is drawn twice over at the edge of a room drawn twice over, and once over anywhere else', () => {
+  it('is drawn twice the size of everything round it, on a laptop and on a phone alike', () => {
     // The launch rounds, 11 Dec 2026: nine pixels wide on a phone's 390, the
-    // one thing saying where to go was a quarter of the player's size.
+    // one thing saying where to go was a quarter of the player's size; and at
+    // eighteen, two new players on phones still hunted for it (22 Dec 2026).
     const half = { left: 100, top: 200, width: 200, height: 128 };
-    expect(wayMarkAtZoom(2, { x: 900, y: 260 }, 'up', half, { x: 150, y: 260 }, 0)).toMatchObject({ on: 'edge', scale: 2 });
-    expect(wayMarkAtZoom(1, { x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0)).toMatchObject({ on: 'edge', scale: 1 });
-    expect(wayMarkAt({ x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0)).toMatchObject({ on: 'edge', scale: 1 });
+    expect(wayMarkAtZoom(2, { x: 900, y: 260 }, 'up', half, { x: 150, y: 260 }, 0)).toMatchObject({ on: 'edge', scale: 4 });
+    expect(wayMarkAtZoom(1, { x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0)).toMatchObject({ on: 'edge', scale: 2 });
+    expect(wayMarkAt({ x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0)).toMatchObject({ on: 'edge', scale: 2 });
     expect(edgeArrowScale(0.5)).toBe(1);
     expect(edgeArrowScale(2)).toBe(2);
   });
 
-  it('keeps the bigger arrow as clear of a caption as the small one, and whole on the screen', () => {
+  it("keeps a phone's bigger arrow as clear of a caption as a laptop's, and whole on the screen", () => {
     const half = { left: 100, top: 200, width: 200, height: 128 };
     // A caption at the right edge of the screen at the player's height, in the world's pixels.
     const caption = { left: 280, top: 254, width: 20, height: 12 };
     for (const ms of [0, 260]) {
       const at = wayMarkAtZoom(2, { x: 900, y: 260 }, 'up', half, { x: 150, y: 260 }, ms, [caption]);
       expect(at.on).toBe('edge');
-      // The caption on the screen: 108 to 132 down it. Twice over, the arrow is 10 either way along the edge.
-      const clearAbove = at.y + 10 <= (caption.top - half.top) * 2;
-      const clearBelow = at.y - 10 >= (caption.top + caption.height - half.top) * 2;
+      // The caption on the screen: 108 to 132 down it.
+      const clearAbove = at.y + HALF.long * 2 <= (caption.top - half.top) * 2;
+      const clearBelow = at.y - HALF.long * 2 >= (caption.top + caption.height - half.top) * 2;
       expect(clearAbove || clearBelow).toBe(true);
-      // Six pixels out from where it stands, and its hop, and still on the screen.
-      expect(at.x + 6).toBeLessThanOrEqual(400);
+      // With ground outside it, at the bottom of its bounce as well.
+      expect(at.x + HALF.short * 2).toBeLessThanOrEqual(400 - GAP);
     }
   });
 
@@ -145,7 +146,7 @@ describe('the way shown in the harbour', () => {
       const half = { left: 100, top: 200, width: 200, height: 128 };
       // Off the foot of the half-sized view, at x 150 of the world: 100 across a screen of 400.
       const at = wayMarkAtZoom(2, { x: 900, y: 260 }, 'up', half, { x: 150, y: 260 }, 0, [], false, { x: 150, y: 340 });
-      expect(at).toMatchObject({ on: 'edge', angle: 180, x: 100, scale: 2 });
+      expect(at).toMatchObject({ on: 'edge', angle: 180, x: 100, scale: 4 });
     });
   });
 
@@ -213,75 +214,42 @@ describe('the way shown in the harbour', () => {
   });
 });
 
-// "You're free to explore now!", and for the first time nobody to follow: the
-// newcomer looked round for ten seconds (22 Dec 2026, finding 7).
-describe('the edge arrow as it comes on', () => {
-  const spot = { x: 0, y: 320 };
-  const player = { x: 300, y: 320 };
-  const called = (ms: number, view = VIEW, still = false, keepOff: { left: number; top: number; width: number; height: number }[] = []) =>
-    wayMarkAt(spot, 'up', view, player, ms, keepOff, still, 1, null, true);
+// Two new players on phones, 22 Dec 2026: each had to hunt the edge of the screen for it.
+describe('the edge arrow, for as long as it is up', () => {
+  const bounced = (ms: number, still = false, keepOff: { left: number; top: number; width: number; height: number }[] = []) =>
+    wayMarkAt({ x: 0, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, ms, keepOff, still);
 
-  it('is twice its size and bounces, in whole pixels, and whole on the screen', () => {
+  it('bounces, in whole pixels, and is whole on the screen with ground outside it', () => {
     const across = new Set<number>();
-    for (let ms = 0; ms < 2000; ms += 17) {
-      const at = called(ms);
+    for (let ms = 0; ms < 60_000; ms += 17) {
+      const at = bounced(ms);
       expect(at).toMatchObject({ on: 'edge', angle: 270, scale: 2 });
       expect(Number.isInteger(at.x) && Number.isInteger(at.y)).toBe(true);
-      expect(at.x - HALF.short * 2).toBeGreaterThanOrEqual(0);
+      expect(at.x - HALF.short).toBeGreaterThanOrEqual(GAP);
       across.add(at.x);
     }
     expect(Math.max(...across) - Math.min(...across)).toBeGreaterThanOrEqual(5);
-    // Its usual self hops a pixel.
-    const usual = new Set(Array.from({ length: 100 }, (_each, step) => wayMarkAt(spot, 'up', VIEW, player, step * 20).x));
-    expect(Math.max(...usual) - Math.min(...usual)).toBe(1);
   });
 
-  it('is twice what it would be on a phone too, and holds still for anybody who asked for less movement', () => {
-    const half = { left: 100, top: 200, width: 200, height: 128 };
-    expect(wayMarkAtZoom(2, { x: 900, y: 260 }, 'up', half, { x: 150, y: 260 }, 0, [], false, null, true)).toMatchObject({ on: 'edge', scale: 4 });
-    expect(new Set(Array.from({ length: 100 }, (_each, step) => called(step * 20, VIEW, true).x)).size).toBe(1);
+  it('holds still for anybody who asked for less movement', () => {
+    expect(new Set(Array.from({ length: 100 }, (_each, step) => bounced(step * 20, true).x)).size).toBe(1);
   });
 
-  it('keeps off a caption at its bigger size, and does not slide back and forth with its bounce', () => {
+  it('is whole on the screen in its corner too', () => {
+    const at = wayMarkAt({ x: 0, y: 200 }, 'up', VIEW, { x: 480, y: 204 }, 0);
+    expect(at).toMatchObject({ on: 'edge', angle: 270 });
+    expect(at.y - HALF.long).toBeGreaterThanOrEqual(GAP);
+  });
+
+  it('keeps off a caption, and does not slide back and forth with its bounce', () => {
     const caption = { left: VIEW.left + 10, top: 306, width: 176, height: 33 };
     const heights = new Set<number>();
     for (let ms = 0; ms < 2000; ms += 17) {
-      const top = called(ms, VIEW, false, [caption]).y + VIEW.top;
-      expect(top + HALF.long * 2 + GAP <= caption.top || top - HALF.long * 2 - GAP >= caption.top + caption.height).toBe(true);
+      const top = bounced(ms, false, [caption]).y + VIEW.top;
+      expect(top + HALF.long + GAP <= caption.top || top - HALF.long - GAP >= caption.top + caption.height).toBe(true);
       heights.add(top);
     }
     expect(heights.size).toBe(1);
-  });
-
-  it('calls for four seconds, and until they have set off', () => {
-    expect(arrowCalls(0, false)).toBe(true);
-    expect(arrowCalls(ARROW_CALLS_MS - 1, true)).toBe(true);
-    expect(arrowCalls(ARROW_CALLS_MS, true)).toBe(false);
-    expect(arrowCalls(ARROW_CALLS_MS * 5, false)).toBe(true);
-  });
-
-  it('counts from when it is first seen, not from under the last box, and is its usual size once they are away', () => {
-    const scales: number[] = [];
-    const image = { visible: true, setDepth: () => image, setVisible: () => image, setScrollFactor: () => image, setPosition: () => image, setAngle: () => image, setScale: (scale: number) => (scales.push(scale), image), setOrigin: () => image, destroy: () => undefined };
-    const scene = {
-      textures: { exists: () => true },
-      add: { image: () => image },
-      cameras: { main: { zoom: 1, worldView: { left: 100, top: 200, x: 100, y: 200, width: 400, height: 256 } } },
-    } as unknown as ConstructorParameters<typeof YardWayMark>[0];
-    const mark = new YardWayMark(scene, { x: 0, y: 20 }, 'up', 16, false);
-    const at = (ms: number, x: number, hidden = false): number | undefined => {
-      scales.length = 0;
-      mark.frame(ms, { x, y: 320 }, hidden, [], () => null);
-      return scales.at(-1);
-    };
-    // Ten seconds of a box being read, and it has not been seen yet.
-    at(0, 300, true);
-    at(10_000, 300, true);
-    expect(at(10_100, 300)).toBe(2);
-    expect(at(10_100 + ARROW_CALLS_MS + 500, 300)).toBe(2);
-    expect(at(10_100 + ARROW_CALLS_MS + 600, 284)).toBe(1);
-    // Stopped again, it does not start over.
-    expect(at(10_100 + ARROW_CALLS_MS * 4, 284)).toBe(1);
   });
 });
 

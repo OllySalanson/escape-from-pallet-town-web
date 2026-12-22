@@ -44,7 +44,7 @@ export interface RunTrainerEncounter extends TrainerWatch {
    */
   readonly design?: CastCharacterDesignId;
   /** Somebody who stands and looks and comes at the player with them, and is beaten with them (`planetStandoff.ts`). */
-  readonly alongside?: { readonly position: GridPosition; readonly design: CastCharacterDesignId };
+  readonly alongside?: { readonly position: GridPosition; readonly design: CastCharacterDesignId; readonly facing?: Direction };
   /**
    * Set on a boss: the trainer holding a gate shut. Beating one is recorded for
    * good in `raidProgress.defeatedBosses` under this id, every `MapGate` naming
@@ -200,14 +200,10 @@ export function bossGearDropped(
 }
 
 /**
- * A quarry Machop, which knows the one move its trade teaches.
- *
- * FireRed gives a Machop below 13 Leer, Low Kick and Focus Energy, and the
- * import can play only Leer: Low Kick's power is the target's weight and Focus
- * Energy is a critical-hit stage this engine has no state for. So both bosses'
- * Machop came out able to do nothing but lower Defence, and every turn spent on
- * it was free (playtest finding B6). Rock Smash is canon for it - HM06, which a
- * Machop can be taught in FireRed - and it is the move a quarry teaches.
+ * A quarry Machop, which knows the one move its trade teaches: Rock Smash, HM06,
+ * which a Machop can be taught in FireRed. It was given it when the import could
+ * play only the Leer of its first moves and every turn spent on it was free
+ * (playtest finding B6); it has had its own Low Kick beside it since 22 Dec 2026.
  */
 const quarryMachop = (level: number): Pokemon => {
   const machop = new Pokemon(getSpeciesById('machop')!, level);
@@ -243,10 +239,16 @@ const createTrainer = (
  * captain, 2026-10-11), which left a Bulbasaur with nothing typed before Vine
  * Whip at 10 and a Squirtle with nothing but a 20-power Bubble before Water Gun
  * at 13, against a Charmander with Ember from 7.
+ *
+ * It was 60% and 35 points until foes stopped wasting turns (22 Dec 2026,
+ * `docs/screens/no-wasted-turns/`): four of the retired maps' tolls used to throw
+ * a powder at somebody already poisoned, and a Squirtle now wins about 60% of
+ * those rather than 90%. Taking the difference out of their levels is the
+ * balance stage's.
  */
 export const TOLL_BAND = {
-  floor: 0.6,
-  spread: 0.35,
+  floor: 0.55,
+  spread: 0.45,
   potions: 3,
   levelOn: (mapId: WorldMapId): number => (mapId === 'viridian-forest' ? 10 : 8),
   /**
@@ -675,8 +677,10 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // (Bulbasaur/Charmander/Squirtle) once every species fought with
       // FireRed's own learnset - a Bellsprout's Vine Whip is twice over on a
       // Squirtle that has nothing but Tackle and Bubble until 13. The fen's own
-      // Psyduck in its place, behind the Venonat, is 86/95/80%.
-      [new Pokemon(getSpeciesById('venonat')!, 7), new Pokemon(PSYDUCK, 8)],
+      // Psyduck in its place, behind the Venonat, is 86/95/80%. The Psyduck is a
+      // level down since foes stopped wasting turns (22 Dec 2026): a starter with
+      // only its first move wins 96/98/98 of a hundred, from 53/89/81.
+      [new Pokemon(getSpeciesById('venonat')!, 7), new Pokemon(PSYDUCK, 7)],
       'Road is yours. Mind the drains - they are deeper than they look.',
     ),
   },
@@ -700,11 +704,15 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     // raids out of five (AI playtest 2, 22 Nov 2026), Lee's Pidgey 5 and
     // Squirtle 6 beating a lone level 5 starter 99 fights in 100. Measured
     // in `firstJobTrainers.test.ts`.
+    //
+    // Since foes stopped wasting turns (22 Dec 2026) the Pidgey is a level
+    // down: a level-8 starter with only its first move beat the two in
+    // 88/88/92 of a hundred before that, 74/86/83 after, and 100/99/100 now.
     firstContractParty: [new Pokemon(getSpeciesById('pidgey')!, 3), new Pokemon(getSpeciesById('squirtle')!, 3)],
     trainer: createTrainer(
       'grass-scout-lee',
       'SCOUT LEE',
-      [new Pokemon(PIDGEY, 5), new Pokemon(SQUIRTLE, 6)],
+      [new Pokemon(PIDGEY, 4), new Pokemon(SQUIRTLE, 6)],
       'Nice footwork. The route is yours... for now.',
     ),
   },
@@ -772,7 +780,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     fixedPosition: true,
     design: 'heavy-man',
     introLines: ['You came up the RIDE for this?', 'There is nothing in that level worth a bruise.', 'Prove me wrong.'],
-    firstContractParty: [new Pokemon(getSpeciesById('diglett')!, 5)],
+    firstContractParty: [new Pokemon(getSpeciesById('diglett')!, 4)],
     trainer: createTrainer(
       'pallet-quarry-breaker-finn',
       'BREAKER FINN',
@@ -783,7 +791,13 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // (22 Nov 2026), because this is the team every hiker and breaker on the
       // vale fields and a FireRed Hiker is Rock and Ground: 99/99/100% at the
       // same seed, with the pack, where the Rattata was 89/99/91%.
-      [new Pokemon(DIGLETT, 7), new Pokemon(getSpeciesById('geodude')!, 6)],
+      //
+      // The Geodude stands at 4 since foes stopped wasting turns (22 Dec 2026):
+      // it no longer curls up when it can curl no tighter. A level-8 starter
+      // that knows only its first move, which is how a newcomer fights HIKER
+      // PELL, beat the 6 in 51/71/81 of a hundred before that and 7/23/23
+      // after; it beats the 4 in 80/72/85. Foes get smarter, never harder.
+      [new Pokemon(DIGLETT, 7), new Pokemon(getSpeciesById('geodude')!, 4)],
       'Level is yours. Mind the pit - it is deeper than it looks.',
     ),
   },
@@ -931,7 +945,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     fixedPosition: true,
     design: 'woman',
     introLines: ['This is a WORKING drove.', 'Nobody walks it for nothing.'],
-    firstContractParty: [new Pokemon(getSpeciesById('caterpie')!, 4), new Pokemon(getSpeciesById('meowth')!, 3)],
+    firstContractParty: [new Pokemon(getSpeciesById('caterpie')!, 3), new Pokemon(getSpeciesById('meowth')!, 3)],
     trainer: createTrainer(
       'route-orchardist-nell',
       'ORCHARDIST NELL',
@@ -939,8 +953,9 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // has nothing but Tackle and a resisted Bubble, and with FireRed's kits
       // a level-8 starter with the pack won 93/97/29% (Bulbasaur/Charmander/
       // Squirtle). The orchard's other pest, a Caterpie off the trees, is
-      // 90/98/87%.
-      [new Pokemon(getSpeciesById('caterpie')!, 7), new Pokemon(MEOWTH, 8)],
+      // 90/98/87%. It is a level down since foes stopped wasting turns (22 Dec
+      // 2026): a starter with only its first move wins 86/92/96, from 84/90/94.
+      [new Pokemon(getSpeciesById('caterpie')!, 6), new Pokemon(MEOWTH, 8)],
       'Go on then. Mind the gates on your way down.',
     ),
   },
@@ -958,7 +973,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     sightRange: 1,
     design: 'bald-man',
     introLines: ['FORD TOLL. Beasts and people both.', 'Or take the bridge, three minutes back the way you came.'],
-    firstContractParty: [new Pokemon(getSpeciesById('rattata')!, 4)],
+    firstContractParty: [new Pokemon(getSpeciesById('rattata')!, 3)],
     trainer: createTrainer(
       'route-drover-gil',
       'DROVER GIL',
@@ -967,8 +982,10 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // FireRed's kits a level-8 starter with the pack won 2/79/2%
       // (Bulbasaur/Charmander/Squirtle) - it was already 18/77/65% before
       // them. Route 1's own Rattata and Pidgey at 6, under Quick Attack and
-      // over nothing typed, are 74/100/74%.
-      [new Pokemon(RATTATA, 6), new Pokemon(PIDGEY, 6)],
+      // over nothing typed, are 74/100/74%. The Rattata is a level down since
+      // foes stopped wasting turns (22 Dec 2026): a starter with only its
+      // first move wins 94/94/94, from 82/94/93.
+      [new Pokemon(RATTATA, 5), new Pokemon(PIDGEY, 6)],
       'Paid in full. Watch the bank, it gives.',
     ),
   },
@@ -981,7 +998,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     fixedPosition: true,
     design: 'old-man',
     introLines: ['You came a long way for a cold kiln.', 'Earn the road out.'],
-    firstContractParty: [new Pokemon(getSpeciesById('zubat')!, 5)],
+    firstContractParty: [new Pokemon(getSpeciesById('zubat')!, 4)],
     trainer: createTrainer(
       'route-collier-osk',
       'COLLIER OSK',
@@ -990,8 +1007,10 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // pack won 18/98/100% (Bulbasaur/Charmander/Squirtle). The burn keeps
       // its Vulpix - it is why the Fire Stone is here - two levels down, and
       // the Diglett three: 67/100/100%, the one toll that is a type matchup
-      // and the reason the band allows a spread of 35.
-      [new Pokemon(getSpeciesById('vulpix')!, 5), new Pokemon(DIGLETT, 5)],
+      // and the reason the band allows a spread of 35. The Diglett is one more
+      // down since foes stopped wasting turns (22 Dec 2026): a starter with
+      // only its first move wins 83/100/94, from 77/100/92.
+      [new Pokemon(getSpeciesById('vulpix')!, 5), new Pokemon(DIGLETT, 4)],
       'Road out is east, in the rock. Draw the kiln first or it stays shut.',
     ),
   },
@@ -1300,13 +1319,13 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
         // Fire-and-Rock team three levels up 75% and eight up 100% - harder
         // than Misty over the same parties (79% against her 84%), and a
         // different lock: the Magnemite stands up to the Electric her quarter
-        // is answered with, and the Machop to the Water. The Machop is 17
-        // since this game took FireRed's own stat and damage formulas (22 Nov
-        // 2026): at 16 he measured a point easier than Misty.
+        // is answered with, and the Machop to the Water. The Machop was 17
+        // while it could only LEER, and came back to 16 when LOW KICK began to
+        // hurt (22 Dec 2026).
         [
           new Pokemon(getSpeciesById('magnemite')!, 16),
           new Pokemon(getSpeciesById('shellder')!, 16),
-          new Pokemon(getSpeciesById('machop')!, 17),
+          new Pokemon(getSpeciesById('machop')!, 16),
         ],
         'The barricades are down, the high street and the shingle both. The old town is yours.',
         2,

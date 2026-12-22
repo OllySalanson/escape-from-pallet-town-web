@@ -54,7 +54,7 @@ export function leaveHelp(name: string): string {
   return `Leave ${fireRedCaps(name)} with him. It goes up a level every two raids.`;
 }
 
-/** The green rosette, as YOUR TEAM draws it. */
+/** The green rosette, as TEAM draws it. */
 const ROSETTE = '<span class="px-rosette" role="img" aria-label="Partner" title="Partner"></span>';
 
 /** The card and the Pokémon in the pen, for one row: shown while the cursor is on it. */

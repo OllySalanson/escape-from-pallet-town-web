@@ -85,7 +85,7 @@ function onKeyDown(event: KeyboardEvent): void {
     }
     // Tab out of a field is the screen's, as it is from anywhere else on it:
     // left to the browser it walked the focus out of the panel into the page
-    // behind it - from YOUR TEAM's FIND box the highlight was simply gone (the
+    // behind it - from TEAM's FIND box the highlight was simply gone (the
     // navigation audit, 25 Nov 2026). A screen that does not take it leaves it
     // to the browser as before.
     if (event.key === 'Tab' && !event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -118,7 +118,7 @@ const STANDS_FOR: Readonly<Record<string, string>> = {
  * - W, A, S and D are the arrows: they walk, and move the cursor in every
  *   answer box, the title and the jump-in card, and did nothing in any panel.
  * - Backspace is BACK, as Escape is: one step back, or the screen put away.
- *   It closed BAG, YOUR TEAM and the Pokédex and did nothing on the
+ *   It closed BAG, TEAM and the Pokédex and did nothing on the
  *   favours, the hall's panels, Bill's PC, the boutique and the games.
  *
  * A field being typed in never gets here (`isTypingTarget`), so there they

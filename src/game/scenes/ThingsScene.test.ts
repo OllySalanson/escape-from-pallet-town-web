@@ -15,6 +15,7 @@ import { Bag, ITEMS, type GridPacking } from '../items';
 import { getSpeciesById, Pokemon, PokemonParty } from '../pokemon';
 import { SaveManager } from '../save/SaveManager';
 import { Stash } from '../stash';
+import { KitRoomStage } from '../ui/kitRoomStage';
 import { ThingsScene } from './ThingsScene';
 
 class MemoryStorage {
@@ -69,7 +70,7 @@ function thingsOver(items: Record<string, number>, level: number, partner: boole
     title: 'Bag',
     page: 0,
     roomFor: '',
-    painted: '',
+    stage: new KitRoomStage(),
     atHome: false,
     landing: new Set<string>(),
     saveManager,
@@ -136,7 +137,7 @@ describe('a stone used at home', () => {
     // the stone was used up (the AI-stank hunt, 8 Dec 2026).
     expect((scene as unknown as { handSaid?: string }).handSaid).toBeUndefined();
     expect(list).not.toContain('evolved into');
-    expect(list).toContain('class="bag-room"');
+    expect(list).toContain('class="kit-room"');
   });
 });
 
@@ -451,7 +452,7 @@ describe('from BAG to TEAM and RESCUE', () => {
     const stop = leaving(scene, { render: vi.fn() });
     scene.pressThing('leftovers');
     expect(stop).not.toHaveBeenCalled();
-    expect((scene as unknown as { status: string }).status).toContain('Give it to one of your Pokémon');
+    expect((scene as unknown as { status: string }).status).toContain('Give it to one of your POKéMON');
   });
 
   it('P does nothing where nobody asked for TEAM', () => {

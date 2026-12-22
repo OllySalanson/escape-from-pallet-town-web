@@ -28,12 +28,14 @@ import type {
   ReportItem,
   ReportPokemon,
 } from '../run/extractionReport';
+import { keepResult, resultRead } from '../run/resultKept';
 import { formatMoney, isCurrency, itemAmountFor, itemCountTag } from '../items';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { frontPicSeat } from './battlePresentation';
 import { BRIEFING_ICONS, iconMarkup, iconUrl, itemIcon, itemIconName, objectiveIcon, WORLD_ICONS } from '../ui/icons';
 import { missionRibbonMarkup } from '../ui/missionRibbon';
+import { hunterPlateUrl, hunterSticker } from '../ui/hunterPlateArt';
 import { inkStampMarkup } from '../ui/inkStamp';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { READING_PANES } from '../ui/menuFocus';
@@ -45,6 +47,7 @@ import { pixelMonIconForDex } from '../ui/monIcon';
 import { coverPicture } from '../display/coverPicture';
 import { chartSheetsFor } from '../ui/chartSheets';
 import { groundPatch, type PatchFrame } from '../world/groundPatch';
+import { hunterRival } from '../world/hunters';
 import { getWorldMap } from '../worldMap';
 
 export interface ExtractionSceneData {
@@ -56,6 +59,8 @@ export interface ExtractionSceneData {
    * (`WorldScene.handOverWithThePlace`). Absent, the stage stands on black.
    */
   readonly place?: HTMLImageElement | HTMLCanvasElement;
+  /** Come back to with the title's CONTINUE, closed before it was put away (`run/resultKept.ts`): the raid's end is counted already. */
+  readonly again?: true;
 }
 
 /** The texture the place a raid got out of is held in, one raid at a time. */
@@ -163,6 +168,8 @@ export class ExtractionScene extends Phaser.Scene {
   private fullReport = false;
   /** The haul's chime waits for the screen to answer: set when reduced motion draws it already stowed. */
   private chimeAtLock = false;
+  /** Come back to: this raid's end has been counted (`ExtractionSceneData.again`). */
+  private again = false;
   /** Home, or the place the raid got out of, when a picture of it was handed over. */
   private place: HTMLImageElement | HTMLCanvasElement | null = null;
 
@@ -192,6 +199,7 @@ export class ExtractionScene extends Phaser.Scene {
   public init(data: ExtractionSceneData): void {
     this.report = data.report;
     this.place = data.place ?? null;
+    this.again = data.again === true;
     this.leaving = false;
     this.locked = true;
     this.fullReport = false;
@@ -205,7 +213,7 @@ export class ExtractionScene extends Phaser.Scene {
     if (attempt && this.report.outcome === 'ESCAPED') {
       recordWalkedOut(attempt);
     }
-    if (!attempt) {
+    if (!attempt && !this.again) {
       countPlay({ kind: 'raid-end', detail: raidEnding(this.report) });
     }
     // Every raid ends here, and a raid with a friend is the room's whole
@@ -221,6 +229,8 @@ export class ExtractionScene extends Phaser.Scene {
     this.overlay = new MenuOverlay(this, 'extraction-menu', (event) => this.handleKey(event));
     this.overlay.root.setAttribute('aria-label', 'Raid result');
     this.showReport(INPUT_LOCK_MS);
+    // Drawn, so it is safe to come back to until it is put away.
+    keepResult(new SaveManager(), this.report);
   }
 
   /**
@@ -571,7 +581,7 @@ export class ExtractionScene extends Phaser.Scene {
    * level over it when it grew. A Pokémon caught this raid comes on last,
    * marked new; a gym honour just won is the player themselves, turning round
    * in it at the head of the line. One that fainted on the way is carried home
-   * grey, as YOUR TEAM and the party draw a fainted Pokémon: it stood there in
+   * grey, as TEAM and the party draw a fainted Pokémon: it stood there in
    * full colour, LV 6! over it, while Oak said it needed JOY (the second
    * session's look, 9 Dec 2026).
    */
@@ -699,10 +709,13 @@ export class ExtractionScene extends Phaser.Scene {
     // close call (out after the clock, out with a hunter on your tail) is a sticker.
     const closeCall = report.closeCall;
     const closeOnClock = closeCall !== undefined && / LEFT$/.test(closeCall);
-    const sticker = closeCall && !closeOnClock ? `<span class="moment-sticker">${escapeHtml(closeCall)}</span>` : '';
+    const theirs = closeCall && report.hunter ? hunterSticker(this, report.hunter) : null;
+    const sticker = closeCall && !closeOnClock
+      ? `<span class="moment-sticker${theirs ? ' is-hunter' : ''}"${theirs ? ` style="--band: ${theirs.band}; --line: ${theirs.line}"` : ''}>${theirs ? `<img src="${theirs.head}" alt="" />` : ''}${escapeHtml(closeCall)}</span>`
+      : '';
     const money =
       moment.money > 0
-        ? `<span class="moment-stat is-money"><img src="${iconUrl(itemIconName('money'))}" alt="" /><span class="bold-moment-money" data-money-count="${moment.money}" aria-label="${escapeHtml(
+        ? `<span class="moment-stat is-money"><img src="${iconUrl(itemIconName('money'))}" alt="" /><span class="bold-moment-money" data-money-count="${moment.money}" data-money-ends="${escapeHtml(formatMoney(moment.money))}" aria-label="${escapeHtml(
             formatMoney(moment.money),
           )}">${formatMoney(0)}</span></span>`
         : '';
@@ -801,7 +814,10 @@ export class ExtractionScene extends Phaser.Scene {
           )}" alt="" /></span>`
         : '';
     const line = loss.line ? `<span class="px-wrap moment-line">${escapeHtml(keepNamesWhole(loss.line))}</span>` : '';
-    const beaten = culprit || line ? `<span class="loss-beaten">${culprit}${line}</span>` : '';
+    // Lost to a hunter, it is whose POKéMON that was: the plate they had the first time they saw you, with it standing on it.
+    const plate = loss.hunter && hunterPlateUrl(this, loss.hunter);
+    const theirs = plate && loss.hunter ? `<img class="loss-plate" src="${plate}" alt="${escapeHtml(hunterRival(loss.hunter).name)}" />` : '';
+    const beaten = culprit || line ? `<span class="loss-beaten${theirs ? ' is-hunter' : ''}">${theirs}${culprit}${line}</span>` : '';
     const team = loss.team.map((mate, index) => {
       const fainted = mate.currentHp <= 0;
       return `<span class="moment-mate${fainted ? ' is-fainted' : ''}" style="--at: ${index}; ${seatOf(mate.dexId)}" role="img" aria-label="${escapeHtml(
@@ -936,6 +952,7 @@ export class ExtractionScene extends Phaser.Scene {
       return;
     }
     this.leaving = true;
+    resultRead(new SaveManager());
     audioManager.play('confirm');
     // Storage-less browsers never reached a base in the first place, so the
     // title screen stays the fallback it is everywhere else in the game. A raid
@@ -1317,7 +1334,7 @@ export class ExtractionScene extends Phaser.Scene {
 
   /**
    * Where what came home is, by the names of the screens that show it and
-   * their keys: things in THE CHEST, Pokémon on YOUR TEAM. It said BILL'S
+   * their keys: things in THE CHEST, Pokémon on TEAM. It said BILL'S
    * PC, the name of one of the places those are read, and the quay's pile
    * said "the vault", the name of none (the captain, 25 Nov 2026).
    */
@@ -1326,19 +1343,17 @@ export class ExtractionScene extends Phaser.Scene {
     // The places by their names and no key: this screen answers to neither B
     // nor P, and the captain read "in your things, B at base" as noise (26 Nov 2026).
     const things = 'THE CHEST';
-    const team = 'YOUR TEAM';
+    const team = 'at home, on TEAM';
     // "Everything above" took in the pack, the partner and the locker as well,
-    // which are not on YOUR TEAM (the first-hour words pass, 2 Dec 2026).
+    // which are not on TEAM (the first-hour words pass, 2 Dec 2026).
     if (pokemon.length === 0) {
       return `What you brought home is in ${things}, ready for your next raid.`;
     }
     // A Pokémon brought home is not on the next raid until it is taken along.
-    // Named, as the stage names it ("PIDGEY is waiting at base."): "The things
-    // are in YOUR THINGS and the Pokémon on YOUR TEAM." said things twice and
-    // nobody once (the first-missions hunt, 6 Dec 2026).
+    // Named, as the stage names it: "the Pokémon" was nobody (the first-missions hunt, 6 Dec 2026).
     const [one] = pokemon;
     const who = pokemon.length === 1 ? `${one.name.toUpperCase()} is` : 'your new Pokémon are';
-    return items.length === 0 ? `${who.replace(/^y/, 'Y')} on ${team}.` : `Your finds are in ${things}, and ${who} on ${team}.`;
+    return items.length === 0 ? `${who.replace(/^y/, 'Y')} ${team}.` : `Your finds are in ${things}, and ${who} ${team}.`;
   }
 
   private get spentSupplies(): boolean {
@@ -1518,13 +1533,14 @@ function paintWhereTheyFell(stage: HTMLElement, fell: NonNullable<LossMoment['fe
 }
 
 /** What a stage too short for all of it gives up, in order, the loot last (`.moment-stage.is-tight` in `style.css`). */
-const MOMENT_FIT_STEPS = ['is-tight', 'is-tighter', 'is-tightest', 'is-small-deed'] as const;
+const MOMENT_FIT_STEPS = ['is-tight', 'is-tighter', 'is-tightest', 'is-small-ribbon', 'is-small-deed'] as const;
 
 /**
  * Draws the stage smaller a step at a time until it fits its window: an
  * 800x600 window has room for a catch and six things only with the gaps
  * closed, the cells at one icon a cell, and the card's second line gone -
- * and for a mission home over a catch only with the deed at the game pixel.
+ * and for a mission home over a catch only with its ribbon at the game pixel,
+ * and then the headline.
  */
 function fitMomentStage(stage: HTMLElement): void {
   closeUpTheTeam(stage);

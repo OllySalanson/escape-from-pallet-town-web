@@ -20,7 +20,7 @@ describe('the ready beat', () => {
     expect(readyKey(' ')).toEqual({ kind: 'go' });
     expect(readyKey('Enter')).toEqual({ kind: 'go' });
     expect(readyKey('Tab')).toEqual({ kind: 'pick' });
-    // P is YOUR TEAM everywhere else, and does nothing here (the cynic's row 25).
+    // P is TEAM everywhere else, and does nothing here (the cynic's row 25).
     expect(readyKey('p')).toBeNull();
     expect(readyKey('P')).toBeNull();
     expect(readyKey('Escape')).toEqual({ kind: 'leave' });

@@ -46,9 +46,9 @@ describe("THE MAP's keys line", () => {
  * the tray to zoom by. Said whole, as every screen's keys line is.
  */
 describe("THE MAP's keys line on a phone", () => {
-  it("is the tray's CLOSER and WHOLE, the D-PAD where it pans, and BACK once", () => {
-    expect(touchHelpLine(chartKeysLine('whole', true))).toBe('[CLOSER] · BACK');
-    expect(touchHelpLine(chartKeysLine('close', true))).toBe('D-PAD move · [WHOLE] · BACK');
+  it("is the D-PAD where it pans and BACK once, with CLOSER and WHOLE on the tray", () => {
+    expect(touchHelpLine(chartKeysLine('whole', true))).toBe('BACK');
+    expect(touchHelpLine(chartKeysLine('close', true))).toBe('D-PAD move · BACK');
     expect(touchHelpLine(chartKeysLine('whole', false))).toBe('BACK');
   });
 

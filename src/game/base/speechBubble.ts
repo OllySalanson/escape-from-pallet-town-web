@@ -128,6 +128,7 @@ export class SpeechBubble {
   private words = '';
   private placed: BubbleBox | null = null;
 
+  /** `depth` is over whatever else is at the edge of the screen, for words that are said from there. */
   public constructor(scene: Phaser.Scene, depth = SPEECH_DEPTH) {
     this.scene = scene;
     const big = speaksBig(scene.scale?.zoom);

@@ -311,7 +311,7 @@ export function corkBoardMarkup(board: CorkBoard, place = "Oak's lab"): string {
     says.length === 0
       ? '<div class="cork is-bare"></div>'
       : `<div class="cork"><div class="cork-pinned">${slips.join('')}${scraps.join('')}</div><div class="cork-foot" data-cork-foot></div></div>`;
-  const pinned = `${cork}<div class="px-window px-plate cork-talk">${lines}</div>`;
+  const pinned = `${cork}<div class="px-window px-plate cork-talk">${lines}<span class="cork-more" aria-hidden="true" hidden>OK ▼</span></div>`;
   return pixelScreen({
     title: 'The board',
     place,

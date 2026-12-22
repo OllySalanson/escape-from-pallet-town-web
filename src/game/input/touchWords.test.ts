@@ -7,7 +7,6 @@ import { WINDOW_PAUSE_LINES } from '../world/windowPause';
 import { READ_IN_A_RAID } from '../items/teaching';
 import { awayLine } from '../base/homeGarden';
 import { minigameTouchShortcuts, PICK_KEY_WORDS } from '../scenes/minigameCards';
-import { EMPTY_CHEST } from '../ui/teamView';
 import { MOUSE_NOTE } from '../maker/makerView';
 import { CONSOLE_GAMES } from '../console/consoleGames';
 import { nameScreenHints } from '../names/nameScreen';
@@ -63,12 +62,6 @@ describe('the game\'s words for its keys, on the touch pad', () => {
     expect(touchWording('[ESC] back')).toBe('[BACK]');
     expect(touchWording(WINDOW_PAUSE_LINES[1])).toBe('Tap anywhere to play on.');
     expect(touchWording(WINDOW_PAUSE_LINES.join('\n'))).toBe(`${WINDOW_PAUSE_LINES[0]}\nTap anywhere to play on.`);
-  });
-
-  it('never asks a finger to drag: YOUR TEAM\'s empty chest says a tap leaves one at home', () => {
-    // Only a mouse is dragged (`ui/menuDrag.ts`); a tap on one standing leaves it at home.
-    expect(touchWording(EMPTY_CHEST)).toBe('Everybody is going. Tap one to leave it at home.');
-    expect(touchWording(EMPTY_CHEST)).not.toMatch(/\bdrag/i);
   });
 
   // The phone hunt, 6 Dec 2026: MAKE A MAP on a phone said drawing needs a
@@ -177,12 +170,12 @@ describe('a menu\'s help line on the touch pad', () => {
       { code: 'KeyE', label: 'TAB >' },
     ]);
     expect(touchHelpLine('ARROWS move · ENTER pack · BKSP out · L lock · Q E tab · ESC back')).toBe(
-      'D-PAD move · OK pack · [OUT] · [LOCK] · [< TAB >] · BACK',
+      'D-PAD move · OK pack · BACK',
     );
   });
 
-  it('says each key by its tray word and the rest in the pad\'s words', () => {
-    expect(touchHelpLine('ARROWS move · ENTER use · X drop · ESC back to the raid')).toBe('D-PAD move · OK use · [DROP] · BACK to the raid');
+  it('says the pad\'s own keys, and leaves the tray\'s to its buttons', () => {
+    expect(touchHelpLine('ARROWS move · ENTER use · X drop · ESC back to the raid')).toBe('D-PAD move · OK use · BACK to the raid');
     expect(touchHelpLine('ARROWS read · O or ESC back to the raid')).toBe('D-PAD read · BACK to the raid');
     expect(touchHelpLine('ARROWS move · LEFT/RIGHT a pocket · ENTER use a disc or stone · B close')).toBe('D-PAD move · LEFT/RIGHT a pocket · OK use a disc or stone');
     expect(touchHelpLine('Arrows choose · ENTER asks to buy one · ESC leaves')).toBe('D-PAD choose · OK asks to buy one · BACK leaves');
@@ -195,8 +188,8 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
     // its haul in "YOUR THINGS (B at base)", a letter there is no key for. The
     // result names no key at all now (27 Nov), and an aside is still dropped
     // from any sentence that writes one.
-    expect(touchWording('The things are in your BAG (B at base) and the Pokémon on YOUR TEAM (P at base), ready for your next raid.')).toBe(
-      'The things are in your BAG and the Pokémon on YOUR TEAM, ready for your next raid.',
+    expect(touchWording('The things are in your BAG (B at base) and the Pokémon on TEAM (P at base), ready for your next raid.')).toBe(
+      'The things are in your BAG and the Pokémon on TEAM, ready for your next raid.',
     );
     expect(touchWording(READ_IN_A_RAID)).toBe('Read it at your BAG, or pack it and read it in a raid.');
   });
@@ -209,8 +202,8 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
    */
   it('tells a thumb the button to press, never a letter it has no key for', () => {
     expect(touchWording("OAK: BULBASAUR's hurt! PACK (B) has a POTION.")).toBe("OAK: BULBASAUR's hurt! PACK has a POTION.");
-    expect(touchWording(awayLine('PIDGEY', 'team'))).toBe("PIDGEY is on the next raid's team. Change it on YOUR TEAM.");
-    expect(touchWording('PIDGEY will go on the next raid. See it on YOUR TEAM (P).')).toBe('PIDGEY will go on the next raid. See it on YOUR TEAM.');
+    expect(touchWording(awayLine('PIDGEY', 'team'))).toBe("PIDGEY is on the next raid's team. Change it on TEAM.");
+    expect(touchWording('PIDGEY will go on the next raid. See it on TEAM (P).')).toBe('PIDGEY will go on the next raid. See it on TEAM.');
     expect(touchWording('Put it out in THE BOLTHOLE: DECORATE (H) in the house.')).toBe('Put it out in THE BOLTHOLE: DECORATE in the house.');
     expect(touchWording('That was the last Potion. Point at what to drop next, then DROP ONE (X).')).toBe(
       'That was the last Potion. Point at what to drop next, then DROP ONE.',
@@ -291,8 +284,8 @@ describe('a menu\'s keycaps, on the touch pad', () => {
 describe("THE HARBOUR BOUTIQUE's pager help, on the touch pad (the phone hunt, 6 Dec 2026)", () => {
   it('names the tray key that does the same, and no Page Up or Page Down, which a phone has none of', () => {
     const keys = helpLineKeys('Q E shelf');
-    expect(touchWording(namingTrayKeys('The shelf before. Q or Page Up does the same.', keys))).toBe('The shelf before. [< SHELF] does the same.');
-    expect(touchWording(namingTrayKeys('The next shelf. E or Page Down does the same.', keys))).toBe('The next shelf. [SHELF >] does the same.');
+    expect(touchWording(namingTrayKeys('The shelf before. Q or Page Up does the same.', keys))).toBe('The shelf before. < SHELF does the same.');
+    expect(touchWording(namingTrayKeys('The next shelf. E or Page Down does the same.', keys))).toBe('The next shelf. SHELF > does the same.');
   });
 });
 

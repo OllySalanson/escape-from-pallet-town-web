@@ -3,7 +3,7 @@ import { addKeyedLine } from '../ui/keyedLine';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import type { HarbourWash } from '../base/harbourLight';
 import { chargeFight } from '../world/races';
-import type { HunterRivalId } from '../world/hunters';
+import { hunterCalled, type HunterRivalId } from '../world/hunters';
 import { fellLine } from '../world/raidMemory';
 import { bossesBeatenOnRaid } from '../world/trainers';
 import Phaser from 'phaser';
@@ -98,6 +98,7 @@ import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
 import { moveChoiceMessage } from '../ui/moveChooser';
 import { MoveCategory, MoveTarget, type MoveBase } from '../pokemon/MoveBase';
+import { movePower } from '../pokemon/movePower';
 import { layDroppedPiece } from '../world/loot';
 import type { WildEncounter } from '../world/wildEncounters';
 import { legendFledLine, legendOneThrowLine, legendTooStrongLine, legendWear, legendWornLine } from '../world/legends';
@@ -141,6 +142,7 @@ import { buildWipeSettlement, deployedRaidCondition } from '../run/raidSettlemen
 import { holdUnsavedEnding } from '../run/unsavedEnding';
 import { hunterTeamLeft } from '../run/hunterTeams';
 import { clearRaidResumeWriter, elsewhereFacts, setRaidResumeWriter, writeFightOverResume, writeRaidResume, type FightState, type FoeState } from '../run/raidResume';
+import { keepResult } from '../run/resultKept';
 import {
   packFullForPokemonLine,
   clearPackRoomForPokemon,
@@ -171,7 +173,7 @@ import {
 } from '../pokemon/battle/battleItems';
 import { heldTrainerId } from '../world/heldThings';
 import { prizeLeftLine, prizeLine, prizePaidBeforeLine } from '../world/prizeMoney';
-import { Bag, CURRENCY_ITEM_ID, formatMoney, heldItemName, type ItemDefinition, type ItemId } from '../items';
+import { Bag, CURRENCY_ITEM_ID, formatMoney, heldItemName, isCurrency, itemCountTag, type ItemDefinition, type ItemId } from '../items';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_WIDTH, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
 import { WINDOW_INK, drawFramedWindow, drawPixelWindow } from '../ui/pixelWindow';
 import { isFigureSpecies, pokemonIconFrames, POKEMON_ICON_TEXTURE } from '../world/pokemonFigures';
@@ -188,6 +190,7 @@ import {
   battlePanelFrame,
   BIG_BUTTON_INSET,
   bigMenuFit,
+  bigPlateLayout,
   bigMoveLines,
   CANCEL_HINT,
   letLegendGoBriefly,
@@ -195,6 +198,7 @@ import {
   yieldBriefly,
   type BigMenuFit,
   type BigMenuKind,
+  type PlateLayout,
   battleSpeech,
   NO_BATTLE_ITEMS_MESSAGE,
   PARTY_COLUMNS,
@@ -212,10 +216,8 @@ import {
   whatWillLine,
   partyPrompt,
   partySlotHealth,
-  partySlotLayout,
+  partyCards,
   partyStatusBadge,
-  PARTY_SLOT,
-  PARTY_SLOT_PARTS,
   partyPromptLayout,
   WILD_ESCAPE_SUCCESS_MESSAGE,
   ABOUT_TO_USE_DECLINE,
@@ -270,8 +272,10 @@ import {
   targetRowLayout,
   targetPromptLayout,
   TARGET_PROMPT,
+  packRoomBriefly,
   packRoomPrompt,
   KEEP_PACK_ROW,
+  KEEP_PACK_ROW_BRIEFLY,
   MAKE_ROOM_COLUMNS,
   PACK_FULL_LINE,
   MAKE_ROOM_PAGE,
@@ -374,8 +378,6 @@ const EVOLUTION_PULSE_MS = 260;
 const PANEL_REFUSAL_INK = UI.inkSoft.css;
 /** Guidance under a list: quieter than the rows it describes. */
 const PANEL_GUIDANCE_INK = '#3b3436';
-/** Where a plate's status tag stands, from the plate's left edge, when the name leaves room. */
-const STATUS_TAG_HOME = 82;
 /** One name for the face, so nothing can drift from what BootScene waits on. */
 const BATTLE_FONT = GAME_FONT;
 /** What a battle launched outside a raid stocks its stand-in pack with. */
@@ -679,6 +681,9 @@ const moveOfferNotes = (
  */
 interface CombatantPlate {
   readonly container: Phaser.GameObjects.Container;
+  /** Where it was drawn, which `container` has been moved from since (`movePlatesToScreen`). */
+  readonly drawnAt: PlateLayout;
+  readonly ref: SlotRef;
   readonly hpBar: Phaser.GameObjects.Graphics;
   readonly barX: number;
   readonly barY: number;
@@ -888,9 +893,10 @@ export class BattleScene extends Phaser.Scene {
    * and bottom away (the menus hunt, 2 Dec 2026).
    */
   private bagCardEdge?: Phaser.GameObjects.Graphics;
-  /** The party screen's slots (`partySlotLayout`), and the gold one under the cursor. */
+  /** The party screen's slots (`partyCards`), and the gold one under the cursor. */
   private partySlotRects: { x: number; y: number; width: number; height: number }[] = [];
   private partySlotCard?: Phaser.GameObjects.Graphics;
+  private partyGoldInset = 0;
   /** Rows that cannot be chosen whatever they say: a fainted Pokémon's name on the party screen. */
   private refusedRows?: WeakSet<Phaser.GameObjects.Text>;
   private bagCardRects: readonly { readonly x: number; readonly y: number; readonly width: number; readonly height: number }[] = [];
@@ -1146,7 +1152,7 @@ export class BattleScene extends Phaser.Scene {
     if (!this.state) {
       return { busy: 'starting' };
     }
-    const cursor = this.mode === 'make-room' ? this.selectedCommand - this.makeRoomPage * 6 : this.selectedCommand;
+    const cursor = this.mode === 'make-room' ? this.selectedCommand - this.makeRoomPage * this.makeRoomRowsShown : this.selectedCommand;
     // The HP the plate shows, not the engine's: a turn is resolved before its
     // lines are read, so the engine's HP has already fallen while the box still
     // says "Threw a POKé BALL!", and three AI playtesters on 23 Nov 2026 each
@@ -1184,7 +1190,7 @@ export class BattleScene extends Phaser.Scene {
       moves: (this.chooser() ?? this.state.player).moves.map((move) => ({
         name: move.base.name,
         type: move.base.type,
-        power: move.base.power,
+        power: movePower(move.base, this.state.enemy.pokemon.base),
         pp: move.pp,
         maxPp: move.base.pp,
         // A status move deals no damage, so it is not 'NORMAL DAMAGE' either:
@@ -1832,11 +1838,6 @@ export class BattleScene extends Phaser.Scene {
       this.drawBackdrop();
       const moved = this.fieldRise - was;
       if (moved !== 0) {
-        for (const [key, plate] of this.plates) {
-          if (key.startsWith('enemy')) {
-            plate.container.y -= moved;
-          }
-        }
         for (const [key, sprite] of this.sprites) {
           if (key.startsWith('enemy')) {
             sprite.y -= moved;
@@ -1850,8 +1851,17 @@ export class BattleScene extends Phaser.Scene {
         this.showCommands();
       }
     }
+    this.movePlatesToScreen();
     this.centreComposition();
     this.redrawPanelFrames();
+  }
+
+  /** Stands every plate where this screen has it: with the foe's side up the field, and a phone's by the screen's own edges. */
+  private movePlatesToScreen(): void {
+    for (const { container, drawnAt, ref } of this.plates.values()) {
+      const { x, y } = this.plateLayout(ref, drawnAt.nameSize === BIG_SPEECH);
+      container.setPosition(x - drawnAt.x, y - drawnAt.y);
+    }
   }
 
   private centreComposition(): void {
@@ -2296,7 +2306,7 @@ export class BattleScene extends Phaser.Scene {
    */
   private createStatusBox(ref: SlotRef, combatant: BattleCombatant): CombatantPlate {
     const showNumbers = ref.side === 'player';
-    const layout = statusPlateLayout(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
+    const layout = this.plateLayout(ref, this.setsMenusBig);
     const { x, y } = layout;
     const container = this.add.container(0, 0).setDepth(6);
     // Drawn, not stretched. `hud-box.png` is 32x32 with a one-pixel border, so
@@ -2306,11 +2316,10 @@ export class BattleScene extends Phaser.Scene {
     const frame = this.add.graphics().setDepth(5);
     drawFramedWindow(frame, { x, y, width: layout.width, height: layout.height });
     container.add(frame);
-    const nameSize = layout.showsTyping ? CAPTION_FONT_SIZE : DIALOG_FONT_SIZE;
     const nameText = this.add
-      .text(x + 9, y + layout.nameY, combatant.pokemon.name.toUpperCase(), {
+      .text(x + layout.inset, y + layout.nameY, combatant.pokemon.name.toUpperCase(), {
         fontFamily: BATTLE_FONT,
-        fontSize: nameSize,
+        fontSize: layout.nameSize,
         color: '#202020',
       })
       .setDepth(6);
@@ -2318,31 +2327,32 @@ export class BattleScene extends Phaser.Scene {
     const levelText = this.add
       // Set from the plate's right edge, so a level of any length ends where
       // the HP bar under it ends instead of starting at a guessed column.
-      .text(x + layout.width - 9, y + layout.nameY + (layout.showsTyping ? 1 : 0), levelLabel(combatant.pokemon.level), {
+      .text(x + layout.width - layout.inset, y + layout.nameY + (layout.showsTyping ? 1 : 0), levelLabel(combatant.pokemon.level), {
         fontFamily: BATTLE_FONT,
-        fontSize: nameSize,
+        fontSize: layout.nameSize,
         color: '#202020',
       })
       .setOrigin(1, 0)
       .setDepth(6);
     container.add(levelText);
+    this.fitBigName(nameText, levelText.x - levelText.width);
     const statusText = this.add
       .text(
-        x + STATUS_TAG_HOME,
-        y + layout.nameY + 1,
+        x + layout.hpLabelX,
+        y + layout.labelY,
         statusAbbreviation(combatant.primaryStatus, combatant.confusionTurns) ?? '',
         {
           fontFamily: BATTLE_FONT,
-          fontSize: CAPTION_FONT_SIZE,
+          fontSize: layout.smallSize,
           color: '#a32208',
         },
       )
       .setDepth(6);
     container.add(statusText);
     const hpLabel = this.add
-      .text(x + layout.hpLabelX, y + layout.barY - 1, 'HP:', {
+      .text(x + layout.hpLabelX, y + layout.labelY, 'HP:', {
         fontFamily: BATTLE_FONT,
-        fontSize: CAPTION_FONT_SIZE,
+        fontSize: layout.smallSize,
         color: '#202020',
       })
       .setDepth(6);
@@ -2373,17 +2383,19 @@ export class BattleScene extends Phaser.Scene {
           // FireRed's healthbox sets them, so the gear's name has the row's
           // left half to itself: begun at a fixed column, a CHESTO BERRY was
           // drawn through "39/39".
-          x + (layout.showsTyping ? layout.width - 9 : layout.barX + layout.barWidth),
-          y + (layout.showsTyping ? layout.barY - 1 : layout.detailY - 1),
+          x + layout.numbersX,
+          y + layout.numbersY,
           `${combatant.currentHp}/${combatant.pokemon.maxHp}`,
           {
             fontFamily: BATTLE_FONT,
-            fontSize: CAPTION_FONT_SIZE,
+            fontSize: layout.smallSize,
             color: '#202020',
           },
         )
         .setOrigin(1, 0);
       container.add(hpText);
+    }
+    if (showNumbers && layout.namesGear) {
       // The gear shares the bottom row - with the HP numbers on the full plate
       // and with the typing on the compact one - in the guidance ink the panel
       // below uses for anything that is not itself a number.
@@ -2408,6 +2420,8 @@ export class BattleScene extends Phaser.Scene {
     // read "FOE NORMAL/FLYING" over a plate as a lesson the game never gave).
     const plate: CombatantPlate = {
       container,
+      drawnAt: layout,
+      ref,
       hpBar,
       barX,
       barY,
@@ -2418,10 +2432,10 @@ export class BattleScene extends Phaser.Scene {
       nameText,
       hpLabel,
       statusSeats: {
-        home: x + STATUS_TAG_HOME,
-        nameY: y + layout.nameY + 1,
+        home: x + layout.tagX,
+        nameY: y + layout.tagY,
         hpLabelX: x + layout.hpLabelX,
-        barY: y + layout.barY - 1,
+        barY: y + layout.labelY,
       },
       statusText,
       levelText,
@@ -2431,6 +2445,20 @@ export class BattleScene extends Phaser.Scene {
     this.displayed.set(plateKey(ref.side, ref.slot), combatant.pokemon);
     this.displayedHp.set(plateKey(ref.side, ref.slot), combatant.currentHp);
     return plate;
+  }
+
+  /** A name set big that runs past `right` set at speech's own size instead: every kind there is fits, a nickname of ten wide letters does not. */
+  private fitBigName(text: Phaser.GameObjects.Text, right: number): void {
+    if (text.style?.fontSize === BIG_SPEECH && text.x + text.width > right) {
+      text.setFontSize(DIALOG_FONT_SIZE).setY(text.y + Math.floor((speechRow(BIG_SPEECH) - speechRow(DIALOG_FONT_SIZE)) / 2));
+    }
+  }
+
+  /** Where a slot's plate stands on this screen, drawn big or as it is composed. */
+  private plateLayout(ref: SlotRef, big: boolean): PlateLayout {
+    return big
+      ? bigPlateLayout(ref.side, ref.slot, this.state.unitCount, this.screenSize, this.fieldRise)
+      : statusPlateLayout(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
   }
 
   /** The plate a slot is drawn on, if it has one. */
@@ -2748,9 +2776,10 @@ export class BattleScene extends Phaser.Scene {
         const top = Math.floor(middle - (under ? BAG_ICON_SIZE + BAG_COUNT_ROOM : BAG_ICON_SIZE) / 2);
         into.add(this.add.image(left + BAG_ICON_SIZE / 2, COMMAND_Y + top + BAG_ICON_SIZE / 2, iconTextureKey(itemIconName(item))));
         if (under) {
-          const count = words(left, top + BAG_ICON_SIZE - 2, `×${this.bag.count(item)}`, WINDOW_INK, CAPTION_FONT_SIZE);
+          const held = this.bag.count(item);
+          const count = words(left, top + BAG_ICON_SIZE - 2, isCurrency(item) ? itemCountTag(item, held) : `×${held}`, WINDOW_INK, CAPTION_FONT_SIZE);
           count.setX(left + Math.floor((BAG_ICON_SIZE - Math.ceil(count.width)) / 2));
-          said = ways.map((way) => way.replace(/ ×\d+$/, ''));
+          said = ways.map((way) => way.replace(/ [×₽]\d+$/, ''));
         }
       }
       const room = button.width - BIG_BUTTON_INSET - before;
@@ -2837,6 +2866,7 @@ export class BattleScene extends Phaser.Scene {
           : { x: layout.x + gutter - BAG_CARD_PAD, y: COMMAND_Y + layout.y, width: layout.width - gutter + BAG_CARD_PAD, height: layout.height };
       });
       bag.forEach((itemId, index) => {
+        if (!itemId) return;
         const row = moveCommandLayout(index, this.screenDepth.grow);
         this.commandContainer.add(
           // Placed by its middle, beside its name: the art is 16 square, so its edges stay on whole pixels.
@@ -2919,7 +2949,10 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** The ids of the items on the bag's page on screen (ITEM and BALL), or undefined in any other list. */
-  private bagRowItems(start: number, count: number): readonly string[] | undefined {
+  private bagRowItems(start: number, count: number): readonly (string | undefined)[] | undefined {
+    if (this.mode === 'make-room') {
+      return this.makeRoomRows().slice(start, start + count).map((choice) => choice?.itemId);
+    }
     const items = this.mode === 'items' ? usableBattleItems(this.bag) : this.mode === 'balls' ? carriedBalls(this.bag) : undefined;
     return items?.slice(start, start + count).map((item) => item.id);
   }
@@ -3000,7 +3033,7 @@ export class BattleScene extends Phaser.Scene {
   private createPartyBox(): Phaser.GameObjects.Container {
     this.coverPlatesForParty();
     const container = this.add.container(0, 0);
-    // The party screen over the field, as FireRed's (`partySlotLayout`): a
+    // The party screen over the field, as FireRed's (`partyCards`): a
     // slot a Pokémon, with its icon, level, bar, health and status. The field
     // is dimmed under it, over the whole of the tallest and widest screen and
     // the field round the panel too, with the panel standing on it.
@@ -3033,7 +3066,10 @@ export class BattleScene extends Phaser.Scene {
     this.bagCard = undefined;
     this.bagCardEdge = undefined;
     this.bagCardRects = [];
-    this.partySlotRects = this.party.pokemon.map((_, index) => ({ ...partySlotLayout(index), ...PARTY_SLOT }));
+    const cards = partyCards({ ...this.screenSize, zoom: this.scale?.zoom });
+    const { parts, fontSize } = cards;
+    this.partySlotRects = this.party.pokemon.map((_, index) => cards.slot(index));
+    this.partyGoldInset = cards.goldInset;
     const refused = new WeakSet<Phaser.GameObjects.Text>();
     this.refusedRows = refused;
     for (const slot of this.partySlotRects) {
@@ -3046,7 +3082,6 @@ export class BattleScene extends Phaser.Scene {
     container.add(this.partySlotCard);
     this.commandTexts = this.party.pokemon.map((pokemon, index) => {
       const slot = this.partySlotRects[index];
-      const parts = PARTY_SLOT_PARTS;
       const ink = pokemon.isFainted ? PANEL_REFUSAL_INK : WINDOW_INK;
       const cell = isFigureSpecies(pokemon.base.id) ? pokemonIconFrames(pokemon.base.id)[0] : undefined;
       if (cell !== undefined) {
@@ -3056,12 +3091,16 @@ export class BattleScene extends Phaser.Scene {
         }
         container.add(icon);
       }
-      const level = this.add.text(slot.x + parts.level.x, slot.y + parts.level.y, levelLabel(pokemon.level), {
-        fontFamily: BATTLE_FONT,
-        fontSize: CAPTION_FONT_SIZE,
-        color: ink,
-      });
-      container.add(level);
+      const badge = partyStatusBadge(pokemon);
+      if (!badge || !cards.statusForLevel) {
+        container.add(
+          this.add.text(slot.x + parts.level.x, slot.y + parts.level.y, levelLabel(pokemon.level), {
+            fontFamily: BATTLE_FONT,
+            fontSize,
+            color: ink,
+          }),
+        );
+      }
       const bar = this.add.graphics();
       this.drawHpBar(bar, slot.x + parts.bar.x, slot.y + parts.bar.y, pokemon.currentHp / pokemon.maxHp, parts.bar.width);
       container.add(bar);
@@ -3069,30 +3108,32 @@ export class BattleScene extends Phaser.Scene {
         this.add
           .text(slot.x + parts.health.right, slot.y + parts.health.y, partySlotHealth(pokemon), {
             fontFamily: BATTLE_FONT,
-            fontSize: CAPTION_FONT_SIZE,
+            fontSize,
             color: ink,
           })
           .setOrigin(1, 0),
       );
-      const badge = partyStatusBadge(pokemon);
       if (badge) {
         const label = this.add.text(slot.x + parts.status.x + 2, slot.y + parts.status.y, badge.label, {
           fontFamily: BATTLE_FONT,
-          fontSize: CAPTION_FONT_SIZE,
+          fontSize,
           color: '#ffffff',
         });
         const plate = this.add.graphics();
         plate.fillStyle(badge.fill, 1);
-        plate.fillRect(slot.x + parts.status.x, slot.y + parts.status.y + 1, Math.ceil(label.width) + 4, 11);
+        plate.fillRect(slot.x + parts.status.x, slot.y + parts.status.top, Math.ceil(label.width) + 4, parts.status.height);
         container.add(plate);
         container.add(label);
       }
       // The name is the slot's row: the cursor stands in the gutter before it.
       const text = this.add.text(slot.x + parts.name.x, slot.y + parts.name.y, pokemon.name.toUpperCase(), {
         fontFamily: BATTLE_FONT,
-        fontSize: CAPTION_FONT_SIZE,
+        fontSize,
         color: ink,
       });
+      if (big) {
+        this.fitBigName(text, slot.x + slot.width - this.cursorGutter(fontSize) - 4);
+      }
       if (pokemon.isFainted) {
         refused.add(text);
       }
@@ -3280,8 +3321,20 @@ export class BattleScene extends Phaser.Scene {
     container.add(this.createPanelFrame());
     const rows = this.makeRoomRows();
     this.selectedCommand = Math.max(0, Math.min(this.selectedCommand, rows.length - 1));
-    this.makeRoomPage = Math.floor(this.selectedCommand / MAKE_ROOM_PAGE);
-    const start = this.makeRoomPage * MAKE_ROOM_PAGE;
+    this.makeRoomPage = Math.floor(this.selectedCommand / this.makeRoomRowsShown);
+    const start = this.makeRoomPage * this.makeRoomRowsShown;
+    if (this.setsMenusBig) {
+      // The bag's own cards, as ITEM's and BALL's are on a phone.
+      const shown = rows.slice(start, start + this.makeRoomRowsShown);
+      this.addBigMenu(
+        container,
+        'rows',
+        shown.map((choice) => (choice ? [formatPackRoomRow(choice, 1), formatPackRoomRow(choice, 2)] : [KEEP_PACK_ROW, KEEP_PACK_ROW_BRIEFLY])),
+        { start },
+      );
+      this.updateSelection();
+      return container;
+    }
     // Which page, at the prompt's right end, when the pack runs to more than one.
     const pageNote = makeRoomPageNote(this.makeRoomPage, rows.length);
     const noteWidth = pageNote ? this.captionWidth(pageNote) + 6 : 0;
@@ -3314,7 +3367,7 @@ export class BattleScene extends Phaser.Scene {
           .setOrigin(1, 0),
       );
     }
-    const page = rows.slice(start, start + MAKE_ROOM_PAGE);
+    const page = rows.slice(start, start + this.makeRoomRowsShown);
     const form = packRoomRowForm(page, this.cursorGutter(CAPTION_FONT_SIZE), (row) => this.captionWidth(row));
     this.commandTexts = page.map((choice, offset) => {
       const layout = makeRoomRowLayout(offset);
@@ -3347,6 +3400,11 @@ export class BattleScene extends Phaser.Scene {
    */
   private makeRoomRows(): readonly (PackRoomChoice | undefined)[] {
     return [...this.makeRoomChoices(this.heldBallId), undefined];
+  }
+
+  /** How many of them a page holds: a phone's are cards as big as its bag's (`bigMenuFit`). */
+  private get makeRoomRowsShown(): number {
+    return this.setsMenusBig ? ROW_LIST_PAGE : MAKE_ROOM_PAGE;
   }
 
   /** Where the panel opens: on the first kind whose putting down lets the ball follow, or the first kind. */
@@ -3538,7 +3596,7 @@ export class BattleScene extends Phaser.Scene {
     // everywhere but the make-room panel, which draws one page of a longer one.
     const cursor =
       this.mode === 'make-room'
-        ? this.selectedCommand - this.makeRoomPage * MAKE_ROOM_PAGE
+        ? this.selectedCommand - this.makeRoomPage * this.makeRoomRowsShown
         : this.isRowListMode
           ? this.selectedCommand - rowListPage(this.selectedCommand).start
           : this.selectedCommand;
@@ -3568,7 +3626,8 @@ export class BattleScene extends Phaser.Scene {
     if (!this.partySlotCard || !slot) {
       return;
     }
-    drawPixelWindow(this.partySlotCard, { x: slot.x + 4, y: slot.y + 4, width: slot.width - 8, height: slot.height - 8 }, { fill: UI.paperLit.value, border: BAG_CARD_EDGE });
+    const inset = this.partyGoldInset;
+    drawPixelWindow(this.partySlotCard, { x: slot.x + inset, y: slot.y + inset, width: slot.width - inset * 2, height: slot.height - inset * 2 }, { fill: UI.paperLit.value, border: BAG_CARD_EDGE });
   }
 
   /**
@@ -3678,6 +3737,15 @@ export class BattleScene extends Phaser.Scene {
       this.moveGuidanceTexts[1]?.setText(page).setColor(PANEL_GUIDANCE_INK);
       return;
     }
+    // Only a phone's: a laptop's panel writes its own prompt over the rows.
+    if (this.mode === 'make-room' && this.setsMenusBig) {
+      const rows = this.makeRoomRows();
+      const page = makeRoomPageNote(this.makeRoomPage, rows.length, this.makeRoomRowsShown);
+      const legend = this.legendThrow === 'offered' ? this.state.enemy.pokemon.name : undefined;
+      this.moveGuidanceTexts[0]?.setText(this.fitUnderRows(packRoomBriefly(rows[shown], legend), page)).setColor(PANEL_GUIDANCE_INK);
+      this.moveGuidanceTexts[1]?.setText(page).setColor(PANEL_GUIDANCE_INK);
+      return;
+    }
     if (this.mode === 'balls') {
       const ball = carriedBalls(this.bag)[shown];
       const foe = this.state.enemy;
@@ -3712,6 +3780,7 @@ export class BattleScene extends Phaser.Scene {
     const guidance = describeMoveGuidance(move, {
       name: against?.pokemon.name ?? '',
       types: against ? getCombatantTypes(against) : [],
+      weightHg: against?.pokemon.base.weightHg,
       refusedBy: against ? abilityRefusing(against, move.base) : undefined,
     });
     if (this.bigLine) {
@@ -5785,7 +5854,7 @@ export class BattleScene extends Phaser.Scene {
       // characters bug hunt, 11 Nov 2026: two quick presses dropped whatever
       // led the list).
       this.selectedCommand = this.makeRoomOpeningRow();
-      this.makeRoomPage = Math.floor(this.selectedCommand / MAKE_ROOM_PAGE);
+      this.makeRoomPage = Math.floor(this.selectedCommand / this.makeRoomRowsShown);
       this.makeRoomOpenedAt = this.time.now;
       this.showCommands();
       return;
@@ -6264,7 +6333,7 @@ export class BattleScene extends Phaser.Scene {
       messages.push(
         ...result.levelsGained.map((level, index) => ({
           // FireRed's sText_PkmnGrewToLv.
-          message: `${grewAs.toUpperCase()} grew to LV. ${level}!`,
+          message: `${grewAs.toUpperCase()} grew to Lv ${level}!`,
           sound: 'levelUp' as const,
           ...(runs && standing ? { onShow: () => this.showLevelUp(standing.ref, pokemon, level, runs[index + 1]) } : {}),
         })),
@@ -6575,7 +6644,9 @@ export class BattleScene extends Phaser.Scene {
           x: gear.originX === 0 ? gear.x + gear.width + beside : gear.x - gear.width - beside,
           y: gear.y + gear.height / 2,
         }
-      : { x: plate.barX + plate.barWidth + beside, y: plate.barY };
+      : plate.drawnAt.namesGear
+        ? { x: plate.barX + plate.barWidth + beside, y: plate.barY }
+        : { x: plate.drawnAt.x + plate.drawnAt.width - ICON_SIZE, y: plate.drawnAt.y - beside };
     const icon = this.add.image(Math.round(seat.x), Math.round(seat.y), iconTextureKey(itemIconName(itemId)));
     plate.container.add(icon);
     this.tweens.add({
@@ -6741,7 +6812,8 @@ export class BattleScene extends Phaser.Scene {
       if (plate) {
         this.tweens.add({
           targets: plate.container,
-          x: ref.side === 'player' ? FAINT_PLATE_SLIDE : -FAINT_PLATE_SLIDE,
+          // From where it stands, which on a phone turned mid-fight is not where it was drawn.
+          x: `${ref.side === 'player' ? '+' : '-'}=${FAINT_PLATE_SLIDE}`,
           alpha: 0,
           delay: FAINT_PLATE_DELAY_MS,
           duration: 260,
@@ -7502,6 +7574,7 @@ export class BattleScene extends Phaser.Scene {
       beatenBy: this.whatBeatThePlayer() ?? undefined,
       // Who was out on the other side as the last of the team fell: the card stands it over that line.
       foe: this.state.enemy.pokemon,
+      hunter: this.hunterBattle ? hunterCalled(this.trainer?.name) : undefined,
       // A wipe restocks the kit but revives nobody, so whether the lab will
       // let this player out again is read off the save just written - and
       // Oak's free revive while Joy's is under the cloud (`fitToRaidOnceHome`).
@@ -7510,6 +7583,7 @@ export class BattleScene extends Phaser.Scene {
       saved,
       ...elsewhereFacts(settledElsewhere, session.raidId, new SaveManager()),
     });
+    keepResult(new SaveManager(), report);
     if (this.wayUp && !settledElsewhere && this.scene.manager.keys.extraction) {
       // Under the flash and the shake, in the time those always had to themselves.
       const kept = wipe.securedItems.map(({ itemId }) => itemIconName(itemId));

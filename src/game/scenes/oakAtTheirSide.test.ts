@@ -468,10 +468,11 @@ describe('closed part way through', () => {
     expect(said, 'and nothing yet of the next mission').toEqual([]);
   });
 
-  it("what came back for a thing is said on the way back in, in the giver's name, and never again", () => {
+  it("the keeper's thanks and what came back for a thing are said on the way back in, in their name, and never again", () => {
     const bag = comeBackTo({ cloudEarned: 1, cloudLifted: 1, errands: [...done(1), wanted(1)], giftUntold: { errand: 'medicine-bag', as: 'held' } });
     const yard = bag.scene as unknown as { giftToTell(): readonly string[]; tellTheGift(lines: readonly string[], then: () => void): void };
     const gift = yard.giftToTell();
+    expect(gift[0]).toMatch(/^JOY: "Our MEDICINE BAG! Thank you so much/);
     expect(gift.join(' ')).toMatch(/LEFTOVERS/);
     expect(gift.join(' ')).toMatch(/CHARMANDER/);
     const goOn = vi.fn();

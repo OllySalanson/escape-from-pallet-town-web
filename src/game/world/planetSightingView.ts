@@ -3,6 +3,7 @@ import { audioManager } from '../audio/AudioManager';
 import { ScriptedWalker } from '../base/scriptedWalker';
 import { SpeechBubble, type BubbleBox } from '../base/speechBubble';
 import type { Direction, GridPosition } from '../movement/gridMovement';
+import { HUNTER_GLOW_DEPTH } from '../ui/HunterEdgeGlow';
 import { CHARACTER_FEET_PIXEL_Y, CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
 import { TILE_SIZE } from '../worldMap';
 import { atRow, FIGURE_BAND } from './depths';
@@ -120,8 +121,8 @@ export class PlanetSightingView {
     return this.seen && !this.bubble && this.figures.every((figure) => figure.gone);
   }
 
-  /** They have seen the player: each looks at them, and will run its own way. */
-  public seeThePlayer(looks: readonly Direction[], ways: readonly (readonly GridPosition[])[]): void {
+  /** They have seen the player, or a hunter: each looks at who it is, and will run its own way. */
+  public seeSomebody(looks: readonly Direction[], ways: readonly (readonly GridPosition[])[]): void {
     this.seenMs = 0;
     this.ways = ways;
     this.figures.forEach((figure, index) => figure.face(looks[index]));
@@ -157,7 +158,8 @@ export class PlanetSightingView {
     const due = this.options.sighting.overheard ? onScreen || this.seen : this.seenMs !== null && this.seenMs + deltaMs >= SHOUT_AT_MS;
     if (due) {
       this.spokenMs = 0;
-      this.bubble = new SpeechBubble(this.scene).say(this.options.sighting.says);
+      // Said from the very edge of the screen by the end of it, where the red rim and a hunter's frost are.
+      this.bubble = new SpeechBubble(this.scene, HUNTER_GLOW_DEPTH + 0.1).say(this.options.sighting.says);
     }
   }
 

@@ -21,7 +21,7 @@ export const MOVE_PICTURES = true;
 
 export type MoveLook =
   | 'fire' | 'bubbles' | 'water' | 'leaves' | 'whip' | 'claws' | 'blow' | 'dash' | 'peck' | 'sting'
-  | 'gust' | 'sand' | 'thread' | 'spark' | 'voice' | 'seeds' | 'sip';
+  | 'gust' | 'sand' | 'thread' | 'spark' | 'voice' | 'seeds' | 'sip' | 'sweep';
 
 const BY_NAME: Readonly<Record<string, MoveLook>> = {
   Bubble: 'bubbles', 'Bubble Beam': 'bubbles',
@@ -33,6 +33,7 @@ const BY_NAME: Readonly<Record<string, MoveLook>> = {
   'Sand Attack': 'sand', 'Mud-Slap': 'sand', 'Mud Slap': 'sand',
   'String Shot': 'thread', 'Spider Web': 'thread',
   'Thunder Wave': 'spark',
+  'Low Kick': 'sweep',
   Growl: 'voice', Roar: 'voice', Screech: 'voice', Supersonic: 'voice', Sing: 'voice',
 };
 
@@ -166,6 +167,26 @@ function bitsOf(look: MoveLook, since: number, lands: number, to: Spot): readonl
       const share = 1 + after / 130;
       const streaks: MoveBit[] = share < 0 || share > 1.2 ? [] : Array.from({ length: 5 }, (_streak, index) => ({ art: 'thread', frame: 0, x: to.x * Math.max(0, share - index * 0.09), y: to.y * Math.max(0, share - index * 0.09) + (index % 2 ? 5 : -5) }));
       return [...streaks, ...struck(after, { x: to.x - away * 6, y: to.y + 2 })];
+    }
+    case 'sweep': {
+      // A foot along the ground and through their legs, the dust it raises behind it, and the knock at their feet.
+      // The player's own stands behind the panel from the knees down, so there it goes by a little higher.
+      const FEET = to.y > 0 ? 14 : 22;
+      const across = (after + 130) / 260;
+      if (across < 0 || across > 1.35) return struck(after, { x: to.x, y: to.y + FEET - 5 }, true);
+      const foot = to.x - away * mix(38, -26, Math.min(1, across) ** 0.8);
+      const dust = Array.from({ length: 7 }, (_grain, index): MoveBit | null => {
+        const old = across - index * 0.11;
+        return old <= 0 ? null : {
+          art: 'grain', frame: index % 2, x: to.x - away * mix(38, -26, Math.min(1, old) ** 0.8) - away * 9,
+          y: to.y + FEET + 3 - Math.sin(Math.min(1, index / 6) * Math.PI) * 5 - (index % 3),
+        };
+      }).filter((bit) => bit !== null);
+      return [
+        ...dust,
+        ...(across > 1 ? [] : [{ art: 'foot', frame: 0, x: foot, y: to.y + FEET - 2, flipX } as const]),
+        ...struck(after, { x: to.x, y: to.y + FEET - 5 }, true),
+      ];
     }
     case 'peck':
       return struck(after, { x: to.x - away * 4, y: to.y - 6 }, true);

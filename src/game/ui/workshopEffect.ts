@@ -46,7 +46,7 @@ export function workshopEffectPicture(upgradeId: string): string {
   switch (upgradeId) {
     case 'radio-mast':
       // What Oak's wireless shows of a hunter: a shape without the mast, the Pokémon and its level with it.
-      return `<span class="ws-chip">${iconMarkup('radio-mast', 'Radio mast')}${becomes(`<span class="ws-shape">${HUNTERS_POKEMON}</span>`, `${HUNTERS_POKEMON}<b>${levelText(9)}</b>`)}</span>`;
+      return `<span class="ws-chip">${iconMarkup('radio-mast', 'Radio mast')}${becomes(`<span class="ws-shape">${HUNTERS_POKEMON}</span>`, `${HUNTERS_POKEMON}<b class="px-level">${levelText(9)}</b>`)}</span>`;
     case 'beacon':
       // It opens at half the clock (`BEACON_UNLOCK_SHARE`): "LATE" sold it as later than it is.
       return `<span class="ws-chip">${clock('HALFWAY')}<span class="ws-arrow" aria-hidden="true"></span>${iconMarkup('extraction-open', 'A way out')}<b>WHERE YOU LANDED</b></span>`;

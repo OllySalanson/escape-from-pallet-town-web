@@ -182,6 +182,8 @@ export const SAVE_KEY = 'escape-from-pallet-town.save.v1';
 export const RAID_RESUME_SUFFIX = '.raid-resume';
 /** Beside that: the raid's plan, written once a raid. */
 export const RAID_RESUME_PLAN_SUFFIX = '.plan';
+/** Beside a slot's save: the last raid's result, until its card is put away (`run/resultKept.ts`). */
+export const RAID_RESULT_SUFFIX = '.raid-result';
 /** How a plan record for `raidId` begins, so whether it is written can be asked without reading it. */
 export function raidResumePlanPrefix(raidId: string): string {
   return `{"raidId":${JSON.stringify(raidId)},`;
@@ -1421,6 +1423,33 @@ export class SaveManager {
     }
   }
 
+  /** Keeps the last raid's result beside the save (`run/resultKept.ts`). One storage refuses is only not come back to. */
+  public writeRaidResult(text: string): void {
+    try {
+      this.storage?.setItem(`${this.key}${RAID_RESULT_SUFFIX}`, text);
+    } catch {
+      this.clearRaidResult();
+    }
+  }
+
+  /** The kept result, as written, or null for none. */
+  public readRaidResult(): string | null {
+    try {
+      return this.storage?.getItem(`${this.key}${RAID_RESULT_SUFFIX}`) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Takes the kept result away. */
+  public clearRaidResult(): void {
+    try {
+      this.storage?.removeItem(`${this.key}${RAID_RESULT_SUFFIX}`);
+    } catch {
+      // Nothing to take away.
+    }
+  }
+
   /**
    * Gives the raid in flight a new id, for the page taking it up after a
    * reload: every ending, the heartbeat and every resume write are held to the
@@ -2631,7 +2660,7 @@ export class SaveManager {
 
   /**
    * Gives one of the player's Pokémon at base a thing to hold, out of storage,
-   * from THE CHEST (`scenes/ChestPokemonScene.ts`): whatever it held before goes
+   * on TEAM (`scenes/TeamScene.ts`): whatever it held before goes
    * back into storage in the same write. Loads first, as `useAtHome` does, and
    * refuses a Pokémon out on a raid in another window or the last of a thing
    * packed for one.
@@ -3263,7 +3292,7 @@ export class SaveManager {
   }
 
   /**
-   * The next raid's team, chosen outside the hall: YOUR TEAM on P
+   * The next raid's team, chosen outside the hall: TEAM on P
    * (`scenes/TeamScene.ts`). It writes the same `lastBench` the hall's bench
    * opens on, so the bench holds who was chosen in the yard.
    */

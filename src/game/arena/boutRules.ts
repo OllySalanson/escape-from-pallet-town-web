@@ -1,5 +1,6 @@
 import { Bag } from '../items';
 import { Move, Pokemon, type MoveBase } from '../pokemon';
+import { typicalPower } from '../pokemon/movePower';
 
 /**
  * THE BATTLE ARENA's rules: a bout for sport, fair by construction (the
@@ -62,7 +63,7 @@ export function movesOnTheWayTo(
     return [];
   }
   const types = [pokemon.base.primaryType, pokemon.base.secondaryType];
-  const hits = (move: MoveBase): number => move.power * (types.includes(move.type) ? 1.5 : 1);
+  const hits = (move: MoveBase): number => typicalPower(move) * (types.includes(move.type) ? 1.5 : 1);
   const kit = new Pokemon(pokemon.base, toLevel).moves.map((move) => move.base);
   const newest = [...kit].reverse().filter((move) => !known.includes(move) && keeps(move));
   const ranked = [

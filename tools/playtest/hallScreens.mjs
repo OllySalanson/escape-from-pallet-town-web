@@ -1,6 +1,6 @@
 // What the three screens the player gets ready on - TEAM, BAG and RESCUE - are
 // stood at with: a save, a window or a phone, and the kit room of THE RAID
-// ARENA's hall. `rescue.mjs` and `bag.mjs` each open one of them from here.
+// ARENA's hall. `rescue.mjs`, `bag.mjs` and `team.mjs` each open one of them from here.
 import { GAME, MISSION_LADDER, SAVE_KEY, sceneIs } from './deploy.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
@@ -8,7 +8,7 @@ export const FRAME_MS = 1000 / 60;
 /** The least a thing to press may be across under a finger, in CSS pixels. */
 export const FINGERTIP = 44;
 
-const mon = (id, speciesId, level, hp = 9999) => ({ id, pokemon: { speciesId, level, currentHp: hp, xp: 0, moves: [], pendingMoves: [], primaryStatus: null, heldItemId: null } });
+export const mon = (id, speciesId, level, hp = 9999, heldItemId = null) => ({ id, pokemon: { speciesId, level, currentHp: hp, xp: 0, moves: [], pendingMoves: [], primaryStatus: null, heldItemId } });
 /** A partner alone; two friends who have not evolved; six with one that is too big; six with THE SECOND LOCKER built. */
 export const SAVES = {
   lone: { raids: 2, missions: 2, team: [] },
@@ -21,9 +21,10 @@ export const SAVES = {
  * A new page with a new game in it, the save of `stage` put in, stood in the
  * kit room with nothing left to be said - and the hands to play it with. The
  * loop is paused: everything moves by `frames`. `at` is the tile to stand on,
- * RESCUE's station unless it says otherwise.
+ * RESCUE's station unless it says otherwise, and `home` is who is kept besides
+ * the team.
  */
-export async function standInTheHall(browser, { url, out, stage, size, faults, items = {}, name: called = stage, at = { x: 45, y: 66 }, save = {} }) {
+export async function standInTheHall(browser, { url, out, stage, size, faults, items = {}, name: called = stage, at = { x: 45, y: 66 }, save = {}, home = [] }) {
   const phone = DEVICES[size] ? { ...DEVICES[size], deviceScaleFactor: 2 } : null;
   const [width, height] = phone ? [phone.width, phone.height] : size.split('x').map(Number);
   const name = `${called}-${size}`;
@@ -108,7 +109,7 @@ export async function standInTheHall(browser, { url, out, stage, size, faults, i
     Object.assign(save.stash.items, { potion: 5, 'poke-ball': 6, antidote: 2, 'oran-berry': 2, ...${JSON.stringify(items)} });
     Object.assign(p, ${JSON.stringify(save)});
     const partner = save.stash.pokemon[0];
-    for (const each of team) { save.stash.pokemon.push(each); save.stash.boxes?.[0]?.pokemonIds.push(each.id); }
+    for (const each of [...team, ...${JSON.stringify(home)}]) { save.stash.pokemon.push(each); save.stash.boxes?.[0]?.pokemonIds.push(each.id); }
     p.lastBench = [partner.id, ...team.map((each) => each.id)];
     p.benchKnown = p.lastBench;
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
@@ -126,5 +127,26 @@ export async function standInTheHall(browser, { url, out, stage, size, faults, i
     }
     await frames(1);
   };
-  return { page, phone, name, frames, wait, base, shot, until, key, check, press, toTheStation };
+  const real = (ms) => page.evaluate(`new Promise((done) => setTimeout(done, ${ms}))`);
+  /** Opens something by its key - on a phone by a finger on the pad's own, because a driver's key takes a phone out of touch play. */
+  const openBy = async (code) => {
+    if (!phone) {
+      await key(code);
+      return;
+    }
+    const at = () => page.evaluate(`(() => { const el = [...document.querySelectorAll('.touch-pad [data-key="${code}"]')].find((each) => each.offsetParent !== null); const r = el?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()`);
+    // The pad lays itself out again as a screen gives the phone back: pressed once it has come to rest.
+    let chip = null;
+    for (let still = 0, guard = 0; still < 3 && guard < 40; guard += 1) {
+      const now = await at();
+      still = now && String(now) === String(chip) ? still + 1 : 0;
+      chip = now;
+      await real(80);
+      await frames(1);
+    }
+    if (!chip) throw new Error(`no ${code} on the pad`);
+    await press(...chip);
+    await frames(3);
+  };
+  return { page, phone, name, frames, wait, real, base, shot, until, key, check, press, openBy, toTheStation };
 }

@@ -41,6 +41,7 @@ import { cacheSurprise } from '../world/cacheSurprise';
 import type { WorldPoi } from '../world/pois';
 import { SpentPresses } from '../world/spentPresses';
 import { getWorldMap } from '../worldMap';
+import type { BagFinds } from './BagScene';
 import { WorldScene } from './WorldScene';
 
 /** The parts of the scene these tests drive, which are private to it. */
@@ -217,6 +218,43 @@ describe('searching a cache in a raid', () => {
     expect(bag.count(first.itemId)).toBe(first.quantity);
     expect(scene.runSession.cachesSearched?.[cache.id]?.taken).toEqual(Array.from({ length: first.quantity }, (_piece, index) => index));
     expect(played).toContain('lootPickup');
+  });
+
+  it('is handed to the pack opened over it, which takes a row as its number does and is told when there is no more', () => {
+    const { scene, bag, cache } = searchingWithTheHunterNear();
+    const pieces = searchPieces(cache.reward);
+    scene.tryActivatePoiAt(cache.position);
+    const launch = vi.fn();
+    const hide = vi.fn();
+    Object.assign(scene as object, { scene: { pause: vi.fn(), launch }, searchPanel: { hide, render: vi.fn() } });
+    Object.assign(scene.runSession as object, { secureSlot: {} });
+    const opened = (): BagFinds => {
+      (scene as unknown as { openBag(): void }).openBag();
+      return (launch.mock.calls.at(-1)![1] as { finds: BagFinds }).finds;
+    };
+    // Nothing has come to light yet, so there is nothing to say.
+    expect(opened().left()).toEqual([]);
+
+    frames(scene, searchDurationMs(pieces));
+    hide.mockClear();
+    const finds = opened();
+    // Its own list is not left standing under a phone's pack.
+    expect(hide).toHaveBeenCalled();
+    expect(finds.title).toBe(cache.label);
+    expect(finds.left().map(({ itemId, quantity }) => ({ itemId, quantity }))).toEqual(cache.reward);
+
+    // No room: nothing changes, and the pack is what says so.
+    Object.assign(scene as object, { collectRunItem: () => false, makeRoomWithMoney: () => null, makeRoomForAnErrand: () => null });
+    expect(finds.take(0)).toBe('refused');
+    expect(scene.search?.said).toBeNull();
+    delete (scene as unknown as { collectRunItem?: unknown }).collectRunItem;
+
+    cache.reward.forEach((each, index) => {
+      const last = index === cache.reward.length - 1;
+      expect(finds.take(finds.left()[0].row)).toBe(last ? 'over' : 'taken');
+      expect(bag.count(each.itemId)).toBe(each.quantity);
+    });
+    expect(finds.left()).toEqual([]);
   });
 
   it('takes everything with the interact key, including what has not come to light yet, and is then spent', () => {

@@ -65,7 +65,7 @@ export function fitSidePanel(root: HTMLElement): SidePanelLayout {
   root.dataset.layout = layout;
   root.style.width = '';
   // A column too short for what the screen holds is a sheet as well: at 1024x600
-  // YOUR TEAM's card ran out of its frame and its portrait was drawn over the
+  // TEAM's card ran out of its frame and its portrait was drawn over the
   // hint line (scenario loop, 22 Nov 2026). The sheet is laid out for short.
   if (layout === 'side' && spillsOutOfItsFrame(root)) {
     root.dataset.layout = 'sheet';

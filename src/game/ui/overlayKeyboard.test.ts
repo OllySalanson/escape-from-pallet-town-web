@@ -423,7 +423,7 @@ describe('an open overlay owns the keyboard', () => {
   });
 
   it('hands it Tab out of a text field, so the highlight stays in the panel', () => {
-    // The navigation audit (25 Nov 2026): Tab from YOUR TEAM's FIND box walked
+    // The navigation audit (25 Nov 2026): Tab from TEAM's FIND box walked
     // the focus out of the panel into the page, and the highlight was gone.
     const overlay = openOverlay();
 
