@@ -20,7 +20,7 @@ Every picture here but the title's is drawn by the film itself, with no browser:
 
 ```
 npx vite-node tools/film/frames.mts -- robbery --loop=15 --zoom=2
-npx vite-node tools/film/frames.mts -- robbery --size=360x464 --at=2300,4300,6700,9000,11200,12250
+npx vite-node tools/film/frames.mts -- robbery --size=360x464 --at=1700,2700,3300,3850,4600,6860,8160,9860,12410 --columns=3
 ```
 
 and `node tools/film/play.mjs <address> out/film --film=robbery --at=6700` takes the same moments out of the running game.
