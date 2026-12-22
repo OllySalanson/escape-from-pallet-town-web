@@ -102,6 +102,15 @@ try {
     let pictures = 0;
     const costs = [];
     const sounds = [];
+    /** Every roll from here the one given. Phaser names a text's texture by chance too, so a name it has already given is given a number, or the text is a picture gone. */
+    const holdRolls = (roll) =>
+      page.evaluate(`(() => {
+        const { textures } = ${GAME};
+        const add = textures.addCanvas.bind(textures);
+        let named = 0;
+        textures.addCanvas = (key, ...rest) => add(textures.exists(key) ? key + '-' + (named += 1) : key, ...rest);
+        Math.random = () => ${roll};
+      })()`);
     const game = {
       page, wait, until, press, click, sleep, GAME,
       world: (expression) => page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world'); return ${expression}; })()`),
@@ -127,23 +136,17 @@ try {
           pictures += 1;
         }
       },
+      holdRolls,
       /**
        * A wild fight up to its first command, every roll from there the one given
-       * (0.5: hits, no critical). Phaser names a text's texture by chance too, so
-       * a name it has already given is given a number, or the text is a picture gone.
+       * (0.5: hits, no critical).
        */
       fight: async (wild, roll = 0.5) => {
         await page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world'); w.transitionToBattle({ wild: { shiny: false, ...${JSON.stringify(wild)} }, teachingBattle: false }); })()`);
         await until(sceneIs('battle'), 'the fight');
         for (let guard = 0; guard < 60 && (await page.evaluate(`${GAME}.scene.getScene('battle').mode`)) !== 'main'; guard += 1) await press('Space', 400);
         await wait(1000);
-        await page.evaluate(`(() => {
-          const { textures } = ${GAME};
-          const add = textures.addCanvas.bind(textures);
-          let named = 0;
-          textures.addCanvas = (key, ...rest) => add(textures.exists(key) ? key + '-' + (named += 1) : key, ...rest);
-          Math.random = () => ${roll};
-        })()`);
+        await holdRolls(roll);
       },
       set: option('set'),
     };

@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { MOVE_ART, moveArtSheet, paintMoveArt } from './moveArt';
-import { MOVE_AFTER_MS, moveBits, type MoveLook, type Spot } from './moveMotion';
+import { MOVE_AFTER_MS, moveBits, type MoveBit, type MoveLook, type Spot } from './moveMotion';
 
 const MOVE_ART_TEXTURE = 'move-art';
 /** Over the Pokemon and under every plate, as FireRed draws an attack. */
@@ -15,6 +15,7 @@ const MOVE_DEPTH = 2.5;
 export class MovePictures {
   private readonly images: Phaser.GameObjects.Image[] = [];
   private playing: Phaser.Tweens.Tween | undefined;
+  private readonly others = new Map<string, { readonly playing: Phaser.Tweens.Tween; readonly images: Phaser.GameObjects.Image[] }>();
 
   private readonly scene: Phaser.Scene;
 
@@ -39,15 +40,48 @@ export class MovePictures {
     });
   }
 
+  /**
+   * Pictures beside any attack's, with images of their own: what is wrong with
+   * a Pokemon (`ailments.ts`), over a second or so. Only the newest on a spot
+   * is drawn: a line read on through it takes the last one's away.
+   */
+  also(spot: string, bitsAt: (ms: number) => readonly MoveBit[], lasts: number, from: Spot, scale: number): void {
+    this.still(spot);
+    if (!this.painted()) {
+      return;
+    }
+    const images: Phaser.GameObjects.Image[] = [];
+    const playing = this.scene.tweens.addCounter({
+      from: 0,
+      to: lasts,
+      duration: lasts,
+      onUpdate: (tween: Phaser.Tweens.Tween) => this.place(images, bitsAt(tween.getValue() ?? lasts), from, scale),
+      onComplete: () => this.still(spot),
+    });
+    this.others.set(spot, { playing, images });
+  }
+
+  /** Takes a spot's own pictures away: whoever they were on has gone, or something newer is said of them. */
+  still(spot: string): void {
+    const other = this.others.get(spot);
+    this.others.delete(spot);
+    other?.playing.remove();
+    other?.images.forEach((image) => image.destroy());
+  }
+
   clear(): void {
     this.playing?.remove();
     this.playing = undefined;
     this.images.forEach((image) => image.setVisible(false));
   }
 
-  private draw(bits: ReturnType<typeof moveBits>, from: Spot, scale: number): void {
+  private draw(bits: readonly MoveBit[], from: Spot, scale: number): void {
+    this.place(this.images, bits, from, scale);
+  }
+
+  private place(images: Phaser.GameObjects.Image[], bits: readonly MoveBit[], from: Spot, scale: number): void {
     bits.forEach((bit, index) => {
-      const image = (this.images[index] ??= this.scene.add.image(0, 0, MOVE_ART_TEXTURE).setDepth(MOVE_DEPTH).setScale(scale));
+      const image = (images[index] ??= this.scene.add.image(0, 0, MOVE_ART_TEXTURE).setDepth(MOVE_DEPTH).setScale(scale));
       image
         .setFrame(`${bit.art}-${bit.frame}`)
         .setScale(scale)
@@ -55,8 +89,8 @@ export class MovePictures {
         .setPosition(Math.round(from.x + bit.x * scale), Math.round(from.y + bit.y * scale))
         .setVisible(true);
     });
-    for (let index = bits.length; index < this.images.length; index += 1) {
-      this.images[index].setVisible(false);
+    for (let index = bits.length; index < images.length; index += 1) {
+      images[index].setVisible(false);
     }
   }
 

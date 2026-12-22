@@ -23,7 +23,8 @@ const INK: Readonly<Record<string, string>> = {
 
 export type MoveArtName =
   | 'flame' | 'blaze' | 'ember' | 'bubble' | 'bubbleSmall' | 'bubbleBig' | 'pop' | 'drop' | 'leaf' | 'leafFlat' | 'vine'
-  | 'claws' | 'star' | 'chip' | 'needle' | 'venom' | 'gust' | 'grain' | 'thread' | 'bolt' | 'fork' | 'voice' | 'seed' | 'sprout' | 'glow';
+  | 'claws' | 'star' | 'chip' | 'needle' | 'venom' | 'gust' | 'grain' | 'thread' | 'bolt' | 'fork' | 'voice' | 'seed' | 'sprout' | 'glow'
+  | 'venomSmall' | 'venomBig' | 'spark' | 'zedSmall' | 'zed' | 'zedBig' | 'frostSmall' | 'frost' | 'bird' | 'mendSmall' | 'mend' | 'mendBig';
 
 /** Each picture's frames, rows of letters; a dot is nothing. */
 export const MOVE_ART: Readonly<Record<MoveArtName, readonly (readonly string[])[]>> = {
@@ -63,6 +64,23 @@ export const MOVE_ART: Readonly<Record<MoveArtName, readonly (readonly string[])
   seed: [['.UUU..', 'UttuU.', 'UtttuU', 'UttuuU', '.UuuU.', '..UU..']],
   sprout: [['.GG...GG.', 'GgLG.GLgG', 'GggG.GggG', '.GgG.GgG.', '..GgGgG..', '...GgG...', '....G....', '....G....']],
   glow: [['.ggg.', 'gLLLg', 'gLwLg', 'gLLLg', '.ggg.'], ['.g.', 'gLg', '.g.']],
+  // What is wrong with a Pokemon (`feel/ailments.ts`).
+  venomSmall: [['.PP.', 'PwpP', 'PppP', '.PP.']],
+  venomBig: [['..PPP..', '.PpppP.', 'PpwwppP', 'PpwpppP', 'PpppppP', '.PpppP.', '..PPP..']],
+  spark: [
+    ['....kk', '...kyk', '..kwk.', '.kwyk.', 'kywwyk', '.kwyk.', '.kyk..', 'kyk...', 'kk....'],
+    ['kk....', 'kyk...', '.kwk..', '.kywk.', 'kywwyk', '.kywk.', '..kyk.', '...kyk', '....kk'],
+  ],
+  zedSmall: [zed(4, 1)],
+  zed: [zed(6, 1)],
+  zedBig: [zed(8, 2)],
+  frostSmall: [['.d.', 'dwd', '.d.']],
+  frost: [['....b....', '.b..l..b.', '..blwlb..', '..lwdwl..', 'blwdwdwlb', '..lwdwl..', '..blwlb..', '.b..l..b.', '....b....']],
+  // Health coming back (`feel/healGlow.ts`).
+  mendSmall: [['.G.', 'GwG', '.G.']],
+  mend: [['...G...', '..GLG..', '.GLwLG.', 'GLwwwLG', '.GLwLG.', '..GLG..', '...G...']],
+  mendBig: [['.....G.....', '.....G.....', '....GLG....', '....GLG....', '..GGLwLGG..', 'GGLLwwwLLGG', '..GGLwLGG..', '....GLG....', '....GLG....', '.....G.....', '.....G.....']],
+  bird: [['...kkk...', '..kyyyk..', '.kySyyyk.', 'ooyyyyyk.', '.kyyyywyk', '..kyyyyk.', '...kkkk..']],
 };
 
 /** Three marks raked down and to the left, drawn as far as `drawn` of the way, or eaten from the top by `gone`. */
@@ -82,6 +100,18 @@ function claws(drawn: number, gone = 0): string[] {
     }
   }
   return rows.map((row) => row.join(''));
+}
+
+/** A Z of this size, white with a dark edge all the way round so it reads over anything. */
+function zed(size: number, thick: number): string[] {
+  const inked = (x: number, y: number): boolean =>
+    x >= 0 && y >= 0 && x < size && y < size && (y < thick || y >= size - thick || Math.abs(x + y - (size - 1)) < thick);
+  return Array.from({ length: size + 2 }, (_row, y) =>
+    Array.from({ length: size + 2 }, (_cell, x) => {
+      const near = [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => inked(x - 1 + dx, y - 1 + dy)));
+      return inked(x - 1, y - 1) ? 'w' : near ? 'S' : '.';
+    }).join(''),
+  );
 }
 
 /** A blow's own star: eight points, white at its heart. Hollow is the same star going. */

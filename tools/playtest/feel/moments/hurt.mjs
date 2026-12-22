@@ -3,8 +3,8 @@ export default async ({ deploy, fight, battle, film }) => {
   await deploy({ raids: 3, missions: 2, level: 14, starter: 'Charmander' });
   await fight({ speciesId: 'squirtle', level: 12 }, 0.5);
   await battle(`(() => {
-    const { moves } = b.state.enemy.pokemon;
-    moves.splice(0, moves.length, ...moves.filter((move) => /BUBBLE/i.test(move.base.name)));
+    const { enemy } = b.state;
+    b.state = { ...b.state, enemy: { ...enemy, moves: enemy.moves.filter((move) => /BUBBLE/i.test(move.base.name)) } };
   })()`);
   await film(2900, { 120: 'Space', 420: 'Space', 1500: 'Space', 2100: 'Space' });
 };
