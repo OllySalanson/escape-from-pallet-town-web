@@ -3,7 +3,7 @@ import { GAME_FONT } from '../ui/gameFont';
 import { WINDOW_BORDER, WINDOW_PAPER, WINDOW_INK, drawPixelWindow } from '../ui/pixelWindow';
 import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { BIG_SPEECH, speaksBig } from '../ui/speechBox';
-import { CANOPY_BAND } from '../world/depths';
+import { SPEECH_DEPTH } from '../world/depths';
 
 /**
  * A quick phrase over whoever said it (`harbour/harbourPhrases.ts`): the name
@@ -23,9 +23,6 @@ const BIG_ROW = 0.8;
 
 /** How far the tail hangs below the window. */
 export const SPEECH_TAIL = 2;
-
-/** The emotes' depth (`partnerFigure.ts`): over every figure, a crown and a name plate. */
-const SPEECH_DEPTH = CANOPY_BAND + 0.15;
 
 export interface BubbleBox {
   readonly x: number;

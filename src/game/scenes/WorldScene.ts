@@ -456,6 +456,7 @@ import {
   RAID_CLOUD_DEPTH,
   FIGURES_OVER_THE_CLOUD,
   atRow,
+  overTheTrees,
 } from '../world/depths';
 import { hiddenInArea, placedAreaAt, type PlacedArea } from '../world/mapAreas';
 import { friendRoom } from '../raidRoom/friendRoom';
@@ -5238,7 +5239,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const row = Math.max(rideOn.at.y, point.position.y);
       const ride = new ExitVehicleSprite(this, rideOn, {
         open: isOpen,
-        depth: { waiting: atRow(MARKER_BAND, row), open: atRow(CANOPY_BAND, row) },
+        depth: { waiting: atRow(MARKER_BAND, row), open: overTheTrees(row) },
         coming: (this.runSession.ridesComing ?? []).includes(rideKey(point)),
       });
       const barrier = this.exitBarrier(point, isOpen);
@@ -5947,7 +5948,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** The "!" over somebody's head, up until whoever raised it takes it down. */
   private raiseMarkOver(tile: GridPosition): Phaser.GameObjects.Graphics {
-    const mark = this.add.graphics().setDepth(atRow(CANOPY_BAND, tile.y) + 0.1);
+    const mark = this.add.graphics().setDepth(overTheTrees(tile.y, 0.1));
     this.paintSpottedMark(mark);
     this.placeSpottedMark(mark, tile.x, tile.y, Number.POSITIVE_INFINITY);
     return mark;
@@ -6088,7 +6089,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // The rim is what reads from across a screen: five-pixel crosses in pale
       // yellow, and then white ones, could not be found on the vale's grass in
       // a picture by somebody who knew where to look.
-      const twinkle = this.add.graphics().setDepth(atRow(CANOPY_BAND, tile.y));
+      const twinkle = this.add.graphics().setDepth(overTheTrees(tile.y));
       drawShimmerGlint(twinkle, SHIMMER_GLINT_LEAST);
       twinkle.setPosition(x + glint.dx, y + glint.dy).setAlpha(SHIMMER_GLINT_DIM);
       // It grows as it lights, a whole pixel at a time: scaled, its bars were
@@ -6183,7 +6184,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // A four-pointed star: two crossed bars and a bright centre, drawn rather
     // than loaded, because it is four rectangles and an asset for it would be
     // an asset to keep in provenance for no gain.
-    const gleam = this.add.graphics().setDepth(atRow(CANOPY_BAND, loot.position.y));
+    const gleam = this.add.graphics().setDepth(overTheTrees(loot.position.y));
     drawPrizeGleam(gleam, PRIZE_GLEAM_REACH);
     gleam.setPosition(x, y - TILE_SIZE / 2 - 2);
     // It draws in as its light fades, a whole pixel at a time: scaled, its
@@ -6459,7 +6460,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!this.add?.graphics) {
       return;
     }
-    const mark = this.add.graphics().setDepth(atRow(CANOPY_BAND, encounter.position.y) + 0.1);
+    const mark = this.add.graphics().setDepth(overTheTrees(encounter.position.y, 0.1));
     this.paintBagMark(mark);
     this.placeSpottedMark(mark, encounter.position.x, encounter.position.y, Number.POSITIVE_INFINITY);
     this.tweens?.add?.({
@@ -7832,7 +7833,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.placeSpottedMark(this.firstCatchMark, at.x, at.y, FIRST_CATCH_MARK_SETTLED_MS, this.pokemonSoles.get(held.id));
     this.firstCatchMark
       .setY(this.firstCatchMark.y - bob)
-      .setDepth(atRow(CANOPY_BAND, at.y) + 0.1)
+      .setDepth(overTheTrees(at.y, 0.1))
       .setVisible(true);
   }
 
@@ -13251,7 +13252,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     let mark = marks.get(actorId);
     if (!mark) {
-      mark = this.add.graphics().setDepth(atRow(CANOPY_BAND, actor.y) + 0.1);
+      mark = this.add.graphics().setDepth(overTheTrees(actor.y, 0.1));
       this.mapObjects.push(mark);
       this.paintSpottedMark(mark);
       marks.set(actorId, mark);
@@ -14806,7 +14807,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (this.pingMarks.has(id)) {
         continue;
       }
-      const mark = this.add.graphics().setDepth(atRow(CANOPY_BAND, tile.y));
+      const mark = this.add.graphics().setDepth(overTheTrees(tile.y));
       mark.lineStyle(2, PING_COLOUR, 1).strokeCircle(0, 0, TILE_SIZE / 2 + 2);
       mark.fillStyle(PING_COLOUR, 1).fillRect(-1, -TILE_SIZE, 2, TILE_SIZE / 2);
       mark.setPosition(tile.x * TILE_SIZE + TILE_SIZE / 2, tile.y * TILE_SIZE + TILE_SIZE / 2);
@@ -18860,7 +18861,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           marked.mark.destroy();
           this.packMarks.delete(id);
         } else {
-          marked.mark.setDepth(atRow(CANOPY_BAND, at.y) + 0.1);
+          marked.mark.setDepth(overTheTrees(at.y, 0.1));
           this.placeSpottedMark(marked.mark, at.x, at.y, elapsed);
         }
       }
@@ -18915,7 +18916,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.mapObjects.push(mark);
       this.packSearchMarks.set(hunter.id, mark);
     }
-    mark.setVisible(true).setDepth(atRow(CANOPY_BAND, at.y) + 0.1);
+    mark.setVisible(true).setDepth(overTheTrees(at.y, 0.1));
     const sinceGotAway = this.gotAwayAtMs === null ? Number.POSITIVE_INFINITY : this.time.now - this.gotAwayAtMs;
     this.placeSpottedMark(mark, at.x, at.y, sinceGotAway);
     if (sinceGotAway < GETAWAY_SEEN_MS && hunter.mode === 'stunned') {

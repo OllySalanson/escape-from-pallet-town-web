@@ -11,8 +11,11 @@
  *
  * Each band carries a `tileY / 1000` offset, so within a band the southern
  * object is drawn in front - the same y-sort every figure on the map already
- * uses. Maps are tens of tiles tall, not hundreds, so an offset never reaches
- * the next band; `depths.test.ts` pins that.
+ * uses. On a map tens of tiles tall an offset never reaches the next band
+ * (`depths.test.ts` pins that). The vale is hundreds, and there it does: two
+ * things in bands with rows are never far enough apart on one screen for it to
+ * show, but anything with rows does pass what has one depth for the whole map.
+ * What is over the trees goes through `overTheTrees` for that.
  */
 
 /** Tall grass and the detail layer: still terrain, but over the ground. */
@@ -70,6 +73,22 @@ export const atRow = (band: number, tileY: number): number => band + tileY / 100
  * is above even this, so a covered player is still findable.
  */
 export const CANOPY_BAND = 2.5;
+
+/**
+ * What is said in a bubble (`base/speechBubble.ts`), and felt in one over a
+ * partner's head: over every light and mark on the map, so no word is ever
+ * dotted by one.
+ */
+export const SPEECH_DEPTH = CANOPY_BAND + 0.15;
+
+/**
+ * A light or a mark that shows over the trees, by the row it is on: a prize's
+ * gleam, the glints on the shining patch, a ride whose way out is open; and
+ * `over` them, the "!" and the "?" over a head. Always under the words: past
+ * the vale's 150th row a gleam was over them, and PLUTO said "After+YOU!"
+ * (22 Dec 2026).
+ */
+export const overTheTrees = (tileY: number, over = 0): number => Math.min(atRow(CANOPY_BAND, tileY) + over, SPEECH_DEPTH - 0.002 + over / 100);
 
 /**
  * The lid over an interior (`interiors.ts`): above even the canopy, because a
