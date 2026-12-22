@@ -365,12 +365,15 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
         zonesOf(renderedTexts).push(zone);
         return zone;
       }),
-      // The ball a throw puts on the field.
+      // The ball a throw puts on the field, and what an attack is drawn with.
       image: vi.fn(() => ({
         ...spriteStub(),
         setDepth: vi.fn().mockReturnThis(),
         setAngle: vi.fn().mockReturnThis(),
         setVisible: vi.fn().mockReturnThis(),
+        // An attack's little pictures (`feel/MovePictures.ts`).
+        setFrame: vi.fn().mockReturnThis(),
+        setFlip: vi.fn().mockReturnThis(),
         destroy: vi.fn(),
       })),
       graphics: vi.fn(() => ({
@@ -3406,6 +3409,8 @@ function createFakeClock() {
     start?: Record<string, number>;
     elapsed: number;
     live: boolean;
+    /** Stopped where it is, and never heard from again. */
+    remove(): void;
   }
   let tweens: FakeTween[] = [];
   let timers: { at: number; callback: () => void }[] = [];
@@ -3421,6 +3426,9 @@ function createFakeClock() {
       onComplete: config.onComplete as (() => void) | undefined,
       elapsed: 0,
       live: true,
+      remove: () => {
+        tween.live = false;
+      },
     };
     tweens.push(tween);
     return tween;
@@ -3482,6 +3490,9 @@ function createFakeClock() {
           counter: { from: config.from, to: config.to, value: config.from },
           elapsed: 0,
           live: true,
+          remove: () => {
+            tween.live = false;
+          },
         };
         tweens.push(tween);
         return tween;
@@ -5416,7 +5427,7 @@ describe("a double battle asks each of the player's two what it will do", () => 
  */
 describe("where a Pokémon's picture comes to rest after every motion (the captain's Wartortle, 1 Dec 2026)", () => {
   const species = (name: string) => getSpeciesById(name)!;
-  type Standing = ReturnType<typeof standingSprite> & { setDepth(): Standing; setY(y: number): Standing };
+  type Standing = ReturnType<typeof standingSprite> & { setDepth(): Standing; setY(y: number): Standing; setFrame(): Standing; setFlip(): Standing; setVisible(): Standing };
   const seatOf = (side: 'player' | 'enemy', slot: number, unitCount: number, dexId: number) => {
     const spot = combatantSpot(side, slot, unitCount);
     return { x: spot.x, y: seatedSpriteY(spot, side, dexId), alpha: 1, tinted: false };
@@ -5428,6 +5439,8 @@ describe("where a Pokémon's picture comes to rest after every motion (the capta
     sprite.y = y;
     sprite.setDepth = () => sprite;
     sprite.setY = (to: number) => ((sprite.y = to), sprite);
+    // What the attack it lunges with is drawn by (`feel/MovePictures.ts`).
+    sprite.setFrame = sprite.setFlip = sprite.setVisible = () => sprite;
     return sprite;
   };
 

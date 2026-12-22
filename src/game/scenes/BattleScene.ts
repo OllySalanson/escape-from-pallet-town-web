@@ -77,6 +77,8 @@ import { BIG_HIT_BLOW, BLOWS, KNOCK_MS, KNOCK_WHITE_MS, SHOVED, blowOn, hurtRed,
 import { HitBurst } from '../feel/HitBurst';
 import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_MS, HitStop, blowSize } from '../feel/hitStop';
 import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, darkRoundThePool, lastWobbleLineMs, wobblePose } from '../feel/lastWobble';
+import { MovePictures } from '../feel/MovePictures';
+import { moveLook } from '../feel/moveMotion';
 import { RainOverlay } from '../ui/rainOverlay';
 import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, washedBackdrop, widenedBackdrop } from './battleBackdrop';
 import { ICON_SIZE, iconTextureKey, itemIconName } from '../ui/icons';
@@ -978,6 +980,9 @@ export class BattleScene extends Phaser.Scene {
   private hurtRedAtMs: number | undefined;
   /** The picture held still as a big blow lands (`feel/hitStop.ts`). */
   private hitStop = new HitStop();
+  /** What an attack looks like on its way over (`feel/moveMotion.ts`), and the move a spread's lines are about. */
+  private movePictures: MovePictures | undefined;
+  private spreadMove: string | undefined;
   /** Failed wild escapes so far in this battle; each one improves the next roll. */
   private wildEscapeAttempts = 0;
   /** The HP each plate's bar is currently showing, which the tweens walk. */
@@ -1202,6 +1207,8 @@ export class BattleScene extends Phaser.Scene {
     // replay the last fight's leftover lines over the opening of this one.
     this.isPresentingCombatEvents = false;
     this.pendingCombatMessages = [];
+    // Its images went with the last fight's scene.
+    this.movePictures = undefined;
     this.moveOffer = null;
     // Its star and its red went with the last fight's scene.
     this.hitBurst = undefined;
@@ -6214,6 +6221,7 @@ export class BattleScene extends Phaser.Scene {
     // has no target to lunge at yet: each target's own `spread-damage` carries
     // the lunge, so the naming line is left to be read.
     if (event.type === 'used-move' && event.spread) {
+      this.spreadMove = event.move;
       return;
     }
 
@@ -6242,6 +6250,9 @@ export class BattleScene extends Phaser.Scene {
           : 'small';
       const big = size !== 'small';
       const blow = size !== 'small' && BIG_HIT_BLOW && targetRef ? blowOn(targetRef.side, BLOWS[size]) : null;
+      if (targetRef) {
+        this.showMove(event.type === 'used-move' ? event.move : this.spreadMove, attackerRef, targetRef, blow !== null);
+      }
       const away = targetRef ? this.blowHeading(attackerRef, targetRef) : { x: Math.sign(direction), y: 0 };
       // Out from its spot and back to it, not from wherever the sprite happens
       // to be: a lunge that began while the entrance slide or another lunge was
@@ -6411,6 +6422,28 @@ export class BattleScene extends Phaser.Scene {
       // tween the whole of the stop at once when it goes again.
       this.tweens.timeScale = held ? 0 : 1;
     }
+  }
+
+  /**
+   * The attack itself, crossing from one to the other in time for the blow. A
+   * move that missed names nobody it reached, and is only its lean, as FireRed's
+   * is; so is one a Pokemon used on itself.
+   */
+  private showMove(name: string | undefined, from: SlotRef, to: SlotRef, starred: boolean): void {
+    const attacker = this.displayed.get(plateKey(from.side, from.slot));
+    const move = attacker?.moves.find(({ base }) => base.name === name);
+    const look = move ? moveLook(move.base) : null;
+    const target = this.displayed.get(plateKey(to.side, to.slot));
+    if (!look || !attacker || !target || from.side === to.side || prefersReducedMotion()) {
+      return;
+    }
+    const middle = (ref: SlotRef, dexId: number) => {
+      const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
+      return { x: spot.x, y: seatedSpriteY(spot, ref.side, dexId), scale: spot.scale };
+    };
+    const at = middle(to, target.base.dexId);
+    this.movePictures ??= new MovePictures(this);
+    this.movePictures.play(look, LUNGE_LANDS_MS, middle(from, attacker.base.dexId), at, at.scale, starred);
   }
 
   private returnToWorld(): void {
