@@ -253,7 +253,7 @@ describe('the hall under the portal', () => {
       .find((tile) => isAtRim(tile))!;
     const looking: boolean[] = [];
     const hall: Record<string, unknown> = {
-      arena: { atTheRail: (look: boolean) => looking.push(look), aimAt: () => undefined },
+      arena: { atTheRail: (look: boolean) => looking.push(look), aimAt: () => undefined, share: { landings: [], turn: 0 } },
       kit: { flow: {} },
       telescope: null,
       targetTile: null,
