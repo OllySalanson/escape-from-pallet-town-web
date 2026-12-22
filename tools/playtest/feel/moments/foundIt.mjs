@@ -1,5 +1,7 @@
 // What the mission sent you for, walked onto where it lies: JOY's bag, in a first raid.
-export default async ({ deploy, world, press, wait, until, film, sceneIs }) => {
+export default async ({ page, deploy, world, press, wait, until, film, sceneIs }) => {
+  // One raid for both sides of the picture: the bag lies in the same place in each.
+  await page.send('Page.addScriptToEvaluateOnNewDocument', { source: 'crypto.getRandomValues = (into) => into.fill(7);' });
   await deploy({ raids: 1, missions: 0, level: 9, starter: 'Charmander' });
   for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 250);
   await wait(300);

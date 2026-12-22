@@ -13430,7 +13430,8 @@ export class BaseScene extends Phaser.Scene {
       const { x, y } = this.worldOnScreen({ x: opened.x, y: opened.y, width: 0, height: 0 });
       return { x, y };
     };
-    this.arrival = { shown: new PartnerArrival(this, starter, texture, DIALOG_HEIGHT + DIALOG_MARGIN * 2, ground), place, greeting };
+    const box = speechBox(this.scale);
+    this.arrival = { shown: new PartnerArrival(this, starter, texture, box.height + box.margin * 2, ground), place, greeting };
     return true;
   }
 

@@ -99,7 +99,10 @@ export class MovePictures {
 
   private place(images: Phaser.GameObjects.Image[], bits: readonly MoveBit[], from: Spot, scale: number): void {
     bits.forEach((bit, index) => {
-      const image = (images[index] ??= this.scene.add.image(0, 0, MOVE_ART_TEXTURE).setDepth(this.depth).setScrollFactor(this.pinned ? 0 : 1).setScale(scale));
+      const image = (images[index] ??= this.scene.add.image(0, 0, MOVE_ART_TEXTURE).setDepth(this.depth).setScale(scale));
+      if (this.pinned) {
+        image.setScrollFactor(0);
+      }
       image
         .setFrame(`${bit.art}-${bit.frame}`)
         .setScale(scale)
