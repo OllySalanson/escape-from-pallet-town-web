@@ -19483,7 +19483,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       })
     ) {
       const mission = session.plan?.guidedMission;
-      const chase = liftChaseOf(mission ? missionTitle({ id: mission.errandId })?.number ?? 1 : 1, mission?.cache === LOST_HAUL_BAG_ID);
+      const chase = liftChaseOf(mission?.errandId, mission?.cache === LOST_HAUL_BAG_ID);
       session.liftChaseCome = this.sendHunterForPlayer(chase.inSight ? LIFT_CHASE_HEAD_START_MS : chase.setsOffMs, chase.inSight, chase);
       // On a new save's first raid this is its one staged chase.
       session.stagedChaseCome = session.stagedChaseCome === true || (session.plan?.stagedChase === true && session.liftChaseCome);

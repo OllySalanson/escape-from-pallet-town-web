@@ -4,25 +4,34 @@ import { liftChaseOf } from './liftChase';
 
 /**
  * The balance plan's first line (22 Dec 2026): in 310 raids that followed the
- * compass on missions 2 to 10, one hunter was fought. Lifting a mission's thing
- * is heard on every mission now, and each is its own chase.
+ * compass from the BOLTHOLE KEY on, one hunter was fought. Lifting a mission's
+ * thing is heard on every mission now, and each is its own chase.
  */
 describe('who hears a mission’s thing lifted, and where they come from', () => {
-  it('is the chase missions 1 and 2 have always had', () => {
-    expect(liftChaseOf(1)).toEqual({ from: 'behind', inSight: true, least: 4, most: 10, setsOffMs: 1_500 });
-    expect(liftChaseOf(2)).toEqual(liftChaseOf(1));
+  const missions = BANK_MISSIONS.map(({ errand }) => errand.id);
+  const lessons = ['medicine-bag', 'bolthole-key'];
+  const inFreePlay = missions.filter((id) => !lessons.includes(id));
+
+  it('is the chase the MEDICINE BAG and the BOLTHOLE KEY have always had', () => {
+    for (const id of lessons) {
+      expect(liftChaseOf(id), id).toEqual({ from: 'behind', inSight: true, least: 4, most: 10, setsOffMs: 1_500 });
+      expect(liftChaseOf(id, true), id).toEqual(liftChaseOf(id));
+    }
   });
 
-  it('is never the same chase on two of missions 3 to 10, nor the last one over again', () => {
-    const said = Array.from({ length: 8 }, (_, index) => JSON.stringify(liftChaseOf(index + 3)));
-    expect(new Set(said).size).toBe(said.length);
-    for (let number = 3; number < 30; number += 1) {
-      expect(liftChaseOf(number + 1), `missions ${number} and ${number + 1}`).not.toEqual(liftChaseOf(number));
+  it('has one of its own for every other mission', () => {
+    expect(inFreePlay.filter((id) => liftChaseOf(id) === liftChaseOf(undefined))).toEqual([]);
+  });
+
+  it('is never the last mission\'s chase over again', () => {
+    for (let next = 1; next < inFreePlay.length; next += 1) {
+      expect(liftChaseOf(inFreePlay[next]), `${inFreePlay[next - 1]} and ${inFreePlay[next]}`).not.toEqual(liftChaseOf(inFreePlay[next - 1]));
     }
   });
 
   it('comes from both sides, near and far, seen and only heard', () => {
-    const chases = Array.from({ length: 8 }, (_, index) => liftChaseOf(index + 3));
+    const chases = inFreePlay.map((id) => liftChaseOf(id));
+    expect(new Set(chases.map((chase) => JSON.stringify(chase))).size).toBeGreaterThanOrEqual(8);
     expect(new Set(chases.map((chase) => chase.from))).toEqual(new Set(['behind', 'beside']));
     expect(new Set(chases.map((chase) => chase.inSight))).toEqual(new Set([true, false]));
     expect(chases.some((chase) => chase.most <= 6)).toBe(true);
@@ -32,14 +41,10 @@ describe('who hears a mission’s thing lifted, and where they come from', () =>
   });
 
   it('starts as far off as it ever does for somebody going back for the bag they lost', () => {
-    for (let number = 3; number <= 10; number += 1) {
-      const back = liftChaseOf(number, true);
-      expect(back.setsOffMs).toBeGreaterThanOrEqual(liftChaseOf(number).setsOffMs);
-      expect(back.from).toBe('behind');
+    for (const id of inFreePlay) {
+      const back = liftChaseOf(id, true);
+      expect(back.setsOffMs, id).toBeGreaterThanOrEqual(liftChaseOf(id).setsOffMs);
+      expect(back.from, id).toBe('behind');
     }
-  });
-
-  it('has one for every mission the compass leads to', () => {
-    BANK_MISSIONS.forEach((_, index) => expect(liftChaseOf(index + 1).most).toBeGreaterThan(0));
   });
 });

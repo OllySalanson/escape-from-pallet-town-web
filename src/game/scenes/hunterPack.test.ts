@@ -338,7 +338,7 @@ describe('a mission\'s thing lifted', () => {
     expect(scene.runSession.liftHeard).toBe(true);
     setsOff(scene, 20_000);
     expect(hunter.mode).toBe('alerted');
-    expect(hunter.setsOffMs).toBe(liftChaseOf(5).setsOffMs);
+    expect(hunter.setsOffMs).toBe(liftChaseOf('tackle-box').setsOffMs);
   });
 
   it('counts a player\'s steps from the door when the thing was under a roof', () => {
