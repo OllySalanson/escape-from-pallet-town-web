@@ -69,6 +69,7 @@ import { WeatherId } from '../pokemon/battle/weather';
 import type { DojoRun } from '../arena/arenaRuns';
 import { whatBeatYou } from '../pokemon/battle/whatBeatYou';
 import { statusAbbreviation } from '../pokemon/battle/status';
+import { canvasDips, dipCanvas } from '../ui/canvasDip';
 import { DialogBox } from '../ui/DialogBox';
 import { flashScreen } from '../ui/screenFlash';
 import { RainOverlay } from '../ui/rainOverlay';
@@ -706,6 +707,8 @@ export class BattleScene extends Phaser.Scene {
    */
   private repeatsRead = new Set<string>();
   private selectedCommand = 0;
+  /** While the panel is a pixel down under a press (`dipPanel`). */
+  private panelDipped = false;
   /**
    * Where the cursor was left, for the length of one battle, as FireRed keeps
    * it: the main command last chosen, and each Pokemon's last move. Opening a
@@ -1308,6 +1311,7 @@ export class BattleScene extends Phaser.Scene {
     this.choosingSlot = 0;
     this.replacementSlot = 0;
     this.lastMainCommand = 0;
+    this.panelDipped = false;
     this.commandsBackAt = Number.NEGATIVE_INFINITY;
     this.ballsOpenedAt = Number.NEGATIVE_INFINITY;
     this.replacementOpenedAt = Number.NEGATIVE_INFINITY;
@@ -3167,6 +3171,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    this.dipPanel();
     if (this.mode === 'main') {
       this.lastMainCommand = this.selectedCommand;
       this.dispatchAction(this.mainActions()[this.selectedCommand]);
@@ -3234,6 +3239,22 @@ export class BattleScene extends Phaser.Scene {
           : { type: 'switch-pokemon', partyIndex: this.selectedCommand },
       );
     }
+  }
+
+  /**
+   * The panel goes a pixel down as a row of it is pressed and comes back
+   * (`ui/canvasDip.ts`). The whole panel, because the press has already put
+   * the next list or the turn's first line where the row was: what the player
+   * pressed is the panel, and it is the panel that gives.
+   */
+  private dipPanel(): void {
+    if (this.panelDipped || !canvasDips()) {
+      return;
+    }
+    this.panelDipped = true;
+    dipCanvas(this.time, [this.commandContainer, this.dialog], () => {
+      this.panelDipped = false;
+    });
   }
 
   private dispatchAction(action: BattleAction): void {

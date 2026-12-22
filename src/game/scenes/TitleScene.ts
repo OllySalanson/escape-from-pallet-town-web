@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { MUTE_KEY } from '../input/keyBindings';
 import { aimedThere } from '../input/pointerAim';
+import { canvasDips, dipCanvas } from '../ui/canvasDip';
 import { audioManager } from '../audio/AudioManager';
 import { DEFAULT_RAID_PROGRESS, SaveManager, type SaveSummary } from '../save/SaveManager';
 import { owesResetNotice } from '../save/betaReset';
@@ -196,6 +197,10 @@ export class TitleScene extends Phaser.Scene {
   private menu: TitleMenu = titleMenu({ kind: 'none' });
   private choice: TitleChoiceId = 'new';
   private redrawPending = false;
+  /** Each choice's plate and what is written on it, which a press puts down (`canvasDip.ts`), and how proud of its shadow it stands. */
+  private plates = new Map<TitleChoiceId, { readonly things: readonly { y: number }[]; readonly lift: number }>();
+  /** While the plate just pressed is still down: its menu is about to be drawn again. */
+  private platePressed = false;
 
   /** When this visit began: everything that moves is a function of the time since. */
   private bornAt = 0;
@@ -242,6 +247,7 @@ export class TitleScene extends Phaser.Scene {
     this.hasStarted = false;
     this.naming = null;
     this.keepingName = false;
+    this.platePressed = false;
     this.sitting += 1;
     this.redrawPending = false;
     this.built = [];
@@ -723,7 +729,7 @@ export class TitleScene extends Phaser.Scene {
       }
     }
     if (this.cursor) {
-      this.cursor.graphics.setPosition(this.still ? 0 : cursorNudge(since), 0);
+      this.cursor.graphics.setX(this.still ? 0 : cursorNudge(since));
     }
   }
 
@@ -770,6 +776,7 @@ export class TitleScene extends Phaser.Scene {
     const layout = layoutTitleMenu(this.menu, width, height - CHASE_LANE, titleBottom);
     const keep = <T extends Phaser.GameObjects.GameObject>(object: T): T => this.trackMenu(object);
     this.cursor = null;
+    this.plates.clear();
     const heading = this.menu.question ?? this.menu.notice;
     if (heading && layout.question) {
       // Set high in its band, so its edge stands three pixels clear of the
@@ -800,7 +807,9 @@ export class TitleScene extends Phaser.Scene {
       }
       const ink = choice.enabled ? WINDOW_INK : UI.inkSoft.css;
       const labelY = raised.y + (choice.detail ? DETAIL_LABEL_Y : Math.round(raised.height / 2));
-      this.trackMenu(
+      const plate: { y: number }[] = [bar, ...(selected && this.cursor ? [this.cursor.graphics] : [])];
+      this.plates.set(row.id, { things: plate, lift });
+      plate.push(this.trackMenu(
         this.add
           .text(raised.x + Math.round(raised.width / 2), labelY, choice.label, {
             align: 'center',
@@ -810,9 +819,9 @@ export class TitleScene extends Phaser.Scene {
           })
           .setOrigin(0.5)
           .setDepth(11),
-      );
+      ));
       if (choice.detail) {
-        this.trackMenu(
+        plate.push(this.trackMenu(
           this.add
             .text(raised.x + Math.round(raised.width / 2), raised.y + DETAIL_LINE_Y, choice.detail, {
               align: 'center',
@@ -822,7 +831,7 @@ export class TitleScene extends Phaser.Scene {
             })
             .setOrigin(0.5)
             .setDepth(11),
-        );
+        ));
       }
       if (choice.enabled) {
         const hit = this.add
@@ -839,6 +848,9 @@ export class TitleScene extends Phaser.Scene {
           }
         });
         hit.on(Phaser.Input.Events.POINTER_DOWN, () => {
+          if (this.platePressed) {
+            return;
+          }
           this.choice = row.id;
           this.chooseSelected();
         });
@@ -895,14 +907,37 @@ export class TitleScene extends Phaser.Scene {
    * under it.
    */
   private redraw(): void {
-    if (this.redrawPending) {
+    // A plate just pressed in is seen in before the next menu is drawn over it.
+    if (this.redrawPending || this.platePressed) {
       return;
     }
     this.redrawPending = true;
     this.time.delayedCall(0, () => {
       this.redrawPending = false;
-      this.rebuildMenu();
+      if (!this.platePressed) {
+        this.rebuildMenu();
+      }
     });
+  }
+
+  /**
+   * The plate pressed goes into the page, over its own shadow, and comes back:
+   * what was pressed has already been done, and a menu that asks something new
+   * is drawn as it comes up.
+   */
+  private pressPlate(): void {
+    const plate = this.plates.get(this.choice);
+    if (!plate || this.platePressed || !canvasDips()) {
+      return;
+    }
+    this.platePressed = true;
+    // To a pixel under where it would lie flat, from however proud it stood.
+    dipCanvas(this.time, plate.things, () => {
+      this.platePressed = false;
+      if (!this.hasStarted) {
+        this.rebuildMenu();
+      }
+    }, 1 + plate.lift);
   }
 
   private moveCursor(step: -1 | 1): void {
@@ -950,9 +985,13 @@ export class TitleScene extends Phaser.Scene {
     if (this.hasStarted || this.keepingName) {
       return;
     }
+    // Asked before the plate goes down: a press on a menu that has gone stale
+    // is not taken, and must not look as if it was.
     if (this.menuWentStale()) {
       return;
-    } else if (this.choice === 'continue') {
+    }
+    this.pressPlate();
+    if (this.choice === 'continue') {
       this.startGame('continue');
     } else if (this.choice === 'new') {
       if (needsEraseConfirmation(this.summary)) {

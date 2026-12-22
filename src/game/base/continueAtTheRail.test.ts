@@ -3,6 +3,7 @@ import { SAVE_KEY, SaveManager, type RestoredGame, type StorageLike } from '../s
 import choseThenClosed from '../save/realSave.choseThenClosed.fixture.json';
 import { ARENA_MAT } from './arenaHall';
 import { RUNNER_AT_THE_RAIL, fenceBeside, isAtRim } from './arenaRim';
+import { whatOakOwes } from './comingBack';
 import { whereContinueOpens } from './continueAtTheRail';
 import { buildRoom, oakWaitsAtTheRail, roomNamed } from './rooms';
 import { CHOOSING_ROOM, OAK_AT_THE_RAIL, ballAt } from './starterTable';
@@ -42,7 +43,7 @@ describe('CONTINUE on a game that has never jumped', () => {
   it('opens the real save that chose CHARMANDER and closed the tab at the rail, facing it', () => {
     const game = choseThenClosedGame();
 
-    expect(whereContinueOpens(game.raidProgress)).toEqual({ room: CHOOSING_ROOM, at: RUNNER_AT_THE_RAIL, facing: 'up' });
+    expect(whereContinueOpens(game.raidProgress, whatOakOwes(game))).toEqual({ room: CHOOSING_ROOM, at: RUNNER_AT_THE_RAIL, facing: 'up' });
   });
 
   it("puts nothing right in the save: it is read off what the save has done, and the partner, kit and mission are all still there", () => {
@@ -72,11 +73,35 @@ describe('CONTINUE on a game that has never jumped', () => {
     expect(hall.people).toContainEqual(expect.objectContaining({ id: 'prof-oak', tile: OAK_AT_THE_RAIL }));
   });
 
-  it('opens a save out in the harbour once it has jumped, as it always has', () => {
+  it('opens a save out in the harbour once it has jumped and is out on neither of the first two missions', () => {
     const jumped = { raidRecord: { 'greystone-vale': { deployed: 1 } } };
-    expect(whereContinueOpens(jumped)).toBeNull();
+    expect(whereContinueOpens(jumped, null)).toBeNull();
     // A save past its first raid by a banked contract alone was written before raids were counted.
-    expect(whereContinueOpens({ completedContracts: ['first-contract'] })).toBeNull();
-    expect(whereContinueOpens({ standingContractsBanked: 1 })).toBeNull();
+    expect(whereContinueOpens({ completedContracts: ['first-contract'] }, null)).toBeNull();
+    expect(whereContinueOpens({ standingContractsBanked: 1 }, null)).toBeNull();
+  });
+});
+
+/**
+ * The first raid lost, or the POLICEMAN's want just heard: the next raid is all
+ * there is to do and the town is under cloud, and CONTINUE stood the player out
+ * on FOSSIL AVENUE by themselves with Oak in at the rail (22 Dec 2026).
+ */
+describe('CONTINUE on a game still out for one of the first two missions', () => {
+  const wants = (id: string, cloudEarned: number) => ({
+    raidRecord: { 'greystone-vale': { deployed: 2 } },
+    cloudEarned,
+    errands: [{ id, status: 'started' as const, found: 0, lossesHeard: 0 }],
+  });
+
+  it('opens at the rail beside Oak when he owes them nothing: the jump is what is next', () => {
+    expect(whereContinueOpens(wants('medicine-bag', 0), null)?.room).toBe(CHOOSING_ROOM);
+    expect(whereContinueOpens(wants('bolthole-key', 1), null)?.room).toBe(CHOOSING_ROOM);
+    // From the third mission on the harbour is theirs to pick up in.
+    expect(whereContinueOpens(wants('oaks-parcel', 2), null)).toBeNull();
+  });
+
+  it('opens out in the harbour while he still has somewhere to take them', () => {
+    expect(whereContinueOpens(wants('bolthole-key', 1), 'next-keeper')).toBeNull();
   });
 });

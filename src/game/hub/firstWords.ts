@@ -27,7 +27,7 @@ import { landingsHeldBack, quarterOfLanding } from '../world/valeQuarters';
  * the keepers had) is dropped from an old save as it loads (`isFirstWordsId`),
  * and nothing else about that save changes.
  */
-export const FIRST_WORDS_IDS = ['lab', 'moved', 'coast', 'marsh', 'benchCatch', 'enraged', 'stakes', 'cascadeWorn', 'soulWorn', 'gymsBeaten', 'harbourAwake', 'replay'] as const;
+export const FIRST_WORDS_IDS = ['lab', 'moved', 'coast', 'marsh', 'benchCatch', 'enraged', 'stakes', 'cascadeWorn', 'soulWorn', 'gymsBeaten', 'harbourAwake', 'replay', 'freeToExplore'] as const;
 export type FirstWordsId = (typeof FIRST_WORDS_IDS)[number];
 
 export interface FirstWords {
@@ -208,6 +208,20 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     speaker: 'blue',
     name: 'BLUE',
     lines: ['Predictable.'],
+  },
+  // Said by Oak out of THE BOLTHOLE with the house had: the harbour is theirs
+  // now, and the two ways on from here (the captain's homecoming, 10 Dec 2026:
+  // "Oak says, You're now free to explore ... it should also be clear that you
+  // can just free play and raid if you want to, or do missions to unlock more
+  // of the harbour"). One box, and then he goes to stand at his lab's cloud and
+  // the view goes with him (`BaseScene.oakCallsYouBack`): the cloud is what the
+  // missions open, shown rather than explained. The words are the captain's to
+  // set; these are his, cut to a box.
+  freeToExplore: {
+    speaker: 'prof-oak',
+    name: 'Professor Oak',
+    says: 'OAK',
+    lines: ["You're free to explore now! Raid as you like, or do missions to open up more of the harbour."],
   },
 };
 

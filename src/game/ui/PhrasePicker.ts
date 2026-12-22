@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { canvasDips, dipCanvas } from './canvasDip';
 import { GAME_FONT } from './gameFont';
 import { LARGE_CURSOR_HEIGHT, drawFramedWindow, drawPopupCursor } from './pixelWindow';
 import { FRAME_DEPTH, UI } from './uiPalette';
@@ -103,6 +104,9 @@ export class PhrasePicker {
   private readonly keys?: KeyedLine;
   private readonly onSay: (index: number) => void;
   private selected: number;
+  private readonly scene: Phaser.Scene;
+  /** True while a phrase is being said, when the caller puts the list away. */
+  private saying = false;
   /** How many phrases go down a column (`phraseLayout`). */
   private readonly perColumn: number;
   /** Where the list is drawn, on the screen: ground no caption may take (`BaseScene.containWorldLabels`). */
@@ -110,6 +114,7 @@ export class PhrasePicker {
 
   /** `avoid` is the player on the screen, head mark and all, which the window keeps off if it can. */
   public constructor(scene: Phaser.Scene, phrases: readonly string[], onSay: (index: number) => void, keys?: string, avoid?: Rect) {
+    this.scene = scene;
     this.onSay = onSay;
     this.selected = Math.min(remembered, phrases.length - 1);
     // Over the whole world, the player's head mark and every marker included
@@ -182,25 +187,38 @@ export class PhrasePicker {
   }
 
   public say(): void {
+    this.saying = true;
     this.onSay(this.selected);
+    this.saying = false;
   }
 
   public get index(): number {
     return this.selected;
   }
 
+  /** Put away by a phrase said, the list stands one beat more, pressed in (`canvasDip.ts`). */
   public destroy(): void {
-    this.frame.destroy();
-    this.keys?.container.destroy();
-    this.rows.forEach((row) => row.destroy());
-    this.cursor.destroy();
+    const things = [this.frame, this.cursor, ...this.rows, ...(this.keys ? [this.keys.container] : [])];
+    const away = (): void => things.forEach((thing) => thing.destroy());
+    if (!this.saying || !canvasDips()) {
+      away();
+      return;
+    }
+    this.saying = false;
+    this.rows.forEach((row) => row.disableInteractive());
+    this.select(this.selected, true);
+    dipCanvas(this.scene.time, things, away);
   }
 
-  private select(index: number): void {
+  /** `said` lights the phrase as it is said. */
+  private select(index: number, said = false): void {
     this.selected = index;
     remembered = index;
     const row = this.rows[index];
     this.cursor.clear();
+    if (said) {
+      this.cursor.fillStyle(UI.paperLit.value, 1).fillRect(row.x - GUTTER, row.y, GUTTER + Math.ceil(row.width) + 2, ROW_HEIGHT);
+    }
     drawPopupCursor(this.cursor, row.x - GUTTER + 2, row.y + Math.floor((ROW_HEIGHT - LARGE_CURSOR_HEIGHT) / 2));
   }
 }

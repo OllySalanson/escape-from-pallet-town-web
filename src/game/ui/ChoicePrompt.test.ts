@@ -23,15 +23,25 @@ vi.mock('phaser', () => ({
       Container: class {
         public x: number;
         public y: number;
-        public constructor(_scene: unknown, x: number, y: number) {
+        public constructor(scene: unknown, x: number, y: number) {
+          this.scene = scene;
           this.x = x;
           this.y = y;
         }
-        public add(): this {
+        public readonly list: unknown[] = [];
+        public depth = 0;
+        public scene: unknown;
+        public destroyed = 0;
+        public add(child: unknown): this {
+          this.list.push(child);
           return this;
         }
-        public setDepth(): this {
+        public setDepth(depth: number): this {
+          this.depth = depth;
           return this;
+        }
+        public destroy(): void {
+          this.destroyed += 1;
         }
         public setScrollFactor(): this {
           return this;
@@ -40,6 +50,9 @@ vi.mock('phaser', () => ({
     },
   },
 }));
+
+const page = vi.hoisted(() => ({ moves: false }));
+vi.mock('./canvasDip', async (original) => ({ ...(await original<object>()), canvasDips: () => page.moves }));
 
 import { trainerChallengePrompt } from '../world/trainerEngagement';
 import { setTouchPlay } from '../input/touchPlay';
@@ -100,6 +113,15 @@ class FakeText {
   }
   public setInteractive(config: { hitArea: FakeText['hitArea'] }): this {
     this.hitArea = config.hitArea;
+    return this;
+  }
+  public visible = true;
+  public setVisible(visible: boolean): this {
+    this.visible = visible;
+    return this;
+  }
+  public disableInteractive(): this {
+    this.hitArea = null;
     return this;
   }
   public readonly handlers = new Map<string, () => void>();
@@ -322,5 +344,45 @@ describe('the answer window', () => {
     expect(box).toMatchObject({ x: 0, y: 200, width: 300, height: 60 });
     expect(answers.y + answers.height).toBe(201);
     expect(answers.width).toBeLessThan(300);
+  });
+});
+
+describe('an answer given', () => {
+  /** A question that takes itself down as it is answered, as every one in the game does. */
+  const answered = (moves: boolean) => {
+    page.moves = moves;
+    const waiting: (() => void)[] = [];
+    const asked = ask(['YES', 'NO'], 0);
+    const prompt = asked.prompt as unknown as { y: number; depth: number; destroyed: number; destroy(fromScene?: boolean): void; confirm(): void; onChoose: () => void };
+    (asked.scene as unknown as { time: unknown }).time = { delayedCall: (_ms: number, run: () => void) => waiting.push(run) };
+    prompt.onChoose = () => prompt.destroy();
+    return { ...asked, prompt, waiting, later: () => waiting.splice(0).forEach((run) => run()) };
+  };
+
+  it('stands one beat a pixel down under what is said next, dead to a press, and is gone', () => {
+    const { prompt, texts, later } = answered(true);
+    const seat = { y: prompt.y, depth: prompt.depth };
+    prompt.confirm();
+    expect(prompt.destroyed).toBe(0);
+    expect(prompt.y).toBe(seat.y + 1);
+    expect(prompt.depth).toBeLessThan(seat.depth);
+    // The question goes at once; the two answers stay to be seen, and take nothing.
+    expect(texts.map((text) => text.visible)).toEqual([false, true, true]);
+    expect(texts.slice(1).map((text) => text.hitArea)).toEqual([null, null]);
+    later();
+    expect(prompt.destroyed).toBe(1);
+  });
+
+  it('is gone at once when it is backed out of, when its scene ends, and where nothing moves', () => {
+    const backedOut = answered(true);
+    backedOut.prompt.destroy();
+    expect(backedOut.prompt.destroyed).toBe(1);
+    const shut = answered(true);
+    shut.prompt.onChoose = () => shut.prompt.destroy(true);
+    shut.prompt.confirm();
+    expect(shut.prompt.destroyed).toBe(1);
+    const still = answered(false);
+    still.prompt.confirm();
+    expect([still.prompt.destroyed, still.waiting.length]).toEqual([1, 0]);
   });
 });

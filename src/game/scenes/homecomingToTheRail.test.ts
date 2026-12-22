@@ -23,6 +23,7 @@ import { OAK_BACK_TO_HIS_LAB, OAK_GOES_BACK, saidBy } from '../base/oakEscort';
 import { buildRoom, roomNamed } from '../base/rooms';
 import { LEAD_REACH, type ScriptedWalker } from '../base/scriptedWalker';
 import { CHOOSING_ROOM, OAK_AT_THE_RAIL } from '../base/starterTable';
+import { withErrandAsked, withErrandTold } from '../hub/errands';
 import type { GridPosition } from '../movement/gridMovement';
 import { BaseScene } from './BaseScene';
 
@@ -272,8 +273,13 @@ describe("Oak's parcel, said at his lab's cloud", () => {
   it('walked up to the first time he says it and its ribbon comes down; after that he only says it', () => {
     const said: string[] = [];
     const stamped: string[] = [];
+    const asked = { raidProgress: { ...baseGame().raidProgress, errands: withErrandAsked([], parcel.errand.id) } };
     const scene = aScene({
-      savedGame: { raidProgress: { ...baseGame().raidProgress } },
+      savedGame: asked,
+      saveManager: {
+        tellErrand: (id: string) => Boolean((asked.raidProgress.errands = withErrandTold(asked.raidProgress.errands, id))),
+        load: () => asked,
+      },
       currentTile: { x: parcel.shore.x, y: parcel.shore.y + 1 },
       facing: 'up',
       shoreKeeper: { mission: parcel, sprite: { setFrame: () => undefined } },

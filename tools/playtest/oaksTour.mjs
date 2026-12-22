@@ -55,10 +55,10 @@
 //
 // --reload, from --mission=3 on: out in the yard with Oak on the short walk,
 // the page is reloaded and CONTINUE pressed, as a save taken mid-walk is come
-// back to. Oak is waiting beside the keeper's spot with the floor arrow on
-// it, and the walk goes on from there (the first session's look, 10 Dec 2026:
-// after mission 9 the READER stood at the cloud's edge with no mark, and Oak's
-// walk was gone).
+// back to. Oak is right beside the player, says his line again and walks them
+// on, ESC still theirs (Olly, 22 Dec 2026: "oak can go beside the player on
+// continue"; after mission 9 the READER once stood at the cloud's edge with no
+// mark, and Oak's walk was gone).
 //
 // --names plays it over the local harbour stand-in (`?harbour=local`), which
 // gives test mode a names service, as a plain build has: a save with no name is
@@ -638,9 +638,12 @@ try {
         }
         await until(`${GAME}.scene.isActive('base') && ${BASE}.ready`, 'CONTINUE, into the harbour');
         await wait(2500);
-        reloaded = { ...(await state()), liftedBefore: lifted, liftedAfter: (await saved()).raidProgress.cloudLifted };
+        reloaded = { ...(await state()), liftedBefore: lifted, liftedAfter: (await saved()).raidProgress.cloudLifted, toldBefore: (await saved()).raidProgress.arenaTaleTold ?? 0 };
         console.log(`     after the reload: ${JSON.stringify(reloaded)}`);
         await shot('after-the-reload', true);
+        // Said again from beside them, it is the same line heard: read, and counted once.
+        if (heard.at(-1) === reloaded.line) heard.pop();
+        last = '';
         quiet = 0;
         continue;
       }
@@ -771,7 +774,7 @@ try {
     console.log(`     walked by Oak: ${walkedFrames.count} frames, a key held against the walk on each`);
     check(walkedFrames.count > 0, 'Oak walked them somewhere, with the keys held against him');
     check(steered.length === 0, `no key steered the player off the way Oak walked them (${JSON.stringify(steered.slice(0, 3))})`);
-    const taleFrom = Number(savedAtStart?.raidProgress?.arenaTaleTold ?? 0);
+    const taleFrom = reloaded?.toldBefore ?? Number(savedAtStart?.raidProgress?.arenaTaleTold ?? 0);
     const told = (await saved()).raidProgress.arenaTaleTold ?? 0;
     console.log(`     Oak's tale on these walks: ${JSON.stringify(taleHeard)} (told ${taleFrom} before, ${told} now)`);
     check(new Set(taleHeard).size === taleHeard.length, 'no line of the tale was said twice');
@@ -799,8 +802,9 @@ try {
   }
   if (reloadMidWalk) {
     check(reloaded?.liftedAfter === reloaded?.liftedBefore, `the reload lifted no cloud: the walk is still owed (${reloaded?.liftedBefore} then ${reloaded?.liftedAfter})`);
-    check(reloaded?.phase === 'with-oak' && reloaded.short === true, `back from the reload, Oak is waiting to walk on, and ESC still lets them go (${JSON.stringify(reloaded)})`);
-    check(Boolean(reloaded?.way && reloaded.spot && reloaded.way.x === reloaded.spot.x && reloaded.way.y === reloaded.spot.y), `the floor arrow is on the keeper's spot (${JSON.stringify(reloaded?.way)} at ${JSON.stringify(reloaded?.spot)})`);
+    const beside = reloaded?.oak ? Math.abs(reloaded.oak.tile.x - reloaded.tile.x) + Math.abs(reloaded.oak.tile.y - reloaded.tile.y) : Infinity;
+    check(beside <= 2 && reloaded.short === true, `back from the reload, Oak is beside them, and ESC still lets them go (${beside} steps off, short ${reloaded?.short})`);
+    check(/^OAK: /.test(reloaded?.line ?? ''), `and says where they are off to (${JSON.stringify(reloaded?.line)})`);
   }
   const progress = (await saved()).raidProgress;
   if (mission === LADDER.length) {

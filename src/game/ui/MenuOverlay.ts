@@ -4,7 +4,7 @@ import { audioManager } from '../audio/AudioManager';
 import { menuClickSound } from '../audio/menuSounds';
 import { menuLayer } from '../display/menuStage';
 import { columnTracks, isLeastRoom, isLowRoom, isShallowRoom, isShortRoom, planColumns, roomFor } from './columnLayout';
-import { areaHopIndex, CURSOR_CONTROLS, firstMatching, READING_PANES } from './menuFocus';
+import { areaHopIndex, CURSOR_CONTROLS, firstMatching, focusKeyOf, READING_PANES } from './menuFocus';
 import { followsAnother, movesAsScreen, playArrival, playLeaving } from './menuMotion';
 import { claimOverlayKeyboard } from './overlayKeyboard';
 import { POINTABLE, PointerPreview } from './pointerPreview';
@@ -1648,13 +1648,6 @@ function areaOf(control: HTMLElement, root: HTMLElement): string {
 
 /** Keys held with another rather than pressed for themselves. */
 const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'Meta']);
-
-function focusKeyOf(control: HTMLElement): string | null {
-  const entries = Object.entries(control.dataset).filter(([name]) => name !== 'help');
-  return entries.length === 0
-    ? null
-    : entries.map(([name, value]) => `${name}=${value}`).sort().join('|');
-}
 
 /**
  * The nearest ancestor that scrolls its own contents, or null. A control inside

@@ -560,7 +560,7 @@ describe("Oak's walks home, walked by him", () => {
       return { scene, ...calls };
     };
 
-    it('has Oak waiting by the keeper whose thing came home, not her piece woken round her', () => {
+    it('out of a room gone into on the way, has Oak waiting by the keeper whose thing came home, not her piece woken round her', () => {
       expect(reader.errand.id).toBe('library-book');
       const { scene, oakWaitsThere, breatheTheCloudIn, walkToJoy } = homeFromMission9({});
 
@@ -574,7 +574,7 @@ describe("Oak's walks home, walked by him", () => {
     it('still walks them from the hall as ever, and with nothing owed the piece wakes as they walk out', () => {
       const fromTheHall = homeFromMission9({});
       fromTheHall.scene.walkOnInTheYard({ escort: 'tour' });
-      expect(fromTheHall.walkToJoy).toHaveBeenCalledWith(true);
+      expect(fromTheHall.walkToJoy).toHaveBeenCalledWith(true, false);
       expect(fromTheHall.oakWaitsThere).not.toHaveBeenCalled();
 
       // Their own way taken: the piece woke, and nobody waits for them.

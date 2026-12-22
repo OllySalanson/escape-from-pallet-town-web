@@ -250,17 +250,8 @@ export const OAK_TO_THE_DOOR = says('OAK', "Well? Let's see it open!");
 /** Oak at the Bolthole's door, once the key has turned: in they go, and his own want waits for them to come out. */
 export const OAK_SENDS_YOU_IN = says('OAK', "In you go - it's yours!");
 
-/**
- * Oak, out of THE BOLTHOLE with the house had: the harbour is theirs now, and
- * the two ways on from here (the captain's homecoming, 10 Dec 2026: "Oak says,
- * You're now free to explore ... it should also be clear that you can just
- * free play and raid if you want to, or do missions to unlock more of the
- * harbour"). One box, said while the camera looks along the cloud to his lab
- * and its edge stirs (`BaseScene.oakCallsYouBack`): the cloud is what the
- * missions open, shown rather than explained. The words are the captain's to
- * set; these are his, cut to a box.
- */
-export const OAK_FREE_TO_EXPLORE = says('OAK', "You're free to explore now! Raid as you like, or do missions to open up more of the harbour.");
+/** Oak, out of THE BOLTHOLE with the house had: the harbour is theirs now (`FIRST_WORDS.freeToExplore`). */
+export const OAK_FREE_TO_EXPLORE = namedLines(FIRST_WORDS.freeToExplore, FIRST_WORDS.freeToExplore.lines)[0];
 
 /** Oak at the Bolthole's door, home with the partner fainted: in, and then to Joy. */
 export const oakSendsYouToJoy = (partner: string): string => says('OAK', `It's yours! Now get ${partner} to JOY.`);
