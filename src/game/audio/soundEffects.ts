@@ -555,6 +555,18 @@ export const SOUND_EFFECTS = {
     // A wobbling climb, two voices not quite together: it is lifted, and it does not want to be.
     tones: [sweep(tri(262, 0.42, 0.07), 784), sweep(sq(266, 0.42, 0.03), 800), sq(1047, 0.05, 0.03, 0.36), sq(1319, 0.08, 0.03, 0.42)],
   },
+  ringSnap: {
+    channel: 'world',
+    moment: "In a film: a chunk of the gold ring round TEAM PLANET's ship snaps off",
+    // Metal struck hard, and then the bits of it, ringing as they go.
+    tones: [noise(900, 0.09, 0.07), sweep(tri(220, 0.3, 0.09), 82), sq(1245, 0.06, 0.03, 0.02), sq(1480, 0.05, 0.026, 0.14), sq(1109, 0.05, 0.022, 0.22), sq(1397, 0.07, 0.018, 0.31), sq(988, 0.1, 0.014, 0.4)],
+  },
+  lightsHome: {
+    channel: 'world',
+    moment: 'In a film: the lights of a place brought home come on, one after another',
+    // Up a pentatonic, a window at a time: it is the town's own tune and nobody else's.
+    tones: [523, 587, 659, 784, 880, 1047].map((note, index) => tri(note, 0.13, 0.062, index * 0.075)),
+  },
   landThud: {
     channel: 'world',
     moment: 'Landing in a raid out of the cloud',

@@ -112,11 +112,11 @@ describe('the portal’s cloud over the vale, as the pit shows it', () => {
     });
   });
 
-  it('says what a homecoming opened, by the place a step names or the vale for the last', () => {
+  it('opens ground on a homecoming that lifted a step of the cloud, and on no other', () => {
     const none = pitHeld(VALE_CLOUD_MAP_ID, 0);
     const one = pitHeld(VALE_CLOUD_MAP_ID, 1);
-    expect(heldOpened(VALE_CLOUD_MAP_ID, none, one)?.line).toBe('THE CROSSING IS OPEN');
-    expect(heldOpened(VALE_CLOUD_MAP_ID, one, null)?.line).toBe('GREYSTONE VALE IS OPEN');
+    expect(heldOpened(VALE_CLOUD_MAP_ID, none, one)).not.toBeNull();
+    expect(heldOpened(VALE_CLOUD_MAP_ID, one, null)).not.toBeNull();
     expect(heldOpened(VALE_CLOUD_MAP_ID, one, one)).toBeNull();
     expect(heldOpened(VALE_CLOUD_MAP_ID, null, null)).toBeNull();
   });
@@ -124,7 +124,6 @@ describe('the portal’s cloud over the vale, as the pit shows it', () => {
   it('shows what waits in the ground it opened, on its spot: THE CROSSING opens on the BOLTHOLE KEY in the hoard', () => {
     const none = pitHeld(VALE_CLOUD_MAP_ID, 0);
     const one = pitHeld(VALE_CLOUD_MAP_ID, 1);
-    // "THE CROSSING IS OPEN", then "It took the key to THE CROSSING", was read as a key wanted to get in (the usability test, 12 Dec 2026).
     const crossing = heldOpened(VALE_CLOUD_MAP_ID, none, one)!.waiting!;
     expect(crossing.itemId).toBe('bolthole-key');
     const hoard = file.pois.find((poi) => poi.label === 'MEOWTH’S HOARD')!.position;

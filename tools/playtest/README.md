@@ -780,7 +780,7 @@ ride, the hoard opening again on its one or two pieces of furniture, and the wal
 home. Every line said is printed, each step is pictured in order, and it fails
 on any of them (`docs/screens/guided-ladder/mission-2/`). It then goes on through
 the result into THE RAID ARENA's hall and watches the pit roll the portal's cloud
-back off the vale under `GREYSTONE VALE IS OPEN`, each way in lit once the cloud
+back off the vale with no words over it, each way in lit once the cloud
 has gone off it (`docs/screens/guided-ladder/free-play/`). `--live` plays the
 same raid at real speed on a plain build, as `firstRaid.mjs --live` does; the save
 it seeds has no name, so on the live project it only watches the harbour.
