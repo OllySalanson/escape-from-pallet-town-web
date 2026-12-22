@@ -210,12 +210,10 @@ describe('wildlife authored per place', () => {
     // The vale's woods by night, measured: a Squirtle wins 50% of the woodland
     // table, which is the floor's own edge, so it is written down rather than
     // left to a rounding.
-    // Lower since foes stopped wasting turns (22 Dec 2026, `docs/screens/no-wasted-turns/`):
-    // the forest was 0.12, the vale 0.45 and the relay 0.5. A PARAS, a GASTLY or a
-    // VENONAT used to throw its powder at somebody it had already poisoned, and a
-    // lone SQUIRTLE at THE OLD BLOOM or THE CHURCHYARD now wins 37% and 38%, a
-    // CHARMANDER at THE CRATER 39%. Their levels are the balance stage's.
-    const FLOOR: Record<string, number> = { 'viridian-forest': 0.05, 'greystone-vale': 0.35, 'floodplain-relay': 0.4 };
+    // The forest was 0.12 and the relay 0.5 until foes stopped wasting turns (22 Dec
+    // 2026, `docs/screens/no-wasted-turns/`). Both are put away, and lowering their
+    // wildlife is for whoever brings them back; the vale's was lowered, so it holds.
+    const FLOOR: Record<string, number> = { 'viridian-forest': 0.05, 'greystone-vale': 0.45, 'floodplain-relay': 0.4 };
     /**
      * A place behind a gym is met by a team that beat its leader, so it is
      * measured as that team meets it (the gyms plan: each gated quarter has its

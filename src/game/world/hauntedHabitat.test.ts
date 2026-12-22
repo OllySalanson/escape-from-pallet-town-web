@@ -37,8 +37,6 @@ describe('the haunted habitat', () => {
   });
 
   it.each(['bulbasaur', 'charmander', 'squirtle'])('keeps a level-8 %s on its feet', (starter) => {
-    // 0.45 until foes stopped wasting turns (22 Dec 2026): a GASTLY no longer tries to put a sleeper to sleep.
-    // `docs/screens/no-wasted-turns/`; the levels are the balance stage's.
-    expect(measureTable(HAUNTED_WILDLIFE, starter, 8, 60).winRate).toBeGreaterThanOrEqual(0.35);
+    expect(measureTable(HAUNTED_WILDLIFE, starter, 8, 60).winRate).toBeGreaterThanOrEqual(0.45);
   });
 });

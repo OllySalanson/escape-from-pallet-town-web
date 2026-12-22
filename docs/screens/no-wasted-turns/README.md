@@ -28,9 +28,9 @@ plants LEECH SEED when that is worth a turn, and drinks its Potions.
 
 | Fights | Won | Turns, most | Foe's turns wasted |
 |---|---|---|---|
-| Wild, in the grass | 63% → 60% | 35 → 30 | 20% → 4% |
-| Roadside, first job | 86% → 85% | 36 → 30 | 11% → 0 |
-| Roadside, after that | 87% → 85% | 49 → 36 | 15% → 0 |
+| Wild, in the grass | 63% → 64% | 35 → 30 | 20% → 4% |
+| Roadside, first job | 86% → 88% | 36 → 21 | 11% → 0 |
+| Roadside, after that | 87% → 88% | 49 → 44 | 15% → 0 |
 | Rivals | 90% → 90% | 31 → 32 | 10% → 0 |
 | Rivals, time run out | 49% → 46% | 33 → 32 | 10% → 0 |
 | GIOVANNI | 64% → 65% | 17 → 17 | 8% → 0 |
@@ -65,8 +65,30 @@ On a first job, where a lone level 5 starter meets softer teams, CATERPIE, RATTA
 and DIGLETT each come down one as well, and every starter wins 98 times in 100 or
 more. `firstJobTrainers.test.ts` now plays this newcomer against every team.
 
-LAST
+The reeves' PSYDUCK (DAMKEEPER VOLT) is a level down too: 53 / 89 / 81 before, 96 /
+98 / 98 now. Trainers underground used to stand two levels higher a floor; the first
+floor is one now, so the caves start a level kinder and still climb.
 
 ### In the grass
 
-PLACES
+A PARAS used to throw STUN SPORE at somebody already numb, and a GASTLY to put a
+sleeper to sleep. Where a Pokémon got harder it stands a level or two lower. Every
+wild place outside the gyms' ground, a lone level 8 starter playing its best
+(BULBASAUR / CHARMANDER / SQUIRTLE):
+
+| Place | Before | Now | Who came down |
+|---|---|---|---|
+| THE OLD BLOOM and the gardens | 79 / 100 / 53 | 82 / 100 / 57 | PARAS, TANGELA, EXEGGCUTE |
+| THE BUNKER | 86 / 89 / 53 | 86 / 90 / 58 | GRIMER, KOFFING |
+| THE HOARD and THE CRATER | 64 / 53 / 77 | 71 / 53 / 87 | PONYTA, SPEAROW |
+| THE CAIRN, by night | 82 / 83 / 64 | 85 / 87 / 75 | SPEAROW and RATTATA, MANKEY |
+| THE WHALERS' CHANNEL | 91 / 68 / 78 | 91 / 75 / 85 | PSYDUCK, SLOWPOKE, JYNX |
+| The woods, by night | 100 / 100 / 49 | 100 / 100 / 54 | ODDISH, PIDGEY |
+| TURBINE ROW and THE COMPANY SHOPS | 93 / 95 / 59 | 94 / 94 / 57 | VOLTORB |
+| THE CHURCHYARD | 88 / 77 / 59 | 90 / 76 / 78 | GASTLY, CUBONE |
+
+The rest did not move. With only its first move the same starters do as well or
+better in every one of them.
+
+Still a little harder, and left: two of MISTY's own trainers, HIKER RUDD five floors
+down, and the black belts.

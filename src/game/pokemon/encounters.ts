@@ -763,7 +763,9 @@ export const ICEFALL_WILDLIFE = wildlife(0.1, [
  * `volcanoHabitat.test.ts`): Bulbasaur 63%, Charmander 53% and Squirtle 79%
  * at FireRed's own stat and damage formulas (58/62/82% at the Unity ones)
  * - Ember on a Grass starter and Geodude and Machop on a Fire one, and the
- * Water starter's ground, as a volcano should be.
+ * Water starter's ground, as a volcano should be. Its Ponyta and Spearow (and
+ * the night's Rattata) came down a level when foes stopped wasting turns (22 Dec
+ * 2026), which is 71/53/87% by day.
  */
 export const VOLCANO_WILDLIFE = wildlife(0.1, [
   { speciesId: 'ponyta', minLevel: 8, maxLevel: 9, weight: 8 },
@@ -832,7 +834,8 @@ export const SAFARI_ZONE_WILDLIFE = wildlife(0.1, [
  * Bulbasaur wins 74%, Charmander 88% and Squirtle 77% in the clear; in the
  * rain Charmander falls to 47%, and by night, when Rattata take Spearow's
  * slots, to 37% (at the Unity formulas: 58/91/75%, then 57% and 43%) - the
- * storm is the place's price, and the Water starter's ground.
+ * storm is the place's price, and the Water starter's ground. Its Spearow and
+ * Mankey stand at 8 and no higher since foes stopped wasting turns (22 Dec 2026).
  */
 export const SUMMIT_WILDLIFE = wildlife(0.1, [
   { speciesId: 'spearow', minLevel: 8, maxLevel: 8, weight: 7 },
@@ -863,7 +866,9 @@ export const SUMMIT_WILDLIFE = wildlife(0.1, [
  * the vale's places to 45%). FireRed's own stat and damage formulas (22 Nov
  * 2026) took that 49% to 41%, because at FireRed's scale an Oddish's Absorb
  * is 10-12 of a Lv 8 Squirtle's 25 HP, so the four commonest are a level
- * lower than they were.
+ * lower than they were. Paras, Tangela and Exeggcute came down again when foes
+ * stopped wasting turns (22 Dec 2026): a Paras throws its Stun Spore once and
+ * attacks after, and the garden is 82/100/57% (Bulbasaur/Charmander/Squirtle).
  */
 export const LOST_GARDEN_WILDLIFE = wildlife(0.1, [
   { speciesId: 'oddish', minLevel: 6, maxLevel: 7, weight: 16 },
@@ -881,15 +886,17 @@ export const LOST_GARDEN_WILDLIFE = wildlife(0.1, [
 /**
  * Haunted ground: FireRed's Pokemon Tower, whose upper floors are ninety parts
  * Gastly, nine Cubone and one Haunter, slot for slot as the game weighs them.
- * Brought from the tower's 13-19 down to a far place's levels, a little above
- * the vale's routes, as the Power Plant and the Safari Zone were: nothing is
+ * Brought from the tower's 13-19 down to the level of the vale's far places
+ * (they stood at 10-13 until foes stopped wasting turns, 22 Dec 2026: a Gastly
+ * no longer puts a sleeper to sleep, and a level-8 Squirtle fell from 59% to
+ * 38%, where it is 78% now): nothing is
  * fielded below the level it evolves at, so the one Haunter in a hundred is a
  * Haunter at 25 - the thing the fell is feared for. Nobody walks it by day,
  * and no night swap touches a ghost, so it is the night's table as it stands.
  */
 export const HAUNTED_WILDLIFE = wildlife(0.07, [
-  { speciesId: 'gastly', minLevel: 9, maxLevel: 12, weight: 90 },
-  { speciesId: 'cubone', minLevel: 11, maxLevel: 12, weight: 9 },
+  { speciesId: 'gastly', minLevel: 7, maxLevel: 9, weight: 90 },
+  { speciesId: 'cubone', minLevel: 9, maxLevel: 10, weight: 9 },
   { speciesId: 'haunter', minLevel: 25, maxLevel: 25, weight: 1 },
 ]);
 
@@ -905,7 +912,9 @@ export const HAUNTED_WILDLIFE = wildlife(0.07, [
  * catch, as a cocoon is (`districtEncounters.test.ts`). Measured over the
  * real engine with a level-8 starter of each kind (`world/encounterMeasure.ts`,
  * 400 fights): Bulbasaur 86%, Charmander 90%, Squirtle 53% at FireRed's own
- * stat and damage formulas (83/91/70% at the Unity ones, until 22 Nov 2026) -
+ * stat and damage formulas (83/91/70% at the Unity ones, until 22 Nov 2026),
+ * and 86/90/58% since foes stopped wasting turns (22 Dec 2026), its Grimer and
+ * Koffing a level or two down for it -
  * the Power Plant's own band (93%, 94%, 59%), the Mansion's Growlithe a Grass
  * starter's hard roll, on floors reached only behind the Card Key.
  */
