@@ -29,7 +29,7 @@ describe('the map speaks only when asked', () => {
     const contain = sceneSource.slice(sceneSource.indexOf('private containWorldLabels('));
     const furniture = contain.slice(0, contain.indexOf('placeCaptions('));
     // The dialogue box is furniture while it is up (finding 8).
-    expect(furniture).toMatch(/this\.dialogBox\?\.visible[\s\S]*DIALOG_HEIGHT[\s\S]*\.\.\.dialog\]/);
+    expect(furniture).toMatch(/this\.dialogBox\?\.visible[\s\S]*speechGround[\s\S]*\.\.\.dialog\]/);
   });
 
   it('gives every caption on the map a voice and the tiles it is about', () => {
