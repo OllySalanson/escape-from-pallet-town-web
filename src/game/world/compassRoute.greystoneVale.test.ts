@@ -4,7 +4,9 @@ import { frontDoorFor } from '../run/runGeneration';
 import { compassStepCosts } from './compassRoute';
 import { extractionPointsOn } from './extractionPoints';
 import { routeDistances, stepCostAt, type StepCosts } from './mapStructure';
+import { compassWalk } from './missionWalk';
 import { playerLinks } from './sailing';
+import { cloudOver } from './valeCloud';
 
 /**
  * The fresh-player playtest of 2 Dec 2026 followed the compass from Mill
@@ -62,6 +64,19 @@ describe('the compass on Greystone Vale walks the road out of Mill Square', () =
   it('is never a fifth longer than the shortest walk', () => {
     for (const { exit, shortest, compass } of ways) {
       expect(compass.steps, exit.label).toBeLessThanOrEqual(Math.ceil(shortest.steps * 1.2));
+    }
+  });
+});
+
+describe("the compass on the way to PINE HOLLOW's amber", () => {
+  // Two new phone players drifted east of the landing, and from there it led
+  // them through 50 squares of tall grass (22 Dec 2026).
+  it('leads round the wood from where a player drifts to, as it does from the landing', () => {
+    const map = getWorldMap('greystone-vale', [...cloudOver(5)]);
+    for (const from of [frontDoorFor('greystone-vale')!.position, { x: 200, y: 157 }]) {
+      const walk = compassWalk(map, map.collision, from, { x: 220, y: 100 })!;
+      expect(walk.at(-1)).toEqual({ x: 220, y: 100 });
+      expect(walk.filter((tile) => map.tallGrass[tile.y][tile.x]).length, `from ${from.x},${from.y}`).toBeLessThan(10);
     }
   });
 });

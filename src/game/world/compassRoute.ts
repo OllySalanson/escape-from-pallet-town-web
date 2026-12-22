@@ -35,8 +35,17 @@ import { routeDistances, stepCostAt, type StepCosts } from './mapStructure';
  * (`WorldScene.wayField`).
  */
 
-/** What stepping onto tall grass costs the compass's walk, in plain steps. */
-export const GRASS_STEP_COST = 3;
+/**
+ * What stepping onto tall grass costs the compass's walk, in plain steps.
+ *
+ * At 3 it changed its mind on a player who drifted: led round PINE HOLLOW from
+ * the landing, but from twenty-five steps east of it straight through, 50
+ * squares of tall grass on the way to mission 6's OLD AMBER, and both of two
+ * new phone players went that way into three fights running (22 Dec 2026). At 4
+ * it goes round from there too, and a walk on the ladder's other first eight
+ * missions is the same to within a step or two.
+ */
+export const GRASS_STEP_COST = 4;
 
 /** What stepping onto the shimmering patch, or the ground of a standing guard above a fresh team's level, costs it: never worth it while there is any other way. */
 export const SHIMMER_STEP_COST = 40;
