@@ -373,6 +373,7 @@ import { ExitVehicleSprite } from '../ui/ExitVehicleSprite';
 import { RIDE_NOUNS, rideOnMap, type ExitVehicle } from '../world/exitVehicles';
 import { ABOARD_MS } from '../homeward/rideHome';
 import { ridingHome } from '../homeward/ridingHome';
+import { CAMERA_RESTS_MS } from '../moments/cameraMoments';
 import { DiveView } from '../moments/diveView';
 import { HUNTER_EYES, LOOKS_AS_FAR_AS, WHOLE_LOOKS } from '../moments/hunterEyes';
 import { hunterLook } from '../moments/hunterLook';
@@ -1341,6 +1342,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private moment?: RaidMoment | null;
   /** The hunter who has just seen the player, till the end of that frame (`lookThroughTheirEyes`). */
   private eyesDue?: string | null;
+  /** The raid's clock as the camera last came back to the map from one of its big moments: the fall into the raid is the first. */
+  private lookedUpMs = 0;
   private player!: Phaser.GameObjects.Sprite;
   /** Travel with the player so which figure is yours never has to be guessed. */
   private playerHeadMark!: Phaser.GameObjects.Graphics;
@@ -2073,6 +2076,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private resetStateFromPreviousRaid(): void {
     this.moment = null;
     this.eyesDue = null;
+    this.lookedUpMs = 0;
     this.lookMs = 0;
     // Its graphics went with the scene that started the fight.
     this.battleWipe = undefined;
@@ -2706,6 +2710,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         return;
       }
       this.moment = null;
+      this.lookedUpMs = this.raidMs();
     }
     if (this.tappedWalk && !this.mayTakeATap()) {
       this.callOffTappedWalk();
@@ -2855,6 +2860,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     );
   }
 
+  private raidMs(): number {
+    return this.runSession?.manager.snapshot().elapsedMs ?? 0;
+  }
+
+  /** Whether it has been back on the map long enough for one that can wait, or be some other hunter's. */
+  private cameraHasRested(): boolean {
+    return this.raidMs() - this.lookedUpMs >= CAMERA_RESTS_MS;
+  }
+
   /**
    * The raid's first hunter to see you, seen from behind them
    * (`moments/hunterEyes.ts`). Asked once they are on the screen, the frame
@@ -2868,7 +2882,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const hunter = id === null ? undefined : this.hunterPackHere()?.hunters.find((each) => each.id === id);
     const sprite = hunter && this.npcSprites.get(hunter.id);
     const looks = hunter && this.npcAppearances.get(hunter.id);
-    if (!HUNTER_EYES || !hunter || !sprite?.visible || !looks || !session || session.hunterLooked || session.manager.isEnraged || !this.mayLookUp()) {
+    if (!HUNTER_EYES || !hunter || !sprite?.visible || !looks || !session || session.hunterLooked || session.manager.isEnraged || !this.mayLookUp() || !this.cameraHasRested()) {
       return;
     }
     const apart = Math.hypot(hunter.position.x - this.currentTile.x, hunter.position.y - this.currentTile.y);
