@@ -370,3 +370,42 @@ export const washedBackdrop = (art: RgbaImage, wash: { readonly colour: number; 
   }
   return { width: art.width, height: art.height, data };
 };
+
+/** The art's first row of ground: every row over it is the noon sky, streaks and all. */
+export const HORIZON = FIELD_BEHIND.from;
+
+/**
+ * The washed field with its noon sky cut out, for the evening's own sky to
+ * stand behind it (`paintSkyInto`, the very sky of the ride home and of a
+ * hunter's big entrance). The wash alone was a thin orange that showed on the
+ * grass and vanished on a pale blue sky, so the jump, the big shots and the
+ * ride home were all sunset and every fight between them was noon (Olly,
+ * 22 Dec 2026). The far field goes into `low`, the sky's colour at the
+ * horizon, as the land does in those shots, and is clear of it by the tips of
+ * the foe's platform (`platform`, a row of the art), so nothing a Pokemon
+ * stands on is changed. `rows` is what `deepenedBackdrop` put in.
+ */
+export const openedToTheSky = (
+  washed: RgbaImage,
+  low: readonly [number, number, number],
+  platform: number,
+  rows = 0,
+): RgbaImage => {
+  const data = new Uint8ClampedArray(washed.data);
+  const horizon = BACKDROP_SKY + HORIZON;
+  const clear = BACKDROP_SKY + platform + rows;
+  data.fill(0, 0, horizon * washed.width * 4);
+  for (let y = horizon; y < clear; y += 1) {
+    // In eighths, so the haze is bands as the field is.
+    const share = Math.ceil((HAZE_MOST * 8 * (clear - y)) / (clear - horizon)) / 8;
+    for (let i = y * washed.width * 4; i < (y + 1) * washed.width * 4; i += 4) {
+      for (let channel = 0; channel < 3; channel += 1) {
+        data[i + channel] = Math.round(data[i + channel] * (1 - share) + low[channel] * share);
+      }
+    }
+  }
+  return { width: washed.width, height: washed.height, data };
+};
+
+/** How far into the sky's colour the field has gone where it meets it. */
+const HAZE_MOST = 0.75;

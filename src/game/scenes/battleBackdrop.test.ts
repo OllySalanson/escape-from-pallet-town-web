@@ -4,6 +4,7 @@ import { decodePng } from '../testing/pngPixels';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
 import { PANEL_GROW_MOST, battleCompositionOffset, battleDepth, battlePanelFrame } from './battlePresentation';
 import { washFor } from '../base/harbourLight';
+import { HOURS } from '../homeward/homewardInks';
 import {
   DOUBLE_PLAYER_PLATFORM,
   FOE_PLATFORM,
@@ -21,6 +22,8 @@ import {
   BACKDROP_FOOT,
   BACKDROP_SIDE,
   BACKDROP_SKY,
+  HORIZON,
+  openedToTheSky,
   type RgbaImage,
 } from './battleBackdrop';
 
@@ -395,5 +398,46 @@ describe("a fight after dark: the backdrop under the place's wash", () => {
     const red = (image: RgbaImage, x: number, y: number): number => image.data[(y * image.width + x) * 4];
     expect(red(dusk, 0, 0)).toBeGreaterThan(red(darkest, 0, 0));
     expect(pixel(dusk, 0, 0)).not.toBe(pixel(wide, 0, 0));
+  });
+});
+
+describe("a fight at dusk or after dark: the evening's own sky behind the field", () => {
+  const rows = 40;
+  const kinds = [
+    { kind: 'one against one', field: widenedBackdrop(singleBattleBackdrop(art())), platform: SINGLE_FOE_PLATFORM.top, deeper: 0 },
+    { kind: 'two against two, on a tall phone', field: deepenedBackdrop(widenedBackdrop(doubleBattleBackdrop(art())), rows, FIELD_BEHIND), platform: FOE_PLATFORM.top, deeper: rows },
+  ];
+
+  it.each(kinds)('$kind: cuts the noon sky out whole, and nothing on the ground', ({ field, platform, deeper }) => {
+    const washed = washedBackdrop(field, washFor('dusk')!);
+    const open = openedToTheSky(washed, HOURS.dusk.low, platform, deeper);
+    for (let y = 0; y < open.height; y += 1) {
+      const solid = y < BACKDROP_SKY + HORIZON ? 0 : 255;
+      for (let x = 0; x < open.width; x += 1) {
+        expect(open.data[(y * open.width + x) * 4 + 3] === solid, `${x},${y}`).toBe(true);
+      }
+    }
+  });
+
+  it.each(kinds)('$kind: goes into the sky where it meets it, less with every row, and not at all where a Pokemon stands', ({ field, platform, deeper }) => {
+    const washed = washedBackdrop(field, washFor('dusk')!);
+    const open = openedToTheSky(washed, HOURS.dusk.low, platform, deeper);
+    const from = BACKDROP_SKY + HORIZON;
+    const clear = BACKDROP_SKY + platform + deeper;
+    /** How much of the way from its own colour to the sky's a row has gone. */
+    const gone = (y: number): number => {
+      const at = y * open.width * 4 + 2;
+      return (open.data[at] - washed.data[at]) / (HOURS.dusk.low[2] - washed.data[at]);
+    };
+    expect(gone(from)).toBeGreaterThan(0.6);
+    expect(gone(clear - 1)).toBeLessThan(0.2);
+    expect(open.data.slice(clear * open.width * 4)).toEqual(washed.data.slice(clear * open.width * 4));
+  });
+
+  it('has nothing but sky over the horizon in the art: the first row of ground is green', () => {
+    const [, green, blue] = pixel(art(), 0, HORIZON).split(',').map(Number);
+    expect(green - blue).toBeGreaterThan(80);
+    const [, above, sky] = pixel(art(), 0, HORIZON - 2).split(',').map(Number);
+    expect(above - sky).toBeLessThan(50);
   });
 });

@@ -1,7 +1,7 @@
 import { levelText } from '../pokemon/levelText';
 import { addKeyedLine } from '../ui/keyedLine';
 import type { Direction, GridPosition } from '../movement/gridMovement';
-import type { HarbourWash } from '../base/harbourLight';
+import { lightUnder, type HarbourWash } from '../base/harbourLight';
 import { chargeFight } from '../world/races';
 import { hunterCalled, type HunterRivalId } from '../world/hunters';
 import { fellLine } from '../world/raidMemory';
@@ -100,7 +100,7 @@ import { HEALTH_BLOW, HEALTH_BLOW_MS, HEALTH_INK, healthBlow } from '../feel/hea
 import { EXP_INK, LEVEL_FLASH_MS, LEVEL_LIGHT_MS, LEVEL_UP, expFills, fillMs, levelLight, levelSpring, type ExpFill } from '../feel/levelUp';
 import { experienceProgress } from '../ui/pokemonSummary';
 import { RainOverlay } from '../ui/rainOverlay';
-import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, washedBackdrop, widenedBackdrop } from './battleBackdrop';
+import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, FOE_PLATFORM, HORIZON, openedToTheSky, SINGLE_FOE_PLATFORM, singleBattleBackdrop, washedBackdrop, widenedBackdrop } from './battleBackdrop';
 import { ICON_SIZE, iconTextureKey, itemIconName } from '../ui/icons';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
@@ -142,6 +142,7 @@ import { isSkipKey } from '../cutscene/skipPresses';
 import type { RaidMoment } from '../moments/raidMoment';
 import { goUp, type WayUp } from '../moments/riseView';
 import type { RaidFoe } from '../run/raidLog';
+import { HOURS, paintSkyInto } from '../homeward/homewardInks';
 import { favoursInHand } from '../hub/errands';
 import { RunPhase } from '../run/RunManager';
 import { buildExtractionReport } from '../run/extractionReport';
@@ -759,6 +760,8 @@ export class BattleScene extends Phaser.Scene {
   private depth: BattleDepth = FLAT_BATTLE;
   /** The field, kept so a phone turned in a fight can draw it again deeper or flatter. */
   private backdrop: Phaser.GameObjects.Image | undefined;
+  /** The evening's or the night's own sky behind the field (`drawSky`); by day the sky is the field's art. */
+  private sky?: Phaser.GameObjects.Image;
   /** The buttons a tall screen draws its rows as (`rowButton`); empty on any other. */
   private rowButtons: Phaser.GameObjects.Graphics | undefined;
   private rowButtonRects: readonly { x: number; y: number; width: number; height: number }[] = [];
@@ -1883,6 +1886,8 @@ export class BattleScene extends Phaser.Scene {
       if (this.commandContainer?.visible && (this.mode === 'main' || this.isRowListMode)) {
         this.showCommands();
       }
+    } else {
+      this.drawSky();
     }
     this.movePlatesToScreen();
     this.centreComposition();
@@ -1939,7 +1944,38 @@ export class BattleScene extends Phaser.Scene {
         (GRASS_BACKDROP_ART.width + BACKDROP_SIDE * 2) * across,
         (GRASS_BACKDROP_ART.height + BACKDROP_SKY + BACKDROP_FOOT + rows) * down,
       );
+    this.drawSky();
     this.centreComposition();
+  }
+
+  /**
+   * The sky the player walked in under, behind the field: the ride home's and
+   * the big shots' own (`paintSkyInto`), at the game's own pixels, from this
+   * screen's top to the horizon. A day's fight keeps the art's.
+   */
+  private drawSky(): void {
+    this.sky?.destroy();
+    this.sky = undefined;
+    const light = lightUnder(this.fight.wash ?? null);
+    if (light === 'day') {
+      return;
+    }
+    // Past every edge by more than the hardest hit shakes the field (`feel/bigHitBlow.ts`), and a row under the ground's first.
+    const over = 8;
+    const offset = battleCompositionOffset({ width: this.scale.width, height: this.scale.height });
+    const width = this.scale.width + over * 2;
+    const horizon = Math.ceil((HORIZON - this.deepRows) * (GRASS_BACKDROP_DEPTH / GRASS_BACKDROP_ART.height));
+    const height = horizon + offset.y + over + 1;
+    const key = `battle-sky-${light}-${width}x${height}`;
+    if (!this.textures.exists(key)) {
+      const inks = paintSkyInto(width, height, light);
+      this.textures
+        .createCanvas(key, width, height)
+        ?.getContext()
+        .putImageData(new ImageData(new Uint8ClampedArray(inks.buffer as ArrayBuffer), width, height), 0, 0);
+      (this.textures.get(key) as Phaser.Textures.CanvasTexture).refresh();
+    }
+    this.sky = this.add.image(-offset.x - over, -offset.y - over, key).setOrigin(0, 0).setDepth(-2);
   }
 
   /**
@@ -2220,7 +2256,8 @@ export class BattleScene extends Phaser.Scene {
     const art = { width, height, data: scratchContext.getImageData(0, 0, width, height).data };
     const field = double ? doubleBattleBackdrop(art) : singleBattleBackdrop(art);
     const widened = rows > 0 ? deepenedBackdrop(widenedBackdrop(field), rows, double ? FIELD_BEHIND : FIELD_BETWEEN) : widenedBackdrop(field);
-    const wide = wash ? washedBackdrop(widened, wash) : widened;
+    const platform = double ? FOE_PLATFORM.top : SINGLE_FOE_PLATFORM.top;
+    const wide = wash ? openedToTheSky(washedBackdrop(widened, wash), HOURS[lightUnder(wash)].low, platform, double ? rows : 0) : widened;
     const canvas = this.textures.createCanvas(key, wide.width, wide.height);
     if (!canvas) {
       return;
