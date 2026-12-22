@@ -53,7 +53,7 @@ export function hunterLook(scene: Phaser.Scene, { place, tile, whole, hunter, yo
     paint: (inks, ms, middle) => painter.paint(inks, ms, middle),
     sounds: (was, ms) => {
       if (heartBeats(whole, was, ms) > 0) {
-        void audioManager.play('hunterNear');
+        void audioManager.play('heartbeat');
       }
     },
     over,
