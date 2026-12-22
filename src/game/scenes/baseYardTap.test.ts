@@ -134,7 +134,7 @@ describe('a tap in the harbour yard', () => {
   });
 
   it('stops where it is, and opens nothing, when there is no way left to get there', () => {
-    const denied = vi.spyOn(audioManager, 'play').mockImplementation(() => undefined);
+    const denied = vi.spyOn(audioManager, 'play').mockReturnValue(true);
     const scene = yard();
     scene.pointInYard(LOCAL);
     walkIt(scene, (steps) => {
