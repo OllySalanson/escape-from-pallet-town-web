@@ -164,6 +164,8 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
         await wait(110);
       }
       if (!theirs) {
+        // Lost on the way there, which is the raid over and nothing to do with TEAM PLANET.
+        if (/^Your [^]*fainted/.test(said) || (await page.evaluate(sceneIs('hub')))) throw new Error('the fight on the way was lost: try another --seed or a higher --level');
         await until(sceneIs('world'), 'the raid again');
         await wait(400);
       }

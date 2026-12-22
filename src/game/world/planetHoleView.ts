@@ -57,8 +57,9 @@ const RADIO = { x: 35, y: 34 } as const;
 const WORDS = { boss: { x: 42, y: 9 }, them: { x: 19, y: 14 } } as const;
 const ROD_TIP = { x: 19, y: 3 } as const;
 const STRING = 0x181020;
-const DUST = 0xe0b888;
-const DUST_EDGE = 0x70482c;
+const DUST = 0xb07c4c;
+const DUST_LIT = 0xe0b888;
+const DUST_EDGE = 0x4c2c1c;
 const DUST_MS = 520;
 /** They come up and go down a row at a time, this often. */
 const ROW_MS = 14;
@@ -253,10 +254,20 @@ export class PlanetHoleView {
       x: Math.round(this.left + 19 + way * (6 + share * 9) - size / 2),
       y: Math.round(this.top + EDGE - 8 - Math.sin(share * 2.4) * (30 - Math.abs(way) * 7)),
     }));
+    // Clods, not parcels: a corner off each, and lit from the top left as everything is.
+    const corner = size > 4 ? 2 : 1;
+    const clod = (x: number, y: number, wide: number, cut: number): void => {
+      this.dark.fillRect(x + cut, y, wide - cut * 2, wide).fillRect(x, y + cut, wide, wide - cut * 2);
+      if (cut > 1) {
+        this.dark.fillRect(x + 1, y + 1, wide - 2, wide - 2);
+      }
+    };
     this.dark.fillStyle(DUST_EDGE, 1);
-    puffs.forEach(({ x, y }) => this.dark.fillRect(x - 1, y, size + 2, size).fillRect(x, y - 1, size, size + 2));
+    puffs.forEach(({ x, y }) => clod(x - 1, y - 1, size + 2, corner));
     this.dark.fillStyle(DUST, 1);
-    puffs.forEach(({ x, y }) => this.dark.fillRect(x, y, size, size));
+    puffs.forEach(({ x, y }) => clod(x, y, size, corner));
+    this.dark.fillStyle(DUST_LIT, 1);
+    puffs.forEach(({ x, y }) => this.dark.fillRect(x + corner, y + corner, Math.ceil(size / 3), Math.ceil(size / 3)));
   }
 
   public destroy(): void {
