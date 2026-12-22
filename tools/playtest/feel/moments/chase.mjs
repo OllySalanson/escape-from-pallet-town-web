@@ -1,4 +1,7 @@
 // A hunter comes at a player standing still, who runs for it with them close behind, down a long straight run.
+// `CARRIES=sun-hat` is what they have in the pack, and so in this one's case on their head.
+const { CARRIES = '' } = process.env;
+
 export default async ({ deploy, world, press, wait, film }) => {
   await deploy({ raids: 4, missions: 3, level: 12, starter: 'Charmander' });
   for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 250);
@@ -13,6 +16,7 @@ export default async ({ deploy, world, press, wait, film }) => {
     return runs.sort((a, b) => a.far - b.far)[0];
   })()`);
   await world(`(() => {
+    for (const id of ${JSON.stringify(CARRIES.split(',').filter(Boolean))}) w.bag.add(id, 1);
     const { returnLocation, ...rest } = w.raidCarriage();
     w.scene.start('world', { ...rest, returnLocation: { mapId: w.currentMap.id, position: { x: ${from.x}, y: ${from.y} }, facing: 'left' } });
     return 1;

@@ -8,7 +8,7 @@ import Phaser from 'phaser';
 import { cloudPassLanded, cloudPassUp } from '../ui/cloudPass';
 import { isPackId } from '../items/packs';
 import { lookKey, readLook } from '../look/look';
-import { bikeTexture, lookHeadDrop, lookTexture, lookWalkKey } from '../look/lookTexture';
+import { bikeHeadDrop, bikeTexture, lookHeadDrop, lookTexture, lookWalkKey } from '../look/lookTexture';
 import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
 import { LEAVE_TRY_PROMPT, currentTry, homeAfterRaid, tryClockLabel } from '../maker/tryIt';
 import { BADGES, type Badge } from '../base/badgeCase';
@@ -57,7 +57,6 @@ import { STEP_DURATION_MS, advanceStepClock } from '../movement/stepClock';
 import { activeSaveSlot, hunterComes, isPlaytestRun, PLAYTEST_RUN_DIVISOR } from '../dev/playtestMode';
 import {
   BICYCLE_ITEM_ID,
-  BIKE_HEAD_DROP,
   BIKE_ORIGIN_X,
   BIKE_SHEET_COLUMNS,
   stepDurationFor,
@@ -473,7 +472,8 @@ import { HarbourFigures } from '../base/harbourFigures';
 import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
 import { RARE_LIGHT, lightLeaking, lightRisen, rareBeingSearched, type LightNow, type RareTier } from '../feel/rareLight';
 import { RareLight } from '../ui/RareLight';
-import { HANDED_OVER, HELD_OVER_HEAD } from '../feel/handedOver';
+import { HANDED_OVER, HELD_OVER_HEAD, type Doing } from '../feel/handedOver';
+import { HAT_CROWN, HAT_WORN, SUN_HAT, hatComesDown } from '../feel/hatWorn';
 import { FAR_AIR } from '../feel/farAir';
 import { FIRST_SIGHT } from '../feel/firstSight';
 import { FarAir } from '../ui/FarAir';
@@ -1502,7 +1502,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private bird: HarbourBird | null = null;
   /** What is held up over the player's head when the box comes to its line, and what is up there now with that line (`feel/handedOver.ts`). */
   private toHoldUp: { readonly itemId: ItemId; readonly line: string; readonly from: GridPosition | null }[] = [];
-  private heldUp: { readonly shown: HandedOver; readonly line: string } | null = null;
+  private heldUp: { readonly shown: HandedOver; readonly line: string; readonly itemId: ItemId } | null = null;
+  /** Whether the sun hat is drawn on the player's head (`feel/hatWorn.ts`). */
+  private hatOn: boolean | undefined;
   /** The badges won in the fight just come back from, and the one held up now (`feel/badgeWon.ts`). */
   private badgesToHoldUp: readonly Badge[] = [];
   private badgeWon: BadgeWon | null = null;
@@ -2931,6 +2933,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.drawRace();
     this.animateExitRides();
     this.drawHunterPack();
+    this.settleTheHat();
     this.settleHeadMark();
     // Last, so it is drawn where this frame's step has put the player.
     this.updatePartner(worldMs);
@@ -8941,6 +8944,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.player = this.add
       .sprite(0, 0, this.walkingTexture(), getIdleFrame(this.facing))
       .setOrigin(0, 0);
+    this.hatOn = this.wearsTheHat();
     // Dressed on foot; `settleRiding` puts a rider back on straight after.
     this.riding = false;
     this.playerHeadMark =
@@ -9004,7 +9008,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         figures.push(sprite);
       }
     }
-    this.playerHeadMark.setAlpha(headMarkCoversSomebody(this.player, figures, TILE_SIZE) ? 0 : 1);
+    // And to what is held up over their head, which it was drawn over the foot of.
+    this.playerHeadMark.setAlpha(this.heldUp || this.badgeWon || headMarkCoversSomebody(this.player, figures, TILE_SIZE) ? 0 : 1);
   }
 
   // -- the partner -----------------------------------------------------------
@@ -14400,12 +14405,49 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * the Bicycle the rider is FireRed's own (`world/bicycle.ts`), and the pack
    * and the honours ride with them.
    */
-  private walkingTexture(): string {
-    return lookTexture(this, readLook(this.runSession?.look), this.runSession?.packItemId, this.wornHonours());
+  private walkingTexture(inTheHat = this.wearsTheHat()): string {
+    return lookTexture(this, readLook(this.runSession?.look), this.runSession?.packItemId, this.wornHonours(), inTheHat);
   }
 
-  private ridingTexture(): string {
-    return bikeTexture(this, this.runSession?.packItemId, this.wornHonours());
+  private ridingTexture(inTheHat = this.wearsTheHat()): string {
+    return bikeTexture(this, this.runSession?.packItemId, this.wornHonours(), inTheHat);
+  }
+
+  /** The sun hat is on for as long as it is carried, once it has come down (`feel/hatWorn.ts`). */
+  private wearsTheHat(): boolean {
+    if (!HAT_WORN || !((this.bag?.count(SUN_HAT) ?? 0) > 0)) {
+      return false;
+    }
+    const isToCome = this.dialogBox?.visible === true && this.toHoldUp?.some(({ itemId }) => itemId === SUN_HAT);
+    return !isToCome && !(this.heldUp?.itemId === SUN_HAT && !this.heldUp.shown.landed);
+  }
+
+  /** Puts it on them or takes it off as it lands, or leaves the pack. Asked every frame, and nearly always nothing to do. */
+  private settleTheHat(): void {
+    const on = this.wearsTheHat();
+    if (!this.player || on === (this.hatOn ?? false)) {
+      return;
+    }
+    this.hatOn = on;
+    // They turn round in it as it lands, whichever way they were going.
+    const lands = on && this.heldUp?.itemId === SUN_HAT;
+    this.player.setTexture(this.riding ? this.ridingTexture() : this.walkingTexture(), this.playerIdleFrame(lands ? 'down' : this.facing));
+    this.playerHeadMark.setY(this.player.y + this.headDrop());
+    if (this.targetTile) {
+      this.player.play(this.playerWalkKey(), true);
+    }
+    if (lands && !this.reducedMotion) {
+      this.partner?.hop();
+    }
+  }
+
+  /** The hat found comes down on to them from where it is held, `y` in the world. Nothing else does anything. */
+  private whatItDoes(itemId: ItemId, y: number): Doing | null {
+    if (!HAT_WORN || itemId !== SUN_HAT) {
+      return null;
+    }
+    const drop = this.riding ? bikeHeadDrop(this.ridingTexture(true)) : lookHeadDrop(this.walkingTexture(true));
+    return hatComesDown(this.player.y + CHARACTER_HEAD_PIXEL_Y + drop + HAT_CROWN - y);
   }
 
   /**
@@ -14418,7 +14460,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** How far the chevron over the player sits below the classic head: the Bicycle's rider, or this look's head. */
   private headDrop(): number {
-    return this.riding ? BIKE_HEAD_DROP : lookHeadDrop(this.walkingTexture());
+    return this.riding ? bikeHeadDrop(this.ridingTexture()) : lookHeadDrop(this.walkingTexture());
   }
 
   /** The player's standing frame, on foot or on the Bicycle. */
@@ -16916,7 +16958,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.heldUp.shown.putAway();
       }
       if (!this.heldUp.shown.update(deltaMs)) {
+        const { itemId } = this.heldUp;
         this.heldUp = null;
+        if (itemId === SUN_HAT && this.hatOn && !this.targetTile) {
+          this.player.setFrame(this.playerIdleFrame(this.facing));
+        }
       }
       return;
     }
@@ -16928,8 +16974,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const hands = (tile: GridPosition, y = 4): { readonly x: number; readonly y: number } => ({ x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + y });
     const to = hands(this.currentTile);
     const from = next.from ? hands(next.from) : hands(this.currentTile, TILE_SIZE - 2);
-    const shown = HANDED_OVER ? HandedOver.of(this, [{ itemId: next.itemId, quantity: 1 }], from, to, { x: to.x, y: to.y - HELD_OVER_HEAD }, this.reducedMotion) : null;
-    this.heldUp = shown && { shown, line: next.line };
+    const shown = HANDED_OVER ? HandedOver.of(this, [{ itemId: next.itemId, quantity: 1 }], from, to, { x: to.x, y: to.y - HELD_OVER_HEAD }, this.reducedMotion, undefined, this.whatItDoes(next.itemId, to.y - HELD_OVER_HEAD)) : null;
+    this.heldUp = shown && { shown, line: next.line, itemId: next.itemId };
   }
 
   /**
@@ -17290,7 +17336,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       you: {
         texture,
         frames: pedals ? getWalkFrames('up', BIKE_SHEET_COLUMNS) : [getIdleFrame('up')],
-        headTop: CHARACTER_HEAD_PIXEL_Y + (pedals ? BIKE_HEAD_DROP : lookHeadDrop(texture)),
+        headTop: CHARACTER_HEAD_PIXEL_Y + (pedals ? bikeHeadDrop(texture) : lookHeadDrop(texture)),
       },
       ...ridingHome({
         party: snapshot.loadout?.party ?? [],

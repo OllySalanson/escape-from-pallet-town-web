@@ -69,6 +69,11 @@ export interface PackPart {
    * on row `REFERENCE_FACE_ROW`.
    */
   readonly brow?: true;
+  /**
+   * How many of its rows, from the top, the head is inside: a hat's crown and
+   * brim. No hair is drawn from there up, so a quiff never stands out of a crown.
+   */
+  readonly covers?: number;
 }
 
 /**
@@ -687,6 +692,9 @@ export function dressIn(figure: FigurePixels, body: WornPackBody, worn: readonly
       const top = row * place.frameHeight;
       const [stepX, stepY] = stepShift(head, width, body, row, column);
       const inFront = facing === 'side' && place.sideInFront === true;
+      const topOfPart = (part: PackPart): number =>
+        part.y + place.shift[facing][1] + stepY - (part.overHead ? (place.overHeadRise ?? 0) : 0) + (part.brow ? brow : 0);
+      const underTheHat = Math.max(0, ...worn.flatMap(({ parts }) => parts[facing].map((part) => (part.covers ? topOfPart(part) + part.covers : 0))));
 
       const drawLayer = (layer: PackLayer): void => {
         for (const { colours, parts: byFacing } of worn) for (const part of byFacing[facing]) {
@@ -696,8 +704,7 @@ export function dressIn(figure: FigurePixels, body: WornPackBody, worn: readonly
           // A step always moves what is hung on a figure: down with it, or up if it does not dip.
           const lift = stepping && place.bounces && stepY === 0 && !part.sway && !part.fixed ? -1 : 0;
           part.rows.forEach((pixels, rowOfPart) => {
-            const y =
-              part.y + rowOfPart + place.shift[facing][1] + stepY + swayY + lift - (part.overHead ? (place.overHeadRise ?? 0) : 0) + (part.brow ? brow : 0);
+            const y = topOfPart(part) + rowOfPart + swayY + lift;
             if (y < 0 || y >= place.frameHeight) return;
             for (let i = 0; i < pixels.length; i += 1) {
               const key = pixels[i];
@@ -713,8 +720,8 @@ export function dressIn(figure: FigurePixels, body: WornPackBody, worn: readonly
         }
       };
 
-      const drawFigure = (from: Uint8Array | Uint8ClampedArray): void => {
-        for (let y = 0; y < place.frameHeight; y += 1) {
+      const drawFigure = (from: Uint8Array | Uint8ClampedArray, firstRow = 0): void => {
+        for (let y = firstRow; y < place.frameHeight; y += 1) {
           for (let x = 0; x < place.frameWidth; x += 1) {
             const at = ((top + y) * width + left + x) * 4;
             const alpha = from[at + 3];
@@ -732,7 +739,7 @@ export function dressIn(figure: FigurePixels, body: WornPackBody, worn: readonly
       drawLayer('behind');
       drawFigure(under);
       drawLayer('front');
-      drawFigure(head);
+      drawFigure(head, underTheHat);
       drawLayer('over');
     }
   });
