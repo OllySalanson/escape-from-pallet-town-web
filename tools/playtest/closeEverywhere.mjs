@@ -367,10 +367,10 @@ class Player {
         continue;
       }
       if (now.choice) {
-        // A catch goes without a name; anything else asked is said yes to, on the answer it opens on.
-        if (/nickname/i.test(now.choice.question)) {
-          for (let tries = 0; tries < 4 && (await this.page.evaluate('closing.look().choice?.selected')) !== now.choice.options.length - 1; tries += 1) await this.press('ArrowDown');
-        }
+        // A catch goes without a name; anything else asked is said yes to, the first answer there is.
+        const answer = /nickname/i.test(now.choice.question) ? now.choice.options.length - 1 : 0;
+        const keys = answer === 0 ? ['ArrowUp', 'ArrowLeft'] : ['ArrowDown', 'ArrowRight'];
+        for (let tries = 0; tries < 6 && (await this.page.evaluate('closing.look().choice?.selected ?? null')) !== answer; tries += 1) await this.press(keys[tries % 2]);
         await this.wait(200);
         await this.press('Space');
         await this.wait(200);
@@ -421,7 +421,8 @@ class Player {
         continue;
       }
       if (now.choosing && !now.busy) {
-        await this.press('Space');
+        // Up the runner to the ball in front of them, and SPACE.
+        await this.press(now.tile.y > 53 ? 'ArrowUp' : 'Space');
         await this.wait(300);
         continue;
       }
@@ -530,14 +531,16 @@ async function playMission(players, mission) {
   first.catches = mission === 1;
   console.log(`=== ${label}: ${MISSION_LADDER[mission - 1]} ===`);
   try {
-    if (SEGMENTS.includes('new') && mission === 1) {
-      await first.comeBack({});
-    } else await landing(first, mission);
+    const fresh = SEGMENTS.includes('new') && mission === 1;
+    if (!fresh) await landing(first, mission);
     for (const segment of ['new', 'raid', 'home', 'away']) {
-      if (segment === 'new' && !(SEGMENTS.includes('new') && mission === 1)) continue;
+      if (segment === 'new' && !fresh) continue;
       first.met = [];
       console.log(`  -- ${segment} --`);
+      if (segment === 'new') await first.comeBack({});
+      const from = await first.page.evaluate('closing.clock');
       await first.play(segment);
+      console.log(`     ${segment} took ${Math.round(((await first.page.evaluate('closing.clock')) - from) / 1000)}s of the game`);
       const end = await first.storage();
       ends[segment] = { met: first.met, storage: end };
       if (SEGMENTS.includes(segment)) first.met.forEach((each, index) => each.store && points.push({ ...each, segment, index }));
