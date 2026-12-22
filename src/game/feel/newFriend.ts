@@ -27,6 +27,8 @@ const HOP_PX = 4;
 /** Up there, when it looks back at who it came from, and until when. */
 export const LOOKS_BACK_MS = 850;
 export const LOOKED_BACK_MS = 1_500;
+/** Held this much higher than a thing is, so its feet are over the player's own arrow. */
+export const HELD_HIGHER = 5;
 
 export interface Standing {
   readonly facing: Direction;

@@ -71,7 +71,7 @@ import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArr
 import { PartnerArrival } from '../ui/PartnerArrival';
 import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER } from '../feel/handedOver';
 import { HAT_WORN, SUN_HAT } from '../feel/hatWorn';
-import { comesOutAt, heldUp, looksAt, NEW_FRIEND, turnsTo } from '../feel/newFriend';
+import { comesOutAt, HELD_HIGHER, heldUp, looksAt, NEW_FRIEND, turnsTo } from '../feel/newFriend';
 import { FRIEND_MIDDLE_Y, NewFriend } from '../ui/NewFriend';
 import { HandedOver, type Stack } from '../ui/HandedOver';
 import { JoysBall } from '../ui/JoysBall';
@@ -6378,7 +6378,7 @@ export class BaseScene extends Phaser.Scene {
       },
       from,
       to,
-      { x: to.x, y: to.y - HELD_OVER_HEAD },
+      { x: to.x, y: to.y - HELD_OVER_HEAD - HELD_HIGHER },
       this.still,
       () => {
         this.partner?.hop();
