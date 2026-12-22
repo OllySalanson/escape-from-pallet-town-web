@@ -76,7 +76,11 @@ function drainPipelineClass(): new (game: Phaser.Game) => DrainPipeline {
 export class ColourDrain {
   private on = false;
 
-  constructor(private readonly scene: Phaser.Scene) {}
+  private readonly scene: Phaser.Scene;
+
+  constructor(scene: Phaser.Scene) {
+    this.scene = scene;
+  }
 
   render(gone: number, kept: readonly KeptCircle[], plate: KeptPlate | null): void {
     const camera = this.scene.cameras.main;
