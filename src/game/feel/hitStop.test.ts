@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { BattleEvent } from '../pokemon/battle/battleEngine';
-import { HIT_STOP_MS, HitStop, isBigHit, type Blow } from './hitStop';
+import { HIT_STOP_MS, HitStop, blowSize, type Blow } from './hitStop';
 
 const blow = (damage: number, targetMaxHp = 100): Blow => ({ target: 'enemy', targetSlot: 0, damage, targetMaxHp });
 const critical: BattleEvent = { type: 'critical-hit' };
@@ -8,24 +8,31 @@ const effective = (multiplier: number): BattleEvent => ({ type: 'effectiveness',
 const faints = (user: 'player' | 'enemy', slot = 0): BattleEvent => ({ type: 'fainted', user, slot, name: 'RATTATA' });
 const nextBlow = { type: 'used-move', user: 'enemy', name: 'RATTATA', move: 'Tackle' } as BattleEvent;
 
-describe('which blows are big', () => {
-  it('stops for a critical, a super effective blow, a knockout and a heavy one', () => {
-    expect(isBigHit(blow(10), [critical])).toBe(true);
-    expect(isBigHit(blow(10), [effective(2)])).toBe(true);
-    expect(isBigHit(blow(10), [faints('enemy')])).toBe(true);
-    expect(isBigHit(blow(40), [])).toBe(true);
+describe('how big a blow is', () => {
+  it('is big for a super effective one, a knockout and a heavy one', () => {
+    expect(blowSize(blow(10), [effective(2)])).toBe('big');
+    expect(blowSize(blow(10), [faints('enemy')])).toBe('big');
+    expect(blowSize(blow(40), [])).toBe('big');
   });
 
-  it('never stops for an ordinary blow, a weak one or one that took nothing', () => {
-    expect(isBigHit(blow(10), [])).toBe(false);
-    expect(isBigHit(blow(10), [effective(0.5)])).toBe(false);
-    expect(isBigHit(blow(0), [critical])).toBe(false);
+  it('is the hardest for a critical, and for a heavy one or a knockout that is super effective too', () => {
+    expect(blowSize(blow(10), [critical])).toBe('hardest');
+    expect(blowSize(blow(40), [effective(2)])).toBe('hardest');
+    expect(blowSize(blow(10), [effective(2), faints('enemy')])).toBe('hardest');
+    expect(blowSize(blow(40), [effective(0.5)])).toBe('big');
+  });
+
+  it('is small for an ordinary one, a weak one and one that took nothing', () => {
+    expect(blowSize(blow(10), [])).toBe('small');
+    expect(blowSize(blow(10), [effective(0.5)])).toBe('small');
+    expect(blowSize(blow(0), [critical])).toBe('small');
   });
 
   it('reads only its own lines: what the next blow does is the next blow\'s', () => {
-    expect(isBigHit(blow(10), [nextBlow, critical])).toBe(false);
-    expect(isBigHit(blow(10), [faints('player')])).toBe(false);
-    expect(isBigHit(blow(10), [faints('enemy', 1)])).toBe(false);
+    expect(blowSize(blow(10), [nextBlow, critical])).toBe('small');
+    expect(blowSize(blow(40), [nextBlow, effective(2)])).toBe('big');
+    expect(blowSize(blow(10), [faints('player')])).toBe('small');
+    expect(blowSize(blow(10), [faints('enemy', 1)])).toBe('small');
   });
 });
 

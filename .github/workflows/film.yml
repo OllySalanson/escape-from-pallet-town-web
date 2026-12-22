@@ -1,0 +1,127 @@
+# Plays the game on a machine of GitHub's and hands back the pictures, so
+# nobody's own computer has to hold a browser. Started only by hand, by
+# `tools/playtest/filmOnline.mjs`; the repository is public, so the machine is
+# free and so is everything it prints and keeps for anybody to read.
+name: Film
+
+run-name: Film ${{ inputs.commit }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: The driver to run, .mjs or .sh, as text
+        required: true
+        type: string
+      path:
+        description: Where the driver sits in the repository, which its imports are written from
+        required: true
+        type: string
+      commit:
+        description: The commit to film, whose tools the driver uses
+        required: true
+        type: string
+      before:
+        description: An older commit to film too, with the same driver and tools
+        type: string
+      mode:
+        description: pixels is a test-mode build, plain is the game as it ships
+        default: pixels
+        type: choice
+        options:
+          - pixels
+          - plain
+
+permissions:
+  contents: read
+
+env:
+  # The build browser.mjs finds on a computer with Playwright's chromium-1243.
+  CHROME_VERSION: 153.0.8010.12
+
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # A machine each, side by side: neither film waits for the other or slows it.
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(inputs.before && '["after", "before"]' || '["after"]') }}
+
+    steps:
+      - name: Check out the commit to film
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Keep the browser between films
+        id: chrome
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/chrome-linux64
+          key: chrome-${{ env.CHROME_VERSION }}
+
+      - name: Fetch the browser
+        if: steps.chrome.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/chrome.zip" "https://storage.googleapis.com/chrome-for-testing-public/$CHROME_VERSION/linux64/chrome-linux64.zip"
+          unzip -q "$RUNNER_TEMP/chrome.zip" -d ~
+
+      - name: Build the game
+        env:
+          BEFORE: ${{ matrix.name == 'before' && inputs.before || '' }}
+          VITE_EPTW_TEST_MODE: ${{ inputs.mode == 'pixels' && 'pixels' || '' }}
+        run: |
+          if [ -n "$BEFORE" ]; then
+            git fetch -q --depth=1 origin "$BEFORE"
+            git worktree add -q --detach "$RUNNER_TEMP/before" FETCH_HEAD
+            if cmp -s package-lock.json "$RUNNER_TEMP/before/package-lock.json"; then
+              ln -s "$PWD/node_modules" "$RUNNER_TEMP/before/node_modules"
+            else
+              npm ci --prefix "$RUNNER_TEMP/before"
+            fi
+            cd "$RUNNER_TEMP/before"
+          fi
+          npx vite build --base=/ --outDir "$RUNNER_TEMP/build"
+
+      - name: Film it
+        env:
+          SCRIPT: ${{ inputs.script }}
+          SCRIPT_PATH: ${{ inputs.path }}
+          FILM_NAME: ${{ matrix.name }}
+          EPTW_WAIT_MS: 60000
+        run: |
+          export FILM_URL=http://127.0.0.1:8080/ FILM_BUILD="$RUNNER_TEMP/build" FILM_OUT="$RUNNER_TEMP/film"
+          export EPTW_CHROME="$HOME/chrome-linux64/chrome"
+          # Ubuntu keeps a downloaded Chromium from making its own sandbox.
+          sudo sysctl -qw kernel.apparmor_restrict_unprivileged_userns=0
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory "$FILM_BUILD" > /dev/null 2>&1 &
+          mkdir -p "$FILM_OUT" "$(dirname "$SCRIPT_PATH")"
+          printf '%s\n' "${SCRIPT//@repository@/$PWD}" > "$SCRIPT_PATH"
+          case "$SCRIPT_PATH" in
+            *.sh) bash -e "$SCRIPT_PATH" ;;
+            *) node "$SCRIPT_PATH" "$FILM_URL" "$FILM_OUT" "$FILM_NAME" ;;
+          esac
+
+      # A film that failed half way still shows how far it got.
+      - name: Hand back the pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ runner.temp }}/film
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0

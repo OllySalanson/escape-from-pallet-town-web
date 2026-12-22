@@ -56,7 +56,7 @@ Walk up Fossil Avenue to the Raid Arena in the middle of the harbour, follow the
 open, carry on up to the fence and press SPACE. Your very first game skips the walk and starts at that fence, a second too late: TEAM PLANET
 have cleaned the town out, their ship is going down the pit with your things riding round its ring, and the two who did it are hopping the
 rail after it with a sack each. Professor Oak has three Poké Balls lined up on the rail and one idea what to do about it. Take one, say yes, and your rival BLUE comes barging up the hall, grabs the one that beats yours
-("SQUIRTLE beats that. Smell ya later!") and is out through the gate first. You're straight over after him and falling - first raid packed for you -
+("SQUIRTLE beats that. I'll get them first!") and is out through the gate first. You're straight over after him and falling - first raid packed for you -
 before you've finished wondering what that hall was. (He'll be saving that one for when you're late getting out.) Come home and it's all still there. It's enormous: a great round hall four times the width of anything else in the
 harbour, a wide stone platform all the way round with pillars and burning torches, and in the middle a colosseum of steps going
 down to a pit. Lean on the fence and look. That's Greystone Vale at the bottom, from a very long way up - only the parts
@@ -417,7 +417,7 @@ sightseeing.
 | Key | In a raid | At home |
 |---|---|---|
 | <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | Walk | Walk |
-| <kbd>Space</kbd> / <kbd>Enter</kbd> | Talk, read, work a landmark, choose | On a door mat: speak to that keeper |
+| <kbd>Space</kbd> / <kbd>Enter</kbd> | Talk, read, work a landmark, get on a ride home, choose | On a door mat: speak to that keeper |
 | <kbd>B</kbd> | Open the pack | Your things: everything in storage, the next raid's pack, and a disc or stone to use |
 | <kbd>P</kbd> | Open the party | Your team: pick who goes on the next raid from everyone in your chest |
 | <kbd>X</kbd> | Nothing: the Pokédex stays at home | The Pokédex: all 151, and a page for every one you've met |

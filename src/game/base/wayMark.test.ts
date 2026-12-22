@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { edgeArrowScale, runnerArrows, wayMarkAt, wayMarkAtZoom, whereTheWalkLeaves } from './wayMark';
+import { describe, expect, it, vi } from 'vitest';
+import { edgeArrowScale, gateArrow, RunnerWayMarks, runnerArrows, wayMarkAt, wayMarkAtZoom, whereTheWalkLeaves } from './wayMark';
+import { CHARACTER_FEET_PIXEL_Y, CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
 
 const VIEW = { left: 100, top: 200, width: 400, height: 256 };
 /** The edge arrow's half, along the edge and out from it, and how far in from the edge it stands. */
@@ -227,6 +228,48 @@ describe('the way up the runner to the rail', () => {
     expect(litAt).toEqual([[840, 968], [936], [904], [872]]);
     // Every arrow is there whether or not the light is on it.
     expect(runnerArrows(160, 1000, 840)).toHaveLength(5);
+  });
+
+  // The newcomer of 22 Dec 2026, finding 3: a partner chosen, stood before the
+  // gate, the arrow in it was under their own hair and their own green mark.
+  describe('the arrow in the gate, the last of them', () => {
+    const rail = 840;
+    const before = rail + 16;
+    /** Where the top of the player's hair is, their tile's middle being here. */
+    const hair = (playerY: number): number => playerY + 8 - (CHARACTER_FEET_PIXEL_Y - CHARACTER_HEAD_PIXEL_Y);
+
+    it('is all of it over the hair of somebody stood before the gate, on whole pixels, and in the gate still', () => {
+      const { y } = gateArrow(0, before, rail);
+      // Eight pixels tall, about its middle.
+      expect(y + 4).toBeLessThan(hair(before));
+      expect(y - 4).toBeGreaterThanOrEqual(rail - 8);
+      // Pushed ahead of them as they walk up, never drawn between two pixels.
+      for (let playerY = before; playerY <= before + 16; playerY += 0.7) {
+        const at = gateArrow(0, playerY, rail).y;
+        expect(Number.isInteger(at)).toBe(true);
+        expect(at).toBeLessThanOrEqual(rail);
+        expect(at + 4).toBeLessThan(hair(playerY));
+      }
+    });
+
+    it('is lit most of the time, where the light on the runner came round one beat in four', () => {
+      const lit = Array.from({ length: 700 }, (_each, step) => gateArrow(step * 10, before, rail).lit).filter(Boolean).length / 700;
+      expect(lit).toBeGreaterThan(0.6);
+      expect(lit).toBeLessThan(1);
+      expect(Array.from({ length: 70 }, (_each, step) => gateArrow(step * 10, before, rail, true).lit)).not.toContain(false);
+    });
+
+    it("has the player's own mark give way to it there, and nowhere further down the runner nor with nothing shown", () => {
+      const image = { setDepth: () => image, setVisible: () => image, setY: () => image, setTexture: () => image, destroy: vi.fn() };
+      const scene = { textures: { exists: () => true }, add: { image: () => image } } as unknown as ConstructorParameters<typeof RunnerWayMarks>[0];
+      const marks = new RunnerWayMarks(scene, rail, false);
+      marks.frame(0, before, false);
+      expect(marks.overThePlayer).toBe(true);
+      marks.frame(0, before, true);
+      expect(marks.overThePlayer).toBe(false);
+      marks.frame(0, before + 16, false);
+      expect(marks.overThePlayer).toBe(false);
+    });
   });
 
   it('holds still for anybody who asked for less movement', () => {

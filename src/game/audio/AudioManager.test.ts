@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { AudioManager, DUCK_LEVEL, MUTE_STORAGE_KEY, RETRIGGER_GUARD_S } from './AudioManager';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AudioManager, DUCK_LEVEL, MUTE_STORAGE_KEY, RETRIGGER_GUARD_S, type AudioTheme, type MusicBox } from './AudioManager';
 import { createStubAudioContext } from './audioTestStub';
+import { MusicPlayer } from './music/MusicPlayer';
+import { quietSamples, testTune } from './music/testTune.testkit';
+import { DEFAULT_MUSIC_VOLUME, musicGainAt } from '../settings/musicVolume';
 import { SOUND_EFFECTS, SOUND_EFFECT_NAMES, isCryEffect, soundEffectLength } from './soundEffects';
 
 describe('AudioManager', () => {
@@ -361,5 +364,141 @@ describe('the mute', () => {
     const audio = new AudioManager(() => null, undefined, refusing);
     expect(audio.isMuted).toBe(false);
     expect(audio.toggleMute()).toBe(true);
+  });
+});
+
+describe('the music', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const memory = (kept = new Map<string, string>()) => ({
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => void kept.set(key, value),
+  });
+
+  /** A manager whose music is switched on, with a tune for every theme but the battle's. */
+  function playing(options: { silenced?: boolean; store?: ReturnType<typeof memory> } = {}) {
+    const stub = createStubAudioContext();
+    let fetched = 0;
+    let players = 0;
+    let turned: () => void = () => undefined;
+    const page = { hidden: false, addEventListener: (_: string, listener: () => void) => void (turned = listener) };
+    const tunes: Partial<Record<AudioTheme, ReturnType<typeof testTune>>> = { title: testTune('title'), overworld: testTune('overworld') };
+    const box: MusicBox = {
+      tuneFor: (theme) => tunes[theme] ?? null,
+      createMusicPlayer: (context, out) => {
+        players += 1;
+        return new MusicPlayer(context, out, quietSamples().make);
+      },
+    };
+    const audio = new AudioManager(() => stub.context, undefined, options.store ?? memory(), {
+      silenced: options.silenced ?? false,
+      load: () => {
+        fetched += 1;
+        return Promise.resolve(box);
+      },
+      page: page as unknown as Document,
+    });
+    /** Notes handed over and not taken back. */
+    const sounding = () => stub.sources.filter((source) => source.stopAt! > stub.context.currentTime).length;
+    const settle = () => vi.advanceTimersByTimeAsync(0);
+    const look = (hidden: boolean) => {
+      page.hidden = hidden;
+      turned();
+    };
+    return { audio, stub, sounding, settle, look, fetched: () => fetched, players: () => players };
+  }
+
+  it('is not so much as fetched while it is switched off', async () => {
+    const { audio, stub, fetched } = playing({ silenced: true });
+    await audio.startTheme('title');
+    audio.setMusicVolume(5);
+    audio.toggleMute();
+    audio.toggleMute();
+    expect(audio.musicOffered).toBe(false);
+    expect(fetched()).toBe(0);
+    expect(stub.sources).toHaveLength(0);
+  });
+
+  it('plays the tune a scene asks for, on the bus the stings duck, and fetches itself once', async () => {
+    const { audio, stub, sounding, fetched, players } = playing();
+    await audio.startTheme('title');
+    expect(sounding()).toBeGreaterThan(0);
+    await audio.startTheme('overworld');
+    expect(fetched()).toBe(1);
+    expect(players()).toBe(1);
+    const volume = stub.gains.find((gain) => gain.events[0]?.value === musicGainAt(DEFAULT_MUSIC_VOLUME) && gain.connectedTo !== stub.context.destination);
+    expect(volume).toBeDefined();
+  });
+
+  it('falls quiet for a moment that has no tune of its own', async () => {
+    const { audio, stub, sounding } = playing();
+    await audio.startTheme('title');
+    await audio.startTheme('battle');
+    stub.advance(5);
+    expect(sounding()).toBe(0);
+  });
+
+  it('is not fetched for a player who has it turned off, and starts when they turn it up', async () => {
+    const store = memory(new Map([['escape-from-pallet-town.music-volume', '0']]));
+    const { audio, sounding, fetched, settle } = playing({ store });
+    await audio.startTheme('title');
+    expect(audio.musicVolume).toBe(0);
+    expect(fetched()).toBe(0);
+
+    audio.setMusicVolume(2);
+    await settle();
+    expect(sounding()).toBeGreaterThan(0);
+    expect(store.getItem('escape-from-pallet-town.music-volume')).toBe('2');
+  });
+
+  it('turned off, stops; and the sound effects do not', async () => {
+    const { audio, stub, sounding } = playing();
+    await audio.startTheme('title');
+    audio.setMusicVolume(0);
+    stub.advance(5);
+    expect(sounding()).toBe(0);
+    expect(audio.play('confirm')).toBe(true);
+  });
+
+  it('goes with the mute, and comes back with it only where a scene still wants it', async () => {
+    const { audio, stub, sounding, settle } = playing();
+    await audio.startTheme('title');
+    audio.toggleMute();
+    stub.advance(5);
+    expect(sounding()).toBe(0);
+    audio.toggleMute();
+    await settle();
+    expect(sounding()).toBeGreaterThan(0);
+
+    audio.stopTheme();
+    stub.advance(5);
+    audio.toggleMute();
+    audio.toggleMute();
+    await settle();
+    expect(sounding()).toBe(0);
+  });
+
+  it('stops while nobody is looking at the page, and comes back when they are', async () => {
+    const { audio, stub, sounding, settle, look } = playing();
+    await audio.startTheme('title');
+    look(true);
+    stub.advance(5);
+    expect(sounding()).toBe(0);
+    look(false);
+    await settle();
+    expect(sounding()).toBeGreaterThan(0);
+  });
+
+  it('never plays a tune that arrived after it was given up on', async () => {
+    const { audio, stub } = playing();
+    const asked = audio.startTheme('title');
+    audio.stopTheme();
+    await asked;
+    expect(stub.sources).toHaveLength(0);
   });
 });
