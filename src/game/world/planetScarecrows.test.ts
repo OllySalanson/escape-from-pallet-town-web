@@ -109,6 +109,7 @@ describe('TEAM PLANET being scarecrows (mission 8, 22 Dec 2026)', () => {
           if (tiles.includes(tile) && taken.has(key(tile))) faults.push(`${where}: stood where something is, at ${key(tile)}`);
           if (map.collision[tile.y][tile.x]) faults.push(`${where}: stood in a wall at ${key(tile)}`);
         }
+        if (tiles.some(({ x, y }) => x === thing.x && y > thing.y && y - thing.y <= 2)) faults.push(`${where}: stood in front of the can`);
         if (!canBeWalkedRound(tiles, { walked: (tile) => map.collision[tile.y]?.[tile.x] === false })) faults.push(`${where}: no way round them`);
       }
     }

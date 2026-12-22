@@ -90,11 +90,10 @@ try {
     if (way === 'late') await world('(b.runSession.manager.elapsedMsValue = b.runSession.manager.durationMs - 400) && true');
     const clock = (await look(goal)).clock;
     if (way === 'leave') {
-      const from = (await look(goal)).at;
-      const to = await world(`(() => { for (let far = 8; far > 3; far -= 1) for (const [dx, dy] of ${JSON.stringify(Object.values(STEP))}) { let clear = true; for (let at = 1; at <= far; at += 1) clear &&= !b.isBlocked({ x: ${from.x} + dx * at, y: ${from.y} + dy * at }); if (clear) return { x: ${from.x} + dx * far, y: ${from.y} + dy * far }; } return null; })()`);
-      if (!to) throw new Error('nowhere straight to walk off to on this seed');
+      // Out by the gate and back the way they came, straight through where the scarecrows were.
+      const to = await world('b.runSession.plan.insertion.position');
       let boxes = 0;
-      await walkTo(to, { each: async (now) => { boxes += now.box ? 1 : 0; } });
+      await walkTo(to, { near: (await look(to)).away - 9, each: async (now) => { boxes += now.box ? 1 : 0; } });
       await shoot('walked-off');
       if (boxes > 0) failures.push('something stopped the player on the way off');
       await wait(6000);
@@ -114,7 +113,8 @@ try {
         if (await world('Boolean(b.planetCrows)')) failures.push('they were scarecrows again after a reload');
       } else {
         console.log(`${Math.round(clock - (await look(goal)).clock)}ms of the raid's clock over the ${ms}ms it took`);
-        await wait(1500);
+        // Cut short by `--at`, they still have to go.
+        await wait(Math.max(1500, 5600 - ms));
       }
     }
     const left = await world(`({ seen: b.runSession.planetSeen === true, cat: Boolean(b.planetCat?.sprite.visible), quiet: b.planetCrows?.playing !== true, shut: ${JSON.stringify(tiles)}.filter((tile) => b.isBlocked(tile)).length })`);

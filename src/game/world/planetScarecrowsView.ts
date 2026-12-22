@@ -95,7 +95,8 @@ export class PlanetScarecrowsView {
   }
 
   public get gone(): boolean {
-    return this.foundMs !== null && this.foundMs >= (this.options.still ? FOUND_OUT_MS : HOPPED_OFF_MS);
+    // Asked for less motion, they are there until their words are read: with nobody under them, they were the player's.
+    return this.foundMs !== null && this.foundMs >= (this.options.still ? WORDS_FOR_MS : HOPPED_OFF_MS);
   }
 
   /** Somebody is coming, and they know who. */
@@ -111,6 +112,9 @@ export class PlanetScarecrowsView {
       this.way = this.options.player().x > this.options.crows.position.x + CROWS_WIDE / 2 - 0.5 ? -1 : 1;
       audioManager.play('trainerSpotted');
       [0, 1].forEach((who) => this.shed(this.foot(who as 0 | 1)));
+      if (this.options.still) {
+        this.say(LEAVING_ORBIT);
+      }
     }
   }
 
@@ -154,11 +158,11 @@ export class PlanetScarecrowsView {
   }
 
   private goOff(passes: (at: number) => boolean, before: number): void {
-    if (passes(FOUND_OUT_MS)) {
-      this.say(LEAVING_ORBIT);
-    }
     if (this.options.still) {
       return;
+    }
+    if (passes(FOUND_OUT_MS)) {
+      this.say(LEAVING_ORBIT);
     }
     for (const who of [0, 1] as const) {
       const now = hopping(this.foundMs!, who);
@@ -180,7 +184,7 @@ export class PlanetScarecrowsView {
       if (!cat.makeWay(comingAt(), open)) {
         cat.look(lookingAt(cat.tile, { x: crows.position.x + CROWS_WIDE / 2, y: crows.position.y }));
       }
-    } else if (this.foundMs >= CAT_GOES_AT_MS && !cat.walking) {
+    } else if (this.foundMs >= (still ? WORDS_FOR_MS : CAT_GOES_AT_MS) && !cat.walking) {
       cat.walk(still ? [] : catWay(), CAT_STEP_MS, true);
     } else {
       cat.look(lookingAt(cat.tile, player()));
