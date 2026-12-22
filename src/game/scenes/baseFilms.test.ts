@@ -156,6 +156,37 @@ describe('a piece of the harbour come home', () => {
   });
 });
 
+describe('the name of the place that woke', () => {
+  /** The heart of THE PROMENADE, and a picture 20 tiles wide with it in the middle or nowhere near. */
+  const bank = CLOUD_BANKS.length - 1;
+  const { look, name } = CLOUD_BANKS[bank];
+  const namedWith = (fields: object, away = 0): readonly string[] => {
+    const { scene } = harbour([]);
+    const signs: string[] = [];
+    const left = (look.x - 10 + away) * 16;
+    const top = (look.y - 6) * 16;
+    Object.assign(scene, {
+      escort: null,
+      cloudLook: null,
+      placeSign: { show: (words: string) => signs.push(words) },
+      cameras: { main: { worldView: { x: left, y: top, right: left + 320, bottom: top + 192 } } },
+      harbourLifeOutOfTheCloud: () => [],
+      placeHarbourMarks: () => undefined,
+      ...fields,
+    });
+    (scene as unknown as { wakeTheCloudedPlace(banks: readonly number[]): void }).wakeTheCloudedPlace([bank]);
+    return signs;
+  };
+
+  // THE PROMENADE's was up over a player stood on FOSSIL AVENUE, 78 tiles away (a veteran, 22 Dec 2026, finding 10).
+  it('goes up where it is in the picture, the camera is taken to it or Oak has walked them there, and nowhere else', () => {
+    expect(namedWith({})).toEqual([name]);
+    expect(namedWith({}, -78)).toEqual([]);
+    expect(namedWith({ cloudLook: {} }, -78)).toEqual([name]);
+    expect(namedWith({ escort: {} }, -78)).toEqual([name]);
+  });
+});
+
 describe('the ending', () => {
   const ending = (pictures = true) => {
     const stood = harbour(['medicine-bag'], pictures);
@@ -181,12 +212,12 @@ describe('the ending', () => {
   });
 
   it('comes out in the yard to whoever has everything home and has not seen it, and never in a room', () => {
-    const comesTo = (progress: object, place: object = {}, home: readonly string[] = BANK_MISSIONS.map(({ errand }) => errand.id)) => {
+    const comesTo = (progress: object, place: object = {}, home: readonly string[] = BANK_MISSIONS.map(({ errand }) => errand.id), continued = false) => {
       const stood = harbour(home);
       const awake = vi.fn();
       Object.assign((stood.scene.savedGame as { raidProgress: object }).raidProgress, { cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT }, progress);
       Object.assign(stood.scene, { place, visit: null, playerTexture: 'character', beginHarbourAwake: awake });
-      const shown = (stood.scene as unknown as { theEndIfItHasCome(): boolean }).theEndIfItHasCome();
+      const shown = (stood.scene as unknown as { theEndIfItHasCome(continued: boolean): boolean }).theEndIfItHasCome(continued);
       stood.launched[0]?.then({ scene: { stop: () => undefined } } as never);
       return { shown, films: stood.launched.map(({ film }) => film), awake: awake.mock.calls.length };
     };
@@ -196,6 +227,9 @@ describe('the ending', () => {
     expect(comesTo({ firstWordsHeard: ['harbourAwake'], filmsSeen: ['ending'] })).toEqual({ shown: false, films: [], awake: 0 });
     expect(comesTo({}, { room: {} })).toEqual({ shown: false, films: [], awake: 0 });
     expect(comesTo({}, {}, ['medicine-bag'])).toEqual({ shown: false, films: [], awake: 0 });
+    // Come back to with CONTINUE, Oak is on his way to their side for it (`oakAtTheirSide.test.ts`); the film alone is not his to bring.
+    expect(comesTo({}, {}, undefined, true)).toEqual({ shown: true, films: [], awake: 0 });
+    expect(comesTo({ firstWordsHeard: ['harbourAwake'] }, {}, undefined, true)).toEqual({ shown: true, films: ['ending'], awake: 0 });
   });
 
   it('holds nobody up when its pictures have not come', () => {

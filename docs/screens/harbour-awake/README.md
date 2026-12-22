@@ -16,9 +16,10 @@ then Oak says it was the last of the cloud:
 ![After: the fourteen things over the player's head](after-last-mission-things-up.png)
 ![After: Oak, where his last walk ends](after-last-mission-oak.png)
 
-A player who left Oak's last walk to go their own way, or who reloaded part way
-through it, sees the ending the first time they are out in the yard after the
-last thing is handed over. There Oak speaks on the radio:
+A player who left Oak's last walk to go their own way sees the ending the first
+time they are out in the yard after the last thing is handed over. There Oak
+speaks on the radio (one who closed the game part way through his walk has him
+beside them for it: `docs/screens/the-end-come-back-to/`):
 
 ![After: the yard, the gold firework](after-yard-gold-firework.png)
 ![After: Oak on the radio](after-yard-oak-on-the-radio.png)
@@ -38,6 +39,6 @@ paused loop:
   hands the SUN HAT over themselves, and the driver checks that the ending
   follows the COURSE KEEPER's thanks.
 - `node tools/playtest/harbourAwake.mjs <url> <out>` is the yard: a save with
-  every mission handed over comes out of the hall. It checks that the moment is
+  every mission handed over comes out of JOY's. It checks that the moment is
   recorded as heard, that keys do not walk the player off, that the player can
-  walk once Oak's box is put away, and that a reload never shows it again.
+  walk once Oak's box is put away, and that it is never shown again.
