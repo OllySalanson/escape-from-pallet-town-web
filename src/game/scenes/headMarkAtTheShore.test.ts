@@ -106,3 +106,19 @@ describe("the player's head mark before THE RAID ARENA's gate", () => {
     expect(mark.visible).toBe(true);
   });
 });
+
+describe("the player's head mark with one back from THE DAY-CARE on top of them", () => {
+  it('is not left hanging over somebody flat on their back, and is there again as they get up', () => {
+    const { scene, mark } = yard({ x: 0, y: 0 }, { keeperShown: false });
+    const cameBack = { hasYouDown: false };
+    Object.assign(scene as object, { cameBack });
+    scene.settleHeadMark();
+    expect(mark.visible).toBe(true);
+    cameBack.hasYouDown = true;
+    scene.settleHeadMark();
+    expect(mark.visible).toBe(false);
+    cameBack.hasYouDown = false;
+    scene.settleHeadMark();
+    expect(mark.visible).toBe(true);
+  });
+});
