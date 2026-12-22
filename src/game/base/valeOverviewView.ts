@@ -10,7 +10,7 @@ import { addKeyedLine, type KeyedLine } from '../ui/keyedLine';
 import type { PaintedPicture } from '../world/minimap';
 import type { RaidMark } from '../world/raidMemory';
 import type { RimLanding } from './arenaRim';
-import { heavyCloud, pressedBadge, sealedAt, sealedCard, type SealedQuarter } from './sealedQuarters';
+import { heavyCloud, pressedBadge, sealedAt, sealedBank, sealedCard, type SealedBank, type SealedQuarter } from './sealedQuarters';
 import { ringCard, ringChalk, ringMarkTile, type RumourRing } from './rumourRings';
 import { treasureCross, type TreasureMark } from '../treasure/treasureMark';
 import { gymCard, type GymOnTheGlass } from './firstGym';
@@ -268,6 +268,8 @@ export class ValeOverviewView {
   private childrenIgnored = -1;
   /** The two inks a sealed quarter's badge is pressed in, from the cloud's own ink. */
   private readonly sealInks: { readonly press: number; readonly edge: number };
+  /** The heavier cloud over the sealed quarters, the same shape in every picture of the map. */
+  private readonly bank: SealedBank | null;
 
   public constructor(
     scene: Phaser.Scene,
@@ -310,7 +312,8 @@ export class ValeOverviewView {
       const [r, g, b] = source.cloudInk.map((value) => Math.min(248, Math.round((value * share) / 8) * 8));
       return (r << 16) | (g << 8) | b;
     };
-    this.sealInks = { press: shade(0.3), edge: shade(0.78) };
+    this.sealInks = { press: shade(0.26), edge: shade(1.02) };
+    this.bank = sealedBank(source.sealed, { width: source.mapFloor.width / source.scale, height: source.mapFloor.height / source.scale }, source.isWalked);
     this.phase = this.still ? 'open' : 'to-the-glass';
 
     const add = scene.add;
@@ -324,11 +327,9 @@ export class ValeOverviewView {
       const calmed = calmedFloor({ data, width, height }, source.mapFloor, source.scale, source.isWalked, source.cloudInk, source.light);
       return heavyCloud(
         calmed,
-        (x, y) =>
-          sealedAt(source.sealed, {
-            x: Math.floor((x - source.mapFloor.left) / source.scale),
-            y: Math.floor((y - source.mapFloor.top) / source.scale),
-          }) !== undefined,
+        this.bank,
+        (x, y) => ({ x: (x - source.mapFloor.left) / source.scale, y: (y - source.mapFloor.top) / source.scale }),
+        source.isWalked,
         source.cloudInk,
       );
     });
@@ -430,7 +431,9 @@ export class ValeOverviewView {
           (x, y) => this.source.isWalked(tileOf(x, y)),
           this.source.cloudInk,
         ),
-        (x, y) => sealedAt(this.source.sealed, tileOf(x, y)) !== undefined,
+        this.bank,
+        tileOf,
+        this.source.isWalked,
         this.source.cloudInk,
       ),
     );
