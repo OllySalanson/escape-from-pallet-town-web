@@ -11863,17 +11863,18 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!at || !lost || !encounter) {
       return;
     }
-    const { textureKey, sheetColumns } = getWorldCharacterAppearance('trainer', encounter.design);
-    this.tantrum = new Tantrum(
-      this,
-      { texture: textureKey, columns: sheetColumns, depth: atRow(FIGURE_BAND, at.y), tile: at },
-      {
+    const { id } = encounter.trainer;
+    const faces = directionTowards(at, this.currentTile, encounter.facing);
+    this.createFigure(id, at, faces, 'trainer', encounter.design);
+    const [figure, appearance] = [this.npcSprites.get(id), this.npcAppearances.get(id)];
+    if (figure && appearance) {
+      this.tantrum = new Tantrum(this, { figure, columns: appearance.sheetColumns, tile: at }, {
         begun: this.collectedLootIds.has(lost.id),
-        faces: directionTowards(at, this.currentTile, encounter.facing),
+        faces,
         still: this.reducedMotion,
         puff: (side) => this.kickGround(at, { x: at.x - side, y: at.y }),
-      },
-    );
+      });
+    }
   }
 
   /** He takes it out on the ground from when the thing leaves his hands, for as long as the raid lasts. */

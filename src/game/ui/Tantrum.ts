@@ -14,9 +14,9 @@ const HEARD_BEATS = 10;
 const STOOD = { column: 0, flat: false, up: 0, tears: [], beat: null } as const;
 
 export interface SoreLoser {
-  readonly texture: string;
+  /** Their own figure, moved from here on by nothing else. */
+  readonly figure: Phaser.GameObjects.Sprite;
   readonly columns: number;
-  readonly depth: number;
   readonly tile: { readonly x: number; readonly y: number };
 }
 
@@ -34,7 +34,7 @@ export interface Mood {
 export class Tantrum {
   readonly tile: SoreLoser['tile'];
   private readonly columns: number;
-  private readonly figure: Phaser.GameObjects.Image;
+  private readonly figure: Phaser.GameObjects.Sprite;
   private readonly tears: Phaser.GameObjects.Graphics;
   private readonly mood: Mood;
   /** How long they have been at it, or null while they are only stood there. */
@@ -46,8 +46,8 @@ export class Tantrum {
     this.columns = who.columns;
     this.mood = mood;
     this.ms = mood.begun ? FLAT_AT_MS : null;
-    this.figure = scene.add.image(0, 0, who.texture, 0).setDepth(who.depth);
-    this.tears = scene.add.graphics().setDepth(who.depth + 0.0002);
+    this.figure = who.figure.setOrigin(0.5);
+    this.tears = scene.add.graphics().setDepth(who.figure.depth + 0.0002);
     this.draw();
   }
 
@@ -100,8 +100,8 @@ export class Tantrum {
     }
   }
 
+  /** The figure goes with the map it stands on. */
   destroy(): void {
-    this.figure.destroy();
     this.tears.destroy();
   }
 }
