@@ -43,7 +43,7 @@ vi.mock('../ui/MoveChooserOverlay', () => ({
   },
 }));
 
-import { Bag } from '../items';
+import { Bag, RAID_BAG_GRID } from '../items';
 import { usableBattleItems } from '../pokemon/battle/battleItems';
 import {
   CHARMANDER,
