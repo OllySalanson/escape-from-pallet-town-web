@@ -63,7 +63,11 @@ const thingOf = ({ itemId, label, quantity }: ReportItem, more: Partial<TippedTh
 
 /** Everything that came out of the bag: each kind once, however many and whoever paid it. */
 function thingsOut(report: ExtractionReport): readonly TippedThing[] {
-  const missions = (report.missionsHome ?? []).map((mission) => thingOf({ itemId: mission.itemId, label: mission.title, quantity: 1 }, { name: mission.title, stamp: 'HOME' }));
+  // MISSION 1's is a PIDGEY and no item: the ball it came home in, as its row on the card is (`ExtractionScene`, `missionRow`).
+  const missions = (report.missionsHome ?? []).map(
+    ({ itemId, title }): TippedThing =>
+      itemId === undefined ? { id: 'pidgey', itemId: '', icon: 'poke-ball', name: title, count: '', stamp: 'HOME' } : thingOf({ itemId, label: title, quantity: 1 }, { name: title, stamp: 'HOME' }),
+  );
   const { contract } = report;
   const job: readonly TippedThing[] =
     contract?.complete && contract.name && contract.icon ? [{ id: 'job', itemId: '', icon: contract.icon, name: contract.name, count: '', does: contract.reward, stamp: 'DONE' }] : [];

@@ -25,6 +25,14 @@ describe('what is tipped out of the bag', () => {
     expect(out({ settledElsewhere: true })).toBeNull();
   });
 
+  it('is the ball MISSION 1 came home in, stamped HOME, where the thing asked for was a PIDGEY', () => {
+    const shown = out({ missionsHome: [{ number: 1, title: 'A PIDGEY' }], ledgerFound: { pokemon: [], items: [item('potion', 'Potion')] } });
+    expect(shown?.things.map(({ itemId, icon, name, stamp }) => [icon ?? itemId, name, stamp ?? ''])).toEqual([
+      ['poke-ball', 'A PIDGEY', 'HOME'],
+      ['potion', 'POTION', ''],
+    ]);
+  });
+
   it("falls what somebody asked for first and the money last, a mission's thing once and a kind paid and found as one", () => {
     const shown = out({
       missionsHome: [{ number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' }],
