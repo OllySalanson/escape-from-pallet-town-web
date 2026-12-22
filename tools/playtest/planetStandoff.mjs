@@ -218,7 +218,7 @@ try {
         now = await look(to, looks);
         continue;
       }
-      if (now.stuck) throw new Error('there is no way round them');
+      if (now.stuck) throw new Error(way === 'speak' ? 'nobody can get to their elbows on this seed but over the thing: try another' : 'there is no way round them');
       if (now.box) await readOn();
       else await hold(now.way);
       if (!shown && now.away <= 4) {

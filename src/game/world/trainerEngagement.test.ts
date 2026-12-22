@@ -27,6 +27,10 @@ describe('the question put before a trainer fight', () => {
     expect(prompt.options).toEqual([CHALLENGE_OPTION, BACK_AWAY_OPTION]);
   });
 
+  it('names nobody twice, where the line already says which of a pair says it', () => {
+    expect(trainerChallengePrompt('VENUS & PLUTO', 'VENUS: "Hands off! We stole it FIRST!"').lines).toEqual(['VENUS: "Hands off! We stole it FIRST!"']);
+  });
+
   it('asks in FireRed\'s words for a trainer with nothing to say', () => {
     expect(trainerChallengePrompt('RAIDER MAYA').lines).toEqual(['RAIDER MAYA would like to battle!']);
   });
