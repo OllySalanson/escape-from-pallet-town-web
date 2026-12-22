@@ -6010,6 +6010,35 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   opacity: 0;
   animation: teach-moment-spark 0.4s steps(2, end) 0.9s forwards;
 }
+/* A stone used from a bag (`ui/StoneMoment.ts`): the whole screen goes, and is one press. */
+.pixel-ui .stone-moment,
+.pixel-ui .stone-moment-press {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  outline: none;
+  box-shadow: none;
+}
+.pixel-ui .stone-moment-press canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.pixel-ui .stone-moment-press [hidden] {
+  display: none;
+}
+.pixel-ui .stone-moment-words {
+  position: absolute;
+  left: calc(var(--u) * 8);
+  right: calc(var(--u) * 8);
+  bottom: calc(var(--u) * 8);
+  padding: calc(var(--u) * 8) calc(var(--u) * 10);
+  text-align: left;
+}
 :where(.pixel-ui) .evolve-moment {
   flex: 1;
   display: grid;

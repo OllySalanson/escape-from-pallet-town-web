@@ -25,7 +25,8 @@ import {
 import type { Pokemon, PokemonParty } from '../pokemon';
 import { flyAcross } from '../ui/bagFlight';
 import { CarriedThing } from '../ui/carriedThing';
-import { EVOLVE_MOMENT_ARMING_MS, evolveMomentBody, type EvolveMomentView } from '../ui/evolveMoment';
+import { EVOLVE_MOMENT_ARMING_MS, evolveMomentScreen, type EvolveMomentView } from '../ui/evolveMoment';
+import { soundsEvolved, StoneMoment } from '../ui/StoneMoment';
 import { fireRedCaps } from '../ui/fireRedCaps';
 import { cellAt, fromMouse, GridArranging, seatCovering } from '../ui/gridArranging';
 import { itemIcon } from '../ui/icons';
@@ -244,7 +245,9 @@ export class BagScene extends Phaser.Scene {
    * (`evolveMomentBody`), held until it has been seen and a key ends it, so the
    * press after the one that used the stone cannot wipe it unseen.
    */
-  private evolving?: EvolveMomentView & { readonly itemId: string; readonly openedAt: number };
+  private evolving?: EvolveMomentView & { readonly openedAt: number };
+  /** It being drawn, where there is a page to draw it on (`feel/stoneMoment.ts`). */
+  private stoneMoment: StoneMoment | null = null;
   private menuOverlay?: MenuOverlay;
   private hand?: Hand;
   /** One of the team is looked at close up. */
@@ -337,6 +340,7 @@ export class BagScene extends Phaser.Scene {
     this.moment = undefined;
     this.momentTimers = [];
     this.evolving = undefined;
+    this.stoneMoment = null;
     this.hand = undefined;
     this.looking = false;
     this.room = undefined;
@@ -424,8 +428,8 @@ export class BagScene extends Phaser.Scene {
     }
     if (this.evolving) {
       event.preventDefault();
-      if (!event.repeat && this.time.now - this.evolving.openedAt >= EVOLVE_MOMENT_ARMING_MS) {
-        this.endEvolving();
+      if (!event.repeat && (this.stoneMoment || this.time.now - this.evolving.openedAt >= EVOLVE_MOMENT_ARMING_MS)) {
+        this.pressEvolving();
       }
       return;
     }
@@ -782,13 +786,12 @@ export class BagScene extends Phaser.Scene {
     this.stage.leave(root);
     overlay.keepCursorIn(null);
     if (this.moment || this.evolving) {
-      root.innerHTML = pixelScreen({
-        title: this.moment ? 'Teach a move' : 'Raid Pack',
-        aside: CLOCK_STOPPED,
-        body: this.moment ? teachMomentBody(this.moment) : evolveMomentBody(this.evolving!, 'Back to the pack.'),
-        hints: 'Any key · back to the pack',
-      });
-      root.querySelector<HTMLButtonElement>('[data-moment-done]')!.onclick = () => (this.moment ? this.endMoment() : this.endEvolving());
+      const hints = 'Any key · back to the pack';
+      root.innerHTML = this.moment
+        ? pixelScreen({ title: 'Teach a move', aside: CLOCK_STOPPED, body: teachMomentBody(this.moment), hints })
+        : evolveMomentScreen(this.evolving!, { title: 'Raid Pack', aside: CLOCK_STOPPED, back: 'Back to the pack.', hints });
+      this.stoneMoment?.stand(root);
+      root.querySelector<HTMLButtonElement>('[data-moment-done]')!.onclick = () => (this.moment ? this.endMoment() : this.pressEvolving());
       overlay.refocus('[data-moment-done]');
       return;
     }
@@ -1179,17 +1182,11 @@ export class BagScene extends Phaser.Scene {
       this.sayNo(this.menuOverlay?.root.querySelector<HTMLElement>(`[data-member="${index}"]`));
       return;
     }
-    const before = { dexId: target.base.dexId, name: target.base.name, hp: target.currentHp };
+    const before = { id: target.base.id, dexId: target.base.dexId, name: target.base.name, hp: target.currentHp };
     const from = byDrop ? undefined : this.boxOf(item.id);
     const result = useFieldItem(item, target);
-    if (result.used && item.effect.type === 'evolution-stone') {
-      // An evolution sounds as it does in a fight (`BattleScene.finishEvolution`):
-      // the fanfare, then the species it became. Its cry is fetched now, and
-      // waits for the fanfare to finish however soon it arrives.
-      audioManager.play('evolved');
-      const species = target.base.dexId;
-      void audioManager.loadCries([species]).then(() => audioManager.play('cry', { species }));
-    } else {
+    // An evolution sounds as it does in a fight (`BattleScene.finishEvolution`), once it has happened.
+    if (!result.used || item.effect.type !== 'evolution-stone') {
       audioManager.play(result.used ? 'heal' : 'denied');
     }
     if (result.used) {
@@ -1198,6 +1195,7 @@ export class BagScene extends Phaser.Scene {
     this.usingItemId = undefined;
     if (result.used && item.effect.type === 'evolution-stone') {
       this.evolving = {
+        fromId: before.id,
         fromDexId: before.dexId,
         fromName: before.name,
         toDexId: target.base.dexId,
@@ -1207,6 +1205,10 @@ export class BagScene extends Phaser.Scene {
         itemId: item.id,
         openedAt: this.time.now,
       };
+      this.stoneMoment = StoneMoment.of(this, this.evolving, prefersReducedMotion());
+      if (!this.stoneMoment) {
+        soundsEvolved(target.base.dexId);
+      }
       this.render();
       return;
     }
@@ -1630,14 +1632,24 @@ export class BagScene extends Phaser.Scene {
     return this.time.now - this.askedAt < RELEASE_ARMING_MS;
   }
 
-  /** Back to the pack from the evolution moment, with its line said there. */
+  /** A press or a tap on it: it goes to the end of itself first. */
+  private pressEvolving(): void {
+    if (!this.stoneMoment || this.stoneMoment.press()) {
+      this.endEvolving();
+    }
+  }
+
+  /** Back to the pack from the evolution moment, saying nothing, as at home. */
   private endEvolving(): void {
     const evolving = this.evolving;
     if (!evolving) {
       return;
     }
     this.evolving = undefined;
-    this.status = evolving.said;
+    this.stoneMoment?.destroy();
+    this.stoneMoment = null;
+    // The moment said it: said again here it stood under whatever the cursor lands on once the stone is gone.
+    this.status = undefined;
     this.hand = undefined;
     this.render(this.bag.count(evolving.itemId) > 0 ? [`[data-item="${evolving.itemId}"]`] : []);
   }

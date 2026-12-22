@@ -75,6 +75,13 @@ export function evolutionByStone(speciesId: string, itemId: string): PokemonBase
   return rule ? getSpeciesById(rule.to) : undefined;
 }
 
+/** Everything a stone could make of `speciesId`, in the order their stones are listed: three for an EEVEE, one for most, none for the rest. */
+export function stoneChoices(speciesId: string): readonly PokemonBase[] {
+  return EVOLUTIONS.filter((rule) => rule.from === speciesId && rule.trigger.kind === 'stone')
+    .map((rule) => getSpeciesById(rule.to))
+    .filter((species): species is PokemonBase => species !== undefined);
+}
+
 /** Every species a stone evolves, in the Pokédex's order: who a stone is for. */
 export function stoneUsers(itemId: string): readonly PokemonBase[] {
   const from = EVOLUTIONS.filter((rule) => rule.trigger.kind === 'stone' && rule.trigger.itemId === itemId).map((rule) => rule.from);

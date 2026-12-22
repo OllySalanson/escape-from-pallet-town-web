@@ -45,6 +45,7 @@ import { itemIcon } from '../ui/icons';
 import { dropAsNewBlock, ghostBody, refusedDrop, seatWithin } from '../ui/thingsDrop';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import { pixelScreen } from '../ui/pixelUi';
+import { prefersReducedMotion } from '../ui/reducedMotion';
 import {
   canChoosePupil,
   pupilOutcome,
@@ -57,7 +58,8 @@ import {
   teachMomentHitSound,
   type TeachMomentView,
 } from '../ui/teachScreen';
-import { EVOLVE_MOMENT_ARMING_MS, evolveMomentBody, type EvolveMomentView } from '../ui/evolveMoment';
+import { EVOLVE_MOMENT_ARMING_MS, evolveMomentScreen, type EvolveMomentView } from '../ui/evolveMoment';
+import { soundsEvolved, StoneMoment } from '../ui/StoneMoment';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { homeUseOf, staysHome, stoneTargetsBody, whereItIsUsed } from '../ui/thingsView';
 
@@ -163,6 +165,8 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
         | (TeachMomentView & { readonly kind: 'teach' })
       ) & { readonly itemId: string; readonly openedAt: number })
     | undefined;
+  /** The stone's evolution being drawn, where there is a page to draw it on (`feel/stoneMoment.ts`). */
+  private stoneMoment: StoneMoment | null = null;
   /** The teach moment's hit sound and its end, stopped if a key ends it first. */
   private momentTimers: Phaser.Time.TimerEvent[] = [];
   /**
@@ -191,6 +195,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.status = undefined;
     this.handSaid = undefined;
     this.moment = undefined;
+    this.stoneMoment = null;
     this.momentTimers = [];
     this.arrangingValue = undefined;
     this.page = 0;
@@ -579,15 +584,13 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     if (this.moment) {
       this.leaveRoom();
       this.drawnScreen = 'moment';
-      overlay.root.innerHTML = pixelScreen({
-        title: this.moment.kind === 'teach' ? 'Teach a move' : this.title,
-        body:
-          this.moment.kind === 'teach'
-            ? teachMomentBody(this.moment, 'Back to your bag.')
-            : evolveMomentBody(this.moment, 'Back to your bag.'),
-        hints: 'Any key · back to your bag',
-      });
-      overlay.root.querySelector<HTMLButtonElement>('[data-moment-done]')?.addEventListener('click', () => this.endMoment());
+      const hints = 'Any key · back to your bag';
+      overlay.root.innerHTML =
+        this.moment.kind === 'teach'
+          ? pixelScreen({ title: 'Teach a move', body: teachMomentBody(this.moment, 'Back to your bag.'), hints })
+          : evolveMomentScreen(this.moment, { title: this.title, back: 'Back to your bag.', hints });
+      this.stoneMoment?.stand(overlay.root);
+      overlay.root.querySelector<HTMLButtonElement>('[data-moment-done]')?.addEventListener('click', () => this.pressMoment());
       overlay.refocus('[data-moment-done]');
       return;
     }
@@ -1062,8 +1065,8 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     if (this.moment) {
       event.preventDefault();
       const arming = this.moment.kind === 'teach' ? TEACH_MOMENT_ARMING_MS : EVOLVE_MOMENT_ARMING_MS;
-      if (!event.repeat && this.time.now - this.moment.openedAt >= arming) {
-        this.endMoment();
+      if (!event.repeat && (this.stoneMoment || this.time.now - this.moment.openedAt >= arming)) {
+        this.pressMoment();
       }
       return;
     }
@@ -1271,10 +1274,10 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     }
     let message = '';
     let species: number | undefined;
-    let before: { readonly dexId: number; readonly name: string } | undefined;
+    let before: { readonly id: string; readonly dexId: number; readonly name: string } | undefined;
     let after: { readonly name: string; readonly shiny: boolean } | undefined;
     const written = this.saveManager.useAtHome(item.id, target.id, (stored) => {
-      before = { dexId: stored.base.dexId, name: stored.base.name };
+      before = { id: stored.base.id, dexId: stored.base.dexId, name: stored.base.name };
       const result = useFieldItem(item, stored);
       message = result.message;
       species = stored.base.dexId;
@@ -1287,17 +1290,13 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       this.render([`[data-target="${index}"]`]);
       return;
     }
-    audioManager.play('evolved');
-    if (species !== undefined) {
-      const dexId = species;
-      void audioManager.loadCries([dexId]).then(() => audioManager.play('cry', { species: dexId }));
-    }
     recordAction(`Used ${item.displayName} at home`);
     this.reload();
     this.using = null;
     if (before && after && species !== undefined) {
       this.moment = {
         kind: 'evolve',
+        fromId: before.id,
         fromDexId: before.dexId,
         fromName: before.name,
         toDexId: species,
@@ -1309,6 +1308,10 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       };
       // An evolution waits for a key, with nothing timed to stop.
       this.momentTimers = [];
+      this.stoneMoment = StoneMoment.of(this, this.moment, prefersReducedMotion());
+      if (!this.stoneMoment) {
+        soundsEvolved(species);
+      }
       this.render();
       return;
     }
@@ -1319,6 +1322,13 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
   /** Whether a press is the second half of the double-tap that asked the question it would answer. */
   private askedTooRecently(): boolean {
     return this.time.now - this.askedAt < RELEASE_ARMING_MS;
+  }
+
+  /** A press or a tap on the moment: a stone's goes to the end of itself first. */
+  private pressMoment(): void {
+    if (!this.stoneMoment || this.stoneMoment.press()) {
+      this.endMoment();
+    }
   }
 
   /**
@@ -1337,6 +1347,8 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.momentTimers.forEach((timer) => timer.remove(false));
     this.momentTimers = [];
     this.moment = undefined;
+    this.stoneMoment?.destroy();
+    this.stoneMoment = null;
     this.status = undefined;
     this.render([stashPieceSelector(moment.itemId)]);
   }

@@ -1,4 +1,9 @@
-import { escapeAttribute, pixelPortrait, pixelWindow } from './pixelUi';
+import { STONE_MOMENT } from '../feel/stoneMoment';
+import { stoneChoices } from '../pokemon/evolution';
+import { pokemonSpritePath } from '../pokemon/pokemonSprites';
+import { publicAssetUrl } from '../publicAssetUrl';
+import { iconUrl, itemIconName } from './icons';
+import { escapeAttribute, pixelPortrait, pixelScreen, pixelWindow } from './pixelUi';
 
 /**
  * The moment a stone evolves a Pokemon outside a fight: the one it was
@@ -12,6 +17,7 @@ import { escapeAttribute, pixelPortrait, pixelWindow } from './pixelUi';
  * and then ended by any key or its one button.
  */
 export interface EvolveMomentView {
+  readonly fromId: string;
   readonly fromDexId: number;
   readonly fromName: string;
   readonly toDexId: number;
@@ -19,6 +25,8 @@ export interface EvolveMomentView {
   readonly shiny: boolean;
   /** What is said: FireRed's congratulations, as `useFieldItem` words it. */
   readonly said: string;
+  /** The stone that did it. */
+  readonly itemId: string;
 }
 
 /**
@@ -27,6 +35,26 @@ export interface EvolveMomentView {
  * player still pressing, not the player skipping.
  */
 export const EVOLVE_MOMENT_ARMING_MS = 1_200;
+
+/**
+ * The moment, for a menu's whole screen: `StoneMoment` draws on its canvas from
+ * its pictures, which are here for the browser to fetch, and says which line is
+ * up. `title`, `aside` and `back` are for the flicker it was, with the menu's
+ * bar round it (`STONE_MOMENT` false).
+ */
+export function evolveMomentScreen(view: EvolveMomentView, { title, aside, back, hints }: { readonly title: string; readonly aside?: string; readonly back: string; readonly hints: string }): string {
+  if (!STONE_MOMENT) {
+    return pixelScreen({ title, ...(aside ? { aside } : {}), body: evolveMomentBody(view, back), hints });
+  }
+  const shapes = [...new Set([view.fromDexId, view.toDexId, ...stoneChoices(view.fromId).map(({ dexId }) => dexId)])];
+  // What it could be is only ever its shadow, so its own colours will do.
+  const isColoured = (dexId: number): boolean => view.shiny && (dexId === view.fromDexId || dexId === view.toDexId);
+  const pictures = shapes.map((dexId) => `<img hidden alt="" data-shape="${dexId}" src="${publicAssetUrl(pokemonSpritePath('front', dexId, isColoured(dexId)))}" />`).join('');
+  const stone = `<img hidden alt="" data-shape="stone" src="${iconUrl(itemIconName(view.itemId))}" />`;
+  const lines = `<span data-says="evolving">What? ${escapeAttribute(view.fromName)} is evolving!</span><span data-says="evolved" hidden>${escapeAttribute(view.said)}</span>`;
+  // All of it is the button: a tap anywhere is a press.
+  return `<main class="stone-moment" data-evolve-moment><button class="stone-moment-press" data-moment-done><canvas data-stone-picture aria-hidden="true"></canvas>${pictures}${stone}<span class="px-window stone-moment-words" aria-live="polite">${lines}</span></button></main>`;
+}
 
 /** The moment's body, for `pixelScreen`. `back` names where Carry on returns to. */
 export function evolveMomentBody(view: EvolveMomentView, back: string): string {
