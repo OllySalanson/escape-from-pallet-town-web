@@ -1,4 +1,4 @@
-// Draws TEAM PLANET being scarecrows in GARDENER IVY's beans
+// Draws TEAM PLANET being scarecrows by GARDENER IVY's beans
 // (`src/game/world/planetScarecrows.ts`): every pixel is this file's.
 //
 //   node scripts/draw-planet-scarecrows.mjs
