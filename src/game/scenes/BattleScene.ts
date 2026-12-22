@@ -76,6 +76,7 @@ import { flashScreen } from '../ui/screenFlash';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { BIG_HIT_BLOW, BLOWS, KNOCK_MS, KNOCK_WHITE_MS, SHOVED, blowOn, hurtRed, knockShare, lungeShare, redAgain, type BlowStrength } from '../feel/bigHitBlow';
 import { HitBurst } from '../feel/HitBurst';
+import { DUST_OVER_MS, FALL_MS, LAST_FALL, SLOW_MS, fallDust, slowness, sunk, winsIt } from '../feel/lastFall';
 import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_MS, HitStop, blowSize } from '../feel/hitStop';
 import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, darkRoundThePool, lastWobbleLineMs, wobblePose } from '../feel/lastWobble';
 import { MovePictures } from '../feel/MovePictures';
@@ -370,6 +371,10 @@ const BALL_RED = 0xe84848;
 const ENTRANCE_SLIDE_MS = 650;
 /** How far a fainting Pokemon sinks below its spot as it fades out. */
 const FAINT_DROP = 34;
+/** A battle picture's rows, and its columns. */
+const PIC_ROWS = 64;
+/** How dark the field goes behind the blow that wins the fight. */
+const WIN_DARKEST = 0.62;
 /** How far a fainted Pokemon's plate slides off towards its own edge of the screen as it goes, in game pixels. */
 const FAINT_PLATE_SLIDE = 24;
 /** The plate goes once the fall is well under way, not with the first frame of it. */
@@ -991,6 +996,11 @@ export class BattleScene extends Phaser.Scene {
   private hurtRedAtMs: number | undefined;
   /** The picture held still as a big blow lands (`feel/hitStop.ts`). */
   private hitStop = new HitStop();
+  /** How long ago the picture let go of the blow that won the fight, while that is still seen slowly (`feel/lastFall.ts`). */
+  private slowForMs: number | undefined;
+  /** The field gone dark behind the two of them for it, and the dust where one goes down. */
+  private winDark: Phaser.GameObjects.Graphics | undefined;
+  private fallDust: Phaser.GameObjects.Graphics | undefined;
   /** What an attack looks like on its way over (`feel/moveMotion.ts`), and the move a spread's lines are about. */
   private movePictures: MovePictures | undefined;
   private spreadMove: string | undefined;
@@ -1232,6 +1242,9 @@ export class BattleScene extends Phaser.Scene {
     this.hurtRedAtMs = undefined;
     // Nor may it open held still by a blow the last fight ended on.
     this.hitStop.forget();
+    this.winDark = undefined;
+    this.fallDust = undefined;
+    this.endSlowness();
     this.holdClocks(false);
     this.expRun = undefined;
     this.levelLight = undefined;
@@ -1587,6 +1600,7 @@ export class BattleScene extends Phaser.Scene {
     this.uncoverPlatesAfterParty();
     this.bobChooser(time);
     if (!held) {
+      this.easeSlowness(delta);
       this.updateRain(delta);
       this.advanceLastWobble(delta);
     }
@@ -1620,6 +1634,7 @@ export class BattleScene extends Phaser.Scene {
       if (this.okPressed() || clicked || backed) {
         // A press never waits on the picture: the blow lands now, and the press is what it was.
         this.hitStop?.release();
+        this.endSlowness();
         if (lineWasTyping) {
           audioManager.play('confirm');
           this.dialog.skip();
@@ -2370,6 +2385,8 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.killTweensOf(sprite);
     // Optional: the scene's tests stand it up without its constructor.
     this.slides?.delete(sprite);
+    // Whole again, if it had been going down (`goDown`). Optional: a test's stand-in has no crop.
+    (sprite as Partial<Phaser.GameObjects.Image>).setCrop?.();
     return sprite.clearTint().setPosition(spot.x, this.seatedY(ref)).setAlpha(1);
   }
 
@@ -6420,7 +6437,9 @@ export class BattleScene extends Phaser.Scene {
       // From the spot, never from wherever a lunge or a flash had left it, so
       // the fall ends in the same place however quickly the lines were read.
       const sprite = this.standOnSpot(ref);
-      if (sprite) {
+      if (sprite && LAST_FALL && !prefersReducedMotion()) {
+        this.goDown(ref, sprite);
+      } else if (sprite) {
         this.tweens.add({
           targets: sprite,
           y: sprite.y + FAINT_DROP,
@@ -6567,7 +6586,18 @@ export class BattleScene extends Phaser.Scene {
         if (blow && targetRef && target) {
           this.meetBlow(targetRef, target, away, blow);
         }
-        this.holdPicture(land, blow?.holdMs);
+        const winning =
+          LAST_FALL && targetRef && this.state.outcome === 'victory' && winsIt({ target: targetRef.side, targetSlot: targetRef.slot }, this.pendingCombatMessages.map((pending) => pending.event));
+        if (winning) {
+          this.darkenField(1);
+        }
+        this.holdPicture(() => {
+          if (winning) {
+            this.slowForMs = 0;
+            this.easeSlowness(0);
+          }
+          land();
+        }, blow?.holdMs);
       });
       return;
     }
@@ -6645,6 +6675,76 @@ export class BattleScene extends Phaser.Scene {
       after();
     });
     this.holdClocks(true);
+  }
+
+  /** The winning blow's throw, seen slowly: the fight's own clocks crawl, and are back to speed inside half a second. */
+  private easeSlowness(deltaMs: number): void {
+    if (this.slowForMs === undefined) {
+      return;
+    }
+    this.slowForMs += deltaMs;
+    if (this.slowForMs >= SLOW_MS) {
+      this.endSlowness();
+      return;
+    }
+    this.pace(slowness(this.slowForMs));
+    this.darkenField(1 - this.slowForMs / SLOW_MS);
+  }
+
+  /** Back to speed now, and the field light: a press, or the time being up. */
+  private endSlowness(): void {
+    if (this.slowForMs === undefined) {
+      return;
+    }
+    this.slowForMs = undefined;
+    this.pace(1);
+    this.darkenField(0);
+  }
+
+  private pace(share: number): void {
+    if (this.time) {
+      this.time.timeScale = share;
+    }
+    if (this.tweens) {
+      this.tweens.timeScale = share;
+    }
+  }
+
+  /** The field dark behind the Pokemon and nothing else, by this much of its darkest. */
+  private darkenField(share: number): void {
+    this.winDark ??= this.add.graphics().setDepth(1.9);
+    this.winDark.clear();
+    if (share > 0) {
+      this.winDark.fillStyle(0x080818, WIN_DARKEST * share).fillRect(-MAX_STAGE_WIDTH, -MAX_UPRIGHT_STAGE_HEIGHT, MAX_STAGE_WIDTH * 3, MAX_UPRIGHT_STAGE_HEIGHT * 3);
+    }
+  }
+
+  /** A fainted one drops behind the ground it stands on, a whole row of its picture at a time, and the ground puffs up. */
+  private goDown(ref: SlotRef, sprite: Phaser.GameObjects.Image): void {
+    const { x, ground, scale } = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
+    const seat = sprite.y;
+    // Every row of the picture that is over the ground line: a flier has some way to come before it is behind it.
+    const rows = Math.ceil((ground - seat) / scale + PIC_ROWS / 2);
+    this.tweens.add({
+      targets: sprite,
+      y: { from: seat, to: seat + rows * scale, ease: (through: number) => sunk(through * FALL_MS, rows) / rows },
+      duration: FALL_MS,
+      onUpdate: () => sprite.setCrop(0, 0, PIC_ROWS, Math.max(0, rows - Math.round((sprite.y - seat) / scale))),
+      onComplete: () => sprite.setAlpha(0),
+    });
+    const dust = (this.fallDust ??= this.add.graphics().setDepth(2.5));
+    this.tweens.addCounter({
+      from: 0,
+      to: DUST_OVER_MS,
+      duration: DUST_OVER_MS,
+      onUpdate: (tween: Phaser.Tweens.Tween) => {
+        dust.clear();
+        for (const puff of fallDust(tween.getValue() ?? DUST_OVER_MS)) {
+          dust.fillStyle(puff.ink, 1).fillRect(Math.round(x) + (puff.x - Math.floor(puff.size / 2)) * scale, Math.round(ground) + (puff.y - puff.size) * scale, puff.size * scale, puff.size * scale);
+        }
+      },
+      onComplete: () => dust.clear(),
+    });
   }
 
   private holdClocks(held: boolean): void {
