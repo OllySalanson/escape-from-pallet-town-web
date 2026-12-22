@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SOUND_EFFECTS } from '../audio/soundEffects';
-import { checkFilm, FILM_ARMING_MS, FILM_CAP_MS, FilmPlayback, type Film, type FilmSetting } from './film';
+import { checkFilm, FILM_ARMING_MS, FILM_CAP_MS, FilmPlayback, musicAt, type Film, type FilmMusic, type FilmSetting } from './film';
 import { FILMS, type FilmId } from './films';
 import { blank, ink } from './pixels';
 
@@ -101,5 +101,31 @@ describe.each(Object.entries(FILMS) as [FilmId, Film<never>][])('the film %s', (
       paint(again, ms);
       expect(Buffer.from(again.data.buffer).equals(Buffer.from(first[times.length - 1 - index].buffer)), `${ms}ms, painted backwards`).toBe(true);
     });
+  });
+});
+
+describe('the music of a film', () => {
+  const musicOf = (id: FilmId): readonly FilmMusic[] => (FILMS[id].music as ((told?: never) => readonly FilmMusic[]) | undefined)?.() ?? [];
+
+  it('changes in order, inside the film', () => {
+    for (const id of Object.keys(FILMS) as FilmId[]) {
+      const times = musicOf(id).map(({ atMs }) => atMs);
+      expect(times, id).toEqual([...times].sort((a, b) => a - b));
+      expect(times.every((atMs) => atMs >= 0 && atMs < FILMS[id].lengthMs), id).toBe(true);
+    }
+  });
+
+  it("leaves the title's own tune playing until the first of TEAM PLANET lands on it", () => {
+    const music = musicOf('robbery');
+    const [first] = FILMS.robbery.sounds.filter(({ effect }) => effect === 'landThud');
+    expect(musicAt(music, first.atMs - 1)).toBeUndefined();
+    expect(musicAt(music, first.atMs)?.theme).toBe('robbery');
+  });
+
+  it('is quiet before the finger snap, and brings a player home with one more in the tune', () => {
+    const [snap] = FILMS.turn.sounds.filter(({ effect }) => effect === 'fingerSnap');
+    expect(musicAt(musicOf('turn'), snap.atMs)?.theme).toBeNull();
+    const home = FILMS.homecoming.music!({ bank: 6 } as never);
+    expect(home.at(-1)).toMatchObject({ theme: 'home', state: { home: 7 } });
   });
 });

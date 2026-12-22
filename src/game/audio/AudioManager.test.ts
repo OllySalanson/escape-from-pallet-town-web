@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AudioManager, DUCK_LEVEL, MUTE_STORAGE_KEY, RETRIGGER_GUARD_S, type AudioTheme, type MusicBox } from './AudioManager';
+import { AudioManager, DUCK_LEVEL, MUTE_STORAGE_KEY, musicStyleFor, RETRIGGER_GUARD_S, type AudioTheme, type MusicBox } from './AudioManager';
 import { createStubAudioContext } from './audioTestStub';
 import { MusicPlayer } from './music/MusicPlayer';
 import { quietSamples, testTune } from './music/testTune.testkit';
@@ -31,9 +31,9 @@ describe('AudioManager', () => {
   it('selects themes and clamps volume without Web Audio', async () => {
     const audio = new AudioManager(() => null);
 
-    await audio.startTheme('battle');
+    await audio.startTheme('fight');
     audio.setVolume(2);
-    expect(audio.currentTheme).toBe('battle');
+    expect(audio.currentTheme).toBe('fight');
     expect(audio.currentVolume).toBe(1);
 
     audio.setVolume(-1);
@@ -45,10 +45,10 @@ describe('AudioManager', () => {
     const audio = new AudioManager(() => stub.context);
 
     await expect(audio.activate()).resolves.toBe(true);
-    await audio.startTheme('overworld');
-    await audio.startTheme('battle');
+    await audio.startTheme('raid');
+    await audio.startTheme('fight');
 
-    expect(audio.currentTheme).toBe('battle');
+    expect(audio.currentTheme).toBe('fight');
     expect(stub.sources).toHaveLength(0);
   });
 
@@ -80,7 +80,7 @@ describe('AudioManager', () => {
     const audio = new AudioManager(() => stub.context);
 
     await audio.activate();
-    await audio.startTheme('overworld');
+    await audio.startTheme('raid');
     audio.play('lootPickup');
 
     expect(stub.sources).toHaveLength(3);
@@ -363,7 +363,7 @@ describe('AudioManager', () => {
       const stub = createStubAudioContext();
       const audio = new AudioManager(() => stub.context);
       await audio.activate();
-      await audio.startTheme('overworld');
+      await audio.startTheme('raid');
       audio.play('victory');
 
       expect(stub.sources.filter((source) => source.kind === 'oscillator' && source.frequency === 392)).toHaveLength(0);
@@ -419,14 +419,19 @@ describe('the music', () => {
     setItem: (key: string, value: string) => void kept.set(key, value),
   });
 
-  /** A manager whose music is switched on, with a tune for every theme but the battle's. */
+  /** A manager whose music is switched on, with a tune for two of its moments. */
   function playing(options: { silenced?: boolean; store?: ReturnType<typeof memory> } = {}) {
     const stub = createStubAudioContext();
     let fetched = 0;
     let players = 0;
-    let turned: () => void = () => undefined;
-    const page = { hidden: false, addEventListener: (_: string, listener: () => void) => void (turned = listener) };
-    const tunes: Partial<Record<AudioTheme, ReturnType<typeof testTune>>> = { title: testTune('title'), overworld: testTune('overworld') };
+    const listening = new Map<string, Set<() => void>>();
+    const page = {
+      hidden: false,
+      addEventListener: (event: string, listener: () => void) => void (listening.get(event) ?? listening.set(event, new Set()).get(event)!).add(listener),
+      removeEventListener: (event: string, listener: () => void) => void listening.get(event)?.delete(listener),
+    };
+    const happens = (event: string) => [...(listening.get(event) ?? [])].forEach((listener) => listener());
+    const tunes: Partial<Record<AudioTheme, ReturnType<typeof testTune>>> = { title: testTune('title'), raid: testTune('raid') };
     const box: MusicBox = {
       tuneFor: (theme) => tunes[theme] ?? null,
       createMusicPlayer: (context, out) => {
@@ -435,7 +440,7 @@ describe('the music', () => {
       },
     };
     const audio = new AudioManager(() => stub.context, undefined, options.store ?? memory(), {
-      silenced: options.silenced ?? false,
+      style: options.silenced ? 'off' : 'B',
       load: () => {
         fetched += 1;
         return Promise.resolve(box);
@@ -447,9 +452,9 @@ describe('the music', () => {
     const settle = () => vi.advanceTimersByTimeAsync(0);
     const look = (hidden: boolean) => {
       page.hidden = hidden;
-      turned();
+      happens('visibilitychange');
     };
-    return { audio, stub, sounding, settle, look, fetched: () => fetched, players: () => players };
+    return { audio, stub, sounding, settle, look, happens, waiting: () => [...listening.values()].reduce((sum, { size }) => sum + size, 0), fetched: () => fetched, players: () => players };
   }
 
   it('is not so much as fetched while it is switched off', async () => {
@@ -467,7 +472,7 @@ describe('the music', () => {
     const { audio, stub, sounding, fetched, players } = playing();
     await audio.startTheme('title');
     expect(sounding()).toBeGreaterThan(0);
-    await audio.startTheme('overworld');
+    await audio.startTheme('raid');
     expect(fetched()).toBe(1);
     expect(players()).toBe(1);
     const volume = stub.gains.find((gain) => gain.events[0]?.value === musicGainAt(DEFAULT_MUSIC_VOLUME) && gain.connectedTo !== stub.context.destination);
@@ -477,7 +482,7 @@ describe('the music', () => {
   it('falls quiet for a moment that has no tune of its own', async () => {
     const { audio, stub, sounding } = playing();
     await audio.startTheme('title');
-    await audio.startTheme('battle');
+    await audio.startTheme('fight');
     stub.advance(5);
     expect(sounding()).toBe(0);
   });
@@ -533,11 +538,70 @@ describe('the music', () => {
     expect(sounding()).toBeGreaterThan(0);
   });
 
+  describe('on a page nobody has pressed anything on', () => {
+    beforeEach(() => vi.stubGlobal('navigator', { userActivation: { hasBeenActive: false } }));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('waits, ready, and starts with the first tap wherever it lands', async () => {
+      const { audio, sounding, settle, happens, waiting } = playing();
+      await audio.startTheme('title');
+      await audio.prepareTheme('title');
+      expect(sounding()).toBe(0);
+      happens('touchend');
+      await settle();
+      expect(sounding()).toBeGreaterThan(0);
+      expect(waiting(), 'and only the page being turned from is listened for after').toBe(1);
+    });
+
+    it('stays off with that tap for a player who has turned it off', async () => {
+      const store = memory(new Map([['escape-from-pallet-town.music-volume', '0']]));
+      const { audio, stub, settle, happens, fetched } = playing({ store });
+      await audio.startTheme('title');
+      await audio.prepareTheme('title');
+      happens('touchend');
+      await settle();
+      expect(fetched()).toBe(0);
+      expect(stub.sources).toHaveLength(0);
+    });
+
+    it('listens for nothing with the music switched off', () => {
+      expect(playing({ silenced: true }).waiting()).toBe(0);
+    });
+  });
+
+  it('moves only its own dials: a raid being asked for does not turn the town down on its way out', async () => {
+    const { audio } = playing();
+    await audio.startTheme('title', { home: 9 });
+    const moved = vi.spyOn(MusicPlayer.prototype, 'setState');
+    void audio.startTheme('raid', { clock: 0.5 });
+    audio.setThemeState({ clock: 0.6 });
+    expect(moved).not.toHaveBeenCalled();
+    moved.mockRestore();
+  });
+
   it('never plays a tune that arrived after it was given up on', async () => {
     const { audio, stub } = playing();
     const asked = audio.startTheme('title');
     audio.stopTheme();
     await asked;
     expect(stub.sources).toHaveLength(0);
+  });
+});
+
+describe('the one switch', () => {
+  it('is off, until the captain has picked', () => {
+    expect(musicStyleFor(undefined)).toBe('off');
+    expect(new AudioManager(() => null).musicOffered).toBe(false);
+  });
+
+  it('is one letter, and a build may ask for either before it is thrown', () => {
+    expect(musicStyleFor(undefined, 'A')).toBe('A');
+    expect(musicStyleFor('A')).toBe('A');
+    expect(musicStyleFor('B', 'A')).toBe('B');
+  });
+
+  it('is the recommended one for a build that only asks for music', () => {
+    expect(musicStyleFor('on')).toBe('B');
+    expect(musicStyleFor('on', 'A')).toBe('A');
   });
 });

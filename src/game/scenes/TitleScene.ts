@@ -343,6 +343,10 @@ export class TitleScene extends Phaser.Scene {
     onKey('D', () => this.moveAcross(1));
     onKey('ESC', () => this.backOut());
     onKey(MUTE_KEY, () => audioManager.toggleMute());
+    // Asked for now, and heard with the first thing pressed. It goes on into
+    // whatever that starts: a film TEAM PLANET cut it short in, or the harbour.
+    void audioManager.startTheme('title');
+    void audioManager.prepareTheme('title').then(() => audioManager.prepareTheme('robbery'));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.naming?.destroy();
       this.naming = null;
@@ -355,7 +359,6 @@ export class TitleScene extends Phaser.Scene {
       this.events.off(Phaser.Scenes.Events.PAUSE, cover);
       this.events.off(Phaser.Scenes.Events.RESUME, uncover);
       keyboard?.removeAllListeners();
-      audioManager.stopTheme();
       if (this.logo && this.textures.exists(this.logo.key)) {
         this.textures.remove(this.logo.key);
       }
@@ -1379,7 +1382,6 @@ export class TitleScene extends Phaser.Scene {
 
   private async playStartAudio(): Promise<void> {
     await audioManager.activate();
-    void audioManager.startTheme('title');
     audioManager.play('confirm');
   }
 }

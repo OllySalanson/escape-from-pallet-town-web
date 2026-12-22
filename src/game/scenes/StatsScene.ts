@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audioManager } from '../audio/AudioManager';
 import { isTesterBrowser, markTesterBrowser, testerMarkChosen } from '../analytics/playCounter';
 import { loadPlayStats } from '../analytics/playStats';
 import { statsScreen, type StatsState } from '../analytics/statsView';
@@ -40,6 +41,7 @@ export class StatsScene extends Phaser.Scene {
 
   public create(data: StatsSceneData = {}): void {
     this.state = { step: 'checking' };
+    audioManager.stopTheme();
     this.status = undefined;
     const overlay = new MenuOverlay(this, 'stats-menu pixel-ui wood-floor', (event) => this.handleKey(event));
     overlay.root.setAttribute('aria-label', 'Play stats');

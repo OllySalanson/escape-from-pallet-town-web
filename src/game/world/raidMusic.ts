@@ -1,0 +1,131 @@
+import { audioManager, type AudioTheme } from '../audio/AudioManager';
+import type { TuneState } from '../audio/music/score';
+import { RAID_CLOCK_CAUTION_MS, RAID_CLOCK_URGENT_MS } from '../scenes/raidHud';
+import { HUNTER_WARNING_DISTANCE } from './hunterWarning';
+import { isPlanetStandoff } from './planetStandoff';
+import type { RunTrainerEncounter } from './trainers';
+
+/**
+ * What the music of a raid hears of it (`audio/music/tunes/raid.ts` is the tune):
+ * one tune from the landing to the way out, that gets busier as the clock runs,
+ * has somebody else's footsteps in it while a hunter is after you, and has TEAM
+ * PLANET's first few notes a long way off in it for as long as they are about,
+ * which is before anybody has seen them.
+ */
+export interface RaidHeard {
+  readonly remainingMs: number;
+  readonly durationMs: number;
+  readonly enraged: boolean;
+  /** Steps to the hunter who is after the player, or null with nobody after them. */
+  readonly hunterSteps: number | null;
+  readonly planetAbout: boolean;
+  /** Whether this is a moment that is stronger with nothing playing: AGATHA's eyes in the dark round the screen. */
+  readonly hushed: boolean;
+}
+
+/** How near TEAM PLANET are heard from, in steps: a good while before they can be seen. */
+export const PLANET_HEARD_FROM = 22;
+/** How often it is asked. The layers take two seconds to come in. */
+const TENDED_EVERY_MS = 250;
+
+/** The tune's last drums start to come in with the clock's first warning, and are all there as it goes red. */
+const CAUTION_DIAL = 0.8;
+const URGENT_DIAL = 0.95;
+
+/** How hard the clock presses, 0 with all of it left to 1 with none. */
+export function clockDial({ remainingMs, durationMs, enraged }: Pick<RaidHeard, 'remainingMs' | 'durationMs' | 'enraged'>): number {
+  if (enraged || remainingMs <= 0) {
+    return 1;
+  }
+  if (remainingMs <= RAID_CLOCK_URGENT_MS) {
+    return 1 - (1 - URGENT_DIAL) * (remainingMs / RAID_CLOCK_URGENT_MS);
+  }
+  if (remainingMs <= RAID_CLOCK_CAUTION_MS) {
+    return URGENT_DIAL - (URGENT_DIAL - CAUTION_DIAL) * ((remainingMs - RAID_CLOCK_URGENT_MS) / (RAID_CLOCK_CAUTION_MS - RAID_CLOCK_URGENT_MS));
+  }
+  const quiet = Math.max(1, durationMs - RAID_CLOCK_CAUTION_MS);
+  return CAUTION_DIAL * Math.max(0, 1 - (remainingMs - RAID_CLOCK_CAUTION_MS) / quiet);
+}
+
+/** Nobody is 0; somebody after you is their footsteps, all of them there from the moment they are; at your heels is 1. */
+export function hunterDial(steps: number | null): number {
+  if (steps === null) {
+    return 0;
+  }
+  const closeness = Math.max(0, 1 - (Math.max(1, steps) - 1) / (HUNTER_WARNING_DISTANCE - 1));
+  return 0.5 + closeness * 0.5;
+}
+
+const toTheNearest = (step: number, value: number): number => Number((Math.round(value / step) * step).toFixed(3));
+
+/** The dials of the raid's tune, in steps no finer than an ear: every one of them is a change to the sound. */
+export function raidDials(heard: RaidHeard): TuneState {
+  return { clock: toTheNearest(0.025, clockDial(heard)), hunter: toTheNearest(0.125, hunterDial(heard.hunterSteps)), planet: heard.planetAbout ? 1 : 0 };
+}
+
+/** Whose tune a fight has: a hunter's is the footsteps from the raid come up off the ground, and TEAM PLANET bring their own. */
+export function fightTheme(fight: { readonly hunterBattle?: boolean; readonly trainer?: RunTrainerEncounter['trainer'] }): AudioTheme {
+  if (fight.hunterBattle) {
+    return 'hunterFight';
+  }
+  return fight.trainer && isPlanetStandoff({ trainer: fight.trainer }) ? 'teamPlanet' : 'fight';
+}
+
+/** The raid's music, from one raid to the next: there is one raid at a time, and a fight in it takes the world down and puts it up again. */
+class RaidMusic {
+  private dials: TuneState = {};
+  private playing = false;
+  private over = true;
+  private tendedAtMs = Number.NEGATIVE_INFINITY;
+
+  /** A raid is on the screen, new or come back to from a fight. One `falling` into it has the wind to itself until it lands. */
+  public begin(falling: boolean): void {
+    this.over = false;
+    this.playing = false;
+    this.tendedAtMs = Number.NEGATIVE_INFINITY;
+    if (falling) {
+      this.dials = {};
+      return;
+    }
+    this.play();
+  }
+
+  /** As the raid goes on: what is to be heard of it now, asked for a few times a second. */
+  public tend(nowMs: number, listen: () => RaidHeard): void {
+    if (this.over || nowMs - this.tendedAtMs < TENDED_EVERY_MS) {
+      return;
+    }
+    this.tendedAtMs = nowMs;
+    const heard = listen();
+    const before = this.dials;
+    this.dials = raidDials(heard);
+    if (heard.hushed) {
+      this.hush();
+    } else if (!this.playing) {
+      this.play();
+    } else if (Object.entries(this.dials).some(([dial, value]) => before[dial] !== value)) {
+      audioManager.setThemeState(this.dials);
+    }
+  }
+
+  /** Quiet, until it is next tended. */
+  public hush(): void {
+    if (this.playing) {
+      this.playing = false;
+      audioManager.stopTheme();
+    }
+  }
+
+  /** Something else has the music now: a fight, the way home, or nothing at all. */
+  public leave(): void {
+    this.over = true;
+    this.playing = false;
+  }
+
+  private play(): void {
+    this.playing = true;
+    void audioManager.startTheme('raid', this.dials);
+  }
+}
+
+export const raidMusic = new RaidMusic();

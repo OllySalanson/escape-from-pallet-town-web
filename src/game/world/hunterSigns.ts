@@ -16,12 +16,14 @@ export interface HunterSign {
   readonly edge: HunterEdgeKind;
   /** It is over the look through their eyes as well, and is still there as that ends. */
   readonly inLook?: boolean;
+  /** The raid's music goes out for as long as it is there: what is near is worse with nothing playing (`raidMusic.ts`). */
+  readonly hushes?: true;
 }
 
 export const HUNTER_SIGNS: Readonly<Partial<Record<HunterRivalId, HunterSign>>> = {
   lorelei: { sound: 'loreleiNear', edge: 'frost', inLook: true },
   bruno: { sound: 'brunoNear', edge: 'rocks' },
-  agatha: { sound: 'agathaNear', edge: 'eyes' },
+  agatha: { sound: 'agathaNear', edge: 'eyes', hushes: true },
 };
 
 /**
