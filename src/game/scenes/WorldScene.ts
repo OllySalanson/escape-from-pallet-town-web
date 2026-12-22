@@ -473,7 +473,7 @@ import { HarbourFigures } from '../base/harbourFigures';
 import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
 import { RARE_LIGHT, lightLeaking, lightRisen, rareBeingSearched, type LightNow, type RareTier } from '../feel/rareLight';
 import { RareLight } from '../ui/RareLight';
-import { HANDED_OVER, HELD_OVER_HEAD, type Doing } from '../feel/handedOver';
+import { ACROSS_MS, HANDED_OVER, HELD_OVER_HEAD, type Doing } from '../feel/handedOver';
 import { HAT_CROWN, HAT_WORN, SUN_HAT, hatComesDown } from '../feel/hatWorn';
 import { LIBRARY_BOOK, PAPER_BIRDS, bookFallsOpen } from '../feel/paperBirds';
 import { FAR_AIR } from '../feel/farAir';
@@ -631,6 +631,7 @@ import {
   type Guard,
 } from '../world/guards';
 import { handOverLine, heldTrainerId } from '../world/heldThings';
+import { HAND_OVER_ANSWERS, HANDS_IT_OVER, asksFirst, handOverQuestion, whatTheyWant } from '../world/handItOver';
 import { AceAtHeel } from '../world/aceAtHeel';
 import { timeToNearlyWin } from '../world/planetBell';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
@@ -872,6 +873,10 @@ const RACER_EARSHOT_TILES = 8;
 const SEE_THROUGH: ReadonlySet<string> = new Set(['water', 'ford', 'fence', 'ice']);
 /** How far from the player a hunter of the pack is drawn at all - past a screen's half-width either way. */
 const PACK_DRAW_RANGE = 20;
+/** How long a hunter's question takes no answer after it is put, so the press that read their line is not one. */
+const HAND_OVER_ARMING_MS = 300;
+/** Between the thing landing in a hunter's hands and their turning to run. */
+const HANDED_OVER_BEAT_MS = 200;
 /** How long a hunter's "!" stays up over it. */
 const PACK_MARK_MS = 800;
 
@@ -1514,6 +1519,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** What is held up over the player's head when the box comes to its line, and what is up there now with that line (`feel/handedOver.ts`). */
   private toHoldUp: { readonly itemId: ItemId; readonly line: string; readonly from: GridPosition | null }[] = [];
   private heldUp: { readonly shown: HandedOver; readonly line: string; readonly itemId: ItemId } | null = null;
+  /** What a hunter who has caught the player waits for, held up the same way, and then on its way to them (`world/handItOver.ts`). */
+  private askedFor: HandedOver | null = null;
+  /** The answer BACK gives the question that is up, where it gives one, and the moment from which a key answers it. */
+  private promptBacksTo: number | undefined;
+  private promptAnswersFrom = 0;
   /** Whether the sun hat is drawn on the player's head (`feel/hatWorn.ts`). */
   private hatOn: boolean | undefined;
   /** The badges won in the fight just come back from, and the one held up now (`feel/badgeWon.ts`). */
@@ -2489,6 +2499,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.rareLight = null;
     this.toHoldUp = [];
     this.heldUp = null;
+    this.askedFor = null;
+    this.promptBacksTo = undefined;
+    this.promptAnswersFrom = 0;
     this.badgesToHoldUp = [];
     this.badgeWon = null;
     this.badgeComesMs = 0;
@@ -4100,6 +4113,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
     // A decision the player is being asked to take comes before everything,
     // including walking: the map must not move under an open question.
+    this.drawAskedFor(deltaMs);
     if (this.trainerPrompt) {
       this.handleTrainerPromptInput();
       return;
@@ -14225,6 +14239,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
       return;
     }
+    if (this.time.now < this.promptAnswersFrom) {
+      return;
+    }
+    if (this.promptBacksTo !== undefined && this.keyPresses.justPressed(this.controls.back)) {
+      prompt.answer(this.promptBacksTo);
+      return;
+    }
     if (this.isInteractionPressed()) {
       prompt.confirm();
     }
@@ -18765,12 +18786,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.pendingTrainerBattle) {
       const battle = this.pendingTrainerBattle;
       this.pendingTrainerBattle = undefined;
-      this.transitionToBattle({
-        trainer: battle.trainer,
-        hunterBattle: battle.isHunter,
-        prizeMoney: this.prizeMoneyFor(battle.trainer, battle.isHunter),
-        prizePaidBefore: this.prizePaidBefore(battle.trainer, battle.isHunter),
-      });
+      const fight = (): void =>
+        this.transitionToBattle({
+          trainer: battle.trainer,
+          hunterBattle: battle.isHunter,
+          prizeMoney: this.prizeMoneyFor(battle.trainer, battle.isHunter),
+          prizePaidBefore: this.prizePaidBefore(battle.trainer, battle.isHunter),
+        });
+      if (!battle.isHunter || !this.askToHandOver(fight)) {
+        fight();
+      }
       return;
     }
 
@@ -19244,7 +19269,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const pack = this.hunterPackHere();
     if (pack) {
       const hunter = pack.hunterAt(nextTileFromDirection(this.currentTile, facing));
-      if (!hunter) {
+      // One on their way off with what they were handed has no more to say.
+      if (!hunter || hunter.mode === 'leaving') {
         return false;
       }
       this.facing = facing;
@@ -19956,6 +19982,84 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const introLines = caughtLines(rival, pastTime, session.plan?.hunter?.rivalStarter, again, this.bestTeamOut());
     this.pendingTrainerBattle = { trainer, introLines, isHunter: true };
     return introLines;
+  }
+
+  /**
+   * Hand something over, or fight (`world/handItOver.ts`): the thing they are
+   * after is held up over the player's head, and one press decides it. False
+   * when there is nothing to ask for, and the fight comes as it always has.
+   */
+  private askToHandOver(fight: () => void): boolean {
+    const session = this.runSession;
+    const pack = this.hunterPackHere();
+    const hunter = pack?.hunters.find((each) => each.id === pack.engagedId);
+    if (!session || !pack || !hunter || !asksFirst(session.plan?.guidedMission?.errandId, this.pastTime())) {
+      return false;
+    }
+    const wanted = this.thingTheyWant();
+    if (!wanted) {
+      return false;
+    }
+    const hands = (tile: GridPosition, y: number): { readonly x: number; readonly y: number } => ({ x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + y });
+    const over = hands(this.currentTile, 4 - HELD_OVER_HEAD);
+    const things = [{ itemId: wanted, quantity: 1 }];
+    this.askedFor = HandedOver.of(this, things, hands(this.currentTile, TILE_SIZE - 2), hands(this.currentTile, 4), over, this.reducedMotion);
+    this.promptBacksTo = HANDS_IT_OVER;
+    this.promptAnswersFrom = this.time.now + HAND_OVER_ARMING_MS;
+    this.trainerPrompt = new ChoicePrompt(this, {
+      ...speechBox(this.scale),
+      lines: [handOverQuestion(hunterRival(hunter.rivalId).name, findName(wanted, 1))],
+      options: HAND_OVER_ANSWERS,
+      selected: 0,
+      clickArmingMs: HAND_OVER_ARMING_MS,
+      onChoose: (index) => {
+        this.trainerPrompt?.destroy();
+        this.trainerPrompt = undefined;
+        this.promptBacksTo = undefined;
+        this.askedFor?.destroy();
+        this.askedFor = null;
+        if (index !== HANDS_IT_OVER || !this.bag.remove(wanted, 1)) {
+          fight();
+          return;
+        }
+        // They stand for it to land in their hands, and then they are off.
+        pack.engagedId = null;
+        delete session.hunterTeams?.[hunter.rivalId];
+        this.hunterState = createHunterState();
+        pack.paidOff(hunter, this.packWorld());
+        hunter.timerMs = ACROSS_MS + HANDED_OVER_BEAT_MS;
+        recordAction(`Handed ${hunterRival(hunter.rivalId).name} the ${findName(wanted, 1)}`);
+        // It is gone whatever happens to the page now.
+        this.writeRaid();
+        audioManager.play('bagDropped');
+        this.askedFor = HandedOver.of(this, things, over, hands(hunter.position, 4), null, this.reducedMotion);
+      },
+    });
+    return true;
+  }
+
+  /** The one thing in the pack a hunter would take, or null. */
+  private thingTheyWant(): ItemId | null {
+    const session = this.runSession!;
+    const errands = new SaveManager().load()?.raidProgress?.errands;
+    const kept = new Set<string>([
+      ...(session.secureSlot.items ?? []).map(({ itemId }) => itemId),
+      ...(session.plan?.contract ? contractCarryIn(session.plan.contract) : []).map(({ itemId }) => itemId),
+      ...(session.plan?.guidedMission ? [session.plan.guidedMission.itemId] : []),
+    ]);
+    return whatTheyWant({
+      items: this.bag.toJSON(),
+      found: session.manager.snapshot().foundItems.map(({ itemId }) => itemId),
+      keep: (itemId) => kept.has(itemId) || openErrandForItem(itemId as ItemId, errands) !== undefined,
+      hurt: this.party.pokemon.some((pokemon) => pokemon.currentHp < pokemon.maxHp),
+    });
+  }
+
+  /** The thing held up while a hunter waits for it, and on its way into their hands. */
+  private drawAskedFor(deltaMs: number): void {
+    if (this.askedFor && !this.askedFor.update(deltaMs)) {
+      this.askedFor = null;
+    }
   }
 
   /** The one catch: the fight is queued, and the beat that hands it over plays. */
