@@ -119,6 +119,7 @@ import {
   liftRuns,
   type MapLift,
 } from '../world/lifts';
+import { BEHIND_COUNTER_ROWS, EMPTY_COUNTER_LINE } from '../world/emptyCounters';
 import { HIDEOUT_SHEET_SOURCE } from '../world/tileset/hideoutSheet';
 import { HIDEOUT_PIECES } from '../world/generated/hideoutPieces';
 import { boulderDestination, canStillReach } from '../world/boulders';
@@ -9090,8 +9091,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.entitiesHolding(tile).length > 0 ||
       this.trainersForCurrentMap().some((trainer) => on(trainer.position)) ||
       switchAt(this.switchesHere(), tile)?.kind === 'lever' ||
+      this.atEmptyCounter(tile) ||
       (this.raceHere() !== null && this.racerStandsOn(tile))
     );
+  }
+
+  /** Whether this tile is the front of a Center's counter nobody is behind (`emptyCounters.ts`). */
+  private atEmptyCounter(tile: GridPosition): boolean {
+    return this.currentMap.emptyCounters?.some((at) => at.x === tile.x && at.y === tile.y) === true;
+  }
+
+  /** The front of the empty counter a tap over it is meant for: a finger goes for where JOY would be stood. */
+  private counterTapped(tile: GridPosition): GridPosition | undefined {
+    return this.currentMap.emptyCounters?.find((at) => at.x === tile.x && tile.y <= at.y && tile.y >= at.y - BEHIND_COUNTER_ROWS);
   }
 
   /**
@@ -9106,7 +9118,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * mouse on the ground does nothing: the keys walk, and a click into the
    * window must not set anybody off.
    */
-  private walkToTapped(tile: GridPosition, byTouch: boolean, screen: { readonly x: number; readonly y: number }): void {
+  private walkToTapped(tapped: GridPosition, byTouch: boolean, screen: { readonly x: number; readonly y: number }): void {
+    const tile = this.counterTapped(tapped) ?? tapped;
     // The clock and the compass are read, not walked to: a tap on them is not
     // a tap on the ground drawn under them (`RaidHud.holds`).
     if (this.raidHud?.holds(screen)) {
@@ -9335,6 +9348,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         if (underfoot.length > 0) {
           this.dialogBox.showMessages([...underfoot]);
         }
+        return;
+      }
+      if (this.atEmptyCounter(targetTile)) {
+        this.dialogBox.showMessage(EMPTY_COUNTER_LINE);
         return;
       }
       this.tryFishAt(targetTile);
