@@ -18,9 +18,27 @@ export class MovePictures {
   private readonly others = new Map<string, { readonly playing: Phaser.Tweens.Tween; readonly images: Phaser.GameObjects.Image[] }>();
 
   private readonly scene: Phaser.Scene;
+  private readonly depth: number;
+  private readonly pinned: boolean;
 
-  constructor(scene: Phaser.Scene) {
+  /** `pinned` is for a scene whose view moves under them. */
+  constructor(scene: Phaser.Scene, { depth = MOVE_DEPTH, pinned = false }: { readonly depth?: number; readonly pinned?: boolean } = {}) {
     this.scene = scene;
+    this.depth = depth;
+    this.pinned = pinned;
+  }
+
+  /** These, now, for something that keeps its own time (`ui/PartnerArrival.ts`). */
+  show(bits: readonly MoveBit[], from: Spot, scale: number): void {
+    if (bits.length === 0 ? this.images.length > 0 : this.painted()) {
+      this.place(this.images, bits, from, scale);
+    }
+  }
+
+  destroy(): void {
+    this.clear();
+    this.images.forEach((image) => image.destroy());
+    [...this.others.keys()].forEach((spot) => this.still(spot));
   }
 
   /** `from` and `to` are the middles of the two, on the screen; `scale` is what a Pokemon's pixel is drawn at; `starred` a blow with a star of its own. */
@@ -81,7 +99,7 @@ export class MovePictures {
 
   private place(images: Phaser.GameObjects.Image[], bits: readonly MoveBit[], from: Spot, scale: number): void {
     bits.forEach((bit, index) => {
-      const image = (images[index] ??= this.scene.add.image(0, 0, MOVE_ART_TEXTURE).setDepth(MOVE_DEPTH).setScale(scale));
+      const image = (images[index] ??= this.scene.add.image(0, 0, MOVE_ART_TEXTURE).setDepth(this.depth).setScrollFactor(this.pinned ? 0 : 1).setScale(scale));
       image
         .setFrame(`${bit.art}-${bit.frame}`)
         .setScale(scale)

@@ -192,7 +192,7 @@ export class PartnerFigure {
   private droppingFrom = 0;
   /** Time since it began to come into view, or null once it is in view. */
   private appearMs: number | null;
-  /** How long since it came out of its ball, while it is still white or yet to say hello; null otherwise. */
+  /** How long since it came out of its ball, while it is still white or yet to say hello, and less than nothing before it is there to be seen; null otherwise. */
   private outOfBallMs: number | null;
   private bubble: Phaser.GameObjects.Graphics | null = null;
   private bubbleMs = 0;
@@ -224,7 +224,7 @@ export class PartnerFigure {
     host: PartnerHost,
     who: PartnerIdentity,
     place: PartnerPlace,
-    options: { readonly greeting?: PartnerEmote | null; readonly quietGreeting?: boolean; readonly fadeIn?: boolean; readonly outOfItsBall?: boolean } = {},
+    options: { readonly greeting?: PartnerEmote | null; readonly quietGreeting?: boolean; readonly fadeIn?: boolean; readonly outOfItsBall?: boolean; readonly inMs?: number } = {},
   ) {
     this.scene = scene;
     this.host = host;
@@ -234,7 +234,7 @@ export class PartnerFigure {
     this.placeValue = place;
     this.greeting = options.greeting ?? null;
     this.quietGreeting = options.quietGreeting === true;
-    this.outOfBallMs = place.out && options.outOfItsBall === true ? 0 : null;
+    this.outOfBallMs = place.out && options.outOfItsBall === true ? -(options.inMs ?? 0) : null;
     this.appearMs = place.out && options.fadeIn !== false && this.outOfBallMs === null ? 0 : null;
     this.nextBeatMs = nextBeatDelay();
     const shinyTexture = followerTextureKey(who.species, true);
@@ -907,7 +907,7 @@ export class PartnerFigure {
     if (this.emerge) {
       alpha = progress;
     }
-    this.sprite.setAlpha(this.outOfSight ? 0 : this.veiled ? Math.min(alpha, PARTNER_VEILED_ALPHA) : alpha);
+    this.sprite.setAlpha(this.outOfSight || (this.outOfBallMs !== null && this.outOfBallMs < 0) ? 0 : this.veiled ? Math.min(alpha, PARTNER_VEILED_ALPHA) : alpha);
     const shining =
       (this.healMs !== null && this.healMs % HEAL_CHIME_MS < HEAL_SHINE_MS) || (this.outOfBallMs !== null && this.outOfBallMs < OUT_OF_BALL_WHITE_MS);
     if (shining !== this.shining) {
