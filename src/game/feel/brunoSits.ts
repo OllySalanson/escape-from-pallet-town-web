@@ -67,13 +67,14 @@ export class BrunoSitting {
   private ms = 0;
   private hopMs = Number.POSITIVE_INFINITY;
   private hopHigh = HOP;
-  private stonesMs: number | null = null;
+  private stonesMs: number | null;
   private aimed: { ms: number; readonly lands: number } | null = null;
   private readonly still: boolean;
 
-  /** `stands` is how the fight is as he takes his place, and `still` that less motion was asked for. */
-  constructor(stands: 'ahead' | 'level' | 'behind', still = false) {
-    this.doing = stands === 'ahead' ? 'eye' : 'sits';
+  /** `stands` is how the fight is as he takes his place, `still` that less motion was asked for, and `nearly` that his fists have been down already. */
+  constructor(stands: 'ahead' | 'level' | 'behind', still = false, nearly = false) {
+    this.doing = nearly ? 'grins' : stands === 'ahead' ? 'eye' : 'sits';
+    this.stonesMs = nearly ? STONES_MS : null;
     this.still = still;
   }
 

@@ -36,6 +36,8 @@ describe('when a fight turns', () => {
     expect(new FightTurns({ yours: [0.3], theirs: [1] }).stands).toBe('behind');
     const nearlyWon = new FightTurns({ yours: [1], theirs: [0.2] });
     expect(nearlyWon.stands).toBe('ahead');
+    expect(nearlyWon.wasNearly).toBe(true);
+    expect(new FightTurns({ yours: [1], theirs: [0.6] }).wasNearly).toBe(false);
     expect(told(nearlyWon, [[[0.9], [0.2]], [[0.9], [0.1]]])).toEqual([null, null]);
   });
 });
