@@ -4353,6 +4353,8 @@ describe("a Pokemon's own cry", () => {
     it('YES names the very Pokemon that joined the party, and the fight ends once it is named', () => {
       const { scene, wild, fadeOut } = caughtPidgey();
 
+      // Nobody came over to your side, as in a fight of two a side: it is named on the page.
+      Object.assign(scene, { joinsYou: undefined });
       scene.selectedCommand = 0;
       scene.confirm();
 
