@@ -34,6 +34,11 @@ export function washFor(light: WindowLight): HarbourWash | null {
   }
 }
 
+/** The light a wash is of, for whatever is handed the wash alone: a fight, which paints that light's sky (`scenes/battleBackdrop.ts`). */
+export function lightUnder(wash: HarbourWash | null): WindowLight {
+  return (['dusk', 'night'] as const).find((light) => washFor(light)?.colour === wash?.colour) ?? 'day';
+}
+
 /** Whether the windows, the ships and the harbour light are lit: from dusk until morning. */
 export function lightsAreOn(now: Date): boolean {
   return lightsAreOnFor(windowLight(now));
