@@ -4,8 +4,8 @@ import { evolvedAt, type Mote, type Shape } from '../feel/evolves';
 import { BURSTS_MS, pressAt, STILL_MS, STONE_MOMENT, STONE_MOMENT_MS, stoneAt } from '../feel/stoneMoment';
 import { stoneChoices } from '../pokemon/evolution';
 import type { EvolveMomentView } from './evolveMoment';
+import { css, DARK, drawWall, fitted, mixed, PIC, rowsOf, shapeOf, WHITE, type Ink } from './momentStage';
 
-type Ink = readonly [number, number, number];
 /** The light in each stone. */
 const STONE_INKS: Readonly<Record<string, Ink>> = {
   'fire-stone': [248, 120, 56],
@@ -15,19 +15,9 @@ const STONE_INKS: Readonly<Record<string, Ink>> = {
   'moon-stone': [184, 168, 248],
 };
 const PLAIN: Ink = [200, 216, 248];
-const DARK: Ink = [8, 8, 24];
-const WHITE: Ink = [255, 255, 255];
 const SHADOW: Ink = [5, 5, 14];
-/** The light on the dark behind them, from the outside in: how far out as a share of the picture, and how much of the stone is in it. */
-const WALL = [
-  { reach: 1, much: 0.12 },
-  { reach: 0.8, much: 0.22 },
-  { reach: 0.6, much: 0.34 },
-  { reach: 0.4, much: 0.48 },
-] as const;
 const RAYS = 12;
 const RAY_WIDE = 0.11;
-const PIC = 64;
 /** The most of its picture any of them fills, across. */
 const WIDEST = 46;
 /** What is said takes this much of the foot of the picture. */
@@ -36,9 +26,6 @@ const WORDS_PX = 46;
 const RIM = 0.62;
 /** The stone is its own icon, this many times its size. */
 const STONE_SCALE = 2;
-
-const mixed = (from: Ink, to: Ink, share: number): Ink => [0, 1, 2].map((each) => Math.round(from[each] + (to[each] - from[each]) * share)) as unknown as Ink;
-const css = ([red, green, blue]: Ink, alpha = 1): string => `rgba(${red}, ${green}, ${blue}, ${alpha})`;
 
 interface Cut {
   readonly image: HTMLImageElement;
@@ -73,7 +60,6 @@ export class StoneMoment {
   private readonly cuts = new Map<number, Cut>();
   private root: HTMLElement | undefined;
   private canvas: HTMLCanvasElement | null = null;
-  private unit = 0;
   private ms = 0;
   private isDone = false;
   private shape: Shape = 'was';
@@ -95,8 +81,7 @@ export class StoneMoment {
   /** The screen has been drawn: its canvas and its words are these now. */
   public stand(root: HTMLElement): void {
     this.root = root;
-    this.canvas = root.querySelector<HTMLCanvasElement>('[data-stone-picture]');
-    this.unit = 0;
+    this.canvas = root.querySelector<HTMLCanvasElement>('[data-moment-picture]');
     this.cuts.clear();
     this.say();
     this.draw();
@@ -154,7 +139,7 @@ export class StoneMoment {
   private draw(): void {
     const { canvas } = this;
     const context = canvas?.getContext('2d');
-    if (!canvas || !context || !this.fit(canvas)) {
+    if (!canvas || !context || fitted(canvas) === 0) {
       return;
     }
     const { width: wide, height: high } = canvas;
@@ -197,7 +182,7 @@ export class StoneMoment {
     context.fillStyle = css(DARK);
     context.fillRect(0, 0, wide, stage.high);
     const { row, one, apart, back, ground, oneGround } = this.giants(wide, stage.field);
-    this.drawWall(stage, Math.round(ground - (PIC * row) / 2));
+    drawWall(context, stage, Math.round(ground - (PIC * row) / 2), this.ink);
     // Everything it could be: the one it will be comes to the middle, over the others as they go.
     const from = (index: number): number => index - (this.choices.length - 1) / 2;
     const { strength, middle: come } = now.becomes;
@@ -248,7 +233,7 @@ export class StoneMoment {
     const now = evolvedAt(this.ms, this.still);
     context.fillStyle = css(DARK);
     context.fillRect(0, 0, wide, high);
-    this.drawWall(stage, middle);
+    drawWall(context, stage, middle, this.ink);
     context.fillStyle = css(mixed(this.ink, WHITE, 0.35), 0.4 * now.rays);
     const long = Math.hypot(wide, high);
     for (let ray = 0; ray < RAYS; ray += 1) {
@@ -307,40 +292,6 @@ export class StoneMoment {
     }
   }
 
-  /** Rings of the stone's light on the dark, two rows at a time with every other pair a little short, so their edges are broken and not ruled. */
-  private drawWall({ context, wide, field, x }: Stage, middle: number): void {
-    const across = wide * 0.56;
-    const down = Math.min(field * 0.72, across);
-    for (const { reach, much } of WALL) {
-      context.fillStyle = css(mixed(DARK, this.ink, much));
-      const rows = Math.floor((down * reach) / 2);
-      for (let row = -rows; row <= rows; row += 1) {
-        const half = Math.round(across * reach * Math.sqrt(Math.max(0, 1 - ((row * 2) / (down * reach)) ** 2))) - (row % 2 === 0 ? 0 : 3);
-        if (half > 0) {
-          context.fillRect(x - half, middle + row * 2, half * 2, 2);
-        }
-      }
-    }
-  }
-
-  /** The canvas is the screen's own size in its own pixels, whatever the window has become. */
-  private fit(canvas: HTMLCanvasElement): boolean {
-    const room = canvas.parentElement;
-    if (!room || !room.clientWidth || !room.clientHeight) {
-      return false;
-    }
-    const unit = Number.parseFloat(getComputedStyle(room).getPropertyValue('--u')) || 2;
-    const [wide, high] = [Math.ceil(room.clientWidth / unit), Math.ceil(room.clientHeight / unit)];
-    if (unit !== this.unit || canvas.width !== wide || canvas.height !== high) {
-      this.unit = unit;
-      canvas.width = wide;
-      canvas.height = high;
-      canvas.style.width = `${wide * unit}px`;
-      canvas.style.height = `${high * unit}px`;
-    }
-    return true;
-  }
-
   /** One of the pictures on the screen, cut out once it has arrived. */
   private cut(dexId: number): Cut | undefined {
     const kept = this.cuts.get(dexId);
@@ -351,21 +302,8 @@ export class StoneMoment {
     if (!image?.complete || image.naturalWidth === 0) {
       return undefined;
     }
-    const solid = (ink: Ink): HTMLCanvasElement => {
-      const canvas = Object.assign(document.createElement('canvas'), { width: PIC, height: PIC });
-      const context = canvas.getContext('2d', { willReadFrequently: ink === WHITE });
-      if (context) {
-        context.drawImage(image, 0, 0, PIC, PIC);
-        context.globalCompositeOperation = 'source-in';
-        context.fillStyle = css(ink);
-        context.fillRect(0, 0, PIC, PIC);
-      }
-      return canvas;
-    };
-    const white = solid(WHITE);
-    const seen = white.getContext('2d')?.getImageData(0, 0, PIC, PIC).data;
-    const rows = Array.from({ length: PIC }, (_row, y) => y).filter((y) => seen && Array.from({ length: PIC }, (_x, x) => x).some((x) => seen[(y * PIC + x) * 4 + 3] > 0));
-    const cut: Cut = { image, white, shadow: solid(SHADOW), tint: solid(this.ink), rim: solid(mixed(DARK, this.ink, RIM)), head: rows[0] ?? 0, feet: (rows.at(-1) ?? PIC - 1) + 1 };
+    const white = shapeOf(image, WHITE, true);
+    const cut: Cut = { image, white, shadow: shapeOf(image, SHADOW), tint: shapeOf(image, this.ink), rim: shapeOf(image, mixed(DARK, this.ink, RIM)), ...rowsOf(white) };
     this.cuts.set(dexId, cut);
     return cut;
   }

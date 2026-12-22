@@ -24,7 +24,7 @@ const INK: Readonly<Record<string, string>> = {
 export type MoveArtName =
   | 'flame' | 'blaze' | 'ember' | 'bubble' | 'bubbleSmall' | 'bubbleBig' | 'pop' | 'drop' | 'leaf' | 'leafFlat' | 'vine'
   | 'claws' | 'star' | 'chip' | 'needle' | 'venom' | 'gust' | 'grain' | 'thread' | 'bolt' | 'fork' | 'voice' | 'seed' | 'sprout' | 'glow'
-  | 'foot' | 'venomSmall' | 'venomBig' | 'spark' | 'zedSmall' | 'zed' | 'zedBig' | 'frostSmall' | 'frost' | 'bird' | 'mendSmall' | 'mend' | 'mendBig';
+  | 'boulder' | 'chunk' | 'foot' | 'venomSmall' | 'venomBig' | 'spark' | 'zedSmall' | 'zed' | 'zedBig' | 'frostSmall' | 'frost' | 'bird' | 'mendSmall' | 'mend' | 'mendBig';
 
 /** Each picture's frames, rows of letters; a dot is nothing. */
 export const MOVE_ART: Readonly<Record<MoveArtName, readonly (readonly string[])[]>> = {
@@ -50,6 +50,9 @@ export const MOVE_ART: Readonly<Record<MoveArtName, readonly (readonly string[])
   claws: [claws(0.35), claws(0.7), claws(1), claws(1, 0.45)],
   star: [star(7, 3), star(12, 5.5), star(13, 7, true)],
   chip: [['.y.', 'ywy', '.y.']],
+  // Rock, whole and in bits.
+  boulder: [rock(24, 20)],
+  chunk: [rock(9, 8)],
   // A bare foot, toes first, side on: Low Kick's.
   foot: [['....UUUU.......', '...UtttuU......', '...UtttuU......', '...UtttuU......', '...UtttuUUU....', '..UttttttuuUUU.', '.UtttttttttwtwU', '.UttttttttttUtU', '.UuttuuutttuUuU', '..UUUUUUUUUUUU.']],
   needle: [['........ww.', '.....wwwpP.', '..wwwpppP..', 'wwpppPP....', '.PPPP......']],
@@ -102,6 +105,23 @@ function claws(drawn: number, gone = 0): string[] {
     }
   }
   return rows.map((row) => row.join(''));
+}
+
+/** A lump of rock, lit from the top left, with a crack or two in it when there is room. */
+function rock(wide: number, high: number): string[] {
+  return Array.from({ length: high }, (_row, y) =>
+    Array.from({ length: wide }, (_cell, x) => {
+      const [across, down] = [((x + 0.5) / wide) * 2 - 1, ((y + 0.5) / high) * 2 - 1];
+      const turn = Math.atan2(down, across);
+      // Flat underneath, and not quite round anywhere else.
+      const out = (Math.abs(across) ** 2.4 + Math.abs(down) ** (down > 0 ? 3.4 : 2.2)) * (1 + 0.09 * Math.sin(turn * 5 + 1) + 0.05 * Math.sin(turn * 9));
+      if (out > 1) return '.';
+      if (out > 1 - 5 / wide) return 'U';
+      const lit = -(across * 0.55 + down * 0.85) + ((x + y) % 2 ? 0.1 : -0.1);
+      const isCrack = wide > 12 && ((x === 15 + Math.floor(y / 4) - (y % 3 === 0 ? 1 : 0) && y > 5 && y < 13) || (y === 13 && x > 8 && x < 13));
+      return isCrack ? 'U' : lit > 0.3 ? 't' : lit > -0.42 ? 'u' : 'U';
+    }).join(''),
+  );
 }
 
 /** A Z of this size, white with a dark edge all the way round so it reads over anything. */

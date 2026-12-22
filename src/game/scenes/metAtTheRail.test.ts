@@ -45,6 +45,8 @@ interface Hall {
   metAtTheRail(about: 'home' | 'next'): void;
   advanceEscort(deltaMs: number): boolean;
   backFromBrocks(rail: { at: GridPosition; facing: string }): void;
+  leaveRoom(room: { id: string; screen: string }): void;
+  brocksShowWaits: boolean;
   shoreKeeper: { mission: BankMission; sprite: unknown; bubble: unknown } | null;
   escort: unknown;
   facing: string;
@@ -68,6 +70,7 @@ function atTheRail(savedGame: RestoredGame, taken: readonly GridPosition[] = [])
         return true;
       },
       hearFirstWords: (id: string) => log.push(['heard', id]),
+      workshopWalkedOutOn: () => log.push(['walked out on BROCK']),
     },
     player: figure,
     partner: null,
@@ -177,6 +180,20 @@ describe('met at the rail', () => {
     ]);
     hall.backFromBrocks({ at, facing: 'up' });
     expect(log.at(-1)).toEqual(['goTo', expect.objectContaining({ room: CHOOSING_ROOM, at, facing: 'up', nextAtTheRail: 'black' })]);
+  });
+
+  // Out in the yard there was nobody: the ANGLER was never heard, and the pit was open (22 Dec 2026).
+  it('walked out on, BROCK still has them back at the rail, where whoever is next is waiting', () => {
+    const { hall, log } = atTheRail(gameWith('workshop'));
+    hall.whoIsAtTheRail(home);
+    hall.metAtTheRail('home');
+    hall.advanceEscort(16);
+    hall.brocksShowWaits = true;
+    hall.leaveRoom({ id: BROCK_HOME, screen: 'workshop' });
+    expect(log.slice(-2)).toEqual([
+      ['walked out on BROCK'],
+      ['goTo', expect.objectContaining({ room: CHOOSING_ROOM, at, facing: 'up', nextAtTheRail: 'black' })],
+    ]);
   });
 
   it('is nobody home from a raid of the first three missions, or from one that brought nothing back', () => {

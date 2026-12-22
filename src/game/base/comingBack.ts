@@ -96,7 +96,7 @@ export function whereHeGoesOnTo(progress: RestoredGame['raidProgress']): OnFromH
     return null;
   }
   // Closed at BROCK's door, the next want came first and his workshop never did (the veteran of 22 Dec 2026, finding 4).
-  if (wokeLast('workshop', lifted) && progress.workshopShown !== true) {
+  if (wokeLast('workshop', lifted) && progress.workshopShown === undefined) {
     return 'workshop';
   }
   return keeper.errand.speaker === OAK_DESIGN ? 'own-want' : 'next-keeper';

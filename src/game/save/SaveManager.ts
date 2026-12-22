@@ -422,7 +422,8 @@ export interface RaidProgress {
   /**
    * Whether BROCK has shown them his workshop, in through his door after his
    * crate came home (`BaseScene.brockShows`): until he has, he is there to do
-   * it when a closed tab is come back to (`base/comingBack.ts`). Absent is not yet.
+   * it when a closed tab is come back to (`base/comingBack.ts`). Absent is not yet, and
+   * false is walked out on: he does not come after them again, and the first look at it is still to come.
    */
   readonly workshopShown?: boolean;
   /** Coins over the rail and what has been picked up for them (`base/pitCoins.ts`). Absent on a save that has tossed none. */
@@ -1951,6 +1952,15 @@ export class SaveManager {
       return false;
     }
     return this.save({ ...game, raidProgress: { ...game.raidProgress, workshopShown: true } });
+  }
+
+  /** Walked out of BROCK's workshop with him waiting to show it (`RaidProgress.workshopShown`). */
+  public workshopWalkedOutOn(): boolean {
+    const game = this.load();
+    if (!game || game.raidProgress.workshopShown !== undefined) {
+      return false;
+    }
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, workshopShown: false } });
   }
 
   public watchArenaIntro(): boolean {
@@ -4099,7 +4109,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(value.arenaIntroSeen === true ? { arenaIntroSeen: true } : {}),
     ...(value.rivalWentIn === true ? { rivalWentIn: true } : {}),
     ...(readGiftUntold(value.giftUntold) ?? {}),
-    ...(value.workshopShown === true ? { workshopShown: true } : {}),
+    ...(typeof value.workshopShown === 'boolean' ? { workshopShown: value.workshopShown } : {}),
     ...(Array.isArray(value.filmsSeen) ? { filmsSeen: uniqueStrings(value.filmsSeen) } : {}),
     ...(readLandings(value.landings) ?? {}),
     ...(readMomentsSeen(value.momentsSeen) ?? {}),
