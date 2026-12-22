@@ -352,7 +352,7 @@ export function theCrossing(): MapcraftResult {
         { x: 25, y: 48 + 1, name: 'Weir Keeper', look: 'bald-man', facing: 'right', lines: ['The eels come down in autumn, all at once, in the dark, off to the sea.', 'Nobody has ever seen them come back. They come back, though. Nobody knows how. Eels.'], beat: { everyMs: 3600, glances: ['up'] }, calls: ['Eels. It is always eels.'] },
         // -- The burners' road ------------------------------------------------------------------------------
         { x: 51, y: 50, name: 'Burner', look: 'worker', facing: 'left', lines: ['You keep it covered and you keep it slow. Six days and you do not sleep.', 'Then you have got charcoal, and nobody thanks you. Mind the Vulpix. It likes to help.'], beat: { everyMs: 3100, roam: [[-1, 0]], glances: ['up'] }, calls: ['Do not lift that!'] },
-        { x: 45, y: 56, name: 'Burner’s Wife', look: 'worker-woman', facing: 'right', lines: ['Everything I own smells of smoke. That is why I married him. It was the smell or nothing.'], beat: { everyMs: 3800, glances: ['up'] }, calls: ['Your dinner is cold!'] },
+        { x: 45, y: 56, name: 'Burner’s Wife', look: 'worker-woman', facing: 'right', lines: ['Everything I own smells of smoke. That is why I married him. It was the smell or nothing.'], beat: { everyMs: 3800, glances: ['up'] }, calls: ['Your dinner is cold!', 'The Vulpix had your dinner!', 'I made you another dinner!', 'It is your turn to cook!'] },
       ],
       trainers: [
         { x: 41, y: 37, name: 'Netter Bryn', team: 'netter', look: 'fisherman', facing: 'down', sight: 0, lines: ['The bridge is my spot!', "Let's see what you've caught."] },

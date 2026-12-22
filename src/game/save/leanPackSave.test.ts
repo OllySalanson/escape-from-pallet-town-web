@@ -68,9 +68,11 @@ describe('a pack remembered before 12 Dec 2026', () => {
     expect(saves.save(saves.load()!)).toBe(true);
 
     const stored = JSON.parse(storage.getItem(SAVE_KEY)!) as { raidProgress: Record<string, unknown>; stash: typeof leanPack.stash };
-    // The old record is the one thing gone, read as the counts the player set.
+    // The old record is gone, read as the counts the player set, and so is the count of
+    // the team's raids together, which nothing has asked for since 22 Dec 2026.
     const expected: Record<string, unknown> = { ...leanPack.raidProgress, lastPackChosen: {} };
     delete expected.lastPack;
+    delete expected.benchRaids;
     expect(stored.raidProgress).toEqual(expected);
     expect(stored.stash.items).toEqual(leanPack.stash.items);
     expect(stored.stash.pokemon.map(({ id }) => id)).toEqual(['charmander-1', 'meowth-1']);

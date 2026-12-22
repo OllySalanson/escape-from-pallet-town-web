@@ -44,6 +44,8 @@ export interface CallState {
   readonly saying: { readonly id: string; readonly words: string; readonly leftMs: number } | null;
   readonly untilNextMs: number;
   readonly lastId: string | null;
+  /** How many times each has called this raid, which is where they are in what they have to say. */
+  readonly called?: Readonly<Record<string, number>>;
 }
 
 export const NO_CALL: CallState = { saying: null, untilNextMs: CALL_EVERY_MS / 2, lastId: null };
@@ -54,6 +56,13 @@ export interface AdvanceCallOptions {
   readonly frozen: boolean;
   readonly callers: readonly Caller[];
   readonly random: () => number;
+  /**
+   * Which landing of the save's this is. Somebody with a few things to say
+   * says them in turn, starting one further on every raid: THE HERON HIDE's
+   * landing came up ten times in fourteen missions, and "Your dinner is cold!"
+   * was the first thing heard at nine of them (a veteran, 22 Dec 2026).
+   */
+  readonly landing?: number;
 }
 
 /** Whether a person keeps quiet, stood by the ride home the compass is taking the player to - if it is taking them to one. */
@@ -62,7 +71,7 @@ export function quietByTheRide(person: GridPosition, wayHome: GridPosition | und
 }
 
 export function advanceCalls(state: CallState, options: AdvanceCallOptions): CallState {
-  const { deltaMs, frozen, callers, random } = options;
+  const { deltaMs, frozen, callers, random, landing = 0 } = options;
   if (frozen) {
     return { ...state, saying: null };
   }
@@ -85,6 +94,12 @@ export function advanceCalls(state: CallState, options: AdvanceCallOptions): Cal
     // Nobody about: listen again shortly rather than saving one up for the next street.
     return { ...state, untilNextMs: CALL_EVERY_MS / 2 };
   }
-  const words = speaker.calls[Math.min(speaker.calls.length - 1, Math.floor(random() * speaker.calls.length))];
-  return { saying: { id: speaker.id, words, leftMs: CALL_SHOWN_MS }, untilNextMs: 0, lastId: speaker.id };
+  const called = state.called?.[speaker.id] ?? 0;
+  const words = speaker.calls[(landing + called) % speaker.calls.length];
+  return {
+    saying: { id: speaker.id, words, leftMs: CALL_SHOWN_MS },
+    untilNextMs: 0,
+    lastId: speaker.id,
+    called: { ...state.called, [speaker.id]: called + 1 },
+  };
 }

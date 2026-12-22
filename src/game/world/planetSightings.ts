@@ -57,6 +57,7 @@ export const PLANET_SIGHTINGS: readonly PlanetSighting[] = [
   },
   // Fought for from here (`planetStandoff.ts`), and only met like this where the raid has no room to stand them in the way.
   { errandId: 'brocks-crate', who: ['planet-grunt-woman', 'planet-grunt'], holds: true, says: LEAVING_ORBIT },
+  { errandId: 'pattern-book', who: ['planet-grunt-woman', 'planet-grunt'], holds: true, says: LEAVING_ORBIT },
 ];
 
 export const planetSightingFor = (errandId: string | undefined): PlanetSighting | undefined =>

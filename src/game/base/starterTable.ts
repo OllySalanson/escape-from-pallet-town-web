@@ -211,4 +211,4 @@ export const BALL_LEFT_LINE = "That's one of PROFESSOR OAK's last Pokémon. It s
  * A POKÉ BALL AND PRESS [SPACE]", so nothing on the first screen said how to
  * walk (the non-gamer pass, 6 Dec 2026).
  */
-export const CHOOSING_HINT = '[ARROWS] WALK UP TO A POKÉ BALL, THEN PRESS [SPACE]';
+export const CHOOSING_HINT = '[ARROWS] walk up to a POKÉ BALL, then press [SPACE]';

@@ -10,6 +10,8 @@ export interface PlayedMoment {
   readonly sounds?: (was: number, ms: number) => void;
   /** Once it is over, however it ended, with the raid's own map back under it. */
   readonly over?: () => void;
+  /** In place of `over` for one the raid does not come back from: whatever it was showing is left up till the next screen is. */
+  readonly leaves?: () => void;
 }
 
 /**
@@ -23,6 +25,7 @@ export class RaidMoment {
   private readonly moment: PlayedMoment;
   private ms = 0;
   private hurried = false;
+  private left = false;
 
   public constructor(scene: Phaser.Scene, depth: number, moment: PlayedMoment) {
     this.scene = scene;
@@ -37,11 +40,20 @@ export class RaidMoment {
 
   /** A frame of it, and whether there is more to come. */
   public update(): boolean {
+    if (this.left) {
+      return true;
+    }
     const was = this.ms;
     this.ms += this.canvas.frameMs();
     if (this.hurried || this.ms >= this.moment.lasts || !this.canvas.fits) {
+      const { leaves, over } = this.moment;
+      if (leaves) {
+        this.left = true;
+        leaves();
+        return true;
+      }
       this.canvas.destroy();
-      this.moment.over?.();
+      over?.();
       return false;
     }
     const { scrollX, scrollY, width, height } = this.scene.cameras.main;

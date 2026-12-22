@@ -1,11 +1,11 @@
 import type { WindowLight } from '../base/homeClock';
 import { chance } from '../film/pixels';
-import { DITHER, ink, into } from '../homeward/homewardInks';
+import { ink } from '../homeward/homewardInks';
 import type { Direction } from '../movement/gridMovement';
 import type { OmenBird } from '../world/omens';
 import { sideSeen, type Standing } from './hunterEyes';
 import type { Inked } from './inks';
-import { LandPainter, NIGHTFALL, eased, lookingUp, type GroundShadow, type LandFigure, type Screen, type Spot } from './landPaint';
+import { LandPainter, NIGHTFALL, eased, lookingUp, wayTo, type GroundShadow, type LandFigure, type Screen, type Spot } from './landPaint';
 import type { StandingLand } from './landStanding';
 
 /**
@@ -79,8 +79,6 @@ const WINGED = (across: number, along: number): boolean => {
   );
 };
 
-/** Which way its perch is from them, as a view looks (0 is up the map, turning right), and the nearest way they can turn to face it. */
-export const wayTo = (you: Spot, perch: Spot): number => Math.atan2(perch.x - you.x, you.y - perch.y);
 const facingAlong = (yaw: number): Direction => (['up', 'right', 'down', 'left'] as const)[((Math.round(yaw / (Math.PI / 2)) % 4) + 4) % 4];
 
 /** Where its shadow is this far in: from behind them, over them, and on to its perch. Null once it has landed. */
@@ -119,7 +117,6 @@ export interface LegendKit {
 export class LegendPainter {
   private readonly kit: LegendKit;
   private readonly painter: LandPainter;
-  private inks: Uint32Array = new Uint32Array(0);
 
   public constructor(kit: LegendKit) {
     this.kit = kit;
@@ -127,7 +124,6 @@ export class LegendPainter {
   }
 
   public paint(inks: Uint32Array, ms: number, middle: Spot): void {
-    this.inks = inks;
     const { screen, whole, you, partner, others, perch } = this.kit;
     const { length, from, lands } = landing(whole);
     const yaw = wayTo(you.foot, perch);
@@ -173,7 +169,7 @@ export class LegendPainter {
         const foot = at.y - high * FROM_UP * at.scale;
         const { glow, hot, rises, dust } = BIRDS[bird];
         const shining = (0.55 + 0.35 * t) * (landed ? down : 1);
-        this.light(x, foot - 32 * scale, 62 * scale * (0.86 + 0.14 * Math.sin(ms / 90)), glow, shining);
+        this.painter.glow(x, foot - 32 * scale, 62 * scale * (0.86 + 0.14 * Math.sin(ms / 90)), glow, shining);
         if (landed) {
           this.burst(x, foot - this.painter.under(picture) * scale, (ms - lands) / 460, scale * 0.8, dust);
         }
@@ -186,21 +182,6 @@ export class LegendPainter {
         return Math.round(dark * (1 - shining * 0.75));
       },
     };
-  }
-
-  /** Its own light round it, in rings. */
-  private light(x: number, y: number, reach: number, colour: number, strength: number): void {
-    const { width, height } = this.kit.screen;
-    const { inks } = this;
-    for (let row = Math.max(0, Math.floor(y - reach)); row < Math.min(height, y + reach); row += 1) {
-      for (let column = Math.max(0, Math.floor(x - reach)); column < Math.min(width, x + reach); column += 1) {
-        const near = (1 - Math.hypot(column - x, row - y) / reach) * strength + (DITHER[(row & 3) * 4 + (column & 3)] - 0.5) * 0.16;
-        if (near > 0.06) {
-          const at = row * width + column;
-          inks[at] = into(inks[at], colour, near > 0.5 ? 9 : near > 0.28 ? 6 : 3);
-        }
-      }
-    }
   }
 
   /** Embers going up off it, or snow coming down. */

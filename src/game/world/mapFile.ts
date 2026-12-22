@@ -2969,7 +2969,7 @@ export function placedTrainerIds(mapId: string, trainers: readonly Pick<MapFileT
   });
 }
 
-/** How many levels a trainer stands higher for every floor below ground. */
+/** How many levels a trainer stands higher for every floor below ground after the first, which is one. */
 export const TRAINER_LEVELS_PER_FLOOR_DOWN = 2;
 
 /**
@@ -2980,10 +2980,14 @@ export const TRAINER_LEVELS_PER_FLOOR_DOWN = 2;
  * the same fight, and the same prize, as Hiker Pell on the road (the fresh
  * critic, 25 Nov 2026). Going down is now a ramp the team climbs, and pays as
  * one, since the prize is counted from the last Pokémon's level.
+ *
+ * The first floor down is one level, not two, since foes stopped wasting turns
+ * (22 Dec 2026): a starter with only its first move does as well down there as
+ * it did before (`docs/screens/no-wasted-turns/`).
  */
 export function trainerDepthLevels(area: string | undefined): number {
   const down = area === undefined ? undefined : /-b(\d+)f$/.exec(area)?.[1];
-  return down === undefined ? 0 : TRAINER_LEVELS_PER_FLOOR_DOWN * Number(down);
+  return down === undefined ? 0 : TRAINER_LEVELS_PER_FLOOR_DOWN * Number(down) - 1;
 }
 
 export function playerMapId(file: Pick<MapFile, 'id'>): PlayerMapId {

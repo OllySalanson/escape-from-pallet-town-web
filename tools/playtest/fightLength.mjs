@@ -1,0 +1,223 @@
+// How long a trainer's fight is, played in the real game by somebody sensible:
+// turns, taps and seconds, and where the seconds go.
+//
+//   node tools/playtest/fightLength.mjs <test-mode build url> <out dir> [--trainers=HIKER PELL,SCOUT TAM]
+//     [--starter=Bulbasaur] [--level=8] [--team=pidgey:3] [--rounds=3 | --only=N] [--potions=3] [--foes=diglett:5] [--device=phone|small|laptop]
+//     [--shoot=<words>] [--shoot-turn=N] [--lines]
+//
+// One raid is deployed and each fight is started from the world as walking up to
+// the trainer starts it, with a fresh team at the level asked for and a new
+// player's three POTIONS, its rolls seeded by the round so two builds play from
+// the same dice. The player throws the best hit it has and nothing else (it never
+// plants LEECH SEED, as a newcomer does not), drinks a POTION under a third of
+// its health, and reads every line at a person's pace: a line is read as it
+// types, and tapped on `READ_MS` after it is whole; a menu is looked at for
+// `CHOOSE_MS`. The seconds are the game's own, stepped, so a slow machine only
+// takes longer to say them.
+//
+// Every second is one of four: `typing` (a line still going up), `reading` (a
+// whole line, waiting for the tap), `choosing` (a menu) and `watching` (nothing
+// to press: a lunge, a health bar, a ball).
+//
+// `--shoot=<words>` photographs the first line of each fight that has those words
+// in it, and `--shoot-turn=N` the first line of turn N, so a build that never says
+// the words still has a picture. `--shoot-moves` takes one of the moves to choose
+// from, the first time they are up. `--only=N` plays round N
+// alone, which is not the fight round N is after the ones before it. `--foes=` gives
+// the trainer another team, which is how the softer one of a first job is timed: the
+// raid keeps only the team it fields. `--partner=machop` sends out a catch instead of
+// the starter, copied from somebody on the map who has one.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { launchBrowser } from './browser.mjs';
+import { GAME, NO_RAID_RESUME, deploy, sceneIs } from './deploy.mjs';
+
+const READ_MS = 350;
+const CHOOSE_MS = 800;
+const FRAME_MS = 50;
+const GIVE_UP_MS = 15 * 60_000;
+
+const args = process.argv.slice(2);
+const [url = 'http://localhost:5173/?testmode=pixels', out = 'fight-length'] = args.filter((arg) => !arg.startsWith('--'));
+const option = (name, fallback) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
+const DEVICES = { phone: { width: 412, height: 915 }, small: { width: 375, height: 667 }, laptop: { width: 1280, height: 720 } };
+const deviceName = option('device', 'laptop');
+const device = DEVICES[deviceName];
+const starter = option('starter', 'Bulbasaur');
+const level = Number(option('level', 8));
+const team = option('team', '').split(',').filter(Boolean).map((each) => each.split(':'));
+const partner = option('partner', '');
+const foesAsked = option('foes', '').split(',').filter(Boolean).map((each) => each.split(':'));
+const rounds = Number(option('rounds', 3));
+const only = Number(option('only', 0));
+const potions = Number(option('potions', 3));
+const words = option('shoot');
+const shootTurn = Number(option('shoot-turn', 0));
+const names = option('trainers', 'HIKER PELL').split(',');
+mkdirSync(out, { recursive: true });
+
+const browser = await launchBrowser({ window: device });
+try {
+  const page = await browser.openPage('about:blank', { init: NO_RAID_RESUME });
+  if (deviceName !== 'laptop') {
+    await page.send('Emulation.setDeviceMetricsOverride', { ...device, deviceScaleFactor: 1, mobile: true });
+    await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  }
+  await page.send('Page.navigate', { url });
+  await page.waitFor(sceneIs('title'), { timeoutMs: 90_000, what: 'the title' });
+  const wait = (ms) => page.evaluate(`${GAME}.stepFrames(${Math.max(1, Math.round(ms / 100))}, 100)`);
+  const until = async (expression, what = expression) => {
+    for (let guard = 0; guard < 900; guard += 1) {
+      if (await page.evaluate(expression)) return;
+      await wait(100);
+    }
+    throw new Error(`never saw ${what}`);
+  };
+  const press = async (code, after = 200) => {
+    await page.tap(code, 0);
+    await wait(after);
+  };
+  const click = (text) =>
+    until(
+      `(() => { const b = [...document.querySelectorAll('button')].find((b) => b.innerText.toLowerCase().includes(${JSON.stringify(text.toLowerCase())}) && !b.disabled); if (!b) return false; b.click(); return true; })()`,
+      `button "${text}"`,
+    );
+  await deploy(page, url, { press, click, until, wait, paused: true, starter, level, raids: 4, missions: 3 });
+
+  const start = (name, round) => page.evaluate(`(() => {
+    const world = ${GAME}.scene.getScene('world');
+    const met = world.trainerEncounters.find((each) => each.trainer.name === ${JSON.stringify(name)});
+    if (!met) return null;
+    const lead = world.party.pokemon[0];
+    const Pokemon = lead.constructor;
+    const bases = new Map(world.trainerEncounters.flatMap((each) => [...each.trainer.party, ...(each.firstContractParty ?? [])]).map((each) => [each.base.id, each.base]));
+    bases.set(lead.base.id, lead.base);
+    const fresh = [[${JSON.stringify(partner)} || lead.base.id, ${level}], ...${JSON.stringify(team)}].map(([id, at]) => {
+      if (!bases.has(id)) throw new Error('nobody on this map has a ' + id + ' to copy');
+      return new Pokemon(bases.get(id), Number(at));
+    });
+    const party = new world.party.constructor(fresh);
+    const foes = ${JSON.stringify(foesAsked)}.map(([id, at]) => new Pokemon(bases.get(id), Number(at)));
+    const trainer = foes.length > 0 ? { ...met.trainer, party: foes } : met.trainer;
+    let state = ${(round + 1) * 7919} >>> 0;
+    Math.random = () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let value = state;
+      value = Math.imul(value ^ (value >>> 15), value | 1);
+      value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+      return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+    };
+    const { textures } = ${GAME};
+    if (!textures.__numbered) {
+      const add = textures.addCanvas.bind(textures);
+      let named = 0;
+      textures.addCanvas = (key, ...rest) => add(textures.exists(key) ? key + '-' + (named += 1) : key, ...rest);
+      textures.__numbered = true;
+    }
+    // A lost fight ends the raid, and the next round wants it still going: the
+    // ending is noted instead of settled, and the world stood back up as it was.
+    window.__fightLost = false;
+    window.__raidAsItWas = { ...world.raidCarriage(), party: new world.party.constructor([new Pokemon(lead.base, ${level})]) };
+    ${GAME}.scene.getScene('battle').resolveRunWipe = () => { window.__fightLost = true; };
+    const bag = new world.bag.constructor({ potion: ${potions} });
+    world.scene.start('battle', { ...world.raidCarriage(), party, bag, trainer, hunterBattle: false, weather: world.currentWeather() });
+    return trainer.party.map((each) => each.base.name + ' ' + each.level).join(', ');
+  })()`);
+
+  const look = () => page.evaluate(`(() => {
+    if (window.__fightLost) return { over: true, lost: true };
+    if (!${sceneIs('battle')}) return { over: true };
+    const battle = ${GAME}.scene.getScene('battle');
+    if (!battle.state) return { mode: 'starting' };
+    const said = battle.describeForTest();
+    const own = battle.state.player.pokemon.base;
+    const worth = (move) => move.pp <= 0 ? -1 : move.power * (move.type === own.primaryType || move.type === own.secondaryType ? 1.5 : 1)
+      * (/NO EFFECT/.test(move.against) ? 0 : /NOT VERY/.test(move.against) ? 0.5 : /SUPER/.test(move.against) ? 2 : 1);
+    const scores = (said.moves ?? []).map(worth);
+    return {
+      mode: said.mode, line: said.message?.text ?? '', whole: said.message?.complete ?? false,
+      cursor: battle.selectedCommand, best: scores.indexOf(Math.max(...scores)), commands: said.commands ?? [],
+      hurt: (said.yours?.hp ?? 1) / (said.yours?.maxHp ?? 1), turns: battle.state.turnsPlayed ?? 0, outcome: said.outcome,
+    };
+  })()`);
+
+  const results = [];
+  for (const name of names) {
+    for (let round = only ? only - 1 : 0; round < (only || rounds); round += 1) {
+      await until(`${sceneIs('world')} && ${GAME}.scene.getScene('world').party?.pokemon?.length > 0`, 'the world again');
+      const foes = await start(name, round);
+      if (foes === null) throw new Error(`no ${name} on this raid`);
+      await until(`${sceneIs('battle')} && ${GAME}.scene.getScene('battle').state?.trainer?.name === ${JSON.stringify(name)}`, 'the fight');
+      const spent = { typing: 0, reading: 0, choosing: 0, watching: 0 };
+      const step = async (kind, ms = FRAME_MS) => {
+        const frames = Math.max(1, Math.round(ms / FRAME_MS));
+        await page.evaluate(`${GAME}.stepFrames(${frames}, ${FRAME_MS})`);
+        spent[kind] += frames * FRAME_MS;
+      };
+      const lines = [];
+      let taps = 0;
+      const shot = new Set();
+      let last = {};
+      const shoot = async (why) => {
+        await page.screenshot(join(out, `${deviceName}-${name.toLowerCase().replaceAll(' ', '-')}-${round + 1}-${why}.png`));
+        shot.add(why);
+      };
+      const tap = async (kind) => {
+        await page.tap('Space', 0);
+        taps += 1;
+        await step(kind);
+      };
+      /** Picks a row of a menu, which is one tap on a phone: the cursor is put there and pressed. */
+      const pick = async (row) => {
+        await step('choosing', CHOOSE_MS);
+        await page.evaluate(`${GAME}.scene.getScene('battle').selectedCommand = ${row}`);
+        await tap('choosing');
+      };
+      const total = () => Object.values(spent).reduce((sum, ms) => sum + ms, 0);
+      while (total() < GIVE_UP_MS) {
+        const seen = await look();
+        if (seen.over) {
+          if (seen.lost) await page.evaluate(`(() => { ${GAME}.scene.getScene('battle').scene.start('world', window.__raidAsItWas); return true; })()`);
+          break;
+        }
+        last = seen;
+        if (seen.line && seen.mode !== 'main' && seen.line !== lines.at(-1)?.text) {
+          if (lines.length > 0 && !lines.at(-1).whole && seen.line.startsWith(lines.at(-1).text)) lines.at(-1).text = seen.line;
+          else lines.push({ text: seen.line, turn: seen.turns, atMs: total(), whole: false });
+        }
+        if (seen.mode === 'main') {
+          const item = seen.commands.findIndex((label) => /^ITEM/.test(label.replace(/^\W+/, '')) && !/ 0$/.test(label));
+          await pick(seen.hurt < 1 / 3 && item >= 0 && /[1-9]/.test(seen.commands[item]) ? item : 0);
+        } else if (seen.mode === 'moves') {
+          if (args.includes('--shoot-moves') && !shot.has('moves')) await shoot('moves');
+          await pick(Math.max(0, seen.best));
+        } else if (seen.mode === 'items') {
+          await pick(Math.max(0, seen.commands.findIndex((label) => /POTION/.test(label))));
+        } else if (seen.mode !== 'events' && seen.mode !== 'finished' && seen.mode !== 'starting') {
+          await pick(seen.cursor);
+        } else if (seen.line && !seen.whole) {
+          await step('typing');
+        } else if (seen.line) {
+          if (lines.length > 0) lines.at(-1).whole = true;
+          if (words && seen.line.includes(words) && !shot.has('words')) await shoot('words');
+          if (shootTurn > 0 && seen.turns >= shootTurn && !shot.has(`turn-${shootTurn}`)) await shoot(`turn-${shootTurn}`);
+          await step('reading', READ_MS);
+          // A line that moves on by itself is not tapped after it has gone.
+          const still = await look();
+          if (!still.over && still.line === seen.line) await tap('reading');
+        } else {
+          await step('watching');
+        }
+      }
+      const seconds = Object.fromEntries(Object.entries(spent).map(([kind, ms]) => [kind, Number((ms / 1000).toFixed(1))]));
+      const result = { trainer: name, foes, against: [`${partner || starter} ${level}`, ...team.map((each) => each.join(' '))].join(', '), round: round + 1, outcome: last.outcome, turns: last.turns, taps, seconds: Number((total() / 1000).toFixed(1)), ...seconds, lines: lines.length };
+      results.push(result);
+      console.log(JSON.stringify(result));
+      if (args.includes('--lines')) for (const line of lines) console.log(`   ${String(line.turn).padStart(3)} ${(line.atMs / 1000).toFixed(1).padStart(6)}s  ${line.text}`);
+      result.said = lines.map(({ text, turn, atMs }) => ({ turn, atMs, text }));
+    }
+  }
+  writeFileSync(join(out, `${deviceName}.json`), `${JSON.stringify(results, null, 1)}\n`);
+} finally {
+  await browser.close();
+}
