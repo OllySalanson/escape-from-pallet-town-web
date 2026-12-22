@@ -1498,6 +1498,8 @@ export class BaseScene extends Phaser.Scene {
   } | null = null;
   /** What was last handed over, from one pair of hands to the other's and until it is put away (`feel/handedOver.ts`). */
   private handed: HandedOver | null = null;
+  /** A Pokemon somebody is giving away, out of its ball beside them. */
+  private newFriend: NewFriend | undefined;
   /** The partner going on JOY's machine and coming off it, while her counter has the player (`feel/joysBall.ts`). */
   private joysBall: JoysBall | null = null;
   /** Whether Joy has the team, so nobody healed is let out before she hands them back. */
