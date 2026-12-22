@@ -438,6 +438,9 @@ import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/
 import { Flocks } from '../ui/Flocks';
 import { HeelPuffs } from '../ui/HeelPuffs';
 import { LAST_STEP, LastStep } from '../feel/lastStep';
+import { WADING } from '../feel/wading';
+import { Wading } from '../ui/Wading';
+import { resolveTile } from '../world/tileset/catalogue';
 import { SpeechBubble, bubbleSeat, offScreenSides, wholeOnScreen } from '../base/speechBubble';
 import { advanceCalls, CALL_EVERY_MS, NO_CALL, quietByTheRide, type CallState } from '../world/villageCalls';
 import { TILE_ANIMATION_SOURCE, TileAnimator, type AnimatedLayer } from '../world/tileAnimation';
@@ -1419,6 +1422,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private livingMs = 0;
   /** The step on to the ride home, while the world goes slow under it (`feel/lastStep.ts`). */
   private lastStep: LastStep | null = null;
+  /** The blades in front of whoever stands in tall grass (`feel/wading.ts`). */
+  private wading: Wading | null = null;
   /** The rain over a place that rains (`ui/rainOverlay.ts`), made the first time it is needed. */
   private rain: RainOverlay | null = null;
   /** The omen's shadow while it is crossing the screen (`world/omens.ts`). */
@@ -2286,6 +2291,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.heelPuffs = null;
     this.runOfSteps = 0;
     this.lastStep = null;
+    this.wading = null;
     // And the rain's graphics with them.
     this.rain = null;
     // A shadow mid-crossing went with the world it was drawn in.
@@ -2684,6 +2690,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.settleHeadMark();
     // Last, so it is drawn where this frame's step has put the player.
     this.updatePartner(worldMs);
+    this.drawWading();
     this.drawOnAirBeam();
     this.tendFigureGlints(deltaMs);
     this.hiddenGlints?.update(deltaMs);
@@ -4645,6 +4652,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const tile = [layers.overlay, layers.ground].map((layer) => layer.tiles[y]?.[x] ?? -1).find((each) => each >= 0) ?? -1;
     this.heelPuffs ??= new HeelPuffs(this, tileset.sources);
     this.heelPuffs.kick(this.livingMs, this.runOfSteps, (x + 0.5) * TILE_SIZE, (y + 1) * TILE_SIZE - 3, { x: Math.sign(to.x - x), y: Math.sign(to.y - y) }, tile);
+  }
+
+  /** Tall grass over the legs of whoever is in it: the player, their partner and any hunter near. */
+  private drawWading(): void {
+    // A scene under test draws nothing.
+    if (!WADING || this.reducedMotion || !this.textures?.createCanvas) {
+      return;
+    }
+    const { layers, tileset } = this.currentMap;
+    this.wading ??= new Wading(
+      this,
+      tileset.sources,
+      (tile) => (isTallGrassInMap(this.currentMap, tile) ? (layers.ground.tiles[tile.y]?.[tile.x] ?? null) : null),
+      resolveTile(tileset.materials.grass, 'fill'),
+    );
+    const near = (tile: GridPosition): boolean => Math.abs(tile.x - this.currentTile.x) <= 16 && Math.abs(tile.y - this.currentTile.y) <= 12;
+    this.wading.update(this.time.now, [
+      ...(this.player.visible ? [this.currentTile, ...(this.targetTile ? [this.targetTile] : [])] : []),
+      ...(this.partner?.underfoot() ?? []),
+      ...this.huntersOnTheMap().filter(near),
+    ]);
   }
 
   private createExtractionPoints(): void {
