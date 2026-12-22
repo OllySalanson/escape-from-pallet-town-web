@@ -14,7 +14,7 @@ import { raidConditions } from '../world/secrets';
 import { MISTY_BOSS_ID, valeGyms } from '../world/valeQuarters';
 import { getWorldMap } from '../worldMap';
 import { CHEST_ITEM_ID, COAST_SHUT_LINE, TREASURE_GOAL } from '../treasure/treasureMap';
-import { wirelessFits, wirelessLaidOut, wirelessStepsLabel } from '../ui/oakWirelessWords';
+import { WIRELESS_LONGEST_SAY, wirelessFits, wirelessLaidOut, wirelessStepsLabel } from '../ui/oakWirelessWords';
 import { FIRST_CONTRACT, type RaidContract } from './contracts';
 import { objectivesForContract } from './RunObjectives';
 import { buildWireless, compassThing, FACED_ID, gymOutOfTheCloud, WIRELESS_NEAR_STEPS, wirelessOpensOn, withFaced, type WirelessContext, type WirelessHunter, type WirelessThing } from './oakWireless';
@@ -745,6 +745,6 @@ describe("what Oak says sits in the wireless's window", () => {
     const lines = [...new Set(said.map(({ thing: each }) => each.say))];
     expect(lines.filter((line) => jargon.test(line))).toEqual([]);
     // One line each: nothing Oak says is a paragraph.
-    expect(lines.filter((line) => line.length > 72)).toEqual([]);
+    expect(lines.filter((line) => line.length > WIRELESS_LONGEST_SAY)).toEqual([]);
   });
 });

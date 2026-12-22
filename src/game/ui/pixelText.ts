@@ -64,10 +64,16 @@ export function snapOffset(inkLeft: number): number {
 }
 
 /**
- * The side bearings of the game's face, as a fraction of the em: a lowercase
- * `n` advances about 125 units further than its ink is wide.
+ * The side bearings of the game's face, as a fraction of the em: a letter
+ * advances 80 units further than its ink is wide, 40 either side.
+ *
+ * It said 125, which rounded to two clear columns at 12px and 14px where a menu
+ * screen, set by the browser from the face itself, has one: the same words came
+ * out a quarter longer in a fight, on a map and in a film than on every menu,
+ * and read as a second typeface (Olly, 22 Dec 2026: writing that "reads
+ * differently"; `docs/screens/one-lettering/`).
  */
-const ORANGE_KID_BEARINGS_EM = 0.125;
+const ORANGE_KID_BEARINGS_EM = 0.08;
 
 /**
  * How far a pixel is from being either ink or paper. A glyph whose stems sit on
