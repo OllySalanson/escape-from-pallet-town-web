@@ -20,7 +20,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { animatedPng, decodePng } from './apng.mjs';
 import { attachBrowser, launchBrowser } from './browser.mjs';
-import { GAME, SAVE_KEY, jumpIn, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
+import { GAME, SAVE_KEY, jumpIn, leadWith, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:5173/?testmode=pixels', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
@@ -78,7 +78,7 @@ try {
     return {
       partner: p ? { stars: lit(p.glints), visible: p.sprite.visible, figure: figure(p.sprite) } : null,
       garden: (s.garden ? s.garden.figures : []).map((f) => ({ id: f.stored.id, stars: lit(f.glints), figure: figure(f.sprite) })),
-      pen: ((lodger) => (lodger ? { stars: lit(lodger.glints), figure: figure(lodger.sprite) } : null))(s.penPokemon.find((p) => p.lodger)),
+      pen: ((lodger) => (lodger ? { stars: lit(lodger.glints), figure: figure(lodger.sprite) } : null))((s.penPokemon ?? []).find((p) => p.lodger)),
     }; })()`;
   /**
    * A star belongs to its own figure: its middle never outside the frame the
@@ -243,20 +243,11 @@ try {
 
   if (raid) {
     // Over the fence with the shiny Pikachu leading - no starter, so this is
-    // the lead walking whatever its kind, in its shiny colours: whoever is on
-    // the bench steps off, it is taken first and the Charmander after it, as a
-    // player changing who leads has them do.
+    // the lead walking whatever its kind, in its shiny colours: it comes along
+    // and is put in front of the Charmander, as a player changing who leads does.
     await walkIntoBase(page, 'raid-arena', { press, until, wait });
-    await until(`document.querySelector('button[data-pokemon]') !== null`, 'the bench to list the vault');
-    for (let guard = 0; guard < 6; guard += 1) {
-      const stoodDown = await page.evaluate(
-        `(() => { const b = document.querySelector('button[data-pokemon].px-party-slot'); if (!b) return false; b.click(); return true; })()`,
-      );
-      if (!stoodDown) break;
-      await wait(150);
-    }
-    await until(takePokemon('pikachu'), 'Pikachu leading the raid party');
-    await until(takePokemon('charmander'), 'Charmander in the raid party');
+    await until(takePokemon('pikachu'), 'Pikachu in the raid party');
+    await until(leadWith('pikachu'), 'Pikachu leading the raid party');
     await jumpIn(page, { press, until, wait });
     await until(`${world}.partner && ${world}.partner.place.out`, 'the follower out on the raid');
     const walking = await page.evaluate(`({ species: ${world}.partner.species, texture: ${world}.partner.sprite.texture.key })`);
