@@ -132,11 +132,10 @@ describe('finishing a step on an extraction tile', () => {
     );
 
     expect(extract).toContain('private tryExtract(): boolean {');
-    // No exit under the player; then the ride held for the mission's thing,
-    // which shakes no (`rideShakesNo`), the locked exit, the wrong ride asking
-    // first with a job in hand (`wrongRidePrompt`), and the open one.
-    expect(extract.match(/return false;/g)).toHaveLength(1);
-    expect(extract.match(/return true;/g)).toHaveLength(4);
+    // No exit under the player lets the tick go on. Any other stops it, however
+    // the ride there answers (`getOnRide`): held for the mission's thing,
+    // locked, asking first with another job in hand, or gone with them.
+    expect(extract).toContain('if (!point) {\n      return false;\n    }\n    this.getOnRide(point);\n    return true;\n  }');
   });
 });
 
