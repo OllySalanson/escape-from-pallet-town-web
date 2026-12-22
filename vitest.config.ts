@@ -35,7 +35,7 @@ export default defineConfig({
      * waved through: `stepDistances` now walks typed arrays, `MapSketch` no
      * longer rescans every landmark's claims on every tile written (three
      * seconds a build, which was also a raid starting with a stutter), and the
-     * flee sweep asks for the map's doors once per tile instead of once per
+     * flee sweep asks for the map's doors once per map instead of once per
      * heading. What is left is honest work, and the bound is what it needs.
      *
      * The suite as a whole is kept fast by splitting such sweeps into files,
