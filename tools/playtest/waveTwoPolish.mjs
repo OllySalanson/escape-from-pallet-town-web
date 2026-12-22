@@ -111,8 +111,8 @@ try {
     base(`(() => { const p = b.partner?.place; const s = b.currentTile; return p && p.out ? { dx: p.tile.x - s.x, dy: p.tile.y - s.y } : null; })()`);
   /** Every caption drawn, as screen rectangles in game pixels. */
   const shownCaptions = () =>
-    base(`b.worldLabels.filter((l) => l.shown()).map((l) => { const r = l.shown(); const v = b.cameras.main.worldView;
-      return { text: l.caption.split('\\n')[0], x: r.left - v.x, y: r.top - v.y, right: r.left + r.width - v.x, bottom: r.top + r.height - v.y, view: v.width }; })`);
+    base(`b.worldLabels.filter((l) => l.shown()).map((l) => { const r = l.shown(); const { worldView: v, zoom: z } = b.cameras.main;
+      return { text: l.caption.split('\\n')[0], x: (r.left - v.x) * z, y: (r.top - v.y) * z, right: (r.left + r.width - v.x) * z, bottom: (r.top + r.height - v.y) * z, view: v.width * z }; })`);
 
   // =========================================================================
   // A fresh new game.

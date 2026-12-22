@@ -101,7 +101,7 @@ const standFacing = async (tile, facing) => {
 };
 /** A left click on a tile of the room, where the real screen shows it. */
 const clickTile = async (tile) => {
-  const point = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); const rect = b.game.canvas.getBoundingClientRect(); const view = b.cameras.main.worldView; const zoom = rect.width / b.scale.width;
+  const point = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); const rect = b.game.canvas.getBoundingClientRect(); const view = b.cameras.main.worldView; const zoom = rect.width / b.scale.width * b.cameras.main.zoom;
     return { x: rect.left + (${tile.x} * 16 + 8 - view.left) * zoom, y: rect.top + (${tile.y} * 16 + 8 - view.top) * zoom }; })()`);
   await clickAt(point);
 };

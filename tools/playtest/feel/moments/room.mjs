@@ -16,8 +16,9 @@ export default async ({ page, deploy, world, press, wait, film }) => {
   const seen = await world(`(() => {
     const { rect } = w.currentArea();
     const inside = ({ x, y }) => x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
-    const at = (list) => (list ?? []).filter((each) => inside(each.position)).map((each) => ({ x: each.position.x, y: each.position.y }));
-    return { zoom: w.cameras.main.zoom, room: rect, who: at(w.currentMap.entities), bags: at([...w.lootSprites?.keys?.() ?? []].map((id) => w.currentMap.loot.find((each) => each.id === id)).filter(Boolean)) };
+    const at = (list) => list.filter((each) => inside(each.position)).map((each) => ({ x: each.position.x, y: each.position.y }));
+    const lying = w.lootForCurrentMap().filter((each) => w.lootSprites.has(each.id));
+    return { zoom: w.cameras.main.zoom, room: rect, who: at(w.currentMap.entities), bags: at(lying) };
   })()`);
   console.log(JSON.stringify(seen));
   const touch = await page.evaluate('navigator.maxTouchPoints > 0');
@@ -37,6 +38,17 @@ export default async ({ page, deploy, world, press, wait, film }) => {
     }
   };
   const now = (what) => async () => console.log(what, JSON.stringify(await world('({ tile: w.currentTile, box: w.dialogBox.visible, search: Boolean(w.search) })')));
+  // RARE=1: a bag at their feet searched instead, with something rare in it, for the light it comes up in.
+  if (process.env.RARE) {
+    await world(`(() => {
+      const poi = w.poisHere().find((each) => each.reward?.length);
+      w.cacheReward = () => [{ itemId: 'potion', quantity: 1 }, { itemId: 'lockpick', quantity: 1, find: 'rare' }];
+      w.beginSearch({ ...poi, id: 'a-bag-in-here', position: { x: ${x} + 1, y: ${y} - 1 }, label: "BIRD KEEPER'S BAG" });
+      return 1;
+    })()`);
+    await film(3000);
+    return;
+  }
   const [who] = seen.who;
   const [bag] = seen.bags;
   await film(7500, {
