@@ -217,8 +217,8 @@ async function play(stage, size) {
       const off = Math.max(here.x - x, x - here.x - here.wide, here.y - y, y - here.y - here.tall, 0);
       check(off === 0, `${scene}: the ${part} is under the same thumb${off ? ` (${JSON.stringify(frame[part])} is ${JSON.stringify(here)})` : ''}`);
     }
-    // And on a laptop, or a phone tall enough, nothing in the frame of them moves by a pixel.
-    if (size !== 'landscape' && !(size === 'small' && scene === 'team')) {
+    // And but for a phone on its side, nothing in the frame of them moves by a pixel.
+    if (size !== 'landscape') {
       for (const part of ['close', 'left', 'right', 'foot', 'big']) {
         const moved = Math.max(part === 'right' ? 0 : Math.abs(now[part].x - frame[part].x), Math.abs(now[part].y - frame[part].y), Math.abs(now[part].tall - frame[part].tall));
         check(moved <= 1.5, `${scene}: the ${part} is where RESCUE has it${moved > 1.5 ? ` (${JSON.stringify(frame[part])} is ${JSON.stringify(now[part])})` : ''}`);

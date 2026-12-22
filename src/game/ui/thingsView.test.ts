@@ -45,7 +45,7 @@ describe('what the player owns, by pocket', () => {
     // Missions first-hour playtest, 6 Dec 2026: JOY's LEFTOVERS had no button
     // but PUT IN THE PACK, and U said MY PC and BILL'S PC.
     expect(homeUseOf(item('leftovers'))).toBe('give');
-    expect(whereItIsUsed(item('leftovers'))).toBe('Give it to one of your Pokémon on your TEAM (P).');
+    expect(whereItIsUsed(item('leftovers'))).toBe('Give it to one of your POKéMON on TEAM (P).');
     expect(whereItIsUsed(item('leftovers'))).not.toMatch(/PC/);
   });
 

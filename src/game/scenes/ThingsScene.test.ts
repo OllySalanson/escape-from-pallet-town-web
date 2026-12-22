@@ -452,7 +452,7 @@ describe('from BAG to TEAM and RESCUE', () => {
     const stop = leaving(scene, { render: vi.fn() });
     scene.pressThing('leftovers');
     expect(stop).not.toHaveBeenCalled();
-    expect((scene as unknown as { status: string }).status).toContain('Give it to one of your Pokémon');
+    expect((scene as unknown as { status: string }).status).toContain('Give it to one of your POKéMON');
   });
 
   it('P does nothing where nobody asked for TEAM', () => {
