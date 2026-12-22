@@ -3,7 +3,7 @@
 //
 //   TZ=Asia/Tokyo node tools/playtest/planetHole.mjs <pixels build url> <out dir>
 //        [--way=take|leave|reload] [--seed=5] [--level=12] [--at=0,300,...]
-//        [--window=1280x720 | --phone=portrait|small] [--before] [--logic] [--still] [--live]
+//        [--window=1280x720 | --phone=portrait|small] [--before] [--logic] [--still] [--live] [--ace]
 //
 // `take` walks the compass's way to the amber, looks at them as they come on the
 // screen and from beside the edge, speaks to them, tries to walk in after them,
@@ -13,6 +13,7 @@
 // closes the page in the middle of it and opens it again: it must not happen twice.
 // `--before` is for a build without them, `--still` a player who asks for less motion, and
 // `--live` lets them go down it at real speed and says what each frame of it costs to draw.
+// `--ace` has BLUE's starter by the clock, as once BLUE has said it comes: the widest that corner gets.
 import { GAME } from './deploy.mjs';
 import { KEY, STEP, planetArgs, planetRaid } from './planetRaid.mjs';
 
@@ -22,6 +23,7 @@ const marks = (option('at') ?? '0,300,900,1600,1950,2150,2400,2700,2900,3100,350
 const failures = [];
 const { page, goal, wait, press, world, shoot, look, hold, readOn, walkTo, reload, atRealSpeed, close } = await planetRaid({ ...raid, mission: 6 });
 try {
+  if (flag('ace')) await world("(b.runSession.plan.hunter.rivalStarter ??= 'squirtle', b.rivalAceShown = true)");
   const hole = await world('b.runSession.plan.planetHole ?? null');
   console.log(`the amber is at ${goal.x},${goal.y}; ${hole ? `the hole is at ${hole.position.x},${hole.position.y} and MEOWTH at ${hole.cat.x},${hole.cat.y}` : 'there is no hole'}`);
   if (flag('before')) {
@@ -99,13 +101,15 @@ try {
         ms = mark;
         await shoot(`down-${String(mark).padStart(5, '0')}`);
       }
+      // Cut short by `--at`, they still have to go.
+      if (way === 'take') await wait(Math.max(0, 5600 - ms));
       if (way === 'reload') {
         await reload();
         await shoot('reloaded');
         if (await world('b.planetHole?.playing === true')) failures.push('they went down it again after a reload');
         if (!(await world('Boolean(b.planetHole)'))) failures.push('the hole was filled in by a reload');
       } else {
-        console.log(`${Math.round(clock - (await look(goal)).clock)}ms of the raid's clock over the ${ms}ms it took`);
+        console.log(`${Math.round(clock - (await look(goal)).clock)}ms of the raid's clock over the ${Math.max(ms, 5600)}ms it took`);
         const edge = await world(`${JSON.stringify(tiles.flatMap(({ x, y }) => Object.entries(STEP).map(([name, [dx, dy]]) => ({ x: x - dx, y: y - dy, into: name }))))}.find((tile) => !b.isBlocked(tile))`);
         await walkTo(edge);
         await press(KEY[edge.into]);

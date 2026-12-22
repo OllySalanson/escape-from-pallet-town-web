@@ -46,12 +46,28 @@ const isOff = ({ x, y }: { readonly x: number; readonly y: number }, eye: Planet
 /**
  * Words over somebody's head - and still on the screen, at the edge they went
  * off by, once they are away: they run faster than their words are read.
+ *
+ * Where the clock and the compass leave no room over them, words are put up past
+ * those, and on a small phone that was off the top of the screen: THE BOSS's only
+ * line in a raid was one row of pixels (a playtest, 22 Dec 2026). There they
+ * hang under the speaker instead, from `feet`, until there is room again to spare.
  */
-export function seatWords(bubble: SpeechBubble, at: { readonly x: number; readonly y: number }, eye: PlanetEye, clearOf: () => readonly BubbleBox[]): void {
+export function seatWords(
+  bubble: SpeechBubble,
+  at: { readonly x: number; readonly y: number },
+  eye: PlanetEye,
+  clearOf: () => readonly BubbleBox[],
+  feet = at.y + CHARACTER_FEET_PIXEL_Y + 1,
+): void {
   const within = (value: number, least: number, most: number): number => Math.min(most, Math.max(least, value));
   const x = within(at.x + TILE_SIZE / 2, eye.left + EDGE, eye.right - EDGE);
   const tip = within(at.y + CHARACTER_HEAD_PIXEL_Y, eye.top + bubble.height + EDGE * 2, eye.bottom - EDGE);
-  bubble.place(x, Math.round(tip), null, clearOf());
+  const seated = clearOf();
+  if (bubble.wouldSit(x, Math.round(tip), null, seated).y >= eye.top + (bubble.hangs ? TILE_SIZE : 0)) {
+    bubble.place(x, Math.round(tip), null, seated);
+  } else {
+    bubble.placeUnder(x, Math.round(within(feet, eye.top + EDGE, eye.bottom - bubble.height - EDGE * 2)), null, seated);
+  }
 }
 
 export interface PlanetSightingOptions {

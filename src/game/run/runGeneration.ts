@@ -35,6 +35,7 @@ import { compassCosts, compassWalkOver } from '../world/compassRoute';
 import { isFishingWater } from '../world/fishing';
 import { PLANET_FISHING_ERRAND, fishingSeat, type PlanetFishing } from '../world/planetFishing';
 import { PLANET_HOLE_ERRAND, holeSeat, type PlanetHole } from '../world/planetHole';
+import { PLANET_SCARECROWS_ERRAND, scarecrowSeat, type PlanetScarecrows } from '../world/planetScarecrows';
 import { planetStandoffFor, standoffEncounter, standoffSeat, type StandoffGround } from '../world/planetStandoff';
 import { tugSeat } from '../world/planetTug';
 import { hasShimmer, homewardSeats, layShimmer, rarestOf, shimmerFor, shimmerSeats, type Shimmer, type ShimmerRarity } from '../world/shimmer';
@@ -676,6 +677,8 @@ export interface RunPlan {
   readonly planetHole?: PlanetHole;
   /** Where TEAM PLANET have gone fishing with the ANGLER's own lures, on the raids out for that tackle box (`world/planetFishing.ts`). */
   readonly planetFishing?: PlanetFishing;
+  /** Where TEAM PLANET are being scarecrows, on the raids out for GARDENER IVY's watering can (`world/planetScarecrows.ts`). */
+  readonly planetScarecrows?: PlanetScarecrows;
   /**
    * The mission this raid is out for, when it laid its thing
    * (`RunOutfitting.guidedMission`): the compass goes to it - after the first
@@ -1178,6 +1181,8 @@ export function generateRunPlan(
   const holeAt = outOnTheMap === PLANET_HOLE_ERRAND ? holeSeat(...theirGround()) : undefined;
   // Or gone fishing at the nearest water worth the name (`world/planetFishing.ts`).
   const fishingAt = outOnTheMap === PLANET_FISHING_ERRAND ? fishingSeat(laidGuided!.position, theirGround()[1], (tile) => isFishingWater(insertionMap, tile)) : undefined;
+  // Or stood beside it with their arms out (`world/planetScarecrows.ts`).
+  const crowsAt = outOnTheMap === PLANET_SCARECROWS_ERRAND ? scarecrowSeat(...theirGround()) : undefined;
   if (standoff && standoffAt) {
     holders.push(standoffEncounter(standoff, insertion.mapId, standoffAt));
   }
@@ -1210,6 +1215,7 @@ export function generateRunPlan(
     ...(omen ? { omen } : {}),
     ...(holeAt ? { planetHole: { mapId: insertion.mapId, ...holeAt } } : {}),
     ...(fishingAt ? { planetFishing: { mapId: insertion.mapId, ...fishingAt } } : {}),
+    ...(crowsAt ? { planetScarecrows: { mapId: insertion.mapId, ...crowsAt } } : {}),
     ...(carriedContract ? { contract: carriedContract } : {}),
     defeatedBosses: [...defeatedBosses],
     completedContracts: [...completedContracts],
