@@ -73,12 +73,14 @@ import { knockedOutLine, whatBeatYou } from '../pokemon/battle/whatBeatYou';
 import { statusAbbreviation, type StatusName } from '../pokemon/battle/status';
 import { canvasDips, dipCanvas } from '../ui/canvasDip';
 import { DialogBox } from '../ui/DialogBox';
+import { Evolves, type Shown } from '../ui/Evolves';
 import { allDownMs, putDownAt, putDownMs } from '../feel/putDown';
 import { BALL_THROW, BREAK_OUT_MS, FLIGHT_MS, THROW_MS, ballAt, breakingOut, brokenBits, drawnIn, openRing, throwGlow } from '../feel/ballThrow';
 import { flashScreen } from '../ui/screenFlash';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { BIG_HIT_BLOW, BLOWS, KNOCK_MS, KNOCK_WHITE_MS, SHOVED, blowOn, hurtRed, knockShare, lungeShare, redAgain, type BlowStrength } from '../feel/bigHitBlow';
 import { HitBurst } from '../feel/HitBurst';
+import { EVOLVES, EVOLVES_MS } from '../feel/evolves';
 import { DUST_OVER_MS, FALL_MS, LAST_FALL, SLOW_MS, fallDust, slowness, sunk, winsIt } from '../feel/lastFall';
 import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_MS, HitStop, blowSize } from '../feel/hitStop';
 import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, darkRoundThePool, lastWobbleLineMs, wobblePose } from '../feel/lastWobble';
@@ -273,6 +275,7 @@ import {
   moveGuidanceLayout,
   moveGuidanceFor,
   combatantSpot,
+  evolvingSpots,
   seatedSpriteY,
   combatantEntryX,
   trainerPicSpot,
@@ -379,7 +382,7 @@ const BAG_CARD_EDGE = 0xb98a00;
  * stop it. FireRed's own runs about eight seconds of sparkles; this has none
  * of them to watch, so it is the pulse and long enough to reach for a key.
  */
-const EVOLUTION_MS = 3200;
+const EVOLUTION_MS = EVOLVES_MS;
 /** One leg of the evolving sprite's pulse. */
 const EVOLUTION_PULSE_MS = 260;
 /**
@@ -1148,6 +1151,8 @@ export class BattleScene extends Phaser.Scene {
    */
   private evolving: { readonly pokemon: PokemonInstance; readonly run: number; readonly since: number } | null = null;
   private evolutionRuns = 0;
+  /** The partner evolving, out in the middle of the dark (`feel/evolves.ts`), until it is back where it fought. */
+  private evolves: Evolves | undefined;
   /**
    * The party this won fight has set evolving and not yet seen through or been
    * stopped on, written down with the fight (`FightState.evolving`) so a
@@ -1361,6 +1366,7 @@ export class BattleScene extends Phaser.Scene {
     this.nicknameAnswered = false;
     // An evolution a wipe or an exit overtook belongs to the fight it was in.
     this.evolving = null;
+    this.evolves = undefined;
     this.evolutionsOwed = [];
     // A fight taken up after the turn that lost it opens on the Pokemon that
     // fell, only to be the wipe it already was.
@@ -6017,6 +6023,11 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    // What it is now has been read: back to where it fought, while the next line begins.
+    if (this.evolves?.isDone) {
+      this.evolves.leaves();
+    }
+
     // The panel is holding a question about the Pokemon that is about to land.
     // Nothing advances until it is answered, exactly as nothing advances while
     // the move chooser is open.
@@ -6341,7 +6352,9 @@ export class BattleScene extends Phaser.Scene {
     this.evolving = { pokemon, run, since: this.time.now };
     const slot = playerSlotOf(this.state, pokemon);
     const sprite = slot ? this.standOnSpot(slot) : undefined;
-    if (sprite) {
+    if (EVOLVES) {
+      this.comesOutToEvolve(pokemon, slot, sprite);
+    } else if (sprite) {
       // FireRed's sprite turns to light and pulses between the two shapes.
       sprite.setTintFill(0xffffff);
       this.tweens.add({
@@ -6355,6 +6368,49 @@ export class BattleScene extends Phaser.Scene {
       });
     }
     this.time.delayedCall(EVOLUTION_MS, () => this.finishEvolution(run));
+  }
+
+  /**
+   * It leaves its place on the field for the middle of the dark, and is not
+   * drawn in both. One that is not out - it had its share of the experience
+   * from the bench - is seen as well, where there was nothing to see.
+   */
+  private comesOutToEvolve(pokemon: PokemonInstance, slot: SlotRef | null, sprite: Phaser.GameObjects.Image | undefined): void {
+    this.evolves?.destroy();
+    const { dexId } = pokemon.base;
+    const becomes = pokemon.levelEvolutionDue?.dexId ?? dexId;
+    const { stands, shadow } = evolvingSpots(this.fieldRise);
+    const shape = (kind: number): Shown => ({
+      texture: () => this.frontTexture(kind, pokemon.shiny),
+      y: seatedSpriteY(stands, 'enemy', kind),
+      shadowY: seatedSpriteY(shadow, 'enemy', kind),
+    });
+    if (pokemon.shiny) {
+      this.fetchPictures((['front', 'back'] as const).flatMap((side) => [dexId, becomes].map((kind) => ({ key: pokemonTextureKey(side, kind, true), path: pokemonSpritePath(side, kind, true) }))));
+    }
+    const home = slot && combatantSpot(slot.side, slot.slot, this.state.unitCount, this.fieldRise);
+    sprite?.setVisible(false);
+    this.evolves = new Evolves(
+      this,
+      slot && home ? { x: home.x, y: () => this.seatedY(slot), scale: home.scale, back: () => this.spriteTexture('player', pokemon) } : null,
+      { x: stands.x, y: stands.ground - 44, ground: stands.ground, scale: stands.scale, shadowScale: shadow.scale },
+      { was: shape(dexId), is: shape(becomes) },
+      prefersReducedMotion(),
+      () => {
+        this.evolves = undefined;
+        sprite?.setVisible(true);
+      },
+    );
+  }
+
+  /** A kind facing you, in a shiny's colours when it is one and they have arrived. */
+  private frontTexture(dexId: number, shiny: boolean): string {
+    const wanted = pokemonTextureKey('front', dexId, shiny);
+    if (this.textures.exists(wanted)) {
+      return wanted;
+    }
+    const own = pokemonTextureKey('front', dexId);
+    return this.textures.exists(own) ? own : UNSEEN_TEXTURE;
   }
 
   /** Puts the sprite back as it was and hands the panel back to the lines. */
@@ -6396,6 +6452,7 @@ export class BattleScene extends Phaser.Scene {
     });
     // Stopped is answered: it tries again at its next level, as FireRed's does.
     this.evolutionAnswered(pokemon);
+    this.evolves?.leaves();
     this.showNextCombatMessage();
   }
 
@@ -6417,6 +6474,7 @@ export class BattleScene extends Phaser.Scene {
     const result = pokemon.evolveByLevel();
     this.evolutionAnswered(pokemon);
     if (!result) {
+      this.evolves?.leaves();
       this.showNextCombatMessage();
       return;
     }
@@ -6444,6 +6502,8 @@ export class BattleScene extends Phaser.Scene {
       ...result.movesToChoose.flatMap((move) => moveOfferNotes(pokemon, move)),
     );
     this.showNextCombatMessage();
+    // It stands there as it is now for as long as its own line does.
+    this.evolves?.becomes();
   }
 
   /**

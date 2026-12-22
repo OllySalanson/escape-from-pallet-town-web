@@ -1,5 +1,5 @@
 import type { HarbourWash } from '../base/harbourLight';
-import { ink } from '../homeward/homewardInks';
+import { ink, into } from '../homeward/homewardInks';
 import type { Pixels } from '../homeward/homewardTown';
 
 /** A picture as a canvas holds one: a number to a pixel, and nothing where it is clear. */
@@ -38,6 +38,18 @@ export function underWash(picture: Inked, wash: HarbourWash | null): Inked {
   const [red, green, blue] = washed(wash);
   return wash ? { ...picture, inks: picture.inks.map((each) => (each === 0 ? 0 : ink(red[each & 255], green[(each >> 8) & 255], blue[(each >> 16) & 255]))) } : picture;
 }
+
+/** A colour with this much of it gone, in sixteenths, as a raid's last seconds leave it (`feel/lastSeconds.ts`). */
+export function faded(colour: number, gone: number): number {
+  if (gone <= 0) {
+    return colour;
+  }
+  const grey = ((colour & 255) * 77 + ((colour >>> 8) & 255) * 150 + ((colour >>> 16) & 255) * 29) >>> 8;
+  return into(colour, 0xff000000 | (grey << 16) | (grey << 8) | grey, gone);
+}
+
+/** The same of a whole picture. */
+export const fadedInks = (inks: Uint32Array, gone: number): Uint32Array => (gone > 0 ? inks.map((each) => (each === 0 ? 0 : faded(each, gone))) : inks);
 
 /** What each strength of each colour comes to under each wash there is, kept: it is asked for every tile. */
 const TABLES = new Map<HarbourWash | null, readonly Uint8ClampedArray[]>();
