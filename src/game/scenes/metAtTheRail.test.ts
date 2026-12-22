@@ -105,7 +105,7 @@ function atTheRail(savedGame: RestoredGame, taken: readonly GridPosition[] = [])
   return { hall: scene as unknown as Hall, log };
 }
 
-const home = { arrival: 'raid', room: CHOOSING_ROOM } as BaseSceneData;
+const home: BaseSceneData = { arrival: 'raid', room: CHOOSING_ROOM };
 
 /**
  * From the fourth mission on nobody walks the player out to whoever's thing they
@@ -133,7 +133,7 @@ describe('met at the rail', () => {
   it('the next of them says what was taken from the same spot, and the player is free and facing the pit as the ribbon comes down', () => {
     const game = gameWith('cove', true);
     const { hall, log } = atTheRail(game);
-    expect(hall.whoIsAtTheRail({ room: CHOOSING_ROOM, at, facing: 'up', nextAtTheRail: 'white' } as BaseSceneData)).toBe('next');
+    expect(hall.whoIsAtTheRail({ room: CHOOSING_ROOM, at, facing: 'up', nextAtTheRail: 'white' })).toBe('next');
     const next = hall.shoreKeeper!.mission;
     expect(cloudBankIndex(next.bank)).toBe(cloudBankIndex('cove') + 1);
 
@@ -151,7 +151,7 @@ describe('met at the rail', () => {
     const game = gameWith('cove', true);
     const unheard = { ...game, raidProgress: { ...game.raidProgress, firstWordsHeard: [] } };
     const { hall, log } = atTheRail(unheard);
-    hall.whoIsAtTheRail({ room: CHOOSING_ROOM, nextAtTheRail: 'white' } as BaseSceneData);
+    hall.whoIsAtTheRail({ room: CHOOSING_ROOM, nextAtTheRail: 'white' });
     hall.metAtTheRail('next');
     hall.advanceEscort(16);
     expect(log).toContainEqual(['say', expect.anything(), [OAK_AT_THE_RAIL]]);
@@ -182,7 +182,7 @@ describe('met at the rail', () => {
     const { hall } = atTheRail(gameWith('cove'));
     hall.whoIsAtTheRail(home);
     const later = atTheRail(gameWith('cove', true));
-    later.hall.whoIsAtTheRail({ arrival: 'raid', room: CHOOSING_ROOM } as BaseSceneData);
-    expect(later.hall.whoIsAtTheRail({ room: CHOOSING_ROOM, throughDoor: true } as BaseSceneData)).toBeUndefined();
+    later.hall.whoIsAtTheRail({ arrival: 'raid', room: CHOOSING_ROOM });
+    expect(later.hall.whoIsAtTheRail({ room: CHOOSING_ROOM, throughDoor: true })).toBeUndefined();
   });
 });

@@ -8291,6 +8291,9 @@ export class BaseScene extends Phaser.Scene {
     }
     this.walkPlan = null;
     this.standStill();
+    // A ribbon still up from the rail has been read: this is what comes of it.
+    this.missionStamp?.destroy();
+    this.missionStamp = null;
     // The arrow still held from walking in is not a press on the view: it opened a row on.
     this.directionKeys().forEach((key) => this.keyPresses.justPressed(key));
     kit.game = this.savedGame;
