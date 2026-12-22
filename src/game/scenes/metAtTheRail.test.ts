@@ -44,18 +44,19 @@ interface Hall {
   metAtTheRail(about: 'home' | 'next'): void;
   advanceEscort(deltaMs: number): boolean;
   backFromBrocks(rail: { at: GridPosition; facing: string }): void;
-  shoreKeeper: { mission: BankMission } | null;
+  shoreKeeper: { mission: BankMission; sprite: unknown; bubble: unknown } | null;
   escort: unknown;
   facing: string;
 }
 
 const at = { x: 30, y: 50 };
+const gone = { destroy: () => undefined };
 
 /** The hall with the player at its rail, facing the pit, and what is said, shown and gone to written down. */
 function atTheRail(savedGame: RestoredGame, taken: readonly GridPosition[] = []) {
   const log: unknown[] = [];
   const scene = Object.create(BaseScene.prototype) as object;
-  const figure = { setFrame: () => undefined, stop: () => undefined };
+  const figure = { ...gone, setFrame: () => undefined, stop: () => undefined };
   Object.assign(scene, {
     savedGame,
     saveManager: {
@@ -78,10 +79,13 @@ function atTheRail(savedGame: RestoredGame, taken: readonly GridPosition[] = [])
     facing: 'up',
     standStill: () => undefined,
     showMoment: () => undefined,
-    isBlocked: (tile: GridPosition) => taken.some(({ x, y }) => x === tile.x && y === tile.y),
+    isBlocked(tile: GridPosition) {
+      const held = (this as unknown as Hall).shoreKeeper?.mission.shore;
+      return [...taken, ...(held ? [held] : [])].some(({ x, y }) => x === tile.x && y === tile.y);
+    },
     someoneElseOn: () => false,
     standTheKeeper(mission: BankMission) {
-      (this as unknown as Hall).shoreKeeper = { mission, sprite: figure, bubble: { setVisible: () => undefined } } as never;
+      (this as unknown as Hall).shoreKeeper = { mission, sprite: figure, bubble: { ...gone, setVisible: () => undefined } };
     },
     say: (lines: readonly string[], about: readonly GridPosition[], then?: () => void) => {
       log.push(['say', lines, about]);
@@ -133,8 +137,11 @@ describe('met at the rail', () => {
   it('the next of them says what was taken from the same spot, and the player is free and facing the pit as the ribbon comes down', () => {
     const game = gameWith('cove', true);
     const { hall, log } = atTheRail(game);
+    // The hall is one scene built again, and whoever it was is still in it.
+    hall.shoreKeeper = { mission: { ...missionFor('cove'), shore: { x: at.x + 1, y: at.y } }, sprite: gone, bubble: gone };
     expect(hall.whoIsAtTheRail({ room: CHOOSING_ROOM, at, facing: 'up', nextAtTheRail: 'white' })).toBe('next');
-    const next = hall.shoreKeeper!.mission;
+    const next = hall.shoreKeeper.mission;
+    expect(next.shore).toEqual({ x: at.x + 1, y: at.y });
     expect(cloudBankIndex(next.bank)).toBe(cloudBankIndex('cove') + 1);
 
     hall.metAtTheRail('next');

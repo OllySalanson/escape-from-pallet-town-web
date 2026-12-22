@@ -2094,6 +2094,8 @@ export class BaseScene extends Phaser.Scene {
     this.brocksShowWaits = false;
     this.railMeeting = undefined;
     this.filmEndedIn = 'black';
+    // Drawn in the scene before: left here, they still hold the tile they had.
+    this.shoreKeeper = null;
     this.brocksShow = null;
     this.atJoysCounter = false;
     this.counterBalls = [];
@@ -4716,6 +4718,7 @@ export class BaseScene extends Phaser.Scene {
 
   /** Stands a keeper beside the player at the rail, where the last to stand there was if they can. Says whether there was a place free. */
   private standAtTheRail(mission: BankMission): boolean {
+    this.dropShoreKeeper();
     const free = (tile: GridPosition): boolean => !this.isBlocked(tile) && !this.someoneElseOn(tile);
     const tile = standsAtTheRail && free(standsAtTheRail) ? standsAtTheRail : besideYouAtTheRail(this.currentTile, this.facing, free);
     if (!tile) {

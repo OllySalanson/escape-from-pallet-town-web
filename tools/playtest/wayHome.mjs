@@ -74,13 +74,13 @@ const NOW = `(() => {
   return { what: 'free', place: b.place.room?.room?.id ?? 'the yard' };
 })()`;
 
-/** Sets a player standing with nothing holding them walking to the pit's edge: up to BROCK's bench if he is waiting there for them, in at THE RAID ARENA's door, and up to the rail. True once they are there. */
+/** Sets a player standing with nothing holding them walking to the pit's edge: up to BROCK's bench if he is waiting there for them, in at THE RAID ARENA's door, and up to the nearest of the rail. True once they are there. */
 const WALK_ON = `(() => {
   const b = ${GAME}.scene.getScene('base');
   if (!${GAME}.scene.isActive('base') || !b.ready || b.leaving || b.targetTile || b.walkPlan) return false;
   const inside = b.place.room?.room; const mat = inside?.mat;
   if (inside?.id === 'raid-arena' && b.railStandMs > 0) return true;
-  const goals = b.brocksShowWaits ? [b.yardWayMark.spot] : !inside ? b.doors.find((door) => door.id === 'raid-arena').tiles : inside.id === 'raid-arena' ? [{ x: mat.x, y: 0 }] : [mat];
+  const goals = b.brocksShowWaits ? [b.yardWayMark.spot] : !inside ? b.doors.find((door) => door.id === 'raid-arena').tiles : inside.id === 'raid-arena' ? b.arenaRim : [mat];
   const key = (p) => p.x + ',' + p.y; const ways = [['up', 0, -1], ['down', 0, 1], ['left', -1, 0], ['right', 1, 0]];
   const seen = new Map([[key(b.currentTile), null]]); const queue = [b.currentTile]; let end = null; let near = Infinity;
   while (queue.length) {
