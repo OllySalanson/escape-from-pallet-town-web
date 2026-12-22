@@ -23,7 +23,7 @@ import { GYM_TELESCOPE, OAK_TO_THE_TELESCOPE } from '../base/firstGym';
 import { HARBOUR_AWAKE_LINES } from '../base/harbourAwake';
 import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
 import { STAMP_LEAST_MS, STAMP_WIND_UP_MS } from '../base/missionStamp';
-import { OAK_GOES_BACK, OAK_GOODBYES, saidBy } from '../base/oakEscort';
+import { ESCORT_RUN_MS, OAK_GOES_BACK, OAK_GOODBYES, saidBy } from '../base/oakEscort';
 import { buildRoom, roomNamed } from '../base/rooms';
 import { LEAD_REACH, type ScriptedWalker } from '../base/scriptedWalker';
 import { CHOOSING_ROOM, OAK_AT_THE_RAIL } from '../base/starterTable';
@@ -255,7 +255,7 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
     expect(oak.tile).toEqual({ x: ARENA_MAT.x, y: ARENA_MAT.y - 2 });
     expect(oak.gone).toBe(false);
     expect(pushed()).toBe(0);
-    // They walk up the runner behind him, a tile a step, while nobody is on the tile ahead.
+    // They run up the runner behind him, as he runs, a tile a step while nobody is on the tile ahead.
     let sinceStep = 0;
     let behindHim = 0;
     let frames = 0;
@@ -264,7 +264,7 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
       scene.tendTheHallWalk();
       sinceStep += ms;
       const up = { x: scene.currentTile.x, y: scene.currentTile.y - 1 };
-      if (sinceStep >= 150 && !(collision[up.y]?.[up.x] ?? true) && (oak.gone || !oak.holds(up))) {
+      if (sinceStep >= ESCORT_RUN_MS && !(collision[up.y]?.[up.x] ?? true) && (oak.gone || !oak.holds(up))) {
         sinceStep = 0;
         scene.currentTile = up;
       }
@@ -278,21 +278,21 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
         behindHim += oak.tile.y < scene.currentTile.y ? 1 : 0;
       }
     };
-    for (let ms = 0; ms < 20_000 && pushed() === 0; ms += 50) {
-      tick(50);
+    for (let ms = 0; ms < 20_000 && pushed() === 0; ms += 25) {
+      tick(25);
     }
     // At the doors, shut: he pushes them, and waits for them to open rather than walking through them.
     expect(pushed()).toBe(1);
     const atTheDoors = { ...oak.tile };
     expect(isArenaDoor({ x: atTheDoors.x, y: atTheDoors.y - 1 })).toBe(true);
-    for (let ms = 0; ms < 2_000; ms += 50) {
-      tick(50);
+    for (let ms = 0; ms < 2_000; ms += 25) {
+      tick(25);
     }
     expect(oak.tile).toEqual(atTheDoors);
     doors.open = true;
     doors.swinging = false;
-    for (let ms = 0; ms < 20_000 && !seated.visible; ms += 50) {
-      tick(50);
+    for (let ms = 0; ms < 20_000 && !seated.visible; ms += 25) {
+      tick(25);
     }
     expect(seated.visible).toBe(true);
     expect(oak.gone).toBe(true);
