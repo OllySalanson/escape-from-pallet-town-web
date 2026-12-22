@@ -4,7 +4,7 @@ import type { ItemId } from '../items/items';
 import type { RaidProgress } from '../save/SaveManager';
 import { baseGame } from './baseGames.testkit';
 import { BANK_MISSIONS } from './bankMissions';
-import { whatOakOwes } from './comingBack';
+import { whatOakOwes, whereHeGoesOnTo } from './comingBack';
 import { CLOUD_BANK_COUNT } from './harbourCloud';
 
 /** A mission's record, by its place in the order the harbour's banks lift. */
@@ -19,7 +19,7 @@ const wanted = (index: number, status: ErrandRecord['status'] = 'started', found
 function saved(progress: Partial<RaidProgress>, holding: readonly ItemId[] = []) {
   const game = baseGame();
   holding.forEach((itemId) => game.stash.addItem(itemId, 1));
-  return { stash: game.stash, raidProgress: { ...game.raidProgress, homeLayout: undefined, ...progress } };
+  return { ...game, raidProgress: { ...game.raidProgress, homeLayout: undefined, ...progress } };
 }
 
 const thingOf = (index: number): ItemId => BANK_MISSIONS[index].errand.itemId;
@@ -67,6 +67,22 @@ describe('what Oak still owes a game come back to', () => {
     // Found once and lost with the raid: whoever wants it said so long ago, on a save that has no record of it.
     expect(whatOakOwes(saved({ cloudEarned: 1, cloudLifted: 1, errands: [...done(1), wanted(1, 'started', 1)] }))).toBeNull();
     expect(whatOakOwes(saved({ cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT, homeLayout: [], errands: done(BANK_MISSIONS.length) }))).toBeNull();
+  });
+
+  it('to Joy with the partner fainted, before anywhere else his walk had still to go, and after a thing they came home with', () => {
+    const down = (progress: Partial<RaidProgress>, holding: readonly ItemId[] = []) => {
+      const game = saved(progress, holding);
+      game.stash.partner()!.pokemon.currentHp = 0;
+      return game;
+    };
+    const unheard = { cloudEarned: 1, cloudLifted: 1, errands: [...done(1), wanted(1)] };
+    expect(whatOakOwes(down(unheard))).toBe('joys-door');
+    // Out of her door again, he waits where the walk goes on to.
+    expect(whereHeGoesOnTo(down(unheard).raidProgress)).toBe('next-keeper');
+    expect(whatOakOwes(down({ cloudEarned: 2, cloudLifted: 2, errands: [...done(2), wanted(2)] }))).toBe('joys-door');
+    // Her bag still in hand: she sees to them all as she takes it.
+    expect(whatOakOwes(down({ cloudEarned: 1, cloudLifted: 1, errands: [wanted(0, 'started', 1), wanted(1)] }, [thingOf(0)]))).toBe('joys-counter');
+    expect(whatOakOwes(down({ cloudEarned: 3, cloudLifted: 2, homeLayout: [], errands: [...done(2), wanted(2, 'started', 1)] }, [thingOf(2)]))).toBe('short-tour');
   });
 
   it('nothing while the cloud has still to go with its thing handed over already: that is watched first', () => {

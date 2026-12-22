@@ -114,11 +114,12 @@ export const OAK_BACK_TO_HIS_LAB = says('OAK', 'Back to my lab, then. Well done!
  * hunt, 6 Dec 2026; `objectives/standingBoard.ts`, `surveyStakesExplained`).
  */
 export function oakGoodbye(
-  progress: Pick<RaidProgress, 'firstWordsHeard'>,
+  progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted' | 'firstWordsHeard'>,
   labAwake: boolean,
 ): { readonly lines: readonly string[]; readonly explainsPosts: boolean } {
   if (!labAwake) {
-    return { lines: [OAK_GOES_BACK], explainsPosts: false };
+    // The MEOWTH has the POLICEMAN's key: nobody has heard of it while JOY's bag is still the thing to find.
+    return { lines: [cloudBanksLifted(progress) === 0 ? OAK_TO_THE_RAIL : OAK_GOES_BACK], explainsPosts: false };
   }
   if (hasHeard(progress.firstWordsHeard, 'stakes')) {
     return { lines: [OAK_BACK_TO_HIS_LAB], explainsPosts: false };
@@ -141,26 +142,9 @@ export function oakAtTheRail(progress: Pick<RaidProgress, 'cloudEarned' | 'cloud
 }
 
 /**
- * Home from a later raid with the partner fainted, Oak walks the player to
- * Joy's door, and she speaks to them as they come in (`BaseScene.walkToJoysDoor`).
- * After raid 1 he walked a newcomer to Joy. After raid 2 the partner came home
- * fainted and nobody said a word: the rim offered the jump with only the
- * Pidgey on the team (first-hour playtest, 2 Dec 2026). This is due on every
- * homecoming that brings the partner home fainted, once her Center is out of
- * the cloud. Until then the first walk, to her at the shore, is still the
- * one owed (`oakTourDue`).
- */
-export function oakWalksYouToJoysDoor(
-  progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>,
-  partnerFainted: boolean,
-  centerOpen: boolean,
-): boolean {
-  return partnerFainted && centerOpen && !oakTourDue(progress);
-}
-
-/**
- * Oak at the rail, home with the partner fainted, as he sets off for Joy's
- * door. Named, because BLUE may have just had his say there too.
+ * Oak with the partner fainted, as he sets off for Joy's door
+ * (`base/faintedPartner.ts`). Named, because BLUE may have just had his say at
+ * the rail too.
  */
 export const oakTakesYouToTheCenter = (partner: string): string => says('OAK', `${partner} needs JOY first. I'll walk you!`);
 
@@ -265,6 +249,7 @@ export const saidBy = (name: string, line: string): string => says(name.toUpperC
  * waits ("I'll nap at the rail till my lab turns up!" read as a joke nobody
  * was in on, the first-missions hunt, 6 Dec 2026).
  */
+export const OAK_TO_THE_RAIL = says('OAK', 'To the rail!');
 export const OAK_GOES_BACK = says('OAK', 'To the rail! And mind that MEOWTH!');
 
 /** Oak, as he is drawn at the rail. */

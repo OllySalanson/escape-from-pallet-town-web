@@ -58,7 +58,9 @@ interface Driven {
 /** The scene as it starts the hall on this save, asked only whether Oak stands at the rail. */
 function hallScene(game: RestoredGame, { partnerFainted = false }: { readonly partnerFainted?: boolean } = {}): Driven {
   const scene = Object.create(BaseScene.prototype) as BaseScene;
-  Object.assign(scene as object, { savedGame: game, choosing: false, partnerOwedJoy: () => partnerFainted });
+  const partner = game.stash.partner()!.pokemon;
+  partner.currentHp = partnerFainted ? 0 : partner.maxHp;
+  Object.assign(scene as object, { savedGame: game, choosing: false });
   return scene as unknown as Driven;
 }
 

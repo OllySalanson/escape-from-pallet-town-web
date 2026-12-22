@@ -41,7 +41,7 @@ const doorstep = { x: door.x, y: door.y + 1 };
  * and the room the newcomer walked into said nothing of it. The house is had
  * first now, and the parcel said as they come back out to him.
  */
-function atTheBoltholeDoor() {
+function atTheBoltholeDoor({ partnerFainted = false } = {}) {
   const said: string[] = [];
   const stamped: string[] = [];
   const events: string[] = [];
@@ -65,6 +65,11 @@ function atTheBoltholeDoor() {
     place: { room: null },
     player: { stop: () => undefined, setFrame: () => undefined },
     faintedAtBase: () => null,
+    partnerOwedJoy: () => partnerFainted,
+    oakWalksOnToJoysDoor: () => {
+      events.push("on to Joy's door");
+      return true;
+    },
     showHint: () => undefined,
     setPlayerPosition: () => undefined,
     pickUpBottle: () => events.push('bottle'),
@@ -123,6 +128,17 @@ describe("Oak's own want at THE BOLTHOLE's door", () => {
     expect(scene.oakAtTheHouseDoor).toBeNull();
     // The way to THE RAID ARENA comes up: the next raid is the way now.
     expect(scene.sentIn).toBe(false);
+  });
+
+  it("home with the partner fainted, he says so and walks them on to Joy's door instead of going to his cloud", () => {
+    const { scene, said, events, oak } = atTheBoltholeDoor({ partnerFainted: true });
+    scene.oakGivesHisOwn({ phase: 'show' }, oak);
+
+    scene.targetTile = { x: doorstep.x - 1, y: doorstep.y };
+    scene.advanceStep(1000);
+
+    expect(said).toEqual([OAK_SENDS_YOU_IN, OAK_FREE_TO_EXPLORE]);
+    expect(events).toEqual(["on to Joy's door"]);
   });
 
   it('says it beside them, with them on the screen, and the view goes with him after - no look away while he talks', () => {
