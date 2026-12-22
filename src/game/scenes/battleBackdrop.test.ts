@@ -410,7 +410,7 @@ describe("a fight at dusk or after dark: the evening's own sky behind the field"
 
   it.each(kinds)('$kind: cuts the noon sky out whole, and nothing on the ground', ({ field, platform, deeper }) => {
     const washed = washedBackdrop(field, washFor('dusk')!);
-    const open = openedToTheSky(washed, HOURS.dusk.low, platform, deeper);
+    const open = openedToTheSky(washed, 'dusk', platform, deeper);
     for (let y = 0; y < open.height; y += 1) {
       const solid = y < BACKDROP_SKY + HORIZON ? 0 : 255;
       for (let x = 0; x < open.width; x += 1) {
@@ -419,19 +419,28 @@ describe("a fight at dusk or after dark: the evening's own sky behind the field"
     }
   });
 
-  it.each(kinds)('$kind: goes into the sky where it meets it, less with every row, and not at all where a Pokemon stands', ({ field, platform, deeper }) => {
+  it.each(kinds)('$kind: goes into the sky where it meets it, less with every row, and not at all where a Pokemon stands: there it is the ride home\'s evening light', ({ field, platform, deeper }) => {
     const washed = washedBackdrop(field, washFor('dusk')!);
-    const open = openedToTheSky(washed, HOURS.dusk.low, platform, deeper);
+    const open = openedToTheSky(washed, 'dusk', platform, deeper);
     const from = BACKDROP_SKY + HORIZON;
     const clear = BACKDROP_SKY + platform + deeper;
-    /** How much of the way from its own colour to the sky's a row has gone. */
+    /** How much of the way from its own colour in this light to the sky's a row has gone. */
     const gone = (y: number): number => {
-      const at = y * open.width * 4 + 2;
-      return (open.data[at] - washed.data[at]) / (HOURS.dusk.low[2] - washed.data[at]);
+      const at = y * open.width * 4;
+      const own = washed.data[at] * HOURS.dusk.light[0];
+      return (open.data[at] - own) / (HOURS.dusk.low[0] - own);
     };
     expect(gone(from)).toBeGreaterThan(0.6);
     expect(gone(clear - 1)).toBeLessThan(0.2);
-    expect(open.data.slice(clear * open.width * 4)).toEqual(washed.data.slice(clear * open.width * 4));
+    const lit = washed.data.slice(clear * open.width * 4).map((value, i) => (i % 4 === 3 ? value : Math.round(value * HOURS.dusk.light[i % 4])));
+    expect(open.data.slice(clear * open.width * 4)).toEqual(lit);
+  });
+
+  it('leaves the ground of a night to the wash, which is darker than the ride home already', () => {
+    const washed = washedBackdrop(kinds[0].field, washFor('night')!);
+    const open = openedToTheSky(washed, 'night', SINGLE_FOE_PLATFORM.top);
+    const clear = (BACKDROP_SKY + SINGLE_FOE_PLATFORM.top) * open.width * 4;
+    expect(open.data.slice(clear)).toEqual(washed.data.slice(clear));
   });
 
   it('has nothing but sky over the horizon in the art: the first row of ground is green', () => {

@@ -7,9 +7,9 @@
 // The hour is the player's own clock, so it is the page's time zone: `TZ` names
 // one. `valley.png` is the raid the moment before, `fight-<foe>.png` the commands
 // of a fight there with each of `--foes`, `moves.png` its moves, `double.png` two
-// against two. `--film` keeps a picture every 50 ms from the valley to the
-// commands (`film-00000.png`...). `--live` says what
-// drawing the field cost. It says what the raid's hour was and fails if the fight's is another.
+// against two. `--film` is a hunter's whole entrance instead, from their look at you
+// to the commands of the fight, a picture every 50 ms (`film-00000.png`...).
+// `--live` says what drawing the field cost. It says what the raid's hour was and fails if the fight's is another.
 import { GAME, sceneIs } from './deploy.mjs';
 import { planetArgs, planetRaid } from './planetRaid.mjs';
 
@@ -29,6 +29,21 @@ const toTheCommands = async () => {
   await wait(900);
 };
 
+/** A hunter comes in sight, has their look at you, reaches you and fights: a picture every 50 ms of it, for somebody who stands still and reads at an ordinary pace. */
+const film = async () => {
+  await world(`(b.sendHunterForPlayer(2500, true), 0)`);
+  let commands = 0;
+  for (let at = 0; at < 30_000 && commands < 30; at += 50) {
+    await shoot(`film-${String(at).padStart(5, '0')}`);
+    await wait(50);
+    const now = await page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world'), b = ${FIGHT}; return ${sceneIs('battle')} && b.state ? { fight: true, mode: b.mode, box: b.dialog?.visible } : { box: Boolean(w.dialogBox?.visible) }; })()`);
+    if (now.mode === 'main') commands += 1;
+    else if (now.box && at % 1000 === 0) await press('Space');
+  }
+  if (!commands) throw new Error('the hunter never got as far as a fight');
+  console.log('filmed, from the look to the commands');
+};
+
 try {
   await readOn();
   await wait(400);
@@ -36,15 +51,16 @@ try {
   const clock = await world(`b.runSession.plan.conditions.hour`);
   console.log(`the raid's hour: ${clock}`);
   if (flag('live')) await page.evaluate(`{ const b = ${FIGHT}, real = b.drawBackdrop.bind(b); window.fieldCosts = []; b.drawBackdrop = () => { const from = performance.now(); real(); window.fieldCosts.push(+(performance.now() - from).toFixed(1)); }; }`);
-  await world(`b.transitionToBattle({ wild: { speciesId: '${foes[0]}', level: 4, shiny: false }, teachingBattle: false })`);
-  if (flag('film')) {
-    for (let at = 0; at <= 5000; at += 50) {
-      await shoot(`film-${String(at).padStart(5, '0')}`);
-      await wait(50);
-      // Somebody who reads at an ordinary pace.
-      if (at > 1500 && at % 900 === 0) await press('Space');
-    }
-  }
+  if (flag('film')) await film();
+  else await stills(clock);
+  if (flag('live')) console.log(`drawing the field took, in ms: ${await page.evaluate('window.fieldCosts.join(", ")')}`);
+} finally {
+  await raid.close();
+}
+
+/** One fight after another in the same place, each at its commands. */
+async function stills(clock) {
+  await world(`(b.transitionToBattle({ wild: { speciesId: '${foes[0]}', level: 4, shiny: false }, teachingBattle: false }), 0)`);
   await toTheCommands();
   await shoot(`fight-${foes[0]}`);
   const sky = await battle(`(b.fight.wash ? (b.fight.wash.alpha > 0.3 ? 'night' : 'dusk') : 'day')`);
@@ -54,7 +70,7 @@ try {
   await wait(400);
   await shoot('moves');
   for (const foe of foes.slice(1)) {
-    await page.evaluate(`${FIGHT}.scene.restart({ ...${FIGHT}.scene.settings.data, wild: { speciesId: '${foe}', level: 4, shiny: false } })`);
+    await battle(`(b.scene.restart({ ...b.scene.settings.data, wild: { speciesId: '${foe}', level: 4, shiny: false } }), 0)`);
     await wait(200);
     await toTheCommands();
     await shoot(`fight-${foe}`);
@@ -71,7 +87,4 @@ try {
     await toTheCommands();
     await shoot('double');
   }
-  if (flag('live')) console.log(`drawing the field took, in ms: ${await page.evaluate('window.fieldCosts.join(", ")')}`);
-} finally {
-  await raid.close();
 }

@@ -142,7 +142,7 @@ import { isSkipKey } from '../cutscene/skipPresses';
 import type { RaidMoment } from '../moments/raidMoment';
 import { goUp, type WayUp } from '../moments/riseView';
 import type { RaidFoe } from '../run/raidLog';
-import { HOURS, paintSkyInto } from '../homeward/homewardInks';
+import { paintSkyInto } from '../homeward/homewardInks';
 import { favoursInHand } from '../hub/errands';
 import { RunPhase } from '../run/RunManager';
 import { buildExtractionReport } from '../run/extractionReport';
@@ -2257,7 +2257,7 @@ export class BattleScene extends Phaser.Scene {
     const field = double ? doubleBattleBackdrop(art) : singleBattleBackdrop(art);
     const widened = rows > 0 ? deepenedBackdrop(widenedBackdrop(field), rows, double ? FIELD_BEHIND : FIELD_BETWEEN) : widenedBackdrop(field);
     const platform = double ? FOE_PLATFORM.top : SINGLE_FOE_PLATFORM.top;
-    const wide = wash ? openedToTheSky(washedBackdrop(widened, wash), HOURS[lightUnder(wash)].low, platform, double ? rows : 0) : widened;
+    const wide = wash ? openedToTheSky(washedBackdrop(widened, wash), lightUnder(wash), platform, double ? rows : 0) : widened;
     const canvas = this.textures.createCanvas(key, wide.width, wide.height);
     if (!canvas) {
       return;

@@ -18,6 +18,9 @@
  * is pure so the copy is tested rather than looked at.
  */
 
+import type { WindowLight } from '../base/homeClock';
+import { HOURS } from '../homeward/homewardInks';
+
 /** The foe's platform: its grass tips start at the top row, its rim at `rimTop`. */
 export const FOE_PLATFORM = { left: 129, top: 72, right: 254, bottom: 103, rimTop: 79 } as const;
 
@@ -380,27 +383,30 @@ export const HORIZON = FIELD_BEHIND.from;
  * hunter's big entrance). The wash alone was a thin orange that showed on the
  * grass and vanished on a pale blue sky, so the jump, the big shots and the
  * ride home were all sunset and every fight between them was noon (Olly,
- * 22 Dec 2026). The far field goes into `low`, the sky's colour at the
- * horizon, as the land does in those shots, and is clear of it by the tips of
- * the foe's platform (`platform`, a row of the art), so nothing a Pokemon
- * stands on is changed. `rows` is what `deepenedBackdrop` put in.
+ * 22 Dec 2026). The ground keeps what the hour leaves of a colour on that same
+ * ride - at dusk; the night's wash has already taken more - and the far of it
+ * goes into the sky's own colour at the horizon, as the land does in those
+ * shots, and is clear of it by the tips of the foe's platform (`platform`, a
+ * row of the art). `rows` is what `deepenedBackdrop` put in over that.
  */
 export const openedToTheSky = (
   washed: RgbaImage,
-  low: readonly [number, number, number],
+  light: WindowLight,
   platform: number,
   rows = 0,
 ): RgbaImage => {
   const data = new Uint8ClampedArray(washed.data);
   const horizon = BACKDROP_SKY + HORIZON;
   const clear = BACKDROP_SKY + platform + rows;
+  const { low, light: leaves } = HOURS[light];
   data.fill(0, 0, horizon * washed.width * 4);
-  for (let y = horizon; y < clear; y += 1) {
+  for (let y = horizon; y < washed.height; y += 1) {
     // In eighths, so the haze is bands as the field is.
-    const share = Math.ceil((HAZE_MOST * 8 * (clear - y)) / (clear - horizon)) / 8;
+    const share = Math.max(0, Math.ceil((HAZE_MOST * 8 * (clear - y)) / (clear - horizon)) / 8);
     for (let i = y * washed.width * 4; i < (y + 1) * washed.width * 4; i += 4) {
       for (let channel = 0; channel < 3; channel += 1) {
-        data[i + channel] = Math.round(data[i + channel] * (1 - share) + low[channel] * share);
+        const lit = data[i + channel] * (light === 'dusk' ? leaves[channel] : 1);
+        data[i + channel] = Math.round(lit * (1 - share) + low[channel] * share);
       }
     }
   }
