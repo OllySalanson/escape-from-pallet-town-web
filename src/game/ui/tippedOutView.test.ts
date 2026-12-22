@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tippedOut } from '../base/tippedOutArt';
 import type { TippedMate, TippedOutShown } from '../run/tippedOut';
-import { headOver } from './teamView';
+import { headOf } from './teamView';
 import { isWritten, pointsAt, tippedOutScreen, tippedSaid } from './tippedOutView';
 
 const mate = (name: string, dexId: number, more: Partial<TippedMate> = {}): TippedMate => ({ name, dexId, level: 6, shiny: false, fainted: false, cry: '', does: '', ...more });
@@ -39,7 +39,7 @@ describe('the bag tipped out on the arena floor', () => {
     const crowd = { ...shown, things: heaped, caught: [mate('PONYTA', 77, { cry: 'NEW!' })] };
     const lowest = Math.max(...phone.things.map(({ y, height }) => y + height));
     const html = tippedOutScreen({ room: phone, shown: crowd, touch: true, goesTo: 'Back to the Arena' });
-    expect(html.includes('NEW!')).toBe(phone.caught[0].y - headOver(77) - 13 >= lowest);
+    expect(html.includes('NEW!')).toBe(phone.caught[0].y - headOf(77) - 13 >= lowest);
     expect(tippedOutScreen({ room: { ...phone, things: phone.things.map((box) => ({ ...box, y: phone.caught[0].y - 40 })) }, shown: crowd, touch: true, goesTo: '' })).not.toContain('NEW!');
   });
 

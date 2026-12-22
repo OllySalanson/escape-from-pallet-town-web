@@ -39,7 +39,6 @@ import {
 } from '../hub';
 import {
   DEFAULT_RAID_PROGRESS,
-  SAVE_KEY,
   SaveManager,
   type RaidProgress,
   type StorageLike,
@@ -65,7 +64,7 @@ describe('the lobby as a screen of the game', () => {
   function everyScreen(): readonly string[] {
     const { hub } = createWornHub();
     const screens: string[] = [];
-    for (const view of ['reselect', 'trader', 'daycare'] as const) {
+    for (const view of ['reselect', 'daycare', 'trades'] as const) {
       hub.setView(view);
       screens.push(markupOf(hub));
     }
@@ -122,7 +121,7 @@ interface WorldSceneData {
 
 interface HubInternals {
   init(data?: HubSceneData): void;
-  setView(view: 'rim' | 'reselect' | 'trader' | 'wallmap' | 'daycare' | 'trades'): void;
+  setView(view: 'rim' | 'reselect' | 'wallmap' | 'daycare' | 'trades'): void;
   goBack(): void;
   wallMapInspect: string | undefined;
   startRun(): void;
@@ -192,7 +191,6 @@ function createHub(
     },
     scene: { start },
     saveManager: new SaveManager(storage),
-    counterCounts: new Map<string, number>(),
     time: { delayedCall: vi.fn() },
     overlay: {
       root: {
@@ -1292,13 +1290,10 @@ describe('Brock', () => {
     return { hub, start, storage };
   }
 
-  it("stands Bill's Cottage, the Day-Care and the Trader on the wood floor, and not Oak's own screens", () => {
-    // 27 Nov 2026: his shop was a sheet of white paper (`docs/screens/wood-floor/`).
+  it("stands the Day-Care and the Trader on the wood floor, and not Oak's own screens", () => {
     const { hub } = createWorkshopHub();
     const floor = (hub as unknown as { overlay: { root: { classList: { toggle: ReturnType<typeof vi.fn> } } } }).overlay.root.classList.toggle;
-    hub.init({ view: 'trader' });
-    markupOf(hub);
-    expect(floor).toHaveBeenLastCalledWith('wood-floor', true);
+    hub.init({ view: 'trades' });
     for (const view of ['daycare', 'trades'] as const) {
       hub.setView(view);
       markupOf(hub);
@@ -1409,8 +1404,8 @@ describe('taking a status line down', () => {
   it('leaves a status line on the screen that raised it', () => {
     const { hub, internals, timers } = hubWithRenderCount();
     const views = hub as unknown as { setView(view: string): void };
-    views.setView('trader');
-    internals.setStatus('Bought a Potion.');
+    views.setView('trades');
+    internals.setStatus('He is not looking for that one.');
 
     views.setView('daycare');
 
@@ -1426,403 +1421,6 @@ describe('taking a status line down', () => {
     expect(timers).toHaveLength(2);
     expect(timers[0].remove).toHaveBeenCalledOnce();
     expect(timers[1].remove).not.toHaveBeenCalled();
-  });
-});
-
-/**
- * Bill's counter, as the lobby draws it.
- *
- * The screen is held to the thing the whole design rests on: two panes, never
- * one, because a shelf priced in money and a barter table that money cannot
- * touch read as a shop the moment they are one list.
- */
-describe('HubScene - Bill', () => {
-  function markupOf(hub: HubInternals): string {
-    hub.render();
-    return (hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
-  }
-
-  /** A save standing high enough with him to be sold and bartered anything. */
-  function createTraderHub(money = 1_000): {
-    hub: HubInternals;
-    storage: MemoryStorage;
-    start: ReturnType<typeof vi.fn>;
-  } {
-    const storage = new MemoryStorage();
-    const stash = createStartingStash(CHARMANDER);
-    stash.addPokemon(new Pokemon(PIDGEY, 4), 'pidgey-1');
-    stash.addItem('money', money);
-    stash.addItem('parts-crate', 4);
-    stash.addItem('cable-coil', 3);
-    stash.addItem('lamp-oil', 3);
-    stash.addItem('mooring-rope', 2);
-    stash.addItem('linen-roll', 3);
-    stash.addItem('radio-valve', 3);
-    new SaveManager(storage).save({
-      party: new PokemonParty(),
-      mapId: 'pallet-town',
-      position: { x: 6, y: 8 },
-      bag: new Bag(),
-      stash,
-      starterSpeciesId: 'charmander',
-      raidProgress: {
-        firstContractExtracted: true,
-        completedContracts: [FIRST_CONTRACT_ID, 'survey-the-braid', 'cordon-ledger', 'wardens-resupply'],
-        unlockedInsertions: ['floodplain-relay', 'town-square', 'route-1', 'viridian-forest'],
-        workshopUpgrades: [],
-        defeatedBosses: ['floodplain-toll-keeper', 'floodplain-sluice-keeper', 'floodplain-orchard-warden'],
-        reachedInsertions: [],
-        standingContractsBanked: 2,
-        giftsReceived: [],
-      },
-    });
-    const { hub, start } = createHub(DEFAULT_RAID_PROGRESS, storage);
-    return { hub, storage, start };
-  }
-
-  it('is the quay, a walk away from Brock, so the pair reads as two places', () => {
-    const { hub } = createTraderHub();
-    expect(markupOf(hub)).not.toContain('data-view="trader"');
-
-    hub.setView('trader');
-    const boat = markupOf(hub);
-    // Money leads, because it is the one number found rather than earned and
-    // the screen behind the door turns on it.
-    expect(boat).toContain('₽1000');
-    // In FireRed's MONEY box in the top corner, as a Poké Mart has it.
-    const bar = boat.slice(0, boat.indexOf('</header>'));
-    expect(bar).toContain('<span class="px-money-label">Money</span><span class="px-money-amount" data-money-roll>₽1000</span>');
-  });
-
-  it('keeps the shelf and the barter table apart, the second only once parts are home', () => {
-    const { hub } = createTraderHub();
-    hub.setView('trader');
-    const boat = markupOf(hub);
-
-    expect(boat).toContain('For money');
-    expect(boat).toContain('For parts');
-    expect(boat).not.toContain('No money buys these');
-    // The shelf prices in money, on a gold tag; the table prices in found
-    // goods, each part a tag with its picture and how many.
-    expect(boat).toContain('data-buy="potion"');
-    expect(boat).toContain('<span class="price-tag">₽120</span>');
-    expect(boat).toContain('data-barter="barter-quick-claw"');
-    const quickClaw = boat.slice(boat.indexOf('data-barter="barter-quick-claw"'));
-    expect(quickClaw.slice(0, quickClaw.indexOf('</button>'))).toMatch(/parts-crate\.png[^]*?<small>×2<\/small>[^]*?cable-coil\.png[^]*?<small>×1<\/small>/);
-    // Nothing on the shelf is gear, at any standing.
-    expect(boat).not.toContain('data-buy="quick-claw"');
-    expect(boat).not.toContain('data-buy="leftovers"');
-  });
-
-  it('is a small counter: a handful of things, and no rank, bar or lock anywhere', () => {
-    const { hub } = createTraderHub();
-    hub.setView('trader');
-    const boat = markupOf(hub);
-
-    expect(boat).not.toContain('trader-rank');
-    expect(boat).not.toContain('trader-trust');
-    expect(boat).not.toContain('trader-lock');
-    expect(boat).not.toContain('padlock');
-    const cards = boat.match(/class="px-window px-card trader-card/g) ?? [];
-    expect(cards.length).toBeGreaterThan(0);
-    expect(cards.length).toBeLessThanOrEqual(8);
-  });
-
-  it('offers a stranger Potions and Poké Balls only, and keeps every shut row reachable by the cursor', () => {
-    const storage = new MemoryStorage();
-    const stash = createStartingStash(CHARMANDER);
-    stash.addItem('money', 5_000);
-    new SaveManager(storage).save({
-      party: new PokemonParty(),
-      mapId: 'pallet-town',
-      position: { x: 6, y: 8 },
-      bag: new Bag(),
-      stash,
-      starterSpeciesId: 'charmander',
-      raidProgress: DEFAULT_RAID_PROGRESS,
-    });
-    const { hub } = createHub(DEFAULT_RAID_PROGRESS, storage);
-    hub.setView('trader');
-    const boat = markupOf(hub);
-
-    // ₽5000 buys Potions and Poké Balls and nothing else: standing is the
-    // first gate to the rest, and money can never open it.
-    expect([...boat.matchAll(/data-buy="([^"]+)"/g)].map((match) => match[1]).sort()).toEqual(['poke-ball', 'potion']);
-    // Nothing he keeps back is on the counter at all, and with no parts
-    // brought home there is no barter table either.
-    expect(boat).not.toMatch(/data-shows="(antidote|super-potion|great-ball|berth)"/);
-    expect(boat).not.toContain('trader-table');
-    expect(boat).not.toMatch(/<button[^>]* disabled/);
-  });
-
-  it("rents a berth in the shelf, and names it against Brock's locker", () => {
-    const { hub } = createTraderHub();
-    hub.setView('trader');
-    const boat = markupOf(hub);
-
-    expect(boat).toContain('data-berth');
-    // The price is the card's own gold tag, as every money price on the shelf
-    // is; the card says THIS RAID, and its pane what the berth *does*.
-    expect(boat).toContain('<span class="price-tag">₽250</span>');
-    expect(boat).toContain('<span class="trader-limit">This raid</span>');
-    // The one sentence that tells the two places apart, on the row itself.
-    // The squares come from the grid rather than a number typed beside it.
-    expect(boat).toMatch(/\+\d+ safe squares, this raid\./);
-    // The comparison with the built locker is the help bar's, because on the
-    // row it wrapped to three lines and ate the shelf above it.
-    expect(boat).toMatch(/data-help="[^"]*Brock builds them for good/);
-    expect(boat).not.toMatch(/<small[^>]*>[^<]*Brock builds them for good/);
-  });
-
-  /**
-   * The same fault Brock had, and worse on the barter table: a row
-   * that named only what it took said nothing about what it handed back, so
-   * QUICK CLAW, FOCUS BAND and LIFE ORB were three prices and three names.
-   */
-  it('says what every deal hands over and what it hands back, both on the row', () => {
-    const { hub } = createTraderHub();
-    hub.setView('trader');
-    const boat = markupOf(hub);
-
-    // The shelf: a Potion's card is its picture, name and price; what it does
-    // is the card on the right, which answers for the card the cursor is on.
-    expect(boat).toContain('<strong class="px-name">Potion</strong><span class="price-tag">₽120</span>');
-    const potion = boat.slice(boat.indexOf('data-shown-by="potion"'));
-    expect(potion.slice(0, potion.indexOf('data-shown-by=', 1))).toContain('Restores 20 HP.');
-    // The table: what the gear does, from the item's own catalogue line.
-    expect(boat).toContain('Sometimes the holder strikes first, whatever the SPEED says.');
-    expect(boat).toContain('Once a battle, the holder survives a knockout blow on 1 HP.');
-  });
-
-  it('prices both counters against what the vault is actually holding', () => {
-    const { hub } = createTraderHub(200);
-    hub.setView('trader');
-    const boat = markupOf(hub);
-    const paneOf = (id: string): string => {
-      const from = boat.slice(boat.indexOf(`data-shown-by="${id}"`));
-      return from.slice(0, from.indexOf('data-shown-by=', 1));
-    };
-
-    // ₽260 against ₽200 held: the purse line runs out, and says so in red.
-    expect(paneOf('super-potion')).toMatch(/<span>₽200<\/span><span class="shop-roll-to"><span class="shop-arrow"><\/span><strong class="is-short">₽0<\/strong><\/span>/);
-    // A Potion at ₽120 leaves ₽80, written as the number the purse will roll down to.
-    expect(paneOf('potion')).toMatch(/<span>₽200<\/span><span class="shop-roll-to"><span class="shop-arrow"><\/span><strong class="">₽80<\/strong><\/span>/);
-
-    // Two parts crates asked, four held: a green tag and ALL HERE.
-    const table = paneOf('barter-quick-claw');
-    expect(table).toMatch(/<span class="part-tag"><span class="item-icon"><img src="[^"]*parts-crate\.png"[^]*?<small>×2<\/small>/);
-    expect(table).toContain('All here');
-  });
-
-  it('shows nothing he keeps back for standing, not even a shut card', () => {
-    const { hub } = createTraderHub();
-    hub.setView('trader');
-    const boat = markupOf(hub);
-
-    // The Life Orb is a partner's; this save is not one.
-    expect(boat).not.toContain('barter-life-orb');
-    expect(boat).not.toContain('He keeps that back');
-  });
-
-  /**
-   * Found goods are gone for good, so a barter is never one press. The second
-   * press is a different button with the cursor on the one that changes
-   * nothing, because the key that armed the deal is still under the finger -
-   * the same rule `trainerChallengePrompt` opens on BACK AWAY for.
-   */
-  it('asks again before it takes found goods, with the cursor on keeping them', () => {
-    const { hub } = createTraderHub();
-    const armed = hub as unknown as { traderArmed: string | undefined };
-    hub.setView('trader');
-
-    // Unarmed, the row is the question and nothing on screen strikes the deal.
-    const offered = markupOf(hub);
-    expect(offered).toContain('data-barter="barter-quick-claw"');
-    expect(offered).not.toContain('data-barter-confirm');
-    // The help says the deal; it no longer ends on a designer's "He asks again" (the harbour critic tour).
-    expect(offered).toMatch(/data-barter="barter-quick-claw"[^>]*data-help="Hand over [^"]*\."/);
-    expect(offered).not.toContain('He asks again');
-
-    armed.traderArmed = 'barter-quick-claw';
-    const asking = markupOf(hub);
-
-    expect(asking).toContain('Hand over 2 Parts Crates and 1 Cable Coil for good?');
-    expect(asking).toMatch(/data-deal-cancel[^>]*data-cursor-start/);
-    expect(asking).toContain('data-barter-confirm="barter-quick-claw"');
-    // The armed row is no longer the one-press deal it replaced.
-    expect(asking).not.toContain('data-barter="barter-quick-claw"');
-    // Keeping them is offered ahead of handing them over, so the first control
-    // the cursor can reach is the one that costs nothing.
-    expect(asking.indexOf('data-deal-cancel')).toBeLessThan(asking.indexOf('data-barter-confirm'));
-  });
-
-  it('asks again before it rents a berth, which is a raid of scavenging in money', () => {
-    const { hub } = createTraderHub();
-    const armed = hub as unknown as { traderArmed: string | undefined };
-    hub.setView('trader');
-
-    armed.traderArmed = 'berth';
-    const asking = markupOf(hub);
-
-    expect(asking).toContain('Pay ₽250 for one raid, used or not?');
-    expect(asking).toContain('data-berth-confirm');
-    expect(asking).toMatch(/data-deal-cancel[^>]*data-cursor-start/);
-    expect(asking).not.toMatch(/data-berth(?![-\w])/);
-  });
-
-  /**
-   * The midgame bug hunt of 11 Nov 2026: a double ENTER on POTION bought two,
-   * spent a TRUSTED save's whole ration and said "Bought one". The shelf asks
-   * as the barters do, so a press arms the row and the second lands on KEEP.
-   */
-  it('asks before it buys off the shelf, so a double ENTER on a row buys nothing', () => {
-    const { hub } = createTraderHub();
-    const buttons = new Map<string, { dataset: Record<string, string>; onclick?: (event: { detail: number }) => void }>();
-    const internals = hub as unknown as {
-      traderArmed: string | undefined;
-      overlay: { root: { querySelectorAll(selector: string): unknown[] }; focus: ReturnType<typeof vi.fn> };
-    };
-    const datasets: Record<string, Record<string, string>> = {
-      '[data-buy]': { buy: 'potion' },
-      '[data-buy-confirm]': { buyConfirm: 'potion' },
-      '[data-deal-cancel]': {},
-    };
-    internals.overlay.root.querySelectorAll = (selector: string) => {
-      const dataset = datasets[selector];
-      if (!dataset) return [];
-      const button = buttons.get(selector) ?? { dataset };
-      buttons.set(selector, button);
-      return [button];
-    };
-    const press = (selector: string, detail = 0): void => buttons.get(selector)!.onclick!({ detail });
-    const money = (): number => hub.stash.itemCount('money');
-    const potions = hub.stash.itemCount('potion');
-    let now = 1_000;
-    vi.spyOn(performance, 'now').mockImplementation(() => now);
-    hub.setView('trader');
-    hub.render();
-    // The small counter prints no ration note; the rationed card carries it.
-    expect(markupOf(hub)).toContain('Buy a Super Potion for ₽260. Up to 2 till you raid.');
-    // Off the ration, the money is the ceiling, said as a person would (the first-missions hunt, 6 Dec 2026).
-    expect(markupOf(hub)).toMatch(/Buy a Potion for ₽\d+\. (You can afford \d+|It's all you can afford)\./);
-    expect(markupOf(hub)).not.toMatch(/Buy 1 |money covers/);
-    // A Potion is off that ration, so buying one leaves it as it was.
-
-    // ENTER twice on the row: the first asks, the second asks again, and
-    // nothing is spent either time.
-    press('[data-buy]');
-    press('[data-buy]');
-    expect(money()).toBe(1_000);
-    expect(hub.stash.itemCount('potion')).toBe(potions);
-    const asking = markupOf(hub);
-    expect(asking).toContain('Pay ₽120 for a Potion?');
-    expect(asking).toMatch(/data-deal-cancel[^>]*data-cursor-start/);
-    expect(asking.indexOf('data-deal-cancel')).toBeLessThan(asking.indexOf('data-buy-confirm'));
-    expect(asking).not.toMatch(/data-buy="potion"/);
-
-    // The second ENTER of a real double press lands on KEEP THEM: nothing is
-    // spent, and the cursor goes back to the Potion rather than the top of the shelf.
-    press('[data-deal-cancel]');
-    expect(internals.traderArmed).toBeUndefined();
-    expect(money()).toBe(1_000);
-    expect(internals.overlay.focus).toHaveBeenLastCalledWith('[data-buy="potion"]');
-    press('[data-buy]');
-
-    // The second half of a double-click that armed it lands on BUY and is swallowed.
-    now += 120;
-    press('[data-buy-confirm]', 2);
-    expect(money()).toBe(1_000);
-    expect(internals.overlay.focus).toHaveBeenLastCalledWith('[data-deal-cancel]');
-
-    // A deliberate BUY buys exactly one, and says so.
-    press('[data-buy-confirm]');
-    expect(money()).toBe(880);
-    expect(hub.stash.itemCount('potion')).toBe(potions + 1);
-    expect(internals.traderArmed).toBeUndefined();
-    const after = markupOf(hub);
-    expect(after).toContain('Bought one for ₽120.');
-    expect(after).toContain('data-money-roll>₽880</span>');
-    expect(after).toContain('Buy a Super Potion for ₽260. Up to 2 till you raid.');
-    vi.restoreAllMocks();
-  });
-
-  it('says on the question when it spends the rest of the trip', () => {
-    const { hub } = createTraderHub();
-    const internals = hub as unknown as { traderArmed: string | undefined; counterCounts: Map<string, number> };
-    hub.setView('trader');
-    internals.counterCounts.set('buy:antidote', 2);
-    internals.traderArmed = 'stock:antidote';
-    const asking = markupOf(hub);
-    expect(asking).toContain("Pay ₽160 for 2 Antidotes? That's your last till you raid.");
-    expect(asking).toContain('data-buy-confirm="antidote"');
-    // A Potion is off the ration, so two of them are never the last.
-    internals.counterCounts.set('buy:potion', 2);
-    internals.traderArmed = 'stock:potion';
-    expect(markupOf(hub)).toContain('Pay ₽240 for 2 Potions?</');
-  });
-
-  it('forgets a deal it had asked about the moment the screen changes', () => {
-    const { hub } = createTraderHub();
-    const armed = hub as unknown as { traderArmed: string | undefined };
-    hub.setView('trader');
-    armed.traderArmed = 'barter-quick-claw';
-
-    hub.setView('daycare');
-    hub.setView('trader');
-
-    expect(armed.traderArmed).toBeUndefined();
-    expect(markupOf(hub)).not.toContain('data-barter-confirm');
-  });
-
-  /**
-   * ESC on a question is NO, as B is on FireRed's YES/NO box: it puts the deal
-   * down and leaves the player at the counter, rather than walking them out of
-   * the cottage with the question still unanswered.
-   */
-  it('takes ESC on an armed deal as keeping the goods, and stays at the counter', () => {
-    const { hub, start } = createTraderHub();
-    const armed = hub as unknown as { traderArmed: string | undefined };
-    hub.setView('trader');
-    armed.traderArmed = 'barter-quick-claw';
-    hub.render();
-
-    vi.stubGlobal('document', { activeElement: null });
-    try {
-      (hub as unknown as { handleKey(event: KeyboardEvent): void }).handleKey({
-        key: 'Escape',
-        preventDefault: () => undefined,
-      } as KeyboardEvent);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-
-    expect(armed.traderArmed).toBeUndefined();
-    expect(start).not.toHaveBeenCalled();
-    const boat = markupOf(hub);
-    expect(boat).not.toContain('data-barter-confirm');
-    expect(boat).toContain('data-barter="barter-quick-claw"');
-  });
-
-  it('takes a deal he only had one of off the counter once it is struck', () => {
-    const { storage } = createTraderHub();
-    const save = JSON.parse(storage.getItem(SAVE_KEY)!) as { raidProgress: { traderBarters?: string[] } };
-    save.raidProgress.traderBarters = ['barter-quick-claw'];
-    storage.setItem(SAVE_KEY, JSON.stringify(save));
-    const { hub } = createHub(DEFAULT_RAID_PROGRESS, storage);
-
-    hub.setView('trader');
-    const boat = markupOf(hub);
-
-    expect(boat).not.toContain('barter-quick-claw');
-    expect(boat).not.toContain('Traded');
-  });
-
-  it('types no arrow and no tick, exactly as every other pixel screen', () => {
-    const { hub } = createTraderHub();
-    hub.setView('trader');
-    const boat = markupOf(hub);
-
-    expect(boat).not.toMatch(/[▶▲▼◀→←↑↓✓✔]/u);
   });
 });
 

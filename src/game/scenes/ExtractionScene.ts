@@ -98,6 +98,8 @@ const MONEY_COUNT_STEPS = 16;
 const MONEY_COUNT_STEP_MS = 40;
 /** With nothing to fly into the chest, how long after the stage starts its team's bars fill. */
 const NOTHING_TO_STOW_MS = 900;
+/** How long a lost raid's card is up before its tune: the keys are let go of first (`INPUT_LOCK_MS`). */
+const LOSING_WAITS_MS = 1200;
 
 /**
  * What the result screen says for a raid another window settled while this one
@@ -217,7 +219,13 @@ export class ExtractionScene extends Phaser.Scene {
       this.cameras.main.fadeIn?.(200, 0, 0, 0);
     }
     // Out, it has been playing since they were (`WorldScene.extractThrough`), and goes on.
-    void audioManager.startTheme(this.report.outcome === 'ESCAPED' ? 'gettingOut' : 'losing');
+    // Lost, there is nothing yet: the black they came up through, and the card before what it has to say.
+    if (this.report.outcome === 'ESCAPED') {
+      void audioManager.startTheme('gettingOut');
+    } else {
+      audioManager.stopTheme();
+      this.time.delayedCall(LOSING_WAITS_MS, () => void audioManager.startTheme('losing'));
+    }
     this.overlay = new MenuOverlay(this, 'extraction-menu', (event) => this.handleKey(event));
     this.overlay.root.setAttribute('aria-label', 'Raid result');
     this.showReport(INPUT_LOCK_MS);

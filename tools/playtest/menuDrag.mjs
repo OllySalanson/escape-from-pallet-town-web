@@ -31,8 +31,6 @@
 //           nothing, dragged onto its other place it stands there but is not
 //           yet put, let go on no place it goes back, the controls bar offers
 //           PUT IT and BACK, and PUT IT puts it there.
-//   bill  - Bill's counter, armed on a Potion with money in hand: nothing on
-//           the card runs past its frame (B7). Buying stays a click, then BUY.
 //   prizes - the Prize Window: a fast double-click on a prize asks and buys
 //           nothing - the second click is not BUY.
 //   team  - TEAM: a click on somebody moves nobody, one dragged from the lawn
@@ -69,9 +67,9 @@ if (!base) {
 }
 const size = /^(\d+)x(\d+)$/.exec(option('window') ?? '1280x800');
 const window = { width: Number(size[1]), height: Number(size[2]) };
-const screens = new Set((option('screens') ?? 'team,arena,games,daycare,trader,moves,yard,bill,prizes,pack,use,search').split(','));
+const screens = new Set((option('screens') ?? 'team,arena,games,daycare,trader,moves,yard,prizes,pack,use,search').split(','));
 const RAID_SCREENS = ['pack', 'use', 'search'];
-const HARBOUR_SCREENS = ['team', 'arena', 'games', 'daycare', 'trader', 'moves', 'yard', 'bill', 'prizes'];
+const HARBOUR_SCREENS = ['team', 'arena', 'games', 'daycare', 'trader', 'moves', 'yard', 'prizes'];
 const url = new URL(base);
 if (!url.searchParams.has('testmode')) url.searchParams.set('testmode', 'pixels');
 mkdirSync(outDir, { recursive: true });
@@ -556,7 +554,7 @@ try {
         await wait(300);
       }
     }
-    if (screens.has('bill') || screens.has('prizes')) {
+    if (screens.has('prizes')) {
       await page.evaluate(`(() => {
         const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
         save.stash.items = { ...save.stash.items, money: 4000 };
@@ -568,32 +566,6 @@ try {
       await press('Space');
       await until(baseReady, 'the harbour');
       await wait(600);
-    }
-    /** Every part of a box that runs past the box's own right edge, by how far. */
-    const pastTheEdge = (box) => page.evaluate(`(() => {
-      const frame = document.querySelector(${JSON.stringify(box)});
-      if (!frame) return ['no ' + ${JSON.stringify(box)}];
-      const edge = frame.getBoundingClientRect().right;
-      return [...frame.querySelectorAll('*')].filter((n) => n.getClientRects().length && n.getBoundingClientRect().right > edge + 0.5)
-        .map((n) => (n.className || n.tagName) + ' +' + Math.round(n.getBoundingClientRect().right - edge) + 'px');
-    })()`);
-    if (screens.has('bill')) {
-      await hubOpen('trader', '.hub-menu [data-buy]')();
-      const potion = await page.evaluate(`document.querySelector('.hub-menu [data-buy="potion"]') ? '[data-buy="potion"]' : '[data-buy]'`);
-      await page.evaluate(`document.querySelector('.hub-menu ${potion}')?.focus()`);
-      await wait(200);
-      await press('Enter');
-      await until(`Boolean(document.querySelector('.hub-menu [data-buy-confirm]'))`, "Bill's question");
-      await wait(400);
-      await shot('bill-01-armed');
-      // The card beside the shelf, for the one asked about: its window is the frame.
-      const card = await page.evaluate(`(() => { const shown = document.querySelector('.hub-menu .shop-card:not([hidden])'); const frame = shown?.closest('.px-window'); if (!frame) return null; frame.dataset.probe = 'card'; return true; })()`);
-      const past = card ? await pastTheEdge('.hub-menu [data-probe="card"]') : ['no card on show'];
-      check(past.length === 0, `nothing on Bill's armed card runs past its frame (${past.join(', ') || 'none'})`);
-      await press('Escape');
-      await wait(300);
-      await press('Escape');
-      await wait(500);
     }
     if (screens.has('prizes')) {
       await page.evaluate(`${BASE}.openGameCorner('prizes')`);

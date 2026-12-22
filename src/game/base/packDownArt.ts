@@ -181,6 +181,37 @@ function fitted(ask: PackDownAsk, unit: number, way: Way, eased = false): PackDo
   };
 }
 
+/** What is held up over somebody for them, in a bubble (`.team-hand`), and how far over the top of their head it is. */
+const BUBBLE = { width: 32, height: 28, over: 4 };
+/** What there is to see of somebody, from their feet up. */
+const BODY = { width: 44, height: 44 };
+/** More of the bubble than this over whoever stands behind and they cannot be made out: a quarter of it. */
+const HIDES = (BUBBLE.width * BUBBLE.height) / 4;
+
+/**
+ * How far to one side the bubble over somebody goes, so that it is beside
+ * whoever stands behind them and not over them: on a small phone the POTION
+ * held out to the one in the middle hid GEODUDE whole (22 Dec 2026). Straight
+ * over their head wherever it hides nobody. `head` is how tall they are.
+ */
+export function bubbleAside({ places, pitch, width }: PackDown, index: number, head: number): number {
+  const { x, y } = places[index];
+  const top = y - head - BUBBLE.over - BUBBLE.height;
+  const hides = (aside: number): number =>
+    places.reduce((all, other, at) => {
+      const across = Math.min(x + aside + BUBBLE.width / 2, other.x + BODY.width / 2) - Math.max(x + aside - BUBBLE.width / 2, other.x - BODY.width / 2);
+      const down = Math.min(top + BUBBLE.height, other.y) - Math.max(top, other.y - BODY.height);
+      return at === index ? all : all + Math.max(0, across) * Math.max(0, down);
+    }, 0);
+  if (hides(0) <= HIDES) {
+    return 0;
+  }
+  const between = Math.round(pitch / 2);
+  return [between, -between]
+    .filter((aside) => x + aside - BUBBLE.width / 2 >= 0 && x + aside + BUBBLE.width / 2 <= width)
+    .reduce((best, aside) => (hides(aside) < hides(best) ? aside : best), 0);
+}
+
 /** Where everything stands, at the biggest whole pixel it all fits at: round the bag, beside it, or on an upright phone behind it. */
 export function packDown(ask: PackDownAsk): PackDown {
   const most = Math.max(1, Math.round((ask.touch ? Math.ceil(2 * ask.ratio - 0.01) / ask.ratio : Math.max(1, ask.world)) * ask.ratio));

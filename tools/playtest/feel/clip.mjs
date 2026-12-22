@@ -10,6 +10,8 @@
 // `tools/film/listen.mts --clip=` puts under the pictures. `--slow` has the page run at one part in so many of
 // this machine's speed while the moment is on, as a weak phone would. `--set` runs
 // an expression in the page before the moment, to try a timing without a build.
+// `--soundtrack` writes <moment>-soundtrack.json as well, music and all, for
+// `tools/music/soundtrack.mjs` to play again.
 // `--look` is what the player is wearing, by the ids in `src/game/look/wearables.ts`.
 // `--live` steps nothing: the game as it ships (a build made without test mode) on its
 // own clock, every frame the screen was given timed, and what the browser showed kept as
@@ -26,7 +28,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { launchBrowser, sleep } from '../browser.mjs';
 import { GAME, NO_RAID_RESUME, SAVE_KEY, deploy, sceneIs } from '../deploy.mjs';
-import { tweensKeepStep } from './steppedPage.mjs';
+import { tweensKeepStep, WRITE_DOWN_THE_SOUND } from './steppedPage.mjs';
 
 const args = process.argv.slice(2);
 const [dist, out] = args.filter((arg) => !arg.startsWith('--'));
@@ -45,6 +47,7 @@ const window = DEVICES[device] ?? { width, height };
 const slow = Number(option('slow') ?? 1);
 const live = args.includes('--live');
 const mash = Number(option('mash') ?? 0);
+const soundtrack = args.includes('--soundtrack');
 const STEP_MS = 15;
 const STEPS_A_PICTURE = 2;
 
@@ -144,7 +147,7 @@ try {
           }
           if (mash > 0 && at % mash < STEP_MS * STEPS_A_PICTURE) await tapOk();
           const atMs = pictures * STEP_MS * STEPS_A_PICTURE;
-          const { cost, asked, up } = await page.evaluate(`(() => { const from = performance.now(); ${GAME}.stepFrames(${STEPS_A_PICTURE}, ${STEP_MS}); return { cost: (performance.now() - from) / ${STEPS_A_PICTURE}, asked: window.__clipSounds?.splice(0) ?? [], up: Boolean(${GAME}.scene.getScene('world')?.moment) }; })()`);
+          const { cost, asked, up } = await page.evaluate(`(() => { window.__filmMs = ${atMs}; const from = performance.now(); ${GAME}.stepFrames(${STEPS_A_PICTURE}, ${STEP_MS}); return { cost: (performance.now() - from) / ${STEPS_A_PICTURE}, asked: window.__clipSounds?.splice(0) ?? [], up: Boolean(${GAME}.scene.getScene('world')?.moment) }; })()`);
           momentMs += up ? STEP_MS * STEPS_A_PICTURE : 0;
           costs.push(cost);
           sounds.push(...asked.map((sound) => ({ atMs, ...sound })));
@@ -195,6 +198,7 @@ try {
       game.film = async (...film) => {
         if (pictures === 0) {
           if (!live) await page.evaluate(TWEENS_KEEP_STEP);
+          if (soundtrack) await page.evaluate(`${WRITE_DOWN_THE_SOUND} && window.__pressed()`);
           await page.evaluate(KEEP_THE_SOUNDS);
           if (slow > 1) await page.send('Emulation.setCPUThrottlingRate', { rate: slow });
           if (game.set) await page.evaluate(game.set);
@@ -215,6 +219,7 @@ try {
       }
       const report = { moment: name, window, ...(slow > 1 ? { slow } : {}), ms: pictures * STEP_MS * STEPS_A_PICTURE, pictures, stepCostMs: { median: at(0.5), p95: at(0.95), worst: at(1), worstAtMs: costs.indexOf(sorted.at(-1)) * STEP_MS * STEPS_A_PICTURE }, ...mashed };
       writeFileSync(join(out, `${name}.json`), `${JSON.stringify({ ...report, sounds }, null, 2)}\n`);
+      if (soundtrack) writeFileSync(join(out, `${name}-soundtrack.json`), JSON.stringify({ ms: report.ms, fps: 1000 / (STEP_MS * STEPS_A_PICTURE), asked: await page.evaluate('window.__soundtrack') }));
       console.log(JSON.stringify(report));
     } catch (error) {
       failed = true;

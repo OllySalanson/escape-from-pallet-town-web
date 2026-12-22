@@ -9,7 +9,7 @@ import { iconMarkup, itemIconName } from './icons';
 import { inkStampMarkup } from './inkStamp';
 import { boxAt, kitRoomScreen } from './kitRoomView';
 import { escapeAttribute, pixelPortrait, pixelShinyStar } from './pixelUi';
-import { headOver, standAt } from './teamView';
+import { headOf, standAt } from './teamView';
 
 /**
  * The bag tipped out on the floor of THE RAID ARENA, as it is laid over its
@@ -55,7 +55,7 @@ const CRY = { tall: 13, half: 15 };
 function roomToCry({ caught, things }: TippedOut, shown: TippedOutShown): boolean {
   return shown.caught.every(({ dexId }, at) => {
     const stand = caught[at];
-    return !stand || things.every((box) => box.y + box.height <= stand.y - headOver(dexId) - CRY.tall || Math.abs(box.x + box.width / 2 - stand.x) >= box.width / 2 + CRY.half);
+    return !stand || things.every((box) => box.y + box.height <= stand.y - headOf(dexId) - CRY.tall || Math.abs(box.x + box.width / 2 - stand.x) >= box.width / 2 + CRY.half);
   });
 }
 

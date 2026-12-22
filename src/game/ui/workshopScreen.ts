@@ -6,7 +6,7 @@ import { boxAt, kitFoot, kitRoomScreen } from './kitRoomView';
 import { BAY, type MachinePictures } from './machinePicture';
 import { escapeAttribute } from './pixelUi';
 import type { NearPicture } from './rescueScreen';
-import { partTag } from './shopCard';
+import { partTag } from './partTag';
 
 /**
  * BROCK'S WORKSHOP as it is laid over its painted room
