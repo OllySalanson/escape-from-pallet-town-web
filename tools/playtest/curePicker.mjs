@@ -117,8 +117,8 @@ try {
   const potion = await slots();
   console.log(`potion: ${JSON.stringify(potion)}`);
   if (!before) {
-    if (potion[0]?.dim || potion.slice(1).some((slot) => !slot.dim)) fail('the Potion is offered to the wrong ones');
-    if (!potion[1]?.marked) fail('the poisoned one lost its mark under the Potion');
+    if (potion.some((slot) => slot.dim !== (slot.who !== '0'))) fail('the Potion is offered to the wrong ones');
+    if (!potion.find((slot) => slot.who === '1')?.marked) fail('the poisoned one lost its mark under the Potion');
   }
   console.log(`curePicker: done${before ? ' (before)' : ', every check passed'}`);
 } finally {

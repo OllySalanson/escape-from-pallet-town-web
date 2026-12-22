@@ -311,6 +311,26 @@ describe('a piece of gear', () => {
     expect(bag.count('leftovers')).toBe(0);
   });
 
+  // On the raid's old team screen a berry could be handed over to hold, and the
+  // bag that took its place only ever fed one to somebody hurt.
+  it('is a berry too, for somebody with no need of it, and one press still feeds it to whoever has', () => {
+    const [hurt, well] = [mon('pidgey', 5, 3), mon('rattata', 5)];
+    const bag = new Bag({ 'oran-berry': 2 });
+    const pack = openPack(bag, [hurt, well]);
+    pack.press('Enter');
+    expect(pack.cursor()).toBe('member:0');
+    pack.goTo('[data-member="1"]');
+    expect(pack.foot()).toContain('Hold');
+    pack.press('Enter');
+    expect([well.heldItemId, bag.count('oran-berry')]).toEqual(['oran-berry', 1]);
+
+    pack.goTo('[data-item="oran-berry"]');
+    pack.press('Enter');
+    expect(pack.cursor()).toBe('member:0');
+    pack.press('Enter');
+    expect([hurt.heldItemId, hurt.currentHp > 3, bag.count('oran-berry')]).toEqual([null, true, 0]);
+  });
+
   it('is taken back by T, up close', () => {
     const pidgey = mon('pidgey', 5);
     pidgey.giveHeldItem('leftovers');

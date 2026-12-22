@@ -3,7 +3,7 @@ import { packDown } from '../base/packDownArt';
 import { Bag, getItemById } from '../items';
 import { getSpeciesById, Pokemon } from '../pokemon';
 import { PrimaryStatus } from '../pokemon/battle/status';
-import { carriedFor, findFoot, firstTargetFor, giveRefusal, goesOntoAPokemon, itemWouldHelp, oneFoot, packDownScreen, reachesFor, thingFoot, type PackDownScreen } from './packDownView';
+import { carriedFor, findFoot, firstTargetFor, giveRefusal, goesOntoAPokemon, itemWouldHelp, letGoRefusal, oneFoot, packDownScreen, reachesFor, takesItAs, thingFoot, type PackDownScreen } from './packDownView';
 
 const mon = (species: string, level: number, hp?: number): Pokemon => {
   const pokemon = new Pokemon(getSpeciesById(species)!, level);
@@ -83,6 +83,24 @@ describe('who a thing would help', () => {
   it('a stone has no effect on what it does not evolve', () => {
     expect(giveRefusal(item('thunder-stone'), mon('pikachu', 5))).toBeNull();
     expect(giveRefusal(item('thunder-stone'), mon('rattata', 5))).toBe('No effect');
+  });
+
+  // A berry could be handed to somebody to hold on the raid's old team screen
+  // (`tools/playtest/heldBerries.mjs`), and it is eaten in a fight by itself.
+  it('a berry is held by whoever has no need of it, and eaten there and then by whoever has', () => {
+    const [hurt, well, down] = [mon('pidgey', 5, 3), mon('rattata', 5), mon('pikachu', 5, 0)];
+    const berry = item('oran-berry');
+    expect([hurt, well, down].map((pokemon) => takesItAs(berry, pokemon))).toEqual(['use', 'hold', null]);
+    expect(firstTargetFor([well, hurt], berry)).toBe(1);
+    expect(firstTargetFor([down, well], berry)).toBe(1);
+    expect(words(oneFoot(hurt, { index: 0, giving: berry, touch: false }))).toContain('ENTER Give');
+    expect(words(oneFoot(well, { index: 1, giving: berry, touch: false }))).toContain('ENTER Hold');
+    expect(words(thingFoot(item('chesto-berry'), { count: 1, team: [well], riding: false, touch: false }))).toContain('ENTER Give');
+
+    well.giveHeldItem('oran-berry');
+    expect([giveRefusal(berry, well), letGoRefusal(berry, well), giveRefusal(berry, down)]).toEqual(['Has one', 'RATTATA has one.', 'Fainted']);
+    // A POTION is nobody's to hold.
+    expect(takesItAs(item('potion'), mon('rattata', 5))).toBeNull();
   });
 
   it('asks nothing of a thing that is not that kind of question', () => {

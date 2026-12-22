@@ -759,7 +759,7 @@ try {
       const names = () => page.evaluate(`${world}.party.pokemon.map((p) => p.name).join(',')`);
       const count = (itemId) => page.evaluate(`${world}.bag.count(${JSON.stringify(itemId)})`);
       const foot = () => page.evaluate(`document.querySelector('.bag-menu [data-hand-card]')?.innerText.replace(/\\s+/g, ' ') ?? ''`);
-      const shade = () => page.evaluate(`[...document.querySelectorAll('.bag-menu .team-one')].map((each) => (each.classList.contains('is-no') ? 'no' : each.classList.contains('is-drag-over') ? 'over' : 'yes')).join(',')`);
+      const shade = () => page.evaluate(`[...document.querySelectorAll('.bag-menu .team-one')].sort((one, other) => one.dataset.member - other.dataset.member).map((each) => (each.classList.contains('is-no') ? 'no' : each.classList.contains('is-drag-over') ? 'over' : 'yes')).join(',')`);
       /** Carried to somebody and held there, what is seen, and let go. */
       const carry = async (itemId, toSelector, name) => {
         const from = await centre(thing(itemId));
@@ -781,7 +781,7 @@ try {
       const hurtHp = await health(0);
       const berries = await count('oran-berry');
       const lit = await carry('oran-berry', one(0), 'use-01-berry-carried');
-      check(lit === 'over,no,no', `Bulbasaur is lit under the berry and the other two stand back in the shade (${lit})`);
+      check(lit === 'over,yes,yes', `Bulbasaur is lit under the berry, and the other two could each hold it (${lit})`);
       check((await health(0)) > hurtHp, `the berry dragged onto Bulbasaur healed it (${hurtHp} to ${await health(0)})`);
       check((await count('oran-berry')) === berries - 1, 'and one berry was eaten');
       check((await carried()) === 0 && (await shade()) === 'yes,yes,yes', 'and nothing is left carried, nor anybody in the shade');

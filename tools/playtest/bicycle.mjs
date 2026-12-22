@@ -107,7 +107,7 @@ try {
   await until(sceneIs('world') + ` && !${GAME}.scene.isActive('bag')`, 'the pack to close onto the world');
   await wait(300);
   const mounted = await state();
-  check(mounted.riding && mounted.texture === 'player-bike', `on the Bicycle (${mounted.texture})`);
+  check(mounted.riding && mounted.texture.startsWith('player-bike'), `on the Bicycle (${mounted.texture})`);
 
   // -- A ridden tile, against a walked one ----------------------------------
   // Two tiles out and back along whichever way is open, so nothing on the way

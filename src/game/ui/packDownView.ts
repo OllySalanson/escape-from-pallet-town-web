@@ -149,12 +149,26 @@ export function itemWouldHelp(pokemon: Pokemon, item: ItemDefinition): boolean |
   }
 }
 
+/**
+ * What one of them does with a thing held out to them: it works there and
+ * then, or they hold it - gear, and a berry they have no need of, which is
+ * eaten in a fight by itself the moment they do. Null where it is nothing to
+ * them.
+ */
+export function takesItAs(item: ItemDefinition, pokemon: Pokemon): 'use' | 'hold' | null {
+  if (item.effect.type !== 'held' && itemWouldHelp(pokemon, item) !== false) {
+    return 'use';
+  }
+  const holds = item.effect.type === 'held' || (item.holdable === true && !pokemon.isFainted);
+  return holds && pokemon.heldItemId !== item.id ? 'hold' : null;
+}
+
 /** Why it is not for this one, in the word its press has room for; null when it is. */
 export function giveRefusal(item: ItemDefinition, pokemon: Pokemon): string | null {
-  if (itemWouldHelp(pokemon, item) !== false) {
+  if (takesItAs(item, pokemon) !== null) {
     return null;
   }
-  if (item.effect.type === 'held') {
+  if (pokemon.heldItemId === item.id) {
     return 'Has one';
   }
   if (item.effect.type === 'evolution-stone') {
@@ -167,26 +181,29 @@ export function giveRefusal(item: ItemDefinition, pokemon: Pokemon): string | nu
  * Who a thing is held up over first: the one it is for - for medicine that
  * heals, the first hurt in the team, who walks at the player's heel and fights
  * next (`whoToHealFirst`), the first it would cure or evolve otherwise, the
- * first with nothing to hold for a piece of gear - and nobody in particular
+ * first with nothing to hold for a piece of gear, or for a berry nobody has
+ * need of - and nobody in particular
  * when it would do nothing for anybody. It opened on the lead whatever the
  * item, so Oak's "give MEOWTH a POTION" and two presses of SPACE spent it on a
  * Charmander 4 HP down (the overnight retest's key masher, 23 Nov 2026).
  */
 export function firstTargetFor(party: readonly Pokemon[], item: ItemDefinition): number | undefined {
-  if (item.effect.type === 'heal') {
-    return whoToHealFirst(party.map((pokemon) => ({ currentHp: pokemon.isFainted ? 0 : pokemon.currentHp, maxHp: pokemon.maxHp })));
+  const helped =
+    item.effect.type === 'heal'
+      ? whoToHealFirst(party.map((pokemon) => ({ currentHp: pokemon.isFainted ? 0 : pokemon.currentHp, maxHp: pokemon.maxHp })))
+      : party.findIndex((pokemon) => item.effect.type !== 'held' && itemWouldHelp(pokemon, item));
+  if (helped !== undefined && helped !== -1) {
+    return helped;
   }
-  const free = item.effect.type === 'held' ? party.findIndex((pokemon) => !pokemon.heldItemId) : -1;
-  const helped = free === -1 ? party.findIndex((pokemon) => itemWouldHelp(pokemon, item)) : free;
-  return helped === -1 ? undefined : helped;
+  const holders = party.filter((pokemon) => takesItAs(item, pokemon) === 'hold');
+  const holder = holders.find((pokemon) => !pokemon.heldItemId) ?? holders[0];
+  return holder && party.indexOf(holder);
 }
 
-/**
- * What a Pokémon would say to a thing put on it, asked before anything is
- * spent: null when it would work, else the line `useFieldItem` would answer.
- */
-export function fieldItemRefusal(item: ItemDefinition, pokemon: Pokemon): string | null {
-  return itemWouldHelp(pokemon, item) === false ? WONT_HAVE_EFFECT_LINE : null;
+/** Said of a thing let go on somebody it is nothing to, asked before anything is spent: null when they would have it. */
+export function letGoRefusal(item: ItemDefinition, pokemon: Pokemon): string | null {
+  const no = giveRefusal(item, pokemon);
+  return no === null ? null : no === 'Has one' ? `${pokemon.name.toUpperCase()} has one.` : WONT_HAVE_EFFECT_LINE;
 }
 
 /** What the cursor is put on as the bag is put down: the first thing that would do somebody good, else the first thing there is. */
@@ -320,7 +337,7 @@ function usePress(item: ItemDefinition, team: readonly Pokemon[], riding: boolea
   if (!goesOntoAPokemon(item)) {
     return null;
   }
-  return team.length > 0 && team.every((pokemon) => itemWouldHelp(pokemon, item) === false) ? { ...press('Not needed'), off: true } : press(item.effect.type === 'evolution-stone' ? 'Use' : 'Give');
+  return team.length > 0 && team.every((pokemon) => giveRefusal(item, pokemon) !== null) ? { ...press('Not needed'), off: true } : press(item.effect.type === 'evolution-stone' ? 'Use' : 'Give');
 }
 
 /** A thing in the bag: what it is, what it is for, and the presses for it. */
@@ -362,7 +379,7 @@ export function oneFoot(pokemon: Pokemon, { index, giving, touch, said }: PackFo
   const look = (key: string, quiet: boolean): KitPress => ({ deed: quiet ? 'look' : 'act', key, word: 'Look', ...(quiet ? { quiet } : {}) });
   const no = giving ? giveRefusal(giving, pokemon) : null;
   const presses: readonly KitPress[] = giving
-    ? [no === null ? { deed: 'act', key: 'ENTER', word: giving.effect.type === 'evolution-stone' ? 'Use' : 'Give' } : { deed: 'act', key: 'ENTER', word: no, off: true }, ...back(touch)]
+    ? [no === null ? { deed: 'act', key: 'ENTER', word: giving.effect.type === 'evolution-stone' ? 'Use' : giving.holdable && takesItAs(giving, pokemon) === 'hold' ? 'Hold' : 'Give' } : { deed: 'act', key: 'ENTER', word: no, off: true }, ...back(touch)]
     : index === 0
       ? [look('ENTER', false)]
       : [pokemon.isFainted ? { deed: 'act', key: 'ENTER', word: 'Fainted', off: true } : { deed: 'act', key: 'ENTER', word: 'Go first' }, look('E', true)];

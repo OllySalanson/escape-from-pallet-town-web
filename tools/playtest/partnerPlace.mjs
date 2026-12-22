@@ -100,9 +100,12 @@ try {
   await press('Escape');
   await until(`!${sceneIs('bag')}`, 'the pack closed');
 
-  // The clock runs out with the party still inside.
-  await page.evaluate(`(() => { const w = ${world}; w.dialogBox.setVisible(false); w.advanceRunClock(60 * 60 * 1000); w.advanceRunClock(60 * 60 * 1000); })()`);
-  await until(sceneIs('extraction'), 'the result');
+  // The clock runs out with the party still inside: asked until it takes, because
+  // a third raid's clock stands still while it is seen to be wound up.
+  await until(
+    `(() => { const w = ${world}; if (${sceneIs('world')}) { w.dialogBox.setVisible(false); w.advanceRunClock(60 * 60 * 1000); } return ${sceneIs('extraction')}; })()`,
+    'the result',
+  );
   await wait(600);
   await shot('result');
   const result = await page.evaluate(`document.body.innerText.replace(/\\s+/g, ' ')`);

@@ -9315,6 +9315,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   top: calc(var(--u) * 3);
   height: calc(var(--u) * var(--tip));
 }
+/* Held over one of them or over the ground, a thing is not going into the bag: no square of it says yes or no. */
+.menu-overlay.pixel-ui.raid-pack.is-over-somebody .px-grid-ghost {
+  visibility: hidden;
+}
 /* What lies in front of the bag: on the grass, with its shadow under it. */
 .pixel-ui .kit-room .pack-find,
 .pixel-ui .kit-room .pack-find:is(:focus, :hover, .is-drag-target) {

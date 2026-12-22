@@ -40,17 +40,17 @@ import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import {
   carriedFor,
-  fieldItemRefusal,
   findFoot,
   firstTargetFor,
   giveRefusal,
   goesOntoAPokemon,
-  itemWouldHelp,
+  letGoRefusal,
   markAt,
   oneFoot,
   packDownScreen,
   reachesFor,
   riderFoot,
+  takesItAs,
   thingFoot,
   thingName,
   type GroundThing,
@@ -1036,9 +1036,7 @@ export class BagScene extends Phaser.Scene {
       ? canChoosePupil(pupilVerdict(machine, pokemon))
         ? null
         : `${pokemon.name.toUpperCase()}: ${pupilOutcome(machine, pokemon)}`
-      : item.effect.type === 'held' && pokemon.heldItemId === item.id
-        ? `${pokemon.name.toUpperCase()} has one.`
-        : fieldItemRefusal(item, pokemon);
+      : letGoRefusal(item, pokemon);
     if (why !== null) {
       audioManager.play('denied');
       this.status = why;
@@ -1141,7 +1139,7 @@ export class BagScene extends Phaser.Scene {
       return;
     }
     // Spent somewhere else, as its own line along the foot says, or no use to anybody here.
-    if (carriedFor(item) !== null || (!machineForItem(item) && this.party.pokemon.every((pokemon) => itemWouldHelp(pokemon, item) === false))) {
+    if (carriedFor(item) !== null || (!machineForItem(item) && this.party.pokemon.every((pokemon) => giveRefusal(item, pokemon) !== null))) {
       this.sayNo(this.handElement);
       return;
     }
@@ -1172,7 +1170,7 @@ export class BagScene extends Phaser.Scene {
     if (!target || !item) {
       return;
     }
-    if (item.effect.type === 'held') {
+    if (takesItAs(item, target) === 'hold') {
       this.giveGear(item, index, byDrop);
       return;
     }
