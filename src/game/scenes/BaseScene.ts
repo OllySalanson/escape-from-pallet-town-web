@@ -4448,8 +4448,8 @@ export class BaseScene extends Phaser.Scene {
    * Whether somebody is about to speak to a player just home: Oak, to walk them
    * to Joy, or whoever is at the rail for their thing. They wait for the crowd's
    * look and for the name, and nothing pressed meanwhile is for the pit: home with
-   * a haul the house roared at, SPACE opened the next jump over them, their thing
-   * never handed over and nothing asked for next (22 Dec 2026).
+   * a haul the house roared at, SPACE opened the next jump over them: a raid with
+   * no mission, and their thing not taken until the one after (22 Dec 2026).
    */
   private get somebodyIsDue(): boolean {
     return !this.leaving && Boolean(this.escortDue || this.railMeeting);
