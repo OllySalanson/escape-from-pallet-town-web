@@ -5,16 +5,16 @@ vi.mock('../audio/AudioManager', () => ({
   audioManager: {
     startTheme: (theme: string, state: object) => void heard.push(`${theme} ${JSON.stringify(state)}`),
     setThemeState: (state: object) => void heard.push(JSON.stringify(state)),
-    stopTheme: () => void heard.push('nothing'),
+    stopTheme: (dead?: boolean) => void heard.push(dead ? 'dead' : 'nothing'),
   },
 }));
 
 import { raidLayers } from '../audio/music/tunes/raid';
 import { RAID_CLOCK_CAUTION_MS, RAID_CLOCK_URGENT_MS } from '../scenes/raidHud';
 import { standoffTrainerId, PLANET_STANDOFFS } from './planetStandoff';
-import { clockDial, fightTheme, hunterDial, raidMusic, type RaidHeard } from './raidMusic';
+import { LIFT_QUIET_MS, clockDial, fightTheme, hunterDial, raidMusic, type RaidHeard } from './raidMusic';
 
-const quiet: RaidHeard = { remainingMs: 300_000, durationMs: 300_000, enraged: false, hunterSteps: null, planetAbout: false, hushed: false };
+const quiet: RaidHeard = { remainingMs: 300_000, durationMs: 300_000, enraged: false, hunterSteps: null, planetAbout: false, carrying: false, heldUp: false, heardIt: false, hushed: false };
 const tend = (raid: Partial<RaidHeard> = {}): void => raidMusic.tend(1000, () => ({ ...quiet, ...raid }));
 
 beforeEach(() => {
@@ -73,6 +73,34 @@ describe("the raid's music", () => {
     tend({ hunterSteps: 5 });
     expect(heard).toHaveLength(2);
     expect(heard[1]).toMatch(/^raid .*"hunter":0\./);
+  });
+
+  it('stops dead as what they came for is picked up, for a second or as long as it is held up', () => {
+    raidMusic.begin(false);
+    tend();
+    heard.length = 0;
+    raidMusic.lifted();
+    expect(heard).toEqual(['dead']);
+    const found = { carrying: true, heardIt: true };
+    for (let ms = 0; ms < 3000; ms += 250) raidMusic.tend(250, () => ({ ...quiet, ...found, heldUp: true }));
+    expect(heard).toEqual(['dead']);
+    raidMusic.tend(250, () => ({ ...quiet, ...found }));
+    expect(heard).toHaveLength(2);
+    raidMusic.lifted();
+    for (let ms = 0; ms < LIFT_QUIET_MS - 250; ms += 250) raidMusic.tend(250, () => ({ ...quiet, ...found }));
+    expect(heard).toHaveLength(3);
+    raidMusic.tend(250, () => ({ ...quiet, ...found }));
+    expect(heard).toHaveLength(4);
+    expect(heard[1]).toMatch(/^raid .*"hunter":0\.5.*"carry":1/);
+  });
+
+  it('goes home with its head down, and somebody coming till they have been and gone', () => {
+    const open = raidLayers({ clock: 0.3 });
+    const home = raidLayers({ clock: 0.3, carry: 1, hunter: hunterDial(null, true) });
+    expect(home).toMatchObject({ far: 0, steps: 1, heels: 0 });
+    expect(home.harp).toBeLessThan(open.harp);
+    expect(home.walk).toBeGreaterThan(open.walk);
+    expect(raidLayers({ hunter: hunterDial(null) }).steps).toBe(0);
   });
 
   it('comes back from a fight with the clock pressing as hard as it did', () => {
