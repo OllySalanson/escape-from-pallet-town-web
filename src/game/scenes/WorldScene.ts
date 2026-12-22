@@ -562,8 +562,8 @@ import {
   type Guard,
 } from '../world/guards';
 import { handOverLine, heldTrainerId } from '../world/heldThings';
-import { planetSightingFor, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
-import { PlanetSightingView } from '../world/planetSightingView';
+import { passDue, planetSightingFor, runPast, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
+import { PlanetPassView, PlanetSightingView } from '../world/planetSightingView';
 import { findWatchingTrainer, trainerSightTiles } from '../world/trainerSight';
 import {
   spokenLineIndex,
@@ -1895,6 +1895,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private hiddenGlints: HiddenGlints | null = null;
   /** TEAM PLANET over the mission's thing, until they are off. */
   private planet: PlanetSightingView | null = null;
+  /** And running by with it on the way there, with the steps left to it as they set off; and the tile a way for them was last looked for from. */
+  private planetPass: { readonly view: PlanetPassView; readonly left: number } | undefined;
+  private planetPassAskedAt: string | undefined;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
   private stoodAs = '';
@@ -2002,6 +2005,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Its picture went with the last raid's scene.
     this.walkMarker = null;
     this.planet = null;
+    this.planetPass = undefined;
+    this.planetPassAskedAt = undefined;
     this.reactions = null;
     this.searchPanelInMs = 0;
     this.refusedLootIds.clear();
@@ -4221,7 +4226,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       });
     this.villageCall = advanceCalls(this.villageCall, {
       deltaMs,
-      frozen: this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.planet?.talking === true,
+      frozen: this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.planet?.talking === true || this.planetPass !== undefined,
       callers,
       random: Math.random,
     });
@@ -4832,10 +4837,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private tendPlanet(deltaMs: number): void {
     const { planet, runSession: session } = this;
     const view = this.cameras?.main?.worldView;
-    if (!planet || !session || !view) {
+    if (!session || !view) {
       return;
     }
     const quiet = !this.dialogBox.visible && !this.isWarping && !this.cutscene && !this.mapScreen && !this.wireless;
+    this.tendPlanetPass(deltaMs, session, view, quiet);
+    if (!planet) {
+      return;
+    }
     if (!planet.seen && quiet && planet.stands.some((stand) => seesThePlayer(stand, this.currentTile, viewTiles(view, TILE_SIZE)))) {
       session.planetSeen = true;
       planet.seeThePlayer(
@@ -4848,6 +4857,70 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       planet.destroy();
       this.planet = null;
     }
+  }
+
+  /**
+   * They run by with it on the way there, so it is a chase (`runPast`): asked
+   * once a step from when they are due, until the ground has a way for them.
+   */
+  private tendPlanetPass(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
+    if (this.planetPass) {
+      const { view: them, left } = this.planetPass;
+      const before = them.seen;
+      them.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+      if (them.seen && !before) {
+        session.planetPassed = [...(session.planetPassed ?? []), left];
+      }
+      if (them.gone) {
+        them.destroy();
+        this.planetPass = undefined;
+      }
+      return;
+    }
+    const sighting = planetSightingFor(session.plan?.guidedMission?.errandId);
+    const from = `${this.currentTile.x},${this.currentTile.y}`;
+    if (!sighting?.passes || !quiet || this.arrival || this.planetPassAskedAt === from || this.playerIsHidden()) {
+      return;
+    }
+    this.planetPassAskedAt = from;
+    const thing = this.guidedMissionThing();
+    const left = thing ? (this.wayField(thing.position)[this.currentTile.y]?.[this.currentTile.x] ?? -1) : -1;
+    const passed = session.planetPassed ?? [];
+    const says = passDue(sighting, { taken: session.stepsTaken ?? 0, left, passed });
+    if (!thing || !says) {
+      return;
+    }
+    const { canopy, brim } = this.currentMap.layers;
+    const pass = runPast(
+      this.collisionData,
+      this.walkAheadTo(thing.position),
+      viewTiles(view, TILE_SIZE),
+      (tile) => this.isBlocked(tile),
+      ({ x, y }) => (canopy.tiles[y]?.[x] ?? -1) >= 0 || (brim.tiles[y]?.[x] ?? -1) >= 0,
+    );
+    if (pass) {
+      const icon = this.add.image(0, 0, iconTextureKey(itemIconName(thing.itemId)));
+      this.planetPass = { view: new PlanetPassView(this, { sighting, pass, says, thing: icon, still: this.reducedMotion }), left };
+    }
+  }
+
+  /** The walk the compass points along to a tile, this one first, as far as the first doorway in it. */
+  private walkAheadTo(tile: GridPosition): GridPosition[] {
+    const field = this.routeField(tile);
+    const costs = this.routeCosts();
+    const walk: GridPosition[] = [this.currentTile];
+    for (let here = this.currentTile, facing = this.facing; here.x !== tile.x || here.y !== tile.y; ) {
+      const corner = aheadOnWalk(field, here, tile, undefined, facing, costs);
+      if (corner.x === here.x && corner.y === here.y) {
+        break;
+      }
+      facing = facingToward(here, corner);
+      while (here.x !== corner.x || here.y !== corner.y) {
+        here = { x: here.x + Math.sign(corner.x - here.x), y: here.y + Math.sign(corner.y - here.y) };
+        walk.push(here);
+      }
+    }
+    return walk;
   }
 
   /** This raid's patch of shimmering grass, while nothing has been through it (`world/shimmer.ts`). */
@@ -12903,6 +12976,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.hiddenGlints = null;
     this.planet?.destroy();
     this.planet = null;
+    this.planetPass?.view.destroy();
+    this.planetPass = undefined;
     this.npcSprites.clear();
     this.npcAppearances.clear();
     this.idleFigures = [];
