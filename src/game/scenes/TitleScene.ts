@@ -985,10 +985,13 @@ export class TitleScene extends Phaser.Scene {
     if (this.hasStarted || this.keepingName) {
       return;
     }
-    this.pressPlate();
+    // Asked before the plate goes down: a press on a menu that has gone stale
+    // is not taken, and must not look as if it was.
     if (this.menuWentStale()) {
       return;
-    } else if (this.choice === 'continue') {
+    }
+    this.pressPlate();
+    if (this.choice === 'continue') {
       this.startGame('continue');
     } else if (this.choice === 'new') {
       if (needsEraseConfirmation(this.summary)) {

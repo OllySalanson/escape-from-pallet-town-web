@@ -339,6 +339,7 @@ describe('game start flow', () => {
     const saves = new SaveManager(storage);
     const menu = titleMenu({ kind: 'none' });
     const start = vi.fn();
+    const pressPlate = vi.fn();
     const title = Object.create(TitleScene.prototype) as TitleScene;
     const stand = title as unknown as { choice: string; menu: { initial: string }; chooseSelected(): void };
     Object.assign(title as unknown as Record<string, unknown>, {
@@ -350,6 +351,7 @@ describe('game start flow', () => {
       choice: 'new',
       hasStarted: false,
       redraw: vi.fn(),
+      pressPlate,
       prompt: [{ setText: vi.fn() }],
       cameras: { main: { fadeOut: vi.fn() } },
       scene: { start },
@@ -364,6 +366,14 @@ describe('game start flow', () => {
     expect(saves.load()?.starterSpeciesId).toBe('charmander');
     expect(start).not.toHaveBeenCalled();
     expect(stand.choice).toBe('continue');
+    // And the NEW GAME that was not taken does not go down as one that was
+    // (`tools/playtest/staleTab.mjs --title` plays the two tabs).
+    expect(pressPlate).not.toHaveBeenCalled();
+
+    // Pressed again on the menu as it now stands, it is a press like any other.
+    stand.choice = 'back';
+    stand.chooseSelected();
+    expect(pressPlate).toHaveBeenCalledTimes(1);
   });
 
   it('returns a browser reload to the base instead of resuming an active raid location', () => {
