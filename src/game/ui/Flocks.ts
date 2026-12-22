@@ -41,11 +41,14 @@ export class Flocks {
   /** A patch looked at: its flock, or null for one with none, or whose birds have gone. */
   private readonly patches = new Map<string, LiveFlock | null>();
 
-  constructor(
-    private readonly scene: Phaser.Scene,
-    private readonly seed: number,
-    private readonly open: (tile: GridPosition) => boolean,
-  ) {
+  private readonly scene: Phaser.Scene;
+  private readonly seed: number;
+  private readonly open: (tile: GridPosition) => boolean;
+
+  constructor(scene: Phaser.Scene, seed: number, open: (tile: GridPosition) => boolean) {
+    this.scene = scene;
+    this.seed = seed;
+    this.open = open;
     if (!scene.textures.exists(BIRDS_TEXTURE)) {
       paintBirds(scene);
     }
