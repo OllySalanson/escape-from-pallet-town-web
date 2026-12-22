@@ -27,7 +27,7 @@ import { landingsHeldBack, quarterOfLanding } from '../world/valeQuarters';
  * the keepers had) is dropped from an old save as it loads (`isFirstWordsId`),
  * and nothing else about that save changes.
  */
-export const FIRST_WORDS_IDS = ['lab', 'moved', 'coast', 'marsh', 'benchCatch', 'enraged', 'stakes', 'cascadeWorn', 'soulWorn', 'gymsBeaten', 'harbourAwake', 'replay', 'freeToExplore'] as const;
+export const FIRST_WORDS_IDS = ['lab', 'moved', 'coast', 'marsh', 'benchCatch', 'enraged', 'stakes', 'cascadeWorn', 'soulWorn', 'gymsBeaten', 'harbourAwake', 'firstGym', 'replay', 'freeToExplore'] as const;
 export type FirstWordsId = (typeof FIRST_WORDS_IDS)[number];
 
 export interface FirstWords {
@@ -204,6 +204,17 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
       'My SIGNPOSTS! I put them up all over the vale.',
       "Touch each one, then come home. That's THREE POSTS!",
     ],
+  },
+  // Said by Oak on the hall's mat to a player who walked in without him, the
+  // harbour awake and no gym beaten: he leads them up to the telescope, and it
+  // shows them the first gym (`base/firstGym.ts`). Heard as the glass opens,
+  // not as he says it. Walked there by him, he said it in the yard
+  // (`OAK_TO_THE_TELESCOPE`).
+  firstGym: {
+    speaker: 'prof-oak',
+    name: 'Professor Oak',
+    says: 'OAK',
+    lines: ['There you are! Up to the telescope!'],
   },
   // Said in THE RAID ARENA's hall, once, as the pit finishes playing back the
   // first raid a save comes home from: BLUE reads the walk like homework. The

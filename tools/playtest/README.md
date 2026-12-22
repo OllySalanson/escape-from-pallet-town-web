@@ -697,6 +697,10 @@ walking out (`docs/screens/oak-to-joy/`). Build it with
 every URL, `?testmode=pixels` or not, and Canvas draws no tints - the frozen
 square comes out white and the partner never shines.
 
+`firstGym.mjs <test-mode build url> <dir> <name> [--phone=portrait|small] [--before]`
+walks a save with every mission done into THE RAID ARENA's hall, and Oak takes it
+to the telescope and the first gym (`base/firstGym.ts`).
+
 `oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
 plays Oak's tour after a mission from a raid's result, with the mission's thing
 put in the vault there and the missions before it handed over (or, with

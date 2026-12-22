@@ -18,6 +18,7 @@ import { BANK_MISSIONS, keeperAtTheShore } from '../base/bankMissions';
 import { BASE_SPAWN } from '../base/baseMap';
 import { baseGame } from '../base/baseGames.testkit';
 import { doorNamed } from '../base/doors';
+import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
 import { JOY_HOME, OAK_FREE_TO_EXPLORE, OAK_TO_THE_DOOR, oakComeAndSee, oakTakesYou, oakTakesYouOn, saidBy } from '../base/oakEscort';
 import { ScriptedWalker } from '../base/scriptedWalker';
 import type { ErrandRecord } from '../hub/errands';
@@ -204,6 +205,22 @@ describe('CONTINUE with Oak owed', () => {
     told.scene.walkOnInTheYard({ continued: true });
     expect(told.placed).toEqual([]);
     expect(told.scene.escort).toBeNull();
+  });
+
+  it('every mission done and no gym beaten, he walks them to THE RAID ARENA for the telescope, theirs to take or leave, and not over the ending', () => {
+    const awake = { cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT, homeLayout: [], firstWordsHeard: ['harbourAwake' as const], errands: done(BANK_MISSIONS.length) };
+    const { scene, said, placed } = comeBackTo(awake);
+
+    scene.walkOnInTheYard({ continued: true });
+    heSpeaks(scene);
+
+    expect(placed).toEqual([theirSide]);
+    expect(said).toEqual(['OAK: "There you are! Up to the telescope!"', '(off they go)']);
+    expect(scene.escort).toMatchObject({ short: true, phase: 'walking' });
+
+    const ending = comeBackTo(awake, [], { cheer: {} });
+    ending.scene.walkOnInTheYard({ continued: true });
+    expect(ending.placed).toEqual([]);
   });
 
   it('with a piece of the cloud still to go, that is watched first, and he is beside them once the view is back', () => {

@@ -21,6 +21,8 @@ const raided = (raids: number, more: Partial<RaidProgress> = {}): RaidProgress =
 
 /** A save past the mission ladder: every mission home, so every bank of the portal's cloud earned. */
 const LADDER_DONE: Partial<RaidProgress> = { cloudEarned: CLOUD_BANK_COUNT };
+/** And past the first gym, which is the next thing after it: the jobs and the landings come then. */
+const FIRST_GYM_WON: Partial<RaidProgress> = { ...LADDER_DONE, defeatedBosses: [MISTY_BOSS_ID] };
 
 /**
  * One thing at a time, in the order a newcomer meets the game: the critic came
@@ -37,8 +39,8 @@ describe('the one next thing', () => {
   it('says the same after a raid that banked nothing, never that a new job is up', () => {
     // The gyms playtest of 26 Nov 2026 heard "Next, a new LINE SURVEY is on
     // the rail." after raids that banked no job at all.
-    const once = nextStepCard(raided(2, { ...LADDER_DONE, standingContractsBanked: 1 }));
-    const later = nextStepCard(raided(5, { ...LADDER_DONE, standingContractsBanked: 1 }));
+    const once = nextStepCard(raided(2, { ...FIRST_GYM_WON, standingContractsBanked: 1 }));
+    const later = nextStepCard(raided(5, { ...FIRST_GYM_WON, standingContractsBanked: 1 }));
     expect(later?.heading).toBeDefined();
     expect(later).toEqual(once);
     expect(later?.heading).not.toMatch(/\bNEW\b/);
@@ -213,8 +215,22 @@ describe("Oak's next thing as a card", () => {
     expect(nextStepCard(raided(2, given))).toMatchObject({ heading: 'NEXT MISSION', mission: { number: 2 } });
   });
 
+  it('names the first gym once the ladder is done, before any job: Oak has just shown it to them', () => {
+    // Olly, 22 Dec 2026: "Oak should take the player to the first or should
+    // point at the first gym." The card said NEXT JOB: THE CASE.
+    const errands = BANK_MISSIONS.map(({ errand }) => ({ id: errand.id, status: 'completed' as const, found: 1, lossesHeard: 0 }));
+    const awake = raided(16, { ...LADDER_DONE, errands });
+    expect(nextStepCard(awake)).toEqual({ heading: 'NEXT GYM', name: 'MISTY', where: 'At CERULEAN GYM in GULL STRAND' });
+    // A raid that did not beat her says it again.
+    expect(nextStepCard({ ...awake, standingContractsBanked: 3 })).toMatchObject({ heading: 'NEXT GYM', name: 'MISTY' });
+    expect(nextStepCard({ ...awake, defeatedBosses: [MISTY_BOSS_ID] })?.heading).toBe('NEXT JOB');
+    // Home with the last thing and it still in hand: Oak's walk, and the harbour's ending, are next.
+    const last = errands[errands.length - 1];
+    expect(nextStepCard({ ...awake, errands: [...errands.slice(0, -1), { ...last, status: 'started' }] })).toBeUndefined();
+  });
+
   it('names the job on the rail after the first raid, and says it waits there rather than asking for a pick', () => {
-    const card = nextStepCard(raided(1, LADDER_DONE));
+    const card = nextStepCard(raided(1, FIRST_GYM_WON));
     expect(card?.heading).toBe('NEXT JOB');
     expect(card?.name).toMatch(/^[A-Z' ,.!-]+$/);
     expect(card?.where).toBe('It waits on the rail at the RAID ARENA');
@@ -222,8 +238,8 @@ describe("Oak's next thing as a card", () => {
 
   it('counts the job after a banked one, when it is a new kind', () => {
     // The suite's published map deals the second round's first job: a kind the first round did not.
-    expect(nextStepCard(raided(2, LADDER_DONE))?.name).toBe('THE CASE');
-    expect(nextStepCard(raided(3, { ...LADDER_DONE, standingContractsBanked: 1 }))).toEqual({
+    expect(nextStepCard(raided(2, FIRST_GYM_WON))?.name).toBe('THE CASE');
+    expect(nextStepCard(raided(3, { ...FIRST_GYM_WON, standingContractsBanked: 1 }))).toEqual({
       heading: 'YOUR SECOND JOB',
       name: 'BEHIND THE GATE',
       where: 'On the rail at the RAID ARENA',
@@ -240,8 +256,8 @@ describe("Oak's next thing as a card", () => {
     const fixture = playerMap(PUBLISHED_FIXTURE_MAP_ID)!;
     unregisterPlayerMap(PUBLISHED_FIXTURE_MAP_ID);
     try {
-      expect(nextStepCard(raided(2, LADDER_DONE))?.name).toBe('THE CASE');
-      expect(nextStepCard(raided(3, { ...LADDER_DONE, standingContractsBanked: 1 }))).toEqual({
+      expect(nextStepCard(raided(2, FIRST_GYM_WON))?.name).toBe('THE CASE');
+      expect(nextStepCard(raided(3, { ...FIRST_GYM_WON, standingContractsBanked: 1 }))).toEqual({
         heading: 'NEXT JOB',
         name: 'ANOTHER CASE',
         where: 'On the rail at the RAID ARENA',
@@ -254,7 +270,7 @@ describe("Oak's next thing as a card", () => {
 
 
   it('then a landing to walk to, then the next gym, as the lines do', () => {
-    const progress = raided(4, { ...LADDER_DONE, standingContractsBanked: 2 });
+    const progress = raided(4, { ...FIRST_GYM_WON, standingContractsBanked: 2 });
     expect(nextStepCard(progress)).toEqual({
       heading: 'NEW LANDING',
       name: landingToWalkTo(progress)!.label.toUpperCase(),
@@ -264,7 +280,7 @@ describe("Oak's next thing as a card", () => {
     for (let landing = landingToWalkTo(walked); landing; landing = landingToWalkTo(walked)) {
       walked = { ...walked, reachedInsertions: [...(walked.reachedInsertions ?? []), landing.id] };
     }
-    expect(nextStepCard(walked)).toMatchObject({ heading: 'NEXT GYM', name: 'MISTY' });
+    expect(nextStepCard(walked)).toMatchObject({ heading: 'NEXT GYM', name: 'KOGA' });
   });
 
   it('heads a treasure or a legend by its kind, once both badges are won', () => {

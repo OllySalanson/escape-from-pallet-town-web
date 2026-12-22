@@ -2722,7 +2722,9 @@ function oakAtTheRailOf(
   // His board is shown as he is spoken to, so it is the board as it stands then:
   // the first THREE POSTS it pins up comes with his words on his signposts, once
   // (`labBoard.ts`, `oakBeforeHisBoard`).
-  const readsBoard = !allFainted && !open && raidsDeployed(game.raidProgress) > 0;
+  // With his lab awake he is only here to show them the first gym
+  // (`base/firstGym.ts`), and his board is on his own wall.
+  const readsBoard = !allFainted && !open && raidsDeployed(game.raidProgress) > 0 && !hasLifted('lab', cloudBanksLifted(game.raidProgress));
   const lines = allFainted
     ? [OAK_SEE_JOY]
     : open

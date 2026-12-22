@@ -44,7 +44,9 @@
 // the fourteenth plays the same walk, read off the ladder (--mission=6 is
 // Bill's, on his one-tile quay). --mission=14 has nobody to walk on to: it is
 // the harbour's ending, every mission's thing up over the player's head and
-// fireworks over the harbour, then Oak says it was the last of the cloud.
+// fireworks over the harbour, then Oak says it was the last of the cloud, and
+// walks them to THE RAID ARENA and up its hall to the telescope, which swings
+// to the first gym by itself (`src/game/base/firstGym.ts`).
 //
 // --own-way, from --mission=3 on: ESC on the walk out. Oak lets them go and
 // goes home, and the piece wakes as they stand there, watched from where they
@@ -231,6 +233,7 @@ const OWN_WAY_ENDING = [
   /^OAK: "Off you go, then! I know the way\."$/,
   /^You handed over the SUN HAT\.$/,
   /^Oak on the radio: that was the last of the cloud!/,
+  /^Oak on the radio: now come and find me in THE RAID ARENA!$/,
 ];
 const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
   1: [
@@ -283,7 +286,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
   /^You handed over /,
   ...(mission < LADDER.length
     ? [/^OAK: "(?!Back to my lab, then)[^"]*"$/, /^OAK: "Back to my lab, then\. Well done!"$/]
-    : [/^OAK: "That was the last of the cloud! The whole harbour, awake again\."$/, /^OAK: "And every one of them has you to thank\. I'll be in my lab!"$/]),
+    : [/^OAK: "That was the last of the cloud! The whole harbour, awake again\."$/, /^OAK: "And every one of them has you to thank\. (?:Now, to the telescope!|I'll be in my lab!)"$/]),
 ]);
 
 try {
@@ -399,6 +402,9 @@ try {
   let bedThen = null;
   let inTheHall = null;
   let upTheHall = null;
+  /** The walks that end in the hall with him: to the rail after the first mission, and to the telescope after the last. */
+  const toTheHall = mission === 1 || (mission === LADDER.length && !ownWay);
+  let firstGym = null;
   let sawLook = false;
   // Mission 4: into BROCK'S WORKSHOP behind him, his show at his bench, and his screen.
   let brocksShow = null;
@@ -591,7 +597,7 @@ try {
     // "To the rail!", walked: in the hall with Oak, walked up the runner behind
     // him, every key mashed against it, until they are at its top and he is in
     // his place at the rail.
-    if (!before && mission === 1 && outside && at.room === 'raid-arena' && !at.line && !inTheHall) {
+    if (!before && toTheHall && outside && at.room === 'raid-arena' && !at.line && !inTheHall) {
       inTheHall = { ...at };
       await shot('into-the-hall-with-oak', true);
       for (let step = 0; step < 600 && (await page.evaluate(`Boolean(${BASE}.upTheHall)`)); step += 1) {
@@ -601,6 +607,17 @@ try {
         if (step === 20) await shot('up-the-runner-with-oak', true);
       }
       inTheHall.walkedUp = await page.evaluate(`(() => { const b = ${BASE}; return { tile: { ...b.currentTile }, up: !b.upTheHall }; })()`);
+      if (mission === LADDER.length) {
+        // The glass opens by itself on the last step, and swings to the first gym.
+        await until(`${BASE}.telescope?.isOpen === true`, 'the telescope');
+        await shot('the-glass-opens', true);
+        await until(`!${BASE}.telescope.rules.isSwinging`, 'the glass at rest');
+        await wait(900);
+        firstGym = await page.evaluate(`${BASE}.telescope.describeForTest()`);
+        await shot('the-first-gym', true);
+        await press('Escape');
+        await until(`!${BASE}.telescope`, 'the hall again');
+      }
       await until(`!${BASE}.hallWalk`, 'Oak in his place at the rail');
       upTheHall = await state();
       await wait(800);
@@ -703,7 +720,7 @@ try {
     // Home from the first raid, "To the rail!" goes on into the hall: the tour
     // ends there, or with nothing more happening a few seconds after it (a
     // build where Oak goes back alone).
-    const hallDue = mission === 1 && !before && at.room !== 'raid-arena' && quiet < 30;
+    const hallDue = toTheHall && !before && at.room !== 'raid-arena' && quiet < 30;
     if (outside && !at.line && at.phase === null && !at.stamp && !hallDue && !at.looking && heard.some((line) => EXPECTED[EXPECTED.length - 1].test(line))) {
       break;
     }
@@ -810,6 +827,12 @@ try {
   if (mission === LADDER.length) {
     check(Boolean(sawCheer), `every mission's thing rose over the player, and fireworks went up (${JSON.stringify(sawCheer)})`);
     check((progress.firstWordsHeard ?? []).includes('harbourAwake'), 'the ending is heard, so it never plays twice');
+    if (!ownWay) {
+      check(inTheHall?.walkedUp?.up === true, `Oak walked them up THE RAID ARENA's hall (${JSON.stringify(inTheHall?.walkedUp)})`);
+      check(firstGym?.card?.title === 'CERULEAN GYM', `the glass swung to the first gym (${JSON.stringify(firstGym?.card)})`);
+      check(progress.firstWordsHeard.includes('firstGym'), 'shown, so it never swings by itself twice');
+      check(upTheHall?.oakAtTheRail === true && upTheHall.hallWalk === null, `Oak stands in his place at the rail (${JSON.stringify(upTheHall?.hallWalk)})`);
+    }
   } else {
     check(!sawCheer, 'no ending: the ladder is not done');
   }
