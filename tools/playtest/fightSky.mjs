@@ -2,13 +2,14 @@
 // same evening on either side of it (`openedToTheSky` in
 // `src/game/scenes/battleBackdrop.ts`; `docs/screens/fight-sky/`).
 //
-//   TZ=<zone> node tools/playtest/fightSky.mjs <pixels build url> <dir> [--window=WxH | --phone=portrait|small] [--foes=pidgey,shellder,gastly,charmander] [--double] [--film] [--live] [--seed=4]
+//   TZ=<zone> node tools/playtest/fightSky.mjs <pixels build url> <dir> [--window=WxH | --phone=portrait|small] [--foes=pidgey,shellder,gastly,charmander] [--double] [--film [--who=blue]] [--live] [--seed=4]
 //
 // The hour is the player's own clock, so it is the page's time zone: `TZ` names
 // one. `valley.png` is the raid the moment before, `fight-<foe>.png` the commands
 // of a fight there with each of `--foes`, `moves.png` its moves, `double.png` two
-// against two. `--film` is a hunter's whole entrance instead, from their look at you
-// to the commands of the fight, a picture every 50 ms (`film-00000.png`...).
+// against two. `--film` is a hunter's whole entrance instead (`--who=lorelei` for
+// one who is not BLUE), from their look at you to the commands of the fight, a
+// picture every 50 ms (`film-00000.png`...).
 // `--live` says what drawing the field cost. It says what the raid's hour was and fails if the fight's is another.
 import { GAME, sceneIs } from './deploy.mjs';
 import { planetArgs, planetRaid } from './planetRaid.mjs';
@@ -31,7 +32,18 @@ const toTheCommands = async () => {
 
 /** A hunter comes in sight, has their look at you, reaches you and fights: a picture every 50 ms of it, for somebody who stands still and reads at an ordinary pace. */
 const film = async () => {
-  await world(`(b.sendHunterForPlayer(2500, true), 0)`);
+  // The open road in MILLBROOK, where there is room for the whole look (`feel/moments/hunterEyes.mjs`).
+  await world(`(() => { const { returnLocation, ...rest } = b.raidCarriage(); b.scene.start('world', { ...rest, returnLocation: { mapId: b.currentMap.id, position: { x: 88, y: 158 }, facing: 'left' } }); })()`);
+  await wait(1200);
+  await until(sceneIs('world'), 'the road');
+  await world(`(() => {
+    const pack = b.hunterPackHere(), hunter = pack.hunters[0];
+    pack.hunters.splice(1);
+    pack.cameOut = true;
+    b.lookedUpMs = -1e6;
+    Object.assign(hunter, { rivalId: '${option('who') ?? 'blue'}', mode: 'patrol', position: { x: 81, y: 158 }, facing: 'right', timerMs: 0, from: undefined });
+    b.drawHunterPack();
+  })()`);
   let commands = 0;
   for (let at = 0; at < 30_000 && commands < 30; at += 50) {
     await shoot(`film-${String(at).padStart(5, '0')}`);
