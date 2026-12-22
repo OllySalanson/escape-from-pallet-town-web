@@ -4,11 +4,11 @@ Whoever is speaking gives a hop as their line starts, and nods to the words as t
 
 ![OAK in his lab: before on the left, after on the right](talking.gif)
 
-Your partner goes into its ball, over the counter and on to the machine, and comes back out beside you.
+Your partner goes into its ball, over the counter and on to the machine, and comes back out beside you. Three boxes that said what the picture shows are gone, so her counter is 5.9 seconds where it was 10.7.
 
-![JOY's machine: before on the left, after on the right](joysMachine.gif)
+![JOY's counter: before on the left, after on the right](joysMachine.gif)
 
-![On a phone, 412x915](phone.png)
+![On a phone, 375x667](phone.png)
 
 ## How these were made
 
