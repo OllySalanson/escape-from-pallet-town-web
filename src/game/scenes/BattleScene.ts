@@ -1405,8 +1405,8 @@ export class BattleScene extends Phaser.Scene {
     this.lineClicked = false;
     this.lineBacked = false;
     this.pointedRow = undefined;
-    const clicked = (_pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void =>
-      this.screenClicked(over);
+    const clicked = (pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void =>
+      this.screenClicked(over, pointer);
     this.input.on?.('pointerdown', clicked);
     this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.input.off?.('pointerdown', clicked));
     this.mode = 'events';
@@ -1573,7 +1573,14 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** A click on the screen: on nothing clickable while a line is up, it reads the line on. */
-  private screenClicked(over: readonly unknown[]): void {
+  private screenClicked(over: readonly unknown[], at?: { readonly x: number; readonly y: number }): void {
+    // `BACK: STOP EVOLVING` in the box's corner looks like a button, and is one.
+    if (this.mode === 'evolving') {
+      if (at && this.dialog.promptHolds(at.x, at.y)) {
+        this.goBack();
+      }
+      return;
+    }
     this.lineClicked = over.length === 0 && (this.mode === 'events' || this.mode === 'finished') && this.dialog.visible;
   }
 

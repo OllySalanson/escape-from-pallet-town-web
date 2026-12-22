@@ -336,6 +336,9 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
           setSize: vi.fn(() => stub),
           removeAll: vi.fn(() => stub),
           once: vi.fn(() => stub),
+          // And answers a tap on any key it names.
+          setInteractive: vi.fn(() => stub),
+          on: vi.fn(() => stub),
           // A plate leaves the field with the Pokemon called back, and bobs
           // with the one being asked.
           setVisible: vi.fn(() => stub),
@@ -4227,6 +4230,27 @@ describe('an evolution B can stop, as FireRed lets you', () => {
     expect(dialog.shownMessages.some((line) => line.startsWith('Congratulations!'))).toBe(false);
     readUntil(driven, dialog, 'main');
     expect(driven.state.player.pokemon.base).toBe(CHARMANDER);
+  });
+
+  // On a phone its corner says BACK: STOP EVOLVING, which looks like a button
+  // (the new-phone testers' finding on `[OK] LOOK DOWN`, 22 Dec 2026).
+  it('stops for a tap on the words that say so, and for a tap nowhere else', () => {
+    const { driven, renderedTexts, dialog, charmander } = evolvingBattle();
+    driven.onMessagesComplete();
+    scratch(renderedTexts);
+    const clock = driven.time as unknown as { now: number };
+    clock.now = 1000;
+    readUntil(driven, dialog, 'evolving');
+    clock.now += RELEASE_ARMING_MS;
+    Object.assign(dialog, { promptHolds: (x: number) => x > 100 });
+    const screen = driven as unknown as { screenClicked(over: readonly unknown[], at: { x: number; y: number }): void };
+
+    screen.screenClicked([], { x: 20, y: 5 });
+    expect(driven.mode).toBe('evolving');
+
+    screen.screenClicked([], { x: 180, y: 5 });
+    expect(dialog.visibleText).toBe('Huh? CHARMANDER stopped evolving!');
+    expect(charmander.base).toBe(CHARMANDER);
   });
 
   it('tries again at its next level, and evolves when it is left alone', () => {

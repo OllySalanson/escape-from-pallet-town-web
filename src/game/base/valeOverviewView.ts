@@ -1137,7 +1137,7 @@ export class ValeOverviewView {
         return;
       }
       const capFill = Number.parseInt(chip.colour.slice(1), 16);
-      chip.line = addKeyedLine(this.scene, 0, 0, chip.said, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: chip.colour, capFill, capInk: '#221d1e' });
+      chip.line = addKeyedLine(this.scene, 0, 0, chip.said, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: chip.colour, capFill, capInk: '#221d1e', ownTaps: true });
       chip.width = chip.line.width;
       this.root.add(chip.line.container);
     };

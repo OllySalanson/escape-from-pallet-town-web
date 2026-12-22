@@ -434,6 +434,13 @@ export class DialogBox extends Phaser.GameObjects.Container {
     this.showPrompt(true);
   }
 
+  /** Whether a point, where the box itself is placed, is on the prompt in its corner, with room round it for a finger. */
+  public promptHolds(x: number, y: number): boolean {
+    const { left, right, top, bottom } = this.indicatorObject.getBounds();
+    const room = this.paddingPx;
+    return this.visible && this.indicatorObject.visible && x >= left - room && x <= right + room && y >= top - room && y <= bottom + room;
+  }
+
   /** What the prompt says now, its key and its arrow together. */
   public get promptWords(): string {
     return this.promptSaid;
