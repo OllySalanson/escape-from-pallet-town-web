@@ -704,6 +704,12 @@ export const SOUND_EFFECTS = {
     moment: 'A special move lands',
     tones: [sweep(sq(880, 0.14, 0.06), 220), noise(4200, 0.1, 0.035, 0.03)],
   },
+  hitHeavy: {
+    channel: 'battle',
+    moment: 'A big blow lands and the picture stops: a critical, a super effective one, a knockout, or two fifths of a bar',
+    // The crack at once, and the weight falling away under it for as long as the picture stands still.
+    tones: [noise(2600, 0.05, 0.08), sweep(saw(262, 0.16, 0.08), 82), sweep(sq(131, 0.22, 0.06, 0.03), 82), noise(420, 0.18, 0.06, 0.05)],
+  },
   statusMove: {
     channel: 'battle',
     moment: 'A status move is used',

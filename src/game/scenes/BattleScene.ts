@@ -72,6 +72,8 @@ import { statusAbbreviation } from '../pokemon/battle/status';
 import { canvasDips, dipCanvas } from '../ui/canvasDip';
 import { DialogBox } from '../ui/DialogBox';
 import { flashScreen } from '../ui/screenFlash';
+import { prefersReducedMotion } from '../ui/reducedMotion';
+import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_MS, HitStop, isBigHit } from '../feel/hitStop';
 import { RainOverlay } from '../ui/rainOverlay';
 import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, washedBackdrop, widenedBackdrop } from './battleBackdrop';
 import { ICON_SIZE, iconTextureKey, itemIconName } from '../ui/icons';
@@ -346,10 +348,14 @@ const STARTING_POKE_BALLS = 5;
 const RUN_RESULT_DELAY_MS = 700;
 /**
  * One leg of an attacker's lunge. It goes out and back twice, and the blow
- * lands when it is home: four legs after the line that names the move.
+ * lands as it reaches its target the second time, three legs after the line
+ * that names the move: landed when it was home again, the target was struck
+ * by somebody already standing still.
  */
 const LUNGE_LEG_MS = 140;
-const LUNGE_LANDS_MS = LUNGE_LEG_MS * 4;
+const LUNGE_LANDS_MS = LUNGE_LEG_MS * 3;
+/** The whole of it, out and back twice. */
+const LUNGE_MS = LUNGE_LEG_MS * 4;
 /** How long a Pokemon takes to slide in to its spot at the start of a fight. */
 const ENTRANCE_SLIDE_MS = 650;
 /** How far a fainting Pokemon sinks below its spot as it fades out. */
@@ -953,6 +959,8 @@ export class BattleScene extends Phaser.Scene {
   /** The list "Let ZAPDOS go?" was asked over, and where its cursor was, for a NO to go back to. */
   private letGoFrom: 'balls' | 'make-room' = 'balls';
   private letGoCursor = 0;
+  /** The picture held still as a big blow lands (`feel/hitStop.ts`). */
+  private hitStop = new HitStop();
   /** Failed wild escapes so far in this battle; each one improves the next roll. */
   private wildEscapeAttempts = 0;
   /** The HP each plate's bar is currently showing, which the tweens walk. */
@@ -1175,6 +1183,9 @@ export class BattleScene extends Phaser.Scene {
     this.isPresentingCombatEvents = false;
     this.pendingCombatMessages = [];
     this.moveOffer = null;
+    // Nor may it open held still by a blow the last fight ended on.
+    this.hitStop.forget();
+    this.holdClocks(false);
     // Phaser reuses this scene: an unanswered question from the last fight
     // would otherwise hold this one's first send-out back, and a party index
     // already offered for would silence the question in the fight after it.
@@ -1520,17 +1531,22 @@ export class BattleScene extends Phaser.Scene {
     // A race the player is in goes on while they fight: the racer does not stop
     // (`world/races.ts`), and the fight's own game time is what it costs.
     chargeFight(this.runSession?.race, delta, this.trainer === undefined);
+    const held = this.hitStop?.advance(delta) ?? false;
     this.advanceSlides();
     this.uncoverPlatesAfterParty();
     this.bobChooser(time);
-    this.updateRain(delta);
+    if (!held) {
+      this.updateRain(delta);
+    }
     // A press is an answer to the line as it stood when the frame began. Typed
     // first, a line whose last letters landed in the frame of the press counted
     // that press as "next" rather than "finish", and the line the player was
     // reading was gone before it was whole - 'Foe KRABBY used L' and straight on
     // to 'Your SQUIRTLE's Defense fell!' (every AI playtest, 22 Nov 2026).
     const lineWasTyping = this.dialog.visible && !this.dialog.isCurrentMessageComplete;
-    this.dialog.update(delta);
+    if (!held) {
+      this.dialog.update(delta);
+    }
     // The naming screen owns the keyboard; the fight waits on its answer.
     if (this.mode === 'naming') {
       return;
@@ -1550,6 +1566,8 @@ export class BattleScene extends Phaser.Scene {
       const backed = this.keyPresses.justPressed(this.backKey) || this.lineBacked;
       this.lineBacked = false;
       if (this.okPressed() || clicked || backed) {
+        // A press never waits on the picture: the blow lands now, and the press is what it was.
+        this.hitStop?.release();
         if (lineWasTyping) {
           audioManager.play('confirm');
           this.dialog.skip();
@@ -5904,7 +5922,7 @@ export class BattleScene extends Phaser.Scene {
     this.dialog.showProgress('');
     this.combatLinesShown += 1;
     const line = this.combatLinesShown;
-    this.time.delayedCall(event.type === 'used-move' ? LUNGE_LANDS_MS : QUIET_BEAT_MS, () => {
+    this.time.delayedCall(event.type === 'used-move' ? LUNGE_MS : QUIET_BEAT_MS, () => {
       if (this.combatLinesShown === line && this.isPresentingCombatEvents) {
         this.onMessagesComplete();
       }
@@ -6123,25 +6141,28 @@ export class BattleScene extends Phaser.Scene {
       const targetRef = step.target ? slotRef(step.target, step.targetSlot) : undefined;
       const struckPlate = targetRef ? this.plateFor(targetRef) : undefined;
       const struck = targetRef ? this.displayed.get(plateKey(targetRef.side, targetRef.slot)) : undefined;
-      this.time.delayedCall(LUNGE_LANDS_MS, () => {
-        if (cue?.at === 'impact') {
-          audioManager.play(cue.name);
+      const still = prefersReducedMotion();
+      const big =
+        HIT_STOP &&
+        !still &&
+        targetRef !== undefined &&
+        struck !== undefined &&
+        isBigHit(
+          { target: targetRef.side, targetSlot: targetRef.slot, damage: step.hpDelta, targetMaxHp: struck.maxHp },
+          this.pendingCombatMessages.map((pending) => pending.event),
+        );
+      // A plate built since the blow was thrown is drawn from the state the
+      // blow already landed in - for whoever was sent into that slot since,
+      // or for the Pokemon that evolved in it - so the blow has nothing left
+      // to say to it, and walking it again took the HP off twice.
+      const standing = (): Phaser.GameObjects.Image | undefined =>
+        targetRef && struck && this.plateFor(targetRef) === struckPlate && !this.fallen.has(struck) ? this.spriteFor(targetRef) : undefined;
+      const land = (): void => {
+        if (!still) {
+          this.cameras.main.shake(big ? BIG_HIT_SHAKE.ms : 60, big ? BIG_HIT_SHAKE.strength : 0.003);
         }
-        // Only a blow that took HP shakes the screen and blinks its target:
-        // Growl landing like a Tackle read as a hit that did no damage.
-        if (step.hpDelta <= 0) {
-          return;
-        }
-        this.cameras.main.shake(60, 0.003);
-        // A plate built since the blow was thrown is drawn from the state the
-        // blow already landed in - for whoever was sent into that slot since,
-        // or for the Pokemon that evolved in it - so the blow has nothing left
-        // to say to it, and walking it again took the HP off twice.
-        if (!targetRef || this.plateFor(targetRef) !== struckPlate) {
-          return;
-        }
-        const target = this.spriteFor(targetRef);
-        if (target && struck && !this.fallen.has(struck)) {
+        const target = standing();
+        if (target && targetRef) {
           target.setTintFill(0xffffff);
           this.tweens.add({
             targets: target,
@@ -6151,8 +6172,31 @@ export class BattleScene extends Phaser.Scene {
             repeat: 1,
             onComplete: () => target.clearTint(),
           });
+          if (big) {
+            // Knocked back from whoever struck it, and home: from its spot, as the lunge is.
+            const spot = combatantSpot(targetRef.side, targetRef.slot, this.state.unitCount, this.fieldRise).x;
+            this.tweens.add({ targets: target, x: { from: spot + Math.sign(direction) * BIG_HIT_KNOCK_PX, to: spot }, duration: BIG_HIT_KNOCK_MS, ease: 'Quad.inOut' });
+          }
         }
-        this.animateHpDelta(targetRef, step.hpDelta);
+        if (targetRef && this.plateFor(targetRef) === struckPlate) {
+          this.animateHpDelta(targetRef, step.hpDelta);
+        }
+      };
+      this.time.delayedCall(LUNGE_LANDS_MS, () => {
+        if (cue?.at === 'impact') {
+          audioManager.play(big ? 'hitHeavy' : cue.name);
+        }
+        // Only a blow that took HP shakes the screen and blinks its target:
+        // Growl landing like a Tackle read as a hit that did no damage.
+        if (step.hpDelta <= 0) {
+          return;
+        }
+        if (!big) {
+          land();
+          return;
+        }
+        standing()?.setTintFill(0xffffff);
+        this.holdPicture(land);
       });
       return;
     }
@@ -6162,6 +6206,31 @@ export class BattleScene extends Phaser.Scene {
     }
     if (step.alsoHp) {
       this.animateHpDelta(slotRef(step.alsoHp.side, step.alsoHp.slot), step.alsoHp.hpDelta);
+    }
+  }
+
+  /**
+   * Stands the whole picture still for a big blow, then lets `after` land it.
+   * The scene's own clocks stop with it, so a lunge, a bar and a line that
+   * moves on by itself all wait and none of them jumps when they go again.
+   */
+  private holdPicture(after: () => void): void {
+    this.hitStop ??= new HitStop();
+    this.hitStop.hold(HIT_STOP_MS, () => {
+      this.holdClocks(false);
+      after();
+    });
+    this.holdClocks(true);
+  }
+
+  private holdClocks(held: boolean): void {
+    if (this.time) {
+      this.time.paused = held;
+    }
+    if (this.tweens) {
+      // Not `paused`: a paused manager keeps the wall clock, and hands every
+      // tween the whole of the stop at once when it goes again.
+      this.tweens.timeScale = held ? 0 : 1;
     }
   }
 
