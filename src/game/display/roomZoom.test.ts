@@ -18,6 +18,13 @@ describe('how many times over a room is drawn', () => {
     }
   });
 
+  it('shows whoever is across the room from the door, or leaves the room as it was', () => {
+    // A room ten tall has its far row, and its keeper, off a laptop's screen from the mat.
+    expect(roomZoom(tiles(9, 10), LAPTOP)).toBe(1);
+    expect(roomZoom(tiles(9, 10), BROWSER)).toBe(1);
+    expect(roomZoom(tiles(9, 10), PHONE)).toBe(2);
+  });
+
   it('leaves a cave, a hall and a room too tall for the window as they were', () => {
     for (const room of [tiles(13, 12), tiles(17, 19), tiles(24, 16), tiles(60, 56)]) {
       expect(roomZoom(room, LAPTOP)).toBe(1);

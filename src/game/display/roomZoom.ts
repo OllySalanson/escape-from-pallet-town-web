@@ -4,8 +4,13 @@ export const ROOMS_FILL_THE_SCREEN: boolean = true;
 /** How many times over a small room is drawn, and the only step there is: three would fit no room in the game on any window. */
 const TIMES = 2;
 
-/** How much of a room, across and down, has to be on the screen at that size. The camera follows the player for the rest. */
-const SHOWN = 0.75;
+/**
+ * How much of a room, across and down, has to be on the screen at that size:
+ * all but a tile and a half of the nine a cottage is tall. The camera follows
+ * the player for the rest. At three quarters THE PRIZE WINDOW's keeper stood
+ * with his head off the top of the screen as the player came in to him.
+ */
+const SHOWN = 0.82;
 
 export interface RoomSize {
   readonly width: number;

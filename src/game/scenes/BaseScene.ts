@@ -603,6 +603,8 @@ import { furnitureDepth, furnitureImage, furnitureRect } from '../base/furniture
  */
 
 const CAMERA_ZOOM = 1;
+/** How long the view takes to stand back from a room being arranged, and to come in again. */
+const STAND_BACK_MS = 220;
 /** Whether this page has counted a walk into the harbour yet (`analytics/playCounter.ts`). */
 let harbourCounted = false;
 const PLAYER_SPRITE_Y_OFFSET = TILE_SIZE - CHARACTER_FEET_PIXEL_Y;
@@ -9613,17 +9615,20 @@ export class BaseScene extends Phaser.Scene {
    * across it. A room is smaller than the screen and stands still in the
    * middle of it, in the dark, the way a FireRed room does: the bounds are
    * widened to the view round the room so the camera cannot scroll and the
-   * room lands centred, on whole pixels.
+   * room lands centred, on whole pixels. `eased` goes to a new size in a
+   * moment rather than at once.
    */
-  private configureCamera(): void {
+  private configureCamera(eased = false): void {
     const camera = this.cameras.main;
+    const was = camera.zoom;
     const width = this.place.width * TILE_SIZE;
     const height = this.place.height * TILE_SIZE;
     // The harbour on a phone held upright is drawn twice over, and so is a small room on any window (`base/harbourZoom.ts`):
     // a room that still fits stands in the middle as before, the yard and a bigger room follow.
+    // Arranged, it is stood back from until the whole of it is in view: a chair cannot be dragged to a wall that is off the screen.
     // The window, not the game's screen: an SE's screen is wider than tall over its pad.
     const held = typeof window === 'undefined' ? this.scale : viewportSize();
-    const zoom = CAMERA_ZOOM * harbourZoom(held, { hall: this.place.room?.pit === true, room: this.place.room ? { width, height } : null }, this.scale);
+    const zoom = CAMERA_ZOOM * harbourZoom(held, { hall: this.place.room?.pit === true, room: this.place.room && !this.decor ? { width, height } : null }, this.scale);
     const viewWidth = this.scale.width / zoom;
     const viewHeight = this.scale.height / zoom;
     camera.setBackgroundColor(0x000000);
@@ -9641,9 +9646,19 @@ export class BaseScene extends Phaser.Scene {
       camera.setBounds(across.start, down.start, across.length, down.length);
     }
     this.panelLean.boundsWereSet();
-    camera.setZoom(zoom);
     camera.setRoundPixels(true);
-    this.screenCamera.fit(zoom);
+    if (eased && was !== zoom && !this.still) {
+      // The screen's own camera is there until it is needed no more.
+      this.screenCamera.fit(Math.max(was, zoom));
+      camera.zoomTo(zoom, STAND_BACK_MS, 'Sine.easeInOut', true, (_camera: Phaser.Cameras.Scene2D.Camera, share: number) => {
+        if (share >= 1) {
+          this.screenCamera.fit(zoom);
+        }
+      });
+    } else {
+      camera.setZoom(zoom);
+      this.screenCamera.fit(zoom);
+    }
     // The hall's camera is placed by hand, a whole pixel from a whole pixel
     // (`settleHallCamera`), because it leans as well as follows.
     if (!this.place.room?.pit) {
@@ -10789,6 +10804,7 @@ export class BaseScene extends Phaser.Scene {
     const layout: Placement[] = built.home.house.map(({ id, room, x, y, facing }) => ({ id, room, x, y, facing }));
     this.decor = new DecorateMode(this.decorateHost(), layout, inRoom ? faced : this.currentTile);
     this.readThroughFigures(true);
+    this.configureCamera(true);
   }
 
   /**
@@ -10855,6 +10871,7 @@ export class BaseScene extends Phaser.Scene {
       decor.destroy();
       this.decor = null;
       this.readThroughFigures(false);
+      this.configureCamera(true);
       // A direction still held from moving the cursor is not a step.
       this.spentPresses.spendHeld(this.directionKeys());
       this.showMoment();
