@@ -82,6 +82,8 @@ export class StoneMoment {
     const choices = stoneChoices(view.fromId).map(({ dexId }) => dexId);
     this.choices = choices.includes(view.toDexId) ? choices : [view.toDexId];
     scene.events.on('update', this.step, this);
+    // A menu shut some other way takes it down with it.
+    scene.events.once('shutdown', this.destroy, this);
   }
 
   /** The screen has been drawn: its canvas and its words are these now. */
@@ -105,6 +107,7 @@ export class StoneMoment {
 
   public destroy(): void {
     this.scene.events.off('update', this.step, this);
+    this.scene.events.off('shutdown', this.destroy, this);
     this.canvas = null;
   }
 

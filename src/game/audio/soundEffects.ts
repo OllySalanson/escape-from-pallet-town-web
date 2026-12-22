@@ -1213,6 +1213,12 @@ export const SOUND_EFFECTS = {
     ],
   },
   // The two of them take turns, sooner and louder each time (`ui/Evolves.ts`), and B shuts them up.
+  stoneBursts: {
+    channel: 'battle',
+    moment: 'A stone bursts into light over the Pokemon it was given to (`feel/stoneMoment.ts`)',
+    // It cracks, and the light in it comes out ringing.
+    tones: [sweep(noise(3000, 0.12, 0.06), 6500), tri(1319, 0.14, 0.07, 0.04), tri(1760, 0.16, 0.06, 0.1), tri(2349, 0.3, 0.05, 0.16)],
+  },
   evolvesOn: {
     channel: 'battle',
     moment: 'A Pokemon evolving: it takes its new shape for an instant',
