@@ -19,7 +19,7 @@ import type { GridPosition } from '../movement/gridMovement';
 import { ARENA_RIM, RUNNER_AT_THE_RAIL } from '../base/arenaRim';
 import { beforeTheGate } from '../base/railGate';
 import { atTheBallTaken } from '../base/rivalGoesFirst';
-import { BaseScene, RAIL_HINT, RAIL_HINT_DRAWN_THROUGH_RAIDS, RAIL_STOOD_MS } from './BaseScene';
+import { BaseScene, GATE_HINT, RAIL_HINT, RAIL_HINT_DRAWN_THROUGH_RAIDS, RAIL_STOOD_MS } from './BaseScene';
 
 /** Somewhere along the rail that is not the gate. */
 const ALONG_THE_RAIL = ARENA_RIM.find((tile) => !beforeTheGate(tile))!;
@@ -73,23 +73,32 @@ describe("SPACE at THE RAID ARENA's rail", () => {
     }
   });
 
-  it('is never drawn in front of the gate, where walking on through is looking down', () => {
-    for (const deployed of [0, 1, 20]) {
-      expect(momentAtTheRail([], deployed, RAIL_HINT, { ms: 60_000, at: RUNNER_AT_THE_RAIL })).toEqual({ said: RAIL_HINT, drawn: '' });
+  // The arrow was all that said go, and only from the carpet: a new phone player who took the left ball
+  // waited 14 seconds with nothing on the screen at all (22 Dec 2026).
+  it('is JUMP in front of the gate, drawn for the first two raids whichever ball was taken, and left to the arrow from the third', () => {
+    for (const at of [RUNNER_AT_THE_RAIL, atTheBallTaken('bulbasaur'), atTheBallTaken('charmander'), atTheBallTaken('squirtle')]) {
+      for (const deployed of [0, 1]) {
+        expect(momentAtTheRail([], deployed, GATE_HINT, { ms: 0, at })).toEqual({ said: GATE_HINT, drawn: GATE_HINT });
+        expect(momentAtTheRail(['walk', 'rail'], deployed, GATE_HINT, { ms: 0, at }).drawn).toBe(GATE_HINT);
+      }
+      for (const keys of [[], ['walk', 'rail']]) {
+        expect(momentAtTheRail(keys, 2, GATE_HINT, { ms: 60_000, at })).toEqual({ said: GATE_HINT, drawn: '' });
+      }
     }
   });
 
   // Two of the three balls are taken from a tile beside the runner, where neither
   // the words nor the arrow stood: "So... what do I press?" (a new phone player, 22 Dec 2026).
   it('leaves a newcomer the arrow anywhere in front of the gate, on the runner or beside it', () => {
-    const arrowFrom = (at: GridPosition): boolean => {
+    const arrowFrom = (at: GridPosition, rivalAtTheRail: object | null = null): boolean => {
       const scene = Object.create(BaseScene.prototype) as Record<string, unknown>;
-      Object.assign(scene, { currentTile: at, railStandMs: 0, ledToTheRail: false, savedGame: { raidProgress: { raidRecord: {} } } });
+      Object.assign(scene, { currentTile: at, railStandMs: 0, ledToTheRail: false, rivalAtTheRail, savedGame: { raidProgress: { raidRecord: {} } } });
       return (scene as unknown as { runnerShowsTheWay(): boolean }).runnerShowsTheWay();
     };
     for (const starter of ['bulbasaur', 'charmander', 'squirtle'] as const) {
       expect(beforeTheGate(atTheBallTaken(starter)), starter).toBe(true);
       expect(arrowFrom(atTheBallTaken(starter)), starter).toBe(true);
+      expect(arrowFrom(atTheBallTaken(starter), {}), `${starter}, BLUE still going in`).toBe(false);
     }
     expect(arrowFrom(ALONG_THE_RAIL), 'the rail says its own key there').toBe(false);
   });

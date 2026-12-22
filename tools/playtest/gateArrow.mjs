@@ -1,8 +1,9 @@
 // The first thing to do after a partner is chosen is walk on through the gate,
-// and the arrow in it is all that says so. Each of the three balls in turn, on a
-// new game: taken as a player takes it, everything said read, and then nobody
-// presses anything. The arrow has to be lit straight ahead of them, whichever
-// ball they stood at, and walking up has to be looking down.
+// and the arrow in it and `[SPACE] JUMP` are all that say so. Each of the three
+// balls in turn, on a new game: taken as a player takes it, everything said read,
+// and then nobody presses anything. The arrow has to be lit straight ahead of
+// them and the key named, whichever ball they stood at, neither before BLUE has
+// gone in, and walking up has to be looking down.
 //
 //   node tools/playtest/gateArrow.mjs <test-mode build url> <out dir>
 //        [--device=laptop|portrait|small] [--balls=bulbasaur,charmander,squirtle]
@@ -66,7 +67,9 @@ try {
     }
     // YES, and whatever is said after it, BLUE's piece included, until the hall is theirs.
     const free = `(() => { const b = ${hall}; return !b.choosing && b.ready && !b.rivalAtTheRail && !b.escort && !b.dialogBox.visible && !b.boxQuestion && !b.targetTile; })()`;
+    let early = false;
     for (let quiet = 0, guard = 0; quiet < 12 && guard < 200; guard += 1) {
+      early ||= await page.evaluate(`Boolean(${hall}.rivalAtTheRail && ${hall}.hintText.visible && /JUMP/.test(${hall}.hintShown))`);
       if (await page.evaluate(free)) {
         quiet += 1;
       } else {
@@ -93,6 +96,8 @@ try {
     check(seen.tile.x === column && seen.tile.y === 53, `${ball}: they stand where they took it`);
     check(seen.arrow !== null, `${ball}: the arrow in the gate is there, with nothing pressed`);
     check(seen.arrow?.x === seen.middle, `${ball}: and straight ahead of them`);
+    check(seen.hint === '[SPACE] JUMP', `${ball}: and the key that jumps is on the screen`);
+    check(!early, `${ball}: and was not while BLUE was going in`);
     await page.keyDown('ArrowUp');
     await page.waitFor(`Boolean(${hall}.edge)`, { what: 'the look down', timeoutMs: 15_000 }).then(
       () => check(true, `${ball}: walking the way it points is looking down`),
