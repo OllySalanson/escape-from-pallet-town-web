@@ -2,6 +2,7 @@ import { capRider } from '../hub/capRider';
 import type { DeploymentFlow } from '../hub/deploymentFlow';
 import { FALLBACK_PACK_ID } from '../items/packs';
 import type { Pokemon } from '../pokemon';
+import type { RestoredGame } from '../save/SaveManager';
 import type { StashedPokemon } from '../stash';
 
 /**
@@ -16,6 +17,22 @@ import type { StashedPokemon } from '../stash';
  * `hub/capRider.ts`, and the little house over whoever is safe is the one they
  * have as they jump (`overTheShoulderView.ts`). Phaser-free.
  */
+
+/**
+ * RESCUE's board on BAG's and TEAM's rail. A partner always comes home, so with
+ * nobody else there is nothing in RESCUE to choose: a new player met a room
+ * whose one button was grey. It is `away`, and the glass in the hall only a
+ * glass, until there is a second Pokémon to choose; `arrives` is the first time
+ * it is there to be seen, and from then on it is `hung`, whoever is lost.
+ */
+export type RescueBoard = 'away' | 'arrives' | 'hung';
+
+export function rescueBoard({ stash, raidProgress }: Pick<RestoredGame, 'stash' | 'raidProgress'>): RescueBoard {
+  if (raidProgress.keysLearned?.includes('rescue')) {
+    return 'hung';
+  }
+  return stash.listPokemon().length > 1 ? 'arrives' : 'away';
+}
 
 export interface RescueFriend {
   readonly id: string;

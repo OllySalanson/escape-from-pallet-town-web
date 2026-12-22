@@ -156,8 +156,10 @@ export function roomKeyHintLine(learned: ReadonlySet<string>): string {
  * SPACE the harbour draws on screen until it has been pressed (`BaseScene.hintHere`).
  * `decorate` is H in THE BOLTHOLE, drawn on screen too until it has been pressed
  * or the house has been walked out of once (`BaseScene.firstLookRoundTheHouse`).
+ * `rescue` is H on BAG and TEAM, there from the first time RESCUE's board has
+ * been hung up on them (`base/rescueShown.ts`, `rescueBoard`).
  */
-export const LEARNABLE_KEYS = ['walk', 'objectives', 'look', 'bag', 'party', 'map', 'decorate', 'talk', 'ping', 'favours', 'things', 'team', 'dex', 'coin', 'rail'] as const;
+export const LEARNABLE_KEYS = ['walk', 'objectives', 'look', 'bag', 'party', 'map', 'decorate', 'talk', 'ping', 'favours', 'things', 'team', 'dex', 'coin', 'rail', 'rescue'] as const;
 export type LearnableKeyId = (typeof LEARNABLE_KEYS)[number];
 
 export function isLearnableKey(value: unknown): value is LearnableKeyId {

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { fitsOnTheCap } from '../hub/capRider';
 import { DeploymentFlow } from '../hub/deploymentFlow';
+import type { LearnableKeyId } from '../input/keyBindings';
 import { CHARMANDER, Pokemon } from '../pokemon';
 import { getSpeciesById } from '../pokemon/species';
+import { DEFAULT_RAID_PROGRESS } from '../save/SaveManager';
 import type { Stash } from '../stash';
 import { createStartingStash } from '../stash';
-import { THE_BAG, hopsUp, opensOn, rescueShown, rescueWords } from './rescueShown';
+import { THE_BAG, hopsUp, opensOn, rescueBoard, rescueShown, rescueWords } from './rescueShown';
 
 /** A loadout as the hall opens it, on a save whose partner is a Charmander, with these others going. */
 function flowWith(others: readonly (readonly [string, string, number])[], items: Readonly<Record<string, number>> = { potion: 3 }, capacity?: ConstructorParameters<typeof DeploymentFlow>[2]): DeploymentFlow {
@@ -27,6 +29,27 @@ function flowWith(others: readonly (readonly [string, string, number])[], items:
 
 const PAIR = [['pidgey-1', 'pidgey', 6], ['meowth-1', 'meowth', 5]] as const;
 const ridesIn = (flow: DeploymentFlow): readonly string[] => rescueShown(flow).friends.filter(({ rides }) => rides).map(({ id }) => id);
+
+describe("RESCUE's board on BAG and TEAM", () => {
+  const boardWith = (others: number, keysLearned: readonly LearnableKeyId[] = []) => {
+    const stash = createStartingStash(CHARMANDER);
+    for (let each = 0; each < others; each += 1) {
+      stash.addPokemon(new Pokemon(getSpeciesById('pidgey')!, 5), `pidgey-${each}`);
+    }
+    return rescueBoard({ stash, raidProgress: { ...DEFAULT_RAID_PROGRESS, keysLearned } });
+  };
+
+  it('is away while there is only a partner, who always comes home', () => {
+    expect(boardWith(0)).toBe('away');
+    expect(boardWith(0, ['bag', 'team'])).toBe('away');
+  });
+
+  it('arrives with the second of them, and is there from then on, whoever is lost', () => {
+    expect(boardWith(1)).toBe('arrives');
+    expect(boardWith(1, ['rescue'])).toBe('hung');
+    expect(boardWith(0, ['rescue'])).toBe('hung');
+  });
+});
 
 describe('RESCUE, where a friend goes up on the cap', () => {
   it('opens on whoever is up there already, and says so in the words the jump uses', () => {

@@ -41,6 +41,7 @@ import type { DressedLook } from '../look/look';
 import type { PackItemId } from '../items/items';
 import type { Direction } from '../movement/gridMovement';
 import { PROMENADE_SHEET_SOURCE, promenadeProp } from './promenadeSheet';
+import { rescueBoard } from './rescueShown';
 import { berryCabinetLines, berryCabinetNote, jumpCabinetLines, jumpCabinetNote } from '../minigames/gameCornerTalk';
 import { ARCADE_CABINETS, arcadeRegularLine, arcadeRegularsAt, CABINET_HEIGHT, cabinetTiles, HIGH_SCORES_BOARD, type ArcadeCabinet } from '../minigames/arcade';
 import { highScoresLines } from '../minigames/highScores';
@@ -2649,7 +2650,8 @@ function buildArenaHall(
     },
     collision,
     things: [
-      ...ARENA_STATIONS.map((station) => ({
+      // With nobody but a partner the looking glass is only that (`rescueBoard`).
+      ...ARENA_STATIONS.filter(({ id }) => id !== 'locker' || rescueBoard(game) !== 'away').map((station) => ({
         name: ARENA_STATION_NAMES[station.id],
         note: '',
         tiles: station.tiles,
