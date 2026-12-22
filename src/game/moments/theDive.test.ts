@@ -110,6 +110,7 @@ describe('the dive', () => {
 
   it('opens looking at what the last raid left behind, between the two of them, and is on the raid’s own map all the same', () => {
     const screen = { width: 320, height: 180 };
+    const BAG = 0xff00fefe;
     const picture = (dive: DivePainter, ms: number): Uint32Array => {
       const inks = new Uint32Array(screen.width * screen.height);
       dive.paint(inks, ms, MIDDLE);
@@ -118,13 +119,15 @@ describe('the dive', () => {
     const partner = { foot: { x: FOOT.x + 16, y: FOOT.y }, from: () => figure(0xff00ff00) };
     for (const [across, down] of [[0, -9], [9, 0], [-9, 3], [2, 9]]) {
       const all = { screen, partner, cloud: null };
-      const dive = new DivePainter(kit({ ...all, spark: { x: FOOT.x + across * 16, y: FOOT.y + down * 16 } }));
-      const hot = (ms: number): number[] => [...picture(dive, ms).entries()].filter(([, each]) => each === 0xfff8ffff).map(([at]) => at);
-      const [high] = hot(-300);
-      expect(Math.abs((high % screen.width) - screen.width / 2), `${across},${down}`).toBeLessThan(18);
+      const dive = new DivePainter(kit({ ...all, left: { x: FOOT.x + across * 16, y: FOOT.y + down * 16, bag: figure(BAG) } }));
+      const bagAt = (ms: number): { x: number; y: number } => {
+        const all = [...picture(dive, ms).entries()].filter(([, each]) => each === BAG).map(([at]) => at);
+        const mean = (of: (at: number) => number): number => all.reduce((sum, at) => sum + of(at), 0) / all.length;
+        return { x: mean((at) => at % screen.width), y: mean((at) => Math.floor(at / screen.width)) };
+      };
+      expect(Math.abs(bagAt(-300).x - screen.width / 2), `${across},${down}`).toBeLessThan(18);
       // Low down it is off to its own side of them.
-      const [low] = hot(420);
-      const [x, y] = [low % screen.width, Math.floor(low / screen.width)];
+      const { x, y } = bagAt(420);
       const [far, along] = Math.abs(across) > Math.abs(down) ? [across, x - screen.width / 2] : [down, y - screen.height / 2];
       expect(Math.sign(along), `${across},${down}`).toBe(Math.sign(far));
       expect([...picture(dive, TOUCH_DOWN_MS)]).toEqual([...picture(new DivePainter(kit(all)), TOUCH_DOWN_MS)]);

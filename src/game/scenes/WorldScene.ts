@@ -384,7 +384,7 @@ import { LEGEND_LANDS, WHOLE_LANDINGS, birdDoes } from '../moments/legendLands';
 import { legendLanding } from '../moments/legendView';
 import { outThere, standsUp, type RaidPlace } from '../moments/raidLand';
 import { RaidMoment } from '../moments/raidMoment';
-import { RISE_REACH, goUp, type RiseOptions, type WayUp } from '../moments/riseView';
+import { RISE_REACH, goUp, type WayUp } from '../moments/riseView';
 import { SHIP_KEEPS_OFF, SHIP_LEAVES_MS, SHIP_WAITS_MS, WHOLE_SHIPS, shipComesAt } from '../moments/shipOver';
 import { shipOverRaid } from '../moments/shipView';
 import { cloudBanksLifted } from '../base/harbourCloud';
@@ -888,8 +888,6 @@ const CUT_FINE_MS = 15_000;
 const TIME_UP_FADE_MS = 1_000;
 /** The black is held this long before the lost raid's card comes up out of it. */
 const TIME_UP_BLACK_MS = 400;
-/** Out of doors the clock stands at nothing for this long before they are lifted out (`moments/theRise.ts`). */
-const TIME_UP_RISE_MS = 350;
 /** How long the player takes to get on an exit's ride: inside the flash. */
 const BOARDING_MS = 160;
 /** The player's chevron stands this far above their hair. */
@@ -2799,8 +2797,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const held = new SaveManager().load()?.raidProgress;
-    // The short one opens too low to see back to what they left behind.
-    const wholeDive = (held?.momentsSeen?.dive ?? 0) < WHOLE_DIVES || this.leftLastTime() !== null;
+    const wholeDive = (held?.momentsSeen?.dive ?? 0) < WHOLE_DIVES;
     const dive = this.openTheDive(wholeDive);
     const cloud = dive ? null : this.arrivalCloud();
     // Its shadow on the ground, closing in as it comes down.
@@ -2858,7 +2855,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       player: this.player,
       partner: beside,
       cap: this.capSheet(),
-      spark: this.leftLastTime(),
+      left: this.leftLastTime(),
     });
   }
 
@@ -2919,6 +2916,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       you: { sheet: this.player.texture.key, foot },
       partner: partner && { sheet: partner.texture.key, foot: footOf(partner) },
       cap: this.capSheet(),
+      greyed: Math.round(colourGone(this.raidEnding) * 16),
       others: outThere(this, place, foot, RISE_REACH * TILE_SIZE, [this.player, partner]),
     };
   }
@@ -16229,7 +16227,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     home = null,
     goesUp,
     delayMs = home ? ABOARD_MS : RUN_RESULT_DELAY_MS,
-  }: { readonly home?: RidesHome | null; readonly goesUp?: (leaves: RiseOptions['leaves']) => RaidMoment; readonly delayMs?: number } = {}): void {
+  }: { readonly home?: RidesHome | null; readonly goesUp?: (leaves: () => void) => RaidMoment; readonly delayMs?: number } = {}): void {
     // The clock can expire while a sign is still on screen. Retiring the dialogue
     // here stops its next advance from completing into the old hub hand-off and
     // skipping the result the raid just earned.
@@ -16244,7 +16242,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           return;
         }
         if (goesUp) {
-          this.moment = goesUp((handed) => this.scene.start('extraction', { report, ...handed }));
+          this.moment = goesUp(() => this.scene.start('extraction', { report }));
           return;
         }
         this.scene.start('extraction', { report });
@@ -17081,8 +17079,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // clock is left up, at GET OUT 0:00, to go into the black with the world
     // that ran out of it; the scene's shutdown takes it down.
     //
-    // Out of doors the fade is the last of the rise (`moments/theRise.ts`):
-    // they are lifted out of a valley going black.
+    // Out of doors that is what the fade is: they are lifted out of a valley
+    // going black, in the same time (`moments/theRise.ts`).
     const wayUp = cause === 'timer' && !settledElsewhere ? this.wayUpFromHere() : null;
     if (!wayUp) {
       this.cameras.main.fadeOut(TIME_UP_FADE_MS, 0, 0, 0);
@@ -17155,12 +17153,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }),
       wayUp
         ? {
-            delayMs: TIME_UP_RISE_MS,
+            delayMs: 0,
             goesUp: (leaves) => {
               // The grey of the last seconds is painted by it from here, so they go up out of it in their own colours.
               this.colourDrain?.render(0, [], null);
-              const greyed = Math.round(colourGone(this.raidEnding) * 16);
-              return goUp(this, wayUp, { depth: ARRIVAL_CLOUD_DEPTH, left: lostHaul !== undefined, dark: true, greyed, kept: wipe.securedItems.map(({ itemId }) => itemIconName(itemId)), leaves });
+              return goUp(this, wayUp, { depth: ARRIVAL_CLOUD_DEPTH, left: lostHaul !== undefined, dark: true, kept: wipe.securedItems.map(({ itemId }) => itemIconName(itemId)), leaves });
             },
           }
         : { delayMs: TIME_UP_FADE_MS + TIME_UP_BLACK_MS },

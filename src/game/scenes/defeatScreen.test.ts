@@ -57,7 +57,7 @@ import { Bag } from '../items';
 import { BULBASAUR, CHARMANDER, Pokemon } from '../pokemon';
 import { RunManager } from '../run/RunManager';
 import { buildExtractionReport, type ExtractionReport } from '../run/extractionReport';
-import { ExtractionScene, haulGap, matesOverlap, momentFitSteps, standsInItsRow, takeFitStep } from './ExtractionScene';
+import { ExtractionScene, haulGap, matesOverlap, momentFitSteps, takeFitStep } from './ExtractionScene';
 import { POKEMON_ICON_ORDER, POKEMON_ICON_SHEET } from '../pokemon/generated/pokemonIcons';
 import { decodePng } from '../testing/pngPixels';
 
@@ -312,26 +312,6 @@ describe('the result screen on a defeat', () => {
     expect(root.html).toContain('data-full-report');
     expect(root.html).not.toContain('extraction-verdict');
     expect(root.html).not.toContain('Back to the lab');
-  });
-
-  it('says TRY AGAIN when somebody is fit to go again, sooner after a rise watched to its end', () => {
-    const place = Object.assign(Object.create((globalThis as { HTMLCanvasElement?: { prototype: object } }).HTMLCanvasElement?.prototype ?? null), { width: 320, height: 180 }) as HTMLCanvasElement;
-    const lockedFor = (more: object): number => {
-      const { scene } = createScene();
-      let ms = -1;
-      scene.init({ report: { ...defeatReport(), fitToRaid: true }, ...more });
-      Object.assign(scene, { standInThePlace: () => true });
-      (scene as unknown as { time: { delayedCall: (delay: number, then: () => void) => void } }).time.delayedCall = (delay) => void (ms = Math.max(ms, delay));
-      scene.create();
-      const { html } = overlayRoots[overlayRoots.length - 1];
-      expect(html).toContain('data-continue>Try again</button>');
-      expect(html).not.toContain('Back to the Arena');
-      return ms;
-    };
-    expect(lockedFor({ place, watched: true })).toBeLessThan(500);
-    // Pressed past, a finger may be pressing yet.
-    expect(lockedFor({ place, watched: false })).toBe(900);
-    expect(lockedFor({})).toBe(900);
   });
 
   it('stands who came home beside THE CHEST, and draws what went where with the game\'s own art', () => {
@@ -769,17 +749,6 @@ describe('what a result\'s stage gives up when it is short of room', () => {
 
   it('lets a loss\'s empty rows go, then stands YOU WENT DOWN beside what beat them, before anything is drawn smaller (a newcomer at 375x667, 22 Dec 2026)', () => {
     expect(given(true, true)).toEqual(['is-closed-in', 'is-beside', ...smaller]);
-  });
-
-  it('is too narrow only when somebody or something on it stands over its edge, never for the band drawn behind them', () => {
-    const row = { left: 40, right: 1240 };
-    expect(standsInItsRow(row, [{ left: 330, right: 550 }, { left: 600, right: 970 }])).toBe(true);
-    expect(standsInItsRow(row, [{ left: 39.5, right: 550 }, { left: 600, right: 1240.5 }])).toBe(true);
-    expect(standsInItsRow(row, [{ left: 30, right: 550 }])).toBe(false);
-    expect(standsInItsRow(row, [{ left: 600, right: 1250 }])).toBe(false);
-    const fit = /function fitMomentStage\([\s\S]*?\n\}\n/.exec(readFileSync(new URL('./ExtractionScene.ts', import.meta.url), 'utf8'))?.[0] ?? '';
-    expect(fit).toContain('standsInItsRow');
-    expect(fit).not.toMatch(/\.scrollWidth|\.scrollHeight/);
   });
 
   it('moves neither on a stage that is only too narrow, nor on a win', () => {

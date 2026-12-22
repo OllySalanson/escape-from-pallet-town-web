@@ -1,14 +1,13 @@
 // A raid lost, from the blow that does it (or the clock's last second) to the losing
-// card, answered. `CAUSE=fight|clock`, `RISES=2` a save that has had its whole ones and
-// gets the short one, `FOUND=0` a raid that found nothing to leave behind, `KEPT=things`
+// card, answered. `CAUSE=fight|clock`, `FOUND=0` a raid that found nothing to leave behind, `KEPT=things`
 // a Potion and Poké Balls safe in THE LOCKER rather than a friend on their cap, `HOUR=day|dusk|night` the sky, `PRESS=<ms>:<key>` a press on the way.
 import { SAVE_KEY } from '../../deploy.mjs';
 
-const { CAUSE = 'fight', RISES = '0', FOUND = '1', KEPT = '', HOUR = 'day', PRESS = '', LASTS = '6000' } = process.env;
+const { CAUSE = 'fight', FOUND = '1', KEPT = '', HOUR = 'day', PRESS = '', LASTS = '6000' } = process.env;
 export default async ({ page, GAME, deploy, press, world, battle, until, wait, fight, film }) => {
   await deploy({ raids: 3, missions: 3, level: 8, team: ['pidgey:7'], starter: 'Charmander' });
   for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 250);
-  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); save.raidProgress.momentsSeen = { dive: 3, rise: ${Number(RISES)} }; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
+  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); save.raidProgress.momentsSeen = { dive: 3 }; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   await world(`(() => {
     const { plan, manager, secureSlot } = w.runSession;
     Object.assign(plan, { night: ${JSON.stringify(HOUR)} === 'night', conditions: { ...plan.conditions, hour: ${JSON.stringify(HOUR)} } });

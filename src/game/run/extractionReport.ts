@@ -306,8 +306,6 @@ export interface ExtractionReport {
    * over a team that cannot deploy sent the player to a lab that refused them.
    */
   readonly baseNote: string | null;
-  /** After a lost raid, only when somebody at base is fit to go again: the losing card's way back says TRY AGAIN. */
-  readonly fitToRaid?: true;
   /**
    * A raid home too soon to pay for the healing it owed (`DAY_CARE_LEAST_RAID_MS`)
    * says so, and what the next raid's clock still is. Absent when nothing is owed.
@@ -588,7 +586,6 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     ...badgeLines(input.bossesBeaten ?? []),
     ...(honoursEarned(input.bossesBeaten ?? []).length > 0 ? { honoursWon: honoursEarned(input.bossesBeaten ?? []) } : {}),
     ...(snapshot.secureFilledForYou ? { secureFilledForYou: true } : {}),
-    ...(!escaped && input.fitToRaid === true ? { fitToRaid: true } : {}),
     baseNote: escaped ? null : wipedBaseNote(input.fitToRaid ?? true, input.restocked ?? [], waiting !== undefined),
     ...(escaped && (input.recoveryStillOwedMs ?? 0) > 0
       ? { recoveryStillOwed: recoveryStillOwedLine(input.recoveryStillOwedMs ?? 0, DAY_CARE_LEAST_RAID_MS) }

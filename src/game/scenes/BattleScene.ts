@@ -356,8 +356,7 @@ const BATTLE_FONT = GAME_FONT;
 const STARTING_POKE_BALLS = 5;
 /** Long enough for the wipe flash and shake to read before the result screen. */
 const RUN_RESULT_DELAY_MS = 700;
-/** The blow lands, and they are lifted out of it (`moments/theRise.ts`). */
-const RISE_DELAY_MS = 420;
+/** What they are lifted out of a lost raid over (`moments/theRise.ts`): the whole of the fight. */
 const RISE_DEPTH = 1_000;
 /**
  * One leg of an attacker's lunge. It goes out and back twice, and the blow
@@ -6922,21 +6921,21 @@ export class BattleScene extends Phaser.Scene {
       saved,
       ...elsewhereFacts(settledElsewhere, session.raidId, new SaveManager()),
     });
-    const { wayUp } = this;
-    this.time.delayedCall(wayUp && !settledElsewhere ? RISE_DELAY_MS : RUN_RESULT_DELAY_MS, () => {
-      if (this.scene.manager.keys.extraction) {
-        if (wayUp && !settledElsewhere) {
-          const kept = wipe.securedItems.map(({ itemId }) => itemIconName(itemId));
-          this.goingUp = goUp(this, wayUp, { depth: RISE_DEPTH, left: lostHaul !== undefined, dark: false, kept, leaves: (handed) => this.scene.start('extraction', { report, ...handed }) });
-          const hurried = (): void => this.goingUp?.hurry();
-          this.input.on('pointerdown', hurried);
-          this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
-            if (isSkipKey(event)) {
-              hurried();
-            }
-          });
-          return;
+    if (this.wayUp && !settledElsewhere && this.scene.manager.keys.extraction) {
+      // Under the flash and the shake, in the time those always had to themselves.
+      const kept = wipe.securedItems.map(({ itemId }) => itemIconName(itemId));
+      this.goingUp = goUp(this, this.wayUp, { depth: RISE_DEPTH, left: lostHaul !== undefined, dark: false, kept, leaves: () => this.scene.start('extraction', { report }) });
+      const hurried = (): void => this.goingUp?.hurry();
+      this.input.on('pointerdown', hurried);
+      this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
+        if (isSkipKey(event)) {
+          hurried();
         }
+      });
+      return;
+    }
+    this.time.delayedCall(RUN_RESULT_DELAY_MS, () => {
+      if (this.scene.manager.keys.extraction) {
         this.scene.start('extraction', { report });
         return;
       }

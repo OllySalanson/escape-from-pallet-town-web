@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { JUMP_CLOUD_TEXTURE, cloudSheet } from '../base/cloudSheet';
 import { partnerFrame } from '../base/partner';
 import type { GridPosition } from '../movement/gridMovement';
+import { WORLD_ICONS, iconTextureKey } from '../ui/icons';
 import { ensureTexture } from '../ui/paintedTexture';
 import { getIdleFrame } from '../playerFrames';
 import { LandCanvas } from './landCanvas';
@@ -24,7 +25,7 @@ export interface DiveOptions {
   readonly partner: Phaser.GameObjects.Sprite | null;
   readonly cap: string | null;
   /** The tile what the last raid lost lies on. */
-  readonly spark: GridPosition | null;
+  readonly left: GridPosition | null;
 }
 
 /** The dive (`theDive.ts`) over a raid that has just opened, from its own map as it stands. */
@@ -35,7 +36,7 @@ export class DiveView {
   private readonly painter: DivePainter;
   private readonly foot: Spot;
 
-  public constructor(scene: Phaser.Scene, { place, tile, whole, depth, player, partner, cap, spark }: DiveOptions) {
+  public constructor(scene: Phaser.Scene, { place, tile, whole, depth, player, partner, cap, left }: DiveOptions) {
     this.scene = scene;
     this.whole = whole;
     ensureTexture(scene, JUMP_CLOUD_TEXTURE, cloudSheet);
@@ -44,6 +45,7 @@ export class DiveView {
     const foot = (sprite: Phaser.GameObjects.Sprite): Spot => ({ x: sprite.x + sprite.displayWidth / 2, y: sprite.y + sprite.displayHeight });
     const reach = whole ? REACH.whole : REACH.short;
     this.foot = foot(player);
+    const bag = left && reader.inks(iconTextureKey(WORLD_ICONS.trainerBag));
     this.canvas = new LandCanvas(scene, depth);
     this.painter = new DivePainter({
       screen: { width: scene.scale.width, height: scene.scale.height },
@@ -54,7 +56,7 @@ export class DiveView {
       you: { foot: this.foot, from: (facing) => reader.inks(player.texture.key, getIdleFrame(facing)) },
       partner: partner ? { foot: foot(partner), from: steps(partner.texture.key) } : null,
       cap: cap === null ? null : steps(cap),
-      spark: spark && { x: (spark.x + 0.5) * TILE, y: (spark.y + 1) * TILE },
+      left: left && bag && { x: (left.x + 0.5) * TILE, y: (left.y + 1) * TILE, bag },
       others: standingAbout(scene, reader, place, this.foot, reach * TILE, [player, partner]),
     });
   }

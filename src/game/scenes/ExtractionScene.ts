@@ -53,12 +53,9 @@ export interface ExtractionSceneData {
    * What a raid that got out stands in front of: home, as the ride there ended
    * (`RideHomeScene`), or where nobody rode - reduced motion, a map maker's
    * try - the world's last frame, the place it got out of
-   * (`WorldScene.handOverWithThePlace`). A lost raid's is the valley it was
-   * lifted out of (`moments/theRise.ts`). Absent, the stage stands on wood.
+   * (`WorldScene.handOverWithThePlace`). Absent, the stage stands on black.
    */
   readonly place?: HTMLImageElement | HTMLCanvasElement;
-  /** The rise has been watched to its end, which is a wait of its own. */
-  readonly watched?: boolean;
 }
 
 /** The texture the place a raid got out of is held in, one raid at a time. */
@@ -85,11 +82,6 @@ const PLACE_TEXTURE = 'raid-result-place';
  * listener refuses until the same moment.
  */
 const INPUT_LOCK_MS = 900;
-/**
- * Under a loss watched from the air to its end: nobody is still pressing the last battle line on, and the way
- * back is theirs at once. Somebody who pressed their way past it may be pressing yet, and waits as ever.
- */
-const AFTER_THE_RISE_LOCK_MS = 250;
 
 /** The longest the stage waits for its pictures before it plays anyway. */
 const MOMENT_PICTURE_WAIT_MS = 500;
@@ -173,7 +165,6 @@ export class ExtractionScene extends Phaser.Scene {
   private chimeAtLock = false;
   /** Home, or the place the raid got out of, when a picture of it was handed over. */
   private place: HTMLImageElement | HTMLCanvasElement | null = null;
-  private watched = false;
 
   public constructor() {
     super('extraction');
@@ -201,7 +192,6 @@ export class ExtractionScene extends Phaser.Scene {
   public init(data: ExtractionSceneData): void {
     this.report = data.report;
     this.place = data.place ?? null;
-    this.watched = data.watched === true;
     this.leaving = false;
     this.locked = true;
     this.fullReport = false;
@@ -230,18 +220,18 @@ export class ExtractionScene extends Phaser.Scene {
     }
     this.overlay = new MenuOverlay(this, 'extraction-menu', (event) => this.handleKey(event));
     this.overlay.root.setAttribute('aria-label', 'Raid result');
-    this.showReport(this.watched ? AFTER_THE_RISE_LOCK_MS : INPUT_LOCK_MS);
+    this.showReport(INPUT_LOCK_MS);
   }
 
   /**
-   * Draws the place the raid got out of, or was lifted out of, over the whole canvas, exactly where
+   * Draws the place the raid got out of over the whole canvas, exactly where
    * the world drew it, so the result's screen dims it rather than replacing it
    * with black, and over the whole canvas again whenever it is resized
    * (`coverPicture`). False when no picture was handed over.
    */
   private standInThePlace(): boolean {
     const place = this.place;
-    if (!place || place.width === 0) {
+    if (!place || this.report.outcome !== 'ESCAPED' || place.width === 0) {
       return false;
     }
     if (this.textures.exists(PLACE_TEXTURE)) {
@@ -280,11 +270,6 @@ export class ExtractionScene extends Phaser.Scene {
   /** The moment this screen is showing, or null while it shows an account: the full report, a map maker's try, a raid settled elsewhere. */
   private momentToShow(): ResultMoment | null {
     return this.fullReport || currentTry() || this.report.settledElsewhere ? null : resultMoment(this.report);
-  }
-
-  /** Lost with somebody at base fit to go: the way back is on to the edge they jumped from, and says what for. */
-  private get goAgain(): boolean {
-    return this.report.fitToRaid === true && this.lossToShow() !== null;
   }
 
   /** The card a lost raid opens on (`run/lossMoment.ts`), or null while the screen shows an account, as `momentToShow`. */
@@ -833,13 +818,13 @@ export class ExtractionScene extends Phaser.Scene {
       title: '',
       helpDefault: escapeHtml(this.lossNote()),
       hints: this.resultKeys(true),
-      body: `<main class="px-body extraction-moment-layout"><section class="moment-stage is-loss${this.place ? ' is-in-place' : ''}${loss.timer ? ' is-clock-out' : ''}" data-moment-stage data-loss-stage style="--drops: ${drops}"><div class="moment-deed"><strong class="bold-moment-headline" data-moment-headline>${escapeHtml(
+      body: `<main class="px-body extraction-moment-layout"><section class="moment-stage is-loss${loss.timer ? ' is-clock-out' : ''}" data-moment-stage data-loss-stage style="--drops: ${drops}"><div class="moment-deed"><strong class="bold-moment-headline" data-moment-headline>${escapeHtml(
         loss.headline,
       )}</strong>${beaten}</div><div class="moment-scene" style="--air: ${airOver(loss.team)}">${team.length > 0 ? `<div class="moment-team" style="--mates: ${team.length}" data-moment-team>${team.join('')}${house}</div>` : ''}${this.spillMarkup(loss)}</div><div class="moment-way">${
         card ? this.nextCardMarkup(card) : ''
       }<div class="moment-actions">${footer ? `<strong class="moment-warning">${escapeHtml(footer)}</strong>` : ''}<div class="moment-buttons"><button class="px-window px-button" data-full-report>${keycapMarkup(
         'Full report [L]',
-      )}</button><button class="px-window px-button is-primary" data-continue>${this.goAgain ? 'Try again' : 'Back to the Arena'}</button></div></div></div></section></main>`,
+      )}</button><button class="px-window px-button is-primary" data-continue>Back to the Arena</button></div></div></div></section></main>`,
     });
   }
 
@@ -1288,7 +1273,7 @@ export class ExtractionScene extends Phaser.Scene {
    * found TAB only by trying keys (usability tests, 12 and 15 Dec 2026).
    */
   private resultKeys(reportToOpen: boolean): string {
-    const on = currentTry() ? 'back to the maker' : this.goAgain ? 'try again' : 'back to the Arena';
+    const on = currentTry() ? 'back to the maker' : 'back to the Arena';
     return reportToOpen ? `ENTER ${on} · L full report` : `ARROWS read · TAB next card · ENTER ${on}`;
   }
 
@@ -1567,7 +1552,7 @@ function fitMomentStage(stage: HTMLElement): void {
   const loss = stage.hasAttribute('data-loss-stage');
   const wideEnough = (): boolean => {
     const scene = stage.querySelector<HTMLElement>('.moment-scene');
-    return !loss || !scene || standsInItsRow(scene.getBoundingClientRect(), [...scene.children, ...scene.querySelectorAll('.moment-mate')].map((part) => part.getBoundingClientRect()));
+    return !loss || !scene || scene.scrollWidth <= scene.clientWidth + 1;
   };
   stage.classList.remove(...LOSS_FIT_STEPS, ...MOMENT_FIT_STEPS, LOSS_STACKED);
   const steps = momentFitSteps(loss);
@@ -1596,16 +1581,6 @@ function fitMomentStage(stage: HTMLElement): void {
       closeUpTheTeam(stage);
     }
   }
-}
-
-/**
- * Whether everything in a row stands inside it, to the pixel. Asked of the parts,
- * as the height is: the row's `scrollWidth` counts the dark band drawn behind it
- * too, which runs far past both edges, so a loss standing in the place it was lost
- * in never fitted and was drawn as small as it goes in the widest window.
- */
-export function standsInItsRow(row: Readonly<Record<'left' | 'right', number>>, parts: readonly Readonly<Record<'left' | 'right', number>>[]): boolean {
-  return parts.every((part) => part.left >= row.left - 1 && part.right <= row.right + 1);
 }
 
 /** A lost raid's scene with the team on a row of its own over the places (`.moment-stage.is-stacked`). */

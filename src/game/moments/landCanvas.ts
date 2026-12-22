@@ -1,5 +1,4 @@
 import type Phaser from 'phaser';
-import { copyCanvas } from '../display/copyCanvas';
 
 const TEXTURE = 'land-canvas';
 /** A machine that takes this long over a frame is asked for every other one, as the ride home asks it (`RideHomeScene`). */
@@ -60,14 +59,6 @@ export class LandCanvas {
     this.texture.context.putImageData(this.pixels, 0, 0);
     this.texture.refresh();
     this.paintMs += (performance.now() - from - this.paintMs) * (this.paintMs === 0 ? 1 : 0.2);
-  }
-
-  /** Paints the last frame of it, however busy the machine is, and hands on a copy. */
-  public last(paint: (inks: Uint32Array) => void): HTMLCanvasElement {
-    paint(this.inks);
-    this.texture.context.putImageData(this.pixels, 0, 0);
-    this.texture.refresh();
-    return copyCanvas(this.texture.canvas);
   }
 
   public destroy(): void {

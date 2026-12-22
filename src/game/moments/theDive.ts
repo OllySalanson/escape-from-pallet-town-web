@@ -3,7 +3,7 @@ import { ink, unit } from '../homeward/homewardInks';
 import { chance } from '../homeward/homewardTown';
 import type { Direction } from '../movement/gridMovement';
 import { ARRIVAL_MS, TOUCH_DOWN_MS, arrivalPose, ringShows } from '../world/raidArrival';
-import { paintSpark, sparkAt } from './goldSpark';
+import { heldIn, paintBag } from './bagLeftBehind';
 import type { Inked } from './inks';
 import { LandPainter, cameraFor, eased, mapView, viewBetween, wayTo, type LandCamera, type LandFigure, type LandView, type Screen, type Spot } from './landPaint';
 import type { StandingLand } from './landStanding';
@@ -105,8 +105,8 @@ export interface DiveKit {
   readonly cap: Faller['from'] | null;
   /** Everybody and everything else that is out on the map. */
   readonly others: readonly LandFigure[];
-  /** Where what the last raid lost lies (`goldSpark.ts`): the cloud opens looking that way. */
-  readonly spark?: Spot | null;
+  /** The bag the last raid lost, and where it lies (`bagLeftBehind.ts`): the cloud opens looking that way. */
+  readonly left?: (Spot & { readonly bag: Inked }) | null;
 }
 
 export class DivePainter {
@@ -137,12 +137,12 @@ export class DivePainter {
     this.theirs(camera, ms, t);
     this.wind(ms, t);
     const lands = this.lands(elapsedMs, middle);
-    const side = kit.spark && kit.spark.x > you.foot.x ? -1 : 1;
+    const side = kit.left && kit.left.x > you.foot.x ? -1 : 1;
     if (partner) {
       const at = painter.seen(camera, partner.foot) ?? lands;
       this.falls(partner, t, { x: at.x, y: at.y - arrivalPose(TOUCH_DOWN_MS, false, PARTNER_FALLS_FROM).partnerHeight }, side * PARTNER_ASIDE, ms + 140, null);
     }
-    this.falls(you, t, lands, kit.spark ? side * YOU_ASIDE : 0, ms, kit.cap);
+    this.falls(you, t, lands, kit.left ? side * YOU_ASIDE : 0, ms, kit.cap);
     const open = whole ? ms : ms - (DIVE_MS - SHORT_MS);
     const torn = eased(open, 60, whole ? TEARS_MS.whole : TEARS_MS.short);
     if (torn < 1) {
@@ -151,18 +151,19 @@ export class DivePainter {
   }
 
   private camera(t: number, middle: Spot): LandCamera {
-    const { screen, spark, you } = this.kit;
-    return diveCamera(t, middle, screen, spark ? wayTo(you.foot, spark) : null);
+    const { screen, left, you } = this.kit;
+    return diveCamera(t, middle, screen, left ? wayTo(you.foot, left) : null);
   }
 
   /** What they left behind last time, shining: at the edge of the screen that is its way once they are too low to see it, and gone as they are down. */
   private theirs(camera: LandCamera, ms: number, t: number): void {
-    const { spark, screen, you } = this.kit;
-    if (spark) {
-      const way = wayTo(you.foot, spark) - camera.yaw;
+    const { left, screen, you } = this.kit;
+    // Down, it is the raid's own map that has it.
+    if (left && t < 1) {
+      const way = wayTo(you.foot, left) - camera.yaw;
       // Behind the view there is only the way to it.
-      const at = this.painter.seen(camera, spark) ?? { x: screen.width / 2 + Math.sin(way) * 1e5, y: screen.height / 2 - Math.cos(way) * 1e5, scale: 0 };
-      paintSpark(this.painter, sparkAt({ x: at.x, y: at.y - 6 * at.scale }, screen), ms, 1 - between(t, 0.93, 1));
+      const at = this.painter.seen(camera, left) ?? { x: screen.width / 2 + Math.sin(way) * 1e5, y: screen.height / 2 - Math.cos(way) * 1e5 };
+      paintBag(this.painter, left.bag, heldIn(at, screen), ms, 1 - between(t, 0.93, 1));
     }
   }
 

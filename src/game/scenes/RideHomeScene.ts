@@ -7,7 +7,6 @@ import { BASE_TILESET, type BasePropName } from '../base/baseTileset';
 import { cloudBanksLifted } from '../base/harbourCloud';
 import { onSkipPress } from '../cutscene/skipPresses';
 import type { SceneDescription } from '../dev/testDescribe';
-import { copyCanvas } from '../display/copyCanvas';
 import { coverPicture } from '../display/coverPicture';
 import { HomewardPainter, type HomewardLook, type HomewardRiders } from '../homeward/homewardPaint';
 import { framePicture, propPicture } from '../homeward/homewardPictures';
@@ -229,7 +228,16 @@ export class RideHomeScene extends Phaser.Scene {
     this.ms = this.lengthMs;
     this.draw();
     const { report, place } = this.arrived;
-    const home = this.painter && this.canvas ? copyCanvas(this.canvas.canvas) : place;
+    const home = this.painter && this.canvas ? copyOf(this.canvas.canvas) : place;
     this.scene.start('extraction', home ? { report, place: home } : { report });
   }
+}
+
+/** The canvas is painted again next time, and the result keeps this one. */
+function copyOf(canvas: HTMLCanvasElement): HTMLCanvasElement {
+  const copy = document.createElement('canvas');
+  copy.width = canvas.width;
+  copy.height = canvas.height;
+  copy.getContext('2d')?.drawImage(canvas, 0, 0);
+  return copy;
 }
