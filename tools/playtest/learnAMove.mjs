@@ -1,6 +1,6 @@
 // A fifth move, and which of the four to forget for it (`ui/MoveChooserOverlay.ts`):
-// the first one a new player meets, a PIKACHU at Lv 11 with QUICK ATTACK, won
-// in a real fight on a raid. Photographs it and plays it by keys on a laptop,
+// the first there can be, a PIKACHU at Lv 11 with QUICK ATTACK, won in a real
+// fight on a raid. Photographs it and plays it by keys on a laptop,
 // or by finger on a phone:
 //
 //   - whatever is pressed on through a fight's lines forgets nothing;
@@ -82,9 +82,10 @@ try {
     click,
     until,
     wait: sleep,
-    starter: 'Pikachu',
-    level: '10',
-    team: machine ? ['seel:24'] : [],
+    starter: 'Charmander',
+    level: '12',
+    team: machine ? ['seel:24'] : ['pikachu:10'],
+    ...(machine ? {} : { lead: 'pikachu' }),
     stash: ['potion:2', ...(machine ? [`${DISC}:1`] : [])],
     pack: ['potion:2', ...(machine ? [`${DISC}:1`] : [])],
   });
