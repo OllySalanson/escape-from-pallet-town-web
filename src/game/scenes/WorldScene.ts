@@ -380,15 +380,17 @@ import { ridingHome } from '../homeward/ridingHome';
 import { CAMERA_RESTS_MS } from '../moments/cameraMoments';
 import { DiveView } from '../moments/diveView';
 import { HUNTER_EYES, LOOKS_AS_FAR_AS, WHOLE_LOOKS } from '../moments/hunterEyes';
-import { hunterLook } from '../moments/hunterLook';
+import { footOf, hunterLook } from '../moments/hunterLook';
 import { LEGEND_LANDS, WHOLE_LANDINGS, birdDoes } from '../moments/legendLands';
 import { legendLanding } from '../moments/legendView';
-import { standsUp, type RaidPlace } from '../moments/raidLand';
+import { outThere, standsUp, type RaidPlace } from '../moments/raidLand';
 import { RaidMoment } from '../moments/raidMoment';
+import { RISE_REACH, goUp, type WayUp } from '../moments/riseView';
 import { SHIP_KEEPS_OFF, SHIP_LEAVES_MS, SHIP_WAITS_MS, WHOLE_SHIPS, shipComesAt } from '../moments/shipOver';
 import { shipOverRaid } from '../moments/shipView';
 import { cloudBanksLifted } from '../base/harbourCloud';
 import { PARTNER_FALLS_FROM, THE_DIVE, WHOLE_DIVES, divePress } from '../moments/theDive';
+import { KEEPS_ITS_COLOUR, THE_RISE, riseTimes } from '../moments/theRise';
 import type { RidesHome } from './RideHomeScene';
 import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
 import { ChoicePrompt, lastPromptAnswer } from '../ui/ChoicePrompt';
@@ -601,6 +603,8 @@ import {
 } from '../world/guards';
 import { handOverLine, heldTrainerId } from '../world/heldThings';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
+import type { PlanetFishing } from '../world/planetFishing';
+import { PLANET_FISHING_TEXTURE, PlanetFishingView } from '../world/planetFishingView';
 import { HOLE_AFTER, HOLE_SAYS, holeTiles, type PlanetHole } from '../world/planetHole';
 import { PLANET_HOLE_TEXTURE, PlanetHoleView } from '../world/planetHoleView';
 import { starSeat } from '../world/planetLaunch';
@@ -1254,7 +1258,7 @@ const GETAWAY_SEEN_MS = 1_200;
 const LOST_LOOK_MS = 420;
 const WAY_OUT_LIGHT_TEXTURE = 'way-out-light';
 /** How far round the player the ground keeps its colour in the last seconds. */
-const KEPT_ROUND_THE_PLAYER_PX = 56;
+const KEPT_ROUND_THE_PLAYER_PX = KEEPS_ITS_COLOUR;
 
 /**
  * The ladder's first mission's keeper, by its thing, as she rings in after the
@@ -1996,6 +2000,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private planetCat: PlanetCat | null = null;
   private planetLaunch: PlanetLaunchView | undefined;
   private planetHole: PlanetHoleView | undefined;
+  private planetFishing: PlanetFishingView | undefined;
   private standoffWatch: { readonly shading: readonly Phaser.GameObjects.GameObject[]; readonly caption: number } | undefined;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
@@ -2115,6 +2120,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetPassAskedAt = undefined;
     this.planetLaunch = undefined;
     this.planetHole = undefined;
+    this.planetFishing = undefined;
     this.planetCat = null;
     this.standoffWatch = undefined;
     this.reactions = null;
@@ -2855,13 +2861,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * none to be had, and the landing opens under its cloud as it did before.
    */
   private openTheDive(whole: boolean): DiveView | null {
-    const { currentMap: map, partner, runSession: session } = this;
-    if (!THE_DIVE || !session || !standsUp(map) || (this.currentArea()?.kind ?? 'outdoors') !== 'outdoors') {
+    const { currentMap: map, partner } = this;
+    if (!THE_DIVE || !this.runSession || !standsUp(map) || (this.currentArea()?.kind ?? 'outdoors') !== 'outdoors') {
       return null;
     }
     const beside = partner?.place.out ? partner.figure : null;
-    const { cap } = ridingHome({ party: [], secured: session.secureSlot.pokemon ?? [], caught: [], ...(session.partner ? { partner: session.partner } : {}) });
-    const capSheet = cap && [followerTextureKey(cap.species, cap.shiny), followerTextureKey(cap.species)].find((key) => this.textures.exists(key));
     return new DiveView(this, {
       place: this.placeToStandUp(),
       tile: this.currentTile,
@@ -2869,8 +2873,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       depth: ARRIVAL_CLOUD_DEPTH,
       player: this.player,
       partner: beside,
-      cap: capSheet ?? null,
+      cap: this.capSheet(),
+      left: this.leftLastTime(),
     });
+  }
+
+  /** Where on this map what the last raid lost lies (`run/lostHaul.ts`), or null with nothing of theirs down there. */
+  private leftLastTime(): GridPosition | null {
+    return this.runSession?.lostHaul ? (this.runSession.trainerBags?.[LOST_HAUL_BAG_ID]?.position ?? null) : null;
   }
 
   /** This raid's map as the camera's big moments stand it up (`moments/raidLand.ts`): in its own light, under what is left of the cloud. */
@@ -2904,6 +2914,42 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // Nor TEAM PLANET's own ship over the two of them going up into orbit.
       !this.planetHasTheStage()
     );
+  }
+
+  /**
+   * The place this raid is in as it could be left from the air if it were lost
+   * here (`moments/theRise.ts`), or null where nothing stands up: read as a
+   * fight begins, which tears this scene down, and as the clock runs out.
+   */
+  private wayUpFromHere(): WayUp | null {
+    if (!THE_RISE || !this.runSession || currentTry() || prefersReducedMotion() || !standsUp(this.currentMap) || this.ridePlace() !== 'outdoors') {
+      return null;
+    }
+    const place = this.placeToStandUp();
+    const partner = this.partner?.place.out ? this.partner.figure : null;
+    const { width, height } = this.scale;
+    const { scrollX, scrollY } = this.cameras.main;
+    const foot = footOf(this.player);
+    return {
+      place,
+      tile: { ...this.currentTile },
+      middle: { x: Math.round(scrollX) + width / 2, y: Math.round(scrollY) + height / 2 },
+      you: { sheet: this.player.texture.key, foot },
+      partner: partner && { sheet: partner.texture.key, foot: footOf(partner) },
+      cap: this.capSheet(),
+      greyed: Math.round(colourGone(this.raidEnding) * 16),
+      others: outThere(this, place, foot, RISE_REACH * TILE_SIZE, [this.player, partner]),
+    };
+  }
+
+  /** The sheet of whoever THE LOCKER keeps safe on the player's cap, or null for nobody. */
+  private capSheet(): string | null {
+    const session = this.runSession;
+    if (!session) {
+      return null;
+    }
+    const { cap } = ridingHome({ party: [], secured: session.secureSlot.pokemon ?? [], caught: [], ...(session.partner ? { partner: session.partner } : {}) });
+    return (cap && [followerTextureKey(cap.species, cap.shiny), followerTextureKey(cap.species)].find((key) => this.textures.exists(key))) ?? null;
   }
 
   private raidMs(): number {
@@ -4655,13 +4701,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Whether TEAM PLANET are running by, in sight or still talking (`world/planetSightingView.ts`): the street hushes for them. */
   private planetHasTheStage(): boolean {
     const view = this.cameras?.main?.worldView;
-    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetHole?.playing === true || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
+    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetHole?.playing === true || this.planetFishing?.playing === true || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
   }
 
   /** TEAM PLANET as they are drawn now, over what they took or running by with it: they are in no other list of who is about. */
   private planetFigures(): readonly (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] {
     const cat = this.planetCat && !this.planetCat.gone ? [this.planetCat.sprite] : [];
-    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...cat];
+    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...cat];
   }
 
   /**
@@ -5201,6 +5247,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.createStandoff();
     this.createPlanetHole();
+    this.createPlanetFishing();
     this.createGuardReaches();
 
     this.createHunterSprite();
@@ -5492,6 +5539,49 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetHole.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
   }
 
+  /** Where TEAM PLANET are fishing on this map, if this raid has them at it (`world/planetFishing.ts`). */
+  private fishingHere(): PlanetFishing | undefined {
+    const fishing = this.runSession?.plan?.planetFishing;
+    return fishing?.mapId === this.currentMap.id ? fishing : undefined;
+  }
+
+  /** The three of them at the water's edge, or the boots they were towed out of. */
+  private createPlanetFishing(): void {
+    const session = this.runSession;
+    const fishing = this.fishingHere();
+    if (!session || !fishing || !this.textures?.exists(PLANET_FISHING_TEXTURE)) {
+      return;
+    }
+    const after = session.planetSeen === true;
+    const cat = !after && this.textures.exists(followerTextureKey('meowth')) ? new PlanetCat(this, fishing.cat, fishing.out) : undefined;
+    this.planetCat = cat ?? null;
+    this.planetFishing = new PlanetFishingView(this, {
+      fishing,
+      who: [VENUS, PLUTO],
+      after,
+      cat,
+      raiseMark: (tile) => this.raiseMarkOver(tile),
+      still: this.reducedMotion,
+    });
+  }
+
+  /** They fish until somebody comes near enough to be seen, or has the box they thought was theirs. */
+  private tendPlanetFishing(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
+    const fishing = this.fishingHere();
+    if (!this.planetFishing || !fishing) {
+      return;
+    }
+    if (this.planetFishing.waiting && quiet) {
+      const thing = this.standoffThing();
+      const taken = thing !== undefined && this.collectedLootIds.has(thing.id);
+      if (taken || [fishing.cat, fishing.her].some((stand) => seesThePlayer(stand, this.currentTile, viewTiles(view, TILE_SIZE)))) {
+        session.planetSeen = true;
+        this.planetFishing.bite();
+      }
+    }
+    this.planetFishing.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+  }
+
   /** The ground feels them go: a shake, and the thing they stood over hops. */
   private jumpAsTheyGo(thing: WorldLoot | undefined): void {
     if (this.reducedMotion) {
@@ -5517,6 +5607,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.planetLaunch.destroy();
         this.planetLaunch = undefined;
       }
+      return;
+    }
+    if (this.planetHole || this.planetFishing) {
+      // MEOWTH is with them, and theirs to move.
       return;
     }
     const cat = this.planetCat;
@@ -5602,6 +5696,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tendPlanetPass(deltaMs, session, view, quiet);
     this.tendStandoff(deltaMs, session, view, quiet);
     this.tendPlanetHole(deltaMs, session, view, quiet);
+    this.tendPlanetFishing(deltaMs, session, view, quiet);
     if (!planet) {
       return;
     }
@@ -13800,7 +13895,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     writeRaidResume(new SaveManager(), 'battle', data);
     this.isWarping = true;
     this.player.stop();
-    const fight = () => this.scene.start('battle', data);
+    // Never written down with the fight: one taken up after a reload is lost without it.
+    const wayUp = this.wayUpFromHere();
+    const fight = () => this.scene.start('battle', { ...data, ...(wayUp ? { wayUp } : {}) });
     // A player who asks for less motion is spared the flashes and the rings.
     if (prefersReducedMotion()) {
       this.cameras.main.fadeOut(180, 0, 0, 0);
@@ -13971,6 +14068,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetLaunch = undefined;
     this.planetHole?.destroy();
     this.planetHole = undefined;
+    this.planetFishing?.destroy();
+    this.planetFishing = undefined;
     this.planetCat?.destroy();
     this.planetCat = null;
     this.standoffWatch = undefined;
@@ -16439,7 +16538,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * clock ran out on has its fade to black to finish. One that got out goes by
    * way of `home`, the ride there, which it leaves on sooner.
    */
-  private showRunResult(report: ExtractionReport, { home = null, delayMs = home ? ABOARD_MS : RUN_RESULT_DELAY_MS }: { readonly home?: RidesHome | null; readonly delayMs?: number } = {}): void {
+  private showRunResult(report: ExtractionReport, {
+    home = null,
+    goesUp,
+    delayMs = home ? ABOARD_MS : RUN_RESULT_DELAY_MS,
+  }: { readonly home?: RidesHome | null; readonly goesUp?: (leaves: () => void) => RaidMoment; readonly delayMs?: number } = {}): void {
     // The clock can expire while a sign is still on screen. Retiring the dialogue
     // here stops its next advance from completing into the old hub hand-off and
     // skipping the result the raid just earned.
@@ -16451,6 +16554,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         // A raid that got out takes the place with it (`handOverWithThePlace`).
         if (report.outcome === 'ESCAPED') {
           this.handOverWithThePlace(report, home);
+          return;
+        }
+        if (goesUp) {
+          this.moment = goesUp(() => this.scene.start('extraction', { report }));
           return;
         }
         this.scene.start('extraction', { report });
@@ -17273,6 +17380,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
 
+    const settledElsewhere = !new SaveManager().ownsRaid(this.runSession.raidId);
     const carriedOut = this.bag.toJSON();
     const result = this.runSession.manager.resolveWipe(undefined, carriedOut);
     const snapshot = this.runSession.manager.snapshot();
@@ -17282,7 +17390,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // a hit, and nothing hit the player - they simply did not make it. The
     // clock is left up, at GET OUT 0:00, to go into the black with the world
     // that ran out of it; the scene's shutdown takes it down.
-    this.cameras.main.fadeOut(TIME_UP_FADE_MS, 0, 0, 0);
+    //
+    // Out of doors that is what the fade is: they are lifted out of a valley
+    // going black, in the same time (`moments/theRise.ts`).
+    const wayUp = cause === 'timer' && !settledElsewhere ? this.wayUpFromHere() : null;
+    if (!wayUp) {
+      this.cameras.main.fadeOut(TIME_UP_FADE_MS, 0, 0, 0);
+    }
     if (cause === 'timer') {
       audioManager.play('clockExpired');
     }
@@ -17290,7 +17404,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // supply still in it comes home, and only what is still in it was lost with
     // the raid. Anything missing from it was spent, and is reported as spent.
     const wipe = buildWipeSettlement(snapshot.secureSlot.items ?? [], carriedOut);
-    const settledElsewhere = !new SaveManager().ownsRaid(this.runSession.raidId);
     this.recordRaid('wiped');
     const session = this.runSession;
     // Caught this raid and not secured: what was secured comes home anyway.
@@ -17349,7 +17462,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         restocked,
         saved,
       }),
-      { delayMs: TIME_UP_FADE_MS + TIME_UP_BLACK_MS },
+      wayUp
+        ? {
+            delayMs: 0,
+            goesUp: (leaves) => {
+              // The grey of the last seconds is painted by it from here, so they go up out of it in their own colours.
+              this.colourDrain?.render(0, [], null);
+              this.raidHud?.goesDark(ARRIVAL_CLOUD_DEPTH, riseTimes(true).darkens);
+              return goUp(this, wayUp, { depth: ARRIVAL_CLOUD_DEPTH, left: lostHaul !== undefined, outOfTime: true, kept: wipe.securedItems.map(({ itemId }) => itemIconName(itemId)), leaves });
+            },
+          }
+        : { delayMs: TIME_UP_FADE_MS + TIME_UP_BLACK_MS },
     );
   }
 

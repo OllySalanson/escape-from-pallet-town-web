@@ -94,14 +94,20 @@ export function tileInks(reader: PixelReader, sources: WorldMapDefinition['tiles
   };
 }
 
+/** Somebody or something out on the map: the bottom of their picture, and which picture that is. */
+export interface OutThere extends Spot {
+  readonly key: string;
+  readonly frame: string | number;
+  readonly turned: boolean;
+}
+
 /**
  * Everybody and everything on the map near here with a picture of its own - the
  * townsfolk, the crates, the signs - as they stand now, but for whoever `besides`
- * names and whoever the portal's cloud still has. The raid draws them over its
- * night, so they are never in its shade.
+ * names and whoever the portal's cloud still has. No picture is read yet, so a
+ * fight can be handed the place it is in and cost its opening nothing.
  */
-export function standingAbout(scene: Phaser.Scene, reader: PixelReader, { clouded }: RaidPlace, near: Spot, reach: number, besides: readonly unknown[]): LandFigure[] {
-  const pictures = new Map<string, Inked | null>();
+export function outThere(scene: Phaser.Scene, { clouded }: RaidPlace, near: Spot, reach: number, besides: readonly unknown[]): OutThere[] {
   return (scene.children.list as unknown as readonly Phaser.GameObjects.Image[]).flatMap((each) => {
     if ((each.type !== 'Image' && each.type !== 'Sprite') || besides.includes(each) || !each.visible || each.alpha < 0.6 || each.scrollFactorX !== 1) {
       return [];
@@ -114,16 +120,27 @@ export function standingAbout(scene: Phaser.Scene, reader: PixelReader, { cloude
     if (Math.abs(x - near.x) > reach || Math.abs(y - near.y) > reach || clouded?.({ x: Math.floor(x / TILE), y: Math.floor((y - 1) / TILE) })) {
       return [];
     }
-    const name = `${each.texture.key} ${each.frame.name} ${each.flipX}`;
+    return [{ x, y, key: each.texture.key, frame: each.frame.name, turned: each.flipX }];
+  });
+}
+
+/** Them in their pictures. The raid draws them over its night, so they are never in its shade. */
+export function drawnOut(reader: PixelReader, out: readonly OutThere[]): LandFigure[] {
+  const pictures = new Map<string, Inked | null>();
+  return out.flatMap(({ x, y, key, frame, turned }) => {
+    const name = `${key} ${frame} ${turned}`;
     let picture = pictures.get(name);
     if (picture === undefined) {
-      const pixels = reader.cell(each.texture.key, each.frame.name);
-      picture = pixels && inked(each.flipX ? turnedOver(pixels) : pixels);
+      const pixels = reader.cell(key, frame);
+      picture = pixels && inked(turned ? turnedOver(pixels) : pixels);
       pictures.set(name, picture);
     }
     return picture ? { x, y, picture } : [];
   });
 }
+
+export const standingAbout = (scene: Phaser.Scene, reader: PixelReader, place: RaidPlace, near: Spot, reach: number, besides: readonly unknown[]): LandFigure[] =>
+  drawnOut(reader, outThere(scene, place, near, reach, besides));
 
 function turnedOver({ width, height, data }: Pixels): Pixels {
   const turned = new Uint8ClampedArray(data.length);
