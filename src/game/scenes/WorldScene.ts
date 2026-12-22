@@ -369,6 +369,7 @@ import { DANGER_HEART, Heart } from '../feel/heartbeat';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { DOORS_OPEN } from '../feel/doorOpens';
 import { LANDING_DROP, landingDrop, partnerDustAt } from '../feel/landingDrop';
+import type { PartnerJoyShown } from '../feel/partnerJoy';
 import { RainOverlay } from '../ui/rainOverlay';
 import { hunterWarningStrength } from '../world/hunterWarning';
 import { BATTLE_WIPE_MS, WIPE_INK, battleWipeFor, wipeFarthest, wipeFlashAlpha, wipeRing, wipeSquare, type BattleWipe } from '../world/battleWipe';
@@ -2002,6 +2003,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private planetHole: PlanetHoleView | undefined;
   private planetFishing: PlanetFishingView | undefined;
   private planetGranny: PlanetGrannyView | undefined;
+  /** The partner's smile at beating TEAM PLANET, kept until they are off the screen: it came up over VENUS's face as she came round. */
+  private gladOnceTheyAreGone: PartnerJoyShown | undefined;
   private standoffWatch: { readonly shading: readonly Phaser.GameObjects.GameObject[]; readonly caption: number } | undefined;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
@@ -2123,6 +2126,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetHole = undefined;
     this.planetFishing = undefined;
     this.planetGranny = undefined;
+    this.gladOnceTheyAreGone = undefined;
     this.planetCat = null;
     this.standoffWatch = undefined;
     this.reactions = null;
@@ -2458,7 +2462,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.listenForTaps();
     // After the dialogue box, which the partner asks whether a line is being read.
     this.createPartner(!data.returnLocation && data.droppedIn !== true);
-    if (data.joy) {
+    if (data.joy && this.planetLaunch) {
+      this.gladOnceTheyAreGone = data.joy;
+    } else if (data.joy) {
       this.partner?.gladOf(data.joy);
     }
     this.bindControls();
@@ -5590,6 +5596,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     if (this.planetLaunch) {
       this.planetLaunch.update(deltaMs, view, clear);
+      if (this.gladOnceTheyAreGone && !this.planetLaunch.playing) {
+        this.partner?.gladOf(this.gladOnceTheyAreGone);
+        this.gladOnceTheyAreGone = undefined;
+      }
       if (this.planetLaunch.gone) {
         this.planetLaunch.destroy();
         this.planetLaunch = undefined;

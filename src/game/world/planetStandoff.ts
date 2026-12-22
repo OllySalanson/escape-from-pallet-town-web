@@ -106,6 +106,8 @@ export interface StandoffGround {
 
 /** How far out of the way walking round anything of theirs may take anybody, in tiles from it. */
 const ROUND_THEM = 7;
+/** What a seat nobody can get past unseen is worth less than one they can, in tiles of the walk seen from it. */
+const NO_WAY_BY = 4;
 
 /**
  * Whether whatever is stood on `held` can be walked round: from any tile beside it
@@ -135,7 +137,8 @@ export function canBeWalkedRound(held: readonly GridPosition[], ground: Pick<Sta
  * Where the pair stand: on the walk the compass leads by, `STEPS_SHORT` of the
  * thing it ends at, looking back down it, side by side across it, where they can
  * be walked round. Whoever follows the compass is seen by them, and of the
- * places they could stand it is the one they see the most of that walk from.
+ * places they could stand it is the one they see the most of that walk from, and
+ * can be walked round without being seen by them if there is one.
  * `inARow` is a row across the screen whichever way they look: he is behind her
  * when that is along it.
  */
@@ -155,8 +158,10 @@ export function standoffSeat(walk: readonly GridPosition[], ground: StandoffGrou
       const looks = [seat.lead, seat.alongside].flatMap((from) => Array.from({ length: STANDOFF_SIGHT }, (_each, at) => step(from, facing, at + 1)));
       const seen = walk.filter((tile) => looks.some((look) => same(look, tile))).length;
       // Half a figure in the grass is not who anybody greets: worth two steps of the walk to be out of it.
-      const score = seen - (ground.inGrass(lead) || ground.inGrass(seat.alongside) ? 2 : 0) - order * 0.5;
-      const fits = [lead, seat.alongside].every((tile) => ground.open(tile) && !same(tile, thing)) && canBeWalkedRound([lead, seat.alongside], ground);
+      const pair = [lead, seat.alongside];
+      const fits = pair.every((tile) => ground.open(tile) && !same(tile, thing)) && canBeWalkedRound(pair, ground);
+      const unseen = fits && canBeWalkedRound([...pair, ...looks.filter((tile) => !pair.some((stand) => same(stand, tile)) && ground.walked(tile))], ground);
+      const score = seen - (pair.some(ground.inGrass) ? 2 : 0) - order * 0.5 - (unseen ? 0 : NO_WAY_BY);
       if (fits && score > bestScore) {
         best = seat;
         bestScore = score;

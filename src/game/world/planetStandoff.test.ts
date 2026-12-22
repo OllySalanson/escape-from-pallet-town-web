@@ -3,6 +3,7 @@ import type { GridPosition } from '../movement/gridMovement';
 import { decodeRaidSnapshot, encodeRaidSnapshot } from '../run/raidSnapshot';
 import { playerLinks } from './sailing';
 import { catSeat } from './planetCat';
+import { stepDistances } from './mapStructure';
 import { compassCosts, compassWalkOver } from './compassRoute';
 import { trainerApproachCutscene } from './cutscenes';
 import { ladderErrand, missionRaid, straightLandings } from './missionWalk';
@@ -162,6 +163,11 @@ describe("TEAM PLANET stood between the player and what they took (Olly, 22 Dec 
           ...map.entities.map((entity) => key(entity.position)),
           ...plan.trainers.filter((trainer) => trainer !== them && trainer.mapId === map.id).map((trainer) => key(trainer.position)),
         ]);
+        // And nobody has to be seen by them: there is a way by, and hardly a longer one.
+        const others = plan.trainers.filter((trainer) => trainer !== them && trainer.mapId === map.id).flatMap(trainerStandsOn);
+        const shut = [...map.entities.map((entity) => entity.position), ...others, ...trainerStandsOn(them)].map(key);
+        const [straight, unseen] = [shut, [...shut, ...looks]].map((off) => stepDistances(map.collision, raid.landing.position, new Set(off))[thing.y][thing.x]);
+        if (unseen < 0 || unseen - straight > 12) faults.push(`${where}: ${unseen} steps unseen, ${straight} seen`);
         for (const tile of trainerStandsOn(them)) {
           if (taken.has(key(tile))) faults.push(`${where}: stood on something at ${key(tile)}`);
           if (map.collision[tile.y][tile.x]) faults.push(`${where}: stood in a wall at ${key(tile)}`);

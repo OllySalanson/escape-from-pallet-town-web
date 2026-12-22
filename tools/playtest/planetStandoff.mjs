@@ -3,19 +3,21 @@
 // the pair of them leaving orbit (`planetLaunch.ts`).
 //
 //   TZ=Asia/Tokyo node tools/playtest/planetStandoff.mjs <pixels build url> <out dir>
-//        [--mission=4] [--way=fight|lose|round|speak|reload|late] [--seed=7] [--level=5]
-//        [--window=1280x720 | --phone=portrait|small] [--at=0,200,...] [--before] [--logic] [--live]
+//        [--mission=4] [--way=fight|lose|round|speak|reload|late|catch] [--seed=7] [--level=5]
+//        [--window=1280x720 | --phone=portrait|small] [--at=0,200,...] [--seen=0,700]
+//        [--before] [--logic] [--live]
 //
 // The raid is walked round whatever stands in the way, on paused and stepped
 // frames, with real keys. `fight` walks into their look, beats them with the first move each
-// turn, and photographs the return at each of `--at`, in milliseconds; then the
-// thing is picked up. `lose` is beaten by them instead, and says where the raid
+// turn, and photographs the return at each of `--at`, in milliseconds, as it does being
+// seen by them at each of `--seen`; then the thing is picked up. `lose` is beaten by them instead, and says where the raid
 // went. `round` goes behind their backs and takes the thing: they must run and
 // not fight. `speak` walks up from the side and talks, says NOT NOW, and is let
 // go. `reload` closes the page in the middle of the pair going up and opens it
 // again: the raid must come back beaten, with nobody going up twice. `late` has
 // the clock run out while they talk: the fight goes on and the thing can still
-// be had. `--before`
+// be had. `catch` runs to where the bell was while TEAM PLANET have it in the air
+// (`planetBell.ts`, mission 11) and is stood there as it comes back. `--before`
 // is for a build without them: the same walk, a picture six tiles off. `--seed`
 // lays the same raid every time. `--logic` takes no pictures and draws nothing in
 // colour, for asking only whether it works, on any test-mode build. `--live` lets
@@ -23,11 +25,12 @@
 import { GAME, sceneIs } from './deploy.mjs';
 import { FRAME_MS, KEY, STEP, planetArgs, planetRaid } from './planetRaid.mjs';
 
-const { option, flag, raid } = planetArgs('planetStandoff.mjs <pixels build url> <out dir> [--mission=4] [--way=fight|lose|round|speak|reload|late] [--seed=7] [--level=5] [--window=WxH | --phone=portrait|small] [--at=0,200,...] [--before]');
+const { option, flag, raid } = planetArgs('planetStandoff.mjs <pixels build url> <out dir> [--mission=4] [--way=fight|lose|round|speak|reload|late|catch] [--seed=7] [--level=5] [--window=WxH | --phone=portrait|small] [--at=0,200,...] [--seen=0,700] [--before]');
 const mission = Number(option('mission') ?? '4');
 const way = option('way') ?? 'fight';
 const [before, live] = [flag('before'), flag('live')];
 const marks = (option('at') ?? '0,300,700,1100,1400,1600,1750,2000,2300,2500,3000,3700,4400').split(',').map(Number);
+const seenAt = (option('seen') ?? '0,700').split(',').map(Number);
 
 const failures = [];
 const { page, goal, frames, wait, press, until, world, battle, shoot, look, hold, readOn, fight, walkTo, reload, atRealSpeed, close } = await planetRaid({ ...raid, mission });
@@ -59,9 +62,9 @@ try {
         now = await look(to, looks);
         continue;
       }
-      if (now.stuck) throw new Error(way === 'speak' ? 'nobody can get to their elbows on this seed but over the thing: try another' : 'there is no way round them');
+      if (now.stuck && !now.scene) throw new Error(way === 'speak' ? 'nobody can get to their elbows on this seed but over the thing: try another' : 'there is no way round them');
       if (now.box) await readOn();
-      else await hold(now.way);
+      else await hold(now.way ?? null);
       if (!shown && now.away <= 4) {
         shown = true;
         await shoot('going-round');
@@ -111,9 +114,10 @@ try {
       if (now.scene && !caught && now.theirs) {
         caught = true;
         await hold(null);
-        await shoot('seen');
-        await wait(700);
-        await shoot('walk-up');
+        for (const [index, mark] of seenAt.entries()) {
+          if (index > 0) await wait(mark - seenAt[index - 1]);
+          await shoot(`seen-${String(mark).padStart(5, '0')}`);
+        }
         if (way === 'late') await world('(b.runSession.manager.elapsedMsValue = b.runSession.manager.durationMs - 400) && true');
       }
       if (now.box) {
@@ -147,10 +151,24 @@ try {
       }
       let ms = 0;
       const from = (await look(goal)).clock;
-      for (const mark of marks) {
+      // Where the thing is while they go: there, or up with them.
+      const lies = () => world(`b.lootSprites.has('errand-' + b.runSession.plan.guidedMission.errandId)`);
+      let gone = 0;
+      if (way === 'catch') {
+        const had = () => world('[...b.collectedLootIds].some((id) => id.startsWith("errand-"))');
+        await walkTo(goal);
+        await hold(null);
+        await shoot('stood-there');
+        if (await had()) failures.push('the thing was picked up while it was in their net');
+        for (; ms < 6000 && !(await had()); ms += 100) await wait(100);
+        await shoot('caught');
+        console.log(`stood where it was ${ms}ms before it came down: ${(await had()) ? 'caught' : 'and it never did'}`);
+      }
+      for (const mark of way === 'catch' ? [] : marks) {
         if (way === 'reload' && mark > 1000) break;
         await wait(Math.max(FRAME_MS, mark - ms));
         ms = mark;
+        gone += (await lies()) ? 0 : 1;
         await shoot(`up-${String(mark).padStart(5, '0')}`);
       }
       if (way === 'reload') {
@@ -159,9 +177,13 @@ try {
         const back = await world(`({ launch: Boolean(b.planetLaunch), stood: b.trainersForCurrentMap().some((each) => each.trainer.id === ${JSON.stringify(pair.id)}) })`);
         if (back.launch) failures.push('they went up again after a reload');
         if (back.stood) failures.push('they stood back up after a reload');
+        if (!(await lies())) failures.push('the thing is not there after a reload');
       } else {
         const now = await look(goal);
-        console.log(`${Math.round(from - now.clock)}ms of the raid's clock over the ${ms}ms they took to go`);
+        if (way !== 'catch') console.log(`${Math.round(from - now.clock)}ms of the raid's clock over the ${ms}ms they took to go`);
+        if (way !== 'catch' && !(await lies())) failures.push('they went, and the thing is not there');
+        if (mission === 11 && way === 'fight' && !live && gone === 0) failures.push('the bell never went up with them');
+        if (mission !== 11 && gone > 0) failures.push('the thing went with them');
       }
       // And the thing is the player's.
       let now = await look(goal);

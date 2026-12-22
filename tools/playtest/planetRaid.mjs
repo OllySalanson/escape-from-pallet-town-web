@@ -176,9 +176,10 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
       let now = await look(to, keepOff);
       for (let guard = 0; guard < 4000 && !(now.away <= near); guard += 1) {
         if (now.fight) await fight(false, false);
-        if (now.stuck) throw new Error(`there is no way to ${to.x},${to.y}`);
+        // Somebody else's scene may have the lane to itself for a moment.
+        if (now.stuck && !now.scene) throw new Error(`there is no way to ${to.x},${to.y}`);
         if (now.box) await readOn();
-        else await hold(now.fight ? null : now.way);
+        else await hold(now.fight ? null : (now.way ?? null));
         await frames(3);
         now = await look(to, keepOff);
         await each(now);
