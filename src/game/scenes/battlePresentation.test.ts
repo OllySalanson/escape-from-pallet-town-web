@@ -1338,7 +1338,7 @@ describe("a fight's menu on a phone, set big (Olly, 22 Dec 2026, of the letterin
         expect(wide(move.name.toUpperCase()), move.name).toBeLessThanOrEqual(room - ARROW);
       }
       for (const item of items) {
-        expect(wide(formatItemRow(item, 2).replace(/ ×2$/, '')), item.displayName).toBeLessThanOrEqual(room - 18);
+        expect(wide(formatItemRow(item, 2).replace(/ ×2$/, '')), item.displayName).toBeLessThanOrEqual(room - 20);
       }
       const commands = bigMenuFit(screen, 6, 'commands').buttons[0].width - BIG_BUTTON_INSET - ARROW;
       for (const command of ['FIGHT', 'POKéMON', 'BALL ×12', 'ITEM ×12', 'RUN 100%', 'HEAL']) {

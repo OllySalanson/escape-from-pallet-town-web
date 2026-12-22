@@ -317,8 +317,8 @@ export interface BigMenuFit {
 const BIG_LINE_ROOM = 24;
 const BIG_LINE_ROOM_TIGHT = 20;
 const BIG_LINE_TIGHT_UNDER = 84;
-/** A button is no deeper than a thumb, and drawn as one from here up. */
-const BIG_BUTTON_MOST = 48;
+/** As deep as a button goes, which is half the tallest phone's panel, and how deep one has to be to be drawn as one. */
+const BIG_BUTTON_MOST = 60;
 const BIG_BUTTON_FRAMED_FROM = 22;
 
 export function bigMenuFit(

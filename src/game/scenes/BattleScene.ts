@@ -349,6 +349,8 @@ const QUIET_FLASH_MS = 120;
 const BAG_ICON_SIZE = 16;
 /** What a thing's count takes under its picture, on a card set big (`bigMenuFit`). */
 const BAG_COUNT_ROOM = 9;
+/** The room its picture takes there, with clear paper before the big letters of its name. */
+const BIG_ICON_ROOM = BAG_ICON_SIZE + 4;
 /** How far a bag card reaches left of its picture. */
 const BAG_CARD_PAD = 1;
 /** The chosen bag card's outline: gold, dark enough to hold on the gold wash. */
@@ -2356,7 +2358,7 @@ export class BattleScene extends Phaser.Scene {
           `${combatant.currentHp}/${combatant.pokemon.maxHp}`,
           {
             fontFamily: BATTLE_FONT,
-            fontSize: nameSize,
+            fontSize: CAPTION_FONT_SIZE,
             color: '#202020',
           },
         )
@@ -2712,7 +2714,7 @@ export class BattleScene extends Phaser.Scene {
     const bag = kind === 'rows' ? this.bagRowItems(start, labels.length) : undefined;
     // A bag's card is lit gold round its own picture, and the cursor's column is the picture's.
     this.cursorless = bag !== undefined;
-    const before = bag ? BAG_ICON_ROOM : this.cursorGutter(BIG_SPEECH);
+    const before = bag ? BIG_ICON_ROOM : this.cursorGutter(BIG_SPEECH);
     this.commandTexts = labels.map((label, index) => {
       const button = fit.buttons[index];
       const ways = typeof label === 'string' ? [label] : label;
@@ -2734,7 +2736,7 @@ export class BattleScene extends Phaser.Scene {
       const room = button.width - BIG_BUTTON_INSET - before;
       const refused = this.refusesLabel(ways[0]);
       const text = words(
-        left + (item === undefined ? 0 : BAG_ICON_ROOM),
+        left + (item === undefined ? 0 : BIG_ICON_ROOM),
         Math.floor(middle - speechRow(BIG_SPEECH) / 2),
         said.find((way) => this.wordsWidth(way, BIG_SPEECH) <= room) ?? said[said.length - 1],
         refused ? PANEL_REFUSAL_INK : WINDOW_INK,
