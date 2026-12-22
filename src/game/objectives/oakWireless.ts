@@ -84,8 +84,8 @@ export interface WirelessThing {
 export interface WirelessStake {
   readonly words: string;
   readonly position: GridPosition;
-  /** Whether it is money, which is drawn as money. */
-  readonly money: boolean;
+  /** What it is, drawn as it lies on the ground. */
+  readonly itemId: ItemId;
 }
 
 /** The next gym, and somewhere inside it to head for. */
@@ -471,12 +471,12 @@ function catchThing(first: NonNullable<WirelessContext['firstCatch']>, context: 
   };
 }
 
-/** The raid's stake: money is drawn as money, and Oak says what taking it brings. */
+/** The raid's stake, drawn as the thing it is, and Oak says what taking it brings. */
 function stakeThing(stake: WirelessStake, context: WirelessContext): WirelessThing {
   return {
     id: 'prize',
     name: stake.words.toUpperCase(),
-    icon: stake.money ? itemIconName('money') : WORLD_ICONS.supplyCache,
+    icon: itemIconName(stake.itemId),
     tone: 'gold',
     ...placed(context, stake.position),
     say: whereSay(context, stake.position, 'Grab it, but a hunter will come!'),

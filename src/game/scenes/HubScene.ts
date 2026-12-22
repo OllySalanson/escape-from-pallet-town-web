@@ -1263,6 +1263,7 @@ export class HubScene extends Phaser.Scene {
         ...(isFirstRaid(this.savedGame.raidProgress) && !isPlaytestRun() && hasRaidStake(requireInsertion(deployment.insertionId).mapId)
           ? { firstRaid: true }
           : {}),
+        ...(isSecondRaid(this.savedGame.raidProgress) && !isPlaytestRun() ? { secondRaid: true } : {}),
         // A save that has still caught nothing is taught the catch again (`world/firstCatch.ts`).
         ...(!isPlaytestRun() && owesTheFirstCatch(this.stash.listPokemon(), pokedexOwned(this.savedGame.raidProgress.pokedexOwned, this.stash))
           ? { catchLesson: true }

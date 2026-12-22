@@ -10447,7 +10447,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
             },
           }
         : {}),
-      ...(way.stake ? { stake: { words: prizeWords(way.stake), position: way.stake.position, money: isCurrency(way.stake.itemId) } } : {}),
+      ...(way.stake ? { stake: { words: prizeWords(way.stake), position: way.stake.position, itemId: way.stake.itemId } } : {}),
       ...(first && firstAt ? { firstCatch: { name: getSpeciesById(FIRST_CATCH_SPECIES)?.name ?? FIRST_CATCH_SPECIES, position: firstAt } } : {}),
       compassOut: way.mark?.out === true,
       ...(way.gym ? { gymLeads: true } : {}),
