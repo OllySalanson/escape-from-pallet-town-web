@@ -411,6 +411,12 @@ export const SOUND_EFFECTS = {
     // shorter than a landing's thud, because it is a bag and not a body.
     tones: [noise(600, 0.05, 0.07), tri(196, 0.06, 0.05), ...run([1175, 1319], 0.025, 0.03, 0.03).map(later(0.05))],
   },
+  rareLeak: {
+    channel: 'world',
+    moment: 'Light leaking out of a bag with something rare in it, before the lid is up',
+    // A held breath in: one soft note leaning upwards, and a shimmer over it.
+    tones: [sweep(tri(330, 0.42, 0.05), 494), sweep(tri(660, 0.3, 0.018, 0.1), 988)],
+  },
   prizeSighted: {
     channel: 'alert',
     ducksMusic: true,
