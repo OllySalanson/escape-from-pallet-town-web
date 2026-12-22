@@ -264,7 +264,7 @@ import { litFromAlpha, twinkleHeart, twinkleReach, twinkleRects } from '../world
 import { OMEN_SHADOW_SCALE, isOmenBird, omenRoost, omenShadowAt } from '../world/omens';
 import { pokemonTextureKey } from '../pokemon/pokemonSprites';
 import { encounterTableAt, stepRolls } from '../world/localEncounters';
-import { FRESH_COOLDOWN, rollStepEncounter } from '../world/encounterCooldown';
+import { FRESH_COOLDOWN, MISSION_BREATHER, rollStepEncounter } from '../world/encounterCooldown';
 import {
   REPEL_LINGERED_LINE,
   REPEL_WORE_OFF_LINE,
@@ -14337,6 +14337,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Whatever beat was playing has been overtaken by the fight it was leading
     // to, so it lets go of the frame before the world is torn down.
     this.endCutscene();
+    // Any fight on a mission leaves the grass quiet after it (`world/encounterCooldown.ts`).
+    if (this.runSession?.plan?.guidedMission) {
+      this.runSession.wildCooldown = MISSION_BREATHER;
+    }
     // A room is told: a player in a fight is nobody's quarry and nobody's
     // keeper, and while it is the hunter's own fight the hunter holds still.
     const rooms = friendRoom();
