@@ -1,9 +1,11 @@
 // The story after the Raid Arena, read in place: every raid starts at the Arena
-// and rides home to its rim, and the Seagallop is the islands ferry. Walks a new
-// save to the Seagallop's sailor, then a save with raids on record to the sailor
-// again, the ferry's plate, the notice board, the Arena's sign, Oak's door, the
-// old man on the green (by day), the Arena's trailer card, the Marshal and Bill's
-// locker shelf, photographing every dialogue box and logging what it says.
+// and rides home to its rim, and the Seagallop is the islands ferry. Walks a save
+// with raids on record and the harbour's cloud gone to the Seagallop's sailor,
+// the ferry's plate, the notice board, Oak's door, the old man over THE COVE (by
+// day), the Marshal and Bill's locker shelf, photographing every dialogue box and
+// logging what it says. It fails if anybody is missing or silent, if the sailor's
+// count is not the save's, or if the board does not start raids at the Arena.
+// (The Arena's trailer is shelved, and `arenaIntro.mjs` plays it.)
 //
 //   node tools/playtest/storyLines.mjs <test-mode build url> <out dir> [--port=N]
 //
@@ -11,7 +13,7 @@
 // pictures; `tools/playtest/README.md`, "Memory").
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
-import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
+import { GAME, MISSION_LADDER, SAVE_KEY, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:5173/?testmode=pixels', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
@@ -24,6 +26,9 @@ const port = option('port');
 const browser = port ? attachBrowser(Number(port), { window: PIXEL_WINDOW }) : await launchBrowser({ window: PIXEL_WINDOW });
 try {
   const page = await browser.openPage('about:blank');
+  // Noon where the browser stands, whatever the hour here: the old man is out by day only.
+  const ahead = ((12 - new Date().getUTCHours() + 12 + 24) % 24) - 12;
+  await page.send('Emulation.setTimezoneOverride', { timezoneId: ahead === 0 ? 'Etc/GMT' : `Etc/GMT${ahead > 0 ? '-' : '+'}${Math.abs(ahead)}` });
   await page.send('Page.navigate', { url });
   await page.waitFor(sceneIs('title'), { timeoutMs: 60000 });
   await page.evaluate(`localStorage.clear(); localStorage.setItem('escape-from-pallet-town.player.name', 'PIP')`);
@@ -84,10 +89,7 @@ try {
   /** Walks beside what stands on `target` (an expression for a tile), faces it, presses and photographs every box. */
   const talkTo = async (name, target) => {
     const tile = await base(target);
-    if (!tile) {
-      console.log(`  (no ${name} here)`);
-      return;
-    }
+    if (!tile) throw new Error(`no ${name} here`);
     const fronts = `[[0,-1],[0,1],[-1,0],[1,0]].map(([dx, dy]) => ({ x: ${tile.x} + dx, y: ${tile.y} + dy })).filter((t) => !b.isBlocked(t))`;
     await walkTo(fronts, `(() => { const b = ${GAME}.scene.getScene('base'); return b.ready && !b.targetTile && Math.abs(b.currentTile.x - ${tile.x}) + Math.abs(b.currentTile.y - ${tile.y}) === 1; })()`);
     const at = await base('b.currentTile');
@@ -110,8 +112,13 @@ try {
       await press('Space');
     }
     console.log(`${name}: ${JSON.stringify(said[name])}`);
+    if (said[name].length === 0) throw new Error(`${name} says nothing`);
   };
-  const person = (id) => `(() => { const p = b.describeForTest().near.people?.find((each) => each.name === '${id}'); return p ? p.tile : null; })()`;
+  const expectSaid = (name, line) => {
+    if (!said[name].some((each) => line.test(each))) throw new Error(`${name} never says ${line}: ${JSON.stringify(said[name])}`);
+  };
+  /** Where somebody about the harbour stands this frame, by name: on screen or not. */
+  const person = (name) => `(b.harbourLife?.present() ?? []).find((each) => each.name === '${name}')?.tile ?? null`;
 
   await press('Space');
   await until(sceneIs('base'), 'the starter table');
@@ -119,14 +126,14 @@ try {
   await wait(300);
   await until(baseReady, 'the harbour');
 
-  // A new save: the sailor, before any raid.
-  await walkToTile({ x: 12, y: 18 });
-  await talkTo('sailor-fresh', person('SAILOR'));
-
-  // Raids on record (five out, three home), money and standing with Bill.
-  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
-    save.raidProgress.traderMoneySpent = 5200; save.stash.items.money = 1000;
-    save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 5, extracted: 3, wiped: 2 } };
+  // Raids on record (five out, three home), money and standing with Bill, and
+  // every mission home, so none of the harbour is under the portal's cloud.
+  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = save.raidProgress;
+    p.traderMoneySpent = 5200; save.stash.items.money = 1000;
+    p.raidRecord = { 'greystone-vale': { deployed: 5, extracted: 3, wiped: 2 } };
+    p.firstContractExtracted = true;
+    p.cloudEarned = ${MISSION_LADDER.length}; p.cloudLifted = ${MISSION_LADDER.length};
+    p.errands = ${JSON.stringify(MISSION_LADDER)}.map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 1 }));
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   await page.send('Page.navigate', { url });
   await page.waitFor(sceneIs('title'), { timeoutMs: 60000 });
@@ -134,29 +141,23 @@ try {
   await press('Space');
   await until(baseReady, 'the harbour, continued');
 
-  await walkToTile({ x: 12, y: 18 });
-  await talkTo('sailor-raids', person('SAILOR'));
-  await walkToTile({ x: 13, y: 21 });
+  await talkTo('sailor', person('SAILOR'));
+  expectSaid('sailor', /jumped in 5 times, and got out with your haul 3 times/);
+  // The quay in front of the ferry, and the harbour's board on it (`NOTICE_BOARD`, `base/baseMap.ts`).
+  await walkToTile({ x: 13, y: 45 });
   await wait(600);
   await shoot('ferry-plate');
-  await talkTo('notice-board', '({ x: 18, y: 17 })');
-  await talkTo('arena-sign', '({ x: 3, y: 14 })');
+  await talkTo('notice-board', '({ x: 18, y: 41 })');
+  expectSaid('notice-board', /Every raid starts at the RAID ARENA/);
   const lab = await base(`b.doors.find((each) => each.id === 'oaks-lab').tiles[0]`);
   await walkToTile({ x: lab.x, y: lab.y + 2 });
   await wait(600);
   await shoot('lab-door');
-  await walkToTile({ x: 55, y: 17 });
   await talkTo('old-man', person('OLD MAN'));
+  expectSaid('old-man', /Nobody goes by boat now/);
 
-  // Through the Arena's door: its trailer, held on its last card.
-  await walkTo(`b.room ? [] : b.doors.find((each) => each.id === 'raid-arena').tiles`, `${sceneIs('arenaIntro')} || (${baseReady} && ${GAME}.scene.getScene('base').room?.id === 'raid-arena')`);
-  if (await page.evaluate(sceneIs('arenaIntro'))) {
-    await wait(50_000);
-    await shoot('trailer-card');
-    await press('Space');
-    await wait(1500);
-  }
-  await until(`${baseReady} && ${GAME}.scene.getScene('base').room?.id === 'raid-arena'`, 'the hall');
+  // Through the Arena's door, to the Marshal.
+  await walkTo(`b.room ? [] : b.doors.find((each) => each.id === 'raid-arena').tiles`, `${baseReady} && ${GAME}.scene.getScene('base').room?.id === 'raid-arena'`);
   await wait(1000);
   await talkTo('marshal', 'b.room.keeper.position');
 

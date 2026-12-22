@@ -206,7 +206,7 @@ try {
   const greeted = await readOn();
   if ((await scene()).prompt !== null) await press('Escape', 300);
   const oakSaid = [...greeted, ...(await readOn())];
-  expectSaid(oakSaid, 'My parcel, lost?', 'Oak hears of the loss');
+  expectSaid(oakSaid, 'My PARCEL, lost?', 'Oak hears of the loss');
   const oak = (await progress()).errands.find((e) => e.id === 'oaks-parcel');
   if (oak.lossesHeard !== 1) throw new Error(`Oak's loss is recorded as ${JSON.stringify(oak)}`);
   await page.screenshot(`${out}/oak-loss.png`);
@@ -217,7 +217,7 @@ try {
   const again = await readOn();
   if ((await scene()).prompt !== null) await press('Escape', 300);
   const reminded = [...again, ...(await readOn())];
-  if (reminded.some((line) => line.startsWith('My parcel'))) throw new Error(`Oak heard of the loss twice: ${JSON.stringify(reminded)}`);
+  if (reminded.some((line) => /^My PARCEL/i.test(line))) throw new Error(`Oak heard of the loss twice: ${JSON.stringify(reminded)}`);
   if (!reminded.some((line) => /last seen/.test(line))) throw new Error(`Oak reminds of no mission: ${JSON.stringify(reminded)}`);
   console.log(`Oak reminds: ${reminded.at(-1)}`);
   await page.screenshot(`${out}/oak-reminds.png`);
