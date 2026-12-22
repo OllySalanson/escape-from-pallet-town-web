@@ -7,13 +7,13 @@ import { PIT_RIM, STONE_RAMP, acrossOval, dithered, scatter, stoneAt, type Oval 
  * sees the near curve of the pit, because it is far bigger than the screen, so
  * the camera used to swing out over whichever way in was chosen and leave the
  * screen half stone and half map (the captain, 25 Nov 2026: "you can't really see
- * that it's like a whole portal"). Looking down now draws back from the rail to
+ * that it's like a whole portal"). Home from a raid the view draws back from the rail to
  * the whole of it - the kerb with its fence posts, the steps going down, the
  * dark wall at their foot and the map at the bottom under its cloud - as one
- * round picture in the room the rim's card leaves, with the player stood on its
- * edge. The ways in are lights on it, and the one chosen carries the look mark,
- * which hops from light to light as the choice changes. JUMP IN goes over its
- * edge and the portal opens round the landing as they fall.
+ * round picture, with the player stood on its edge, the raid's cloud lifting off
+ * it and its walk played back. The ways in are lights on it, and the one last
+ * chosen carries the look mark. Going out is watched from over the player's
+ * shoulder instead (`overTheShoulder.ts`).
  *
  * Everything here is pure: sizes, the picture, where a tile of the map is on it,
  * and the timelines, as functions of a number of milliseconds. `arenaPortalView.ts`
@@ -376,34 +376,4 @@ export function aimHopAt(elapsedMs: number, from: PortalPoint, to: PortalPoint):
     x: Math.round(from.x + (to.x - from.x) * t),
     y: Math.round(from.y + (to.y - from.y) * t - Math.sin(t * Math.PI) * AIM_HOP_RISE),
   };
-}
-
-/** The player's hop off the portal's edge and into it: up and in towards the middle, in pixels from where they stood. */
-export function portalHopAt(hop: number, stance: PortalPoint, middle: PortalPoint): PortalPoint {
-  const t = unit(hop);
-  const away = Math.hypot(middle.x - stance.x, middle.y - stance.y) || 1;
-  const reach = Math.min(16, away * 0.3);
-  // `+ 0` so a figure not yet moved is at 0 and never at -0.
-  return {
-    x: Math.round(((middle.x - stance.x) / away) * reach * t) + 0,
-    y: Math.round(((middle.y - stance.y) / away) * reach * t - Math.sin(t * Math.PI) * 14) + 0,
-  };
-}
-
-/**
- * How far the portal is ever magnified going down: by then its hole is wider
- * than the screen's corners, and the cloud is coming in; past it a dither is a
- * board of squares.
- */
-const DIVE_MOST = 3;
-
-/**
- * Going down into the portal: `zoom` is how far in the fall has gone, from the
- * jump's own timeline (`arenaDive.ts`, 1 at the rail). The steps and the floor
- * come up together, so the hole is always full of the map, and stop when the
- * hole is wider than the screen: the cloud shuts over it from there.
- */
-export function portalDiveScales(zoom: number): { readonly ring: number; readonly floor: number } {
-  const scale = Math.min(DIVE_MOST, zoom);
-  return { ring: scale, floor: scale };
 }

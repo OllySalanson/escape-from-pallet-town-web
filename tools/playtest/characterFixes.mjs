@@ -6,7 +6,7 @@
 // Prints one PASS or FAIL per check and leaves a picture of each. Exit code 1 is a FAIL.
 import { mkdirSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser, sleep } from './browser.mjs';
-import { GAME, SAVE_KEY, jumpIn, openHallPanel, sceneIs, walkIntoBase, RIM_CARD_WORDS } from './deploy.mjs';
+import { GAME, SAVE_KEY, edgeShows, goOver, openHallPanel, sceneIs, walkIntoBase } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -82,31 +82,13 @@ try {
   const after = await page.evaluate(`${base}.currentTile`);
   check('one key across the yard reaches the runner', after.x <= 9, JSON.stringify(after));
 
-  // Fault 2: hurt at the rail, and what SPACE does.
+  // Fault 2: hurt at the pit's edge, and what a second press straight after the one that opened it does.
   await gameWith(`(save) => { ${hasBeenOut} save.stash.pokemon[0].pokemon.currentHp = 1; save.stash.pokemon[0].pokemon.primaryStatus = 'burn'; for (const id of ['potion', 'super-potion']) delete save.stash.items[id]; }`);
   await walkIntoBase(page, 'raid-arena', { press, until, wait });
   await openHallPanel(page, 'rim', { press, until, wait });
-  await until(`${sceneIs('hub')}`, 'the card');
-  await wait(300);
-  await shot('rail-hurt');
-  const smallest = async (name) => {
-    await page.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 240, deviceScaleFactor: 1, mobile: false });
-    await page.evaluate(`window.dispatchEvent(new Event('resize'))`);
-    await step(4);
-    await sleep(300);
-    await shot(name);
-    await page.send('Emulation.setDeviceMetricsOverride', { width: PIXEL_WINDOW.width, height: PIXEL_WINDOW.height, deviceScaleFactor: 1, mobile: false });
-    await page.evaluate(`window.dispatchEvent(new Event('resize'))`);
-    await step(4);
-  };
-  await smallest('rail-hurt-320');
-  const card = await page.evaluate(RIM_CARD_WORDS);
-  check('the card says who is hurt', /at 1\/\d+ and burned/.test(card), card.replace(/\n+/g, ' | '));
-  const cursor = await page.evaluate(`document.activeElement?.innerText ?? ''`);
-  check('the cursor is off JUMP IN', !/jump in/i.test(cursor), cursor);
-  await press('Space');
-  await wait(300);
-  check('SPACE on it does not jump', await page.evaluate(`!${sceneIs('world')}`));
+  await shot('edge-hurt');
+  const edge = await page.evaluate(edgeShows);
+  check('the bar over the friend says they are hurt', edge.team.some((mate) => mate.hp < 0.5), JSON.stringify(edge.team));
 
   // Fault 4: everybody fainted, and Joy opens on YES.
   await gameWith(`(save) => { ${hasBeenOut} for (const stored of save.stash.pokemon) stored.pokemon.currentHp = 0; }`);
@@ -136,21 +118,15 @@ try {
   for (let guard = 0; guard < 24 && (await page.evaluate(`${base}.dialogBox.visible`)); guard += 1) await press('Space');
   await walkIntoBase(page, 'raid-arena', { press, until, wait });
   await openHallPanel(page, 'rim', { press, until, wait });
-  await until(`${sceneIs('hub')}`, 'the card');
-  await wait(300);
-  await shot('old-save-rim');
-  check('the bench is not empty at the rail', await page.evaluate(`${GAME}.scene.getScene('hub').flow.party.length === 1 && !${GAME}.scene.getScene('hub').flow.notReady`));
+  await shot('old-save-edge');
+  check('somebody is coming, at the edge', await page.evaluate(`${edgeShows}.team.length > 0`));
 
-  // The card names who is lost for good. Fault 13: the stamp says what it is.
+  // Fault 13: the stamp over the pit says what it is.
   await gameWith(`(save) => { ${hasBeenOut} save.raidProgress.benchRaids = 1; save.raidProgress.lastBench = ['squirtle-1', 'pidgey-1']; save.stash.pokemon.push({ id: 'pidgey-1', pokemon: { speciesId: 'pidgey', level: 8, currentHp: 9999, xp: 0, moves: [], pendingMoves: [], primaryStatus: null, heldItemId: null } }); }`);
   await walkIntoBase(page, 'raid-arena', { press, until, wait });
   await openHallPanel(page, 'rim', { press, until, wait });
-  await until(`${sceneIs('hub')}`, 'the card');
-  await wait(300);
-  await shot('rail-for-good');
-  const stakes = await page.evaluate(RIM_CARD_WORDS);
-  check('the card says who is lost for good', /lost for good/.test(stakes), stakes.replace(/\n+/g, ' | '));
-  await page.evaluate(`document.querySelector('button[data-start]').click()`);
+  await shot('edge-two');
+  await goOver(page, { press, until, wait });
   await until(`${base}.jump?.breath`, 'the held breath');
   await step(60);
   await shot('held-breath');

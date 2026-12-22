@@ -22,16 +22,14 @@ import { FIRST_CONTRACT_ID, RAID_CONTRACTS, standingBoard, type RaidContract } f
 import { activeRunManager, RunPhase } from '../run';
 import { LOST_HAUL_BAG_ID } from '../run/lostHaul';
 import { RAID_DURATION_MS } from '../run/raidClock';
-import { flowForGame, type ArenaKit } from '../base/arenaKit';
+import { flowForGame, offeredInsertions, type ArenaKit } from '../base/arenaKit';
 import type { RestoredGame } from '../save/SaveManager';
 import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
-import { raidHeartbeat } from '../run/raidInFlight';
-import { availableInsertionIds, frontDoorFor, requireInsertion, RUN_INSERTIONS } from '../run/runGeneration';
-import { jobsForMap, noJobChoice, QUICKER_LANDING_MS, standingJobWalk } from '../objectives/standingBoard';
-import { formatRecoveryClock, healDayOf } from '../hub/recovery';
-import { STEP_DURATION_MS } from '../movement/stepClock';
+import { frontDoorFor } from '../run/runGeneration';
+import { jobsForMap, noJobChoice } from '../objectives/standingBoard';
+import { healDayOf } from '../hub/recovery';
 import type { ActiveRunSession } from '../run/RunSession';
-import type { RaidPicks } from '../hub/raidOutlook';
+import type { RaidOutlook, RaidPicks } from '../hub/raidOutlook';
 import { createStartingStash, Stash, type StashedPokemon } from '../stash';
 import { isStake } from '../world/loot';
 import { retireMapsForTests, RETIRED_MAPS } from '../world/mapRoster';
@@ -56,9 +54,7 @@ import { gatesForMap } from '../world/gates';
 import { encodeSurvey } from '../world/survey';
 import { getWorldMap, type WorldMapId } from '../worldMap';
 import { PUBLISHED_FIXTURE_MAP_ID } from '../world/publishedMapFixture.testkit';
-import { setActiveSaveSlot } from '../dev/playtestMode';
-import { RIM_MASH_MS } from '../hub/rimCard';
-import { HubScene, RELEASE_ARMING_MS, RIM_REFUSED_TITLE, roomKeptFor, STALE_SAVE_REFUSAL, type HubSceneData, wildlifeKinds } from './HubScene';
+import { HubScene, RELEASE_ARMING_MS, STALE_SAVE_REFUSAL, type HubSceneData, wildlifeKinds } from './HubScene';
 
 describe('the lobby as a screen of the game', () => {
   function markupOf(hub: HubInternals): string {
@@ -66,23 +62,14 @@ describe('the lobby as a screen of the game', () => {
     return (hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
   }
 
-  /** Every lobby screen, on a save worn enough to show its treatment surfaces. */
+  /** Every keeper's screen the hub draws, on a save with somebody hurt in it. */
   function everyScreen(): readonly string[] {
     const { hub } = createWornHub();
-    const screens = [markupOf(hub)];
-    hub.setView('reselect');
-    screens.push(markupOf(hub));
-    intoTheArena(hub);
-    hub.flow.togglePokemon('charmander-1');
-    hub.flow.adjustItem('potion', 1);
-    screens.push(markupOf(hub));
-    hub.setView('rack');
-    screens.push(markupOf(hub));
-    hub.setView('locker');
-    screens.push(markupOf(hub));
-    hub.setView('rim');
-    readyToDeploy(hub);
-    screens.push(markupOf(hub));
+    const screens: string[] = [];
+    for (const view of ['reselect', 'workshop', 'trader', 'daycare'] as const) {
+      hub.setView(view);
+      screens.push(markupOf(hub));
+    }
     // The wall map in Oak's Lab, at a glance and close up.
     hub.setView('wallmap');
     screens.push(markupOf(hub));
@@ -136,7 +123,7 @@ interface WorldSceneData {
 
 interface HubInternals {
   init(data?: HubSceneData): void;
-  setView(view: 'summary' | 'bench' | 'rack' | 'locker' | 'rim' | 'reselect' | 'workshop' | 'trader' | 'wallmap' | 'daycare' | 'trades'): void;
+  setView(view: 'rim' | 'reselect' | 'workshop' | 'trader' | 'wallmap' | 'daycare' | 'trades'): void;
   goBack(): void;
   wallMapInspect: string | undefined;
   startRun(): void;
@@ -152,7 +139,6 @@ interface HubInternals {
 /** Preparation as the Raid Arena's door opens it: a fresh loadout. */
 function intoTheArena(hub: HubInternals): void {
   hub.flow.restart();
-  hub.setView('bench');
 }
 
 class MemoryStorage implements StorageLike {
@@ -305,17 +291,15 @@ describe('a panel over the hall', () => {
         world = data as WorldSceneData;
         calls.push('jump');
       },
-      aim: (id) => calls.push(`aim:${id}`),
-      team: () => calls.push('team'),
     };
     return { kit, calls, world: () => world };
   }
 
-  function panelOn(view: 'rim') {
+  function overTheRim() {
     const { hub, start } = createHub();
     const game = (hub as unknown as { savedGame: RestoredGame }).savedGame;
     const held = hallKit(game);
-    hub.init({ view, kit: held.kit });
+    hub.init({ view: 'rim', kit: held.kit });
     return { hub, start, ...held };
   }
 
@@ -326,7 +310,7 @@ describe('a panel over the hall', () => {
   });
 
   it('carries on with what the hall is holding, and leaves back into the hall', () => {
-    const { hub, kit, calls, start } = panelOn('rim');
+    const { hub, kit, calls, start } = overTheRim();
     expect(hub.flow).toBe(kit.flow);
     hub.flow.togglePokemon('charmander-1');
     hub.goBack();
@@ -336,27 +320,8 @@ describe('a panel over the hall', () => {
     expect(kit.flow.includesPokemon('charmander-1')).toBe(true);
   });
 
-  // A fresh phone player, 12 Dec 2026: "+1 AT BASE" on the TEAM tile did
-  // nothing when tapped, and YOUR TEAM was only found on the pad's TEAM.
-  it('opens YOUR TEAM from the TEAM tile\'s +N AT BASE, for the hall to bring the card back after', () => {
-    const { hub, calls } = panelOn('rim');
-    const buttons = new Map<string, { onclick?: (event: { detail: number }) => void }>();
-    const internals = hub as unknown as { overlay: { root: { querySelectorAll(selector: string): unknown[] } } };
-    internals.overlay.root.querySelectorAll = (selector: string) => {
-      if (selector !== '[data-rim-team]') return [];
-      const button = buttons.get(selector) ?? {};
-      buttons.set(selector, button);
-      return [button];
-    };
-    hub.render();
-    const markup = (hub as unknown as { content(): string }).content();
-    expect(markup).toMatch(/<button[^>]*data-rim-team[^>]*>\+\d+ AT BASE<\/button>/);
-    buttons.get('[data-rim-team]')!.onclick!({ detail: 1 });
-    expect(calls).toEqual(['team']);
-  });
-
   it('looks the plan over from the rim, and hands the raid to the hall to jump into', () => {
-    const { hub, kit, calls, world, start } = panelOn('rim');
+    const { hub, kit, calls, world, start } = overTheRim();
     kit.flow.togglePokemon('charmander-1');
     hub.init({ view: 'rim', kit });
     expect(hub.flow.step).toBe('confirm');
@@ -367,7 +332,7 @@ describe('a panel over the hall', () => {
   });
 
   it('comes home to the same bench: home, SPACE and ENTER are all going again asks', () => {
-    const { hub, kit } = panelOn('rim');
+    const { hub, kit } = overTheRim();
     kit.flow.togglePokemon('charmander-1');
     hub.init({ view: 'rim', kit });
     const remembered = vi.spyOn(SaveManager.prototype, 'recordBench');
@@ -378,66 +343,6 @@ describe('a panel over the hall', () => {
     expect(flowForGame(home).party.map(({ id }) => id)).toEqual(['charmander-1']);
   });
 
-  it('will not jump with nobody on the bench, and says so', () => {
-    const { hub, kit, calls } = panelOn('rim');
-    expect(hub.flow.step).toBe('loadout');
-    const markup = (hub as unknown as { content(): string }).content();
-    expect(markup).toContain("You haven't picked a team");
-    hub.startRun();
-    expect(calls).toEqual([]);
-    expect(statusOf(hub)).toBe("You haven't picked a team. Pick who comes at THE BENCH.");
-    expect(kit.flow.party).toEqual([]);
-  });
-
-  // Break-it test, 23 Nov 2026: a second tab's card offered JUMP IN as usual
-  // while the first tab's raid went on, and said why not only on the press.
-  it('heads the card with a raid another window is playing, and leaves JUMP IN to ask the browser', () => {
-    const { hub, kit } = panelOn('rim');
-    kit.flow.togglePokemon('charmander-1');
-    hub.init({ view: 'rim', kit });
-    const internals = hub as unknown as { saveManager: SaveManager; content(): string };
-    const stored = internals.saveManager.load.bind(internals.saveManager);
-    const load = vi
-      .spyOn(internals.saveManager, 'load')
-      .mockImplementation(() => ({ ...stored(), raidInFlight: { id: 'raid-elsewhere' } }) as unknown as RestoredGame);
-    const live = vi.spyOn(raidHeartbeat, 'liveElsewhere').mockReturnValue(true);
-    try {
-      const markup = internals.content();
-      const head = markup.slice(0, markup.indexOf('data-rim-about'));
-      expect(head).toContain('A raid is already under way in another window. Finish it there first.');
-      expect(markup).not.toMatch(/data-start[^>]*aria-disabled/);
-      live.mockReturnValue(false);
-      expect(internals.content()).not.toContain('another window');
-    } finally {
-      live.mockRestore();
-      load.mockRestore();
-    }
-  });
-
-  // The captain, 22 Nov 2026: home from a first raid lost in seconds, JUMP IN
-  // was greyed out and the reason was small print at the card's foot.
-  it('heads the card with why nobody can go when the whole team has fainted', () => {
-    const { hub, kit, calls } = panelOn('rim');
-    kit.flow.togglePokemon('charmander-1');
-    for (const { pokemon } of kit.flow.party) {
-      pokemon.currentHp = 0;
-    }
-    hub.init({ view: 'rim', kit });
-    const markup = (hub as unknown as { content(): string }).content();
-    const refusal = kit.flow.notReady ?? '';
-    expect(refusal).toContain('Joy');
-    const head = markup.slice(0, markup.indexOf('data-rim-about'));
-    expect(head).toContain(RIM_REFUSED_TITLE);
-    expect(head).toContain(refusal);
-    // Said once, at the top, not again in the small print.
-    expect(markup).not.toContain(`<small class="px-wrap px-warning">${refusal}`);
-    hub.startRun();
-    expect(calls).toEqual([]);
-  });
-
-  // Missions first-hour playtest, 6 Dec 2026: a new save's second jump
-  // opened on the whole planner - the sky, the clock, the hunters, what a
-  // wipe takes and what it pays - where its first had one button.
   it('sends a save’s first two raids out for a Potion, and rolls the prize from the third', () => {
     const vale = frontDoorFor('greystone-vale')!;
     const prizes = (deployed: number): Set<string> => {
@@ -452,7 +357,6 @@ describe('a panel over the hall', () => {
         });
         hub.flow.togglePokemon('charmander-1');
         hub.flow.chooseInsertion(vale.id);
-        hub.setView('rim');
         readyToDeploy(hub);
         deploy(hub, start);
         const { runSession } = start.mock.calls[0][1] as WorldSceneData;
@@ -466,129 +370,17 @@ describe('a panel over the hall', () => {
     expect(prizes(1)).toEqual(new Set(['1 potion']));
     expect(prizes(2)).not.toEqual(new Set(['1 potion']));
   });
-
-  it("is short on a new save's second raid - LAND, FOR or JOB, TEAM and JUMP IN - with MORE for the rest, and whole from the third", () => {
-    const tiles = (markup: string): string[] => [...markup.matchAll(/data-rim-tile="([a-z]+)"/g)].map((match) => match[1]);
-    const rows = (markup: string): string[] => [...markup.matchAll(/data-rim-row="([a-z]+)"/g)].map((match) => match[1]);
-    const onRaid = (deployed: number) => {
-      const { hub } = createHub({ ...DEFAULT_RAID_PROGRESS, raidRecord: { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } } });
-      const game = (hub as unknown as { savedGame: RestoredGame }).savedGame;
-      const kit: ArenaKit = { game, flow: flowForGame(game), picks: {}, refused: () => undefined, close: () => undefined, dress: () => undefined, jump: () => undefined, aim: () => undefined, team: () => undefined };
-      kit.flow.togglePokemon('charmander-1');
-      hub.init({ view: 'rim', kit });
-      return hub as unknown as { content(): string; rimDetails: boolean };
-    };
-
-    const second = onRaid(1);
-    const short = second.content();
-    expect(tiles(short)).toEqual(['team']);
-    expect(rows(short)).not.toContain('sky');
-    expect(short).toContain('is-short');
-    expect(short).toMatch(/data-rim-more[^>]*>More</);
-    expect(short).toContain('data-start');
-
-    second.rimDetails = true;
-    const opened = second.content();
-    expect(tiles(opened)).toEqual(expect.arrayContaining(['team', 'clock', 'hunters', 'risk', 'job']));
-    expect(rows(opened)).toContain('sky');
-    expect(opened).toMatch(/data-rim-more[^>]*>Less</);
-
-    const third = onRaid(2).content();
-    expect(third).not.toContain('is-shortened');
-    expect(tiles(third)).toEqual(expect.arrayContaining(['team', 'clock', 'hunters', 'risk', 'job']));
-    expect(rows(third)).toContain('sky');
-  });
-
-  // Newcomer bug hunt, 6 Dec 2026: an explorer run's card has no SKY row, and
-  // its keys line still said TAB JOB, SKY.
-  it('names on TAB only the rows the card draws', () => {
-    const tabLine = (markup: string): string => markup.slice(markup.indexOf('rim-keys'), markup.indexOf('rim-help'));
-    const rowLabels = (markup: string): string[] =>
-      [...markup.matchAll(/data-rim-row="([a-z]+)"/g)].map((match) => match[1]).filter((id) => id !== 'landing');
-    const open = () => {
-      const { hub, kit } = panelOn('rim');
-      kit.flow.togglePokemon('charmander-1');
-      hub.init({ view: 'rim', kit });
-      return (hub as unknown as { content(): string }).content();
-    };
-
-    const whole = open();
-    expect(rowLabels(whole)).toContain('sky');
-    expect(tabLine(whole)).toContain('SKY');
-
-    setActiveSaveSlot('playtest');
-    try {
-      const explorer = open();
-      expect(rowLabels(explorer)).not.toContain('sky');
-      expect(tabLine(explorer)).not.toContain('SKY');
-      // TAB is named only if there is a row below LAND to go to.
-      expect(tabLine(explorer).includes('>TAB<')).toBe(rowLabels(explorer).length > 0);
-    } finally {
-      setActiveSaveSlot('normal');
-    }
-  });
-
-  it('is one small card: no list, nothing to scroll, no hidden count', () => {
-    const { hub, kit } = panelOn('rim');
-    kit.flow.togglePokemon('charmander-1');
-    hub.init({ view: 'rim', kit });
-    const markup = (hub as unknown as { content(): string }).content();
-    expect(markup).not.toContain('px-scroll');
-    expect(markup).not.toContain('px-list');
-    expect(markup).not.toContain('px-row');
-    expect(markup).not.toContain('px-subheading');
-    expect(markup).toContain('data-start');
-    expect(markup).toContain('data-cursor-start');
-  });
-
-  it('points at another way in from the LAND row: the pit swings round and nothing is committed', () => {
-    const { hub } = createHub({
-      ...DEFAULT_RAID_PROGRESS,
-      firstContractExtracted: true,
-      completedContracts: [FIRST_CONTRACT_ID],
-      unlockedInsertions: ['floodplain-relay', 'town-square', 'route-1', 'viridian-forest'],
-      defeatedBosses: ['overlook-warden'],
-      reachedInsertions: ['route-1-overlook'],
-    });
-    const aimed: string[] = [];
-    (hub as unknown as { kit: Partial<ArenaKit> }).kit = { aim: (id) => aimed.push(id) };
-    hub.setView('rim');
-    hub.flow.togglePokemon('charmander-1');
-    hub.flow.chooseInsertion('route-1');
-    const step = (by: -1 | 1): void => (hub as unknown as { stepRimRow(row: string, by: -1 | 1): void }).stepRimRow('landing', by);
-    // The LAND row goes west to east, as the pit's lights lie, so the
-    // overlook is one step the way it lies from the door.
-    const overlook = RUN_INSERTIONS['route-1-overlook'].position;
-    const door = RUN_INSERTIONS['route-1'].position;
-    step(overlook.x > door.x ? 1 : -1);
-    expect(hub.flow.insertionId).toBe('route-1-overlook');
-    expect(aimed).toEqual(['route-1-overlook']);
-    // And back again the other way.
-    step(overlook.x > door.x ? -1 : 1);
-    expect(hub.flow.insertionId).toBe('route-1');
-    expect(() => hub.flow.deploy()).toThrow(/confirmed loadout/);
-  });
 });
 
-/** The ways in the rim will point at, in the order they are offered. */
+/** Every way in this save is offered at the pit's edge. */
 const offeredIds = (hub: HubInternals): readonly string[] =>
-  (hub as unknown as { offeredWays: readonly (readonly [string, unknown])[] }).offeredWays.map(([id]) => id);
+  offeredInsertions((hub as unknown as { savedGame: RestoredGame }).savedGame.raidProgress).map(({ id }) => id);
 
 /** What is on the screen now, drawn fresh. */
 const wallMapMarkup = (hub: HubInternals): string => {
   hub.render();
   return (hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
 };
-
-/**
- * The whole sentence a tile or row of the rim's card stands for, as its help
- * line reads it (`hub/rimCard.ts`): the `team`, `risk`, `hunters`, `job` and
- * `clock` tiles, and the `landing`, `job` and `sky` rows.
- */
-function rimSays(markup: string, part: string, kind: 'tile' | 'row' = 'tile'): string {
-  const match = new RegExp(`data-rim-${kind}="${part}"[^>]*?data-help="([^"]*)"`).exec(markup);
-  return (match?.[1] ?? '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-}
 
 describe('hub deployment route', () => {
   // The hub shares one process-wide run manager, so a started raid has to be
@@ -652,40 +444,6 @@ describe('hub deployment route', () => {
     readyToDeploy(stale);
     deploy(stale, staleStart);
     expect(staleStart).toHaveBeenCalledTimes(1);
-  });
-
-  it('says on the loadout when no Poké Ball is packed, once the default has been taken out', () => {
-    const { hub } = createHub();
-    const loadout = () => {
-      hub.setView('rack');
-      hub.render();
-      return (hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
-    };
-    expect(hub.stash.itemCount('poke-ball')).toBeGreaterThan(0);
-    hub.flow.togglePokemon('charmander-1');
-
-    // A fresh save's default packs its Potions and a few balls, so a first raid can catch something.
-    expect(hub.flow.itemQuantity('poke-ball')).toBeGreaterThan(0);
-    expect(loadout()).not.toContain('you can only catch with a ball you find');
-    hub.flow.setItemQuantity('poke-ball', 0);
-    expect(loadout()).toContain('No Poké Balls packed, so you can only catch with a ball you find out there.');
-
-    // Packing one is the answer, and the warning goes.
-    hub.flow.adjustItem('poke-ball', 1);
-    expect(loadout()).not.toContain('you can only catch with a ball you find');
-
-    // With none at base the line says that instead, since there is nothing to add.
-    hub.flow.adjustItem('poke-ball', -1);
-    hub.stash.removeItem('poke-ball', hub.stash.itemCount('poke-ball'));
-    expect(loadout()).toContain('No Poké Balls at base, so you can only catch with a ball you find out there.');
-
-    // A pack too full for a catch says what is short, not that it is full: it said
-    // "Your pack is full" over 16 squares of 18 (the first-missions hunt, 6 Dec 2026).
-    hub.stash.addItem('poke-ball', 40);
-    expect(hub.flow.setItemQuantity('poke-ball', hub.flow.packLimit('poke-ball'))).toBeUndefined();
-    expect(hub.flow.packHasRoomForACatch).toBe(false);
-    expect(loadout()).toContain('No room in your pack for a catch: a Pokémon takes 4 squares.');
-    expect(loadout()).not.toContain('pack is full');
   });
 
   it('will not enter a raid until the player confirms the plan', () => {
@@ -775,45 +533,6 @@ describe('hub deployment route', () => {
    * (`world/nightRaids.ts`), the same reading the drop-in screen's wildlife was
    * shown in, so what the screen named is what the raid meets.
    */
-  /**
-   * A delivery is decided at base or not at all: the drop refuses a player who
-   * arrives short, and the raid is spent by then. The drop-in pane said so and
-   * the final check - the last screen before the raid - did not (playtest 47).
-   */
-  it('names who comes on the raid on the jump screen', () => {
-    // Tester 3's release blocker 3 (22 Nov 2026): '1 Pokémon to your 1' and nothing else.
-    const { hub } = createHub();
-    hub.flow.togglePokemon('charmander-1');
-    hub.setView('rim');
-    readyToDeploy(hub);
-    hub.render();
-    const check = (hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
-    expect(rimSays(check, 'team')).toMatch(/^Charmander Lv \d+[^.]* comes\./);
-  });
-
-  it('says on the final check what a delivery contract is still short of', () => {
-    const { hub } = createHub({
-      ...DEFAULT_RAID_PROGRESS,
-      firstContractExtracted: true,
-      completedContracts: [FIRST_CONTRACT_ID, 'survey-the-braid'],
-      unlockedInsertions: ['floodplain-relay', 'town-square', 'route-1', 'viridian-forest'],
-    });
-    hub.flow.togglePokemon('charmander-1');
-    hub.setView('rim');
-    hub.flow.chooseInsertion('viridian-forest');
-    hub.flow.setItemQuantity('potion', 1);
-    readyToDeploy(hub);
-    expect(hub.flow.step).toBe('confirm');
-    hub.render();
-    const check = (hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
-    expect(check).toContain('Still short: 1 Potion');
-
-    hub.flow.setItemQuantity('potion', 2);
-    hub.render();
-    expect((hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML).not.toContain(
-      'Still short',
-    );
-  });
 
   it.each([
     { hour: 23, night: true, heading: 'Wildlife by night' },
@@ -824,41 +543,14 @@ describe('hub deployment route', () => {
     try {
       const { hub, start } = createHub(ON_THE_FULL_CLOCK);
       hub.flow.togglePokemon('charmander-1');
-      hub.setView('rim');
-      readyToDeploy(hub);
-      hub.render();
-      const rim = (hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
-      // The rim names it, as the raid's clock chip will.
-      expect(rim.includes('You have 5:00 for this night raid.')).toBe(night);
-      // And Oak's wall says what is out at that hour.
+      // Oak's wall says what is out at that hour.
       hub.setView('wallmap');
       hub.wallMapInspect = 'floodplain-relay';
       expect(wallMapMarkup(hub)).toContain(heading);
-      hub.setView('rim');
       readyToDeploy(hub);
       deploy(hub, start);
       const { runSession } = start.mock.calls[0][1] as WorldSceneData;
       expect(runSession.plan?.night).toBe(night);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("says what Joy's healing takes off the clock as a sentence, never a sum (the first-missions hunt, 6 Dec 2026)", () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 9, 12, 12, 0));
-    try {
-      const { hub } = createHub(ON_THE_FULL_CLOCK);
-      const internals = hub as unknown as { savedGame: { pendingRecoveryMs: number; recoveryCarried?: boolean } };
-      internals.savedGame = { ...internals.savedGame, pendingRecoveryMs: 45_000 };
-      hub.flow.togglePokemon('charmander-1');
-      hub.setView('rim');
-      readyToDeploy(hub);
-      expect(rimSays(markupOf(hub), 'clock')).toMatch(/^You have \d:\d\d for this raid: 5:00, less 0:45 for Joy's healing\.$/);
-      // Healing a raid was too short to pay is still owed, and said so rather than charged again.
-      internals.savedGame = { ...internals.savedGame, recoveryCarried: true };
-      expect(rimSays(markupOf(hub), 'clock')).toMatch(/^You have \d:\d\d for this raid\. Joy's healing is still owed: your last raid was under \d:\d\d, too short to pay it\.$/);
-      expect(markupOf(hub)).not.toMatch(/ base − |raid clock \d/);
     } finally {
       vi.useRealTimers();
     }
@@ -871,62 +563,19 @@ describe('hub deployment route', () => {
    * 20 Nov AI playtest, #39, #63, #95). The wait is a minute of the raid clock.
    */
   describe('waiting on the rim for a darker sky', () => {
-    const rimAt = (hour: number, progress = ON_THE_FULL_CLOCK) => {
+    const rimAt = (hour: number) => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date(2026, 9, 12, hour, 0));
-      const made = createHub(progress);
+      const made = createHub(ON_THE_FULL_CLOCK);
       made.hub.flow.togglePokemon('charmander-1');
-      made.hub.setView('rim');
       readyToDeploy(made.hub);
-      const rim = () => {
-        made.hub.render();
-        return (made.hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
-      };
-      return { ...made, rim, wait: (sky: string | undefined) => ((made.hub as unknown as { ownPicks: RaidPicks }).ownPicks = { sky } as RaidPicks) };
+      return { ...made, wait: (sky: string | undefined) => ((made.hub as unknown as { ownPicks: RaidPicks }).ownPicks = { sky } as RaidPicks) };
     };
 
-    it.each([
-      { hour: 12, offered: ['dusk', 'night'] },
-      { hour: 19, offered: ['night'] },
-      { hour: 23, offered: [] },
-    ])('offers at $hour:00 only the skies still to come: $offered', ({ hour, offered }) => {
+    it('sends the raid out under the sky waited for, a minute short', () => {
       try {
-        const { hub, rim } = rimAt(hour);
-        // The SKY row's values: now, then each sky still to come.
-        expect((hub as unknown as { rimSkyChoices(): readonly (string | undefined)[] }).rimSkyChoices()).toEqual([undefined, ...offered]);
-        // With nothing to wait for, its arrows are not drawn.
-        expect(/class="rim-choice is-fixed" data-rim-row="sky"/.test(rim())).toBe(offered.length === 0);
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-
-    it('offers no wait before the first two raids, and gives them the short clock whole', () => {
-      const deployed = (count: number): RaidProgress => ({ ...DEFAULT_RAID_PROGRESS, raidRecord: count === 0 ? {} : { 'greystone-vale': { deployed: count, extracted: count, wiped: 0 } } });
-      for (const [count, clock] of [[0, 150_000], [1, 150_000], [2, 240_000]] as const) {
-        try {
-          const { hub, wait } = rimAt(12, deployed(count));
-          wait('night');
-          expect((hub as unknown as { raidClockMs: number }).raidClockMs, `after ${count} raids`).toBe(clock);
-          expect((hub as unknown as { rimSkyChoices(): readonly unknown[] }).rimSkyChoices()).toHaveLength(count === 2 ? 3 : 1);
-        } finally {
-          vi.useRealTimers();
-        }
-      }
-    });
-
-    it('sends the raid out under the sky waited for, a minute short, and says both on the rim', () => {
-      try {
-        const { hub, start, rim, wait } = rimAt(12);
+        const { hub, start, wait } = rimAt(12);
         wait('night');
-        const html = rim();
-        expect(html).toContain("You'll wait on the rim for full dark, which costs 1:00 of the raid clock.");
-        expect(html).toContain('You have 4:00 for this night raid: 5:00, less 1:00 waiting on the rim.');
-        // The SKY row says the wait, and the clock under it what it cost.
-        expect(rimSays(html, 'sky', 'row')).toContain('SPACE to go now instead.');
-        expect(html).toMatch(/<strong>Dark<\/strong><small class="rim-note rim-wide">WAIT 1:00/);
-        expect(html).toContain('−1:00 WAIT');
-
         deploy(hub, start);
         const { runSession } = start.mock.calls[0][1] as WorldSceneData;
         expect(runSession.plan?.night).toBe(true);
@@ -937,14 +586,9 @@ describe('hub deployment route', () => {
       }
     });
 
-    it('waits for dusk as the moor wants it, and goes now again for nothing', () => {
+    it('waits for dusk as the moor wants it, which is no night', () => {
       try {
-        const { hub, start, rim, wait } = rimAt(12);
-        wait('dusk');
-        expect(rim()).toContain('wait on the rim for dusk, which costs');
-        wait(undefined);
-        expect(rim()).not.toContain("You'll wait on the rim");
-
+        const { hub, start, wait } = rimAt(12);
         wait('dusk');
         deploy(hub, start);
         const { runSession } = start.mock.calls[0][1] as WorldSceneData;
@@ -954,34 +598,6 @@ describe('hub deployment route', () => {
         vi.useRealTimers();
       }
     });
-  });
-
-  /**
-   * An explorer run's clock is eight hours and its chip says PLAYTEST rather
-   * than count them, so the final check says what that means: it printed
-   * `night raid clock 480:00` (the owner's playtest, 2026-10-13).
-   */
-  it.each([
-    { hour: 23, line: 'A night raid with no clock to beat: an explorer run lasts 8 hours.' },
-    { hour: 12, line: 'A raid with no clock to beat: an explorer run lasts 8 hours.' },
-  ])('says an explorer run at $hour:00 has no clock to beat rather than counting eight hours', ({ hour, line }) => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 9, 13, hour, 0));
-    setActiveSaveSlot('playtest');
-    try {
-      const { hub } = createHub();
-      hub.flow.togglePokemon('charmander-1');
-      hub.setView('rim');
-      readyToDeploy(hub);
-      expect(hub.flow.step).toBe('confirm');
-      hub.render();
-      const html = (hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
-      expect(html).toContain(line);
-      expect(html).not.toContain('480:00');
-    } finally {
-      setActiveSaveSlot('normal');
-      vi.useRealTimers();
-    }
   });
 
   it('reopens the legacy insertions only once the first contract has been banked', () => {
@@ -1238,29 +854,18 @@ describe('the hunter a loadout draws', () => {
     }
   });
 
-  function finalCheckOf(hub: HubInternals): string {
-    hub.setView('rim');
-    readyToDeploy(hub);
-    hub.render();
-    return (hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
-  }
-
   /**
    * The hunter mirrors the party (`world/hunter.ts`): one Pokemon for each of
    * yours, each a rung below the one it answers. So a veteran is priced in the
    * level of the one Pokemon it meets, never in a bigger team or an earlier
-   * arrival, and the final check says who is coming and with what.
+   * arrival.
    */
-  it('names the hunter on the final check, and matches a veteran with one Pokemon below it', () => {
+  it('matches a veteran with one Pokemon below it', () => {
     const { hub, start } = createHub();
     hub.stash.addPokemon(new Pokemon(CHARMANDER, 16), 'veteran-1');
     hub.flow.togglePokemon('veteran-1');
 
-    const finalCheck = finalCheckOf(hub);
-    expect(finalCheck).toContain('data-hunter-tier="1"');
-    expect(finalCheck).toContain('BLUE the one where you land.');
-    expect(finalCheck).toContain('They bring 1 Pokémon to your 1, led by a Lv\u00a012 to your Lv\u00a016 Charmander.');
-
+    readyToDeploy(hub);
     deploy(hub, start);
     const { runSession } = start.mock.calls[0][1] as WorldSceneData;
     expect(runSession.plan?.hunter.teamTierOffset).toBe(0);
@@ -1273,26 +878,22 @@ describe('the hunter a loadout draws', () => {
     hub.flow.togglePokemon('bulbasaur-1');
     expect(hub.flow.party.map((stored) => stored.pokemon.level)).toEqual([5]);
 
-    const finalCheck = finalCheckOf(hub);
-    expect(finalCheck).toContain('They bring 1 Pokémon to your 1, led by a Lv\u00a02 to your Lv\u00a05 Bulbasaur.');
-
+    readyToDeploy(hub);
     deploy(hub, start);
     const { runSession } = start.mock.calls[0][1] as WorldSceneData;
     expect(runSession.plan?.hunter.teamTierOffset).toBe(0);
   });
 
-  it('sends the next hunter on the next raid, and names them before it starts', () => {
-    const { hub } = createHub({
+  it('sends the next hunter on the next raid', () => {
+    const { hub, start } = createHub({
       ...DEFAULT_RAID_PROGRESS,
       raidRecord: { 'floodplain-relay': { deployed: 1, extracted: 1, wiped: 0 } },
     });
     hub.flow.togglePokemon('bulbasaur-1');
-    finalCheckOf(hub);
-    // The second raid's card is short, and who hunts is behind its MORE.
-    (hub as unknown as { rimDetails: boolean }).rimDetails = true;
-    hub.render();
-
-    expect((hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML).toContain('LORELEI the one where you land.');
+    readyToDeploy(hub);
+    deploy(hub, start);
+    const { runSession } = start.mock.calls[0][1] as WorldSceneData;
+    expect(runSession.plan?.hunter.rivalId).toBe('lorelei');
   });
 });
 
@@ -1310,17 +911,15 @@ describe('the standing board in the lobby', () => {
     unlockedInsertions: ['floodplain-relay', 'town-square', 'route-1', 'viridian-forest'],
     standingContractsBanked,
   });
-  const markupOf = (hub: HubInternals): string => {
-    hub.render();
-    return (hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
-  };
+  /** What the raid is out for, as the view over the player's shoulder reads it and picks it. */
+  const picksOf = (hub: HubInternals) => hub as unknown as { readonly outlook: RaidOutlook; ownPicks: RaidPicks };
 
   it.each([
     ['a raised contract', (contract: RaidContract) => contract.hunterPressure === 1],
     ['a contract with no pressure on it', (contract: RaidContract) => contract.hunterPressure === undefined],
     ['a contract on a map a player made', (contract: RaidContract) => contract.mapId === PUBLISHED_FIXTURE_MAP_ID],
   ] as const)(
-    'prices %s on the final check and sends that same hunter into the raid',
+    'sends the hunter %s asks for into the raid',
     (_name, isTheOne) => {
       const progress = chainBanked(2);
       const contract = standingBoard(progress).find(isTheOne)!;
@@ -1330,64 +929,13 @@ describe('the standing board in the lobby', () => {
       const { hub, start } = createHub(progress);
       hub.flow.togglePokemon('bulbasaur-1');
       hub.flow.chooseInsertion(insertion.id);
-      hub.setView('rim');
       readyToDeploy(hub);
-
-      const finalCheck = markupOf(hub);
-      expect(finalCheck).toContain(`data-hunter-tier="${tier}"`);
-      expect(finalCheck.includes('This job brings them ')).toBe(pressure !== undefined);
-
       deploy(hub, start);
       const { runSession } = start.mock.calls[0][1] as WorldSceneData;
       expect(runSession.plan?.contract?.id).toBe(contract.id);
       expect(runSession.plan?.hunter.teamTierOffset).toBe(tier - 1);
     },
   );
-
-  it('says how much of the clock the job on the board is just walking (characters bug hunt, 11 Nov 2026)', () => {
-    // A dispatch 900 steps long is 2:15 of a 5:00 raid, and a player used to
-    // find that out only by running out of clock.
-    const progress = chainBanked(2);
-    const contract = standingBoard(progress)[0];
-    const insertion = frontDoorFor(contract.mapId)!;
-    const walk = standingJobWalk(contract, insertion.position, progress)!;
-    expect(walk).toBeGreaterThan(0);
-    const { hub } = createHub(progress);
-    hub.flow.togglePokemon('bulbasaur-1');
-    hub.flow.chooseInsertion(insertion.id);
-    hub.setView('rim');
-
-    // And what to allow: the straight walk alone is a floor, and players who
-    // trusted it took two to three times as long (tester 4, 22 Nov 2026).
-    expect(markupOf(hub)).toContain(
-      `Walked straight with no stops, it takes ${formatRecoveryClock(walk * STEP_DURATION_MS)} of your 5:00; allow ${formatRecoveryClock(walk * STEP_DURATION_MS * 2.5)}.`,
-    );
-  });
-
-  it('says in red when what to allow for the job is longer than the raid (AI playtest, 23 Nov 2026)', () => {
-    // "2:45 of your 4:00; allow 6:52" was offered first and taken by a friend
-    // who had not done the sum.
-    const progress = chainBanked(2);
-    const contract = standingBoard(progress)[0];
-    const insertion = frontDoorFor(contract.mapId)!;
-    // Under every job's allowance: a job that fits would be offered first.
-    const allowMs = Math.min(
-      ...jobsForMap(contract.mapId, progress).map((job) => standingJobWalk(job, insertion.position, progress)! * STEP_DURATION_MS * 2.5),
-    );
-    const { hub } = createHub(progress);
-    hub.flow.togglePokemon('bulbasaur-1');
-    hub.flow.chooseInsertion(insertion.id);
-    hub.setView('rim');
-    expect(markupOf(hub)).not.toContain('That is longer than this raid.');
-
-    Object.defineProperty(hub, 'raidClockMs', { get: () => allowMs - 1_000 });
-    hub.setView('rim');
-    const markup = markupOf(hub);
-    expect(markup).toContain('That is longer than this raid.');
-    // The JOB row's value, and the PAYS tile, in red.
-    expect(markup).toContain('class="rim-choice is-warn" data-rim-row="job"');
-    expect(markup).toContain('LONGER THAN THE RAID');
-  });
 
   /**
    * The raid's job is chosen at the rim, out of the board's and a second of
@@ -1399,7 +947,7 @@ describe('the standing board in the lobby', () => {
   it.each([
     ['the second job', 1],
     ['no job', 'none'],
-  ] as const)('lets the rim take %s instead, and the raid carries what was chosen', (_name, pick) => {
+  ] as const)('takes %s instead, and the raid carries what was chosen', (_name, pick) => {
     const progress = { ...chainBanked(2), cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT };
     const jobs = jobsForMap('greystone-vale', progress);
     expect(jobs).toHaveLength(2);
@@ -1407,26 +955,12 @@ describe('the standing board in the lobby', () => {
     const { hub, start } = createHub(progress);
     hub.flow.togglePokemon('bulbasaur-1');
     hub.flow.chooseInsertion(insertion.id);
-    hub.setView('rim');
     readyToDeploy(hub);
 
-    // The JOB row holds the board's job, the second, and none, in that order.
-    const internals = hub as unknown as { rimJobChoices(id: string): readonly string[]; stepRimRow(row: string, by: -1 | 1): void };
-    expect(internals.rimJobChoices(insertion.id)).toEqual([jobs[0].id, jobs[1].id, noJobChoice(jobs)]);
-    expect(rimSays(markupOf(hub), 'job', 'row')).toContain(`${jobs[0].name}: `);
-
-    // Right once is the second job, twice is none.
-    internals.stepRimRow('job', 1);
-    if (pick === 'none') {
-      internals.stepRimRow('job', 1);
-    }
-    const chosen = markupOf(hub);
-    if (pick === 'none') {
-      expect(rimSays(chosen, 'job', 'row')).toContain('None this raid: nothing to fetch.');
-      expect(chosen).toMatch(/data-rim-row="job".*?No job/);
-    } else {
-      expect(rimSays(chosen, 'job', 'row')).toContain(`${jobs[1].name}: `);
-    }
+    // The board's job, the second, and none, in that order.
+    const picks = picksOf(hub);
+    expect(picks.outlook.aimsAt(insertion.id)).toEqual([jobs[0].id, jobs[1].id, noJobChoice(jobs)]);
+    picks.ownPicks = { aim: pick === 'none' ? noJobChoice(jobs) : jobs[1].id };
 
     deploy(hub, start);
     const { runSession } = start.mock.calls[0][1] as WorldSceneData;
@@ -1435,7 +969,7 @@ describe('the standing board in the lobby', () => {
 
   /**
    * Free play after the ladder's first two missions (the guided-missions
-   * plan): the mission in hand rides first on the rim's row, on Oak's red
+   * plan): the mission in hand comes first, on Oak's red
    * ribbon, and is followed unless a job or nothing is chosen; until Oak's Lab
    * wakes, Oak reads one job at the rail and his cork board offers no second.
    */
@@ -1455,22 +989,21 @@ describe('the standing board in the lobby', () => {
       const insertion = frontDoorFor('greystone-vale')!;
       hub.flow.togglePokemon('bulbasaur-1');
       hub.flow.chooseInsertion(insertion.id);
-      hub.setView('rim');
       readyToDeploy(hub);
-      const internals = hub as unknown as { rimJobChoices(id: string): readonly string[]; stepRimRow(row: string, by: -1 | 1): void };
-      return { hub, start, insertion, internals };
+      const picks = picksOf(hub);
+      const step = (by: -1 | 1): void => {
+        picks.ownPicks = picks.outlook.aimStepped(insertion.id, by);
+      };
+      return { hub, start, insertion, picks, step };
     };
 
     it('rides the mission first, then the one job Oak reads, then nothing', () => {
-      const { hub, insertion, internals } = atTheRim();
-      const jobs = jobsForMap('greystone-vale', progress());
-      expect(jobs).toHaveLength(2);
-      const choices = internals.rimJobChoices(insertion.id);
+      const { insertion, picks } = atTheRim();
+      expect(jobsForMap('greystone-vale', progress())).toHaveLength(2);
+      const choices = picks.outlook.aimsAt(insertion.id);
       expect(choices).toHaveLength(3);
       expect(choices[0]).toBe('mission');
-      const markup = markupOf(hub);
-      expect(markup).toMatch(/data-rim-row="job"[^]*?rim-choice-label">For<[^]*?class="mission-ribbon[^]*?OAK.{1,6}S PARCEL/);
-      expect(rimSays(markup, 'job', 'row')).toContain('The compass will lead you to it.');
+      expect(picks.outlook.aimAt(insertion.id)).toMatchObject({ kind: 'mission', mission: { errandId: 'oaks-parcel', held: false } });
     });
 
     it('sends the raid out for the parcel with no job, its ride not held', () => {
@@ -1484,7 +1017,7 @@ describe('the standing board in the lobby', () => {
 
     it('carries the job instead once it is chosen', () => {
       const chosen = atTheRim();
-      chosen.internals.stepRimRow('job', 1);
+      chosen.step(1);
       deploy(chosen.hub, chosen.start);
       const job = (chosen.start.mock.calls[0][1] as WorldSceneData).runSession.plan;
       expect(job?.contract).toBeDefined();
@@ -1493,8 +1026,8 @@ describe('the standing board in the lobby', () => {
 
     it('follows nothing once nothing is chosen', () => {
       const none = atTheRim();
-      none.internals.stepRimRow('job', -1);
-      expect(rimSays(markupOf(none.hub), 'job', 'row')).toContain('None this raid');
+      none.step(-1);
+      expect(none.picks.outlook.aimAt(none.insertion.id)).toEqual({ kind: 'none' });
       deploy(none.hub, none.start);
       const nothing = (none.start.mock.calls[0][1] as WorldSceneData).runSession.plan;
       expect(nothing?.contract).toBeUndefined();
@@ -1516,10 +1049,8 @@ describe('the standing board in the lobby', () => {
     const insertion = frontDoorFor('greystone-vale')!;
     hub.flow.togglePokemon('bulbasaur-1');
     hub.flow.chooseInsertion(insertion.id);
-    hub.setView('rim');
     readyToDeploy(hub);
-    expect((hub as unknown as { rimJobChoices(id: string): readonly string[] }).rimJobChoices(insertion.id)).toEqual(['mission']);
-    expect(rimSays(markupOf(hub), 'job', 'row')).toContain("Every ride home waits until it's in your pack.");
+    expect(picksOf(hub).outlook.aimsAt(insertion.id)).toEqual(['mission']);
     deploy(hub, start);
     const { plan } = (start.mock.calls[0][1] as WorldSceneData).runSession;
     expect(plan?.contract).toBeUndefined();
@@ -1527,7 +1058,7 @@ describe('the standing board in the lobby', () => {
   });
 
   // Lost with the last raid, the key waits in its bag where the player fell,
-  // and the rim offered THE CASE in the mission's place (missions first-hour
+  // and THE CASE was offered in the mission's place (missions first-hour
   // playtest, 6 Dec 2026). The mission goes on, out for that bag.
   it('still offers the held mission when its thing waits in the lost haul, out for the bag', () => {
     const progress: RaidProgress = {
@@ -1544,44 +1075,12 @@ describe('the standing board in the lobby', () => {
     const insertion = frontDoorFor('greystone-vale')!;
     hub.flow.togglePokemon('bulbasaur-1');
     hub.flow.chooseInsertion(insertion.id);
-    hub.setView('rim');
     readyToDeploy(hub);
-    expect((hub as unknown as { rimJobChoices(id: string): readonly string[] }).rimJobChoices(insertion.id)).toEqual(['mission']);
+    expect(picksOf(hub).outlook.aimsAt(insertion.id)).toEqual(['mission']);
     deploy(hub, start);
     const { plan } = (start.mock.calls[0][1] as WorldSceneData).runSession;
     expect(plan?.contract).toBeUndefined();
     expect(plan?.guidedMission).toMatchObject({ errandId: 'bolthole-key', itemId: 'bolthole-key', cache: LOST_HAUL_BAG_ID, held: true });
-  });
-
-  /**
-   * A job's stops are placed off the front door, so from a landing across the
-   * map it can be most of the raid: the north bug hunt (11 Nov 2026) took a
-   * survey in the west and centre of the vale from the Rest House, at its far
-   * east, with nothing on the rim but the walk. Now it names the way in that
-   * walks it quickest, when one on offer saves half a minute or more.
-   */
-  it('names a way in that walks the job much quicker than the one chosen (north bug hunt, 11 Nov 2026)', () => {
-    // Two missions home, so the portal's cloud is off the open vale (`valeCloud.ts`).
-    const progress = { ...chainBanked(6), reachedInsertions: ['greystone-vale-the-dam', 'greystone-vale-farmhouse', 'greystone-vale-moor-top'], cloudEarned: 2 };
-    const contract = standingBoard(progress).find((one) => one.mapId === 'greystone-vale')!;
-    const ways = availableInsertionIds(progress)
-      .map((id) => requireInsertion(id))
-      .filter((way) => way.mapId === contract.mapId);
-    const walks = ways.map((way) => ({ way, walk: standingJobWalk(contract, way.position, progress)! }));
-    const slowest = walks.reduce((one, other) => (other.walk > one.walk ? other : one));
-    const quickest = walks.reduce((one, other) => (other.walk < one.walk ? other : one));
-    // The case the hunt met: one way in is a long way round, another much nearer.
-    expect((slowest.walk - quickest.walk) * STEP_DURATION_MS).toBeGreaterThanOrEqual(QUICKER_LANDING_MS);
-    const { hub } = createHub(progress);
-    hub.flow.togglePokemon('bulbasaur-1');
-    hub.flow.chooseInsertion(slowest.way.id);
-    hub.setView('rim');
-    expect(markupOf(hub)).toContain(
-      `From ${quickest.way.label} it takes ${formatRecoveryClock(quickest.walk * STEP_DURATION_MS)}.`,
-    );
-    // From the quickest, nothing more is said.
-    hub.flow.chooseInsertion(quickest.way.id);
-    expect(markupOf(hub)).not.toMatch(/From [A-Z' ]+ it takes/);
   });
 });
 
@@ -1764,365 +1263,6 @@ describe('what the base screen leads with', () => {
     buttons.get('[data-swap-confirm]')!.onclick!({ detail: 0 });
     expect(hub.stash.listPokemon()[0].pokemon.base.id).toBe('charmander');
   });
-
-  it('lets each panel of the hall be left by the X on its title bar, with no Done button beside it', () => {
-    const { hub } = createHub();
-    hub.flow.togglePokemon('charmander-1');
-    for (const panel of ['bench', 'rack', 'locker'] as const) {
-      hub.setView(panel);
-      const markup = markupOf(hub);
-      expect(markup.slice(0, markup.indexOf('</header>'))).toContain('class="px-close" data-close');
-      expect(markup).not.toContain('>Done<');
-    }
-    hub.setView('rim');
-    const rim = markupOf(hub);
-    expect(rim.slice(rim.indexOf('confirm-bar'))).toContain('data-start');
-    expect(rim.slice(0, rim.indexOf('confirm-bar'))).not.toContain('data-start');
-  });
-
-  it('says at the rim what a wipe would take and what comes home', () => {
-    const { hub } = createHub();
-    hub.flow.togglePokemon('charmander-1');
-    hub.flow.setItemQuantity('potion', 3);
-    hub.setView('rim');
-    readyToDeploy(hub);
-    const rim = markupOf(hub);
-    // The pack and three Potions go; the Charmander filled the locker.
-    // Said as a sentence says it, never "At risk: the Raid Pack, Potion ×3" (the first-missions hunt, 6 Dec 2026).
-    expect(rimSays(rim, 'risk')).toMatch(/^A wipe takes your Raid Pack, 3 Potions[, ]/);
-    expect(rimSays(rim, 'risk')).not.toMatch(/×|At risk:|Safe:/);
-    expect(rimSays(rim, 'risk')).toMatch(/, but never Charmander\.$/);
-  });
-
-  it('tells two of a kind apart by level on the Safe line, as the Team line does', () => {
-    // 'Pidgey Lv 6 comes. Pidgey Lv 4 stays home' over 'Safe: Pidgey' said
-    // neither which one the locker keeps (scenario loop, 23 Nov 2026).
-    const { hub } = createHub();
-    const stash = (hub as unknown as { stash: { addPokemon(pokemon: Pokemon, id: string): void } }).stash;
-    stash.addPokemon(new Pokemon(PIDGEY, 6), 'pidgey-6');
-    stash.addPokemon(new Pokemon(PIDGEY, 4), 'pidgey-4');
-    hub.flow.togglePokemon('pidgey-6');
-    hub.setView('rim');
-    readyToDeploy(hub);
-    const rim = markupOf(hub);
-    expect(rim).toContain('Pidgey Lv 6 comes.');
-    // One of a kind keeps its bare name.
-    expect(rim).toContain('Charmander and Pidgey Lv 4 stay home');
-    expect(rimSays(rim, 'team')).toContain("A wipe can't touch Pidgey Lv 6.");
-  });
-
-  it('says at the rim who a wipe would lose for good, and never the partner, which is always safe', () => {
-    const { hub } = createHub();
-    hub.flow.togglePokemon('charmander-1');
-    hub.setView('rim');
-    readyToDeploy(hub);
-    expect(markupOf(hub)).not.toContain('gone for good');
-    hub.flow.toggleSecurePokemon('charmander-1');
-    hub.setView('rim');
-    readyToDeploy(hub);
-    expect(rimSays(markupOf(hub), 'risk')).toContain('Charmander would be gone for good.');
-    // The partner has a place of its own beside the container (11 Nov 2026,
-    // option B), so marking the Charmander as the partner moves it from the
-    // losses to what is safe - the hunt's "(your partner): lost for good" is gone.
-    (hub as unknown as { stash: { adoptPartner(id: string): void } }).stash.adoptPartner('charmander-1');
-    hub.setView('rim');
-    readyToDeploy(hub);
-    expect(markupOf(hub)).not.toContain('gone for good');
-    expect(rimSays(markupOf(hub), 'team')).toContain("A wipe can't touch Charmander (your partner)");
-  });
-
-  it('says nothing in red at the rim about a wipe when nobody can go (first-hour hunt 2, finding 3)', () => {
-    const { hub } = createHub();
-    for (const stored of hub.stash.listPokemon()) {
-      stored.pokemon.takeDamage(stored.pokemon.maxHp);
-    }
-    hub.setView('rim');
-    hub.render();
-    const rim = markupOf(hub);
-    expect(rim).toContain('Joy can revive them');
-    expect(rim).not.toContain('a wipe costs you everything');
-    expect(rim).not.toContain('Safe:');
-    expect(rim).not.toContain("can't touch");
-  });
-
-  it('says at the rim, with no one safe, that a wipe costs what you take rather than everything', () => {
-    const { hub } = createHub();
-    hub.flow.togglePokemon('charmander-1');
-    hub.flow.toggleSecurePokemon('charmander-1');
-    hub.setView('rim');
-    readyToDeploy(hub);
-    expect(rimSays(markupOf(hub), 'team')).toContain('Nothing you take is safe from a wipe.');
-  });
-
-  it('warns on the card of a badly hurt team, with the cursor on its first row', () => {
-    const { hub } = createHub();
-    hub.flow.togglePokemon('charmander-1');
-    const { pokemon } = hub.flow.party[0];
-    pokemon.takeDamage(pokemon.currentHp - 1);
-    pokemon.primaryStatus = 'burn';
-    hub.setView('rim');
-    readyToDeploy(hub);
-    const rim = markupOf(hub);
-    expect(rimSays(rim, 'team')).toMatch(/comes\. .* is at 1\/\d+ and burned/);
-    expect(rim).toMatch(/<button data-cursor-start class="rim-choice[^"]*" data-rim-row="landing"/);
-    expect(rim).not.toMatch(/data-start data-cursor-start/);
-  });
-
-  // The first session's look, 9 Dec 2026: a second session opened with
-  // CHARMANDER at 6/18, and a card that keeps its tiles behind DETAILS kept the
-  // team's there too - the landing was the first place HP showed. A hurt
-  // team's card is marked, and `style.css` keeps its team tile out.
-  it("marks a hurt team's card so its team tile stays out where the tiles wait behind DETAILS", () => {
-    const { hub } = createHub();
-    hub.flow.togglePokemon('charmander-1');
-    hub.setView('rim');
-    readyToDeploy(hub);
-    expect(markupOf(hub)).not.toContain('is-hurt');
-    const { pokemon } = hub.flow.party[0];
-    pokemon.takeDamage(pokemon.currentHp - Math.floor(pokemon.maxHp / 3));
-    const rim = markupOf(hub);
-    expect(rim).toMatch(/class="[^"]*rim-card[^"]*is-hurt/);
-    expect(rim).toMatch(/data-rim-tile="team"[\s\S]*?HURT/);
-    expect(rimSays(rim, 'team')).toMatch(/is at \d+\/\d+/);
-  });
-
-
-  /**
-   * Presses `key` on the rim with the highlight on `on` - JUMP IN (`start`) or
-   * one of the card's rows - and answers where the highlight is afterwards,
-   * and whether JUMP IN was pressed (`HubScene.rimKey`). The press comes
-   * `restMs` after the one before, by default long enough not to be a mash.
-   */
-  function pressOnTheRim(hub: HubInternals, on: string, key: string, shiftKey = false): string {
-    return pressOnTheRimFully(hub, on, key, shiftKey).at;
-  }
-
-  let rimClock = 0;
-
-  function pressOnTheRimFully(
-    hub: HubInternals,
-    on: string,
-    key: string,
-    shiftKey = false,
-    restMs = RIM_MASH_MS,
-  ): { at: string; jumped: boolean; winked: boolean } {
-    rimClock += restMs;
-    const clock = vi.spyOn(performance, 'now').mockReturnValue(rimClock);
-    const document = { activeElement: null as unknown };
-    let jumped = false;
-    let winked = false;
-    const make = (name: string) => {
-      const control = {
-        name,
-        tagName: 'BUTTON',
-        dataset: name === 'start' ? {} : { rimRow: name },
-        hasAttribute: () => false,
-        matches: () => false,
-        closest: () => null,
-        getBoundingClientRect: () => ({}),
-        classList: {
-          add: (token: string) => {
-            winked ||= name === 'start' && token === 'is-pointed';
-          },
-          remove: () => undefined,
-        },
-        focus: () => {
-          document.activeElement = control;
-        },
-        click: () => {
-          jumped = true;
-        },
-      };
-      return control;
-    };
-    const start = make('start');
-    const rows = new Map(['landing', 'job', 'sky'].map((name) => [name, make(name)]));
-    const root = (hub as unknown as { overlay: { root: { querySelectorAll: (selector: string) => unknown[]; querySelector: (selector: string) => unknown } } }).overlay.root;
-    const saved = { all: root.querySelectorAll, one: root.querySelector };
-    root.querySelectorAll = (selector) =>
-      selector === '[data-rim-row], .rim-actions button' ? [...rows.values(), start] : selector === '.rim-actions button' ? [start] : saved.all(selector);
-    root.querySelector = (selector) =>
-      selector === '.rim-actions [data-start]' ? start : (rows.get(/data-rim-row="(\w+)"/.exec(selector)?.[1] ?? '') ?? null);
-    document.activeElement = on === 'start' ? start : rows.get(on);
-    vi.stubGlobal('document', document);
-    try {
-      (hub as unknown as { handleKey(event: KeyboardEvent): void }).handleKey({ key, shiftKey, preventDefault: () => undefined } as KeyboardEvent);
-    } finally {
-      vi.unstubAllGlobals();
-      clock.mockRestore();
-      root.querySelectorAll = saved.all;
-      root.querySelector = saved.one;
-    }
-    return { at: (document.activeElement as { name: string } | undefined)?.name ?? 'nothing', jumped, winked };
-  }
-
-  // The second characters hunt of 11 Nov 2026, finding 1: a hurt team's card
-  // opened away from JUMP IN and nothing said how to reach it. Tab walks down
-  // the card to it, and the arrows never move the highlight.
-  it('lets a hurt team Tab down the card to JUMP IN, and the arrows never move the highlight', () => {
-    const { hub } = createHub();
-    hub.flow.togglePokemon('charmander-1');
-    const { pokemon } = hub.flow.party[0];
-    pokemon.takeDamage(pokemon.currentHp - 1);
-    hub.setView('rim');
-    readyToDeploy(hub);
-    const landing = hub.flow.insertionId;
-    expect(pressOnTheRim(hub, 'landing', 'Tab')).toBe('job');
-    expect(pressOnTheRim(hub, 'sky', 'Tab')).toBe('start');
-    expect(pressOnTheRim(hub, 'start', 'Tab')).toBe('landing');
-    expect(pressOnTheRim(hub, 'landing', 'Tab', true)).toBe('start');
-    for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
-      expect(pressOnTheRim(hub, 'landing', key)).toBe('landing');
-    }
-    expect(hub.flow.insertionId).toBe(landing);
-  });
-
-  // Every card opens off JUMP IN: a press meant for the screen before never
-  // spends the raid, so the first Enter only puts the highlight on JUMP IN,
-  // from a row or from nothing at all.
-  it('takes two Enters to jump with a hurt team, and one with the highlight on JUMP IN', () => {
-    const { hub } = createHub();
-    hub.flow.togglePokemon('charmander-1');
-    const { pokemon } = hub.flow.party[0];
-    pokemon.takeDamage(pokemon.currentHp - 1);
-    hub.setView('rim');
-    readyToDeploy(hub);
-    expect(pressOnTheRimFully(hub, 'landing', 'Enter')).toMatchObject({ at: 'start', jumped: false });
-    expect(pressOnTheRimFully(hub, 'nothing', 'Enter')).toMatchObject({ at: 'start', jumped: false });
-    expect(pressOnTheRimFully(hub, 'start', 'Enter')).toMatchObject({ at: 'start', jumped: true });
-  });
-
-  // The launch playtest, 11 Dec 2026: from the second raid on, SPACE only
-  // winked JUMP IN and let go of it, so SPACE, SPACE, SPACE never went (Sam,
-  // and Tilly on her retry). SPACE is ENTER on the card: the first press puts
-  // the gold ring on JUMP IN with a wink, the next one jumps.
-  it('takes SPACE as ENTER: the first puts the ring on JUMP IN, the next jumps', () => {
-    const { hub } = createHub();
-    hub.flow.togglePokemon('charmander-1');
-    hub.setView('rim');
-    readyToDeploy(hub);
-    const landing = hub.flow.insertionId;
-    expect(pressOnTheRimFully(hub, 'landing', ' ')).toEqual({ at: 'start', jumped: false, winked: true });
-    expect(pressOnTheRimFully(hub, 'nothing', ' ')).toEqual({ at: 'start', jumped: false, winked: true });
-    expect(pressOnTheRimFully(hub, 'start', ' ')).toEqual({ at: 'start', jumped: true, winked: false });
-    expect(hub.flow.insertionId).toBe(landing);
-    // On JOB or SKY the card leaves SPACE alone, and the row is stepped by it as
-    // before (`overlayKeyboard.pressFocusedButton`).
-    const rimKey = (hub as unknown as { rimKey(event: KeyboardEvent): boolean }).rimKey.bind(hub);
-    const spaceTaken = (activeElement: unknown): boolean => {
-      vi.stubGlobal('document', { activeElement });
-      try {
-        return rimKey({ key: ' ', shiftKey: false } as KeyboardEvent);
-      } finally {
-        vi.unstubAllGlobals();
-      }
-    };
-    expect(spaceTaken({ tagName: 'BUTTON', dataset: { rimRow: 'job' } })).toBe(false);
-  });
-
-  // The fix's own phone run, 11 Dec 2026: a phone held upright opens the card
-  // on MORE, and SPACE there turned it to LESS and back, 115 times, and never
-  // jumped. SPACE is ENTER on whatever the card opened on; once Tab has taken
-  // the highlight to a button, SPACE presses that button.
-  it('takes SPACE as ENTER on the button the card opened on, and presses one Tab went to', () => {
-    const { hub } = createHub();
-    hub.flow.togglePokemon('charmander-1');
-    hub.setView('rim');
-    readyToDeploy(hub);
-    const internals = hub as unknown as { rimKey(event: KeyboardEvent): boolean; rimTabbed: boolean };
-    const more = { tagName: 'BUTTON', dataset: {} };
-    const spaceTaken = (): boolean => {
-      vi.stubGlobal('document', { activeElement: more });
-      try {
-        return internals.rimKey({ key: ' ', shiftKey: false } as KeyboardEvent);
-      } finally {
-        vi.unstubAllGlobals();
-      }
-    };
-    expect(internals.rimTabbed).toBe(false);
-    expect(spaceTaken()).toBe(true);
-    pressOnTheRim(hub, 'landing', 'Tab');
-    expect(internals.rimTabbed).toBe(true);
-    expect(spaceTaken()).toBe(false);
-  });
-
-  // SPACE is the key mashed through Oak's words at the rail, so a mash stops on
-  // the ring: a press too soon after the last winks it again and waits, and only
-  // a press after a rest jumps. ENTER is held to the same.
-  it.each([' ', 'Enter'])('stops a mash of %j on JUMP IN, and jumps on the press after a rest', (key) => {
-    const { hub } = createHub();
-    hub.flow.togglePokemon('charmander-1');
-    hub.setView('rim');
-    readyToDeploy(hub);
-    const mash = RIM_MASH_MS / 2;
-    expect(pressOnTheRimFully(hub, 'landing', key, false, mash)).toEqual({ at: 'start', jumped: false, winked: true });
-    for (let press = 0; press < 8; press += 1) {
-      expect(pressOnTheRimFully(hub, 'start', key, false, mash)).toEqual({ at: 'start', jumped: false, winked: true });
-    }
-    expect(pressOnTheRimFully(hub, 'start', key)).toEqual({ at: 'start', jumped: true, winked: false });
-  });
-
-  it('takes two Enters to jump with a fit team too, from anywhere on the card', () => {
-    const { hub } = createHub();
-    hub.flow.togglePokemon('charmander-1');
-    hub.setView('rim');
-    readyToDeploy(hub);
-    expect(pressOnTheRimFully(hub, 'job', 'Enter')).toMatchObject({ at: 'start', jumped: false });
-    expect(pressOnTheRimFully(hub, 'start', 'Enter')).toMatchObject({ at: 'start', jumped: true });
-  });
-
-  it('has nothing beside JUMP IN for the highlight to reach: the way back is the X', () => {
-    const { hub } = createHub();
-    hub.flow.togglePokemon('charmander-1');
-    hub.setView('rim');
-    readyToDeploy(hub);
-    expect(pressOnTheRim(hub, 'start', 'ArrowLeft')).toBe('start');
-    expect(pressOnTheRim(hub, 'start', 'ArrowRight')).toBe('start');
-    expect(markupOf(hub)).not.toContain('Not yet');
-    expect(markupOf(hub)).toContain('class="px-close" data-close');
-  });
-
-  // The captain, 25 and 26 Nov 2026: one arrow moved the map's pointer on one
-  // press and the buttons' highlight on the next; then reaching a landing was
-  // three presses up. Now the arrows go between the drop-ins wherever the
-  // highlight is, and move nothing else.
-  it('moves the landing with the arrows wherever the highlight is, the way the lights lie, and never the highlight', () => {
-    const { hub } = createHub({
-      ...DEFAULT_RAID_PROGRESS,
-      firstContractExtracted: true,
-      completedContracts: [FIRST_CONTRACT_ID],
-      unlockedInsertions: ['floodplain-relay', 'town-square', 'route-1', 'viridian-forest'],
-      defeatedBosses: ['overlook-warden'],
-      reachedInsertions: ['route-1-overlook'],
-    });
-    (hub as unknown as { kit: Partial<ArenaKit> }).kit = { aim: () => undefined };
-    hub.setView('rim');
-    hub.flow.togglePokemon('charmander-1');
-    hub.flow.chooseInsertion('route-1');
-    const from = RUN_INSERTIONS['route-1'].position;
-    const to = RUN_INSERTIONS['route-1-overlook'].position;
-    const dx = to.x - from.x;
-    const dy = to.y - from.y;
-    const toward = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : dy > 0 ? 'ArrowDown' : 'ArrowUp';
-    const opposite = { ArrowRight: 'ArrowLeft', ArrowLeft: 'ArrowRight', ArrowUp: 'ArrowDown', ArrowDown: 'ArrowUp' }[toward];
-    expect(pressOnTheRim(hub, 'start', toward)).toBe('start');
-    expect(hub.flow.insertionId).toBe('route-1-overlook');
-    expect(pressOnTheRim(hub, 'job', opposite)).toBe('job');
-    expect(hub.flow.insertionId).toBe('route-1');
-  });
-
-  it('starts off JUMP IN for a team that is fit too, so OK mashed through words never jumps', () => {
-    // Oak's words at the rail, then the card on JUMP IN: one more OK was the
-    // raid, unread (first-hour playtest, 2 Dec 2026).
-    const { hub } = createHub();
-    hub.flow.togglePokemon('charmander-1');
-    hub.setView('rim');
-    readyToDeploy(hub);
-    const rim = markupOf(hub);
-    expect(rim).not.toContain('Hurt:');
-    expect(rim).toMatch(/<button data-cursor-start class="rim-choice[^"]*" data-rim-row="landing"/);
-    expect(rim).not.toMatch(/data-start data-cursor-start/);
-  });
 });
 
 describe('Brock', () => {
@@ -2232,7 +1372,7 @@ describe('Brock', () => {
       markupOf(hub);
       expect(floor).toHaveBeenLastCalledWith('wood-floor', true);
     }
-    hub.setView('summary');
+    hub.setView('wallmap');
     markupOf(hub);
     expect(floor).toHaveBeenLastCalledWith('wood-floor', false);
   });
@@ -2480,7 +1620,6 @@ describe('Brock', () => {
     hub.flow.toggleSecurePokemon('pidgey-2');
     expect(hub.flow.secureCells).toEqual({ used: 8, total: 8 });
     expect(hub.flow.partnerOnRaid?.pokemon.base.id).toBe('charmander');
-    hub.setView('rim');
     readyToDeploy(hub);
 
     deploy(hub, start);
@@ -2498,7 +1637,6 @@ describe('Brock', () => {
   it('deploys from a base with nothing built exactly as before', () => {
     const { hub, start } = createWorkshopHub();
     hub.flow.togglePokemon('charmander-1');
-    hub.setView('rim');
     readyToDeploy(hub);
 
     deploy(hub, start);
@@ -3108,19 +2246,6 @@ describe('the lab with only Greystone Vale in play', () => {
     expect(hub.flow.insertionId).toBe('greystone-vale');
     const offered = (hub as unknown as { unlockedInsertions: readonly (readonly [string, unknown])[] }).unlockedInsertions;
     expect(offered.map(([id]) => id)).not.toContain('route-1');
-  });
-});
-
-describe("the rim's Safe line", () => {
-  /**
-   * The overnight retest's explorer (23 Nov 2026) pressed + on a torn chart
-   * in the locker's "Room for what you find", and every raid's card then said
-   * "Safe: ... Torn chart (moor) x1": a chart they had never found.
-   */
-  it('names room kept for a found good as room, not as a thing carried', () => {
-    expect(roomKeptFor({ itemId: 'torn-chart-moor', quantity: 1 }, 'Torn Chart (Moor)')).toBe('room for a Torn Chart (Moor)');
-    expect(roomKeptFor({ itemId: 'radio-valve', quantity: 2 }, 'Radio Valve')).toBe('room for 2 Radio Valve');
-    expect(roomKeptFor({ itemId: 'money', quantity: 250 }, 'Pokédollars')).toBe('room for ₽250');
   });
 });
 

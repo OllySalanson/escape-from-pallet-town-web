@@ -1,7 +1,6 @@
 import type { RaidProgress, RestoredGame } from '../save/SaveManager';
 import { awayOnRaid, type RaidInFlight } from '../run/raidInFlight';
 import {
-  freeHealApplies,
   formatRecoveryClock,
   isFreeHealDay,
   pokemonNeedingRecovery,
@@ -94,10 +93,9 @@ function clockAfter(clockMs: number, pendingMs: number): string {
 /**
  * Whether she would turn every hurt Pokémon at base away today: the next raid
  * is already as short as she will make it (`recoveryHeldBackIds`), so it is
- * "Raid first, then come and see me". The rim's card asks it, because it said
- * "Nurse Joy can help" straight after she had said she could not (the
- * first-time-friend retest, 23 Nov 2026). `free` is the explorer run's, as for
- * `centerOffer`.
+ * "Raid first, then come and see me". Whether Oak walks a team to her asks it
+ * (`base/faintedPartner.ts`), so nobody is sent to be told no. `free` is the
+ * explorer run's, as for `centerOffer`.
  */
 export function joyTurnsHurtAway(game: CounterGame, free = false, now: Date = new Date()): boolean {
   if (free) {
@@ -112,33 +110,6 @@ export function joyTurnsHurtAway(game: CounterGame, free = false, now: Date = ne
   }
   const terms = recoveryTermsFor(game.raidProgress.workshopUpgrades, game.wardTreatmentsUsed, game.freeHealDay, now, isOpeningRaid(game.raidProgress));
   return recoveryHeldBackIds(game.stash, game.pendingRecoveryMs, ids, terms).length === ids.length;
-}
-
-/**
- * What the rim's card says Nurse Joy would do for a hurt team: her price, as
- * she would quote it, or that she heals again after this raid. "Nurse Joy can
- * help" with no price was where an impatient player chose to go out hurt and
- * lost a gym fight at 6/29 (the overnight retest, 23 Nov 2026).
- */
-export function joyRailLine(game: CounterGame, free = false, now: Date = new Date()): string {
-  if (joyTurnsHurtAway(game, free, now)) {
-    return 'Joy heals again after this raid.';
-  }
-  const away = awayOnRaid(game);
-  const ids = pokemonNeedingRecovery(game.stash)
-    .filter((stored) => !away.has(stored.id))
-    .map((stored) => stored.id);
-  if (ids.length === 0 || free) {
-    return 'Joy can help.';
-  }
-  const terms = recoveryTermsFor(game.raidProgress.workshopUpgrades, game.wardTreatmentsUsed, game.freeHealDay, now, isOpeningRaid(game.raidProgress));
-  if (freeHealApplies(game.stash, ids, terms)) {
-    return "Joy's first heal today is free.";
-  }
-  const quoteMs = quoteRecovery(game.stash, game.pendingRecoveryMs, ids, terms);
-  return quoteMs === 0
-    ? 'Joy can heal them without costing your next raid a second.'
-    : `Joy can heal them for ${formatRecoveryClock(quoteMs)} of your next raid.`;
 }
 
 /**

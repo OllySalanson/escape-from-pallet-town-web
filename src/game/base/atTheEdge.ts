@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
-import { RaidOutlook } from '../hub/raidOutlook';
-import { cycleChoice } from '../hub/rimCard';
-import type { RunInsertionId } from '../run/runGeneration';
+import { RaidOutlook, cycleChoice } from '../hub/raidOutlook';
+import { requireInsertion, type RunInsertionId } from '../run/runGeneration';
+import type { WorldMapId } from '../worldMap';
 import type { ArenaDiveView } from './arenaDiveView';
 import type { ArenaKit } from './arenaKit';
 import { edgeShown, edgeWays, type EdgeFloor } from './edgeShown';
@@ -34,6 +34,8 @@ export interface EdgeHall {
   readonly still: boolean;
   /** How many raids this save has been on. */
   readonly raids: number;
+  /** Lays this map at the bottom of the pit: a way in may be on somebody's own map. */
+  lay(mapId: WorldMapId): void;
   floor(): EdgeFloor;
   floorPicture(): HTMLCanvasElement | null;
   /** Over the edge, with what is chosen. */
@@ -183,7 +185,7 @@ export class AtTheEdge {
   private land(id: RunInsertionId): void {
     const { kit } = this.hall;
     kit.flow.chooseInsertion(id);
-    kit.aim(id);
+    this.hall.lay(requireInsertion(id).mapId);
     audioManager.play('select');
     this.refresh();
   }

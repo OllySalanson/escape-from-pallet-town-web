@@ -13,7 +13,6 @@ import { isFirstRaid, isOpeningRaid, raidClockFor } from './firstRaid';
 import { pokedexOwned } from './pokedex';
 import { aimChoiceOf, aimChoices, aimChosen, type AimMission, type RaidAim } from './raidAim';
 import { clampPendingRecoveryMs, raidClockAfterRecovery } from './recovery';
-import { cycleChoice } from './rimCard';
 
 /**
  * What the next raid would be, read off the save and what has been picked for
@@ -24,6 +23,15 @@ import { cycleChoice } from './rimCard';
  *
  * Phaser-free, and it changes nothing: a pick is a new `RaidPicks`.
  */
+
+/** The next of `choices` from `current`, `by` along, round from the end to the start. */
+export function cycleChoice<T>(choices: readonly T[], current: T, by: -1 | 1): T {
+  if (choices.length === 0) {
+    return current;
+  }
+  const at = Math.max(0, choices.indexOf(current));
+  return choices[(at + by + choices.length) % choices.length];
+}
 
 /**
  * What was picked for the raid being got ready, beside who and what goes

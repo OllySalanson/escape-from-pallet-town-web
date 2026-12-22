@@ -44,7 +44,7 @@ export const PRACTICE_QUESTION = 'PRACTISE FOR FREE?';
  * What somebody on the hall's far floor says when there is nobody to fight
  * them with. With every Pokemon fainted the team is right there - the partner
  * walks at your heel - so "nobody on your bench" was untrue: it sends you to
- * Nurse Joy, as the rim card does (the gyms playtest of 14 Nov 2026).
+ * Nurse Joy (the gyms playtest of 14 Nov 2026).
  */
 export function nobodyToSparLine(speaker: string, everyoneFainted: boolean): string {
   return everyoneFainted

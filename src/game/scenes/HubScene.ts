@@ -1,7 +1,4 @@
-import { keycapMarkup } from '../ui/keycaps';
 import { honoursWorn } from '../look/gymHonours';
-import { listed, namesSeenTwice, rimNameOf, rimTeamLine } from '../hub/rimTeam';
-import { describeGroup } from '../run/extractionReport';
 import { raidConditions } from '../world/secrets';
 import { chartWhole, NO_TREASURE_HUNT } from '../treasure/treasureMap';
 import Phaser from 'phaser';
@@ -9,12 +6,10 @@ import { readLook } from '../look/look';
 import { countPlay, mapDetail } from '../analytics/playCounter';
 import type { FeedbackDetail } from '../feedback/feedbackContext';
 import { audioManager } from '../audio/AudioManager';
-import type {
-  DeploymentFlow} from '../hub';
+import type { DeploymentFlow } from '../hub';
 import {
   beaconUnlockAtMs,
   checkBerth,
-  formatRecoveryClock,
   getWorkshopUpgrade,
   hasBeacon,
   WORKSHOP_UPGRADES,
@@ -48,15 +43,11 @@ import {
   Bag,
   CURRENCY_ITEM_ID,
   formatMoney,
-  itemCountTag,
   ITEM_DEFINITIONS,
   getItemById,
-  isCurrency,
-  isFoundOnly,
   itemAmountFor,
   itemAmountsFor,
   type ItemDefinition,
-  type ItemId,
   MATERIAL_IDS,
 } from '../items';
 import { fromMouse } from '../ui/gridArranging';
@@ -65,20 +56,12 @@ import { ItemHoverHelp } from '../ui/itemHoverHelp';
 import { flowForGame, offeredInsertions, type ArenaKit } from '../base/arenaKit';
 import { RIM_REFUSED_TITLE } from '../hub/deploymentFlow';
 import { rivalStarterFor } from '../base/starterTable';
-import { missionTitle } from '../base/bankMissions';
 import { cloudBanksEarned } from '../base/harbourCloud';
-import { aimChoiceOf, type RaidAim } from '../hub/raidAim';
-import { RaidOutlook, type MissionAt, type RaidPicks } from '../hub/raidOutlook';
-import { missionRibbonMarkup } from '../ui/missionRibbon';
+import { type RaidAim } from '../hub/raidAim';
+import { RaidOutlook, type RaidPicks } from '../hub/raidOutlook';
 import { PokemonParty, type PokemonBase } from '../pokemon';
-import { getSpeciesById } from '../pokemon/species';
 import { activeRunManager } from '../run';
-import {
-  activeSaveSlot,
-  isPlaytestRun,
-  PLAYTEST_PLACE_LABEL,
-  PLAYTEST_RAID_DURATION_MS,
-} from '../dev/playtestMode';
+import { activeSaveSlot, isPlaytestRun, PLAYTEST_PLACE_LABEL } from '../dev/playtestMode';
 import { createActiveRunSession } from '../run/RunSession';
 import {
   frontDoorFor,
@@ -87,41 +70,10 @@ import {
   withRoomLoot,
   type RunInsertion,
   type RunInsertionId,
-  landingPlace,
   requireInsertion,
 } from '../run/runGeneration';
-import {
-  contractCarryIn,
-  formatStacks,
-  missingCarryIn,
-  objectivesForContract,
-  type RaidContract,
-} from '../objectives';
+import { formatStacks, objectivesForContract, type RaidContract } from '../objectives';
 import { deferPendingMoves, nextPendingMoveOffer } from '../hub/pendingMoves';
-import { benchRailWarning, type RailWarning } from '../hub/railWarning';
-import {
-  cycleChoice,
-  foldRimCard,
-  holdRimFoot,
-  jumpInHelp,
-  RIM_MASH_MS,
-  rimChoiceRow,
-  rimClock,
-  rimHunterTile,
-  rimJobTile,
-  rimArrowDirection,
-  rimLandingToward,
-  rimTabStep,
-  rimLandingOrder,
-  rimPackTile,
-  rimPressStepsBack,
-  rimSkyValue,
-  rimTeamTile,
-  type RimChoiceRowOptions,
-  type RimRowId,
-} from '../hub/rimCard';
-import { nextGym } from '../world/valeQuarters';
-import { jobAsks } from '../hub/rimJob';
 import { raidsDeployed, SaveManager, spareAtBase, traderProgressOf, type RestoredGame } from '../save/SaveManager';
 import {
   searchPokemon,
@@ -139,15 +91,12 @@ import {
   type StashedPokemon,
 } from '../stash';
 import { iconMarkup, itemIcon } from '../ui/icons';
-import { hunterThreatFor, hunterThreatLine, type HunterThreat } from '../world/hunterThreat';
-import { hardHunterForRaid, hunterRival, rivalForRaid } from '../world/hunters';
-import { HUNTER_TIERS, hunterTeamFor } from '../world/hunter';
+import { hunterThreatFor, type HunterThreat } from '../world/hunterThreat';
+import { hardHunterForRaid, rivalForRaid } from '../world/hunters';
 import { isNightRaid } from '../world/nightRaids';
-import { waitedSkyNote, WAIT_FOR_DARK_MS } from '../base/raidSky';
 import { type WindowLight } from '../base/homeClock';
 import type { GridPosition } from '../movement/gridMovement';
-import { getWorldMap, type WorldMapId, worldMapIds, worldMapMaker, worldMapName } from '../worldMap';
-import { packFacesOn } from '../world/mapHuntingGrounds';
+import { type WorldMapId, worldMapIds, worldMapName } from '../worldMap';
 import { MINIMAP_PALETTE, type Minimap } from '../world/minimap';
 import { fitMapPictures, mapPictureFrame, pictureRowAttributes } from '../ui/mapPicture';
 import { wallMapContext, wallMapOrder, wallMapEntries, wallMapNote, wallMapPicture, type WallMapEntry } from '../base/wallMap';
@@ -185,37 +134,22 @@ import {
 import { starterCards } from '../ui/starterPicker';
 import { askedDealIndex, focusDirectionForKey, RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { clampCount, countKeyTarget, countSelector, COUNT_BIG_STEP, neighbourCountIndex } from '../ui/countSelector';
-import {
-  errandLoot,
-  errandPlace,
-  errandThing,
-  errandsInHand,
-  errandForItem,
-  errandRewardFor,
-  missionWantedLine,
-  oakRemindsOf,
-  type MissionErrand,
-} from '../hub/errands';
+import { errandLoot, errandPlace, errandThing, errandsInHand, errandForItem, oakRemindsOf } from '../hub/errands';
 import { pokedexOwned } from '../hub/pokedex';
 import { owesTheFirstCatch } from '../world/firstCatch';
 import { caughtLegends } from '../world/legends';
 import { awayOnRaid, createRaidInFlight, outOnRaidLine, raidHeartbeat } from '../run/raidInFlight';
-import { isFirstRaid, isSecondRaid, raidClockFor } from '../hub/firstRaid';
+import { isFirstRaid, isSecondRaid } from '../hub/firstRaid';
 import { hasRaidStake } from '../world/raidStake';
-import { JOB_WALK_ALLOWANCE, quickerLandingFor, rewardLine, standingJobWalk } from '../objectives/standingBoard';
-import { STEP_DURATION_MS } from '../movement/stepClock';
-import { joyRailLine } from '../hub/centerCounter';
-import { DAY_CARE_LEAST_RAID_MS, dayCareRefusal, leftLines, raidsCompleted } from '../hub/dayCare';
+import { dayCareRefusal, leftLines, raidsCompleted } from '../hub/dayCare';
 import { dayCareBody } from '../hub/dayCareView';
 import { tradesBody } from '../hub/tradesView';
 import { tradeDealFor, tradeHelp, tradeQuestion, tradeRefusal } from '../hub/trades';
 import { TRADER_POSITION } from '../base/harbourLife';
-import { isDawn, skyNote, skyTurns } from '../base/homeClock';
+import { isDawn } from '../base/homeClock';
 import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom';
 import { typedRoomCode } from '../raidRoom/roomCode';
 import { friendRoomView, friendStatusLine, type RoomMapChoice } from '../hub/friendRoomView';
-import { touchPlay } from '../input/touchPlay';
-import { keyHint } from '../input/keyBindings';
 import { withArticle } from '../ui/article';
 
 
@@ -260,36 +194,28 @@ export interface HubSceneData {
  * what comes home whatever happens (`locker`), and where they would land (`rim`).
  */
 /**
- * A station of THE RAID ARENA's hall. Only the rim is a panel of this scene:
- * the bench opens YOUR TEAM and the rack and the locker YOUR THINGS
+ * A station of THE RAID ARENA's hall. Only the rim is this scene's, and with
+ * nothing of its own drawn: it starts the raid, or asks the moves waiting to be
+ * learned, over the hall (`HubSceneData.straightOver`, `movesOnly`). The bench
+ * opens YOUR TEAM and the rack and the locker YOUR THINGS
  * (`BaseScene.openHallPanel`).
  */
 export type ArenaPanel = 'bench' | 'rack' | 'locker' | 'rim';
-type HubPanel = Extract<ArenaPanel, 'rim'>;
 
-const ARENA_PANELS: readonly string[] = ['rim'] satisfies readonly HubPanel[];
-
-/** Every base screen, and the hall's panels. */
-type HubView = HubPanel | 'reselect' | 'workshop' | 'trader' | 'wallmap' | 'daycare' | 'trades' | 'friend';
+/** Every base screen, and the hall's rim. */
+type HubView = Extract<ArenaPanel, 'rim'> | 'reselect' | 'workshop' | 'trader' | 'wallmap' | 'daycare' | 'trades' | 'friend';
 
 /**
  * The keepers' screens that stand on the wood floor (`wood-floor` in
  * `style.css`, `docs/screens/wood-floor/`): a shop of shelves and a workshop
  * of benches, which were sheets of white paper, and the Day-Care's and the
  * Trader's, whose field is a place already and whose list under it was the
- * sheet, the swap of a last Pokémon, three white cards on black, the
- * rim's card, a white sheet beside the pit, and RAID WITH A FRIEND, a white
- * sheet of maps - or of one line asking for a name - on black. Oak's screens
+ * sheet, the swap of a last Pokémon, three white cards on black, and RAID
+ * WITH A FRIEND, a white sheet of maps - or of one line asking for a name - on black. Oak's screens
  * and his map are not: they are drawn as his own.
  */
-const WOOD_FLOOR_VIEWS: readonly HubView[] = ['workshop', 'trader', 'daycare', 'trades', 'reselect', 'rim', 'friend'];
+const WOOD_FLOOR_VIEWS: readonly HubView[] = ['workshop', 'trader', 'daycare', 'trades', 'reselect', 'friend'];
 
-/**
- * How much of the menu layer a panel over the hall may take, in game pixels: as
- * little as the smallest screen every screen is authored against, or a little
- * over half of a big window, so the hall is always there beside it. The rim's
- * lies along the foot of the window, because what it is looking at is the pit.
- */
 /** A build lands with two knocks this far apart, and its card's gold stars last this long. */
 const BUILD_KNOCK_GAP_MS = 160;
 const BUILD_STARS_MS = 900;
@@ -311,33 +237,7 @@ export function cardName(name: string): string {
 export function cardNameKept(name: string): string {
   return cardName(name).replace(/ ([IVX]+)$/, '\u00a0$1');
 }
-const PANEL_MIN_WIDTH = 320;
-const PANEL_SHARE = 0.56;
 export { RIM_REFUSED_TITLE };
-
-/**
- * The rim card's DETAILS, while the card draws it: in a short card and in a
- * folded one down the side, as `style.css` draws `.rim-more`. The cursor
- * starts there when it is drawn (`rimView`).
- */
-const RIM_DETAILS_DRAWN =
-  ".pixel-ui[data-room='tight']:not([data-rim-side]) .rim-more, .pixel-ui[data-rim-side][data-rim-folded] .rim-more";
-
-/** Below this many game pixels across, the rim card's tiles say each fact in its short form. */
-const RIM_NARROW_WIDTH = 560;
-/** How wide the rim's card is when it stands down the right of the window, in the panel's units. */
-const RIM_SIDE_WIDTH = 228;
-/** How much room it must leave the portal, against the window's height, to stand there. */
-const RIM_SIDE_ROOM = 0.65;
-/** The least height of window a card down the side is tall enough in. */
-const RIM_SIDE_LEAST_HEIGHT = 300;
-/**
- * A phone held sideways stands the card down the game's right too, if it
- * leaves the portal this many game pixels across. Along the foot, its touch
- * rows made the card taller than the game: it hung past the game's frame top
- * and bottom and hid the pit and its lights (the visual hunt, 6 Dec 2026).
- */
-const RIM_SIDEWAYS_PIT_ROOM = 150;
 
 /**
  * Game pixels a card on the wall map takes beyond its picture: its window's
@@ -416,8 +316,6 @@ export class HubScene extends Phaser.Scene {
   private reselectStarterId: StarterSpeciesId = 'bulbasaur';
   /** A swap only runs from an explicit second click, so a misclick cannot delete a survivor. */
   private swapArmed = false;
-  /** In a small window, whether THE RIM's card shows its four tiles (DETAILS) over the pit. */
-  private rimDetails = false;
   /**
    * The rung on Brock's ladder asked but not yet built. Materials are spent for
    * good, so a rung is struck from an explicit second press, as Bill's deals
@@ -445,18 +343,6 @@ export class HubScene extends Phaser.Scene {
    * second half of the double-click that armed it.
    */
   private releaseArmedAt = Number.NEGATIVE_INFINITY;
-  /**
-   * When ENTER or SPACE last pressed on the rim's card without jumping
-   * (`rimEnter`): JUMP IN takes neither until they have rested `RIM_MASH_MS`,
-   * so a mash stops on its ring.
-   */
-  private rimCommitAt = Number.NEGATIVE_INFINITY;
-  /**
-   * Whether Tab has moved the rim card's highlight since it opened. Until it
-   * has, SPACE on the button the card opened on (MORE or DETAILS, in a small
-   * window) is ENTER rather than a press of that button (`spaceIsEnter`).
-   */
-  private rimTabbed = false;
   /**
    * Set once a raid has been committed to. The screen stays up and keeps its
    * cursor on `Enter the raid` for the length of the fade, so a second press of
@@ -526,9 +412,7 @@ export class HubScene extends Phaser.Scene {
     this.movesOnly = data.movesOnly === true;
     this.workshopStartsOn = data.build;
     this.ownPicks = {};
-    this.rimCommitAt = Number.NEGATIVE_INFINITY;
-    this.rimTabbed = false;
-    // Looking down from the rim is looking the plan over, as far as it can be.
+    // Whoever is over the hall has looked the plan over already, at the pit's edge.
     if (this.view === 'rim') {
       this.pointAtHeldRoom();
       this.flow.advance();
@@ -576,14 +460,14 @@ export class HubScene extends Phaser.Scene {
   }
 
   public create(): void {
-    // A panel opens over the hall, which goes on burning behind it: a camera
+    // The rim's opens over the hall, which goes on burning behind it: a camera
     // fading in here would black the whole canvas out first.
-    if (!this.isPanel) {
+    if (!this.kit) {
       this.cameras.main.fadeIn?.(180, 0, 0, 0);
     }
     this.overlay = new MenuOverlay(
       this,
-      `hub-menu pixel-ui${this.isPanel ? ` arena-panel is-${this.view}` : ''}`,
+      'hub-menu pixel-ui',
       (event) => this.handleKey(event),
     );
     this.hoverHelp = new ItemHoverHelp(this.overlay.root);
@@ -609,18 +493,8 @@ export class HubScene extends Phaser.Scene {
     // A map picture is as big as the window it is in, which only the browser
     // can say once the screen is laid out (`ui/mapPicture.ts`).
     this.overlay.onMeasure = (unit) => {
-      this.dockPanel(unit);
       fitMapPictures(this.overlay.root, unit, (key, step) => this.drawPicture(key, step));
       fitRoomPictures(this.overlay.root, unit);
-      holdRimFoot(this.overlay.root);
-      foldRimCard(this.overlay.root);
-      // The one rim card that scrolls: folded down a phone held sideways, the
-      // game's height is all it has, so DETAILS' tiles scroll in the board,
-      // with the MORE strip of any pane. Everywhere else it is one small card
-      // with nothing to scroll, so its markup names no `px-scroll`.
-      this.overlay.root
-        .querySelector('.rim-board')
-        ?.classList.toggle('px-scroll', document.body.classList.contains('touch-play') && this.overlay.root.hasAttribute('data-rim-folded'));
     };
     if (this.kit && (this.straightOver || this.movesOnly)) {
       // Nothing of its own is drawn, and the hall is seen through it.
@@ -739,25 +613,9 @@ export class HubScene extends Phaser.Scene {
     return this.kit?.picks ?? this.ownPicks;
   }
 
-  private pick(picks: RaidPicks): void {
-    if (this.kit) {
-      this.kit.picks = picks;
-    } else {
-      this.ownPicks = picks;
-    }
-  }
-
   /** What the raid being got ready would be (`hub/raidOutlook.ts`). */
   private get outlook(): RaidOutlook {
     return new RaidOutlook(this.savedGameNow, this.picks);
-  }
-
-  private jobsAt(insertionId: RunInsertionId): readonly RaidContract[] {
-    return this.outlook.jobsAt(insertionId);
-  }
-
-  private missionAt(insertionId: RunInsertionId): MissionAt | undefined {
-    return this.outlook.missionAt(insertionId);
   }
 
   private aimAt(insertionId: RunInsertionId): RaidAim {
@@ -790,43 +648,6 @@ export class HubScene extends Phaser.Scene {
    */
   private get unlockedInsertions(): readonly [RunInsertionId, RunInsertion][] {
     return offeredInsertions(this.savedGame.raidProgress).map((insertion) => [insertion.id, insertion]);
-  }
-
-  /** Whether this is a panel over THE RAID ARENA's hall rather than a screen of its own. */
-  private get isPanel(): boolean {
-    return this.kit !== undefined && ARENA_PANELS.includes(this.view);
-  }
-
-  /**
-   * Sizes a panel to whole game pixels, which only the browser can do once it
-   * knows how many game pixels the window is: the bench, the rack and the locker
-   * stand down the right of the window and the rim lies along its foot.
-   */
-  private dockPanel(unit: number): void {
-    if (!this.isPanel) {
-      return;
-    }
-    const layer = this.overlay.root.parentElement;
-    const wide = Math.floor((layer?.clientWidth ?? 0) / unit);
-    // The rim's is as tall as what it says (`.arena-panel.is-rim`), and in a
-    // narrow window (a phone on its side) its tiles say the short form of each fact.
-    const tall = Math.floor((layer?.clientHeight ?? 0) / unit);
-    // A window with room beside the portal for it stands the card down its right, as
-    // the other panels stand, and leaves the pit seen whole on the left
-    // (`base/arenaPortal.ts`); a tall or small one keeps it along its foot.
-    const sideways = typeof document !== 'undefined' && document.body.classList.contains('touch-play') && wide > tall && wide - RIM_SIDE_WIDTH >= RIM_SIDEWAYS_PIT_ROOM;
-    const side = this.view === 'rim' && ((wide - RIM_SIDE_WIDTH >= tall * RIM_SIDE_ROOM && tall >= RIM_SIDE_LEAST_HEIGHT) || sideways);
-    this.overlay.root.toggleAttribute('data-rim-side', side);
-    this.overlay.root.toggleAttribute('data-rim-narrow', this.view === 'rim' && !side && wide < RIM_NARROW_WIDTH);
-    if (side) {
-      this.overlay.root.style.setProperty('--dock', String(RIM_SIDE_WIDTH));
-    } else if (this.view !== 'rim') {
-      this.overlay.root.style.setProperty('--dock', String(Math.min(wide, Math.max(PANEL_MIN_WIDTH, Math.floor(wide * PANEL_SHARE)))));
-    }
-  }
-
-  private get pendingRecoveryMs(): number {
-    return this.outlook.pendingRecoveryMs;
   }
 
   private get raidClockMs(): number {
@@ -866,7 +687,6 @@ export class HubScene extends Phaser.Scene {
       this.statusTimer?.remove();
       this.statusTimer = undefined;
       this.status = '';
-      this.rimDetails = false;
     }
     this.view = view;
     this.swapArmed = false;
@@ -1401,15 +1221,6 @@ export class HubScene extends Phaser.Scene {
         return;
       }
     }
-    // On the rim each key does one thing (`hub/rimCard.ts`): the arrows move
-    // between the drop-ins and nothing else, Enter jumps in, and Tab takes
-    // the highlight down the card's rows. The arrows used to walk the rows and
-    // change them, so reaching a landing was three presses up and then a walk
-    // west to east (the captain, 26 Nov 2026).
-    if (this.view === 'rim' && this.rimKey(event)) {
-      event.preventDefault();
-      return;
-    }
     // A deal being asked again is a YES/NO box, and the arrows stay in it.
     const answers = [...this.overlay.root.querySelectorAll<HTMLElement>('.px-arming .px-bar-actions button')];
     if (answers.length > 0 && focusDirectionForKey(event.key)) {
@@ -1495,7 +1306,7 @@ export class HubScene extends Phaser.Scene {
     if (this.view === 'daycare') return 'Day-Care';
     if (this.view === 'trades') return 'The Trader';
     if (this.view === 'friend') return 'Raid with a friend';
-    return 'The rim';
+    return '';
   }
 
   /**
@@ -1549,9 +1360,7 @@ export class HubScene extends Phaser.Scene {
       ...(this.stepBack ? { back: this.stepBack } : {}),
       close: { attribute: 'data-close' },
       aside:
-        this.isPanel || ARENA_PANELS.includes(this.view)
-          ? this.panelAside()
-          : this.view === 'reselect'
+        this.view === 'reselect'
             ? undefined
             : // At Bill's counter the money is FireRed's MONEY box instead
               // (`money` below), as a Poké Mart has it.
@@ -1626,47 +1435,6 @@ export class HubScene extends Phaser.Scene {
     this.hoverHelp?.redrawn();
     on('[data-back]', () => this.goBack());
     on('[data-close]', () => this.leaveToBase());
-    // A value row on the rim's card: its left arrow goes back, anywhere else on it goes on.
-    on('[data-rim-row]', (button, event) => {
-      // A key on the LAND row is ENTER's, never a step: the arrows move the
-      // landing, and SPACE mashed through Oak's words must never move it. SPACE
-      // on JOB or SKY, reached by Tab, steps it on. A click (a pointer's click
-      // has a count; a key's has none) steps any row.
-      if (event.detail === 0 && button.dataset.rimRow === 'landing') {
-        this.rimEnter();
-        return;
-      }
-      // A tap is a finger's while the pad is up; a key's click has no count, and no place on the row.
-      const back = rimPressStepsBack(
-        {
-          x: event.clientX,
-          onBackArrow: (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-rim-step]')?.dataset.rimStep === '-1',
-          finger: touchPlay() && event.detail > 0,
-        },
-        button.querySelector<HTMLElement>('[data-rim-step="-1"]')?.getBoundingClientRect() ?? null,
-      );
-      if (button.classList.contains('is-fixed')) {
-        audioManager.play('bump');
-        return;
-      }
-      this.stepRimRow(button.dataset.rimRow as RimRowId, back ? -1 : 1);
-    });
-    // A tile is no control, so the cursor never lands on it; pointing at one
-    // (or a finger on it) puts its whole sentence on the help line, and the line
-    // goes back to the highlighted control's when the pointer leaves.
-    const rimHelp = root.querySelector<HTMLElement>('.rim-help');
-    if (rimHelp) {
-      const highlighted = (): string =>
-        (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-help]')?.dataset.help ?? rimHelp.dataset.helpDefault ?? '';
-      root.querySelectorAll<HTMLElement>('[data-rim-tile]').forEach((tile) => {
-        tile.onpointerenter = () => {
-          rimHelp.textContent = tile.dataset.help ?? '';
-        };
-        tile.onpointerleave = () => {
-          rimHelp.textContent = highlighted();
-        };
-      });
-    }
     on('[data-view]', (button) => rerender(() => this.setView(button.dataset.view as HubView)));
     on('[data-starter]', (button) =>
       rerender(() => {
@@ -1768,22 +1536,9 @@ export class HubScene extends Phaser.Scene {
       this.dealAtCounter(() => this.saveManager.buyTraderBerth());
     });
     on('[data-refused]', (button) => this.setStatus(button.dataset.refused));
-    // Another map to look down on.
-    on('[data-insertion]', (button) => {
-      this.pointAtLanding(button.dataset.insertion as RunInsertionId);
-    });
     on('[data-wall-map]', (button) =>
       rerender(() => {
         this.wallMapInspect = button.dataset.wallMap as WorldMapId;
-      }),
-    );
-    on('[data-start]', () => this.startRun());
-    // The TEAM tile's +N AT BASE: YOUR TEAM, and this card again once it is shut.
-    on('[data-rim-team]', () => this.kit?.team());
-    on('[data-rim-more]', () =>
-      rerender(() => {
-        this.rimDetails = !this.rimDetails;
-        audioManager.play('select');
       }),
     );
     on('[data-room-map]', (button) => this.makeRoom(button.dataset.roomMap!));
@@ -1808,12 +1563,10 @@ export class HubScene extends Phaser.Scene {
     on('[data-trade-confirm]', (button, event) => {
       if (!this.clickedTooSoon(event, '[data-deal-cancel]')) this.makeTrade(button.dataset.tradeConfirm!);
     });
-    // The way in the player is stood over is in view in its list, whichever it is.
-    root.querySelector<HTMLElement>('[data-insertion].is-selected')?.scrollIntoView?.({ block: 'nearest' });
     // The cursor starts on what the screen is for, never on the way out of it:
     // a screen with nothing to choose yet (raiding with a friend before a name
     // is chosen) starts with no cursor at all, and ESC or the X still close it.
-    this.overlay.refocus('.px-field', RIM_DETAILS_DRAWN, '[data-cursor-start]', '.px-body button:not([disabled])', 'button:not(.px-close, [data-close])');
+    this.overlay.refocus('.px-field', '[data-cursor-start]', '.px-body button:not([disabled])', 'button:not(.px-close, [data-close])');
     // Drawn again under a drag, the ghost and the lit places come back.
     this.hubDrag?.refresh();
   }
@@ -1856,11 +1609,6 @@ export class HubScene extends Phaser.Scene {
     return built ? roomPictureMarkup(built, label, marks) : '';
   }
 
-  /** What a panel's title bar says at a glance: the number that panel is about. */
-  private panelAside(): string {
-    return isPlaytestRun() ? '' : formatRecoveryClock(this.raidClockMs);
-  }
-
   private content(): string {
     if (this.view === 'reselect') return this.reselectView();
     if (this.view === 'workshop') return this.workshopView();
@@ -1869,7 +1617,7 @@ export class HubScene extends Phaser.Scene {
     if (this.view === 'daycare') return this.dayCareView();
     if (this.view === 'trades') return this.tradesView();
     if (this.view === 'friend') return this.friendView();
-    return this.rimView();
+    return '';
   }
 
   private get roomsOffered(): boolean {
@@ -1885,14 +1633,6 @@ export class HubScene extends Phaser.Scene {
   } | null {
     const room = this.roomsOffered ? friendRoom()?.room : null;
     return room ? { code: room.code, mapId: room.mapId as WorldMapId, hostName: room.hostName, seed: room.seed } : null;
-  }
-
-  /** The line preparation carries while a room is held: whose room, and that the raid is on its map. */
-  private roomNote(): string {
-    const room = this.heldRoom;
-    return room
-      ? `<small class="px-wrap room-note">${room.hostName ? `${room.hostName}’s room` : 'Your room'} ${room.code} · ${worldMapName(room.mapId)}</small>`
-      : '';
   }
 
   /** The maps a room can be made on: every map this save can drop into, once each. */
@@ -2154,634 +1894,6 @@ export class HubScene extends Phaser.Scene {
   /** The save as this screen holds it: the vault it is changing, and the progress it read. */
   private get savedGameNow(): RestoredGame {
     return { ...this.savedGame, stash: this.stash };
-  }
-
-  /** What the pack and the party cannot do, which every panel on the way to the rim says the same way. */
-  private packWarning({ balls = true } = {}): string {
-    const party = this.flow.party;
-    const nobodyStanding = this.stashPokemon.length > 0 && this.stashPokemon.every((stored) => stored.pokemon.isFainted);
-    const allFainted = party.length > 0 ? !this.flow.isDeployable : nobodyStanding;
-    if (allFainted) {
-      return 'Every Pokémon here has fainted. Joy can revive them, out of the door and across the yard.';
-    }
-    // The default packs medicine and never a ball, so a first raid could not
-    // catch and nothing said so (playtests 7, 10, 13, 18 and 34). The pack is
-    // still the player's to choose; the panel says what it cannot do.
-    if (balls && party.length > 0 && !this.flow.packsABall) {
-      return this.flow.ballAtBase
-        ? 'No Poké Balls packed, so you can only catch with a ball you find out there.'
-        : 'No Poké Balls at base, so you can only catch with a ball you find out there.';
-    }
-    if (balls && party.length > 0 && !this.flow.packHasRoomForACatch) {
-      // Not "full": a pack with a square or three free has no 2x2 for a catch
-      // either, and the rim said full over 16 of 18 (the first-missions hunt, 6 Dec 2026).
-      return 'No room in your pack for a catch: a Pokémon takes 4 squares.';
-    }
-    return '';
-  }
-
-  /**
-   * THE RIM: looking down over the fence, and the last thing before a jump. The pit
-   * behind it is the map, with every way in lit on it, so the card says what the
-   * map cannot - what going has at stake - in pictures and numbers
-   * (`hub/rimCard.ts`), with the one button that goes.
-   *
-   * On the left, what is chosen: where to land, the job and the sky, each a
-   * `< VALUE >` row that Left and Right change, the clock those leave, and the
-   * buttons. On the right, what it means: who comes and who is safe, what a wipe
-   * takes, who hunts, and what the job pays against its walk. Each tile's whole
-   * sentence is the help line's, under whatever is pointed at or highlighted.
-   * A click on a light in the pit chooses that landing, as the LAND row does.
-   */
-  private rimView(): string {
-    const chosen = this.flow.insertionId;
-    const refusal = this.flow.notReady;
-    // A raid another window is playing is said before JUMP IN is pressed, not
-    // only after: a second tab's card offered the jump as usual and refused it
-    // on the press (break-it test, 23 Nov 2026). The button stays live, because
-    // a crashed window leaves a pulse too and the press asks the browser.
-    const underWay = this.saveManager.load()?.raidInFlight;
-    const elsewhere = underWay ? raidHeartbeat.liveElsewhere(underWay.id) : false;
-    const warning = refusal ? undefined : this.packWarning();
-    // A new save's second raid opens on a short card: LAND, FOR, TEAM and JUMP
-    // IN, and MORE for the rest, which is whole from the third raid on. The
-    // first raid has no card, and the second opened on the whole planner, the
-    // sky, the clock, the hunters, what a wipe takes and what it pays, round
-    // one button (missions first-hour playtest, 6 Dec 2026).
-    const shortened = isSecondRaid(this.savedGame.raidProgress);
-    const short = shortened && !this.rimDetails;
-    // A hurt team is shown on any card, as the second raid's team is: a card
-    // that keeps its tiles behind DETAILS keeps the team's out, with its HP
-    // bars and HURT. A second session opened with CHARMANDER at 6/18 and the
-    // landing was the first place HP showed (the first session's look, 9 Dec 2026).
-    const hurt = this.railHurt() !== null;
-    const rows = this.rimRows(chosen).filter((row) => !short || row.id !== 'sky');
-    // Why nobody can go heads the card, in red, where the eye starts. At the
-    // foot, in the small print under the stakes, it was missed: a player home
-    // from a first raid lost in seconds found JUMP IN greyed out and could not
-    // see why (the captain, 22 Nov 2026).
-    const head = [
-      ...(refusal
-        ? [`<p class="px-wrap px-warning rim-refusal"><span data-rim-title>${RIM_REFUSED_TITLE}:</span> ${refusal}</p>`]
-        : elsewhere
-          ? [`<p class="px-wrap px-warning rim-refusal">${RAID_ELSEWHERE_LINE}</p>`]
-          : []),
-      this.roomNote(),
-      // A full-width red strip with white words: salmon on the card's brown,
-      // under the X, it was hard to read (the cynic's row 21).
-      ...(warning ? [`<small class="px-wrap px-warning rim-caution">${warning}</small>`] : []),
-    ].filter((line) => line !== '');
-    // The cursor never starts on JUMP IN: it starts on DETAILS where the card
-    // draws it, else on its first row, so the jump is always a second,
-    // deliberate press. Started on JUMP IN for a fit team, OK mashed through
-    // Oak's words at the rail opened the card and jumped, past the job, the
-    // team and what a wipe takes (first-hour playtest, 2 Dec 2026, on the
-    // phone and on the desktop). Before that it already stayed off for a hurt
-    // team, nobody able to go and a player just home. The X and ESC are the
-    // way back. In a small window the card is short - LAND, JOB, SKY and JUMP IN - so the
-    // pit and the landing's mark stay in view over it, and the four tiles are
-    // one more stop round TAB: DETAILS, which SPACE or a click opens - ENTER
-    // still jumps in from anywhere on the card (the cynic's row 21). The
-    // button is only drawn there (`.rim-more`).
-    const more = shortened
-      ? `<button class="px-window px-button rim-more" data-rim-more data-help="${short ? 'The sky, the clock, who hunts, what a wipe takes and what the job pays.' : 'Back to where, what for and who comes.'}">${short ? 'More' : 'Less'}</button>`
-      : `<button class="px-window px-button rim-more" data-rim-more data-help="Who comes, what a wipe takes, who hunts and what the job pays.">${this.rimDetails ? 'Hide details' : 'Details'}</button>`;
-    const actions = `<div class="px-bar-actions rim-actions">${more}<button class="px-window px-button is-primary" data-start${refusal ? ` aria-disabled="true" data-help="${escapeAttribute(refusal)}"` : ` data-help="${escapeAttribute(this.rimJumpHelp(chosen))}"`}>Jump in</button></div>`;
-    const landing = requireInsertion(chosen);
-    // TAB goes to the rows below LAND by their names, as the card draws them:
-    // FOR while a mission is in hand, and no SKY on an explorer run, which has
-    // no sky row - the line said TAB JOB, SKY over a card with no SKY on it
-    // (newcomer bug hunt, 6 Dec 2026).
-    const rowNames = [...rows.slice(1).map((row) => row.label.toUpperCase()), ...(short ? ['MORE'] : [])].join(', ');
-    const keys = [keyHint('ARROWS', 'LAND'), keyHint('ENTER', 'JUMP IN'), ...(rowNames ? [keyHint('TAB', rowNames)] : [])].join(' ');
-    const card = pixelWindow(
-      // The card has no title bar, so its X stands in its own top corner, on
-      // the line with whatever heads the card.
-      `<div class="rim-top"><div class="rim-top-lines">${head.join('')}</div><button class="px-close rim-close" data-close aria-label="Close"></button></div><div class="rim-grid"><div class="rim-controls">${rows.map((row, index) => (index === 0 ? rimChoiceRow(row).replace('<button ', '<button data-cursor-start ') : rimChoiceRow(row))).join('')}${short ? '' : this.rimClockView()}${actions}</div><div class="rim-board" data-rim-about>${this.rimBoard(chosen, short)}</div></div><p class="rim-foot"><small class="rim-keys">${keycapMarkup(keys)}</small><span class="rim-help" data-help-text data-help-default="${escapeAttribute(landing.description)}">${landing.description}</span></p>`,
-      { className: `confirm-bar rim-card${this.rimDetails ? ' is-detailed' : ''}${shortened ? ' is-shortened' : ''}${short ? ' is-short' : ''}${hurt ? ' is-hurt' : ''}`, tag: 'div' },
-    );
-    return `<main class="px-body rim-layout">${card}</main>`;
-  }
-
-  /**
-   * What JUMP IN says on the help line (`jumpInHelp`): what is pressing about
-   * going now, most pressing first.
-   */
-  private rimJumpHelp(insertionId: RunInsertionId): string {
-    const job = this.rimJob(insertionId);
-    const lost = this.flow.riskedPokemon.map(({ pokemon }) => pokemon.name);
-    const hurt = this.railHurt();
-    const pressing = [
-      ...(hurt ? [hurt.line] : []),
-      ...(lost.length > 0 ? [`A wipe loses ${lost.join(' and ')} for good.`] : []),
-      ...(job.tooLong && job.walk !== undefined
-        ? [`The job needs ${formatRecoveryClock(job.walk * STEP_DURATION_MS * JOB_WALK_ALLOWANCE)} of your ${formatRecoveryClock(this.raidClockMs)}.`]
-        : []),
-    ];
-    return jumpInHelp(pressing);
-  }
-
-  /** The card's value rows, top to bottom: where, which job, which sky. */
-  private rimRows(insertionId: RunInsertionId): readonly RimChoiceRowOptions[] {
-    const landings = this.rimLandings();
-    const landing = requireInsertion(insertionId);
-    const where: RimChoiceRowOptions = {
-      id: 'landing',
-      label: 'Land',
-      value: `<strong>${landingPlace(landing)}</strong>`,
-      choices: landings.length,
-      at: landings.findIndex((way) => way.id === insertionId) + 1,
-      // A landing on another map says whose map it is (`worldMapMaker`), as the button that went there did.
-      // The place, and nothing of the keys: "The arrows go between the lights on
-      // the map, or click one." sat straight under the keys line's ARROWS LAND,
-      // and a click on a light still chooses it (the AI-stank hunt, 8 Dec 2026).
-      help: `${landing.description}${
-        new Set(landings.map((way) => way.mapId)).size > 1
-          ? ` On ${worldMapName(landing.mapId)}${worldMapMaker(landing.mapId) ? `, a map by ${worldMapMaker(landing.mapId)}` : ''}.`
-          : ''
-      }`,
-    };
-    const choices = this.rimJobChoices(insertionId);
-    const job = this.rimJob(insertionId);
-    const mission = this.missionAt(insertionId);
-    const aim = this.aimAt(insertionId);
-    const title = mission ? missionTitle(mission.errand) : undefined;
-    // With a mission in hand the row is what the raid is out for: the mission
-    // on Oak's red ribbon first, followed unless a job or nothing is chosen.
-    const jobRow: RimChoiceRowOptions[] =
-      choices.length === 0
-        ? []
-        : [
-            {
-              id: 'job',
-              label: mission ? 'For' : 'Job',
-              value: aim.kind === 'mission' && title ? missionRibbonMarkup(title) : job.contract ? job.contract.name : 'No job',
-              choices: choices.length,
-              at: choices.indexOf(aimChoiceOf(aim, mission, this.jobsAt(insertionId)) ?? '') + 1,
-              help: aim.kind === 'mission' && mission ? this.rimMissionHelp(mission, choices.length > 1) : job.sentence,
-              warn: aim.kind === 'job' && job.warn,
-            },
-          ];
-    const skies = this.rimSkyChoices();
-    const sky = this.waitingForSky ? this.picks.sky : undefined;
-    const skyRow: RimChoiceRowOptions[] = isPlaytestRun()
-      ? []
-      : [{ id: 'sky', label: 'Sky', value: rimSkyValue(this.raidLight, sky !== undefined, sky !== undefined ? `WAIT ${formatRecoveryClock(WAIT_FOR_DARK_MS)}` : skyTurns(new Date()), isDawn(new Date())), choices: skies.length, help: this.rimSkyHelp() }];
-    return [where, ...jobRow, ...skyRow];
-  }
-
-  /** Every way in the LAND row goes through, in its order (`rimLandingOrder`). */
-  private rimLandings(): readonly RunInsertion[] {
-    return rimLandingOrder(this.offeredWays.map(([, insertion]) => insertion));
-  }
-
-  /** The JOB row's values (`aimChoices`): the mission in hand, each job on offer, and nothing. */
-  private rimJobChoices(insertionId: RunInsertionId): readonly string[] {
-    return this.outlook.aimsAt(insertionId);
-  }
-
-  /** What the row says of the mission the raid is out for: who wants what, from where, and what follows it. */
-  private rimMissionHelp(mission: { readonly errand: MissionErrand; readonly held: boolean }, more: boolean): string {
-    const { errand } = mission;
-    const wants = missionWantedLine(errand, missionTitle(errand)?.title ?? errandThing(errand).toUpperCase());
-    return mission.held
-      ? `${wants} Every ride home waits until it's in your pack.`
-      : // "The compass follows it" said the compass tags along behind the thing
-        // rather than leading you to it (the first-missions hunt, 6 Dec 2026).
-        `${wants} The compass will lead you to it.${more ? ' SPACE for one of Oak\'s jobs, or nothing, instead.' : ''}`;
-  }
-
-  /** The SKY row's values: now, and each darker sky that can be waited for. */
-  private rimSkyChoices(): readonly (WindowLight | undefined)[] {
-    return this.outlook.skies;
-  }
-
-  /** The SKY row's sentence: what the clock gives, and what a wait costs. */
-  private rimSkyHelp(): string {
-    const now = new Date();
-    if (this.waitingForSky) {
-      return `${waitedSkyNote(this.raidLight)}. SPACE to go now instead.`;
-    }
-    const waits = this.outlook.skies.filter((sky): sky is WindowLight => sky !== undefined);
-    return waits.length === 0
-      ? `${skyNote(now)}.`
-      : `${skyNote(now)}. SPACE to wait on the rim for ${waits.map((sky) => (sky === 'night' ? 'full dark' : 'dusk')).join(' or ')}: some things in the vale only happen then, and it costs ${formatRecoveryClock(WAIT_FOR_DARK_MS)} of the raid clock.`;
-  }
-
-  /** A value row changed by Left or Right, or by a press on its arrows: it commits nothing. */
-  private stepRimRow(row: RimRowId, by: -1 | 1): void {
-    audioManager.play('select');
-    if (row === 'landing') {
-      const ways = this.rimLandings();
-      const current = ways.find((way) => way.id === this.flow.insertionId) ?? ways[0];
-      if (current) {
-        this.pointAtLanding(cycleChoice(ways, current, by).id);
-      }
-    } else if (row === 'job') {
-      this.pick(this.outlook.aimStepped(this.flow.insertionId, by));
-      this.render();
-    } else {
-      this.pick(this.outlook.skyStepped(by));
-      this.render();
-    }
-    this.overlay.root.querySelector<HTMLElement>(`[data-rim-row="${row}"]`)?.focus();
-  }
-
-  /**
-   * A key on the card, answered when it is one of the card's: an arrow to the
-   * drop-in that lies that way, Enter to jump in, Tab round the rows.
-   */
-  private rimKey(event: KeyboardEvent): boolean {
-    const direction = rimArrowDirection(event.key);
-    if (direction) {
-      const next = rimLandingToward(this.rimLandings(), this.flow.insertionId, direction);
-      if (next && next !== this.flow.insertionId) {
-        audioManager.play('select');
-        this.pointAtLanding(next as RunInsertionId);
-      } else {
-        audioManager.play('bump');
-      }
-      return true;
-    }
-    // SPACE is ENTER on the card, save on JOB or SKY, which it steps, and on
-    // a button other than JUMP IN, which it presses (Sam and Tilly, the launch
-    // playtest of 11 Dec 2026: SPACE, SPACE, SPACE never went).
-    if (event.key === 'Enter' || (event.key === ' ' && this.spaceIsEnter())) {
-      this.rimEnter();
-      return true;
-    }
-    if (event.key === 'Tab') {
-      // Round the rows and the buttons that are drawn: DETAILS only on a card
-      // that folds, and on one folded open at its tiles, not the rows it hides.
-      const stops = [...this.overlay.root.querySelectorAll<HTMLElement>('[data-rim-row], .rim-actions button')].filter(
-        (stop) => typeof stop.getClientRects !== 'function' || stop.getClientRects().length > 0,
-      );
-      const at = stops.indexOf(document.activeElement as HTMLElement);
-      stops[rimTabStep(stops.length, at, event.shiftKey)]?.focus();
-      this.rimTabbed = true;
-      audioManager.play('select');
-      return true;
-    }
-    return false;
-  }
-
-  /**
-   * Whether SPACE - the pad's OK - is ENTER where the highlight is: on the LAND
-   * row, which never moves for a key mashed through the screen before, on
-   * nothing at all, on JUMP IN itself, so that its press waits as ENTER's does,
-   * and on whatever button the card opened on until Tab has moved the
-   * highlight. A phone held upright opens the card on MORE, and SPACE there
-   * turned it to LESS and back for as long as it was pressed (the launch-day
-   * fix's own phone run, 11 Dec 2026). On JOB or SKY it steps the row, and on
-   * a button Tab went to presses it.
-   */
-  private spaceIsEnter(): boolean {
-    const on = document.activeElement as HTMLElement | null | undefined;
-    if (typeof on?.tagName !== 'string' || on.tagName.toUpperCase() !== 'BUTTON') {
-      return true;
-    }
-    const row = on.dataset?.rimRow;
-    if (row !== undefined) {
-      return row === 'landing';
-    }
-    return on === this.overlay.root.querySelector('.rim-actions [data-start]') || !this.rimTabbed;
-  }
-
-  /**
-   * JUMP IN winks its gold ring twice (`.is-pointed`) and keeps it, so the eye
-   * goes to where the way in is without a word.
-   */
-  private winkJumpIn(jump: HTMLElement): void {
-    // Taken off and read before it goes back on, so a press during the wink starts it again.
-    jump.classList.remove('is-pointed');
-    jump.getBoundingClientRect();
-    jump.classList.add('is-pointed');
-  }
-
-  /**
-   * ENTER, or SPACE (`spaceIsEnter`), jumps in from anywhere on the card, but
-   * never from where it opened: the card opens off JUMP IN, a first press puts
-   * the gold ring on it with a wink, and the next one goes. And not while the
-   * key is being mashed: a press within `RIM_MASH_MS` of the last winks
-   * the ring again, bumps and waits, so SPACE mashed through Oak's words at
-   * the rail stops on JUMP IN and never spends the raid. A rest, then one
-   * press, goes.
-   */
-  private rimEnter(): void {
-    const jump = this.overlay.root.querySelector<HTMLElement>('.rim-actions [data-start]');
-    if (!jump) {
-      return;
-    }
-    const now = performance.now();
-    const mashed = now - this.rimCommitAt < RIM_MASH_MS;
-    if (document.activeElement !== jump || mashed) {
-      audioManager.play(document.activeElement !== jump ? 'select' : 'bump');
-      this.rimCommitAt = now;
-      jump.focus();
-      this.winkJumpIn(jump);
-      return;
-    }
-    jump.focus();
-    jump.click();
-  }
-
-  /** The raid clock, large, under the rows that set it. */
-  private rimClockView(): string {
-    const night = this.raidLight === 'night';
-    if (isPlaytestRun()) {
-      return rimClock({ clock: 'NO CLOCK', night, help: this.clockNote() });
-    }
-    const off = [
-      ...(this.pendingRecoveryMs > 0 ? [`−${formatRecoveryClock(this.pendingRecoveryMs)} HEALING`] : []),
-      ...(this.waitingForSky ? [`−${formatRecoveryClock(WAIT_FOR_DARK_MS)} WAIT`] : []),
-    ].join(' ');
-    return rimClock({ clock: formatRecoveryClock(this.raidClockMs), ...(off ? { off } : {}), night, help: this.clockNote() });
-  }
-
-  /**
-   * Where a raid with no job is going: the next gym (`WorldScene.gymDoorNear`).
-   * The card said only "nothing to fetch", and a friend who chose NO JOB landed
-   * to an arrow pointing at MISTY with no word of why (persona playtest, 23 Nov
-   * 2026). It names the gym; the compass under the raid clock and Oak's radio
-   * give the way (`world/raidCompass.ts`).
-   */
-  private noJobArrow(): string {
-    const gym = nextGym(this.savedGame.raidProgress.defeatedBosses);
-    return gym ? ` The next gym is ${gym.building.toUpperCase()}, where ${gym.leader.toUpperCase()} waits: the compass points there.` : '';
-  }
-
-  /** What the rail says of a hurt team (`hub/railWarning.ts`). A team that cannot lose has nothing to be told. */
-  private railHurt(): RailWarning | null {
-    return benchRailWarning(this.flow, joyRailLine(this.savedGame));
-  }
-
-  /** Every way in on offer, while a room is held only those on its map. */
-  private get offeredWays(): readonly (readonly [RunInsertionId, RunInsertion])[] {
-    const room = this.heldRoom;
-    return this.unlockedInsertions.filter(([, insertion]) => !room || insertion.mapId === room.mapId);
-  }
-
-  /**
-   * The job a raid from here carries and what the card says of it: the whole
-   * sentence for the help line, the walk against the clock for the tile, and
-   * whether either is said in red.
-   */
-  private rimJob(insertionId: RunInsertionId): {
-    readonly contract: RaidContract | undefined;
-    readonly sentence: string;
-    readonly warn: boolean;
-    readonly walk?: number;
-    readonly tooLong: boolean;
-    readonly short: readonly { readonly itemId: ItemId; readonly quantity: number }[];
-    readonly quicker?: { readonly id: string; readonly label: string; readonly ms: number };
-  } {
-    const contract = this.contractFor(insertionId);
-    const required = contract ? contractCarryIn(contract) : [];
-    const short = required.length === 0 ? [] : missingCarryIn(required, (itemId) => this.flow.itemQuantity(itemId));
-    // What the job on the board asks and pays, because a job nobody reads the price of is a job imposed.
-    // And how much of the clock it is just walking, because a step count means
-    // nothing beside 5:00 and a job across the vale leaves little room for
-    // anything else (the characters bug hunt, 11 Nov 2026). Fights are free.
-    const walk = contract ? standingJobWalk(contract, requireInsertion(insertionId).position, this.savedGame.raidProgress) : undefined;
-    // A job's stops are placed off the front door, so from a way in across the
-    // map it can be most of the raid: say which way in on offer walks it much
-    // quicker (the north bug hunt, 11 Nov 2026).
-    const quicker =
-      contract && walk !== undefined
-        ? quickerLandingFor(
-            contract,
-            requireInsertion(insertionId).position,
-            this.offeredWays.filter(([, way]) => way.mapId === contract.mapId).map(([, way]) => way),
-            this.savedGame.raidProgress,
-          )
-        : undefined;
-    // An allowance past the whole clock is said in red, beside the figures: a
-    // Line survey reading "2:45 of your 4:00; allow 6:52" was offered first and
-    // taken, by a friend who had not done the sum (AI playtest, 23 Nov 2026).
-    const tooLong =
-      walk !== undefined && !isPlaytestRun() && walk * STEP_DURATION_MS * JOB_WALK_ALLOWANCE > this.raidClockMs;
-    const walking =
-      walk === undefined
-        ? ''
-        : ` Walked straight with no stops, it takes ${formatRecoveryClock(walk * STEP_DURATION_MS)}${isPlaytestRun() ? ' of walking' : ` of your ${formatRecoveryClock(this.raidClockMs)}`}; allow ${formatRecoveryClock(walk * STEP_DURATION_MS * JOB_WALK_ALLOWANCE)}.${
-            tooLong ? ' That is longer than this raid.' : ''
-          }${quicker ? ` From ${quicker.landing.label} it takes ${formatRecoveryClock(quicker.walk * STEP_DURATION_MS)}.` : ''}`;
-    const sentence = contract
-      ? short.length > 0
-        ? `${contract.name} needs ${itemAmountsFor(required)}. Still short: ${itemAmountsFor(short)}`
-        : // What the job asks, not only its name: offered SEALED DISPATCH beside
-          // a Line survey, a newcomer could not tell what either meant (scenario
-          // loop, 22 Nov 2026).
-          `${contract.name}: ${jobAsks(contract.description)}. ${required.length > 0 ? `Hand over ${itemAmountsFor(required)}, and it pays` : 'It pays'} ${rewardLine(contract.reward)}.${walking}`
-      : `None this raid: nothing to fetch.${this.noJobArrow()}`;
-    return {
-      contract,
-      sentence,
-      warn: short.length > 0 || tooLong,
-      ...(walk === undefined ? {} : { walk }),
-      tooLong,
-      short,
-      ...(quicker ? { quicker: { id: quicker.landing.id, label: quicker.landing.label, ms: quicker.walk * STEP_DURATION_MS } } : {}),
-    };
-  }
-
-  /**
-   * The four tiles: who comes and who is safe, what a wipe takes, who hunts,
-   * and what the job pays. Each is pictures and numbers, and carries the whole
-   * sentence it stands for as its help. A short card (`teamOnly`) has who
-   * comes alone.
-   */
-  private rimBoard(insertionId: RunInsertionId, teamOnly = false): string {
-    const securedPokemon = this.flow.securedPokemon;
-    const securedItems = this.flow.securedItems;
-    // A thing as a sentence says it, in the raid report's own words (`describeGroup`):
-    // "a Potion", "9 Potions" - never "Potion ×9", which read as a stock list
-    // under "At risk:" (the first-missions hunt, 6 Dec 2026).
-    const counted = (item: { readonly itemId: ItemId; readonly quantity: number }): string =>
-      describeGroup({ pokemon: [], items: [{ itemId: item.itemId, label: this.itemName(item.itemId), quantity: item.quantity }] }) ??
-      `${this.itemName(item.itemId)} ${itemCountTag(item.itemId, item.quantity)}`;
-    // The pack leads, because it is the biggest single thing a wipe takes and
-    // the one nothing in the locker beside it can protect.
-    const lost = [
-      ...(this.flow.packItemId === undefined ? [] : [`your ${this.flow.packName}`]),
-      ...this.flow.riskedItems.map(counted),
-    ];
-    // Who comes and who stays home, named (`hub/rimTeam.ts`): '1 Pokémon to
-    // your 1' left a new catch at home and a hurt partner unremarked.
-    const away = awayOnRaid(this.savedGame);
-    const coming = new Set(this.flow.party.map((stored) => stored.id));
-    const member = ({ pokemon }: StashedPokemon) => ({ name: pokemon.name, level: pokemon.level, currentHp: pokemon.currentHp, maxHp: pokemon.maxHp });
-    const home = this.stash
-      .listPokemon()
-      .filter((stored) => !coming.has(stored.id) && !away.has(stored.id) && !stored.pokemon.isFainted)
-      .map(member);
-    const fainted = this.stash
-      .listPokemon()
-      .filter((stored) => !coming.has(stored.id) && !away.has(stored.id) && stored.pokemon.isFainted)
-      .map(member);
-    // Two of a kind are told apart by level on every line here, as the Team line does.
-    const twice = namesSeenTwice([...this.flow.party.map(member), ...home, ...fainted]);
-    const named = ({ pokemon }: StashedPokemon): string => rimNameOf(pokemon, twice);
-    // Said apart and said plainly, because "at risk" never told a FireRed player
-    // that a Pokémon lost here is not coming back.
-    // The partner is never among them: it has a place of its own that no wipe
-    // can touch, so it leads what is safe instead.
-    const goneForGood = this.flow.riskedPokemon.map(named);
-    const hurt = this.railHurt();
-    const partner = this.flow.partnerOnRaid;
-    const kept = [
-      ...(partner === undefined ? [] : [`${named(partner)} (your partner)`]),
-      ...securedPokemon.map(named),
-      // A found good is never packed, so what the locker holds for it is room:
-      // listed as a stack, "Torn chart (moor) x1" told an explorer they carried
-      // a chart they had never found (the overnight retest, 23 Nov 2026).
-      ...securedItems.map((item) => (isFoundOnly(item.itemId) ? roomKeptFor(item, this.itemName(item.itemId)) : counted(item))),
-    ];
-    // With nobody able to go the head already says why, and a red "a wipe costs
-    // you everything" over a raid that cannot start only frightened; and since
-    // the partner never goes down with a wipe, "everything" was never true
-    // either - it is what you take (the first-hour bug hunt, 11 Nov 2026).
-    // Said as sentences, not "Team: ... Safe: ..." labels: "can't touch ... or"
-    // needs no verb to agree with "3 Potions" or "Abra" (the first-missions hunt, 6 Dec 2026).
-    const safeSentence = !this.flow.isDeployable
-      ? ''
-      : kept.length === 0
-        ? ' Nothing you take is safe from a wipe.'
-        : ` A wipe can't touch ${listed(kept, 'or')}.`;
-    const safeIds = new Set([...(partner === undefined ? [] : [partner.id]), ...securedPokemon.map((stored) => stored.id)]);
-    const teamSentence =
-      this.flow.party.length === 0 ? "Nobody's coming yet." : rimTeamLine(this.flow.party.map(member), home, fainted);
-    const team = rimTeamTile({
-      members: this.flow.party.map(({ id, pokemon }) => ({
-        name: pokemon.name,
-        speciesId: pokemon.base.id,
-        level: pokemon.level,
-        currentHp: pokemon.currentHp,
-        maxHp: pokemon.maxHp,
-        safe: safeIds.has(id),
-        partner: partner?.id === id,
-      })),
-      home: home.length + fainted.length,
-      ...(hurt ? { hurt: 'HURT' } : {}),
-      help: `${teamSentence}${hurt ? ` ${hurt.line}` : ''}${safeSentence}`,
-    });
-    if (teamOnly) {
-      return team;
-    }
-    const risk = rimPackTile({
-      risked: [
-        ...(this.flow.packItemId === undefined ? [] : [{ itemId: this.flow.packItemId, name: this.flow.packName }]),
-        ...this.flow.riskedItems.map((item) => ({ itemId: item.itemId, name: this.itemName(item.itemId), quantity: item.quantity })),
-      ],
-      // Room kept for a find is room, never a stack: "Pokédollars ×250" stood
-      // on the card of a save holding ₽0, the slot's size read as money
-      // carried (the harbour critic tour, 26 Nov 2026).
-      kept: securedItems.map((item) =>
-        isFoundOnly(item.itemId)
-          ? { itemId: item.itemId, name: `room for ${this.itemName(item.itemId)}` }
-          : { itemId: item.itemId, name: this.itemName(item.itemId), quantity: item.quantity },
-      ),
-      lostPokemon: this.flow.riskedPokemon.map(({ pokemon }) => ({ speciesId: pokemon.base.id, name: pokemon.name })),
-      // One sentence for what goes and what stays, rather than two opening "A wipe".
-      help: `${
-        lost.length === 0
-          ? "Nothing you carry is at risk: it's all in the locker."
-          : `A wipe takes ${listed(lost)}${this.flow.isDeployable && kept.length > 0 ? `, but never ${listed(kept, 'or')}` : ''}.`
-      }${goneForGood.length === 0 ? '' : ` ${listed(goneForGood)} would be gone for good.`}`,
-    });
-    const threat = this.hunterThreatAt(insertionId, this.flow.party);
-    // A raid alone meets a pack; a room shares one hunter (`WorldScene.hunterPackHere`).
-    const pack = !friendRoom()?.room;
-    const hunter = hunterThreatLine(threat, pack);
-    const rival = hunterRival(threat.rival);
-    const lead = threat.openingTeam[0];
-    const landing = requireInsertion(insertionId);
-    const others = pack
-      ? packFacesOn(getWorldMap(landing.mapId, this.savedGame.raidProgress.defeatedBosses), threat.rival, landing.position)
-          .filter((id) => id !== threat.rival)
-          .map((id) => ({ name: hunterRival(id).name, design: hunterRival(id).design }))
-      : [];
-    // The lead's level on the last rung before 0:00, as the clock climbs the ladder.
-    const latest = lead
-      ? hunterTeamFor(HUNTER_TIERS[HUNTER_TIERS.length - 1], this.flow.party.map((stored) => stored.pokemon), threat.rival)[0]?.level
-      : undefined;
-    const hunters = rimHunterTile({
-      name: rival.name,
-      design: rival.design,
-      pack,
-      others,
-      rung: threat.tierOffset + 1,
-      rungs: HUNTER_TIERS.length,
-      ...(threat.matchedTo ? { count: threat.openingTeam.length } : {}),
-      ...(threat.matchedTo && lead
-        ? { lead: { theirs: lead.level, yours: threat.matchedTo.level, ...(latest === undefined ? {} : { latest }) } }
-        : {}),
-      soonerSeconds: Math.round(threat.arrivesSoonerMs / 1_000),
-      ...(pack && threat.hard
-        ? {
-          hard: {
-            name: hunterRival(threat.hard.rival).name,
-            design: hunterRival(threat.hard.rival).design,
-            ...(threat.matchedTo && threat.hard.openingTeam[0]
-              ? { lead: { theirs: threat.hard.openingTeam[0].level, yours: threat.matchedTo.level } }
-              : {}),
-          },
-        }
-        : {}),
-      help: `${hunter.heading} ${hunter.detail}`,
-    }).replace('data-rim-tile="hunters"', `data-rim-tile="hunters" data-hunter-tier="${threat.tierOffset + 1}"`);
-    const job = this.rimJob(insertionId);
-    const mission = this.aimAt(insertionId).kind === 'mission' ? this.missionAt(insertionId) : undefined;
-    const reward = mission ? errandRewardFor(mission.errand, (itemId) => this.outlook.heldOrOnTheMachine(itemId) > 0) : undefined;
-    const jobTile = mission && reward
-      ? rimJobTile({
-          kind: 'mission',
-          thing: { itemId: mission.errand.itemId, name: errandThing(mission.errand) },
-          pay: {
-            items: reward.items.map((item) => ({ itemId: item.itemId, name: this.itemName(item.itemId), quantity: item.quantity })),
-            pokemon: (reward.pokemon ?? []).map(({ speciesId, level }) => ({ speciesId, level, name: getSpeciesById(speciesId)?.name ?? speciesId })),
-          },
-          help: `${this.rimMissionHelp(mission, false)} It pays ${reward.summary}.`,
-        })
-      : job.contract
-      ? rimJobTile({
-          kind: 'job',
-          pay: {
-            items: job.contract.reward.items.map((item) => ({ itemId: item.itemId, name: this.itemName(item.itemId as ItemId), quantity: item.quantity })),
-            pokemon: (job.contract.reward.pokemon ?? []).map(({ speciesId, level }) => ({ speciesId, level, name: getSpeciesById(speciesId)?.name ?? speciesId })),
-          },
-          ...(job.walk === undefined
-            ? {}
-            : { walkMs: job.walk * STEP_DURATION_MS, allowMs: job.walk * STEP_DURATION_MS * JOB_WALK_ALLOWANCE }),
-          clockMs: this.raidClockMs,
-          tooLong: job.tooLong,
-          short: job.short.map((item) => ({ itemId: item.itemId, name: this.itemName(item.itemId), quantity: item.quantity })),
-          ...(job.quicker ? { quicker: job.quicker } : {}),
-          help: job.sentence,
-          format: formatRecoveryClock,
-        })
-      : this.jobsAt(insertionId).length > 0 || this.rimJobChoices(insertionId).length > 0
-        ? rimJobTile({ kind: 'none', ...(this.noJobGym() ? { nextGym: this.noJobGym() } : {}), help: job.sentence })
-        : rimJobTile({ kind: 'none', help: 'No job this raid: nothing to fetch. Walk it, find what it has, and get out.' });
-    return `${team}${hunters}${risk}${jobTile}`;
-  }
-
-  /** The gym a raid with no job is out for, by its leader's name. */
-  private noJobGym(): string | undefined {
-    return nextGym(this.savedGame.raidProgress.defeatedBosses)?.leader.toUpperCase();
-  }
-
-  /**
-   * Another way in has been pointed at, by a key or a click on the pit: it is chosen,
-   * the panel says so, and the pit behind it swings round to it. It commits nothing.
-   */
-  public pointAtLanding(insertionId: RunInsertionId): void {
-    if (this.flow.insertionId === insertionId) {
-      return;
-    }
-    this.flow.chooseInsertion(insertionId);
-    this.kit?.aim(insertionId);
-    this.render();
   }
 
   /**
@@ -3068,34 +2180,6 @@ export class HubScene extends Phaser.Scene {
               : `<p class="px-note px-wrap">${unseen} more place${unseen === 1 ? '' : 's'} on this map nobody here has walked.</p>`
         }`;
     return wildlife;
-  }
-
-  /**
-   * The rim's word on the clock, as the raid's clock chip will put it.
-   *
-   * An explorer run's clock is eight hours and its chip never counts them, so
-   * the screen says what that means rather than printing it as `480:00`, and
-   * takes nothing off for recovery, because `raidClockMs` does not.
-   */
-  private clockNote(): string {
-    const night = this.raidLight === 'night';
-    if (isPlaytestRun()) {
-      return `${night ? 'A night raid' : 'A raid'} with no clock to beat: an explorer run lasts ${PLAYTEST_RAID_DURATION_MS / 3_600_000} hours.`;
-    }
-    // A sentence, not a sum: "raid clock 3:30 (5:00 base − 1:30 recovery)" read
-    // as a formula on the help line (the first-missions hunt, 6 Dec 2026).
-    const have = `You have ${formatRecoveryClock(this.raidClockMs)} for this ${night ? 'night raid' : 'raid'}`;
-    const wait = this.waitingForSky ? `${formatRecoveryClock(WAIT_FOR_DARK_MS)} waiting on the rim` : '';
-    // A debt a raid was too short to pay is the same healing, still owed: said
-    // as plain recovery it read as Nurse Joy charging twice.
-    if (this.savedGame.recoveryCarried && this.pendingRecoveryMs > 0) {
-      return `${have}${wait ? `, after ${wait}` : ''}. Joy's healing is still owed: your last raid was under ${formatRecoveryClock(DAY_CARE_LEAST_RAID_MS)}, too short to pay it.`;
-    }
-    const less = [
-      ...(this.pendingRecoveryMs > 0 ? [`${formatRecoveryClock(this.pendingRecoveryMs)} for Joy's healing`] : []),
-      ...(wait ? [wait] : []),
-    ];
-    return less.length === 0 ? `${have}.` : `${have}: ${formatRecoveryClock(raidClockFor(this.savedGame.raidProgress))}, less ${less.join(' and ')}.`;
   }
 
   /**
@@ -4006,16 +3090,6 @@ export class HubScene extends Phaser.Scene {
     this.status = '';
     takeDownPixelStatus(this.overlay.root);
   }
-}
-
-/**
- * What the rim's Safe line says of room the locker keeps for a found good: it
- * is never packed, so it is room, not a thing carried.
- */
-export function roomKeptFor(item: { readonly itemId: string; readonly quantity: number }, name: string): string {
-  return isCurrency(item.itemId)
-    ? `room for ${itemCountTag(item.itemId, item.quantity)}`
-    : `room for ${item.quantity === 1 ? 'a' : item.quantity} ${name}`;
 }
 
 /**

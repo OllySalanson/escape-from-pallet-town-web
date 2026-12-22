@@ -10,7 +10,6 @@ import {
   FEEDBACK_TAB_STRIP,
   feedbackTabEdge,
   gameCoverClip,
-  gameInset,
   menuScaleFor,
   MENU_ROOM_HEIGHT,
   MENU_ROOM_WIDTH,
@@ -336,7 +335,7 @@ describe('a whole screen covers the game and not the frame round it', () => {
 
   it('is what the stylesheet clips a whole screen\'s cover with', () => {
     const stylesheet = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
-    const rule = /#screens:has\(> \.menu-overlay:not\(\[data-layout='side'\]\):not\(\.arena-panel\)\) \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+    const rule = /#screens:has\(> \.menu-overlay:not\(\[data-layout='side'\]\)\) \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
     expect(rule).toContain('200vmax');
     expect(rule).toContain('clip-path: var(--game-cover, none);');
   });
@@ -347,7 +346,7 @@ describe('a whole screen covers the game and not the frame round it', () => {
     // sliver either side of THE MAP (the phone hunt, 9 Dec 2026).
     const stylesheet = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
     const covers = [...stylesheet.matchAll(/#screens:has\(([^{]*)\) \{[^}]*200vmax[^}]*\}/g)].map((match) => match[1]);
-    expect(covers).toEqual(["> .menu-overlay:not([data-layout='side']):not(.arena-panel)"]);
+    expect(covers).toEqual(["> .menu-overlay:not([data-layout='side'])"]);
   });
 });
 
@@ -378,21 +377,6 @@ describe("the game keeps clear of the FEEDBACK tab's strip when that costs no zo
     const { stage, left } = placeCanvas(960, 720);
     expect(stage.zoom).toBe(3);
     expect(left).toBe(0);
-  });
-});
-
-describe('how far the menu layer runs past the game', () => {
-  // A phone held sideways (915x360): the layer round the touch pad is taller
-  // than the game, and the rim's card down the side stands inside the game.
-  it('is the layer beyond the game on each side, and none where the game reaches past it', () => {
-    const layer = { x: 237, y: 8, width: 441, height: 343 };
-    const game = { x: 229, y: 34, width: 457, height: 293 };
-    expect(gameInset(layer, game)).toEqual({ top: 26, right: 0, bottom: 24, left: 0 });
-  });
-
-  it('is nothing where the layer is the game\'s own box', () => {
-    const box = { x: 160, y: 0, width: 1600, height: 960 };
-    expect(gameInset(box, box)).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
   });
 });
 

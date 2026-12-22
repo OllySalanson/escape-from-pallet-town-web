@@ -7,7 +7,7 @@ import {
   type HunterTeamMember,
   type HunterTier,
 } from './hunter';
-import { FIRST_HUNTER_RIVAL, hunterRival, type HunterRivalId } from './hunters';
+import { FIRST_HUNTER_RIVAL, type HunterRivalId } from './hunters';
 
 /**
  * The floor the arrival lead is derived from: however much hunter a party has
@@ -128,68 +128,4 @@ export function applyHunterThreat(tuning: HunterTuning, threat: HunterThreat): H
     ...(threat.hard ? { hardRivalId: threat.hard.rival } : {}),
     ...(threat.rivalStarter ? { rivalStarter: threat.rivalStarter } : {}),
   };
-}
-
-/**
- * The final-check screen's statement of who is coming and what they bring, in
- * two parts so the screen can weight the name and leave the rest as running
- * text. Worded here so it is testable without the lobby, in the manner of
- * `battlePresentation.ts`.
- *
- * It has one line of the confirm bar to say it in - a second line tips the
- * final check past the frame - so it says the three things that decide the
- * fight and nothing else: how many, how strong, and against which of yours.
- * The count is the one the playtest asked for ("it does not say *and it will
- * field three against your one*"), which is why it leads.
- */
-export function hunterThreatLine(
-  threat: HunterThreat,
-  /**
-   * A raid alone is hunted by a pack, a hunter to every district
-   * (`hunterPack.ts`), and the raid's own rival only keeps the district it lands
-   * in. "Hunter LANCE" over a raid where AGATHA caught the player two districts
-   * on read as the rim naming the wrong hunter (the overnight playtest of 20
-   * Nov 2026), so a pack is said as one. A room shares one hunter, named alone.
-   */
-  pack = false,
-): { readonly heading: string; readonly detail: string } {
-  const { openingTeam, matchedTo, contractTiers } = threat;
-  const lead = openingTeam[0];
-  // Sentences, with the hunter as "they": "2 Pokémon to your 2 · lead Lv 12 to
-  // your Lv 16 Abra · this job: 10s sooner, stronger" read as a form filled in
-  // (the first-missions hunt, 6 Dec 2026).
-  // With nobody on the bench yet there is no count to give: the hunter fields one for each of yours.
-  const count = matchedTo ? `${openingTeam.length} Pokémon to your ${openingTeam.length}` : 'one Pokémon for each of yours';
-  const against = matchedTo && lead
-    ? lead.level < matchedTo.level
-      ? `, led by a ${lv(lead.level)} to your ${lv(matchedTo.level)} ${matchedTo.name}`
-      : `, led by a ${lv(lead.level)}, level with your ${matchedTo.name}`
-    : '';
-  // What the job does to the hunter, in words a player can act on: "+1 contract,
-  // 10s sooner" was read on the rail as nothing at all (the six-character playtest).
-  const contract = contractTiers > 0
-    ? ` This job brings them ${Math.round(threat.arrivesSoonerMs / 1_000)}s sooner and ${contractTiers > 1 ? 'much ' : ''}stronger.`
-    : '';
-  const name = hunterRival(threat.rival).name;
-  // A room's one shared hunter is drawn from the five, so GIOVANNI is only ever said of a pack.
-  const hard = pack && threat.hard ? hardHunterSentence(threat.hard, matchedTo) : '';
-  return {
-    heading: pack ? `A hunter keeps every district, ${name} the one where you land.` : `${name} is hunting this raid.`,
-    detail: `They bring ${count}${against}.${contract}${hard}`,
-  };
-}
-
-/** "Lv 12" kept on one line of the rim's help, where it was split as "Lv / 12". */
-function lv(level: number): string {
-  return `Lv\u00a0${level}`;
-}
-
-/** GIOVANNI's half of the final check, after the pack's: he is near, and he does not go easy. */
-function hardHunterSentence(
-  hard: NonNullable<HunterThreat['hard']>,
-  matchedTo: HunterThreat['matchedTo'],
-): string {
-  const lead = hard.openingTeam[0];
-  const level = matchedTo && lead ? `: a ${lv(lead.level)} lead to your ${lv(matchedTo.level)}` : '';
-  return ` ${hunterRival(hard.rival).name} keeps one beside it, and is no easy hunter${level}.`;
 }

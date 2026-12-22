@@ -3,13 +3,7 @@ import { Pokemon } from '../pokemon';
 import { BULBASAUR, CHARMANDER, IVYSAUR, PIDGEY, SQUIRTLE } from '../pokemon/species';
 import { generateRunPlan, RUN_GENERATION_BOUNDS } from '../run/runGeneration';
 import { createHunterTrainer, HUNTER_TIERS } from './hunter';
-import {
-  applyHunterThreat,
-  HUNTER_ARRIVAL_LEAD_PER_TIER_MS,
-  HUNTER_EARLIEST_ARRIVAL_MS,
-  hunterThreatFor,
-  hunterThreatLine,
-} from './hunterThreat';
+import { applyHunterThreat, HUNTER_ARRIVAL_LEAD_PER_TIER_MS, HUNTER_EARLIEST_ARRIVAL_MS, hunterThreatFor } from './hunterThreat';
 import { FIRST_HUNTER_RIVAL } from './hunters';
 
 const fainted = (pokemon: Pokemon): Pokemon => {
@@ -176,59 +170,16 @@ describe('contract pressure', () => {
   });
 });
 
-describe('hunterThreatLine', () => {
-  it('counts nothing against an empty bench', () => {
-    expect(hunterThreatLine(hunterThreatFor([]))).toEqual({
-      heading: 'BLUE is hunting this raid.',
-      detail: 'They bring one Pokémon for each of yours.',
-    });
-  });
+describe('the hard hunter', () => {
 
-  it('names who is coming, how many and how strong, against which of yours', () => {
-    expect(hunterThreatLine(hunterThreatFor([new Pokemon(CHARMANDER, 12)]))).toEqual({
-      heading: 'BLUE is hunting this raid.',
-      detail: 'They bring 1 Pokémon to your 1, led by a Lv\u00a08 to your Lv\u00a012 Charmander.',
-    });
-    expect(
-      hunterThreatLine(hunterThreatFor([new Pokemon(BULBASAUR, 5), new Pokemon(PIDGEY, 3)], 0, 'lorelei')),
-    ).toEqual({
-      heading: 'LORELEI is hunting this raid.',
-      detail: 'They bring 2 Pokémon to your 2, led by a Lv\u00a02 to your Lv\u00a05 Bulbasaur.',
-    });
-  });
-
-  it('says a raid alone is hunted by a pack, and who keeps the landing', () => {
-    expect(hunterThreatLine(hunterThreatFor([new Pokemon(CHARMANDER, 12)], 0, 'lance'), true)).toEqual({
-      heading: 'A hunter keeps every district, LANCE the one where you land.',
-      detail: 'They bring 1 Pokémon to your 1, led by a Lv\u00a08 to your Lv\u00a012 Charmander.',
-    });
-  });
-
-  /**
-   * From a save's fifth raid GIOVANNI keeps a district by the landing, and the
-   * final check says so with his lead's level, which stands above yours. A
-   * room's one hunter is drawn from the five, so it is never said there.
-   */
-  it('says GIOVANNI is out on a raid alone, and carries him into the raid', () => {
+  // From a save's fifth raid GIOVANNI keeps a district by the landing, his lead's level above yours.
+  it('is GIOVANNI on a raid alone, and is carried into the raid', () => {
     const threat = hunterThreatFor([new Pokemon(CHARMANDER, 12)], 0, 'lance', 'giovanni');
     expect(threat.hard?.rival).toBe('giovanni');
     expect(threat.hard?.openingTeam[0].level).toBe(13);
-    expect(hunterThreatLine(threat, true)).toEqual({
-      heading: 'A hunter keeps every district, LANCE the one where you land.',
-      detail:
-        'They bring 1 Pokémon to your 1, led by a Lv\u00a08 to your Lv\u00a012 Charmander. GIOVANNI keeps one beside it, and is no easy hunter: a Lv\u00a013 lead to your Lv\u00a012.',
-    });
-    expect(hunterThreatLine(threat, false).detail).not.toContain('GIOVANNI');
     const plan = generateRunPlan(3, undefined, 'floodplain-relay', undefined, threat);
     expect(plan.hunter.hardRivalId).toBe('giovanni');
     expect(plan.hunter.rivalId).toBe('lance');
     expect(generateRunPlan(3, undefined, 'floodplain-relay', undefined, hunterThreatFor([], 0, 'lance')).hunter.hardRivalId).toBeUndefined();
-  });
-
-  it('says what the contract added', () => {
-    expect(hunterThreatLine(hunterThreatFor([new Pokemon(CHARMANDER, 12)], 1))).toEqual({
-      heading: 'BLUE is hunting this raid.',
-      detail: 'They bring 1 Pokémon to your 1, led by a Lv\u00a09 to your Lv\u00a012 Charmander. This job brings them 10s sooner and stronger.',
-    });
   });
 });

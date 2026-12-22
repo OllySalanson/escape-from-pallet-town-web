@@ -39,10 +39,10 @@ const [width, height] = phone ? [phone.width, phone.height] : (option('window') 
 const only = option('only')?.split(',');
 // --team-of-two: the next raid's team is Squirtle and Pikachu rather than Squirtle alone.
 const TEAM_OF_TWO = args.includes('--team-of-two');
-// --veteran: a save six raids in, so GIOVANNI hunts beside the rival and the rim's card has both to say.
+// --veteran: a save six raids in, so GIOVANNI hunts beside the rival.
 const VETERAN = args.includes('--veteran');
-// --hurt: the team's lead at 9 HP, about a third of a level-8 Squirtle's, below the half the rim calls hurt
-// (`hub/railWarning.ts`): how a second session can open (the first session's look, 9 Dec 2026).
+// --hurt: the team's lead at 9 HP, about a third of a level-8 Squirtle's, below the half the
+// pit's edge calls hurt: how a second session can open (the first session's look, 9 Dec 2026).
 const HURT = args.includes('--hurt');
 // --with=spearow:9,abra:12: more Pokémon in the first box (the trader wants some kinds and not others).
 const WITH = (option('with') ?? '').split(',').filter(Boolean).map((entry) => entry.split(':'));
@@ -258,8 +258,6 @@ const SCREENS = {
   'boutique-wardrobe': open("openBoutique('wardrobe')"),
   'hall-bench': async (page) => { await walkIntoBase(page, 'raid-arena'); await openHallPanel(page, 'bench'); },
   'hall-rack': async (page) => { await walkIntoBase(page, 'raid-arena'); await page.waitFor(takePokemon('Squirtle')); await openHallPanel(page, 'rack'); },
-  // The rim's card, down the side of a wide window and along the foot of a small one.
-  'hall-rim': async (page) => { await walkIntoBase(page, 'raid-arena'); await page.waitFor(takePokemon('Squirtle')); await openHallPanel(page, 'rim'); },
   'hall-locker': async (page) => { await walkIntoBase(page, 'raid-arena'); await page.waitFor(takePokemon('Squirtle')); await openHallPanel(page, 'locker'); },
   // The one book left in THE GREAT LIBRARY (`library/books.ts`). The audit asked
   // for THE BOLTHOLE's after it was taken out, and photographed the yard. VALE
