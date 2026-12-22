@@ -86,17 +86,18 @@ export interface StandoffGround {
   readonly inGrass: (tile: GridPosition) => boolean;
 }
 
-/** How far out of the way walking round them may take anybody, in tiles from her. */
+/** How far out of the way walking round anything of theirs may take anybody, in tiles from it. */
 const ROUND_THEM = 7;
 
 /**
- * Whether the pair stood there can be walked round: from any tile beside them to
- * any other, without going far, so they shut no lane and wall off nothing.
+ * Whether whatever is stood on `held` can be walked round: from any tile beside it
+ * to any other, without going far, so it shuts no lane and walls off nothing.
  */
-function canBeWalkedRound({ lead, alongside }: StandoffSeat, ground: StandoffGround): boolean {
+export function canBeWalkedRound(held: readonly GridPosition[], ground: Pick<StandoffGround, 'walked'>): boolean {
   const key = (tile: GridPosition): string => `${tile.x},${tile.y}`;
-  const stood = new Set([key(lead), key(alongside)]);
-  const beside = [lead, alongside].flatMap((tile) => WAYS.map((way) => step(tile, way))).filter((tile) => !stood.has(key(tile)) && ground.walked(tile));
+  const stood = new Set(held.map(key));
+  const [lead] = held;
+  const beside = held.flatMap((tile) => WAYS.map((way) => step(tile, way))).filter((tile) => !stood.has(key(tile)) && ground.walked(tile));
   const reached = new Set(beside.slice(0, 1).map(key));
   const queue = beside.slice(0, 1);
   for (let at = 0; at < queue.length; at += 1) {
@@ -135,7 +136,7 @@ export function standoffSeat(walk: readonly GridPosition[], ground: StandoffGrou
       const seen = walk.filter((tile) => looks.some((look) => same(look, tile))).length;
       // Half a figure in the grass is not who anybody greets: worth two steps of the walk to be out of it.
       const score = seen - (ground.inGrass(lead) || ground.inGrass(seat.alongside) ? 2 : 0) - order * 0.5;
-      const fits = [lead, seat.alongside].every((tile) => ground.open(tile) && !same(tile, thing)) && canBeWalkedRound(seat, ground);
+      const fits = [lead, seat.alongside].every((tile) => ground.open(tile) && !same(tile, thing)) && canBeWalkedRound([lead, seat.alongside], ground);
       if (fits && score > bestScore) {
         best = seat;
         bestScore = score;
