@@ -191,6 +191,8 @@ const attachSceneStubs = (scene: WorldScene, controls: Record<string, FakeKey>):
       },
     },
     game: { loop: { frame: 0 } },
+    // Who is out there, asked as a fight begins (`moments/raidLand.ts`).
+    children: { list: [] },
     input: {
       keyboard: {
         addCapture: vi.fn(),
