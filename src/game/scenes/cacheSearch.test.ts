@@ -118,6 +118,7 @@ function searchingWithTheHunterNear() {
         phase: RunPhase.InRun,
         isEnraged: false,
         isEnrageGraceExpired: false,
+        remainingMs: () => 60_000,
         snapshot: () => ({ elapsedMs: clock.elapsedMs }),
         tick: (deltaMs: number) => {
           clock.elapsedMs += deltaMs;
@@ -125,7 +126,7 @@ function searchingWithTheHunterNear() {
         },
         registerFoundItem: vi.fn(),
       },
-      plan: { hunter: { ...DEFAULT_HUNTER_TUNING, spawnDelayMs: 60_000 } },
+      plan: { loot: {}, hunter: { ...DEFAULT_HUNTER_TUNING, spawnDelayMs: 60_000 } },
     },
     placeFigure: vi.fn(),
     createHunterSprite: vi.fn(),
