@@ -1495,7 +1495,7 @@ export class BaseScene extends Phaser.Scene {
   private handed: HandedOver | null = null;
   /** The partner going on JOY's machine and coming off it, while her counter has the player (`feel/joysBall.ts`). */
   private joysBall: JoysBall | null = null;
-  /** Whether Joy has the team, so nobody healed is out before she hands them back. */
+  /** Whether Joy has the team, so nobody healed is let out before she hands them back. */
   private teamOnTheMachine = false;
   /** Whoever is speaking, moving as they do (`feel/talking.ts`). */
   private speaking: TalkingFigure | null = null;
@@ -6340,8 +6340,10 @@ export class BaseScene extends Phaser.Scene {
     this.savedGame = this.saveManager.load() ?? this.savedGame;
     // She has the team from here, so they are healed in the save from here: her
     // machine is the show of it (`joysMachine`). Closed as she took them, they
-    // came back as hurt as they went in, her bag gone (22 Dec 2026).
+    // came back as hurt as they went in, her bag gone (22 Dec 2026). One that
+    // came home fainted stays in its ball until she gives it back, all the same.
     this.saveManager.healAtTheShore();
+    this.teamOnTheMachine = true;
     this.stopThinkingOf(errand);
     this.clearKeeperMark();
     const bag = this.add

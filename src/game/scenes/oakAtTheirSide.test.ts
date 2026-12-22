@@ -392,6 +392,8 @@ describe('closed part way through', () => {
     const left = saves.load()!;
     expect(left.raidProgress.errands).toContainEqual(expect.objectContaining({ id: BANK_MISSIONS[0].errand.id, status: 'completed' }));
     expect(left.stash.partner()!.pokemon.currentHp).toBe(left.stash.partner()!.pokemon.maxHp);
+    // And one that came home fainted is not let out, well and smiling, before she has had it on her machine.
+    expect(scene).toMatchObject({ teamOnTheMachine: true });
   });
 
   /** Mission 3 handed over and the lab awake: CONTINUE from any moment after that. */
