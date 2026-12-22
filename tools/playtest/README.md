@@ -625,6 +625,10 @@ the prize a first raid lays past Joy's bag, walks out, and goes down again: what
 the second raid's pack holds of it (`OPENING_STAKE` in `world/raidStake.ts`,
 `docs/screens/first-prize-potion/`).
 
+`catchKeptSafe.mjs <test-mode build url> <dir> <name> [--phone=portrait|small] [--before]`
+catches a PIDGEY on a new save's first raid, loses the raid, and reads who came
+home on the card and in the save (`run/catchKeptSafe.ts`).
+
 `arenasOpen.mjs <test-mode build url> <dir> [--port=N]` plays raids six, seven
 and eight opening THE HARBOUR's arenas (`base/harbourCloud.ts`,
 `base/bankMissions.ts`): five banks open and THE BATTLE ARENA's keeper at her

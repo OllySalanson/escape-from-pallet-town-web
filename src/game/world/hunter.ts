@@ -1408,4 +1408,4 @@ export const isHunterEligibleForFirstContract = (
 
 /** Keeps hunter defeats on the exact secure-slot run-resolution path. */
 export const resolveHunterBattleLoss = (session: ActiveRunSession): RunResult =>
-  session.manager.resolveWipe(session.secureSlot);
+  session.manager.resolveWipe();

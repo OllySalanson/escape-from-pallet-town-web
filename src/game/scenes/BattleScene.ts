@@ -6264,7 +6264,7 @@ export class BattleScene extends Phaser.Scene {
 
     const result = this.hunterBattle
       ? resolveHunterBattleLoss(this.runSession)
-      : this.runSession.manager.resolveWipe(this.runSession.secureSlot);
+      : this.runSession.manager.resolveWipe();
     const snapshot = this.runSession.manager.snapshot();
     // What the raid was still carrying when it ended - the bag it deployed
     // with, spent down by this fight. The persisted save's bag was read here
@@ -6273,7 +6273,7 @@ export class BattleScene extends Phaser.Scene {
     const carriedOut = this.bag.toJSON();
     // The pack is also what divides the loss: only a secured supply still in it
     // comes home, and only what is still in it was destroyed with the raid.
-    const wipe = buildWipeSettlement(this.runSession.secureSlot.items ?? [], carriedOut);
+    const wipe = buildWipeSettlement(snapshot.secureSlot.items ?? [], carriedOut);
     // A raid lost in a fight walked exactly as much ground as one that got
     // home, so its survey is written here too - and the map the record is
     // against is the raid's own, which the plan names.
@@ -6318,7 +6318,7 @@ export class BattleScene extends Phaser.Scene {
       new SaveManager().settleWipe(
         session.broughtPokemonIds,
         session.broughtItems,
-        { ...session.stashSecureSlot, items: wipe.securedItems },
+        { ...session.stashSecureSlot, items: wipe.securedItems, caught: snapshot.caughtPokemon.filter((pokemon) => !caughtAndLost.includes(pokemon)) },
         // A secured Pokemon comes home in the state this battle left it in, which
         // after a lost raid is almost always fainted.
         deployedRaidCondition(session.broughtPokemonIds, snapshot),

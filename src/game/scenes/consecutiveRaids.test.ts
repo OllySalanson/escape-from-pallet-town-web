@@ -708,6 +708,56 @@ describe('two raids in a row on one WorldScene instance', () => {
   });
 
   /**
+   * Tilly's first PIDGEY (usability test, 15 Dec 2026; Olly's pick, 22 Dec
+   * 2026): THE LOCKER had filled itself with three Potions, the raid was lost
+   * after the catch, and the Potions came home. Through the real world and
+   * the real save: it is the PIDGEY that does, and it stands on the card
+   * beside the partner.
+   */
+  it('brings a Pokemon caught on the way home from a raid lost to the clock, and not the Potions', () => {
+    const storage = new MemoryStorage();
+    vi.stubGlobal('window', { localStorage: storage });
+    try {
+      const stash = new Stash();
+      stash.adoptPartner(stash.addPokemon(new Pokemon(CHARMANDER, 6), 'charmander-1'));
+      stash.addItem('potion', 3);
+      new SaveManager(storage).save({ party: new PokemonParty([]), mapId: 'pallet-town', position: { x: 1, y: 1 }, bag: new Bag(), stash });
+      const items = [{ itemId: 'potion', quantity: 3 }] as const;
+      expect(new SaveManager(storage).recordRaidInFlight(createRaidInFlight('floodplain-relay', items, items, undefined, ['charmander-1']))).toBe(true);
+      const partner = new SaveManager(storage).load()!.stash.partner()!.pokemon;
+
+      const scene = new WorldScene();
+      attachSceneStubs(scene, makeControls());
+      const manager = new RunManager();
+      const party = new PokemonParty([partner]);
+      const slot = { partner, items };
+      manager.startRun({ party: party.pokemon, items }, { mapId: requireInsertion('floodplain-relay').mapId, durationMs: RAID_DURATION_MS }, slot);
+      const plan = generateRunPlan(1, undefined, 'floodplain-relay', FIRST_CONTRACT);
+      const runSession = createActiveRunSession(manager, slot, { items }, ['charmander-1'], items, [], plan, [], undefined, partner);
+      scene.create({ party, bag: new Bag({ potion: 3, money: 32 }), runSession });
+      manager.registerCaughtPokemon(new Pokemon(PIDGEY, 4));
+
+      const internals = scene as unknown as { dialogBox: { visible: boolean }; advanceRunClock(deltaMs: number): void };
+      internals.dialogBox.visible = false;
+      internals.advanceRunClock(RAID_DURATION_MS);
+      internals.advanceRunClock(ENRAGE_GRACE_MS);
+
+      const after = new SaveManager(storage).load()!;
+      expect(after.stash.listPokemon().map(({ pokemon }) => [pokemon.base.id, pokemon.level])).toEqual([['charmander', 6], ['pidgey', 4]]);
+      const start = (scene as unknown as { scene: { start: ReturnType<typeof vi.fn> } }).scene.start;
+      const { report } = start.mock.calls.find(([key]) => key === 'extraction')![1] as { report: ExtractionReport };
+      expect(lossMoment(report)?.team.map(({ name }) => name)).toEqual(['Charmander', 'Pidgey']);
+      expect(report.secured.items).toEqual([]);
+      expect(report.ledger.pokemon).toEqual([]);
+      expect(report.ledger.items.map(({ itemId, quantity }) => [itemId, quantity])).toEqual([['potion', 3]]);
+      // What else was found still waits where they fell, with nobody beside it now.
+      expect(after.raidProgress.lostHaul).toMatchObject({ items: [{ itemId: 'money', quantity: 32 }], pokemon: [] });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  /**
    * Playtest 4, bug 2: a stranger walked to the Ferry Dock, read "OPENS IN 40s",
    * stood on it while the caption turned to EXTRACT OPEN, kept standing, and lost
    * the raid to the clock. Extraction was only asked when a step finished.

@@ -1654,6 +1654,31 @@ describe('a lost raid resolved inside a battle', () => {
     expect(report.spent.map(({ itemId, quantity }) => [itemId, quantity])).toEqual([['potion', 1]]);
   });
 
+  // The other way to lose a raid (`run/catchKeptSafe.ts`); the clock's is in `consecutiveRaids.test.ts`.
+  it('hands the save a Pokemon caught on the way when the raid is lost in a fight, in the medicine’s place', () => {
+    const manager = new RunManager();
+    const items = [{ itemId: 'potion', quantity: 3 }] as const;
+    const partner = new Pokemon(CHARMANDER, 5);
+    manager.startRun({ party: [partner], items }, { mapId: 'floodplain-relay', durationMs: 300_000 }, { partner, items });
+    const runSession = createActiveRunSession(manager, { partner, items }, { items }, ['charmander-1'], items, [], undefined, [], undefined, partner);
+    const pidgey = new Pokemon(PIDGEY, 4);
+    manager.registerCaughtPokemon(pidgey);
+    const settled = vi.spyOn(SaveManager.prototype, 'settleWipe');
+    const start = vi.fn();
+    const { scene } = createBattleSceneHarness({ runSession, bag: new Bag({ potion: 3 }) });
+    Object.assign(scene as unknown as Record<string, unknown>, {
+      scene: { manager: { keys: { world: {}, base: {}, extraction: {} } }, start },
+    });
+
+    (scene as unknown as { resolveRunWipe(): void }).resolveRunWipe();
+
+    expect(settled.mock.calls[0][2]).toEqual({ items: [], caught: [pidgey] });
+    settled.mockRestore();
+    const { report } = start.mock.calls[0][1] as { report: ExtractionReport };
+    expect(report.secured.pokemon.map(({ name }) => name)).toEqual(['Pidgey']);
+    expect(report.ledger.pokemon).toEqual([]);
+  });
+
   /**
    * The loss card stands the Pokémon that was out on the other side over what
    * beat the player (`run/lossMoment.ts`), in a wild fight, a trainer's and a
