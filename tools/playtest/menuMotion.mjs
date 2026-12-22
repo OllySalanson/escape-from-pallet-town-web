@@ -55,8 +55,13 @@ try {
     await page.send('Page.navigate', { url: `${url}?testmode=pixels&menumotion=1` });
     await until(sceneIs('title'), 'the title');
     await page.tap('Space');
-    await until(`${sceneIs('base')} && ${BASE}.ready`, 'the harbour');
+    await until(`${sceneIs('base')} && ${BASE}.ready && !${BASE}.leaving`, 'the harbour');
     await sleep(600);
+    // The harbour's first words may still be up, and no screen opens under a box.
+    for (let guard = 0; guard < 20 && (await page.evaluate(`${BASE}.dialogBox?.visible === true`)); guard += 1) {
+      await page.tap('Escape');
+      await sleep(300);
+    }
   };
   // An attached browser keeps the last driver's save: start from none.
   await page.evaluate('localStorage.clear()');

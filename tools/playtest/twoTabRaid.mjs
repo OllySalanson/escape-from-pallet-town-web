@@ -46,7 +46,7 @@ mkdirSync(out, { recursive: true });
 const page = `${url}${url.includes('?') ? '&' : '?'}testmode=pixels`;
 const BASE = `${GAME}.scene.getScene('base')`;
 // The man's own tile (`DAY_CARE_KEEPER`, `base/dayCarePen.ts`): he is faced from the west.
-const DAY_CARE_KEEPER = { x: 45, y: 11 };
+const DAY_CARE_KEEPER = { x: 45, y: 35 };
 
 const firstStep = (goals) => `(() => { const b = ${BASE}; if (!b.sys.isActive() || !b.ready || b.leaving || b.targetTile) return null;
   const goals = ${JSON.stringify(goals)}; const c = b.collision, H = c.length, W = c[0].length, s = b.currentTile, idx = (x, y) => y * W + x;

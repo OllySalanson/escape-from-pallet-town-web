@@ -42,6 +42,14 @@ export interface KitPress {
   readonly picture?: string;
 }
 
+/** The X and the boards: B, P and ESC press them, and one that has the focus is pressed by ENTER like any button. */
+const RAIL_BUTTONS = '.kit-board, .kit-close';
+
+/** Whether ENTER or SPACE is for a button on the rail, and not for whatever is chosen under it. */
+export function pressesTheRail(key: string): boolean {
+  return (key === 'Enter' || key === ' ') && typeof document !== 'undefined' && document.activeElement?.matches?.(RAIL_BUTTONS) === true;
+}
+
 /** How wide a letter of the game's face is, near enough to cut a board to its word. */
 const LETTER = 6;
 

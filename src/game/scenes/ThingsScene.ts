@@ -38,6 +38,7 @@ import { cellAt, fromMouse, GridArranging, type ForeignDrop } from '../ui/gridAr
 import { bagFoot, bagScreen, chestLayout, chestPlaces, type BagPlace, type ChestPlace } from '../ui/bagView';
 import { flyAcross } from '../ui/bagFlight';
 import { KitRoomStage } from '../ui/kitRoomStage';
+import { pressesTheRail } from '../ui/kitRoomView';
 import { itemIcon } from '../ui/icons';
 import { dropAsNewBlock, ghostBody, refusedDrop, seatWithin } from '../ui/thingsDrop';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
@@ -1081,6 +1082,9 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     // The B that opened it, still held, repeats: it must not close it again.
     if (event.repeat && event.key.toLowerCase() === 'b') {
       event.preventDefault();
+      return;
+    }
+    if (!this.using && pressesTheRail(event.key)) {
       return;
     }
     if (!this.using && this.bagKey(event)) {

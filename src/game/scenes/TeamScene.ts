@@ -17,6 +17,7 @@ import { fireRedCaps } from '../ui/fireRedCaps';
 import { fromMouse } from '../ui/gridArranging';
 import { itemIcon } from '../ui/icons';
 import { KitRoomStage } from '../ui/kitRoomStage';
+import { pressesTheRail } from '../ui/kitRoomView';
 import { MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
 import { playRefusal, screensMove } from '../ui/menuMotion';
 import { MenuOverlay } from '../ui/MenuOverlay';
@@ -925,6 +926,9 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     if (key === 'b' && this.toBag) {
       event.preventDefault();
       this.goTo(this.toBag);
+      return;
+    }
+    if (pressesTheRail(event.key)) {
       return;
     }
     const focused = typeof document === 'undefined' ? null : document.activeElement;
