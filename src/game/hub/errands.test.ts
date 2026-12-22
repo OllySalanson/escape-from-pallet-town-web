@@ -144,8 +144,8 @@ describe('errands', () => {
 
   it("says TEAM PLANET took what they took, and never tells another story of it", () => {
     // The bell on their ship's ring had been "lost in a squall" (22 Dec 2026).
-    // Never theirs to take: BILL's amber, the hermit's book and RUFUS's belt.
-    const neverTheirs = ['old-amber', 'library-book', 'champion-belt'];
+    // Never theirs to take: the hermit's book and RUFUS's belt.
+    const neverTheirs = ['library-book', 'champion-belt'];
     for (const errand of ERRANDS.filter(({ mission }) => mission !== undefined)) {
       expect(errand.asks.join(' ').includes('TEAM PLANET'), `${errand.id}: ${errand.asks.join(' ')}`).toBe(!neverTheirs.includes(errand.id));
     }

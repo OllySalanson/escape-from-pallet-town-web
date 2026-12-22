@@ -601,6 +601,8 @@ import {
 } from '../world/guards';
 import { handOverLine, heldTrainerId } from '../world/heldThings';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
+import { HOLE_AFTER, HOLE_SAYS, holeTiles, type PlanetHole } from '../world/planetHole';
+import { PLANET_HOLE_TEXTURE, PlanetHoleView } from '../world/planetHoleView';
 import { starSeat } from '../world/planetLaunch';
 import { PlanetLaunchView } from '../world/planetLaunchView';
 import { LEAVING_ORBIT, RUN_STEP_MS, passDue, planetSightingFor, runPast, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
@@ -1999,6 +2001,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Their MEOWTH at what the pair stand in front of, the pair beaten and in the air, and what is drawn of their watch (`world/planetStandoff.ts`). */
   private planetCat: PlanetCat | null = null;
   private planetLaunch: PlanetLaunchView | undefined;
+  private planetHole: PlanetHoleView | undefined;
   private standoffWatch: { readonly shading: readonly Phaser.GameObjects.GameObject[]; readonly caption: number } | undefined;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
@@ -2117,6 +2120,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetPass = undefined;
     this.planetPassAskedAt = undefined;
     this.planetLaunch = undefined;
+    this.planetHole = undefined;
     this.planetCat = null;
     this.standoffWatch = undefined;
     this.reactions = null;
@@ -4655,13 +4659,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Whether TEAM PLANET are running by, in sight or still talking (`world/planetSightingView.ts`): the street hushes for them. */
   private planetHasTheStage(): boolean {
     const view = this.cameras?.main?.worldView;
-    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
+    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetHole?.playing === true || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
   }
 
   /** TEAM PLANET as they are drawn now, over what they took or running by with it: they are in no other list of who is about. */
   private planetFigures(): readonly (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] {
     const cat = this.planetCat && !this.planetCat.gone ? [this.planetCat.sprite] : [];
-    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...cat];
+    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...cat];
   }
 
   /**
@@ -5185,6 +5189,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
     }
     this.createStandoff();
+    this.createPlanetHole();
     this.createGuardReaches();
 
     this.createHunterSprite();
@@ -5428,6 +5433,54 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     });
   }
 
+  /** The hole TEAM PLANET dug on this map, if this raid has one (`world/planetHole.ts`). */
+  private holeHere(): PlanetHole | undefined {
+    const hole = this.runSession?.plan?.planetHole;
+    return hole?.mapId === this.currentMap.id ? hole : undefined;
+  }
+
+  private inTheirHole(tile: GridPosition): boolean {
+    const hole = this.holeHere();
+    return hole !== undefined && holeTiles(hole.position).some((each) => each.x === tile.x && each.y === tile.y);
+  }
+
+  /** The hole and the two of them in it, or what is left of it once they have gone down it. */
+  private createPlanetHole(): void {
+    const session = this.runSession;
+    const hole = this.holeHere();
+    if (!session || !hole || !this.textures?.exists(PLANET_HOLE_TEXTURE)) {
+      return;
+    }
+    const after = session.planetSeen === true;
+    const cat = !after && this.textures.exists(followerTextureKey('meowth')) ? new PlanetCat(this, hole.cat, lookingAt(hole.cat, hole.position)) : undefined;
+    this.planetCat = cat ?? null;
+    this.planetHole = new PlanetHoleView(this, {
+      hole,
+      after,
+      cat,
+      player: () => this.currentTile,
+      onLand: () => !this.reducedMotion && this.cameras.main.shake(90, 0.003),
+      still: this.reducedMotion,
+    });
+  }
+
+  /** They wait in it until what they dug it over is taken, and that is the end of them. */
+  private tendPlanetHole(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
+    const hole = this.holeHere();
+    if (!this.planetHole || !hole) {
+      return;
+    }
+    if (!session.planetSeen) {
+      this.planetCat?.scrabble(deltaMs, { x: hole.position.x + 1, y: hole.position.y + 1 }, [this.currentTile, this.targetTile], (tile) => !this.isBlocked(tile), this.reducedMotion);
+      const thing = this.standoffThing();
+      if (quiet && thing && this.collectedLootIds.has(thing.id)) {
+        session.planetSeen = true;
+        this.planetHole.goDown();
+      }
+    }
+    this.planetHole.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+  }
+
   /** The ground feels them go: a shake, and the thing they stood over hops. */
   private jumpAsTheyGo(thing: WorldLoot | undefined): void {
     if (this.reducedMotion) {
@@ -5537,6 +5590,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const quiet = !this.dialogBox.visible && !this.isWarping && !this.cutscene && !this.mapScreen && !this.wireless;
     this.tendPlanetPass(deltaMs, session, view, quiet);
     this.tendStandoff(deltaMs, session, view, quiet);
+    this.tendPlanetHole(deltaMs, session, view, quiet);
     if (!planet) {
       return;
     }
@@ -10021,6 +10075,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.poisHere().some((poi) => on(poi.position) && !isLandmarkWorked(poi.id, this.completedContracts)) ||
       this.entitiesHolding(tile).length > 0 ||
       this.trainerStoodOn(tile) !== undefined ||
+      this.inTheirHole(tile) ||
       switchAt(this.switchesHere(), tile)?.kind === 'lever' ||
       this.atEmptyCounter(tile) ||
       (this.raceHere() !== null && this.racerStandsOn(tile))
@@ -10257,6 +10312,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.entityHolds(candidate, targetTile),
     );
     const trainer = this.trainerStoodOn(targetTile);
+    if (this.inTheirHole(targetTile)) {
+      this.dialogBox.showMessages([...(this.runSession?.planetSeen ? HOLE_AFTER : HOLE_SAYS)]);
+      return;
+    }
     const race = this.raceHere();
     if (!entity && !trainer && race && this.racerStandsOn(targetTile)) {
       if (race.race.phase === 'over') {
@@ -13040,6 +13099,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.barredExitAt(tile) !== undefined ||
       this.entitiesHolding(tile).length > 0 ||
       this.trainerStoodOn(tile) !== undefined ||
+      this.inTheirHole(tile) ||
       (this.isHunterOnCurrentMap() &&
         this.hunterState.position!.x === tile.x &&
         this.hunterState.position!.y === tile.y) ||
@@ -13924,6 +13984,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetPass = undefined;
     this.planetLaunch?.destroy();
     this.planetLaunch = undefined;
+    this.planetHole?.destroy();
+    this.planetHole = undefined;
     this.planetCat?.destroy();
     this.planetCat = null;
     this.standoffWatch = undefined;
@@ -17871,7 +17933,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           standing.add(tile.y * width + tile.x);
         }
       }
-      for (const stood of this.trainersForCurrentMap().flatMap(trainerStandsOn)) {
+      const hole = this.holeHere();
+      for (const stood of [...this.trainersForCurrentMap().flatMap(trainerStandsOn), ...(hole ? holeTiles(hole.position) : [])]) {
         standing.add(stood.y * width + stood.x);
       }
       for (const point of this.barredExitsHere()) {

@@ -429,9 +429,11 @@ export const ERRANDS: readonly Errand[] = [
     // Amber is old tree resin, and this is the vale's pine wood.
     place: 'PINE HOLLOW',
     oakOnward: "BILL's after something very old. Follow me!",
+    // The first job on the ladder nobody had stolen, and two new players asked where TEAM
+    // PLANET had got to (22 Dec 2026). They are where they ran to (`world/planetHole.ts`).
     asks: [
-      "There's a lump of OLD AMBER under the pines in PINE HOLLOW.",
-      "It'd make my cabinet, man!",
+      'TEAM PLANET ran into PINE HOLLOW with a lump of OLD AMBER.',
+      "They never came out again! It'd make my cabinet, man!",
     ],
     thanks: [
       "That's it! There's something inside! It's going right on my desk.",

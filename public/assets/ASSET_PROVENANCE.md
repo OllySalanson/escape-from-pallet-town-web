@@ -998,6 +998,19 @@ accepted knowingly.
   lit key are painted at run time by the same painter and are no file; the pictures
   on its keys are the game's own icons and figures, which have their own entries.
 
+### `planet-hole.png` - the hole TEAM PLANET dug for the player, and the two of them in it
+
+- **What it is.** The hole on the raids out for BILL's amber (`world/planetHole.ts`):
+  its cover of sticks and leaves fallen in, the heap of earth and the spade, the
+  bait, their radio, their hands, and VENUS and PLUTO from the hats down to where
+  the edge hides them, four ways each. 128x112.
+- **Who made it.** Drawn for this game, every pixel, by `scripts/draw-planet-hole.mjs`
+  with the colours, hats and shading `scripts/planet-ink.mjs` holds for all of
+  TEAM PLANET's pictures. Nothing is taken from any other source. Edit the script
+  and run it again; never the picture.
+- **Licence.** This project's own work. The two stars in the dark, the dust and the
+  string are painted at run time and are no file.
+
 ### `trainers/planet-pair.png`, `trainers/planet-pair-beaten.png`, `planet-launch.png` - VENUS and PLUTO in a fight, and after it
 
 - **What they are.** TEAM PLANET's two as they challenge the player and as they
