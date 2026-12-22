@@ -708,6 +708,8 @@ the title with a mission's thing home and not yet given back.
 walks up to a Pokemon standing in the vale and presses SPACE: it cries, and then it must fight as a wild one
 (THE WIDE WATER's FARFETCH'D by default, which only ever said its name until 22 Dec 2026).
 
+`shiningPatch.mjs <pixels test-mode build url> <out dir> [--mission=5] [--seed=7] [--level=12] [--window=WxH | --phone=portrait|small]` walks a mission to its thing, picks it up and walks out as the compass leads, and photographs the shimmering patch the moment it comes into view and where the way home passes nearest. It says how long the patch was in sight and exits 1 if it never was: the check for `homewardSeats` in `src/game/world/shimmer.ts`.
+
 `comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--walk-up] [--expect-oak] [--expect=<words>]... [--port=N]`
 comes back to any save as a player does: the storage seeded before the page
 loads (one a tab left behind, `act storage`'s or the driver's own
