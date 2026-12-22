@@ -25,9 +25,20 @@ describe('what is tipped out of the bag', () => {
     expect(out({ settledElsewhere: true })).toBeNull();
   });
 
+  it('is the ball MISSION 1 came home in, stamped HOME, with the PIDGEY stepped forward and no word of a clock', () => {
+    const shown = out({
+      noClock: true,
+      missionsHome: [{ number: 1, title: 'A PIDGEY' }],
+      ledgerFound: { pokemon: [wild('Pidgey', 16, 2)], items: [] },
+    });
+    expect(shown?.things.map(({ itemId, icon, name, stamp }) => [icon ?? itemId, name, stamp ?? ''])).toEqual([['poke-ball', 'A PIDGEY', 'HOME']]);
+    expect(shown?.caught.map(({ name, cry }) => [name, cry])).toEqual([['PIDGEY', 'NEW!']]);
+    expect(shown?.raid).toEqual({ name: 'A PIDGEY', does: 'Nobody stopped you.' });
+  });
+
   it("falls what somebody asked for first and the money last, a mission's thing once and a kind paid and found as one", () => {
     const shown = out({
-      missionsHome: [{ number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' }],
+      missionsHome: [{ number: 2, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' }],
       contract: { description: 'Carry it home', complete: true, reward: 'A GREAT BALL.', name: 'THE CASE', icon: 'field-kit' },
       gear: [
         { itemId: 'quick-claw', label: 'Quick Claw', holder: 'held by Pidgey', fate: 'found' },

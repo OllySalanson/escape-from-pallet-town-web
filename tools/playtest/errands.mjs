@@ -155,8 +155,8 @@ try {
       p.errands = [{ id: 'brocks-crate', status: 'started', found: 1, lossesHeard: 0 }];
       save.stash.items['brocks-crate'] = 1;
     }
-    // Joy's bag in hand and not yet found, as the first mission is after a raid home empty-handed.
-    p.errands = [...(p.errands ?? []).filter((e) => e.id !== 'medicine-bag'), { id: 'medicine-bag', status: 'started', found: 0, lossesHeard: 0 }];
+    // Joy's bag in hand and not yet found, as it is once she has run in and asked.
+    p.errands = [...(p.errands ?? []).filter((e) => e.id !== 'medicine-bag'), { id: 'medicine-bag', status: 'started', found: 0, lossesHeard: 0, told: true }];
   }`);
 
   // The yard, with the look key held: every door says what is waiting inside.
@@ -165,7 +165,7 @@ try {
   await page.screenshot(`${out}/yard-look.png`);
   await page.keyUp('KeyL');
 
-  // Joy's bag is the first mission: given, never asked. So she wears no "!",
+  // Joy ran in and asked for her bag herself (`base/pidgeyFindsJoy.ts`). So she wears no "!",
   // thinks of her bag until it is home (`BaseScene.markKeeper`), and speaking
   // to her is her greeting and her heal, with nothing about the bag after it.
   await intoRoom('pokemon-centre');

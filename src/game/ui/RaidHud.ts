@@ -237,7 +237,8 @@ export interface PaintedPaper extends Rect {
 }
 
 export interface RaidHudState {
-  readonly clock: RaidClockView;
+  /** Null on a raid with no clock to it: MISSION 1's, for a PIDGEY. */
+  readonly clock: RaidClockView | null;
   /** What is happening to the clock this moment (`ui/reactions.ts`); null when nothing is. */
   readonly clockBlow?: ClockBlow | null;
   /**
@@ -446,30 +447,31 @@ export class RaidHud {
 
     const blow = state.clockBlow ?? null;
     const wound = state.clockWound ?? null;
-    const plainStyle = CLOCK_STYLES[state.clock.tone];
+    const view = state.clock;
+    const plainStyle = CLOCK_STYLES[view?.tone ?? 'calm'];
     // Red on the calm paper; the alarm boxes are red already, and keep their light type.
-    const clockInk = blow?.red && !state.clock.pulses ? PRICE_INK : wound?.gained ? GAINED_INK : null;
+    const clockInk = blow?.red && !view?.pulses ? PRICE_INK : wound?.gained ? GAINED_INK : null;
     const clockStyle = clockInk === null ? plainStyle : { ...plainStyle, ink: clockInk };
-    const clockAlpha = state.clock.pulses
+    const clockAlpha = view?.pulses
       ? 0.72 + (Math.sin(timeMs / 130) + 1) * 0.14
       : 1;
     // The clock and the compass are laid out in the instrument's own pixels.
-    const clock = this.placeChip(
-      instrument,
-      this.clockText,
-      [state.clock.label],
-      clockStyle,
-      clockAlpha,
-      (width) => {
-        const x = Math.floor(stageWidth / unit) - EDGE_MARGIN - width;
-        // Below SETTINGS and HELP where they stand over the game's corner.
-        const reserved = Math.ceil(topRightCornerReserved() / unit);
-        return { x, y: reserved > 0 ? reserved + CHIP_GAP : EDGE_MARGIN };
-      },
-      0,
-      Math.max(blow?.swell ?? 0, wound?.swell ?? 0),
-    );
-    this.corner.push(onScreen(clock, unit));
+    const seat = (width: number): { readonly x: number; readonly y: number } => {
+      const x = Math.floor(stageWidth / unit) - EDGE_MARGIN - width;
+      // Below SETTINGS and HELP where they stand over the game's corner.
+      const reserved = Math.ceil(topRightCornerReserved() / unit);
+      return { x, y: reserved > 0 ? reserved + CHIP_GAP : EDGE_MARGIN };
+    };
+    let clock: PixelWindowRect;
+    if (view) {
+      clock = this.placeChip(instrument, this.clockText, [view.label], clockStyle, clockAlpha, seat, 0, Math.max(blow?.swell ?? 0, wound?.swell ?? 0));
+      this.corner.push(onScreen(clock, unit));
+    } else {
+      // With no clock the compass stands where it would have, not under a gap.
+      this.clockText.setVisible(false);
+      const { x, y } = seat(0);
+      clock = { x, y: y - CHIP_GAP, width: 0, height: 0 };
+    }
     this.flyGift(wound?.gift ?? null, clock, unit);
 
     if (state.ace) {

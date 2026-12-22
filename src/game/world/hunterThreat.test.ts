@@ -172,7 +172,7 @@ describe('contract pressure', () => {
 
 describe('the hard hunter', () => {
 
-  // From a save's fifth raid GIOVANNI keeps a district by the landing, his lead's level above yours.
+  // From a save's sixth raid GIOVANNI keeps a district by the landing, his lead's level above yours.
   it('is GIOVANNI on a raid alone, and is carried into the raid', () => {
     const threat = hunterThreatFor([new Pokemon(CHARMANDER, 12)], 0, 'lance', 'giovanni');
     expect(threat.hard?.rival).toBe('giovanni');

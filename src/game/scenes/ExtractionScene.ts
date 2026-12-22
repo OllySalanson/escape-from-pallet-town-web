@@ -34,7 +34,7 @@ import { formatMoney, isCurrency, itemAmountFor, itemCountTag } from '../items';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { frontPicSeat } from './battlePresentation';
-import { BRIEFING_ICONS, iconUrl, itemIcon, itemIconName, objectiveIcon, WORLD_ICONS } from '../ui/icons';
+import { BRIEFING_ICONS, iconMarkup, iconUrl, itemIcon, itemIconName, objectiveIcon, WORLD_ICONS } from '../ui/icons';
 import { missionRibbonMarkup } from '../ui/missionRibbon';
 import { hunterPlateUrl, hunterSticker } from '../ui/hunterPlateArt';
 import { inkStampMarkup } from '../ui/inkStamp';
@@ -140,7 +140,7 @@ export const TAKEN_UP_ELSEWHERE = {
  * player on himself, to whoever wants it (the first-missions hunt, 6 Dec 2026).
  */
 export function missionRow(mission: ReportMission, struck = false): string {
-  return `<div class="px-row has-icon is-secured job-row mission-row">${itemIcon(mission.itemId, '')}<span class="px-row-main">${missionRibbonMarkup(mission)}</span><span class="job-stamp${struck ? ' is-struck' : ''}" data-mission-stamp>${inkStampMarkup('HOME')}</span></div>`;
+  return `<div class="px-row has-icon is-secured job-row mission-row">${mission.itemId === undefined ? iconMarkup('poke-ball', '') : itemIcon(mission.itemId, '')}<span class="px-row-main">${missionRibbonMarkup(mission)}</span><span class="job-stamp${struck ? ' is-struck' : ''}" data-mission-stamp>${inkStampMarkup('HOME')}</span></div>`;
 }
 
 /** The job a lost raid carried: which it was and why it was not paid, because that is news. One done is stamped with what else came home (`run/tippedOut.ts`). */
@@ -739,7 +739,7 @@ export class ExtractionScene extends Phaser.Scene {
             formatMoney(moment.money),
           )}">${formatMoney(0)}</span></span>`
         : '';
-    const clock = `<span class="moment-stat is-clock${closeOnClock ? ' is-close' : ''}"><img src="${iconUrl(BRIEFING_ICONS.raidClock)}" alt="" /><span>${escapeHtml(this.timeLeft())}</span></span>`;
+    const clock = report.noClock ? '' : `<span class="moment-stat is-clock${closeOnClock ? ' is-close' : ''}"><img src="${iconUrl(BRIEFING_ICONS.raidClock)}" alt="" /><span>${escapeHtml(this.timeLeft())}</span></span>`;
     const drops = moment.stow ? moment.stow.things.length + (moment.stow.more > 0 ? 1 : 0) : 0;
     const card = this.nextCard();
     // What went wrong with the save, where the bar used to say it: over the buttons.
@@ -1084,6 +1084,9 @@ export class ExtractionScene extends Phaser.Scene {
    * LEFT" (the AI-stank hunt, 8 Dec 2026).
    */
   private clockAside(): string {
+    if (this.report.noClock) {
+      return '';
+    }
     return isPlaytestRun()
       ? `Time taken ${formatElapsedClock(this.report.elapsedMs)}`
       : `Raid clock ${this.timeLeft()}`;

@@ -307,17 +307,15 @@ import {
   FIRST_CATCH_SPECIES,
   firstCatchCaughtForMissionLines,
   firstCatchCaughtLines,
-  firstCatchCallsTheKeeperLines,
-  missedCatchCallsTheKeeperLines,
   firstCatchFigures,
+  gotPidgeyWords,
   rideHeldWords,
-  type CallLine,
-  type FirstMissionKeeper,
+  triedForThePidgey,
 } from '../world/firstCatch';
 import { CallerPlate } from '../ui/callerPlate';
 import { OakCall } from '../ui/oakCall';
 import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp } from '../base/missionStamp';
-import { missionTitle, type MissionTitle } from '../base/bankMissions';
+import type { MissionTitle } from '../base/bankMissions';
 import { liftChaseOf } from '../world/liftChase';
 import { carriedBalls, usableBattleItems } from '../pokemon/battle/battleItems';
 import { wearOf } from '../pokemon/wear';
@@ -673,11 +671,8 @@ import {
   errandForItem,
   errandIt,
   errandKeeperSaid,
-  errandPlace,
-  errandThing,
   errandThingSaid,
   favoursInHand,
-  giverCalled,
   isTheGiversOwn,
   openErrandForItem,
 } from '../hub/errands';
@@ -954,6 +949,8 @@ const THEIRS_FIRST_MS = 1_000;
 const HOLDS_IT_MS = 1_000;
 /** How long a new save's first landing is left to be looked at before Oak speaks (`breatheOnLanding`). */
 const LANDING_BREATH_MS = 1_500;
+/** Where the clock of a raid out for a PIDGEY stops: short of its last minute, and of everything a last minute does (`advanceRunClock`). */
+const PIDGEY_CLOCK_KEPT_MS = COMPASS_TURNS_OUT_MS + 15_000;
 /**
  * A raid the clock and its grace ran out on fades to black over this long
  * (`WorldScene.resolveExpiredRun`): the captain's "fade to black if you don't
@@ -1326,35 +1323,9 @@ const KEPT_ROUND_THE_PLAYER_PX = KEEPS_ITS_COLOUR;
 /** And round BLUE with his starter at his heels, past the 0:00 he said he would come at: the two of them and little else. */
 const KEPT_ROUND_HIM_PX = 40;
 
-/**
- * The ladder's first mission's keeper, by its thing, as she rings in after the
- * first catch (`firstCatchCallsTheKeeperLines`): JOY, her MEDICINE BAG and
- * MILLBROOK, and the ribbon her word stamps. Undefined for any other mission's
- * thing, which Oak names himself.
- */
-function firstMissionKeeper(itemId: ItemId): { readonly words: FirstMissionKeeper; readonly mission: MissionTitle & { readonly icon: string } } | undefined {
-  const errand = errandForItem(itemId);
-  const title = errand ? missionTitle(errand) : undefined;
-  if (!errand || title?.number !== 1) {
-    return undefined;
-  }
-  return {
-    words: { name: giverCalled(errand), design: errand.speaker, thing: errandThing(errand).toUpperCase(), place: errandPlace(errand) },
-    mission: { ...title, icon: itemIconName(errand.itemId) },
-  };
-}
-
 /** How the first raid's catch came out, once its fight is settled: the Pidgey caught, if it was. */
 interface FirstCatchSettled {
   readonly pidgey: Pokemon | undefined;
-}
-
-/** A keeper's call as the box says it: each line on its caller's plate, the ribbon stamped on her giving word. */
-function keeperOnTheLine(
-  lines: readonly CallLine[],
-  keeper: { readonly mission: MissionTitle & { readonly icon: string } },
-): { readonly text: string; readonly caller: CharacterDesignId; readonly gives?: MissionTitle & { readonly icon: string } }[] {
-  return lines.map((line) => ({ text: line.text, caller: line.caller, ...(line.gives ? { gives: keeper.mission } : {}) }));
 }
 
 /** A guided mission's thing as Oak says it: "JOY's MEDICINE BAG". */
@@ -3600,7 +3571,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.player.setY(arrival.restY);
       this.playerHeadMark.setVisible(true);
       this.arrival = null;
-      if (this.runSession?.plan?.stagedChase === true) {
+      if (this.runSession?.plan?.pidgeyMission === true) {
         this.landingBreathMs = LANDING_BREATH_MS;
       } else {
         this.showFirstDeploymentBriefing();
@@ -6886,6 +6857,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       audioManager.play('catchSuccess');
       this.goOnAir();
     }
+    const ride = this.aPidgeyCallsTheRide();
+    if (ride) {
+      lines.push(ride);
+    }
     return lines;
   }
 
@@ -6935,10 +6910,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       kit: kitFor(encounter.design),
       standing: boss
         ? 'boss'
-        : // A new save's first raid (`RunPlan.stagedChase` is set on it and no
-          // other): the first bags a player ever opens are what sells them on
-          // bags, so they always hold a find, roadside or not.
-          this.runSession?.plan?.stagedChase === true
+        : // A new save's first raids: the first bags a player ever opens are what
+          // sells them on bags, so they always hold a find, roadside or not.
+          this.runSession?.plan?.stagedChase === true || this.runSession?.plan?.pidgeyMission === true
           ? 'newcomer'
           : this.runSession?.plan?.roadsideTrainers?.includes(encounter.trainer.id)
             ? 'roadside'
@@ -7407,9 +7381,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return this.runSession !== undefined && !currentTry();
   }
 
-  /** Whether they race: from a save's second raid on - the first is the staged chase, and nothing crowds it. */
+  /** Whether they race: never on the raid for a PIDGEY, nor on the staged chase after it, which nothing crowds. */
   private racesOffered(): boolean {
-    return this.racersStand() && this.runSession?.plan?.stagedChase !== true;
+    return this.racersStand() && this.runSession?.plan?.stagedChase !== true && this.runSession?.plan?.pidgeyMission !== true;
   }
 
   /** The course a map person is the racer for, if they are one and stand this raid. */
@@ -9838,7 +9812,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
               enrageGraceMs: Math.round(snapshot.enrageGraceRemainingMs),
               contract: session.plan?.contract?.name ?? null,
               // A guided mission's thing and where it lies, and whether the ride home has been called (`missionRideHeld`).
-              mission: session.plan?.guidedMission
+              mission: session.plan?.pidgeyMission
+                ? {
+                    item: FIRST_CATCH_SPECIES,
+                    tile: (() => {
+                      const figure = this.catchComesNext();
+                      const at = figure && this.entityHeldTiles(figure)[0];
+                      return at ? tileOf(at) : null;
+                    })(),
+                    rideCalled: session.missionRideCalled === true,
+                  }
+                : session.plan?.guidedMission
                 ? {
                     item: session.plan.guidedMission.itemId,
                     tile: (() => {
@@ -10107,7 +10091,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     );
     hud.render(
       {
-        clock: clockView,
+        clock: this.outForAPidgey() ? null : clockView,
         clockBlow: this.clockBlow(knocked),
         clockWound: wound && { ...wound, gift: this.clockGiftInTheAir(wound) },
         // Which way the raid is going, with no words, under the clock.
@@ -11447,7 +11431,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     const firstCatch = entity !== undefined && this.firstCatchFigure()?.id === entity.id;
-    if (entity?.pokemon && (entity.wildLevel !== undefined || firstCatch)) {
+    // Out for a PIDGEY, that is who there is to fight: anybody else only says who they are.
+    if (entity?.pokemon && (firstCatch || (entity.wildLevel !== undefined && !this.outForAPidgey()))) {
       this.meetPokemon(entity, entity.pokemon, entity.wildLevel ?? FIRST_CATCH_LEVEL, firstCatch);
       return;
     }
@@ -11650,12 +11635,26 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         (this.runSession.pokemonMet ??= []).push(entity.id);
       }
       if (firstCatch) {
-        const tried = this.runSession.firstCatch?.tried ?? [];
-        this.runSession.firstCatch = {
-          tried: [...tried, entity.id],
+        const session = this.runSession;
+        const landing = session.plan?.insertion.position;
+        const figures = landing ? firstCatchFigures(this.currentMap.entities, landing).map(({ id }) => id) : [];
+        const before = session.firstCatch?.tried ?? [];
+        // One may be knocked out, and OAK says to go gently. The next hangs on: a slow
+        // player who kept to FIGHT knocked out seven running, five and a half minutes of it (22 Dec 2026).
+        const hangsOn = this.outForAPidgey() && (session.firstCatch?.knockedOut === true || session.firstCatch?.hangsOn === true);
+        // Nobody meets MISSION 1's PIDGEY with nothing to throw, whatever they packed.
+        if (this.outForAPidgey() && carriedBalls(this.bag).length === 0) {
+          this.bag.add('poke-ball', 1);
+        }
+        const tried = session.plan?.pidgeyMission ? triedForThePidgey(figures, before, entity.id) : [...before, entity.id];
+        // Whichever is to be tried again stands up again, as the world is drawn after the fight.
+        session.pokemonMet = (session.pokemonMet ?? []).filter((id) => !figures.includes(id) || tried.includes(id));
+        session.firstCatch = {
+          tried,
           caughtBefore: this.runSession.manager.snapshot().caughtPokemon.length,
           answered: false,
           caught: false,
+          ...(hangsOn ? { hangsOn: true as const } : {}),
         };
       }
     }
@@ -11664,7 +11663,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       speciesId: species,
       level,
       // The first raid's catch teaches itself (`world/firstCatch.ts`).
-      ...(firstCatch ? { lesson: 'catch' as const } : {}),
+      ...(firstCatch ? { lesson: 'catch' as const, ...(this.runSession?.firstCatch?.hangsOn ? { hangsOn: true as const } : {}) } : {}),
       // A legend is a boss you can keep: no ball until it is beaten, then one.
       ...(entity.legendary ? { legendary: true, legendMisses: this.legendMissesOf(species) } : {}),
       ...(secret?.reward?.kind === 'meet' && secret.reward.shiny ? { shiny: true } : {}),
@@ -11816,7 +11815,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // raid's short clock that is until half a minute, and there is no way out
     // for the needle to go to, nor to be told to be out by. The clock is yellow
     // from its minute all the same, and strikes as the ride comes in.
-    if (this.missionRideHeld() !== undefined) {
+    if (this.rideIsHeld()) {
       return;
     }
     session.enrageWarned = true;
@@ -11891,7 +11890,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private pickUpTheTalk(data: WorldSceneData, session: ActiveRunSession, catchSettled: FirstCatchSettled | undefined): void {
     const cutOff = data.cutOff ?? [];
-    const afterTheCatch = catchSettled ? this.firstCatchOutcome(catchSettled) : null;
+    const afterTheCatch = this.pidgeyOutcome(catchSettled) ?? (catchSettled ? this.firstCatchOutcome(catchSettled) : null);
     // Still falling out of the cloud when the page went: the raid's first word is still to be said.
     const briefing = this.landingBriefing() ?? [];
     this.briefingSaid = [...cutOff.map(wordsOf), ...briefing];
@@ -11949,12 +11948,30 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private sayFirstCatchOutcome(): boolean {
     const settled = this.settleFirstCatch();
-    const outcome = settled ? this.firstCatchOutcome(settled) : null;
+    const outcome = this.pidgeyOutcome(settled) ?? (settled ? this.firstCatchOutcome(settled) : null);
     if (!outcome) {
       return false;
     }
     this.interrupt(outcome());
     return true;
+  }
+
+  /**
+   * Back from a fight on MISSION 1: a PIDGEY in the ball is what the raid went down
+   * for, and the bike comes for it at once. Knocked out or run from, there is
+   * another hopping about the square, and always will be (`triedForThePidgey`).
+   */
+  private pidgeyOutcome(settled: FirstCatchSettled | undefined): (() => readonly WorldLine[]) | null {
+    if (!this.rideWaitsForPidgey()) {
+      return null;
+    }
+    if (this.pidgeyAboard()) {
+      return () => {
+        const line = this.aPidgeyCallsTheRide();
+        return line ? [line] : [];
+      };
+    }
+    return settled ? () => [firstCatchAgainLine(this.runSession?.firstCatch?.knockedOut !== false)] : null;
   }
 
   /**
@@ -11966,42 +11983,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const { pidgey } = settled;
     if (pidgey) {
       const guided = this.guidedMissionThing();
-      const keeper = guided ? this.keeperToRingIn(guided.itemId) : undefined;
-      if (keeper) {
-        // Out for the ladder's first mission, its keeper rings in and gives it.
-        return () => keeperOnTheLine(firstCatchCallsTheKeeperLines(pidgey.name, keeper.words), keeper);
-      }
       const exit = this.nearestExitCue()?.label;
       return () => (guided ? firstCatchCaughtForMissionLines(missionThingSaid(guided.itemId)) : firstCatchCaughtLines(pidgey.name, exit));
     }
     const another = this.catchComesNext();
-    const next = afterAMissedCatch({ anotherStands: another !== undefined, ballInPack: carriedBalls(this.bag).length > 0 });
+    const next = afterAMissedCatch({
+      anotherStands: another !== undefined,
+      // MISSION 1's is met with one to throw, whatever is left in the pack (`meetPokemon`).
+      ballInPack: this.outForAPidgey() || carriedBalls(this.bag).length > 0,
+    });
     if (next === 'again') {
       // A raid written down before the fight's ending was kept says what it always did.
       const line = firstCatchAgainLine(this.runSession?.firstCatch?.knockedOut !== false);
       return () => [line];
     }
-    // No more catching to do on a raid out for the ladder's first mission: its
-    // keeper rings in and gives it all the same, or the compass turned to a
-    // thing nobody had asked for (`missedCatchCallsTheKeeperLines`).
-    const guided = this.guidedMissionThing();
-    const keeper = guided ? this.keeperToRingIn(guided.itemId) : undefined;
-    const keeperCall = (outOfBalls: boolean) =>
-      keeper ? keeperOnTheLine(missedCatchCallsTheKeeperLines(keeper.words, outOfBalls), keeper) : undefined;
     if (next === 'no-ball' && another && this.runSession?.firstCatch) {
       // Nothing to throw at the other one: it is passed over as tried, so the
       // compass and the chip turn to the raid's own way.
       this.runSession.firstCatch.tried = [...this.runSession.firstCatch.tried, another.id];
-      const lines = keeperCall(true) ?? [FIRST_CATCH_NO_BALL_LINE];
-      return () => lines;
+      return () => [FIRST_CATCH_NO_BALL_LINE];
     }
-    const call = next === 'done' ? keeperCall(false) : undefined;
-    return call ? () => call : null;
-  }
-
-  /** The first mission's keeper, to ring in and say who took it and where - which is no longer so of a thing lying where the player fell. */
-  private keeperToRingIn(itemId: ItemId): ReturnType<typeof firstMissionKeeper> {
-    return this.runSession?.plan?.guidedMission?.cache === LOST_HAUL_BAG_ID ? undefined : firstMissionKeeper(itemId);
+    return null;
   }
 
   /**
@@ -12018,7 +12020,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return cached.guards;
     }
     const guards = this.currentMap.entities.flatMap((entity): Guard[] =>
-      entity.pokemon && entity.guards && entity.wildLevel !== undefined && !this.wasMet(entity)
+      !this.outForAPidgey() && entity.pokemon && entity.guards && entity.wildLevel !== undefined && !this.wasMet(entity)
         ? [{ id: entity.id, position: entity.position, species: entity.pokemon, level: entity.wildLevel, guards: entity.guards }]
         : [],
     );
@@ -12641,7 +12643,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ground: groundTileRound(this.textures, tileset.sources, { ground: layers.ground.tiles, overlay: layers.overlay.tiles }, this.currentTile, (x, y) => this.collisionData[y]?.[x] === false),
       ...(session?.secureSlot.partner ? { partner: session.secureSlot.partner } : {}),
       ...(session?.packItemId === undefined ? {} : { packItemId: session.packItemId }),
-      ...(session ? { clock: formatRaidClock(Math.max(0, session.manager.remainingMs())) } : {}),
+      ...(session && !this.outForAPidgey() ? { clock: formatRaidClock(Math.max(0, session.manager.remainingMs())) } : {}),
     } satisfies BagSceneData);
   }
 
@@ -13027,7 +13029,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ride: (exit: GridPosition) => rideOnMap(map, exit).vehicle,
       ...(() => {
         const held = this.missionRideHeld();
-        return held === undefined ? {} : { rideWaitsFor: missionThingSaid(held) };
+        return this.rideWaitsForPidgey() ? { rideWaitsFor: 'a PIDGEY' } : held === undefined ? {} : { rideWaitsFor: missionThingSaid(held) };
       })(),
       ...(() => {
         const mission = session.plan?.guidedMission;
@@ -13232,7 +13234,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // (`world/raidCompass.ts`).
     // But never to a ride still at anchor for a mission's thing (`missionRideHeld`).
     const clock = { remainingMs: this.runSession.manager.remainingMs(), enraged };
-    const rideWaits = this.missionRideHeld() !== undefined;
+    const rideWaits = this.rideIsHeld();
     const leaving = !rideWaits && compassLeaving(clock);
     const heldOut = !rideWaits && compassHeldOut(clock);
     const exit = this.nearestExitCue();
@@ -13449,7 +13451,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // A raid out for a mission is out for its thing, not the gym: carrying no
     // job, the parcel's raid was sent to CERULEAN GYM from the landing (free
     // play's playtest, 5 Dec 2026).
-    const outForTheGym = plan !== undefined && !plan.contract && !plan.guidedMission && plan.stagedChase !== true;
+    const outForTheGym = plan !== undefined && !plan.contract && !plan.guidedMission && !plan.pidgeyMission && plan.stagedChase !== true;
     // Near means the gym's own door. The first door on the walk can be a cave
     // between: on a job, measured to GREYSTONE CAVES' mouth the gym won outside
     // it and the job won inside, and the arrow walked the critic in and out of
@@ -13779,9 +13781,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private landingBriefing(): readonly string[] | null {
     const session = this.runSession;
     const contract = session?.plan?.contract;
-    // A new save's first raid carries no job and is the one raid staged with a
-    // chase (`RunPlan.stagedChase`): it is told what a raid is instead.
-    const firstRaid = session?.plan?.stagedChase === true;
+    // The raid for a PIDGEY carries no job, and Oak says the one thing to do on it.
+    // The one after it, JOY's bag and the first fright, opens on nothing at all: she
+    // has just said what she wants, to their face. The first raid of a save with no
+    // missions is told what a raid is instead.
+    const firstRaid = session?.plan?.pidgeyMission === true || (session?.plan?.stagedChase === true && !session.plan.guidedMission);
     // A guided mission's raid lands on Oak's word about it (`Errand.landing`):
     // mission 2's, that the MEOWTH has the key and the compass goes to it.
     // Lost with the last raid, the thing is in the bag where the player fell, and Oak says so.
@@ -14588,7 +14592,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
 
-    const encounters = this.encountersAtCurrentTile();
+    const encounters = this.outForAPidgey() ? undefined : this.encountersAtCurrentTile();
     if (stepRolls(this.currentMap, this.currentTile) && encounters) {
       const rng = this.runSession?.rng;
       // The authored teaching fight replaces the first roll of a first-contract
@@ -16120,7 +16124,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private surpriseIn(poi: WorldPoi): ItemId | undefined {
     const plan = this.runSession?.plan;
-    if (plan?.seed === undefined || plan.stagedChase || plan.guidedMission?.held || poi.reward.length === 0 || isBagId(poi.id)) {
+    if (plan?.seed === undefined || plan.stagedChase || plan.pidgeyMission || plan.guidedMission?.held || poi.reward.length === 0 || isBagId(poi.id)) {
       return undefined;
     }
     return cacheSurprise(plan.seed, poi.id, poi.reward);
@@ -17218,6 +17222,35 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return mission?.held && !session?.missionRideCalled && !isPlaytestRun() ? mission.itemId : undefined;
   }
 
+  /** Whether this is MISSION 1's raid (`RunPlan.pidgeyMission`): one thing to do on it, and no way to lose it. */
+  private outForAPidgey(): boolean {
+    return this.runSession?.plan?.pidgeyMission === true;
+  }
+
+  /**
+   * MISSION 1's own: the ride home waits for a PIDGEY (`RunPlan.pidgeyMission`) as
+   * a held mission's waits for its thing, until one is caught.
+   */
+  private rideWaitsForPidgey(): boolean {
+    return this.outForAPidgey() && this.runSession?.missionRideCalled !== true;
+  }
+
+  /** Whether every ride home is still at anchor for what the raid went down for. */
+  private rideIsHeld(): boolean {
+    return this.rideWaitsForPidgey() || this.missionRideHeld() !== undefined;
+  }
+
+  /** A PIDGEY this raid is carrying home: caught in it, or come back from where the last one fell. */
+  private pidgeyAboard(): Pokemon | undefined {
+    return this.runSession?.manager.snapshot().caughtPokemon.find((pokemon) => pokemon.base.id === FIRST_CATCH_SPECIES);
+  }
+
+  /** Out for a PIDGEY and one is aboard: Oak has the bike sent at once, and says so. Null when it is not that. */
+  private aPidgeyCallsTheRide(): string | null {
+    const pidgey = this.rideWaitsForPidgey() ? this.pidgeyAboard() : undefined;
+    return pidgey ? this.callTheMissionRide(true, gotPidgeyWords(pidgey.name)) : null;
+  }
+
   /**
    * The thing of the mission this raid is out for, on this map, while it is
    * still to be had: lying on the ground, or still in the search of the
@@ -17305,7 +17338,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** What a held ride's caption says it waits for: the guided mission's thing, by its name. */
   private missionRideWaitsFor(): string | undefined {
     const held = this.missionRideHeld();
-    return held === undefined ? undefined : ITEMS[held].displayName;
+    return this.rideWaitsForPidgey() ? FIRST_CATCH_SPECIES : held === undefined ? undefined : ITEMS[held].displayName;
   }
 
   /**
@@ -17385,17 +17418,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * Calls the guided mission's ride in, once: when its thing is picked up, or
    * at a minute left without it. Answers Oak's line about it, null if the ride
-   * was not waiting.
+   * was not waiting. `got` is what he says first of a PIDGEY, which nobody comes
+   * after and nobody holds over their head.
    */
-  private callTheMissionRide(found: boolean): string | null {
+  private callTheMissionRide(found: boolean, got?: string): string | null {
     const session = this.runSession;
-    const held = this.missionRideHeld();
-    if (!session || held === undefined) {
+    if (!session || !this.rideIsHeld()) {
       return null;
     }
     session.missionRideCalled = true;
     // Lifted, it is heard: a hunter comes once the lines about it are read (`liftChaseDue`).
-    session.liftHeard = session.liftHeard === true || found;
+    session.liftHeard = session.liftHeard === true || (found && got === undefined);
     this.refreshExtractionMarkers();
     const exit = this.nearestExitCue();
     const ride = exit ? rideWords(rideOnMap(this.currentMap, exit.position).vehicle).the : 'Your ride';
@@ -17417,10 +17450,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // should also remind you to follow the compass"). Stood on the ride there
     // is nothing to follow.
     const follow = !exit || standingOnIt ? '' : ' Follow the compass!';
-    const line = found ? `OAK: ${coming}` : `OAK: Leave it - get home safe! ${coming}${follow}`;
+    const line = found ? `OAK: ${got ? `${got} ` : ''}${coming}` : `OAK: Leave it - get home safe! ${coming}${follow}`;
     // The way out he names is shown as he names it (`glanceAtTheRide`).
     this.rideGlanceDue = exit && !standingOnIt ? { line, exit: exit.position } : undefined;
-    this.rideToBeSaid = found ? { line, waited: false } : undefined;
+    this.rideToBeSaid = found && got === undefined ? { line, waited: false } : undefined;
     return line;
   }
 
@@ -17431,7 +17464,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** At a minute left without the guided mission's thing, Oak calls its ride in anyway: the raid is never lost to it. */
   private callTheMissionRideAtTheMinute(remainingMs: number): void {
-    if (this.missionRideHeld() === undefined || remainingMs > this.missionRideDueMs()) {
+    if (!this.rideIsHeld() || remainingMs > this.missionRideDueMs()) {
       return;
     }
     // Asked before the minute strikes (`strikeTheMinute`): called in under the
@@ -17448,7 +17481,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (isPlaytestRun()) {
       return true;
     }
-    if (this.missionRideHeld() !== undefined) {
+    if (this.rideIsHeld()) {
       return false;
     }
     return isExtractionAvailable(
@@ -17488,15 +17521,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * only beside it - and shakes no, and so does what comes first - the
    * PIDGEY, then the thing - over them. The compass is on that already.
    */
-  private rideShakesNo(point: ExtractionPoint, waits: ItemId): void {
+  private rideShakesNo(point: ExtractionPoint, waits: ItemId | undefined): void {
     const ride = this.extractionMarkers.find((marker) => marker.point.label === point.label)?.ride;
-    const catchFirst = this.catchComesNext() !== undefined;
-    const icon = itemIconName(waits);
+    // With no thing to wait for it is MISSION 1's, which waits for a PIDGEY.
+    const catchFirst = waits === undefined || this.catchComesNext() !== undefined;
+    const icon = waits === undefined ? 'poke-ball' : itemIconName(waits);
     audioManager.play('denied');
     const onIt = point.position.x === this.currentTile.x && point.position.y === this.currentTile.y;
     ride?.refuse(this.time.now, WANTED_SHOWN_MS, { still: this.reducedMotion, onIt });
     this.reactions?.refuse(`exit:${point.label}`, ride ? [ride.shaken] : [], catchFirst ? PIDGEY_PICTURED : icon, this.overTile(point.position));
-    this.sayInTheCorner(rideHeldWords(missionThingSaid(waits), catchFirst), catchFirst ? 'poke-ball' : icon);
+    this.sayInTheCorner(rideHeldWords(waits === undefined ? undefined : missionThingSaid(waits), catchFirst), catchFirst ? 'poke-ball' : icon);
   }
 
   /**
@@ -17518,7 +17552,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private getOnRide(point: ExtractionPoint): void {
     if (!this.isExtractionOpen(point)) {
       const waits = this.missionRideHeld();
-      if (waits !== undefined) {
+      if (waits !== undefined || this.rideWaitsForPidgey()) {
         this.rideShakesNo(point, waits);
         return;
       }
@@ -17811,6 +17845,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         durationMs: snapshot.durationMs,
         // A thing found for a favour that is done is nobody's errand (`favoursInHand`).
         favoursInHand: favoursInHand(new SaveManager().load()?.raidProgress),
+        pidgeyMission: this.outForAPidgey(),
         exitLabel: point.label,
         ...(closeCall ? { closeCall } : {}),
         // Only when the line is about them, and not the clock.
@@ -18006,6 +18041,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     //
     // And so is a breath the world takes: the first landing's, and a box that has
     // yet to come in (`DialogBox.comeInAfter`).
+    //
+    // A raid out for a PIDGEY cannot be lost, so its clock stops short of anything a
+    // clock does, and is not on the screen: what one is for is the next raid's to show.
     this.openingBriefingOpen = this.openingBriefingOpen && this.dialogBox.visible;
     const cutsceneRunning = this.cutscene !== undefined && !this.cutscene.waitingForPlayer;
     // The wipe into a fight is the fight's first beat too (`world/battleWipe.ts`), so it is free.
@@ -18023,7 +18061,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       cutsceneRunning ||
       this.runSession.race?.phase === 'countdown'
         ? 0
-        : deltaMs;
+        : this.outForAPidgey()
+          ? Math.min(deltaMs, Math.max(0, this.runSession.manager.remainingMs() - PIDGEY_CLOCK_KEPT_MS))
+          : deltaMs;
     const snapshot = this.runSession.manager.tick(clockMs);
     this.chargeRace(clockMs);
     this.advanceSearch(clockMs);
@@ -19032,6 +19072,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private isHunterEligible(): boolean {
     return (
       hunterComes() &&
+      // The raid for a PIDGEY is a quiet one (`hub/pidgeyMission.ts`).
+      !this.outForAPidgey() &&
       isHunterEligibleForFirstContract(
         this.currentMap.id,
         this.runSession?.plan?.contract?.mapId,
@@ -19407,7 +19449,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private ensureHunterPack(): void {
     const session = this.runSession;
     const plan = session?.plan;
-    if (!session || !plan || friendRoom()?.room) {
+    // Nobody hunts a raid out for a PIDGEY, so nobody is stood in its valley to.
+    if (!session || !plan || friendRoom()?.room || this.outForAPidgey()) {
       return;
     }
     const map = this.currentMap;
@@ -19511,7 +19554,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const world = this.packWorld();
-    // A new save's first raid out for a mission's thing has nobody on the map
+    // The raid with the first fright in it, out for a mission's thing has nobody on the map
     // until the thing is lifted (`liftChaseDue`): one thing at a time, and the
     // first hunter met is the one the find sends.
     const outForAHeldMission = session.plan?.guidedMission?.held === true && !isPlaytestRun();

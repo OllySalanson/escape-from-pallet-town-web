@@ -48,7 +48,7 @@ export function tellyLines(game: RestoredGame): readonly string[] {
   // "There is one in every district" read as a LORELEI in every district, to a
   // player who had never heard the word (the harbour critic tour).
   const lines = [TONIGHT[rival.id], `Next raid, ${rival.name} hunts the spot you land in, and every other part of the vale has a hunter of its own.`];
-  // From the fifth raid GIOVANNI keeps a district beside the landing, and the
+  // From the sixth raid GIOVANNI keeps a district beside the landing, and the
   // telly is the first place a player hears it (`hardHunterForRaid`).
   return hardHunterForRaid(raidsDeployed(game.raidProgress)) ? [...lines, GIOVANNI_TONIGHT] : lines;
 }

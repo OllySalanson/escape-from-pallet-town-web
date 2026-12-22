@@ -258,13 +258,6 @@ export interface AskedErrand extends ErrandCommon {
  */
 export interface MissionErrand extends ErrandCommon {
   readonly mission: CloudBankId;
-  /**
-   * Asked for out in the vale and not to the player's face at home, so its raid
-   * is gone on before it is (`world/firstCatch.ts`): JOY rings in on Oak's
-   * wireless. Anything else is out of a raid until whoever wants it has said so
-   * (`hasAsked`).
-   */
-  readonly asksOutThere?: true;
 }
 
 export type Errand = AskedErrand | MissionErrand;
@@ -345,7 +338,6 @@ export const ERRANDS: readonly Errand[] = [
   {
     id: 'medicine-bag',
     mission: 'center',
-    asksOutThere: true,
     giver: 'stash',
     speaker: 'nurse-joy',
     name: 'Joy',
@@ -366,7 +358,7 @@ export const ERRANDS: readonly Errand[] = [
       // their ship's ring had been "lost in a squall". Three things were never
       // theirs to take: BILL's amber, the hermit's book and RUFUS's belt.
       'TEAM PLANET took our MEDICINE BAG!',
-      "It's lying out there somewhere in MILLBROOK.",
+      'They ran off with it to MILLBROOK!',
     ],
     thanks: ['Our MEDICINE BAG! Thank you so much - everything is still in it.'],
     lost: [
@@ -1261,7 +1253,7 @@ export function giftUntoldLines(gift: GiftUntold, partner: string | undefined, s
  * from before that was written down, if its thing has ever been picked up.
  */
 export function hasAsked(errand: Errand, record: Pick<ErrandRecord, 'told' | 'found'>): boolean {
-  return errand.mission === undefined || errand.asksOutThere === true || record.told === true || record.found > 0;
+  return errand.mission === undefined || record.told === true || record.found > 0;
 }
 
 /**

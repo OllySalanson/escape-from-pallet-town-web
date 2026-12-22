@@ -185,7 +185,7 @@ describe('where the hunters are', () => {
   });
 
   /**
-   * From a save's fifth raid GIOVANNI keeps one patch (`hardHunterGround`):
+   * From a save's sixth raid GIOVANNI keeps one patch (`hardHunterGround`):
    * one of the three nearest the landing's own, never it, picked by the seed,
    * and every other patch keeps the face the five would have given it.
    */

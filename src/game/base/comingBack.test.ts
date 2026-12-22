@@ -48,6 +48,12 @@ describe('what Oak still owes a game come back to', () => {
     expect(whatOakOwes(saved({ ...progress, errands: withErrandTold(errands, BANK_MISSIONS[1].errand.id) }))).toBeNull();
   });
 
+  it('nowhere for JOY and her bag, on a save from before she ran in with it: she comes to them', () => {
+    const progress = { raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } }, errands: [wanted(0)] };
+    expect(whatOakOwes(saved(progress))).toBeNull();
+    expect(whereHeGoesOnTo(saved(progress).raidProgress)).toBeNull();
+  });
+
   it("the BOLTHOLE's key home: his walk to the POLICEMAN with it", () => {
     expect(whatOakOwes(saved({ cloudEarned: 2, cloudLifted: 1, errands: [...done(1), wanted(1, 'started', 1)] }, [thingOf(1)]))).toBe('tour');
   });

@@ -32,18 +32,18 @@ describe("what the things in THE BOLTHOLE say", () => {
     }
   });
 
-  /** The telly is the first place a save hears GIOVANNI is out, from its fifth raid (`hardHunterForRaid`). */
-  it('warns of GIOVANNI from the fifth raid, and never before', () => {
+  /** The telly is the first place a save hears GIOVANNI is out, from its sixth raid (`hardHunterForRaid`). */
+  it('warns of GIOVANNI from the sixth raid, and never before', () => {
     for (let deployed = 0; deployed < 8; deployed += 1) {
       const lines = tellyLines(raids({ 'route-1': { deployed, extracted: 0, wiped: deployed } }));
-      expect(lines.includes(GIOVANNI_TONIGHT), `after ${deployed} raids`).toBe(deployed >= 4);
+      expect(lines.includes(GIOVANNI_TONIGHT), `after ${deployed} raids`).toBe(deployed >= 5);
     }
     expect(GIOVANNI_TONIGHT).toContain('GIOVANNI');
   });
 
   it('gives every rival a report of their own on the telly', () => {
     const reports = HUNTER_RIVALS.map(
-      (_rival, index) => tellyLines(raids({ 'route-1': { deployed: index, extracted: 0, wiped: index } }))[0],
+      (_rival, index) => tellyLines(raids({ 'route-1': { deployed: index + 1, extracted: 0, wiped: index + 1 } }))[0],
     );
     expect(new Set(reports).size).toBe(HUNTER_RIVALS.length);
   });
