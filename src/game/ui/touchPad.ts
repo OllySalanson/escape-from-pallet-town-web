@@ -292,6 +292,18 @@ export function rowsWanted(scenes: readonly unknown[], keys: readonly TouchShort
   return scenes.some(givesUpTouchTray) ? Math.ceil(inSight(keys).length / Math.max(1, columns)) : rowsFor(keys.length, columns);
 }
 
+/**
+ * Whether the tray can be left as it is: the same keys, every one of them drawn, and
+ * room for as many rows as are wanted. A page that comes back into a fight has no keys
+ * and had none, so it is the rows alone that say the game may have the tray's room.
+ */
+export function trayStands(
+  was: { readonly keys: readonly TouchShortcut[]; readonly drawn: number; readonly rows: number },
+  now: { readonly keys: readonly TouchShortcut[]; readonly placed: number; readonly rows: number },
+): boolean {
+  return was.rows === now.rows && was.drawn === now.placed && sameShortcuts(now.keys, was.keys);
+}
+
 /** The keys that are drawn: one that is `away` only keeps its place. */
 const inSight = (keys: readonly TouchShortcut[]): readonly TouchShortcut[] => keys.filter((key) => !key.away);
 
@@ -834,14 +846,15 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
     }
     // A tray short of its two rows keeps no places: only a key in sight stands in it.
     const placed = layout.orientation === 'portrait' && layout.trayRows < TRAY_ROWS ? inSight(list) : list;
-    if (sameShortcuts(list, shown) && trays.querySelectorAll('.tp-chip:not(.is-spare)').length === placed.length) {
+    const rows = layout.orientation === 'portrait' ? rowsWanted(host.scenes(), list, layout.trayColumns) : TRAY_ROWS;
+    const drawn = trays.querySelectorAll('.tp-chip:not(.is-spare)').length;
+    if (trayStands({ keys: shown, drawn, rows: wantedRows }, { keys: list, placed: placed.length, rows })) {
       return;
     }
     shown = list;
     // Upright, a screen naming more keys than two rows hold asks for the room
     // for another row (BAG: OUT, LOCK and its pockets); the window is
     // laid out again round it and this drawn again into the new tray.
-    const rows = layout.orientation === 'portrait' ? rowsWanted(host.scenes(), list, layout.trayColumns) : TRAY_ROWS;
     if (rows !== wantedRows) {
       wantedRows = rows;
       for (const listener of [...rowListeners]) {

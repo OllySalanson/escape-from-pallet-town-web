@@ -34,6 +34,7 @@ import { writeFileSync } from 'node:fs';
 import { LOGIC_WINDOW, PIXEL_WINDOW, attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 import { GAME, deploy, deployOptions, sceneIs, walkIntoBase } from './deploy.mjs';
+import { asksToForget, forgetMove } from './forgetMove.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
@@ -502,18 +503,10 @@ try {
     // A full moveset is a question, not a refusal: the disc queues the move and
     // the same chooser a level-up opens asks which of the four to give up
     // (`ui/MoveChooserOverlay.ts`). The driver gives up the first, which is the
-    // only answer a script has any business giving - marked, then confirmed.
-    if (await page.evaluate(`Boolean(document.querySelector('[data-forget]'))`)) {
-      note(`move chooser: forgetting ${await page.evaluate(`document.querySelector('[data-forget]')?.innerText.split('\\n')[0] ?? ''`)}`);
-      // The chooser ignores everything for `MOVE_CHOOSER_ARMING_MS` of *wall*
-      // time, because it opens on the key that finished the last line and a
-      // release would forget a move nobody chose. A stepped driver moves game
-      // time and not wall time, so this waits on the clock the guard uses.
-      for (let guard = 0; guard < 20; guard += 1) {
-        await sleep(120);
-        await page.evaluate(`document.querySelector('[data-forget-confirm]') ? document.querySelector('[data-forget-confirm]').click() : document.querySelector('[data-forget]')?.click()`);
-        if (!(await page.evaluate(`Boolean(document.querySelector('[data-forget]'))`))) break;
-      }
+    // only answer a script has any business giving.
+    if (await asksToForget(page)) {
+      note(`move chooser: forgetting ${await page.evaluate(`document.querySelector('[data-forget]')?.innerText.trim() ?? ''`)}`);
+      await forgetMove(page);
     }
     note(`bag says: ${await page.evaluate(`document.querySelector('.bag-menu .kit-foot')?.innerText ?? '(nothing)'`)}`);
     // Its own back button rather than the key that opened it: the chooser is an

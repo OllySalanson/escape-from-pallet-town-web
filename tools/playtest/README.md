@@ -1463,6 +1463,14 @@ everything else, a fingertip big on a phone, what somebody asked for stamped, ev
 and everybody reached by the arrows and named in the foot, and one press on from anywhere.
 `--moves` photographs the bag landing and the things coming out of it.
 
+`learnAMove.mjs <test-mode build url> <dir> [--window=WxH | --device=portrait|small|landscape]
+[--machine] [--before]` plays a fifth move and which of the four to forget for it, asked by a
+PIKACHU's level at the end of a real fight on a raid, or with `--machine` by a disc read in the
+raid's bag: everything on the glass and its words whole, presses made on the run answering
+nothing, one press changing the two about, another one looked at or ESC putting them back, a
+tap never forgetting, and only FORGET forgetting. A robot that is asked in passing answers with
+`forgetMove.mjs`.
+
 `menuShots.mjs <url> <dir> [--window=1920x950] [--raid] [--resize] [--scrollbars]`
 photographs every DOM screen at a real window size and prints, per scrolling
 pane, how many rows it holds and how many of them a player can actually see -

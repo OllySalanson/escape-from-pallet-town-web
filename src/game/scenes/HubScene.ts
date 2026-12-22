@@ -106,6 +106,7 @@ import { dayCareBody } from '../hub/dayCareView';
 import { tradesBody } from '../hub/tradesView';
 import { tradeDealFor, tradeHelp, tradeQuestion, tradeRefusal } from '../hub/trades';
 import { TRADER_POSITION } from '../base/harbourLife';
+import { TRADED_ACROSS } from '../feel/tradedAcross';
 import { isDawn } from '../base/homeClock';
 import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom';
 import { typedRoomCode } from '../raidRoom/roomCode';
@@ -1994,12 +1995,15 @@ export class HubScene extends Phaser.Scene {
       );
       return;
     }
-    audioManager.play('itemObtained');
+    if (!TRADED_ACROSS) {
+      audioManager.play('itemObtained');
+    }
     this.scene.start('base', {
       savedGame: this.saveManager.load() ?? this.savedGame,
       ...(this.enteredAt === undefined ? {} : { at: this.enteredAt }),
       said: made.lines,
       saidBy: TRADER_POSITION,
+      ...(TRADED_ACROSS ? { traded: made.traded } : {}),
     });
   }
 

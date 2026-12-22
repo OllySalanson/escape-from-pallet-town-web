@@ -74,6 +74,8 @@ import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER } from '../feel/handedOv
 import { HAT_WORN, SUN_HAT } from '../feel/hatWorn';
 import { comesOutAt, HELD_HIGHER, heldUp, looksAt, NEW_FRIEND, turnsTo } from '../feel/newFriend';
 import { FRIEND_MIDDLE_Y, NewFriend } from '../ui/NewFriend';
+import { handsOut, looksBetween, standsBeside } from '../feel/tradedAcross';
+import { TradedAcross, walkingPicture } from '../ui/TradedAcross';
 import { HandedOver, type Stack } from '../ui/HandedOver';
 import { JoysBall } from '../ui/JoysBall';
 import { TalkingFigure } from '../ui/TalkingFigure';
@@ -158,7 +160,7 @@ import { BASE_PLACE_NAME, BASE_SIGNS, BASE_SPAWN, COIN_TELESCOPE, HOME_SIGN, MOO
 import { noticeFor } from '../base/harbourNotices';
 import { dayNumber, rumourFrom, type RumourSource } from '../world/rumours';
 import { amberWeeps, fossilAwake, fossilMachineLines, fossilsForTheMachine } from '../hub/fossils';
-import { TRADER_ID, traderLines } from '../hub/trades';
+import { TRADER_ID, traderLines, type TradeMade } from '../hub/trades';
 import {
   BEACH_BOTTLE,
   BOTTLE_FOUND_LINES,
@@ -979,6 +981,8 @@ export interface BaseSceneData {
    * room's keeper: the TRADER, after his list. Absent is the Day-Care Man.
    */
   readonly saidBy?: GridPosition;
+  /** A trade just made, seen to be made while `said` is read (`feel/tradedAcross.ts`). */
+  readonly traded?: TradeMade;
   /**
    * Opened by the title's CONTINUE: the game is picked up where it was left,
    * which for a game whose next step is the jump is at THE RAID ARENA's rail
@@ -1525,6 +1529,7 @@ export class BaseScene extends Phaser.Scene {
   private handed: HandedOver | null = null;
   /** A Pokemon somebody is giving away, out of its ball beside them. */
   private newFriend: NewFriend | undefined;
+  private tradedAcross: TradedAcross | undefined;
   /** The partner going on JOY's machine and coming off it, while her counter has the player (`feel/joysBall.ts`). */
   private joysBall: JoysBall | null = null;
   /** Whether Joy has the team, so nobody healed is let out before she hands them back. */
@@ -2117,6 +2122,7 @@ export class BaseScene extends Phaser.Scene {
     this.arrival = null;
     this.handed = null;
     this.newFriend = undefined;
+    this.tradedAcross = undefined;
     this.joysBall = null;
     this.teamOnTheMachine = false;
     this.handingOver = false;
@@ -2670,7 +2676,11 @@ export class BaseScene extends Phaser.Scene {
       this.speakToKeeper(room, room.screen);
     } else if (data.said?.length) {
       const speaker = room ? room.keeper?.position : (data.saidBy ?? DAY_CARE_KEEPER.position);
-      this.say(data.said, speaker ? [speaker] : [], turnsToYou);
+      if (data.traded && speaker) {
+        this.sayTraded(data.said, speaker, data.traded, turnsToYou);
+      } else {
+        this.say(data.said, speaker ? [speaker] : [], turnsToYou);
+      }
     } else if (turnsToYou) {
       turnsToYou();
     } else if (!room && !this.visit && !isPlaytestRun() && everyGymBeatenDue(this.savedGame.raidProgress)) {
@@ -2814,6 +2824,7 @@ export class BaseScene extends Phaser.Scene {
       this.handed = null;
     }
     this.newFriend?.update(deltaMs);
+    this.tradedAcross?.update(deltaMs);
     if (this.theCast && !this.theCast.update(deltaMs)) {
       this.theCast = undefined;
     }
@@ -6655,20 +6666,22 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /** And it is the player's: up it jumps from wherever it has got to, and is held up as anything given is. */
-  private friendJumpsUp(speciesId: string | undefined, them: GridPosition | undefined): void {
+  private friendJumpsUp(speciesId: string | undefined, them: GridPosition | undefined, isShiny = false): void {
     if (!NEW_FRIEND || !HANDED_OVER || !them || speciesId === undefined || !isFollowerSpecies(speciesId) || !this.textures.exists(followerTextureKey(speciesId))) {
       return;
     }
     const you = this.currentTile;
     const to = { x: you.x * TILE_SIZE + TILE_SIZE / 2, y: you.y * TILE_SIZE + 4 };
-    const from = this.newFriend?.at ?? { x: them.x * TILE_SIZE + TILE_SIZE / 2, y: them.y * TILE_SIZE + 4 };
+    const from = this.newFriend?.at ?? this.tradedAcross?.at ?? { x: them.x * TILE_SIZE + TILE_SIZE / 2, y: them.y * TILE_SIZE + 4 };
     this.newFriend?.destroy();
     this.newFriend = undefined;
+    this.tradedAcross?.destroy();
+    this.tradedAcross = undefined;
     this.handed?.destroy();
     this.handed = HandedOver.somebody(
       this,
       {
-        texture: followerTextureKey(speciesId),
+        texture: walkingPicture(this, { species: speciesId, isShiny }),
         frameAt: (up) => {
           const { facing, pose } = heldUp(up, looksAt(you, them), from.x > to.x ? 'left' : 'right');
           return partnerFrame(facing, pose);
@@ -6682,6 +6695,51 @@ export class BaseScene extends Phaser.Scene {
       () => {
         this.partner?.hop();
       },
+    );
+  }
+
+  /** A trade with THE TRADER, seen to be made as he says so: one goes, and one comes, and on the last line it is held up (`feel/tradedAcross.ts`). */
+  private sayTraded(said: readonly string[], him: GridPosition, traded: TradeMade, then?: () => void): void {
+    this.tradeStands(him, traded);
+    // The one at the player's heel is the one in the air.
+    this.partner?.setOutOfSight(traded.isPartner);
+    this.say(
+      said,
+      [him],
+      () => {
+        this.handed?.putAway();
+        this.partner?.setOutOfSight(false);
+        then?.();
+      },
+      (index) => {
+        if (index === said.length - 1) {
+          this.friendJumpsUp(traded.got.speciesId, him, traded.got.isShiny);
+          audioManager.play(traded.comesBack ? 'evolved' : 'itemObtained');
+        }
+      },
+    );
+  }
+
+  private tradeStands(him: GridPosition, { gave, got, comesBack }: TradeMade): void {
+    const [mine, theirs] = [gave, got].map(({ speciesId, isShiny }) => {
+      const species = getSpeciesById(speciesId);
+      return species && isFollowerSpecies(species.id) && this.textures.exists(followerTextureKey(species.id)) ? { species: species.id, dexId: species.dexId, isShiny } : null;
+    });
+    const you = this.currentTile;
+    const tile = standsBeside(you, him, (at) => !this.isBlocked(at) && !this.someoneElseOn(at));
+    if (!mine || !theirs || !tile) {
+      return;
+    }
+    this.tradedAcross = new TradedAcross(
+      this,
+      {
+        gave: mine,
+        got: theirs,
+        ball: { texture: BASE_SHEET_SOURCE.source.textureKey, frame: this.ballFrame() },
+        tile,
+        seat: { ground: { x: tile.x * TILE_SIZE, y: tile.y * TILE_SIZE }, hands: handsOut(him, tile, TILE_SIZE), ...looksBetween(tile, him, you), comesBack },
+      },
+      this.still,
     );
   }
 

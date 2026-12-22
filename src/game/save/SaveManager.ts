@@ -158,7 +158,7 @@ import { awayOnRaid, raidRoot, readRaidInFlight, type AbandonedRaid, type RaidIn
 import { secretsHeldBy } from '../world/secrets';
 import { isRumourId, millRumour, type Rumour } from '../world/rumours';
 import { fossilAwake, isFossil, revivedPokemon, type FossilItemId, type FossilOnMachine } from '../hub/fossils';
-import { clampTradesMade, tradeDealFor, tradedPokemon, tradeMadeLines, tradeRefusal } from '../hub/trades';
+import { clampTradesMade, tradeDealFor, tradedPokemon, tradeMadeLines, tradeRefusal, type TradeMade } from '../hub/trades';
 import {
   bottleOnTheBeach,
   CHART_PIECES,
@@ -2214,7 +2214,7 @@ export class SaveManager {
    * the Pokémon evolved where it stands. Undefined, and nothing done, when he
    * would not take it (`tradeRefusal`) or the game could not be saved.
    */
-  public makeTrade(pokemonId: string): { readonly lines: readonly string[] } | undefined {
+  public makeTrade(pokemonId: string): { readonly lines: readonly string[]; readonly traded: TradeMade } | undefined {
     const game = this.load();
     if (!game) {
       return undefined;
@@ -2226,9 +2226,13 @@ export class SaveManager {
     const pokemon = game.stash.listPokemon().find((stored) => stored.id === pokemonId)!.pokemon;
     const deal = tradeDealFor(pokemon.base.id, made)!;
     const given = pokemon.name.toUpperCase();
+    const gave = { speciesId: pokemon.base.id, isShiny: pokemon.shiny };
+    const isPartner = game.stash.partnerId() === pokemonId;
     if (deal.kind === 'and-back') {
       pokemon.evolveInto(deal.into);
-      return this.save(game) ? { lines: tradeMadeLines(given, deal, deal.into.name.toUpperCase()) } : undefined;
+      return this.save(game)
+        ? { lines: tradeMadeLines(given, deal, deal.into.name.toUpperCase()), traded: { gave, got: { speciesId: deal.into.id, isShiny: pokemon.shiny }, comesBack: true, isPartner } }
+        : undefined;
     }
     if (pokemon.heldItemId) {
       game.stash.takeHeldItem(pokemonId);
@@ -2238,7 +2242,7 @@ export class SaveManager {
     game.stash.addPokemon(received);
     const raidProgress: RaidProgress = { ...game.raidProgress, tradesMade: [...made, deal.trade.id] };
     return this.save({ ...game, raidProgress })
-      ? { lines: tradeMadeLines(given, deal, received.name.toUpperCase()) }
+      ? { lines: tradeMadeLines(given, deal, received.name.toUpperCase()), traded: { gave, got: { speciesId: received.base.id, isShiny: received.shiny }, comesBack: false, isPartner } }
       : undefined;
   }
 

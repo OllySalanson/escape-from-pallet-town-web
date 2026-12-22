@@ -265,7 +265,7 @@ describe('the pixel-ui stylesheet', () => {
         ...[...source.matchAll(/pixelWindow\([\s\S]*?className: ['`]([^'`$]*)/g)].flatMap((match) => match[1].split(/\s+/)),
       ].filter((name) => /^[\w-]+$/.test(name) && name !== 'px-window')),
     );
-    expect([...windowClasses]).toEqual(expect.arrayContaining(['move-chooser-known', 'extraction-ledger']));
+    expect([...windowClasses]).toEqual(expect.arrayContaining(['extraction-ledger']));
     const dead = [...pixelUiRules.matchAll(/([^{}]+)\{([^}]*)\}/g)].flatMap(([, selectors, body]) => {
       if (!/(?:^|[\s;])padding(?:-top|-right|-bottom|-left)?\s*:/.test(body)) return [];
       return selectors.split(',').map((one) => one.trim()).filter((one) => {
@@ -830,11 +830,6 @@ describe('the last white screens on the wood floor', () => {
     expect(sentence).toContain('text-wrap: balance;');
   });
 
-  it('makes the move chooser on it wherever it opens, beside a raid or over the chest', async () => {
-    const chooser = await readFile(new URL('./game/ui/MoveChooserOverlay.ts', import.meta.url), 'utf8');
-    expect(chooser).toContain("`move-chooser-menu${view.beside ? ' side-panel' : ''} pixel-ui wood-floor`");
-  });
-
   it('lays the ground under the raid’s bag behind the X and all else, for it is all the floor there is', () => {
     // Over them, it had every press the X did not (22 Dec 2026).
     expect(body('.pixel-ui .kit-room .pack-ground')).toContain('z-index: -1;');
@@ -847,8 +842,8 @@ describe('the last white screens on the wood floor', () => {
   });
 
   it("letters the raid panels' lit and washed parts as plates", () => {
-    // The move being learned, one marked to forget and a bar turned green carry coloured tags: whole plates of the page's palette.
-    const plates = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selectors]) => selectors.includes('.move-chooser-new .px-row.move-card, button.px-row.move-card.is-forgetting, .confirm-bar.teach-bar.is-armed, .confirm-bar.move-chooser-actions.is-armed'));
+    // A bar turned green carries coloured tags: a whole plate of the page's palette.
+    const plates = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selectors]) => selectors.includes('.px-scroll[data-reads]:focus, .confirm-bar.teach-bar.is-armed'));
     expect(plates).toHaveLength(2);
     expect(plates[0][1]).toContain(':root');
   });
@@ -928,23 +923,6 @@ describe("THE PRIZE WINDOW's held berries", () => {
     // Four things for raids, the rumour mill's plate (102 wide at 360x740), and the gap.
     expect(width * 4 + gap + 102).toBeLessThanOrEqual(322);
     expect(width).toBeGreaterThan(32);
-  });
-});
-
-describe('the move chooser', () => {
-  it('over a fight gives the moves it knows the room, so its bar stands at the foot of a tall phone', () => {
-    // Sized to the four, the bar stood halfway down a 360x740 phone over a band
-    // of the battle (the phone hunt, 6 Dec 2026).
-    const rule = /^:where\(\.pixel-ui\) \.move-chooser \{([^}]*)\}/m.exec(stylesheet)?.[1] ?? '';
-    expect(rule).toMatch(/height: 100%;/);
-    const overAFight = /^\.pixel-ui\.move-chooser-menu:not\(\.side-panel\) \.move-chooser \{([^}]*)\}/m.exec(stylesheet)?.[1] ?? '';
-    expect(overAFight).toMatch(/grid-template-rows: auto minmax\(0, 1fr\) auto;/);
-  });
-
-  it('stays sized to the moves beside the map, so a raid still shows it below on a phone', () => {
-    // As the teaching screen does: a screen the raid opens stands at the side, with the map still there.
-    const rule = /^:where\(\.pixel-ui\) \.move-chooser \{([^}]*)\}/m.exec(stylesheet)?.[1] ?? '';
-    expect(rule).toMatch(/grid-template-rows: auto minmax\(0, auto\) auto;/);
   });
 });
 
