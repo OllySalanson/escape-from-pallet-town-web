@@ -445,11 +445,11 @@ export class ExtractionScene extends Phaser.Scene {
    * it as it ends.
    */
   private hookLoss(stage: HTMLElement): void {
-    const fell = lossMoment(this.report)?.fell;
+    const where = lossMoment(this.report)?.fell;
     const fit = (): void => {
       fitMomentStage(stage);
-      if (fell) {
-        paintWhereTheyFell(stage, fell);
+      if (where) {
+        paintWhereTheyFell(stage, where);
       }
     };
     fit();
