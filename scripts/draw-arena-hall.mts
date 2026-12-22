@@ -963,9 +963,6 @@ const SEAT_SHADE: Rgb = [208, 192, 160];
 const PINE: Rgb = [232, 168, 80];
 const PINE_LIT: Rgb = [248, 208, 128];
 const PINE_DEEP: Rgb = [160, 96, 40];
-const STEEL: Rgb = [176, 200, 224];
-const STEEL_LIT: Rgb = [232, 244, 252];
-const STEEL_DEEP: Rgb = [104, 128, 168];
 
 /**
  * The bench: a great red-backed settle, the width of its corner, with a pale seat
@@ -1064,42 +1061,59 @@ function paintRack(): void {
   }
 }
 
+const GLASS: Rgb = [120, 168, 200];
+const GLASS_LIT: Rgb = [184, 224, 240];
+const GLASS_DEEP: Rgb = [80, 120, 160];
+
 /**
- * The locker: a strongbox as tall as a door in bright steel, with gold bands and a
- * great brass lock. What is in it comes home whatever happens, and it looks it.
+ * RESCUE's looking glass, as tall as a door, round-shouldered in a gold frame on
+ * two feet: whoever comes home whatever happens rides on the player's own cap,
+ * and it is them, with that friend up there, that is seen in it
+ * (`ArenaFurniture`).
  */
-function paintLocker(): void {
+function paintLookingGlass(): void {
   const { left: tileLeft, right: tileRight, foot } = stationBox('locker');
   const put = stationOnFloor;
-  const left = tileLeft + 2;
-  const right = tileRight - 2;
+  const left = tileLeft + 4;
+  const right = tileRight - 4;
   const head = foot - 38;
-  const middle = Math.floor((left + right) / 2);
+  const sill = foot - 3;
   stationShadow(left, right, foot);
-  for (let y = head; y <= foot; y += 1) {
+  /** How far in from the frame's outside a pixel is, its top corners rounded. */
+  const inFrom = (x: number, y: number): number => {
+    const side = Math.min(x - left, right - 1 - x);
+    const down = Math.min(y - head, sill - y);
+    const round = 9;
+    if (y - head >= round || side >= round) {
+      return Math.min(side, down);
+    }
+    return Math.floor(round - Math.hypot(round - side - 0.5, round - (y - head) - 0.5));
+  };
+  for (let y = head; y <= sill; y += 1) {
     for (let x = left; x < right; x += 1) {
-      const fromLeft = x - left;
-      const fromRight = right - 1 - x;
-      if (x === left || x === right - 1 || y === head || y === foot) {
+      const deep = inFrom(x, y);
+      if (deep < 0) {
+        continue;
+      }
+      if (deep === 0 || deep === 4) {
         put(x, y, OUTLINE);
-      } else if (x === middle) {
-        put(x, y, OUTLINE);
-      } else if (y === head + 7 || y === head + 8 || y === foot - 7 || y === foot - 6) {
-        put(x, y, x % 6 === 2 ? BRASS_LIGHT : GOLD);
+      } else if (deep < 4) {
+        const lit = x - left < 4 || y - head < 4;
+        // A bead in the gilding every few pixels, as the plates' own rims have.
+        put(x, y, deep === 2 && (x + y) % 5 === 0 ? BRASS_LIGHT : lit ? (deep === 1 ? BRASS_LIGHT : GOLD) : deep === 3 ? GOLD : GOLD_DARK);
       } else {
-        const lit = fromLeft < 3 || y - head < 3 || x === middle + 1;
-        const shade = fromRight < 3 || x === middle - 1 || foot - y < 3;
-        put(x, y, lit ? STEEL_LIT : shade ? STEEL_DEEP : STEEL);
+        // Two bands of light fall across the glass, and it is deeper towards its foot.
+        const across = (x - left + (y - head)) % 34;
+        put(x, y, across > 8 && across < 13 ? GLASS_LIT : across === 15 ? GLASS_LIT : dithered((y - head) / 60, x, y) ? GLASS_DEEP : GLASS);
       }
     }
   }
-  // The lock, across the seam at hand height.
-  const lockTop = head + 15;
-  for (let y = lockTop; y < lockTop + 9; y += 1) {
-    for (let x = middle - 4; x <= middle + 4; x += 1) {
-      const rim = y === lockTop || y === lockTop + 8 || x === middle - 4 || x === middle + 4;
-      const keyhole = x === middle && y >= lockTop + 3 && y <= lockTop + 5;
-      put(x, y, rim ? OUTLINE : keyhole ? IRON : y === lockTop + 1 ? BRASS_LIGHT : GOLD);
+  // Its two feet.
+  for (const at of [left + 3, right - 8]) {
+    for (let y = sill + 1; y <= foot; y += 1) {
+      for (let x = at; x < at + 5; x += 1) {
+        put(x, y, y === foot || x === at || x === at + 4 ? OUTLINE : GOLD_DARK);
+      }
     }
   }
 }
@@ -1124,6 +1138,8 @@ const PLATE_FONT: Readonly<Record<string, readonly string[]>> = {
   N: ['#..#', '##.#', '#.##', '#..#', '#..#'],
   O: ['.#.', '#.#', '#.#', '#.#', '.#.'],
   R: ['##.', '#.#', '##.', '#.#', '#.#'],
+  S: ['.##', '#..', '.#.', '..#', '##.'],
+  U: ['#.#', '#.#', '#.#', '#.#', '.##'],
   A: ['.#.', '#.#', '###', '#.#', '#.#'],
 };
 
@@ -1131,7 +1147,7 @@ const PLATE_FONT: Readonly<Record<string, readonly string[]>> = {
 const STATION_PLATE_WORDS: Readonly<Record<string, string>> = {
   bench: 'BENCH',
   rack: 'RACK',
-  locker: 'LOCKER',
+  locker: 'RESCUE',
 };
 
 /** A word as five rows of `#` and `.`, a column apart. */
@@ -1178,7 +1194,7 @@ function paintStationPlates(): void {
     const width = rows[0].length;
     const x0 = Math.round((left + right - width) / 2);
     // Its top over the gold rail along the wall's top, so it hangs from it and
-    // clears the rack's and the locker's heads below.
+    // clears the rack's and the looking glass's heads below.
     const y0 = top - STATION_PLATE_RISE;
     rows.forEach((row, dy) => {
       [...row].forEach((pixel, dx) => {
@@ -1423,7 +1439,7 @@ for (const torch of ARENA_TORCHES) {
 }
 paintBench();
 paintRack();
-paintLocker();
+paintLookingGlass();
 paintStationPlates();
 paintFriendBoard();
 for (const telescope of ARENA_TELESCOPES) {

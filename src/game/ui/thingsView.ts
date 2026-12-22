@@ -378,7 +378,7 @@ export function rosette(): string {
 
 const FATE_WORDS: Readonly<Record<TeamFate, string>> = {
   partner: 'always comes home',
-  locked: 'kept by the locker',
+  locked: 'kept by RESCUE',
   risk: 'lost on a wipe',
 };
 
@@ -500,7 +500,7 @@ function lockerCard(view: ThingsScreen): string {
   // never two; room kept for a find is that find's shape, faded.
   const grid = pixelGrid(view.locker.layout, (itemId) => itemIcon(itemId), {
     className: 'is-secure things-locker-grid',
-    label: 'What the locker keeps',
+    label: 'What RESCUE keeps',
     arrange: { name: 'locker', ghost: view.ghosts?.locker },
     blockClass: (placement) => [isFoundOnly(placement.itemId) ? 'is-kept-free' : 'is-locked', bigBlock(placement)].filter(Boolean).join(' '),
   });
@@ -521,7 +521,7 @@ function lockerCard(view: ThingsScreen): string {
  */
 function shutLockerCard(view: ThingsScreen): string {
   const count = `<b class="things-count">${view.locker.used}/${view.locker.total}</b>`;
-  const label = `Locker, ${view.locker.used} of ${view.locker.total} squares kept`;
+  const label = `Rescue, ${view.locker.used} of ${view.locker.total} squares kept`;
   return `<section class="px-window px-tone-secure things-locker is-shut"><header class="px-heading">${iconMarkup('padlock', '')}</header>${
     view.findRoom
       ? `<button type="button" class="px-button things-locker-door" data-find-open tabindex="-1" aria-label="${label}">${count}</button>`
@@ -531,7 +531,7 @@ function shutLockerCard(view: ThingsScreen): string {
 
 /** What the card says on the shut locker: what it keeps, and its door to keep room for a find. */
 export function lockerDoorCard(used: number, total: number): string {
-  return `<div class="things-hand-thing">${iconMarkup('padlock', '')}<div class="things-hand-words"><span>Locker</span><small>Kept on a wipe · ${used} of ${total} squares, padlocked in the pack.</small></div></div><div class="things-hand-keys">${keyButton(
+  return `<div class="things-hand-thing">${iconMarkup('padlock', '')}<div class="things-hand-words"><span>Rescue</span><small>Kept on a wipe · ${used} of ${total} squares, padlocked in the pack.</small></div></div><div class="things-hand-keys">${keyButton(
     'ENTER',
     'Room for a find',
     'data-hand="finds"',
@@ -591,7 +591,7 @@ export function handCard(item: ItemDefinition | undefined, place: HandPlace, opt
         ? [
             keyButton(
               'L',
-              options.locked ? 'Unlock' : options.canLock === false ? 'Locker full' : 'Lock',
+              options.locked ? 'Unlock' : options.canLock === false ? 'Rescue full' : 'Lock',
               'data-hand="lock"',
               options.locked ? '' : 'is-primary',
               !options.locked && options.canLock === false,
@@ -607,7 +607,7 @@ export function handCard(item: ItemDefinition | undefined, place: HandPlace, opt
                   ? [
                       options.roomKept
                         ? keyButton('L', 'Room kept', 'data-hand="lock"', '', options.canLock === false)
-                        : keyButton('L', options.canLock === false ? 'Locker full' : 'Keep room', 'data-hand="lock"', '', options.canLock === false),
+                        : keyButton('L', options.canLock === false ? 'Rescue full' : 'Keep room', 'data-hand="lock"', '', options.canLock === false),
                     ]
                   : []
                 : [
@@ -667,7 +667,7 @@ export function memberCard(
 
 /** What the card says on the locker's ROOM FOR A FIND button. */
 export function findDoorCard(): string {
-  return `<div class="things-hand-thing">${iconMarkup('padlock', '')}<div class="things-hand-words"><span>Room for a find</span><small>Squares the locker keeps open for something found on the raid.</small></div></div><div class="things-hand-keys">${keyButton(
+  return `<div class="things-hand-thing">${iconMarkup('padlock', '')}<div class="things-hand-words"><span>Room for a find</span><small>Squares RESCUE keeps open for something found on the raid.</small></div></div><div class="things-hand-keys">${keyButton(
     'ENTER',
     'Open',
     'data-hand="finds"',

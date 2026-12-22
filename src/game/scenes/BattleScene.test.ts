@@ -365,12 +365,15 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
         zonesOf(renderedTexts).push(zone);
         return zone;
       }),
-      // The ball a throw puts on the field.
+      // The ball a throw puts on the field, and what an attack is drawn with.
       image: vi.fn(() => ({
         ...spriteStub(),
         setDepth: vi.fn().mockReturnThis(),
         setAngle: vi.fn().mockReturnThis(),
         setVisible: vi.fn().mockReturnThis(),
+        // An attack's little pictures (`feel/MovePictures.ts`).
+        setFrame: vi.fn().mockReturnThis(),
+        setFlip: vi.fn().mockReturnThis(),
         destroy: vi.fn(),
       })),
       graphics: vi.fn(() => ({
@@ -1867,16 +1870,15 @@ describe('a level reached in the middle of a trainer battle', () => {
     knockOutTheLead(scene, renderedTexts);
 
     expect(squirtle.level).toBe(7);
-    // The plate is rewritten as the level is awarded, not on the way out of the
-    // battle: the rest of this fight is played against it. It is the plate of
-    // the slot that Pokemon is standing in, which in a single battle is the one
-    // plate there is.
-    expect(
-      (
-        scene as unknown as { plates: Map<string, { levelText: { text: string } }> }
-      ).plates.get('player0')!.levelText.text,
-    ).toBe('Lv 7');
+    // The plate is rewritten as the line that says the level goes up, not before
+    // it and not on the way out of the battle: the rest of this fight is played
+    // against it. It is the plate of the slot that Pokemon is standing in, which
+    // in a single battle is the one plate there is.
+    const levelOnThePlate = (): string =>
+      (scene as unknown as { plates: Map<string, { levelText: { text: string } }> }).plates.get('player0')!.levelText.text;
+    expect(levelOnThePlate()).toBe('Lv 6');
     readThroughNarration(scene, dialog);
+    expect(levelOnThePlate()).toBe('Lv 7');
     expect(dialog.shownMessages).toContain('SQUIRTLE grew to LV. 7!');
   });
 
@@ -3406,6 +3408,8 @@ function createFakeClock() {
     start?: Record<string, number>;
     elapsed: number;
     live: boolean;
+    /** Stopped where it is, and never heard from again. */
+    remove(): void;
   }
   let tweens: FakeTween[] = [];
   let timers: { at: number; callback: () => void }[] = [];
@@ -3421,6 +3425,9 @@ function createFakeClock() {
       onComplete: config.onComplete as (() => void) | undefined,
       elapsed: 0,
       live: true,
+      remove: () => {
+        tween.live = false;
+      },
     };
     tweens.push(tween);
     return tween;
@@ -3482,6 +3489,9 @@ function createFakeClock() {
           counter: { from: config.from, to: config.to, value: config.from },
           elapsed: 0,
           live: true,
+          remove: () => {
+            tween.live = false;
+          },
         };
         tweens.push(tween);
         return tween;
@@ -5416,7 +5426,7 @@ describe("a double battle asks each of the player's two what it will do", () => 
  */
 describe("where a Pokémon's picture comes to rest after every motion (the captain's Wartortle, 1 Dec 2026)", () => {
   const species = (name: string) => getSpeciesById(name)!;
-  type Standing = ReturnType<typeof standingSprite> & { setDepth(): Standing; setY(y: number): Standing };
+  type Standing = ReturnType<typeof standingSprite> & { setDepth(): Standing; setY(y: number): Standing; setFrame(): Standing; setFlip(): Standing; setVisible(): Standing };
   const seatOf = (side: 'player' | 'enemy', slot: number, unitCount: number, dexId: number) => {
     const spot = combatantSpot(side, slot, unitCount);
     return { x: spot.x, y: seatedSpriteY(spot, side, dexId), alpha: 1, tinted: false };
@@ -5428,6 +5438,8 @@ describe("where a Pokémon's picture comes to rest after every motion (the capta
     sprite.y = y;
     sprite.setDepth = () => sprite;
     sprite.setY = (to: number) => ((sprite.y = to), sprite);
+    // What the attack it lunges with is drawn by (`feel/MovePictures.ts`).
+    sprite.setFrame = sprite.setFlip = sprite.setVisible = () => sprite;
     return sprite;
   };
 

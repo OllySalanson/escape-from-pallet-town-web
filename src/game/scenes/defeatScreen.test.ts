@@ -326,6 +326,36 @@ describe('the result screen on a defeat', () => {
     expect(root.html).toMatch(/aria-label="[^"]*Gone for good: Charmander, 2 Potions/);
   });
 
+  // Two caught and one home was a surprise: PIDGEY stood in the team, SANDSHREW
+  // was one cell among the things, and nothing said which was which (a
+  // newcomer, 22 Dec 2026).
+  it('puts the house over whoever came home, and stands a catch that did not by the bag where they fell', () => {
+    const report = {
+      ...defeatReport(),
+      waiting: {
+        pokemon: [{ name: 'Sandshrew', dexId: 27, level: 4, currentHp: 0, maxHp: 18 }],
+        items: [{ itemId: 'money', label: 'Money', quantity: 48 }],
+        at: { mapId: 'greystone-vale' as const, tile: { x: 120, y: 158 } },
+      },
+    };
+    const { root } = open(report);
+
+    const mates = root.html.match(/class="moment-mate/g)?.length ?? 0;
+    expect(mates).toBeGreaterThan(0);
+    // One house under the whole line of them, so none can run into the next.
+    expect(root.html).toContain(`style="--mates: ${mates}" data-moment-team`);
+    expect(root.html.match(/ loss-house"><i [^>]*><i [^>]*><img src="[^"]*\/home\.png"/g)).toHaveLength(1);
+    const fell = root.html.slice(root.html.indexOf('class="loss-fell"'), root.html.indexOf('class="loss-where"'));
+    expect(fell).toMatch(/class="loss-stands"[^>]*><span class="px-mon-icon[^>]*aria-label="Sandshrew"/);
+    // Nobody is there twice: the row under them is the things alone.
+    const row = fell.slice(fell.indexOf('loss-pile is-waits'));
+    expect(row).toContain('/assets/icons/');
+    expect(row).not.toContain('px-mon-icon');
+    // And everything thrown out of the pack still has somewhere to land.
+    const thrown = [...root.html.matchAll(/data-lands="(\d+)"/g)].map(([, at]) => at);
+    expect([...root.html.matchAll(/data-land="(\d+)"/g)].map(([, at]) => at).sort()).toEqual([...thrown].sort());
+  });
+
   it('opens a raid lost to the clock on the clock at nought, where a foe would stand', () => {
     const { root } = open(defeatReport(true, 'timer'));
 
@@ -378,8 +408,8 @@ describe('the result screen on a defeat', () => {
     expect(root.html).toContain('extraction-lost');
     expect(root.classes.has('is-moment')).toBe(false);
     expect(root.html).toContain('class="px-window extraction-verdict px-plate px-tone-risk"');
-    // The verdict keeps a name whole on a line: THE LOCKER, with no-break spaces.
-    expect(root.html).toContain('THE LOCKER brought BULBASAUR home.');
+    // The verdict keeps a name whole on a line: `keepNamesWhole`.
+    expect(root.html).toContain('RESCUE brought BULBASAUR home.');
     expect(root.html).toContain('<h2>Kept safe</h2>');
   });
 });

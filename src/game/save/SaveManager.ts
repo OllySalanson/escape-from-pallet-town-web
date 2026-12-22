@@ -3476,7 +3476,7 @@ export class SaveManager {
     };
     return {
       ok: true,
-      message: `Shelf paid. +${berthSquares(BASE_SECURE_GRID)} safe squares in THE LOCKER, this raid.`,
+      message: `Shelf paid. +${berthSquares(BASE_SECURE_GRID)} safe squares in RESCUE, this raid.`,
       saved: this.save({ ...game, raidProgress, traderBerthPaid: true }),
     };
   }

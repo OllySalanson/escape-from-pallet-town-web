@@ -40,7 +40,7 @@ never played an extraction game? Lucky you, here is the whole genre in five word
 | **Extraction** | Walking out through an exit before the clock hits zero. It is the only way to keep anything. |
 | **Stash** | Everything you own back home: your Pokémon, your supplies, your loot. |
 | **Wipe** | Losing a raid, because your last Pokémon fainted, or the clock ran out with you still inside. The pack goes, with everything in it. |
-| **The Locker** | One small pocket a wipe can't touch. Choose wisely. |
+| **Rescue** | One friend rides on your cap, and a wipe can't touch whoever is up there. Choose wisely. |
 
 That's it. Go out, get greedy, come home. Or don't come home, and learn something about greed.
 
@@ -65,7 +65,7 @@ The tunnel in ends in a torchlit room under the stands, with the great doors in 
 pick what goes in the pack, and which pack. Everything you take is at risk, which is the
 point: a Potion in the pack is a Potion you might lose, and a Potion left at home is a fight you
 might lose instead. The pack is a grid of squares, not a list, so a Super Potion and a crate of
-parts are fighting for the same space. Whatever you can't bear to lose goes in the locker, if it fits.
+parts are fighting for the same space. Whatever you can't bear to lose goes in Rescue, if it fits.
 
 <p align="center">
   <img src="docs/readme/the-bench.png" width="800" alt="YOUR TEAM, the screen the red bench opens: three Pokémon standing on the grass with their names under them, the leader's numbers and moves beside them, and under those the chest's list of who else could come.">
@@ -174,7 +174,7 @@ on the high ground, a minecart under the rock, and a Bicycle anywhere else. A ri
 stands faded until its exit opens, then turns up. Hop on and it's off.
 
 Make it to an exit and everything you carried is banked for good. Go down instead and the pack is
-gone, along with every Pokémon you brought that wasn't tucked into the Locker. Your
+gone, along with every Pokémon you brought that wasn't up on your cap. Your
 partner is the one exception: it has its own spot beside the container, fully evolved or not, and
 no wipe can touch it. The result screen is very polite about it either way. What you'd *found*,
 though, isn't quite gone yet: it glows in the pit where you fell, and the cloud keeps it there for
@@ -198,7 +198,7 @@ with everything in it, if you don't make it home.
 
 And then there's the Bicycle: FireRed's own, rarer than anything else you'll find out there, and
 twice as fast as walking anywhere that isn't indoors. It's also six squares of your pack, wider
-than the Locker you start with, so every raid you ride it is a raid you could lose it.
+than the Rescue you start with, so every raid you ride it is a raid you could lose it.
 
 <p align="center">
   <img src="docs/readme/pack.png" width="800" alt="The pack opened mid-raid: three Potions laid out in a grid of eighteen squares.">

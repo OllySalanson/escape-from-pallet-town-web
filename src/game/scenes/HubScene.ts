@@ -2323,7 +2323,7 @@ export class HubScene extends Phaser.Scene {
   }
 
   /**
-   * The berth, at the end of his shelf: one more column of THE LOCKER, this raid
+   * The berth, at the end of his shelf: one more column of RESCUE, this raid
    * only - the words that keep it apart from Brock's locker, which is the same
    * column for good.
    */
@@ -2333,8 +2333,8 @@ export class HubScene extends Phaser.Scene {
     if (this.traderArmed === BERTH_DEAL) {
       return this.armedDeal({
         id: BERTH_DEAL,
-        icon: iconMarkup('supply-crate', 'Locker shelf'),
-        name: 'Locker shelf',
+        icon: iconMarkup('supply-crate', 'Rescue shelf'),
+        name: 'Rescue shelf',
         question: `Pay ${formatMoney(TRADER_BERTH_PRICE)} for one raid, used or not?`,
         confirm: 'data-berth-confirm',
         confirmLabel: 'Pay for it',
@@ -2344,13 +2344,13 @@ export class HubScene extends Phaser.Scene {
     const wiring = paid
       ? `data-refused="${escapeAttribute(offer.message ?? '')}" aria-disabled="true" data-help="${escapeAttribute(offer.message ?? '')}"`
       : offer.refusal === undefined
-        ? `data-berth data-help="${escapeAttribute('Two more squares in THE LOCKER for one raid. Brock builds them for good.')}"`
+        ? `data-berth data-help="${escapeAttribute('Two more squares in RESCUE for one raid. Brock builds them for good.')}"`
         : `data-refused="${escapeAttribute(offer.message ?? '')}" aria-disabled="true" data-help="${escapeAttribute(offer.message ?? '')}"`;
     const state = paid ? 'is-secured' : offer.refusal === undefined ? '' : offer.refusal === 'money-short' ? 'is-short' : 'is-locked';
     const price = paid
       ? pixelTag('Paid', 'secure', true)
       : `<span class="price-tag${offer.refusal === undefined ? '' : ' is-off'}">${formatMoney(TRADER_BERTH_PRICE)}</span>`;
-    return `<div class="trader-slot"><button class="px-window px-card trader-card ${state}" ${wiring} data-shows="${BERTH_DEAL}"><span class="trader-art">${iconMarkup('supply-crate', 'Locker shelf')}</span><strong class="px-name">Locker shelf</strong><span class="trader-limit">This raid</span>${price}</button></div>`;
+    return `<div class="trader-slot"><button class="px-window px-card trader-card ${state}" ${wiring} data-shows="${BERTH_DEAL}"><span class="trader-art">${iconMarkup('supply-crate', 'Rescue shelf')}</span><strong class="px-name">Rescue shelf</strong><span class="trader-limit">This raid</span>${price}</button></div>`;
   }
 
   /** A card on his barter table: the thing, big, its name, and the parts it takes as tags. */
@@ -2445,8 +2445,8 @@ export class HubScene extends Phaser.Scene {
     return shopCardPane({
       id: BERTH_DEAL,
       shown,
-      head: { title: 'Locker shelf', note: paid ? 'Paid' : 'This raid', tone: 'gold' },
-      art: iconMarkup('supply-crate', 'Locker shelf'),
+      head: { title: 'Rescue shelf', note: paid ? 'Paid' : 'This raid', tone: 'gold' },
+      art: iconMarkup('supply-crate', 'Rescue shelf'),
       show: paid ? '' : `<div class="shop-money">${this.moneyLine(moneyHeld(this.stash), TRADER_BERTH_PRICE)}</div>`,
       line: `+${squares} safe squares, this raid.`,
       ...(paid || offer.refusal === undefined ? {} : { blocked: offer.message ?? '' }),

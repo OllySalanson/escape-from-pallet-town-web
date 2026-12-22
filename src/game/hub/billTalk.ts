@@ -138,12 +138,12 @@ function barterQuote(counter: TraderCounter, barterId: string): BillQuote {
 function berthQuote(counter: TraderCounter): BillQuote {
   const offer = checkBerth(counter);
   const price = formatMoney(TRADER_BERTH_PRICE);
-  const what = 'A shelf of mine at the Arena: two more squares in THE LOCKER, this raid only.';
+  const what = 'A shelf of mine at the Arena: two more squares in RESCUE, this raid only.';
   switch (offer.refusal) {
     case 'already-paid':
       return { lines: ["Your shelf's paid for. It's yours till the raid's over."] };
     case 'standing-short':
-      return { lines: [keptBack('A locker shelf')] };
+      return { lines: [keptBack('A shelf in RESCUE')] };
     case 'money-short':
       return { lines: [what, `${price}, and you have ${formatMoney(moneyHeld(counter.stash))}.`] };
     default:
