@@ -25,10 +25,36 @@ export default async ({ page, GAME, deploy, world, press, wait, until, sceneIs, 
   await page.evaluate(`(() => { ${GAME}.scene.getScene('bag').menuOverlay.focus('[data-item="${KEY}"]'); return 1; })()`);
   await film(1500);
   const foot = await page.evaluate(`document.querySelector('[data-hand-card]')?.innerText.replace(/\\s+/g, ' ').trim()`);
+  // A stepped page leaves menus still unless it is asked to move them, and what moves keeps the wall
+  // clock: so it is asked, and every move made from here is held and moved on with the game's own steps.
+  await page.evaluate(`(() => {
+    history.replaceState(null, '', location.search + '&menumotion=1');
+    const game = ${GAME};
+    const step = game.stepFrames.bind(game);
+    const { animate } = Element.prototype;
+    const held = new Set();
+    Element.prototype.animate = function (...asked) {
+      const move = animate.apply(this, asked);
+      move.pause();
+      held.add(move);
+      window.__shook ||= Boolean(this.closest('[data-item="${KEY}"]'));
+      return move;
+    };
+    game.stepFrames = (count, ms) => {
+      const were = [...held];
+      step(count, ms);
+      for (const move of were) {
+        const next = Number(move.currentTime) + count * ms;
+        if (next < move.effect.getComputedTiming().endTime) move.currentTime = next;
+        else { held.delete(move); move.finish(); }
+      }
+    };
+  })()`);
   await film(1800, { 0: () => does('[data-hand="drop"]', 'KeyX') });
   await film(1500, { 0: () => does('[data-close]', 'Escape') });
   const has = await world(`w.bag.count('${KEY}')`);
   console.log(`the foot said: ${foot}`);
+  if (!phone) console.log(`X shook it: ${Boolean(await page.evaluate('window.__shook'))}`);
   console.log(has === 1 ? 'PASS: they still have it' : 'FAIL: it is on the ground');
   if (has !== 1) process.exitCode = 1;
 };
