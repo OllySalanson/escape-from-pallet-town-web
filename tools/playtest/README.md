@@ -1436,6 +1436,10 @@ the three screens only reachable inside a raid, `--resize` drags one screen
 through every window size without reloading, and `--scrollbars` gives Chromium
 its scrollbars back so a pane's own track can be seen.
 
+`cameHome.mjs <url> <dir> [--phone=portrait|small|desktop] [--missions=1,2]` comes home with each
+mission's thing and says how much of the place won back was in the picture, and for how long
+(`docs/screens/won-back-in-view/`).
+
 `shopScreens.mjs <url> <dir> [--window=1600x900]` stands in front of a rung you
 can afford, one you cannot and one behind a door, and asks the screen the four
 questions a player asks before spending: what is it, what does it cost, what do
