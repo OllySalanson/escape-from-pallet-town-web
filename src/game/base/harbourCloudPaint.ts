@@ -410,7 +410,7 @@ export function paintCloudOver(cover: CloudCover, bank: number, area: TileRect):
   const paint = (x: number, y: number, edge: number, shut: boolean): void => {
     const ink = seaCloudInk(x, y, edge, shut);
     if (!ink) return;
-    // Written one at a time: a call to `set` for every pixel was a third of the painting.
+    // Written one at a time: a call to `set` for every pixel took longer than the rest of the painting.
     const pixel = ((y - top * TILE) * width + (x - left * TILE)) * 4;
     data[pixel] = ink[0];
     data[pixel + 1] = ink[1];
