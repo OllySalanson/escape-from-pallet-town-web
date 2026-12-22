@@ -8,7 +8,8 @@
  * the time was going, and this is the time going. Nothing is slowed, hidden or
  * asked of anybody, and the clock and the compass keep their own colours.
  *
- * No footstep is heard for the rest of a raid, on purpose (`soundFootstep`).
+ * The rest of a raid has the player's feet in it too (`ownFeet.ts`), further apart
+ * and a good deal quieter, on purpose: these are the ones that are heard.
  *
  * Pure: `ui/ColourDrain.ts` and `WorldScene` draw it. `LAST_SECONDS` false is a
  * raid that ends as it did.

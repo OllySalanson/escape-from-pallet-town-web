@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEAM_ARC, BEAM_SWEEP_MS, beamAngle, harbourWash, lightsAreOn, lightsAreOnFor, washFor } from './harbourLight';
+import { BEAM_ARC, BEAM_SWEEP_MS, beamAngle, harbourWash, lightsAreOn, lightsAreOnFor, lightUnder, washFor } from './harbourLight';
 import { findPortholes, findWindows, windowPanes } from './litWindows';
 
 const at = (hour: number): Date => new Date(2026, 9, 25, hour, 30);
@@ -29,6 +29,14 @@ describe('the harbour by the clock', () => {
     expect(lightsAreOnFor('day')).toBe(false);
     expect(lightsAreOnFor('dusk')).toBe(true);
     expect(lightsAreOnFor('night')).toBe(true);
+  });
+
+  it('knows the light a wash is of, for a fight handed the wash alone', () => {
+    for (const light of ['day', 'dusk', 'night'] as const) {
+      expect(lightUnder(washFor(light))).toBe(light);
+    }
+    // A raid written down and read back hands over a copy.
+    expect(lightUnder({ ...washFor('dusk')! })).toBe('dusk');
   });
 
   it('swings the harbour light across the bay and back, never past its arc', () => {

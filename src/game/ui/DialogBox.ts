@@ -390,6 +390,11 @@ export class DialogBox extends Phaser.GameObjects.Container {
     this.setAlpha(0);
   }
 
+  /** Whether the box is up and not come in yet (`comeInAfter`). */
+  public get unseen(): boolean {
+    return this.visible && this.unseenMs > 0;
+  }
+
   private beSeen(): void {
     if (this.unseenMs > 0) {
       this.unseenMs = 0;
