@@ -1,4 +1,5 @@
 import { joyTurnsHurtAway } from '../hub/centerCounter';
+import { pidgeyStep } from '../hub/pidgeyMission';
 import { anyoneFitToRaid } from '../hub/recovery';
 import type { RestoredGame } from '../save/SaveManager';
 import { cloudBanksLifted, hasLifted } from './harbourCloud';
@@ -20,7 +21,8 @@ export type JoyFor = 'center' | 'cloud-edge';
  * night, 3 Dec 2026, finding 2). Olly, 22 Dec 2026, on his pick there: "do all
  * your picks" - so it is the save that owes it now, however it is come back to.
  *
- * Never while one of the first tours is owed, which goes to her or on to her by
+ * Never before JOY has run in (`hub/pidgeyMission.ts`): nobody is taken to somebody
+ * they have not met. Never while one of the first tours is owed, which goes to her or on to her by
  * itself; nor when she would only say "Raid first, then come and see me"
  * (`joyTurnsHurtAway`). Under the cloud she mends them where she stands - and
  * with nobody left standing at all, Oak brings them round himself at the rail
@@ -28,7 +30,7 @@ export type JoyFor = 'center' | 'cloud-edge';
  */
 export function joyForTheFaintedPartner(game: RestoredGame, free = false, now: Date = new Date()): JoyFor | null {
   const { raidProgress: progress, stash } = game;
-  if (stash.partner()?.pokemon.isFainted !== true || oakTourDue(progress)) {
+  if (stash.partner()?.pokemon.isFainted !== true || oakTourDue(progress) || pidgeyStep(progress) !== null) {
     return null;
   }
   if (hasLifted('center', cloudBanksLifted(progress))) {

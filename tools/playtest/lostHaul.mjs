@@ -126,7 +126,7 @@ try {
   });
   await page.send('Page.navigate', { url: url.toString() });
   // A new save as a player has it, every mission still to come: both raids are out for MISSION 1.
-  await deploy(page, url.toString(), { press, click, until, wait, paused: true, missions: 0, hp: 1 });
+  await deploy(page, url.toString(), { press, click, until, wait, paused: true, missions: 0, errands: ['medicine-bag'], hp: 1 });
   await until(sceneIs('world'), 'the raid');
   await wait(1500);
   await readThrough();

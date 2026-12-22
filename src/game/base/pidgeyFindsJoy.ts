@@ -1,0 +1,127 @@
+import type { Direction, GridPosition } from '../movement/gridMovement';
+import { saidBy } from './oakEscort';
+import { SEND_OUT_OPEN_MS } from './partnerSendOut';
+
+/**
+ * Why OAK wanted a PIDGEY (`hub/pidgeyMission.ts`), and nobody says it.
+ *
+ * The town is under TEAM PLANET's cloud and everybody in it is lost. Home from
+ * MISSION 1 the PIDGEY comes out of its ball in THE RAID ARENA, looks up at whoever
+ * caught it, and is off: down the runner and out of the door into the cloud. For a
+ * second there is nothing. Then it is back, and somebody is running behind it. She
+ * is JOY. It found her.
+ *
+ * So JOY is met before her MEDICINE BAG is ever heard of, and what she does first is
+ * give: her very last POTION, on a team that has just been in its first fight. Then
+ * she has nothing left, and says who took it. (Olly, 22 Dec 2026: "right at the
+ * beginning when you start, you know nothing about Joy or a medicine bag".)
+ *
+ * The PIDGEY is the player's all along. It goes back in its ball, and it is on the
+ * team for the next raid.
+ *
+ * Phaser-free: `pidgeyFindsJoyView.ts` draws it.
+ */
+
+/** Oak, as BLUE goes in ahead of the player, and again whenever there is still no PIDGEY. */
+export const OAK_WANTS_A_PIDGEY = saidBy('OAK', "They've got a SPACESHIP. We need a PIDGEY!");
+
+/** It stands and looks up at whoever caught it, before it goes. */
+export const LOOKS_UP_MS = 900;
+/** Up off the floor. */
+const TAKES_OFF_MS = 260;
+/** Each tile of the way out, once it is going. */
+const FLIES_TILE_MS = 60;
+/** The door has shut behind it, and there is nothing at all. */
+export const QUIET_MS = 1_100;
+/** JOY runs. */
+export const JOY_STEP_MS = 120;
+/** It is down before she is there. */
+const LANDS_BEFORE_MS = 240;
+/** How high it flies, in pixels. */
+const FLIES_AT = 14;
+const WING_MS = 90;
+
+export interface PidgeyNow {
+  /** The tile it is over, part-way between two of them as it flies. */
+  readonly x: number;
+  readonly y: number;
+  /** How far off the floor, in pixels: its shadow stays on it. */
+  readonly lift: number;
+  readonly facing: Direction;
+  readonly pose: 0 | 1;
+  /** False while it is out in the cloud. */
+  readonly seen: boolean;
+}
+
+/** Where it stands out of its ball and comes down again, how far down the hall it is out of sight, and how long JOY runs for. */
+export interface PidgeyFlight {
+  readonly from: GridPosition;
+  readonly outOfSightY: number;
+  readonly joyRunsMs: number;
+}
+
+const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
+
+/** When it is out of sight, from its ball being thrown. */
+export const goneAtMs = ({ from, outOfSightY }: PidgeyFlight): number =>
+  SEND_OUT_OPEN_MS + LOOKS_UP_MS + TAKES_OFF_MS + Math.max(0, outOfSightY - from.y) * FLIES_TILE_MS;
+
+/** When JOY comes into the hall behind it. */
+export const joyComesAtMs = (flight: PidgeyFlight): number => goneAtMs(flight) + QUIET_MS;
+
+/** When it is on the floor again: a moment before she is there. */
+export const landsAtMs = (flight: PidgeyFlight): number => joyComesAtMs(flight) + Math.max(1, flight.joyRunsMs - LANDS_BEFORE_MS);
+
+/** Where it is, `ms` after its ball is thrown, or null while it is still in it. */
+export function pidgeyAt(flight: PidgeyFlight, ms: number): PidgeyNow | null {
+  const { from, outOfSightY } = flight;
+  const out = ms - SEND_OUT_OPEN_MS;
+  if (out < 0) {
+    return null;
+  }
+  const wing: 0 | 1 = Math.floor(ms / WING_MS) % 2 === 0 ? 0 : 1;
+  const flying = out - LOOKS_UP_MS;
+  if (flying < 0) {
+    return { ...from, lift: 0, facing: 'up', pose: 0, seen: true };
+  }
+  if (ms < goneAtMs(flight)) {
+    const up = clamp01(flying / TAKES_OFF_MS);
+    return { x: from.x, y: from.y + Math.max(0, flying - TAKES_OFF_MS) / FLIES_TILE_MS, lift: Math.round(FLIES_AT * up), facing: 'down', pose: wing, seen: true };
+  }
+  const back = ms - joyComesAtMs(flight);
+  if (back < 0) {
+    return { x: from.x, y: outOfSightY, lift: FLIES_AT, facing: 'up', pose: wing, seen: false };
+  }
+  const share = clamp01(back / (landsAtMs(flight) - joyComesAtMs(flight)));
+  if (share >= 1) {
+    return { ...from, lift: 0, facing: 'up', pose: 0, seen: true };
+  }
+  return {
+    x: from.x,
+    y: outOfSightY + (from.y - outOfSightY) * share,
+    lift: Math.round(FLIES_AT * Math.min(1, (1 - share) * 4)),
+    facing: 'up',
+    pose: wing,
+    seen: true,
+  };
+}
+
+/** What JOY says, a box at a time, and which of them her POTION goes with. */
+export interface JoysWords {
+  readonly lines: readonly string[];
+  readonly potionAt: number | null;
+}
+
+/**
+ * JOY, run in from the cloud: who she is, her last POTION if anybody needs it, and
+ * what was taken, in the words she says at her own door. A save from before
+ * MISSION 1 was a PIDGEY has none to have found her, and she says who she is.
+ */
+export function joysWords(facts: { readonly foundByPidgey: boolean; readonly hurt: boolean; readonly asks: readonly string[] }): JoysWords {
+  const hello = facts.foundByPidgey ? "Your PIDGEY found me! I'm JOY!" : "There you are! I'm JOY!";
+  const potion = facts.hurt ? ["You're hurt! Here, my very last POTION!"] : [];
+  return {
+    lines: [hello, ...potion, ...facts.asks].map((line) => saidBy('JOY', line)),
+    potionAt: facts.hurt ? 1 : null,
+  };
+}

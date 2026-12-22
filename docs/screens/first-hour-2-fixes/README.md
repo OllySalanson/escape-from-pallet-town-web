@@ -20,3 +20,5 @@ vault, or with every Pokémon fainted.
 
 The hunt's second finding, the partner's gear said to have come home in the secure slot, was already fixed by #510
 (`docs/screens/double-press-and-badges/`).
+
+`firstHour2Fixes.mjs` is gone (22 Dec 2026): `arenaHall.mjs` speaks to the marshal now.

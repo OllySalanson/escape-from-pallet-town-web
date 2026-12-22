@@ -125,13 +125,13 @@ seconds. `--touch` on a phone makes every press a real touch on the pad's own bu
 for it, and names any press the pad had no button for. `--film` films it to be watched
 and heard, `?films` on the address so the game's own films are in it: thirty pictures a
 second in `<dir>/reel`, every box read before it is pressed on, and what the game asked
-of the sound in `<dir>/soundtrack.json`, which `tools/music/soundtrack.mjs` plays again. `--catch` plays the first mission on - the Pidgey, the thing, the way out -
-and `--home` on again through the pit's replay and Oak's walk round the harbour,
-out of Joy's Center by its mat and on to the POLICEMAN, until the player is their
-own again. `--again` goes on to the second raid as the same newcomer: back through
+of the sound in `<dir>/soundtrack.json`, which `tools/music/soundtrack.mjs` plays again. `--catch` plays the first mission on - the Pidgey, and the ride that comes for it -
+and `--home` on again through the pit's replay and the PIDGEY going out to find JOY,
+until the player is their own again. `--again` goes on to the second raid as the same newcomer: back through
 the Raid Arena's door, up to the fence, SPACE on whatever asks and ENTER on the rim
 card, as its keys line says, until the second raid is the player's - the one run
-from the title to the second jump. `--full-pack` fills the pack with Potions
+from the title to the second jump. The flags after this one are for a raid out for a
+thing, which a new save's first was until 22 Dec 2026 and its second is now. `--full-pack` fills the pack with Potions
 before the walk to the mission's thing, to meet it the way a newcomer who took
 everything does (`docs/screens/room-for-the-errand/`). `--greedy` goes for the raid's
 stake once the bag is in the pack and the ride called - a new save's first raid lays
@@ -749,7 +749,7 @@ beats SORE LOSER RUFUS with a pack too full for the prize and checks the sums it
 checks they do not open themselves, meets mission 2's MEOWTH, waits over a nickname with an eye on the clock, and reads
 the title with a mission's thing home and not yet given back.
 
-`handItOver.mjs <pixels test-mode build url> <out dir> <name> --save=<save.json> [--seed=N] [--device=portrait|small] [--fight]` goes down from a save at THE RAID ARENA's rim, sends a hunter for the player and stands still for them, and answers what they ask for with one press: BACK, with pictures of the question, of the thing on its way across and of the hunter running off with it, or with `--fight` OK. Exits 1 unless exactly one thing has gone and the hunter with it, or with `--fight` if anything has (`docs/screens/hand-it-over/`).
+`handItOver.mjs <pixels test-mode build url> <out dir> <name> --save=<save.json> [--seed=N] [--device=portrait|small] [--fight|--home]` goes down from a save at THE RAID ARENA's rim, sends a hunter for the player and stands still for them, and answers what they ask for with one press: BACK, with pictures of the question, of the thing on its way across and of the hunter running off with it, or with `--fight` OK. `--home` then leaves by a way out and opens FULL REPORT, and fails unless it says the thing was handed over. Exits 1 unless exactly one thing has gone and the hunter with it, or with `--fight` if anything has (`docs/screens/hand-it-over/`).
 `standingFight.mjs <test-mode build url> <out dir> [--species=farfetchd] [--at=164,171] [--level=3] [--insertion=ID] [--phone=portrait|small | --window=WxH]`
 walks up to a Pokemon standing in the vale and presses SPACE: it cries, and then it must fight as a wild one
 (THE WIDE WATER's FARFETCH'D by default, which only ever said its name until 22 Dec 2026).
@@ -1047,13 +1047,12 @@ the player on the mat, or if down off the mat does not leave the room -
 `platesAndPhrase.mjs <test-mode build url> <out.png> --save=<save.json> [--device=iphone|small|...] [--at=x:y]` stands the player on a harbour tile with the names up and says the first quick phrase - SAY and OK on the pad by finger on a phone, T and Space at a desk - then photographs the screen and logs each name plate's place and scale, so a plate and a bubble can be held against the captions beside them at any zoom (`docs/screens/plates-own-size/`).
 `huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone [--dpr=1]] [--on] [--nearer | --lifted]` carries a save from THE RAID ARENA's rim into the guided mission's raid, follows the compass four steps at a time and runs from every wild fight, and at the first moment a hunter leads after the player prints what the compass points at, how far the thing is and the hunter, and the nearest way out, and takes the picture; `--nearer` waits until that hunter is as near as the thing, and `--lifted` for the one who heard the thing picked up (`docs/screens/every-lift-is-heard/`); `--on` plays the raid to its end and says whether the thing came home. Stepped and dealt by `--seed` from the harbour on, so a build before a change and one after it play the same raid until the change shows (`docs/screens/hunted-mission-compass/`).
 `roomName.mjs <test-mode build url> <dir> [--window=WxH] [--port=N]` walks through each keeper's door and fails if the room does not say its name on FireRed's board on the way in (`docs/screens/room-name/`). It starts from clean storage, so it can share an attached browser.
-`firstHour2Fixes.mjs <url> <dir>` plays the marshal with no balls and Bill a stranger, from the second first-hour hunt - `docs/screens/first-hour-2-fixes/`.
 
 `railCamera.mjs <test-mode build url> <dir> [--window=WxH] [--clip] [--only=ring,peek] [--raided] [--port=N]` walks THE RAID ARENA's rail with the keys held - up the runner, once round the fence, on and off it, standing, peeking over it, through the crowd's look and the portal - and logs the camera on every 60fps frame, failing any walk whose view snaps, turns round or loses the player (the rules `src/game/base/railWalk.testkit.ts` holds in unit tests); `--clip` films each walk (`encodeClip.mjs` makes the clips) and `--raided` plays a save with ground walked (`docs/screens/rail-peek/`).
 
 `hallPlaces.mjs <test-mode build url> <dir> <raids> <rival|leader> [--pixels] [--lose]` fights the rival or a gym leader on THE RAID ARENA's far floor from a fresh save that has met Misty, and logs where everybody stands before the fight, on the way back and once the ladder has moved on - nobody who stays may move (`docs/screens/arena-misty-swap/`).
 
-`arenaHall.mjs <url> <dir> [--tour] [--window=] [--still] [--port=]` gets ready for a raid in THE RAID ARENA's great hall as a player and goes over the fence: the marshal, the bench, the rack, the locker, the rim, the jump, the landing, and the cloud lifting on the way home - `docs/screens/arena-raid-start/`. `deploy.mjs` is how every other driver does the same: `walkIntoBase(page, 'raid-arena')` walks through the door and up to the bench, `openHallPanel(page, 'rack')` walks on to the next and opens it (the bench is TEAM, the rack and the locker YOUR THINGS), and `jumpIn(page, { insertion, press, until, wait })` goes to the rim and over.
+`arenaHall.mjs <url> <dir> [--tour] [--window=] [--still] [--port=]` gets ready for a raid in THE RAID ARENA's great hall as a player and goes over the fence: the marshal, the bench, the rack, the locker, the rim, the jump, the landing, and home again with nothing to be watched first - `docs/screens/arena-raid-start/`. `deploy.mjs` is how every other driver does the same: `walkIntoBase(page, 'raid-arena')` walks through the door and up to the bench, `openHallPanel(page, 'rack')` walks on to the next and opens it (the bench is TEAM, the rack and the locker YOUR THINGS), and `jumpIn(page, { insertion, press, until, wait })` goes to the rim and over.
 
 `raidArena.mjs <url> <dir>` plays the one way into a raid: a fresh save walks to
 the Raid Arena at the top of FOSSIL AVENUE, opens the bench in its hall, walks back
@@ -1221,7 +1220,7 @@ that save opens on - walking into Oak's Lab and clicking the insertion's own
 row in the loadout.
 
 - `--raids=N` - a save that has deployed N raids, every one home, so the next is
-  raid N + 1: `--raids=4` is the first raid GIOVANNI, the hard hunter, keeps a
+  raid N + 1: `--raids=5` is the first raid GIOVANNI, the hard hunter, keeps a
   district in (`hardHunterForRaid`). `hardHunter.mjs` plays that raid: it reads
   his patch, walks at him, and fights him with the best move or takes `--flee`
   (`--seed=1` lays him at THE CROSSING; `docs/screens/hard-hunter/`). `--again`

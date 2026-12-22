@@ -125,7 +125,7 @@ describe("a new save's first raid", () => {
   it("opens on the catch where the landing has the square's Pidgey: one box, the one thing to do", () => {
     const vale = getWorldMap('greystone-vale');
     const insertion = RUN_INSERTIONS['greystone-vale'];
-    const { shown } = openBriefing(0, 6, { stagedChase: true, insertion }, vale);
+    const { shown } = openBriefing(0, 6, { pidgeyMission: true, catchLesson: true, insertion }, vale);
     expect(shown).toEqual([[...FIRST_CATCH_LANDING_LINES]]);
   });
 

@@ -777,6 +777,8 @@ describe('the small wording faults the battles playtest found', () => {
     expect(
       eventToMessage({ type: 'gear-endured', user: 'enemy', name: 'Pidgey', item: 'Focus Band' }, 'Foe'),
     ).toBe('Foe PIDGEY hung on using its FOCUS BAND!');
+    // MISSION 1's PIDGEY, with nothing to hang on by.
+    expect(eventToMessage({ type: 'gear-endured', user: 'enemy', name: 'Pidgey' }, 'Wild')).toBe('Wild PIDGEY hung on!');
   });
 
   it("says a held berry was eaten, in FireRed's own words for each", () => {

@@ -300,18 +300,6 @@ export function pixelHpBar(current: number, max: number, width: number = HP_BAR_
 }
 
 /**
- * An experience bar, drawn on the same grid as the health bar above it.
- *
- * The fill is handed over already counted in game pixels, because how far along
- * a level a Pokemon is comes off the experience curve - `experienceBarFill` in
- * `pokemonSummary.ts` - and that is a rule about the game rather than about a
- * bar. This is only the markup.
- */
-export function pixelXpBar(fill: number, label: string): string {
-  return `<span class="px-xp" role="img" aria-label="${escapeAttribute(label)}"><span class="px-xp-fill" style="--fill:${fill}"></span></span>`;
-}
-
-/**
  * One of the base's four people, standing at their own size: Professor Oak,
  * Nurse Joy, Brock or Bill, drawn from the very sheet the overworld draws a
  * figure from (`world/characterDesigns.ts`) so a person on a screen and a

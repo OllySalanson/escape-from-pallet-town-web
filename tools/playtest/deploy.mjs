@@ -95,6 +95,10 @@ const moveThem = `(b) => { b.focus(); document.querySelector('.team-menu [data-h
 export const takePokemon = (name = null) =>
   `(() => { const wanted = ${JSON.stringify(name?.toLowerCase() ?? '')}; const rows = [...document.querySelectorAll(${JSON.stringify(BENCH_ROW)})].filter((b) => (b.getAttribute('aria-label') ?? '').toLowerCase().includes(wanted)); if (rows.length === 0) return false; if (rows.some(${going})) return true; const row = rows.find((b) => !b.classList.contains('is-fainted') && !b.classList.contains('is-away')); if (!row) return false; (${moveThem})(row); return true; })()`;
 
+/** An expression that puts one of those going in front, and is true once they lead. The last one going cannot be stood down, so this is how the lead changes. */
+export const leadWith = (name) =>
+  `(() => { const all = [...document.querySelectorAll('.team-one.is-coming')]; const b = all.find((each) => (each.getAttribute('aria-label') ?? '').toLowerCase().includes(${JSON.stringify(name.toLowerCase())})); if (!b) return false; if (b === all[0]) return true; b.focus(); document.querySelector('.team-menu [data-hand="first"]')?.click(); return false; })()`;
+
 /**
  * Walks the base to one of its keepers' doors, goes in, and speaks to the keeper.
  *
@@ -433,7 +437,7 @@ export function deployOptions(args) {
     owned: list('owned').map(Number),
     banked: option('banked'),
     // --raids=N - a save that has deployed N raids, so the next is raid N + 1:
-    // `--raids=4` meets GIOVANNI, the hard hunter (`hardHunterForRaid`).
+    // `--raids=5` meets GIOVANNI, the hard hunter (`hardHunterForRaid`).
     raids: option('raids'),
     debt: option('debt'),
     hp: option('hp'),
@@ -650,10 +654,7 @@ async function enterRaid(page, { press, click, until, wait, insertion, starter, 
   // is then put in front, as a player changing who leads has them do.
   if (lead) {
     await until(takePokemon(lead), `${lead} in the raid party`);
-    await until(
-      `(() => { const all = [...document.querySelectorAll('.team-one.is-coming')]; const b = all.find((each) => (each.getAttribute('aria-label') ?? '').toLowerCase().includes(${JSON.stringify(lead.toLowerCase())})); if (!b) return false; if (b === all[0]) return true; b.focus(); document.querySelector('.team-menu [data-hand="first"]')?.click(); return false; })()`,
-      `${lead} leading the raid party`,
-    );
+    await until(leadWith(lead), `${lead} leading the raid party`);
   }
   await until(takePokemon(starter), `${starter} in the raid party`);
   // Everybody else the vault holds, so a `--team` deploys as a team, while there is room on the bench.
