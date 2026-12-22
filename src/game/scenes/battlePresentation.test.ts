@@ -23,6 +23,10 @@ import {
   teachingBattleMessages,
   withdrawLine,
 } from '../pokemon/battle/battleFlow';
+import { ItemCategory, ITEM_DEFINITIONS } from '../items';
+import { bakedGlyph } from '../ui/bakedGlyphs';
+import { GAME_FONT } from '../ui/gameFont';
+import { BIG_SPEECH, speechRow } from '../ui/speechBox';
 import { TypewriterQueue } from '../ui/TypewriterQueue';
 import { FRAME_DEPTH } from '../ui/uiPalette';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH } from '../display/stage';
@@ -90,6 +94,13 @@ import {
   panelButton,
   rowButton,
   rowTextDrop,
+  aboutToUseBriefly,
+  BIG_BUTTON_INSET,
+  bigMenuFit,
+  bigMoveLines,
+  letLegendGoBriefly,
+  nicknameBriefly,
+  whatWillLine,
 } from './battlePresentation';
 
 const battleSceneSource = await readFile(new URL('./BattleScene.ts', import.meta.url), 'utf8');
@@ -1270,6 +1281,101 @@ describe('a battle on a tall screen (the missions tester\'s phone pass, 6 Dec 20
         expect(button!.y + button!.height).toBeLessThanOrEqual(inside - 4);
         expect(button!.x + button!.width).toBeLessThanOrEqual(BATTLE_PANEL.x + BATTLE_PANEL.width - 4);
       }
+    }
+  });
+});
+
+describe("a fight's menu on a phone, set big (Olly, 22 Dec 2026, of the lettering on every screen)", () => {
+  /** A small phone, the narrowest and a tall one upright, and one on its side. */
+  const phones = [
+    { width: 374, height: 282 },
+    { width: 360, height: 362 },
+    { width: 360, height: 464 },
+    { width: 400, height: 256 },
+  ];
+  /** As the canvas sets it: the shipped glyphs' own advances. */
+  const wide = (words: string): number => [...words].reduce((sum, letter) => sum + (bakedGlyph(`${BIG_SPEECH} ${GAME_FONT}`, letter, 'fill', 0)?.advance ?? 0), 0);
+  const ARROW = 16;
+
+  it('stands its buttons and its line inside the panel, clear of each other, at every size', () => {
+    for (const screen of phones) {
+      const frame = battlePanelFrame(screen);
+      for (const [count, kind, asked] of [[3, 'commands'], [4, 'commands'], [6, 'commands'], [6, 'commands', true], [4, 'rows'], [2, 'answers']] as const) {
+        const { buttons, line } = bigMenuFit(screen, count, kind, asked);
+        expect(buttons).toHaveLength(count);
+        for (const button of buttons) {
+          expect(button.x).toBeGreaterThanOrEqual(frame.x + 4);
+          expect(button.x + button.width).toBeLessThanOrEqual(frame.x + frame.width - 4);
+          // Inside the window's own line, with paper between.
+          expect(button.y).toBeGreaterThanOrEqual(3);
+          expect(button.y + button.height).toBeLessThanOrEqual(frame.height - 3);
+          // Its letters are fifteen dots tall, with paper over and under them.
+          expect(button.height).toBeGreaterThanOrEqual(20);
+        }
+        expect(new Set(buttons.map(({ x, y }) => `${x},${y}`)).size).toBe(count);
+        // The middle of the line is outside every button's rows.
+        const middle = line.y + speechRow(BIG_SPEECH) / 2;
+        if (kind !== 'commands' || asked) {
+          expect(buttons.every((button) => middle + 8 <= button.y || middle - 8 >= button.y + button.height)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('keeps two rows of moves more than half a letter apart on a phone on its side (Olly, 22 Dec 2026)', () => {
+    const LETTER = 14;
+    const [first, , third] = bigMenuFit({ width: 400, height: 256 }, 4, 'rows').buttons;
+    expect(third.y - first.y - LETTER).toBeGreaterThanOrEqual(9);
+  });
+
+  it('is a thumb deep on a phone held upright', () => {
+    for (const screen of phones.slice(1, 3)) {
+      for (const button of bigMenuFit(screen, 4, 'rows').buttons) {
+        expect(button.height).toBeGreaterThanOrEqual(40);
+      }
+    }
+  });
+
+  it('holds every move there is, whole, and every medicine and ball beside its picture', () => {
+    const items = ITEM_DEFINITIONS.filter(({ category }) => category === ItemCategory.Medicine || category === ItemCategory.PokeBall);
+    expect(items.length).toBeGreaterThan(8);
+    for (const screen of phones) {
+      const room = bigMenuFit(screen, 4, 'rows').buttons[0].width - BIG_BUTTON_INSET;
+      for (const move of Object.values(MOVE_CATALOGUE)) {
+        expect(wide(move.name.toUpperCase()), move.name).toBeLessThanOrEqual(room - ARROW);
+      }
+      for (const item of items) {
+        expect(wide(formatItemRow(item, 2).replace(/ ×2$/, '')), item.displayName).toBeLessThanOrEqual(room - 20);
+      }
+      const commands = bigMenuFit(screen, 6, 'commands').buttons[0].width - BIG_BUTTON_INSET - ARROW;
+      for (const command of ['FIGHT', 'POKéMON', 'BALL ×12', 'ITEM ×12', 'RUN 100%', 'HEAL']) {
+        expect(wide(command), command).toBeLessThanOrEqual(commands);
+      }
+    }
+  });
+
+  it('asks each question in one line', () => {
+    for (const screen of phones) {
+      const { width } = bigMenuFit(screen, 2, 'answers').line;
+      for (const ways of [aboutToUseBriefly('Kangaskhan'), nicknameBriefly('Kangaskhan'), letLegendGoBriefly('Articuno'), [whatWillLine('Kangaskhan')]]) {
+        expect(ways.some((way) => wide(way) <= width), ways[0]).toBe(true);
+      }
+    }
+  });
+
+  it('says of a move its type, power and PP, or how it lands when that is news', () => {
+    const on = (name: string, ...types: PokemonType[]) => ({ name, types });
+    const plain = { base: TACKLE, pp: 18 };
+    expect(bigMoveLines(describeMoveGuidance(plain, on('Rattata', PokemonType.Normal)), plain)[0]).toBe('NORMAL · POWER 35 · PP 18/35');
+    const vines = { base: VINE_WHIP, pp: 9 };
+    const resisted = describeMoveGuidance(vines, on('Bulbasaur', PokemonType.Grass));
+    expect(bigMoveLines(resisted, vines)).toEqual([`NOT VERY EFFECTIVE · PP 9/${VINE_WHIP.pp}`, 'NOT VERY EFFECTIVE']);
+    // In a double battle whose move it is comes first.
+    expect(bigMoveLines(resisted, vines, 'Oddish')[1]).toBe('ODDISH · NOT VERY EFFECTIVE');
+    for (const screen of phones) {
+      const { width } = bigMenuFit(screen, 4, 'rows').line;
+      expect(wide('ELECTRIC · POWER 120 · PP 10/10')).toBeLessThanOrEqual(width);
+      expect(bigMoveLines(resisted, vines, 'Kangaskhan').some((line) => wide(line) <= width)).toBe(true);
     }
   });
 });

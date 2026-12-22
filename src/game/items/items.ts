@@ -1851,9 +1851,9 @@ export function useFieldItem(item: ItemDefinition, pokemon: Pokemon): FieldItemU
     case 'relic':
       return { used: false, message: `${item.displayName} is for ${relicKeeper(item)}. Carry it home.` };
     case 'pickaxe':
-      return { used: false, message: `${item.displayName} digs out buried exits. Face the rubble and press the interact key.` };
+      return { used: false, message: `${item.displayName} digs out buried exits. Face the rubble and press SPACE.` };
     case 'rod':
-      return { used: false, message: `${item.displayName} is cast into water. Face it and press the interact key.` };
+      return { used: false, message: `${item.displayName} is cast into water. Face it and press SPACE.` };
     case 'bike':
       return { used: false, message: `${item.displayName} is ridden, not used on a Pokémon. Choose it in the raid's pack.` };
     case 'flute':
@@ -1861,9 +1861,9 @@ export function useFieldItem(item: ItemDefinition, pokemon: Pokemon): FieldItemU
     case 'repel':
       return { used: false, message: `${item.displayName} is sprayed, not used on a Pokémon. Choose it in the raid's pack.` };
     case 'lockpick':
-      return { used: false, message: `${item.displayName} opens a locked crate. Face the crate and press the interact key.` };
+      return { used: false, message: `${item.displayName} opens a locked crate. Face the crate and press SPACE.` };
     case 'key':
-      return { used: false, message: `${item.displayName} opens its own locked gate. Face the gate and press the interact key.` };
+      return { used: false, message: `${item.displayName} opens its own locked gate. Face the gate and press SPACE.` };
     case 'errand':
       return { used: false, message: `${item.displayName} is for a favour. Carry it home to them.` };
     case 'furniture':

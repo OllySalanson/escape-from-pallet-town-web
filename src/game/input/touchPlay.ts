@@ -15,8 +15,13 @@
  * are never trusted), and nor is a key typed into a field - a phone's own
  * on-screen keyboard sends real key events, and naming a Pokemon must not take
  * the pad away - nor the `Unidentified`/`Process` keys an on-screen keyboard
- * sends while composing a word.
+ * sends while composing a word, nor a button on the phone's own side: a browser
+ * that sends the volume's as a key would have every hint on the screen name
+ * ARROWS and ESC to a thumb.
  */
+
+/** The keys on a phone's own side, or a headset's: none is a keyboard. */
+const DEVICE_KEY = /^(?:Audio|Media|Browser|Brightness|Launch|Power|WakeUp|GoBack|GoHome|HeadsetHook|Camera)/;
 
 let playing = false;
 const listeners = new Set<(playing: boolean) => void>();
@@ -63,7 +68,7 @@ export function isPhysicalKeyPress(event: Pick<KeyboardEvent, 'key' | 'isTrusted
   if (event.isTrusted === false) {
     return false;
   }
-  if (event.key === 'Unidentified' || event.key === 'Process' || event.key === 'Dead') {
+  if (event.key === 'Unidentified' || event.key === 'Process' || event.key === 'Dead' || DEVICE_KEY.test(event.key)) {
     return false;
   }
   return !isTextField(event.target);

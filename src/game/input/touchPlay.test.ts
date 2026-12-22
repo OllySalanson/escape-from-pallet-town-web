@@ -67,6 +67,9 @@ describe('whether the game is played by touch', () => {
     expect(isPhysicalKeyPress(key({ isTrusted: false }))).toBe(false);
     expect(isPhysicalKeyPress(key({ key: 'Unidentified' }))).toBe(false);
     expect(isPhysicalKeyPress(key({ key: 'Process' }))).toBe(false);
+    // The buttons on a phone's side, and a headset's.
+    expect(isPhysicalKeyPress(key({ key: 'AudioVolumeUp' }))).toBe(false);
+    expect(isPhysicalKeyPress(key({ key: 'MediaPlayPause' }))).toBe(false);
     expect(isPhysicalKeyPress(key({ target: { tagName: 'INPUT' } }))).toBe(false);
     expect(isPhysicalKeyPress(key({ target: { tagName: 'textarea' } }))).toBe(false);
     expect(isPhysicalKeyPress(key({ target: { isContentEditable: true } }))).toBe(false);

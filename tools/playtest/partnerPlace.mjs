@@ -68,7 +68,6 @@ try {
     Object.assign(partner.pokemon, { speciesId: 'charmeleon', level: 16, xp: 2535, currentHp: 40 });
     save.stash.pokemon.push({ id: 'rattata-1', pokemon: { speciesId: 'rattata', level: 6, currentHp: 17, xp: 216, moves: ['Tackle', 'Tail Whip'], primaryStatus: null } });
     save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } };
-    save.raidProgress.benchRaids = 9;
     save.raidProgress.arenaIntroSeen = true;
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
   })()`);

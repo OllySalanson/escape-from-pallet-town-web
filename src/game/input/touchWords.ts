@@ -19,6 +19,10 @@ import type { TouchShortcut } from './touchShortcuts';
 
 /** Whole lines said better whole than word by word. */
 const LINES: Readonly<Record<string, string>> = {
+  // The Raid Arena trailer's last card (`cutscene/arenaIntro.ts`).
+  'PRESS ANY KEY': 'TAP ANYWHERE',
+  // The keys line of a moment any key ends: a move taught, an evolution (`touchHelpLine` says it a part at a time).
+  'Any key': 'Tap anywhere',
   // The raid's pause plate (`world/windowPause.ts`): any touch plays on.
   'Click or press any key to play on.': 'Tap anywhere to play on.',
   // MAKE A MAP's note under its tools (`maker/makerView.ts`'s MOUSE_NOTE): a

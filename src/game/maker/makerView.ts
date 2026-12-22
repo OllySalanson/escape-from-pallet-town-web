@@ -772,7 +772,7 @@ function selectedPane(
       const tree = (file.berryTrees ?? [])[selected.index];
       heading = 'Berry tree';
       const berries = BERRY_IDS.map((berry) => [berry, berryName(berry)] as const);
-      body = `${choose('berry', 'Grows', tree.berry, berries, 'Which berry hangs on the tree. Up and Down choose.')}<p class="px-note px-wrap">${escapeHtml(ITEMS[berryItemId(tree.berry)].description)} Solid as a person; facing it and pressing the interact key picks one berry, once a raid.</p>`;
+      body = `${choose('berry', 'Grows', tree.berry, berries, 'Which berry hangs on the tree. Up and Down choose.')}<p class="px-note px-wrap">${escapeHtml(ITEMS[berryItemId(tree.berry)].description)} Solid as a person; facing it and pressing SPACE picks one berry, once a raid.</p>`;
       break;
     }
     case 'boulder': {

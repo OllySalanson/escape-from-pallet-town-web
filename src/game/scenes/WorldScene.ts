@@ -369,6 +369,7 @@ import { DANGER_HEART, Heart } from '../feel/heartbeat';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { DOORS_OPEN } from '../feel/doorOpens';
 import { LANDING_DROP, landingDrop, partnerDustAt } from '../feel/landingDrop';
+import type { PartnerJoyShown } from '../feel/partnerJoy';
 import { RainOverlay } from '../ui/rainOverlay';
 import { hunterWarningStrength } from '../world/hunterWarning';
 import { BATTLE_WIPE_MS, WIPE_INK, battleWipeFor, wipeFarthest, wipeFlashAlpha, wipeRing, wipeSquare, type BattleWipe } from '../world/battleWipe';
@@ -380,15 +381,17 @@ import { ridingHome } from '../homeward/ridingHome';
 import { CAMERA_RESTS_MS } from '../moments/cameraMoments';
 import { DiveView } from '../moments/diveView';
 import { HUNTER_EYES, LOOKS_AS_FAR_AS, WHOLE_LOOKS } from '../moments/hunterEyes';
-import { hunterLook } from '../moments/hunterLook';
+import { footOf, hunterLook } from '../moments/hunterLook';
 import { LEGEND_LANDS, WHOLE_LANDINGS, birdDoes } from '../moments/legendLands';
 import { legendLanding } from '../moments/legendView';
-import { standsUp, type RaidPlace } from '../moments/raidLand';
+import { outThere, standsUp, type RaidPlace } from '../moments/raidLand';
 import { RaidMoment } from '../moments/raidMoment';
+import { RISE_REACH, goUp, type WayUp } from '../moments/riseView';
 import { SHIP_KEEPS_OFF, SHIP_LEAVES_MS, SHIP_WAITS_MS, WHOLE_SHIPS, shipComesAt } from '../moments/shipOver';
 import { shipOverRaid } from '../moments/shipView';
 import { cloudBanksLifted } from '../base/harbourCloud';
 import { PARTNER_FALLS_FROM, THE_DIVE, WHOLE_DIVES, divePress } from '../moments/theDive';
+import { KEEPS_ITS_COLOUR, THE_RISE, riseTimes } from '../moments/theRise';
 import type { RidesHome } from './RideHomeScene';
 import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
 import { ChoicePrompt, lastPromptAnswer } from '../ui/ChoicePrompt';
@@ -424,8 +427,9 @@ import { raidFollower, sameFollower, shinyFollowerSheets, type RaidFollower } fr
 import { advanceLookMs, isLooking } from '../ui/captionReveal';
 import { LookAnswer } from '../ui/lookAnswer';
 import { GAME_FONT } from '../ui/gameFont';
-import { CHIP_FONT_SIZE } from '../ui/screenType';
+import { CHIP_FONT_SIZE, TITLE_FONT_SIZE } from '../ui/screenType';
 import { speaksBig, speechBox, speechGround } from '../ui/speechBox';
+import { FIRE_LETTERING, stampedWord } from '../ui/stampedLettering';
 import { OpeningDoors } from '../ui/OpeningDoors';
 import { PausePlate } from '../ui/PausePlate';
 import { WINDOW_PAUSE_LINES, WINDOW_PAUSE_TITLE, type PausesForWindow } from '../world/windowPause';
@@ -456,6 +460,8 @@ import { HarbourFigures } from '../base/harbourFigures';
 import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
 import { RARE_LIGHT, lightLeaking, lightRisen, rareBeingSearched, type LightNow, type RareTier } from '../feel/rareLight';
 import { RareLight } from '../ui/RareLight';
+import { HANDED_OVER, HELD_OVER_HEAD } from '../feel/handedOver';
+import { HandedOver } from '../ui/HandedOver';
 import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
 import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/heelPuffs';
 import { Flocks } from '../ui/Flocks';
@@ -603,13 +609,15 @@ import { handOverLine, heldTrainerId } from '../world/heldThings';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
 import type { PlanetFishing } from '../world/planetFishing';
 import { PLANET_FISHING_TEXTURE, PlanetFishingView } from '../world/planetFishingView';
+import { GRANNY_NAME, GRANNY_SAYS, PLANET_GRANNY_TEXTURE } from '../world/planetGranny';
+import { PlanetGrannyView } from '../world/planetGrannyView';
 import { HOLE_AFTER, HOLE_SAYS, holeTiles, type PlanetHole } from '../world/planetHole';
 import { PLANET_HOLE_TEXTURE, PlanetHoleView } from '../world/planetHoleView';
 import { starSeat } from '../world/planetLaunch';
 import { PlanetLaunchView } from '../world/planetLaunchView';
 import { LEAVING_ORBIT, RUN_STEP_MS, passDue, planetSightingFor, runPast, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
 import { PlanetPassView, PlanetSightingView } from '../world/planetSightingView';
-import { PLUTO, VENUS, alongsideId, isPlanetStandoff, standoffApproach } from '../world/planetStandoff';
+import { PLUTO, VENUS, alongsideId, isPlanetStandoff, standoffApproach, standoffOf } from '../world/planetStandoff';
 import { findWatchingTrainer, trainerSightTiles, trainerStandsOn } from '../world/trainerSight';
 import {
   spokenLineIndex,
@@ -806,6 +814,7 @@ const HUNTER_FIGURE_ID = 'rival-hunter';
 const RACER_FIGURE_ID = 'race-racer';
 /** The countdown's word: over the raid's chips, under nothing. */
 const RACE_WORD_DEPTH = 120;
+const RACE_WORD_TEXTURE = 'race-word';
 /** How far a player lining up may wander from the chalk mark before the race is off. */
 const LINE_UP_REACH_TILES = 24;
 /** How see-through the best run is: there, and plainly not a person. */
@@ -1256,7 +1265,7 @@ const GETAWAY_SEEN_MS = 1_200;
 const LOST_LOOK_MS = 420;
 const WAY_OUT_LIGHT_TEXTURE = 'way-out-light';
 /** How far round the player the ground keeps its colour in the last seconds. */
-const KEPT_ROUND_THE_PLAYER_PX = 56;
+const KEPT_ROUND_THE_PLAYER_PX = KEEPS_ITS_COLOUR;
 
 /**
  * The ladder's first mission's keeper, by its thing, as she rings in after the
@@ -1446,6 +1455,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private chunkAnchor: Phaser.GameObjects.Zone | null = null;
   private tileAnimator: TileAnimator | null = null;
   private bird: HarbourBird | null = null;
+  /** What is held up over the player's head when the box comes to its line, and what is up there now with that line (`feel/handedOver.ts`). */
+  private toHoldUp: { readonly itemId: ItemId; readonly line: string; readonly from: GridPosition | null }[] = [];
+  private heldUp: { readonly shown: HandedOver; readonly line: string } | null = null;
   /** The light a rare find comes up in (`feel/rareLight.ts`), and the find risen in it. */
   private rareLight: RareLight | null = null;
   private rareRisen: { readonly at: GridPosition; readonly tier: RareTier; readonly itemId: ItemId; ms: number } | null = null;
@@ -1778,7 +1790,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** The result is being read and the day's purse follows it. */
   private pendingRacePurse = false;
   /** The countdown's big word, and which it is. */
-  private raceWord: Phaser.GameObjects.Text | undefined;
+  private raceWord: Phaser.GameObjects.Image | undefined;
   private countdownWordShown: string | null = null;
   /** The best time on the course being raced, read once rather than every frame. */
   private raceBestMs: number | undefined;
@@ -1999,6 +2011,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private planetLaunch: PlanetLaunchView | undefined;
   private planetHole: PlanetHoleView | undefined;
   private planetFishing: PlanetFishingView | undefined;
+  private planetGranny: PlanetGrannyView | undefined;
+  /** The partner's smile at beating TEAM PLANET, kept until they are off the screen: it came up over VENUS's face as she came round. */
+  private gladOnceTheyAreGone: PartnerJoyShown | undefined;
   private standoffWatch: { readonly shading: readonly Phaser.GameObjects.GameObject[]; readonly caption: number } | undefined;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
@@ -2119,6 +2134,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetLaunch = undefined;
     this.planetHole = undefined;
     this.planetFishing = undefined;
+    this.planetGranny = undefined;
+    this.gladOnceTheyAreGone = undefined;
     this.planetCat = null;
     this.standoffWatch = undefined;
     this.reactions = null;
@@ -2356,6 +2373,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.bird = null;
     // The light over a rare find with them.
     this.rareLight = null;
+    this.toHoldUp = [];
+    this.heldUp = null;
     this.rareRisen = null;
     this.rareLeaking = false;
     // The small birds and the dust with them.
@@ -2454,7 +2473,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.listenForTaps();
     // After the dialogue box, which the partner asks whether a line is being read.
     this.createPartner(!data.returnLocation && data.droppedIn !== true);
-    if (data.joy) {
+    if (data.joy && this.planetLaunch) {
+      this.gladOnceTheyAreGone = data.joy;
+    } else if (data.joy) {
       this.partner?.gladOf(data.joy);
     }
     this.bindControls();
@@ -2698,8 +2719,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // Gear is the rarest thing a raid hands over, and it used to go by as
       // one more line pressed through after the fight (playtest 42): it is
       // FireRed's obtained-an-item beat now, a jingle with the line held.
+      const got = `${drop.name} was carrying ${withArticle(gearName)}. You take it.`;
+      if (item) {
+        this.toHoldUp?.push({ itemId: item.id as ItemId, line: got, from: null });
+      }
       lines.push(
-        { text: `${drop.name} was carrying ${withArticle(gearName)}. You take it.${this.reseatNote()}`, obtained: true },
+        { text: `${got}${this.reseatNote()}`, obtained: true },
         `${item?.description ?? ''} Give it to a POKéMON from the party screen - and get it home.`,
       );
     }
@@ -2762,6 +2787,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.callOffTappedWalk();
     }
     this.walkMarker?.update(deltaMs);
+    this.holdUpWhatIsSaid(deltaMs);
     this.reactions?.update(deltaMs);
     this.searchPanelInMs = Math.max(0, this.searchPanelInMs - deltaMs);
     this.settlePanelLean(deltaMs);
@@ -2859,13 +2885,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * none to be had, and the landing opens under its cloud as it did before.
    */
   private openTheDive(whole: boolean): DiveView | null {
-    const { currentMap: map, partner, runSession: session } = this;
-    if (!THE_DIVE || !session || !standsUp(map) || (this.currentArea()?.kind ?? 'outdoors') !== 'outdoors') {
+    const { currentMap: map, partner } = this;
+    if (!THE_DIVE || !this.runSession || !standsUp(map) || (this.currentArea()?.kind ?? 'outdoors') !== 'outdoors') {
       return null;
     }
     const beside = partner?.place.out ? partner.figure : null;
-    const { cap } = ridingHome({ party: [], secured: session.secureSlot.pokemon ?? [], caught: [], ...(session.partner ? { partner: session.partner } : {}) });
-    const capSheet = cap && [followerTextureKey(cap.species, cap.shiny), followerTextureKey(cap.species)].find((key) => this.textures.exists(key));
     return new DiveView(this, {
       place: this.placeToStandUp(),
       tile: this.currentTile,
@@ -2873,8 +2897,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       depth: ARRIVAL_CLOUD_DEPTH,
       player: this.player,
       partner: beside,
-      cap: capSheet ?? null,
+      cap: this.capSheet(),
+      left: this.leftLastTime(),
     });
+  }
+
+  /** Where on this map what the last raid lost lies (`run/lostHaul.ts`), or null with nothing of theirs down there. */
+  private leftLastTime(): GridPosition | null {
+    return this.runSession?.lostHaul ? (this.runSession.trainerBags?.[LOST_HAUL_BAG_ID]?.position ?? null) : null;
   }
 
   /** This raid's map as the camera's big moments stand it up (`moments/raidLand.ts`): in its own light, under what is left of the cloud. */
@@ -2908,6 +2938,42 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // Nor TEAM PLANET's own ship over the two of them going up into orbit.
       !this.planetHasTheStage()
     );
+  }
+
+  /**
+   * The place this raid is in as it could be left from the air if it were lost
+   * here (`moments/theRise.ts`), or null where nothing stands up: read as a
+   * fight begins, which tears this scene down, and as the clock runs out.
+   */
+  private wayUpFromHere(): WayUp | null {
+    if (!THE_RISE || !this.runSession || currentTry() || prefersReducedMotion() || !standsUp(this.currentMap) || this.ridePlace() !== 'outdoors') {
+      return null;
+    }
+    const place = this.placeToStandUp();
+    const partner = this.partner?.place.out ? this.partner.figure : null;
+    const { width, height } = this.scale;
+    const { scrollX, scrollY } = this.cameras.main;
+    const foot = footOf(this.player);
+    return {
+      place,
+      tile: { ...this.currentTile },
+      middle: { x: Math.round(scrollX) + width / 2, y: Math.round(scrollY) + height / 2 },
+      you: { sheet: this.player.texture.key, foot },
+      partner: partner && { sheet: partner.texture.key, foot: footOf(partner) },
+      cap: this.capSheet(),
+      greyed: Math.round(colourGone(this.raidEnding) * 16),
+      others: outThere(this, place, foot, RISE_REACH * TILE_SIZE, [this.player, partner]),
+    };
+  }
+
+  /** The sheet of whoever THE LOCKER keeps safe on the player's cap, or null for nobody. */
+  private capSheet(): string | null {
+    const session = this.runSession;
+    if (!session) {
+      return null;
+    }
+    const { cap } = ridingHome({ party: [], secured: session.secureSlot.pokemon ?? [], caught: [], ...(session.partner ? { partner: session.partner } : {}) });
+    return (cap && [followerTextureKey(cap.species, cap.shiny), followerTextureKey(cap.species)].find((key) => this.textures.exists(key))) ?? null;
   }
 
   private raidMs(): number {
@@ -4665,7 +4731,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** TEAM PLANET as they are drawn now, over what they took or running by with it: they are in no other list of who is about. */
   private planetFigures(): readonly (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] {
     const cat = this.planetCat && !this.planetCat.gone ? [this.planetCat.sprite] : [];
-    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...cat];
+    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetGranny?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...cat];
   }
 
   /**
@@ -5244,7 +5310,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         // The third line is the price the shading cannot show: this fight has no
         // exit, and the player has to know that before the step into the lane,
         // not from inside the battle.
-        text: trainerWatchCaption(encounter.trainer.name, encounter.facing),
+        text: trainerWatchCaption(this.namedOnSight(encounter), encounter.facing),
         tone: LABEL_TONES.watch,
         depth: atRow(CAPTION_BAND, encounter.position.y),
         placement,
@@ -5408,6 +5474,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return this.trainerEncounters?.find((encounter) => encounter.mapId === this.currentMap.id && isPlanetStandoff(encounter));
   }
 
+  /** Whether these are TEAM PLANET's two and have not been found out yet (`world/planetGranny.ts`). */
+  private inDisguise(encounter: RunTrainerEncounter): boolean {
+    return standoffOf(encounter)?.disguise !== undefined;
+  }
+
+  /** What a trainer is called by somebody who has only seen them. */
+  private namedOnSight(encounter: RunTrainerEncounter): string {
+    return this.inDisguise(encounter) ? GRANNY_NAME : encounter.trainer.name;
+  }
+
   /** The thing TEAM PLANET's pair stand in front of: where it lies, taken or not. */
   private standoffThing(): WorldLoot | undefined {
     const errandId = this.runSession?.plan?.guidedMission?.errandId;
@@ -5429,8 +5505,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const beaten = this.defeatedTrainerIds.has(pair.trainer.id);
     const seat = thing && catSeat(thing.position, (tile) => this.seenStandingOn(tile) && !(beaten && this.currentTile.x === tile.x && this.currentTile.y === tile.y), (tile) => isTallGrassInMap(this.currentMap, tile));
     const cat = thing && seat && this.textures?.exists(followerTextureKey('meowth')) ? new PlanetCat(this, seat, lookingAt(seat, thing.position)) : undefined;
+    const asGranny = standoffOf(pair)?.disguise === 'granny' && this.textures?.exists(PLANET_GRANNY_TEXTURE) === true;
     if (!beaten) {
       this.planetCat = cat ?? null;
+      if (asGranny) {
+        const ids = [pair.trainer.id, alongsideId(pair.trainer.id)];
+        this.planetGranny = new PlanetGrannyView(this, {
+          stands: [pair.position, pair.alongside.position],
+          people: () => [...ids.flatMap((id) => this.npcSprites.get(id) ?? []), ...(this.planet?.sprites ?? [])],
+          still: this.reducedMotion,
+        });
+      }
       return;
     }
     session.planetLaunched = true;
@@ -5445,6 +5530,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       player: () => this.currentTile,
       catWay: () => wayOff(this.collisionData, cat?.tile ?? stands[0], this.currentTile, (tile) => this.isBlocked(tile)),
       onLetGo: () => this.jumpAsTheyGo(thing),
+      dress: asGranny,
       still: this.reducedMotion,
     });
   }
@@ -5559,8 +5645,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private tendStandoff(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
     const clear = (): BubbleBox[] => [...this.callKeepsClear(), ...offScreenSides(view)];
+    this.planetGranny?.update(deltaMs);
+    if (this.planetGranny?.gone) {
+      this.planetGranny.destroy();
+      this.planetGranny = undefined;
+    }
     if (this.planetLaunch) {
       this.planetLaunch.update(deltaMs, view, clear);
+      if (this.gladOnceTheyAreGone && !this.planetLaunch.playing) {
+        this.partner?.gladOf(this.gladOnceTheyAreGone);
+        this.gladOnceTheyAreGone = undefined;
+      }
       if (this.planetLaunch.gone) {
         this.planetLaunch.destroy();
         this.planetLaunch = undefined;
@@ -5611,7 +5706,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       stands.map((stand) => facingToward(stand, this.currentTile)),
       stands.map((stand) => wayOff(this.collisionData, stand, this.currentTile, (tile) => this.isBlocked(tile))),
     );
-    cat?.walk(this.reducedMotion ? [] : wayOff(this.collisionData, cat.tile, this.currentTile, (tile) => this.isBlocked(tile)), RUN_STEP_MS, true);
+    const after = (): void => cat?.walk(this.reducedMotion ? [] : wayOff(this.collisionData, cat.tile, this.currentTile, (tile) => this.isBlocked(tile)), RUN_STEP_MS, true);
+    if (cat && this.planetGranny) {
+      this.planetGranny.comeInTwo({ cat, then: after });
+    } else {
+      this.planetGranny?.comeInTwo();
+      after();
+    }
   }
 
   /** The shaded ground and the name over it, gone with whoever watched it. */
@@ -6937,28 +7038,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return true;
   }
 
-  /** The big word over the middle of the screen, or none. */
+  /** The big word over the middle of the screen, or none: stamped as the Raid Arena's are (`stampedWord`). */
   private showRaceWord(word: string | null): void {
     this.countdownWordShown = word;
+    this.raceWord?.destroy();
+    this.raceWord = undefined;
     if (word === null) {
-      this.raceWord?.destroy();
-      this.raceWord = undefined;
       return;
     }
-    if (!this.raceWord) {
-      this.raceWord = this.add
-        .text(Math.round(this.scale.width / 2), Math.round(this.scale.height / 2) - 24, '', {
-          fontFamily: GAME_FONT,
-          fontSize: '32px',
-          color: '#fbfbf4',
-          stroke: '#101418',
-          strokeThickness: 6,
-        })
-        .setOrigin(0.5, 0.5)
-        .setScrollFactor(0)
-        .setDepth(RACE_WORD_DEPTH);
-    }
-    this.raceWord.setText(word);
+    const size = stampedWord(this, RACE_WORD_TEXTURE, word, { fontSize: TITLE_FONT_SIZE, depthPx: 3, ...FIRE_LETTERING });
+    // Its left edge on a whole pixel, so no column of it is split between two.
+    this.raceWord = this.add
+      .image(Math.floor((this.scale.width - size.width) / 2), Math.round(this.scale.height / 2) - 24, RACE_WORD_TEXTURE)
+      .setOrigin(0, Math.floor(size.height / 2) / size.height)
+      .setScrollFactor(0)
+      .setDepth(RACE_WORD_DEPTH);
   }
 
   /** The race clock, charged what the raid clock is (`advanceRunClock`); and the racer giving up. */
@@ -12729,6 +12823,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     this.dropTrainerGlint(watcher.trainer.id);
+    if (isPlanetStandoff(watcher)) {
+      this.planetGranny?.comeInTwo();
+    }
     this.pendingTrainerBattle = {
       trainer: watcher.trainer,
       introLines: watcher.introLines,
@@ -12977,7 +13074,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * and what is added is the sentence before it.
    */
   private askForTrainerChallenge(encounter: RunTrainerEncounter): void {
-    const prompt = trainerChallengePrompt(encounter.trainer.name, encounter.introLines[spokenLineIndex(encounter.introLines)]);
+    const prompt = trainerChallengePrompt(this.namedOnSight(encounter), this.inDisguise(encounter) ? GRANNY_SAYS : encounter.introLines[spokenLineIndex(encounter.introLines)]);
     this.trainerPrompt = new ChoicePrompt(this, {
       ...speechBox(this.scale),
       lines: prompt.lines,
@@ -13090,7 +13187,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       isHunter: false,
     };
     // The spoken line was the question; the rest is said before the fight.
-    const asked = spokenLineIndex(encounter.introLines);
+    const asked = this.inDisguise(encounter) ? -1 : spokenLineIndex(encounter.introLines);
+    if (this.inDisguise(encounter)) {
+      this.planetGranny?.comeInTwo();
+    }
     const rest = encounter.introLines.filter((_, index) => index !== asked);
     if (rest.length > 0) {
       this.dialogBox.showMessages([...rest]);
@@ -13853,7 +13953,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     writeRaidResume(new SaveManager(), 'battle', data);
     this.isWarping = true;
     this.player.stop();
-    const fight = () => this.scene.start('battle', data);
+    // Never written down with the fight: one taken up after a reload is lost without it.
+    const wayUp = this.wayUpFromHere();
+    const fight = () => this.scene.start('battle', { ...data, ...(wayUp ? { wayUp } : {}) });
     // A player who asks for less motion is spared the flashes and the rings.
     if (prefersReducedMotion()) {
       this.cameras.main.fadeOut(180, 0, 0, 0);
@@ -14026,6 +14128,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetHole = undefined;
     this.planetFishing?.destroy();
     this.planetFishing = undefined;
+    this.planetGranny?.destroy();
+    this.planetGranny = undefined;
     this.planetCat?.destroy();
     this.planetCat = null;
     this.standoffWatch = undefined;
@@ -15958,6 +16062,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // found at the end of a box about a rope (missions first-hour playtest,
     // 6 Dec 2026).
     const found = `You ${handedOver ? 'got' : 'found'} ${isTheGiversOwn(errand) ? '' : 'the '}${findName(itemId, 1)}!${putDown ? ` ${madeRoomLine(putDown, 'it')}` : ''}`;
+    this.toHoldUp?.push({ itemId, line: found, from: handedOver ? nextTileFromDirection(this.currentTile, this.facing) : null });
     new SaveManager().recordErrandFound(itemId);
     this.goOnAir();
     const called = this.missionRideHeld() === itemId ? this.callTheMissionRide(true) : null;
@@ -15973,6 +16078,40 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private missionRideWaitsFor(): string | undefined {
     const held = this.missionRideHeld();
     return held === undefined ? undefined : ITEMS[held].displayName;
+  }
+
+  /**
+   * What a mission sent them for, or a beaten boss was carrying, comes up into the
+   * player's hands and is held over their head as the box names it, and is put
+   * away when the box goes on (`feel/handedOver.ts`): the bag a whole first raid
+   * is for went into nothing in a flash, and they stood there with empty hands.
+   */
+  private holdUpWhatIsSaid(deltaMs: number): void {
+    if (!this.heldUp && !this.toHoldUp?.length) {
+      return;
+    }
+    // A long line is read in more than one box, and one may have a note of the pack's after it.
+    const box = this.dialogBox.boxText.replace(/\s+/g, ' ');
+    const isSaid = (line: string): boolean => box !== '' && (line.includes(box) || box.startsWith(line));
+    if (this.heldUp) {
+      if (!isSaid(this.heldUp.line)) {
+        this.heldUp.shown.putAway();
+      }
+      if (!this.heldUp.shown.update(deltaMs)) {
+        this.heldUp = null;
+      }
+      return;
+    }
+    const next = this.toHoldUp.find(({ line }) => isSaid(line));
+    if (!next) {
+      return;
+    }
+    this.toHoldUp = this.toHoldUp.filter((each) => each !== next);
+    const hands = (tile: GridPosition, y = 4): { readonly x: number; readonly y: number } => ({ x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + y });
+    const to = hands(this.currentTile);
+    const from = next.from ? hands(next.from) : hands(this.currentTile, TILE_SIZE - 2);
+    const shown = HANDED_OVER ? HandedOver.of(this, [{ itemId: next.itemId, quantity: 1 }], from, to, { x: to.x, y: to.y - HELD_OVER_HEAD }, this.reducedMotion) : null;
+    this.heldUp = shown && { shown, line: next.line };
   }
 
   /**
@@ -16494,7 +16633,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * clock ran out on has its fade to black to finish. One that got out goes by
    * way of `home`, the ride there, which it leaves on sooner.
    */
-  private showRunResult(report: ExtractionReport, { home = null, delayMs = home ? ABOARD_MS : RUN_RESULT_DELAY_MS }: { readonly home?: RidesHome | null; readonly delayMs?: number } = {}): void {
+  private showRunResult(report: ExtractionReport, {
+    home = null,
+    goesUp,
+    delayMs = home ? ABOARD_MS : RUN_RESULT_DELAY_MS,
+  }: { readonly home?: RidesHome | null; readonly goesUp?: (leaves: () => void) => RaidMoment; readonly delayMs?: number } = {}): void {
     // The clock can expire while a sign is still on screen. Retiring the dialogue
     // here stops its next advance from completing into the old hub hand-off and
     // skipping the result the raid just earned.
@@ -16506,6 +16649,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         // A raid that got out takes the place with it (`handOverWithThePlace`).
         if (report.outcome === 'ESCAPED') {
           this.handOverWithThePlace(report, home);
+          return;
+        }
+        if (goesUp) {
+          this.moment = goesUp(() => this.scene.start('extraction', { report }));
           return;
         }
         this.scene.start('extraction', { report });
@@ -17328,6 +17475,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
 
+    const settledElsewhere = !new SaveManager().ownsRaid(this.runSession.raidId);
     const carriedOut = this.bag.toJSON();
     const result = this.runSession.manager.resolveWipe(undefined, carriedOut);
     const snapshot = this.runSession.manager.snapshot();
@@ -17337,7 +17485,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // a hit, and nothing hit the player - they simply did not make it. The
     // clock is left up, at GET OUT 0:00, to go into the black with the world
     // that ran out of it; the scene's shutdown takes it down.
-    this.cameras.main.fadeOut(TIME_UP_FADE_MS, 0, 0, 0);
+    //
+    // Out of doors that is what the fade is: they are lifted out of a valley
+    // going black, in the same time (`moments/theRise.ts`).
+    const wayUp = cause === 'timer' && !settledElsewhere ? this.wayUpFromHere() : null;
+    if (!wayUp) {
+      this.cameras.main.fadeOut(TIME_UP_FADE_MS, 0, 0, 0);
+    }
     if (cause === 'timer') {
       audioManager.play('clockExpired');
     }
@@ -17345,7 +17499,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // supply still in it comes home, and only what is still in it was lost with
     // the raid. Anything missing from it was spent, and is reported as spent.
     const wipe = buildWipeSettlement(snapshot.secureSlot.items ?? [], carriedOut);
-    const settledElsewhere = !new SaveManager().ownsRaid(this.runSession.raidId);
     this.recordRaid('wiped');
     const session = this.runSession;
     // Caught this raid and not secured: what was secured comes home anyway.
@@ -17404,7 +17557,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         restocked,
         saved,
       }),
-      { delayMs: TIME_UP_FADE_MS + TIME_UP_BLACK_MS },
+      wayUp
+        ? {
+            delayMs: 0,
+            goesUp: (leaves) => {
+              // The grey of the last seconds is painted by it from here, so they go up out of it in their own colours.
+              this.colourDrain?.render(0, [], null);
+              this.raidHud?.goesDark(ARRIVAL_CLOUD_DEPTH, riseTimes(true).darkens);
+              return goUp(this, wayUp, { depth: ARRIVAL_CLOUD_DEPTH, left: lostHaul !== undefined, outOfTime: true, kept: wipe.securedItems.map(({ itemId }) => itemIconName(itemId)), leaves });
+            },
+          }
+        : { delayMs: TIME_UP_FADE_MS + TIME_UP_BLACK_MS },
     );
   }
 

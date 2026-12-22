@@ -15,6 +15,25 @@ import { helpLineKeys, installTouchWording, rewordTexts, sourceText, touchHelpLi
 
 afterEach(() => resetTouchPlay());
 
+/** Every line of the game's own source that is not a comment, a test or a generated file, and where it is. */
+function linesOfTheGame(): { readonly file: string; readonly line: string }[] {
+  const sources = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        return entry.name === 'generated' || entry.name === 'vendor' ? [] : sources(path);
+      }
+      return /\.ts$/.test(entry.name) && !/\.test(kit)?\.ts$/.test(entry.name) ? [path] : [];
+    });
+  const game = join(__dirname, '..');
+  return sources(game).flatMap((file) =>
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line))
+      .map((line) => ({ file: file.slice(game.length + 1), line: line.trim() })),
+  );
+}
+
 describe('the game\'s words for its keys, on the touch pad', () => {
   it('names the pad\'s own buttons for SPACE, ENTER, ESC and the arrows', () => {
     expect(touchWording('[SPACE] BULBASAUR')).toBe('[OK] BULBASAUR');
@@ -202,22 +221,26 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
 
   // "while L is held" too: SETTINGS said it of its map tooltips (the phone hunt, 9 Dec 2026).
   it('is held to by every line in the game: none says "press", "hold" or "while" and a letter', () => {
-    const sources = (dir: string): string[] =>
-      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-        const path = join(dir, entry.name);
-        if (entry.isDirectory()) {
-          return entry.name === 'generated' || entry.name === 'vendor' ? [] : sources(path);
-        }
-        return /\.ts$/.test(entry.name) && !/\.test(kit)?\.ts$/.test(entry.name) ? [path] : [];
-      });
-    const game = join(__dirname, '..');
-    const pressed = sources(game).flatMap((file) =>
-      readFileSync(file, 'utf8')
-        .split('\n')
-        .filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line) && /\b(?:[Pp]ress|[Hh]old|while) [A-Z](?![A-Za-z])/.test(line))
-        .map((line) => `${file.slice(game.length + 1)}: ${line.trim()}`),
+    expect(linesOfTheGame().filter(({ line }) => /\b(?:[Pp]ress|[Hh]old|while) [A-Z](?![A-Za-z])/.test(line))).toEqual([]);
+  });
+
+  /**
+   * Asked for by a look at every screen on a phone (22 Dec 2026): the Raid
+   * Arena's trailer ended on PRESS ANY KEY, and a rod in the pack said to
+   * "press the interact key", which no keyboard has either.
+   */
+  it('never asks a thumb for "any key" or "the interact key", once the pad has had its say', () => {
+    expect(touchWording('PRESS ANY KEY')).toBe('TAP ANYWHERE');
+    expect(touchHelpLine('Any key · back to the pack')).toBe('Tap anywhere · back to the pack');
+    expect(touchWording('Face open water and press SPACE.')).toBe('Face open water and press OK.');
+    const asked = linesOfTheGame().flatMap(({ file, line }) =>
+      [...line.matchAll(/'((?:[^'\\]|\\.)*)'|`([^`]*)`/g)]
+        .map((match) => match[1] ?? match[2])
+        .map((words) => (words.includes(' · ') ? touchHelpLine(words) : touchWording(words)))
+        .filter((said) => /\b(?:(?:press|hit) (?:any|a|the) key|(?:any|interact|arrow|space) keys?|space ?bar)\b/i.test(said))
+        .map((said) => `${file}: ${said}`),
     );
-    expect(pressed).toEqual([]);
+    expect(asked).toEqual([]);
   });
 
   it('says a minigame\'s "[TAB] who plays" as the pad\'s WHO PLAYS', () => {
