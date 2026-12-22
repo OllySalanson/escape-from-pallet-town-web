@@ -980,7 +980,7 @@ describe('the standing board in the lobby', () => {
       errands: [
         { id: 'medicine-bag', status: 'completed', found: 1, lossesHeard: 1 },
         { id: 'bolthole-key', status: 'completed', found: 1, lossesHeard: 1 },
-        { id: 'oaks-parcel', status: 'started', found: 0, lossesHeard: 0 },
+        { id: 'oaks-parcel', status: 'started', found: 0, lossesHeard: 0, told: true },
       ],
     });
     const atTheRim = () => {
@@ -1041,7 +1041,7 @@ describe('the standing board in the lobby', () => {
       cloudLifted: 1,
       errands: [
         { id: 'medicine-bag', status: 'completed', found: 1, lossesHeard: 1 },
-        { id: 'bolthole-key', status: 'started', found: 0, lossesHeard: 0 },
+        { id: 'bolthole-key', status: 'started', found: 0, lossesHeard: 0, told: true },
       ],
     };
     const { hub, start } = createHub(progress);

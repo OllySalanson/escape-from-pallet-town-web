@@ -21,7 +21,7 @@ import { doorNamed } from '../base/doors';
 import { OAK_TO_THE_TELESCOPE, OAK_WAITS_IN_THE_HALL } from '../base/firstGym';
 import { HARBOUR_AWAKE_LINES } from '../base/harbourAwake';
 import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
-import { BROCK_HOME, brockComeAndSee, JOY_HOME, OAK_FREE_TO_EXPLORE, OAK_TO_THE_DOOR, oakComeAndSee, oakTakesYou, oakTakesYouOn, saidBy } from '../base/oakEscort';
+import { BROCK_HOME, brockComeAndSee, JOY_HOME, OAK_TO_THE_DOOR, oakComeAndSee, oakTakesYou, oakTakesYouOn, saidBy } from '../base/oakEscort';
 import { ScriptedWalker } from '../base/scriptedWalker';
 import type { ErrandRecord } from '../hub/errands';
 import { FIRST_WORDS } from '../hub/firstWords';
@@ -197,15 +197,9 @@ describe('CONTINUE with Oak owed', () => {
     expect(scene.toJoysDoor).toMatchObject({ withHerBag: true });
   });
 
-  it('closed in the house, he says the harbour is theirs; closed after that, his own want from beside them, its ribbon down, once', () => {
+  it('closed in the house or out of it, he says his own want from beside them, its ribbon down, once', () => {
     const progress = { cloudEarned: 2, cloudLifted: 2, homeLayout: [], firstWordsHeard: [], errands: [...done(2), wanted(2)] };
-    const first = comeBackTo(progress);
-    first.scene.walkOnInTheYard({ continued: true });
-    heSpeaks(first.scene);
-    expect(first.said).toEqual([OAK_FREE_TO_EXPLORE]);
-    expect(first.stamped).toEqual([]);
-
-    const after = comeBackTo(first.saves.load()!.raidProgress);
+    const after = comeBackTo(progress);
     after.scene.walkOnInTheYard({ continued: true });
     heSpeaks(after.scene);
     expect(after.said).toEqual(BANK_MISSIONS[2].errand.asks.map((line) => saidBy('OAK', line)));
