@@ -2,7 +2,7 @@
 // of it in the picture before the player is let go (`whereToSeeIt` in
 // `src/game/base/harbourCloud.ts`)?
 //
-//   node tools/playtest/cameHome.mjs <pixels build url> <out dir> [--phone=portrait|small|desktop] [--missions=1,2,...] [--clip=2] [--reward] [--before]
+//   node tools/playtest/cameHome.mjs <pixels build url> <out dir> [--phone=portrait|small|laptop] [--missions=1,2,...] [--clip=2] [--reward] [--before]
 //
 // For each mission a save with its thing home is come back to with CONTINUE.
 // OAK's walk and every box on it are played, the film of the piece coming home
@@ -25,7 +25,7 @@ const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const list = (name) => option(name)?.split(',').map(Number);
 const [url, out] = args.filter((arg) => !arg.startsWith('--'));
-const device = DEVICES[option('phone') ?? 'portrait'];
+const device = option('phone') === 'laptop' ? { ...DEVICES.desktop, height: 720 } : DEVICES[option('phone') ?? 'portrait'];
 if (!url || !out || !device) {
   console.error('usage: cameHome.mjs <pixels build url> <out dir> [--phone=portrait|small] [--missions=1,2,...] [--clip=2] [--before]');
   process.exit(2);
