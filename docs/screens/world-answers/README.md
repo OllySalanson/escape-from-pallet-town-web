@@ -27,6 +27,10 @@ turns yellow and thumps twice, and the compass goes round and lands on the way o
 say that 0:00 is no ride home, so the first time ever, three words stand beside the clock for four
 seconds.
 
+On a save's first two raids, 2:30 long, the ride home waits at anchor until the mission's thing is
+found or half a minute is left. The clock still turns yellow at a minute, but it thumps, and the
+compass goes round, as the ride comes in: before that there is no way out to go round to.
+
 | Before | After |
 | --- | --- |
 | ![](laptop-minute-before-1280x720.png) | ![](laptop-minute-after-1280x720.png) |

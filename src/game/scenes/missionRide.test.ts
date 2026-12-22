@@ -31,7 +31,7 @@ interface Driven {
 const WESTWARD: ExtractionPoint = { mapId: 'greystone-vale', position: { x: 10, y: 10 }, label: 'WESTWARD ROAD', unlockAtMs: 0, requirement: { kind: 'always' } };
 
 /** The world scene in a raid out for Joy's bag (`RunPlan.guidedMission`), or one that is not. */
-function inARaid(guided: boolean | 'followed' = true) {
+function inARaid(guided: boolean | 'followed' = true, durationMs = 300_000) {
   const said: string[][] = [];
   const runSession = {
     exitsOpened: [] as string[],
@@ -43,7 +43,7 @@ function inARaid(guided: boolean | 'followed' = true) {
         : guided
           ? { guidedMission: { errandId: 'medicine-bag', itemId: 'medicine-bag', held: true } }
           : {},
-    manager: { phase: RunPhase.InRun, snapshot: () => ({ elapsedMs: 30_000 }) },
+    manager: { phase: RunPhase.InRun, snapshot: () => ({ elapsedMs: 30_000, durationMs }) },
   };
   const scene = Object.create(WorldScene.prototype) as WorldScene;
   Object.assign(scene as object, {
@@ -115,6 +115,41 @@ describe('the ride home on a guided mission (the guided-missions plan, mission 1
     expect(raid.scene.minuteStruck?.wordsFromMs).not.toBeNull();
     raid.clockAt(50_000);
     expect(raid.said).toHaveLength(1);
+  });
+
+  // A minute of a first raid's 2:30 is a minute and a half in, as five new
+  // players were just reaching the thing (usability test, 15 Dec 2026).
+  it('waits until half a minute on the short clock of a first raid', () => {
+    const raid = inARaid(true, 150_000);
+    raid.scene.callTheMissionRideAtTheMinute(60_000);
+    raid.scene.callTheMissionRideAtTheMinute(31_000);
+    expect(raid.said).toEqual([]);
+    raid.scene.callTheMissionRideAtTheMinute(30_000);
+    expect(raid.said[0][0]).toMatch(/^OAK: Leave it - get home safe!/);
+    expect(raid.scene.isExtractionOpen(WESTWARD)).toBe(true);
+  });
+
+  // Struck at the minute, the needle had no way out to go to, and a newcomer
+  // was told to be out of a raid with every ride still at anchor.
+  it('strikes the short clock as the ride comes in, not at a minute with it still at anchor', () => {
+    const raid = inARaid(true, 150_000);
+    raid.clockAt(60_000);
+    raid.clockAt(31_000);
+    expect(raid.scene.minuteStruck).toBeNull();
+    expect(raid.runSession.enrageWarned).toBe(false);
+    raid.clockAt(30_000);
+    expect(raid.scene.minuteStruck?.wordsFromMs).not.toBeNull();
+    expect(raid.said).toHaveLength(1);
+  });
+
+  it('strikes the short clock at once when the thing is found inside its last minute', () => {
+    const raid = inARaid(true, 150_000);
+    raid.clockAt(52_000);
+    expect(raid.scene.minuteStruck).toBeNull();
+    raid.scene.callTheMissionRide(true);
+    raid.clockAt(51_000);
+    expect(raid.scene.minuteStruck).not.toBeNull();
+    expect(raid.said).toEqual([]);
   });
 
   // The missions first-hour playtest, 6 Dec 2026: waiting on WESTWARD ROAD

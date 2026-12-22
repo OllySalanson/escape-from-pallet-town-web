@@ -182,6 +182,9 @@ function walkedOnto(mapId: WorldMapId, labels: readonly string[]): RaidProgress[
   return { [mapId]: encodeSurvey(map.width, new Set(tiles.map((tile) => tile.y * map.width + tile.x))) };
 }
 
+/** Past the first two raids, which run on the short clock (`hub/firstRaid.ts` `raidClockFor`). */
+const ON_THE_FULL_CLOCK: RaidProgress = { ...DEFAULT_RAID_PROGRESS, raidRecord: { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } } };
+
 function createHub(
   raidProgress: RaidProgress = DEFAULT_RAID_PROGRESS,
   storage: StorageLike | null = null,
@@ -771,7 +774,7 @@ describe('hub deployment route', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 12, hour, 0));
     try {
-      const { hub, start } = createHub();
+      const { hub, start } = createHub(ON_THE_FULL_CLOCK);
       hub.flow.togglePokemon('charmander-1');
       hub.setView('rim');
       readyToDeploy(hub);
@@ -797,7 +800,7 @@ describe('hub deployment route', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 12, 12, 0));
     try {
-      const { hub } = createHub();
+      const { hub } = createHub(ON_THE_FULL_CLOCK);
       const internals = hub as unknown as { savedGame: { pendingRecoveryMs: number; recoveryCarried?: boolean } };
       internals.savedGame = { ...internals.savedGame, pendingRecoveryMs: 45_000 };
       hub.flow.togglePokemon('charmander-1');
@@ -820,10 +823,10 @@ describe('hub deployment route', () => {
    * 20 Nov AI playtest, #39, #63, #95). The wait is a minute of the raid clock.
    */
   describe('waiting on the rim for a darker sky', () => {
-    const rimAt = (hour: number) => {
+    const rimAt = (hour: number, progress = ON_THE_FULL_CLOCK) => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date(2026, 9, 12, hour, 0));
-      const made = createHub();
+      const made = createHub(progress);
       made.hub.flow.togglePokemon('charmander-1');
       made.hub.setView('rim');
       readyToDeploy(made.hub);
@@ -847,6 +850,20 @@ describe('hub deployment route', () => {
         expect(/class="rim-choice is-fixed" data-rim-row="sky"/.test(rim())).toBe(offered.length === 0);
       } finally {
         vi.useRealTimers();
+      }
+    });
+
+    it('offers no wait before the first two raids, and gives them the short clock whole', () => {
+      const deployed = (count: number): RaidProgress => ({ ...DEFAULT_RAID_PROGRESS, raidRecord: count === 0 ? {} : { 'greystone-vale': { deployed: count, extracted: count, wiped: 0 } } });
+      for (const [count, clock] of [[0, 150_000], [1, 150_000], [2, 240_000]] as const) {
+        try {
+          const { hub, wait } = rimAt(12, deployed(count));
+          wait('night');
+          expect((hub as unknown as { raidClockMs: number }).raidClockMs, `after ${count} raids`).toBe(clock);
+          expect((hub as unknown as { rimSkyChoices(): readonly unknown[] }).rimSkyChoices()).toHaveLength(count === 2 ? 3 : 1);
+        } finally {
+          vi.useRealTimers();
+        }
       }
     });
 

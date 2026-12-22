@@ -2,7 +2,7 @@
 // (`src/game/ui/reactions.ts`), a frame at a time, and fails one that puts a
 // box up, holds the player still or goes on too long.
 //
-//   node tools/playtest/worldAnswers.mjs <pixels test-mode build url> <out dir> [--only=minute,getaway,guard] [--phone] [--before] [--still] [--port=CDP port]
+//   node tools/playtest/worldAnswers.mjs <pixels test-mode build url> <out dir> [--only=minute,getaway,guard,short] [--phone] [--before] [--still] [--port=CDP port]
 //
 // Each is staged on Greystone Vale at midday on a save three raids in:
 //   minute   the clock run down to a minute left: it thumps, the compass goes
@@ -25,7 +25,7 @@ const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice
 const [base, out] = args.filter((arg) => !arg.startsWith('--'));
 if (!base || !out) throw new Error('usage: worldAnswers.mjs <pixels test-mode build url> <out dir> [--only=..] [--phone] [--before] [--still] [--port=N]');
 mkdirSync(out, { recursive: true });
-const only = (option('only') ?? 'minute,getaway,guard').split(',');
+const only = (option('only') ?? 'minute,getaway,guard,short').split(',');
 const phone = args.includes('--phone');
 const before = args.includes('--before');
 const still = args.includes('--still');
@@ -109,14 +109,18 @@ try {
     return frames.length;
   };
 
-  await page.send('Page.navigate', { url: base });
-  await page.waitFor(`typeof localStorage !== 'undefined' && document.readyState === 'complete'`, { timeoutMs: 60_000 });
-  await page.evaluate('localStorage.clear()');
-  await deploy(page, base, { press, click, until, wait, paused: true, raids: 3, starter: 'Squirtle', level: 14, pack: ['potion:0'], insertion: 'greystone-vale-stepping-stones' });
-  await until(sceneIs('world'), 'the raid');
-  await readPast();
-  await wait(1000);
-  if (phone) await touchTap(page, 2, 2);
+  /** A raid under way on a save that has never been here before, its words read. */
+  const land = async (options) => {
+    await page.send('Page.navigate', { url: base });
+    await page.waitFor(`typeof localStorage !== 'undefined' && document.readyState === 'complete'`, { timeoutMs: 60_000 });
+    await page.evaluate('localStorage.clear()');
+    await deploy(page, base, { press, click, until, wait, paused: true, starter: 'Squirtle', level: 14, pack: ['potion:0'], ...options });
+    await until(sceneIs('world'), 'the raid');
+    await readPast();
+    await wait(1000);
+    if (phone) await touchTap(page, 2, 2);
+  };
+  if (only.some((scene) => scene !== 'short')) await land({ raids: 3, insertion: 'greystone-vale-stepping-stones' });
   /** The clock's corner of the screen: the clock, what stands on its left and the compass under it. */
   const corner = await part(phone ? [0.3, 0, 0.7, 0.3] : [0.62, 0, 0.38, 0.34]);
   const clock = () => page.evaluate(`(() => { const w = ${W}; const t = w.raidHud?.clockText?.text; return { says: Array.isArray(t) ? t.join(' ') : t, mode: w.raidCompassView?.()?.mode ?? null, leftMs: w.runSession.manager.snapshot().remainingMs }; })()`);
@@ -238,6 +242,29 @@ try {
     check((await texts()).includes('OUT BY 0:00!'), 'three words stand by the clock, the first time');
     await wait(4000);
     check(!(await texts()).includes('OUT BY 0:00!'), 'and are gone in a few seconds');
+  }
+
+  if (only.includes('short')) {
+    // One of a save's first two raids: 2:30, and its ride home at anchor until
+    // the mission's thing is found or half a minute is left.
+    await land({ raids: 1, missions: 1 });
+    const raid = () => page.evaluate(`(() => { const w = ${W}; return { lengthMs: w.runSession.manager.snapshot().durationMs, held: w.missionRideHeld() ?? null, struck: Boolean(w.minuteStruck) }; })()`);
+    const leave = (ms) => page.evaluate(`(() => { const m = ${W}.runSession.manager; m.elapsedMsValue += m.snapshot().remainingMs - ${ms}; return 1; })()`);
+    const began = await raid();
+    check(began.lengthMs === 150_000 && began.held !== null, `a short raid, its ride waiting (${JSON.stringify(began)})`);
+    await leave(60_250);
+    await film('short-minute', corner, 30, { stills: { 20: 'yellow' } });
+    check(!(await raid()).struck && (await box()) === null, 'at a minute the clock only turns yellow');
+    check((await clock()).mode === 'job', 'and the compass stays on what the ride is waiting for');
+    await leave(30_250);
+    await film('short-half', corner, 30, { stills: { 8: 'strikes' } });
+    await shot('short-half-whole');
+    check((await raid()).struck && (await clock()).mode === 'out', 'at half a minute the ride comes, the clock strikes and the needle goes to it');
+    console.log(`Oak: ${JSON.stringify(await box())}`);
+    await readPast();
+    await wait(300);
+    check((await texts()).includes('OUT BY 0:00!'), 'and the three words stand by the clock once his are read');
+    await shot('short-words');
   }
 } finally {
   await browser.close();

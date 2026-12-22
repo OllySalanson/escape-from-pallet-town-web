@@ -36,7 +36,7 @@ never played an extraction game? Lucky you, here is the whole genre in five word
 
 | Word | What it means |
 |---|---|
-| **Raid** | One trip out into the world, on a five-minute clock. |
+| **Raid** | One trip out into the world, on a five-minute clock. Your first two are quick ones: two and a half minutes each. |
 | **Extraction** | Walking out through an exit before the clock hits zero. It is the only way to keep anything. |
 | **Stash** | Everything you own back home: your Pokémon, your supplies, your loot. |
 | **Wipe** | Losing a raid, because your last Pokémon fainted, or the clock ran out with you still inside. The pack goes, with everything in it. |

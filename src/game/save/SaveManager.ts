@@ -44,6 +44,7 @@ import {
   type RecoveryOutcome,
 } from '../hub/recovery';
 import { recoveryTermsFor } from '../hub/centerCounter';
+import { isOpeningRaid } from '../hub/firstRaid';
 import { nextMission } from '../hub/nextStep';
 import { DAY_CARE_LEAST_RAID_MS, raidsCompleted, takeBack, type TakenBackFromDayCare } from '../hub/dayCare';
 import {
@@ -1905,7 +1906,7 @@ export class SaveManager {
       pokemonNeedingRecovery(game.stash)
         .map((stored) => stored.id)
         .filter((id) => !away.has(id)),
-      recoveryTermsFor(game.raidProgress.workshopUpgrades, game.wardTreatmentsUsed, game.freeHealDay, now),
+      recoveryTermsFor(game.raidProgress.workshopUpgrades, game.wardTreatmentsUsed, game.freeHealDay, now, isOpeningRaid(game.raidProgress)),
     );
     if (outcome.recoveredIds.length === 0) {
       return outcome;
@@ -1914,7 +1915,8 @@ export class SaveManager {
       ...game,
       pendingRecoveryMs: outcome.pendingRecoveryMs,
       wardTreatmentsUsed: game.wardTreatmentsUsed + outcome.wardTreatmentsUsed,
-      ...(outcome.usedFreeHeal ? { freeHealDay: healDayOf(now) } : {}),
+      // Before the first two raids every heal is free, so none of them is the day's one.
+      ...(outcome.usedFreeHeal && !isOpeningRaid(game.raidProgress) ? { freeHealDay: healDayOf(now) } : {}),
     })
       ? outcome
       : undefined;

@@ -140,6 +140,8 @@ export interface WirelessYou {
   readonly packFull: boolean;
   /** The whole team is below half its health. */
   readonly hurt: boolean;
+  /** One of a save's first two raids (`OPENING_RAID_DURATION_MS`): two minutes left is the start of it, not a warning. */
+  readonly shortClock?: boolean;
 }
 
 export interface WirelessContext {
@@ -873,7 +875,7 @@ function youThing(context: WirelessContext, jobDone: boolean): WirelessThing {
           ? "You've done the job. Come home!"
           : you.packFull
             ? 'Your bag is full. Come home!'
-            : minutes <= 2
+            : minutes <= 2 && !you.shortClock
               ? 'Two minutes left. Head for home!'
               : you.packEmpty
                 ? 'Your bag is empty. Go and explore!'

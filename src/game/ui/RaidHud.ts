@@ -199,6 +199,8 @@ const CROWD_WIDTH = CROWD_SHIRTS.length * (CROWD_PERSON + CROWD_GAP) + 1;
 const CROWD_BOB_MS = 140;
 /** A cry's chip drops a pixel as it lands, and settles, so it arrives rather than appears. */
 const STANDS_LANDING_MS = 90;
+/** Time given to the clock, and its digits as they take it in: the compass's own green for the good way. */
+const GAINED_INK = COMPASS_INKS.out.head;
 /** The gap between a find's icon and its name on the chip. */
 const FOUND_ICON_GAP = 2;
 /** What is knocked off the clock, and the clock's digits as it goes: the clock's own alarm red. */
@@ -226,6 +228,17 @@ export interface RaidHudState {
   readonly clock: RaidClockView;
   /** What is happening to the clock this moment (`ui/reactions.ts`); null when nothing is. */
   readonly clockBlow?: ClockBlow | null;
+  /**
+   * The clock being wound up to a longer raid (`ui/woundClock.ts`): what it is
+   * given, over the player's head and then in the air to it, and how it takes
+   * it. Null, or left out, when nothing is.
+   */
+  readonly clockWound?: {
+    readonly gained: boolean;
+    readonly swell: number;
+    /** Its words, "+2:30", the middle of their foot as they set off, and how much of the flight is done, 0 to 1. */
+    readonly gift: { readonly words: string; readonly from: ScreenPoint; readonly flown: number } | null;
+  } | null;
   /** Which way the raid is going, under the clock; null when there is nowhere to point. */
   readonly compass: CompassView | null;
   /** BLUE's starter by the clock, once he has said it comes at time's up; null otherwise. */
@@ -326,6 +339,8 @@ export class RaidHud {
   /** The price falling off the clock, and the words beside it; each made the first time there is one. */
   private priceText: Phaser.GameObjects.Text | undefined;
   private clockWordsText: Phaser.GameObjects.Text | undefined;
+  /** The time on its way into the clock; made the first time there is some. */
+  private giftText: Phaser.GameObjects.Text | undefined;
   /** What the compass is after, beside the dial; made the first time there is one to draw. */
   private compassPicture: Phaser.GameObjects.Image | undefined;
   /** BLUE's starter by the clock; made the first time there is one to show. */
@@ -410,9 +425,11 @@ export class RaidHud {
     const top: PixelWindowRect = { x: EDGE_MARGIN, y: EDGE_MARGIN - CHIP_GAP, width: 0, height: 0 };
 
     const blow = state.clockBlow ?? null;
+    const wound = state.clockWound ?? null;
     const plainStyle = CLOCK_STYLES[state.clock.tone];
     // Red on the calm paper; the alarm boxes are red already, and keep their light type.
-    const clockStyle = blow?.red && !state.clock.pulses ? { ...plainStyle, ink: PRICE_INK } : plainStyle;
+    const clockInk = blow?.red && !state.clock.pulses ? PRICE_INK : wound?.gained ? GAINED_INK : null;
+    const clockStyle = clockInk === null ? plainStyle : { ...plainStyle, ink: clockInk };
     const clockAlpha = state.clock.pulses
       ? 0.72 + (Math.sin(timeMs / 130) + 1) * 0.14
       : 1;
@@ -430,9 +447,10 @@ export class RaidHud {
         return { x, y: reserved > 0 ? reserved + CHIP_GAP : EDGE_MARGIN };
       },
       0,
-      blow?.swell ?? 0,
+      Math.max(blow?.swell ?? 0, wound?.swell ?? 0),
     );
     this.corner.push(onScreen(clock, unit));
+    this.flyGift(wound?.gift ?? null, clock, unit);
 
     if (state.ace) {
       this.placeAce(instrument, state.ace, clock, timeMs, clockAlpha, state.aceArriving ?? null);
@@ -557,6 +575,27 @@ export class RaidHud {
       .setPosition((clock.x + clock.width - TEXT_PADDING_X - Math.ceil(text.width) + 1) * unit, Math.round(from + (rest - from) * price.fallen) * unit);
   }
 
+  /**
+   * The time a longer raid is given, over the player's head and then in the
+   * air to the clock's own digits, in the clock's letters at the clock's size,
+   * so it is a piece of the clock on its way home.
+   */
+  private flyGift(gift: { readonly words: string; readonly from: ScreenPoint; readonly flown: number } | null, clock: PixelWindowRect, unit: number): void {
+    if (!gift) {
+      this.giftText?.setVisible(false);
+      return;
+    }
+    this.giftText ??= this.createText(CLOCK_FONT_SIZE).setDepth(HUD_DEPTH + 3);
+    const text = this.giftText.setVisible(true).setColor(toCssColor(GAINED_INK)).setText([gift.words]).setScale(unit);
+    wearHalo(text, WINDOW_PAPER);
+    const width = Math.ceil(text.width) * unit;
+    const start = { x: Math.round(gift.from.x - width / 2), y: Math.round(gift.from.y - Math.ceil(text.height) * unit) };
+    // Its last digit over the clock's last digit.
+    const landed = { x: (clock.x + clock.width - TEXT_PADDING_X) * unit - width, y: (clock.y + TEXT_PADDING_Y) * unit };
+    const at = flightPoint(start, landed, gift.flown);
+    text.setPosition(at.x, at.y);
+  }
+
   private hideFoundPictures(): void {
     this.foundPicture?.setVisible(false);
     this.jarRoom?.setVisible(false);
@@ -598,6 +637,7 @@ export class RaidHud {
     }
     this.priceText?.setVisible(false);
     this.clockWordsText?.setVisible(false);
+    this.giftText?.setVisible(false);
   }
 
   public destroy(): void {
@@ -613,6 +653,7 @@ export class RaidHud {
     this.foundText.destroy();
     this.priceText?.destroy();
     this.clockWordsText?.destroy();
+    this.giftText?.destroy();
     this.foundPicture?.destroy();
     this.jarRoom?.destroy();
     this.jarFill?.destroy();

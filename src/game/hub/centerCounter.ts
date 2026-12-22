@@ -1,5 +1,4 @@
 import type { RaidProgress, RestoredGame } from '../save/SaveManager';
-import { RAID_DURATION_MS } from '../run/raidClock';
 import { awayOnRaid, type RaidInFlight } from '../run/raidInFlight';
 import {
   freeHealApplies,
@@ -12,6 +11,8 @@ import {
   type RecoveryTerms,
 } from './recovery';
 import { fireRedCaps } from '../ui/fireRedCaps';
+import { RAID_DURATION_MS } from '../run/raidClock';
+import { isOpeningRaid, raidClockFor, type FirstRaidProgress } from './firstRaid';
 import { recoveryPriceShare, wardTreatmentsPerRaid } from './workshop';
 
 /**
@@ -28,22 +29,25 @@ import { recoveryPriceShare, wardTreatmentsPerRaid } from './workshop';
  * What this save's Center charges (`recovery.ts`): the Workshop's rungs, the
  * ward's beds still free, and today's free heal, if the save has not had it
  * (`now` absent asks nothing of the day, and charges as every other heal).
+ * Before one of a save's first two raids every heal is free: their clock is the
+ * short one already (`firstRaid.ts` `raidClockFor`), and nothing is taken off it.
  */
 export function recoveryTermsFor(
   workshopUpgrades: readonly string[],
   wardTreatmentsUsed: number,
   freeHealDay?: string,
   now?: Date,
+  beforeAnOpeningRaid = false,
 ): RecoveryTerms {
   return {
     priceShare: recoveryPriceShare(workshopUpgrades),
     wardTreatments: Math.max(0, wardTreatmentsPerRaid(workshopUpgrades) - wardTreatmentsUsed),
-    ...(now !== undefined && isFreeHealDay(freeHealDay, now) ? { freeToday: true } : {}),
+    ...(beforeAnOpeningRaid || (now !== undefined && isFreeHealDay(freeHealDay, now)) ? { freeToday: true } : {}),
   };
 }
 
 type CounterGame = Pick<RestoredGame, 'stash' | 'pendingRecoveryMs' | 'wardTreatmentsUsed' | 'freeHealDay'> & {
-  readonly raidProgress: Pick<RaidProgress, 'workshopUpgrades'>;
+  readonly raidProgress: Pick<RaidProgress, 'workshopUpgrades'> & FirstRaidProgress;
   /** A raid out in another window, whose Pokemon are not hers to heal (`SaveManager.healAtCenter`). */
   readonly raidInFlight?: RaidInFlight | null;
 };
@@ -83,8 +87,8 @@ export const PLAIN_HEAL_QUESTION = 'Shall I heal your Pokémon?';
 export const FREE_HEAL = "It's on the house!";
 
 /** How she says the clock the next raid would start on. */
-function clockAfter(pendingMs: number): string {
-  return formatRecoveryClock(raidClockAfterRecovery(RAID_DURATION_MS, pendingMs));
+function clockAfter(clockMs: number, pendingMs: number): string {
+  return formatRecoveryClock(raidClockAfterRecovery(clockMs, pendingMs));
 }
 
 /**
@@ -106,7 +110,7 @@ export function joyTurnsHurtAway(game: CounterGame, free = false, now: Date = ne
   if (ids.length === 0) {
     return false;
   }
-  const terms = recoveryTermsFor(game.raidProgress.workshopUpgrades, game.wardTreatmentsUsed, game.freeHealDay, now);
+  const terms = recoveryTermsFor(game.raidProgress.workshopUpgrades, game.wardTreatmentsUsed, game.freeHealDay, now, isOpeningRaid(game.raidProgress));
   return recoveryHeldBackIds(game.stash, game.pendingRecoveryMs, ids, terms).length === ids.length;
 }
 
@@ -127,7 +131,7 @@ export function joyRailLine(game: CounterGame, free = false, now: Date = new Dat
   if (ids.length === 0 || free) {
     return 'Joy can help.';
   }
-  const terms = recoveryTermsFor(game.raidProgress.workshopUpgrades, game.wardTreatmentsUsed, game.freeHealDay, now);
+  const terms = recoveryTermsFor(game.raidProgress.workshopUpgrades, game.wardTreatmentsUsed, game.freeHealDay, now, isOpeningRaid(game.raidProgress));
   if (freeHealApplies(game.stash, ids, terms)) {
     return "Joy's first heal today is free.";
   }
@@ -171,17 +175,17 @@ export function centerOffer(game: CounterGame, free = false, now: Date = new Dat
       lines: [
         ...(out.length === 0 ? ['Your Pokémon are all fit to raid.'] : outLine),
         ...(pending > 0 && !free
-          ? [`Your next raid runs ${clockAfter(pending)}. The healing took ${formatRecoveryClock(pending)} off it.`]
+          ? [`Your next raid runs ${clockAfter(raidClockFor(game.raidProgress), pending)}. The healing took ${formatRecoveryClock(pending)} off it.`]
           : []),
       ],
     };
   }
-  const terms = recoveryTermsFor(game.raidProgress.workshopUpgrades, game.wardTreatmentsUsed, game.freeHealDay, now);
+  const terms = recoveryTermsFor(game.raidProgress.workshopUpgrades, game.wardTreatmentsUsed, game.freeHealDay, now, isOpeningRaid(game.raidProgress));
   const ids = hurt.map((stored) => stored.id);
   // A debt already at the cap holds back whatever would cost clock
   // (`recovery.ts`): the next raid is as short as she will make it.
   const heldBack = free ? [] : recoveryHeldBackIds(game.stash, pending, ids, terms);
-  const capped = `Your next raid's already down to ${clockAfter(pending)}. I can't make it any shorter.`;
+  const capped = `Your next raid's already down to ${clockAfter(raidClockFor(game.raidProgress), pending)}. I can't make it any shorter.`;
   if (heldBack.length === hurt.length) {
     return { question: PLAIN_HEAL_QUESTION, heals: false, lines: [...outLine, capped, 'Raid first, then come and see me.'] };
   }
@@ -227,8 +231,9 @@ export function nobodyCanRaid(game: Pick<RestoredGame, 'stash'>): boolean {
 
 /** What she says with the team back on its feet. */
 export function healedLine(chargedMs: number, pendingMs: number, free = false): string {
+  // A heal is only ever charged before a full raid: the short first two are free.
   const clock =
-    chargedMs > 0 && !free ? ` Your next raid runs ${clockAfter(pendingMs)}.` : '';
+    chargedMs > 0 && !free ? ` Your next raid runs ${clockAfter(RAID_DURATION_MS, pendingMs)}.` : '';
   return `Your Pokémon are fit to raid.${clock} We hope to see you again!`;
 }
 
