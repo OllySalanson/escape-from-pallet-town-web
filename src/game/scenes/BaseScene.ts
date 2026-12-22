@@ -392,7 +392,6 @@ import { colosseumCrowdLayer, crowdShare, crowdTakesTheView, lapLine, moodAsThey
 import { RAID_ARENA_CROWD_SHEET } from '../base/raidArenaSheet';
 import { doorsBar, doorsWelcome } from '../base/arenaDoors';
 import { ArenaDoorsView } from '../base/arenaDoorsView';
-import { AtRescue, NO_RESCUE_PRESSES } from '../base/atRescue';
 import { AtTheEdge, type EdgePresses } from '../base/atTheEdge';
 import { STANDS_MS } from '../base/overTheShoulder';
 import { GATEWAY, beforeTheGate, isGateTile, onTheGate } from '../base/railGate';
@@ -558,6 +557,7 @@ import { openPlaytestBoard } from '../dev/PlaytestBoardOverlay';
 import { playtestHour, setPlaytestHour } from '../dev/playtestClock';
 import { PLAYTEST_GAMES, practiceToLoseBench, withNewDay } from '../dev/playtestKit';
 import type { ThingsSceneData } from './ThingsScene';
+import type { RescueSceneData } from './RescueScene';
 import type { TeamSceneData } from './TeamScene';
 import type { PokedexSceneData } from './PokedexScene';
 import { PanelLean } from '../ui/sidePanel';
@@ -646,8 +646,6 @@ let lastJumpedFrom: GridPosition | null = null;
 let lastLandedBy: LastLanding | null = null;
 /** What the keys do at the edge, for the controls bar (`base/atTheEdge.ts`). */
 const EDGE_HINT = '[SPACE] JUMP   [P] TEAM   [B] BAG   [ESC] BACK';
-/** And at RESCUE (`base/atRescue.ts`). */
-const RESCUE_HINT = '[SPACE] KEEP SAFE   [P] TEAM   [B] BAG   [ESC] BACK';
 const NO_EDGE_PRESSES: EdgePresses = { left: false, right: false, up: false, down: false, jump: false, back: false, team: false, things: false };
 /**
  * The room whose keeper has a favour to say as the player comes back into it
@@ -1207,8 +1205,6 @@ export class BaseScene extends Phaser.Scene {
   private portal: ArenaPortalView | null = null;
   /** The view over the player's shoulder, while they stand at the edge about to jump (`base/atTheEdge.ts`). */
   private edge: AtTheEdge | null = null;
-  /** The view from in front of the player, while they choose at RESCUE who comes home whatever happens (`base/atRescue.ts`). */
-  private rescue: AtRescue | null = null;
   /** They have walked into the gate, and how long they have stood in it: a moment, and the edge is what they are looking at. */
   private inTheGateMs: number | null = null;
   /** What the player is getting ready with in THE RAID ARENA's hall (`base/arenaKit.ts`). */
@@ -1678,9 +1674,8 @@ export class BaseScene extends Phaser.Scene {
     if (this.telescope) {
       return asExtra(shortcutsInHint(this.telescope.padKeys()));
     }
-    // At the edge the pad's own OK jumps and its arrows choose, and at RESCUE it
-    // is OK that puts a friend up; these are the rest of either.
-    if (this.closeUp) {
+    // At the edge the pad's own OK jumps and its arrows choose; these are the rest of it.
+    if (this.edge) {
       return asExtra([letterShortcut('P', 'TEAM'), letterShortcut('B', 'BAG'), { code: 'Escape', label: 'BACK' }]);
     }
     if (this.seaGlass) {
@@ -1782,8 +1777,6 @@ export class BaseScene extends Phaser.Scene {
       edge: this.edge?.describeForTest() ?? null,
       // TEAM PLANET's posters of the player, once they are on the walls.
       posters: this.posters !== null,
-      // RESCUE from in front of them, while they choose who comes home whatever happens.
-      rescue: this.rescue?.describeForTest() ?? null,
       // The yard's fireworks for every gym beaten, while they are up.
       cheer: this.cheer?.describeForTest() ?? null,
       // THE BOLTHOLE while it is being decorated: what is in hand, and why it will not go down.
@@ -2081,7 +2074,6 @@ export class BaseScene extends Phaser.Scene {
     this.aimed = null;
     this.portal = null;
     this.edge = null;
-    this.rescue = null;
     this.inTheGateMs = null;
     this.railTileRead = null;
     this.jump = null;
@@ -2450,8 +2442,6 @@ export class BaseScene extends Phaser.Scene {
       this.jump?.dive?.destroy();
       this.edge?.destroy();
       this.edge = null;
-      this.rescue?.destroy();
-      this.rescue = null;
       this.fogLift?.sign.destroy();
       this.fogLift = null;
       this.replay = null;
@@ -2889,14 +2879,6 @@ export class BaseScene extends Phaser.Scene {
       this.closePhrases();
       this.advanceEdge(this.edge, deltaMs);
       if (this.edge && !this.edge.leaving) {
-        return;
-      }
-    }
-
-    if (this.rescue) {
-      this.closePhrases();
-      this.advanceRescue(this.rescue, deltaMs);
-      if (this.rescue && !this.rescue.leaving) {
         return;
       }
     }
@@ -3363,8 +3345,6 @@ export class BaseScene extends Phaser.Scene {
         this.telescope.pointerDown(pointer.x, pointer.y);
       } else if (this.edge && !this.jump) {
         this.pointAtTheEdge(pointer);
-      } else if (this.rescue) {
-        this.rescue.press(pointer.x, pointer.y);
       } else {
         this.pointAtHall(pointer, pointer.wasTouch === true || touchPlay());
       }
@@ -3372,8 +3352,8 @@ export class BaseScene extends Phaser.Scene {
     const moved = (pointer: Phaser.Input.Pointer): void => {
       if (this.telescope) {
         this.telescope.pointerMove(pointer.x, pointer.y, pointer.isDown);
-      } else if (this.closeUp) {
-        this.game.canvas.style.cursor = !this.arenaPanel && !this.jump && this.closeUp.at(pointer.x, pointer.y) ? 'pointer' : '';
+      } else if (this.edge) {
+        this.game.canvas.style.cursor = !this.arenaPanel && !this.jump && this.edge.at(pointer.x, pointer.y) ? 'pointer' : '';
       } else {
         this.hoverOverHall(pointer);
       }
@@ -3544,8 +3524,8 @@ export class BaseScene extends Phaser.Scene {
     arena.marksElsewhere(portal.showing);
     // Stood on the portal's edge, they are not also stood faintly at the rail under it,
     // and nor is anything the pit marks, which the portal marks itself. So it is
-    // over their shoulder too, and at RESCUE.
-    const away = portal.covers || this.closeUp?.covers === true;
+    // over their shoulder too.
+    const away = portal.covers || this.edge?.covers === true;
     arena.coveredByThePortal(away);
     this.player.setAlpha(away ? 0 : 1);
     this.partner?.setOutOfSight(away);
@@ -3969,7 +3949,9 @@ export class BaseScene extends Phaser.Scene {
     // Who comes home whatever happens is chosen on the player themselves: the
     // friend put up on their cap (Olly, 22 Dec 2026, "do it on the cap").
     if (view === 'locker') {
-      this.rescue ??= this.standAtRescue(kit);
+      this.walkPlan = null;
+      this.standStill();
+      this.openRescue(kit);
       return;
     }
     this.walkPlan = null;
@@ -7756,7 +7738,7 @@ export class BaseScene extends Phaser.Scene {
       // A tap on a new game's first look only brings it to the rail.
       !this.opening &&
       !this.telescope &&
-      !this.closeUp &&
+      !this.edge &&
       !this.arenaPanel &&
       !this.jump &&
       !this.homecomingHeld &&
@@ -8399,38 +8381,6 @@ export class BaseScene extends Phaser.Scene {
     return { texture, headTop: CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(texture) };
   }
 
-  /** The hall seen from close to, whichever way: over the player's shoulder, or from in front of them. */
-  private get closeUp(): AtTheEdge | AtRescue | null {
-    return this.edge ?? this.rescue;
-  }
-
-  /** RESCUE, from where they stand at it. */
-  private standAtRescue(kit: ArenaKit): AtRescue {
-    this.walkPlan = null;
-    this.standStill();
-    audioManager.play('menuOpen');
-    this.directionKeys().forEach((key) => this.keyPresses.justPressed(key));
-    kit.game = this.savedGame;
-    const { flow } = kit;
-    return new AtRescue({
-      scene: this,
-      flow,
-      // The pack is off their back and stood in front of them.
-      you: () => this.howTheyLook(lookTexture(this, readLook(this.savedGame.raidProgress.look), null, this.wornHonours())),
-      get touch() {
-        return touchPlay();
-      },
-      still: this.still,
-      raids: raidsDeployed(this.savedGame.raidProgress),
-      sky: new RaidOutlook(kit.game, kit.picks).light,
-      floorPicture: () => this.arena?.floorPicture() ?? null,
-      keeps: () => this.keepTheRescue(flow),
-      stepsAway: () => this.spentPresses.spendHeld(this.directionKeys()),
-      team: () => this.openTeam(),
-      things: () => this.openThings(),
-    });
-  }
-
   /** Who comes home whatever happens, written down as BAG writes it. */
   private keepTheRescue(flow: DeploymentFlow): void {
     this.saveManager.recordContainerArrangements(flow.bagArrangement, flow.secureArrangement);
@@ -8438,30 +8388,6 @@ export class BaseScene extends Phaser.Scene {
     this.savedGame = this.saveManager.load() ?? this.savedGame;
     this.furniture?.show(flow, partnerOf(this.savedGame.stash)?.id ?? null);
     this.sayStationNotes();
-  }
-
-  private advanceRescue(rescue: AtRescue, deltaMs: number): void {
-    const { controls } = this;
-    const pressed = (...keys: readonly Phaser.Input.Keyboard.Key[]): boolean => keys.some((key) => this.keyPresses.justPressed(key));
-    if (rescue.leaving) {
-      rescue.update(deltaMs, NO_RESCUE_PRESSES);
-    } else {
-      this.showHint(RESCUE_HINT, false);
-      rescue.update(deltaMs, {
-        left: pressed(controls.left, controls.a),
-        right: pressed(controls.right, controls.d),
-        up: pressed(controls.up, controls.w),
-        down: pressed(controls.down, controls.s),
-        press: this.isInteractionPressed(),
-        back: pressed(controls.back),
-        team: pressed(controls.team),
-        things: pressed(controls.things),
-      });
-    }
-    if (rescue.left) {
-      rescue.destroy();
-      this.rescue = null;
-    }
   }
 
   private pointAtTheEdge(pointer: Phaser.Input.Pointer): void {
@@ -8519,14 +8445,14 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The hall's view goes in behind them on the way to being over their shoulder,
-   * or in front of them at RESCUE: closer, and square on to them.
+   * The hall's view goes in behind them on the way to being over their shoulder:
+   * closer, and square on to them.
    */
   private goInBehindThem(): void {
     const camera = this.cameras.main;
-    const going = this.closeUp?.goingIn ?? null;
+    const going = this.edge?.goingIn ?? null;
     if (!going) {
-      if (camera.zoom !== 1 && (!this.closeUp || this.closeUp.covers)) {
+      if (camera.zoom !== 1 && (!this.edge || this.edge.covers)) {
         camera.setZoom(1);
       }
       return;
@@ -12361,13 +12287,13 @@ export class BaseScene extends Phaser.Scene {
         this.furniture?.show(this.kit.flow, partnerOf(this.savedGame.stash)?.id ?? null);
         this.sayStationNotes();
       }
-      this.closeUp?.refresh();
+      this.edge?.refresh();
       this.showMoment();
       // P on the bag, or its TEAM board, goes on to TEAM; its other board to
-      // RESCUE, which is still there under it when it was opened from there.
+      // RESCUE.
       if (thenTeam) {
         this.time.delayedCall(0, () => this.openTeam({ chest, give: giveOnTeam }));
-      } else if (thenRescue && !this.rescue) {
+      } else if (thenRescue) {
         this.time.delayedCall(0, () => this.openHallPanel('locker'));
       }
     });
@@ -12427,7 +12353,7 @@ export class BaseScene extends Phaser.Scene {
         // named the old team after TEAM closed (the harbour critic tour).
         this.sayStationNotes();
       }
-      this.closeUp?.refresh();
+      this.edge?.refresh();
       // Opened in the yard, the garden beside the house is who was left out there.
       if (this.garden) {
         this.plantGarden();
@@ -12452,7 +12378,7 @@ export class BaseScene extends Phaser.Scene {
       ...(this.kit && !this.edge && !chest
         ? {
             openRescue: () => {
-              next = this.rescue ? undefined : () => this.openHallPanel('locker');
+              next = () => this.openHallPanel('locker');
             },
           }
         : {}),
@@ -12460,6 +12386,45 @@ export class BaseScene extends Phaser.Scene {
       ...(chest ? { chest } : {}),
       ...(give ? { give } : {}),
     } satisfies TeamSceneData);
+  }
+
+  /**
+   * RESCUE (`scenes/RescueScene.ts`): who comes home whatever happens, on the
+   * player's own cap, at the looking glass in the hall and off BAG's and TEAM's
+   * boards. The glass shows them as they were stood on the way back.
+   */
+  private openRescue(kit: ArenaKit): void {
+    if (this.leaving || this.choosing) {
+      return;
+    }
+    this.showHint('');
+    audioManager.play('menuOpen');
+    kit.game = this.savedGame;
+    const { flow } = kit;
+    let next: (() => void) | undefined;
+    this.events.once(Phaser.Scenes.Events.RESUME, () => {
+      this.input.keyboard?.resetKeys();
+      this.spentPresses.spendHeld(this.directionKeys());
+      if (next) {
+        this.time.delayedCall(0, next);
+      }
+    });
+    this.scene.pause();
+    this.scene.launch('rescue', {
+      pausedBase: true,
+      flow,
+      // The pack is off their back and stood in front of them.
+      you: this.howTheyLook(lookTexture(this, readLook(this.savedGame.raidProgress.look), null, this.wornHonours())),
+      floor: () => this.arena?.floorPicture() ?? null,
+      sky: new RaidOutlook(kit.game, kit.picks).light,
+      keeps: () => this.keepTheRescue(flow),
+      openTeam: () => {
+        next = () => this.openTeam();
+      },
+      openBag: () => {
+        next = () => this.openThings();
+      },
+    } satisfies RescueSceneData);
   }
 
   /**
@@ -12792,7 +12757,7 @@ export class BaseScene extends Phaser.Scene {
     this.runnerWayMarks?.frame(
       this.wayMarkMs,
       { x: this.player.x + TILE_SIZE / 2, y: this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2 },
-      reading || this.arenaPanel !== null || this.telescope !== null || this.closeUp !== null || !this.runnerShowsTheWay(),
+      reading || this.arenaPanel !== null || this.telescope !== null || this.edge !== null || !this.runnerShowsTheWay(),
     );
   }
 
