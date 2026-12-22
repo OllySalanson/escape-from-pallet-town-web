@@ -1,8 +1,8 @@
-// The veteran's payday, and three small things of theirs (22 Dec 2026), each in
+// The veteran's payday, and four small things of theirs (22 Dec 2026), each in
 // the real game and stepped:
 //
 //   node tools/playtest/payday.mjs <url of a test-mode build> <out dir>
-//        [--part=payday|pile|meowth|title]  (all of them without it)
+//        [--part=payday|pile|meowth|name|title]  (all of them without it)
 //        [--phone=portrait|small | --window=WxH] [--seed=7]
 //
 // payday  mission 12, the pack too full for the prize: SORE LOSER RUFUS is
@@ -11,6 +11,7 @@
 // pile    two things put down out of the pack do not open as ON THE GROUND on
 //         their own; SPACE still opens them.
 // meowth  mission 2's MEOWTH opens its fight as TEAM PLANET's.
+// name    five seconds over a nickname cost the raid's clock nothing.
 // title   JOY's bag home and not yet given back: the title says MISSION 1.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,12 +23,12 @@ const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const [url, out] = args.filter((arg) => !arg.startsWith('--'));
 if (!url || !out) {
-  console.error('usage: payday.mjs <test-mode build url> <out dir> [--part=payday|pile|meowth|title] [--phone=portrait|small | --window=WxH] [--seed=7]');
+  console.error('usage: payday.mjs <test-mode build url> <out dir> [--part=payday|pile|meowth|name|title] [--phone=portrait|small | --window=WxH] [--seed=7]');
   process.exit(2);
 }
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? '1280x720').split('x').map(Number);
-const parts = option('part') ? [option('part')] : ['title', 'pile', 'payday', 'meowth'];
+const parts = option('part') ? [option('part')] : ['title', 'pile', 'name', 'payday', 'meowth'];
 mkdirSync(out, { recursive: true });
 
 let failed = false;
@@ -191,6 +192,23 @@ try {
     promise(ground.length === 1 && ground[0] === `₽${won.ground} is on the ground. No room!`, `one line for what is on the ground (${JSON.stringify(ground)})`);
     promise(won.belt === 1 && !after.some((line) => /put down/i.test(line)), 'the belt goes in, and nothing more is put down for it');
     await shoot('payday-4-over');
+  }
+
+  if (parts.includes('name')) {
+    await raid(3, 12);
+    // A Pokemon given on a raid is asked about like this (`WorldScene.askGiftNickname`).
+    await world('(() => { b.pendingGiftNickname = b.party.pokemon[0]; return true; })()');
+    await until(`Boolean(${GAME}.scene.getScene('world').trainerPrompt)`, 'the question');
+    const clock = () => world('b.runSession.manager.snapshot().elapsedMs');
+    const asked = await clock();
+    await wait(5_000);
+    const waited = (await clock()) - asked;
+    await shoot('name-asked');
+    promise(waited === 0, `five seconds over the question cost the raid nothing (${waited}ms)`);
+    await press('ArrowDown');
+    await press('Space');
+    await wait(1_000);
+    promise((await clock()) > asked, 'and the clock runs on once it is answered');
   }
 
   if (parts.includes('meowth')) {
