@@ -103,12 +103,31 @@ describe('the sound-effect vocabulary', () => {
     // Filtered noise carries about a third of the level a tone of the same gain
     // does (measured: the rustle peaks near 0.015 against the cursor's 0.030),
     // so being under every other world effect on paper is comfortably under on air.
+    // A held note is as loud all through as a struck one is for an instant, so
+    // it is written about a third as high to be heard as loudly: it is judged by
+    // what it carries over its whole length, as a struck one that long would.
     const loudest = (effect: ToneEffect) => Math.max(...effect.tones.map((tone) => tone.volume));
+    const carried = (effect: ToneEffect) => effect.tones.reduce((sum, tone) => (
+      sum + tone.volume ** 2 * tone.duration * (tone.holds ? 0.7 : 1 / (2 * Math.log(tone.volume / 0.0001)))
+    ), 0);
     const rustle: ToneEffect = SOUND_EFFECTS.grassRustle;
     expect(rustle.tones.every((tone) => tone.wave === 'noise')).toBe(true);
     for (const [name, effect] of effects) {
       if (name !== 'grassRustle' && effect.channel === 'world') {
-        expect(loudest(effect), name).toBeGreaterThan(loudest(rustle));
+        const measure = effect.tones.some((tone) => tone.holds) ? carried : loudest;
+        expect(measure(effect), name).toBeGreaterThan(measure(rustle));
+      }
+    }
+  });
+
+  it('holds a noise that slides, or cuts it short, so the slide is heard', () => {
+    // A struck note is a tenth of itself after a third of its length, so a
+    // slide written over half a second was over before it had moved.
+    for (const [name, effect] of effects) {
+      for (const tone of effect.tones) {
+        if (tone.wave === 'noise' && tone.slideTo !== undefined && !tone.holds) {
+          expect(tone.duration, name).toBeLessThanOrEqual(0.3);
+        }
       }
     }
   });
