@@ -92,6 +92,7 @@ import {
   type Errand,
   type ErrandReward,
   type ErrandRecord,
+  type GiftUntold,
 } from '../hub/errands';
 import {
   contractUnlockedInsertionIds,
@@ -406,6 +407,20 @@ export interface RaidProgress {
    * that has never jumped.
    */
   readonly rivalWentIn?: boolean;
+  /**
+   * What a keeper gave for the thing last brought to them, until the box that
+   * says so is read (`GiftUntold`): it is in the vault from the moment the
+   * thing is handed over, so a tab closed on that box had presents arrive
+   * without a word (the veteran of 22 Dec 2026, finding 3). Said once on the
+   * way back in. Absent is nothing to say.
+   */
+  readonly giftUntold?: GiftUntold;
+  /**
+   * Whether BROCK has shown them his workshop, in through his door after his
+   * crate came home (`BaseScene.brockShows`): until he has, he is there to do
+   * it when a closed tab is come back to (`base/comingBack.ts`). Absent is not yet.
+   */
+  readonly workshopShown?: boolean;
   /** Coins over the rail and what has been picked up for them (`base/pitCoins.ts`). Absent on a save that has tossed none. */
   readonly pit?: PitRecord;
   /** What the pit remembers of the raids that went down into it (`world/raidMemory.ts`). */
@@ -1879,6 +1894,26 @@ export class SaveManager {
     return this.save({ ...game, raidProgress: { ...game.raidProgress, rivalWentIn: true } });
   }
 
+  /** What came back for the last thing handed over has been said and read (`RaidProgress.giftUntold`). */
+  public giftHasBeenTold(): boolean {
+    const game = this.load();
+    if (!game || game.raidProgress.giftUntold === undefined) {
+      return false;
+    }
+    const raidProgress = { ...game.raidProgress };
+    delete (raidProgress as { giftUntold?: GiftUntold }).giftUntold;
+    return this.save({ ...game, raidProgress });
+  }
+
+  /** BROCK's workshop has been shown, or looked into without him (`RaidProgress.workshopShown`). */
+  public workshopHasBeenShown(): boolean {
+    const game = this.load();
+    if (!game || game.raidProgress.workshopShown === true) {
+      return false;
+    }
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, workshopShown: true } });
+  }
+
   public watchArenaIntro(): boolean {
     const game = this.load();
     if (!game) {
@@ -2804,14 +2839,16 @@ export class SaveManager {
     for (const pokemon of rewardPokemon({ summary: reward.summary, items: [], pokemon: reward.pokemon })) {
       game.stash.addPokemon(pokemon);
     }
+    const heldBy = partner && putOn !== undefined && partner.heldItemId === putOn ? partner.name.toUpperCase() : undefined;
     const raidProgress: RaidProgress = {
       ...game.raidProgress,
       errands: withErrandCompleted(game.raidProgress.errands, id),
+      giftUntold: { errand: id, ...(heldBy !== undefined ? { as: 'held' } : reward !== errand.reward ? { as: 'swapped' } : {}) },
     };
     if (!this.save({ ...game, raidProgress })) {
       return undefined;
     }
-    return partner && putOn !== undefined && partner.heldItemId === putOn ? { errand, reward, heldBy: partner.name.toUpperCase() } : { errand, reward };
+    return heldBy !== undefined ? { errand, reward, heldBy } : { errand, reward };
   }
 
   /** The first contract's banking path, named for the one raid that uses it. */
@@ -3996,6 +4033,8 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(value.battleLessonGiven === true ? { battleLessonGiven: true } : {}),
     ...(value.arenaIntroSeen === true ? { arenaIntroSeen: true } : {}),
     ...(value.rivalWentIn === true ? { rivalWentIn: true } : {}),
+    ...(readGiftUntold(value.giftUntold) ?? {}),
+    ...(value.workshopShown === true ? { workshopShown: true } : {}),
     ...(Array.isArray(value.filmsSeen) ? { filmsSeen: uniqueStrings(value.filmsSeen) } : {}),
     ...(readLandings(value.landings) ?? {}),
     ...(readMomentsSeen(value.momentsSeen) ?? {}),
@@ -4131,6 +4170,17 @@ function readRaces(value: unknown): { readonly races: Readonly<Record<string, Ra
     };
   }
   return Object.keys(races).length > 0 ? { races } : null;
+}
+
+function readGiftUntold(value: unknown): { readonly giftUntold: GiftUntold } | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+  const { errand, as } = value as Record<string, unknown>;
+  if (typeof errand !== 'string' || getErrand(errand) === undefined) {
+    return null;
+  }
+  return { giftUntold: { errand, ...(as === 'held' || as === 'swapped' ? { as } : {}) } };
 }
 
 function readMomentsSeen(value: unknown): { readonly momentsSeen: MomentsSeen } | null {

@@ -72,7 +72,9 @@ import {
   errandLines,
   rewardLines,
   errandRecord,
+  errandSpeakerName,
   errandToSay,
+  giftUntoldLines,
   harbourGiver,
   oakRemindsOf,
   saidWhereItIs,
@@ -2485,6 +2487,7 @@ export class BaseScene extends Phaser.Scene {
     // Back from a keeper's screen, they turn to you with their favour, after
     // whatever the screen handed back to say (`oweFavour`).
     const turnsToYou = this.favourOwedIn(room);
+    const gift = data.continued === true && !this.visit && !abandoned && !boutAbandoned ? this.giftToTell() : [];
     if (this.choosing) {
       // Once the first look has come down to the rail, if there is one.
       if (!this.opening) {
@@ -2502,6 +2505,17 @@ export class BaseScene extends Phaser.Scene {
       this.say(abandonedRaidLines(abandoned), []);
     } else if (boutAbandoned) {
       this.say([ABANDONED_BOUT_LINE], []);
+    } else if (gift.length > 0) {
+      // Closed on the box that said what came back for a thing: said now, and then the way on.
+      this.tellTheGift(gift, () => {
+        if (room) {
+          return;
+        }
+        if (!isPlaytestRun() && harbourAwakeDue(this.savedGame.raidProgress)) {
+          this.beginHarbourAwake();
+        }
+        this.walkOnInTheYard(data);
+      });
     } else if (data.dojoBout && dojoRun) {
       // What she owes comes after the bout's word: at once, or as her counter
       // closes again if the run carries on to its next bout.
@@ -2577,7 +2591,9 @@ export class BaseScene extends Phaser.Scene {
       // and the house's for its key handed to the POLICEMAN (`base/oakEscort.ts`):
       // with Oak, out of the hall, he walks them to the keeper now, and back in
       // the yard any other way, Oak is waiting there with them.
-      this.walkOnInTheYard(data);
+      if (gift.length === 0) {
+        this.walkOnInTheYard(data);
+      }
       // Out of Joy's or Brock's door with the thing handed over: Oak waited there, and walks them on.
       const oakWaits = oakWaitsOutside;
       oakWaitsOutside = null;
@@ -4860,15 +4876,17 @@ export class BaseScene extends Phaser.Scene {
       spot: null,
       arrive: () => undefined,
       mission,
-      joy: null,
+      joy: owes === 'workshop' ? this.brockComesForThem(at) : null,
     };
     const walkOn = (): void => {
-      if (owes === 'joys-counter') {
+      if (escort.joy) {
+        this.keeperLeadsYouIn(escort, BROCK_HOME, brockComeAndSee());
+      } else if (owes === 'joys-counter') {
         this.oakWalksYouInWithHerBag(escort, oak);
       } else if (owes === 'joys-door') {
         // Joy first, and then wherever his walk had still to go: he waits outside for them.
         const onTo = whereHeGoesOnTo(this.savedGame.raidProgress);
-        if (!this.oakWalksOnToJoysDoor(escort, oak, onTo === 'house' || onTo === 'next-keeper')) {
+        if (!this.oakWalksOnToJoysDoor(escort, oak, onTo === 'house' || onTo === 'workshop' || onTo === 'next-keeper')) {
           this.escort = null;
           this.oakGoesHome(oak);
         }
@@ -4888,6 +4906,51 @@ export class BaseScene extends Phaser.Scene {
     escort.pause = { leftMs: this.still ? 0 : ESCORT_SET_OFF_MS, then: walkOn };
     this.escort = escort;
     this.turnToOak(escort, oak);
+  }
+
+  /**
+   * BROCK, for a player who closed the tab between his crate coming home and
+   * his workshop being shown them: beside them with Oak, to lead them in as he
+   * was about to (`keeperLeadsYouIn`). Null with nowhere for him to stand, and
+   * Oak walks them on.
+   */
+  private brockComesForThem(oak: GridPosition): ScriptedWalker | null {
+    const at = this.besideThePlayer(true, [oak]);
+    if (!at) {
+      return null;
+    }
+    const brock = ScriptedWalker.standing(this, 'brock', at, facingToward(at, this.currentTile), ESCORT_STEP_MS);
+    this.walkers.push(brock);
+    return brock;
+  }
+
+  /** What came back for the last thing handed over, if the tab closed before it was said (`RaidProgress.giftUntold`). */
+  private giftToTell(): readonly string[] {
+    const { raidProgress, stash } = this.savedGame;
+    return raidProgress.giftUntold ? giftUntoldLines(raidProgress.giftUntold, stash.partner()?.pokemon.name, saidBy) : [];
+  }
+
+  private tellTheGift(lines: readonly string[], then: () => void): void {
+    this.say(
+      lines,
+      [],
+      () => {
+        this.giftTold();
+        then();
+      },
+      (index) => {
+        if (index === 0) {
+          audioManager.play('itemObtained');
+        }
+      },
+    );
+  }
+
+  /** The gift's last box is read: a tab closed from here on has nothing left to say about it. */
+  private giftTold(): void {
+    if (this.saveManager.giftHasBeenTold()) {
+      this.savedGame = this.saveManager.load() ?? this.savedGame;
+    }
   }
 
   /** On a game come back to, the player looks at Oak where he stands to say his line (`Escort.meets`). */
@@ -5507,8 +5570,7 @@ export class BaseScene extends Phaser.Scene {
         // BOLTHOLE KEY! The house is yours now." came next in nobody's voice
         // (the first-missions hunt, 6 Dec 2026).
         const { errand } = escort.mission;
-        const name = errand.speaker === OAK_DESIGN ? 'OAK' : (errand.called ?? errand.name).toUpperCase();
-        this.sayFavour(beat, [at], () => this.keeperWakesThePlace(escort), () => undefined, (line) => saidBy(name, line));
+        this.sayFavour(beat, [at], () => this.keeperWakesThePlace(escort), () => undefined, (line) => saidBy(errandSpeakerName(errand), line));
       } else {
         this.keeperWakesThePlace(escort);
       }
@@ -5729,10 +5791,15 @@ export class BaseScene extends Phaser.Scene {
     const oak = ScriptedWalker.standing(this, OAK_DESIGN, at, facingToward(at, this.currentTile), ESCORT_STEP_MS);
     this.walkers.push(oak);
     this.standStill();
-    const escort: Escort = { phase: 'farewell', pause: null, oak, spot: null, arrive: () => undefined, mission, joy: null };
+    const onTo = whereHeGoesOnTo(this.savedGame.raidProgress);
+    // Out of JOY's with BROCK's workshop still to be shown: he is there too. Out of his own, it has been.
+    const brock = onTo === 'workshop' && door !== BROCK_HOME ? this.brockComesForThem(at) : null;
+    const escort: Escort = { phase: 'farewell', pause: null, oak, spot: null, arrive: () => undefined, mission, joy: brock };
     const house = BANK_MISSIONS.find((each) => each.bank === 'bolthole');
     const walkOn = (): void => {
-      if (house && whereHeGoesOnTo(this.savedGame.raidProgress) === 'house') {
+      if (brock) {
+        this.keeperLeadsYouIn(escort, BROCK_HOME, brockComeAndSee());
+      } else if (house && onTo === 'house') {
         this.oakToTheDoor({ ...escort, mission: house }, oak);
       } else {
         this.oakWalksYouOn(escort, oak);
@@ -5971,6 +6038,7 @@ export class BaseScene extends Phaser.Scene {
         lines,
         [joy],
         () => {
+          this.giftTold();
           this.atJoysCounter = false;
           this.showMoment();
           this.showTheWayOutToOak();
@@ -6794,12 +6862,12 @@ export class BaseScene extends Phaser.Scene {
    * at their side - or at their side first, out of the way they are going,
    * when they are to go first (`walkToJoy`).
    */
-  private besideThePlayer(aside = false): GridPosition | undefined {
+  private besideThePlayer(aside = false, taken: readonly GridPosition[] = []): GridPosition | undefined {
     const blocked = this.escortBlocks();
     const across: readonly Direction[] = this.facing === 'up' || this.facing === 'down' ? ['left', 'right'] : ['up', 'down'];
     return (aside ? [...across, this.facing] : [this.facing, 'left', 'right'])
       .map((direction) => nextTileFromDirection(this.currentTile, direction as Direction))
-      .find((tile) => !blocked(tile) && !(this.partner?.standsOn(tile) ?? false));
+      .find((tile) => !blocked(tile) && !(this.partner?.standsOn(tile) ?? false) && !taken.some((each) => sameTile(each, tile)));
   }
 
   /**
@@ -13749,6 +13817,9 @@ export class BaseScene extends Phaser.Scene {
 
   /** BROCK'S WORKSHOP, with the cursor on one build, from where the player stands in his room. */
   private openWorkshop(upgradeId?: string): void {
+    if (this.saveManager.workshopHasBeenShown()) {
+      this.savedGame = this.saveManager.load() ?? this.savedGame;
+    }
     this.openHub({
       savedGame: this.savedGame,
       view: 'workshop',
@@ -14173,7 +14244,14 @@ export class BaseScene extends Phaser.Scene {
           }
         : then;
       // Walked home by Oak, it waits for his lab to wake (`joyWokeTheSquare`).
-      const after = this.escort ? goOn : (): void => this.showTheBoss(errand.id, goOn);
+      const after = (): void => {
+        this.giftTold();
+        if (this.escort) {
+          goOn();
+        } else {
+          this.showTheBoss(errand.id, goOn);
+        }
+      };
       this.say(lines, about, after, (index) => {
         if (index === lines.length - 1) {
           audioManager.play('itemObtained');
