@@ -17,6 +17,7 @@ vi.mock('../audio/AudioManager', () => ({
   ),
 }));
 
+import { COMES_IN_MS, LEAPS_AFTER_MS } from '../feel/theCast';
 import { Bag } from '../items';
 import type { GridPosition } from '../movement/gridMovement';
 import { Pokemon, PokemonParty } from '../pokemon';
@@ -275,5 +276,62 @@ describe('fishing in a raid', () => {
     expect(world.scene.fishing).toBeUndefined();
     expect(world.said).toEqual(['FOUND YOU.']);
     expect(world.scene.pendingWildBattle).toBeUndefined();
+  });
+
+  describe('with the rod and the line drawn', () => {
+    /** The same bank with a picture to draw on, and everything the cast has put on it. */
+    function drawnAtTheWater(draws: readonly number[]) {
+      const world = standingAtTheWater({ pack: ['good-rod'], draws });
+      const drawn: { gone: boolean }[] = [];
+      const thing = (): object => {
+        const each = { x: 0, y: 0, gone: false, destroy: () => { each.gone = true; } };
+        const answers: object = new Proxy(each, { get: (target, key) => (key in target ? (Reflect.get(target, key) as unknown) : () => answers) });
+        drawn.push(each);
+        return answers;
+      };
+      const player = { setFrame: vi.fn() };
+      Object.assign(world.scene as object, { textures: { exists: () => true }, add: { graphics: thing, image: thing }, player, reducedMotion: false });
+      const scene = world.scene as Driven & { theCast: { update(deltaMs: number): boolean } | undefined };
+      const answered = (): void => {
+        while (scene.fishing) {
+          scene.theCast!.update(50);
+          scene.advanceFishing(50);
+        }
+      };
+      return { ...world, scene, drawn, player, answered };
+    }
+
+    it('casts it, lands it, and has what took it leap before the fight', () => {
+      const { scene, water, drawn, player, answered, said } = drawnAtTheWater([0, 0.1, 0, 0, 0.99]);
+      scene.tryFishAt(water);
+      expect(played, 'nothing is heard until the line goes out').toEqual([]);
+      answered();
+      expect(played).toEqual(['castOut', 'floatLands', 'fishBite']);
+      expect(scene.pendingWildBattle).toEqual({ speciesId: 'poliwag', level: 15 });
+      expect(said).toEqual([ON_THE_HOOK]);
+      expect(player.setFrame, 'they brace').toHaveBeenCalledTimes(1);
+      scene.theCast!.update(LEAPS_AFTER_MS);
+      expect(played.at(-1)).toBe('fishLeaps');
+      expect(drawn.some(({ gone }) => gone)).toBe(false);
+    });
+
+    it('winds it in behind "Not even a nibble...", and leaves nothing on the water', () => {
+      const { scene, water, drawn, answered, said } = drawnAtTheWater([0, 0.9]);
+      scene.tryFishAt(water);
+      answered();
+      expect(said).toEqual([NOT_EVEN_A_NIBBLE]);
+      expect(scene.theCast!.update(COMES_IN_MS - 1)).toBe(true);
+      expect(scene.theCast!.update(1)).toBe(false);
+      expect(drawn.every(({ gone }) => gone)).toBe(true);
+    });
+
+    it('is gone at once when something else has the screen', () => {
+      const { scene, water, drawn } = drawnAtTheWater([0.99, 0.1]);
+      scene.tryFishAt(water);
+      scene.advanceFishing(1500);
+      scene.interrupt(['FOUND YOU.']);
+      expect(scene.theCast).toBeUndefined();
+      expect(drawn.every(({ gone }) => gone)).toBe(true);
+    });
   });
 });

@@ -3,7 +3,7 @@ import { getSpeciesById } from '../pokemon/species';
 import type { RaidInFlight } from '../run/raidInFlight';
 import type { RaidProgress } from '../save/SaveManager';
 import { raidsCompleted } from './dayCare';
-import { errandRecord, errandsInHand } from './errands';
+import { ERRANDS, errandRecord } from './errands';
 
 /**
  * Professor Oak's fossil machine: FireRed's Cinnabar Lab, in his own lab.
@@ -72,7 +72,7 @@ export function fossilsForTheMachine(
   count: (itemId: FossilItemId) => number,
   progress: Pick<RaidProgress, 'errands'>,
 ): readonly FossilItemId[] {
-  const owed = new Set<string>(errandsInHand(progress).map((errand) => errand.itemId));
+  const owed = new Set<string>(ERRANDS.filter((errand) => errandRecord(progress.errands, errand.id)?.status === 'started').map((errand) => errand.itemId));
   return FOSSIL_ITEM_IDS.filter((itemId) => count(itemId) > 0 && !owed.has(itemId));
 }
 
