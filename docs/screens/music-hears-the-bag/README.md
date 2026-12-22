@@ -26,4 +26,4 @@ It asks the raid what is so and never what was said, so it holds for every missi
     node tools/playtest/firstRaid.mjs "<test-mode build>?films" <dir> --window=1280x720 --catch --film --seed=7
     node tools/music/soundtrack.mjs <dir>/soundtrack.json <out> --styles=B,off --gain=7
 
-The tune on its own is the one less the other. It has been measured and not judged: whether it is right is for an ear.
+The tune on its own is the one less the other. "Before" is played by the tune as it was, from a checkout of that day. It has been measured and not judged: whether it is right is for an ear.
