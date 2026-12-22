@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { helpLineKeys, touchWording } from '../input/touchWords';
-import { Pokemon, getSpeciesById } from '../pokemon';
-import { Stash } from '../stash';
-import { pickerEntries } from './boxPicker';
 import { pixelScreen } from './pixelUi';
-import { KEYCAPS, namingTrayKeys, screenKeyLines, sentenceTrayKeys } from './menuWords';
-import { teamRowHelp } from './teamView';
-import { chestTabs } from './chestPokemonView';
+import { namingTrayKeys, screenKeyLines, sentenceTrayKeys } from './menuWords';
 
 /** A stand-in for the menu layer: the elements each selector would find, with their `data-` attributes. */
 function layer(found: Record<string, readonly Record<string, string>[]>): ParentNode {
@@ -30,7 +25,7 @@ describe('the keys a screen names, for the touch pad', () => {
     expect(helpLineKeys(lines.join(' · '))).toEqual([{ code: 'KeyX', label: 'DROP' }]);
   });
 
-  it('still reads a help line that carries the keys itself, as YOUR TEAM\'s LEAD does', () => {
+  it('still reads a help line that carries the keys itself, as TEAM\'s LEAD does', () => {
     const lines = screenKeyLines(
       layer({
         '[data-keys]': [{ keys: 'ARROWS move · ESC back' }],
@@ -49,7 +44,7 @@ describe('the keys a screen names, for the touch pad', () => {
 /**
  * A line of text in a menu, as `sentenceTrayKeys` asks it: whether it is one
  * of `selectors`, and the screen's help it stands in, whose keys lines are
- * YOUR TEAM's.
+ * TEAM's.
  */
 function line(selectors: readonly string[]): Element {
   const help = layer({
@@ -63,16 +58,11 @@ function line(selectors: readonly string[]): Element {
 }
 
 describe("a sentence naming the screen's keys, on the touch pad (the phone hunt, 9 Dec 2026)", () => {
-  it("says YOUR TEAM's L by the tray's LEAD on the status line a tap leaves, as the help line already did", () => {
-    const stash = new Stash();
-    stash.addPokemon(new Pokemon(getSpeciesById('bulbasaur')!, 5), 'bulbasaur-0');
-    stash.addPokemon(new Pokemon(getSpeciesById('pidgey')!, 2), 'pidgey-1');
-    const [, pidgey] = pickerEntries(stash);
-    const said = teamRowHelp(pidgey, true, false, 2);
-    expect(said).toContain('L puts it in front.');
+  it("says a letter by the tray's own word on the status line a tap leaves, as the help line already did", () => {
+    const said = 'PIDGEY is going. ENTER leaves it at home, L puts it in front.';
     for (const where of ['[data-help-text]', '.px-status-line']) {
       expect(touchWording(namingTrayKeys(said, sentenceTrayKeys(line([where]))))).toBe(
-        `${pidgey.pokemon.name.toUpperCase()} is going. OK leaves it at home, [LEAD] puts it in front.`,
+        'PIDGEY is going. OK leaves it at home, [LEAD] puts it in front.',
       );
     }
   });
@@ -80,13 +70,5 @@ describe("a sentence naming the screen's keys, on the touch pad (the phone hunt,
   it('names no key in any other text: a sentence on a card is not the help line', () => {
     expect(sentenceTrayKeys(line(['.px-row']))).toEqual([]);
     expect(sentenceTrayKeys(null)).toEqual([]);
-  });
-});
-
-describe('keycaps on a phone (the fresh-phone hunt, 2 Dec 2026, finding 5)', () => {
-  it("knows THE CHEST's own caps, so its [B] BAG goes on the touch pad as every other screen's do", () => {
-    const capClass = /<span class="([^"]+)"[^>]*>B<\/span>/.exec(chestTabs('pokemon'))?.[1];
-    expect(capClass).toBe('things-cap');
-    expect(KEYCAPS.split(',').map((each) => each.trim())).toContain(`.${capClass}`);
   });
 });

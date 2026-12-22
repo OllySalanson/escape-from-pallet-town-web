@@ -11,7 +11,7 @@ describe("what each of Brock's builds does in a raid, as a picture", () => {
     const picture = workshopEffectPicture('radio-mast');
     expect(picture.match(/px-mon-icon/g)).toHaveLength(2);
     expect(picture).toMatch(/<span class="ws-shape"><span class="px-mon-icon[^>]*><\/span><\/span><span class="ws-arrow"/);
-    expect(picture).toContain('<b>Lv 9</b>');
+    expect(picture).toContain('<b class="px-level">Lv 9</b>');
     // What the wireless never says is not promised: no clock, no team to come.
     expect(picture).not.toMatch(/\d:\d\d/);
   });

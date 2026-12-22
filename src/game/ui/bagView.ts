@@ -10,10 +10,11 @@
  *
  * Phaser-free, so what is on it is tested without a browser.
  */
-import { FINGERTIP, type BagRoom, type Box } from '../base/bagRoomArt';
+import type { BagRoom, Box } from '../base/bagRoomArt';
 import { canRotate, footprintOf, getItemById, packContents, type GridPacking, type ItemDefinition } from '../items';
 import { fireRedCaps } from './fireRedCaps';
 import { iconMarkup, itemIcon } from './icons';
+import { boxAt, kitFoot, kitHouse, kitRoomScreen, kitSaid, type KitPress } from './kitRoomView';
 import { escapeAttribute, pixelGrid, type PixelGridGhost } from './pixelUi';
 import { homeUseOf, staysHome, storedPockets, whereItIsUsed } from './thingsView';
 
@@ -73,8 +74,7 @@ export function chestLayout(places: readonly ChestPlace[], columns: number, rows
   );
 }
 
-const at = (box: Box, room: BagRoom): string =>
-  `left:calc(var(--u)*${box.x});top:calc(var(--u)*${box.y});width:calc(var(--u)*${box.width});height:calc(var(--u)*${box.height});--cell:${room.cell}`;
+const at = (box: Box, room: BagRoom): string => `${boxAt(box)};--cell:${room.cell}`;
 
 const big = (piece: { readonly width: number; readonly height: number }): string => (Math.min(piece.width, piece.height) >= 2 ? 'is-big' : '');
 /** One square is a picture and its little house side by side. */
@@ -107,46 +107,26 @@ function chestGrid({ chest, room, ghosts, turnsPage }: BagScreen): string {
     },
     cargoClass: ({ cargoId }) => ((counts.get(cargoId) ?? 0) > 0 ? '' : 'is-gone'),
   });
-  const more = turnsPage ? '<button type="button" class="bag-more" data-chest-page aria-label="More"></button>' : '';
+  const more = turnsPage ? '<button type="button" class="kit-more" data-chest-page aria-label="More"></button>' : '';
   return `<section class="bag-chest" style="${at(room.inside, room)}">${grid}${more}</section>`;
-}
-
-/** How wide a letter of the game's face is, near enough to cut a board to its word. */
-const LETTER = 6;
-
-const boardWide = (word: string, key: string | null): number => 16 + 3 + 8 + word.length * LETTER + (key ? 13 : 0);
-
-/** How far along the sign starts: in the middle, or clear of the boards where a phone has no room for that. */
-export function signLeft(across: number, wide: number, left: number, right: number): number {
-  const least = left + 4 + wide / 2;
-  const most = right - 4 - wide / 2;
-  return Math.round((least > most ? (least + most) / 2 : Math.max(least, Math.min(most, across / 2))) - wide / 2);
-}
-
-function board(side: 'left' | 'right', attribute: string, key: string | null, word: string, icon: string): string {
-  const cap = key ? `<kbd class="bag-cap">${key}</kbd>` : '';
-  const wide = boardWide(word, key);
-  return `<button type="button" class="bag-board is-${side}" ${attribute} tabindex="-1" style="--wide:${wide}">${icon}${cap}<span>${word}</span></button>`;
 }
 
 /** The whole screen: what hangs from the rail, the bag, the chest, and the foot for the thing the cursor is on. */
 export function bagScreen(view: BagScreen): string {
   const { room, touch } = view;
-  const teamKey = touch ? null : 'P';
-  const tip = touch ? Math.ceil(FINGERTIP / room.unit - 0.01) : 17;
-  const wide = view.title.length * LETTER + 18;
-  const sign = signLeft(
-    room.width,
-    wide,
-    (touch ? tip + 5 : 30) + (view.team ? boardWide('Team', teamKey) : 0),
-    room.width - (view.rescue ? (touch ? 3 : 12) + boardWide('Rescue', null) : 0),
+  return kitRoomScreen(
+    room,
+    {
+      title: view.title,
+      touch,
+      cell: room.cell,
+      boards: [
+        ...(view.team ? [{ side: 'left', attribute: 'data-team-open', key: touch ? null : 'P', word: 'Team', icon: itemIcon('poke-ball') } as const] : []),
+        ...(view.rescue ? [{ side: 'right', attribute: 'data-rescue-open', key: null, word: 'Rescue', icon: iconMarkup('home', '') } as const] : []),
+      ],
+    },
+    `${packGrid(view)}${chestGrid(view)}`,
   );
-  const boards = [
-    view.team ? board('left', 'data-team-open', teamKey, 'Team', itemIcon('poke-ball')) : '',
-    view.rescue ? board('right', 'data-rescue-open', null, 'Rescue', iconMarkup('home', '')) : '',
-  ].join('');
-  return `<main class="bag-room${touch ? ' is-touch' : ''}${room.stackedFoot ? ' is-stacked' : ''}" style="width:calc(var(--u)*${room.width});height:calc(var(--u)*${room.height});--cell:${room.cell};--across:${room.width};--tip:${tip}">
-<button type="button" class="bag-close" data-close tabindex="-1" aria-label="Close"></button>${boards}<h1 class="bag-sign" style="--wide:${wide};--left:${sign}">${escapeAttribute(view.title)}</h1>${packGrid(view)}${chestGrid(view)}<section class="bag-foot" data-hand-card style="${at(room.foot, room)}"></section></main>`;
 }
 
 /** Where the thing the foot answers for is. */
@@ -166,17 +146,8 @@ export interface FootOptions {
   readonly said?: string;
 }
 
-/** One press the foot offers: what it does, its key, and its word. */
-interface Press {
-  readonly deed: string;
-  readonly key: string;
-  readonly word: string;
-  readonly quiet?: boolean;
-  readonly off?: boolean;
-}
-
-function pressesFor(item: ItemDefinition, place: BagPlace, options: FootOptions): readonly Press[] {
-  const turn: Press[] = canRotate(footprintOf(item.id)) ? [{ deed: 'turn', key: 'R', word: 'Turn', quiet: true }] : [];
+function pressesFor(item: ItemDefinition, place: BagPlace, options: FootOptions): readonly KitPress[] {
+  const turn: KitPress[] = canRotate(footprintOf(item.id)) ? [{ deed: 'turn', key: 'R', word: 'Turn', quiet: true }] : [];
   if (place === 'bag') {
     return [{ deed: 'out', key: 'ENTER', word: 'Put back' }, ...turn];
   }
@@ -185,7 +156,7 @@ function pressesFor(item: ItemDefinition, place: BagPlace, options: FootOptions)
   }
   const use = homeUseOf(item);
   const said = use === 'teach' ? 'Teach' : use === 'evolve' ? 'Use' : 'Give';
-  const uses: Press[] = use && (use !== 'give' || options.canGive !== false) && (options.count ?? 0) > 0 ? [{ deed: 'use', key: 'U', word: said, quiet: true }] : [];
+  const uses: KitPress[] = use && (use !== 'give' || options.canGive !== false) && (options.count ?? 0) > 0 ? [{ deed: 'use', key: 'U', word: said, quiet: true }] : [];
   const gone = (options.count ?? 0) <= 0;
   if (item.effect.type === 'pack') {
     return [gone ? { deed: 'pack', key: 'ENTER', word: 'Wearing', off: true } : { deed: 'pack', key: 'ENTER', word: 'Wear' }];
@@ -215,14 +186,11 @@ export function bagFoot(itemId: string | undefined, place: BagPlace, options: Fo
     return '';
   }
   const count = place === 'chest' && (options.count ?? 0) > 1 ? ` <small>×${options.count}</small>` : '';
-  const safe = options.safe || (place === 'chest' && staysHome(item.id)) ? `<span class="bag-house" role="img" aria-label="${options.safe ? 'Safe' : 'Stays home'}"></span>` : '';
-  const presses = pressesFor(item, place, options)
-    .map(
-      ({ deed, key, word, quiet, off }) =>
-        `<button type="button" class="bag-press${quiet ? ' is-quiet' : ''}" data-hand="${deed}" tabindex="-1"${off ? ' aria-disabled="true"' : ''}>${
-          options.touch || off ? '' : `<kbd class="bag-cap">${key}</kbd>`
-        }<span>${word}</span></button>`,
-    )
-    .join('');
-  return `<div class="bag-said"><p class="bag-name">${escapeAttribute(fireRedCaps(item.displayName))}${count}${safe}</p><p class="bag-does">${options.said === undefined ? escapeAttribute(whatItDoes(item)) : `<span class="px-status-line" role="status">${escapeAttribute(options.said)}</span>`}</p></div><div class="bag-presses">${presses}</div>`;
+  const house = options.safe ? kitHouse('Safe') : place === 'chest' && staysHome(item.id) ? kitHouse('Stays home') : '';
+  return kitFoot(
+    `${escapeAttribute(fireRedCaps(item.displayName))}${count}${house}`,
+    options.said === undefined ? escapeAttribute(whatItDoes(item)) : kitSaid(options.said),
+    pressesFor(item, place, options),
+    options.touch,
+  );
 }

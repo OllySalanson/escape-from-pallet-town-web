@@ -1897,7 +1897,7 @@ describe('a level reached in the middle of a trainer battle', () => {
     expect(levelOnThePlate()).toBe('Lv 6');
     readThroughNarration(scene, dialog);
     expect(levelOnThePlate()).toBe('Lv 7');
-    expect(dialog.shownMessages).toContain('SQUIRTLE grew to LV. 7!');
+    expect(dialog.shownMessages).toContain('SQUIRTLE grew to Lv 7!');
   });
 
   it('says what the knockout paid straight after the faint, before the next Pokemon comes in', () => {
@@ -4326,7 +4326,7 @@ describe('an evolution B can stop, as FireRed lets you', () => {
 
     expect(charmander.level).toBe(16);
     expect(dialog.visibleText).toBe('What? CHARMANDER is evolving!');
-    const grew = dialog.shownMessages.indexOf('CHARMANDER grew to LV. 16!');
+    const grew = dialog.shownMessages.indexOf('CHARMANDER grew to Lv 16!');
     expect(grew).toBeGreaterThanOrEqual(0);
     expect(dialog.shownMessages.indexOf('What? CHARMANDER is evolving!')).toBeGreaterThan(grew);
     // Nothing but B moves it on: a press of the key that reads lines is ignored.

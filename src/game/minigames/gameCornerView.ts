@@ -358,7 +358,7 @@ function shelfThing(prize: TicketPrize, state: PrizeWindowState, start: boolean)
         : ticket(number(prize.tickets), standing.kind === 'open' ? 'plain' : 'off');
   // Out for a reason that is not tickets, the reason stands where the price would.
   const note = standing.kind === 'out' ? `<span class="prize-note">${standing.note}</span>` : '';
-  const label = prize.gives.kind === 'pokemon' ? `<span class="prize-label">${prizeName(prize).replace('SHINY ', '')}<small>${prize.gives.shiny ? 'gold' : `Lv ${prize.gives.level}`}</small></span>` : '';
+  const label = prize.gives.kind === 'pokemon' ? `<span class="prize-label">${prizeName(prize).replace('SHINY ', '')}<small>${prize.gives.shiny ? 'gold' : `<span class="px-level">Lv ${prize.gives.level}</span>`}</small></span>` : '';
   const shiny = prize.gives.kind === 'pokemon' && prize.gives.shiny ? ' is-shiny' : '';
   // The thing asked about carries a mark of its own while its question is open, so
   // the redraw does not put the cursor back on it (`MenuOverlay.refocus` keeps a

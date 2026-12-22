@@ -55,6 +55,10 @@ vi.mock('../ui/MenuOverlay', () => ({
 
 vi.mock('../analytics/playCounter', async (original) => ({ ...(await original<object>()), countPlay: vi.fn() }));
 
+/** A plate is painted on a canvas, which nothing here has: whoever has one is `plates`. */
+const plates = new Map<string, string>();
+vi.mock('../ui/hunterPlateArt', () => ({ hunterPlateUrl: (_scene: unknown, who: string) => plates.get(who) ?? null, hunterSticker: () => null }));
+
 import { countPlay } from '../analytics/playCounter';
 import { baseGame } from '../base/baseGames.testkit';
 import { Bag } from '../items';
@@ -410,6 +414,22 @@ describe('the result screen on a defeat', () => {
     expect(root.html).toContain('What beat you? BUBBLE hit you twice.');
   });
 
+  it('says whose it was with the plate they had the first time they saw the player, and the line on its own for a hunter with none', () => {
+    const report: ExtractionReport = {
+      ...defeatReport(),
+      beatenBy: "Knocked out by SHELLDER's ICE BEAM.",
+      foe: { name: 'Shellder', dexId: 90, level: 6, currentHp: 20, maxHp: 22 },
+      hunter: 'lorelei',
+    };
+    expect(open(report).root.html).not.toContain('loss-plate');
+
+    plates.set('lorelei', 'data:plate');
+    const { root } = open(report);
+    plates.clear();
+    expect(root.html).toMatch(/class="loss-beaten is-hunter"><img class="loss-plate" src="data:plate" alt="LORELEI" \/><span class="loss-foe"/);
+    expect(root.html).toContain('What beat you? Knocked out by');
+  });
+
   /** The player arrives pressing SPACE, as they read the faint off the battle screen. */
   it('holds the way home for a moment, so the press that closed the fight does not leave the card unseen', () => {
     const { start, advance } = open(defeatReport());
@@ -642,7 +662,7 @@ describe('the result screen across raids', () => {
     expect(full.html).toContain('class="px-window extraction-verdict px-plate px-tone-primary"');
   });
 
-  it('carries one that fainted on the way home grey, as YOUR TEAM draws it, and stands the rest as they are', () => {
+  it('carries one that fainted on the way home grey, and stands the rest as they are', () => {
     // The second session's look, 9 Dec 2026: CHARMANDER fainted in mission 4's
     // last fight and stood on the stage in full colour while Oak said it needed JOY.
     const fainted = new Pokemon(CHARMANDER, 12);
@@ -662,12 +682,11 @@ describe('the result screen across raids', () => {
 
     expect(html).toMatch(/class="moment-mate is-fainted" style="--at: 0; [^"]*" role="img" aria-label="Charmander, level 12, fainted"/);
     expect(html).toMatch(/class="moment-mate" style="--at: 1; [^"]*" role="img" aria-label="Bulbasaur, level 10"/);
-    // Grey and faded, by the same two properties as a fainted one in YOUR TEAM.
+    // Grey and faded.
     const css = readFileSync('src/style.css', 'utf8');
     const rule = (selector: string) => css.slice(css.indexOf(selector)).split('}')[0];
     for (const declaration of ['filter: grayscale(1);', 'opacity: 0.6;']) {
       expect(rule(':where(.pixel-ui) .moment-mate.is-fainted img {')).toContain(declaration);
-      expect(rule(':where(.pixel-ui) .team-stand.is-fainted .px-portrait img {')).toContain(declaration);
     }
   });
 

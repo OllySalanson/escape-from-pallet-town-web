@@ -1,4 +1,4 @@
-import { MoveCategory, MoveTarget, type MoveBase } from '../MoveBase';
+import { MoveCategory, MoveTarget, targetsTheOtherSide, type MoveBase } from '../MoveBase';
 import { PokemonType } from '../PokemonType';
 import { absorbs, blocksBoost, blocksCondition } from './abilityHooks';
 import {
@@ -13,15 +13,22 @@ import {
   type SlotRef,
 } from './battleEngine';
 import { calculateDamage, type RandomSource } from './damage';
-import { typeRefusesStatus } from './status';
+import { PrimaryStatus, typeRefusesStatus } from './status';
 import { STAT_STAGE_LIMIT } from './statStages';
 import { getTypeEffectiveness } from './typeChart';
 import { WeatherId } from './weather';
 
 /**
- * How a trainer chooses a move, when it is marked to choose one at all.
+ * How a foe chooses a move.
  *
- * Every enemy in this game picks a move at random from the ones it has PP for
+ * **No foe wastes a turn** (Olly, 22 Dec 2026: a new phone player spent five
+ * minutes and 250 taps on a roadside HIKER whose DIGLETT threw sand into eyes
+ * that "won't go lower!", and there is no running from a trainer).
+ * `movesWorthATurn` is that rule and every foe is held to it, wild or trainer,
+ * whichever way it then chooses: never a move that can do nothing, and never
+ * the same makes-you-worse move twice running.
+ *
+ * Past that, every enemy in this game picks at random from what is left
  * (`chooseEnemyMove`), which is right for a wild Pokemon and for the hunters,
  * whom the captain ruled easy - and wrong for a gym, whose whole design is a
  * combo the leader plays on purpose. A Staryu that might use Rain Dance on any
@@ -65,8 +72,7 @@ import { WeatherId } from './weather';
  * In a double battle each foe is scored as a target and the best (move, target)
  * pair is used, as FireRed scores a move against the battler it would hit.
  *
- * Only trainers marked `ai: 'gym'` choose this way (`TrainerBattle.ai`), so no
- * fight measured before this existed moves a single roll.
+ * Only trainers marked `ai: 'gym'` choose this way (`TrainerBattle.ai`).
  */
 
 export type TrainerAi = 'gym';
@@ -139,10 +145,9 @@ function badMoveScore(
   if ((damaging || move.effects.status !== undefined) && !move.typeless && getTypeEffectiveness(move.type, types) === 0) {
     return -10;
   }
-  // `AI_CBM_Explosion`: the last one standing does not throw itself away while
-  // the other side still has somebody to send in.
-  if (move.userFaints && aliveBehind(state, user.side) === 0) {
-    return aliveBehind(state, target!.side) > 0 ? -10 : -1;
+  // `AI_CBM_DreamEater`: nothing awake can be fed on.
+  if (move.onlyAsleep && foe.primaryStatus !== PrimaryStatus.Sleep) {
+    return -8;
   }
   const absorbed = absorbs(carrier, move);
   if (absorbed) {
@@ -179,6 +184,79 @@ function badMoveScore(
     }
   }
   return 0;
+}
+
+/**
+ * `AI_CBM_Explosion`: the last one standing does not throw itself away while
+ * the other side still has somebody to send in. Its own question rather than
+ * part of `badMoveScore`, because a blast is never a move that does nothing: a
+ * wild Voltorb, which is always its side's last, may still go off.
+ */
+function lastStandScore(state: BattleState, user: SlotRef, move: MoveBase, target: SlotRef | undefined): number {
+  if (!move.userFaints || !target || aliveBehind(state, user.side) > 0) {
+    return 0;
+  }
+  return aliveBehind(state, target.side) > 0 ? -10 : -1;
+}
+
+/**
+ * A move whose whole point is to leave the other side worse off: a stat
+ * lowered, a status, a seed. Twice running it is the same line read again.
+ */
+export const makesYouWorse = (move: MoveBase): boolean =>
+  move.category === MoveCategory.Status &&
+  targetsTheOtherSide(move.target) &&
+  (move.effects.boosts.length > 0 || move.effects.status !== undefined || move.effects.seed);
+
+/**
+ * The moves a foe may choose from this turn, by their places in its moveset:
+ * what it can pay for, less any that would do nothing to anybody it could be
+ * aimed at (`isUselessMove`). A Pokemon with nothing else goes back to what it
+ * has, because a foe that can only glare still has a turn to take. Empty means
+ * nothing can be paid for, which is Struggle's turn.
+ */
+export function movesWorthATurn(state: BattleState, user: SlotRef): readonly number[] {
+  const self = unitAt(state, user);
+  if (!self) {
+    return [];
+  }
+  const targets = engagedSlots(state, opposing(user.side));
+  const payable = self.moves.flatMap((move, index) => (move.pp > 0 ? [index] : []));
+  const useful = payable.filter(
+    (index) => targets.length === 0 || targets.some((target) => !isUselessMove(state, user, self.moves[index].base, target)),
+  );
+  return useful.length > 0 ? useful : payable;
+}
+
+/**
+ * One of several moves a foe would as soon use, at random, and never the same
+ * makes-you-worse move twice running.
+ *
+ * **It hits as often as it would with no such rule**, which is the half that
+ * matters: a foe that growled half its turns and may not growl twice would
+ * otherwise attack two turns in three, and the first fights of the game are
+ * won on the turns a foe spends growling (measured, 22 Dec 2026: THE APPLE
+ * CART's DODUO fell from beaten eight times in ten to six). So the move used
+ * last is left out of the hat whatever it was, and when an attack comes out of
+ * it any of its attacks may be the one, the last included. Over a fight every
+ * move still comes up as often as every other. A foe with one attack and one
+ * growl turns and turns about.
+ */
+export function drawMove<T extends { readonly move: MoveBase }>(
+  choices: readonly T[],
+  last: MoveBase | null,
+  random: RandomSource,
+): T {
+  const draw = (hat: readonly T[]): T => hat[Math.floor(Math.min(0.999999, Math.max(0, random())) * hat.length)];
+  const others = choices.filter((choice) => choice.move !== last);
+  if (others.length === 0 || others.length === choices.length) {
+    return draw(choices);
+  }
+  const drawn = draw(others);
+  if (makesYouWorse(drawn.move) || (last !== null && makesYouWorse(last))) {
+    return drawn;
+  }
+  return draw(choices.filter((choice) => !makesYouWorse(choice.move)));
 }
 
 /**
@@ -319,9 +397,10 @@ export function chooseTrainerMove(
   const foes = engagedSlots(state, opposing(user.side));
   const targets: readonly (SlotRef | undefined)[] = foes.length > 0 ? foes : [undefined];
   const firstTurn = (state.turnsPlayed ?? 0) === 0;
-  const scored: { readonly moveIndex: number; readonly target?: SlotRef; readonly score: number }[] = [];
+  const scored: { readonly moveIndex: number; readonly move: MoveBase; readonly target?: SlotRef; readonly score: number }[] = [];
+  const worth = movesWorthATurn(state, user);
   self.moves.forEach((move, moveIndex) => {
-    if (move.pp <= 0) {
+    if (!worth.includes(moveIndex)) {
       return;
     }
     const base = move.base;
@@ -330,7 +409,7 @@ export function chooseTrainerMove(
     const aims: readonly (SlotRef | undefined)[] =
       base.target === MoveTarget.Self || base.effects.weather !== undefined ? [targets[0]] : targets;
     for (const target of aims) {
-      let score = BASE_SCORE + badMoveScore(state, user, base, target);
+      let score = BASE_SCORE + badMoveScore(state, user, base, target) + lastStandScore(state, user, base, target);
       const foe = target ? unitAt(state, target) : null;
       if (foe && base.category !== MoveCategory.Status && base.power > 0) {
         const damage = expectedDamage(state, self, foe, base);
@@ -357,6 +436,7 @@ export function chooseTrainerMove(
       score += selfKoViability(state, user, base, target, random);
       scored.push({
         moveIndex,
+        move: base,
         ...(base.target === MoveTarget.Self || base.effects.weather !== undefined || target === undefined
           ? {}
           : { target }),
@@ -367,8 +447,15 @@ export function chooseTrainerMove(
   if (scored.length === 0) {
     return null;
   }
-  const top = Math.max(...scored.map((entry) => entry.score));
-  const best = scored.filter((entry) => entry.score === top);
-  const chosen = best.length === 1 ? best[0] : best[Math.floor(Math.min(0.999999, Math.max(0, random())) * best.length)];
+  const bestOf = (entries: typeof scored): typeof scored => {
+    const top = Math.max(...entries.map((entry) => entry.score));
+    return entries.filter((entry) => entry.score === top);
+  };
+  // The best there is, unless that is only what it used last to make the
+  // other side worse: then the next best.
+  const again = (entry: (typeof scored)[number]): boolean => entry.move === self.lastMove && makesYouWorse(entry.move);
+  const best = bestOf(scored);
+  const fresh = scored.filter((entry) => !again(entry));
+  const chosen = drawMove(best.every(again) && fresh.length > 0 ? bestOf(fresh) : best, self.lastMove, random);
   return { moveIndex: chosen.moveIndex, ...(chosen.target ? { target: chosen.target } : {}) };
 }

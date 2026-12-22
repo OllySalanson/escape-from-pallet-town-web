@@ -2660,7 +2660,7 @@ export class SaveManager {
 
   /**
    * Gives one of the player's Pokémon at base a thing to hold, out of storage,
-   * from THE CHEST (`scenes/ChestPokemonScene.ts`): whatever it held before goes
+   * on TEAM (`scenes/TeamScene.ts`): whatever it held before goes
    * back into storage in the same write. Loads first, as `useAtHome` does, and
    * refuses a Pokémon out on a raid in another window or the last of a thing
    * packed for one.
@@ -3292,7 +3292,7 @@ export class SaveManager {
   }
 
   /**
-   * The next raid's team, chosen outside the hall: YOUR TEAM on P
+   * The next raid's team, chosen outside the hall: TEAM on P
    * (`scenes/TeamScene.ts`). It writes the same `lastBench` the hall's bench
    * opens on, so the bench holds who was chosen in the yard.
    */

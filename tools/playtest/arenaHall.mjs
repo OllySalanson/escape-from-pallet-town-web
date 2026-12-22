@@ -10,7 +10,7 @@
 // open a panel over the room and backing out of one stands the player where they
 // were; what was chosen stands on the furniture; the rim says which way in it is
 // over and looks down at it over the player's shoulder, ESC steps back, walking
-// on through the gate looks down again and YOUR TEAM opens off it and comes back
+// on through the gate looks down again and TEAM opens off it and comes back
 // to it; SPACE goes over the edge, down through the cloud and lands in the raid;
 // a raid's ending comes home to the rim with the cloud lifting off what it
 // walked. `--tour` also stops at the compass points of the
@@ -192,7 +192,7 @@ try {
   expect('and the mark comes down', !(await base('Boolean(b.keeperMark)')));
 
   // The bench and the rack, each opened where it stands, each backing out to the
-  // same tile: the bench is YOUR TEAM and the rack BAG. RESCUE beside
+  // same tile: the bench is TEAM and the rack BAG. RESCUE beside
   // them is `rescue.mjs`'s.
   for (const [station, along, scene, heading, name] of [
     ['bench', 3, 'team', 'Your team', '3-bench'],
@@ -209,7 +209,7 @@ try {
     await shot(name);
     // Over the room: the hall is kept, paused under the screen, never left.
     expect(`the ${station} opens over the room`, await page.evaluate(`${GAME}.scene.isPaused('base') || ${GAME}.scene.isActive('base')`));
-    expect(`it is headed ${heading}`, (await page.evaluate(`document.querySelector('.bag-sign, .px-title h1')?.textContent`)) === heading);
+    expect(`it is headed ${heading}`, (await page.evaluate(`document.querySelector('.kit-sign, .px-title h1')?.textContent`)) === heading);
     if (station === 'rack') {
       // A ball, for something to read on the rack from across the room.
       await page.evaluate(`document.querySelector('#screens .bag-menu [data-grid-piece="cargo:poke-ball"]')?.focus()`);
@@ -258,9 +258,9 @@ try {
   // Over the edge: SPACE pressed again too soon is a mash and jumps nowhere
   // (`base/overTheShoulder.ts` `pressJumps`), and once more after a rest goes.
   await press('KeyP');
-  await until(sceneIs('team'), 'YOUR TEAM, off the edge');
+  await until(sceneIs('team'), 'TEAM, off the edge');
   await press('Escape');
-  await until(atTheEdge, 'the edge, back from YOUR TEAM');
+  await until(atTheEdge, 'the edge, back from TEAM');
   await step(500);
   await press('Space');
   if (still) {

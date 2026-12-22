@@ -199,7 +199,7 @@ export interface HubSceneData {
  * A station of THE RAID ARENA's hall. Only the rim is this scene's, and with
  * nothing of its own drawn: it starts the raid, or asks the moves waiting to be
  * learned, over the hall (`HubSceneData.straightOver`, `movesOnly`). The bench
- * opens YOUR TEAM and the rack and the locker BAG
+ * opens TEAM and the rack and the locker BAG
  * (`BaseScene.openHallPanel`).
  */
 export type ArenaPanel = 'bench' | 'rack' | 'locker' | 'rim';

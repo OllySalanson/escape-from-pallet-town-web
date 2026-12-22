@@ -64,6 +64,10 @@ import {
   starterQuestion,
 } from '../base/starterTable';
 import { StarterPreview } from '../ui/StarterPreview';
+import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArrives';
+import { PartnerArrival } from '../ui/PartnerArrival';
+import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER } from '../feel/handedOver';
+import { HandedOver, type Stack } from '../ui/HandedOver';
 import { SEND_OUT_OPEN_MS, sendOutPose, type Point } from '../base/partnerSendOut';
 import {
   ERRANDS,
@@ -512,7 +516,6 @@ import { unreadResult } from '../run/resultKept';
 import { ABANDONED_BOUT_LINE, newBoutId, type BoutUnderWay } from '../arena/boutUnderWay';
 import { homeLayoutOf, isHomeRoom, ownedFurniture, standWhatCameHome, type Placement } from '../home/arrangement';
 import { STORAGE_CHEST_SHEET } from '../home/furniture';
-import type { ChestPokemonSceneData } from './ChestPokemonScene';
 import { DecorateMode, type DecorateHost } from '../base/decorateMode';
 import { givenUpPlayerName, loadPlayerName } from '../console/playerName';
 import { houseTitle } from '../home/houseName';
@@ -983,7 +986,7 @@ interface BaseControls {
   readonly favours: Phaser.Input.Keyboard.Key;
   /** B: BAG (`scenes/ThingsScene.ts`), on the key the raid's pack is on. */
   readonly things: Phaser.Input.Keyboard.Key;
-  /** P: YOUR TEAM (`scenes/TeamScene.ts`), on the key the raid's party is on. */
+  /** P: TEAM (`scenes/TeamScene.ts`), on the key the raid's party is on. */
   readonly team: Phaser.Input.Keyboard.Key;
   /** X: THE POKéDEX (`scenes/PokedexScene.ts`). The key the house puts a piece away with, which is read only while decorating. */
   readonly dex: Phaser.Input.Keyboard.Key;
@@ -1469,10 +1472,15 @@ export class BaseScene extends Phaser.Scene {
     readonly floorDepth: number;
     readonly ball: Phaser.GameObjects.Image;
     readonly burst: Phaser.GameObjects.Graphics;
+    readonly starter: StarterSpeciesId;
     readonly place: PartnerPlace;
     readonly greeting: PartnerEmote | null;
     readonly then: () => void;
   } | null = null;
+  /** What was last handed over, from one pair of hands to the other's and until it is put away (`feel/handedOver.ts`). */
+  private handed: HandedOver | null = null;
+  /** The new partner up in its light, from its ball opening until it is down at the player's heel (`feel/partnerArrives.ts`). */
+  private arrival: { readonly shown: PartnerArrival; readonly place: PartnerPlace; readonly greeting: PartnerEmote | null } | null = null;
   /**
    * From YES until the player's first step: the hall's view stays lifted for
    * the box along the foot, as it was while choosing, so the box Oak hands the
@@ -2044,6 +2052,8 @@ export class BaseScene extends Phaser.Scene {
     this.rivalAtTheRail = null;
     this.rivalBall = null;
     this.sendOut = null;
+    this.arrival = null;
+    this.handed = null;
     this.handingOver = false;
     this.partnerInBall = null;
     this.harbourMarks = new Map();
@@ -2716,6 +2726,12 @@ export class BaseScene extends Phaser.Scene {
       this.panelLean.settle(deltaMs);
     }
     this.updateWalkers(deltaMs);
+    if (this.arrival && !this.arrival.shown.update(deltaMs)) {
+      this.arrival = null;
+    }
+    if (this.handed && !this.handed.update(deltaMs)) {
+      this.handed = null;
+    }
     this.tendTheHallWalk();
     this.missionStamp?.update(deltaMs);
     this.posters?.update(deltaMs);
@@ -3933,7 +3949,7 @@ export class BaseScene extends Phaser.Scene {
     if (!kit || this.arenaPanel || this.leaving) {
       return;
     }
-    // The bench is YOUR TEAM, on the hall's own choices: one screen for who
+    // The bench is TEAM, on the hall's own choices: one screen for who
     // goes, wherever it is asked (the round-3 look, 25 Nov 2026).
     if (view === 'bench') {
       this.walkPlan = null;
@@ -3971,7 +3987,7 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * Who the bench was left holding is the next raid's team until it is changed,
-   * written as YOUR TEAM and the garden write it (`SaveManager.chooseBench`):
+   * written as TEAM and the garden write it (`SaveManager.chooseBench`):
    * the hall builds its bench afresh from the save each time it is walked into,
    * so a Pokemon added there and not written was quietly back in its box once
    * the player stepped out to ARENA SQUARE and in again (veteran playtest,
@@ -6223,6 +6239,23 @@ export class BaseScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * What is given goes across from whoever stands at `from`, to the player, or to
+   * the partner for what it is given to hold, and is held up until its words are
+   * read. For `them` it goes the other way, and is theirs.
+   */
+  private handAcross(stacks: readonly Stack[], from: GridPosition | undefined, who: 'player' | 'partner' | 'them' = 'player'): void {
+    if (!HANDED_OVER || !from || stacks.length === 0) {
+      return;
+    }
+    const hands = (tile: GridPosition): Point => ({ x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + 4 });
+    const partner = who === 'partner' && this.partner?.shown ? this.partner : null;
+    const [giver, taker] = who === 'them' ? [this.currentTile, from] : [from, partner?.place.tile ?? this.currentTile];
+    const to = hands(taker);
+    this.handed?.destroy();
+    this.handed = HandedOver.of(this, stacks, hands(giver), to, who === 'them' ? null : { x: to.x, y: to.y - (partner ? HELD_OVER_PARTNER : HELD_OVER_HEAD) }, this.still, () => partner?.hop());
+  }
+
   /** Joy behind her counter: her figure, turned to look one way. */
   private joyTurns(facing: Direction): void {
     const keeper = this.place.room?.room.keeper;
@@ -6341,6 +6374,7 @@ export class BaseScene extends Phaser.Scene {
         lines,
         [joy],
         () => {
+          this.handed?.putAway();
           this.giftTold();
           this.atJoysCounter = false;
           this.showMoment();
@@ -6348,6 +6382,7 @@ export class BaseScene extends Phaser.Scene {
         },
         (index) => {
           if (index === receivedAt) {
+            this.handAcross(reward?.items ?? [], joy, heldBy === undefined ? 'player' : 'partner');
             audioManager.play('itemObtained');
           }
         },
@@ -11167,7 +11202,7 @@ export class BaseScene extends Phaser.Scene {
    * while no partner is out, so no way of healing it can forget to.
    */
   private partnerOutOfItsBall(greeting: PartnerEmote | null = 'happy'): void {
-    if (this.partner || this.leaving || this.jump || this.sendOut || this.partnerInBall) {
+    if (this.partner || this.leaving || this.jump || this.sendOut || this.arrival || this.partnerInBall) {
       return;
     }
     const partner = partnerOf(this.savedGame.stash);
@@ -12329,7 +12364,7 @@ export class BaseScene extends Phaser.Scene {
       // P on the bag, or its TEAM board, goes on to TEAM; its other board to
       // RESCUE, which is still there under it when it was opened from there.
       if (thenTeam) {
-        this.time.delayedCall(0, () => this.openChestPokemon(chest, giveOnTeam));
+        this.time.delayedCall(0, () => this.openTeam({ chest, give: giveOnTeam }));
       } else if (thenRescue && !this.rescue) {
         this.time.delayedCall(0, () => this.openHallPanel('locker'));
       }
@@ -12360,12 +12395,14 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * THE CHEST's POKéMON tab (`scenes/ChestPokemonScene.ts`): every Pokémon in
-   * one grid, the next raid's team and the garden, a side panel over the paused
-   * harbour. B or its BAG tab goes back to the bag. Opened at the
-   * chest, the lid stays up while either tab is open.
+   * TEAM (`scenes/TeamScene.ts`): who is coming, on the bench by the gate, and
+   * everybody at home on the lawn, on P anywhere in the harbour, at the hall's
+   * bench and off BAG's and RESCUE's boards. In the hall it is the bench itself,
+   * so it is stood with whoever was chosen on the way back. `chest` is that it
+   * was come to from THE CHEST at home, whose lid stays up, and `give` something
+   * out of the bag to be given to one of them.
    */
-  private openChestPokemon(chest: boolean, give?: string): void {
+  private openTeam({ chest = false, give }: { readonly chest?: boolean; readonly give?: string } = {}): void {
     if (this.leaving || this.choosing) {
       return;
     }
@@ -12373,6 +12410,7 @@ export class BaseScene extends Phaser.Scene {
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
     this.showHint('');
+    audioManager.play('menuOpen');
     if (chest) {
       this.chestImage?.setFrame(STORAGE_CHEST_SHEET.open);
     }
@@ -12383,95 +12421,42 @@ export class BaseScene extends Phaser.Scene {
       this.savedGame = this.saveManager.load() ?? this.savedGame;
       if (this.kit) {
         this.furniture?.show(this.kit.flow, partnerOf(this.savedGame.stash)?.id ?? null);
+        // THE BENCH's caption says who is coming as it now stands: it still
+        // named the old team after TEAM closed (the harbour critic tour).
         this.sayStationNotes();
       }
-      // Opened in the yard, the garden beside the house is who the tab left out there.
+      this.closeUp?.refresh();
+      // Opened in the yard, the garden beside the house is who was left out there.
       if (this.garden) {
         this.plantGarden();
       }
       this.showMoment();
-      if (thenThings) {
-        this.time.delayedCall(0, () => this.openThings(chest));
-      }
-      // The partner swap BILL'S PC used to offer: on the hub's own screen for it.
-      if (thenSwap) {
-        this.time.delayedCall(0, () =>
-          this.openHub({ savedGame: this.savedGame, view: 'reselect', from: this.place.room?.room.id, at: { ...this.currentTile } }),
-        );
+      if (next) {
+        this.time.delayedCall(0, next);
       }
     });
-    let thenThings = false;
-    let thenSwap = false;
-    const pit = Boolean(this.place.room?.pit);
-    this.scene.pause();
-    this.scene.launch('chest-pokemon', {
-      pausedBase: true,
-      openThings: () => {
-        thenThings = true;
-      },
-      openSwap: () => {
-        thenSwap = true;
-      },
-      ...(this.kit ? { flow: this.kit.flow } : {}),
-      ...(chest ? { chest } : {}),
-      ...(give ? { give } : {}),
-      view: {
-        covers: (gamePixels) => this.panelLean.setCover(pit ? 0 : gamePixels),
-        frame: (deltaMs) => {
-          if (!pit) {
-            this.panelLean.settle(deltaMs);
-            // Paused under the panel, the harbour seats no captions of its own:
-            // seated here, a name is never left half under the column.
-            this.containWorldLabels();
-          }
-        },
-      },
-    } satisfies ChestPokemonSceneData);
-  }
-
-  /**
-   * YOUR TEAM (`scenes/TeamScene.ts`): the next raid's team, picked from every
-   * box, a side panel over the paused harbour, anywhere in it. In the hall it is
-   * the bench itself, so the bench is stood with whoever was chosen on the way back.
-   */
-  private openTeam(): void {
-    if (this.leaving || this.choosing) {
-      return;
-    }
-    this.learnKey('team');
-    this.player.stop();
-    this.player.setFrame(getIdleFrame(this.facing));
-    this.showHint('');
-    audioManager.play('menuOpen');
-    this.events.once(Phaser.Scenes.Events.RESUME, () => {
-      this.input.keyboard?.resetKeys();
-      this.spentPresses.spendHeld(this.directionKeys());
-      this.savedGame = this.saveManager.load() ?? this.savedGame;
-      if (this.kit) {
-        this.furniture?.show(this.kit.flow, partnerOf(this.savedGame.stash)?.id ?? null);
-        // THE BENCH's caption says who is coming as it now stands: it still
-        // named the old team after YOUR TEAM closed (the harbour critic tour).
-        this.sayStationNotes();
-      }
-      this.closeUp?.refresh();
-      this.showMoment();
-    });
-    const pit = Boolean(this.place.room?.pit);
+    let next: (() => void) | undefined;
     this.scene.pause();
     this.scene.launch('team', {
       pausedBase: true,
-      ...(this.kit ? { flow: this.kit.flow } : {}),
-      view: {
-        covers: (gamePixels) => this.panelLean.setCover(pit ? 0 : gamePixels),
-        frame: (deltaMs) => {
-          if (!pit) {
-            this.panelLean.settle(deltaMs);
-            // Paused under the panel, the harbour seats no captions of its own:
-            // seated here, a name is never left half under the column.
-            this.containWorldLabels();
-          }
-        },
+      openBag: () => {
+        next = () => this.openThings(chest);
       },
+      // The partner swap BILL'S PC used to offer: on the hub's own screen for it.
+      openSwap: () => {
+        next = () => this.openHub({ savedGame: this.savedGame, view: 'reselect', from: this.place.room?.room.id, at: { ...this.currentTile } });
+      },
+      // As BAG hangs it: not from the edge of the pit, nor at home.
+      ...(this.kit && !this.edge && !chest
+        ? {
+            openRescue: () => {
+              next = this.rescue ? undefined : () => this.openHallPanel('locker');
+            },
+          }
+        : {}),
+      ...(this.kit ? { flow: this.kit.flow } : {}),
+      ...(chest ? { chest } : {}),
+      ...(give ? { give } : {}),
     } satisfies TeamSceneData);
   }
 
@@ -13541,6 +13526,7 @@ export class BaseScene extends Phaser.Scene {
       floorDepth: atRow(FIGURE_BAND, lands.y + 0.5),
       ball,
       burst: this.add.graphics().setDepth(atRow(FIGURE_BAND, lands.y + 1.5)),
+      starter,
       place: due.place,
       greeting: due.greeting,
       then,
@@ -13599,16 +13585,41 @@ export class BaseScene extends Phaser.Scene {
     if (pose.opened && !wasOpen) {
       audioManager.play('sendOut');
       const partner = partnerOf(this.savedGame.stash);
-      if (partner && !this.partner) {
+      if (partner && !this.partner && !this.partnerLeapsOut(out.starter, pose.middle, out.place, out.greeting)) {
         this.partner = new PartnerFigure(this, this.partnerHost(), partner, out.place, { greeting: out.greeting, outOfItsBall: true });
       }
     }
-    if (pose.done) {
+    if (pose.done || (this.arrival && out.elapsedMs >= SEND_OUT_OPEN_MS + LINE_AFTER_MS)) {
       out.ball.destroy();
       out.burst.destroy();
       this.sendOut = null;
       out.then();
     }
+  }
+
+  /** Out of its ball and up at the player, in its own light (`feel/partnerArrives.ts`). False where it is simply there. */
+  private partnerLeapsOut(starter: StarterSpeciesId, opened: Point, place: PartnerPlace, greeting: PartnerEmote | null): boolean {
+    const texture = `pokemon-front-${getStarterSpecies(starter).dexId}`;
+    if (!PARTNER_ARRIVES || this.still || !this.textures.exists(texture)) {
+      return false;
+    }
+    const ground = (): Point => {
+      const { x, y } = this.worldOnScreen({ x: opened.x, y: opened.y, width: 0, height: 0 });
+      return { x, y };
+    };
+    const box = speechBox(this.scale);
+    this.arrival = { shown: new PartnerArrival(this, starter, texture, box.height + box.margin * 2, ground), place, greeting };
+    return true;
+  }
+
+  /** Its line read, it drops to the player's heel, and is the one that follows them from there. */
+  private partnerDropsToHeel({ shown, place, greeting }: NonNullable<BaseScene['arrival']>): void {
+    const partner = partnerOf(this.savedGame.stash);
+    shown.sendDown();
+    if (!partner || this.partner) {
+      return;
+    }
+    this.partner = new PartnerFigure(this, this.partnerHost(), partner, place, { greeting, outOfItsBall: true, inMs: GOES_DOWN_MS });
   }
 
   /**
@@ -13633,7 +13644,12 @@ export class BaseScene extends Phaser.Scene {
     // met wanting a bag for no reason (the captain, 8 Dec 2026).
     // He sets off as the box goes up, so nobody stands waiting for him to walk once it is read.
     const hearHim = this.rivalTakesHisBall(rivalStarterFor(starter), () => undefined);
-    this.say([receivedLine(houseName(), species)], about, hearHim);
+    this.say([receivedLine(houseName(), species)], about, () => {
+      if (this.arrival) {
+        this.partnerDropsToHeel(this.arrival);
+      }
+      hearHim();
+    });
   }
 
   /**
@@ -13851,7 +13867,7 @@ export class BaseScene extends Phaser.Scene {
   /**
    * One of the garden's Pokémon, faced: its cry, who it is and which box it is
    * kept in, and whether to take it on the next raid - YES writes it onto the
-   * team the hall's bench opens on, as YOUR TEAM on P does.
+   * team the hall's bench opens on, as TEAM on P does.
    */
   private meetGardenPokemon(stored: StashedPokemon, at: GridPosition): void {
     this.player.stop();
@@ -13878,7 +13894,7 @@ export class BaseScene extends Phaser.Scene {
           gardenPokemon(this.freshGame()),
           (tile) => this.someoneElseOn(tile) || Math.abs(tile.x - this.currentTile.x) + Math.abs(tile.y - this.currentTile.y) <= 2,
         );
-        this.say([`${stored.pokemon.name} will go on the next raid. See it on YOUR TEAM (P).`], [at]);
+        this.say([`${stored.pokemon.name} will go on the next raid. See it on TEAM (P).`], [at]);
       }),
     );
   }
@@ -14334,8 +14350,19 @@ export class BaseScene extends Phaser.Scene {
     // Oak's last reward is the Hauler frame: it goes straight on.
     this.dressPlayer();
     audioManager.play('itemObtained');
-    this.say(milestoneWords(given.milestone, given.owned, continuing).lines, about, () =>
-      this.oakGives(about, then, true),
+    this.say(
+      milestoneWords(given.milestone, given.owned, continuing).lines,
+      about,
+      () => {
+        this.handed?.putAway();
+        this.oakGives(about, then, true);
+      },
+      (index) => {
+        // "Here, take ...", after what he makes of the count.
+        if (index === (continuing ? 1 : 2)) {
+          this.handAcross(given.milestone.reward, about[0]);
+        }
+      },
     );
   }
 
@@ -14599,6 +14626,7 @@ export class BaseScene extends Phaser.Scene {
         : then;
       // Walked home by Oak, it waits for his lab to wake (`joyWokeTheSquare`).
       const after = (): void => {
+        this.handed?.putAway();
         this.giftTold();
         if (this.escort) {
           goOn();
@@ -14606,8 +14634,14 @@ export class BaseScene extends Phaser.Scene {
           this.showTheBoss(errand.id, goOn);
         }
       };
+      // The jingle and the thing itself on the line that names it, and not on what it is for after.
+      const receivedAt = lines.length - rewardLines(done.reward, (said) => said, done.heldBy).length;
       this.say(lines, about, after, (index) => {
-        if (index === lines.length - 1) {
+        if (index === 0) {
+          this.handAcross([{ itemId: errand.itemId, quantity: 1 }], about[0], 'them');
+        }
+        if (index === receivedAt) {
+          this.handAcross(done.reward.items, about[0], done.heldBy === undefined ? 'player' : 'partner');
           audioManager.play('itemObtained');
         }
       });

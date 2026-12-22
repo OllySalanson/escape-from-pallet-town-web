@@ -1,5 +1,6 @@
 import type { GridPosition } from '../movement/gridMovement';
 import { TILE_SIZE } from '../worldMap';
+import { DRESS_FALLS_MS } from './planetGranny';
 
 /**
  * What becomes of TEAM PLANET's pair, beaten: they go into orbit, and leave it.
@@ -175,6 +176,11 @@ export function trailBehind(ms: number, who: 0 | 1, from: Spot, star: Spot): rea
 export const CAT_LOOKS_AT_MS = LETS_GO_AT_MS + AWAY_MS + 600;
 export const CAT_GOES_AT_MS = CAT_LOOKS_AT_MS + 900;
 export const CAT_STEP_MS = 170;
+
+/** And out of the sky after them, when they came in one, the dress (`planetGranny.ts`): on MEOWTH, who sits there in it a moment and is off. */
+export const DRESS_FALLS_AT_MS = CAT_LOOKS_AT_MS - 200;
+export const DRESS_LANDS_AT_MS = DRESS_FALLS_AT_MS + DRESS_FALLS_MS;
+export const DRESSED_CAT_GOES_AT_MS = DRESS_LANDS_AT_MS + 1000;
 
 /**
  * Where on the screen she goes out as a star, in the world's pixels: up it, on

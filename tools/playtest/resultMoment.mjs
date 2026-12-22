@@ -1,6 +1,6 @@
 // Photographs the stage a raid that got out opens on (`ExtractionScene`'s
-// moment, `run/resultMoment.ts`) for eight raids - a haul, a catch, a job done,
-// an empty one, a team of six, a mission home over a catch, a mission home with
+// moment, `run/resultMoment.ts`) for nine raids - a haul, a catch, a job done,
+// one with a hunter on its tail, an empty one, a team of six, a mission home over a catch, a mission home with
 // the partner carried out fainted and one the browser could not save - on a save that has been on one raid, so Oak's next job is
 // on its card. It deploys into the vale and ends the raid there on a report
 // made here, through the world's own hand-over, so the stage stands in the
@@ -42,7 +42,7 @@ const BASE = '/escape-from-pallet-town-web/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.svg': 'image/svg+xml' };
 const server = createServer(async (request, response) => {
   const path = decodeURIComponent(new URL(request.url, 'http://x').pathname);
-  const relative = normalize(path.slice(BASE.length) || 'index.html');
+  const relative = normalize((path.startsWith(BASE) ? path.slice(BASE.length) : path.slice(1)) || 'index.html');
   try {
     const body = await readFile(join(dist, relative));
     response.writeHead(200, { 'content-type': TYPES[extname(relative)] ?? 'application/octet-stream' });
@@ -86,6 +86,8 @@ const REPORTS = {
     ledgerFound: group([], [item('money', 'Pokédollars', 200), item('radio-valve', 'Radio Valve', 2), item('potion', 'Potion', 3), item('cable-coil', 'Cable Coil', 1), item('thunder-stone', 'Thunder Stone', 1), item('linen-roll', 'Linen Roll', 1)]),
     ledgerPaid: group([], [item('money', 'Pokédollars', 60), item('great-ball', 'Great Ball', 1)]),
   },
+  // Out with a hunter close behind, whose face is on the sticker with their name.
+  tail: { ...common, eyebrow: 'Out by Deer Gap', closeCall: 'OUT WITH LORELEI ON YOUR TAIL', hunter: 'lorelei', ledger: group([], haul), ledgerFound: group([], haul), ledgerPaid: group([], []) },
   empty: { ...common, eyebrow: 'Out by Deer Gap', haulTier: 'empty', elapsedMs: 40000, ledger: group([], []), ledgerFound: group([], []), ledgerPaid: group([], []) },
   // A full team of six, which closes up to stand in the room there is.
   six: {
@@ -104,7 +106,7 @@ const REPORTS = {
   },
   // A mission home with the partner carried out fainted, as mission 4 came home
   // on the second session's look (9 Dec 2026): grown a level on the way, and
-  // grey on the stage, as YOUR TEAM draws a fainted one.
+  // grey on the stage, as TEAM draws a fainted one.
   fainted: {
     ...common, eyebrow: 'Out by Goat Track', headline: 'YOU GOT OUT!', elapsedMs: 109000,
     missionsHome: [{ number: 4, title: "BROCK'S CRATE", itemId: 'brocks-crate' }],

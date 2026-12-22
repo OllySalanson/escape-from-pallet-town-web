@@ -7,7 +7,6 @@ import { WINDOW_PAUSE_LINES } from '../world/windowPause';
 import { READ_IN_A_RAID } from '../items/teaching';
 import { awayLine } from '../base/homeGarden';
 import { minigameTouchShortcuts, PICK_KEY_WORDS } from '../scenes/minigameCards';
-import { EMPTY_CHEST } from '../ui/teamView';
 import { MOUSE_NOTE } from '../maker/makerView';
 import { CONSOLE_GAMES } from '../console/consoleGames';
 import { nameScreenHints } from '../names/nameScreen';
@@ -15,6 +14,25 @@ import { namingTrayKeys } from '../ui/menuWords';
 import { helpLineKeys, installTouchWording, rewordTexts, sourceText, touchHelpLine, touchKeycap, touchWording } from './touchWords';
 
 afterEach(() => resetTouchPlay());
+
+/** Every line of the game's own source that is not a comment, a test or a generated file, and where it is. */
+function linesOfTheGame(): { readonly file: string; readonly line: string }[] {
+  const sources = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        return entry.name === 'generated' || entry.name === 'vendor' ? [] : sources(path);
+      }
+      return /\.ts$/.test(entry.name) && !/\.test(kit)?\.ts$/.test(entry.name) ? [path] : [];
+    });
+  const game = join(__dirname, '..');
+  return sources(game).flatMap((file) =>
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line))
+      .map((line) => ({ file: file.slice(game.length + 1), line: line.trim() })),
+  );
+}
 
 describe('the game\'s words for its keys, on the touch pad', () => {
   it('names the pad\'s own buttons for SPACE, ENTER, ESC and the arrows', () => {
@@ -44,12 +62,6 @@ describe('the game\'s words for its keys, on the touch pad', () => {
     expect(touchWording('[ESC] back')).toBe('[BACK]');
     expect(touchWording(WINDOW_PAUSE_LINES[1])).toBe('Tap anywhere to play on.');
     expect(touchWording(WINDOW_PAUSE_LINES.join('\n'))).toBe(`${WINDOW_PAUSE_LINES[0]}\nTap anywhere to play on.`);
-  });
-
-  it('never asks a finger to drag: YOUR TEAM\'s empty chest says a tap leaves one at home', () => {
-    // Only a mouse is dragged (`ui/menuDrag.ts`); a tap on one standing leaves it at home.
-    expect(touchWording(EMPTY_CHEST)).toBe('Everybody is going. Tap one to leave it at home.');
-    expect(touchWording(EMPTY_CHEST)).not.toMatch(/\bdrag/i);
   });
 
   // The phone hunt, 6 Dec 2026: MAKE A MAP on a phone said drawing needs a
@@ -176,8 +188,8 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
     // its haul in "YOUR THINGS (B at base)", a letter there is no key for. The
     // result names no key at all now (27 Nov), and an aside is still dropped
     // from any sentence that writes one.
-    expect(touchWording('The things are in your BAG (B at base) and the Pokémon on YOUR TEAM (P at base), ready for your next raid.')).toBe(
-      'The things are in your BAG and the Pokémon on YOUR TEAM, ready for your next raid.',
+    expect(touchWording('The things are in your BAG (B at base) and the Pokémon on TEAM (P at base), ready for your next raid.')).toBe(
+      'The things are in your BAG and the Pokémon on TEAM, ready for your next raid.',
     );
     expect(touchWording(READ_IN_A_RAID)).toBe('Read it at your BAG, or pack it and read it in a raid.');
   });
@@ -190,8 +202,8 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
    */
   it('tells a thumb the button to press, never a letter it has no key for', () => {
     expect(touchWording("OAK: BULBASAUR's hurt! PACK (B) has a POTION.")).toBe("OAK: BULBASAUR's hurt! PACK has a POTION.");
-    expect(touchWording(awayLine('PIDGEY', 'team'))).toBe("PIDGEY is on the next raid's team. Change it on YOUR TEAM.");
-    expect(touchWording('PIDGEY will go on the next raid. See it on YOUR TEAM (P).')).toBe('PIDGEY will go on the next raid. See it on YOUR TEAM.');
+    expect(touchWording(awayLine('PIDGEY', 'team'))).toBe("PIDGEY is on the next raid's team. Change it on TEAM.");
+    expect(touchWording('PIDGEY will go on the next raid. See it on TEAM (P).')).toBe('PIDGEY will go on the next raid. See it on TEAM.');
     expect(touchWording('Put it out in THE BOLTHOLE: DECORATE (H) in the house.')).toBe('Put it out in THE BOLTHOLE: DECORATE in the house.');
     expect(touchWording('That was the last Potion. Point at what to drop next, then DROP ONE (X).')).toBe(
       'That was the last Potion. Point at what to drop next, then DROP ONE.',
@@ -209,22 +221,26 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
 
   // "while L is held" too: SETTINGS said it of its map tooltips (the phone hunt, 9 Dec 2026).
   it('is held to by every line in the game: none says "press", "hold" or "while" and a letter', () => {
-    const sources = (dir: string): string[] =>
-      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-        const path = join(dir, entry.name);
-        if (entry.isDirectory()) {
-          return entry.name === 'generated' || entry.name === 'vendor' ? [] : sources(path);
-        }
-        return /\.ts$/.test(entry.name) && !/\.test(kit)?\.ts$/.test(entry.name) ? [path] : [];
-      });
-    const game = join(__dirname, '..');
-    const pressed = sources(game).flatMap((file) =>
-      readFileSync(file, 'utf8')
-        .split('\n')
-        .filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line) && /\b(?:[Pp]ress|[Hh]old|while) [A-Z](?![A-Za-z])/.test(line))
-        .map((line) => `${file.slice(game.length + 1)}: ${line.trim()}`),
+    expect(linesOfTheGame().filter(({ line }) => /\b(?:[Pp]ress|[Hh]old|while) [A-Z](?![A-Za-z])/.test(line))).toEqual([]);
+  });
+
+  /**
+   * Asked for by a look at every screen on a phone (22 Dec 2026): the Raid
+   * Arena's trailer ended on PRESS ANY KEY, and a rod in the pack said to
+   * "press the interact key", which no keyboard has either.
+   */
+  it('never asks a thumb for "any key" or "the interact key", once the pad has had its say', () => {
+    expect(touchWording('PRESS ANY KEY')).toBe('TAP ANYWHERE');
+    expect(touchHelpLine('Any key · back to the pack')).toBe('Tap anywhere · back to the pack');
+    expect(touchWording('Face open water and press SPACE.')).toBe('Face open water and press OK.');
+    const asked = linesOfTheGame().flatMap(({ file, line }) =>
+      [...line.matchAll(/'((?:[^'\\]|\\.)*)'|`([^`]*)`/g)]
+        .map((match) => match[1] ?? match[2])
+        .map((words) => (words.includes(' · ') ? touchHelpLine(words) : touchWording(words)))
+        .filter((said) => /\b(?:(?:press|hit) (?:any|a|the) key|(?:any|interact|arrow|space) keys?|space ?bar)\b/i.test(said))
+        .map((said) => `${file}: ${said}`),
     );
-    expect(pressed).toEqual([]);
+    expect(asked).toEqual([]);
   });
 
   it('says a minigame\'s "[TAB] who plays" as the pad\'s WHO PLAYS', () => {

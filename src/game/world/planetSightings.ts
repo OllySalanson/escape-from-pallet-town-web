@@ -57,6 +57,7 @@ export const PLANET_SIGHTINGS: readonly PlanetSighting[] = [
   },
   // Fought for from here (`planetStandoff.ts`), and only met like this where the raid has no room to stand them in the way.
   { errandId: 'brocks-crate', who: ['planet-grunt-woman', 'planet-grunt'], holds: true, says: LEAVING_ORBIT },
+  { errandId: 'pattern-book', who: ['planet-grunt-woman', 'planet-grunt'], holds: true, says: LEAVING_ORBIT },
 ];
 
 export const planetSightingFor = (errandId: string | undefined): PlanetSighting | undefined =>
@@ -100,16 +101,27 @@ export const dropShare = (ms: number): number => Math.min(1, Math.max(0, ms) / D
 /** When it first hits the ground, for the sound of it. */
 export const DROP_LANDS_MS = DROP_MS;
 
-/** Whether they see the player from where they stand, `view` being the tiles on the screen. */
-export function seesThePlayer(
-  stand: GridPosition,
-  player: GridPosition,
-  view: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number },
-): boolean {
-  const inside =
-    stand.x >= view.left + SEEN_INSIDE && stand.x + 1 <= view.right - SEEN_INSIDE && stand.y >= view.top + SEEN_INSIDE && stand.y + 1 <= view.bottom - SEEN_INSIDE;
-  return inside && Math.hypot(stand.x - player.x, stand.y - player.y) <= SEEN_WITHIN;
-}
+/** The tiles on the screen. */
+type TilesSeen = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
+
+const wellOnScreen = (tile: GridPosition, view: TilesSeen): boolean =>
+  tile.x >= view.left + SEEN_INSIDE && tile.x + 1 <= view.right - SEEN_INSIDE && tile.y >= view.top + SEEN_INSIDE && tile.y + 1 <= view.bottom - SEEN_INSIDE;
+const apart = (a: GridPosition, b: GridPosition): number => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Whether they see the player from where they stand. */
+export const seesThePlayer = (stand: GridPosition, player: GridPosition, view: TilesSeen): boolean => wellOnScreen(stand, view) && apart(stand, player) <= SEEN_WITHIN;
+
+/** They know one of the hunters from further off than they know the player. */
+export const HUNTER_SEEN_WITHIN = 10;
+
+/**
+ * Whether they see a hunter from where they stand: only with the two of them well
+ * on the player's screen, so the player sees who it is they run from. A new player
+ * caught by LORELEI four times asked "Is that one with them?" (22 Dec 2026), and
+ * this is the answer: not with them, and worse than them.
+ */
+export const seesAHunter = (stand: GridPosition, hunter: GridPosition, view: TilesSeen): boolean =>
+  wellOnScreen(stand, view) && wellOnScreen(hunter, view) && apart(stand, hunter) <= HUNTER_SEEN_WITHIN;
 
 const WAYS: readonly Direction[] = ['right', 'left', 'up', 'down'];
 const keyOf = (tile: GridPosition): string => `${tile.x},${tile.y}`;
@@ -312,7 +324,6 @@ export function runPast(
     const y = tile.y - at.y + player.y;
     return x < view.left || x > view.right || y < view.top || y - 2 > view.bottom;
   };
-  const apart = (a: GridPosition, b: GridPosition): number => Math.hypot(a.x - b.x, a.y - b.y);
   const stopped = ahead.findIndex((tile, index) => index > 0 && blocked(tile));
   const road = ahead.slice(0, stopped < 0 ? Math.max(0, ahead.length - RUNS_ON.short) : stopped);
 

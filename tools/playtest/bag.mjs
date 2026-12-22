@@ -96,7 +96,7 @@ async function play(stage, size) {
     await shot('2-opened');
     return;
   }
-  const settled = `Boolean(document.querySelector('.bag-room .bag-chest .px-grid-block'))`;
+  const settled = `Boolean(document.querySelector('.kit-room .bag-chest .px-grid-block'))`;
   await until(settled, 'BAG');
   await page.evaluate('new Promise((done) => setTimeout(done, 450))');
   await wait(300);
@@ -105,19 +105,19 @@ async function play(stage, size) {
   /** What is on the screen, read off the glass. */
   const seen = () =>
     page.evaluate(`(() => {
-      const root = document.querySelector('.is-bag');
+      const root = document.querySelector('.is-kit');
       const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, wide: r.width, tall: r.height }; };
       const things = (owner) => [...root.querySelectorAll('[data-grid-owner="' + owner + '"][data-grid-piece]')].map((el) => ({ key: el.dataset.gridPiece, ...box(el), gone: el.classList.contains('is-gone'), safe: el.classList.contains('is-safe'), count: el.querySelector('b')?.textContent ?? '' }));
       return {
         chest: things('stash'), bag: things('pack'),
         focus: document.activeElement?.dataset?.gridPiece ?? document.activeElement?.className ?? null,
-        name: root.querySelector('.bag-name')?.textContent ?? null,
-        does: root.querySelector('.bag-does')?.textContent ?? null,
-        press: [...root.querySelectorAll('.bag-press')].map((el) => ({ deed: el.dataset.hand ?? null, says: el.textContent.trim(), ...box(el) })),
+        name: root.querySelector('.kit-name')?.textContent ?? null,
+        does: root.querySelector('.kit-does')?.textContent ?? null,
+        press: [...root.querySelectorAll('.kit-press')].map((el) => ({ deed: el.dataset.hand ?? null, says: el.textContent.trim(), ...box(el) })),
         pale: [...root.querySelectorAll('.bag-pale')].map(box),
         presses: [...root.querySelectorAll('button')].map((el) => ({ on: el.className + ' ' + (el.dataset.gridPiece ?? ''), ...box(el) })),
-        cut: [...root.querySelectorAll('.bag-sign, .bag-board span, .bag-press span, .bag-name')].filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0).map((el) => el.textContent),
-        does2: (() => { const el = root.querySelector('.bag-does'); return el ? el.scrollHeight - el.clientHeight : 0; })(),
+        cut: [...root.querySelectorAll('.kit-sign, .kit-board span, .kit-press span, .kit-name')].filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0).map((el) => el.textContent),
+        does2: (() => { const el = root.querySelector('.kit-does'); return el ? el.scrollHeight - el.clientHeight : 0; })(),
         more: Boolean(root.querySelector('[data-chest-page]')),
         wide: innerWidth, high: innerHeight,
       };
@@ -165,7 +165,7 @@ async function play(stage, size) {
     await page.keyDown('Enter');
     await page.evaluate(`document.getAnimations().forEach((each) => each.pause())`);
     for (let at = 1; at <= 9; at += 1) {
-      await page.evaluate(`document.getAnimations().forEach((each) => { if (each.effect?.target?.classList?.contains('bag-flying')) each.currentTime = ${at} * 26; })`);
+      await page.evaluate(`document.getAnimations().forEach((each) => { if (each.effect?.target?.classList?.contains('kit-flying')) each.currentTime = ${at} * 26; })`);
       await page.screenshot(`${out}/${stage}-${size}-flight-0${at}.png`);
     }
     await page.evaluate(`document.getAnimations().forEach((each) => { try { each.finish(); } catch { each.play(); } })`);
@@ -201,7 +201,7 @@ async function play(stage, size) {
     for (const code of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowDown']) {
       await key(code);
       const { focus } = await seen();
-      if (!/^(cargo|item):/.test(focus ?? '') && !/bag-more/.test(focus ?? '')) strayed ??= `${code} to ${focus}`;
+      if (!/^(cargo|item):/.test(focus ?? '') && !/kit-more/.test(focus ?? '')) strayed ??= `${code} to ${focus}`;
     }
     check(strayed === null, `the arrows never leave the things${strayed ? `: ${strayed}` : ''}`);
   }
@@ -246,7 +246,7 @@ async function play(stage, size) {
 
   if (now.more) {
     const first = now.chest.map(({ key: at }) => at).join();
-    const arrow = now.presses.find(({ on }) => on.startsWith('bag-more'));
+    const arrow = now.presses.find(({ on }) => on.startsWith('kit-more'));
     await press(...middle(arrow));
     await frames(2);
     await shot('8-the-next-page');
@@ -259,11 +259,11 @@ async function play(stage, size) {
   const packed = (await seen()).bag.map(({ key: at }) => at).join();
   const board = async (selector) => press(...middle(await page.evaluate(`(() => { const r = document.querySelector('${selector}').getBoundingClientRect(); return { x: r.left, y: r.top, wide: r.width, tall: r.height }; })()`)));
   await board('[data-team-open]');
-  await until(sceneIs('chest-pokemon'), 'TEAM');
+  await until(sceneIs('team'), 'TEAM');
   await wait(300);
   if (phone) await board('[data-close]');
   else await key('Escape');
-  await until(`!${sceneIs('chest-pokemon')}`, 'the hall again');
+  await until(`!${sceneIs('team')}`, 'the hall again');
   await wait(300);
   await openIt();
   await until(settled, 'BAG again');
@@ -290,7 +290,7 @@ async function play(stage, size) {
     await until(settled, 'THE CHEST');
     await wait(300);
     while (!(await seen()).chest.some(({ key: at }) => at === `cargo:${stays[0]}`)) {
-      await press(...middle((await seen()).presses.find(({ on }) => on.startsWith('bag-more'))));
+      await press(...middle((await seen()).presses.find(({ on }) => on.startsWith('kit-more'))));
       await frames(2);
     }
     const home = (await seen()).chest.find(({ key: at }) => at === `cargo:${stays[0]}`);

@@ -1,7 +1,7 @@
 // One mouse rule on every menu (the captain, 28 Nov 2026): hovering shows what
 // a thing is, press-drag-release is the only mouse way to move or give it, a
 // release leaves nothing picked up, and a click on its own moves nothing. THE
-// CHEST was first (`chestPokemon.mjs`); this plays the raid's screens with a
+// CHEST was first (gone since, TEAM is `team.mjs`'s); this plays the raid's screens with a
 // real mouse - Chrome's own input layer, press, eight moves held, release.
 //
 //   node tools/playtest/menuDrag.mjs <test-mode build url> <out dir> [--port=CDP port] [--window=WxH] [--screens=pack,...]
@@ -40,12 +40,10 @@
 //           the card runs past its frame (B7). Buying stays a click, then BUY.
 //   prizes - the Prize Window: a fast double-click on a prize asks and buys
 //           nothing - the second click is not BUY.
-//   team  - YOUR TEAM: a click on a tile takes nobody, a Pokémon dragged from
-//           the chest onto the stage joins, a fainted one is refused with why,
-//           one dragged onto the lead's spot leads (every other place is
-//           `teamChest.mjs`'s), one dragged back onto the
-//           chest leaves, the last one cannot, and ENTER still takes one; the
-//           stage photographed with four (B4).
+//   team  - TEAM: a click on somebody moves nobody, one dragged from the lawn
+//           onto the bench comes along, a fainted one is refused with why, one
+//           dragged onto the gold place leads, one dragged back onto the lawn
+//           stays home, and the last one cannot (the rest is `team.mjs`'s).
 //   arena - the Battle Arena counter: in a class, a click on a row brings
 //           nobody, a row dragged into YOUR SIDE is brought and back into IN
 //           YOUR BOXES left out; in the rentals, one of the six dragged onto
@@ -249,43 +247,34 @@ try {
 
     if (screens.has('team')) {
       await page.evaluate(`${BASE}.openTeam()`);
-      await until(`Boolean(document.querySelector('.team-menu [data-drag-source^="box:"]'))`, 'YOUR TEAM');
+      await until(`Boolean(document.querySelector('.team-menu .team-one.is-home'))`, 'TEAM');
       await wait(600);
       const menu = '.team-menu';
       const team = () => page.evaluate(`${GAME}.scene.getScene('team').teamIds.join(',')`);
+      const on = (id) => `${menu} [data-mon="${id}"]`;
+      const LAWN = `${menu} .team-lawn`;
       const was = await team();
       await shot('team-01-open');
-      await clickAt(await centre(`${menu} [data-drag-source="box:spearow-80"]`));
+      await clickAt(await centre(on('spearow-80')));
       check((await team()) === was, `a click on Spearow takes nobody (${await team()})`);
-      const lit = await offer(`${menu} [data-drag-source="box:spearow-80"]`, `${menu} .team-line`, 'team-02-carried');
-      check(/is-drag-target/.test(lit) && (await team()).includes("spearow-80"), `Spearow, the stage lit under it, joins (${await team()})`);
-      const fainted = await offer(`${menu} [data-drag-source="box:rattata-80"]`, `${menu} .team-line`);
-      check(/is-drag-refused/.test(fainted) && !(await team()).includes('rattata-80'), `the fainted Rattata is greyed over the stage and stays home (${fainted})`);
-      check(/fainted/i.test(await page.evaluate(`document.querySelector('${menu} .px-status-line')?.textContent ?? ''`)), 'and the screen says why');
-      // Let go over the one standing, it took that one's place; the other is dragged back in front.
+      const lit = await offer(on('spearow-80'), `${menu} [data-seat]`, 'team-02-carried');
+      check(/is-drag-target/.test(lit) && (await team()).includes('spearow-80'), `Spearow, let go on an empty place, comes along (${await team()})`);
+      await offer(on('rattata-80'), `${menu} [data-seat]`);
+      check(!(await team()).includes('rattata-80'), 'the fainted Rattata stays home');
+      check(/fainted/i.test(await page.evaluate(`document.querySelector('${menu} .kit-foot')?.textContent ?? ''`)), 'and the foot says why');
       const [leader, second] = (await team()).split(',');
-      await offer(`${menu} [data-drag-source="stand:${second}"]`, `${menu} [data-drop-target="stand:${leader}"]`);
-      check((await team()).split(',')[0] === second, `${second} dragged onto ${leader} leads (${await team()})`);
-      // Two more by ENTER, for the stage with four.
-      for (const id of ['pidgey-80', 'squirtle-80']) {
-        await page.evaluate(`document.querySelector('${menu} [data-drag-source="box:${id}"]')?.focus()`);
-        await wait(150);
-        await press('Enter');
-        await wait(400);
-      }
-      check((await team()).split(',').length === 4, `ENTER still takes one: four going (${await team()})`);
+      await offer(on(second), on(leader));
+      check((await team()).split(',')[0] === second, `${second} dragged onto the gold place leads (${await team()})`);
       await hover({ x: 5, y: 5 });
-      await shot('team-03-four');
-      await offer(`${menu} [data-drag-source="stand:spearow-80"]`, `${menu} .team-boxes`);
-      check(!(await team()).includes('spearow-80'), `Spearow dragged back onto the chest stays home (${await team()})`);
       for (const id of (await team()).split(',').slice(1)) {
-        await offer(`${menu} [data-drag-source="stand:${id}"]`, `${menu} .team-boxes`);
+        await offer(on(id), LAWN, 'team-03-home');
+        check(!(await team()).includes(id), `${id} dragged onto the lawn stays home (${await team()})`);
       }
       const last = (await team()).split(',');
-      const kept = await offer(`${menu} [data-drag-source="stand:${last[0]}"]`, `${menu} .team-boxes`);
-      check(/is-drag-refused/.test(kept) && (await team()) === last.join(','), `the last one going is greyed over the chest and stays (${kept})`);
+      const kept = await offer(on(last[0]), LAWN);
+      check(/is-drag-refused/.test(kept) && (await team()) === last.join(','), `the last one going is refused by the lawn and stays (${kept})`);
       await press('Escape');
-      await until(`!document.querySelector('${menu}')`, 'YOUR TEAM to close');
+      await until(`!document.querySelector('${menu}')`, 'TEAM to close');
       await wait(400);
     }
 
