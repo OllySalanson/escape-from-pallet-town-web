@@ -5,8 +5,8 @@ import type { StandoffGround } from './planetStandoff';
 
 /**
  * TEAM PLANET hiding from the kid off the poster: the eighth mission, the first
- * after their faces are all over the harbour, which had nothing of theirs in it (two
- * new players, 22 Dec 2026: it was where the twelve year old stopped wondering).
+ * after their faces are all over the harbour, which had nothing of theirs in it (a
+ * playtest, 22 Dec 2026: it was where the story went slack).
  *
  * There is nowhere to hide by GARDENER IVY's watering can, so they are scarecrows.
  * They are leaning on their poles when somebody comes; then their arms go out, their

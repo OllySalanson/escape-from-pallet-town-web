@@ -14,8 +14,8 @@ const aBubble = (): SpeechBubble => {
 
 /**
  * THE BOSS's only line in a raid was drawn off the top of a small phone, but for a
- * row of it: lifted clear of the raid's clock, there was no screen left over him (two
- * new players, 22 Dec 2026).
+ * row of it: lifted clear of the raid's clock, there was no screen left over him (a
+ * playtest, 22 Dec 2026).
  */
 describe('where TEAM PLANET’s words are put', () => {
   // A small phone's own screen, with the clock across the top of it.

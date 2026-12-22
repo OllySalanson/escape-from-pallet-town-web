@@ -49,7 +49,7 @@ const isOff = ({ x, y }: { readonly x: number; readonly y: number }, eye: Planet
  *
  * Where the clock and the compass leave no room over them, words are put up past
  * those, and on a small phone that was off the top of the screen: THE BOSS's only
- * line in a raid was one row of pixels (two new players, 22 Dec 2026). There they
+ * line in a raid was one row of pixels (a playtest, 22 Dec 2026). There they
  * hang under the speaker instead, from `feet`, until there is room again to spare.
  */
 export function seatWords(

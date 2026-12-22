@@ -4894,7 +4894,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * A find, in its box - a second later with TEAM PLANET in front of the player, so
    * what becomes of them is seen before it is read over: "You found the TACKLE
    * BOX!" typed across the big fish towing them off up the river, on a small phone
-   * (two new players, 22 Dec 2026).
+   * (a playtest, 22 Dec 2026).
    */
   private sayWhatWasFound(said: readonly string[]): void {
     this.dialogBox.showMessages([...said]);
