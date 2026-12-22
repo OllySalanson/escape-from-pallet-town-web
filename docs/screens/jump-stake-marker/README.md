@@ -1,5 +1,9 @@
 # The jump's stake card stands alone in the hole
 
+*Before 22 Dec 2026. The jump is now watched from over the player's shoulder
+([over-the-shoulder](../over-the-shoulder/README.md)), where every mark on the
+vale goes as the leap starts, so none is left up among the stamps.*
+
 On the rail, before the hop, what would be lost stamps across the portal's
 hole under AT RISK and what would not under SAFE (`base/heldBreath.ts`). The
 mark round the chosen way in - four corner brackets round the way in's yellow
@@ -14,7 +18,7 @@ where you land, and both at once mixed them. `BaseScene.markStepsBack` switches
 `stakeShown` on the portal's view and the hall's (`ArenaPortalView`,
 `ArenaView`) from the breath's own clock, a line up or none; the chosen way
 in's light goes with its mark, being the mark's middle, and every other way
-in's light stays. `scenes/jumpStakeMark.test.ts` plays the real breath on a
+in's light stays. `scenes/jumpStakeMark.test.ts` played the real breath on a
 stand-in scene at 16ms and 100ms frames: the mark is stepped back exactly
 while a line is up, and back when the card goes; on `main`'s scene it fails at the
 first line.
