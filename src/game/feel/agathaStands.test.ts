@@ -89,6 +89,10 @@ describe("AGATHA's shadow", () => {
     const agatha = new AgathaStanding('level', true);
     agatha.turned('nearly');
     expect(new Set(over(agatha, 600).map((shadow) => shadow!.x)).size).toBe(1);
+    // It is behind her until her blow lands, and out there when it has.
+    agatha.aims(320);
+    expect(over(agatha, 304).every((shadow) => shadow!.cell === CELLS.peeps)).toBe(true);
+    expect(last(over(agatha, 32))).toMatchObject({ cell: CELLS.bites });
     agatha.turned('last');
     expect(over(agatha, 600).every((shadow) => shadow!.hop === 0)).toBe(true);
     agatha.shoos();

@@ -132,11 +132,12 @@ export class AgathaStanding {
     }
     const hides = { x: STANDS_X - 14, y: his.ground };
     const rests = this.doing === 'grins' ? out : this.doing === 'hides' ? hides : home;
-    if (this.aimed) {
+    // With less motion asked for it is where it was until her blow lands.
+    if (this.aimed && (!this.still || this.aimed.ms >= this.aimed.lands)) {
       const { ms, lands } = this.aimed;
       const since = ms - lands;
       if (since < 0) {
-        return this.still ? at(CELLS.darts, rests) : at(CELLS.darts, between(rests, out, eased(ms / lands)));
+        return at(CELLS.darts, between(rests, out, eased(ms / lands)));
       }
       if (since < BITES_MS) {
         return at(CELLS.bites, out);
