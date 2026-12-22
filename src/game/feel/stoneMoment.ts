@@ -76,7 +76,7 @@ function shardsAt(ms: number, hangs: number): readonly Mote[] {
 /** It, `ms` after the stone was given, which hangs `hangs` pixels above the middle of it. */
 export function stoneAt(ms: number, hangs: number, still = false): StoneNow {
   if (still) {
-    return { dark: 1, stone: { up: 0, glints: false }, shards: [], others: 1, becomes: { strength: 1, middle: 0 }, lit: 0, evolving: evolvingAt(0, true) };
+    return { dark: 1, stone: { up: 0, glints: false }, shards: [], others: 1, becomes: { strength: 1, middle: 0 }, lit: 0, evolving: { ...evolvingAt(0, true), shadow: { shape: 'is', strength: 1 } } };
   }
   const evolving = evolvingAt(COMES_OUT_MS + Math.max(0, ms - CHANGES_FROM_MS));
   const since = held((ms - BURSTS_MS) / GOES_IN_MS);
@@ -89,7 +89,8 @@ export function stoneAt(ms: number, hangs: number, still = false): StoneNow {
     others: shadows * (1 - since),
     becomes: { strength: shadows * (1 - evolving.bloom), middle: eased(since) },
     lit: isChanging ? 0 : Math.sin(Math.PI * since),
-    evolving: isChanging ? { ...evolving, shadow: { ...evolving.shadow, shape: evolving.shape === 'was' ? 'is' : 'was' } } : { ...evolving, white: 0, motes: [] },
+    // Until it changes, the shadow it will have is one of those over it, and nothing about it says so.
+    evolving: { ...evolving, ...(isChanging ? {} : { white: 0, motes: [] }), shadow: { ...evolving.shadow, shape: evolving.shape === 'was' ? 'is' : 'was' } },
   };
 }
 

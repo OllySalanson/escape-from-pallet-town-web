@@ -6039,7 +6039,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   left: calc(var(--u) * 8);
   right: calc(var(--u) * 8);
   bottom: calc(var(--u) * 8);
-  min-height: calc(var(--u) * 44);
   padding: calc(var(--u) * 8) calc(var(--u) * 10);
   text-align: left;
 }

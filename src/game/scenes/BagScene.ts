@@ -1639,7 +1639,7 @@ export class BagScene extends Phaser.Scene {
     }
   }
 
-  /** Back to the pack from the evolution moment, with its line said there. */
+  /** Back to the pack from the evolution moment, saying nothing, as at home. */
   private endEvolving(): void {
     const evolving = this.evolving;
     if (!evolving) {
@@ -1648,7 +1648,8 @@ export class BagScene extends Phaser.Scene {
     this.evolving = undefined;
     this.stoneMoment?.destroy();
     this.stoneMoment = null;
-    this.status = evolving.said;
+    // The moment said it: said again here it stood under whatever the cursor lands on once the stone is gone.
+    this.status = undefined;
     this.hand = undefined;
     this.render(this.bag.count(evolving.itemId) > 0 ? [`[data-item="${evolving.itemId}"]`] : []);
   }

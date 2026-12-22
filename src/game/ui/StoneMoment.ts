@@ -18,19 +18,22 @@ const PLAIN: Ink = [200, 216, 248];
 const DARK: Ink = [8, 8, 24];
 const WHITE: Ink = [255, 255, 255];
 const SHADOW: Ink = [5, 5, 14];
-/** The light on the dark behind it, from the outside in: how far out as a share of the picture, and how much of the stone is in it. */
+/** The light on the dark behind them, from the outside in: how far out as a share of the picture, and how much of the stone is in it. */
 const WALL = [
-  { reach: 0.92, much: 0.1 },
-  { reach: 0.72, much: 0.17 },
-  { reach: 0.53, much: 0.26 },
-  { reach: 0.36, much: 0.37 },
+  { reach: 1, much: 0.12 },
+  { reach: 0.8, much: 0.22 },
+  { reach: 0.6, much: 0.34 },
+  { reach: 0.4, much: 0.48 },
 ] as const;
-const FLATTER = 1.25;
 const RAYS = 12;
 const RAY_WIDE = 0.11;
 const PIC = 64;
+/** The most of its picture any of them fills, across. */
+const WIDEST = 46;
 /** What is said takes this much of the foot of the picture. */
-const WORDS_PX = 58;
+const WORDS_PX = 46;
+/** A giant's edge has the stone's light on it, so three of them close together are three. */
+const RIM = 0.62;
 /** The stone is its own icon, this many times its size. */
 const STONE_SCALE = 2;
 
@@ -42,6 +45,7 @@ interface Cut {
   readonly white: HTMLCanvasElement;
   readonly shadow: HTMLCanvasElement;
   readonly tint: HTMLCanvasElement;
+  readonly rim: HTMLCanvasElement;
   /** The rows of it, from the top, that its feet and its head are on. */
   readonly feet: number;
   readonly head: number;
@@ -155,18 +159,31 @@ export class StoneMoment {
     context.imageSmoothingEnabled = false;
     context.clearRect(0, 0, wide, high);
     const field = high - WORDS_PX;
-    const scale = field >= PIC * 2.4 && wide >= PIC * 2.4 ? 2 : 1;
     const x = Math.round(wide / 2);
-    const ground = Math.round(field / 2 + PIC * scale * 0.42);
+    const fits = (times: number): boolean => field >= PIC * times && wide >= PIC * times;
     const was = this.cut(this.view.fromDexId);
     const is = this.cut(this.view.toDexId);
-    const middle = ground - Math.round(((was ? was.feet - was.head : PIC * 0.7) * scale) / 2);
-    const stage = { context, wide, high, field, x, ground, middle, scale };
+    const place = (cut: Cut | undefined, scale: number, ground: number): Stage => ({ context, wide, high, field, x, scale, ground, middle: ground - Math.round(((cut ? cut.feet - cut.head : PIC * 0.7) * scale) / 2) });
     if (this.isDone) {
-      this.drawEvolved(stage, is);
+      // It has the picture to itself, and is nearer.
+      const scale = fits(3.4) ? 3 : fits(2.2) ? 2 : 1;
+      this.drawEvolved(place(is, scale, Math.round(field / 2 + ((is ? is.feet - is.head : PIC * 0.7) * scale) / 2)), is);
     } else {
-      this.drawEvolving(stage, was, is);
+      // Small, at the feet of what stands over it.
+      this.drawEvolving(place(was, fits(3) ? 2 : 1, Math.min(field - 6, this.giants(wide, field).ground + 8)), was, is);
     }
+  }
+
+  /** How big what stands over it is: all of them in a row, and the one that is left. Whole times their size, so their pixels are square. */
+  private giants(wide: number, field: number): Giants {
+    const most = Math.max(1, Math.floor(field / (PIC * 1.03)));
+    const row = this.choices.length > 1 ? Math.max(1, Math.min(most, Math.floor(wide / 114))) : most;
+    const one = Math.max(row, Math.min(most, 5, Math.floor(wide / 60)));
+    // Side by side where there is room, and one behind the other's shoulder where there is not: the middle one is further back.
+    const apart = this.choices.length > 1 ? Math.min(0.74 * PIC * row, (wide - WIDEST * row) / 2) : 0;
+    const back = this.choices.length > 2 ? Math.round(Math.max(0, Math.min(field - PIC * row, 12 * row))) : 0;
+    // Standing on the words, or in the middle of a picture taller than them.
+    return { row, one, apart, back, ground: Math.min(field + 4, Math.round(field / 2 + (PIC * row + back) / 2 + 8)), oneGround: Math.min(field + 4, Math.round(field / 2 + (PIC * one) / 2 + 8)) };
   }
 
   private drawEvolving(stage: Stage, was: Cut | undefined, is: Cut | undefined): void {
@@ -177,17 +194,21 @@ export class StoneMoment {
     context.globalAlpha = now.dark;
     context.fillStyle = css(DARK);
     context.fillRect(0, 0, wide, stage.high);
-    this.drawWall(stage);
-    // Everything it could be, in a row: the one it will be comes to the middle and grows as the others go.
-    const row = this.choices.length > 1 ? Math.min(2.6, wide / 158) : this.shadowScale(stage);
-    const apart = row * PIC * 0.72;
-    this.choices.forEach((dexId, index) => {
-      const isIt = dexId === this.view.toDexId;
-      const from = (index - (this.choices.length - 1) / 2) * apart;
-      const { strength, middle: come } = now.becomes;
-      const shows = isIt && now.evolving.shadow.shape === 'was' ? this.view.fromDexId : dexId;
-      this.drawShadow(stage, this.cut(shows), x + from * (isIt ? 1 - come : 1), isIt ? row + (this.shadowScale(stage) - row) * come : row, (isIt ? strength : now.others) * 0.9);
-    });
+    const { row, one, apart, back, ground, oneGround } = this.giants(wide, stage.field);
+    this.drawWall(stage, Math.round(ground - (PIC * row) / 2));
+    // Everything it could be: the one it will be comes to the middle, over the others as they go.
+    const from = (index: number): number => index - (this.choices.length - 1) / 2;
+    const { strength, middle: come } = now.becomes;
+    this.choices
+      .map((dexId, index) => ({ dexId, isIt: dexId === this.view.toDexId, aside: from(index) }))
+      // The furthest back first, and the one it is for in front once they are going.
+      .sort((a, b) => (come > 0 ? Number(a.isIt) - Number(b.isIt) : 0) || Math.abs(a.aside) - Math.abs(b.aside))
+      .forEach(({ dexId, isIt, aside }) => {
+        const comes = isIt ? come : 0;
+        const feet = ground - (aside === 0 ? back : 0);
+        const shows = isIt && now.evolving.shadow.shape === 'was' ? this.view.fromDexId : dexId;
+        this.drawGiant(stage, this.cut(shows), x + aside * apart * (1 - comes), feet + (oneGround - feet) * comes, row + (one - row) * comes, isIt ? strength : now.others);
+      });
     const { evolving } = now;
     if (evolving.shape !== this.shape) {
       this.shape = evolving.shape;
@@ -225,8 +246,7 @@ export class StoneMoment {
     const now = evolvedAt(this.ms, this.still);
     context.fillStyle = css(DARK);
     context.fillRect(0, 0, wide, high);
-    this.drawWall(stage);
-    this.drawShadow(stage, is, x, this.shadowScale(stage), 0.9 * now.shadow);
+    this.drawWall(stage, middle);
     context.fillStyle = css(mixed(this.ink, WHITE, 0.35), 0.4 * now.rays);
     const long = Math.hypot(wide, high);
     for (let ray = 0; ray < RAYS; ray += 1) {
@@ -245,20 +265,19 @@ export class StoneMoment {
     }
   }
 
-  /** So much bigger than it that it fills the picture down to the words, and no wider than the picture. */
-  private shadowScale({ wide, field }: Stage): number {
-    return Math.min(3.6, field / (PIC * 0.98), wide / (PIC * 0.86));
-  }
-
-  private drawShadow({ context, field }: Stage, cut: Cut | undefined, x: number, scale: number, strength: number): void {
+  /** A shadow with its feet at `ground`, and the light it stands in on the edges of it. */
+  private drawGiant({ context }: Stage, cut: Cut | undefined, x: number, ground: number, scale: number, strength: number): void {
     if (!cut || strength <= 0) {
       return;
     }
     const was = context.globalAlpha;
     const side = Math.round(PIC * scale);
+    const [left, top] = [Math.round(x - side / 2), Math.round(ground - cut.feet * scale)];
     context.globalAlpha = was * strength;
-    // Its feet are just under the words, so it stands over the one in front.
-    context.drawImage(cut.shadow, Math.round(x - side / 2), Math.round(field + 6 - cut.feet * scale), side, side);
+    for (const [across, down] of [[-1, 0], [1, 0], [0, -1]] as const) {
+      context.drawImage(cut.rim, left + across, top + down, side, side);
+    }
+    context.drawImage(cut.shadow, left, top, side, side);
     context.globalAlpha = was;
   }
 
@@ -287,14 +306,14 @@ export class StoneMoment {
   }
 
   /** Rings of the stone's light on the dark, two rows at a time with every other pair a little short, so their edges are broken and not ruled. */
-  private drawWall({ context, wide, field, x, middle }: Stage): void {
-    const reaches = Math.min(wide / 2, field * 0.85);
+  private drawWall({ context, wide, field, x }: Stage, middle: number): void {
+    const across = wide * 0.56;
+    const down = Math.min(field * 0.72, across);
     for (const { reach, much } of WALL) {
       context.fillStyle = css(mixed(DARK, this.ink, much));
-      const out = reaches * reach;
-      const rows = Math.floor(out / FLATTER / 2);
+      const rows = Math.floor((down * reach) / 2);
       for (let row = -rows; row <= rows; row += 1) {
-        const half = Math.round(Math.sqrt(Math.max(0, out ** 2 - (row * 2 * FLATTER) ** 2))) - (row % 2 === 0 ? 0 : 3);
+        const half = Math.round(across * reach * Math.sqrt(Math.max(0, 1 - ((row * 2) / (down * reach)) ** 2))) - (row % 2 === 0 ? 0 : 3);
         if (half > 0) {
           context.fillRect(x - half, middle + row * 2, half * 2, 2);
         }
@@ -344,10 +363,21 @@ export class StoneMoment {
     const white = solid(WHITE);
     const seen = white.getContext('2d')?.getImageData(0, 0, PIC, PIC).data;
     const rows = Array.from({ length: PIC }, (_row, y) => y).filter((y) => seen && Array.from({ length: PIC }, (_x, x) => x).some((x) => seen[(y * PIC + x) * 4 + 3] > 0));
-    const cut: Cut = { image, white, shadow: solid(SHADOW), tint: solid(this.ink), head: rows[0] ?? 0, feet: (rows.at(-1) ?? PIC - 1) + 1 };
+    const cut: Cut = { image, white, shadow: solid(SHADOW), tint: solid(this.ink), rim: solid(mixed(DARK, this.ink, RIM)), head: rows[0] ?? 0, feet: (rows.at(-1) ?? PIC - 1) + 1 };
     this.cuts.set(dexId, cut);
     return cut;
   }
+}
+
+interface Giants {
+  /** How many times their size they are: all of them, and the one that is left. */
+  readonly row: number;
+  readonly one: number;
+  readonly apart: number;
+  /** How far up the middle one stands, behind the rest. */
+  readonly back: number;
+  readonly ground: number;
+  readonly oneGround: number;
 }
 
 interface Stage {

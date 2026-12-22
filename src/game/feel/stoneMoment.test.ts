@@ -14,8 +14,10 @@ describe('a stone given to somebody', () => {
 
   it('shows everything it could be, each as strong as the next, until the stone bursts', () => {
     for (const ms of EVERY_STEP.filter((each) => each < BURSTS_MS)) {
-      const { others, becomes, stone } = stoneAt(ms, HANGS);
+      const { others, becomes, stone, evolving } = stoneAt(ms, HANGS);
       expect(becomes).toEqual({ strength: others, middle: 0 });
+      // Drawn as what it is now, the one it will be was the odd one out and gave it away.
+      expect(evolving.shadow.shape).toBe('is');
       expect(stone).not.toBeNull();
     }
     expect(stoneAt(BURSTS_MS - 15, HANGS).others).toBe(1);
@@ -52,7 +54,7 @@ describe('a stone given to somebody', () => {
 
   it('is one still picture with less motion asked for', () => {
     expect(new Set(EVERY_STEP.map((ms) => JSON.stringify(stoneAt(ms, HANGS, true)))).size).toBe(1);
-    expect(stoneAt(0, HANGS, true)).toMatchObject({ dark: 1, others: 1, shards: [], evolving: { shape: 'was', bloom: 0 } });
+    expect(stoneAt(0, HANGS, true)).toMatchObject({ dark: 1, others: 1, shards: [], evolving: { shape: 'was', bloom: 0, shadow: { shape: 'is' } } });
   });
 
   it('goes to what it is now on a press, and back to the bag on the next', () => {
