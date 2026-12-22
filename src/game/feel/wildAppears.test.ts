@@ -4,7 +4,7 @@ import { BATTLE_PIC_COORDS } from '../pokemon/generated/battlePicCoords';
 import { ALL_SPECIES } from '../pokemon/species';
 import { APPEARED_MS, onTheWay, plateOff, shakesAt, wayIn, wayInBits, type WayIn } from './wildAppears';
 
-const WAYS: readonly WayIn[] = ['springs', 'thumps', 'swoops', 'drops', 'splashes', 'digs', 'drifts', 'strides'];
+const WAYS: readonly WayIn[] = ['springs', 'thumps', 'swoops', 'drops', 'splashes', 'digs', 'drifts', 'strides', 'marches'];
 const FRAMES = Array.from({ length: Math.ceil(APPEARED_MS / 10) }, (_one, index) => index * 10);
 
 describe('how a wild one comes on', () => {
@@ -27,7 +27,7 @@ describe('how a wild one comes on', () => {
   });
 
   it('is a dark shape first and itself before it lands', () => {
-    for (const way of WAYS.filter((each) => each !== 'strides')) {
+    for (const way of WAYS.filter((each) => each !== 'strides' && each !== 'marches')) {
       expect(onTheWay(way, 150).dark).toBe(true);
       expect(onTheWay(way, 400).dark).toBe(false);
     }

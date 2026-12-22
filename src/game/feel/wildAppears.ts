@@ -20,7 +20,8 @@ import type { MoveBit } from './moveMotion';
  */
 export const WILD_APPEARS: boolean = true;
 
-export type WayIn = 'springs' | 'thumps' | 'swoops' | 'drops' | 'splashes' | 'digs' | 'drifts' | 'strides';
+/** `strides` is yours, on from the left, and `marches` a trainer's, on from the right. */
+export type WayIn = 'springs' | 'thumps' | 'swoops' | 'drops' | 'splashes' | 'digs' | 'drifts' | 'strides' | 'marches';
 
 /** When all of it is over, whichever way they came. */
 export const APPEARED_MS = 640;
@@ -124,6 +125,11 @@ const POSES: Readonly<Record<WayIn, (ms: number) => Partial<OnTheWay>>> = {
     const come = between(ms, 110, 450);
     return { x: Math.round(-STRIDE * (1 - come) * (1 - come * 0.4)) + hop(ms, 450, 590, 6), up: ms > 110 && ms < 450 ? -Math.round(8 * Math.abs(Math.sin(come * Math.PI * 2))) : 0 };
   },
+  // The same two strides from their side, and up, since a front picture has feet.
+  marches: (ms) => {
+    const come = between(ms, 90, 430);
+    return { x: Math.round(STRIDE * (1 - come) * (1 - come * 0.4)) - hop(ms, 430, 560, 4), up: ms > 90 && ms < 430 ? Math.round(6 * Math.abs(Math.sin(come * Math.PI * 2))) : 0 };
+  },
 };
 
 export function onTheWay(way: WayIn, ms: number): OnTheWay {
@@ -173,6 +179,7 @@ const BITS: Readonly<Record<WayIn, (ms: number) => readonly MoveBit[]>> = {
   },
   drifts: () => [],
   strides: () => [],
+  marches: () => [],
 };
 
 /** Its way in's own pictures, from where its feet will be, in its own pixels. */

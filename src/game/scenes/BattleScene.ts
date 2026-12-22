@@ -2199,8 +2199,8 @@ export class BattleScene extends Phaser.Scene {
 
   /**
    * Everybody's own way in (`feel/wildAppears.ts`), in place of their slide: a
-   * wild one by its kind, the player's own on foot. A trainer's slide in as
-   * they did, and a fight taken up again has everybody where they stood.
+   * wild one by its kind, the player's own and a trainer's on foot. A fight
+   * taken up again has everybody where they stood.
    */
   private bringEverybodyOn(takenUp: boolean): void {
     if (takenUp || !WILD_APPEARS || prefersReducedMotion()) {
@@ -2211,9 +2211,6 @@ export class BattleScene extends Phaser.Scene {
     }
     this.comingOn = new Map();
     for (const side of ['enemy', 'player'] as const) {
-      if (side === 'enemy' && this.trainer) {
-        continue;
-      }
       for (const ref of slotsOf(this.state, side)) {
         const [sprite, pokemon] = [this.spriteFor(ref), unitAt(this.state, ref)?.pokemon];
         const landed = sprite && this.slides?.get(sprite)?.landed;
@@ -2222,7 +2219,7 @@ export class BattleScene extends Phaser.Scene {
         }
         this.slides.delete(sprite);
         const { dexId, primaryType, secondaryType, weightHg } = pokemon.base;
-        const way = side === 'player' ? 'strides' : wayIn(dexId, [primaryType, secondaryType], (BATTLE_PIC_COORDS[dexId]?.[2] ?? 0) > 0, weightHg);
+        const way = side === 'player' ? 'strides' : this.trainer ? 'marches' : wayIn(dexId, [primaryType, secondaryType], (BATTLE_PIC_COORDS[dexId]?.[2] ?? 0) > 0, weightHg);
         const shakes = shakesAt(way, weightHg);
         const key = plateKey(ref.side, ref.slot);
         this.comingOn.set(
