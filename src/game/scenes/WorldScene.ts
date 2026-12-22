@@ -474,6 +474,7 @@ import { RARE_LIGHT, lightLeaking, lightRisen, rareBeingSearched, type LightNow,
 import { RareLight } from '../ui/RareLight';
 import { HANDED_OVER, HELD_OVER_HEAD, type Doing } from '../feel/handedOver';
 import { HAT_CROWN, HAT_WORN, SUN_HAT, hatComesDown } from '../feel/hatWorn';
+import { LIBRARY_BOOK, PAPER_BIRDS, bookFallsOpen } from '../feel/paperBirds';
 import { FAR_AIR } from '../feel/farAir';
 import { FIRST_SIGHT } from '../feel/firstSight';
 import { FarAir } from '../ui/FarAir';
@@ -14467,11 +14468,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** The hat found comes down on to them from where it is held, `y` in the world. Nothing else does anything. */
   private whatItDoes(itemId: ItemId, y: number): Doing | null {
+    if (PAPER_BIRDS && itemId === LIBRARY_BOOK) {
+      return bookFallsOpen();
+    }
     if (!HAT_WORN || itemId !== SUN_HAT) {
       return null;
     }
     const drop = this.riding ? bikeHeadDrop(this.ridingTexture(true)) : lookHeadDrop(this.walkingTexture(true));
     return hatComesDown(this.player.y + CHARACTER_HEAD_PIXEL_Y + drop + HAT_CROWN - y);
+  }
+
+  /** It is up over their head. The library's book is heard to come open, and what comes out of it. */
+  private caughtIt(itemId: ItemId): void {
+    if (PAPER_BIRDS && itemId === LIBRARY_BOOK) {
+      audioManager.play('pageTurn');
+      audioManager.play('flockUp');
+    }
   }
 
   /**
@@ -16998,7 +17010,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const hands = (tile: GridPosition, y = 4): { readonly x: number; readonly y: number } => ({ x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + y });
     const to = hands(this.currentTile);
     const from = next.from ? hands(next.from) : hands(this.currentTile, TILE_SIZE - 2);
-    const shown = HANDED_OVER ? HandedOver.of(this, [{ itemId: next.itemId, quantity: 1 }], from, to, { x: to.x, y: to.y - HELD_OVER_HEAD }, this.reducedMotion, undefined, this.whatItDoes(next.itemId, to.y - HELD_OVER_HEAD)) : null;
+    const shown = HANDED_OVER ? HandedOver.of(this, [{ itemId: next.itemId, quantity: 1 }], from, to, { x: to.x, y: to.y - HELD_OVER_HEAD }, this.reducedMotion, () => this.caughtIt(next.itemId), this.whatItDoes(next.itemId, to.y - HELD_OVER_HEAD), this.player.depth - 0.0001) : null;
     this.heldUp = shown && { shown, line: next.line, itemId: next.itemId };
   }
 

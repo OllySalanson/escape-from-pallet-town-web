@@ -313,7 +313,7 @@ export function theCrossing(): MapcraftResult {
         // fresh starter beats nineteen times in twenty (`guardsPlaced.test.ts`).
         { x: 11, y: 42, species: 'meowth', level: 3, guards: 'Meowth’s Hoard' },
         { x: 56, y: 43, species: 'weedle', level: 6, beat: { everyMs: 2100, roam: [[0, 1]] } },
-        { x: 55, y: 42, species: 'beedrill', level: 12 },
+        { x: 55, y: 42, species: 'beedrill', level: 10 },
         // The Wide Water.
         { x: 33, y: 43, species: 'psyduck', level: 8 },
         { x: 36, y: 44 - 2 + 1, species: 'farfetchd', level: 8, beat: { everyMs: 2400, roam: [[0, 1]] } },
