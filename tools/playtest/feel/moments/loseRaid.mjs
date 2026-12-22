@@ -22,12 +22,23 @@ export default async ({ page, GAME, deploy, press, world, battle, until, wait, f
     return 1;
   })()`);
   const scene = CAUSE === 'clock' ? 'world' : 'battle';
+  // What standing the place up costs, in the frame it is done in, and then each frame of the rise.
   const timed = () => page.evaluate(`(() => {
     const s = ${GAME}.scene.getScene('${scene}');
     const cost = (window.__rise = { made: 0, frames: [] });
-    const which = () => (${JSON.stringify(scene)} === 'battle' ? s.goingUp : s.moment);
-    const clock = s.time.update.bind(s.time);
-    s.time.update = (...args) => { const had = which(); const from = performance.now(); clock(...args); const now = which(); if (now && !had) { cost.made = performance.now() - from; const update = now.update.bind(now); now.update = () => { const at = performance.now(); const back = update(); cost.frames.push(performance.now() - at); return back; }; } };
+    let began = 0; let had = null;
+    ${GAME}.events.on('prestep', () => { began = performance.now(); });
+    const update = s.sys.sceneUpdate;
+    s.sys.sceneUpdate = function (...args) {
+      const now = ${JSON.stringify(scene)} === 'battle' ? s.goingUp : s.moment;
+      if (now && now !== had) {
+        had = now;
+        cost.made = performance.now() - began;
+        const paint = now.update.bind(now);
+        now.update = () => { const at = performance.now(); const back = paint(); cost.frames.push(performance.now() - at); return back; };
+      }
+      return update.apply(this, args);
+    };
   })()`);
   if (CAUSE === 'clock') {
     await world(`(() => { w.runSession.manager.tick(w.runSession.manager.snapshot().remainingMs - 200); return 1; })()`);
