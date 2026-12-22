@@ -1,8 +1,10 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
-import { FLAT_AT_MS, tantrumAt } from '../feel/tantrum';
-import type { Direction } from '../movement/gridMovement';
+import { FLAT_AT_MS, STAMPS_OFF_MS, stampingOff, tantrumAt } from '../feel/tantrum';
+import type { Direction, GridPosition } from '../movement/gridMovement';
 import { getWalkFrames } from '../playerFrames';
+import { OPPOSITE } from '../world/cutscenes';
+import { atRow, FIGURE_BAND } from '../world/depths';
 
 const TILE = 16;
 const TEAR_EDGE = 0x3870c8;
@@ -17,7 +19,9 @@ export interface SoreLoser {
   /** Their own figure, moved from here on by nothing else. */
   readonly figure: Phaser.GameObjects.Sprite;
   readonly columns: number;
-  readonly tile: { readonly x: number; readonly y: number };
+  /** Where they have it, and where they stand until then: the same place, with nowhere to stamp off to. */
+  readonly tile: GridPosition;
+  readonly from: GridPosition;
 }
 
 export interface Mood {
@@ -26,13 +30,17 @@ export interface Mood {
   /** Which way they look until they begin: at whoever beat them. */
   readonly faces: Direction;
   readonly still: boolean;
-  /** The ground kicked up, to the left of them or to the right. */
-  readonly puff: (side: -1 | 1) => void;
+  /** The ground kicked up, by somebody off one tile to another. */
+  readonly kicks: (from: GridPosition, to: GridPosition) => void;
 }
 
 /** Draws somebody beaten, stood there, and then having a tantrum about it (`feel/tantrum.ts`). */
 export class Tantrum {
-  readonly tile: SoreLoser['tile'];
+  readonly tile: GridPosition;
+  private readonly from: GridPosition;
+  /** How many tiles they stamp off, and how long that is. */
+  private readonly tiles: number;
+  private readonly offMs: number;
   private readonly columns: number;
   private readonly figure: Phaser.GameObjects.Sprite;
   private readonly tears: Phaser.GameObjects.Graphics;
@@ -40,14 +48,18 @@ export class Tantrum {
   /** How long they have been at it, or null while they are only stood there. */
   private ms: number | null;
   private beat: number | null = null;
+  private step: number | null = null;
 
   constructor(scene: Phaser.Scene, who: SoreLoser, mood: Mood) {
     this.tile = who.tile;
+    this.from = mood.begun ? who.tile : who.from;
+    this.tiles = Math.abs(this.tile.x - this.from.x) + Math.abs(this.tile.y - this.from.y);
+    this.offMs = mood.still ? 0 : this.tiles * STAMPS_OFF_MS;
     this.columns = who.columns;
     this.mood = mood;
     this.ms = mood.begun ? FLAT_AT_MS : null;
     this.figure = who.figure.setOrigin(0.5);
-    this.tears = scene.add.graphics().setDepth(who.figure.depth + 0.0002);
+    this.tears = scene.add.graphics().setDepth(atRow(FIGURE_BAND, this.tile.y) + 0.0002);
     this.draw();
   }
 
@@ -61,13 +73,13 @@ export class Tantrum {
     if (this.ms === null) {
       return;
     }
-    const { still, puff } = this.mood;
+    const flatAt = this.offMs + FLAT_AT_MS;
     const was = this.ms;
     this.ms += deltaMs;
-    if (!still && was < FLAT_AT_MS && this.ms >= FLAT_AT_MS) {
+    if (!this.mood.still && was < flatAt && this.ms >= flatAt) {
       audioManager.play('landThud');
-      puff(-1);
-      puff(1);
+      this.puff(-1);
+      this.puff(1);
     }
     const before = this.beat;
     this.draw();
@@ -75,23 +87,43 @@ export class Tantrum {
       return;
     }
     if (this.beat % PUFF_EVERY === 0) {
-      puff(this.beat % (PUFF_EVERY * 2) === 0 ? 1 : -1);
+      this.puff(this.beat % (PUFF_EVERY * 2) === 0 ? 1 : -1);
     }
     if (heard && this.beat % 2 === 0 && this.beat < HEARD_BEATS) {
       audioManager.play('bump', { loudness: 0.8 - (0.6 * this.beat) / HEARD_BEATS });
     }
   }
 
+  /** The ground kicked up, to the left of them or to the right. */
+  private puff(side: -1 | 1): void {
+    this.mood.kicks(this.tile, { x: this.tile.x - side, y: this.tile.y });
+  }
+
   private draw(): void {
-    const { facing, column, flat, up, tears, beat } = this.ms === null ? { ...STOOD, facing: this.mood.faces } : tantrumAt(this.ms, this.mood.still);
-    const { tile, columns } = this;
-    const middle = { x: tile.x * TILE + TILE / 2, y: tile.y * TILE };
+    const { from, tile, columns, offMs } = this;
+    const off = this.ms !== null && this.ms < offMs ? stampingOff(this.ms, this.tiles) : null;
+    if (off) {
+      const at = { x: from.x + (tile.x - from.x) * off.along, y: from.y + (tile.y - from.y) * off.along };
+      if (off.step !== this.step) {
+        this.step = off.step;
+        this.mood.kicks({ x: Math.round(at.x), y: Math.round(at.y) }, tile);
+      }
+      this.figure
+        .setFrame(getWalkFrames(OPPOSITE[this.mood.faces], columns)[off.column])
+        .setPosition(Math.round(at.x * TILE) + TILE / 2, Math.round(at.y * TILE) + 5 - off.up)
+        .setDepth(atRow(FIGURE_BAND, at.y));
+      return;
+    }
+    const { facing, column, flat, up, tears, beat } = this.ms === null ? { ...STOOD, facing: this.mood.faces } : tantrumAt(this.ms - offMs, this.mood.still);
+    const at = this.ms === null ? from : tile;
+    const middle = { x: at.x * TILE + TILE / 2, y: at.y * TILE };
     this.beat = beat;
     // Stood, their feet are where their own figure's were; flat, they lie across the tile with their head to the right.
     this.figure
       .setFrame(getWalkFrames(facing, columns)[column])
       .setAngle(flat ? 90 : 0)
-      .setPosition(middle.x + (flat ? 1 : 0), middle.y + (flat ? 9 : 5) - up);
+      .setPosition(middle.x + (flat ? 1 : 0), middle.y + (flat ? 9 : 5) - up)
+      .setDepth(atRow(FIGURE_BAND, at.y));
     this.tears.clear();
     for (const tear of tears) {
       const [x, y] = [middle.x + 9 + tear.x, middle.y + 6 + tear.y];

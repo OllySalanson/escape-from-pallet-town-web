@@ -480,7 +480,7 @@ import { FarAir } from '../ui/FarAir';
 import { WAY_OPENS } from '../feel/wayOpens';
 import { WaysOpening } from '../world/wayOpening';
 import { HandedOver } from '../ui/HandedOver';
-import { TANTRUM } from '../feel/tantrum';
+import { STAMPS_OFF_TILES, TANTRUM } from '../feel/tantrum';
 import { Tantrum } from '../ui/Tantrum';
 import { farPlaceAt, type FarPlace } from '../world/farPlaces';
 import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
@@ -11879,11 +11879,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * Whoever held a thing does not go off the map beaten, as other trainers do:
-   * his last words came out of nowhere. He stays where the fight left him, and
-   * where that was is written down with the raid, so the world rebuilt after
+   * his last words came out of nowhere. He has them where the fight left him,
+   * and stamps off from there, away from the player, to where he can be seen;
+   * where that is is written down with the raid, so the world rebuilt after
    * another fight finds him there still. He is as solid as he ever was, so he
-   * stays only where every tile round him is open ground, as he was seated
-   * (`openAllRound` in `runGeneration.ts`): where he walked up to, or his post.
+   * stops only where every tile round him is open ground, as he was seated
+   * (`openAllRound` in `runGeneration.ts`), with nothing in his way there.
    */
   private keepTheSoreLoser(): void {
     const lost = TANTRUM && this.runSession && !this.runSession.soreLoserAt ? this.lostToThePlayer() : undefined;
@@ -11891,21 +11892,31 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!lost || !encounter || !this.runSession) {
       return;
     }
+    const isOpen = (tile: GridPosition): boolean => this.collisionData[tile.y]?.[tile.x] === false && !this.isBlocked(tile);
     const around = [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((x) => ({ x, y })));
-    const tile = [this.whereTrainerFell(encounter), encounter.position].find(
-      (each) =>
-        each !== undefined &&
-        !(each.x === this.currentTile.x && each.y === this.currentTile.y) &&
-        !this.poisHere().some(({ position }) => position.x === each.x && position.y === each.y) &&
-        around.every(({ x, y }) => this.collisionData[each.y + y]?.[each.x + x] === false && !this.isBlocked({ x: each.x + x, y: each.y + y })),
-    );
-    if (tile) {
-      this.runSession.soreLoserAt = { mapId: this.currentMap.id, x: tile.x, y: tile.y };
+    const mayLie = (tile: GridPosition): boolean =>
+      !this.poisHere().some(({ position }) => position.x === tile.x && position.y === tile.y) &&
+      around.every(({ x, y }) => isOpen({ x: tile.x + x, y: tile.y + y }));
+    for (const from of [this.whereTrainerFell(encounter), encounter.position]) {
+      if (!from || (from.x === this.currentTile.x && from.y === this.currentTile.y)) {
+        continue;
+      }
+      const off = directionTowards(this.currentTile, from, encounter.facing);
+      const way: GridPosition[] = [from];
+      for (let step = 0; step < STAMPS_OFF_TILES; step += 1) {
+        way.push(nextTileFromDirection(way[step], off));
+      }
+      const shutAt = way.findIndex((tile) => !isOpen(tile));
+      const tile = (shutAt < 0 ? way : way.slice(0, shutAt)).reverse().find(mayLie);
+      if (tile) {
+        this.runSession.soreLoserAt = { mapId: this.currentMap.id, ...tile, from: { x: from.x, y: from.y } };
+        return;
+      }
     }
   }
 
   /** Where he is on this map, if he is on it. */
-  private soreLoserHere(): GridPosition | undefined {
+  private soreLoserHere(): ActiveRunSession['soreLoserAt'] {
     const at = this.runSession?.soreLoserAt;
     return TANTRUM && at?.mapId === this.currentMap.id ? at : undefined;
   }
@@ -11922,15 +11933,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const { id } = encounter.trainer;
-    const faces = directionTowards(at, this.currentTile, encounter.facing);
+    const { from } = at;
+    const faces = directionTowards(from, this.currentTile, encounter.facing);
     this.createFigure(id, at, faces, 'trainer', encounter.design);
     const [figure, appearance] = [this.npcSprites.get(id), this.npcAppearances.get(id)];
     if (figure && appearance) {
-      this.tantrum = new Tantrum(this, { figure, columns: appearance.sheetColumns, tile: at }, {
+      this.tantrum = new Tantrum(this, { figure, columns: appearance.sheetColumns, tile: at, from }, {
         begun: this.collectedLootIds.has(lost.id),
         faces,
         still: this.reducedMotion,
-        puff: (side) => this.kickGround(at, { x: at.x - side, y: at.y }),
+        kicks: (off, to) => this.kickGround(off, to),
       });
     }
   }

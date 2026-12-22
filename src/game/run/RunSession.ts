@@ -235,9 +235,10 @@ export interface ActiveRunSession {
   /**
    * Where somebody beaten out of the thing they held has stayed, to be a sore
    * loser about it (`feel/tantrum.ts`): beside the fight, which only the world
-   * rebuilt straight after it can tell.
+   * rebuilt straight after it can tell. `from` is where he has his last say,
+   * before he stamps off there.
    */
-  soreLoserAt?: { readonly mapId: WorldMapId; readonly x: number; readonly y: number };
+  soreLoserAt?: { readonly mapId: WorldMapId; readonly x: number; readonly y: number; readonly from: GridPosition };
   /** What the townspeople have called out this raid, and when, so that nobody says it again a fight later (`world/villageCalls.ts`). */
   callsSaid?: Readonly<Record<string, number>>;
   /**

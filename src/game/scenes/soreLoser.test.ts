@@ -52,32 +52,45 @@ function back(player: GridPosition, options: { readonly beaten?: boolean; readon
 }
 
 describe('a sore loser, beaten', () => {
-  it('stays where he walked up to, in the way as he ever was, and is there still after another fight', () => {
-    const scene = back({ x: 10, y: 13 });
+  it('has his say where he walked up to, stamps off two tiles from you, and is there still after another fight', () => {
+    const scene = back({ x: 10, y: 14 });
     scene.keepTheSoreLoser();
-    expect(scene.runSession.soreLoserAt).toEqual({ mapId: 'greystone-vale', x: 10, y: 12 });
-    expect(scene.isBlocked({ x: 10, y: 12 })).toBe(true);
+    const at = { mapId: 'greystone-vale', x: 10, y: 11, from: { x: 10, y: 13 } };
+    expect(scene.runSession.soreLoserAt).toEqual(at);
+    expect(scene.isBlocked({ x: 10, y: 11 })).toBe(true);
+    expect(scene.isBlocked({ x: 10, y: 13 })).toBe(false);
     expect(scene.isBlocked(POST)).toBe(false);
 
     const later = back({ x: 10, y: 3 }, { session: scene.runSession });
     later.keepTheSoreLoser();
-    expect(later.runSession.soreLoserAt).toEqual({ mapId: 'greystone-vale', x: 10, y: 12 });
+    expect(later.runSession.soreLoserAt).toEqual(at);
   });
 
-  it('stays at his post, spoken to there', () => {
-    const scene = back({ x: 10, y: 11 });
-    scene.keepTheSoreLoser();
-    expect(scene.soreLoserOn(POST)).toBe(true);
+  it('stamps off from his post, spoken to there, whichever side that was', () => {
+    for (const [player, lies] of [
+      [{ x: 10, y: 11 }, { x: 10, y: 8 }],
+      [{ x: 9, y: 10 }, { x: 12, y: 10 }],
+    ]) {
+      const scene = back(player);
+      scene.keepTheSoreLoser();
+      expect(scene.runSession.soreLoserAt).toEqual({ mapId: 'greystone-vale', ...lies, from: POST });
+      expect(scene.soreLoserOn(lies)).toBe(true);
+    }
   });
 
-  it('never shuts a way: with a wall beside where he walked to he is back at his post, and with one there too he is gone', () => {
-    const beside = back({ x: 10, y: 13 }, { walls: [{ x: 9, y: 13 }] });
-    beside.keepTheSoreLoser();
-    expect(beside.runSession.soreLoserAt).toMatchObject(POST);
+  it('never shuts a way: he stops short of a wall, and with no open ground to have it on he is gone', () => {
+    // Two tiles off would be beside the wall, and one is not.
+    const short = back({ x: 10, y: 11 }, { walls: [{ x: 9, y: 7 }] });
+    short.keepTheSoreLoser();
+    expect(short.runSession.soreLoserAt).toMatchObject({ x: 10, y: 9 });
+    // Nothing is walked through to get to open ground behind it.
+    const behind = back({ x: 10, y: 11 }, { walls: [{ x: 10, y: 9 }] });
+    behind.keepTheSoreLoser();
+    expect(behind.runSession.soreLoserAt).toBeUndefined();
 
-    const neither = back({ x: 10, y: 13 }, { walls: [{ x: 9, y: 13 }, { x: 9, y: 9 }] });
-    neither.keepTheSoreLoser();
-    expect(neither.runSession.soreLoserAt).toBeUndefined();
+    const alley = back({ x: 10, y: 13 }, { walls: Array.from({ length: 20 }, (_wall, y) => ({ x: 9, y })) });
+    alley.keepTheSoreLoser();
+    expect(alley.runSession.soreLoserAt).toBeUndefined();
   });
 
   it('is nobody unbeaten', () => {

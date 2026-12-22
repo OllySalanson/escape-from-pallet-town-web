@@ -5,10 +5,12 @@ import type { Direction } from '../movement/gridMovement';
  * blinked. Beaten, he was gone: his last words came out of thin air, and that
  * was the end of the only person in the vale with a grudge.
  *
- * Now he stays, says them to your face, and has a tantrum. He stamps, throws himself flat on his face and drums his
- * fists and his feet, in his good suit, in the dust, with tears flying out of
- * him. Every so often he stops and turns his head to see whether you are still
- * looking, and then he starts again. He is still at it whenever you come by.
+ * Now he stays, says them to your face, turns his back on you and stamps off,
+ * as far as he can bear to go. Then he throws himself flat on his face and
+ * drums his fists and his feet, in his good suit, in the dust, with tears
+ * flying out of him. Every so often he stops and turns his head to see whether
+ * you are still looking, and then he starts again. He is still at it whenever
+ * you come by.
  *
  * It holds nobody up: it starts as the belt leaves his hands and goes on behind
  * whatever is being said. With less motion asked for he is simply face down.
@@ -16,6 +18,9 @@ import type { Direction } from '../movement/gridMovement';
  */
 export const TANTRUM: boolean = true;
 
+/** Stamped off a couple of tiles, out from behind whoever beat him, where he can be seen. */
+export const STAMPS_OFF_TILES = 2;
+export const STAMPS_OFF_MS = 190;
 const STAMP_MS = 170;
 const STAMPS = 3;
 const LEAP_MS = 280;
@@ -53,7 +58,26 @@ export interface TantrumNow {
 
 const NOBODY_LOOKING = { tears: [], beat: null } as const;
 
-/** Him `ms` after the belt left his hands. */
+export interface StampingOff {
+  /** How much of the way he has gone, 0 to 1. */
+  readonly along: number;
+  readonly column: 0 | 1 | 3;
+  readonly up: number;
+  /** How many tiles he has set off across. */
+  readonly step: number;
+}
+
+/** Him on his way off `tiles` tiles, a foot at a time, or null once he is there. */
+export function stampingOff(ms: number, tiles: number): StampingOff | null {
+  if (ms >= tiles * STAMPS_OFF_MS) {
+    return null;
+  }
+  const step = Math.floor(ms / STAMPS_OFF_MS);
+  const share = (ms % STAMPS_OFF_MS) / STAMPS_OFF_MS;
+  return { along: ms / (tiles * STAMPS_OFF_MS), column: share < 0.2 ? 0 : step % 2 === 0 ? 1 : 3, up: Math.round(2 * Math.sin(Math.PI * share)), step };
+}
+
+/** Him `ms` after he has got to where he has it. */
 export function tantrumAt(ms: number, still = false): TantrumNow {
   if (still) {
     return { facing: 'up', column: 0, flat: true, up: 0, ...NOBODY_LOOKING };

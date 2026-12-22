@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { BEAT_MS, DRUMS_MS, FLAT_AT_MS, PEEKS_MS, tantrumAt } from './tantrum';
+import { BEAT_MS, DRUMS_MS, FLAT_AT_MS, PEEKS_MS, STAMPS_OFF_MS, stampingOff, tantrumAt } from './tantrum';
 
 describe('a sore loser', () => {
+  it('stamps off first, a foot at a time, and gets there', () => {
+    expect(stampingOff(0, 2)).toMatchObject({ along: 0, step: 0 });
+    expect(stampingOff(STAMPS_OFF_MS * 0.5, 2)).toMatchObject({ along: 0.25, column: 1, up: 2 });
+    expect(stampingOff(STAMPS_OFF_MS * 1.5, 2)).toMatchObject({ along: 0.75, column: 3, up: 2, step: 1 });
+    expect(stampingOff(STAMPS_OFF_MS * 2, 2)).toBeNull();
+    // Nowhere to go is there already.
+    expect(stampingOff(0, 0)).toBeNull();
+  });
+
   it('stamps, throws himself down, and is flat in under a second', () => {
     expect(tantrumAt(0)).toMatchObject({ facing: 'down', flat: false });
     expect(tantrumAt(85).up).toBeGreaterThan(2);
