@@ -131,7 +131,7 @@ export interface Film<Told = undefined> {
 }
 
 /** What is wrong with a film, in words; nothing for a good one. */
-export function checkFilm(film: Omit<Film, 'open'>): readonly string[] {
+export function checkFilm(film: Omit<Film, 'open' | 'music'>): readonly string[] {
   const wrong: string[] = [];
   const cap = film.finale ? FINALE_CAP_MS : FILM_CAP_MS;
   if (film.lengthMs <= 0 || film.lengthMs > cap) {

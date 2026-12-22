@@ -17229,7 +17229,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.refreshExtractionMarkers();
     this.refreshBoats();
     this.refreshRunTimerHud(deltaMs);
-    raidMusic.tend(this.time.now, () => ({
+    raidMusic.tend(deltaMs, () => ({
       remainingMs: snapshot.remainingMs,
       durationMs: snapshot.durationMs,
       enraged: snapshot.isEnraged,

@@ -15,8 +15,7 @@ import { standoffTrainerId, PLANET_STANDOFFS } from './planetStandoff';
 import { clockDial, fightTheme, hunterDial, raidMusic, type RaidHeard } from './raidMusic';
 
 const quiet: RaidHeard = { remainingMs: 300_000, durationMs: 300_000, enraged: false, hunterSteps: null, planetAbout: false, hushed: false };
-let now = 0;
-const tend = (raid: Partial<RaidHeard> = {}): void => raidMusic.tend((now += 1000), () => ({ ...quiet, ...raid }));
+const tend = (raid: Partial<RaidHeard> = {}): void => raidMusic.tend(1000, () => ({ ...quiet, ...raid }));
 
 beforeEach(() => {
   raidMusic.leave();

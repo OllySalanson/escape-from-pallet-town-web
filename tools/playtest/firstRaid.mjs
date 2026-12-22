@@ -37,6 +37,11 @@
 // and puts it away (O). While Oak calls the ride in, the view's glance out to it
 // and back (`WorldScene.glanceAtTheRide`) is pictured along its way.
 //
+// --film films it to be watched, and heard: thirty pictures a second of it in `<out>/reel`,
+// played by somebody who reads each box, with everything the game asked of the sound in
+// `<out>/soundtrack.json` for `tools/music/soundtrack.mjs` to play again. Give the address
+// `?films` as well, or a stepped game leaves its films out.
+//
 // It presses real keys into the real scene on stepped 60fps frames, so the seconds
 // it reports are game seconds, with a quarter of a second of a person's reaction
 // charged before each press. --live plays the same walk at real speed on a plain
@@ -51,6 +56,7 @@ import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
 import { GAME, atTheEdge, edgeShows, sceneIs } from './deploy.mjs';
 import { WAY_TILE, followTheWay } from './followTheWay.mjs';
 import { watchTheOpening } from './openBoard.mjs';
+import { pageKeepsStep, tweensKeepStep, WRITE_DOWN_THE_SOUND } from './feel/steppedPage.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -88,7 +94,8 @@ const again = args.includes('--again');
 const seed = option('seed');
 // --reel=500 keeps a picture every 500ms of it, whatever is happening, in `<out>/reel`: the whole way in to look
 // through for a moment that has nothing in it. Each line printed gives its own second, so a picture's number finds it.
-const reelMs = Number(option('reel') ?? 0);
+const film = args.includes('--film');
+const reelMs = Number(option('reel') ?? (film ? 1000 / 30 : 0));
 if (reelMs) {
   mkdirSync(`${out}/reel`, { recursive: true });
 }
@@ -120,6 +127,11 @@ try {
   if (!live) {
     await page.evaluate(`${GAME}.pauseLoop()`);
   }
+  if (film) {
+    await page.evaluate(tweensKeepStep(FRAME_MS));
+    await page.evaluate(pageKeepsStep(FRAME_MS));
+    await page.evaluate(WRITE_DOWN_THE_SOUND);
+  }
 
   let clockMs = 0;
   let presses = 0;
@@ -129,16 +141,16 @@ try {
   const stages = [];
   const step = async (count) => {
     clockMs += count * FRAME_MS;
-    await (live ? new Promise((done) => setTimeout(done, count * FRAME_MS)) : page.evaluate(`${GAME}.stepFrames(${count}, ${FRAME_MS})`));
+    await (live ? new Promise((done) => setTimeout(done, count * FRAME_MS)) : page.evaluate(film ? `window.__step(${count})` : `${GAME}.stepFrames(${count}, ${FRAME_MS})`));
   };
   let reeled = 0;
   const frames = async (count) => {
     for (let left = count; left > 0; ) {
-      const next = reelMs ? Math.min(left, Math.max(1, Math.ceil((reeled * reelMs - clockMs) / FRAME_MS))) : left;
+      const next = reelMs ? Math.min(left, Math.max(1, Math.ceil((reeled * reelMs - clockMs) / FRAME_MS - 1e-3))) : left;
       await step(next);
       left -= next;
-      if (reelMs && clockMs >= reeled * reelMs) {
-        await page.screenshot(`${out}/reel/${String(reeled).padStart(5, '0')}.png`);
+      if (reelMs && clockMs >= reeled * reelMs - 1e-3) {
+        await page.screenshot(`${out}/reel/${String(reeled).padStart(5, '0')}.${film ? 'jpg' : 'png'}`);
         reeled += 1;
       }
     }
@@ -204,8 +216,19 @@ try {
     stageStart = { clockMs, presses };
     say(`-- ${name}`);
   };
+  /** In a film, a box is read before it is pressed on: once it has all been said, for as long as it is long. */
+  const read = async () => {
+    const box = () => page.evaluate(`(() => {
+      const up = ${GAME}.scene.scenes.find((each) => each.sys.isActive() && each.dialogBox?.visible === true)?.dialogBox;
+      return up ? { typing: up.isCurrentMessageComplete === false, said: up.textObject?.text?.length ?? 0 } : null;
+    })()`);
+    for (let guard = 0; guard < 80 && (await box())?.typing; guard += 1) {
+      await wait(50);
+    }
+    await wait(Math.min(1300, 450 + 14 * ((await box())?.said ?? 0)));
+  };
   const tap = async (code) => {
-    await wait(REACTION_MS);
+    await (film && code === 'Space' ? read() : wait(REACTION_MS));
     presses += 1;
     await keyDown(code);
     await frames(2);
@@ -370,6 +393,14 @@ try {
 
   await shot('title');
   say('the title');
+  if (film) {
+    // Looked at a moment, touched - and it is that first press a browser lets the music be heard after - and listened to.
+    await wait(1200);
+    await page.evaluate('window.__pressed()');
+    await tap('ArrowDown');
+    await tap('ArrowUp');
+    await wait(9000);
+  }
   await tap('Space');
   await settleInto('base', 'the rail');
   // A new game's first look comes down from over the pit to the rail (`base/hallOpening.ts`):
@@ -1049,6 +1080,10 @@ try {
   console.log(`  ${'The partner to walking in the raid'.padEnd(38)} ${fromTheChoice.reduce((sum, each) => sum + each.seconds, 0).toFixed(1).padStart(6)}s  ${String(fromTheChoice.reduce((sum, each) => sum + each.presses, 0)).padStart(3)} presses`);
   if (touch) {
     console.log(padMissing.length === 0 ? '  Every press was a touch on the pad.' : `  The pad had no button for ${padMissing.length} press${padMissing.length === 1 ? '' : 'es'}: ${[...new Set(padMissing)].join(', ')}`);
+  }
+  if (film) {
+    await wait(2500);
+    writeFileSync(`${out}/soundtrack.json`, JSON.stringify({ ms: Math.round(clockMs), fps: 1000 / reelMs, asked: await page.evaluate('window.__soundtrack') }));
   }
   writeFileSync(`${out}/first-raid.json`, JSON.stringify({ total, stages, log, ...(touch ? { padMissing } : {}) }, null, 2));
 } catch (error) {

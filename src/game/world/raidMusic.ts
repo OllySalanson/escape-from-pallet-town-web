@@ -76,13 +76,13 @@ class RaidMusic {
   private dials: TuneState = {};
   private playing = false;
   private over = true;
-  private tendedAtMs = Number.NEGATIVE_INFINITY;
+  private untendedMs = Number.POSITIVE_INFINITY;
 
   /** A raid is on the screen, new or come back to from a fight. One `falling` into it has the wind to itself until it lands. */
   public begin(falling: boolean): void {
     this.over = false;
     this.playing = false;
-    this.tendedAtMs = Number.NEGATIVE_INFINITY;
+    this.untendedMs = Number.POSITIVE_INFINITY;
     if (falling) {
       this.dials = {};
       return;
@@ -91,11 +91,12 @@ class RaidMusic {
   }
 
   /** As the raid goes on: what is to be heard of it now, asked for a few times a second. */
-  public tend(nowMs: number, listen: () => RaidHeard): void {
-    if (this.over || nowMs - this.tendedAtMs < TENDED_EVERY_MS) {
+  public tend(deltaMs: number, listen: () => RaidHeard): void {
+    this.untendedMs += deltaMs;
+    if (this.over || this.untendedMs < TENDED_EVERY_MS) {
       return;
     }
-    this.tendedAtMs = nowMs;
+    this.untendedMs = 0;
     const heard = listen();
     const before = this.dials;
     this.dials = raidDials(heard);

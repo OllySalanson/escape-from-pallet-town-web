@@ -75,7 +75,7 @@ import { lookTexture, lookWalkKey } from '../look/lookTexture';
 import { isPartnerSpecies, partnerFrame, partnerTextureKey, PARTNER_FEET_PIXEL_Y, type PartnerSpeciesId } from '../base/partner';
 import type { SceneDescription } from '../dev/testDescribe';
 import type { FilmSceneData } from './FilmScene';
-import { requestedTestMode } from '../dev/testMode';
+import { filmsAreShown, requestedTestMode } from '../dev/testMode';
 import { windowLight } from '../base/homeClock';
 import { passThroughCloud } from '../ui/cloudPass';
 import { forgetPrebuiltExcept, prebuildPitFloor, prebuildStandingBoard, whenPrebuiltSettle } from '../world/prebuiltCompositions';
@@ -1274,7 +1274,7 @@ export class TitleScene extends Phaser.Scene {
     if (mode === 'new') {
       // A new game opens no doors, so a grid of the vale for the save's is no use to it.
       forgetPrebuiltExcept((opened) => opened.length === 0);
-      if (requestedTestMode() === 'off') {
+      if (filmsAreShown()) {
         // TEAM PLANET robs the town the player is looking at, from the very
         // picture on the screen (`film/robbery.ts`), and any key goes on. The
         // pit's floor is being painted meanwhile, so less of it is waited for after.
