@@ -4,7 +4,7 @@
 // fights, with a ball to throw (`world/aloneInTheWild.test.ts`).
 //
 //   node tools/playtest/standingFight.mjs <url of a test-mode build> <out dir>
-//        [--species=farfetchd] [--at=164,171] [--level=8] [--insertion=greystone-vale-stepping-stones]
+//        [--species=farfetchd] [--at=164,171] [--level=3] [--insertion=greystone-vale-stepping-stones]
 //        [--phone=portrait|small | --window=WxH]
 //
 // Stepped throughout. It is stood beside the Pokemon rather than walked there.
@@ -19,7 +19,7 @@ if (!base || !outDir) throw new Error('usage: standingFight.mjs <url of a test-m
 const option = (name, fallback) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
 const species = option('species', 'farfetchd');
 /** The level it should be met at. */
-const metAt = Number(option('level', '8'));
+const metAt = Number(option('level', '3'));
 const [atX, atY] = option('at', '164,171').split(',').map(Number);
 const device = DEVICES[option('phone', '')];
 const sized = option('window', '')?.split('x').map(Number);
