@@ -4,7 +4,9 @@ RUN used to be a line of words. Now whoever is out for you turns round, comes at
 
 ![Before on the left, after on the right](legsIt.gif)
 
-![CHARMANDER, SNORLAX, and one that could not get away](moments.png)
+![SNORLAX, one that could not get away, and running from a hunter](moments.png)
+
+![On a small phone, 375x667](phone.png)
 
 ## How these were made
 
