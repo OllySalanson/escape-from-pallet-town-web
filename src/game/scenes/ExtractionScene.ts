@@ -1609,15 +1609,17 @@ const LOSS_STACKED = 'is-stacked';
  * big as ever. On a phone 375 pixels wide the stage is 229 pixels tall, and YOU
  * WENT DOWN had shrunk to the small letter and still stood cut in half under
  * the title bar, over forty pixels with nothing in them (a newcomer, 22 Dec 2026).
+ * Last, the line that says who beat them, twice the size on a phone, comes down
+ * to the size it is on a laptop.
  */
-const LOSS_FIT_STEPS = ['is-closed-in', 'is-beside'] as const;
+const LOSS_FIT_STEPS = ['is-closed-in', 'is-beside', 'is-small-line'] as const;
 
 /** Everything a result's stage can give up, in the order it goes. */
 export function momentFitSteps(loss: boolean): string[] {
   return loss ? [...LOSS_FIT_STEPS, ...MOMENT_FIT_STEPS] : [...MOMENT_FIT_STEPS];
 }
 
-/** Takes the next thing to give up off the list. A lost raid's own two only ever give height, so a stage that is only too narrow keeps them for later. */
+/** Takes the next thing to give up off the list. A lost raid's own only ever give height, so a stage that is only too narrow keeps them for later. */
 export function takeFitStep(steps: string[], short: boolean): string | undefined {
   const onlyHeight: readonly string[] = LOSS_FIT_STEPS;
   const next = steps.findIndex((step) => short || !onlyHeight.includes(step));

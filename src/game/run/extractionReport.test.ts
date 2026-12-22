@@ -782,7 +782,7 @@ describe('extraction report after a lost raid', () => {
 
   // First-hour critic, 3 Dec 2026, finding 3: every wipe of the evening fell
   // with Potions in the pack, and the report never put the two together.
-  it('names the medicine a raid lost in a fight never drank', () => {
+  it('counts the medicine a raid lost in a fight never drank as a fact, and keeps one thing to try for the card', () => {
     const report = (carriedOut: Record<string, number>, beatenBy?: string, cause: 'defeated' | 'timer' = 'defeated') => {
       const manager = startedRun({ party: [new Pokemon(CHARMANDER, 5)], items: [{ itemId: 'potion', quantity: 3 }, { itemId: 'antidote', quantity: 1 }] });
       const result = manager.resolveWipe();
@@ -798,17 +798,24 @@ describe('extraction report after a lost raid', () => {
       });
     };
     expect(report({ potion: 3, antidote: 1 }, "Knocked out by PIDGEY's TACKLE.").beatenBy).toBe(
-      "Knocked out by PIDGEY's TACKLE. You never used your 3 Potions.",
+      "Knocked out by PIDGEY's TACKLE. Still in your pack: 3 Potions.",
     );
     // Said on its own when nothing in the fight stood out.
-    expect(report({ potion: 3, antidote: 1 }).beatenBy).toBe('You never used your 3 Potions.');
+    expect(report({ potion: 3, antidote: 1 }).beatenBy).toBe('Still in your pack: 3 Potions.');
     // One found in the raid is counted with the rest.
-    expect(report({ potion: 3, antidote: 1, 'super-potion': 1 }).beatenBy).toBe('You never used your 3 Potions or your Super Potion.');
+    expect(report({ potion: 3, antidote: 1, 'super-potion': 1 }).beatenBy).toBe('Still in your pack: 3 Potions and a Super Potion.');
+    // One tip at most, of what it had most of, and of two it had as many of, the stronger.
+    expect(report({ potion: 3, antidote: 1, 'super-potion': 1 }).nextTime).toBe('Next time, try a POTION!');
+    expect(report({ potion: 1, 'super-potion': 1 }).nextTime).toBe('Next time, try a SUPER POTION!');
+    expect(report({ 'oran-berry': 2, potion: 1 }).nextTime).toBe('Next time, try an ORAN BERRY!');
     // A raid that drank a Potion was healing; an Antidote is no answer to a knockout.
     expect(report({ potion: 2, antidote: 1 }).beatenBy).toBeUndefined();
     expect(report({ antidote: 1 }).beatenBy).toBeUndefined();
+    expect(report({ potion: 2, antidote: 1 }).nextTime).toBeUndefined();
+    expect(report({ antidote: 1 }).nextTime).toBeUndefined();
     // The clock is not a fight.
     expect(report({ potion: 3, antidote: 1 }, undefined, 'timer').beatenBy).toBeUndefined();
+    expect(report({ potion: 3, antidote: 1 }, undefined, 'timer').nextTime).toBeUndefined();
   });
 
   /**

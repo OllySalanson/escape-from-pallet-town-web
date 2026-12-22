@@ -13,8 +13,8 @@ import type { ExtractionReport, ReportItem, ReportPokemon } from './extractionRe
  * It used to be four: three pages of line-up, each held for a key, then a
  * page of fourteen sentences with LOCKER, ENRAGED and WIPE in it. A newcomer
  * lost her first raid five minutes in and read all of it, and the best line
- * was buried in the middle - "What beat you? BUBBLE hit you twice. You never
- * used your 3 Potions." (the launch morning's MISSING 2, 11 Dec 2026). The
+ * was buried in the middle, what beat her (the launch morning's MISSING 2, 11
+ * Dec 2026). The
  * captain: "Yeah, we don't want any walls of text."
  *
  * So a loss is one picture. The team that came home stands beside THE CHEST,
@@ -22,15 +22,18 @@ import type { ExtractionReport, ReportItem, ReportPokemon } from './extractionRe
  * held flies into the chest, what the raid found drops onto the ground where
  * the player fell, under the portal's cloud that keeps it one raid, and the
  * rest falls out of the pack grey and is gone. Over it all, in big words,
- * that it was lost; and beside the thing that beat them, the one line that
- * says how. The full report is one key away, as it is after a win.
+ * that it was lost; and beside the thing that beat them, who it was and one
+ * thing to try. The sums are the full report's, one key away, as it is after a
+ * win: "SHELLDER hit for about 7 a turn, you for about 2. You never used your 3
+ * Potions, your Oran Berry or your Sitrus Berry." was arithmetic and then a
+ * telling off (a player who does not play games, 22 Dec 2026).
  *
  * Pure, like `resultMoment.ts`, so what stands where is held by tests.
  */
 export interface LossMoment {
   /** That it was lost, in a few big words. */
   readonly headline: string;
-  /** What beat the player, from the fight's own lines (`whatBeatYou.ts`), or a badge won before the fall; empty when there is neither. */
+  /** Who knocked them out (`knockedOutLine`) and one thing to try next time, after any badge won before the fall; empty when there is none of it. */
   readonly line: string;
   /** The Pokémon out when the last of the team fell, standing over the line; absent for the clock, or a report written before it was named. */
   readonly foe?: ReportPokemon;
@@ -122,10 +125,11 @@ export function lossMoment(report: ExtractionReport): LossMoment | null {
   const waiting = report.waiting;
   // A badge won before the fall is still won, and the biggest thing a raid can do: said before what beat them.
   const badge = report.badgesWon?.[0]?.replace(/!.*/, '!');
-  const beaten = !timer && report.beatenBy ? `What beat you? ${report.beatenBy}` : '';
+  // A report kept from before it said who (`resultKept.ts`) still knows who was out.
+  const beaten = timer ? '' : (report.knockedOutBy ?? (report.foe ? `Knocked out by ${report.foe.name.toUpperCase()}.` : ''));
   return {
     headline: LOSS_HEADLINE[report.cause ?? 'defeated'],
-    line: [badge ?? '', beaten].filter((part) => part !== '').join(' '),
+    line: [badge ?? '', beaten, timer ? '' : (report.nextTime ?? '')].filter((part) => part !== '').join(' '),
     ...(!timer && report.foe ? { foe: report.foe } : {}),
     ...(!timer && report.hunter ? { hunter: report.hunter } : {}),
     timer,

@@ -5,7 +5,7 @@ import { getSpeciesById } from '../species';
 import { Pokemon } from '../Pokemon';
 import { createTrainerBattleState, resolveTurn, type BattleEvent } from './battleEngine';
 import { createSeededRng } from '../../run/rng';
-import { whatBeatYou } from './whatBeatYou';
+import { knockedOutLine, whatBeatYou } from './whatBeatYou';
 
 const foeMoves = (name: string, move: string): BattleEvent => ({ type: 'used-move', user: 'enemy', name, move });
 const mine = (name: string, move: string): BattleEvent => ({ type: 'used-move', user: 'player', name, move });
@@ -228,5 +228,39 @@ describe('what beat you', () => {
     }
     expect(state.outcome).toBe('defeat');
     expect(whatBeatYou(turns)).toMatch(/^(Rain and Swift Swim: HORSEA moved first \d+ times|Super effective: BUBBLE hit you \d+ times)\.$/);
+  });
+});
+
+describe('who knocked the last of the team out', () => {
+  // A player who does not play games, 22 Dec 2026, lost to LORELEI and was told
+  // 'Damage: SHELLDER hit for about 7 a turn, you for about 2.' "Seven what?"
+  const byPidgey: BattleEvent[][] = [
+    [
+      { type: 'used-move', user: 'enemy', name: 'Pidgey', move: 'Tackle', damage: 7 },
+      { type: 'effectiveness', multiplier: 2 },
+      { type: 'fainted', user: 'player', name: 'Charmander' },
+    ],
+  ];
+
+  it('is whose it was, for anybody fighting for somebody', () => {
+    expect(knockedOutLine(byPidgey, 'Pidgey', 'LORELEI')).toBe("Knocked out by LORELEI's PIDGEY.");
+    expect(knockedOutLine(byPidgey, 'Pidgey', 'Hiker Pell')).toBe("Knocked out by HIKER PELL's PIDGEY.");
+  });
+
+  it('is what a wild one did, with no count and nothing about types', () => {
+    expect(knockedOutLine(byPidgey, 'Pidgey')).toBe("Knocked out by PIDGEY's TACKLE.");
+    // One that stands for itself, in the place of a trainer.
+    expect(knockedOutLine(byPidgey, 'Pidgey', 'PIDGEY')).toBe("Knocked out by PIDGEY's TACKLE.");
+  });
+
+  it('is only who it was, when it was no hit of theirs', () => {
+    const poisoned: BattleEvent[][] = [
+      [
+        { type: 'status-damage', user: 'player', name: 'Squirtle', status: 'poison', damage: 3 } as BattleEvent,
+        { type: 'fainted', user: 'player', name: 'Squirtle' },
+      ],
+    ];
+    expect(knockedOutLine(poisoned, 'Ekans')).toBe('Knocked out by a wild EKANS.');
+    expect(knockedOutLine(poisoned, 'Ekans', 'LANCE')).toBe("Knocked out by LANCE's EKANS.");
   });
 });

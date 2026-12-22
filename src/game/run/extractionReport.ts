@@ -276,6 +276,15 @@ export interface ExtractionReport {
    */
   readonly beatenBy?: string;
   /**
+   * Who knocked the last of the team out, in one plain sentence with no sums in
+   * it, which is what the lost raid's card says (`knockedOutLine`); `beatenBy`
+   * is the full report's. Absent for the clock, and on a report kept from before
+   * it was written.
+   */
+  readonly knockedOutBy?: string;
+  /** The one thing the card says to try next time: a medicine the raid went down with and never drank (`triedNextTime`). */
+  readonly nextTime?: string;
+  /**
    * The Pokémon of the other side's that was out as the last of the team
    * fell: the lost raid's card stands it over what beat them (`lossMoment.ts`).
    * Absent for a raid lost to the clock.
@@ -369,6 +378,8 @@ export interface ExtractionReportInput {
   readonly favoursInHand?: readonly string[];
   /** What beat you in the fight the raid was lost in, if one thing stands out (`whatBeatYou`). */
   readonly beatenBy?: string;
+  /** Who knocked the last of the team out (`knockedOutLine`). */
+  readonly knockedOutBy?: string;
   /** The other side's Pokémon out as the raid was lost in a fight (`ExtractionReport.foe`). */
   readonly foe?: Pokemon;
   /** The hunter it was lost to, or who was on its tail (`ExtractionReport.hunter`). */
@@ -579,7 +590,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
       ),
       ...pressureLines(snapshot, escaped),
     ],
-    ...beatenByLine(input.cause === 'defeated' ? input.beatenBy : undefined, input.cause === 'defeated' ? unusedMedicineLine(input.carriedOut, spent) : null),
+    ...(input.cause === 'defeated' ? howItWasLost(input, unusedMedicine(input.carriedOut, spent)) : {}),
     ...(input.cause === 'defeated' && input.foe ? { foe: toReportPokemon(input.foe) } : {}),
     ...(input.hunter && (input.outcome === 'ESCAPED' || input.cause === 'defeated') ? { hunter: input.hunter } : {}),
     ...badgeLines(input.bossesBeaten ?? []),
@@ -797,43 +808,63 @@ function gambleVerdict(escaped: boolean, secured: ReportGroup, riskedDescription
  * Supplies burned during the raid: what was carried in, plus what was picked up,
  * minus what was still in the bag at the end and what was put down for room.
  */
-/** What beat you, with the medicine that never came out of the pack said after it. */
-function beatenByLine(fact: string | undefined, unused: string | null): { readonly beatenBy?: string } {
-  const line = [fact, unused].filter((part): part is string => Boolean(part)).join(' ');
-  return line ? { beatenBy: line } : {};
+/** What the card says of a raid lost in a fight, and what the full report says: who and one tip, and the sums. */
+function howItWasLost(input: ExtractionReportInput, unused: readonly ReportItem[]): Pick<ExtractionReport, 'beatenBy' | 'knockedOutBy' | 'nextTime'> {
+  const facts = [input.beatenBy, stillInThePackLine(unused)].filter((part): part is string => Boolean(part)).join(' ');
+  const nextTime = triedNextTime(unused);
+  return {
+    ...(facts ? { beatenBy: facts } : {}),
+    ...(input.knockedOutBy ? { knockedOutBy: input.knockedOutBy } : {}),
+    ...(nextTime ? { nextTime } : {}),
+  };
 }
 
 /**
- * The medicine a lost raid was still carrying, when it drank none: "You never
- * used your 3 Potions." Every wipe of the first-hour critic's evening (3 Dec 2026,
- * finding 3) fell with Potions in the pack, and the report said "Nothing used"
- * in one place and "YOUR PACK IS LOST: 3 Potions" in another without ever
- * putting the two together. Only medicine that heals HP is named - a Potion is
- * the answer to being knocked out, an Antidote is not - and nothing is said
- * once any medicine was drunk, because that raid was already healing.
- *
- * Said as an answer, because "What beat you?" stands in front of it, and in
- * the report's own sentence case for things: "What beat you? 2 POTIONS never
- * used." answered nothing, a line under "You lost PIDGEY and 2 Potions." (the
- * AI-stank hunt, 7 Dec 2026).
+ * The medicine a lost raid was still carrying, when it drank none. Every wipe of
+ * the first-hour critic's evening (3 Dec 2026, finding 3) fell with Potions in
+ * the pack, and the report said "Nothing used" in one place and "YOUR PACK IS
+ * LOST: 3 Potions" in another without ever putting the two together. Only
+ * medicine that heals HP is counted - a Potion is the answer to being knocked
+ * out, an Antidote is not - and none is once any medicine was drunk, because
+ * that raid was already healing.
  */
-export function unusedMedicineLine(carriedOut: BagContents | undefined, spent: readonly ReportItem[] | undefined): string | null {
+function unusedMedicine(carriedOut: BagContents | undefined, spent: readonly ReportItem[] | undefined): readonly ReportItem[] {
   if (carriedOut === undefined || spent === undefined) {
-    return null;
+    return [];
   }
   const isMedicine = (itemId: string) => getItemById(itemId)?.category === ItemCategory.Medicine;
   if (spent.some((item) => item.quantity > 0 && isMedicine(item.itemId))) {
-    return null;
+    return [];
   }
-  const heals = Object.entries(carriedOut).filter(
-    ([itemId, quantity]) => quantity > 0 && getItemById(itemId)?.effect.type === 'heal',
+  return toReportItems(
+    Object.entries(carriedOut)
+      .filter(([itemId, quantity]) => quantity > 0 && getItemById(itemId)?.effect.type === 'heal')
+      .map(([itemId, quantity]) => ({ itemId, quantity })),
   );
-  if (heals.length === 0) {
-    return null;
-  }
-  const named = heals.map(([itemId, quantity]) => `your ${quantity === 1 ? '' : `${quantity} `}${itemNameFor(itemId, quantity)}`);
-  const list = named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} or ${named[named.length - 1]}`;
-  return `You never used ${list}.`;
+}
+
+/**
+ * On the full report, after the sums, as a fact: "Still in your pack: 3 Potions
+ * and an Oran Berry." It was "You never used your 3 Potions or your Oran Berry."
+ * and stood on the card, and all four losses of the 22 Dec 2026 playtest ended on
+ * it: told off, for things they did not know they had.
+ */
+function stillInThePackLine(unused: readonly ReportItem[]): string | null {
+  const named = describeGroup({ pokemon: [], items: unused });
+  return named === null ? null : `Still in your pack: ${named}.`;
+}
+
+/**
+ * On the card, one thing at most, and only one the raid was really carrying: the
+ * medicine it had most of, and of two it had as many of, the stronger.
+ */
+function triedNextTime(unused: readonly ReportItem[]): string | null {
+  const heals = (item: ReportItem): number => {
+    const effect = getItemById(item.itemId)?.effect;
+    return effect?.type === 'heal' ? effect.amount : 0;
+  };
+  const [most] = [...unused].sort((a, b) => b.quantity - a.quantity || heals(b) - heals(a));
+  return most ? `Next time, try ${withArticle(itemNameFor(most.itemId, 1).toUpperCase())}!` : null;
 }
 
 function suppliesSpent(snapshot: RunSnapshot, carriedOut: BagContents): ReportItem[] {

@@ -28,6 +28,7 @@ interface WipeOptions {
   readonly foe?: Pokemon;
   /** What beat the player, as `whatBeatYou` reads it off the fight. */
   readonly beatenBy?: string;
+  readonly knockedOutBy?: string;
   /** What Oak's starter kit put back at base. */
   readonly restocked?: readonly { readonly itemId: string; readonly quantity: number }[];
 }
@@ -84,6 +85,7 @@ function wipedReport(
     carriedOut,
     ...(options.foe ? { foe: options.foe } : {}),
     ...(options.beatenBy ? { beatenBy: options.beatenBy } : {}),
+    ...(options.knockedOutBy ? { knockedOutBy: options.knockedOutBy } : {}),
     ...(options.restocked ? { restocked: options.restocked } : {}),
     ...(options.caughtWait || options.waitingItems
       ? { waiting: { pokemon: options.caughtWait ? (options.caught ?? []) : [], items: options.waitingItems ?? [], ...(options.fellAt ? { at: options.fellAt } : {}) } }
@@ -106,24 +108,29 @@ const drawn = (things: readonly LossThing[] | undefined): string[] =>
 describe('the card a lost raid opens on', () => {
   // The launch morning's MISSING 2 (11 Dec 2026): four screens of words for a
   // loss a friend closes the tab on. One card, built like the win card.
-  it('says it was lost in a few big words, and what beat them in one line beside the foe', () => {
+  it('says it was lost in a few big words, and who beat them and one thing to try beside the foe, with no sums', () => {
     const foe = new Pokemon(SQUIRTLE, 6);
     const loss = card(
       wipedReport([new Pokemon(CHARMANDER, 5)], [{ itemId: 'potion', quantity: 3 }], {
         partnerIndex: 0,
         foe,
-        beatenBy: 'BUBBLE hit you twice.',
+        beatenBy: 'Damage: SQUIRTLE hit for about 7 a turn, you for about 2.',
+        knockedOutBy: "Knocked out by LORELEI's SQUIRTLE.",
       }),
     );
     expect(loss.headline).toBe(LOSS_HEADLINE.defeated);
     expect(loss.timer).toBe(false);
     expect(loss.foe).toMatchObject({ name: 'Squirtle', dexId: SQUIRTLE.dexId });
-    // Read off the fight, then the Potions the pack never opened (`unusedMedicineLine`).
-    expect(loss.line).toBe('What beat you? BUBBLE hit you twice. You never used your 3 Potions.');
+    // A player who does not play games, 22 Dec 2026: "Seven what?", and told off for the Potions.
+    expect(loss.line).toBe("Knocked out by LORELEI's SQUIRTLE. Next time, try a POTION!");
+  });
+
+  it('still says who was out for a card kept from before it said who beat them', () => {
+    expect(card(wipedReport([new Pokemon(CHARMANDER, 5)], [], { foe: new Pokemon(PIDGEY, 3), beatenBy: 'x' })).line).toBe('Knocked out by PIDGEY.');
   });
 
   it('stands nobody over a raid lost to the clock: the clock is what beat them', () => {
-    const loss = card(wipedReport([new Pokemon(SQUIRTLE, 9)], [], { cause: 'timer', partnerIndex: 0, foe: new Pokemon(PIDGEY, 3), beatenBy: 'x' }));
+    const loss = card(wipedReport([new Pokemon(SQUIRTLE, 9)], [], { cause: 'timer', partnerIndex: 0, foe: new Pokemon(PIDGEY, 3), beatenBy: 'x', knockedOutBy: 'x' }));
     expect(loss.headline).toBe(LOSS_HEADLINE.timer);
     expect(loss.timer).toBe(true);
     // Given up from the title, nothing beat them and the clock was not out.
