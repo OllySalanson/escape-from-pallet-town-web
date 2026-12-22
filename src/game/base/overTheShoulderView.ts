@@ -388,7 +388,7 @@ export class OverTheShoulderView {
     this.drawMarks(camera, screen, marked);
     this.says.clear().setVisible(this.leapMs === null && leaving === 0);
     if (this.leapMs !== null || leaving > 0) {
-      for (const each of [this.placeText, this.warningText, this.clockText, this.roomText, this.skyIcon, this.button.container, ...this.houses]) {
+      for (const each of [this.ribbon, this.ribbonText, this.placeText, this.warningText, this.clockText, this.roomText, this.skyIcon, this.button.container, ...this.houses]) {
         each.setVisible(false);
       }
       return;

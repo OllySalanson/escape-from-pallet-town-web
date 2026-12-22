@@ -7506,6 +7506,8 @@ export class BaseScene extends Phaser.Scene {
     }
     this.walkPlan = null;
     this.standStill();
+    // The arrow still held from walking in is not a press on the view: it opened a row on.
+    this.directionKeys().forEach((key) => this.keyPresses.justPressed(key));
     kit.game = this.savedGame;
     return new AtTheEdge({
       scene: this,

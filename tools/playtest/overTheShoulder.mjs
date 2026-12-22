@@ -182,6 +182,8 @@ for (const stage of stages) {
       const walkUp = async () => {
         await page.keyDown('ArrowUp');
         await until(`Boolean(${GAME}.scene.getScene('base').edge) || Boolean(${GAME}.scene.getScene('base').boxQuestion)`, 'the edge, walked up to');
+        // Held on into the view, as a hand does.
+        if (await base('Boolean(b.edge)')) await wait(250);
         await page.keyUp('ArrowUp');
       };
       await walkUp();
@@ -192,10 +194,14 @@ for (const stage of stages) {
         await key('Space');
       }
       await until(atTheEdge, 'JUMP');
+      check((await edge()).row === 'place', 'the key held walking in chooses nothing');
       // The press that is still going as it comes up: nobody goes over on that.
+      // A finger's mash is on the spot JUMP comes up in, from before it is drawn.
       const mashed = async () => {
+        const spot = await page.evaluate(`(() => { const box = ${GAME}.canvas.getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.bottom - 40 }; })()`);
         for (let press = 0; press < 5; press += 1) {
-          await does('jump');
+          if (phone) await tapAt(spot);
+          else await key('Space');
           await wait(90);
         }
         return base('Boolean(b.jump)');

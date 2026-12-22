@@ -97,8 +97,13 @@ export class AtTheEdge {
 
   /** A click or a tap on it. */
   public press(x: number, y: number): void {
-    const target = this.leaving ? null : this.view.at(x, y);
+    if (this.leaving) {
+      return;
+    }
+    const target = this.view.at(x, y);
     if (!target) {
+      // A finger mashing where JUMP is about to be drawn has pressed, as a key has.
+      this.sincePressMs = 0;
       return;
     }
     switch (target.on) {
