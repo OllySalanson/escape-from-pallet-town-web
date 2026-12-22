@@ -5171,7 +5171,7 @@ export class BaseScene extends Phaser.Scene {
     return brock;
   }
 
-  /** What came back for the last thing handed over, if the tab closed before it was said (`RaidProgress.giftUntold`). */
+  /** The keeper's thanks for the last thing handed over and what they gave, if the tab closed before it was said (`RaidProgress.giftUntold`). */
   private giftToTell(): readonly string[] {
     const { raidProgress, stash } = this.savedGame;
     return raidProgress.giftUntold ? giftUntoldLines(raidProgress.giftUntold, stash.partner()?.pokemon.name, saidBy) : [];
@@ -5185,8 +5185,9 @@ export class BaseScene extends Phaser.Scene {
         this.giftTold();
         then();
       },
+      // On what they gave, after their thanks, as the first time (`sayFavour`).
       (index) => {
-        if (index === 0) {
+        if (index === lines.length - 1) {
           audioManager.play('itemObtained');
         }
       },
