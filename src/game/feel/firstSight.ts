@@ -130,6 +130,6 @@ export function nameTop(name: Box, inTheWay: readonly Box[], gap: number): numbe
 
 /** How far across a name goes to stand beside what is in its way, on its own rows, rather than under it. */
 export function nameAside(name: Box, inTheWay: readonly Box[], gap: number): number {
-  const besideIt = inTheWay.filter((box) => name.y < box.y + box.height + gap && box.y < name.y + name.height + gap);
+  const besideIt = inTheWay.filter((box) => name.y < box.y + box.height && box.y < name.y + name.height);
   return Math.min(name.x, ...besideIt.map((box) => box.x - gap - name.width));
 }
