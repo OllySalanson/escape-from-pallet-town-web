@@ -17,8 +17,7 @@ moving. Then BLUE, in his own big shot, with SQUIRTLE at his side.
 
 ![412x915](after-412x915.png)
 
-The raid waits for all of it. The fifteen seconds after 0:00 are 15 thousandths of a second shorter for it, and
-any key moves the shot on.
+The raid waits for all of it, so the fifteen seconds after 0:00 are still yours. Any key moves the shot on.
 
 | | Before | After |
 | --- | --- | --- |
