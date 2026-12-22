@@ -214,11 +214,28 @@ export function firstRaidBackstopDue(now: {
  * Due once the lines about the find are read (the find and Oak's call of the
  * ride) and any search it was taken from is shut, never under them: a hunter
  * at the player's own pace who walked while they read would be on them before
- * they had moved.
+ * they had moved. And not on the frame the last of them shuts, but
+ * `LIFT_CHASE_STEPS` steps on: the bag, the crowd, the bike, Oak and BLUE were
+ * six good things in six seconds, each wiping out the one before (the first ten
+ * minutes watched as one film, 22 Dec 2026). They have the thing, they set off,
+ * they think that is that - and then. One who does not set off is come for all
+ * the same, after `LIFT_CHASE_WAITS_MS`.
  */
-export function liftChaseDue(now: { readonly liftHeard: boolean; readonly come: boolean; readonly reading: boolean }): boolean {
-  return now.liftHeard && !now.come && !now.reading;
+export function liftChaseDue(now: {
+  readonly liftHeard: boolean;
+  readonly come: boolean;
+  readonly reading: boolean;
+  /** Steps taken, and raid clock run, since the last of it was read. */
+  readonly stepsSince: number;
+  readonly msSince: number;
+}): boolean {
+  return now.liftHeard && !now.come && !now.reading && (now.stepsSince >= LIFT_CHASE_STEPS || now.msSince >= LIFT_CHASE_WAITS_MS);
 }
+
+/** Steps walked with the thing in hand before the hunter who heard it comes. */
+export const LIFT_CHASE_STEPS = 4;
+/** How long the hunter the lift sends waits on a player who stands where they lifted it. */
+export const LIFT_CHASE_WAITS_MS = 10_000;
 
 /**
  * The longest the hunter the lift sends holds its "!" on a player who has not

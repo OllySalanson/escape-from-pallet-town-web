@@ -218,6 +218,8 @@ open the list and throw nothing (`docs/screens/ball-choice/`).
 with the churchyard's Gastly, a paralysed lead and a CHERI BERRY packed: each swap
 must bring the menu back on FIGHT, not POKéMON (`docs/screens/graveyard-battle/`).
 
+`fightSky.mjs <pixels build url> <dir> [--window=WxH | --phone=portrait|small] [--foes=a,b] [--double] [--film] [--live]` photographs the valley and then a fight there under the same sky; `TZ=` names the hour (`docs/screens/fight-sky/`).
+
 `battleField.mjs <test-mode build dir> <dir> [--port=N] [--windows=WxH,..] [--lead=species] [--foe=species] [--before]` serves a build, starts a wild fight at 800x600, 1213x869, 1280x800 and 1920x1080 and photographs the commands; it fails a player's back picture whose straight cut does not end on the panel's top edge (above it, it reads as sunk into its platform; more than 2.5 game pixels under it, as sunk into the panel), or a panel whose frame (`battlePanelFrame`) is not a few game pixels in from the canvas's left, right and foot with its paper filling it and the field round it (`docs/screens/battle-field/`, `docs/screens/battle-sprite-placement/`, `docs/screens/battle-panel-frame/`).
 
 `fightButtons.mjs <test-mode pixels build url> <dir> [--size=375x667@2] [--before]` measures every button of a wild fight on an upright phone - the commands, the moves, the balls - in CSS pixels as a finger finds them, presses a move and a ball near the foot of their buttons with real touches, opens the party over the fight and shuts it, and wants every button 40 pixels tall, the d-pad and OK where they stood in the raid, the picture in its place in every frame as the fight opens and shuts, and the raid its own size again after (`docs/screens/fight-buttons/`).
@@ -671,6 +673,13 @@ the clock, and a full party lost with a full pack (`docs/screens/loss-card/`).
 the prize a first raid lays past Joy's bag, walks out, and goes down again: what
 the second raid's pack holds of it (`OPENING_STAKE` in `world/raidStake.ts`,
 `docs/screens/first-prize-potion/`).
+
+`quietSeconds.mjs <plain build url> <dir> [--phone=portrait|small] [--mash] [--step]`
+plays a new save's first raid at its own speed as far as JOY's bag and the hunter
+it brings, and times the moments nothing new comes on to the screen: feet down to
+Oak, the bag held up, the last box to the hunter, and every word the street calls
+out with one after them. `--mash` taps OK as fast as a thumb goes, and `--step`
+takes a step as they land (`docs/screens/quiet-seconds/`).
 
 `catchKeptSafe.mjs <test-mode build url> <dir> <name> [--phone=portrait|small] [--before]`
 catches a PIDGEY on a new save's first raid, loses the raid, and reads who came

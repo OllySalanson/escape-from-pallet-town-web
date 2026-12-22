@@ -43,6 +43,8 @@ import {
 import { raidHeartbeat } from '../run/raidInFlight';
 import { forgetPlaytestRequest, isPlaytestRequest, setActiveSaveSlot } from '../dev/playtestMode';
 import { giveUpPlayerName, givenUpPlayerName, loadPlayerName } from '../console/playerName';
+import { missionsDone } from '../base/wantedPosters';
+import { nameMayBeAsked } from '../names/nameDue';
 import { nameService, type NameService } from '../names/nameService';
 import type { MenuOverlay } from '../ui/MenuOverlay';
 import { openNameScreen } from '../ui/PlayerNameOverlay';
@@ -1186,7 +1188,8 @@ export class TitleScene extends Phaser.Scene {
     }
     // A name is one each in Pallet Town (`names/`), and a new game is not asked
     // for one on its way in: the hall asks as a raid comes home, and CONTINUE
-    // asks anybody who still has none. THE BOLTHOLE never asks; it carries the
+    // asks anybody who still has none, unless they have said LATER lately
+    // (`names/nameDue.ts`). THE BOLTHOLE never asks; it carries the
     // name once there is one (`home/houseName.ts`). Where there is nothing to
     // check names against - a test that did not ask for one - nobody is asked
     // here.
@@ -1197,8 +1200,9 @@ export class TitleScene extends Phaser.Scene {
         this.keepName(service, name, mode);
         return;
       }
-      if (mode === 'continue') {
-        this.askName(service, mode);
+      const progress = mode === 'continue' ? this.saveManager.load()?.raidProgress : undefined;
+      if (progress && nameMayBeAsked(progress)) {
+        this.askName(service, 'continue');
         return;
       }
     }
@@ -1252,8 +1256,12 @@ export class TitleScene extends Phaser.Scene {
     takenName: string | null = givenUpPlayerName(),
   ): void {
     void audioManager.playWaking('confirm');
-    this.naming = openNameScreen(this, { where: 'continue', service, takenName }, () => {
+    this.naming = openNameScreen(this, { where: 'continue', service, takenName }, (end) => {
       this.naming = null;
+      const progress = end === 'later' ? this.saveManager.load()?.raidProgress : undefined;
+      if (progress) {
+        this.saveManager.nameAskedLater(missionsDone(progress));
+      }
       this.menuShown(true);
       // The screen kept every key to itself, so a key the title saw go down
       // before it opened never came back up here.

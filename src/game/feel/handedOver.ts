@@ -59,6 +59,20 @@ export interface Handing {
   readonly count: number;
 }
 
+/** What a thing does while it is held up, for one that does more than shine: worked out from `up`, how long since it was caught. */
+export interface Doing {
+  /** How far it has moved from where it is held. */
+  readonly moves: (up: number) => Place;
+  /** How much of the light behind it is left, 1 to 0. */
+  readonly lit: (up: number) => number;
+  /** When it comes to rest on whoever has it, and is theirs to wear: from then on it is not drawn here. */
+  readonly landsAt: number;
+  /** Anything drawn about it, `at` the middle of the thing where it is now. */
+  readonly draws: (bit: DrawsBit, at: Place, up: number) => void;
+}
+
+export type DrawsBit = (x: number, y: number, width: number, height: number, ink: number, alpha: number) => void;
+
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
 /** When the first of them is caught, and the last. */
