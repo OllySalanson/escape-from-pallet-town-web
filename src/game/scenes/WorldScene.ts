@@ -17607,7 +17607,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       enraged: snapshot.isEnraged,
       hunterSteps: this.hunterState.defeated || this.hunterLostYou() ? null : this.hunterStepsAway(),
       planetAbout: this.planetIsAbout(),
-      hushed: Object.values(HUNTER_SIGNS).some(({ hushes, edge }) => hushes === true && edge !== undefined && this.hunterEdges?.get(edge)?.up === true),
+      // Nor for the one frame between the nothing at 0:00 and BLUE.
+      hushed: (Boolean(this.eyesDue) && this.owesHisWord()) || Object.values(HUNTER_SIGNS).some(({ hushes, edge }) => hushes === true && edge !== undefined && this.hunterEdges?.get(edge)?.up === true),
     }));
     if (snapshot.isEnraged && this.runSession.manager.isEnrageGraceExpired) {
       this.endRaidOutOfTime();
