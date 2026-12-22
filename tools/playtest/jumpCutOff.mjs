@@ -6,13 +6,14 @@
 //
 // A new game stands at the pit's edge and jumps, and the page goes while they
 // are still on the rail, as they go over, and deep in the fall: the tab closed
-// and the game opened again, the page reloaded, the page crashed (what a
-// browser throwing the tab away looks like from here), and the phone locked and
-// unlocked, which is the page frozen and thawed. Each time CONTINUE has to have
+// and the game opened again, the page reloaded, the page's process killed (what
+// a browser throwing the tab away looks like from here), and the phone locked
+// and unlocked, which is the page frozen and thawed. Each time CONTINUE has to have
 // them come down on to the ground they were falling to, with everything they
 // packed, and GIVE UP RAID has to be there to be pressed.
 //
 // `--plain` is the game as it ships, whose title goes in under the cloud.
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, atTheEdge, openHallPanel, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
@@ -96,6 +97,25 @@ async function jumpUntil(page, moment) {
   }
 }
 
+/**
+ * This browser's page processes stopped dead, as a phone short of memory stops
+ * one: the page is told nothing and says nothing. `Page.crash` is no stand-in,
+ * because a crashing page holds the raid's lock while it writes its crash down.
+ */
+function killThePages() {
+  for (const entry of readdirSync('/proc').filter((name) => /^\d+$/.test(name))) {
+    try {
+      const stat = readFileSync(`/proc/${entry}/stat`, 'utf8');
+      const group = Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[2]);
+      if (group === browser.pid && readFileSync(`/proc/${entry}/cmdline`, 'utf8').includes('--type=renderer')) {
+        process.kill(Number(entry), 'SIGKILL');
+      }
+    } catch {
+      // It ended between the listing and the look.
+    }
+  }
+}
+
 /** The page goes, and somebody opens the game again. Back with the page they are left on. */
 async function loseThePage(page, way) {
   if (way === 'locked') {
@@ -111,7 +131,7 @@ async function loseThePage(page, way) {
     return page;
   }
   if (way === 'crash') {
-    page.send('Page.crash').catch(() => undefined);
+    killThePages();
     await sleep(500);
   }
   await page.close();
@@ -147,7 +167,7 @@ try {
       }
       await page.waitFor(settled, { what: 'the ground, or the harbour', timeoutMs: 90_000 });
       await sleep(2500);
-      // A crashed page is known for gone only once the browser has been asked.
+      // A killed page is known for gone only once the browser has been asked.
       await page.waitFor(settled, { what: 'the ground, or the harbour, for good', timeoutMs: 90_000 });
       await page.screenshot(join(out, `${deviceName}-${name}-4-after.png`));
       const line = await said(page);

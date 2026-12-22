@@ -108,7 +108,7 @@ function seedSave(storage: MemoryStorage, level = 9): void {
 }
 
 /** Deploys a Charmander with four Potions, and hands back the world the jump starts. */
-function deploy(storage: MemoryStorage): RaidCarriage {
+function deploy(storage: MemoryStorage, plansItsOwn = false): RaidCarriage {
   const start = vi.fn();
   const hub = Object.create(HubScene.prototype) as HubInternals;
   Object.assign(hub as unknown as Record<string, unknown>, {
@@ -136,6 +136,11 @@ function deploy(storage: MemoryStorage): RaidCarriage {
     }
   }
   hub.startRun();
+  // Written as the jump began, the plan once and for good: a case here that
+  // sends its own plan out has the world write the raid down from nothing.
+  if (plansItsOwn) {
+    new SaveManager(storage).clearRaidResume();
+  }
   const world = start.mock.calls.find(([key]) => key === 'world')?.[1] as Partial<RaidCarriage> | undefined;
   expect(world?.runSession?.raidId).toBeTruthy();
   // The world packs the rest of the carriage as it is built.
@@ -200,7 +205,7 @@ describe('a raid taken up after the page it was in went', () => {
   it('carries a contract, whose objectives are read back from it rather than written', () => {
     const storage = new MemoryStorage();
     seedSave(storage);
-    const deployed = deploy(storage);
+    const deployed = deploy(storage, true);
     const contract = RAID_CONTRACTS[0];
     const session = { ...deployed.runSession!, plan: { ...deployed.runSession!.plan!, contract }, objectives: objectivesForContract(contract) };
     expect(writeRaidResume(new SaveManager(storage), 'world', { ...deployed, runSession: session })).toBe(true);
@@ -467,7 +472,7 @@ interface ArrivingWorld {
 function firstCatchTakenUp(caught: boolean, cut: RaidCutOff = {}) {
   const storage = new MemoryStorage();
   seedSave(storage);
-  const raid = deploy(storage);
+  const raid = deploy(storage, true);
   raid.bag.add('poke-ball', 1);
   const deployed = raid.runSession!;
   const landing = deployed.plan!.insertion;
@@ -743,7 +748,7 @@ interface TalkingWorld {
 function talkTakenUp(raised: readonly WorldLine[], left: readonly string[], raid: { readonly landed?: boolean; readonly cutscene?: boolean } = {}) {
   const storage = new MemoryStorage();
   seedSave(storage);
-  const deployed = deploy(storage);
+  const deployed = deploy(storage, true);
   // A new save's first raid, which opens on Oak's word about what one is.
   const carried = { ...deployed, runSession: { ...deployed.runSession!, plan: { ...deployed.runSession!.plan!, stagedChase: true } } };
   carried.runSession.firstDeploymentBriefingShown = raid.landed !== false;
