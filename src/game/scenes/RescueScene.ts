@@ -342,12 +342,16 @@ export class RescueScene extends Phaser.Scene implements ProvidesFeedbackContext
     flyAcross(air, picture, from, to, unit, () => {
       audioManager.play('denied');
       this.sag(5, SAT_THERE_MS);
+      // Whoever is up there already is under them for as long as they stay.
+      const rider = this.overlay?.root.querySelector('.is-rider');
+      rider?.classList.add('is-sat-on');
       const sat = Object.assign(document.createElement('span'), { className: 'kit-flying', innerHTML: picture });
       const over = air.getBoundingClientRect();
       sat.style.transform = `translate(${to.left + to.width / 2 - over.left}px, ${to.top + to.height / 2 - over.top + 5 * unit}px)`;
       air.append(sat);
       this.time.delayedCall(SAT_THERE_MS, () => {
         sat.remove();
+        rider?.classList.remove('is-sat-on');
         flyAcross(air, picture, to, from, unit, () => {
           this.landing.delete(id);
           this.overlay?.root.querySelector(one(id))?.classList.remove('is-landing');

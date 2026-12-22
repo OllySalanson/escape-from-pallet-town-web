@@ -9578,7 +9578,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui .kit-room .team-one.is-lifted > .px-portrait {
   translate: 0 calc(var(--u) * -7);
 }
-.pixel-ui .kit-room .team-one.is-landing > *,
+.pixel-ui .kit-room .team-one:is(.is-landing, .is-sat-on) > *,
 .pixel-ui .kit-room .team-one.is-landing::before {
   visibility: hidden;
 }
