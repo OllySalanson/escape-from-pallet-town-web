@@ -8,7 +8,7 @@
 //        [--before] [--logic] [--live]
 //
 // The raid is walked round whatever stands in the way, on paused and stepped
-// frames, with real keys. `fight` walks into their look, beats them with the first move each
+// frames, with real keys. `fight` walks into their look, beats them with their hardest move each
 // turn, and photographs the return at each of `--at`, in milliseconds, as it does being
 // seen by them at each of `--seen`; then the thing is picked up. `lose` is beaten by them instead, and says where the raid
 // went. `round` goes behind their backs and takes the thing: they must run and
@@ -160,7 +160,14 @@ try {
         await hold(null);
         await shoot('stood-there');
         if (await had()) failures.push('the thing was picked up while it was in their net');
-        for (; ms < 6000 && !(await had()); ms += 100) await wait(100);
+        const satOn = () => world('Boolean(b.planetCat) && !b.planetCat.walking && b.planetCat.sprite.visible && [b.currentTile, b.partner?.place.out ? b.partner.place.tile : null].some((at) => at && at.x === b.planetCat.tile.x && at.y === b.planetCat.tile.y)');
+        let sat = 0;
+        for (; ms < 6000 && !(await had()); ms += 100) {
+          await wait(100);
+          sat += (await satOn()) ? 1 : 0;
+          if (ms === 500) await shoot('waiting');
+        }
+        if (sat > 2) failures.push(`MEOWTH was sat on somebody for ${sat * 100}ms`);
         await shoot('caught');
         console.log(`stood where it was ${ms}ms before it came down: ${(await had()) ? 'caught' : 'and it never did'}`);
       }
@@ -184,11 +191,18 @@ try {
         if (way !== 'catch' && !(await lies())) failures.push('they went, and the thing is not there');
         if (mission === 11 && way === 'fight' && !live && gone === 0) failures.push('the bell never went up with them');
         if (mission !== 11 && gone > 0) failures.push('the thing went with them');
+        if (way === 'late' && gone > 0) failures.push('it left the ground, with nobody having the time to wait for it');
       }
       // And the thing is the player's.
       let now = await look(goal);
       for (let guard = 0; guard < 600 && now.away !== 0; guard += 1) {
-        if (now.fight) throw new Error('a fight began on the way to the thing');
+        if (now.fight && way !== 'late') throw new Error('a fight began on the way to the thing');
+        // Out of time, whoever comes for a player who stays is on their way.
+        if (now.fight) {
+          await fight(false, false);
+          now = await look(goal);
+          continue;
+        }
         if (now.stuck) throw new Error('there is no way to the thing');
         if (now.box) await readOn();
         else await hold(now.way);

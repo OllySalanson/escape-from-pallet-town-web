@@ -460,6 +460,7 @@ import {
   RAID_CLOUD_DEPTH,
   FIGURES_OVER_THE_CLOUD,
   atRow,
+  overTheTrees,
 } from '../world/depths';
 import { hiddenInArea, placedAreaAt, type PlacedArea } from '../world/mapAreas';
 import { friendRoom } from '../raidRoom/friendRoom';
@@ -619,11 +620,14 @@ import {
 } from '../world/guards';
 import { handOverLine, heldTrainerId } from '../world/heldThings';
 import { AceAtHeel } from '../world/aceAtHeel';
+import { timeToNearlyWin } from '../world/planetBell';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
 import type { PlanetFishing } from '../world/planetFishing';
 import { PLANET_FISHING_TEXTURE, PlanetFishingView } from '../world/planetFishingView';
-import { GRANNY_NAME, GRANNY_SAYS, PLANET_GRANNY_TEXTURE } from '../world/planetGranny';
+import { GRANNY_NAME, PLANET_GRANNY_TEXTURE } from '../world/planetGranny';
 import { PlanetGrannyView } from '../world/planetGrannyView';
+import { PLANET_NET_TEXTURE } from '../world/planetNet';
+import { PlanetNetView } from '../world/planetNetView';
 import { posterSeat, posterSide } from '../world/planetTug';
 import { PLANET_TUG_TEXTURE, PlanetTugView } from '../world/planetTugView';
 import { wantedPosterTexture } from '../base/wantedPostersView';
@@ -2047,6 +2051,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** The partner's smile at beating TEAM PLANET, kept until they are off the screen: it came up over VENUS's face as she came round. */
   private gladOnceTheyAreGone: PartnerJoyShown | undefined;
   private planetTug: PlanetTugView | undefined;
+  private planetNet: PlanetNetView | undefined;
+  /** The piece TEAM PLANET have in the air with them: nobody's to pick up until it is back (`world/planetBell.ts`). */
+  private upInTheAir: string | undefined;
   private standoffWatch: { readonly shading: readonly Phaser.GameObjects.GameObject[]; readonly caption: number } | undefined;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
@@ -2175,6 +2182,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetGranny = undefined;
     this.gladOnceTheyAreGone = undefined;
     this.planetTug = undefined;
+    this.planetNet = undefined;
+    this.upInTheAir = undefined;
     this.planetCat = null;
     this.standoffWatch = undefined;
     this.reactions = null;
@@ -4882,7 +4891,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** TEAM PLANET as they are drawn now, over what they took or running by with it: they are in no other list of who is about. */
   private planetFigures(): readonly (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] {
     const cat = this.planetCat && !this.planetCat.gone ? [this.planetCat.sprite] : [];
-    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetGranny?.sprites ?? []), ...(this.planetTug?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...cat];
+    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetGranny?.sprites ?? []), ...(this.planetTug?.sprites ?? []), ...(this.planetNet?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...cat];
   }
 
   /**
@@ -5299,7 +5308,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const row = Math.max(rideOn.at.y, point.position.y);
       const ride = new ExitVehicleSprite(this, rideOn, {
         open: isOpen,
-        depth: { waiting: atRow(MARKER_BAND, row), open: atRow(CANOPY_BAND, row) },
+        depth: { waiting: atRow(MARKER_BAND, row), open: overTheTrees(row) },
         coming: (this.runSession.ridesComing ?? []).includes(rideKey(point)),
       });
       const barrier = this.exitBarrier(point, isOpen);
@@ -5601,15 +5610,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         }
         continue;
       }
-      const marker = this.add
-        .image(x, y, iconTextureKey(itemIconName(loot.itemId)))
-        .setDepth(atRow(MARKER_BAND, loot.position.y));
-      this.lootSprites.set(loot.id, marker);
-      this.mapObjects.push(marker);
-      if (isPrize(loot)) {
-        this.createPrizeGleam(loot, x, y);
-      }
+      this.createLootMark(loot, x, y);
     }
+  }
+
+  /** A piece as it lies there to be seen, and what shines over it if it is what the raid is out for. */
+  private createLootMark(loot: WorldLoot, x: number, y: number): Phaser.GameObjects.Image {
+    const marker = this.add
+      .image(x, y, iconTextureKey(itemIconName(loot.itemId)))
+      .setDepth(atRow(MARKER_BAND, loot.position.y));
+    this.lootSprites.set(loot.id, marker);
+    this.mapObjects.push(marker);
+    if (isPrize(loot)) {
+      this.createPrizeGleam(loot, x, y);
+    }
+    return marker;
   }
 
   /**
@@ -5674,7 +5689,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private createStandoff(): void {
     const session = this.runSession;
     const pair = this.standoffHere();
-    if (!session || !pair?.alongside || session.planetSeen || session.planetLaunched) {
+    if (!session || !pair?.alongside) {
+      return;
+    }
+    if (session.planetNetAt) {
+      this.createPlanetNet(pair, session.planetNetAt, 'lying');
+    }
+    if (session.planetSeen || session.planetLaunched) {
       return;
     }
     const thing = this.standoffThing();
@@ -5685,6 +5706,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const seat = thing && catSeat(thing.position, (tile) => this.seenStandingOn(tile) && !(beaten && this.currentTile.x === tile.x && this.currentTile.y === tile.y), (tile) => isTallGrassInMap(this.currentMap, tile));
     const cat = thing && seat && this.textures?.exists(followerTextureKey('meowth')) ? new PlanetCat(this, seat, lookingAt(seat, thing.position)) : undefined;
+    const inANet = standoffOf(pair)?.net === true && this.textures?.exists(PLANET_NET_TEXTURE) === true;
     const asGranny = standoffOf(pair)?.disguise === 'granny' && this.textures?.exists(PLANET_GRANNY_TEXTURE) === true;
     if (!beaten) {
       this.planetCat = cat ?? null;
@@ -5696,10 +5718,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           still: this.reducedMotion,
         });
       }
+      if (inANet) {
+        this.createPlanetNet(pair, pair.position, 'slung');
+      }
       return;
     }
     session.planetLaunched = true;
-    const { walks } = standoffApproach(pair, this.currentTile, (tile) => this.isBlocked(tile));
+    const { walks } = standoffApproach(pair, this.currentTile, (tile) => this.isBlocked(tile), inANet);
+    // What they were beaten for goes up with them, in their net, and is let go of (`world/planetBell.ts`).
+    const hunted = this.hunterPackHere()?.lead(this.currentTile) !== undefined;
+    const bell = inANet && thing && !this.collectedLootIds.has(thing.id) && timeToNearlyWin(session.manager.remainingMs(), hunted) ? thing : undefined;
+    if (inANet) {
+      this.createPlanetNet(pair, pair.position, 'beaten', bell?.position);
+    }
+    this.upInTheAir = bell?.id;
     const stands = [walks[0].at(-1)!, walks[1].at(-1)!] as const;
     this.planetLaunch = new PlanetLaunchView(this, {
       who: [VENUS, PLUTO],
@@ -5709,8 +5741,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       cat,
       player: () => this.currentTile,
       catWay: () => wayOff(this.collisionData, cat?.tile ?? stands[0], this.currentTile, (tile) => this.isBlocked(tile)),
+      comingAt: () => this.comingAtMeowth(),
+      open: (tile) => !this.isBlocked(tile) && (tile.x !== thing?.position.x || tile.y !== thing.position.y),
       onLetGo: () => this.jumpAsTheyGo(thing),
       dress: asGranny,
+      ...(bell ? { bell: { tile: bell.position, icon: iconTextureKey(itemIconName(bell.itemId)), onHooked: () => this.takeLootMarksOff(bell.id), onLanded: () => this.dropBackDown(bell) } } : {}),
+      still: this.reducedMotion,
+    });
+  }
+
+  /** Their net: over the pair of them, or wherever this raid has left it (`world/planetNet.ts`). */
+  private createPlanetNet(pair: RunTrainerEncounter, landsOn: GridPosition, doing: 'slung' | 'beaten' | 'lying', hooks?: GridPosition): void {
+    if (!pair.alongside || !this.textures?.exists(PLANET_NET_TEXTURE)) {
+      return;
+    }
+    const ids = [pair.trainer.id, alongsideId(pair.trainer.id)];
+    this.planetNet = new PlanetNetView(this, {
+      stands: [pair.position, pair.alongside.position],
+      people: () => ids.map((id) => this.npcSprites.get(id)),
+      landsOn,
+      hooks,
+      doing,
       still: this.reducedMotion,
     });
   }
@@ -5859,6 +5910,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetFishing.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
   }
 
+  /** What they went up with is let go of, and back where it was: caught, by anybody stood there. */
+  private dropBackDown(loot: WorldLoot): Phaser.GameObjects.Image | undefined {
+    this.upInTheAir = undefined;
+    const mark = this.createLootMark(loot, (loot.position.x + 0.5) * TILE_SIZE, (loot.position.y + 0.5) * TILE_SIZE);
+    if (!this.reducedMotion) {
+      this.cameras.main.shake(160, 0.004);
+    }
+    if (this.currentTile.x === loot.position.x && this.currentTile.y === loot.position.y) {
+      const said = this.tryCollectLootAt(this.currentTile, true);
+      if (said && said.length > 0) {
+        this.dialogBox.showMessages([...said]);
+      }
+    }
+    return mark;
+  }
+
   /** The ground feels them go: a shake, and the thing they stood over hops. */
   private jumpAsTheyGo(thing: WorldLoot | undefined): void {
     if (this.reducedMotion) {
@@ -5878,6 +5945,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private tendStandoff(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
     const clear = (): BubbleBox[] => [...this.callKeepsClear(), ...offScreenSides(view)];
+    this.planetNet?.update(deltaMs);
     this.planetGranny?.update(deltaMs);
     if (this.planetGranny?.gone) {
       this.planetGranny.destroy();
@@ -5940,6 +6008,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.npcSprites.delete(id);
       this.npcAppearances.delete(id);
     }
+    if (this.planetNet) {
+      session.planetNetAt = pair.position;
+      this.planetNet.drop();
+    }
     this.dropTrainerGlint(pair.trainer.id);
     this.letGoOfTheStandoffsWatch(pair);
     const stands = trainerStandsOn(pair);
@@ -5973,7 +6045,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** The "!" over somebody's head, up until whoever raised it takes it down. */
   private raiseMarkOver(tile: GridPosition): Phaser.GameObjects.Graphics {
-    const mark = this.add.graphics().setDepth(atRow(CANOPY_BAND, tile.y) + 0.1);
+    const mark = this.add.graphics().setDepth(overTheTrees(tile.y, 0.1));
     this.paintSpottedMark(mark);
     this.placeSpottedMark(mark, tile.x, tile.y, Number.POSITIVE_INFINITY);
     return mark;
@@ -6114,7 +6186,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // The rim is what reads from across a screen: five-pixel crosses in pale
       // yellow, and then white ones, could not be found on the vale's grass in
       // a picture by somebody who knew where to look.
-      const twinkle = this.add.graphics().setDepth(atRow(CANOPY_BAND, tile.y));
+      const twinkle = this.add.graphics().setDepth(overTheTrees(tile.y));
       drawShimmerGlint(twinkle, SHIMMER_GLINT_LEAST);
       twinkle.setPosition(x + glint.dx, y + glint.dy).setAlpha(SHIMMER_GLINT_DIM);
       // It grows as it lights, a whole pixel at a time: scaled, its bars were
@@ -6209,7 +6281,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // A four-pointed star: two crossed bars and a bright centre, drawn rather
     // than loaded, because it is four rectangles and an asset for it would be
     // an asset to keep in provenance for no gain.
-    const gleam = this.add.graphics().setDepth(atRow(CANOPY_BAND, loot.position.y));
+    const gleam = this.add.graphics().setDepth(overTheTrees(loot.position.y));
     drawPrizeGleam(gleam, PRIZE_GLEAM_REACH);
     gleam.setPosition(x, y - TILE_SIZE / 2 - 2);
     // It draws in as its light fades, a whole pixel at a time: scaled, its
@@ -6485,7 +6557,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!this.add?.graphics) {
       return;
     }
-    const mark = this.add.graphics().setDepth(atRow(CANOPY_BAND, encounter.position.y) + 0.1);
+    const mark = this.add.graphics().setDepth(overTheTrees(encounter.position.y, 0.1));
     this.paintBagMark(mark);
     this.placeSpottedMark(mark, encounter.position.x, encounter.position.y, Number.POSITIVE_INFINITY);
     this.tweens?.add?.({
@@ -7858,7 +7930,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.placeSpottedMark(this.firstCatchMark, at.x, at.y, FIRST_CATCH_MARK_SETTLED_MS, this.pokemonSoles.get(held.id));
     this.firstCatchMark
       .setY(this.firstCatchMark.y - bob)
-      .setDepth(atRow(CANOPY_BAND, at.y) + 0.1)
+      .setDepth(overTheTrees(at.y, 0.1))
       .setVisible(true);
   }
 
@@ -11434,9 +11506,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * Whether a piece is in somebody's hands this raid: its holder stands on it,
    * unbeaten (`world/heldThings.ts`). A raid without him - one generated before
-   * he was - finds it on the ground, as ever.
+   * he was - finds it on the ground, as ever. Or up in the air, with TEAM PLANET
+   * (`world/planetBell.ts`).
    */
   private isStillHeld(loot: WorldLoot): boolean {
+    if (loot.id === this.upInTheAir) {
+      return true;
+    }
     if (!loot.heldBy) {
       return false;
     }
@@ -13133,6 +13209,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.dropTrainerGlint(watcher.trainer.id);
     if (isPlanetStandoff(watcher)) {
       this.planetGranny?.comeInTwo();
+      this.planetNet?.throwIt();
     }
     this.pendingTrainerBattle = {
       trainer: watcher.trainer,
@@ -13142,7 +13219,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const lines = [...lead, ...watcher.introLines];
     if (watcher.alongside) {
       // Whichever of the two has the player in their look comes up to them, and the other one with them.
-      const { caughtBy = 0, walks } = standoffApproach(watcher, tile, (candidate) => this.isBlocked(candidate));
+      const { caughtBy = 0, walks } = standoffApproach(watcher, tile, (candidate) => this.isBlocked(candidate), standoffOf(watcher)?.net);
       const ids = [watcher.trainer.id, alongsideId(watcher.trainer.id)];
       const [from, ...path] = walks[caughtBy];
       const other = caughtBy === 0 ? 1 : 0;
@@ -13322,7 +13399,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     let mark = marks.get(actorId);
     if (!mark) {
-      mark = this.add.graphics().setDepth(atRow(CANOPY_BAND, actor.y) + 0.1);
+      mark = this.add.graphics().setDepth(overTheTrees(actor.y, 0.1));
       this.mapObjects.push(mark);
       this.paintSpottedMark(mark);
       marks.set(actorId, mark);
@@ -13382,7 +13459,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * and what is added is the sentence before it.
    */
   private askForTrainerChallenge(encounter: RunTrainerEncounter): void {
-    const prompt = trainerChallengePrompt(this.namedOnSight(encounter), this.inDisguise(encounter) ? GRANNY_SAYS : encounter.introLines[spokenLineIndex(encounter.introLines)]);
+    const prompt = trainerChallengePrompt(this.namedOnSight(encounter), standoffOf(encounter)?.spokenTo ?? encounter.introLines[spokenLineIndex(encounter.introLines)]);
     this.trainerPrompt = new ChoicePrompt(this, {
       ...speechBox(this.scale),
       lines: prompt.lines,
@@ -13495,11 +13572,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       isHunter: false,
     };
     // The spoken line was the question; the rest is said before the fight.
-    const asked = this.inDisguise(encounter) ? -1 : spokenLineIndex(encounter.introLines);
-    if (this.inDisguise(encounter)) {
+    const asked = standoffOf(encounter)?.spokenTo ? -1 : spokenLineIndex(encounter.introLines);
+    if (isPlanetStandoff(encounter)) {
       this.planetGranny?.comeInTwo();
+      this.planetNet?.throwIt();
+      this.planetTug?.stop();
     }
-    this.planetTug?.stop();
     const rest = encounter.introLines.filter((_, index) => index !== asked);
     if (rest.length > 0) {
       this.dialogBox.showMessages([...rest]);
@@ -14444,6 +14522,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetGranny = undefined;
     this.planetTug?.destroy();
     this.planetTug = undefined;
+    this.planetNet?.destroy();
+    this.planetNet = undefined;
+    this.upInTheAir = undefined;
     this.planetCat?.destroy();
     this.planetCat = null;
     this.aceAtHeel?.sprite.destroy();
@@ -14768,7 +14849,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const { x, y } = this.currentTile;
     return this.lootForCurrentMap().find(
-      (loot) => loot.position.x === x && loot.position.y === y && !this.collectedLootIds.has(loot.id),
+      (loot) => loot.position.x === x && loot.position.y === y && !this.collectedLootIds.has(loot.id) && loot.id !== this.upInTheAir,
     );
   }
 
@@ -14878,7 +14959,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (this.pingMarks.has(id)) {
         continue;
       }
-      const mark = this.add.graphics().setDepth(atRow(CANOPY_BAND, tile.y));
+      const mark = this.add.graphics().setDepth(overTheTrees(tile.y));
       mark.lineStyle(2, PING_COLOUR, 1).strokeCircle(0, 0, TILE_SIZE / 2 + 2);
       mark.fillStyle(PING_COLOUR, 1).fillRect(-1, -TILE_SIZE, 2, TILE_SIZE / 2);
       mark.setPosition(tile.x * TILE_SIZE + TILE_SIZE / 2, tile.y * TILE_SIZE + TILE_SIZE / 2);
@@ -18933,7 +19014,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           marked.mark.destroy();
           this.packMarks.delete(id);
         } else {
-          marked.mark.setDepth(atRow(CANOPY_BAND, at.y) + 0.1);
+          marked.mark.setDepth(overTheTrees(at.y, 0.1));
           this.placeSpottedMark(marked.mark, at.x, at.y, elapsed);
         }
       }
@@ -19007,7 +19088,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.mapObjects.push(mark);
       this.packSearchMarks.set(hunter.id, mark);
     }
-    mark.setVisible(true).setDepth(atRow(CANOPY_BAND, at.y) + 0.1);
+    mark.setVisible(true).setDepth(overTheTrees(at.y, 0.1));
     const sinceGotAway = this.gotAwayAtMs === null ? Number.POSITIVE_INFINITY : this.time.now - this.gotAwayAtMs;
     this.placeSpottedMark(mark, at.x, at.y, sinceGotAway);
     if (sinceGotAway < GETAWAY_SEEN_MS && hunter.mode === 'stunned') {

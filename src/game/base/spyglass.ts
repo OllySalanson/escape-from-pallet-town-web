@@ -1,3 +1,4 @@
+import { standoffTrainerId } from '../world/planetStandoff';
 import type { WindowLight } from './homeClock';
 
 /**
@@ -70,12 +71,21 @@ export const SPYGLASS_DAWN_SIGHTS: readonly SpyglassSight[] = [
   { line: 'The last lights going out along the far coast. Come back after dark tonight, and they will tell you more.' },
 ];
 
-export function spyglassLines(light: WindowLight, look: number, dawn = false): readonly string[] {
+/**
+ * What he saw with his own eyes while his ship's bell was the last thing home: TEAM
+ * PLANET, beaten for it, very nearly gone with it (`world/planetBell.ts`).
+ */
+export const WENT_OVER = 'Two people went over the harbour, VERY high up, with my BELL! Then one of them said sorry.';
+/** Whether that is what he has to say: from the bell coming home to the next thing after it, if they were ever beaten for it. */
+export const sawThemGoOver = (missionsHome: number, trainersPaid: readonly string[] = []): boolean =>
+  missionsHome === 11 && trainersPaid.includes(standoffTrainerId('ships-bell'));
+
+export function spyglassLines(light: WindowLight, look: number, dawn = false, wentOver = false): readonly string[] {
   const sights = light === 'dusk' && dawn ? SPYGLASS_DAWN_SIGHTS : SPYGLASS_SIGHTS[light];
   const sight = sights[((look % sights.length) + sights.length) % sights.length];
   const lend =
     look === 0
       ? 'The S.S. ANNE\'s captain. Here - have a look through my glass. Best at the end of the pier.'
       : 'Another look through the glass, then.';
-  return [lend, sight.line];
+  return [lend, wentOver ? WENT_OVER : sight.line];
 }
