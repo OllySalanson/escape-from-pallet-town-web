@@ -139,6 +139,23 @@ describe('a hurt partner on screen', () => {
     expect(beads()).toBe(0);
   });
 
+  it('has both tiles of a step underfoot while it crosses them, at the heel or behind, so tall grass is over its legs all the way', () => {
+    for (const hp of [20, 4]) {
+      const { figure, player, step, sprite } = atHeel(hp);
+      for (let steps = 0; steps < 6; steps += 1) step();
+      figure.follow(player.tile, { x: player.tile.x + 1, y: player.tile.y });
+      player.stepping = true;
+      for (const progress of [0.25, 0.5, 0.75]) {
+        player.progress = progress;
+        figure.update(0);
+        const at = (sprite().x - PARTNER_SPRITE_X_OFFSET) / TILE_SIZE;
+        expect(figure.underfoot().map(({ x }) => x)).toEqual([Math.floor(at), Math.ceil(at)]);
+        expect(figure.underfoot()).toHaveLength(2);
+      }
+    }
+    expect(atHeel(20).figure.underfoot()).toEqual([{ x: 4, y: 5 }]);
+  });
+
   it('drops a step behind, further when it is spent, with its place still the tile the player left', () => {
     for (const [hp, tiles] of [[9, 2], [4, 2.6]] as const) {
       const { figure, step, stand, behind } = atHeel(hp);

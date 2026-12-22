@@ -216,13 +216,14 @@ pit lies over the town, and only the colosseum and its avenue stand out of it, w
 smoking chimney and two ship's funnels poking up through the top - and one of TEAM PLANET's flags
 planted on every place they've had. Somebody waits at the edge of each bit still under cloud,
 thinking very hard about something they left out in the vale. Bring it home and down comes the flag,
-and the pit breathes that bit of cloud back in - it pours up the avenue like a river and down the
-hole - and the town wakes up a piece at a time: Joy's Center first (Oak marches you down the avenue
+that bit of cloud tears itself off the town, goes up and knocks a great gold chunk out of the ring
+round TEAM PLANET's ship - and the town wakes up a piece at a time, lights and all: Joy's Center first (Oak marches you down the avenue
 to her, she spots her bag, and in you all go to her counter to get your partner patched up), then
 your own front door, then the quay where Oak and Brock live (Oak waits at the rail till then, and
 isn't shy about it), the docks, the green, the long pier, the Battle Arena, the Game Corner, and
 finally the whole bay. Each time, there's one thing fewer riding on the ring of TEAM PLANET's ship
-down the pit, until there's no ship down there at all. After that, Oak meets you at the rail with a "Come and see!" and walks you
+down the pit, until there's no ship down there at all. (The title screen keeps the score as well: their
+ship hangs over it, with however much of its ring you've left it.) After that, Oak meets you at the rail with a "Come and see!" and walks you
 round to hand it over, and on to whoever wants something next - or press ESC and go your own way.
 Six buildings, four of them kept by people you'll recognise, and each one is a thing you can do:
 

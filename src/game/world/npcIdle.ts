@@ -319,6 +319,16 @@ function beatFigure(figure: IdleFigure, options: AdvanceIdleOptions): IdleFigure
 export const GIVE_WAY_MS = 250;
 
 /**
+ * How long a standing Pokemon is leant on before it steps aside, in game time.
+ * Walking up to one ends in a bump, and a figure bumped is off in
+ * `GIVE_WAY_MS`: the ODDISH in MILLBROOK's garden hopped to its other spot as
+ * SPACE was pressed, and the press met empty grass (a non-gamer's playtest,
+ * 22 Dec 2026). A second is a press's worth of standing still, and still lets
+ * by a player who only holds a direction.
+ */
+export const LEAN_MS = 1000;
+
+/**
  * A townsperson the player has walked into, stepping aside along their own
  * beat. Two of Mill Square's people stood on the two tiles beside a newcomer
  * by the fountain, each on a tile of their beat, and every way the compass
@@ -404,4 +414,17 @@ export function watching(before: readonly IdleFigure[], after: IdleFigure[], id:
   }
   const facing = facingTowards(watcher.position, tile) ?? watcher.facing;
   return holdingStill(before, after, id).map((figure) => (figure.id === id ? { ...figure, facing } : figure));
+}
+
+/**
+ * The figures a frame has moved on, with each of `ids` - the standing Pokemon
+ * on a tile beside the player - stood still and looking at them (`watching`),
+ * so OK pressed at one meets it. One told to step aside (`giveWay`) goes, and
+ * one following the player keeps its own pace (`fledPursuit.ts`).
+ */
+export function waitingBeside(before: readonly IdleFigure[], after: IdleFigure[], ids: readonly string[], player: GridPosition): IdleFigure[] {
+  return ids.reduce((figures, id) => {
+    const figure = before.find((candidate) => candidate.id === id);
+    return !figure || figure.stepAsideTo || figure.pursuit ? figures : watching(before, figures, id, player);
+  }, after);
 }

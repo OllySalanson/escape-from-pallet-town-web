@@ -65,6 +65,7 @@ import {
   OVERLINE_FILL,
   OVERLINE_SIZE,
 } from '../ui/titleLettering';
+import { mooring, TitleOvercast } from '../ui/titleOvercast';
 import { TITLE_TOWN_BAND } from '../ui/titleTown';
 import { characterDesignTextureKey, getCharacterDesign } from '../world/characterDesigns';
 import { CHARACTER_FEET_PIXEL_Y, CHARACTER_FRAME_HEIGHT } from '../playerFrames';
@@ -213,6 +214,8 @@ export class TitleScene extends Phaser.Scene {
   private still = false;
   private townLayers: Phaser.Tilemaps.TilemapLayer[] = [];
   private townSpan = 0;
+  /** TEAM PLANET's cloud and ship, over the town of a save that has not won it all back. */
+  private overcast: TitleOvercast | null = null;
   private townStart = 0;
   private sky!: Phaser.GameObjects.Graphics;
   private glint!: Phaser.GameObjects.Graphics;
@@ -339,6 +342,8 @@ export class TitleScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.naming?.destroy();
       this.naming = null;
+      this.overcast?.destroy();
+      this.overcast = null;
       this.sitting += 1;
       this.scale.off?.(Phaser.Scale.Events.RESIZE, relayout);
       this.events.off(Phaser.Scenes.Events.PAUSE, cover);
@@ -414,6 +419,7 @@ export class TitleScene extends Phaser.Scene {
     for (const object of [...this.faceBuilt, ...this.menuBuilt]) {
       (object as unknown as Phaser.GameObjects.Components.Visible).setVisible(!covered);
     }
+    this.overcast?.setVisible(!covered);
   }
 
   /** Drawn to the live screen size, on whole pixels. */
@@ -427,8 +433,24 @@ export class TitleScene extends Phaser.Scene {
     this.createChase(height);
     this.titleBottom = this.createTitle(width, height);
     this.createMenu(width, height, this.titleBottom);
+    this.hangTheShip(width, height);
     this.animate(this.still ? 0 : this.time.now - this.bornAt);
     this.cover(this.covered);
+  }
+
+  /** Over the town of a save that has not won it all back yet (`ui/titleOvercast.ts`). */
+  private hangTheShip(width: number, height: number): void {
+    const again = this.overcast !== null;
+    this.overcast?.destroy();
+    this.overcast = null;
+    const home = this.summary.kind === 'game' ? this.summary.piecesHome : undefined;
+    if (home !== undefined) {
+      const [top] = layoutTitleMenu(this.menuNow(), width, height, this.titleBottom).rows;
+      this.overcast = new TitleOvercast(this, { width, height }, mooring({ width, height }, this.titleBottom, top), home);
+      if (again || this.still) {
+        this.overcast.atOnce();
+      }
+    }
   }
 
   private track<T extends Phaser.GameObjects.GameObject>(object: T): T {
@@ -717,6 +739,7 @@ export class TitleScene extends Phaser.Scene {
     for (const layer of this.townLayers) {
       layer.setX(-drift);
     }
+    this.overcast?.update(since);
     this.drawSky(since);
     this.placeChase(since);
     if (this.logo) {

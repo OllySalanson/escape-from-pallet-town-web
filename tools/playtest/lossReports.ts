@@ -20,7 +20,7 @@ interface Loss {
   readonly items: readonly ItemStack[];
   readonly secure?: { readonly pokemon?: readonly Pokemon[]; readonly items?: readonly ItemStack[]; readonly partner?: Pokemon };
   readonly cause: 'defeated' | 'timer';
-  readonly waiting?: { readonly pokemon: readonly Pokemon[]; readonly items: readonly ItemStack[] };
+  readonly waiting?: { readonly pokemon: readonly Pokemon[]; readonly items: readonly ItemStack[]; readonly at: { readonly mapId: 'greystone-vale'; readonly tile: { readonly x: number; readonly y: number } } };
   readonly foe?: Pokemon;
   readonly beatenBy?: string;
 }
@@ -49,14 +49,30 @@ function lost({ party, items, secure = {}, cause, waiting, foe, beatenBy }: Loss
   });
 }
 
+/** By the fountain in Mill Square, and on the road east of it. */
+const BY_THE_FOUNTAIN = { mapId: 'greystone-vale', tile: { x: 94, y: 163 } } as const;
+const ON_THE_ROAD = { mapId: 'greystone-vale', tile: { x: 120, y: 158 } } as const;
+
 const bulbasaur = new Pokemon(BULBASAUR, 5);
+const pidgey = new Pokemon(SPECIES_BY_ID.pidgey, 4);
+const sandshrew = new Pokemon(SPECIES_BY_ID.sandshrew, 4);
 const reports = {
+  // Two caught on one raid: THE LOCKER held the first, and the second waits where they fell.
+  caught: lost({
+    party: [bulbasaur, pidgey, sandshrew],
+    items: [{ itemId: 'potion', quantity: 1 }, { itemId: 'poke-ball', quantity: 3 }],
+    secure: { partner: bulbasaur, pokemon: [pidgey] },
+    cause: 'defeated',
+    waiting: { pokemon: [sandshrew], items: [{ itemId: 'medicine-bag', quantity: 1 }, { itemId: 'money', quantity: 48 }], at: ON_THE_ROAD },
+    foe: new Pokemon(SPECIES_BY_ID.eevee, 6),
+    beatenBy: "Knocked out by EEVEE's TACKLE.",
+  }),
   first: lost({
     party: [bulbasaur],
     items: [{ itemId: 'potion', quantity: 2 }, { itemId: 'poke-ball', quantity: 3 }],
     secure: { partner: bulbasaur, items: [{ itemId: 'potion', quantity: 2 }] },
     cause: 'defeated',
-    waiting: { pokemon: [], items: [{ itemId: 'medicine-bag', quantity: 1 }, { itemId: 'money', quantity: 32 }] },
+    waiting: { pokemon: [], items: [{ itemId: 'medicine-bag', quantity: 1 }, { itemId: 'money', quantity: 32 }], at: BY_THE_FOUNTAIN },
     foe: new Pokemon(SPECIES_BY_ID.eevee, 6),
     beatenBy: "Knocked out by EEVEE's TACKLE.",
   }),
@@ -77,7 +93,7 @@ const reports = {
       items: ['potion', 'poke-ball', 'antidote', 'super-potion', 'great-ball', 'repel'].map((itemId) => ({ itemId, quantity: 2 })),
       secure: { partner: party[0], pokemon: [party[1]], items: [{ itemId: 'super-potion', quantity: 2 }, { itemId: 'potion', quantity: 2 }, { itemId: 'great-ball', quantity: 1 }, { itemId: 'antidote', quantity: 1 }] },
       cause: 'defeated',
-      waiting: { pokemon: [new Pokemon(SPECIES_BY_ID.rattata, 6)], items: [{ itemId: 'bolthole-key', quantity: 1 }, { itemId: 'money', quantity: 140 }, { itemId: 'radio-valve', quantity: 1 }] },
+      waiting: { pokemon: [new Pokemon(SPECIES_BY_ID.rattata, 6)], items: [{ itemId: 'bolthole-key', quantity: 1 }, { itemId: 'money', quantity: 140 }, { itemId: 'radio-valve', quantity: 1 }], at: ON_THE_ROAD },
       foe: new Pokemon(SPECIES_BY_ID.onix, 16),
       beatenBy: 'ROCK TOMB hit for double 3 times.',
     });

@@ -17,14 +17,16 @@ vi.mock('phaser', () => ({
 import { BaseScene, BEAT_SKIP_HINT } from './BaseScene';
 import { baseGame } from '../base/baseGames.testkit';
 import { OAK_AT_THE_RAIL } from '../base/starterTable';
+import { FOG_LIFT_MS } from '../base/arenaDive';
 import { PORTAL_OPEN_MS, REPLAY_ZOOM_MS } from '../base/arenaPortal';
 import { isAtRim } from '../base/arenaRim';
+import { FILM_ARMING_MS } from '../film/film';
 import { districtsForMap } from '../world/districts';
 import { REPLAY_MS, type RaidMemory } from '../world/raidMemory';
 import type { RestoredGame } from '../save/SaveManager';
 
 type Hall = Record<string, unknown> & {
-  replay: { elapsedMs: number; heldMs: number; readonly downAtMs: number } | null;
+  replay: { elapsedMs: number; heldMs: number; readonly downAtMs: number; readonly listensAfterMs: number } | null;
   fogLift: object | null;
   savedGame: RestoredGame;
 };
@@ -53,7 +55,7 @@ function homeFromARaid(options: { pressed?: 'interact' | 'other'; lifting?: bool
   const read: string[] = [];
   const base = baseGame();
   const hall: Hall = {
-    replay: { elapsedMs: 0, heldMs: 0, downAtMs: options.lifting ? 2_000 : PORTAL_OPEN_MS },
+    replay: { elapsedMs: 0, heldMs: 0, downAtMs: options.lifting ? 2_000 : PORTAL_OPEN_MS, listensAfterMs: 200 },
     fogLift: options.lifting
       ? { elapsedMs: 0, steps: 0, sign: { show: () => undefined, update: () => undefined, destroy: () => undefined }, heldMs: 0, line: '+1%' }
       : null,
@@ -77,6 +79,7 @@ function homeFromARaid(options: { pressed?: 'interact' | 'other'; lifting?: bool
   for (const name of ['advanceHomecoming', 'advanceFogLift', 'advanceReplay', 'endReplay', 'afterTheReplay', 'hearFirstWords']) {
     hall[name] = prototype[name];
   }
+  Object.defineProperty(hall, 'homecomingListensAfterMs', Object.getOwnPropertyDescriptor(BaseScene.prototype, 'homecomingListensAfterMs')!);
   const frame = (deltaMs: number) => (hall.advanceHomecoming as (deltaMs: number) => unknown).call(hall, deltaMs);
   return { hall, frame, played, said, read };
 }
@@ -89,6 +92,37 @@ function homeFromARaid(options: { pressed?: 'interact' | 'other'; lifting?: bool
  * warning.").
  */
 describe('coming home to the pit playing the raid back', () => {
+  it('is played of every raid but one that brought a piece of the harbour home, which has a film to come', () => {
+    const comesHome = (earned: number, lifted: number, gotOut: boolean) => {
+      const { hall } = homeFromARaid();
+      Object.assign(hall, { replay: null, standStill: () => undefined });
+      Object.assign(hall.arena as object, { hasReplay: true, prepareReplay: () => undefined });
+      Object.assign(hall.savedGame.raidProgress, { cloudEarned: earned, cloudLifted: lifted });
+      prototype.beginReplay.call(hall, gotOut as never);
+      return hall.replay !== null;
+    };
+    expect(comesHome(1, 0, true)).toBe(false);
+    expect(comesHome(1, 1, true)).toBe(true);
+    expect(comesHome(0, 0, false)).toBe(true);
+    // Lost with a thing still in hand from the raid before: nothing of this one is told anywhere else.
+    expect(comesHome(1, 0, false)).toBe(true);
+  });
+
+  it('watches the whole vale open for longer than a walk clearing, and THE CROSSING, which cannot be seen to, for no longer', () => {
+    const lastsFor = (opened: { waiting: null; whole: boolean } | null) => {
+      const { hall } = homeFromARaid();
+      // The board it might put up is drawn on nothing.
+      const drawn: object = new Proxy({}, { get: () => () => drawn });
+      Object.assign(hall, { standStill: () => undefined, add: drawn });
+      Object.assign(hall.arena as object, { liftFogFromLastRaid: () => ({ gained: 3, opened, waitsAt: null }) });
+      prototype.beginFogLift.call(hall);
+      return (hall.fogLift as { ms: number }).ms;
+    };
+    expect(lastsFor(null)).toBe(FOG_LIFT_MS);
+    expect(lastsFor({ waiting: null, whole: false })).toBe(FOG_LIFT_MS);
+    expect(lastsFor({ waiting: null, whole: true })).toBeGreaterThan(FOG_LIFT_MS);
+  });
+
   it('goes down to the walk once the portal is open, and only then starts it', () => {
     const home = homeFromARaid();
     home.frame(PORTAL_OPEN_MS - 10);
@@ -109,13 +143,28 @@ describe('coming home to the pit playing the raid back', () => {
     expect(home.said).toEqual([]);
   });
 
+  it('lets a press still in the hand go by on a save\'s first, and then one press ends it, with nothing said of it until one is watched', () => {
+    // Forty presses of SPACE in ten seconds did nothing to it at all (the non-gamer playtest, 22 Dec 2026).
+    for (const lifting of [true, false]) {
+      const home = homeFromARaid({ lifting, pressed: 'interact' });
+      home.hall.replay = { ...home.hall.replay!, listensAfterMs: FILM_ARMING_MS };
+      expect(home.frame(FILM_ARMING_MS)).toBeNull();
+      expect(home.hall.replay).not.toBeNull();
+      expect(home.frame(10)).toBe('interact');
+      expect(home.hall.replay).toBeNull();
+      expect(home.hall.fogLift).toBeNull();
+      expect(home.said).toEqual([]);
+      expect(home.hall.savedGame.raidProgress.firstWordsHeard).not.toContain('replay');
+    }
+  });
+
   it('played to its end the first time, has Oak name the red line and BLUE climb out to read it, once', () => {
     const home = homeFromARaid();
     for (let ms = 0; ms < PORTAL_OPEN_MS + REPLAY_ZOOM_MS + REPLAY_MS + 2_000 && home.hall.replay; ms += 100) {
       home.frame(100);
     }
     expect(home.hall.replay).toBeNull();
-    expect(home.said.map(({ lines }) => lines)).toEqual([[`OAK: "BLUE's red trail: right behind you."`]]);
+    expect(home.said.map(({ lines }) => lines)).toEqual([[`OAK: "BLUE was right behind you!"`]]);
     expect(home.read).toEqual([]);
     // The red line he names is still in the pit while he says it (the fresh-player
     // hunt, 2 Dec 2026: cleared first, "See the red?" was said of an empty floor).
@@ -168,11 +217,13 @@ describe('coming home to the pit playing the raid back', () => {
     cutShort.frame(100);
     cutShort.frame(300);
     expect(skipShown(cutShort.hall)).toBe('');
-    // The first replay a save plays whole is talked over, and no key cuts it.
-    const whole = homeFromARaid();
-    whole.hall.replay = { ...whole.hall.replay!, whole: true } as Hall['replay'];
-    whole.frame(100);
-    expect(skipShown(whole.hall)).toBe('');
+    // A save's first replay lets a press left over from the way in go by, and its SKIP comes with the first moment one works.
+    const first = homeFromARaid();
+    first.hall.replay = { ...first.hall.replay!, listensAfterMs: FILM_ARMING_MS };
+    first.frame(FILM_ARMING_MS);
+    expect(skipShown(first.hall)).toBe('');
+    first.frame(10);
+    expect(skipShown(first.hall)).toBe(BEAT_SKIP_HINT);
     const again = homeFromARaid({ heard: ['replay'] });
     again.frame(100);
     expect(skipShown(again.hall)).toBe(BEAT_SKIP_HINT);

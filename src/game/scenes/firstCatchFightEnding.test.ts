@@ -8,6 +8,7 @@ vi.mock('phaser', () => ({
   },
 }));
 
+import { Bag } from '../items';
 import { BattleScene } from './BattleScene';
 
 interface FirstCatch {
@@ -43,5 +44,37 @@ describe("how the first raid's catch fight ended", () => {
     expect(ending('victory', null, { answered: false })?.knockedOut).toBeUndefined();
     expect(ending('victory', 'said', { answered: true })?.knockedOut).toBeUndefined();
     expect(ending('victory', 'said', undefined)).toBeUndefined();
+  });
+});
+
+/**
+ * A non-gamer's playtest, 22 Dec 2026: Oak had said "BALL it now!", they pressed
+ * HEAL first, and the arrow came back on FIGHT. SPACE and SPACE again then
+ * knocked out the PIDGEY they had been told to keep.
+ */
+describe("where the arrow waits after a HEAL in the first raid's catch", () => {
+  const restsOn = (catchLesson: 'owed' | 'said' | null, balls: number): string | undefined => {
+    const battle = Object.create(BattleScene.prototype) as BattleScene;
+    const bag = new Bag();
+    if (balls > 0) {
+      bag.add('poke-ball', balls);
+    }
+    Object.assign(battle as object, { catchLesson, bag, lastMainCommand: 5, wildEscapeLabel: () => 'RUN' });
+    const menu = battle as unknown as { rememberFight(): void; restingMainCommand(): number; mainActions(): readonly { type: string }[] };
+    menu.rememberFight();
+    return menu.mainActions()[menu.restingMainCommand()]?.type;
+  };
+
+  it('is BALL once Oak has said to throw one', () => {
+    expect(restsOn('said', 3)).toBe('choose-ball');
+  });
+
+  it('is FIGHT with no ball left to throw', () => {
+    expect(restsOn('said', 0)).toBe('choose-fight');
+  });
+
+  it('is FIGHT before he has said it, and in every other fight', () => {
+    expect(restsOn('owed', 3)).toBe('choose-fight');
+    expect(restsOn(null, 3)).toBe('choose-fight');
   });
 });

@@ -9,7 +9,7 @@ import { isDugExit, itemThatOpens } from '../world/extractionPoints';
 import { ITEMS, type ItemId } from '../items/items';
 import { omenRoost } from '../world/omens';
 import { CHEST_ITEM_ID, COAST_SHUT_LINE, TREASURE_GOAL, TREASURE_SECRET_ID } from '../treasure/treasureMap';
-import { BRIEFING_ICONS, ITEM_ICONS, WORLD_ICONS, itemIconName } from '../ui/icons';
+import { BRIEFING_ICONS, ITEM_ICONS, RIDE_ICONS, WORLD_ICONS, itemIconName } from '../ui/icons';
 import { poisForMap } from '../world/pois';
 import { isLandmarkWorked } from '../world/workedLandmarks';
 import type { CastCharacterDesignId } from '../world/characterDesigns';
@@ -345,7 +345,7 @@ export function withFaced(
           : wirelessSays([`${ride.that} takes you home. ${ride.on} when you're ready.`, `${ride.that} takes you home!`]);
       return said('home', {
         name: ride.a.toUpperCase(),
-        icon: faced.vehicle === 'bike' ? itemIconName('bicycle') : BRIEFING_ICONS.home,
+        icon: RIDE_ICONS[faced.vehicle],
         tone: 'green',
         say,
       });
@@ -553,8 +553,6 @@ function homeThing(
   }
   const vehicle = context.ride?.(exit.position) ?? 'bike';
   const ride = RIDE_WORDS[vehicle];
-  // A bike is drawn as the bike; any other ride as the house its pin is.
-  const icon = vehicle === 'bike' ? itemIconName('bicycle') : BRIEFING_ICONS.home;
   const where = whereInline(context, exit.position);
   const seal = only?.requirement;
   const shut = seal?.kind === 'poi-activated' && !context.activatedPoiIds.has(seal.poiId);
@@ -565,7 +563,7 @@ function homeThing(
         ? `${ride.the}, ${where}. ${ride.home}`
         : `${ride.the}, ${where}. Take ${jobNoun(contract as RaidContract)} to it!`
     : `${ride.a}, ${where}. ${ride.home}`;
-  return { ...base, icon, ...placed(context, exit.position), say };
+  return { ...base, icon: RIDE_ICONS[vehicle], ...placed(context, exit.position), say };
 }
 
 /** "him", "her", or "them" for somebody the player has not met. */

@@ -8,7 +8,11 @@ The story's few moments that stop being a map and become a picture (`docs/agents
 
 - `boss/` - THE BOSS, once, when OAK'S PARCEL is home and Oak's lab has woken: 6 seconds. The stills are 1.4, 1.9, 2.7, 3.9, 4.7 and 5.3 seconds in, 22 Dec 2026. `in-the-game.png` is the running game at 1280x720.
 
-Every picture here is drawn by the film itself, with no browser:
+- `home/` - A PIECE OF TOWN COME HOME, each of the fourteen times one is: 4.4 seconds, 22 Dec 2026. `whole.gif` and the stills (0.5, 1.3, 1.9, 2.5, 3.3 and 4.1 seconds in) are the POKéMON CENTER's, the first; `last.gif` is the last of them, PIKACHU's. What was there before it, and is there still for a player shown no film, is `../softer-cloud/breath-strip.png`. `in-the-game.png` is the running game at 1280x720, BILL'S COTTAGE coming home.
+
+- `title/` - the title screen of a save that has not won it all back yet: TEAM PLANET's cloud over the town, and their ship with a chunk off its ring for every piece home, 22 Dec 2026. Not a film, so these are off the running game: `-before` is a save on the title until then, `-0` the same with nothing home, `-9` with nine of the fourteen, and `whole.gif` the cloud rolling in and the ship coming down as the title opens (four home).
+
+Every picture here but the title's is drawn by the film itself, with no browser:
 
 ```
 npx vite-node tools/film/frames.mts -- robbery --loop=15 --zoom=2

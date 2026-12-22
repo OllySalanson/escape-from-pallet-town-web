@@ -181,7 +181,7 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
   // newcomers waited out the clock expecting 0:00 to take them home (22 Nov
   // 2026). It was a box of Oak's over the game with every rule of the ENRAGE
   // in it, read with the minute running (the captain, 25 Nov 2026: "show with
-  // animation, not text"); at 0:00 the clock itself turns red, says ENRAGED
+  // animation, not text"); at 0:00 the clock itself turns red, says GET OUT
   // and counts the fifteen seconds down.
   enraged: {
     speaker: 'prof-oak',

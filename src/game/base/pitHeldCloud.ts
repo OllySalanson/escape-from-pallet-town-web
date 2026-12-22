@@ -2,7 +2,7 @@ import { fileMap } from '../world/playerMaps';
 import { takePrebuiltPitHeld } from '../world/prebuiltCompositions';
 import { raidCloud } from '../world/raidCloud';
 import { CLOUD_FREE_PLACES, cloudOver, VALE_CLOUD_MAP_ID, VALE_CLOUD_STEPS, type ValeCloudStep } from '../world/valeCloud';
-import { worldMapName, type WorldMapId } from '../worldMap';
+import type { WorldMapId } from '../worldMap';
 import { dithered, pitFrameFor } from './arenaHall';
 import { PIT_FLOOR_SIZE } from './arenaPit';
 import { BANK_MISSIONS } from './bankMissions';
@@ -146,29 +146,29 @@ export function heldFrom({ key, field, deepest }: PitHeldField): PitHeld {
 }
 
 /**
- * What a homecoming opened of the vale, as the pit's board says it, and what
- * waits in it: the next mission's thing, where it lies in what came out of the
- * cloud, which the board carries as its picture and the pit pins on the spot.
+ * What a homecoming opened of the vale: the next mission's thing, where it lies
+ * in what came out of the cloud, which the pit pins on the spot. It was said on
+ * a board too, THE CROSSING IS OPEN and GREYSTONE VALE IS OPEN, until a player
+ * who had never seen the game was left out by both (the non-gamer playtest, 22
+ * Dec 2026); the usability test of 12 Dec 2026 had already asked what GREYSTONE
+ * VALE was. The cloud rolling off, and what lies under it, say it.
  */
 export interface HeldOpening {
-  /** THE CROSSING IS OPEN: the places the steps that have lifted since the jump named, or the vale itself for the last, which names none. */
-  readonly line: string;
   /**
    * The next mission's thing, where it waits in the ground that opened: by its
-   * keeper's landmark, or the middle of the place it is laid in. "THE CROSSING
-   * IS OPEN" was followed by the POLICEMAN's "It took the key to THE CROSSING",
-   * read as a key wanted to get in, and "GREYSTONE VALE IS OPEN" left a
-   * player asking what GREYSTONE VALE was (the usability test, 12 Dec 2026):
-   * the key on the board and on its spot in the pit say both without a word.
-   * Null when the next mission's thing is not in what opened.
+   * keeper's landmark, or the middle of the place it is laid in. Null when the
+   * next mission's thing is not in what opened.
    */
   readonly waiting: { readonly itemId: string; readonly tile: { readonly x: number; readonly y: number } } | null;
+  /**
+   * Whether that was the last of it, and the vale tears open from Mill Square to
+   * its edges. THE CROSSING before it is too small a place to be seen opening:
+   * what a player sees there is the thing come out on its spot.
+   */
+  readonly whole: boolean;
 }
 
-/**
- * What a homecoming opens of the vale, as the pit's sign says it, and what
- * waits there (`HeldOpening`). Nothing when nothing lifted.
- */
+/** What a homecoming opens of the vale (`HeldOpening`). Nothing when nothing lifted. */
 export function heldOpened(mapId: WorldMapId, before: PitHeld | null, after: PitHeld | null): HeldOpening | null {
   if (!before) {
     return null;
@@ -178,11 +178,7 @@ export function heldOpened(mapId: WorldMapId, before: PitHeld | null, after: Pit
   if (lifted.length === 0) {
     return null;
   }
-  const last = lifted[lifted.length - 1];
-  return {
-    line: `${(last.lifts?.[0] ?? worldMapName(mapId)).toUpperCase()} IS OPEN`,
-    waiting: waitingIn(mapId, lifted, last.missionsHome),
-  };
+  return { waiting: waitingIn(mapId, lifted, lifted[lifted.length - 1].missionsHome), whole: after === null };
 }
 
 /**

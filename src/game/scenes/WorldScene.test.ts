@@ -456,7 +456,7 @@ describe('the raid clock chip', () => {
     });
     expect(raidClockView(RAID_CLOCK_URGENT_MS, false, ENRAGE_GRACE_MS, false, 'night').tone).toBe('urgent');
     // The grace period is the number that decides the raid, whatever the hour.
-    expect(raidClockView(0, true, 12_000, false, 'night').label).toBe('ENRAGED 0:12');
+    expect(raidClockView(0, true, 12_000, false, 'night').label).toBe('GET OUT 0:12');
   });
 
   it('says a dusk raid is one, for the secrets that wait on dusk (playtest 51, finding 11)', () => {
@@ -471,9 +471,9 @@ describe('the raid clock chip', () => {
   it('counts the grace period down once the raid clock is spent', () => {
     // Enrage used to replace the clock with a fixed sentence, so the fifteen
     // seconds that still decide the raid were the one number not on screen.
-    expect(raidClockView(0, true, 12_000).label).toBe('ENRAGED 0:12');
+    expect(raidClockView(0, true, 12_000).label).toBe('GET OUT 0:12');
     expect(raidClockView(0, true, 0)).toEqual({
-      label: 'ENRAGED 0:00',
+      label: 'GET OUT 0:00',
       tone: 'enraged',
       pulses: true,
     });
