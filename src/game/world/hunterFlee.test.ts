@@ -134,14 +134,14 @@ function ringsFrom(collision: readonly (readonly boolean[])[], from: GridPositio
 
 describe('what an escape costs', () => {
   it('is an escalating, legible share of the raid', () => {
-    expect(hunterFleePenaltyMs(0)).toBe(HUNTER_FLEE_BASE_PENALTY_MS);
+    expect(hunterFleePenaltyMs(0, RAID_DURATION_MS)).toBe(HUNTER_FLEE_BASE_PENALTY_MS);
     // Re-measured at five minutes rather than eighteen: the first escape is an
     // eighth of the raid, and each one after it costs more, so fleeing every
     // contact runs the raid out on its own. It is a tool, never a strategy.
-    expect(hunterFleePenaltyMs(0) / RAID_DURATION_MS).toBeCloseTo(0.133, 2);
-    expect(hunterFleePenaltyMs(1)).toBeGreaterThan(hunterFleePenaltyMs(0));
-    expect(hunterFleePenaltyMs(2)).toBeGreaterThan(hunterFleePenaltyMs(1));
-    const threeEscapes = hunterFleePenaltyMs(0) + hunterFleePenaltyMs(1) + hunterFleePenaltyMs(2);
+    expect(hunterFleePenaltyMs(0, RAID_DURATION_MS) / RAID_DURATION_MS).toBeCloseTo(0.133, 2);
+    expect(hunterFleePenaltyMs(1, RAID_DURATION_MS)).toBeGreaterThan(hunterFleePenaltyMs(0, RAID_DURATION_MS));
+    expect(hunterFleePenaltyMs(2, RAID_DURATION_MS)).toBeGreaterThan(hunterFleePenaltyMs(1, RAID_DURATION_MS));
+    const threeEscapes = hunterFleePenaltyMs(0, RAID_DURATION_MS) + hunterFleePenaltyMs(1, RAID_DURATION_MS) + hunterFleePenaltyMs(2, RAID_DURATION_MS);
     expect(threeEscapes).toBeGreaterThan(RAID_DURATION_MS / 2);
   });
 });

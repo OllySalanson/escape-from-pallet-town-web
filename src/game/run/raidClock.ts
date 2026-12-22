@@ -60,7 +60,8 @@
  * above, a first escape taken the instant a rung lands still leaves 20s of that
  * rung to walk in - you are running from the hunter you fled, not from the next
  * one - while the second escape costs 60s, exactly one rung, which is the
- * escalation being felt rather than an accident of the numbers.
+ * escalation being felt rather than an accident of the numbers. A raid that goes
+ * down with less pays the same shares of what it has (`fleePenalty.ts`).
  *
  * `raidClock.test.ts` holds those relationships against the real hunter tiers,
  * extraction points and flee schedule, so shortening the raid again cannot

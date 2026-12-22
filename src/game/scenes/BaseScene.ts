@@ -38,6 +38,7 @@ import { getCharacterDesign, type CharacterDesignId } from '../world/characterDe
 import { TILE_SIZE, type TileLayer } from '../worldMap';
 import { DialogBox } from '../ui/DialogBox';
 import { WORLD_ICONS, iconTextureKey, itemIconName } from '../ui/icons';
+import { THOUGHT_HEIGHT, THOUGHT_WIDTH, thoughtBubble } from '../ui/thoughtBubble';
 import { audioManager } from '../audio/AudioManager';
 import { nextBump } from '../audio/worldSounds';
 import { SpentPresses } from '../world/spentPresses';
@@ -10508,6 +10509,7 @@ export class BaseScene extends Phaser.Scene {
       reading: () => this.dialogBox.visible,
       standingAbout: () => this.targetTile === null && !this.leaving,
       quiet: () => this.inspecting !== null,
+      health: () => partnerOf(this.savedGame.stash)?.pokemon ?? null,
     };
   }
 
@@ -14384,12 +14386,7 @@ export class BaseScene extends Phaser.Scene {
 
   /** A thought bubble with a thing in it: what somebody is waiting to have carried home. */
   private thinkingOf(itemId: string, depth: number): Phaser.GameObjects.Container {
-    return this.add
-      .container(0, 0, [
-        this.add.image(0, 0, thoughtBubbleTexture(this)).setOrigin(0, 0),
-        this.add.image(3, 2, iconTextureKey(itemIconName(itemId))).setOrigin(0, 0),
-      ])
-      .setDepth(depth);
+    return thoughtBubble(this, itemId, depth).bubble;
   }
 
   /** The thing is home: whoever was thinking of it stops. */
@@ -14717,59 +14714,8 @@ const OAK_LAB_DOOR = 'oaks-lab';
 /** How far down the hall BLUE comes from, in steps. */
 const RIVAL_WALK_STEPS = 8;
 
-/** The thought bubble's size, and how far right of a figure's sprite it sits, so its tail is on their head. */
-const THOUGHT_WIDTH = 20;
-const THOUGHT_HEIGHT = 25;
+/** How far right of a figure's sprite a thought sits, so its tail is on their head (`ui/thoughtBubble.ts`). */
 const THOUGHT_LEFT = 3;
 /** The key in `thoughts` of the keeper of the room the player is in. */
 const ROOM_THOUGHT = 'room';
 
-function thoughtBubbleTexture(scene: Phaser.Scene): string {
-  const key = 'thought-bubble';
-  if (scene.textures.exists(key)) {
-    return key;
-  }
-  const rows = [
-    '..oooooooooooooooo..',
-    '.occcccccccccccccco.',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    '.occcccccccccccccco.',
-    '..oooooooooooooooo..',
-    '....ooo.............',
-    '...occco............',
-    '....ooo.............',
-    '.....oo.............',
-    '.....oo.............',
-  ];
-  const width = rows[0].length;
-  const texture = scene.textures.createCanvas(key, width, rows.length);
-  if (!texture) {
-    return key;
-  }
-  const image = texture.context.createImageData(width, rows.length);
-  const inks: Readonly<Record<string, readonly [number, number, number]>> = { o: [23, 23, 23], c: [253, 246, 227] };
-  rows.forEach((row, y) =>
-    [...row].forEach((ch, x) => {
-      const ink = inks[ch];
-      if (ink) image.data.set([ink[0], ink[1], ink[2], 255], (y * width + x) * 4);
-    }),
-  );
-  texture.context.putImageData(image, 0, 0);
-  texture.refresh();
-  return key;
-}

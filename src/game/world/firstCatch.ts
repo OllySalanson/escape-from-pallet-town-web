@@ -216,8 +216,9 @@ export function liftChaseDue(now: { readonly liftHeard: boolean; readonly come: 
 export const LIFT_CHASE_HEAD_START_MS = 3_000;
 
 /**
- * Said on the way back from the fight that caught it: one box, and the Potion
- * after it when somebody is hurt. It once said how many of the pack's squares
+ * Said on the way back from the fight that caught it: one box, whoever is
+ * hurt - the one at the player's heel shows that itself, and what would put it
+ * right (`base/partnerWear.ts`). It once said how many of the pack's squares
  * the catch took (the captain's first-hour words pass, 1 Dec 2026), and then
  * three boxes - the pack, that a faint loses it, and a choice between the way
  * out and the money - read with the clock running (the menus hunt, 2 Dec
@@ -229,14 +230,9 @@ export const LIFT_CHASE_HEAD_START_MS = 3_000;
  * later and announces itself (the sting, the red edge, its "!", the wireless
  * and its own line), so it is left to do that, one thing at a time.
  */
-export function firstCatchCaughtLines(name: string, exitLabel: string | undefined, after: AfterTheCatch = {}): readonly string[] {
+export function firstCatchCaughtLines(name: string, exitLabel: string | undefined): readonly string[] {
   const exit = exitLabel ? exitLabel.toUpperCase() : 'the nearest exit';
-  return [`OAK: Got ${name.toUpperCase()}! Out by ${exit}!`, ...(after.heal ? [after.heal] : [])];
-}
-
-/** What Oak's word after the catch hangs on: the Potion line when somebody is hurt. */
-export interface AfterTheCatch {
-  readonly heal?: string | null;
+  return [`OAK: Got ${name.toUpperCase()}! Out by ${exit}!`];
 }
 
 /**
@@ -248,8 +244,8 @@ export interface AfterTheCatch {
  * (`firstCatch.test.ts`), so the compass, taught at the landing, is left to
  * point rather than be named again.
  */
-export function firstCatchCaughtForMissionLines(thing: string, after: AfterTheCatch = {}): readonly string[] {
-  return [`OAK: Caught it! Now find ${thing}!`, ...(after.heal ? [after.heal] : [])];
+export function firstCatchCaughtForMissionLines(thing: string): readonly string[] {
+  return [`OAK: Caught it! Now find ${thing}!`];
 }
 
 /** A line of a call over Oak's wireless, and whose face is on it while it is read (`ui/callerPlate.ts`). */
@@ -284,8 +280,8 @@ export interface FirstMissionKeeper {
  * nobody had met, for a reason nobody was given. Eight words a box, as every
  * box of the catch is (`firstCatch.test.ts`).
  */
-export function firstCatchCallsTheKeeperLines(caught: string, keeper: FirstMissionKeeper, after: AfterTheCatch = {}): readonly CallLine[] {
-  return [oak(`OAK: Caught it! Let's get ${caught.toUpperCase()} to ${keeper.name}!`), ...keeperGivesHerThing(keeper), ...(after.heal ? [oak(after.heal)] : [])];
+export function firstCatchCallsTheKeeperLines(caught: string, keeper: FirstMissionKeeper): readonly CallLine[] {
+  return [oak(`OAK: Caught it! Let's get ${caught.toUpperCase()} to ${keeper.name}!`), ...keeperGivesHerThing(keeper)];
 }
 
 /**
@@ -298,9 +294,9 @@ export function firstCatchCallsTheKeeperLines(caught: string, keeper: FirstMissi
  * BAG nobody had asked for, and the win card naming a mission for a nurse they
  * had never met (the whole-jobs bug hunt, 12 Dec 2026, F2).
  */
-export function missedCatchCallsTheKeeperLines(keeper: FirstMissionKeeper, outOfBalls: boolean, after: AfterTheCatch = {}): readonly CallLine[] {
+export function missedCatchCallsTheKeeperLines(keeper: FirstMissionKeeper, outOfBalls: boolean): readonly CallLine[] {
   const opener = outOfBalls ? `OAK: Out of BALLS - but ${keeper.name} needs help!` : `OAK: No catch - but ${keeper.name} needs help!`;
-  return [oak(opener), ...keeperGivesHerThing(keeper), ...(after.heal ? [oak(after.heal)] : [])];
+  return [oak(opener), ...keeperGivesHerThing(keeper)];
 }
 
 /** The first mission's keeper on the line: why she wants her thing, and where it lies, her last word giving it. */

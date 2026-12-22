@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BIG_HIT_SHAKE, HIT_STOP_MS, HitStop } from '../feel/hitStop';
+import { BLOWS } from '../feel/bigHitBlow';
+import { HitStop } from '../feel/hitStop';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { UI } from '../ui/uiPalette';
 import { WINDOW_INK } from '../ui/pixelWindow';
@@ -3730,7 +3731,7 @@ describe('a ball that opens', () => {
  * damage.
  */
 describe('the blink a blow lands with', () => {
-  const fight = (playerMove: MoveBase, wildMove: MoveBase, startingSpeed = 0, wildLevel = 3) => {
+  const fight = (playerMove: MoveBase, wildMove: MoveBase, startingSpeed = 0, wildLevel = 3, roll = 0.5) => {
     const pidgey = new Pokemon(PIDGEY, 8);
     pidgey.moves.splice(0, pidgey.moves.length, new Move(playerMove));
     const wild = new Pokemon(getSpeciesById('rattata')!, wildLevel);
@@ -3749,7 +3750,7 @@ describe('the blink a blow lands with', () => {
     const shake = vi.fn();
     Object.assign(harness.scene as object, { tweens: clock.tweens, time: clock.time, sprites });
     (harness.scene as unknown as { cameras: { main: { shake: unknown } } }).cameras.main.shake = shake;
-    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    vi.spyOn(Math, 'random').mockReturnValue(roll);
     const { scene, renderedTexts, dialog } = harness;
     const battle = scene as unknown as { state: BattleState };
     battle.state = {
@@ -3881,11 +3882,40 @@ describe('the blink a blow lands with', () => {
   it('holds the picture still for a big blow before it shakes, and shakes at once for a small one', () => {
     // A level 8 Tackle is over two fifths of a level 3's bar, and a scratch to a level 30's.
     const big = fight(TACKLE, TAIL_WHIP);
-    expect(big.held).toEqual([HIT_STOP_MS]);
-    expect(big.shake).toHaveBeenCalledWith(BIG_HIT_SHAKE.ms, BIG_HIT_SHAKE.strength);
+    expect(big.held).toEqual([BLOWS.big.holdMs]);
+    expect(big.shake).toHaveBeenCalledWith(BLOWS.big.shake.ms, BLOWS.big.shake.strength);
     const small = fight(TACKLE, TAIL_WHIP, 0, 30);
     expect(small.held).toEqual([]);
     expect(small.shake).toHaveBeenCalledWith(60, 0.003);
+  });
+
+  it('keeps the hardest for a blow that earned it: the same scratch, as a critical', () => {
+    const critical = fight(TACKLE, TAIL_WHIP, 0, 30, 0.01);
+    expect(critical.dialog.shownMessages).toContain('A critical hit!');
+    expect(critical.held).toEqual([BLOWS.hardest.holdMs]);
+    expect(critical.shake).toHaveBeenCalledWith(BLOWS.hardest.shake.ms, BLOWS.hardest.shake.strength);
+  });
+
+  it("turns the field red for a big blow on the player's own Pokemon, and never for one they land", () => {
+    const wentRed = (scene: BattleScene) => (scene as unknown as { hurtRedAtMs: number | undefined }).hurtRedAtMs !== undefined;
+    expect(wentRed(fight(TAIL_WHIP, TACKLE, 0, 30).scene)).toBe(true);
+    expect(wentRed(fight(TACKLE, TAIL_WHIP).scene)).toBe(false);
+  });
+
+  it('has no stop, no shake and no red for a player who asks for less motion', () => {
+    vi.stubGlobal('window', { location: { search: '' }, matchMedia: (query: string) => ({ matches: query.includes('prefers-reduced-motion') }) });
+    try {
+      const landed = fight(TACKLE, TAIL_WHIP);
+      expect(landed.blinked).toEqual(['enemy']);
+      const taken = fight(TAIL_WHIP, TACKLE, 0, 30);
+      for (const { held, shake } of [landed, taken]) {
+        expect(held).toEqual([]);
+        expect(shake).not.toHaveBeenCalled();
+      }
+      expect((taken.scene as unknown as { hurtRedAtMs: number | undefined }).hurtRedAtMs).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

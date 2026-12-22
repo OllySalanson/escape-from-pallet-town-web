@@ -41,7 +41,7 @@ export const sceneIs = (key) => `${GAME}?.scene.getScenes(true).some((s) => s.sc
 export async function skipTheFilm(page) {
   const film = `${GAME}?.scene.getScenes(true).find((s) => s.scene.key === 'film')`;
   const past = `(${sceneIs('base')} || ${sceneIs('starter')})`;
-  await page.waitFor(`${past} || (${film}?.describeForTest?.().ms ?? 0) > 300`, { what: 'the opening film, or the game', timeoutMs: 60_000 });
+  await page.waitFor(`${past} || ${film}?.describeForTest?.().skippable === true`, { what: 'the opening film, or the game', timeoutMs: 60_000 });
   if (await page.evaluate(`Boolean(${film})`)) {
     await page.tap('KeyQ');
   }

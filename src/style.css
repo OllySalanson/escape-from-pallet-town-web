@@ -706,6 +706,12 @@ body {
 .stage-frame-oak .ringer-face {
   --face-u: var(--gu, 1px);
 }
+/* PACK's own picture, while a hurt partner wants what is in it. */
+.stage-frame-oak img {
+  width: calc(var(--gu, 1px) * 16);
+  height: calc(var(--gu, 1px) * 16);
+  image-rendering: pixelated;
+}
 /* Where it has the room, the key says what it is as the house's hint does: its
    keycap in ink, then OAK (`.oak-label`), and the picture after them - side by
    side along a row (`is-wide`), and down the column (`is-tall`) with OAK beside
@@ -769,6 +775,9 @@ body {
 }
 .stage-frame-oak .oak-word {
   color: #221d1e;
+}
+.stage-frame-oak.is-wordless .oak-word {
+  display: none;
 }
 .stage-frame-oak.is-ring-now {
   animation: key-ring 0.3s steps(6, end) 4;
