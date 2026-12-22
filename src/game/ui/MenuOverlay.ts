@@ -8,6 +8,7 @@ import { areaHopIndex, CURSOR_CONTROLS, firstMatching, focusKeyOf, READING_PANES
 import { followsAnother, movesAsScreen, playArrival, playLeaving } from './menuMotion';
 import { claimOverlayKeyboard } from './overlayKeyboard';
 import { followPointer, POINTABLE, pointerHasMoved, PointerPreview } from './pointerPreview';
+import { ignorePressBegunElsewhere } from './pressBegan';
 import {
   detailStepIndex,
   focusDirectionForKey,
@@ -150,6 +151,8 @@ export class MenuOverlay {
         audioManager.play('select');
       }
     }, window, () => this.ownKeys);
+    // First, so a press that is not this screen's neither sounds nor does anything.
+    ignorePressBegunElsewhere(this.root);
     // Capture, so the baseline sounds before the button's own handler runs and
     // that handler's more specific effect is the one left standing.
     this.clickSoundHandler = (event) => {

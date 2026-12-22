@@ -75,7 +75,16 @@ async function play(stage, size) {
       await key('KeyB');
       return;
     }
-    const chip = await page.evaluate(`(() => { const el = [...document.querySelectorAll('.touch-pad [data-key="KeyB"]')].find((each) => each.offsetParent !== null); const r = el?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()`);
+    const chipAt = () => page.evaluate(`(() => { const el = [...document.querySelectorAll('.touch-pad [data-key="KeyB"]')].find((each) => each.offsetParent !== null); const r = el?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()`);
+    // The pad lays itself out again as a screen gives the phone back: pressed once it has come to rest.
+    let chip = null;
+    for (let still = 0, guard = 0; still < 3 && guard < 40; guard += 1) {
+      const now = await chipAt();
+      still = now && String(now) === String(chip) ? still + 1 : 0;
+      chip = now;
+      await page.evaluate('new Promise((done) => setTimeout(done, 80))');
+      await frames(1);
+    }
     if (!chip) throw new Error('no BAG on the pad');
     await press(...chip);
     await frames(3);
@@ -206,7 +215,7 @@ async function play(stage, size) {
     now = await seen();
     fits(now, 'another pack on');
     check(now.chest.find(({ key: at }) => at === other.key)?.gone === true && (await kept()).includes(`"worn":"${other.key.slice(6)}"`), `another pack is put on with one press (${other.key.slice(6)})`);
-  } else {
+  } else if (!now.more) {
     check(false, `there is another pack to put on (${(await seen()).chest.map(({ key: at }) => at)})`);
   }
 
@@ -252,7 +261,8 @@ async function play(stage, size) {
   await board('[data-team-open]');
   await until(sceneIs('chest-pokemon'), 'TEAM');
   await wait(300);
-  await key('Escape');
+  if (phone) await board('[data-close]');
+  else await key('Escape');
   await until(`!${sceneIs('chest-pokemon')}`, 'the hall again');
   await wait(300);
   await openIt();

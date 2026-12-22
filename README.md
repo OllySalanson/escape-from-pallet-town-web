@@ -422,7 +422,7 @@ sightseeing.
 |---|---|---|
 | <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | Walk | Walk |
 | <kbd>Space</kbd> / <kbd>Enter</kbd> | Talk, read, work a landmark, get on a ride home, choose | On a door mat: speak to that keeper |
-| <kbd>B</kbd> | Open the pack | Your things: everything in storage, the next raid's pack, and a disc or stone to use |
+| <kbd>B</kbd> | Open the pack | Your bag, hanging open over the chest: pick what comes on the next raid, or give a friend a berry, a disc or a stone |
 | <kbd>P</kbd> | Open the party | Your team: pick who goes on the next raid from everyone in your chest |
 | <kbd>X</kbd> | Nothing: the Pokédex stays at home | The Pokédex: all 151, and a page for every one you've met |
 | <kbd>O</kbd> | Professor Oak's wireless: a dial with a pin for the job, the way home, the gym and whoever's hunting you. Left and right tune between them, and Oak says a line about each (with a radio mast, you see the hunter's team too). Put it away on a thing and the compass follows it. Face a thing and press it, and he tells you about that. When his face pops up and the key turns gold, he's ringing you: press it and he says his piece while you keep running | Every favour you have been asked, on one screen |
