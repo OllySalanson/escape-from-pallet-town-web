@@ -7781,9 +7781,9 @@ export class BaseScene extends Phaser.Scene {
     }
   }
 
-  /** The player as they are drawn now, and the row of their frame their head starts at. */
-  private howTheyLook(): { readonly texture: string; readonly headTop: number } {
-    return { texture: this.playerTexture, headTop: CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(this.playerTexture) };
+  /** The player as they are drawn now, or in the texture given, and the row of their frame their head starts at. */
+  private howTheyLook(texture = this.playerTexture): { readonly texture: string; readonly headTop: number } {
+    return { texture, headTop: CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(texture) };
   }
 
   /** The hall seen from close to, whichever way: over the player's shoulder, or from in front of them. */
@@ -7802,7 +7802,8 @@ export class BaseScene extends Phaser.Scene {
     return new AtRescue({
       scene: this,
       flow,
-      you: () => this.howTheyLook(),
+      // The pack is off their back and stood in front of them.
+      you: () => this.howTheyLook(lookTexture(this, readLook(this.savedGame.raidProgress.look), null, this.wornHonours())),
       get touch() {
         return touchPlay();
       },

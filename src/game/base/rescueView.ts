@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { fitsOnTheCap } from '../hub/capRider';
-import { CHARACTER_FEET_PIXEL_Y, CHARACTER_FRAME_HEIGHT, CHARACTER_FRAME_WIDTH, getIdleFrame } from '../playerFrames';
+import { CHARACTER_FRAME_HEIGHT, CHARACTER_FRAME_WIDTH, getIdleFrame } from '../playerFrames';
 import { battleTexturesFor } from '../pokemon/battleTextures';
 import { BATTLE_PIC_COORDS } from '../pokemon/generated/battlePicCoords';
 import { pokemonTextureKey } from '../pokemon/pokemonSprites';
@@ -116,8 +116,8 @@ export class RescueView {
   private painted = '';
   private backdrop: { readonly image: Phaser.GameObjects.Image; readonly canvas: Phaser.Textures.CanvasTexture } | null = null;
   private figures: Figure[] = [];
-  private you: { readonly image: Phaser.GameObjects.Image; readonly texture: string; readonly headTop: number } | null = null;
-  private bag: { readonly image: Phaser.GameObjects.Image; readonly icon: string } | null = null;
+  private you: { readonly image: Phaser.GameObjects.Image; readonly texture: string; readonly headTop: number; readonly foot: number } | null = null;
+  private bag: { readonly image: Phaser.GameObjects.Image; readonly icon: string; readonly foot: number } | null = null;
   private readonly floorMarks: Phaser.GameObjects.Graphics;
   private readonly says: Phaser.GameObjects.Graphics;
   private readonly nameText: Phaser.GameObjects.Text;
@@ -407,23 +407,23 @@ export class RescueView {
     if (this.you?.texture !== texture) {
       this.you?.image.destroy();
       const near = this.nearly(texture, getIdleFrame('down'), CHARACTER_FRAME_WIDTH, CHARACTER_FRAME_HEIGHT);
-      this.you = { texture, headTop, image: this.fixed(scene.add.image(0, 0, near.texture, near.frame).setOrigin(0.5, 1).setScale(near.scale), PLAYER_DEPTH) };
+      this.you = { texture, headTop, foot: near.foot, image: this.fixed(scene.add.image(0, 0, near.texture, near.frame).setOrigin(0.5, 1).setScale(near.scale), PLAYER_DEPTH) };
     }
     const { icon } = this.shown.bag;
     if (this.bag?.icon !== icon) {
       this.bag?.image.destroy();
       const near = this.nearly(iconTextureKey(icon), undefined, 16, 16);
-      this.bag = { icon, image: this.fixed(scene.add.image(0, 0, near.texture, near.frame).setOrigin(0.5, 1).setScale(near.scale), PLAYER_DEPTH + 0.5) };
+      this.bag = { icon, foot: near.foot, image: this.fixed(scene.add.image(0, 0, near.texture, near.frame).setOrigin(0.5, 1).setScale(near.scale), PLAYER_DEPTH + 0.5) };
     }
   }
 
   /** A small picture drawn again for being seen this near (`ui/fineFigure.ts`), kept for the page; blown up as it is where nothing can be drawn. */
-  private nearly(texture: string, frame: number | undefined, width: number, height: number): { readonly texture: string; readonly frame?: number; readonly scale: number } {
+  private nearly(texture: string, frame: number | undefined, width: number, height: number): { readonly texture: string; readonly frame?: number; readonly scale: number; readonly foot: number } {
     const { textures } = this.host.scene;
     const key = `near:${texture}:${frame ?? ''}`;
-    const asItIs = { texture, ...(frame === undefined ? {} : { frame }), scale: FINE_SCALE };
+    const asItIs = { texture, ...(frame === undefined ? {} : { frame }), scale: FINE_SCALE, foot: 0 };
     if (textures.exists(key)) {
-      return { texture: key, scale: 1 };
+      return { texture: key, scale: 1, foot: (textures.get(key).customData as { foot?: number }).foot ?? 0 };
     }
     const from = textures.getFrame(texture, frame);
     if (!from || typeof document === 'undefined') {
@@ -446,7 +446,11 @@ export class RescueView {
     picture.data.set(fine.data);
     canvas.context.putImageData(picture, 0, 0);
     canvas.refresh();
-    return { texture: key, scale: 1 };
+    // The clear rows under it, so that it is stood on its own feet and not on its picture's edge.
+    const lowest = fine.data.findLastIndex((value, index) => index % 4 === 3 && value > 0);
+    const foot = fine.height - 1 - Math.floor(lowest / 4 / fine.width);
+    (canvas.customData as { foot?: number }).foot = foot;
+    return { texture: key, scale: 1, foot };
   }
 
   /** The player, facing out; and where the top of their head is for whoever sits on it. */
@@ -455,13 +459,14 @@ export class RescueView {
     if (!you) {
       return { x: middle, y: stood };
     }
-    const under = CHARACTER_FRAME_HEIGHT - 1 - CHARACTER_FEET_PIXEL_Y;
     const heavy = this.figures.some(({ hop }) => hop?.tries && hop.ms >= HOP_MS && hop.ms < HOP_MS + SAGS_MS);
     // A landing is felt: down two pixels and back up. One that is too big is felt for as long as it sits there.
     const sag = heavy ? 5 : this.landedMs < 110 ? 2 : 0;
-    you.image.setVisible(stands).setPosition(middle, stood + under * FINE_SCALE + sag);
-    this.shadow(middle, stood - 1, 20);
-    return { x: middle, y: stood + (you.headTop + 3 - 1 - CHARACTER_FEET_PIXEL_Y) * FINE_SCALE + sag };
+    const bottom = stood + you.foot + sag;
+    you.image.setVisible(stands).setPosition(middle, bottom);
+    this.shadow(middle, stood - 1, 19);
+    // Sat down into their hair, never on the tip of it.
+    return { x: middle, y: bottom + (you.headTop + 3 - CHARACTER_FRAME_HEIGHT) * FINE_SCALE };
   }
 
   private drawFigures(room: KitRoom, head: { readonly x: number; readonly y: number }, stands: boolean): void {
@@ -510,7 +515,7 @@ export class RescueView {
   /** The bag at the player's feet; and what of it is safe, in a white bubble beside it with the house. */
   private drawBag({ middle, front }: KitRoom, stands: boolean): void {
     const image = this.bag?.image;
-    image?.setVisible(stands).setPosition(middle, front + 4);
+    image?.setVisible(stands).setPosition(middle, front + (this.bag?.foot ?? 0));
     if (!stands) {
       return;
     }
