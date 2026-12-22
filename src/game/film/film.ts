@@ -12,7 +12,8 @@ import type { Picture } from './pixels';
  * (`checkFilm`, and `films.test.ts` over all of them):
  *
  * - **any key or tap ends it, at once** (`FilmPlayback.skip`), and it goes on to
- *   where it was going anyway;
+ *   where it was going anyway - but not in its first second and a half, so the
+ *   press that started it never does, nor its double (`FILM_ARMING_MS`);
  * - **it plays once a save** (`SaveManager.watchFilm`), and is over in
  *   `FILM_CAP_MS`;
  * - **it is a moment of the story or a reward, never a lesson** (the captain,
@@ -30,8 +31,15 @@ import type { Picture } from './pixels';
 
 /** The longest a film may be. */
 export const FILM_CAP_MS = 15_000;
-/** How long a key is ignored once a film starts: the press that started it is still going up. */
-export const FILM_ARMING_MS = 250;
+/**
+ * How long a film takes no press for once it starts: the press that started it
+ * has its double behind it, and a hand that has not looked up yet. At a quarter
+ * of a second a double click on NEW GAME was the whole robbery gone, for good
+ * (22 Dec 2026). SKIP is said from this moment and not before.
+ */
+export const FILM_ARMING_MS = 1_500;
+/** The least time worth saying SKIP for. */
+const SKIP_READ_MS = 600;
 
 /** What a film asks for by what it is; the game finds it among its textures, and the tool among its files. */
 export type FilmSheet =
@@ -109,6 +117,9 @@ export function checkFilm(film: Omit<Film, 'open'>): readonly string[] {
   if (film.still.atMs < 0 || film.still.atMs > film.lengthMs) {
     wrong.push(`${film.id}'s still is not one of its own frames`);
   }
+  if (film.still.holdMs > FILM_ARMING_MS && film.still.holdMs < FILM_ARMING_MS + SKIP_READ_MS) {
+    wrong.push(`${film.id}'s still says SKIP for ${film.still.holdMs - FILM_ARMING_MS}ms, which nobody can read`);
+  }
   film.sounds.forEach(({ atMs, effect }, index) => {
     if (atMs < 0 || atMs >= film.lengthMs) {
       wrong.push(`${film.id} sounds ${effect} at ${atMs}ms, when it is not playing`);
@@ -174,9 +185,14 @@ export class FilmPlayback {
     return heard;
   }
 
-  /** Any key or a tap: over, unless it is the press that started it. Whether it was. */
+  /** Whether a press would end it now: what SKIP is on the screen for. */
+  public get skippable(): boolean {
+    return !this.over && this.elapsed >= FILM_ARMING_MS;
+  }
+
+  /** Any key or a tap: over, unless it has only just started. Whether it was. */
   public skip(): boolean {
-    if (this.over || this.elapsed < FILM_ARMING_MS) {
+    if (!this.skippable) {
       return false;
     }
     this.over = true;

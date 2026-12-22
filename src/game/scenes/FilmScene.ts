@@ -31,8 +31,6 @@ export interface FilmSceneData<Id extends FilmId = FilmId> {
 
 const SCREEN = 'film-screen';
 const SKIP_SIZE = 12;
-/** The way out is said once the first shot has been seen, and not on top of it. */
-const SKIP_SHOWN_AFTER_MS = 900;
 /** More than this between two frames is a page that was not being looked at. */
 const LONGEST_FRAME_MS = 250;
 
@@ -101,7 +99,7 @@ export class FilmScene extends Phaser.Scene {
 
   /** What is playing, how far in, and how long a frame takes to paint. */
   public describeForTest(): SceneDescription {
-    return { busy: 'film', film: this.showing.film, ms: Math.round(this.playback.ms), paintMs: Number(this.paintMs.toFixed(2)) };
+    return { busy: 'film', film: this.showing.film, ms: Math.round(this.playback.ms), skippable: this.playback.skippable, paintMs: Number(this.paintMs.toFixed(2)) };
   }
 
   private skip(): void {
@@ -133,9 +131,8 @@ export class FilmScene extends Phaser.Scene {
 
   private show(): void {
     const started = performance.now();
-    const ms = this.playback.ms;
-    this.paint(this.screen, ms);
-    if (ms >= SKIP_SHOWN_AFTER_MS) {
+    this.paint(this.screen, this.playback.ms);
+    if (this.playback.skippable) {
       this.drawSkip();
     }
     const took = performance.now() - started;

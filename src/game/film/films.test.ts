@@ -36,9 +36,12 @@ describe('a film being shown', () => {
   it('is ended by a press at any moment but the one that started it', () => {
     const showing = new FilmPlayback(film);
     showing.advance(FILM_ARMING_MS - 1);
+    expect(showing.skippable).toBe(false);
     expect(showing.skip()).toBe(false);
     showing.advance(1);
+    expect(showing.skippable).toBe(true);
     expect(showing.skip()).toBe(true);
+    expect(showing.skippable, 'over already').toBe(false);
     expect(showing.finished).toBe(true);
     expect(showing.skip(), 'once').toBe(false);
   });
@@ -64,6 +67,7 @@ describe('the rules a film is held to', () => {
     expect(checkFilm({ ...good, sounds: [{ atMs: 3000, effect: 'confirm' }] })).toHaveLength(1);
     expect(checkFilm({ ...good, sounds: [...film.sounds].reverse() }).length).toBeGreaterThan(0);
     expect(checkFilm({ ...good, still: { atMs: 3001, holdMs: 1000 } })).toHaveLength(1);
+    expect(checkFilm({ ...good, still: { atMs: 2000, holdMs: FILM_ARMING_MS + 100 } }), 'a SKIP nobody could read').toHaveLength(1);
     expect(checkFilm({ ...good, words: ['Grab it back!'] })).toHaveLength(1);
     expect(checkFilm({ ...good, sounds: [{ atMs: 0, effect: 'cry' }] })).toHaveLength(1);
     expect(checkFilm({ ...good, sounds: [{ atMs: 0, effect: 'cry', species: 25 }] })).toEqual([]);
