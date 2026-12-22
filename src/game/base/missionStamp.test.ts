@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RIBBON_TAIL_REACH } from '../ui/missionRibbonArt';
-import { STAMP_HOLD_MS, STAMP_LEAVE_MS, STAMP_WIND_UP_MS, stampMiddle, stampPose } from './missionStamp';
+import { STAMP_HOLD_MS, STAMP_HOLD_WITH_PLACE_MS, STAMP_LEAVE_MS, STAMP_WIND_UP_MS, stampMiddle, stampPose } from './missionStamp';
 
 describe("a mission's ribbon stamped on the screen", () => {
   it('is held up at twice its size, then comes down whole at once, never in between', () => {
@@ -17,6 +17,14 @@ describe("a mission's ribbon stamped on the screen", () => {
     expect(stampPose(STAMP_WIND_UP_MS + STAMP_HOLD_MS - 1)?.away).toBe(0);
     expect(stampPose(STAMP_WIND_UP_MS + STAMP_HOLD_MS + STAMP_LEAVE_MS / 2)?.away).toBeCloseTo(0.5);
     expect(stampPose(STAMP_WIND_UP_MS + STAMP_HOLD_MS + STAMP_LEAVE_MS)).toBeNull();
+  });
+
+  it('sits about three seconds with a place to read under it, and then goes the same way', () => {
+    expect(STAMP_HOLD_WITH_PLACE_MS).toBe(3_000);
+    const read = STAMP_WIND_UP_MS + STAMP_HOLD_WITH_PLACE_MS;
+    expect(stampPose(read - 1, STAMP_HOLD_WITH_PLACE_MS)).toEqual({ scale: 1, away: 0 });
+    expect(stampPose(read + STAMP_LEAVE_MS / 2, STAMP_HOLD_WITH_PLACE_MS)?.away).toBeCloseTo(0.5);
+    expect(stampPose(read + STAMP_LEAVE_MS, STAMP_HOLD_WITH_PLACE_MS)).toBeNull();
   });
 
   it("stands in the middle, and clear of the raid's clock where a narrow phone would tuck it under", () => {
