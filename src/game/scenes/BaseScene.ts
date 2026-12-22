@@ -2915,8 +2915,8 @@ export class BaseScene extends Phaser.Scene {
       }
       // The press that took the view back is also what it was pressed for: home,
       // SPACE, ENTER is the whole cost of going again, new ground or not - unless
-      // Oak is about to take them to Joy, whose words would open over the card.
-      if (cut === 'interact' && !this.escortDue) {
+      // somebody is about to speak, whose words would open over the card.
+      if (cut === 'interact' && !this.somebodyIsDue) {
         this.tryInteract();
         return;
       }
@@ -2965,6 +2965,15 @@ export class BaseScene extends Phaser.Scene {
     // to his lab's cloud: the player waits for it.
     if (this.cloudLook) {
       this.followOakHome(deltaMs);
+      return;
+    }
+
+    // The crowd has the view and somebody is waiting to speak: a press is done with
+    // the crowd and nothing more, and it is their turn (`somebodyIsDue`).
+    if (this.somebodyIsDue && (this.crowdLookMs > 0 || this.nameDue)) {
+      if (this.anyKeyPressed()) {
+        this.crowdLookMs = 0;
+      }
       return;
     }
 
@@ -4436,17 +4445,29 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * Whether the player is being taken through a beat they only watch: Oak's
-   * walk and Joy's, BLUE at the rail, the partner out of its ball, the camera
-   * away at a part of the harbour waking, the harbour's last cheer, a door or
-   * the bed going dark. Every frame of one ends before the yard's lists are
+   * Whether somebody is about to speak to a player just home: Oak, to walk them
+   * to Joy, or whoever is at the rail for their thing. They wait for the crowd's
+   * look and for the name, and nothing pressed meanwhile is for the pit: home with
+   * a haul the house roared at, SPACE opened the next jump over them, their thing
+   * never handed over and nothing asked for next (22 Dec 2026).
+   */
+  private get somebodyIsDue(): boolean {
+    return !this.leaving && Boolean(this.escortDue || this.railMeeting);
+  }
+
+  /**
+   * Whether the player is being taken through a beat they only watch: somebody
+   * about to speak to them, Oak's walk and Joy's, BLUE at the rail, the partner
+   * out of its ball, the camera away at a part of the harbour waking, the
+   * harbour's last cheer, a door or the bed going dark. Every frame of one ends before the yard's lists are
    * read (`updateWalking`), so BAG, TEAM and the rest stood lit on the pad
    * all through Oak's walks and a finger on them opened nothing (the phone
    * hunt, 8 Dec 2026).
    */
   private get watchingABeat(): boolean {
     return Boolean(
-      (this.escort && !this.walkingWithOak()) ||
+      this.somebodyIsDue ||
+        (this.escort && !this.walkingWithOak()) ||
         this.upTheHall ||
         this.toJoysDoor ||
         this.atJoysCounter ||
@@ -7749,6 +7770,7 @@ export class BaseScene extends Phaser.Scene {
       !this.arenaPanel &&
       !this.jump &&
       !this.homecomingHeld &&
+      !this.somebodyIsDue &&
       !this.leaving &&
       !this.dialogBox.visible &&
       !this.boxQuestion &&
@@ -7994,6 +8016,11 @@ export class BaseScene extends Phaser.Scene {
       this.jump.breath.cut = true;
       return;
     }
+    // As a key does: done with the crowd, and whoever is waiting speaks.
+    if (this.somebodyIsDue && !this.homecomingHeld) {
+      this.crowdLookMs = 0;
+      return;
+    }
     if (!this.canTakeAPointer()) {
       return;
     }
@@ -8077,7 +8104,6 @@ export class BaseScene extends Phaser.Scene {
       !this.rivalAtTheRail &&
       !this.cloudLook &&
       !this.escort &&
-      !this.escortDue &&
       !this.toJoysDoor &&
       !this.atJoysCounter &&
       !this.brocksShow &&
