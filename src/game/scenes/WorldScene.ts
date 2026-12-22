@@ -2927,7 +2927,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.eyesDue) {
       this.lookThroughTheirEyes();
     }
-    this.hunterEdges?.forEach((edge, kind) => edge.update(this.time.now, this.whoBrings(kind), this.middleOnScreen(this.player)));
+    this.hunterEdges?.forEach((edge, kind) => edge.update(this.time.now, this.whoBrings(kind), this.middleOnScreen(this.player, 16)));
     if (this.leftOnGround && !this.leftOnGround.update(this.time.now)) {
       this.leftOnGround.destroy();
       this.leftOnGround = undefined;
@@ -3193,11 +3193,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return sprite?.visible ? this.middleOnScreen(sprite) : null;
   }
 
-  /** Where on the screen the middle of somebody is. */
-  private middleOnScreen(sprite: Phaser.GameObjects.Sprite): { readonly x: number; readonly y: number } {
+  /** Where on the screen the middle of somebody is: this far up their picture, and the player's has room under their feet. */
+  private middleOnScreen(sprite: Phaser.GameObjects.Sprite, up = 12): { readonly x: number; readonly y: number } {
     const { scrollX, scrollY } = this.cameras.main;
     const { x, y } = footOf(sprite);
-    return { x: Math.round(x - scrollX), y: Math.round(y - scrollY) - 12 };
+    return { x: Math.round(x - scrollX), y: Math.round(y - scrollY) - up };
   }
 
   /** This kind of edge of the screen, made the first time anybody who brings it is in the raid. */
