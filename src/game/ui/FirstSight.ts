@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { bitNow, firstSightOver, nameStands, nameTop, NAMES_MADE_OF } from '../feel/firstSight';
+import { bitNow, firstSightOver, nameAside, nameStands, nameTop, NAMES_MADE_OF } from '../feel/firstSight';
 import { setLine, type Line } from '../film/letters';
 import { createSeededRng } from '../run/rng';
 import { FAR_PLACE_NAMES, type FarPlace } from '../world/farPlaces';
@@ -39,23 +39,23 @@ export class FirstSight {
     const { font, grain } = speaksBig(scene.scale.zoom) ? SIZES.big : SIZES.small;
     this.grain = grain;
     const middle = Math.floor(scene.scale.width / 2);
-    const seatOf = (lines: readonly Line[], down: number): { readonly wants: number; readonly top: number; readonly width: number } => {
+    const gap = grain * 3;
+    const boxOf = (lines: readonly Line[], down: number): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } => {
       const width = Math.max(...lines.map((line) => line.width));
       const height = lines.reduce((sum, line) => sum + line.height + grain * 4, -grain * 4);
-      const wants = Math.round(scene.scale.height * down);
-      return { wants, top: nameTop({ x: middle - width / 2, y: wants, width, height }, inTheWay, grain * 3), width };
+      return { x: middle - width / 2, y: Math.round(scene.scale.height * down), width, height };
     };
     const name = FAR_PLACE_NAMES[place];
     const whole = [setLine(name, font)];
-    const one = seatOf(whole, DOWN);
+    const one = boxOf(whole, DOWN);
     // On one line where there is room for it beside the corner, and on two where there is not.
-    const fits = one.top === one.wants && one.width <= scene.scale.width - ROOM_BESIDE * 2;
+    const fits = nameTop(one, inTheWay, gap) === one.y && one.width <= scene.scale.width - ROOM_BESIDE * 2;
     const lines = fits || !name.includes(' ') ? whole : onTwoLines(name, font);
     // One word is moved over beside the corner instead: under it, it would be on the player's head.
-    const aside = fits || lines !== whole ? middle : Math.floor(Math.min(middle, Math.min(...inTheWay.map(({ x }) => x)) - grain * 3 - one.width / 2));
-    const top = lines === whole ? one.wants : seatOf(lines, DOWN_ON_TWO).top;
+    const across = lines === whole ? Math.floor(nameAside(one, inTheWay, gap) + one.width / 2) : middle;
+    const top = lines === whole ? one.y : nameTop(boxOf(lines, DOWN_ON_TWO), inTheWay, gap);
     this.bits = bitsOf(lines, grain, NAMES_MADE_OF[place].inks);
-    this.graphics = scene.add.graphics().setScrollFactor(0).setDepth(NAME_DEPTH).setPosition(aside, Math.round(top));
+    this.graphics = scene.add.graphics().setScrollFactor(0).setDepth(NAME_DEPTH).setPosition(across, Math.round(top));
   }
 
   /** False once it has gone. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FAR_PLACE_NAMES, FAR_PLACES, farPlaceAt } from '../world/farPlaces';
 import { districtsForMap } from '../world/districts';
-import { bitNow, FIRST_SIGHT_MS, firstSightOver, NAME_GOES_MS, NAME_STANDS_MS, NAMES_MADE_OF, nameStands, nameTop } from './firstSight';
+import { bitNow, FIRST_SIGHT_MS, firstSightOver, NAME_GOES_MS, NAME_STANDS_MS, nameAside, NAMES_MADE_OF, nameStands, nameTop } from './firstSight';
 
 const ALONG = [0, 0.3, 0.7, 1];
 
@@ -38,6 +38,12 @@ describe('where the name goes', () => {
     expect(nameTop({ x: 90, y: 50, width: 190, height: 36 }, corner, 6)).toBe(50);
     expect(nameTop({ x: 31, y: 50, width: 312, height: 36 }, corner, 6)).toBe(92);
     expect(nameTop({ x: 31, y: 92, width: 312, height: 36 }, corner, 6)).toBe(92);
+  });
+
+  it('goes over beside the corner, clear of what is on its own rows and no more', () => {
+    const [clock, compass] = [{ x: 262, y: 8, width: 105, height: 33 }, { x: 290, y: 46, width: 77, height: 40 }];
+    expect(nameAside({ x: 65, y: 50, width: 245, height: 36 }, [clock, compass], 6)).toBe(39);
+    expect(nameAside({ x: 65, y: 100, width: 245, height: 36 }, [clock, compass], 6)).toBe(65);
   });
 });
 
