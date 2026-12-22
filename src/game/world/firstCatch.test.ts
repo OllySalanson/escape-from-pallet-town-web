@@ -20,7 +20,7 @@ import {
   missedCatchCallsTheKeeperLines,
   offersTheFirstCatch,
   owesTheFirstCatch,
-  rideHeldLine,
+  rideHeldWords,
 } from './firstCatch';
 import { TEACHING_ENCOUNTER } from './teachingEncounter';
 import { stepDistances } from './mapStructure';
@@ -120,12 +120,12 @@ describe('a save that has still caught nothing', () => {
 // the compass still on the PIDGEY.
 describe('a ride held for the mission, before the catch', () => {
   it('says the catch comes first, and that the compass shows the thing after it', () => {
-    const line = rideHeldLine("JOY's MEDICINE BAG", true);
-    expect(line).toBe('OAK: Not yet! Catch the PIDGEY first!');
+    expect(rideHeldWords("JOY's MEDICINE BAG", true)).toBe('THE PIDGEY FIRST');
   });
 
-  it('says what it always said once the catch is made or done with', () => {
-    expect(rideHeldLine("JOY's MEDICINE BAG", false)).toBe("OAK: No ride without JOY's MEDICINE BAG!");
+  it('names the thing alone once the catch is made or done with', () => {
+    expect(rideHeldWords("JOY's MEDICINE BAG", false)).toBe("JOY'S MEDICINE BAG FIRST");
+    expect(rideHeldWords('the BOLTHOLE KEY', false)).toBe('BOLTHOLE KEY FIRST');
   });
 });
 
@@ -142,8 +142,7 @@ describe('the catch, eight words a box', () => {
     ...firstCatchCaughtForMissionLines("JOY's MEDICINE BAG"),
     ...firstCatchCaughtForMissionLines('the BOLTHOLE KEY'),
     ...firstCatchCallsTheKeeperLines('Pidgey', JOY).map((line) => line.text),
-    rideHeldLine("JOY's MEDICINE BAG", true),
-    rideHeldLine("JOY's MEDICINE BAG", false),
+    FIRST_CATCH_STILL_OWED_LINE,
     FIRST_CATCH_AGAIN_LINE,
     FIRST_CATCH_NO_BALL_LINE,
     ...missedCatchCallsTheKeeperLines(JOY, true).map((line) => line.text),
@@ -164,8 +163,7 @@ describe('after a first fight that caught nothing', () => {
 
   it('says the first one fainted only when it did', () => {
     expect(firstCatchAgainLine(true)).toBe(FIRST_CATCH_AGAIN_LINE);
-    // Run from, the bird is still at full HP: the catch is still owed, in the words a held ride says it in.
-    expect(firstCatchAgainLine(false)).toBe(rideHeldLine("JOY's MEDICINE BAG", true));
+    // Run from, the bird is still at full HP: the catch is still owed.
     expect(firstCatchAgainLine(false)).toBe(FIRST_CATCH_STILL_OWED_LINE);
     expect(firstCatchAgainLine(false)).not.toMatch(/faint/i);
   });

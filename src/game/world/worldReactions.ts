@@ -45,6 +45,11 @@ export interface Above {
   readonly row: number;
 }
 
+/** A picture on a card: an icon by its name, or a frame of a sheet and where its art begins and how big it is. */
+export type Pictured =
+  | string
+  | { readonly texture: string; readonly frame: number; readonly art: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } };
+
 /** A crate being opened, as the scene draws it. */
 export interface OpeningCrate {
   /** The middle of the crate's foot on the ground, for the dust. */
@@ -110,14 +115,14 @@ export class WorldReactions {
   public refuse(
     key: string,
     things: readonly Movable[],
-    icon: string,
+    wanted: Pictured,
     over: Above,
     answering: (now: boolean) => void = () => undefined,
   ): void {
     this.finish(key);
     const still = this.still();
     const rest = things.map((thing) => thing.x);
-    const card = this.card(icon, over);
+    const card = this.card(wanted, over);
     this.play(key, WANTED_SHOWN_MS, (sinceMs) => {
       const shake = headShake(sinceMs, REACTION_MS, still);
       things.forEach((thing, index) => {
@@ -225,7 +230,7 @@ export class WorldReactions {
   }
 
   /** A thing's picture on the card the "!" and the "?" are drawn on, wide enough for it, its tail on `over`. */
-  private card(icon: string, over: Above): { stand(dx: number, dy: number): void; remove(): void } {
+  private card(pictured: Pictured, over: Above): { stand(dx: number, dy: number): void; remove(): void } {
     const depth = atRow(CANOPY_BAND, over.row) + 0.1;
     const left = Math.round(over.x - CARD_SIZE / 2);
     const top = Math.round(over.y - CARD_SIZE - 2);
@@ -236,11 +241,23 @@ export class WorldReactions {
     box(CARD_INK, CARD_SIZE / 2 - 2, CARD_SIZE, 4, 1);
     box(CARD_PAPER, CARD_SIZE / 2 - 1, CARD_SIZE - 1, 2, 2);
     box(CARD_INK, CARD_SIZE / 2 - 1, CARD_SIZE + 1, 2, 1);
-    const picture = this.scene.add.image(0, 0, iconTextureKey(icon)).setOrigin(0, 0).setDepth(depth + 0.0001);
+    const image =
+      typeof pictured === 'string'
+        ? this.scene.add.image(0, 0, iconTextureKey(pictured))
+        : this.scene.add.image(0, 0, pictured.texture, pictured.frame);
+    const picture = image.setOrigin(0, 0).setDepth(depth + 0.0001);
+    // An icon fills its square; anything else stands in the middle of it.
+    const inset =
+      typeof pictured === 'string'
+        ? { x: 2, y: 2 }
+        : {
+            x: Math.floor((CARD_SIZE - pictured.art.width) / 2) - pictured.art.x,
+            y: Math.floor((CARD_SIZE - pictured.art.height) / 2) - pictured.art.y,
+          };
     return {
       stand: (dx, dy) => {
         paper.setPosition(left + dx, top + dy);
-        picture.setPosition(left + 2 + dx, top + 2 + dy);
+        picture.setPosition(left + inset.x + dx, top + inset.y + dy);
       },
       remove: () => {
         paper.destroy();

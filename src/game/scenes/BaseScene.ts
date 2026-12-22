@@ -8058,7 +8058,8 @@ export class BaseScene extends Phaser.Scene {
    * them, as it does on a raid (`headMarkCoversSomebody`): that is where a
    * player stands to talk to someone, and the mark sat on their face for the
    * whole conversation. The player is drawn in front of them there, so
-   * nothing is lost.
+   * nothing is lost. Nor does it stand on the arrow in THE RAID ARENA's gate:
+   * the arrow is what they are to do next (`RunnerWayMarks.overThePlayer`).
    */
   private settleHeadMark(): void {
     const above = { x: this.currentTile.x, y: this.currentTile.y - 1 };
@@ -8090,7 +8091,7 @@ export class BaseScene extends Phaser.Scene {
         [...(this.harbourLife?.standing('person') ?? []), ...(this.harbourLife?.standing('pokemon') ?? [])].some(
           (tile) => sameTile(tile, above),
         ));
-    this.playerHeadMark.setVisible(!covered && !this.headMarkOnAThought());
+    this.playerHeadMark.setVisible(!covered && this.runnerWayMarks?.overThePlayer !== true && !this.headMarkOnAThought());
   }
 
   /** Where the player's head mark is drawn, in the world. A Graphics has no bounds of its own: the chevron's are its painted rectangles. */

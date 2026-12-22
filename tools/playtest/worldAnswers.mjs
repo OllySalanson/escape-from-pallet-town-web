@@ -2,7 +2,7 @@
 // (`src/game/ui/reactions.ts`), a frame at a time, and fails one that puts a
 // box up, holds the player still or goes on too long.
 //
-//   node tools/playtest/worldAnswers.mjs <pixels test-mode build url> <out dir> [--only=minute,short,getaway,guard,berry,crate,lock,door,gate] [--phone] [--before] [--still] [--port=CDP port]
+//   node tools/playtest/worldAnswers.mjs <pixels test-mode build url> <out dir> [--only=minute,short,getaway,guard,berry,crate,lock,door,gate,ride,beside] [--phone] [--before] [--still] [--port=CDP port]
 //
 // Each is staged on Greystone Vale at midday on a save three raids in:
 //   minute   the clock run down to a minute left: it thumps, the compass goes
@@ -20,7 +20,12 @@
 //            and the search panel follows - or comes at once, pressed for;
 //   lock     the Strongroom's crate, with no Lockpick and then with one;
 //   door     the Bunker's shutter, with no Card Key and then with one;
-//   gate     the Service Gate, with no Card Key and then with one.
+//   gate     the Service Gate, with no Card Key and then with one;
+//   ride     a ride home walked to too early: on a second raid the KEY shakes
+//            no over it, and on a first one, its catch still owed, the PIDGEY;
+//   beside   SPACE pressed at a ride home's corner, touching it and not on it:
+//            at WESTWARD ROAD and MOOR GATE it goes, with the player on it, and
+//            on a second raid, too early, it shakes no from there as well.
 // Every moment is written as a strip of stills and a looping picture,
 // `*-clip.png`, at the speed the game plays it. `--before` photographs a build
 // from before them and judges nothing. `--still` is reduced motion.
@@ -35,7 +40,7 @@ const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice
 const [base, out] = args.filter((arg) => !arg.startsWith('--'));
 if (!base || !out) throw new Error('usage: worldAnswers.mjs <pixels test-mode build url> <out dir> [--only=..] [--phone] [--before] [--still] [--port=N]');
 mkdirSync(out, { recursive: true });
-const only = (option('only') ?? 'berry,crate,lock,door,gate,minute,getaway,guard,short').split(',');
+const only = (option('only') ?? 'berry,crate,lock,door,gate,minute,getaway,guard,short,ride,beside').split(',');
 const phone = args.includes('--phone');
 const before = args.includes('--before');
 const still = args.includes('--still');
@@ -130,9 +135,9 @@ try {
     await wait(1000);
     if (phone) await touchTap(page, 2, 2);
   };
-  if (only.some((scene) => scene !== 'short')) await land({ raids: 3, insertion: 'greystone-vale-stepping-stones' });
+  if (only.some((scene) => !['short', 'ride', 'beside'].includes(scene))) await land({ raids: 3, insertion: 'greystone-vale-stepping-stones' });
   /** The clock's corner of the screen: the clock, what stands on its left and the compass under it. */
-  const corner = await part(phone ? [0.3, 0, 0.7, 0.3] : [0.62, 0, 0.38, 0.34]);
+  const corner = () => part(phone ? [0.3, 0, 0.7, 0.3] : [0.62, 0, 0.38, 0.34]);
   const clock = () => page.evaluate(`(() => { const w = ${W}; const t = w.raidHud?.clockText?.text; return { says: Array.isArray(t) ? t.join(' ') : t, mode: w.raidCompassView?.()?.mode ?? null, leftMs: w.runSession.manager.snapshot().remainingMs }; })()`);
   const texts = () => page.evaluate(`${GAME}.describe().texts.map((t) => t.text)`);
 
@@ -148,7 +153,7 @@ try {
   const give = (item, count = 1) => page.evaluate(`${W}.bag.add('${item}', ${count})`);
   const said = () => page.evaluate(`${W}.lastFind?.words ?? null`);
   /** Presses `code` and films what answers, failing on a box. */
-  const answers = async (name, code, clip, count, stills) => {
+  const answers = async (name, code, clip, count, stills, watch) => {
     await page.evaluate(`${W}.lastFind = null`);
     const boxes = [];
     const clockAt = (await clock()).leftMs;
@@ -159,6 +164,7 @@ try {
         if (index === 1) await page.keyUp(code);
         const line = await box();
         if (line && boxes.at(-1) !== line) boxes.push(line);
+        await watch?.(index);
       },
     });
     if (before) {
@@ -353,7 +359,7 @@ try {
   if (only.includes('minute')) {
     await page.evaluate(`(() => { const m = ${W}.runSession.manager; m.elapsedMsValue += m.snapshot().remainingMs - 60_250; return 1; })()`);
     const seen = [];
-    await film('minute', corner, 46, {
+    await film('minute', await corner(), 46, {
       stills: { 6: 'calm', 9: 'thump', 20: 'turned', 40: 'after' },
       each: async () => {
         seen.push(await clock());
@@ -377,11 +383,11 @@ try {
     const began = await raid();
     check(began.lengthMs === 150_000 && began.held !== null, `a short raid, its ride waiting (${JSON.stringify(began)})`);
     await leave(60_250);
-    await film('short-minute', corner, 30, { stills: { 20: 'yellow' } });
+    await film('short-minute', await corner(), 30, { stills: { 20: 'yellow' } });
     check(!(await raid()).struck && (await box()) === null, 'at a minute the clock only turns yellow');
     check((await clock()).mode === 'job', 'and the compass stays on what the ride is waiting for');
     await leave(30_250);
-    await film('short-half', corner, 30, { stills: { 8: 'strikes' } });
+    await film('short-half', await corner(), 30, { stills: { 8: 'strikes' } });
     await shot('short-half-whole');
     check((await raid()).struck && (await clock()).mode === 'out', 'at half a minute the ride comes, the clock strikes and the needle goes to it');
     console.log(`Oak: ${JSON.stringify(await box())}`);
@@ -389,6 +395,82 @@ try {
     await wait(300);
     check((await texts()).includes('OUT BY 0:00!'), 'and the three words stand by the clock once his are read');
     await shot('short-words');
+  }
+
+  if (only.includes('ride')) {
+    /** Steps onto the first ride home a walk from the landing comes to - never one under the cloud, where nobody can go - and films what it does. */
+    const tooEarly = async (name) => {
+      const held = await page.evaluate(`${W}.missionRideHeld() ?? null`);
+      check(held !== null, `${name}: the ride waits for ${held}`);
+      const reached = await page.evaluate(`(() => { const w = ${W};
+        const rides = new Map(w.runSession.plan.extractionPoints.filter((p) => p.mapId === w.currentMap.id).map((p) => [p.position.x + ',' + p.position.y, p.label]));
+        const found = []; const seen = new Set([w.currentTile.x + ',' + w.currentTile.y]); let edge = [{ ...w.currentTile }];
+        for (let steps = 0; edge.length > 0; steps += 1) {
+          const next = [];
+          for (const at of edge) for (const [x, y, key] of [[-1, 0, 'ArrowLeft'], [1, 0, 'ArrowRight'], [0, -1, 'ArrowUp'], [0, 1, 'ArrowDown']]) {
+            const to = { x: at.x + x, y: at.y + y }; const id = to.x + ',' + to.y;
+            if (seen.has(id) || w.isBlocked(to)) continue;
+            seen.add(id);
+            if (rides.has(id)) found.push({ ...at, key, ride: rides.get(id), steps: steps + 1 });
+            else next.push(to);
+          }
+          edge = next;
+        }
+        return found; })()`);
+      const [from] = reached;
+      if (!from) throw new Error('no ride home can be walked to');
+      console.log(`${name}: ${reached.map((each) => `${each.ride}, ${each.steps} steps from the landing`).join('; ')}`);
+      await stand(from);
+      // Seen while it says no: whole, over the cloud, and clear of the player.
+      const rideNow = () =>
+        page.evaluate(`(() => { const w = ${W}; const { ride } = w.extractionMarkers.find((each) => each.point.label === ${JSON.stringify(from.ride)});
+          return { alpha: ride.image.alpha, depth: ride.image.depth, apart: Math.abs(ride.image.x - (w.player.x + 8)), on: ride.ride.vehicle }; })()`);
+      let shown;
+      await answers(name, from.key, await near(), 40, { 9: 'shakes', 14: 'no', 24: 'stands' }, async (index) => {
+        if (index === 18) shown = await rideNow();
+      });
+      check(shown.alpha === 1 && shown.depth > 2.64 && (shown.on === 'boat' || shown.apart >= 16), `${name}: the ride is seen to say it (${JSON.stringify(shown)})`);
+      await shot(`${name}-whole`);
+      check(await page.evaluate(`${GAME}.scene.isActive('world')`), 'and the raid goes on');
+      console.log(`the corner says ${JSON.stringify(await said())}`);
+      return said();
+    };
+    await land({ raids: 1, missions: 1 });
+    const key = await tooEarly('ride');
+    check(before || key === 'BOLTHOLE KEY FIRST', 'the KEY is named in the corner');
+    await land({ missions: 0 });
+    const bird = await tooEarly('ride-pidgey');
+    check(before || bird === 'THE PIDGEY FIRST', 'and the PIDGEY, while the catch is still to be made');
+  }
+
+  if (only.includes('beside')) {
+    // On the corner, touching the bike, facing where the non-gamer pressed: at
+    // the hedge between them and it (22 Dec 2026).
+    // Eight frames is what there is of it: the view leaves with them after that (`homeward/rideHome.ts`).
+    const atTheCorner = async (label, name, key, count = 8) => {
+      const gate = await page.evaluate(`${W}.runSession.plan.extractionPoints.find((p) => p.label === ${JSON.stringify(label)}).position`);
+      await stand({ x: gate.x + 1, y: gate.y + 1 });
+      await press(key);
+      await wait(700);
+      const at = await page.evaluate(`({ ...${W}.currentTile })`);
+      check(at.x === gate.x + 1 && at.y === gate.y + 1, `${name}: beside ${label}, with the way ${key.slice(5).toLowerCase()} shut`);
+      await shot(`${name}-standing`);
+      const seen = [];
+      await answers(name, 'Space', await near(), count, { 2: 'pressed', 5: 'going', 14: 'no' }, async () => {
+        seen.push(await page.evaluate(`({ x: ${W}.player.x, y: ${W}.player.y, alpha: ${W}.player.alpha, left: ${W}.pendingHubTransition })`));
+      });
+      return { left: seen.at(-1).left, seen, gate };
+    };
+    for (const [label, name, key] of [['WESTWARD ROAD', 'beside-west', 'ArrowLeft'], ['MOOR GATE', 'beside-moor', 'ArrowUp']]) {
+      await land({ raids: 3, insertion: 'greystone-vale-stepping-stones' });
+      const { left, seen, gate } = await atTheCorner(label, name, key);
+      check(left, `${name}: SPACE there takes the ride home`);
+      const across = seen.filter(({ left: gone, alpha }) => gone && alpha > 0).map(({ x }) => x);
+      check(left && across.every((x, index) => index === 0 || x <= across[index - 1]) && seen.at(-1).x === gate.x * 16, `${name}: they step across to it (${across.join(', ')})`);
+    }
+    await land({ raids: 1, missions: 1 });
+    const { left } = await atTheCorner('WESTWARD ROAD', 'beside-early', 'ArrowLeft', 34);
+    check(!left && (before || (await said()) === 'BOLTHOLE KEY FIRST'), `beside-early: and too early it says no (${JSON.stringify(await said())})`);
   }
 } finally {
   await browser.close();

@@ -34,6 +34,7 @@ import {
 import { frameLayout, installStageFrame } from './game/display/stageFrame';
 import { openControlsScreen } from './game/scenes/ControlsScene';
 import { audioManager } from './game/audio/AudioManager';
+import { rumbleWith } from './game/feel/rumble';
 import { pausesForWindow, watchWindowFocus } from './game/world/windowPause';
 import { keepSavesSafe } from './game/save/keepSavesSafe';
 import { resetBetaSaves } from './game/save/betaReset';
@@ -45,6 +46,9 @@ import { boutHeartbeat, raidHeartbeat } from './game/run/raidInFlight';
 const developmentScenes = import.meta.env.DEV && isTestLabRequested()
   ? [(await import('./game/scenes/TestLabScene')).TestLabScene]
   : [];
+
+// The phone or the controller in the player's hands buzzes with the sound of the same moment.
+audioManager.onAsked = (name, { taken }) => void rumbleWith(name, taken);
 
 if (import.meta.env.DEV) {
   // What has sounded, readable from the console (`__audio.recentlyPlayed`), so

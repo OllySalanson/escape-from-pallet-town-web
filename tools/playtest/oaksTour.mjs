@@ -246,7 +246,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^JOY: "We've restored your Pokémon to full health\."$/,
     /^JOY: "Here - LEFTOVERS for .+ to hold!"$/,
     /^OAK: "The POLICEMAN wants a word\. This way!"$/,
-    /^POLICEMAN: "TEAM PLANET's MEOWTH robbed THE BOLTHOLE!"$/,
+    /^POLICEMAN: "TEAM PLANET's MEOWTH robbed your house!"$/,
     /^POLICEMAN: "It's in THE CROSSING with the key\."$/,
     /^OAK: "To the rail! And mind that MEOWTH!"$/,
   ],

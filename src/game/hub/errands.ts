@@ -545,8 +545,11 @@ export const ERRANDS: readonly Errand[] = [
     // CROSSING.", just after the pit's "THE CROSSING IS OPEN", was read by two
     // of five first-hour players as the key *of* THE CROSSING (the usability
     // re-test, 15 Dec 2026). Eight words with his name, as every first-hour box is.
-    // Whose MEOWTH it is, since 22 Dec 2026: the cat works for them.
-    asks: ["TEAM PLANET's MEOWTH robbed THE BOLTHOLE!", "It's in THE CROSSING with the key."],
+    // Whose MEOWTH it is, since 22 Dec 2026: the cat works for them. And whose
+    // house: "robbed THE BOLTHOLE!" kept the best reason to jump until the key
+    // was home ("It is MY house! Nobody told me that when I went.", a non-gamer's
+    // playtest, the same day). What is in it is the surprise left.
+    asks: ["TEAM PLANET's MEOWTH robbed your house!", "It's in THE CROSSING with the key."],
     // Oak has just said "The BOLTHOLE KEY!" and goes on to "In you go - it's
     // yours!": the POLICEMAN said all three first (the first-missions hunt, 6 Dec 2026).
     // The key is handed over and still turns in the door a moment later, so his

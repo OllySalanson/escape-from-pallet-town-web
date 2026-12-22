@@ -5,13 +5,18 @@ import {
   rideDeparture,
   rideIdle,
   rideLocked,
+  rideRefusing,
   ridePicture,
   type ExitRide,
   type RidePicture,
   type RidePose,
+  type RideRefusal,
 } from '../world/exitVehicles';
+import { FIGURES_OVER_THE_CLOUD, RAID_CLOUD_DEPTH } from '../world/depths';
 
 const TILE = 16;
+/** Over the cloud a mission's raid is held in, as the player at its very edge is. */
+const REFUSING_DEPTH = RAID_CLOUD_DEPTH + FIGURES_OVER_THE_CLOUD;
 /** A bird's shadow: as dark as the harbour bird's, and as flat. */
 const SHADOW_ALPHA = 0.28;
 const SHADOW_HEIGHT = 4;
@@ -39,6 +44,14 @@ export class ExitVehicleSprite {
   private arrivedAt: number | undefined;
   private departedAt: number | undefined;
   private readonly depths: { readonly waiting: number; readonly open: number };
+  /**
+   * How far it is shaken from where its pose has it, by a ride that will not
+   * go without something (`world/worldReactions.ts` `refuse`). Its own, because
+   * it is posed again every frame.
+   */
+  public readonly shaken = { x: 0, y: 0 };
+  /** Since when it has been saying no, and for how long (`rideRefusing`). */
+  private refused: { readonly atMs: number; readonly lengthMs: number; readonly how: RideRefusal } | undefined;
 
   public constructor(
     scene: Phaser.Scene,
@@ -97,8 +110,18 @@ export class ExitVehicleSprite {
       return;
     }
     this.open = open;
+    this.refused = undefined;
     this.coming = open;
     this.arrivedAt = undefined;
+    this.settleDepth();
+  }
+
+  /** Says no to the player, for `lengthMs`, where they can see it (`rideRefusing`). */
+  public refuse(atMs: number, lengthMs: number, how: RideRefusal): void {
+    if (this.open) {
+      return;
+    }
+    this.refused = { atMs, lengthMs, how };
     this.settleDepth();
   }
 
@@ -127,8 +150,13 @@ export class ExitVehicleSprite {
       this.pose(rideDeparture(this.ride, nowMs - this.departedAt));
       return false;
     }
+    if (this.refused && nowMs - this.refused.atMs >= this.refused.lengthMs) {
+      this.refused = undefined;
+      this.settleDepth();
+    }
     if (!this.open) {
-      this.pose(rideLocked(this.ride, nowMs));
+      const no = this.refused;
+      this.pose(no ? rideRefusing(this.ride, nowMs - no.atMs, no.lengthMs, no.how) : rideLocked(this.ride, nowMs));
       return false;
     }
     let cameIn = false;
@@ -161,13 +189,13 @@ export class ExitVehicleSprite {
   }
 
   private settleDepth(): void {
-    const depth = this.open ? this.depths.open : this.depths.waiting;
+    const depth = this.refused ? REFUSING_DEPTH : this.open ? this.depths.open : this.depths.waiting;
     this.image.setDepth(depth);
     this.shadow?.setDepth(depth - 0.0001);
   }
 
   private pose(pose: RidePose): void {
-    this.image.setPosition(this.restX + pose.dx, this.restY + pose.dy);
+    this.image.setPosition(this.restX + pose.dx + this.shaken.x, this.restY + pose.dy + this.shaken.y);
     this.image.setAlpha(pose.alpha);
     const frames = this.picture.frames;
     if (frames) {

@@ -67,6 +67,57 @@ function inARaid(guided: boolean | 'followed' = true, durationMs = 300_000) {
   return { scene: driven, runSession, said, clockAt };
 }
 
+// The captain, 22 Dec 2026: the thing answers, in place of a box over it. It
+// was "OAK: No ride without JOY's MEDICINE BAG!", over the ride.
+describe('a ride walked onto before it will go', () => {
+  /** On its tile in a raid out for Joy's bag, the PIDGEY caught or not: what the ride, the corner and the box do. */
+  function onto(caught: boolean) {
+    const raid = inARaid();
+    const shaken = { x: 0, y: 0 };
+    const pulledUp: unknown[][] = [];
+    const refused: unknown[][] = [];
+    const corner: string[][] = [];
+    const boxes: string[] = [];
+    Object.assign(raid.scene as object, {
+      currentTile: { ...WESTWARD.position },
+      player: { y: 160 },
+      exitUnderPlayer: () => WESTWARD,
+      extractionMarkers: [{ point: WESTWARD, ride: { shaken, refuse: (...args: unknown[]) => pulledUp.push(args) } }],
+      firstCatchFigure: () => (caught ? undefined : { id: 'pidgey-a' }),
+      reactions: { refuse: (...args: unknown[]) => refused.push(args) },
+      sayInTheCorner: (...args: string[]) => corner.push(args),
+      dialogBox: { showMessage: (line: string) => boxes.push(line) },
+    });
+    const spent = (raid.scene as unknown as { tryExtract(): boolean }).tryExtract();
+    return { spent, shaken, pulledUp, refused, corner, boxes, raid };
+  }
+
+  it('shakes, with the bag shaking no over it and its name in the corner, and no box', () => {
+    const { spent, shaken, pulledUp, refused, corner, boxes } = onto(true);
+    expect(spent).toBe(true);
+    expect(pulledUp).toHaveLength(1);
+    expect(refused).toHaveLength(1);
+    const [key, things, wanted] = refused[0];
+    expect(key).toBe('exit:WESTWARD ROAD');
+    expect((things as unknown[])[0]).toBe(shaken);
+    expect(wanted).toBe('medicine-bag');
+    expect(corner).toEqual([["JOY'S MEDICINE BAG FIRST", 'medicine-bag']]);
+    expect(boxes).toEqual([]);
+  });
+
+  it('shows the PIDGEY while the catch is still the next thing', () => {
+    const { refused, corner } = onto(false);
+    expect(refused[0][2]).toMatchObject({ texture: 'partner-pidgey' });
+    expect(corner).toEqual([['THE PIDGEY FIRST', 'poke-ball']]);
+  });
+
+  it('leaves the ride waiting, to be walked onto again', () => {
+    const { raid } = onto(true);
+    expect(raid.scene.missionRideHeld()).toBe('medicine-bag');
+    expect(raid.runSession.missionRideCalled).toBeUndefined();
+  });
+});
+
 describe('the ride home on a guided mission (the guided-missions plan, mission 1)', () => {
   it('waits at anchor while the bag is out there, and comes when it is picked up', () => {
     const raid = inARaid();
