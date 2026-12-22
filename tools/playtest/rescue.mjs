@@ -7,9 +7,10 @@
 // `--at` is the save it is stood at with: a partner alone; two friends who have
 // not evolved; six with one that is too big; and six with THE SECOND LOCKER
 // built, so two can be kept. `--sizes` is a window, or a phone of `phone.mjs`,
-// which is then played by touch alone. `--hop` films a friend going up, a
-// picture every other frame. `before` photographs what the station opened on a
-// build from before RESCUE, and holds nothing.
+// which is then played by touch alone. `--hop` films a friend going up, step by
+// step, and somebody too big sat up there, and nothing else. `before`
+// photographs what the station opened on a build from before RESCUE, and holds
+// nothing.
 //
 // It walks up to the station and opens it, and then: everything to press is on
 // the screen, a fingertip big, over nobody else and with no word cut; one press
@@ -32,6 +33,7 @@ const [url = 'http://localhost:4173/', out = 'rescue-shots', which = 'after'] = 
 const before = which === 'before';
 const stages = (option('at') ?? 'lone,third,twentieth,full').split(',');
 const sizes = (option('sizes') ?? '1280x720,portrait,small').split(',');
+const hopping = args.includes('--hop');
 mkdirSync(out, { recursive: true });
 
 const faults = [];
@@ -52,7 +54,14 @@ console.log(faults.length === 0 ? 'all as it should be' : `${faults.length} faul
 process.exitCode = faults.length === 0 || before ? 0 : 1;
 
 async function play(stage, size) {
-  const { page, phone, name, frames, wait, real, base, shot, until, key, check, press, openBy, toTheStation } = await standInTheHall(browser, { url, out, stage, size, faults });
+  const { page, phone, name, frames, wait, real, base, shot, until, key, check, press, openBy, toTheStation } = await standInTheHall(browser, {
+    // Menus are still in test mode unless they are asked to move.
+    url: hopping ? `${url}${url.includes('?') ? '&' : '?'}menumotion` : url,
+    out,
+    stage,
+    size,
+    faults,
+  });
   await shot('1-the-station');
   await openBy('Space');
   if (before) {
@@ -128,6 +137,32 @@ async function play(stage, size) {
   const kept = () => page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress.securePreference ?? null`);
   const riding = async () => (await rescue()).friends.find(({ onTheCap }) => onTheCap)?.id;
 
+  if (hopping) {
+    const inTheAir = (does) => page.evaluate(`document.getAnimations().forEach((each) => { if (each.effect?.target?.classList?.contains('kit-flying')) { ${does} } })`);
+    // The hop is the page's own clock: it is stopped and set to each step.
+    await choose(first.friends.find(({ safe, tooBig }) => !safe && !tooBig).id);
+    await page.screenshot(`${out}/${name}-hop-00.png`);
+    await page.keyDown('Enter');
+    await inTheAir('each.pause();');
+    for (let at = 1; at <= 9; at += 1) {
+      await inTheAir(`each.currentTime = ${at} * 26;`);
+      await page.screenshot(`${out}/${name}-hop-0${at}.png`);
+    }
+    await inTheAir('each.finish();');
+    await page.keyUp('Enter');
+    await rests();
+    // Somebody too big sits up there for as long as the game's own clock is stopped, which is the driver's to move.
+    const heavy = first.friends.find(({ tooBig }) => tooBig);
+    if (heavy) {
+      await choose(heavy.id);
+      await act();
+      await inTheAir('each.finish();');
+      await until(`Boolean(document.querySelector('.kit-air .kit-flying'))`, `${heavy.who} up there`);
+      await page.screenshot(`${out}/${name}-sat-there.png`);
+    }
+    return;
+  }
+
   if (stage === 'lone') {
     check(first.bag.length > 0, `with nobody else going, what heals is what is kept (${first.bag})`);
   } else {
@@ -138,12 +173,6 @@ async function play(stage, size) {
       await choose(other.id);
       await shot('3-chosen');
       await act();
-      if (args.includes('--hop')) {
-        for (let at = 0; at < 14; at += 1) {
-          await page.screenshot(`${out}/${name}-hop-${String(at).padStart(2, '0')}.png`);
-          await real(20);
-        }
-      }
       await rests();
       await shot('4-somebody-else');
       const now = (await rescue()).friends.find(({ id }) => id === other.id);

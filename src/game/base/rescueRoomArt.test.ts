@@ -48,7 +48,9 @@ describe('where everybody stands at RESCUE', () => {
   it('has its foot where BAG and TEAM have theirs, so a thumb on the big button need not move', () => {
     for (const ask of [LAPTOP, TALL, SMALL]) {
       const { unit, foot } = rescueRoom(ask);
-      for (const other of [teamRoom({ ...ask, others: 3 }), bagRoom({ ...ask, pack: { width: 5, height: 4 }, kinds: 12 })]) {
+      // However many are at home: with five of them there TEAM was drawn smaller than the other two on a small phone.
+      const lawns = [0, 3, 8, 20].map((others) => teamRoom({ ...ask, others }));
+      for (const other of [...lawns, bagRoom({ ...ask, pack: { width: 5, height: 4 }, kinds: 12 })]) {
         expect({ unit: other.unit, foot: other.foot }).toEqual({ unit, foot });
       }
     }
