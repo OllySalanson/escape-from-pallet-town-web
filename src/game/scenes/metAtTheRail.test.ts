@@ -147,7 +147,7 @@ describe('met at the rail', () => {
     expect(hall.facing).toBe('up');
   });
 
-  it('has OAK there to tell of his signposts, the once', () => {
+  it('has OAK there to tell of the job on his board, the once', () => {
     const game = gameWith('cove', true);
     const unheard = { ...game, raidProgress: { ...game.raidProgress, firstWordsHeard: [] } };
     const { hall, log } = atTheRail(unheard);
@@ -155,7 +155,7 @@ describe('met at the rail', () => {
     hall.metAtTheRail('next');
     hall.advanceEscort(16);
     expect(log).toContainEqual(['say', expect.anything(), [OAK_AT_THE_RAIL]]);
-    expect(log).toContainEqual(['heard', 'stakes']);
+    expect(log).toContainEqual(['heard', 'oaksBoard']);
   });
 
   it('BROCK takes them in to see what his crate is for, and back to where they stood', () => {

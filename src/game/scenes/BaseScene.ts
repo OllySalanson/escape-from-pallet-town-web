@@ -4695,12 +4695,12 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * Whether Oak is at the rail with his one word about his signposts still to say
-   * (`oakGoodbye`): said once a save, as he left the player at the end of a walk
-   * round, and where there is no walk round he has run over to say it.
+   * Whether Oak is at the rail with his one word about the job on his board still
+   * to say (`oakGoodbye`): said once a save, as he left the player at the end of a
+   * walk round, and where there is no walk round he has run over to say it.
    */
   private oakHasAWordAtTheRail(data: BaseSceneData, game: RestoredGame): boolean {
-    return data.nextAtTheRail !== undefined && oakGoodbye(game.raidProgress, true).explainsPosts;
+    return data.nextAtTheRail !== undefined && oakGoodbye(game.raidProgress, true).hears !== undefined;
   }
 
   /** Stands whoever is at the rail as the hall is built, so they are there from its first frame, and says whether they are to be heard. */
@@ -4814,14 +4814,14 @@ export class BaseScene extends Phaser.Scene {
     };
     this.say(errand.asks.map((line) => saidBy(name, line)), [shore], () => {
       this.tellMission(errand.id);
-      const goodbye = oakGoodbye(this.savedGame.raidProgress, true);
-      if (!goodbye.explainsPosts) {
+      const { lines, hears } = oakGoodbye(this.savedGame.raidProgress, true);
+      if (!hears) {
         over();
         return;
       }
-      // Oak with his signposts still to tell of, once a save (`oakHasAWordAtTheRail`).
-      this.say(goodbye.lines, [OAK_AT_THE_RAIL], () => {
-        this.hearFirstWords('stakes');
+      // Oak with the job on his board still to tell of, once a save (`oakHasAWordAtTheRail`).
+      this.say(lines, [OAK_AT_THE_RAIL], () => {
+        this.hearFirstWords(hears);
         over();
       });
     });
