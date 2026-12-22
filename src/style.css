@@ -170,6 +170,22 @@ body {
   }
 }
 
+/* FAVOURS: somebody whose thing you have, up and down on the spot. */
+@keyframes favour-hops {
+  0%,
+  62%,
+  100% {
+    translate: 0 0;
+  }
+  68%,
+  82% {
+    translate: 0 calc(var(--u) * -3);
+  }
+  74% {
+    translate: 0 calc(var(--u) * -5);
+  }
+}
+
 @keyframes learn-trembles {
   to {
     translate: var(--u) 0;
@@ -3873,8 +3889,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) .loadout-side > .px-window,
 :where(.pixel-ui) .daycare-layout > .px-window,
 :where(.pixel-ui) .friend-layout > .px-window,
-:where(.pixel-ui) .secure-layout > .px-window,
-:where(.pixel-ui) .favour-list > .px-window {
+:where(.pixel-ui) .secure-layout > .px-window {
   display: grid;
   /* Named, or the implicit column is as wide as the longest unbroken line. */
   grid-template-columns: minmax(0, 1fr);
@@ -3889,25 +3904,21 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
    read as belonging to nothing - and the final check drew an empty pink field
    eight hundred pixels tall over the words "nothing extra is at risk".
    It is a maximum as well as a hug: a window with more in it than the screen
-   holds still stops at the screen and scrolls inside its own frame. FAVOURS'
-   notebook is one such window: drawn as a block it never stopped, so once a
-   save had done more favours than its window held the list ran on past the
-   frame and under the help line, marked as fitting and so never scrolled - on
-   a 360x740 phone seven of fourteen could not be read at all (the phone hunt,
-   9 Dec 2026; `docs/screens/favours-scroll/`). */
+   holds still stops at the screen and scrolls inside its own frame. Drawn as a
+   block it never stopped: FAVOURS' old notebook ran on past its frame and
+   under the help line, marked as fitting and so never scrolled (the phone hunt,
+   9 Dec 2026). */
 :where(.pixel-ui) .kit-layout > .px-window,
 :where(.pixel-ui) .kit-layout > .loadout-side > .px-window,
 :where(.pixel-ui) .loadout-layout > .px-window,
 :where(.pixel-ui) .daycare-layout > .px-window,
 :where(.pixel-ui) .friend-layout > .px-window,
-:where(.pixel-ui) .secure-layout > .px-window,
-:where(.pixel-ui) .favour-list > .px-window {
+:where(.pixel-ui) .secure-layout > .px-window {
   align-self: start;
   max-height: 100%;
 }
 .pixel-ui .loadout-layout > .px-window:has(.px-detail),
-.pixel-ui .daycare-layout > .px-window:has(.px-detail),
-.pixel-ui .favour-list > .px-window:has(.px-detail) {
+.pixel-ui .daycare-layout > .px-window:has(.px-detail) {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 /* What the pointed-at row asks and pays - a contract on the board, a rung on
@@ -3927,14 +3938,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   align-items: start;
   padding-top: calc(var(--u) * 2);
   padding-bottom: calc(var(--u) * 2);
-}
-:where(.pixel-ui) .px-contract .px-row-line {
-  justify-content: space-between;
-}
-/* What follows the name keeps to the right when a long name (a mission on its
-   ribbon) sends it to a line of its own, as it stands on the name's line. */
-:where(.pixel-ui) .px-contract .px-row-line > small:last-child {
-  margin-left: auto;
 }
 /* The Day-Care's pick list: he has said his piece in the yard, so the list
    takes all of it. */
@@ -9438,6 +9441,206 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 @media (prefers-reduced-motion: reduce) {
   .pixel-ui .kit-room .learn-move > * {
+    animation: none !important;
+  }
+}
+
+/* --- FAVOURS (`ui/favourRoom.ts`, `ui/FavourRoomOverlay.ts`): everybody who has
+   asked you for something come up round you, on the ground you stand on, with
+   the thing they lost over their head (Olly, 22 Dec 2026). The harbour is still
+   there round the light; a phone is ground from edge to edge. ---------------- */
+.menu-overlay.pixel-ui.is-kit.favour-room {
+  background: rgb(16 12 18 / 66%);
+}
+.menu-overlay.pixel-ui.is-kit.favour-room:has(.kit-room.is-touch) {
+  background: #100c12;
+}
+.pixel-ui .kit-room .favour-people > * {
+  position: absolute;
+  z-index: var(--z);
+}
+/* As far round their middle as a finger needs; everything in it is from their feet. */
+.pixel-ui .kit-room .favour-one {
+  left: calc(var(--u) * (var(--x) - var(--tip) / 2));
+  top: calc(var(--u) * (var(--y) - 10 - var(--tip) / 2));
+  width: calc(var(--u) * var(--tip));
+  height: calc(var(--u) * var(--tip));
+  --feet-x: calc(var(--u) * var(--tip) / 2);
+  --feet-y: calc(var(--u) * (var(--tip) / 2 + 10));
+}
+.pixel-ui .kit-room .favour-one,
+.pixel-ui .kit-room .favour-one:is(:focus, :hover) {
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+.pixel-ui .kit-room .favour-one.is-looked-at {
+  z-index: 500;
+}
+.pixel-ui .kit-room .favour-one > * {
+  position: absolute;
+  pointer-events: none;
+}
+.pixel-ui .kit-room .favour-figure {
+  --feet: 27;
+  left: calc(var(--feet-x, calc(var(--u) * var(--x))) - var(--u) * var(--wide) / 2);
+  top: calc(var(--feet-y, calc(var(--u) * var(--y))) - var(--u) * var(--feet));
+  width: calc(var(--u) * var(--wide));
+  height: calc(var(--u) * var(--tall));
+  background-image: var(--sheet);
+  background-repeat: no-repeat;
+  background-size: calc(var(--u) * var(--across)) calc(var(--u) * var(--down));
+  background-position: calc(var(--u) * var(--wide) * var(--col) * -1) calc(var(--u) * var(--tall) * var(--row) * -1);
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.pixel-ui .kit-room .favour-partner {
+  --feet: 29;
+}
+/* Whoever is looked at has the light of it on every edge of them. */
+.pixel-ui .kit-room .favour-one.is-looked-at > .favour-figure {
+  filter: drop-shadow(var(--u) 0 0 var(--kit-gold)) drop-shadow(calc(var(--u) * -1) 0 0 var(--kit-gold)) drop-shadow(0 var(--u) 0 var(--kit-gold)) drop-shadow(0 calc(var(--u) * -1) 0 var(--kit-gold));
+}
+.pixel-ui .kit-room .favour-one.is-home > .favour-figure {
+  animation: favour-hops 1.6s steps(1, end) infinite;
+}
+.pixel-ui .kit-room .favour-thought {
+  left: calc(var(--feet-x) - var(--u) * var(--thought) / 2);
+  top: calc(var(--feet-y) - var(--u) * (var(--up) + var(--thought) / 2));
+  width: calc(var(--u) * var(--thought));
+  height: calc(var(--u) * var(--thought));
+  animation: learn-floats 1.4s steps(2, jump-none) infinite alternate;
+}
+.pixel-ui .kit-room .favour-one:nth-child(2n) > .favour-thought {
+  animation-delay: -0.6s;
+}
+.pixel-ui .kit-room .favour-thought > * {
+  position: absolute;
+}
+.pixel-ui .kit-room .favour-bubble {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.pixel-ui .kit-room .favour-thought > .item-icon {
+  left: calc(var(--u) * 7);
+  top: calc(var(--u) * 7);
+}
+/* You have it: it shines, two ways by turns. */
+.pixel-ui .kit-room .favour-shine {
+  display: none;
+  inset: calc(var(--u) * -8);
+  background-size: 200% 100%;
+  image-rendering: pixelated;
+}
+.pixel-ui .kit-room .favour-one.is-home .favour-shine {
+  display: block;
+  animation: learn-shines 0.9s steps(2, jump-none) infinite;
+}
+/* Not now: three dots. */
+.pixel-ui .kit-room .favour-dots {
+  left: calc(var(--u) * 14);
+  top: calc(var(--u) * 14);
+  width: calc(var(--u) * 2);
+  height: calc(var(--u) * 2);
+  color: var(--kit-ink);
+  background: currentcolor;
+  box-shadow:
+    calc(var(--u) * -5) 0 0 currentcolor,
+    calc(var(--u) * 5) 0 0 currentcolor;
+}
+/* Something to say, or the thing itself held up: right over their head. */
+.pixel-ui .kit-room :is(.favour-mark, .favour-held) {
+  left: calc(var(--feet-x) - var(--u) * 8);
+  top: calc(var(--feet-y) - var(--u) * 39);
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 16);
+}
+.pixel-ui .kit-room .favour-mark {
+  animation: learn-floats 0.7s steps(2, jump-none) infinite alternate;
+}
+.pixel-ui .kit-room .favour-one:not(.is-looked-at) > .favour-held {
+  display: none;
+}
+/* The foot: what it is and where, and beside it what they give for it, seen. */
+.pixel-ui.favour-room .kit-room .kit-name > b {
+  font-weight: 400;
+}
+.pixel-ui.favour-room .kit-room .kit-name > .mission-ribbon {
+  margin: calc(var(--u) * 2) 0 calc(var(--u) * 3);
+}
+.pixel-ui.favour-room .kit-room .kit-name {
+  overflow: visible;
+}
+.pixel-ui.favour-room .kit-room .kit-does > .px-pin {
+  color: var(--kit-cream);
+  vertical-align: top;
+}
+.pixel-ui.favour-room .kit-room .kit-does > .px-footprint {
+  margin-left: calc(var(--u) * 3);
+  vertical-align: top;
+  background: #5a4d3a;
+}
+.pixel-ui.favour-room .kit-room .kit-does > .px-footprint > i {
+  background: var(--kit-cream);
+}
+.pixel-ui.favour-room .kit-room .kit-foot {
+  grid-template-columns: minmax(0, calc(var(--u) * 206)) calc(var(--u) * 122);
+}
+.pixel-ui .kit-room .favour-gives {
+  display: grid;
+  align-content: center;
+  padding: 0 calc(var(--u) * 7);
+  color: var(--kit-cream);
+  background: var(--kit-ink);
+  box-shadow:
+    inset 0 0 0 var(--u) var(--kit-ink),
+    inset 0 0 0 calc(var(--u) * 2) #5a4d3a;
+}
+.pixel-ui .kit-room .favour-gives > small {
+  font-size: inherit;
+  line-height: calc(var(--u) * 11);
+  color: var(--kit-gold);
+}
+.pixel-ui .kit-room .favour-gives > span {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 4);
+  height: calc(var(--u) * 13);
+  white-space: nowrap;
+}
+.pixel-ui .kit-room .favour-gives .item-icon {
+  margin: calc(var(--u) * -2) 0;
+}
+.pixel-ui .kit-room .favour-gives .kit-house {
+  margin: 0 calc(var(--u) * 2) 0 calc(var(--u) * 3);
+}
+/* An upright phone has it under the words, as wide as they are. */
+.pixel-ui.favour-room .kit-room.is-stacked .kit-said {
+  padding-right: calc(var(--u) * 5);
+  padding-left: calc(var(--u) * 5);
+}
+.pixel-ui.favour-room .kit-room.is-stacked .kit-foot {
+  gap: 0;
+}
+.pixel-ui .kit-room.is-stacked .favour-gives {
+  flex: none;
+  grid-template-columns: max-content 1fr;
+  column-gap: calc(var(--u) * 6);
+  align-items: center;
+  height: calc(var(--u) * 28);
+  margin-top: calc(var(--u) * -1);
+}
+.pixel-ui .kit-room.is-stacked .favour-gives > span {
+  grid-column: 2;
+}
+.pixel-ui .kit-room.is-stacked .favour-gives > small {
+  grid-row: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-ui .kit-room .favour-one > *,
+  .pixel-ui .kit-room .favour-shine {
     animation: none !important;
   }
 }

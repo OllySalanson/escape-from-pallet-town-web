@@ -121,15 +121,6 @@ async function play({ called, stage, rooms: tour, save, hour }, size) {
     }
   }
   if (called === 'room' && rooms.includes('bolthole')) {
-    // A panel over the right of the screen, which the view leans out from under: more street is painted for it.
-    // On a phone it is the whole screen, and there is no room to be seen.
-    if (!phone) {
-      await standIn('bolthole');
-      await openBy('KeyO');
-      await until(`Boolean(${GAME}.scene.getScene('base').favoursScreen)`, 'FAVOURS open in the house');
-      await wait(1200);
-      await look('favours', 'the house, with FAVOURS open');
-    }
     await standIn('bolthole');
     await openBy('KeyH');
     await until(`Boolean(${GAME}.scene.getScene('base').decor)`, 'the house being decorated');

@@ -132,21 +132,12 @@ try {
   // --- 2. FAVOURS: nobody under the cloud ----------------------------------
   await press(page, 'o', 'KeyO', 79);
   await step(page, 6);
-  // A favour's name is on its ribbon (`ui/missionRibbon.ts`), so a row is read whole.
-  const rows = await page.evaluate(`[...document.querySelectorAll('.favour-list .px-row')].map((n) => n.innerText.trim().replace(/\\s+/g, ' ')).filter(Boolean)`);
+  const there = await page.evaluate(`[...document.querySelectorAll('.favour-one')].map((n) => n.getAttribute('aria-label'))`);
   await page.screenshot(join(out, '06-favours.png'));
-  expectThat(rows.length > 0 && !rows.some((row) => /OAK|BILL/i.test(row)), `FAVOURS sends nobody into the cloud (${JSON.stringify(rows)})`);
-  // Nothing of the screen hangs under its own panel.
-  const stray = await page.evaluate(`(() => {
-    const panel = document.querySelector('.favour-menu .px-screen');
-    if (!panel) return 'no panel';
-    const foot = panel.getBoundingClientRect().bottom;
-    return [...document.querySelectorAll('#screens *')].filter((el) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= foot - 1 && getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)'; }).map((el) => el.className || el.tagName).slice(0, 4);
-  })()`);
-  expectThat(Array.isArray(stray) && stray.length === 0, `and nothing hangs under its panel (${JSON.stringify(stray)})`);
+  expectThat(there.length > 0 && !there.some((one) => /OAK|BILL/i.test(one)), `FAVOURS sends nobody into the cloud (${JSON.stringify(there)})`);
   await press(page, 'Escape', 'Escape', 27);
 
-  // --- 3. FAVOURS in a room, where it showed a white bar under it ----------
+  // --- 3. FAVOURS in a room --------------------------------------------------
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE}')); const p = save.raidProgress; p.cloudEarned = 1; p.cloudLifted = 1; p.errands = [{ id: 'medicine-bag', status: 'completed', found: 1, lossesHeard: 0 }, { id: 'tackle-box', status: 'started', found: 0, lossesHeard: 0, told: true }]; p.raidRecord = { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } }; p.standingContractsBanked = 1; localStorage.setItem('${SAVE}', JSON.stringify(save)); })()`);
   await base(page, `(b.goTo({ savedGame: JSON.parse(localStorage.getItem('${SAVE}')) && b.saveManager.load(), room: 'pokemon-centre' }, 'interiorEnter'), true)`);
   for (let i = 0; i < 60 && !(await base(page, `b.ready && b.place.room?.room?.id === 'pokemon-centre'`)); i += 1) await step(page, 2);
@@ -155,13 +146,9 @@ try {
   await press(page, 'o', 'KeyO', 79);
   await step(page, 6);
   await page.screenshot(join(out, '07-favours-in-a-room.png'));
-  const strayInRoom = await page.evaluate(`(() => {
-    const panel = document.querySelector('.favour-menu .px-screen');
-    if (!panel) return 'no panel';
-    const foot = panel.getBoundingClientRect().bottom;
-    return [...document.querySelectorAll('#screens *')].filter((el) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= foot - 1 && getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)'; }).map((el) => el.className || el.tagName).slice(0, 4);
-  })()`);
-  expectThat(Array.isArray(strayInRoom) && strayInRoom.length === 0, `nothing hangs under it in a room either (${JSON.stringify(strayInRoom)})`);
+  // Whoever comes up to you in a room stands on that room's own floor.
+  const inRoom = await page.evaluate(`[...document.querySelectorAll('.favour-one')].map((n) => n.getAttribute('aria-label'))`);
+  expectThat(inRoom.length === 2, `and in a room they come up to you there (${JSON.stringify(inRoom)})`);
   await press(page, 'Escape', 'Escape', 27);
 
   // --- 4. A veteran with both gyms beaten, home with OAK'S LAB earned ------

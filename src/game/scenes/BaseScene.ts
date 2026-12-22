@@ -572,7 +572,8 @@ import { openKnockScreen, type LetIn } from '../ui/KnockOverlay';
 import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
 import { ChoicePrompt, lastPromptAnswer, type ChoicePicture, type ChoicePromptOptions } from '../ui/ChoicePrompt';
 import { drawKitPlates } from '../ui/kitPlates';
-import { openFavourList } from '../ui/FavourListOverlay';
+import { openFavourRoom } from '../ui/FavourRoomOverlay';
+import { groundTileRound } from '../ui/groundTile';
 import {
   PLAYTEST_BOARD_NAME,
   PLAYTEST_BOARD_NOTE,
@@ -1430,7 +1431,7 @@ export class BaseScene extends Phaser.Scene {
   private visitEnding = false;
   /** The knock screen, while it is up (`ui/KnockOverlay.ts`). */
   private knockScreen: MenuOverlay | null = null;
-  /** The favours list, while it is up (`ui/FavourListOverlay.ts`). */
+  /** FAVOURS, while it is up (`ui/FavourRoomOverlay.ts`); a board or the playtest's own, the same way. */
   private favoursScreen: MenuOverlay | null = null;
   private panelLeanValue: PanelLean | undefined;
   /** The street past the front of the room being stood in (`openTheFront`). */
@@ -12991,9 +12992,10 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The favours list (`hub/favourList.ts`), over a harbour that stands still
-   * while it is up: every favour, where it stands and the whole of it, read
-   * when the player wants it rather than said at them.
+   * FAVOURS (`ui/favourRoom.ts`), over a harbour that stands still while it is
+   * up: everybody who has asked for something comes up round the player on the
+   * very ground they are on, looked at when the player wants to rather than
+   * said at them.
    */
   private openFavours(): void {
     if (this.leaving || this.favoursScreen || this.choosing) {
@@ -13013,7 +13015,8 @@ export class BaseScene extends Phaser.Scene {
       raidsDeployed(game.raidProgress),
       (tile) => !isUnderCloud(tile, lifted),
     );
-    this.favoursScreen = openFavourList(
+    const { sources, layers } = this.place;
+    this.favoursScreen = openFavourRoom(
       this,
       entries,
       () => {
@@ -13025,9 +13028,11 @@ export class BaseScene extends Phaser.Scene {
         audioManager.play('menuClose');
         this.showMoment();
       },
-      // This scene goes on running under it, so its own frame moves the view.
-      { covers: (gamePixels) => this.coverTheView(gamePixels), frame: () => undefined },
-      this.place.room?.room.name,
+      {
+        ground: groundTileRound(this.textures, sources, { ground: layers.ground.tiles, overlay: layers.overlay.tiles }, this.currentTile, (x, y) => this.collision[y]?.[x] === false),
+        player: this.playerTexture,
+        partner: this.partner?.figureTexture,
+      },
     );
   }
 

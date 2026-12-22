@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
-import { BUBBLE, floorboards, learnRoom, paintBubble, paintLearnRoom, paintShine, SHINES, type LearnRoom } from '../base/learnRoomArt';
+import { BUBBLE, floorboards, learnRoom, paintBubble, paintLearnRoom, paintShine, SHINES, TYPE_INK, type LearnRoom } from '../base/learnRoomArt';
 import type { GroundTile, Rgb } from '../base/packDownArt';
 import { MOVE_AFTER_MS } from '../feel/moveMotion';
 import { moveSign, paintBit, shownBits, SHOWN_LANDS_MS, type SignBit, type SignRows } from '../feel/moveSigns';
@@ -58,7 +58,7 @@ const css = ([r, g, b]: Rgb): string => `rgb(${r} ${g} ${b})`;
 
 const bubblePicture = (move: MoveBase, lit: boolean): string =>
   pictureOf(`${move.name}|${lit}`, BUBBLE, BUBBLE, (put) => {
-    paintBubble((x, y, ink) => put(x, y, css(ink)), move.type, lit);
+    paintBubble((x, y, ink) => put(x, y, css(ink)), TYPE_INK[move.type], lit);
     moveSign(move).forEach((piece) => paintBit(piece, BUBBLE / 2 + piece.x, BUBBLE / 2 + piece.y, put));
   });
 
