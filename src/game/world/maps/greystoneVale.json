@@ -18533,7 +18533,7 @@
    "x": 89,
    "y": 132,
    "species": "tauros",
-   "level": 4,
+   "level": 3,
    "beat": {
     "everyMs": 2800,
     "roam": [
@@ -18605,7 +18605,7 @@
    "x": 102,
    "y": 124,
    "species": "tauros",
-   "level": 4
+   "level": 3
   },
   {
    "x": 86,
@@ -18625,7 +18625,7 @@
    "x": 84,
    "y": 104,
    "species": "spearow",
-   "level": 9,
+   "level": 4,
    "beat": {
     "everyMs": 1700,
     "glances": [
@@ -18696,7 +18696,7 @@
    "x": 101,
    "y": 73,
    "species": "clefairy",
-   "level": 9
+   "level": 5
   },
   {
    "x": 103,
@@ -18749,7 +18749,7 @@
    "x": 97,
    "y": 72,
    "species": "pidgey",
-   "level": 9,
+   "level": 5,
    "beat": {
     "everyMs": 1500,
     "roam": [
@@ -18764,7 +18764,7 @@
    "x": 95,
    "y": 82,
    "species": "geodude",
-   "level": 8
+   "level": 5
   },
   {
    "x": 108,
