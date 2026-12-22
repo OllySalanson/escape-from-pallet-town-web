@@ -12,7 +12,7 @@ Now the camera slides to it while it sparkles, holds, and comes back to you.
 
 | Phone | Whole in the picture before | now | Whole for at least |
 | --- | --- | --- | --- |
-| 412x915 | 3 of 14 | 14 of 14 | 1.5 seconds |
+| 412x915 | 4 of 14 | 14 of 14 | 1.5 seconds |
 | 375x667 | 0 of 14 | 14 of 14 | 1.6 seconds |
 
 Where the place is in the picture already the camera does not move. It waits,
