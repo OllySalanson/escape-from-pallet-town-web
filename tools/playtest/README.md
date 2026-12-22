@@ -1002,7 +1002,7 @@ the player on the mat, or if down off the mat does not leave the room -
 
 `hallPlaces.mjs <test-mode build url> <dir> <raids> <rival|leader> [--pixels] [--lose]` fights the rival or a gym leader on THE RAID ARENA's far floor from a fresh save that has met Misty, and logs where everybody stands before the fight, on the way back and once the ladder has moved on - nobody who stays may move (`docs/screens/arena-misty-swap/`).
 
-`arenaHall.mjs <url> <dir> [--tour] [--window=] [--still] [--port=]` gets ready for a raid in THE RAID ARENA's great hall as a player and goes over the fence: the marshal, the bench, the rack, the locker, the rim, the jump, the landing, and the cloud lifting on the way home - `docs/screens/arena-raid-start/`. `deploy.mjs` is how every other driver does the same: `walkIntoBase(page, 'raid-arena')` walks through the door and up to the bench, `openHallPanel(page, 'rack')` walks on to the next and opens it (the bench is YOUR TEAM, the rack and the locker YOUR THINGS), and `jumpIn(page, { insertion, press, until, wait })` goes to the rim and over.
+`arenaHall.mjs <url> <dir> [--tour] [--window=] [--still] [--port=]` gets ready for a raid in THE RAID ARENA's great hall as a player and goes over the fence: the marshal, the bench, the rack, the locker, the rim, the jump, the landing, and the cloud lifting on the way home - `docs/screens/arena-raid-start/`. `deploy.mjs` is how every other driver does the same: `walkIntoBase(page, 'raid-arena')` walks through the door and up to the bench, `openHallPanel(page, 'rack')` walks on to the next and opens it (the bench is TEAM, the rack and the locker YOUR THINGS), and `jumpIn(page, { insertion, press, until, wait })` goes to the rim and over.
 
 `raidArena.mjs <url> <dir>` plays the one way into a raid: a fresh save walks to
 the Raid Arena at the top of FOSSIL AVENUE, opens the bench in its hall, walks back
@@ -1101,6 +1101,12 @@ motion.
 
 `feel/loop.mjs <out> <before frames> <after frames>` lays two of them side by
 side as one loop, for a pull request.
+
+A stepped film cannot say whether a moment is smooth. `--live` can: given the
+game as it ships (`filmOnline.mjs --plain`), it leaves it on its own clock, times
+the gap between every two frames and keeps what the browser showed. The machine
+draws in software, so read its numbers beside the same moment of the build from
+before, never alone.
 
 A clip keeps the sounds the game asked for as well, in `sounds` in its
 `<moment>.json`, and `npx vite-node tools/film/listen.mts -- --clip=<that file>`
@@ -1254,8 +1260,8 @@ into each refusal that fullness causes: the catch a fight has to make room for
 URL. It is the only driver that reaches any of them, because a full pack needs a
 vault that could fill it (`--stash`) and then a wild fight to be standing in.
 
-`staleTab.mjs <url> [--shot=path.png]` is two tabs on one save: THE
-CHEST's POKéMON tab left open in one while the other deploys a raid, then ENTER
+`staleTab.mjs <url> [--shot=path.png]` is two tabs on one save:
+TEAM left open in one while the other deploys a raid, then ENTER
 pressed on the partner in the stale one. It fails if the stale tab wrote over the
 raid the other recorded, or did not say the partner is out on it.
 With `--title` it is the title left open while the other tab starts a game: NEW GAME
@@ -1350,6 +1356,8 @@ out for the wide one; take a phone picture in its own run.
 
 `bag.mjs <test-mode build url> <dir> [after|before] [--at=third,twentieth,rich] [--sizes=1280x720,portrait,small] [--flight]` stands at the rack in the Arena's kit room on a save that far on and packs the bag, by key or - on a phone - by finger alone: everything to press on the screen and a fingertip big, no word cut, one press putting a thing where it was drawn pale with nothing else moving, and back; the arrows never leaving the things; a full bag saying so; another pack on with one press; the chest's pages; TEAM and RESCUE a press away; all of it there after a reload; and what stays home in THE CHEST alone. `--flight` films one thing hopping in. `rescue.mjs` below and this share `hallScreens.mjs`, which stands a page in the hall (`docs/screens/bag/`).
 
+`team.mjs <test-mode build url> <dir> [after|before] [--at=lone,third,twentieth,rich] [--sizes=1280x720,portrait,small,landscape] [--hop]` stands at the bench in the Arena's kit room on a save that far on and chooses who comes, by key or - on a phone - by finger alone: everybody can be pressed, a fingertip big, with nobody's box over anybody else's; one press brings them along to the place they were drawn pale on and writes it down with nobody else at home moved, and the next sends them back to their own place; L puts them first; with the bench full they are held up over who they would go in for; somebody fainted will not come and the foot says why; E brings them up close; the lawn turns its pages; something is given and taken back; BAG and RESCUE are a press away; the garden at THE CHEST; and all of it there after a reload. `--hop` films somebody coming along (`docs/screens/team/`).
+
 `rescue.mjs <test-mode build url> <dir> [after|before] [--at=lone,third,twentieth,full] [--sizes=1280x720,portrait,small] [--hop]` stands at RESCUE in the Arena's kit room on a save that far on and chooses who comes home whatever happens, by key or - on a phone - by finger alone: everything to press is a fingertip big and on the screen, one press puts a friend up on the cap and it is written down, another takes its place, somebody too big slides off, TEAM and BAG open and come back, and it is all there after a reload. `--hop` films a friend going up. A save's four are quickest as four of it side by side, one `--at` each (`docs/screens/rescue/`).
 
 `overTheShoulder.mjs <test-mode build url> <dir> [--at=first,offer,third,twentieth,lone] [--sizes=1280x720,small,portrait,narrow] [--save=<save.json>] [--hour=13] [--quick] [--through] [--far] [--port=N]` plays the moment before a jump on a save that far on, or on somebody's own (`src/game/save/realSave.*.fixture.json`), at each window, by key or - on a phone - by finger alone: a mash of the press that opened it jumps nowhere, every way in, job and sky goes round and back, the way back is one step out of the gate, and a rested press lands on the way in chosen; `--through` films it on to the ground and holds that only the landing's own drop moves the raid's view, and `--far` (with `--at=twentieth`) goes up to it by the telescope: the way in farthest away is picked through the glass with a move waiting to be asked about, and it is still the one at the edge, after a step back, and where they land (`docs/screens/over-the-shoulder/`). `deploy.mjs` has the pieces for any other driver: `atTheEdge`, `edgeShows`, `landOn` and `goOver`.
@@ -1360,37 +1368,7 @@ out for the wide one; take a phone picture in its own run.
 
 `lookAnswer.mjs <test-mode build url> <dir> [--device=small|iphone] [--before]` taps the pad's LOOK in the harbour and in a raid, once on open ground with nothing named on the screen, which must be answered and the answer gone when the glance is over, and once beside something with a name, which must be named and nothing else said (`docs/screens/look-answer/`).
 
-`tabClear.mjs <test-mode build url> <dir> [--port=N] [--windows=WxH,..] [--before]` measures the canvas, the FEEDBACK tab, YOUR TEAM, FAVOURS and BAG in the harbour at four window sizes, and photographs the harbour with the tab. It fails where the tab overlaps the game, its words run past the tab's ends over the harbour or over a screen (where the small windows' corner tabs stand), the tab stands on a screen's words, or a screen's edges are not the game's (`docs/screens/tab-clear/`, `docs/screens/feedback-tab-case/`, `docs/screens/feedback-plz/`).
-
-`chestCardFit.mjs <test-mode build url> <dir> [--port=N] [--sizes=WxH,..] [--modes=keys,touch] [--right=N]` opens THE CHEST's POKéMON tab, resizes one browser through the window sizes players bring and plays each once on the keyboard and once by a finger on the glass (touch play shrinks the screen with no window resize), and fails a card with anything standing past its edge or a touch pad icon spilling out of its square; `--right=1` is the four-move PIKACHU (`docs/screens/chest-card-wide-touch/`).
-
-`chestTiles.mjs <test-mode build url> <dir> [--window=WxH] [--port=N] [--before]` opens THE CHEST's POKéMON tab with big Pokémon and stacks of berries and reads the picture: a level label or a count in view that is less than half its own plate's colour is drawn over, and a count outside its own square is out of place (`docs/screens/chest-tiles/`).
-
-`teamShots.mjs <test-mode build url> <dir> [--window=WxH] [--before]` photographs
-YOUR TEAM on a save of two dozen Pokémon, walks every slot and tile by arrow key,
-takes and leaves one by ENTER, and prints the glance measure the menu overhaul's
-scorecards are made of - words in view, Pokémon in view, how much of the panel is
-picture (`docs/screens/menu-overhaul/`). It fails a tile of THE CHEST's list that the
-MORE strip or the list's foot cuts (`docs/screens/team-chest-rows/`). `--before` drives
-a build of `main` from before a redraw, which has no card, and only reports the
-chest's cut tiles.
-
-`teamChest.mjs <test-mode build url> <dir> [--port=N] [--window=WxH] [--hall] [--before]`
-gives a new game six Pokémon, takes one to six onto YOUR TEAM by ENTER and fails
-an IN THE CHEST strip that is not one height at every count, or that has no empty
-room when all six go; then, with a real mouse, drags one on the stage onto other
-places, the lead down the line, one back onto the empty chest and one from the
-chest onto a place, and fails any that does not stand where it was let go
-(`docs/screens/team-chest-size/`). `--hall` opens it at THE RAID ARENA's bench;
-`--before` only measures, for a build from before the change.
-
-`teamPlatforms.mjs <test-mode build url> <dir> [--port=N] [--windows=800x600,1213x869] [--counts=1,4]`
-opens YOUR TEAM with one to six going in 800x600, 1024x768, 1213x869, 1280x800,
-1440x900 and 1920x1080 (by default), photographs each (`<W>x<H>-<n>.png`) and
-fails on any Pokémon without its own platform, picture or plate, standing off its
-platform's middle, overlapping another's, under the card or out of the stage, and
-on a frame drawn round the cell under the pointer (`ui/teamStage.ts`,
-`docs/screens/team-platforms/`).
+`tabClear.mjs <test-mode build url> <dir> [--port=N] [--windows=WxH,..] [--before]` measures the canvas, the FEEDBACK tab, TEAM, FAVOURS and BAG in the harbour at four window sizes, and photographs the harbour with the tab. It fails where the tab overlaps the game, its words run past the tab's ends over the harbour or over a screen (where the small windows' corner tabs stand), the tab stands on a screen's words, or a screen's edges are not the game's (`docs/screens/tab-clear/`, `docs/screens/feedback-tab-case/`, `docs/screens/feedback-plz/`).
 
 `pokedexShots.mjs <test-mode build url> <dir> [--window=WxH] [--before]` photographs
 THE POKéDEX on a save 37 kinds in (21 more only met, two shinies, a legend), walks
@@ -1415,7 +1393,7 @@ same for the raid's PACK with ten kinds in it: every tile by arrow key, a Potion
 used on the hurt one, a stone's ABLE and NOT ABLE, and X to drop one.
 
 (BILL'S PC's own walk, `stashShots.mjs`, went with its screen: everything it
-held is THE CHEST's, which `chest.mjs` and `chestPokemon.mjs` play.)
+held is THE CHEST's, which `chest.mjs` and `team.mjs` play.)
 
 `resultShots.mjs <test-mode build url> <dir> [--window=WxH] [--before] [--port=CDP port]` opens
 the raid's result screen straight from the title on a report it makes (walked out
@@ -1519,7 +1497,7 @@ reading TM39 plays the two-second moment. `docs/screens/raid-pack-fixes/`.
 
 `menuDrag.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--screens=team,arena,games,daycare,trader,moves,yard,bill,prizes,pack,use,party,search]` (every screen when left out)
 plays the one mouse rule (hover to look, press-drag-release to move, a release leaves
-nothing carried, a click moves nothing) with Chrome's own mouse: `team` is YOUR TEAM, `arena` the Battle Arena counter, `games` the harbour games' lists of who plays, `daycare` and `trader` hand a Pokémon over in the harbour, `moves` drags a new move onto the one it replaces, `yard` drags a build between its places, `bill` checks his card stays in its frame, `prizes` double-clicks a prize;
+nothing carried, a click moves nothing) with Chrome's own mouse: `team` is TEAM, `arena` the Battle Arena counter, `games` the harbour games' lists of who plays, `daycare` and `trader` hand a Pokémon over in the harbour, `moves` drags a new move onto the one it replaces, `yard` drags a build between its places, `bill` checks his card stays in its frame, `prizes` double-clicks a prize;
 `pack` is the PACK's squares, its TIDY and its CARRIED tiles; `use` drags its things onto the party; `party` swaps the PARTY's slots and drags gear on and off; `search` drags a cache's piece onto PACK. `docs/screens/menu-drag/`.
 
 `sidePanels.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH]` plays the
@@ -1558,7 +1536,7 @@ real touches through `Input.dispatchTouchEvent`. A step is `{ "tap": [x, y] }`,
 `stubStep.mjs <pixels test-mode build url> <dir> [--device=portrait|window|...]` plays a new save's first raid in THE WEST BANK, photographs the small stump Rosa was stopped by (134,165) from two tiles south, then stands the player on the tile south of it and presses up once, the frames stepped by hand. It reads the stump's ink off the tile the game draws there: PASS when the step is refused and the stump fills most of its tile, FAIL otherwise (`docs/screens/small-stumps/`).
 
 `phoneTour.mjs <url> <dir> --device=...` photographs every screen the touch pad
-changes - the title, the harbour, BAG and YOUR TEAM opened from the pad,
+changes - the title, the harbour, BAG and TEAM opened from the pad,
 a raid and its pack, DROP pressed, and a fight out of the raid with its tray - pressing everything after the deploy with a finger.
 `minigameTouch.mjs <test-mode build url> <dir> [--phone=portrait|landscape|small] [--before]` opens POKéMON JUMP on a phone from a new save, reads the plate and the touch pad's keys, taps WHO PLAYS and fails unless the list of who jumps opens; `--before` only reads (`docs/screens/minigame-who-plays-touch/`).
 `harbourNoticeTouch.mjs <test-mode build url> <dir> [--phone=portrait|landscape|small] [--before]` puts the harbour board's LOOK notice in the dialogue box on a phone and photographs it, with `--before` for its old "Hold L" (`docs/screens/harbour-notice-touch/`).

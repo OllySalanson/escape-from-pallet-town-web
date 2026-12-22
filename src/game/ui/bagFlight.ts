@@ -43,7 +43,7 @@ export function flyAcross(air: HTMLElement, picture: string, from: DOMRect, to: 
   const over = air.getBoundingClientRect();
   const middle = (box: DOMRect): Point => ({ x: box.left + box.width / 2 - over.left, y: box.top + box.height / 2 - over.top });
   const thing = air.ownerDocument.createElement('span');
-  thing.className = 'bag-flying';
+  thing.className = 'kit-flying';
   thing.innerHTML = picture;
   air.append(thing);
   const flight = thing.animate(

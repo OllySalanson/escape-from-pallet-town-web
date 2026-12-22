@@ -42,7 +42,7 @@ export const KEY_GUIDE: readonly KeyGuideGroup[] = [
   {
     title: 'In the harbour',
     keys: [
-      key(LIBRARY_CONTROLS.team, 'Your team'),
+      key(LIBRARY_CONTROLS.team, 'Team'),
       key(LIBRARY_CONTROLS.pack, 'Your bag'),
       key(POKEDEX_KEY, 'Pokédex'),
       key(LIBRARY_CONTROLS.map, 'The map'),
@@ -67,7 +67,7 @@ export const KEY_GUIDE: readonly KeyGuideGroup[] = [
   {
     title: 'On a raid',
     keys: [
-      key(LIBRARY_CONTROLS.team, 'Your team'),
+      key(LIBRARY_CONTROLS.team, 'Team'),
       key(LIBRARY_CONTROLS.pack, 'The pack'),
       key(LIBRARY_CONTROLS.map, 'The map'),
       key(LIBRARY_CONTROLS.oak, 'Oak on the radio: the job, and the hunter'),

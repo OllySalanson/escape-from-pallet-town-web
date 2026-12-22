@@ -16,7 +16,7 @@ import type { NameCheck, NameClaim } from './nameService';
 export const YOUR_NAME_TITLE = 'YOUR NAME?';
 
 /** Where the name is being asked. */
-export type NameScreenWhere = 'first-raid' | 'continue' | 'home';
+export type NameScreenWhere = 'first-raid' | 'continue' | 'home' | 'friend';
 
 interface NameScreenWords {
   readonly place: string;
@@ -27,12 +27,13 @@ interface NameScreenWords {
   readonly away: { readonly label: string; readonly help: string };
 }
 
-const EVERYWHERE = 'on your door, over your head in the harbour and on every Pallet Town board';
+/** The one thing to know before typing one: it is seen, and it is yours alone. */
+const SEEN_AND_YOURS = 'Everybody who plays sees it, and nobody else can have it.';
 
 const WORDS: Readonly<Record<NameScreenWhere, NameScreenWords>> = {
   'first-raid': {
     place: 'THE RAID ARENA',
-    lead: `The stands want a name to shout. It goes ${EVERYWHERE}, and nobody else can have it.`,
+    lead: `The stands want a name to shout! ${SEEN_AND_YOURS}`,
     bar: 'One name each',
     hints: 'TYPE your name · ENTER OK · ESC later',
     away: { label: 'Later', help: 'Play on without a name; you are asked again next time.' },
@@ -41,17 +42,26 @@ const WORDS: Readonly<Record<NameScreenWhere, NameScreenWords>> = {
   // asked for (`BaseScene.readKnockSign`).
   home: {
     place: 'THE BOLTHOLE',
-    lead: `Your name goes ${EVERYWHERE}, and nobody else can have it.`,
+    lead: `For your door. ${SEEN_AND_YOURS}`,
     bar: 'One name each',
     hints: 'TYPE your name · ENTER OK · ESC later',
     away: { label: 'Later', help: 'Play on without a name; the sign asks again.' },
+  },
+  // THE RAID ARENA's board for raiding with a friend, who has only a name to
+  // know you by (`BaseScene.askAtTheFriendBoard`).
+  friend: {
+    place: 'WITH A FRIEND',
+    lead: `Friends find you by it. ${SEEN_AND_YOURS}`,
+    bar: 'One name each',
+    hints: 'TYPE your name · ENTER OK · ESC later',
+    away: { label: 'Later', help: 'No raid with a friend without a name; the board asks again.' },
   },
   continue: {
     place: 'PALLET TOWN',
     // Asked of a new player at their first CONTINUE as much as of one from
     // before names: "names have started again" meant nothing to the first
     // (the cynic's row 23), and a name lost to somebody else has its own lead.
-    lead: `Pick a name: it goes ${EVERYWHERE}, and nobody else can have it.`,
+    lead: `Pick a name! ${SEEN_AND_YOURS}`,
     bar: 'One name each',
     hints: 'TYPE your name · ENTER OK · ESC later',
     away: { label: 'Later', help: 'Play now without a name; you are asked again next time.' },
@@ -111,7 +121,7 @@ export interface NameScreenView {
 
 /** What the screen leads with when the device's old name turned out to be somebody else's. */
 export function takenNameLead(name: string): string {
-  return `Somebody else in Pallet Town is already called ${name}, so your door has no name. Pick yours: it goes ${EVERYWHERE}.`;
+  return `Somebody else in Pallet Town is already called ${name}. Pick another!`;
 }
 
 export function nameScreenMarkup(view: NameScreenView): string {

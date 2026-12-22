@@ -115,12 +115,10 @@ async function staleChest(browser) {
   await tabB.waitFor(sceneIs('title'));
   await tabB.tap('Space', 60);
   await tabB.waitFor(`${sceneIs('base')} && window.__escapeFromPalletTownGame__.scene.getScene('base').ready`);
-  await tabB.tap('KeyB', 60);
-  await tabB.waitFor(sceneIs('things'));
   await tabB.tap('KeyP', 60);
-  await tabB.waitFor(`${sceneIs('chest-pokemon')} && Boolean(document.querySelector('.chest-mon-grid'))`);
+  await tabB.waitFor(`${sceneIs('team')} && Boolean(document.querySelector('.team-one'))`);
   const beforeA = await deployed(tabB);
-  console.log(`tab B is on THE CHEST's POKéMON tab; raids deployed in the save: ${beforeA}`);
+  console.log(`tab B is on TEAM; raids deployed in the save: ${beforeA}`);
 
   const tabA = await browser.openPage(url.href);
   await tabA.waitFor(sceneIs('title'));
@@ -135,7 +133,7 @@ async function staleChest(browser) {
   console.log(`tab A deployed a raid; raids deployed in the save: ${afterA}`);
   await tabA.close();
 
-  await tabB.evaluate(`document.querySelector('.chest-mons [data-mon]')?.focus()`);
+  await tabB.evaluate(`document.querySelector('.team-one')?.focus()`);
   await sleep(200);
   await tabB.tap('Enter', 60);
   await sleep(400);

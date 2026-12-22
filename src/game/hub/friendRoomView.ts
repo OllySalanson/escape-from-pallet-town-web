@@ -55,8 +55,8 @@ export function friendStatusLine(
 export function friendRoomView(screen: FriendRoomScreen): string {
   if (!screen.name) {
     return `<main class="px-body friend-layout">${pixelWindow(
-      '<p class="px-wrap">A friend sees you by your name, and you have not chosen one yet. Read the sign outside THE BOLTHOLE, your house at the end of the row, and it will ask. So will the harbour, home from your next raid.</p>',
-      { heading: 'Choose your name first' },
+      '<p class="px-wrap">Friends find you by it. The sign outside THE BOLTHOLE asks for one.</p>',
+      { heading: 'Pick a name first' },
     )}</main>`;
   }
   return screen.room ? heldView(screen, screen.room) : choosingView(screen);

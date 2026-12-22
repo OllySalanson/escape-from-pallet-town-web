@@ -20,6 +20,8 @@ const LONGEST: Record<Exclude<SoundChannel, 'cry'>, number> = {
   hall: 1.8,
   // Over before the quickest beat comes round again.
   heart: 0.4,
+  // Known by its shape, and heard perhaps twice in a raid.
+  hunter: 1.4,
   battle: 0.6,
   alert: 0.7,
   // A fanfare is the last word on something, and still has to be over before

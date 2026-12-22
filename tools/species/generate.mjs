@@ -41,6 +41,9 @@ const EXPERIENCE = new Map(read('tools/species/frlg-experience.json').species.ma
 // PokeAPI's alphabetical one - which is the order a Pokemon knows its moves in.
 const LEARNSETS = new Map(read('tools/species/frlg-learnsets.json').species.map((row) => [row.name, row.learnset]));
 
+// FireRed's own weight, in hectograms, out of its Pokédex: what Low Kick reads.
+const WEIGHTS = new Map(read('tools/pokedex/frlg-pokedex.json').species.map((row) => [row.name, row.weightHg]));
+
 // The stats and types are the one part of a species checked against three
 // sources rather than one, and the check lives in \`verifyStats.mjs\`. A
 // snapshot that disagrees with it is a harvest that went wrong, so nothing is
@@ -187,6 +190,7 @@ const renderMove = (move) => {
   if (RECHARGE.has(move.name)) lines.push('  charge: MoveCharge.Recharge,');
   if (move.user_faints) lines.push('  userFaints: true,');
   if (ONLY_ASLEEP.has(move.name)) lines.push('  onlyAsleep: true,');
+  if (move.by_weight) lines.push('  powerByWeight: true,');
   if (effects.guaranteed) {
     const parts = [];
     if (effects.guaranteed.boosts.length > 0) parts.push(`boosts: ${boostList(effects.guaranteed.boosts)}`);
@@ -266,6 +270,7 @@ const renderSpecies = (species) => {
       `defense: ${species.baseStats.defense}, spAttack: ${species.baseStats.spAttack}, ` +
       `spDefense: ${species.baseStats.spDefense}, speed: ${species.baseStats.speed} },`,
     `    abilityIds: [${abilities.map(quote).join(', ')}],`,
+    `    weightHg: ${WEIGHTS.get(species.name)},`,
     `    catchRate: ${species.catchRate},`,
     `    expYield: ${EXPERIENCE.get(species.name).expYield},`,
     `    growthRate: ${quote(species.growthRate)},`,
@@ -301,6 +306,8 @@ export interface GeneratedSpecies {
   readonly baseStats: PokemonStats;
   readonly abilityIds: readonly string[];
   /** Generation III's own capture rate, out of 255. */
+  /** FireRed's Pokédex weight, in hectograms: 69 is 6.9 kg. */
+  readonly weightHg: number;
   readonly catchRate: number;
   /**
    * FireRed's experience yield (\`expYield\` in its species table), read by

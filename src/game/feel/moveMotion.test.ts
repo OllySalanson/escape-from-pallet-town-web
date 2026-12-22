@@ -13,7 +13,7 @@ const EVERY_LOOK = [...new Set(Object.values(MOVE_CATALOGUE).map(moveLook))].fil
 
 describe('what a move looks like', () => {
   it('gives the first moves a new player meets a look of their own', () => {
-    const first = { ember: 'fire', bubble: 'bubbles', 'vine-whip': 'whip', 'leech-seed': 'seeds', scratch: 'claws', tackle: 'blow', growl: 'voice', 'quick-attack': 'dash', peck: 'peck', gust: 'gust', 'poison-sting': 'sting', 'string-shot': 'thread', 'sand-attack': 'sand', 'thunder-shock': 'spark', absorb: 'sip' };
+    const first = { ember: 'fire', bubble: 'bubbles', 'vine-whip': 'whip', 'leech-seed': 'seeds', scratch: 'claws', tackle: 'blow', growl: 'voice', 'quick-attack': 'dash', peck: 'peck', gust: 'gust', 'poison-sting': 'sting', 'string-shot': 'thread', 'sand-attack': 'sand', 'thunder-shock': 'spark', absorb: 'sip', 'low-kick': 'sweep' };
     for (const [name, look] of Object.entries(first)) {
       expect(moveLook(move(name)), name).toBe(look);
     }

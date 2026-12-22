@@ -70,7 +70,7 @@ const VOLATILE = new Set([
  * them out.
  */
 const OWN_FORMULA = new Set([
-  'counter', 'dragon-rage', 'endeavor', 'flail', 'low-kick', 'magnitude', 'mirror-coat',
+  'counter', 'dragon-rage', 'endeavor', 'flail', 'magnitude', 'mirror-coat',
   'night-shade', 'reversal', 'seismic-toss', 'sonic-boom', 'spit-up', 'super-fang',
 ]);
 

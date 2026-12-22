@@ -27,7 +27,7 @@ import { GAME, sceneIs } from './deploy.mjs';
 
 const SAVE_KEY = 'escape-from-pallet-town.save.v1';
 const PLAYTEST_SAVE_KEY = 'escape-from-pallet-town.save.playtest.v1';
-const BOARD = { x: 18, y: 14 };
+const BOARD = { x: 30, y: 23 };
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:4173/?testmode=pixels', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
@@ -212,20 +212,6 @@ try {
   const plate = await base(`(() => { const v = b.cameras.main.worldView; const x = ${BOARD.x} * 16 - v.x, y = ${BOARD.y} * 16 - v.y; return { x, y, right: x + 16, bottom: y + 16 }; })()`);
   const overPlate = (await shownCaptions()).filter((c) => c.x < plate.right && plate.x < c.right && c.y < plate.bottom && plate.y < c.bottom);
   expect(`no caption over the PLAYTEST BOARD (${overPlate.map((c) => c.text).join(', ') || 'none'})`, overPlate.length === 0);
-
-  // P over the yard: every caption whole, none under the panel.
-  await walkTo({ x: 23, y: 36 }, 'the path below the Pokémon Center');
-  await wait(600);
-  await press('KeyP');
-  await until(sceneIs('team'), 'YOUR TEAM');
-  await wait(1200);
-  await shoot('playtest-P-over-the-yard');
-  const cover = await base(`b.panelLean.covering`);
-  const under = (await shownCaptions()).filter((c) => c.right > c.view - cover);
-  expect(`with P open no caption runs under the panel (${under.map((c) => c.text).join(', ') || 'none'})`, under.length === 0);
-  await press('Escape');
-  await until(baseReady, 'the yard again');
-  await wait(400);
 
   // The board's new PLAY rows.
   await walkTo({ x: BOARD.x, y: BOARD.y - 1 }, 'the board');

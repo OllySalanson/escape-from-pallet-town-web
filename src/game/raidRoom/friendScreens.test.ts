@@ -103,8 +103,8 @@ describe('the lab’s raid-with-a-friend screen', () => {
     expect(html).not.toContain('data-room-map');
     expect(html).toContain('THE BOLTHOLE');
     // Walking in never asked (the phone hunt, 6 Dec 2026): the sign outside
-    // it does (`BaseScene.readKnockSign`), and so does every raid home.
-    expect(html).toContain('Read the sign outside THE BOLTHOLE');
+    // it does (`BaseScene.readKnockSign`), and so does the board this is read on.
+    expect(html).toContain('The sign outside THE BOLTHOLE asks for one');
     expect(html).not.toContain('Walk into THE BOLTHOLE');
   });
 
