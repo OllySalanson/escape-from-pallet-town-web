@@ -15,12 +15,19 @@ export interface Inked {
  * same art, so the map can take over from a picture of it with nothing changing.
  */
 export function inked(pixels: Pixels, wash: HarbourWash | null = null): Inked {
-  const { width, height, data } = pixels;
+  return cutInked(pixels, wash, 0, 0, pixels.width, pixels.height);
+}
+
+/** The same of a piece cut out of a bigger picture: a tile of its sheet. */
+export function cutInked(pixels: Pixels, wash: HarbourWash | null, left: number, top: number, width: number, height: number): Inked {
+  const { data } = pixels;
   const inks = new Uint32Array(width * height);
   const [red, green, blue] = washed(wash);
-  for (let at = 0, from = 0; at < inks.length; at += 1, from += 4) {
-    if (data[from + 3] >= 128) {
-      inks[at] = ink(red[data[from]], green[data[from + 1]], blue[data[from + 2]]);
+  for (let y = 0, at = 0; y < height; y += 1) {
+    for (let x = 0, from = ((top + y) * pixels.width + left) * 4; x < width; x += 1, at += 1, from += 4) {
+      if (data[from + 3] >= 128) {
+        inks[at] = ink(red[data[from]], green[data[from + 1]], blue[data[from + 2]]);
+      }
     }
   }
   return { width, height, inks };

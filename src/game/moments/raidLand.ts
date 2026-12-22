@@ -3,7 +3,6 @@ import { cloudSheet } from '../base/cloudSheet';
 import { washFor } from '../base/harbourLight';
 import type { WindowLight } from '../base/homeClock';
 import { cloudLump } from '../homeward/homewardInks';
-import { framePicture } from '../homeward/homewardPictures';
 import type { Pixels } from '../homeward/homewardTown';
 import type { GridPosition } from '../movement/gridMovement';
 import { sourceOfTile } from '../ui/fixturePicture';
@@ -11,9 +10,10 @@ import { CANOPY_BAND, MARKER_BAND } from '../world/depths';
 import { isOutdoorBuilding, plantedProp } from '../world/mapFile';
 import { fileMap } from '../world/playerMaps';
 import type { WorldMapDefinition } from '../worldMap';
-import { inked, underWash, type Inked } from './inks';
+import { cutInked, inked, underWash, type Inked } from './inks';
 import type { LandFigure, Spot } from './landPaint';
 import { standLandUp, type LandSource, type StandingLand, type TileInks } from './landStanding';
+import type { PixelReader } from './pixelReader';
 
 /**
  * A raid's map read into what stands it up (`landStanding.ts`), as the raid is
@@ -42,7 +42,7 @@ export interface RaidPlace {
 export const standsUp = (map: WorldMapDefinition): boolean => map.tileset.materials.tree.lattice !== undefined;
 
 /** The map this many tiles each way from here, stood up. */
-export function raidLand(textures: Phaser.Textures.TextureManager, place: RaidPlace, from: GridPosition, reach: number): StandingLand {
+export function raidLand(reader: PixelReader, place: RaidPlace, from: GridPosition, reach: number): StandingLand {
   const { map, light, clouded } = place;
   const wash = washFor(light);
   const { x, y, width, height } = map.areas?.find((area) => area.id === undefined)?.rect ?? { x: 0, y: 0, width: map.width, height: map.height };
@@ -56,7 +56,7 @@ export function raidLand(textures: Phaser.Textures.TextureManager, place: RaidPl
     underTheWood: inked({ width: 1, height: 1, data: UNDER_THE_WOOD }, wash).inks[0],
     lights: (tx, ty) => {
       const lit = place.windows({ x: tx, y: ty });
-      return lit === null ? null : framePicture(textures, lit);
+      return lit === null ? null : reader.cell(lit);
     },
     cloud: clouded && {
       over: (tx, ty) => clouded({ x: tx, y: ty }),
@@ -64,30 +64,30 @@ export function raidLand(textures: Phaser.Textures.TextureManager, place: RaidPl
       lump: underWash(cloudLump([1, 1, 1]), wash),
     },
   };
-  return standLandUp(source, from.x - reach, from.y - reach, reach * 2, reach * 2, tileInks(textures, map, wash));
+  return standLandUp(source, from.x - reach, from.y - reach, reach * 2, reach * 2, tileInks(reader, map, wash));
 }
 
-/** The tiles of a map's own sheets, each read off its sheet once. */
-function tileInks(textures: Phaser.Textures.TextureManager, map: WorldMapDefinition, wash: ReturnType<typeof washFor>): TileInks {
-  const canvas = document.createElement('canvas');
-  canvas.width = TILE;
-  canvas.height = TILE;
-  const context = canvas.getContext('2d', { willReadFrequently: true });
+/** The tiles of a map's own sheets, each cut out of its sheet once. */
+function tileInks(reader: PixelReader, map: WorldMapDefinition, wash: ReturnType<typeof washFor>): TileInks {
+  const sheets = new Map<string, Pixels | null>();
   const known = new Map<number, Uint32Array | null>();
-  const read = (tile: number): Uint32Array | null => {
+  const cut = (tile: number): Uint32Array | null => {
     const source = sourceOfTile(tile, map.tileset.sources);
-    if (!context || !source || !textures.exists(source.textureKey)) {
+    if (!source) {
       return null;
     }
+    let sheet = sheets.get(source.textureKey);
+    if (sheet === undefined) {
+      sheet = reader.sheet(source.textureKey);
+      sheets.set(source.textureKey, sheet);
+    }
     const local = tile - source.firstIndex;
-    context.clearRect(0, 0, TILE, TILE);
-    context.drawImage(textures.get(source.textureKey).getSourceImage() as CanvasImageSource, (local % source.columns) * TILE, Math.floor(local / source.columns) * TILE, TILE, TILE, 0, 0, TILE, TILE);
-    return inked({ width: TILE, height: TILE, data: context.getImageData(0, 0, TILE, TILE).data }, wash).inks;
+    return sheet && cutInked(sheet, wash, (local % source.columns) * TILE, Math.floor(local / source.columns) * TILE, TILE, TILE).inks;
   };
   return (tile) => {
     let inks = known.get(tile);
     if (inks === undefined) {
-      inks = read(tile);
+      inks = cut(tile);
       known.set(tile, inks);
     }
     return inks;
@@ -99,7 +99,7 @@ function tileInks(textures: Phaser.Textures.TextureManager, map: WorldMapDefinit
  * townsfolk, the crates, the signs - as they stand now, but for whoever `besides`
  * names. The raid draws them over its night, so they are never in its shade.
  */
-export function standingAbout(scene: Phaser.Scene, near: Spot, reach: number, besides: readonly unknown[]): LandFigure[] {
+export function standingAbout(scene: Phaser.Scene, reader: PixelReader, near: Spot, reach: number, besides: readonly unknown[]): LandFigure[] {
   const pictures = new Map<string, Inked | null>();
   return (scene.children.list as unknown as readonly Phaser.GameObjects.Image[]).flatMap((each) => {
     if ((each.type !== 'Image' && each.type !== 'Sprite') || besides.includes(each) || !each.visible || each.alpha < 0.6 || each.scrollFactorX !== 1) {
@@ -116,7 +116,7 @@ export function standingAbout(scene: Phaser.Scene, near: Spot, reach: number, be
     const name = `${each.texture.key} ${each.frame.name} ${each.flipX}`;
     let picture = pictures.get(name);
     if (picture === undefined) {
-      const pixels = framePicture(scene.textures, each.texture.key, each.frame.name as never);
+      const pixels = reader.cell(each.texture.key, each.frame.name);
       picture = pixels && inked(each.flipX ? turnedOver(pixels) : pixels);
       pictures.set(name, picture);
     }

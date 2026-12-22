@@ -1,13 +1,13 @@
 import type Phaser from 'phaser';
 import { JUMP_CLOUD_TEXTURE, cloudSheet } from '../base/cloudSheet';
 import { partnerFrame } from '../base/partner';
-import { framePicture } from '../homeward/homewardPictures';
 import type { GridPosition } from '../movement/gridMovement';
 import { ensureTexture } from '../ui/paintedTexture';
 import { getIdleFrame } from '../playerFrames';
 import { inked, type Inked } from './inks';
 import { LandCanvas } from './landCanvas';
 import type { Spot } from './landPaint';
+import { PixelReader } from './pixelReader';
 import { raidLand, standingAbout, type RaidPlace } from './raidLand';
 import { DivePainter, diveLead, type Faller } from './theDive';
 
@@ -37,13 +37,14 @@ export class DiveView {
   public constructor(scene: Phaser.Scene, { place, tile, whole, depth, player, partner, cap }: DiveOptions) {
     this.scene = scene;
     this.whole = whole;
+    const reader = new PixelReader(scene.textures);
     const pictures = new Map<string, Inked | null>();
     ensureTexture(scene, JUMP_CLOUD_TEXTURE, cloudSheet);
     const cell = (key: string, frame?: number): Inked | null => {
       const name = `${key} ${frame}`;
       let picture = pictures.get(name);
       if (picture === undefined) {
-        const pixels = framePicture(scene.textures, key, frame);
+        const pixels = reader.cell(key, frame);
         picture = pixels && inked(pixels);
         pictures.set(name, picture);
       }
@@ -57,13 +58,13 @@ export class DiveView {
     this.painter = new DivePainter({
       screen: { width: scene.scale.width, height: scene.scale.height },
       whole,
-      land: raidLand(scene.textures, place, tile, reach),
+      land: raidLand(reader, place, tile, reach),
       sky: place.light,
       cloud: cell(JUMP_CLOUD_TEXTURE),
       you: { foot: this.foot, from: (facing) => cell(player.texture.key, getIdleFrame(facing)) },
       partner: partner ? { foot: foot(partner), from: steps(partner.texture.key) } : null,
       cap: cap === null ? null : steps(cap),
-      others: standingAbout(scene, this.foot, reach * TILE, [player, partner]),
+      others: standingAbout(scene, reader, this.foot, reach * TILE, [player, partner]),
     });
   }
 
