@@ -12,7 +12,7 @@ import { LandCanvas } from './landCanvas';
 import { standLandUp } from './landStanding';
 import { PixelReader } from './pixelReader';
 import { tileInks } from './raidLand';
-import { DockPainter, UP_MS, isOpenSea } from './theDock';
+import { DockPainter, UP_MS, dockShows, isOpenSea } from './theDock';
 
 /** How much of the harbour is stood up, in tiles each way. */
 const REACH = 26;
@@ -91,7 +91,8 @@ export class DockView {
     }
     const { scrollX, scrollY, width, height } = this.scene.cameras.main;
     const middle = { x: Math.round(scrollX) + width / 2, y: Math.round(scrollY) + height / 2 };
-    this.canvas.show((inks) => this.painter.paint(inks, this.ms, middle, unit((this.upMs ?? 0) / UP_MS)));
+    const up = unit((this.upMs ?? 0) / UP_MS);
+    this.canvas.show((inks) => this.painter.paint(inks, this.ms, middle, up), dockShows(this.ms, up));
     return true;
   }
 
