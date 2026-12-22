@@ -4,7 +4,7 @@ import { chance } from '../homeward/homewardTown';
 import type { Direction } from '../movement/gridMovement';
 import { ARRIVAL_MS, TOUCH_DOWN_MS, arrivalPose, ringShows } from '../world/raidArrival';
 import type { Inked } from './inks';
-import { LandPainter, cameraFor, mapView, viewBetween, type LandCamera, type LandFigure, type LandView, type Screen, type Spot } from './landPaint';
+import { LandPainter, cameraFor, eased, mapView, viewBetween, type LandCamera, type LandFigure, type LandView, type Screen, type Spot } from './landPaint';
 import type { StandingLand } from './landStanding';
 
 /**
@@ -63,7 +63,6 @@ const CLOSE = 3;
 const CAP_SITS = 13;
 const QUARTERS: readonly Direction[] = ['up', 'right', 'down', 'left'];
 
-const eased = (t: number): number => t * t * (3 - 2 * t);
 const between = (ms: number, from: number, to: number): number => unit((ms - from) / (to - from));
 
 /** How much of the whole fall is behind them this far into the landing, 0 to 1. */
@@ -73,7 +72,7 @@ const fallen = (elapsedMs: number): number => unit(1 - (TOUCH_DOWN_MS - elapsedM
 export function diveCamera(t: number, middle: Spot, screen: Screen): LandCamera {
   const from: LandView = { x: middle.x, y: middle.y - 40, yaw: -0.7, size: 0.3, row: screen.height * 0.74, tilt: 0.46, back: 700 };
   const view = viewBetween(from, mapView(middle, screen), t ** 1.7);
-  return cameraFor({ ...view, yaw: -0.7 * (1 - eased(unit(t * 1.15))) });
+  return cameraFor({ ...view, yaw: -0.7 * (1 - eased(t * 1.15)) });
 }
 
 /** Somebody falling: where the bottom of their picture is once they are down, and what they look like from each side at each step. */
@@ -142,7 +141,7 @@ export class DivePainter {
     }
     this.falls(you, t, lands, 0, ms, kit.cap);
     const open = whole ? ms : ms - (DIVE_MS - SHORT_MS);
-    this.cloud(inks, 1 - eased(between(open, 60, whole ? TEARS_MS.whole : TEARS_MS.short)), open);
+    this.cloud(inks, 1 - eased(open, 60, whole ? TEARS_MS.whole : TEARS_MS.short), open);
   }
 
   /** Wind and scraps of cloud going up past them. */

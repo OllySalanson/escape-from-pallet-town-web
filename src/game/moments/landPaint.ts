@@ -1,5 +1,5 @@
 import type { WindowLight } from '../base/homeClock';
-import { HOURS, inkOf, into, paintSkyInto, unit } from '../homeward/homewardInks';
+import { HOURS, ink, inkOf, into, paintSkyInto, unit } from '../homeward/homewardInks';
 import type { Inked } from './inks';
 import type { StandingLand, StandingThing } from './landStanding';
 
@@ -39,8 +39,24 @@ export interface LandView extends Spot {
   readonly back: number;
 }
 
+/** How wide a view down on the ground is, as the distance to the screen in screen-widths: the jump's (`base/overTheShoulder.ts`). */
+const FOCAL_SHARE = 0.62;
 /** How far off the map's own view is: far enough that nothing on it moves by a pixel as it takes over. */
 const FAR = 9_000;
+
+/** How much of the way from one time to another this one is, going gently at both ends. */
+export const eased = (ms: number, from = 0, to = 1): number => {
+  const t = unit((ms - from) / (to - from));
+  return t * t * (3 - 2 * t);
+};
+
+/** In from the map and out to it again: how much of the way down the view is, 0 to 1. */
+export const downAndBack = (ms: number, length: number, down: number, back: number): number => Math.min(eased(ms, 0, down), 1 - eased(ms, length - back, length));
+
+/** Down behind somebody, looking where they look. */
+export const behind = (who: Spot, yaw: number, { width, height }: Screen, more: Partial<LandView> = {}): LandView => ({
+  x: who.x, y: who.y, yaw, size: 3, row: height * 0.94, tilt: 0.5, back: (width * FOCAL_SHARE) / 3, ...more,
+});
 
 /** The map as the raid draws it, with this point of it in the middle of the screen. */
 export const mapView = (middle: Spot, { height }: Screen): LandView => ({ x: middle.x, y: middle.y, yaw: 0, size: 1, row: height / 2, tilt: 1, back: FAR });
@@ -74,6 +90,14 @@ export function viewBetween(from: LandView, to: LandView, share: number): LandVi
 /** Somebody or something standing on the land for a while, over and above what always does: their feet, and their picture. */
 export interface LandFigure extends Spot {
   readonly picture: Inked;
+  /** Seen whole however far off: never in the haze, with a shadow under them, and nothing that stands on the land drawn between them and the view. */
+  readonly kept?: boolean;
+}
+
+/** How a view is painted, over and above its land and who is on it. */
+export interface LandLook {
+  /** The view is down behind somebody, so whatever is tall enough to hide them is left out. */
+  readonly down?: boolean;
 }
 
 /** Nothing nearer than this share of the way to what the view is on is drawn, and nothing this much further than it is. */
@@ -83,6 +107,9 @@ const HAZE_FROM = 130;
 /** How much of the land, in from each edge, is mist. */
 const MIST_SHARE = 0.2;
 const TILE = 16;
+/** Half how much of the ground somebody kept in sight takes up, in pixels of the map. */
+const KEPT_WIDE = 9;
+const SHADOW = ink(24, 40, 48);
 const hazeAt = (away: number): number => Math.min(14, Math.floor(unit((away - HAZE_FROM) / 480) * 15));
 
 export class LandPainter {
@@ -111,11 +138,11 @@ export class LandPainter {
     this.skyInks = paintSkyInto(width, this.skyRows, sky);
   }
 
-  public paint(inks: Uint32Array, camera: LandCamera, figures: readonly LandFigure[] = []): void {
+  public paint(inks: Uint32Array, camera: LandCamera, figures: readonly LandFigure[] = [], look: LandLook = {}): void {
     this.inks = inks;
     this.paintSky(camera.horizon);
     this.paintFloor(camera);
-    this.paintThings(camera, figures);
+    this.paintThings(camera, figures, look.down === true);
   }
 
   /** Where a point of the map is on the screen, and how big, or null behind the view. */
@@ -196,14 +223,31 @@ export class LandPainter {
     return edge >= this.clear ? 0 : Math.min(16, Math.floor((1 - edge / this.clear) * 19));
   }
 
-  private paintThings(camera: LandCamera, figures: readonly LandFigure[]): void {
+  private paintThings(camera: LandCamera, figures: readonly LandFigure[], down: boolean): void {
     const near = camera.focal / camera.back;
     const middle = this.width / 2;
     const { left, top } = this.land.floor;
     const seen: { readonly thing: StandingThing | LandFigure; readonly at: NonNullable<ReturnType<LandPainter['seen']>>; readonly haze: number }[] = [];
+    // Where on the screen whoever is kept in sight stands, for nothing on the land to be drawn over them.
+    const sight = !down ? [] : figures.flatMap((each) => {
+      const at = each.kept ? this.seen(camera, each) : null;
+      return at ? [{ away: at.away, from: at.x - KEPT_WIDE * at.scale, to: at.x + KEPT_WIDE * at.scale }] : [];
+    });
+    const row = camera.horizon + camera.high * near;
+    const hides = (at: { readonly x: number; readonly y: number; readonly away: number; readonly scale: number }, picture: Inked): boolean => {
+      const half = picture.width * at.scale * 0.5;
+      return (
+        sight.some((each) => at.away < each.away && at.x + half > each.from && at.x - half < each.to) ||
+        (at.away < camera.back - 6 && Math.abs(at.x - middle) < middle * 0.8 && at.y - picture.height * at.scale < row - 4)
+      );
+    };
     const look = (thing: StandingThing | LandFigure, foot: Spot): void => {
       const at = this.seen(camera, foot);
-      if (!at || at.away <= camera.back * NEAREST || (at.away - camera.back) * near >= FURTHEST || at.y - thing.picture.height * at.scale >= this.height || at.y <= 0 || Math.abs(at.x - middle) >= middle + thing.picture.width * at.scale * 0.5) {
+      if (at && 'kept' in thing && thing.kept) {
+        seen.push({ thing, at, haze: 0 });
+        return;
+      }
+      if (!at || (down && 'wide' in thing && hides(at, thing.picture)) || at.away <= camera.back * NEAREST || (at.away - camera.back) * near >= FURTHEST || at.y - thing.picture.height * at.scale >= this.height || at.y <= 0 || Math.abs(at.x - middle) >= middle + thing.picture.width * at.scale * 0.5) {
         return;
       }
       const haze = Math.max(hazeAt((at.away - camera.back) * near), this.mist(thing.x - left, thing.y - top));
@@ -221,7 +265,21 @@ export class LandPainter {
     figures.forEach((figure) => look(figure, figure));
     seen.sort((a, b) => b.at.away - a.at.away);
     for (const { thing, at, haze } of seen) {
+      if (down && !('wide' in thing)) {
+        this.shadow(at.x, at.y - (this.under(thing.picture) + 1) * at.scale, 7 * at.scale);
+      }
       this.stand(thing.picture, at.x, at.y, at.scale, haze, 'wide' in thing);
+    }
+  }
+
+  private shadow(x: number, y: number, reach: number): void {
+    const { width, height, inks } = this;
+    const deep = reach * 0.3;
+    for (let row = Math.max(0, Math.round(y - deep)); row <= Math.min(height - 1, Math.round(y + deep)); row += 1) {
+      const half = reach * Math.sqrt(Math.max(0, 1 - ((row - y) / (deep + 0.5)) ** 2));
+      for (let at = Math.max(0, Math.round(x - half)); at < Math.min(width, Math.round(x + half)); at += 1) {
+        inks[row * width + at] = into(inks[row * width + at], SHADOW, 6);
+      }
     }
   }
 

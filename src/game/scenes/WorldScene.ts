@@ -223,6 +223,7 @@ import {
 import { COUNTDOWN_WORDS, FINISH_WAIT_MS, GO_SHOWN_MS, countdownWord, formatRaceTime, racerPlace, type RacerPlace } from '../world/raceClock';
 import { RACER_GROUND, knowingLine, raceGround, racerLine } from '../world/raceLine';
 import { evolutionByStone } from '../pokemon/evolution';
+import { SPOTTED_BOXES } from '../world/spottedMark';
 import { ghostPlace, trailTime, trailWith, type RaceTrail } from '../world/raceGhost';
 import { DialogBox } from '../ui/DialogBox';
 import { NAME_PLATE_HEIGHT, NAME_PLATE_WORDS } from '../ui/namePlate';
@@ -373,8 +374,12 @@ import { ExitVehicleSprite } from '../ui/ExitVehicleSprite';
 import { RIDE_NOUNS, rideOnMap, type ExitVehicle } from '../world/exitVehicles';
 import { ABOARD_MS } from '../homeward/rideHome';
 import { ridingHome } from '../homeward/ridingHome';
+import { CAMERA_RESTS_MS } from '../moments/cameraMoments';
 import { DiveView } from '../moments/diveView';
-import { standsUp } from '../moments/raidLand';
+import { HUNTER_EYES, LOOKS_AS_FAR_AS, WHOLE_LOOKS } from '../moments/hunterEyes';
+import { hunterLook } from '../moments/hunterLook';
+import { standsUp, type RaidPlace } from '../moments/raidLand';
+import { RaidMoment } from '../moments/raidMoment';
 import { PARTNER_FALLS_FROM, THE_DIVE, WHOLE_DIVES, divePress } from '../moments/theDive';
 import type { RidesHome } from './RideHomeScene';
 import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
@@ -403,7 +408,7 @@ import { placeAt } from '../world/placeLooks';
 import { PRESS_ARROWS } from '../ui/pressArrows';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
 import { placeCaptions, placeDialog, seatedOver, type CaptionPlacement, type CaptionSurroundings, type Rect } from '../ui/labelPlacement';
-import { followerTextureKey, partnerTextureKey, PARTNER_FRAME, arrivalPlace } from '../base/partner';
+import { followerTextureKey, partnerFrame, partnerTextureKey, PARTNER_FRAME, arrivalPlace } from '../base/partner';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { PartnerFigure, type PartnerHost } from '../base/partnerFigure';
 import { ShinyGlints, glintHeadStart } from '../base/shinyGlint';
@@ -722,6 +727,7 @@ import { planGroundWalk, planTapWalk, type TapWalk } from '../world/tapWalk';
 import { WalkMarker } from '../world/walkMarker';
 import { caughtLines, FIRST_HUNTER_RIVAL, hunterRival, isHardHunter, warnsOfAce, type HunterRival } from '../world/hunters';
 import {
+  clearLine,
   HunterPack,
   createHunterPack,
   drawnAt,
@@ -1109,7 +1115,6 @@ const WATCH_LIFT_FADE_MS = 520;
 /** The "!" over a trainer who has seen you: a cream bubble, ink border, red mark. */
 const SPOTTED_INK = 0x171717;
 const SPOTTED_CREAM = 0xfdf6e3;
-const SPOTTED_MARK = 0xdc2626;
 /** The bag in a trainer's mark: `trainer-bag.png`'s own leather and buckle. */
 const BAG_MARK_LIGHT = 0xe0a05a;
 const BAG_MARK_LEATHER = 0xb8743a;
@@ -1331,6 +1336,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     /** Where the figure touches down, for the dust to go out from. */
     readonly ground: { readonly x: number; readonly y: number };
   } | null = null;
+  /** One of the camera's big moments going on over the raid, which waits for it (`moments/raidMoment.ts`). */
+  private moment?: RaidMoment | null;
+  /** The hunter who has just seen the player, till the end of that frame (`lookThroughTheirEyes`). */
+  private eyesDue?: string | null;
+  /** The raid's clock as the camera last came back to the map from one of its big moments: the fall into the raid is the first. */
+  private lookedUpMs = 0;
   private player!: Phaser.GameObjects.Sprite;
   /** Travel with the player so which figure is yours never has to be guessed. */
   private playerHeadMark!: Phaser.GameObjects.Graphics;
@@ -2063,6 +2074,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   private resetStateFromPreviousRaid(): void {
+    this.moment = null;
+    this.eyesDue = null;
+    this.lookedUpMs = 0;
     this.lookMs = 0;
     // Its graphics went with the scene that started the fight.
     this.battleWipe = undefined;
@@ -2692,6 +2706,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.advanceArrival(this.arrival.dive ? (this.arrival.dive.frameMs() ?? TOUCH_DOWN_MS + ARRIVAL_MS) : deltaMs);
       return;
     }
+    if (this.moment) {
+      if (this.moment.update()) {
+        return;
+      }
+      this.moment = null;
+      this.lookedUpMs = this.raidMs();
+    }
     if (this.tappedWalk && !this.mayTakeATap()) {
       this.callOffTappedWalk();
     }
@@ -2729,6 +2750,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tendOaksCall(deltaMs);
     if (Date.now() - this.raidWrittenAt >= RAID_RESUME_EVERY_MS) {
       this.writeRaid();
+    }
+    if (this.eyesDue) {
+      this.lookThroughTheirEyes();
     }
   }
 
@@ -2795,14 +2819,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const beside = partner?.place.out ? partner.figure : null;
     const { cap } = ridingHome({ party: [], secured: session.secureSlot.pokemon ?? [], caught: [], ...(session.partner ? { partner: session.partner } : {}) });
     const capSheet = cap && [followerTextureKey(cap.species, cap.shiny), followerTextureKey(cap.species)].find((key) => this.textures.exists(key));
-    const cloud = this.raidCloudView;
     return new DiveView(this, {
-      place: {
-        map,
-        light: raidLight(session.plan),
-        clouded: cloud ? (tile) => cloud.over(tile) : null,
-        windows: (tile) => this.raidNight?.windowsAt(tile) ?? null,
-      },
+      place: this.placeToStandUp(),
       tile: this.currentTile,
       whole,
       depth: ARRIVAL_CLOUD_DEPTH,
@@ -2810,6 +2828,94 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       partner: beside,
       cap: capSheet ?? null,
     });
+  }
+
+  /** This raid's map as the camera's big moments stand it up (`moments/raidLand.ts`): in its own light, under what is left of the cloud. */
+  private placeToStandUp(): RaidPlace {
+    const cloud = this.raidCloudView;
+    return {
+      map: this.currentMap,
+      light: raidLight(this.runSession?.plan),
+      clouded: cloud ? (tile) => cloud.over(tile) : null,
+      windows: (tile) => this.raidNight?.windowsAt(tile) ?? null,
+    };
+  }
+
+  /**
+   * Whether the camera may leave the map for a moment now: out of doors on a
+   * map that stands up, nothing else on the screen being read, chosen or
+   * watched, and nobody who asks for less motion.
+   */
+  private mayLookUp(): boolean {
+    return (
+      this.runSession !== undefined &&
+      !this.moment &&
+      !prefersReducedMotion() &&
+      standsUp(this.currentMap) &&
+      this.ridePlace() === 'outdoors' &&
+      !this.radioBusy() &&
+      !this.search &&
+      !this.mapScreen &&
+      !this.wireless &&
+      !this.pendingHubTransition
+    );
+  }
+
+  private raidMs(): number {
+    return this.runSession?.manager.snapshot().elapsedMs ?? 0;
+  }
+
+  /** Whether it has been back on the map long enough for one that can wait, or be some other hunter's. */
+  private cameraHasRested(): boolean {
+    return this.raidMs() - this.lookedUpMs >= CAMERA_RESTS_MS;
+  }
+
+  /**
+   * The raid's first hunter to see you, seen from behind them
+   * (`moments/hunterEyes.ts`). Asked once they are on the screen, the frame
+   * after their sting; the raid waits, and their "!" goes up as it ends, so the
+   * start you have on them is all still yours.
+   */
+  private lookThroughTheirEyes(): void {
+    const id = this.eyesDue;
+    this.eyesDue = null;
+    const session = this.runSession;
+    const hunter = id === null ? undefined : this.hunterPackHere()?.hunters.find((each) => each.id === id);
+    const sprite = hunter && this.npcSprites.get(hunter.id);
+    const looks = hunter && this.npcAppearances.get(hunter.id);
+    if (!HUNTER_EYES || !hunter || !sprite?.visible || !looks || !session || session.hunterLooked || session.manager.isEnraged || !this.mayLookUp() || !this.cameraHasRested()) {
+      return;
+    }
+    const apart = Math.hypot(hunter.position.x - this.currentTile.x, hunter.position.y - this.currentTile.y);
+    if (apart < 2 || apart > LOOKS_AS_FAR_AS || !clearLine(hunter.position, this.currentTile, this.packWorld())) {
+      return;
+    }
+    session.hunterLooked = true;
+    const saves = new SaveManager();
+    const whole = (saves.load()?.raidProgress.momentsSeen?.eyes ?? 0) < WHOLE_LOOKS;
+    if (whole) {
+      saves.sawMoment('eyes', WHOLE_LOOKS);
+    }
+    const partner = this.partner?.place.out ? this.partner : null;
+    this.moment = new RaidMoment(
+      this,
+      ARRIVAL_CLOUD_DEPTH,
+      hunterLook(this, {
+        place: this.placeToStandUp(),
+        tile: this.currentTile,
+        whole,
+        hunter: { sprite, facing: hunter.facing, frame: (facing) => worldCharacterIdleFrame(looks, facing) },
+        you: { sprite: this.player, facing: this.facing, frame: (facing) => this.playerIdleFrame(facing) },
+        partner: partner && { sprite: partner.figure, facing: partner.place.facing, frame: (facing, step) => partnerFrame(facing, step === 0 ? 0 : 1) },
+        over: () => {
+          const marked = this.packMarks.get(hunter.id);
+          if (marked) {
+            this.packMarks.set(hunter.id, { ...marked, atMs: this.time.now });
+          }
+          this.hunterArrived = { atMs: this.time.now, returning: false };
+        },
+      }),
+    );
   }
 
   /** The cloud a landing with no dive opens under, over the raid's own chips too: the first thing seen is not a clock. */
@@ -9512,6 +9618,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.tapRun.spend({ x: pointer.x, y: pointer.y, atMs: this.time.now });
       }
       // A mouse clicked into the window is not a try at the landing.
+      this.moment?.hurry();
       if (this.arrival) {
         const thumb = pointer.wasTouch === true || touchPlay();
         this.arrival[thumb ? 'tapped' : 'hurried'] = true;
@@ -9519,7 +9626,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     };
     // Nor is any key but its own: it is somebody who would sooner be there.
     const hurried = (event: KeyboardEvent): void => {
-      if (this.arrival && isSkipKey(event)) {
+      if (!isSkipKey(event)) {
+        return;
+      }
+      this.moment?.hurry();
+      if (this.arrival) {
         this.arrival.hurried = true;
       }
     };
@@ -12381,15 +12492,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** Drawn a pixel at a time, like the player's own marks, so it stays as crisp as the art. */
   private paintSpottedMark(mark: Phaser.GameObjects.Graphics): void {
-    const box = (color: number, x: number, y: number, w: number, h: number) =>
-      mark.fillStyle(color, 1).fillRect(x, y, w, h);
-    box(SPOTTED_INK, 0, 0, 11, 13);
-    box(SPOTTED_CREAM, 1, 1, 9, 11);
-    box(SPOTTED_INK, 4, 13, 3, 1);
-    box(SPOTTED_CREAM, 5, 13, 1, 1);
-    box(SPOTTED_INK, 5, 14, 1, 1);
-    box(SPOTTED_MARK, 4, 2, 3, 5);
-    box(SPOTTED_MARK, 4, 8, 3, 2);
+    for (const { colour, x, y, width, height } of SPOTTED_BOXES) {
+      mark.fillStyle(colour, 1).fillRect(x, y, width, height);
+    }
   }
 
   /** Over the trainer's head; it pops up three pixels high and settles. */
@@ -17664,6 +17769,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.hunterArrived = { atMs: this.time.now, returning: false };
     // The stands saw it first.
     this.standsCry('gasp');
+    this.eyesDue = id;
   }
 
   /**

@@ -580,7 +580,7 @@ export function canSee(
 }
 
 /** Every tile strictly between two tiles on a straight line is see-through. */
-function clearLine(from: GridPosition, to: GridPosition, world: Pick<PackWorld, 'width' | 'opaque'>): boolean {
+export function clearLine(from: GridPosition, to: GridPosition, world: Pick<PackWorld, 'width' | 'opaque'>): boolean {
   let x = from.x;
   let y = from.y;
   const dx = Math.abs(to.x - from.x);
