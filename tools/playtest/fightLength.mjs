@@ -164,7 +164,7 @@ try {
       while (total() < GIVE_UP_MS) {
         const seen = await look();
         if (seen.over) {
-          if (seen.lost) await page.evaluate(`${GAME}.scene.getScene('battle').scene.start('world', window.__raidAsItWas)`);
+          if (seen.lost) await page.evaluate(`(() => { ${GAME}.scene.getScene('battle').scene.start('world', window.__raidAsItWas); return true; })()`);
           break;
         }
         last = seen;
