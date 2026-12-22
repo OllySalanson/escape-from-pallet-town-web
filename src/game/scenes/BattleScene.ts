@@ -4756,7 +4756,14 @@ export class BattleScene extends Phaser.Scene {
     // the one the Pokemon is standing on.
     const healedSlot = playerSlotOf(this.state, target);
     if (healedSlot) {
-      this.refreshPlayerHpDisplay(healedSlot);
+      const drunk = unitAt(this.state, healedSlot);
+      const shown = this.displayedHp.get(plateKey(healedSlot.side, healedSlot.slot));
+      if (HEALTH_BLOW && drunk && shown !== undefined) {
+        // Filled in front of the player, as every other heal in a fight is.
+        this.animateHpDelta(healedSlot, shown - drunk.currentHp);
+      } else {
+        this.refreshPlayerHpDisplay(healedSlot);
+      }
     }
     this.refreshStatusLabels();
     // In a double battle the item is this slot's action, not the side's turn:
