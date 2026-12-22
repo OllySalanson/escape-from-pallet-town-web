@@ -100,9 +100,15 @@ export function rivalStarterFor(partner: StarterSpeciesId): StarterSpeciesId {
   return beats[partner];
 }
 
-/** What BLUE says as he takes it, and is gone. */
+/**
+ * What BLUE says as he takes it, and is gone: after TEAM PLANET, and ahead of
+ * the player. "Smell ya later!" said neither, and then he robbed them on the
+ * first raid, so a newcomer took him for one of the gang ("Is Blue one of them?
+ * He called me a loser and wants my things.", a non-gamer's playtest, 22 Dec
+ * 2026). He still says it when he is beaten (`world/hunters.ts`).
+ */
 export function rivalTakesItLine(rival: StarterSpeciesId): string {
-  return `BLUE: "${getStarterSpecies(rival).name.toUpperCase()} beats that. Smell ya later!"`;
+  return `BLUE: "${getStarterSpecies(rival).name.toUpperCase()} beats that. I'll get them first!"`;
 }
 
 /** What Oak has left once the partner has been taken, and BLUE has taken the one that beats it. */

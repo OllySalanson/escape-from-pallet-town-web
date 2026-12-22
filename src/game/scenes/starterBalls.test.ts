@@ -192,7 +192,7 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
     expect(ballsLeftFor('charmander')).toEqual(['bulbasaur']);
     expect(ballsLeftFor('squirtle')).toEqual(['charmander']);
     expect(ballsLeftFor(null)).toHaveLength(3);
-    expect(rivalTakesItLine('squirtle')).toBe('BLUE: "SQUIRTLE beats that. Smell ya later!"');
+    expect(rivalTakesItLine('squirtle')).toBe(`BLUE: "SQUIRTLE beats that. I'll get them first!"`);
     // His lab is under the harbour's cloud, so he waits at the rail, and once a raid has gone down he shows his board from there.
     const waiting = buildRoom(hall, game, new Date(2026, 9, 31));
     expect(waiting.sprites).toHaveLength(0);
