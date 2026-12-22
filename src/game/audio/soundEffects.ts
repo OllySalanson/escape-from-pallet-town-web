@@ -214,7 +214,7 @@ export const SOUND_EFFECTS = {
     channel: 'world',
     moment: 'A few small birds going up off the ground at once, as somebody runs at them',
     // Wings: soft beats, close together and thinning out as they go.
-    tones: [noise(1500, 0.03, 0.04), noise(1900, 0.03, 0.045, 0.055), noise(1700, 0.03, 0.04, 0.11), noise(2100, 0.028, 0.034, 0.17), noise(1900, 0.026, 0.026, 0.235), noise(2300, 0.024, 0.018, 0.305)],
+    tones: [noise(1500, 0.03, 0.04), noise(1900, 0.03, 0.052, 0.055), noise(1700, 0.03, 0.04, 0.11), noise(2100, 0.028, 0.034, 0.17), noise(1900, 0.026, 0.026, 0.235), noise(2300, 0.024, 0.018, 0.305)],
     yields: true,
   },
   waveLap: {
