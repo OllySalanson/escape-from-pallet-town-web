@@ -1,12 +1,12 @@
-import type { Direction } from '../movement/gridMovement';
+import { nextTileFromDirection, type Direction, type GridPosition } from '../movement/gridMovement';
 
 /**
  * RUFUS lost the final, ran off with the CHAMPION BELT and swore the referee
  * blinked. Beaten, he was gone: his last words came out of thin air, and that
  * was the end of the only person in the vale with a grudge.
  *
- * Now he stays, says them to your face, turns his back on you and stamps off,
- * as far as he can bear to go. Then he throws himself flat on his face and
+ * Now he stays, says them to your face, and stamps off, as far as he can bear
+ * to go. Then he throws himself flat on his face and
  * drums his fists and his feet, in his good suit, in the dust, with tears
  * flying out of him. Every so often he stops and turns his head to see whether
  * you are still looking, and then he starts again. He is still at it whenever
@@ -18,7 +18,7 @@ import type { Direction } from '../movement/gridMovement';
  */
 export const TANTRUM: boolean = true;
 
-/** Stamped off a couple of tiles, out from behind whoever beat him, where he can be seen. */
+/** Stamped off a couple of tiles, where he can be seen. */
 export const STAMPS_OFF_TILES = 2;
 export const STAMPS_OFF_MS = 190;
 const STAMP_MS = 170;
@@ -65,6 +65,37 @@ export interface StampingOff {
   readonly up: number;
   /** How many tiles he has set off across. */
   readonly step: number;
+}
+
+const EITHER_WAY = { left: ['left', 'right'], right: ['right', 'left'], up: ['right', 'left'], down: ['right', 'left'] } as const;
+
+/**
+ * Where he goes to have it, from `from`, with whoever beat him in front of him
+ * and `off` straight away from them. Across the screen if he can: straight up
+ * it he is behind their head, and behind the belt they are holding over it.
+ * Never past them, never through anything shut (`isOpen`), and only to ground
+ * he can lie on without shutting a way (`mayLie`). Undefined with none of it.
+ */
+export function stampsOffTo(from: GridPosition, off: Direction, isOpen: (tile: GridPosition) => boolean, mayLie: (tile: GridPosition) => boolean): GridPosition | undefined {
+  const [first, second] = EITHER_WAY[off];
+  const ways = [first, ...(first === off ? ([] as const) : ([second, off] as const))].map((way) => {
+    const tiles: GridPosition[] = [];
+    for (let at = from; tiles.length < STAMPS_OFF_TILES; tiles.push(at)) {
+      at = nextTileFromDirection(at, way);
+      if (!isOpen(at)) {
+        break;
+      }
+    }
+    return tiles;
+  });
+  // As far as he can go one of the ways, before nearer by on another; failing it all, where he stands.
+  for (let step = STAMPS_OFF_TILES - 1; step >= 0; step -= 1) {
+    const tile = ways.flatMap((tiles) => tiles.slice(step, step + 1)).find(mayLie);
+    if (tile) {
+      return tile;
+    }
+  }
+  return isOpen(from) && mayLie(from) ? from : undefined;
 }
 
 /** Him on his way off `tiles` tiles, a foot at a time, or null once he is there. */

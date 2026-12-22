@@ -52,12 +52,12 @@ function back(player: GridPosition, options: { readonly beaten?: boolean; readon
 }
 
 describe('a sore loser, beaten', () => {
-  it('has his say where he walked up to, stamps off two tiles from you, and is there still after another fight', () => {
+  it('has his say where he walked up to, stamps off two tiles, and is there still after another fight', () => {
     const scene = back({ x: 10, y: 14 });
     scene.keepTheSoreLoser();
-    const at = { mapId: 'greystone-vale', x: 10, y: 11, from: { x: 10, y: 13 } };
+    const at = { mapId: 'greystone-vale', x: 12, y: 13, from: { x: 10, y: 13 } };
     expect(scene.runSession.soreLoserAt).toEqual(at);
-    expect(scene.isBlocked({ x: 10, y: 11 })).toBe(true);
+    expect(scene.isBlocked({ x: 12, y: 13 })).toBe(true);
     expect(scene.isBlocked({ x: 10, y: 13 })).toBe(false);
     expect(scene.isBlocked(POST)).toBe(false);
 
@@ -66,10 +66,12 @@ describe('a sore loser, beaten', () => {
     expect(later.runSession.soreLoserAt).toEqual(at);
   });
 
-  it('stamps off from his post, spoken to there, whichever side that was', () => {
+  it('stamps off across the screen, where your own head hides none of it, and never past you', () => {
     for (const [player, lies] of [
-      [{ x: 10, y: 11 }, { x: 10, y: 8 }],
+      [{ x: 10, y: 11 }, { x: 12, y: 10 }],
+      [{ x: 10, y: 9 }, { x: 12, y: 10 }],
       [{ x: 9, y: 10 }, { x: 12, y: 10 }],
+      [{ x: 11, y: 10 }, { x: 8, y: 10 }],
     ]) {
       const scene = back(player);
       scene.keepTheSoreLoser();
@@ -79,16 +81,19 @@ describe('a sore loser, beaten', () => {
   });
 
   it('never shuts a way: he stops short of a wall, and with no open ground to have it on he is gone', () => {
-    // Two tiles off would be beside the wall, and one is not.
-    const short = back({ x: 10, y: 11 }, { walls: [{ x: 9, y: 7 }] });
-    short.keepTheSoreLoser();
-    expect(short.runSession.soreLoserAt).toMatchObject({ x: 10, y: 9 });
+    // Each wall is beside where he would have gone: the other way, then straight off, then only one tile.
+    const walls = [{ x: 13, y: 10 }, { x: 7, y: 10 }, { x: 10, y: 7 }];
+    for (const [built, lies] of [[1, { x: 8, y: 10 }], [2, { x: 10, y: 8 }], [3, { x: 11, y: 10 }]] as const) {
+      const short = back({ x: 10, y: 11 }, { walls: walls.slice(0, built) });
+      short.keepTheSoreLoser();
+      expect(short.runSession.soreLoserAt).toMatchObject(lies);
+    }
     // Nothing is walked through to get to open ground behind it.
-    const behind = back({ x: 10, y: 11 }, { walls: [{ x: 10, y: 9 }] });
+    const behind = back({ x: 9, y: 10 }, { walls: [{ x: 11, y: 10 }] });
     behind.keepTheSoreLoser();
     expect(behind.runSession.soreLoserAt).toBeUndefined();
 
-    const alley = back({ x: 10, y: 13 }, { walls: Array.from({ length: 20 }, (_wall, y) => ({ x: 9, y })) });
+    const alley = back({ x: 10, y: 13 }, { walls: Array.from({ length: 20 }, (_wall, y) => [{ x: 9, y }, { x: 11, y }]).flat() });
     alley.keepTheSoreLoser();
     expect(alley.runSession.soreLoserAt).toBeUndefined();
   });

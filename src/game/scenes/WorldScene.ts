@@ -480,7 +480,7 @@ import { FarAir } from '../ui/FarAir';
 import { WAY_OPENS } from '../feel/wayOpens';
 import { WaysOpening } from '../world/wayOpening';
 import { HandedOver } from '../ui/HandedOver';
-import { STAMPS_OFF_TILES, TANTRUM } from '../feel/tantrum';
+import { stampsOffTo, TANTRUM } from '../feel/tantrum';
 import { Tantrum } from '../ui/Tantrum';
 import { farPlaceAt, type FarPlace } from '../world/farPlaces';
 import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
@@ -11901,13 +11901,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (!from || (from.x === this.currentTile.x && from.y === this.currentTile.y)) {
         continue;
       }
-      const off = directionTowards(this.currentTile, from, encounter.facing);
-      const way: GridPosition[] = [from];
-      for (let step = 0; step < STAMPS_OFF_TILES; step += 1) {
-        way.push(nextTileFromDirection(way[step], off));
-      }
-      const shutAt = way.findIndex((tile) => !isOpen(tile));
-      const tile = (shutAt < 0 ? way : way.slice(0, shutAt)).reverse().find(mayLie);
+      const tile = stampsOffTo(from, directionTowards(this.currentTile, from, encounter.facing), isOpen, mayLie);
       if (tile) {
         this.runSession.soreLoserAt = { mapId: this.currentMap.id, ...tile, from: { x: from.x, y: from.y } };
         return;

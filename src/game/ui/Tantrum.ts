@@ -3,8 +3,8 @@ import { audioManager } from '../audio/AudioManager';
 import { FLAT_AT_MS, STAMPS_OFF_MS, stampingOff, tantrumAt } from '../feel/tantrum';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { getWalkFrames } from '../playerFrames';
-import { OPPOSITE } from '../world/cutscenes';
 import { atRow, FIGURE_BAND } from '../world/depths';
+import { directionTowards } from '../world/hunterPack';
 
 const TILE = 16;
 const TEAR_EDGE = 0x3870c8;
@@ -109,7 +109,7 @@ export class Tantrum {
         this.mood.kicks({ x: Math.round(at.x), y: Math.round(at.y) }, tile);
       }
       this.figure
-        .setFrame(getWalkFrames(OPPOSITE[this.mood.faces], columns)[off.column])
+        .setFrame(getWalkFrames(directionTowards(from, tile, this.mood.faces), columns)[off.column])
         .setPosition(Math.round(at.x * TILE) + TILE / 2, Math.round(at.y * TILE) + 5 - off.up)
         .setDepth(atRow(FIGURE_BAND, at.y));
       return;
