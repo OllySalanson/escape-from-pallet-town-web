@@ -134,8 +134,8 @@ try {
   await shot('hall-bench');
   await page.keyDown('Escape'); await step(1); await page.keyUp('Escape'); await wait(300);
   await openHallPanel(page, 'rack', waitOpt);
-  // The rack is YOUR THINGS: ENTER on a pack at home wears it.
-  await until(`(() => { const b = document.querySelector('#screens .things-menu [data-grid-piece="cargo:ranger-pack"]'); if (!b) return false; b.focus(); return true; })()`, 'the rack');
+  // The rack is BAG: ENTER on a pack in the chest wears it.
+  await until(`(() => { const b = document.querySelector('#screens .bag-menu [data-grid-piece="cargo:ranger-pack"]'); if (!b) return false; b.focus(); return true; })()`, 'the rack');
   await press('Enter');
   await step(2);
   await expectTexture(BASE, (key) => key.endsWith('#ranger-pack'), 'chosen at the rack');

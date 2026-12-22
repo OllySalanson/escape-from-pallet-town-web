@@ -135,8 +135,8 @@ describe("THE RAID ARENA's telescope keys", () => {
       (BaseScene.prototype as unknown as { touchShortcuts(this: unknown): readonly { label: string; inert?: boolean }[] }).touchShortcuts
         .call({ hintText: null, momentLine: '', yardKeysInUse: () => new Set(YARD_KEY_WORDS.map(([id]) => id)), ...scene })
         .map(({ label, inert }) => (inert ? `(${label})` : label));
-    expect(keys({ dialogBox: { visible: false } })).toEqual(['LOOK', 'FAVOURS', 'THINGS', 'TEAM', 'DEX', 'MAP', 'SAY']);
-    const dimmed = ['LOOK', '(FAVOURS)', '(THINGS)', '(TEAM)', '(DEX)', '(MAP)', '(SAY)'];
+    expect(keys({ dialogBox: { visible: false } })).toEqual(['LOOK', 'FAVOURS', 'BAG', 'TEAM', 'DEX', 'MAP', 'SAY']);
+    const dimmed = ['LOOK', '(FAVOURS)', '(BAG)', '(TEAM)', '(DEX)', '(MAP)', '(SAY)'];
     expect(keys({ dialogBox: { visible: true } })).toEqual(dimmed);
     expect(keys({ dialogBox: { visible: false }, boxQuestion: { prompt: {} } })).toEqual(dimmed);
     expect(keys({ dialogBox: { visible: false }, fishing: {} })).toEqual(dimmed);
@@ -158,8 +158,8 @@ describe("THE RAID ARENA's telescope keys", () => {
           }),
         )
         .map(({ label, inert }) => (inert ? `(${label})` : label));
-    expect(keys({})).toEqual(['LOOK', 'FAVOURS', 'THINGS', 'TEAM', 'DEX', 'MAP', 'SAY']);
-    const dimmed = ['LOOK', '(FAVOURS)', '(THINGS)', '(TEAM)', '(DEX)', '(MAP)', '(SAY)'];
+    expect(keys({})).toEqual(['LOOK', 'FAVOURS', 'BAG', 'TEAM', 'DEX', 'MAP', 'SAY']);
+    const dimmed = ['LOOK', '(FAVOURS)', '(BAG)', '(TEAM)', '(DEX)', '(MAP)', '(SAY)'];
     for (const beat of ['escort', 'toJoysDoor', 'atJoysCounter', 'rivalAtTheRail', 'sendOut', 'cloudLook', 'cheer']) {
       expect(keys({ [beat]: {} }), beat).toEqual(dimmed);
     }
@@ -173,6 +173,6 @@ describe("THE RAID ARENA's telescope keys", () => {
       (BaseScene.prototype as unknown as { touchShortcuts(this: unknown): readonly { label: string }[] }).touchShortcuts
         .call({ hintText: null, momentLine: '', dialogBox: { visible: false }, yardKeysInUse: () => new Set(inUse) })
         .map(({ label }) => label);
-    expect(labels(['walk', 'look', 'things', 'team'])).toEqual(['LOOK', 'THINGS', 'TEAM']);
+    expect(labels(['walk', 'look', 'things', 'team'])).toEqual(['LOOK', 'BAG', 'TEAM']);
   });
 });

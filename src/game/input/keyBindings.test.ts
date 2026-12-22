@@ -158,7 +158,7 @@ describe('the keys a HUD names', () => {
       ['ARROWS', 'WALK'],
       ['L', 'LOOK'],
       ['O', 'FAVOURS'],
-      ['B', 'THINGS'],
+      ['B', 'BAG'],
       ['P', 'TEAM'],
       ['X', 'DEX'],
       ['M', 'MAP'],
@@ -226,9 +226,9 @@ describe('the keys the house names', () => {
 
 describe('a key is named until it has been used once', () => {
   it('empties the yard line as the yard is learned', () => {
-    expect(yardKeyHintLine(new Set(['walk']))).toBe('[L] LOOK   [O] FAVOURS   [B] THINGS   [P] TEAM   [X] DEX   [M] MAP   [T] SAY');
-    expect(yardKeyHintLine(new Set(['walk', 'look']))).toBe('[O] FAVOURS   [B] THINGS   [P] TEAM   [X] DEX   [M] MAP   [T] SAY');
-    expect(yardKeyHintLine(new Set(['walk', 'look', 'favours']))).toBe('[B] THINGS   [P] TEAM   [X] DEX   [M] MAP   [T] SAY');
+    expect(yardKeyHintLine(new Set(['walk']))).toBe('[L] LOOK   [O] FAVOURS   [B] BAG   [P] TEAM   [X] DEX   [M] MAP   [T] SAY');
+    expect(yardKeyHintLine(new Set(['walk', 'look']))).toBe('[O] FAVOURS   [B] BAG   [P] TEAM   [X] DEX   [M] MAP   [T] SAY');
+    expect(yardKeyHintLine(new Set(['walk', 'look', 'favours']))).toBe('[B] BAG   [P] TEAM   [X] DEX   [M] MAP   [T] SAY');
     expect(yardKeyHintLine(new Set(['walk', 'look', 'favours', 'things']))).toBe('[P] TEAM   [X] DEX   [M] MAP   [T] SAY');
     expect(yardKeyHintLine(new Set(['walk', 'look', 'favours', 'things', 'team']))).toBe('[X] DEX   [M] MAP   [T] SAY');
     expect(yardKeyHintLine(new Set(['walk', 'look', 'favours', 'things', 'team', 'dex']))).toBe('[M] MAP   [T] SAY');
@@ -239,9 +239,9 @@ describe('a key is named until it has been used once', () => {
   it('names only a key with something behind it yet, as the bar offers it', () => {
     // The first-hour playtest of 2 Dec 2026: seven buttons at minute one, most of them empty.
     const minuteOne = yardKeysInUse({ raidsDeployed: 0, kindsOwned: 1, favours: 0 });
-    expect(yardKeyHintLine(new Set(['walk']), false, minuteOne)).toBe('[L] LOOK   [B] THINGS   [P] TEAM');
+    expect(yardKeyHintLine(new Set(['walk']), false, minuteOne)).toBe('[L] LOOK   [B] BAG   [P] TEAM');
     const asked = yardKeysInUse({ raidsDeployed: 0, kindsOwned: 1, favours: 1 });
-    expect(yardKeyHintLine(new Set(['walk']), false, asked)).toBe('[L] LOOK   [O] FAVOURS   [B] THINGS   [P] TEAM');
+    expect(yardKeyHintLine(new Set(['walk']), false, asked)).toBe('[L] LOOK   [O] FAVOURS   [B] BAG   [P] TEAM');
     const raided = yardKeysInUse({ raidsDeployed: 1, kindsOwned: 2, favours: 1 });
     expect(yardKeyHintLine(new Set(['walk']), false, raided)).toBe(yardKeyHintLine(new Set(['walk'])));
   });

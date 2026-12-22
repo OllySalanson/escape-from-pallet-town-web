@@ -369,7 +369,7 @@ export const ERRANDS: readonly Errand[] = [
     reward: {
       items: [{ itemId: 'leftovers', quantity: 1 }],
       received: 'You received LEFTOVERS.',
-      use: 'Pick a holder in YOUR THINGS (B).',
+      use: 'Pick a holder on your TEAM (P).',
       // On the partner as she hands them back, and the next fight shows what
       // they do: "These LEFTOVERS heal a little each turn." and the pick of a
       // holder were the homework it replaces (first-session critic, 7 Dec 2026).

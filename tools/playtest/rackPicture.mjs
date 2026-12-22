@@ -60,7 +60,7 @@ const BALL = `(() => {
   const block = document.querySelector('[data-grid="pack"] [data-grid-piece$=":poke-ball"]');
   if (!block) return { inPack: false };
   const image = block.querySelector('img');
-  return { inPack: true, drawn: Boolean(image && image.complete && image.naturalWidth > 0), count: document.querySelector('.things-pack .things-count')?.textContent ?? '' };
+  return { inPack: true, drawn: Boolean(image && image.complete && image.naturalWidth > 0), count: document.querySelectorAll('[data-grid="pack"] [data-grid-piece]').length };
 })()`;
 
 const window = { width: 1200, height: 768 };

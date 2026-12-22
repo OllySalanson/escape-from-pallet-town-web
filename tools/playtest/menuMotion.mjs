@@ -117,11 +117,11 @@ try {
     return moves;
   };
 
-  const whole = await play('YOUR THINGS', () => page.tap('KeyB'));
+  const whole = await play('BAG', () => page.tap('KeyB'));
   await play('THE POKéDEX', () => page.tap('KeyX'));
   await play('FAVOURS', () => page.tap('KeyO'));
-  await page.evaluate(`${BASE}.openThings(undefined, true)`);
-  await until(`${sceneIs('things')} && document.querySelector('#screens [data-chest-tab="pokemon"]') !== null`, 'the chest');
+  await page.evaluate(`${BASE}.openThings(true)`);
+  await until(`${sceneIs('things')} && document.querySelector('#screens [data-team-open]') !== null`, 'the chest');
   await sleep(500);
   // The tab is up when its own grid is: the screen it follows is still there to be found until then.
   const tab = await play("THE CHEST's POKéMON tab", () => page.tap('KeyP'), { following: true, up: `document.querySelector('#screens .chest-mon-grid') !== null` });
@@ -143,11 +143,11 @@ try {
   // Reduced motion: nothing moves, nothing is left behind.
   await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await page.tap('KeyB');
-  await until(`${SCREENS} > 0 && document.querySelector('#screens .px-screen') !== null`, 'YOUR THINGS with reduced motion');
+  await until(`${SCREENS} > 0 && document.querySelector('#screens :is(.px-screen, .bag-room)') !== null`, 'BAG with reduced motion');
   const still = JSON.parse(await page.evaluate(MOVES));
   if (still.count !== 0) fail(`${still.count} moves played with reduced motion asked for`);
   await page.tap('Escape');
-  await until(`${SCREENS} === 0`, 'YOUR THINGS shut');
+  await until(`${SCREENS} === 0`, 'BAG shut');
   if (Number(await page.evaluate(LEAVING)) !== 0) fail('a screen was left leaving with reduced motion asked for');
   console.log('reduced motion: nothing moves, nothing is left behind');
 } finally {

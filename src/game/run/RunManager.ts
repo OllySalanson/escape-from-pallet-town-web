@@ -3,6 +3,7 @@ import { pokemonCargo } from '../pokemon/pokemonCargo';
 import type { Pokemon } from '../pokemon';
 import { BASE_SECURE_POKEMON } from '../objectives/contracts';
 import { medicineKeptBesideCatch } from './catchKeptSafe';
+import { rescuedFromLostRaid } from './firstLootKept';
 import { hunterFleePenaltyMs } from './fleePenalty';
 
 /** The first contract's one stop, kept here so the snapshot can still name it. */
@@ -476,7 +477,12 @@ export class RunManager {
   }
 
   /**
-   * Resolves a lost raid's Pokemon.
+   * Resolves a lost raid's Pokemon, and what of its things RESCUE brings home.
+   *
+   * `carriedOut` is the pack as the raid ended, which this class never sees for
+   * itself. With it, what was safe is cut to what is still there and an empty
+   * square keeps the first find that fits (`firstLootKept.ts`); the slot is
+   * left saying so, and the save and the result card both read it from there.
    *
    * Its item split is deliberately not what the wipe path uses: this class
    * never sees the pack, so `lostItems` counts a Potion the raid drank as
@@ -484,8 +490,20 @@ export class RunManager {
    * `./raidSettlement` divides the pack itself into what the secure slot
    * brought home, what went down with the raid, and what was spent.
    */
-  public resolveWipe(secureSlot?: SecureSlot): RunResult {
+  public resolveWipe(secureSlot?: SecureSlot, carriedOut?: Readonly<Record<string, number>>): RunResult {
     this.requirePhase('resolve a run', RunPhase.InRun, RunPhase.Extracting);
+    if (secureSlot === undefined && carriedOut !== undefined) {
+      this.secureSlotValue = {
+        ...this.secureSlotValue,
+        items: rescuedFromLostRaid(
+          this.secureSlotValue.items ?? [],
+          this.foundItemsValue,
+          carriedOut,
+          this.secureGridValue,
+          this.secureFootprintsValue,
+        ),
+      };
+    }
     const allPokemon = this.allPokemon();
     const allItems = this.allItems();
     const resolvedSecureSlot = secureSlot ?? this.secureSlotValue;
@@ -694,8 +712,8 @@ function validateSecureSlot(
 
   const availableQuantities = toItemQuantities(availableItems);
   for (const item of secureItems) {
-    // A material, or a bundle of Pokedollars, is found in the raid, so the container
-    // may reserve room for a kind the loadout never carried.
+    // A raid written down before 22 Dec 2026 may still hold room for a kind of
+    // find, which its loadout never carried.
     if (!isFoundOnly(item.itemId) && (availableQuantities.get(item.itemId) ?? 0) < item.quantity) {
       throw new Error(`The secure slot contains unavailable item "${item.itemId}".`);
     }

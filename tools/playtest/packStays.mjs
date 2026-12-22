@@ -4,7 +4,7 @@
 //
 //   node tools/playtest/packStays.mjs <test-mode pixels build url> <out dir> [--device=small|iphone|narrow] [--before]
 //
-// On a phone, from a save a raid or two old: YOUR THINGS is opened by its key on
+// On a phone, from a save a raid or two old: BAG is opened by its key on
 // the pad, a GREAT BALL and then a SUPER POTION are put in the pack by finger, and
 // what the pack holds is read before and after every way it is put
 // down and picked up - shut and opened, the page opened again and CONTINUE, a
@@ -71,21 +71,21 @@ try {
     await touch('document.documentElement', 'the page');
     await wait(300);
     await padSettles();
-    // Somebody may still have a word to say, and the pad's THINGS is dead until they have.
-    const live = `(() => { const key = ${chip('THINGS')}; return Boolean(key) && !key.classList.contains('is-inert'); })()`;
+    // Somebody may still have a word to say, and the pad's BAG is dead until they have.
+    const live = `(() => { const key = ${chip('BAG')}; return Boolean(key) && !key.classList.contains('is-inert'); })()`;
     for (let i = 0; i < 80 && !(await page.evaluate(live)); i += 1) {
       await touch(`document.querySelector('.tp-ok')`, 'OK');
       await sleep(250);
     }
   };
-  const thingsUp = `${sceneIs('things')} && Boolean(document.querySelector('#screens .things-menu'))`;
+  const thingsUp = `${sceneIs('things')} && Boolean(document.querySelector('#screens .bag-menu.is-bag'))`;
   const open = async () => {
-    await touch(chip('THINGS'), 'the THINGS key');
-    await until(thingsUp, 'YOUR THINGS');
+    await touch(chip('BAG'), 'the BAG key');
+    await until(thingsUp, 'BAG');
     await wait(400);
   };
   const shut = async () => {
-    await touch(`document.querySelector('.tp-back')`, 'BACK');
+    await touch(`document.querySelector('.bag-close')`, 'the X');
     await until(`!${sceneIs('things')} && ${yard}`, 'the harbour again');
     await wait(300);
     await padSettles();
@@ -96,10 +96,9 @@ try {
   const pack = async (itemId) => {
     const was = (await packed())[itemId] ?? 0;
     const piece = `document.querySelector('[data-grid-piece="cargo:${itemId}"]')`;
-    // A finger's tap picks a thing up and a second puts it down with the cursor on it; OK on the pad packs it.
+    // A finger's tap looks at a thing, and the foot's one button puts it in.
     await touch(piece, itemId);
-    if (await page.evaluate(`Boolean(${GAME}.scene.getScene('things').arranging.held)`)) await touch(piece, itemId);
-    await touch(`document.querySelector('.tp-ok')`, 'OK');
+    await touch(`document.querySelector('[data-hand="pack"]')`, 'PUT IN BAG');
     if (((await packed())[itemId] ?? 0) <= was) {
       await shoot('not-packed');
       throw new Error(`${itemId} did not go into the pack: the cursor is on ${await page.evaluate(`document.activeElement?.dataset.gridPiece`)}, and the pack holds ${words(await packed())}`);

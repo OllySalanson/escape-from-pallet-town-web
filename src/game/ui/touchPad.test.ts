@@ -150,10 +150,10 @@ describe('the touch pad', () => {
     // the first, after the standing keys, which stay where they stand, so they
     // read in order across the screen (the phone hunt, 6 Dec 2026).
     const key = (label: string, extra = false) => ({ code: `Key${label}`, label, ...(extra ? { extra: true } : {}) });
-    const standing = ['LOOK', 'THINGS', 'TEAM', 'DEX', 'MAP', 'SAY'].map((label) => key(label));
+    const standing = ['LOOK', 'BAG', 'TEAM', 'DEX', 'MAP', 'SAY'].map((label) => key(label));
     const own = ['OUT', 'LOCK', '<TAB', 'TAB>', 'POKEMON'].map((label) => key(label, true));
     const [left, right] = shareKeys([...standing, ...own], 2, 2);
-    expect(left.map(({ label }) => label)).toEqual(['LOOK', 'THINGS', 'TEAM', 'OUT', 'LOCK']);
+    expect(left.map(({ label }) => label)).toEqual(['LOOK', 'BAG', 'TEAM', 'OUT', 'LOCK']);
     expect(right.map(({ label }) => label)).toEqual(['DEX', 'MAP', 'SAY', '<TAB', 'TAB>', 'POKEMON']);
   });
 });
@@ -198,10 +198,10 @@ describe('a sentence of a menu\'s help on the touch pad', () => {
   });
 
   it('puts keys past two rows above them, so the first two rows never move', () => {
-    const keys = ['LOOK', 'FAVOURS', 'THINGS', 'TEAM', 'DEX', 'MAP', 'SAY', 'OUT', 'LOCK', '< TAB', 'TAB >'];
+    const keys = ['LOOK', 'FAVOURS', 'BAG', 'TEAM', 'DEX', 'MAP', 'SAY', 'OUT', 'LOCK', '< TAB', 'TAB >'];
     expect(trayOrder(keys, 4, 3)).toEqual([
       'LOCK', '< TAB', 'TAB >', null,
-      'LOOK', 'FAVOURS', 'THINGS', 'TEAM',
+      'LOOK', 'FAVOURS', 'BAG', 'TEAM',
       'DEX', 'MAP', 'SAY', 'OUT',
     ]);
     // A tray that got no third row (a short phone) keeps its order, drawn smaller.

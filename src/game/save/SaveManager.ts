@@ -660,6 +660,12 @@ export interface RaidProgress {
    */
   readonly packFilled?: BagContents;
   /**
+   * The pack worn, where the player put on another than the biggest they have:
+   * a smaller one is less to lose. Absent, it is the biggest, which is also
+   * what stands in once this one is gone.
+   */
+  readonly packWorn?: string;
+  /**
    * Who walks about THE BOLTHOLE's garden, by stash id, once a PC has been used
    * to choose (`base/homeGarden.ts`). Absent reads as the default - the six
    * highest level not going on the next raid - so no version bump.
@@ -703,15 +709,6 @@ export interface RaidProgress {
    */
   readonly packArrangement?: GridArrangement;
   readonly secureArrangement?: GridArrangement;
-  /**
-   * How the player laid out YOUR THINGS's stash grid (`ui/thingsView.ts`): one
-   * seat a kind of thing, by item id as a cargo seat, because the stash draws a
-   * kind as one block with its count. Seats, never a grid, for the same reason
-   * as the two above: a kind no longer owned drops its seat and anything with
-   * no seat is laid out automatically. Absent on a save that has never moved a
-   * thing in the stash, which is the automatic layout, so no version bump.
-   */
-  readonly stashArrangement?: GridArrangement;
   /**
    * Where everything in THE BOLTHOLE stands (`../home/arrangement`): each piece
    * put down, by furniture id, room, tile and which way round. It is the one
@@ -2602,7 +2599,7 @@ export class SaveManager {
 
   /**
    * Uses one thing out of storage on one of the player's own Pokémon at base: a
-   * disc read or a stone, from YOUR THINGS (`scenes/ThingsScene.ts`). Loads
+   * disc read or a stone, from BAG (`scenes/ThingsScene.ts`). Loads
    * first, so `use` acts on the stored game's own Pokémon rather than a copy a
    * second tab has moved on from, and writes nothing for a use that changed
    * nothing. `spent` takes the one thing out of the vault in the same write.
@@ -3207,12 +3204,14 @@ export class SaveManager {
    * (`DeploymentFlow`'s `packLastPack`). Only the counts the player set
    * (`DeploymentFlow.packToKeep`), under `lastPackChosen`: a default kept here
    * would never top up again, so `filled` - what the default had in it - is kept
-   * apart. Nothing is written when it is already what the save holds.
+   * apart. `worn` is the pack itself, where it is not the biggest there is
+   * (`DeploymentFlow.packWorn`). Nothing is written when it is already what the save holds.
    */
   public choosePack(
     contents: Readonly<Record<string, number>>,
     leftOut: readonly string[] = [],
     filled: Readonly<Record<string, number>> = {},
+    worn?: string,
   ): boolean {
     const game = this.load();
     if (!game) {
@@ -3227,6 +3226,7 @@ export class SaveManager {
       before !== undefined &&
       sameContents(before, kept) &&
       sameContents(game.raidProgress.packFilled ?? {}, packedForThem) &&
+      game.raidProgress.packWorn === worn &&
       outBefore.length === out.length &&
       out.every((itemId, index) => outBefore[index] === itemId);
     if (same) {
@@ -3238,6 +3238,11 @@ export class SaveManager {
     }
     if (Object.keys(packedForThem).length === 0) {
       delete (raidProgress as { packFilled?: BagContents }).packFilled;
+    }
+    if (worn === undefined) {
+      delete (raidProgress as { packWorn?: string }).packWorn;
+    } else {
+      (raidProgress as { packWorn?: string }).packWorn = worn;
     }
     return this.save({ ...game, raidProgress });
   }
@@ -3305,19 +3310,6 @@ export class SaveManager {
       ...(secure ? { secureArrangement: secure } : {}),
     };
     return this.save({ ...game, raidProgress });
-  }
-
-  /**
-   * Remembers how YOUR THINGS's stash grid is laid out (`stashArrangement`).
-   * Loads first, as every write outside the hub does, so a second tab's newer
-   * save is written over by nothing but this one field.
-   */
-  public recordStashArrangement(arrangement: GridArrangement): boolean {
-    const game = this.load();
-    if (!game) {
-      return false;
-    }
-    return this.save({ ...game, raidProgress: { ...game.raidProgress, stashArrangement: arrangement } });
   }
 
   public recordReachedInsertion(insertionId: string): boolean {
@@ -4106,6 +4098,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...readPackChosen(value),
     ...(value.packLeftOut === undefined ? {} : { packLeftOut: uniqueStrings(value.packLeftOut).map(currentItemId) }),
     ...(value.packFilled === undefined ? {} : { packFilled: bagContents(value.packFilled) }),
+    ...(typeof value.packWorn === 'string' ? { packWorn: currentItemId(value.packWorn) } : {}),
     ...(value.garden === undefined ? {} : { garden: uniqueStrings(value.garden) }),
     ...(Number.isInteger(value.benchRaids) && (value.benchRaids as number) > 0 ? { benchRaids: value.benchRaids as number } : {}),
     ...(Number.isInteger(value.shortRaids) && (value.shortRaids as number) > 0 ? { shortRaids: value.shortRaids as number } : {}),
@@ -4113,7 +4106,6 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(readLostHaul(value.lostHaul) ? { lostHaul: readLostHaul(value.lostHaul) } : {}),
     packArrangement: readArrangement(value.packArrangement),
     secureArrangement: readArrangement(value.secureArrangement),
-    ...(value.stashArrangement === undefined ? {} : { stashArrangement: readArrangement(value.stashArrangement) }),
     ...(Array.isArray(value.homeLayout) ? { homeLayout: readHomeLayout(value.homeLayout) } : {}),
     // A save written before the record was kept has been nowhere, which is
     // what an empty record says: the drop-in screen reads that as "you have
