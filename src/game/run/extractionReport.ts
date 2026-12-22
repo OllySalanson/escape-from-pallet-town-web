@@ -268,6 +268,8 @@ export interface ExtractionReport {
   readonly packSummary: string | null;
   /** What the raid put the player through: escapes, fights, the clock. */
   readonly pressure: readonly string[];
+  /** The same, counted: trainers beaten and hunters got away from. Absent on a report kept from before it was. */
+  readonly did?: { readonly trainers: number; readonly escapes: number };
   /**
    * The harbour's missions whose thing came home this raid: each is a row of
    * its own on the result screen, its name on Oak's red ribbon, stamped HOME.
@@ -599,6 +601,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
       ),
       ...pressureLines(snapshot, escaped),
     ],
+    did: { trainers: snapshot.defeatedTrainers, escapes: snapshot.hunterFlees },
     ...(input.cause === 'defeated' ? howItWasLost(input, unusedMedicine(input.carriedOut, spent)) : {}),
     ...(input.cause === 'defeated' && input.foe ? { foe: toReportPokemon(input.foe) } : {}),
     ...(input.hunter && (input.outcome === 'ESCAPED' || input.cause === 'defeated') ? { hunter: input.hunter } : {}),

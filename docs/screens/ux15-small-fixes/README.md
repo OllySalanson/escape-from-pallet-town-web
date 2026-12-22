@@ -65,7 +65,7 @@ Each driver was run against a test-mode build of `main` (before) and of this bra
 - `node tools/playtest/partyCardTap.mjs <build> <dir> --device=portrait|window`
 - `node tools/playtest/compassOverFigure.mjs "<build>?testmode=pixels" <dir> --device=portrait|window --under=clock`
 - `node tools/playtest/consoleNameless.mjs <build> <dir> --save=<Amira's save>`
-- `node tools/playtest/reportReading.mjs <build> <dir> [--device=portrait]`
+- `node tools/playtest/reportReading.mjs <build> <dir> [--device=portrait]` (gone with that page: `tippedOut.mjs` plays the full report now)
 - `node tools/playtest/roomsUpright.mjs <build> <dir> --save=<Amira's save> --device=portrait --rooms=bolthole@bolthole-upstairs,bolthole-upstairs@bolthole,bolthole`
 
 Every driver except `roomsUpright.mjs` exits 1 on the before build and 0 on the after build.

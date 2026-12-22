@@ -6010,6 +6010,35 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   opacity: 0;
   animation: teach-moment-spark 0.4s steps(2, end) 0.9s forwards;
 }
+/* A stone used from a bag (`ui/StoneMoment.ts`): the whole screen goes, and is one press. */
+.pixel-ui .stone-moment,
+.pixel-ui .stone-moment-press {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  outline: none;
+  box-shadow: none;
+}
+.pixel-ui .stone-moment-press canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.pixel-ui .stone-moment-press [hidden] {
+  display: none;
+}
+.pixel-ui .stone-moment-words {
+  position: absolute;
+  left: calc(var(--u) * 8);
+  right: calc(var(--u) * 8);
+  bottom: calc(var(--u) * 8);
+  padding: calc(var(--u) * 8) calc(var(--u) * 10);
+  text-align: left;
+}
 :where(.pixel-ui) .evolve-moment {
   flex: 1;
   display: grid;
@@ -8680,7 +8709,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 
 /* --- The raid's result: the haul as the things themselves (`ExtractionScene`) --
-   What came home, what a contract paid and what was lost are tiles of the
+   What came home and what was lost are tiles of the
    item at twice its size with its count, tinted and marked by what became of
    it - a tick for kept, a cross for gone - and popping in one after another. */
 :where(.pixel-ui) .result-tiles {
@@ -8691,11 +8720,9 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   animation: result-pop 0.24s step-end both;
   animation-delay: calc(var(--i) * 0.12s);
 }
-.pixel-ui .result-tile.is-banked,
-.pixel-ui .result-tile.is-survived {
+.pixel-ui .result-tile.is-banked {
   background-color: var(--safe-wash);
 }
-.pixel-ui .result-tile.is-reward,
 .pixel-ui .result-tile.is-secured {
   background-color: var(--gold-wash);
 }
@@ -8727,7 +8754,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   mask: var(--px-tick) center / 100% 100% no-repeat;
   -webkit-mask: var(--px-tick) center / 100% 100% no-repeat;
 }
-.pixel-ui .result-tile.is-reward::after,
 .pixel-ui .result-tile.is-secured::after {
   background: var(--gold-ink);
 }
@@ -9684,6 +9710,55 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   .pixel-ui .kit-room .team-hand {
     animation: none;
   }
+}
+
+/* --- FULL REPORT after a raid that got out (`ui/tippedOutView.ts`,
+   `ui/tippedOutRoom.ts`): the bag tipped out on the arena's floor, what was in
+   it as it fell, and everybody who came home (Olly, 22 Dec 2026). ------------ */
+.pixel-ui .kit-room .kit-foot:has(> .kit-presses > [data-continue]) {
+  grid-template-columns: calc(var(--u) * 206) calc(var(--u) * 142);
+}
+.pixel-ui .kit-room.is-stacked .kit-foot:has(> .kit-presses > [data-continue]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pixel-ui .kit-room .tipped-thing > .item-icon {
+  position: relative;
+  left: calc(var(--u) * var(--lies-x));
+  top: calc(var(--u) * var(--lies-y));
+}
+.pixel-ui .kit-room .tipped-thing::before {
+  left: calc(50% + var(--u) * var(--lies-x));
+  top: calc(50% + var(--u) * (5 + var(--lies-y)));
+}
+/* What is stamped, and the money: the thing, and beside it the stamp or the sum. */
+.pixel-ui .kit-room .tipped-thing.is-written {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  padding: 0 0 0 calc(var(--u) * 3);
+}
+.pixel-ui .kit-room .tipped-thing.is-written::before {
+  left: calc(var(--u) * (11 + var(--lies-x)));
+}
+.pixel-ui .kit-room .tipped-thing.is-written > b {
+  position: relative;
+}
+/* It comes down at twice its size, over whatever lies beside it. */
+.pixel-ui .kit-room .tipped-stamp {
+  z-index: 1;
+  margin: 0;
+}
+/* A new level, or that they are new, over their head. */
+.pixel-ui .kit-room .team-one > .tipped-cry {
+  left: 50%;
+  bottom: calc(var(--u) * (var(--under) + var(--head) + 1));
+  translate: -50% 0;
+  white-space: nowrap;
+  font-weight: 400;
+  line-height: calc(var(--u) * 11);
+  color: var(--kit-gold);
+  -webkit-text-stroke: calc(var(--u) * 2) var(--kit-ink);
+  paint-order: stroke fill;
 }
 
 /* --- RESCUE (`ui/rescueScreen.ts`, `scenes/RescueScene.ts`): the player with
@@ -12319,11 +12394,11 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   display: none;
 }
 
-/* --- A job banked: stamped DONE ------------------------------------------ *
-   The result screen's job is the job as Oak's cork board pinned it up, and
-   the stamp comes down on it as the screen answers (`ExtractionScene.jobRow`):
-   drawn waiting - there, and not yet inked - and struck with the thump the
-   fanfare starts on. Red ink on paper, square to the grid: a stamp set
+/* --- What somebody asked for, home: stamped ------------------------------- *
+   A mission's thing is stamped HOME and a job DONE, on the result's own row
+   (`ExtractionScene.missionRow`), on its stage and among what is tipped out of
+   the bag: drawn waiting - there, and not yet inked - and struck with the
+   thump the fanfare starts on. Red ink on paper, square to the grid: a stamp set
    crooked is a row of soft pixels. */
 .pixel-ui .job-row {
   align-items: center;

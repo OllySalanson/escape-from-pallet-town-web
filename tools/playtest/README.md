@@ -1045,7 +1045,7 @@ the player on the mat, or if down off the mat does not leave the room -
 `docs/screens/base-rooms/` is what it photographs.
 `roomsUpright.mjs <test-mode build url> <dir> --save=<save.json> [--device=iphone|desktop|...] [--rooms=a,b]` photographs rooms as a `phone.mjs` device sees them, by finger and with no key: on the mat, three tiles up by the pad's arrow, and with the keeper tapped and talking. It logs the camera's zoom and view, so a phone held upright shows each room drawn twice over and any other window the room as it always was (`docs/screens/rooms-upright-2x/`).
 `platesAndPhrase.mjs <test-mode build url> <out.png> --save=<save.json> [--device=iphone|small|...] [--at=x:y]` stands the player on a harbour tile with the names up and says the first quick phrase - SAY and OK on the pad by finger on a phone, T and Space at a desk - then photographs the screen and logs each name plate's place and scale, so a plate and a bubble can be held against the captions beside them at any zoom (`docs/screens/plates-own-size/`).
-`huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone [--dpr=1]] [--on] [--nearer]` carries a save from THE RAID ARENA's rim into the guided mission's raid, follows the compass four steps at a time and runs from every wild fight, and at the first moment a hunter leads after the player prints what the compass points at, how far the thing is and the hunter, and the nearest way out, and takes the picture; `--on` plays the raid to its end and says whether the thing came home. Stepped and dealt by `--seed` from the harbour on, so a build before a change and one after it play the same raid until the change shows (`docs/screens/hunted-mission-compass/`).
+`huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone [--dpr=1]] [--on] [--nearer | --lifted]` carries a save from THE RAID ARENA's rim into the guided mission's raid, follows the compass four steps at a time and runs from every wild fight, and at the first moment a hunter leads after the player prints what the compass points at, how far the thing is and the hunter, and the nearest way out, and takes the picture; `--nearer` waits until that hunter is as near as the thing, and `--lifted` for the one who heard the thing picked up (`docs/screens/every-lift-is-heard/`); `--on` plays the raid to its end and says whether the thing came home. Stepped and dealt by `--seed` from the harbour on, so a build before a change and one after it play the same raid until the change shows (`docs/screens/hunted-mission-compass/`).
 `roomName.mjs <test-mode build url> <dir> [--window=WxH] [--port=N]` walks through each keeper's door and fails if the room does not say its name on FireRed's board on the way in (`docs/screens/room-name/`). It starts from clean storage, so it can share an attached browser.
 `firstHour2Fixes.mjs <url> <dir>` plays the marshal with no balls and Bill a stranger, from the second first-hour hunt - `docs/screens/first-hour-2-fixes/`.
 
@@ -1454,8 +1454,15 @@ the raid's result screen straight from the title on a report it makes (walked ou
 with a haul, lost, and settled in another window), photographs each and prints the
 glance measure: a raid played to its end only to photograph its last screen is minutes
 of a loaded box. A raid that got out opens on its stage, so its full report is opened
-from there with L, as a player opens it. It fails a banked job whose DONE stamp is not
-down and whole in its row, and a list whose first entry - a row or a tile - is under MORE.
+from there with L, as a player opens it. It fails a list whose first entry - a row or a
+tile - is under MORE.
+
+`tippedOut.mjs <test-mode build url> <dir> [after|before] [--at=first,good,big,bare,last]
+[--sizes=1280x720,portrait,small] [--moves]` plays that full report, the bag tipped out on
+the floor of THE RAID ARENA, on reports it makes: everything on the screen and clear of
+everything else, a fingertip big on a phone, what somebody asked for stamped, every thing
+and everybody reached by the arrows and named in the foot, and one press on from anywhere.
+`--moves` photographs the bag landing and the things coming out of it.
 
 `menuShots.mjs <url> <dir> [--window=1920x950] [--raid] [--resize] [--scrollbars]`
 photographs every DOM screen at a real window size and prints, per scrolling
