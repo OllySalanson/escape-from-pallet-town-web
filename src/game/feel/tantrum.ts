@@ -2,17 +2,17 @@ import type { Direction } from '../movement/gridMovement';
 
 /**
  * RUFUS lost the final, ran off with the CHAMPION BELT and swore the referee
- * blinked. Beaten, he handed it over, said it pinched, and then stood there
- * politely for the rest of the raid like anybody else.
+ * blinked. Beaten, he was gone: his last words came out of thin air, and that
+ * was the end of the only person in the vale with a grudge.
  *
- * Now he has a tantrum. He stamps, throws himself flat on his face and drums his
+ * Now he stays, says them to your face, and has a tantrum. He stamps, throws himself flat on his face and drums his
  * fists and his feet, in his good suit, in the dust, with tears flying out of
  * him. Every so often he stops and turns his head to see whether you are still
  * looking, and then he starts again. He is still at it whenever you come by.
  *
  * It holds nobody up: it starts as the belt leaves his hands and goes on behind
  * whatever is being said. With less motion asked for he is simply face down.
- * Pure: `ui/Tantrum.ts` draws it. `TANTRUM` false is a good loser.
+ * Pure: `ui/Tantrum.ts` draws it. `TANTRUM` false is him gone, as he was.
  */
 export const TANTRUM: boolean = true;
 

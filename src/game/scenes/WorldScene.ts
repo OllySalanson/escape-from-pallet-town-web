@@ -783,6 +783,7 @@ import {
   clearLine,
   HunterPack,
   createHunterPack,
+  directionTowards,
   drawnAt,
   inGround,
   isAbroad,
@@ -1504,9 +1505,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private rareLeaking = false;
   /** The small birds about the ground, which go up as somebody runs at them (`feel/flocks.ts`). */
   private flocks: Flocks | null = null;
-  /** Whoever held a thing and has been beaten out of it, on the ground about it (`feel/tantrum.ts`), and whether it was here and now. */
+  /** Whoever held a thing and has been beaten out of it, and what he does about it (`feel/tantrum.ts`). */
   private tantrum: Tantrum | undefined;
-  private justLostIt: boolean | undefined;
   /** The dust a run leaves (`feel/heelPuffs.ts`), how many steps the run is, and how long the player has stood. */
   private heelPuffs: HeelPuffs | null = null;
   private runOfSteps = 0;
@@ -2455,7 +2455,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The small birds and the dust with them.
     this.flocks = null;
     this.tantrum = undefined;
-    this.justLostIt = undefined;
     this.heelPuffs = null;
     this.runOfSteps = 0;
     this.lastStep = null;
@@ -2541,6 +2540,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.noteTheGetaway();
     this.applyPendingHunterBreakaway();
     this.settlePackAfterFight(arrivalSettlesAFight(data));
+    this.keepTheSoreLoser();
     this.dropBeatenTrainersBags();
     this.layLostHaul();
     this.createEntities();
@@ -5502,6 +5502,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.createTrainerGlint(encounter);
       }
     }
+    this.createSoreLoser();
     this.createStandoff();
     this.createPlanetHole();
     this.createPlanetFishing();
@@ -5665,7 +5666,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.collectedLootIds,
     )) {
       // In somebody's hands, not on the ground: he is what is seen (`world/heldThings.ts`).
-      if (this.isStillHeld(loot)) {
+      if (this.isStillHeld(loot) || (loot.heldBy !== undefined && this.soreLoserHere() !== undefined)) {
         continue;
       }
       const x = loot.position.x * TILE_SIZE + TILE_SIZE / 2;
@@ -6466,7 +6467,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (!this.defeatedTrainerIds.has(encounter.trainer.id) || isPlanetStandoff(encounter)) {
         continue;
       }
-      this.dropBag(this.bagOwnerOf(encounter), encounter.mapId, () => this.whereTrainerFell(encounter));
+      this.dropBag(this.bagOwnerOf(encounter), encounter.mapId, () => {
+        const fell = this.whereTrainerFell(encounter);
+        // Beside somebody who is still there, never under them.
+        return fell && this.soreLoserOn(fell) ? this.bagRestingTile(fell) : fell;
+      });
     }
   }
 
@@ -9070,7 +9075,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const nobody =
       this.entitiesHolding(faced).length === 0 &&
-      this.trainerStoodOn(faced) === undefined;
+      this.trainerStoodOn(faced) === undefined &&
+      !this.soreLoserOn(faced);
     const underfoot = this.lootUnderfoot();
     if (underfoot && nobody) {
       return spaceHint(findName(underfoot.itemId, underfoot.quantity));
@@ -10630,6 +10636,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.poisHere().some((poi) => on(poi.position) && !isLandmarkWorked(poi.id, this.completedContracts)) ||
       this.entitiesHolding(tile).length > 0 ||
       this.trainerStoodOn(tile) !== undefined ||
+      this.soreLoserOn(tile) ||
       this.inTheirHole(tile) ||
       switchAt(this.switchesHere(), tile)?.kind === 'lever' ||
       this.atEmptyCounter(tile) ||
@@ -10927,6 +10934,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const trainer = this.trainerStoodOn(targetTile);
     if (this.inTheirHole(targetTile)) {
       this.dialogBox.showMessages([...(this.runSession?.planetSeen ? HOLE_AFTER : HOLE_SAYS)]);
+      return;
+    }
+    if (this.soreLoserOn(targetTile)) {
+      // He has said it. He says it again, into the ground.
+      const holder = this.lostToThePlayer()?.heldBy;
+      if (holder) {
+        this.dialogBox.showMessages([handOverLine(holder)]);
+      }
       return;
     }
     const race = this.raceHere();
@@ -11686,41 +11701,84 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const lines = this.collectLootHere(loot, false, true);
     if (lines !== null) {
-      this.justLostIt = true;
       this.dialogBox.showMessages([handOverLine(loot.heldBy), ...lines]);
     }
   }
 
-  /** A sore loser takes it out on the ground from when the thing leaves his hands, for as long as the raid lasts. */
-  private tendTantrum(deltaMs: number): void {
-    // A scene under test draws nothing.
-    if (!TANTRUM || !this.textures?.createCanvas) {
+  /** What somebody on this map held and has been beaten for, handed over yet or not. */
+  private lostToThePlayer(): WorldLoot | undefined {
+    return this.lootForCurrentMap().find(({ id, heldBy }) => heldBy !== undefined && this.defeatedTrainerIds.has(heldTrainerId(id)));
+  }
+
+  /**
+   * Whoever held a thing does not go off the map beaten, as other trainers do:
+   * his last words came out of nowhere. He stays where the fight left him, and
+   * where that was is written down with the raid, so the world rebuilt after
+   * another fight finds him there still. He is as solid as he ever was, so he
+   * stays only where every tile round him is open ground, as he was seated
+   * (`openAllRound` in `runGeneration.ts`): where he walked up to, or his post.
+   */
+  private keepTheSoreLoser(): void {
+    const lost = TANTRUM && this.runSession && !this.runSession.soreLoserAt ? this.lostToThePlayer() : undefined;
+    const encounter = lost && this.trainerEncounters.find(({ trainer }) => trainer.id === heldTrainerId(lost.id));
+    if (!lost || !encounter || !this.runSession) {
       return;
+    }
+    const around = [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((x) => ({ x, y })));
+    const tile = [this.whereTrainerFell(encounter), encounter.position].find(
+      (each) =>
+        each !== undefined &&
+        !(each.x === this.currentTile.x && each.y === this.currentTile.y) &&
+        !this.poisHere().some(({ position }) => position.x === each.x && position.y === each.y) &&
+        around.every(({ x, y }) => this.collisionData[each.y + y]?.[each.x + x] === false && !this.isBlocked({ x: each.x + x, y: each.y + y })),
+    );
+    if (tile) {
+      this.runSession.soreLoserAt = { mapId: this.currentMap.id, x: tile.x, y: tile.y };
+    }
+  }
+
+  /** Where he is on this map, if he is on it. */
+  private soreLoserHere(): GridPosition | undefined {
+    const at = this.runSession?.soreLoserAt;
+    return TANTRUM && at?.mapId === this.currentMap.id ? at : undefined;
+  }
+
+  private soreLoserOn(tile: GridPosition): boolean {
+    const at = this.soreLoserHere();
+    return at?.x === tile.x && at.y === tile.y;
+  }
+
+  private createSoreLoser(): void {
+    const [at, lost] = [this.soreLoserHere(), this.lostToThePlayer()];
+    const encounter = lost && this.trainerEncounters.find(({ trainer }) => trainer.id === heldTrainerId(lost.id));
+    if (!at || !lost || !encounter) {
+      return;
+    }
+    const { textureKey, sheetColumns } = getWorldCharacterAppearance('trainer', encounter.design);
+    this.tantrum = new Tantrum(
+      this,
+      { texture: textureKey, columns: sheetColumns, depth: atRow(FIGURE_BAND, at.y), tile: at },
+      {
+        begun: this.collectedLootIds.has(lost.id),
+        faces: directionTowards(at, this.currentTile, encounter.facing),
+        still: this.reducedMotion,
+        puff: (side) => this.kickGround(at, { x: at.x - side, y: at.y }),
+      },
+    );
+  }
+
+  /** He takes it out on the ground from when the thing leaves his hands, for as long as the raid lasts. */
+  private tendTantrum(deltaMs: number): void {
+    const lost = this.tantrum && this.lostToThePlayer();
+    if (!this.tantrum || !lost) {
+      return;
+    }
+    // He has his say first: it is still to be held up over the player's head.
+    if (this.collectedLootIds.has(lost.id) && !(this.dialogBox.visible && this.toHoldUp.some(({ itemId }) => itemId === lost.itemId))) {
+      this.tantrum.begin();
     }
     const { x, y } = this.currentTile;
-    const isNear = (tile: GridPosition, within: number): boolean => Math.hypot(tile.x - x, tile.y - y) <= within;
-    if (this.tantrum) {
-      this.tantrum.update(deltaMs, isNear(this.tantrum.tile, TANTRUM_HEARD));
-      return;
-    }
-    const lost = this.lootForCurrentMap().find(
-      ({ id, heldBy }) => heldBy !== undefined && this.collectedLootIds.has(id) && this.defeatedTrainerIds.has(heldTrainerId(id)),
-    );
-    // He has his say first: it is still to be held up over the player's head.
-    if (!lost || (this.dialogBox.visible && this.toHoldUp.some(({ itemId }) => itemId === lost.itemId))) {
-      return;
-    }
-    const id = heldTrainerId(lost.id);
-    const [figure, appearance] = [this.npcSprites.get(id), this.npcAppearances.get(id)];
-    if (!figure || !appearance) {
-      return;
-    }
-    figure.setVisible(false);
-    // Where he is, which is not where he was seated if he walked up to them.
-    const tile = { x: Math.round(figure.x / TILE_SIZE), y: Math.round((figure.y - PLAYER_SPRITE_Y_OFFSET) / TILE_SIZE) };
-    this.tantrum = new Tantrum(this, { texture: appearance.textureKey, columns: appearance.sheetColumns, depth: figure.depth, tile }, !this.justLostIt, this.reducedMotion, (side) =>
-      this.kickGround(tile, { x: tile.x - side, y: tile.y }),
-    );
+    this.tantrum.update(deltaMs, Math.hypot(this.tantrum.tile.x - x, this.tantrum.tile.y - y) <= TANTRUM_HEARD);
   }
 
   /** The player stands within a guard's reach: it comes at them. */
@@ -13804,6 +13862,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.barredExitAt(tile) !== undefined ||
       this.entitiesHolding(tile).length > 0 ||
       this.trainerStoodOn(tile) !== undefined ||
+      this.soreLoserOn(tile) ||
       this.inTheirHole(tile) ||
       (this.isHunterOnCurrentMap() &&
         this.hunterState.position!.x === tile.x &&
@@ -18613,6 +18672,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.entityHeldTiles(entity).forEach(stand);
     }
     this.trainersForCurrentMap().flatMap(trainerStandsOn).forEach(stand);
+    const loser = this.soreLoserHere();
+    if (loser) {
+      stand(loser);
+    }
     this.barredExitsHere()
       .filter((point) => !this.isExtractionOpen(point))
       .forEach((point) => stand(point.position));
@@ -18770,8 +18833,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           standing.add(tile.y * width + tile.x);
         }
       }
-      const hole = this.holeHere();
-      for (const stood of [...this.trainersForCurrentMap().flatMap(trainerStandsOn), ...(hole ? holeTiles(hole.position) : [])]) {
+      const [hole, loser] = [this.holeHere(), this.soreLoserHere()];
+      for (const stood of [...this.trainersForCurrentMap().flatMap(trainerStandsOn), ...(hole ? holeTiles(hole.position) : []), ...(loser ? [loser] : [])]) {
         standing.add(stood.y * width + stood.x);
       }
       for (const point of this.barredExitsHere()) {
@@ -18983,7 +19046,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const at = (held: GridPosition): boolean => held.x === front.x && held.y === front.y;
     return (
       this.currentMap.entities.some((entity) => this.entityHeldTiles(entity).some(at)) ||
-      this.trainerStoodOn(front) !== undefined
+      this.trainerStoodOn(front) !== undefined ||
+      this.soreLoserOn(front)
     );
   }
 
