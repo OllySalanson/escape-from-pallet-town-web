@@ -11,7 +11,7 @@ export default async ({ sceneIs, until, press, wait, deploy, world, battle, hold
   await wait(1200);
   if (HOW !== 'hunter') {
     // As quick as it needs to be, or far too slow.
-    await battle(`(() => { b.wildEscapeAttempts = 0; b.state.enemy.pokemon.stats.speed = ${HOW === 'stays' ? 900 : 1}; return 1; })()`);
+    await battle(`(() => { b.wildEscapeAttempts = 0; const { pokemon } = b.state.enemy; Object.defineProperty(pokemon, 'stats', { configurable: true, value: { ...pokemon.stats, speed: ${HOW === 'stays' ? 900 : 1} } }); return 1; })()`);
     await holdRolls(HOW === 'stays' ? 0.99 : 0.5);
   }
   await battle('(() => { b.selectedCommand = b.mainActions().findIndex((action) => action.type === "choose-run"); b.showCommands(); return 1; })()');
