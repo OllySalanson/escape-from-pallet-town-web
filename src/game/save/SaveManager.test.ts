@@ -247,9 +247,9 @@ describe('SaveManager', () => {
       expect(saves.describe()).not.toHaveProperty('mission');
     });
 
-    it('says how much of the harbour has been seen come back, until it all has', () => {
+    it('says how much of the harbour has been seen come back, until the ending has been seen', () => {
       const saves = new SaveManager(new MemoryStorage());
-      const save = (cloudEarned: number, cloudLifted: number) =>
+      const save = (cloudEarned: number, cloudLifted: number, filmsSeen: readonly string[] = []) =>
         saves.save({
           party: new PokemonParty(),
           mapId: 'pallet-town',
@@ -257,13 +257,18 @@ describe('SaveManager', () => {
           bag: new Bag(),
           stash: createStartingStash(CHARMANDER),
           starterSpeciesId: 'charmander',
-          raidProgress: { ...DEFAULT_RAID_PROGRESS, cloudEarned, cloudLifted },
+          raidProgress: { ...DEFAULT_RAID_PROGRESS, cloudEarned, cloudLifted, filmsSeen },
         });
 
       // Won, and not yet walked home to: it is still on the ship's ring.
       save(3, 2);
       expect(saves.describe()).toMatchObject({ piecesHome: 2 });
+      // The ring is bare, and the ship is still over the town.
       save(CLOUD_BANK_COUNT, CLOUD_BANK_COUNT);
+      expect(saves.describe()).toMatchObject({ piecesHome: CLOUD_BANK_COUNT });
+      expect(saves.describe()).not.toHaveProperty('ended');
+      save(CLOUD_BANK_COUNT, CLOUD_BANK_COUNT, ['ending']);
+      expect(saves.describe()).toMatchObject({ ended: true });
       expect(saves.describe()).not.toHaveProperty('piecesHome');
     });
 

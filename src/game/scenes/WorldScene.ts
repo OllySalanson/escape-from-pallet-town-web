@@ -1533,6 +1533,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     | undefined;
   /** The doors standing open on this map (`feel/doorOpens.ts`), once somebody has been at one. */
   private openingDoors: OpeningDoors | undefined;
+  /** The step up into a doorway, while the screen goes dark (`stepIntoTheDark`). */
+  private doorStep: Phaser.Tweens.Tween | undefined;
   /** When this raid was last written down (`run/raidResume.ts`), by the page's clock. */
   private raidWrittenAt = Number.NEGATIVE_INFINITY;
   /** Whether that write was taken: a driver reads it, as nothing on screen says. */
@@ -2092,6 +2094,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Its graphics went with the scene that started the fight.
     this.battleWipe = undefined;
     this.openingDoors = undefined;
+    this.doorStep = undefined;
     this.tappedWalk = null;
     // Its picture went with the last raid's scene.
     this.walkMarker = null;
@@ -2713,6 +2716,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   public update(_time: number, deltaMs: number): void {
     this.drawBattleWipe(deltaMs);
+    // Come in on CONTINUE through the title's cloud, the fall waits for it to have cleared.
+    if (this.arrival && cloudPassUp()) {
+      return;
+    }
     if (this.arrival) {
       this.advanceArrival(this.arrival.dive ? (this.arrival.dive.frameMs() ?? TOUCH_DOWN_MS + ARRIVAL_MS) : deltaMs);
       return;
@@ -13430,7 +13437,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     this.player.play(this.playerWalkKey(), true);
-    this.tweens.add({ targets: this.player, y: this.player.y - DOOR_STEP_IN_PX, duration: DOOR_FADE_MS });
+    this.doorStep = this.tweens.add({ targets: this.player, y: this.player.y - DOOR_STEP_IN_PX, duration: DOOR_FADE_MS });
   }
 
   /**
@@ -13453,6 +13460,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.stepIntoTheDark(warp);
     this.cameras.main.fadeOut(DOOR_FADE_MS, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      // The screen is dark a frame before the step into it is done, and a step
+      // still going drew the player back out in the street: nobody stood in
+      // the room until they next moved (22 Dec 2026).
+      this.doorStep?.remove();
+      this.doorStep = undefined;
       const left = this.currentArea();
       this.currentTile = { ...warp.destination };
       // A door that lands in tall grass wets the boots, as a step into it does

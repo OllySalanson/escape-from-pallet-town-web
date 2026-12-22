@@ -30,6 +30,8 @@ export interface WantedFace {
   readonly sheet: Picture;
   /** The name they go by, if they have given one. */
   readonly name?: string | null;
+  /** TEAM PLANET are gone, and somebody has finished the sentence for them. */
+  readonly here?: boolean;
 }
 
 /** The big one, as it is held up in the film. */
@@ -174,13 +176,34 @@ export function wantedPoster(face: WantedFace): Picture {
   return poster;
 }
 
+const PEN = ink('#2850b0');
+/** HERE!, as it comes off a pen that is being leant on. */
+const HERE = [
+  '..............................##.',
+  '##...##.######..#####...######.##.',
+  '##...##.######..######..######.##.',
+  '##...##.##......##..##..##.....##.',
+  '##...##.##......##..##..##.....##.',
+  '#######.#####...#####...#####..##.',
+  '#######.#####...####....#####..##.',
+  '##...##.##......##.##...##.....#..',
+  '##...##.##......##..##..##........',
+  '##...##.######..##..##..######.##.',
+  '##...##.######..##...##.######.##.',
+] as const;
+
 /** One of the hundreds: near to, with the word on it to be read. */
-export function posterNear({ sheet }: WantedFace): Picture {
+export function posterNear({ sheet, here = false }: WantedFace): Picture {
   const poster = sheetOfPaper(51, 58, 3, 91);
   middled(poster, WANTED_WORDS.over, 5, 12, PRINT);
   bar(poster, 7, 16, 37, 34, FRAME);
   lay(poster, portrait(sheet, 2, 35, 32), 8, 17);
-  bar(poster, 14, 53, 23, 2, PRINT);
+  if (here) {
+    // In the POLICEMAN's own blue pen, across the foot of it and none too straight.
+    HERE.forEach((row, down) => [...row].forEach((cell, across) => cell === '#' && bar(poster, 9 + across, 43 + down, 1, 1, PEN)));
+  } else {
+    bar(poster, 14, 53, 23, 2, PRINT);
+  }
   return poster;
 }
 
@@ -188,7 +211,7 @@ export function posterNear({ sheet }: WantedFace): Picture {
 export const FAR = { width: 16, height: 21 } as const;
 
 /** The size it is on a wall: a face, and a word there is no reading from here. */
-export function posterFar({ sheet }: WantedFace): Picture {
+export function posterFar({ sheet, here = false }: WantedFace): Picture {
   const poster = blank(FAR.width, FAR.height, PAPER);
   bar(poster, 0, 0, FAR.width, 1, PAPER_EDGE);
   bar(poster, 0, FAR.height - 1, FAR.width, 1, PAPER_EDGE);
@@ -198,7 +221,12 @@ export function posterFar({ sheet }: WantedFace): Picture {
     bar(poster, x, 2, width, 2, PRINT);
   }
   lay(poster, portrait(sheet, 1, 14, 13), 1, 5);
-  bar(poster, 4, 19, 8, 1, PRINT);
+  if (here) {
+    [2, 4, 5, 7, 9, 10, 12].forEach((x, index) => bar(poster, x, 17 + (index % 2), 1, 3 - (index % 2), PEN));
+    bar(poster, 3, 18, 10, 1, PEN);
+  } else {
+    bar(poster, 4, 19, 8, 1, PRINT);
+  }
   return poster;
 }
 

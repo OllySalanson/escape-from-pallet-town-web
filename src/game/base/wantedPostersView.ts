@@ -16,14 +16,17 @@ const EDGE = 8;
 export class WantedPostersView {
   private readonly scene: Phaser.Scene;
   private readonly player: string;
+  /** The town has had them over: they say WANTED HERE. */
+  private readonly ours: boolean;
   private readonly up: { readonly poster: WantedPoster; readonly image: Phaser.GameObjects.Image; landed: boolean }[];
   private ms: number;
   private reading: Phaser.GameObjects.Image | null = null;
 
-  /** `player` is the texture they are drawn from now, and `arriving` whether the posters go up now, in front of them. */
-  public constructor(scene: Phaser.Scene, player: string, arriving: boolean) {
+  /** `player` is the texture they are drawn from now, `arriving` whether the posters go up now, in front of them, and `ours` whether TEAM PLANET are gone and the town has kept them. */
+  public constructor(scene: Phaser.Scene, player: string, { arriving, ours }: { readonly arriving: boolean; readonly ours: boolean }) {
     this.scene = scene;
     this.player = player;
+    this.ours = ours;
     this.ms = arriving ? 0 : Number.POSITIVE_INFINITY;
     // The nearest first, so that whoever is stood by one sees it land.
     const { centerX, centerY } = scene.cameras.main.worldView;
@@ -84,10 +87,10 @@ export class WantedPostersView {
   /** One of the player in what they have on, made the first time it is wanted. */
   private texture(size: 'near' | 'far', { moustache = false }: WantedPoster): string {
     const { textures } = this.scene;
-    const key = `wanted:${size}:${this.player}${moustache ? ':moustache' : ''}`;
+    const key = `wanted:${size}:${this.player}${moustache ? ':moustache' : ''}${this.ours ? ':here' : ''}`;
     if (!textures.exists(key)) {
       const sheet = filmSheets(textures)({ kind: 'player', textureKey: this.player });
-      pictureTexture(textures, key, (size === 'near' ? posterNear : posterFar)({ sheet: moustache ? moustached(sheet) : sheet }));
+      pictureTexture(textures, key, (size === 'near' ? posterNear : posterFar)({ sheet: moustache ? moustached(sheet) : sheet, here: this.ours }));
     }
     return key;
   }

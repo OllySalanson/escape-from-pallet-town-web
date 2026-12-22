@@ -336,6 +336,9 @@ const OVER_THE_HAIR = CHARACTER_FEET_PIXEL_Y - CHARACTER_HEAD_PIXEL_Y - ARENA_TI
 /** How near the gate's arrow the player's own head mark gives way to it: nearer than this, the two would touch. */
 const HEAD_MARK_GIVES_WAY = 28;
 
+/** The middle of the runner, in the hall's pixels. */
+const RUNNER_X = ARENA_MAT.x * ARENA_TILE + ARENA_TILE / 2;
+
 /**
  * The arrows on the hall's runner: one on every other tile from the rail down
  * to the tile ahead of the player, rows of the hall in pixels, painted on the
@@ -480,18 +483,22 @@ export class RunnerWayMarks {
     ensureArt(scene, FLOOR_UNLIT_TEXTURE, FLOOR_ARROW, FLOOR_UNLIT_INKS);
   }
 
-  public frame(elapsedMs: number, playerY: number, hidden: boolean): void {
-    const ahead = hidden ? [] : runnerArrows(elapsedMs, playerY, this.railY, this.still);
-    const arrows = ahead.length === 1 ? [gateArrow(elapsedMs, playerY, this.railY, this.still)] : ahead;
-    this.overThePlayer = arrows.length === 1 && playerY - this.railY < HEAD_MARK_GIVES_WAY;
+  /** `player` is the middle of the tile they stand on, or are crossing, in the hall's pixels. */
+  public frame(elapsedMs: number, player: { readonly x: number; readonly y: number }, hidden: boolean): void {
+    const ahead = hidden ? [] : runnerArrows(elapsedMs, player.y, this.railY, this.still);
+    const inTheGate = ahead.length === 1;
+    const arrows = inTheGate ? [gateArrow(elapsedMs, player.y, this.railY, this.still)] : ahead;
+    this.overThePlayer = inTheGate && player.y - this.railY < HEAD_MARK_GIVES_WAY;
+    // The gate is three tiles wide, and the arrow in it is over the head of whoever is about to walk through.
+    const x = this.overThePlayer ? Math.round(player.x) : RUNNER_X;
     while (this.images.length < arrows.length) {
-      this.images.push(this.scene.add.image(ARENA_MAT.x * ARENA_TILE + ARENA_TILE / 2, 0, FLOOR_TEXTURE).setDepth(WAY_MARK_FLOOR_DEPTH));
+      this.images.push(this.scene.add.image(RUNNER_X, 0, FLOOR_TEXTURE).setDepth(WAY_MARK_FLOOR_DEPTH));
     }
     this.images.forEach((image, index) => {
       const arrow = arrows[index];
       image.setVisible(arrow !== undefined);
       if (arrow !== undefined) {
-        image.setY(arrow.y).setTexture(arrow.lit ? FLOOR_TEXTURE : FLOOR_UNLIT_TEXTURE);
+        image.setPosition(x, arrow.y).setTexture(arrow.lit ? FLOOR_TEXTURE : FLOOR_UNLIT_TEXTURE);
       }
     });
   }
