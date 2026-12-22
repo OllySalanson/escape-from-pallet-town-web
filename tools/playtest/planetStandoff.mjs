@@ -4,7 +4,7 @@
 //
 //   TZ=Asia/Tokyo node tools/playtest/planetStandoff.mjs <pixels build url> <out dir>
 //        [--mission=4] [--way=fight|lose|round|speak|reload|late] [--seed=7] [--level=5]
-//        [--window=1280x720 | --phone=portrait|small] [--at=0,200,...] [--before] [--logic]
+//        [--window=1280x720 | --phone=portrait|small] [--at=0,200,...] [--before] [--logic] [--live]
 //
 // The raid is walked round whatever stands in the way, on paused and stepped
 // frames, with real keys. `fight` walks into their look, beats them with the first move each
@@ -18,7 +18,8 @@
 // be had. `--before`
 // is for a build without them: the same walk, a picture six tiles off. `--seed`
 // lays the same raid every time. `--logic` takes no pictures and draws nothing in
-// colour, for asking only whether it works, on any test-mode build.
+// colour, for asking only whether it works, on any test-mode build. `--live` lets
+// the pair go up at real speed, and says what each frame of it costs to draw.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
@@ -37,6 +38,7 @@ const way = option('way') ?? 'fight';
 const level = Number(option('level') ?? '5');
 const before = args.includes('--before');
 const logic = args.includes('--logic');
+const live = args.includes('--live');
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? '1280x720').split('x').map(Number);
 const marks = (option('at') ?? '0,300,700,1100,1400,1600,1750,2000,2300,2500,3000,3700,4400').split(',').map(Number);
@@ -300,6 +302,25 @@ try {
       console.log(`beaten by them, and on: ${await page.evaluate(`${GAME}.scene.getScenes(true).map((scene) => scene.sys.settings.key).join(', ')`)}`);
     } else {
       await until(`${sceneIs('world')} && Boolean(${GAME}.scene.getScene('world').planetLaunch)`, 'the pair going up');
+      if (live) {
+        // As a player's own machine plays it, nothing stepped: how long it takes, and what drawing it costs.
+        const run = await page.evaluate(`new Promise((done) => {
+          const b = ${GAME}.scene.getScene('world'), show = b.planetLaunch, real = show.update.bind(show), costs = [], gaps = [];
+          show.update = (...all) => { const from = performance.now(); real(...all); costs.push(performance.now() - from); };
+          const began = performance.now();
+          let last = began;
+          const each = (now) => {
+            gaps.push(now - last);
+            last = now;
+            if (show.playing && now - began < 20000) requestAnimationFrame(each);
+            else { ${GAME}.pauseLoop(); costs.sort((a, c) => a - c); gaps.sort((a, c) => a - c); done({ tookMs: Math.round(now - began), over: !show.playing, frames: gaps.length, usualGapMs: +gaps[gaps.length >> 1].toFixed(1), usualCostMs: +costs[costs.length >> 1].toFixed(2), dearestCostMs: +costs.at(-1).toFixed(2) }); }
+          };
+          ${GAME}.resumeLoop();
+          requestAnimationFrame(each);
+        })`);
+        console.log(`at real speed: ${JSON.stringify(run)}`);
+        if (!run.over) failures.push('they never finished going at real speed');
+      }
       let ms = 0;
       const from = (await look(goal)).clock;
       for (const mark of marks) {
