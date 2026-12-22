@@ -411,18 +411,18 @@ describe("THE POINT's coin telescope: TEAM PLANET, who cannot leave orbit", () =
     expect(looks.some((ms) => shipAt(ms) === null)).toBe(true);
   });
 
-  it('is quicker than anything that flies, and slower than the glass can be turned at its closest', () => {
-    const speed = (shipAt(2000)!.x - shipAt(1000)!.x);
-    expect(speed).toBeGreaterThan(Math.max(...Object.values(FLY_SPEED)));
+  it('goes over at about the pace of a bird, and slower than the glass can be turned at its closest', () => {
+    const speed = shipAt(2000)!.x - shipAt(1000)!.x;
+    expect(speed).toBeGreaterThan(Math.min(...Object.values(FLY_SPEED)));
     // 330 screen pixels a second held (`seaTelescopeView.ts`), at four screen pixels to one of the panorama.
     expect(speed).toBeLessThan(330 / 4 / 2);
   });
 
-  it('is nearly held by a glass pointed ahead of it that never moves, and so by one that moves a little', () => {
+  it('is caught by a glass pointed ahead of it and left alone, with little to spare', () => {
     const reach = orbiterReach(2);
     const across = (reach.right - reach.left) / 4 + (SIGHTS_SLACK * 2) / 4;
     const passesIn = (across / (shipAt(2000)!.x - shipAt(1000)!.x)) * 1000;
-    expect(passesIn).toBeGreaterThan(HOLD_TO_SEE_MS * 0.8);
-    expect(passesIn).toBeLessThan(HOLD_TO_SEE_MS);
+    expect(passesIn).toBeGreaterThan(HOLD_TO_SEE_MS * 1.1);
+    expect(passesIn).toBeLessThan(HOLD_TO_SEE_MS * 1.5);
   });
 });

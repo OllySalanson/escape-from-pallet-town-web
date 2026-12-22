@@ -276,11 +276,12 @@ export const FLY_OFF = 16;
  * they cannot leave orbit, so their ship goes over the sea too, high above the
  * hills, and round it goes again. It is already on its way as the glass opens,
  * and over the middle of the first look a few seconds in, so nobody has to know
- * to look for it. It is quicker than any flyer.
+ * to look for it. It goes over at about a bird's pace, slow enough that a glass
+ * pointed ahead of it and left alone has it in the sights for long enough.
  */
-export const SHIP_CROSSES_MS = 36_000;
+export const SHIP_CROSSES_MS = 46_000;
 export const SHIP_EVERY_MS = 60_000;
-const SHIP_HEAD_START_MS = 11_000;
+const SHIP_HEAD_START_MS = 16_000;
 /** How far past either end of the sea it comes in from: its own length, and the letter behind it. */
 const SHIP_OFF = 24;
 
