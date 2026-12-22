@@ -225,7 +225,7 @@ import { HARBOUR_PLACES, harbourPlaceAt } from '../base/harbourPlaces';
 import { PlaceNameSign } from '../base/placeNameSign';
 import { FloatingBoats } from '../base/floatingBoats';
 import { anglerLines, harbourBite, openWater, reeledInLines } from '../base/harbourFishing';
-import { spyglassLines } from '../base/spyglass';
+import { sawThemGoOver, spyglassLines } from '../base/spyglass';
 import { seagallopLines } from '../base/seagallopLog';
 import { paintFloat } from '../world/fishingFloat';
 import { ALL_SPECIES, getSpeciesById } from '../pokemon/species';
@@ -559,6 +559,7 @@ import { playtestHour, setPlaytestHour } from '../dev/playtestClock';
 import { PLAYTEST_GAMES, practiceToLoseBench, withNewDay } from '../dev/playtestKit';
 import type { ThingsSceneData } from './ThingsScene';
 import type { RescueSceneData } from './RescueScene';
+import type { WorkshopSceneData } from './WorkshopScene';
 import type { TeamSceneData } from './TeamScene';
 import type { PokedexSceneData } from './PokedexScene';
 import { PanelLean } from '../ui/sidePanel';
@@ -861,9 +862,11 @@ export interface HouseVisit {
 export interface BaseSceneData {
   /**
    * Out in the yard to choose where one of Brock's builds stands, sent by
-   * BROCK'S WORKSHOP's BUILD IT or MOVE IT (`base/fixturePlacing.ts`).
+   * BROCK'S WORKSHOP's BUILD or MOVE (`base/fixturePlacing.ts`).
    */
   readonly placing?: PlacingAsk;
+  /** Back in from the yard without putting it down: BROCK'S WORKSHOP opens again on this one. */
+  readonly build?: string;
   /** In somebody else's house, as a visitor who was let in. */
   readonly visit?: HouseVisit;
   readonly savedGame?: RestoredGame;
@@ -2619,6 +2622,10 @@ export class BaseScene extends Phaser.Scene {
     }
     if (data.placing && !room && !this.visit) {
       this.beginPlacing(data.placing);
+    }
+    if (data.build !== undefined && room?.screen === 'workshop') {
+      const { build } = data;
+      this.time.delayedCall(0, () => this.openWorkshop(build));
     }
     // Back in Brock's workshop from his screen, or healed in Joy's, with Oak waiting outside: the way out to him is shown.
     const doneHere = room?.id === BROCK_HOME ? !data.brocksShow : room?.id === JOY_HOME && data.said !== undefined;
@@ -9307,7 +9314,7 @@ export class BaseScene extends Phaser.Scene {
   /** Back into BROCK'S WORKSHOP, on the build that was being placed. */
   private leavePlacing(upgradeId = this.placing?.upgradeId): void {
     this.placing = null;
-    this.openHub({ savedGame: this.saveManager.load() ?? this.savedGame, view: 'workshop', from: 'brocks-workshop', ...(upgradeId ? { build: upgradeId } : {}) });
+    this.goTo({ savedGame: this.freshGame(), room: BROCK_HOME, ...(upgradeId ? { build: upgradeId } : {}) }, 'interiorEnter');
   }
 
   /**
@@ -11802,20 +11809,17 @@ export class BaseScene extends Phaser.Scene {
         this.readTheBoard([target]);
         return;
       }
-      if (thing?.opens === 'ladder' || thing?.opens === 'list') {
-        audioManager.play('select');
-        this.openHub({
-          savedGame: this.savedGame,
-          view: thing.opens === 'ladder' ? 'workshop' : 'trader',
-          from: room.id,
-          at: { ...this.currentTile },
-        });
+      if (thing?.opens === 'ladder') {
+        this.openWorkshop();
         return;
       }
-      // A chalked bay is the workshop screen with its build chosen: the card on
-      // the right says what it does and takes, and BUILD IT is there.
-      if (thing?.chalked) {
+      if (thing?.opens === 'list') {
         audioManager.play('select');
+        this.openHub({ savedGame: this.savedGame, view: 'trader', from: room.id, at: { ...this.currentTile } });
+        return;
+      }
+      // A chalked bay is the workshop with its machine between the two of them.
+      if (thing?.chalked) {
         this.openWorkshop(thing.chalked);
         return;
       }
@@ -11926,7 +11930,7 @@ export class BaseScene extends Phaser.Scene {
       // After dark the glass also catches something nobody can explain (`world/rumours.ts`).
       const light = windowLight(new Date());
       const sighting = light === 'night' ? this.hearRumour('spyglass') : undefined;
-      const sights = spyglassLines(light, spyglassLooks, isDawn(new Date()));
+      const sights = spyglassLines(light, spyglassLooks, isDawn(new Date()), sawThemGoOver(missionsDone(this.savedGame.raidProgress), this.savedGame.raidProgress.trainersPaid));
       this.say(sighting ? [...sights, sighting] : sights, [target]);
       spyglassLooks += 1;
       return;
@@ -14225,18 +14229,51 @@ export class BaseScene extends Phaser.Scene {
     return this.savedGame;
   }
 
-  /** BROCK'S WORKSHOP, with the cursor on one build, from where the player stands in his room. */
+  /**
+   * BROCK'S WORKSHOP (`scenes/WorkshopScene.ts`), over his room where the
+   * player stands in it, on one machine or on the next he would build. BUILD
+   * and MOVE go out into the yard, where it is put down and paid for
+   * (`base/fixturePlacing.ts`). Put away, the room carries on: what he has to
+   * say, and Oak waiting outside.
+   */
   private openWorkshop(upgradeId?: string): void {
-    if (this.saveManager.workshopHasBeenShown()) {
-      this.savedGame = this.saveManager.load() ?? this.savedGame;
+    if (this.leaving) {
+      return;
     }
-    this.openHub({
-      savedGame: this.savedGame,
-      view: 'workshop',
-      from: this.place.room?.room.id,
-      at: { ...this.currentTile },
-      ...(upgradeId === undefined ? {} : { build: upgradeId }),
+    if (this.saveManager.workshopHasBeenShown()) {
+      this.freshGame();
+    }
+    this.player.stop();
+    this.showHint('');
+    audioManager.play('menuOpen');
+    const room = this.place.room?.room;
+    let placing: PlacingAsk | undefined;
+    this.events.once(Phaser.Scenes.Events.RESUME, () => {
+      this.input.keyboard?.resetKeys();
+      this.spentPresses.spendHeld(this.directionKeys());
+      if (placing) {
+        this.goTo({ savedGame: this.freshGame(), placing }, 'interiorLeave');
+        return;
+      }
+      if (oakWaitsOutside?.door === room?.id) {
+        this.showTheWayOutToOak();
+      }
+      this.favourOwedIn(room)?.();
     });
+    this.scene.pause();
+    this.scene.launch('workshop', {
+      pausedBase: true,
+      game: () => {
+        const { stash, raidProgress } = this.freshGame();
+        return { stash, built: raidProgress.workshopUpgrades };
+      },
+      // The pack is off their back while they are in with him.
+      you: lookTexture(this, readLook(this.savedGame.raidProgress.look), null, this.wornHonours()),
+      ...(upgradeId === undefined ? {} : { build: upgradeId }),
+      places: (ask) => {
+        placing = ask;
+      },
+    } satisfies WorkshopSceneData);
   }
 
   /**

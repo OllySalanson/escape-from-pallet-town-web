@@ -35,7 +35,7 @@ mkdirSync(out, { recursive: true });
 
 const state = () =>
   `(() => { const b = ${GAME}.scene.getScene('base'); const live = b && b.sys.isActive();
-    return { base: !!live, hub: ${sceneIs('hub')}, room: live && b.room ? b.room.id : null,
+    return { base: !!live, hub: ${sceneIs('hub')} || ${sceneIs('workshop')}, room: live && b.room ? b.room.id : null,
       tile: live ? b.currentTile : null, mat: live && b.room ? b.room.mat : null, hint: live ? b.momentLine : null,
       box: live && b.dialogBox.visible ? { text: b.dialogBox.shownText.replace(/\\s+/g, ' ').trim(), whole: b.dialogBox.isCurrentMessageComplete } : null,
       question: live && b.boxQuestion ? b.boxQuestion.prompt.question.join(' ') : null }; })()`;
@@ -103,6 +103,7 @@ try {
       const now = await page.evaluate(state());
       if (now.room === id) break;
       const key = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); if (!b.sys.isActive() || b.leaving || b.room) return null;
+        if (b.dialogBox?.visible) return 'Space';
         const goals = ${JSON.stringify(door)}; const c = b.collision, H = c.length, W = c[0].length, s = b.currentTile, idx = (x, y) => y * W + x;
         const at = (x, y) => goals.some((g) => g.x === x && g.y === y);
         const prev = new Map([[idx(s.x, s.y), null]]); const q = [[s.x, s.y]]; let found = null;

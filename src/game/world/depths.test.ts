@@ -18,10 +18,13 @@ import {
   RAID_NIGHT_LIGHTS_DEPTH,
   RAIN_DEPTH,
   ROOF_BAND,
+  SPEECH_DEPTH,
   TERRAIN_DEPTH,
   WATCH_SHADING_DEPTH,
   atRow,
+  overTheTrees,
 } from './depths';
+import { getWorldMap, worldMapIds } from '../worldMap';
 import { PLAYER_MARKER_DEPTH } from './characterPresentation';
 import { WASH_DEPTH } from '../base/harbourNight';
 
@@ -98,7 +101,21 @@ describe('what is drawn over what on the overworld', () => {
     expect(ON_AIR_BEAM_DEPTH).toBeLessThan(RAIN_DEPTH);
     expect(ON_AIR_BEAM_DEPTH).toBeLessThan(PLAYER_MARKER_DEPTH);
     // Under a speech bubble and a "!" over a head (`base/speechBubble.ts`, `drawEmoteBubble`), so neither is dotted by it.
-    expect(ON_AIR_BEAM_DEPTH).toBeLessThan(CANOPY_BAND + 0.15);
+    expect(ON_AIR_BEAM_DEPTH).toBeLessThan(SPEECH_DEPTH);
+  });
+
+  it('says every word over every light and mark, on the last row of the tallest map', async () => {
+    const tallest = Math.max(...worldMapIds().map((id) => getWorldMap(id).height));
+    // Which is what an offset for its row and nothing else does not do.
+    expect(atRow(CANOPY_BAND, tallest)).toBeGreaterThan(SPEECH_DEPTH);
+    for (const row of [0, TALLEST_MAP_ROWS, tallest]) {
+      expect(overTheTrees(row)).toBeGreaterThanOrEqual(CANOPY_BAND);
+      // A mark over a head is over a light on the ground, and what is pictured on its card is over the card.
+      expect(overTheTrees(row)).toBeLessThan(overTheTrees(row, 0.1));
+      expect(overTheTrees(row, 0.1) + 0.0001).toBeLessThan(SPEECH_DEPTH);
+    }
+    const scene = await readFile(new URL('../scenes/WorldScene.ts', import.meta.url), 'utf8');
+    expect(scene).not.toMatch(/atRow\(CANOPY_BAND/);
   });
 
   it('is the only place the overworld names a depth', async () => {

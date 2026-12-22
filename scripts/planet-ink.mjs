@@ -80,6 +80,24 @@ export function hat(into, cx, cy, size, deep = 0.44) {
   part(into, (x, y) => oval(cx, cy, size, size * 0.96)(x, y) && y < cy + size * 0.62, 'cloth', { lit: 3, shade: 3 });
   brim(into, cx, cy + size * 0.34, size, true, deep);
 }
+/** Their net, in a fisherman's green, which is seen on sand, on grass and on somebody in black. */
+export const ROPE = { k: '#143c30', a: '#1c5c44', b: '#38a070', c: '#a8f0c0' };
+/** Knotted rope in a shape, `gap` pixels from knot to knot, with a rope round the edge of it. */
+export function mesh(into, { left, top, width, height }, on, { across = 0, gap = 6, dense = false } = {}) {
+  const at = (x, y) => on(x + 0.5, y + 0.5);
+  const every = (value) => ((value % gap) + gap) % gap === 0;
+  const put = (x, y, ink) => dots(into, left + x, top + y, [ink], ROPE);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (!at(x, y)) continue;
+      const [one, two] = [every(x + y + across), every(x - y - across)];
+      if (!at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1)) put(x, y, 'k');
+      else if (!at(x - 2, y) || !at(x + 2, y) || !at(x, y - 2) || !at(x, y + 2)) put(x, y, 'b');
+      else if (one || two) put(x, y, one && two ? 'c' : 'b');
+      else if (dense && (every(x + y - 1 + across) || every(x - y + 1 - across))) put(x, y, 'a');
+    }
+  }
+}
 /** The P on their fronts. */
 export const LETTER = ['yyyyy.', 'yy.yyY', 'yy.yyY', 'yyyyY.', 'yyY...', 'yyY...'];
 

@@ -7,14 +7,15 @@
 // Writes `public/assets/trainers/planet-pair.png`, the picture stood on the
 // foe's side of the field as they challenge (`trainerFrontPics.ts`: 64x64, the
 // size and manner of FireRed's own), `planet-pair-beaten.png`, the same two
-// after it, and `public/assets/planet-launch.png`, the two of them flung through
+// after it, `planet-pair-net.png`, the two of them in their own net, and
+// `public/assets/planet-launch.png`, the two of them flung through
 // the air: nearly in your face, close, near, further and far
 // (`src/game/world/planetLaunch.ts`).
 //
 // She is all elbows and he is all apology: one arm out at whoever is in front
 // of her, and he behind with his hands together. Black and gold, never red
 // (`scripts/draw-team-planet.mjs`, which draws them as they walk).
-import { INK, LETTER, asset, dots, hat, oval, part, picture, write } from './planet-ink.mjs';
+import { INK, LETTER, asset, dots, hat, mesh, oval, part, picture, write } from './planet-ink.mjs';
 
 
 /** Him, behind: tall, thin and sorry about all this. */
@@ -192,6 +193,10 @@ function airborne(into, who, cx, cy, size) {
 
 write(asset('trainers/planet-pair.png'), pair(false));
 write(asset('trainers/planet-pair-beaten.png'), pair(true));
+// And in their own net (`src/game/world/planetNet.ts`): hers to throw, and his to hold the other end of.
+const netted = pair(false);
+mesh(netted, { left: 0, top: 0, width: 64, height: 64 }, (x, y) => y > 1 && y < 63 && Math.abs(x - 32) < 14 + 17 * Math.sqrt(Math.min(1, (y - 1) / 34)), { gap: 11, across: 3 });
+write(asset('trainers/planet-pair-net.png'), netted);
 
 // A row each, her then him; a cell each for closest, close, near, further and far.
 const CELL = 48;

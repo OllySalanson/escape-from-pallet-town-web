@@ -3,6 +3,13 @@ import { touchPlay } from '../input/touchPlay';
 import { screensMove } from './menuMotion';
 import { prefersReducedMotion } from './reducedMotion';
 
+/**
+ * How long a mouse stays on a thing in one of these rooms before it is the one
+ * looked at, in milliseconds: the big button acts on whoever that is, and one
+ * only crossed on the way to it is not meant (`MenuOverlay.pointerRests`).
+ */
+export const LOOK_MS = 110;
+
 /** What is painted: how big, at how many CSS pixels to a game pixel. */
 export interface PaintedRoom {
   readonly unit: number;
@@ -11,7 +18,7 @@ export interface PaintedRoom {
 }
 
 /**
- * The painted room BAG, TEAM and RESCUE each stand in (`ui/kitRoomView.ts`), on the
+ * The painted room BAG, TEAM, RESCUE and BROCK'S WORKSHOP each stand in (`ui/kitRoomView.ts`), on the
  * page: the picture on a canvas of its own behind what is laid over it, the air
  * things cross in front of it, and on a phone the whole of the glass for as
  * long as it is up. Both are kept from one drawing of the screen to the next.

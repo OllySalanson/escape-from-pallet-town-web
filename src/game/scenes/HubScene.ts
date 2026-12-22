@@ -10,12 +10,7 @@ import type { DeploymentFlow } from '../hub';
 import {
   beaconUnlockAtMs,
   checkBerth,
-  getWorkshopUpgrade,
   hasBeacon,
-  WORKSHOP_UPGRADES,
-  nearestBuild,
-  workshopOffers,
-  spendableSupply,
   buildDropInBriefing,
   doorHolder,
   largestMapSize,
@@ -36,9 +31,6 @@ import {
   type TraderBarterOffer,
   type TraderCounter,
   type TraderStockOffer,
-  type WorkshopOffer,
-  type WorkshopUpgrade,
-  type WorkshopVault,
 } from '../hub';
 import {
   Bag,
@@ -49,7 +41,6 @@ import {
   itemAmountFor,
   itemAmountsFor,
   type ItemDefinition,
-  MATERIAL_IDS,
 } from '../items';
 import { fromMouse } from '../ui/gridArranging';
 import { MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
@@ -73,7 +64,7 @@ import {
   type RunInsertionId,
   requireInsertion,
 } from '../run/runGeneration';
-import { formatStacks, objectivesForContract, type RaidContract } from '../objectives';
+import { objectivesForContract, type RaidContract } from '../objectives';
 import { deferPendingMoves, nextPendingMoveOffer } from '../hub/pendingMoves';
 import { raidsDeployed, SaveManager, spareAtBase, traderProgressOf, type RestoredGame } from '../save/SaveManager';
 import {
@@ -106,11 +97,8 @@ import { moveChoiceMessage } from '../ui/moveChooser';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { conditionLine } from '../ui/condition';
 import { levelText } from '../pokemon/levelText';
-import { drawFixtureScaled, fixtureArt, fixtureDivisor } from '../ui/fixturePicture';
-import { canBeMoved } from '../base/fixtures';
-import { drawRoomPicture, fitRoomPictures, roomPictureMark, roomPictureMarkup, watchRoomPictures } from '../ui/roomPicture';
-import { workshopEffectPicture } from '../ui/workshopEffect';
-import { partFill, partTag, partTags, shopCardPane } from '../ui/shopCard';
+import { drawRoomPicture, fitRoomPictures, roomPictureMarkup, watchRoomPictures } from '../ui/roomPicture';
+import { partTag, partTags, shopCardPane } from '../ui/shopCard';
 import { buildRoom, roomNamed, type BuiltRoom } from '../base/rooms';
 import { roomPosterPicture } from '../base/roomPosters';
 import { goodsOnShow } from '../base/billGoods';
@@ -119,7 +107,6 @@ import {
   escapeAttribute,
   pixelColumns,
   pixelCommitBar,
-  pixelFigure,
   pixelFootprint,
   pixelPin,
   pixelScreen,
@@ -128,10 +115,6 @@ import {
   rollMoneyBox,
   takeDownPixelStatus,
 } from '../ui/pixelUi';
-import {
-  pricePart,
-  type ShopPricePart,
-} from '../ui/shopDetail';
 import { starterCards } from '../ui/starterPicker';
 import { askedDealIndex, focusDirectionForKey, RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { clampCount, countKeyTarget, countSelector, COUNT_BIG_STEP, neighbourCountIndex } from '../ui/countSelector';
@@ -184,11 +167,6 @@ export interface HubSceneData {
   readonly straightOver?: boolean;
   /** Only the moves somebody at base could learn are asked, and the hall is told when they have been. */
   readonly movesOnly?: boolean;
-  /**
-   * BROCK'S WORKSHOP's card the cursor starts on: the build Brock has just
-   * talked about, or the chalked bay the player walked up to.
-   */
-  readonly build?: string;
 }
 
 /**
@@ -205,40 +183,19 @@ export interface HubSceneData {
 export type ArenaPanel = 'bench' | 'rack' | 'locker' | 'rim';
 
 /** Every base screen, and the hall's rim. */
-type HubView = Extract<ArenaPanel, 'rim'> | 'reselect' | 'workshop' | 'trader' | 'wallmap' | 'daycare' | 'trades' | 'friend';
+type HubView = Extract<ArenaPanel, 'rim'> | 'reselect' | 'trader' | 'wallmap' | 'daycare' | 'trades' | 'friend';
 
 /**
  * The keepers' screens that stand on the wood floor (`wood-floor` in
- * `style.css`, `docs/screens/wood-floor/`): a shop of shelves and a workshop
- * of benches, which were sheets of white paper, and the Day-Care's and the
+ * `style.css`, `docs/screens/wood-floor/`): a shop of shelves, which was
+ * sheets of white paper, and the Day-Care's and the
  * Trader's, whose field is a place already and whose list under it was the
  * sheet, the swap of a last Pokémon, three white cards on black, and RAID
  * WITH A FRIEND, a white sheet of maps - or of one line asking for a name - on black. Oak's screens
  * and his map are not: they are drawn as his own.
  */
-const WOOD_FLOOR_VIEWS: readonly HubView[] = ['workshop', 'trader', 'daycare', 'trades', 'reselect', 'friend'];
+const WOOD_FLOOR_VIEWS: readonly HubView[] = ['trader', 'daycare', 'trades', 'reselect', 'friend'];
 
-/** A build lands with two knocks this far apart, and its card's gold stars last this long. */
-const BUILD_KNOCK_GAP_MS = 160;
-const BUILD_STARS_MS = 900;
-
-/**
- * A build's name as its card along the bottom of Brock's Workshop says it, in
- * one line - LOCKER I, HEALING II, WARD, as the mock-up has them. The card on
- * the right and the help bar say it in full.
- */
-export function cardName(name: string): string {
-  return name.replace(/^Healing Machine/, 'Healing').replace(/^The Ward$/, 'Ward');
-}
-/**
- * A build's name with its numeral held to the word before it, so a card too
- * narrow for the whole name breaks before LOCKER rather than leaving its I on
- * a line alone: NEEDS LOCKER over a lone I on a 360x740 phone (the phone
- * hunt, 6 Dec 2026).
- */
-export function cardNameKept(name: string): string {
-  return cardName(name).replace(/ ([IVX]+)$/, '\u00a0$1');
-}
 export { RIM_REFUSED_TITLE };
 
 /**
@@ -302,7 +259,7 @@ export class HubScene extends Phaser.Scene {
   /** What the hall handed over, when this is one of its panels. */
   private kit: ArenaKit | undefined;
   private overlay!: MenuOverlay;
-  private view: HubView = 'workshop';
+  private view: HubView = 'trader';
   /** Which screen `render` last drew, so a redraw of it keeps its scroll. */
   private drawnScreen: string | undefined;
   /** The base door this screen was walked in through, if any - see `leaveToBase`. */
@@ -318,14 +275,6 @@ export class HubScene extends Phaser.Scene {
   private reselectStarterId: StarterSpeciesId = 'bulbasaur';
   /** A swap only runs from an explicit second click, so a misclick cannot delete a survivor. */
   private swapArmed = false;
-  /**
-   * The rung on Brock's ladder asked but not yet built. Materials are spent for
-   * good, so a rung is struck from an explicit second press, as Bill's deals
-   * are (`armedDeal`).
-   */
-  private workshopArmed: string | undefined;
-  /** The build BROCK'S WORKSHOP opened on (`HubSceneData.build`). */
-  private workshopStartsOn: string | undefined;
   /**
    * The deal on the boat asked but not yet struck: a barter id, `BERTH_DEAL`,
    * or a shelf row's `stockDeal`.
@@ -407,12 +356,11 @@ export class HubScene extends Phaser.Scene {
     // The save wins over the payload for the *game*; the payload wins for which
     // room this is, because that is the door the player just walked through and
     // storage knows nothing about it.
-    this.view = data.view ?? 'workshop';
+    this.view = data.view ?? 'trader';
     this.enteredFrom = data.from;
     this.enteredAt = data.at;
     this.straightOver = data.straightOver === true;
     this.movesOnly = data.movesOnly === true;
-    this.workshopStartsOn = data.build;
     this.ownPicks = {};
     // Whoever is over the hall has looked the plan over already, at the pit's edge.
     if (this.view === 'rim') {
@@ -446,7 +394,6 @@ export class HubScene extends Phaser.Scene {
     }
     this.reselectStarterId = this.startingStarterId();
     this.swapArmed = false;
-    this.workshopArmed = undefined;
     this.traderArmed = undefined;
     this.tradeArmed = undefined;
     this.wallMapInspect = undefined;
@@ -692,7 +639,6 @@ export class HubScene extends Phaser.Scene {
     }
     this.view = view;
     this.swapArmed = false;
-    this.workshopArmed = undefined;
     this.traderArmed = undefined;
     this.tradeArmed = undefined;
     this.wallMapInspect = undefined;
@@ -754,30 +700,6 @@ export class HubScene extends Phaser.Scene {
     return true;
   }
 
-  /** What a payment may touch in this save. The rules live in `../hub/workshop`. */
-  private get workshopVault(): WorkshopVault {
-    return { stash: this.stash };
-  }
-
-  /**
-   * Arms a rung. A rung that cannot be paid for is still a control - the cursor
-   * has to be able to reach it to read what it does - so choosing one is
-   * answered with what it is waiting on rather than ignored.
-   */
-  private armUpgrade(upgradeId: string): void {
-    const offer = this.workshopLadder.find((candidate) => candidate.upgrade.id === upgradeId);
-    if (!offer || offer.state === 'built') {
-      return;
-    }
-    if (!offer.affordable) {
-      this.refuse(this.shortfallLine(offer));
-      return;
-    }
-    this.workshopArmed = upgradeId;
-    this.armRelease();
-    this.render();
-  }
-
   /**
    * Answers the asked deal with NOT NOW: nothing is spent, and the cursor goes
    * back to the row that asked rather than to the top of the list, because the
@@ -786,53 +708,21 @@ export class HubScene extends Phaser.Scene {
   private putDealDown(): void {
     const traded = this.traderArmed;
     const row =
-      this.workshopArmed !== undefined
-        ? `[data-outfit="${this.workshopArmed}"]`
-        : this.tradeArmed !== undefined
-          ? `[data-trade="${this.tradeArmed}"]`
-          : traded === undefined
+      this.tradeArmed !== undefined
+        ? `[data-trade="${this.tradeArmed}"]`
+        : traded === undefined
           ? undefined
           : traded === BERTH_DEAL
             ? '[data-berth]'
             : traded.startsWith(stockDeal(''))
               ? `[data-buy="${traded.slice(stockDeal('').length)}"]`
               : `[data-barter="${traded}"]`;
-    this.workshopArmed = undefined;
     this.traderArmed = undefined;
     this.tradeArmed = undefined;
     this.render();
     if (row) {
       this.overlay.focus(row);
     }
-  }
-
-  private buildUpgrade(upgradeId: string): void {
-    this.workshopArmed = undefined;
-    const result = this.saveManager.buildWorkshopUpgrade(upgradeId);
-    if (!result.ok) {
-      this.refuse(result.message);
-      return;
-    }
-    if (!result.saved) {
-      this.refuse(`${result.upgrade.name} could not be saved, so nothing was spent.`);
-      return;
-    }
-
-    const reloaded = this.saveManager.load();
-    if (reloaded) {
-      // Reloading rebuilds the deployment flow against the new vault and the new
-      // secure slot.
-      this.applyLoadedGame(reloaded);
-    }
-    this.setView('workshop');
-    this.setStatus(`${result.upgrade.name} built.`);
-    // Two knocks of Brock's hammer, and a burst of gold stars over the card
-    // of what he has just built.
-    audioManager.play('bump');
-    this.time.delayedCall(BUILD_KNOCK_GAP_MS, () => audioManager.play('bump'));
-    const card = this.overlay?.root.querySelector<HTMLElement>(`[data-built="${upgradeId}"]`);
-    card?.classList.add('is-just-built');
-    this.time.delayedCall(BUILD_STARS_MS, () => card?.classList.remove('is-just-built'));
   }
 
   /**
@@ -874,19 +764,6 @@ export class HubScene extends Phaser.Scene {
       ...(this.enteredFrom === undefined ? {} : { room: this.enteredFrom }),
       ...(this.enteredAt === undefined ? {} : { at: this.enteredAt }),
     });
-  }
-
-  /**
-   * Out into the yard to choose where a build stands (`base/fixturePlacing.ts`):
-   * BUILD IT spends its parts when it is put down there, MOVE IT costs nothing.
-   */
-  private placeInYard(upgradeId: string, mode: 'build' | 'move'): void {
-    // Two tabs share one save: one that has moved on is caught up instead.
-    if (this.movedOnElsewhere()) {
-      return;
-    }
-    audioManager.play('confirm');
-    this.scene.start('base', { savedGame: this.saveManager.load() ?? this.savedGame, placing: { upgradeId, mode } });
   }
 
   /** The only way into a raid: a plan the player walked through and confirmed. */
@@ -1174,12 +1051,6 @@ export class HubScene extends Phaser.Scene {
       this.render();
       return;
     }
-    // Backing out of a rung that is asking puts the question down, not the screen.
-    if (this.view === 'workshop' && this.workshopArmed !== undefined) {
-      this.workshopArmed = undefined;
-      this.render();
-      return;
-    }
     this.leaveToBase();
   }
 
@@ -1196,7 +1067,7 @@ export class HubScene extends Phaser.Scene {
     // FireRed: it puts the question down and stays at the counter.
     if (
       event.key === 'Escape' &&
-      (this.swapArmed || this.workshopArmed !== undefined || this.traderArmed !== undefined || this.tradeArmed !== undefined)
+      (this.swapArmed || this.traderArmed !== undefined || this.tradeArmed !== undefined)
     ) {
       event.preventDefault();
       audioManager.play('cancel');
@@ -1305,7 +1176,6 @@ export class HubScene extends Phaser.Scene {
 
   private get heading(): string {
     if (this.view === 'reselect') return 'Swap your partner';
-    if (this.view === 'workshop') return 'Brock’s Workshop';
     if (this.view === 'trader') return 'Bill’s Cottage';
     if (this.view === 'wallmap') return this.wallMapInspect ? worldMapName(this.wallMapInspect) : 'The wall map';
     if (this.view === 'daycare') return 'Day-Care';
@@ -1338,7 +1208,7 @@ export class HubScene extends Phaser.Scene {
 
   private render(): void {
     const root = this.overlay.root;
-    // Bill's shelf and Brock's skyline stand on the wood floor (`WOOD_FLOOR_VIEWS`).
+    // Bill's shelf stands on the wood floor (`WOOD_FLOOR_VIEWS`).
     root.classList.toggle('wood-floor', WOOD_FLOOR_VIEWS.includes(this.view));
     // A redraw of the screen already showing keeps its lists where they were
     // scrolled (`MenuOverlay.redraw`); arriving at another screen starts it at
@@ -1371,9 +1241,7 @@ export class HubScene extends Phaser.Scene {
               // (`money` below), as a Poké Mart has it.
               this.view === 'trader'
                 ? undefined
-                : this.view === 'workshop'
-                  ? this.workshopPartsAside()
-                  : this.view === 'wallmap'
+                : this.view === 'wallmap'
                   ? this.wallMapAside()
                   // A friend's room is about a friend, not the chest: its count of
                   // Pokémon and kinds of item said nothing to it (the cynic's row 15).
@@ -1418,16 +1286,6 @@ export class HubScene extends Phaser.Scene {
       fitRoomPictures(root, unit());
       watchRoomPictures(root, unit);
     }
-    // Brock's rungs are pictures of what they build, drawn from the base's own
-    // sheets, which the yard under this screen has already loaded.
-    root.querySelectorAll<HTMLCanvasElement>('canvas[data-fixture]').forEach((canvas) => {
-      const art = fixtureArt(canvas.dataset.fixture ?? '');
-      if (art) {
-        const image = (key: string) =>
-          this.textures.exists(key) ? (this.textures.get(key).getSourceImage() as CanvasImageSource) : undefined;
-        drawFixtureScaled(canvas, art, image, Number(canvas.dataset.fixtureDivisor ?? 1));
-      }
-    });
     const on = (selector: string, handler: (button: HTMLButtonElement, event: MouseEvent) => void): void => {
       root.querySelectorAll<HTMLButtonElement>(selector).forEach((button) => {
         button.onclick = (event) => handler(button, event);
@@ -1478,32 +1336,7 @@ export class HubScene extends Phaser.Scene {
     on('[data-swap-confirm]', (_button, event) => {
       if (!this.clickedTooSoon(event, '[data-swap-cancel]')) this.confirmSwap();
     });
-    // Materials are spent for good, so a rung asks before it takes them: the
-    // first press arms it and the second is a different button, with the cursor
-    // on the one that keeps them (`armedDeal`), exactly as Bill's barters do.
-    on('[data-outfit]', (button) => this.armUpgrade(button.dataset.outfit!));
-    on('[data-built]', (button) => {
-      const upgradeId = button.dataset.built!;
-      // A build with somewhere else to stand is moved out in the yard, for nothing.
-      if (canBeMoved(upgradeId)) {
-        this.placeInYard(upgradeId, 'move');
-      } else {
-        this.setStatus(`${getWorkshopUpgrade(upgradeId)?.name ?? 'That upgrade'} already stands at base.`);
-      }
-    });
-    on('[data-outfit-confirm]', (button, event) => {
-      if (this.clickedTooSoon(event, '[data-deal-cancel]')) return;
-      const upgradeId = button.dataset.outfitConfirm!;
-      // Where it stands is chosen out in the yard, and the parts are spent
-      // there, when it is put down; a build with one place is built here.
-      if (canBeMoved(upgradeId)) {
-        this.workshopArmed = undefined;
-        this.placeInYard(upgradeId, 'build');
-      } else {
-        this.buildUpgrade(upgradeId);
-      }
-    });
-    // Money and the trip's ration are spent for good too, so a shelf row asks
+    // Money and the trip's ration are spent for good, so a shelf row asks
     // before it buys, as the barters below do: a double ENTER on a Potion
     // bought two and spent a TRUSTED save's whole ration while the status line
     // said "Bought one" (the midgame bug hunt of 11 Nov 2026).
@@ -1609,14 +1442,13 @@ export class HubScene extends Phaser.Scene {
   }
 
   /** The markup for a keeper's room as a picture; painted once the screen is on the page. */
-  private roomPicture(id: string, label: string, marks = ''): string {
+  private roomPicture(id: string, label: string): string {
     const built = this.builtRoom(id);
-    return built ? roomPictureMarkup(built, label, marks) : '';
+    return built ? roomPictureMarkup(built, label) : '';
   }
 
   private content(): string {
     if (this.view === 'reselect') return this.reselectView();
-    if (this.view === 'workshop') return this.workshopView();
     if (this.view === 'trader') return this.traderView();
     if (this.view === 'wallmap') return this.wallMapView();
     if (this.view === 'daycare') return this.dayCareView();
@@ -2496,7 +2328,7 @@ export class HubScene extends Phaser.Scene {
   /**
    * A deal asked again before it is struck.
    *
-   * Found goods, a berth and the materials a workshop rung takes are all spent
+   * Found goods and a berth are spent
    * for good on one press, so each is asked twice, without a screen of its
    * own: the row becomes the question and two buttons, with the cursor on the
    * one that changes nothing - because the key that armed the deal is still
@@ -2546,254 +2378,6 @@ export class HubScene extends Phaser.Scene {
     if (after < before) {
       rollMoneyBox(this.overlay?.root, before, after, (delay, run) => this.time.delayedCall(delay, run));
     }
-  }
-
-  private get workshopLadder(): readonly WorkshopOffer[] {
-    return workshopOffers(this.workshopVault, this.builtUpgradeIds);
-  }
-
-  /**
-   * A rung's price against this vault: one part a line, each carrying what the
-   * base actually holds towards it, and red on whatever it cannot cover.
-   *
-   * It is counted the way it is *spent* rather than owned - by
-   * `spendableSupply`, which is what stands above the wipe kit. A price beside
-   * a number the player cannot spend is worse than no number at all.
-   */
-  private pricedAgainstVault(offer: WorkshopOffer): readonly ShopPricePart[] {
-    const { cost } = offer.upgrade;
-    return [
-      ...cost.supplies.map(({ itemId, quantity }) =>
-        pricePart(
-          formatStacks([{ itemId, quantity }]),
-          spendableSupply(this.workshopVault, itemId),
-          quantity,
-          'spare at base',
-          itemIcon(itemId, this.itemName(itemId)),
-        ),
-      ),
-    ];
-  }
-
-  /** The same price with nothing said about the vault: what a built rung cost. */
-  private priceAsPaid(upgrade: WorkshopUpgrade): readonly ShopPricePart[] {
-    return [
-      ...upgrade.cost.supplies.map(({ itemId, quantity }) => ({
-        ask: formatStacks([{ itemId, quantity }]),
-        icon: itemIcon(itemId, this.itemName(itemId)),
-      })),
-    ];
-  }
-
-  /** Why a rung cannot be built yet, as the status line says it when one is chosen. */
-  private shortfallLine(offer: WorkshopOffer): string {
-    if (offer.state === 'locked') {
-      return `${offer.upgrade.name} is built after ${offer.requires?.name ?? 'an earlier upgrade'}.`;
-    }
-    return `${offer.upgrade.name} still needs ${itemAmountsFor(offer.suppliesShort)}.`;
-  }
-
-  /**
-   * The ladder. Every rung is listed whether or not it can be afforded, with
-   * what it still needs, because a goal the player cannot see is not a goal.
-   *
-   * A rung's own line is **what it does**, built or not. It used to be the
-   * price while unbought and the effect once built, which hid what a thing was
-   * at exactly the moment a player was deciding whether to buy it and explained
-   * the purchase only once the money was gone. The price is a column of its own
-   * on the right, the way a shop shelf has always answered both questions at
-   * once, and the whole picture - the longer promise, the price against this
-   * vault, and whatever is stopping it - is the pane under the list, which
-   * follows the cursor. See `ui/shopDetail.ts`.
-   */
-  private workshopView(): string {
-    const ladder = this.workshopLadder;
-    const first =
-      ladder.find((offer) => offer.upgrade.id === this.workshopStartsOn) ??
-      nearestBuild(ladder) ??
-      ladder.find((offer) => offer.state !== 'built');
-    // Until the first build stands, and while none can be paid for, one card
-    // of the row is lit and the rest stand back: the one the player is
-    // nearest to, so seven machines nobody has a part for are one thing to
-    // go and find (a new phone player, 22 Dec 2026).
-    const lit = this.builtUpgradeIds.length === 0 && !ladder.some((offer) => offer.affordable) ? nearestBuild(ladder) : undefined;
-    const rows = ladder
-      .map((offer) => {
-        const { upgrade } = offer;
-        const art = fixtureArt(upgrade.id);
-        // A machine taller than the card's picture box (the beacon, the mast)
-        // is drawn smaller by a whole number rather than cut through its top:
-        // every build is whole on its card (`fixtureDivisor`).
-        const divisor = art ? fixtureDivisor(art) : 1;
-        const shown = art ? { width: Math.ceil(art.width / divisor), height: Math.ceil(art.height / divisor) } : undefined;
-        const picture = art && shown
-          ? `<canvas class="px-fixture" data-fixture="${upgrade.id}" data-fixture-divisor="${divisor}" width="${shown.width}" height="${shown.height}" style="--w:${shown.width};--h:${shown.height}" role="img" aria-label="${escapeAttribute(upgrade.name)}"></canvas>`
-          : iconMarkup(upgrade.icon, upgrade.name);
-        if (this.workshopArmed === upgrade.id) {
-          const spent = itemAmountsFor(upgrade.cost.supplies);
-          // Asked in the card's own place along the row, the building over the
-          // question.
-          return this.armedDeal({
-            id: upgrade.id,
-            icon: `<span class="workshop-stage">${picture}</span>`,
-            // One line, as the card it stands in for: the row stays low.
-            name: cardName(upgrade.name),
-            // Short enough for one line of the card: three lines of it made the
-            // card taller than the row, and the room above halved its size the
-            // moment BUILD IT was pressed. The parts are named on the card on
-            // the right and in the help bar under BUILD IT.
-            question: 'Spend the parts for good?',
-            confirm: `data-outfit-confirm="${upgrade.id}"`,
-            confirmLabel: 'Build it',
-            confirmHelp: `Spends ${escapeAttribute(spent)} for good.`,
-            // Green, the look's go: a build is a gain, and red is for what can be lost.
-            tone: 'primary',
-          });
-        }
-        const built = offer.state === 'built';
-        const tag = built ? pixelTag('Built', 'secure', true) : '';
-        // Not `disabled`: the cursor has to reach a build to say what it does.
-        const wiring = built
-          ? `data-built="${upgrade.id}"`
-          : `data-outfit="${upgrade.id}"${offer.affordable ? '' : ' aria-disabled="true"'}`;
-        // One line of the help bar: what pressing this does and nothing else.
-        // In a sentence a name is a thing's name, so THE WARD's card says "the
-        // Ward" there, as "Build the Ward"; and the question it opens is what YES spends, said as
-        // the player hears it: "you are asked once more" was the screen talking
-        // about itself (the first-missions hunt, 6 Dec 2026).
-        const called = upgrade.name.replace(/^The /, 'the ');
-        const help = built
-          ? canBeMoved(upgrade.id)
-            ? `Move ${called} to another spot in the yard. It costs nothing.`
-            : `${upgrade.name} already stands at base.`
-          : offer.affordable
-            ? canBeMoved(upgrade.id)
-              ? `Build ${called}, then pick its spot in the yard. Nothing is spent until you say yes.`
-              : `Build ${called}. Nothing is spent until you say yes.`
-            : offer.state === 'locked'
-              ? `Locked: built only after ${offer.requires?.name ?? 'an earlier upgrade'}.`
-              : this.shortfallLine(offer);
-        // While a build is asking, only its Not now may start the cursor.
-        const start = offer === first && this.workshopArmed === undefined;
-        // The card is what the build is, as it stands in the room
-        // (`ui/fixturePicture.ts`): in its colours once built, a grey blueprint
-        // before. Under it its price as the parts' own icons, counted, and grey
-        // where the base is short - or, for a build that waits on
-        // another, the lock and what it waits for.
-        const parts = built ? this.priceAsPaid(upgrade) : this.pricedAgainstVault(offer);
-        const cost =
-          offer.state === 'locked'
-            ? // The padlock and NEEDS the build it waits for: "[lock] LOCKER I"
-              // alone on LOCKER II's card did not say so (the cynic's row 22).
-              `<span class="workshop-after" aria-label="${escapeAttribute(`After ${offer.requires?.name ?? 'an earlier one'}`)}">${iconMarkup('padlock', 'Locked')}<span class="workshop-after-words">Needs ${cardNameKept(offer.requires?.name ?? 'an earlier one')}</span></span>`
-            : parts
-                .map((part) => {
-                  const count = /^(\d+)×/.exec(part.ask)?.[1];
-                  // A part the base is short of is a chip of what it has
-                  // against what it takes - "1 of 4" - where a drawn cross before
-                  // the icon and "x4" after it read as a multiply twice (row 22),
-                  // grey until there is one of them (`partTag`).
-                  const have = /^(\d+)/.exec(part.held ?? '')?.[1];
-                  const words = part.short && have !== undefined && count ? `${have} of ${count}` : count ? `×${count}` : part.ask;
-                  return `<span class="workshop-cost${part.short ? ' is-short' : ''}"${part.short ? partFill(Number(count), Number(have)) : ''}>${part.icon ?? ''}<small>${words}</small></span>`;
-                })
-                .join('');
-        const state = built ? 'is-built' : offer.affordable ? 'is-ready' : offer.state === 'locked' ? 'is-locked' : 'is-short';
-        return `<button class="px-window px-card workshop-card ${state}${offer === lit ? ' is-lit' : ''}" ${wiring}${start ? ' data-cursor-start' : ''} data-shows="${upgrade.id}" data-help="${escapeAttribute(help)}"><span class="workshop-stage">${picture}</span><strong class="px-name">${cardNameKept(upgrade.name)}</strong><small class="px-wrap workshop-effect">${upgrade.effect}</small><span class="workshop-costs">${cost}</span>${tag}</button>`;
-      })
-      .join('');
-    const shown = (this.workshopArmed !== undefined ? ladder.find((offer) => offer.upgrade.id === this.workshopArmed) : undefined) ?? first ?? ladder[0];
-    const details = ladder.map((offer) => this.workshopDetail(offer, offer === shown)).join('');
-    // The room is the stage: Brock in his workshop, whole, with chalk on the
-    // floor where every machine not built yet will stand, and the chosen
-    // build's bay ringed in gold - the gold ring follows the cursor along the row.
-    const marks = this.workshopBays()
-      .map(({ upgradeId, area }) => roomPictureMark(upgradeId, area, upgradeId === shown?.upgrade.id))
-      .join('');
-    const room = `<section class="px-window workshop-room">${this.roomPicture('brocks-workshop', 'Brock in his workshop', marks)}</section>`;
-    const info = `<section class="px-window workshop-info">${details}</section>`;
-    // The builds' row carries no heading strip: how many are built is the
-    // card's BUILT n OF 7, and a short part is the crossed grey tag itself -
-    // the strip's height is what lets the room above be drawn whole.
-    // A build asked about once more marks the screen, so a short window's card
-    // beside the room can make room for the deeper row (style.css, `.is-arming`).
-    return `<main class="px-body workshop-layout${this.workshopArmed !== undefined ? ' is-arming' : ''}${lit ? ' has-one-lit' : ''}"><div class="workshop-top">${room}${info}</div>${pixelWindow(
-      `<div class="workshop-skyline px-scroll">${rows}</div>`,
-      { className: 'objectives-panel workshop-ladder' },
-    )}</main>`;
-  }
-
-  /** Where each build stands, or will stand, in Brock's room: a chalked bay, or the tiles of the thing built. */
-  private workshopBays(): readonly { readonly upgradeId: string; readonly area: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } }[] {
-    const built = this.builtRoom('brocks-workshop');
-    if (!built) {
-      return [];
-    }
-    const chalked = built.posters.flatMap((poster) => (poster.kind === 'chalk-bay' ? [{ upgradeId: poster.upgradeId, area: poster.area }] : []));
-    const standing = built.things.flatMap((thing) => {
-      if (!thing.upgradeId || thing.tiles.length === 0 || chalked.some((bay) => bay.upgradeId === thing.upgradeId)) {
-        return [];
-      }
-      const xs = thing.tiles.map((tile) => tile.x);
-      const ys = thing.tiles.map((tile) => tile.y);
-      const x = Math.min(...xs);
-      const y = Math.min(...ys);
-      return [{ upgradeId: thing.upgradeId, area: { x, y, width: Math.max(...xs) - x + 1, height: Math.max(...ys) - y + 1 } }];
-    });
-    return [...chalked, ...standing];
-  }
-
-  /** What Brock's parts come to at base: each part's picture and how many are spare. */
-  private workshopPartsAside(): string {
-    const parts = MATERIAL_IDS.map((itemId) => ({ itemId, held: spendableSupply(this.workshopVault, itemId) })).filter(({ held }) => held > 0);
-    if (parts.length === 0) {
-      return 'No parts yet';
-    }
-    return `Parts ${parts.map(({ itemId, held }) => `${itemIcon(itemId, this.itemName(itemId))}${held}`).join(' ')}`;
-  }
-
-  /**
-   * One build, in pictures: what it does in a raid, the parts it is built with
-   * as tags against what is spare at base (ALL HERE when every one is), who
-   * builds it and how many are built, and the key that builds it.
-   */
-  private workshopDetail(offer: WorkshopOffer, shown: boolean): string {
-    const { upgrade } = offer;
-    const built = offer.state === 'built';
-    const builtCount = this.builtUpgradeIds.length;
-    const picture = workshopEffectPicture(upgrade.id);
-    const show = picture ? `<div class="ws-raid"><small class="px-label">In a raid</small><div class="ws-picture">${picture}</div></div>` : '';
-    const parts =
-      offer.state === 'locked'
-        ? `<p class="workshop-after">${iconMarkup('padlock', 'Locked')}After ${offer.requires?.name ?? 'an earlier one'}</p>`
-        : partTags(
-            upgrade.cost.supplies.map(({ itemId, quantity }) => ({
-              icon: itemIcon(itemId, this.itemName(itemId)),
-              quantity,
-              held: built ? quantity : spendableSupply(this.workshopVault, itemId),
-            })),
-            built ? 'Built with' : 'Builds with',
-            // ALL HERE is about a price still to pay: on a build that stands it
-            // read as if the parts were still at base.
-            built ? '' : undefined,
-          );
-    return shopCardPane({
-      id: upgrade.id,
-      shown,
-      head: {
-        title: upgrade.name,
-        note: built ? 'Built' : offer.affordable ? 'Ready' : offer.state === 'locked' ? 'Locked' : 'Short',
-        tone: built || offer.affordable ? 'green' : 'ink',
-      },
-      show,
-      parts,
-      ...(offer.affordable
-        ? { go: { key: 'ENTER', label: 'Build it' } }
-        : built && canBeMoved(upgrade.id)
-          ? { go: { key: 'ENTER', label: 'Move it' } }
-          : {}),
-      foot: `<p class="ws-tally">${pixelFigure('brock', 'Brock')}<small>Built ${builtCount} of ${WORKSHOP_UPGRADES.length}</small></p>`,
-    });
   }
 
   private reselectView(): string {

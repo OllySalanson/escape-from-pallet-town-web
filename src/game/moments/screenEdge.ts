@@ -1,4 +1,6 @@
+import type { WindowLight } from '../base/homeClock';
 import { unit } from '../homeward/homewardInks';
+import type { Spot } from './landPaint';
 
 /**
  * What the edge of the screen is asked by whatever a hunter puts there
@@ -15,6 +17,12 @@ export const wayFrom = (x: number, y: number): number => Math.round((Math.atan2(
 export interface EdgePart {
   readonly grown: number;
   readonly towards: number | null;
+}
+
+/** The raid it is over: its light, and where on the screen whoever is bringing it is, if that is at the edge of it. Nothing there may hide them. */
+export interface EdgeOver {
+  readonly light: WindowLight;
+  readonly walksOn: Spot | null;
 }
 
 /** How much of it there is this way: most towards where it comes from and none on the far side. */

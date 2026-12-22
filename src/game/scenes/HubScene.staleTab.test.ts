@@ -51,7 +51,7 @@ class MemoryStorage implements StorageLike {
 
 interface CenterInternals {
   init(): void;
-  setView(view: 'workshop'): void;
+  setView(view: 'trader'): void;
   render(): void;
   leaveAtDayCare(pokemonId: string): void;
   offerPendingMoves(): void;
@@ -79,7 +79,7 @@ function seedSave(storage: MemoryStorage): void {
   });
 }
 
-/** Tab B: a base screen (Brock's, which is open while a move waits to be chosen), opened on the save as it stood. */
+/** Tab B: a base screen (Bill's, which is open while a move waits to be chosen), opened on the save as it stood. */
 function openCenter(storage: MemoryStorage): CenterInternals {
   const hub = Object.create(HubScene.prototype) as CenterInternals;
   Object.assign(hub as unknown as Record<string, unknown>, {
@@ -98,9 +98,8 @@ function openCenter(storage: MemoryStorage): CenterInternals {
     },
   });
   hub.init();
-  hub.setView('workshop');
-  // Drawn as the scene draws it on arrival, which is also when Nurse Joy's
-  // first words are heard - so nothing the tests below do is the first look.
+  hub.setView('trader');
+  // Drawn as the scene draws it on arrival, so nothing the tests below do is the first look.
   hub.render();
   return hub;
 }
@@ -158,7 +157,7 @@ describe('a Pokemon Center left open in another tab', () => {
     expect(center.status).toBe(STALE_SAVE_REFUSAL);
     // It caught up and stayed where it was, so the next press is made against
     // the game as it now stands - and goes through without losing the contract.
-    expect(center.view).toBe('workshop');
+    expect(center.view).toBe('trader');
     expect(center.savedGame.raidProgress.completedContracts).toEqual([FIRST_CONTRACT_ID]);
     write(center);
     expect(center.status).not.toBe(STALE_SAVE_REFUSAL);

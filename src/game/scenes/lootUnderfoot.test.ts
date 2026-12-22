@@ -33,7 +33,7 @@ function standingOnTheBag(options: { readonly faced?: 'nobody' | 'somebody'; rea
   const somebody = { id: 'farmer', kind: 'npc', position: { x: AT.x, y: AT.y - 1 }, dialogLines: ['Morning.'] };
   const scene = Object.create(WorldScene.prototype) as WorldScene;
   Object.assign(scene as object, {
-    currentMap: { id: 'greystone-vale', warps: [], entities: options.faced === 'somebody' ? [somebody] : [], gates: [] },
+    currentMap: { id: 'greystone-vale', warps: [], terrain: [], collision: [], entities: options.faced === 'somebody' ? [somebody] : [], gates: [] },
     currentTile: AT,
     idleFigures: [],
     facing: 'up',

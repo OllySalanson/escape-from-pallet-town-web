@@ -1,0 +1,85 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('phaser', () => ({
+  default: {
+    Scene: class {},
+    Math: { Vector2: class { public x = 0; public y = 0; } },
+    Geom: { Rectangle: class { public static Contains = () => true; } },
+    Input: { Keyboard: { KeyCodes: {}, JustDown: () => false }, Events: {} },
+    Scenes: { Events: { SHUTDOWN: 'shutdown', UPDATE: 'update', RESUME: 'resume' } },
+    Scale: { Events: { RESIZE: 'resize' } },
+    BlendModes: { ADD: 1 },
+    Cameras: { Scene2D: { Events: { FADE_OUT_COMPLETE: 'camerafadeoutcomplete' } } },
+    GameObjects: { Container: class {}, Sprite: class {}, Rectangle: class {}, Text: class {} },
+  },
+}));
+vi.mock('../audio/AudioManager', () => ({ audioManager: { play: vi.fn() } }));
+vi.mock('../look/lookTexture', async (original) => ({ ...(await original<object>()), lookTexture: () => 'them' }));
+
+import { BROCK_HOME } from '../base/oakEscort';
+import { roomNamed } from '../base/rooms';
+import { Stash } from '../stash';
+import { BaseScene } from './BaseScene';
+import type { WorkshopSceneData } from './WorkshopScene';
+
+/** Stood in BROCK's room, with his workshop opened over it. */
+function inHisRoom(build?: string) {
+  const game = { stash: new Stash(), raidProgress: { workshopUpgrades: ['beacon'] } };
+  const resumed: (() => void)[] = [];
+  const launched: { readonly key: string; readonly data: WorkshopSceneData }[] = [];
+  const [pause, goTo, favour, openHub] = [vi.fn(), vi.fn(), vi.fn(), vi.fn()];
+  const scene = Object.create(BaseScene.prototype) as Record<string, unknown>;
+  Object.assign(scene, {
+    leaving: false,
+    savedGame: game,
+    saveManager: { workshopHasBeenShown: () => true, load: () => game },
+    place: { room: { room: roomNamed(BROCK_HOME) } },
+    player: { stop: vi.fn() },
+    showHint: vi.fn(),
+    wornHonours: () => [],
+    events: { once: (_event: string, then: () => void) => resumed.push(then) },
+    input: { keyboard: { resetKeys: vi.fn() } },
+    spentPresses: { spendHeld: vi.fn() },
+    directionKeys: () => [],
+    scene: { pause, launch: (key: string, data: WorkshopSceneData) => launched.push({ key, data }) },
+    goTo,
+    openHub,
+    favourOwedIn: () => favour,
+  });
+  (scene.openWorkshop as (build?: string) => void).call(scene, build);
+  return { data: launched[0].data, key: launched[0].key, pause, goTo, favour, openHub, closes: () => resumed.splice(0).forEach((then) => then()), scene };
+}
+
+describe("BROCK'S WORKSHOP, over his room", () => {
+  it('waits under it, and is told what has been built already', () => {
+    const { key, data, pause, openHub } = inHisRoom('radio-mast');
+    expect(key).toBe('workshop');
+    expect(pause).toHaveBeenCalledOnce();
+    expect(openHub).not.toHaveBeenCalled();
+    expect(data).toMatchObject({ pausedBase: true, build: 'radio-mast', you: 'them' });
+    expect(data.game().built).toEqual(['beacon']);
+  });
+
+  it('closed, lets him say what he has to, and nobody is moved', () => {
+    const { closes, favour, goTo } = inHisRoom();
+    expect(favour).not.toHaveBeenCalled();
+    closes();
+    expect(favour).toHaveBeenCalledOnce();
+    expect(goTo).not.toHaveBeenCalled();
+  });
+
+  it('closed by BUILD, goes out into the yard with the machine', () => {
+    const { data, closes, favour, goTo } = inHisRoom();
+    data.places({ upgradeId: 'radio-mast', mode: 'build' });
+    closes();
+    expect(goTo).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ placing: { upgradeId: 'radio-mast', mode: 'build' } }), 'interiorLeave');
+    expect(favour).not.toHaveBeenCalled();
+  });
+
+  it('is come back to from the yard without putting it down, on the same machine', () => {
+    const { scene, goTo } = inHisRoom();
+    Object.assign(scene, { placing: { upgradeId: 'radio-mast' } });
+    (scene.leavePlacing as () => void).call(scene);
+    expect(goTo).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ room: BROCK_HOME, build: 'radio-mast' }), 'interiorEnter');
+  });
+});

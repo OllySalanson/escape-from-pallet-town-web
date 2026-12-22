@@ -26,6 +26,12 @@ each thud broken rock comes in over the edge of the screen on the side he is on.
 | --- | --- | --- |
 | ![](near-1280x720.png) | ![](near-night-1280x720.png) | ![](seen-1280x720.png) |
 
+The rocks never hide him: they go down in front of him as he walks on, and come up again behind him.
+
+| Before | After |
+| --- | --- |
+| ![](walks-on-before-1280x720.png) | ![](walks-on-after-1280x720.png) |
+
 **At home** the card says whose MANKEY that was, and so does getting out with BRUNO right behind you.
 "What beat you?" has some air above it now, whoever it was: it sat right up against
 [LORELEI's band](../card-after-1280x720.png).

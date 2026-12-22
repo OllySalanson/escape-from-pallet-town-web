@@ -3,8 +3,8 @@ import { washFor } from '../base/harbourLight';
 import { ink, unit } from '../homeward/homewardInks';
 import { ragged } from './entrance';
 import { underWash } from './inks';
-import { EDGE_WAYS, shareTowards, wayFrom, type EdgePart } from './screenEdge';
-import type { Screen } from './landPaint';
+import { EDGE_WAYS, shareTowards, wayFrom, type EdgeOver, type EdgePart } from './screenEdge';
+import type { Screen, Spot } from './landPaint';
 
 /**
  * Pieces of the ground shoved in over the edge of the screen: BRUNO's, over the raid
@@ -76,13 +76,22 @@ function layRocks(screen: Screen): Rock[] {
   return rocks.sort((a, b) => b.deep - a.deep);
 }
 
-/** The rocks by themselves, on nothing, in the raid's own light, each as far in as the most that any of `parts` has it. */
-export function rocksAlone(inks: Uint32Array, screen: Screen, light: WindowLight, ...parts: readonly EdgePart[]): void {
+/** Half of somebody, across and up, and a little over. */
+const [ACROSS, HIGH] = [10, 14];
+/** How far in a rock may stand with him there: it is down while he comes past, and up again behind him. */
+function roomFor({ x, y }: Spot, { x: atX, y: atY, inX, inY, wide }: Rock): number {
+  const [beside, past] = [Math.abs((x - atX) * inY) + Math.abs((y - atY) * inX), (x - atX) * inX + (y - atY) * inY];
+  const [half, deep] = inX === 0 ? [ACROSS, HIGH] : [HIGH, ACROSS];
+  return beside < wide + half && past > -deep ? Math.max(0, past - deep) : Infinity;
+}
+
+/** The rocks by themselves, on nothing, in the raid's own light, each as far in as the most that any of `parts` has it, and none of them in front of him. */
+export function rocksAlone(inks: Uint32Array, screen: Screen, { light, walksOn }: EdgeOver, ...parts: readonly EdgePart[]): void {
   inks.fill(0);
   const share = Array.from({ length: EDGE_WAYS }, (_, way) => Math.max(...parts.map((part) => shareTowards(way, part))));
   const stone = stoneIn(light);
   for (const rock of rocksFor(screen)) {
-    layRock(inks, screen, stone, rock, Math.round(rock.deep * Math.min(1, share[rock.way])));
+    layRock(inks, screen, stone, rock, Math.round(Math.min(rock.deep * Math.min(1, share[rock.way]), walksOn ? roomFor(walksOn, rock) : Infinity)));
   }
 }
 

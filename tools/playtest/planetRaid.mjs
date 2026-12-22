@@ -135,7 +135,7 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
         await wait(100);
       }
     };
-    /** Fights with the first move, or until nothing is left standing, reading everything on the way. */
+    /** Fights with whichever move hits hardest, or until nothing is left standing, reading everything on the way. */
     const fight = async (lose, theirs = true) => {
       await hold(null);
       await until(`${sceneIs('battle')} && Boolean(${GAME}.scene.getScene('battle').state)`, 'the fight');
@@ -162,6 +162,15 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
         }
         // One HP left, and a MEOWTH there is no getting through, until it is over.
         if (lose && now.mode === 'main') await battle('(b.state = { ...b.state, player: { ...b.state.player, currentHp: Math.min(1, b.state.player.currentHp) }, enemy: { ...b.state.enemy, currentHp: b.state.enemy.pokemon.maxHp } }) && true');
+        if (now.mode === 'moves') {
+          const { at, best } = await battle(`(() => { const moves = b.describeForTest().moves.map((move) => (move.pp > 0 ? move.power ?? 0 : -1));
+            return { at: b.selectedCommand, best: moves.indexOf(Math.max(...moves)) }; })()`);
+          if (at !== best) {
+            await press(at % 2 === best % 2 ? (best > at ? 'ArrowDown' : 'ArrowUp') : best % 2 ? 'ArrowRight' : 'ArrowLeft');
+            await wait(110);
+            continue;
+          }
+        }
         await press('Space');
         await wait(110);
       }

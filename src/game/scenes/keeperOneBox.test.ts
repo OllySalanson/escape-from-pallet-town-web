@@ -138,6 +138,7 @@ function visit(manager: SaveManager, answer: boolean) {
       answered(answer);
     },
     openHub: (payload: { view: string }) => log.push({ kind: 'opens', what: payload.view }),
+    openWorkshop: () => log.push({ kind: 'opens', what: 'workshop' }),
     openBoutique: () => log.push({ kind: 'opens', what: 'boutique' }),
     openDojoCounter: () => log.push({ kind: 'opens', what: 'dojo counter' }),
     openGameCorner: (mode: string, after?: () => void) => {

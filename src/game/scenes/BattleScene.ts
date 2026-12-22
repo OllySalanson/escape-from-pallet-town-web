@@ -6,6 +6,7 @@ import { chargeFight } from '../world/races';
 import { hunterCalled, type HunterRivalId } from '../world/hunters';
 import { fellLine } from '../world/raidMemory';
 import { bossesBeatenOnRaid } from '../world/trainers';
+import { firstCatchWalks } from '../world/firstCatch';
 import Phaser from 'phaser';
 import { cloudPassLanded, cloudPassUp } from '../ui/cloudPass';
 import { MUTE_KEY } from '../input/keyBindings';
@@ -154,6 +155,7 @@ import {
   clearPackRoomForPokemon,
   packCouldEverHoldPokemon,
   packNeverFitsPokemonLine,
+  packHasRoomForPokemon,
   packHasRoomOnceThrown,
   packRoomChoices,
   packRoomOpening,
@@ -724,6 +726,12 @@ const plateKey = (side: BattleSide, slot: number): string => `${side}${slot}`;
 export const CATCH_SHAKE_LINE_MS = 700;
 /** How long "Threw a POKé BALL at PIDGEY!" stands before the shakes: the ball's flight and the foe drawn in (`throwBallSprite`), and a beat. */
 export const BALL_THROWN_LINE_MS = 900;
+/** How long a line this fight has already said stands before it moves on by itself (`isSaidBefore`). */
+export const SAID_LINE_MS = 650;
+/** The same for a blow, whose lunge and falling bar are being watched. */
+export const SAID_BLOW_MS = 800;
+/** Lines that are news however often they are said: somebody is down, somebody new is out, and a catch, which has its own pace. */
+const ALWAYS_NEWS: ReadonlySet<BattleEvent['type']> = new Set(['fainted', 'enemy-sent-out', 'ball-thrown', 'catch-shake', 'caught', 'broke-free']);
 
 export class BattleScene extends Phaser.Scene {
   /**
@@ -793,6 +801,7 @@ export class BattleScene extends Phaser.Scene {
   /**
    * The lines of this fight read once and watched after (`quietSteps`): a
    * holder's gear heal, and a Pokemon raising its own stat with the same move.
+   * And every line it has said, word for word (`isSaidBefore`).
    */
   private repeatsRead = new Set<string>();
   private selectedCommand = 0;
@@ -4878,7 +4887,7 @@ export class BattleScene extends Phaser.Scene {
     // itself and the ball is thrown, because a refusal a player cannot act on
     // from inside a fight is the whole fault this screen exists to answer.
     const held = carriedBalls(this.bag)[ballIndex]?.id;
-    if (!packHasRoomOnceThrown(this.bag, this.state.enemy.pokemon, held) && !clearPackRoomForPokemon(this.bag, this.state.enemy.pokemon).fits) {
+    if (!this.firstCatchFits() && !packHasRoomOnceThrown(this.bag, this.state.enemy.pokemon, held) && !clearPackRoomForPokemon(this.bag, this.state.enemy.pokemon).fits) {
       // With things to put down that would never be enough, none is offered.
       if (this.makeRoomChoices(held).length > 0 && !packCouldEverHoldPokemon(this.bag, this.state.enemy.pokemon)) {
         // Said once, and the ball kept.
@@ -5068,6 +5077,11 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  /** Whether a catch made now is a save's very first, which always fits, however full the pack is (`world/firstCatch.ts`). */
+  private firstCatchFits(): boolean {
+    return this.runSession !== undefined && firstCatchWalks(this.runSession.plan, this.runSession.manager.snapshot());
+  }
+
   private storeCaughtPokemon(): void {
     const caughtPokemon = this.state.enemy.pokemon;
     // A Pokemon in a ball is never one that fainted. Only a beaten legend's one
@@ -5076,11 +5090,13 @@ export class BattleScene extends Phaser.Scene {
     // a catch that cannot stand.
     caughtPokemon.currentHp = Math.max(1, this.state.enemy.currentHp);
     caughtPokemon.primaryStatus = this.state.enemy.primaryStatus;
-    this.runSession?.manager.registerCaughtPokemon(caughtPokemon);
+    const walks = this.firstCatchFits() && !packHasRoomForPokemon(this.bag, caughtPokemon);
+    this.runSession?.manager.registerCaughtPokemon(caughtPokemon, walks);
     // A catch is cargo whether it walks in the party or rides in the raid's
     // stash - neither was deployed - so the squares are charged either way,
-    // and the world shows it going into the pack.
-    if (this.runSession) {
+    // and the world shows it going into the pack. All but a save's first, which
+    // a full pack never turns away.
+    if (this.runSession && !walks) {
       const before = this.bag.layout();
       syncPackCargo(this.bag, this.runSession.manager.snapshot());
       this.packedCatch = {
@@ -6658,8 +6674,19 @@ export class BattleScene extends Phaser.Scene {
     }
     this.playCries(next.cries ?? []);
     this.moveOffer = next.offerMove ?? null;
-    this.dialog.showMessage(next.message);
+    const passing = this.isSaidBefore(next) && this.dialog.showPassing(next.message);
+    if (!passing) {
+      this.dialog.showMessage(next.message);
+    }
     this.combatLinesShown += 1;
+    if (passing) {
+      const blow = next.event?.type === 'used-move';
+      if (blow) {
+        this.hearItLandSoftly();
+      }
+      this.moveOnBySelf(blow ? SAID_BLOW_MS : SAID_LINE_MS);
+      return;
+    }
     if (next.event?.type === 'catch-shake' || next.event?.type === 'ball-thrown') {
       // A catch is watched, not read: FireRed's ball flies and wobbles and the
       // catch carries on by itself. Held for a press, "1..." stood still and a
@@ -6672,6 +6699,38 @@ export class BattleScene extends Phaser.Scene {
         next.event.type === 'ball-thrown' ? BALL_THROWN_LINE_MS + this.ballWaitsMs() : this.lastWobble ? lastWobbleLineMs(this.lastWobble.caught) : CATCH_SHAKE_LINE_MS,
       );
     }
+  }
+
+  /**
+   * Whether this fight has said this line before, word for word. The first time
+   * a line waits to be read; after that it is only telling the player what they
+   * are watching, so it goes up whole and moves on by itself. A new phone player
+   * tapped 250 times through one roadside fight (22 Dec 2026), and three taps in
+   * four were "It's not very effective..." and the two TACKLEs either side of it.
+   */
+  private isSaidBefore(next: { readonly message: string; readonly event?: BattleEvent }): boolean {
+    const { event, message } = next;
+    if (!event || ALWAYS_NEWS.has(event.type)) {
+      return false;
+    }
+    const key = `line:${message}`;
+    const said = this.repeatsRead.has(key);
+    this.repeatsRead.add(key);
+    return said;
+  }
+
+  /**
+   * "It's not very effective..." is read once a fight. After that a blow the
+   * player has seen before says it by the thud it lands with, and the line is
+   * dropped: it was every third line of a fight with a rock.
+   */
+  private hearItLandSoftly(): void {
+    const told = this.pendingCombatMessages[0];
+    if (told?.event?.type !== 'effectiveness' || told.event.multiplier === 0 || told.event.multiplier >= 1 || !this.isSaidBefore(told)) {
+      return;
+    }
+    this.pendingCombatMessages.shift();
+    this.time.delayedCall(LUNGE_LANDS_MS, () => audioManager.play('notVeryEffective'));
   }
 
   /**

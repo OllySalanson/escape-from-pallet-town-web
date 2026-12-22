@@ -91,6 +91,13 @@ export interface RunSnapshot {
    * home rather than caught.
    */
   readonly returnedPokemon: readonly Pokemon[];
+  /**
+   * The catch that walks out beside the player and takes no room in the pack:
+   * a save's very first, made with the pack too full for it
+   * (`world/firstCatch.ts` `firstCatchWalks`). It is in `caughtPokemon` like
+   * any other, at exactly the same risk. Absent on every other raid.
+   */
+  readonly walkingCatch?: Pokemon;
   readonly foundItems: readonly ItemStack[];
   /**
    * What the player put down out of the pack this raid, for good - to make
@@ -177,6 +184,7 @@ export class RunManager {
   private loadoutValue: RunLoadout | null = null;
   private secureSlotValue: SecureSlot = {};
   private caughtPokemonValue: Pokemon[] = [];
+  private walkingCatchValue: Pokemon | null = null;
   private giftIdsValue: string[] = [];
   private returnedPokemonValue: Pokemon[] = [];
   private foundItemsValue: ItemStack[] = [];
@@ -243,6 +251,7 @@ export class RunManager {
     this.deployedHeldItemsValue = loadout.party.map((member) => member.heldItemId);
     this.secureSlotValue = copySecureSlot(secureSlot);
     this.caughtPokemonValue = [];
+    this.walkingCatchValue = null;
     this.giftIdsValue = [];
     this.returnedPokemonValue = [];
     this.foundItemsValue = [];
@@ -291,9 +300,13 @@ export class RunManager {
     return this.snapshot();
   }
 
-  public registerCaughtPokemon(pokemon: Pokemon): RunSnapshot {
+  /** @param walks Whether it walks out beside the player instead of riding in the pack (`RunSnapshot.walkingCatch`). */
+  public registerCaughtPokemon(pokemon: Pokemon, walks = false): RunSnapshot {
     this.requirePhase('register a caught Pokemon', RunPhase.InRun);
     this.caughtPokemonValue.push(pokemon);
+    if (walks) {
+      this.walkingCatchValue = pokemon;
+    }
     this.keepSafe(pokemon);
     return this.snapshot();
   }
@@ -561,6 +574,7 @@ export class RunManager {
       caughtPokemon: [...this.caughtPokemonValue],
       giftIds: [...this.giftIdsValue],
       returnedPokemon: [...this.returnedPokemonValue],
+      ...(this.walkingCatchValue ? { walkingCatch: this.walkingCatchValue } : {}),
       foundItems: [...this.foundItemsValue],
       droppedItems: [...this.droppedItemsValue],
       ...(this.secureFilledForYouValue ? { secureFilledForYou: true } : {}),

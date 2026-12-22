@@ -32,7 +32,7 @@ export function markWouldCoverThePlayer(actor: GridPosition, player: GridPositio
   return actor.x === player.x && actor.y === player.y + 1;
 }
 
-const OPPOSITE: Record<Direction, Direction> = {
+export const OPPOSITE: Record<Direction, Direction> = {
   up: 'down',
   down: 'up',
   left: 'right',

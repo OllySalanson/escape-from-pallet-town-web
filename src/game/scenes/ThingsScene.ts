@@ -37,7 +37,7 @@ import { playRefusal } from '../ui/menuMotion';
 import { cellAt, fromMouse, GridArranging, type ForeignDrop } from '../ui/gridArranging';
 import { bagFoot, bagScreen, chestLayout, chestPlaces, type BagPlace, type ChestPlace } from '../ui/bagView';
 import { flyAcross } from '../ui/bagFlight';
-import { KitRoomStage } from '../ui/kitRoomStage';
+import { KitRoomStage, LOOK_MS } from '../ui/kitRoomStage';
 import { pressesTheRail } from '../ui/kitRoomView';
 import { itemIcon } from '../ui/icons';
 import { dropAsNewBlock, ghostBody, refusedDrop, seatWithin } from '../ui/thingsDrop';
@@ -239,6 +239,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     root.addEventListener('pointerup', () => this.carry(null));
     root.addEventListener('pointercancel', () => this.carry(null));
     this.overlay.stickyPreview = true;
+    this.overlay.pointerRests = LOOK_MS;
     this.overlay.onPointed = (control) => this.answerPointed(control);
     this.drawnScreen = undefined;
     // The room is laid out for the screen it is on: a window drawn wider, or

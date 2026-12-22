@@ -15,8 +15,8 @@ import type { HunterRivalId } from '../world/hunters';
  * the run session, so it is written down with the raid.
  */
 export interface HunterTeamShown {
-  /** Whether it was the best team, the one that comes at 0:00: that one is always a new one the first time it is met. */
-  readonly best: boolean;
+  /** Whether it was met past 0:00: what comes then is always a new team the first time it is met, whoever was got away from before. */
+  readonly late: boolean;
   readonly party: readonly Pokemon[];
   /** Whether the player has got away from it, which is what brings it back. */
   readonly gotAway: boolean;
@@ -35,9 +35,9 @@ export function hunterTeamLeft(teams: HunterTeams | undefined, fought: readonly 
 }
 
 /** The team a hunter got away from comes back with, those still standing first, or null for one to be met afresh. */
-export function hunterTeamAgain(teams: HunterTeams | undefined, rivalId: HunterRivalId, best: boolean): readonly Pokemon[] | null {
+export function hunterTeamAgain(teams: HunterTeams | undefined, rivalId: HunterRivalId, late: boolean): readonly Pokemon[] | null {
   const shown = teams?.[rivalId];
-  if (!shown?.gotAway || shown.best !== best) {
+  if (!shown?.gotAway || shown.late !== late) {
     return null;
   }
   const standing = shown.party.filter((pokemon) => !pokemon.isFainted);

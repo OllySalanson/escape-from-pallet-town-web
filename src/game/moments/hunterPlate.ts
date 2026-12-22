@@ -32,6 +32,13 @@ export const HUNTER_PLATES: Readonly<Partial<Record<HunterRivalId, HunterPlate>>
     letters: { fill: ['#fff8e8', '#ffe0a8', '#f8b060', '#d87830'], rim: '#883810', depth: '#501c08', edge: '#200c08', depthPx: 3 },
     face: { x: 7, y: 7, width: 53, height: 33 },
   },
+  agatha: {
+    band: ink(56, 24, 88),
+    light: ink(84, 44, 124),
+    line: ink(232, 208, 255),
+    letters: { fill: ['#ffffff', '#f0e0ff', '#d0a8f8', '#a870e0'], rim: '#5c2898', depth: '#301058', edge: '#140424', depthPx: 3 },
+    face: { x: 17, y: 5, width: 31, height: 33 },
+  },
 };
 
 /** How tall its band is, and all of it with their head over the top. */

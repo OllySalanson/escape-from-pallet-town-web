@@ -73,6 +73,7 @@ const walkOnto = async (goal, arrived = () => false) => {
   for (let guard = 0; guard < 90; guard += 1) {
     if (await arrived()) return;
     const key = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); if (!b.ready || b.leaving || b.targetTile) return 'wait';
+      if (b.dialogBox?.visible) return 'Space';
       const goal = ${JSON.stringify(goal)}, s = b.currentTile;
       if (s.x === goal.x && s.y === goal.y) return null;
       const W = b.collision[0].length, H = b.collision.length, id = (x, y) => y * W + x, prev = new Map([[id(s.x, s.y), null]]), q = [[s.x, s.y]];
@@ -156,21 +157,19 @@ try {
   // From the mat: first words once, then the next build this vault can pay for,
   // and then his screen, opened on it. Nothing is built from the dialogue box
   // (the owner, 26 Nov 2026: YES in the box built the mast with no screen).
-  const cursorOn = () => page.evaluate('document.activeElement?.dataset?.shows ?? null');
-  /** Along the row of cards to one, either way, as a player would. */
+  const cursorOn = () => page.evaluate('document.activeElement?.dataset?.machine ?? null');
+  /** Along the slate to one, by the arrow that points at it, as a player would. */
   const cursorTo = async (id) => {
-    for (const key of ['ArrowLeft', 'ArrowRight']) {
-      for (let guard = 0; guard < 8; guard += 1) {
-        const was = await cursorOn();
-        if (was === id) return;
-        await press(key, 200);
-        if ((await cursorOn()) === was) break;
-      }
+    for (let guard = 0; guard < 16; guard += 1) {
+      const by = await page.evaluate(`(() => { const middle = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.bottom]; };
+        const [x, y] = middle(document.activeElement), [goalX, goalY] = middle(document.querySelector('[data-machine="${id}"]')); return [goalX - x, goalY - y]; })()`);
+      if (Math.abs(by[0]) < 2 && Math.abs(by[1]) < 2) break;
+      await press(Math.abs(by[1]) > 60 ? (by[1] > 0 ? 'ArrowDown' : 'ArrowUp') : by[0] > 0 ? 'ArrowRight' : 'ArrowLeft', 200);
     }
     expect(`the cursor reaches ${id}`, (await cursorOn()) === id, await cursorOn());
   };
   const inWorkshop = async (what) => {
-    await until(sceneIs('hub'), what);
+    await until(sceneIs('workshop'), what);
     await sleep(600);
   };
   const backToRoom = async () => {
@@ -179,13 +178,13 @@ try {
     await settled();
   };
   await press('Space', 500);
-  expect('Brock talks from the mat first; no screen yet', !(await page.evaluate(sceneIs('hub'))));
+  expect('Brock talks from the mat first; no screen yet', !(await page.evaluate(sceneIs('workshop'))));
   const mat = await pastAFavour(/(?!)/);
   console.log(`  mat: ${mat.join(' | ')}`);
   // One box, his greeting, and then the screen (`hub/keeperGreetings.ts`).
   expect('he greets in one box', mat.length === 1 && mat[0].startsWith("BROCK's the name."), mat.join(' | '));
   await inWorkshop('his workshop screen');
-  const named = String(await page.evaluate(`document.activeElement?.querySelector('.px-name')?.textContent ?? ''`)).replace(/\s+/g, ' ').trim();
+  const named = String(await page.evaluate(`document.querySelector('.workshop-menu .kit-name')?.textContent ?? ''`)).replace(/\s+/g, ' ').trim();
   await shot('02-workshop-from-mat');
   expect('his screen opens on a build', named.length > 0, named);
   expect('nothing was built by talking', (await saved('save.raidProgress.workshopUpgrades.length')) === 0);
@@ -201,13 +200,7 @@ try {
   await inWorkshop('the screen from the bay');
   expect('the bay opens the screen on its own build', (await cursorOn()) === 'secure-locker-1', await cursorOn());
   await shot('04-bay-opens-the-screen');
-  await press('Space', 400);
-  const focused = () => page.evaluate('document.activeElement?.textContent?.trim()');
-  expect('BUILD IT asks once more, on NOT NOW', /not now/i.test(await focused()), await focused());
-  await shot('05-asks-on-the-card');
-  await press('ArrowRight', 200);
-  expect('Right is the build', /build/i.test(await focused()), await focused());
-  // BUILD IT goes out into the yard to choose where it stands, and spends
+  // BUILD goes out into the yard to choose where it stands, and spends
   // nothing until it is put down (the owner, 26 Nov 2026: "you get to place it").
   await press('Space', 900);
   const placingOn = () => base('b.placing ? b.placing.index : null');
@@ -215,9 +208,9 @@ try {
   await sleep(600);
   expect('out in the yard on its first place', (await placingOn()) === 0);
   expect('nothing is spent before it is put down', (await saved(`(save.stash.items['parts-crate'] ?? 0)`)) === 4);
-  expect('the hint says the keys', (await base('b.momentLine')) === '[ARROWS] PLACE   [ENTER] BUILD IT   [ESC] BACK', await base('b.momentLine'));
+  expect('the hint says the keys', (await base('b.momentLine')) === '[ARROWS] move · [ENTER] build it · [ESC] back', await base('b.momentLine'));
   const caption = () => base(`b.inspectLabel?.label?.text ?? ''`);
-  expect('the caption says what and where', /^THE STRONGROOM\nIN HARBOUR SQUARE {2}1 OF \d$/.test(await caption()), await caption());
+  expect('the caption says what and where', /^RESCUE I\nIN HARBOUR SQUARE {2}1 OF \d$/.test(await caption()), await caption());
   await shot('06-placing-its-first-place');
   await press('ArrowRight', 700);
   expect('Right shows the next place', (await placingOn()) === 1, await placingOn());
@@ -231,16 +224,15 @@ try {
   await shot('06c-built-where-it-was-put');
   await readOn();
 
-  // MOVE IT on a build that stands: back out to the yard, and it costs nothing.
+  // MOVE on a build that stands: back out to the yard, and it costs nothing.
   await intoRoom('brocks-workshop');
   const tally = await thing(`(each) => each.opens === 'ladder'`);
   const foot = tally.tiles.reduce((low, tile) => (tile.y >= low.y ? tile : low));
   await standFacing({ x: foot.x, y: foot.y + 1 }, foot);
   await press('Space', 700);
   await inWorkshop('the workshop to move it');
-  // Along the row to it, as a player would: the card the cursor is on is the one shown.
   await cursorTo('secure-locker-1');
-  expect('a built card says MOVE IT', /move it/i.test(await page.evaluate(`document.querySelector('.shop-card[data-shown-by="secure-locker-1"]:not([hidden])')?.textContent ?? ''`)));
+  expect('one that stands says MOVE', /move/i.test(await page.evaluate(`document.querySelector('.workshop-menu .kit-press')?.textContent ?? ''`)));
   await shot('07a-move-it');
   await press('Space', 900);
   await until(`(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && b.placing !== null; })()`, 'the yard, moving it');
@@ -261,14 +253,12 @@ try {
   await press('Space', 700);
   await inWorkshop('the workshop again');
   await cursorTo('recovery-bay-1');
-  await press('Space', 400);
-  await press('ArrowRight', 200);
   await press('Space', 900);
   await until(`(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && b.placing !== null; })()`, 'the yard, placing the machine');
   await sleep(500);
   await press('Escape', 900);
   await inWorkshop('back in the workshop');
-  expect('ESC is back on its card', (await cursorOn()) === 'recovery-bay-1', await cursorOn());
+  expect('ESC is back on it', (await cursorOn()) === 'recovery-bay-1', await cursorOn());
   expect('and spends nothing', (await saved(`(save.stash.items['linen-roll'] ?? 0)`)) === 4);
   await backToRoom();
 
@@ -293,34 +283,13 @@ try {
   await standFacing({ x: foot.x, y: foot.y + 1 }, foot);
   await shot('08-tally');
   await press('Space', 700);
-  await until(sceneIs('hub'), 'the ladder');
+  await until(sceneIs('workshop'), 'the ladder');
   await sleep(500);
   await shot('09-ladder-screen');
   await press('Escape', 600);
   await until(sceneIs('base'), 'back in the room');
   await settled();
   expect('backed out in front of it', (await base('b.currentTile.y')) === foot.y + 1 && (await base('b.currentTile.x')) === foot.x);
-  // The playtest's listed fault: Left from NOT NOW found the screen's back
-  // button. Goods for a rung, so the ladder has one to ask about.
-  await editSave((save) => {
-    save.stash.items['lamp-oil'] = 4;
-    save.stash.items['cable-coil'] = 3;
-  }, 'brocks-workshop');
-  await standFacing({ x: foot.x, y: foot.y + 1 }, foot);
-  await press('Space', 700);
-  await until(sceneIs('hub'), 'the ladder');
-  await sleep(500);
-  const armed = await page.evaluate(`(() => { const row = document.querySelector('[data-cursor-start]'); row?.focus(); row?.click(); return row?.textContent ?? null; })()`);
-  await sleep(300);
-  await shot('10-ladder-asked');
-  expect('the confirm starts on NOT NOW', /not now/i.test(await focused()), `${armed} ${await focused()}`);
-  await press('ArrowLeft', 200);
-  expect('Left from NOT NOW stays on it: the fault is gone', /not now/i.test(await focused()), await focused());
-  await press('ArrowRight', 200);
-  expect('Right is the build', /build/i.test(await focused()), await focused());
-  await press('Escape', 300);
-  await press('Escape', 600);
-  await until(sceneIs('base'), 'out of the ladder');
 
   // --- Bill ----------------------------------------------------------------
   await editSave((save) => { save.raidProgress.traderMoneySpent = 0; save.stash.items.money = 3000; }, 'bills-cottage');

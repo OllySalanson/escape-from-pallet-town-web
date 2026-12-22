@@ -64,7 +64,7 @@ const NOW = `(() => {
   if (up('ride-home')) return { what: 'the ride home' };
   if (up('extraction')) { const c = document.querySelector('[data-continue]'); const s = g.scene.getScene('extraction'); return { what: s.leaving ? 'a door' : 'the result', waits: Boolean(c && !c.disabled && !s.leaving) }; }
   if (up('world')) return { what: 'getting on' };
-  if (g.scene.isActive('hub') && !b.arenaPanel) return { what: "BROCK'S screen", waits: true, leave: true };
+  if (up('workshop')) return { what: "BROCK'S screen", waits: true, leave: true };
   if (!up('base') || !b.ready || b.leaving) return { what: 'a door' };
   if (b.dialogBox.visible) return { what: 'words', said: b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' '), waits: b.dialogBox.isCurrentMessageComplete };
   if (b.fogLift || b.replay) return { what: b.crowdLookMs > 0 ? 'the crowd' : b.fogLift ? 'the cloud off the vale' : 'the map replay' };
