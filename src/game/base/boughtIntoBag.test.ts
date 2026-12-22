@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TRADER_CURRENCY_ITEM_ID } from '../hub/trader';
-import { Bag } from '../items';
+import { Bag, CURRENCY_ITEM_ID } from '../items';
 import { CHARMANDER, PokemonParty } from '../pokemon';
 import { DEFAULT_RAID_PROGRESS, SaveManager, type StorageLike } from '../save/SaveManager';
 import { createStartingStash } from '../stash';
@@ -45,7 +44,7 @@ function buys(saves: SaveManager, itemId: string): boolean {
 
 describe("what BILL lets go of over the player's bag", () => {
   it('is in the bag, one more each time, though the default would have packed no more of them', () => {
-    const saves = saved({ [TRADER_CURRENCY_ITEM_ID]: 5000 });
+    const saves = saved({ [CURRENCY_ITEM_ID]: 5000 });
     for (let bought = 0; bought < 6; bought += 1) {
       const before = inTheBag(saves.load()!, 'potion');
       expect(buys(saves, 'potion')).toBe(true);
@@ -54,7 +53,7 @@ describe("what BILL lets go of over the player's bag", () => {
   });
 
   it('is in THE CHEST where the bag has no room, and nothing in the bag has moved', () => {
-    const saves = saved({ [TRADER_CURRENCY_ITEM_ID]: 20000 });
+    const saves = saved({ [CURRENCY_ITEM_ID]: 20000 });
     let went = true;
     for (let bought = 0; went && bought < 100; bought += 1) {
       went = buys(saves, 'potion');

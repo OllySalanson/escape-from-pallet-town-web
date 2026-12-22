@@ -17,8 +17,8 @@ vi.mock('../audio/AudioManager', () => ({ audioManager: { play: vi.fn() } }));
 
 import { inTheBag } from '../base/boughtIntoBag';
 import { roomNamed } from '../base/rooms';
-import { moneyHeld, TRADER_CURRENCY_ITEM_ID } from '../hub/trader';
-import { Bag } from '../items';
+import { moneyHeld } from '../hub/trader';
+import { Bag, CURRENCY_ITEM_ID } from '../items';
 import { CHARMANDER, PokemonParty } from '../pokemon';
 import { DEFAULT_RAID_PROGRESS, SaveManager, type StorageLike } from '../save/SaveManager';
 import { createStartingStash } from '../stash';
@@ -89,7 +89,7 @@ describe("BILL'S shop, over his room", () => {
   });
 
   it('has the money, and what was bought is in the bag', () => {
-    const { data, saveManager } = inHisRoom({ [TRADER_CURRENCY_ITEM_ID]: 500 });
+    const { data, saveManager } = inHisRoom({ [CURRENCY_ITEM_ID]: 500 });
     const before = saveManager.load()!;
     const had = inTheBag(before, 'potion');
     expect(data.deal({ kind: 'stock', itemId: 'potion' }, POTION)).toMatchObject({ ok: true, inBag: had + 1 });
@@ -107,7 +107,7 @@ describe("BILL'S shop, over his room", () => {
   });
 
   it('put away after a purchase, or nothing, lets him say what he has to, and the room stands as it was', () => {
-    const { data, closes, favour, goTo } = inHisRoom({ [TRADER_CURRENCY_ITEM_ID]: 500 });
+    const { data, closes, favour, goTo } = inHisRoom({ [CURRENCY_ITEM_ID]: 500 });
     data.deal({ kind: 'stock', itemId: 'potion' }, POTION);
     expect(favour).not.toHaveBeenCalled();
     closes();

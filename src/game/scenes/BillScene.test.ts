@@ -15,7 +15,8 @@ vi.mock('phaser', () => ({
 const play = vi.fn();
 vi.mock('../audio/AudioManager', () => ({ audioManager: { play: (sound: string) => play(sound) } }));
 
-import { TRADER_CURRENCY_ITEM_ID, type TraderCounter } from '../hub/trader';
+import type { TraderCounter } from '../hub/trader';
+import { CURRENCY_ITEM_ID } from '../items';
 import { Stash } from '../stash';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { BillScene, type BillSceneData } from './BillScene';
@@ -44,7 +45,7 @@ function shopWith(stock: Readonly<Record<string, number>>, more: Partial<BillSce
   const struck: string[] = [];
   const deal = vi.fn<BillSceneData['deal']>((good, gives) => {
     if (good.kind === 'stock') {
-      stash.removeItem(TRADER_CURRENCY_ITEM_ID, 120);
+      stash.removeItem(CURRENCY_ITEM_ID, 120);
     } else if (good.kind === 'barter') {
       struck.push(good.barterId);
     }
@@ -76,12 +77,12 @@ beforeEach(() => play.mockClear());
 
 describe("BILL'S shop", () => {
   it('opens on the first thing there is the money for, else on the first there is', () => {
-    expect(shopWith({ [TRADER_CURRENCY_ITEM_ID]: 90 }).scene.chosen).toBe('poke-ball');
+    expect(shopWith({ [CURRENCY_ITEM_ID]: 90 }).scene.chosen).toBe('poke-ball');
     expect(shopWith({}).scene.chosen).toBe('poke-ball');
   });
 
   it('buys nothing on one press, nor on a double press', () => {
-    const { scene, deal } = shopWith({ [TRADER_CURRENCY_ITEM_ID]: 500 });
+    const { scene, deal } = shopWith({ [CURRENCY_ITEM_ID]: 500 });
     press(scene, 'Enter');
     expect(scene.heldOut).toBe(true);
     press(scene, 'Enter', 120);
@@ -93,7 +94,7 @@ describe("BILL'S shop", () => {
   });
 
   it('holds out another at once, so the next press that is not a double one buys it too', () => {
-    const { scene, deal } = shopWith({ [TRADER_CURRENCY_ITEM_ID]: 120 * 3 });
+    const { scene, deal } = shopWith({ [CURRENCY_ITEM_ID]: 120 * 3 });
     press(scene, 'Enter');
     press(scene, 'Enter', LATER);
     expect(scene.said).toBe('1 in your bag.');
@@ -104,7 +105,7 @@ describe("BILL'S shop", () => {
   });
 
   it('is back over his head once the money is gone, and the next press only shakes', () => {
-    const { scene, deal } = shopWith({ [TRADER_CURRENCY_ITEM_ID]: 120 });
+    const { scene, deal } = shopWith({ [CURRENCY_ITEM_ID]: 120 });
     press(scene, 'Enter');
     press(scene, 'Enter', LATER);
     expect(scene.heldOut).toBe(false);
@@ -115,21 +116,21 @@ describe("BILL'S shop", () => {
   });
 
   it('is told no by the save where another window has spent the money, and keeps what there is', () => {
-    const { scene, stash, deal } = shopWith({ [TRADER_CURRENCY_ITEM_ID]: 200 });
+    const { scene, stash, deal } = shopWith({ [CURRENCY_ITEM_ID]: 200 });
     press(scene, 'Enter');
-    stash.removeItem(TRADER_CURRENCY_ITEM_ID, 200);
+    stash.removeItem(CURRENCY_ITEM_ID, 200);
     press(scene, 'Enter', LATER);
     expect(deal).not.toHaveBeenCalled();
     expect(scene.heldOut).toBe(false);
   });
 
   it('says why where the deal is off, and that it is in THE CHEST where the bag had no room', () => {
-    const off = shopWith({ [TRADER_CURRENCY_ITEM_ID]: 500 }, { deal: vi.fn(() => ({ ok: false, message: "It wouldn't save." })) });
+    const off = shopWith({ [CURRENCY_ITEM_ID]: 500 }, { deal: vi.fn(() => ({ ok: false, message: "It wouldn't save." })) });
     press(off.scene, 'Enter');
     press(off.scene, 'Enter', LATER);
     expect([off.scene.said, off.scene.heldOut]).toEqual(["It wouldn't save.", false]);
 
-    const full = shopWith({ [TRADER_CURRENCY_ITEM_ID]: 500 }, { deal: vi.fn(() => ({ ok: true, message: '', inBag: null })) });
+    const full = shopWith({ [CURRENCY_ITEM_ID]: 500 }, { deal: vi.fn(() => ({ ok: true, message: '', inBag: null })) });
     press(full.scene, 'Enter');
     press(full.scene, 'Enter', LATER);
     expect(full.scene.said).toBe('No room in your bag. It is in THE CHEST.');
@@ -146,7 +147,7 @@ describe("BILL'S shop", () => {
   });
 
   it('is taken back by ESC with nothing paid, and shut by the next one', () => {
-    const { scene, deal } = shopWith({ [TRADER_CURRENCY_ITEM_ID]: 500 });
+    const { scene, deal } = shopWith({ [CURRENCY_ITEM_ID]: 500 });
     press(scene, 'Enter');
     press(scene, 'Escape');
     expect(scene.heldOut).toBe(false);
