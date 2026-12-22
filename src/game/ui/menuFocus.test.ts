@@ -42,11 +42,11 @@ describe('menu focus', () => {
   it('is what the in-raid overlays actually focus through', async () => {
     const overlay = await readFile(new URL('./MenuOverlay.ts', import.meta.url), 'utf8');
     expect(overlay).toContain('firstMatching(');
-    for (const scene of ['BagScene', 'PartyScene']) {
-      const source = await readFile(new URL(`../scenes/${scene}.ts`, import.meta.url), 'utf8');
-      // A comma inside one focus selector is the fault coming back.
-      expect(source).not.toMatch(/\.(?:re)?focus\('[^']*,[^']*'\)/);
-    }
+    const source = await readFile(new URL('../scenes/BagScene.ts', import.meta.url), 'utf8');
+    // A comma inside one focus selector is the fault coming back.
+    expect(source).not.toMatch(/\.(?:re)?focus\('[^']*,[^']*'\)/);
+    // A hidden control refuses focus in silence: the cursor reaches it, nothing happens, and it stops dead.
+    expect(overlay).toContain('control.offsetParent !== null');
   });
 });
 

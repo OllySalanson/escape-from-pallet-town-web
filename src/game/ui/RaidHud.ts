@@ -418,12 +418,9 @@ export class RaidHud {
    * A chip it would cut through is not drawn at all rather than drawn sticking
    * out either side of it (`AID 4:55`), and every other chip keeps
    * its own seat, so nothing jumps when the box goes.
-   * @param covered How much of the screen's right a side panel is standing over
-   * (`ui/sidePanel.ts`). The right column moves over to stay beside it, because
-   * the clock and the compass are what the panel is opened with an eye on.
    */
-  public render(state: RaidHudState, timeMs: number, under: Rect | readonly Rect[] | null = null, covered = 0): void {
-    const stageWidth = this.scene.scale.width - covered;
+  public render(state: RaidHudState, timeMs: number, under: Rect | readonly Rect[] | null = null): void {
+    const stageWidth = this.scene.scale.width;
     const unit = instrumentScale(this.scene.scale.zoom);
     const instrument: Layer = { graphics: this.instrument, unit };
     const chips: Layer = { graphics: this.frames, unit: 1 };

@@ -1300,9 +1300,8 @@ the road home; `--carry-to=x:y` walks there first, to the fork where two roads
 home part, say (`docs/screens/mission-walk-guards/`).
 `--fight` stays in every fight instead of running from the wild ones.
 
-`raid.mjs --arrange` lays the pack out by hand in the middle of the raid - the
-cursor on a block, ENTER to take it, the arrow keys to carry it, ENTER to put it
-down - and prints what the save was left holding when the raid ended. It is the
+`raid.mjs --arrange` lays the pack out by hand in the middle of the raid, its
+first piece carried by a real mouse to the last free square - and prints what the save was left holding when the raid ended. It is the
 only thing that plays the whole promise a laid-out pack makes: arranged in the
 field, carried through every fight, and still that way next time.
 `packArrange.mjs <url> <out dir> [--plain]` is the other end of it, at base:
@@ -1443,15 +1442,6 @@ pictures cannot show: a wild Snorlax appears on a raid, the save holds it as met
 before a move is chosen, and it is still met - its tile a shape - after the page is
 loaded again and the raid abandoned.
 
-`partyShots.mjs <test-mode build url> <dir> [--window=WxH] [--before]` does the
-same for the raid's PARTY on a raid of five, a few hurt, one fainted and the lead
-holding gear: every slot by arrow key, ENTER and ENTER to swap the lead, TAB into
-the dossier to give and take gear, and ESC back to the raid.
-
-`packShots.mjs <test-mode build url> <dir> [--window=WxH] [--before]` does the
-same for the raid's PACK with ten kinds in it: every tile by arrow key, a Potion
-used on the hurt one, a stone's ABLE and NOT ABLE, and X to drop one.
-
 (BILL'S PC's own walk, `stashShots.mjs`, went with its screen: everything it
 held is THE CHEST's, which `chest.mjs` and `team.mjs` play.)
 
@@ -1547,27 +1537,23 @@ its own step with regulars about.
 `partnerPlace.mjs <test-mode build url> <out dir> [--port=N]` plays the partner's own
 place beside the secure container (`DeploymentFlow.partnerOnRaid`) where the hunt of
 11 Nov 2026 found an evolved partner deleted: a Charmeleon partner and a level-6 Rattata
-with no locker built, through the locker, the rim, the raid's pack and a raid lost to the
+with no locker built, through the rim, the raid's pack and a raid lost to the
 clock, and reads the save after. `docs/screens/partner-place/`.
 
-`packOverFinds.mjs <test-mode build url> <out dir> [after|before] [--device=laptop|portrait|small]` deploys
-with the pack full, is refused a find for room, opens the pack over it and makes the room there: the finds are
-on it, dark until they would go in, and are taken by ENTER, a drag or a tap (`docs/screens/pack-over-finds/`).
+`packDown.mjs <test-mode build url> <out dir> [--window=WxH | --device=portrait] [--alone] [--grass] [--insertion=id] [--before]`
+plays PACK and TEAM on a raid, the bag put down open with the team round it, by keys or by finger: a POTION
+in three presses with the clock and every hunter where they were, a thing put down and had back, somebody
+sent out first, a look close up. `docs/screens/pack-down/`.
 
 `raidPackFixes.mjs <test-mode build url> [out dir] [--attach=PORT]` plays the raid pack's
 small fixes on Greystone Vale: X drops a Potion, it lies on the tile and comes
-back by stepping on it, a disc row says how many of yours can learn it, and
+back by stepping on it, a disc says what it teaches, and
 reading TM39 plays the two-second moment. `docs/screens/raid-pack-fixes/`.
 
-`menuDrag.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--screens=team,arena,games,daycare,trader,moves,yard,bill,prizes,pack,use,party,search]` (every screen when left out)
+`menuDrag.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--screens=team,arena,games,daycare,trader,moves,yard,bill,prizes,pack,use,search]` (every screen when left out)
 plays the one mouse rule (hover to look, press-drag-release to move, a release leaves
 nothing carried, a click moves nothing) with Chrome's own mouse: `team` is TEAM, `arena` the Battle Arena counter, `games` the harbour games' lists of who plays, `daycare` and `trader` hand a Pokémon over in the harbour, `moves` drags a new move onto the one it replaces, `yard` drags a build between its places, `bill` checks his card stays in its frame, `prizes` double-clicks a prize;
-`pack` is the PACK's squares, its TIDY and its CARRIED tiles; `use` drags its things onto the party; `party` swaps the PARTY's slots and drags gear on and off; `search` drags a cache's piece onto PACK. `docs/screens/menu-drag/`.
-
-`sidePanels.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH]` plays the
-raid's side panels (`src/game/ui/sidePanel.ts`): the pack, a disc, the move chooser and
-the party by key and mouse, what each leaves in sight, the map's east edge, FEEDBACK over
-the pack, and the clock and a chasing hunter standing still until the panel shuts.
+`pack` is PACK on a raid, its squares and the ground in front of it; `use` drags its things onto the team round it, and one of the team to the front; `search` drags a cache's piece onto PACK. `docs/screens/menu-drag/`.
 
 ## On a phone
 
