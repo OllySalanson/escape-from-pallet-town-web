@@ -80,7 +80,9 @@ async function play(size) {
   if (before) return;
   const apart = await base(`(() => { const { hintPlate, decor, scale } = b; return { keys: hintPlate, panel: decor.status.y + decor.status.height, tall: scale.height }; })()`);
   check(!apart.keys || (apart.keys.top > apart.panel && apart.keys.top > apart.tall / 2), `the keys stand along the foot, clear of the panel: ${JSON.stringify(apart)}`);
-  for (const code of ['KeyQ', 'KeyE', 'KeyH']) {
+  check((await base('b.momentLine')).includes('[H] DONE'), 'DONE is named with the chair in hand');
+  // A laptop this short has no bar under the game: its keys are the line along the foot.
+  for (const code of phone ? ['KeyQ', 'KeyE', 'KeyH'] : []) {
     const places = Object.values(seen).map((each) => String(each[code]));
     check(new Set(places).size === 1 && places[0] !== 'undefined', `${code} stands in one place whatever is in hand: ${places.join(' / ')}`);
   }
