@@ -2,6 +2,7 @@ import { isPlaytestRun } from '../dev/playtestMode';
 import { capRider } from '../hub/capRider';
 import { errandDistrict, errandThing } from '../hub/errands';
 import { isFirstRaid } from '../hub/firstRaid';
+import { pokedexOwned } from '../hub/pokedex';
 import { RaidOutlook, type MissionAt } from '../hub/raidOutlook';
 import { formatRecoveryClock } from '../hub/recovery';
 import type { GridPosition } from '../movement/gridMovement';
@@ -10,6 +11,7 @@ import type { Pokemon } from '../pokemon';
 import { landingPlace, requireInsertion, type RunInsertion, type RunInsertionId } from '../run/runGeneration';
 import { raidsDeployed } from '../save/SaveManager';
 import type { StashedPokemon } from '../stash';
+import { owesTheFirstCatch } from '../world/firstCatch';
 import { heldRoomMapId, offeredInsertions, type ArenaKit } from './arenaKit';
 import { missionTitle } from './bankMissions';
 import type { EdgeGoal, EdgeMember, EdgeShown, Point } from './overTheShoulder';
@@ -114,7 +116,7 @@ export function edgeShown(kit: EdgeKit, floor: EdgeFloor, now: Date = new Date()
         : null,
     // A job that takes longer than the raid has was taken by a friend who had
     // not done the sum (AI playtest, 23 Nov 2026), and is lost whatever is packed.
-    warning: first ? null : outlook.jobTooLong(chosen) ? 'LONGER THAN THE RAID' : packWarning(flow),
+    warning: first ? null : outlook.jobTooLong(chosen) ? 'LONGER THAN THE RAID' : packWarning(kit),
     room: roomNote(),
     lostAt: haul ? point(haul.mapId, haul.position) : null,
     ship: first,
@@ -177,11 +179,13 @@ function missionLies({ errand, inTheLostHaul }: MissionAt, kit: EdgeKit): GridPo
 }
 
 /** What this pack cannot do: carry a catch home, or make one. */
-function packWarning(flow: ArenaKit['flow']): string | null {
+function packWarning({ flow, game }: EdgeKit): string | null {
   if (!flow.packsABall) {
     return 'NO POKé BALLS';
   }
-  return flow.packHasRoomForACatch ? null : 'NO ROOM FOR A CATCH';
+  // A save's very first catch always fits (`world/firstCatch.ts` `firstCatchWalks`).
+  const fits = flow.packHasRoomForACatch || owesTheFirstCatch(game.stash.listPokemon(), pokedexOwned(game.raidProgress.pokedexOwned, game.stash));
+  return fits ? null : 'NO ROOM FOR A CATCH';
 }
 
 function roomNote(): string | null {
