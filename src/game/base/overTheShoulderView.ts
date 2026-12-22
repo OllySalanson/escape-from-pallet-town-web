@@ -629,10 +629,12 @@ export class OverTheShoulderView {
     const { x, y } = this.hangs(goal.name, seat, width, screen.width);
     if (seat.pin) {
       const ink = goal.kind === 'mission' ? RIBBON_INKS.body : INK;
-      const from = seat.pin.y > y + height ? y + height : seat.pin.y < y ? seat.pin.y : null;
-      if (from !== null) {
-        g.fillStyle(ink, 1).fillRect(Math.max(x + 2, Math.min(x + width - 3, seat.pin.x)), from, 1, Math.max(1, Math.abs(seat.pin.y > y ? seat.pin.y - y - height : y - seat.pin.y)));
-      }
+      // Its string: down or up from the ribbon to the pin's own row, and along that to the pin. The ribbon is painted over its near end.
+      const middle = y + (height >> 1);
+      const down = Math.max(x + 2, Math.min(x + width - 3, seat.pin.x));
+      g.fillStyle(ink, 1)
+        .fillRect(down, Math.min(middle, seat.pin.y), 1, Math.abs(seat.pin.y - middle) + 1)
+        .fillRect(Math.min(down, seat.pin.x), seat.pin.y, Math.abs(seat.pin.x - down) + 1, 1);
       g.fillStyle(INK, 1).fillRect(seat.pin.x - 2, seat.pin.y - 2, 5, 5);
       g.fillStyle(goal.kind === 'mission' ? RIBBON_INKS.light : 0xffffff, 1).fillRect(seat.pin.x - 1, seat.pin.y - 1, 3, 3);
     }
