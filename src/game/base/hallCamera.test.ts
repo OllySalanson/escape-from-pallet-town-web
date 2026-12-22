@@ -27,6 +27,7 @@ import {
   withinReach,
   type HallView,
 } from './hallCamera';
+import { GATEWAY, isGateTile } from './railGate';
 import { ringWalk, viewSmoothness, walkFrames, type WalkFrame } from './railWalk.testkit';
 
 const SOLID = arenaCollision();
@@ -307,8 +308,10 @@ describe("THE RAID ARENA's camera", () => {
     const [west, east] = ARENA_TELESCOPES;
     const RAIL = { x: ARENA_MAT.x, y: west.stance.y };
 
-    it('is up at the head of the runner, where the door brings everybody to the rail', () => {
-      expect(peekWay(RAIL)).toBe('up');
+    it('is up in the gate at the head of the runner, where the door brings everybody, and a step into it from the tile before', () => {
+      expect(peekWay({ x: ARENA_MAT.x, y: GATEWAY.y })).toBe('up');
+      expect(peekWay(RAIL)).toBeNull();
+      expect(open({ x: ARENA_MAT.x, y: GATEWAY.y })).toBe(true);
     });
 
     it('is the way into the pit on each side of it', () => {
@@ -321,7 +324,7 @@ describe("THE RAID ARENA's camera", () => {
     it('is always into the fence, and the way of the four most nearly towards the middle', () => {
       for (const { tile, way } of PEEKS) {
         const ahead = { x: tile.x + DIRECTION_DELTAS[way].x, y: tile.y + DIRECTION_DELTAS[way].y };
-        expect(isArenaFence(ahead), `${tile.x},${tile.y}`).toBe(true);
+        expect(isArenaFence(ahead) || isGateTile(tile), `${tile.x},${tile.y}`).toBe(true);
         const toMiddle = { x: ARENA_CENTRE.x - middleOf(tile).x, y: ARENA_CENTRE.y - middleOf(tile).y };
         const along = (each: GridPosition) => each.x * toMiddle.x + each.y * toMiddle.y;
         for (const other of Object.values(DIRECTION_DELTAS)) {

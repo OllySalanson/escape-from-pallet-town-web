@@ -12,6 +12,7 @@ import {
   podiumHole,
   type PitFrame,
 } from './arenaHall';
+import { isGateTile } from './railGate';
 
 /**
  * Walking round THE RAID ARENA's rim to choose a raid: which way in a player is
@@ -68,14 +69,19 @@ export const RUNNER_AT_THE_RAIL: GridPosition = (() => {
   return straightUp.reduce((nearest, tile) => (tile.y > nearest.y ? tile : nearest), straightUp[0]);
 })();
 
-/** The fence right beside a tile, pit-side first, or null when there is none. */
+/**
+ * The fence right beside a tile, pit-side first, or null when there is none.
+ * The gateway through it counts (`railGate.ts`): looking down is offered at the
+ * head of the runner as it is anywhere on the rail, as well as in the gate.
+ */
 export function fenceBeside(tile: GridPosition): GridPosition | null {
   const dx = ARENA_CENTRE.x - (tile.x + 0.5) * ARENA_TILE;
   const dy = ARENA_CENTRE.y - (tile.y + 0.5) * ARENA_TILE;
   const across = { x: tile.x + Math.sign(dx), y: tile.y };
   const along = { x: tile.x, y: tile.y + Math.sign(dy) };
   const [first, second] = Math.abs(dx) > Math.abs(dy) ? [across, along] : [along, across];
-  return isArenaFence(first) ? first : isArenaFence(second) ? second : null;
+  const overIt = (at: GridPosition): boolean => isArenaFence(at) || isGateTile(at);
+  return overIt(first) ? first : overIt(second) ? second : null;
 }
 
 export function isAtRim(tile: GridPosition): boolean {

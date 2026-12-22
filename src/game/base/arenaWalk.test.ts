@@ -5,6 +5,7 @@ import { RIVAL_TILE } from './arenaBouts';
 import { getBaseMap } from './baseMap';
 import { BASE_DOORS } from './doors';
 import { SLIDE_REACH, slideRound } from './arenaWalk';
+import { GATEWAY } from './railGate';
 
 const SOLID = arenaCollision();
 const same = (a: GridPosition, b: GridPosition): boolean => a.x === b.x && a.y === b.y;
@@ -67,6 +68,8 @@ const facedFrom = (id: string): readonly GridPosition[] =>
   [...stationNamed(id).tiles, ...stationNamed(id).past].map((tile) => ({ x: tile.x, y: tile.y + 1 }));
 const [west, east] = ARENA_TELESCOPES;
 const RAIL = { x: ARENA_MAT.x, y: west.stance.y };
+/** Stood in the open gate at the head of the runner, the pit under the next step. */
+const IN_THE_GATE = { x: ARENA_MAT.x, y: GATEWAY.y };
 
 describe("walking THE RAID ARENA's great hall on a held key", () => {
   it('goes up the tunnel from the mat on one key, and stops at the great doors to push them', () => {
@@ -98,9 +101,9 @@ describe("walking THE RAID ARENA's great hall on a held key", () => {
     expect(facedFrom('bench')).toContainEqual(west[west.length - 1]);
   });
 
-  it('goes up the runner through the open doors to the rail on one key, and stays at the rail', () => {
-    expect(holds(ARENA_MAT, 'up')).toEqual(RAIL);
-    expect(slideRound(RAIL, 'up', isBlocked, isPerson)).toBeNull();
+  it('goes up the runner through the open doors and into the gate on one key, and stays in it', () => {
+    expect(holds(ARENA_MAT, 'up')).toEqual(IN_THE_GATE);
+    expect(slideRound(IN_THE_GATE, 'up', isBlocked, isPerson)).toBeNull();
   });
 
   it('goes along the rail over the plate of each telescope on one key from the head of the runner', () => {
@@ -108,12 +111,14 @@ describe("walking THE RAID ARENA's great hall on a held key", () => {
     expect(passes(RAIL, 'left', west.stance)).toBe(true);
   });
 
-  it('turns a press up near a telescope into walking up to it, facing it', () => {
+  it('turns a press up near a telescope into walking up to it, facing it, and nearer the gate into walking into that', () => {
     for (const telescope of ARENA_TELESCOPES) {
       const way = telescope.side === 'east' ? -1 : 1;
       for (let away = 1; away < SLIDE_REACH; away += 1) {
         const from = { x: telescope.stance.x + way * away, y: telescope.stance.y };
-        expect(holds(from, 'up'), `${telescope.side} ${away}`).toEqual(telescope.stance);
+        // The gate stands four along from either of them, so the nearer of the two has it.
+        const gate = { x: telescope.side === 'east' ? GATEWAY.x + GATEWAY.width - 1 : GATEWAY.x, y: GATEWAY.y };
+        expect(holds(from, 'up'), `${telescope.side} ${away}`).toEqual(away < Math.abs(gate.x - from.x) ? telescope.stance : gate);
       }
     }
   });

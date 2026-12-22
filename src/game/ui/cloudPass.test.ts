@@ -166,7 +166,10 @@ describe('the cloud the title passes through', () => {
     const source = await readFile(new URL('../base/cloudSheet.ts', import.meta.url), 'utf8');
     const imports = [...source.matchAll(/^import (?!type).*from '([^']+)';$/gm)].map((match) => match[1]);
     expect(imports).toEqual(['./arenaHall']);
+    // The hall reads its gate's numbers, and the gate reads nothing.
     const hall = await readFile(new URL('../base/arenaHall.ts', import.meta.url), 'utf8');
-    expect(hall).not.toMatch(/^import (?!type)/m);
+    expect([...hall.matchAll(/^import (?!type).*from '([^']+)';$/gm)].map((match) => match[1])).toEqual(['./railGate']);
+    const gate = await readFile(new URL('../base/railGate.ts', import.meta.url), 'utf8');
+    expect(gate).not.toMatch(/^import (?!type)/m);
   });
 });

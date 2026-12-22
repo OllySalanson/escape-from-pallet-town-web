@@ -2628,6 +2628,8 @@ function buildArenaHall(
   const rail = oakAtTheRail ? oakAtTheRailOf(game, choosing) : null;
   if (rail) {
     collision[OAK_AT_THE_RAIL.y][OAK_AT_THE_RAIL.x] = true;
+    // A ball on the gate's sill is faced, never walked over.
+    rail.things.filter((thing) => thing.starter).forEach((thing) => thing.tiles.forEach((tile) => (collision[tile.y][tile.x] = true)));
   }
   return {
     room,
@@ -2703,7 +2705,9 @@ function oakAtTheRailOf(
   game: RestoredGame,
   choosing: boolean,
 ): { readonly things: readonly RoomThing[]; readonly sprites: readonly RoomSprite[]; readonly people: readonly RoomPerson[] } {
-  const balls: readonly StarterSpeciesId[] = choosing ? STARTER_SPECIES.map(({ id }) => id) : ballsLeftFor(game.starterSpeciesId);
+  // On the gate's sill while there is one to choose, and off it from then on, so
+  // the way in is clear: the one nobody took goes home with him, to his table.
+  const balls: readonly StarterSpeciesId[] = choosing ? STARTER_SPECIES.map(({ id }) => id) : [];
   // Spoken to once the partner is handed over: while there is one to choose,
   // he only says to choose (`BaseScene.chooseAt`). Before the first raid he
   // sends them over; after it, with his lab still under the cloud, he says so
@@ -2731,9 +2735,6 @@ function oakAtTheRailOf(
     : [{ name: 'PROF. OAK', note: '', tiles: [OAK_AT_THE_RAIL], lines, ...(readsBoard ? { reads: 'board' as const } : {}), quiet: true }];
   return {
     things: [...oak, ...balls.map((starter): RoomThing => {
-      if (!choosing) {
-        return { name: 'A POKÉ BALL', note: BALL_LEFT_NOTE, tiles: ballTiles(starter), lines: [BALL_LEFT_LINE] };
-      }
       const species = getStarterSpecies(starter);
       // Quiet, because what it would say is what the preview says as it is looked at.
       return { name: species.name.toUpperCase(), note: typeWords(species), tiles: ballTiles(starter), starter, quiet: true };

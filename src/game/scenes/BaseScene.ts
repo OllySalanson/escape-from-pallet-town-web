@@ -46,6 +46,7 @@ import { startNewGame } from '../save/newGame';
 import { getStarterSpecies, STARTER_SPECIES, type StarterSpeciesId, type StashedPokemon } from '../stash';
 import {
   ballAt,
+  ballsLeftFor,
   ballTile,
   CHOOSING_ROOM,
   OAK_AT_THE_RAIL,
@@ -370,6 +371,7 @@ import { colosseumCrowdLayer, crowdShare, crowdTakesTheView, lapLine, moodAsThey
 import { RAID_ARENA_CROWD_SHEET } from '../base/raidArenaSheet';
 import { doorsBar, doorsWelcome } from '../base/arenaDoors';
 import { ArenaDoorsView } from '../base/arenaDoorsView';
+import { RailGateView } from '../base/railGateView';
 import {
   RIVAL_TILE,
   boutBag,
@@ -1152,6 +1154,8 @@ export class BaseScene extends Phaser.Scene {
   private furniture: ArenaFurniture | null = null;
   /** The great doors at the head of the hall's tunnel in (`base/arenaDoors.ts`). */
   private hallDoors: ArenaDoorsView | null = null;
+  /** The hall's gate through the rail into the pit (`base/railGate.ts`). */
+  private railGate: RailGateView | null = null;
   /** The panel open over the hall, if any: the hall burns on behind it and the player stands still. */
   private arenaPanel: ArenaPanel | null = null;
   /** Counts the times the base has opened, so an answer that comes back after it opened again is dropped. */
@@ -2175,6 +2179,7 @@ export class BaseScene extends Phaser.Scene {
     this.drawOddities();
     this.drawWallMap();
     this.hallDoors = null;
+    this.railGate = null;
     this.hallStoneLit = 16;
     this.hallStoneTiles = null;
     this.arena = this.place.room?.pit ? this.openTheHall(loaded) : null;
@@ -3127,6 +3132,7 @@ export class BaseScene extends Phaser.Scene {
       hallDoorsOpen = true;
     }
     this.hallDoors = new ArenaDoorsView(this, hallDoorsOpen, this.still);
+    this.railGate = new RailGateView(this, this.still, this.currentTile, this.choosing || this.handingOver);
     this.furniture = new ArenaFurniture(this);
     this.furniture.show(flow, partnerOf(game.stash)?.id ?? null);
     // A pointer can walk the room too: the rest of the harbour is walked with the
@@ -3217,6 +3223,7 @@ export class BaseScene extends Phaser.Scene {
     this.arena.update(deltaMs, middle, isAtRim(this.targetTile ?? this.currentTile), middle);
     this.lightTheHallStone(this.arena.stoneLight);
     this.hallDoors?.update(deltaMs);
+    this.railGate?.update(deltaMs, this.targetTile ?? this.currentTile, this.choosing, this.hallStoneTint);
     this.tellTheLap(middle);
     this.watchThePitGift(deltaMs);
     this.hallSign?.update(deltaMs);
@@ -3249,6 +3256,12 @@ export class BaseScene extends Phaser.Scene {
     for (const { tile, tint } of this.hallStoneTiles) {
       tile.tint = (dim((tint >> 16) & 0xff) << 16) | (dim((tint >> 8) & 0xff) << 8) | dim(tint & 0xff);
     }
+  }
+
+  /** The hall stone's light as a tint, for what stands in it and is no tile of it. */
+  private get hallStoneTint(): number {
+    const channel = Math.round((255 * this.hallStoneLit) / 16);
+    return (channel << 16) | (channel << 8) | channel;
   }
 
   /**
@@ -9795,6 +9808,7 @@ export class BaseScene extends Phaser.Scene {
     const keeper = this.place.room ? this.place.room.room.keeper?.position : DAY_CARE_KEEPER.position;
     return (
       (this.collision[tile.y]?.[tile.x] ?? true) ||
+      (this.railGate?.blocks(tile) ?? false) ||
       this.rivalOn(tile) ||
       this.leaderOn(tile) !== undefined ||
       (keeper !== undefined && keeper.x === tile.x && keeper.y === tile.y) ||
@@ -12273,10 +12287,10 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * YES at the rail: the ball that was looked at is tossed down to the player's
-   * heel and opens with the partner in it (`base/partnerSendOut.ts`), then
-   * `then`. BLUE's ball stays on the rail for him meanwhile, so nothing on it
-   * comes and goes. A partner with nowhere to stand is simply out.
+   * YES at the rail: the gate behind the balls swings open, and the one that was
+   * looked at is tossed down to the player's heel and opens with the partner in
+   * it (`base/partnerSendOut.ts`), then `then`. BLUE's ball stays on the sill for
+   * him meanwhile, and Oak takes the last. A partner with nowhere to stand is simply out.
    */
   private sendOutPartner(starter: StarterSpeciesId, then: () => void): void {
     const due = this.partnerInBall;
@@ -12288,6 +12302,7 @@ export class BaseScene extends Phaser.Scene {
     }
     const rival = ballTile(rivalStarterFor(starter));
     this.rivalBall = this.add.image(rival.x * TILE_SIZE, rival.y * TILE_SIZE, texture.key, 'ball.one').setOrigin(0, 0).setDepth(atRow(MARKER_BAND, rival.y));
+    this.oakTakesTheRest(starter, texture.key);
     const partner = partnerOf(this.savedGame.stash);
     if (!due || !partner) {
       then();
@@ -12315,6 +12330,33 @@ export class BaseScene extends Phaser.Scene {
       then,
     };
     this.advanceSendOut(0);
+  }
+
+  /**
+   * The ball nobody wants hops along the sill into Oak's hands as the gate
+   * swings, so the way through it is clear; it is next seen on his lab's table.
+   */
+  private oakTakesTheRest(starter: StarterSpeciesId, texture: string): void {
+    for (const left of ballsLeftFor(starter)) {
+      const at = ballTile(left);
+      const ball = this.add.image(at.x * TILE_SIZE, at.y * TILE_SIZE, texture, 'ball.one').setOrigin(0, 0).setDepth(atRow(FIGURE_BAND, OAK_AT_THE_RAIL.y) - 0.001);
+      const from = { x: ball.x, y: ball.y };
+      const to = { x: OAK_AT_THE_RAIL.x * TILE_SIZE, y: OAK_AT_THE_RAIL.y * TILE_SIZE - 4 };
+      if (this.still) {
+        ball.destroy();
+        continue;
+      }
+      this.tweens.addCounter({
+        from: 0,
+        to: 1,
+        duration: OAK_TAKES_BALL_MS,
+        onUpdate: (tween) => {
+          const share = tween.getValue() ?? 1;
+          ball.setPosition(Math.round(from.x + (to.x - from.x) * share), Math.round(from.y + (to.y - from.y) * share - Math.sin(share * Math.PI) * 14));
+        },
+        onComplete: () => ball.destroy(),
+      });
+    }
   }
 
   /** The ball's flight and the sparks it opens in, a frame at a time on the scene's clock. */
@@ -12378,8 +12420,8 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * BLUE comes up the hall to the rail for the starter that beats the partner,
-   * as FireRed's rival takes his from Oak's table, says so, and vaults the
-   * fence into the pit ahead of the player: he jumps first. `then` follows,
+   * as FireRed's rival takes his from Oak's table, says so, and leaps through the
+   * open gate into the pit ahead of the player: he jumps first. `then` follows,
    * with BLUE gone and his ball with him. A hall with nowhere for him to walk
    * from goes straight on.
    */
@@ -12434,7 +12476,7 @@ export class BaseScene extends Phaser.Scene {
       this.say([rivalTakesItLine(rival)], [stand], () => {
         sprite.setFrame(worldCharacterIdleFrame(appearance, 'up'));
         audioManager.play('diveRush');
-        // Up on to the rail, and over it into the pit.
+        // Up through the open gate, and off its edge into the pit.
         this.tweens.add({
           targets: sprite,
           y: sprite.y - TILE_SIZE * 2,
@@ -14021,6 +14063,8 @@ const SLEEP_DARK_MS = 600;
  * corners cut, and two small rounds trailing down to the head it rises from.
  * Room in it for one 16-pixel icon. Made once.
  */
+/** How long the last ball takes to hop off the gate's sill into Oak's hands. */
+const OAK_TAKES_BALL_MS = 420;
 /** How long BLUE takes over a tile of the hall: brisker than anybody's walk, because he is in a hurry. */
 const RIVAL_STEP_MS = 170;
 /** How long BLUE looks down at the pit, out of it, before he says what he read there. */
