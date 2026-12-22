@@ -30,6 +30,10 @@ The next time you jump, the cloud opens on that light, and you fall past it. So 
 
 TRY AGAIN is on it from the start. It says BACK TO THE ARENA only when nobody you have is fit to go.
 
+| Somebody at base is fit to go, 375x667 |
+| --- |
+| ![](card-after-375x667.png) |
+
 ## Out of time
 
 | The valley is already grey. It goes black, and the spark is the last colour and the last light in it |
