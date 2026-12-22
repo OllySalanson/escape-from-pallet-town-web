@@ -12,7 +12,7 @@ export default async ({ page, deploy, fight, battle, press, film }) => {
   await battle(`(() => { b.throwBall(0); return 1; })()`);
   for (let guard = 0; guard < 80 && (await battle('b.mode')) !== 'nickname'; guard += 1) await press('Space', 300);
   if ((await battle('b.mode')) !== 'nickname') throw new Error('named: never asked for a name');
-  const keys = { 210: 'ArrowUp', 420: 'Space' };
+  const keys = { 210: 'ArrowLeft', 420: 'Space' };
   let at = 1500;
   if (!BLANK) {
     for (const letter of NAME) {
