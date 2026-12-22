@@ -32,6 +32,7 @@ import { honoursEarned, honoursWorn, isHonourId, readHonours, type HonourId } fr
 import { isWearableId } from '../look/wearables';
 import { getWorkshopUpgrade, takePayment, type PaymentCheck } from '../hub/workshop';
 import { BASE_FIXTURES, type FixturePlaces } from '../base/fixtures';
+import { endingSeen } from '../base/harbourAwake';
 import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted, hasLifted } from '../base/harbourCloud';
 import { missionTitle, withMissionPiecesEarned, withMissionsGiven } from '../base/bankMissions';
 import { readLostHaul, type LostHaul } from '../run/lostHaul';
@@ -109,6 +110,7 @@ import {
   standingRoundOf,
   type StandingBoardProgress,
 } from '../objectives/standingBoard';
+import { CAMERA_MOMENTS, type CameraMoment, type MomentsSeen } from '../moments/cameraMoments';
 import {
   Move,
   Pokemon,
@@ -364,6 +366,8 @@ export interface RaidProgress {
    * for anything. Absent on a save that has never stuck one.
    */
   readonly landings?: LandingRecord;
+  /** How many times it has had each of the camera's big moments, up to as many as get the long one (`moments/cameraMoments.ts`). Absent for a save that has had none. */
+  readonly momentsSeen?: MomentsSeen;
   /**
    * Races against townsfolk (`world/races.ts`), by course id: how many run and
    * won, the best time and mark, and - written only when a raid banks them -
@@ -1152,6 +1156,8 @@ export type SaveSummary =
        * (`ui/titleOvercast.ts`).
        */
       readonly piecesHome?: number;
+      /** They have seen the last of TEAM PLANET (`film/ending.ts`). */
+      readonly ended?: true;
       /** The partner's species, for the title screen to run beside the trainer. */
       readonly partner?: string;
       /** What the player wears, for the title screen's trainer; absent is the classic look. */
@@ -1238,7 +1244,7 @@ export class SaveManager {
       badges: wonBadges(game).length,
       raids: raidsDeployed(progress),
       ...(mission ? { mission } : {}),
-      ...(piecesHome < CLOUD_BANK_COUNT ? { piecesHome } : {}),
+      ...(endingSeen(progress) ? { ended: true } : { piecesHome }),
       ...(partner ? { partner: partner.pokemon.base.id } : {}),
       ...(progress.look ? { look: progress.look } : {}),
       ...(honoursWorn(progress).length > 0 ? { honours: honoursWorn(progress) } : {}),
@@ -1787,6 +1793,15 @@ export class SaveManager {
       raidProgress: { ...game.raidProgress, landings: { streak, best: Math.max(streak, held?.best ?? 0) } },
     });
     return streak;
+  }
+
+  /** One more of the camera's big moments seen, counted no further than `upTo`: past that every one is the short one, and nothing is written. */
+  public sawMoment(moment: CameraMoment, upTo: number): void {
+    const game = this.load();
+    const seen = game?.raidProgress.momentsSeen?.[moment] ?? 0;
+    if (game && seen < upTo) {
+      this.save({ ...game, raidProgress: { ...game.raidProgress, momentsSeen: { ...game.raidProgress.momentsSeen, [moment]: seen + 1 } } });
+    }
   }
 
   /**
@@ -3978,6 +3993,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(value.rivalWentIn === true ? { rivalWentIn: true } : {}),
     ...(Array.isArray(value.filmsSeen) ? { filmsSeen: uniqueStrings(value.filmsSeen) } : {}),
     ...(readLandings(value.landings) ?? {}),
+    ...(readMomentsSeen(value.momentsSeen) ?? {}),
     ...(readRaces(value.races) ?? {}),
     ...(readPit(value.pit) ?? {}),
     ...(value.bouts === undefined ? {} : { bouts: readBouts(value.bouts) }),
@@ -4110,6 +4126,15 @@ function readRaces(value: unknown): { readonly races: Readonly<Record<string, Ra
     };
   }
   return Object.keys(races).length > 0 ? { races } : null;
+}
+
+function readMomentsSeen(value: unknown): { readonly momentsSeen: MomentsSeen } | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+  const held = value as Record<string, unknown>;
+  const seen = CAMERA_MOMENTS.flatMap((moment) => (Number.isInteger(held[moment]) && (held[moment] as number) > 0 ? [[moment, held[moment]] as const] : []));
+  return seen.length > 0 ? { momentsSeen: Object.fromEntries(seen) } : null;
 }
 
 function readLandings(value: unknown): { readonly landings: LandingRecord } | null {

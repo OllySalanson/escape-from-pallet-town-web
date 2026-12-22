@@ -247,9 +247,9 @@ describe('SaveManager', () => {
       expect(saves.describe()).not.toHaveProperty('mission');
     });
 
-    it('says how much of the harbour has been seen come back, until it all has', () => {
+    it('says how much of the harbour has been seen come back, until the ending has been seen', () => {
       const saves = new SaveManager(new MemoryStorage());
-      const save = (cloudEarned: number, cloudLifted: number) =>
+      const save = (cloudEarned: number, cloudLifted: number, filmsSeen: readonly string[] = []) =>
         saves.save({
           party: new PokemonParty(),
           mapId: 'pallet-town',
@@ -257,13 +257,18 @@ describe('SaveManager', () => {
           bag: new Bag(),
           stash: createStartingStash(CHARMANDER),
           starterSpeciesId: 'charmander',
-          raidProgress: { ...DEFAULT_RAID_PROGRESS, cloudEarned, cloudLifted },
+          raidProgress: { ...DEFAULT_RAID_PROGRESS, cloudEarned, cloudLifted, filmsSeen },
         });
 
       // Won, and not yet walked home to: it is still on the ship's ring.
       save(3, 2);
       expect(saves.describe()).toMatchObject({ piecesHome: 2 });
+      // The ring is bare, and the ship is still over the town.
       save(CLOUD_BANK_COUNT, CLOUD_BANK_COUNT);
+      expect(saves.describe()).toMatchObject({ piecesHome: CLOUD_BANK_COUNT });
+      expect(saves.describe()).not.toHaveProperty('ended');
+      save(CLOUD_BANK_COUNT, CLOUD_BANK_COUNT, ['ending']);
+      expect(saves.describe()).toMatchObject({ ended: true });
       expect(saves.describe()).not.toHaveProperty('piecesHome');
     });
 
@@ -2619,6 +2624,24 @@ describe('SaveManager', () => {
     written.raidProgress.landings = { streak: 'lots', best: 2 };
     storage.setItem(SAVE_KEY, JSON.stringify(written));
     expect(saves.load()?.raidProgress.landings).toBeUndefined();
+  });
+
+  it('counts the big moments it has seen as far as they are asked about, and reads nothing else back', () => {
+    const storage = new MemoryStorage();
+    const saves = new SaveManager(storage);
+    saves.sawMoment('dive', 3);
+    expect(saves.load()).toBeNull();
+    const stash = new Stash();
+    stash.addPokemon(new Pokemon(SQUIRTLE, 5), 'starter');
+    saves.save({ party: new PokemonParty([]), mapId: 'floodplain-relay', position: { x: 1, y: 1 }, stash, starterSpeciesId: 'squirtle' });
+    for (let time = 0; time < 5; time += 1) {
+      saves.sawMoment('dive', 3);
+    }
+    expect(new SaveManager(storage).load()?.raidProgress.momentsSeen).toEqual({ dive: 3 });
+    const written = JSON.parse(storage.getItem(SAVE_KEY)!) as { raidProgress: Record<string, unknown> };
+    written.raidProgress.momentsSeen = { dive: 'lots', dusk: 4 };
+    storage.setItem(SAVE_KEY, JSON.stringify(written));
+    expect(saves.load()?.raidProgress.momentsSeen).toBeUndefined();
   });
 
   it('plays the trailer when there is no save to remember it in', () => {

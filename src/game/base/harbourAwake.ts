@@ -34,15 +34,22 @@ import { CLOUD_BANK_COUNT, cloudBanksLifted } from './harbourCloud';
  * runs it.
  */
 
-/** Whether every mission's thing is handed over, the last cloud is gone, and the save has not been shown it. */
+/** Whether every mission's thing is handed over and the last cloud is gone. */
+const everythingIsHome = (progress: Pick<RaidProgress, 'errands' | 'cloudEarned' | 'cloudLifted'>): boolean =>
+  BANK_MISSIONS.length > 0 &&
+  cloudBanksLifted(progress) >= CLOUD_BANK_COUNT &&
+  BANK_MISSIONS.every(({ errand }) => errandRecord(progress.errands, errand.id)?.status === 'completed');
+
+/** Whether it is, and the save has not been shown it. */
 export function harbourAwakeDue(progress: Pick<RaidProgress, 'errands' | 'cloudEarned' | 'cloudLifted' | 'firstWordsHeard'>): boolean {
-  return (
-    BANK_MISSIONS.length > 0 &&
-    cloudBanksLifted(progress) >= CLOUD_BANK_COUNT &&
-    BANK_MISSIONS.every(({ errand }) => errandRecord(progress.errands, errand.id)?.status === 'completed') &&
-    !hasHeard(progress.firstWordsHeard, 'harbourAwake')
-  );
+  return everythingIsHome(progress) && !hasHeard(progress.firstWordsHeard, 'harbourAwake');
 }
+
+/** Whether the save has seen the last of TEAM PLANET (`film/ending.ts`): the town has its own name back on the title, and their posters are the town's. */
+export const endingSeen = (progress: Pick<RaidProgress, 'filmsSeen'>): boolean => progress.filmsSeen?.includes('ending') === true;
+
+/** Whether it is there to be seen. It comes before the things rise, or for a save that finished before there was one, the next time it is out in the yard. */
+export const endingDue = (progress: Pick<RaidProgress, 'errands' | 'cloudEarned' | 'cloudLifted' | 'filmsSeen'>): boolean => everythingIsHome(progress) && !endingSeen(progress);
 
 /** The things that rise: every mission's, in the order the ladder gave them. */
 export function harbourAwakeThings(): readonly ItemId[] {

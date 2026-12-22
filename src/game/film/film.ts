@@ -31,6 +31,8 @@ import type { Picture } from './pixels';
 
 /** The longest a film may be. */
 export const FILM_CAP_MS = 15_000;
+/** And the longest the one at the end of the story may be, credits and all. */
+export const FINALE_CAP_MS = 23_000;
 /**
  * How long a film takes no press for once it starts: the press that started it
  * has its double behind it, and a hand that has not looked up yet. At a quarter
@@ -46,7 +48,9 @@ export type FilmSheet =
   | { readonly kind: 'icon'; readonly name: string }
   | { readonly kind: 'person'; readonly design: string }
   | { readonly kind: 'follower'; readonly species: string }
-  | { readonly kind: 'tiles'; readonly textureKey: string };
+  | { readonly kind: 'tiles'; readonly textureKey: string }
+  /** The player, in whatever they are wearing: the texture the game is drawing them from (`look/lookTexture.ts`). */
+  | { readonly kind: 'player'; readonly textureKey: string };
 
 /** What a film is made from, and for whom. */
 export interface FilmSetting {
@@ -97,6 +101,8 @@ export interface FilmSound {
 export interface Film<Told = undefined> {
   readonly id: string;
   readonly lengthMs: number;
+  /** The end of the story, which is let run on to its credits. */
+  readonly finale?: true;
   readonly sounds: readonly FilmSound[];
   /** Every picture it asks for: a film whose pictures have not come is not waited for (`filmIsReady`). */
   readonly needs: readonly FilmSheet[];
@@ -113,8 +119,9 @@ export interface Film<Told = undefined> {
 /** What is wrong with a film, in words; nothing for a good one. */
 export function checkFilm(film: Omit<Film, 'open'>): readonly string[] {
   const wrong: string[] = [];
-  if (film.lengthMs <= 0 || film.lengthMs > FILM_CAP_MS) {
-    wrong.push(`${film.id} is ${film.lengthMs}ms long, and a film is over in ${FILM_CAP_MS}ms`);
+  const cap = film.finale ? FINALE_CAP_MS : FILM_CAP_MS;
+  if (film.lengthMs <= 0 || film.lengthMs > cap) {
+    wrong.push(`${film.id} is ${film.lengthMs}ms long, and it is to be over in ${cap}ms`);
   }
   if (film.still.atMs < 0 || film.still.atMs > film.lengthMs) {
     wrong.push(`${film.id}'s still is not one of its own frames`);

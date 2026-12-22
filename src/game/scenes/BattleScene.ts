@@ -80,6 +80,7 @@ import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_M
 import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, darkRoundThePool, lastWobbleLineMs, wobblePose } from '../feel/lastWobble';
 import { MovePictures } from '../feel/MovePictures';
 import { moveLook } from '../feel/moveMotion';
+import { HEALTH_BLOW, HEALTH_BLOW_MS, HEALTH_INK, healthBlow } from '../feel/healthBlow';
 import { EXP_INK, LEVEL_FLASH_MS, LEVEL_LIGHT_MS, LEVEL_UP, expFills, fillMs, levelLight, levelSpring, type ExpFill } from '../feel/levelUp';
 import { experienceProgress } from '../ui/pokemonSummary';
 import { RainOverlay } from '../ui/rainOverlay';
@@ -2389,13 +2390,19 @@ export class BattleScene extends Phaser.Scene {
     y: number,
     ratio: number,
     width = 88,
+    beyond?: { readonly ratio: number; readonly ink: number },
   ): void {
     graphics.clear();
     graphics.fillStyle(0x303030, 1);
     graphics.fillRect(x, y, width, 8);
     const color = ratio > 0.5 ? 0x40a850 : ratio > 0.2 ? 0xd8b840 : 0xd05040;
+    const filled = Math.round((width - 4) * Math.max(0, ratio));
+    if (beyond) {
+      graphics.fillStyle(beyond.ink, 1);
+      graphics.fillRect(x + 2 + filled, y + 2, Math.max(0, Math.round((width - 4) * beyond.ratio) - filled), 4);
+    }
     graphics.fillStyle(color, 1);
-    graphics.fillRect(x + 2, y + 2, Math.round((width - 4) * Math.max(0, ratio)), 4);
+    graphics.fillRect(x + 2, y + 2, filled, 4);
   }
 
   private drawExpBar(bar: NonNullable<CombatantPlate['expBar']>, share: number): void {
@@ -4749,7 +4756,14 @@ export class BattleScene extends Phaser.Scene {
     // the one the Pokemon is standing on.
     const healedSlot = playerSlotOf(this.state, target);
     if (healedSlot) {
-      this.refreshPlayerHpDisplay(healedSlot);
+      const drunk = unitAt(this.state, healedSlot);
+      const shown = this.displayedHp.get(plateKey(healedSlot.side, healedSlot.slot));
+      if (HEALTH_BLOW && drunk && shown !== undefined) {
+        // Filled in front of the player, as every other heal in a fight is.
+        this.animateHpDelta(healedSlot, shown - drunk.currentHp);
+      } else {
+        this.refreshPlayerHpDisplay(healedSlot);
+      }
     }
     this.refreshStatusLabels();
     // In a double battle the item is this slot's action, not the side's turn:
@@ -5436,10 +5450,11 @@ export class BattleScene extends Phaser.Scene {
     if (from === to) {
       return;
     }
+    const blow = HEALTH_BLOW && !prefersReducedMotion();
     this.tweens.addCounter({
-      from,
-      to,
-      duration: 400,
+      from: blow ? 0 : from,
+      to: blow ? HEALTH_BLOW_MS : to,
+      duration: blow ? HEALTH_BLOW_MS : 400,
       ease: 'Linear',
       onUpdate: (tween) => {
         // The bar walks on wall-clock time, and the plate under it can be torn
@@ -5452,8 +5467,13 @@ export class BattleScene extends Phaser.Scene {
         if (this.plateFor(ref) !== plate) {
           return;
         }
-        const hp = Math.round(tween.getValue() ?? to);
-        this.drawHpBar(plate.hpBar, plate.barX, plate.barY, hp / pokemon.maxHp, plate.barWidth);
+        const at = tween.getValue();
+        const now = blow ? healthBlow(from, to, at ?? HEALTH_BLOW_MS) : null;
+        const hp = now ? now.said : Math.round(at ?? to);
+        this.drawHpBar(
+          plate.hpBar, plate.barX, plate.barY, (now ? now.solid : hp) / pokemon.maxHp, plate.barWidth,
+          now ? { ratio: now.edge / pokemon.maxHp, ink: to < from ? HEALTH_INK.lost : HEALTH_INK.coming } : undefined,
+        );
         plate.hpText?.setText(`${hp}/${pokemon.maxHp}`);
       },
     });
