@@ -119,28 +119,45 @@ describe('the switch between the job and the way out', () => {
 
 describe('the dial', () => {
   it('is a round dial inside its square, with a rim, a face and a pin in the middle', () => {
-    const pixels = compassPixels(0);
+    const pixels = [...compassPixels(0), ...compassPixels(null)];
     expect(pixels.every((pixel) => pixel.x >= 0 && pixel.y >= 0 && pixel.x < COMPASS_SIZE && pixel.y < COMPASS_SIZE)).toBe(true);
     const inks = new Set(pixels.map((pixel) => pixel.ink));
-    expect(inks).toEqual(new Set(['line', 'rim', 'face', 'tick', 'head', 'tail', 'pin']));
+    expect(inks).toEqual(new Set(['line', 'rim', 'face', 'needle', 'pin']));
     const middle = (COMPASS_SIZE - 1) / 2;
-    expect(pixels.find((pixel) => pixel.x === middle && pixel.y === middle)?.ink).toBe('pin');
+    expect(compassPixels(null).find((pixel) => pixel.x === middle && pixel.y === middle)?.ink).toBe('pin');
     // The corners are the map's: a dial is round.
     expect(pixels.some((pixel) => pixel.x === 0 && pixel.y === 0)).toBe(false);
   });
 
-  it('draws its head on the side it points to, and a different picture for every point', () => {
+  // Alfie, 22 Dec 2026: on a small phone they walked away from the parcel for 73
+  // seconds, three times running, because the needle had two ends.
+  it('points with an arrow that has one end: its wide head on the side it points to, and nothing but its shaft behind', () => {
     const middle = (COMPASS_SIZE - 1) / 2;
-    const head = (point: number) => compassPixels(point).filter((pixel) => pixel.ink === 'head');
-    expect(head(0).every((pixel) => pixel.y <= middle)).toBe(true);
-    expect(head(4).every((pixel) => pixel.x >= middle)).toBe(true);
-    expect(head(8).every((pixel) => pixel.y >= middle)).toBe(true);
-    const pictures = new Set(Array.from({ length: COMPASS_POINTS }, (_, point) => JSON.stringify(head(point))));
+    const pictures = new Set<string>();
+    for (let point = 0; point < COMPASS_POINTS; point += 1) {
+      const angle = (point / COMPASS_POINTS) * Math.PI * 2;
+      const needle = compassPixels(point).filter((pixel) => pixel.ink === 'needle');
+      const seen = needle.map(({ x, y }) => ({
+        ahead: (x - middle) * Math.sin(angle) - (y - middle) * Math.cos(angle),
+        across: (x - middle) * Math.cos(angle) + (y - middle) * Math.sin(angle),
+      }));
+      const reach = (cells: typeof seen) => Math.max(...cells.map(({ across }) => Math.abs(across)));
+      const front = seen.filter(({ ahead }) => ahead > 1);
+      const back = seen.filter(({ ahead }) => ahead < -1);
+      expect(reach(front), `point ${point}`).toBeGreaterThanOrEqual(3.5);
+      expect(reach(back), `point ${point}`).toBeLessThanOrEqual(1.8);
+      // Its tip is where it points, and nothing goes further the other way.
+      expect(Math.max(...seen.map(({ ahead }) => ahead)), `point ${point}`).toBeGreaterThanOrEqual(5.6);
+      expect(front.length, `point ${point}`).toBeGreaterThan(back.length * 1.5);
+      // Whole on the face, never on the rim.
+      expect(needle.every(({ x, y }) => Math.hypot(x - middle, y - middle) <= middle - 1.6), `point ${point}`).toBe(true);
+      pictures.add(JSON.stringify(needle));
+    }
     expect(pictures.size).toBe(COMPASS_POINTS);
   });
 
   it('has no needle stood on the very tile', () => {
-    expect(compassPixels(null).some((pixel) => pixel.ink === 'head' || pixel.ink === 'tail')).toBe(false);
+    expect(compassPixels(null).some((pixel) => pixel.ink === 'needle')).toBe(false);
   });
 });
 
