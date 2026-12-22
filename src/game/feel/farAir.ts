@@ -38,8 +38,10 @@ export interface AirView {
 export type DrawsFleck = (x: number, y: number, width: number, height: number, ink: number, alpha: number) => void;
 
 interface Kind {
-  /** One to about this many pixels of screen. */
+  /** One to about this many pixels of the view. */
   readonly pixelsEach: number;
+  /** How wide the widest of them is, which is how far off the view's edge it goes round. */
+  readonly long: number;
   /** Pixels a second, and by how much more the quickest of them goes. */
   readonly drift: { readonly x: number; readonly y: number; readonly spread: number };
   /** How far it swings from side to side, and how long a swing takes. */
@@ -61,10 +63,11 @@ export const AIRS: Readonly<Record<FarPlace, Air>> = {
     wash: { ink: 0xd4e8ff, alpha: 0.24 },
     kinds: [
       // Far off, small and slow; and near, a flake with arms.
-      { pixelsEach: 1_500, drift: { x: -7, y: 18, spread: 0.5 }, sway: { by: 5, ms: 3_400 }, draws: (at, x, y) => at(x, y, 1, 1, 0xffffff, 0.9) },
-      { pixelsEach: 2_600, drift: { x: -10, y: 28, spread: 0.4 }, sway: { by: 7, ms: 2_900 }, draws: (at, x, y) => at(x, y, 2, 2, 0xffffff, 0.95) },
+      { pixelsEach: 1_400, long: 1, drift: { x: -7, y: 18, spread: 0.5 }, sway: { by: 5, ms: 3_400 }, draws: (at, x, y) => at(x, y, 1, 1, 0xffffff, 0.9) },
+      { pixelsEach: 2_300, long: 2, drift: { x: -10, y: 28, spread: 0.4 }, sway: { by: 7, ms: 2_900 }, draws: (at, x, y) => at(x, y, 2, 2, 0xffffff, 0.95) },
       {
-        pixelsEach: 9_000,
+        pixelsEach: 6_500,
+        long: 3,
         drift: { x: -14, y: 40, spread: 0.3 },
         sway: { by: 9, ms: 2_500 },
         draws: (at, x, y) => {
@@ -77,10 +80,11 @@ export const AIRS: Readonly<Record<FarPlace, Air>> = {
   'ember-isle': {
     wash: { ink: 0x50200c, alpha: 0.2 },
     kinds: [
-      { pixelsEach: 2_200, drift: { x: 9, y: 15, spread: 0.6 }, sway: { by: 6, ms: 4_200 }, draws: (at, x, y, _turn, which) => at(x, y, which < 0.5 ? 2 : 1, 1, which < 0.3 ? 0xc8c0b8 : 0x6c645e, 0.85) },
+      { pixelsEach: 1_700, long: 2, drift: { x: 9, y: 15, spread: 0.6 }, sway: { by: 6, ms: 4_200 }, draws: (at, x, y, _turn, which) => at(x, y, which < 0.5 ? 2 : 1, 1, which < 0.3 ? 0xc8c0b8 : 0x6c645e, 0.85) },
       {
         // A spark, going up, and brighter and duller as it goes.
-        pixelsEach: 4_200,
+        pixelsEach: 3_200,
+        long: 4,
         drift: { x: 6, y: -34, spread: 0.7 },
         sway: { by: 5, ms: 1_300 },
         draws: (at, x, y, turn, which) => {
@@ -98,7 +102,8 @@ export const AIRS: Readonly<Record<FarPlace, Air>> = {
     kinds: [
       {
         // A petal, turning over as it falls: flat, then edge on.
-        pixelsEach: 3_600,
+        pixelsEach: 2_900,
+        long: 4,
         drift: { x: -24, y: 15, spread: 0.5 },
         sway: { by: 9, ms: 2_400 },
         draws: (at, x, y, turn, which) => {
@@ -111,7 +116,7 @@ export const AIRS: Readonly<Record<FarPlace, Air>> = {
         },
       },
       // Pollen in the light, there and not there.
-      { pixelsEach: 3_800, drift: { x: -4, y: -3, spread: 0.8 }, sway: { by: 4, ms: 5_200 }, draws: (at, x, y, turn) => at(x, y, 1, 1, 0xfff6b0, 0.25 + 0.65 * Math.abs(Math.sin(turn * Math.PI))) },
+      { pixelsEach: 3_400, long: 1, drift: { x: -4, y: -3, spread: 0.8 }, sway: { by: 4, ms: 5_200 }, draws: (at, x, y, turn) => at(x, y, 1, 1, 0xfff6b0, 0.25 + 0.65 * Math.abs(Math.sin(turn * Math.PI))) },
     ],
   },
   'moor-chapel': {
@@ -120,18 +125,20 @@ export const AIRS: Readonly<Record<FarPlace, Air>> = {
       {
         // A bank of mist: long and low, thinner at its edges.
         pixelsEach: 9_500,
+        long: 130,
         drift: { x: 7, y: 0, spread: 0.7 },
         sway: { by: 3, ms: 6_500 },
         draws: (at, x, y, _turn, which) => {
           const long = 60 + Math.round(which * 70);
-          at(x, y, long, 2, 0xe0e8f8, 0.13);
-          at(x + 9, y + 2, long - 14, 3, 0xe0e8f8, 0.18);
-          at(x + 20, y + 5, long - 44, 2, 0xe0e8f8, 0.12);
+          at(x, y, long, 2, 0xe0e8f8, 0.16);
+          at(x + 9, y + 2, long - 14, 3, 0xe0e8f8, 0.23);
+          at(x + 20, y + 5, long - 44, 2, 0xe0e8f8, 0.15);
         },
       },
       {
         // A small blue light with nobody carrying it.
         pixelsEach: 26_000,
+        long: 11,
         drift: { x: -5, y: -4, spread: 0.6 },
         sway: { by: 10, ms: 3_800 },
         draws: (at, x, y, turn) => {
@@ -149,8 +156,8 @@ export const AIRS: Readonly<Record<FarPlace, Air>> = {
   stormcrown: { wash: { ink: 0x182038, alpha: 0.14 }, kinds: [] },
 };
 
-/** The longest thing in the air, which has to be off the view's edge before it comes round again. */
-const EDGE = 132;
+/** How far past the view's edges everything goes before it comes round again. */
+const EDGE = 12;
 
 interface Fleck {
   readonly across: number;
@@ -178,11 +185,12 @@ export function drawAir(place: FarPlace, ms: number, view: AirView, amount: numb
     return;
   }
   at(view.x, view.y, view.width, view.height, wash.ink, wash.alpha * amount);
-  const wide = view.width + EDGE * 2;
-  const high = view.height + EDGE;
+  const high = view.height + EDGE * 2;
   let first = 0;
-  for (const { pixelsEach, drift, sway, draws } of kinds) {
-    const all = Math.min(FLECKS.length - first, Math.round((view.width * view.height) / pixelsEach));
+  for (const { pixelsEach, long, drift, sway, draws } of kinds) {
+    const wide = view.width + long + EDGE * 2;
+    // Counted over all they go round in, or the most of them are never on screen.
+    const all = Math.min(FLECKS.length - first, Math.round((wide * high) / pixelsEach));
     const many = Math.round(all * Math.min(1, amount));
     for (let index = 0; index < many; index += 1) {
       const { across, down, pace, turn, which } = FLECKS[first + index];
@@ -191,7 +199,7 @@ export function drawAir(place: FarPlace, ms: number, view: AirView, amount: numb
       const x = across * wide + drift.x * speed + gust * (1 + pace) + sway.by * Math.sin(round * Math.PI * 2);
       const y = down * high + drift.y * speed;
       // Left where it is in the world as the view goes by, and round again from the far side.
-      draws(at, Math.round(view.x - EDGE + wrapped(x - view.x, wide)), Math.round(view.y - EDGE / 2 + wrapped(y - view.y, high)), round, which);
+      draws(at, Math.round(view.x - long - EDGE + wrapped(x - view.x, wide)), Math.round(view.y - EDGE + wrapped(y - view.y, high)), round, which);
     }
     first += all;
   }

@@ -5177,7 +5177,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (here && this.farIsNew && this.farAir && !this.voyaging && !this.dialogBox.visible) {
       this.farIsNew = false;
       new SaveManager().sawMoment(here, 1);
-      this.farAir.firstSightOf(here);
+      this.farAir.firstSightOf(here, this.raidHud?.instruments ?? []);
     }
     this.farAir?.update(deltaMs, here);
   }

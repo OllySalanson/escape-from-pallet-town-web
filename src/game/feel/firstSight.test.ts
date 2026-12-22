@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FAR_PLACE_NAMES, FAR_PLACES, farPlaceAt } from '../world/farPlaces';
 import { districtsForMap } from '../world/districts';
-import { bitNow, FIRST_SIGHT_MS, firstSightOver, NAME_GOES_MS, NAME_STANDS_MS, NAMES_MADE_OF, nameStands } from './firstSight';
+import { bitNow, FIRST_SIGHT_MS, firstSightOver, NAME_GOES_MS, NAME_STANDS_MS, NAMES_MADE_OF, nameStands, nameTop } from './firstSight';
 
 const ALONG = [0, 0.3, 0.7, 1];
 
@@ -28,6 +28,16 @@ describe("a far place's name, the first time", () => {
       const bit = bitNow('frostreef', ms, 0.5, 0.5, true);
       expect(bit === null || (bit.x === 0 && bit.y === 0)).toBe(true);
     }
+  });
+});
+
+describe('where the name goes', () => {
+  const corner = [{ x: 290, y: 8, width: 77, height: 33 }, { x: 290, y: 46, width: 77, height: 40 }];
+
+  it('is where it likes to be, unless the corner is in its way', () => {
+    expect(nameTop({ x: 90, y: 50, width: 190, height: 36 }, corner, 6)).toBe(50);
+    expect(nameTop({ x: 31, y: 50, width: 312, height: 36 }, corner, 6)).toBe(92);
+    expect(nameTop({ x: 31, y: 92, width: 312, height: 36 }, corner, 6)).toBe(92);
   });
 });
 

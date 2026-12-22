@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FAR_PLACES } from '../world/farPlaces';
+import type { FAR_PLACES } from '../world/farPlaces';
 import { drawAir, lightning, type AirView } from './farAir';
 
 const VIEW: AirView = { x: 600, y: 400, width: 412, height: 240 };
@@ -25,6 +25,11 @@ describe('the air of a far place', () => {
       const quarters = new Set(runs.map(({ x, y }) => `${x < VIEW.x + VIEW.width / 2} ${y < VIEW.y + VIEW.height / 2}`));
       expect(quarters.size, place).toBe(4);
     }
+  });
+
+  it('is on the screen, and not mostly past the edge of it', () => {
+    const flakes = drawn('frostreef', 4_321).slice(1).filter(({ x, y }) => x >= VIEW.x && x < VIEW.x + VIEW.width && y >= VIEW.y && y < VIEW.y + VIEW.height);
+    expect(flakes.length).toBeGreaterThan(100);
   });
 
   it('hangs in the world as the player walks through it', () => {

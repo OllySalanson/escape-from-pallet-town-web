@@ -34,10 +34,10 @@ export class FarAir {
     return this.sight !== null;
   }
 
-  /** The first time ever that a save has come to `place`. */
-  public firstSightOf(place: FarPlace): void {
+  /** The first time ever that a save has come to `place`; its name keeps clear of `inTheWay`. */
+  public firstSightOf(place: FarPlace, inTheWay: ConstructorParameters<typeof FirstSight>[3] = []): void {
     this.sight?.destroy();
-    this.sight = new FirstSight(this.scene, place, this.still);
+    this.sight = new FirstSight(this.scene, place, this.still, inTheWay);
     this.sightMs = 0;
     // The storm's first flash is what its name is seen by.
     this.ms = place === 'stormcrown' ? 0 : this.ms;

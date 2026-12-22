@@ -105,3 +105,25 @@ export function gustAt(place: FarPlace, ms: number): number {
   const at = Math.min(1, Math.max(0, ms / 1_500));
   return Math.sign(NAMES_MADE_OF[place].to.x) * 90 * (1 - (1 - at) ** 3);
 }
+
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * How far down a name goes: where it would like to be, or under whatever stands
+ * in its way. On a small phone THE MOOR CHAPEL is nearly as wide as the glass,
+ * and the compass is in the corner of it.
+ */
+export function nameTop(name: Box, inTheWay: readonly Box[], gap: number): number {
+  return [...inTheWay]
+    .sort((one, other) => one.y - other.y)
+    .reduce((top, box) => {
+      const beside = name.x + name.width + gap <= box.x || box.x + box.width + gap <= name.x;
+      const apart = top + name.height + gap <= box.y || box.y + box.height + gap <= top;
+      return beside || apart ? top : box.y + box.height + gap;
+    }, name.y);
+}

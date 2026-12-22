@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { bitNow, firstSightOver, nameStands, NAMES_MADE_OF } from '../feel/firstSight';
+import { bitNow, firstSightOver, nameStands, nameTop, NAMES_MADE_OF } from '../feel/firstSight';
 import { setLine, type Line } from '../film/letters';
 import { createSeededRng } from '../run/rng';
 import { FAR_PLACE_NAMES, type FarPlace } from '../world/farPlaces';
@@ -31,14 +31,19 @@ export class FirstSight {
   private ms = 0;
   private drawnStanding = false;
 
-  public constructor(scene: Phaser.Scene, place: FarPlace, still: boolean) {
+  /** `inTheWay` is what stands in the corner of the screen, which the name goes under and never over. */
+  public constructor(scene: Phaser.Scene, place: FarPlace, still: boolean, inTheWay: readonly { readonly x: number; readonly y: number; readonly width: number; readonly height: number }[]) {
     this.place = place;
     this.still = still;
     const { font, grain } = speaksBig(scene.scale.zoom) ? SIZES.big : SIZES.small;
     this.grain = grain;
     const lines = inLines(FAR_PLACE_NAMES[place], font, scene.scale.width - ROOM_BESIDE * 2);
     this.bits = bitsOf(lines, grain, NAMES_MADE_OF[place].inks);
-    this.graphics = scene.add.graphics().setScrollFactor(0).setDepth(NAME_DEPTH).setPosition(Math.floor(scene.scale.width / 2), Math.round(scene.scale.height * DOWN));
+    const middle = Math.floor(scene.scale.width / 2);
+    const width = Math.max(...lines.map((line) => line.width));
+    const height = lines.reduce((sum, line) => sum + line.height + grain * 4, -grain * 4);
+    const top = nameTop({ x: middle - width / 2, y: Math.round(scene.scale.height * DOWN), width, height }, inTheWay, grain * 3);
+    this.graphics = scene.add.graphics().setScrollFactor(0).setDepth(NAME_DEPTH).setPosition(middle, Math.round(top));
   }
 
   /** False once it has gone. */
