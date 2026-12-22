@@ -1060,6 +1060,45 @@ motion.
 `feel/loop.mjs <out> <before frames> <after frames>` lays two of them side by
 side as one loop, for a pull request.
 
+## Filmed on GitHub's machine, not this one
+
+`filmOnline.mjs <driver> <out dir> [--before[=<commit>]] [--plain]` runs a driver
+on a machine of GitHub's and puts its pictures in the folder asked for. It costs
+this one nothing but the download, it is free because the repository is public,
+and any number can be made at once: each gets back only what it started.
+
+```bash
+cat > "$SCRATCH/ember.sh" <<'FILM'
+node tools/playtest/feel/clip.mjs "$FILM_BUILD" "$FILM_OUT/laptop" --moment=ember
+node tools/playtest/feel/clip.mjs "$FILM_BUILD" "$FILM_OUT/phone" --moment=ember --device=small
+FILM
+git push                                              # it films what GitHub has
+node tools/playtest/filmOnline.mjs "$SCRATCH/ember.sh" "$SCRATCH/ember" --before
+```
+
+- **What is filmed** is the commit this checkout stands on, into `after/`.
+  `--before` films where the branch left `main` as well (`--before=<commit>` some
+  other one) into `before/`, on a second machine, with the same driver and the
+  branch's own tools. The build is `VITE_EPTW_TEST_MODE=pixels`; `--plain` is the
+  game as it ships, for anything that has to run at real speed.
+- **The driver** is a file. An `.sh` runs in the repository's root and finds
+  `FILM_URL`, `FILM_BUILD`, `FILM_OUT` and `FILM_NAME` (`after` or `before`), so
+  two lines run a driver that is already here. An `.mjs` is run as `node
+  driver.mjs <url> <out dir> <name>`; kept outside the repository it imports the
+  tools by their full path, as it would here.
+- **A film that fails** says which step and the last forty lines of it, exits 1,
+  and still hands back the pictures it had made.
+- **A branch from before this was written** needs no merge. It runs `main`'s:
+  `git show origin/main:tools/playtest/filmOnline.mjs > "$SCRATCH/filmOnline.mjs"`,
+  then `node "$SCRATCH/filmOnline.mjs" ...` from the branch.
+- **Everybody can read it**: the driver's text, its log and, for three days, its
+  pictures. Nothing private goes in a driver, and it films only a commit you
+  would run on your own computer.
+
+It is `.github/workflows/film.yml`, started by hand and by nothing else, with the
+same Chromium as `browser.mjs` finds here; a new one there is a new
+`CHROME_VERSION`.
+
 ## Any map, any ending
 
 A fresh save is offered one insertion, the Floodplain's front door. `deploy.mjs`
@@ -1285,6 +1324,8 @@ out for the wide one; take a phone picture in its own run.
 `overTheShoulder.mjs <test-mode build url> <dir> [--at=first,offer,third,twentieth,lone] [--sizes=1280x720,small,portrait,narrow] [--save=<save.json>] [--hour=13] [--quick] [--through] [--far] [--port=N]` plays the moment before a jump on a save that far on, or on somebody's own (`src/game/save/realSave.*.fixture.json`), at each window, by key or - on a phone - by finger alone: a mash of the press that opened it jumps nowhere, every way in, job and sky goes round and back, the way back is one step out of the gate, and a rested press lands on the way in chosen; `--through` films it on to the ground and holds that only the landing's own drop moves the raid's view, and `--far` (with `--at=twentieth`) goes up to it by the telescope: the way in farthest away is picked through the glass with a move waiting to be asked about, and it is still the one at the edge, after a step back, and where they land (`docs/screens/over-the-shoulder/`). `deploy.mjs` has the pieces for any other driver: `atTheEdge`, `edgeShows`, `landOn` and `goOver`.
 
 `lookBubble.mjs <test-mode build dir> <dir> [--port=N] [--window=WxH] [--before] [--shots]` lands on Mill Square. From nine tiles it holds L, has every townsperson in reach say every one of their lines, and fails any bubble seated over a caption on the screen (`docs/screens/cut-words/`).
+
+`quietRide.mjs <pixels test-mode build url> <dir> [--phone] [--before]` stands by the rides home at CHARCOAL TRACK and LOW WATER STAIR with the compass on each, listens for thirty seconds, and fails anything said by somebody there - or nothing said, once the compass is off it (`docs/screens/quiet-by-the-ride/`).
 
 `lookAnswer.mjs <test-mode build url> <dir> [--device=small|iphone] [--before]` taps the pad's LOOK in the harbour and in a raid, once on open ground with nothing named on the screen, which must be answered and the answer gone when the glance is over, and once beside something with a name, which must be named and nothing else said (`docs/screens/look-answer/`).
 

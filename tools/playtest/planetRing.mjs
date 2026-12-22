@@ -3,7 +3,7 @@
 // and no ship at all once it is all back (`src/game/base/planetHeist.ts`).
 //
 //   TZ=Asia/Tokyo node tools/playtest/planetRing.mjs <pixels build url> <out dir>
-//        [--home=0,1,2,3,4,14] [--window=1280x720 | --phone=portrait|small]
+//        [--home=0,1,2,3,4,13,14] [--window=1280x720 | --phone=portrait|small]
 //
 // Each picture is a save with that many of the ladder's missions home and their
 // cloud watched away, the player stood at the rail where the runner ends. `TZ`
@@ -18,12 +18,12 @@ const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const [url, out = 'planet-ring'] = args.filter((arg) => !arg.startsWith('--'));
 if (!url) {
-  console.error('usage: planetRing.mjs <pixels build url> <out dir> [--home=0,1,2,3,4,14] [--window=WxH | --phone=portrait|small]');
+  console.error('usage: planetRing.mjs <pixels build url> <out dir> [--home=0,1,2,3,4,13,14] [--window=WxH | --phone=portrait|small]');
   process.exit(2);
 }
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? '1280x720').split('x').map(Number);
-const homes = (option('home') ?? '0,1,2,3,4,14').split(',').map(Number);
+const homes = (option('home') ?? '0,1,2,3,4,13,14').split(',').map(Number);
 const FRAME_MS = 50;
 const BASE = `${GAME}.scene.getScene('base')`;
 /** The errands of the ladder in its order, as far as a picture here asks. */

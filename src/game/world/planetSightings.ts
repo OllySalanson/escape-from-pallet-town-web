@@ -1,4 +1,5 @@
 import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
+import { STEP_DURATION_MS } from '../movement/stepClock';
 import type { CastCharacterDesignId } from './characterDesigns';
 import { stepDistances } from './mapStructure';
 
@@ -29,6 +30,12 @@ export interface PlanetSighting {
    * overheard: what they are up to. Otherwise shouted as they go.
    */
   readonly overheard?: true;
+  /**
+   * What the first of them says each time they run by on the way there, the
+   * thing over their head (`runPast`): a line a time, and no more times than
+   * there are lines.
+   */
+  readonly passes?: readonly string[];
 }
 
 export const PLANET_SIGHTINGS: readonly PlanetSighting[] = [
@@ -36,7 +43,15 @@ export const PLANET_SIGHTINGS: readonly PlanetSighting[] = [
   // What they want, the once it is said out loud: everything.
   { errandId: 'bolthole-key', who: ['planet-grunt', 'planet-grunt-woman'], holds: false, says: 'This town first. Next, the PLANET!', overheard: true },
   // Somebody sent them. The boss is heard of here, a mission before anybody sees one.
-  { errandId: 'oaks-parcel', who: ['planet-grunt', 'planet-grunt-woman'], holds: true, says: 'Wait till THE BOSS hears!' },
+  // And a chase, not a walk: they run by with it first, so there is somebody to go after. "Oh. Is that it?
+  // That was just a walk" (a newcomer's second look, 22 Dec 2026), of ten seconds up the moor with nobody on it.
+  {
+    errandId: 'oaks-parcel',
+    who: ['planet-grunt', 'planet-grunt-woman'],
+    holds: true,
+    says: 'Wait till THE BOSS hears!',
+    passes: ['That kid again! RUN!', 'Still behind us?!'],
+  },
 ];
 
 export const planetSightingFor = (errandId: string | undefined): PlanetSighting | undefined =>
@@ -224,4 +239,141 @@ function furthestRun(
     path.unshift(stepTo(here, back));
   }
   return path;
+}
+
+/** They run by once the player has set off, this many steps in. */
+const PASS_AFTER_STEPS = 4;
+/** Not with the thing nearer than this, in steps: they are met over it next, and cannot be in two places on one screen. */
+export const PASS_LEAST_LEFT = 40;
+/** And again only this much nearer to it than the last time: once from the front door, twice from the far landing. */
+export const PASS_AGAIN_AFTER = 60;
+
+/** What they shout if they are to run by now, `left` being the steps to the thing and `lastLeft` what it was the last time they did. */
+export function passDue(sighting: PlanetSighting, walk: { readonly taken: number; readonly left: number; readonly passed: readonly number[] }): string | undefined {
+  const last = walk.passed.at(-1);
+  const due = last === undefined ? walk.taken >= PASS_AFTER_STEPS : walk.left <= last - PASS_AGAIN_AFTER;
+  return due && walk.left >= PASS_LEAST_LEFT ? sighting.passes?.[walk.passed.length] : undefined;
+}
+
+/** How many steps behind the first of them the other runs. */
+export const RUNS_BEHIND = 2;
+/** How near the player the way they take must come, in tiles, and never nearer than the least: a face is seen, and nobody is run through. */
+const PASS_NEAR = { least: 2, most: 5 } as const;
+/** How many of the first one's steps must be on the screen and out from under the trees: a second and a half of them. */
+export const PASS_SEEN_STEPS = 16;
+/** Where on the player's own way they come out onto it, in steps ahead, and how far back from there they may start. */
+const COMES_OUT = { least: 4, most: 14, from: 18 } as const;
+/** How far up the player's way they keep running, and how far short of its end they stop, were the player to keep up. */
+const RUNS_ON = { most: 46, short: 8 } as const;
+
+export interface PlanetPass {
+  /** Every tile they run, the other one's first and the first one's `RUNS_BEHIND` along it. */
+  readonly path: readonly GridPosition[];
+  /** Which of those is the player's own way, come out onto. */
+  readonly joins: number;
+}
+
+/**
+ * The way they run by: from off the screen, out onto the player's own way a
+ * few steps ahead of them, and on up it faster than anybody walks - so they
+ * are chased, and what they leave the screen by is the way to go. `ahead` is
+ * the walk to the thing from where the player stands, that tile first, and
+ * `view` the tiles on the screen.
+ *
+ * To a player who keeps walking they start out of sight, come near, are seen
+ * for long enough and leave the screen; and one who stops dead is never run
+ * through, though on a wide, low screen they can go by over the top of it, and
+ * then they have not been (`PlanetPassView.seen`). Undefined where the ground
+ * has no such way in, and the next step is asked instead.
+ */
+export function runPast(
+  collision: readonly (readonly boolean[])[],
+  ahead: readonly GridPosition[],
+  view: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number },
+  blocked: (tile: GridPosition) => boolean,
+  hidden: (tile: GridPosition) => boolean,
+): PlanetPass | undefined {
+  const player = ahead[0];
+  // Where the player is as each of their steps begins, if they keep walking.
+  const walking = Array.from({ length: COMES_OUT.from + RUNS_ON.most }, (_, step) => ahead[Math.min(ahead.length - 1, Math.floor((step * RUN_STEP_MS) / STEP_DURATION_MS))]);
+  // A figure is two tiles tall, and what the first one holds is a third.
+  const onScreen = (tile: GridPosition, at: GridPosition): boolean => {
+    const x = tile.x - at.x + player.x;
+    const y = tile.y - at.y + player.y;
+    return x >= view.left && x <= view.right && y - 1 >= view.top && y <= view.bottom;
+  };
+  const offScreen = (tile: GridPosition, at: GridPosition): boolean => {
+    const x = tile.x - at.x + player.x;
+    const y = tile.y - at.y + player.y;
+    return x < view.left || x > view.right || y < view.top || y - 2 > view.bottom;
+  };
+  const apart = (a: GridPosition, b: GridPosition): number => Math.hypot(a.x - b.x, a.y - b.y);
+  const stopped = ahead.findIndex((tile, index) => index > 0 && blocked(tile));
+  const road = ahead.slice(0, stopped < 0 ? Math.max(0, ahead.length - RUNS_ON.short) : stopped);
+
+  /** How many steps the first of them is on the screen for with the player walking on, or 0 where that is not long enough, or not near, or through them. */
+  const seenFor = (path: readonly GridPosition[]): number => {
+    let seen = 0;
+    let nearest = Number.POSITIVE_INFINITY;
+    for (let step = 0; step + RUNS_BEHIND < path.length; step += 1) {
+      const at = walking[step];
+      const first = path[step + RUNS_BEHIND];
+      const near = apart(first, at);
+      if (near < PASS_NEAR.least || apart(path[step], at) < PASS_NEAR.least) {
+        return 0;
+      }
+      nearest = Math.min(nearest, near);
+      if (onScreen(first, at)) {
+        seen += hidden(first) ? 0 : 1;
+      } else if (seen >= PASS_SEEN_STEPS && offScreen(first, at)) {
+        // Come and gone, and faster than the player: nothing further up the road brings them back.
+        return nearest <= PASS_NEAR.most ? seen : 0;
+      }
+    }
+    return 0;
+  };
+
+  // The nearest place they can come out at, by the way in that shows most of them: every place weighed was
+  // eight frames gone at once, in the middle of a step.
+  let best: PlanetPass | undefined;
+  let longest = 0;
+  for (let joins = COMES_OUT.least; !best && joins <= COMES_OUT.most && joins < road.length; joins += 1) {
+    const on = road.slice(joins + 1, joins + RUNS_ON.most);
+    // Never back along the tile they came in by: the first of them would turn on the spot and run through the other.
+    const turnsBack = on[0] ? keyOf(on[0]) : undefined;
+    const toward = new Map<string, GridPosition | null>([[keyOf(road[joins]), null]]);
+    let ring: GridPosition[] = [road[joins]];
+    for (let back = 1; back <= COMES_OUT.from && ring.length > 0; back += 1) {
+      const next: GridPosition[] = [];
+      for (const tile of ring) {
+        for (const way of WAYS) {
+          const from = stepTo(tile, way);
+          const key = keyOf(from);
+          if (collision[from.y]?.[from.x] !== false || toward.has(key) || (back === 1 && key === turnsBack) || blocked(from)) {
+            continue;
+          }
+          toward.set(key, tile);
+          next.push(from);
+          if (back <= RUNS_BEHIND || !offScreen(from, player)) {
+            continue;
+          }
+          const path: GridPosition[] = [];
+          for (let here: GridPosition | null = from; here; here = toward.get(keyOf(here)) ?? null) {
+            path.push(here);
+          }
+          if (!offScreen(path[RUNS_BEHIND], player)) {
+            continue;
+          }
+          path.push(...on);
+          const seen = seenFor(path);
+          if (seen > longest && path.every((each) => apart(each, player) >= PASS_NEAR.least)) {
+            longest = seen;
+            best = { path, joins: back };
+          }
+        }
+      }
+      ring = next;
+    }
+  }
+  return best;
 }

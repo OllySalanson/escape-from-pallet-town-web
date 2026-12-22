@@ -860,7 +860,7 @@ export const ITEMS = {
     displayName: "Brock's Crate",
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
-    description: "Brock's own tools, in a crate stencilled PEWTER. He left it at the quarry in Greystone Peaks.",
+    description: "Brock's own tools, in a crate stencilled PEWTER. TEAM PLANET left it at the quarry in Greystone Peaks.",
     effect: { type: 'errand' },
   },
   // The vale's secrets (`../world/secrets.ts`). Three pieces of an old sea

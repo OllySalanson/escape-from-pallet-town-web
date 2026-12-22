@@ -11,7 +11,7 @@ vi.mock('phaser', () => ({
 import type { GridPosition } from '../movement/gridMovement';
 import { getWorldMap } from '../worldMap';
 import { PLANET_SIGHTINGS, WORDS_FOR_MS } from '../world/planetSightings';
-import { PlanetSightingView } from '../world/planetSightingView';
+import { PlanetPassView, PlanetSightingView } from '../world/planetSightingView';
 import { WorldScene } from './WorldScene';
 
 /**
@@ -39,6 +39,10 @@ class Figure {
   public setPosition(x: number, y: number): this {
     this.x = x;
     this.y = y;
+    return this;
+  }
+  public setVisible(visible: boolean): this {
+    this.visible = visible;
     return this;
   }
   public setAlpha(alpha: number): this {
@@ -137,5 +141,40 @@ describe('TEAM PLANET in the clear', () => {
     expect(scene.figuresOnScreen().map(({ x }) => x)).toEqual(expect.arrayContaining(theirs));
     const corner = [{ x: 9 * 16, y: 5 * 16, width: 40, height: 40 }];
     expect(scene.peopleUnderTheCorner(corner).map(({ rect }) => rect.x)).toEqual(expect.arrayContaining(theirs));
+  });
+
+  it('is as true of the two who run by with the parcel, and of the parcel over their heads', () => {
+    const scene = raidWithThePair();
+    (scene as unknown as { planet: null }).planet = null;
+    // Across the screen from its left, past somebody with a call due.
+    const path = Array.from({ length: 24 }, (_each, step) => ({ x: step, y: 6 }));
+    const parcel = new Figure(0, 0);
+    const running = new PlanetPassView(scene as unknown as Phaser.Scene, {
+      sighting: PLANET_SIGHTINGS.find(({ errandId }) => errandId === 'oaks-parcel')!,
+      pass: { path, joins: 6 },
+      says: 'That kid again! RUN!',
+      thing: parcel as unknown as Phaser.GameObjects.Image,
+      still: false,
+    });
+    Object.assign(scene, { planetPass: { view: running, left: 40 } });
+    running.update(400, VIEW, () => []);
+
+    const drawn = running.sprites.map(({ x }) => x);
+    expect(drawn).toHaveLength(3);
+    expect(drawn).toContain(parcel.x);
+    expect(scene.figuresOnScreen().map(({ x }) => x)).toEqual(expect.arrayContaining(drawn));
+    const top = [{ x: 0, y: 4 * 16, width: VIEW.width, height: 64 }];
+    expect(scene.peopleUnderTheCorner(top).map(({ rect }) => rect.x)).toEqual(expect.arrayContaining(drawn));
+    scene.advanceVillageCalls(16);
+    expect(scene.villageCall.saying).toBeNull();
+
+    // Off the far side of it: the parcel goes with them, and the street talks again.
+    for (let ms = 0; ms < 12_000 && !running.gone; ms += 50) {
+      running.update(50, VIEW, () => []);
+    }
+    expect(running.sprites).toEqual([]);
+    Object.assign(scene, { planetPass: undefined });
+    scene.advanceVillageCalls(16);
+    expect(scene.villageCall.saying?.words).toBe('Baskets! Good baskets!');
   });
 });

@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { ARENA_MAT, ARENA_TILE } from './arenaHall';
 import type { Direction, GridPosition } from '../movement/gridMovement';
+import { CHARACTER_FEET_PIXEL_Y, CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
 import { FLOOR_FURNITURE_DEPTH, HARBOUR_CLOUD_SPILL_DEPTH } from '../world/depths';
 
 /**
@@ -97,6 +98,23 @@ const KEEP_OFF_GAP = 4;
 const BLINK_MS = 700;
 const BLINK_SHOWN_MS = 480;
 
+/**
+ * The edge arrow as it comes on: twice its size and bouncing, until it has been
+ * up this long and the player has set off. Oak says they are free to explore
+ * and goes, and for the first time there is nobody to follow: the newcomer
+ * looked round for ten seconds with a red arrow nine pixels wide at the edge
+ * of the screen (22 Dec 2026, finding 7; `docs/screens/arrow-calls/`). Once
+ * they are on their way it is the small one it always was.
+ */
+export const ARROW_CALLS_MS = 4000;
+const CALLING_SCALE = 2;
+/** Its bounce, in the arrow's own small pixels in from the edge, a step at a time: up fast, over the top, and down. */
+const BOUNCE_PX: readonly number[] = [0, 3, 5, 6, 6, 5, 3, 0, 0];
+const BOUNCE_STEP_MS = 60;
+
+/** Whether the edge arrow is still calling: up less than `ARROW_CALLS_MS`, or nobody has moved since it came. */
+export const arrowCalls = (shownMs: number, setOff: boolean): boolean => shownMs < ARROW_CALLS_MS || !setOff;
+
 /** Half of each arrow, standing pointing up: across it, and along the way it points. */
 const FLOOR_HALF = { across: Math.ceil(FLOOR_ARROW[0].length / 2), along: FLOOR_ARROW.length / 2 } as const;
 const EDGE_HALF = { long: Math.ceil(EDGE_ARROW[0].length / 2), short: EDGE_ARROW.length / 2 } as const;
@@ -136,13 +154,15 @@ export function wayMarkAt(
   still = false,
   edgeScale = 1,
   leaves: { readonly x: number; readonly y: number } | null = null,
+  calling = false,
 ): WayMarkPlace {
   if (isOnScreen(spot, view)) {
     return { on: 'floor', x: Math.round(spot.x), y: Math.round(spot.y), angle: ANGLE[face], shown: still || elapsedMs % BLINK_MS < BLINK_SHOWN_MS };
   }
-  // The edge arrow drawn `edgeScale` times over takes that much more room, and hops that much further.
-  const hopPx = HOP_PX * edgeScale;
-  const hop = still ? 0 : Math.floor(elapsedMs / HOP_MS) % 2 === 0 ? 0 : hopPx;
+  // The edge arrow drawn `size` times over takes that much more room, and hops that much further.
+  const size = edgeScale * (calling ? CALLING_SCALE : 1);
+  const hopPx = calling ? Math.max(...BOUNCE_PX) * edgeScale : HOP_PX * edgeScale;
+  const hop = still ? 0 : calling ? BOUNCE_PX[Math.floor(elapsedMs / BOUNCE_STEP_MS) % BOUNCE_PX.length] * edgeScale : Math.floor(elapsedMs / HOP_MS) % 2 === 0 ? 0 : hopPx;
   const signs = keepOff.map((rect): ScreenRect => ({ ...rect, left: rect.left - view.left, top: rect.top - view.top }));
   // Where the walk to the spot leaves the screen, the arrow stands there and
   // points out of it (`whereTheWalkLeaves`); with no walk known, at the
@@ -164,8 +184,8 @@ export function wayMarkAt(
   // Whether it is clear is asked of the whole of its hop, from where it rests:
   // asked of where it is this frame, a caption a pixel off it was covered on
   // the way in and clear on the way out, and it hopped along the edge and back.
-  const reach = EDGE_HALF.short * edgeScale + hopPx;
-  const long = EDGE_HALF.long * edgeScale;
+  const reach = EDGE_HALF.short * size + hopPx;
+  const long = EDGE_HALF.long * size;
   if (across) {
     const rest = west ? EDGE_CLEAR : view.width - EDGE_CLEAR;
     const y = Math.round(Math.max(EDGE_CLEAR, Math.min(view.height - EDGE_CLEAR, beside.y - view.top)));
@@ -174,7 +194,7 @@ export function wayMarkAt(
       x: west ? rest + hop : rest - hop,
       y: slideClear(y, rest, long, reach, signs, 'top', view.height),
       angle: west ? ANGLE.left : ANGLE.right,
-      scale: edgeScale,
+      scale: size,
     };
   }
   const rest = north ? EDGE_CLEAR : view.height - EDGE_CLEAR;
@@ -184,7 +204,7 @@ export function wayMarkAt(
     x: slideClear(x, rest, long, reach, signs, 'left', view.width),
     y: north ? rest + hop : rest - hop,
     angle: north ? ANGLE.up : ANGLE.down,
-    scale: edgeScale,
+    scale: size,
   };
 }
 
@@ -240,6 +260,7 @@ export function wayMarkAtZoom(
   keepOff: readonly ScreenRect[] = [],
   still = false,
   leaves: { readonly x: number; readonly y: number } | null = null,
+  calling = false,
 ): WayMarkPlace {
   const scaled = (rect: ScreenRect): ScreenRect => ({ left: rect.left * zoom, top: rect.top * zoom, width: rect.width * zoom, height: rect.height * zoom });
   const at = wayMarkAt(
@@ -252,6 +273,7 @@ export function wayMarkAtZoom(
     still,
     edgeArrowScale(zoom),
     leaves && { x: leaves.x * zoom, y: leaves.y * zoom },
+    calling,
   );
   return at.on === 'floor' ? { ...at, x: Math.round(spot.x), y: Math.round(spot.y) } : at;
 }
@@ -303,13 +325,25 @@ function slideClear(
 const RUNNER_EVERY_TILES = 2;
 const RUNNER_STEP_MS = 160;
 const RUNNER_WAVE = 4;
+/**
+ * How far over the middle of the player's tile the arrow in the gate keeps, so
+ * the whole of it is over their hair, two pixels clear: stood before the gate
+ * their head is on the lower half of its tile, and their own mark was on the
+ * rest, so the one thing saying go could not be seen (a newcomer, 22 Dec 2026,
+ * finding 3; `docs/screens/gate-arrow-seen/`).
+ */
+const OVER_THE_HAIR = CHARACTER_FEET_PIXEL_Y - CHARACTER_HEAD_PIXEL_Y - ARENA_TILE / 2 + FLOOR_HALF.along + 2;
+/** How near the gate's arrow the player's own head mark gives way to it: nearer than this, the two would touch. */
+const HEAD_MARK_GIVES_WAY = 28;
 
 /**
  * The arrows on the hall's runner: one on every other tile from the rail down
  * to the tile ahead of the player, rows of the hall in pixels, painted on the
  * floor where they lie and pointing up; and a light running up them to the
  * rail, one arrow in `RUNNER_WAVE` lit at a time and the rest unlit, never
- * gone, so the floor itself says which way to go. For anybody who asked for less movement every one is lit
+ * gone, so the floor itself says which way to go. The last of them, in the gate,
+ * has no light to wait for: it blinks as the floor arrow does, and slides up
+ * ahead of the player's hair rather than under it. For anybody who asked for less movement every one is lit
  * and nothing runs.
  */
 export function runnerArrows(elapsedMs: number, playerY: number, railY: number, still = false): readonly { readonly y: number; readonly lit: boolean }[] {
@@ -322,6 +356,11 @@ export function runnerArrows(elapsedMs: number, playerY: number, railY: number, 
     }
     arrows.push({ y, lit: still || (index + beat) % RUNNER_WAVE === 0 });
   }
+}
+
+/** The arrow in the gate, once it is the only one left ahead of the player: where it is drawn, and lit for most of each beat. */
+export function gateArrow(elapsedMs: number, playerY: number, railY: number, still = false): { readonly y: number; readonly lit: boolean } {
+  return { y: Math.min(railY, Math.floor(playerY) - OVER_THE_HAIR), lit: still || elapsedMs % BLINK_MS < BLINK_SHOWN_MS };
 }
 
 /** The edge arrow's depth: over the map and its markers, under anything that is being read. */
@@ -349,6 +388,9 @@ export class YardWayMark {
   private readonly keepOff: readonly ScreenRect[];
   private readonly floor: Phaser.GameObjects.Image;
   private readonly edge: Phaser.GameObjects.Image;
+  /** How long the edge arrow has been up, by the clock it is handed, and where the player stood as it came: null until it has. */
+  private came: { readonly atMs: number; readonly player: { readonly x: number; readonly y: number } } | null = null;
+  private setOff = false;
 
   public constructor(scene: Phaser.Scene, spot: GridPosition, face: Direction, tileSize: number, still: boolean, keepOff: readonly ScreenRect[] = []) {
     this.scene = scene;
@@ -394,12 +436,25 @@ export class YardWayMark {
       captions.length > 0 ? [...this.keepOff, ...captions] : this.keepOff,
       this.still,
       way && whereTheWalkLeaves(way, view, this.tileSize),
+      this.calls(elapsedMs, player),
     );
+    if (!hidden && at.on === 'edge') {
+      this.came ??= { atMs: elapsedMs, player: { x: player.x, y: player.y } };
+    }
     this.floor.setVisible(!hidden && at.on === 'floor' && at.shown);
     this.edge.setVisible(!hidden && at.on === 'edge');
     if (at.on === 'edge') {
       this.edge.setPosition(at.x, at.y).setAngle(at.angle).setScale(at.scale);
     }
+  }
+
+  /** Whether the edge arrow is still calling (`arrowCalls`): a tile walked, whichever way, is setting off. */
+  private calls(elapsedMs: number, player: { readonly x: number; readonly y: number }): boolean {
+    if (this.came === null) {
+      return true;
+    }
+    this.setOff ||= Math.abs(player.x - this.came.player.x) + Math.abs(player.y - this.came.player.y) >= this.tileSize;
+    return arrowCalls(elapsedMs - this.came.atMs, this.setOff);
   }
 
   public destroy(): void {
@@ -414,6 +469,8 @@ export class RunnerWayMarks {
   private readonly railY: number;
   private readonly still: boolean;
   private readonly images: Phaser.GameObjects.Image[] = [];
+  /** Whether the arrow in the gate is where the player's own head mark would be: the mark gives way to it. */
+  public overThePlayer = false;
 
   public constructor(scene: Phaser.Scene, railY: number, still: boolean) {
     this.scene = scene;
@@ -424,7 +481,9 @@ export class RunnerWayMarks {
   }
 
   public frame(elapsedMs: number, playerY: number, hidden: boolean): void {
-    const arrows = hidden ? [] : runnerArrows(elapsedMs, playerY, this.railY, this.still);
+    const ahead = hidden ? [] : runnerArrows(elapsedMs, playerY, this.railY, this.still);
+    const arrows = ahead.length === 1 ? [gateArrow(elapsedMs, playerY, this.railY, this.still)] : ahead;
+    this.overThePlayer = arrows.length === 1 && playerY - this.railY < HEAD_MARK_GIVES_WAY;
     while (this.images.length < arrows.length) {
       this.images.push(this.scene.add.image(ARENA_MAT.x * ARENA_TILE + ARENA_TILE / 2, 0, FLOOR_TEXTURE).setDepth(WAY_MARK_FLOOR_DEPTH));
     }

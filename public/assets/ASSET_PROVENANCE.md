@@ -996,7 +996,8 @@ accepted knowingly.
   `characters/` is on; their ship near to and far off, each as the far half of its
   ring, its hull and the near half; and the sack they carry the town off in, the
   flag they plant on it in four pictures of a wind, and six of the town's things
-  as small as they are on the ship's ring far down the pit.
+  and the little girl's PIKACHU as small as they are on the ship's ring far down
+  the pit.
 - **Who made them.** Drawn for this game by `scripts/draw-team-planet.mjs` on
   22 Dec 2026: the figures, the sack, the flag and the small things a letter to a
   pixel in that file, the ship shaded by it. Nothing is taken from any other

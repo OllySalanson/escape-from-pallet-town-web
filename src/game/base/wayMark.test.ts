@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { edgeArrowScale, runnerArrows, wayMarkAt, wayMarkAtZoom, whereTheWalkLeaves } from './wayMark';
+import { describe, expect, it, vi } from 'vitest';
+import { ARROW_CALLS_MS, YardWayMark, arrowCalls, edgeArrowScale, gateArrow, RunnerWayMarks, runnerArrows, wayMarkAt, wayMarkAtZoom, whereTheWalkLeaves } from './wayMark';
+import { CHARACTER_FEET_PIXEL_Y, CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
 
 const VIEW = { left: 100, top: 200, width: 400, height: 256 };
 /** The edge arrow's half, along the edge and out from it, and how far in from the edge it stands. */
@@ -210,6 +211,78 @@ describe('the way shown in the harbour', () => {
   });
 });
 
+// "You're free to explore now!", and for the first time nobody to follow: the
+// newcomer looked round for ten seconds (22 Dec 2026, finding 7).
+describe('the edge arrow as it comes on', () => {
+  const spot = { x: 0, y: 320 };
+  const player = { x: 300, y: 320 };
+  const called = (ms: number, view = VIEW, still = false, keepOff: { left: number; top: number; width: number; height: number }[] = []) =>
+    wayMarkAt(spot, 'up', view, player, ms, keepOff, still, 1, null, true);
+
+  it('is twice its size and bounces, in whole pixels, and whole on the screen', () => {
+    const across = new Set<number>();
+    for (let ms = 0; ms < 2000; ms += 17) {
+      const at = called(ms);
+      expect(at).toMatchObject({ on: 'edge', angle: 270, scale: 2 });
+      expect(Number.isInteger(at.x) && Number.isInteger(at.y)).toBe(true);
+      expect(at.x - HALF.short * 2).toBeGreaterThanOrEqual(0);
+      across.add(at.x);
+    }
+    expect(Math.max(...across) - Math.min(...across)).toBeGreaterThanOrEqual(5);
+    // Its usual self hops a pixel.
+    const usual = new Set(Array.from({ length: 100 }, (_each, step) => wayMarkAt(spot, 'up', VIEW, player, step * 20).x));
+    expect(Math.max(...usual) - Math.min(...usual)).toBe(1);
+  });
+
+  it('is twice what it would be on a phone too, and holds still for anybody who asked for less movement', () => {
+    const half = { left: 100, top: 200, width: 200, height: 128 };
+    expect(wayMarkAtZoom(2, { x: 900, y: 260 }, 'up', half, { x: 150, y: 260 }, 0, [], false, null, true)).toMatchObject({ on: 'edge', scale: 4 });
+    expect(new Set(Array.from({ length: 100 }, (_each, step) => called(step * 20, VIEW, true).x)).size).toBe(1);
+  });
+
+  it('keeps off a caption at its bigger size, and does not slide back and forth with its bounce', () => {
+    const caption = { left: VIEW.left + 10, top: 306, width: 176, height: 33 };
+    const heights = new Set<number>();
+    for (let ms = 0; ms < 2000; ms += 17) {
+      const top = called(ms, VIEW, false, [caption]).y + VIEW.top;
+      expect(top + HALF.long * 2 + GAP <= caption.top || top - HALF.long * 2 - GAP >= caption.top + caption.height).toBe(true);
+      heights.add(top);
+    }
+    expect(heights.size).toBe(1);
+  });
+
+  it('calls for four seconds, and until they have set off', () => {
+    expect(arrowCalls(0, false)).toBe(true);
+    expect(arrowCalls(ARROW_CALLS_MS - 1, true)).toBe(true);
+    expect(arrowCalls(ARROW_CALLS_MS, true)).toBe(false);
+    expect(arrowCalls(ARROW_CALLS_MS * 5, false)).toBe(true);
+  });
+
+  it('counts from when it is first seen, not from under the last box, and is its usual size once they are away', () => {
+    const scales: number[] = [];
+    const image = { visible: true, setDepth: () => image, setVisible: () => image, setScrollFactor: () => image, setPosition: () => image, setAngle: () => image, setScale: (scale: number) => (scales.push(scale), image), setOrigin: () => image, destroy: () => undefined };
+    const scene = {
+      textures: { exists: () => true },
+      add: { image: () => image },
+      cameras: { main: { zoom: 1, worldView: { left: 100, top: 200, x: 100, y: 200, width: 400, height: 256 } } },
+    } as unknown as ConstructorParameters<typeof YardWayMark>[0];
+    const mark = new YardWayMark(scene, { x: 0, y: 20 }, 'up', 16, false);
+    const at = (ms: number, x: number, hidden = false): number | undefined => {
+      scales.length = 0;
+      mark.frame(ms, { x, y: 320 }, hidden, [], () => null);
+      return scales.at(-1);
+    };
+    // Ten seconds of a box being read, and it has not been seen yet.
+    at(0, 300, true);
+    at(10_000, 300, true);
+    expect(at(10_100, 300)).toBe(2);
+    expect(at(10_100 + ARROW_CALLS_MS + 500, 300)).toBe(2);
+    expect(at(10_100 + ARROW_CALLS_MS + 600, 284)).toBe(1);
+    // Stopped again, it does not start over.
+    expect(at(10_100 + ARROW_CALLS_MS * 4, 284)).toBe(1);
+  });
+});
+
 describe('the way up the runner to the rail', () => {
   it('lies on every other tile from the rail to the one ahead of the player, and no further', () => {
     expect(runnerArrows(500, 1000, 840).map(({ y }) => y)).toEqual([840, 872, 904, 936, 968]);
@@ -227,6 +300,48 @@ describe('the way up the runner to the rail', () => {
     expect(litAt).toEqual([[840, 968], [936], [904], [872]]);
     // Every arrow is there whether or not the light is on it.
     expect(runnerArrows(160, 1000, 840)).toHaveLength(5);
+  });
+
+  // The newcomer of 22 Dec 2026, finding 3: a partner chosen, stood before the
+  // gate, the arrow in it was under their own hair and their own green mark.
+  describe('the arrow in the gate, the last of them', () => {
+    const rail = 840;
+    const before = rail + 16;
+    /** Where the top of the player's hair is, their tile's middle being here. */
+    const hair = (playerY: number): number => playerY + 8 - (CHARACTER_FEET_PIXEL_Y - CHARACTER_HEAD_PIXEL_Y);
+
+    it('is all of it over the hair of somebody stood before the gate, on whole pixels, and in the gate still', () => {
+      const { y } = gateArrow(0, before, rail);
+      // Eight pixels tall, about its middle.
+      expect(y + 4).toBeLessThan(hair(before));
+      expect(y - 4).toBeGreaterThanOrEqual(rail - 8);
+      // Pushed ahead of them as they walk up, never drawn between two pixels.
+      for (let playerY = before; playerY <= before + 16; playerY += 0.7) {
+        const at = gateArrow(0, playerY, rail).y;
+        expect(Number.isInteger(at)).toBe(true);
+        expect(at).toBeLessThanOrEqual(rail);
+        expect(at + 4).toBeLessThan(hair(playerY));
+      }
+    });
+
+    it('is lit most of the time, where the light on the runner came round one beat in four', () => {
+      const lit = Array.from({ length: 700 }, (_each, step) => gateArrow(step * 10, before, rail).lit).filter(Boolean).length / 700;
+      expect(lit).toBeGreaterThan(0.6);
+      expect(lit).toBeLessThan(1);
+      expect(Array.from({ length: 70 }, (_each, step) => gateArrow(step * 10, before, rail, true).lit)).not.toContain(false);
+    });
+
+    it("has the player's own mark give way to it there, and nowhere further down the runner nor with nothing shown", () => {
+      const image = { setDepth: () => image, setVisible: () => image, setY: () => image, setTexture: () => image, destroy: vi.fn() };
+      const scene = { textures: { exists: () => true }, add: { image: () => image } } as unknown as ConstructorParameters<typeof RunnerWayMarks>[0];
+      const marks = new RunnerWayMarks(scene, rail, false);
+      marks.frame(0, before, false);
+      expect(marks.overThePlayer).toBe(true);
+      marks.frame(0, before, true);
+      expect(marks.overThePlayer).toBe(false);
+      marks.frame(0, before + 16, false);
+      expect(marks.overThePlayer).toBe(false);
+    });
   });
 
   it('holds still for anybody who asked for less movement', () => {

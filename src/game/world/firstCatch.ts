@@ -103,10 +103,14 @@ export const FIRST_CATCH_CUE = 'CATCH THE PIDGEY';
  * the one thing to do. The rest is said when it is true. Where SPACE is
  * pressed is said, eight words a box or not: "Follow the compass to PIDGEY.
  * Press SPACE!" ended a box on SPACE, which closes it, and lost the "walk up
- * to it" of the line it was cut from (the AI-stank hunt, 7 Dec 2026).
+ * to it" of the line it was cut from (the AI-stank hunt, 7 Dec 2026). Why comes
+ * before who: the player has jumped after TEAM PLANET, and "Follow the compass.
+ * Face PIDGEY, press SPACE!" had one ask "Who's Pidgey? I came for the first aid
+ * box." (a non-gamer's playtest, 22 Dec 2026). The compass goes without being
+ * named: its needle is on the PIDGEY, and the chip says `FIRST_CATCH_CUE`.
  */
 export const FIRST_CATCH_LANDING_LINES: readonly string[] = [
-  'OAK: Follow the compass. Face PIDGEY, press SPACE!',
+  "OAK: You'll need help! Face PIDGEY, press SPACE!",
 ];
 
 /** Steps walked after Oak's last word about the catch before the hunter who heard it comes. */
@@ -241,8 +245,7 @@ export function firstCatchCaughtLines(name: string, exitLabel: string | undefine
  * mission's thing, and the compass has turned to it. "Now for X - the compass
  * points to it" told the player what the compass was doing rather than to
  * follow it (the first-missions hunt, 6 Dec 2026). Eight words a box
- * (`firstCatch.test.ts`), so the compass, taught at the landing, is left to
- * point rather than be named again.
+ * (`firstCatch.test.ts`), so the compass is left to point rather than be named.
  */
 export function firstCatchCaughtForMissionLines(thing: string): readonly string[] {
   return [`OAK: Caught it! Now find ${thing}!`];

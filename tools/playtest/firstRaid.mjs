@@ -463,7 +463,7 @@ try {
   const seen = new Set();
   for (let guard = 0; guard < 900 && !(await active('world')); guard += 1) {
     await wait(50);
-    const moment = await base(`b.jump ? (b.jump.breath && b.jump.breath.elapsedMs < b.jump.breath.ms ? 'breath' : b.jump.dive?.diving ? 'dive' : b.jump.elapsedMs < 640 ? 'hop' : 'fall') : 'none'`);
+    const moment = await base(`b.jump ? (b.jump.breath ? 'breath' : b.jump.dive?.diving ? 'dive' : b.jump.elapsedMs < 640 ? 'hop' : 'fall') : 'none'`);
     if (!seen.has(moment)) {
       seen.add(moment);
       say(`the jump: ${moment}`);

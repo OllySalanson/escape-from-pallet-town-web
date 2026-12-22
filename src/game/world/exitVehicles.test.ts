@@ -226,24 +226,27 @@ describe('how a ride moves', () => {
 
   it('pulls up whole in front of the player to say no, clear of them, and is gone again after', () => {
     const LENGTH = 900;
+    const onIt = { still: false, onIt: true };
     for (const vehicle of ['bike', 'minecart'] as const) {
       for (const facing of ['left', 'right'] as const) {
         const each: ExitRide = { vehicle, facing, at: { x: 5, y: 5 } };
         const way = facing === 'left' ? -1 : 1;
-        const shown = rideRefusing(each, LENGTH / 2, LENGTH);
+        const shown = rideRefusing(each, LENGTH / 2, LENGTH, onIt);
         expect(shown.alpha).toBe(1);
         // The player's sixteen pixels are the exit's own tile, and a shake is a pixel either way.
         const { x, width } = ridePicture(each).bounds;
         expect(way < 0 ? 0 - (x + width + shown.dx) : x + shown.dx - 16, `${vehicle} ${facing}`).toBeGreaterThan(2);
-        expect(rideRefusing(each, 0, LENGTH).alpha).toBe(0);
-        expect(rideRefusing(each, LENGTH, LENGTH).alpha).toBe(0);
+        expect(rideRefusing(each, 0, LENGTH, onIt).alpha).toBe(0);
+        expect(rideRefusing(each, LENGTH, LENGTH, onIt).alpha).toBe(0);
         // Asked for no motion, it is simply there.
-        expect(rideRefusing(each, 0, LENGTH, true)).toEqual(shown);
-        for (let ms = 0; ms <= LENGTH; ms += 17) expect(Number.isInteger(rideRefusing(each, ms, LENGTH).dx)).toBe(true);
+        expect(rideRefusing(each, 0, LENGTH, { still: true, onIt: true })).toEqual(shown);
+        // From beside it nobody is in the way, so it stands up where it is.
+        expect(rideRefusing(each, LENGTH / 2, LENGTH, { still: false, onIt: false })).toEqual({ dx: 0, dy: 0, alpha: 1, beat: 0 });
+        for (let ms = 0; ms <= LENGTH; ms += 17) expect(Number.isInteger(rideRefusing(each, ms, LENGTH, onIt).dx)).toBe(true);
       }
     }
     // A boat says it from its anchorage.
-    expect(rideRefusing(ride, 100, LENGTH)).toEqual(rideLocked(ride, 100));
+    expect(rideRefusing(ride, 100, LENGTH, onIt)).toEqual(rideLocked(ride, 100));
   });
 
   it('comes in from the way it will leave by, and comes to rest when its exit has opened', () => {

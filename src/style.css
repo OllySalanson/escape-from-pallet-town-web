@@ -5015,6 +5015,48 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   white-space: nowrap;
   opacity: 0;
 }
+/* Short of height, the first things to go are rows with nothing in them
+   (`LOSS_FIT_STEPS`): those over the foe, and those over the whole line of team
+   and places, so far as the tallest of them allows. */
+:where(.pixel-ui) .moment-stage.is-loss.is-closed-in .loss-foe {
+  height: calc(var(--u) * (64 - var(--head, 0)));
+}
+:where(.pixel-ui) .moment-stage.is-loss.is-closed-in .loss-foe img {
+  margin-top: calc(var(--u) * (var(--drop, 0) - var(--head, 0)));
+}
+:where(.pixel-ui) .moment-stage.is-loss.is-closed-in .moment-mate {
+  margin-top: calc(var(--u) * var(--air, 0) * -1);
+}
+:where(.pixel-ui) .moment-stage.is-loss.is-closed-in .loss-picture {
+  height: calc(var(--u) * (64 - var(--air, 0)));
+}
+:where(.pixel-ui) .moment-stage.is-loss.is-closed-in.is-stacked .loss-picture {
+  height: calc(var(--u) * 36);
+}
+/* And then the headline stands beside what beat them, over the line that says how. */
+:where(.pixel-ui) .moment-stage.is-loss.is-beside .moment-deed {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  justify-items: start;
+  gap: var(--u) calc(var(--u) * 6);
+  text-align: left;
+}
+:where(.pixel-ui) .moment-stage.is-loss.is-beside .loss-beaten {
+  display: contents;
+}
+:where(.pixel-ui) .moment-stage.is-loss.is-beside :is(.loss-foe, .loss-clock) {
+  grid-area: 1 / 1 / 3 / 2;
+  align-self: center;
+}
+:where(.pixel-ui) .moment-stage.is-loss.is-beside .bold-moment-headline {
+  grid-area: 1 / 2;
+  align-self: end;
+}
+:where(.pixel-ui) .moment-stage.is-loss.is-beside .moment-line {
+  grid-area: 2 / 2;
+  align-self: start;
+}
 /* Closed up, a place is as wide as three of the smaller cells. */
 :where(.pixel-ui) .moment-stage.is-tighter .loss-spill {
   --place-u: 72;
@@ -11305,6 +11347,37 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .cs-switch.is-off {
   background: var(--paper-sunk);
   color: var(--ink-soft);
+}
+/* A level: a block a step, each a pixel taller than the last, the ones it has
+   not reached left dim. As tall as a switch with a word on it. */
+:where(.pixel-ui) .cs-level {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--u);
+  height: calc(var(--u) * 12);
+  padding: calc(var(--u) * 2) 0;
+}
+:where(.pixel-ui) .cs-level > i {
+  width: calc(var(--u) * 3);
+  height: calc(var(--u) * 4);
+  background: currentColor;
+  opacity: 0.35;
+}
+:where(.pixel-ui) .cs-level > i.is-lit {
+  opacity: 1;
+}
+:where(.pixel-ui) .cs-level > i:nth-child(2) {
+  height: calc(var(--u) * 5);
+}
+:where(.pixel-ui) .cs-level > i:nth-child(3) {
+  height: calc(var(--u) * 6);
+}
+:where(.pixel-ui) .cs-level > i:nth-child(4) {
+  height: calc(var(--u) * 7);
+}
+:where(.pixel-ui) .cs-level > i:nth-child(5) {
+  height: calc(var(--u) * 8);
 }
 
 /* A level is "Lv 8" wherever it stands, a capitals heading included

@@ -428,7 +428,7 @@ import { roomOpenedDoors } from '../raidRoom/roomBosses';
 import { HarbourFigures } from '../base/harbourFigures';
 import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
 import { SpeechBubble, bubbleSeat, offScreenSides, wholeOnScreen } from '../base/speechBubble';
-import { advanceCalls, CALL_EVERY_MS, NO_CALL, type CallState } from '../world/villageCalls';
+import { advanceCalls, CALL_EVERY_MS, NO_CALL, quietByTheRide, type CallState } from '../world/villageCalls';
 import { TILE_ANIMATION_SOURCE, TileAnimator, type AnimatedLayer } from '../world/tileAnimation';
 import { nearestOpenExit, walkingStepsFrom } from '../world/nearestExit';
 import { doorwayTowards, nearestByWalk, stepsTowards, wayTowards } from '../world/areaRoutes';
@@ -562,8 +562,8 @@ import {
   type Guard,
 } from '../world/guards';
 import { handOverLine, heldTrainerId } from '../world/heldThings';
-import { planetSightingFor, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
-import { PlanetSightingView } from '../world/planetSightingView';
+import { passDue, planetSightingFor, runPast, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
+import { PlanetPassView, PlanetSightingView } from '../world/planetSightingView';
 import { findWatchingTrainer, trainerSightTiles } from '../world/trainerSight';
 import {
   spokenLineIndex,
@@ -653,7 +653,8 @@ import {
 } from '../world/cacheSearch';
 import { SearchPanel, type SearchPanelView } from '../ui/SearchPanel';
 import { PILE_TITLE, isPile, pileFooter, pileRows, pileToTake, piecesOnTile, type PilePiece } from '../world/groundPile';
-import { TapRun } from '../input/tapRun';
+import { TAP_RUN_MS, TapRun } from '../input/tapRun';
+import { rideInReach } from '../world/rideReach';
 import { touchPlay } from '../input/touchPlay';
 import {
   isLandmarkWorked,
@@ -1894,6 +1895,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private hiddenGlints: HiddenGlints | null = null;
   /** TEAM PLANET over the mission's thing, until they are off. */
   private planet: PlanetSightingView | null = null;
+  /** And running by with it on the way there, with the steps left to it as they set off; and the tile a way for them was last looked for from. */
+  private planetPass: { readonly view: PlanetPassView; readonly left: number } | undefined;
+  private planetPassAskedAt: string | undefined;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
   private stoodAs = '';
@@ -1911,6 +1915,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * screen they and their partner are aboard, and nobody is drawn walking.
    */
   private boardedAtMs: number | null = null;
+  /** Where the player got on from, when it was from beside the ride: they step across to it as they go. */
+  private boardedFrom: { readonly x: number; readonly y: number } | null = null;
+  /** When SPACE was last pressed, or a box tapped on, and when it was before that (`pressOnRide`). */
+  private pressedAtMs = 0;
+  private pressedBeforeMs = 0;
   /** The other player in a raid room, drawn where they walk (`raidRoom/`). */
   private friendFigures: HarbourFigures | null = null;
   /** This raid's part in the room's one hunter last frame (`huntRole`). */
@@ -1996,6 +2005,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Its picture went with the last raid's scene.
     this.walkMarker = null;
     this.planet = null;
+    this.planetPass = undefined;
+    this.planetPassAskedAt = undefined;
     this.reactions = null;
     this.searchPanelInMs = 0;
     this.refusedLootIds.clear();
@@ -2029,6 +2040,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.raceMark = undefined;
     this.stepFollowsArrow = false;
     this.boardedAtMs = null;
+    this.boardedFrom = null;
     // The marks were destroyed with the scene; the hunters themselves ride the run session.
     this.packMarks.clear();
     this.packSearchMarks.clear();
@@ -4197,12 +4209,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * Somebody calling out as the player goes past (`world/villageCalls.ts`),
-   * in the harbour's own bubble, over wherever they have got to on their beat.
+   * in the harbour's own bubble, over wherever they have got to on their beat -
+   * but not by the ride home the compass has brought them to (`quietByTheRide`).
    */
   private advanceVillageCalls(deltaMs: number): void {
     const { x, y } = this.currentTile;
+    const { mark } = this.raidWay();
+    const wayHome = mark?.out ? { x: Math.floor(mark.target.x / TILE_SIZE), y: Math.floor(mark.target.y / TILE_SIZE) } : undefined;
     const callers = this.currentMap.entities
-      .filter((entity) => entity.calls && this.npcSprites.has(entity.id) && !this.judgeTiming(entity))
+      .filter((entity) => entity.calls && this.npcSprites.has(entity.id) && !this.judgeTiming(entity) && !quietByTheRide(entity.position, wayHome))
       .map((entity) => {
         const sprite = this.npcSprites.get(entity.id) as Phaser.GameObjects.Sprite;
         const across = sprite.x / TILE_SIZE - x;
@@ -4221,10 +4236,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.seatVillageBubble();
   }
 
-  /** Whether TEAM PLANET are in sight or still talking (`world/planetSightingView.ts`): the street hushes for them. */
+  /** Whether TEAM PLANET are running by, in sight or still talking (`world/planetSightingView.ts`): the street hushes for them. */
   private planetHasTheStage(): boolean {
     const view = this.cameras?.main?.worldView;
-    return this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
+    return this.planetPass !== undefined || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
+  }
+
+  /** TEAM PLANET as they are drawn now, over what they took or running by with it: they are in no other list of who is about. */
+  private planetFigures(): readonly (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] {
+    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? [])];
   }
 
   /**
@@ -4831,10 +4851,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private tendPlanet(deltaMs: number): void {
     const { planet, runSession: session } = this;
     const view = this.cameras?.main?.worldView;
-    if (!planet || !session || !view) {
+    if (!session || !view) {
       return;
     }
     const quiet = !this.dialogBox.visible && !this.isWarping && !this.cutscene && !this.mapScreen && !this.wireless;
+    this.tendPlanetPass(deltaMs, session, view, quiet);
+    if (!planet) {
+      return;
+    }
     if (!planet.seen && quiet && planet.stands.some((stand) => seesThePlayer(stand, this.currentTile, viewTiles(view, TILE_SIZE)))) {
       session.planetSeen = true;
       planet.seeThePlayer(
@@ -4847,6 +4871,70 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       planet.destroy();
       this.planet = null;
     }
+  }
+
+  /**
+   * They run by with it on the way there, so it is a chase (`runPast`): asked
+   * once a step from when they are due, until the ground has a way for them.
+   */
+  private tendPlanetPass(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
+    if (this.planetPass) {
+      const { view: them, left } = this.planetPass;
+      const before = them.seen;
+      them.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+      if (them.seen && !before) {
+        session.planetPassed = [...(session.planetPassed ?? []), left];
+      }
+      if (them.gone) {
+        them.destroy();
+        this.planetPass = undefined;
+      }
+      return;
+    }
+    const sighting = planetSightingFor(session.plan?.guidedMission?.errandId);
+    const from = `${this.currentTile.x},${this.currentTile.y}`;
+    if (!sighting?.passes || !quiet || this.arrival || this.planetPassAskedAt === from || this.playerIsHidden()) {
+      return;
+    }
+    this.planetPassAskedAt = from;
+    const thing = this.guidedMissionThing();
+    const left = thing ? (this.wayField(thing.position)[this.currentTile.y]?.[this.currentTile.x] ?? -1) : -1;
+    const passed = session.planetPassed ?? [];
+    const says = passDue(sighting, { taken: session.stepsTaken ?? 0, left, passed });
+    if (!thing || !says) {
+      return;
+    }
+    const { canopy, brim } = this.currentMap.layers;
+    const pass = runPast(
+      this.collisionData,
+      this.walkAheadTo(thing.position),
+      viewTiles(view, TILE_SIZE),
+      (tile) => this.isBlocked(tile),
+      ({ x, y }) => (canopy.tiles[y]?.[x] ?? -1) >= 0 || (brim.tiles[y]?.[x] ?? -1) >= 0,
+    );
+    if (pass) {
+      const icon = this.add.image(0, 0, iconTextureKey(itemIconName(thing.itemId)));
+      this.planetPass = { view: new PlanetPassView(this, { sighting, pass, says, thing: icon, still: this.reducedMotion }), left };
+    }
+  }
+
+  /** The walk the compass points along to a tile, this one first, as far as the first doorway in it. */
+  private walkAheadTo(tile: GridPosition): GridPosition[] {
+    const field = this.routeField(tile);
+    const costs = this.routeCosts();
+    const walk: GridPosition[] = [this.currentTile];
+    for (let here = this.currentTile, facing = this.facing; here.x !== tile.x || here.y !== tile.y; ) {
+      const corner = aheadOnWalk(field, here, tile, undefined, facing, costs);
+      if (corner.x === here.x && corner.y === here.y) {
+        break;
+      }
+      facing = facingToward(here, corner);
+      while (here.x !== corner.x || here.y !== corner.y) {
+        here = { x: here.x + Math.sign(corner.x - here.x), y: here.y + Math.sign(corner.y - here.y) };
+        walk.push(here);
+      }
+    }
+    return walk;
   }
 
   /** This raid's patch of shimmering grass, while nothing has been through it (`world/shimmer.ts`). */
@@ -7683,13 +7771,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (lock && !this.switchThrown(lock)) {
       return spaceHint('LOCKED DOOR');
     }
-    const underfoot = this.lootUnderfoot();
-    if (
-      underfoot &&
+    const nobody =
       this.entitiesHolding(faced).length === 0 &&
-      !this.trainersForCurrentMap().some((trainer) => trainer.position.x === faced.x && trainer.position.y === faced.y)
-    ) {
+      !this.trainersForCurrentMap().some((trainer) => trainer.position.x === faced.x && trainer.position.y === faced.y);
+    const underfoot = this.lootUnderfoot();
+    if (underfoot && nobody) {
       return spaceHint(findName(underfoot.itemId, underfoot.quantity));
+    }
+    const ride = nobody ? this.rideInReach(faced) : undefined;
+    if (ride && this.isExtractionOpen(ride)) {
+      return spaceHint(RIDE_NOUNS[rideOnMap(this.currentMap, ride.position).vehicle]);
     }
     // A guard watching says so before it comes, which is how a first one is
     // read as a guard and not as a Pokemon that happened to be in the way.
@@ -7708,7 +7799,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.player,
       this.raceGhostSprite,
       ...this.npcSprites.values(),
-      ...(this.planet?.sprites ?? []),
+      ...this.planetFigures(),
       ...this.lootSprites.values(),
       ...this.poiSprites.values(),
     ];
@@ -7747,7 +7838,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return [];
     }
     const view = this.cameras.main.worldView;
-    const sprites = [this.player, this.raceGhostSprite, this.partner?.figure, ...(this.planet?.sprites ?? [])];
+    const sprites = [this.player, this.raceGhostSprite, this.partner?.figure, ...this.planetFigures()];
     for (const [id, sprite] of this.npcSprites) {
       if (this.npcAppearances.has(id) || this.pokemonSoles.has(id)) {
         sprites.push(sprite);
@@ -8819,6 +8910,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
     }
     this.controls.back.on('down', () => this.callOffTappedWalk());
+    this.controls.interact.forEach((key) => key.on('down', () => this.notePress()));
+  }
+
+  /** SPACE went down, or a box was tapped on: the time of it, for `pressOnRide` to tell a press of its own from the end of a run. */
+  private notePress(): void {
+    this.pressedBeforeMs = this.pressedAtMs;
+    this.pressedAtMs = this.time.now;
   }
 
   private isInteractionPressed(): boolean {
@@ -9061,6 +9159,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const clicked = (pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => {
       const reading = this.dialogBox.visible || this.wireless !== undefined;
       this.boxClicked = reading && over.length === 0;
+      if (this.boxClicked) {
+        this.notePress();
+      }
       // An answer's own tap is its question's, and the question may be gone by now.
       if (reading || over.length > 0) {
         this.tapRun.spend({ x: pointer.x, y: pointer.y, atMs: this.time.now });
@@ -9274,7 +9375,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     if (walk.answers) {
       this.walkMarker?.clear();
-      this.tryInteract();
+      this.tryInteract(true);
       return null;
     }
     this.walkMarker?.arrive();
@@ -9286,7 +9387,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return null;
   }
 
-  private tryInteract(): void {
+  /**
+   * SPACE, on whatever the player faces. `tapped` is a finger's walk up to a
+   * thing instead, which is for that thing and never for a ride home beside it:
+   * somebody tapped may have walked off by the time the player is there.
+   */
+  private tryInteract(tapped = false): void {
     // Within a guard's reach the interact key is answered by the guard, whatever
     // it was pressed at: a player back beside it from a fight they ran from
     // faces the landmark it guards, and the landmark is had by beating it.
@@ -9379,6 +9485,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
       if (this.atEmptyCounter(targetTile)) {
         this.dialogBox.showMessage(EMPTY_COUNTER_LINE);
+        return;
+      }
+      const ride = tapped ? undefined : this.rideInReach(targetTile);
+      if (ride) {
+        this.pressOnRide(ride);
         return;
       }
       this.tryFishAt(targetTile);
@@ -12882,6 +12993,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.hiddenGlints = null;
     this.planet?.destroy();
     this.planet = null;
+    this.planetPass?.view.destroy();
+    this.planetPass = undefined;
     this.npcSprites.clear();
     this.npcAppearances.clear();
     this.idleFigures = [];
@@ -14889,8 +15002,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * A ride held for the mission's thing, walked onto too early: it pulls up in
-   * front of the player and shakes no, and so does what comes first - the
+   * A ride held for the mission's thing, walked onto or pressed too early: it
+   * pulls up in front of the player - or stands up where it is, if they are
+   * only beside it - and shakes no, and so does what comes first - the
    * PIDGEY, then the thing - over them. The compass is on that already.
    */
   private rideShakesNo(point: ExtractionPoint, waits: ItemId): void {
@@ -14898,7 +15012,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const catchFirst = this.firstCatchFigure() !== undefined;
     const icon = itemIconName(waits);
     audioManager.play('denied');
-    ride?.refuse(this.time.now, WANTED_SHOWN_MS, this.reducedMotion);
+    const onIt = point.position.x === this.currentTile.x && point.position.y === this.currentTile.y;
+    ride?.refuse(this.time.now, WANTED_SHOWN_MS, { still: this.reducedMotion, onIt });
     this.reactions?.refuse(`exit:${point.label}`, ride ? [ride.shaken] : [], catchFirst ? PIDGEY_PICTURED : icon, this.overTile(point.position));
     this.sayInTheCorner(rideHeldWords(missionThingSaid(waits), catchFirst), catchFirst ? 'poke-ball' : icon);
   }
@@ -14911,28 +15026,73 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // A step was taken, so a NO said on the tile before it is spent.
     this.declinedRide = undefined;
     const point = this.exitUnderPlayer();
-    if (!point || !this.runSession) {
+    if (!point) {
       return false;
     }
+    this.getOnRide(point);
+    return true;
+  }
 
+  /** The player gets on a ride home, walked onto or pressed for: it goes, or says why not. */
+  private getOnRide(point: ExtractionPoint): void {
     if (!this.isExtractionOpen(point)) {
       const waits = this.missionRideHeld();
       if (waits !== undefined) {
         this.rideShakesNo(point, waits);
-        return true;
+        return;
       }
       audioManager.play('denied');
       this.dialogBox.showMessage(
-        `${point.label} is LOCKED: ${extractionRequirementText(point, this.runSession.manager.snapshot().elapsedMs)}.`,
+        `${point.label} is LOCKED: ${extractionRequirementText(point, this.runSession?.manager.snapshot().elapsedMs ?? 0)}.`,
       );
-      return true;
+      return;
     }
+    if (!this.askBeforeWrongRide(point)) {
+      this.extractThrough(point);
+    }
+  }
 
-    if (this.askBeforeWrongRide(point)) {
-      return true;
+  /**
+   * The ride home SPACE is for, from here (`world/rideReach.ts`). Water faced
+   * with a rod in the pack is for fishing, unless it is the ride's own tile.
+   */
+  private rideInReach(faced: GridPosition): ExtractionPoint | undefined {
+    if (!this.runSession || this.runSession.manager.phase !== RunPhase.InRun) {
+      return undefined;
     }
-    this.extractThrough(point);
-    return true;
+    const ride = rideInReach(
+      this.currentTile,
+      this.extractionPointsForCurrentMap(),
+      (tile) => this.collisionData[tile.y]?.[tile.x] !== false || this.barredExitAt(tile) !== undefined,
+    );
+    const facingIt = ride?.position.x === faced.x && ride.position.y === faced.y;
+    return !facingIt && isFishingWater(this.currentMap, faced) && bestRod((itemId) => this.bag.count(itemId)) ? undefined : ride;
+  }
+
+  /**
+   * SPACE at a ride home the player is touching, with nothing they face wanting
+   * the press: what walking on to it does, whether it goes or says why not.
+   *
+   * A press that is only the end of tapping through a box, a crate or a fight
+   * is let go (`input/tapRun.ts`), because a raid left by accident cannot be
+   * gone back to. It does not count as a press itself, so somebody hammering
+   * SPACE beside the ride is on it within half a second.
+   */
+  private pressOnRide(point: ExtractionPoint): void {
+    const sinceMs = this.time.now - Math.max(this.pressedBeforeMs, this.time.startTime);
+    this.pressedAtMs = this.pressedBeforeMs;
+    if (sinceMs < TAP_RUN_MS) {
+      return;
+    }
+    const across = point.position.x - this.currentTile.x;
+    const down = point.position.y - this.currentTile.y;
+    if (across !== 0 || down !== 0) {
+      this.facing = across < 0 ? 'left' : across > 0 ? 'right' : down < 0 ? 'up' : 'down';
+      this.showIdlePose();
+    }
+    // Pressed for, so a NO said to it before is asked again.
+    this.declinedRide = undefined;
+    this.getOnRide(point);
   }
 
   /**
@@ -15034,6 +15194,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     this.boardedAtMs = this.time.now;
+    if (point.position.x !== this.currentTile.x || point.position.y !== this.currentTile.y) {
+      this.boardedFrom = { x: this.player.x, y: this.player.y };
+    }
     marker.ride.setVisible(true);
     marker.ride.depart(this.boardedAtMs);
     // Its name has said what it had to; it goes with the ride.
@@ -15899,6 +16062,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       .setDepth(atRow(MARKER_BAND, point.position.y));
   }
 
+  /** Got on from beside it: the player crosses to the ride's tile as they step out of sight, `along` the way there. */
+  private stepAcrossToRide(along: number): void {
+    const from = this.boardedFrom;
+    const ride = this.extractionMarkers.find(({ ride: each }) => each.leaving)?.point.position;
+    if (!from || !ride) {
+      return;
+    }
+    const to = { x: ride.x * TILE_SIZE, y: ride.y * TILE_SIZE + PLAYER_SPRITE_Y_OFFSET };
+    this.setPlayerPosition(Math.round(from.x + (to.x - from.x) * along), Math.round(from.y + (to.y - from.y) * along));
+  }
+
   /** Poses every ride in view for this frame: rocking, beating its wings, coming in or leaving. */
   private animateExitRides(): void {
     if (this.extractionMarkers.length === 0) {
@@ -15907,7 +16081,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const now = this.time.now;
     // On the scene's clock rather than a tween's, which keeps the wall clock.
     if (this.boardedAtMs !== null) {
-      this.player.setAlpha(Math.max(0, 1 - (now - this.boardedAtMs) / BOARDING_MS));
+      const along = Math.min(1, (now - this.boardedAtMs) / BOARDING_MS);
+      this.player.setAlpha(1 - along);
+      this.stepAcrossToRide(along);
     }
     const view = this.cameras.main.worldView;
     const margin = 3 * TILE_SIZE;

@@ -2,8 +2,9 @@
 // straight from the title on a report a real lost raid handed the screen
 // (`lossCard.mjs` writes one), photographed every `--every` milliseconds of
 // its first seconds, and the stage's state printed at each - whether it is
-// playing, whether everything has landed, and how many cells are filled - so
-// a frame that never comes is caught, not only seen.
+// playing, whether everything has landed, how many cells are filled, and the
+// room over the headline, each row's height and the room under the last - so a
+// frame that never comes is caught, not only seen.
 //
 //   node tools/playtest/lossFrames.mjs <test-mode build url> <report.json> <out dir> [--port=N] [--phone=portrait] [--window=WxH] [--every=300] [--for=3600]
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -37,7 +38,7 @@ try {
   for (let at = 0; at <= span; at += every) {
     const wait = started + at - Date.now();
     if (wait > 0) await sleep(wait);
-    const state = await page.evaluate(`(() => { const s = document.querySelector('[data-loss-stage]'); return { playing: s.classList.contains('is-playing'), stowed: s.classList.contains('is-stowed'), fit: [...s.classList].filter((c) => c.startsWith('is-t') || c === 'is-small-deed' || c === 'is-stacked').join(' '), cells: s.querySelectorAll('[data-land].is-in').length + '/' + s.querySelectorAll('[data-land]').length }; })()`);
+    const state = await page.evaluate(`(() => { const s = document.querySelector('[data-loss-stage]'); return { playing: s.classList.contains('is-playing'), stowed: s.classList.contains('is-stowed'), fit: [...s.classList].filter((c) => c.startsWith('is-t') || c === 'is-small-deed' || c === 'is-stacked').join(' '), cells: s.querySelectorAll('[data-land].is-in').length + '/' + s.querySelectorAll('[data-land]').length, room: ((box, of) => ({ stage: Math.round(box.height), over: Math.round(of(0).top - box.top), rows: [...s.children].map((_, i) => Math.round(of(i).height)).join('+'), under: Math.round(box.bottom - of(s.children.length - 1).bottom) }))(s.getBoundingClientRect(), (i) => s.children[i].getBoundingClientRect()) }; })()`);
     await page.screenshot(`${outDir}/${String(at).padStart(5, '0')}ms.png`);
     console.log(`${String(at).padStart(5)}ms ${JSON.stringify(state)}`);
   }

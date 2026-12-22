@@ -246,7 +246,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^JOY: "We've restored your Pokémon to full health\."$/,
     /^JOY: "Here - LEFTOVERS for .+ to hold!"$/,
     /^OAK: "The POLICEMAN wants a word\. This way!"$/,
-    /^POLICEMAN: "TEAM PLANET's MEOWTH robbed THE BOLTHOLE!"$/,
+    /^POLICEMAN: "TEAM PLANET's MEOWTH robbed your house!"$/,
     /^POLICEMAN: "It's in THE CROSSING with the key\."$/,
     /^OAK: "To the rail! And mind that MEOWTH!"$/,
   ],
@@ -266,11 +266,9 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
         /^OAK: "You've got my PARCEL! Come on, this way!"$/,
         /^You handed over OAK'S PARCEL\.$/,
         /^OAK: "BROCK asking for help\? That's a first!"$/,
-        /^BROCK: "My tools are in BROCK'S CRATE/,
-        // The first walk home with his lab awake: his signposts, and where the job is pinned.
-        /^OAK: "Oh, and my SIGNPOSTS are up all over the vale!"$/,
-        /^OAK: "Touch each one, then come home\. That's THREE POSTS!"$/,
-        /^OAK: "That job's on my board in the lab\. Come and see me!"$/,
+        /^BROCK: "TEAM PLANET took my tools! BROCK'S CRATE/,
+        // His signposts wait until the crate is home: one job at a time.
+        /^OAK: "Back to my lab, then\. Well done!"$/,
       ],
   4: [
     /^OAK: "You've got BROCK'S CRATE! Come on, this way!"$/,
@@ -279,7 +277,10 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^BROCK: "Come in\. I'll show you\."$/,
     /^OAK: "Down to the cove! The ANGLER's waiting\."$/,
     /^ANGLER: "The cloud came down/,
-    /^OAK: "Back to my lab, then\. Well done!"$/,
+    // His signposts, and where the job is pinned.
+    /^OAK: "Oh, and my SIGNPOSTS are up all over the vale!"$/,
+    /^OAK: "Touch each one, then come home\. That's THREE POSTS!"$/,
+    /^OAK: "That job's on my board in the lab\. Come and see me!"$/,
   ],
 }[mission] ?? (ownWay ? [/^OAK: "You've got .*! Come on, this way!"$/, /^OAK: "Off you go, then! I know the way\."$/] : [
   /^OAK: "You've got .*! Come on, this way!"$/,
