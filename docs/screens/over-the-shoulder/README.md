@@ -20,7 +20,9 @@ dread and love at once, and tell a friend "my Pidgey rides on my cap when we jum
 | ![](before-third-1280x720.png) | ![](after-third-1280x720.png) |
 | ![](before-twentieth-1280x720.png) | ![](after-twentieth-1280x720.png) |
 
-A first jump, a third and a twentieth.
+A first jump, a third and a twentieth. On a first jump TEAM PLANET's ship, with the town's things still going
+round it, hangs in the sky past the light: the one thing out there to go after. It drops into the cloud ahead
+of you as you leap.
 
 | 375x667, before | After | 412x915, before | After |
 | --- | --- | --- | --- |
