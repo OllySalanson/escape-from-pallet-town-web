@@ -12044,8 +12044,9 @@ export class BaseScene extends Phaser.Scene {
         giveOnTeam = give;
       },
       ...(this.kit ? { flow: this.kit.flow } : {}),
-      // Not from the edge of the pit: the friend on the cap is already in the picture there.
-      ...(this.kit && !this.edge
+      // Not from the edge of the pit, where the friend on the cap is already in
+      // the picture, nor at THE CHEST at home, which has no looking glass by it.
+      ...(this.kit && !this.edge && !chest
         ? {
             openRescue: () => {
               thenRescue = true;

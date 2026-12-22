@@ -9367,7 +9367,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 .pixel-ui .bag-room .bag-said {
   min-width: 0;
-  padding: calc(var(--u) * 4) calc(var(--u) * 7) 0;
+  padding: calc(var(--u) * 3) calc(var(--u) * 7) 0;
   color: var(--bag-cream);
   background: var(--bag-ink);
   box-shadow:
@@ -9394,7 +9394,9 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  /* Room under the second line for a g. */
+  /* A pixel closer than the name, so two lines leave as much under them as the
+     name has over it; and room under the second for a g. */
+  line-height: calc(var(--u) * 11);
   padding-bottom: calc(var(--u) * 2);
   color: #c8bfae;
 }
