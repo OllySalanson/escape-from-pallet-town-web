@@ -109,16 +109,39 @@ function destinationsOn(mapId: WorldMapId): GridPosition[] {
   ];
 }
 
+/** The walkable tiles exactly so many steps from one, a ring at a time as they are asked for. */
+function ringsFrom(collision: readonly (readonly boolean[])[], from: GridPosition): (steps: number) => readonly GridPosition[] {
+  const key = ({ x, y }: GridPosition): number => y * collision[0].length + x;
+  const seen = new Set([key(from)]);
+  const rings: GridPosition[][] = [[from]];
+  return (steps) => {
+    while (rings.length <= steps) {
+      const next: GridPosition[] = [];
+      for (const { x, y } of rings[rings.length - 1]) {
+        for (const [dx, dy] of D4) {
+          const tile = { x: x + dx, y: y + dy };
+          if (collision[tile.y]?.[tile.x] === false && !seen.has(key(tile))) {
+            seen.add(key(tile));
+            next.push(tile);
+          }
+        }
+      }
+      rings.push(next);
+    }
+    return rings[steps];
+  };
+}
+
 describe('what an escape costs', () => {
   it('is an escalating, legible share of the raid', () => {
-    expect(hunterFleePenaltyMs(0)).toBe(HUNTER_FLEE_BASE_PENALTY_MS);
+    expect(hunterFleePenaltyMs(0, RAID_DURATION_MS)).toBe(HUNTER_FLEE_BASE_PENALTY_MS);
     // Re-measured at five minutes rather than eighteen: the first escape is an
     // eighth of the raid, and each one after it costs more, so fleeing every
     // contact runs the raid out on its own. It is a tool, never a strategy.
-    expect(hunterFleePenaltyMs(0) / RAID_DURATION_MS).toBeCloseTo(0.133, 2);
-    expect(hunterFleePenaltyMs(1)).toBeGreaterThan(hunterFleePenaltyMs(0));
-    expect(hunterFleePenaltyMs(2)).toBeGreaterThan(hunterFleePenaltyMs(1));
-    const threeEscapes = hunterFleePenaltyMs(0) + hunterFleePenaltyMs(1) + hunterFleePenaltyMs(2);
+    expect(hunterFleePenaltyMs(0, RAID_DURATION_MS) / RAID_DURATION_MS).toBeCloseTo(0.133, 2);
+    expect(hunterFleePenaltyMs(1, RAID_DURATION_MS)).toBeGreaterThan(hunterFleePenaltyMs(0, RAID_DURATION_MS));
+    expect(hunterFleePenaltyMs(2, RAID_DURATION_MS)).toBeGreaterThan(hunterFleePenaltyMs(1, RAID_DURATION_MS));
+    const threeEscapes = hunterFleePenaltyMs(0, RAID_DURATION_MS) + hunterFleePenaltyMs(1, RAID_DURATION_MS) + hunterFleePenaltyMs(2, RAID_DURATION_MS);
     expect(threeEscapes).toBeGreaterThan(RAID_DURATION_MS / 2);
   });
 });
@@ -193,31 +216,18 @@ describe('what an escape buys', () => {
       if (!contact) {
         continue;
       }
-      // One walk of the map per tile the hunter could fall back to, rather than
-      // one per destination: for a given player there are at most five such
-      // tiles (four headings and the heading-blind one) against fifteen places
-      // a raid is walking to, and on a 64x72 map the difference is the whole
-      // test running or timing out.
-      const detourCache = new Map<string, readonly Int32Array[]>();
-      // And the escape's searches done once for this tile rather than once per
+      // The escape's searches done once for this tile rather than once per
       // destination or per heading: the fallback does not know where the
       // player was going, only which way they were facing, and the heading is
       // only its last tie-break - `planHunterBreakaway` is exactly
       // `findHunterBreakawayTile` with that split out.
       const fallBack = planHunterBreakaway(contact, player, bounds, isBlocked);
-      const around = (tile: GridPosition): readonly Int32Array[] => {
-        const key = `${tile.x},${tile.y}`;
-        const known = detourCache.get(key);
-        if (known) {
-          return known;
-        }
-        const field = stepDistances(collision, player, new Set([key]));
-        detourCache.set(key, field);
-        return field;
-      };
-      const clean = stepDistances(collision, player);
-      for (const [index, destination] of destinations.entries()) {
-        const direct = clean[destination.y]?.[destination.x] ?? -1;
+      // The tiles a walk from here can be on after each number of steps, walked
+      // only as far out as somebody asks.
+      const rings = ringsFrom(collision, player);
+      for (const index of destinations.keys()) {
+        // As far there as back: these maps are read without their doorways.
+        const direct = toDestination[index][player.y][player.x];
         if (direct <= 0) {
           continue;
         }
@@ -252,20 +262,19 @@ describe('what an escape buys', () => {
         }
 
         function isDetour(tile: GridPosition): boolean {
-          // A tile that is on no shortest path cannot lengthen one, and the
-          // check is two lookups against a walk of the whole map: the player's
-          // own distances and the destination's, which are both already here.
-          // On a 128x128 map that is the difference between this sweep taking
-          // three minutes and taking twenty seconds, and it is exact rather
-          // than a sample - blocking a tile the shortest path never used
-          // leaves that path standing.
-          const out = clean[tile.y]?.[tile.x] ?? -1;
+          // Every shortest walk is, after the same number of steps, on a tile
+          // that many from the player and the rest of the way from the end of
+          // it. So standing on one of those tiles lengthens the walk exactly
+          // when it is the only one, and that is read off the ring the tile is
+          // in. It is what walking the map again with the tile shut would say,
+          // which is how this was asked until Greystone Vale made it two minutes.
           const back = toDestination[index][tile.y]?.[tile.x] ?? -1;
-          if (out < 0 || back < 0 || out + back !== direct) {
+          const out = direct - back;
+          if (back < 0 || out < 0) {
             return false;
           }
-          const detoured = around(tile)[destination.y]?.[destination.x] ?? -1;
-          return detoured < 0 || detoured > direct;
+          const onTheWay = rings(out).filter(({ x, y }) => toDestination[index][y][x] === back);
+          return onTheWay.length === 1 && onTheWay[0].x === tile.x && onTheWay[0].y === tile.y;
         }
       }
     }
@@ -285,11 +294,7 @@ describe('what an escape buys', () => {
     expect(`${mapId}: ${(share * 100).toFixed(0)}% lengthened against ${(blindShare * 100).toFixed(0)}% heading-blind`)
       .toBe(`${mapId}: ${(Math.min(share, blindShare * 0.6) * 100).toFixed(0)}% lengthened against ${(blindShare * 100).toFixed(0)}% heading-blind`);
     expect(share).toBeLessThan(0.2);
-    // Four thousand six hundred tiles times four headings times a search each:
-    // the default thirty seconds is a limit on the suite, not on this. Greystone
-    // Vale is eight times that ground in one test, and ran past three minutes
-    // with other workers sweeping it beside it once the Lost Garden was drawn.
-  }, 420_000);
+  });
 
   it('backs away down the corridor the player is leaving, not the one ahead of them', () => {
     // A straight east-west lane, the player walking east with the hunter beside

@@ -44,8 +44,8 @@ jobs:
       - name: Build
         run: npm run build
 
-  # The suite is 22 minutes on one machine and nearly all of it is whole-map
-  # sweeps, so it runs split across four, side by side.
+  # The suite is half an hour of tests, a good part of it whole-map sweeps, so
+  # it runs split across four machines, side by side.
   unit-tests:
     runs-on: ubuntu-latest
 

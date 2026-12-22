@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { linkTable } from '../movement/gridMovement';
-import { stepDistances, type CollisionGrid } from './mapStructure';
+import { stepDistances, stepDistancesFromAny, type CollisionGrid } from './mapStructure';
 
 /** `#` is a wall and anything else is ground. */
 const grid = (...rows: string[]): CollisionGrid => rows.map((row) => [...row].map((cell) => cell === '#'));
@@ -64,5 +64,16 @@ describe('stepDistances', () => {
       [-1, -1, -1, 1, 2],
       [-1, -1, -1, 0, -1],
     ]);
+  });
+
+  it('walks from several tiles at once, each reached from the nearest of them', () => {
+    const lane = grid('.......', '.####.#');
+    // A wall and a tile off the grid are nowhere to start from, and one named twice is one.
+    const from = [{ x: 0, y: 1 }, { x: 5, y: 0 }, { x: 5, y: 0 }, { x: 2, y: 1 }, { x: 9, y: 9 }];
+    expect(read(stepDistancesFromAny(lane, from))).toEqual([
+      [1, 2, 3, 2, 1, 0, 1],
+      [0, -1, -1, -1, -1, 1, -1],
+    ]);
+    expect(read(stepDistancesFromAny(lane, []))).toEqual(read(stepDistances(lane, { x: 9, y: 9 })));
   });
 });

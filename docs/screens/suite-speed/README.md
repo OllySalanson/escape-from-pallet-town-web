@@ -54,3 +54,19 @@ every map in every gate state, 318,780 comparisons with no difference; 2,880
 raid plans and 447 standing boards compared with `main`'s generator, identical;
 and `raid.mjs --seed=7`, `--seed=11` and `--seed=9 --insertion=viridian-forest`
 played the same raid, line for line, on both builds.
+
+## Again, for Greystone Vale (22 Dec 2026)
+
+The vale grew to 384 tiles square, and eight files of its sweeps had become 80% of the suite: 137 of
+172 minutes. From each of its 37,000 tiles, in each of nine gate states, the flee rules walked the
+whole map four times for an answer that is nearly always six steps away.
+
+- **A search stops where its answer is settled.** `planHunterBreakaway` walks out ring by ring until
+  a ring holds a tile that wins whatever lies further on. The game's own flee does the same.
+- **What shuts a player in is asked once a map.** `sealsInFromAnywhere` is `doorsFrom` for every tile
+  at once, walked from the ways out.
+- **A place of several tiles is walked from once** (`stepDistancesFromAny`), not once a tile.
+- **Two sweeps of the same generated raids share them** (`runGeneration.test.ts`).
+
+`hunter.test.ts` holds the first two to the long way of asking. The times, the old code against the
+new, and a tile drawn wrong on purpose are in the pull request (#1921).

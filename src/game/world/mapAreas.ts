@@ -7,6 +7,7 @@ import {
 import type { Rect } from './interiors';
 import { layOutAreas, type PlacedArea } from './areaLayout';
 import type { WorldMapId } from '../worldMap';
+import { emptyCounterTiles } from './emptyCounters';
 import { liftsOf, type MapLift } from './lifts';
 import { applyGates, isGateOpen, type MapGate } from './gates';
 import { sailingOf, type MapSailing } from './sailing';
@@ -130,6 +131,8 @@ export interface ComposedMap {
   readonly sailings?: readonly MapSailing[];
   /** Its lifts, ridden rather than gone through (`lifts.ts`); none on most maps. */
   readonly lifts?: readonly MapLift[];
+  /** Its Center counters with nobody behind them, a tile each along the front (`emptyCounters.ts`). */
+  readonly emptyCounters?: readonly GridPosition[];
 }
 
 /** The solid dark between areas, as the ground under it is reported. */
@@ -717,7 +720,13 @@ function composeOutdoorsAndAreas(file: MapFile, outdoors: MapSketch<string>, out
   });
   // A lift is a way only a player rides, laid out beside the grid as a boat is.
   const lifts = liftsOf(areas, composed.areas);
-  return { ...composed, ...sailings, ...(lifts.length > 0 ? { lifts } : {}) };
+  const emptyCounters = emptyCounterTiles(areas, composed.areas, file.people ?? []);
+  return {
+    ...composed,
+    ...sailings,
+    ...(lifts.length > 0 ? { lifts } : {}),
+    ...(emptyCounters.length > 0 ? { emptyCounters } : {}),
+  };
 }
 
 /** An outdoors already drawn, and the places beside it and the ways between. */

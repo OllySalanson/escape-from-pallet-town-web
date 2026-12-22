@@ -80,7 +80,7 @@ describe('raid duration', () => {
   });
 
   it('is short enough that fleeing the hunter is a visible share of the raid', () => {
-    expect(hunterFleePenaltyMs(0)).toBe(HUNTER_FLEE_BASE_PENALTY_MS);
+    expect(hunterFleePenaltyMs(0, RAID_DURATION_MS)).toBe(HUNTER_FLEE_BASE_PENALTY_MS);
     // A first escape costs a tenth of the raid or more, and the capped escape
     // costs at least a third, so the price from PR #66 is legible on the clock.
     expect(HUNTER_FLEE_BASE_PENALTY_MS / RAID_DURATION_MS).toBeGreaterThan(0.1);
@@ -148,7 +148,7 @@ describe('raid duration', () => {
     // rounding error: the window an escape buys covers the way to an exit.
     expect(tightest - HUNTER_FLEE_BASE_PENALTY_MS).toBeGreaterThanOrEqual(HUNTER_SEARCH_MS);
     // The second escape is the escalation being felt: it costs a whole tier.
-    expect(hunterFleePenaltyMs(1)).toBeGreaterThanOrEqual(tightest);
+    expect(hunterFleePenaltyMs(1, RAID_DURATION_MS)).toBeGreaterThanOrEqual(tightest);
   });
 
   it('leaves every authored and generated extraction openable with time left to reach it', () => {

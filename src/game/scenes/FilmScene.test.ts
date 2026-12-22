@@ -50,7 +50,13 @@ function showing(width = 320, height = 240, arrived = true) {
   });
   scene.init({ film: 'robbery', then });
   scene.create();
-  return { scene, frame, then, heard, made, scale, press: (key: string, repeat = false) => heard.get('keydown')!({ key, repeat }) };
+  /** So much of the film gone by, a frame at a time. */
+  const run = (ms: number) => {
+    for (let left = ms; left > 0; left -= 20) {
+      frame(Math.min(20, left));
+    }
+  };
+  return { scene, frame, run, then, heard, made, scale, press: (key: string, repeat = false) => heard.get('keydown')!({ key, repeat }) };
 }
 
 describe('the film player', () => {
@@ -91,10 +97,9 @@ describe('the film player', () => {
 
   it('goes on the moment any key is pressed, and not for the press that started it, a held key, F or N', () => {
     const mute = vi.spyOn(audioManager, 'toggleMute').mockImplementation((() => undefined) as never);
-    const { frame, then, press } = showing();
+    const { frame, run, then, press } = showing();
     press('Enter');
-    frame(FILM_ARMING_MS - 10);
-    frame(20);
+    run(FILM_ARMING_MS);
     press('Enter', true);
     press('f');
     press('n');
@@ -107,11 +112,41 @@ describe('the film player', () => {
   });
 
   it('goes on at a tap', () => {
-    const { frame, then, heard } = showing();
-    frame(FILM_ARMING_MS - 10);
-    frame(20);
+    const { run, then, heard } = showing();
+    run(FILM_ARMING_MS);
     heard.get('pointerdown')!();
     expect(then).toHaveBeenCalledTimes(1);
+  });
+
+  // A double click on NEW GAME lost the robbery for good (22 Dec 2026). The
+  // first press is the title's, and lands here too when the film is quick to
+  // open. A mouse and a finger are both a pointer going down; the real ones are
+  // `tools/film/doublePress.mjs`'s.
+  it.each([80, 200, 500].flatMap((gap) => (['a mouse or a finger', 'SPACE'] as const).map((by) => [by, gap] as const)))(
+    'is still showing after %s pressed twice, %ims apart, and one press at two seconds skips it',
+    (by, gap) => {
+      const { run, then, heard, press } = showing();
+      const down = () => (by === 'SPACE' ? press(' ') : heard.get('pointerdown')!());
+      down();
+      run(gap);
+      down();
+      run(1_900 - gap);
+      expect(then).not.toHaveBeenCalled();
+      run(100);
+      down();
+      expect(then).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('says SKIP from the moment a press will skip it, and not before', () => {
+    const { scene, run } = showing();
+    const drawn = vi.spyOn(scene as unknown as { drawSkip(): void }, 'drawSkip');
+    run(FILM_ARMING_MS - 20);
+    expect(drawn).not.toHaveBeenCalled();
+    expect(scene.describeForTest()).toMatchObject({ skippable: false });
+    run(20);
+    expect(drawn).toHaveBeenCalledTimes(1);
+    expect(scene.describeForTest()).toMatchObject({ skippable: true });
   });
 
   it('is got ready again for a stage that changes size, and carries on from where it was', () => {

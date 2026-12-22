@@ -315,9 +315,11 @@ to a way home, with its picture beside the dial, still after it once the set is
 looked at again and put away untouched, and back on the raid's own errand once the
 set is left on YOU; on a new save's first raid it fails a compass that left
 the catch. With `--hunter=N` it brings the hunters out, the nearest after the player N steps' walk off, and checks that Oak rings
-(`objectives/oakRings.ts`): his key beside the game - the bar's on a desktop, the
-tray's on a phone - is lit, no box came up, it has stopped shaking and is still lit
-two seconds on, O opens the set on the hunter, and the light then goes.
+(`objectives/oakRings.ts`): his face is up over the raid (`ui/oakCall.ts`), his key
+beside the game - the bar's on a desktop, the tray's on a phone - is lit, no box
+came up, it has stopped shaking and is still lit two seconds on, O has him say his
+line while the player walks and the clock runs and the light goes, O puts the line
+away, and the next O opens the set on the hunter. `--ring-only` stops there.
 `--face=ride,glitter,guard,gate,box` stands the player in front of each of those in
 turn, back turned and then facing it, and fails unless the set opens on the thing
 faced with Oak's line about it (`--level=30` for the glitter, which is laid only
@@ -769,7 +771,7 @@ walks one of the first missions up to its thing by the compass's own way and
 photographs TEAM PLANET seeing the player, dropping it and running, the player
 walking at them all through it (`docs/screens/planet-mission-1/`).
 
-`keyRaid.mjs <test-mode build url> <dir> [--port=N] [--window=WxH | --phone=portrait|narrow|small|landscape] [--lose] [--live] [--all]` plays the ladder's second
+`keyRaid.mjs <test-mode build url> <dir> [--port=N] [--window=WxH | --phone=portrait|narrow|small|landscape] [--lose | --flee] [--live] [--all]` plays the ladder's second
 mission, THE BOLTHOLE KEY, from the rim: THE HERON HIDE the one way into
 the vale it offers (pictured as `00-the-rim.png`), the landing there beside the
 hoard, Oak's word naming THE CROSSING and the hoard, the compass to MEOWTH'S HOARD, the hoard's caption naming the key,
@@ -792,6 +794,8 @@ fell. Then, with the team seen to, the next raid: still out for the key, the com
 to the bag where the player fell, the hoard not holding it twice, and the key taken
 back out of the bag calling the ride (`run/lostHaul.ts`). Standing out the clock,
 it is about eleven game minutes.
+`--flee` runs from the hunter once on the way home, checks that FLEE, the raid clock and the
+price falling off it are one number, and says what was left at the gate (`docs/screens/flee-short-clock/`).
 
 `freePlay.mjs <test-mode build url> <dir> [--port=N] [--phone=<device>]` is free play after the
 ladder's first two missions: a save with both handed over walks to the rim, and
@@ -1455,6 +1459,8 @@ real touches through `Input.dispatchTouchEvent`. A step is `{ "tap": [x, y] }`,
 `touchTap` and `centreOf` are exported for a driver of its own.
 `roomTaps.mjs <test-mode build url> <dir> [--device=iphone|small|narrow] [--only=room,room,raid] [--before]` plays every room of the base by finger alone: something in each tapped and wanted to answer, then its mat, staircase or arch tapped and wanted to let the player out, then the mat of a raid's POKéMON CENTER. The rooms are the doors' own and whatever their stairs lead to, so a new room is played without being named; it fails if one ignores a finger (`docs/screens/room-taps/`).
 
+`boxTaps.mjs <test-mode pixels build url> <dir> [--device=iphone|small|iphone-landscape] [--before]` reads somebody to the end by finger on one spot of open floor, in a room and in a raid, taps that spot once more at the same pace and wants the player where they stood, then taps a moment later and wants them walking there; and taps NOT NOW twice at a question that leaves nothing on the screen (`src/game/input/tapRun.ts`).
+
 `clockGrows.mjs <test-mode build url> <out dir> <name> [--phone=portrait|small]` plays the landing of a save's second raid and of its third, and pictures the third as its clock winds itself up from 2:30 to 5:00 (`docs/screens/clock-grows/`). It steps the loop, so every picture is of a known moment.
 
 `labelTaps.mjs <test-mode build url> <dir> [--device=iphone|small|narrow] [--before]` taps the keys the game draws on itself, by real touches on a phone: LOOK DOWN at THE RAID ARENA's rail, BACK on the coin telescope, "stop" and "leave" on POKéMON JUMP, and the ring of a second raid's landing. It fails if one does not do what it says (`docs/screens/label-taps/`). A phone must be emulated before the page opens: Phaser listens for touches only on a page that had them when it started, and a driver that turns them on later is ignored without a word.
@@ -1476,6 +1482,7 @@ a raid and its pack, DROP pressed, and a fight out of the raid with its tray - p
 `harbourNoticeTouch.mjs <test-mode build url> <dir> [--phone=portrait|landscape|small] [--before]` puts the harbour board's LOOK notice in the dialogue box on a phone and photographs it, with `--before` for its old "Hold L" (`docs/screens/harbour-notice-touch/`).
 `libraryBookTouch.mjs <test-mode build url> <dir> [--phone=portrait|landscape|small] [--before]` opens THE GREAT LIBRARY's golden book on a phone and fails a pad still offering the harbour's keys under it, or a hint asking a phone to click (`docs/screens/library-book-touch/`).
 `cornersTouch.mjs <test-mode build url> <dir> [portrait|narrow|small|landscape]` opens SETTINGS and FEEDBACK from the corner buttons on a phone, from a new save, and photographs each with the keys line it says (`docs/screens/feedback-tab-touch/`).
+`hurtPartner.mjs <pixels test-mode build url> <dir> [--only=raid,both,potion,harbour] [--starter=Name] [--phone] [--before] [--still]` walks the same road with the partner well, hurt and spent, has Oak ring while it is hurt so both keys are lit, gives it a Potion out of the pack, and walks it round the harbour; it films each and fails one that does not fall behind, does not come up again, slows the player or puts up a box (`docs/screens/hurt-partner/`).
 `phonePause.mjs <plain build url> <dir>` hides a raid's page as a phone does going
 to another app, photographs the pause plate and taps OK to play on; it needs a
 build that is not in test mode, which never pauses.

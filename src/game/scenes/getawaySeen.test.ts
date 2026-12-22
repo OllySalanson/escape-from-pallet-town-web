@@ -11,6 +11,7 @@ vi.mock('phaser', () => ({
 import { audioManager } from '../audio/AudioManager';
 import type { ClockBlow } from '../ui/RaidHud';
 import type { KnockedClock } from '../ui/reactions';
+import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS } from '../run/raidClock';
 import { WorldScene } from './WorldScene';
 
 interface Seen {
@@ -24,7 +25,7 @@ interface Seen {
 const VIEW = { left: 0, top: 0, right: 400, bottom: 256 };
 
 /** The world as it comes up from a fight with a hunter: `flees` got away from so far, the last just now or not. */
-function comeUp(flees: number, gotAway = true) {
+function comeUp(flees: number, gotAway = true, durationMs = RAID_DURATION_MS) {
   const time = { now: 5_000 };
   const mark = {
     x: 0,
@@ -50,7 +51,7 @@ function comeUp(flees: number, gotAway = true) {
     mapObjects: [],
     packSearchMarks: new Map(),
     hunterState: { pendingBreakaway: gotAway },
-    runSession: { manager: { snapshot: () => ({ hunterFlees: flees }) } },
+    runSession: { manager: { snapshot: () => ({ hunterFlees: flees, durationMs }) } },
     clockKnock: null,
     gotAwayAtMs: null,
     minuteStruck: null,
@@ -90,6 +91,12 @@ describe('back on the map from a hunter you got away from', () => {
     const third = comeUp(3);
     third.at(0);
     expect(third.at(300).blow?.price?.words).toBe('-1:20');
+  });
+
+  it("knocks off half as much on a save's first two raids, whose clock is half as long", () => {
+    const { at } = comeUp(1, true, OPENING_RAID_DURATION_MS);
+    expect(at(0, 100_000).knocked?.shownMs).toBe(120_000);
+    expect(at(300, 100_000).blow?.price?.words).toBe('-0:20');
   });
 
   it('knocks nothing off for any other way back to the map', () => {

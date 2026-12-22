@@ -919,7 +919,7 @@ function pressureLines(snapshot: RunSnapshot, escaped: boolean): string[] {
   const lines: string[] = [];
   if (snapshot.hunterFlees > 0) {
     const clockCost = Array.from({ length: snapshot.hunterFlees }, (_unused, index) =>
-      hunterFleePenaltyMs(index),
+      hunterFleePenaltyMs(index, snapshot.durationMs),
     ).reduce((total, penalty) => total + penalty, 0);
     lines.push(
       `${snapshot.hunterFlees === 1 ? 'One escape' : `${snapshot.hunterFlees} escapes`} from the hunter, for ${formatRaidClock(clockCost)} off the clock`,

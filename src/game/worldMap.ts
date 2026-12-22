@@ -142,6 +142,8 @@ export interface WorldMapDefinition {
    * so, like the boats, never in `links`.
    */
   readonly lifts?: readonly MapLift[];
+  /** Its Center counters with nobody behind them, a tile each along the front (`world/emptyCounters.ts`). */
+  readonly emptyCounters?: readonly GridPosition[];
 }
 
 /** The maps the game shipped with, authored in its own source. */
@@ -341,6 +343,7 @@ function createComposedMap(
       : {}),
     ...(composed.sailings ? { sailings: composed.sailings } : {}),
     ...(composed.lifts ? { lifts: composed.lifts } : {}),
+    ...(composed.emptyCounters ? { emptyCounters: composed.emptyCounters } : {}),
   };
 }
 
