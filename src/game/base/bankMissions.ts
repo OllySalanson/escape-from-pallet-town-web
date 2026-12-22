@@ -1,5 +1,6 @@
 import { nextTileFromDirection, type Direction, type GridPosition } from '../movement/gridMovement';
-import { ERRANDS, errandRecord, errandThingSaid, giverCalled, withErrandAsked, type Errand, type ErrandGiver, type ErrandRecord, type MissionErrand } from '../hub/errands';
+import { ERRANDS, errandRecord, errandThingSaid, giverCalled, withErrandAsked, withErrandTold, type Errand, type ErrandGiver, type ErrandRecord, type MissionErrand } from '../hub/errands';
+import { JOYS_MISSION, PIDGEY_MISSION, pidgeyStep, type PidgeyProgress } from '../hub/pidgeyMission';
 import type { RaidProgress } from '../save/SaveManager';
 import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBankIndex, cloudBanksEarned, cloudBanksLifted, earnCloudBank, type CloudBankId } from './harbourCloud';
 
@@ -18,8 +19,9 @@ import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBankIndex, cloudBanksEarned, cloudB
  * they want in a thought bubble over them, and says where it is when spoken
  * to. The raid come home from lifts the bank, and the keeper is home again
  * inside it, where the thing is handed over and paid for as any favour is.
- * The square's comes first, from Oak at THE RAID ARENA's rail with the
- * partner: a new game jumps before it ever walks out.
+ * JOY's comes first of them, and she runs into THE RAID ARENA to give it, home
+ * from the PIDGEY that found her (`hub/pidgeyMission.ts`): that raid is MISSION 1,
+ * and these are numbered from 2.
  */
 export interface BankMission {
   readonly bank: CloudBankId;
@@ -85,12 +87,25 @@ export function missionsDue(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudL
   return lifted >= CLOUD_BANK_COUNT ? [] : BANK_MISSIONS.filter((mission) => cloudBankIndex(mission.bank) <= lifted);
 }
 
-/** The errand records with every mission due given: started, unless the errand already has a record. */
-export function withMissionsGiven(
-  progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted' | 'errands'>,
-): readonly ErrandRecord[] | undefined {
-  const due = missionsDue(progress).filter((mission) => !errandRecord(progress.errands, mission.errand.id));
+/**
+ * The errand records with every mission due given: started, unless the errand
+ * already has a record. JOY's is not due until there is a PIDGEY home to find her
+ * and she has run in and asked (`withJoysMission`): nobody is sent for a thing that
+ * nobody has asked them for (Olly, 22 Dec 2026). A game begun before that, still to
+ * jump for the first time, has her bag in hand already and hands it back.
+ */
+export function withMissionsGiven(progress: PidgeyProgress): readonly ErrandRecord[] | undefined {
+  const step = pidgeyStep(progress);
+  if (step === 'catch') {
+    return errandRecord(progress.errands, JOYS_MISSION) ? progress.errands?.filter(({ id }) => id !== JOYS_MISSION) : progress.errands;
+  }
+  const due = missionsDue(progress).filter((mission) => !errandRecord(progress.errands, mission.errand.id) && !(step === 'joy' && mission.errand.id === JOYS_MISSION));
   return due.length === 0 ? progress.errands : due.reduce<readonly ErrandRecord[] | undefined>((records, mission) => withErrandAsked(records, mission.errand.id), progress.errands);
+}
+
+/** The errand records once JOY has run in and said what she wants: her mission in hand, and told, in the one write. */
+export function withJoysMission(records: readonly ErrandRecord[] | undefined): readonly ErrandRecord[] {
+  return withErrandTold(withErrandAsked(records, JOYS_MISSION), JOYS_MISSION);
 }
 
 /**
@@ -146,10 +161,9 @@ export function withMissionPiecesEarned<T extends Pick<RaidProgress, 'cloudEarne
 }
 
 /**
- * How many of the ladder's first missions are guided (the guided-missions
- * plan, 4 Dec 2026, missions 1 and 2): the raid is out for the thing and
- * nothing else. The compass goes to it - once the first catch is made, on a
- * new save's first raid - and the ride home waits until it is in the pack or
+ * How many of the banks' first missions are guided (the guided-missions
+ * plan, 4 Dec 2026; missions 2 and 3, now that the PIDGEY is 1): the raid is out
+ * for the thing and nothing else. The compass goes to it, and the ride home waits until it is in the pack or
  * the clock is down to a minute. JOY'S MEDICINE BAG is laid a short walk from
  * the landing (`GUIDED_SEAT_STEPS`); THE BOLTHOLE KEY is kept in MEOWTH'S
  * HOARD in THE CROSSING (`Errand.keptIn`), guarded by the MEOWTH.
@@ -204,6 +218,9 @@ export interface MissionTitle {
   readonly title: string;
 }
 
+/** What the first bank's mission is numbered: MISSION 1 is the PIDGEY, which no bank wants (`hub/pidgeyMission.ts`). */
+export const FIRST_BANK_MISSION = PIDGEY_MISSION.number + 1;
+
 /** The title of the mission an errand is, or undefined for a favour that is not one. */
 export function missionTitle(errand: Pick<Errand, 'id'>): MissionTitle | undefined {
   const index = BANK_MISSIONS.findIndex((mission) => mission.errand.id === errand.id);
@@ -214,7 +231,7 @@ export function missionTitle(errand: Pick<Errand, 'id'>): MissionTitle | undefin
   const said = given.titled ?? errandThingSaid(given);
   // A keeper called by what they do needs no "the" in a title: ANGLER'S TACKLE BOX.
   const keepers = said.startsWith(`${giverCalled(given)}'s `);
-  return { number: index + 1, title: (keepers ? said.replace(/^the /, '') : said).toUpperCase() };
+  return { number: index + FIRST_BANK_MISSION, title: (keepers ? said.replace(/^the /, '') : said).toUpperCase() };
 }
 
 const OPPOSITE: Readonly<Record<Direction, Direction>> = { up: 'down', down: 'up', left: 'right', right: 'left' };

@@ -86,7 +86,7 @@ function retryCaughtOnTheSquare() {
     collectedLootIds: new Set(),
     activatedPoiIds: new Set(),
     bag: { revision: 0 },
-    runSession: { manager, plan: { stagedChase: true }, firstCatch },
+    runSession: { manager, plan: { catchLesson: true }, firstCatch },
     hunterPackHere: () => undefined,
     nearestExitCue: () => ({ label: 'Westward Road', heading: 'WEST', position: EXIT }),
     contractTarget: () => undefined,
@@ -276,49 +276,17 @@ function backEmptyHanded(itemId: 'medicine-bag' | 'bolthole-key' | undefined, ba
   return { scene: scene as unknown as BackFromTheFight, said };
 }
 
-const JOY_GIVES = {
-  text: "JOY: TEAM PLANET took it! They're in MILLBROOK!",
-  caller: 'nurse-joy',
-  gives: { number: 1, title: "JOY'S MEDICINE BAG", icon: 'medicine-bag' },
-};
-
-// The whole-jobs bug hunt, 12 Dec 2026 (F2): all three balls missed at full
-// HP, then RUN, and Oak said only "Out of BALLS! Just follow the compass." - the
-// compass turned to a MEDICINE BAG nobody had asked for, JOY never rang in,
-// and the win card named a mission for a nurse the player had never met.
-describe('JOY, after a first fight on a raid out for her bag that caught nothing', () => {
-  it('rings in and gives her bag, with her reason, when every ball is thrown and missed', () => {
-    const { scene, said } = backEmptyHanded('medicine-bag', 0, true);
-    expect(scene.sayFirstCatchOutcome()).toBe(true);
-    expect(said).toEqual([
-      [
-        { text: 'OAK: Out of BALLS - but JOY needs help!', caller: 'prof-oak' },
-        { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
-        JOY_GIVES,
-      ],
-    ]);
-  });
-
-  it('rings in when no other PIDGEY is left to try', () => {
-    const { scene, said } = backEmptyHanded('medicine-bag', 2, false);
-    expect(scene.sayFirstCatchOutcome()).toBe(true);
-    expect(said).toEqual([
-      [
-        { text: 'OAK: No catch - but JOY needs help!', caller: 'prof-oak' },
-        { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
-        JOY_GIVES,
-      ],
-    ]);
-  });
-
+// A save from before MISSION 1 was the PIDGEY, out for JOY's bag with nothing ever
+// caught: the catch is offered, and her bag is in hand already.
+describe('Oak, after a first fight on a raid out for a mission that caught nothing', () => {
   it('waits while there is another PIDGEY and a ball to throw at it: the catch is still the next thing', () => {
     const { scene, said } = backEmptyHanded('medicine-bag', 2, true);
     expect(scene.sayFirstCatchOutcome()).toBe(true);
     expect(said).toEqual([[FIRST_CATCH_STILL_OWED_LINE]]);
   });
 
-  it('leaves any other raid as it was: Oak alone says there is no ball left, and nothing is said with no PIDGEY left', () => {
-    const outOfBalls = backEmptyHanded('bolthole-key', 0, true);
+  it.each(['medicine-bag', 'bolthole-key'] as const)('says there is no ball left on a raid out for the %s, and nothing with no PIDGEY left', (itemId) => {
+    const outOfBalls = backEmptyHanded(itemId, 0, true);
     expect(outOfBalls.scene.sayFirstCatchOutcome()).toBe(true);
     expect(outOfBalls.said).toEqual([[FIRST_CATCH_NO_BALL_LINE]]);
     const noneLeft = backEmptyHanded(undefined, 2, false);
@@ -345,29 +313,13 @@ function backWithTheCatch(itemId: 'medicine-bag' | 'bolthole-key') {
   return { scene: scene as unknown as BackFromTheFight, said };
 }
 
-// The captain, 8 Dec 2026: "After the first catch, the guide pops up
-// congratulating you and takes you to the healer to get it healed. The healer
-// says she needs her medicine bag and sets that mission."
-describe('Oak, after the first catch on a raid out for JOY’s bag', () => {
-  it('takes the catch to JOY, and she rings in, says why she wants her bag and gives it as MISSION 1', () => {
-    const { scene, said } = backWithTheCatch('medicine-bag');
+describe('Oak, after the first catch on a raid out for a mission', () => {
+  it.each([
+    ['medicine-bag', "OAK: Caught it! Now find JOY's MEDICINE BAG!"],
+    ['bolthole-key', 'OAK: Caught it! Now find the BOLTHOLE KEY!'],
+  ] as const)('goes on to the %s', (itemId, line) => {
+    const { scene, said } = backWithTheCatch(itemId);
     expect(scene.sayFirstCatchOutcome()).toBe(true);
-    expect(said).toEqual([
-      [
-        { text: "OAK: Caught it! Let's get PIDGEY to JOY!", caller: 'prof-oak' },
-        { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
-        {
-          text: "JOY: TEAM PLANET took it! They're in MILLBROOK!",
-          caller: 'nurse-joy',
-          gives: { number: 1, title: "JOY'S MEDICINE BAG", icon: 'medicine-bag' },
-        },
-      ],
-    ]);
-  });
-
-  it('leaves any other mission to Oak, as it always was: the BOLTHOLE KEY is the POLICEMAN’s, given at home', () => {
-    const { scene, said } = backWithTheCatch('bolthole-key');
-    expect(scene.sayFirstCatchOutcome()).toBe(true);
-    expect(said).toEqual([['OAK: Caught it! Now find the BOLTHOLE KEY!']]);
+    expect(said).toEqual([[line]]);
   });
 });

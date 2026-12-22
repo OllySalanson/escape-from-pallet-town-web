@@ -3,6 +3,7 @@ import { CLOUD_BANK_COUNT, cloudBankIndex, cloudBanksEarned, isUnderCloud } from
 import { buildContractBoard } from './contractBoard';
 import { errandRecord, type ErrandProgress } from './errands';
 import { isFirstRaid } from './firstRaid';
+import { PIDGEY_MISSION, pidgeyStep } from './pidgeyMission';
 import { NEAR_JOBS, type StandingBoardProgress } from '../objectives/standingBoard';
 import { availableInsertionIds, frontDoorFor, RUN_INSERTIONS, type RunInsertion } from '../run/runGeneration';
 import { isMapOffered } from '../world/mapRoster';
@@ -248,6 +249,12 @@ export function giverInCapitals(name: string): string {
 export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = {}): NextStepCard | undefined {
   if (isFirstRaid(progress)) {
     return { heading: 'NEXT', name: 'YOUR FIRST RAID', where: 'At the RAID ARENA, up FOSSIL AVENUE' };
+  }
+  // MISSION 1 by itself: gone home from without one it is next again, and home
+  // with one JOY is about to run in with what is (`hub/pidgeyMission.ts`).
+  const pidgey = pidgeyStep(progress);
+  if (pidgey !== null) {
+    return pidgey === 'joy' ? undefined : { heading: 'NEXT MISSION', name: PIDGEY_MISSION.title, where: 'For PROFESSOR OAK. Jump in at the RAID ARENA.', mission: PIDGEY_MISSION };
   }
   // While the ladder runs the rail offers its next mission before any job
   // (`hub/raidAim.ts`), and the card said NEXT JOB: THE CASE home from every

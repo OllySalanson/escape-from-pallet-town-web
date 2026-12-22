@@ -59,7 +59,7 @@ export interface HunterThreat {
   readonly matchedTo?: { readonly name: string; readonly level: number };
   /**
    * GIOVANNI, the one hard hunter, when he keeps a patch on this raid (from a
-   * save's fifth raid, `hardHunterForRaid`): who, and the team he opens with
+   * save's sixth raid, `hardHunterForRaid`): who, and the team he opens with
    * against the party as deployed, so the final check can say he does not go easy.
    */
   readonly hard?: { readonly rival: HunterRivalId; readonly openingTeam: readonly HunterTeamMember[] };

@@ -34,7 +34,8 @@ import { getWorkshopUpgrade, takePayment, type PaymentCheck } from '../hub/works
 import { BASE_FIXTURES, type FixturePlaces } from '../base/fixtures';
 import { endingSeen } from '../base/harbourAwake';
 import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted, hasLifted } from '../base/harbourCloud';
-import { BANK_MISSIONS, missionTitle, withMissionPiecesEarned, withMissionsGiven } from '../base/bankMissions';
+import { BANK_MISSIONS, missionTitle, withJoysMission, withMissionPiecesEarned, withMissionsGiven } from '../base/bankMissions';
+import { PIDGEY_MISSION, pidgeyStep } from '../hub/pidgeyMission';
 import { readLostHaul, type LostHaul } from '../run/lostHaul';
 import {
   applyRecovery,
@@ -1262,7 +1263,7 @@ export class SaveManager {
       ({ errand }) => errandRecord(progress.errands, errand.id)?.status === 'started' && game.stash.itemCount(errand.itemId) > 0,
     );
     const inHand = toHandOver ?? nextMission(progress);
-    const mission = inHand && missionTitle(inHand.errand)?.number;
+    const mission = pidgeyStep(progress) === 'catch' ? PIDGEY_MISSION.number : inHand && missionTitle(inHand.errand)?.number;
     const piecesHome = cloudBanksLifted(progress);
     return {
       kind: 'game',
@@ -2837,6 +2838,24 @@ export class SaveManager {
       record.told === true ||
       this.save({ ...game, raidProgress: { ...game.raidProgress, errands: withErrandTold(game.raidProgress.errands, id) } })
     );
+  }
+
+  /**
+   * JOY, run into THE RAID ARENA behind the PIDGEY that found her
+   * (`hub/pidgeyMission.ts`): her very last POTION on everybody at base, and her
+   * MEDICINE BAG asked for, in the one write. True when it was saved.
+   */
+  public joyAsksForHerBag(): boolean {
+    const game = this.load();
+    if (!game) {
+      return false;
+    }
+    const away = awayOnRaid(game);
+    game.stash
+      .listPokemon()
+      .filter((stored) => !away.has(stored.id))
+      .forEach((stored) => game.stash.recoverPokemon(stored.id));
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, errands: withJoysMission(game.raidProgress.errands) } });
   }
 
   /** Records that the giver has said their piece about an errand's lost thing. */

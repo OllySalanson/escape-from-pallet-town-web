@@ -4,7 +4,7 @@ import { ERRANDS, errandDistrict, harbourGiver, withErrandCompleted } from '../h
 import { frontDoorFor } from '../run/runGeneration';
 import { districtsForMap } from '../world/districts';
 import { BASE_SPAWN, getBaseMap, getBaseMapWithEveryPlace } from './baseMap';
-import { BANK_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionToFollow, missionWantedBy, missionsDue, withMissionPiecesEarned, withMissionsGiven } from './bankMissions';
+import { BANK_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionToFollow, missionWantedBy, missionsDue, withJoysMission, withMissionPiecesEarned, withMissionsGiven } from './bankMissions';
 import { BASE_DOORS } from './doors';
 import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBankIndexAt, isUnderCloud } from './harbourCloud';
 import { DAY_CARE_KEEPER } from './dayCarePen';
@@ -87,6 +87,21 @@ describe('the harbour’s missions', () => {
     expect(missionsDue({ cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT })).toEqual([]);
   });
 
+  // Olly, 22 Dec 2026: "at the beginning when you start, you know nothing about Joy or a medicine bag".
+  it('gives JOY’s bag to nobody she has not asked, and to her own asking alone', () => {
+    const started = { id: 'medicine-bag', status: 'started' as const, found: 0, lossesHeard: 0 };
+    // A new game, and a new game home without a PIDGEY.
+    expect(withMissionsGiven({})).toBeUndefined();
+    expect(withMissionsGiven({ raidRecord: { 'greystone-vale': { deployed: 1 } } })).toBeUndefined();
+    // Home with one: JOY has still to run in.
+    expect(withMissionsGiven({ raidRecord: { 'greystone-vale': { deployed: 1 } }, pokedexOwned: [4, 16] })).toBeUndefined();
+    // A game begun when the bag was MISSION 1, and never jumped: it is out for the PIDGEY now.
+    expect(withMissionsGiven({ errands: [started] })).toEqual([]);
+    // One that has jumped for it keeps it.
+    expect(withMissionsGiven({ raidRecord: { 'greystone-vale': { deployed: 2 } }, errands: [started] })).toEqual([started]);
+    expect(withJoysMission(undefined)).toEqual([{ ...started, told: true }]);
+  });
+
   it('are written down as given without touching a favour already done', () => {
     const done = withErrandCompleted([{ id: 'medicine-bag', status: 'started', found: 1, lossesHeard: 0 }], 'medicine-bag');
     const given = withMissionsGiven({ cloudEarned: 2, cloudLifted: 1, errands: done });
@@ -134,7 +149,10 @@ describe('a piece of the harbour’s cloud is earned only by a mission brought h
 });
 
 describe('the mission a raid can be out for', () => {
-  const given = (cloudEarned: number) => ({ cloudEarned, errands: withMissionsGiven({ cloudEarned, cloudLifted: cloudEarned }) });
+  const given = (cloudEarned: number) => ({
+    cloudEarned,
+    errands: withMissionsGiven({ cloudEarned, cloudLifted: cloudEarned, errands: cloudEarned === 0 ? withJoysMission(undefined) : undefined }),
+  });
   const laid = (progress: { readonly errands?: readonly { readonly id: string; readonly status: string }[] }) =>
     (progress.errands ?? []).filter((record) => record.status === 'started').map((record) => ({ id: record.id }));
 

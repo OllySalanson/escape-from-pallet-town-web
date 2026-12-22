@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS } from '../run/raidClock';
-import { WAY_MARK_MISSIONS, clockGrownBy, firstJumpPlates, isFirstRaid, isSecondRaid, kitWords, layKitPlates, raidClockFor, showsTheWayToTheArena, yardWayMarkDoor, type KitMeasures } from './firstRaid';
+import { WAY_MARK_MISSIONS, OPENING_RAIDS, clockGrownBy, firstJumpPlates, isEarlyRaid, isFirstRaid, isOpeningRaid, kitWords, layKitPlates, raidClockFor, showsTheWayToTheArena, yardWayMarkDoor, type KitMeasures } from './firstRaid';
 import { buildContractBoard } from './contractBoard';
 import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
 import { DEFAULT_RAID_PROGRESS } from '../save/SaveManager';
@@ -16,17 +16,18 @@ describe('the way into a first raid', () => {
     expect(isFirstRaid({ standingContractsBanked: 2 })).toBe(false);
   });
 
-  it('is followed by the second raid, and only that one', () => {
+  it('is followed by the early raids, to the end of the opening ones', () => {
     const begun = (deployed: number) => ({ raidRecord: { 'greystone-vale': { deployed } } });
-    expect(isSecondRaid(DEFAULT_RAID_PROGRESS)).toBe(false);
-    expect(isSecondRaid(begun(1))).toBe(true);
-    expect(isSecondRaid(begun(2))).toBe(false);
-    expect(isSecondRaid({ raidRecord: { 'greystone-vale': { deployed: 1 }, 'route-1': { deployed: 1 } } })).toBe(false);
+    expect([0, 1, 2, 3, 4].map((raids) => isOpeningRaid(begun(raids)))).toEqual([true, true, true, false, false]);
+    expect([0, 1, 2, 3, 4].map((raids) => isEarlyRaid(begun(raids)))).toEqual([false, true, true, false, false]);
+    expect(OPENING_RAIDS).toBe(3);
+    expect(isEarlyRaid({ raidRecord: { 'greystone-vale': { deployed: 1 }, 'route-1': { deployed: 1 } } })).toBe(false);
   });
 
-  it('runs on the short clock for two raids, and on the full one from the third', () => {
+  it('runs on the short clock for the opening raids, and on the full one from the fourth', () => {
     const begun = (deployed: number) => ({ raidRecord: { 'greystone-vale': { deployed } } });
-    expect([DEFAULT_RAID_PROGRESS, begun(1), begun(2), begun(9)].map(raidClockFor)).toEqual([
+    expect([DEFAULT_RAID_PROGRESS, begun(1), begun(2), begun(3), begun(9)].map(raidClockFor)).toEqual([
+      OPENING_RAID_DURATION_MS,
       OPENING_RAID_DURATION_MS,
       OPENING_RAID_DURATION_MS,
       RAID_DURATION_MS,
@@ -36,12 +37,12 @@ describe('the way into a first raid', () => {
     expect(raidClockFor({ completedContracts: ['floodplain-kit'] })).toBe(RAID_DURATION_MS);
   });
 
-  it('grows the clock in front of the player on the third raid alone, by what it really gained', () => {
+  it('grows the clock in front of the player on the fourth raid alone, by what it really gained', () => {
     const landed = (deployed: number) => ({ raidRecord: { 'greystone-vale': { deployed } } });
-    expect([1, 2, 3, 4].map((deployed) => clockGrownBy(landed(deployed), RAID_DURATION_MS))).toEqual([0, 0, 150_000, 0]);
+    expect([1, 2, 3, 4, 5].map((deployed) => clockGrownBy(landed(deployed), RAID_DURATION_MS))).toEqual([0, 0, 0, 150_000, 0]);
     // Joy's healing came off it first.
-    expect(clockGrownBy(landed(3), RAID_DURATION_MS - 30_000)).toBe(120_000);
-    expect(clockGrownBy(landed(3), 100_000)).toBe(0);
+    expect(clockGrownBy(landed(4), RAID_DURATION_MS - 30_000)).toBe(120_000);
+    expect(clockGrownBy(landed(4), 100_000)).toBe(0);
   });
 
   it('has no job on the board until it has gone out once, and then it has', () => {

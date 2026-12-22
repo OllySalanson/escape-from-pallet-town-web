@@ -89,6 +89,8 @@ import { cabinetOddities, type Oddity } from '../hub/traderCabinet';
 import { ERRANDS, errandRecord, errandThing, oakRemindsOf } from '../hub/errands';
 import { BAG_ON_THE_COUNTER, BAG_SEAT } from './joysCounter';
 import { keeperAtTheShore, missionOpen } from './bankMissions';
+import { OAK_WANTS_A_PIDGEY } from './pidgeyFindsJoy';
+import { isPidgeyRaid } from '../hub/pidgeyMission';
 import { TILE_SIZE } from '../worldMap';
 import {
   CABINET_UNITS,
@@ -2732,8 +2734,12 @@ function oakAtTheRailOf(
   // (`labBoard.ts`, `oakBeforeHisBoard`).
   // With his lab awake he is only here to show them the first gym
   // (`base/firstGym.ts`), and his board is on his own wall.
-  const readsBoard = !allFainted && !open && raidsDeployed(game.raidProgress) > 0 && !hasLifted('lab', cloudBanksLifted(game.raidProgress));
-  const lines = allFainted
+  const readsBoard = !isPidgeyRaid(game.raidProgress) && !allFainted && !open && raidsDeployed(game.raidProgress) > 0 && !hasLifted('lab', cloudBanksLifted(game.raidProgress));
+  // Out for a PIDGEY there is nothing else he says: nor may he send anybody to JOY, whom nobody has met.
+  const wantsAPidgey = isPidgeyRaid(game.raidProgress);
+  const lines = wantsAPidgey
+    ? [OAK_WANTS_A_PIDGEY]
+    : allFainted
     ? [OAK_SEE_JOY]
     : open
       ? [oakSays(oakRemindsOf(open.errand, game.stash.itemCount(open.errand.itemId) > 0))]

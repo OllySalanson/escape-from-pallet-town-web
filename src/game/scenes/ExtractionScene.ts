@@ -136,7 +136,7 @@ export const TAKEN_UP_ELSEWHERE = {
  * player on himself, to whoever wants it (the first-missions hunt, 6 Dec 2026).
  */
 export function missionRow(mission: ReportMission, struck = false): string {
-  return `<div class="px-row has-icon is-secured job-row mission-row">${itemIcon(mission.itemId, '')}<span class="px-row-main">${missionRibbonMarkup(mission)}</span><span class="job-stamp${struck ? ' is-struck' : ''}" data-mission-stamp>${inkStampMarkup('HOME')}</span></div>`;
+  return `<div class="px-row has-icon is-secured job-row mission-row">${mission.itemId === undefined ? iconMarkup('poke-ball', '') : itemIcon(mission.itemId, '')}<span class="px-row-main">${missionRibbonMarkup(mission)}</span><span class="job-stamp${struck ? ' is-struck' : ''}" data-mission-stamp>${inkStampMarkup('HOME')}</span></div>`;
 }
 
 /**

@@ -46,7 +46,7 @@ describe('CONTINUE on a game that has never jumped', () => {
     expect(whereContinueOpens(game.raidProgress, whatOakOwes(game))).toEqual({ room: CHOOSING_ROOM, at: RUNNER_AT_THE_RAIL, facing: 'up' });
   });
 
-  it("puts nothing right in the save: it is read off what the save has done, and the partner, kit and mission are all still there", () => {
+  it("puts nothing right in the save: it is read off what the save has done, and the partner and kit are all still there", () => {
     const game = choseThenClosedGame();
 
     expect(game.starterSpeciesId).toBe('charmander');
@@ -74,11 +74,11 @@ describe('CONTINUE on a game that has never jumped', () => {
   });
 
   it('opens a save out in the harbour once it has jumped and is out on neither of the first two missions', () => {
-    const jumped = { raidRecord: { 'greystone-vale': { deployed: 1 } } };
+    const jumped = { raidRecord: { 'greystone-vale': { deployed: 3 } }, cloudEarned: 2 };
     expect(whereContinueOpens(jumped, null)).toBeNull();
     // A save past its first raid by a banked contract alone was written before raids were counted.
-    expect(whereContinueOpens({ completedContracts: ['first-contract'] }, null)).toBeNull();
-    expect(whereContinueOpens({ standingContractsBanked: 1 }, null)).toBeNull();
+    expect(whereContinueOpens({ completedContracts: ['first-contract'], cloudEarned: 2 }, null)).toBeNull();
+    expect(whereContinueOpens({ standingContractsBanked: 1, cloudEarned: 2 }, null)).toBeNull();
   });
 });
 
@@ -87,7 +87,7 @@ describe('CONTINUE on a game that has never jumped', () => {
  * there is to do and the town is under cloud, and CONTINUE stood the player out
  * on FOSSIL AVENUE by themselves with Oak in at the rail (22 Dec 2026).
  */
-describe('CONTINUE on a game still out for one of the first two missions', () => {
+describe('CONTINUE on a game still out for one of the first three missions', () => {
   const wants = (id: string, cloudEarned: number) => ({
     raidRecord: { 'greystone-vale': { deployed: 2 } },
     cloudEarned,
@@ -97,7 +97,11 @@ describe('CONTINUE on a game still out for one of the first two missions', () =>
   it('opens at the rail beside Oak when he owes them nothing: the jump is what is next', () => {
     expect(whereContinueOpens(wants('medicine-bag', 0), null)?.room).toBe(CHOOSING_ROOM);
     expect(whereContinueOpens(wants('bolthole-key', 1), null)?.room).toBe(CHOOSING_ROOM);
-    // From the third mission on the harbour is theirs to pick up in.
+    // A PIDGEY still to catch, or one home and JOY still to run in with it: both are the hall's.
+    const jumped = { raidRecord: { 'greystone-vale': { deployed: 1 } } };
+    expect(whereContinueOpens(jumped, null)?.room).toBe(CHOOSING_ROOM);
+    expect(whereContinueOpens({ ...jumped, pokedexOwned: [4, 16] }, null)?.room).toBe(CHOOSING_ROOM);
+    // From the fourth mission on the harbour is theirs to pick up in.
     expect(whereContinueOpens(wants('oaks-parcel', 2), null)).toBeNull();
   });
 

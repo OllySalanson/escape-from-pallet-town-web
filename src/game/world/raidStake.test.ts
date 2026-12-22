@@ -141,6 +141,16 @@ describe('what a raid on the vale is for', () => {
     expect(later.hunter.spawnDelayMs).toBeGreaterThan(FIRST_RAID_CHASE_MS);
   });
 
+  it('has nothing on MISSION 1 but the PIDGEY: nobody to fight, nothing staked, no hunter staged', () => {
+    for (const seed of SEEDS) {
+      const plan = generateRunPlan(seed, undefined, 'greystone-vale', undefined, undefined, [], { pidgeyMission: true });
+      expect([plan.pidgeyMission, plan.catchLesson, plan.stagedChase]).toEqual([true, true, undefined]);
+      expect(plan.trainers, `seed ${seed}`).toEqual([]);
+      expect(plan.loot[MAP_ID].filter((piece) => isStakeTrail(piece)), `seed ${seed}`).toEqual([]);
+      expect(plan.omen).toBeUndefined();
+    }
+  });
+
   it('teaches the catch again to a save that still owes it, with no chase and no first raid’s stake', () => {
     const again = generateRunPlan(5, undefined, 'greystone-vale', undefined, undefined, [], { catchLesson: true });
     const plain = generateRunPlan(5, undefined, 'greystone-vale');
@@ -148,8 +158,8 @@ describe('what a raid on the vale is for', () => {
     expect(again.stagedChase).toBeUndefined();
     expect(again.hunter).toEqual(plain.hunter);
     expect(again.loot).toEqual(plain.loot);
-    // The first raid's own staging teaches it already.
-    expect(generateRunPlan(5, undefined, 'greystone-vale', undefined, undefined, [], { firstRaid: true, catchLesson: true }).catchLesson).toBeUndefined();
+    // An old save out for JOY's bag that never caught one: the PIDGEY first, and then the bag.
+    expect(generateRunPlan(5, undefined, 'greystone-vale', undefined, undefined, [], { firstRaid: true, catchLesson: true }).catchLesson).toBe(true);
   });
 
   it('tells the money on the way to the stake from the stake, and names the stake in its own words', () => {

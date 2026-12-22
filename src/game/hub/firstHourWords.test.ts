@@ -15,7 +15,8 @@ import {
 import { oakSeesTheChase } from '../base/replayReading';
 import { oakOpeningLines, rivalTakesItLine } from '../base/starterTable';
 import { catchLessonMessage, catchLessonOpening, trainerBeatenLine } from '../pokemon/battle/battleFlow';
-import { FIRST_CATCH_LANDING_LINES, firstCatchCallsTheKeeperLines, missedCatchCallsTheKeeperLines } from '../world/firstCatch';
+import { OAK_WANTS_A_PIDGEY, joysWords } from '../base/pidgeyFindsJoy';
+import { FIRST_CATCH_LANDING_LINES } from '../world/firstCatch';
 import { guardBeatenLine } from '../world/guards';
 import { caughtLines, HUNTER_RIVALS } from '../world/hunters';
 import { getErrand } from './errands';
@@ -38,7 +39,7 @@ const said = (speaker: string, line: string): string => `${speaker}: "${line}"`;
  * (`docs/screens/tutorial-rule-keeper-missions/`). The catch's own line is
  * held in `world/firstCatch.test.ts`.
  */
-describe('the first two missions, eight words a box', () => {
+describe('the first three missions, eight words a box', () => {
   const joy = getErrand('medicine-bag')!;
   const key = getErrand('bolthole-key')!;
   const blue = HUNTER_RIVALS.find((rival) => rival.id === 'blue')!;
@@ -46,16 +47,16 @@ describe('the first two missions, eight words a box', () => {
     // Mission 1: the rail.
     ...oakOpeningLines(),
     rivalTakesItLine('squirtle'),
+    OAK_WANTS_A_PIDGEY,
     ...FIRST_WORDS.lab.lines.map((line) => said('OAK', line)),
     // The first raid.
     ...FIRST_CATCH_LANDING_LINES,
     ...catchLessonOpening('Pidgey'),
+    catchLessonMessage({ enemyHp: 8, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true, holds: true })!,
     catchLessonMessage({ enemyHp: 8, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })!,
-    // The catch made, JOY rings in and gives her bag.
-    ...firstCatchCallsTheKeeperLines('Pidgey', { name: 'JOY', design: 'nurse-joy', thing: 'MEDICINE BAG', place: 'MILLBROOK' }).map((line) => line.text),
-    // Or every ball missed, and JOY rings in all the same.
-    ...missedCatchCallsTheKeeperLines({ name: 'JOY', design: 'nurse-joy', thing: 'MEDICINE BAG', place: 'MILLBROOK' }, true).map((line) => line.text),
-    ...missedCatchCallsTheKeeperLines({ name: 'JOY', design: 'nurse-joy', thing: 'MEDICINE BAG', place: 'MILLBROOK' }, false).map((line) => line.text),
+    // Home with it, and JOY behind it: she asks for her bag, mission 2.
+    ...joysWords({ foundByPidgey: true, hurt: true, asks: joy.asks }).lines,
+    ...joysWords({ foundByPidgey: false, hurt: false, asks: joy.asks }).lines,
     ...caughtLines(blue, false, 'squirtle'),
     trainerBeatenLine('BLUE', blue.defeat),
     // Home, and Joy.
@@ -71,7 +72,7 @@ describe('the first two missions, eight words a box', () => {
     said('JOY', joy.thanks[1]),
     said('JOY', joy.reward.use!),
     KEEPER_GREETINGS.stash,
-    // Mission 2: the POLICEMAN, the hoard and home.
+    // Mission 3: the POLICEMAN, the hoard and home.
     oakTakesYouOn(key),
     ...key.asks.map((line) => said('POLICEMAN', line)),
     OAK_GOES_BACK,

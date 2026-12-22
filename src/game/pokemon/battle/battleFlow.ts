@@ -93,6 +93,9 @@ export const CATCH_LESSON_SHARE = 2 / 3;
 /** Oak's line at that moment (`catchLessonMessage`). */
 export const CATCH_LESSON_LINE = 'OAK: BALL it now! It may break free.';
 
+/** And on MISSION 1, whose ball holds: nobody comes home without a PIDGEY. */
+export const SURE_CATCH_LINE = 'OAK: BALL it now!';
+
 /**
  * Said once in the first raid's catch, the first turn that leaves the wild one
  * at or under `CATCH_LESSON_SHARE` of its HP and still up: the moment a ball holds, and the one rule a
@@ -116,11 +119,13 @@ export function catchLessonMessage(facts: {
   readonly fightGoesOn: boolean;
   /** Whether the pack holds a ball to throw (`carriedBalls`). */
   readonly ballInPack: boolean;
+  /** Whether it is sure to hold (MISSION 1's PIDGEY), so nobody is warned that it may not. */
+  readonly holds?: boolean;
 }): string | null {
   if (!facts.fightGoesOn || !facts.ballInPack || facts.enemyHp <= 0 || facts.enemyHp > facts.enemyMaxHp * CATCH_LESSON_SHARE) {
     return null;
   }
-  return CATCH_LESSON_LINE;
+  return facts.holds ? SURE_CATCH_LINE : CATCH_LESSON_LINE;
 }
 
 /**

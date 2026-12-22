@@ -10,6 +10,7 @@ import { requireInsertion, type RunInsertionId } from '../run/runGeneration';
 import { spareAtBase, type RestoredGame } from '../save/SaveManager';
 import { errandsInHand, errandsToLay, type Errand, type MissionErrand } from './errands';
 import { isFirstRaid, isOpeningRaid, raidClockFor } from './firstRaid';
+import { pidgeyStep } from './pidgeyMission';
 import { pokedexOwned } from './pokedex';
 import { aimChoiceOf, aimChoices, aimChosen, type AimMission, type RaidAim } from './raidAim';
 import { clampPendingRecoveryMs, raidClockAfterRecovery } from './recovery';
@@ -93,7 +94,7 @@ export class RaidOutlook {
     return [undefined, ...this.darkerSkies];
   }
 
-  /** The darker skies this raid can be held back for: none on a save's first two, whose short clock has no minute to spare, nor for an explorer. */
+  /** The darker skies this raid can be held back for: none on a save's first few, whose short clock has no minute to spare, nor for an explorer. */
   private get darkerSkies(): readonly WindowLight[] {
     return isPlaytestRun() || isOpeningRaid(this.game.raidProgress) ? [] : waitableSkies(this.now());
   }
@@ -114,8 +115,9 @@ export class RaidOutlook {
    */
   public jobsAt(insertionId: RunInsertionId): readonly RaidContract[] {
     const progress = this.game.raidProgress;
-    // The first raid is for finding out what a raid is (`hub/firstRaid.ts`).
-    if (isFirstRaid(progress)) {
+    // The first raid is for finding out what a raid is (`hub/firstRaid.ts`), and
+    // until JOY has said what she wants there is nothing else to be out for.
+    if (isFirstRaid(progress) || pidgeyStep(progress) !== null) {
       return [];
     }
     const landing = requireInsertion(insertionId);

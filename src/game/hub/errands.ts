@@ -358,7 +358,7 @@ export const ERRANDS: readonly Errand[] = [
       // their ship's ring had been "lost in a squall". Three things were never
       // theirs to take: BILL's amber, the hermit's book and RUFUS's belt.
       'TEAM PLANET took our MEDICINE BAG!',
-      "It's lying out there somewhere in MILLBROOK.",
+      'They ran off with it to MILLBROOK!',
     ],
     thanks: ['Our MEDICINE BAG! Thank you so much - everything is still in it.'],
     lost: [
