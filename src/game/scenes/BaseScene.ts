@@ -12141,14 +12141,17 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * Whether the runner's arrows are lit: all the way up it the first time, and
-   * the second as Oak leads them back to it; and at any raid, the one in the
+   * the second as Oak leads them back to it, and in the gate from either side
+   * of it, which is where the left and the right ball are chosen from: a
+   * newcomer who had just taken one stood there with no arrow and no words
+   * (a new phone player, 22 Dec 2026); and at any raid, the one in the
    * gate for somebody stood a moment in front of it. Walking on through is
    * looking down, so that is the whole of what the gate has to say.
    */
   private runnerShowsTheWay(): boolean {
     const { raidProgress } = this.savedGame;
     return isFirstRaid(raidProgress) || (this.ledToTheRail && showsTheWayToTheArena(raidProgress))
-      ? this.currentTile.x === ARENA_MAT.x
+      ? this.currentTile.x === ARENA_MAT.x || beforeTheGate(this.currentTile)
       : this.stoodAtTheRail && beforeTheGate(this.currentTile);
   }
 
@@ -12248,7 +12251,7 @@ export class BaseScene extends Phaser.Scene {
     this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading || led, captions, () => this.theWalkToTheWayMark());
     this.runnerWayMarks?.frame(
       this.wayMarkMs,
-      this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2,
+      { x: this.player.x + TILE_SIZE / 2, y: this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2 },
       reading || this.arenaPanel !== null || this.telescope !== null || this.closeUp !== null || !this.runnerShowsTheWay(),
     );
   }

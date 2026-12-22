@@ -18,6 +18,7 @@ import { isLearnableKey } from '../input/keyBindings';
 import type { GridPosition } from '../movement/gridMovement';
 import { ARENA_RIM, RUNNER_AT_THE_RAIL } from '../base/arenaRim';
 import { beforeTheGate } from '../base/railGate';
+import { atTheBallTaken } from '../base/rivalGoesFirst';
 import { BaseScene, RAIL_HINT, RAIL_HINT_DRAWN_THROUGH_RAIDS, RAIL_STOOD_MS } from './BaseScene';
 
 /** Somewhere along the rail that is not the gate. */
@@ -76,6 +77,21 @@ describe("SPACE at THE RAID ARENA's rail", () => {
     for (const deployed of [0, 1, 20]) {
       expect(momentAtTheRail([], deployed, RAIL_HINT, { ms: 60_000, at: RUNNER_AT_THE_RAIL })).toEqual({ said: RAIL_HINT, drawn: '' });
     }
+  });
+
+  // Two of the three balls are taken from a tile beside the runner, where neither
+  // the words nor the arrow stood: "So... what do I press?" (a new phone player, 22 Dec 2026).
+  it('leaves a newcomer the arrow anywhere in front of the gate, on the runner or beside it', () => {
+    const arrowFrom = (at: GridPosition): boolean => {
+      const scene = Object.create(BaseScene.prototype) as Record<string, unknown>;
+      Object.assign(scene, { currentTile: at, railStandMs: 0, ledToTheRail: false, savedGame: { raidProgress: { raidRecord: {} } } });
+      return (scene as unknown as { runnerShowsTheWay(): boolean }).runnerShowsTheWay();
+    };
+    for (const starter of ['bulbasaur', 'charmander', 'squirtle'] as const) {
+      expect(beforeTheGate(atTheBallTaken(starter)), starter).toBe(true);
+      expect(arrowFrom(atTheBallTaken(starter)), starter).toBe(true);
+    }
+    expect(arrowFrom(ALONG_THE_RAIL), 'the rail says its own key there').toBe(false);
   });
 
   it("draws only its own key when a coin's is offered beside it, which is found rather than advertised", () => {
