@@ -3,6 +3,7 @@ import { audioManager } from '../audio/AudioManager';
 import { ScriptedWalker } from '../base/scriptedWalker';
 import { SpeechBubble, type BubbleBox } from '../base/speechBubble';
 import type { Direction, GridPosition } from '../movement/gridMovement';
+import { HUNTER_GLOW_DEPTH } from '../ui/HunterEdgeGlow';
 import { CHARACTER_FEET_PIXEL_Y, CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
 import { TILE_SIZE } from '../worldMap';
 import { atRow, FIGURE_BAND } from './depths';
@@ -157,7 +158,8 @@ export class PlanetSightingView {
     const due = this.options.sighting.overheard ? onScreen || this.seen : this.seenMs !== null && this.seenMs + deltaMs >= SHOUT_AT_MS;
     if (due) {
       this.spokenMs = 0;
-      this.bubble = new SpeechBubble(this.scene).say(this.options.sighting.says);
+      // Said from the very edge of the screen by the end of it, where the red rim and a hunter's frost are.
+      this.bubble = new SpeechBubble(this.scene, HUNTER_GLOW_DEPTH + 0.1).say(this.options.sighting.says);
     }
   }
 

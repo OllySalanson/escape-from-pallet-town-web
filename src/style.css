@@ -4985,6 +4985,9 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   max-width: none;
   image-rendering: pixelated;
 }
+:where(.pixel-ui) .loss-beaten.is-hunter .loss-foe img {
+  margin-top: calc(var(--u) * var(--drop, 0));
+}
 :where(.pixel-ui) .loss-clock {
   flex: none;
 }
@@ -5178,7 +5181,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 :where(.pixel-ui) .moment-stage.is-loss.is-beside .loss-beaten.is-hunter {
   display: flex;
-  margin-top: calc(var(--u) * -8);
+  margin-top: calc(var(--u) * -12);
+  margin-bottom: calc(var(--u) * 4);
 }
 :where(.pixel-ui) .moment-stage.is-loss.is-closed-in .is-hunter .loss-foe {
   top: calc(var(--u) * (1 + var(--head, 0)));

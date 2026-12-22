@@ -27,6 +27,8 @@ const REACH = 0.3;
 /** How far apart it takes hold round the edge, in pixels, and how far apart its twigs are. */
 const APART = 19;
 const TWIGS = 5;
+/** How deep the ice along the very edge is at the most. */
+const RIM = 5;
 /** A twig is this far off its stem, and a twig's own off that: six to a turn, as ice is. */
 const SIXTH = Math.PI / 3;
 
@@ -119,19 +121,25 @@ function growFrost(screen: Screen): Frost {
       fern(x, y, inward + lean + (roll() - 0.5) * 0.25, reach * (0.24 + middling * 0.3 + roll() * 0.14), reach * (0.15 + roll() * 0.2));
     }
   }
-  // And ice along the very edge of it all, for them to have grown out of.
+  // And ice along the very edge of it all, for them to have grown out of: never the same depth
+  // for long, and in from the corners, so it draws back to them as it goes.
+  const deeps = Uint8Array.from({ length: Math.max(width, height) }, () => 0);
+  for (let each = 0, deep = 3; each < deeps.length; each += 1) {
+    deep = Math.max(1, Math.min(RIM, deep + Math.round((roll() - 0.5) * 2.6)));
+    deeps[each] = deep;
+  }
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const edge = Math.min(x, y, width - 1 - x, height - 1 - y);
-      if (edge < 5) {
+      if (edge < RIM) {
         wayTo(x, y);
-        const along = edge === x || edge === width - 1 - x ? y : x;
-        const deep = 2 + Math.abs(((along * 5) % 13) - 6) * 0.5;
-        if (edge < deep) {
-          set(x, y, edge * 2, edge < deep - 1 ? 3 : 1);
+        const upright = edge === x || edge === width - 1 - x;
+        const [along, long] = upright ? [y, height] : [x, width];
+        if (edge < deeps[along]) {
+          set(x, y, (Math.min(along, long - 1 - along) / long) * reach * 0.8 + edge * 2, edge < deeps[along] - 1 ? 3 : 1);
         }
-      } else if (x < width - 5) {
-        x = width - 6;
+      } else if (x < width - RIM) {
+        x = width - RIM - 1;
       }
     }
   }
