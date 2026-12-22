@@ -12,6 +12,7 @@ import {
   rideDeparture,
   rideIdle,
   rideLocked,
+  rideRefusing,
   rideOnMap,
   ridePicture,
   type ExitGround,
@@ -221,6 +222,28 @@ describe('how a ride moves', () => {
     expect(rideLocked({ ...ride, anchorage: 0 }, 0)).toMatchObject({ dx: 0, dy: 0, alpha: 0 });
     expect(rideArrival({ ...ride, anchorage: 0 }, 0)).toMatchObject({ dy: 0, alpha: 0 });
     expect(rideLocked({ ...ride, vehicle: 'bike' }, 0)).toEqual({ dx: 0, dy: 0, alpha: LOCKED_RIDE_ALPHA, beat: 0 });
+  });
+
+  it('pulls up whole in front of the player to say no, clear of them, and is gone again after', () => {
+    const LENGTH = 900;
+    for (const vehicle of ['bike', 'minecart'] as const) {
+      for (const facing of ['left', 'right'] as const) {
+        const each: ExitRide = { vehicle, facing, at: { x: 5, y: 5 } };
+        const way = facing === 'left' ? -1 : 1;
+        const shown = rideRefusing(each, LENGTH / 2, LENGTH);
+        expect(shown.alpha).toBe(1);
+        // The player's sixteen pixels are the exit's own tile, and a shake is a pixel either way.
+        const { x, width } = ridePicture(each).bounds;
+        expect(way < 0 ? 0 - (x + width + shown.dx) : x + shown.dx - 16, `${vehicle} ${facing}`).toBeGreaterThan(2);
+        expect(rideRefusing(each, 0, LENGTH).alpha).toBe(0);
+        expect(rideRefusing(each, LENGTH, LENGTH).alpha).toBe(0);
+        // Asked for no motion, it is simply there.
+        expect(rideRefusing(each, 0, LENGTH, true)).toEqual(shown);
+        for (let ms = 0; ms <= LENGTH; ms += 17) expect(Number.isInteger(rideRefusing(each, ms, LENGTH).dx)).toBe(true);
+      }
+    }
+    // A boat says it from its anchorage.
+    expect(rideRefusing(ride, 100, LENGTH)).toEqual(rideLocked(ride, 100));
   });
 
   it('comes in from the way it will leave by, and comes to rest when its exit has opened', () => {

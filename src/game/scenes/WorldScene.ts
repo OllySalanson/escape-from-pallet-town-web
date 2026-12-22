@@ -299,7 +299,7 @@ import {
   firstCatchCallsTheKeeperLines,
   missedCatchCallsTheKeeperLines,
   firstCatchFigures,
-  rideHeldLine,
+  rideHeldWords,
   type CallLine,
   type FirstMissionKeeper,
 } from '../world/firstCatch';
@@ -349,7 +349,7 @@ import {
 } from '../run/raidSettlement';
 import { BASE_STAGE_WIDTH } from '../display/stage';
 import { RaidHud, type ClockBlow } from '../ui/RaidHud';
-import { CRATE_OPEN_MS, PICK_TURNS_MS, PRICE_SHOWN_MS, REACTION_MS, knockedClock, thumpSwell, type CratePose, type KnockedClock } from '../ui/reactions';
+import { CRATE_OPEN_MS, PICK_TURNS_MS, PRICE_SHOWN_MS, REACTION_MS, WANTED_SHOWN_MS, knockedClock, thumpSwell, type CratePose, type KnockedClock } from '../ui/reactions';
 import { MapScreen, chartOfMap, warmChart } from '../ui/MapScreen';
 import { PanelLean, type SidePanelView } from '../ui/sidePanel';
 import { HunterEdgeGlow } from '../ui/HunterEdgeGlow';
@@ -390,7 +390,7 @@ import { placeAt } from '../world/placeLooks';
 import { PRESS_ARROWS } from '../ui/pressArrows';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
 import { placeCaptions, placeDialog, seatedOver, type CaptionPlacement, type CaptionSurroundings, type Rect } from '../ui/labelPlacement';
-import { PARTNER_FRAME, arrivalPlace } from '../base/partner';
+import { partnerTextureKey, PARTNER_FRAME, arrivalPlace } from '../base/partner';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { PartnerFigure, type PartnerHost } from '../base/partnerFigure';
 import { ShinyGlints, glintHeadStart } from '../base/shinyGlint';
@@ -609,7 +609,7 @@ import {
   type WorldLoot,
 } from '../world/loot';
 import { LOCKED_CRATE_WORDS, openPoi, type WorldPoi } from '../world/pois';
-import { WorldReactions, type Above, type Movable } from '../world/worldReactions';
+import { WorldReactions, type Above, type Movable, type Pictured } from '../world/worldReactions';
 import {
   BAG_DROP_DELAY_MS,
   BAG_GLINT_LINE,
@@ -815,6 +815,9 @@ const REFUSED_FIND_FADE_MS = 250;
 const CRATE_IN_FRONT_PX = 5;
 /** How far above its own tile the middle of a berry tree's crown is. */
 const BERRY_CROWN_RISE_PX = 2;
+/** The PIDGEY as it stands in the square, facing the player: the first frame of its walking sheet, and where its art lies in it. */
+const PIDGEY_PICTURED: Pictured = { texture: partnerTextureKey('pidgey'), frame: 0, art: { x: 9, y: 16, width: 13, height: 14 } };
+
 /** What the corner says where a picture of the thing cannot: where one comes from, and that it is spent. */
 const RUBBLE_WORDS = 'BILL TRADES PICKAXES';
 const LOCKPICK_SPENT_WORDS = 'THE LOCKPICK SNAPPED';
@@ -14874,6 +14877,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
+   * A ride held for the mission's thing, walked onto too early: it pulls up in
+   * front of the player and shakes no, and so does what comes first - the
+   * PIDGEY, then the thing - over them. The compass is on that already.
+   */
+  private rideShakesNo(point: ExtractionPoint, waits: ItemId): void {
+    const ride = this.extractionMarkers.find((marker) => marker.point.label === point.label)?.ride;
+    const catchFirst = this.firstCatchFigure() !== undefined;
+    const icon = itemIconName(waits);
+    audioManager.play('denied');
+    ride?.refuse(this.time.now, WANTED_SHOWN_MS, this.reducedMotion);
+    this.reactions?.refuse(`exit:${point.label}`, ride ? [ride.shaken] : [], catchFirst ? PIDGEY_PICTURED : icon, this.overTile(point.position));
+    this.sayInTheCorner(rideHeldWords(missionThingSaid(waits), catchFirst), catchFirst ? 'poke-ball' : icon);
+  }
+
+  /**
    * @returns Whether this step ended the raid, or was spent on a locked exit,
    *   so the caller stops rather than rolling anything else into the same tick.
    */
@@ -14886,12 +14904,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     if (!this.isExtractionOpen(point)) {
-      audioManager.play('denied');
       const waits = this.missionRideHeld();
+      if (waits !== undefined) {
+        this.rideShakesNo(point, waits);
+        return true;
+      }
+      audioManager.play('denied');
       this.dialogBox.showMessage(
-        waits !== undefined
-          ? rideHeldLine(missionThingSaid(waits), this.firstCatchFigure() !== undefined)
-          : `${point.label} is LOCKED: ${extractionRequirementText(point, this.runSession.manager.snapshot().elapsedMs)}.`,
+        `${point.label} is LOCKED: ${extractionRequirementText(point, this.runSession.manager.snapshot().elapsedMs)}.`,
       );
       return true;
     }
