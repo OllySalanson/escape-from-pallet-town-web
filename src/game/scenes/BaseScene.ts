@@ -532,7 +532,7 @@ import {
 } from '../home/knocking';
 import { openKnockScreen, type LetIn } from '../ui/KnockOverlay';
 import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
-import { ChoicePrompt, lastPromptAnswer, type ChoicePromptOptions } from '../ui/ChoicePrompt';
+import { ChoicePrompt, lastPromptAnswer, type ChoicePicture, type ChoicePromptOptions } from '../ui/ChoicePrompt';
 import { drawKitPlates } from '../ui/kitPlates';
 import { openFavourList } from '../ui/FavourListOverlay';
 import {
@@ -4069,12 +4069,13 @@ export class BaseScene extends Phaser.Scene {
    * offered at the rail (`hub/benchOffer.ts`), the first time anything the
    * player chose is at risk.
    */
-  private kitPicture(kit: ArenaKit): NonNullable<ChoicePromptOptions['picture']> {
+  private kitPicture(kit: ArenaKit, asked?: string): ChoicePicture {
     const flow = kit.flow;
     const stash = kit.game.stash;
     const packId = flow.packItemId;
     const packAtRisk = packId !== undefined && packId !== FALLBACK_PACK_ID;
-    const member = ({ pokemon }: { readonly pokemon: { readonly name: string; readonly base: { readonly id: string } } }) => ({
+    const member = ({ id, pokemon }: { readonly id: string; readonly pokemon: { readonly name: string; readonly base: { readonly id: string } } }) => ({
+      id,
       name: pokemon.name,
       species: pokemon.base.id,
     });
@@ -4094,6 +4095,7 @@ export class BaseScene extends Phaser.Scene {
         .map(([itemId, quantity]) => ({ itemId, quantity: quantity - (packed[itemId] ?? 0) })),
       itemName: (itemId) => getItemById(itemId)?.displayName ?? itemId,
       itemIcon: itemIconName,
+      asked,
     });
     return {
       draw: (room) => drawKitPlates(this, plates, room),
@@ -7839,8 +7841,12 @@ export class BaseScene extends Phaser.Scene {
     const ask = (): void => {
       // Asked as the kit would go over with the catch along: the locker fills
       // itself with Pokemon first, so its medicine may move to AT RISK, and
-      // that is shown before YES rather than found on the wipe.
-      const along = kit.flow.withPokemonToggled(offer.id, () => this.kitPicture(kit));
+      // that is shown before YES rather than found on the wipe. On NOT NOW it
+      // is as it would go over without them, and they are first on the plate they
+      // are on either way: a full plate drew EEVEE as "+1" and the same whatever
+      // the cursor was on, so nobody could see they would be SAFE (22 Dec 2026).
+      const along = kit.flow.withPokemonToggled(offer.id, () => this.kitPicture(kit, offer.id));
+      const without = this.kitPicture(kit, offer.id);
       this.askInBox(
         '',
         (yes) => {
@@ -7852,7 +7858,7 @@ export class BaseScene extends Phaser.Scene {
           audioManager.play('select');
           this.edge = this.standAtTheEdge();
         },
-        { options: benchOfferAnswers(offer), picture: along },
+        { options: benchOfferAnswers(offer), picture: [along, without] },
       );
     };
     // Oak's reason is for a lone Pokemon, said once; to a team it is only the question.
