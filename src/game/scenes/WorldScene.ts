@@ -13865,7 +13865,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    *
    * @returns whether the cutscene still owns this frame. It gives it back while
    * it waits on a line to be read, so `update()` falls through to the dialogue
-   * box, and for good once the last beat is done.
+   * box, and for good once the last beat is done - unless something was held
+   * behind that beat, which has this frame: a hunter still beside the player
+   * caught them again under the question it had just asked (`askToHandOver`).
    */
   private advanceCutscene(deltaMs: number): boolean {
     const running = this.cutscene;
@@ -13906,6 +13908,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // to close for the fight queued behind it to start on.
       if (running.resolutionHeld || (this.pendingWildBattle && !this.dialogBox.visible)) {
         this.handleRunResolutionComplete();
+        return true;
       }
       return false;
     }
@@ -20013,9 +20016,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!wanted) {
       return false;
     }
-    // The catch has been seen and heard: left running, its line was said again the
-    // moment the thing was handed over (a fight ends it by taking the map away).
-    this.endCutscene();
     const hands = (tile: GridPosition, y: number): { readonly x: number; readonly y: number } => ({ x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + y });
     // Over the player's head, and over the hunter's too where that is who stands there.
     const theirHead = hunter.position.x === this.currentTile.x && hunter.position.y < this.currentTile.y ? TILE_SIZE : 0;

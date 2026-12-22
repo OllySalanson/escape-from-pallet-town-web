@@ -75,10 +75,6 @@ function caught({ items = { potion: 3 }, errandId = 'oaks-parcel', enraged = fal
     reducedMotion: false,
     hunterPackHere: () => pack,
     packWorld: () => ({ width: 60, height: 40, blocked: () => false, player: { x: 20, y: 20 }, heading: { x: 20, y: 20 } }),
-    cutscene: { player: {}, resolutionHeld: false },
-    endCutscene() {
-      (this as { cutscene?: unknown }).cutscene = undefined;
-    },
     writeRaid: () => written.push(bag.toJSON() as Record<string, number>),
     runSession: {
       manager: { isEnraged: enraged, snapshot: () => ({ foundItems: [] }) },
@@ -112,9 +108,22 @@ describe('caught, and asked for something', () => {
     expect(drawn.thrown).toEqual(['potion held up']);
   });
 
-  // Left running, BLUE said "Whatever you found, loser, it's mine!" again with the POTION in his hands.
-  it('ends the catch it came out of', () => {
-    expect((caught().scene as unknown as { cutscene?: unknown }).cutscene).toBeUndefined();
+  // His starter's face flies to the clock after his line, and the question goes up as it lands. The rest of that
+  // frame went on, so BLUE, still beside the player, caught them again: handed the POTION, he said his line and fought.
+  it('has the frame the catch ends in, so nobody is caught again under the question', () => {
+    const { scene } = caught();
+    const asks = vi.fn();
+    Object.assign(scene as object, {
+      cutscene: {
+        player: { advance: () => ({ actors: [], sounds: [], fade: null, speech: null, flights: [], landings: [], waitingForPlayer: false, done: true }) },
+        marks: new Map(),
+        waitingForPlayer: false,
+        resolutionHeld: true,
+      },
+      handleRunResolutionComplete: asks,
+    });
+    expect((scene as unknown as { advanceCutscene(ms: number): boolean }).advanceCutscene(16)).toBe(true);
+    expect(asks).toHaveBeenCalledOnce();
   });
 
   it('fights on OK, and keeps the thing', () => {

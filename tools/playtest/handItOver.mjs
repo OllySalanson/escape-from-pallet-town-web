@@ -69,10 +69,11 @@ try {
     await page.screenshot(join(out, `${name}-${what}.png`));
   };
   // Out of the landing and a few steps along the way, reading and running from whatever comes.
-  for (let round = 0, walked = 0; round < 40 && walked < 8; round += 1) {
+  for (let round = 0, walked = 0; round < 40; round += 1) {
     const screen = await hands.look();
     if (screen.scenes.includes('battle')) await hands.fight('run');
     else if (hands.interruption(screen)) await hands.readThrough();
+    else if (walked >= 8) break;
     else walked += (await hands.walkTo({ label: 'way' }, { maxSteps: 4 })).steps ?? 0;
   }
   // Two more POTIONs than the walk left, so there is one to ask for whoever is hurt.
