@@ -125,9 +125,9 @@ export interface PackRoomChoice {
   readonly carried: number;
   /**
    * How many one press puts down: as few as make the room, so one press is all
-   * it takes; or, where all of them together would not, one of them. Two
-   * Potions were needed for a first PIDGEY and each press put down one, so a
-   * player pressing on threw both away and never knew (22 Dec 2026). A find
+   * it takes; or, where all of them together would not, one of them. A first
+   * PIDGEY needed three squares and each press put down one Potion, so a
+   * player pressing on threw three away and never knew (22 Dec 2026). A find
    * that stacks on a square (money) goes down a square at a time - a single ₽1
    * out of a bundle of two hundred and fifty frees nothing at all.
    */

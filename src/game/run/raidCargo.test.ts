@@ -156,8 +156,8 @@ describe('what the pack could put down to make room', () => {
 
 /**
  * A twelve-year-old's first PIDGEY, on a small phone (22 Dec 2026): the list
- * opened on a Potion that freed one of the two squares needed, so pressing on
- * threw two Potions away one after the other, and he never knew.
+ * opened on a Potion that freed one of the three squares needed, so pressing on
+ * threw three of four away, one after another and unnoticed.
  */
 describe('one press is all it takes', () => {
   const pidgey = () => new Pokemon(PIDGEY, 4);
@@ -165,6 +165,13 @@ describe('one press is all it takes', () => {
     const choices = packRoomChoices(new Bag(contents, RAID_BAG_GRID), pidgey(), ball);
     return choices[packRoomOpening(choices)];
   };
+
+  it('makes the room that first PIDGEY needed, where nothing in the pack was three squares by itself', () => {
+    const pack = { potion: 4, 'super-potion': 1, 'medicine-bag': 1, 'poke-ball': 10 };
+    expect(opensOn(pack)).toMatchObject({ itemId: 'potion', drops: 3, frees: 3, freesEnough: true });
+    const rest = packRoomChoices(new Bag(pack, RAID_BAG_GRID), pidgey(), 'poke-ball').filter(({ itemId }) => ['super-potion', 'medicine-bag'].includes(itemId));
+    expect(rest.map(({ freesEnough }) => freesEnough)).toEqual([false, false]);
+  });
 
   it('puts down as many of a kind as make the room, and no more', () => {
     // Two squares free and the ball's own, so the fourth is one Potion away; one fewer free, two.
@@ -182,9 +189,9 @@ describe('one press is all it takes', () => {
   });
 
   it('opens on what would be missed least: found parts, then the cheaper of money and medicine, and balls last', () => {
-    expect(opensOn({ potion: 13, 'super-potion': 1, 'lamp-oil': 1, 'poke-ball': 1 }).itemId).toBe('lamp-oil');
-    expect(opensOn({ potion: 15, money: 60, 'poke-ball': 1 }).itemId).toBe('money');
-    expect(opensOn({ potion: 15, money: 240, 'poke-ball': 1 }).itemId).toBe('potion');
+    expect(opensOn({ potion: 12, 'super-potion': 1, 'lamp-oil': 1, 'poke-ball': 1 }).itemId).toBe('lamp-oil');
+    expect(opensOn({ potion: 14, money: 60, 'poke-ball': 1 }).itemId).toBe('money');
+    expect(opensOn({ potion: 14, money: 240, 'poke-ball': 1 }).itemId).toBe('potion');
     expect(opensOn({ potion: 2, 'oran-berry': 4, 'great-ball': 9, 'poke-ball': 1 }).itemId).toBe('oran-berry');
   });
 

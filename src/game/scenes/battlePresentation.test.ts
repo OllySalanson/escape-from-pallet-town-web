@@ -691,7 +691,7 @@ describe('making room for a catch from inside the fight', () => {
       'Frees 4 squares - the ball follows.',
     );
     // Where one press is the end of it the line says what goes, however many:
-    // two Potions went one at a time and unnoticed (22 Dec 2026).
+    // three Potions went one at a time and unnoticed (22 Dec 2026).
     expect(packRoomPrompt({ itemId: 'potion', drops: 2, squares: 1, frees: 2, freesEnough: true })).toBe(
       'Put down 2 POTIONS - the ball follows.',
     );

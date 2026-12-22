@@ -1,7 +1,7 @@
 /**
  * What is put down to make room for a catch is seen to go. The list shut and the
- * ball flew, so a player who kept pressing OK threw away two Potions and never
- * knew (a twelve-year-old's first PIDGEY, 22 Dec 2026).
+ * ball flew, so a player who kept pressing OK threw away three Potions and
+ * never knew (a twelve-year-old's first PIDGEY, 22 Dec 2026).
  *
  * Now each piece hops out of the pack and lands on the grass beside the
  * player's own Pokémon, and only then is the ball thrown. No words: they are
