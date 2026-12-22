@@ -259,8 +259,8 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
       this.page = 0;
       this.wentFrom.clear();
       const coming = new Set(this.teamIds);
-      const home = this.game_ ? pickerEntries(this.game_.stash).filter(({ id }) => !coming.has(id)) : [];
-      this.lawn = standOnLawn(home, this.room.columns, this.turnsPage ? this.perPage : this.room.places.length);
+      const staying = this.game_ ? pickerEntries(this.game_.stash).filter(({ id }) => !coming.has(id)) : [];
+      this.lawn = standOnLawn(staying, this.room.columns, this.turnsPage ? this.perPage : this.room.places.length);
     }
     return this.room;
   }
