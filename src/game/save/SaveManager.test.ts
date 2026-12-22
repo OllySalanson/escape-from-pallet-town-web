@@ -2565,6 +2565,22 @@ describe('SaveManager', () => {
     expect(saves.watchArenaIntro()).toBe(true);
   });
 
+  it('shows each film once per save, kept across a lost raid, and shows a save not written yet its film', () => {
+    const storage = new MemoryStorage();
+    const saves = new SaveManager(storage);
+    expect(saves.watchFilm('robbery'), 'a new game, before there is a save').toBe(true);
+    const stash = new Stash();
+    stash.addPokemon(new Pokemon(SQUIRTLE, 5), 'starter');
+    saves.save({ party: new PokemonParty([]), mapId: 'floodplain-relay', position: { x: 1, y: 1 }, stash, starterSpeciesId: 'squirtle' });
+
+    expect(saves.watchFilm('robbery')).toBe(true);
+    expect(saves.watchFilm('robbery')).toBe(false);
+    expect(saves.watchFilm('boss'), 'one film is not another').toBe(true);
+    expect(saves.applyWipeLoss(['starter'], [], {}, [])).toBe(true);
+    expect(new SaveManager(storage).load()?.raidProgress.filmsSeen).toEqual(['robbery', 'boss']);
+    expect(new SaveManager(storage).watchFilm('boss')).toBe(false);
+  });
+
   it('counts clean landings running and the most there have been, and writes nothing for a miss with no run to end', () => {
     const storage = new MemoryStorage();
     const saves = new SaveManager(storage);

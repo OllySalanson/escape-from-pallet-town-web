@@ -353,6 +353,12 @@ export interface RaidProgress {
    */
   readonly arenaIntroSeen?: boolean;
   /**
+   * The films this save has been shown (`film/films.ts`): each plays once, and is
+   * written down the moment it starts, so a reload or a skip does not buy a
+   * second showing. Absent on a save that has seen none.
+   */
+  readonly filmsSeen?: readonly string[];
+  /**
    * Landings stuck out of THE RAID ARENA's pit (`world/raidArrival.ts`): how many
    * running, and the most there have ever been. Pride, and nothing else reads it
    * for anything. Absent on a save that has never stuck one.
@@ -1141,6 +1147,8 @@ export type SaveSummary =
        * (`nextMission`): what CONTINUE goes back to, said under it.
        */
       readonly mission?: number;
+      /** The raid still out that can be gone back into, by its id: where CONTINUE goes, and what the title can give up. */
+      readonly raidOut?: string;
       /** The partner's species, for the title screen to run beside the trainer. */
       readonly partner?: string;
       /** What the player wears, for the title screen's trainer; absent is the classic look. */
@@ -1229,6 +1237,7 @@ export class SaveManager {
       ...(partner ? { partner: partner.pokemon.base.id } : {}),
       ...(progress.look ? { look: progress.look } : {}),
       ...(honoursWorn(progress).length > 0 ? { honours: honoursWorn(progress) } : {}),
+      ...(game.raidInFlight && this.readRaidResume() ? { raidOut: game.raidInFlight.id } : {}),
       ...(!game.raidInFlight && isStandingBoardOpen(progress.completedContracts)
         ? { board: standingBoardProgressOf(progress) }
         : {}),
@@ -1865,6 +1874,24 @@ export class SaveManager {
   /** Whether these first words have been said to this save, recording nothing: for words that count as said only once they have stood long enough to read. */
   public hasHeardFirstWords(id: FirstWordsId): boolean {
     return this.load()?.raidProgress.firstWordsHeard?.includes(id) === true;
+  }
+
+  /**
+   * Whether this film still has to be shown to this save, recording that it now
+   * has been. Asked as it starts. A save that has not been written yet has
+   * nowhere to remember it, and is shown it.
+   */
+  public watchFilm(id: string): boolean {
+    const game = this.load();
+    if (!game) {
+      return true;
+    }
+    const seen = game.raidProgress.filmsSeen ?? [];
+    if (seen.includes(id)) {
+      return false;
+    }
+    this.save({ ...game, raidProgress: { ...game.raidProgress, filmsSeen: [...seen, id] } });
+    return true;
   }
 
   /**
@@ -3481,7 +3508,7 @@ export class SaveManager {
     condition: readonly RaidCondition[] = [],
     packItemId?: string,
     raidId?: string,
-    ending: 'clock' | 'fainted' = 'fainted',
+    ending: Exclude<RaidLogEnding, 'out'> = 'fainted',
     elapsedMs?: number,
     /** What the raid had found, left where the player fell for the next raid (`run/lostHaul.ts`). */
     lostHaul?: LostHaul,
@@ -3949,6 +3976,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(value.battleLessonGiven === true ? { battleLessonGiven: true } : {}),
     ...(value.arenaIntroSeen === true ? { arenaIntroSeen: true } : {}),
     ...(value.rivalWentIn === true ? { rivalWentIn: true } : {}),
+    ...(Array.isArray(value.filmsSeen) ? { filmsSeen: uniqueStrings(value.filmsSeen) } : {}),
     ...(readLandings(value.landings) ?? {}),
     ...(readRaces(value.races) ?? {}),
     ...(readPit(value.pit) ?? {}),

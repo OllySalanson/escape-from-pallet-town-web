@@ -1,0 +1,151 @@
+import type { SoundEffectName } from '../audio/soundEffects';
+import type { Picture } from './pixels';
+
+/**
+ * A film: one of the few moments where the game stops being a map and becomes
+ * a picture.
+ *
+ * The captain, 22 Dec 2026, on the first one: "Wow, the animations are really
+ * good ... keep repetitively going over this and seeing where we can introduce
+ * animations". And before it, on 1 Nov, that the way into a first raid had "too
+ * many barriers to entry". So the rules every one of them is held to
+ * (`checkFilm`, and `films.test.ts` over all of them):
+ *
+ * - **any key or tap ends it, at once** (`FilmPlayback.skip`), and it goes on to
+ *   where it was going anyway;
+ * - **it plays once a save** (`SaveManager.watchFilm`), and is over in
+ *   `FILM_CAP_MS`;
+ * - **it is a moment of the story or a reward, never a lesson** (the captain,
+ *   22 Dec 2026, of four little teaching films: "I don't like them");
+ * - TEAM PLANET's colour is gold, and red is TEAM ROCKET's.
+ *
+ * Where `cutscene/cutscene.ts` moves the raid's own figures about on the raid's
+ * own map, a film is painted: every frame is worked out from the time alone and
+ * nothing else, so a slow phone drops frames and never drops behind its sounds,
+ * and any moment of any film can be drawn and looked at by itself
+ * (`tools/film/frames.mts`). `scenes/FilmScene.ts` plays one.
+ *
+ * Phaser-free.
+ */
+
+/** The longest a film may be. */
+export const FILM_CAP_MS = 15_000;
+/** How long a key is ignored once a film starts: the press that started it is still going up. */
+export const FILM_ARMING_MS = 250;
+
+/** What a film asks for by what it is; the game finds it among its textures, and the tool among its files. */
+export type FilmSheet =
+  | { readonly kind: 'icon'; readonly name: string }
+  | { readonly kind: 'person'; readonly design: string }
+  | { readonly kind: 'follower'; readonly species: string }
+  | { readonly kind: 'tiles'; readonly textureKey: string };
+
+/** What a film is made from, and for whom. */
+export interface FilmSetting {
+  readonly width: number;
+  readonly height: number;
+  readonly sheet: (sheet: FilmSheet) => Picture;
+}
+
+/** Paints the whole of one frame: `ms` in, from nothing. */
+export type FilmPainter = (screen: Picture, ms: number) => void;
+
+export interface FilmSound {
+  readonly atMs: number;
+  readonly effect: SoundEffectName;
+}
+
+export interface Film<Told = undefined> {
+  readonly id: string;
+  readonly lengthMs: number;
+  readonly sounds: readonly FilmSound[];
+  /** Every picture it asks for: a film whose pictures have not come is not waited for (`filmIsReady`). */
+  readonly needs: readonly FilmSheet[];
+  /** Every word said or shown in it, so they can be read without watching it. */
+  readonly words: readonly string[];
+  /** The one frame a player who has asked for less movement is shown instead, and for how long. */
+  readonly still: { readonly atMs: number; readonly holdMs: number };
+  /** Gets its pictures ready, once, for a screen this size. `told` is what it is about: this save's own things. */
+  readonly open: (setting: FilmSetting, told: Told) => FilmPainter;
+}
+
+/** What is wrong with a film, in words; nothing for a good one. */
+export function checkFilm(film: Omit<Film, 'open'>): readonly string[] {
+  const wrong: string[] = [];
+  if (film.lengthMs <= 0 || film.lengthMs > FILM_CAP_MS) {
+    wrong.push(`${film.id} is ${film.lengthMs}ms long, and a film is over in ${FILM_CAP_MS}ms`);
+  }
+  if (film.still.atMs < 0 || film.still.atMs > film.lengthMs) {
+    wrong.push(`${film.id}'s still is not one of its own frames`);
+  }
+  film.sounds.forEach(({ atMs, effect }, index) => {
+    if (atMs < 0 || atMs >= film.lengthMs) {
+      wrong.push(`${film.id} sounds ${effect} at ${atMs}ms, when it is not playing`);
+    }
+    if (index > 0 && atMs < film.sounds[index - 1].atMs) {
+      wrong.push(`${film.id}'s sounds are out of order at ${atMs}ms`);
+    }
+  });
+  if (film.words.some((line) => /grab it back/i.test(line))) {
+    wrong.push(`${film.id} says "Grab it back", which the captain has thrown out`);
+  }
+  return wrong;
+}
+
+/** A frame this late has missed its sound: a machine that stopped for a second would sound them all at once. */
+const TOO_LATE_MS = 400;
+
+/** One showing of a film: how far in it is, what to sound, and when it is over. */
+export class FilmPlayback {
+  private readonly film: Pick<Film, 'lengthMs' | 'sounds' | 'still'>;
+  private readonly stillOnly: boolean;
+  private elapsed = 0;
+  private sounded = 0;
+  private over = false;
+
+  public constructor(film: Pick<Film, 'lengthMs' | 'sounds' | 'still'>, stillOnly = false) {
+    this.film = film;
+    this.stillOnly = stillOnly;
+  }
+
+  /** The moment of the film on the screen. */
+  public get ms(): number {
+    return this.stillOnly ? this.film.still.atMs : Math.min(this.elapsed, this.film.lengthMs);
+  }
+
+  public get finished(): boolean {
+    return this.over;
+  }
+
+  /** Lets `deltaMs` go by, and says what is to be heard in it. */
+  public advance(deltaMs: number): readonly SoundEffectName[] {
+    if (this.over) {
+      return [];
+    }
+    this.elapsed += Math.max(0, deltaMs);
+    if (this.elapsed >= (this.stillOnly ? this.film.still.holdMs : this.film.lengthMs)) {
+      this.over = true;
+    }
+    if (this.stillOnly) {
+      return [];
+    }
+    const heard: SoundEffectName[] = [];
+    while (this.sounded < this.film.sounds.length && this.film.sounds[this.sounded].atMs <= this.elapsed) {
+      const { atMs, effect } = this.film.sounds[this.sounded];
+      if (this.elapsed - atMs <= TOO_LATE_MS) {
+        heard.push(effect);
+      }
+      this.sounded += 1;
+    }
+    return heard;
+  }
+
+  /** Any key or a tap: over, unless it is the press that started it. Whether it was. */
+  public skip(): boolean {
+    if (this.over || this.elapsed < FILM_ARMING_MS) {
+      return false;
+    }
+    this.over = true;
+    return true;
+  }
+}

@@ -140,6 +140,7 @@ describe('what is sent', () => {
     expect(raidEnding({ outcome: 'ESCAPED' })).toBe('extracted');
     expect(raidEnding({ outcome: 'WIPED', cause: 'defeated' })).toBe('wiped');
     expect(raidEnding({ outcome: 'WIPED', cause: 'timer' })).toBe('clock');
+    expect(raidEnding({ outcome: 'WIPED', cause: 'given-up' })).toBe('abandoned');
   });
 
   it('splits played time into whole seconds an hour at a time', () => {

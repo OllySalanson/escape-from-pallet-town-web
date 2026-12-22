@@ -336,7 +336,12 @@ describe('raid resolution hand-off', () => {
     // now build the same report and hand it to the same scene.
     expect(sceneSource).toContain("outcome: 'ESCAPED',");
     expect(sceneSource).toContain("outcome: 'WIPED',");
-    expect(sceneSource).toContain("cause: 'timer',");
+    // The clock running out is a timer ending, both times it is asked; only the
+    // title's GIVE UP RAID names another, and the report is handed whichever it was.
+    expect(sceneSource).toContain("private resolveExpiredRun(cause: 'timer' | 'given-up' = 'timer'): void {");
+    expect(sceneSource.match(/this\.resolveExpiredRun\(\);/g)).toHaveLength(2);
+    expect(sceneSource.match(/this\.resolveExpiredRun\('given-up'\);/g)).toHaveLength(1);
+    expect(sceneSource).toMatch(/outcome: 'WIPED',\s+cause,/);
     expect(battleSceneSource).toContain("cause: 'defeated',");
     expect(sceneSource).toContain("this.scene.start('extraction', { report });");
     expect(battleSceneSource).toContain("this.scene.start('extraction', { report });");

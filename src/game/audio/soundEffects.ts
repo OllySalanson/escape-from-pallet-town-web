@@ -18,7 +18,8 @@
  * the only mixing rule the game has. See `AudioManager.play()`.
  *
  * `hall` is THE RAID ARENA's own big noises, the crowd and the wind of a fall: on
- * `world` a partner's chirp cut a raid's groan off a tenth of a second in.
+ * `world` a partner's chirp cut a raid's groan off a tenth of a second in. A
+ * film's long ones are on it for the same reason.
  */
 export type SoundChannel = 'ui' | 'world' | 'hall' | 'battle' | 'alert' | 'fanfare' | 'cry';
 
@@ -524,6 +525,24 @@ export const SOUND_EFFECTS = {
     // The rush's own noise, drawn out for as long as the drop lasts and opening all the way.
     tones: [sweep(noise(420, 1.6, 0.05), 3000)],
   },
+  planetLooms: {
+    channel: 'hall',
+    moment: "In a film: TEAM PLANET's ship comes down over the town",
+    // Two low notes a hair apart, so they beat against each other: something very big, very near.
+    tones: [sweep(saw(82, 1.5, 0.055), 92), sweep(saw(86, 1.5, 0.05), 97), sweep(noise(160, 1.4, 0.05), 420)],
+  },
+  planetLights: {
+    channel: 'world',
+    moment: "In a film: the gold P on TEAM PLANET's ship catches and burns",
+    // The thump of the whole of it coming on, and the hum it leaves.
+    tones: [sweep(tri(180, 0.5, 0.09), 80), noise(420, 0.25, 0.05), saw(98, 0.5, 0.035, 0.02), sq(196, 0.35, 0.025, 0.02)],
+  },
+  planetName: {
+    channel: 'hall',
+    moment: "In a film: TEAM PLANET's name lands",
+    // A villain's three chords: down, down, and up a half step to stay.
+    tones: [saw(131, 0.12, 0.055), saw(185, 0.12, 0.045), saw(123, 0.12, 0.055, 0.16), saw(175, 0.12, 0.045, 0.16), saw(139, 0.75, 0.06, 0.34), saw(196, 0.75, 0.05, 0.34), sweep(tri(160, 0.5, 0.08, 0.34), 80)],
+  },
   landThud: {
     channel: 'world',
     moment: 'Landing in a raid out of the cloud',
@@ -799,6 +818,17 @@ export const SOUND_EFFECTS = {
     channel: 'battle',
     moment: 'The ball shakes',
     tones: [sq(196, 0.04, 0.06), tri(147, 0.07, 0.07, 0.04)],
+  },
+  ballLastShake: {
+    channel: 'battle',
+    moment: 'The last shake a ball can have, in slow motion: once for each way it leans',
+    // The shake's own knock, lower and drawn out.
+    tones: [sq(131, 0.05, 0.05), tri(131, 0.2, 0.08, 0.03), tri(98, 0.16, 0.06, 0.14)],
+  },
+  ballClick: {
+    channel: 'battle',
+    moment: 'The ball clicks shut on a catch',
+    tones: [noise(6000, 0.012, 0.09), sq(1568, 0.02, 0.05, 0.008), noise(3000, 0.03, 0.07, 0.05), tri(523, 0.06, 0.07, 0.05)],
   },
   ballBreak: {
     channel: 'battle',
