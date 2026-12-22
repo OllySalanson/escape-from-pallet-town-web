@@ -155,8 +155,8 @@ try {
       if (await world('b.dialogBox.visible')) await readOn();
       else if (await world('Boolean(b.trainerPrompt)')) {
         // It stands on BACK AWAY.
-        const chosen = await page.evaluate(`${GAME}.describe().scene.world.choice?.label ?? null`);
-        await press(chosen === 'CHALLENGE' ? 'Space' : 'ArrowUp');
+        const chosen = await page.evaluate(`${GAME}.describe().scene.world.choice?.selected ?? null`);
+        await press(chosen === 0 ? 'Space' : 'ArrowUp');
       }
       await wait(200);
     }
