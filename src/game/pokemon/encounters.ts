@@ -774,7 +774,7 @@ export const VOLCANO_WILDLIFE = wildlife(0.1, [
   { speciesId: 'ponyta', minLevel: 9, maxLevel: 10, weight: 8 },
   { speciesId: 'spearow', minLevel: 9, maxLevel: 10, weight: 5 },
   { speciesId: 'geodude', minLevel: 9, maxLevel: 11, weight: 5 },
-  { speciesId: 'machop', minLevel: 8, maxLevel: 8, weight: 4 },
+  { speciesId: 'machop', minLevel: 7, maxLevel: 8, weight: 4 },
   { speciesId: 'magmar', minLevel: 10, maxLevel: 10, weight: 1 },
 ]);
 
@@ -789,7 +789,7 @@ export const VOLCANO_NIGHT_WILDLIFE = wildlife(0.1, [
   { speciesId: 'ponyta', minLevel: 9, maxLevel: 10, weight: 8 },
   { speciesId: 'rattata', minLevel: 9, maxLevel: 10, weight: 5 },
   { speciesId: 'geodude', minLevel: 9, maxLevel: 11, weight: 5 },
-  { speciesId: 'machop', minLevel: 8, maxLevel: 8, weight: 4 },
+  { speciesId: 'machop', minLevel: 7, maxLevel: 8, weight: 4 },
   { speciesId: 'magmar', minLevel: 10, maxLevel: 10, weight: 1 },
 ]);
 

@@ -47,6 +47,6 @@ A MAGIKARP still only splashes. That one is the joke.
 A Pokémon that can hit back is a harder one to meet, so the wild ones came down: a
 JIGGLYPUFF is level 2 or 3 in the first fields (3 to 5 before: a level 5 partner beat
 one of 5 only one time in three once it could hit), and a MACHOP is 7 or 8 up at THE
-CAIRN and 8 in THE HOARD (9 to 11 before). RUFUS's MANKEY, with the champion's belt,
+CAIRN and in THE HOARD (9 to 11 before). RUFUS's MANKEY, with the champion's belt,
 is 7 and was 8.
 
