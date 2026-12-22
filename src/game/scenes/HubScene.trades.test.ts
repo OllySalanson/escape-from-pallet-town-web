@@ -125,6 +125,7 @@ describe('THE TRADER’s list', () => {
         at: { x: 14, y: 10 },
         saidBy: TRADER_POSITION,
         said: expect.arrayContaining(['Congratulations! Your KADABRA evolved into ALAKAZAM!']) as unknown,
+        traded: expect.objectContaining({ comesBack: true, isPartner: false }) as unknown,
       }),
     );
     const kadabra = new SaveManager(storage).load()!.stash.listPokemon().find((stored) => stored.id === ids.kadabra)!;

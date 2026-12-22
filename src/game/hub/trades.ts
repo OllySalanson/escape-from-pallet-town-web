@@ -4,6 +4,7 @@ import { EVOLUTIONS } from '../pokemon/evolution';
 import { getSpeciesById } from '../pokemon/species';
 import { outOnRaidLine } from '../run/raidInFlight';
 import type { Stash } from '../stash/Stash';
+import { withArticle } from '../ui/article';
 
 /**
  * THE TRADER on the lawn by the Pokémon Center: FireRed's in-game trades, and a
@@ -54,6 +55,21 @@ export const TRADER_NAME = 'TRADER';
 
 /** His id among the people about THE HARBOUR (`base/harbourLife.ts`). */
 export const TRADER_ID = 'trader';
+
+/** Who went and who came, for the harbour to show (`feel/tradedAcross.ts`). */
+export interface TradeMade {
+  readonly gave: Traded;
+  readonly got: Traded;
+  /** Sent over and straight back, rather than swapped. */
+  readonly comesBack: boolean;
+  /** It is the one at the player's heel, which is not in two places while it is traded. */
+  readonly isPartner: boolean;
+}
+
+export interface Traded {
+  readonly speciesId: string;
+  readonly isShiny: boolean;
+}
 
 /** The kind a trade and back turns this one into, if trading is what evolves it. */
 export function tradeEvolution(speciesId: string): PokemonBase | undefined {
@@ -148,7 +164,7 @@ export function tradeQuestion(name: string, deal: TradeDeal): string {
   const was = name.toUpperCase();
   return deal.kind === 'swap'
     ? `Trade ${was} for ${deal.trade.nickname} the ${deal.gives.name.toUpperCase()}? ${was} will not come back.`
-    : `Send ${was} over and back? It comes home a ${deal.into.name.toUpperCase()}.`;
+    : `Send ${was} over and back? It comes home ${withArticle(deal.into.name.toUpperCase())}.`;
 }
 
 /** The Pokémon a trade of his hands back, at the level of the one that went: FireRed's own rule. */

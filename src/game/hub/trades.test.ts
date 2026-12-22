@@ -10,6 +10,7 @@ import {
   tradeDealFor,
   tradedPokemon,
   tradeEvolution,
+  tradeQuestion,
   traderLines,
   tradeRefusal,
 } from './trades';
@@ -115,7 +116,10 @@ describe('a trade, written', () => {
     golduck.giveHeldItem('leftovers');
     const { saves, storage, ids } = saveHolding(of('pidgey', 5), golduck, of('golduck', 31));
 
-    expect(saves.makeTrade(ids[1])?.lines).toEqual(['GOLDUCK went to the TRADER. MARC came back!', 'Hey, thanks! It went into THE CHEST.']);
+    const made = saves.makeTrade(ids[1]);
+    expect(made?.lines).toEqual(['GOLDUCK went to the TRADER. MARC came back!', 'Hey, thanks! It went into THE CHEST.']);
+    // Who the harbour shows going, and who it shows coming.
+    expect(made?.traded).toEqual({ gave: { speciesId: 'golduck', isShiny: false }, got: { speciesId: 'lickitung', isShiny: false }, comesBack: false, isPartner: false });
     const after = new SaveManager(storage).load()!;
     const kinds = after.stash.listPokemon().map((stored) => stored.pokemon.base.id);
     expect(kinds).toEqual(['pidgey', 'golduck', 'lickitung']);
@@ -130,9 +134,12 @@ describe('a trade, written', () => {
   it('evolves a trade and back where it stands, keeping its gear and its place', () => {
     const haunter = of('haunter', 25);
     haunter.giveHeldItem('leftovers');
+    haunter.shiny = true;
     const { saves, storage, ids } = saveHolding(haunter);
 
-    expect(saves.makeTrade(ids[0])?.lines.at(-1)).toBe('Congratulations! Your HAUNTER evolved into GENGAR!');
+    const made = saves.makeTrade(ids[0]);
+    expect(made?.lines.at(-1)).toBe('Congratulations! Your HAUNTER evolved into GENGAR!');
+    expect(made?.traded).toEqual({ gave: { speciesId: 'haunter', isShiny: true }, got: { speciesId: 'gengar', isShiny: true }, comesBack: true, isPartner: true });
     const after = new SaveManager(storage).load()!;
     const gengar = after.stash.listPokemon().find((stored) => stored.id === ids[0])!.pokemon;
     expect(gengar.base.id).toBe('gengar');
@@ -140,5 +147,12 @@ describe('a trade, written', () => {
     // The partner comes back, so a trade and back is no reason to refuse one.
     expect(after.stash.partnerId()).toBe(ids[0]);
     expect(after.raidProgress.pokedexOwned).toContain(getSpeciesById('gengar')!.dexId);
+  });
+});
+
+describe('the question a trade asks', () => {
+  it('says what it comes home as in English: an ALAKAZAM, and a GOLEM', () => {
+    expect(tradeQuestion('kadabra', { kind: 'and-back', into: getSpeciesById('alakazam')! })).toBe('Send KADABRA over and back? It comes home an ALAKAZAM.');
+    expect(tradeQuestion('graveler', { kind: 'and-back', into: getSpeciesById('golem')! })).toBe('Send GRAVELER over and back? It comes home a GOLEM.');
   });
 });
