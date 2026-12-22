@@ -459,13 +459,8 @@ export interface PixelGridOptions {
   readonly cargoClass?: (placement: GridCargoPlacement) => string;
   /** Extra classes for an item block, by its place in the packing: BAG puts the house on the ones RESCUE brings home. */
   readonly blockClass?: (placement: GridPacking['placements'][number], index: number) => string;
-  /**
-   * Each item block owns its kind's detail pane (`data-shows`, `MenuOverlay`),
-   * so the cursor on a piece in the squares shows what that piece is: the raid
-   * pack's card, which stayed on the first thing in the list - a Potion - with
-   * the MEDICINE BAG in hand (the phone hunt, 9 Dec 2026).
-   */
-  readonly blockShowsDetail?: boolean;
+  /** More attributes for an item block, already escaped: the raid's pack makes one stop for the cursor of each kind. */
+  readonly blockAttributes?: (placement: GridPacking['placements'][number], index: number) => string;
 }
 
 /** What the screen is carrying over this container, if anything. */
@@ -588,7 +583,7 @@ export function pixelGrid(packing: GridPacking, icon: (itemId: string) => string
         describeKey('item', placement.itemId),
         placement,
         body,
-        options.blockShowsDetail ? ` data-shows="${escapeAttribute(placement.itemId)}"` : '',
+        options.blockAttributes ? ` ${options.blockAttributes(placement, index)}` : '',
       );
     })
     .join('');

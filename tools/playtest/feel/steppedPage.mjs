@@ -47,7 +47,7 @@ export const WRITE_DOWN_THE_SOUND = `(() => {
   audio.loadCries = async (dexIds) => keep({ cries: [...dexIds] });
   audio.startTheme = async (theme, state = {}) => keep({ theme, state });
   audio.setThemeState = (state) => keep({ state });
-  audio.stopTheme = () => keep({ theme: null });
+  audio.stopTheme = (dead = false) => keep({ theme: null, ...(dead ? { dead } : {}) });
   audio.prepareTheme = async () => undefined;
   window.__pressed = () => keep({ pressed: true });
   return true;

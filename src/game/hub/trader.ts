@@ -772,32 +772,6 @@ export function checkPurchase(
     : { item, ...judgePurchase(counter, item, quantity) };
 }
 
-/**
- * The most of a shelf item this counter will sell right now: what is left of
- * the ration or what the purse covers, whichever is smaller - the ceiling a
- * count selector on the shelf stops at. Zero when standing shuts the item.
- */
-export function traderStockLimit(counter: TraderCounter, item: TraderStockItem): number {
-  if (!meetsStanding(counter.progress, item.standing)) {
-    return 0;
-  }
-  const affordable = Math.floor(moneyHeld(counter.stash) / item.price);
-  return Math.max(0, item.rationed ? Math.min(rationLeft(counter), affordable) : affordable);
-}
-
-/**
- * Which of the two things is the shorter, said for the shelf's plus: a selector
- * stopped at three by the purse and one stopped at three by the ration are
- * different sentences.
- */
-export function traderStockLimitReason(counter: TraderCounter, item: TraderStockItem): string {
-  const ration = rationLeft(counter);
-  const affordable = Math.floor(moneyHeld(counter.stash) / item.price);
-  return !item.rationed || affordable <= ration
-    ? `Your ${formatMoney(moneyHeld(counter.stash))} buys ${affordable} at ${formatMoney(item.price)} each.`
-    : `${ration} left till you raid.`;
-}
-
 /** Every barter, in the order he brings them up, judged against this counter. */
 export function traderBarterOffers(counter: TraderCounter): readonly TraderBarterOffer[] {
   return TRADER_BARTERS.map((barter) => ({ barter, ...judgeBarter(counter, barter) }));
@@ -867,24 +841,6 @@ export function checkBarter(
   return barter === undefined || !Number.isInteger(quantity) || quantity < 1
     ? undefined
     : { barter, ...judgeBarter(counter, barter, quantity) };
-}
-
-/**
- * How many times over this barter can be struck now: as many as the vault's
- * goods cover for one that repeats, one for a barter offered once, none while
- * it is shut. The ceiling a count selector on the table stops at.
- */
-export function traderBarterLimit(counter: TraderCounter, barter: TraderBarter): number {
-  if (!meetsStanding(counter.progress, barter.standing)) {
-    return 0;
-  }
-  if (barterTaken(counter, barter)) {
-    return 0;
-  }
-  const covered = Math.min(
-    ...barter.takes.map(({ itemId, quantity }) => Math.floor(counter.stash.itemCount(itemId) / quantity)),
-  );
-  return barter.once ? Math.min(1, covered) : covered;
 }
 
 /** Whether a berth may be taken for the coming raid. */

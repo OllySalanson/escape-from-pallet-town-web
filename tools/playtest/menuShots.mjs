@@ -297,12 +297,9 @@ try {
       await sleep(350);
     }
     // O is Oak's wireless, which is drawn on the canvas and is no DOM screen: `oakWireless.mjs` photographs it.
-    for (const [key, name] of [['KeyP', 'party'], ['KeyB', 'bag']]) {
+    for (const [key, name] of [['KeyP', 'team'], ['KeyB', 'bag']]) {
       await press(key);
       await shoot(name);
-      // Take the partner's gear into the pack, so the bag is photographed with
-      // a gear row in it.
-      if (name === 'party') await clickSel('[data-gear-take]');
       await press('Escape');
       await sleep(250);
     }

@@ -42,6 +42,17 @@ const HOPS: readonly Step[] = [
   [0, 0, 230],
   [0, 0, 420],
 ];
+/** The raid's bag swung down on to the ground: it lands, gives, and settles. */
+const DOWN: readonly Step[] = [
+  [0, -26, 0],
+  [0, -17, 35],
+  [0, -7, 70],
+  [0, 0, 100],
+  [0, -2, 130],
+  [0, 0, 170],
+  [0, 0, 200],
+];
+const DOWN_LANDS_MS = 100;
 const HOP_MS = HOPS[HOPS.length - 1][2];
 const HOPPED_TIMES = 2;
 
@@ -50,6 +61,19 @@ export interface PaintedRoom {
   readonly unit: number;
   readonly width: number;
   readonly height: number;
+}
+
+type Paint = (into: Uint8ClampedArray) => void;
+
+function paintOn(canvas: HTMLCanvasElement, { width, height }: PaintedRoom, paint: Paint): void {
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  const image = context?.createImageData(width, height);
+  if (context && image) {
+    paint(image.data);
+    context.putImageData(image, 0, 0);
+  }
 }
 
 /**
@@ -61,6 +85,8 @@ export interface PaintedRoom {
 export class KitRoomStage {
   private backdrop: HTMLCanvasElement | undefined;
   private painted = '';
+  /** What stands on the ground and is seen to be put there, in a picture of its own over it. */
+  private laidDown: HTMLCanvasElement | undefined;
   private airValue: HTMLElement | undefined;
   private givePhoneBack: (() => void) | undefined;
   /** When a board first began to come down, for as long as this screen is up. */
@@ -71,22 +97,25 @@ export class KitRoomStage {
     return this.airValue;
   }
 
-  /** Stands the room behind what `root` holds, painted again only when `picture` is another one. */
-  public stand(root: HTMLElement, room: PaintedRoom, picture: string, paint: (into: Uint8ClampedArray) => void): void {
+  /**
+   * Stands the room behind what `root` holds, painted again only when `picture`
+   * is another one. `laid` is something put down in it that moves by itself
+   * (`putDown`): the raid's bag.
+   */
+  public stand(root: HTMLElement, room: PaintedRoom, picture: string, paint: Paint, laid?: Paint): void {
     if (typeof document === 'undefined') {
       return;
     }
     this.backdrop ??= Object.assign(document.createElement('canvas'), { className: 'kit-painted' });
     this.airValue ??= Object.assign(document.createElement('div'), { className: 'kit-air' });
+    if (laid) {
+      this.laidDown ??= Object.assign(document.createElement('canvas'), { className: 'kit-painted kit-laid' });
+    }
     if (picture !== this.painted) {
       this.painted = picture;
-      this.backdrop.width = room.width;
-      this.backdrop.height = room.height;
-      const context = this.backdrop.getContext('2d');
-      const image = context?.createImageData(room.width, room.height);
-      if (context && image) {
-        paint(image.data);
-        context.putImageData(image, 0, 0);
+      paintOn(this.backdrop, room, paint);
+      if (laid && this.laidDown) {
+        paintOn(this.laidDown, room, laid);
       }
     }
     const place = `width:${room.width * room.unit}px;height:${room.height * room.unit}px`;
@@ -94,6 +123,10 @@ export class KitRoomStage {
     this.airValue.style.cssText = place;
     root.classList.add('is-kit');
     root.style.setProperty('--px', `${room.unit}px`);
+    if (this.laidDown) {
+      this.laidDown.style.cssText = place;
+      root.prepend(this.laidDown);
+    }
     root.prepend(this.backdrop);
     root.append(this.airValue);
   }
@@ -121,6 +154,33 @@ export class KitRoomStage {
         fill: 'backwards',
       }),
     );
+  }
+
+  /**
+   * The raid's bag is swung down where the player stands and their team come in
+   * round it: over before a hand has moved to the next key, and everything can
+   * be pressed from the start. `lands` is the bag meeting the ground.
+   */
+  public putDown(root: HTMLElement | undefined, unit: number, lands: () => void): void {
+    if (!root || typeof root.animate !== 'function' || !screensMove() || prefersReducedMotion()) {
+      return;
+    }
+    root.querySelector<HTMLElement>('.kit-painted')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 90, easing: 'steps(3, end)' });
+    const steps = DOWN.map(([x, y, ms]) => ({ translate: `${x * unit}px ${y * unit}px`, offset: ms / DOWN[DOWN.length - 1][2], easing: 'steps(1, end)' }));
+    root.querySelectorAll<HTMLElement>('.kit-laid, .bag-pack').forEach((part) => part.animate(steps, { duration: DOWN[DOWN.length - 1][2] }));
+    const middle = root.querySelector<HTMLElement>('.bag-pack')?.getBoundingClientRect();
+    root.querySelectorAll<HTMLElement>('.team-one').forEach((one, index) => {
+      const box = one.getBoundingClientRect();
+      const away = middle && box.left + box.width / 2 < middle.left + middle.width / 2 ? -1 : 1;
+      one.animate([{ translate: `${away * 12 * unit}px 0`, opacity: 0 }, { translate: `${away * 6 * unit}px ${-3 * unit}px`, opacity: 1 }, { translate: '0 0' }], {
+        duration: 120,
+        delay: 30 + index * 25,
+        easing: 'steps(1, end)',
+        fill: 'backwards',
+      });
+    });
+    root.querySelectorAll<HTMLElement>('.pack-find').forEach((find) => find.animate([{ opacity: 0 }, { opacity: 0 }], { duration: DOWN_LANDS_MS }));
+    setTimeout(() => root.isConnected && lands(), DOWN_LANDS_MS);
   }
 
   /**

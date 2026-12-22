@@ -216,7 +216,7 @@ const SCREENS = {
   'oaks-lab-room': async (page) => walkIntoBase(page, 'oaks-lab'),
   'oaks-wall-map': hub('wallmap'),
   'brocks-workshop': open('openWorkshop()'),
-  'bills-cottage-shop': hub('trader'),
+  'bills-cottage-shop': open('openBillsShop()'),
   'day-care': hub('daycare'),
   trades: hub('trades'),
   'friend-room': hub('friend'),
