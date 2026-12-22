@@ -807,7 +807,7 @@ export class ExtractionScene extends Phaser.Scene {
       hints: this.resultKeys(true),
       body: `<main class="px-body extraction-moment-layout"><section class="moment-stage is-loss${loss.timer ? ' is-clock-out' : ''}" data-moment-stage data-loss-stage style="--drops: ${drops}"><div class="moment-deed"><strong class="bold-moment-headline" data-moment-headline>${escapeHtml(
         loss.headline,
-      )}</strong>${beaten}</div><div class="moment-scene">${team.length > 0 ? `<div class="moment-team" data-moment-team>${team.join('')}</div>` : ''}${this.spillMarkup(loss)}</div><div class="moment-way">${
+      )}</strong>${beaten}</div><div class="moment-scene" style="--air: ${airOver(loss.team)}">${team.length > 0 ? `<div class="moment-team" data-moment-team>${team.join('')}</div>` : ''}${this.spillMarkup(loss)}</div><div class="moment-way">${
         card ? this.nextCardMarkup(card) : ''
       }<div class="moment-actions">${footer ? `<strong class="moment-warning">${escapeHtml(footer)}</strong>` : ''}<div class="moment-buttons"><button class="px-window px-button" data-full-report>${keycapMarkup(
         'Full report [L]',
@@ -1492,8 +1492,10 @@ function fitMomentStage(stage: HTMLElement): void {
     const scene = stage.querySelector<HTMLElement>('.moment-scene');
     return !loss || !scene || scene.scrollWidth <= scene.clientWidth + 1;
   };
-  stage.classList.remove(...MOMENT_FIT_STEPS, LOSS_STACKED);
-  const steps: string[] = [...MOMENT_FIT_STEPS];
+  stage.classList.remove(...LOSS_FIT_STEPS, ...MOMENT_FIT_STEPS, LOSS_STACKED);
+  const steps: string[] = loss ? [...LOSS_FIT_STEPS, ...MOMENT_FIT_STEPS] : [...MOMENT_FIT_STEPS];
+  // Those two only ever give height, so a stage that is only too narrow keeps them for later.
+  const onlyHeight: readonly string[] = LOSS_FIT_STEPS;
   let stackTriedAt = -1;
   while (!fits()) {
     // Tall enough and too wide - a phone held upright - the team stands on a
@@ -1510,11 +1512,12 @@ function fitMomentStage(stage: HTMLElement): void {
       stage.classList.remove(LOSS_STACKED);
       closeUpTheTeam(stage);
     }
-    const step = steps.shift();
-    if (!step) {
+    const short = !tallEnough();
+    const next = steps.findIndex((step) => short || !onlyHeight.includes(step));
+    if (next < 0) {
       return;
     }
-    stage.classList.add(step);
+    stage.classList.add(...steps.splice(next, 1));
     if (loss) {
       closeUpTheTeam(stage);
     }
@@ -1523,6 +1526,24 @@ function fitMomentStage(stage: HTMLElement): void {
 
 /** A lost raid's scene with the team on a row of its own over the places (`.moment-stage.is-stacked`). */
 const LOSS_STACKED = 'is-stacked';
+
+/**
+ * What a lost raid's stage gives up before any of those, when it is height it is
+ * short of: first the empty rows over whoever and whatever stands on it, and
+ * then its headline comes down off the top and stands beside what beat them, as
+ * big as ever. On a phone 375 pixels wide the stage is 229 pixels tall, and YOU
+ * WENT DOWN had shrunk to the small letter and still stood cut in half under
+ * the title bar, over forty pixels with nothing in them (a newcomer, 22 Dec 2026).
+ */
+const LOSS_FIT_STEPS = ['is-closed-in', 'is-beside'] as const;
+
+/** The empty rows over a place's picture that may go: a shut chest, the tallest of them, stands 36 of the 64 rows tall. */
+const PLACE_AIR = 28;
+
+/** How many empty rows there are over everybody in the line and the places beside them. */
+function airOver(team: readonly ReportPokemon[]): number {
+  return Math.max(0, Math.min(PLACE_AIR, ...team.map((mate) => frontPicSeat(mate.dexId).head)));
+}
 
 /**
  * Where a Pokémon's picture stands on the stage, as FireRed stands it in a
