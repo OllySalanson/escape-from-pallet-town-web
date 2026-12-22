@@ -15,6 +15,7 @@ import {
   starPoints,
   starSeat,
   trailBehind,
+  wordsUnder,
   type Flung,
   type Spot,
 } from './planetLaunch';
@@ -95,14 +96,13 @@ describe('TEAM PLANET, beaten, leaving orbit (Olly, 22 Dec 2026)', () => {
     expect(ringDots(LETS_GO_AT_MS + 400)).toEqual([]);
   });
 
-  it('says nothing until they are clear of where the words go', () => {
-    for (const stood of STOOD) {
-      for (const who of [0, 1] as const) {
-        const at = flungAt(WORDS_AT_MS, who, stood[who], STAR)!;
-        // A bubble over the middle of them is no taller than a tile and a half and starts a tile up.
-        expect(at.y, `${who}`).toBeLessThan(-TILE_SIZE * 3.5);
-      }
-    }
+  it('is heard from the stars they went out as, and never from where the player is stood', () => {
+    expect(flungAt(WORDS_AT_MS, 0, STOOD[0][0], STAR)).toMatchObject({ ...STAR, as: 'star' });
+    const words = wordsUnder(STAR);
+    // Under both of the stars, however long their points are, and between the two of them.
+    expect(words.y).toBeGreaterThan(STAR.y + HIS_STAR.y + 11);
+    expect(words.x).toBeGreaterThan(STAR.x);
+    expect(words.x).toBeLessThan(STAR.x + HIS_STAR.x);
   });
 
   it('leaves gold from their ring to their star, thickest at them, and none before or long after', () => {
