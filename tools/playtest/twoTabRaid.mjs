@@ -245,21 +245,24 @@ const play = async () => {
   const afterDayCare = await saved(tabB);
   expect(before || afterDayCare.stash.dayCare === null || afterDayCare.stash.dayCare === undefined, 'the Day-Care holds nobody');
 
-  // THE CHEST: the Leftovers on the Charmander that is out.
-  await tabB.tap('KeyB', 60);
-  await tabB.waitFor(sceneIs('things'));
+  // TEAM: the Leftovers on the Charmander that is out.
   await tabB.tap('KeyP', 60);
-  await tabB.waitFor(`${sceneIs('chest-pokemon')} && Boolean(document.querySelector('.chest-mon-grid'))`);
+  await tabB.waitFor(`${sceneIs('team')} && Boolean(document.querySelector('.team-one'))`);
   await sleep(800);
-  await tabB.evaluate(`document.querySelector('.chest-mons [data-mon="charmander-1"]')?.focus()`);
+  await tabB.evaluate(`document.querySelector('[data-mon="charmander-1"]')?.focus()`);
   await sleep(500);
-  await tabB.screenshot(`${out}/3-the-chest.png`);
+  await tabB.screenshot(`${out}/3-team.png`);
+  await tabB.tap('KeyE', 60);
+  await sleep(300);
   await tabB.tap('KeyT', 60);
   await sleep(700);
   const chestSays = await tabB.evaluate(`document.querySelector('#screens .px-status-line')?.textContent ?? ''`);
   console.log(`T on Charmander: ${chestSays}`);
-  await tabB.screenshot(`${out}/4-the-chest-take-gear.png`);
-  await tabB.tap('Escape', 60);
+  await tabB.screenshot(`${out}/4-team-take-gear.png`);
+  for (let guard = 0; guard < 3 && (await tabB.evaluate(sceneIs('team'))); guard += 1) {
+    await tabB.tap('Escape', 60);
+    await sleep(200);
+  }
   await tabB.waitFor(sceneIs('base'));
   const afterGear = await saved(tabB);
   const charmander = afterGear.stash.pokemon.find((entry) => entry.id === 'charmander-1');

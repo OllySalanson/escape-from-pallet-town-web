@@ -1,5 +1,5 @@
-// Photographs a species' stats where a player reads them: its card on THE
-// CHEST's POKéMON tab (B then P anywhere in the harbour), with the cursor on it.
+// Photographs a species' stats where a player reads them: up close on TEAM (P
+// anywhere in the harbour, then E on it).
 //
 //   node tools/playtest/statShots.mjs <url> <out dir> [--level=50] [--window=1920x1080] [pikachu dugtrio ...]
 //
@@ -49,23 +49,15 @@ try {
   await press('Space');
   await page.waitFor(sceneIs('base'));
   await sleep(500);
-  await press('KeyB');
-  await page.waitFor(sceneIs('things'));
   await press('KeyP');
-  await page.waitFor(`${sceneIs('chest-pokemon')} && Boolean(document.querySelector('.chest-mon-grid'))`);
+  await page.waitFor(`${sceneIs('team')} && Boolean(document.querySelector('.team-one'))`);
   await sleep(600);
   for (const [index, id] of species.entries()) {
-    // Point at the tile by its place in the collection rather than by pressing
-    // into whatever the screen starts its cursor on. Each Pokemon is a tile that
-    // names the detail it shows (`data-shows`); the list of rows this once read
-    // is gone, and pointing at nothing left every picture on the first Pokemon.
-    await page.evaluate(`(() => {
-      const rows = [...document.querySelectorAll('.chest-mons [data-shows]')];
-      rows[${index}]?.focus();
-      rows[${index}]?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
-    })()`);
-    await sleep(500);
+    await page.evaluate(`document.querySelector('[data-mon="stat-${index}"]')?.focus()`);
+    await press('KeyE');
+    await sleep(300);
     await page.screenshot(`${out}/${id}.png`);
+    await press('KeyE');
     console.log(`${id}: ${out}/${id}.png`);
   }
 } finally {

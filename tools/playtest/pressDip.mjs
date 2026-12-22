@@ -198,13 +198,13 @@ try {
       await shot('chest-1-held');
       await up(tabAt);
     });
-    dips(phone ? 'THE CHEST tab under a thumb' : 'THE CHEST tab under the mouse', held, { long: true });
-    await until(`document.querySelector('#screens .chest-mon-grid') !== null`, 'the POKéMON tab');
+    dips(phone ? 'the TEAM board under a thumb' : 'the TEAM board under the mouse', held, { long: true });
+    await until(`document.querySelector('#screens .team-one') !== null`, 'TEAM');
     await sleep(400);
     // A key, back to the first screen: that one leaves with its tab still down.
-    await page.evaluate(`document.querySelector('#screens [data-chest-tab="things"]')?.focus()`);
-    dips('the other tab by SPACE, its screen leaving', await watched(() => page.tap('Space')));
-    await until(`document.querySelector('#screens .bag-room') !== null`, 'the bag');
+    await page.evaluate(`document.querySelector('#screens [data-bag-open]')?.focus()`);
+    dips('the BAG board by SPACE, its screen leaving', await watched(() => page.tap('Space')));
+    await until(`document.querySelector('#screens .bag-chest') !== null`, 'the bag');
     await sleep(300);
     // A button that would do nothing says so: shaken, and never dipped. The
     // key on the thing's card, greyed and pressed in one go: the card redraws itself.

@@ -97,14 +97,14 @@ describe('the order of the raid party', () => {
     }
   });
 
-  it('is titled YOUR TEAM, as the P key that opens it says TEAM', () => {
+  it('is titled TEAM, as the P key that opens it says TEAM', () => {
     const scene = partyScreen(new Pokemon(PIDGEY, 5), new Bag()) as PartyInternals & {
       markup(): string;
       render(): void;
     };
     scene.render();
 
-    expect(scene.markup()).toMatch(/<h1>[^]*Your team<\/h1>/);
+    expect(scene.markup()).toMatch(/<h1>[^]*Team<\/h1>/);
     expect(scene.markup()).not.toMatch(/<h1>[^]*Party<\/h1>/);
   });
 

@@ -186,22 +186,6 @@ try {
   await press('KeyB');
   await until(`!document.querySelector('.bag-menu')`, 'BAG closed');
 
-  // 5. P: the list ends inside its window.
-  await press('KeyP');
-  await until(`!!document.querySelector('[data-member]')`, 'YOUR TEAM');
-  await wait(400);
-  await shoot('08-team');
-  const overlap = await page.evaluate(`(() => {
-    const list = document.querySelector('.team-menu .px-list, [data-member]')?.closest('.px-list');
-    const help = [...document.querySelectorAll('.px-help')].at(-1);
-    if (!list || !help) return null;
-    return list.getBoundingClientRect().bottom - help.getBoundingClientRect().top;
-  })()`);
-  console.log(`team list bottom vs help bar top: ${overlap}`);
-  if (overlap === null || overlap > 1) fail(`YOUR TEAM's list runs ${overlap}px under the help bar`);
-  await press('KeyP');
-  await wait(300);
-
   // 6. The Hauler frame from behind, at the Raid Arena's door.
   await choose_room('raid-arena');
   async function choose_room(room) {

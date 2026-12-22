@@ -68,7 +68,7 @@ try {
   await touch('.tp-back');
   await until(`!document.querySelector('#screens .menu-overlay')`, 'BAG to close', 15_000);
   await touchChip('TEAM');
-  await until(`Boolean(document.querySelector('#screens .menu-overlay'))`, 'YOUR TEAM', 15_000);
+  await until(`Boolean(document.querySelector('#screens .menu-overlay'))`, 'TEAM', 15_000);
   await shot('4-team');
   await touch('.tp-back');
   await sleep(600);

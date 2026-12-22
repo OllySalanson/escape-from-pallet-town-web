@@ -213,20 +213,6 @@ try {
   const overPlate = (await shownCaptions()).filter((c) => c.x < plate.right && plate.x < c.right && c.y < plate.bottom && plate.y < c.bottom);
   expect(`no caption over the PLAYTEST BOARD (${overPlate.map((c) => c.text).join(', ') || 'none'})`, overPlate.length === 0);
 
-  // P over the yard: every caption whole, none under the panel.
-  await walkTo({ x: 23, y: 36 }, 'the path below the Pokémon Center');
-  await wait(600);
-  await press('KeyP');
-  await until(sceneIs('team'), 'YOUR TEAM');
-  await wait(1200);
-  await shoot('playtest-P-over-the-yard');
-  const cover = await base(`b.panelLean.covering`);
-  const under = (await shownCaptions()).filter((c) => c.right > c.view - cover);
-  expect(`with P open no caption runs under the panel (${under.map((c) => c.text).join(', ') || 'none'})`, under.length === 0);
-  await press('Escape');
-  await until(baseReady, 'the yard again');
-  await wait(400);
-
   // The board's new PLAY rows.
   await walkTo({ x: BOARD.x, y: BOARD.y - 1 }, 'the board');
   await press('ArrowDown');

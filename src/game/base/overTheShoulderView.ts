@@ -298,7 +298,7 @@ export class OverTheShoulderView {
         x: places[order],
         order,
         member,
-        // Back from YOUR TEAM they are simply there.
+        // Back from TEAM they are simply there.
         landed: again,
         gone: false,
       })),

@@ -48,6 +48,8 @@ export interface KitRoom {
   readonly glows?: readonly { readonly x: number; readonly y: number }[];
   /** The middles of the drapes, where they are not either side of the arch. */
   readonly drapes?: readonly number[];
+  /** The red runner comes out of the arch, unless there is a bench by it to come to (`teamRoomArt.ts`). */
+  readonly runner?: boolean;
 }
 
 const between = (value: number, least: number, most: number): number => Math.round(Math.max(least, Math.min(most, value)));
@@ -183,7 +185,9 @@ export function paintKitRoom(into: Uint8ClampedArray, room: KitRoom): void {
   }
   if (room.arch.half > 0) {
     paintArch(room, put);
-    paintRunner(room, put);
+    if (room.runner !== false) {
+      paintRunner(room, put);
+    }
   }
   paintRail(room, put);
   for (const at of room.drapes ?? [-1, 1].map((side) => middle + side * (room.arch.half + 32))) {
@@ -243,7 +247,8 @@ function paintRunner(room: KitRoom, put: Put): void {
 export const runnerHalf = (room: KitRoom, y: number): number => 24 + ((y - room.wallFoot) / Math.max(1, room.height - room.wallFoot)) * 30;
 
 function paintRail({ width, rail, arch, middle }: KitRoom, put: Put): void {
-  const clear = arch.half > 0 ? arch.half + 12 : 0;
+  // It stops either side of an arch, and goes over one it hangs clear of.
+  const clear = arch.half > 0 && rail > arch.top - 14 ? arch.half + 12 : 0;
   for (let x = 0; x < width; x += 1) {
     if (Math.abs(x - middle) < clear) {
       continue;

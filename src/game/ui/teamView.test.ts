@@ -1,191 +1,129 @@
 import { describe, expect, it } from 'vitest';
-import { Pokemon, getSpeciesById } from '../pokemon';
-import { Stash } from '../stash';
-import { pickerEntries } from './boxPicker';
-import { EMPTY_CHEST, leadLine, NOBODY_AT_HOME, placeLine, swapLine, swapQuestion, TEAM_HINTS, teamBody, teamDropDeed, teamHints, teamPill, teamRowHelp, teamRows } from './teamView';
+import { teamRoom } from '../base/teamRoomArt';
+import { getSpeciesById, Pokemon } from '../pokemon';
+import { inHandPicture, palePicture, teamFoot, teamLook, teamPresses, teamScreen, type TeamFootOptions, type TeamOne } from './teamView';
 
-const stashOf = (...members: readonly (readonly [string, number])[]): Stash => {
-  const stash = new Stash();
-  members.forEach(([species, level], index) => stash.addPokemon(new Pokemon(getSpeciesById(species)!, level), `${species}-${index}`));
-  return stash;
+const room = teamRoom({ width: 1200, height: 720, ratio: 1, world: 3, touch: false, others: 4 });
+const one = (species: string, level = 5, more: Partial<TeamOne> = {}): TeamOne => ({ id: `${species}-1`, pokemon: new Pokemon(getSpeciesById(species)!, level), ...more });
+const hurt = (species: string, hp: number): TeamOne => {
+  const them = one(species);
+  them.pokemon.currentHp = hp;
+  return them;
 };
+const drawn = (more: Partial<Parameters<typeof teamScreen>[0]> = {}): string =>
+  teamScreen({ room, touch: false, bench: [one('squirtle')], lawn: room.places.map(() => null), turnsPage: false, bag: true, rescue: true, ...more });
+const words = (them: TeamOne, options: Partial<TeamFootOptions> = {}): readonly string[] =>
+  teamPresses(them, { seat: null, coming: 3, touch: false, ...options }).map(({ word, off }) => `${word}${off ? ' (off)' : ''}`);
 
-describe('YOUR TEAM', () => {
-  it('lists the team in the order it goes, then everybody else best fits first', () => {
-    const stash = stashOf(['rattata', 5], ['pidgey', 9], ['mankey', 7]);
-    const rows = teamRows({ entries: pickerEntries(stash), team: ['pidgey-1'] });
-    expect(rows.team.map((entry) => entry.id)).toEqual(['pidgey-1']);
-    expect(rows.boxes.map((entry) => entry.id)).toEqual(['mankey-2', 'rattata-0']);
+describe('TEAM (Olly, 22 Dec 2026)', () => {
+  it('sits whoever is coming on the bench, in the order they go, with the rest of it empty', () => {
+    const html = drawn({ bench: [one('squirtle'), one('pidgey')] });
+    expect(html.match(/class="team-one is-coming"/g)).toHaveLength(2);
+    expect(html.indexOf('squirtle-1')).toBeLessThan(html.indexOf('pidgey-1'));
+    expect(html.match(/class="team-seat"/g)).toHaveLength(4);
   });
 
-  it('names the lead, the partner, who cannot go, and where each is - never a box', () => {
-    const stash = stashOf(['rattata', 5], ['pidgey', 9], ['oddish', 7]);
-    stash.listPokemon()[1].pokemon.currentHp = 0;
-    const html = teamBody({ entries: pickerEntries(stash), team: ['rattata-0', 'oddish-2'], partnerId: 'rattata-0' });
-    expect(html).toContain('In the chest');
-    expect(html).not.toMatch(/Box [0-9]/);
-    expect(html).toContain('team-plate-lead">Lead');
-    expect(html).toContain('aria-label="Partner"');
-    expect(html).toContain('Fainted');
-    expect(html).toContain('data-picker-find');
-    expect(html).toContain('data-member="pidgey-1"');
-    // Where each is, in its card: going on the next raid, or in the chest.
-    expect(html).toMatch(/team-card-place is-going">Going on the next raid/);
-    expect(html).toMatch(/team-card-place is-home">In the chest/);
-    // What ENTER and L do is on the help line, not on the card: the keys made it wider than its frame.
-    expect(html).not.toMatch(/Leave at home|Put in front|Take on the raid/);
-    // A fainted Pokémon's icon stands still.
-    expect(html).toMatch(/data-member="pidgey-1"[^>]*>.*?px-mon-icon is-still/);
+  it('says nothing on the picture but what a picture says: no names, no levels, and a health bar only on somebody hurt', () => {
+    const html = drawn({ lawn: [one('rattata', 9), hurt('oddish', 0), hurt('mankey', 1)] });
+    expect(html.replace(/<[^>]+>/g, ' ')).not.toMatch(/Lv|RATTATA/);
+    expect(html.match(/class="px-hp /g)).toHaveLength(2);
+    expect(html).toMatch(/team-one is-home is-fainted/);
   });
 
-  it('says what one holds on a HOLDING line of its own, over where it is (the cynic\'s row 28)', () => {
-    const stash = stashOf(['rattata', 5]);
-    stash.listPokemon()[0].pokemon.heldItemId = 'oran-berry';
-    const html = teamBody({ entries: pickerEntries(stash), team: ['rattata-0'] });
-    expect(html).toMatch(/team-card-held"><span class="team-card-holding">Holding<\/span>.*<span class="team-card-held-name">Oran Berry<\/span><\/span><span class="team-card-place is-going">/);
+  it('draws what somebody holds by their feet, the house over who is safe, and the flower of the garden', () => {
+    const holding = one('squirtle', 5, { safe: true, garden: true });
+    holding.pokemon.heldItemId = 'oran-berry';
+    const html = drawn({ bench: [holding] });
+    expect(html).toContain('team-holds');
+    expect(html).toContain('kit-house');
+    expect(html).toContain('team-flower');
   });
 
-  it('stands everyone going on the field, the lead first, and counts them in the title', () => {
-    const stash = stashOf(['rattata', 5], ['pidgey', 9]);
-    const state = { entries: pickerEntries(stash), team: ['rattata-0'] };
-    const html = teamBody(state);
-    expect(html.match(/class="team-stand[" ]/g)).toHaveLength(1);
-    expect(html).toMatch(/class="team-stand" data-member="rattata-0"/);
-    expect(teamPill(state)).toContain('1 OF 6');
-    // Only the boxes are found in: the team is six at most and always in view.
-    expect(html).not.toMatch(/class="team-stand[^"]*"[^>]*data-find/);
+  it('puts the arrow on the last place when there are more at home than it shows', () => {
+    expect(drawn({ turnsPage: true })).toContain('data-lawn-page');
+    expect(drawn()).not.toContain('data-lawn-page');
   });
 
-  it('offers a swap rather than a seventh, never a greyed TEAM FULL (the captain, 1 Dec 2026)', () => {
-    const members = ['rattata', 'pidgey', 'mankey', 'krabby', 'psyduck', 'oddish', 'diglett'] as const;
-    const stash = stashOf(...members.map((species) => [species, 5] as const));
-    const state = { entries: pickerEntries(stash), team: stash.listPokemon().slice(0, 6).map((stored) => stored.id) };
-    const html = teamBody(state);
-    expect(teamPill(state)).toContain('6 OF 6');
-    // Not greyed: a full team is no reason it cannot go in.
-    expect(html).not.toMatch(/data-member="diglett-6"[^>]*aria-disabled="true"/);
-    expect(html).toContain('ENTER swaps DIGLETT in.');
-    expect(html).toMatch(/team-key is-go is-swap"><span class="team-swap-mark" aria-hidden="true"><\/span>Swap in</);
-    expect(html).not.toMatch(/Team full|team is full/i);
+  it('hangs BAG and RESCUE from the rail only where they can be gone to', () => {
+    expect(drawn()).toMatch(/data-bag-open.*data-rescue-open/s);
+    expect(drawn({ bag: false, rescue: false })).not.toMatch(/data-bag-open|data-rescue-open/);
   });
 
-  it('marks the one in hand, and lights every one standing as a place it goes in', () => {
-    const members = ['rattata', 'pidgey', 'mankey', 'krabby', 'psyduck', 'oddish', 'diglett'] as const;
-    const stash = stashOf(...members.map((species) => [species, 5] as const));
-    const team = stash.listPokemon().slice(0, 6).map((stored) => stored.id);
-    const html = teamBody({ entries: pickerEntries(stash), team, hand: 'diglett-6' });
-    expect(html).toMatch(/class="[^"]*team-box-tile is-in-hand[^"]*"[^>]*data-member="diglett-6"/);
-    expect(html.match(/class="team-stand is-swap-target"/g)).toHaveLength(6);
-    expect(html).toContain('data-help="ENTER swaps DIGLETT in for PIDGEY."');
-    expect(swapQuestion('DIGLETT')).toBe('Swap DIGLETT in for which Pokémon?');
-  });
-
-  it('lays one swapped out in the chest where the one swapped in lay', () => {
-    const stash = stashOf(['rattata', 5], ['pidgey', 9], ['mankey', 7], ['krabby', 3]);
-    const entries = pickerEntries(stash);
-    // In level order the chest is MANKEY, KRABBY; RATTATA seated first lies first, not by level.
-    const rows = teamRows({ entries, team: ['pidgey-1'], chestSeats: new Map([['rattata-0', 0]]) });
-    expect(rows.boxes.map((entry) => entry.id)).toEqual(['rattata-0', 'mankey-2', 'krabby-3']);
-    // A seat past the end is the end; one going is not in the chest at all.
-    const far = teamRows({ entries, team: ['pidgey-1'], chestSeats: new Map([['rattata-0', 9], ['pidgey-1', 0]]) });
-    expect(far.boxes.map((entry) => entry.id)).toEqual(['mankey-2', 'krabby-3', 'rattata-0']);
-    expect(swapLine('KOFFING', 'ZUBAT', 3)).toBe('KOFFING goes in for ZUBAT.');
-    expect(swapLine('KOFFING', 'PIKACHU', 0)).toBe('KOFFING goes in for PIKACHU, and leads.');
+  it('is carried by a mouse, but not somebody out on a raid, nor anybody while something is held up', () => {
+    expect(drawn()).toContain('data-drag-source="one:squirtle-1"');
+    expect(drawn({ bench: [one('squirtle', 5, { away: true })] })).not.toContain('data-drag-source');
+    expect(drawn({ hand: { kind: 'gift', itemId: 'leftovers' } })).not.toContain('data-drag-source');
   });
 });
 
-describe("YOUR TEAM's lead", () => {
-  it('says L puts one of the team in front, on every slot but the lead, and on the hint bar', () => {
-    const stash = stashOf(['charmander', 10], ['squirtle', 9]);
-    const [first, second] = pickerEntries(stash);
-    expect(teamRowHelp(first, true, true, 2)).toBe(`${first.pokemon.name.toUpperCase()} leads. ENTER leaves it at home.`);
-    expect(teamRowHelp(second, true, false, 2)).toBe(`${second.pokemon.name.toUpperCase()} is going. ENTER leaves it at home, L puts it in front.`);
-    expect(TEAM_HINTS).toContain('L lead');
-    expect(leadLine('IVYSAUR')).toBe('IVYSAUR leads now: out first in every fight.');
+describe("TEAM's foot", () => {
+  it('has the one press for where they are, and a quiet one or two', () => {
+    expect(words(one('pidgey'))).toEqual(['Come along', 'Look']);
+    expect(words(one('pidgey'), { seat: 1 })).toEqual(['Stay home', 'Go first', 'Look']);
+    expect(words(one('pidgey'), { seat: 0 })).toEqual(['Stay home', 'Look']);
+    expect(words(one('pidgey'), { gardens: true })).toEqual(['Come along', 'Garden', 'Look']);
   });
 
-  it('is named on the keys line only where L would put somebody in front, which ends as every keys line does', () => {
-    expect(teamHints(true, true)).toBe(TEAM_HINTS);
-    expect(teamHints(false, true)).toBe('ARROWS move · ENTER take or leave · FIND a name · ESC back');
-    expect(teamHints(false, false)).toBe('ARROWS move · ENTER take or leave · ESC back');
-  });
-});
-
-describe("YOUR TEAM's chest, with everybody going (the captain, 29 Nov 2026)", () => {
-  it('keeps its room as a place to drag one back to, sized for everybody but the one who must go', () => {
-    const members = ['rattata', 'pidgey', 'mankey', 'krabby', 'psyduck', 'oddish'] as const;
-    const stash = stashOf(...members.map((species) => [species, 5] as const));
-    const all = stash.listPokemon().map((stored) => stored.id);
-    const html = teamBody({ entries: pickerEntries(stash), team: all });
-    expect(html).toMatch(new RegExp(`<p class="team-chest-room" data-drop-target="chest:all">${EMPTY_CHEST}</p>`));
-    expect(html).toContain('data-room-for="5"');
-    // Nothing in it to find, and the keys line does not name FIND.
-    expect(html).not.toContain('data-picker-find');
-    expect(teamHints(true, false)).not.toContain('FIND');
-    expect(teamHints(true, true)).toContain('FIND a name');
-    // One going: the same room is planned for, now holding five.
-    const one = teamBody({ entries: pickerEntries(stash), team: all.slice(0, 1) });
-    expect(one).toContain('data-room-for="5"');
-    expect(one).not.toContain('team-chest-room');
+  it('greys the press that would do nothing, and says so on it', () => {
+    expect(words(one('pidgey'), { seat: 0, coming: 1 })).toEqual(['Coming (off)', 'Look']);
+    expect(words(hurt('pidgey', 0))).toEqual(['Fainted (off)', 'Look']);
+    expect(words(one('pidgey', 5, { away: true }))).toEqual(['On a raid (off)', 'Look']);
   });
 
-  // The phone tester, 7 Dec 2026: a new game's one Pokémon was told "Tap one to
-  // leave it at home." beside "Squirtle is the whole team, so it always goes."
-  it('says only that nobody is at home when the one going is the whole team', () => {
-    const stash = stashOf(['squirtle', 5]);
-    const only = stash.listPokemon().map((stored) => stored.id);
-    const html = teamBody({ entries: pickerEntries(stash), team: only });
-    expect(html).toMatch(new RegExp(`<p class="team-chest-room" data-drop-target="chest:all">${NOBODY_AT_HOME}</p>`));
-    expect(html).not.toContain('leave it at home');
+  it('asks only who it is for while something is held up, with a way back under a finger', () => {
+    const gift = { kind: 'gift', itemId: 'leftovers' } as const;
+    expect(words(one('pidgey'), { hand: gift })).toEqual(['Give']);
+    expect(words(one('pidgey'), { hand: gift, touch: true })).toEqual(['Give', 'Back']);
+    const holding = one('pidgey');
+    holding.pokemon.heldItemId = 'leftovers';
+    expect(words(holding, { hand: gift })).toEqual(['Has one (off)']);
+    expect(words(one('pidgey'), { seat: 5, hand: { kind: 'one', id: 'rattata-1' } })).toEqual(['Swap']);
   });
 
-  // The laptop look, 10 Dec 2026: "Charmander is the whole team, so it always
-  // goes." stood under a plate that said CHARMANDER.
-  it('names a Pokémon in capitals, as its plate and every other screen do', () => {
-    const stash = stashOf(['charmander', 5]);
-    const [entry] = pickerEntries(stash);
-    expect(teamRowHelp(entry, true, true, 1)).toBe('CHARMANDER is the whole team, so it always goes.');
-    expect(teamRowHelp(entry, false, false, 1)).toBe('ENTER takes CHARMANDER on the next raid.');
+  it('names them with their level, or says what there is to say of them', () => {
+    const plain = teamFoot(one('pidgey', 12), { seat: null, coming: 1, touch: false });
+    expect(plain).toMatch(/PIDGEY|Pidgey/);
+    expect(plain).toContain('Lv 12');
+    expect(plain).toContain('px-type-normal');
+    expect(teamFoot(one('pidgey'), { seat: 0, coming: 1, touch: true, said: 'Somebody has to go.' })).toContain('role="status">Somebody has to go.');
+    // A finger is told no keys.
+    expect(teamFoot(one('pidgey'), { seat: 0, coming: 1, touch: true })).not.toContain('kit-cap');
+  });
+
+  it('has the flower on the press that chooses the garden', () => {
+    expect(teamFoot(one('pidgey'), { seat: null, coming: 1, touch: true, gardens: true })).toContain('team-flower');
+  });
+
+  it('stands them pale at their own height', () => {
+    expect(palePicture(one('pidgey'))).toMatch(/team-pale" style="--sink:-?\d+"/);
+  });
+
+  it('holds up the thing itself, or a little one of whoever would go in', () => {
+    expect(inHandPicture({ kind: 'gift', itemId: 'leftovers' }, () => undefined)).toContain('item-icon');
+    expect(inHandPicture({ kind: 'one', id: 'pidgey-1' }, () => one('pidgey'))).toContain('px-mon-icon');
+    expect(inHandPicture(undefined, () => undefined)).toBe('');
   });
 });
 
-describe("YOUR TEAM's places on the stage (the captain, 29 Nov 2026)", () => {
-  const team = ['a', 'b', 'c', 'd', 'e', 'f'];
-  const stand = (id: string) => ({ kind: 'stand', id });
-  const box = (id: string) => ({ kind: 'box', id });
-
-  it('takes one onto every place, not only the lead', () => {
-    team.forEach((id, place) => {
-      expect(teamDropDeed(team, stand(team[(place + 1) % 6]), stand(id))).toEqual({ place });
-    });
-    const three = team.slice(0, 3);
-    three.forEach((id, place) => expect(teamDropDeed(three, box('z'), stand(id))).toEqual({ place }));
-  });
-
-  it('swaps one from the chest in for whoever it is dropped on when the team is full (the captain, 1 Dec 2026)', () => {
-    team.forEach((id, place) => expect(teamDropDeed(team, box('z'), stand(id))).toEqual({ swap: id, place }));
-  });
-
-  it('is ENTER onto the floor or the chest, and nothing onto its own place or a stranger', () => {
-    expect(teamDropDeed(team, box('z'), { kind: 'stage', id: 'team' })).toBe('toggle');
-    expect(teamDropDeed(team, stand('c'), { kind: 'chest', id: 'all' })).toBe('toggle');
-    expect(teamDropDeed(team, stand('c'), stand('c'))).toBeNull();
-    expect(teamDropDeed(team, stand('c'), stand('z'))).toBeNull();
-    expect(teamDropDeed(team, stand('c'), { kind: 'stage', id: 'team' })).toBeNull();
-    expect(teamDropDeed(team, box('z'), { kind: 'chest', id: 'all' })).toBeNull();
-  });
-
-  it('marks every stand as a place to drop on', () => {
-    const stash = stashOf(['rattata', 5], ['pidgey', 9], ['mankey', 7]);
-    const html = teamBody({ entries: pickerEntries(stash), team: ['rattata-0', 'pidgey-1', 'mankey-2'] });
-    for (const id of ['rattata-0', 'pidgey-1', 'mankey-2']) {
-      expect(html).toMatch(new RegExp(`data-member="${id}"[^>]*data-drop-target="stand:${id}"`));
+describe('somebody up close', () => {
+  it('has their figures, their moves and what they hold, with a press to take it back', () => {
+    const holding = one('pidgey', 12);
+    holding.pokemon.heldItemId = 'leftovers';
+    const html = teamLook(holding, { touch: false });
+    for (const word of ['HP', 'ATTACK', 'SPEED', 'LEFTOVERS', 'Take back']) {
+      expect(html).toContain(word);
     }
+    expect(teamLook(one('pidgey'), { touch: false })).not.toContain('Take back');
   });
 
-  it('says where one now stands', () => {
-    expect(placeLine('PIDGEY', 0)).toBe(leadLine('PIDGEY'));
-    expect(placeLine('PIDGEY', 2)).toBe('PIDGEY goes third now.');
-    expect(placeLine('PIDGEY', 5)).toBe('PIDGEY goes sixth now.');
+  it('cannot take anything off somebody out on a raid', () => {
+    const away = one('pidgey', 12, { away: true });
+    away.pokemon.heldItemId = 'leftovers';
+    expect(teamLook(away, { touch: false })).not.toContain('Take back');
+  });
+
+  it('offers another first partner only where there is one Pokémon to change', () => {
+    expect(teamLook(one('squirtle'), { touch: false, swappable: true })).toContain('data-look-deed="swap"');
+    expect(teamLook(one('squirtle'), { touch: false })).not.toContain('data-look-deed="swap"');
   });
 });

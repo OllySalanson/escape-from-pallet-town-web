@@ -80,8 +80,8 @@ export const BALLS_PREPACKED = 3;
  */
 export const faintedRefusal = (name: string, only = false): string =>
   only
-    ? `${name.toUpperCase()} has fainted, and it's your only Pokémon. Joy can revive it.`
-    : `${name.toUpperCase()} has fainted and can't fight. Joy can revive it.`;
+    ? `${name.toUpperCase()} has fainted, and it's your only POKéMON. JOY can revive it.`
+    : `${name.toUpperCase()} has fainted. JOY can revive it.`;
 
 /**
  * What the *base* has built: the container a wipe cannot touch, and how many
@@ -996,7 +996,7 @@ export class DeploymentFlow {
 
   /**
    * Puts one of the team in front: the first in the party is the one sent out
-   * first in every fight. Before YOUR TEAM
+   * first in every fight. Before TEAM
    * had this, choosing a lead was taking everybody off and putting them back
    * in order (the 20 Nov AI playtest, #25, #136; Olly's pick of 22 Nov).
    * @returns A message when it was refused, otherwise undefined.
@@ -1007,7 +1007,7 @@ export class DeploymentFlow {
 
   /**
    * Stands one of the team at `index` in the order (0 is the lead), the others
-   * moved along to make room and kept in their order: YOUR TEAM's stage, where
+   * moved along to make room and kept in their order: TEAM's stage, where
    * a Pokémon dragged onto another's place stands there (the captain, 29 Nov
    * 2026: only the first place could be reached). An index past the end is
    * the end.

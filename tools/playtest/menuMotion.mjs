@@ -123,8 +123,8 @@ try {
   await page.evaluate(`${BASE}.openThings(true)`);
   await until(`${sceneIs('things')} && document.querySelector('#screens [data-team-open]') !== null`, 'the chest');
   await sleep(500);
-  // The tab is up when its own grid is: the screen it follows is still there to be found until then.
-  const tab = await play("THE CHEST's POKéMON tab", () => page.tap('KeyP'), { following: true, up: `document.querySelector('#screens .chest-mon-grid') !== null` });
+  // TEAM is up when somebody is on it: the screen it follows is still there to be found until then.
+  const tab = await play('TEAM from THE CHEST', () => page.tap('KeyP'), { following: true, up: `document.querySelector('#screens .team-one') !== null` });
   if (tab.endMs >= whole.endMs) fail(`a tab takes as long to arrive as a whole screen (${tab.endMs}ms against ${whole.endMs}ms)`);
   if (tab.count >= whole.count) fail(`a tab moves as much as a whole screen (${tab.count} against ${whole.count})`);
   await page.tap('Escape');
@@ -143,7 +143,7 @@ try {
   // Reduced motion: nothing moves, nothing is left behind.
   await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await page.tap('KeyB');
-  await until(`${SCREENS} > 0 && document.querySelector('#screens :is(.px-screen, .bag-room)') !== null`, 'BAG with reduced motion');
+  await until(`${SCREENS} > 0 && document.querySelector('#screens :is(.px-screen, .kit-room)') !== null`, 'BAG with reduced motion');
   const still = JSON.parse(await page.evaluate(MOVES));
   if (still.count !== 0) fail(`${still.count} moves played with reduced motion asked for`);
   await page.tap('Escape');

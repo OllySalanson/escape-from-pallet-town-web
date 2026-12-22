@@ -571,7 +571,7 @@ export class ExtractionScene extends Phaser.Scene {
    * level over it when it grew. A Pokémon caught this raid comes on last,
    * marked new; a gym honour just won is the player themselves, turning round
    * in it at the head of the line. One that fainted on the way is carried home
-   * grey, as YOUR TEAM and the party draw a fainted Pokémon: it stood there in
+   * grey, as TEAM and the party draw a fainted Pokémon: it stood there in
    * full colour, LV 6! over it, while Oak said it needed JOY (the second
    * session's look, 9 Dec 2026).
    */
@@ -1317,7 +1317,7 @@ export class ExtractionScene extends Phaser.Scene {
 
   /**
    * Where what came home is, by the names of the screens that show it and
-   * their keys: things in THE CHEST, Pokémon on YOUR TEAM. It said BILL'S
+   * their keys: things in THE CHEST, Pokémon on TEAM. It said BILL'S
    * PC, the name of one of the places those are read, and the quay's pile
    * said "the vault", the name of none (the captain, 25 Nov 2026).
    */
@@ -1326,19 +1326,17 @@ export class ExtractionScene extends Phaser.Scene {
     // The places by their names and no key: this screen answers to neither B
     // nor P, and the captain read "in your things, B at base" as noise (26 Nov 2026).
     const things = 'THE CHEST';
-    const team = 'YOUR TEAM';
+    const team = 'at home, on TEAM';
     // "Everything above" took in the pack, the partner and the locker as well,
-    // which are not on YOUR TEAM (the first-hour words pass, 2 Dec 2026).
+    // which are not on TEAM (the first-hour words pass, 2 Dec 2026).
     if (pokemon.length === 0) {
       return `What you brought home is in ${things}, ready for your next raid.`;
     }
     // A Pokémon brought home is not on the next raid until it is taken along.
-    // Named, as the stage names it ("PIDGEY is waiting at base."): "The things
-    // are in YOUR THINGS and the Pokémon on YOUR TEAM." said things twice and
-    // nobody once (the first-missions hunt, 6 Dec 2026).
+    // Named, as the stage names it: "the Pokémon" was nobody (the first-missions hunt, 6 Dec 2026).
     const [one] = pokemon;
     const who = pokemon.length === 1 ? `${one.name.toUpperCase()} is` : 'your new Pokémon are';
-    return items.length === 0 ? `${who.replace(/^y/, 'Y')} on ${team}.` : `Your finds are in ${things}, and ${who} on ${team}.`;
+    return items.length === 0 ? `${who.replace(/^y/, 'Y')} ${team}.` : `Your finds are in ${things}, and ${who} ${team}.`;
   }
 
   private get spentSupplies(): boolean {

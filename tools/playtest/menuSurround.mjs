@@ -1,5 +1,5 @@
 // Photographs the frame round the game (`display/stageFrame.ts`) with each of
-// the harbour's own screens open over it - YOUR THINGS (B), YOUR TEAM (P), THE
+// the harbour's own screens open over it - YOUR THINGS (B), TEAM (P), THE
 // MAP (M), THE POKéDEX (X) and the pause menu (Escape) - at the window sizes a
 // player brings, so a screen that dims more than the game it is opened over
 // shows at once (the captain, 28 Nov 2026: the pattern round the game went

@@ -27,7 +27,7 @@ export interface TouchShortcut {
   readonly extra?: boolean;
   /**
    * A standing key that does nothing here, because the screen up has taken
-   * its letter for a key of its own (L is LEAD on YOUR TEAM, not LOOK). It
+   * its letter for a key of its own (L is LEAD on TEAM, not LOOK). It
    * stays in its place, dimmed and dead, rather than turning into another
    * key under a thumb that knows it.
    */

@@ -104,7 +104,7 @@ const REPORTS = {
   },
   // A mission home with the partner carried out fainted, as mission 4 came home
   // on the second session's look (9 Dec 2026): grown a level on the way, and
-  // grey on the stage, as YOUR TEAM draws a fainted one.
+  // grey on the stage, as TEAM draws a fainted one.
   fainted: {
     ...common, eyebrow: 'Out by Goat Track', headline: 'YOU GOT OUT!', elapsedMs: 109000,
     missionsHome: [{ number: 4, title: "BROCK'S CRATE", itemId: 'brocks-crate' }],

@@ -157,7 +157,7 @@ const useLabel = (item: ItemDefinition): string => {
     case 'relic':
       return `Carry it home to ${relicKeeper(item).toUpperCase()}, or it's lost with the pack.`;
     case 'held':
-      return 'Give it to a Pokémon on YOUR TEAM.';
+      return 'Give it to a POKéMON on TEAM.';
     case 'machine':
       // Whether the disc is spent, as the flute and the repel say theirs: "A
       // move learned is learned for good." told nobody anything they had asked
@@ -603,7 +603,7 @@ export class BagScene extends Phaser.Scene {
   /**
    * The pocket's keys line with X and R only where they work on the thing
    * under the cursor or in hand (`packKeys`), rewritten in place as THE MAP's
-   * and YOUR TEAM's are: the touch pad offers its tray keys off this line.
+   * and TEAM's are: the touch pad offers its tray keys off this line.
    */
   private nameKeysWhereTheyWork(): void {
     if (this.usingItemId || this.moment || this.evolving) {
