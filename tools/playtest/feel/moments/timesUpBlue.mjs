@@ -35,7 +35,6 @@ export default async ({ page, deploy, world, press, wait, film }) => {
     Object.assign(plan, { stagedChase: true, hunter: { ...plan.hunter, rivalId: 'blue', rivalStarter: 'squirtle' } });
     // And whoever comes is BLUE, whichever patch this is.
     w.hunterPackHere().hunters.forEach((hunter) => { hunter.rivalId = 'blue'; });
-    w.tryWildEncounter = () => false;
     manager.tick(manager.snapshot().remainingMs - 1500);
     return { left: manager.snapshot().remainingMs };
   })()`);
