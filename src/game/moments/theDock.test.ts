@@ -16,7 +16,7 @@ const layer = (value: number) => ({ tiles: Array.from({ length: SIZE }, () => Ar
 const LAND = standLandUp(
   {
     outdoors: { x: 0, y: 0, width: SIZE, height: SIZE }, layers: { ground: layer(1), overlay: layer(-1), detail: layer(-1) },
-    terrain: Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => 'grass')), planted: [], underTheWood: 0xff204020, sea: (_x, y) => y >= PLANKS,
+    terrain: Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => 'grass')), planted: [], underTheWood: 0xff204020, sea: (_x: number, y: number) => y >= PLANKS,
   } as unknown as LandSource,
   0, 0, SIZE, SIZE, () => new Uint32Array(256).fill(0xff406080),
 );
