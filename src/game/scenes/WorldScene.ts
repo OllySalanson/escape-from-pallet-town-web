@@ -483,6 +483,7 @@ import { HandedOver } from '../ui/HandedOver';
 import { TalkingFigure } from '../ui/TalkingFigure';
 import { farPlaceAt, type FarPlace } from '../world/farPlaces';
 import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
+import { OWN_FEET, OwnFeet } from '../feel/ownFeet';
 import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/heelPuffs';
 import { Flocks } from '../ui/Flocks';
 import { HeelPuffs } from '../ui/HeelPuffs';
@@ -1517,6 +1518,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private heelPuffs: HeelPuffs | null = null;
   private runOfSteps = 0;
   private stoodMs = 0;
+  /** How long they had stood when the step they are on began, and what is heard of their feet (`feel/ownFeet.ts`). */
+  private setOffAfterMs = 0;
+  private ownFeet: OwnFeet | undefined;
   /** This world's own time, for the two of them. */
   private livingMs = 0;
   /** The step on to the ride home, while the world goes slow under it (`feel/lastStep.ts`). */
@@ -2477,6 +2481,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.flocks = null;
     this.heelPuffs = null;
     this.runOfSteps = 0;
+    this.ownFeet = undefined;
     this.lastStep = null;
     this.wading = null;
     // And the rain's graphics with them.
@@ -5403,6 +5408,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** A step beginning: far enough into a run, the player's heels and their partner's kick a little of the ground up. */
   private kickHeels(target: GridPosition): void {
     this.runOfSteps = this.stoodMs > RUN_LAPSES_MS ? 1 : this.runOfSteps + 1;
+    this.setOffAfterMs = this.stoodMs;
     this.stoodMs = 0;
     if (!HEEL_PUFFS || this.reducedMotion || this.runOfSteps < RUNNING_STEPS || !this.runSession || !this.textures?.createCanvas) {
       return;
@@ -10195,6 +10201,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return isHunterSearching(this.hunterState) || (this.playerIsHidden() && isHunterOffTheScent(this.hunterState, this.currentTile));
   }
 
+  /** Steps to the hunter who is after the player, or null with nobody after them. */
+  private hunterStepsAfter(): number | null {
+    return this.hunterState.defeated || this.hunterLostYou() ? null : this.hunterStepsAway();
+  }
+
   /** Steps to the hunter, or null when it is not on this map. */
   private hunterStepsAway(): number | null {
     const pack = this.hunterPackHere();
@@ -14129,17 +14140,30 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * The one footstep the raid has: stepping *into* tall grass rustles, because
-   * that is the step that puts a risk under your feet. A sound under every step
-   * - even every step of grass, which on the Floodplain is most of them - is the
-   * kind of thing the captain turned the music off to be rid of. Anything the
-   * step goes on to find - loot, a wild Pokemon, a door - takes the same
-   * channel and is heard instead.
+   * What a step sounds of. The player's own feet, now and then (`feel/ownFeet.ts`);
+   * something louder over them in the last ten seconds; and stepping *into* tall
+   * grass rustles, because that is the step that puts a risk under your feet.
+   * Never every step: that is the kind of thing the captain turned the music off
+   * to be rid of. Anything the step goes on to find - loot, a wild Pokemon, a
+   * door - takes the rustle's channel and is heard instead of it.
    */
   private soundFootstep(from: GridPosition): void {
     const heard = stepHeard(this.raidEnding, this.runSession?.stepsTaken ?? 0);
     if (heard !== null) {
       audioManager.play('lastSteps', { loudness: heard });
+    }
+    // Every other step in the last ten seconds, as those are.
+    if (OWN_FEET && this.runSession && (heard !== null || this.raidEnding === 0)) {
+      const foot = (this.ownFeet ??= new OwnFeet()).step({
+        ground: this.currentMap.terrain[this.currentTile.y]?.[this.currentTile.x],
+        stoodMs: this.setOffAfterMs,
+        hunted: this.hunterStepsAfter() !== null,
+        last: heard !== null,
+      });
+      this.setOffAfterMs = 0;
+      if (foot) {
+        audioManager.play(foot.name, { loudness: foot.loudness, pitch: foot.pitch });
+      }
     }
     if (
       entersTallGrass(
@@ -17629,7 +17653,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       remainingMs: snapshot.remainingMs,
       durationMs: snapshot.durationMs,
       enraged: snapshot.isEnraged,
-      hunterSteps: this.hunterState.defeated || this.hunterLostYou() ? null : this.hunterStepsAway(),
+      hunterSteps: this.hunterStepsAfter(),
       planetAbout: this.planetIsAbout(),
       hushed: Object.values(HUNTER_SIGNS).some(({ hushes, edge }) => hushes === true && edge !== undefined && this.hunterEdges?.get(edge)?.up === true),
     }));
