@@ -4,7 +4,7 @@ It turns round to you, hops at every letter, and jumps for its name.
 
 ![Before on the left, after on the right](named.gif)
 
-![Being named: SNORLAX, a letter taken back, and CHARIZARD](moments.png)
+![PIDGEY, and SNORLAX](moments.png)
 
 ![On a small phone, 375x667](phone.png)
 
