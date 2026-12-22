@@ -1,4 +1,4 @@
-import { playerCannotFaint } from '../../dev/playtestMode';
+import { foeCannotFaint, playerCannotFaint } from '../../dev/playtestMode';
 import type { AbilityEffectKind, AbsorbedOutcome } from '../AbilityBase';
 import type { MoveBase, NormalizedMoveEffects, NormalizedSecondaryEffect } from '../MoveBase';
 import { MoveCategory, MoveCharge, MoveTarget, targetsTheOtherSide } from '../MoveBase';
@@ -498,8 +498,9 @@ export type BattleEvent =
   // a menu - and the whole point of these four is that they explain themselves.
   | { readonly type: 'gear-first-strike'; readonly user: 'player' | 'enemy';
       readonly slot?: number; readonly name: string; readonly item: string }
+  // `item` is what it hung on by. Without one it simply did (`foeCannotFaint`).
   | { readonly type: 'gear-endured'; readonly user: 'player' | 'enemy';
-      readonly slot?: number; readonly name: string; readonly item: string }
+      readonly slot?: number; readonly name: string; readonly item?: string }
   | { readonly type: 'gear-recoil'; readonly user: 'player' | 'enemy';
       readonly slot?: number; readonly name: string; readonly item: string; readonly damage: number }
   | { readonly type: 'gear-heal'; readonly user: 'player' | 'enemy';
@@ -1489,7 +1490,8 @@ export const resolveEnemyTurn = (state: BattleState, random: RandomSource): Turn
  * it has always been: in a playtest run (`dev/playtestMode.ts`) the player's
  * side is floored at one hit point, so no move, status, weather, recoil or
  * confusion can knock it out and the run cannot be lost - except in a bout for
- * show (`playerCannotFaint`), which risks nothing. It is asked here, in
+ * show (`playerCannotFaint`), which risks nothing. MISSION 1's fights are the one
+ * other place: the player's side there, and a PIDGEY there to be caught. It is asked here, in
  * the one function every path that takes HP goes through, rather than by a
  * scene - HP reaches nothing inside the engine, and a faint is emitted the
  * instant it does. The flag is false everywhere else, which is why the measured
@@ -1497,7 +1499,7 @@ export const resolveEnemyTurn = (state: BattleState, random: RandomSource): Turn
  * always read.
  */
 function hpAfterDamage(side: 'player' | 'enemy', currentHp: number, damage: number): number {
-  const floor = side === 'player' && playerCannotFaint() ? Math.min(1, currentHp) : 0;
+  const floor = (side === 'player' ? playerCannotFaint() : foeCannotFaint()) ? Math.min(1, currentHp) : 0;
   return Math.max(floor, currentHp - damage);
 }
 
@@ -1963,6 +1965,7 @@ const applyMove = (
     let recoilHere = 0;
     let defenderFainted = false;
     let endured = false;
+    let hungOn = false;
     let immune = false;
 
     for (let hit = 0; hit < hitCount && !defenderFainted; hit += 1) {
@@ -1997,6 +2000,7 @@ const applyMove = (
         defender.heldItemSpent,
       );
       endured = endured || survived;
+      hungOn = hungOn || (targetRef.side === 'enemy' && foeCannotFaint() && result.damage >= defender.currentHp);
       const hurt: BattleCombatant = {
         ...defender,
         currentHp: survived ? 1 : hpAfterDamage(targetRef.side, defender.currentHp, result.damage),
@@ -2063,13 +2067,13 @@ const applyMove = (
     if (isDamagingMove(move)) {
       events.push(...effectivenessEvents(effectiveness, targetRef, defenderName));
     }
-    if (endured) {
+    if (endured || hungOn) {
       events.push({
         type: 'gear-endured',
         user: targetRef.side,
         ...inSlot(targetRef),
         name: defenderName,
-        item: gearLabel(defenderNow().pokemon.heldItemId),
+        ...(endured ? { item: gearLabel(defenderNow().pokemon.heldItemId) } : {}),
       });
     }
     if (thaw) {

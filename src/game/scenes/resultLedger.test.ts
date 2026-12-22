@@ -85,7 +85,7 @@ describe('the result screen ledger', () => {
         ledgerPaid: { pokemon: [], items: [] },
         ledgerHeading: 'Brought home',
         ledgerEmptyText: 'Nothing new.',
-        missionsHome: [{ number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' }],
+        missionsHome: [{ number: 2, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' }],
         progress: [],
         gear: [],
         gearSummary: null,
@@ -108,6 +108,31 @@ describe('the result screen ledger', () => {
     expect(alone).not.toContain('>Found<');
     expect(alone).not.toContain('Nothing new.');
     expect(alone).not.toContain('result-tile');
+  });
+
+  it('stamps MISSION 1 home too, whose thing is a PIDGEY and wears a ball', () => {
+    const scene = Object.create(ExtractionScene.prototype) as ExtractionScene;
+    const pokemon = [{ name: 'Pidgey', level: 2, currentHp: 7, maxHp: 13, dexId: 16 }];
+    const report = {
+      outcome: 'ESCAPED',
+      ledger: { pokemon, items: [] },
+      ledgerFound: { pokemon, items: [] },
+      ledgerPaid: { pokemon: [], items: [] },
+      ledgerHeading: 'Brought home',
+      ledgerEmptyText: 'Nothing new.',
+      missionsHome: [{ number: 1, title: 'A PIDGEY' }],
+      progress: [],
+      gear: [],
+      gearSummary: null,
+      pack: null,
+      packSummary: null,
+    } as unknown as ExtractionReport;
+    Object.assign(scene as object, { report, locked: false });
+
+    const html = (scene as unknown as { ledgerPanel(): string }).ledgerPanel();
+
+    expect(html.match(/data-mission-stamp/g)).toHaveLength(1);
+    expect(html.slice(html.indexOf('mission-row'))).toContain('poke-ball');
   });
 
   it('stars a shiny in the field experience rows, as every list naming a Pokemon does', () => {

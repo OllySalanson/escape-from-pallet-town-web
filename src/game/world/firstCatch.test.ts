@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RUN_INSERTIONS } from '../run/runGeneration';
 import { getWorldMap } from '../worldMap';
-import { CATCH_LESSON_LINE, CATCH_LESSON_SHARE, catchLessonMessage, catchLessonOpening } from '../pokemon/battle/battleFlow';
+import { CATCH_LESSON_LINE, CATCH_LESSON_SHARE, SURE_CATCH_LINE, catchLessonMessage, catchLessonOpening } from '../pokemon/battle/battleFlow';
 import { getCatchChance } from '../pokemon/battle/battleEngine';
 import { Pokemon } from '../pokemon/Pokemon';
 import { getSpeciesById } from '../pokemon/species';
@@ -15,19 +15,17 @@ import {
   FIRST_CATCH_NO_BALL_LINE,
   firstCatchCaughtForMissionLines,
   firstCatchCaughtLines,
-  firstCatchCallsTheKeeperLines,
   firstCatchFigures,
   FIRST_CATCH_LANDING_LINES,
-  missedCatchCallsTheKeeperLines,
   firstCatchWalks,
+  gotPidgeyWords,
   offersTheFirstCatch,
   owesTheFirstCatch,
   rideHeldWords,
+  triedForThePidgey,
 } from './firstCatch';
 import { TEACHING_ENCOUNTER } from './teachingEncounter';
 import { stepDistances } from './mapStructure';
-
-const JOY = { name: 'JOY', design: 'nurse-joy', thing: 'MEDICINE BAG', place: 'MILLBROOK' } as const;
 
 /** A new save's first raid begins with a catch: the overnight critic's problems 4 and 6. */
 describe("the first raid's catch", () => {
@@ -64,10 +62,10 @@ describe("the first raid's catch", () => {
   it('says one thing on landing, and the pack, the risk and the choice once it is caught', () => {
     expect(FIRST_CATCH_LANDING_LINES).toHaveLength(1);
     expect(FIRST_CATCH_LANDING_LINES[0]).toContain('PIDGEY');
-    // Why, before who: they came for TEAM PLANET, not a bird (22 Dec 2026).
-    expect(FIRST_CATCH_LANDING_LINES[0]).toMatch(/^OAK: You'll need help!/);
+    // Oak has said he wants one (`base/pidgeyFindsJoy.ts`), so there it is.
+    expect(FIRST_CATCH_LANDING_LINES[0]).toMatch(/^OAK: There's a PIDGEY!/);
     // Where SPACE is pressed, not a SPACE that reads as closing the box.
-    expect(FIRST_CATCH_LANDING_LINES[0]).toMatch(/Face PIDGEY, press SPACE/);
+    expect(FIRST_CATCH_LANDING_LINES[0]).toMatch(/Face it, press SPACE/);
     expect(FIRST_CATCH_LANDING_LINES[0]).not.toMatch(/ENRAGED|pack|hunter/);
     const lines = firstCatchCaughtLines('Pidgey', 'Westward Road');
     // No squares: a newcomer has never opened the pack (1 Dec 2026).
@@ -113,7 +111,8 @@ describe('a save that has still caught nothing', () => {
 
   it('is taught the catch on any raid', () => {
     expect(offersTheFirstCatch({ catchLesson: true })).toBe(true);
-    expect(offersTheFirstCatch({ stagedChase: true })).toBe(true);
+    // JOY's bag is another raid, out for one thing at a time.
+    expect(offersTheFirstCatch({ stagedChase: true } as { catchLesson?: boolean })).toBe(false);
     expect(offersTheFirstCatch({})).toBe(false);
     expect(offersTheFirstCatch(undefined)).toBe(false);
   });
@@ -124,7 +123,6 @@ describe('a save that has still caught nothing', () => {
       giftIds: Array.from({ length: gifts }, (_, index) => `gift-${index}`),
       returnedPokemon: [],
     });
-    expect(firstCatchWalks({ stagedChase: true }, carried(0))).toBe(true);
     expect(firstCatchWalks({ catchLesson: true }, carried(0))).toBe(true);
     // One handed over on the way was not caught.
     expect(firstCatchWalks({ catchLesson: true }, carried(0, 1))).toBe(true);
@@ -144,6 +142,8 @@ describe('a ride held for the mission, before the catch', () => {
   it('names the thing alone once the catch is made or done with', () => {
     expect(rideHeldWords("JOY's MEDICINE BAG", false)).toBe("JOY'S MEDICINE BAG FIRST");
     expect(rideHeldWords('the BOLTHOLE KEY', false)).toBe('BOLTHOLE KEY FIRST');
+    // MISSION 1 is out for the PIDGEY and nothing else.
+    expect(rideHeldWords(undefined, false)).toBe('THE PIDGEY FIRST');
   });
 });
 
@@ -159,12 +159,12 @@ describe('the catch, eight words a box', () => {
     ...firstCatchCaughtLines('Pidgey', undefined),
     ...firstCatchCaughtForMissionLines("JOY's MEDICINE BAG"),
     ...firstCatchCaughtForMissionLines('the BOLTHOLE KEY'),
-    ...firstCatchCallsTheKeeperLines('Pidgey', JOY).map((line) => line.text),
+    ...FIRST_CATCH_LANDING_LINES,
+    SURE_CATCH_LINE,
+    `OAK: ${gotPidgeyWords('Pidgey')}`,
     FIRST_CATCH_STILL_OWED_LINE,
     FIRST_CATCH_AGAIN_LINE,
     FIRST_CATCH_NO_BALL_LINE,
-    ...missedCatchCallsTheKeeperLines(JOY, true).map((line) => line.text),
-    ...missedCatchCallsTheKeeperLines(JOY, false).map((line) => line.text),
   ])('%s', (box) => {
     expect(wordsIn(box)).toBeLessThanOrEqual(8);
   });
@@ -241,50 +241,33 @@ describe("the square's Pidgey, asked again", () => {
   });
 });
 
-// The captain, 8 Dec 2026: "After the first catch, the guide pops up
-// congratulating you and takes you to the healer to get it healed. The healer
-// says she needs her medicine bag and sets that mission, so the bag mission
-// has context."
-describe('JOY ringing in after the first catch', () => {
-  it('is Oak taking the catch to her, then her want and why, each in its own voice', () => {
-    expect(firstCatchCallsTheKeeperLines('Pidgey', JOY)).toEqual([
-      { text: "OAK: Caught it! Let's get PIDGEY to JOY!", caller: 'prof-oak' },
-      { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
-      { text: "JOY: TEAM PLANET took it! They're in MILLBROOK!", caller: 'nurse-joy', gives: true },
-    ]);
+// 22 Dec 2026: nobody may come home from MISSION 1 without one, so one always hops up.
+describe('another PIDGEY, for ever, on MISSION 1', () => {
+  const square = ['near', 'far'];
+
+  it('is the other one while it has not been tried', () => {
+    expect(triedForThePidgey(square, [], 'near')).toEqual(['near']);
   });
 
-  it('gives the mission on her last word, and only there', () => {
-    const lines = firstCatchCallsTheKeeperLines('Pidgey', JOY);
-    expect(lines.filter((line) => line.gives).map((line) => line.text)).toEqual(["JOY: TEAM PLANET took it! They're in MILLBROOK!"]);
+  it('is the first again once both have been, and never the one just fought', () => {
+    let tried: string[] = [];
+    for (const fought of ['near', 'far', 'near', 'near', 'far', 'near', 'far']) {
+      if (tried.includes(fought)) {
+        continue;
+      }
+      tried = triedForThePidgey(square, tried, fought);
+      expect(tried).toContain(fought);
+      expect(square.some((id) => !tried.includes(id)), `after ${fought}`).toBe(true);
+    }
   });
 
-  it('names a nicknamed catch by its name, in capitals', () => {
-    expect(firstCatchCallsTheKeeperLines('Biscuit', JOY)[0].text).toBe("OAK: Caught it! Let's get BISCUIT to JOY!");
-  });
-});
-
-// The whole-jobs bug hunt, 12 Dec 2026 (F2): a ten-year-old threw all three
-// balls at the PIDGEY at full HP and missed, heard "Out of BALLS! Just follow
-// the compass.", and was sent for a MEDICINE BAG nobody had asked for.
-describe('JOY ringing in after a first fight that caught nothing', () => {
-  it('gives her bag, with her reason, when every ball is thrown and missed', () => {
-    const lines = missedCatchCallsTheKeeperLines(JOY, true);
-    expect(lines).toEqual([
-      { text: 'OAK: Out of BALLS - but JOY needs help!', caller: 'prof-oak' },
-      { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
-      { text: "JOY: TEAM PLANET took it! They're in MILLBROOK!", caller: 'nurse-joy', gives: true },
-    ]);
+  it('is the same one where the square has only one', () => {
+    expect(triedForThePidgey(['near'], [], 'near')).toEqual([]);
   });
 
-  it('gives it as well when no other PIDGEY is left to try', () => {
-    const lines = missedCatchCallsTheKeeperLines(JOY, false);
-    expect(lines[0]).toEqual({ text: 'OAK: No catch - but JOY needs help!', caller: 'prof-oak' });
-    expect(lines.filter((line) => line.gives).map((line) => line.text)).toEqual(["JOY: TEAM PLANET took it! They're in MILLBROOK!"]);
-  });
-
-  it("says JOY's words exactly as she says them after a catch", () => {
-    const hers = (lines: readonly { readonly caller: string; readonly text: string }[]) => lines.filter((line) => line.caller === 'nurse-joy');
-    expect(hers(missedCatchCallsTheKeeperLines(JOY, true))).toEqual(hers(firstCatchCallsTheKeeperLines('Pidgey', JOY)));
+  it('is told to throw the BALL that cannot miss', () => {
+    const weak = { enemyHp: 8, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true } as const;
+    expect(catchLessonMessage({ ...weak, holds: true })).toBe(SURE_CATCH_LINE);
+    expect(SURE_CATCH_LINE).not.toMatch(/break free/);
   });
 });

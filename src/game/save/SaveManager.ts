@@ -34,7 +34,8 @@ import { getWorkshopUpgrade, takePayment, type PaymentCheck } from '../hub/works
 import { BASE_FIXTURES, type FixturePlaces } from '../base/fixtures';
 import { endingSeen } from '../base/harbourAwake';
 import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted, hasLifted } from '../base/harbourCloud';
-import { BANK_MISSIONS, missionTitle, withMissionPiecesEarned, withMissionsGiven } from '../base/bankMissions';
+import { BANK_MISSIONS, missionTitle, withJoysMission, withMissionPiecesEarned, withMissionsGiven } from '../base/bankMissions';
+import { PIDGEY_DEX, PIDGEY_MISSION, pidgeyStep } from '../hub/pidgeyMission';
 import { readLostHaul, type LostHaul } from '../run/lostHaul';
 import {
   applyRecovery,
@@ -53,7 +54,7 @@ import {
   readSecurePreference,
   type SecurePreference,
 } from '../hub/secureAutofill';
-import { isPackedByDefault } from '../hub/deploymentFlow';
+import { isPackedByDefault, MAX_RUN_PARTY } from '../hub/deploymentFlow';
 import {
   CURRENCY_ITEM_ID as TRADER_CURRENCY_ITEM_ID,
   EMPTY_ARRANGEMENT,
@@ -1262,7 +1263,7 @@ export class SaveManager {
       ({ errand }) => errandRecord(progress.errands, errand.id)?.status === 'started' && game.stash.itemCount(errand.itemId) > 0,
     );
     const inHand = toHandOver ?? nextMission(progress);
-    const mission = inHand && missionTitle(inHand.errand)?.number;
+    const mission = pidgeyStep(progress) === 'catch' ? PIDGEY_MISSION.number : inHand && missionTitle(inHand.errand)?.number;
     const piecesHome = cloudBanksLifted(progress);
     return {
       kind: 'game',
@@ -2837,6 +2838,31 @@ export class SaveManager {
       record.told === true ||
       this.save({ ...game, raidProgress: { ...game.raidProgress, errands: withErrandTold(game.raidProgress.errands, id) } })
     );
+  }
+
+  /**
+   * JOY, run into THE RAID ARENA behind the PIDGEY that found her
+   * (`hub/pidgeyMission.ts`): her very last POTION on everybody at base, her
+   * MEDICINE BAG asked for, and the PIDGEY on the team for the raid it has just
+   * started, in the one write. It is only put there the once: one the player has
+   * already been asked about (`benchKnown`) is where they want it. True when it
+   * was saved.
+   */
+  public joyAsksForHerBag(): boolean {
+    const game = this.load();
+    if (!game) {
+      return false;
+    }
+    const away = awayOnRaid(game);
+    const home = game.stash.listPokemon().filter((stored) => !away.has(stored.id));
+    home.forEach((stored) => game.stash.recoverPokemon(stored.id));
+    const { lastBench = [], benchKnown = [] } = game.raidProgress;
+    const finder = home.find(({ id, pokemon }) => pokemon.base.dexId === PIDGEY_DEX && !lastBench.includes(id) && !benchKnown.includes(id));
+    // An empty bench is whoever leads, which one name on it would turn away.
+    const comes = finder && lastBench.length > 0 && lastBench.length < MAX_RUN_PARTY
+      ? { lastBench: [...lastBench, finder.id], benchKnown: benchKnownWith(game, [finder.id]) }
+      : {};
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, ...comes, errands: withJoysMission(game.raidProgress.errands) } });
   }
 
   /** Records that the giver has said their piece about an errand's lost thing. */

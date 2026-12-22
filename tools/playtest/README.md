@@ -125,13 +125,13 @@ seconds. `--touch` on a phone makes every press a real touch on the pad's own bu
 for it, and names any press the pad had no button for. `--film` films it to be watched
 and heard, `?films` on the address so the game's own films are in it: thirty pictures a
 second in `<dir>/reel`, every box read before it is pressed on, and what the game asked
-of the sound in `<dir>/soundtrack.json`, which `tools/music/soundtrack.mjs` plays again. `--catch` plays the first mission on - the Pidgey, the thing, the way out -
-and `--home` on again through the pit's replay and Oak's walk round the harbour,
-out of Joy's Center by its mat and on to the POLICEMAN, until the player is their
-own again. `--again` goes on to the second raid as the same newcomer: back through
+of the sound in `<dir>/soundtrack.json`, which `tools/music/soundtrack.mjs` plays again. `--catch` plays the first mission on - the Pidgey, and the ride that comes for it -
+and `--home` on again through the pit's replay and the PIDGEY going out to find JOY,
+until the player is their own again. `--again` goes on to the second raid as the same newcomer: back through
 the Raid Arena's door, up to the fence, SPACE on whatever asks and ENTER on the rim
 card, as its keys line says, until the second raid is the player's - the one run
-from the title to the second jump. `--full-pack` fills the pack with Potions
+from the title to the second jump. The flags after this one are for a raid out for a
+thing, which a new save's first was until 22 Dec 2026 and its second is now. `--full-pack` fills the pack with Potions
 before the walk to the mission's thing, to meet it the way a newcomer who took
 everything does (`docs/screens/room-for-the-errand/`). `--greedy` goes for the raid's
 stake once the bag is in the pack and the ride called - a new save's first raid lays
@@ -815,7 +815,7 @@ square comes out white and the partner never shines.
 walks a save with every mission done into THE RAID ARENA's hall, and Oak takes it
 to the telescope and the first gym (`base/firstGym.ts`).
 
-`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
+`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--run | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
 plays Oak's tour after a mission from a raid's result (missions 1 to 3 and the
 last; from 4 to 13 they wait at the rail and `wayHome.mjs` plays it, so those are
 only for an older build, with `--before`), with the mission's thing
@@ -841,8 +841,8 @@ mission 3 on it is his short walk ("Come on, this way!"): to the keeper, the pie
 waking, on to the next keeper with the next ribbon stamped, and Oak home to his
 lab (with `--mission=4`, Brock first leads them into his workshop, shows the parts
 of his next build hopping into its chalked bay and opens his screen on it, and the
-driver fails a tour that never went in, `docs/screens/brock-shows-his-workshop/`); `--own-way` presses ESC on the walk out and checks the piece wakes anyway,
-the thing still to hand over, and `--reload` reloads the page out in the yard
+driver fails a tour that never went in, `docs/screens/brock-shows-his-workshop/`); `--run` presses ESC on the walk out and checks that Oak and they run it, with
+everything else as it was, and `--reload` reloads the page out in the yard
 with Oak and presses CONTINUE, and checks he is waiting by the keeper with the
 floor arrow on their spot and the cloud still owed
 (`docs/screens/short-walk-reload/`). Every line said is printed and pictured, eight
@@ -1220,7 +1220,7 @@ that save opens on - walking into Oak's Lab and clicking the insertion's own
 row in the loadout.
 
 - `--raids=N` - a save that has deployed N raids, every one home, so the next is
-  raid N + 1: `--raids=4` is the first raid GIOVANNI, the hard hunter, keeps a
+  raid N + 1: `--raids=5` is the first raid GIOVANNI, the hard hunter, keeps a
   district in (`hardHunterForRaid`). `hardHunter.mjs` plays that raid: it reads
   his patch, walks at him, and fights him with the best move or takes `--flee`
   (`--seed=1` lays him at THE CROSSING; `docs/screens/hard-hunter/`). `--again`

@@ -167,7 +167,7 @@ describe('CONTINUE with Oak owed', () => {
     expect(said).toEqual([oakTakesYouOn(BANK_MISSIONS[1].errand), '(off they go)']);
   });
 
-  it('from the third mission on he says what came home first, as he did at the rail, and BACK still goes their own way', () => {
+  it('from the third mission on he says what came home first, as he did at the rail, and it is his short walk', () => {
     const { scene, said } = comeBackTo({ cloudEarned: 3, cloudLifted: 2, homeLayout: [], errands: [...done(2), wanted(2, 'started', 1)] }, [thingOf(2)]);
 
     scene.walkOnInTheYard({ continued: true });
@@ -212,7 +212,7 @@ describe('CONTINUE with Oak owed', () => {
     expect(told.scene.escort).toBeNull();
   });
 
-  it('every mission done and no gym beaten, he walks them to THE RAID ARENA for the telescope, theirs to take or leave, and not over the ending', () => {
+  it('every mission done and no gym beaten, he walks them to THE RAID ARENA for the telescope, and not over the ending', () => {
     const awake = { cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT, homeLayout: [], firstWordsHeard: ['harbourAwake' as const], errands: done(BANK_MISSIONS.length) };
     const { scene, said, placed } = comeBackTo(awake);
 
@@ -330,7 +330,7 @@ describe('come back to with the partner fainted', () => {
   });
 
   it("with her Center still under the cloud, he walks them to her at its edge, and she mends the team there", () => {
-    const { scene, said, placed } = comeBackFainted({ errands: [wanted(0)] });
+    const { scene, said, placed } = comeBackFainted({ errands: [{ ...wanted(0), told: true }] });
 
     scene.walkOnInTheYard({ continued: true });
     expect(placed).toEqual([theirSide]);
@@ -531,7 +531,7 @@ describe('CONTINUE with a mission in hand and nobody to walk them anywhere', () 
 
     scene.walkOnInTheYard({ continued: true });
 
-    expect(up).toEqual([expect.objectContaining({ number: bell + 1, title: "THE SHIP'S BELL", place: 'GULL STRAND' })]);
+    expect(up).toEqual([expect.objectContaining({ number: bell + 2, title: "THE SHIP'S BELL", place: 'GULL STRAND' })]);
     expect(said).toEqual([]);
     expect(scene.escort).toBeNull();
   });

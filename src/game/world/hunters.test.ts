@@ -22,10 +22,12 @@ describe('the five hunters', () => {
     expect(FIRST_HUNTER_RIVAL).toBe('blue');
     expect(HUNTER_RIVALS[0].id).toBe('blue');
     expect(rivalForRaid(0)).toBe('blue');
+    // The first raid is for a PIDGEY and nobody hunts it, so his turn is the second's.
+    expect(rivalForRaid(1)).toBe('blue');
   });
 
   it('takes turns, one raid each, and comes back round to Blue', () => {
-    const turns = Array.from({ length: 11 }, (_, raid) => rivalForRaid(raid));
+    const turns = Array.from({ length: 11 }, (_, raid) => rivalForRaid(raid + 1));
     expect(turns.slice(0, 5)).toEqual(HUNTER_RIVALS.map((rival) => rival.id));
     expect(turns[5]).toBe('blue');
     expect(turns[10]).toBe('blue');
@@ -212,8 +214,8 @@ describe('a hunter is never a gym leader', () => {
  * the five: not in the rotation, not in the hall, and the only `hard` one.
  */
 describe('GIOVANNI, the one hard hunter', () => {
-  it('hunts from the fifth raid on, counted as the rotation counts, and never before', () => {
-    expect(HARD_HUNTER_FROM_RAID).toBe(5);
+  it('hunts from the sixth raid on, counted as the rotation counts, and never before', () => {
+    expect(HARD_HUNTER_FROM_RAID).toBe(6);
     for (let deployed = 0; deployed < HARD_HUNTER_FROM_RAID - 1; deployed += 1) {
       expect(hardHunterForRaid(deployed)).toBeUndefined();
     }

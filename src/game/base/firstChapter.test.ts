@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { errandsInHand, errandsToLay, withErrandTold, type ErrandRecord } from '../hub/errands';
+import { errandsInHand, errandsToLay, withErrandAsked, withErrandTold, type ErrandRecord } from '../hub/errands';
 import { nextStepCard } from '../hub/nextStep';
 import { BANK_MISSIONS, guidedMission, missionAskedFor, withMissionsGiven } from './bankMissions';
 import { CHAPTER_MISSIONS, comesIntoSight, isFreeRoam, whoComesBeforeThePit, whoHasYetToAsk } from './firstChapter';
@@ -59,13 +59,21 @@ describe('one thing at a time, until free roam', () => {
     }
   });
 
-  it('opens a new game on its first jump: JOY asks for her bag over the wireless, once they are out there', () => {
+  it('opens a new game on its first jump: OAK has said what he wants, and nobody else wants anything yet', () => {
     expect(whoHasYetToAsk(home(0))).toBeNull();
+  });
+
+  it('keeps the pit for JOY on a save from before she ran in, with her bag in hand and never a word of it from her', () => {
+    const save = { raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } }, errands: withErrandAsked(undefined, 'medicine-bag') };
+    expect(whoComesBeforeThePit(save)?.errand.id).toBe('medicine-bag');
+    expect(errandsInHand(save)).toEqual([]);
+    expect(whoComesBeforeThePit({ ...save, errands: withErrandTold(save.errands, 'medicine-bag') })).toBeNull();
   });
 });
 
 describe('nobody is sent for a thing nobody has asked them for', () => {
-  it.each(BANK_MISSIONS.filter(({ errand }) => !errand.asksOutThere).map((mission) => [mission.errand.id, mission] as const))(
+  // JOY's has nothing written of it until she has asked (`hub/pidgeyMission.test.ts`).
+  it.each(BANK_MISSIONS.slice(1).map((mission) => [mission.errand.id, mission] as const))(
     'not %s, to the last of them: it is not laid, not in hand and not what is next',
     (id, mission) => {
       const save = home(BANK_MISSIONS.indexOf(mission));

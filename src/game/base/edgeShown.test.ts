@@ -33,7 +33,10 @@ const MIDNIGHT = new Date(2026, 11, 22, 23, 30);
 /** A pixel a tile, a hundred in. */
 const VALE: EdgeFloor = { mapId: 'greystone-vale', point: ({ x, y }) => ({ x: 100 + x, y: 100 + y }) };
 
-const raided = (deployed: number): Partial<RaidProgress> => ({ raidRecord: { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } } });
+/** Out this many times, with JOY's bag long since home: MISSION 1 and the mission after it are done with. */
+const raided = (deployed: number): Partial<RaidProgress> => ({ raidRecord: { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } }, cloudEarned: 1, cloudLifted: 1 });
+/** Out once and home without a PIDGEY, which is still all anybody wants. */
+const stillNoPidgey: Partial<RaidProgress> = { raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } };
 
 type Kit = Pick<ArenaKit, 'game' | 'flow' | 'picks'>;
 
@@ -79,6 +82,13 @@ describe('what is seen over the player\'s shoulder', () => {
     // TEAM PLANET's ship is out there to go after, until somebody first has.
     expect(shown.ship).toBe(true);
     expect(edgeShown(kitOn(raided(1)), VALE, NOON).ship).toBe(false);
+  });
+
+  it('is the PIDGEY and the way to it alone, however many goes at it that takes', () => {
+    const shown = edgeShown(kitOn(stillNoPidgey), VALE, NOON);
+    expect(shown.places).toHaveLength(1);
+    expect(shown.goal).toEqual({ kind: 'mission', name: 'A PIDGEY', at: null });
+    expect([shown.goals, shown.skies, shown.warning]).toEqual([1, 1, null]);
   });
 
   it('puts the light of every way in on the pit where it is on the map', () => {
@@ -133,14 +143,15 @@ describe('what is seen over the player\'s shoulder', () => {
     expect(pidgey.hurt).toBeCloseTo(1 / hurt.maxHp);
   });
 
-  it('offers the sky from the third raid, while a darker one is still to come, with the clock it costs', () => {
+  it('offers the sky from the fourth raid, while a darker one is still to come, with the clock it costs', () => {
     expect(edgeShown(kitOn(raided(1)), VALE, NOON).skies).toBe(1);
-    const day = edgeShown(kitOn(raided(2)), VALE, NOON);
+    expect(edgeShown(kitOn(raided(2)), VALE, NOON).skies).toBe(1);
+    const day = edgeShown(kitOn(raided(3)), VALE, NOON);
     expect([day.sky, day.skies]).toEqual(['day', 3]);
     expect(day.clock?.short).toBe(false);
-    expect(edgeShown(kitOn(raided(2)), VALE, MIDNIGHT)).toMatchObject({ sky: 'night', skies: 1, clock: null });
+    expect(edgeShown(kitOn(raided(3)), VALE, MIDNIGHT)).toMatchObject({ sky: 'night', skies: 1, clock: null });
 
-    const waiting = { ...kitOn(raided(2)), picks: { sky: 'night' } as const };
+    const waiting = { ...kitOn(raided(3)), picks: { sky: 'night' } as const };
     const dark = edgeShown(waiting, VALE, NOON);
     expect(dark.sky).toBe('night');
     expect(dark.clock?.words).not.toBe(day.clock?.words);
@@ -222,7 +233,7 @@ describe('what is seen over the player\'s shoulder', () => {
     const out = (id: string) => ({ id, status: 'started' as const, found: 0, lossesHeard: 0, told: true as const });
     /** A save with OAK'S PARCEL in hand, home from the two missions before it: MILL SQUARE, and THE CROSSING it walked through on the second. */
     const parcel = (): Kit =>
-      kitOn({ ...raided(2), cloudEarned: 2, cloudLifted: 2, firstContractExtracted: true, reachedInsertions: ['greystone-vale-stepping-stones'], errands: [...home('medicine-bag', 'bolthole-key'), out('oaks-parcel')] });
+      kitOn({ ...raided(3), cloudEarned: 2, cloudLifted: 2, firstContractExtracted: true, reachedInsertions: ['greystone-vale-stepping-stones'], errands: [...home('medicine-bag', 'bolthole-key'), out('oaks-parcel')] });
     /** How far the view draws each of the vale's ways in from the ribbon: one onto another map is not on this floor. */
     const fromTheRibbon = (kit: Kit) => {
       const { places, goal } = edgeShown(kit, VALE, NOON);
