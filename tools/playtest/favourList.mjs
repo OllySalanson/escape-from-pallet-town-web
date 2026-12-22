@@ -88,7 +88,7 @@ try {
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = save.raidProgress;
     p.raidRecord = { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } };
     p.firstContractExtracted = true;
-    p.errands = [{ id: 'medicine-bag', status: 'started', found: 0, lossesHeard: 0 }];
+    p.errands = [{ id: 'medicine-bag', status: 'started', found: 0, lossesHeard: 0, told: true }];
     // Opening the list is what teaches the key, and the check before this one opened it.
     p.keysLearned = (p.keysLearned ?? []).filter((key) => key !== 'favours');
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);

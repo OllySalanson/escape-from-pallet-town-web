@@ -433,7 +433,7 @@ export function deployOptions(args) {
     owned: list('owned').map(Number),
     banked: option('banked'),
     // --raids=N - a save that has deployed N raids, so the next is raid N + 1:
-    // `--raids=4` meets GIOVANNI, the hard hunter (`hardHunterForRaid`).
+    // `--raids=5` meets GIOVANNI, the hard hunter (`hardHunterForRaid`).
     raids: option('raids'),
     debt: option('debt'),
     hp: option('hp'),
@@ -574,7 +574,7 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
       if (${debt !== undefined}) save.pendingRecoveryMs = ${Number(debt)};
       // --errands=id,.. - those errands asked (\`hub/errands.ts\`), so the raid
       // lays their things: \`--errands=brocks-crate --grab=brocks-crate\`.
-      for (const id of ${JSON.stringify(errands)}) { p.errands = [...(p.errands ?? []).filter((e) => e.id !== id), { id, status: 'started', found: 0, lossesHeard: 0 }]; }
+      for (const id of ${JSON.stringify(errands)}) { p.errands = [...(p.errands ?? []).filter((e) => e.id !== id), { id, status: 'started', found: 0, lossesHeard: 0, told: true }]; }
       // --hunt=shore,moor,.. - those pieces of the treasure map pinned in THE
       // CHART ROOM (\`treasure/treasureMap.ts\`); all four is the whole chart,
       // which lays the chest: \`--hunt=shore,moor,hollow,fold --grab=sea-chest\`.
