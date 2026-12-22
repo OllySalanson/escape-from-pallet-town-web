@@ -61,6 +61,7 @@ const sandshrew = new Pokemon(SPECIES_BY_ID.sandshrew, 4);
 /** `HUNTER=bruno` is whose the raid lost to a hunter is: what they lead with, and what it did. */
 const HUNTERS = {
   lorelei: { foe: 'shellder', beatenBy: "Knocked out by SHELLDER's ICE BEAM." },
+  agatha: { foe: 'zubat', beatenBy: "Knocked out by ZUBAT's LEECH LIFE." },
   bruno: { foe: 'mankey', beatenBy: "Knocked out by MANKEY's LOW KICK." },
 } as const;
 const hunter = (process.env.HUNTER ?? 'lorelei') as keyof typeof HUNTERS;

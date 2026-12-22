@@ -26,6 +26,15 @@ export interface Moved {
 }
 export const STILL: Moved = { aside: 0, lift: 0 };
 
+/** The same of the hunter, who may be anywhere. */
+export interface MovedAbout extends Moved {
+  /** How far down into the ground they are, 0 to 1. */
+  readonly sunk?: number;
+  /** Where they are, if it is not where they stand, and whether they are looking back the way they came. */
+  readonly at?: Spot;
+  readonly turned?: boolean;
+}
+
 /** What is on the ground of the raid's own map as the look ends, going as you run (`ui/LeftOnTheGround.ts`). */
 export interface LeftBehind extends Spot {
   readonly width: number;
@@ -39,13 +48,15 @@ export interface LeftBehind extends Spot {
 /** Something of a hunter's own in the look through their eyes. */
 export interface Entrance {
   /** What is on the ground by now, and what is standing on it. */
-  readonly ground: (ms: number) => GroundLaid | null;
+  readonly ground: (ms: number) => GroundLaid | readonly GroundLaid[] | null;
   readonly standing: (ms: number) => readonly LandFigure[];
   /** Where whoever it came for is by now, and where they are themselves. */
   readonly you: (ms: number) => Moved;
-  readonly them?: (ms: number) => Moved;
+  readonly them?: (ms: number) => MovedAbout;
   /** Over the whole of the picture, with where your feet are in it. */
   readonly over: (inks: Uint32Array, ms: number, you: (Spot & { readonly scale: number }) | null) => void;
+  /** When the "!" over your head goes, if something of theirs is up there. */
+  readonly unmarked?: number;
   /** What is heard, and when. */
   readonly sounds: readonly (readonly [number, SoundEffectName])[];
   /** What is still on the ground once the raid's own map is back. */

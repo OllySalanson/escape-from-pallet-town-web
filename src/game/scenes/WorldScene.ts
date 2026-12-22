@@ -2903,7 +2903,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.eyesDue) {
       this.lookThroughTheirEyes();
     }
-    this.hunterEdges?.forEach((edge) => edge.update(this.time.now));
+    this.hunterEdges?.forEach((edge, kind) => edge.update(this.time.now, this.whoBrings(kind)));
     if (this.leftOnGround && !this.leftOnGround.update(this.time.now)) {
       this.leftOnGround.destroy();
       this.leftOnGround = undefined;
@@ -3162,6 +3162,18 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.signsGiven.delete(hunter.id);
       }
     }
+  }
+
+  /** Where on the screen the middle of whoever brings this kind of edge is, for it to make way for them. */
+  private whoBrings(kind: HunterEdgeKind): { readonly x: number; readonly y: number } | null {
+    const hunter = this.hunterPackHere()?.hunters.find((each) => isAbroad(each) && HUNTER_SIGNS[each.rivalId]?.edge === kind);
+    const sprite = hunter && this.npcSprites.get(hunter.id);
+    if (!sprite?.visible) {
+      return null;
+    }
+    const { scrollX, scrollY } = this.cameras.main;
+    const { x, y } = footOf(sprite);
+    return { x: x - scrollX, y: y - scrollY - 12 };
   }
 
   /** This kind of edge of the screen, made the first time anybody who brings it is in the raid. */
