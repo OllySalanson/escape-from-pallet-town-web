@@ -45,19 +45,20 @@ const WINDOW = { minGlass: 20, minWidth: 5, minHeight: 4, maxWidth: 16, maxHeigh
 
 /** Every window in a picture of a building, as the box round its glass. */
 export function findWindows(pixels: ArrayLike<number>, width: number, height: number): WindowBox[] {
-  const seen = new Uint8Array(width * height);
-  const glassAt = (x: number, y: number): boolean => {
-    const i = (y * width + x) * 4;
-    return pixels[i + 3] > 0 && isGlass(pixels[i], pixels[i + 1], pixels[i + 2]);
-  };
+  // The glass not yet counted into a piece, read off the picture in one pass:
+  // most of a building is none, and the ride home reads the whole town at once.
+  const left = new Uint8Array(width * height);
+  for (let at = 0, i = 0; at < left.length; at += 1, i += 4) {
+    if (pixels[i + 3] > 0 && isGlass(pixels[i], pixels[i + 1], pixels[i + 2])) left[at] = 1;
+  }
   const pieces: { box: { left: number; top: number; right: number; bottom: number }; glass: number }[] = [];
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      if (seen[y * width + x] || !glassAt(x, y)) continue;
+      if (left[y * width + x] === 0) continue;
       const box = { left: x, top: y, right: x, bottom: y };
       let glass = 0;
       const stack = [x, y];
-      seen[y * width + x] = 1;
+      left[y * width + x] = 0;
       while (stack.length > 0) {
         const cy = stack.pop()!;
         const cx = stack.pop()!;
@@ -69,8 +70,8 @@ export function findWindows(pixels: ArrayLike<number>, width: number, height: nu
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
           const nx = cx + dx;
           const ny = cy + dy;
-          if (nx < 0 || ny < 0 || nx >= width || ny >= height || seen[ny * width + nx] || !glassAt(nx, ny)) continue;
-          seen[ny * width + nx] = 1;
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height || left[ny * width + nx] === 0) continue;
+          left[ny * width + nx] = 0;
           stack.push(nx, ny);
         }
       }

@@ -2,14 +2,16 @@
 // loop is stepped, so a loaded machine only films slower, never a slower game:
 // two 15ms steps to a picture, which is a GIF's own three hundredths of a second.
 //
-//   node tools/playtest/feel/clip.mjs <test-mode pixels build dir> <out dir> --moment=<name>[,<name>] [--window=1280x720] [--device=portrait|small] [--reduced] [--set=<js>]
+//   node tools/playtest/feel/clip.mjs <test-mode pixels build dir> <out dir> --moment=<name>[,<name>] [--window=1280x720] [--device=portrait|small] [--reduced] [--slow=6] [--set=<js>]
 //
 // Writes <moment>/00000.png ... and <moment>.json: how long each moment ran and
 // what one step of the game cost while it did (update and draw together, on
-// this machine's software WebGL). `--set` runs an expression in the page before
-// the moment, to try a timing without a build. `loop.mjs` lays two of these
-// side by side as the loop a pull request shows. A moment is a file in `moments/`
-// that gets the game to just before it and films it, so a new one touches no other.
+// this machine's software WebGL). `--slow` has the page run at one part in so many of
+// this machine's speed while the moment is on, as a weak phone would. `--set` runs
+// an expression in the page before the moment, to try a timing without a build.
+// `loop.mjs` lays two of these side by side as the loop a pull request shows. A
+// moment is a file in `moments/` that gets the game to just before it and films it,
+// so a new one touches no other.
 import { createServer } from 'node:http';
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -31,6 +33,7 @@ const DEVICES = { portrait: { width: 412, height: 915 }, small: { width: 375, he
 const device = option('device');
 const [width, height] = (option('window') ?? '1280x720').split('x').map(Number);
 const window = DEVICES[device] ?? { width, height };
+const slow = Number(option('slow') ?? 1);
 const STEP_MS = 15;
 const STEPS_A_PICTURE = 2;
 
@@ -140,6 +143,7 @@ try {
       game.film = async (...film) => {
         if (pictures === 0) {
           await page.evaluate(TWEENS_KEEP_STEP);
+          if (slow > 1) await page.send('Emulation.setCPUThrottlingRate', { rate: slow });
           if (game.set) await page.evaluate(game.set);
         }
         return ready(...film);
@@ -147,7 +151,7 @@ try {
       await (await import(`./moments/${name}.mjs`)).default(game);
       const sorted = [...costs].sort((a, b) => a - b);
       const at = (share) => Number((sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] ?? 0).toFixed(2));
-      const report = { moment: name, window, ms: pictures * STEP_MS * STEPS_A_PICTURE, pictures, stepCostMs: { median: at(0.5), p95: at(0.95), worst: at(1) } };
+      const report = { moment: name, window, ...(slow > 1 ? { slow } : {}), ms: pictures * STEP_MS * STEPS_A_PICTURE, pictures, stepCostMs: { median: at(0.5), p95: at(0.95), worst: at(1) } };
       writeFileSync(join(out, `${name}.json`), `${JSON.stringify(report, null, 2)}\n`);
       console.log(JSON.stringify(report));
     } catch (error) {

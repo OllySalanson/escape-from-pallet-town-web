@@ -28,6 +28,7 @@ import { LibraryBookScene } from './scenes/LibraryBookScene';
 import { HubScene } from './scenes/HubScene';
 import { MapMakerScene } from './scenes/MapMakerScene';
 import { PartyScene } from './scenes/PartyScene';
+import { RideHomeScene } from './scenes/RideHomeScene';
 import { StarterScene } from './scenes/StarterScene';
 import { StatsScene } from './scenes/StatsScene';
 import { WorldScene } from './scenes/WorldScene';
@@ -56,6 +57,7 @@ export const GAME_SCENES = [
   DigScene,
   FishingDerbyScene,
   LibraryBookScene,
+  RideHomeScene,
   ExtractionScene,
   MapMakerScene,
   StatsScene,

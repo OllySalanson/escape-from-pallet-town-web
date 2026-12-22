@@ -9,7 +9,7 @@
  * a canvas is `drawFixture`, handed the sheets the game has already loaded.
  */
 import { BASE_FIXTURES } from '../base/fixtures';
-import { BASE_TILESET } from '../base/baseTileset';
+import { BASE_TILESET, type BasePropName } from '../base/baseTileset';
 import type { TileSource } from '../world/tileset/catalogue';
 
 /** One tile of the picture: where it is drawn, in pixels, and what is drawn there. */
@@ -37,10 +37,12 @@ const TILE = 16;
  */
 export function fixtureArt(upgradeId: string): FixtureArt | undefined {
   const fixture = BASE_FIXTURES.find((one) => one.upgradeId === upgradeId);
-  if (!fixture || fixture.props.length === 0) {
-    return undefined;
-  }
-  const props = fixture.props.map((placed) => ({ placed, prop: BASE_TILESET.props[placed.name] }));
+  return fixture && fixture.props.length > 0 ? propsArt(fixture.props) : undefined;
+}
+
+/** The tiles of these props of the base's, laid out in their own box: a fixture's, or one building on its own. */
+export function propsArt(placedProps: readonly { readonly name: BasePropName; readonly x: number; readonly y: number }[]): FixtureArt {
+  const props = placedProps.map((placed) => ({ placed, prop: BASE_TILESET.props[placed.name] }));
   const brimmed = props.some(({ prop }) => prop.brim !== undefined);
   const left = Math.min(...props.map(({ placed }) => placed.x));
   const top = Math.min(...props.map(({ placed }) => placed.y)) - (brimmed ? 1 : 0);
