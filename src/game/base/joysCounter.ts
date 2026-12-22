@@ -36,6 +36,9 @@ export const MACHINE_SLOTS: readonly { readonly x: number; readonly y: number }[
   { x: 97, y: 34 },
 ];
 
+/** The middle of the first of them, which is the partner's own ball. */
+export const ON_ITS_LIGHT = { x: MACHINE_SLOTS[0].x + 2, y: MACHINE_SLOTS[0].y + 2 } as const;
+
 /** How many balls go on the machine: one for each Pokémon at base, as many as it holds. */
 export function ballsOnTheMachine(atBase: number): number {
   return Math.min(MACHINE_SLOTS.length, Math.max(1, atBase));

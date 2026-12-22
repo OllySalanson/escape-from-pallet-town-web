@@ -69,6 +69,8 @@ import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArr
 import { PartnerArrival } from '../ui/PartnerArrival';
 import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER } from '../feel/handedOver';
 import { HandedOver, type Stack } from '../ui/HandedOver';
+import { JoysBall } from '../ui/JoysBall';
+import { TalkingFigure } from '../ui/TalkingFigure';
 import { ballMiddle, SEND_OUT_OPEN_MS, sendOutPose, SPARK_INKS, type Point } from '../base/partnerSendOut';
 import {
   ERRANDS,
@@ -310,6 +312,7 @@ import {
   MACHINE_DONE_MS,
   MACHINE_FLASH_MS,
   MACHINE_SLOTS,
+  ON_ITS_LIGHT,
   ballsOnTheMachine,
   machineBallTexture,
 } from '../base/joysCounter';
@@ -6459,7 +6462,7 @@ export class BaseScene extends Phaser.Scene {
       small: machineBallTexture(this),
       depth: atRow(FIGURE_BAND, this.currentTile.y + 1.5),
     });
-    audioManager.play('recall');
+    audioManager.play('ballOpen');
     this.joysBall.goesOn(figure, this.ballAtTheFeetOf(tile), ON_ITS_LIGHT);
     return true;
   }
@@ -13563,10 +13566,7 @@ export class BaseScene extends Phaser.Scene {
     const due = this.partnerInBall;
     this.partnerInBall = null;
     const texture = this.textures.get(BASE_SHEET_SOURCE.source.textureKey);
-    if (!texture.has('ball.one')) {
-      const piece = BASE_PIECES['ball.one'];
-      texture.add('ball.one', 0, piece.column * TILE_SIZE, piece.row * TILE_SIZE, piece.width * TILE_SIZE, piece.height * TILE_SIZE);
-    }
+    this.ballFrame();
     const rival = ballTile(rivalStarterFor(starter));
     this.rivalBall = this.add.image(rival.x * TILE_SIZE, rival.y * TILE_SIZE, texture.key, 'ball.one').setOrigin(0, 0).setDepth(atRow(MARKER_BAND, rival.y));
     this.oakTakesTheRest(starter, texture.key);
@@ -13741,10 +13741,7 @@ export class BaseScene extends Phaser.Scene {
       };
     }
     const texture = this.textures.get(BASE_SHEET_SOURCE.source.textureKey);
-    if (!texture.has('ball.one')) {
-      const piece = BASE_PIECES['ball.one'];
-      texture.add('ball.one', 0, piece.column * TILE_SIZE, piece.row * TILE_SIZE, piece.width * TILE_SIZE, piece.height * TILE_SIZE);
-    }
+    this.ballFrame();
     const ball = this.rivalBall ?? this.add.image(at.x * TILE_SIZE, at.y * TILE_SIZE, texture.key, 'ball.one').setOrigin(0, 0).setDepth(atRow(MARKER_BAND, at.y));
     this.rivalBall = null;
     const appearance = getWorldCharacterAppearance('npc', 'blue');

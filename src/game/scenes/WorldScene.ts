@@ -467,6 +467,7 @@ import { RARE_LIGHT, lightLeaking, lightRisen, rareBeingSearched, type LightNow,
 import { RareLight } from '../ui/RareLight';
 import { HANDED_OVER, HELD_OVER_HEAD } from '../feel/handedOver';
 import { HandedOver } from '../ui/HandedOver';
+import { TalkingFigure } from '../ui/TalkingFigure';
 import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
 import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/heelPuffs';
 import { Flocks } from '../ui/Flocks';
@@ -1508,6 +1509,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private seatedCaptions: Rect[] = [];
   private readonly reducedMotion = prefersReducedMotion();
+  /** Whoever is speaking, moving as they do (`feel/talking.ts`). */
+  private talking: TalkingFigure | undefined;
   /**
    * What this step costs in game time. A walked tile is `STEP_DURATION_MS`; a
    * ledge hop covers three tiles and takes longer than one of them, which is
@@ -2847,6 +2850,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.lookUpAtTheirShip();
     this.bringTheBirdDown();
+    // After everything that draws a figure this frame.
+    this.talking?.update(deltaMs, this.dialogBox, this.player);
   }
 
   /**
@@ -8638,6 +8643,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   private createDialogBox(): void {
+    this.talking = new TalkingFigure(this, this.reducedMotion);
     this.dialogBox = new DialogBox(this, {
       ...speechBox(this.scale),
       // The same window the raid HUD and the map captions are drawn with, so the
@@ -10210,6 +10216,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     about: readonly GridPosition[],
     seen?: { readonly left: number; readonly top: number },
   ): void {
+    this.talking?.with(about);
     if (about.length === 0 && !this.dialogRaised) {
       return;
     }
@@ -10594,6 +10601,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
 
+    // Whoever is stood there is who answers.
+    this.talking?.with([targetTile]);
     if (entity?.kind === 'npc') {
       this.faceFigure(entity.id, OPPOSITE_DIRECTION[this.facing]);
     }
