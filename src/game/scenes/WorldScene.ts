@@ -729,6 +729,7 @@ import { SearchPanel, type SearchPanelView } from '../ui/SearchPanel';
 import { PILE_TITLE, isPile, pileFooter, pileRows, pileToTake, piecesOnTile, type PilePiece } from '../world/groundPile';
 import { TAP_RUN_MS, TapRun } from '../input/tapRun';
 import { rideInReach } from '../world/rideReach';
+import { walkToWhatIsBeside } from '../world/besideYou';
 import { touchPlay } from '../input/touchPlay';
 import {
   isLandmarkWorked,
@@ -10687,6 +10688,41 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
+   * OK with nothing in front of the player goes to the nearest thing that is
+   * plainly beside them, as a finger on it would (`world/besideYou.ts`). Not one
+   * that is hidden, which would give it away, in somebody's hands, or under a
+   * guard, who is walked up to on purpose.
+   */
+  private goToWhatIsBeside(): boolean {
+    if (!this.isLootAvailable()) {
+      return false;
+    }
+    const guarded = new Set(this.guardsHere().map((guard) => guard.guards.poiId));
+    const lying = this.lootForCurrentMap().filter(
+      (loot) => !loot.hidden && !this.collectedLootIds.has(loot.id) && !this.isStillHeld(loot),
+    );
+    const caches = this.poisHere().filter(
+      (poi) =>
+        !guarded.has(poi.id) &&
+        !isLandmarkWorked(poi.id, this.completedContracts) &&
+        (!this.activatedPoiIds.has(poi.id) || this.piecesLeftIn(poi) > 0),
+    );
+    const walk = walkToWhatIsBeside(
+      this.currentTile,
+      [...caches, ...lying].map((thing) => thing.position),
+      this.bounds,
+      (tile) => this.isBlocked(tile),
+    );
+    if (!walk) {
+      return false;
+    }
+    this.tappedWalk = { ...walk, answers: true, through: null, at: { ...this.currentTile }, replannedFrom: null };
+    this.walkMarker ??= new WalkMarker(this, this.reducedMotion);
+    this.walkMarker.headFor(walk.target);
+    return true;
+  }
+
+  /**
    * The input a tapped walk gives this frame: its next step, while no key is
    * down - any key calls it off and is answered instead. Once there, it faces
    * the thing and does what OK would, or stands on the ground tapped - or, at a
@@ -10848,6 +10884,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const ride = tapped ? undefined : this.rideInReach(targetTile);
       if (ride) {
         this.pressOnRide(ride);
+        return;
+      }
+      // Nor is anything in front: the thing at their corner, or a step off, is what they mean.
+      if (!tapped && !isFishingWater(this.currentMap, targetTile) && this.goToWhatIsBeside()) {
         return;
       }
       this.tryFishAt(targetTile);

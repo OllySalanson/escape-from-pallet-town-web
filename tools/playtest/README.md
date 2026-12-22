@@ -560,8 +560,8 @@ its log for two minutes of silence can tell a hang from a long stretch of play.
 On a phone a fight's row is tapped where it is on the glass, through the battle
 camera's scroll and zoom.
 
-`streetSays.mjs <test-mode build url> <out dir> [--phone=portrait|small]` stands in THE CROSSING for ninety seconds and writes down what is called out: nobody may
-say a thing twice. Then lays the player's own things on the porter's beat, and nobody may stop beside them.
+`boxBeside.mjs <test-mode build url> <out dir> [--phone=portrait|small]` beats the MEOWTH and then presses OK and nothing else: the box it sat on,
+two along and one down, has to open.
 
 `askedAtTheEdge.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small]` walks up to the gate with an EEVEE at base that has never
 been on a raid: "TAKE EEVEE" has to show them first on SAFE, and NOT NOW first AT HOME.
@@ -573,6 +573,9 @@ the one at the screen's edge is under a fortieth of the picture across.
 `gateArrow.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small] [--balls=...]` takes each of Oak's three balls on a new game,
 reads everything out and then presses nothing: the arrow in the gate has to be lit straight ahead of them and `[SPACE] JUMP` drawn from every
 one, neither before BLUE has gone in, and walking up has to look down.
+
+`streetSays.mjs <test-mode build url> <out dir> [--phone=portrait|small]` stands in THE CROSSING for ninety seconds and writes down what is called out: nobody may
+say a thing twice. Then lays the player's own things on the porter's beat, and nobody may stop beside them.
 
 `starterBalls.mjs <url> <dir> [--port=N] [--window=normal|small]` plays Oak's balls at THE RAID ARENA's rail and the partner swap
 with real pointer paths, clicks and keys at a normal and a small window, failing
