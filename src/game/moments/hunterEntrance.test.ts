@@ -194,22 +194,25 @@ describe('AGATHA, who is already there', () => {
 
   it('comes a third of the way at every tap of the stick, and stands still between them', () => {
     const third = (ME.x - THEM.x) / 3;
-    [[700, 1], [960, 2], [1_200, 3]].forEach(([ms, thirds]) => expect(Math.abs(middle(ms) - THEM.x - third * thirds)).toBeLessThan(2));
+    [[700, 1], [890, 2], [GETS_THERE_MS, 3]].forEach(([ms, thirds]) => expect(Math.abs(middle(ms) - THEM.x - third * thirds)).toBeLessThan(2));
     expect(middle(600)).toBe(middle(690));
     // Hers alone to begin with, and then one from either side as well.
     expect(shadows(SETS_OFF_MS - 60)).toHaveLength(1);
     expect(shadows(SETS_OFF_MS + 60)).toHaveLength(3);
   });
 
-  it('is behind you at the third, looking back at you, with something behind her that opens its eyes and then grins', () => {
+  it('is behind you at the third as the light comes back, looking back at you, with something behind her that looks and then grins', () => {
     const { at, turned, sunk } = them!(GETS_THERE_MS + 100);
     expect(at!.x).toBeGreaterThan(ME.x);
     expect(turned).toBe(true);
     expect(sunk).toBe(0);
     expect(up(GETS_THERE_MS - 100)).toHaveLength(0);
-    const [shut, looking, grinning] = [1_060, 1_180, 1_400].map((ms) => up(ms)[0]);
-    expect(shut.x).toBeGreaterThan(at!.x);
-    expect(looking.picture.inks).not.toEqual(shut.picture.inks);
+    // All of it at once, with the light: it does not come up out of anything.
+    const [looking, grinning] = [GETS_THERE_MS, 1_400].map((ms) => up(ms)[0]);
+    expect(looking.x).toBeGreaterThan(at!.x);
+    expect(looking.picture.height).toBe(grinning.picture.height);
+    const out = look(SCREENS[0], 'agatha')(GETS_THERE_MS - 40);
+    expect(new Set(out).size).toBe(1);
     expect(grinning.picture.inks).not.toEqual(looking.picture.inks);
     // Nothing is over its face.
     expect(unmarked).toBeLessThanOrEqual(GETS_THERE_MS);

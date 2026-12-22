@@ -15,9 +15,9 @@ The frightening one, after [LORELEI](../README.md) and [BRUNO](../bruno/README.m
 | ![](after-412x915.png) | ![](after-375x667.png) |
 
 **The first time ever that AGATHA sees you** she goes down into her own shadow, and it comes for you a tap
-of her stick at a time, with two more from either side. The light goes a little at every tap. At the third
-she is behind you, and there is something behind her. It opens its eyes, and then it grins. Back in your
-own shoes she is where she always was, and the shadow is still under you, looking.
+of her stick at a time, with two more from either side. The light goes a little at every tap. Just
+before the third it goes out. When it is back she is behind you, and there is something behind her, looking.
+Then it grins. Back in your own shoes she is where she always was, and the shadow is still under you, looking.
 
 | One tap | Back in your own shoes |
 | --- | --- |
