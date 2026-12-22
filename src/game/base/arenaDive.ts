@@ -18,7 +18,7 @@ import { ARENA_TILE, scatter } from './arenaHall';
  * camera has gone (`arenaDiveView.ts`): magnified, a dither is a board of squares.
  */
 
-/** The view coming back from wherever the rim's panel had it looking, to the player at the fence. */
+/** The jump winding up, before anybody leaves the edge. */
 export const TURN_BACK_MS = 300;
 export const HOP_MS = 340;
 export const FALL_MS = 560;

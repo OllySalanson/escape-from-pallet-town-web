@@ -79,9 +79,9 @@ export function arrivalLength(plan: readonly MotionStep[]): number {
 
 const unitOf = (root: HTMLElement): number => Number.parseFloat(getComputedStyle(root).getPropertyValue('--u')) || 2;
 
-/** Whether a screen is one these moves are for: THE RAID ARENA's panels move by their own rule, and an older screen does not move. */
+/** Whether a screen is one these moves are for: an older screen does not move. */
 function isMoved(root: HTMLElement): boolean {
-  return root.classList.contains('pixel-ui') && !root.classList.contains('arena-panel');
+  return root.classList.contains('pixel-ui');
 }
 
 /** What a test-mode page adds to its address to have screens move as a player's do. */

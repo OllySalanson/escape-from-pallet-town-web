@@ -8,9 +8,7 @@ import {
   aimHopAt,
   cutPortalFloor,
   paintPortalRing,
-  portalDiveScales,
   portalFloorSquare,
-  portalHopAt,
   portalOpenPose,
   portalPlace,
   portalPointOfFloor,
@@ -107,23 +105,6 @@ describe('the portal in motion', () => {
     expect(aimHopAt(0, from, to)).toEqual(from);
     expect(aimHopAt(AIM_HOP_MS, from, to)).toEqual(to);
     expect(aimHopAt(AIM_HOP_MS / 2, from, to).y).toBeLessThan(50);
-  });
-
-  it('hops the player off the edge towards the middle', () => {
-    const stance = { x: 100, y: 200 };
-    const middle = { x: 100, y: 100 };
-    expect(portalHopAt(0, stance, middle)).toEqual({ x: 0, y: 0 });
-    expect(portalHopAt(1, stance, middle).y).toBeLessThan(0);
-    expect(portalHopAt(0.5, stance, middle).y).toBeLessThan(portalHopAt(1, stance, middle).y);
-  });
-
-  it('keeps the hole full of map going down, and never draws it past three times over', () => {
-    expect(portalDiveScales(1)).toEqual({ ring: 1, floor: 1 });
-    expect(portalDiveScales(2).floor).toBe(portalDiveScales(2).ring);
-    expect(portalDiveScales(6)).toEqual({ ring: 3, floor: 3 });
-    // At its most the hole of the biggest portal is wider than the screen's diagonal.
-    const shape = portalShapeFor({ left: 0, top: 0, width: 253, height: 240 })!;
-    expect(shape.hole.ry * 2 * portalDiveScales(6).floor).toBeGreaterThan(Math.hypot(400, 256));
   });
 });
 

@@ -8,8 +8,8 @@
 // Prints one PASS or FAIL per check, as the fix means it to come out, and
 // leaves a picture of each. Exit code 1 is a FAIL.
 import { mkdirSync } from 'node:fs';
-import { PIXEL_WINDOW, attachBrowser, launchBrowser, sleep } from './browser.mjs';
-import { GAME, SAVE_KEY, jumpIn, openHallPanel, sceneIs, walkIntoBase, RIM_CARD_WORDS } from './deploy.mjs';
+import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
+import { GAME, SAVE_KEY, jumpIn, sceneIs, walkIntoBase } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -123,15 +123,8 @@ try {
   }
 
   if (wanted('job')) {
-    // Fault 10, at the rail: what a pressured job does to the hunter, in words.
     await gameWith(`(save) => { ${hasBeenOut} save.raidProgress.standingContractsBanked = 6; }`);
     await walkIntoBase(page, 'raid-arena', { press, until, wait });
-    await openHallPanel(page, 'rim', { press, until, wait });
-    await until(`${sceneIs('hub')}`, 'the card');
-    await wait(300);
-    await shot('rail-hunter-line');
-    const card = await page.evaluate(RIM_CARD_WORDS);
-    check('the hunter line says what the job does', /This job brings them \d+s sooner/.test(card), card.replace(/\n+/g, ' | ').slice(0, 400));
 
     // Fault 4: with a job, the arrow and the chip are after the same stop.
     await jumpIn(page, { press, until, wait });

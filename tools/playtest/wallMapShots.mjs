@@ -1,6 +1,5 @@
 // Walks up to the wall map in Oak's Lab, reads it, and photographs every step:
-// the board on the wall, every map at a glance, each map close up, and the
-// drop-in screen's picture of the place, which is the same picture.
+// the board on the wall, every map at a glance and each map close up.
 //
 //   node tools/playtest/wallMapShots.mjs <url> <out dir> [--window=1200x768]
 //     [--survey=path.json] [--beaten=bossId,..]
@@ -14,7 +13,7 @@
 // out stands the player where they read it from rather than at the door.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';
-import { GAME, SAVE_KEY, sceneIs, takePokemon, walkIntoBase, openHallPanel } from './deploy.mjs';
+import { GAME, SAVE_KEY, sceneIs, walkIntoBase } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -155,17 +154,6 @@ try {
   if (standing !== JSON.stringify({ room: 'oaks-lab', tile: board })) {
     throw new Error(`backing out of the wall map left the player at ${standing}`);
   }
-
-  // And the drop-in screen, which draws the same picture as big as it goes:
-  // through the Raid Arena's door, which opens on the loadout.
-  await walkIntoBase(page, 'raid-arena');
-  // A lone Pokemon is packed for the raid already (`packLonePokemon`), and
-  // clicking its row again would take it back out: `takePokemon` never does.
-  await page.waitFor(takePokemon('Bulbasaur'), { what: 'Bulbasaur in the raid party' });
-  await sleep(250);
-  await openHallPanel(page, 'rim');
-  await sleep(600);
-  await shoot('the-rim');
 } finally {
   await browser.close();
 }

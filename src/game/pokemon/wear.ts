@@ -4,8 +4,8 @@
  */
 
 /**
- * Below this share of its HP a Pokémon is hurt, the rim's own "hurt"
- * (`hub/railWarning.ts`). It was a quarter, and a Squirtle came out of its
+ * Below this share of its HP a Pokémon is hurt, the pit edge's own "hurt"
+ * (`base/edgeShown.ts`). It was a quarter, and a Squirtle came out of its
  * first wild fight on 6/22, walked on unwarned, and the first raid's hunter
  * took the raid at 0:43 (scenario loop, 22 Nov 2026).
  */

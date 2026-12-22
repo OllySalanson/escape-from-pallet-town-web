@@ -326,8 +326,8 @@ export class MenuOverlay {
   public focus(...selectors: string[]): void {
     this.placeCursorNextFrame(() => {
       // Chosen once laid out, because which control is drawn can hang on the
-      // measure: a rim card folded down the side hides LAND under its tiles,
-      // and picked before the fold the cursor went to LAND and so nowhere.
+      // measure: a screen folded to fit may hide the first of them, and
+      // picked before the fold the cursor went to it and so nowhere.
       this.relayout();
       this.moveCursorTo(this.firstMatch(selectors));
     });

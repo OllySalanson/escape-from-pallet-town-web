@@ -4,7 +4,7 @@ import { secureGrowthLeft } from '../hub/secureGrowth';
 import type { RaidPicks } from '../hub/raidOutlook';
 import { EMPTY_ARRANGEMENT } from '../items';
 import { availableContracts, FIRST_CONTRACT_ID, secureGrid, securePokemonLimit } from '../objectives';
-import { FIRST_CONTRACT, availableInsertionIds, runInsertions, type RunInsertion, type RunInsertionId } from '../run/runGeneration';
+import { FIRST_CONTRACT, availableInsertionIds, runInsertions, type RunInsertion } from '../run/runGeneration';
 import { activeSaveSlot, isPlaytestRun } from '../dev/playtestMode';
 import { cloudOver, cloudOverLanding } from '../world/valeCloud';
 import { guidedMission } from './bankMissions';
@@ -37,10 +37,6 @@ export interface ArenaKit {
   refused(line: string): void;
   /** Another pack was chosen at the rack: it is on the player's back at once. */
   dress(): void;
-  /** A way in has come under the cursor: the pit shows it. */
-  aim(insertionId: RunInsertionId): void;
-  /** YOUR TEAM, asked from the rim's card, and the card again once it is shut. */
-  team(): void;
 }
 
 /**

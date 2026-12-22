@@ -16,9 +16,7 @@ import {
   aimHopAt,
   cutPortalFloor,
   paintPortalRing,
-  portalDiveScales,
   portalFloorSquare,
-  portalHopAt,
   portalOpenPose,
   portalPlace,
   portalPointOfFloor,
@@ -33,14 +31,14 @@ import {
   type PortalShape,
 } from './arenaPortal';
 import { partnerFrame } from './partner';
-import type { StampHole } from './heldBreath';
 import type { Oval } from './arenaHall';
 
 /**
  * THE RAID ARENA's portal on the screen (`arenaPortal.ts` is what it is). It stands
  * in the screen's own pixels over the hall, on the hall's camera with no scroll,
- * under the dialogue box so a question can be asked over it, and under the jump's
- * own camera (`arenaDiveView.ts`), so whoever falls is drawn over it.
+ * under the dialogue box so a question can be asked over it. It is what a raid is
+ * looked back on in, coming home; going out is watched from over the player's
+ * shoulder (`atTheEdge.ts`).
  */
 
 /** Over the hall and its hints, under the dialogue box (1000). */
@@ -83,8 +81,6 @@ const MIST_STEP_MS = 140;
 const MIST_SHARE = 0.38;
 /** How long a light stays lit and dark, blinking on the way in chosen. */
 const LIGHT_BEAT_MS = 360;
-/** How near a click must be to a light to choose it, in screen pixels. */
-const LIGHT_REACH = 10;
 
 /**
  * The pixels one step of the lifting cloud took away (`ArenaView.thinTheFog`),
@@ -152,10 +148,7 @@ export interface PortalOpening {
   readonly partnerTexture: string | null;
 }
 
-const topLeft = (image: Phaser.GameObjects.Image | null): PortalPoint =>
-  image ? { x: Math.round(image.x - image.displayWidth / 2), y: Math.round(image.y - image.displayHeight) } : { x: 0, y: 0 };
-
-type Phase = 'opening' | 'open' | 'closing' | 'diving' | 'shut';
+type Phase = 'opening' | 'open' | 'closing' | 'shut';
 
 export class ArenaPortalView {
   private readonly scene: Phaser.Scene;
@@ -206,23 +199,15 @@ export class ArenaPortalView {
   private closeView: { readonly pixels: ImageData; ms: number } | null = null;
   private place: PortalPoint = { x: 0, y: 0 };
   private placeGoal: PortalPoint = { x: 0, y: 0 };
-  private shownAt: PortalPoint = { x: 0, y: 0 };
   private opening: PortalOpening | null = null;
   private stance: PortalPoint = { x: 0, y: 0 };
   private phase: Phase = 'shut';
   private phaseMs = 0;
   private lightMs = 0;
   private aimedId: string | null = null;
-  /** Whether the jump's stake card is up over the hole (`stakeShown`). */
-  private stakeUp = false;
   private aimFrom: PortalPoint | null = null;
   private aimMs = AIM_HOP_MS;
   private sizeKey = '';
-  /** The jump: how far over the edge, and how far down. */
-  private hop = 0;
-  private partnerHop = 0;
-  private going = false;
-  private dive = { zoom: 1, swing: 0 };
 
   public constructor(scene: Phaser.Scene, still: boolean) {
     this.scene = scene;
@@ -244,12 +229,12 @@ export class ArenaPortalView {
 
   /** Whether it stands over the rail, with the player and their partner drawn on its edge rather than in the hall. */
   public get covers(): boolean {
-    return this.phase === 'open' || this.phase === 'diving' || (this.phase === 'opening' && this.phaseMs >= PORTAL_OPEN_MS * 0.6);
+    return this.phase === 'open' || (this.phase === 'opening' && this.phaseMs >= PORTAL_OPEN_MS * 0.6);
   }
 
   /** Whether it is up, or coming up: what a press or a click is asking of while it is. */
   public get open(): boolean {
-    return this.phase === 'opening' || this.phase === 'open' || this.phase === 'diving';
+    return this.phase === 'opening' || this.phase === 'open';
   }
 
   /** Draws back from the rail to the whole portal, from wherever it stands now. */
@@ -263,16 +248,11 @@ export class ArenaPortalView {
     this.paint(source, shape);
     this.placeGoal = portalPlace(shape, opening.region);
     this.place = this.placeGoal;
-    this.shownAt = this.place;
     this.stance = portalStance(shape, opening.pitMiddle, opening.player);
     this.standFigures(opening);
     this.phase = this.still ? 'open' : 'opening';
     // Shutting and opened again at once, it comes back from as far as it had gone.
     this.phaseMs = reopening ? PORTAL_OPEN_MS * (1 - Math.min(1, this.phaseMs / PORTAL_CLOSE_MS)) : 0;
-    this.hop = 0;
-    this.partnerHop = 0;
-    this.going = false;
-    this.dive = { zoom: 1, swing: 0 };
     this.dim.setVisible(true);
     this.frame();
     return true;
@@ -283,11 +263,6 @@ export class ArenaPortalView {
     if (this.opening) {
       this.opening = { ...this.opening, pitOnScreen };
     }
-  }
-
-  /** A jump is under way: the way in's name goes, so what is at stake can be read over it. */
-  public goingOver(): void {
-    this.going = true;
   }
 
   /** Back to the rail. */
@@ -305,24 +280,20 @@ export class ArenaPortalView {
   }
 
   /**
-   * Room for it has changed: the card has been measured, say, or has gone. It
-   * stands in the middle of what there is, drawn again at the size that fits when
-   * `refit` (never mid-jump, when it is going down into what is already drawn).
+   * Room for it has changed, as a window is resized: it stands in the middle of
+   * what there is, drawn again at the size that fits.
    */
-  public moveTo(region: PortalRegion, refit = false): void {
+  public moveTo(region: PortalRegion): void {
     if (!this.shape || !this.source || !this.opening) {
       return;
     }
-    if (refit) {
-      const shape = portalShapeFor(region);
-      if (shape && (shape.width !== this.shape.width || shape.height !== this.shape.height)) {
-        const stance = this.opening;
-        this.opening = { ...stance, region };
-        this.paint(this.source, shape);
-        this.stance = portalStance(shape, stance.pitMiddle, stance.player);
-        this.place = portalPlace(shape, region);
-        this.shownAt = this.place;
-      }
+    const shape = portalShapeFor(region);
+    if (shape && (shape.width !== this.shape.width || shape.height !== this.shape.height)) {
+      const stance = this.opening;
+      this.opening = { ...stance, region };
+      this.paint(this.source, shape);
+      this.stance = portalStance(shape, stance.pitMiddle, stance.player);
+      this.place = portalPlace(shape, region);
     }
     this.opening = { ...this.opening, region };
     this.placeGoal = portalPlace(this.shape, region);
@@ -344,43 +315,6 @@ export class ArenaPortalView {
       drawPixelWindow(this.plate, { x: 0, y: 0, width, height: NAME_PLATE_HEIGHT }, { fill: 0x221d1e, border: 0xf0c454 });
       this.plate.setData('width', width);
     }
-  }
-
-  /** Where each way in's light is on the screen, while the portal is up and still: what a click is matched against. */
-  public lightsOnScreen(): readonly { readonly id: string; readonly x: number; readonly y: number }[] {
-    return this.phase === 'open' ? this.lights.map((light) => ({ id: light.id, x: this.place.x + light.at.x, y: this.place.y + light.at.y })) : [];
-  }
-
-  /** The way in a click on the screen is on, if it is on one. */
-  public lightAt(x: number, y: number): string | null {
-    if (this.phase !== 'open') {
-      return null;
-    }
-    const near = this.lights
-      .map((light) => ({ id: light.id, away: Math.hypot(this.place.x + light.at.x - x, this.place.y + light.at.y - y) }))
-      .sort((a, b) => a.away - b.away)[0];
-    return near && near.away <= LIGHT_REACH ? near.id : null;
-  }
-
-  /** Over the edge: how far through the hop the player is, and their partner a beat behind, each 0 to 1. */
-  public hopOver(hop: number, partnerHop: number): void {
-    this.phase = 'diving';
-    this.hop = hop;
-    this.partnerHop = partnerHop;
-    this.frame();
-  }
-
-  /**
-   * Where the hole the floor shows through stands on the screen once the
-   * portal is where it is going, at its own size: what is stamped over the pit
-   * on the rail stands inside it (`stampsTopInHole`).
-   */
-  public holeAtRest(): StampHole | null {
-    if (!this.shape) {
-      return null;
-    }
-    const { hole } = this.shape;
-    return { x: this.placeGoal.x + hole.x, y: this.placeGoal.y + hole.y, rx: hole.rx, ry: hole.ry };
   }
 
   /**
@@ -407,42 +341,6 @@ export class ArenaPortalView {
     return { oval: { x: this.place.x + rim.x, y: this.place.y + rim.y, rx: rim.rx, ry: rim.ry }, kerb: PORTAL_KERB };
   }
 
-  /** How far it has still to go to where it is going, in whole pixels: nothing once it is at rest. */
-  public get stillToGo(): PortalPoint {
-    return { x: this.place.x - this.placeGoal.x, y: this.place.y - this.placeGoal.y };
-  }
-
-  /** How far it has moved since it came up: a jump moves it to the middle, and the hall goes with it. */
-  public get movedBy(): PortalPoint {
-    return { x: this.place.x - this.shownAt.x, y: this.place.y - this.shownAt.y };
-  }
-
-  /** Where the player figure is on the screen, its frame's top-left. */
-  public playerOnScreen(): PortalPoint {
-    return topLeft(this.player);
-  }
-
-  /** Where the partner is on the screen, its frame's top-left, if it came. */
-  public partnerOnScreen(): PortalPoint | null {
-    return this.partner ? topLeft(this.partner) : null;
-  }
-
-  /** The player has gone over: the fall draws them now. */
-  public playerGone(): void {
-    this.player?.setVisible(false);
-  }
-
-  /** And their partner. */
-  public partnerGone(): void {
-    this.partner?.setVisible(false);
-  }
-
-  /** Going down: the jump's own zoom (1 at the rail) and how far the view has gone over to the landing. */
-  public diveTo(zoom: number, swing: number): void {
-    this.phase = 'diving';
-    this.dive = { zoom, swing };
-  }
-
   public update(deltaMs: number): void {
     if (this.phase === 'shut') {
       return;
@@ -457,7 +355,7 @@ export class ArenaPortalView {
       this.shut();
       return;
     }
-    // A card that comes or goes moves it, a pixel at a time and quickly.
+    // Its place moved, it goes there a pixel at a time and quickly.
     const toward = (from: number, to: number): number => (from === to ? to : from + Math.sign(to - from) * Math.max(1, Math.round(Math.abs(to - from) * Math.min(1, deltaMs / 160))));
     this.place = { x: toward(this.place.x, this.placeGoal.x), y: toward(this.place.y, this.placeGoal.y) };
     if (!this.still) {
@@ -551,9 +449,9 @@ export class ArenaPortalView {
    * gold and the hunter's after it in red, as far as the replay has got, each
    * led by where its walker is now. Only what falls inside the hole is drawn.
    */
-  private drawReplay(floorPoint: (at: PortalPoint) => PortalPoint, shape: PortalShape, shown: number, diving: boolean): void {
+  private drawReplay(floorPoint: (at: PortalPoint) => PortalPoint, shape: PortalShape, shown: number): void {
     const replay = this.source?.replay?.() ?? null;
-    if (!replay || diving || !this.square) {
+    if (!replay || !this.square) {
       this.replayLayer?.clear().setVisible(false);
       return;
     }
@@ -866,18 +764,6 @@ export class ArenaPortalView {
 
   // --- each frame ---------------------------------------------------------------
 
-  /**
-   * The jump's AT RISK and SAFE stand over the hole for a breath
-   * (`heldBreath.ts`), and the mark round the way in steps back while they do:
-   * left among them it stood beside SAFE and read as SAFE's own picture (the
-   * first session's look, 9 Dec 2026), and its light, the mark's middle, as a
-   * dot before the word. The way in is chosen by then, and both come back as
-   * the card goes.
-   */
-  public stakeShown(up: boolean): void {
-    this.stakeUp = up;
-  }
-
   /** Where the look mark is on the portal's picture: on the way in chosen, or on its way there. */
   private lookAt(): PortalPoint | null {
     const aimed = this.lights.find((light) => light.id === this.aimedId);
@@ -894,18 +780,9 @@ export class ArenaPortalView {
       return;
     }
     const pose = this.phase === 'closing' ? portalOpenPose(this.phaseMs, true) : this.phase === 'opening' ? portalOpenPose(this.phaseMs) : { drawn: 1, shown: 1, dim: PORTAL_DIM };
-    const diving = this.phase === 'diving';
-    const scales = diving ? portalDiveScales(this.dive.zoom) : { ring: 1, floor: 1 };
-    // What the view is centred on, on the portal's picture, and where on the screen that stands.
-    const aimed = this.lights.find((light) => light.id === this.aimedId)?.at ?? { x: shape.hole.x, y: shape.hole.y };
-    const focus = diving
-      ? { x: shape.hole.x + (aimed.x - shape.hole.x) * this.dive.swing, y: shape.hole.y + (aimed.y - shape.hole.y) * this.dive.swing }
-      : { x: shape.hole.x, y: shape.hole.y };
-    const { width, height } = this.scene.scale;
-    const settled = { x: this.place.x + focus.x, y: this.place.y + focus.y };
-    const onScreen = diving
-      ? { x: settled.x + (width / 2 - settled.x) * this.dive.swing, y: settled.y + (height / 2 - settled.y) * this.dive.swing }
-      : settled;
+    // What the view is centred on: the middle of the hole, on the portal's picture, and where on the screen that stands.
+    const focus = { x: shape.hole.x, y: shape.hole.y };
+    const onScreen = { x: this.place.x + focus.x, y: this.place.y + focus.y };
     // Drawing back: from the pit as the rail sees it to the portal's own size and place.
     const from = opening.pitOnScreen;
     const grown = from.rx / shape.hole.rx;
@@ -918,15 +795,14 @@ export class ArenaPortalView {
         .setAlpha(pose.shown)
         .setVisible(true);
     };
-    put(this.ring, scale * scales.ring);
-    put(this.floor, scale * scales.floor);
-    // Going down, the hall goes the rest of the way dark as the steps rush past.
-    this.dim.setAlpha(diving ? PORTAL_DIM + (1 - PORTAL_DIM) * Math.min(1, (this.dive.zoom - 1) * 2) : pose.dim);
+    put(this.ring, scale);
+    put(this.floor, scale);
+    this.dim.setAlpha(pose.dim);
     const settledNow = pose.drawn >= 1 && this.phase !== 'closing';
     // The lights, and the mark on the one chosen, ride on the floor.
     const floorPoint = (at: PortalPoint): PortalPoint => ({
-      x: Math.round(centre.x + (at.x - focus.x) * scale * scales.floor),
-      y: Math.round(centre.y + (at.y - focus.y) * scale * scales.floor),
+      x: Math.round(centre.x + (at.x - focus.x) * scale),
+      y: Math.round(centre.y + (at.y - focus.y) * scale),
     });
     // The way in chosen keeps its light, and the mark round it breathes in and out a pixel.
     const beat = !this.still && Math.floor(this.lightMs / LIGHT_BEAT_MS) % 2 === 1;
@@ -937,13 +813,7 @@ export class ArenaPortalView {
       light.image
         .setPosition(at.x, at.y)
         .setAlpha(pose.shown)
-        .setVisible(
-          !diving &&
-            inHole(light.at) &&
-            this.source?.covered?.(light.floorPixel) !== true &&
-            // The chosen one's light is the mark's middle, and steps back with it.
-            !(this.stakeUp && light.id === this.aimedId),
-        );
+        .setVisible(inHole(light.at) && this.source?.covered?.(light.floorPixel) !== true);
     }
     if (this.pin && this.square) {
       const pinned = portalPointOfFloor(this.pin.floorPixel, this.square, shape);
@@ -951,11 +821,11 @@ export class ArenaPortalView {
       this.pin.image
         .setPosition(at.x, at.y + (beat ? -1 : 0))
         .setAlpha(pose.shown)
-        .setVisible(!diving && inHole(pinned) && this.source?.covered?.(this.pin.floorPixel) !== true);
+        .setVisible(inHole(pinned) && this.source?.covered?.(this.pin.floorPixel) !== true);
     }
-    this.drawReplay(floorPoint, shape, pose.shown, diving);
+    this.drawReplay(floorPoint, shape, pose.shown);
     const look = this.lookAt();
-    const lookOn = look && !diving && this.look && inHole(look) && !this.stakeUp;
+    const lookOn = look && this.look && inHole(look);
     if (this.look) {
       this.look.setVisible(Boolean(lookOn)).setAlpha(pose.shown);
       if (look) {
@@ -965,7 +835,7 @@ export class ArenaPortalView {
     }
     // Its name over it, once it has come to rest there.
     const plateWidth = (this.plate.getData('width') as number | undefined) ?? 0;
-    const plateShown = Boolean(lookOn) && settledNow && !this.going && this.aimMs >= AIM_HOP_MS && this.plateName !== '';
+    const plateShown = Boolean(lookOn) && settledNow && this.aimMs >= AIM_HOP_MS && this.plateName !== '';
     this.plate.setVisible(plateShown);
     this.plateText.setVisible(plateShown);
     if (plateShown && look) {
@@ -994,14 +864,12 @@ export class ArenaPortalView {
       this.plate.setPosition(x, y);
       this.plateText.setPosition(x + NAME_PLATE_WORDS.x, y + NAME_PLATE_WORDS.y);
     }
-    // The player stood on the edge, and their partner beside them; over the edge on a jump.
+    // The player stood on the edge, and their partner beside them.
     const figuresShown = this.phase === 'closing' ? 0 : pose.drawn >= 0.7 ? pose.shown * Math.min(1, (pose.drawn - 0.7) / 0.3) : 0;
     const stance = { x: Math.round(centre.x + (this.stance.x - focus.x) * scale), y: Math.round(centre.y + (this.stance.y - focus.y) * scale) };
-    const hop = portalHopAt(this.hop, this.stance, { x: shape.hole.x, y: shape.hole.y });
-    this.player?.setPosition(stance.x + hop.x, stance.y + 4 + hop.y).setAlpha(diving ? 1 : figuresShown);
+    this.player?.setPosition(stance.x, stance.y + 4).setAlpha(figuresShown);
     const side = this.stance.x <= shape.rim.x ? 1 : -1;
-    const partnerHop = portalHopAt(this.partnerHop, this.stance, { x: shape.hole.x, y: shape.hole.y });
-    this.partner?.setPosition(stance.x + side * 14 + partnerHop.x, stance.y + 6 + partnerHop.y).setAlpha(diving ? 1 : figuresShown);
+    this.partner?.setPosition(stance.x + side * 14, stance.y + 6).setAlpha(figuresShown);
   }
 }
 

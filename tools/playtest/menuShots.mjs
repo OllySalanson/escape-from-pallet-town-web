@@ -284,8 +284,6 @@ try {
   await shoot('rack');
   await openHallPanel(page, 'locker');
   await shoot('locker');
-  await openHallPanel(page, 'rim');
-  await shoot('rim');
 
   if (raid) {
     await jumpIn(page, { until: (expression, what) => page.waitFor(expression, { what }) });

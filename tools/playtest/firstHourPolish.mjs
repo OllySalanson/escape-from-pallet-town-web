@@ -3,11 +3,9 @@
 //
 //   1. The harbour's controls bar at minute one offers only lists with
 //      something in them: no FAVOURS, DEX, MAP or SAY yet.
-//   2. THE RAID ARENA's rim card opens with the cursor off JUMP IN, for a fit
-//      team too, so the jump is always a second, deliberate press.
-//   3. Home with a job of the kind just banked, the result card says NEXT JOB:
+//   2. Home with a job of the kind just banked, the result card says NEXT JOB:
 //      ANOTHER CASE, never YOUR SECOND JOB over the same name.
-//   4. A new save's first raid has one hunter: beat it, and nobody else comes,
+//   3. A new save's first raid has one hunter: beat it, and nobody else comes,
 //      and the raid writes down that the hunter on the red line was beaten.
 //
 //   node tools/playtest/firstHourPolish.mjs <test-mode build url> <out dir> [--port=N] [--before]
@@ -15,7 +13,7 @@
 // Stepped throughout. With --before it photographs and prints without asserting.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { attachBrowser, launchBrowser } from './browser.mjs';
-import { GAME, SAVE_KEY, deploy, openHallPanel, sceneIs } from './deploy.mjs';
+import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const [base, out] = args.filter((arg) => !arg.startsWith('--'));
@@ -97,31 +95,13 @@ try {
     expect('and no FAVOURS, DEX, MAP or SAY with nothing behind them', !['FAVOURS', 'DEX', 'MAP', 'SAY'].some((word) => bar.includes(word)), bar.join(' '));
   }
 
-  // --- 2: the rim card's cursor, a fit team ------------------------------------
+  // --- 1, after a raid: the bar has more to offer -----------------------------
   await startFrom(NEWCOMER);
   await readOn('base');
   const after = await page.evaluate(barWords);
   console.log(`the bar after a raid: ${after.join(' · ')}`);
   if (!before) expect('after a raid the bar offers MAP and SAY', ['MAP', 'SAY'].every((word) => after.includes(word)), after.join(' '));
-  await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); b.goTo({ savedGame: b.saveManager.load(), room: 'raid-arena' }, 'interiorEnter'); })()`);
-  await until(`(() => { const b = ${GAME}.scene.getScene('base'); return b.ready && b.room?.id === 'raid-arena'; })()`, 'the arena hall');
-  await readOn('base');
-  await openHallPanel(page, 'rim', { press, until, wait, settleMs: 200 });
-  await wait(800);
-  const cursor = await page.evaluate(`(() => { const at = document.activeElement; return { jump: Boolean(at?.matches('.rim-actions [data-start]')), row: at?.closest('[data-rim-row]')?.getAttribute('data-rim-row') ?? null, text: (at?.innerText ?? '').replace(/\\s+/g, ' ').trim().slice(0, 60) }; })()`);
-  console.log(`the rim card opens on ${JSON.stringify(cursor)}`);
-  await page.screenshot(`${out}/${when}-2-rim-cursor.png`);
-  if (!before) {
-    expect('the rim card opens off JUMP IN for a fit team', !cursor.jump, JSON.stringify(cursor));
-    await press('Enter');
-    await wait(400);
-    const moved = await page.evaluate(`Boolean(document.activeElement?.matches('.rim-actions [data-start]')) && ${sceneIs('hub')}`);
-    expect('a first ENTER goes to JUMP IN and does not jump', moved);
-  }
-  await press('Escape');
-  await wait(400);
-
-  // --- 3: home with another case to fetch -----------------------------------
+  // --- 2: home with another case to fetch -----------------------------------
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 3, extracted: 3, wiped: 0 } };
     save.raidProgress.standingContractsBanked = 1;
@@ -151,7 +131,7 @@ try {
   await page.screenshot(`${out}/${when}-3-another-dispatch.png`);
   if (!before) expect('the card says NEXT JOB: ANOTHER CASE', /NEXT JOB ANOTHER CASE/.test(card) && !/SECOND JOB/.test(card), card);
 
-  // --- 4: a first raid's one hunter -------------------------------------------
+  // --- 3: a first raid's one hunter -------------------------------------------
   await page.evaluate(`(() => { localStorage.clear(); sessionStorage.clear(); })()`);
   await page.send('Page.reload', {});
   await deploy(page, url.href, { press, click, until, wait, paused: true, starter: 'Charmander' });
