@@ -17529,15 +17529,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.refreshBoats();
     this.refreshRunTimerHud(deltaMs);
     raidMusic.tend(deltaMs, () => ({
+      carrying: this.carryingWhatTheyCameFor(),
+      heldUp: Boolean(this.heldUp),
+      heardIt: this.runSession?.liftHeard === true && this.runSession.liftChaseCome !== true,
       remainingMs: snapshot.remainingMs,
       durationMs: snapshot.durationMs,
       enraged: snapshot.isEnraged,
       hunterSteps: this.hunterState.defeated || this.hunterLostYou() ? null : this.hunterStepsAway(),
       planetAbout: this.planetIsAbout(),
       hushed: Object.values(HUNTER_SIGNS).some(({ hushes, edge }) => hushes === true && edge !== undefined && this.hunterEdges?.get(edge)?.up === true),
-      carrying: this.carryingWhatTheyCameFor(),
-      heldUp: Boolean(this.heldUp),
-      heardIt: this.runSession?.liftHeard === true && this.runSession.liftChaseCome !== true,
     }));
     if (snapshot.isEnraged && this.runSession.manager.isEnrageGraceExpired) {
       this.endRaidOutOfTime();
