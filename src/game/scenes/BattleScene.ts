@@ -4787,10 +4787,12 @@ export class BattleScene extends Phaser.Scene {
     this.prepareForcedReplacement();
     this.mode = 'events';
     this.commandContainer.setVisible(false);
+    const hurt = spentOnMoves ? this.itemLesson() : [];
     this.showCombatEvents(
       events,
       leading,
-      spentOnMoves ? [...this.itemLesson(), ...this.catchLessonLine()] : [],
+      // The arrow is on HEAL the turn OAK has just said HEAL.
+      spentOnMoves ? [...hurt, ...this.catchLessonLine(hurt.length === 0)] : [],
       rewardMessages,
     );
   }
@@ -4890,11 +4892,25 @@ export class BattleScene extends Phaser.Scene {
     return [line];
   }
 
+  /** Every turn after OAK has said BALL, whatever was pressed last: one more FIGHT and the next SPACE knocked it out. */
+  private restOnBall(): void {
+    const ball = this.mainActions().findIndex((action) => action.type === 'choose-ball');
+    if (ball >= 0) {
+      this.lastMainCommand = ball;
+    }
+  }
+
   /** The first raid's catch: "BALL it now! It may break free.", once, the turn it drops to two thirds (`catchLessonMessage`), and again each time it hangs on. */
-  private catchLessonLine(): string[] {
+  private catchLessonLine(arrowIsFree = true): string[] {
+    if (this.catchLesson === null) {
+      return [];
+    }
     const foe = this.state.enemy;
-    // Hanging on, it is said every time, and the menu is back on BALL every time.
-    if (this.catchLesson !== 'owed' && !(this.foeHangsOn && foe.currentHp === 1)) {
+    // Said once, and again each time one hangs on.
+    if (this.catchLesson === 'said' && !(this.foeHangsOn && foe.currentHp === 1)) {
+      if (arrowIsFree) {
+        this.restOnBall();
+      }
       return [];
     }
     const line = catchLessonMessage({
@@ -4912,10 +4928,7 @@ export class BattleScene extends Phaser.Scene {
     // hint brings it back on ITEM: on FIGHT, a newcomer pressing only OK
     // knocked out the bird they had just been told to keep (the critic's
     // second pass, 25 Nov 2026).
-    const ball = this.mainActions().findIndex((action) => action.type === 'choose-ball');
-    if (ball >= 0) {
-      this.lastMainCommand = ball;
-    }
+    this.restOnBall();
     return [line];
   }
 

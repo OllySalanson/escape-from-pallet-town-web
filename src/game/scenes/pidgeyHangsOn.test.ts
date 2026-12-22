@@ -62,7 +62,7 @@ describe('a PIDGEY to be caught, after one has been knocked out', () => {
   });
 });
 
-describe('the menu, with a PIDGEY hanging on', () => {
+describe('the menu, with a PIDGEY to be caught', () => {
   const after = (enemyHp: number, foeHangsOn: boolean) => {
     const battle = Object.create(BattleScene.prototype) as BattleScene;
     const bag = new Bag();
@@ -85,8 +85,8 @@ describe('the menu, with a PIDGEY hanging on', () => {
     expect(after(1, true)).toEqual({ said: [SURE_CATCH_LINE], on: 'choose-ball' });
   });
 
-  it('and says it once of any other', () => {
-    expect(after(6, true).said).toEqual([]);
-    expect(after(1, false).said).toEqual([]);
+  it('and once OAK has said it, whichever PIDGEY it is and whatever was pressed last', () => {
+    expect(after(6, true)).toEqual({ said: [], on: 'choose-ball' });
+    expect(after(1, false)).toEqual({ said: [], on: 'choose-ball' });
   });
 });

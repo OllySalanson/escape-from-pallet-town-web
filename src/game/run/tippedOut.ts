@@ -113,16 +113,23 @@ function teamHome(report: ExtractionReport): readonly TippedMate[] {
 
 const times = (count: number): string => (count === 1 ? '' : count === 2 ? ' twice' : ` ${count} times`);
 
+/** "a POTION", "2 POTIONS", or of more than one kind "5 things". */
+function thingsSaid(items: readonly ReportItem[]): string {
+  const [{ itemId, quantity }] = items;
+  if (items.length > 1) {
+    return `${items.reduce((sum, each) => sum + each.quantity, 0)} things`;
+  }
+  const name = fireRedCaps(itemNameFor(itemId, quantity));
+  return quantity === 1 ? withArticle(name) : `${quantity} ${name}`;
+}
+
 /** What was done out there, in one sentence of the two things most worth saying; or, on a raid nothing happened on, how that went. */
-function whatWasDone({ spent = [], did, ledgerFound, ledgerPaid }: ExtractionReport): string {
-  const used = spent.map(({ itemId, quantity }) => {
-    const name = fireRedCaps(itemNameFor(itemId, quantity));
-    return quantity === 1 ? withArticle(name) : `${quantity} ${name}`;
-  });
+function whatWasDone({ spent = [], handedOver = [], did, ledgerFound, ledgerPaid }: ExtractionReport): string {
   const deeds = [
     did && did.escapes > 0 ? `got away from the hunter${times(did.escapes)}` : '',
+    handedOver.length > 0 ? `handed over ${thingsSaid(handedOver)}` : '',
     did && did.trainers > 0 ? `beat ${did.trainers === 1 ? 'a trainer' : `${did.trainers} trainers`}` : '',
-    used.length > 0 ? `used ${used.length > 1 ? `${spent.reduce((sum, { quantity }) => sum + quantity, 0)} things` : used[0]}` : '',
+    spent.length > 0 ? `used ${thingsSaid(spent)}` : '',
   ].filter(Boolean);
   if (deeds.length > 0) {
     return `You ${deeds.slice(0, 2).join(' and ')}.`;
@@ -148,6 +155,7 @@ export function tippedOutOf(report: ExtractionReport, { clock, news }: { readonl
       ...report.ledgerFound.pokemon.map((pokemon) => mateOf(pokemon, pokemon.cameBack ? '' : 'NEW!', pokemon.cameBack ? 'Back from where they fell.' : 'Yours now.')),
       ...report.ledgerPaid.pokemon.map((pokemon) => mateOf(pokemon, 'NEW!', 'For the job.')),
     ],
-    raid: { name: report.closeCall ?? clock, does: news || whatWasDone(report) },
+    // MISSION 1 has no clock anywhere, so it is called by what it brought home.
+    raid: { name: report.closeCall ?? (report.noClock ? (report.missionsHome?.[0]?.title ?? 'HOME') : clock), does: news || whatWasDone(report) },
   };
 }
