@@ -136,6 +136,7 @@ import { buildExtractionReport } from '../run/extractionReport';
 import { wipedContractReport } from '../objectives/contractReport';
 import { buildWipeSettlement, deployedRaidCondition } from '../run/raidSettlement';
 import { holdUnsavedEnding } from '../run/unsavedEnding';
+import { hunterTeamLeft } from '../run/hunterTeams';
 import { clearRaidResumeWriter, elsewhereFacts, setRaidResumeWriter, writeFightOverResume, writeRaidResume, type FightState, type FoeState } from '../run/raidResume';
 import {
   packFullForPokemonLine,
@@ -1168,7 +1169,9 @@ export class BattleScene extends Phaser.Scene {
       // whoever still stands on the field and whoever has not been sent out.
       foesLeft: this.trainer
         ? [this.state.enemy, this.state.enemyPartner].filter((unit) => unit !== null && unit.currentHp > 0).length +
-          Math.max(0, this.trainer.party.length - this.state.enemySentOut)
+          // One already beaten when the fight began - a fight taken up, a hunter
+          // met again - stands at the back of the party and is nobody left.
+          this.trainer.party.slice(this.state.enemySentOut).filter((pokemon) => !pokemon.isFainted).length
         : null,
     };
   }
@@ -3923,6 +3926,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     this.runSession?.manager.registerHunterFlee();
+    this.leaveTheHunterHurt();
     if (this.hunterState) {
       this.hunterState = beginHunterDisengage(this.hunterState);
     }
@@ -3933,6 +3937,19 @@ export class BattleScene extends Phaser.Scene {
     this.commandContainer.setVisible(false);
     audioManager.play('flee');
     this.returnToWorld();
+  }
+
+  /**
+   * The hunter got away from keeps the team it has just shown, as hurt as this
+   * fight left it: that is who catches the player next (`run/hunterTeams.ts`).
+   */
+  private leaveTheHunterHurt(): void {
+    if (!this.runSession?.hunterTeams) {
+      return;
+    }
+    const foes = this.foesAsTheyStand();
+    this.foesFought.forEach((pokemon, index) => takeUpFoe(pokemon, foes[index]));
+    this.runSession.hunterTeams = hunterTeamLeft(this.runSession.hunterTeams, this.foesFought);
   }
 
   /** A bout given up: it goes home lost, after one line. */
@@ -5091,6 +5108,26 @@ export class BattleScene extends Phaser.Scene {
     this.writeFight();
   }
 
+  /** Everybody on the other side as the last resolved turn left them, in the order the fight holds them. */
+  private foesAsTheyStand(): FoeState[] {
+    const onField = (pokemon: Pokemon): BattleCombatant | undefined =>
+      slotsOf(this.state, 'enemy')
+        .map((ref) => unitAt(this.state, ref))
+        .find((combatant): combatant is BattleCombatant => combatant?.pokemon === pokemon);
+    // The engine keeps a foe's HP on the field, never on the Pokemon. A
+    // trainer sends its party out in order and never calls one back, so one
+    // already sent out and no longer on the field is one that fell - often
+    // in the same turn its replacement came out, so it is never seen down.
+    return this.foesFought.map((pokemon, index) => {
+      const field = onField(pokemon);
+      if (field) {
+        return foeStateOf(pokemon, field);
+      }
+      const fell = this.state.trainer !== undefined && index < this.state.enemySentOut;
+      return fell ? { ...foeStateOf(pokemon, undefined), hp: 0, status: null, sleepTurns: 0 } : foeStateOf(pokemon, undefined);
+    });
+  }
+
   /**
    * Writes this fight down as it stands (`run/raidResume.ts`): the raid it is
    * part of, the fight as its payload named it, and the other side as the last
@@ -5106,22 +5143,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.state.outcome === 'caught') {
       return;
     }
-    const onField = (pokemon: Pokemon): BattleCombatant | undefined =>
-      slotsOf(this.state, 'enemy')
-        .map((ref) => unitAt(this.state, ref))
-        .find((combatant): combatant is BattleCombatant => combatant?.pokemon === pokemon);
-    // The engine keeps a foe's HP on the field, never on the Pokemon. A
-    // trainer sends its party out in order and never calls one back, so one
-    // already sent out and no longer on the field is one that fell - often
-    // in the same turn its replacement came out, so it is never seen down.
-    const foes = this.foesFought.map((pokemon, index) => {
-      const field = onField(pokemon);
-      if (field) {
-        return foeStateOf(pokemon, field);
-      }
-      const fell = this.state.trainer !== undefined && index < this.state.enemySentOut;
-      return fell ? { ...foeStateOf(pokemon, undefined), hp: 0, status: null, sleepTurns: 0 } : foeStateOf(pokemon, undefined);
-    });
+    const foes = this.foesAsTheyStand();
     const lead = this.party.pokemon.indexOf(this.state.player.pokemon);
     writeRaidResume(new SaveManager(), 'battle', { ...this.raidCarriageNow(), ...this.fight }, {
       foes,

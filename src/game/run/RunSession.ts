@@ -18,6 +18,7 @@ import type { WorldMapId } from '../worldMap';
 import type { CacheSearchState } from '../world/cacheSearch';
 import type { WorldLoot } from '../world/loot';
 import type { HunterPack } from '../world/hunterPack';
+import type { HunterTeams } from './hunterTeams';
 import type { TrainerBag } from '../world/trainerBags';
 
 export interface RaidLocation {
@@ -304,6 +305,8 @@ export interface ActiveRunSession {
    * every district.
    */
   hunterPrizePaid?: boolean;
+  /** The team each hunter has shown this raid, as the player last left it (`run/hunterTeams.ts`). */
+  hunterTeams?: HunterTeams;
   /**
    * The trainers who have paid this raid their prize money, by trainer id.
    * Written into the save's `raidProgress.trainersPaid` only when the raid is
