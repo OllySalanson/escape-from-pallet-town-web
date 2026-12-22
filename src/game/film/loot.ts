@@ -1,6 +1,7 @@
 import { THINGS_TAKEN } from '../base/planetHeist';
 import type { FilmSetting, FilmSheet } from './film';
-import { chance, drawn, type Picture } from './pixels';
+import { standFollower } from './figures';
+import { blank, chance, drawn, type Picture } from './pixels';
 import type { Riding } from './planetShip';
 
 /** The small stuff off the streets, drawn a pixel at a time: whatever is not nailed down, and some that is. */
@@ -31,4 +32,13 @@ export function ringLoad(sheet: FilmSetting['sheet'], scale: number, strewn: num
     off: (chance(index, 63) - 0.5) * 0.42,
   }));
   return [...small, ...things];
+}
+
+/** The little girl's PIKACHU as he rides the ring, looking out: across it from the pinched L, so he comes round the front. */
+const PIKACHU_RIDES = 7 / 12;
+export const PIKACHU_SHEET = { kind: 'follower', species: 'pikachu' } as const satisfies FilmSheet;
+export function pikachuRiding(sheet: FilmSetting['sheet'], scale = 1): Riding {
+  const held = blank(32, 32);
+  standFollower(held, sheet(PIKACHU_SHEET), 16, 30, { shadow: false });
+  return { picture: held, place: PIKACHU_RIDES, scale };
 }

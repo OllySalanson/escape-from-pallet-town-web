@@ -315,9 +315,11 @@ to a way home, with its picture beside the dial, still after it once the set is
 looked at again and put away untouched, and back on the raid's own errand once the
 set is left on YOU; on a new save's first raid it fails a compass that left
 the catch. With `--hunter=N` it brings the hunters out, the nearest after the player N steps' walk off, and checks that Oak rings
-(`objectives/oakRings.ts`): his key beside the game - the bar's on a desktop, the
-tray's on a phone - is lit, no box came up, it has stopped shaking and is still lit
-two seconds on, O opens the set on the hunter, and the light then goes.
+(`objectives/oakRings.ts`): his face is up over the raid (`ui/oakCall.ts`), his key
+beside the game - the bar's on a desktop, the tray's on a phone - is lit, no box
+came up, it has stopped shaking and is still lit two seconds on, O has him say his
+line while the player walks and the clock runs and the light goes, O puts the line
+away, and the next O opens the set on the hunter. `--ring-only` stops there.
 `--face=ride,glitter,guard,gate,box` stands the player in front of each of those in
 turn, back turned and then facing it, and fails unless the set opens on the thing
 faced with Oak's line about it (`--level=30` for the glitter, which is laid only
@@ -1454,6 +1456,8 @@ real touches through `Input.dispatchTouchEvent`. A step is `{ "tap": [x, y] }`,
 `{ "wait": ms }`, `{ "eval": "js" }` or `{ "shot": "name" }`; `emulateDevice`,
 `touchTap` and `centreOf` are exported for a driver of its own.
 `roomTaps.mjs <test-mode build url> <dir> [--device=iphone|small|narrow] [--only=room,room,raid] [--before]` plays every room of the base by finger alone: something in each tapped and wanted to answer, then its mat, staircase or arch tapped and wanted to let the player out, then the mat of a raid's POKéMON CENTER. The rooms are the doors' own and whatever their stairs lead to, so a new room is played without being named; it fails if one ignores a finger (`docs/screens/room-taps/`).
+
+`boxTaps.mjs <test-mode pixels build url> <dir> [--device=iphone|small|iphone-landscape] [--before]` reads somebody to the end by finger on one spot of open floor, in a room and in a raid, taps that spot once more at the same pace and wants the player where they stood, then taps a moment later and wants them walking there; and taps NOT NOW twice at a question that leaves nothing on the screen (`src/game/input/tapRun.ts`).
 
 `clockGrows.mjs <test-mode build url> <out dir> <name> [--phone=portrait|small]` plays the landing of a save's second raid and of its third, and pictures the third as its clock winds itself up from 2:30 to 5:00 (`docs/screens/clock-grows/`). It steps the loop, so every picture is of a known moment.
 

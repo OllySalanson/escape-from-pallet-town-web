@@ -1,8 +1,8 @@
 import { reserveTopRightCorner } from './cornerReserve';
 import { feedbackTabEdge, FEEDBACK_TAB_STRIP } from './menuStage';
-import { BAR_REFRESH_MS, keycapOf, keyPicture } from '../ui/controlsBar';
-import { iconUrl } from '../ui/icons';
+import { BAR_REFRESH_MS, keycapOf } from '../ui/controlsBar';
 import { escapeAttribute } from '../ui/pixelUi';
+import { ringerFaceMarkup } from '../ui/ringerFace';
 
 /**
  * The frame round the game: what fills the window the whole-pixel stage leaves
@@ -341,14 +341,14 @@ const place = (element: HTMLElement, box: Box): void => {
 
 /**
  * What Oak's key in the frame holds: the keycap, then the word, as the house's
- * "H DECORATE" lays out a key, and the controls bar's picture for him after
- * them. OAK above its key read as "OAK 0" to two of four laptop players (the
+ * "H DECORATE" lays out a key, and his face after them, as the bar's tile
+ * wears it while he rings - it stands only while he does. OAK above its key read as "OAK 0" to two of four laptop players (the
  * usability re-test, 15 Dec 2026). Where the frame has room for only a square,
- * the stylesheet shows the picture alone.
+ * the stylesheet shows the face alone.
  */
 export function oakKeyMarkup(code: string): string {
   return `<span class="oak-label"><span class="oak-cap">${escapeAttribute(keycapOf(code))}</span><span class="oak-word">OAK</span></span>`
-    + `<img src="${iconUrl(keyPicture('OAK') ?? 'radio-mast')}" alt="" aria-hidden="true" />`;
+    + ringerFaceMarkup();
 }
 
 /** One of the frame's buttons: never focused, since SPACE and ENTER are the game's. */
@@ -384,8 +384,8 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
   const help = frameButton(document, 'help', 'cb-ask', () => host.openScreen('help'));
   help.setAttribute('aria-label', 'Help: every key');
   help.title = 'Help: every key';
-  // Oak's key, gold, as the bar's tile for it is: its keycap, the bar's
-  // picture and the word; a click answers him as O does.
+  // Oak's key, gold, as the bar's tile for it is: its keycap, the word and
+  // his face; a click answers him as O does.
   let ringingCode = 'KeyO';
   const oak = frameButton(document, 'oak', '', () => host.pressKey?.(ringingCode), oakKeyMarkup(ringingCode));
   const oakCap = oak.querySelector<HTMLElement>('.oak-cap');

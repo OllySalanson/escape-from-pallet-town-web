@@ -47,10 +47,12 @@ import { coverPicture } from '../display/coverPicture';
 export interface ExtractionSceneData {
   readonly report: ExtractionReport;
   /**
-   * The world's last frame, for a raid that got out (`WorldScene.handOverWithThePlace`):
-   * the stage stands in the place it got out of. Absent, the stage stands on black.
+   * What a raid that got out stands in front of: home, as the ride there ended
+   * (`RideHomeScene`), or where nobody rode - reduced motion, a map maker's
+   * try - the world's last frame, the place it got out of
+   * (`WorldScene.handOverWithThePlace`). Absent, the stage stands on black.
    */
-  readonly place?: HTMLImageElement;
+  readonly place?: HTMLImageElement | HTMLCanvasElement;
 }
 
 /** The texture the place a raid got out of is held in, one raid at a time. */
@@ -158,8 +160,8 @@ export class ExtractionScene extends Phaser.Scene {
   private fullReport = false;
   /** The haul's chime waits for the screen to answer: set when reduced motion draws it already stowed. */
   private chimeAtLock = false;
-  /** The place the raid got out of, when the world handed its last frame over. */
-  private place: HTMLImageElement | null = null;
+  /** Home, or the place the raid got out of, when a picture of it was handed over. */
+  private place: HTMLImageElement | HTMLCanvasElement | null = null;
 
   public constructor() {
     super('extraction');
@@ -232,7 +234,11 @@ export class ExtractionScene extends Phaser.Scene {
     if (this.textures.exists(PLACE_TEXTURE)) {
       this.textures.remove(PLACE_TEXTURE);
     }
-    this.textures.addImage(PLACE_TEXTURE, place);
+    if (place instanceof HTMLImageElement) {
+      this.textures.addImage(PLACE_TEXTURE, place);
+    } else {
+      this.textures.addCanvas(PLACE_TEXTURE, place);
+    }
     const picture = this.add.image(0, 0, PLACE_TEXTURE).setOrigin(0.5, 0.5);
     // Laid again whenever the stage is resized - a phone's address bar sliding
     // away, a phone turned - or it is left short of the stage it stood in.

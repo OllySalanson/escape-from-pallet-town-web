@@ -199,6 +199,8 @@ type VehicleCell = (typeof VEHICLE_CELLS)[number];
 
 /** Pidgeot's sheet: two frames a row, rows down, up, left, right. Its wings beat between the two. */
 const PIDGEOT_DOWN_FRAMES = [0, 1] as const;
+/** Its two wing beats from behind, which it is seen from on the ride home (`homeward/rideHome.ts`). */
+export const PIDGEOT_UP_FRAMES = [2, 3] as const;
 
 export interface RidePicture {
   readonly texture: string;

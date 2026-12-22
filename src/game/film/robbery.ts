@@ -46,6 +46,7 @@ export const ROBBERY: Film<RobberyTold> = {
     { atMs: HARBOUR_FROM + 5080, effect: 'firework' },
   ],
   words: [...TITLE_WORDS, 'TEAM PLANET', ...HARBOUR_WORDS],
+  endsIn: 'picture',
   still: { atMs: 4400, holdMs: 2600 },
   open: (setting, told): FilmPainter => {
     const pinched: Riding = { picture: pinchedLetter(), place: PINCHED_AT, scale: 1 };

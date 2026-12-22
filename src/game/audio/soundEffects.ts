@@ -926,6 +926,19 @@ export const SOUND_EFFECTS = {
     moment: 'Extraction - the haul is out',
     tones: run([392, 523, 659, 784, 1047], 0.1, 0.075, 0.055),
   },
+  homeLight: {
+    channel: 'world',
+    moment: 'The ride home: a thing brought back lights a window in the town',
+    // A small bell far off over water: one struck note and its fifth, left to
+    // ring. Quiet, because it says itself up to six times in a second and a half.
+    tones: [tri(1047, 0.05, 0.05), tri(1568, 0.26, 0.045, 0.04)],
+  },
+  homeLightLast: {
+    channel: 'world',
+    moment: 'The ride home: the last of the haul lights its window',
+    // The same bell, come to rest on the chord under it: they are all home.
+    tones: [tri(1047, 0.05, 0.05), tri(1568, 0.1, 0.05, 0.04), tri(1319, 0.42, 0.05, 0.12), tri(784, 0.42, 0.035, 0.12)],
+  },
   haulDrop: {
     channel: 'world',
     moment: 'The result card: a thing from the haul drops into the sack',

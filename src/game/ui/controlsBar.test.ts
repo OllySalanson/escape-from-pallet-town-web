@@ -49,6 +49,12 @@ describe('the controls bar', () => {
     expect(ringing).toMatch(/class="cb-tile" data-key="KeyL"/);
     const lit = controlsBarMarkup([{ ...letterShortcut('O', 'OAK'), ringing: 'lit' }], []);
     expect(lit).toMatch(/class="cb-tile is-ringing" data-key="KeyO"/);
+    // It wears his face while he has news, in place of the radio mast, and only then.
+    expect(lit).toContain('ringer-face');
+    expect(lit).not.toContain('radio-mast');
+    const calm = controlsBarMarkup([letterShortcut('O', 'OAK')], []);
+    expect(calm).not.toContain('ringer-face');
+    expect(calm).toContain('radio-mast');
   });
 
   it('shows the team as the party\'s icons, and pressing it is P', () => {

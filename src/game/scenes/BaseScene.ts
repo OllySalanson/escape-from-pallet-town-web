@@ -64,6 +64,7 @@ import {
 import { StarterPreview } from '../ui/StarterPreview';
 import { SEND_OUT_OPEN_MS, sendOutPose, type Point } from '../base/partnerSendOut';
 import {
+  ERRANDS,
   FAVOUR_ANSWERS,
   declineErrand,
   errandLines,
@@ -545,12 +546,17 @@ import { WalkingTale } from '../base/arenaTale';
 import { HARBOUR_PHRASES, type HarbourPhraseId } from '../harbour/harbourPhrases';
 import { asExtra, letterShortcut, shortcutsInHint, withMoment, type TouchShortcut } from '../input/touchShortcuts';
 import { sourceText } from '../input/touchWords';
+import { TapRun } from '../input/tapRun';
 import { touchPlay } from '../input/touchPlay';
 import { planGroundWalk } from '../world/tapWalk';
 import { WalkMarker } from '../world/walkMarker';
 import { PhrasePicker } from '../ui/PhrasePicker';
 import { harbourRegulars, regularsClock, type RegularsWatcher } from '../base/harbourRegulars';
 import { requestedTestMode } from '../dev/testMode';
+import { THINGS_TAKEN } from '../base/planetHeist';
+import { filmIsReady } from '../film/filmSheets';
+import { FILMS, type FilmId, type FilmTold } from '../film/films';
+import type { FilmSceneData } from './FilmScene';
 import type { MenuOverlay } from '../ui/MenuOverlay';
 import { furnitureDepth, furnitureImage, furnitureRect } from '../base/furnitureArt';
 
@@ -1347,6 +1353,8 @@ export class BaseScene extends Phaser.Scene {
   private talkingWithSomebody = false;
   /** The pointer came down while a box was up: read as the key that moves it on. */
   private boxClicked = false;
+  /** The taps that went on what is being said, so the one just past the last box is not a walk. */
+  private tapRun = new TapRun();
   /** The "!" over a keeper who has something to say about their favour. */
   private keeperMark: Phaser.GameObjects.Graphics | null = null;
   /** There is a partner to choose at the rail, and no game in storage yet (`base/starterTable.ts`). */
@@ -1976,6 +1984,7 @@ export class BaseScene extends Phaser.Scene {
     this.thoughts = new Map();
     this.afterSaid = null;
     this.boxClicked = false;
+    this.tapRun = new TapRun();
     this.doorTold = false;
     this.doorLayout = undefined;
     this.visit = null;
@@ -2302,14 +2311,7 @@ export class BaseScene extends Phaser.Scene {
     // A room drawn twice over sends each thing to the camera that draws it (`routeToCameras`), every frame.
     const route = (): void => this.routeToCameras();
     this.events.on(Phaser.Scenes.Events.PRE_RENDER, route);
-    // A click moves a box on as the key does, so nobody who got here is ever
-    // stranded on a line. A question's answers take their own clicks.
-    const clicked = (_pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => {
-      this.boxClicked = this.dialogBox.visible && over.length === 0;
-      if (this.opening) {
-        this.opening.tapped = true;
-      }
-    };
+    const clicked = (pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => this.clickOnWords(pointer, over);
     this.input.on('pointerdown', clicked);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.off('pointerdown', clicked);
@@ -5387,7 +5389,58 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     escort.phase = 'awake';
-    escort.pause = { leftMs: this.still ? 0 : ESCORT_AWAKE_MS, then: () => this.joyAndOakGoHome(escort) };
+    escort.pause = { leftMs: this.still ? 0 : ESCORT_AWAKE_MS, then: () => this.showTheBoss(escort.mission.errand.id, () => this.joyAndOakGoHome(escort)) };
+  }
+
+  /**
+   * OAK'S PARCEL is home and his lab is awake: whoever sent TEAM PLANET feels
+   * it, once a save (`film/boss.ts`), and the harbour goes on where it was.
+   */
+  private showTheBoss(broughtHome: Errand['id'], then: () => void): void {
+    if (broughtHome !== 'oaks-parcel') {
+      then();
+      return;
+    }
+    const { errands } = this.savedGame.raidProgress;
+    const home = ERRANDS.filter(({ id }) => errandRecord(errands, id)?.status === 'completed').map(({ itemId }) => itemId as string);
+    const stillTaken = THINGS_TAKEN.map(({ icon }) => icon).filter((icon) => !home.includes(icon));
+    if (!this.showFilm('boss', { stillTaken }, then, true)) {
+      then();
+    }
+  }
+
+  /**
+   * A film over the harbour, and on to `then` where the player was standing.
+   * Says whether it is showing one: a stepped test game has none, neither has
+   * one whose pictures have not come, and `onceASave` one is not shown again.
+   */
+  private showFilm<Id extends FilmId>(film: Id, told: FilmTold<Id>, then: () => void, onceASave = false): boolean {
+    if (this.leaving || requestedTestMode() !== 'off' || !filmIsReady(this.textures, FILMS[film].needs) || (onceASave && !this.saveManager.watchFilm(film))) {
+      return false;
+    }
+    this.savedGame = this.saveManager.load() ?? this.savedGame;
+    this.player.stop();
+    this.player.setFrame(getIdleFrame(this.facing));
+    this.showHint('');
+    this.events.once(Phaser.Scenes.Events.RESUME, () => {
+      this.input.keyboard?.resetKeys();
+      // The key that skipped it was spent on it, not on a step.
+      this.spentPresses.spendHeld(this.directionKeys());
+      const light = FILMS[film].endsIn === 'white' ? 255 : 0;
+      this.cameras.main.fadeIn(FILM_BACK_MS, light, light, light);
+      then();
+    });
+    const data: FilmSceneData<Id> = {
+      film,
+      told,
+      then: (shown) => {
+        shown.scene.stop();
+        this.scene.resume();
+      },
+    };
+    this.scene.pause();
+    this.scene.launch('film', data);
+    return true;
   }
 
   /**
@@ -7096,6 +7149,42 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
+   * A click moves a box on as the key does, so nobody who got here is ever
+   * stranded on a line. A question's answers take their own clicks.
+   */
+  private clickOnWords(pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void {
+    this.boxClicked = this.dialogBox.visible && over.length === 0;
+    if (this.dialogBox.visible || this.boxQuestion || this.phrasePicker) {
+      this.spendTap(pointer);
+    }
+    if (this.opening) {
+      this.opening.tapped = true;
+    }
+  }
+
+  /** This tap went on what is being said or asked, and the rest of its run asks for nothing. */
+  private spendTap({ x, y }: { readonly x: number; readonly y: number }): void {
+    this.tapRun.spend({ x, y, atMs: this.time.now });
+  }
+
+  /**
+   * The finger that answered a question or picked a phrase, which is gone by
+   * the time the ground under it is asked: NOT NOW, tapped, walked the player
+   * to where NOT NOW had been.
+   */
+  private spendAnsweringTap(): void {
+    const pointer = this.input?.activePointer;
+    if (pointer?.isDown) {
+      this.spendTap(pointer);
+    }
+  }
+
+  /** Whether this tap is only the rest of the run that read a box to its end (`TapRun`): not a walk, nor asking them again. */
+  private stillTappingThrough(pointer: Phaser.Input.Pointer): boolean {
+    return this.tapRun.goesOn({ x: pointer.x, y: pointer.y, atMs: this.time.now });
+  }
+
+  /**
    * A room answers a pointer as the hall does: a click on a bay, a thing on a
    * shelf, what is on the wall or the keeper walks up to it and asks, and a click
    * on the mat goes out. What the keepers used to deal over was a screen a
@@ -7104,7 +7193,7 @@ export class BaseScene extends Phaser.Scene {
    */
   private listenForPointerInRoom(): void {
     const pressed = (pointer: Phaser.Input.Pointer): void => {
-      if (this.canTakeAPointer()) {
+      if (this.canTakeAPointer() && !this.stillTappingThrough(pointer)) {
         this.pointInRoom(this.tileUnder(pointer), pointer.wasTouch === true || touchPlay());
       }
     };
@@ -7134,7 +7223,7 @@ export class BaseScene extends Phaser.Scene {
    */
   private listenForPointerInYard(): void {
     const pressed = (pointer: Phaser.Input.Pointer): void => {
-      if (this.canTakeAPointer() && !this.seaGlass) {
+      if (this.canTakeAPointer() && !this.seaGlass && !this.stillTappingThrough(pointer)) {
         this.pointInYard(this.tileUnder(pointer), pointer.wasTouch === true || touchPlay());
       }
     };
@@ -7296,6 +7385,9 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     if (!this.canTakeAPointer()) {
+      return;
+    }
+    if (this.stillTappingThrough(pointer)) {
       return;
     }
     if (this.choosing) {
@@ -10750,6 +10842,7 @@ export class BaseScene extends Phaser.Scene {
   private closePhrases(): void {
     this.phrasePicker?.destroy();
     this.phrasePicker = null;
+    this.spendAnsweringTap();
   }
 
   /** The list open: the arrows walk it, SPACE or ENTER says, T or ESC shuts it. */
@@ -13773,12 +13866,14 @@ export class BaseScene extends Phaser.Scene {
       // follows the thanks, Oak on the radio. On his walk he says it himself
       // (`oakGoesBack`); in a room it waits for the yard.
       const ending = !this.escort && !this.place.room && harbourAwakeDue(this.savedGame.raidProgress);
-      const after = ending
+      const goOn = ending
         ? (): void => {
             then();
             this.beginHarbourAwake();
           }
         : then;
+      // Walked home by Oak, it waits for his lab to wake (`joyWokeTheSquare`).
+      const after = this.escort ? goOn : (): void => this.showTheBoss(errand.id, goOn);
       this.say(lines, about, after, (index) => {
         if (index === lines.length - 1) {
           audioManager.play('itemObtained');
@@ -13821,7 +13916,8 @@ export class BaseScene extends Phaser.Scene {
     const answered = (yes: boolean): void => {
       this.boxQuestion?.prompt.destroy();
       this.boxQuestion = null;
-      // The keys of the question were spent on it, not on a step.
+      // The keys of the question were spent on it, not on a step, and so was a finger.
+      this.spendAnsweringTap();
       this.spentPresses.spendHeld(this.directionKeys());
       answer(yes);
     };
@@ -14518,6 +14614,8 @@ const ESCORT_HEAL_MS = 1_300;
 const ESCORT_GREY_MS = 450;
 /** The square awake, a moment to see it before Joy goes home to it. */
 const ESCORT_AWAKE_MS = 900;
+/** How long the harbour takes to come back up out of what a film ends in. */
+const FILM_BACK_MS = 260;
 
 /** Every sign and board the harbour stands, which the way mark's edge arrow stands clear of: pointing west along the beach it hid THE DIG's (playtest 51, finding 12). */
 function harbourSigns(): ScreenRect[] {

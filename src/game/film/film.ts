@@ -94,6 +94,8 @@ export interface Film<Told = undefined> {
   readonly needs: readonly FilmSheet[];
   /** Every word said or shown in it, so they can be read without watching it. */
   readonly words: readonly string[];
+  /** What its last frame is, for the game to come back up out of. */
+  readonly endsIn: 'black' | 'white' | 'picture';
   /** The one frame a player who has asked for less movement is shown instead, and for how long. */
   readonly still: { readonly atMs: number; readonly holdMs: number };
   /** Gets its pictures ready, once, for a screen this size. `told` is what it is about: this save's own things. */
