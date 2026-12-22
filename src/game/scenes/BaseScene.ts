@@ -1485,6 +1485,8 @@ export class BaseScene extends Phaser.Scene {
   private handed: HandedOver | null = null;
   /** The partner going on JOY's machine and coming off it, while her counter has the player (`feel/joysBall.ts`). */
   private joysBall: JoysBall | null = null;
+  /** Whether Joy has the team, so nobody healed is out before she hands them back. */
+  private teamOnTheMachine = false;
   /** Whoever is speaking, moving as they do (`feel/talking.ts`). */
   private talking: TalkingFigure | null = null;
   /** The new partner up in its light, from its ball opening until it is down at the player's heel (`feel/partnerArrives.ts`). */
@@ -2063,6 +2065,7 @@ export class BaseScene extends Phaser.Scene {
     this.arrival = null;
     this.handed = null;
     this.joysBall = null;
+    this.teamOnTheMachine = false;
     this.handingOver = false;
     this.partnerInBall = null;
     this.harbourMarks = new Map();
@@ -6368,22 +6371,22 @@ export class BaseScene extends Phaser.Scene {
       set.forEach((ball) => ball.destroy());
       this.joyTurns('down');
       // Out of its ball, beside them where there is room, with a hop.
-      if (this.partner) {
-        const place = arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), true);
-        if (flown && place.out) {
-          this.joysBall?.comesOff(ON_ITS_LIGHT, this.ballAtTheFeetOf(place.tile));
-          this.partner.comeOutOfItsBall(place, OPENS_MS);
-          after(OPENS_MS, () => {
-            audioManager.play('sendOut');
-            this.partner?.hop();
-          });
-        } else {
-          this.partner.standAt(place);
-          audioManager.play('partnerAppear');
-          this.partner.hop();
-        }
-      } else {
-        this.partnerOutOfItsBall('happy');
+      this.teamOnTheMachine = false;
+      const wasOut = this.partner !== null;
+      this.partnerOutOfItsBall('happy');
+      const { partner: back, joysBall } = this;
+      const place = back && !wasOut ? back.place : arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), true);
+      if (back && joysBall && place.out) {
+        joysBall.comesOff(ON_ITS_LIGHT, this.ballAtTheFeetOf(place.tile));
+        back.comeOutOfItsBall(place, OPENS_MS);
+        after(OPENS_MS, () => {
+          audioManager.play('sendOut');
+          back.hop();
+        });
+      } else if (back && wasOut) {
+        back.standAt(place);
+        audioManager.play('partnerAppear');
+        back.hop();
       }
       // Her thanks was said on the road; here she heals them, then gives the
       // Leftovers, put on the partner as she hands it back (`ErrandReward.putOnThePartner`).
@@ -6436,6 +6439,7 @@ export class BaseScene extends Phaser.Scene {
     };
     this.say([joyTakesThemForTheMachine(partner)], [joy], () => {
       // Back into its ball, as the team is handed over; and those waiting on the counter go on the machine with it.
+      this.teamOnTheMachine = true;
       flown = this.partnerGoesOnTheMachine();
       if (flown) {
         after(ON_THE_MACHINE_MS, () => putOn(0));
@@ -6449,11 +6453,9 @@ export class BaseScene extends Phaser.Scene {
     });
   }
 
-  /** Into its ball where it stands, and over the counter. False for one with nowhere to be seen going from. */
+  /** Into its ball where it stands, and over the counter. False for one with nowhere to be seen going from, as a fainted one in its ball already. */
   private partnerGoesOnTheMachine(): boolean {
-    const tile = this.partner?.place.tile;
-    const figure = JOYS_BALL && !this.still ? this.partner?.leaveForJump() : null;
-    if (!tile || !figure) {
+    if (!JOYS_BALL || this.still) {
       return false;
     }
     this.joysBall?.destroy();
@@ -6462,6 +6464,11 @@ export class BaseScene extends Phaser.Scene {
       small: machineBallTexture(this),
       depth: atRow(FIGURE_BAND, this.currentTile.y + 1.5),
     });
+    const tile = this.partner?.place.tile;
+    const figure = this.partner?.leaveForJump();
+    if (!tile || !figure) {
+      return false;
+    }
     audioManager.play('ballOpen');
     this.joysBall.goesOn(figure, this.ballAtTheFeetOf(tile), ON_ITS_LIGHT);
     return true;
@@ -11270,7 +11277,7 @@ export class BaseScene extends Phaser.Scene {
    * while no partner is out, so no way of healing it can forget to.
    */
   private partnerOutOfItsBall(greeting: PartnerEmote | null = 'happy'): void {
-    if (this.partner || this.leaving || this.jump || this.sendOut || this.arrival || this.partnerInBall) {
+    if (this.partner || this.leaving || this.jump || this.sendOut || this.arrival || this.partnerInBall || this.teamOnTheMachine) {
       return;
     }
     const partner = partnerOf(this.savedGame.stash);
