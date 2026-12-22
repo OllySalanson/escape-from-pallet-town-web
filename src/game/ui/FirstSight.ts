@@ -51,9 +51,11 @@ export class FirstSight {
     // On one line where there is room for it beside the corner, and on two where there is not.
     const fits = one.top === one.wants && one.width <= scene.scale.width - ROOM_BESIDE * 2;
     const lines = fits || !name.includes(' ') ? whole : onTwoLines(name, font);
-    const { top } = lines === whole ? one : seatOf(lines, DOWN_ON_TWO);
+    // One word is moved over beside the corner instead: under it, it would be on the player's head.
+    const aside = fits || lines !== whole ? middle : Math.floor(Math.min(middle, Math.min(...inTheWay.map(({ x }) => x)) - grain * 3 - one.width / 2));
+    const top = lines === whole ? one.wants : seatOf(lines, DOWN_ON_TWO).top;
     this.bits = bitsOf(lines, grain, NAMES_MADE_OF[place].inks);
-    this.graphics = scene.add.graphics().setScrollFactor(0).setDepth(NAME_DEPTH).setPosition(middle, Math.round(top));
+    this.graphics = scene.add.graphics().setScrollFactor(0).setDepth(NAME_DEPTH).setPosition(aside, Math.round(top));
   }
 
   /** False once it has gone. */
