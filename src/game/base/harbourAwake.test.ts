@@ -6,6 +6,8 @@ import { ITEM_ICONS } from '../ui/icons';
 import { BANK_MISSIONS } from './bankMissions';
 import { BADGE_RISE_MS, BURST_MS, fireworksOver, ROCKET_MS } from './everyGymBeaten';
 import {
+  endingDue,
+  endingSeen,
   HARBOUR_AWAKE_LINES,
   HARBOUR_CHEER_MS,
   harbourAwakeDue,
@@ -38,6 +40,17 @@ describe('the harbour awake', () => {
     expect(harbourAwakeDue(save(ids, CLOUD_BANK_COUNT, ['harbourAwake']))).toBe(false);
     // A started record is not a handed-over one.
     expect(harbourAwakeDue({ ...save(ids), errands: ids.map((id) => ({ id, status: 'started' as const, found: 1, lossesHeard: 0 })) })).toBe(false);
+  });
+
+  it('has its ending when everything is home, seen the last of TEAM PLANET or not heard Oak say so, and once only', () => {
+    expect(endingDue(save(ids))).toBe(true);
+    // A save that was finished before there was one has it to come.
+    expect(endingDue(save(ids, CLOUD_BANK_COUNT, ['harbourAwake']))).toBe(true);
+    expect(endingDue(save(ids.slice(0, -1)))).toBe(false);
+    expect(endingDue(save(ids, CLOUD_BANK_COUNT - 1))).toBe(false);
+    const seen = { ...save(ids), filmsSeen: ['robbery', 'ending'] };
+    expect(endingDue(seen)).toBe(false);
+    expect([endingSeen(seen), endingSeen({ filmsSeen: ['robbery'] }), endingSeen({})]).toEqual([true, false, false]);
   });
 
   it('raises every mission thing, in the ladder order, each with an icon of its own', () => {

@@ -3,6 +3,7 @@ import { MUTE_KEY } from '../input/keyBindings';
 import { aimedThere } from '../input/pointerAim';
 import { canvasDips, dipCanvas } from '../ui/canvasDip';
 import { audioManager } from '../audio/AudioManager';
+import { planetLogo } from '../film/titleShot';
 import { DEFAULT_RAID_PROGRESS, SaveManager, type SaveSummary } from '../save/SaveManager';
 import { owesResetNotice } from '../save/betaReset';
 import { getStarterSpecies } from '../stash';
@@ -65,6 +66,7 @@ import {
   OVERLINE_FILL,
   OVERLINE_SIZE,
 } from '../ui/titleLettering';
+import { TitleOrbit } from '../ui/titleOrbit';
 import { mooring, TitleOvercast } from '../ui/titleOvercast';
 import { TITLE_TOWN_BAND } from '../ui/titleTown';
 import { characterDesignTextureKey, getCharacterDesign } from '../world/characterDesigns';
@@ -216,6 +218,7 @@ export class TitleScene extends Phaser.Scene {
   private townSpan = 0;
   /** TEAM PLANET's cloud and ship, over the town of a save that has not won it all back. */
   private overcast: TitleOvercast | null = null;
+  private orbit: TitleOrbit | null = null;
   private townStart = 0;
   private sky!: Phaser.GameObjects.Graphics;
   private glint!: Phaser.GameObjects.Graphics;
@@ -344,6 +347,8 @@ export class TitleScene extends Phaser.Scene {
       this.naming = null;
       this.overcast?.destroy();
       this.overcast = null;
+      this.orbit?.destroy();
+      this.orbit = null;
       this.sitting += 1;
       this.scale.off?.(Phaser.Scale.Events.RESIZE, relayout);
       this.events.off(Phaser.Scenes.Events.PAUSE, cover);
@@ -420,6 +425,7 @@ export class TitleScene extends Phaser.Scene {
       (object as unknown as Phaser.GameObjects.Components.Visible).setVisible(!covered);
     }
     this.overcast?.setVisible(!covered);
+    this.orbit?.setVisible(!covered);
   }
 
   /** Drawn to the live screen size, on whole pixels. */
@@ -443,7 +449,9 @@ export class TitleScene extends Phaser.Scene {
     const again = this.overcast !== null;
     this.overcast?.destroy();
     this.overcast = null;
-    const home = this.summary.kind === 'game' ? this.summary.piecesHome : undefined;
+    this.orbit?.destroy();
+    this.orbit = this.summary.kind === 'game' && this.summary.ended && !this.still ? new TitleOrbit(this, { width, height }) : null;
+    const home = this.shipOverhead();
     if (home !== undefined) {
       const [top] = layoutTitleMenu(this.menuNow(), width, height, this.titleBottom).rows;
       this.overcast = new TitleOvercast(this, { width, height }, mooring({ width, height }, this.titleBottom, top), home);
@@ -610,6 +618,37 @@ export class TitleScene extends Phaser.Scene {
    * into a canvas the shine can re-light without redrawing anything else.
    */
   private makeLogo(): Logo {
+    // For as long as their ship is over the town, it is theirs, and the sign says so.
+    return this.shipOverhead() === undefined ? this.townLogo() : this.theirLogo();
+  }
+
+  /** PLANET TOWN, as TEAM PLANET left it (`film/titleShot.ts`). */
+  private theirLogo(): Logo {
+    const { picture, faces, name } = planetLogo();
+    const canvas = document.createElement('canvas');
+    canvas.width = picture.width;
+    canvas.height = picture.height;
+    const context = canvas.getContext('2d', { willReadFrequently: true })!;
+    context.putImageData(new ImageData(new Uint8ClampedArray(picture.data.buffer as ArrayBuffer), picture.width, picture.height), 0, 0);
+    return this.hangLogo(canvas, context.getImageData(0, 0, canvas.width, canvas.height), faces, name);
+  }
+
+  private hangLogo(canvas: HTMLCanvasElement, base: ImageData, fill: Uint8Array, name: Logo['name']): Logo {
+    const key = 'title-logo';
+    if (this.textures.exists(key)) {
+      this.textures.remove(key);
+    }
+    this.textures.addCanvas(key, canvas);
+    this.shineAt = null;
+    return { key, canvas, base, fill, name };
+  }
+
+  /** How much of its ring the ship over the town is without, or nothing with no ship there. */
+  private shipOverhead(): number | undefined {
+    return this.summary.kind === 'game' ? this.summary.piecesHome : undefined;
+  }
+
+  private townLogo(): Logo {
     const name = letteringMask(this, 'PALLET TOWN', `${NAME_SIZE}px`);
     const overline = letteringMask(this, 'ESCAPE FROM', `${OVERLINE_SIZE}px`);
     const pad = LOGO_PAD;
@@ -657,13 +696,7 @@ export class TitleScene extends Phaser.Scene {
         }
       }
     }
-    const key = 'title-logo';
-    if (this.textures.exists(key)) {
-      this.textures.remove(key);
-    }
-    this.textures.addCanvas(key, canvas);
-    this.shineAt = null;
-    return { key, canvas, base, fill: fillPixels, name: { x: nameX, y: nameY, width: name.width, height: name.height } };
+    return this.hangLogo(canvas, base, fillPixels, { x: nameX, y: nameY, width: name.width, height: name.height });
   }
 
   /** Re-lights the name for a shine whose foot is on `column`, or puts it back. */
@@ -740,6 +773,7 @@ export class TitleScene extends Phaser.Scene {
       layer.setX(-drift);
     }
     this.overcast?.update(since);
+    this.orbit?.update(since);
     this.drawSky(since);
     this.placeChase(since);
     if (this.logo) {
