@@ -39,7 +39,7 @@ export function shipOverRaid(scene: Phaser.Scene, { place, tile, whole, you, par
     sky: place.light,
     you: standingAs(reader, you),
     partner: partner && standingAs(reader, partner),
-    others: standingAbout(scene, reader, footOf(you.sprite), REACH * TILE, [you.sprite, partner?.sprite]),
+    others: standingAbout(scene, reader, place, footOf(you.sprite), REACH * TILE, [you.sprite, partner?.sprite]),
     riding: [...ringLoad(sheet, 1, STREWN), pikachuRiding(sheet)],
     home,
   });

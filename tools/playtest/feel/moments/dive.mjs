@@ -7,9 +7,6 @@ import { SAVE_KEY, atTheEdge } from '../../deploy.mjs';
 const { RAIDS = '3', DIVES = '0', MISSIONS = '3', LANDING, HOUR = 'day', PRESS = '', LASTS = '6900' } = process.env;
 const AT_THE_EDGE = 'at the edge';
 export default async ({ page, GAME, deploy, press, film }) => {
-  // A raid keeps the hour it was started at, off the player's own clock.
-  const hour = { day: 13, dusk: 19, night: 22 }[HOUR];
-  await page.evaluate(`(() => { const D = Date; const shift = (${hour} - new D().getHours()) * 3600000; window.Date = class extends D { constructor(...a) { if (a.length === 0) super(D.now() + shift); else super(...a); } static now() { return D.now() + shift; } }; })()`);
   // The driver's own way there, up to the press that jumps.
   const upToTheEdge = async (code, after) => {
     if (code === 'Space' && (await page.evaluate(atTheEdge))) throw new Error(AT_THE_EDGE);
@@ -26,6 +23,13 @@ export default async ({ page, GAME, deploy, press, film }) => {
   await page.evaluate(`(() => {
     const w = ${GAME}.scene.getScene('world');
     const cost = (window.__dive = { made: 0, frames: [] });
+    // The hour is the raid's own from the start of it, before anything of it is lit.
+    const create = w.create.bind(w);
+    w.create = (data) => {
+      const plan = data?.runSession?.plan;
+      if (plan) Object.assign(plan, { night: ${JSON.stringify(HOUR)} === 'night', conditions: { ...plan.conditions, hour: ${JSON.stringify(HOUR)} } });
+      return create(data);
+    };
     const timed = (name, keep) => { const was = w[name]?.bind(w); if (was) w[name] = (...args) => { const from = performance.now(); const back = was(...args); keep(performance.now() - from, args); return back; }; };
     timed('openTheDive', (ms) => { cost.made = ms; });
     timed('drawTheDive', (ms, [arrival]) => { if (arrival.dive) cost.frames.push(ms); });
