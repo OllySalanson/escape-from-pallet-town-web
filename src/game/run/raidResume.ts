@@ -53,6 +53,12 @@ import { decodeRaidSnapshot, encodeRaidSnapshot, type RaidSnapshotGraph } from '
  * What was being said as the page went is written with the raid (`RaidCutOff`),
  * and it is said again from the line that was cut off.
  *
+ * It is written first as JUMP is pressed (`writeFallResume`), because the raid
+ * is the save's from then on and the map is five seconds away: a page that went
+ * on the way down used to leave a raid nothing had written, settled as
+ * abandoned, and cost a new player the pack on a raid they never set foot in
+ * (the veteran of 22 Dec 2026). Taken up, they come down where they were falling to.
+ *
  * What a fight taken up cannot keep is what lives only on the field: stat
  * stages, confusion, a seed sown, how many times a getaway was tried. Both
  * sides lose those alike, and both come back with the HP, status and PP the
@@ -103,7 +109,12 @@ interface RaidResumeRecord {
   readonly fight?: FightState;
   /** A record on the world written by a fight as it ended, before the world came back from it. */
   readonly fightOver?: true;
+  /** A record written as JUMP was pressed, before the world was there to write one. */
+  readonly falling?: true;
 }
+
+/** What a record says of how it was written, beyond the raid itself. */
+type RecordMarks = Pick<RaidResumeRecord, 'fight' | 'fightOver' | 'falling'>;
 
 interface RaidPlanRecord {
   readonly raidId: string;
@@ -125,6 +136,8 @@ export interface TakenUpRaid {
    * walked, and taking it up settles no fight - a reload is not one.
    */
   readonly fightOver?: true;
+  /** The page went during the jump (`writeFallResume`): taken up, they are still to land. */
+  readonly falling?: true;
 }
 
 /**
@@ -154,11 +167,20 @@ export function writeFightOverResume(saves: SaveManager, data: RaidPayload): boo
   return writeRecord(saves, 'world', data, { fightOver: true });
 }
 
+/**
+ * Writes the raid down as JUMP is pressed, before there is a world to write it:
+ * what the world is about to be started with, marked as nobody having landed.
+ * The world writes over it from its own first frame.
+ */
+export function writeFallResume(saves: SaveManager, data: RaidPayload): boolean {
+  return writeRecord(saves, 'world', data, { falling: true });
+}
+
 function writeRecord(
   saves: SaveManager,
   scene: ResumeScene,
   data: RaidPayload,
-  extra: Pick<RaidResumeRecord, 'fight' | 'fightOver'>,
+  extra: RecordMarks,
 ): boolean {
   const session = data.runSession;
   const raidId = session?.raidId;
@@ -199,7 +221,9 @@ function writeRecord(
 /**
  * The scene a raid taken up is started on, and what it is started with: a
  * fight is handed its own state as `resumed`; the world is told it is taken
- * up, and whether a fight wrote it as it ended (`TakenUpRaid.fightOver`).
+ * up, and whether a fight wrote it as it ended (`TakenUpRaid.fightOver`). One
+ * whose page went during the jump is not taken up part-way through anything:
+ * the world is started as the jump would have started it.
  *
  * `givenUp` is a raid the player gave up from the title: it is always the
  * world that is started, whatever the raid was in the middle of, and the
@@ -210,9 +234,13 @@ export function takenUpStart(
   givenUp = false,
 ):
   | { readonly key: 'battle'; readonly data: TakenUpRaid['data'] & { readonly resumed: Partial<FightState> } }
-  | { readonly key: 'world'; readonly data: TakenUpRaid['data'] & { readonly resumed: true; readonly fightOver?: true; readonly givenUp?: true } } {
+  | { readonly key: 'world'; readonly data: TakenUpRaid['data'] & { readonly resumed: true; readonly fightOver?: true; readonly givenUp?: true } }
+  | { readonly key: 'world'; readonly data: TakenUpRaid['data'] & { readonly droppedIn: true } } {
   if (givenUp) {
     return { key: 'world', data: { ...taken.data, resumed: true, givenUp: true } };
+  }
+  if (taken.falling) {
+    return { key: 'world', data: { ...taken.data, droppedIn: true } };
   }
   return taken.scene === 'battle'
     ? { key: 'battle', data: { ...taken.data, resumed: taken.fight ?? {} } }
@@ -252,10 +280,11 @@ export function takeUpRaid(saves: SaveManager, liveElsewhere: (raidId: string) =
   (read.data.runSession as { raidId?: string }).raidId = newId;
   raidHeartbeat.start(newId, () => saves.raidInFlightId() === newId);
   // Written again at once under the new id, so a second reload takes this up -
-  // as what it was, so a fight it owed settling is still owed.
+  // as what it was, so a fight it owed settling is still owed, and so is a landing.
   writeRecord(saves, read.scene, read.data, {
     ...(read.fight ? { fight: read.fight } : {}),
     ...(read.fightOver ? { fightOver: true } : {}),
+    ...(read.falling ? { falling: true } : {}),
   });
   return read;
 }
@@ -306,7 +335,9 @@ function readRecords(recordText: string, planText: string, raidId: string): Take
       objectives: objectivesOf(decodedPlan ?? undefined),
     }) as RaidPayload;
     const session = data.runSession;
-    if (!session || session.raidId !== raidId || !data.party || !data.bag || !data.returnLocation) {
+    const falling = record.scene === 'world' && record.falling === true;
+    // Nobody still falling has stood anywhere: they land where the plan says.
+    if (!session || session.raidId !== raidId || !data.party || !data.bag || !(falling ? session.plan : data.returnLocation)) {
       return null;
     }
     return {
@@ -314,6 +345,7 @@ function readRecords(recordText: string, planText: string, raidId: string): Take
       data: data as TakenUpRaid['data'],
       ...(record.fight && Array.isArray(record.fight.foes) ? { fight: record.fight } : {}),
       ...(record.scene === 'world' && record.fightOver === true ? { fightOver: true } : {}),
+      ...(falling ? { falling: true } : {}),
     };
   } catch (error) {
     console.error(error);

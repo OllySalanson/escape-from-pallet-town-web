@@ -354,6 +354,73 @@ function lostAs(cause: 'timer' | 'given-up') {
   return { start, saved, entry, report: showRunResult.mock.calls[0][0] as { headline: string; cause?: string }, storage };
 }
 
+/**
+ * The raid is the save's from the press of JUMP, and the map is five seconds
+ * off: a page gone in between cost a new player the pack on a raid they never
+ * set foot in (the veteran of 22 Dec 2026).
+ */
+describe('a page gone during the jump, before anybody has landed', () => {
+  beforeEach(() => {
+    if (activeRunManager.phase === RunPhase.InRun) {
+      activeRunManager.resolveEscape();
+    }
+  });
+
+  afterEach(() => {
+    raidHeartbeat.stop();
+  });
+
+  it('comes down where it was falling to, with everything it packed, however often it goes', () => {
+    const storage = new MemoryStorage();
+    seedSave(storage);
+    const raid = deploy(storage);
+    const before = new SaveManager(storage).load()!;
+
+    for (const page of ['the first', 'the second']) {
+      const taken = takeUpRaid(new SaveManager(storage), nobodyElse)!;
+      const start = takenUpStart(taken);
+      expect(start.key, page).toBe('world');
+      expect(start.data, page).toMatchObject({ droppedIn: true });
+      expect(start.data, 'nobody has been anywhere to be back at').not.toHaveProperty('resumed');
+      expect(start.data.returnLocation, page).toBeUndefined();
+      expect(taken.data.runSession.plan?.insertion).toEqual(raid.runSession!.plan!.insertion);
+      expect(taken.data.bag?.toJSON()).toEqual(raid.bag.toJSON());
+      expect(taken.data.party?.pokemon.map((each) => each.currentHp)).toEqual(raid.party.pokemon.map((each) => each.currentHp));
+      expect(taken.data.runSession.manager.snapshot().elapsedMs).toBe(0);
+    }
+
+    const after = new SaveManager(storage).load()!;
+    expect(after.stash.listItems()).toEqual(before.stash.listItems());
+    expect(after.raidProgress.raidLog).toEqual(before.raidProgress.raidLog);
+    expect(new SaveManager(storage).settleAbandonedRaid((id) => id === after.raidInFlight?.id)).toBeNull();
+  });
+
+  it('can be given up from the title, which loses it as any raid is lost', () => {
+    const storage = new MemoryStorage();
+    seedSave(storage);
+    deploy(storage);
+    const start = takenUpStart(takeUpRaid(new SaveManager(storage), nobodyElse)!, true);
+    expect(start.data).toMatchObject({ resumed: true, givenUp: true });
+    expect(start.data).not.toHaveProperty('droppedIn');
+  });
+
+  it('is over once the world has written the raid down: that is taken up where it stood', () => {
+    const storage = new MemoryStorage();
+    seedSave(storage);
+    writeRaidResume(new SaveManager(storage), 'world', deploy(storage));
+    const taken = takeUpRaid(new SaveManager(storage), nobodyElse)!;
+    expect(taken.falling).toBeUndefined();
+    expect(takenUpStart(taken).data).toMatchObject({ resumed: true });
+  });
+
+  it('trusts a record that names no tile only from a jump', () => {
+    const storage = new MemoryStorage();
+    seedSave(storage);
+    writeRaidResume(new SaveManager(storage), 'world', { ...deploy(storage), returnLocation: undefined });
+    expect(takeUpRaid(new SaveManager(storage), nobodyElse)).toBeNull();
+  });
+});
+
 describe('a raid given up from the title', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-12-22T12:00:00Z'), toFake: ['Date'] });
