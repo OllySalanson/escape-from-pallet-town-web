@@ -22,7 +22,10 @@ export class RareLight {
   private thing: Phaser.GameObjects.Image | null = null;
   private thingId: ItemId | null = null;
 
-  constructor(private readonly scene: Phaser.Scene) {
+  private readonly scene: Phaser.Scene;
+
+  constructor(scene: Phaser.Scene) {
+    this.scene = scene;
     this.dusk = scene.add.rectangle(0, 0, scene.scale.width, scene.scale.height, 0x080818).setOrigin(0, 0).setScrollFactor(0).setDepth(DUSK_DEPTH).setVisible(false);
     this.beam = scene.add.graphics().setDepth(LIGHT_DEPTH);
   }
