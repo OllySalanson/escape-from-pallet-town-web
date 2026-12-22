@@ -83,7 +83,12 @@ try {
     return { bag: w.bag.toJSON(), choice: w.trainerPrompt ? { asks: w.trainerPrompt.question.join(' '), options: w.trainerPrompt.optionLabels } : null, said: w.dialogBox.visible, engaged: p?.engagedId ?? null, mode: h?.mode ?? null, off: h ? Math.abs(h.position.x - w.currentTile.x) + Math.abs(h.position.y - w.currentTile.y) : null }; })()`);
   let now = await field();
   for (let guard = 0; guard < 400 && !now.choice; guard += 1) {
-    if ((await hands.look()).scenes.includes('battle')) throw new Error(`fought without being asked, with ${JSON.stringify(now.bag)}`);
+    if ((await hands.look()).scenes.includes('battle')) {
+      // What every catch was before 22 Dec 2026.
+      await hands.step(40);
+      await picture('fought');
+      throw new Error(`fought without being asked, with ${JSON.stringify(now.bag)}`);
+    }
     if (now.engaged) await page.evaluate(`window.__asker = ${JSON.stringify(now.engaged)}`);
     if (now.said) await press('Space');
     else await wait(100);
