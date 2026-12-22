@@ -83,6 +83,8 @@ export function lightsKey(tiles: readonly number[], flips: readonly boolean[]): 
 export class RaidNightView {
   private readonly wash: Phaser.GameObjects.Rectangle;
   public readonly objects: Phaser.GameObjects.GameObject[] = [];
+  /** Which picture of lights is over the building planted at a tile. */
+  private readonly lights = new Map<string, string>();
 
   public constructor(scene: Phaser.Scene, options: RaidNightOptions) {
     // Pinned to the screen and four screens wide, as the harbour's is, so no zoom or shake ever shows its edge.
@@ -113,6 +115,11 @@ export class RaidNightView {
     return this.wash.visible;
   }
 
+  /** The picture of the lights in the windows of the building at this tile, two pixels up and left of it (`GLOW`), or null for a dark one. */
+  public windowsAt({ x, y }: { readonly x: number; readonly y: number }): string | null {
+    return this.lights.get(`${x},${y}`) ?? null;
+  }
+
   public setOutdoors(outdoors: boolean): void {
     if (this.wash.visible !== outdoors) {
       this.wash.setVisible(outdoors);
@@ -136,6 +143,7 @@ export class RaidNightView {
       DARK.add(key);
       return null;
     }
+    this.lights.set(`${building.x},${building.y}`, key);
     return scene.add
       .image(building.x * TILE - GLOW, building.y * TILE - GLOW, key)
       .setOrigin(0, 0)
