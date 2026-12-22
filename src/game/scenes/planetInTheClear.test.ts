@@ -114,7 +114,7 @@ describe('TEAM PLANET in the clear', () => {
     expect(scene.villageCall.saying).toBeNull();
 
     // And as they run, their own words read and gone: it is then that the pair were covered.
-    scene.planet.seeThePlayer(['down', 'down'], [RUN, RUN.map(({ x, y }) => ({ x: x - 1, y }))]);
+    scene.planet.seeSomebody(['down', 'down'], [RUN, RUN.map(({ x, y }) => ({ x: x - 1, y }))]);
     for (let ms = 0; ms < WORDS_FOR_MS + 400 && scene.planet.inSight(VIEW); ms += 50) {
       scene.planet.update(50, VIEW, () => []);
       scene.advanceVillageCalls(50);

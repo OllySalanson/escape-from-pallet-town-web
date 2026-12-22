@@ -278,4 +278,11 @@ describe('the ground the bag lies on', () => {
   it('is not drawn when nothing waits', () => {
     expect(lossMoment(wipedReport([new Pokemon(CHARMANDER, 5)]))?.fell).toBeUndefined();
   });
+
+  it('says whose it was when a hunter beat the raid, and nobody’s when the clock did', () => {
+    const report = wipedReport([new Pokemon(CHARMANDER, 5)], [], { foe: new Pokemon(SPECIES_BY_ID.shellder, 6), beatenBy: "Knocked out by SHELLDER's ICE BEAM." });
+    expect(lossMoment(report)?.hunter).toBeUndefined();
+    expect(lossMoment({ ...report, hunter: 'lorelei' })?.hunter).toBe('lorelei');
+    expect(lossMoment({ ...report, cause: 'timer', hunter: 'lorelei' })?.hunter).toBeUndefined();
+  });
 });

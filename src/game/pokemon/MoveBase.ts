@@ -170,6 +170,12 @@ export interface MoveBaseInit {
    * on a target that is not asleep).
    */
   readonly onlyAsleep?: boolean;
+  /**
+   * Its power is how heavy the target is, and `power` is only FireRed's own
+   * placeholder of 1: ask `movePower` (`movePower.ts`) wherever a number is
+   * wanted. Low Kick alone, FireRed's `EFFECT_LOW_KICK`.
+   */
+  readonly powerByWeight?: boolean;
   /** Applied every time the move connects. */
   readonly effects?: MoveEffects;
   /** Each rolled on its own chance, after the hit. */
@@ -224,6 +230,7 @@ export class MoveBase {
   public readonly charge: MoveCharge | null;
   public readonly userFaints: boolean;
   public readonly onlyAsleep: boolean;
+  public readonly powerByWeight: boolean;
   public readonly effects: NormalizedMoveEffects;
   public readonly secondaries: readonly NormalizedSecondaryEffect[];
   public readonly flags: readonly MoveFlag[];
@@ -248,6 +255,7 @@ export class MoveBase {
     this.charge = init.charge ?? null;
     this.userFaints = init.userFaints ?? false;
     this.onlyAsleep = init.onlyAsleep ?? false;
+    this.powerByWeight = init.powerByWeight ?? false;
     this.effects = normalizeEffects(init.effects);
     // A secondary with no target of its own follows the move's, which is what
     // makes "30% chance to lower the target's Speed" the default reading and

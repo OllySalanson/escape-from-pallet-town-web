@@ -7,6 +7,7 @@ import { getWorldCharacterAppearance, worldCharacterIdleFrame } from '../world/c
 import type { HunterRival } from '../world/hunters';
 import { ensureTexture } from '../ui/paintedTexture';
 import { PARTNER_FEET_PIXEL_Y, partnerFrame } from './partner';
+import { BIG_FONT_SIZE } from '../ui/screenType';
 import { FIRE_LETTERING, SAFE_LETTERING, stampedPictures, stampedWord, type StampedPicture } from '../ui/stampedLettering';
 import { fitStakeThings, railStampRoom, type RailStamp, type StakeThing } from './heldBreath';
 import { iconTextureKey } from '../ui/icons';
@@ -44,7 +45,7 @@ const PUFF_POOL = 10;
 /** What is going over, stamped over the pit: as big as the screen can hold them all at, from the top down. */
 const STAKE_DEPTH = CLOUD_DEPTH + 1;
 /** The headings and the counts: AT RISK and SAFE over two rows of pictures fit above the player on the smallest screen. */
-const STAKE_FONT = '20px';
+const STAKE_FONT = BIG_FONT_SIZE;
 const STAKE_TOP = 12;
 const STAKE_GAP = 1;
 /** How far down the screen the stamp may reach before its pictures go to their own size: the player stands below. */

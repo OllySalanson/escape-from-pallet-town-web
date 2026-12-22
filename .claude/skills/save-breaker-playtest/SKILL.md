@@ -37,7 +37,7 @@ It is modelled on the published work of **TheZZAZZGlitch**, a Pokemon glitch res
 1. **Take a good save**: from a run's `save.json` or `storage.json` (`tools/playtest/ai-player/runs/<run-id>/`), or `docs/screens/softlock-picker-first-night/saves/`.
 2. **Read the loader first**: `SaveManager.ts`'s validation (`grep` the version check and the migrations), so you know which breaks it claims to handle.
 3. **Break one field**, write the result to a file, and start from it: `$A start --persona=save-breaker --storage=<file>` (or `--save=<file>` for the save alone).
-4. **Look at the title** (does CONTINUE say anything?), choose CONTINUE, and look at the harbour, BAG (B) and YOUR TEAM (P).
+4. **Look at the title** (does CONTINUE say anything?), choose CONTINUE, and look at the harbour, BAG (B) and TEAM (P).
 5. **Grade it**: PLAYS (and nothing lost), REFUSES PLAINLY, or a finding: LOST QUIETLY, CRASHED, HUNG, or PLAYS WRONG (the bad value reached the screen).
 6. **Then play one minute** and reload: did the game write the bad value back, or repair it, or lose more?
 7. **Keep each broken file** beside the finding.

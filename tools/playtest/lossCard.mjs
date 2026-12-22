@@ -219,7 +219,7 @@ try {
   if (args.includes('--things')) {
     // What the card said came home is looked for where a player looks: B,
     // BAG, once whatever the harbour says on arrival is read through.
-    const thingsUp = `${sceneIs('things')} && Boolean(document.querySelector('#screens .bag-menu.is-bag'))`;
+    const thingsUp = `${sceneIs('things')} && Boolean(document.querySelector('#screens .bag-menu.is-kit'))`;
     const talking = `(() => { const b = ${DESCRIBE}.scene.base; return Boolean(b && (b.dialogue || b.choice || b.busy)); })()`;
     for (let i = 0; i < 80 && !(await page.evaluate(thingsUp)); i += 1) {
       // Only ever through a box or a walk: a free press on the yard could start the next raid.

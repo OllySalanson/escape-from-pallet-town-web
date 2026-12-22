@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { abilityRefusing, createBattleState } from '../pokemon/battle/battleEngine';
 import { Pokemon } from '../pokemon/Pokemon';
-import { getSpeciesById } from '../pokemon/species';
+import { ALL_SPECIES, getSpeciesById } from '../pokemon/species';
 import { describe, expect, it } from 'vitest';
 import { MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
 import {
@@ -48,6 +48,7 @@ import {
   packRoomRowForm,
   makeRoomPromptLayout,
   makeRoomRowLayout,
+  packRoomBriefly,
   packRoomPrompt,
   captionBySentence,
   combatPresentationSteps,
@@ -59,6 +60,7 @@ import {
   PANEL_EDGE,
   battlePanelFrame,
   partySlotHealth,
+  partyCards,
   partySlotLayout,
   partyStatusBadge,
   PARTY_SLOT,
@@ -97,6 +99,7 @@ import {
   aboutToUseBriefly,
   BIG_BUTTON_INSET,
   bigMenuFit,
+  bigPlateLayout,
   bigMoveLines,
   letLegendGoBriefly,
   nicknameBriefly,
@@ -1147,6 +1150,21 @@ describe('the make-room list run to more than one page', () => {
     expect(makeRoomPageNote(0, MAKE_ROOM_PAGE + 1)).toBe('1/2 ▼');
     expect(makeRoomPageNote(1, MAKE_ROOM_PAGE + 1)).toBe('2/2 ▲');
   });
+
+  it("says it at a phone's four cards a page too, in as few words as its one big line has room for (Olly, 22 Dec 2026)", () => {
+    expect(makeRoomPageNote(0, 4, ROW_LIST_PAGE)).toBe('');
+    expect(makeRoomPageNote(0, 5, ROW_LIST_PAGE)).toBe('1/2 ▼');
+    const wide = (words: string): number => [...words].reduce((sum, letter) => sum + (bakedGlyph(`${BIG_SPEECH} ${GAME_FONT}`, letter, 'fill', 0)?.advance ?? 0), 0);
+    const room = bigMenuFit({ width: 360, height: 362 }, 4, 'rows').line.width - wide('1/2 ▼') - 8;
+    const choices = [undefined, { squares: 1, freesEnough: false }, { squares: 4, freesEnough: true }, { itemId: 'money', drops: 50, squares: 1, freesEnough: false }];
+    for (const choice of choices) {
+      const ways = packRoomBriefly(choice);
+      expect(ways[0]).toBe(packRoomPrompt(choice));
+      expect(wide(ways[ways.length - 1])).toBeLessThanOrEqual(room);
+      expect(new Set(ways.map((way) => /follows|yet|off/.exec(way)?.[0])).size, 'every way says the same thing').toBe(1);
+    }
+    expect(wide(packRoomBriefly(undefined, 'ARTICUNO')[1])).toBeLessThanOrEqual(room);
+  });
 });
 
 describe('a battle row list run to more than one page', () => {
@@ -1194,6 +1212,95 @@ describe("a status plate's rows", () => {
   it("keep a double battle's player plates off the panel", () => {
     const plate = statusPlateLayout('player', 0, 2);
     expect(plate.y + plate.height).toBeLessThan(BATTLE_PANEL.y);
+  });
+});
+
+describe("a phone's status plate, set big (Olly, 22 Dec 2026)", () => {
+  const phones = [
+    { width: 374, height: 355 },
+    { width: 360, height: 362 },
+    { width: 360, height: 464 },
+    { width: 400, height: 256 },
+  ];
+  const wide = (words: string): number => [...words].reduce((sum, letter) => sum + (bakedGlyph(`${BIG_SPEECH} ${GAME_FONT}`, letter, 'fill', 0)?.advance ?? 0), 0);
+  const plateOn = (screen: { width: number; height: number }, side: 'player' | 'enemy', slot = 0, unitCount = 1) =>
+    bigPlateLayout(side, slot, unitCount, screen, unitCount > 1 ? 0 : battleDepth(screen).rise);
+
+  it('stands on the screen, off the panel and off both Pokemon', () => {
+    for (const screen of phones) {
+      const offset = battleCompositionOffset(screen);
+      const { rise } = battleDepth(screen);
+      const foe = plateOn(screen, 'enemy');
+      const own = plateOn(screen, 'player');
+      for (const plate of [foe, own]) {
+        expect(plate.x + offset.x).toBeGreaterThanOrEqual(4);
+        expect(plate.x + offset.x + plate.width).toBeLessThanOrEqual(screen.width - 4);
+        expect(plate.y + offset.y).toBeGreaterThanOrEqual(4);
+      }
+      // A picture is 64 across, drawn about its spot.
+      const seen = combatantSpot('enemy', 0, 1, rise);
+      expect(foe.x + foe.width).toBeLessThan(seen.x - 32 * seen.scale);
+      const mine = combatantSpot('player', 0, 1, rise);
+      expect(own.x).toBeGreaterThan(mine.x + 32 * mine.scale);
+      expect(own.y + own.height).toBeLessThan(BATTLE_PANEL.y);
+      // Under the foe's platform, as a laptop's is.
+      expect(own.y).toBeGreaterThanOrEqual(Math.floor(screenRect(SINGLE_FOE_PLATFORM).bottom) - rise);
+    }
+  });
+
+  it('holds the longest name there is beside Lv 100, and the most HP beside its bar', () => {
+    const longest = Math.max(...ALL_SPECIES.map(({ name }) => wide(name.toUpperCase())));
+    expect(longest).toBeGreaterThan(100);
+    for (const screen of phones) {
+      const own = plateOn(screen, 'player');
+      expect(longest + 4 + wide('Lv 100')).toBeLessThanOrEqual(own.width - own.inset * 2);
+      expect(own.barX + own.barWidth + 3 + wide('704/704')).toBeLessThanOrEqual(own.numbersX);
+      for (const status of ['HP:', 'PSN', 'BRN', 'PAR', 'SLP', 'FRZ', 'CNF']) {
+        expect(own.hpLabelX + wide(status), status).toBeLessThan(own.barX);
+      }
+      expect(own.barWidth).toBeGreaterThanOrEqual(60);
+    }
+  });
+
+  it('sets the cards a Pokemon is chosen from as big, six of them on the screen above the panel', () => {
+    const ARROW = 16;
+    const longest = Math.max(...ALL_SPECIES.map(({ name }) => wide(name.toUpperCase())));
+    for (const screen of phones) {
+      const offset = battleCompositionOffset(screen);
+      const { slot, parts, fontSize, statusForLevel } = partyCards({ ...screen, zoom: 1 });
+      expect(fontSize).toBe(BIG_SPEECH);
+      const slots = Array.from({ length: 6 }, (_, index) => slot(index));
+      for (const each of slots) {
+        expect(each.x + offset.x).toBeGreaterThanOrEqual(4);
+        expect(each.x + offset.x + each.width).toBeLessThanOrEqual(screen.width - 4);
+        expect(each.y + offset.y).toBeGreaterThanOrEqual(2);
+        expect(each.y + each.height).toBeLessThan(BATTLE_PANEL.y);
+      }
+      expect(slots[1].x).toBeGreaterThanOrEqual(slots[0].x + slots[0].width);
+      expect(slots[2].y).toBeGreaterThanOrEqual(slots[0].y + slots[0].height);
+      const { width, height } = slots[0];
+      expect(parts.name.x + ARROW + longest).toBeLessThanOrEqual(width - 4);
+      expect(parts.level.x + wide('Lv 100') + 3 + wide('704/704')).toBeLessThanOrEqual(parts.health.right);
+      expect(parts.bar.y + 8).toBeLessThanOrEqual(height - 3);
+      // No third row for a status, so it takes the level's place.
+      expect(statusForLevel).toBe(true);
+    }
+    expect(partyCards({ width: 400, height: 240, zoom: 3 }).slot(3)).toEqual({ ...partySlotLayout(3), ...PARTY_SLOT });
+  });
+
+  it("stands a double battle's four side by side, each pair on one row", () => {
+    for (const screen of phones) {
+      const offset = battleCompositionOffset(screen);
+      for (const side of ['enemy', 'player'] as const) {
+        const [first, second] = [0, 1].map((slot) => plateOn(screen, side, slot, 2));
+        expect(first.x + offset.x).toBeGreaterThanOrEqual(4);
+        expect(second.x).toBeGreaterThan(first.x + first.width);
+        expect(second.x + second.width + offset.x).toBeLessThanOrEqual(screen.width - 4);
+        expect(first.y).toBe(second.y);
+      }
+      expect(plateOn(screen, 'enemy', 0, 2).y + plateOn(screen, 'enemy', 0, 2).height).toBeLessThanOrEqual(combatantSpot('enemy', 0, 2).ceiling);
+      expect(plateOn(screen, 'player', 0, 2).y + plateOn(screen, 'player', 0, 2).height).toBeLessThan(BATTLE_PANEL.y);
+    }
   });
 });
 
@@ -1306,8 +1413,9 @@ describe("a fight's menu on a phone, set big (Olly, 22 Dec 2026, of the letterin
         for (const button of buttons) {
           expect(button.x).toBeGreaterThanOrEqual(frame.x + 4);
           expect(button.x + button.width).toBeLessThanOrEqual(frame.x + frame.width - 4);
-          expect(button.y).toBeGreaterThanOrEqual(4);
-          expect(button.y + button.height).toBeLessThanOrEqual(frame.height - 4);
+          // Inside the window's own line, with paper between.
+          expect(button.y).toBeGreaterThanOrEqual(3);
+          expect(button.y + button.height).toBeLessThanOrEqual(frame.height - 3);
           // Its letters are fifteen dots tall, with paper over and under them.
           expect(button.height).toBeGreaterThanOrEqual(20);
         }
@@ -1319,6 +1427,12 @@ describe("a fight's menu on a phone, set big (Olly, 22 Dec 2026, of the letterin
         }
       }
     }
+  });
+
+  it('keeps two rows of moves more than half a letter apart on a phone on its side (Olly, 22 Dec 2026)', () => {
+    const LETTER = 14;
+    const [first, , third] = bigMenuFit({ width: 400, height: 256 }, 4, 'rows').buttons;
+    expect(third.y - first.y - LETTER).toBeGreaterThanOrEqual(9);
   });
 
   it('is a thumb deep on a phone held upright', () => {

@@ -4,7 +4,7 @@
 // save is handed the tickets those weeks would have paid. At the window it buys
 // a rumour from THE RUMOUR MILL, DRATINI, a SMOKE BALL, a POKé FLUTE and
 // TM18 Rain Dance, is refused a second Rain Dance in the same week, and finds
-// DRATINI on YOUR TEAM. Then it gives the SMOKE BALL to its lead, packs the
+// DRATINI on TEAM. Then it gives the SMOKE BALL to its lead, packs the
 // flute, goes on a raid, plays the flute from the pack, walks into tall grass
 // and runs from the first wild POKéMON it meets on the SMOKE BALL.
 //
@@ -166,11 +166,11 @@ try {
     await wait(400);
   }
 
-  // DRATINI on YOUR TEAM, from anywhere in the harbour.
+  // DRATINI on TEAM, from anywhere in the harbour.
   await press('KeyP');
-  await until(sceneIs('team'), 'YOUR TEAM');
+  await until(sceneIs('team'), 'TEAM');
   await wait(300);
-  await page.evaluate(`[...document.querySelectorAll('button')].find((b) => /DRATINI/i.test(b.textContent))?.focus()`);
+  await page.evaluate(`[...document.querySelectorAll('[data-mon]')].find((b) => /DRATINI/i.test(b.getAttribute('aria-label')))?.focus()`);
   await wait(200);
   await shoot('08-dratini-in-a-box');
   await press('Escape');

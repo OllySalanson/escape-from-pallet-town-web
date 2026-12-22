@@ -66,7 +66,7 @@ export const POKEDEX_KEY = 'X';
 
 /**
  * BAG is on B, the raid's pack key, because it is the same question
- * asked at home: what have I got (`scenes/ThingsScene.ts`). YOUR TEAM is on P,
+ * asked at home: what have I got (`scenes/ThingsScene.ts`). TEAM is on P,
  * the raid's party key, for the same reason: who am I taking (`scenes/TeamScene.ts`).
  */
 export const YARD_KEY_WORDS: readonly (readonly [YardKeyId, string, string])[] = [

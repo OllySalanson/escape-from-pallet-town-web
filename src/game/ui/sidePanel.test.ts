@@ -109,7 +109,7 @@ describe('the camera moving over for a side panel', () => {
 
 describe('a column too short for its screen', () => {
   it('spills when the body holds more than it shows and does not scroll', () => {
-    // YOUR TEAM at 1024x600: 574 pixels of team in a 500-pixel column.
+    // TEAM at 1024x600: 574 pixels of team in a 500-pixel column.
     expect(bodySpills({ scrollHeight: 574, clientHeight: 500 }, 'visible')).toBe(true);
     expect(bodySpills({ scrollHeight: 500, clientHeight: 500 }, 'visible')).toBe(false);
     // Rounding is not spilling.

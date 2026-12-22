@@ -126,11 +126,28 @@ export interface GroundShadow extends Spot {
   readonly shape: (across: number, along: number) => boolean;
 }
 
+/**
+ * Something laid on the ground, under whatever stands on it, and coming over it a
+ * pixel at a time: its picture, where on the map its top left is, how far into it
+ * each of its pixels is there, and how far into it this is.
+ */
+export interface GroundLaid {
+  readonly picture: Inked;
+  readonly left: number;
+  readonly top: number;
+  readonly when: Uint16Array;
+  readonly upTo: number;
+  /** What the very edge of it is as it comes, and how deep that edge is. */
+  readonly edge: number;
+  readonly edgeDeep: number;
+}
+
 /** How a view is painted, over and above its land and who is on it. */
 export interface LandLook {
   /** The view is down behind somebody, so whatever is tall enough to hide them is left out. */
   readonly down?: boolean;
   readonly over?: GroundShadow | null;
+  readonly laid?: GroundLaid | null;
   /** How far into its drift the sea is, for a land with open water on it. */
   readonly sea?: number;
 }
@@ -150,6 +167,15 @@ const SHADOW = ink(24, 40, 48);
 /** What it goes as something shining comes down out of the sky. */
 export const NIGHTFALL = ink(12, 12, 40);
 const hazeAt = (away: number): number => Math.min(14, Math.floor(unit((away - HAZE_FROM) / 480) * 15));
+
+/** The first of `count` steps from here that is on something this long, and the one after the last. */
+function within(from: number, step: number, long: number, count: number): readonly [number, number] {
+  if (Math.abs(step) < 1e-9) {
+    return from >= 0 && from < long ? [0, count] : [0, 0];
+  }
+  const [a, b] = [-from / step, (long - from) / step];
+  return [Math.max(0, Math.floor(Math.min(a, b))), Math.min(count, Math.ceil(Math.max(a, b)) + 1)];
+}
 
 export class LandPainter {
   private readonly width: number;
@@ -187,6 +213,9 @@ export class LandPainter {
     this.paintFloor(camera);
     if (look.sea !== undefined) {
       this.paintSea(camera, look.sea);
+    }
+    if (look.laid) {
+      this.paintLaid(camera, look.laid);
     }
     if (look.over) {
       this.paintShade(camera, look.over);
@@ -350,6 +379,34 @@ export class LandPainter {
         inks[at] =
           rippled && ripples[((fy + drift) & (RIPPLES_AWAY - 1)) * RIPPLES_ACROSS + ((fx + drift * 0.4) & (RIPPLES_ACROSS - 1))] === 1 ? foamed
           : colours[depth - shade > DITHER[(row & 3) * 4 + (column & 3)] ? shade + 1 : shade];
+      }
+    }
+  }
+
+  private paintLaid({ x, y, high, yaw, horizon, focal }: LandCamera, { picture, left, top, when, upTo, edge, edgeDeep }: GroundLaid): void {
+    const { width, height, inks } = this;
+    const { width: wide, height: deep, inks: laid } = picture;
+    const cos = Math.cos(yaw);
+    const sin = Math.sin(yaw);
+    for (let row = Math.max(0, Math.ceil(horizon) + 1); row < height; row += 1) {
+      const away = (high * focal) / (row + 0.5 - horizon);
+      const stepX = (away / focal) * cos;
+      const stepY = (away / focal) * sin;
+      const fromX = x - left + away * sin - (width / 2 - 0.5) * stepX;
+      const fromY = y - top - away * cos - (width / 2 - 0.5) * stepY;
+      // Only as much of the row as it is on.
+      const [firstX, lastX] = within(fromX, stepX, wide, width);
+      const [firstY, lastY] = within(fromY, stepY, deep, width);
+      for (let column = Math.max(firstX, firstY); column < Math.min(lastX, lastY); column += 1) {
+        const px = Math.floor(fromX + column * stepX);
+        const py = Math.floor(fromY + column * stepY);
+        if (px < 0 || py < 0 || px >= wide || py >= deep) {
+          continue;
+        }
+        const at = py * wide + px;
+        if (laid[at] !== 0 && when[at] <= upTo) {
+          inks[row * width + column] = when[at] > upTo - edgeDeep ? edge : laid[at];
+        }
       }
     }
   }

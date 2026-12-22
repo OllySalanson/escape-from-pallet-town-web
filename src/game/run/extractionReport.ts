@@ -18,6 +18,7 @@ import { experienceForLevel, type Pokemon } from '../pokemon';
 import { MAX_LEVEL } from '../pokemon/Pokemon';
 import type { GridPosition } from '../movement/gridMovement';
 import type { WorldMapId } from '../worldMap';
+import type { HunterRivalId } from '../world/hunters';
 import type { RunSnapshot } from './RunManager';
 import { hunterFleePenaltyMs } from './fleePenalty';
 import { survivingSecureItems } from './raidSettlement';
@@ -280,6 +281,8 @@ export interface ExtractionReport {
    * Absent for a raid lost to the clock.
    */
   readonly foe?: ReportPokemon;
+  /** The hunter it was lost to, or got out from with them on its tail: their face is on the card. */
+  readonly hunter?: HunterRivalId;
   /**
    * A line for every keeper's badge the raid won, in the badge case's order:
    * the badge, and what its keeper no longer holds. Beating one is the biggest
@@ -368,6 +371,8 @@ export interface ExtractionReportInput {
   readonly beatenBy?: string;
   /** The other side's Pokémon out as the raid was lost in a fight (`ExtractionReport.foe`). */
   readonly foe?: Pokemon;
+  /** The hunter it was lost to, or who was on its tail (`ExtractionReport.hunter`). */
+  readonly hunter?: HunterRivalId;
   /**
    * Whether anyone at base can fight once a lost raid's losses are applied,
    * read off the stash the caller just wrote. Absent is taken as yes, which is
@@ -576,6 +581,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     ],
     ...beatenByLine(input.cause === 'defeated' ? input.beatenBy : undefined, input.cause === 'defeated' ? unusedMedicineLine(input.carriedOut, spent) : null),
     ...(input.cause === 'defeated' && input.foe ? { foe: toReportPokemon(input.foe) } : {}),
+    ...(input.hunter && (input.outcome === 'ESCAPED' || input.cause === 'defeated') ? { hunter: input.hunter } : {}),
     ...badgeLines(input.bossesBeaten ?? []),
     ...(honoursEarned(input.bossesBeaten ?? []).length > 0 ? { honoursWon: honoursEarned(input.bossesBeaten ?? []) } : {}),
     ...(snapshot.secureFilledForYou ? { secureFilledForYou: true } : {}),

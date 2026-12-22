@@ -12,7 +12,7 @@ import { WeatherId } from '../battle/weather';
  * Every level-up move of Kanto's original 151 that this engine can play, keyed
  * by the identifier PokeAPI and both snapshots use.
  *
- * 188 of the 273 the 151 learn are here. What the other 85 need is
+ * 189 of the 273 the 151 learn are here. What the other 84 need is
  * `node tools/moves/coverage.mjs`, which counts with the same function this
  * was generated with, and `docs/pokemon/roster.md` lists them by species.
  *
@@ -996,6 +996,17 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
     pp: 10,
     category: MoveCategory.Status,
     effects: { status: PrimaryStatus.Sleep },
+  }),
+  'low-kick': new MoveBase({
+    name: 'Low Kick',
+    description: 'A low, tripping kick that inflicts more damage on heavier foes.',
+    type: PokemonType.Fighting,
+    power: 1,
+    accuracy: 100,
+    pp: 20,
+    category: MoveCategory.Physical,
+    powerByWeight: true,
+    flags: [MoveFlag.Contact],
   }),
   'mach-punch': new MoveBase({
     name: 'Mach Punch',

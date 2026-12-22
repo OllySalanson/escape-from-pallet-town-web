@@ -1,45 +1,37 @@
 /**
- * A level-up move, by the identifier both snapshots use for it.
- *
- * Species are authored against the *identifier* rather than the `MoveBase`
- * object, because `moveCatalogue.ts` is where the generated catalogue and the
- * moves this game wrote by hand are merged, and a learnset that named the
- * object directly would pick one of the two before the merge happened.
- */
-export interface AuthoredLearnsetEntry {
-  readonly level: number;
-  readonly move: string;
-}
-
-/**
- * A learnset, and never a stat. The captain's ruling (2026-09-23) is that every
- * base stat is FireRed's, so a deviation has nowhere to put one: the type is
- * what keeps a guessed number out, not a reviewer.
+ * A move FireRed teaches, taught sooner, and never a stat. The captain's ruling
+ * (2026-09-23) is that every base stat is FireRed's, so a deviation has nowhere
+ * to put one: the type is what keeps a guessed number out, not a reviewer.
  */
 export interface SpeciesDeviation {
-  /** The whole learnset, replacing canon's. */
-  readonly learnset?: readonly AuthoredLearnsetEntry[];
+  /** A move out of FireRed's own list for it, and the level this game teaches it at. */
+  readonly sooner: Readonly<Record<string, number>>;
 }
 
 /**
- * Every place the shipped game and generation III canon disagree, in one list -
- * and the list is empty.
+ * Every place the shipped game and generation III canon disagree, in one list.
  *
- * The import brought in all 151 from the snapshots, and the seventeen species
- * that were already here kept the learnsets they shipped with until the
- * captain ruled on 2026-10-11 that they match FireRed exactly: Bulbasaur's
- * level-1 Supersonic and level-7 Vine Whip, Squirtle's level-7 Water Gun,
- * Pidgey with nothing but Tackle until 13, Pikachu with no Electric attack and
- * Butterfree with no Confusion are all canon's now. The early fights they
- * changed were re-measured in the PR that emptied this list.
+ * The seventeen species that were here before the import took FireRed's own
+ * learnsets too on the captain's ruling of 2026-10-11, and the list was empty
+ * until 22 Dec 2026, when a new phone player's first catches could not hurt
+ * anything: **every catch in the first hour can hit**. These three are met below
+ * the level FireRed teaches their first attack at, so each is taught that same
+ * attack from the start, as another of the games does:
  *
- * It stays, empty, because it is still the one place a disagreement may be
- * written: `speciesImport.test.ts` holds that this list is *exactly* the set of
- * differences between what the game fields and what the snapshot says, so a new
- * one cannot be silent. A row here is a learnset and never a stat - the type has
- * nowhere to put one (the captain's ruling of 2026-09-23).
+ * - **Cubone** carries its club from level 1 in Red and Blue.
+ * - **Ekans** has Poison Sting from level 1 in Let's Go; its FireRed attack
+ *   there is Wrap, which this engine cannot play.
+ * - **Jigglypuff** has Pound from level 1 in Sword and Shield.
+ *
+ * It is the one place a disagreement may be written: `speciesImport.test.ts`
+ * holds that this list is *exactly* the set of differences between what the
+ * game fields and what the snapshot says, so a new one cannot be silent.
  */
-export const SHIPPED_DEVIATIONS: Readonly<Record<string, SpeciesDeviation>> = {};
+export const SHIPPED_DEVIATIONS: Readonly<Record<string, SpeciesDeviation>> = {
+  cubone: { sooner: { 'bone-club': 1 } },
+  ekans: { sooner: { 'poison-sting': 1 } },
+  jigglypuff: { sooner: { pound: 1 } },
+};
 
 /**
  * What the seventeen were taught before they took FireRed's own learnsets,

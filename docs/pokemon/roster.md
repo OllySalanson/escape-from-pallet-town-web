@@ -9,8 +9,8 @@ play, and what a species does instead.
 
 ## Moves
 
-The 151 learn **273** distinct moves by levelling. **188** of them are in
-`src/game/pokemon/generated/moveCatalogue.ts`; the other **85** are not, because
+The 151 learn **273** distinct moves by levelling. **189** of them are in
+`src/game/pokemon/generated/moveCatalogue.ts`; the other **84** are not, because
 nothing in `MoveBase` can say what they do.
 
 **A move that is not in the catalogue is simply not learned.** It is left out of
@@ -23,13 +23,13 @@ species can still field a damaging move at every level it can be met at.
 
 Aromatherapy, Baton Pass, Belly Drum, Block, Camouflage, Charge, Conversion, Conversion 2, Curse, Destiny Bond, Detect, Disable, Encore, Endure, Focus Energy, Follow Me, Future Sight, Grudge, Helping Hand, Imprison, Lock-On, Mean Look, Memento, Metronome, Mimic, Mind Reader, Mirror Move, Protect, Psych Up, Recycle, Refresh, Rest, Roar, Role Play, Sleep Talk, Spite, Stockpile, Substitute, Swallow, Teleport, Transform, Trick, Whirlwind.
 
-### damage formula of its own (13)
-
-Counter, Dragon Rage, Endeavor, Flail, Low Kick, Magnitude, Mirror Coat, Night Shade, Reversal, Seismic Toss, Sonic Boom, Spit Up, Super Fang.
-
 ### volatile status (12)
 
 Bind, Clamp, Fire Spin, Foresight, Ingrain, Nightmare, Odor Sleuth, Perish Song, Sand Tomb, Tri Attack, Wrap, Yawn.
+
+### damage formula of its own (12)
+
+Counter, Dragon Rage, Endeavor, Flail, Magnitude, Mirror Coat, Night Shade, Reversal, Seismic Toss, Sonic Boom, Spit Up, Super Fang.
 
 ### field or side effect (8)
 
@@ -57,16 +57,16 @@ Fissure, Guillotine, Horn Drill, Sheer Cold.
 | Ekans | 5 | wrap (1), spit-up (37), stockpile (37), swallow (37), haze (44) |
 | Arbok | 5 | wrap (1), spit-up (46), stockpile (46), swallow (46), haze (56) |
 | Vulpix | 5 | roar (9), imprison (25), safeguard (33), grudge (37), fire-spin (41) |
-| Primeape | 5 | low-kick (1), low-kick (6), focus-energy (21), seismic-toss (26), thrash (62) |
 | Alakazam | 5 | teleport (1), disable (18), reflect (23), future-sight (30), trick (43) |
-| Machoke | 5 | focus-energy (1), low-kick (1), focus-energy (7), seismic-toss (19), foresight (22) |
-| Machamp | 5 | focus-energy (1), low-kick (1), focus-energy (7), seismic-toss (19), foresight (22) |
 | Hypno | 5 | disable (1), nightmare (1), disable (7), psych-up (43), future-sight (57) |
 | Voltorb | 5 | charge (1), sonic-boom (15), rollout (32), light-screen (37), mirror-coat (49) |
 | Hitmonlee | 5 | focus-energy (21), mind-reader (31), foresight (36), endure (41), reversal (51) |
 | Porygon | 5 | conversion (1), conversion-2 (1), lock-on (32), tri-attack (36), recycle (44) |
 | Mewtwo | 5 | disable (1), mist (22), safeguard (55), psych-up (77), future-sight (88) |
 | Clefairy | 4 | encore (5), follow-me (17), metronome (29), light-screen (41) |
+| Jigglypuff | 4 | disable (14), rollout (19), rest (29), mimic (39) |
+| Dugtrio | 4 | tri-attack (1), magnitude (9), sand-tomb (26), fissure (64) |
+| Golduck | 4 | disable (1), water-sport (1), disable (10), psych-up (31) |
 
 ## Abilities
 

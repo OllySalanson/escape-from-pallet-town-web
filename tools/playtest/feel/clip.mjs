@@ -2,7 +2,7 @@
 // loop is stepped, so a loaded machine only films slower, never a slower game:
 // two 15ms steps to a picture, which is a GIF's own three hundredths of a second.
 //
-//   node tools/playtest/feel/clip.mjs <test-mode pixels build dir> <out dir> --moment=<name>[,<name>] [--window=1280x720] [--device=portrait|small] [--reduced] [--slow=6] [--look=<head>,<top>,<trousers>] [--set=<js>]
+//   node tools/playtest/feel/clip.mjs <test-mode pixels build dir> <out dir> --moment=<name>[,<name>] [--window=1280x720] [--device=portrait|small] [--reduced] [--slow=6] [--live] [--look=<head>,<top>,<trousers>] [--set=<js>]
 //
 // Writes <moment>/00000.png ... and <moment>.json: how long each moment ran and
 // what one step of the game cost while it did (update and draw together, on
@@ -11,6 +11,10 @@
 // this machine's speed while the moment is on, as a weak phone would. `--set` runs
 // an expression in the page before the moment, to try a timing without a build.
 // `--look` is what the player is wearing, by the ids in `src/game/look/wearables.ts`.
+// `--live` steps nothing: the game as it ships (a build made without test mode) on its
+// own clock, every frame the screen was given timed, and what the browser showed kept as
+// <moment>/<ms>.jpg. It says whether a moment is smooth, which a stepped film cannot, so
+// read it beside the same moment of a build from before.
 // `loop.mjs` lays two of these side by side as the loop a pull request shows. A
 // moment is a file in `moments/` that gets the game to just before it and films it,
 // so a new one touches no other.
@@ -36,6 +40,7 @@ const device = option('device');
 const [width, height] = (option('window') ?? '1280x720').split('x').map(Number);
 const window = DEVICES[device] ?? { width, height };
 const slow = Number(option('slow') ?? 1);
+const live = args.includes('--live');
 const STEP_MS = 15;
 const STEPS_A_PICTURE = 2;
 
@@ -53,7 +58,7 @@ const server = createServer(async (request, response) => {
   }
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-const url = `http://127.0.0.1:${server.address().port}/?testmode=pixels`;
+const url = `http://127.0.0.1:${server.address().port}/${live ? BASE.slice(1) : '?testmode=pixels'}`;
 
 /**
  * Phaser's tweens keep the wall clock whatever the loop is told, so a stepped
@@ -75,10 +80,11 @@ try {
     }
     await page.send('Page.navigate', { url });
     await page.waitFor(sceneIs('title'), { timeoutMs: 90_000, what: 'the title' });
-    await page.evaluate('localStorage.clear()');
+    // The game as it ships has just put its mark on an empty browser (`save/betaReset.ts`).
+    if (!live) await page.evaluate('localStorage.clear()');
     await page.send('Page.navigate', { url });
     // Quick to get there, in long frames; the film itself is in short ones.
-    const wait = (ms) => page.evaluate(`${GAME}.stepFrames(${Math.max(1, Math.round(ms / 100))}, 100)`);
+    const wait = live ? sleep : (ms) => page.evaluate(`${GAME}.stepFrames(${Math.max(1, Math.round(ms / 100))}, 100)`);
     const until = async (expression, what = expression) => {
       for (let guard = 0; guard < 900; guard += 1) {
         if (await page.evaluate(expression)) return;
@@ -115,7 +121,7 @@ try {
       page, wait, until, press, click, sleep, GAME,
       world: (expression) => page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world'); return ${expression}; })()`),
       battle: (expression) => page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); return ${expression}; })()`),
-      deploy: (options = {}) => deploy(page, url, { press, click, until, wait, paused: true, look: option('look')?.split(',') ?? [], ...options }),
+      deploy: (options = {}) => deploy(page, url, { press, click, until, wait, paused: !live, look: option('look')?.split(',') ?? [], ...options }),
       sceneIs,
       /** Films `ms` of the game, pressing `keys[at]` as that much of it has run. */
       film: async (ms, keys = {}) => {
@@ -150,11 +156,31 @@ try {
       },
       set: option('set'),
     };
+    if (live) {
+      /** The same `ms` of it on its own clock: the gap between every two frames, and the pictures as they came. */
+      game.film = async (ms, keys = {}) => {
+        await page.evaluate(`(() => { const gaps = (window.__gaps = []); let last = performance.now(); const tick = (now) => { gaps.push(now - last); last = now; window.__ticking = requestAnimationFrame(tick); }; requestAnimationFrame((now) => { last = now; window.__ticking = requestAnimationFrame(tick); }); })()`);
+        const from = Date.now();
+        page.on('Page.screencastFrame', ({ data, sessionId }) => {
+          writeFileSync(join(into, `${String(Date.now() - from).padStart(5, '0')}.jpg`), Buffer.from(data, 'base64'));
+          pictures += 1;
+          void page.send('Page.screencastFrameAck', { sessionId });
+        });
+        await page.send('Page.startScreencast', { format: 'jpeg', quality: 70, everyNthFrame: 4 });
+        for (const [at, code] of Object.entries(keys).sort(([a], [b]) => a - b)) {
+          await sleep(Math.max(0, from + Number(at) - Date.now()));
+          await (typeof code === 'function' ? code() : page.tap(code, 0));
+        }
+        await sleep(Math.max(0, from + ms - Date.now()));
+        await page.send('Page.stopScreencast');
+        costs.push(...(await page.evaluate('(() => { cancelAnimationFrame(window.__ticking); return window.__gaps; })()')));
+      };
+    }
     try {
       const ready = game.film;
       game.film = async (...film) => {
         if (pictures === 0) {
-          await page.evaluate(TWEENS_KEEP_STEP);
+          if (!live) await page.evaluate(TWEENS_KEEP_STEP);
           await page.evaluate(KEEP_THE_SOUNDS);
           if (slow > 1) await page.send('Emulation.setCPUThrottlingRate', { rate: slow });
           if (game.set) await page.evaluate(game.set);
@@ -164,6 +190,14 @@ try {
       await (await import(`./moments/${name}.mjs`)).default(game);
       const sorted = [...costs].sort((a, b) => a - b);
       const at = (share) => Number((sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] ?? 0).toFixed(2));
+      if (live) {
+        const late = costs.filter((gap) => gap > 34).length;
+        const lived = { moment: name, window, live, ...(slow > 1 ? { slow } : {}), frames: costs.length, frameMs: { median: at(0.5), p95: at(0.95), worst: at(1) }, late };
+        writeFileSync(join(out, `${name}.json`), `${JSON.stringify(lived, null, 2)}\n`);
+        console.log(JSON.stringify(lived));
+        await page.close();
+        continue;
+      }
       const report = { moment: name, window, ...(slow > 1 ? { slow } : {}), ms: pictures * STEP_MS * STEPS_A_PICTURE, pictures, stepCostMs: { median: at(0.5), p95: at(0.95), worst: at(1), worstAtMs: costs.indexOf(sorted.at(-1)) * STEP_MS * STEPS_A_PICTURE } };
       writeFileSync(join(out, `${name}.json`), `${JSON.stringify({ ...report, sounds }, null, 2)}\n`);
       console.log(JSON.stringify(report));

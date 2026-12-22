@@ -132,6 +132,43 @@ function markOutOfSight(cork: HTMLElement, pane: HTMLElement): void {
   }
 }
 
+/** Oak's line about the slip the cursor is on. */
+function lineShown(talk: HTMLElement | null): HTMLElement | null {
+  return talk?.querySelector<HTMLElement>('.cork-says:not([hidden])') ?? null;
+}
+
+/** Whether there is more of a line than shows. */
+const hasMore = (line: HTMLElement): boolean => line.scrollLeft + line.clientWidth < line.scrollWidth - 1;
+
+/**
+ * On a phone Oak talks in the letters everybody on a map does, two rows at a
+ * time, each two a column beside the last (`.cork-talk` in `style.css`), so a
+ * long rumour is read as his talk in his lab is: OK turns to the next two rows,
+ * and past the last it starts again.
+ * Anywhere else the whole of it shows and there is nothing to turn. Returns
+ * whether it turned.
+ */
+function turnTheTalk(talk: HTMLElement | null): boolean {
+  const line = lineShown(talk);
+  if (!talk || !line || line.scrollWidth <= line.clientWidth + 1) {
+    return false;
+  }
+  // By the column's own width: a phone's is a fraction of a pixel, and `clientWidth` is a whole number.
+  const wide = line.getBoundingClientRect().width || line.clientWidth;
+  line.scrollLeft = hasMore(line) ? (Math.round(line.scrollLeft / wide) + 1) * wide : 0;
+  markMoreTalk(talk);
+  return true;
+}
+
+/** Shows the mark that says OK has more to turn to. */
+function markMoreTalk(talk: HTMLElement | null): void {
+  const line = lineShown(talk);
+  const mark = talk?.querySelector<HTMLElement>('.cork-more');
+  if (line && mark) {
+    mark.hidden = !hasMore(line);
+  }
+}
+
 function paintSlipMap(canvas: HTMLCanvasElement, picture: Minimap, slip: BoardSlip, unit: number, key: string): void {
   const context = canvas.getContext('2d');
   if (!context) {
@@ -196,12 +233,18 @@ export function openCorkBoard(
     }
     if (overlay.moveCursor(event.key)) {
       event.preventDefault();
+      return;
+    }
+    if ((event.key === ' ' || event.key === 'Enter') && turnTheTalk(talkOf())) {
+      event.preventDefault();
     }
   });
+  const talkOf = (): HTMLElement | null => overlay.root.querySelector<HTMLElement>('.cork-talk');
   overlay.root.setAttribute('aria-label', "Professor Oak's board");
   // A map is painted once the screen knows how big a game pixel is and how
   // much room a slip has, and again only if either changes.
   const pictures = new Map<string, Minimap | undefined>();
+  let said: string | undefined;
   overlay.onMeasure = (unit) => {
     const room = mapRoom(overlay.root);
     const key = `${unit}:${room.width}x${room.height}`;
@@ -223,6 +266,13 @@ export function openCorkBoard(
   overlay.onLaidOut = () => {
     hangRows(overlay.root);
     snapToGamePixels(overlay.root);
+    // The cursor on another slip shows another line, from its first row.
+    const line = lineShown(talkOf());
+    if (line && line.dataset.shownBy !== said) {
+      said = line.dataset.shownBy;
+      line.scrollLeft = 0;
+    }
+    markMoreTalk(talkOf());
   };
   overlay.root.innerHTML = corkBoardMarkup(board, place);
   const cork = overlay.root.querySelector<HTMLElement>('.cork');
@@ -238,6 +288,8 @@ export function openCorkBoard(
     });
     pane.addEventListener('scroll', () => markOutOfSight(cork, pane));
   }
+  // A finger on what he says turns it, as one on the box he talks in out on a map does.
+  talkOf()?.addEventListener('click', () => turnTheTalk(talkOf()));
   overlay.root.querySelector<HTMLButtonElement>('[data-cork-close]')!.onclick = close;
   overlay.refocus('[data-cursor-start]', '[data-cork-close]');
   return overlay;

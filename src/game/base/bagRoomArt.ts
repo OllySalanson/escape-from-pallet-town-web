@@ -74,7 +74,7 @@ const BAG = { side: 9, top: 18, foot: 9 } as const;
 const CHEST = { side: 7, top: 6, foot: 6 } as const;
 const EDGE = 5;
 /** A name and two lines of what it does, and a little air under them: more on a phone, where the button stands right under it. */
-const SAID = { beside: 41, over: 44 } as const;
+export const SAID = { beside: 41, over: 44 } as const;
 /** The fewest places across a chest stands: under this it is a box. */
 const LEAST_COLUMNS = 5;
 const WIDE_CHEST = 12;
