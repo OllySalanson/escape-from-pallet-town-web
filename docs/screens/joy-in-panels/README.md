@@ -15,3 +15,5 @@ Now they say **Joy**, which is how the panels name every keeper: "Oak keeps a st
 | ![](before.png) | ![](after.png) |
 
 Both pictures are `rim-all-fainted.png` from `node tools/playtest/firstHour2Fixes.mjs <url> <dir> --only=fainted`: a team all fainted, at THE RAID ARENA's rail. The before is a `VITE_EPTW_TEST_MODE=pixels` build of an earlier `main`, and the after is this change. The rim's DETAILS fold is `main`'s own change between the two builds.
+
+`firstHour2Fixes.mjs` is gone (22 Dec 2026): `arenaHall.mjs` speaks to the marshal now.
