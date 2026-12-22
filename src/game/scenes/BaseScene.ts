@@ -6414,10 +6414,11 @@ export class BaseScene extends Phaser.Scene {
     const healed = (): void => {
       set.forEach((ball) => ball.destroy());
       this.joyTurns('down');
-      // Out of its ball, beside them where there is room, with a hop.
+      // Out of its ball, beside them where there is room, with a hop. Seen
+      // bursting out of it, it has no bubble as well: that lay over the present.
       this.teamOnTheMachine = false;
       const wasOut = this.partner !== null;
-      this.partnerOutOfItsBall('happy');
+      this.partnerOutOfItsBall(seen ? null : 'happy');
       const { partner: back, joysBall } = this;
       const place = back && !wasOut ? back.place : arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), true);
       if (back && joysBall && place.out) {
