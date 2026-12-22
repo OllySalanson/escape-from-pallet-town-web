@@ -41,6 +41,30 @@ const GOLD_BEHIND = 0xc08818;
 const STAR = 0xfff4a8;
 const SHADOW = 0x181020;
 
+/** A star one of them went out as: four points that thicken to a bright middle, lined in the dark. */
+export function paintStar(on: Phaser.GameObjects.Graphics, atX: number, atY: number, points: number): void {
+  if (points <= 0) {
+    return;
+  }
+  const [x, y] = [Math.round(atX), Math.round(atY)];
+  const cross = (long: number, thick: number): void => {
+    on.fillRect(x - long, y - thick, long * 2 + 1, thick * 2 + 1).fillRect(x - thick, y - long, thick * 2 + 1, long * 2 + 1);
+  };
+  const [half, quarter] = [Math.floor(points / 2), Math.floor(points / 4)];
+  on.fillStyle(SHADOW, 1);
+  cross(points + 1, 1);
+  cross(half + 1, 2);
+  cross(quarter + 1, quarter + 1);
+  on.fillStyle(GOLD, 1);
+  cross(points, 0);
+  cross(half, 1);
+  on.fillStyle(STAR, 1);
+  cross(half, 0);
+  cross(quarter, quarter);
+  on.fillStyle(0xffffff, 1);
+  cross(quarter, 0);
+}
+
 export interface PlanetLaunchOptions {
   /** Who goes up, and the tile each stands on: hers, then his. */
   readonly who: readonly [CastCharacterDesignId, CastCharacterDesignId];
@@ -173,7 +197,7 @@ export class PlanetLaunchView {
           this.drawShadow(middle.x + at.x, at.risen);
         }
       } else if (at.as === 'star') {
-        this.drawStar(middle.x + at.x, middle.y + at.y, starPoints(starFor(ms, who)) - who * 2);
+        paintStar(this.air, middle.x + at.x, middle.y + at.y, starPoints(starFor(ms, who)) - who * 2);
       }
     }
   }
@@ -196,30 +220,6 @@ export class PlanetLaunchView {
     const left = Math.round(x - wide / 2);
     const y = Math.round(this.middle.y + BODY_LIFT + TILE_SIZE / 2 - 3);
     this.ground.fillStyle(SHADOW, 0.3).fillRect(left, y, wide, 2).fillRect(left + 1, y - 1, wide - 2, 1).fillRect(left + 1, y + 2, wide - 2, 1);
-  }
-
-  /** Four points that thicken to a bright middle, lined in the dark. */
-  private drawStar(atX: number, atY: number, points: number): void {
-    if (points <= 0) {
-      return;
-    }
-    const [x, y] = [Math.round(atX), Math.round(atY)];
-    const cross = (long: number, thick: number): void => {
-      this.air.fillRect(x - long, y - thick, long * 2 + 1, thick * 2 + 1).fillRect(x - thick, y - long, thick * 2 + 1, long * 2 + 1);
-    };
-    const [half, quarter] = [Math.floor(points / 2), Math.floor(points / 4)];
-    this.air.fillStyle(SHADOW, 1);
-    cross(points + 1, 1);
-    cross(half + 1, 2);
-    cross(quarter + 1, quarter + 1);
-    this.air.fillStyle(GOLD, 1);
-    cross(points, 0);
-    cross(half, 1);
-    this.air.fillStyle(STAR, 1);
-    cross(half, 0);
-    cross(quarter, quarter);
-    this.air.fillStyle(0xffffff, 1);
-    cross(quarter, 0);
   }
 
   /** MEOWTH: at the pair as they go round, up after them, at the player, and off. */

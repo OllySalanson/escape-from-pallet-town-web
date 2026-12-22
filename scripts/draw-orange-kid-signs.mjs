@@ -22,6 +22,13 @@
 // are where the 8's waist and the old 9's bar were, and all of them are as wide
 // as they were, so no line of text is a hair longer.
 //
+// And a capital É. The game is set in capitals more than not, and FireRed writes
+// POKéMON and POKé BALL with the accent on a small e. The scenes did
+// (`ui/fireRedCaps.ts`) and the menus could not, because a stylesheet's capitals
+// make it an É, so a player bought a POKÉ BALL and threw a POKé BALL. Here É is
+// drawn as Orange Kid's own é, so there is one way to write it, however it was
+// typed - and its accent no longer stands in the line above.
+//
 // These are those glyphs and nothing else: a font joined to the game's family
 // in `src/style.css` by `unicode-range`, so the browser takes them from here
 // and every other character from Orange Kid, on a DOM screen and in a canvas
@@ -50,7 +57,7 @@ const OUT = new URL('../public/assets/battle/orange-kid-signs.otf', import.meta.
 
 /** How far each of Orange Kid's cells reaches, across and up: off its own outlines. */
 const X = [[40, 120], [114, 194], [187, 268], [261, 342], [335, 416], [409, 490]];
-const Y = [[0, 81], [74, 155], [148, 229], [222, 303], [296, 377], [370, 451], [444, 525], [518, 599]];
+const Y = [[0, 81], [74, 155], [148, 229], [222, 303], [296, 377], [370, 451], [444, 525], [518, 599], [592, 673]];
 /** The gap Orange Kid leaves either side of a letter. */
 const SIDE = 40;
 
@@ -72,6 +79,12 @@ const GLYPHS = [
     code: 0x39,
     name: 'nine',
     rows: ['.##.', '#..#', '#..#', '#..#', '.###', '...#', '..#.', '##..'],
+  },
+  {
+    // É, as Orange Kid's own é: an accent over the capitals' top and a blank row under it.
+    code: 0xc9,
+    name: 'Eacute',
+    rows: ['..#.', '.#..', '....', '.##.', '#..#', '####', '#...', '#..#', '.##.'],
   },
   {
     // The Pokedollar. The stem is the second column.
@@ -211,7 +224,7 @@ const u32 = (value) => {
 const cat = (...parts) => Buffer.concat(parts);
 
 const NAMES = {
-  0: 'The Pokedollar, female and male signs, and a 3, a 6 and a 9, for Escape from Pallet Town, drawn on Orange Kid. CC0.',
+  0: 'The Pokedollar, female and male signs, a 3, a 6 and a 9, and a small capital E acute, for Escape from Pallet Town, drawn on Orange Kid. CC0.',
   1: 'Orange Kid Signs',
   2: 'Regular',
   3: 'Orange Kid Signs Regular',
@@ -265,7 +278,7 @@ const charstring = ({ advance, bars, uprights, contours }) => {
 };
 
 /** The names the standard gives numbers to; a name of ours is numbered after its last, 390. */
-const STANDARD = { three: 20, six: 23, nine: 26 };
+const STANDARD = { three: 20, six: 23, nine: 26, Eacute: 178 };
 const ours = glyphs.map(({ name }) => name).filter((name) => !(name in STANDARD));
 const strings = [...ours, NAMES[4], NAMES[1]];
 const stringId = (text) => STANDARD[text] ?? 391 + strings.indexOf(text);

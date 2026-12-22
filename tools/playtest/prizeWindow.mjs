@@ -182,9 +182,9 @@ try {
   await walkIntoBase(page, 'raid-arena', { press, until, wait });
   await until(takePokemon('Charmander'), 'Charmander on the bench');
   await openHallPanel(page, 'rack', { press, until, wait });
-  // The rack is YOUR THINGS: ENTER on the flute at home packs it.
+  // The rack is BAG: ENTER on the flute in the chest packs it.
   await until(
-    `(() => { const b = document.querySelector('#screens .things-menu [data-grid-piece="cargo:poke-flute"]'); if (!b) return false; b.focus(); return true; })()`,
+    `(() => { const b = document.querySelector('#screens .bag-menu [data-grid-piece="cargo:poke-flute"]'); if (!b) return false; b.focus(); return true; })()`,
     'the rack to pack the flute',
   );
   await press('Enter');

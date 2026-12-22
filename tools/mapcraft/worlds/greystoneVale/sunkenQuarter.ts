@@ -263,11 +263,11 @@ export function sunkenQuarter(): MapcraftResult {
       // quay where the sea comes in, what has moved in since, and what swims in
       // the sea-grass.
       pokemon: [
-        { x: 8, y: 18, species: 'slowpoke' },
-        { x: 53, y: 13, species: 'krabby' },
-        { x: 32, y: 13, species: 'meowth', beat: { everyMs: 1900, glances: ['up', 'left'] } },
-        { x: 24, y: 12, species: 'pidgey', beat: { everyMs: 1400, roam: [[1, 0]] } },
-        { x: 23, y: 20, species: 'rattata' },
+        { x: 8, y: 18, species: 'slowpoke', level: 12 },
+        { x: 53, y: 13, species: 'krabby', level: 12 },
+        { x: 32, y: 13, species: 'meowth', level: 12, beat: { everyMs: 1900, glances: ['up', 'left'] } },
+        { x: 24, y: 12, species: 'pidgey', level: 12, beat: { everyMs: 1400, roam: [[1, 0]] } },
+        { x: 23, y: 20, species: 'rattata', level: 12 },
         { x: 40, y: 21, species: 'pidgey', level: 11 },
         { x: 51, y: 30, species: 'krabby', level: 11 },
         { x: 17, y: 35, species: 'horsea', level: 12 },
@@ -277,7 +277,7 @@ export function sunkenQuarter(): MapcraftResult {
         { x: 18, y: 51, species: 'krabby', level: 12 },
         { x: 38, y: 51, species: 'psyduck', beat: { everyMs: 2400, roam: [[-1, 0]] } },
         { x: 4, y: 45, species: 'staryu', level: 11 },
-        { x: 13, y: 52, species: 'shellder', beat: { everyMs: 2100, roam: [[1, 0]] } },
+        { x: 13, y: 52, species: 'shellder', level: 12, beat: { everyMs: 2100, roam: [[1, 0]] } },
         { x: 35, y: 58, species: 'krabby', level: 11 },
       ],
       berryTrees: [{ x: 37, y: 40, berry: 'oran' }],

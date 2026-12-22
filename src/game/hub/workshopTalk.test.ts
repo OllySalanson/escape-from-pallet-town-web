@@ -44,10 +44,14 @@ describe('Brock from the mat', () => {
     expect(quote.upgradeId).toBe('recovery-bay-1');
   });
 
-  it('with nothing payable, says what the next open rung wants', () => {
+  it('with nothing payable, says what the one the player is nearest to wants: four of one part before four of two', () => {
     const quote = brockFromTheMat(vaultHolding({}), []);
-    expect(quote.upgradeId).toBe('radio-mast');
-    expect(quote.lines[0]).toContain('RADIO MAST');
+    expect(quote.upgradeId).toBe('secure-locker-1');
+    expect(quote.lines[0]).toContain('RESCUE I');
+    // Two of RADIO MAST's four in hand, and it is the nearest.
+    expect(brockFromTheMat(vaultHolding({ 'radio-valve': 2 }), []).upgradeId).toBe('radio-mast');
+    // One that waits on another is never the next.
+    expect(brockFromTheMat(vaultHolding({}), ['secure-locker-1']).upgradeId).toBe('recovery-bay-1');
   });
 
   it('has nothing to quote with the whole ladder standing', () => {

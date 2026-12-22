@@ -1,8 +1,6 @@
 import {
   currentItemId,
   fitsInGrid,
-  gridCells,
-  isFoundOnly,
   stackSizeOf,
   type GridCargo,
   type GridSize,
@@ -97,9 +95,9 @@ export interface SecureFill {
  * Pokemon away can say exactly which squares it could not find.
  *
  * `heldQuantity` is what the loadout actually packed, because a supply can only
- * be protected if it is being carried; a found-only kind (a material, the
- * money) is never packed, so the container reserves room for it instead and its
- * only ceiling is the container.
+ * be protected if it is being carried. Room a save remembers for a kind of find
+ * (asked for before 22 Dec 2026) is left empty, for the first one that fits
+ * (`run/firstLootKept.ts`).
  *
  * `fallback` is what the container protects when it was told to lead with
  * Pokemon and not one of them fits - a party of second stages against a 2x2
@@ -145,9 +143,7 @@ export function autofillSecureSlot(
   const contents: Record<string, number> = {};
   for (const remembered of preference.items) {
     const step = stackSizeOf(remembered.itemId);
-    const ceiling = isFoundOnly(remembered.itemId)
-      ? gridCells(grid) * step
-      : heldQuantity(remembered.itemId as ItemId);
+    const ceiling = heldQuantity(remembered.itemId as ItemId);
     // Down a square at a time rather than refused outright: a container that
     // has grown a Pokemon since last raid should still keep the two Potions it
     // has room for out of the four it carried.

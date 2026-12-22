@@ -58,7 +58,7 @@ try {
   };
   const base = `${GAME}.scene.getScene('base')`;
   const baseReady = `${sceneIs('base')} && ${base}.ready`;
-  const screenTitle = `document.querySelector('#screens .px-title h1')?.textContent ?? ''`;
+  const screenTitle = `document.querySelector('#screens :is(.bag-sign, .px-title h1)')?.textContent ?? ''`;
   const shoot = async (name) => page.screenshot(`${out}/${name}.png`);
   const saved = () => page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}'))`);
   const start = async (data, what) => {
@@ -106,11 +106,9 @@ try {
   const lid = await page.evaluate(`${base}.chestImage?.frame?.name`);
   if (String(lid) !== '1') fail(`the lid is frame ${lid}, not open`);
   await shoot('02-lid-open');
-  await until(`${sceneIs('things')} && /the chest/i.test(${screenTitle})`, 'THE CHEST screen');
+  await until(`${sceneIs('things')} && /chest/i.test(${screenTitle})`, 'THE CHEST screen');
   await wait(400);
   await shoot('03-the-chest');
-  const heading = await page.evaluate(`document.querySelector('#screens .things-stash .things-side-name')?.textContent ?? ''`);
-  if (!/^chest$/i.test(heading.trim())) fail(`the storage grid is headed "${heading}"`);
   await press('Escape');
   await until(baseReady, 'the front room again');
   await wait(300);
@@ -118,19 +116,19 @@ try {
   if (String(shut) !== '0') fail(`the lid is frame ${shut} once the screen is shut`);
   await shoot('04-shut-again');
 
-  // B anywhere: the same screen, headed YOUR THINGS.
+  // B anywhere: the same screen, headed BAG.
   await press('KeyB');
-  await until(`${sceneIs('things')} && /your things/i.test(${screenTitle})`, 'YOUR THINGS on B');
+  await until(`${sceneIs('things')} && /bag/i.test(${screenTitle})`, 'BAG on B');
   await wait(300);
-  await shoot('05-b-your-things');
+  await shoot('05-b-bag');
   await press('Escape');
-  await until(baseReady, 'back from YOUR THINGS');
+  await until(baseReady, 'back from BAG');
   await wait(300);
 
   // The partner swap BILL'S PC used to offer: a new game has one Pokémon, so
   // its card in THE CHEST offers it, and C opens the swap.
   await press('KeyB');
-  await until(`${sceneIs('things')}`, 'YOUR THINGS for the swap');
+  await until(`${sceneIs('things')}`, 'BAG for the swap');
   await wait(200);
   await press('KeyP');
   await until(`${sceneIs('chest-pokemon')} && Boolean(document.querySelector('#screens .chest-mon-grid'))`, 'the POKéMON tab');

@@ -23,9 +23,9 @@
  * bar - which is what everybody types for it. Orange Kid has no glyph for it,
  * so the game draws its own: `public/assets/battle/orange-kid-signs.otf`, the
  * signs Orange Kid lacks (this one, and the female and male signs NIDORAN♀ and
- * NIDORAN♂ are named with) and a 3, a 6 and a 9 that read as nothing else,
- * joined to the game's family by `unicode-range` in
- * `style.css`, which is why the same character comes out in the pixel font on a
+ * NIDORAN♂ are named with), a 3, a 6 and a 9 that read as nothing else, and an
+ * É drawn as the small é the games write POKéMON with, joined to the game's
+ * family by `unicode-range` in `style.css`, which is why the same character comes out in the pixel font on a
  * DOM screen and in a canvas scene alike. `scripts/draw-orange-kid-signs.mjs`
  * draws them, and `formatMoney` in `../items` is how an amount is written.
  */

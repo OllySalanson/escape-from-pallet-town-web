@@ -148,6 +148,8 @@ export function standingBoardProgressOf(progress: StandingBoardProgress): Standi
 
 /** The first words that say what a survey stake is: Oak's, as his board is read (`base/labBoard.ts`). */
 const STAKES_EXPLAINED: FirstWordsId = 'stakes';
+/** Oak's one line as he goes, that there is a job on his board (`base/oakEscort.ts`, `oakGoodbye`). */
+const SENT_TO_THE_BOARD: FirstWordsId = 'oaksBoard';
 
 /**
  * Whether this save has been told what a survey stake is. Until it has, the
@@ -161,9 +163,18 @@ export function surveyStakesExplained(progress: Pick<StandingBoardProgress, 'fir
   return progress.firstWordsHeard?.includes(STAKES_EXPLAINED) ?? false;
 }
 
-/** The templates this save may be dealt, of those given: no survey before it has been explained. */
+/**
+ * Whether a survey may be dealt: Oak has said what a signpost is, or has at
+ * least sent the player to his board for the job (`FIRST_WORDS.oaksBoard`). It
+ * waited for the words alone, and a player who never walked up to the board was
+ * never dealt one (the later-missions hunt, 6 Dec 2026).
+ */
+const surveyDealt = (progress: Pick<StandingBoardProgress, 'firstWordsHeard'>): boolean =>
+  surveyStakesExplained(progress) || (progress.firstWordsHeard?.includes(SENT_TO_THE_BOARD) ?? false);
+
+/** The templates this save may be dealt, of those given: no survey before it has been heard of. */
 function dealable(templates: readonly StandingTemplate[], progress: StandingBoardProgress): readonly StandingTemplate[] {
-  return surveyStakesExplained(progress) ? templates : templates.filter((template) => template !== 'survey');
+  return surveyDealt(progress) ? templates : templates.filter((template) => template !== 'survey');
 }
 
 /** How many standing contracts are banked before the board's top offer rises a hunter tier. */
@@ -270,7 +281,7 @@ function boardKey(seed: number, round: number, mapIds: readonly WorldMapId[], pr
     mapIds,
     [...openedDoors(progress)].sort(),
     workshopMaterialKinds(progress.workshopUpgrades),
-    surveyStakesExplained(progress),
+    surveyDealt(progress),
   ]);
 }
 
@@ -324,7 +335,7 @@ export function secondStandingJob(main: RaidContract, progress: StandingBoardPro
     main.id,
     [...openedDoors(progress)].sort(),
     workshopMaterialKinds(progress.workshopUpgrades),
-    surveyStakesExplained(progress),
+    surveyDealt(progress),
   ]);
   if (secondJobs.has(key)) {
     return secondJobs.get(key);

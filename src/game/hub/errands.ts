@@ -142,6 +142,12 @@ interface ErrandCommon {
    */
   readonly called?: string;
   /**
+   * Its mission's title, where the giver's name before the thing is too long
+   * for the ribbon's line on Oak's wireless with how far beside it: THE
+   * WATERING CAN, not GARDENER'S WATERING CAN.
+   */
+  readonly titled?: string;
+  /**
    * Whose the thing is, in a person's capitals, when it is somebody else's
    * than the giver's: Bram asks for his girl's SUN HAT, and "BRAM's SUN HAT"
    * on the ribbon argued with his "Her hat!" at the hand-over (the missions
@@ -369,7 +375,7 @@ export const ERRANDS: readonly Errand[] = [
     reward: {
       items: [{ itemId: 'leftovers', quantity: 1 }],
       received: 'You received LEFTOVERS.',
-      use: 'Pick a holder in YOUR THINGS (B).',
+      use: 'Pick a holder on your TEAM (P).',
       // On the partner as she hands them back, and the next fight shows what
       // they do: "These LEFTOVERS heal a little each turn." and the pick of a
       // holder were the homework it replaces (first-session critic, 7 Dec 2026).
@@ -429,9 +435,11 @@ export const ERRANDS: readonly Errand[] = [
     // Amber is old tree resin, and this is the vale's pine wood.
     place: 'PINE HOLLOW',
     oakOnward: "BILL's after something very old. Follow me!",
+    // The first job on the ladder nobody had stolen, and two new players asked where TEAM
+    // PLANET had got to (22 Dec 2026). They are where they ran to (`world/planetHole.ts`).
     asks: [
-      "There's a lump of OLD AMBER under the pines in PINE HOLLOW.",
-      "It'd make my cabinet, man!",
+      'TEAM PLANET ran into PINE HOLLOW with a lump of OLD AMBER.',
+      "They never came out again! It'd make my cabinet, man!",
     ],
     thanks: [
       "That's it! There's something inside! It's going right on my desk.",
@@ -612,6 +620,7 @@ export const ERRANDS: readonly Errand[] = [
     speaker: 'old-woman',
     name: 'Reader Maud',
     called: 'Reader',
+    titled: 'the LIBRARY BOOK',
     itemId: 'library-book',
     mapId: 'greystone-vale',
     place: 'THE HERMIT’S GLADE',
@@ -677,6 +686,7 @@ export const ERRANDS: readonly Errand[] = [
     speaker: 'straw-hat',
     name: 'Gardener Ivy',
     called: 'Gardener',
+    titled: 'the WATERING CAN',
     itemId: 'watering-can',
     mapId: 'greystone-vale',
     place: 'THE KITCHEN GARDEN',
@@ -911,8 +921,8 @@ export function isTheGiversOwn(errand: Errand): boolean {
 
 /**
  * Whose the thing is, as somebody at base says it of a favour that is not
- * theirs: the giver's own name for it ("JOY's MEDICINE BAG", "NED's TACKLE
- * BOX"), the name it already has ("BROCK'S CRATE"), or "the" for a place's
+ * theirs: the giver's own name for it ("JOY's MEDICINE BAG", "the ANGLER's
+ * TACKLE BOX"), the name it already has ("BROCK'S CRATE"), or "the" for a place's
  * ("the CHAMPION BELT"). The giver's own, said by the giver: "my PARCEL".
  * The name is in capitals as FireRed writes a person's ("BILL's PC"): "Joy's
  * MEDICINE BAG" in the raid and "JOY!" at home named one nurse two ways (the
@@ -934,13 +944,16 @@ export function errandThingSaid(errand: Errand, byTheGiver = false): string {
 }
 
 /**
- * The giver as somebody at base calls them, in a person's capitals: JOY,
- * FENWICK, the POLICEMAN. "Take it to Nurse Joy." beside "JOY's MEDICINE
- * BAG" named her two ways in one box (the first-missions hunt, 6 Dec 2026).
+ * The giver as somebody at base calls them, in a person's capitals: JOY, the
+ * ANGLER, the POLICEMAN. "Take it to Nurse Joy." beside "JOY's MEDICINE BAG"
+ * named her two ways in one box (the first-missions hunt, 6 Dec 2026), and
+ * NED'S TACKLE BOX, the biggest words on the screen, was for a man every box
+ * calls ANGLER: "Who's NED?" (a new player on a phone, 22 Dec 2026). So it is
+ * what their own words are said under, never the name behind it.
  */
 export function giverCalled(errand: Errand): string {
   const the = /^the (.*)$/i.exec(errand.name);
-  return the ? `the ${the[1].toUpperCase()}` : (errand.name.split(/\s+/).at(-1) ?? errand.name).toUpperCase();
+  return the ? `the ${the[1].toUpperCase()}` : errandKeeperSaid(errand);
 }
 
 /** Where the thing lies, as it is said: at a place called THE something, in anywhere else. */
@@ -973,10 +986,11 @@ export function oakRemindsOf(errand: Errand, home: boolean): string {
       ? `${capitalFirst(thing)}! Hand ${it} over, then!`
       : `${capitalFirst(thing)} ${it === 'them' ? 'are' : 'is'} home! Take ${it} to ${giverCalled(errand)}.`;
   }
-  // One box of two rows: a long place takes the short way of asking.
-  const seen = `${capitalFirst(thing)} - last seen ${errandWhereSaid(errand)}.`;
-  const asked = `${seen} Bring ${it} home, would you?`;
-  return asked.length <= REMINDER_LONGEST ? asked : `${seen} Bring ${it} home!`;
+  // One box of two rows: a long place takes the short way of asking, and the
+  // longest leaves whose it is to the keeper who asked.
+  const lastSeen = (named: string): string => `${capitalFirst(named)} - last seen ${errandWhereSaid(errand)}.`;
+  const itself = `the ${errandThing(errand).replace(/^\S+'s /, '').toUpperCase()}`;
+  return [`${lastSeen(thing)} Bring ${it} home, would you?`, `${lastSeen(thing)} Bring ${it} home!`].find((line) => line.length <= REMINDER_LONGEST) ?? `${lastSeen(itself)} Bring ${it} home!`;
 }
 
 /** The part of the save an errand reads. */

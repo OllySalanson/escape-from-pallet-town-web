@@ -4,7 +4,7 @@ import type { ItemId } from '../items/items';
 import type { RaidProgress } from '../save/SaveManager';
 import { baseGame } from './baseGames.testkit';
 import { BANK_MISSIONS } from './bankMissions';
-import { whatOakOwes, whereHeGoesOnTo } from './comingBack';
+import { missionToRemindOf, whatOakOwes, whereHeGoesOnTo } from './comingBack';
 import { CLOUD_BANK_COUNT } from './harbourCloud';
 import { MISTY_BOSS_ID } from '../world/valeQuarters';
 
@@ -118,5 +118,38 @@ describe('what Oak still owes a game come back to', () => {
 
   it('nothing while the cloud has still to go with its thing handed over already: that is watched first', () => {
     expect(whatOakOwes(saved({ cloudEarned: 2, cloudLifted: 1, errands: done(2) }))).toBeNull();
+  });
+});
+
+// Five tabs closed with a mission in hand and a week let go by, and nobody said what it was (a veteran, 22 Dec 2026, finding 11).
+describe('the mission a game come back to is reminded of', () => {
+  const inHand = (index: number, record: Partial<ErrandRecord> = { told: true }): Partial<RaidProgress> => ({
+    cloudEarned: index,
+    cloudLifted: index,
+    homeLayout: [],
+    workshopShown: true,
+    errands: [...done(index), { ...wanted(index), ...record }],
+  });
+
+  it('is the one its keeper has asked for, whichever it is, just when nobody comes to walk them anywhere', () => {
+    BANK_MISSIONS.forEach((mission, index) => {
+      if (index === 0) {
+        return;
+      }
+      const game = saved(inHand(index));
+      expect(missionToRemindOf(game.raidProgress)?.errand.id, mission.errand.id).toBe(mission.errand.id);
+      expect(whatOakOwes(game), mission.errand.id).toBeNull();
+    });
+  });
+
+  it('is told again on an old save too, whose record says it was found once and lost', () => {
+    expect(missionToRemindOf(saved(inHand(10, { found: 1, lossesHeard: 1 })).raidProgress)?.errand.id).toBe(BANK_MISSIONS[10].errand.id);
+  });
+
+  it("is none before anybody has asked, with its thing home, or with it all done", () => {
+    expect(missionToRemindOf(saved(inHand(10, {})).raidProgress)).toBeNull();
+    expect(missionToRemindOf(saved({ ...inHand(10), cloudEarned: 11 }).raidProgress)).toBeNull();
+    expect(missionToRemindOf(saved({ cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT, errands: done(BANK_MISSIONS.length) }).raidProgress)).toBeNull();
+    expect(missionToRemindOf(saved({}).raidProgress)).toBeNull();
   });
 });

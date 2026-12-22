@@ -329,13 +329,13 @@ export function gullStrand(): MapcraftResult {
         // Clear of the gap between the crates and the barrel: sat in its mouth, at 7,36, it shut two
         // tiles of sand in behind itself and the Krabby's beat.
         { x: 6, y: 35, species: 'kingler', level: 20, secret: 'the-kite-thief' },
-        { x: 8, y: 37, species: 'krabby', beat: { everyMs: 1500, roam: [[1, 0]] } },
-        { x: 25, y: 42, species: 'krabby', beat: { everyMs: 1300, roam: [[0, 1]] } },
+        { x: 8, y: 37, species: 'krabby', level: 9, beat: { everyMs: 1500, roam: [[1, 0]] } },
+        { x: 25, y: 42, species: 'krabby', level: 9, beat: { everyMs: 1300, roam: [[0, 1]] } },
         { x: 24, y: 36, species: 'staryu', level: 9 },
         { x: 18, y: 36, species: 'shellder' },
         // The heath's: the Doduo on the headland, Spearow in the wind trees.
-        { x: 21, y: 15, species: 'doduo', beat: { everyMs: 1700, roam: [[0, 1]] } },
-        { x: 21, y: 9, species: 'spearow', beat: { everyMs: 1400, roam: [[1, 0]] } },
+        { x: 21, y: 15, species: 'doduo', level: 9, beat: { everyMs: 1700, roam: [[0, 1]] } },
+        { x: 21, y: 9, species: 'spearow', level: 9, beat: { everyMs: 1400, roam: [[1, 0]] } },
         // The rope walk's Mankey, who wants the end of the rope.
         { x: 38, y: 9, species: 'mankey', level: 8, beat: { everyMs: 1300, roam: [[1, 0], [2, 0]] } },
         // Nothing in the sailors' rest but a Gastly, and it has the grave goods.
@@ -346,7 +346,7 @@ export function gullStrand(): MapcraftResult {
         // through it, so it asks what you brought (`guardsPlaced.test.ts`).
         { x: 57, y: 8, species: 'gastly', level: 12, guards: 'Sailors’ Rest', sitsOn: 'water-stone' },
         // The salt pans' Slowpoke, and the Quay's Meowth, who knows when noon is.
-        { x: 36, y: 37, species: 'slowpoke' },
+        { x: 36, y: 37, species: 'slowpoke', level: 9 },
         { x: 53, y: 44, species: 'meowth', beat: { everyMs: 1500, roam: [[-1, 0]] } },
         { x: 50, y: 44 - 3 + 0, species: 'pidgey', beat: { everyMs: 1100, roam: [[1, 0]] } },
         { x: 60, y: 42, species: 'shellder', level: 10 },

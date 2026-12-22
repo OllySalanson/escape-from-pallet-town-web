@@ -422,11 +422,11 @@ describe('Brock, from the mat', () => {
     expect(brock.went).toEqual([]);
   });
 
-  it('with nothing he can afford, still opens the screen on what is next', () => {
+  it('with nothing he can afford, still opens the screen on what they are nearest to', () => {
     const brock = room(saved());
     brock.speak('brocks-workshop', 'workshop');
     expect(brock.said).toEqual([KEEPER_GREETINGS.workshop]);
-    expect(brock.opened).toEqual([expect.objectContaining({ view: 'workshop', build: 'radio-mast' })]);
+    expect(brock.opened).toEqual([expect.objectContaining({ view: 'workshop', build: 'secure-locker-1' })]);
   });
 });
 
@@ -465,7 +465,7 @@ describe('Bill, at his cottage', () => {
     // Off the ration: he sells Potions to anybody, as many as they can pay for.
     expect(after.traderRationUsed).toBe(0);
     expect(bill.went).toEqual([]);
-    expect(bill.said.at(-1)).toContain('in YOUR THINGS');
+    expect(bill.said.at(-1)).toContain('in THE CHEST');
   });
 
   it('strikes a barter on YES, and draws the room again with the thing off the shelf', () => {

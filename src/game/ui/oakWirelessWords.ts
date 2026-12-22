@@ -65,9 +65,12 @@ export function wirelessFits(say: string, besideTeam = false): boolean {
   return wirelessRows(say, besideTeam ? WIRELESS_WORDS_WIDTH - WIRELESS_TEAM_WIDTH : WIRELESS_WORDS_WIDTH) <= WIRELESS_ROWS;
 }
 
-/** The first way of saying it that sits in the window; the last, when none does. */
+/** The most letters Oak says at once: more is a paragraph, though two rows would hold it. */
+export const WIRELESS_LONGEST_SAY = 72;
+
+/** The first way of saying it that is short and sits in the window; the last, when none does. */
 export function wirelessSays(ways: readonly string[], besideTeam = false): string {
-  return ways.find((say) => wirelessFits(say, besideTeam)) ?? ways[ways.length - 1];
+  return ways.find((say) => say.length <= WIRELESS_LONGEST_SAY && wirelessFits(say, besideTeam)) ?? ways[ways.length - 1];
 }
 
 /**
@@ -75,11 +78,13 @@ export function wirelessSays(ways: readonly string[], besideTeam = false): strin
  * chosen: where one sentence ends and the next begins, the evenest such break
  * that leaves each row whole, and otherwise where the canvas would break it -
  * but never leaving the second row one word alone. "By the river to the south.
- * Go and get / it!" is what the canvas made of it on its own.
+ * Go and get / it!" is what the canvas made of it on its own. Two sentences
+ * short enough for one row still have a row each: where the thing is, then what
+ * to do about it, with no empty row left under them.
  */
 export function wirelessLaidOut(say: string, besideTeam = false): string {
   const width = besideTeam ? WIRELESS_WORDS_WIDTH - WIRELESS_TEAM_WIDTH : WIRELESS_WORDS_WIDTH;
-  if (wirelessRows(say, width) !== WIRELESS_ROWS) {
+  if (wirelessRows(say, width) > WIRELESS_ROWS) {
     return say;
   }
   const words = say.split(' ');
@@ -93,6 +98,9 @@ export function wirelessLaidOut(say: string, besideTeam = false): string {
     .sort((one, other) => uneven(one) - uneven(other))[0];
   if (bySentence) {
     return bySentence.join('\n');
+  }
+  if (wirelessRows(say, width) < WIRELESS_ROWS) {
+    return say;
   }
   // Where the canvas breaks it: as many words as the first row holds.
   let held = 1;

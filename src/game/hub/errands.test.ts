@@ -44,10 +44,13 @@ import {
   withErrandLossesHeard,
   oakRemindsOf,
   thingHandedOver,
+  errandSpeakerName,
   errandThingSaid,
+  giverCalled,
   type ErrandProgress,
   TM39_NAMED_READERS,
 } from './errands';
+import { BANK_MISSIONS, missionTitle } from '../base/bankMissions';
 import { MACHINES } from '../pokemon/machines';
 import { fireRedCaps } from '../ui/fireRedCaps';
 import { TRADER_BARTERS } from './trader';
@@ -144,8 +147,8 @@ describe('errands', () => {
 
   it("says TEAM PLANET took what they took, and never tells another story of it", () => {
     // The bell on their ship's ring had been "lost in a squall" (22 Dec 2026).
-    // Never theirs to take: BILL's amber, the hermit's book and RUFUS's belt.
-    const neverTheirs = ['old-amber', 'library-book', 'champion-belt'];
+    // Never theirs to take: the hermit's book and RUFUS's belt.
+    const neverTheirs = ['library-book', 'champion-belt'];
     for (const errand of ERRANDS.filter(({ mission }) => mission !== undefined)) {
       expect(errand.asks.join(' ').includes('TEAM PLANET'), `${errand.id}: ${errand.asks.join(' ')}`).toBe(!neverTheirs.includes(errand.id));
     }
@@ -158,7 +161,9 @@ describe('errands', () => {
     expect(oakRemindsOf(getErrand('brocks-crate')!, false)).toBe("BROCK'S CRATE - last seen in GREYSTONE PEAKS. Bring it home, would you?");
     // A long place takes the short way of asking, so the line keeps to one box.
     expect(oakRemindsOf(getErrand('champion-belt')!, false)).toBe('The CHAMPION BELT - last seen at THE GREY STONES. Bring it home!');
-    expect(oakRemindsOf(getErrand('gold-teeth')!, true)).toBe("FENWICK's GOLD TEETH are home! Take them to FENWICK.");
+    // And the longest leaves whose it is to the keeper who asked.
+    expect(oakRemindsOf(getErrand('tackle-box')!, false)).toBe("The TACKLE BOX - last seen at THE ANGLERS' STAGE. Bring it home!");
+    expect(oakRemindsOf(getErrand('gold-teeth')!, true)).toBe("The WARDEN's GOLD TEETH are home! Take them to the WARDEN.");
     for (const errand of ERRANDS) {
       for (const home of [false, true]) {
         // One dialogue box of two rows.
@@ -276,7 +281,7 @@ describe('errands', () => {
     ]);
     // The partner already holding something: into the vault, and where they are given.
     const lines = errandLines({ kind: 'thanks', errand: joy }, joy.reward, named);
-    expect(lines.slice(-2)).toEqual(['You received LEFTOVERS.', 'JOY: "Pick a holder in YOUR THINGS (B)."']);
+    expect(lines.slice(-2)).toEqual(['You received LEFTOVERS.', 'JOY: "Pick a holder on your TEAM (P)."']);
     for (const errand of ERRANDS.filter((each) => each.id !== 'medicine-bag')) {
       expect(errand.reward.putOnThePartner, errand.id).toBeUndefined();
     }
@@ -307,9 +312,21 @@ describe('errands', () => {
     });
   });
 
+  it("calls everybody who gives a mission what their own words are said under", () => {
+    for (const { errand } of BANK_MISSIONS) {
+      // A place is called by its own name, and whoever stands in it speaks for it.
+      if (!/^the /.test(errand.name)) {
+        expect(giverCalled(errand).replace(/^the /, ''), errand.id).toBe(errandSpeakerName(errand));
+      }
+    }
+  });
+
   it("names a thing as whose it is: the giver's own, or the GIRL's for Bram's daughter's hat", () => {
     const said = (id: string) => errandThingSaid(ERRANDS.find((errand) => errand.id === id)!);
     expect(said('medicine-bag')).toBe("JOY's MEDICINE BAG");
+    // Every box he speaks in calls him ANGLER: "Who's NED?" (a new player on a phone, 22 Dec 2026).
+    expect(said('tackle-box')).toBe("the ANGLER's TACKLE BOX");
+    expect(missionTitle({ id: 'tackle-box' })?.title).toBe("ANGLER'S TACKLE BOX");
     // Bram asks for it, but it is his girl's: "Her hat!" at the hand-over.
     expect(said('sun-hat')).toBe("the GIRL's SUN HAT");
   });

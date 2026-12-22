@@ -512,6 +512,17 @@ describe("the map maker's zoom buttons", () => {
   });
 });
 
+describe("the touch tray's lit key", () => {
+  it('is lettered in ink whatever else it is: an extra one was cream on cream', () => {
+    // TEAM at the pit's edge, a new phone player, 22 Dec 2026.
+    const extra = stylesheet.indexOf('\n.tp-chip.is-extra {');
+    const both = /\n\.tp-chip\.is-extra\.is-open \{([^}]*)\}/.exec(stylesheet);
+    expect(both?.index).toBeGreaterThan(extra);
+    expect(both?.[1]).toMatch(/color: #221d1e;/);
+    expect(/\n\.tp-chip\.is-open \{([^}]*)\}/.exec(stylesheet)?.[1]).toMatch(/background: #fff1b8;[^]*color: #221d1e;/);
+  });
+});
+
 describe('a type tag', () => {
   /** WCAG 2.x relative luminance of a `#rrggbb` colour. */
   function luminance(hex: string): number {
@@ -638,10 +649,6 @@ describe('the boutique on the wood floor', () => {
     expect(body(':where(.pixel-ui) .bq-step-key[data-touch-gone] + .bq-step-arrow')).toContain('display: inline;');
   });
 
-  it('keeps a carried thing\'s card to three lines, CARRYING over its name and one line of what it does', () => {
-    expect(body('.pixel-ui .things-hand-words:has(.things-carrying) > small')).toContain('-webkit-line-clamp: 1;');
-  });
-
   it("draws a key's cap and a slot's head in what no floor remaps", () => {
     // `--ink` and `--paper` are white and wood on that floor: a cap lettered in them was brown on brown.
     expect(body(':where(.pixel-ui) .px-keycap')).toMatch(/background: var\(--plate-ink\);\s*color: var\(--plate\);/);
@@ -719,7 +726,7 @@ describe('the shops and HELP on the wood floor', () => {
 
   it('letters whatever is lit or washed on that floor in the ink of the plate it is', () => {
     expect(body('.pixel-ui.wood-floor .px-body :is(.trader-card, .workshop-card):is(:focus, .is-secured)')).toContain('--ink: var(--raised-ink);');
-    expect(body('.pixel-ui.wood-floor .px-body :is(.part-tag, .workshop-cost):not(.is-short)')).toContain('color: var(--raised-ink);');
+    expect(body('.pixel-ui.wood-floor .px-body :is(.part-tag, .workshop-cost)')).toContain('color: var(--raised-ink);');
     expect(body('.pixel-ui.wood-floor .px-body .px-arming')).toContain('--ink: var(--raised-ink);');
     expect(body('.pixel-ui.wood-floor .px-body .px-arming .px-warning')).toContain('color: var(--wash-red-ink);');
   });
@@ -780,25 +787,6 @@ describe('a small window', () => {
     expect(everyWindow.at(-1)?.[2]).toContain('grid-auto-columns: minmax(min-content, 1fr);');
     expect(everyWindow.map(([, , rule]) => rule).join('')).not.toContain('minmax(0, 1fr)');
     expect(body(':where(.pixel-ui) .workshop-cost small')).toContain('white-space: nowrap;');
-  });
-
-  it("gives the chest its eight squares across: the locker stands over the pack, beside the team when it is drawn", () => {
-    // The chest does not scroll sideways, so what was past its third square could not be seen at all.
-    // A wider window takes the same arrangement wherever its chest would be cut (1920x1080: `chestIsSqueezed`).
-    const tight = ".pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-layout";
-    expect(body(tight).replace(/\s+/g, ' ')).toContain("grid-template-areas: 'stash locker locker' 'stash pack pack' 'hand hand hand';");
-    expect(body(`${tight}[data-team]`).replace(/\s+/g, ' ')).toContain("grid-template-areas: 'team team locker' 'stash pack pack' 'hand hand hand';");
-  });
-
-  // The usability re-test, 15 Dec 2026: YOUR THINGS opens on the chest and the pack, and the team only while one of it is at risk.
-  it('lays YOUR THINGS out with no row for the team until it is drawn', () => {
-    expect(body(':where(.pixel-ui) .things-layout').replace(/\s+/g, ' ')).toContain("grid-template-areas: 'stash pack locker' 'hand hand hand';");
-    expect(body('.pixel-ui .things-layout[data-team]').replace(/\s+/g, ' ')).toContain("grid-template-areas: 'stash team team' 'stash pack locker' 'hand hand hand';");
-  });
-
-  it("stands ROOM FOR A FIND beside the locker's squares in a small window", () => {
-    const tight = ".pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed])";
-    expect(body(`${tight} .things-locker-body`)).toContain('grid-template-columns: auto minmax(0, 1fr);');
   });
 
   it('keeps every card of HELP whole inside its pane, which scrolls', () => {

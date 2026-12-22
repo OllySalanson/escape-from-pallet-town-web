@@ -1,6 +1,6 @@
 import { errandRecord } from '../hub/errands';
 import type { RestoredGame } from '../save/SaveManager';
-import { keeperAtTheShore, missionOfBank } from './bankMissions';
+import { keeperAtTheShore, missionOfBank, type BankMission } from './bankMissions';
 import { joyForTheFaintedPartner } from './faintedPartner';
 import { firstGymDue } from './firstGym';
 import { harbourAwakeDue } from './harbourAwake';
@@ -61,6 +61,19 @@ export function whatOakOwes(game: RestoredGame, free = false): OakOwes | null {
     return 'the-end';
   }
   return !free && firstGymDue(progress) ? 'first-gym' : whereHeGoesOnTo(progress);
+}
+
+/**
+ * The mission in hand on a game come back to with nobody left to say it: given,
+ * heard to the end, and its thing still out there. Its ribbon comes down again
+ * with the place under it (`BaseScene.remindOfTheMission`), because Oak only
+ * comes when he owes a walk, and the title says no more than MISSION 11: a week
+ * on, "Where was I? A bell? A book?" (a veteran, 22 Dec 2026, finding 11).
+ */
+export function missionToRemindOf(progress: RestoredGame['raidProgress']): BankMission | null {
+  const keeper = cloudBanksEarned(progress) > cloudBanksLifted(progress) ? null : keeperAtTheShore(progress);
+  const want = keeper && errandRecord(progress.errands, keeper.errand.id);
+  return want && (want.told === true || want.found > 0) ? keeper : null;
 }
 
 /** The piece of cloud that went last, so what is inside it is what the walk had come to. */

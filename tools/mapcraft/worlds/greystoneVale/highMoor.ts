@@ -231,7 +231,7 @@ export function highMoor(): MapcraftResult {
       pokemon: [
         { x: 38, y: 60, species: 'tauros', level: 7 },
         { x: 22, y: 59, species: 'clefairy', beat: { everyMs: 2300, roam: [[0, 1]] } },
-        { x: 20, y: 40, species: 'spearow', beat: { everyMs: 1700, glances: ['down', 'left'] } },
+        { x: 20, y: 40, species: 'spearow', level: 9, beat: { everyMs: 1700, glances: ['down', 'left'] } },
         // The flock the Shepherd will not discuss, and the dog that does not believe it either.
         { x: 16, y: 16, species: 'nidoran-f', beat: { everyMs: 2500, roam: [[0, 1]] } },
         { x: 15, y: 18, species: 'nidoran-m', beat: { everyMs: 2100, roam: [[1, 0]] } },
@@ -251,11 +251,11 @@ export function highMoor(): MapcraftResult {
         { x: 47, y: 13, species: 'tauros', level: 13, beat: { everyMs: 3100, roam: [[1, 0]] } },
         { x: 39, y: 25, species: 'rattata', beat: { everyMs: 1300, roam: [[0, -1]] } },
         // The toll's Pidgey, and the Geodude that gets counted with the Grey Stones.
-        { x: 33, y: 8, species: 'pidgey', beat: { everyMs: 1500, roam: [[0, -1]] } },
+        { x: 33, y: 8, species: 'pidgey', level: 9, beat: { everyMs: 1500, roam: [[0, -1]] } },
         { x: 31, y: 18, species: 'geodude', level: 8 },
         // Moor Spring.
         { x: 44, y: 38, species: 'poliwag', beat: { everyMs: 1900, roam: [[-1, 0]] } },
-        { x: 53, y: 35, species: 'slowpoke' },
+        { x: 53, y: 35, species: 'slowpoke', level: 9 },
         // The tarn.
         { x: 33, y: 49, species: 'psyduck', beat: { everyMs: 2300, roam: [[-1, 0]] } },
       ],
