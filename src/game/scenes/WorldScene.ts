@@ -5371,7 +5371,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private standWonDoors(): void {
     const session = this.runSession;
-    if (!WAY_OPENS || this.reducedMotion || !session || !this.currentMap.tileset) {
+    if (!WAY_OPENS || this.reducedMotion || !session || !this.textures) {
       return;
     }
     const won = [...this.bossesBeatenThisRaid(), ...this.roomDoors()];
@@ -11471,7 +11471,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // state, with the player left standing exactly where they were.
     this.currentMap = this.mapFor(this.currentMap.id);
     this.rebuildMapInPlace();
-    if (WAY_OPENS && !this.reducedMotion) {
+    // The scene test doubles have no textures, as they have no tween manager.
+    if (WAY_OPENS && !this.reducedMotion && this.textures) {
       (this.waysOpening ??= new WaysOpening(this, this.currentMap.tileset)).fell(gate, lines[0]);
     }
     return [...lines, fieldMoveOpenedLine(gate.label)];
