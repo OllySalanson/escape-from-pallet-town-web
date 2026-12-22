@@ -24,6 +24,8 @@ export interface BlueStands {
   readonly x: number;
   readonly y: number;
   readonly scale: number;
+  /** The top of the screen, which on a tall phone is over the top of the field. */
+  readonly top: number;
 }
 
 /**
@@ -50,11 +52,11 @@ export class BlueWatches {
   }
 
   /** Where he stands and `places` are asked for every time: a phone turned in a fight has him somewhere else. */
-  public update(deltaMs: number, { x, y, scale }: BlueStands, places: FieldPlaces): void {
+  public update(deltaMs: number, { x, y, scale, top }: BlueStands, places: FieldPlaces): void {
     this.watching.update(deltaMs);
     const { cell, hop, mark, loose, finder, red, fallen } = this.watching.seen(places);
     this.him.setFrame(cell).setScale(scale).setPosition(x, Math.round(y - hop * scale)).setVisible(true);
-    this.mark.setPosition(Math.round(x - SPOTTED_WIDE / 2), Math.max(1, Math.round(y - MARK_OVER * scale - SPOTTED_TALL))).setVisible(mark);
+    this.mark.setPosition(Math.round(x - SPOTTED_WIDE / 2), Math.max(top + 1, Math.round(y - MARK_OVER * scale - SPOTTED_TALL))).setVisible(mark);
     this.loose.setVisible(loose !== null);
     if (loose) {
       this.loose.setFrame(loose.cell).setScale(scale).setPosition(Math.round(x + loose.x * scale), Math.round(y + loose.y * scale));

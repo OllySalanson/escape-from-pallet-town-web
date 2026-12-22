@@ -92,7 +92,7 @@ import { WILD_APPEARS, shakesAt, wayIn } from '../feel/wildAppears';
 import { BATTLE_PIC_COORDS } from '../pokemon/generated/battlePicCoords';
 import { FightTurns, type FightTurn, type TeamsLeft } from '../feel/fightTurns';
 import { BLUE_WATCHES, BlueWatching, STANDS_X, type FieldPlaces } from '../feel/blueWatches';
-import { BLUE_WATCHING_SHEET, BlueWatches } from '../ui/BlueWatches';
+import { BLUE_WATCHING_SHEET, BlueWatches, type BlueStands } from '../ui/BlueWatches';
 import { ComingOn } from '../ui/ComingOn';
 import { JoinsYou, type Stood } from '../ui/JoinsYou';
 import { CALL_BACK_MS, SEND_OUT, SEND_OUT_MS, comingOut, goingBack } from '../feel/sendOut';
@@ -1736,7 +1736,7 @@ export class BattleScene extends Phaser.Scene {
       this.advanceLastWobble(delta);
       this.joinsYou?.update(delta);
       // At the fight's own pace: he drops it as slowly as the last blow is seen.
-      this.blue?.update(delta * (this.time?.timeScale ?? 1), { ...trainerPicSpot(this.fieldRise), x: STANDS_X }, this.finderPlaces());
+      this.blue?.update(delta * (this.time?.timeScale ?? 1), this.blueStands(), this.finderPlaces());
     }
     // A press is an answer to the line as it stood when the frame began. Typed
     // first, a line whose last letters landed in the frame of the press counted
@@ -2445,6 +2445,11 @@ export class BattleScene extends Phaser.Scene {
 
   private blueTakesHisPlace(): void {
     this.blue = new BlueWatches(this, new BlueWatching(this.turning?.stands ?? 'level', prefersReducedMotion()));
+  }
+
+  /** Where he stands: worked out as he is drawn, for a phone turned in a fight. */
+  private blueStands(): BlueStands {
+    return { ...trainerPicSpot(this.fieldRise), x: STANDS_X, top: -battleCompositionOffset({ width: this.scale.width, height: this.scale.height }).y };
   }
 
   /** What BLUE's finder is round: a Pokemon on its spot, whoever it is. */

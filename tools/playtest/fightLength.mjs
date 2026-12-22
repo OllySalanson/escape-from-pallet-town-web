@@ -110,11 +110,12 @@ try {
       return new Pokemon(bases.get(id), Number(at));
     });
     const party = new world.party.constructor(fresh);
-    const foes = ${JSON.stringify(foesAsked)}.map(([id, at]) => new Pokemon(bases.get(id), Number(at)));
     const standing = world.party;
     if (hunts) world.party = party;
     const brought = hunts ? world.hunterFight({ id: hunts }) : undefined;
     world.party = standing;
+    for (const each of brought?.party ?? []) bases.set(each.base.id, each.base);
+    const foes = ${JSON.stringify(foesAsked)}.map(([id, at]) => new Pokemon(bases.get(id), Number(at)));
     const trainer = wild ? undefined : hunts ? { ...brought, ...(foes.length > 0 ? { party: foes } : {}) } : foes.length > 0 ? { ...met.trainer, party: foes } : met.trainer;
     let state = ${(round + 1) * 7919} >>> 0;
     Math.random = () => {
