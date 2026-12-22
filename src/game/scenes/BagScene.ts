@@ -150,6 +150,8 @@ export interface BagSceneData {
   readonly onItemUsed: () => void;
   /** Told what was put down for good, so the raid's result can name it. */
   readonly onItemDropped?: (itemId: string, quantity: number) => void;
+  /** What is not put down whatever is pressed: somebody's thing (`hub/errands.ts`, `somebodysThings`). */
+  readonly keeps?: (itemId: string) => boolean;
   /** Absent where nothing can be ridden - the bag is only ever opened in a raid today. */
   readonly bike?: BagBike;
   /** Absent where nothing can be kept away - the bag is only ever opened in a raid today. */
@@ -200,6 +202,7 @@ export class BagScene extends Phaser.Scene {
   private party!: PokemonParty;
   private onItemUsed!: () => void;
   private onItemDropped?: (itemId: string, quantity: number) => void;
+  private keeps?: (itemId: string) => boolean;
   private bike?: BagBike;
   private repel?: BagRepel;
   private finds?: BagFinds;
@@ -327,6 +330,7 @@ export class BagScene extends Phaser.Scene {
     this.door = data.at ?? 'bag';
     this.onItemUsed = data.onItemUsed;
     this.onItemDropped = data.onItemDropped;
+    this.keeps = data.keeps;
     this.bike = data.bike;
     this.repel = data.repel;
     this.finds = data.finds;
@@ -644,7 +648,7 @@ export class BagScene extends Phaser.Scene {
       return piece ? riderFoot(piece.name, { touch, said }) : '';
     }
     const item = hand ? this.itemById(hand.itemId) : undefined;
-    return item ? thingFoot(item, { count: this.bag.count(item.id), team: this.party.pokemon, riding: this.bike?.riding, touch, said }) : '';
+    return item ? thingFoot(item, { count: this.bag.count(item.id), team: this.party.pokemon, riding: this.bike?.riding, kept: this.keeps?.(item.id), touch, said }) : '';
   }
 
   /** The element for what the foot is about: the very block looked at, or its kind's first. */
@@ -1003,7 +1007,7 @@ export class BagScene extends Phaser.Scene {
       return;
     }
     const one = over?.closest<HTMLElement>('[data-member]') ?? null;
-    const ground = over?.closest<HTMLElement>('[data-pack-ground], [data-take]') ?? null;
+    const ground = this.keeps?.(item.id) ? null : (over?.closest<HTMLElement>('[data-pack-ground], [data-take]') ?? null);
     root.classList.toggle('is-over-somebody', one !== null || ground !== null);
     root.querySelectorAll<HTMLElement>('[data-member]').forEach((each) => {
       const pokemon = this.party.pokemon[Number(each.dataset.member)];
@@ -1025,7 +1029,7 @@ export class BagScene extends Phaser.Scene {
     if (one) {
       return this.giveByHand(item, Number(one.dataset.member));
     }
-    if (over.closest('[data-pack-ground], [data-take]')) {
+    if (!this.keeps?.(item.id) && over.closest('[data-pack-ground], [data-take]')) {
       const placement = placementOf(this.bag.layout(), ref);
       this.dropOne(item.id, placement && 'quantity' in placement ? placement.quantity : undefined);
       return true;
@@ -1376,9 +1380,13 @@ export class BagScene extends Phaser.Scene {
   /**
    * X on the thing the foot names - unless X has just put the last of something
    * down, and the cursor is on one the player has not pointed at since
-   * (`droppedLastOf`).
+   * (`droppedLastOf`). Somebody's thing shakes its head and stays.
    */
   private dropByKey(itemId: string): void {
+    if (this.keeps?.(itemId)) {
+      this.sayNo(this.handElement);
+      return;
+    }
     if (this.droppedLastOf !== undefined) {
       audioManager.play('denied');
       this.status = `That was the last ${this.droppedLastOf}.`;

@@ -235,6 +235,9 @@ describe('searching a cache in a raid', () => {
     };
     // Nothing has come to light yet, so there is nothing to say.
     expect(opened().left()).toEqual([]);
+    // And the pack keeps hold of what somebody has asked for.
+    const { keeps } = launch.mock.calls.at(-1)![1] as { keeps: (itemId: string) => boolean };
+    expect([keeps('bolthole-key'), keeps('potion')]).toEqual([true, false]);
 
     frames(scene, searchDurationMs(pieces));
     hide.mockClear();
