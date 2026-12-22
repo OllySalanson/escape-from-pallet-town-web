@@ -28,7 +28,7 @@ describe("the wireless window's words", () => {
 
   it('wraps at spaces, and counts the rows', () => {
     expect(wirelessRows('RUN!', WIRELESS_WORDS_WIDTH)).toBe(1);
-    expect(wirelessRows('In the woods to the south. Go and get it!', WIRELESS_WORDS_WIDTH)).toBe(2);
+    expect(wirelessRows('In the woods to the south-east. Go and get it, quick!', WIRELESS_WORDS_WIDTH)).toBe(2);
     expect(wirelessRows('one two three', wirelessTextWidth('three'))).toBe(3);
     expect(WIRELESS_WORDS_WIDTH).toBeLessThan(WIRELESS_WINDOW.width);
   });
@@ -50,7 +50,10 @@ describe("the wireless window's words", () => {
   it('breaks two rows between sentences, the evenest way, and never leaves a word alone', () => {
     // One row is left as it is.
     expect(wirelessLaidOut('RUN!')).toBe('RUN!');
-    // The canvas alone set these "Go and get / it!" and "Not / yet!".
+    expect(wirelessLaidOut('Your bag is empty, so far')).toBe('Your bag is empty, so far');
+    // The canvas alone set this one "quick!" on a row by itself.
+    expect(wirelessLaidOut('By the river to the south-east. Go and get it, quick!')).toBe('By the river to the south-east.\nGo and get it, quick!');
+    // Two sentences short enough for one row have a row each all the same.
     expect(wirelessLaidOut('By the river to the south. Go and get it!')).toBe('By the river to the south.\nGo and get it!');
     expect(wirelessLaidOut('Their best is Lv 12. Yours is Lv 5. Not yet!')).toBe('Their best is Lv 12.\nYours is Lv 5. Not yet!');
     // No sentence ends where both rows would be whole: a word comes down to keep the last company.
@@ -73,7 +76,7 @@ describe("the wireless window's words", () => {
     expect(wirelessStepsLabel('WAY HOME', 12, shows)).toBe('12 steps away');
     expect(wirelessStepsLabel('WAY HOME', 1, shows)).toBe('1 step away');
     expect(wirelessStepsLabel('WAY HOME', undefined, shows)).toBe('');
-    expect(wirelessStepsLabel('BEHIND THE GATE', 123, shows)).toBe('123 steps');
+    expect(wirelessStepsLabel('BEHIND THE BROKEN GATE', 123, shows)).toBe('123 steps');
     expect(wirelessStepsLabel('THE GLASSHOUSE COURT IN THE RAIN', 123, shows)).toBe('');
   });
 });

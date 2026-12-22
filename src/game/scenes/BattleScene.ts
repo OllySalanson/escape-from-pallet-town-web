@@ -82,7 +82,11 @@ import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, darkRoundTh
 import { MovePictures } from '../feel/MovePictures';
 import { moveLook } from '../feel/moveMotion';
 import { AILMENTS_SHOW, SIGN_EVERY_MS, ailmentBits, ailmentMs, ailmentOn } from '../feel/ailments';
+import { HEAL_GLOW, HEAL_GLOW_MS, healBits, isCure } from '../feel/healGlow';
 import { joyAfter } from '../feel/partnerJoy';
+import { CALL_BACK_MS, SEND_OUT, SEND_OUT_MS, comingOut, goingBack } from '../feel/sendOut';
+import { SIDESTEP, SIDESTEP_MS, leftBehind, sidestepAt } from '../feel/sidestep';
+import { LOWERED_INKS, RAISED_INKS, STAT_STREAKS, STREAKS_MS, streakStrength, streaksAt } from '../feel/statStreaks';
 import { LOW_HEALTH, LOW_HEALTH_BEATS, isLow, lowBeat } from '../feel/lowHealth';
 import { HEALTH_BLOW, HEALTH_BLOW_MS, HEALTH_INK, healthBlow } from '../feel/healthBlow';
 import { EXP_INK, LEVEL_FLASH_MS, LEVEL_LIGHT_MS, LEVEL_UP, expFills, fillMs, levelLight, levelSpring, type ExpFill } from '../feel/levelUp';
@@ -132,6 +136,7 @@ import { buildExtractionReport } from '../run/extractionReport';
 import { wipedContractReport } from '../objectives/contractReport';
 import { buildWipeSettlement, deployedRaidCondition } from '../run/raidSettlement';
 import { holdUnsavedEnding } from '../run/unsavedEnding';
+import { hunterTeamLeft } from '../run/hunterTeams';
 import { clearRaidResumeWriter, elsewhereFacts, setRaidResumeWriter, writeFightOverResume, writeRaidResume, type FightState, type FoeState } from '../run/raidResume';
 import {
   packFullForPokemonLine,
@@ -386,6 +391,8 @@ const FAINT_PLATE_DELAY_MS = 240;
 /** FireRed's red as a Pokemon called back goes into its ball, and how long it takes to go. */
 const WITHDRAW_TINT = 0xf85838;
 const WITHDRAW_MS = 250;
+/** How long before a blow would land the one it misses starts out of its way. */
+const SIDESTEP_LEADS_MS = 60;
 /** One bob of the Pokemon being asked, up and down: about FireRed's own pace. */
 const CHOOSER_BOB_MS = 600;
 const BATTLEFIELD_WIDTH = BASE_STAGE_WIDTH;
@@ -1013,6 +1020,8 @@ export class BattleScene extends Phaser.Scene {
   private movePictures: MovePictures | undefined;
   /** How long since each slot last gave a sign of what is wrong with it, while the player is choosing (`feel/ailments.ts`). */
   private signMs = 0;
+  /** Whoever is on the way out of a ball or back into one, by slot, and how to have it over with (`feel/sendOut.ts`). */
+  private ballTrips: Map<string, () => void> | undefined;
   /** How long since a Pokemon of the player's own fell low (`feel/lowHealth.ts`). */
   private lowMs = 0;
   private spreadMove: string | undefined;
@@ -1163,7 +1172,9 @@ export class BattleScene extends Phaser.Scene {
       // whoever still stands on the field and whoever has not been sent out.
       foesLeft: this.trainer
         ? [this.state.enemy, this.state.enemyPartner].filter((unit) => unit !== null && unit.currentHp > 0).length +
-          Math.max(0, this.trainer.party.length - this.state.enemySentOut)
+          // One already beaten when the fight began - a fight taken up, a hunter
+          // met again - stands at the back of the party and is nobody left.
+          this.trainer.party.slice(this.state.enemySentOut).filter((pokemon) => !pokemon.isFainted).length
         : null,
     };
   }
@@ -1247,6 +1258,7 @@ export class BattleScene extends Phaser.Scene {
     this.pendingCombatMessages = [];
     // Its images went with the last fight's scene.
     this.movePictures = undefined;
+    this.ballTrips = undefined;
     this.signMs = 0;
     this.lowMs = 0;
     this.moveOffer = null;
@@ -3919,6 +3931,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     this.runSession?.manager.registerHunterFlee();
+    this.leaveTheHunterHurt();
     if (this.hunterState) {
       this.hunterState = beginHunterDisengage(this.hunterState);
     }
@@ -3929,6 +3942,19 @@ export class BattleScene extends Phaser.Scene {
     this.commandContainer.setVisible(false);
     audioManager.play('flee');
     this.returnToWorld();
+  }
+
+  /**
+   * The hunter got away from keeps the team it has just shown, as hurt as this
+   * fight left it: that is who catches the player next (`run/hunterTeams.ts`).
+   */
+  private leaveTheHunterHurt(): void {
+    if (!this.runSession?.hunterTeams) {
+      return;
+    }
+    const foes = this.foesAsTheyStand();
+    this.foesFought.forEach((pokemon, index) => takeUpFoe(pokemon, foes[index]));
+    this.runSession.hunterTeams = hunterTeamLeft(this.runSession.hunterTeams, this.foesFought);
   }
 
   /** A bout given up: it goes home lost, after one line. */
@@ -4275,6 +4301,7 @@ export class BattleScene extends Phaser.Scene {
       onShow: () => {
         if (arrived) {
           this.landInSlot(ref, arrived);
+          this.comeOut(ref);
         }
       },
     });
@@ -4290,6 +4317,10 @@ export class BattleScene extends Phaser.Scene {
     }
     // FireRed draws the one going back red as it shrinks into the ball.
     sprite.setTintFill(WITHDRAW_TINT);
+    if (SEND_OUT && !prefersReducedMotion()) {
+      this.intoBall(ref, sprite);
+      return;
+    }
     this.tweens.add({ targets: sprite, alpha: 0, duration: WITHDRAW_MS, ease: 'Quad.in' });
   }
 
@@ -5082,6 +5113,26 @@ export class BattleScene extends Phaser.Scene {
     this.writeFight();
   }
 
+  /** Everybody on the other side as the last resolved turn left them, in the order the fight holds them. */
+  private foesAsTheyStand(): FoeState[] {
+    const onField = (pokemon: Pokemon): BattleCombatant | undefined =>
+      slotsOf(this.state, 'enemy')
+        .map((ref) => unitAt(this.state, ref))
+        .find((combatant): combatant is BattleCombatant => combatant?.pokemon === pokemon);
+    // The engine keeps a foe's HP on the field, never on the Pokemon. A
+    // trainer sends its party out in order and never calls one back, so one
+    // already sent out and no longer on the field is one that fell - often
+    // in the same turn its replacement came out, so it is never seen down.
+    return this.foesFought.map((pokemon, index) => {
+      const field = onField(pokemon);
+      if (field) {
+        return foeStateOf(pokemon, field);
+      }
+      const fell = this.state.trainer !== undefined && index < this.state.enemySentOut;
+      return fell ? { ...foeStateOf(pokemon, undefined), hp: 0, status: null, sleepTurns: 0 } : foeStateOf(pokemon, undefined);
+    });
+  }
+
   /**
    * Writes this fight down as it stands (`run/raidResume.ts`): the raid it is
    * part of, the fight as its payload named it, and the other side as the last
@@ -5097,22 +5148,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.state.outcome === 'caught') {
       return;
     }
-    const onField = (pokemon: Pokemon): BattleCombatant | undefined =>
-      slotsOf(this.state, 'enemy')
-        .map((ref) => unitAt(this.state, ref))
-        .find((combatant): combatant is BattleCombatant => combatant?.pokemon === pokemon);
-    // The engine keeps a foe's HP on the field, never on the Pokemon. A
-    // trainer sends its party out in order and never calls one back, so one
-    // already sent out and no longer on the field is one that fell - often
-    // in the same turn its replacement came out, so it is never seen down.
-    const foes = this.foesFought.map((pokemon, index) => {
-      const field = onField(pokemon);
-      if (field) {
-        return foeStateOf(pokemon, field);
-      }
-      const fell = this.state.trainer !== undefined && index < this.state.enemySentOut;
-      return fell ? { ...foeStateOf(pokemon, undefined), hp: 0, status: null, sleepTurns: 0 } : foeStateOf(pokemon, undefined);
-    });
+    const foes = this.foesAsTheyStand();
     const lead = this.party.pokemon.indexOf(this.state.player.pokemon);
     writeRaidResume(new SaveManager(), 'battle', { ...this.raidCarriageNow(), ...this.fight }, {
       foes,
@@ -5499,6 +5535,9 @@ export class BattleScene extends Phaser.Scene {
     }
     if (from === to) {
       return;
+    }
+    if (to > from) {
+      this.glowWithHealth(ref);
     }
     const blow = HEALTH_BLOW && !prefersReducedMotion();
     this.tweens.addCounter({
@@ -6430,6 +6469,12 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     this.sayWhatIsWrong(event);
+    if (isCure(event)) {
+      this.glowWithHealth(slotRef(event.user, event.slot ?? 0));
+    }
+    if (event.type === 'stat-stage-changed') {
+      this.showStreaks(slotRef(event.user, event.slot ?? 0), event.stages);
+    }
     const cue = battleEventSound(event);
     if (cue?.at === 'line') {
       audioManager.play(this.slowWobble(event) ? 'ballLastShake' : cue.name);
@@ -6520,6 +6565,7 @@ export class BattleScene extends Phaser.Scene {
 
     if (event.type === 'enemy-sent-out') {
       this.refreshEnemyCombatant(slotRef('enemy', event.slot ?? 0));
+      this.comeOut(slotRef('enemy', event.slot ?? 0));
       return;
     }
 
@@ -6558,6 +6604,9 @@ export class BattleScene extends Phaser.Scene {
       const blow = size !== 'small' && BIG_HIT_BLOW && targetRef ? blowOn(targetRef.side, BLOWS[size]) : null;
       if (targetRef) {
         this.showMove(event.type === 'used-move' ? event.move : this.spreadMove, attackerRef, targetRef, blow !== null);
+      }
+      if (event.type === 'used-move' && this.pendingCombatMessages[0]?.event?.type === 'missed') {
+        this.sidestep(attackerRef.side === 'player' ? 'enemy' : 'player');
       }
       const away = targetRef ? this.blowHeading(attackerRef, targetRef) : { x: Math.sign(direction), y: 0 };
       // Out from its spot and back to it, not from wherever the sprite happens
@@ -6831,6 +6880,149 @@ export class BattleScene extends Phaser.Scene {
     const at = middle(to, target.base.dexId);
     this.movePictures ??= new MovePictures(this);
     this.movePictures.play(look, LUNGE_LANDS_MS, middle(from, attacker.base.dexId), at, at.scale, starred);
+  }
+
+  /** Out of a ball where it stands, as its line is read (`feel/sendOut.ts`). */
+  private comeOut(ref: SlotRef): void {
+    const sprite = this.spriteFor(ref);
+    if (!SEND_OUT || !sprite || prefersReducedMotion()) {
+      return;
+    }
+    const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
+    const middle = { x: spot.x, y: spot.ground - 14 };
+    const ball = this.add.image(middle.x, middle.y, iconTextureKey(itemIconName('poke-ball'))).setDepth(3);
+    const glow = this.add.graphics().setDepth(3.1);
+    sprite.setScale(0).setTintFill(BALL_LIGHT);
+    this.ballTrip(
+      ref,
+      SEND_OUT_MS,
+      (ms) => {
+        const now = comingOut(ms, ref.side === 'player' ? -1 : 1);
+        ball.setVisible(now.ball !== null);
+        if (now.ball) {
+          ball.setPosition(middle.x + now.ball.x, middle.y + now.ball.y).setAngle(now.ball.angle);
+        }
+        glow.clear();
+        now.bits.forEach(({ x, y, size }, index) => glow.fillStyle(index % 4 === 0 ? BALL_RED : BALL_LIGHT, 1).fillRect(middle.x + x, middle.y + y, size, size));
+        sprite.setScale(spot.scale * (now.out?.size ?? 0));
+        if (now.out && !now.out.lit) {
+          sprite.clearTint();
+        }
+      },
+      () => {
+        ball.destroy();
+        glow.destroy();
+        sprite.setScale(spot.scale).clearTint();
+      },
+    );
+  }
+
+  /** Called back: red as FireRed has it, and down into its ball. */
+  private intoBall(ref: SlotRef, sprite: Phaser.GameObjects.Image): void {
+    const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
+    const seat = sprite.y;
+    const ball = this.add.image(spot.x, spot.ground - 8, iconTextureKey(itemIconName('poke-ball'))).setDepth(3);
+    this.ballTrip(
+      ref,
+      CALL_BACK_MS,
+      (ms) => {
+        const { size, along } = goingBack(ms);
+        sprite.setScale(spot.scale * size).setY(Math.round(seat + (spot.ground - 8 - seat) * along));
+      },
+      () => {
+        ball.destroy();
+        sprite.setAlpha(0).setScale(spot.scale).setY(seat);
+      },
+    );
+  }
+
+  /** One trip in or out of a ball, a slot at a time: a new one has the last one's end first. */
+  private ballTrip(ref: SlotRef, lasts: number, at: (ms: number) => void, over: () => void): void {
+    const key = plateKey(ref.side, ref.slot);
+    this.ballTrips ??= new Map();
+    this.ballTrips.get(key)?.();
+    const playing: Phaser.Tweens.Tween | undefined = this.tweens.addCounter({
+      from: 0,
+      to: lasts,
+      duration: lasts,
+      onUpdate: (tween: Phaser.Tweens.Tween) => at(tween.getValue() ?? lasts),
+      onComplete: () => this.ballTrips?.get(key)?.(),
+    });
+    this.ballTrips.set(key, () => {
+      this.ballTrips?.delete(key);
+      // Optional: a test's stand-in clock hands nothing back.
+      playing?.remove();
+      over();
+    });
+    at(0);
+  }
+
+  /** Health back, or a cure, seen on whoever has it (`feel/healGlow.ts`). */
+  private glowWithHealth(ref: SlotRef): void {
+    const key = plateKey(ref.side, ref.slot);
+    const pokemon = this.displayed.get(key);
+    if (!HEAL_GLOW || !pokemon || prefersReducedMotion()) {
+      return;
+    }
+    const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
+    this.movePictures ??= new MovePictures(this);
+    this.movePictures.also(key, healBits, HEAL_GLOW_MS, { x: spot.x, y: seatedSpriteY(spot, ref.side, pokemon.base.dexId) }, spot.scale);
+  }
+
+  /** Bands of light up or down a Pokemon, on its own shape: its picture again, all one colour, a few rows of it at a time (`feel/statStreaks.ts`). */
+  private showStreaks(ref: SlotRef, stages: number): void {
+    const sprite = this.spriteFor(ref);
+    if (!STAT_STREAKS || !sprite || prefersReducedMotion()) {
+      return;
+    }
+    const shown = this.displayed.get(plateKey(ref.side, ref.slot));
+    const bands: Phaser.GameObjects.Image[] = [];
+    this.tweens.addCounter({
+      from: 0,
+      to: STREAKS_MS,
+      duration: STREAKS_MS,
+      onUpdate: (tween: Phaser.Tweens.Tween) => {
+        const ms = tween.getValue() ?? STREAKS_MS;
+        const now = this.displayed.get(plateKey(ref.side, ref.slot)) === shown ? streaksAt(ms, stages, sprite.height) : [];
+        now.forEach(({ top, rows, part }, index) => {
+          const band = (bands[index] ??= this.add.image(0, 0, sprite.texture.key)).setTintFill((stages > 0 ? RAISED_INKS : LOWERED_INKS)[part]);
+          band.setPosition(sprite.x, sprite.y).setOrigin(sprite.originX, sprite.originY).setScale(sprite.scaleX, sprite.scaleY);
+          band.setDepth(sprite.depth + 0.0005).setCrop(0, top, sprite.width, rows).setAlpha(streakStrength(ms)).setVisible(true);
+        });
+        bands.slice(now.length).forEach((band) => band.setVisible(false));
+      },
+      onComplete: () => bands.forEach((band) => band.destroy()),
+    });
+  }
+
+  /** The one a missed attack was after, out of its way (`feel/sidestep.ts`). Only where there is one it can have been. */
+  private sidestep(side: BattleSide): void {
+    const standing = slotsOf(this.state, side).filter((ref) => (this.displayedHp.get(plateKey(ref.side, ref.slot)) ?? 0) > 0);
+    const sprite = standing.length === 1 ? this.spriteFor(standing[0]) : undefined;
+    if (!SIDESTEP || !sprite || prefersReducedMotion()) {
+      return;
+    }
+    const ref = standing[0];
+    const home = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise).x;
+    const seat = this.seatedY(ref);
+    const back = side === 'enemy' ? 1 : -1;
+    let left: Phaser.GameObjects.Image | undefined;
+    this.tweens.add({
+      targets: sprite,
+      x: { from: home, to: home + 1, ease: (through: number) => back * sidestepAt(through * SIDESTEP_MS).x },
+      y: { from: seat, to: seat - 1, ease: (through: number) => sidestepAt(through * SIDESTEP_MS).up },
+      delay: Math.max(0, LUNGE_LANDS_MS - SIDESTEP_LEADS_MS),
+      duration: SIDESTEP_MS,
+      onStart: () => {
+        left = this.add.image(home, seat, sprite.texture.key).setOrigin(sprite.originX, sprite.originY).setScale(sprite.scaleX, sprite.scaleY);
+        left.setDepth(sprite.depth - 0.0005);
+      },
+      onUpdate: (tween: Phaser.Tweens.Tween) => left?.setAlpha(leftBehind(tween.elapsed)),
+      onComplete: () => {
+        left?.destroy();
+        sprite.setPosition(home, seat);
+      },
+    });
   }
 
   /** The line that says what is wrong with one of them shows it on them too. */

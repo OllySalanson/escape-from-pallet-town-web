@@ -920,6 +920,23 @@ describe('escaping the hunter', () => {
     expect(hunterState.pendingBreakaway).toBe(true);
   });
 
+  /** GIOVANNI's hurt MEOWTH came back a minute later unhurt and seven levels down (a veteran, 22 Dec 2026). */
+  it('leaves the hunter as hurt as the fight did, for the next time they are met', () => {
+    const runSession = startedRunSession();
+    const { scene } = createBattleSceneHarness({ hunterBattle: true, runSession });
+    const fight = scene as unknown as { trainer: { party: Pokemon[] }; foesFought: Pokemon[]; state: { enemy: object }; fleeFromHunter(): void };
+    const [lead] = fight.trainer.party;
+    runSession.hunterTeams = { blue: { best: false, party: fight.trainer.party, gotAway: false } };
+    fight.foesFought = [...fight.trainer.party];
+    fight.state = { ...fight.state, enemy: { ...fight.state.enemy, currentHp: 3 } };
+    Object.assign(scene as object, { returnToWorld: vi.fn() });
+
+    fight.fleeFromHunter();
+
+    expect(lead.currentHp).toBe(3);
+    expect(runSession.hunterTeams.blue).toEqual({ best: false, party: [lead], gotAway: true });
+  });
+
   it('hands the disengaged hunter back to the world so pursuit resumes from the fallback tile', () => {
     const runSession = startedRunSession();
     const { scene, renderedTexts } = createBattleSceneHarness({

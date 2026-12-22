@@ -10,6 +10,7 @@ vi.mock('phaser', () => ({
 
 import { KeyPresses } from '../input/KeyPresses';
 import { Bag } from '../items';
+import { hunterTeamLeft, type HunterTeams } from '../run/hunterTeams';
 import { RunPhase } from '../run/RunManager';
 import { getWorldMap } from '../worldMap';
 import { DEFAULT_HUNTER_TUNING, HUNTER_SEARCH_MS, beginHunterDisengage, type HunterState } from '../world/hunter';
@@ -390,6 +391,51 @@ describe('the pack in the scene', () => {
     // One Pokemon, at the level the chase brings before 0:00, against the strongest.
     expect(first.scene.pendingTrainerBattle?.trainer.party).toHaveLength(1);
     expect(first.scene.pendingTrainerBattle?.trainer.party[0].level).toBeLessThan(late.scene.pendingTrainerBattle!.trainer.party[0].level);
+  });
+
+  /**
+   * GIOVANNI's MEOWTH was level 13, beat their CHARMANDER, and caught them again
+   * a minute later at level 6 and unhurt, with one Pokemon fewer and the same
+   * two lines, because all that still stood was a level 2 PIDGEY (a veteran, 22
+   * Dec 2026).
+   */
+  it('brings the same team back after the player got away, still hurt, with another line', () => {
+    const { scene, pack, hunter } = packBeside('chase');
+    const [strong, weak] = [new Pokemon(CHARMANDER, 12), new Pokemon(CHARMANDER, 2)];
+    scene.party = new PokemonParty([strong, weak]);
+    expect(scene.tryStartHunterBattle()).toBe(true);
+    const first = scene.pendingTrainerBattle!;
+    expect(first.introLines).toEqual(hunterRival('lorelei').caught);
+    expect(first.trainer.party).toHaveLength(2);
+
+    // The fight: her lead hurt, the player's beaten, and FLEE (`BattleScene.leaveTheHunterHurt`).
+    first.trainer.party[0].currentHp = 5;
+    strong.currentHp = 0;
+    const session = scene.runSession as { hunterTeams?: HunterTeams };
+    session.hunterTeams = hunterTeamLeft(session.hunterTeams, first.trainer.party);
+    scene.hunterState = beginHunterDisengage(scene.hunterState);
+    scene.cutscene = undefined;
+    scene.settlePackAfterFight(true);
+
+    Object.assign(hunter, { mode: 'chase', position: { x: scene.currentTile.x + 1, y: scene.currentTile.y }, timerMs: 0, next: null });
+    expect(pack.engagedId).toBeNull();
+    expect(scene.tryStartHunterBattle()).toBe(true);
+    const second = scene.pendingTrainerBattle!;
+    expect(second.trainer.party.map((pokemon) => pokemon.level)).toEqual(first.trainer.party.map((pokemon) => pokemon.level));
+    expect(second.trainer.party[0].currentHp).toBe(5);
+    expect(second.introLines).toEqual(hunterRival('lorelei').caughtAgain);
+  });
+
+  it('brings a new team, and says nothing of a last time, once beaten', () => {
+    const { scene, hunter } = packBeside('chase', 'blue');
+    expect(scene.tryStartHunterBattle()).toBe(true);
+    const session = scene.runSession as { hunterTeams?: HunterTeams };
+    session.hunterTeams = hunterTeamLeft(session.hunterTeams, scene.pendingTrainerBattle!.trainer.party);
+    scene.hunterState = { ...scene.hunterState, defeated: true };
+    scene.cutscene = undefined;
+    scene.settlePackAfterFight(false);
+    expect(hunter.mode).toBe('beaten');
+    expect(session.hunterTeams?.blue).toBeUndefined();
   });
 
   it('lets a hunter that has not seen the player stand beside them, until it does', () => {
