@@ -20,6 +20,8 @@ const LONGEST: Record<Exclude<SoundChannel, 'cry'>, number> = {
   hall: 1.8,
   // Over before the quickest beat comes round again.
   heart: 0.4,
+  // Gone before the next one, with a hunter behind.
+  feet: 0.12,
   // Known by its shape, and heard perhaps twice in a raid.
   hunter: 1.4,
   battle: 0.6,
@@ -119,6 +121,15 @@ describe('the sound-effect vocabulary', () => {
         const measure = effect.tones.some((tone) => tone.holds) ? carried : loudest;
         expect(measure(effect), name).toBeGreaterThan(measure(rustle));
       }
+    }
+  });
+
+  it("keeps the player's own feet under the quietest thing the map says", () => {
+    const feet = effects.filter(([, effect]) => effect.channel === 'feet');
+    expect(feet.map(([name]) => name)).toEqual(['footSoft', 'footHard', 'footBoards']);
+    const rustle = peakGain(SOUND_EFFECTS.grassRustle);
+    for (const [name, effect] of feet) {
+      expect(peakGain(effect), name).toBeLessThan(rustle);
     }
   });
 

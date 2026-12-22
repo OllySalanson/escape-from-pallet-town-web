@@ -24,10 +24,13 @@
  * `heart` is the player's own while a hunter is close: under everything else,
  * cutting nothing and cut by nothing, or a chase would drop a beat at every step.
  *
+ * `feet` are the player's own on the way through a raid, the same way: there under
+ * whatever else there is, and not even the cursor's blip stops for one.
+ *
  * `hunter` is the one sound that is only one hunter's, so that who it is is heard
  * out under the sting that says somebody has seen you.
  */
-export type SoundChannel = 'ui' | 'world' | 'hall' | 'heart' | 'hunter' | 'battle' | 'alert' | 'fanfare' | 'cry';
+export type SoundChannel = 'ui' | 'world' | 'hall' | 'heart' | 'feet' | 'hunter' | 'battle' | 'alert' | 'fanfare' | 'cry';
 
 export type SoundWave = 'square' | 'triangle' | 'sawtooth' | 'noise';
 
@@ -223,9 +226,28 @@ export const SOUND_EFFECTS = {
     // A boot on hard ground: a thump, and the scuff a phone's speaker can say.
     tones: [tri(130, 0.05, 0.09), noise(900, 0.03, 0.06), noise(420, 0.05, 0.05, 0.03)],
   },
+  // Three grounds (`feel/ownFeet.ts`), each a weight coming down and what the ground does about it.
+  footSoft: {
+    channel: 'feet',
+    moment: "The player's own foot on grass, earth or sand",
+    // Pressed and brushed, with no knock in it.
+    tones: [held(noise(620, 0.07, 0.016)), held(noise(1500, 0.08, 0.008, 0.02))],
+  },
+  footHard: {
+    channel: 'feet',
+    moment: "The player's own foot on stone, paving or gravel",
+    // A heel, and the sole after it.
+    tones: [sweep(tri(190, 0.05, 0.019), 120), noise(2600, 0.03, 0.025), noise(1200, 0.045, 0.016, 0.03)],
+  },
+  footBoards: {
+    channel: 'feet',
+    moment: "The player's own foot on boards",
+    // A knock on something with nothing under it.
+    tones: [sweep(tri(233, 0.09, 0.023), 165), sweep(tri(466, 0.05, 0.007), 330), noise(1300, 0.03, 0.014)],
+  },
   grassRustle: {
     channel: 'world',
-    moment: 'A step enters tall grass - the only footstep until the last ten seconds, because it is the only ground with a risk on it',
+    moment: 'A step enters tall grass, the only ground with a risk on it: said over the feet, once',
     tones: [noise(2600, 0.05, 0.045), noise(1800, 0.06, 0.035, 0.045)],
     // The step that enters the grass is often the step that finds something in it.
     yields: true,
