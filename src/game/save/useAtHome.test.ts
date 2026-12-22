@@ -64,20 +64,11 @@ describe('using a thing out of storage at home', () => {
 });
 
 describe('choosing the next raid team at home', () => {
-  it('writes the bench the hall opens on, and starts a new team counting again', () => {
+  it('writes the bench the hall opens on', () => {
     const saves = savedWith('pikachu', 12, {});
-    const game = saves.load()!;
-    expect(saves.save({ ...game, raidProgress: { ...game.raidProgress, lastBench: ['home-1'], benchRaids: 3 } })).toBe(true);
-
-    // The same team keeps its count.
     expect(saves.chooseBench(['home-1'])).toBe(true);
-    expect(saves.load()!.raidProgress.benchRaids).toBe(3);
-
-    // A new team has gone on no raid together yet: the door makes it one.
+    expect(saves.load()!.raidProgress.lastBench).toEqual(['home-1']);
     expect(saves.chooseBench([])).toBe(true);
     expect(saves.load()!.raidProgress.lastBench).toEqual([]);
-    expect(saves.load()!.raidProgress.benchRaids).toBeUndefined();
-    expect(saves.recordBench(['home-1'])).toBe(true);
-    expect(saves.load()!.raidProgress.benchRaids).toBe(1);
   });
 });

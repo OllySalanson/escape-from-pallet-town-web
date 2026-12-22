@@ -226,7 +226,6 @@ for (const stage of stages) {
         if (raids > 0) {
           p.lastBench = [partner.id, ...(leftHome ? [] : team.map((each) => each.id))];
           p.benchKnown = p.lastBench;
-          p.benchRaids = raids;
         }
         localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
       await load();
