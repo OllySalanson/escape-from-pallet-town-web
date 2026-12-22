@@ -130,7 +130,7 @@ describe('the picture at the rail before the first jump', () => {
   it('says the picture in words for whatever reads rather than looks, and never names a station', () => {
     const words = kitWords(firstJumpPlates(newSave), 'Raid Pack');
     expect(words).toBe('SAFE: CHARMANDER, POTION ×3 · AT RISK: RAID PACK, POKÉ BALL ×3 · AT HOME: POKÉ BALL ×2');
-    expect(words).not.toMatch(/BENCH|RACK|LOCKER/);
+    expect(words).not.toMatch(/BENCH|RACK|LOCKER|RESCUE/);
   });
 
   it('leaves out a plate with nothing on it, but keeps the pack when it is at stake', () => {

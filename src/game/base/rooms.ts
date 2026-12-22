@@ -2593,7 +2593,7 @@ export const ARENA_FRIEND_BOARD_NAME = 'WITH A FRIEND';
 export const ARENA_STATION_NAMES: Readonly<Record<ArenaStationId, string>> = {
   bench: 'THE BENCH',
   rack: 'THE ARMOURY RACK',
-  locker: 'THE LOCKER',
+  locker: 'RESCUE',
 };
 
 /**
