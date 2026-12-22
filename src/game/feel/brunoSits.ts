@@ -49,9 +49,9 @@ const RAISES_MS = 260;
 const THUMPS_MS = 420;
 const THUMP = 6;
 const STONES_MS = 110;
-/** When his eye has a glint in it, and how big it is as it comes and goes. */
-const GLINTS_MS = 160;
-const GLINT = [3, 6, 9, 7, 4, 2] as const;
+/** When his eye has a glint in it, once the burst of the blow is out of the way, and how big it is as it comes and goes. */
+const GLINTS_MS = 320;
+const GLINT = [4, 8, 11, 11, 9, 6, 3] as const;
 const GLINT_MS = 60;
 /** How far the last one sends him, and for how long: as far up as there is screen over him. */
 const MOUNTAIN = 14;
