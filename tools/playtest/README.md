@@ -560,6 +560,9 @@ its log for two minutes of silence can tell a hang from a long stretch of play.
 On a phone a fight's row is tapped where it is on the glass, through the battle
 camera's scroll and zoom.
 
+`streetSays.mjs <test-mode build url> <out dir> [--phone=portrait|small]` stands in THE CROSSING for ninety seconds and writes down what is called out: nobody may
+say a thing twice. Then lays the player's own things on the porter's beat, and nobody may stop beside them.
+
 `askedAtTheEdge.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small]` walks up to the gate with an EEVEE at base that has never
 been on a raid: "TAKE EEVEE" has to show them first on SAFE, and NOT NOW first AT HOME.
 
