@@ -2,14 +2,15 @@
 // PLANET seeing the player, dropping it and running (`src/game/world/planetSightings.ts`).
 //
 //   TZ=Asia/Tokyo node tools/playtest/planetSighting.mjs <pixels build url> <out dir>
-//        [--mission=1] [--window=1280x720 | --phone=portrait|small] [--at=0,100,...] [--before]
+//        [--mission=1] [--window=1280x720 | --phone=portrait|small] [--at=0,100,...] [--before] [--seed=7]
 //
 // The raid is walked the compass's own way, on paused and stepped frames, and
 // anything said on the way is read. The clock starts at the frame they see the
 // player, and the player goes on walking at them all through it, as nobody
 // stops for them. `--before` is for a build without them: the same walk, its
 // pictures taken from six tiles off. Fails if they are caught, if the walk is
-// stopped by it, or if the thing cannot be picked up afterwards.
+// stopped by it, or if the thing cannot be picked up afterwards. `--seed` lays
+// the same raid every time, so a before and an after are of the same place.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
@@ -20,7 +21,7 @@ const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const [url, out = 'planet-sighting'] = args.filter((arg) => !arg.startsWith('--'));
 if (!url) {
-  console.error('usage: planetSighting.mjs <pixels build url> <out dir> [--mission=1] [--window=WxH | --phone=portrait|small] [--at=0,100,...] [--before]');
+  console.error('usage: planetSighting.mjs <pixels build url> <out dir> [--mission=1] [--window=WxH | --phone=portrait|small] [--at=0,100,...] [--before] [--seed=7]');
   process.exit(2);
 }
 const mission = Number(option('mission') ?? '1');
@@ -65,6 +66,12 @@ try {
   };
   const address = new URL(url);
   address.searchParams.set('testmode', 'pixels');
+  if (option('seed')) {
+    // A raid's seed is one 32-bit number out of the browser (`HubScene.startRun`).
+    await page.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `{ const real = crypto.getRandomValues.bind(crypto); crypto.getRandomValues = (into) => { real(into); if (into instanceof Uint32Array && into.length === 1) into[0] = ${Number(option('seed'))}; return into; }; }`,
+    });
+  }
   await page.send('Page.navigate', { url: address.href });
   await deploy(page, address.href, { press, click, until, wait, paused: true, missions: mission - 1, raids: mission - 1, level: 9 });
   await until(`${sceneIs('world')} && !${GAME}.scene.getScene('world').arrival`, 'the raid');
@@ -128,7 +135,8 @@ try {
   }
   await hold(null);
   console.log(`${Math.round(from - now.clock)}ms of the raid's clock over ${Math.round(ms)}ms, ${now.away.toFixed(1)} tiles off at the end${now.box ? `; the raid says: ${now.box}` : ''}`);
-  if (!before && now.away > 3 && stops === 0) failures.push(`the walk was stopped ${now.away.toFixed(1)} tiles short`);
+  // In less than this nobody has had time to walk up to it.
+  if (!before && marks.at(-1) >= 2000 && now.away > 3 && stops === 0) failures.push(`the walk was stopped ${now.away.toFixed(1)} tiles short`);
 } finally {
   await browser.close();
 }

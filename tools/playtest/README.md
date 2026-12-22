@@ -737,7 +737,7 @@ the player walks out by keys, as a player does, never lifted out of the room.
 is checked as under `--names` and only ever put off with LATER, and `--name` is
 refused there.
 
-`planetSighting.mjs <pixels build url> <dir> [--mission=1] [--window=WxH | --phone=portrait|small] [--at=0,100,...] [--before]`
+`planetSighting.mjs <pixels build url> <dir> [--mission=1] [--window=WxH | --phone=portrait|small] [--at=0,100,...] [--before] [--seed=7]`
 walks one of the first missions up to its thing by the compass's own way and
 photographs TEAM PLANET seeing the player, dropping it and running, the player
 walking at them all through it (`docs/screens/planet-mission-1/`).

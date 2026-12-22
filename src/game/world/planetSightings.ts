@@ -22,12 +22,21 @@ export interface PlanetSighting {
   readonly who: readonly CastCharacterDesignId[];
   /** Whether the first of them has it over their head, to be dropped on the tile it lies on: otherwise they stand by it. */
   readonly holds: boolean;
-  /** What is shouted as they go, in a bubble. */
-  readonly shout: string;
+  /** What the first of them says, in a bubble. */
+  readonly says: string;
+  /**
+   * Said to each other from the moment they are on the screen, and so
+   * overheard: what they are up to. Otherwise shouted as they go.
+   */
+  readonly overheard?: true;
 }
 
 export const PLANET_SIGHTINGS: readonly PlanetSighting[] = [
-  { errandId: 'medicine-bag', who: ['planet-grunt'], holds: true, shout: 'LEAVING ORBIT!' },
+  { errandId: 'medicine-bag', who: ['planet-grunt'], holds: true, says: 'LEAVING ORBIT!' },
+  // What they want, the once it is said out loud: everything.
+  { errandId: 'bolthole-key', who: ['planet-grunt', 'planet-grunt-woman'], holds: false, says: 'This town first. Next, the PLANET!', overheard: true },
+  // Somebody sent them. The boss is heard of here, a mission before anybody sees one.
+  { errandId: 'oaks-parcel', who: ['planet-grunt', 'planet-grunt-woman'], holds: true, says: 'Wait till THE BOSS hears!' },
 ];
 
 export const planetSightingFor = (errandId: string | undefined): PlanetSighting | undefined =>
@@ -42,11 +51,11 @@ export const SEEN_WITHIN = 6;
 /** And only this far inside the screen's edge, in tiles: an upright phone shows six and a half either side. */
 export const SEEN_INSIDE = 1;
 
-/** From seeing the player: the mark goes up and the thing drops, then the shout, then they are off. */
+/** From seeing the player: the mark goes up and the thing drops, then their words, then they are off. */
 export const SHOUT_AT_MS = 420;
 export const RUN_AT_MS = 800;
-/** How long the shout stays up, from going up: three words, read twice over. */
-export const SHOUT_FOR_MS = 2100;
+/** How long their words stay up at least, from going up: the longest of them, read out loud. */
+export const WORDS_FOR_MS = 2100;
 /** They run half as fast again as anybody walks. */
 export const RUN_STEP_MS = 100;
 /** Far enough to be off any screen by the end of it. */
@@ -90,12 +99,67 @@ const stepTo = (from: GridPosition, way: Direction): GridPosition => ({ x: from.
  * Where whoever holds the thing stands, and whoever is with them: beside the
  * tile it lies on and never on it, so it is dropped next to them, their face is
  * seen as they shout, and what they dropped is seen before they have gone.
- * `openAt` is ground a figure is seen on whole. Nobody, with no such ground.
+ * `standsOn` is ground a figure can be seen on, and `inGrass` the ground they
+ * take only when there is no clear tile left: a parcel on HIGH MOOR lies in a
+ * strip of tall grass one raid in eight, and nobody was there to have taken it.
  */
-export const standsRound = (count: number, thing: GridPosition, openAt: (tile: GridPosition) => boolean): GridPosition[] =>
+export const standsRound = (
+  count: number,
+  thing: GridPosition,
+  standsOn: (tile: GridPosition) => boolean,
+  inGrass: (tile: GridPosition) => boolean,
+): GridPosition[] =>
   WAYS.map((way) => stepTo(thing, way))
-    .filter(openAt)
+    .filter(standsOn)
+    .sort((a, b) => Number(inGrass(a)) - Number(inGrass(b)))
     .slice(0, count);
+
+/**
+ * How many steps from the thing a pair standing out from it may be: near enough
+ * to be at it, and far enough out that their words are read before whatever
+ * guards it comes, which waits for nobody (`guards.ts`).
+ */
+const OUT_FROM_IT = { least: 3, most: 6 } as const;
+
+/**
+ * Where a pair who are not holding it stand: side by side a few steps out from
+ * it, on the way the landing comes to it, so they are met before its guard is.
+ * One of them, or nobody, where there is no room.
+ */
+export function standsOutFrom(
+  thing: GridPosition,
+  collision: readonly (readonly boolean[])[],
+  landing: GridPosition,
+  openAt: (tile: GridPosition) => boolean,
+): GridPosition[] {
+  const steps = new Map<string, number>([[keyOf(thing), 0]]);
+  const near: GridPosition[] = [];
+  const queue: GridPosition[] = [thing];
+  for (let at = 0; at < queue.length; at += 1) {
+    const walked = steps.get(keyOf(queue[at]))!;
+    if (walked >= OUT_FROM_IT.least && openAt(queue[at])) {
+      near.push(queue[at]);
+    }
+    for (const way of walked < OUT_FROM_IT.most ? WAYS : []) {
+      const next = stepTo(queue[at], way);
+      if (collision[next.y]?.[next.x] === false && !steps.has(keyOf(next))) {
+        steps.set(keyOf(next), walked + 1);
+        queue.push(next);
+      }
+    }
+  }
+  const walk = stepDistances(collision, landing);
+  const fromLanding = (tile: GridPosition): number => (walk[tile.y][tile.x] < 0 ? Number.POSITIVE_INFINITY : walk[tile.y][tile.x]);
+  const room = new Set(near.map(keyOf));
+  const nearest = [...near].sort((a, b) => fromLanding(a) - fromLanding(b));
+  for (const first of nearest) {
+    const beside = (['right', 'left'] as const).map((way) => stepTo(first, way)).find((tile) => room.has(keyOf(tile)));
+    if (beside) {
+      return [first, beside];
+    }
+  }
+  return nearest.slice(0, 1);
+}
 
 /** A run shorter than this, in steps, ends in full view of whoever they are running from. */
 const SHORT_RUN = 10;

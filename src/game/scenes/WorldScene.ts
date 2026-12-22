@@ -551,7 +551,7 @@ import {
   type Guard,
 } from '../world/guards';
 import { handOverLine, heldTrainerId } from '../world/heldThings';
-import { planetSightingFor, seesThePlayer, standsRound, wayOff } from '../world/planetSightings';
+import { planetSightingFor, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
 import { PlanetSightingView } from '../world/planetSightingView';
 import { findWatchingTrainer, trainerSightTiles } from '../world/trainerSight';
 import {
@@ -4163,7 +4163,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       });
     this.villageCall = advanceCalls(this.villageCall, {
       deltaMs,
-      frozen: this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.planet?.shouting === true,
+      frozen: this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.planet?.talking === true,
       callers,
       random: Math.random,
     });
@@ -4736,17 +4736,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const thing = sighting && this.guidedMissionThing();
     const lootId = `errand-${sighting?.errandId}`;
     const icon = this.lootSprites.get(lootId);
-    if (!session || session.planetSeen || !sighting || !thing || !icon) {
+    if (!session || session.planetSeen || !sighting || !thing || (sighting.holds && !icon)) {
       return;
     }
-    const stands = standsRound(sighting.who.length, thing.position, (tile) => this.seenStandingOn(tile));
+    const standsOn = (tile: GridPosition): boolean => this.seenStandingOn(tile);
+    const inGrass = (tile: GridPosition): boolean => isTallGrassInMap(this.currentMap, tile);
+    const landing = session.plan?.insertion.mapId === this.currentMap.id ? session.plan.insertion.position : this.currentTile;
+    const stands = sighting.holds
+      ? standsRound(sighting.who.length, thing.position, standsOn, inGrass)
+      : standsOutFrom(thing.position, this.collisionData, landing, (tile) => standsOn(tile) && !inGrass(tile));
     if (stands.length === 0) {
       return;
     }
     this.planet = new PlanetSightingView(this, {
       sighting,
       stands,
-      thing: { icon, gleam: this.prizeGleams.get(lootId) },
+      thing: sighting.holds && icon ? { icon, gleam: this.prizeGleams.get(lootId) } : undefined,
       raiseMark: (tile) => {
         const mark = this.add.graphics().setDepth(atRow(CANOPY_BAND, tile.y) + 0.1);
         this.paintSpottedMark(mark);
@@ -4757,11 +4762,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     });
   }
 
-  /** Open ground a figure is seen on whole: nobody and nothing on it, no crown over it and no tall grass to its knees. */
+  /** Ground a figure can be seen on: nobody and nothing on it, and no crown over it. */
   private seenStandingOn(tile: GridPosition): boolean {
     const { canopy, brim } = this.currentMap.layers;
     const under = (canopy.tiles[tile.y]?.[tile.x] ?? -1) >= 0 || (brim.tiles[tile.y]?.[tile.x] ?? -1) >= 0;
-    return !under && !this.isBlocked(tile) && !isTallGrassInMap(this.currentMap, tile);
+    return !under && !this.isBlocked(tile);
   }
 
   /** They see the player, drop it and run: whatever the player is doing, nothing waits for it. */
