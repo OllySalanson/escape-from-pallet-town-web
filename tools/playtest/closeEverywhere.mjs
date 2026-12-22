@@ -3,8 +3,8 @@
 // after the closing is still said, and that the save ends where it would have.
 //
 //   node tools/playtest/closeEverywhere.mjs <test-mode build url> <out dir> [--missions=1,2,..]
-//        [--segments=new,raid,home,away] [--lose] [--jobs=3] [--minutes=14] [--seed=7] [--level=60]
-//        [--only=<words>] [--trace] [--shots]
+//        [--segments=new,raid,home,away] [--lose[=fight]] [--jobs=3] [--minutes=14] [--seed=7] [--level=60]
+//        [--only=<words>] [--trace] [--shots] [--keep]
 //
 // Each mission is played once with nothing closed - the raid from its landing by
 // the compass to the mission's thing and out (`raid`), the homecoming until
@@ -22,11 +22,13 @@
 // one never said again is listed under it, not failed. Fights are left to
 // `raidResume.mjs`: only the first and last words of one are kept.
 //
-// --lose      stands still with the mission's thing until a hunter comes, and is beaten: the
-//             raid lost, and the homecoming after it.
+// --lose      the raid lost with the mission's thing in the pack, the clock run out on it, and
+//             the homecoming after it. --lose=fight is beaten in the raid's first fight instead,
+//             for a mission that has one.
 // --only=T    comes back only to the closings whose words hold T.
 // --trace     says everything met on every coming back.
 // --shots     pictures everything said on every coming back, at 1280x720 (a pixels build).
+// --keep      writes down every storage come back to, not only a finding's.
 // --jobs=N    that many browsers side by side: 1 on a shared PC, 3 on GitHub's
 //             machine (`filmOnline.mjs`), which is where this belongs.
 // --minutes=N starts no more comings back after that long, and says what is left.
@@ -40,14 +42,15 @@ const args = process.argv.slice(2);
 const [base, out] = args.filter((arg) => !arg.startsWith('--'));
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 if (!base || !out) {
-  throw new Error('usage: closeEverywhere.mjs <test-mode build url> <out dir> [--missions=1,2] [--segments=new,raid,home,away] [--lose] [--jobs=3] [--minutes=14] [--seed=7] [--level=60] [--only=words] [--trace] [--shots]');
+  throw new Error('usage: closeEverywhere.mjs <test-mode build url> <out dir> [--missions=1,2] [--segments=new,raid,home,away] [--lose[=fight]] [--jobs=3] [--minutes=14] [--seed=7] [--level=60] [--only=words] [--trace] [--shots] [--keep]');
 }
 const MISSIONS = (option('missions') ?? MISSION_LADDER.map((_, index) => index + 1).join(',')).split(',').map(Number);
 const SEGMENTS = (option('segments') ?? 'raid,home,away').split(',');
 const JOBS = Number(option('jobs') ?? '1');
 const BY = Date.now() + Number(option('minutes') ?? '14') * 60_000;
-const LOSE = args.includes('--lose');
-const LEVEL = Number(option('level') ?? (LOSE ? '8' : '60'));
+const LOSE = args.includes('--lose') ? 'clock' : option('lose');
+const KEEP = args.includes('--keep');
+const LEVEL = Number(option('level') ?? (LOSE === 'fight' ? '8' : '60'));
 const SEED = Number(option('seed') ?? '7');
 const ONLY = option('only')?.toLowerCase();
 const TRACE = args.includes('--trace');
@@ -303,7 +306,7 @@ class Player {
     if (now.mode === 'main') {
       const ball = this.catches && now.wild ? now.commands.findIndex((command) => command.startsWith('BALL')) : -1;
       if (ball >= 0 && now.cursor !== ball) return this.press(ball % 2 !== now.cursor % 2 ? 'ArrowRight' : 'ArrowDown');
-      if (this.doomed) await this.page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); b.state = { ...b.state, player: { ...b.state.player, currentHp: Math.min(1, b.state.player.currentHp) }, enemy: { ...b.state.enemy, currentHp: b.state.enemy.pokemon.maxHp } }; return true; })()`);
+      if (LOSE === 'fight') await this.page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); b.state = { ...b.state, player: { ...b.state.player, currentHp: Math.min(1, b.state.player.currentHp) }, enemy: { ...b.state.enemy, currentHp: b.state.enemy.pokemon.maxHp } }; return true; })()`);
       else if (ball < 0) await this.page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); if (b.state?.enemy?.currentHp > 1) b.state = { ...b.state, enemy: { ...b.state.enemy, currentHp: 1 } }; return true; })()`);
       return this.press('Space');
     }
@@ -401,7 +404,9 @@ class Player {
           await this.wait(100);
           continue;
         }
-        if (LOSE && now.way?.out) {
+        if (LOSE === 'clock' && now.way?.out) {
+          // The thing in the pack, and the clock all but run out.
+          if (!this.doomed) await this.page.evaluate(`(() => { const run = ${GAME}.scene.getScene('world').runSession.manager; run.elapsedMsValue = Math.max(run.elapsedMsValue, run.durationMs - 3000); return true; })()`);
           this.doomed = true;
           await this.hold(null);
           await this.wait(200);
@@ -538,7 +543,7 @@ async function landing(player, mission) {
     }
     throw new Error(`never saw ${what}`);
   };
-  await deploy(player.page, url.href, { press, until, wait: frames, click: async () => {}, paused: true, starter: 'Charmander', missions: mission - 1, raids: mission - 1, level: LEVEL, moves: LOSE ? ['Scratch', 'Ember'] : ['Slash', 'Flamethrower', 'Scratch', 'Ember'], owned: mission > 1 ? [16] : [] });
+  await deploy(player.page, url.href, { press, until, wait: frames, click: async () => {}, paused: true, starter: 'Charmander', missions: mission - 1, raids: mission - 1, level: LEVEL, moves: LOSE === 'fight' ? ['Scratch', 'Ember'] : ['Slash', 'Flamethrower', 'Scratch', 'Ember'], owned: mission > 1 ? [16] : [] });
   await player.page.evaluate(`${KIT}; true`);
 }
 
@@ -625,8 +630,8 @@ async function playMission(players, mission) {
           console.log(`FAIL ${name}, closed on ${said(point)}: ${lines[0]}`);
           await player.page.screenshot(join(out, `${name}-stuck.png`)).catch(() => {});
         }
+        if (KEEP || lines.length > 0) writeFileSync(join(out, `${name}.storage.json`), JSON.stringify(point.store));
         if (lines.length > 0) {
-          writeFileSync(join(out, `${name}.storage.json`), JSON.stringify(point.store));
           findings.push(`${name}, closed on ${said(point)}\n    ${lines.join('\n    ')}`);
         }
       }
