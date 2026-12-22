@@ -230,6 +230,13 @@ export class KitRoomStage {
       one.querySelector('.tipped-cry')?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: last + index * 120 + TUMBLE_MS * 2 });
       after(last + index * 120 + TUMBLE_MS * 2, 'thing');
     });
+    // And what somebody asked for is stamped, last of all.
+    const struck = last + root.querySelectorAll('.team-one.is-new').length * 120 + TUMBLE_MS * 2 + 60;
+    root.querySelectorAll<HTMLElement>('.tipped-stamp').forEach((stamp, index) => {
+      stamp.animate([{ opacity: 0 }, { opacity: 0 }], { duration: struck + index * 160 });
+      stamp.animate([{ transform: 'scale(2)', easing: 'steps(1, end)' }, { transform: `translateY(${unit}px)`, easing: 'steps(1, end)' }, { transform: 'none' }], { duration: 180, delay: struck + index * 160 });
+      after(struck + index * 160 + 90, 'thing');
+    });
   }
 
   /**

@@ -71,15 +71,16 @@ describe('what is tipped out of the bag', () => {
   it('has whoever was caught called new, and somebody brought back from where they fell not', () => {
     const shown = out({ ledgerFound: { pokemon: [wild('Pidgey', 16, 3), { ...wild('Geodude', 74, 11), cameBack: true }], items: [] }, ledgerPaid: { pokemon: [wild('Eevee', 133, 10)], items: [] } });
     expect(shown?.caught.map(({ name, cry, does }) => [name, cry, does])).toEqual([
-      ['PIDGEY', 'New!', 'Yours now.'],
+      ['PIDGEY', 'NEW!', 'Yours now.'],
       ['GEODUDE', '', 'Back from where they fell.'],
-      ['EEVEE', 'New!', 'For the job.'],
+      ['EEVEE', 'NEW!', 'For the job.'],
     ]);
   });
 
   it('says what was done out there in one sentence of the two things most worth saying', () => {
     const says = (did: ExtractionReport['did'], spent: readonly ReportItem[] = []) => out({ did, spent })?.raid.does;
-    expect(says({ trainers: 0, escapes: 0 })).toBe('');
+    expect(says({ trainers: 0, escapes: 0 })).toBe('The bag is empty.');
+    expect(out({ did: { trainers: 0, escapes: 0 }, ledgerFound: { pokemon: [], items: [item('potion', 'Potion')] } })?.raid.does).toBe('Nobody stopped you.');
     expect(says({ trainers: 1, escapes: 0 })).toBe('You beat a trainer.');
     expect(says({ trainers: 2, escapes: 2 }, [item('potion', 'Potion', 2)])).toBe('You got away from the hunter twice and beat 2 trainers.');
     expect(says({ trainers: 0, escapes: 3 }, [item('potion', 'Potion', 2)])).toBe('You got away from the hunter 3 times and used 2 POTIONS.');

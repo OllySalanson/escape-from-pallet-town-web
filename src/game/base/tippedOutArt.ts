@@ -25,8 +25,8 @@ export interface TippedOutAsk {
   readonly world: number;
   /** Played by finger: everything to press is a fingertip across. */
   readonly touch: boolean;
-  /** How many kinds of thing came out of the bag. */
-  readonly things: number;
+  /** Each kind of thing that came out of the bag, in order: whether something is written beside it. */
+  readonly things: readonly boolean[];
   /** How many walked out who had walked in. */
   readonly team: number;
   /** How many more came home than went. */
@@ -48,7 +48,7 @@ export interface TippedOut {
   readonly bag: Box;
   /** One square across. */
   readonly cell: number;
-  /** A square a thing, in the order they come out, the nearest the bag first. */
+  /** Where each thing lies, in the order they come out, the nearest the bag first. */
   readonly things: readonly Box[];
   /** Everybody who went in, the one who goes out first first. */
   readonly team: readonly Stand[];
@@ -66,26 +66,32 @@ const SQUARE = 22;
 /** How far over their feet the top of somebody is. */
 const HEAD = 52;
 export const TIPPED = { width: 76, height: 38, flap: 11 } as const;
-/** How many lie abreast, a row at a time: it spreads as it comes. */
+/** A thing with something written beside it: its picture, and a stamp or a sum of money. */
+const WRITTEN = 60;
+/** How many squares lie abreast, a row at a time: it spreads as it comes. */
 const SPREAD = [5, 7, 9, 9, 9, 9] as const;
 const PITCH = 48;
 const LEAST_PITCH = 40;
 
-/** How many lie in each row, no row wider than there is room for: none left with one over. */
-export function spreadOut(things: number, most: number): readonly number[] {
-  const rows: number[] = [];
-  let left = things;
-  for (let row = 0; left > 0; row += 1) {
-    const lie = Math.min(left, most, SPREAD[Math.min(row, SPREAD.length - 1)]);
-    rows.push(lie);
-    left -= lie;
+const across = (row: readonly number[]): number => row.reduce((sum, wide) => sum + wide, 0);
+
+/** What lies in each row, by how wide each thing is: no row wider than `room`, and none left with one over. */
+export function spreadOut(things: readonly number[], cell: number, room: number): readonly (readonly number[])[] {
+  const rows: number[][] = [];
+  for (const wide of things) {
+    const row = rows[rows.length - 1];
+    if (row && across(row) + wide <= Math.min(room, SPREAD[Math.min(rows.length, SPREAD.length) - 1] * cell)) {
+      row.push(wide);
+    } else {
+      rows.push([wide]);
+    }
   }
   // One or two on their own at the front look dropped there by mistake: the row behind shares.
-  const last = rows.length - 1;
-  if (last > 0 && rows[last] < rows[last - 1] - 2) {
-    const both = rows[last] + rows[last - 1];
-    rows[last - 1] = Math.floor(both / 2);
-    rows[last] = both - rows[last - 1];
+  const [behind, last] = rows.slice(-2);
+  if (last && across(last) < across(behind) - 2 * cell) {
+    while (across(last) + behind[behind.length - 1] <= across(behind) - behind[behind.length - 1]) {
+      last.unshift(...behind.splice(-1));
+    }
   }
   return rows;
 }
@@ -103,9 +109,8 @@ function fitted(ask: TippedOutAsk, unit: number, squeeze: boolean): TippedOut | 
   const over = ask.touch ? Math.max(tip, 22) + 4 : 24;
   const upright = ask.height > ask.width;
 
-  const abreast = Math.max(1, Math.floor((width - 8) / cell));
-  const rows = spreadOut(ask.things, abreast);
-  const widest = Math.max(TIPPED.width, ...rows.map((row) => row * cell));
+  const rows = spreadOut(ask.things.map((written) => (written ? Math.max(WRITTEN, cell) : cell)), cell, width - 8);
+  const widest = Math.max(TIPPED.width, ...rows.map(across));
 
   // Either side of the bag; or an upright phone's rows of three behind it.
   const rowsOfTeam = upright && ask.team > 2 ? Math.ceil(ask.team / 3) : 0;
@@ -130,7 +135,9 @@ function fitted(ask: TippedOutAsk, unit: number, squeeze: boolean): TippedOut | 
   const asidePitch = Math.min(pitch, Math.floor(roomAside / Math.max(1, aSide)));
   const aside = !upright && asidePitch >= Math.max(LEAST_PITCH, tip);
   const nearer = ask.caught > 0 && !aside;
-  const slack = floor - (Math.max(heap, lands) + (nearer ? HEAD - (squeeze ? 6 : 0) + 4 : 4));
+  // Beside what came out, their heads are still clear of the feet of whoever stands behind.
+  const behind = ask.caught > 0 && aside ? feet + UNDERFOOT + HEAD + 1 : 0;
+  const slack = floor - Math.max(Math.max(heap, lands) + (nearer ? HEAD - (squeeze ? 6 : 0) + 4 : 4), behind);
   if (slack < 0) {
     return null;
   }
@@ -162,9 +169,10 @@ function fitted(ask: TippedOutAsk, unit: number, squeeze: boolean): TippedOut | 
     return { x: Math.round(middle + way * (widest / 2 + caughtPitch / 2 + 4 + place * caughtPitch)), y: front - (place % 2 === 1 ? 6 : 0), tall: HEAD - 6 };
   });
   const from = bag.y + bag.height + TIPPED.flap - 6 + looser;
-  const things = rows.flatMap((lie, row) =>
-    Array.from({ length: lie }, (_, at): Box => ({ x: Math.round(middle + (at - lie / 2) * cell), y: from + row * cell, width: cell, height: cell })),
-  );
+  const things = rows.flatMap((lie, row) => {
+    const left = Math.round(middle - across(lie) / 2);
+    return lie.map((wide, at): Box => ({ x: left + across(lie.slice(0, at)), y: from + row * cell, width: wide, height: cell }));
+  });
   const half = upright ? 34 : 40;
   const top = Math.max(over - 4, wallFoot - (upright ? 104 : 84));
   return {

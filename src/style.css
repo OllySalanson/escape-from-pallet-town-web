@@ -9698,13 +9698,21 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   left: calc(50% + var(--u) * var(--lies-x));
   top: calc(50% + var(--u) * (5 + var(--lies-y)));
 }
-/* Struck across the thing itself, low, so what it is stays to be seen. */
+/* What is stamped, and the money: the thing, and beside it the stamp or the sum. */
+.pixel-ui .kit-room .tipped-thing.is-written {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  padding: 0 0 0 calc(var(--u) * 3);
+}
+.pixel-ui .kit-room .tipped-thing.is-written::before {
+  left: calc(var(--u) * (11 + var(--lies-x)));
+}
+.pixel-ui .kit-room .tipped-thing.is-written > b {
+  position: relative;
+}
 .pixel-ui .kit-room .tipped-stamp {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--u) * -5);
   margin: 0;
-  translate: -50% 0;
 }
 /* A new level, or that they are new, over their head. */
 .pixel-ui .kit-room .team-one > .tipped-cry {
@@ -9714,7 +9722,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   white-space: nowrap;
   font-weight: 400;
   line-height: calc(var(--u) * 11);
-  text-transform: uppercase;
   color: var(--kit-gold);
   -webkit-text-stroke: calc(var(--u) * 2) var(--kit-ink);
   paint-order: stroke fill;

@@ -3,7 +3,9 @@ import { FINGERTIP, type Box } from './bagRoomArt';
 import { UNDERFOOT } from './teamRoomArt';
 import { paintTippedBag, paintTippedOut, spreadOut, TIPPED, tippedOut, type TippedOutAsk } from './tippedOutArt';
 
-const LAPTOP: TippedOutAsk = { width: 1280, height: 720, ratio: 1, world: 3, touch: false, things: 7, team: 1, caught: 1 };
+/** So many things, the first of them stamped and the last of them money. */
+const heap = (things: number): readonly boolean[] => Array.from({ length: things }, (_, at) => at === 0 || at === things - 1);
+const LAPTOP: TippedOutAsk = { width: 1280, height: 720, ratio: 1, world: 3, touch: false, things: heap(7), team: 1, caught: 1 };
 /** 412x915 and 375x667 with the browser's bar and the home bar off them, the smallest phone there is, and one on its side. */
 const TALL = { ...LAPTOP, width: 412, height: 855, ratio: 2.625, world: 2, touch: true };
 const WINDOWS: Readonly<Record<string, TippedOutAsk>> = {
@@ -16,7 +18,7 @@ const WINDOWS: Readonly<Record<string, TippedOutAsk>> = {
 };
 const EVERY = Object.entries(WINDOWS).flatMap(([name, ask]) =>
   [0, 1, 3, 5, 7, 10, 14].flatMap((things) =>
-    [1, 2, 3, 4, 6].flatMap((team) => [0, 1, 2, 3].map((caught) => [`${name}, ${things} things, ${team} on the raid, ${caught} caught`, { ...ask, things, team, caught }] as const)),
+    [1, 2, 3, 4, 6].flatMap((team) => [0, 1, 2, 3].map((caught) => [`${name}, ${things} things, ${team} on the raid, ${caught} caught`, { ...ask, things: heap(things), team, caught }] as const)),
   ),
 );
 
@@ -36,7 +38,7 @@ describe('the bag tipped out', () => {
         ...room.things.map((box, at) => [`thing ${at}`, box] as const),
         ...[...room.team, ...room.caught].map(({ x, y, tall }, at) => [`mate ${at}`, { x: x - wide / 2, y: y - tall, width: wide, height: tall + UNDERFOOT }] as const),
       ];
-      if (room.things.length !== ask.things || room.team.length !== ask.team || room.caught.length !== ask.caught) {
+      if (room.things.length !== ask.things.length || room.team.length !== ask.team || room.caught.length !== ask.caught) {
         faults.push(`${name}: somebody or something has nowhere to be`);
       }
       if (room.width * room.unit > ask.width + 0.01 || room.height * room.unit > ask.height + 0.01) {
@@ -56,17 +58,20 @@ describe('the bag tipped out', () => {
   });
 
   it('spreads as it comes, and never leaves one lying in a row by itself', () => {
-    expect(spreadOut(0, 9)).toEqual([]);
-    expect(spreadOut(4, 9)).toEqual([4]);
-    expect(spreadOut(6, 9)).toEqual([3, 3]);
+    const rows = (things: number, most: number): readonly number[] => spreadOut(Array<number>(things).fill(22), 22, most * 22).map((row) => row.length);
+    expect(rows(0, 9)).toEqual([]);
+    expect(rows(4, 9)).toEqual([4]);
+    expect(rows(6, 9)).toEqual([3, 3]);
     for (let things = 6; things < 40; things += 1) {
       for (const most of [5, 7, 9]) {
-        const rows = spreadOut(things, most);
-        expect(rows.reduce((sum, row) => sum + row, 0)).toBe(things);
-        expect(Math.min(...rows)).toBeGreaterThan(1);
-        expect(Math.max(...rows)).toBeLessThanOrEqual(most);
+        const lie = rows(things, most);
+        expect(lie.reduce((sum, row) => sum + row, 0)).toBe(things);
+        expect(Math.min(...lie)).toBeGreaterThan(1);
+        expect(Math.max(...lie)).toBeLessThanOrEqual(most);
       }
     }
+    // Every one of them once, in the order they fell, whatever shares a row.
+    expect(spreadOut([60, 22, 22, 22, 22, 22, 60], 22, 180).flat()).toEqual([60, 22, 22, 22, 22, 22, 60]);
   });
 
   it('lights whoever was caught, and draws the bag on nothing, so it can be seen to land', () => {

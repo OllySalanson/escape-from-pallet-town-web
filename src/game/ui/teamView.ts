@@ -63,14 +63,20 @@ const spokenName = ({ pokemon }: TeamOne): string => `${pokemon.name}, level ${p
 /** The side of a front sprite. */
 const SPRITE = 64;
 
+/** How far over their feet the top of them is, or over the ground they fly above. */
+export function headOver(dexId: number): number {
+  const [under, , lift, over] = BATTLE_PIC_COORDS[dexId] ?? [0, 0, 0, 0];
+  return SPRITE - under + lift - over;
+}
+
 /**
  * Where one of them stands: `--sink` is how far their picture goes under their
  * feet, for its empty rows, or over them when they fly, and `--head` how far up
  * the top of them is.
  */
 export function standAt(stand: Stand, wide: number, dexId = 0): string {
-  const [under, , lift, over] = BATTLE_PIC_COORDS[dexId] ?? [0, 0, 0, 0];
-  return `--x:${stand.x};--y:${stand.y};--wide:${wide};--tall:${stand.tall};--under:${UNDERFOOT};--sink:${under - lift};--head:${SPRITE - under + lift - over}`;
+  const [under, , lift] = BATTLE_PIC_COORDS[dexId] ?? [0, 0, 0, 0];
+  return `--x:${stand.x};--y:${stand.y};--wide:${wide};--tall:${stand.tall};--under:${UNDERFOOT};--sink:${under - lift};--head:${headOver(dexId)}`;
 }
 
 function oneMarkup(one: TeamOne, stand: Stand, wide: number, place: string, target: string, hand: InHand | undefined): string {

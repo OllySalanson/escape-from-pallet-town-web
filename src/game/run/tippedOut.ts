@@ -109,8 +109,8 @@ function teamHome(report: ExtractionReport): readonly TippedMate[] {
 
 const times = (count: number): string => (count === 1 ? '' : count === 2 ? ' twice' : ` ${count} times`);
 
-/** What was done out there, in one sentence of the two things most worth saying. */
-function whatWasDone({ spent = [], did }: ExtractionReport): string {
+/** What was done out there, in one sentence of the two things most worth saying; or, on a raid nothing happened on, how that went. */
+function whatWasDone({ spent = [], did, ledgerFound, ledgerPaid }: ExtractionReport): string {
   const used = spent.map(({ itemId, quantity }) => {
     const name = fireRedCaps(itemNameFor(itemId, quantity));
     return quantity === 1 ? withArticle(name) : `${quantity} ${name}`;
@@ -120,7 +120,10 @@ function whatWasDone({ spent = [], did }: ExtractionReport): string {
     did && did.trainers > 0 ? `beat ${did.trainers === 1 ? 'a trainer' : `${did.trainers} trainers`}` : '',
     used.length > 0 ? `used ${used.length > 1 ? `${spent.reduce((sum, { quantity }) => sum + quantity, 0)} things` : used[0]}` : '',
   ].filter(Boolean);
-  return deeds.length === 0 ? '' : `You ${deeds.slice(0, 2).join(' and ')}.`;
+  if (deeds.length > 0) {
+    return `You ${deeds.slice(0, 2).join(' and ')}.`;
+  }
+  return [ledgerFound, ledgerPaid].some(({ pokemon, items }) => pokemon.length + items.length > 0) ? 'Nobody stopped you.' : 'The bag is empty.';
 }
 
 /**
@@ -138,8 +141,8 @@ export function tippedOutOf(report: ExtractionReport, { clock, news }: { readonl
     things: thingsOut(report),
     team: teamHome(report),
     caught: [
-      ...report.ledgerFound.pokemon.map((pokemon) => mateOf(pokemon, pokemon.cameBack ? '' : 'New!', pokemon.cameBack ? 'Back from where they fell.' : 'Yours now.')),
-      ...report.ledgerPaid.pokemon.map((pokemon) => mateOf(pokemon, 'New!', 'For the job.')),
+      ...report.ledgerFound.pokemon.map((pokemon) => mateOf(pokemon, pokemon.cameBack ? '' : 'NEW!', pokemon.cameBack ? 'Back from where they fell.' : 'Yours now.')),
+      ...report.ledgerPaid.pokemon.map((pokemon) => mateOf(pokemon, 'NEW!', 'For the job.')),
     ],
     raid: { name: report.closeCall ?? clock, does: news || whatWasDone(report) },
   };

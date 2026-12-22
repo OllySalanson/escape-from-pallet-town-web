@@ -5,7 +5,7 @@ import type { TippedOutShown } from '../run/tippedOut';
 import { KitRoomStage, LOOK_MS } from './kitRoomStage';
 import type { MenuOverlay } from './MenuOverlay';
 import { standAt } from './teamView';
-import { tippedOutScreen, tippedSaid } from './tippedOutView';
+import { isWritten, tippedOutScreen, tippedSaid } from './tippedOutView';
 
 const POINTED = '[data-tipped]';
 const WAY_ON = '[data-continue]';
@@ -77,14 +77,14 @@ export class TippedOutRoom {
   private roomAsked(): string {
     const { root } = this.overlay;
     const { things, team, caught } = this.shown;
-    return JSON.stringify([root.clientWidth || 1200, root.clientHeight || 720, globalThis.devicePixelRatio || 1, this.options.zoom(), touchPlay(), things.length, team.length, caught.length]);
+    return JSON.stringify([root.clientWidth || 1200, root.clientHeight || 720, globalThis.devicePixelRatio || 1, this.options.zoom(), touchPlay(), things.map(isWritten), team.length, caught.length]);
   }
 
   private render(): void {
     const { overlay, shown } = this;
     this.stage.takePhone(true);
     const asked = this.roomAsked();
-    const [width, height, ratio, world, touch, things, team, caught] = JSON.parse(asked) as [number, number, number, number, boolean, number, number, number];
+    const [width, height, ratio, world, touch, things, team, caught] = JSON.parse(asked) as [number, number, number, number, boolean, boolean[], number, number];
     const room = tippedOut({ width, height, ratio, world, touch, things, team, caught });
     this.room = room;
     this.roomFor = asked;

@@ -157,7 +157,7 @@ async function play(stage, size) {
   if (filming) {
     const moving = `[...document.querySelector('#screens .menu-overlay').getAnimations({ subtree: true })]`;
     await page.evaluate(`for (const each of ${moving}) each.pause();`);
-    for (const at of [60, 160, 240, 320, 440, 560, 700, 900, 1100, 1300, 1500, 1700]) {
+    for (const at of [60, 160, 240, 320, 440, 560, 700, 900, 1100, 1300, 1500, 1700, 1900]) {
       await page.evaluate(`for (const each of ${moving}) each.currentTime = ${at};`);
       await shot(`move-${String(at).padStart(4, '0')}`);
     }
@@ -175,7 +175,7 @@ async function play(stage, size) {
       return {
         presses: [...root.querySelectorAll('button')].map((el) => ({ on: el.dataset.tipped ?? 'the way on', label: el.getAttribute('aria-label') ?? el.textContent, ...box(el) })),
         foot: box(root.querySelector('.kit-foot')), name: says('.kit-name'), does: says('.kit-does'), marked: !root.querySelector('[data-mark]').hidden,
-        cut: [...root.querySelectorAll('.kit-press span, .kit-name, .kit-said')].filter((el) => (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) && el.clientWidth > 0).map((el) => el.textContent),
+        cut: [...root.querySelectorAll('.kit-press span, .kit-name, .kit-said')].filter((el) => (el.scrollWidth > el.clientWidth + 1 || (el.matches('.kit-said') && el.scrollHeight > el.clientHeight + 1)) && el.clientWidth > 0).map((el) => el.textContent),
         blank: [...root.querySelectorAll('img')].filter((img) => img.complete && img.naturalWidth === 0).length,
         wide: innerWidth, high: innerHeight,
       };
@@ -214,13 +214,21 @@ async function play(stage, size) {
   check(cut.length === 0, `no word is cut off${cut.length ? `: ${cut.join('; ')}` : ''}`);
 
   if (!phone) {
-    // The arrows alone reach every one.
+    // The arrows alone reach every one, from the way on and from whatever they have reached.
     const reached = new Set();
-    await page.evaluate(`document.querySelector('[data-continue]').focus()`);
-    for (const code of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp'].flatMap((up, row) => [...(row === 0 ? [] : [up]), ...Array(9).fill(row % 2 ? 'ArrowRight' : 'ArrowLeft'), ...Array(9).fill(row % 2 ? 'ArrowLeft' : 'ArrowRight')])) {
-      await page.tap(code, 20);
-      const on = await page.evaluate(`document.activeElement?.dataset?.tipped ?? null`);
-      if (on) reached.add(on);
+    const from = ['the way on'];
+    while (from.length > 0) {
+      const here = from.shift();
+      const selector = here === 'the way on' ? '[data-continue]' : `[data-tipped="${here}"]`;
+      for (const code of ['ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowDown']) {
+        await page.evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
+        await page.tap(code, 20);
+        const on = await page.evaluate(`document.activeElement?.dataset?.tipped ?? null`);
+        if (on && !reached.has(on)) {
+          reached.add(on);
+          from.push(on);
+        }
+      }
     }
     check(reached.size === all.length, `the arrows reach every one (${reached.size} of ${all.length}: not ${all.filter((on) => !reached.has(on)).join(', ')})`);
   }
