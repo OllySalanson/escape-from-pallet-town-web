@@ -568,6 +568,11 @@ photographs a new game's first seconds in the hall at the moments named: TEAM
 PLANET's ship going down the pit and the pair of them over the rail after it
 (`docs/screens/planet-heist/`).
 
+`planetFlags.mjs <pixels build url> <dir> [--window=WxH] [--phone] [--each] [--at=0,100,...]`
+plays a game home from its first raid down to the cloud's edge with OAK, and
+photographs TEAM PLANET's flag coming down as the cloud goes, on stepped frames;
+`--each` looks at every flag in turn (`docs/screens/planet-flags/`).
+
 `followTheWay.mjs` walks the harbour's player to where its floor arrow points, by
 held keys a straight run at a time: since nobody walks them in after JOY's "Come
 with me!", every driver of the first homecoming (`firstRaid.mjs --home`,

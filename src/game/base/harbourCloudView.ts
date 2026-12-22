@@ -6,6 +6,7 @@ import { PUFF_EVERY_MS, PUFF_LIFE_MS, puffAt, puffDrift, smokeTexture } from './
 import { CLOUD_BANKS, teasesShowing, type CloudTease } from './harbourCloud';
 import { cloudGrid, cloudShape, paintCloudBank, spillRoundStanding, splitCloud, type CloudPicture } from './harbourCloudPaint';
 import { SEA_CLOUD_INKS } from './cloudSheet';
+import { PlanetFlagsView } from './planetFlagsView';
 
 /**
  * THE HARBOUR's cloud on the screen (`harbourCloud.ts`, painted by
@@ -175,6 +176,8 @@ export class HarbourCloudView {
   private teases: TeaseShown[] = [];
   private readonly wash: { readonly colour: number; readonly alpha: number } | null;
   private readonly still: boolean;
+  /** TEAM PLANET's, one over each bank still shut. */
+  private readonly flags: PlanetFlagsView;
   private breath: Breath | null = null;
   private freeze: Freeze | null = null;
   private wobbleMs = 0;
@@ -196,6 +199,7 @@ export class HarbourCloudView {
     this.wash = options.wash;
     this.still = options.still;
     this.standing = options.standing ?? null;
+    this.flags = new PlanetFlagsView(scene, { depth: HARBOUR_CLOUD_DEPTH + 0.005, wash: this.wash, still: this.still });
     this.forgetOtherCounts(lifted);
     this.draw(lifted);
   }
@@ -232,6 +236,7 @@ export class HarbourCloudView {
   private draw(lifted: number): void {
     this.paintBanks(lifted);
     this.showTeases(lifted);
+    this.flags.show(lifted);
   }
 
   /** A picture of each bank from `lifted` on, painted for that many banks gone. */
@@ -347,6 +352,7 @@ export class HarbourCloudView {
         this.spillOverTheGrey(this.freeze, stillShut);
       }
     }
+    this.flags.fall(banks);
     this.breath = { banks, layers, river, paths, elapsedMs: 0, opened: false, pace: banks.includes(0) ? FIRST_BREATH_PACE : 1 };
   }
 
@@ -433,6 +439,7 @@ export class HarbourCloudView {
 
   public update(deltaMs: number): void {
     this.updateTeases(deltaMs);
+    this.flags.update(deltaMs);
     this.updateWobble(deltaMs);
     this.updateBreath(deltaMs);
     this.updateFlash(deltaMs);
@@ -675,6 +682,7 @@ export class HarbourCloudView {
       shown.wisps.forEach((wisp) => wisp.image.destroy());
     }
     this.teases = [];
+    this.flags.destroy();
     // A breath cut short by leaving the yard: its half-thinned pictures are of
     // nothing now. It plays again if the cloud was not off the ground (`BaseScene`).
     if (this.breath) {
