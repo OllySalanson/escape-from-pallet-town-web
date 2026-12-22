@@ -123,6 +123,6 @@ export function moveChooserMarkup(room: LearnRoom, view: MoveChooserView, state:
   return kitRoomScreen(
     room,
     { touch, boards: [], closes: false, foot: moveChooserFoot(view, state, touch) },
-    `<div class="learn-moves" style="--bubble:${BUBBLE};--named:${NAMED}"><div class="team-one is-home learn-who" style="${standAt(room.stand, 64, dexId)}">${pixelPortrait(dexId, pokemon.name, pokemon.shiny)}</div>${pokemon.moves.map((_move, index) => at(index)).join('')}${at('new')}</div><canvas class="learn-air" width="${room.width}" height="${room.height}" aria-hidden="true"></canvas>`,
+    `<div class="learn-moves" style="--bubble:${BUBBLE};--named:${NAMED}"><div class="team-one is-home is-looked-at learn-who" style="${standAt(room.stand, 64, dexId)}">${pixelPortrait(dexId, pokemon.name, pokemon.shiny)}</div>${pokemon.moves.map((_move, index) => at(index)).join('')}${at('new')}</div><canvas class="learn-air" width="${room.width}" height="${room.height}" aria-hidden="true"></canvas>`,
   );
 }
