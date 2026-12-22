@@ -225,14 +225,14 @@ describe('what is seen over the player\'s shoulder', () => {
       expect(fromTheRibbon(kit).length).toBeGreaterThan(1);
       expect(near.away).toBeLessThan(far.away);
       expect(landingToOpenOn(kit, null)).toBe(near.id);
-      for (const { id } of [near, far]) {
-        expect(landingToOpenOn(kit, { id: requireInsertion(id).id, errandId: 'bolthole-key' })).toBe(near.id);
+      for (const { id } of edgeWays(kit)) {
+        expect(landingToOpenOn(kit, { id, errandId: 'bolthole-key' })).toBe(near.id);
       }
     });
 
     it('is the one they chose last time, out for the same thing again', () => {
       const kit = parcel();
-      const far = requireInsertion(fromTheRibbon(kit).at(-1)!.id).id;
+      const far = edgeWays(kit).find(({ id }) => id === fromTheRibbon(kit).at(-1)!.id)!.id;
       kit.flow.chooseInsertion(far);
       const last = landingJumpedFrom(kit);
       expect(last).toEqual({ id: far, errandId: 'oaks-parcel' });
