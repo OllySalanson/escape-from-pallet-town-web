@@ -76,7 +76,7 @@ describe('a speech bubble hung under its speaker', () => {
   it('stands with its tail\'s tip on the speaker\'s feet and its window below, as wide as over their head', async () => {
     const { SpeechBubble } = await import('./speechBubble');
     const { scene, rects } = aScene();
-    const bubble = new SpeechBubble(scene).say('That pit opened in a storm.');
+    const bubble = new SpeechBubble(scene).say('TEAM PLANET live in that pit!');
     const over = bubble.wouldSit(100, 50, null);
     const under = bubble.placeUnder(100, 80, null);
     expect(under).toEqual({ x: over.x, y: 80, width: over.width, height: over.height });

@@ -63,7 +63,7 @@ export interface RaidCarriage {
   /** Spawned, beaten, searching: the hunter is the same hunter after a fight. */
   readonly hunterState: HunterState | undefined;
   /**
-   * Whether BLUE has told this raid his starter comes at time's up
+   * Whether BLUE has told this raid his starter comes at 0:00
    * (`world/hunters.ts` `warnsOfAce`). From then on its face stands by the
    * clock until it comes; a fight is exactly what follows the line, so the
    * face has to survive it.

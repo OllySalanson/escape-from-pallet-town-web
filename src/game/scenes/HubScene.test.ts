@@ -33,6 +33,7 @@ import { STEP_DURATION_MS } from '../movement/stepClock';
 import type { ActiveRunSession } from '../run/RunSession';
 import type { RaidPicks } from '../hub/raidOutlook';
 import { createStartingStash, Stash, type StashedPokemon } from '../stash';
+import { isStake } from '../world/loot';
 import { retireMapsForTests, RETIRED_MAPS } from '../world/mapRoster';
 import {
   MAX_PENDING_RECOVERY_MS,
@@ -437,6 +438,35 @@ describe('a panel over the hall', () => {
   // Missions first-hour playtest, 6 Dec 2026: a new save's second jump
   // opened on the whole planner - the sky, the clock, the hunters, what a
   // wipe takes and what it pays - where its first had one button.
+  it('sends a save’s first two raids out for a Potion, and rolls the prize from the third', () => {
+    const vale = frontDoorFor('greystone-vale')!;
+    const prizes = (deployed: number): Set<string> => {
+      const found = new Set<string>();
+      for (let raid = 0; raid < 8; raid += 1) {
+        const { hub, start } = createHub({
+          ...DEFAULT_RAID_PROGRESS,
+          // No cloud over the vale, so every raid of the three has ground for a prize.
+          cloudEarned: CLOUD_BANK_COUNT,
+          unlockedInsertions: [vale.id],
+          raidRecord: deployed === 0 ? {} : { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } },
+        });
+        hub.flow.togglePokemon('charmander-1');
+        hub.flow.chooseInsertion(vale.id);
+        hub.setView('rim');
+        readyToDeploy(hub);
+        deploy(hub, start);
+        const { runSession } = start.mock.calls[0][1] as WorldSceneData;
+        const stake = runSession.plan!.loot['greystone-vale'].find((piece) => isStake(piece))!;
+        found.add(`${stake.quantity} ${stake.itemId}`);
+        activeRunManager.resolveEscape();
+      }
+      return found;
+    };
+    expect(prizes(0)).toEqual(new Set(['1 potion']));
+    expect(prizes(1)).toEqual(new Set(['1 potion']));
+    expect(prizes(2)).not.toEqual(new Set(['1 potion']));
+  });
+
   it("is short on a new save's second raid - LAND, FOR or JOB, TEAM and JUMP IN - with MORE for the rest, and whole from the third", () => {
     const tiles = (markup: string): string[] => [...markup.matchAll(/data-rim-tile="([a-z]+)"/g)].map((match) => match[1]);
     const rows = (markup: string): string[] => [...markup.matchAll(/data-rim-row="([a-z]+)"/g)].map((match) => match[1]);

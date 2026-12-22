@@ -568,6 +568,11 @@ photographs a new game's first seconds in the hall at the moments named: TEAM
 PLANET's ship going down the pit and the pair of them over the rail after it
 (`docs/screens/planet-heist/`).
 
+`planetFlags.mjs <pixels build url> <dir> [--window=WxH] [--phone] [--each] [--at=0,100,...]`
+plays a game home from its first raid down to the cloud's edge with OAK, and
+photographs TEAM PLANET's flag coming down as the cloud goes, on stepped frames;
+`--each` looks at every flag in turn (`docs/screens/planet-flags/`).
+
 `followTheWay.mjs` walks the harbour's player to where its floor arrow points, by
 held keys a straight run at a time: since nobody walks them in after JOY's "Come
 with me!", every driver of the first homecoming (`firstRaid.mjs --home`,
@@ -614,6 +619,11 @@ straight from the title on a report and photographs it as it plays, printing
 whether it is playing, landed and fitted at each frame; `npx vite-node
 tools/playtest/lossReports.ts <dir>` writes three to open it on - a first raid,
 the clock, and a full party lost with a full pack (`docs/screens/loss-card/`).
+
+`firstPrize.mjs <test-mode build url> <dir> <name> [--phone=portrait|small]` takes
+the prize a first raid lays past Joy's bag, walks out, and goes down again: what
+the second raid's pack holds of it (`OPENING_STAKE` in `world/raidStake.ts`,
+`docs/screens/first-prize-potion/`).
 
 `arenasOpen.mjs <test-mode build url> <dir> [--port=N]` plays raids six, seven
 and eight opening THE HARBOUR's arenas (`base/harbourCloud.ts`,
@@ -726,6 +736,11 @@ the player walks out by keys, as a player does, never lifted out of the room.
 `firstRaid.mjs --live` does: the live project's names service asks, so the name
 is checked as under `--names` and only ever put off with LATER, and `--name` is
 refused there.
+
+`planetSighting.mjs <pixels build url> <dir> [--mission=1] [--window=WxH | --phone=portrait|small] [--at=0,100,...] [--before]`
+walks one of the first missions up to its thing by the compass's own way and
+photographs TEAM PLANET seeing the player, dropping it and running, the player
+walking at them all through it (`docs/screens/planet-mission-1/`).
 
 `keyRaid.mjs <test-mode build url> <dir> [--port=N] [--window=WxH | --phone=portrait|narrow|small|landscape] [--lose] [--live] [--all]` plays the ladder's second
 mission, THE BOLTHOLE KEY, from the rim: THE HERON HIDE the one way into

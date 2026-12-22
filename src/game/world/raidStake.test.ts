@@ -121,10 +121,19 @@ describe('what a raid on the vale is for', () => {
     expect(new Set(SEEDS.map((seed) => stakeOf(seed).itemId)).size).toBeGreaterThan(1);
   });
 
-  it('pays a new save its first raid in money, chases it at forty seconds, and stages nothing after that', () => {
+  // ₽75, until 22 Dec 2026: nobody that new had anywhere to spend it.
+  it('is a Potion on a save’s first two raids, for the pack of the raid after', () => {
+    for (const seed of SEEDS) {
+      for (const outfitting of [{ firstRaid: true }, { secondRaid: true }]) {
+        const plan = generateRunPlan(seed, undefined, 'greystone-vale', undefined, undefined, [], outfitting);
+        const stake = plan.loot[MAP_ID].find((piece) => isStake(piece));
+        expect(stake, `seed ${seed}`).toMatchObject({ itemId: 'potion', quantity: 1 });
+      }
+    }
+  });
+
+  it('chases a new save’s first raid at forty seconds, and stages nothing after that', () => {
     const first = generateRunPlan(5, undefined, 'greystone-vale', undefined, undefined, [], { firstRaid: true });
-    const stake = first.loot[MAP_ID].find((piece) => isStake(piece))!;
-    expect(stake.itemId).toBe('money');
     expect(first.stagedChase).toBe(true);
     expect(first.hunter.spawnDelayMs).toBe(FIRST_RAID_CHASE_MS);
     const later = generateRunPlan(5, undefined, 'greystone-vale');
@@ -132,7 +141,7 @@ describe('what a raid on the vale is for', () => {
     expect(later.hunter.spawnDelayMs).toBeGreaterThan(FIRST_RAID_CHASE_MS);
   });
 
-  it('teaches the catch again to a save that still owes it, with no chase and no money stake', () => {
+  it('teaches the catch again to a save that still owes it, with no chase and no first raid’s stake', () => {
     const again = generateRunPlan(5, undefined, 'greystone-vale', undefined, undefined, [], { catchLesson: true });
     const plain = generateRunPlan(5, undefined, 'greystone-vale');
     expect(again.catchLesson).toBe(true);
