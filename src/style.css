@@ -5821,6 +5821,16 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .moment-stage-press [hidden] {
   display: none;
 }
+/* A fossil waking is over OAK's lab and nothing of a menu: the lab is what goes dark behind it (`ui/FossilMoment.ts`). */
+.menu-overlay.fossil-moment {
+  overflow: hidden;
+  background: none;
+}
+.fossil-moment .moment-stage {
+  height: 100%;
+  padding: 0;
+  background: none;
+}
 .pixel-ui .moment-stage-words.tried-on-you-words {
   display: flex;
   flex-wrap: wrap;
