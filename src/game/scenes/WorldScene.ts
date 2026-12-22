@@ -426,8 +426,9 @@ import { raidFollower, sameFollower, shinyFollowerSheets, type RaidFollower } fr
 import { advanceLookMs, isLooking } from '../ui/captionReveal';
 import { LookAnswer } from '../ui/lookAnswer';
 import { GAME_FONT } from '../ui/gameFont';
-import { CHIP_FONT_SIZE } from '../ui/screenType';
+import { CHIP_FONT_SIZE, TITLE_FONT_SIZE } from '../ui/screenType';
 import { speaksBig, speechBox, speechGround } from '../ui/speechBox';
+import { FIRE_LETTERING, stampedWord } from '../ui/stampedLettering';
 import { OpeningDoors } from '../ui/OpeningDoors';
 import { PausePlate } from '../ui/PausePlate';
 import { WINDOW_PAUSE_LINES, WINDOW_PAUSE_TITLE, type PausesForWindow } from '../world/windowPause';
@@ -808,6 +809,7 @@ const HUNTER_FIGURE_ID = 'rival-hunter';
 const RACER_FIGURE_ID = 'race-racer';
 /** The countdown's word: over the raid's chips, under nothing. */
 const RACE_WORD_DEPTH = 120;
+const RACE_WORD_TEXTURE = 'race-word';
 /** How far a player lining up may wander from the chalk mark before the race is off. */
 const LINE_UP_REACH_TILES = 24;
 /** How see-through the best run is: there, and plainly not a person. */
@@ -1780,7 +1782,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** The result is being read and the day's purse follows it. */
   private pendingRacePurse = false;
   /** The countdown's big word, and which it is. */
-  private raceWord: Phaser.GameObjects.Text | undefined;
+  private raceWord: Phaser.GameObjects.Image | undefined;
   private countdownWordShown: string | null = null;
   /** The best time on the course being raced, read once rather than every frame. */
   private raceBestMs: number | undefined;
@@ -6979,28 +6981,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return true;
   }
 
-  /** The big word over the middle of the screen, or none. */
+  /** The big word over the middle of the screen, or none: stamped as the Raid Arena's are (`stampedWord`). */
   private showRaceWord(word: string | null): void {
     this.countdownWordShown = word;
+    this.raceWord?.destroy();
+    this.raceWord = undefined;
     if (word === null) {
-      this.raceWord?.destroy();
-      this.raceWord = undefined;
       return;
     }
-    if (!this.raceWord) {
-      this.raceWord = this.add
-        .text(Math.round(this.scale.width / 2), Math.round(this.scale.height / 2) - 24, '', {
-          fontFamily: GAME_FONT,
-          fontSize: '32px',
-          color: '#fbfbf4',
-          stroke: '#101418',
-          strokeThickness: 6,
-        })
-        .setOrigin(0.5, 0.5)
-        .setScrollFactor(0)
-        .setDepth(RACE_WORD_DEPTH);
-    }
-    this.raceWord.setText(word);
+    const size = stampedWord(this, RACE_WORD_TEXTURE, word, { fontSize: TITLE_FONT_SIZE, depthPx: 3, ...FIRE_LETTERING });
+    // Its left edge on a whole pixel, so no column of it is split between two.
+    this.raceWord = this.add
+      .image(Math.floor((this.scale.width - size.width) / 2), Math.round(this.scale.height / 2) - 24, RACE_WORD_TEXTURE)
+      .setOrigin(0, Math.floor(size.height / 2) / size.height)
+      .setScrollFactor(0)
+      .setDepth(RACE_WORD_DEPTH);
   }
 
   /** The race clock, charged what the raid clock is (`advanceRunClock`); and the racer giving up. */

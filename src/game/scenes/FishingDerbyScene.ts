@@ -185,7 +185,7 @@ export class FishingDerbyScene extends OutdoorGameScene {
           const landed = landCatch(this.state, bite.speciesId, bite.level);
           this.state = landed.state;
           this.cast = { kind: 'landed', bite, scored: landed.scored, newKind: landed.newKind, left: SHOW_CATCH_MS };
-          this.callout?.setText([ON_THE_HOOK, `Lv. ${bite.level} ${bite.name}  +${landed.scored}${landed.newKind ? ' NEW!' : ''}`]).setColor('#f8e070');
+          this.callout?.setText([ON_THE_HOOK, `Lv ${bite.level} ${bite.name}  +${landed.scored}${landed.newKind ? ' NEW!' : ''}`]).setColor('#f8e070');
           this.catchSprite = this.keep(
             this.add.image(Math.round(this.scale.width * 0.7), Math.round(this.scale.height * 0.62), pokemonTextureKey('front', bite.dexId)).setDepth(5),
           );

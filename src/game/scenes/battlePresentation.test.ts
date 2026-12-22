@@ -1306,8 +1306,9 @@ describe("a fight's menu on a phone, set big (Olly, 22 Dec 2026, of the letterin
         for (const button of buttons) {
           expect(button.x).toBeGreaterThanOrEqual(frame.x + 4);
           expect(button.x + button.width).toBeLessThanOrEqual(frame.x + frame.width - 4);
-          expect(button.y).toBeGreaterThanOrEqual(4);
-          expect(button.y + button.height).toBeLessThanOrEqual(frame.height - 4);
+          // Inside the window's own line, with paper between.
+          expect(button.y).toBeGreaterThanOrEqual(3);
+          expect(button.y + button.height).toBeLessThanOrEqual(frame.height - 3);
           // Its letters are fifteen dots tall, with paper over and under them.
           expect(button.height).toBeGreaterThanOrEqual(20);
         }
@@ -1319,6 +1320,12 @@ describe("a fight's menu on a phone, set big (Olly, 22 Dec 2026, of the letterin
         }
       }
     }
+  });
+
+  it('keeps two rows of moves more than half a letter apart on a phone on its side (Olly, 22 Dec 2026)', () => {
+    const LETTER = 14;
+    const [first, , third] = bigMenuFit({ width: 400, height: 256 }, 4, 'rows').buttons;
+    expect(third.y - first.y - LETTER).toBeGreaterThanOrEqual(9);
   });
 
   it('is a thumb deep on a phone held upright', () => {

@@ -315,8 +315,13 @@ export interface BigMenuFit {
 
 /** What the line takes of the panel: a row of `BIG_SPEECH`, and of a phone's on its side only its letters. */
 const BIG_LINE_ROOM = 24;
-const BIG_LINE_ROOM_TIGHT = 20;
-const BIG_LINE_TIGHT_UNDER = 84;
+const BIG_LINE_ROOM_TIGHT = 18;
+/**
+ * A phone on its side has room for three rows and no more, so a dot of each
+ * margin goes between its two rows of moves: they stood seven dots apart, half
+ * a letter, and read as one block (Olly, 22 Dec 2026).
+ */
+const BIG_PANEL_TIGHT_UNDER = 92;
 /** As deep as a button goes, which is half the tallest phone's panel, and how deep one has to be to be drawn as one. */
 const BIG_BUTTON_MOST = 60;
 const BIG_BUTTON_FRAMED_FROM = 22;
@@ -329,17 +334,18 @@ export function bigMenuFit(
   asked = kind === 'answers',
 ): BigMenuFit {
   const frame = battlePanelFrame(screen);
-  const inside = { x: frame.x + 4, width: frame.width - 8, height: frame.height - 8 };
-  const tight = inside.height < BIG_LINE_TIGHT_UNDER;
+  const tight = frame.height < BIG_PANEL_TIGHT_UNDER;
+  const edge = tight ? 3 : 4;
+  const inside = { x: frame.x + 4, width: frame.width - 8, height: frame.height - edge * 2 };
   const room = asked || kind === 'rows' ? (tight ? BIG_LINE_ROOM_TIGHT : BIG_LINE_ROOM) : 0;
   const columns = kind === 'commands' ? mainCommandColumns(count) : 2;
   const down = kind === 'answers' ? 1 : 2;
   const pitch = Math.min(BIG_BUTTON_MOST, Math.floor((inside.height - room) / down));
   const framed = pitch - BUTTON_GAP >= BIG_BUTTON_FRAMED_FROM;
   const gap = framed ? BUTTON_GAP : 0;
-  const top = 4 + (asked ? room : 0);
+  const top = edge + (asked ? room : 0);
   const width = Math.floor((inside.width - BUTTON_GAP * (columns - 1)) / columns);
-  const lineTop = asked ? 4 : top + pitch * down;
+  const lineTop = asked ? edge : top + pitch * down;
   const lineRoom = asked ? room : inside.height - pitch * down;
   return {
     buttons: Array.from({ length: count }, (_, index) => ({

@@ -1637,6 +1637,12 @@ body.touch-play .pixel-ui .cs-setting {
 body.touch-play .pixel-ui .cs-setting:focus::before {
   top: calc(50% - var(--u) * 2);
 }
+/* On a small phone, or one on its side, five rows that deep are taller than the
+   screen, and the last, FEEDBACK, was cut through its middle. The board takes
+   the whole width there and its rows stand two abreast (`data-columns`). */
+body.touch-play .pixel-ui[data-short] .cs-settings > .px-window {
+  width: 100%;
+}
 /* MAKE A MAP on a phone: the map fills the screen and its columns are tabs
    (`MakerPhoneTab`; the reasons are with `.maker-phone-tabs` below). */
 body.touch-play .pixel-ui[data-room='tight'] .maker-shell {
@@ -11371,7 +11377,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 /* A level is "Lv 8" wherever it stands, a capitals heading included
    (`pokemon/levelText.ts`; the cynic's row 10: LV8, Lv8, Lv 5 and a bare 16
    on one screen). */
-:where(.pixel-ui) :is(.px-level, .px-mon-level, .team-card-level, .team-plate-level, .team-box-level, .dc-tile-level, .chest-mon-lv) {
+.pixel-ui :is(.px-level, .px-mon-level, .team-card-level, .team-plate-level, .team-box-level, .dc-tile-level, .chest-mon-lv, .moment-grew) {
   text-transform: none;
 }
 

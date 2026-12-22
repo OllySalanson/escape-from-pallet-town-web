@@ -155,7 +155,7 @@ export function rescueWords(shown: RescueShown, chosen: string, fitsOnCap: (spec
     const safe = bagIsSafe(shown);
     return { name: shown.bag.name, fate: safe ? 'SAFE' : 'AT RISK', press: shown.bag.offered ? 'KEEP SAFE' : null, not: null };
   }
-  const name = `${friend.name}  Lv.${friend.level}`;
+  const name = `${friend.name}  Lv ${friend.level}`;
   if (friend.partner) {
     return { name, fate: 'SAFE', press: null, not: null };
   }
