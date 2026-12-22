@@ -282,8 +282,11 @@ class Player {
     await this.page.keyUp(code);
     await this.wait(FRAME_MS);
   }
-  /** The title with this storage and no other, and its first choice pressed. */
-  async comeBack(storage) {
+  /**
+   * The title with this storage and no other, and its first choice pressed. A page still in a raid writes it down as it
+   * goes, and that can land on top of what the next page was given: asked at the title, and given again if it has.
+   */
+  async comeBack(storage, tries = 0) {
     this.held = null;
     this.doomed = false;
     await this.page.send('Page.navigate', { url: 'about:blank' });
@@ -293,6 +296,13 @@ class Player {
     await this.page.send('Page.navigate', { url: url.href });
     await this.page.waitFor(sceneIs('title'), { what: 'the title', timeoutMs: 120_000 });
     await this.page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    const given = Object.fromEntries(Object.entries(storage).filter(([key]) => key.startsWith(SAVE_KEY)));
+    const over = await this.page.evaluate(`(() => { const given = ${JSON.stringify(given)}; return [...new Set([...Object.keys(given), ...Object.keys(localStorage).filter((key) => key.startsWith(${JSON.stringify(SAVE_KEY)}))])].filter((key) => localStorage.getItem(key) !== (given[key] ?? null)); })()`);
+    if (over.length > 0) {
+      console.log(`     (the page before ${this.name} wrote over ${over.join(', ')}: given again)`);
+      if (tries >= 3) throw new Error('the page before kept writing over the storage');
+      return this.comeBack(storage, tries + 1);
+    }
     await this.page.evaluate(`${GAME}.pauseLoop(); ${KIT}; true`);
     await this.wait(800, 100);
     for (let tries = 0; tries < 40 && (await this.page.evaluate(sceneIs('title'))); tries += 1) {
