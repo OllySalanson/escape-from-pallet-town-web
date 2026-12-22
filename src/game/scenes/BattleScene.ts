@@ -84,6 +84,11 @@ import { moveLook } from '../feel/moveMotion';
 import { AILMENTS_SHOW, SIGN_EVERY_MS, ailmentBits, ailmentMs, ailmentOn } from '../feel/ailments';
 import { HEAL_GLOW, HEAL_GLOW_MS, healBits, isCure } from '../feel/healGlow';
 import { joyAfter } from '../feel/partnerJoy';
+import { CAUGHT_JOINS } from '../feel/caughtJoins';
+import { WILD_APPEARS, shakesAt, wayIn } from '../feel/wildAppears';
+import { BATTLE_PIC_COORDS } from '../pokemon/generated/battlePicCoords';
+import { ComingOn } from '../ui/ComingOn';
+import { JoinsYou, type Stood } from '../ui/JoinsYou';
 import { CALL_BACK_MS, SEND_OUT, SEND_OUT_MS, comingOut, goingBack } from '../feel/sendOut';
 import { SIDESTEP, SIDESTEP_MS, leftBehind, sidestepAt } from '../feel/sidestep';
 import { LOWERED_INKS, RAISED_INKS, STAT_STREAKS, STREAKS_MS, streakStrength, streaksAt } from '../feel/statStreaks';
@@ -407,6 +412,8 @@ const FAINT_DROP = 34;
 const PIC_ROWS = 64;
 /** How dark the field goes behind the blow that wins the fight. */
 const WIN_DARKEST = 0.62;
+/** How far to the left of the player's own the one just caught stands, in game pixels: whole on the narrowest phone. */
+const BESIDE_PX = 58;
 /** How far a fainted Pokemon's plate slides off towards its own edge of the screen as it goes, in game pixels. */
 const FAINT_PLATE_SLIDE = 24;
 /** The plate goes once the fall is well under way, not with the first frame of it. */
@@ -752,10 +759,14 @@ export class BattleScene extends Phaser.Scene {
   private cursorless = false;
   /** The rows the buttons were drawn for: any other panel since has none. */
   private rowButtonsFor: readonly Phaser.GameObjects.Text[] = [];
-  /** Entrances still sliding in to their spots, on the scene's own clock (`slideOntoSpot`). */
   /** The panel's frames up now, each state's own (`createPanelFrame`), to draw again when the screen changes. */
   private panelFrames?: Set<Phaser.GameObjects.Graphics>;
-  private slides = new Map<Phaser.GameObjects.Image, { readonly fromX: number; readonly toX: number; readonly startsAt: number; readonly landed: () => void }>();
+  /** Entrances still sliding in to their spots, on the scene's own clock (`slideOntoSpot`). */
+  private slides = new Map<Phaser.GameObjects.Image, { readonly fromX: number; readonly toX: number; delay: number; startsAt?: number; readonly landed: () => void }>();
+  /** Whoever is still on their own way in at the start of a fight, by slot (`feel/wildAppears.ts`). */
+  private comingOn: Map<string, ComingOn> | undefined;
+  /** The one just caught, coming over to the player's side (`feel/caughtJoins.ts`). */
+  private joinsYou: JoinsYou | undefined;
   /**
    * The moves chosen so far this turn, one per slot. A double battle asks each
    * slot in turn and only resolves once both have answered, so this is what is
@@ -1303,6 +1314,8 @@ export class BattleScene extends Phaser.Scene {
     // Its images went with the last fight's scene.
     this.movePictures = undefined;
     this.ballTrips = undefined;
+    this.comingOn = undefined;
+    this.joinsYou = undefined;
     this.signMs = 0;
     this.lowMs = 0;
     this.moveOffer = null;
@@ -1485,6 +1498,8 @@ export class BattleScene extends Phaser.Scene {
     ) {
       this.standTrainerOnField(frontPic);
     }
+    // After a hunter has taken their Pokemon's spot: theirs is sent out later, and is not on its way in.
+    this.bringEverybodyOn(data.resumed !== undefined);
     const trainerOnField = this.trainerPic !== undefined;
     this.commandContainer = this.add.container(0, 0).setDepth(10);
     this.dialog = new DialogBox(this, {
@@ -1670,6 +1685,7 @@ export class BattleScene extends Phaser.Scene {
     chargeFight(this.runSession?.race, delta, this.trainer === undefined);
     const held = this.hitStop?.advance(delta) ?? false;
     this.advanceSlides();
+    this.comeOn(delta);
     this.uncoverPlatesAfterParty();
     this.bobChooser(time);
     if (!held) {
@@ -1678,6 +1694,7 @@ export class BattleScene extends Phaser.Scene {
       this.beatLowBars(delta);
       this.updateRain(delta);
       this.advanceLastWobble(delta);
+      this.joinsYou?.update(delta);
     }
     // A press is an answer to the line as it stood when the frame began. Typed
     // first, a line whose last letters landed in the frame of the press counted
@@ -1710,6 +1727,7 @@ export class BattleScene extends Phaser.Scene {
         // A press never waits on the picture: the blow lands now, and the press is what it was.
         this.hitStop?.release();
         this.endSlowness();
+        this.standEverybody();
         if (lineWasTyping) {
           audioManager.play('confirm');
           this.dialog.skip();
@@ -2184,6 +2202,60 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /**
+   * Everybody's own way in (`feel/wildAppears.ts`), in place of their slide: a
+   * wild one by its kind, the player's own and a trainer's on foot. A fight
+   * taken up again has everybody where they stood.
+   */
+  private bringEverybodyOn(takenUp: boolean): void {
+    if (takenUp || !WILD_APPEARS || prefersReducedMotion()) {
+      this.slides?.forEach((slide) => {
+        slide.delay = Number.NEGATIVE_INFINITY;
+      });
+      return;
+    }
+    this.comingOn = new Map();
+    for (const side of ['enemy', 'player'] as const) {
+      for (const ref of slotsOf(this.state, side)) {
+        const [sprite, pokemon] = [this.spriteFor(ref), unitAt(this.state, ref)?.pokemon];
+        const landed = sprite && this.slides?.get(sprite)?.landed;
+        if (!sprite || !pokemon || !landed) {
+          continue;
+        }
+        this.slides.delete(sprite);
+        const { dexId, primaryType, secondaryType, weightHg } = pokemon.base;
+        const way = side === 'player' ? 'strides' : this.trainer ? 'marches' : wayIn(dexId, [primaryType, secondaryType], (BATTLE_PIC_COORDS[dexId]?.[2] ?? 0) > 0, weightHg);
+        const shakes = shakesAt(way, weightHg);
+        const key = plateKey(ref.side, ref.slot);
+        this.comingOn.set(
+          key,
+          new ComingOn(this, {
+            sprite,
+            way,
+            shakes: shakes === null ? undefined : { atMs: shakes, field: () => this.cameras.main.shake(110, 0.006) },
+            spot: combatantSpot(side, ref.slot, this.state.unitCount, this.fieldRise),
+            seat: this.seatedY(ref),
+            plate: this.plateFor(ref)?.container,
+            plateFrom: side === 'player' ? 1 : -1,
+            landed: () => {
+              this.comingOn?.delete(key);
+              landed();
+            },
+          }),
+        );
+      }
+    }
+  }
+
+  private comeOn(deltaMs: number): void {
+    [...(this.comingOn?.values() ?? [])].forEach((one) => one.update(deltaMs));
+  }
+
+  /** Nobody is still on their way in: a press, or something has happened to one of them. */
+  private standEverybody(): void {
+    [...(this.comingOn?.values() ?? [])].forEach((one) => one.stop());
+  }
+
+  /**
    * FireRed's opening against a trainer with a picture: the trainer slides in
    * to where their Pokemon will stand and challenges, and their Pokemon and
    * its plate are not on the field yet. `trainerMakesWay` sends them out.
@@ -2249,13 +2321,19 @@ export class BattleScene extends Phaser.Scene {
    */
   private slideOntoSpot(sprite: Phaser.GameObjects.Image, toX: number, delay: number, landed: () => void): void {
     this.slides ??= new Map();
-    this.slides.set(sprite, { fromX: sprite.x, toX, startsAt: this.time.now + delay, landed });
+    this.slides.set(sprite, { fromX: sprite.x, toX, delay, landed });
   }
 
-  /** Moves every entrance on by the scene's clock; called from `update` on every frame. */
+  /**
+   * Moves every entrance on by the scene's clock; called from `update` on every
+   * frame. A slide's time starts with the first frame that draws it: a scene's
+   * clock still says when its last fight ended while `create` runs, so one timed
+   * from there was over before it was seen, in every fight there was.
+   */
   private advanceSlides(): void {
     for (const [sprite, slide] of this.slides ?? []) {
-      const t = Math.min(1, Math.max(0, (this.time.now - slide.startsAt) / ENTRANCE_SLIDE_MS));
+      slide.startsAt ??= this.time.now + slide.delay;
+      const t = prefersReducedMotion() ? 1 : Math.min(1, Math.max(0, (this.time.now - slide.startsAt) / ENTRANCE_SLIDE_MS));
       const eased = 1 - (1 - t) * (1 - t);
       sprite.x = Math.round(slide.fromX + (slide.toX - slide.fromX) * eased);
       if (t >= 1) {
@@ -2490,6 +2568,7 @@ export class BattleScene extends Phaser.Scene {
     }
     const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
     this.tweens.killTweensOf(sprite);
+    this.comingOn?.get(plateKey(ref.side, ref.slot))?.stop();
     // Optional: the scene's tests stand it up without its constructor.
     this.slides?.delete(sprite);
     // Whole again, if it had been going down (`goDown`). Optional: a test's stand-in has no crop.
@@ -5568,7 +5647,7 @@ export class BattleScene extends Phaser.Scene {
       this.bobbing = undefined;
     }
     const sprite = asking ? this.spriteFor(asking) : undefined;
-    if (!asking || !sprite || this.slides?.has(sprite)) {
+    if (!asking || !sprite || this.slides?.has(sprite) || this.comingOn?.has(plateKey(asking.side, asking.slot))) {
       return;
     }
     this.bobbing = asking;
@@ -6722,6 +6801,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private presentCombatEvent(event: BattleEvent): void {
+    this.standEverybody();
     this.shownWeather = weatherShownAfter(this.shownWeather, event);
     const step = combatPresentationSteps([event])[0];
     if (!step) {
@@ -6782,6 +6862,7 @@ export class BattleScene extends Phaser.Scene {
           ease: 'Quad.in',
         });
       }
+      this.bringOver(kept);
       return;
     }
 
@@ -7140,6 +7221,44 @@ export class BattleScene extends Phaser.Scene {
     const at = middle(to, target.base.dexId);
     this.movePictures ??= new MovePictures(this);
     this.movePictures.play(look, LUNGE_LANDS_MS, middle(from, attacker.base.dexId), at, at.scale, starred);
+  }
+
+  /**
+   * The one just caught comes over to stand by the player's own
+   * (`feel/caughtJoins.ts`), and the plate it had as a foe goes. In a double
+   * battle there is no room beside the two already there.
+   */
+  private bringOver(caught: PokemonInstance): void {
+    const ball = this.ballSprite;
+    if (!CAUGHT_JOINS || !ball || this.state.unitCount > 1) {
+      return;
+    }
+    const still = prefersReducedMotion();
+    const spot = combatantSpot('player', 0, 1, this.fieldRise);
+    const stood = (sprite: Phaser.GameObjects.Image, dexId: number): Stood => ({ sprite, seat: seatedSpriteY(spot, 'player', dexId), ground: spot.ground, scale: spot.scale });
+    const { dexId } = caught.base;
+    const friend = this.add
+      .image(spot.x - BESIDE_PX, seatedSpriteY(spot, 'player', dexId), this.spriteTexture('player', caught))
+      .setScale(spot.scale)
+      .setDepth(1.95);
+    const mine = unitAt(this.state, slotRef('player', 0))?.pokemon;
+    const partner = mine && !mine.isFainted ? this.standOnSpot(slotRef('player', 0)) : undefined;
+    this.tweens.killTweensOf(ball);
+    this.joinsYou = new JoinsYou(this, {
+      ball,
+      friend: stood(friend, dexId),
+      partner: partner && mine ? stood(partner, mine.base.dexId) : undefined,
+      still,
+      onOpen: () => {
+        if (!still) {
+          audioManager.play('ballOpen');
+        }
+      },
+    });
+    const plate = this.plateFor(slotRef('enemy', 0));
+    if (plate) {
+      this.tweens.add({ targets: plate.container, x: -FAINT_PLATE_SLIDE, alpha: 0, delay: FAINT_PLATE_DELAY_MS, duration: 260, ease: 'Quad.in' });
+    }
   }
 
   /** Out of a ball where it stands, as its line is read (`feel/sendOut.ts`). */
