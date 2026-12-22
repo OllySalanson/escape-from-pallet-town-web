@@ -12,6 +12,7 @@ import {
   packHasRoomOnceThrown,
   packNeverFitsPokemonLine,
   packRoomChoices,
+  packRoomOpening,
   raidPackCargo,
   syncPackCargo,
 } from './raidCargo';
@@ -102,17 +103,16 @@ describe('what the pack could put down to make room', () => {
   const full = () => new Bag({ potion: 17, 'poke-ball': 1 }, RAID_BAG_GRID);
 
   it('prices every kind in squares and says which one is enough on its own', () => {
-    // Seventeen Potions and a ball fill eighteen squares. A Pidgey needs four
-    // of them *together*, so no single Potion is the answer and a parts crate,
-    // which is the same 2x2 shape, is.
+    // A Pidgey needs four squares *together*: four Potions, or one parts
+    // crate, which is the same 2x2 shape. The one ball is not enough.
     const bag = new Bag({ potion: 13, 'parts-crate': 1, 'poke-ball': 1 }, RAID_BAG_GRID);
     const choices = packRoomChoices(bag, new Pokemon(PIDGEY, 4));
 
-    expect(choices.map(({ displayName, squares, freesEnough }) => [displayName, squares, freesEnough]))
+    expect(choices.map(({ displayName, squares, drops, frees, freesEnough }) => [displayName, squares, drops, frees, freesEnough]))
       .toEqual([
-        ['Potion', 1, false],
-        ['Poké Ball', 1, false],
-        ['Parts Crate', 4, true],
+        ['Potion', 1, 4, 4, true],
+        ['Poké Ball', 1, 1, 1, false],
+        ['Parts Crate', 4, 1, 4, true],
       ]);
   });
 
@@ -133,11 +133,11 @@ describe('what the pack could put down to make room', () => {
    * press put down a single ₽1. One press puts down what stands on one square.
    */
   it('puts down a whole square of a stacked find, and frees the square it says', () => {
-    const bag = new Bag({ potion: 14, money: 300 }, RAID_BAG_GRID);
+    const bag = new Bag({ potion: 16, money: 300 }, RAID_BAG_GRID);
     const money = packRoomChoices(bag, new Pokemon(PIDGEY, 4)).find(({ itemId }) => itemId === 'money')!;
-    const potion = packRoomChoices(bag, new Pokemon(PIDGEY, 4)).find(({ itemId }) => itemId === 'potion')!;
 
-    expect(potion.drops).toBe(1);
+    // Both squares of it are not the four a Pidgey needs, so it goes one square at a time.
+    expect(money.freesEnough).toBe(false);
     expect(money.drops).toBe(50);
     expect(money.squares).toBe(1);
     const before = bag.layout().cellsUsed;
@@ -151,6 +151,59 @@ describe('what the pack could put down to make room', () => {
 
     expect(packHasRoomForPokemon(bag, new Pokemon(PIDGEY, 4))).toBe(false);
     expect(packRoomChoices(bag, new Pokemon(PIDGEY, 4), 'poke-ball')).toEqual([]);
+  });
+});
+
+/**
+ * A twelve-year-old's first PIDGEY, on a small phone (22 Dec 2026): the list
+ * opened on a Potion that freed one of the three squares needed, so pressing on
+ * threw three of four away, one after another and unnoticed.
+ */
+describe('one press is all it takes', () => {
+  const pidgey = () => new Pokemon(PIDGEY, 4);
+  const opensOn = (contents: Record<string, number>, ball = 'poke-ball') => {
+    const choices = packRoomChoices(new Bag(contents, RAID_BAG_GRID), pidgey(), ball);
+    return choices[packRoomOpening(choices)];
+  };
+
+  it('makes the room that first PIDGEY needed, where nothing in the pack was three squares by itself', () => {
+    const pack = { potion: 4, 'super-potion': 1, 'medicine-bag': 1, 'poke-ball': 10 };
+    expect(opensOn(pack)).toMatchObject({ itemId: 'potion', drops: 3, frees: 3, freesEnough: true });
+    const rest = packRoomChoices(new Bag(pack, RAID_BAG_GRID), pidgey(), 'poke-ball').filter(({ itemId }) => ['super-potion', 'medicine-bag'].includes(itemId));
+    expect(rest.map(({ freesEnough }) => freesEnough)).toEqual([false, false]);
+  });
+
+  it('puts down as many of a kind as make the room, and no more', () => {
+    // Two squares free and the ball's own, so the fourth is one Potion away; one fewer free, two.
+    expect(opensOn({ potion: 15, 'poke-ball': 1 })).toMatchObject({ itemId: 'potion', drops: 1, freesEnough: true });
+    expect(opensOn({ potion: 16, 'poke-ball': 1 })).toMatchObject({ itemId: 'potion', drops: 2, frees: 2, freesEnough: true });
+
+    for (const potions of [15, 16, 17]) {
+      const bag = new Bag({ potion: potions, 'poke-ball': 1 }, RAID_BAG_GRID);
+      const [choice] = packRoomChoices(bag, pidgey(), 'poke-ball');
+      bag.remove('potion', choice.drops - 1);
+      expect(packHasRoomOnceThrown(bag, pidgey(), 'poke-ball'), `${potions}, one short of it`).toBe(false);
+      bag.remove('potion', 1);
+      expect(packHasRoomOnceThrown(bag, pidgey(), 'poke-ball'), `${potions}, as the row says`).toBe(true);
+    }
+  });
+
+  it('opens on what would be missed least: found parts, then the cheaper of money and medicine, and balls last', () => {
+    expect(opensOn({ potion: 12, 'super-potion': 1, 'lamp-oil': 1, 'poke-ball': 1 }).itemId).toBe('lamp-oil');
+    expect(opensOn({ potion: 14, money: 60, 'poke-ball': 1 }).itemId).toBe('money');
+    expect(opensOn({ potion: 14, money: 240, 'poke-ball': 1 }).itemId).toBe('potion');
+    expect(opensOn({ potion: 2, 'oran-berry': 4, 'great-ball': 9, 'poke-ball': 1 }).itemId).toBe('oran-berry');
+  });
+
+  it("never opens on somebody's lost thing, a key or a disc, even where one of them is enough", () => {
+    for (const kept of ['medicine-bag', 'weir-key', 'tm28-dig', 'moon-stone', 'pickaxe']) {
+      expect(opensOn({ potion: 13, [kept]: 1, 'poke-ball': 3 }).itemId, kept).not.toBe(kept);
+    }
+  });
+
+  it('opens on the least missed where no one kind is enough', () => {
+    const choice = opensOn({ potion: 1, antidote: 1, 'oran-berry': 1, 'medicine-bag': 1, 'weir-key': 1, 'poke-ball': 1, 'great-ball': 1, 'thunder-stone': 1, 'fire-stone': 1, 'water-stone': 1, 'leaf-stone': 1, 'moon-stone': 1, 'tm28-dig': 1, 'tm13-ice-beam': 1, 'hm01-cut': 1, lockpick: 1, repel: 1 });
+    expect(choice).toMatchObject({ itemId: 'oran-berry', drops: 1, freesEnough: false });
   });
 });
 
