@@ -59,6 +59,8 @@ const TORN_WIDE = 2.2;
 export const PARTNER_FALLS_FROM = 56;
 /** How far to the side of the player the partner falls, on the screen. */
 const PARTNER_ASIDE = -58;
+/** And the player to the other, when what they left behind is what is between the two of them. */
+const YOU_ASIDE = 46;
 /** How many times its own size somebody is as the cloud opens. */
 const CLOSE = 3;
 /** How far down the player's picture whoever rides on the cap sits. */
@@ -72,13 +74,12 @@ const fallen = (elapsedMs: number): number => unit(1 - (TOUCH_DOWN_MS - elapsedM
 
 /** Which way the view looks as the cloud opens, with nothing down there of theirs. */
 const LOOKS = -0.7;
-/** With something of theirs down there it looks this far past it, or whoever is falling would be in front of it, and holds there this much of the way down before it turns. */
-const PAST_IT = 0.34;
+/** With something of theirs down there it looks at that, for this much of the way down before it turns. */
 const HOLDS_TILL = 0.36;
 
 /** The view this far through the fall, 0 to 1: out of the cloud looking over the valley, to what they left behind if there is any, and down to the raid's own map. */
 export function diveCamera(t: number, middle: Spot, screen: Screen, toIt: number | null = null): LandCamera {
-  const looks = toIt === null ? LOOKS : toIt + (toIt < 0 ? -PAST_IT : PAST_IT);
+  const looks = toIt ?? LOOKS;
   const turned = toIt === null ? eased(t * 1.15) : eased(t, HOLDS_TILL, 0.97);
   const from: LandView = { x: middle.x, y: middle.y - 40, yaw: looks, size: 0.3, row: screen.height * 0.74, tilt: 0.46, back: 700 };
   const view = viewBetween(from, mapView(middle, screen), t ** 1.7);
@@ -140,7 +141,7 @@ export class DivePainter {
       const at = painter.seen(camera, partner.foot) ?? lands;
       this.falls(partner, t, { x: at.x, y: at.y - arrivalPose(TOUCH_DOWN_MS, false, PARTNER_FALLS_FROM).partnerHeight }, PARTNER_ASIDE, ms + 140, null);
     }
-    this.falls(you, t, lands, 0, ms, kit.cap);
+    this.falls(you, t, lands, kit.spark ? YOU_ASIDE : 0, ms, kit.cap);
     const open = whole ? ms : ms - (DIVE_MS - SHORT_MS);
     const torn = eased(open, 60, whole ? TEARS_MS.whole : TEARS_MS.short);
     if (torn < 1) {

@@ -108,19 +108,26 @@ describe('the dive', () => {
     expect(high.focal / high.back).toBeLessThan(0.5);
   });
 
-  it('opens looking at what the last raid left behind, whichever way it lies, and is on the raid’s own map all the same', () => {
-    const HOT = 0xfff8ffff;
-    const hot = (inks: Uint32Array): number[] => [...inks.keys()].filter((at) => inks[at] === HOT);
+  it('opens looking at what the last raid left behind, between the two of them, and is on the raid’s own map all the same', () => {
+    const screen = { width: 320, height: 180 };
+    const picture = (dive: DivePainter, ms: number): Uint32Array => {
+      const inks = new Uint32Array(screen.width * screen.height);
+      dive.paint(inks, ms, MIDDLE);
+      return inks;
+    };
+    const partner = { foot: { x: FOOT.x + 16, y: FOOT.y }, from: () => figure(0xff00ff00) };
     for (const [across, down] of [[0, -9], [9, 0], [-9, 3], [2, 9]]) {
-      const dive = new DivePainter(kit({ spark: { x: FOOT.x + across * 16, y: FOOT.y + down * 16 } }));
-      const high = hot(painted(dive, -200));
-      expect(high.length, `${across},${down}`).toBeGreaterThan(0);
-      // Low down it is off the screen, and its light is at the edge that is its way.
-      const [at] = hot(painted(dive, 380));
-      const [x, y] = [at % SCREEN.width, Math.floor(at / SCREEN.width)];
-      expect(Math.sign(across === 2 ? 0 : across) * (x - SCREEN.width / 2), `${across},${down}`).toBeGreaterThanOrEqual(0);
-      expect(Math.sign(down === 3 ? 0 : down) * (y - SCREEN.height / 2), `${across},${down}`).toBeGreaterThanOrEqual(0);
-      expect([...painted(dive, TOUCH_DOWN_MS)]).toEqual([...painted(new DivePainter(kit()), TOUCH_DOWN_MS)]);
+      const all = { screen, partner, cloud: null };
+      const dive = new DivePainter(kit({ ...all, spark: { x: FOOT.x + across * 16, y: FOOT.y + down * 16 } }));
+      const hot = (ms: number): number[] => [...picture(dive, ms).entries()].filter(([, each]) => each === 0xfff8ffff).map(([at]) => at);
+      const [high] = hot(-300);
+      expect(Math.abs((high % screen.width) - screen.width / 2), `${across},${down}`).toBeLessThan(18);
+      // Low down it is off to its own side of them.
+      const [low] = hot(420);
+      const [x, y] = [low % screen.width, Math.floor(low / screen.width)];
+      const [far, along] = Math.abs(across) > Math.abs(down) ? [across, x - screen.width / 2] : [down, y - screen.height / 2];
+      expect(Math.sign(along), `${across},${down}`).toBe(Math.sign(far));
+      expect([...picture(dive, TOUCH_DOWN_MS)]).toEqual([...picture(new DivePainter(kit(all)), TOUCH_DOWN_MS)]);
     }
   });
 });
