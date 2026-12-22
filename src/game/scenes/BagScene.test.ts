@@ -417,6 +417,25 @@ describe('putting a thing down', () => {
   });
 });
 
+/** One press of X put the BOLTHOLE KEY down, and the bike took the player home without it (a tester, 22 Dec 2026). */
+describe("somebody's thing, still to be carried home to them", () => {
+  it('has no DROP: X shakes it, and it is not let go on the ground by hand', () => {
+    const bag = new Bag({ 'bolthole-key': 1, potion: 1 });
+    const pack = openPack(bag, [mon('rattata', 10)], { keeps: (itemId) => itemId === 'bolthole-key' });
+    pack.goTo('[data-item="bolthole-key"]');
+    expect(pack.foot()).toContain('BOLTHOLE KEY');
+    expect(pack.foot()).not.toContain('Drop');
+    played.length = 0;
+    pack.press('x');
+    expect(played).toEqual(['denied']);
+    expect(pack.scene.letGoOver({ kind: 'item', itemId: 'bolthole-key', index: 0 }, pack.root.querySelector('[data-pack-ground]')!)).toBe(false);
+    expect(bag.count('bolthole-key')).toBe(1);
+    expect(pack.dropped).not.toHaveBeenCalled();
+    pack.goTo('[data-item="potion"]');
+    expect(pack.foot()).toContain('Drop');
+  });
+});
+
 describe('a mouse letting a thing go over somebody', () => {
   it('gives it, or says why not and keeps it', () => {
     const [well, hurt] = [mon('charmander', 9), mon('pidgey', 9, 4)];

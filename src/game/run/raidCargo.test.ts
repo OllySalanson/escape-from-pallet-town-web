@@ -183,6 +183,13 @@ describe('one press is all it takes', () => {
     expect(rest.map(({ freesEnough }) => freesEnough)).toEqual([false, false]);
   });
 
+  it("never offers somebody's thing, however little room it would leave", () => {
+    const kinds = (keeps?: (itemId: string) => boolean) =>
+      packRoomChoices(new Bag({ potion: 4, 'medicine-bag': 1, 'poke-ball': 1 }, RAID_BAG_GRID), pidgey(), 'poke-ball', keeps).map(({ itemId }) => itemId);
+    expect(kinds()).toContain('medicine-bag');
+    expect(kinds((itemId) => itemId === 'medicine-bag')).toEqual(['potion']);
+  });
+
   it('puts down as many of a kind as make the room, and no more', () => {
     // Two squares free and the ball's own, so the fourth is one Potion away; one fewer free, two.
     expect(opensOn({ potion: 15, 'poke-ball': 1 })).toMatchObject({ itemId: 'potion', drops: 1, freesEnough: true });

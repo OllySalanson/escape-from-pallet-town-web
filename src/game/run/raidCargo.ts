@@ -152,12 +152,14 @@ export interface PackRoomChoice {
  * `keepOne` is the thing the room is being made *for* - the ball waiting to be
  * thrown. The last of it is never offered, because a list that invites the
  * player to put down the ball that would make the catch is a second trap in
- * the same breath as the first.
+ * the same breath as the first. Nor is what `keeps` says is somebody's: one
+ * press there threw a whole mission away (`hub/errands.ts`, `somebodysThings`).
  */
 export function packRoomChoices(
   bag: Bag,
   pokemon: Pokemon,
   keepOne?: string,
+  keeps: (itemId: string) => boolean = () => false,
 ): readonly PackRoomChoice[] {
   const incoming = pokemonCargo('incoming', pokemon);
   const contents = bag.toJSON();
@@ -165,7 +167,7 @@ export function packRoomChoices(
   const afterThrow = contentsOnceThrown(bag, keepOne);
   const capacity = bag.capacity;
   return ITEM_DEFINITIONS.filter(
-    (item) => (contents[item.id] ?? 0) > (item.id === keepOne ? 1 : 0),
+    (item) => (contents[item.id] ?? 0) > (item.id === keepOne ? 1 : 0) && !keeps(item.id),
   ).map((item) => {
     const carried = contents[item.id];
     const toGive = afterThrow[item.id] ?? 0;

@@ -675,6 +675,7 @@ import {
   favoursInHand,
   isTheGiversOwn,
   openErrandForItem,
+  somebodysThings,
 } from '../hub/errands';
 import { BEACON_EXIT_LABEL } from '../run/runGeneration';
 import { thingsToPutDown, thingsToPutDownForPokemon } from '../world/roomForErrand';
@@ -12637,6 +12638,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.saveGame();
       },
       onItemDropped: (itemId: string, quantity: number) => this.putDownHere(itemId as ItemId, quantity),
+      keeps: somebodysThings(new SaveManager().load()?.raidProgress?.errands),
       bike: { riding: this.riding, toggle: () => this.toggleBike() },
       repel: { spray: (item: ItemDefinition) => this.sprayRepel(item) },
       finds: this.findsUnderThePack(),

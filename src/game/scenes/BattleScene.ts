@@ -151,7 +151,7 @@ import { goUp, type WayUp } from '../moments/riseView';
 import type { RaidFoe } from '../run/raidLog';
 import { paintSkyInto } from '../homeward/homewardInks';
 import { fadedInks } from '../moments/inks';
-import { favoursInHand } from '../hub/errands';
+import { favoursInHand, somebodysThings } from '../hub/errands';
 import { RunPhase } from '../run/RunManager';
 import { buildExtractionReport } from '../run/extractionReport';
 import { wipedContractReport } from '../objectives/contractReport';
@@ -1022,6 +1022,8 @@ export class BattleScene extends Phaser.Scene {
    * the one the player chose - or none at all.
    */
   private heldBallId: string | undefined;
+  /** Which things in the pack are somebody's, read off the save once a fight: the make-room list asks as it is drawn. */
+  private keeps: ((itemId: string) => boolean) | undefined;
   /** Set while the refusal is being read, so the panel opens behind the line. */
   private pendingMakeRoom = false;
   /** Which page of the pack's kinds the make-room panel is showing. */
@@ -1303,6 +1305,7 @@ export class BattleScene extends Phaser.Scene {
     this.heldBallId = undefined;
     this.pendingMakeRoom = false;
     this.makeRoomPage = 0;
+    this.keeps = undefined;
     this.caughtPokemonStash = data.caughtPokemonStash ?? [];
     this.runSession = data.runSession;
     // The pack is told what the raid is already carrying home before its first
@@ -3701,9 +3704,10 @@ export class BattleScene extends Phaser.Scene {
     return packRoomOpening(this.makeRoomChoices(this.heldBallId));
   }
 
-  /** What the pack could put down, keeping the ball the throw is waiting on. */
+  /** What the pack could put down, keeping the ball the throw is waiting on and whatever is somebody's (`hub/errands.ts`, `somebodysThings`). */
   private makeRoomChoices(keepOne: string | undefined): readonly PackRoomChoice[] {
-    return packRoomChoices(this.bag, this.state.enemy.pokemon, keepOne);
+    this.keeps ??= somebodysThings(new SaveManager().load()?.raidProgress?.errands);
+    return packRoomChoices(this.bag, this.state.enemy.pokemon, keepOne, this.keeps);
   }
 
   /**
