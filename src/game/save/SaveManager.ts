@@ -353,6 +353,12 @@ export interface RaidProgress {
    */
   readonly arenaIntroSeen?: boolean;
   /**
+   * The films this save has been shown (`film/films.ts`): each plays once, and is
+   * written down the moment it starts, so a reload or a skip does not buy a
+   * second showing. Absent on a save that has seen none.
+   */
+  readonly filmsSeen?: readonly string[];
+  /**
    * Landings stuck out of THE RAID ARENA's pit (`world/raidArrival.ts`): how many
    * running, and the most there have ever been. Pride, and nothing else reads it
    * for anything. Absent on a save that has never stuck one.
@@ -1857,6 +1863,24 @@ export class SaveManager {
   /** Whether these first words have been said to this save, recording nothing: for words that count as said only once they have stood long enough to read. */
   public hasHeardFirstWords(id: FirstWordsId): boolean {
     return this.load()?.raidProgress.firstWordsHeard?.includes(id) === true;
+  }
+
+  /**
+   * Whether this film still has to be shown to this save, recording that it now
+   * has been. Asked as it starts. A save that has not been written yet has
+   * nowhere to remember it, and is shown it.
+   */
+  public watchFilm(id: string): boolean {
+    const game = this.load();
+    if (!game) {
+      return true;
+    }
+    const seen = game.raidProgress.filmsSeen ?? [];
+    if (seen.includes(id)) {
+      return false;
+    }
+    this.save({ ...game, raidProgress: { ...game.raidProgress, filmsSeen: [...seen, id] } });
+    return true;
   }
 
   /**
@@ -3933,6 +3957,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(value.battleLessonGiven === true ? { battleLessonGiven: true } : {}),
     ...(value.arenaIntroSeen === true ? { arenaIntroSeen: true } : {}),
     ...(value.rivalWentIn === true ? { rivalWentIn: true } : {}),
+    ...(Array.isArray(value.filmsSeen) ? { filmsSeen: uniqueStrings(value.filmsSeen) } : {}),
     ...(readLandings(value.landings) ?? {}),
     ...(readRaces(value.races) ?? {}),
     ...(readPit(value.pit) ?? {}),

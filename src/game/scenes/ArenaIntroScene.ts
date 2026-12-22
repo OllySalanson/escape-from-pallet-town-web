@@ -38,6 +38,7 @@ import {
   arenaIntroForest,
   routeTiles,
 } from '../cutscene/arenaIntroForest';
+import { onSkipPress } from '../cutscene/skipPresses';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { CHARACTER_FEET_PIXEL_Y, CHARACTER_SHEET_COLUMNS, getIdleFrame, getWalkAnimationKey } from '../playerFrames';
 import { SaveManager, type RestoredGame } from '../save/SaveManager';
@@ -281,26 +282,10 @@ export class ArenaIntroScene extends Phaser.Scene {
     this.playScript(data.savedGame);
     this.drawLetterbox();
 
-    const onKey = (event: KeyboardEvent) => this.onKey(event);
-    const onPointer = () => this.tryLeave();
-    this.input.keyboard?.on('keydown', onKey);
-    this.input.on('pointerdown', onPointer);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.input.keyboard?.off('keydown', onKey);
-      this.input.off('pointerdown', onPointer);
-    });
+    onSkipPress(this, () => this.tryLeave());
   }
 
   // -- input -----------------------------------------------------------------
-
-  private onKey(event: KeyboardEvent): void {
-    // F is the FEEDBACK key on every screen, and a held key is the one that
-    // walked the player in.
-    if (event.repeat || event.key === 'f' || event.key === 'F') {
-      return;
-    }
-    this.tryLeave();
-  }
 
   private tryLeave(): void {
     if (this.time.now - this.startedAt < ARENA_INTRO_ARMING_MS) {

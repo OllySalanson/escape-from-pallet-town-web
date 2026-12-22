@@ -19,6 +19,7 @@ import { DojoCounterScene } from './scenes/DojoCounterScene';
 import { GameCornerScene } from './scenes/GameCornerScene';
 import { BerryPickingScene } from './scenes/BerryPickingScene';
 import { FieldCourseScene } from './scenes/FieldCourseScene';
+import { FilmScene } from './scenes/FilmScene';
 import { DerbyScene } from './scenes/DerbyScene';
 import { DigScene } from './scenes/DigScene';
 import { FishingDerbyScene } from './scenes/FishingDerbyScene';
@@ -58,4 +59,5 @@ export const GAME_SCENES = [
   ExtractionScene,
   MapMakerScene,
   StatsScene,
+  FilmScene,
 ] as const;

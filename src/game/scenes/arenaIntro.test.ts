@@ -20,6 +20,7 @@ import type { BaseSceneData } from './BaseScene';
 import { BASE_DOORS } from '../base/doors';
 import { baseGame } from '../base/baseGames.testkit';
 import { ARENA_INTRO_ARMING_MS, ARENA_INTRO_SHOWN } from '../cutscene/arenaIntro';
+import { onSkipPress } from '../cutscene/skipPresses';
 
 const game = baseGame();
 
@@ -52,8 +53,10 @@ function trailer(startedAt: number, hall: BaseSceneData) {
     cameras: { main: { fadeOut: () => undefined, once: (_event: string, done: () => void) => faded.push(done) } },
     scene: { start: (key: string, data: unknown) => started.push([key, data]) },
   });
-  const press = (key: string, repeat = false) =>
-    (scene as unknown as { onKey: (event: Partial<KeyboardEvent>) => void }).onKey({ key, repeat });
+  const heard: Record<string, (event?: Partial<KeyboardEvent>) => void> = {};
+  const ear = { on: (event: string, listener: () => void) => (heard[event] = listener), off: () => undefined };
+  onSkipPress({ input: { ...ear, keyboard: ear }, events: { once: () => undefined } } as never, () => (scene as unknown as { tryLeave: () => void }).tryLeave());
+  const press = (key: string, repeat = false) => heard.keydown({ key, repeat });
   const finishFade = () => faded.splice(0).forEach((done) => done());
   return { scene, clock, started, press, finishFade };
 }
