@@ -7,12 +7,12 @@
 //
 // One raid is deployed and each fight is started from the world as walking up to
 // the trainer starts it, with a fresh team at the level asked for and a new
-// player's three POTIONS, its rolls
-// seeded by the round so two builds play from the same dice. The player throws
-// the best hit it has, drinks a POTION under a third of its health, and reads
-// every line at a person's pace: a line is read as it types, and tapped on
-// `READ_MS` after it is whole; a menu is looked at for `CHOOSE_MS`. The seconds
-// are the game's own, stepped, so a slow machine only takes longer to say them.
+// player's three POTIONS, its rolls seeded by the round so two builds play from
+// the same dice. The player throws the best hit it has, drinks a POTION under a
+// third of its health, and reads every line at a person's pace: a line is read as
+// it types, and tapped on `READ_MS` after it is whole; a menu is looked at for
+// `CHOOSE_MS`. The seconds are the game's own, stepped, so a slow machine only
+// takes longer to say them.
 //
 // Every second is one of four: `typing` (a line still going up), `reading` (a
 // whole line, waiting for the tap), `choosing` (a menu) and `watching` (nothing
