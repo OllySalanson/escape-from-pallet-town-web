@@ -93,7 +93,7 @@ try {
   };
 
   /** Opens a screen with `open`, checks its arrival, closes it with Escape and checks its leaving. */
-  const play = async (name, open, { following = false, up = `document.querySelector('#screens .px-screen') !== null` } = {}) => {
+  const play = async (name, open, { following = false, up = `document.querySelector('#screens :is(.px-screen, .kit-room)') !== null` } = {}) => {
     // Slowed while they are counted: a tab's moves are over in an eighth of a
     // second, before a question can be asked of the page. What a move's timing
     // says is the game's own, whatever the page plays it at.

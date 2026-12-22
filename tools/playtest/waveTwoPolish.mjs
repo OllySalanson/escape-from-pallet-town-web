@@ -27,7 +27,7 @@ import { GAME, sceneIs } from './deploy.mjs';
 
 const SAVE_KEY = 'escape-from-pallet-town.save.v1';
 const PLAYTEST_SAVE_KEY = 'escape-from-pallet-town.save.playtest.v1';
-const BOARD = { x: 18, y: 14 };
+const BOARD = { x: 30, y: 23 };
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:4173/?testmode=pixels', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));

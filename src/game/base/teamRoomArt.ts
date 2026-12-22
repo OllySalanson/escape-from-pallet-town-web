@@ -144,9 +144,11 @@ function fitted(ask: TeamRoomAsk, unit: number, head: (typeof HEADROOM)[number])
   const places = Array.from({ length: columns * rows }, (_, at) => {
     const column = at % columns;
     const row = Math.floor(at / columns);
-    // Nobody lines up to be looked at: each stands a little off their place.
+    // Nobody lines up to be looked at: each stands a little off their place, and
+    // whoever is at either end a little in from it, or a wide one goes off the glass.
+    const end = column === 0 ? 2 : column === columns - 1 ? -2 : 0;
     return {
-      x: lawnLeft + Math.round(pitch * (column + 0.5)) + Math.round((scatter(column + 3, row + 11) - 0.5) * 4),
+      x: lawnLeft + Math.round(pitch * (column + 0.5)) + (end || Math.round((scatter(column + 3, row + 11) - 0.5) * 4)),
       y: back + row * apart + Math.round((scatter(column * 7 + 1, row + 5) - 0.5) * 6),
       tall: Math.min(52, row === 0 ? 50 : apart - UNDERFOOT - 6),
     };

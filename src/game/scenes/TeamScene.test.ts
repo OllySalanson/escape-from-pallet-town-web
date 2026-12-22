@@ -114,7 +114,7 @@ describe('one press on TEAM', () => {
   it('moves nobody on the lawn as one after another goes home to it, not even for another row', () => {
     const many = [...SIX, 'gastly', 'abra', 'machop', 'geodude', 'ponyta', 'slowpoke', 'doduo', 'seel', 'grimer', 'shellder', 'onix', 'drowzee'];
     const scene = teamOf(many, SIX);
-    Object.assign(scene.overlay.root, { clientWidth: 640, clientHeight: 900 });
+    Object.assign(scene.overlay.root, { clientWidth: 640, clientHeight: 1600 });
     scene.render();
     const rows = new Set([scene.lawn.length]);
     for (const id of SIX.slice(1)) {
@@ -224,6 +224,12 @@ describe('carried by a mouse', () => {
 // said "Somebody has to go", which is not why it would not move.
 describe('TEAM left open while another window goes on a raid', () => {
   it('says the partner is out on it, and leaves the raid in the save', () => {
+    // As much when nobody else was coming, who could not have stayed home either.
+    const lone = teamOf(['squirtle', 'pidgey'], ['squirtle']);
+    lone.saveManager.recordRaidInFlight(createRaidInFlight('greystone-vale', [], [], undefined, ['squirtle']));
+    press(lone, 'Enter', 'squirtle');
+    expect(lone.said?.line).toContain('out on a raid');
+
     const scene = teamOf(['squirtle', 'pidgey'], ['squirtle', 'pidgey']);
     expect(scene.saveManager.recordRaidInFlight(createRaidInFlight('greystone-vale', [], [], undefined, ['squirtle']))).toBe(true);
     const raid = scene.saveManager.raidInFlightId();

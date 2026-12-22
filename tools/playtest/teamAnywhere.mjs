@@ -97,11 +97,11 @@ try {
   await press('Escape');
   await wait(300);
 
-  // THE GAME CORNER: its mat opens POKéMON JUMP on the game itself, and P there lists everybody kept.
+  // THE GAME CORNER: its mat opens POKéMON JUMP on the game itself, and TAB there lists everybody kept.
   await walkIntoBase(page, 'game-corner', { press, until, wait, settleMs: 150 });
   await until(`${sceneIs('game-corner')} && ${GAME}.scene.getScene('game-corner').phaseKind === 'ready'`, 'POKéMON JUMP');
   await wait(300);
-  await press('KeyP');
+  await press('Tab');
   await until(`Boolean(document.querySelector('#screens .game-corner-screen [data-find]'))`, 'who jumps');
   await wait(300);
   const jumpRows = await rows('.game-corner-screen');

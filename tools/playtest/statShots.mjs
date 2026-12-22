@@ -48,8 +48,12 @@ try {
   await page.waitFor(sceneIs('title'));
   await press('Space');
   await page.waitFor(sceneIs('base'));
-  await sleep(500);
-  await press('KeyP');
+  await page.waitFor(`(() => { const base = window.__escapeFromPalletTownGame__.scene.getScene('base'); return base.ready && !base.leaving; })()`);
+  // The harbour's first words may still be up: BACK takes a box down, and P is asked again.
+  for (let guard = 0; guard < 20 && !(await page.evaluate(sceneIs('team'))); guard += 1) {
+    await press('Escape');
+    await press('KeyP');
+  }
   await page.waitFor(`${sceneIs('team')} && Boolean(document.querySelector('.team-one'))`);
   await sleep(600);
   for (const [index, id] of species.entries()) {

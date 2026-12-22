@@ -578,7 +578,9 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
   }
 
   private stayHome(id: string): void {
-    if (this.teamIds.length === 1) {
+    // One out on a raid in another window is told so, whoever else there is.
+    const now = this.saveManager.load();
+    if (this.teamIds.length === 1 && !(now && awayOnRaid(now).has(id))) {
       this.refuse(id, LAST_ONE_STAYS);
       return;
     }

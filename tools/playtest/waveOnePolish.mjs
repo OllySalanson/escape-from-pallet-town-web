@@ -6,7 +6,6 @@
 //    left showing beside a whole screen);
 //  - every gym leader waiting on THE RAID ARENA's far floor to spar;
 //  - a disc read at B's bag, and its help bar;
-//  - P's list ending inside its window, above the help bar;
 //  - the Hauler frame from behind, with the head still a head;
 //  - the night by the board.
 //
@@ -18,7 +17,7 @@ import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
 import { GAME, sceneIs } from './deploy.mjs';
 
 const PLAYTEST_SAVE_KEY = 'escape-from-pallet-town.save.playtest.v1';
-const BOARD = { x: 18, y: 14 };
+const BOARD = { x: 30, y: 23 };
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:5173/?testmode=pixels', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
