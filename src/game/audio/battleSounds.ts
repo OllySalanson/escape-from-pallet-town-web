@@ -19,6 +19,9 @@ export interface BattleSoundCue {
   readonly at: 'line' | 'impact';
 }
 
+/** The moves that sound like nothing but themselves; every other hit is one of the two blows. */
+const OWN_BLOW: Readonly<Record<string, SoundEffectName>> = { 'Low Kick': 'lowKick' };
+
 const withLine = (name: SoundEffectName): BattleSoundCue => ({ name, at: 'line' });
 
 export function battleEventSound(event: BattleEvent): BattleSoundCue | null {
@@ -38,7 +41,7 @@ export function battleEventSound(event: BattleEvent): BattleSoundCue | null {
         return withLine('statusMove');
       }
       return {
-        name: event.category === MoveCategory.Special ? 'hitSpecial' : 'hitPhysical',
+        name: OWN_BLOW[event.move] ?? (event.category === MoveCategory.Special ? 'hitSpecial' : 'hitPhysical'),
         at: 'impact',
       };
     // A spread move sounds once, on the line that names it, and then lands on

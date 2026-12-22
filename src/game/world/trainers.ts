@@ -200,14 +200,10 @@ export function bossGearDropped(
 }
 
 /**
- * A quarry Machop, which knows the one move its trade teaches.
- *
- * FireRed gives a Machop below 13 Leer, Low Kick and Focus Energy, and the
- * import can play only Leer: Low Kick's power is the target's weight and Focus
- * Energy is a critical-hit stage this engine has no state for. So both bosses'
- * Machop came out able to do nothing but lower Defence, and every turn spent on
- * it was free (playtest finding B6). Rock Smash is canon for it - HM06, which a
- * Machop can be taught in FireRed - and it is the move a quarry teaches.
+ * A quarry Machop, which knows the one move its trade teaches: Rock Smash, HM06,
+ * which a Machop can be taught in FireRed. It was given it when the import could
+ * play only the Leer of its first moves and every turn spent on it was free
+ * (playtest finding B6); it has had its own Low Kick beside it since 22 Dec 2026.
  */
 const quarryMachop = (level: number): Pokemon => {
   const machop = new Pokemon(getSpeciesById('machop')!, level);

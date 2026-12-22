@@ -8,6 +8,7 @@
  * same screen. `Pokemon.resolvePendingMove` is the rule it ends in.
  */
 import type { MoveBase, Pokemon } from '../pokemon';
+import { powerWords } from '../pokemon/movePower';
 import { dragSource, dropTarget } from './menuDrag';
 import {
   COLUMN_MEASURES,
@@ -48,7 +49,7 @@ const escapeHtml = (value: string): string =>
 // FireRed never shows (in generation III the type decides it): POW, ACC and the
 // category were a spec sheet's (the first-hour words pass, 2 Dec 2026).
 export const moveFacts = (move: MoveBase, pp?: number): string =>
-  `${move.category === 'Status' || move.power === 0 ? 'NO DAMAGE' : `POWER ${move.power}`} · ACCURACY ${move.accuracy} · PP ${pp ?? move.pp}/${move.pp}`;
+  `${powerWords(move)} · ACCURACY ${move.accuracy} · PP ${pp ?? move.pp}/${move.pp}`;
 
 /**
  * One move as a card: its name and type on the first line, what kind of move

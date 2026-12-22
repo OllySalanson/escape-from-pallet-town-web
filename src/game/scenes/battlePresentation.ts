@@ -1,6 +1,7 @@
 import { levelText } from '../pokemon/levelText';
 import type { BattleEvent } from '../pokemon/battle/battleEngine';
 import { MoveCategory, type MoveBase } from '../pokemon/MoveBase';
+import { movePower } from '../pokemon/movePower';
 import type { AbsorbedOutcome } from '../pokemon/AbilityBase';
 import type { PokemonType } from '../pokemon/PokemonType';
 import { getTypeEffectiveness } from '../pokemon/battle/typeChart';
@@ -920,6 +921,8 @@ export const describeMoveGuidance = (
   defender: {
     readonly name: string;
     readonly types: readonly PokemonType[];
+    /** How heavy it is, which is Low Kick's power. */
+    readonly weightHg?: number;
     /**
      * The defender's ability, in capitals, when it will not take this move at
      * all - Levitate against a Ground move, Water Absorb against a Water one,
@@ -953,7 +956,7 @@ export const describeMoveGuidance = (
 
   const effectiveness = getTypeEffectiveness(move.base.type, defender.types);
   return {
-    summary: `${move.base.type.toUpperCase()} · POWER ${move.base.power} · ${pp}`,
+    summary: `${move.base.type.toUpperCase()} · POWER ${movePower(move.base, { weightHg: defender.weightHg ?? 0 })} · ${pp}`,
     // The words alone: FireRed says "super effective", never "x2". And a hit
     // that is neither says nothing, as FireRed's fight says nothing of it: "vs
     // PIDGEY: NORMAL DAMAGE" under "NORMAL · POWER 40" was words of our own, and

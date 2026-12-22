@@ -37,9 +37,8 @@ import type { CastCharacterDesignId } from './characterDesigns';
  * - **Lorelei's Shellder**, the first stage of her FireRed Cloyster. It
  *   Tackles, then Icicle Spear from 8. Not her Seel (a lone Lv 8 Squirtle won
  *   5%) nor her Slowpoke (Water Gun at 13 took a Lv 16 Charmeleon to 10%).
- * - **Bruno's Mankey**, Scratch and then Low Kick and Karate Chop, which answer
- *   no starter. Not his Machop: Low Kick is all it has until 13, and this
- *   game's Low Kick is a weight move a hunter's sums count as nothing.
+ * - **Bruno's Mankey**, Scratch, Low Kick from 6 and Karate Chop from 11, which
+ *   answer no starter: all three are light, so Low Kick hits them softly.
  * - **Agatha's Zubat**, the first stage of her FireRed Golbat. Not her Gastly:
  *   a Ghost cannot be touched by the Tackle and Scratch a Lv 5 starter has.
  * - **Lance's Ekans**, a serpent for the dragon tamer: his Dratini has only
