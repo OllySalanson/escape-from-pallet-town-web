@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { BlueWatching, type FieldPlaces, type Finder } from '../feel/blueWatches';
+import type { BlueWatching, FieldPlaces, Finder } from '../feel/blueWatches';
 import { SPOTTED_BOXES, SPOTTED_TALL, SPOTTED_WIDE } from '../world/spottedMark';
 
 /** Every picture of him behind his Pokemon, and the POKeDEX out of his hand (`scripts/draw-blue-watching.mjs`). */

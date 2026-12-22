@@ -763,7 +763,7 @@ export class BattleScene extends Phaser.Scene {
   private trainerPic: Phaser.GameObjects.Image | undefined;
   /** BLUE, who stays for his fight (`feel/blueWatches.ts`), and what tells him how it is going (`feel/fightTurns.ts`). */
   private blue: BlueWatches | undefined;
-  private fightTurns: FightTurns | undefined;
+  private turning: FightTurns | undefined;
   /** Everybody who could fight when this began. */
   private fighters: { readonly yours: readonly PokemonInstance[]; readonly theirs: readonly PokemonInstance[] } | undefined;
   /** How this screen's height is spent (`battleDepth`): flat on any screen no taller than a landscape one. */
@@ -1528,10 +1528,10 @@ export class BattleScene extends Phaser.Scene {
     }
     this.blue = undefined;
     this.fighters = undefined;
-    this.fightTurns = undefined;
+    this.turning = undefined;
     if (this.blueStays()) {
       this.fighters = { yours: this.party.pokemon.filter((pokemon) => !pokemon.isFainted), theirs: this.foesFought.filter((pokemon) => !pokemon.isFainted) };
-      this.fightTurns = new FightTurns(this.teamsLeft());
+      this.turning = new FightTurns(this.teamsLeft());
       if (data.resumed !== undefined && !wonAlready && !lostAlready) {
         this.blueTakesHisPlace();
       }
@@ -2440,7 +2440,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private blueTakesHisPlace(): void {
-    this.blue = new BlueWatches(this, new BlueWatching(this.fightTurns?.stands ?? 'level', prefersReducedMotion()));
+    this.blue = new BlueWatches(this, new BlueWatching(this.turning?.stands ?? 'level', prefersReducedMotion()));
   }
 
   /** What BLUE's finder is round: a Pokemon on its spot, whoever it is. */
@@ -2462,7 +2462,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** A bar has moved: if that has turned the fight, whoever is watching it sees that it has. */
   private seeIfItTurned(): void {
-    const turn = this.fightTurns?.now(this.teamsLeft());
+    const turn = this.turning?.now(this.teamsLeft());
     if (!turn || !this.blue) {
       return;
     }
