@@ -142,6 +142,7 @@ import { buildWipeSettlement, deployedRaidCondition } from '../run/raidSettlemen
 import { holdUnsavedEnding } from '../run/unsavedEnding';
 import { hunterTeamLeft } from '../run/hunterTeams';
 import { clearRaidResumeWriter, elsewhereFacts, setRaidResumeWriter, writeFightOverResume, writeRaidResume, type FightState, type FoeState } from '../run/raidResume';
+import { keepResult } from '../run/resultKept';
 import {
   packFullForPokemonLine,
   clearPackRoomForPokemon,
@@ -7582,6 +7583,7 @@ export class BattleScene extends Phaser.Scene {
       saved,
       ...elsewhereFacts(settledElsewhere, session.raidId, new SaveManager()),
     });
+    keepResult(new SaveManager(), report);
     if (this.wayUp && !settledElsewhere && this.scene.manager.keys.extraction) {
       // Under the flash and the shake, in the time those always had to themselves.
       const kept = wipe.securedItems.map(({ itemId }) => itemIconName(itemId));

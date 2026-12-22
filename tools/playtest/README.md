@@ -735,7 +735,8 @@ through one browser, about ten seconds each (`docs/screens/oak-beside-on-continu
 `--arrive=raid` comes home from a raid with the save instead of off CONTINUE and
 `--arrive=hall` walks in at THE RAID ARENA's door; `--answer` answers Joy's
 question and `--walk-out` leaves the room a walk ends in, to see who is outside
-(`docs/screens/fainted-partner-to-joy/`). A save with a raid out is taken up in
+(`docs/screens/fainted-partner-to-joy/`). A raid whose result was never put away opens on its card,
+which is read, photographed and put away first. A save with a raid out is taken up in
 it and what is said there read the same; `--catch` throws a ball that holds at
 the wild Pokemon of a fight come back to, so `--catch --close-at=nickname`
 closes the tab on that question (`docs/screens/cut-off-line/`). `--give-up`

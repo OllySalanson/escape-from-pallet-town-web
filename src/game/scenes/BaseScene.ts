@@ -512,6 +512,7 @@ import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom
 import { abandonedRaidLines, awayOnRaid, boutHeartbeat, raidHeartbeat } from '../run/raidInFlight';
 import { retryUnsavedEnding, settleAtBase } from '../run/unsavedEnding';
 import { takenUpStart, takeUpRaid } from '../run/raidResume';
+import { unreadResult } from '../run/resultKept';
 import { ABANDONED_BOUT_LINE, newBoutId, type BoutUnderWay } from '../arena/boutUnderWay';
 import { homeLayoutOf, isHomeRoom, ownedFurniture, standWhatCameHome, type Placement } from '../home/arrangement';
 import { STORAGE_CHEST_SHEET } from '../home/furniture';
@@ -1946,6 +1947,14 @@ export class BaseScene extends Phaser.Scene {
         this.scene.start(start.key, start.data);
         return;
       }
+    }
+    // Closed on the way home from a raid, or on its result: the card is come back
+    // to, and home goes on from it as it would have (`run/resultKept.ts`).
+    const unread = data.continued === true ? unreadResult(this.saveManager) : null;
+    if (unread) {
+      this.leaving = true;
+      this.scene.start('extraction', { report: unread, again: true });
+      return;
     }
     const abandoned = settleAtBase(() =>
       this.saveManager.settleAbandonedRaid((raidId) => raidHeartbeat.liveElsewhere(raidId)),
