@@ -1,8 +1,10 @@
 import type Phaser from 'phaser';
 import { BLUE_WATCHES, BlueWatching, STANDS_X as BLUE_STANDS_X } from '../feel/blueWatches';
+import { BRUNO_SITS, BrunoSitting, STANDS_X as BRUNO_SITS_X } from '../feel/brunoSits';
 import type { FightTurns } from '../feel/fightTurns';
 import { LORELEI_FREEZES, LoreleiFreezing, STANDS_X as LORELEI_STANDS_X } from '../feel/loreleiFreezes';
 import { BLUE_WATCHING_SHEET, BlueWatches } from './BlueWatches';
+import { BRUNO_UNMOVED_SHEET, BrunoSits } from './BrunoSits';
 import type { HunterInFight, HunterSays } from './hunterInFight';
 import { LORELEI_FREEZING_SHEET, LoreleiFreezes } from './LoreleiFreezes';
 
@@ -35,5 +37,12 @@ export const WHO_STAYS: Readonly<Partial<Record<string, Stays>>> = {
     x: LORELEI_STANDS_X,
     says: { ahead: 'loreleiShivers', nearly: 'loreleiAbout', last: 'loreleiSneezes' },
     takesTheirPlace: (scene, stands, still) => new LoreleiFreezes(scene, new LoreleiFreezing(stands, still), still),
+  },
+  bruno: {
+    stays: BRUNO_SITS,
+    sheet: BRUNO_UNMOVED_SHEET.key,
+    x: BRUNO_SITS_X,
+    says: { ahead: 'brunoLooks', nearly: 'brunoThumps', last: 'brunoMoved' },
+    takesTheirPlace: (scene, stands, still) => new BrunoSits(scene, new BrunoSitting(stands, still)),
   },
 };
