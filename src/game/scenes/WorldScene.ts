@@ -3105,7 +3105,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.hunterEdges ??= new Map();
     let edge = this.hunterEdges.get(kind);
     if (!edge) {
-      edge = new HunterEdge(this, kind);
+      edge = new HunterEdge(this, kind, raidLight(this.runSession?.plan));
       this.hunterEdges.set(kind, edge);
     }
     return edge;

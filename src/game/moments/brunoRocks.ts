@@ -1,5 +1,8 @@
+import type { WindowLight } from '../base/homeClock';
+import { washFor } from '../base/harbourLight';
 import { ink, unit } from '../homeward/homewardInks';
 import { ragged } from './entrance';
+import { underWash } from './inks';
 import { EDGE_WAYS, shareTowards, wayFrom, type EdgePart } from './screenEdge';
 import type { Screen } from './landPaint';
 
@@ -23,7 +26,20 @@ interface Rock {
   readonly way: number;
 }
 
-const [LINE, DARK, MID, LIGHT, SHINE] = [ink(48, 32, 24), ink(104, 72, 48), ink(152, 112, 72), ink(200, 160, 104), ink(240, 216, 168)];
+/** Its line, its two darker faces and its two lighter. */
+const STONE = Uint32Array.of(ink(48, 32, 24), ink(104, 72, 48), ink(152, 112, 72), ink(200, 160, 104), ink(240, 216, 168));
+/** In front of the raid, so under only this much of its night: dark with the ground they came out of, and still what you see first. */
+const NEARER = 0.6;
+const STONES = new Map<WindowLight, Uint32Array>();
+function stoneIn(light: WindowLight): Uint32Array {
+  let stone = STONES.get(light);
+  if (!stone) {
+    const wash = washFor(light);
+    stone = underWash({ width: STONE.length, height: 1, inks: STONE }, wash && { ...wash, alpha: wash.alpha * NEARER }).inks;
+    STONES.set(light, stone);
+  }
+  return stone;
+}
 /** How far apart they are along an edge, and how deep the deepest is, of a screen's shorter side. */
 const APART = 21;
 const DEEPEST = 0.17;
@@ -60,17 +76,18 @@ function layRocks(screen: Screen): Rock[] {
   return rocks.sort((a, b) => b.deep - a.deep);
 }
 
-/** The rocks by themselves, on nothing, each as far in as the most that any of `parts` has it. */
-export function rocksAlone(inks: Uint32Array, screen: Screen, ...parts: readonly EdgePart[]): void {
+/** The rocks by themselves, on nothing, in the raid's own light, each as far in as the most that any of `parts` has it. */
+export function rocksAlone(inks: Uint32Array, screen: Screen, light: WindowLight, ...parts: readonly EdgePart[]): void {
   inks.fill(0);
   const share = Array.from({ length: EDGE_WAYS }, (_, way) => Math.max(...parts.map((part) => shareTowards(way, part))));
+  const stone = stoneIn(light);
   for (const rock of rocksFor(screen)) {
-    layRock(inks, screen, rock, Math.round(rock.deep * Math.min(1, share[rock.way])));
+    layRock(inks, screen, stone, rock, Math.round(rock.deep * Math.min(1, share[rock.way])));
   }
 }
 
 /** One of them, its first `out` rows in from the edge being the last of it to come. */
-function layRock(inks: Uint32Array, { width, height }: Screen, { x, y, inX, inY, wide, deep, shoulder, top, leans }: Rock, out: number): void {
+function layRock(inks: Uint32Array, { width, height }: Screen, [LINE, DARK, MID, LIGHT, SHINE]: Uint32Array, { x, y, inX, inY, wide, deep, shoulder, top, leans }: Rock, out: number): void {
   if (out <= 1) {
     return;
   }

@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import type { WindowLight } from '../base/homeClock';
 import { rocksAlone, rocksFor } from '../moments/brunoRocks';
 import { frostAlone, frostFor } from '../moments/frost';
 import { eased, type Screen } from '../moments/landPaint';
@@ -18,13 +19,13 @@ interface Edge {
   readonly goes: number;
   /** How much of it there is part of the way through its coming, 0 to 1. */
   readonly coming: (ms: number) => number;
-  readonly paint: (inks: Uint32Array, screen: Screen, ...parts: readonly EdgePart[]) => void;
+  readonly paint: (inks: Uint32Array, screen: Screen, light: WindowLight, ...parts: readonly EdgePart[]) => void;
   /** Works out what it is made of. */
   readonly ready: (screen: Screen) => void;
 }
 
 export const EDGES: Readonly<Record<HunterEdgeKind, Edge>> = {
-  frost: { comes: 700, stays: 1_500, goes: 1_100, coming: (ms) => eased(ms, 0, 700), paint: (inks, screen, ...parts) => frostAlone(inks, frostFor(screen), ...parts), ready: frostFor },
+  frost: { comes: 700, stays: 1_500, goes: 1_100, coming: (ms) => eased(ms, 0, 700), paint: (inks, screen, _, ...parts) => frostAlone(inks, frostFor(screen), ...parts), ready: frostFor },
   // In on two thuds (`brunoNear`), and back down in one.
   rocks: { comes: 580, stays: 1_400, goes: 500, coming: (ms) => 0.5 * eased(ms, 320, 370) + 0.5 * eased(ms, 520, 580), paint: rocksAlone, ready: rocksFor },
 };
@@ -52,6 +53,7 @@ export class HunterEdge {
   private readonly scene: Phaser.Scene;
   private readonly edge: Edge;
   private readonly texture: string;
+  private readonly light: WindowLight;
   private image: Phaser.GameObjects.Image | undefined;
   private pixels: ImageData | undefined;
   private from: { readonly ms: number; readonly towards: number | null } | null = null;
@@ -59,8 +61,9 @@ export class HunterEdge {
   private under: EdgePart | null = null;
   private painted = -1;
 
-  public constructor(scene: Phaser.Scene, kind: HunterEdgeKind) {
+  public constructor(scene: Phaser.Scene, kind: HunterEdgeKind, light: WindowLight) {
     this.scene = scene;
+    this.light = light;
     this.edge = EDGES[kind];
     this.texture = `hunter-edge-${kind}`;
     // A scene under test draws nothing.
@@ -97,7 +100,7 @@ export class HunterEdge {
     this.painted = grown;
     const { edge, from: { ms: since, towards }, under } = this;
     const left = under && ms - since > edge.comes ? Math.min(under.grown, grown) : under?.grown;
-    edge.paint(new Uint32Array(this.pixels.data.buffer), this.scene.scale, { grown, towards }, ...(under && left ? [{ grown: left, towards: under.towards }] : []));
+    edge.paint(new Uint32Array(this.pixels.data.buffer), this.scene.scale, this.light, { grown, towards }, ...(under && left ? [{ grown: left, towards: under.towards }] : []));
     canvas.context.putImageData(this.pixels, 0, 0);
     canvas.refresh();
   }

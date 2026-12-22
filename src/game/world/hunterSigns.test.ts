@@ -46,15 +46,15 @@ describe.each(Object.keys(EDGES) as HunterEdgeKind[])('the %s it comes with', (k
   it.each([[400, 240], [360, 464], [320, 240]])('is most on the side they are on, on a %i by %i screen, and never in the middle of it', (width, height) => {
     const inks = new Uint32Array(width * height);
     const covered = (from: number, to: number): number => inks.reduce((sum, each, at) => sum + (each !== 0 && at % width >= from && at % width < to ? 1 : 0), 0);
-    paint(inks, { width, height }, { grown: 1, towards: wayFrom(1, 0) });
+    paint(inks, { width, height }, 'night', { grown: 1, towards: wayFrom(1, 0) });
     expect(covered(0, width * 0.1)).toBe(0);
     expect(covered(width * 0.9, width)).toBeGreaterThan(height);
-    paint(inks, { width, height }, { grown: 1, towards: null });
+    paint(inks, { width, height }, 'night', { grown: 1, towards: null });
     expect(covered(0, width * 0.1)).toBeGreaterThan(height);
     for (let y = Math.round(height * 0.36); y < height * 0.64; y += 1) {
       expect(inks.subarray(y * width + Math.round(width * 0.36), y * width + Math.round(width * 0.64)).every((each) => each === 0)).toBe(true);
     }
-    paint(inks, { width, height }, { grown: 0, towards: null });
+    paint(inks, { width, height }, 'night', { grown: 0, towards: null });
     expect(covered(0, width)).toBe(0);
   });
 });
