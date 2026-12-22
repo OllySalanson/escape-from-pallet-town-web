@@ -2,10 +2,10 @@ import type { WindowLight } from '../base/homeClock';
 import { DITHER, ink, into, unit } from '../homeward/homewardInks';
 import type { Direction } from '../movement/gridMovement';
 import { SPOTTED_BOXES, SPOTTED_TALL, SPOTTED_WIDE } from '../world/spottedMark';
-import { STILL, type Entrance, type MovedAbout } from './entrance';
-import type { Inked } from './inks';
+import { GETS_THERE_MS, STILL, type Entrance, type MovedAbout } from './entrance';
+import { fadedInks, type Inked } from './inks';
 import { LandPainter, behind, cameraFor, downAndBack, eased, mapView, viewBetween, type LandCamera, type LandFigure, type Screen, type Spot } from './landPaint';
-import type { StandingLand } from './landStanding';
+import { greyLand, type StandingLand } from './landStanding';
 
 /**
  * Through the hunter's eyes: the moment a raid's first hunter sees you, you see
@@ -37,6 +37,11 @@ const LOOKS = {
 export const LOOKS_AS_FAR_AS = 12;
 /** How far to one side of the hunter the view looks past them, in pixels of the map. */
 const PAST_THEM = 17;
+
+/** Where who they bring is stood: off to the side they hold nothing on, and a little in front, in pixels of the map. */
+const BESIDE = { aside: 19, ahead: 7 };
+/** How long it jumps for as their name goes up, and how high. */
+const JUMPS = { ms: 320, high: 6 };
 
 export const lookMs = (whole: boolean): number => (whole ? LOOKS.whole : LOOKS.short).ms;
 /** The beats of their heart between two moments. */
@@ -82,6 +87,10 @@ export interface LookKit {
   readonly you: Standing;
   readonly partner: Standing | null;
   readonly others: readonly LandFigure[];
+  /** Who they said they would bring, stood at their free side for as long as the view is down behind them. */
+  readonly beside?: Standing | null;
+  /** How much of the valley's colour has gone, in sixteenths: they and you keep yours (`feel/zeroHour.ts`). */
+  readonly greyed?: number;
   /** Something of their own in it (`hunterEntrance.ts`), in place of the dark and the heart. */
   readonly entrance?: Entrance | null;
 }
@@ -89,12 +98,15 @@ export interface LookKit {
 export class LookPainter {
   private readonly kit: LookKit;
   private readonly painter: LandPainter;
+  private readonly others: readonly LandFigure[];
   /** How dark each pixel ever gets, worked out once. */
   private readonly edges: Uint8Array;
 
   public constructor(kit: LookKit) {
     this.kit = kit;
-    this.painter = new LandPainter(kit.screen, kit.land, kit.sky);
+    const greyed = kit.greyed ?? 0;
+    this.painter = new LandPainter(kit.screen, greyed > 0 ? greyLand(kit.land, greyed) : kit.land, kit.sky, greyed);
+    this.others = greyed > 0 ? kit.others.map((each) => ({ ...each, picture: { ...each.picture, inks: fadedInks(each.picture.inks, greyed) } })) : kit.others;
     const { width, height } = kit.screen;
     this.edges = Uint8Array.from({ length: width * height }, (_, at) => {
       const x = at % width;
@@ -106,7 +118,7 @@ export class LookPainter {
   }
 
   public paint(inks: Uint32Array, ms: number, middle: Spot): void {
-    const { screen, whole, hunter, you, partner, others, entrance } = this.kit;
+    const { screen, whole, hunter, you, partner, beside, entrance } = this.kit;
     const { camera, down } = lookCamera(ms, whole, middle, hunter.foot, you.foot, screen);
     const moved = entrance?.you(ms) ?? STILL;
     const standing = ({ foot, facing, from }: Standing, kept: boolean, step = 0, { aside, lift, sunk = 0, at = foot, turned = false }: MovedAbout = STILL): LandFigure[] => {
@@ -118,7 +130,7 @@ export class LookPainter {
     this.painter.paint(
       inks,
       camera,
-      [...others, ...(entrance?.standing(ms) ?? []), ...(partner ? standing(partner, deep, Math.floor(ms / 230) % 2, { aside: -moved.aside, lift: moved.lift }) : []), ...standing(you, deep, 0, moved), ...standing(hunter, deep, 0, entrance?.them?.(ms))],
+      [...this.others, ...(entrance?.standing(ms) ?? []), ...(beside ? standing(beside, deep, Math.floor(ms / 230) % 2, this.bringing(beside, ms, down)) : []), ...(partner ? standing(partner, deep, Math.floor(ms / 230) % 2, { aside: -moved.aside, lift: moved.lift }) : []), ...standing(you, deep, 0, moved), ...standing(hunter, deep, 0, entrance?.them?.(ms))],
       { down: deep, laid: entrance?.ground(ms), over: entrance?.shade?.(ms) },
     );
     if (!entrance) {
@@ -130,6 +142,16 @@ export class LookPainter {
       this.mark(at.x, at.y - (30 + moved.lift) * at.scale - Math.round(Math.sin(marked * Math.PI) * 4));
     }
     entrance?.over(inks, ms, down > 0.6 ? at : null);
+  }
+
+  /** Where who they brought is by now: at their heels on the map, and at their side while the view is down behind them, off its feet as the name goes up. */
+  private bringing({ foot }: Standing, ms: number, down: number): MovedAbout {
+    const { hunter, you } = this.kit;
+    const long = Math.max(1, Math.hypot(you.foot.x - hunter.foot.x, you.foot.y - hunter.foot.y));
+    const [alongX, alongY] = [(you.foot.x - hunter.foot.x) / long, (you.foot.y - hunter.foot.y) / long];
+    const side = { x: hunter.foot.x + alongY * BESIDE.aside + alongX * BESIDE.ahead, y: hunter.foot.y - alongX * BESIDE.aside + alongY * BESIDE.ahead };
+    const jumps = unit((ms - GETS_THERE_MS) / JUMPS.ms);
+    return { aside: 0, lift: Math.abs(Math.sin(jumps * Math.PI * 2)) * JUMPS.high, at: { x: foot.x + (side.x - foot.x) * down, y: foot.y + (side.y - foot.y) * down } };
   }
 
   /** The dark coming in from the edges as somebody fixes on one thing. */
