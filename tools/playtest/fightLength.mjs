@@ -3,7 +3,7 @@
 //
 //   node tools/playtest/fightLength.mjs <test-mode build url> <out dir> [--trainers=HIKER PELL,SCOUT TAM]
 //     [--wild=meowth:3,...] [--starter=Bulbasaur] [--level=8] [--team=pidgey:3] [--rounds=3 | --only=N] [--potions=3] [--foes=diglett:5] [--device=phone|small|laptop]
-//     [--read=ms] [--shoot=<words>] [--shoot-turn=N] [--lines]
+//     [--hunter=blue] [--film] [--read=ms] [--shoot=<words>] [--shoot-turn=N] [--lines]
 //
 // One raid is deployed and each fight is started from the world as walking up to
 // the trainer starts it, with a fresh team at the level asked for and a new
@@ -21,6 +21,10 @@
 //
 // `--read=` is how long a line is looked at once it is whole. A new phone player's
 // 250 taps in five minutes (22 Dec 2026) were 1.2 seconds each, which is 900.
+//
+// `--hunter=blue` is the fight that hunter brings at that moment of the raid, matched to
+// the team as a catch matches it, under the sky the raid is in. `--film` photographs the
+// field every tenth of a second of the game, `film-<round>-<ms>.png`, and changes none of the seconds.
 //
 // `--shoot=<words>` photographs the first line of each fight that has those words
 // in it, and `--shoot-turn=N` the first line of turn N, so a build that never says
@@ -57,7 +61,9 @@ const potions = Number(option('potions', 3));
 const words = option('shoot');
 const shootTurn = Number(option('shoot-turn', 0));
 const wild = option('wild', '').split(',').filter(Boolean).map((each) => each.split(':'));
-const names = wild.length > 0 ? wild.map(([id, at]) => `WILD ${id.toUpperCase()} ${at}`) : option('trainers', 'HIKER PELL').split(',');
+const hunter = option('hunter', '');
+const filming = args.includes('--film');
+const names = hunter ? [hunter.toUpperCase()] : wild.length > 0 ? wild.map(([id, at]) => `WILD ${id.toUpperCase()} ${at}`) : option('trainers', 'HIKER PELL').split(',');
 mkdirSync(out, { recursive: true });
 
 const browser = await launchBrowser({ window: device });
@@ -91,8 +97,9 @@ try {
   const start = (name, round) => page.evaluate(`(() => {
     const world = ${GAME}.scene.getScene('world');
     const wild = ${JSON.stringify(wild[names.indexOf(name)] ?? null)};
-    const met = wild ? null : world.trainerEncounters.find((each) => each.trainer.name === ${JSON.stringify(name)});
-    if (!wild && !met) return null;
+    const hunts = ${JSON.stringify(hunter)};
+    const met = wild || hunts ? null : world.trainerEncounters.find((each) => each.trainer.name === ${JSON.stringify(name)});
+    if (!wild && !met && !hunts) return null;
     const lead = world.party.pokemon[0];
     const Pokemon = lead.constructor;
     const bases = new Map(world.trainerEncounters.flatMap((each) => [...each.trainer.party, ...(each.firstContractParty ?? [])]).map((each) => [each.base.id, each.base]));
@@ -103,7 +110,11 @@ try {
     });
     const party = new world.party.constructor(fresh);
     const foes = ${JSON.stringify(foesAsked)}.map(([id, at]) => new Pokemon(bases.get(id), Number(at)));
-    const trainer = wild ? undefined : foes.length > 0 ? { ...met.trainer, party: foes } : met.trainer;
+    const standing = world.party;
+    if (hunts) world.party = party;
+    const brought = hunts ? world.hunterFight({ id: hunts }) : undefined;
+    world.party = standing;
+    const trainer = wild ? undefined : hunts ? { ...brought, ...(foes.length > 0 ? { party: foes } : {}) } : foes.length > 0 ? { ...met.trainer, party: foes } : met.trainer;
     let state = ${(round + 1) * 7919} >>> 0;
     Math.random = () => {
       state = (state + 0x6d2b79f5) >>> 0;
@@ -126,7 +137,7 @@ try {
     ${GAME}.scene.getScene('battle').resolveRunWipe = () => { window.__fightLost = true; };
     const bag = new world.bag.constructor({ potion: ${potions} });
     const against = wild ? { wild: { speciesId: wild[0], level: Number(wild[1]), shiny: false }, teachingBattle: false } : { trainer };
-    world.scene.start('battle', { ...world.raidCarriage(), party, bag, ...against, hunterBattle: false, weather: world.currentWeather() });
+    world.scene.start('battle', { ...world.raidCarriage(), party, bag, ...against, hunterBattle: Boolean(hunts), weather: world.currentWeather(), ...(hunts && world.fightWash?.() ? { wash: world.fightWash() } : {}) });
     return wild ? wild.join(' ') : trainer.party.map((each) => each.base.name + ' ' + each.level).join(', ');
   })()`);
 
@@ -156,7 +167,18 @@ try {
       await until(`${sceneIs('battle')} && ${GAME}.scene.getScene('battle').state && (${wild.length > 0} || ${GAME}.scene.getScene('battle').state.trainer?.name === ${JSON.stringify(name)})`, 'the fight');
       const spent = { typing: 0, reading: 0, choosing: 0, watching: 0 };
       /** Steps while nothing changes that anybody would act on: a line going up, or a blow playing out. All inside the page, which is twenty times quicker than asking each frame. */
+      let filmedMs = 0;
+      const frame = async () => {
+        await page.evaluate(`${GAME}.stepFrames(1, ${FRAME_MS})`);
+        filmedMs += FRAME_MS;
+        if (filmedMs % 100 === 0) await page.screenshot(join(out, `film-${round + 1}-${String(filmedMs).padStart(6, '0')}.png`));
+      };
       const watch = async (kind) => {
+        if (filming) {
+          await frame();
+          spent[kind] += FRAME_MS;
+          return;
+        }
         spent[kind] += await page.evaluate(`(() => {
           const battle = ${GAME}.scene.getScene('battle');
           const line = () => {
@@ -171,7 +193,8 @@ try {
       };
       const step = async (kind, ms = FRAME_MS) => {
         const frames = Math.max(1, Math.round(ms / FRAME_MS));
-        await page.evaluate(`${GAME}.stepFrames(${frames}, ${FRAME_MS})`);
+        if (filming) for (let each = 0; each < frames; each += 1) await frame();
+        else await page.evaluate(`${GAME}.stepFrames(${frames}, ${FRAME_MS})`);
         spent[kind] += frames * FRAME_MS;
       };
       const lines = [];
