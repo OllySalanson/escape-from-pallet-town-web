@@ -15,6 +15,7 @@ shot() {
 TEAM=eevee:10,psyduck:11,pidgey:9 MISSIONS=5 WAITS=1500 LASTS=8100 shot dive &
 { shot chase; LASTS=9000 shot chasedOut; } &
 { TEAM=psyduck,eevee MISSIONS=5 shot rideHome; shot ember; shot streetWakes; } &
+{ HOME=5 shot shipOver; shot hunterEyes; shot legendLands; TEAM=psyduck,eevee shot dock; } &
 wait
 tail -n 3 "$FILM_OUT"/*.log
 ls -la "$FILM_OUT"
