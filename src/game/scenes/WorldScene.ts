@@ -302,6 +302,7 @@ import {
   liftChaseDue,
   LIFT_CHASE_HEAD_START_MS,
   FIRST_CATCH_LANDING_LINES,
+  sendsThemToAPidgey,
   offersTheFirstCatch,
   FIRST_CATCH_LEVEL,
   FIRST_CATCH_SPECIES,
@@ -10818,7 +10819,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * of them by `placeDialog` - the hunter's arrival used to be announced by a
    * box drawn over the hunter.
    */
-  private interrupt(lines: readonly WorldLine[], about: readonly GridPosition[] = []): void {
+  private interrupt(lines: readonly WorldLine[], about: readonly GridPosition[] = this.pidgeySpokenOf(lines)): void {
     // Whatever landed in front of the player takes the box the cast was using,
     // and the cast with it: a line that arrives unasked is read, not fished past.
     this.stopFishing();
@@ -10904,15 +10905,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     plate.update(deltaMs);
   }
 
-  private seatDialog(
-    about: readonly GridPosition[],
-    seen?: { readonly left: number; readonly top: number },
-  ): void {
+  /**
+   * The PIDGEY these lines send the player to, for the box to be seated clear of:
+   * "There's a PIDGEY! Face it, press SPACE!" was typed over the bottom half of
+   * the one it meant (MISSION 1's first pictures, 22 Dec 2026).
+   */
+  private pidgeySpokenOf(lines: readonly WorldLine[]): readonly GridPosition[] {
+    const pidgey = lines.some(sendsThemToAPidgey) ? this.catchComesNext() : undefined;
+    return pidgey ? [pidgey.position] : [];
+  }
+
+  /**
+   * Seated against the camera's own scroll and not its `worldView`, which is only
+   * brought up to date as it is drawn: a raid lands, and the world comes back from
+   * a fight, with something to say before its first frame.
+   */
+  private seatDialog(about: readonly GridPosition[]): void {
     this.speaking?.with(about);
     if (about.length === 0 && !this.dialogRaised) {
       return;
     }
-    const view = seen ?? this.cameras.main.worldView;
+    const view = this.viewNow();
     const box = speechBox(this.scale);
     const seat = placeDialog({
       viewHeight: this.scale.height,
@@ -10920,7 +10933,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       margin: box.margin,
       // Clear of SETTINGS and HELP where they stand over the game's corner.
       top: topRightCornerReserved() + 1,
-      about: about.map((tile) => worldRectOnScreen(figureRect(tile), view, this.cameras.main.zoom ?? 1)),
+      about: about.map((tile) => worldRectOnScreen(figureRect(tile), view, view.zoom)),
     });
     this.dialogBox.setY(seat.y);
     this.dialogRaised = seat.edge === 'top';
@@ -13770,10 +13783,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.openingBriefingOpen = true;
     // Clear of the player, who is read against it: a landing by the map's
     // bottom edge (THE STRAND) stands where the camera cannot centre them, and
-    // the box at the bottom hid them for the whole briefing. The camera's own
-    // scroll, because `startFollow` set it this frame and its `worldView` is
-    // only brought up to date when it is first drawn.
-    this.seatDialog([this.currentTile], this.viewNow());
+    // the box at the bottom hid them for the whole briefing.
+    this.seatDialog([this.currentTile, ...this.pidgeySpokenOf(briefing)]);
     this.dialogBox.showMessages([...briefing]);
   }
 

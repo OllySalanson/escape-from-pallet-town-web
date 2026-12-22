@@ -140,6 +140,10 @@ export const FIRST_CATCH_LANDING_LINES: readonly string[] = [
   "OAK: There's a PIDGEY! Face it, press SPACE!",
 ];
 
+/** Whether a line of Oak's sends the player to a PIDGEY stood in front of them, which his box must not be drawn over. */
+export const sendsThemToAPidgey = (line: unknown): boolean =>
+  [...FIRST_CATCH_LANDING_LINES, firstCatchAgainLine(true), firstCatchAgainLine(false)].some((each) => each === line);
+
 /** What Oak says first of a PIDGEY caught on MISSION 1, before the bike he has sent for it. */
 export const gotPidgeyWords = (name: string): string => `Got ${name.toUpperCase()}!`;
 
