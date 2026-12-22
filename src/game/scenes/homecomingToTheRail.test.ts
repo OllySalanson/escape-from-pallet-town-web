@@ -19,6 +19,9 @@ import { isArenaDoor } from '../base/arenaHall';
 import { baseGame } from '../base/baseGames.testkit';
 import { BANK_MISSIONS } from '../base/bankMissions';
 import { doorNamed } from '../base/doors';
+import { GYM_TELESCOPE, OAK_TO_THE_TELESCOPE } from '../base/firstGym';
+import { HARBOUR_AWAKE_LINES } from '../base/harbourAwake';
+import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
 import { OAK_BACK_TO_HIS_LAB, OAK_GOES_BACK, saidBy } from '../base/oakEscort';
 import { buildRoom, roomNamed } from '../base/rooms';
 import { LEAD_REACH, type ScriptedWalker } from '../base/scriptedWalker';
@@ -37,6 +40,7 @@ interface Driven {
   oakGoesBack(escort: unknown, oak: unknown): void;
   oakLeadsYouUpTheHall(): void;
   tendTheHallWalk(): void;
+  walkUpTheHall(deltaMs: number): void;
   updateWalkers(deltaMs: number): void;
   speakToShoreKeeper(mission: unknown, at: GridPosition): void;
   escort: { phase: string; spot: GridPosition | null; arrive: () => void; trail?: GridPosition[] } | null;
@@ -139,11 +143,55 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
     expect(went).toEqual(['alone']);
   });
 
-  const hallScene = () => {
+  /**
+   * Olly, 22 Dec 2026: "Oak should take the player to the first or should point
+   * at the first gym." The harbour's ending finished on "I'll be in my lab!".
+   */
+  it('from the harbour’s ending, he walks them to THE RAID ARENA for its telescope - until a gym is beaten, when it is his lab', () => {
+    const errands = BANK_MISSIONS.map(({ errand }) => ({ id: errand.id, status: 'completed', found: 1, lossesHeard: 0 }));
+    const goesBack = (defeatedBosses: readonly string[], way = true) => {
+      const said: string[] = [];
+      const went: unknown[] = [];
+      const oak = { tile: { x: doorstep.x + 3, y: doorstep.y + 4 }, gone: false, patient: false, face: vi.fn(), walk: vi.fn(), holds: () => false };
+      const plan = { oak: [oak.tile, { x: doorstep.x + 1, y: doorstep.y }], player: [doorstep], front: doorstep, beside: { x: doorstep.x - 1, y: doorstep.y }, aside: { x: doorstep.x + 1, y: doorstep.y }, face: 'up' };
+      const savedGame = { raidProgress: { cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT, errands, defeatedBosses, firstWordsHeard: [] as string[] } };
+      const say = (lines: readonly string[], _about: unknown, then: () => void): void => {
+        said.push(...lines);
+        then();
+      };
+      const scene = aScene({
+        savedGame,
+        currentTile: { x: doorstep.x + 2, y: doorstep.y + 4 },
+        isBlocked: () => false,
+        escortPlan: () => (way ? plan : null),
+        hearFirstWords: (id: string) => savedGame.raidProgress.firstWordsHeard.push(id),
+        startCheer: (_show: unknown, words: { lines(): readonly string[]; then(): void }) => say(words.lines(), [], () => words.then()),
+        say,
+        goTo: (data: unknown) => went.push(data),
+        oakGoesHome: () => went.push('alone'),
+      });
+      scene.oakGoesBack({ mission: policeman }, oak);
+      return { scene, said, went, savedGame };
+    };
+
+    const shown = goesBack([]);
+    expect(shown.said).toEqual([HARBOUR_AWAKE_LINES[0], OAK_TO_THE_TELESCOPE]);
+    expect(shown.scene.escort).toMatchObject({ phase: 'walking', spot: doorstep });
+    expect(shown.savedGame.raidProgress.firstWordsHeard).toEqual(['harbourAwake']);
+    shown.scene.escort!.arrive();
+    expect(shown.went).toEqual([{ savedGame: shown.savedGame, room: CHOOSING_ROOM, throughDoor: true, escort: 'rail' }]);
+
+    for (const { said, went } of [goesBack(['vale-gym-misty']), goesBack([], false)]) {
+      expect(said).toEqual(HARBOUR_AWAKE_LINES);
+      expect(went).toEqual(['alone']);
+    }
+  });
+
+  const hallScene = (fields: Record<string, unknown> = {}, top: GridPosition = { x: ARENA_MAT.x, y: OAK_AT_THE_RAIL.y }) => {
     const hall = buildRoom(roomNamed(CHOOSING_ROOM)!, baseGame(), new Date(2026, 5, 15, 12), { oakAtTheRail: true });
     const collision = hall.collision.map((row) => [...row]);
     const wasSolid = collision[OAK_AT_THE_RAIL.y][OAK_AT_THE_RAIL.x];
-    const seated = { visible: true, setVisible(visible: boolean) { this.visible = visible; return this; } };
+    const seated = { visible: true, setVisible(visible: boolean) { this.visible = visible; return this; }, setFrame() { return this; } };
     const doors = { open: false, swinging: false };
     const walkers: ScriptedWalker[] = [];
     let pushes = 0;
@@ -160,12 +208,13 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
         pushes += 1;
         doors.swinging = true;
       },
+      ...fields,
     });
 
     scene.oakLeadsYouUpTheHall();
     // Walked up behind him (the captain, 12 Dec 2026): their steps are his to take, up the runner to its top at the rail.
-    expect(scene.upTheHall!.trail.at(-1)).toEqual({ x: ARENA_MAT.x, y: OAK_AT_THE_RAIL.y });
-    expect(scene.upTheHall!.trail.every((tile) => tile.x === ARENA_MAT.x)).toBe(true);
+    expect(scene.upTheHall!.trail.at(-1)).toEqual(top);
+    expect(scene.upTheHall!.trail.every((tile) => tile.x === ARENA_MAT.x || tile.y <= OAK_AT_THE_RAIL.y + 1)).toBe(true);
     return { scene, seated, doors, collision, wasSolid, pushes: () => pushes };
   };
 
@@ -253,6 +302,50 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
     }
     expect(seated.visible).toBe(true);
     expect(scene.hallWalk).toBeNull();
+  });
+
+  it('to be shown the first gym, they are walked on round his place to the telescope beside it, and the glass opens there by itself', () => {
+    const looked: unknown[] = [];
+    const heard: string[] = [];
+    const { scene, seated, doors } = hallScene(
+      {
+        ledToTheGlass: true,
+        hearFirstWords: (id: string) => heard.push(id),
+        lookThroughTelescope(this: { telescope: unknown }, swings: boolean) {
+          looked.push(swings);
+          this.telescope = {};
+        },
+      },
+      GYM_TELESCOPE.stance,
+    );
+    const trail = scene.upTheHall!.trail;
+    // Round him where he stands, never through him, a tile at a time, and up to the glass from below: they face it as they come.
+    expect(trail).not.toContainEqual(OAK_AT_THE_RAIL);
+    expect(trail.at(-2)).toEqual({ x: GYM_TELESCOPE.stance.x, y: GYM_TELESCOPE.stance.y + 1 });
+    [ARENA_MAT, ...trail].slice(1).forEach((tile, index) => {
+      const before = [ARENA_MAT, ...trail][index];
+      expect(Math.abs(tile.x - before.x) + Math.abs(tile.y - before.y)).toBe(1);
+    });
+    doors.open = true;
+    // Behind him all the way, waiting where he is in the way.
+    const [oak] = scene.walkers;
+    let sinceStep = 0;
+    for (let ms = 0; ms < 40_000 && (trail.length > 0 || !seated.visible); ms += 50) {
+      scene.updateWalkers(50);
+      scene.tendTheHallWalk();
+      sinceStep += 50;
+      if (sinceStep >= 150 && trail.length > 0 && (oak.gone || !oak.holds(trail[0]))) {
+        sinceStep = 0;
+        scene.currentTile = trail.shift()!;
+      }
+    }
+    expect(scene.currentTile).toEqual(GYM_TELESCOPE.stance);
+    expect(seated.visible).toBe(true);
+    expect(heard).toEqual([]);
+    scene.walkUpTheHall(16);
+    expect(looked).toEqual([true]);
+    expect(heard).toEqual(['firstGym']);
+    expect(scene.upTheHall).toBeNull();
   });
 
   it('in the hall any other way, nobody walks: he is at the rail as he always is', () => {

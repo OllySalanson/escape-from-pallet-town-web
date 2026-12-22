@@ -409,6 +409,7 @@ import { SeaTelescopeView } from '../base/seaTelescopeView';
 import { everyGymBeatenDue, everyGymBeatenLines, valeBadges } from '../base/everyGymBeaten';
 import { CheerView, everyGymBeatenShow, harbourAwakeShow, type CheerShow } from '../base/cheerView';
 import { HARBOUR_AWAKE_LINES, harbourAwakeDue } from '../base/harbourAwake';
+import { firstGymDue, GYM_TELESCOPE, gymOnTheGlass, OAK_TO_THE_TELESCOPE, OAK_WAITS_IN_THE_HALL } from '../base/firstGym';
 import { vaultOf } from '../hub/nextStep';
 import { seaHourAt, turnBehind } from '../base/seaTelescope';
 import { wayInCards } from '../base/wayInCard';
@@ -833,7 +834,8 @@ export interface BaseSceneData {
    * fainted, on the way to her Center's door ('center'), or home with a
    * mission's thing from the third on, on his short walk to its keeper ('tour').
    * Or into it with him, home from the first raid, for him to lead them up the
-   * hall to the rail ('rail', `oakLeadsYouUpTheHall`).
+   * hall to the rail ('rail', `oakLeadsYouUpTheHall`), or the harbour awake, to
+   * its telescope (`base/firstGym.ts`).
    */
   readonly escort?: true | JoyFor | 'tour' | 'rail';
   /** Walked in through Joy's door by Oak: she speaks to the player first (`walkToJoysDoor`). */
@@ -1352,6 +1354,8 @@ export class BaseScene extends Phaser.Scene {
   private runnerWayMarks: RunnerWayMarks | null = null;
   /** Led into the hall by Oak home from the first raid: the runner's floor arrows run up to the rail for them as they did the first time. */
   private ledToTheRail = false;
+  /** Led up the hall by Oak to the telescope instead, to be shown the first gym (`base/firstGym.ts`): until the glass opens. */
+  private ledToTheGlass = false;
   /**
    * Oak leading the player up the hall to his place at the rail
    * (`oakLeadsYouUpTheHall`): the walker, the figure who stands there once he
@@ -1980,6 +1984,7 @@ export class BaseScene extends Phaser.Scene {
     this.escortDue = null;
     this.escort = null;
     this.ledToTheRail = false;
+    this.ledToTheGlass = false;
     this.hallWalk = null;
     this.upTheHall = null;
     // Its bubble went with the scene before.
@@ -2355,9 +2360,10 @@ export class BaseScene extends Phaser.Scene {
     if (boatHome) {
       audioManager.play('shipHorn');
     }
-    this.ledToTheRail = this.arena !== null && data.escort === 'rail' && !this.visit;
+    this.ledToTheGlass = this.arena !== null && this.oakShowsTheFirstGym(data, this.savedGame);
+    this.ledToTheRail = this.arena !== null && data.escort === 'rail' && !this.visit && !this.ledToTheGlass;
     this.showTheWayToTheArena();
-    if (this.ledToTheRail) {
+    if (this.ledToTheRail || this.ledToTheGlass) {
       this.oakLeadsYouUpTheHall();
     }
     this.layThePitGift();
@@ -2480,6 +2486,9 @@ export class BaseScene extends Phaser.Scene {
       const news = heldLandingNews(this.savedGame.raidProgress)!;
       this.hearFirstWords(news);
       this.say(FIRST_WORDS[news].lines, []);
+    } else if (this.ledToTheGlass && data.escort !== 'rail') {
+      // Walked in on their own, and there he is on the mat: he says where before he goes.
+      this.say(namedLines(FIRST_WORDS.firstGym, FIRST_WORDS.firstGym.lines), []);
     }
     if (this.visit) {
       if (data.stairsFrom === undefined) {
@@ -3536,10 +3545,10 @@ export class BaseScene extends Phaser.Scene {
    * ends (`from` is where he stands, `then` sends him home); anywhere else he
    * is on the radio. Heard as it starts, as the gyms' is.
    */
-  private beginHarbourAwake(oak?: { readonly from: GridPosition; readonly then: () => void }): void {
+  private beginHarbourAwake(oak?: { readonly from: GridPosition; readonly lines: readonly string[]; readonly then: () => void }): void {
     this.hearFirstWords('harbourAwake');
     this.startCheer(harbourAwakeShow(), {
-      lines: () => (oak ? HARBOUR_AWAKE_LINES : FIRST_WORDS.harbourAwake.lines),
+      lines: () => oak?.lines ?? [...FIRST_WORDS.harbourAwake.lines, ...(firstGymDue(this.savedGame.raidProgress) ? [OAK_WAITS_IN_THE_HALL] : [])],
       from: oak ? [oak.from] : [],
       ...(oak ? { then: oak.then } : {}),
     });
@@ -3598,7 +3607,7 @@ export class BaseScene extends Phaser.Scene {
    * only way to see it all at once. Nothing here starts a raid: the two presses
    * that do are at the rail, and never come through this.
    */
-  private lookThroughTelescope(): void {
+  private lookThroughTelescope(swingsToGym = false): void {
     const arena = this.arena;
     if (!arena || this.telescope || !this.kit) {
       return;
@@ -3614,6 +3623,8 @@ export class BaseScene extends Phaser.Scene {
       chosenId: this.kit.flow.insertionId,
       cardFor: wayInCards(this.savedGame.raidProgress, isNightRaid(new Date())),
       still: this.still,
+      gym: isPlaytestRun() ? undefined : gymOnTheGlass(this.savedGame.raidProgress, getWorldMap(arena.mapId)),
+      swingsToGym,
       from: { x: this.player.x - this.cameras.main.scrollX, y: this.player.y - this.cameras.main.scrollY },
       figure: {
         texture: this.playerTexture,
@@ -4499,7 +4510,20 @@ export class BaseScene extends Phaser.Scene {
     }
     const progress = game.raidProgress;
     const meetsTheRaid = data.arrival === 'raid' && (oakShortTourDue(progress) || this.oakTakesYouTo(data) !== null);
-    return (oakWaitsAtTheRail(game) || meetsTheRaid) && oakWaitsFor === null && !(oakTourDue(progress) && data.arrival !== 'raid');
+    return (
+      this.oakShowsTheFirstGym(data, game) ||
+      ((oakWaitsAtTheRail(game) || meetsTheRaid) && oakWaitsFor === null && !(oakTourDue(progress) && data.arrival !== 'raid'))
+    );
+  }
+
+  /**
+   * Whether Oak leads this player up the hall to the telescope, to be shown the
+   * first gym (`base/firstGym.ts`): in at the hall's own door, with him or
+   * without, the first time after the harbour's ending. Never home from a raid,
+   * where the rail has its own things to say.
+   */
+  private oakShowsTheFirstGym(data: BaseSceneData, game: RestoredGame): boolean {
+    return data.room === CHOOSING_ROOM && data.throughDoor === true && data.arrival !== 'raid' && !data.visit && !isPlaytestRun() && firstGymDue(game.raidProgress);
   }
 
   /**
@@ -4738,19 +4762,21 @@ export class BaseScene extends Phaser.Scene {
    * to take the player (`whatOakOwes`): he is standing right beside them, says
    * so, and walks them on from there. In to Joy with her bag still in their
    * hands or the partner fainted, to THE BOLTHOLE's door, on to whoever wants
-   * the next thing - or nowhere, when the next thing is his own. He used to be left where the walk
+   * the next thing, to the telescope and the first gym - or nowhere, when the next thing is his own. He used to be left where the walk
    * was going, up to 29 steps away and off the screen, or was nowhere at all
    * (Olly, 22 Dec 2026: "oak can go beside the player on continue").
    */
   private oakIsAtTheirSide(): void {
-    const owes = this.visit ? null : whatOakOwes(this.savedGame, isPlaytestRun());
+    // The harbour's ending playing as they come back is its own moment, and says where he is waiting.
+    const owes = this.visit || this.cheer ? null : whatOakOwes(this.savedGame, isPlaytestRun());
     if (owes === 'joy-at-the-shore') {
       this.walkToJoy(false, true, true);
       return;
     }
     const at = this.besideThePlayer(true);
     const bank = owes === 'joys-counter' || owes === 'joys-door' ? 'center' : owes === 'house' ? 'bolthole' : this.shoreKeeper?.mission.bank;
-    const mission = BANK_MISSIONS.find((each) => each.bank === bank);
+    // The missions all done, the walk to the first gym carries the last of them.
+    const mission = owes === 'first-gym' ? BANK_MISSIONS[BANK_MISSIONS.length - 1] : BANK_MISSIONS.find((each) => each.bank === bank);
     if (owes === null || !at || !mission) {
       return;
     }
@@ -4788,6 +4814,11 @@ export class BaseScene extends Phaser.Scene {
         this.oakToTheDoor(escort, oak);
       } else if (owes === 'own-want') {
         this.oakSaysHisOwn(escort, oak);
+      } else if (owes === 'first-gym') {
+        this.oakWalksYouToTheRail(escort, oak, { lines: namedLines(FIRST_WORDS.firstGym, FIRST_WORDS.firstGym.lines), read: () => undefined }, () => {
+          this.escort = null;
+          this.oakGoesHome(oak);
+        });
       } else {
         this.oakWalksYouOn(escort, oak);
       }
@@ -5914,7 +5945,19 @@ export class BaseScene extends Phaser.Scene {
     };
     // The last thing handed over and the last cloud gone: the harbour's ending, with him there to say it.
     if (harbourAwakeDue(this.savedGame.raidProgress)) {
-      this.beginHarbourAwake({ from: oak.tile, then: home });
+      const [awake, lab] = HARBOUR_AWAKE_LINES;
+      // And no gym beaten yet, he walks them to the telescope from it (`base/firstGym.ts`), his second line said on the way out.
+      this.beginHarbourAwake({
+        from: oak.tile,
+        lines: [awake],
+        then: () => {
+          if (firstGymDue(this.savedGame.raidProgress) && !this.visit) {
+            this.oakWalksYouToTheRail(escort, oak, { lines: [OAK_TO_THE_TELESCOPE], read: () => undefined, ifAlone: [lab] }, home);
+          } else {
+            this.say([lab], [oak.tile], home);
+          }
+        },
+      });
       return;
     }
     const labAwake = hasLifted('lab', cloudBanksLifted(this.savedGame.raidProgress));
@@ -5945,24 +5988,29 @@ export class BaseScene extends Phaser.Scene {
    * go together, as they came out; up the hall he walks them, to the top of
    * the runner (`oakLeadsYouUpTheHall`), and the jump is the player's to take
    * when they choose. With no clear way to the door he goes alone, as he did.
+   *
+   * The harbour awake, it is the way to the telescope and the first gym too,
+   * and theirs to take or leave as every walk of his since the third mission
+   * is: let go of, he waits on the hall's mat (`oakShowsTheFirstGym`).
    */
   private oakWalksYouToTheRail(
     escort: Escort,
     oak: ScriptedWalker,
-    goodbye: { readonly lines: readonly string[]; readonly read: () => void },
+    goodbye: { readonly lines: readonly string[]; readonly read: () => void; readonly ifAlone?: readonly string[] },
     alone: () => void,
   ): void {
     const door = doorNamed(CHOOSING_ROOM);
     const doorway = door?.tiles[Math.floor((door.tiles.length - 1) / 2)];
     const plan = doorway ? this.escortPlan(oak.tile, doorway, 'up') : null;
     if (!doorway || !plan || !sameTile(plan.front, { x: doorway.x, y: doorway.y + 1 })) {
-      this.say(goodbye.lines, [oak.tile], () => {
+      this.say(goodbye.ifAlone ?? goodbye.lines, [oak.tile], () => {
         goodbye.read();
         alone();
       });
       return;
     }
     const toTheRail: Escort = {
+      short: escort.short,
       phase: 'walking',
       pause: null,
       oak,
@@ -5997,6 +6045,10 @@ export class BaseScene extends Phaser.Scene {
    * (`walkUpTheHall`), and the jump is theirs. No box: his "To the rail!" was
    * said in the yard, and his tale goes on over his head. Nothing, and he is at the
    * rail as he always is, with no way up for him.
+   *
+   * To be shown the first gym (`ledToTheGlass`) it is the same walk, on past
+   * his place to the telescope beside it: he stops there and turns to the
+   * glass, and they are walked round him to it and look.
    */
   private oakLeadsYouUpTheHall(): void {
     const seated = this.figures.get('prof-oak');
@@ -6013,7 +6065,8 @@ export class BaseScene extends Phaser.Scene {
     const seat = OAK_AT_THE_RAIL;
     const solidBut = (tile: GridPosition): boolean => !sameTile(tile, seat) && this.isBlocked(tile);
     // Up the runner in front of them, to its top at the rail, and off it to his place (`leadWay`).
-    const top = RUNNER_AT_THE_RAIL;
+    const toTheGlass = this.ledToTheGlass;
+    const top = toTheGlass ? GYM_TELESCOPE.stance : RUNNER_AT_THE_RAIL;
     const lead = leadWay(this.currentTile, 'up', top, from, seat, solidBut, (tile) => partner !== null && sameTile(tile, partner));
     // He went in at the door ahead of them, as he led them to it: there is no
     // line here to step out in front of them during, and from beside them a
@@ -6036,7 +6089,9 @@ export class BaseScene extends Phaser.Scene {
     const upTheRunner = atDoors > 0 ? path.slice(atDoors - 1) : [];
     // Theirs up the runner behind him, to its top at the rail: through the great doors, which are shut to them until they swing.
     // Up the runner itself, behind him: he is no wall, but somebody to wait behind.
-    const trail = straightestPath(this.currentTile, 'up', top, (tile) => this.isBlocked(tile) && !oak.holds(tile))?.slice(1) ?? [];
+    // To the glass they go round his place, never through him in it.
+    const trail =
+      straightestPath(this.currentTile, 'up', top, (tile) => (toTheGlass && sameTile(tile, seat)) || (this.isBlocked(tile) && !oak.holds(tile)))?.slice(1) ?? [];
     const walk: NonNullable<BaseScene['hallWalk']> = {
       oak,
       seated,
@@ -6155,7 +6210,24 @@ export class BaseScene extends Phaser.Scene {
     this.walkWithOak({ oak: walk.oak.gone ? null : walk.oak, trail: walk.trail }, deltaMs, () => undefined, (tile) => this.hallDoorsBar(tile));
     if (walk.trail.length === 0 && !this.targetTile) {
       this.upTheHall = null;
+      if (this.ledToTheGlass) {
+        this.lookAtTheFirstGym();
+        return;
+      }
       this.showMoment();
+    }
+  }
+
+  /**
+   * At the telescope with Oak: the eye goes to the glass, and it swings to the
+   * first gym by itself (`base/firstGym.ts`). Heard now, once it is there to
+   * see, so a reload on the way up is walked again.
+   */
+  private lookAtTheFirstGym(): void {
+    this.lookThroughTelescope(true);
+    this.ledToTheGlass = false;
+    if (this.telescope) {
+      this.hearFirstWords('firstGym');
     }
   }
 
@@ -6195,6 +6267,9 @@ export class BaseScene extends Phaser.Scene {
       this.collision[OAK_AT_THE_RAIL.y][OAK_AT_THE_RAIL.x] = true;
     }
     walk.seated.setVisible(true);
+    if (this.ledToTheGlass) {
+      walk.seated.setFrame(worldCharacterIdleFrame(getWorldCharacterAppearance('npc', OAK_DESIGN), 'right'));
+    }
   }
 
   /**

@@ -520,7 +520,7 @@ export const SOUND_EFFECTS = {
   },
   diveWind: {
     channel: 'hall',
-    moment: 'Going down through the air, over the fence of the Raid Arena: the whole of the drop to the cloud',
+    moment: 'Going down through the air, over the fence of the Raid Arena: the whole of the drop to the cloud - and the telescope swinging across the vale (`base/firstGym.ts`)',
     // The rush's own noise, drawn out for as long as the drop lasts and opening all the way.
     tones: [sweep(noise(420, 1.6, 0.05), 3000)],
   },
@@ -561,7 +561,8 @@ export const SOUND_EFFECTS = {
   },
   placeFilledIn: {
     channel: 'fanfare',
-    moment: "A place comes up out of the fog on THE MAP, its local's tale heard (`ui/MapScreen.ts`)",
+    moment:
+      "A place comes up out of the fog on THE MAP, its local's tale heard (`ui/MapScreen.ts`), or the telescope comes to rest on the first gym (`base/firstGym.ts`)",
     // Climbing, then a held top note under a triangle: the race's run, slower and
     // warmer, because this is something kept rather than something won.
     tones: [...run([392, 523, 659, 784], 0.09, 0.06, 0.09), tri(1047, 0.42, 0.06, 0.36), tri(523, 0.42, 0.04, 0.36)],

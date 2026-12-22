@@ -1,12 +1,12 @@
-import { BANK_MISSIONS, missionTitle, type BankMission, type MissionTitle } from '../base/bankMissions';
-import { cloudBankIndex, cloudBanksEarned, isUnderCloud } from '../base/harbourCloud';
+import { BANK_MISSIONS, missionOpen, missionTitle, type BankMission, type MissionTitle } from '../base/bankMissions';
+import { CLOUD_BANK_COUNT, cloudBankIndex, cloudBanksEarned, isUnderCloud } from '../base/harbourCloud';
 import { buildContractBoard } from './contractBoard';
 import { errandRecord, type ErrandProgress } from './errands';
 import { isFirstRaid } from './firstRaid';
 import { NEAR_JOBS, type StandingBoardProgress } from '../objectives/standingBoard';
 import { availableInsertionIds, frontDoorFor, RUN_INSERTIONS, type RunInsertion } from '../run/runGeneration';
 import { isMapOffered } from '../world/mapRoster';
-import { isLandingOpen, nextGym } from '../world/valeQuarters';
+import { isLandingOpen, nextGym, valeGyms, type ValeGym } from '../world/valeQuarters';
 import { cloudOver, cloudOverLanding } from '../world/valeCloud';
 import { BEACH_BOTTLE, CHART_PIECES, huntStage, MARLOW, NO_TREASURE_HUNT, TREASURE_GOAL, TREASURE_PLACE, type TreasureHunt } from '../treasure/treasureMap';
 
@@ -18,8 +18,9 @@ import { BEACH_BOTTLE, CHART_PIECES, huntStage, MARLOW, NO_TREASURE_HUNT, TREASU
  * shop's loyalty points, and Oak read the whole of his cork board aloud after
  * every word (problems 8 and 9, 25 Nov 2026). Nothing said which of it came
  * first. This does: one thing at a time, in the order a newcomer meets the
- * game - the next mission while the ladder runs, then a job, then a second,
- * then the wider vale and a landing to walk to, then the next gym. Oak used
+ * game - the next mission while the ladder runs, then the first gym, then a
+ * job, then a second, then the wider vale and a landing to walk to, then the
+ * next gym. Oak used
  * to say it from his mat as well; he greets and asks after the Pokédex now, as
  * FireRed's Oak does (`hub/keeperGreetings.ts`), and the board beside him is
  * read off the wall.
@@ -281,6 +282,19 @@ export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = 
         : `For ${giverInCapitals(mission.errand.name)}. Jump in at the RAID ARENA.`;
     return { heading: 'NEXT MISSION', name: title.title, where, mission: title };
   }
+  // The last mission's thing is home and still to hand over: Oak's walk to its
+  // keeper, and the harbour's ending, are the next thing, as after any other.
+  if (cloudBanksEarned(progress) >= CLOUD_BANK_COUNT && missionOpen(progress)) {
+    return undefined;
+  }
+  // The ladder done and no gym beaten: the first gym, which Oak has just shown
+  // them through the telescope (`base/firstGym.ts`; Olly, 22 Dec 2026). The
+  // card went back to NEXT JOB: THE CASE here, and the goals went quiet at the
+  // moment the player was strongest.
+  const [first] = valeGyms();
+  if (cloudBanksEarned(progress) >= CLOUD_BANK_COUNT && first && nextGym(progress.defeatedBosses)?.bossId === first.bossId) {
+    return gymCard(first);
+  }
   const banked = jobsBanked(progress);
   const [job] = buildContractBoard(progress).rows;
   if (banked < NEAR_JOBS) {
@@ -303,7 +317,7 @@ export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = 
   }
   const gym = nextGym(progress.defeatedBosses);
   if (gym) {
-    return { heading: 'NEXT GYM', name: gym.leader.toUpperCase(), where: `At ${gym.building.toUpperCase()} in ${gym.standsIn.toUpperCase()}` };
+    return gymCard(gym);
   }
   // "Next, a treasure: ..." and "Next, a legend: ...": the kind is the heading.
   const chase = chaseLine(progress, vault);
@@ -316,6 +330,11 @@ export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = 
   // call, 7 Dec 2026: a save with every gym, the treasure and every legend
   // came home to a screen with no next thing on it).
   return job ? railJobCard(progress, job, 'NEXT JOB') : undefined;
+}
+
+/** A gym as the card says it: its leader, and where they are. */
+function gymCard(gym: ValeGym): NextStepCard {
+  return { heading: 'NEXT GYM', name: gym.leader.toUpperCase(), where: `At ${gym.building.toUpperCase()} in ${gym.standsIn.toUpperCase()}` };
 }
 
 /** The rail's job as the card says it: ANOTHER CASE once THE CASE was the last one banked. */
