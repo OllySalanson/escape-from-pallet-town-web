@@ -9,7 +9,8 @@ import { moveBits, moveLook, type MoveLook, type Spot } from './moveMotion';
  * put together from the pieces the move is thrown as (`moveArt.ts`), so the
  * picture and the attack are one thing. A move with no attack of its own has
  * what it does - up for a stat that rises, down for one that falls, a Z for
- * sleep - or else its type's. Pure.
+ * sleep - or else its type's. And there is more of it the harder it hits, so
+ * the stronger of two is seen before a number is read. Pure.
  */
 export type SignRows = readonly string[];
 
@@ -32,6 +33,7 @@ const INK: Readonly<Record<string, string>> = {
 
 const UP: SignRows = ['.....r.....', '....ryr....', '...rywyr...', '..rywwyyr..', '.rywwyyyyr.', 'rrrrwyyrrrr', '...rwyyr...', '...rwyyr...', '...rwyyr...', '...rwyyr...', '...rrrrr...'];
 const ROCK: SignRows = ['....UUUUU....', '..UUttttuUU..', '.UttttttuuuU.', '.UttttttuuuUU', 'UttttuuutttuU', 'UtttuuutttuuU', 'UttuuuutuuuuU', '.UuuuuuuuuUU.', '..UUuuuuUUU..', '....UUUUU....'];
+const ROCK_SMALL: SignRows = ['...UUUU..', '.UUttuuU.', 'UtttuuuUU', 'UttuutuuU', '.UuuuuuU.', '..UUUUU..'];
 
 const dyed = (rows: SignRows, dye: Readonly<Record<string, string>>): SignRows => rows.map((row) => [...row].map((letter) => dye[letter] ?? letter).join(''));
 
@@ -45,10 +47,11 @@ const [, BLAZE] = MOVE_ART.blaze;
 const WISP = dyed(BLAZE, { r: 'P', o: 'P', y: 'p' });
 const BREATH = dyed(BLAZE, { r: 'P', o: 'b', y: 'l' });
 /** A mind's rings. */
-const MIND = drawn(19, (dx, dy) => {
+const ringed = (size: number): SignRows => drawn(size, (dx, dy) => {
   const out = Math.hypot(dx, dy);
-  return out < 1.6 ? 'w' : out >= 3.4 && out < 5.4 ? 'm' : out >= 7.4 && out < 9.4 ? 'M' : '.';
+  return out < 1.6 ? 'w' : out >= 3.4 && out < 5.4 ? 'm' : out >= 7.4 && out < 9.4 ? 'M' : out >= 11.4 && out < 13.4 ? 'm' : '.';
 });
+const [MIND, MIND_WIDE] = [ringed(19), ringed(27)];
 const MOON = drawn(15, (dx, dy) => {
   const out = Math.hypot(dx, dy);
   const bitten = Math.hypot(dx - 3.4, dy + 2.4);
@@ -97,6 +100,30 @@ const BY_LOOK: Readonly<Record<MoveLook, readonly SignBit[]>> = {
 const HUM = dyed(VOICE, { s: 'o', S: 'o' });
 const NUMBS = [bit('bolt', -5, 0), bit(HUM, 3, 0), bit(HUM, 9, 0)];
 const SNOW = [bit('frost', 0, -6), bit('frost', -7, 5), bit('frost', 7, 5), bit('frostSmall', -9, -5), bit('frostSmall', 9, -5), bit('frostSmall', 0, 10)];
+/** `count` of a thing in a ring, from the top round. */
+const ringOf = (count: number, out: number, art: MoveArtName, frame = 0): readonly SignBit[] =>
+  Array.from({ length: count }, (_each, at) => bit(art, Math.sin((at / count) * Math.PI * 2) * out, -Math.cos((at / count) * Math.PI * 2) * out, frame));
+/** A move's picture when it is a light one, and when it is as hard as they come: in between it is the one it has. */
+const LIGHT: Partial<Readonly<Record<MoveLook | PokemonType, readonly SignBit[]>>> = {
+  blow: [bit('star')],
+  fire: [bit('flame')],
+  water: [bit('drop', 0, -4), bit('drop', -6, 4), bit('drop', 6, 4)],
+  leaves: [bit('leaf', -3, -2), bit('leafFlat', 4, 6)],
+  spark: [bit('bolt')],
+  [PokemonType.Ice]: [bit('frost'), bit('frostSmall', -8, 5), bit('frostSmall', 8, -5)],
+  [PokemonType.Rock]: [bit(ROCK_SMALL, -3, 1), bit('grain', 7, 5), bit('grain', 6, -6)],
+};
+const HEAVY: typeof LIGHT = {
+  blow: [bit('star', 0, 0, 1), ...ringOf(8, 14, 'chip')],
+  fire: [bit('flame', -9, 4), bit('flame', 9, 4), bit('blaze', 0, -2)],
+  water: [bit('drop', 0, -10), bit('drop', -7, -4), bit('drop', 7, -4), bit('drop', 0, 1), bit('drop', -11, 5), bit('drop', 11, 5), bit('drop', -5, 9), bit('drop', 5, 9)],
+  leaves: [bit('leaf', -6, -6), bit('leaf', 6, 6), bit('leaf', 6, -4), bit('leaf', -6, 4), bit('leafFlat', 0, 11), bit('leafFlat', 1, -11)],
+  spark: [bit('bolt', -8, 1), bit('bolt', 0, -4), bit('bolt', 8, 1), bit('spark', 0, 9)],
+  bubbles: [bit('bubbleBig', -4, 4), bit('bubble', 7, -4), bit('bubble', -5, -8), bit('bubble', 7, 8), bit('bubbleSmall', 3, -11), bit('bubbleSmall', -12, -2)],
+  [PokemonType.Ice]: [bit('frost'), ...ringOf(5, 11, 'frost'), ...ringOf(5, 7, 'frostSmall').map(({ rows, x, y }) => ({ rows, x: -x, y: -y }))],
+  [PokemonType.Psychic]: [bit(MIND_WIDE)],
+  [PokemonType.Ground]: [bit(ROCK, -5, -4), bit(ROCK_SMALL, 8, 0), bit('grain', -10, 6), bit('grain', -4, 9, 1), bit('grain', 3, 10), bit('grain', 9, 9, 1), bit('grain', 3, -10)],
+};
 const BY_TYPE: Partial<Readonly<Record<PokemonType, readonly SignBit[]>>> = {
   [PokemonType.Ice]: SNOW,
   [PokemonType.Rock]: [bit(ROCK, 0, 1)],
@@ -133,8 +160,9 @@ const arrows = (rows: SignRows, twice: boolean): readonly SignBit[] => (twice ? 
 /** The picture of a move. */
 export function moveSign(move: MoveBase): readonly SignBit[] {
   const look = moveLook(move);
+  const grown = move.power >= 85 ? HEAVY : move.power > 0 && move.power <= 40 ? LIGHT : {};
   if (look) {
-    return look === 'spark' && move.power <= 0 ? NUMBS : BY_LOOK[look];
+    return look === 'spark' && move.power <= 0 ? NUMBS : (grown[look] ?? BY_LOOK[look]);
   }
   const { status, weather, boosts } = move.effects;
   const [boost] = boosts;
@@ -149,7 +177,7 @@ export function moveSign(move: MoveBase): readonly SignBit[] {
     }
   }
   // What is left is SPLASH.
-  return BY_TYPE[move.type] ?? BY_LOOK.water;
+  return grown[move.type] ?? BY_TYPE[move.type] ?? BY_LOOK.water;
 }
 
 /** Draws one piece with its middle at `x`, `y`, a pixel at a time. */

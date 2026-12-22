@@ -30,6 +30,21 @@ describe("a move's own picture", () => {
     expect(new Set(drawn).size).toBe(first.length);
   });
 
+  it('has more in it the harder the move hits', () => {
+    for (const kind of [
+      ['tackle', 'headbutt', 'double-edge'],
+      ['ember', 'fire-punch', 'flamethrower'],
+      ['powder-snow', 'aurora-beam', 'ice-beam'],
+      ['water-gun', 'surf'],
+      ['thunder-shock', 'thunder-punch', 'thunderbolt'],
+      ['razor-leaf', 'solar-beam'],
+      ['psybeam', 'psychic'],
+    ]) {
+      const sizes = kind.map((name) => pixelsOf(moveSign(MOVE_CATALOGUE[name])).size);
+      expect(sizes, kind.join(', ')).toEqual([...new Set(sizes)].sort((a, b) => a - b));
+    }
+  });
+
   it('points up for a stat that rises and down for one that falls', () => {
     const widest = (name: string) => {
       const rows = moveSign(MOVE_CATALOGUE[name])[0].rows.map((row) => [...row].filter((letter) => letter !== '.').length);
