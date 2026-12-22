@@ -204,9 +204,10 @@ const KIT = `(() => {
 /**
  * What is the player's and has to be there at the end, out of a save: not the
  * clocks, the dice, the ground walked, how hurt anybody is, the keys pressed so
- * far or how much of Oak's tale a longer walk had room for.
+ * far, how much of Oak's tale a longer walk had room for or which of his first
+ * words he has still to say, which he says the next time.
  */
-const VOLATILE = /(^|\.)raid(Memory|Progress\.raidMemory|Progress\.surveyed|Progress\.trodden|Progress\.arenaTaleTold|Progress\.keysLearned)\b|leftMs$|(^|\.)(savedAt|playTime\w*|playedMs|lastPlayed\w*|updatedAt|createdAt|startedAt|at|seed|nextSeed|raidSeed|id|currentHp|xp|experience|level|moves|pp|pendingMoves|primaryStatus|raidId|elapsedMs|durationMs|hash|checksum|friendship|steps\w*|pokemonIds)$/;
+const VOLATILE = /(^|\.)raid(Memory|Progress\.raidMemory|Progress\.surveyed|Progress\.trodden|Progress\.arenaTaleTold|Progress\.keysLearned|Progress\.firstWordsHeard)\b|leftMs$|(^|\.)(savedAt|playTime\w*|playedMs|lastPlayed\w*|updatedAt|createdAt|startedAt|at|seed|nextSeed|raidSeed|id|currentHp|xp|experience|level|moves|pp|pendingMoves|primaryStatus|raidId|elapsedMs|durationMs|hash|checksum|friendship|steps\w*|pokemonIds)$/;
 function flat(value, path = '', into = {}) {
   if (Array.isArray(value)) {
     // Lists of ids are sets: what is in one matters, and not when it went in.
@@ -240,8 +241,8 @@ const sameStorage = (storage) =>
         }
       }),
   );
-/** Words as they compare: a number in them is only what the clock or the dice made it. */
-const alike = ({ kind, words }) => `${kind}:${words.replace(/\d+/g, '#')}`;
+/** Words as they compare: a number in them is only what the clock or the dice made it, and a ribbon come back to says where as well. */
+const alike = ({ kind, words }) => `${kind}:${(kind === 'ribbon' ? words.split(', ').slice(0, 2).join(', ') : words).replace(/\d+/g, '#')}`;
 
 class Player {
   constructor(name, browser, page) {
