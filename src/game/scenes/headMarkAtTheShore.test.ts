@@ -93,3 +93,16 @@ describe("the player's head mark at a cloud's edge", () => {
     expect(gone.mark.visible).toBe(true);
   });
 });
+
+describe("the player's head mark before THE RAID ARENA's gate", () => {
+  it('gives way to the arrow in the gate, and comes back with it gone', () => {
+    const { scene, mark } = yard({ x: 0, y: 0 }, { keeperShown: false });
+    const marks = { overThePlayer: true };
+    Object.assign(scene as object, { runnerWayMarks: marks });
+    scene.settleHeadMark();
+    expect(mark.visible).toBe(false);
+    marks.overThePlayer = false;
+    scene.settleHeadMark();
+    expect(mark.visible).toBe(true);
+  });
+});
