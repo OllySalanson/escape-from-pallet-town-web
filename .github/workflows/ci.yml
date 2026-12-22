@@ -35,6 +35,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Names any migration the live database does not have yet, at the top of the run.
+      - name: Live database list
+        run: node tools/supabase/liveMigrations.mjs
+
       - name: Lint
         run: npm run lint
 

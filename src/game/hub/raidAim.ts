@@ -12,7 +12,8 @@ import { jobChoice, mayTurnJobDown, noJobChoice } from '../objectives/standingBo
  * again: its thing is laid on every raid until it comes home, whatever the
  * raid is out for. What the choice changes is what the compass follows, and
  * whether a job is carried. The first two missions are the whole of the raid
- * that carries them, so their row has nothing else on it.
+ * that carries them, and until free roam a mission is the only thing there is to
+ * do (`base/firstChapter.ts`), so their row has nothing else on it.
  *
  * Phaser-free, so the card's rules are tested without a browser.
  */
@@ -21,6 +22,8 @@ import { jobChoice, mayTurnJobDown, noJobChoice } from '../objectives/standingBo
 export interface AimMission {
   readonly errandId: string;
   readonly held: boolean;
+  /** Until free roam, one thing at a time: nothing else is on offer beside it (`isFreeRoam`). */
+  readonly alone?: true;
   /**
    * Its thing, when it is not laid in its own place but waits in the bag the
    * last raid lost, where the player fell (`run/lostHaul.ts`): the raid is out
@@ -46,11 +49,11 @@ function nothingBeside(jobs: readonly RaidContract[]): string {
 
 /**
  * The row's values, in its order: the mission first, then each job, then
- * nothing. A held mission is the only value its row has; with no mission, the
+ * nothing. A held mission, or one of the first chapter's, is the only value its row has; with no mission, the
  * jobs and nothing only where a job may be turned down, as the JOB row was.
  */
 export function aimChoices(mission: AimMission | undefined, jobs: readonly RaidContract[]): readonly string[] {
-  if (mission?.held) {
+  if (mission?.held || mission?.alone) {
     return [MISSION_AIM];
   }
   const ids = jobs.map((job) => job.id);
@@ -69,7 +72,7 @@ export function aimChoices(mission: AimMission | undefined, jobs: readonly RaidC
  */
 export function aimChosen(mission: AimMission | undefined, jobs: readonly RaidContract[], chosen: string | undefined): RaidAim {
   if (mission) {
-    if (!mission.held) {
+    if (!mission.held && !mission.alone) {
       const job = jobs.find((each) => each.id === chosen);
       if (job) {
         return { kind: 'job', contract: job };

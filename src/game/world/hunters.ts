@@ -322,7 +322,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
 ];
 
 /**
- * **The one hard hunter: GIOVANNI, from a save's fifth raid.**
+ * **The one hard hunter: GIOVANNI, from a save's sixth raid.**
  *
  * The captain, 2026-09-23: the hunters are easy, like Tarkov's AI raiders,
  * and "later down the line in single player mode I'll introduce one who's
@@ -381,12 +381,12 @@ export const GIOVANNI: HunterRival = {
 /** Everybody who can hunt a patch: the five, then GIOVANNI. */
 export const EVERY_HUNTER: readonly HunterRival[] = [...HUNTER_RIVALS, GIOVANNI];
 
-/** The raid, counted from one, on which Giovanni first hunts a patch. */
-export const HARD_HUNTER_FROM_RAID = 5;
+/** The raid, counted from one, on which Giovanni first hunts a patch: the fifth that anybody hunts, the first being for a PIDGEY. */
+export const HARD_HUNTER_FROM_RAID = 6;
 
 /**
  * Whether the raid a save deploys next has Giovanni in it: every raid from the
- * fifth, counted in raids deployed as `rivalForRaid` counts them, so nothing
+ * sixth, counted in raids deployed as `rivalForRaid` counts them, so nothing
  * is stored and the telly and the final check can say so before it goes.
  */
 export const hardHunterForRaid = (raidsDeployed: number): HunterRivalId | undefined =>
@@ -449,12 +449,12 @@ export const warnsOfAce = (rival: HunterRival, enraged: boolean, rivalStarter?: 
  * a face that changed mid-raid would be a different hunter, not the same one
  * catching up. Derived from the raid count the save already keeps
  * (`raidProgress.raidRecord`), so nothing new is stored and a reload cannot
- * skip anybody: the first raid is Blue, the sixth is Blue again.
+ * skip anybody. Nobody hunts the very first raid, which is for a PIDGEY
+ * (`hub/pidgeyMission.ts`), so it is nobody's turn: Blue's is the second raid,
+ * and the seventh again.
  */
 export const rivalForRaid = (raidsDeployed: number): OrdinaryRivalId =>
-  HUNTER_RIVALS[
-    ((Math.floor(raidsDeployed) % HUNTER_RIVALS.length) + HUNTER_RIVALS.length) % HUNTER_RIVALS.length
-  ].id;
+  HUNTER_RIVALS[Math.max(0, Math.floor(raidsDeployed) - 1) % HUNTER_RIVALS.length].id;
 
 /**
  * The four hunters after Blue were MISTY, LT. SURGE, KOGA and SABRINA until

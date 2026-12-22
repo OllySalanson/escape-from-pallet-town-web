@@ -10,10 +10,11 @@
 // events) on the pad's own button for it - the d-pad's arm, OK, BACK, a letter's
 // chip - held as long as the key would be. A press the pad has no button for at
 // that moment is said (PAD: ...), counted, and made as a key, so the run goes on. --home goes
-// on from the result into the harbour: Oak's tour after the first mission, every
-// line read and pictured - out of Joy's Center by its mat once she is done, as a
-// player walks out, on with Oak to the POLICEMAN, and back with him to the
-// Raid Arena and in - until the player is their own again. --again goes on
+// on from the result into the hall: the PIDGEY out into the cloud and JOY in behind
+// it (`base/pidgeyFindsJoy.ts`), every line read and pictured, until the player is
+// their own again - and on a build from before 22 Dec 2026, Oak's tour after the
+// first mission: out of Joy's Center by its mat once she is done, on with Oak to
+// the POLICEMAN, and back with him to the Raid Arena and in. --again goes on
 // from there to the second raid: up the runner to the fence (through the
 // Arena's door first, on a build that leaves them outside), SPACE on whatever asks and the
 // key the rim card's keys line names, every box and screen read and pictured,
@@ -22,9 +23,12 @@
 // With --catch it plays on through the first raid as a newcomer follows the chip:
 // walks up to the Pidgey Oak names, fights it under half HP and throws a ball (or,
 // with --ko, knocks it out and goes to the second; with --miss, throws every ball at
-// it at full HP, each breaking free, and runs), then fetches Joy's MEDICINE BAG
-// the compass turns to (the ride home waits for it), then walks out by the nearest
-// exit, running from anything else wild, to the result card. With --greedy it
+// it at full HP, each breaking free, and runs), then walks out by the ride that
+// comes for it, to the result card. MISSION 1 is all of that raid since 22 Dec 2026
+// (`hub/pidgeyMission.ts`): the flags below are for a raid out for a thing too, as a
+// build from before it plays, or the raid after (`raid.mjs <url> --missions=0
+// --raids=1 --errands=medicine-bag`). There it fetches Joy's MEDICINE BAG the
+// compass turns to (the ride home waits for it) first. With --greedy it
 // goes for the raid's stake once the bag is in the pack and the ride called -
 // the one a new save's first raid lays a few steps past the bag - and says
 // whether a hunter is after it by the time it has the money. With --late it never

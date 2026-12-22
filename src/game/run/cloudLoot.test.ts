@@ -27,8 +27,8 @@ function spotsInReach(missionsHome: number): { inReach: number; all: number } {
 // the raid down to Millbrook and the roll still laid the whole vale's pool on it.
 describe('the ground of a raid under the portal’s cloud', () => {
   it.each([
-    { mission: 1, missionsHome: 0, guided: bag, firstRaid: true },
-    { mission: 2, missionsHome: 1, guided: key, firstRaid: false },
+    { mission: 2, missionsHome: 0, guided: bag, firstRaid: true },
+    { mission: 3, missionsHome: 1, guided: key, firstRaid: false },
   ])('holds the loot its own spots were drawn with on mission $mission, not the whole vale’s', ({ missionsHome, guided, firstRaid }) => {
     const { inReach, all } = spotsInReach(missionsHome);
     // The cloud is what makes this a question: most of the vale is under it.

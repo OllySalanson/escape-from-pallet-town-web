@@ -1314,6 +1314,17 @@ committed. They stand on the field while a hunter challenges, as FireRed's do
   one is that picture unchanged. The POKeDEX is drawn by the same script, every
   pixel, from no other picture. Edit the script and run it again; never the files.
 
+### `trainers/bruno-unmoved.png` - BRUNO sitting down for his fight
+
+- **What it is.** Six pictures of BRUNO for the whole of his fight, 64x64 each in
+  a row: arms folded and eyes shut, with one eye open, grinning, with his fists up,
+  with them down on the ground, and bowing (`src/game/feel/brunoSits.ts`).
+- **Who made it.** They are `trainers/bruno.png` above, **ripped from a commercial
+  Pokemon game and accepted knowingly** on the same ruling, with his face and his
+  arms drawn over, and the leg his hand was in front of drawn from the other one,
+  for this game on 22 Dec 2026 by `scripts/draw-bruno-unmoved.mjs`, in that
+  picture's own colours. Edit the script and run it again; never the file.
+
 ### `trainers/lorelei-freezing.png` - LORELEI on her own ice
 
 - **What it is.** Twelve pictures of LORELEI for the whole of her fight, 64x64 each

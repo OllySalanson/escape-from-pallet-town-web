@@ -437,7 +437,7 @@ export function deployOptions(args) {
     owned: list('owned').map(Number),
     banked: option('banked'),
     // --raids=N - a save that has deployed N raids, so the next is raid N + 1:
-    // `--raids=4` meets GIOVANNI, the hard hunter (`hardHunterForRaid`).
+    // `--raids=5` meets GIOVANNI, the hard hunter (`hardHunterForRaid`).
     raids: option('raids'),
     debt: option('debt'),
     hp: option('hp'),

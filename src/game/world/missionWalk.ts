@@ -57,7 +57,7 @@ export interface MissionWalk {
   readonly inTheWay: readonly WorldEntity[];
 }
 
-/** The mission the ladder gives `number`th (1 is JOY's MEDICINE BAG), as its title numbers it. */
+/** The mission that lifts the harbour's `number`th piece: 1 is JOY's MEDICINE BAG, whose ribbon says MISSION 2 (`FIRST_BANK_MISSION`). */
 export function ladderErrand(number: number): Errand {
   const mission = BANK_MISSIONS[number - 1];
   if (!mission) {

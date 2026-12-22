@@ -59,8 +59,9 @@ try {
 
   // --- Oak at the rail, spoken to again --------------------------------------
   // The driver's partner comes with the harbour's cloud gone, and a town with no
-  // cloud has no missions to give: put the cloud back, as a new game has it.
-  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE}')); delete save.raidProgress.cloudEarned; delete save.raidProgress.cloudLifted; localStorage.setItem('${SAVE}', JSON.stringify(save)); })()`);
+  // cloud has no missions to give: put the cloud back, and JOY's bag asked for,
+  // as a game home from its first raid with a PIDGEY has it.
+  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE}')); delete save.raidProgress.cloudEarned; delete save.raidProgress.cloudLifted; save.raidProgress.errands = [{ id: 'medicine-bag', status: 'started', found: 0, lossesHeard: 0, told: true }]; save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } }; localStorage.setItem('${SAVE}', JSON.stringify(save)); })()`);
   await page.send('Page.reload', {});
   await page.waitFor(`${GAME}?.scene.isActive('title')`, { timeoutMs: 60_000, what: 'the title' });
   await sleep(600);
@@ -69,7 +70,7 @@ try {
   await page.evaluate(`${GAME}.pauseLoop()`);
   await step(page, 3);
   const errands = await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE}')).raidProgress.errands ?? []`);
-  check(errands.some((each) => each.id === 'medicine-bag' && each.status === 'started'), "a new game has Joy's MEDICINE BAG in hand");
+  check(errands.some((each) => each.id === 'medicine-bag' && each.status === 'started'), "the game has Joy's MEDICINE BAG in hand");
   const outside = await inBase(page, 'b.currentTile');
   await walk(page, 'ArrowUp', outside.y - 17);
   await walk(page, 'ArrowUp', 1);

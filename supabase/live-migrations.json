@@ -1,0 +1,45 @@
+{
+  "live": [
+    "20261003014022_map_submissions.sql",
+    "20261003023658_private_schema.sql",
+    "20261003023717_private_definer_functions.sql",
+    "20261003023721_public_entry_points.sql",
+    "20261003030218_owner_reviews.sql",
+    "20261010040340_player_feedback.sql",
+    "20261010040418_admins_not_anonymous.sql",
+    "20261010040431_admins_not_anonymous_once_per_query.sql",
+    "20261010050814_feedback_security_tidy.sql",
+    "20261010054441_feedback_hardening.sql",
+    "20261010055826_map_file_areas_links.sql",
+    "20261010063735_map_file_berry_trees_boulders.sql",
+    "20261011235856_console_leaderboards.sql",
+    "20261012021012_published_map_updates.sql",
+    "20261012034832_redteam_fixes.sql",
+    "20261012034857_upload_slots_policy.sql",
+    "20261012191615_upload_byte_budget.sql",
+    "20261012191635_upload_slots_policy_role.sql",
+    "20261012200035_shared_harbour.sql",
+    "20261012202915_knocking.sql",
+    "20261012205143_unique_names.sql",
+    "20261012214555_play_counts.sql",
+    "20261012214611_play_counts_policy.sql",
+    "20261012220702_play_stats_named.sql",
+    "20261012222140_admin_is_the_owner.sql",
+    "20261012222224_admin_is_the_owner_grants.sql",
+    "20261013003747_raid_rooms.sql",
+    "20261013003855_raid_rooms_watch_policy.sql",
+    "20261013005828_raid_rooms_four.sql",
+    "20261013022629_raid_room_loot.sql",
+    "20261013114734_play_testers.sql",
+    "20261129205025_flight_recordings.sql",
+    "20261129210152_play_sessions.sql",
+    "20261129210205_play_sessions_admins_not_anonymous.sql",
+    "20261222223730_security_review_fixes.sql"
+  ],
+  "waiting": {
+    "20261112120000_visits_until_you_leave.sql": {
+      "since": "2026-11-12",
+      "without": "An owner who picks SEE THEM OUT is told they did, and the visitor stays standing in their house."
+    }
+  }
+}
