@@ -2,19 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { getSpeciesById } from '../pokemon/species';
 import { DEEP_WATER_SLOTS, FISHING_WATER_SLOTS } from '../world/generated/fishingWaters';
 import { BASE_STAGE_HEIGHT, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
+import { orbiterReach } from '../film/orbiter';
 import { OVERVIEW_BAR_HEIGHT } from './valeOverview';
 import {
   BAND_ZOOM,
   FAR_SHOWS_FROM_ZOOM,
+  FLY_SPEED,
   PANORAMA,
   GUTTER_MIN,
+  HOLD_TO_SEE_MS,
   LOG_WELL,
   MORNING_ENDS_AT,
   MOST_OF_A_KIND,
   SEA_EDGE,
   SEA_HOURS,
   SEA_LIFE,
+  SHIP_EVERY_MS,
   SIGHTINGS_PER_LOOK,
+  SIGHTS_SLACK,
   SKY_LIFE,
   SKY_PASSES,
   SKY_ROUND_MS,
@@ -37,6 +42,7 @@ import {
   turnBehind,
   waterlineOf,
   type SeaSighting,
+  shipAt,
 } from './seaTelescope';
 
 /** A repeatable stand-in for Math.random. */
@@ -381,5 +387,42 @@ describe("THE POINT's coin telescope: the ends of the sea", () => {
     }
     expect(travel(PANORAMA.width - SEA_EDGE - 1, 3).heading).toBe(-1);
     expect(travel(SEA_EDGE + 1, -3).heading).toBe(1);
+  });
+});
+
+describe("THE POINT's coin telescope: TEAM PLANET, who cannot leave orbit", () => {
+  const looks = Array.from({ length: SHIP_EVERY_MS / 100 }, (_look, index) => index * 100);
+
+  it('takes them over the middle of the first look a few seconds in, and inside the glass', () => {
+    const middle = looks.filter((ms) => Math.abs((shipAt(ms)?.x ?? 0) - PANORAMA.width / 2) < 20);
+    expect(middle[0]).toBeGreaterThan(4000);
+    expect(middle[0]).toBeLessThan(9000);
+    // A small phone held upright has the smallest glass there is: 375 wide, and under 300 tall.
+    const lens = lensFor(375, 280);
+    expect(PANORAMA.horizon + 34 - shipAt(middle[0])!.y).toBeLessThan(lens.radius - 20);
+  });
+
+  it('keeps them clear of the hills all the way over, and brings them round again', () => {
+    for (const ms of looks) {
+      const at = shipAt(ms);
+      expect(shipAt(ms + SHIP_EVERY_MS)).toEqual(at);
+      if (at) expect(at.y).toBeLessThan(PANORAMA.horizon - 25);
+    }
+    expect(looks.some((ms) => shipAt(ms) === null)).toBe(true);
+  });
+
+  it('is quicker than anything that flies, and slower than the glass can be turned at its closest', () => {
+    const speed = (shipAt(2000)!.x - shipAt(1000)!.x);
+    expect(speed).toBeGreaterThan(Math.max(...Object.values(FLY_SPEED)));
+    // 330 screen pixels a second held (`seaTelescopeView.ts`), at four screen pixels to one of the panorama.
+    expect(speed).toBeLessThan(330 / 4 / 2);
+  });
+
+  it('is nearly held by a glass pointed ahead of it that never moves, and so by one that moves a little', () => {
+    const reach = orbiterReach(2);
+    const across = (reach.right - reach.left) / 4 + (SIGHTS_SLACK * 2) / 4;
+    const passesIn = (across / (shipAt(2000)!.x - shipAt(1000)!.x)) * 1000;
+    expect(passesIn).toBeGreaterThan(HOLD_TO_SEE_MS * 0.8);
+    expect(passesIn).toBeLessThan(HOLD_TO_SEE_MS);
   });
 });

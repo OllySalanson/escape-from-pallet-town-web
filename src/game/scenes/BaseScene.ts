@@ -3800,6 +3800,7 @@ export class BaseScene extends Phaser.Scene {
         frame: getIdleFrame('up'),
         headTop: CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(this.playerTexture),
       },
+      orbiting: endingSeen(this.savedGame.raidProgress),
       see: (dexId) => {
         const fresh = this.saveManager.registerSeen([dexId]).length > 0;
         this.savedGame = this.saveManager.load() ?? this.savedGame;

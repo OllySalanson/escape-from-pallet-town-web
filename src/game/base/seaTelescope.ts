@@ -271,6 +271,26 @@ export const FLY_SPEED: Readonly<Record<'glide' | 'flutter', number>> = { glide:
 /** How far past either end of the sea a flyer comes in from and goes out to. */
 export const FLY_OFF = 16;
 
+/**
+ * TEAM PLANET, for a player who has seen the last of them (`film/ending.ts`):
+ * they cannot leave orbit, so their ship goes over the sea too, high above the
+ * hills, and round it goes again. It is already on its way as the glass opens,
+ * and over the middle of the first look a few seconds in, so nobody has to know
+ * to look for it. It is quicker than any flyer.
+ */
+export const SHIP_CROSSES_MS = 36_000;
+export const SHIP_EVERY_MS = 60_000;
+const SHIP_HEAD_START_MS = 11_000;
+/** How far past either end of the sea it comes in from: its own length, and the letter behind it. */
+const SHIP_OFF = 24;
+
+/** Where the ship is `ms` into a look, in panorama pixels, or null while it is round the other side. */
+export function shipAt(ms: number): { readonly x: number; readonly y: number } | null {
+  const across = ((ms + SHIP_HEAD_START_MS) % SHIP_EVERY_MS) / SHIP_CROSSES_MS;
+  if (across >= 1) return null;
+  return { x: -SHIP_OFF + across * (PANORAMA.width + SHIP_OFF * 2), y: 64 - Math.sin(across * Math.PI) * 10 };
+}
+
 /** What crosses the sky on one look at `hour`, each one of a flock its own sighting, numbered on from `firstId`. */
 export function rollSky(hour: SeaHour, firstId: number, rng: () => number = Math.random): readonly SeaSighting[] {
   const passes = dealKinds(companyAt(SKY_LIFE, hour), hour, SKY_PASSES.length, rng);
