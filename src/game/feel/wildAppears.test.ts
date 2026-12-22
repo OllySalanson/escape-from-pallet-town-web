@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { PokemonType } from '../pokemon/PokemonType';
 import { BATTLE_PIC_COORDS } from '../pokemon/generated/battlePicCoords';
 import { ALL_SPECIES } from '../pokemon/species';
-import { APPEARED_MS, onTheWay, plateOff, wayIn, wayInBits, type WayIn } from './wildAppears';
+import { APPEARED_MS, onTheWay, plateOff, shakesAt, wayIn, wayInBits, type WayIn } from './wildAppears';
 
-const WAYS: readonly WayIn[] = ['springs', 'swoops', 'drops', 'splashes', 'digs', 'drifts', 'strides'];
+const WAYS: readonly WayIn[] = ['springs', 'thumps', 'swoops', 'drops', 'splashes', 'digs', 'drifts', 'strides'];
 const FRAMES = Array.from({ length: Math.ceil(APPEARED_MS / 10) }, (_one, index) => index * 10);
 
 describe('how a wild one comes on', () => {
@@ -40,7 +40,7 @@ describe('how a wild one comes on', () => {
   it('comes by its own kind of way', () => {
     const way = (name: string) => {
       const found = ALL_SPECIES.find((each) => each.name.toLowerCase() === name)!;
-      return wayIn(found.dexId, [found.primaryType, found.secondaryType], (BATTLE_PIC_COORDS[found.dexId]?.[2] ?? 0) > 0);
+      return wayIn(found.dexId, [found.primaryType, found.secondaryType], (BATTLE_PIC_COORDS[found.dexId]?.[2] ?? 0) > 0, found.weightHg);
     };
     expect(['pidgey', 'zubat', 'butterfree', 'beedrill', 'moltres'].map(way)).toEqual(Array(5).fill('swoops'));
     expect(['caterpie', 'kakuna'].map(way)).toEqual(['drops', 'drops']);
@@ -48,7 +48,18 @@ describe('how a wild one comes on', () => {
     expect(['diglett', 'geodude', 'onix'].map(way)).toEqual(Array(3).fill('digs'));
     expect(['gastly', 'abra', 'mewtwo', 'magnemite', 'koffing'].map(way)).toEqual(Array(5).fill('drifts'));
     expect(['rattata', 'oddish', 'doduo', 'pikachu', 'exeggcute'].map(way)).toEqual(Array(5).fill('springs'));
+    expect(['snorlax', 'arcanine', 'machamp'].map(way)).toEqual(Array(3).fill('thumps'));
     expect(wayIn(0, [PokemonType.Normal, undefined], false)).toBe('springs');
+  });
+
+  it('shakes the field under a heavy one as it comes down, and under nothing that flies or is light', () => {
+    expect(shakesAt('thumps', 4_600)).toBe(430);
+    expect(onTheWay('thumps', 430).up).toBe(0);
+    expect(shakesAt('digs', 2_100)).toBe(520);
+    expect(onTheWay('digs', 520).up).toBe(0);
+    expect(shakesAt('digs', 8)).toBeNull();
+    expect(shakesAt('swoops', 2_100)).toBeNull();
+    expect(shakesAt('springs', 35)).toBeNull();
   });
 
   it('slides the plates in after them, and leaves them home', () => {

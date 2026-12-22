@@ -52,7 +52,7 @@ export function joining(ms: number, lay: Spot, opens: Spot): Joining {
       ball: {
         x: Math.round(lay.x + (opens.x - lay.x) * share),
         y: Math.round(lay.y + (opens.y - lay.y) * share - ARC * Math.sin(Math.PI * share)),
-        angle: Math.round(TURNS * share),
+        angle: Math.round(TURNS * share) || 0,
       },
       friend: null,
       joy: 0,

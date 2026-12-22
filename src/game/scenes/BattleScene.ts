@@ -85,7 +85,7 @@ import { AILMENTS_SHOW, SIGN_EVERY_MS, ailmentBits, ailmentMs, ailmentOn } from 
 import { HEAL_GLOW, HEAL_GLOW_MS, healBits, isCure } from '../feel/healGlow';
 import { joyAfter } from '../feel/partnerJoy';
 import { CAUGHT_JOINS } from '../feel/caughtJoins';
-import { WILD_APPEARS, wayIn } from '../feel/wildAppears';
+import { WILD_APPEARS, shakesAt, wayIn } from '../feel/wildAppears';
 import { BATTLE_PIC_COORDS } from '../pokemon/generated/battlePicCoords';
 import { ComingOn } from '../ui/ComingOn';
 import { JoinsYou, type Stood } from '../ui/JoinsYou';
@@ -2214,13 +2214,16 @@ export class BattleScene extends Phaser.Scene {
           continue;
         }
         this.slides.delete(sprite);
-        const { dexId, primaryType, secondaryType } = pokemon.base;
+        const { dexId, primaryType, secondaryType, weightHg } = pokemon.base;
+        const way = side === 'player' ? 'strides' : wayIn(dexId, [primaryType, secondaryType], (BATTLE_PIC_COORDS[dexId]?.[2] ?? 0) > 0, weightHg);
+        const shakes = shakesAt(way, weightHg);
         const key = plateKey(ref.side, ref.slot);
         this.comingOn.set(
           key,
           new ComingOn(this, {
             sprite,
-            way: side === 'player' ? 'strides' : wayIn(dexId, [primaryType, secondaryType], (BATTLE_PIC_COORDS[dexId]?.[2] ?? 0) > 0),
+            way,
+            shakes: shakes === null ? undefined : { atMs: shakes, field: () => this.cameras.main.shake(110, 0.006) },
             spot: combatantSpot(side, ref.slot, this.state.unitCount, this.fieldRise),
             seat: this.seatedY(ref),
             plate: this.plateFor(ref)?.container,

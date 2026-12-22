@@ -18,6 +18,8 @@ export interface ComingOnParts {
   readonly plate?: Phaser.GameObjects.Container;
   /** Which edge its plate slides in from. */
   readonly plateFrom: -1 | 1;
+  /** Told once if it is heavy, as it comes down (`shakesAt`). */
+  readonly shakes?: { readonly atMs: number; readonly field: () => void };
   /** It is there: told once, however it got there. */
   readonly landed: () => void;
 }
@@ -40,6 +42,10 @@ export class ComingOn {
 
   /** False once it is there. */
   update(deltaMs: number): boolean {
+    const { shakes } = this.parts;
+    if (shakes && this.ms < shakes.atMs && this.ms + deltaMs >= shakes.atMs) {
+      shakes.field();
+    }
     this.ms += deltaMs;
     if (this.ms >= APPEARED_MS) {
       this.stop();

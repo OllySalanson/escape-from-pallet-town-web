@@ -9,8 +9,9 @@ import type { MoveBit } from './moveMotion';
  *
  * Now it comes at you as a dark shape and lands in its own colours, by its own
  * way in: up out of the grass with the leaves flying, down on its wings, on a
- * thread, out of the water, up through the ground, or out of thin air. Yours
- * strides in to meet it, and their plates slide in behind them.
+ * thread, out of the water, up through the ground, or out of thin air; and the
+ * field shakes under a heavy one. Yours strides in to meet it, and their plates
+ * slide in behind them.
  *
  * It is over before its line has been read, nothing waits for it, and any press
  * stands everybody where they belong at once. With less motion asked for they
@@ -19,7 +20,7 @@ import type { MoveBit } from './moveMotion';
  */
 export const WILD_APPEARS: boolean = true;
 
-export type WayIn = 'springs' | 'swoops' | 'drops' | 'splashes' | 'digs' | 'drifts' | 'strides';
+export type WayIn = 'springs' | 'thumps' | 'swoops' | 'drops' | 'splashes' | 'digs' | 'drifts' | 'strides';
 
 /** When all of it is over, whichever way they came. */
 export const APPEARED_MS = 640;
@@ -43,15 +44,25 @@ const ON_A_THREAD: ReadonlySet<number> = new Set([10, 11, 13, 14]);
 /** Birds that cannot fly. */
 const ON_FOOT: ReadonlySet<number> = new Set([84, 85]);
 
+/** What shakes the field as it comes down, in FireRed's hectograms: ARCANINE and up. */
+const HEAVY_HG = 1_000;
+/** When each comes down on the ground, for those whose feet do. */
+const COMES_DOWN_MS: Readonly<Partial<Record<WayIn, number>>> = { thumps: 430, splashes: 460, digs: 520 };
+
+/** When the field shakes under this one, or null for one it does not. */
+export function shakesAt(way: WayIn, weightHg: number): number | null {
+  return weightHg >= HEAVY_HG ? (COMES_DOWN_MS[way] ?? null) : null;
+}
+
 /** `floats` is whether FireRed draws it off the ground (`BATTLE_PIC_COORDS`). */
-export function wayIn(dexId: number, types: readonly (PokemonType | undefined)[], floats: boolean): WayIn {
+export function wayIn(dexId: number, types: readonly (PokemonType | undefined)[], floats: boolean, weightHg = 0): WayIn {
   const is = (type: PokemonType): boolean => types.includes(type);
   if (ON_A_THREAD.has(dexId)) return 'drops';
   if (is(PokemonType.Water)) return 'splashes';
   if ((is(PokemonType.Flying) && !ON_FOOT.has(dexId)) || (is(PokemonType.Bug) && floats)) return 'swoops';
   if (is(PokemonType.Rock) || is(PokemonType.Ground)) return 'digs';
   if (floats || is(PokemonType.Ghost) || (is(PokemonType.Psychic) && !is(PokemonType.Grass))) return 'drifts';
-  return 'springs';
+  return weightHg >= HEAVY_HG ? 'thumps' : 'springs';
 }
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
@@ -79,6 +90,8 @@ const STRIDE = 118;
 
 const POSES: Readonly<Record<WayIn, (ms: number) => Partial<OnTheWay>>> = {
   springs: (ms) => ({ ...leap(ms, 120, 290, 430, 15), dark: ms < 300 }),
+  // It does not leap: it heaves itself up out of the grass, and comes down.
+  thumps: (ms) => ({ ...leap(ms, 100, 350, 430, 7), dark: ms < 340 }),
   splashes: (ms) => ({ ...leap(ms, 110, 300, 460, 22), dark: ms < 310 }),
   // Two heaves with its head out, and then the rest of it.
   digs: (ms) => {
@@ -140,6 +153,8 @@ const GRAINS = (index: number): Pick<MoveBit, 'art' | 'frame'> => ({ art: 'grain
 const BITS: Readonly<Record<WayIn, (ms: number) => readonly MoveBit[]>> = {
   // The grass moves first: that is what you see before you see it.
   springs: (ms) => [...thrown(ms, 20, 260, 4, 10, LEAVES), ...thrown(ms, 130, 420, 10, 34, LEAVES)],
+  // The most of it as it lands, thrown out wide and low.
+  thumps: (ms) => [...thrown(ms, 20, 260, 4, 10, LEAVES), ...thrown(ms, 110, 300, 8, 22, LEAVES), ...thrown(ms, 430, 165, 12, 14, LEAVES)],
   splashes: (ms) => [...thrown(ms, 20, 260, 4, 8, DROPS), ...thrown(ms, 120, 420, 12, 40, DROPS), ...thrown(ms, 450, 180, 6, 9, DROPS)],
   digs: (ms) => [...thrown(ms, 90, 240, 8, 16, GRAINS), ...thrown(ms, 225, 240, 8, 20, GRAINS), ...thrown(ms, 360, 270, 14, 32, GRAINS)],
   // Its wind, across the ground it came in low over.
