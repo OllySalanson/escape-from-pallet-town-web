@@ -89,6 +89,25 @@ describe('a speech bubble hung under its speaker', () => {
     expect(Math.max(...rects.map((rect) => rect.y))).toBe(over.height - 1);
   });
 
+  it('keeps clear of what is under them: aside while its tail still reaches, and let down past it when it does not', async () => {
+    const { SpeechBubble } = await import('./speechBubble');
+    const { scene } = aScene();
+    const bubble = new SpeechBubble(scene).say('How much for that?');
+    const alone = bubble.placeUnder(100, 80, null);
+    expect(bubble.hangs).toBe(true);
+    const post = { x: alone.x - 10, y: 84, width: 16, height: 16 };
+    const aside = bubble.placeUnder(100, 80, null, [post]);
+    expect(aside.y).toBe(80);
+    expect(overlaps(aside, post)).toBe(false);
+    // Somebody stood right under them: no slide clears both sides of their own tail.
+    const stood = { x: 92, y: 82, width: 16, height: 16 };
+    const past = bubble.placeUnder(100, 80, null, [stood]);
+    expect(past.y).toBeGreaterThan(80);
+    expect(overlaps(past, stood)).toBe(false);
+    bubble.place(100, 50, null);
+    expect(bubble.hangs).toBe(false);
+  });
+
   it('is big on a phone, its longer tail still on the speaker either way up', async () => {
     const { SpeechBubble } = await import('./speechBubble');
     const read = new SpeechBubble(aScene().scene).say('Hush!').wouldSit(100, 50, null);

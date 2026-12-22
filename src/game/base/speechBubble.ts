@@ -204,16 +204,25 @@ export class SpeechBubble {
    * from its tip on `tipY` - under their feet - centred on `centreX` and slid
    * along to stay over a place `placeWidth` wide: for somebody leading others
    * down the screen, whose bubble over their head would be over the head of
-   * whoever walks behind them. Returns the window, tail and all.
+   * whoever walks behind them. Clear of whatever is `seated`, as `place` is,
+   * and let down past it where there is no room either side. Returns the
+   * window, tail and all.
    */
-  public placeUnder(centreX: number, tipY: number, placeWidth: number | null): BubbleBox {
+  public placeUnder(centreX: number, tipY: number, placeWidth: number | null, seated: readonly BubbleBox[] = []): BubbleBox {
     const unit = this.unit;
     const width = this.width;
-    const x = bubbleSeat(centreX, tipY, width, this.height, placeWidth, [], unit).x;
-    const y = Math.round(tipY + (SPEECH_TAIL + this.tailMore) * unit);
-    this.seatAt(x, y, centreX, true);
-    this.placed = { x, y: tipY, width, height: this.height + SPEECH_TAIL * unit };
+    // The seat over a head, turned upside down about the tail's tip.
+    const over = seated.map((box) => ({ ...box, y: 2 * tipY - box.y - box.height + 1 }));
+    const seat = bubbleSeat(centreX, tipY, width, this.height, placeWidth, over, unit);
+    const tip = 2 * tipY - seat.tipY;
+    this.seatAt(seat.x, Math.round(tip + (SPEECH_TAIL + this.tailMore) * unit), centreX, true);
+    this.placed = { x: seat.x, y: tip, width, height: this.height + SPEECH_TAIL * unit };
     return this.placed;
+  }
+
+  /** Whether it hangs under its speaker now. */
+  public get hangs(): boolean {
+    return this.under;
   }
 
   private seatAt(x: number, y: number, centreX: number, under: boolean): void {

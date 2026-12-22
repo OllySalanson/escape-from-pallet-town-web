@@ -170,7 +170,7 @@ const BOX_INK = ink('#202020');
  */
 const SPEECH = {
   read: { said: 14, bubble: 12, row: 16, over: 12, round: [5, 4], width: 304, margin: 8, tail: 3 },
-  big: { said: 25, bubble: 25, row: 29, over: 13, round: [8, 8], width: 400, margin: 4, tail: 5 },
+  big: { said: 25, bubble: 25, row: 29, over: 13, round: [7, 6], width: 400, margin: 4, tail: 5 },
 } as const;
 let speech: (typeof SPEECH)['read' | 'big'] = SPEECH.read;
 
@@ -230,12 +230,14 @@ export function sayInBubble(to: Picture, line: string, x: number, y: number, und
   const width = words.width + before + after;
   const height = words.height + before + after;
   const left = Math.round(Math.min(Math.max(2, x - width / 2), to.width - width - 2));
-  const top = Math.round(under ? y + speech.tail : y - speech.tail - height);
+  // Whole on the picture: where there is no room for all of its tail over a head, the tail is the shorter.
+  const top = Math.max(2, Math.round(under ? y + speech.tail : y - speech.tail - height));
+  const long = under ? speech.tail : Math.max(2, Math.min(speech.tail, Math.round(y) - top - height));
   paper(to, left, top, width, height);
   const tail = Math.round(x);
-  for (let step = 0; step < speech.tail; step += 1) {
+  for (let step = 0; step < long; step += 1) {
     const row = under ? top - step : top + height - 1 + step;
-    const reach = speech.tail - step;
+    const reach = long - step;
     bar(to, tail - reach, row, reach * 2 + 1, 1, BOX_LINE);
     if (reach > 1) {
       bar(to, tail - reach + 1, row, reach * 2 - 1, 1, BOX_PAPER);

@@ -425,7 +425,7 @@ import { advanceLookMs, isLooking } from '../ui/captionReveal';
 import { LookAnswer } from '../ui/lookAnswer';
 import { GAME_FONT } from '../ui/gameFont';
 import { CHIP_FONT_SIZE } from '../ui/screenType';
-import { speechBox, speechGround } from '../ui/speechBox';
+import { speaksBig, speechBox, speechGround } from '../ui/speechBox';
 import { OpeningDoors } from '../ui/OpeningDoors';
 import { PausePlate } from '../ui/PausePlate';
 import { WINDOW_PAUSE_LINES, WINDOW_PAUSE_TITLE, type PausesForWindow } from '../world/windowPause';
@@ -4685,7 +4685,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // goes unsaid as one lifted over a name does.
     const clearOf = [...this.callKeepsClear(), ...this.othersAbout(saying.id), ...(view ? offScreenSides(view) : [])];
     // A world handed in without its constructor (a test's) has no captions seated.
-    const placed = this.villageBubble.place(bounds.centerX, tip, null, [...clearOf, ...(this.seatedCaptions ?? [])]);
+    const keepsOff = [...clearOf, ...(this.seatedCaptions ?? [])];
+    const feet = Math.round(bounds.bottom);
+    // Said big on a phone it needs three times the room, and lifted over the
+    // player it was said by nobody: there it hangs under its speaker instead,
+    // stays the way up it is while it fits, and goes unsaid where neither does.
+    const eitherWay = speaksBig(this.scale?.zoom);
+    const under = (bubble: SpeechBubble): BubbleBox | null => {
+      const box = bubble.placeUnder(bounds.centerX, feet, null, keepsOff);
+      return box.y === feet ? box : null;
+    };
+    const hanging = eitherWay && this.villageBubble.hangs ? under(this.villageBubble) : null;
+    const over = hanging ? null : this.villageBubble.place(bounds.centerX, tip, null, keepsOff);
+    const lifted = over !== null && over.y + over.height - 1 < tip;
+    const placed = hanging ?? (eitherWay && lifted ? under(this.villageBubble) : over);
     // And clear of the names on the screen, which are what LOOK is held to
     // read: "Daylight robbery." stood over the M of MILLBROOK CENTER (the
     // cynic's menu teardown, 28 Nov 2026, row 6). A bubble slid aside is still
@@ -4700,8 +4713,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const free = bubbleSeat(bounds.centerX, tip, this.villageBubble.width, this.villageBubble.height, null, own);
     // A bubble that would not fit on the screen beside its speaker - one at the
     // very edge, or lifted off its top - is a line half said: it goes unsaid.
-    const offScreen = view !== undefined && !wholeOnScreen(placed, view);
-    if (offScreen || placed.y + placed.height - 1 < free.tipY) {
+    const offScreen = placed !== null && view !== undefined && !wholeOnScreen(placed, view);
+    if (placed === null || offScreen || (placed === over && placed.y + placed.height - 1 < free.tipY)) {
       this.villageBubble.destroy();
       this.villageBubble = null;
       this.villageCall = { ...this.villageCall, saying: null, untilNextMs: CALL_EVERY_MS / 2 };
