@@ -161,6 +161,8 @@ describe('errands', () => {
     expect(oakRemindsOf(getErrand('brocks-crate')!, false)).toBe("BROCK'S CRATE - last seen in GREYSTONE PEAKS. Bring it home, would you?");
     // A long place takes the short way of asking, so the line keeps to one box.
     expect(oakRemindsOf(getErrand('champion-belt')!, false)).toBe('The CHAMPION BELT - last seen at THE GREY STONES. Bring it home!');
+    // And the longest leaves whose it is to the keeper who asked.
+    expect(oakRemindsOf(getErrand('tackle-box')!, false)).toBe("The TACKLE BOX - last seen at THE ANGLERS' STAGE. Bring it home!");
     expect(oakRemindsOf(getErrand('gold-teeth')!, true)).toBe("The WARDEN's GOLD TEETH are home! Take them to the WARDEN.");
     for (const errand of ERRANDS) {
       for (const home of [false, true]) {

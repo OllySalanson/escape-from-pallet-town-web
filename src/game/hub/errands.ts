@@ -142,9 +142,9 @@ interface ErrandCommon {
    */
   readonly called?: string;
   /**
-   * The thing by itself, where the giver's name before it is too long for the
-   * ribbon's line on Oak's wireless with how far beside it, or for his one-box
-   * reminder: THE WATERING CAN, not GARDENER'S WATERING CAN.
+   * Its mission's title, where the giver's name before the thing is too long
+   * for the ribbon's line on Oak's wireless with how far beside it: THE
+   * WATERING CAN, not GARDENER'S WATERING CAN.
    */
   readonly titled?: string;
   /**
@@ -977,17 +977,18 @@ const REMINDER_LONGEST = 72;
  * who it goes to.
  */
 export function oakRemindsOf(errand: Errand, home: boolean): string {
-  const thing = errand.titled ?? errandThingSaid(errand, errand.giver === 'lab');
+  const thing = errandThingSaid(errand, errand.giver === 'lab');
   const it = errandIt(errand);
   if (home) {
     return errand.giver === 'lab'
       ? `${capitalFirst(thing)}! Hand ${it} over, then!`
       : `${capitalFirst(thing)} ${it === 'them' ? 'are' : 'is'} home! Take ${it} to ${giverCalled(errand)}.`;
   }
-  // One box of two rows: a long place takes the short way of asking.
-  const seen = `${capitalFirst(thing)} - last seen ${errandWhereSaid(errand)}.`;
-  const asked = `${seen} Bring ${it} home, would you?`;
-  return asked.length <= REMINDER_LONGEST ? asked : `${seen} Bring ${it} home!`;
+  // One box of two rows: a long place takes the short way of asking, and the
+  // longest leaves whose it is to the keeper who asked.
+  const lastSeen = (named: string): string => `${capitalFirst(named)} - last seen ${errandWhereSaid(errand)}.`;
+  const itself = `the ${errandThing(errand).replace(/^\S+'s /, '').toUpperCase()}`;
+  return [`${lastSeen(thing)} Bring ${it} home, would you?`, `${lastSeen(thing)} Bring ${it} home!`].find((line) => line.length <= REMINDER_LONGEST) ?? `${lastSeen(itself)} Bring ${it} home!`;
 }
 
 /** The part of the save an errand reads. */
