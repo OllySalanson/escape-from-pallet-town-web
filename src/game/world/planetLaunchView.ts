@@ -1,11 +1,13 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { SpeechBubble, type BubbleBox } from '../base/speechBubble';
-import type { GridPosition } from '../movement/gridMovement';
+import type { Direction, GridPosition } from '../movement/gridMovement';
 import { CHARACTER_FEET_PIXEL_Y } from '../playerFrames';
 import { TILE_SIZE } from '../worldMap';
 import { characterDesignTextureKey, type CastCharacterDesignId } from './characterDesigns';
 import { CANOPY_BAND, FIGURE_BAND, MARKER_BAND, atRow } from './depths';
+import { BELL_CAT_GOES_AT_MS, BELL_FALLS_AT_MS, BELL_LANDS_AT_MS, BELL_SAYS, BELL_SAYS_FOR_MS, CAT_GETS_OFF_AT_MS, CAT_LOOKS_FOR_IT_AT_MS } from './planetBell';
+import { ITS_STAR, PlanetBellView, type PlanetBellOptions } from './planetBellView';
 import { lookingAt, type PlanetCat } from './planetCat';
 import { GRANNY_FRAMES, PLANET_GRANNY_CELL, PLANET_GRANNY_TEXTURE, dressFalling } from './planetGranny';
 import {
@@ -20,15 +22,17 @@ import {
   LETS_GO_AT_MS,
   WOBBLE_MS,
   WORDS_AT_MS,
+  HIS_STAR,
   flungAt,
   ringDots,
   starFor,
   starPoints,
   trailBehind,
+  wordsUnder,
   type FlungSize,
   type Spot,
 } from './planetLaunch';
-import { seatWords, type PlanetEye } from './planetSightingView';
+import type { PlanetEye } from './planetSightingView';
 import { WORDS_FOR_MS } from './planetSightings';
 
 /** The two of them flung, a row each, a cell each for how near they are (`scripts/draw-planet-pair.mjs`). */
@@ -80,8 +84,13 @@ export interface PlanetLaunchOptions {
   readonly cat: PlanetCat | undefined;
   readonly player: () => GridPosition;
   readonly catWay: () => readonly GridPosition[];
-  /** They came as one old lady, and the dress went up before they did: it comes down on MEOWTH (`planetGranny.ts`). */
-  readonly dress: boolean;
+  /** Whoever may be about to stand on MEOWTH, and where it may hop to. */
+  readonly comingAt: () => readonly (GridPosition | null | undefined)[];
+  readonly open: (tile: GridPosition) => boolean;
+  /** The dress of the one old lady they came as went up before they did, and so comes down after, on MEOWTH (`planetGranny.ts`). */
+  readonly dress?: boolean;
+  /** What their net has gone over, which goes with them for as long as PLUTO can keep hold of it (`planetBell.ts`). */
+  readonly bell?: PlanetBellOptions;
   /** As they are let go of: what it does to everything else. */
   readonly onLetGo: () => void;
   /** The browser asks for reduced motion: they are two stars, and gone. */
@@ -100,7 +109,10 @@ export class PlanetLaunchView {
   private readonly middle: Spot;
   private readonly from: readonly [Spot, Spot];
   private readonly dress: Phaser.GameObjects.Sprite | undefined;
+  private readonly bell: PlanetBellView | undefined;
   private star: Spot | null = null;
+  /** Where MEOWTH was before it went to look at where the bell was. */
+  private satAt: GridPosition | undefined;
   private bubble: SpeechBubble | null = null;
   private ms = 0;
 
@@ -123,6 +135,7 @@ export class PlanetLaunchView {
       scene.add.sprite(0, 0, PLANET_LAUNCH_TEXTURE, who * SIZES.length).setOrigin(0.5, 0.5).setDepth(IN_THE_AIR).setVisible(false),
     );
     this.dress = options.dress && options.cat ? scene.add.sprite(0, 0, PLANET_GRANNY_TEXTURE, GRANNY_FRAMES.dress).setOrigin(0.5, 1).setDepth(IN_THE_AIR).setVisible(false) : undefined;
+    this.bell = options.bell && new PlanetBellView(scene, options.bell, IN_THE_AIR + 0.001, paintStar);
     this.draw();
   }
 
@@ -134,7 +147,7 @@ export class PlanetLaunchView {
 
   /** Whether the street hushes for them. */
   public get playing(): boolean {
-    return this.ms < (this.dress ? DRESSED_CAT_GOES_AT_MS : LAUNCHED_MS) || this.bubble !== null;
+    return this.ms < (this.bell ? BELL_CAT_GOES_AT_MS : this.dress ? DRESSED_CAT_GOES_AT_MS : LAUNCHED_MS) || this.bubble !== null;
   }
 
   public get gone(): boolean {
@@ -154,23 +167,31 @@ export class PlanetLaunchView {
       this.options.onLetGo();
     }
     if (passes(WORDS_AT_MS)) {
-      this.bubble = new SpeechBubble(this.scene).say(this.options.says);
+      this.bubble = new SpeechBubble(this.scene).say(this.bell ? BELL_SAYS : this.options.says);
     }
     for (const who of [0, 1] as const) {
       if (starFor(before, who) < 0 && starFor(this.ms, who) >= 0) {
         audioManager.play('shinySparkle');
       }
     }
-    if (this.bubble && this.ms >= WORDS_AT_MS + WORDS_FOR_MS) {
+    if (this.bubble && this.ms >= WORDS_AT_MS + (this.bell ? BELL_SAYS_FOR_MS : WORDS_FOR_MS)) {
       this.bubble.destroy();
       this.bubble = null;
     }
     this.draw();
+    this.bell?.update({ ms: this.ms, passes, hands: this.hisHands(), hisStar: this.star ? { x: this.star.x + HIS_STAR.x, y: this.star.y + HIS_STAR.y } : undefined, still: this.options.still }, eye, clearOf);
     this.moveCat(deltaMs, passes);
-    if (this.bubble) {
-      // Where they went up from, and not after them: they are off faster than it is read.
-      seatWords(this.bubble, { x: this.middle.x - TILE_SIZE / 2, y: this.middle.y - TILE_SIZE }, eye, clearOf);
+    if (this.bubble && this.star) {
+      const { x, y } = wordsUnder(this.star, this.bell ? ITS_STAR.y : 0);
+      this.bubble.placeUnder(x, y, null, clearOf());
     }
+  }
+
+  /** Where PLUTO is, on the ground or off it, with the rope in his hands. */
+  private hisHands(): Spot | undefined {
+    const { middle, star } = this;
+    const at = flungAt(this.ms, 1, this.from[1], star ? { x: star.x - middle.x, y: star.y - middle.y } : { x: 0, y: 0 });
+    return at && { x: middle.x + at.x, y: middle.y + at.y };
   }
 
   private draw(): void {
@@ -232,20 +253,56 @@ export class PlanetLaunchView {
 
   /** MEOWTH: at the pair as they go round, up after them, at the player, and off. */
   private moveCat(deltaMs: number, passes: (at: number) => boolean): void {
-    const { cat, stands, player, catWay, still } = this.options;
+    const { cat, catWay, still } = this.options;
     if (!cat) {
       return;
     }
-    const goesAt = this.dress ? DRESSED_CAT_GOES_AT_MS : CAT_GOES_AT_MS;
+    const goesAt = this.bell ? BELL_CAT_GOES_AT_MS : this.dress ? DRESSED_CAT_GOES_AT_MS : CAT_GOES_AT_MS;
     if (this.dress) {
       this.dropTheDress(this.dress, cat, passes);
+    }
+    if (this.bell) {
+      this.lookForTheBell(this.bell.tile, cat, passes);
     }
     if (passes(goesAt)) {
       cat.walk(still ? [] : catWay(), CAT_STEP_MS, true);
     } else if (this.ms < goesAt) {
-      cat.look(this.dress && this.ms >= DRESS_FALLS_AT_MS + 500 && this.ms < DRESS_LANDS_AT_MS ? 'up' : this.ms >= CAT_LOOKS_AT_MS ? lookingAt(cat.tile, player()) : this.ms >= LETS_GO_AT_MS ? 'up' : lookingAt(cat.tile, stands[0]));
+      if (cat.makeWay(this.options.comingAt(), this.options.open)) {
+        this.satAt = undefined;
+      }
+      cat.look(this.catLooks(cat));
     }
     cat.update(deltaMs);
+  }
+
+  private catLooks(cat: PlanetCat): Direction {
+    const { ms } = this;
+    if (this.bell && ms >= CAT_LOOKS_FOR_IT_AT_MS && ms < BELL_LANDS_AT_MS + 450) {
+      // At the ground it was on, and then at what the shadow is of; and at it, back.
+      return ms >= BELL_FALLS_AT_MS + 120 && ms < CAT_GETS_OFF_AT_MS ? 'up' : this.satAt && ms < CAT_GETS_OFF_AT_MS ? 'down' : lookingAt(cat.tile, this.bell.tile);
+    }
+    if (this.dress && ms >= DRESS_FALLS_AT_MS + 500 && ms < DRESS_LANDS_AT_MS) {
+      return 'up';
+    }
+    return ms >= CAT_LOOKS_AT_MS ? lookingAt(cat.tile, this.options.player()) : ms >= LETS_GO_AT_MS ? 'up' : lookingAt(cat.tile, this.options.stands[0]);
+  }
+
+  /** On to where the bell was, if the player is not, and off it again as the bell comes back. */
+  private lookForTheBell(was: GridPosition, cat: PlanetCat, passes: (at: number) => boolean): void {
+    const player = this.options.player();
+    if (passes(CAT_LOOKS_FOR_IT_AT_MS) && Math.abs(player.x - was.x) + Math.abs(player.y - was.y) > 1) {
+      this.satAt = cat.tile;
+      cat.walk([cat.tile, was], CAT_STEP_MS, false);
+    }
+    if (passes(CAT_GETS_OFF_AT_MS) && this.satAt) {
+      const back = this.satAt;
+      const theirs = this.options.comingAt();
+      if (theirs.some((each) => each?.x === back.x && each.y === back.y)) {
+        cat.makeWay([was, ...theirs], this.options.open);
+      } else {
+        cat.walk([cat.tile, back], CAT_STEP_MS, false);
+      }
+    }
   }
 
   /** What went up comes down: side to side out of the top of the screen, and over MEOWTH. */
@@ -264,6 +321,7 @@ export class PlanetLaunchView {
     this.bubble = null;
     this.options.cat?.destroy();
     this.dress?.destroy();
+    this.bell?.destroy();
     for (const thing of [...this.people, ...this.flung, this.ground, this.air]) {
       thing.destroy();
     }

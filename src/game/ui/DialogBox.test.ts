@@ -222,6 +222,30 @@ describe('DialogBox', () => {
     expect(box.boxesLeft).toBe(1);
   });
 
+  it('puts a passing line up whole and asks for no key, and reads a long one like any other', () => {
+    const { box, shown, onComplete } = baseBox();
+    const prompt = () => (box as unknown as { indicatorObject: FakeText }).indicatorObject.visible;
+    expect(box.showPassing('It hit!')).toBe(true);
+    expect(shown()).toBe('It hit!');
+    expect(box.isCurrentMessageComplete).toBe(true);
+    for (let frame = 0; frame < 60; frame += 1) {
+      box.update(50);
+      expect(prompt()).toBe(false);
+    }
+    // A key, or whoever put it up, still moves it on.
+    box.advance();
+    expect(onComplete).toHaveBeenCalledTimes(1);
+
+    expect(box.showPassing('a line of more words than two rows of this small box can ever hold at once')).toBe(false);
+    box.skip();
+    expect(prompt()).toBe(true);
+    // And the next line asks again.
+    box.showPassing('It hit!');
+    box.showMessage('It hit!');
+    box.skip();
+    expect(prompt()).toBe(true);
+  });
+
   it('puts a line that fits up whole, in one box', () => {
     const { box, shown, read } = baseBox();
     box.showMessages(['You lie down in your own bed.']);

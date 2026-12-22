@@ -724,6 +724,12 @@ const plateKey = (side: BattleSide, slot: number): string => `${side}${slot}`;
 export const CATCH_SHAKE_LINE_MS = 700;
 /** How long "Threw a POKé BALL at PIDGEY!" stands before the shakes: the ball's flight and the foe drawn in (`throwBallSprite`), and a beat. */
 export const BALL_THROWN_LINE_MS = 900;
+/** How long a line this fight has already said stands before it moves on by itself (`isSaidBefore`). */
+export const SAID_LINE_MS = 650;
+/** The same for a blow, whose lunge and falling bar are being watched. */
+export const SAID_BLOW_MS = 800;
+/** Lines that are news however often they are said: somebody is down, somebody new is out, and a catch, which has its own pace. */
+const ALWAYS_NEWS: ReadonlySet<BattleEvent['type']> = new Set(['fainted', 'enemy-sent-out', 'ball-thrown', 'catch-shake', 'caught', 'broke-free']);
 
 export class BattleScene extends Phaser.Scene {
   /**
@@ -793,6 +799,7 @@ export class BattleScene extends Phaser.Scene {
   /**
    * The lines of this fight read once and watched after (`quietSteps`): a
    * holder's gear heal, and a Pokemon raising its own stat with the same move.
+   * And every line it has said, word for word (`isSaidBefore`).
    */
   private repeatsRead = new Set<string>();
   private selectedCommand = 0;
@@ -6658,8 +6665,19 @@ export class BattleScene extends Phaser.Scene {
     }
     this.playCries(next.cries ?? []);
     this.moveOffer = next.offerMove ?? null;
-    this.dialog.showMessage(next.message);
+    const passing = this.isSaidBefore(next) && this.dialog.showPassing(next.message);
+    if (!passing) {
+      this.dialog.showMessage(next.message);
+    }
     this.combatLinesShown += 1;
+    if (passing) {
+      const blow = next.event?.type === 'used-move';
+      if (blow) {
+        this.hearItLandSoftly();
+      }
+      this.moveOnBySelf(blow ? SAID_BLOW_MS : SAID_LINE_MS);
+      return;
+    }
     if (next.event?.type === 'catch-shake' || next.event?.type === 'ball-thrown') {
       // A catch is watched, not read: FireRed's ball flies and wobbles and the
       // catch carries on by itself. Held for a press, "1..." stood still and a
@@ -6672,6 +6690,38 @@ export class BattleScene extends Phaser.Scene {
         next.event.type === 'ball-thrown' ? BALL_THROWN_LINE_MS + this.ballWaitsMs() : this.lastWobble ? lastWobbleLineMs(this.lastWobble.caught) : CATCH_SHAKE_LINE_MS,
       );
     }
+  }
+
+  /**
+   * Whether this fight has said this line before, word for word. The first time
+   * a line waits to be read; after that it is only telling the player what they
+   * are watching, so it goes up whole and moves on by itself. A new phone player
+   * tapped 250 times through one roadside fight (22 Dec 2026), and three taps in
+   * four were "It's not very effective..." and the two TACKLEs either side of it.
+   */
+  private isSaidBefore(next: { readonly message: string; readonly event?: BattleEvent }): boolean {
+    const { event, message } = next;
+    if (!event || ALWAYS_NEWS.has(event.type)) {
+      return false;
+    }
+    const key = `line:${message}`;
+    const said = this.repeatsRead.has(key);
+    this.repeatsRead.add(key);
+    return said;
+  }
+
+  /**
+   * "It's not very effective..." is read once a fight. After that a blow the
+   * player has seen before says it by the thud it lands with, and the line is
+   * dropped: it was every third line of a fight with a rock.
+   */
+  private hearItLandSoftly(): void {
+    const told = this.pendingCombatMessages[0];
+    if (told?.event?.type !== 'effectiveness' || told.event.multiplier === 0 || told.event.multiplier >= 1 || !this.isSaidBefore(told)) {
+      return;
+    }
+    this.pendingCombatMessages.shift();
+    this.time.delayedCall(LUNGE_LANDS_MS, () => audioManager.play('notVeryEffective'));
   }
 
   /**
