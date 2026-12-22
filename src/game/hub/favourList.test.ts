@@ -150,7 +150,7 @@ describe('the favours list', () => {
     const joy = errandOf('stash')!;
     // A favour that is no harbour piece's mission.
     const favour = ERRANDS.find((errand) => errand.mission === undefined)!;
-    const markup = favourListMarkup(favourEntries({ ...GYMS_BEATEN, errands: withErrandAsked(withErrandAsked(undefined, favour.id), joy.id) }, nothing, 0));
+    const markup = favourListMarkup(favourEntries({ ...GYMS_BEATEN, errands: askedFor(favour.id, joy.id) }, nothing, 0));
     const rowOf = (id: string) => new RegExp(`<button[^>]*data-shows="favour-${id}"[^>]*>(.*?)</button>`).exec(markup)![1];
     expect(rowOf(joy.id)).toContain('<span class="mission-ribbon-coin" aria-hidden="true">2</span>');
     expect(rowOf(joy.id)).toContain("JOY'S MEDICINE BAG");
