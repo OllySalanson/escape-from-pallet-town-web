@@ -243,7 +243,7 @@ export function marlowLibraryLines(stage: HuntStage): readonly string[] {
   if (stage === 'first-chart') {
     return [
       'MARLOW: Is that... a chart? Out of a bottle? Let me see it. Closer. CLOSER.',
-      'Salt-stained and sea-chewed. That is GREYSTONE VALE's coast, or I am a MAGIKARP.',
+      'Salt-stained and sea-chewed. That is the GREYSTONE VALE coast, or I am a MAGIKARP.',
       'Nobody has seen a chart like this in sixty years. Not out here. Come with me.',
       'Mind the bookcase. It sticks.',
     ];
