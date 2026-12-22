@@ -40,7 +40,13 @@ import type { WorldMapDefinition, WorldMapId } from '../worldMap';
  * for the raid (`ActiveRunSession.shimmerMet`): the grass stops glittering
  * when something has been through it.
  *
- * Laid on a stream of its own (`SHIMMER_STREAM` in `runGeneration.ts`), so no
+ * **On a mission it is by the way home** (`homewardSeats`): in sight of the walk
+ * from the mission's thing to the nearest way out, where any grass stands beside
+ * it. Players who follow the arrow were out in a minute with the thing and never
+ * saw a raid's second half, or a patch: by the walk to the stake, it was in sight
+ * of the way home on one raid in twenty (22 Dec 2026).
+ *
+ * Laid on streams of its own (`SHIMMER_STREAM` and `HOMEWARD_STREAM` in `runGeneration.ts`), so no
  * other roll of any raid moves; never on a new save's first raid, whose first
  * five minutes are spoken for (`hub/firstRaid.ts`), and never shown to a team
  * whose strongest is under what is in it (`shimmerFor`).
@@ -70,6 +76,12 @@ export const SHIMMER_OFF_TRAIL = { least: 2, across: 8, down: 5 } as const;
  * talks over it (the first one laid was under a mason's "Up she goes!").
  */
 export const SHIMMER_CLEAR_OF_FIGURES = 2;
+/**
+ * How far from a mission's thing, in tiles, a patch laid by the way home from it
+ * keeps: it is come across on the way out, never stood beside what was just won,
+ * where TEAM PLANET are too (`planetStandoff.ts`).
+ */
+export const SHIMMER_CLEAR_OF_THE_THING = 6;
 /** The trail's first stretch is the landing's own screen, which the first money already has. */
 const TRAIL_FROM_SHARE = 0.2;
 
@@ -234,6 +246,44 @@ export function shimmerSeats(
     return near;
   });
   return beside.length > 0 ? beside : free;
+}
+
+/**
+ * Where a mission's patch may lie: tall grass the sure walk reaches, in sight of
+ * the way `home` from the mission's thing, off that walk and the walk `there`
+ * both, and clear of `figures` and of the thing. Empty where no grass stands
+ * beside the way home, and the raid keeps the patch it has.
+ *
+ * As far from the landing as the thing took them: they are there already.
+ */
+export function homewardSeats(
+  map: Pick<WorldMapDefinition, 'tallGrass'>,
+  steps: readonly Int32Array[],
+  reserved: ReadonlySet<string>,
+  { there, home }: { readonly there: readonly GridPosition[]; readonly home: readonly GridPosition[] },
+  figures: readonly GridPosition[] = [],
+): readonly GridPosition[] {
+  const seats = new Map<string, GridPosition>();
+  for (const { x: fromX, y: fromY } of home) {
+    for (let y = fromY - SHIMMER_OFF_TRAIL.down; y <= fromY + SHIMMER_OFF_TRAIL.down; y += 1) {
+      for (let x = fromX - SHIMMER_OFF_TRAIL.across; x <= fromX + SHIMMER_OFF_TRAIL.across; x += 1) {
+        if (map.tallGrass[y]?.[x] === true && (steps[y]?.[x] ?? -1) >= SHIMMER_LEAST_WALK && !reserved.has(`${x},${y}`)) {
+          seats.set(`${x},${y}`, { x, y });
+        }
+      }
+    }
+  }
+  const within = (tiles: readonly GridPosition[], tile: GridPosition, reach: number): boolean =>
+    tiles.some((each) => Math.max(Math.abs(each.x - tile.x), Math.abs(each.y - tile.y)) <= reach);
+  const walked = [...there, ...home];
+  return [...seats.values()]
+    .filter(
+      (tile) =>
+        !walked.some((step) => Math.abs(step.x - tile.x) + Math.abs(step.y - tile.y) < SHIMMER_OFF_TRAIL.least) &&
+        !within(home.slice(0, 1), tile, SHIMMER_CLEAR_OF_THE_THING) &&
+        !within(figures, tile, SHIMMER_CLEAR_OF_FIGURES),
+    )
+    .sort((one, other) => one.y - other.y || one.x - other.x);
 }
 
 /**

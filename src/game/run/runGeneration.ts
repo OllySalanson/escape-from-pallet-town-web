@@ -36,7 +36,8 @@ import { isFishingWater } from '../world/fishing';
 import { PLANET_FISHING_ERRAND, fishingSeat, type PlanetFishing } from '../world/planetFishing';
 import { PLANET_HOLE_ERRAND, holeSeat, type PlanetHole } from '../world/planetHole';
 import { planetStandoffFor, standoffEncounter, standoffSeat, type StandoffGround } from '../world/planetStandoff';
-import { hasShimmer, layShimmer, rarestOf, shimmerFor, shimmerSeats, type Shimmer } from '../world/shimmer';
+import { hasShimmer, homewardSeats, layShimmer, rarestOf, shimmerFor, shimmerSeats, type Shimmer, type ShimmerRarity } from '../world/shimmer';
+import { nearestOpenExit } from '../world/nearestExit';
 import { hasOmens, layOmen, type Omen } from '../world/omens';
 import {
   createRunTrainerEncounters,
@@ -1029,38 +1030,35 @@ export function generateRunPlan(
   // holds its place's rarest Pokemon (`world/shimmer.ts`). Last, on a stream
   // of its own and on a tile nothing else has, so it moves no other roll.
   const stake = (loot[insertion.mapId] ?? []).find((piece) => piece.id === `${insertion.mapId}/stake`);
-  const laidShimmer =
-    stakes && hasShimmer(insertion.mapId) && outfitting.firstRaid !== true
-      ? layShimmer(
-          shimmerSeats(
-            insertionMap,
-            stakes.steps,
-            new Set([
-              ...(reservedTiles.get(insertion.mapId) ?? []),
-              ...(loot[insertion.mapId] ?? []).map((piece) => `${piece.position.x},${piece.position.y}`),
-            ]),
-            stake ? stakeRoute(stakes, stake.position) : [],
-            // Everybody standing on the map, where they stand and where they walk,
-            // and this raid's trainers: the patch keeps clear of them all.
-            [
-              ...insertionMap.entities.flatMap((entity) => [entity.position, ...(entity.idle?.roam ?? [])]),
-              ...trainers.filter((trainer) => trainer.mapId === insertion.mapId).map((trainer) => trainer.position),
-            ],
-          ),
-          (tile) => {
-            // The place's own table as it is authored, which names its guest,
-            // and what its grass holds at this raid's hour.
-            const district = districtAt(insertion.mapId, tile);
-            const habitat = district?.encounters ?? insertionMap.encounters;
-            const rolled = district?.encounters
-              ? districtTableFor(district, night)
-              : insertionMap.encounters && forTheHour(insertionMap.encounters, night);
-            return rarestOf(rolled, habitat);
-          },
-          createSeededRng((seed ^ SHIMMER_STREAM) >>> 0),
-        )
-      : undefined;
-  const shimmer = shimmerFor(laidShimmer, outfitting.strongestLevel);
+  const shimmers = stakes !== undefined && hasShimmer(insertion.mapId) && outfitting.firstRaid !== true;
+  const takenOnTheMap = (): Set<string> =>
+    new Set([
+      ...(reservedTiles.get(insertion.mapId) ?? []),
+      ...(loot[insertion.mapId] ?? []).map((piece) => `${piece.position.x},${piece.position.y}`),
+    ]);
+  // Everybody standing on the map, where they stand and where they walk,
+  // and this raid's trainers: the patch keeps clear of them all.
+  const figuresOnTheMap = [
+    ...insertionMap.entities.flatMap((entity) => [entity.position, ...(entity.idle?.roam ?? [])]),
+    ...trainers.filter((trainer) => trainer.mapId === insertion.mapId).map((trainer) => trainer.position),
+  ];
+  // The place's own table as it is authored, which names its guest,
+  // and what its grass holds at this raid's hour.
+  const rarityAt = (tile: GridPosition): ShimmerRarity | undefined => {
+    const district = districtAt(insertion.mapId, tile);
+    const habitat = district?.encounters ?? insertionMap.encounters;
+    const rolled = district?.encounters
+      ? districtTableFor(district, night)
+      : insertionMap.encounters && forTheHour(insertionMap.encounters, night);
+    return rarestOf(rolled, habitat);
+  };
+  const laidShimmer = shimmers
+    ? layShimmer(
+        shimmerSeats(insertionMap, stakes.steps, takenOnTheMap(), stake ? stakeRoute(stakes, stake.position) : [], figuresOnTheMap),
+        rarityAt,
+        createSeededRng((seed ^ SHIMMER_STREAM) >>> 0),
+      )
+    : undefined;
 
   // The errand things, last of everything laid on the ground: the stake's
   // trail and the shimmer each choose among the tiles nothing has taken, so an
@@ -1131,6 +1129,29 @@ export function generateRunPlan(
       loot[insertion.mapId] = [...(loot[insertion.mapId] ?? []), pastTheThing];
     }
   }
+  // On a mission the patch glitters by the way home from its thing instead, where
+  // there is grass beside it: everything else of the raid is down, so nothing moves.
+  const homeward = (): Shimmer | undefined => {
+    const thing = (loot[insertion.mapId] ?? []).find((piece) => piece === laidGuided)?.position;
+    if (!shimmers || !thing) {
+      return undefined;
+    }
+    const [costs, links] = [compassCosts(insertionMap), playerLinks(insertionMap)];
+    const walk = (from: GridPosition, to: GridPosition) => compassWalkOver(insertionMap.collision, insertionMap.width, from, to, costs, links);
+    const exit = nearestOpenExit(
+      extractionPoints.filter((point) => openExits.includes(point.position)),
+      thing,
+      insertionMap.collision,
+      () => true,
+      insertionMap.links,
+    );
+    const [there, home] = [walk(insertion.position, thing), exit && walk(thing, exit.position)];
+    return there && home
+      ? layShimmer(homewardSeats(insertionMap, stakes.steps, takenOnTheMap(), { there, home }, figuresOnTheMap), rarityAt, createSeededRng((seed ^ HOMEWARD_STREAM) >>> 0))
+      : undefined;
+  };
+  const shimmer = shimmerFor(homeward(), outfitting.strongestLevel) ?? shimmerFor(laidShimmer, outfitting.strongestLevel);
+
   // Whoever holds a thing laid this raid stands on it (`world/heldThings.ts`),
   // looking the way a raid out for it comes. Nothing is rolled for him, so he
   // moves no other roll, and he stands in no other trainer's lists: the stake
@@ -1339,6 +1360,8 @@ const STAKE_STREAM = 0x27d4eb2f;
 const SECRET_STREAM = 0x165667b1;
 /** The shimmering grass's own (`world/shimmer.ts`). */
 const SHIMMER_STREAM = 0x3c6ef372;
+/** The patch a mission's raid lays by the way home from its thing. */
+const HOMEWARD_STREAM = 0x5be0cd19;
 /** The omens' own (`world/omens.ts`). */
 const OMEN_STREAM = 0x5bd1e995;
 
