@@ -16,8 +16,10 @@ export default async ({ deploy, fight, film, battle, press, wait }) => {
     if (plate?.expBar) b.drawExpBar(plate.expBar, 0.99);
     return 'level ' + mine.level + ' ' + mine.name;
   })()`));
-  // FIGHT, the first move, and every line up to the one that says what it learned.
-  const said = () => battle('String(b.dialog.currentText ?? b.dialog.text ?? "")');
-  for (let at = 0; at < 260 && !/ learned /.test(await battle('b.describeForTest ? JSON.stringify(b.describeForTest()) : ""')); at += 1) await (at % 18 === 0 ? press('Space', 60) : wait(60));
-  await film(2600, { 2400: 'Space' });
+  // FIGHT, the first move, and every line up to the one before it says what it learned.
+  const said = () => battle('b.describeForTest().message?.text ?? ""');
+  for (let at = 0; at < 260 && !/ grew to /.test(await said()); at += 1) await (at % 18 === 0 ? press('Space', 60) : wait(60));
+  if (!/ grew to /.test(await said())) throw new Error('showsOff: it never went up a level');
+  await film(5200, { 900: 'Space', 1700: 'Space', 2500: 'Space', 5000: 'Space' });
+  console.log(await said());
 };
