@@ -5,6 +5,7 @@ import { dimsTouchTray, hasTouchShortcuts, type TouchShortcut } from '../input/t
 import { iconMarkup } from './icons';
 import { monIconCell, monIconPace } from './monIcon';
 import { escapeAttribute } from './pixelUi';
+import { ringerFaceMarkup } from './ringerFace';
 import { shortcutsFrom } from './touchPad';
 
 const escapeHtml = escapeAttribute;
@@ -140,7 +141,8 @@ function keyTile(key: TouchShortcut): string {
     .join(' ');
   return `<button type="button" class="${classes}"${pressable} tabindex="-1" aria-label="${escapeAttribute(`${keycapOf(key.code)}: ${key.label}`)}">`
     + `<span class="cb-cap">${escapeHtml(keycapOf(key.code))}</span>`
-    + (picture ? iconMarkup(picture, '') : '')
+    // Ringing, it wears the face of whoever is calling in place of its picture.
+    + (key.ringing ? ringerFaceMarkup() : picture ? iconMarkup(picture, '') : '')
     + `<span class="cb-word">${escapeHtml(key.label)}</span></button>`;
 }
 

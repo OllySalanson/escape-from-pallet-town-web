@@ -4,6 +4,7 @@ import { sendKey, type KeyTarget } from '../input/syntheticKeys';
 import { asExtra, dimsTouchTray, givesUpTouchTray, hasTouchShortcuts, sameShortcuts, withMoment, type TouchShortcut } from '../input/touchShortcuts';
 import { helpLineKeys } from '../input/touchWords';
 import { screenKeyLines } from './menuWords';
+import { ringerFaceMarkup, ringerFaceUnit } from './ringerFace';
 import { arrowRuns, bottomEdgeRuns, crossRuns, discRuns, iconRuns, outlineRuns, runsPath, topEdgeRuns, type PadIcon, type PixelRun } from './touchPadArt';
 
 /**
@@ -889,9 +890,21 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
             chip.dataset.key = shortcut.code;
           }
           chip.classList.toggle('is-open', screenUp && shortcut.code === openedBy);
+          // Ringing, it wears the face of whoever is calling beside its word.
+          const face = shortcut.ringing ? document.createElement('span') : null;
+          if (face) {
+            const chipSize = {
+              width: Math.floor((box.width - gap * (columns - 1)) / columns),
+              height: chipHeightIn(box.height, keys.length, columns, designedChip, gap),
+            };
+            face.className = 'tp-ringer';
+            face.style.setProperty('--face-u', `${ringerFaceUnit(chipSize, globalThis.devicePixelRatio || 1)}px`);
+            face.innerHTML = ringerFaceMarkup();
+          }
           // A word joined by a slash breaks after it, which a <wbr> allows
           // and the key's text (what a driver reads) does not show.
           chip.replaceChildren(
+            ...(face ? [face] : []),
             ...chipWordParts(shortcut.label).flatMap((part, index) => (index === 0 ? [part] : [document.createElement('wbr'), part])),
           );
           return chip;
