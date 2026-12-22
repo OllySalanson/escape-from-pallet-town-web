@@ -53,7 +53,8 @@
 // are, with the thing still theirs to hand over; the next keeper is at the
 // next cloud's edge (with --mission=3, the lab and BROCK). With --mission=14 they then hand the
 // SUN HAT over to the COURSE KEEPER themselves, and the ending plays there,
-// Oak on the radio.
+// Oak on the radio. Fails if Oak does not go: he once stood against them until
+// they moved (22 Dec 2026).
 //
 // --reload, from --mission=3 on: out in the yard with Oak on the short walk,
 // the page is reloaded and CONTINUE pressed, as a save taken mid-walk is come
@@ -790,7 +791,8 @@ try {
   if (!before) {
     // Oak walks them: on every walk of his, the keys steered nothing, and his tale was told a line at a time, never again.
     console.log(`     walked by Oak: ${walkedFrames.count} frames, a key held against the walk on each`);
-    check(walkedFrames.count > 0, 'Oak walked them somewhere, with the keys held against him');
+    // Their own way is taken on the first steps out, before a key is held against him or a line of the tale is up long.
+    if (!ownWay) check(walkedFrames.count > 0, 'Oak walked them somewhere, with the keys held against him');
     check(steered.length === 0, `no key steered the player off the way Oak walked them (${JSON.stringify(steered.slice(0, 3))})`);
     const taleFrom = reloaded?.toldBefore ?? Number(savedAtStart?.raidProgress?.arenaTaleTold ?? 0);
     const told = (await saved()).raidProgress.arenaTaleTold ?? 0;
@@ -798,9 +800,9 @@ try {
     check(new Set(taleHeard).size === taleHeard.length, 'no line of the tale was said twice');
     check(taleHeard.every((line, index) => index === 0 || ARENA_TALE.indexOf(line) === ARENA_TALE.indexOf(taleHeard[index - 1]) + 1), 'the tale was told in its order');
     check(taleHeard.length === 0 || ARENA_TALE.indexOf(taleHeard[0]) === taleFrom, 'the tale took up where the last walk left it');
-    check(told === taleFrom + taleHeard.length, `the save has heard every line said and no other (${told})`);
+    if (!ownWay) check(told === taleFrom + taleHeard.length, `the save has heard every line said and no other (${told})`);
     // The first mission's four walks tell the why; every later walk of his goes on with it until it is told.
-    if (taleFrom < ARENA_TALE.length) check(taleHeard.length >= (mission === 1 ? 4 : 1), `Oak told some of his tale on the way (${taleHeard.length} lines)`);
+    if (taleFrom < ARENA_TALE.length && !ownWay) check(taleHeard.length >= (mission === 1 ? 4 : 1), `Oak told some of his tale on the way (${taleHeard.length} lines)`);
     if (mission === 1) check(taleHeard.at(-1) === ARENA_TALE[3], `up the hall to the rail, he says why they jump (${JSON.stringify(taleHeard.at(-1))})`);
     check(stops.filter((stop) => stop.oak).length === 0, `walked straight to the floor arrow, never stopped short against Oak (${JSON.stringify(stops)})`);
     check(arrowsHidden.length === 0, `the floor arrow was never under a thought bubble (${JSON.stringify(arrowsHidden)})`);
