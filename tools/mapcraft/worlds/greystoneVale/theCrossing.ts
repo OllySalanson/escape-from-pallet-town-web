@@ -283,16 +283,18 @@ export function theCrossing(): MapcraftResult {
         { x: 44, y: 51, lines: ['Nothing signposted', 'If you can read this you have gone wrong, or right. The burners do not mind.'] },
       ],
       pokemon: [
-        // The carters' yard and the horses' rest, as they were.
-        { x: 12, y: 37, species: 'ponyta', level: 8, beat: { everyMs: 2700, roam: [[0, -1]] } },
+        // The carters' yard and the horses' rest, as they were. By this road
+        // and the Wide Water a partner of level 7 comes for the BOLTHOLE KEY, so
+        // what stands beside it is that young (`world/roadsideBruisers.test.ts`).
+        { x: 12, y: 37, species: 'ponyta', level: 5, beat: { everyMs: 2700, roam: [[0, -1]] } },
         { x: 5, y: 27, species: 'rattata', level: 5, beat: { everyMs: 1500, roam: [[0, -1]] } },
         // The river's own: a Poliwag under the cliff, a Slowpoke above the stage.
-        { x: 23, y: 25, species: 'poliwag', level: 8, beat: { everyMs: 2100, roam: [[0, -1]] } },
-        { x: 33, y: 8, species: 'slowpoke', level: 9 },
+        { x: 23, y: 25, species: 'poliwag', level: 5, beat: { everyMs: 2100, roam: [[0, -1]] } },
+        { x: 33, y: 8, species: 'slowpoke', level: 7 },
         // The stone yard's Geodude: nobody has been able to tell them apart from the stock.
         { x: 47, y: 8 + 4 + 1, species: 'geodude', level: 8 },
         { x: 54, y: 12, species: 'machop', beat: { everyMs: 1700, roam: [[1, 0], [1, -1]] } },
-        { x: 37, y: 11, species: 'spearow', level: 8 },
+        { x: 37, y: 11, species: 'spearow', level: 4 },
         // Bridge End's Pidgey, after what falls off the carts, and a cat with a good living.
         { x: 44, y: 33, species: 'pidgey', beat: { everyMs: 1400, roam: [[-1, 0]] } },
         { x: 48, y: 34, species: 'pidgey', beat: { everyMs: 1600, roam: [[0, 1]] } },
@@ -313,12 +315,14 @@ export function theCrossing(): MapcraftResult {
         // fresh starter beats nineteen times in twenty (`guardsPlaced.test.ts`).
         { x: 11, y: 42, species: 'meowth', level: 3, guards: 'Meowth’s Hoard' },
         { x: 56, y: 43, species: 'weedle', level: 6, beat: { everyMs: 2100, roam: [[0, 1]] } },
-        { x: 55, y: 42, species: 'beedrill', level: 10 },
+        // The big one is the Beekeeper's, three steps from them, and the sign is as good
+        // as its word: it says its name and stings nobody.
+        { x: 54, y: 42, species: 'beedrill' },
         // The Wide Water.
-        { x: 33, y: 43, species: 'psyduck', level: 8 },
-        { x: 36, y: 44 - 2 + 1, species: 'farfetchd', level: 8, beat: { everyMs: 2400, roam: [[0, 1]] } },
+        { x: 33, y: 43, species: 'psyduck', level: 5 },
+        { x: 36, y: 44 - 2 + 1, species: 'farfetchd', level: 3, beat: { everyMs: 2400, roam: [[0, 1]] } },
         // The weir, and the burners' Vulpix, who is not helping.
-        { x: 25, y: 46, species: 'poliwag', level: 7, beat: { everyMs: 1800, roam: [[-1, 0]] } },
+        { x: 25, y: 46, species: 'poliwag', level: 3, beat: { everyMs: 1800, roam: [[-1, 0]] } },
         { x: 54, y: 55, species: 'vulpix', beat: { everyMs: 2000, roam: [[1, 0]] } },
         { x: 56, y: 58, species: 'rattata', level: 7 },
       ],

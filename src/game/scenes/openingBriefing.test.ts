@@ -15,7 +15,8 @@ import { FIRST_RAID_BRIEFING } from '../hub/firstRaid';
 import { WorldScene } from './WorldScene';
 import { RUN_INSERTIONS } from '../run/runGeneration';
 import { getWorldMap } from '../worldMap';
-import { FIRST_CATCH_LANDING_LINES } from '../world/firstCatch';
+import { firstCatchFigures, FIRST_CATCH_LANDING_LINES } from '../world/firstCatch';
+import { speechBox } from '../ui/speechBox';
 
 /**
  * The raid's opening box. A delivery contract the pack cannot supply used to
@@ -28,6 +29,8 @@ function openBriefing(
   playerScreenRow = 6,
   plan: object = { contract: getContract('wardens-resupply')! },
   currentMap?: object,
+  player: { readonly x: number; readonly y: number } = { x: 12, y: 70 },
+  stage: { readonly width: number; readonly height: number; readonly zoom?: number } = { width: BASE_STAGE_WIDTH, height: BASE_STAGE_HEIGHT },
 ): { shown: string[][]; seatedAt: number[] } {
   const bag = new Bag();
   if (potions > 0) {
@@ -35,7 +38,6 @@ function openBriefing(
   }
   const shown: string[][] = [];
   const seatedAt: number[] = [];
-  const player = { x: 12, y: 70 };
   const scene = Object.create(WorldScene.prototype) as WorldScene;
   Object.assign(scene as object, {
     bag,
@@ -46,9 +48,9 @@ function openBriefing(
     // The first frame: `startFollow` has set the scroll, and the worldView is
     // still whatever it was before the camera was first drawn.
     cameras: {
-      main: { scrollX: 0, scrollY: (player.y - playerScreenRow) * 16, worldView: { left: 0, top: 0 } },
+      main: { scrollX: player.x * 16 + 8 - stage.width / 2, scrollY: (player.y - playerScreenRow) * 16, worldView: { left: 0, top: 0 } },
     },
-    scale: { width: BASE_STAGE_WIDTH, height: BASE_STAGE_HEIGHT },
+    scale: stage,
     dialogBox: {
       x: 8,
       setY: (y: number) => seatedAt.push(y),
@@ -127,6 +129,27 @@ describe("a new save's first raid", () => {
     const insertion = RUN_INSERTIONS['greystone-vale'];
     const { shown } = openBriefing(0, 6, { pidgeyMission: true, catchLesson: true, insertion }, vale);
     expect(shown).toEqual([[...FIRST_CATCH_LANDING_LINES]]);
+  });
+
+  // The laptop, a tall phone, a small one and one on its side: 22 Dec 2026, the
+  // box saying "There's a PIDGEY!" was drawn over the bottom half of it.
+  it.each([
+    ['a laptop', { width: BASE_STAGE_WIDTH, height: BASE_STAGE_HEIGHT }],
+    ['a tall phone', { width: 402, height: 482, zoom: 1 }],
+    ['a small phone', { width: 375, height: 482, zoom: 1 }],
+    ['a phone on its side', { width: 600, height: 340, zoom: 1 }],
+  ] as const)('never says it over the PIDGEY it means, on %s', (_, stage) => {
+    const vale = getWorldMap('greystone-vale');
+    const insertion = RUN_INSERTIONS['greystone-vale'];
+    const [pidgey] = firstCatchFigures(vale.entities, insertion.position);
+    const middle = stage.height / 2 / 16 - 0.5;
+    const { seatedAt } = openBriefing(0, middle, { pidgeyMission: true, catchLesson: true, insertion }, vale, insertion.position, stage);
+    const box = speechBox(stage);
+    const y = seatedAt.at(-1)!;
+    const feet = (middle + pidgey.position.y - insertion.position.y + 1) * 16;
+    expect(y + box.height <= feet - 24 || y >= feet, `box ${y} to ${y + box.height}, PIDGEY ${feet - 24} to ${feet}`).toBe(true);
+    // And never over the player either.
+    expect(y + box.height <= stage.height / 2 - 16 || y >= stage.height / 2 + 8).toBe(true);
   });
 
   it('says nothing on a later raid without a job', () => {

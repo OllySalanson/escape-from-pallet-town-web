@@ -280,7 +280,8 @@ import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp, type Stam
 import { BoltholeDoor } from '../base/boltholeDoor';
 import { blueReadsTheRaid, oakSeesTheChase, pitPlaysTheRaidBack } from '../base/replayReading';
 import { MEET_HOP_MS, besideYouAtTheRail, whoMeetsYouAtTheRail } from '../base/railMeeting';
-import { JOY_STEP_MS, OAK_WANTS_A_PIDGEY, joysWords, type PidgeyFlight } from '../base/pidgeyFindsJoy';
+import { closestZoom, closeUpFrame, closeUpView, type CloseUp } from '../base/closeUp';
+import { JOY_STEP_MS, OAK_WANTS_A_PIDGEY, joysWords, outOfTheCloseUp, type PidgeyFlight } from '../base/pidgeyFindsJoy';
 import { PidgeyFindsJoyView } from '../base/pidgeyFindsJoyView';
 import { PIDGEY_DEX, PIDGEY_MISSION, isPidgeyRaid, pidgeyStep } from '../hub/pidgeyMission';
 import {
@@ -1581,6 +1582,9 @@ export class BaseScene extends Phaser.Scene {
   private pidgeyBeat: 'catch' | 'joy' | undefined;
   /** The PIDGEY out of its ball, until JOY speaks (`base/pidgeyFindsJoyView.ts`). */
   private pidgeyOut: PidgeyFindsJoyView | null = null;
+  /** The hall's view in close (`base/closeUp.ts`), and what on, in hall pixels: nothing, and it steps back. */
+  private closeUp: CloseUp | null = null;
+  private closeUpOn: { readonly x: number; readonly y: number } | null = null;
   /** What the last film left the screen (`showFilm`). */
   private filmEndedIn: FilmEnd = 'black';
   /** Brock's show playing at his bench, and nobody walks off mid-beat (`brockShows`). */
@@ -3106,6 +3110,10 @@ export class BaseScene extends Phaser.Scene {
       this.pidgeyOut.update(deltaMs);
       return;
     }
+    // And for the half second the view takes to step back, or a jump cut it short.
+    if (this.closeUp && !this.closeUpOn) {
+      return;
+    }
     // Shown his workshop, and his screen put down: back to the rail he took them from.
     if (backToTheRail && this.place.room?.room.id === BROCK_HOME && !this.brocksShowWaits && !this.brocksShow && !this.leaving) {
       this.backFromBrocks(backToTheRail);
@@ -3637,6 +3645,7 @@ export class BaseScene extends Phaser.Scene {
     this.settleAim();
     this.settleHallCamera(deltaMs, false);
     this.goInBehindThem();
+    this.comeInClose(deltaMs);
     this.leanTheFigure();
     this.keepThePortal(deltaMs);
   }
@@ -4942,6 +4951,8 @@ export class BaseScene extends Phaser.Scene {
     this.railMeeting = undefined;
     this.pidgeyBeat = undefined;
     this.pidgeyOut = null;
+    this.closeUp = null;
+    this.closeUpOn = null;
     this.filmEndedIn = 'black';
     this.shoreKeeper = null;
   }
@@ -5060,8 +5071,11 @@ export class BaseScene extends Phaser.Scene {
     const free = (tile: GridPosition): boolean => !this.isBlocked(tile) && !this.someoneElseOn(tile);
     const stand = besideYouAtTheRail(this.currentTile, pit, free) ?? { x: this.currentTile.x + 1, y: this.currentTile.y };
     const pidgey = this.savedGame.stash.listPokemon().find(({ pokemon }) => pokemon.base.dexId === PIDGEY_DEX)?.pokemon;
-    // From just past the bottom of the view, so nobody is seen to come out of nowhere.
-    const outOfSight = Math.ceil(this.cameras.main.worldView.bottom / TILE_SIZE) + 1;
+    // From just past the bottom of the view, so nobody is seen to come out of nowhere: the close one, with a PIDGEY to come in on.
+    const outOfSight =
+      pidgey && !this.still
+        ? outOfTheCloseUp({ x: this.currentTile.x, y: this.currentTile.y + 1 }, this.scale.height / closestZoom(this.scale) / TILE_SIZE)
+        : Math.ceil(this.cameras.main.worldView.bottom / TILE_SIZE) + 1;
     const way = this.still ? null : this.walkUpTheHallTo(stand, Math.max(RIVAL_WALK_STEPS, outOfSight - this.currentTile.y));
     const joy = (): ScriptedWalker => {
       const walker = ScriptedWalker.standing(this, 'nurse-joy', way?.[0] ?? stand, way ? 'up' : facingToward(stand, this.currentTile), JOY_STEP_MS);
@@ -5088,11 +5102,13 @@ export class BaseScene extends Phaser.Scene {
       comesIn(() => this.joyAsks(stand, pit, pidgey !== undefined, null));
       return;
     }
+    // The PIDGEY has the eye, and nothing over anybody's head takes it.
+    this.partner?.hush();
     // Off the runner, which is JOY's way up, and never on the partner.
     const { x, y } = this.currentTile;
     const partner = this.partner?.standingTile() ?? null;
     const from = [{ x: x - 1, y: y + 1 }, { x: x - 1, y }, { x: x - 2, y: y + 1 }].find((tile) => free(tile) && !(partner && sameTile(partner, tile))) ?? { x: x - 1, y: y + 1 };
-    const flight: PidgeyFlight = { from, outOfSightY: outOfSight, joyRunsMs: (way.length - 1) * JOY_STEP_MS };
+    const flight: PidgeyFlight = { from, looks: facingToward(from, { x, y: from.y }), outOfSightY: outOfSight, joyRunsMs: (way.length - 1) * JOY_STEP_MS };
     this.facing = 'down';
     this.player.setFrame(getIdleFrame(this.facing));
     const out: PidgeyFindsJoyView = new PidgeyFindsJoyView(this, {
@@ -5127,6 +5143,7 @@ export class BaseScene extends Phaser.Scene {
         this.theHallAsItIsNow();
         this.partnerOutOfItsBall(null);
         pidgey?.goesBackIn();
+        this.closeUpOn = null;
         this.walkers.forEach((walker) => sameTile(walker.tile, at) && walker.destroy());
         this.walkers = this.walkers.filter((walker) => !walker.gone);
         this.standTheKeeper({ ...mission, shore: at, facing: facingToward(at, this.currentTile) }, CANOPY_BAND + 0.15);
@@ -9029,6 +9046,35 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
+   * The view in close on the PIDGEY as it goes and comes back, and on JOY while she
+   * says who she is (`base/closeUp.ts`), and back out as MISSION 2 comes down. What
+   * is fixed to the screen is drawn at its own size all the while (`ScreenCamera`).
+   * Gone over the edge in the middle of it, the edge has the camera.
+   */
+  private comeInClose(deltaMs: number): void {
+    if (this.pidgeyOut) {
+      this.closeUpOn = this.pidgeyOut.watched();
+    }
+    if (!this.closeUp && !this.closeUpOn) {
+      return;
+    }
+    const camera = this.cameras.main;
+    this.closeUp = this.edge || this.jump || this.leaving ? null : closeUpFrame(this.closeUp, this.closeUpOn, deltaMs);
+    if (!this.closeUp) {
+      this.closeUpOn = null;
+      if (!this.edge?.goingIn) {
+        camera.setZoom(1);
+      }
+      this.screenCamera.fit(1);
+      return;
+    }
+    const { zoom, middle } = closeUpView(this.closeUp, { x: camera.scrollX + camera.width / 2, y: camera.scrollY + camera.height / 2 }, closestZoom(this.scale));
+    camera.setZoom(zoom);
+    camera.setScroll(middle.x - camera.width / 2, middle.y - camera.height / 2);
+    this.screenCamera.fit(zoom);
+  }
+
+  /**
    * The hall's view goes in behind them on the way to being over their shoulder:
    * closer, and square on to them.
    */
@@ -9395,7 +9441,7 @@ export class BaseScene extends Phaser.Scene {
         [...(this.harbourLife?.standing('person') ?? []), ...(this.harbourLife?.standing('pokemon') ?? [])].some(
           (tile) => sameTile(tile, above),
         ));
-    this.playerHeadMark.setVisible(!covered && this.startled === undefined && this.runnerWayMarks?.overThePlayer !== true && !this.headMarkOnAThought());
+    this.playerHeadMark.setVisible(!covered && !this.pidgeyOut && this.startled === undefined && this.runnerWayMarks?.overThePlayer !== true && !this.headMarkOnAThought());
   }
 
   /** Where the player's head mark is drawn, in the world. A Graphics has no bounds of its own: the chevron's are its painted rectangles. */
@@ -13602,7 +13648,7 @@ export class BaseScene extends Phaser.Scene {
     this.runnerWayMarks?.frame(
       this.wayMarkMs,
       { x: this.player.x + TILE_SIZE / 2, y: this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2 },
-      reading || this.arenaPanel !== null || this.telescope !== null || this.edge !== null || !this.runnerShowsTheWay(),
+      reading || this.arenaPanel !== null || this.telescope !== null || this.edge !== null || Boolean(this.pidgeyOut) || !this.runnerShowsTheWay(),
     );
   }
 

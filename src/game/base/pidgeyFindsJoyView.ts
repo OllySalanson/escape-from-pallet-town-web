@@ -6,7 +6,7 @@ import { TILE_SIZE } from '../worldMap';
 import { PIDGEY_DEX } from '../hub/pidgeyMission';
 import { PARTNER_FEET_PIXEL_Y, PARTNER_FRAME, followerTextureKey, partnerFrame } from './partner';
 import { sendOutPose, SPARK_INKS } from './partnerSendOut';
-import { goneAtMs, joyComesAtMs, landsAtMs, pidgeyAt, type PidgeyFlight } from './pidgeyFindsJoy';
+import { goneAtMs, joyComesAtMs, landsAtMs, pidgeyAt, watchedAt, type PidgeyFlight } from './pidgeyFindsJoy';
 
 /** Its shadow on the floor under it, as rows of pixels either side of its middle. */
 const SHADOW_HALVES = [3, 4, 3] as const;
@@ -18,6 +18,7 @@ const BALL_BACK_MS = 260;
 export class PidgeyFindsJoyView {
   private readonly scene: Phaser.Scene;
   private readonly flight: PidgeyFlight;
+  private readonly player: GridPosition;
   private readonly thrownFrom: { readonly x: number; readonly y: number };
   private readonly ball: Phaser.GameObjects.Image;
   private readonly burst: Phaser.GameObjects.Graphics;
@@ -40,6 +41,7 @@ export class PidgeyFindsJoyView {
     const { flight, player, shiny, ball } = options;
     this.scene = scene;
     this.flight = flight;
+    this.player = player;
     this.joyComes = options.joyComes;
     this.thrownFrom = { x: player.x * TILE_SIZE, y: player.y * TILE_SIZE - 4 };
     const own = followerTextureKey('pidgey', shiny);
@@ -70,6 +72,12 @@ export class PidgeyFindsJoyView {
       audioManager.play('cry', { species: PIDGEY_DEX });
     }
     this.draw();
+  }
+
+  /** What the view is in close on, in the hall's pixels. */
+  public watched(): { readonly x: number; readonly y: number } {
+    const { x, y } = watchedAt(this.flight, this.player, this.elapsedMs);
+    return { x: (x + 0.5) * TILE_SIZE, y: (y + 0.5) * TILE_SIZE };
   }
 
   /** Back into its ball: it is the player's, and goes with them. */

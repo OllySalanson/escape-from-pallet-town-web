@@ -698,6 +698,12 @@ export class PartnerFigure {
     this.sprite.setVisible(false);
   }
 
+  /** Says nothing for now, and does not say hello after: somebody else is being looked at. */
+  public hush(): void {
+    this.greeting = null;
+    this.dropBubble();
+  }
+
   private dropBubble(): void {
     this.bubble?.destroy();
     this.bubble = null;
