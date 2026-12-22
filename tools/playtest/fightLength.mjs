@@ -11,8 +11,8 @@
 // the same dice. The player throws the best hit it has and nothing else (it never
 // plants LEECH SEED, as a newcomer does not), drinks a POTION under a third of
 // its health, and reads every line at a person's pace: a line is read as it
-// types, and tapped on `READ_MS` after it is whole; a menu is looked at for
-// `CHOOSE_MS`. The seconds are the game's own, stepped, so a slow machine only
+// types, and tapped on `READ_MS` after it is whole, unless it shows no prompt and
+// moves on by itself; a menu is looked at for `CHOOSE_MS`. The seconds are the game's own, stepped, so a slow machine only
 // takes longer to say them.
 //
 // Every second is one of four: `typing` (a line still going up), `reading` (a
@@ -135,7 +135,7 @@ try {
       * (/NO EFFECT/.test(move.against) ? 0 : /NOT VERY/.test(move.against) ? 0.5 : /SUPER/.test(move.against) ? 2 : 1);
     const scores = (said.moves ?? []).map(worth);
     return {
-      mode: said.mode, line: said.message?.text ?? '', whole: said.message?.complete ?? false,
+      mode: said.mode, line: said.message?.text ?? '', whole: said.message?.complete ?? false, asks: battle.dialog?.prompting !== false,
       cursor: battle.selectedCommand, best: scores.indexOf(Math.max(...scores)), commands: said.commands ?? [],
       hurt: (said.yours?.hp ?? 1) / (said.yours?.maxHp ?? 1), turns: battle.state.turnsPlayed ?? 0, outcome: said.outcome,
     };
@@ -201,6 +201,11 @@ try {
           if (lines.length > 0) lines.at(-1).whole = true;
           if (words && seen.line.includes(words) && !shot.has('words')) await shoot('words');
           if (shootTurn > 0 && seen.turns >= shootTurn && !shot.has(`turn-${shootTurn}`)) await shoot(`turn-${shootTurn}`);
+          // A line that shows no prompt asks for no tap: it is watched until it goes.
+          if (!seen.asks) {
+            await step('watching');
+            continue;
+          }
           await step('reading', READ_MS);
           // A line that moves on by itself is not tapped after it has gone.
           const still = await look();
