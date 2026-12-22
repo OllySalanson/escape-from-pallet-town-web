@@ -304,13 +304,15 @@ export interface Secret {
  * Misty alone it must win less often than her best team has to (72% at Lv 16;
  * at 18 it was 94%, and the gym was its). Down two to 14 when Misty came down
  * three (22 Nov 2026): at 16 it won 92% against her new team alone, at 14 58%.
+ * Down two more to 12 when its Low Kick became a real one (22 Dec 2026): 80% at 14,
+ * 76% at 13, 46% at 12.
  */
 export const NAVVIES_MACHAMP: PokemonGift = {
   id: 'navvies-machamp',
   giverId: 'secret:the-navvies-wager',
   mapId: 'greystone-vale',
   speciesId: 'machamp',
-  level: 14,
+  level: 12,
   offer: [
     'You lead with a fighter. Right. Sleeves up.',
     'One... two... THREE! ...Well. Nobody has put my arm down in twenty years.',
