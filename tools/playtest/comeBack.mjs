@@ -177,7 +177,7 @@ async function playedFrom(storagePath, outDir) {
   const TALK = `(${sceneIs('world')} ? ${WORLD} : ${BASE}).dialogBox`;
   const BUSY = `(() => { if (${sceneIs('film')}) return true; if (${sceneIs('world')}) { const w = ${WORLD}; return Boolean(w.arrival || w.dialogBox.visible || w.trainerPrompt || w.describeForTest().busy); }
     const b = ${BASE}; if (!${sceneIs('base')} || !b.ready || b.leaving) return true;
-    return Boolean(b.dialogBox.visible || (b.escort && !(b.walkingWithOak?.())) || b.toJoysDoor || b.rivalAtTheRail || b.hallWalk || b.upTheHall || b.missionStamp || b.cloudLook || b.homecomingHeld || b.escortDue || b.oakGoesToHisShore || b.atJoysCounter || b.targetTile); })()`;
+    return Boolean(b.dialogBox.visible || b.cheer || (b.escort && !(b.walkingWithOak?.())) || b.toJoysDoor || b.rivalAtTheRail || b.hallWalk || b.upTheHall || b.missionStamp || b.cloudLook || b.homecomingHeld || b.escortDue || b.oakGoesToHisShore || b.atJoysCounter || b.targetTile); })()`;
 
   let closed = false;
   /** Everything said and every film shown since the tab was closed. */
