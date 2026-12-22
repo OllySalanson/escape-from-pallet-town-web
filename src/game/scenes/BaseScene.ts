@@ -89,7 +89,7 @@ import {
   errandPlace,
   saidWhereItIs,
   waitsWhereYouFell,
-  thingHandedOver,
+  handedOverLine,
   withErrandAsked,
   type AskedErrand,
   type Errand,
@@ -313,6 +313,7 @@ import {
   MACHINE_CHIMES,
   MACHINE_CHIME_MS,
   MACHINE_DONE_MS,
+  TOGETHER_AGAIN_MS,
   MACHINE_FLASH_MS,
   MACHINE_SLOTS,
   ON_ITS_LIGHT,
@@ -6364,10 +6365,11 @@ export class BaseScene extends Phaser.Scene {
       }
       this.tweens.add({ targets: bag, x: BAG_ON_THE_COUNTER.x, y: BAG_ON_THE_COUNTER.y, duration: BAG_DOWN_MS, ease: 'Quad.easeIn', onComplete: land });
     };
-    const said = [`You handed over ${thingHandedOver(errand)}.`];
+    // Seen, it is not said as well: only a hand-over with no picture of it has a box (`errandLines`).
+    const inHand = (): void => (HANDED_OVER ? setDown() : this.say([handedOverLine(errand)], [joy], setDown));
     if (this.still) {
       bag.setPosition(inHerHands.x, inHerHands.y);
-      this.say(said, [joy], setDown);
+      inHand();
       return;
     }
     audioManager.play('confirm');
@@ -6377,13 +6379,12 @@ export class BaseScene extends Phaser.Scene {
       y: inHerHands.y,
       duration: BAG_TO_JOY_MS,
       ease: 'Quad.easeOut',
-      onComplete: () => this.say(said, [joy], setDown),
+      onComplete: inHand,
     });
   }
 
   /**
-   * Joy's machine, as FireRed's nurse works it: she says she will take them,
-   * the partner goes back into its ball, she turns to the machine and sets a
+   * Joy's machine, as FireRed's nurse works it: the partner goes back into its ball, she turns to the machine and sets a
    * ball down on it for each of them, the jingle plays with the balls flashing
    * white on each chime, and she takes them off and turns back - and the
    * partner is out at the player's side again with a hop. Then the Leftovers,
@@ -6391,6 +6392,9 @@ export class BaseScene extends Phaser.Scene {
    * (`ErrandReward.putOnThePartner`), so the next fight shows what they do.
    */
   private joysMachine(reward: ErrandReward | null, heldBy?: string): void {
+    // Her partner seen going on the machine and coming back off it, she says neither
+    // (the judge of the first ten minutes, 22 Dec 2026); with less motion she does.
+    const seen = JOYS_BALL && !this.still;
     const room = this.place.room?.room;
     const joy = room?.keeper?.position;
     if (!joy) {
@@ -6430,25 +6434,32 @@ export class BaseScene extends Phaser.Scene {
       // Leftovers, put on the partner as she hands it back (`ErrandReward.putOnThePartner`).
       // Named, as every keeper's own words are; anything only received is the game's narration, as FireRed's is.
       const given = reward ? rewardLines(reward, (said) => said.map((line) => saidBy('JOY', line)), heldBy) : [];
-      const lines = [joyHealed(true), ...given];
-      const receivedAt = given.length > 0 ? 1 : -1;
-      this.say(
-        lines,
-        [joy],
-        () => {
-          this.handed?.putAway();
-          this.giftTold();
-          this.atJoysCounter = false;
-          this.showMoment();
-          this.showTheWayOutToOak();
-        },
-        (index) => {
-          if (index === receivedAt) {
-            this.handAcross(reward?.items ?? [], joy, heldBy === undefined ? 'player' : 'partner');
-            audioManager.play('itemObtained');
-          }
-        },
-      );
+      const lines = seen && given.length > 0 ? given : [joyHealed(true), ...given];
+      const receivedAt = given.length > 0 ? lines.length - given.length : -1;
+      const speaks = (): void => {
+        this.say(
+          lines,
+          [joy],
+          () => {
+            this.handed?.putAway();
+            this.giftTold();
+            this.atJoysCounter = false;
+            this.showMoment();
+            this.showTheWayOutToOak();
+          },
+          (index) => {
+            if (index === receivedAt) {
+              this.handAcross(reward?.items ?? [], joy, heldBy === undefined ? 'player' : 'partner');
+              audioManager.play('itemObtained');
+            }
+          },
+        );
+      };
+      if (seen) {
+        after(TOGETHER_AGAIN_MS, speaks);
+      } else {
+        speaks();
+      }
     };
     const flash = (): void => {
       this.saveManager.healAtTheShore();
@@ -6475,7 +6486,7 @@ export class BaseScene extends Phaser.Scene {
       }
       after(BALL_SET_DOWN_MS, index + 1 < balls ? () => setDown(index + 1) : flash);
     };
-    this.say([joyTakesThemForTheMachine(partner)], [joy], () => {
+    const takesThem = (): void => {
       // Back into its ball, as the team is handed over; and those waiting on the counter go on the machine with it.
       this.teamOnTheMachine = true;
       flown = this.partnerGoesOnTheMachine();
@@ -6488,7 +6499,12 @@ export class BaseScene extends Phaser.Scene {
       this.counterBalls = [];
       this.joyTurns('left');
       after(BALL_SET_DOWN_MS, () => setDown(0));
-    });
+    };
+    if (seen) {
+      takesThem();
+    } else {
+      this.say([joyTakesThemForTheMachine(partner)], [joy], takesThem);
+    }
   }
 
   /** Into its ball where it stands, and over the counter. False for one with nowhere to be seen going from, as a fainted one in its ball already. */

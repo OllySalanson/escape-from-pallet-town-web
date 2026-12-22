@@ -240,7 +240,7 @@ describe("a keeper's favour waits until what they keep is done with", () => {
     // The crate is still the player's until he thanks them for it.
     expect(manager.load()!.stash.itemCount(BROCK.itemId)).toBe(1);
     backFromTheScreen(room);
-    expect(log.slice(2).map((said) => (said.kind === 'box' ? said.text : '')).join(' ')).toContain("You handed over BROCK'S CRATE.");
+    expect(log.slice(2).map((said) => (said.kind === 'box' ? said.text : '')).join(' ')).toContain(BROCK.thanks[0]);
     expect(manager.load()!.stash.itemCount(BROCK.itemId)).toBe(0);
     // Said once: the next time the room starts, nobody turns to you.
     const again = log.length;

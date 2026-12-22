@@ -1,19 +1,18 @@
-// The partner goes on JOY's machine, and comes back off it. `FAINTED=1` is one that came home fainted, in its ball.
+// JOY takes her bag at her counter, and your partner goes on her machine and comes back off it.
+// `FAINTED=1` is one that came home fainted, in its ball. Every box is read for `READS` ms.
 import { withAThingFor } from '../given.mjs';
 
-const { FAINTED = '' } = process.env;
+const { FAINTED = '', READS = 900 } = process.env;
 export default async (game) => {
   const { base, reads } = await withAThingFor(game, { errand: 'medicine-bag', room: 'pokemon-centre', start: { joysBag: true } });
-  for (let guard = 0; guard < 12 && !(await base('b.atJoysCounter')); guard += 1) await game.press('ArrowUp', 300);
-  if (!(await base('b.atJoysCounter'))) throw new Error('joysMachine: never got to her counter');
   if (FAINTED) {
     await base('(b.savedGame.stash.partner().pokemon.currentHp = 0, b.partner?.destroy(), b.partner = null, 1)');
   }
-  // Up to her saying she will take it, unfilmed.
-  for (let guard = 0; guard < 300; guard += 1) {
-    if (await base(`b.dialogBox.visible && b.dialogBox.linesLeft.some((line) => line.includes("I'll take"))`)) break;
-    if (await base('b.dialogBox.visible && b.dialogBox.isCurrentMessageComplete')) await game.press('Space', 0);
-    await game.wait(30);
+  // Up to her counter unfilmed, in the film's own steps so none of the hand-over is missed.
+  for (let at = 0; at < 600 && !(await base('b.atJoysCounter')); at += 1) {
+    if (at % 25 === 0) await game.page.tap('ArrowUp', 0);
+    await game.page.evaluate(`${game.GAME}.stepFrames(1, 15)`);
   }
-  await reads(400, { until: `b.dialogBox.visible && !b.dialogBox.linesLeft.some((line) => line.includes("I'll take")) && b.dialogBox.isCurrentMessageComplete`, tail: 600 });
+  if (!(await base('b.atJoysCounter'))) throw new Error('joysMachine: never got to her counter');
+  await reads(Number(READS), { until: `!b.atJoysCounter`, tail: 600 });
 };

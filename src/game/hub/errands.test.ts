@@ -230,10 +230,11 @@ describe('errands', () => {
     expect(FAVOUR_ANSWERS).toEqual(['YES', 'NOT NOW']);
   });
 
-  it('says the hand-over as what went across, the thanks and what came back', () => {
+  // "You handed over the MEDICINE BAG." stood under a picture of it being handed
+  // over (the judge of the first ten minutes, 22 Dec 2026).
+  it('says the hand-over as the thanks and what came back, and leaves what went across to be seen', () => {
     const brock = errandOf('workshop')!;
     expect(errandLines({ kind: 'thanks', errand: brock })).toEqual([
-      "You handed over BROCK'S CRATE.",
       ...brock.thanks,
       'You received TM39 from BROCK.',
     ]);
@@ -243,21 +244,20 @@ describe('errands', () => {
     }
     expect(errandLines({ kind: 'ask', errand: captain })).toBe(captain.asks);
     expect(errandLines({ kind: 'lost', errand: brock })).toBe(brock.lost);
-    // Where Oak has just spoken, the giver's own words are named; what went across and came back are not.
+    // Where Oak has just spoken, the giver's own words are named; what came back is not.
     const named = errandLines({ kind: 'thanks', errand: brock }, brock.reward, (line) => `BROCK: "${line}"`);
-    expect(named).toEqual(["You handed over BROCK'S CRATE.", ...brock.thanks.map((line) => `BROCK: "${line}"`), 'You received TM39 from BROCK.']);
+    expect(named).toEqual([...brock.thanks.map((line) => `BROCK: "${line}"`), 'You received TM39 from BROCK.']);
   });
 
   // The usability test, 12 Dec 2026: "Keep it - and this, off the step." was
   // read by three of five first-hour players as keeping the key they had just
-  // handed over ("Keep what? I just gave it to you."). Between "You handed over
-  // the BOLTHOLE KEY." and "You received a BALL CUSHION." he says the house is
-  // theirs and where the cushion was, and tells them to keep nothing.
+  // handed over ("Keep what? I just gave it to you."). Before "You received a
+  // BALL CUSHION." he says the house is theirs and where the cushion was, and
+  // tells them to keep nothing.
   it("has the POLICEMAN say the house is the player's as the key is handed over, and the cushion was on its step", () => {
     const key = ERRANDS.find((errand) => errand.id === 'bolthole-key')!;
     const named = (line: string) => `POLICEMAN: "${line}"`;
     expect(errandLines({ kind: 'thanks', errand: key }, key.reward, named)).toEqual([
-      'You handed over the BOLTHOLE KEY.',
       'POLICEMAN: "Well I never - you found it!"',
       'POLICEMAN: "Your house! This was on its step."',
       'You received a BALL CUSHION.',
@@ -274,7 +274,6 @@ describe('errands', () => {
     const joy = ERRANDS.find((errand) => errand.id === 'medicine-bag')!;
     const named = (line: string) => `JOY: "${line}"`;
     expect(errandLines({ kind: 'thanks', errand: joy }, joy.reward, named, 'CHARMANDER')).toEqual([
-      'You handed over the MEDICINE BAG.',
       'JOY: "Our MEDICINE BAG! Thank you so much - everything is still in it."',
       'JOY: "Here - LEFTOVERS for CHARMANDER to hold!"',
     ]);
@@ -547,8 +546,8 @@ describe('errands', () => {
   });
 
   it("thanks in the keeper's own words, never mostly the thing's name said back", () => {
-    // Eleven of the fourteen thank-yous opened "My can!", "Our patterns!", a box
-    // after "You handed over the WATERING CAN." (the AI-stank hunt, 7 Dec 2026).
+    // Eleven of the fourteen thank-yous opened "My can!", "Our patterns!", as
+    // it is seen to go to them (the AI-stank hunt, 7 Dec 2026).
     const echoes = ERRANDS.filter((errand) => /^(?:My|Our|Her|His|The)(?: [\w']+){1,3}!/.test(errand.thanks[0]));
     expect(echoes.length, echoes.map((errand) => errand.thanks[0]).join('\n')).toBeLessThanOrEqual(Math.floor(ERRANDS.length / 3));
   });

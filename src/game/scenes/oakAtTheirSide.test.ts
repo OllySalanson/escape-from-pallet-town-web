@@ -381,7 +381,8 @@ describe('closed part way through', () => {
       clearKeeperMark: () => undefined,
       joysMachine: machine,
       joyTurns: () => undefined,
-      // The tab closes on "You handed over ...": nothing after it is reached.
+      // The tab closes as she sets it down: nothing after it is reached.
+      time: { delayedCall: () => undefined },
       say: () => undefined,
     });
 

@@ -53,6 +53,8 @@ export const MACHINE_CHIME_MS = 220;
 export const MACHINE_FLASH_MS = 120;
 /** After the last chime, the balls stay this long before she takes them off. */
 export const MACHINE_DONE_MS = 380;
+/** From the balls leaving her until she speaks: the partner back over the counter, out, and a moment with it. */
+export const TOGETHER_AGAIN_MS = 950;
 /** The bag's flight: from the player's hands up to Joy, and from her hands down on to the counter. */
 export const BAG_TO_JOY_MS = 260;
 export const BAG_DOWN_MS = 220;

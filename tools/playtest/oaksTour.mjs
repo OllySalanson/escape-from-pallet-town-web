@@ -243,7 +243,7 @@ const ARROW_UNDER_A_BUBBLE = `const m = b.yardWayMark; if (!m) return null; cons
 const OWN_WAY_ENDING = [
   /^OAK: "You've got the GIRL'S SUN HAT! Come on, this way!"$/,
   /^OAK: "Off you go, then! I know the way\."$/,
-  /^You handed over the SUN HAT\.$/,
+  /Her hat! She'll be over the moon\./,
   /^Oak on the radio: that was the last of the cloud!/,
   /^Oak on the radio: now come and find me in THE RAID ARENA!$/,
 ];
@@ -253,9 +253,6 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^OAK: "(Let's get .+ to|Come meet) JOY!"$/,
     /^JOY: "Oh, thank you - my MEDICINE BAG!"$/,
     /^JOY: "Come with me!"$/,
-    /^You handed over the MEDICINE BAG\.$/,
-    /^JOY: "I'll take .* for a moment\."$/,
-    /^JOY: "We've restored your Pokémon to full health\."$/,
     /^JOY: "Here - LEFTOVERS for .+ to hold!"$/,
     /^OAK: "The POLICEMAN wants a word\. This way!"$/,
     /^POLICEMAN: "TEAM PLANET's MEOWTH robbed your house!"$/,
@@ -265,7 +262,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
   2: [
     /^OAK: "The BOLTHOLE KEY! Let's give it back\."$/,
     /^OAK: "OFFICER! Look what turned up\."$/,
-    /^You handed over the BOLTHOLE KEY\.$/,
+    /^POLICEMAN: "Well I never - you found it!"$/,
     /^OAK: "Well\? Let's see your house open!"$/,
     /^OAK: "In you go - it's yours!"$/,
     // Said as they come back out of the house to him, not before they go in;
@@ -276,7 +273,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     ? [/^OAK: "You've got my PARCEL! Come on, this way!"$/, /^OAK: "Off you go, then! I know the way\."$/]
     : [
         /^OAK: "You've got my PARCEL! Come on, this way!"$/,
-        /^You handed over OAK'S PARCEL\.$/,
+        /^OAK: "Ah! The custom POKé BALL I ordered! Thank you!"$/,
         /^OAK: "BROCK asking for help\? That's a first!"$/,
         /^BROCK: "TEAM PLANET took my tools! BROCK'S CRATE/,
         // His signposts wait until the crate is home: one job at a time.
@@ -284,7 +281,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
       ],
   4: [
     /^OAK: "You've got BROCK'S CRATE! Come on, this way!"$/,
-    /^You handed over BROCK'S CRATE\.$/,
+    /^BROCK: "My crate! /,
     // His workshop awake, he takes them in to show them what he builds (the captain, 16 Dec 2026).
     /^BROCK: "Come in\. I'll show you\."$/,
     /^OAK: "Down to the cove! The ANGLER's waiting\."$/,
@@ -294,7 +291,6 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
   ],
 }[mission] ?? (ownWay ? [/^OAK: "You've got .*! Come on, this way!"$/, /^OAK: "Off you go, then! I know the way\."$/] : [
   /^OAK: "You've got .*! Come on, this way!"$/,
-  /^You handed over /,
   ...(mission < LADDER.length
     ? [/^OAK: "(?!I'm off)[^"]*"$/, oakIsOff]
     : [/^OAK: "That was the last of the cloud! The whole harbour, awake again\."$/, /^OAK: "And every one of them has you to thank\. (?:Now, to the telescope!|I'll be in my lab!)"$/]),
@@ -711,14 +707,6 @@ try {
       await shot(`said-${heard.length}`, beat === 0 || beat === EXPECTED.length - 1 || /POLICEMAN|OFFICER|Well|MEDICINE BAG|LEFTOVERS/.test(line));
       await press('Space');
       await wait(300);
-      // Joy's counter: the bag set down beside her, and her machine at work.
-      if (/^You handed over the MEDICINE BAG/.test(line)) {
-        await wait(700);
-        await shot('the-bag-on-her-counter');
-      } else if (/few seconds\.$/.test(line)) {
-        await wait(1500);
-        await shot('on-her-machine', true);
-      }
       continue;
     }
     // Their own way at the last mission: the COURSE KEEPER, spoken to, takes it.
