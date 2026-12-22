@@ -1719,7 +1719,7 @@ export class BagScene extends Phaser.Scene {
 
   /**
    * The disc is read: the move is tried once, on you, for two
-   * seconds, then the pack again with the line that says so. Nothing in it
+   * seconds, then the pack again. Nothing in it
    * spends anything or costs the raid clock - the world is paused under the
    * pack - and any key cuts it short.
    */
