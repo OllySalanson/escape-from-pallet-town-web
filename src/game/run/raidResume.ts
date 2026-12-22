@@ -200,12 +200,20 @@ function writeRecord(
  * The scene a raid taken up is started on, and what it is started with: a
  * fight is handed its own state as `resumed`; the world is told it is taken
  * up, and whether a fight wrote it as it ended (`TakenUpRaid.fightOver`).
+ *
+ * `givenUp` is a raid the player gave up from the title: it is always the
+ * world that is started, whatever the raid was in the middle of, and the
+ * world's first and last act is to lose it (`WorldScene.resolveExpiredRun`).
  */
 export function takenUpStart(
   taken: TakenUpRaid,
+  givenUp = false,
 ):
   | { readonly key: 'battle'; readonly data: TakenUpRaid['data'] & { readonly resumed: Partial<FightState> } }
-  | { readonly key: 'world'; readonly data: TakenUpRaid['data'] & { readonly resumed: true; readonly fightOver?: true } } {
+  | { readonly key: 'world'; readonly data: TakenUpRaid['data'] & { readonly resumed: true; readonly fightOver?: true; readonly givenUp?: true } } {
+  if (givenUp) {
+    return { key: 'world', data: { ...taken.data, resumed: true, givenUp: true } };
+  }
   return taken.scene === 'battle'
     ? { key: 'battle', data: { ...taken.data, resumed: taken.fight ?? {} } }
     : { key: 'world', data: { ...taken.data, resumed: true, ...(taken.fightOver ? { fightOver: true } : {}) } };

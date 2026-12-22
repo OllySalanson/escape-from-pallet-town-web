@@ -8,7 +8,7 @@
 //
 //   node tools/playtest/comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir>
 //        [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>]
-//        [--arrive=raid|hall] [--answer=yes|no] [--catch] [--walk-out] [--expect-oak]
+//        [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--expect-oak]
 //        [--port=<cdp port>]
 //
 // --boxes=N      reads at most N boxes and stops there (0: only the landing).
@@ -20,6 +20,8 @@
 //                (a caught Pokemon's nickname too, in a raid: no is no name).
 // --catch        a wild fight come back to is won by a ball that holds, so the line
 //                --close-at names can be one of the catch's (its nickname question).
+// --give-up      gives the raid still out up from the title instead: the menu, the question, the
+//                card that says so, and then the harbour it comes home to.
 // --walk-out     out of a room the walk ends in, once nothing more is said there.
 // --expect-oak   fails unless Oak is standing beside the player as they land.
 //
@@ -38,7 +40,7 @@ const [url, ...paths] = args.filter((arg) => !arg.startsWith('--'));
 const outRoot = paths.pop();
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 if (!url || paths.length === 0 || !outRoot) {
-  throw new Error('usage: comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=WxH] [--boxes=N] [--close-at=words] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--walk-out] [--expect-oak] [--port=N]');
+  throw new Error('usage: comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=WxH] [--boxes=N] [--close-at=words] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--expect-oak] [--port=N]');
 }
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
@@ -51,6 +53,7 @@ const arrive = option('arrive');
 const answer = option('answer');
 const walkOut = args.includes('--walk-out');
 const catches = args.includes('--catch');
+const givesUp = args.includes('--give-up');
 // Test mode hands the game 100ms frames, and everything it times survives them.
 const FRAME_MS = 100;
 const failures = [];
@@ -92,6 +95,34 @@ async function playedFrom(storagePath, outDir) {
     await page.screenshot(path);
     return path;
   };
+  /** GIVE UP RAID, by the arrows: kept the first time it is asked, then given up, and its card read and put away. */
+  const giveUp = async () => {
+    const choice = (id) => `${GAME}.scene.getScene('title').choice === '${id}'`;
+    console.log(`title: ${await shoot('title')}`);
+    await press('ArrowDown');
+    await press('ArrowRight');
+    await until(choice('give-up-raid'), 'the cursor on GIVE UP RAID');
+    await shoot('give-up-raid');
+    await press('Space');
+    await until(choice('keep-raid'), 'the question, on the answer that keeps the raid');
+    console.log(`asked: ${await shoot('question')}`);
+    const before = JSON.stringify(await storageNow());
+    await press('Escape');
+    await until(choice('give-up-raid'), 'the title again');
+    if (JSON.stringify(await storageNow()) !== before) failures.push(`${basename(outDir)}: keeping the raid changed the save`);
+    await press('Space');
+    await until(choice('keep-raid'), 'the question again');
+    await press('ArrowDown');
+    await until(choice('give-up'), 'the cursor on GIVE IT UP');
+    await shoot('give-it-up');
+    await press('Space');
+    await until(`Boolean(document.querySelector('[data-loss-stage]'))`, 'the card of a lost raid');
+    // The card is the page's own, and its things fall by the page's clock rather than the game's.
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    await step(6000);
+    console.log(`card: ${await page.evaluate(`document.querySelector('[data-loss-stage]').innerText.replace(/\\s+/g, ' ')`)}\n     ${await shoot('card')}`);
+    await press('Space');
+  };
   /** The title with this storage and no other, and CONTINUE pressed. */
   const comeBack = async (storage) => {
     // Seeded before any script of the page runs, so it is loaded once.
@@ -108,6 +139,8 @@ async function playedFrom(storagePath, outDir) {
     if (arrive) {
       const payload = arrive === 'raid' ? { arrival: 'raid', room: 'raid-arena' } : { room: 'raid-arena', throughDoor: true };
       await page.evaluate(`void ${GAME}.scene.getScene('title').scene.start('base', ${JSON.stringify(payload)})`);
+    } else if (givesUp) {
+      await giveUp();
     } else {
       await press('Space');
     }
