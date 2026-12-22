@@ -24,22 +24,14 @@ const levelOf = (species: string, x: number, y: number): number | undefined =>
 
 describe('what stands beside the early missions’ roads', () => {
   it.each([
-    ['MILLBROOK’s TAUROS', 89, 132],
-    ['HIGH MOOR’s TAUROS', 102, 124],
-  ])('%s is beaten three times in four by any starter at level 8', (_name, x, y) => {
-    const level = levelOf('tauros', x, y)!;
-    expect(level).toBeGreaterThan(0);
-    for (const starter of STARTERS) {
-      expect(winRateAgainst(starter, 8, 'tauros', level), starter).toBeGreaterThanOrEqual(0.75);
-    }
-  });
-
-  it.each([
+    ['tauros', 89, 132],
+    ['tauros', 102, 124],
+    // PECK comes at level 5, and with it a BULBASAUR of level 7 loses more often than not.
     ['spearow', 84, 104],
     ['clefairy', 101, 73],
     ['pidgey', 97, 72],
     ['geodude', 95, 82],
-  ])('HIGH MOOR’s %s hardly ever beats any starter at level 8', (species, x, y) => {
+  ])('the road to the parcel’s %s hardly ever beats any starter at level 8', (species, x, y) => {
     const level = levelOf(species, x, y)!;
     expect(level).toBeGreaterThan(0);
     for (const starter of STARTERS) {
