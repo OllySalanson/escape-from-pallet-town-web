@@ -1,10 +1,10 @@
 import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
 import { STEP_DURATION_MS } from '../movement/stepClock';
 import { errandKeeperSaid, errandThingSaid, type Errand } from '../hub/errands';
-import { FIRST_WORDS, hasHeard, namedLines } from '../hub/firstWords';
+import { FIRST_WORDS, hasHeard, namedLines, spokenLines, type FirstWordsId } from '../hub/firstWords';
 import type { RaidProgress } from '../save/SaveManager';
 import type { CharacterDesignId } from '../world/characterDesigns';
-import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted, hasLifted } from './harbourCloud';
+import { CLOUD_BANK_COUNT, cloudBankIndex, cloudBanksEarned, cloudBanksLifted, hasLifted } from './harbourCloud';
 
 /**
  * Home from the first raid, Oak takes the player to Nurse Joy, and her
@@ -99,44 +99,48 @@ export const OAK_YOUR_OWN_WAY = says('OAK', 'Off you go, then! I know the way.')
  * Oak, as he goes back to his lab from a walk round: it is out of the cloud.
  * Said as a goodbye, never an invitation: "I'll be in my lab. Come and see
  * me!" ended ten walks, and the lab had nothing waiting but "How is your
- * Pokédex coming along?" (the missions-after hunt, 7 Dec 2026). The one walk
- * that has a reason to send the player there says so (`oakGoodbye`).
+ * Pokédex coming along?" (the missions-after hunt, 7 Dec 2026). "Back to my
+ * lab, then. Well done!" was heard as an order, and followed there for the same
+ * nothing (a new player on a phone, 22 Dec 2026), so every one of them says who
+ * is going. Four of them, in turn as the missions come home, because the one
+ * line ended ten walks (a veteran, the same day). The one walk that has a
+ * reason to send the player there says so (`oakGoodbye`).
  */
-export const OAK_BACK_TO_HIS_LAB = says('OAK', 'Back to my lab, then. Well done!');
+export const OAK_GOODBYES: readonly string[] = [
+  says('OAK', "I'm off back to my lab. Well done!"),
+  says('OAK', "I'm off! I left the kettle on."),
+  says('OAK', "I'm off for a sit down. Keep it up!"),
+  says('OAK', "I'm off to feed my POKéMON. Good work!"),
+];
+
+/** Which of them this walk ends on: the first with the lab just awake, and the next one a mission later. */
+const oakIsOff = (banksLifted: number): string =>
+  OAK_GOODBYES[Math.max(0, banksLifted - 1 - cloudBankIndex('lab')) % OAK_GOODBYES.length];
 
 /**
  * What Oak says as he leaves a walk round: back to his lab once it is out of
- * the cloud, else up to the rail. The first time he goes back to his lab with
- * BROCK'S CRATE home and his signposts never explained, he explains them on the
- * spot and says where the job is pinned, and the save hears it (`explainsPosts`):
- * a mission sooner they were a second job in the breath after BROCK had asked for
- * his crate, and a newcomer asked "Is that instead of the tools, or as well?" (a
- * non-gamer's playtest, 22 Dec 2026). They are said at all because a player who
- * never walked up to his cork board was never dealt THREE POSTS at all, the
- * board holding surveys back until he has said what one is (the later-missions
- * hunt, 6 Dec 2026; `objectives/standingBoard.ts`, `surveyStakesExplained`).
+ * the cloud, else up to the rail. Once, with BROCK'S CRATE home, it is that
+ * there is a job on his board too, and the save hears it (`hears`): a player who
+ * never walked up to his board was never dealt THREE POSTS at all (the
+ * later-missions hunt, 6 Dec 2026; `objectives/standingBoard.ts`). One line, and
+ * said a mission later than BROCK's own: his signposts explained here were a
+ * second job in the breath after the first (two testers, 22 Dec 2026;
+ * `FIRST_WORDS.oaksBoard`). What a signpost is he says at the board
+ * (`base/labBoard.ts`, `oakExplainsStakes`).
  */
 export function oakGoodbye(
   progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted' | 'firstWordsHeard'>,
   labAwake: boolean,
-): { readonly lines: readonly string[]; readonly explainsPosts: boolean } {
+): { readonly lines: readonly string[]; readonly hears?: FirstWordsId } {
   if (!labAwake) {
     // The MEOWTH has the POLICEMAN's key: nobody has heard of it while JOY's bag is still the thing to find.
-    return { lines: [cloudBanksLifted(progress) === 0 ? OAK_TO_THE_RAIL : OAK_GOES_BACK], explainsPosts: false };
+    return { lines: [cloudBanksLifted(progress) === 0 ? OAK_TO_THE_RAIL : OAK_GOES_BACK] };
   }
-  if (hasHeard(progress.firstWordsHeard, 'stakes') || !hasLifted('workshop', cloudBanksLifted(progress))) {
-    return { lines: [OAK_BACK_TO_HIS_LAB], explainsPosts: false };
+  const toldOfTheBoard = hasHeard(progress.firstWordsHeard, 'stakes') || hasHeard(progress.firstWordsHeard, 'oaksBoard');
+  if (toldOfTheBoard || !hasLifted('workshop', cloudBanksLifted(progress))) {
+    return { lines: [oakIsOff(cloudBanksLifted(progress))] };
   }
-  return {
-    // His board's own words, turned for a goodbye: "My SIGNPOSTS!" is said
-    // looking at them, and here it followed a keeper's favour out of nowhere.
-    lines: [
-      says('OAK', 'Oh, and my SIGNPOSTS are up all over the vale!'),
-      ...namedLines(FIRST_WORDS.stakes, FIRST_WORDS.stakes.lines.slice(1)),
-      says('OAK', "That job's on my board in the lab. Come and see me!"),
-    ],
-    explainsPosts: true,
-  };
+  return { lines: spokenLines(FIRST_WORDS.oaksBoard, null), hears: 'oaksBoard' };
 }
 
 /** Oak's one line home, out at THE RAID ARENA's door, as the tour sets off: to Joy the first time, to the key's owner the second. */
@@ -231,8 +235,12 @@ export const oakTakesYouOn = (keeper: Pick<Errand, 'name' | 'called'> & Partial<
 /** Oak, to the POLICEMAN, as they get there with his key. */
 export const OAK_SHOWS_THE_KEY = says('OAK', 'OFFICER! Look what turned up.');
 
-/** Oak, as the Bolthole wakes: the last few steps are to its door. */
-export const OAK_TO_THE_DOOR = says('OAK', "Well? Let's see it open!");
+/**
+ * Oak, as the Bolthole wakes: the last few steps are to its door. It says what
+ * opens: "Let's see it open!" was the first line somebody coming back to the
+ * game met there, and "it" was nothing they knew (a veteran, 22 Dec 2026).
+ */
+export const OAK_TO_THE_DOOR = says('OAK', "Well? Let's see your house open!");
 
 /** Oak at the Bolthole's door, once the key has turned: in they go, and his own want waits for them to come out. */
 export const OAK_SENDS_YOU_IN = says('OAK', "In you go - it's yours!");

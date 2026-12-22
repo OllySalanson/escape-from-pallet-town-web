@@ -137,7 +137,7 @@ try {
     await press('Space');
     await wait(200);
     check(await page.evaluate(`Boolean(${HALL}.replay)`), 'a press as it starts does not cut a first replay');
-    check(starting !== '[ESC] SKIP', 'and SKIP is not up until one would');
+    check(starting !== '[ESC] skip', 'and SKIP is not up until one would');
   }
   const walkAt = `(${HALL}.replay ? Math.round(${HALL}.replay.elapsedMs - ${HALL}.replay.downAtMs - 700) : null)`;
   for (let i = 0; i < 200 && ((await page.evaluate(walkAt)) ?? -1) < 1500; i += 1) {
@@ -145,10 +145,10 @@ try {
     await wait(100);
   }
   await shot('1-the-replay');
-  check(await page.evaluate(`Boolean(${HALL}.replay) && ${SKIP} === '[ESC] SKIP'`), 'the replay draws [ESC] SKIP');
+  check(await page.evaluate(`Boolean(${HALL}.replay) && ${SKIP} === '[ESC] skip'`), 'the replay draws [ESC] SKIP');
   await press(first ? 'Space' : 'Escape');
   await wait(300);
-  check(await page.evaluate(`!${HALL}.replay && ${SKIP} !== '[ESC] SKIP'`), `${first ? 'one SPACE' : 'ESC'} cuts it, and SKIP goes with it`);
+  check(await page.evaluate(`!${HALL}.replay && ${SKIP} !== '[ESC] skip'`), `${first ? 'one SPACE' : 'ESC'} cuts it, and SKIP goes with it`);
   await shot('2-cut');
 } finally {
   await browser.close();

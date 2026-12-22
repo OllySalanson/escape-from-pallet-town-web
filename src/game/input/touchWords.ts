@@ -19,8 +19,6 @@ import type { TouchShortcut } from './touchShortcuts';
 
 /** Whole lines said better whole than word by word. */
 const LINES: Readonly<Record<string, string>> = {
-  // The title's keys line (`ui/titleMenu.ts`'s TITLE_KEYS), on its dark band.
-  '[ARROWS] CHOOSE · [SPACE] SELECT': 'D-PAD CHOOSES · OK SELECTS',
   // The raid's pause plate (`world/windowPause.ts`): any touch plays on.
   'Click or press any key to play on.': 'Tap anywhere to play on.',
   // YOUR TEAM's empty chest (`ui/teamView.ts`'s EMPTY_CHEST): only a mouse is
@@ -191,7 +189,7 @@ export function touchWording(text: string): string {
   said = said.replace(/\bunder the pointer\b/g, 'under your finger');
   // A button whose name is already what it does is said once: the glass's
   // "[ESC] BACK" is "[BACK]", never "[BACK] BACK".
-  said = said.replace(/\[(BACK|OK)\] \1\b/g, '[$1]');
+  said = said.replace(/\[(BACK|OK)\] \1\b/gi, '[$1]');
   // A key named on the end of a button's own words - "DROP ONE [X]" - is
   // the button itself to a finger, and the tray's key besides.
   return said.replace(/\s*\[[A-Z0-9]\]\s*$/, '');

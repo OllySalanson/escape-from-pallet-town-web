@@ -206,6 +206,59 @@ describe('a choice in the world', () => {
   });
 });
 
+describe('a question on a phone (speechBox.ts)', () => {
+  /** The box of a small phone, over a screen 282 tall. */
+  const askBig = (lines: readonly string[], y = 198) => {
+    const texts: FakeText[] = [];
+    const scene = {
+      scale: { height: 282 },
+      add: {
+        graphics: anything,
+        text: (x: number, top: number, label: string, style?: { fontSize?: string; wordWrap?: { width: number } }) => {
+          const text = new FakeText(label, x, top);
+          text.wrapWidth = style?.wordWrap?.width ?? Number.POSITIVE_INFINITY;
+          sizes.push(style?.fontSize ?? '');
+          texts.push(text);
+          return text;
+        },
+        existing: () => undefined,
+      },
+    };
+    const sizes: string[] = [];
+    const prompt = new ChoicePrompt(scene as never, {
+      x: 4,
+      y,
+      width: 366,
+      height: 80,
+      padding: 8,
+      paddingHorizontal: 10,
+      fontSize: '25px',
+      lines,
+      options: ['YES', 'NOT NOW'],
+      onChoose: () => undefined,
+    });
+    return { prompt, sizes, texts };
+  };
+
+  it('is asked and answered big, each answer a fingertip tall', () => {
+    const { prompt, sizes, texts } = askBig(['A question?']);
+    expect(new Set(sizes)).toEqual(new Set(['25px']));
+    const [, yes, no] = texts;
+    expect(no.y - yes.y).toBeGreaterThanOrEqual(TOUCH_ANSWER_ROW);
+    expect(prompt.rects[0]).toMatchObject({ y: 198, height: 80 });
+  });
+
+  it('grows for a question of three rows and keeps its foot where it was, or its head at the top of the screen', () => {
+    // Seven pixels a letter, 346 a row: 49 letters.
+    const long = `${'word '.repeat(24)}end?`;
+    const [low] = askBig([long]).prompt.rects;
+    expect(low.height).toBeGreaterThan(80);
+    expect(low.y + low.height).toBe(278);
+    const [high] = askBig([long], 4).prompt.rects;
+    expect(high.y).toBe(4);
+  });
+});
+
 describe('a picture for each answer', () => {
   /** "TAKE EEVEE" and "NOT NOW", each with what it comes to. */
   const pictures = () => {

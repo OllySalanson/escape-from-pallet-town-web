@@ -343,21 +343,21 @@ export function theWreck(): MapcraftResult {
       // crabs that have taken to first class, and what got out of the wreck.
       pokemon: [
         { x: 47, y: 21, species: 'fearow', level: 17 },
-        { x: 11, y: 18, species: 'spearow', beat: { everyMs: 1100, roam: [[1, 0]] } },
+        { x: 11, y: 18, species: 'spearow', level: 15, beat: { everyMs: 1100, roam: [[1, 0]] } },
         { x: 7, y: 21, species: 'spearow', level: 15 },
-        { x: 13, y: 20, species: 'spearow', beat: { everyMs: 1300, roam: [[0, 1]] } },
+        { x: 13, y: 20, species: 'spearow', level: 15, beat: { everyMs: 1300, roam: [[0, 1]] } },
         { x: 10, y: 21, species: 'spearow', beat: { everyMs: 900, roam: [[-1, 0]] } },
         { x: 26, y: 46, species: 'staryu', level: 15 },
-        { x: 30, y: 37, species: 'meowth', beat: { everyMs: 2100, roam: [[1, 0]] } },
+        { x: 30, y: 37, species: 'meowth', level: 15, beat: { everyMs: 2100, roam: [[1, 0]] } },
         { x: 38, y: 43, species: 'krabby', beat: { everyMs: 1200, roam: [[1, 0]] } },
         { x: 20, y: 41, species: 'krabby', level: 15, beat: { everyMs: 1400, roam: [[1, 0]] } },
         { x: 9, y: 38, species: 'shellder', level: 15 },
-        { x: 33, y: 45, species: 'krabby', beat: { everyMs: 1300, roam: [[-1, 0]] } },
+        { x: 33, y: 45, species: 'krabby', level: 15, beat: { everyMs: 1300, roam: [[-1, 0]] } },
         { x: 29, y: 54, species: 'slowpoke', level: 16 },
         { x: 18, y: 42, species: 'psyduck' },
         { x: 13, y: 43, species: 'tentacool', level: 15 },
         { x: 22, y: 7, species: 'rattata', beat: { everyMs: 1500, roam: [[1, 0]] } },
-        { x: 27, y: 20, species: 'pidgey', beat: { everyMs: 1700, roam: [[1, 0]] } },
+        { x: 27, y: 20, species: 'pidgey', level: 15, beat: { everyMs: 1700, roam: [[1, 0]] } },
         { x: 45, y: 20, species: 'bellsprout', level: 15 },
         { x: 42, y: 26, species: 'pidgeotto', level: 17 },
         { x: 50, y: 28, species: 'rattata', level: 15, beat: { everyMs: 1500, roam: [[0, 1]] } },
@@ -373,7 +373,7 @@ function withInsides(file: MapFile): MapFile {
   let next = withInside(file, 'wreck', 'wrecked-liner', 24, 48, 'The Forward Hold', [
     { x: 8, y: 9, name: 'Purser', look: 'clerk', facing: 'down', lines: ['Tickets, please. All tickets to be shown. I am aware of the situation.', 'If you have no ticket you may pay the difference, and the difference is the whole ship.'] },
     { x: 13, y: 5, name: 'Stowaway', look: 'youngster', facing: 'left', lines: ['You have not seen me. I got on at the last port for a free ride to the islands.', 'It is the longest anyone has ever got away with it. I am never going home.'] },
-  ], { room: HOLD, itemSpots: [{ x: 1, y: 5 }, { x: 16, y: 7, hidden: true }, { x: 9, y: 3 }], pokemon: [{ x: 7, y: 4, species: 'meowth', level: 16 }, { x: 2, y: 7, species: 'rattata' }, { x: 13, y: 9, species: 'tentacool' }] });
+  ], { room: HOLD, itemSpots: [{ x: 1, y: 5 }, { x: 16, y: 7, hidden: true }, { x: 9, y: 3 }], pokemon: [{ x: 7, y: 4, species: 'meowth', level: 16 }, { x: 2, y: 7, species: 'rattata', level: 15 }, { x: 13, y: 9, species: 'tentacool', level: 15 }] });
   next = withInside(next, 'wreck', 'house', 15, 22, 'The Ship Inn', [
     { x: 4, y: 2, name: 'Ship’s Cook', look: 'chef', facing: 'down', lines: ['I do fourteen courses or I do nothing. Tonight it is nothing, with a light sauce.'] },
     { x: 6, y: 7, name: 'Regular', look: 'old-man', facing: 'left', lines: ['This used to be a decent pub. Now it has got a chandelier and I cannot see the darts.', 'I sit in a first-class chair and I have never been so uncomfortable.'] },

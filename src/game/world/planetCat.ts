@@ -121,6 +121,15 @@ export class PlanetCat {
     }
   }
 
+  /** In the air, its feet at these pixels, and only the top `rows` of it in sight: over an edge, and in. */
+  public hop(middleX: number, feetY: number, rows: number, facing: Direction = 'down'): void {
+    this.sprite
+      .setPosition(middleX - PARTNER_FRAME / 2, feetY - PARTNER_FEET_PIXEL_Y)
+      .setFrame(partnerFrame(facing, 1))
+      .setCrop(0, 0, PARTNER_FRAME, Math.max(0, PARTNER_FEET_PIXEL_Y - 16 + rows))
+      .setDepth(this.sprite.depth);
+  }
+
   private draw(at: { readonly x: number; readonly y: number }, facing: Direction, pose: 0 | 1): void {
     this.sprite
       .setPosition(Math.round(at.x * TILE_SIZE + (TILE_SIZE - PARTNER_FRAME) / 2), Math.round(at.y * TILE_SIZE + TILE_SIZE - PARTNER_FEET_PIXEL_Y))

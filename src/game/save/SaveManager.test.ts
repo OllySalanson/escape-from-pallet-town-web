@@ -1,6 +1,6 @@
 import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
 import { caseBadges } from '../base/badgeCase';
-import { BANK_MISSIONS } from '../base/bankMissions';
+import { BANK_MISSIONS, missionTitle } from '../base/bankMissions';
 import { MISTY_BOSS_ID } from '../world/valeQuarters';
 import { afterBout } from '../base/boutLadder';
 import { DERBY_LEVELS } from '../minigames/derby';
@@ -245,6 +245,33 @@ describe('SaveManager', () => {
       expect(saves.describe()).toMatchObject({ mission: 3 });
       save(BANK_MISSIONS.length);
       expect(saves.describe()).not.toHaveProperty('mission');
+    });
+
+    it("names the mission whose thing is home but not yet given back, not the next one", () => {
+      const saves = new SaveManager(new MemoryStorage());
+      const [first, second] = BANK_MISSIONS;
+      const save = (inHand: boolean) => {
+        const stash = createStartingStash(CHARMANDER);
+        if (inHand) stash.addItem(first.errand.itemId, 1);
+        saves.save({
+          party: new PokemonParty(),
+          mapId: 'pallet-town',
+          position: { x: 6, y: 8 },
+          bag: new Bag(),
+          stash,
+          starterSpeciesId: 'charmander',
+          raidProgress: {
+            ...DEFAULT_RAID_PROGRESS,
+            cloudEarned: 1,
+            errands: [{ id: first.errand.id, status: inHand ? 'started' : 'completed', found: 1, lossesHeard: 0 }],
+          },
+        });
+      };
+
+      save(true);
+      expect(saves.describe()).toMatchObject({ mission: missionTitle(first.errand)?.number });
+      save(false);
+      expect(saves.describe()).toMatchObject({ mission: missionTitle(second.errand)?.number });
     });
 
     it('says how much of the harbour has been seen come back, until the ending has been seen', () => {

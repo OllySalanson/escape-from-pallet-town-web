@@ -96,7 +96,7 @@ try {
     check(seen.tile.x === column && seen.tile.y === 53, `${ball}: they stand where they took it`);
     check(seen.arrow !== null, `${ball}: the arrow in the gate is there, with nothing pressed`);
     check(seen.arrow?.x === seen.middle, `${ball}: and straight ahead of them`);
-    check(seen.hint === '[SPACE] JUMP', `${ball}: and the key that jumps is on the screen`);
+    check(seen.hint === '[SPACE] jump', `${ball}: and the key that jumps is on the screen`);
     check(!early, `${ball}: and was not while BLUE was going in`);
     await page.keyDown('ArrowUp');
     await page.waitFor(`Boolean(${hall}.edge)`, { what: 'the look down', timeoutMs: 15_000 }).then(

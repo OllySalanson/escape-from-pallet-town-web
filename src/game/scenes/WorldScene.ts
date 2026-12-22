@@ -341,6 +341,8 @@ import {
 } from '../objectives';
 import { ENRAGE_GRACE_MS, RunPhase, type RunSnapshot } from '../run/RunManager';
 import { hunterFleePenaltyMs } from '../run/fleePenalty';
+import { hunterTeamAgain } from '../run/hunterTeams';
+import type { TrainerBattle } from '../pokemon/battle/battleEngine';
 import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS, formatRaidClock, missionRideCalledMs } from '../run/raidClock';
 import { CLOCK_WINDS_MS, GIFT_LANDS_MS, woundClock, type WoundClock } from '../ui/woundClock';
 import { isLastStandOn } from '../run/lastStand';
@@ -355,7 +357,6 @@ import {
   buildWipeSettlement,
   deployedRaidCondition,
 } from '../run/raidSettlement';
-import { BASE_STAGE_WIDTH } from '../display/stage';
 import { RaidHud, type ClockBlow } from '../ui/RaidHud';
 import { CRATE_OPEN_MS, PICK_TURNS_MS, PRICE_SHOWN_MS, REACTION_MS, WANTED_SHOWN_MS, knockedClock, thumpSwell, type CratePose, type KnockedClock } from '../ui/reactions';
 import { MapScreen, chartOfMap, warmChart } from '../ui/MapScreen';
@@ -392,7 +393,6 @@ import type { RidesHome } from './RideHomeScene';
 import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
 import { ChoicePrompt, lastPromptAnswer } from '../ui/ChoicePrompt';
 import { OakWireless } from '../ui/OakWireless';
-import { wirelessLaidOut } from '../ui/oakWirelessWords';
 import { OAK_RING_AFTER_STING_MS, OAK_RING_SHAKE_MS, oakNewsDue, ringOpensOn, withRing, withRingAnswered } from '../objectives/oakRings';
 import {
   buildWireless,
@@ -424,7 +424,8 @@ import { raidFollower, sameFollower, shinyFollowerSheets, type RaidFollower } fr
 import { advanceLookMs, isLooking } from '../ui/captionReveal';
 import { LookAnswer } from '../ui/lookAnswer';
 import { GAME_FONT } from '../ui/gameFont';
-import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
+import { CHIP_FONT_SIZE } from '../ui/screenType';
+import { speaksBig, speechBox, speechGround } from '../ui/speechBox';
 import { OpeningDoors } from '../ui/OpeningDoors';
 import { PausePlate } from '../ui/PausePlate';
 import { WINDOW_PAUSE_LINES, WINDOW_PAUSE_TITLE, type PausesForWindow } from '../world/windowPause';
@@ -466,6 +467,7 @@ import { WADING } from '../feel/wading';
 import { Wading } from '../ui/Wading';
 import { resolveTile } from '../world/tileset/catalogue';
 import { SpeechBubble, bubbleSeat, offScreenSides, wholeOnScreen, type BubbleBox } from '../base/speechBubble';
+import { cacheSurprise } from '../world/cacheSurprise';
 import { advanceCalls, CALL_EVERY_MS, NO_CALL, quietByTheRide, type CallState } from '../world/villageCalls';
 import { TILE_ANIMATION_SOURCE, TileAnimator, type AnimatedLayer } from '../world/tileAnimation';
 import { nearestOpenExit, walkingStepsFrom } from '../world/nearestExit';
@@ -601,6 +603,10 @@ import {
 } from '../world/guards';
 import { handOverLine, heldTrainerId } from '../world/heldThings';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
+import type { PlanetFishing } from '../world/planetFishing';
+import { PLANET_FISHING_TEXTURE, PlanetFishingView } from '../world/planetFishingView';
+import { HOLE_AFTER, HOLE_SAYS, holeTiles, type PlanetHole } from '../world/planetHole';
+import { PLANET_HOLE_TEXTURE, PlanetHoleView } from '../world/planetHoleView';
 import { starSeat } from '../world/planetLaunch';
 import { PlanetLaunchView } from '../world/planetLaunchView';
 import { LEAVING_ORBIT, RUN_STEP_MS, passDue, planetSightingFor, runPast, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
@@ -1135,21 +1141,6 @@ const BAG_MARK_LEATHER = 0xb8743a;
 const BAG_MARK_BUCKLE = 0xf0d890;
 /** The question in a hunter's "?" while it looks for you: the green the hunter chip once said LOST YOU in. */
 const SEARCH_MARK = 0x3f8f3a;
-/**
- * The dialogue frame keeps the authored size it was written for and is centred
- * on the bottom of whatever screen it is on. Stretching it to a wide window
- * turns four lines of narration into a billboard across half the map.
- */
-const DIALOG_WIDTH = BASE_STAGE_WIDTH - 16;
-/**
- * Two rows, as FireRed's box and the harbour's (`BaseScene`): at 80 the raid's
- * box held three, so walking out of the harbour the same window grew a row
- * taller and covered a row more of the map (the visual hunt, 6 Dec 2026). A
- * long line takes one more press; `DialogBox` cuts it where a reader pauses.
- */
-const DIALOG_HEIGHT = 56;
-const DIALOG_MARGIN = 8;
-
 interface ControlKeys {
   up: Phaser.Input.Keyboard.Key;
   down: Phaser.Input.Keyboard.Key;
@@ -1488,6 +1479,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     readonly shadow: Phaser.GameObjects.Image | undefined;
   } | null = null;
   private villageCall: CallState = NO_CALL;
+  /** Which landing of the save's this raid is, read as its world is built. */
+  private landing: number | undefined;
   private untilWaterMs = WATER_EVERY_MS;
   private villageBubble: SpeechBubble | null = null;
   /**
@@ -1744,6 +1737,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * under them until they step off it or ask for it (`openSearchUnderfoot`).
    */
   private searchShutAt: GridPosition | null = null;
+  /**
+   * Where the player last put something down, until they step off it. What they
+   * chose to leave does not open itself under them the moment the pack shuts:
+   * it nagged (a veteran, 22 Dec 2026). SPACE still opens it, and so does
+   * coming back to it.
+   */
+  private putDownAt: GridPosition | undefined;
   /** The search, drawn down the right of the screen. */
   private searchPanel: SearchPanel | undefined;
   private readonly poiSprites = new Map<string, Phaser.GameObjects.Container>();
@@ -2002,6 +2002,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Their MEOWTH at what the pair stand in front of, the pair beaten and in the air, and what is drawn of their watch (`world/planetStandoff.ts`). */
   private planetCat: PlanetCat | null = null;
   private planetLaunch: PlanetLaunchView | undefined;
+  private planetHole: PlanetHoleView | undefined;
+  private planetFishing: PlanetFishingView | undefined;
   private standoffWatch: { readonly shading: readonly Phaser.GameObjects.GameObject[]; readonly caption: number } | undefined;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
@@ -2120,6 +2122,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetPass = undefined;
     this.planetPassAskedAt = undefined;
     this.planetLaunch = undefined;
+    this.planetHole = undefined;
+    this.planetFishing = undefined;
     this.planetCat = null;
     this.standoffWatch = undefined;
     this.reactions = null;
@@ -2260,6 +2264,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.pushingAgainst = null;
     this.search = null;
     this.searchShutAt = null;
+    this.putDownAt = undefined;
     this.hunterNear = false;
     this.hunterArrived = null;
     this.hunterFacing = 'down';
@@ -3772,7 +3777,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.mapDue = true;
     }
 
-    if (currentTry() && this.keyPresses.justPressed(this.controls.back)) {
+    if (currentTry() && !this.search && this.keyPresses.justPressed(this.controls.back)) {
       this.askToLeaveTry();
       return;
     }
@@ -4658,6 +4663,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       frozen: this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.planetHasTheStage(),
       callers,
       random: Math.random,
+      landing: this.landing,
     });
     this.seatVillageBubble();
   }
@@ -4665,13 +4671,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Whether TEAM PLANET are running by, in sight or still talking (`world/planetSightingView.ts`): the street hushes for them. */
   private planetHasTheStage(): boolean {
     const view = this.cameras?.main?.worldView;
-    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
+    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetHole?.playing === true || this.planetFishing?.playing === true || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
   }
 
   /** TEAM PLANET as they are drawn now, over what they took or running by with it: they are in no other list of who is about. */
   private planetFigures(): readonly (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] {
     const cat = this.planetCat && !this.planetCat.gone ? [this.planetCat.sprite] : [];
-    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...cat];
+    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...cat];
   }
 
   /**
@@ -4707,7 +4713,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // goes unsaid as one lifted over a name does.
     const clearOf = [...this.callKeepsClear(), ...this.othersAbout(saying.id), ...(view ? offScreenSides(view) : [])];
     // A world handed in without its constructor (a test's) has no captions seated.
-    const placed = this.villageBubble.place(bounds.centerX, tip, null, [...clearOf, ...(this.seatedCaptions ?? [])]);
+    const keepsOff = [...clearOf, ...(this.seatedCaptions ?? [])];
+    const feet = Math.round(bounds.bottom);
+    // Said big on a phone it needs three times the room, and lifted over the
+    // player it was said by nobody: there it hangs under its speaker instead,
+    // stays the way up it is while it fits, and goes unsaid where neither does.
+    const eitherWay = speaksBig(this.scale?.zoom);
+    const under = (bubble: SpeechBubble): BubbleBox | null => {
+      const box = bubble.placeUnder(bounds.centerX, feet, null, keepsOff);
+      return box.y === feet ? box : null;
+    };
+    const hanging = eitherWay && this.villageBubble.hangs ? under(this.villageBubble) : null;
+    const over = hanging ? null : this.villageBubble.place(bounds.centerX, tip, null, keepsOff);
+    const lifted = over !== null && over.y + over.height - 1 < tip;
+    const placed = hanging ?? (eitherWay && lifted ? under(this.villageBubble) : over);
     // And clear of the names on the screen, which are what LOOK is held to
     // read: "Daylight robbery." stood over the M of MILLBROOK CENTER (the
     // cynic's menu teardown, 28 Nov 2026, row 6). A bubble slid aside is still
@@ -4722,8 +4741,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const free = bubbleSeat(bounds.centerX, tip, this.villageBubble.width, this.villageBubble.height, null, own);
     // A bubble that would not fit on the screen beside its speaker - one at the
     // very edge, or lifted off its top - is a line half said: it goes unsaid.
-    const offScreen = view !== undefined && !wholeOnScreen(placed, view);
-    if (offScreen || placed.y + placed.height - 1 < free.tipY) {
+    const offScreen = placed !== null && view !== undefined && !wholeOnScreen(placed, view);
+    if (placed === null || offScreen || (placed === over && placed.y + placed.height - 1 < free.tipY)) {
       this.villageBubble.destroy();
       this.villageBubble = null;
       this.villageCall = { ...this.villageCall, saying: null, untilNextMs: CALL_EVERY_MS / 2 };
@@ -5125,7 +5144,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private createEntities(): void {
     this.createRaidCloud();
-    this.guardHoardsBanked = new Set(new SaveManager().load()?.raidProgress.guardHoardsBanked ?? []);
+    const progress = new SaveManager().load()?.raidProgress;
+    this.guardHoardsBanked = new Set(progress?.guardHoardsBanked ?? []);
+    this.landing = progress ? raidsDeployed(progress) : 0;
     this.createSwitchPlates();
     this.createLoot();
     this.createPlanetSighting();
@@ -5195,6 +5216,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
     }
     this.createStandoff();
+    this.createPlanetHole();
+    this.createPlanetFishing();
     this.createGuardReaches();
 
     this.createHunterSprite();
@@ -5438,6 +5461,97 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     });
   }
 
+  /** The hole TEAM PLANET dug on this map, if this raid has one (`world/planetHole.ts`). */
+  private holeHere(): PlanetHole | undefined {
+    const hole = this.runSession?.plan?.planetHole;
+    return hole?.mapId === this.currentMap.id ? hole : undefined;
+  }
+
+  private inTheirHole(tile: GridPosition): boolean {
+    const hole = this.holeHere();
+    return hole !== undefined && holeTiles(hole.position).some((each) => each.x === tile.x && each.y === tile.y);
+  }
+
+  /** The hole and the two of them in it, or what is left of it once they have gone down it. */
+  private createPlanetHole(): void {
+    const session = this.runSession;
+    const hole = this.holeHere();
+    if (!session || !hole || !this.textures?.exists(PLANET_HOLE_TEXTURE)) {
+      return;
+    }
+    const after = session.planetSeen === true;
+    const cat = !after && this.textures.exists(followerTextureKey('meowth')) ? new PlanetCat(this, hole.cat, lookingAt(hole.cat, hole.position)) : undefined;
+    this.planetCat = cat ?? null;
+    this.planetHole = new PlanetHoleView(this, {
+      hole,
+      after,
+      cat,
+      player: () => this.currentTile,
+      onLand: () => !this.reducedMotion && this.cameras.main.shake(90, 0.003),
+      still: this.reducedMotion,
+    });
+  }
+
+  /** They wait in it until what they dug it over is taken, and that is the end of them. */
+  private tendPlanetHole(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
+    const hole = this.holeHere();
+    if (!this.planetHole || !hole) {
+      return;
+    }
+    if (!session.planetSeen) {
+      this.planetCat?.scrabble(deltaMs, { x: hole.position.x + 1, y: hole.position.y + 1 }, [this.currentTile, this.targetTile], (tile) => !this.isBlocked(tile), this.reducedMotion);
+      const thing = this.standoffThing();
+      if (quiet && thing && this.collectedLootIds.has(thing.id)) {
+        session.planetSeen = true;
+        this.planetHole.goDown();
+      }
+    }
+    this.planetHole.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+  }
+
+  /** Where TEAM PLANET are fishing on this map, if this raid has them at it (`world/planetFishing.ts`). */
+  private fishingHere(): PlanetFishing | undefined {
+    const fishing = this.runSession?.plan?.planetFishing;
+    return fishing?.mapId === this.currentMap.id ? fishing : undefined;
+  }
+
+  /** The three of them at the water's edge, or the boots they were towed out of. */
+  private createPlanetFishing(): void {
+    const session = this.runSession;
+    const fishing = this.fishingHere();
+    if (!session || !fishing || !this.textures?.exists(PLANET_FISHING_TEXTURE)) {
+      return;
+    }
+    const after = session.planetSeen === true;
+    const cat = !after && this.textures.exists(followerTextureKey('meowth')) ? new PlanetCat(this, fishing.cat, fishing.out) : undefined;
+    this.planetCat = cat ?? null;
+    this.planetFishing = new PlanetFishingView(this, {
+      fishing,
+      who: [VENUS, PLUTO],
+      after,
+      cat,
+      raiseMark: (tile) => this.raiseMarkOver(tile),
+      still: this.reducedMotion,
+    });
+  }
+
+  /** They fish until somebody comes near enough to be seen, or has the box they thought was theirs. */
+  private tendPlanetFishing(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
+    const fishing = this.fishingHere();
+    if (!this.planetFishing || !fishing) {
+      return;
+    }
+    if (this.planetFishing.waiting && quiet) {
+      const thing = this.standoffThing();
+      const taken = thing !== undefined && this.collectedLootIds.has(thing.id);
+      if (taken || [fishing.cat, fishing.her].some((stand) => seesThePlayer(stand, this.currentTile, viewTiles(view, TILE_SIZE)))) {
+        session.planetSeen = true;
+        this.planetFishing.bite();
+      }
+    }
+    this.planetFishing.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+  }
+
   /** The ground feels them go: a shake, and the thing they stood over hops. */
   private jumpAsTheyGo(thing: WorldLoot | undefined): void {
     if (this.reducedMotion) {
@@ -5463,6 +5577,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.planetLaunch.destroy();
         this.planetLaunch = undefined;
       }
+      return;
+    }
+    if (this.planetHole || this.planetFishing) {
+      // MEOWTH is with them, and theirs to move.
       return;
     }
     const cat = this.planetCat;
@@ -5547,6 +5665,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const quiet = !this.dialogBox.visible && !this.isWarping && !this.cutscene && !this.mapScreen && !this.wireless;
     this.tendPlanetPass(deltaMs, session, view, quiet);
     this.tendStandoff(deltaMs, session, view, quiet);
+    this.tendPlanetHole(deltaMs, session, view, quiet);
+    this.tendPlanetFishing(deltaMs, session, view, quiet);
     if (!planet) {
       return;
     }
@@ -6676,11 +6796,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Talked to while lining up: where the mark is, or call it off. */
   private askCallItOff(course: RaceCourse): void {
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       lines: [callItOffQuestion(course)],
       options: CALL_IT_OFF_ANSWERS,
       selected: 0,
@@ -6750,11 +6866,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private askToRace(course: RaceCourse): void {
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       lines: [raceQuestion(course)],
       options: RACE_ANSWERS,
       selected: 0,
@@ -7051,11 +7163,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Where the call was: clear of the judge who is asking.
     this.seatDialog([course.judge.at]);
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
+      ...speechBox(this.scale),
       y: this.dialogBox.y,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
       lines: [pursePickLine(course)],
       options: PURSE_STONES.map((stone) => this.stoneAnswer(stone)),
       selected: 0,
@@ -8362,11 +8471,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private createDialogBox(): void {
     this.dialogBox = new DialogBox(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       // The same window the raid HUD and the map captions are drawn with, so the
       // overworld has one frame rather than a rounded bubble beside them. Text
       // metrics are untouched: authored narration still wraps exactly as before.
@@ -8376,7 +8481,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // The same face as the battle's dialogue and the map's captions. It is
       // narrower than the browser monospace it replaces at every size, so
       // authored narration wraps to the same lines or fewer, never more.
-      textStyle: { fontFamily: GAME_FONT, fontSize: DIALOG_FONT_SIZE, color: UI.ink.css },
+      textStyle: { fontFamily: GAME_FONT, color: UI.ink.css },
       indicatorStyle: { fontFamily: GAME_FONT, fontSize: '12px', color: UI.cursor.css },
       onComplete: () => this.handleRunResolutionComplete(),
     }).setScrollFactor(0, 0, true);
@@ -8391,10 +8496,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!this.dialogBox) {
       return;
     }
-    this.dialogBox.setPosition(
-      Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-    );
+    this.dialogBox.fit(speechBox(this.scale));
     // A room stands in the middle of the window there is, as many times over as fits it.
     if (this.currentArea()?.kind === 'inside') {
       this.configureCamera();
@@ -9888,7 +9990,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** The box the caller's plate stands on, as it is seated now. */
   private callerSeat(): { readonly x: number; readonly y: number; readonly height: number; readonly raised: boolean } {
-    return { x: this.dialogBox.x, y: this.dialogBox.y, height: DIALOG_HEIGHT, raised: this.dialogRaised };
+    return { ...speechGround(this.scale, this.dialogBox), raised: this.dialogRaised };
   }
 
   /**
@@ -9940,10 +10042,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const view = seen ?? this.cameras.main.worldView;
+    const box = speechBox(this.scale);
     const seat = placeDialog({
       viewHeight: this.scale.height,
-      box: { x: this.dialogBox.x, width: DIALOG_WIDTH, height: DIALOG_HEIGHT },
-      margin: DIALOG_MARGIN,
+      box,
+      margin: box.margin,
       // Clear of SETTINGS and HELP where they stand over the game's corner.
       top: topRightCornerReserved() + 1,
       about: about.map((tile) => worldRectOnScreen(figureRect(tile), view, this.cameras.main.zoom ?? 1)),
@@ -10031,6 +10134,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.poisHere().some((poi) => on(poi.position) && !isLandmarkWorked(poi.id, this.completedContracts)) ||
       this.entitiesHolding(tile).length > 0 ||
       this.trainerStoodOn(tile) !== undefined ||
+      this.inTheirHole(tile) ||
       switchAt(this.switchesHere(), tile)?.kind === 'lever' ||
       this.atEmptyCounter(tile) ||
       (this.raceHere() !== null && this.racerStandsOn(tile))
@@ -10267,6 +10371,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.entityHolds(candidate, targetTile),
     );
     const trainer = this.trainerStoodOn(targetTile);
+    if (this.inTheirHole(targetTile)) {
+      this.dialogBox.showMessages([...(this.runSession?.planetSeen ? HOLE_AFTER : HOLE_SAYS)]);
+      return;
+    }
     const race = this.raceHere();
     if (!entity && !trainer && race && this.racerStandsOn(targetTile)) {
       if (race.race.phase === 'over') {
@@ -11016,7 +11124,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (session && !again) {
       (session.guardsCharged ??= []).push(guard.id);
     }
-    this.pendingWildBattle = { speciesId: guard.species, level: guard.level, guard: guard.id };
+    // Mission 2's MEOWTH, at what it took: TEAM PLANET's, as the POLICEMAN says (`hub/errands.ts`).
+    const planets = guard.species === 'meowth' && session?.plan?.guidedMission?.cache === guard.guards.poiId;
+    this.pendingWildBattle = { speciesId: guard.species, level: guard.level, guard: guard.id, ...(planets ? { whose: 'TEAM PLANET' } : {}) };
     this.playCutscene(guardChargeCutscene(guard, this.currentTile, again));
   }
 
@@ -11456,6 +11566,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     session.manager.registerDroppedItem(itemId, quantity);
+    this.putDownAt = { ...this.currentTile };
     const piece = layDroppedPiece((session.droppedOnTheGround ??= {}), this.currentMap.id, itemId, quantity, this.currentTile);
     if (!this.isLootAvailable()) {
       return;
@@ -11532,7 +11643,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         thing.figure === 'player'
           ? { face: { key: this.walkingTexture(), frame: getIdleFrame('down'), headY: CHARACTER_HEAD_PIXEL_Y } }
           : this.compassPicture(thing),
-      say: wirelessLaidOut(thing.say),
+      say: thing.say,
     });
     return true;
   }
@@ -11911,14 +12022,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const rival = prowler ? hunterRival(prowler.rivalId) : this.hunterRival();
     const at = prowler ? prowler.position : distance === null ? null : (this.hunterPackHere()?.lead(this.currentTile)?.position ?? this.hunterState.position);
-    const team = session.plan?.hunter
-      ? createHunterTrainer(
-          session.manager.snapshot().elapsedMs,
-          this.bestTeamOut(),
-          { ...session.plan.hunter, rivalId: rival.id },
-          this.hunterFaces(),
-        ).party
-      : [];
+    const team = session.plan?.hunter ? this.hunterFight(rival).party.filter((pokemon) => !pokemon.isFainted) : [];
     return {
       name: rival.name,
       design: rival.design,
@@ -12887,11 +12991,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private askForTrainerChallenge(encounter: RunTrainerEncounter): void {
     const prompt = trainerChallengePrompt(encounter.trainer.name, encounter.introLines[spokenLineIndex(encounter.introLines)]);
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       lines: prompt.lines,
       options: prompt.options,
       selected: prompt.selected,
@@ -12919,11 +13019,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private askToLeaveTry(): void {
     this.showIdlePose();
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       lines: LEAVE_TRY_PROMPT.lines,
       options: LEAVE_TRY_PROMPT.options,
       selected: LEAVE_TRY_PROMPT.selected,
@@ -12950,11 +13046,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.beingNamed = pokemon;
     const prompt = giftNicknamePrompt(pokemon.base.name);
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       lines: prompt.lines,
       options: prompt.options,
       selected: prompt.selected,
@@ -13057,6 +13149,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.barredExitAt(tile) !== undefined ||
       this.entitiesHolding(tile).length > 0 ||
       this.trainerStoodOn(tile) !== undefined ||
+      this.inTheirHole(tile) ||
       (this.isHunterOnCurrentMap() &&
         this.hunterState.position!.x === tile.x &&
         this.hunterState.position!.y === tile.y) ||
@@ -13844,6 +13937,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const levels = trainer.party.map((pokemon) => pokemon.level);
     if (isHunter) {
+      // The prize is reckoned off the last of the party, and one met again has whoever was beaten at the back of it
+      // (`run/hunterTeams.ts`): strongest first, as it was first shown, so getting away never raises it.
+      levels.sort((a, b) => b - a);
       return session.hunterPrizePaid ? 0 : prizeDue(trainer.id, { levels, hunter: true });
     }
     const encounter = this.trainerEncounters.find((each) => each.trainer.id === trainer.id);
@@ -13938,6 +14034,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetPass = undefined;
     this.planetLaunch?.destroy();
     this.planetLaunch = undefined;
+    this.planetHole?.destroy();
+    this.planetHole = undefined;
+    this.planetFishing?.destroy();
+    this.planetFishing = undefined;
     this.planetCat?.destroy();
     this.planetCat = null;
     this.standoffWatch = undefined;
@@ -14013,7 +14113,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // over the captions: a trainer's CANNOT BE FLED came out half under the
     // drop-in briefing. While a box is up it is ground no caption may take.
     const dialog = this.dialogBox?.visible
-      ? [{ x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT }]
+      ? [speechGround(this.scale, this.dialogBox)]
       : [];
     const furniture = [...this.screenFurniture(), ...dialog].map((chip) => screenRectOnWorld(chip, view, this.cameras.main.zoom ?? 1));
     const surroundings: CaptionSurroundings = {
@@ -14790,7 +14890,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private cacheReward(poi: WorldPoi): WorldPoi['reward'] {
     // What an errand left in it this raid comes to light first (`RunPlan.cacheFinds`): it is what the walk here was for.
     const finds = this.runSession?.plan?.cacheFinds?.[poi.id] ?? [];
-    return [...finds, ...rewardThisRaid(poi.reward, this.hoardIn(poi.id), this.hoardBanked(poi.id))] as WorldPoi['reward'];
+    const pays = rewardThisRaid(poi.reward, this.hoardIn(poi.id), this.hoardBanked(poi.id));
+    const surprise = this.surpriseIn(poi);
+    return [...finds, ...pays, ...(surprise ? [{ itemId: surprise, quantity: 1 }] : [])] as WorldPoi['reward'];
+  }
+
+  /**
+   * What is under a hiding place's usual things this raid, if it is one of the
+   * six (`world/cacheSurprise.ts`): last, so it is the last ??? to come to
+   * light. Never in a trainer's bag or the last raid's, which are rolled
+   * already, nor anywhere on a raid led by the hand to one thing.
+   */
+  private surpriseIn(poi: WorldPoi): ItemId | undefined {
+    const plan = this.runSession?.plan;
+    if (plan?.seed === undefined || plan.stagedChase || plan.guidedMission?.held || poi.reward.length === 0 || isBagId(poi.id)) {
+      return undefined;
+    }
+    return cacheSurprise(plan.seed, poi.id, poi.reward);
   }
 
   /**
@@ -15362,7 +15478,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return false;
     }
     const pieces = this.cacheOpenedUnderfoot();
-    return isPile(this.pileHere()) || (pieces !== undefined && this.piecesLeftIn(pieces) > 0);
+    return (isPile(this.pileHere()) && !this.onlyWhatWasPutDown()) || (pieces !== undefined && this.piecesLeftIn(pieces) > 0);
+  }
+
+  /** Whether all that lies here is what the player has just put down here themselves (`putDownAt`). */
+  private onlyWhatWasPutDown(): boolean {
+    const here = this.currentTile;
+    if (this.putDownAt && (this.putDownAt.x !== here.x || this.putDownAt.y !== here.y)) {
+      this.putDownAt = undefined;
+    }
+    return this.putDownAt !== undefined && this.pileHere().every((piece) => isDroppedPiece(piece));
   }
 
   private openSearchUnderfoot(asked = false): boolean {
@@ -15381,7 +15506,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.searchShutAt = null;
     const pile = this.pileHere();
-    if (isPile(pile)) {
+    if (isPile(pile) && (asked || !this.onlyWhatWasPutDown())) {
       recordAction(`Search opened: ${PILE_TITLE}`);
       this.search = { kind: 'pile', tile: { ...here }, lootIds: pile.map((piece) => piece.id), said: null };
       audioManager.play('select');
@@ -15511,13 +15636,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * piece that has come to light and every one still to come, and any
    * direction pressed since it opened is walking away (one still held from
    * the step onto it is spent, `beginSearch`) - the search closes and the step is taken, so
-   * leaving costs nothing but what was left behind. True when the key was the
-   * search's.
+   * leaving costs nothing but what was left behind. BACK closes it where they
+   * stand, as it shuts every other box: a new phone player pressed it over
+   * their own lost bag and nothing happened (22 Dec 2026). True when the key
+   * was the search's.
    */
   private handleSearchInput(): boolean {
     const search = this.search;
     if (!search) {
       return false;
+    }
+    if (this.keyPresses.justPressed(this.controls.back)) {
+      audioManager.play('cancel');
+      this.closeSearch();
+      // Shut by its player: it opens again when they press OK, or step off and back.
+      this.searchShutAt = { ...this.currentTile };
+      return true;
     }
     const numbered = this.controls.phrases.findIndex((key) => this.keyPresses.justPressed(key));
     if (numbered >= 0 && this.talkOpenMs === 0) {
@@ -15559,7 +15693,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const boxes: Rect[] = [];
     if (this.dialogBox.visible) {
-      boxes.push({ x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT });
+      boxes.push(speechGround(this.scale, this.dialogBox));
     } else if (this.trainerPrompt) {
       boxes.push(...this.trainerPrompt.rects);
     }
@@ -16135,11 +16269,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.player.stop();
     this.showIdlePose();
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       lines: prompt.lines,
       options: prompt.options,
       selected: prompt.selected,
@@ -16506,6 +16636,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // so it is free. A beat that waits on a key is bounded by nothing, so it is
     // billed exactly as any other dialogue is and there is no authored way to
     // stop the clock.
+    //
+    // And a name is a moment to enjoy, not a cost: the naming screen has always
+    // held the raid, and the question before it did not (a veteran, 22 Dec 2026).
     this.openingBriefingOpen = this.openingBriefingOpen && this.dialogBox.visible;
     const cutsceneRunning = this.cutscene !== undefined && !this.cutscene.waitingForPlayer;
     // The wipe into a fight is the fight's first beat too (`world/battleWipe.ts`), so it is free.
@@ -16514,6 +16647,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.pendingWildBattle ||
       this.battleWipe !== undefined ||
       this.openingBriefingOpen ||
+      this.beingNamed !== undefined ||
       this.wireless !== undefined ||
       this.rideGlance !== undefined ||
       this.clockGrows !== undefined ||
@@ -16825,11 +16959,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The floors stand in the answer window, two abreast, so a tall lift is not a tower over the map.
     const columns = 2;
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       lines: prompt.lines,
       options: prompt.options,
       selected: prompt.selected,
@@ -16901,11 +17031,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const far = found.sailing.ends[1 - found.from].landing;
     const prompt = boardingPrompt(found.sailing, this.placeNameAt(far));
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       lines: prompt.lines,
       options: prompt.options,
       selected: prompt.selected,
@@ -17920,7 +18046,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           standing.add(tile.y * width + tile.x);
         }
       }
-      for (const stood of this.trainersForCurrentMap().flatMap(trainerStandsOn)) {
+      const hole = this.holeHere();
+      for (const stood of [...this.trainersForCurrentMap().flatMap(trainerStandsOn), ...(hole ? holeTiles(hole.position) : [])]) {
         standing.add(stood.y * width + stood.x);
       }
       for (const point of this.barredExitsHere()) {
@@ -18218,6 +18345,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (engaged && outcome.defeated) {
       pack.beaten(engaged);
       const session = this.runSession;
+      // Beaten, not got away from: should they come back it is with a new team.
+      delete session?.hunterTeams?.[engaged.rivalId];
       if (session && engaged.rivalId === session.chasedBy) {
         session.chaserBeaten = true;
       }
@@ -18265,7 +18394,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     hunter.stepMs = 0;
     pack.engagedId = hunter.id;
     this.packShouter = hunter;
-    const session = this.runSession!;
     const rival = hunterRival(hunter.rivalId);
     // Met as the catch begins, won or lost: from then on Oak's wireless knows their name and face.
     new SaveManager().recordHunterMet(rival.id);
@@ -18275,21 +18403,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       mapId: this.currentMap.id,
       position: { ...hunter.position },
     };
-    this.pendingTrainerBattle = {
-      trainer: createHunterTrainer(
-        session.manager.snapshot().elapsedMs,
-        this.bestTeamOut(),
-        { ...(session.plan?.hunter ?? DEFAULT_HUNTER_TUNING), rivalId: rival.id },
-        this.hunterFaces(),
-      ),
-      introLines: caughtLines(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter),
-      isHunter: true,
-    };
+    const introLines = this.hunterBringsTheFight(rival);
     const sendsAce = this.warnsOfAceNow(rival);
     this.drawHunterPack();
-    this.playCutscene(
-      hunterCatchCutscene(hunter.id, hunter.position, this.currentTile, this.facing, caughtLines(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter), sendsAce),
-    );
+    this.playCutscene(hunterCatchCutscene(hunter.id, hunter.position, this.currentTile, this.facing, introLines, sendsAce));
   }
 
   /**
@@ -18462,24 +18579,45 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return strongest ? [strongest] : party;
   }
 
+  /**
+   * The fight a hunter brings now. The first time this raid it is matched to
+   * the party that can fight at this moment: one Pokemon for each of theirs
+   * still standing, so a raid that lost two on the way meets fewer. Got away
+   * from and met again, it is the same team, as hurt as it was left
+   * (`run/hunterTeams.ts`), whoever is left to face it.
+   */
+  private hunterFight(rival: HunterRival): TrainerBattle {
+    const session = this.runSession!;
+    const best = this.bestTeamOut();
+    const trainer = createHunterTrainer(
+      session.manager.snapshot().elapsedMs,
+      best,
+      { ...(session.plan?.hunter ?? DEFAULT_HUNTER_TUNING), rivalId: rival.id },
+      this.hunterFaces(),
+    );
+    const again = hunterTeamAgain(session.hunterTeams, rival.id, best);
+    return again ? { ...trainer, party: again } : trainer;
+  }
+
+  /** Caught: the fight is queued, their team is remembered from here on, and what they say as it starts comes back. */
+  private hunterBringsTheFight(rival: HunterRival): readonly string[] {
+    const session = this.runSession!;
+    const best = this.bestTeamOut();
+    const again = hunterTeamAgain(session.hunterTeams, rival.id, best) !== null;
+    const trainer = this.hunterFight(rival);
+    session.hunterTeams = { ...session.hunterTeams, [rival.id]: { best, party: trainer.party, gotAway: again } };
+    const introLines = caughtLines(rival, best, session.plan?.hunter?.rivalStarter, again);
+    this.pendingTrainerBattle = { trainer, introLines, isHunter: true };
+    return introLines;
+  }
+
   /** The one catch: the fight is queued, and the beat that hands it over plays. */
   private catchPlayer(hunter: GridPosition): void {
     // Whichever way the two of them met, the hunter has the player: a search
     // window left running would have it blind to someone it is already holding.
     this.hunterState = { ...this.hunterState, searchRemainingMs: 0 };
     new SaveManager().recordHunterMet(this.hunterRival().id);
-    this.pendingTrainerBattle = {
-      // Matched to the party that can fight *now*: one Pokemon for each of
-      // theirs still standing, so a raid that lost two on the way meets one.
-      trainer: createHunterTrainer(
-        this.runSession!.manager.snapshot().elapsedMs,
-        this.bestTeamOut(),
-        this.runSession!.plan?.hunter && { ...this.runSession!.plan.hunter, rivalId: this.hunterRival().id },
-        this.hunterFaces(),
-      ),
-      introLines: caughtLines(this.hunterRival(), this.bestTeamOut(), this.runSession!.plan?.hunter?.rivalStarter),
-      isHunter: true,
-    };
+    const introLines = this.hunterBringsTheFight(this.hunterRival());
     const sendsAce = this.warnsOfAceNow(this.hunterRival());
     this.playCutscene(
       hunterCatchCutscene(
@@ -18487,7 +18625,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         hunter,
         this.currentTile,
         this.facing,
-        this.pendingTrainerBattle.introLines,
+        introLines,
         sendsAce,
       ),
     );

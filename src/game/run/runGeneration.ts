@@ -32,6 +32,9 @@ import { hasRaidStake, layStakePastTheThing, layStakeTrail, stakeGround, stakeRo
 import { FIRST_RAID_CHASE_MS, firstCatchFigures } from '../world/firstCatch';
 import { holderEncounter, holderFacing } from '../world/heldThings';
 import { compassCosts, compassWalkOver } from '../world/compassRoute';
+import { isFishingWater } from '../world/fishing';
+import { PLANET_FISHING_ERRAND, fishingSeat, type PlanetFishing } from '../world/planetFishing';
+import { PLANET_HOLE_ERRAND, holeSeat, type PlanetHole } from '../world/planetHole';
 import { planetStandoffFor, standoffEncounter, standoffSeat, type StandoffGround } from '../world/planetStandoff';
 import { hasShimmer, layShimmer, rarestOf, shimmerFor, shimmerSeats, type Shimmer } from '../world/shimmer';
 import { hasOmens, layOmen, type Omen } from '../world/omens';
@@ -667,6 +670,10 @@ export interface RunPlan {
    * without one. The catch alone, with no chase: `offersTheFirstCatch`.
    */
   readonly catchLesson?: boolean;
+  /** The hole TEAM PLANET dug for the player and fell in, on the raids out for BILL's amber (`world/planetHole.ts`). */
+  readonly planetHole?: PlanetHole;
+  /** Where TEAM PLANET have gone fishing with the ANGLER's own lures, on the raids out for that tackle box (`world/planetFishing.ts`). */
+  readonly planetFishing?: PlanetFishing;
   /**
    * The mission this raid is out for, when it laid its thing
    * (`RunOutfitting.guidedMission`): the compass goes to it - after the first
@@ -1138,14 +1145,17 @@ export function generateRunPlan(
   // And TEAM PLANET stand in the way of what they took, if this is a mission they are fought
   // on and the ground round it has room (`world/planetStandoff.ts`). Nothing is rolled for
   // them either, and nothing is moved: they take tiles nothing has.
-  const standoff = laidGuided && (loot[insertion.mapId] ?? []).includes(laidGuided) ? planetStandoffFor(outfitting.guidedMission?.errandId) : undefined;
-  const standoffAt =
-    standoff &&
-    laidGuided &&
-    standoffSeat(
-      compassWalkOver(insertionMap.collision, insertionMap.width, insertion.position, laidGuided.position, compassCosts(insertionMap, shimmer?.position), playerLinks(insertionMap)) ?? [],
-      standoffGround(insertionMap, isReachable.steps, trainers, loot[insertion.mapId] ?? []),
-    );
+  const outOnTheMap = laidGuided && (loot[insertion.mapId] ?? []).includes(laidGuided) ? outfitting.guidedMission?.errandId : undefined;
+  const standoff = planetStandoffFor(outOnTheMap);
+  const theirGround = (): [GridPosition[], StandoffGround] => [
+    compassWalkOver(insertionMap.collision, insertionMap.width, insertion.position, laidGuided!.position, compassCosts(insertionMap, shimmer?.position), playerLinks(insertionMap)) ?? [],
+    standoffGround(insertionMap, isReachable.steps, trainers, loot[insertion.mapId] ?? []),
+  ];
+  const standoffAt = standoff && standoffSeat(...theirGround());
+  // Or down a hole of their own beside it (`world/planetHole.ts`), on the same ground.
+  const holeAt = outOnTheMap === PLANET_HOLE_ERRAND ? holeSeat(...theirGround()) : undefined;
+  // Or gone fishing at the nearest water worth the name (`world/planetFishing.ts`).
+  const fishingAt = outOnTheMap === PLANET_FISHING_ERRAND ? fishingSeat(laidGuided!.position, theirGround()[1], (tile) => isFishingWater(insertionMap, tile)) : undefined;
   if (standoff && standoffAt) {
     holders.push(standoffEncounter(standoff, insertion.mapId, standoffAt));
   }
@@ -1176,6 +1186,8 @@ export function generateRunPlan(
     ...(sleeping.length > 0 ? { sleeping } : {}),
     ...(shimmer ? { shimmer } : {}),
     ...(omen ? { omen } : {}),
+    ...(holeAt ? { planetHole: { mapId: insertion.mapId, ...holeAt } } : {}),
+    ...(fishingAt ? { planetFishing: { mapId: insertion.mapId, ...fishingAt } } : {}),
     ...(carriedContract ? { contract: carriedContract } : {}),
     defeatedBosses: [...defeatedBosses],
     completedContracts: [...completedContracts],

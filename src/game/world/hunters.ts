@@ -116,6 +116,14 @@ export interface HunterRival {
    * hunter who catches you then may be one you never met.
    */
   readonly lateCaught: readonly [string, string];
+  /**
+   * The one line they say instead when they catch you again in the same raid,
+   * after you paid to get away: they pick up where they left off, with the
+   * Pokemon you hurt (`run/hunterTeams.ts`). GIOVANNI said "I am not the
+   * others" twice in two minutes, over a MEOWTH seven levels smaller than the
+   * one before (a veteran, 22 Dec 2026).
+   */
+  readonly caughtAgain: readonly [string];
   /** Shouted after a player breaking away, in THE RAID ARENA's trailer. In a raid they say nothing: they are left standing with a "?" (`WorldScene.drawSearchMark`). */
   readonly getaway: string;
   /** What they say when their last Pokemon faints. */
@@ -181,6 +189,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     escorts: ['rattata', 'pidgey', 'spearow', 'doduo', 'meowth'],
     caught: ['BLUE: "Whatever you found, loser, it\'s mine!"', 'BLUE: "Hand it over, or I take it the hard way!"'],
     lateCaught: ['BLUE: "Time\'s up, loser! Now you get my best team."', 'BLUE: "Should\'ve left when you had the chance!"'],
+    caughtAgain: ['BLUE: "Where were we, loser? Oh, right. I was winning!"'],
     getaway: 'BLUE: "Run, then! I\'ll catch you before the clock does!"',
     defeat: 'What?! Just warming up... Smell ya later!',
     hall: {
@@ -207,6 +216,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     escorts: ['slowpoke', 'seel', 'jynx', 'lapras', 'krabby'],
     caught: ['LORELEI: "A full pack. I\'ll take that."', 'LORELEI: "Your POKéMON will be at my mercy when they are frozen solid!"'],
     lateCaught: ['LORELEI: "Your time ran out. I\'ve brought my coldest now."', 'LORELEI: "You should have left before the frost set in."'],
+    caughtAgain: ['LORELEI: "Leaving halfway through? How cold of you."'],
     getaway: 'LORELEI: "Run along, then. You\'ll only catch a chill."',
     defeat: 'You\'re better than I thought! ...Go on, then. Off you go.',
     hall: {
@@ -236,6 +246,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     escorts: ['poliwag', 'geodude', 'hitmonchan', 'onix', 'hitmonlee'],
     caught: ['BRUNO: "Hoo hah! That loot is mine!"', 'BRUNO: "We will grind you down with our superior power!"'],
     lateCaught: ['BRUNO: "Time\'s up! Now I fight at full strength! Hoo hah!"', 'BRUNO: "You stayed out too long. Brace yourself!"'],
+    caughtAgain: ['BRUNO: "Good legs! Round two! Hoo hah!"'],
     getaway: 'BRUNO: "Running is training too! I\'ll catch you next lap!"',
     // FireRed's "Why? How could I lose?", then the respect he has for anyone
     // who stands their ground: "My job is done" read oddly from a hunter who
@@ -265,6 +276,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     escorts: ['ekans', 'koffing', 'grimer', 'gastly', 'venonat'],
     caught: ['AGATHA: "Hehehe! Is that pack for me? How kind!"', 'AGATHA: "That old duff OAK sent you out here alone? Hah!"'],
     lateCaught: ['AGATHA: "Hehehe! Out of time, child. Now you meet my nasty ones."', 'AGATHA: "Should\'ve gone home when the clock said so!"'],
+    caughtAgain: ['AGATHA: "There you are, child! I wasn\'t finished. Hehehe!"'],
     getaway: 'AGATHA: "Run, child, run! I\'m old, not slow. Hehehe!"',
     defeat: 'Oh, my! You\'re something special, child! ...Shoo, then.',
     hall: {
@@ -294,6 +306,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     escorts: ['horsea', 'goldeen', 'spearow', 'tentacool', 'aerodactyl'],
     caught: ['LANCE: "Every dragon keeps a hoard. Yours will do."', 'LANCE: "Dragons are mythical POKéMON! Their powers are superior!"'],
     lateCaught: ['LANCE: "Your time is up. Now my dragons fight for real."', 'LANCE: "You lingered too long. That was your mistake."'],
+    caughtAgain: ['LANCE: "You can\'t outrun a dragon. Let us finish this."'],
     getaway: 'LANCE: "Fly, then. A dragon always finds its prey."',
     defeat: 'That\'s it! I hate to admit it, but you\'re good. Go!',
     hall: {
@@ -361,6 +374,7 @@ export const GIOVANNI: HunterRival = {
   escorts: ['nidoran-m', 'nidoran-f', 'diglett', 'rhyhorn', 'onix'],
   caught: ['GIOVANNI: "Fwahahaha! TEAM ROCKET collects. Empty the pack."', 'GIOVANNI: "The others go easy on you. I am not the others."'],
   lateCaught: ['GIOVANNI: "Your time is up. Nobody leaves my vale after dark."', 'GIOVANNI: "You stayed too long. That was a business mistake."'],
+  caughtAgain: ['GIOVANNI: "You ran. I walked. Here we are again."'],
   getaway: 'GIOVANNI: "Run, then. Every road out of here is mine."',
   defeat: 'WHAT! This cannot be! ...Go. TEAM ROCKET will remember you.',
 };
@@ -403,12 +417,14 @@ export const isHardHunter = (id: HunterRivalId): boolean => hunterRival(id).temp
  * usability test, and nobody after them knew whose time or what for (12, 15
  * and 22 Dec 2026).
  */
-export const caughtLines = (rival: HunterRival, enraged: boolean, rivalStarter?: string): readonly [string, string] =>
-  enraged
-    ? rival.lateCaught
-    : rivalStarter !== undefined && warnsOfAce(rival, enraged, rivalStarter)
-      ? [rival.caught[0], `BLUE: "Stay past 0:00 and meet ${rivalStarter.toUpperCase()}!"`]
-      : rival.caught;
+export const caughtLines = (rival: HunterRival, enraged: boolean, rivalStarter?: string, again = false): readonly string[] =>
+  again
+    ? rival.caughtAgain
+    : enraged
+      ? rival.lateCaught
+      : rivalStarter !== undefined && warnsOfAce(rival, enraged, rivalStarter)
+        ? [rival.caught[0], `BLUE: "Stay past 0:00 and meet ${rivalStarter.toUpperCase()}!"`]
+        : rival.caught;
 
 /**
  * Whether this catch is BLUE saying his starter comes at 0:00. From

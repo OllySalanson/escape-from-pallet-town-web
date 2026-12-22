@@ -71,6 +71,7 @@ export {
   hasBeacon,
   hasHunterIntel,
   WORKSHOP_UPGRADES,
+  nearestBuild,
   workshopOffers,
   recoveryPriceShare,
   spendableSupply,

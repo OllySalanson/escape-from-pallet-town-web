@@ -39,4 +39,21 @@ describe('somebody calling out as a raid goes past', () => {
     expect(finished.untilNextMs).toBeGreaterThan(0);
     expect(advanceCalls(talking, options([caller('near', CALL_REACH_TILES + 1)])).saying).toBeNull();
   });
+
+  it('goes through what somebody has to say in turn, and starts one further on at every landing', () => {
+    const wife = caller('wife', 2, ['one', 'two', 'three']);
+    const heard = (landing: number, times: number): string[] => {
+      const said: string[] = [];
+      let state: CallState = due;
+      while (said.length < times) {
+        const before = state.saying;
+        state = advanceCalls(state, { ...options([wife], false, 400), landing });
+        if (state.saying && state.saying !== before && !before) said.push(state.saying.words);
+      }
+      return said;
+    };
+    expect(heard(0, 4)).toEqual(['one', 'two', 'three', 'one']);
+    expect(heard(1, 2)).toEqual(['two', 'three']);
+    expect([3, 4, 5, 6].map((landing) => heard(landing, 1)[0])).toEqual(['one', 'two', 'three', 'one']);
+  });
 });

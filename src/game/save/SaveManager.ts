@@ -34,7 +34,7 @@ import { getWorkshopUpgrade, takePayment, type PaymentCheck } from '../hub/works
 import { BASE_FIXTURES, type FixturePlaces } from '../base/fixtures';
 import { endingSeen } from '../base/harbourAwake';
 import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted, hasLifted } from '../base/harbourCloud';
-import { missionTitle, withMissionPiecesEarned, withMissionsGiven } from '../base/bankMissions';
+import { BANK_MISSIONS, missionTitle, withMissionPiecesEarned, withMissionsGiven } from '../base/bankMissions';
 import { readLostHaul, type LostHaul } from '../run/lostHaul';
 import {
   applyRecovery,
@@ -1250,7 +1250,12 @@ export class SaveManager {
     }
     const progress = game.raidProgress;
     const partner = game.stash.partner();
-    const inHand = nextMission(progress);
+    // The one whose thing is home and still in the player's hands is not over:
+    // the title said MISSION 2 with JOY's bag not yet given back (a veteran, 22 Dec 2026).
+    const toHandOver = BANK_MISSIONS.find(
+      ({ errand }) => errandRecord(progress.errands, errand.id)?.status === 'started' && game.stash.itemCount(errand.itemId) > 0,
+    );
+    const inHand = toHandOver ?? nextMission(progress);
     const mission = inHand && missionTitle(inHand.errand)?.number;
     const piecesHome = cloudBanksLifted(progress);
     return {
