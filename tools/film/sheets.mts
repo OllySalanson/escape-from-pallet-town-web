@@ -2,6 +2,8 @@
 import { readPng, writePng } from '../tileset/tileSheet.mjs';
 import type { FilmSheet } from '../../src/game/film/film';
 import { blank, type Picture } from '../../src/game/film/pixels';
+import { composeLook, PIECE_HEIGHT, PIECE_WIDTH, type Pixels } from '../../src/game/look/composeLook';
+import type { PlayerLook } from '../../src/game/look/look';
 import { TILE_SOURCES } from '../../src/game/world/tileset/sheets';
 
 const FILES: Record<Exclude<FilmSheet['kind'], 'tiles'>, (sheet: never) => string> = {
@@ -28,6 +30,13 @@ export function sheet(wanted: FilmSheet): Picture {
     }
   }
   read.set(path, picture);
+  return picture;
+}
+
+/** The player's own sheet in a look, as the game puts one together. */
+export function dressed(look: PlayerLook): Picture {
+  const picture = blank(PIECE_WIDTH, PIECE_HEIGHT);
+  new Uint8Array(picture.data.buffer).set(composeLook(readPng('public/assets/wearables.png') as Pixels, look));
   return picture;
 }
 

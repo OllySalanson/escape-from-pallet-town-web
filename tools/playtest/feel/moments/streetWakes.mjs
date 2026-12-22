@@ -20,9 +20,12 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
       errands: ${JSON.stringify(LADDER)}.slice(0, ${home}).map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 0 })),
     });
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
-    ${GAME}.scene.getScene('base').scene.start('base', {});
     return 1;
   })()`);
+  // In again by the title, as a player comes back to it: begun again from the hall's own rail it stays in the hall.
+  await page.send('Page.navigate', { url: await page.evaluate('location.href') });
+  await page.waitFor(sceneIs('title'), { timeoutMs: 90_000, what: 'the title again' });
+  await page.evaluate(`(() => { ${GAME}.pauseLoop(); ${GAME}.scene.getScene('title').scene.start('base', {}); return 1; })()`);
   await until(`${sceneIs('base')} && ${GAME}.scene.getScene('base').ready && !${GAME}.scene.getScene('base').place.room`, 'the harbour, out of doors');
   await film(6600);
 };

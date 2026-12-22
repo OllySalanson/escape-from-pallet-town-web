@@ -14,12 +14,13 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { FilmPainter } from '../../src/game/film/film';
+import { stillTaken, THINGS_TAKEN } from '../../src/game/base/planetHeist';
+import type { FilmPainter, FilmSheet } from '../../src/game/film/film';
 import { FILMS } from '../../src/game/film/films';
 import { STAMP_PAD, stampedWords, TITLE_LETTERING } from '../../src/game/film/letters';
 import { bar, blank, flash, ink, lay, type Picture } from '../../src/game/film/pixels';
 import { DEFAULT_RAID_PROGRESS } from '../../src/game/save/SaveManager';
-import { bigger, save, sheet } from '../film/sheets.mts';
+import { bigger, dressed, save, sheet } from '../film/sheets.mts';
 import { poster } from './poster.mts';
 
 const WIDTH = 400;
@@ -46,16 +47,20 @@ interface Cut {
   readonly says?: { readonly lines: readonly string[]; readonly at?: number; readonly y: number };
 }
 
-/** The best two seconds of each. */
+/** The best second or two of each. */
 const CUTS: readonly Cut[] = [
-  { of: 'film:robbery', from: 5850, lasts: 1530 },
-  { of: 'film:robbery', from: 9590, lasts: 1530, says: { lines: ['THEY STOLE', 'YOUR TOWN'], at: 180, y: 120 } },
-  { of: 'shot:dive', from: 600, lasts: 990, says: { lines: ['SO JUMP IN'], y: 44 } },
-  { of: 'shot:dive', from: 2940, lasts: 3300, every: 60 },
-  { of: 'shot:chase', from: 1500, lasts: 1890, says: { lines: ["DON'T GET CAUGHT"], at: 90, y: 60 } },
-  { of: 'shot:chasedOut', from: 2100, lasts: 1980, close: { x: 134, y: 0 }, says: { lines: ['BEAT THE CLOCK'], at: 90, y: 84 } },
-  { of: 'shot:rideHome', from: 900, lasts: 1980 },
-  { of: 'film:homecoming', from: 60, lasts: 4260, pace: 1.2, says: { lines: ['WIN IT HOME'], at: 2900, y: 60 } },
+  { of: 'film:robbery', from: 5850, lasts: 1260 },
+  { of: 'film:robbery', from: 9590, lasts: 1440, says: { lines: ['THEY STOLE', 'YOUR TOWN'], at: 90, y: 120 } },
+  { of: 'shot:dive', from: 600, lasts: 900, says: { lines: ['SO JUMP IN'], y: 44 } },
+  { of: 'shot:dive', from: 2940, lasts: 3000, every: 60 },
+  { of: 'shot:shipOver', from: 1300, lasts: 1620 },
+  { of: 'shot:hunterEyes', from: 1100, lasts: 1620, says: { lines: ["DON'T GET CAUGHT"], at: 450, y: 60 } },
+  { of: 'shot:legendLands', from: 1500, lasts: 1440 },
+  { of: 'shot:chasedOut', from: 2100, lasts: 1260, close: { x: 134, y: 0 }, says: { lines: ['BEAT THE CLOCK'], at: 90, y: 84 } },
+  { of: 'shot:rideHome', from: 1400, lasts: 1080 },
+  { of: 'film:homecoming', from: 60, lasts: 3900, pace: 1.4, says: { lines: ['WIN IT HOME'], at: 2900, y: 60 } },
+  { of: 'film:turn', from: 4100, lasts: 2700 },
+  { of: 'shot:dock', from: 3000, lasts: 1800 },
   { of: 'poster', from: 0, lasts: 1530 },
 ];
 /** The two pictures under it: a moment of a shot each, one pixel to one of the game's. */
@@ -83,11 +88,19 @@ function shotAt(name: string, ms: number): Picture {
 }
 
 const painters = new Map<string, FilmPainter>();
+/** What each film is told of the save it is showing, and what the player has on: the same as in every shot. */
+const TOLD = {
+  robbery: {},
+  homecoming: { bank: 1, progress: DEFAULT_RAID_PROGRESS },
+  turn: { stillTaken: THINGS_TAKEN.filter((thing) => stillTaken(thing, 7)).map(({ icon }) => icon), home: 7, player: 'red', name: null },
+} as const;
+const RED = dressed({ head: 'red-cap', top: 'red-vest', legs: 'denim-jeans', body: null });
+const filmSheet = (wanted: FilmSheet): Picture => (wanted.kind === 'player' ? RED : sheet(wanted));
 /** One picture of a film, painted from its start so whatever it gets ready on the way is ready. */
-function filmAt(name: string, ms: number): Picture {
+function filmAt(name: keyof typeof TOLD, ms: number): Picture {
   let paint = painters.get(name);
   if (!paint) {
-    paint = FILMS[name as keyof typeof FILMS].open({ width: WIDTH, height: HEIGHT, sheet }, { bank: 1, progress: DEFAULT_RAID_PROGRESS } as never);
+    paint = FILMS[name].open({ width: WIDTH, height: HEIGHT, sheet: filmSheet }, TOLD[name] as never);
     painters.set(name, paint);
     for (let at = 0; at < ms; at += FRAME_MS) paint(blank(WIDTH, HEIGHT), at);
   }
@@ -109,7 +122,7 @@ const stepped = (picture: Picture): Picture => {
 function frameOf({ of, from, pace = 1, every = FRAME_MS, close, says }: Cut, ms: number): Picture {
   const [kind, name] = of.split(':');
   const at = from + ms * pace;
-  const small = kind === 'shot' ? shotAt(name, at) : kind === 'film' ? filmAt(name, at) : { ...end, data: end.data.slice() };
+  const small = kind === 'shot' ? shotAt(name, at) : kind === 'film' ? filmAt(name as keyof typeof TOLD, at) : { ...end, data: end.data.slice() };
   if (kind === 'poster') flash(small, WHITE, Math.max(0, 0.9 - ms / 260));
   const shown = blank(WIDTH * 2, HEIGHT * 2);
   if (close) {
