@@ -24,6 +24,7 @@ import {
   RUN_GENERATION_BOUNDS,
   RUN_INSERTIONS,
   type RunInsertionId,
+  type RunPlan,
   requireInsertion,
 } from './runGeneration';
 
@@ -31,6 +32,22 @@ const seeds = [1, 27, 999_999];
 const insertionIds = Object.keys(RUN_INSERTIONS) as RunInsertionId[];
 /** The roadmap found the vanishing-exit defect by sampling this many runs. */
 const SAMPLED_RUNS = 500;
+/**
+ * The ways out each sampled raid offered, by landing and then by seed from 0 to
+ * `SAMPLED_RUNS`. Two sweeps below ask about the same raids, and making five
+ * hundred of them from every landing is nearly all that either costs, so whichever
+ * asks first makes them and this is what is kept for the next.
+ */
+const exitsOffered = new Map<RunInsertionId, readonly (readonly ExtractionPoint[])[]>();
+function sampleRaids(insertionId: RunInsertionId, each?: (seed: number, plan: RunPlan) => void): readonly (readonly ExtractionPoint[])[] {
+  const offered = Array.from({ length: SAMPLED_RUNS + 1 }, (_, seed) => {
+    const plan = generateRunPlan(seed, undefined, insertionId);
+    each?.(seed, plan);
+    return plan.extractionPoints;
+  });
+  exitsOffered.set(insertionId, offered);
+  return offered;
+}
 /** Every gate on every map open: the most of the world a raid could walk. */
 // Every keeper on every map the game ships, a map file's own doors among them.
 const EVERY_BOSS = gateBossIds(BUILT_IN_MAP_IDS.flatMap((mapId) => gatesForMap(mapId)));
@@ -230,9 +247,12 @@ describe('run generation', () => {
       // of twenty-odd pieces is ten thousand assertions a landing otherwise,
       // and the bookkeeping of that many was most of what this test cost.
       const faults: string[] = [];
-      for (let seed = 0; seed < SAMPLED_RUNS; seed += 1) {
+      sampleRaids(insertionId, (seed, plan) => {
+        if (seed === SAMPLED_RUNS) {
+          return;
+        }
         // The raid's own stake is no part of the map's pool (`world/raidStake.ts`).
-        const loot = generateRunPlan(seed, undefined, insertionId).loot[mapId].filter((item) => !isStakeTrail(item));
+        const loot = plan.loot[mapId].filter((item) => !isStakeTrail(item));
         loot
           .filter((item) => rareIds.has(item.id))
           .forEach((item) => rareSeen.set(item.id, (rareSeen.get(item.id) ?? 0) + 1));
@@ -246,7 +266,7 @@ describe('run generation', () => {
           .forEach((item) => faults.push(`seed ${seed}: ${item.id} is not in the pool`));
         const layout = loot.map((item) => `${item.id}@${tileKey(item.position)}`).sort().join('|');
         layouts.set(layout, (layouts.get(layout) ?? 0) + 1);
-      }
+      });
       expect(faults).toEqual([]);
       // How much is live varies, from half the pool to all of it... Never
       // outside those two, and reaching to within a few of each: asking for
@@ -366,8 +386,9 @@ describe('run generation', () => {
       const insertion = requireInsertion(insertionId);
       const walkable = walkableFrom(insertion.mapId, insertion.position, [...EVERY_BOSS, NIGHT_KEY]);
       const walkableNow = walkableFrom(insertion.mapId, insertion.position);
+      const offered = exitsOffered.get(insertionId) ?? sampleRaids(insertionId);
       for (let seed = 1; seed <= SAMPLED_RUNS; seed += 1) {
-        const { extractionPoints } = generateRunPlan(seed, undefined, insertionId);
+        const extractionPoints = offered[seed];
 
         expect(extractionPoints.length).toBeGreaterThanOrEqual(2);
         for (const point of extractionPoints) {

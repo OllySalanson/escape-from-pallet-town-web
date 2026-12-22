@@ -6,6 +6,8 @@ The story's few moments that stop being a map and become a picture (`docs/agents
 
 - `robbery/` - THE ROBBERY, on NEW GAME: 13 seconds, from the title the player is looking at to the pit they are about to be stood over, 22 Dec 2026. The shot in `player/` is its second. `before.png` is what the press did until then, out of `../hall-through-cloud/`.
 
+- `boss/` - THE BOSS, once, when OAK'S PARCEL is home and Oak's lab has woken: 6 seconds. The stills are 1.4, 1.9, 2.7, 3.9, 4.7 and 5.3 seconds in, 22 Dec 2026. `in-the-game.png` is the running game at 1280x720.
+
 Every picture here is drawn by the film itself, with no browser:
 
 ```

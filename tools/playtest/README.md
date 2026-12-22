@@ -263,7 +263,7 @@ down to a minute turns it green to the way out with its spin photographed
 frame by frame, and a raid with the job turned down at the rim still points
 somewhere and is told where the hunter is without the mast (`docs/screens/raid-compass/`).
 
-`worldAnswers.mjs <pixels test-mode build url> <out dir> [--only=minute,short,getaway,guard,berry,crate,lock,door,gate] [--phone] [--before] [--still] [--port=N]`
+`worldAnswers.mjs <pixels test-mode build url> <out dir> [--only=minute,short,getaway,guard,berry,crate,lock,door,gate,ride] [--phone] [--before] [--still] [--port=N]`
 films what a raid does back in place of a box of words (`src/game/ui/reactions.ts`) a frame at a time:
 the clock striking its last minute, the price of a getaway falling off it, a guard stamping, a berry
 picked, a crate opened, and a lock with and without what opens it. Each is
@@ -771,7 +771,7 @@ walks one of the first missions up to its thing by the compass's own way and
 photographs TEAM PLANET seeing the player, dropping it and running, the player
 walking at them all through it (`docs/screens/planet-mission-1/`).
 
-`keyRaid.mjs <test-mode build url> <dir> [--port=N] [--window=WxH | --phone=portrait|narrow|small|landscape] [--lose] [--live] [--all]` plays the ladder's second
+`keyRaid.mjs <test-mode build url> <dir> [--port=N] [--window=WxH | --phone=portrait|narrow|small|landscape] [--lose | --flee] [--live] [--all]` plays the ladder's second
 mission, THE BOLTHOLE KEY, from the rim: THE HERON HIDE the one way into
 the vale it offers (pictured as `00-the-rim.png`), the landing there beside the
 hoard, Oak's word naming THE CROSSING and the hoard, the compass to MEOWTH'S HOARD, the hoard's caption naming the key,
@@ -794,6 +794,8 @@ fell. Then, with the team seen to, the next raid: still out for the key, the com
 to the bag where the player fell, the hoard not holding it twice, and the key taken
 back out of the bag calling the ride (`run/lostHaul.ts`). Standing out the clock,
 it is about eleven game minutes.
+`--flee` runs from the hunter once on the way home, checks that FLEE, the raid clock and the
+price falling off it are one number, and says what was left at the gate (`docs/screens/flee-short-clock/`).
 
 `freePlay.mjs <test-mode build url> <dir> [--port=N] [--phone=<device>]` is free play after the
 ladder's first two missions: a save with both handed over walks to the rim, and
@@ -1480,6 +1482,7 @@ a raid and its pack, DROP pressed, and a fight out of the raid with its tray - p
 `harbourNoticeTouch.mjs <test-mode build url> <dir> [--phone=portrait|landscape|small] [--before]` puts the harbour board's LOOK notice in the dialogue box on a phone and photographs it, with `--before` for its old "Hold L" (`docs/screens/harbour-notice-touch/`).
 `libraryBookTouch.mjs <test-mode build url> <dir> [--phone=portrait|landscape|small] [--before]` opens THE GREAT LIBRARY's golden book on a phone and fails a pad still offering the harbour's keys under it, or a hint asking a phone to click (`docs/screens/library-book-touch/`).
 `cornersTouch.mjs <test-mode build url> <dir> [portrait|narrow|small|landscape]` opens SETTINGS and FEEDBACK from the corner buttons on a phone, from a new save, and photographs each with the keys line it says (`docs/screens/feedback-tab-touch/`).
+`hurtPartner.mjs <pixels test-mode build url> <dir> [--only=raid,both,potion,harbour] [--starter=Name] [--phone] [--before] [--still]` walks the same road with the partner well, hurt and spent, has Oak ring while it is hurt so both keys are lit, gives it a Potion out of the pack, and walks it round the harbour; it films each and fails one that does not fall behind, does not come up again, slows the player or puts up a box (`docs/screens/hurt-partner/`).
 `phonePause.mjs <plain build url> <dir>` hides a raid's page as a phone does going
 to another app, photographs the pause plate and taps OK to play on; it needs a
 build that is not in test mode, which never pauses.

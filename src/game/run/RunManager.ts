@@ -403,7 +403,7 @@ export class RunManager {
    * the price on the command before the player commits to it.
    */
   public nextHunterFleePenaltyMs(): number {
-    return hunterFleePenaltyMs(this.hunterFleesValue);
+    return hunterFleePenaltyMs(this.hunterFleesValue, this.durationMs);
   }
 
   /**

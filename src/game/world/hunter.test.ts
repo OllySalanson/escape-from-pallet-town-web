@@ -9,6 +9,8 @@ import { RUN_INSERTIONS } from '../run/runGeneration';
 import { createActiveRunSession } from '../run/RunSession';
 import { WORLD_MAPS, type WorldMapId, getWorldMap } from '../worldMap';
 import { extractionPointsOn } from './extractionPoints';
+import { gatesForMap, gateStatesToVerify } from './gates';
+import { walkableTiles } from './mapStructure';
 import { EVERY_HUNTER, FIRST_HUNTER_RIVAL, GIOVANNI, HUNTER_RIVALS, type HunterRivalId } from './hunters';
 import { PokemonType } from '../pokemon/PokemonType';
 import { partyOf, trainerMeasure } from './trainerMeasure';
@@ -48,6 +50,8 @@ import {
   tickHunterSearch,
   doorsFrom,
   doorIndex,
+  planHunterBreakaway,
+  sealsInFromAnywhere,
 } from './hunter';
 
 const RATTATA = getSpeciesById('rattata')!;
@@ -1206,48 +1210,40 @@ describe('a raid where the player flees and then walks', () => {
 });
 
 /**
- * Every walkable tile's distance from an origin, so a candidate can be checked
- * in O(1). It is kept in one `Int32Array` rather than a `Map` of "x,y" keys
- * because the tests below run it from every tile of every map: on a map 128
- * tiles square that is fifty million strings, and it was half a minute of the
- * suite before it was a typed array.
+ * The distance from an origin of every tile `within` so many steps of it. A
+ * tile further than that has none, which the tests below take for a fault: they
+ * run it from every tile of every map, about a spawn that is never more than
+ * `HUNTER_SPAWN_DISTANCE` away, and walked to the far side of Greystone Vale
+ * each time it was a minute and a half of the suite.
  */
 const walkDistancesFrom = (
   origin: { x: number; y: number },
   bounds: { width: number; height: number },
   isBlocked: (tile: { x: number; y: number }) => boolean,
+  within: number,
 ): ((tile: { x: number; y: number }) => number | undefined) => {
   const { width, height } = bounds;
-  const distances = new Int32Array(width * height).fill(-1);
-  distances[origin.y * width + origin.x] = 0;
-  const frontierX = new Int32Array(width * height);
-  const frontierY = new Int32Array(width * height);
-  frontierX[0] = origin.x;
-  frontierY[0] = origin.y;
-  let tail = 1;
-  for (let head = 0; head < tail; head += 1) {
-    const x = frontierX[head];
-    const y = frontierY[head];
-    const next = distances[y * width + x] + 1;
+  const distances = new Map([[origin.y * width + origin.x, 0]]);
+  // A map is read in the order it is written, and goes on into what is added on the way.
+  for (const [here, steps] of distances) {
+    if (steps >= within) {
+      break;
+    }
+    const x = here % width;
+    const y = Math.floor(here / width);
     for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as [number, number][]) {
       const nx = x + dx;
       const ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
         continue;
       }
-      if (distances[ny * width + nx] !== -1 || isBlocked({ x: nx, y: ny })) {
-        continue;
+      const next = ny * width + nx;
+      if (!distances.has(next) && !isBlocked({ x: nx, y: ny })) {
+        distances.set(next, steps + 1);
       }
-      distances[ny * width + nx] = next;
-      frontierX[tail] = nx;
-      frontierY[tail] = ny;
-      tail += 1;
     }
   }
-  return (tile) => {
-    const at = distances[tile.y * width + tile.x];
-    return at < 0 ? undefined : at;
-  };
+  return (tile) => distances.get(tile.y * width + tile.x);
 };
 
 /**
@@ -1281,7 +1277,7 @@ describe('findHunterSpawnTile', () => {
     const tooClose: string[] = [];
 
     for (const player of walkableTiles) {
-      const distances = walkDistancesFrom(player, bounds, isBlocked);
+      const distances = walkDistancesFrom(player, bounds, isBlocked, HUNTER_SPAWN_DISTANCE);
       for (const candidate of spawnCandidates(player, bounds, isBlocked)) {
         const distance = distances(candidate);
         if (distance === undefined || distance < HUNTER_MINIMUM_SPAWN_DISTANCE) {
@@ -1298,7 +1294,7 @@ describe('findHunterSpawnTile', () => {
     const short: string[] = [];
 
     for (const player of walkableTiles) {
-      const distances = walkDistancesFrom(player, bounds, isBlocked);
+      const distances = walkDistancesFrom(player, bounds, isBlocked, HUNTER_SPAWN_DISTANCE);
       const candidates = spawnCandidates(player, bounds, isBlocked);
       // Every authored map is open enough to hold the full lead time from every tile,
       // so the short-area path below is dead code in shipped content, not a fallback
@@ -1488,5 +1484,73 @@ describe('a hunter that cannot see the player', () => {
 
     expect(isHunterSearching(hidden)).toBe(false);
     expect(hidden.pendingBreakaway).toBeUndefined();
+  });
+});
+
+/**
+ * The structure and flee sweeps ask these two from every tile of every map, so
+ * both are written to walk no more ground than the answer needs. Held here to
+ * what they stand in for, asked the long way.
+ */
+describe('the escape, asked the long way', () => {
+  const MAPS = (Object.keys(WORLD_MAPS) as WorldMapId[]).flatMap((mapId) =>
+    gateStatesToVerify(gatesForMap(mapId)).map((keys) => [`${mapId} [${keys.join(', ')}]`, mapId, keys] as const),
+  );
+  /** A few dozen tiles from all over a map, whatever its size. */
+  const fromAllOver = <T>(tiles: readonly T[]): T[] =>
+    tiles.filter((_, index) => index % Math.max(1, Math.floor(tiles.length / 40)) === 0);
+
+  it.each(MAPS)('%s: one walk from the ways out names what shuts in everybody', (_name, mapId, keys) => {
+    const map = getWorldMap(mapId, keys);
+    const bounds = { width: map.width, height: map.height, ...(map.links ? { links: map.links } : {}) };
+    const isBlocked = collisionBlocker(map.collision);
+    const exits = extractionPointsOn(mapId).map((point) => point.position);
+    // Every way out, and only the first: with one there is far more to be shut in by.
+    for (const goals of [exits, exits.slice(0, 1)]) {
+      const sealsInFrom = sealsInFromAnywhere(bounds, isBlocked, goals);
+      for (const from of fromAllOver(walkableTiles(map.collision))) {
+        const own = doorIndex(from, bounds);
+        const asked = [...doorsFrom(from, bounds, isBlocked, goals).sealsIn].filter((door) => door !== own);
+        expect({ from, seals: [...sealsInFrom(from)].sort((a, b) => a - b) }).toEqual({
+          from,
+          seals: asked.sort((a, b) => a - b),
+        });
+      }
+    }
+  });
+
+  it.each(Object.keys(WORLD_MAPS) as WorldMapId[])('%s: the hunter falls back where weighing all the ground sends it', (mapId) => {
+    const { bounds, isBlocked, walkableTiles: tiles } = mapBlocker(mapId);
+    const exits = extractionPointsOn(mapId).map((point) => point.position);
+    const step = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as const;
+    for (const player of fromAllOver(tiles)) {
+      const hunter = Object.values(step)
+        .map(([x, y]) => ({ x: player.x + x, y: player.y + y }))
+        .find((tile) => !isBlocked(tile));
+      if (!hunter) {
+        continue;
+      }
+      const toPlayer = walkDistancesFrom(player, bounds, isBlocked, Infinity);
+      const toHunter = walkDistancesFrom(hunter, bounds, isBlocked, Infinity);
+      const ground = tiles.filter((tile) => toHunter(tile) !== undefined);
+      for (const goals of [[], exits, exits.slice(0, 1)]) {
+        const { sealsIn } = doorsFrom(player, bounds, isBlocked, goals);
+        const plan = planHunterBreakaway(hunter, player, bounds, isBlocked, HUNTER_BREAKAWAY_DISTANCE, goals);
+        for (const heading of ['up', 'down', 'left', 'right'] as const) {
+          /** Smaller is better, the first number that differs deciding: `planHunterBreakaway` says why. */
+          const weigh = (tile: { x: number; y: number }): number[] => [
+            -Math.min(toPlayer(tile)!, HUNTER_BREAKAWAY_DISTANCE),
+            sealsIn.has(doorIndex(tile, bounds)) ? 1 : 0,
+            toPlayer(tile)!,
+            toHunter(tile)! > 1 + HUNTER_BREAKAWAY_DISTANCE + 1 ? 1 : 0,
+            (tile.x - player.x) * step[heading][0] + (tile.y - player.y) * step[heading][1],
+            toHunter(tile)!,
+          ];
+          const better = (a: number[], b: number[]): number => a.map((n, i) => n - b[i]).find((n) => n !== 0) ?? 0;
+          const best = ground.map(weigh).reduce((a, b) => (better(b, a) < 0 ? b : a));
+          expect({ player, heading, weighed: weigh(plan(heading)) }).toEqual({ player, heading, weighed: best });
+        }
+      }
+    }
   });
 });

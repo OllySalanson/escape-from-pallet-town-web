@@ -471,17 +471,21 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
    * or onto a control that is not a thing (CLOSE, a tab), leaves it on the last
    * thing looked at (`MenuOverlay.stickyPreview`).
    */
-  private answerPointed(control: HTMLElement | null): void {
+  private answerPointed(control: HTMLElement | null): boolean {
     // Nor while a press is down: a drag's first move can cross another thing
     // before it takes the one pressed, and the card then named the Super
     // Potion with a Poké Ball in hand.
-    if (this.using || this.keepingRoom || this.moment || this.arranging.held || this.arranging.pressing) {
-      return;
+    if (this.arranging.held || this.arranging.pressing) {
+      return false;
+    }
+    if (this.using || this.keepingRoom || this.moment) {
+      return true;
     }
     const piece = control?.closest('[data-hand-card]') ? null : (control?.closest<HTMLElement>(HAND_PIECES) ?? null);
     if (piece) {
       this.showHand(piece);
     }
+    return true;
   }
 
   /**

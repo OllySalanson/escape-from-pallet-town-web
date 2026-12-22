@@ -216,8 +216,9 @@ export function liftChaseDue(now: { readonly liftHeard: boolean; readonly come: 
 export const LIFT_CHASE_HEAD_START_MS = 3_000;
 
 /**
- * Said on the way back from the fight that caught it: one box, and the Potion
- * after it when somebody is hurt. It once said how many of the pack's squares
+ * Said on the way back from the fight that caught it: one box, whoever is
+ * hurt - the one at the player's heel shows that itself, and what would put it
+ * right (`base/partnerWear.ts`). It once said how many of the pack's squares
  * the catch took (the captain's first-hour words pass, 1 Dec 2026), and then
  * three boxes - the pack, that a faint loses it, and a choice between the way
  * out and the money - read with the clock running (the menus hunt, 2 Dec
@@ -229,14 +230,9 @@ export const LIFT_CHASE_HEAD_START_MS = 3_000;
  * later and announces itself (the sting, the red edge, its "!", the wireless
  * and its own line), so it is left to do that, one thing at a time.
  */
-export function firstCatchCaughtLines(name: string, exitLabel: string | undefined, after: AfterTheCatch = {}): readonly string[] {
+export function firstCatchCaughtLines(name: string, exitLabel: string | undefined): readonly string[] {
   const exit = exitLabel ? exitLabel.toUpperCase() : 'the nearest exit';
-  return [`OAK: Got ${name.toUpperCase()}! Out by ${exit}!`, ...(after.heal ? [after.heal] : [])];
-}
-
-/** What Oak's word after the catch hangs on: the Potion line when somebody is hurt. */
-export interface AfterTheCatch {
-  readonly heal?: string | null;
+  return [`OAK: Got ${name.toUpperCase()}! Out by ${exit}!`];
 }
 
 /**
@@ -248,8 +244,8 @@ export interface AfterTheCatch {
  * (`firstCatch.test.ts`), so the compass, taught at the landing, is left to
  * point rather than be named again.
  */
-export function firstCatchCaughtForMissionLines(thing: string, after: AfterTheCatch = {}): readonly string[] {
-  return [`OAK: Caught it! Now find ${thing}!`, ...(after.heal ? [after.heal] : [])];
+export function firstCatchCaughtForMissionLines(thing: string): readonly string[] {
+  return [`OAK: Caught it! Now find ${thing}!`];
 }
 
 /** A line of a call over Oak's wireless, and whose face is on it while it is read (`ui/callerPlate.ts`). */
@@ -284,8 +280,8 @@ export interface FirstMissionKeeper {
  * nobody had met, for a reason nobody was given. Eight words a box, as every
  * box of the catch is (`firstCatch.test.ts`).
  */
-export function firstCatchCallsTheKeeperLines(caught: string, keeper: FirstMissionKeeper, after: AfterTheCatch = {}): readonly CallLine[] {
-  return [oak(`OAK: Caught it! Let's get ${caught.toUpperCase()} to ${keeper.name}!`), ...keeperGivesHerThing(keeper), ...(after.heal ? [oak(after.heal)] : [])];
+export function firstCatchCallsTheKeeperLines(caught: string, keeper: FirstMissionKeeper): readonly CallLine[] {
+  return [oak(`OAK: Caught it! Let's get ${caught.toUpperCase()} to ${keeper.name}!`), ...keeperGivesHerThing(keeper)];
 }
 
 /**
@@ -298,9 +294,9 @@ export function firstCatchCallsTheKeeperLines(caught: string, keeper: FirstMissi
  * BAG nobody had asked for, and the win card naming a mission for a nurse they
  * had never met (the whole-jobs bug hunt, 12 Dec 2026, F2).
  */
-export function missedCatchCallsTheKeeperLines(keeper: FirstMissionKeeper, outOfBalls: boolean, after: AfterTheCatch = {}): readonly CallLine[] {
+export function missedCatchCallsTheKeeperLines(keeper: FirstMissionKeeper, outOfBalls: boolean): readonly CallLine[] {
   const opener = outOfBalls ? `OAK: Out of BALLS - but ${keeper.name} needs help!` : `OAK: No catch - but ${keeper.name} needs help!`;
-  return [oak(opener), ...keeperGivesHerThing(keeper), ...(after.heal ? [oak(after.heal)] : [])];
+  return [oak(opener), ...keeperGivesHerThing(keeper)];
 }
 
 /** The first mission's keeper on the line: why she wants her thing, and where it lies, her last word giving it. */
@@ -316,23 +312,24 @@ const OAK_CALLER = 'prof-oak' satisfies CharacterDesignId;
 const oak = (text: string): CallLine => ({ text, caller: OAK_CALLER });
 
 /**
- * What Oak says at a ride held for a mission's thing (`WorldScene.missionRideHeld`)
- * while the catch is still the next thing to do. "Not without JOY's MEDICINE
+ * What the corner says at a ride held for a mission's thing
+ * (`WorldScene.missionRideHeld`), while the ride shakes and the thing's picture
+ * shakes no over it. It was a box of Oak's, "No ride without JOY's MEDICINE
+ * BAG!", over the ride it was about (the game-feel audit, 22 Dec 2026); before
+ * that "Not without JOY's MEDICINE
  * BAG! The ride comes once it's in your pack" named a bag nobody had mentioned
  * on the raid, with the compass and its chip still on the PIDGEY: a keen
  * newcomer who walked past the catch to the way out was told two different
  * next things, and neither said how to have the other (missions first-hour
  * playtest, 6 Dec 2026). The catch comes first, and the compass after it:
- * one thing at a time, so the PIDGEY alone is named before the catch, and the
- * thing alone after it.
+ * one thing at a time, so the PIDGEY alone is named - and pictured - before
+ * the catch, and the thing alone after it.
  */
-export function rideHeldLine(thing: string, catchFirst: boolean): string {
-  return catchFirst
-    ? FIRST_CATCH_STILL_OWED_LINE
-    : `OAK: No ride without ${thing}!`;
+export function rideHeldWords(thing: string, catchFirst: boolean): string {
+  return `${catchFirst ? 'THE PIDGEY' : thing.replace(/^the /, '').toUpperCase()} FIRST`;
 }
 
-/** Said while the catch is still the next thing to do: at a ride held for it, and after a first fight the player ran from. */
+/** Said while the catch is still the next thing to do, after a first fight the player ran from. */
 export const FIRST_CATCH_STILL_OWED_LINE = 'OAK: Not yet! Catch the PIDGEY first!';
 
 /** Said when the first Pidgey was knocked out, and the square's other one is still there. */

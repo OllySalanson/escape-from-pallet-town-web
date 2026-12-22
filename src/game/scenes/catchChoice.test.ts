@@ -255,7 +255,7 @@ describe('Oak, after a first fight that caught nothing', () => {
  * out for `itemId`'s mission: `balls` left in the pack, and the other PIDGEY
  * standing or not.
  */
-function backEmptyHanded(itemId: 'medicine-bag' | 'bolthole-key' | undefined, balls: number, anotherStands: boolean, heal: string | null = null) {
+function backEmptyHanded(itemId: 'medicine-bag' | 'bolthole-key' | undefined, balls: number, anotherStands: boolean) {
   const said: unknown[][] = [];
   const bag = new Bag();
   if (balls > 0) {
@@ -271,7 +271,6 @@ function backEmptyHanded(itemId: 'medicine-bag' | 'bolthole-key' | undefined, ba
     },
     firstCatchFigure: () => (anotherStands ? { id: 'pidgey-b' } : undefined),
     guidedMissionThing: () => (itemId ? { itemId, position: { x: 30, y: 4 } } : undefined),
-    fieldHealLine: () => heal,
     interrupt: (lines: unknown[]) => said.push(lines),
   });
   return { scene: scene as unknown as BackFromTheFight, said };
@@ -300,15 +299,14 @@ describe('JOY, after a first fight on a raid out for her bag that caught nothing
     ]);
   });
 
-  it('rings in when no other PIDGEY is left to try, and keeps the Potion line after her', () => {
-    const { scene, said } = backEmptyHanded('medicine-bag', 2, false, 'OAK: Hurt? A POTION from your PACK!');
+  it('rings in when no other PIDGEY is left to try', () => {
+    const { scene, said } = backEmptyHanded('medicine-bag', 2, false);
     expect(scene.sayFirstCatchOutcome()).toBe(true);
     expect(said).toEqual([
       [
         { text: 'OAK: No catch - but JOY needs help!', caller: 'prof-oak' },
         { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
         JOY_GIVES,
-        { text: 'OAK: Hurt? A POTION from your PACK!', caller: 'prof-oak' },
       ],
     ]);
   });
@@ -330,7 +328,7 @@ describe('JOY, after a first fight on a raid out for her bag that caught nothing
 });
 
 /** Back in the square from the first PIDGEY's fight with it caught, on a raid out for `itemId`'s mission. */
-function backWithTheCatch(itemId: 'medicine-bag' | 'bolthole-key', heal: string | null = null) {
+function backWithTheCatch(itemId: 'medicine-bag' | 'bolthole-key') {
   const said: unknown[][] = [];
   const pidgey = new Pokemon(PIDGEY, 2);
   const scene = Object.create(WorldScene.prototype) as WorldScene;
@@ -342,7 +340,6 @@ function backWithTheCatch(itemId: 'medicine-bag' | 'bolthole-key', heal: string 
       firstCatch: { tried: [], caughtBefore: 0, answered: false, caught: false },
     },
     guidedMissionThing: () => ({ itemId, position: { x: 30, y: 4 } }),
-    fieldHealLine: () => heal,
     interrupt: (lines: unknown[]) => said.push(lines),
   });
   return { scene: scene as unknown as BackFromTheFight, said };
@@ -366,12 +363,6 @@ describe('Oak, after the first catch on a raid out for JOY’s bag', () => {
         },
       ],
     ]);
-  });
-
-  it("keeps Oak's word about the Potion, in his voice, after hers", () => {
-    const { scene, said } = backWithTheCatch('medicine-bag', 'OAK: Hurt? A POTION from your PACK!');
-    scene.sayFirstCatchOutcome();
-    expect(said[0].at(-1)).toEqual({ text: 'OAK: Hurt? A POTION from your PACK!', caller: 'prof-oak' });
   });
 
   it('leaves any other mission to Oak, as it always was: the BOLTHOLE KEY is the POLICEMAN’s, given at home', () => {

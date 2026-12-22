@@ -61,6 +61,7 @@ export const SCREEN_NAMES: Readonly<Record<string, string>> = {
   // Gone since Oak's wireless; kept because feedback already sent names it (`tools/feedback/inbox.ts`).
   objectives: 'Field guide',
   console: 'House console',
+  'ride-home': 'The ride home',
   extraction: 'Raid result',
   mapmaker: 'Map maker',
   'test-lab': 'Test lab',

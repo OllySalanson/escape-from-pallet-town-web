@@ -280,7 +280,6 @@ import {
 import { DEFAULT_RAID_PROGRESS, SaveManager, deserializePokemon, raidsDeployed, serializePokemon, type RaidProgress, type RestoredGame } from '../save/SaveManager';
 import { haulLandingLine, LOST_HAUL_BAG_ID, lostHaulBag, lostHaulOf, lostHaulPoi, waitingLine } from '../run/lostHaul';
 import { gymOf, nextGym } from '../world/valeQuarters';
-import { fieldHealHint } from '../world/fieldHealHint';
 import { FIRST_WORDS } from '../hub/firstWords';
 import {
   firstCatchAgainLine,
@@ -300,7 +299,7 @@ import {
   firstCatchCallsTheKeeperLines,
   missedCatchCallsTheKeeperLines,
   firstCatchFigures,
-  rideHeldLine,
+  rideHeldWords,
   type CallLine,
   type FirstMissionKeeper,
 } from '../world/firstCatch';
@@ -309,6 +308,7 @@ import { OakCall } from '../ui/oakCall';
 import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp } from '../base/missionStamp';
 import { missionTitle, type MissionTitle } from '../base/bankMissions';
 import { carriedBalls, usableBattleItems } from '../pokemon/battle/battleItems';
+import { wearOf } from '../pokemon/wear';
 import { Bag, CURRENCY_ITEM_ID, ITEMS, formatMoney, getItemById, isCurrency, type ItemDefinition, type ItemId } from '../items';
 import { jobPicture } from '../objectives/jobPicture';
 import { outlevelsAFreshTeam } from '../objectives/standingBoard';
@@ -349,7 +349,7 @@ import {
 } from '../run/raidSettlement';
 import { BASE_STAGE_WIDTH } from '../display/stage';
 import { RaidHud, type ClockBlow } from '../ui/RaidHud';
-import { CRATE_OPEN_MS, PICK_TURNS_MS, PRICE_SHOWN_MS, REACTION_MS, knockedClock, thumpSwell, type CratePose, type KnockedClock } from '../ui/reactions';
+import { CRATE_OPEN_MS, PICK_TURNS_MS, PRICE_SHOWN_MS, REACTION_MS, WANTED_SHOWN_MS, knockedClock, thumpSwell, type CratePose, type KnockedClock } from '../ui/reactions';
 import { MapScreen, chartOfMap, warmChart } from '../ui/MapScreen';
 import { PanelLean, type SidePanelView } from '../ui/sidePanel';
 import { HunterEdgeGlow } from '../ui/HunterEdgeGlow';
@@ -361,6 +361,9 @@ import { BATTLE_WIPE_MS, WIPE_INK, battleWipeFor, wipeFarthest, wipeFlashAlpha, 
 import { WorldLabel, type WorldLabelSpec, type WorldLabelTone } from '../ui/WorldLabel';
 import { ExitVehicleSprite } from '../ui/ExitVehicleSprite';
 import { RIDE_NOUNS, rideOnMap, type ExitVehicle } from '../world/exitVehicles';
+import { ABOARD_MS } from '../homeward/rideHome';
+import { ridingHome } from '../homeward/ridingHome';
+import type { RidesHome } from './RideHomeScene';
 import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
 import { ChoicePrompt, lastPromptAnswer } from '../ui/ChoicePrompt';
 import { OakWireless } from '../ui/OakWireless';
@@ -387,7 +390,7 @@ import { placeAt } from '../world/placeLooks';
 import { PRESS_ARROWS } from '../ui/pressArrows';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
 import { placeCaptions, placeDialog, seatedOver, type CaptionPlacement, type CaptionSurroundings, type Rect } from '../ui/labelPlacement';
-import { PARTNER_FRAME, arrivalPlace } from '../base/partner';
+import { partnerTextureKey, PARTNER_FRAME, arrivalPlace } from '../base/partner';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { PartnerFigure, type PartnerHost } from '../base/partnerFigure';
 import { ShinyGlints, glintHeadStart } from '../base/shinyGlint';
@@ -606,7 +609,7 @@ import {
   type WorldLoot,
 } from '../world/loot';
 import { LOCKED_CRATE_WORDS, openPoi, type WorldPoi } from '../world/pois';
-import { WorldReactions, type Above, type Movable } from '../world/worldReactions';
+import { WorldReactions, type Above, type Movable, type Pictured } from '../world/worldReactions';
 import {
   BAG_DROP_DELAY_MS,
   BAG_GLINT_LINE,
@@ -812,6 +815,9 @@ const REFUSED_FIND_FADE_MS = 250;
 const CRATE_IN_FRONT_PX = 5;
 /** How far above its own tile the middle of a berry tree's crown is. */
 const BERRY_CROWN_RISE_PX = 2;
+/** The PIDGEY as it stands in the square, facing the player: the first frame of its walking sheet, and where its art lies in it. */
+const PIDGEY_PICTURED: Pictured = { texture: partnerTextureKey('pidgey'), frame: 0, art: { x: 9, y: 16, width: 13, height: 14 } };
+
 /** What the corner says where a picture of the thing cannot: where one comes from, and that it is spent. */
 const RUBBLE_WORDS = 'BILL TRADES PICKAXES';
 const LOCKPICK_SPENT_WORDS = 'THE LOCKPICK SNAPPED';
@@ -1901,6 +1907,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * the clock - it only ever goes where the player has been.
    */
   private partner: PartnerFigure | null = null;
+  /** Since when the follower has wanted medicine the player has yet to find (`medicineItWants`); undefined while it wants none. */
+  private wantedMedicineAtMs: number | undefined;
   /**
    * When the player got on the ride out, or null: from then until the result
    * screen they and their partner are aboard, and nobody is drawn walking.
@@ -2138,6 +2146,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.stoodAs = '';
     // Phaser destroyed its sprite with the scene; this only stops pointing at it.
     this.partner = null;
+    this.wantedMedicineAtMs = undefined;
     // And the friend's, for the same reason.
     this.friendFigures = null;
     // The room's hunter is read afresh after every rebuild: the last word heard
@@ -2422,31 +2431,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ? []
       : [...talkCutOff(this.dialogBox.linesLeft, this.raised, this.briefingSaid), ...(this.saidAfterNaming?.() ?? [])];
     return { ...(cutOff.length > 0 ? { cutOff } : {}), ...(unnamed ? { unnamed } : {}) };
-  }
-
-  /** Oak on the radio after a fight that left somebody worn out, until the pack is known (`world/fieldHealHint.ts`). */
-  private sayFieldHealHint(): void {
-    const line = this.fieldHealLine();
-    if (line !== null) {
-      this.interrupt([line]);
-    }
-  }
-
-  /** The line `sayFieldHealHint` says, if it is owed, marked said. */
-  private fieldHealLine(): string | null {
-    if (isPlaytestRun() || !this.runSession || this.runSession.fieldHealHintSaid) {
-      return null;
-    }
-    const healer = usableBattleItems(this.bag).find((item) => item.effect.type === 'heal' && this.bag.count(item.id) > 0);
-    const line = fieldHealHint(
-      this.party.pokemon.map((pokemon) => ({ name: pokemon.name, currentHp: pokemon.currentHp, maxHp: pokemon.maxHp })),
-      healer?.displayName ?? null,
-      this.keysLearned.has('bag'),
-    );
-    if (line !== null) {
-      this.runSession.fieldHealHintSaid = true;
-    }
-    return line;
   }
 
   /**
@@ -7619,7 +7603,35 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (partner.place.out && !partner.tucking && this.isBlocked(partner.place.tile)) {
       partner.tuckIn();
     }
+    // Hurt, it trails a step behind that: out from under anybody coming through there.
+    const trailingAt = partner.trailingAt;
+    if (trailingAt && this.isBlocked(trailingAt)) {
+      partner.closeUp();
+    }
+    const wants = this.medicineItWants(partner);
+    if (wants === null) {
+      this.wantedMedicineAtMs = undefined;
+    } else {
+      this.wantedMedicineAtMs ??= this.time.now;
+    }
+    partner.thinkOf(wants);
     partner.update(deltaMs);
+  }
+
+  /**
+   * The medicine in the pack that would put a hurt follower right, until the
+   * player has opened the pack once and knows it is there: it stands in a
+   * thought over the follower's head and PACK is lit beside the game. A fight
+   * says nothing of medicine, as FireRed's does not, and a scripted newcomer
+   * walked a Bulbasaur on 4 HP into the next one with two Potions in the pack
+   * (scenario loop, 22 Nov 2026).
+   */
+  private medicineItWants(follower: PartnerFigure): ItemId | null {
+    if (isPlaytestRun() || this.keysLearned.has('bag') || !follower.shown || wearOf(follower.pokemon) === 'fine') {
+      return null;
+    }
+    const healer = usableBattleItems(this.bag).find((item) => item.effect.type === 'heal' && this.bag.count(item.id) > 0);
+    return (healer?.id as ItemId | undefined) ?? null;
   }
 
   private createDialogBox(): void {
@@ -7974,6 +7986,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // open (`openPastTheBox`); under one something waits on, and under a beat
     // or a cast, they are dead. OAK and LOOK answer under anything.
     const held = Boolean(this.dialogBox?.visible || this.cutscene || this.fishing) && !this.boxIsOnlyWords();
+    // PACK shakes and is lit while the one at the player's heel wants what is in it (`medicineItWants`).
+    const wanting = this.wantedMedicineAtMs === undefined ? undefined : this.time.now - this.wantedMedicineAtMs < OAK_RING_SHAKE_MS ? ('ring' as const) : ('lit' as const);
     // Oak's key is lit while a ring of his is unanswered, and shakes for the second it rings.
     const sinceRang = this.runSession?.oak?.ringing === undefined ? undefined : this.time.now - this.oakRangAtMs;
     const ringing = sinceRang === undefined ? undefined : sinceRang >= 0 && sinceRang < OAK_RING_SHAKE_MS ? ('ring' as const) : ('lit' as const);
@@ -7981,6 +7995,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ...letterShortcut(RAID_KEY_LETTERS[id], word),
       ...(held && (id === 'bag' || id === 'party' || id === 'map') ? { inert: true } : {}),
       ...(id === 'objectives' && ringing ? { ringing } : {}),
+      ...(id === 'bag' && wanting ? { ringing: wanting } : {}),
     }));
     const rooms = friendRoom();
     const inRoom = Boolean(rooms?.room && rooms.room.mapId === this.currentMap?.id && this.runSession);
@@ -8431,9 +8446,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * settled and forgotten.
    */
   private noteTheGetaway(): void {
-    const flees = this.runSession?.manager.snapshot().hunterFlees ?? 0;
-    if (this.hunterState.pendingBreakaway && flees > 0) {
-      this.clockKnock = { costMs: hunterFleePenaltyMs(flees - 1), atMs: null, heard: false };
+    const raid = this.runSession?.manager.snapshot();
+    if (this.hunterState.pendingBreakaway && raid && raid.hunterFlees > 0) {
+      this.clockKnock = { costMs: hunterFleePenaltyMs(raid.hunterFlees - 1, raid.durationMs), atMs: null, heard: false };
     }
   }
 
@@ -9884,13 +9899,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * What the world says as it comes up: the doors a fight opened and a beaten
    * guard's bag, else - on a raid taken up after its page went - where it
    * stands and whatever the page going cut short (`pickUpTheTalk`), else -
-   * back from a fight - Oak on the first catch or the field heal. One line at
-   * a time, so none replaces another.
+   * back from a fight - Oak on the first catch. One line at a time, so none
+   * replaces another.
    */
   private sayOnArrival(data: WorldSceneData, openedGates: readonly WorldLine[]): void {
     // What a beaten guard gave up is said by `update` once the box is free, so
-    // a line raised as the world comes back (Oak's field-heal hint, a bag's
-    // drop) never replaces it.
+    // a line raised as the world comes back (a bag's drop) never replaces it.
     const bagLines = this.bagLines;
     this.bagLines = [];
     // A raid taken up after its page went, between the first catch's fight
@@ -9905,8 +9919,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.interrupt([...openedGates, ...bagLines]);
     } else if (data.resumed && this.runSession) {
       this.pickUpTheTalk(data, this.runSession, catchSettled);
-    } else if (data.returnLocation !== undefined && !this.sayFirstCatchOutcome()) {
-      this.sayFieldHealHint();
+    } else if (data.returnLocation !== undefined) {
+      this.sayFirstCatchOutcome();
     }
   }
 
@@ -9926,11 +9940,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Still falling out of the cloud when the page went: the raid's first word is still to be said.
     const briefing = this.landingBriefing() ?? [];
     this.briefingSaid = [...cutOff.map(wordsOf), ...briefing];
-    // Oak's Potion line is owed by the team and the pack, not by the way
-    // back: taken up after a getaway or a catch at 4 HP, the raid walked on
-    // unwarned into the next fight (the reload hunt, 3 Dec 2026).
-    const heal = this.fieldHealLine();
-    const rest = (): readonly WorldLine[] => [...cutOff, ...(afterTheCatch?.() ?? []), ...briefing, ...(heal === null ? [] : [heal])];
+    const rest = (): readonly WorldLine[] => [...cutOff, ...(afterTheCatch?.() ?? []), ...briefing];
     // The way out he was naming is shown as he names it, as it was to be the first time (`glanceAtTheRide`).
     const exit = session.missionRideCalled === true ? this.nearestExitCue() : undefined;
     const call = exit && cutOff.map(wordsOf).find((words) => words.includes(`coming to ${exit.label.toUpperCase()}!`));
@@ -10000,17 +10010,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private firstCatchOutcome(settled: FirstCatchSettled): (() => readonly WorldLine[]) | null {
     const { pidgey } = settled;
     if (pidgey) {
-      // Hurt from the fight, the pack's Potion is said straight after: the
-      // hunter the catch sends is next, and it announces itself.
       const guided = this.guidedMissionThing();
-      const after = { heal: this.fieldHealLine() };
       const keeper = guided ? firstMissionKeeper(guided.itemId) : undefined;
       if (keeper) {
         // Out for the ladder's first mission, its keeper rings in and gives it.
-        return () => keeperOnTheLine(firstCatchCallsTheKeeperLines(pidgey.name, keeper.words, after), keeper);
+        return () => keeperOnTheLine(firstCatchCallsTheKeeperLines(pidgey.name, keeper.words), keeper);
       }
       const exit = this.nearestExitCue()?.label;
-      return () => (guided ? firstCatchCaughtForMissionLines(missionThingSaid(guided.itemId), after) : firstCatchCaughtLines(pidgey.name, exit, after));
+      return () => (guided ? firstCatchCaughtForMissionLines(missionThingSaid(guided.itemId)) : firstCatchCaughtLines(pidgey.name, exit));
     }
     const another = this.firstCatchFigure();
     const next = afterAMissedCatch({ anotherStands: another !== undefined, ballInPack: carriedBalls(this.bag).length > 0 });
@@ -10025,7 +10032,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const guided = this.guidedMissionThing();
     const keeper = guided ? firstMissionKeeper(guided.itemId) : undefined;
     const keeperCall = (outOfBalls: boolean) =>
-      keeper ? keeperOnTheLine(missedCatchCallsTheKeeperLines(keeper.words, outOfBalls, { heal: this.fieldHealLine() }), keeper) : undefined;
+      keeper ? keeperOnTheLine(missedCatchCallsTheKeeperLines(keeper.words, outOfBalls), keeper) : undefined;
     if (next === 'no-ball' && another && this.runSession?.firstCatch) {
       // Nothing to throw at the other one: it is passed over as tried, so the
       // compass and the chip turn to the raid's own way.
@@ -14945,6 +14952,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
+   * A ride held for the mission's thing, walked onto too early: it pulls up in
+   * front of the player and shakes no, and so does what comes first - the
+   * PIDGEY, then the thing - over them. The compass is on that already.
+   */
+  private rideShakesNo(point: ExtractionPoint, waits: ItemId): void {
+    const ride = this.extractionMarkers.find((marker) => marker.point.label === point.label)?.ride;
+    const catchFirst = this.firstCatchFigure() !== undefined;
+    const icon = itemIconName(waits);
+    audioManager.play('denied');
+    ride?.refuse(this.time.now, WANTED_SHOWN_MS, this.reducedMotion);
+    this.reactions?.refuse(`exit:${point.label}`, ride ? [ride.shaken] : [], catchFirst ? PIDGEY_PICTURED : icon, this.overTile(point.position));
+    this.sayInTheCorner(rideHeldWords(missionThingSaid(waits), catchFirst), catchFirst ? 'poke-ball' : icon);
+  }
+
+  /**
    * @returns Whether this step ended the raid, or was spent on a locked exit,
    *   so the caller stops rather than rolling anything else into the same tick.
    */
@@ -14957,12 +14979,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     if (!this.isExtractionOpen(point)) {
-      audioManager.play('denied');
       const waits = this.missionRideHeld();
+      if (waits !== undefined) {
+        this.rideShakesNo(point, waits);
+        return true;
+      }
+      audioManager.play('denied');
       this.dialogBox.showMessage(
-        waits !== undefined
-          ? rideHeldLine(missionThingSaid(waits), this.firstCatchFigure() !== undefined)
-          : `${point.label} is LOCKED: ${extractionRequirementText(point, this.runSession.manager.snapshot().elapsedMs)}.`,
+        `${point.label} is LOCKED: ${extractionRequirementText(point, this.runSession.manager.snapshot().elapsedMs)}.`,
       );
       return true;
     }
@@ -15081,6 +15105,39 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.playerHeadMark?.setVisible(false);
     this.partner?.destroy();
     this.partner = null;
+  }
+
+  /**
+   * The ride home a raid got out of goes by (`homeward/rideHome.ts`), or null
+   * where there is none: a map maker's try, whose player goes back to their map;
+   * a raid another tab settled, which brings nothing home; and with less motion
+   * asked for, where the result comes as it always did.
+   */
+  private ridesHome(point: ExtractionPoint, settledElsewhere: boolean): RidesHome | null {
+    const marker = this.extractionMarkers.find((candidate) => candidate.point.label === point.label);
+    const session = this.runSession;
+    if (!marker || !session || settledElsewhere || currentTry() || prefersReducedMotion() || !this.scene.manager.keys['ride-home']) {
+      return null;
+    }
+    const { vehicle } = marker.ride.ride;
+    const pedals = vehicle === 'bike';
+    const texture = pedals ? this.ridingTexture() : this.walkingTexture();
+    const snapshot = session.manager.snapshot();
+    return {
+      ride: vehicle,
+      sky: raidLight(session.plan),
+      you: {
+        texture,
+        frames: pedals ? getWalkFrames('up', BIKE_SHEET_COLUMNS) : [getIdleFrame('up')],
+        headTop: CHARACTER_HEAD_PIXEL_Y + (pedals ? BIKE_HEAD_DROP : lookHeadDrop(texture)),
+      },
+      ...ridingHome({
+        party: snapshot.loadout?.party ?? [],
+        ...(session.partner ? { partner: session.partner } : {}),
+        secured: session.secureSlot.pokemon ?? [],
+        caught: snapshot.caughtPokemon,
+      }),
+    };
   }
 
   private extractThrough(point: ExtractionPoint): void {
@@ -15228,6 +15285,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         saved: contractResult.saved,
         ...elsewhereFacts(settledElsewhere, raidId, new SaveManager()),
       }),
+      { home: this.ridesHome(point, settledElsewhere) },
     );
   }
 
@@ -15248,9 +15306,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * Hands a finished raid to the result screen. The world is left standing for a
    * beat first, which is the only reason this is delayed: the extraction flash
    * and the wipe shake have to land on the map they happened on, and a raid the
-   * clock ran out on has its fade to black to finish.
+   * clock ran out on has its fade to black to finish. One that got out goes by
+   * way of `home`, the ride there, which it leaves on sooner.
    */
-  private showRunResult(report: ExtractionReport, delayMs: number = RUN_RESULT_DELAY_MS): void {
+  private showRunResult(report: ExtractionReport, { home = null, delayMs = home ? ABOARD_MS : RUN_RESULT_DELAY_MS }: { readonly home?: RidesHome | null; readonly delayMs?: number } = {}): void {
     // The clock can expire while a sign is still on screen. Retiring the dialogue
     // here stops its next advance from completing into the old hub hand-off and
     // skipping the result the raid just earned.
@@ -15261,7 +15320,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (this.scene.manager.keys.extraction) {
         // A raid that got out takes the place with it (`handOverWithThePlace`).
         if (report.outcome === 'ESCAPED') {
-          this.handOverWithThePlace(report);
+          this.handOverWithThePlace(report, home);
           return;
         }
         this.scene.start('extraction', { report });
@@ -15284,17 +15343,29 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * render loop that is stopped never answers, so the hand-over does not wait
    * on it for long, and goes without the place rather than not at all.
    */
-  private handOverWithThePlace(report: ExtractionReport): void {
+  private handOverWithThePlace(report: ExtractionReport, home: RidesHome | null = null): void {
     let handed = false;
     const hand = (place?: HTMLImageElement): void => {
       if (handed) {
         return;
       }
       handed = true;
-      this.scene.start('extraction', place ? { report, place } : { report });
+      const shown = place ? { report, place } : { report };
+      if (home) {
+        this.scene.start('ride-home', { ...home, ...shown });
+      } else {
+        this.scene.start('extraction', shown);
+      }
     };
     try {
-      this.cameras.main.ignore(this.children.list.filter((child) => (child as { scrollFactorX?: number }).scrollFactorX === 0));
+      // The night's wash and the rain are pinned to the screen too, under all of that, and they are the place: without
+      // them a raid that got out by night turned to broad day as it was left, with the crowns of its trees still dark.
+      this.cameras.main.ignore(
+        this.children.list.filter((child) => {
+          const { scrollFactorX, depth = 0 } = child as { scrollFactorX?: number; depth?: number };
+          return scrollFactorX === 0 && depth > RAIN_DEPTH;
+        }),
+      );
       // Nor the beam: it is the stands watching a raid that is over, and a
       // column of light over the line-up it no longer stands on.
       if (this.onAirBeam) {
@@ -16138,7 +16209,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         restocked,
         saved,
       }),
-      TIME_UP_FADE_MS + TIME_UP_BLACK_MS,
+      { delayMs: TIME_UP_FADE_MS + TIME_UP_BLACK_MS },
     );
   }
 

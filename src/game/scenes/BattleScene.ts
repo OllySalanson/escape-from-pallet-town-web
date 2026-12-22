@@ -73,7 +73,9 @@ import { canvasDips, dipCanvas } from '../ui/canvasDip';
 import { DialogBox } from '../ui/DialogBox';
 import { flashScreen } from '../ui/screenFlash';
 import { prefersReducedMotion } from '../ui/reducedMotion';
-import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_MS, HitStop, isBigHit } from '../feel/hitStop';
+import { BIG_HIT_BLOW, BLOWS, KNOCK_MS, KNOCK_WHITE_MS, SHOVED, blowOn, hurtRed, knockShare, lungeShare, redAgain, type BlowStrength } from '../feel/bigHitBlow';
+import { HitBurst } from '../feel/HitBurst';
+import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_MS, HitStop, blowSize } from '../feel/hitStop';
 import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, darkRoundThePool, lastWobbleLineMs, wobblePose } from '../feel/lastWobble';
 import { RainOverlay } from '../ui/rainOverlay';
 import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, washedBackdrop, widenedBackdrop } from './battleBackdrop';
@@ -969,6 +971,11 @@ export class BattleScene extends Phaser.Scene {
   /** The list "Let ZAPDOS go?" was asked over, and where its cursor was, for a NO to go back to. */
   private letGoFrom: 'balls' | 'make-room' = 'balls';
   private letGoCursor = 0;
+  /** The star a big blow lands in, and the red a hard one leaves (`feel/bigHitBlow.ts`). */
+  private hitBurst: HitBurst | undefined;
+  private hurtField: Phaser.GameObjects.Graphics | undefined;
+  /** When it last went red, on the scene's clock (`redAgain`). */
+  private hurtRedAtMs: number | undefined;
   /** The picture held still as a big blow lands (`feel/hitStop.ts`). */
   private hitStop = new HitStop();
   /** Failed wild escapes so far in this battle; each one improves the next roll. */
@@ -1196,6 +1203,10 @@ export class BattleScene extends Phaser.Scene {
     this.isPresentingCombatEvents = false;
     this.pendingCombatMessages = [];
     this.moveOffer = null;
+    // Its star and its red went with the last fight's scene.
+    this.hitBurst = undefined;
+    this.hurtField = undefined;
+    this.hurtRedAtMs = undefined;
     // Nor may it open held still by a blow the last fight ended on.
     this.hitStop.forget();
     this.holdClocks(false);
@@ -6214,16 +6225,6 @@ export class BattleScene extends Phaser.Scene {
       }
       const home = combatantSpot(attackerRef.side, attackerRef.slot, this.state.unitCount, this.fieldRise).x;
       const direction = event.user === 'player' ? 16 : -16;
-      // Out from its spot and back to it, not from wherever the sprite happens
-      // to be: a lunge that began while the entrance slide or another lunge was
-      // still moving it used to come home sixteen pixels short.
-      this.tweens.add({
-        targets: attacker,
-        x: { from: home, to: home + direction },
-        yoyo: true,
-        duration: LUNGE_LEG_MS,
-        repeat: 1,
-      });
       // The blow lands on a clock of its own rather than on the lunge's own
       // completion, because the attacker can faint or be replaced before its
       // lunge is home - and the hit it was reporting still has to reach the
@@ -6232,15 +6233,40 @@ export class BattleScene extends Phaser.Scene {
       const struckPlate = targetRef ? this.plateFor(targetRef) : undefined;
       const struck = targetRef ? this.displayed.get(plateKey(targetRef.side, targetRef.slot)) : undefined;
       const still = prefersReducedMotion();
-      const big =
-        HIT_STOP &&
-        !still &&
-        targetRef !== undefined &&
-        struck !== undefined &&
-        isBigHit(
-          { target: targetRef.side, targetSlot: targetRef.slot, damage: step.hpDelta, targetMaxHp: struck.maxHp },
-          this.pendingCombatMessages.map((pending) => pending.event),
-        );
+      const size =
+        HIT_STOP && !still && targetRef && struck
+          ? blowSize(
+              { target: targetRef.side, targetSlot: targetRef.slot, damage: step.hpDelta, targetMaxHp: struck.maxHp },
+              this.pendingCombatMessages.map((pending) => pending.event),
+            )
+          : 'small';
+      const big = size !== 'small';
+      const blow = size !== 'small' && BIG_HIT_BLOW && targetRef ? blowOn(targetRef.side, BLOWS[size]) : null;
+      const away = targetRef ? this.blowHeading(attackerRef, targetRef) : { x: Math.sign(direction), y: 0 };
+      // Out from its spot and back to it, not from wherever the sprite happens
+      // to be: a lunge that began while the entrance slide or another lunge was
+      // still moving it used to come home sixteen pixels short.
+      if (blow) {
+        const share = (through: number): number => lungeShare(through * LUNGE_MS, LUNGE_LANDS_MS, LUNGE_MS - LUNGE_LANDS_MS, blow);
+        const seat = this.seatedY(attackerRef);
+        // A back picture ends in a straight cut on the panel's edge, so the player's never leaves the ground.
+        const climb = attackerRef.side === 'enemy' ? away.y * blow.lungePx : 0;
+        this.tweens.add({
+          targets: attacker,
+          x: { from: home, to: home + away.x * blow.lungePx, ease: share },
+          y: { from: seat, to: seat + climb, ease: share },
+          duration: LUNGE_MS,
+          onComplete: () => attacker.setPosition(home, seat),
+        });
+      } else {
+        this.tweens.add({
+          targets: attacker,
+          x: { from: home, to: home + direction },
+          yoyo: true,
+          duration: LUNGE_LEG_MS,
+          repeat: 1,
+        });
+      }
       // A plate built since the blow was thrown is drawn from the state the
       // blow already landed in - for whoever was sent into that slot since,
       // or for the Pokemon that evolved in it - so the blow has nothing left
@@ -6249,10 +6275,13 @@ export class BattleScene extends Phaser.Scene {
         targetRef && struck && this.plateFor(targetRef) === struckPlate && !this.fallen.has(struck) ? this.spriteFor(targetRef) : undefined;
       const land = (): void => {
         if (!still) {
-          this.cameras.main.shake(big ? BIG_HIT_SHAKE.ms : 60, big ? BIG_HIT_SHAKE.strength : 0.003);
+          const shake = blow?.shake ?? (big ? BIG_HIT_SHAKE : { ms: 60, strength: 0.003 });
+          this.cameras.main.shake(shake.ms, shake.strength);
         }
         const target = standing();
-        if (target && targetRef) {
+        if (blow && targetRef) {
+          this.throwBack(targetRef, target, away, blow);
+        } else if (target && targetRef) {
           if (!big) {
             // A big one has stood white since the picture stopped.
             target.setTintFill(0xffffff);
@@ -6288,8 +6317,12 @@ export class BattleScene extends Phaser.Scene {
           land();
           return;
         }
-        standing()?.setTintFill(0xffffff);
-        this.holdPicture(land);
+        const target = standing();
+        target?.setTintFill(0xffffff);
+        if (blow && targetRef && target) {
+          this.meetBlow(targetRef, target, away, blow);
+        }
+        this.holdPicture(land, blow?.holdMs);
       });
       return;
     }
@@ -6302,14 +6335,67 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  /** Which way a blow goes across the field, as a whole step of it. */
+  private blowHeading(from: SlotRef, to: SlotRef): { readonly x: number; readonly y: number } {
+    const spot = ({ side, slot }: SlotRef) => combatantSpot(side, slot, this.state.unitCount, this.fieldRise);
+    const [a, b] = [spot(from), spot(to)];
+    const far = Math.max(1, Math.hypot(b.x - a.x, b.ground - a.ground));
+    return { x: (b.x - a.x) / far, y: (b.ground - a.ground) / far };
+  }
+
+  /** Where the picture stops: the target shoved already, and the star on the side of it that was struck. */
+  private meetBlow(ref: SlotRef, target: Phaser.GameObjects.Image, away: { readonly x: number; readonly y: number }, blow: BlowStrength): void {
+    const { x, scale } = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
+    const seat = this.seatedY(ref);
+    const shoved = blow.knockPx * SHOVED;
+    target.setPosition(Math.round(x + away.x * shoved), Math.round(seat + away.y * shoved));
+    this.hitBurst ??= new HitBurst(this);
+    this.hitBurst.show(ref.side === 'player' ? 'hurt' : 'hit', x - away.x * 14 * scale, seat - away.y * 8 * scale, blow.starPx, scale);
+  }
+
+  /** What it lets go into: the target thrown back and home, the star burst, and the field red if it was the player's. */
+  private throwBack(ref: SlotRef, target: Phaser.GameObjects.Image | undefined, away: { readonly x: number; readonly y: number }, blow: BlowStrength): void {
+    const { x } = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
+    const seat = this.seatedY(ref);
+    if (target) {
+      this.tweens.add({
+        targets: target,
+        x: { from: x, to: x + away.x * blow.knockPx, ease: knockShare },
+        y: { from: seat, to: seat + away.y * blow.knockPx, ease: knockShare },
+        duration: KNOCK_MS,
+        onComplete: () => target.clearTint().setPosition(x, seat),
+      });
+      this.time.delayedCall(KNOCK_WHITE_MS, () => target.clearTint());
+    }
+    let hurt: Phaser.GameObjects.Graphics | undefined;
+    if (ref.side === 'player' && redAgain(this.time.now, this.hurtRedAtMs)) {
+      this.hurtRedAtMs = this.time.now;
+      hurt = this.hurtField ??= this.add.graphics().setDepth(2.4);
+    }
+    this.tweens.addCounter({
+      from: 0,
+      to: KNOCK_MS,
+      duration: KNOCK_MS,
+      onUpdate: (tween: Phaser.Tweens.Tween) => {
+        const since = tween.getValue() ?? KNOCK_MS;
+        this.hitBurst?.advance(since);
+        hurt?.clear().fillStyle(0xd02020, hurtRed(since)).fillRect(-MAX_STAGE_WIDTH, -MAX_UPRIGHT_STAGE_HEIGHT, MAX_STAGE_WIDTH * 3, MAX_UPRIGHT_STAGE_HEIGHT * 3);
+      },
+      onComplete: () => {
+        this.hitBurst?.advance(Number.POSITIVE_INFINITY);
+        hurt?.clear();
+      },
+    });
+  }
+
   /**
    * Stands the whole picture still for a big blow, then lets `after` land it.
    * The scene's own clocks stop with it, so a lunge, a bar and a line that
    * moves on by itself all wait and none of them jumps when they go again.
    */
-  private holdPicture(after: () => void): void {
+  private holdPicture(after: () => void, ms = HIT_STOP_MS): void {
     this.hitStop ??= new HitStop();
-    this.hitStop.hold(HIT_STOP_MS, () => {
+    this.hitStop.hold(ms, () => {
       this.holdClocks(false);
       after();
     });

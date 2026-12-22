@@ -3,6 +3,9 @@ import { Pokemon } from '../pokemon';
 import { CHARMANDER } from '../pokemon/species';
 import { RunManager } from './RunManager';
 import { formatHunterFleeCommand } from '../scenes/battlePresentation';
+import { raidClockFor } from '../hub/firstRaid';
+import { buildExtractionReport } from './extractionReport';
+import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS as FULL_CLOCK_MS } from './raidClock';
 import {
   HUNTER_FLEE_BASE_PENALTY_MS,
   HUNTER_FLEE_PENALTY_CAP_MS,
@@ -11,25 +14,58 @@ import {
 
 const RAID_DURATION_MS = 18 * 60 * 1_000;
 
-const startedRun = () => {
+const startedRun = (durationMs = RAID_DURATION_MS) => {
   const manager = new RunManager();
   manager.startRun(
     { party: [new Pokemon(CHARMANDER, 12)], items: [] },
-    { mapId: 'route-1', durationMs: RAID_DURATION_MS },
+    { mapId: 'route-1', durationMs },
   );
   return manager;
 };
 
 describe('hunterFleePenaltyMs', () => {
   it('starts at the base cost and grows with every escape already taken', () => {
-    expect(hunterFleePenaltyMs(0)).toBe(HUNTER_FLEE_BASE_PENALTY_MS);
-    expect(hunterFleePenaltyMs(1)).toBe(60_000);
-    expect(hunterFleePenaltyMs(2)).toBe(80_000);
+    expect(hunterFleePenaltyMs(0, FULL_CLOCK_MS)).toBe(HUNTER_FLEE_BASE_PENALTY_MS);
+    expect(hunterFleePenaltyMs(1, FULL_CLOCK_MS)).toBe(60_000);
+    expect(hunterFleePenaltyMs(2, FULL_CLOCK_MS)).toBe(80_000);
   });
 
   it('stops growing at the cap, so it stays a cost rather than an execution', () => {
-    expect(hunterFleePenaltyMs(4)).toBe(HUNTER_FLEE_PENALTY_CAP_MS);
-    expect(hunterFleePenaltyMs(40)).toBe(HUNTER_FLEE_PENALTY_CAP_MS);
+    expect(hunterFleePenaltyMs(4, FULL_CLOCK_MS)).toBe(HUNTER_FLEE_PENALTY_CAP_MS);
+    expect(hunterFleePenaltyMs(40, FULL_CLOCK_MS)).toBe(HUNTER_FLEE_PENALTY_CAP_MS);
+  });
+
+  // A new player who ran once on the 2:30 clock paid the five minute raid's 40
+  // seconds and came home with nothing to spare (usability test, 22 Dec 2026).
+  it('is the same share of whatever clock the raid went down with', () => {
+    const prices = (durationMs: number) => [0, 1, 2, 3, 4, 5].map((flees) => hunterFleePenaltyMs(flees, durationMs) / 1_000);
+
+    expect(prices(FULL_CLOCK_MS)).toEqual([40, 60, 80, 100, 120, 120]);
+    expect(prices(OPENING_RAID_DURATION_MS)).toEqual([20, 30, 40, 50, 60, 60]);
+    // The Pokemon Center's bill leaves an odd clock: whole seconds, because that is how the price is said.
+    expect(prices(FULL_CLOCK_MS - 47_000)).toEqual([34, 51, 67, 84, 101, 101]);
+    // An explorer run's eight hours are no reason to ask more.
+    expect(prices(8 * 60 * 60 * 1_000)).toEqual(prices(FULL_CLOCK_MS));
+  });
+});
+
+describe('one escape, said and charged', () => {
+  it.each([
+    [1, 20_000, 'FLEE -20s', '0:20'],
+    [2, 20_000, 'FLEE -20s', '0:20'],
+    [3, 40_000, 'FLEE -40s', '0:40'],
+  ])("on a save's raid %i it is %ims, on the command, off the clock and on the result", (raid, costMs, label, said) => {
+    const durationMs = raidClockFor({ raidRecord: { 'greystone-vale': { deployed: raid - 1 } } });
+    const manager = startedRun(durationMs);
+    const before = manager.snapshot();
+
+    expect(formatHunterFleeCommand(manager.nextHunterFleePenaltyMs(), before.remainingMs, manager.enrageGraceRemainingMs())).toBe(label);
+    expect(manager.registerHunterFlee().penaltyMs).toBe(costMs);
+    expect(manager.snapshot().elapsedMs).toBe(costMs);
+    manager.resolveEscape();
+    expect(buildExtractionReport({ outcome: 'ESCAPED', snapshot: manager.snapshot(), durationMs, saved: true }).pressure).toContain(
+      `One escape from the hunter, for ${said} off the clock`,
+    );
   });
 });
 
@@ -70,13 +106,14 @@ describe('charging an escape to the raid clock', () => {
     const manager = new RunManager({ onEnrage: (snapshot) => enraged.push(snapshot.elapsedMs) });
     manager.startRun(
       { party: [new Pokemon(CHARMANDER, 12)], items: [] },
-      { mapId: 'route-1', durationMs: 30_000 },
+      { mapId: 'route-1', durationMs: RAID_DURATION_MS },
     );
+    manager.tick(RAID_DURATION_MS - 30_000);
 
     manager.registerHunterFlee();
 
     expect(manager.isEnraged).toBe(true);
-    expect(enraged).toEqual([30_000]);
+    expect(enraged).toEqual([RAID_DURATION_MS]);
   });
 
   it('resets the escalation for the next raid', () => {

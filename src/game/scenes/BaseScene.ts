@@ -38,6 +38,7 @@ import { getCharacterDesign, type CharacterDesignId } from '../world/characterDe
 import { TILE_SIZE, type TileLayer } from '../worldMap';
 import { DialogBox } from '../ui/DialogBox';
 import { WORLD_ICONS, iconTextureKey, itemIconName } from '../ui/icons';
+import { THOUGHT_HEIGHT, THOUGHT_WIDTH, thoughtBubble } from '../ui/thoughtBubble';
 import { audioManager } from '../audio/AudioManager';
 import { nextBump } from '../audio/worldSounds';
 import { SpentPresses } from '../world/spentPresses';
@@ -64,6 +65,7 @@ import {
 import { StarterPreview } from '../ui/StarterPreview';
 import { SEND_OUT_OPEN_MS, sendOutPose, type Point } from '../base/partnerSendOut';
 import {
+  ERRANDS,
   FAVOUR_ANSWERS,
   declineErrand,
   errandLines,
@@ -552,6 +554,10 @@ import { WalkMarker } from '../world/walkMarker';
 import { PhrasePicker } from '../ui/PhrasePicker';
 import { harbourRegulars, regularsClock, type RegularsWatcher } from '../base/harbourRegulars';
 import { requestedTestMode } from '../dev/testMode';
+import { THINGS_TAKEN } from '../base/planetHeist';
+import { filmIsReady } from '../film/filmSheets';
+import { FILMS, type FilmId, type FilmTold } from '../film/films';
+import type { FilmSceneData } from './FilmScene';
 import type { MenuOverlay } from '../ui/MenuOverlay';
 import { furnitureDepth, furnitureImage, furnitureRect } from '../base/furnitureArt';
 
@@ -5384,7 +5390,58 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     escort.phase = 'awake';
-    escort.pause = { leftMs: this.still ? 0 : ESCORT_AWAKE_MS, then: () => this.joyAndOakGoHome(escort) };
+    escort.pause = { leftMs: this.still ? 0 : ESCORT_AWAKE_MS, then: () => this.showTheBoss(escort.mission.errand.id, () => this.joyAndOakGoHome(escort)) };
+  }
+
+  /**
+   * OAK'S PARCEL is home and his lab is awake: whoever sent TEAM PLANET feels
+   * it, once a save (`film/boss.ts`), and the harbour goes on where it was.
+   */
+  private showTheBoss(broughtHome: Errand['id'], then: () => void): void {
+    if (broughtHome !== 'oaks-parcel') {
+      then();
+      return;
+    }
+    const { errands } = this.savedGame.raidProgress;
+    const home = ERRANDS.filter(({ id }) => errandRecord(errands, id)?.status === 'completed').map(({ itemId }) => itemId as string);
+    const stillTaken = THINGS_TAKEN.map(({ icon }) => icon).filter((icon) => !home.includes(icon));
+    if (!this.showFilm('boss', { stillTaken }, then, true)) {
+      then();
+    }
+  }
+
+  /**
+   * A film over the harbour, and on to `then` where the player was standing.
+   * Says whether it is showing one: a stepped test game has none, neither has
+   * one whose pictures have not come, and `onceASave` one is not shown again.
+   */
+  private showFilm<Id extends FilmId>(film: Id, told: FilmTold<Id>, then: () => void, onceASave = false): boolean {
+    if (this.leaving || requestedTestMode() !== 'off' || !filmIsReady(this.textures, FILMS[film].needs) || (onceASave && !this.saveManager.watchFilm(film))) {
+      return false;
+    }
+    this.savedGame = this.saveManager.load() ?? this.savedGame;
+    this.player.stop();
+    this.player.setFrame(getIdleFrame(this.facing));
+    this.showHint('');
+    this.events.once(Phaser.Scenes.Events.RESUME, () => {
+      this.input.keyboard?.resetKeys();
+      // The key that skipped it was spent on it, not on a step.
+      this.spentPresses.spendHeld(this.directionKeys());
+      const light = FILMS[film].endsIn === 'white' ? 255 : 0;
+      this.cameras.main.fadeIn(FILM_BACK_MS, light, light, light);
+      then();
+    });
+    const data: FilmSceneData<Id> = {
+      film,
+      told,
+      then: (shown) => {
+        shown.scene.stop();
+        this.scene.resume();
+      },
+    };
+    this.scene.pause();
+    this.scene.launch('film', data);
+    return true;
   }
 
   /**
@@ -10452,6 +10509,7 @@ export class BaseScene extends Phaser.Scene {
       reading: () => this.dialogBox.visible,
       standingAbout: () => this.targetTile === null && !this.leaving,
       quiet: () => this.inspecting !== null,
+      health: () => partnerOf(this.savedGame.stash)?.pokemon ?? null,
     };
   }
 
@@ -13810,12 +13868,14 @@ export class BaseScene extends Phaser.Scene {
       // follows the thanks, Oak on the radio. On his walk he says it himself
       // (`oakGoesBack`); in a room it waits for the yard.
       const ending = !this.escort && !this.place.room && harbourAwakeDue(this.savedGame.raidProgress);
-      const after = ending
+      const goOn = ending
         ? (): void => {
             then();
             this.beginHarbourAwake();
           }
         : then;
+      // Walked home by Oak, it waits for his lab to wake (`joyWokeTheSquare`).
+      const after = this.escort ? goOn : (): void => this.showTheBoss(errand.id, goOn);
       this.say(lines, about, after, (index) => {
         if (index === lines.length - 1) {
           audioManager.play('itemObtained');
@@ -14326,12 +14386,7 @@ export class BaseScene extends Phaser.Scene {
 
   /** A thought bubble with a thing in it: what somebody is waiting to have carried home. */
   private thinkingOf(itemId: string, depth: number): Phaser.GameObjects.Container {
-    return this.add
-      .container(0, 0, [
-        this.add.image(0, 0, thoughtBubbleTexture(this)).setOrigin(0, 0),
-        this.add.image(3, 2, iconTextureKey(itemIconName(itemId))).setOrigin(0, 0),
-      ])
-      .setDepth(depth);
+    return thoughtBubble(this, itemId, depth).bubble;
   }
 
   /** The thing is home: whoever was thinking of it stops. */
@@ -14556,6 +14611,8 @@ const ESCORT_HEAL_MS = 1_300;
 const ESCORT_GREY_MS = 450;
 /** The square awake, a moment to see it before Joy goes home to it. */
 const ESCORT_AWAKE_MS = 900;
+/** How long the harbour takes to come back up out of what a film ends in. */
+const FILM_BACK_MS = 260;
 
 /** Every sign and board the harbour stands, which the way mark's edge arrow stands clear of: pointing west along the beach it hid THE DIG's (playtest 51, finding 12). */
 function harbourSigns(): ScreenRect[] {
@@ -14657,59 +14714,8 @@ const OAK_LAB_DOOR = 'oaks-lab';
 /** How far down the hall BLUE comes from, in steps. */
 const RIVAL_WALK_STEPS = 8;
 
-/** The thought bubble's size, and how far right of a figure's sprite it sits, so its tail is on their head. */
-const THOUGHT_WIDTH = 20;
-const THOUGHT_HEIGHT = 25;
+/** How far right of a figure's sprite a thought sits, so its tail is on their head (`ui/thoughtBubble.ts`). */
 const THOUGHT_LEFT = 3;
 /** The key in `thoughts` of the keeper of the room the player is in. */
 const ROOM_THOUGHT = 'room';
 
-function thoughtBubbleTexture(scene: Phaser.Scene): string {
-  const key = 'thought-bubble';
-  if (scene.textures.exists(key)) {
-    return key;
-  }
-  const rows = [
-    '..oooooooooooooooo..',
-    '.occcccccccccccccco.',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    'occcccccccccccccccco',
-    '.occcccccccccccccco.',
-    '..oooooooooooooooo..',
-    '....ooo.............',
-    '...occco............',
-    '....ooo.............',
-    '.....oo.............',
-    '.....oo.............',
-  ];
-  const width = rows[0].length;
-  const texture = scene.textures.createCanvas(key, width, rows.length);
-  if (!texture) {
-    return key;
-  }
-  const image = texture.context.createImageData(width, rows.length);
-  const inks: Readonly<Record<string, readonly [number, number, number]>> = { o: [23, 23, 23], c: [253, 246, 227] };
-  rows.forEach((row, y) =>
-    [...row].forEach((ch, x) => {
-      const ink = inks[ch];
-      if (ink) image.data.set([ink[0], ink[1], ink[2], 255], (y * width + x) * 4);
-    }),
-  );
-  texture.context.putImageData(image, 0, 0);
-  texture.refresh();
-  return key;
-}

@@ -273,6 +273,67 @@ function openDirection(driven: Driven): Direction {
 
 const OPPOSITE: Record<Direction, Direction> = { up: 'down', down: 'up', left: 'right', right: 'left' };
 
+// The captain, 22 Dec 2026: show it, in place of Oak's "CHARMANDER's hurt!
+// PACK (B) has a POTION." over the game.
+describe('a hurt Pokemon at the heel on a raid', () => {
+  interface Wanting {
+    readonly bag: Bag;
+    readonly keysLearned: Set<string>;
+    touchShortcuts(): readonly { readonly label: string; readonly ringing?: string }[];
+  }
+  const packKey = (driven: Driven) => (driven as unknown as Wanting).touchShortcuts().find((key) => key.label === 'PACK')?.ringing;
+  const thinkingOf = (driven: Driven) => (driven.partner as unknown as { thought: { readonly of: string } | null }).thought?.of ?? null;
+
+  it('thinks of the medicine in the pack, with PACK shaking and then lit, and no box up', () => {
+    const lead = new Pokemon(CHARMANDER, 5);
+    const { scene, driven } = dropIn({ party: [lead] });
+    scene.update(0, 16);
+    expect([thinkingOf(driven), packKey(driven)]).toEqual([null, undefined]);
+
+    lead.currentHp = Math.floor(lead.maxHp * 0.4);
+    scene.update(0, 16);
+    expect([thinkingOf(driven), packKey(driven)]).toEqual(['potion', 'ring']);
+    (scene as unknown as { time: { now: number } }).time.now = 5_000;
+    expect(packKey(driven)).toBe('lit');
+    expect(driven.dialogBox.visible).toBe(false);
+
+    lead.heal();
+    scene.update(0, 16);
+    expect([thinkingOf(driven), packKey(driven)]).toEqual([null, undefined]);
+  });
+
+  it('asks for nothing the pack has not got, nor once the player has opened the pack', () => {
+    const lead = new Pokemon(CHARMANDER, 5);
+    const { scene, driven } = dropIn({ party: [lead] });
+    lead.currentHp = 2;
+    (driven as unknown as Wanting).bag.remove('potion', 1);
+    scene.update(0, 16);
+    expect([thinkingOf(driven), packKey(driven)]).toEqual([null, undefined]);
+
+    (driven as unknown as Wanting).bag.add('potion', 1);
+    (driven as unknown as Wanting).keysLearned.add('bag');
+    scene.update(0, 16);
+    expect([thinkingOf(driven), packKey(driven)]).toEqual([null, undefined]);
+  });
+
+  it('takes nothing off the walk: the player is as quick, and its place is still the tile they left', () => {
+    const framesFor = (hp: number): number => {
+      const lead = new Pokemon(CHARMANDER, 5);
+      const { scene, driven, controls } = dropIn({ party: [lead] });
+      lead.currentHp = Math.max(1, Math.floor(lead.maxHp * hp));
+      const way = openDirection(driven);
+      const update = vi.spyOn(scene, 'update');
+      for (const direction of [way, OPPOSITE[way], way, OPPOSITE[way]]) {
+        const from = { ...driven.currentTile };
+        walk(scene, controls, direction);
+        expect(driven.partner!.place.tile).toEqual(from);
+      }
+      return update.mock.calls.length;
+    };
+    expect(framesFor(0.1)).toBe(framesFor(1));
+  });
+});
+
 describe('who walks at the heel on a raid', () => {
   it('is the lead, standing beside the player from the moment they drop in', () => {
     const lead = new Pokemon(BULBASAUR, 5);

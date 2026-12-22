@@ -703,6 +703,37 @@ const buildDistanceField = (
   return distances;
 };
 
+/**
+ * Steps from the tiles of `first` to every other, a ring at a time, in the order
+ * they are reached, until `enough` says the ring just reached is the last one
+ * wanted. It is `buildDistanceField` for a question answered a few steps out: it
+ * remembers only the tiles it walked, where a field is a number for every tile of
+ * the map.
+ */
+const stepsOut = (
+  first: readonly number[],
+  blocked: BlockedLookup,
+  enough?: (ring: readonly number[], distance: number, known: ReadonlyMap<number, number>) => boolean,
+): ReadonlyMap<number, number> => {
+  const known = new Map<number, number>();
+  let ring = first;
+  ring.forEach((tile) => known.set(tile, 0));
+  for (let distance = 0; ring.length > 0 && !enough?.(ring, distance, known); distance += 1) {
+    const next: number[] = [];
+    for (const here of ring) {
+      for (let direction = 0; direction < 4; direction += 1) {
+        const index = blocked.step(here, direction);
+        if (index !== UNREACHED && !known.has(index)) {
+          known.set(index, distance + 1);
+          next.push(index);
+        }
+      }
+    }
+    ring = next;
+  }
+  return known;
+};
+
 /** Reaching any tile that touches the player is contact, so all of them are goals. */
 const contactGoals = (player: GridPosition): GridPosition[] => [
   player,
@@ -1187,6 +1218,104 @@ const doorsFromLookup = (
   };
 };
 
+/**
+ * `doorsFrom(from, bounds, isBlocked, goals).sealsIn`, for every `from` on the
+ * map from one walk of it.
+ *
+ * It is for the sweeps, which ask it from every tile of a map: one walk each was
+ * the dearest thing left in them once Greystone Vale was 384 tiles square. The
+ * walk is the same, but rooted at the way out instead of at the person: a single
+ * place off the map that every goal leads to. A tile then shuts away everything
+ * in a branch below it that has no other way back up, so each tile only has to
+ * remember the nearest one above it that does (`shutBy`), and everything that
+ * shuts a person in is read by following those up.
+ *
+ * The one thing left out is `from` itself, which `doorsFrom` names where it is
+ * the only goal: nobody else can stand on it. `hunter.test.ts` holds the two to
+ * the same answers.
+ */
+export const sealsInFromAnywhere = (
+  bounds: GridBounds,
+  isBlocked: (tile: GridPosition) => boolean,
+  goals: readonly GridPosition[],
+): ((from: GridPosition) => ReadonlySet<number>) => {
+  const blocked = blockedLookup(bounds, isBlocked);
+  const size = bounds.width * bounds.height;
+  const goalTiles = goals
+    .filter((goal) => isInsideBounds(goal, bounds) && !blocked.at(tileIndex(goal, bounds)))
+    .map((goal) => tileIndex(goal, bounds));
+  /** The way out is found first, so no tile is ever found before it. */
+  const WAY_OUT_ORDER = 0;
+  const discovered = new Int32Array(size).fill(UNREACHED);
+  const lowest = new Int32Array(size);
+  const isGoal = new Uint8Array(size);
+  goalTiles.forEach((goal) => (isGoal[goal] = 1));
+  const parentOf = new Int32Array(size).fill(UNREACHED);
+  const shutBy = new Int32Array(size).fill(UNREACHED);
+  const found = new Int32Array(size);
+  const tiles = new Int32Array(size);
+  const cursors = new Uint8Array(size);
+  let count = 0;
+  const discover = (index: number, parent: number, depth: number): void => {
+    found[count] = index;
+    count += 1;
+    discovered[index] = count;
+    lowest[index] = isGoal[index] === 1 ? WAY_OUT_ORDER : count;
+    parentOf[index] = parent;
+    tiles[depth] = index;
+    cursors[depth] = 0;
+  };
+
+  for (const goal of goalTiles) {
+    if (discovered[goal] !== UNREACHED) {
+      continue;
+    }
+    discover(goal, UNREACHED, 0);
+    let depth = 1;
+    while (depth > 0) {
+      const top = depth - 1;
+      const here = tiles[top];
+      if (cursors[top] < 4) {
+        const index = blocked.step(here, cursors[top]);
+        cursors[top] += 1;
+        if (index === UNREACHED) {
+          continue;
+        }
+        if (discovered[index] === UNREACHED) {
+          discover(index, here, depth);
+          depth += 1;
+        } else if (index !== parentOf[here]) {
+          lowest[here] = Math.min(lowest[here], discovered[index]);
+        }
+        continue;
+      }
+      depth -= 1;
+      const parent = parentOf[here];
+      if (parent !== UNREACHED) {
+        lowest[parent] = Math.min(lowest[parent], lowest[here]);
+      }
+    }
+  }
+  // In the order they were found, so a tile's parent is always settled first.
+  for (let place = 0; place < count; place += 1) {
+    const here = found[place];
+    const parent = parentOf[here];
+    if (parent !== UNREACHED) {
+      shutBy[here] = lowest[here] >= discovered[parent] ? parent : shutBy[parent];
+    }
+  }
+
+  return (from) => {
+    const sealsIn = new Set<number>();
+    if (isInsideBounds(from, bounds)) {
+      for (let door = shutBy[tileIndex(from, bounds)]; door !== UNREACHED; door = shutBy[door]) {
+        sealsIn.add(door);
+      }
+    }
+    return sealsIn;
+  };
+};
+
 /** The index `doorsFrom` keys a tile by, so a caller can ask about one. */
 export const doorIndex = (tile: GridPosition, bounds: GridBounds): number =>
   tileIndex(tile, bounds);
@@ -1238,7 +1367,7 @@ export const findHunterBreakawayTile = (
    * depend on where the hunter is, so a caller asking about many hunters from
    * one tile hands over one answer instead of paying for it each time.
    */
-  doors: MapDoors | null = null,
+  doors: Pick<MapDoors, 'sealsIn'> | null = null,
 ): GridPosition =>
   planHunterBreakaway(hunter, player, bounds, isBlocked, breakawayDistance, mustReach, doors)(
     heading,
@@ -1261,37 +1390,49 @@ export const planHunterBreakaway = (
   isBlocked: (tile: GridPosition) => boolean,
   breakawayDistance: number = HUNTER_BREAKAWAY_DISTANCE,
   mustReach: readonly GridPosition[] = [],
-  doors: MapDoors | null = null,
+  doors: Pick<MapDoors, 'sealsIn'> | null = null,
 ): ((heading: Direction | null) => GridPosition) => {
   if (!isInsideBounds(hunter, bounds)) {
     return () => hunter;
   }
   const { width } = bounds;
   const blocked = blockedLookup(bounds, isBlocked);
-  const fromPlayer = buildDistanceField([player], bounds, blocked);
-
-  const size = width * bounds.height;
-  const visited = new Uint8Array(size);
   const start = tileIndex(hunter, bounds);
-  visited[start] = 1;
-  // Breadth-first, so `reached` is ordered by how soon the hunter gets there and
-  // `walk` is the number of steps it would have taken to back off that far.
-  const reached = new Int32Array(size);
-  const walk = new Int32Array(size);
-  reached[0] = start;
-  walk[0] = 0;
-  let count = 1;
-  for (let head = 0; head < count; head += 1) {
-    for (let direction = 0; direction < 4; direction += 1) {
-      const index = blocked.step(reached[head], direction);
-      if (index === UNREACHED || visited[index] === 1) {
-        continue;
-      }
-      visited[index] = 1;
-      reached[count] = index;
-      walk[count] = walk[head] + 1;
-      count += 1;
+  const playerTile =
+    isInsideBounds(player, bounds) && !blocked.at(tileIndex(player, bounds)) ? [tileIndex(player, bounds)] : [];
+  // With nothing to reach nothing can be sealed in, so the whole-map door walk
+  // is only paid for when there are exits to protect.
+  const { sealsIn } =
+    doors ??
+    (mustReach.length === 0
+      ? { sealsIn: new Set<number>() }
+      : doorsFromLookup(player, bounds, blocked, mustReach));
+
+  /**
+   * Both walks stop where the answer is settled, which is six or so steps out,
+   * and not at the far side of the map. What is wanted is most separation, then a
+   * tile that seals nobody in, then the nearest of those to the player: so the
+   * first ring out from the player that is far enough and has an unsealing tile in
+   * it beats everything further out, whatever is there, and only the hunter's walk
+   * to the tiles of that ring is left to know. Where no ring settles it - a pocket,
+   * a lane that is all lid - neither walk stops early, and the whole of the ground
+   * is weighed as it always was.
+   */
+  let settledBy: readonly number[] = [];
+  let fromPlayer = stepsOut(playerTile, blocked, (ring, distance, known) => {
+    if (settledBy.length === 0 && distance >= breakawayDistance) {
+      settledBy = ring.filter((tile) => !sealsIn.has(tile));
     }
+    return settledBy.length > 0 && known.has(start);
+  });
+  // In the order the hunter gets to them, with the steps it would have taken to
+  // back off that far.
+  const walk = stepsOut([start], blocked, (_ring, _distance, known) =>
+    settledBy.length > 0 && settledBy.every((tile) => known.has(tile)),
+  );
+  if (settledBy.length > 0 && !settledBy.some((tile) => walk.has(tile))) {
+    // The hunter cannot get to that ring, so it settles nothing.
+    fromPlayer = stepsOut(playerTile, blocked);
   }
 
   /**
@@ -1301,9 +1442,7 @@ export const planHunterBreakaway = (
    * stops "furthest behind the player" from reaching across the whole map when a
    * dozen tiles are tied on separation.
    */
-  const hunterToPlayer = fromPlayer[start];
-  const walkLimit =
-    (hunterToPlayer === UNREACHED ? breakawayDistance : hunterToPlayer) + breakawayDistance + 1;
+  const walkLimit = (fromPlayer.get(start) ?? breakawayDistance) + breakawayDistance + 1;
 
   /**
    * Most separation first, because that is what the escape is for; then a tile
@@ -1319,13 +1458,6 @@ export const planHunterBreakaway = (
    * here, once: `tied` is every tile that is best on all four, in the order the
    * hunter reaches them.
    */
-  // With nothing to reach nothing can be sealed in, so the whole-map door walk
-  // is only paid for when there are exits to protect.
-  const { sealsIn } =
-    doors ??
-    (mustReach.length === 0
-      ? { sealsIn: new Set<number>() }
-      : doorsFromLookup(player, bounds, blocked, mustReach));
   // One pass, keeping every tile that is best so far on all four: first
   // `tied` holds whatever beat everything before it, and a tile that beats
   // the tied ones clears the list.
@@ -1333,17 +1465,15 @@ export const planHunterBreakaway = (
   let bestSeals = 2;
   let bestDistance = Number.POSITIVE_INFINITY;
   let bestFar = 2;
-  const tied: number[] = [];
-  for (let index = 0; index < count; index += 1) {
-    const tile = reached[index];
-    const distance = fromPlayer[tile];
-    const separation = distance === UNREACHED ? 0 : Math.min(distance, breakawayDistance);
+  const tied: { readonly tile: number; readonly steps: number }[] = [];
+  for (const [tile, steps] of walk) {
+    const playerDistance = fromPlayer.get(tile) ?? Number.POSITIVE_INFINITY;
+    const separation = playerDistance === Number.POSITIVE_INFINITY ? 0 : Math.min(playerDistance, breakawayDistance);
     if (separation < bestSeparation) {
       continue;
     }
-    const seals = sealsIn.size > 0 && sealsIn.has(tile) ? 1 : 0;
-    const playerDistance = distance === UNREACHED ? Number.POSITIVE_INFINITY : distance;
-    const far = walk[index] > walkLimit ? 1 : 0;
+    const seals = sealsIn.has(tile) ? 1 : 0;
+    const far = steps > walkLimit ? 1 : 0;
     const order =
       bestSeparation - separation ||
       seals - bestSeals ||
@@ -1357,33 +1487,31 @@ export const planHunterBreakaway = (
       bestFar = far;
     }
     if (order <= 0) {
-      tied.push(index);
+      tied.push({ tile, steps });
     }
   }
 
   return (heading) => {
     const delta = heading === null ? null : DIRECTION_DELTAS[heading];
     /** Positive is in front of the player, negative behind: smaller is a better retreat. */
-    const aheadOfPlayer = (index: number): number => {
+    const aheadOfPlayer = (tile: number): number => {
       if (delta === null) {
         return 0;
       }
-      const tile = reached[index];
       return ((tile % width) - player.x) * delta.x + (((tile / width) | 0) - player.y) * delta.y;
     };
     // Compared in place, and the first of equals kept: `tied` is in the order
     // the hunter reaches its tiles, so that is the soonest.
     let best = tied[0];
-    let bestAhead = aheadOfPlayer(best);
-    for (let place = 1; place < tied.length; place += 1) {
-      const index = tied[place];
-      const ahead = aheadOfPlayer(index);
-      if (ahead < bestAhead || (ahead === bestAhead && walk[index] < walk[best])) {
-        best = index;
+    let bestAhead = aheadOfPlayer(best.tile);
+    for (const candidate of tied) {
+      const ahead = aheadOfPlayer(candidate.tile);
+      if (ahead < bestAhead || (ahead === bestAhead && candidate.steps < best.steps)) {
+        best = candidate;
         bestAhead = ahead;
       }
     }
-    return positionOf(reached[best], width);
+    return positionOf(best.tile, width);
   };
 };
 
