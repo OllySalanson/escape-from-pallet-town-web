@@ -841,6 +841,27 @@ export const SOUND_EFFECTS = {
       ...[0.82, 0.88, 0.93, 1].map((at, tick) => noise(1500 - tick * 180, 0.03, 0.03 - tick * 0.004, at)),
     ],
   },
+  agathaNear: {
+    channel: 'hunter',
+    ducksMusic: true,
+    moment: 'AGATHA is near, seen or not: a stick on stone, three times, and something under it that is not in tune',
+    tones: [
+      // Wood on stone: a snap, the knock of the stick, and the ground under it. All three the same, and none of them hurried.
+      ...[0, 0.26, 0.52].flatMap((at) => [noise(2400, 0.016, 0.055, at), tri(740, 0.045, 0.09, at), sq(370, 0.03, 0.03, at), tri(165, 0.09, 0.04, at)]),
+      // Two notes too close together, let ring.
+      tri(622, 0.75, 0.03, 0.6), tri(659, 0.75, 0.026, 0.6), tri(311, 0.75, 0.03, 0.6),
+    ],
+  },
+  agathaShadow: {
+    channel: 'hall',
+    moment: "AGATHA goes down into her shadow, and it comes for you a tap of her stick at a time",
+    tones: [
+      ...[0, 0.26].flatMap((at) => [noise(2400, 0.016, 0.045, at), tri(740, 0.045, 0.085, at), sq(370, 0.03, 0.025, at), tri(165, 0.09, 0.035, at)]),
+      // A breath drawn in, up to the third.
+      held(sweep(noise(300, 0.5, 0.03, 0.02), 1500)),
+      sweep(tri(208, 0.5, 0.045, 0.52), 104), noise(420, 0.5, 0.05, 0.52),
+    ],
+  },
   heartbeat: {
     channel: 'heart',
     moment: "The player's heart while a hunter is close: faster and louder the nearer it is",

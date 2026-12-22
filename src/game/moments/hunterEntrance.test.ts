@@ -3,6 +3,7 @@ import { SOUND_EFFECTS, soundEffectLength } from '../audio/soundEffects';
 import { HUNTER_SIGNS } from '../world/hunterSigns';
 import { hunterRival } from '../world/hunters';
 import { CAMERA_MOMENTS } from './cameraMoments';
+import { EYES_SHUT, eyesAlone } from './agathaEyes';
 import { splitGround, splitLeft } from './brunoCracks';
 import { GETS_THERE_MS, SETS_OFF_MS } from './entrance';
 import { HUNTER_ENTRANCES, type OwnEntrance } from './hunterEntrance';
@@ -74,7 +75,8 @@ describe.each(whose)('the first time %s ever sees you', (who) => {
     const plain = look(screen, null)(GETS_THERE_MS + 320);
     const darkest = (inks: Uint32Array, ink: number): number => count(inks, ink);
     expect(darkest(named, YOU)).toBeGreaterThan(0);
-    expect(darkest(named, HUNTER)).toBeGreaterThan(darkest(plain, HUNTER) * 0.5);
+    // AGATHA is by you by then, and so further off.
+    expect(darkest(named, HUNTER)).toBeGreaterThan(darkest(plain, HUNTER) * (who === 'agatha' ? 0.25 : 0.5));
   });
 
   it('is gone again before the look is over', () => {
@@ -174,5 +176,67 @@ describe('the ground BRUNO splits', () => {
     expect(left(0.6)).toBeLessThan(left(0.2));
     expect(left(0.6)).toBeGreaterThan(0);
     expect(left(1)).toBe(0);
+  });
+});
+
+describe('AGATHA, who is already there', () => {
+  const { ground, them, standing: up, left, unmarked } = HUNTER_ENTRANCES.agatha({ screen: SCREENS[0], light: 'day', name: 'AGATHA', face: figure(FACE), plate: HUNTER_PLATES.agatha!, hunter: THEM, you: ME, open: () => true });
+  const shadows = (ms: number) => [ground(ms) ?? []].flat().filter(({ upTo }) => upTo >= 0);
+  const middle = (ms: number): number => shadows(ms)[0].left + shadows(ms)[0].picture.width / 2;
+
+  it('goes down where she stands, and comes up where she stands', () => {
+    expect(them!(0)).toMatchObject({ sunk: 0 });
+    expect(them!(0).at).toBeUndefined();
+    expect(them!(SETS_OFF_MS).sunk).toBe(1);
+    expect(them!(lookMs(true)).sunk).toBe(0);
+    expect(them!(lookMs(true)).at).toBeUndefined();
+  });
+
+  it('comes a third of the way at every tap of the stick, and stands still between them', () => {
+    const third = (ME.x - THEM.x) / 3;
+    [[700, 1], [960, 2], [1_200, 3]].forEach(([ms, thirds]) => expect(Math.abs(middle(ms) - THEM.x - third * thirds)).toBeLessThan(2));
+    expect(middle(600)).toBe(middle(690));
+    // Hers alone to begin with, and then one from either side as well.
+    expect(shadows(SETS_OFF_MS - 60)).toHaveLength(1);
+    expect(shadows(SETS_OFF_MS + 60)).toHaveLength(3);
+  });
+
+  it('is behind you at the third, looking back at you, with something behind her that opens its eyes and then grins', () => {
+    const { at, turned, sunk } = them!(GETS_THERE_MS + 100);
+    expect(at!.x).toBeGreaterThan(ME.x);
+    expect(turned).toBe(true);
+    expect(sunk).toBe(0);
+    expect(up(GETS_THERE_MS - 100)).toHaveLength(0);
+    const [shut, looking, grinning] = [1_060, 1_180, 1_400].map((ms) => up(ms)[0]);
+    expect(shut.x).toBeGreaterThan(at!.x);
+    expect(looking.picture.inks).not.toEqual(shut.picture.inks);
+    expect(grinning.picture.inks).not.toEqual(looking.picture.inks);
+    // Nothing is over its face.
+    expect(unmarked).toBeLessThanOrEqual(GETS_THERE_MS);
+  });
+
+  it('leaves her shadow under you, looking, and it goes', () => {
+    const inks = new Uint32Array(left.width * left.height);
+    const there = (gone: number): number => {
+      left.paint(inks, gone);
+      return inks.reduce((sum, ink) => sum + (ink === 0 ? 0 : 1), 0);
+    };
+    expect(there(0.7)).toBeLessThan(there(0));
+    expect(there(0.7)).toBeGreaterThan(0);
+    expect(there(1)).toBe(0);
+  });
+
+  it('has eyes in the dark round the screen, more of them at each tap, that blink', () => {
+    const inks = new Uint32Array(400 * 240);
+    const RED = 0xff4028f0;
+    const eyes = (grown: number): number => {
+      eyesAlone(inks, { width: 400, height: 240 }, { grown, towards: null });
+      return count(inks, RED);
+    };
+    const [one, two, three] = [1 / 3, 2 / 3, 1].map(eyes);
+    expect(one).toBeGreaterThan(0);
+    expect(two).toBeGreaterThan(one);
+    expect(three).toBeGreaterThan(two);
+    expect(eyes(EYES_SHUT)).toBe(0);
   });
 });

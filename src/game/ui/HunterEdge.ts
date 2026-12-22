@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { WindowLight } from '../base/homeClock';
+import { EYES_SHUT, darkFor, eyesAlone } from '../moments/agathaEyes';
 import { rocksAlone, rocksFor } from '../moments/brunoRocks';
 import { frostAlone, frostFor } from '../moments/frost';
 import { eased, type Screen } from '../moments/landPaint';
@@ -19,6 +20,8 @@ interface Edge {
   readonly goes: number;
   /** How much of it there is part of the way through its coming, 0 to 1. */
   readonly coming: (ms: number) => number;
+  /** And of the way through its being there, for one that is never still. */
+  readonly staying?: (ms: number) => number;
   readonly paint: (inks: Uint32Array, screen: Screen, light: WindowLight, ...parts: readonly EdgePart[]) => void;
   /** Works out what it is made of. */
   readonly ready: (screen: Screen) => void;
@@ -28,12 +31,20 @@ export const EDGES: Readonly<Record<HunterEdgeKind, Edge>> = {
   frost: { comes: 700, stays: 1_500, goes: 1_100, coming: (ms) => eased(ms, 0, 700), paint: (inks, screen, _, ...parts) => frostAlone(inks, frostFor(screen), ...parts), ready: frostFor },
   // In on two thuds (`brunoNear`), and back down in one.
   rocks: { comes: 580, stays: 1_400, goes: 500, coming: (ms) => 0.5 * eased(ms, 320, 370) + 0.5 * eased(ms, 520, 580), paint: rocksAlone, ready: rocksFor },
+  // Nearer with each of three taps (`agathaNear`), and then they blink, all of them at once.
+  eyes: {
+    comes: 570, stays: 1_600, goes: 700, coming: (ms) => [0, 260, 520].reduce((sum, tap) => sum + eased(ms, tap, tap + 50) / 3, 0),
+    staying: (ms) => ((ms > 420 && ms < 500) || (ms > 1_080 && ms < 1_150) ? EYES_SHUT : 1), paint: (inks, screen, _, ...parts) => eyesAlone(inks, screen, ...parts), ready: darkFor,
+  },
 };
 
 /** How much of it there is, this long after it began to come: 0 to 1, or null once it has gone. */
-export function edgeGrown({ comes, stays, goes, coming }: Edge, ms: number, still: boolean): number | null {
+export function edgeGrown({ comes, stays, goes, coming, staying }: Edge, ms: number, still: boolean): number | null {
   if (ms >= comes + stays + goes) {
     return null;
+  }
+  if (!still && staying && ms > comes && ms < comes + stays) {
+    return staying(ms - comes);
   }
   return still ? 1 : Math.round(Math.min(coming(ms), 1 - eased(ms, comes + stays, comes + stays + goes)) * STEPS) / STEPS;
 }
