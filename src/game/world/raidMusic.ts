@@ -34,7 +34,7 @@ export interface RaidHeard {
 export const PLANET_HEARD_FROM = 22;
 /** How often it is asked. The layers take two seconds to come in. */
 const TENDED_EVERY_MS = 250;
-/** How long there is nothing at all, once what they came for is down from over their head. */
+/** The least there is nothing at all for as they pick up what they came for: as long as it is over their head, if that is longer. */
 export const LIFT_QUIET_MS = 1000;
 
 /** The tune's last drums start to come in with the clock's first warning, and are all there as it goes red. */
@@ -109,7 +109,8 @@ class RaidMusic {
       return;
     }
     const heard = listen();
-    this.quietMs = heard.heldUp && this.quietMs > 0 ? LIFT_QUIET_MS : Math.max(0, this.quietMs - this.untendedMs);
+    // Held up, the last of the quiet waits for it to be put away.
+    this.quietMs = Math.max(heard.heldUp && this.quietMs > 0 ? 1 : 0, this.quietMs - this.untendedMs);
     this.untendedMs = 0;
     const before = this.dials;
     this.dials = raidDials(heard);
@@ -122,7 +123,7 @@ class RaidMusic {
     }
   }
 
-  /** What they came for is in their hands: it stops dead, till a moment after they have put it away. */
+  /** What they came for is in their hands: it stops dead, till they have put it away. */
   public lifted(): void {
     this.quietMs = LIFT_QUIET_MS;
     this.untendedMs = 0;

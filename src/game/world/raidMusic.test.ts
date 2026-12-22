@@ -75,7 +75,7 @@ describe("the raid's music", () => {
     expect(heard[1]).toMatch(/^raid .*"hunter":0\./);
   });
 
-  it('stops dead as what they came for is picked up, for as long as it is held up and a second more', () => {
+  it('stops dead as what they came for is picked up, for a second or as long as it is held up', () => {
     raidMusic.begin(false);
     tend();
     heard.length = 0;
@@ -83,10 +83,14 @@ describe("the raid's music", () => {
     expect(heard).toEqual(['dead']);
     const found = { carrying: true, heardIt: true };
     for (let ms = 0; ms < 3000; ms += 250) raidMusic.tend(250, () => ({ ...quiet, ...found, heldUp: true }));
-    for (let ms = 0; ms < LIFT_QUIET_MS - 250; ms += 250) raidMusic.tend(250, () => ({ ...quiet, ...found }));
     expect(heard).toEqual(['dead']);
     raidMusic.tend(250, () => ({ ...quiet, ...found }));
     expect(heard).toHaveLength(2);
+    raidMusic.lifted();
+    for (let ms = 0; ms < LIFT_QUIET_MS - 250; ms += 250) raidMusic.tend(250, () => ({ ...quiet, ...found }));
+    expect(heard).toHaveLength(3);
+    raidMusic.tend(250, () => ({ ...quiet, ...found }));
+    expect(heard).toHaveLength(4);
     expect(heard[1]).toMatch(/^raid .*"hunter":0\.5.*"carry":1/);
   });
 
