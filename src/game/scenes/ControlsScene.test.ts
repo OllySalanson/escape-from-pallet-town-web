@@ -43,6 +43,13 @@ describe('SETTINGS', () => {
     expect(settingsBody({ soundOn: true, fullScreen: false, fullScreenOffered: false, mapTooltips: true })).not.toContain('data-full-screen');
   });
 
+  it('offers rumble only where there is something to buzz, and says how it is set', () => {
+    const state = { soundOn: true, fullScreen: false, fullScreenOffered: true, mapTooltips: true };
+    expect(settingsBody(state)).not.toContain('data-rumble');
+    expect(settingsBody({ ...state, rumbleOffered: true, rumble: true })).toMatch(/Rumble<\/span><span class="cs-switch is-on">ON/);
+    expect(settingsBody({ ...state, rumbleOffered: true, rumble: false })).toMatch(/Rumble<\/span><span class="cs-switch is-off">OFF/);
+  });
+
   it('says whether the map tooltips are on, and offers to turn them off', () => {
     expect(settingsBody({ soundOn: true, fullScreen: false, fullScreenOffered: true, mapTooltips: true })).toMatch(/Map tooltips<\/span><span class="cs-switch is-on">ON/);
     expect(settingsBody({ soundOn: true, fullScreen: false, fullScreenOffered: true, mapTooltips: false })).toMatch(/Map tooltips<\/span><span class="cs-switch is-off">OFF/);

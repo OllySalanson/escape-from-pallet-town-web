@@ -2,6 +2,7 @@ import type { PhoneFullScreen } from '../display/fullScreen';
 import { BACK_DIAMETER_SHARE, OK_DIAMETER_SHARE, TRAY_ROWS, type TouchLayout, type Rect } from '../display/touchLayout';
 import { sendKey, type KeyTarget } from '../input/syntheticKeys';
 import { asExtra, dimsTouchTray, givesUpTouchTray, hasTouchShortcuts, sameShortcuts, withMoment, type TouchShortcut } from '../input/touchShortcuts';
+import { tickKey } from '../feel/rumble';
 import { helpLineKeys } from '../input/touchWords';
 import { screenKeyLines } from './menuWords';
 import { arrowRuns, bottomEdgeRuns, crossRuns, discRuns, iconRuns, outlineRuns, runsPath, topEdgeRuns, type PadIcon, type PixelRun } from './touchPadArt';
@@ -441,13 +442,7 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
   let wantedRows = TRAY_ROWS;
   const rowListeners = new Set<() => void>();
 
-  const buzz = () => {
-    try {
-      (globalThis.navigator as Navigator | undefined)?.vibrate?.(8);
-    } catch {
-      // A phone that will not buzz is still played.
-    }
-  };
+  const buzz = () => void tickKey();
   const iconArt = (icon: PadIcon) => {
     const art = svg(document, 11, 9);
     art.append(path(document, iconRuns(icon), 'tp-icon-ink'));
