@@ -645,7 +645,7 @@ describe('the clock and the compass on a phone (the launch morning, 11 Dec 2026:
     expect(inDial.length).toBeGreaterThan(0);
     expect(inDial.every((fill) => fill.width === 2 && fill.height === 2 && fill.x % 2 === 0 && fill.y % 2 === 0)).toBe(true);
     // The time is set twice over, on whole pixels, and the left column's words are not.
-    const clockText = texts.find((text) => text.lines[0] === STATE.clock.label)!;
+    const clockText = texts.find((text) => text.lines[0] === STATE.clock!.label)!;
     expect(clockText.scale).toBe(2);
     expect(clockText.x % 2).toBe(0);
     expect(texts.find((text) => text.lines[0] === 'RAIN')!.scale).toBe(1);

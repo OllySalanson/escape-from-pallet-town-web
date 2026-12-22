@@ -330,7 +330,7 @@ describe('come back to with the partner fainted', () => {
   });
 
   it("with her Center still under the cloud, he walks them to her at its edge, and she mends the team there", () => {
-    const { scene, said, placed } = comeBackFainted({ errands: [wanted(0)] });
+    const { scene, said, placed } = comeBackFainted({ errands: [{ ...wanted(0), told: true }] });
 
     scene.walkOnInTheYard({ continued: true });
     expect(placed).toEqual([theirSide]);
@@ -531,7 +531,7 @@ describe('CONTINUE with a mission in hand and nobody to walk them anywhere', () 
 
     scene.walkOnInTheYard({ continued: true });
 
-    expect(up).toEqual([expect.objectContaining({ number: bell + 1, title: "THE SHIP'S BELL", place: 'GULL STRAND' })]);
+    expect(up).toEqual([expect.objectContaining({ number: bell + 2, title: "THE SHIP'S BELL", place: 'GULL STRAND' })]);
     expect(said).toEqual([]);
     expect(scene.escort).toBeNull();
   });

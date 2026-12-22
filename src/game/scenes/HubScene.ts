@@ -98,7 +98,8 @@ import { owesTheFirstCatch } from '../world/firstCatch';
 import { caughtLegends } from '../world/legends';
 import { awayOnRaid, createRaidInFlight, outOnRaidLine, raidHeartbeat } from '../run/raidInFlight';
 import { writeFallResume } from '../run/raidResume';
-import { isFirstRaid, isSecondRaid } from '../hub/firstRaid';
+import { isEarlyRaid, isFirstRaid } from '../hub/firstRaid';
+import { isPidgeyRaid, isTheFrightRaid } from '../hub/pidgeyMission';
 import { hasRaidStake } from '../world/raidStake';
 import { dayCareRefusal, leftLines, raidsCompleted } from '../hub/dayCare';
 import { dayCareBody } from '../hub/dayCareView';
@@ -510,6 +511,24 @@ export class HubScene extends Phaser.Scene {
     return new RaidOutlook(this.savedGameNow, this.picks);
   }
 
+  /**
+   * How a raid from here is staged, if it is one of the opening's: out for a
+   * PIDGEY in a valley with nobody in it to be afraid of (`hub/pidgeyMission.ts`),
+   * or with the first fright in it, which is JOY's bag's - or the very first raid's
+   * of a save with no missions to be out for.
+   */
+  private stagedAs(insertionId: RunInsertionId): { readonly pidgeyMission?: true; readonly firstRaid?: true } {
+    const { raidProgress } = this.savedGame;
+    if (!hasRaidStake(requireInsertion(insertionId).mapId)) {
+      return {};
+    }
+    if (isPidgeyRaid(raidProgress)) {
+      return { pidgeyMission: true };
+    }
+    const aim = this.aimAt(insertionId);
+    return isFirstRaid(raidProgress) || isTheFrightRaid(raidProgress, aim.kind === 'mission' ? aim.mission.errandId : undefined) ? { firstRaid: true } : {};
+  }
+
   private aimAt(insertionId: RunInsertionId): RaidAim {
     return this.outlook.aimAt(insertionId);
   }
@@ -526,7 +545,7 @@ export class HubScene extends Phaser.Scene {
       // Whose turn it is: read before `startRun` counts this raid, so the name
       // the final check prints is the one the raid is hunted by.
       rivalForRaid(raidsDeployed(this.savedGame.raidProgress)),
-      // GIOVANNI from the fifth raid, on a raid alone: a room's one hunter is drawn from the five.
+      // GIOVANNI from the sixth raid, on a raid alone: a room's one hunter is drawn from the five.
       friendRoom()?.room ? undefined : hardHunterForRaid(raidsDeployed(this.savedGame.raidProgress)),
       // BLUE's own starter, the one that beats the partner, for his best team.
       this.savedGame.starterSpeciesId ? rivalStarterFor(this.savedGame.starterSpeciesId) : undefined,
@@ -833,11 +852,9 @@ export class HubScene extends Phaser.Scene {
           ? { strongestLevel: Math.max(...deployment.party.map((stored) => stored.pokemon.level)) }
           : {}),
         ...(hasBeacon(this.builtUpgradeIds) ? { beaconUnlockAtMs: beaconUnlockAtMs(this.raidClockMs) } : {}),
-        // Read before this raid is counted. The explorer's walk and a maker's try are not a first raid.
-        ...(isFirstRaid(this.savedGame.raidProgress) && !isPlaytestRun() && hasRaidStake(requireInsertion(deployment.insertionId).mapId)
-          ? { firstRaid: true }
-          : {}),
-        ...(isSecondRaid(this.savedGame.raidProgress) && !isPlaytestRun() ? { secondRaid: true } : {}),
+        // Read before this raid is counted. The explorer's walk and a maker's try are neither.
+        ...(isPlaytestRun() ? {} : this.stagedAs(deployment.insertionId)),
+        ...(isEarlyRaid(this.savedGame.raidProgress) && !isPlaytestRun() ? { secondRaid: true } : {}),
         // A save that has still caught nothing is taught the catch again (`world/firstCatch.ts`).
         ...(!isPlaytestRun() && owesTheFirstCatch(this.stash.listPokemon(), pokedexOwned(this.savedGame.raidProgress.pokedexOwned, this.stash))
           ? { catchLesson: true }

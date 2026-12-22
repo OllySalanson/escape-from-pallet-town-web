@@ -581,7 +581,7 @@ export interface HunterTuning {
   readonly rivalId: HunterRivalId;
   /**
    * GIOVANNI, the one hard hunter, when he keeps a patch on this raid (from a
-   * save's fifth raid, `hardHunterForRaid`); absent on every raid before, and
+   * save's sixth raid, `hardHunterForRaid`); absent on every raid before, and
    * in a raid with a friend, whose one hunter is drawn from the five.
    */
   readonly hardRivalId?: HunterRivalId;
@@ -664,14 +664,19 @@ export interface RunPlan {
   readonly extractionPoints: readonly ExtractionPoint[];
   readonly hunter: HunterTuning;
   /**
-   * A new save's first raid: at `hunter.spawnDelayMs` a hunter comes for the
-   * player rather than out on to its patch, once. Absent on every other raid.
+   * MISSION 1 (`hub/pidgeyMission.ts`): the raid is out for a PIDGEY, its ride
+   * home waits for one, and nobody hunts in the valley, not even past 0:00.
+   */
+  readonly pidgeyMission?: true;
+  /**
+   * The raid with the first fright in it: out for JOY's bag and nobody has it yet
+   * (`isTheFrightRaid`), or the first of a save with no missions. One hunter comes
+   * for the player rather than out on to its patch, once. Absent on every other raid.
    */
   readonly stagedChase?: boolean;
   /**
-   * The square's PIDGEY fights, on a raid of a save that still owes the catch
-   * (`world/firstCatch.ts` `owesTheFirstCatch`): its first raid was lost
-   * without one. The catch alone, with no chase: `offersTheFirstCatch`.
+   * The square's PIDGEY fights: on MISSION 1, and on a raid of a save that still
+   * owes the catch (`world/firstCatch.ts` `owesTheFirstCatch`).
    */
   readonly catchLesson?: boolean;
   /** The hole TEAM PLANET dug for the player and fell in, on the raids out for BILL's amber (`world/planetHole.ts`). */
@@ -779,9 +784,11 @@ export interface RunOutfitting {
    * comes as much sooner as the clock is short (`authoredTimeIn`).
    */
   readonly raidClockMs?: number;
-  /** This is the save's first raid (`hub/firstRaid.ts`): it is staged. */
+  /** This raid is out for a PIDGEY and nothing else (`RunPlan.pidgeyMission`). */
+  readonly pidgeyMission?: boolean;
+  /** This is the raid staged with the first fright (`RunPlan.stagedChase`). */
   readonly firstRaid?: boolean;
-  /** This is its second, whose stake is what the first's was: a Potion for the next raid's pack (`OPENING_STAKE`). */
+  /** This is one of the short raids after it (`isEarlyRaid`), whose stake is what its was: a Potion for the next raid's pack (`OPENING_STAKE`). */
   readonly secondRaid?: boolean;
   /** The save still owes the catch (`world/firstCatch.ts` `owesTheFirstCatch`): the square's PIDGEY fights. */
   readonly catchLesson?: boolean;
@@ -932,7 +939,9 @@ export function generateRunPlan(
   // A newcomer's first raid and first job meet the near ground's wildlife a
   // level below a fresh starter (`world/firstRaidWildlife.ts`); varied first,
   // so the stream spends the same draws either way.
-  const newcomer = outfitting.firstRaid === true || isFirstJob(contract?.id);
+  // So does the one after it, which is MISSION 1's PIDGEY and then JOY's bag.
+  const opening = outfitting.firstRaid === true || outfitting.pidgeyMission === true;
+  const newcomer = opening || isFirstJob(contract?.id);
   const districtEncounters = Object.fromEntries(
     Object.entries(districtEncounterTables(insertion.mapId, night)).map(([id, table]) => {
       const varied = varyEncounterTable(table, districtRng);
@@ -998,8 +1007,9 @@ export function generateRunPlan(
   const trainers = trainersForContract(
     generateTrainers(content.trainers, content.maps, reservedTiles, rng, isReachable),
     carriedContract?.id,
-    outfitting.firstRaid === true,
-  );
+    opening,
+    // Nobody at all stands between a player and their PIDGEY.
+  ).filter(() => outfitting.pidgeyMission !== true);
   // What this raid is for (`world/raidStake.ts`). The ground it thins moves no
   // roll: the same pieces are laid, on the same stream, somewhere else.
   const openExits = extractionPoints
@@ -1014,7 +1024,8 @@ export function generateRunPlan(
     ? stakeGround(insertionMap, insertion.position, openExits, watches, standingGround(insertionMap))
     : undefined;
   const loot = generateLoot(content.maps, reservedTiles, rng, isReachable, stakes && { mapId: insertion.mapId, ground: stakes });
-  if (stakes) {
+  // Out for a PIDGEY there is nothing else to be greedy for: one thing at a time.
+  if (stakes && !outfitting.pidgeyMission) {
     const reserved = reservedTiles.get(insertion.mapId) ?? new Set<string>();
     loot[insertion.mapId] = [
       ...(loot[insertion.mapId] ?? []),
@@ -1037,7 +1048,7 @@ export function generateRunPlan(
   // holds its place's rarest Pokemon (`world/shimmer.ts`). Last, on a stream
   // of its own and on a tile nothing else has, so it moves no other roll.
   const stake = (loot[insertion.mapId] ?? []).find((piece) => piece.id === `${insertion.mapId}/stake`);
-  const shimmers = stakes !== undefined && hasShimmer(insertion.mapId) && outfitting.firstRaid !== true;
+  const shimmers = stakes !== undefined && hasShimmer(insertion.mapId) && !opening;
   const takenOnTheMap = (): Set<string> =>
     new Set([
       ...(reservedTiles.get(insertion.mapId) ?? []),
@@ -1119,7 +1130,7 @@ export function generateRunPlan(
   if (!stakeLaid && hasRaidStake(insertion.mapId) && outfitting.guidedMission?.held === true && laidGuided && (loot[insertion.mapId] ?? []).includes(laidGuided)) {
     // A raid that teaches the catch sends the player to the square's PIDGEY
     // first, and from there to the thing: past it is past that walk too.
-    const teachesTheCatch = outfitting.firstRaid === true || outfitting.catchLesson === true;
+    const teachesTheCatch = outfitting.catchLesson === true;
     const pastTheThing = layStakePastTheThing(
       insertionMap,
       insertion.position,
@@ -1206,7 +1217,7 @@ export function generateRunPlan(
   // One raid in three a legend's shadow crosses the sky (`world/omens.ts`):
   // rolled on a stream of its own, so it moves no other roll.
   const omen =
-    hasOmens(insertion.mapId) && outfitting.firstRaid !== true
+    hasOmens(insertion.mapId) && !opening
       ? layOmen(caughtLegends, createSeededRng((seed ^ OMEN_STREAM) >>> 0))
       : undefined;
 
@@ -1241,8 +1252,9 @@ export function generateRunPlan(
       : {}),
     extractionPoints,
     ...(shortfallMs > 0 ? { clockShortfallMs: shortfallMs } : {}),
+    ...(outfitting.pidgeyMission ? { pidgeyMission: true as const } : {}),
     ...(outfitting.firstRaid ? { stagedChase: true } : {}),
-    ...(outfitting.catchLesson && !outfitting.firstRaid ? { catchLesson: true } : {}),
+    ...(outfitting.catchLesson || outfitting.pidgeyMission ? { catchLesson: true } : {}),
     ...(guided ? { guidedMission: { errandId: outfitting.guidedMission!.errandId, ...guided, ...(outfitting.guidedMission!.held ? { held: true as const } : {}) } } : {}),
     ...(kept.length > 0 ? { cacheFinds } : {}),
     ...(clouded.length > 0 ? { clouded } : {}),

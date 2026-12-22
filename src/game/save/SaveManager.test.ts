@@ -223,7 +223,7 @@ describe('SaveManager', () => {
       });
 
       // Contracts banked are not badges: a save with no keeper beaten has none.
-      expect(saves.describe()).toEqual({ kind: 'game', pokemon: 2, badges: 0, raids: 3, mission: 1, piecesHome: 0 });
+      expect(saves.describe()).toEqual({ kind: 'game', pokemon: 2, badges: 0, raids: 3, mission: 2, piecesHome: 0 });
     });
 
     it("names the mission in hand, and none once Oak's ladder is done", () => {
@@ -242,7 +242,7 @@ describe('SaveManager', () => {
       save(0);
       expect(saves.describe()).toMatchObject({ mission: 1 });
       save(2);
-      expect(saves.describe()).toMatchObject({ mission: 3 });
+      expect(saves.describe()).toMatchObject({ mission: 4 });
       save(BANK_MISSIONS.length);
       expect(saves.describe()).not.toHaveProperty('mission');
     });

@@ -123,8 +123,8 @@ describe('what the next raid would be', () => {
     expect(now.clockMs - waited.clockMs).toBe(60_000);
   });
 
-  it("runs a save's first two raids on the short clock, with no sky to wait for", () => {
-    for (const [deployed, clockMs, skies] of [[0, OPENING_RAID_DURATION_MS, 1], [1, OPENING_RAID_DURATION_MS, 1], [2, RAID_DURATION_MS, 3]] as const) {
+  it("runs a save's opening raids on the short clock, with no sky to wait for", () => {
+    for (const [deployed, clockMs, skies] of [[0, OPENING_RAID_DURATION_MS, 1], [1, OPENING_RAID_DURATION_MS, 1], [2, OPENING_RAID_DURATION_MS, 1], [3, RAID_DURATION_MS, 3]] as const) {
       const game = gameWith({ raidRecord: { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } } });
       // A sky picked in the hall by somebody who cannot wait for it changes nothing.
       const outlook = new RaidOutlook(game, skies === 1 ? { sky: 'night' } : {}, at(12));
