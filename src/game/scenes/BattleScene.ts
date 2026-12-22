@@ -6163,7 +6163,10 @@ export class BattleScene extends Phaser.Scene {
         }
         const target = standing();
         if (target && targetRef) {
-          target.setTintFill(0xffffff);
+          if (!big) {
+            // A big one has stood white since the picture stopped.
+            target.setTintFill(0xffffff);
+          }
           this.tweens.add({
             targets: target,
             alpha: { from: 1, to: 0.35 },

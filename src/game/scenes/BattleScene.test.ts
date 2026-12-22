@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BIG_HIT_SHAKE, HIT_STOP_MS, HitStop } from '../feel/hitStop';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { UI } from '../ui/uiPalette';
 import { WINDOW_INK } from '../ui/pixelWindow';
@@ -3684,10 +3685,10 @@ describe('a ball that opens', () => {
  * damage.
  */
 describe('the blink a blow lands with', () => {
-  const fight = (playerMove: MoveBase, wildMove: MoveBase, startingSpeed = 0) => {
+  const fight = (playerMove: MoveBase, wildMove: MoveBase, startingSpeed = 0, wildLevel = 3) => {
     const pidgey = new Pokemon(PIDGEY, 8);
     pidgey.moves.splice(0, pidgey.moves.length, new Move(playerMove));
-    const wild = new Pokemon(getSpeciesById('rattata')!, 3);
+    const wild = new Pokemon(getSpeciesById('rattata')!, wildLevel);
     wild.moves.splice(0, wild.moves.length, new Move(wildMove));
     const harness = createBattleSceneHarness({ party: new PokemonParty([pidgey]), wild });
     const clock = createFakeClock();
@@ -3719,11 +3720,16 @@ describe('the blink a blow lands with', () => {
       .at(-1)!
       .handlers.pointerdown();
     dialog.isCurrentMessageComplete = true;
+    const hold = vi.spyOn(HitStop.prototype, 'hold');
     for (let step = 0; step < 40 && (scene as unknown as { mode: string }).mode !== 'main'; step += 1) {
       (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
       clock.advance(400);
+      // What the scene's own update does each frame: a held picture lets go in its time.
+      (scene as unknown as { hitStop?: HitStop }).hitStop?.advance(400);
     }
-    return { blinked, shake, dialog, scene, clock };
+    const held = hold.mock.calls.map(([ms]) => ms);
+    hold.mockRestore();
+    return { blinked, shake, held, dialog, scene, clock };
   };
 
   /**
@@ -3825,6 +3831,16 @@ describe('the blink a blow lands with', () => {
     const { blinked, shake } = fight(TACKLE, TAIL_WHIP);
     expect(blinked).toEqual(['enemy']);
     expect(shake).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds the picture still for a big blow before it shakes, and shakes at once for a small one', () => {
+    // A level 8 Tackle is over two fifths of a level 3's bar, and a scratch to a level 30's.
+    const big = fight(TACKLE, TAIL_WHIP);
+    expect(big.held).toEqual([HIT_STOP_MS]);
+    expect(big.shake).toHaveBeenCalledWith(BIG_HIT_SHAKE.ms, BIG_HIT_SHAKE.strength);
+    const small = fight(TACKLE, TAIL_WHIP, 0, 30);
+    expect(small.held).toEqual([]);
+    expect(small.shake).toHaveBeenCalledWith(60, 0.003);
   });
 });
 
