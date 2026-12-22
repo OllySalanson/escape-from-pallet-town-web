@@ -10,7 +10,7 @@
 // landing is stuck with. It fails if a label does not do what it says; `--before`
 // only prints and photographs.
 import { mkdirSync } from 'node:fs';
-import { launchBrowser } from './browser.mjs';
+import { launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
@@ -108,15 +108,16 @@ try {
   await until(`${sceneIs('base')} && ${GAME}.scene.getScene('base').place.room?.room.id === 'raid-arena' && ${GAME}.scene.getScene('base').ready`, 'the hall');
   await touchPlay();
   await quiet();
-  // BLUE has his say as they go by, and the walk waits for it: read past him, and walk on.
-  const beside = await inScene('base', '({ x: b.currentTile.x - 4, y: b.currentTile.y })');
-  const there = () => inScene('base', `b.currentTile.x === ${beside.x} && b.currentTile.y === ${beside.y} && b.walkPlan === null && !b.targetTile && !b.dialogBox?.visible`);
-  for (let i = 0; !(await there()); i += 1) {
-    if (i === 60) throw new Error('never got to the rail beside the gate');
-    await inScene('base', `(b.walkPlan === null && !b.targetTile && !b.dialogBox?.visible && b.boxQuestion === null && b.walkThen([${JSON.stringify(beside)}], 'up', () => undefined), true)`);
-    await wait(500);
+  // BLUE goes in ahead of a game that has chosen and never jumped. His walk up is a tween, on the
+  // wall clock and not the stepped one, so it is given real time; he is read past, and then they walk.
+  for (let i = 0; await inScene('base', 'b.rivalAtTheRail !== null || Boolean(b.dialogBox?.visible)'); i += 1) {
+    if (i === 300) throw new Error('BLUE never went in');
+    await sleep(50);
+    await wait(50);
     await quiet();
   }
+  await inScene('base', `(b.walkThen([{ x: b.currentTile.x - 4, y: b.currentTile.y }], 'up', () => undefined), true)`);
+  await until(`${GAME}.scene.getScene('base').walkPlan === null && !${GAME}.scene.getScene('base').targetTile`, 'the rail beside the gate');
   await wait(500);
   const rail = await label('base', 'LOOK DOWN', 'end');
   if (!rail) missing('the rail');
