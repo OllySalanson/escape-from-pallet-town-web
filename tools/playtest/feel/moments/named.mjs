@@ -5,12 +5,16 @@ const { WILD = 'pidgey:3', NAME = 'BISCUIT', PARTNER = 'Charmander' } = process.
 const [BACK, BLANK, SKIPS] = [process.env.BACK, process.env.BLANK, process.env.SKIPS].map((each) => each === '1');
 const LETTER_MS = 120;
 
-export default async ({ page, deploy, fight, battle, press, film }) => {
+export default async ({ page, deploy, fight, battle, film, GAME }) => {
   await deploy({ raids: 3, missions: 2, level: 14, starter: PARTNER, stash: ['poke-ball:5'], pack: ['poke-ball:5'] });
   const [speciesId, level] = WILD.split(':');
   await fight({ speciesId, level: Number(level) }, 0);
   await battle(`(() => { b.throwBall(0); return 1; })()`);
-  for (let guard = 0; guard < 80 && (await battle('b.mode')) !== 'nickname'; guard += 1) await press('Space', 300);
+  // Filmed from the last wobble, or what the catch has moving runs on the wall's clock and is late for its own naming.
+  for (let guard = 0; guard < 900 && !(await battle('b.lastWobble !== undefined')); guard += 1) await page.evaluate(`${GAME}.stepFrames(1, 15)`);
+  await film(2400, {});
+  for (let guard = 0; guard < 8 && (await battle('b.mode')) !== 'nickname'; guard += 1) await film(300, { 0: 'Space' });
+  await film(900, {});
   if ((await battle('b.mode')) !== 'nickname') throw new Error('named: never asked for a name');
   const keys = { 210: 'ArrowLeft', 420: 'Space' };
   let at = 1500;
