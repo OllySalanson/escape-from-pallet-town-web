@@ -720,11 +720,11 @@ export class ArenaIntroScene extends Phaser.Scene {
     bars.fillRect(0, this.scale.height - LETTERBOX, this.scale.width, LETTERBOX);
   }
 
-  /** SKIP, on every viewing after the first: any key does it, and the chip says so. */
+  /** SKIP and its arrow, on every viewing after the first, as a film says it: any key does it, or a tap. */
   private drawSkipChip(): void {
     const text = this.ui(
       this.add
-        .text(0, 0, `${this.words.skip}  ANY KEY`, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: '#f8f8f0' })
+        .text(0, 0, this.words.skip, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: '#f8f8f0' })
         .setDepth(DEPTH.ui + 52),
     );
     const x = this.scale.width - Math.ceil(text.width) - 14;
