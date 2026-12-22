@@ -13,6 +13,7 @@
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
 import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
+import { asksToForget, forgetMove } from './forgetMove.mjs';
 
 const args = process.argv.slice(2);
 const [base, outDir] = args.filter((arg) => !arg.startsWith('--'));
@@ -107,16 +108,8 @@ try {
   await page.screenshot(`${outDir}/2-teach-sunny-day.png`);
   await clickFirst('[data-teach]:not([aria-disabled])', 'the TEACH button');
   await wait(400);
-  if (await page.evaluate(`Boolean(document.querySelector('[data-forget]'))`)) {
-    // A full moveset: give up the first, marked and then confirmed.
-    for (let guard = 0; guard < 20; guard += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 150));
-      await page.evaluate(
-        `document.querySelector('[data-forget-confirm]') ? document.querySelector('[data-forget-confirm]').click() : document.querySelector('[data-forget]')?.click()`,
-      );
-      if (!(await page.evaluate(`Boolean(document.querySelector('[data-forget]'))`))) break;
-    }
-  }
+  // A full moveset: give up the first.
+  if (await asksToForget(page)) await forgetMove(page);
   const moves = await page.evaluate(`JSON.stringify(${WORLD}.party.pokemon[0].moves.map((m) => m.base.name))`);
   check(moves.includes('Sunny Day'), `the lead knows Sunny Day (${moves})`);
   check(

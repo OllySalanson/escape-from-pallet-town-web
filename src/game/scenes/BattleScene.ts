@@ -142,6 +142,8 @@ import {
   type CrySound,
 } from '../audio/battleSounds';
 import type { SoundEffectName } from '../audio/soundEffects';
+import { groundTileRound } from '../ui/groundTile';
+import type { GroundTile } from '../base/packDownArt';
 import { getWorldMap } from '../worldMap';
 import { DEFAULT_RAID_PROGRESS, SaveManager, serializePokemon } from '../save/SaveManager';
 import { lostHaulOf } from '../run/lostHaul';
@@ -6489,15 +6491,13 @@ export class BattleScene extends Phaser.Scene {
         }
         const forgotten = result?.forgotten ?? null;
         if (forgotten) {
-          const [poof, forgot, and, learned] = forgotAndLearnedLines(
+          const [forgot, learned] = forgotAndLearnedLines(
             offer.pokemon.name,
             forgotten.name,
             offer.move.name,
           );
           this.pendingCombatMessages.unshift(
-            { message: poof },
             { message: forgot },
-            { message: and },
             { message: learned, sound: 'moveLearned', onShow: () => this.showsOff(offer.pokemon, offer.move) },
           );
         } else {
@@ -6507,7 +6507,18 @@ export class BattleScene extends Phaser.Scene {
         }
         this.showNextCombatMessage();
       },
+      { ground: this.groundUnderfoot() },
     );
+  }
+
+  /** The ground the fight is on, as the raid draws it, for whoever is stood on it over the fight. */
+  private groundUnderfoot(): GroundTile | undefined {
+    const at = this.returnLocation;
+    if (!at) {
+      return undefined;
+    }
+    const map = getWorldMap(at.mapId);
+    return groundTileRound(this.textures, map.tileset.sources, { ground: map.layers.ground.tiles, overlay: map.layers.overlay.tiles }, at.position, (x, y) => map.collision[y]?.[x] === false);
   }
 
   /**

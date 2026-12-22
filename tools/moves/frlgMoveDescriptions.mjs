@@ -56,9 +56,10 @@ for (const entry of source.matchAll(/\[MOVE_([A-Z0-9_]+)\s*- 1\] = (gMoveDescrip
   byConstant.set(entry[1], texts.get(entry[2]));
 }
 
-/** One line, as a screen of this game sets it: FireRed's line breaks made spaces. */
+/** One line, as a screen of this game sets it: FireRed's line breaks made spaces, but none after a hyphen a word was broken at. */
 const asLine = (text) =>
   text
+    .replace(/(?<=\w)-\\n/g, '-')
     .replace(/\\n/g, ' ')
     .replace(/\s+/g, ' ')
     .replace(/paralyz/g, 'paralys')

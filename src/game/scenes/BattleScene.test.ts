@@ -2066,12 +2066,8 @@ describe('a level reached in the middle of a trainer battle', () => {
       internals.onMessagesComplete();
     }
 
-    expect(dialog.shownMessages.slice(before, before + 4)).toEqual([
-      '1, 2, and... ... ... Poof!',
-      'SQUIRTLE forgot TACKLE.',
-      'And...',
-      'SQUIRTLE learned BUBBLE!',
-    ]);
+    // The poof is seen, over the fight (`ui/MoveChooserOverlay.ts`), and only what came of it is said.
+    expect(dialog.shownMessages.slice(before, before + 2)).toEqual(['SQUIRTLE forgot TACKLE.', 'SQUIRTLE learned BUBBLE!']);
     expect(played.mock.calls.filter(([name]) => name === 'moveLearned')).toHaveLength(1);
     played.mockRestore();
   });
