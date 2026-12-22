@@ -141,7 +141,8 @@ const MIST_SHARE = 0.2;
 const TILE = 16;
 /** Half how much of the ground somebody kept in sight takes up, in pixels of the map. */
 const KEPT_WIDE = 9;
-const LOW = 24;
+/** Half of a great bird, which a stone in front of it may cover. */
+const LOW = 60;
 const SHADOW = ink(24, 40, 48);
 /** What it goes as something shining comes down out of the sky. */
 export const NIGHTFALL = ink(12, 12, 40);
@@ -352,7 +353,7 @@ export class LandPainter {
     // Where on the screen whoever is kept in sight stands, for nothing on the land to be drawn over them.
     const sight = !down ? [] : figures.flatMap((each) => {
       const at = each.kept ? this.seen(camera, each) : null;
-      // Something as big as a bird is hidden by nothing that only comes up to its feet.
+      // Something as big as a bird is still seen over whatever only comes up to its middle.
       return at ? [{ away: at.away, from: at.x - KEPT_WIDE * at.scale, to: at.x + KEPT_WIDE * at.scale, over: each.draws ? at.y - LOW * at.scale : Infinity }] : [];
     });
     const row = camera.horizon + camera.high * near;

@@ -74,7 +74,7 @@ describe('a legendary bird landing', () => {
   });
 
   it('leaves a stone in front of its perch where it is all the way down', () => {
-    const land = landWith([{ x: 31, y: 30, prop: { width: 1, height: 1, cells: [{ tile: 2, solid: true }] } }]);
+    const land = landWith([{ x: 31, y: 29, prop: { width: 1, height: 2, cells: [{ tile: 2, solid: true }, { tile: 2, solid: true }] } }]);
     for (let ms = 0; ms < legendMs(true); ms += 60) {
       // Its ink is lit and darkened with everything else, so it is looked for as what is not there without it.
       const [on, off] = [painted(kit({ land }), ms), painted(kit(), ms)];
