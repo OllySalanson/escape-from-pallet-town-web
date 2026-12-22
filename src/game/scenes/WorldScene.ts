@@ -427,6 +427,10 @@ import { ROOM_PHRASES, TALK_LIST_OPEN_MS } from '../raidRoom/roomTalk';
 import { roomOpenedDoors } from '../raidRoom/roomBosses';
 import { HarbourFigures } from '../base/harbourFigures';
 import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
+import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
+import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/heelPuffs';
+import { Flocks } from '../ui/Flocks';
+import { HeelPuffs } from '../ui/HeelPuffs';
 import { SpeechBubble, bubbleSeat, offScreenSides, wholeOnScreen } from '../base/speechBubble';
 import { advanceCalls, CALL_EVERY_MS, NO_CALL, type CallState } from '../world/villageCalls';
 import { TILE_ANIMATION_SOURCE, TileAnimator, type AnimatedLayer } from '../world/tileAnimation';
@@ -1388,6 +1392,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private chunkAnchor: Phaser.GameObjects.Zone | null = null;
   private tileAnimator: TileAnimator | null = null;
   private bird: HarbourBird | null = null;
+  /** The small birds about the ground, which go up as somebody runs at them (`feel/flocks.ts`). */
+  private flocks: Flocks | null = null;
+  /** The dust a run leaves (`feel/heelPuffs.ts`), how many steps the run is, and how long the player has stood. */
+  private heelPuffs: HeelPuffs | null = null;
+  private runOfSteps = 0;
+  private stoodMs = 0;
+  /** This world's own time, for the two of them. */
+  private livingMs = 0;
   /** The rain over a place that rains (`ui/rainOverlay.ts`), made the first time it is needed. */
   private rain: RainOverlay | null = null;
   /** The omen's shadow while it is crossing the screen (`world/omens.ts`). */
@@ -2227,6 +2239,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   public create(data: WorldSceneData = {}): void {
     // A battle shut the scene down and took the bird's two images with it.
     this.bird = null;
+    // The small birds and the dust with them.
+    this.flocks = null;
+    this.heelPuffs = null;
+    this.runOfSteps = 0;
     // And the rain's graphics with them.
     this.rain = null;
     // A shadow mid-crossing went with the world it was drawn in.
@@ -3245,6 +3261,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.advanceIdleFigures(deltaMs);
     this.animateGroundInView(deltaMs);
     this.updateBird(deltaMs);
+    this.updateLivingGround(deltaMs);
     this.updateRain(deltaMs);
     this.raidNight?.setOutdoors((this.currentArea()?.kind ?? 'outdoors') === 'outdoors');
     this.updateOmen(deltaMs);
@@ -4485,6 +4502,53 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if ((this.currentArea()?.kind ?? 'outdoors') === 'outdoors') {
       this.bird?.update(deltaMs);
     }
+  }
+
+  /** The small birds near the screen and the dust behind the player: scenery, and none of it on a tile. */
+  private updateLivingGround(deltaMs: number): void {
+    this.livingMs += deltaMs;
+    this.stoodMs = this.targetTile ? 0 : this.stoodMs + deltaMs;
+    this.heelPuffs?.update(this.livingMs);
+    const { plan } = this.runSession ?? {};
+    // A scene under test draws nothing, and small birds are asleep at night.
+    if (!FLOCKS || !plan || plan.night || !this.textures?.createCanvas || (this.currentArea()?.kind ?? 'outdoors') !== 'outdoors') {
+      return;
+    }
+    this.flocks ??= new Flocks(this, plan.seed, (tile) => this.isBirdGround(tile));
+    const wentUp = this.flocks.update(this.livingMs, this.cameras.main.worldView, [this.currentTile, ...this.huntersOnTheMap()], this.reducedMotion);
+    if (wentUp) {
+      audioManager.play('flockUp');
+    }
+  }
+
+  /** Whether a few small birds could stand about here: open dry ground all round, and nobody and nothing on it. */
+  private isBirdGround(tile: GridPosition): boolean {
+    const { terrain, entities, pois, loot } = this.currentMap;
+    for (let y = tile.y - 1; y <= tile.y + 1; y += 1) {
+      for (let x = tile.x - 1; x <= tile.x + 1; x += 1) {
+        const ground = terrain[y]?.[x];
+        if (!ground || !BIRD_GROUND.has(ground) || this.isBlocked({ x, y })) {
+          return false;
+        }
+      }
+    }
+    const nearby = ({ position }: { readonly position: GridPosition }): boolean => Math.abs(position.x - tile.x) <= 1 && Math.abs(position.y - tile.y) <= 1;
+    return !entities.some(nearby) && !pois.some(nearby) && !loot.some(nearby) && !this.figureCoveredAt(tile);
+  }
+
+  /** A step beginning: far enough into a run, and off ground with something loose on it, the heels kick a little up. */
+  private kickHeels(target: GridPosition): void {
+    this.runOfSteps = this.stoodMs > RUN_LAPSES_MS ? 1 : this.runOfSteps + 1;
+    this.stoodMs = 0;
+    const { x, y } = this.currentTile;
+    const ground = this.currentMap.terrain[y]?.[x];
+    if (!HEEL_PUFFS || this.reducedMotion || this.runOfSteps < RUNNING_STEPS || !this.runSession || !ground || !LOOSE_GROUND.has(ground) || !this.textures?.createCanvas) {
+      return;
+    }
+    this.heelPuffs ??= new HeelPuffs(this, this.currentMap.tileset.sources);
+    const { layers } = this.currentMap;
+    const tile = [layers.overlay, layers.ground].map((layer) => layer.tiles[y]?.[x] ?? -1).find((each) => each >= 0) ?? -1;
+    this.heelPuffs.kick(this.livingMs, this.runOfSteps, (x + 0.5) * TILE_SIZE, (y + 1) * TILE_SIZE - 3, { x: target.x - x, y: target.y - y }, tile);
   }
 
   private createExtractionPoints(): void {
@@ -12131,6 +12195,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private beginStep(targetTile: GridPosition): void {
     this.stepFollowsArrow = this.stepShortensArrowWalk(targetTile);
+    this.kickHeels(targetTile);
     this.targetTile = targetTile;
     this.stepProgress = 0;
     // A ridden tile is quicker and is still one step: the hunter, the grass
