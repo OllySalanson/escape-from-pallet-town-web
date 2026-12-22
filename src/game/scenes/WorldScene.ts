@@ -10384,6 +10384,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         standing: chartTileOf(map, this.currentTile),
         ...(this.runSession ? { clockMs: this.runSession.manager.remainingMs() } : {}),
         goal: this.compassGoalOnChart(),
+        lost: this.lostHaulOnChart(),
         purses: pursesOn(
           map.id,
           [...(new SaveManager().load()?.raidProgress.trainersPaid ?? []), ...(this.runSession?.trainersPaid ?? [])],
@@ -10397,6 +10398,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.spentPresses.spendHeld(this.directionKeys);
       },
     );
+  }
+
+  /** Where the last raid's things lie, as a tile of THE MAP (`MapScreenView.lost`), until the bag is empty. */
+  private lostHaulOnChart(): GridPosition | null {
+    const bag = this.runSession?.trainerBags?.[LOST_HAUL_BAG_ID];
+    if (!bag || bag.mapId !== this.currentMap.id) {
+      return null;
+    }
+    const emptied = this.activatedPoiIds.has(bag.id) && this.piecesLeftIn(lostHaulPoi(bag)) === 0 && (this.runSession?.lostHaul?.pokemon.length ?? 0) === 0;
+    return emptied ? null : chartTileOf(this.currentMap, bag.position);
   }
 
   /** Where the compass points, as a tile of THE MAP (`MapScreenView.goal`): a room's thing is pinned at its door. */
@@ -16224,7 +16235,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         bossesBeaten: this.bossesBeatenThisRaid(),
         lost: { pokemon: result.lostPokemon, items: wipe.destroyedItems },
         // What of it waits where the clock ran out, one raid: the haul this raid wrote.
-        ...(lostHaul && !settledElsewhere ? { waiting: { pokemon: caughtAndLost, items: lostHaul.items } } : {}),
+        ...(lostHaul && !settledElsewhere ? { waiting: { pokemon: caughtAndLost, items: lostHaul.items, at: { mapId: lostHaul.mapId, tile: lostHaul.position } } } : {}),
         carriedOut,
         fitToRaid: fitToRaidOnceHome(new SaveManager().load()),
         restocked,

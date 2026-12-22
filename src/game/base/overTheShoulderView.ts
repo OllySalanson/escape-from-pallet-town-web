@@ -6,7 +6,7 @@ import type { Direction } from '../movement/gridMovement';
 import { getIdleFrame } from '../playerFrames';
 import { inkTop } from '../ui/figureSilhouette';
 import { GAME_FONT } from '../ui/gameFont';
-import { iconTextureKey } from '../ui/icons';
+import { iconTextureKey, WORLD_ICONS } from '../ui/icons';
 import { addKeyedLine, type KeyedLine } from '../ui/keyedLine';
 import type { Rect } from '../ui/labelPlacement';
 import { paintMissionRibbon, RIBBON_INKS } from '../ui/missionRibbonArt';
@@ -178,7 +178,7 @@ export class OverTheShoulderView {
     this.clockText = text(SAYS_DEPTH + 0.1, CREAM_INK);
     this.roomText = text(SAYS_DEPTH + 0.1, CREAM_INK);
     this.skyIcon = fixed(scene.add.image(0, 0, iconTextureKey('sky-day')).setOrigin(0, 0), SAYS_DEPTH + 0.1);
-    this.lostIcon = fixed(scene.add.image(0, 0, iconTextureKey('raid-pack')).setOrigin(0.5, 1), MARKS_DEPTH + 0.1);
+    this.lostIcon = fixed(scene.add.image(0, 0, iconTextureKey(WORLD_ICONS.trainerBag)).setOrigin(0.5, 1), MARKS_DEPTH + 0.1);
     this.button = this.letterJump();
     this.lineUp();
     if (host.still) {

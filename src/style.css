@@ -2109,6 +2109,22 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .chart-screen .chart-goal.is-edge {
   animation: chart-goal-edge 0.8s steps(2, end) infinite;
 }
+/* The bag of what the last raid lost, lying where they fell for this one raid
+   (`MapScreenView.lost`): the bag itself, as the losing card and the pit's edge
+   draw it, glinting. */
+.chart-screen .chart-lost {
+  position: absolute;
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 16);
+  transform: translate(-50%, -50%);
+  background: url('/assets/icons/trainer-bag.png') 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  animation: loss-glint 1.6s steps(1, end) infinite;
+  pointer-events: none;
+}
+.chart-screen .chart-lost.is-edge {
+  animation: chart-goal-edge 0.8s steps(2, end) infinite;
+}
 @keyframes chart-goal-edge {
   50% {
     opacity: 0.4;
@@ -5001,6 +5017,31 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   translate: -50% 0;
   background: rgb(0 0 0 / 45%);
 }
+/* And under the bag, the very ground it lies on, at the size a raid draws it
+   (`world/groundPatch.ts`): the bag at that size too, on the tile they fell on. */
+:where(.pixel-ui) .loss-ground {
+  display: none;
+}
+:where(.pixel-ui) .loss-ground.is-drawn {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: calc(var(--u) * 64);
+  image-rendering: pixelated;
+  opacity: 0;
+}
+:where(.pixel-ui) .loss-ground.is-drawn + .loss-fell {
+  margin-bottom: calc(var(--u) * 12);
+}
+:where(.pixel-ui) .loss-ground.is-drawn + .loss-fell img {
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 16);
+}
+:where(.pixel-ui) .loss-ground.is-drawn + .loss-fell::before {
+  content: none;
+}
 /* Each pile's row, under its place: no wider than three cells, so three places
    stand side by side; the cells as YOUR THINGS draws them. */
 :where(.pixel-ui) .loss-pile {
@@ -5150,7 +5191,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .moment-stage.is-playing .loss-flight.is-gone i {
   animation: none;
 }
-:where(.pixel-ui) .moment-stage.is-playing :is(.loss-fell, .loss-pile, .loss-where) {
+:where(.pixel-ui) .moment-stage.is-playing :is(.loss-ground, .loss-fell, .loss-pile, .loss-where) {
   animation: moment-rise 0.2s steps(4, end) 0.3s both;
 }
 :where(.pixel-ui) .moment-stage.is-loss .moment-mate {
@@ -5167,7 +5208,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .moment-stage.is-playing.is-stowed .loss-fell img {
   animation: loss-glint 1.6s steps(1, end) 0.2s infinite;
 }
-:where(.pixel-ui) .moment-stage.is-still :is(.loss-fell, .loss-pile, .loss-where) {
+:where(.pixel-ui) .moment-stage.is-still :is(.loss-ground, .loss-fell, .loss-pile, .loss-where) {
   animation: none;
   opacity: 1;
 }
