@@ -1395,6 +1395,8 @@ export class BaseScene extends Phaser.Scene {
    */
   private fishing: {
     readonly tile: GridPosition;
+    /** Where the float came down: what a box about it keeps clear of. */
+    readonly lands: GridPosition;
     readonly plan: CastPlan;
     /** The float by itself, where the rod and the line are not drawn (`feel/theCast.ts`). */
     readonly float: Phaser.GameObjects.Graphics | undefined;
@@ -8928,14 +8930,15 @@ export class BaseScene extends Phaser.Scene {
       : paintFloat(this.add.graphics(), false)
           .setPosition(tile.x * TILE_SIZE + TILE_SIZE / 2, tile.y * TILE_SIZE + TILE_SIZE / 2)
           .setDepth(atRow(MARKER_BAND, tile.y));
-    this.fishing = { tile, plan, float, floatY: float?.y ?? 0, elapsedMs: 0, dots: 0 };
+    const floatsOn = this.theCast ? lands : tile;
+    this.fishing = { tile, lands: floatsOn, plan, float, floatY: float?.y ?? 0, elapsedMs: 0, dots: 0 };
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
     this.showHint('');
     if (!this.theCast || this.still) {
       audioManager.play('rodCast');
     }
-    this.say([], this.theCast ? [tile, lands] : [tile]);
+    this.say([], [tile, floatsOn]);
     this.dialogBox.showProgress('');
   }
 
@@ -8963,7 +8966,7 @@ export class BaseScene extends Phaser.Scene {
     if (!bite) {
       cast.float?.destroy();
       this.theCast?.comesIn();
-      this.say([NOT_EVEN_A_NIBBLE], [cast.tile]);
+      this.say([NOT_EVEN_A_NIBBLE], [cast.tile, cast.lands]);
       return;
     }
     if (cast.float) {
@@ -8992,7 +8995,7 @@ export class BaseScene extends Phaser.Scene {
     }
     this.say(
       [ON_THE_HOOK, ...reeledInLines(bite, fresh, caught.length + (fresh ? 1 : 0))],
-      [cast.tile],
+      [cast.tile, cast.lands],
       () => {
         cast.float?.destroy();
         this.theCast?.comesIn();
@@ -9015,6 +9018,8 @@ export class BaseScene extends Phaser.Scene {
     }
     this.theCast?.comesIn();
     this.player.setFrame(getIdleFrame(this.facing));
+    // Nothing is in the water to keep clear of now: it is over their head.
+    this.seatSpeech([{ x: this.currentTile.x, y: this.currentTile.y - 1 }]);
     this.reeledIn = new ReeledIn(this, { species: bite.speciesId, dexId: bite.dexId, water, you: this.currentTile, isNew }, this.still);
   }
 
@@ -12444,6 +12449,12 @@ export class BaseScene extends Phaser.Scene {
     this.afterSaid = then ?? null;
     this.talkingWithSomebody = about.length > 0;
     this.speaking?.with(about);
+    this.seatSpeech(about);
+    this.dialogBox.showMessages([...lines], onLineShown);
+  }
+
+  /** The box where it covers nobody and nothing it is about, if either end of the screen can. */
+  private seatSpeech(about: readonly GridPosition[]): void {
     const box = speechBox(this.scale);
     const seat = placeDialog({
       viewHeight: this.scale.height,
@@ -12454,7 +12465,6 @@ export class BaseScene extends Phaser.Scene {
       about: [...about, this.currentTile].map((tile) => this.worldOnScreen(figureRect(tile))),
     });
     this.dialogBox.setY(seat.y);
-    this.dialogBox.showMessages([...lines], onLineShown);
   }
 
   /**

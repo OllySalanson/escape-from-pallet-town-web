@@ -45,6 +45,9 @@ vi.mock('../ui/ReeledIn', () => ({
 import { NOT_EVEN_A_NIBBLE, ON_THE_HOOK } from '../world/fishing';
 import { BaseScene } from './BaseScene';
 
+/** What each seat the box took was to keep clear of. */
+const keptClearOf: unknown[] = [];
+
 interface Driven {
   fishing: object | null;
   castInto(tile: { x: number; y: number }): void;
@@ -70,7 +73,9 @@ function cast({ bites = true, isNew = true, rods = {}, art = true }: { readonly 
     savedGame: { raidProgress: { harbourCatches: [] }, stash: { itemCount: (itemId: string) => rods[itemId] ?? 0 } },
     saveManager: { recordHarbourCatch: () => isNew },
     showHint: () => undefined,
-    say: (lines: readonly string[], _about: unknown, then?: () => void, onLine?: (index: number) => void) => {
+    seatSpeech: (about: unknown) => void keptClearOf.push(about),
+    say: (lines: readonly string[], about: unknown, then?: () => void, onLine?: (index: number) => void) => {
+      keptClearOf.push(about);
       lines.forEach((line, index) => {
         seen.push(line);
         onLine?.(index);
@@ -88,6 +93,7 @@ function cast({ bites = true, isNew = true, rods = {}, art = true }: { readonly 
 describe('fishing off the quay', () => {
   beforeEach(() => {
     seen.length = 0;
+    keptClearOf.length = 0;
     vi.restoreAllMocks();
   });
 
@@ -104,6 +110,12 @@ describe('fishing off the quay', () => {
     ]);
     expect(seen[7]).toContain("A new one for the ANGLER's book");
     expect(seen.slice(8)).toEqual(['wound in', 'let go']);
+  });
+
+  it('keeps the box off the float while something is on it, and off the catch once it is up', () => {
+    cast();
+    const water = [{ x: 5, y: 5 }, { x: 5, y: 6 }];
+    expect(keptClearOf).toEqual([water, water, [{ x: 5, y: 3 }]]);
   });
 
   it('holds one the book already has up without the light', () => {
