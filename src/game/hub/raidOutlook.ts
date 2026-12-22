@@ -4,7 +4,7 @@ import { windowLight, type WindowLight } from '../base/homeClock';
 import { clockAfterWaiting, raidSky, waitableSkies } from '../base/raidSky';
 import { isPlaytestRun, PLAYTEST_RAID_DURATION_MS } from '../dev/playtestMode';
 import { jobsForMap, type RaidContract } from '../objectives';
-import { jobsTheChestCanFillFirst, jobsThatFitFirst } from '../objectives/standingBoard';
+import { jobFitsTheRaid, jobsTheChestCanFillFirst, jobsThatFitFirst } from '../objectives/standingBoard';
 import { getSpeciesById } from '../pokemon/species';
 import { RAID_DURATION_MS } from '../run/raidClock';
 import { requireInsertion, type RunInsertionId } from '../run/runGeneration';
@@ -145,6 +145,16 @@ export class RaidOutlook {
   /** What a raid inserting here is out for, as picked (`hub/raidAim.ts`). */
   public aimAt(insertionId: RunInsertionId): RaidAim {
     return aimChosen(this.missionAt(insertionId), this.jobsAt(insertionId), this.picks.aim);
+  }
+
+  /** Whether what it is out for is a job longer than this raid's clock, from this landing. */
+  public jobTooLong(insertionId: RunInsertionId): boolean {
+    const aim = this.aimAt(insertionId);
+    return (
+      !isPlaytestRun() &&
+      aim.kind === 'job' &&
+      !jobFitsTheRaid(aim.contract, requireInsertion(insertionId).position, this.game.raidProgress, this.clockMs)
+    );
   }
 
   /** Everything it could be out for (`aimChoices`): the mission in hand, each job on offer, and nothing. */

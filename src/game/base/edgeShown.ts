@@ -61,7 +61,9 @@ export function edgeShown(kit: EdgeKit, floor: EdgeFloor, now: Date = new Date()
       !isPlaytestRun() && (skies > 1 || outlook.pendingRecoveryMs > 0)
         ? { words: formatRecoveryClock(outlook.clockMs), short: outlook.pendingRecoveryMs > 0 }
         : null,
-    warning: raids === 0 ? null : packWarning(flow),
+    // A job that takes longer than the raid has was taken by a friend who had
+    // not done the sum (AI playtest, 23 Nov 2026), and is lost whatever is packed.
+    warning: raids === 0 ? null : outlook.jobTooLong(chosen) ? 'LONGER THAN THE RAID' : packWarning(flow),
     room: roomNote(),
     lostAt: haul ? point(haul.mapId, haul.position) : null,
     canGoBack: raids > 0,

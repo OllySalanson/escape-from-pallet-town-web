@@ -363,11 +363,14 @@ export function jobsThatFitFirst(
   progress: StandingBoardProgress,
   raidMs: number,
 ): readonly RaidContract[] {
-  const fits = (job: RaidContract): boolean => {
-    const walk = standingJobWalk(job, from, progress);
-    return walk === undefined || walk * STEP_DURATION_MS * JOB_WALK_ALLOWANCE <= raidMs;
-  };
+  const fits = (job: RaidContract): boolean => jobFitsTheRaid(job, from, progress, raidMs);
   return [...jobs.filter(fits), ...jobs.filter((job) => !fits(job))];
+}
+
+/** Whether what to allow for a job's walk from this landing (`JOB_WALK_ALLOWANCE`) is inside the raid's clock. */
+export function jobFitsTheRaid(job: RaidContract, from: GridPosition, progress: StandingBoardProgress, raidMs: number): boolean {
+  const walk = standingJobWalk(job, from, progress);
+  return walk === undefined || walk * STEP_DURATION_MS * JOB_WALK_ALLOWANCE <= raidMs;
 }
 
 /**
@@ -466,8 +469,8 @@ const jobWalks = new Map<string, number | undefined>();
  */
 /**
  * How much more than a job's straight walk a raid should allow for it: the
- * stops, the fights and the getting lost. The rim says a job needs this much
- * of the clock.
+ * stops, the fights and the getting lost. A job that needs more of the clock
+ * than the raid has is said so at the pit's edge (`base/edgeShown.ts`).
  */
 export const JOB_WALK_ALLOWANCE = 2.5;
 

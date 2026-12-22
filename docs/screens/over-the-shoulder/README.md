@@ -40,7 +40,8 @@ A first jump, a third and a twentieth.
 | Who comes, and who is hurt | They are stood beside you, with their HP over anybody hurt |
 | What a lost raid takes | The little house over whoever is safe, and the AT RISK and SAFE stamps as you jump |
 | Who hunts you, and how hard | On the hall's far floor before a jump, and falling past you in it |
-| What a job pays and how far it walks | Oak's board, where jobs are read and picked |
+| What a job pays | Oak's board, where jobs are pinned with what each one brings |
+| A job too long for the raid's clock | A red strip under the place's name, as a pack with no Poké Ball in it is |
 
 ## How the pictures were made
 

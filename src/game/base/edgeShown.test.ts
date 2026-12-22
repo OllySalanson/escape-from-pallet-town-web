@@ -1,14 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RaidOutlook } from '../hub/raidOutlook';
 import { Bag } from '../items';
+import { STEP_DURATION_MS } from '../movement/stepClock';
+import { RAID_CONTRACTS } from '../objectives';
+import { JOB_WALK_ALLOWANCE, standingJobWalk } from '../objectives/standingBoard';
 import { CHARMANDER, PIDGEY, Pokemon, PokemonParty } from '../pokemon';
 import { getSpeciesById } from '../pokemon/species';
+import { RAID_DURATION_MS } from '../run/raidClock';
 import { frontDoorFor, requireInsertion } from '../run/runGeneration';
 import { DEFAULT_RAID_PROGRESS, SaveManager, type RaidProgress, type RestoredGame, type StorageLike } from '../save/SaveManager';
 import { createStartingStash } from '../stash';
 import { RETIRED_MAPS, retireMapsForTests } from '../world/mapRoster';
 import { flowForGame, type ArenaKit } from './arenaKit';
 import { edgeShown, edgeWays, type EdgeFloor } from './edgeShown';
+import { CLOUD_BANK_COUNT } from './harbourCloud';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -160,6 +165,31 @@ describe('what is seen over the player\'s shoulder', () => {
     const kit = kitOn(raided(4));
     const game = { ...kit.game, raidProgress: { ...kit.game.raidProgress, lostHaul } };
     expect(edgeShown({ ...kit, game }, VALE, NOON).lostAt).toEqual({ x: 140, y: 150 });
+  });
+
+  it('warns of a job longer than the raid, from a way in it is a long walk from', () => {
+    const progress: Partial<RaidProgress> = {
+      ...raided(20),
+      firstContractExtracted: true,
+      completedContracts: RAID_CONTRACTS.map(({ id }) => id),
+      reachedInsertions: ['greystone-vale-the-dam', 'greystone-vale-farmhouse', 'greystone-vale-moor-top'],
+      cloudEarned: CLOUD_BANK_COUNT,
+      cloudLifted: CLOUD_BANK_COUNT,
+    };
+    const seen = new Set<boolean>();
+    for (const standingContractsBanked of [2, 3, 4, 5, 6, 7]) {
+      const kit = kitOn({ ...progress, standingContractsBanked });
+      for (const way of edgeWays(kit)) {
+        kit.flow.chooseInsertion(way.id);
+        for (const job of new RaidOutlook(kit.game, {}, () => NOON).jobsAt(way.id)) {
+          const walk = standingJobWalk(job, way.position, kit.game.raidProgress) ?? 0;
+          const long = walk * STEP_DURATION_MS * JOB_WALK_ALLOWANCE > RAID_DURATION_MS;
+          expect(edgeShown({ ...kit, picks: { aim: job.id } }, VALE, NOON).warning, `${job.id} from ${way.id}`).toBe(long ? 'LONGER THAN THE RAID' : null);
+          seen.add(long);
+        }
+      }
+    }
+    expect(seen).toEqual(new Set([true, false]));
   });
 
   it('warns of a pack with no ball in it, and never on a first raid', () => {
