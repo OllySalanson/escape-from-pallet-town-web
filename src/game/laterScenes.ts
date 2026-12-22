@@ -47,6 +47,7 @@ export const LATER_SCENE_KEYS = [
   'extraction',
   'mapmaker',
   'stats',
+  'film',
 ] as const;
 
 type GameScenes = typeof GameScenesPart;
