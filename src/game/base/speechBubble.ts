@@ -128,12 +128,13 @@ export class SpeechBubble {
   private words = '';
   private placed: BubbleBox | null = null;
 
-  public constructor(scene: Phaser.Scene) {
+  /** `depth` is over whatever else is at the edge of the screen, for words that are said from there. */
+  public constructor(scene: Phaser.Scene, depth = SPEECH_DEPTH) {
     this.scene = scene;
     const big = speaksBig(scene.scale?.zoom);
     this.padX = big ? BIG_PAD_X : PAD_X;
     this.tailMore = big ? BIG_TAIL_MORE : 0;
-    this.frame = scene.add.graphics().setDepth(SPEECH_DEPTH);
+    this.frame = scene.add.graphics().setDepth(depth);
     this.text = scene.add
       .text(0, 0, '', {
         fontFamily: GAME_FONT,
@@ -141,7 +142,7 @@ export class SpeechBubble {
         color: WINDOW_INK,
         ...(big ? { wordWrap: { width: Math.round(scene.scale.width * BIG_ROW) } } : {}),
       })
-      .setDepth(SPEECH_DEPTH + 0.0001);
+      .setDepth(depth + 0.0001);
   }
 
   /** One of the bubble's own pixels, in the world's: a half while the world is drawn twice over. */

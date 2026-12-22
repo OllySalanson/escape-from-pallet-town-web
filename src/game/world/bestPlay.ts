@@ -10,6 +10,7 @@ import { SPREAD_DAMAGE_MULTIPLIER, calculateDamage } from '../pokemon/battle/dam
 import { getTypeEffectiveness } from '../pokemon/battle/typeChart';
 import { weatherDamageMultiplier } from '../pokemon/battle/weather';
 import { MoveCategory, MoveTarget, type MoveBase } from '../pokemon/MoveBase';
+import { movePower } from '../pokemon/movePower';
 import { PokemonType } from '../pokemon/PokemonType';
 
 /**
@@ -72,7 +73,7 @@ export function bestPlayFor(
     const sameType =
       move.base.type === user.primaryType || move.base.type === user.secondaryType ? 1.5 : 1;
     return (
-      move.base.power *
+      movePower(move.base, defender.pokemon.base) *
       sameType *
       getTypeEffectiveness(move.base.type, types) *
       weatherDamageMultiplier(weather, move.base.type)

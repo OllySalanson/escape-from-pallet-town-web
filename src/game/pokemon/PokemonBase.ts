@@ -44,6 +44,8 @@ export interface PokemonBaseInit {
    * `experienceForLevel`.
    */
   readonly catchRate?: number;
+  /** FireRed's Pokédex weight, in hectograms: what Low Kick's power is read off. */
+  readonly weightHg?: number;
   readonly expYield?: number;
   readonly growthRate?: GrowthRate;
 }
@@ -58,6 +60,7 @@ export class PokemonBase {
   public readonly baseStats: PokemonStats;
   public readonly learnset: readonly LearnableMove[];
   public readonly catchRate: number;
+  public readonly weightHg: number;
   public readonly expYield: number;
   public readonly growthRate: GrowthRate;
 
@@ -73,6 +76,7 @@ export class PokemonBase {
     // 255 is "caught by anything", which is what a species with no imported
     // rate should be: the one place this could bite is a test fixture.
     this.catchRate = init.catchRate ?? 255;
+    this.weightHg = init.weightHg ?? 0;
     this.expYield = init.expYield ?? 0;
     this.growthRate = init.growthRate ?? 'medium';
   }

@@ -85,9 +85,13 @@ export const statEffectOf = (effect) => {
 export const fireRedRow = (name) => FIRERED.get(name);
 
 /** A PokeAPI move row, corrected to what FireRed's own table says. */
-export const withFireRedRules = (move) => {
-  const row = FIRERED.get(move.name);
-  if (!row) return move;
+export const withFireRedRules = (harvested) => {
+  const row = FIRERED.get(harvested.name);
+  if (!row) return harvested;
+  // Low Kick's power is its target's weight. PokeAPI gives it none, and the
+  // harvest reads a move with no power as a status move; FireRed's row is a
+  // physical hit of power 1, which `movePower.ts` reads the real one over.
+  const move = row.effect === 'EFFECT_LOW_KICK' ? { ...harvested, power: row.power, category: 'Physical', by_weight: true } : harvested;
   const corrected = { ...move, priority: row.priority };
   // Both foes in FireRed is `MOVE_TARGET_BOTH`; anything aimed at one of them
   // is not, whatever the move hits today (Poison Gas is single in FireRed).

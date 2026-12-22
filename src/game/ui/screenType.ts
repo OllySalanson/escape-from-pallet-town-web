@@ -47,3 +47,9 @@ export const CAPTION_FONT_SIZE = CHIP_FONT_SIZE;
  * lowercase and punctuation before using it.
  */
 export const DIALOG_FONT_SIZE = '14px';
+
+/** The one big thing on a screen: 3 2 1, GO!, what is at stake over the pit - and, on a phone, anybody talking (`speechBox.ts`). */
+export const BIG_FONT_SIZE = '25px';
+
+/** The game's own name, a film's words and the count before a race: nothing is set bigger. */
+export const TITLE_FONT_SIZE = '50px';

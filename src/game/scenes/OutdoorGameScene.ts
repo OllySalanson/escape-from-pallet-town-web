@@ -12,7 +12,7 @@ import { MenuOverlay } from '../ui/MenuOverlay';
 import { pickerBasics, pickerEntries, pickerOrder, wirePickerFind, type PickerEntry } from '../ui/boxPicker';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import { RELEASE_ARMING_MS, RESULT_HOLD_MS } from '../ui/spatialFocus';
-import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
+import { BIG_FONT_SIZE, CHIP_FONT_SIZE } from '../ui/screenType';
 import { outdoorPickMarkup, type OutdoorCandidate, type OutdoorCourse, type OutdoorPickState } from '../minigames/outdoorView';
 import { NO_GAME_CORNER, today, type DerbySource, type GameCornerRecord, type GamePayout, type TicketSource } from '../minigames/tickets';
 import { traitsOf, type PokemonTraits } from '../minigames/traits';
@@ -582,7 +582,7 @@ export abstract class OutdoorGameScene extends Phaser.Scene implements ProvidesF
       this.add
         .text(Math.round(x), Math.round(y), words, {
           fontFamily: GAME_FONT,
-          fontSize: options.big ? DIALOG_FONT_SIZE : CHIP_FONT_SIZE,
+          fontSize: options.big ? BIG_FONT_SIZE : CHIP_FONT_SIZE,
           color: options.colour ?? '#f8f8f8',
           stroke: '#202030',
           strokeThickness: 3,

@@ -112,21 +112,6 @@ describe('the pixel-ui stylesheet', () => {
     expect(lengths ?? []).toEqual([]);
   });
 
-  // The phone hunt, 6 Dec 2026: at 360x740 and 412x915 THE CHEST's card is a
-  // column under eight of its own letters wide, and two figures a row ran
-  // ATTACK into its 12 and DEFENSE into its 15. There each figure has a row.
-  it('gives THE CHEST\'s figures a row each where the card is too narrow for two', () => {
-    expect(pixelUiRules).toMatch(/\.chest-card\s*\{\s*container: chest-card \/ inline-size;/);
-    const narrow = /@container chest-card \(width < (\d+)em\)\s*\{([\s\S]*?)\}\s*\}/.exec(pixelUiRules);
-    expect(narrow?.[2]).toMatch(/\.chest-card-body\s*\{\s*grid-template-columns: minmax\(0, 1fr\);/);
-    // 375x667's card is 8em wide, where two a row fit and a row each would push its buttons off a screen that short.
-    expect(Number(narrow?.[1])).toBe(8);
-    // Three digits do not fit two a row in a card that narrow: a figure a row
-    // for a Pokémon with one, below 11em (375x667's MEWTWO, the phone hunt).
-    const long = /@container chest-card \(width < (\d+)em\)\s*\{\s*[^{]*\.chest-card-body\.has-long-figures\s*\{\s*grid-template-columns: minmax\(0, 1fr\);/.exec(pixelUiRules);
-    expect(Number(long?.[1])).toBe(11);
-  });
-
   it('only ever multiplies the game pixel by a whole number, except for the one type size', () => {
     const multiples = [...pixelUiRules.matchAll(/var\(--u\) \* (-?[\d.]+)/g)].map((match) => match[1]);
     expect(multiples.length).toBeGreaterThan(50);
@@ -794,7 +779,7 @@ describe('a small window', () => {
     expect(body(':where(.pixel-ui) .cs-help-layout')).toContain('grid-template-rows: minmax(0, 1fr);');
   });
 
-  // The second pass, the same day: the Day-Care, the Trader and THE CHEST's POKéMON.
+  // The second pass, the same day: the Day-Care and the Trader.
   it("gives the Day-Care's and the Trader's list the height it asks for, and the stage the rest", () => {
     // A stage that kept 150 left the tiles standing out of their pane, over the help line.
     expect(body(`${small} :is(.dc-layout, .tr-layout)`)).toContain('grid-template-rows: minmax(0, 1fr) auto;');
@@ -805,7 +790,7 @@ describe('a small window', () => {
     // 18 and 58: at 62 a list of one row scrolled for nothing, and the MORE strip pushed the row under the cursor out of the top.
     for (const who of ['dc', 'tr']) expect(body(`:where(.pixel-ui) .${who}-who .px-mon-tiles`)).toContain('max-height: calc(var(--u) * 76);');
     // Tall enough for that row; wide enough for CHARMANDER, 59.7 (the veteran hunt, 2 Dec 2026).
-    expect(body('.pixel-ui .px-mon-tile:is(.team-box-tile, .dc-tile, .is-named)')).toMatch(/width: calc\(var\(--u\) \* 62\);\s*height: calc\(var\(--u\) \* 58\);/);
+    expect(body('.pixel-ui .px-mon-tile:is(.dc-tile, .is-named)')).toMatch(/width: calc\(var\(--u\) \* 62\);\s*height: calc\(var\(--u\) \* 58\);/);
   });
 
   it("stands who the Trader shows at the art's own size, and NEW IN THE POKéDEX on top of its plate", () => {
@@ -813,68 +798,11 @@ describe('a small window', () => {
     expect(body(`${small} .tr-stand .tr-new`)).toContain('bottom: calc(100% + var(--u));');
   });
 
-  it("draws THE CHEST's Pokémon three across, the garden under them, and the card as tall as the next raid and the grid", () => {
-    const areas = body(`${small} .chest-mons-layout`).replace(/\s+/g, ' ');
-    expect(areas).toContain("grid-template-areas: 'team card' 'mons card' 'garden give';");
-    expect(body(`${small} .chest-mon-grid`)).toContain('grid-template-columns: repeat(3, calc(var(--u) * 65));');
-  });
-
-  // The third pass: YOUR TEAM and the hall's bench.
-  it('stands YOUR TEAM beside its list, not over it: the team down the left, the card over the chest on the right', () => {
-    const areas = body(`${small} .team-layout`).replace(/\s+/g, ' ');
-    expect(areas).toContain("grid-template-areas: 'line cards' 'line boxes';");
-    expect(body(`${small} .team-layout > .team-stage`)).toContain('display: contents;');
-    // Three abreast at the art's own size want 200: the card's column is its own 176.
-    expect(body(`${small} .team-layout`)).toContain('grid-template-columns: minmax(0, 1fr) calc(var(--u) * 176);');
-  });
-
-  it('stands every one of the team in its own cell, as `ui/teamStage.ts` lays them, on a platform cut to it', () => {
-    // No row lifted back with its plate hidden: that was four drawing two plates (bug B4).
-    expect(plain).not.toContain('.team-stand.is-back');
-    expect(body(':where(.pixel-ui) .team-line')).toContain('display: grid;');
-    // The field stops at the card's side, so the card covers nobody.
-    expect(body(':where(.pixel-ui) .team-line')).toContain('right: calc(var(--u) * 184);');
-    // The platform is its two ends, as wide as the cell lets it be.
-    expect(body(':where(.pixel-ui) .team-mound')).toContain('width: calc(var(--team-art) * var(--team-platform));');
-    expect(body(':where(.pixel-ui) .team-mound::after')).toContain('background-position: right top;');
-    // The sprite is drawn at the plan's whole-number zoom, centred on its platform.
-    expect(body('.pixel-ui .team-stand .px-portrait img')).toContain('transform: scale(var(--team-zoom));');
-    expect(body('.pixel-ui .team-stand .px-portrait')).toContain('left: calc(50% - var(--team-art) * 32);');
-    // Pointing at one lights its plate, never a frame round its cell.
-    expect(body(':where(.pixel-ui) .team-stand:hover:not(:focus)')).toContain('box-shadow: none;');
-  });
-
-  it("gives YOUR TEAM's card two long moves side by side, and a number the room it needs", () => {
-    expect(body(':where(.pixel-ui) .team-cards .team-moves')).toContain('grid-template-columns: repeat(2, max-content);');
-    // Over the mounds: the last one's ran in over the card's first letters.
-    expect(body(':where(.pixel-ui) .team-cards')).toContain('z-index: 3;');
-    expect(body(':where(.pixel-ui) .team-card-foot')).toContain('flex-wrap: wrap;');
-    expect(body(':where(.pixel-ui) .px-stat')).toContain('minmax(calc(var(--u) * 34), auto);');
-  });
-
-  it("keeps on that card what choosing needs: no picture, numbers two abreast, and its keys (the cynic's row 30)", () => {
-    // A window as shallow as 1920x1080's closes the card up the same way: its
-    // seven rows of numbers stood its keys on its foot (the chest card hunt, 2 Dec 2026).
-    const closed = ".pixel-ui:is([data-room='tight'], [data-short], [data-shallow])";
-    const gone = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors.includes(`${closed} .chest-card-side > .px-portrait`));
-    expect(gone?.[2]).toContain('display: none;');
-    expect(gone?.[1]).not.toContain(`${closed} .chest-card-foot`);
-    expect(body(`${closed} .chest-card-foot`)).toContain('grid-column: 1 / -1;');
-    expect(body(`${closed} .chest-card-figures`)).toContain('display: contents;');
-    expect(body(`${closed} .chest-card-side`)).toContain('order: 2;');
-    expect(body(`${closed} .chest-card`)).toContain('padding-top: calc(var(--u) * 2);');
-    // NEXT LV's fraction has the card's width, or its label broke over two
-    // lines at 390x844; HOLDING fills the half beside SPEED it leaves.
-    expect(body(`${closed} .chest-card-figures > .px-stat:last-of-type`)).toContain('grid-column: 1 / -1;');
-    expect(body(`${closed} .chest-card-body`)).toContain('grid-auto-flow: row dense;');
-    // And a card with still more than its window holds gives up its keys rather than standing them past its foot.
-    expect(body(':where(.pixel-ui) .chest-card[data-crowded] .chest-card-foot')).toContain('display: none;');
-  });
 });
 
 /**
  * The last of the white screens went onto the wood floor on 27 Nov 2026:
- * YOUR TEAM, the favours and the knock at a door, the Battle Arena's counter,
+ * TEAM, the favours and the knock at a door, the Battle Arena's counter,
  * the feedback panel and the console's games.
  */
 describe('the last white screens on the wood floor', () => {
@@ -899,18 +827,16 @@ describe('the last white screens on the wood floor', () => {
     expect(await readFile(new URL(`./game/${file}.ts`, import.meta.url), 'utf8')).toContain(`'${classes}'`);
   });
 
-  it("draws the key on a green button as white lettered in ink, at the Day-Care, the Trader and YOUR TEAM", () => {
-    for (const selector of ['.pixel-ui .dc-leave .px-keycap', '.pixel-ui .tr-go .px-keycap', ':where(.pixel-ui) .team-key.is-go .px-keycap']) {
+  it("draws the key on a green button as white lettered in ink, at the Day-Care and the Trader", () => {
+    for (const selector of ['.pixel-ui .dc-leave .px-keycap', '.pixel-ui .tr-go .px-keycap']) {
       expect(body(selector)).toMatch(/background: var\(--plate\);\s*color: var\(--plate-ink\);/);
     }
   });
 
-  it('letters a lit tile, a chosen one, one in hand, a lit name plate and a field being typed in with the ink of the plate they are', () => {
-    // One in hand is YOUR TEAM's swap (#1111), washed red as a chosen one is washed green.
+  it('letters a lit tile, a chosen one, one in hand and a field being typed in with the ink of the plate they are', () => {
     const tiles = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) =>
       selectors.includes('.pixel-ui.wood-floor .px-body .px-mon-tile:is(:focus, .is-selected, .is-in-hand)'),
     );
-    expect(tiles?.[1]).toContain('.team-stand:focus .team-plate');
     expect(tiles?.[2]).toContain('--ink: var(--raised-ink);');
     expect(body('.pixel-ui.wood-floor .px-body .px-field:focus')).toContain('--ink: var(--raised-ink);');
     // And a field is one plank: a seam ran through what was typed.
@@ -1051,18 +977,6 @@ describe("THE PRIZE WINDOW's held berries", () => {
   });
 });
 
-describe("a Pokémon card's name strip", () => {
-  it('drops a level that does not fit whole, rather than cutting it through a digit', () => {
-    // At 360x740 a level-100 BUTTERFREE's chest card read "Lv 10" (the phone hunt, 6 Dec 2026).
-    const group = /\n:where\(\.pixel-ui\) \.team-card \.px-heading > span:first-child \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
-    expect(group).toMatch(/flex-wrap: wrap;/);
-    expect(group).toMatch(/min-width: 0;/);
-    // Each half one strip line tall, so a wrapped level lands wholly under the strip's clip.
-    const halves = /\n:where\(\.pixel-ui\) \.team-card \.px-heading > span:first-child > :is\(\.px-name, \.team-card-level\) \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
-    expect(halves).toMatch(/height: calc\(var\(--u\) \* 14\);/);
-  });
-});
-
 describe('the move chooser', () => {
   it('over a fight gives the moves it knows the room, so its bar stands at the foot of a tall phone', () => {
     // Sized to the four, the bar stood halfway down a 360x740 phone over a band
@@ -1160,9 +1074,6 @@ describe('the cursor on a piece of a container the player arranges', () => {
     expect(arrow).toContain('background: var(--red);');
   });
 
-  it('leaves THE CHEST its gold ring on its raised plates', () => {
-    expect(bodyOf('.pixel-ui.things-menu .px-grid button.px-grid-block:focus')).toMatch(/box-shadow:\s*inset 0 0 0 calc\(var\(--u\) \* 2\) var\(--gold\);/);
-  });
 });
 
 describe("FAVOURS' notebook", () => {

@@ -50,13 +50,25 @@ const fail = (why) => {
 const browser = option('port') ? attachBrowser(Number(option('port')), { window: { width, height } }) : await launchBrowser({ window: { width, height } });
 try {
   const page = await browser.openPage(`${url}?testmode=pixels&menumotion=1`);
-  const until = (expression, what) => page.waitFor(expression, { what, timeoutMs: 90_000 });
+  const until = async (expression, what) => {
+    try {
+      await page.waitFor(expression, { what, timeoutMs: 90_000 });
+    } catch (stuck) {
+      await page.screenshot(`${out}/stuck.png`);
+      throw stuck;
+    }
+  };
   const harbour = async () => {
     await page.send('Page.navigate', { url: `${url}?testmode=pixels&menumotion=1` });
     await until(sceneIs('title'), 'the title');
     await page.tap('Space');
-    await until(`${sceneIs('base')} && ${BASE}.ready`, 'the harbour');
+    await until(`${sceneIs('base')} && ${BASE}.ready && !${BASE}.leaving`, 'the harbour');
     await sleep(600);
+    // The harbour's first words may still be up, and no screen opens under a box.
+    for (let guard = 0; guard < 20 && (await page.evaluate(`${BASE}.dialogBox?.visible === true`)); guard += 1) {
+      await page.tap('Escape');
+      await sleep(300);
+    }
   };
   // An attached browser keeps the last driver's save: start from none.
   await page.evaluate('localStorage.clear()');
@@ -68,6 +80,8 @@ try {
   await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'the save');
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     Object.assign(save.stash.items, { 'poke-ball': 6, 'great-ball': 2, potion: 5, 'mooring-rope': 2, 'lamp-oil': 2, money: 640 });
+    save.raidProgress.firstContractExtracted = true;
+    save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } };
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   await harbour();
   await page.send('Animation.enable');
@@ -93,7 +107,7 @@ try {
   };
 
   /** Opens a screen with `open`, checks its arrival, closes it with Escape and checks its leaving. */
-  const play = async (name, open, { following = false, up = `document.querySelector('#screens .px-screen') !== null` } = {}) => {
+  const play = async (name, open, { following = false, up = `document.querySelector('#screens :is(.px-screen, .kit-room)') !== null` } = {}) => {
     // Slowed while they are counted: a tab's moves are over in an eighth of a
     // second, before a question can be asked of the page. What a move's timing
     // says is the game's own, whatever the page plays it at.
@@ -123,8 +137,8 @@ try {
   await page.evaluate(`${BASE}.openThings(true)`);
   await until(`${sceneIs('things')} && document.querySelector('#screens [data-team-open]') !== null`, 'the chest');
   await sleep(500);
-  // The tab is up when its own grid is: the screen it follows is still there to be found until then.
-  const tab = await play("THE CHEST's POKéMON tab", () => page.tap('KeyP'), { following: true, up: `document.querySelector('#screens .chest-mon-grid') !== null` });
+  // TEAM is up when somebody is on it: the screen it follows is still there to be found until then.
+  const tab = await play('TEAM from THE CHEST', () => page.tap('KeyP'), { following: true, up: `document.querySelector('#screens .team-one') !== null` });
   if (tab.endMs >= whole.endMs) fail(`a tab takes as long to arrive as a whole screen (${tab.endMs}ms against ${whole.endMs}ms)`);
   if (tab.count >= whole.count) fail(`a tab moves as much as a whole screen (${tab.count} against ${whole.count})`);
   await page.tap('Escape');
@@ -143,7 +157,7 @@ try {
   // Reduced motion: nothing moves, nothing is left behind.
   await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await page.tap('KeyB');
-  await until(`${SCREENS} > 0 && document.querySelector('#screens :is(.px-screen, .bag-room)') !== null`, 'BAG with reduced motion');
+  await until(`${SCREENS} > 0 && document.querySelector('#screens :is(.px-screen, .kit-room)') !== null`, 'BAG with reduced motion');
   const still = JSON.parse(await page.evaluate(MOVES));
   if (still.count !== 0) fail(`${still.count} moves played with reduced motion asked for`);
   await page.tap('Escape');

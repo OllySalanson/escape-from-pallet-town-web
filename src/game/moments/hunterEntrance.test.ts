@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+import { SOUND_EFFECTS, soundEffectLength } from '../audio/soundEffects';
+import { HUNTER_SIGNS } from '../world/hunterSigns';
+import { hunterRival } from '../world/hunters';
+import { CAMERA_MOMENTS } from './cameraMoments';
+import { GETS_THERE_MS, HUNTER_ENTRANCES, HUNTER_PLATES, SETS_OFF_MS, type OwnEntrance } from './hunterEntrance';
+import { LookPainter, lookMs, type LookKit, type Standing } from './hunterEyes';
+import type { Inked } from './inks';
+import { standLandUp, type LandSource } from './landStanding';
+import { crystalsUp, iceLeft, iceOnGround, layIce } from './loreleiIce';
+
+const SCREENS = [{ width: 400, height: 240 }, { width: 360, height: 464 }];
+const SIZE = 56;
+const layer = (value: number) => ({ tiles: Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => value)), flips: Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => false)) }) as never;
+const LAND = standLandUp(
+  {
+    outdoors: { x: 0, y: 0, width: SIZE, height: SIZE }, layers: { ground: layer(1), overlay: layer(-1), detail: layer(-1) },
+    terrain: Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => 'grass')), planted: [], underTheWood: 0xff204020,
+  } as unknown as LandSource,
+  0, 0, SIZE, SIZE, () => new Uint32Array(256).fill(0xff80c080),
+);
+const figure = (ink: number, width = 16, height = 24): Inked => ({ width, height, inks: new Uint32Array(width * height).fill(ink) });
+const YOU = 0xff0000ff;
+const HUNTER = 0xffff0000;
+const FACE = 0xff00ffff;
+const standing = (x: number, y: number, ink: number): Standing => ({ foot: { x, y }, facing: 'up', from: () => figure(ink) });
+const MIDDLE = { x: 440, y: 440 };
+const THEM = { x: 328, y: 448 };
+const ME = { x: 440, y: 448 };
+const whose = Object.keys(HUNTER_ENTRANCES) as OwnEntrance[];
+
+const look = (screen: { width: number; height: number }, who: OwnEntrance | null) => {
+  const plate = who && HUNTER_PLATES[who];
+  const entrance = plate ? HUNTER_ENTRANCES[who]({ screen, name: hunterRival(who).name, face: figure(FACE, plate.face.width, plate.face.height), plate, hunter: THEM, you: ME, open: () => true }) : null;
+  const kit: LookKit = { screen, whole: true, land: LAND, sky: 'day', hunter: standing(THEM.x, THEM.y, HUNTER), you: standing(ME.x, ME.y, YOU), partner: null, others: [], entrance };
+  const painter = new LookPainter(kit);
+  return (ms: number): Uint32Array => {
+    const inks = new Uint32Array(screen.width * screen.height);
+    painter.paint(inks, ms, MIDDLE);
+    return inks;
+  };
+};
+const count = (inks: Uint32Array, ink: number): number => inks.reduce((sum, each) => sum + (each === ink ? 1 : 0), 0);
+
+describe.each(whose)('the first time %s ever sees you', (who) => {
+  it('is counted by their own name, and is known by a sound of their own ever after', () => {
+    expect(CAMERA_MOMENTS).toContain(who);
+    expect(HUNTER_PLATES[who]).toBeDefined();
+    const sign = HUNTER_SIGNS[who]!;
+    const entrance = HUNTER_ENTRANCES[who]({ screen: SCREENS[0], name: hunterRival(who).name, face: figure(FACE), plate: HUNTER_PLATES[who]!, hunter: THEM, you: ME, open: () => true });
+    const heard = entrance.sounds.map(([, sound]) => sound);
+    expect(heard).toContain(sign.sound);
+    // As their name goes up, so the name and the sound are one thing.
+    expect(entrance.sounds.find(([, sound]) => sound === sign.sound)![0]).toBe(GETS_THERE_MS);
+    expect(SOUND_EFFECTS[sign.sound].channel).toBe('hunter');
+    expect(soundEffectLength(SOUND_EFFECTS[sign.sound] as never)).toBeLessThan(1.5);
+  });
+
+  it.each(SCREENS)('starts on the map as it stands, on a $width by $height screen', (screen) => {
+    expect(look(screen, who)(0)).toEqual(look(screen, null)(0));
+  });
+
+  it.each(SCREENS)('puts their name and their face up without covering either of you, on a $width by $height screen', (screen) => {
+    const painted = look(screen, who);
+    const before = painted(GETS_THERE_MS - 20);
+    const named = painted(GETS_THERE_MS + 320);
+    expect(count(before, FACE)).toBe(0);
+    const { width, height } = HUNTER_PLATES[who]!.face;
+    expect(count(named, FACE)).toBe(width * height * 4);
+    // You are seen to the waist at least, whatever comes up round your feet, and so are they.
+    const plain = look(screen, null)(GETS_THERE_MS + 320);
+    const darkest = (inks: Uint32Array, ink: number): number => count(inks, ink);
+    expect(darkest(named, YOU)).toBeGreaterThan(0);
+    expect(darkest(named, HUNTER)).toBeGreaterThan(darkest(plain, HUNTER) * 0.5);
+  });
+
+  it('is gone again before the look is over', () => {
+    const inks = look(SCREENS[0], who)(lookMs(true) - 1);
+    expect(count(inks, FACE)).toBe(0);
+  });
+});
+
+describe('LORELEI’s ice', () => {
+  const ice = layIce(THEM, ME);
+  const there = (upTo: number): number => ice.when.reduce((sum, when, at) => sum + (ice.picture.inks[at] !== 0 && when <= upTo ? 1 : 0), 0);
+
+  it('sets off from their feet and gets to yours as their name goes up', () => {
+    expect(there(-1)).toBe(0);
+    expect(there(ice.long / 2)).toBeGreaterThan(0);
+    const underYou = (ME.y - 4 - ice.top) * ice.picture.width + ME.x - ice.left;
+    expect(ice.picture.inks[underYou]).not.toBe(0);
+    expect(ice.when[underYou]).toBeGreaterThan(ice.long * 0.9);
+    expect(ice.when[underYou]).toBeLessThanOrEqual(ice.long + 20);
+    expect(iceOnGround(ice, ice.whole).upTo).toBe(ice.whole);
+    expect(there(ice.whole)).toBe(ice.picture.inks.reduce((sum, ink) => sum + (ink === 0 ? 0 : 1), 0));
+    expect(SETS_OFF_MS).toBeLessThan(GETS_THERE_MS);
+  });
+
+  it('comes up out of the ground as it passes, and all round you at the end of it', () => {
+    expect(crystalsUp(ice, 0)).toHaveLength(0);
+    const all = crystalsUp(ice, ice.whole);
+    expect(all).toHaveLength(ice.crystals.length);
+    expect(all.filter(({ x, y }) => Math.hypot(x - ME.x, y - ME.y) < 28).length).toBeGreaterThanOrEqual(8);
+    // Nobody is stood on.
+    all.forEach(({ x, y }) => expect(Math.min(Math.hypot(x - ME.x, y - ME.y), Math.hypot(x - THEM.x, y - THEM.y))).toBeGreaterThan(9));
+  });
+
+  it('never lies over a wall or water', () => {
+    const wall = (x: number, y: number): boolean => y >= 27 || x === 24;
+    const kept = layIce(THEM, ME, wall);
+    kept.picture.inks.forEach((ink, at) => {
+      const tile = { x: Math.floor((kept.left + (at % kept.picture.width)) / 16), y: Math.floor((kept.top + Math.floor(at / kept.picture.width)) / 16) };
+      if (ink !== 0 && !wall(tile.x, tile.y)) {
+        throw new Error(`ice on ${tile.x},${tile.y}`);
+      }
+    });
+    kept.crystals.forEach(({ x, y }) => expect(wall(Math.floor(x / 16), Math.floor((y - 1) / 16))).toBe(true));
+    expect(kept.crystals.length).toBeLessThan(ice.crystals.length);
+  });
+
+  it('is left on the ground as it was, and goes', () => {
+    const inks = new Uint32Array(ice.picture.inks.length);
+    const left = (gone: number): number => {
+      iceLeft(inks, ice, gone);
+      return inks.reduce((sum, ink) => sum + (ink === 0 ? 0 : 1), 0);
+    };
+    expect(left(0)).toBeGreaterThanOrEqual(there(ice.whole));
+    expect(left(0.5)).toBeLessThan(left(0));
+    expect(left(0.5)).toBeGreaterThan(0);
+    expect(left(1)).toBe(0);
+  });
+});

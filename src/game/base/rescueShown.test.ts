@@ -42,7 +42,7 @@ describe('RESCUE, where a friend goes up on the cap', () => {
     const shown = rescueShown(flowWith(PAIR));
 
     expect(opensOn(shown)).toBe('pidgey-1');
-    expect(rescueWords(shown, 'pidgey-1', fitsOnTheCap)).toEqual({ name: 'PIDGEY  Lv.6', fate: 'SAFE', press: 'HOP DOWN', not: null });
+    expect(rescueWords(shown, 'pidgey-1', fitsOnTheCap)).toEqual({ name: 'PIDGEY  Lv 6', fate: 'SAFE', press: 'HOP DOWN', not: null });
     expect(rescueWords(shown, 'meowth-1', fitsOnTheCap)).toMatchObject({ fate: 'AT RISK', press: 'HOP UP' });
   });
 

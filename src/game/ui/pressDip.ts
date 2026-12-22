@@ -54,7 +54,7 @@ export function dipPhase(now: number, pressedAt: number, releasedAt: number | nu
  */
 const PRESSED = 'button:not([data-grid-piece])';
 /** A button that says no to a press: greyed, or a card that cannot be had. */
-const REFUSES = '.px-button[aria-disabled="true"], .bold-go[aria-disabled="true"], [data-refused]';
+const REFUSES = ':is(.px-button, .bold-go, .kit-press)[aria-disabled="true"], [data-refused]';
 /** The panes a finger drags to scroll, where a touch is not a press until it lifts. */
 const SCROLLS = '.px-scroll';
 

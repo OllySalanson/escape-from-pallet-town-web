@@ -44,7 +44,7 @@ export type ReadyAction = { readonly kind: 'pick' } | { readonly kind: 'go' } | 
 /**
  * The key that opens a game's list of who plays, from its ready beat or its
  * result card: TAB, the next part of the screen as HELP has it. It was P,
- * which is YOUR TEAM everywhere else (the cynic's row 25).
+ * which is TEAM everywhere else (the cynic's row 25).
  */
 export const PICK_KEY = 'Tab';
 

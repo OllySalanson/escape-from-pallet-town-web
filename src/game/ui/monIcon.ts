@@ -135,7 +135,7 @@ export function pixelStatusBadge(pokemon: { readonly isFainted: boolean; readonl
  * One of a party's six, as FireRed's party menu draws a slot: the icon at its
  * pace with what it holds on its corner, the name, and the level beside a bar -
  * or, where the level stands, its status mark when it is not well.
- * YOUR TEAM's six and the raid's PARTY are the same slot, so the two cannot
+ * TEAM's six and the raid's PARTY are the same slot, so the two cannot
  * drift.
  */
 export function pixelPartySlot(pokemon: PartySlotSubject, options: PartySlotOptions): string {
@@ -168,7 +168,7 @@ export interface MonTileSubject extends MonIconSubject {
 
 /**
  * One Pokémon in a grid of them, as FireRed's PC box draws one, with the two
- * facts a Pokémon is picked by under it: its level and a short bar. YOUR TEAM's
+ * facts a Pokémon is picked by under it: its level and a short bar. TEAM's
  * boxes and Bill's PC are the same tile.
  */
 export function pixelMonTile(

@@ -162,10 +162,15 @@ export const PALLET_WOOD_WILDLIFE = wildlife(0.08, [
   { speciesId: 'spearow', minLevel: 3, maxLevel: 4, weight: 1 },
 ]);
 
-/** Hay meadows and hedged closes: grazing, and what lives in a hedge bottom. */
+/**
+ * Hay meadows and hedged closes: grazing, and what lives in a hedge bottom.
+ * JIGGLYPUFF can hit from its first level now, and so can MACHOP (22 Dec 2026),
+ * so both stand a level or two lower wherever a newcomer meets them: a level 5
+ * partner beat a JIGGLYPUFF of 5 only one time in three.
+ */
 export const PALLET_MEADOW_WILDLIFE = wildlife(0.08, [
   { speciesId: 'rattata', minLevel: 3, maxLevel: 5, weight: 4 },
-  { speciesId: 'jigglypuff', minLevel: 3, maxLevel: 4, weight: 2 },
+  { speciesId: 'jigglypuff', minLevel: 2, maxLevel: 3, weight: 2 },
   { speciesId: 'nidoran-f', minLevel: 3, maxLevel: 4, weight: 2 },
   { speciesId: 'caterpie', minLevel: 3, maxLevel: 4, weight: 1 },
 ]);
@@ -230,7 +235,7 @@ export const PALLET_SHORE_WILDLIFE = wildlife(0.08, [
 export const ROUTE_MEADOW_WILDLIFE = wildlife(0.09, [
   { speciesId: 'pidgey', minLevel: 3, maxLevel: 5, weight: 4 },
   { speciesId: 'rattata', minLevel: 3, maxLevel: 5, weight: 3 },
-  { speciesId: 'jigglypuff', minLevel: 3, maxLevel: 5, weight: 2 },
+  { speciesId: 'jigglypuff', minLevel: 2, maxLevel: 3, weight: 2 },
   { speciesId: 'caterpie', minLevel: 4, maxLevel: 6, weight: 2 },
 ]);
 
@@ -265,7 +270,7 @@ export const ROUTE_PADDOCK_WILDLIFE = wildlife(0.09, [
   { speciesId: 'rattata', minLevel: 3, maxLevel: 5, weight: 4 },
   { speciesId: 'meowth', minLevel: 3, maxLevel: 5, weight: 3 },
   { speciesId: 'pidgey', minLevel: 3, maxLevel: 5, weight: 2 },
-  { speciesId: 'jigglypuff', minLevel: 3, maxLevel: 4, weight: 1 },
+  { speciesId: 'jigglypuff', minLevel: 2, maxLevel: 3, weight: 1 },
 ]);
 
 /** The old stock pen off the road, gone to seed and holding what a pen holds. */
@@ -285,7 +290,7 @@ export const ROUTE_COMMON_WILDLIFE = wildlife(0.09, [
   { speciesId: 'spearow', minLevel: 3, maxLevel: 5, weight: 4 },
   { speciesId: 'pidgey', minLevel: 4, maxLevel: 5, weight: 3 },
   { speciesId: 'rattata', minLevel: 3, maxLevel: 5, weight: 2 },
-  { speciesId: 'jigglypuff', minLevel: 4, maxLevel: 5, weight: 2 },
+  { speciesId: 'jigglypuff', minLevel: 2, maxLevel: 3, weight: 2 },
   { speciesId: 'caterpie', minLevel: 3, maxLevel: 5, weight: 1 },
 ]);
 
@@ -771,7 +776,7 @@ export const VOLCANO_WILDLIFE = wildlife(0.1, [
   { speciesId: 'ponyta', minLevel: 8, maxLevel: 9, weight: 8 },
   { speciesId: 'spearow', minLevel: 8, maxLevel: 9, weight: 5 },
   { speciesId: 'geodude', minLevel: 9, maxLevel: 11, weight: 5 },
-  { speciesId: 'machop', minLevel: 10, maxLevel: 11, weight: 4 },
+  { speciesId: 'machop', minLevel: 7, maxLevel: 8, weight: 4 },
   { speciesId: 'magmar', minLevel: 10, maxLevel: 10, weight: 1 },
 ]);
 
@@ -786,7 +791,7 @@ export const VOLCANO_NIGHT_WILDLIFE = wildlife(0.1, [
   { speciesId: 'ponyta', minLevel: 8, maxLevel: 9, weight: 8 },
   { speciesId: 'rattata', minLevel: 8, maxLevel: 9, weight: 5 },
   { speciesId: 'geodude', minLevel: 9, maxLevel: 11, weight: 5 },
-  { speciesId: 'machop', minLevel: 10, maxLevel: 11, weight: 4 },
+  { speciesId: 'machop', minLevel: 7, maxLevel: 8, weight: 4 },
   { speciesId: 'magmar', minLevel: 10, maxLevel: 10, weight: 1 },
 ]);
 
@@ -841,7 +846,7 @@ export const SUMMIT_WILDLIFE = wildlife(0.1, [
   { speciesId: 'spearow', minLevel: 8, maxLevel: 8, weight: 7 },
   { speciesId: 'mankey', minLevel: 8, maxLevel: 8, weight: 5 },
   { speciesId: 'geodude', minLevel: 8, maxLevel: 10, weight: 5 },
-  { speciesId: 'machop', minLevel: 9, maxLevel: 10, weight: 4 },
+  { speciesId: 'machop', minLevel: 7, maxLevel: 8, weight: 4 },
   { speciesId: 'onix', minLevel: 10, maxLevel: 10, weight: 1 },
 ]);
 
