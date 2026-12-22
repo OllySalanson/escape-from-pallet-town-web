@@ -14,8 +14,10 @@
 // build before a change and one after it play the same raid frame for frame
 // until the change shows.
 //
-//   node tools/playtest/huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=6] [--device=iphone [--dpr=1]] [--on]
+//   node tools/playtest/huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=6] [--device=iphone [--dpr=1]] [--on] [--nearer]
 //
+// --nearer waits for the picture until that hunter is as near as the thing, or
+// nearer: where the compass turned for home until 22 Dec 2026.
 // --device is one of phone.mjs's DEVICES; without it the window is 1280x720.
 // --dpr=1 draws the phone's layout at one pixel to the point, to look for a
 // seed at a ninth of the cost before taking the picture at the phone's own.
@@ -32,7 +34,7 @@ const [url, out] = args.filter((arg) => !arg.startsWith('--'));
 const savePath = option('save');
 const device = option('device') ? DEVICES[option('device')] : null;
 if (!url || !out || !savePath || (option('device') && !device)) {
-  throw new Error('usage: huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone|...] [--on]');
+  throw new Error('usage: huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone|...] [--on] [--nearer]');
 }
 const seed = Number(option('seed') ?? 6);
 const save = readFileSync(savePath, 'utf8');
@@ -123,7 +125,8 @@ try {
     const standing = await page.evaluate(STANDING);
     if (standing) {
       last = standing;
-      if (standing.hunted && !pictured) {
+      const nearer = standing.toThing !== null && standing.toThing >= 0 && standing.hunterSteps !== null && standing.hunterSteps <= standing.toThing;
+      if (standing.hunted && !pictured && (nearer || !flag('nearer'))) {
         console.log(`HUNTED ${say(standing)}`);
         if (device) {
           // Keys put the touch pad away; a touch on bare pad brings it back for the picture.

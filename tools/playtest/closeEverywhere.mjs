@@ -88,7 +88,7 @@ const KIT = `(() => {
     if (keys.includes('arenaIntro')) said.film = 'the arena trailer';
     if (keys.includes('extraction')) said.card = tidy(scene('extraction').report?.headline);
     else if (document.querySelector('[data-loss-stage]')) said.card = 'the raid lost';
-    for (const key of ['hub', 'boutique', 'team', 'things', 'starter', 'party', 'bag']) if (keys.includes(key)) said.screen = key;
+    for (const key of ['hub', 'boutique', 'team', 'things', 'starter', 'bag']) if (keys.includes(key)) said.screen = key;
     if (keys.includes('battle')) {
       const box = scene('battle').dialog;
       if (box?.visible && box.isCurrentMessageComplete) said.fight = tidy(box.shownText);
@@ -140,7 +140,7 @@ const KIT = `(() => {
       const said = scene('battle').describeForTest();
       return { ...at, scene: 'battle', typing: said.message ? !said.message.complete : false, mode: said.mode, commands: said.commands ?? [], cursor: said.cursor ?? 0, fightBox: said.message, wild: said.trainer === null };
     }
-    if (['hub', 'boutique', 'team', 'things', 'party', 'bag'].some((key) => keys.includes(key))) return { ...at, scene: 'screen' };
+    if (['hub', 'boutique', 'team', 'things', 'bag'].some((key) => keys.includes(key))) return { ...at, scene: 'screen' };
     if (keys.includes('world')) {
       const w = scene('world');
       if (!w.runSession || !w.currentTile) return { ...at, scene: 'wait' };

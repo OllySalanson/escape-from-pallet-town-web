@@ -213,27 +213,25 @@ try {
   check(inRaid === afterAdding, 'the raid opens the pack laid out exactly as it was packed');
   await page.screenshot(`${outDir}/in-raid-bag.png`);
 
-  // --- Tidy is a deed the player asks for, never one done to them -----------
-  await click('Tidy');
-  await sleep(400);
-  const tidied = await page.evaluate(layoutOf('pack'));
-  console.log(`tidied:               ${tidied}`);
-  check(tidied !== inRaid, 'TIDY packs the pack again from scratch');
-  await page.screenshot(`${outDir}/tidied.png`);
-
   // --- And a layout made in the field comes home ----------------------------
-  await focusPiece('pack', 'item:0:poke-ball');
-  await press('Enter');
-  for (let step = 0; step < 6; step += 1) {
-    await press('ArrowRight');
-  }
-  for (let step = 0; step < 3; step += 1) {
-    await press('ArrowDown');
-  }
-  await press('Enter');
+  const ball = await page.evaluate(`(() => { const r = document.querySelector('[data-grid-piece="item:0:poke-ball"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  // The last free square there is, on the bag open on the ground.
+  const free = await page.evaluate(`(() => {
+    const taken = [...document.querySelectorAll('.bag-menu [data-grid="pack"] [data-grid-piece]')].map((b) => b.getBoundingClientRect());
+    const cells = [...document.querySelectorAll('.bag-menu [data-grid="pack"] .px-grid-cells > i')].map((c) => c.getBoundingClientRect()).map((r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }));
+    return cells.filter((c) => !taken.some((r) => c.x > r.left && c.x < r.right && c.y > r.top && c.y < r.bottom)).pop();
+  })()`);
+  await mouse('mousePressed', ball);
+  await sleep(80);
+  await mouse('mouseMoved', { x: ball.x + 12, y: ball.y + 12 });
+  await sleep(80);
+  await mouse('mouseMoved', free);
+  await sleep(120);
+  await mouse('mouseReleased', free);
+  await sleep(400);
   const fieldLayout = await page.evaluate(layoutOf('pack'));
   console.log(`arranged in the field:${fieldLayout}`);
-  check(fieldLayout !== tidied, 'the pack can be arranged inside the raid too');
+  check(fieldLayout !== inRaid, 'the pack can be arranged inside the raid too');
   await page.screenshot(`${outDir}/arranged-in-raid.png`);
   await press('KeyB');
   await sleep(300);

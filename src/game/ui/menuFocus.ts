@@ -37,9 +37,9 @@ export interface BagFocusState {
 /**
  * The raid bag's focus, by what the player is in the middle of.
  *
- * The back button is only ever the last resort - an empty pack - because it is
- * the one control whose Enter costs something: it resumes the raid clock. The
- * cursor is otherwise put back on the row it was on by `MenuOverlay.refocus`,
+ * The back button is only ever the last resort, because it is the one control
+ * whose Enter costs something: it resumes the raid clock. An empty pack still
+ * has the team round it. The cursor is otherwise put back on what it was on,
  * which is why this only has to answer "where does a fresh screen start".
  */
 export function bagFocusPreference(state: BagFocusState): readonly string[] {
@@ -48,7 +48,7 @@ export function bagFocusPreference(state: BagFocusState): readonly string[] {
   }
   return state.choosingPokemon
     ? ['[data-target]', '[data-close]']
-    : ['[data-item]', '[data-close]'];
+    : ['[data-item]', '[data-member]', '[data-close]'];
 }
 
 /**

@@ -36,9 +36,9 @@ const after = (steps: number) => ({ gap: steps - 1, position: { x: 10 + steps, y
  * hunter `hunter` steps off or nobody after the player, and its ride held
  * till the amber is got or not.
  */
-function outForTheAmber(hunter: { steps: number } | null, held = false): Driven & { hunter: { gap: number } | null } {
+function outForTheAmber(hunter: { steps: number } | null, held = false, durationMs = 300_000): Driven & { hunter: { gap: number } | null } {
   const manager = new RunManager();
-  manager.startRun({ party: [new Pokemon(BULBASAUR, 5)], items: [] }, { mapId: 'greystone-vale', durationMs: 300_000 });
+  manager.startRun({ party: [new Pokemon(BULBASAUR, 5)], items: [] }, { mapId: 'greystone-vale', durationMs });
   const scene = Object.create(WorldScene.prototype) as WorldScene;
   const driven = scene as unknown as Driven & { hunter: { gap: number } | null };
   Object.assign(scene as object, {
@@ -70,34 +70,37 @@ function outForTheAmber(hunter: { steps: number } | null, held = false): Driven 
   return driven;
 }
 
-describe('the compass on a guided mission with a hunter after the player (WorldScene.guidedThingWhileHunted)', () => {
+/**
+ * It stays on the thing until the thing is got. Turned for home once a hunter
+ * was nearer than the thing, it sent 28 of 63 raids of a player who fights home
+ * without the OLD AMBER, none of them caught and more than three minutes left on
+ * the clock (985 raids played through, 22 Dec 2026).
+ */
+describe('the compass on a guided mission with a hunter after the player (WorldScene.raidWay)', () => {
   it('points at the thing while nobody is after the player', () => {
     const way = outForTheAmber(null).raidWay();
     expect(way.errand).toBe('favour:old-amber');
     expect(way.mark).toEqual({ tile: AMBER.position, out: false });
   });
 
-  it('keeps to the thing while it is nearer than the hunter', () => {
-    // Four steps short of the amber with the hunter 69 off, the compass turned
-    // for home and the raid came back with nothing (the missions phone test, 10 Dec 2026).
-    const way = outForTheAmber({ steps: 69 }).raidWay();
-    expect(way.cue).toBe('OLD AMBER: EAST');
-    expect(way.mark).toEqual({ tile: AMBER.position, out: false });
-  });
-
-  it('is the way out once the hunter is as near as the thing, or nearer', () => {
-    for (const steps of [4, 3, 1]) {
+  it('keeps to the thing however near the hunter is', () => {
+    for (const steps of [69, 12, 4, 1]) {
       const way = outForTheAmber({ steps }).raidWay();
-      expect(way.errand).toBe('home');
-      expect(way.mark).toEqual({ tile: EXIT.position, out: true });
+      expect(way.cue, `${steps} steps off`).toBe('OLD AMBER: EAST');
+      expect(way.mark, `${steps} steps off`).toEqual({ tile: AMBER.position, out: false });
     }
   });
 
-  it('turns out while the player stands, as the hunter walks in', () => {
+  it('keeps to it while the player stands and the hunter walks in', () => {
     const scene = outForTheAmber({ steps: 12 });
     expect(scene.raidWay().mark).toEqual({ tile: AMBER.position, out: false });
-    scene.hunter = after(4);
-    expect(scene.raidWay().mark).toEqual({ tile: EXIT.position, out: true });
+    scene.hunter = after(2);
+    expect(scene.raidWay().mark).toEqual({ tile: AMBER.position, out: false });
+  });
+
+  it('is the way out in the last minute, got or not', () => {
+    const way = outForTheAmber({ steps: 12 }, false, 50_000).raidWay();
+    expect(way.mark).toEqual({ tile: EXIT.position, out: true });
   });
 
   it('is the way out once the thing is got', () => {

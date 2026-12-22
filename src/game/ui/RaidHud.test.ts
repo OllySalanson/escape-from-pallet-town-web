@@ -151,30 +151,6 @@ describe('RaidHud over a figure', () => {
   });
 });
 
-describe('RaidHud beside a side panel', () => {
-  it('moves the right column over, so the clock and the compass stay in sight', () => {
-    const { scene } = stubScene(400);
-    const hud = new RaidHud(scene);
-    hud.render(STATE, 0, null, 155);
-
-    expect(hud.occupied).toHaveLength(4);
-    for (const chip of hud.occupied) {
-      expect(chip.x + chip.width).toBeLessThanOrEqual(245);
-    }
-  });
-
-  it('puts the clock back in its corner once the panel has gone', () => {
-    const { scene } = stubScene(400);
-    const hud = new RaidHud(scene);
-    hud.render(STATE, 0);
-    const before = [...hud.occupied];
-    hud.render(STATE, 0, null, 155);
-    hud.render(STATE, 0);
-
-    expect(hud.occupied).toEqual(before);
-  });
-});
-
 describe('RaidHud clock in the last minute', () => {
   // Playtest 40 #5: the caution clock was the calm clock in a yellower fill, so
   // in greyscale the last minute looked exactly like the first four. It has to

@@ -233,7 +233,7 @@ import { ghostPlace, trailTime, trailWith, type RaceTrail } from '../world/raceG
 import { DialogBox } from '../ui/DialogBox';
 import { NAME_PLATE_HEIGHT, NAME_PLATE_WORDS } from '../ui/namePlate';
 import { drawOnlyWhatCouldShow } from '../display/viewCulling';
-import { flashScreen } from '../ui/screenFlash';
+import { endFlash, flashScreen } from '../ui/screenFlash';
 import { ensureTexture } from '../ui/paintedTexture';
 import { ledgeMark, watchTileMark, WATCH_FILL_ALPHA, WATCH_TINT, type GroundMark } from '../world/groundMarks';
 import { WORLD_ICONS, iconTextureKey, iconUrl, itemIconName } from '../ui/icons';
@@ -365,8 +365,7 @@ import {
 import { RaidHud, type ClockBlow, type PaintedCorner } from '../ui/RaidHud';
 import { CRATE_OPEN_MS, PICK_TURNS_MS, PRICE_SHOWN_MS, REACTION_MS, WANTED_SHOWN_MS, knockedClock, thumpSwell, type CratePose, type KnockedClock } from '../ui/reactions';
 import { MapScreen, chartOfMap, warmChart } from '../ui/MapScreen';
-import { PanelLean, type SidePanelView } from '../ui/sidePanel';
-import type { BagFinds, WaitingFind } from './BagScene';
+import type { BagFinds, BagSceneData, WaitingFind } from './BagScene';
 import { HunterEdgeGlow } from '../ui/HunterEdgeGlow';
 import { ColourDrain } from '../ui/ColourDrain';
 import { WAY_OUT_GLOW, colourGone, lastSeconds, stepHeard, wayOutGlowAt, wayOutLight } from '../feel/lastSeconds';
@@ -492,6 +491,7 @@ import { OWN_FEET, OwnFeet } from '../feel/ownFeet';
 import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/heelPuffs';
 import { Flocks } from '../ui/Flocks';
 import { HeelPuffs } from '../ui/HeelPuffs';
+import { groundTileRound } from '../ui/groundTile';
 import { LAST_STEP, LastStep } from '../feel/lastStep';
 import { WADING } from '../feel/wading';
 import { Wading } from '../ui/Wading';
@@ -1363,6 +1363,9 @@ const secretMetKey = (id: string): string => `secret:${id}`;
 /** A tile as one number, for the scene's indexes of what stands where: no map is 65,536 tiles wide. */
 const placeKey = (tile: GridPosition): number => tile.y * 65_536 + tile.x;
 
+/** The pack's own numbers for what lies on the player's tile, clear of any search's rows. */
+const LYING_ROWS_FROM = 1000;
+
 export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private bounds: GridBounds = { width: 0, height: 0 };
   /** Draws the raid's chips and boxes at their own size while a small room is drawn twice over (`frameArea`). */
@@ -1697,9 +1700,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Ground a trainer is watching: shaded to be read, so no caption may sit on it. */
   private watchedGround: Rect[] = [];
   private raidHud: RaidHud | undefined;
-  private panelLeanValue: PanelLean | undefined;
-  /** The view came to rest beside a panel last frame, so its captions can be seated this one. */
-  private panelCaptionsDue = false;
   /** The plate the raid stands under while the window is not in use (`world/windowPause.ts`). */
   private windowPausePlate: PausePlate | null = null;
   /**
@@ -2179,12 +2179,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private friendSurveyed = new Map<string, number>();
   /** The pings on the map, drawn, by who sent each. */
   private pingMarks = new Map<string, { readonly tile: string; readonly mark: Phaser.GameObjects.Graphics }>();
-
-  /** The camera moved over for a side panel: the pack or the party (`ui/sidePanel.ts`). */
-  private get panelLean(): PanelLean {
-    this.panelLeanValue ??= new PanelLean(() => this.cameras.main);
-    return this.panelLeanValue;
-  }
 
   public constructor() {
     super('world');
@@ -2947,7 +2941,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.holdUpWhatIsSaid(deltaMs);
     this.reactions?.update(deltaMs);
     this.searchPanelInMs = Math.max(0, this.searchPanelInMs - deltaMs);
-    this.settlePanelLean(deltaMs);
     this.glanceAtTheRide(deltaMs);
     // Before the raid's own frame, which steps and catches with the hunter the
     // room shares (`raidRoom/groupHunter.ts`).
@@ -5198,17 +5191,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * What is pinned over the world on the screen, in screen pixels: the raid's
-   * chips, the FEEDBACK tab over the right edge (`feedbackTabCover.ts`), an
-   * open search panel, and a side panel - a caption or a bubble half under any
-   * of them is half a one.
+   * chips, the FEEDBACK tab over the right edge (`feedbackTabCover.ts`) and an
+   * open search panel - a caption or a bubble half under any of them is half a
+   * one.
    */
   private screenFurniture(): Rect[] {
     const tab = feedbackTabOverGame(this.game?.canvas, this.scale?.gameSize);
     const searching = this.searchPanel?.occupied ? [this.searchPanel.occupied] : [];
-    const covered = this.panelLean.covering;
-    const panel = covered > 0 ? [{ x: this.scale.width - covered, y: 0, width: covered, height: this.scale.height }] : [];
     const oak = this.oakCall?.covers;
-    return [...(tab ? [tab] : []), ...(this.raidHud?.occupied ?? []), ...(oak ? [oak] : []), ...searching, ...panel];
+    return [...(tab ? [tab] : []), ...(this.raidHud?.occupied ?? []), ...(oak ? [oak] : []), ...searching];
   }
 
   /**
@@ -10082,13 +10073,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       },
       this.time.now,
       dialogOver,
-      this.panelLean.covering,
     );
     const stepsAway = this.hunterState.defeated ? null : this.hunterStepsAway();
     const lostYou = this.hunterLostYou();
-    // Round what can be seen: beside a side panel the rim's east side would be under it.
-    const seenWidth = this.scale.width - this.panelLean.covering;
-    const squeeze = DANGER_HEART ? this.beatHeart(lostYou ? null : stepsAway, seenWidth) : undefined;
+    const squeeze = DANGER_HEART ? this.beatHeart(lostYou ? null : stepsAway, this.scale.width) : undefined;
     this.hunterGlow?.render(
       hunterWarningStrength({
         nowMs: this.time.now,
@@ -10100,7 +10088,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         reducedMotion: prefersReducedMotion(),
         ...(squeeze === undefined ? {} : { squeeze }),
       }),
-      seenWidth,
+      this.scale.width,
       this.scale.height,
     );
     this.drawLastSeconds(snapshot, hud.painted);
@@ -10505,7 +10493,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const worldHeight = this.currentMap.height * TILE_SIZE;
       this.cameras.main.setBounds(0, 0, worldWidth, worldHeight);
     }
-    this.panelLean.boundsWereSet();
     this.cameras.main.setZoom(zoom);
     this.cameras.main.setRoundPixels(true);
     this.cameras.main.startFollow(this.player, true);
@@ -10544,7 +10531,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const { bounds, slabs } = areaFrame(area.rect, view, outdoors, zoom > CAMERA_ZOOM ? TILE_SIZE : 0);
     camera.setBackgroundColor(0x000000);
     camera.setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
-    this.panelLean.boundsWereSet();
     // Four slabs of dark round the place, each reaching a screen past it, so
     // nothing of the grid beyond it is drawn whatever the camera does.
     this.areaDark.forEach((slab) => slab.destroy());
@@ -12393,10 +12379,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return [...gift.offer.slice(0, -1), gift.offerPackLine];
   }
 
+  /** The team, stood round the bag: the one place, with the cursor on them (`BagScene`). */
   private openParty(): void {
-    audioManager.play('menuOpen');
-    this.scene.pause();
-    this.scene.launch('party', { party: this.party, bag: this.bag, view: this.besidePanel });
+    this.openBag('team');
   }
 
   /**
@@ -12566,16 +12551,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return this.mapScreen !== null;
   }
 
-  private openBag(): void {
+  /** The pack is put down where the player stands, and the raid stops round it. */
+  private openBag(at: 'bag' | 'team' = 'bag'): void {
     audioManager.play('menuOpen');
     // The pack is what a search's "no room" sent them to: asked again if it still holds.
-    // What is left in it is drawn on the pack, so its own list is not left under a phone's.
+    // What is left in it lies in front of the bag, so its own list is not left behind it.
     if (this.search) {
       this.search.said = null;
       this.searchPanel?.hide();
     }
+    // The clock is on the bag's own screen while it stands still.
+    this.raidHud?.standAside();
     this.scene.pause();
+    const { layers, tileset } = this.currentMap;
+    const session = this.runSession;
     this.scene.launch('bag', {
+      at,
       bag: this.bag,
       party: this.party,
       onItemUsed: () => {
@@ -12586,10 +12577,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       onItemDropped: (itemId: string, quantity: number) => this.putDownHere(itemId as ItemId, quantity),
       bike: { riding: this.riding, toggle: () => this.toggleBike() },
       repel: { spray: (item: ItemDefinition) => this.sprayRepel(item) },
-      view: this.besidePanel,
-      ...(this.search ? { finds: this.findsUnderThePack(this.search) } : {}),
-      ...(this.runSession?.secureSlot.partner ? { partner: this.runSession.secureSlot.partner } : {}),
-    });
+      finds: this.findsUnderThePack(),
+      ground: groundTileRound(this.textures, tileset.sources, { ground: layers.ground.tiles, overlay: layers.overlay.tiles }, this.currentTile, (x, y) => this.collisionData[y]?.[x] === false),
+      ...(session?.secureSlot.partner ? { partner: session.secureSlot.partner } : {}),
+      ...(session?.packItemId === undefined ? {} : { packItemId: session.packItemId }),
+      ...(session ? { clock: formatRaidClock(Math.max(0, session.manager.remainingMs())) } : {}),
+    } satisfies BagSceneData);
   }
 
   /**
@@ -12618,33 +12611,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       .setDepth(atRow(MARKER_BAND, piece.position.y));
     this.lootSprites.set(piece.id, marker);
     this.mapObjects.push(marker);
-  }
-
-  /**
-   * What the pack and the party tell the world beside them. The world is paused
-   * and still drawn, so all of this is one more picture of the same moment: the
-   * clock chip reads what it read and the hunter stands where it stood.
-   */
-  private get besidePanel(): SidePanelView {
-    return {
-      covers: (gamePixels) => {
-        this.panelLean.setCover(gamePixels);
-        this.refreshRunTimerHud();
-        this.renderSearch();
-      },
-      frame: (deltaMs) => this.settlePanelLean(deltaMs),
-    };
-  }
-
-  /** Moves the view over for a side panel, or back, and seats the captions once it is there. */
-  private settlePanelLean(deltaMs: number): void {
-    // A frame late, because the camera's view is only worked out as it draws.
-    if (this.panelCaptionsDue) {
-      this.panelCaptionsDue = false;
-      this.containWorldLabels();
-      this.seatVillageBubble();
-    }
-    this.panelCaptionsDue = this.panelLean.settle(deltaMs);
   }
 
   /**
@@ -13240,8 +13206,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.runSession.firstCatch?.caught === true,
       // The guided mission's ride called in, which turns the compass from its thing to the way home.
       this.runSession.missionRideCalled === true,
-      // Hunted, whether the thing is still nearer than the hunter: a hunter walks while the player stands.
-      hunted ? this.guidedThingWhileHunted(true) !== undefined : '',
       // What the player sent the compass after; a hunter walks while the player stands, so that is asked four times a second.
       follows ?? '',
       follows === 'hunter' || follows === 'hard-hunter' ? Math.floor(this.time.now / 250) : '',
@@ -13273,8 +13237,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const gymDoor = hunted || leaving || this.carryingTheMissionThing() ? undefined : this.gymDoorNear();
     const leader = hunted || leaving || gymDoor ? undefined : this.leaderHere();
     const catchFigure = hunted || leaving || gymDoor || leader ? undefined : this.catchComesNext();
-    // The mission's thing the raid is out for (`guidedThingWhileHunted`).
-    const guided = leaving || catchFigure ? undefined : this.guidedThingWhileHunted(hunted);
+    // The mission's thing the raid is out for is the way until it is got,
+    // whoever is after the player: only the last minute turns it for home.
+    // Turned once a hunter was nearer than the thing, it sent a raid in two
+    // home without BILL's OLD AMBER, three minutes and more still on the clock
+    // and nobody ever caught up (985 raids played through, 22 Dec 2026).
+    const guided = leaving || catchFigure ? undefined : this.guidedMissionThing();
     if (leaving) {
       cue = exit ? `OUT NOW VIA ${exit.label.toUpperCase()}: ${exit.heading}` : undefined;
       tile = exit?.position;
@@ -16564,7 +16532,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * Whether a tap on the search panel is the panel's to answer: nothing else
-   * is on screen to read or answer, and no side panel stands over it.
+   * is on screen to read or answer.
    */
   private searchAnswersPointer(): boolean {
     return Boolean(
@@ -16574,7 +16542,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         !this.cutscene &&
         !this.isWarping &&
         !this.pendingHubTransition &&
-        this.panelLean.covering === 0 &&
         this.scene.isActive(),
     );
   }
@@ -16591,35 +16558,103 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * The open search, for the pack that is opened over it to make room: what is
-   * left in it, and its rows taken from there exactly as their number keys take
-   * them here. A row that takes the last of it, or finds what somebody asked
-   * for, is the world's again: the pack shuts on it.
+   * What lies where the pack is put down: the rows of the search it was opened
+   * over, to make room, taken from there exactly as their number keys take them
+   * here - and whatever else is on the player's own tile, what they have just
+   * put down out of the pack before anything. A row that takes the last of a
+   * search, or finds what somebody asked for, is the world's again: the pack
+   * shuts on it.
    */
-  private findsUnderThePack(search: CacheSearchOpen | PileSearchOpen): BagFinds {
-    const left = (): readonly WaitingFind[] =>
-      this.search === search
+  private findsUnderThePack(): BagFinds {
+    const { search } = this;
+    const searched = (): readonly WaitingFind[] =>
+      search && this.search === search
         ? this.searchView(search).rows.flatMap(({ itemId, takes }, row) =>
             itemId === null || takes.length === 0
               ? []
               : [{ row, itemId, quantity: search.kind === 'pile' ? takes.reduce((sum, index) => sum + this.pilePieces(search)[index].loot.quantity, 0) : takes.length }],
           )
         : [];
+    // One row a kind, and a kind keeps its row however many times it is put down and taken back.
+    const kinds: ItemId[] = [];
+    const lying = (): readonly WaitingFind[] => {
+      const pieces = this.lyingHere();
+      for (const { itemId } of pieces) {
+        if (!kinds.includes(itemId)) {
+          kinds.push(itemId);
+        }
+      }
+      return kinds.flatMap((itemId, index) => {
+        const quantity = pieces.reduce((sum, piece) => sum + (piece.itemId === itemId ? piece.quantity : 0), 0);
+        return quantity > 0 ? [{ row: LYING_ROWS_FROM + index, itemId, quantity }] : [];
+      });
+    };
+    const left = (): readonly WaitingFind[] => [...searched(), ...lying()];
     const amount = (): number => left().reduce((sum, { quantity }) => sum + quantity, 0);
+    const take: BagFinds['take'] = (row) => {
+      const before = amount();
+      if (row >= LYING_ROWS_FROM) {
+        return this.takeLying(kinds[row - LYING_ROWS_FROM]) ? 'over' : amount() < before ? 'taken' : 'refused';
+      }
+      if (!search) {
+        return 'refused';
+      }
+      this.takeSearchRow(row);
+      if (this.search !== search) {
+        return 'over';
+      }
+      // Said on the pack, where it was pressed: the panel is not on screen to say it.
+      search.said = null;
+      return amount() < before ? 'taken' : 'refused';
+    };
     return {
-      title: this.searchTitle(search),
+      title: search ? this.searchTitle(search) : PILE_TITLE,
       left,
       take: (row) => {
-        const before = amount();
-        this.takeSearchRow(row);
-        if (this.search !== search) {
-          return 'over';
+        const answer = take(row);
+        if (answer !== 'over') {
+          // The raid stands still behind the bag, and the gold of a pick-up would stand with it.
+          endFlash(this.cameras.main);
         }
-        // Said on the pack, where it was pressed: the panel is not on screen to say it.
-        search.said = null;
-        return amount() < before ? 'taken' : 'refused';
+        return answer;
       },
     };
+  }
+
+  /**
+   * What lies on the player's own tile that no open search already lists. A
+   * piece the room has still to settle, or in somebody's hands, is not theirs
+   * to pick up from here.
+   */
+  private lyingHere(): readonly WorldLoot[] {
+    if (!this.isLootAvailable() || this.search?.kind === 'pile') {
+      return [];
+    }
+    return this.pileHere().filter((piece) => !this.isStillHeld(piece) && !this.isSharedLoot(piece));
+  }
+
+  /** Picks up every piece of a kind lying here that will go in. True when the world has something to say about one of them. */
+  private takeLying(itemId: ItemId | undefined): boolean {
+    const notes: string[] = [];
+    for (const loot of this.lyingHere().filter((piece) => piece.itemId === itemId)) {
+      const worthABox = this.isWorthABox(loot);
+      const line = this.tryCollectOnePiece(loot);
+      if (!this.collectedLootIds.has(loot.id)) {
+        break;
+      }
+      if (worthABox && line) {
+        notes.push(...line);
+      }
+    }
+    if (notes.length > 0) {
+      this.interrupt(notes);
+    }
+    return notes.length > 0;
+  }
+
+  /** Whether what is picked up has a line of its own that a list or a picture of it cannot say: an errand's thing, a secret's. */
+  private isWorthABox(loot: WorldLoot): boolean {
+    return !isDroppedPiece(loot) && (loot.secret !== undefined || openErrandForItem(loot.itemId, new SaveManager().load()?.raidProgress?.errands) !== undefined);
   }
 
   /** Puts the search panel away; the cache keeps what was not taken. */
@@ -16821,7 +16856,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         continue;
       }
       const { loot } = piece;
-      const worthABox = !isDroppedPiece(loot) && (loot.secret !== undefined || openErrandForItem(loot.itemId, new SaveManager().load()?.raidProgress?.errands) !== undefined);
+      const worthABox = this.isWorthABox(loot);
       const line = this.tryCollectOnePiece(loot);
       if (!this.collectedLootIds.has(loot.id)) {
         // Refused for room (a room's piece still being claimed says nothing).
@@ -16952,10 +16987,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Draws the search panel as the search now stands, or nothing while none is open. */
   private renderSearch(): void {
     const search = this.search;
-    // A side panel stands over the same corner: a sliver of the search showing
-    // beside the pack says nothing, and it comes back as the panel goes.
-    // And a crate just opened is seen to open first (`openCrateAt`).
-    if (!search || this.panelLean.covering > 0 || this.searchPanelInMs > 0) {
+    // A crate just opened is seen to open first (`openCrateAt`).
+    if (!search || this.searchPanelInMs > 0) {
       this.searchPanel?.hide();
       return;
     }
@@ -17135,26 +17168,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const id = `errand-${mission.errandId}`;
     return this.lootForCurrentMap().find((loot) => loot.id === id && !this.collectedLootIds.has(loot.id));
-  }
-
-  /**
-   * The guided mission's thing as the compass's way, with a hunter after the
-   * player or not. A held mission's is the way whoever is after them, since no
-   * way out is open to run for until it is got. One followed in free play is
-   * the way while nobody is after them, and while somebody is only for as long
-   * as it is nearer than the hunter is: grab it, and the compass is on the way
-   * out. Turned for home the moment a hunter began after them, it sent a
-   * newcomer out from four steps short of BILL's OLD AMBER with the hunter 69
-   * steps off, home with nothing (the missions phone test, 10 Dec 2026).
-   */
-  private guidedThingWhileHunted(hunted: boolean): { readonly itemId: ItemId; readonly position: GridPosition } | undefined {
-    const thing = this.guidedMissionThing();
-    if (!thing || !hunted || this.missionRideHeld() !== undefined) {
-      return thing;
-    }
-    const hunter = this.hunterStepsAway();
-    const steps = this.wayField(thing.position)[this.currentTile.y]?.[this.currentTile.x] ?? -1;
-    return hunter !== null && steps >= 0 && steps < hunter ? thing : undefined;
   }
 
   /** Where the guided mission's thing was put this raid, taken or not: for the test handle. */

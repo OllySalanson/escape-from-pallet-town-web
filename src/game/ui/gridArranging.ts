@@ -157,6 +157,17 @@ export interface GridArrangingHost {
   /** A piece let go on a square of another container that would not take it: the screen may say why. */
   refused?(from: string, to: string, ref: GridPieceRef): void;
   /**
+   * The piece in hand is over something that is no container - one of the
+   * player's Pokémon, or the ground - or over nothing (null): the screen lights
+   * what would take it.
+   */
+  overElsewhere?(ref: GridPieceRef, over: Element | null): void;
+  /**
+   * It is let go there. Answers whether the screen took it, and draws the
+   * screen again itself if it did; a piece it does not take is put back.
+   */
+  letGoElsewhere?(ref: GridPieceRef, over: Element): boolean;
+  /**
    * THE CHEST's rule for a mouse (the captain, 28 Nov 2026): hovering is the
    * look and press, drag, release is the only move. A mouse press neither takes
    * the cursor nor picks anything up, a mouse click or right-click does
@@ -177,6 +188,24 @@ const DRAG_SLOP_PX = 4;
 
 /** How many squares a second a pane scrolls under a drag held right at its edge. */
 const EDGE_SQUARES_PER_SECOND = 6;
+
+/** A piece stood so that it covers a square that was tapped, whichever of its own squares that has to be; null where it goes nowhere over it. */
+export function seatCovering(packing: GridPacking, ref: GridPieceRef, cell: { readonly x: number; readonly y: number }): GridArrangement | null {
+  const standing = placementOf(packing, ref);
+  if (!standing) {
+    return null;
+  }
+  for (let up = 0; up < standing.height; up += 1) {
+    for (let left = 0; left < standing.width; left += 1) {
+      const at = { x: cell.x - left, y: cell.y - up };
+      const moved = at.x >= 0 && at.y >= 0 ? seatPiece(packing, ref, at.x, at.y, standing.rotated) : null;
+      if (moved) {
+        return moved;
+      }
+    }
+  }
+  return null;
+}
 
 export class GridArranging {
   private readonly host: GridArrangingHost;
@@ -302,6 +331,7 @@ export class GridArranging {
       root.addEventListener('pointermove', (event) => {
         if (this.dragging && this.heldPiece) {
           this.followEdge((event as PointerEvent).clientX, (event as PointerEvent).clientY);
+          this.host.overElsewhere?.(this.heldPiece.ref, this.elsewhereUnder(event as PointerEvent));
         }
       });
     }
@@ -316,7 +346,7 @@ export class GridArranging {
       this.gridsByName.set(gridName(grid), grid);
       grid.addEventListener('pointerdown', (event) => this.onPointerDown(grid, event));
       grid.addEventListener('pointermove', (event) => this.onPointerMove(this.gridUnder(event) ?? grid, event));
-      grid.addEventListener('pointerup', () => this.onPointerUp());
+      grid.addEventListener('pointerup', (event) => this.onPointerUp(event));
       // A touch the browser takes back (a scroll, a second finger) is no press any more.
       grid.addEventListener('pointercancel', () => {
         this.pressedAt = undefined;
@@ -551,6 +581,30 @@ export class GridArranging {
     return over && this.wiredGrids.has(over) ? over : undefined;
   }
 
+  /** What a pointer is over where that is no container of this screen's; null over one, and on a screen that asks nothing of it. */
+  private elsewhereUnder(event: PointerEvent): Element | null {
+    if (!this.host.letGoElsewhere) {
+      return null;
+    }
+    const over = (event.target as Node | null)?.ownerDocument?.elementFromPoint(event.clientX, event.clientY) ?? null;
+    return over?.closest('[data-grid]') ? null : over;
+  }
+
+  /** Lets the piece in hand go on something that is no container; false where nothing there took it. */
+  private letGoElsewhere(event: PointerEvent): boolean {
+    const held = this.heldPiece;
+    const over = held ? this.elsewhereUnder(event) : null;
+    if (!held || !over) {
+      return false;
+    }
+    this.release();
+    if (!this.host.letGoElsewhere?.(held.ref, over)) {
+      this.host.sound('refused');
+      this.host.redraw();
+    }
+    return true;
+  }
+
   private onPointerMove(grid: HTMLElement, event: PointerEvent): void {
     const start = this.pressedAt;
     if (start && !this.dragging) {
@@ -773,7 +827,7 @@ export class GridArranging {
     return 'taken';
   }
 
-  private onPointerUp(): void {
+  private onPointerUp(event: PointerEvent): void {
     this.stopEdge();
     const dragged = this.dragging;
     const mouse = this.mousePress;
@@ -784,6 +838,10 @@ export class GridArranging {
     if (dragged && this.heldPiece) {
       // A mouse's click is nothing on a drag-only screen, so there is none to swallow.
       this.swallowClick = !mouse;
+      // A finger's release is heard on the square it pressed, wherever it is let go.
+      if (this.letGoElsewhere(event)) {
+        return;
+      }
       const foreign = this.foreign;
       if (foreign) {
         if (this.transferTo(foreign.grid, foreign.x, foreign.y) === 'refused' && mouse) {
@@ -808,6 +866,11 @@ export class GridArranging {
       return;
     }
     const carried = this.dragging && this.heldPiece !== undefined;
+    if (carried && this.letGoElsewhere(event)) {
+      this.mousePress = false;
+      this.pressedCell = undefined;
+      return;
+    }
     this.release();
     this.mousePress = false;
     this.pressedCell = undefined;
