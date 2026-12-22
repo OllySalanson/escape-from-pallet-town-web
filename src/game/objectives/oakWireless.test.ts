@@ -6,6 +6,7 @@ import { generateRunPlan, RUN_INSERTIONS, type RunInsertionId, requireInsertion 
 import { ERRANDS, errandLoot } from '../hub/errands';
 import type { GridPosition } from '../movement/gridMovement';
 import { districtsForMap } from '../world/districts';
+import { EXIT_VEHICLES, type ExitVehicle } from '../world/exitVehicles';
 import { EVERY_HUNTER } from '../world/hunters';
 import { walkingStepsFrom } from '../world/nearestExit';
 import { PLACE_LOOKS } from '../world/placeLooks';
@@ -149,6 +150,11 @@ describe("Oak's wireless", () => {
 
     expect(thing(buildWireless(raid(VALE), standing({ nearestOpenExit: exit, ride: () => 'boat' })), 'home').say).toBe('A boat, to the west. Sail it home!');
     expect(thing(buildWireless(raid(VALE), standing()), 'home').say).toBe('No way home is open yet. Keep looking!');
+    // Each ride is pictured as itself, and no ride at all as home.
+    const pictured = (vehicle?: ExitVehicle): string | undefined =>
+      thing(buildWireless(raid(VALE), vehicle ? standing({ nearestOpenExit: exit, ride: () => vehicle }) : standing()), 'home').icon;
+    expect(EXIT_VEHICLES.map(pictured)).toEqual(['ride-boat', 'ride-bike', 'ride-bird', 'ride-minecart']);
+    expect(pictured()).toBe('home');
 
     const session = raid(VALE, job('dispatch', { x: HERE.x, y: HERE.y + 60 }));
     const only = session.plan!.extractionPoints.find((point) => point.mapId === VALE)!;

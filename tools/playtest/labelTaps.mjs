@@ -10,7 +10,7 @@
 // landing is stuck with. It fails if a label does not do what it says; `--before`
 // only prints and photographs.
 import { mkdirSync } from 'node:fs';
-import { launchBrowser } from './browser.mjs';
+import { launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
@@ -106,6 +106,14 @@ try {
   await title();
   await press('Space');
   await until(`${sceneIs('base')} && ${GAME}.scene.getScene('base').place.room?.room.id === 'raid-arena' && ${GAME}.scene.getScene('base').ready`, 'the hall');
+  // BLUE goes in ahead of a game that has chosen and never jumped. His walk up is a tween, on the wall
+  // clock and not the stepped one, so it is given real time; and he is read by the key, for what he does next waits on it.
+  for (let i = 0; await inScene('base', 'b.rivalAtTheRail !== null || Boolean(b.dialogBox?.visible)'); i += 1) {
+    if (i === 400) throw new Error('BLUE never went in');
+    await sleep(50);
+    if (await inScene('base', 'Boolean(b.dialogBox?.visible)')) await press('Space');
+    else await wait(50);
+  }
   await touchPlay();
   await quiet();
   await inScene('base', `(b.walkThen([{ x: b.currentTile.x - 4, y: b.currentTile.y }], 'up', () => undefined), true)`);

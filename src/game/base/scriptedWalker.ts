@@ -134,6 +134,11 @@ export class ScriptedWalker {
     return { x: this.sprite.x, y: this.sprite.y };
   }
 
+  /** The sprite itself, for whoever asks what of it can be seen. */
+  public get figure(): Phaser.GameObjects.Sprite {
+    return this.sprite;
+  }
+
   /** Whether it is on this tile, or stepping onto or off it: nobody else may step there. */
   public holds(tile: GridPosition): boolean {
     if (this.goneValue) {

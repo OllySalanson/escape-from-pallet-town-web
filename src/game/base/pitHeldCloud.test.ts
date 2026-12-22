@@ -115,8 +115,8 @@ describe('the portal’s cloud over the vale, as the pit shows it', () => {
   it('opens ground on a homecoming that lifted a step of the cloud, and on no other', () => {
     const none = pitHeld(VALE_CLOUD_MAP_ID, 0);
     const one = pitHeld(VALE_CLOUD_MAP_ID, 1);
-    expect(heldOpened(VALE_CLOUD_MAP_ID, none, one)).not.toBeNull();
-    expect(heldOpened(VALE_CLOUD_MAP_ID, one, null)).not.toBeNull();
+    expect(heldOpened(VALE_CLOUD_MAP_ID, none, one)?.whole).toBe(false);
+    expect(heldOpened(VALE_CLOUD_MAP_ID, one, null)?.whole).toBe(true);
     expect(heldOpened(VALE_CLOUD_MAP_ID, one, one)).toBeNull();
     expect(heldOpened(VALE_CLOUD_MAP_ID, null, null)).toBeNull();
   });

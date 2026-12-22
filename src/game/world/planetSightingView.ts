@@ -102,6 +102,19 @@ export class PlanetSightingView {
     return this.bubble !== null;
   }
 
+  /** Those of them still here, as they are drawn: what the raid's clock and compass are seen through over. */
+  public get sprites(): readonly Phaser.GameObjects.Sprite[] {
+    return this.figures.filter((figure) => !figure.gone).map((figure) => figure.figure);
+  }
+
+  /** Whether any of them can be seen in this much of the world. */
+  public inSight(eye: PlanetEye): boolean {
+    return this.figures.some((figure) => {
+      const { x, y } = figure.drawnAt;
+      return !figure.gone && x < eye.right && x + TILE_SIZE > eye.left && y + CHARACTER_HEAD_PIXEL_Y < eye.bottom && y + CHARACTER_FEET_PIXEL_Y > eye.top;
+    });
+  }
+
   /** All of them off, and nothing left to say. */
   public get gone(): boolean {
     return this.seen && !this.bubble && this.figures.every((figure) => figure.gone);
@@ -251,6 +264,12 @@ export class PlanetPassView {
       return figure;
     });
     this.carryTheThing();
+  }
+
+  /** Those of them still here and the thing over the first one's head, as they are drawn: what the raid's clock and compass are seen through over. */
+  public get sprites(): readonly (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] {
+    const { thing } = this.options;
+    return [...this.figures.filter((figure) => !figure.gone).map((figure) => figure.figure), ...(thing.visible ? [thing] : [])];
   }
 
   /** Whether the first of them has been on the screen, so this was them going by. */
