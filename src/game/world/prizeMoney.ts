@@ -154,11 +154,13 @@ export function prizePaidBeforeLine(trainerName: string): string {
 }
 
 /**
- * Said when the pack could not take all of it: what it took, and that the rest
- * lies on the ground where the fight began, to be picked up once there is room.
+ * Said after the prize when the pack could not take all of it: how much lies on
+ * the ground where the fight began, to be picked up once there is room. The
+ * whole prize is said first, always: a win at SORE LOSER RUFUS's said "You got
+ * ₽1250 for winning!", then "Your pack had room for ₽1250. The other ₽350 is
+ * on the ground.", then put down ₽500 more for his belt, and the best payday in
+ * the game was three sums that came to ₽1600 (a veteran, 22 Dec 2026).
  */
-export function prizeLeftLine(taken: string, left: string): string {
-  return taken === ''
-    ? `Your pack has no room for ${left}. It's on the ground - make room and pick it up.`
-    : `Your pack had room for ${taken}. The other ${left} is on the ground.`;
+export function prizeLeftLine(left: string): string {
+  return `${left} is on the ground. No room!`;
 }
