@@ -9310,6 +9310,14 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   text-shadow: none;
   background: #5c4030;
 }
+/* One that takes back what is done already (`KitPress.undoes`): green is for what goes in, comes along or is built. */
+.pixel-ui .kit-room .kit-press.is-undoing {
+  text-shadow: 0 var(--u) 0 #38241a;
+  background:
+    linear-gradient(#96694a, #96694a) var(--u) var(--u) / calc(100% - var(--u) * 2) var(--u) no-repeat,
+    linear-gradient(#38241a, #38241a) var(--u) calc(100% - var(--u)) / calc(100% - var(--u) * 2) var(--u) no-repeat,
+    #6d4a35;
+}
 .pixel-ui .kit-room .kit-press[aria-disabled] {
   padding: 0 calc(var(--u) * 8);
   color: #d8d0c8;
@@ -9713,6 +9721,11 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   background: none;
   box-shadow: none;
   outline: none;
+}
+/* The first time, his slate is clean: only the one between them, which the cursor is on all the same. */
+.pixel-ui .kit-room .works-hung.is-unseen {
+  opacity: 0;
+  pointer-events: none;
 }
 .pixel-ui .kit-room .works-hung > img {
   position: absolute;

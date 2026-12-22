@@ -31,6 +31,14 @@ describe("BROCK'S WORKSHOP on the page", () => {
     expect(markup).not.toContain('padlock');
   });
 
+  it('has only the one he means the first time: his slate clean, and nothing round it to choose', () => {
+    const shown = shownWith();
+    const markup = workshopScreen({ room: roomFor(shown), shown, touch: false, only: shown.next, you: FIGURE, pictures });
+    expect(markup.match(/class="works-hung [^"]*"/g)).toEqual(['class="works-hung is-short is-unseen"']);
+    expect(markup).toContain(`data-machine="${shown.next}"`);
+    expect(markup).not.toContain('data-mark');
+  });
+
   it('has the X where the others have it, a sign, and nobody on it but the player', () => {
     const markup = screenOf(shownWith());
     expect(markup).toContain('data-close');

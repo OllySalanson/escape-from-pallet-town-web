@@ -174,7 +174,7 @@ try {
       if (there.room !== id) throw new Error(`walkIntoBase stopped at ${JSON.stringify(there)}, not in the ${id}`);
       continue;
     }
-    await page.waitFor(sceneIs('hub'), { what: `walkIntoBase to open the ${id} screen` });
+    await page.waitFor(`${sceneIs('hub')} || ${sceneIs('workshop')}`, { what: `walkIntoBase to open the ${id} screen` });
     await page.evaluate(`document.querySelector('[data-close]').click()`);
     await page.waitFor(sceneIs('base'), { timeoutMs: SLOW_MS });
     await sleep(400);

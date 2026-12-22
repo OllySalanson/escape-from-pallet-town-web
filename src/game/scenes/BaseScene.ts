@@ -14240,9 +14240,7 @@ export class BaseScene extends Phaser.Scene {
     if (this.leaving) {
       return;
     }
-    if (this.saveManager.workshopHasBeenShown()) {
-      this.freshGame();
-    }
+    const firstTime = this.saveManager.workshopHasBeenShown() && this.freshGame().raidProgress.workshopUpgrades.length === 0;
     this.player.stop();
     this.showHint('');
     audioManager.play('menuOpen');
@@ -14270,6 +14268,7 @@ export class BaseScene extends Phaser.Scene {
       // The pack is off their back while they are in with him.
       you: lookTexture(this, readLook(this.savedGame.raidProgress.look), null, this.wornHonours()),
       ...(upgradeId === undefined ? {} : { build: upgradeId }),
+      ...(firstTime ? { firstTime } : {}),
       places: (ask) => {
         placing = ask;
       },

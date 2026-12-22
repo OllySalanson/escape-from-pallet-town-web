@@ -45,7 +45,7 @@ describe('TEAM (Olly, 22 Dec 2026)', () => {
   });
 
   it('hangs BAG and RESCUE from the rail only where they can be gone to', () => {
-    expect(drawn()).toMatch(/data-bag-open.*data-rescue-open/s);
+    expect(drawn()).toMatch(/is-left" data-rescue-open.*is-right" data-bag-open/s);
     expect(drawn({ bag: false, rescue: false })).not.toMatch(/data-bag-open|data-rescue-open/);
   });
 
@@ -62,6 +62,13 @@ describe("TEAM's foot", () => {
     expect(words(one('pidgey'), { seat: 1 })).toEqual(['Stay home', 'Go first', 'Look']);
     expect(words(one('pidgey'), { seat: 0 })).toEqual(['Stay home', 'Look']);
     expect(words(one('pidgey'), { gardens: true })).toEqual(['Come along', 'Garden', 'Look']);
+  });
+
+  // A new player's first press on TEAM sent their own partner home: it was the big green one (22 Dec 2026).
+  it('is green only for somebody who would come along, and the wood of the room for sending them home', () => {
+    expect(teamPresses(one('pidgey'), { seat: 1, coming: 2, touch: true })[0].undoes).toBe(true);
+    expect(teamPresses(one('pidgey'), { seat: null, coming: 2, touch: true }).some(({ undoes }) => undoes)).toBe(false);
+    expect(teamPresses(one('pidgey'), { seat: 0, coming: 1, touch: true }).some(({ undoes }) => undoes)).toBe(false);
   });
 
   it('greys the press that would do nothing, and says so on it', () => {
