@@ -166,12 +166,13 @@ export class DivePainter {
   /** What they left behind last time, shining: at the edge of the screen that is its way once they are too low to see it, and gone as they are down. */
   private theirs(camera: LandCamera, ms: number, t: number): void {
     const { left, screen, you } = this.kit;
+    const shining = 1 - between(t, 0.93, 0.99);
     // Down, it is the raid's own map that has it.
-    if (left && t < 1) {
+    if (left && shining > 0) {
       const way = wayTo(you.foot, left) - camera.yaw;
       // Behind the view there is only the way to it.
       const at = this.painter.seen(camera, left) ?? { x: screen.width / 2 + Math.sin(way) * 1e5, y: screen.height / 2 - Math.cos(way) * 1e5 };
-      paintBag(this.painter, left.bag, heldIn(at, screen), ms, 1 - between(t, 0.93, 1));
+      paintBag(this.painter, left.bag, heldIn(at, screen), ms, shining);
     }
   }
 
