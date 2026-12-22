@@ -137,12 +137,10 @@ export const MAP_STRUCTURE_PARTS: readonly MapStructurePart[] = [
   { name: 'floodplain-relay 2/3', mapId: 'floodplain-relay', part: 2, of: 3, file: 'mapStructure.floodplainRelay2.test.ts' },
   { name: 'floodplain-relay 3/3', mapId: 'floodplain-relay', part: 3, of: 3, file: 'mapStructure.floodplainRelay3.test.ts' },
   { name: 'viridian-city', mapId: 'viridian-city', part: 1, of: 1, file: 'mapStructure.viridianCity.test.ts' },
-  // Greystone Vale: one gate state too big for one file, so it is split by tiles: in one file
-  // its flee sweeps alone ran seven minutes, and in four the slowest part's
-  // took 103 of its 120 seconds on CI before Stormcrown and the caves' sixth
-  // floor added an eighth more ground, and the Lost Garden more again. The
-  // Moor Chapel's night track then asks every sweep twice - by day and by
-  // night - so it takes eight files.
+  // Greystone Vale: one gate state too big for one file, so it is split by
+  // tiles. It took eight files when each tile walked the whole map four times,
+  // and thirteen to twenty-three minutes a file; the eight are kept, because
+  // seconds a file is room for the vale to grow.
   ...([1, 2, 3, 4, 5, 6, 7, 8] as const).map((part) => ({
     name: `greystone-vale ${part}/8`,
     mapId: 'greystone-vale' as const,
@@ -422,11 +420,6 @@ export function describeMapStructure(partName: string): void {
   const RULE_STATES = part.tiles === true && part.part > 1 ? [] : MAP_STATES;
   const sweptTiles = (tiles: readonly GridPosition[]): readonly GridPosition[] =>
     part.tiles === true ? tiles.filter((_, index) => index % part.of === part.part - 1) : tiles;
-  // A map split by tiles is the biggest the game has, and its flee sweeps are
-  // the slowest tests in the suite: a sixth of Greystone Vale's sweep ran a
-  // little past two minutes with three other workers sweeping the same map
-  // beside it. Its sweeps get room for that rather than failing on the clock.
-  const sweepTimeout = part.tiles === true ? 300_000 : undefined;
   const eachRule = (
     title: string,
     rule: (name: string, state: MapState) => void,
@@ -945,7 +938,7 @@ export function describeMapStructure(partName: string): void {
         }
       }
       expect(faults).toEqual([]);
-    }, sweepTimeout);
+    });
 
     it.each(named(MAP_STATES))('%s always gives the hunter somewhere fair to arrive', (_name, state) => {
       const { map } = state;
@@ -1007,7 +1000,7 @@ export function describeMapStructure(partName: string): void {
       }
       expect(faults).toEqual([]);
       expect(worst).toBeGreaterThanOrEqual(HUNTER_MINIMUM_SPAWN_DISTANCE);
-    }, sweepTimeout);
+    });
 
     /**
      * A trainer's watch is a price on a route, so it has to be a price the player
