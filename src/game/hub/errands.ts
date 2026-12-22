@@ -746,7 +746,7 @@ export const ERRANDS: readonly Errand[] = [
     heldBy: {
       name: 'SORE LOSER RUFUS',
       look: 'rich-boy',
-      party: [['mankey', 8]],
+      party: [['mankey', 7]],
       says: "This belt's MINE! The ref blinked, so that final doesn't count!",
       beaten: "That one doesn't count either!",
       handsOver: 'Fine! Take the dumb belt. It pinches anyway.',

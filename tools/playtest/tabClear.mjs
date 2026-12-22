@@ -5,7 +5,7 @@
 //   node tools/playtest/tabClear.mjs <test-mode build url> <out dir> [--port=N] [--windows=800x600,1213x869,1280x800,1920x1080] [--before]
 //
 // For each window it takes a new game into the harbour, measures the canvas
-// and the FEEDBACK tab, opens YOUR TEAM (P), FAVOURS (O, a side panel) and
+// and the FEEDBACK tab, opens TEAM (P), FAVOURS (O, a side panel) and
 // YOUR THINGS (B) and
 // measures each screen's box, and photographs both. It fails where the tab
 // overlaps the canvas (but in a window with room on neither edge), where its words run past either end of the tab - over

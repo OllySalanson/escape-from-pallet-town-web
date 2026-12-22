@@ -221,9 +221,9 @@ const SCREENS = {
   trades: hub('trades'),
   'friend-room': hub('friend'),
   'your-things': open('openThings()'),
-  // THE CHEST in THE BOLTHOLE: its things, and its POKéMON tab.
+  // THE CHEST in THE BOLTHOLE: its things, and TEAM come to from it.
   chest: open('openThings(undefined, true)'),
-  'chest-pokemon': open('openChestPokemon(true)'),
+  'chest-team': open('openTeam({ chest: true })'),
   'your-team': open('openTeam()'),
   pokedex: open('openPokedex()'),
   'the-map': open('openMap()'),
@@ -373,23 +373,16 @@ try {
         }
       }
       // A small window drops decoration, never what the screen is used by
-      // (the cynic's row 30): THE CHEST's card keeps its buttons, and the
-      // Boutique's mirror keeps its figure, whole in its glass.
-      if (name === 'chest-pokemon' || name === 'boutique-shop' || name === 'boutique-wardrobe') {
+      // (the cynic's row 30): the Boutique's mirror keeps its figure, whole in its glass.
+      if (name === 'boutique-shop' || name === 'boutique-wardrobe') {
         const kept = JSON.parse(await page.evaluate(`JSON.stringify((() => {
           const shown = (node) => Boolean(node) && node.getBoundingClientRect().width > 0 && getComputedStyle(node).display !== 'none';
-          const card = [...document.querySelectorAll('#screens .chest-card')].find((each) => !each.hidden);
-          const keys = card ? [...card.querySelectorAll('.chest-key')].filter(shown).length : null;
           const glass = document.querySelector('#screens .bq-glass');
           const figure = glass?.querySelector('.look-figure');
           const box = glass?.getBoundingClientRect();
           const art = figure?.getBoundingClientRect();
-          return { keys, glass: glass ? shown(glass) : null, whole: box && art ? art.top >= box.top - 1 && art.bottom <= box.bottom + 1 && art.left >= box.left - 1 && art.right <= box.right + 1 : null };
+          return { glass: glass ? shown(glass) : null, whole: box && art ? art.top >= box.top - 1 && art.bottom <= box.bottom + 1 && art.left >= box.left - 1 && art.right <= box.right + 1 : null };
         })())`));
-        if (kept.keys === 0) {
-          looseKeys += 1;
-          console.log(`  DROPPED ${name}: the card's buttons are gone`);
-        }
         if (kept.glass === false || kept.whole === false) {
           looseKeys += 1;
           console.log(`  DROPPED ${name}: the mirror's figure is ${kept.glass === false ? 'gone' : 'cut by its glass'}`);

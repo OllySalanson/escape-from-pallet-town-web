@@ -1,5 +1,5 @@
 import { BASE_STAGE_WIDTH } from '../display/stage';
-import { DIALOG_FONT_SIZE } from './screenType';
+import { BIG_FONT_SIZE, DIALOG_FONT_SIZE } from './screenType';
 
 /**
  * The box somebody speaks in, fitted to the stage it is on: the harbour's, the
@@ -30,7 +30,7 @@ export interface SpeechBox {
 }
 
 /** Speech on a phone: the lettering rule's Big, capitals fifteen dots tall. */
-export const BIG_SPEECH = '25px';
+export const BIG_SPEECH = BIG_FONT_SIZE;
 /** Rows of speech stand this far apart, in each of its two sizes. */
 export const speechRow = (fontSize: string): number => (fontSize === BIG_SPEECH ? 29 : 16);
 

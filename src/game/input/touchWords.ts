@@ -19,12 +19,12 @@ import type { TouchShortcut } from './touchShortcuts';
 
 /** Whole lines said better whole than word by word. */
 const LINES: Readonly<Record<string, string>> = {
+  // The Raid Arena trailer's last card (`cutscene/arenaIntro.ts`).
+  'PRESS ANY KEY': 'TAP ANYWHERE',
+  // The keys line of a moment any key ends: a move taught, an evolution (`touchHelpLine` says it a part at a time).
+  'Any key': 'Tap anywhere',
   // The raid's pause plate (`world/windowPause.ts`): any touch plays on.
   'Click or press any key to play on.': 'Tap anywhere to play on.',
-  // YOUR TEAM's empty chest (`ui/teamView.ts`'s EMPTY_CHEST): only a mouse is
-  // dragged (`ui/menuDrag.ts`), and a tap on one standing leaves it at home
-  // (the phone hunt, 5 Dec 2026).
-  'Everybody is going. Drag one here to leave it at home.': 'Everybody is going. Tap one to leave it at home.',
   // MAKE A MAP's note under its tools (`maker/makerView.ts`'s MOUSE_NOTE): a
   // finger draws on the map as a mouse does, and a phone has none of the keys
   // (the phone hunt, 6 Dec 2026).

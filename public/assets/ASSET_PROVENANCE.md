@@ -1009,6 +1009,17 @@ accepted knowingly.
 - **Licence.** This project's own work. The rod, its line, whatever has hold of it and the
   foam behind them are painted at run time and are no file.
 
+### `planet-granny.png` - TEAM PLANET as one old lady, and MEOWTH as another
+
+- **What it is.** Seven cells of 48x48 for the raids out for the boutique's pattern
+  book (`world/planetGranny.ts`): her on one pair of her four feet and on the other,
+  her found out, the dress and its hat empty, and MEOWTH in it, sat down and off in it.
+- **Who made it.** Drawn for this game, every pixel, by `scripts/draw-planet-granny.mjs`
+  with the colours, hats and shading `scripts/planet-ink.mjs` holds for all of
+  TEAM PLANET's pictures. Nothing is taken from any other source. Edit the script
+  and run it again; never the picture.
+- **Licence.** This project's own work.
+
 ### `planet-hole.png` - the hole TEAM PLANET dug for the player, and the two of them in it
 
 - **What it is.** The hole on the raids out for BILL's amber (`world/planetHole.ts`):

@@ -557,7 +557,7 @@ describe('people, signs, landmarks, districts and trainers in a file', () => {
       expect(districtEncounterTables('route-1')[`${map.id}/district-1`]).toBeUndefined();
       const [trainer] = trainersOn(map.id);
       expect(trainer).toMatchObject({ sightRange: 3, facing: 'left', design: 'bug-catcher' });
-      expect(trainer.trainer.party.map((pokemon) => `${pokemon.base.name} ${pokemon.level}`)).toEqual(['Pidgey 5', 'Squirtle 6']);
+      expect(trainer.trainer.party.map((pokemon) => `${pokemon.base.name} ${pokemon.level}`)).toEqual(['Pidgey 4', 'Squirtle 6']);
       // Fresh Pokemon every time, as the shipped trainers are, so a fight never leaks into the next raid.
       expect(trainersOn(map.id)[0].trainer.party[0]).not.toBe(trainer.trainer.party[0]);
       const plan = generateRunPlan(3, undefined, `${map.id}/south-road` as never);

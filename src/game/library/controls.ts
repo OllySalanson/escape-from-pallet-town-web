@@ -38,7 +38,7 @@ export const LIBRARY_CONTROLS = {
   oak: RAID_KEY_LETTERS.objectives,
   /** B: the pack in a raid, BAG at home. */
   pack: RAID_KEY_LETTERS.bag,
-  /** P: the team in a raid, YOUR TEAM at home. */
+  /** P: the team in a raid, TEAM at home. */
   team: RAID_KEY_LETTERS.party,
   /** M: THE MAP, in a raid and at home (`ui/MapScreen.ts`). */
   map: RAID_KEY_LETTERS.map,

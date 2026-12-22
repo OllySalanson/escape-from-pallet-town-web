@@ -298,7 +298,7 @@ describe('one text size for every menu at a given window size (the cynic\'s row 
     const stylesheet = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
     expect(stylesheet).not.toMatch(/\.px-world\b/);
     expect(stylesheet).not.toContain('--world-px');
-    for (const file of ['../scenes/ControlsScene.ts', '../scenes/PokedexScene.ts', '../scenes/ExtractionScene.ts', '../ui/chestPokemonView.ts']) {
+    for (const file of ['../scenes/ControlsScene.ts', '../scenes/PokedexScene.ts', '../scenes/ExtractionScene.ts', '../ui/teamView.ts']) {
       const source = readFileSync(new URL(file, import.meta.url), 'utf8');
       expect(source, file).not.toMatch(/['"]px-world['"]|class="[^"]*px-world/);
     }

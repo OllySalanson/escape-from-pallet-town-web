@@ -40,6 +40,7 @@ import {
   resolveCatchAttempt,
   resolveEnemyTurn,
   resolveTurn,
+  slotRef,
 } from './battleEngine';
 import { PrimaryStatus } from './status';
 import { calculateDamage } from './damage';
@@ -580,7 +581,7 @@ describe('battle turn resolution', () => {
       },
     };
 
-    expect(chooseEnemyMove(constrainedState.enemy, maximumRandom)).toBe(growlIndex);
+    expect(chooseEnemyMove(constrainedState, slotRef('enemy', 0), maximumRandom)).toBe(growlIndex);
 
     const result = resolveTurn(constrainedState, 0, maximumRandom);
     expect(result.events).toMatchObject([

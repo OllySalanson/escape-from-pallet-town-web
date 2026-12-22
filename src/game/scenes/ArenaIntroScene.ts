@@ -42,7 +42,7 @@ import { onSkipPress } from '../cutscene/skipPresses';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { CHARACTER_FEET_PIXEL_Y, CHARACTER_SHEET_COLUMNS, getIdleFrame, getWalkAnimationKey } from '../playerFrames';
 import { SaveManager, type RestoredGame } from '../save/SaveManager';
-import { DIALOG_FONT_SIZE, CHIP_FONT_SIZE } from '../ui/screenType';
+import { BIG_FONT_SIZE, CHIP_FONT_SIZE, DIALOG_FONT_SIZE, TITLE_FONT_SIZE } from '../ui/screenType';
 import { GAME_FONT } from '../ui/gameFont';
 import { drawPixelWindow } from '../ui/pixelWindow';
 import { flashScreen } from '../ui/screenFlash';
@@ -720,11 +720,11 @@ export class ArenaIntroScene extends Phaser.Scene {
     bars.fillRect(0, this.scale.height - LETTERBOX, this.scale.width, LETTERBOX);
   }
 
-  /** SKIP, on every viewing after the first: any key does it, and the chip says so. */
+  /** SKIP and its arrow, on every viewing after the first, as a film says it: any key does it, or a tap. */
   private drawSkipChip(): void {
     const text = this.ui(
       this.add
-        .text(0, 0, `${this.words.skip}  ANY KEY`, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: '#f8f8f0' })
+        .text(0, 0, this.words.skip, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: '#f8f8f0' })
         .setDepth(DEPTH.ui + 52),
     );
     const x = this.scale.width - Math.ceil(text.width) - 14;
@@ -790,7 +790,7 @@ export class ArenaIntroScene extends Phaser.Scene {
 
     // The place, as a title card over the opening shot, and the hour beside it.
     this.at(start + 500, () => {
-      this.bigWord('arena-intro-place', this.words.place, MINT, '30px', LETTERBOX + 22, 2300);
+      this.bigWord('arena-intro-place', this.words.place, MINT, TITLE_FONT_SIZE, LETTERBOX + 22, 2300);
       this.chip(this.words.hour, null, 2300);
     });
     const step = 220;
@@ -1161,7 +1161,7 @@ export class ArenaIntroScene extends Phaser.Scene {
       this.move({ targets: bang, y: bang.y - 4, duration: 120, yoyo: true, repeat: 3 });
       this.time.delayedCall(420, () => {
         audioManager.play('criticalHit');
-        parts.push(this.bigWord('arena-intro-roar', this.words.roar, FIRE, '40px', area.y + area.height - 54, 0, DEPTH.ui + 30));
+        parts.push(this.bigWord('arena-intro-roar', this.words.roar, FIRE, TITLE_FONT_SIZE, area.y + area.height - 62, 0, DEPTH.ui + 30));
       });
       this.time.delayedCall(beatStart('rescue') - start - 260, () => {
         parts.forEach((part) => part.destroy());
@@ -1251,7 +1251,7 @@ export class ArenaIntroScene extends Phaser.Scene {
     });
     this.at(start + 3700, () => {
       audioManager.play('trainerSpotted');
-      this.bigWord('arena-intro-run', this.words.run, GOLD, '40px', LETTERBOX + 12, 900);
+      this.bigWord('arena-intro-run', this.words.run, GOLD, TITLE_FONT_SIZE, LETTERBOX + 12, 900);
     });
   }
 
@@ -1529,7 +1529,7 @@ export class ArenaIntroScene extends Phaser.Scene {
       const area = this.area();
       const dim = this.ui(this.add.rectangle(0, area.y, this.scale.width, area.height, 0x000000, 0.6).setOrigin(0, 0).setDepth(DEPTH.ui + 2));
       this.time.delayedCall(beatStart('arena') - start, () => dim.destroy());
-      const word = this.bigWord('arena-intro-extracted', this.words.extracted, GREEN, '40px', area.y + 22, 0);
+      const word = this.bigWord('arena-intro-extracted', this.words.extracted, GREEN, TITLE_FONT_SIZE, area.y + 18, 0);
       this.time.delayedCall(beatStart('arena') - start, () => word.destroy());
       audioManager.play('victory');
       const found = this.cast.finds;
@@ -1593,8 +1593,8 @@ export class ArenaIntroScene extends Phaser.Scene {
       audioManager.play('prizeSighted');
       const [first, second] = splitCard(this.words.loadout);
       const top = area.y + Math.round(area.height * 0.22);
-      const line1 = this.bigWord('arena-intro-book', first, GOLD, '30px', top, 0);
-      this.bigWord('arena-intro-start', second, MINT, '20px', top + Math.round(line1.height) + 8, 0);
+      const line1 = this.bigWord('arena-intro-book', first, GOLD, TITLE_FONT_SIZE, top, 0);
+      this.bigWord('arena-intro-start', second, MINT, BIG_FONT_SIZE, top + Math.round(line1.height) + 8, 0);
       const press = this.ui(
         this.add
           .text(Math.round(this.scale.width / 2), area.y + area.height - 30, this.words.press, {

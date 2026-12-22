@@ -27,8 +27,8 @@ export function planetArgs(usage) {
   return { option, flag: (name) => args.includes(`--${name}`), raid: { url, out, logic: args.includes('--logic'), still: args.includes('--still'), seed: option('seed'), level: Number(option('level') ?? '5'), window: option('window'), phone: option('phone') } };
 }
 
-/** @param {{url: string, out: string, mission: number, seed?: string|number, level?: number, window?: string, phone?: string, logic?: boolean, still?: boolean}} options `logic` draws nothing in colour and takes no pictures; `still` is a player who asks for less motion */
-export async function planetRaid({ url, out, mission, seed, level = 5, window: size = '1280x720', phone: phoneName, logic = false, still = false }) {
+/** @param {{url: string, out: string, mission: number, seed?: string|number, level?: number, window?: string, phone?: string, logic?: boolean, still?: boolean, owned?: number[]}} options `owned` are the Pokédex numbers the save has caught: with none, a raid's first-catch lesson comes before its way home; `logic` draws nothing in colour and takes no pictures; `still` is a player who asks for less motion */
+export async function planetRaid({ url, out, mission, seed, level = 5, window: size = '1280x720', phone: phoneName, logic = false, still = false, owned }) {
   const phone = phoneName ? DEVICES[phoneName] : undefined;
   const [width, height] = phone ? [phone.width, phone.height] : size.split('x').map(Number);
   mkdirSync(out, { recursive: true });
@@ -74,7 +74,7 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
       });
     }
     await page.send('Page.navigate', { url: address.href });
-    await deploy(page, address.href, { press, click, until, wait, paused: true, missions: mission - 1, raids: mission - 1, level });
+    await deploy(page, address.href, { press, click, until, wait, paused: true, missions: mission - 1, raids: mission - 1, level, ...(owned ? { owned } : {}) });
     await until(`${sceneIs('world')} && !${GAME}.scene.getScene('world').arrival`, 'the raid');
     const goal = await world(`(() => { const at = b.guidedMissionWhere(); return at ? { x: at.x, y: at.y } : null; })()`);
     if (!goal) throw new Error('the raid is out for nothing');
@@ -95,13 +95,15 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
       world(`(() => {
         if (!b.sys.isActive()) return { fight: true };
         const at = b.currentTile, key = (x, y) => x + ',' + y;
+        // The way on is from the tile the step under way ends at: a key still down there is one step past the corner.
+        const from = b.targetTile ?? at;
         const seen = { at: { x: at.x, y: at.y }, away: Math.hypot(at.x - ${to.x}, at.y - ${to.y}), box: b.dialogBox.visible ? b.dialogBox.shownText : null, scene: Boolean(b.cutscene), theirs: b.pendingTrainerBattle?.trainer.id.startsWith('planet-') === true, ran: b.runSession.planetSeen === true, clock: b.runSession.manager.snapshot().remainingMs };
-        if (at.x === ${to.x} && at.y === ${to.y}) return { ...seen, way: null };
+        if (from.x === ${to.x} && from.y === ${to.y}) return { ...seen, way: null };
         const steps = ${JSON.stringify(STEP)};
         const shut = (x, y) => b.collisionData[y]?.[x] !== false || b.isBlocked({ x, y });
         const known = window.standoffWalk?.to === '${to.x},${to.y}' ? window.standoffWalk.ways : null;
-        const next = known?.get(key(at.x, at.y));
-        if (next && !shut(at.x + steps[next][0], at.y + steps[next][1])) return { ...seen, way: next };
+        const next = known?.get(key(from.x, from.y));
+        if (next && !shut(from.x + steps[next][0], from.y + steps[next][1])) return { ...seen, way: next };
         // Grown from where it is going, dearest last, so every tile of it knows its own next step.
         const off = new Set(${JSON.stringify(keepOff)}), ways = new Map([['${to.x},${to.y}', null]]), done = new Set(), rings = [[[${to.x}, ${to.y}]]];
         for (let cost = 0; cost < rings.length; cost += 1) {
@@ -110,18 +112,18 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
             done.add(key(x, y));
             const price = b.currentMap.tallGrass?.[y]?.[x] ? 12 : 1;
             for (const [name, [dx, dy]] of Object.entries(steps)) {
-              const from = [x - dx, y - dy], id = key(...from);
-              if (done.has(id) || off.has(id) || (shut(...from) && !(from[0] === at.x && from[1] === at.y))) continue;
+              const before = [x - dx, y - dy], id = key(...before);
+              if (done.has(id) || off.has(id) || (shut(...before) && !(before[0] === from.x && before[1] === from.y))) continue;
               const best = ways.get(id + '$') ?? Infinity;
               if (cost + price >= best) continue;
               ways.set(id + '$', cost + price);
               ways.set(id, name);
-              (rings[cost + price] ??= []).push(from);
+              (rings[cost + price] ??= []).push(before);
             }
           }
         }
         window.standoffWalk = { to: '${to.x},${to.y}', ways };
-        const way = ways.get(key(at.x, at.y)) ?? null;
+        const way = ways.get(key(from.x, from.y)) ?? null;
         return { ...seen, way, stuck: way === null };
       })()`);
     const readOn = async () => {
@@ -176,9 +178,10 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
       let now = await look(to, keepOff);
       for (let guard = 0; guard < 4000 && !(now.away <= near); guard += 1) {
         if (now.fight) await fight(false, false);
-        if (now.stuck) throw new Error(`there is no way to ${to.x},${to.y}`);
+        // Somebody else's scene may have the lane to itself for a moment.
+        if (now.stuck && !now.scene) throw new Error(`there is no way to ${to.x},${to.y}`);
         if (now.box) await readOn();
-        else await hold(now.fight ? null : now.way);
+        else await hold(now.fight ? null : (now.way ?? null));
         await frames(3);
         now = await look(to, keepOff);
         await each(now);
