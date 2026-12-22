@@ -12,7 +12,7 @@
 // `performance.now()`:
 //
 //   key      the press
-//   title    the title scene gone (after its 180ms fade)
+//   title    the title scene gone, for the opening film, which is skipped at once
 //   base     the hall's scene running
 //   ready    the hall built (`BaseScene.ready`, the end of its create): its first frame
 //
@@ -32,7 +32,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';
-import { GAME, sceneIs } from './deploy.mjs';
+import { GAME, sceneIs, skipTheFilm } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -101,6 +101,8 @@ try {
     await sleep(300);
     const pressedAt = Date.now();
     await page.tap('Enter');
+    // Skipped as soon as it will take a key: what is timed is the wait for the hall, not the film.
+    await skipTheFilm(page);
     await page.waitFor(`Boolean(window.__hallMarks.ready)`, { what: 'the hall', timeoutMs: 60_000 });
     await sleep(2200);
     await page.send('Page.stopScreencast');

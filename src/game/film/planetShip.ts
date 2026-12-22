@@ -305,30 +305,43 @@ function drawHull(to: Picture, midX: number, midY: number, radius: number, ms: n
   }
 }
 
-/** Light out of the bottom of the ship on to a place, as wide as `width` where it lands. */
+/**
+ * The light the ship takes things up in, from `fromX`, `fromY` down to a pool on
+ * the ground `width` to either side of `x`, `y`. Rings of it go up the inside,
+ * one after another, because it lifts and does not only shine.
+ */
 export function drawBeam(to: Picture, fromX: number, fromY: number, x: number, y: number, width: number, ms: number, k: number): void {
-  if (k <= 0) {
+  if (k <= 0 || width < 2) {
     return;
   }
+  const flat = 0.3;
   const top = Math.max(0, Math.round(fromY));
-  const bottom = Math.min(to.height, Math.round(y + width * 0.32));
-  const gold = ink('#d8a02c');
-  for (let py = top; py < bottom; py += 1) {
+  const bottom = Math.min(to.height, Math.round(y + width * flat));
+  const across = (py: number): { readonly mid: number; readonly half: number } => {
     const down = clamp((py - fromY) / Math.max(1, y - fromY));
-    const mid = lerp(fromX, x, down);
-    let half = lerp(width * 0.3, width, down);
-    if (py > y) {
-      half *= Math.sqrt(Math.max(0, 1 - ((py - y) / (width * 0.32)) ** 2));
+    return { mid: lerp(fromX, x, down), half: lerp(width * 0.45, width, down) };
+  };
+  for (let py = top; py < bottom; py += 1) {
+    const { mid, half: straight } = across(py);
+    const half = py > y ? straight * Math.sqrt(Math.max(0, 1 - ((py - y) / (width * flat)) ** 2)) : straight;
+    for (const [reach, bright] of [[1, 0.13], [0.82, 0.12], [0.45, 0.1]] as const) {
+      lightRow(to, Math.round(mid - half * reach), Math.round(mid + half * reach), py, BEAM, bright * k);
     }
-    // Rings of light going up it: it lifts, and does not only shine.
-    const lift = Math.floor((py + ms / 14) / 7) % 3 === 0 ? 1.35 : 1;
-    for (const [reach, bright] of [[1, 0.16], [0.7, 0.16], [0.4, 0.2]] as const) {
-      const left = Math.round(mid - half * reach);
-      const right = Math.round(mid + half * reach);
-      lightRow(to, left, right, py, gold, bright * k * lift);
+  }
+  const apart = Math.max(16, width * 1.1);
+  for (let ring = y - ((ms / 11) % apart); ring > fromY; ring -= apart) {
+    const { mid, half } = across(ring);
+    // Only the near side of each ring, a pixel thick, so it reads as round.
+    for (let dx = -Math.floor(half); dx <= half; dx += 1) {
+      const py = Math.round(ring + Math.sqrt(Math.max(0, 1 - (dx / half) ** 2)) * half * flat);
+      if (py >= top && py < bottom) {
+        lightRow(to, Math.round(mid + dx), Math.round(mid + dx) + 1, py, BEAM, 0.5 * k);
+      }
     }
   }
 }
+
+const BEAM = ink('#e0a834');
 
 function lightRow(to: Picture, left: number, right: number, y: number, colour: number, amount: number): void {
   const red = (colour & 0xff) * amount;

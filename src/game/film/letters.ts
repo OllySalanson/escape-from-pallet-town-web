@@ -1,6 +1,7 @@
 import { bakedGlyph } from '../ui/bakedGlyphs';
 import { GAME_FONT } from '../ui/gameFont';
 import { withPlainApostrophes } from '../ui/pixelText';
+import { NAME_BANDS, NAME_DEPTH, NAME_DEPTH_PX, NAME_EDGE, NAME_FILL, NAME_RIM } from '../ui/titleLettering';
 import { bar, blank, ink, lay, type Picture } from './pixels';
 
 /**
@@ -90,6 +91,8 @@ export function stampRound(to: Picture, shape: Picture, x: number, y: number, co
 
 export interface StampStyle {
   readonly fill: readonly string[];
+  /** Where each colour of the fill starts, down from the top, and the last one ends; evenly, if nothing is said. */
+  readonly bands?: readonly number[];
   readonly rim: string;
   readonly depth: string;
   readonly edge: string;
@@ -99,8 +102,31 @@ export interface StampStyle {
 
 /** TEAM PLANET's letters: gold on black, and never red. */
 export const PLANET_LETTERING: StampStyle = { fill: ['#fff8c8', '#ffe460', '#f8d030', '#d09820'], rim: '#6c4808', depth: '#3c2404', edge: '#0a0614', depthPx: 3 };
+/** The title's own (`ui/titleLettering.ts`). */
+export const TITLE_LETTERING: StampStyle = { fill: NAME_FILL, bands: NAME_BANDS, rim: NAME_RIM, depth: NAME_DEPTH, edge: NAME_EDGE, depthPx: NAME_DEPTH_PX };
 
-const STAMP_PAD = 4;
+/** How far a letter's edge reaches past its ink. */
+export const STAMP_PAD = 4;
+
+/**
+ * One stamped letter as its four coats, bottom first: the edge, the depth, the
+ * rim and the fill. Letters that stand together are laid a coat at a time, so
+ * no letter's edge is over its neighbour's face - which is how the title's name
+ * can be taken to pieces and still be the title's name.
+ */
+export type Coats = readonly [Picture, Picture, Picture, Picture];
+
+export function coatsOf(glyph: Glyph, lineHeight: number, style: StampStyle): Coats {
+  const coat = (): Picture => blank(glyph.ink.width + STAMP_PAD * 2, lineHeight + STAMP_PAD * 2 + style.depthPx);
+  const y = STAMP_PAD + glyph.y;
+  const [edge, depth, rim, fill] = [coat(), coat(), coat(), coat()];
+  stampRound(edge, glyph.ink, STAMP_PAD, y, ink(style.edge), 2, style.depthPx);
+  stampRound(depth, glyph.ink, STAMP_PAD, y, ink(style.depth), 1, style.depthPx - 1);
+  stampRound(rim, glyph.ink, STAMP_PAD, y, ink(style.rim), 1, 0);
+  layBanded(fill, glyph.ink, STAMP_PAD, y, style, glyph.y, lineHeight);
+  return [edge, depth, rim, fill];
+}
+
 const stamped = new Map<string, Picture>();
 
 /** Big words stamped as the title's are: an edge round everything, a rim inside it, depth under it and a banded fill. */
@@ -112,29 +138,22 @@ export function stampedWords(text: string, size: number, style: StampStyle = PLA
   }
   const line = setLine(text, size);
   const picture = blank(line.width + STAMP_PAD * 2, line.height + STAMP_PAD * 2 + style.depthPx);
-  const passes = [
-    { colour: ink(style.edge), reach: 2, drop: style.depthPx },
-    { colour: ink(style.depth), reach: 1, drop: style.depthPx - 1 },
-    { colour: ink(style.rim), reach: 1, drop: 0 },
-  ];
-  for (const { colour, reach, drop } of passes) {
-    for (const glyph of line.glyphs) {
-      stampRound(picture, glyph.ink, STAMP_PAD + glyph.x, STAMP_PAD + glyph.y, colour, reach, drop);
+  const letters = line.glyphs.map((glyph) => ({ x: glyph.x, coats: coatsOf(glyph, line.height, style) }));
+  for (const coat of [0, 1, 2, 3] as const) {
+    for (const { x, coats } of letters) {
+      lay(picture, coats[coat], x, 0);
     }
-  }
-  const bands = style.fill.map(ink);
-  for (const glyph of line.glyphs) {
-    layBanded(picture, glyph.ink, STAMP_PAD + glyph.x, STAMP_PAD + glyph.y, bands, glyph.y, line.height);
   }
   stamped.set(key, picture);
   return picture;
 }
 
 /** Lays a letter in bands of colour down the whole height of its line. */
-export function layBanded(to: Picture, glyph: Picture, x: number, y: number, bands: readonly number[], fromTop: number, height: number): void {
+function layBanded(to: Picture, glyph: Picture, x: number, y: number, style: StampStyle, fromTop: number, height: number): void {
+  const starts = style.fill.map((_colour, index) => Math.round(height * (style.bands?.[index] ?? index / style.fill.length)));
   for (let row = 0; row < glyph.height; row += 1) {
-    const band = Math.min(bands.length - 1, Math.max(0, Math.floor(((fromTop + row + 0.5) / height) * bands.length)));
-    lay(to, glyph, x, y + row, { cut: { x: 0, y: row, width: glyph.width, height: 1 }, colour: bands[band] });
+    const band = starts.findLastIndex((start) => start <= fromTop + row);
+    lay(to, glyph, x, y + row, { cut: { x: 0, y: row, width: glyph.width, height: 1 }, colour: ink(style.fill[Math.max(0, band)]) });
   }
 }
 
@@ -195,9 +214,11 @@ export function sayInBubble(to: Picture, line: string, x: number, y: number, und
 export const LETTERBOX = 18;
 const BLACK = ink('#05040b');
 
-/** The black over and under, `k` of the way in. */
-export function letterbox(to: Picture, k: number): void {
+/** The black over and under, `k` of the way in; only under, over a picture that uses its top. */
+export function letterbox(to: Picture, k: number, over = true): void {
   const deep = Math.round(LETTERBOX * k);
-  bar(to, 0, 0, to.width, deep, BLACK);
+  if (over) {
+    bar(to, 0, 0, to.width, deep, BLACK);
+  }
   bar(to, 0, to.height - deep, to.width, deep, BLACK);
 }

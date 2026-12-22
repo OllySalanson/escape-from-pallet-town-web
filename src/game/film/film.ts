@@ -50,9 +50,40 @@ export interface FilmSetting {
 /** Paints the whole of one frame: `ms` in, from nothing. */
 export type FilmPainter = (screen: Picture, ms: number) => void;
 
+/**
+ * A part of a film that takes a phone a while to get ready, got ready a little
+ * at a time while the part before it plays: a step to a frame, by the film that
+ * has it (`prepare`), and whatever is left of it the moment it is wanted.
+ */
+export interface Shot {
+  readonly paint: FilmPainter;
+  readonly prepare: () => void;
+}
+
+export function shotInSteps(steps: Generator<void, FilmPainter>): Shot {
+  let painter: FilmPainter | undefined;
+  const prepare = (): void => {
+    if (!painter) {
+      const next = steps.next();
+      painter = next.done ? next.value : undefined;
+    }
+  };
+  return {
+    prepare,
+    paint: (screen, ms) => {
+      while (!painter) {
+        prepare();
+      }
+      painter(screen, ms);
+    },
+  };
+}
+
 export interface FilmSound {
   readonly atMs: number;
   readonly effect: SoundEffectName;
+  /** Whose, for a cry. */
+  readonly species?: number;
 }
 
 export interface Film<Told = undefined> {
@@ -86,6 +117,9 @@ export function checkFilm(film: Omit<Film, 'open'>): readonly string[] {
       wrong.push(`${film.id}'s sounds are out of order at ${atMs}ms`);
     }
   });
+  if (film.sounds.some(({ effect, species }) => (effect === 'cry') !== (species !== undefined))) {
+    wrong.push(`${film.id} has a cry that is nobody's, or a Pokemon named for a sound that is not one`);
+  }
   if (film.words.some((line) => /grab it back/i.test(line))) {
     wrong.push(`${film.id} says "Grab it back", which the captain has thrown out`);
   }
@@ -118,7 +152,7 @@ export class FilmPlayback {
   }
 
   /** Lets `deltaMs` go by, and says what is to be heard in it. */
-  public advance(deltaMs: number): readonly SoundEffectName[] {
+  public advance(deltaMs: number): readonly FilmSound[] {
     if (this.over) {
       return [];
     }
@@ -129,11 +163,11 @@ export class FilmPlayback {
     if (this.stillOnly) {
       return [];
     }
-    const heard: SoundEffectName[] = [];
+    const heard: FilmSound[] = [];
     while (this.sounded < this.film.sounds.length && this.film.sounds[this.sounded].atMs <= this.elapsed) {
-      const { atMs, effect } = this.film.sounds[this.sounded];
-      if (this.elapsed - atMs <= TOO_LATE_MS) {
-        heard.push(effect);
+      const sound = this.film.sounds[this.sounded];
+      if (this.elapsed - sound.atMs <= TOO_LATE_MS) {
+        heard.push(sound);
       }
       this.sounded += 1;
     }
