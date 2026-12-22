@@ -2509,7 +2509,7 @@ export class BaseScene extends Phaser.Scene {
           this.remindOfTheMission();
           return;
         }
-        this.theEndIfItHasCome();
+        this.theEndIfItHasCome(true);
         this.walkOnInTheYard(data);
       });
     } else if (data.dojoBout && dojoRun) {
@@ -2554,7 +2554,7 @@ export class BaseScene extends Phaser.Scene {
       } else {
         this.beginCheer();
       }
-    } else if (this.theEndIfItHasCome()) {
+    } else if (this.theEndIfItHasCome(data.continued)) {
       // It has the yard to itself.
     } else if (!room && !this.visit && mapsMovedNews(this.savedGame.raidProgress)) {
       this.hearFirstWords('moved');
@@ -4840,7 +4840,8 @@ export class BaseScene extends Phaser.Scene {
    * to take the player (`whatOakOwes`): he is standing right beside them, says
    * so, and walks them on from there. In to Joy with her bag still in their
    * hands or the partner fainted, to THE BOLTHOLE's door, on to whoever wants
-   * the next thing, to the telescope and the first gym - or nowhere, when the next thing is his own. He used to be left where the walk
+   * the next thing, to the telescope and the first gym - or nowhere, when the next thing is his own, or it is the end of it all
+   * and he is there to see it with them. He used to be left where the walk
    * was going, up to 29 steps away and off the screen, or was nowhere at all
    * (Olly, 22 Dec 2026: "oak can go beside the player on continue").
    */
@@ -4858,7 +4859,15 @@ export class BaseScene extends Phaser.Scene {
     const at = this.besideThePlayer(true);
     const bank = owes === 'joys-counter' || owes === 'joys-door' ? 'center' : owes === 'house' ? 'bolthole' : this.shoreKeeper?.mission.bank;
     // The missions all done, the walk to the first gym carries the last of them.
-    const mission = owes === 'first-gym' ? BANK_MISSIONS[BANK_MISSIONS.length - 1] : BANK_MISSIONS.find((each) => each.bank === bank);
+    const mission = owes === 'first-gym' || owes === 'the-end' ? BANK_MISSIONS[BANK_MISSIONS.length - 1] : BANK_MISSIONS.find((each) => each.bank === bank);
+    if (owes === 'the-end' && this.cheerAfterTheLook) {
+      // Two big moments never at once: after every gym beaten, it is there the next time they are out here.
+      return;
+    }
+    if (owes === 'the-end' && !at) {
+      this.theEndIfItHasCome();
+      return;
+    }
     if (!at || !mission) {
       return;
     }
@@ -4896,6 +4905,8 @@ export class BaseScene extends Phaser.Scene {
         }
       } else if (owes === 'house') {
         this.oakToTheDoor(escort, oak);
+      } else if (owes === 'the-end') {
+        this.oakGoesBack(escort, oak);
       } else if (owes === 'own-want') {
         this.oakSaysHisOwn(escort, oak);
       } else if (owes === 'first-gym') {
@@ -5646,14 +5657,18 @@ export class BaseScene extends Phaser.Scene {
    * Out in the yard with everything home and the end of it not seen: for a
    * player who was not out here when the last thing was handed over (a reload,
    * or a room), or who had it all home before there was an ending. Says whether
-   * there was one to show.
+   * there was one to show. With the harbour's celebration still to come, a game
+   * `continued` has Oak beside them for it, as he is for whoever stays
+   * (`oakIsAtTheirSide`).
    */
-  private theEndIfItHasCome(): boolean {
+  private theEndIfItHasCome(continued = false): boolean {
     if (this.place.room || this.visit || isPlaytestRun()) {
       return false;
     }
     if (harbourAwakeDue(this.savedGame.raidProgress)) {
-      this.theEnding(() => this.beginHarbourAwake());
+      if (!continued) {
+        this.theEnding(() => this.beginHarbourAwake());
+      }
       return true;
     }
     if (endingDue(this.savedGame.raidProgress)) {
@@ -10422,9 +10437,7 @@ export class BaseScene extends Phaser.Scene {
     }
     const x = look.x * TILE_SIZE + TILE_SIZE / 2;
     const y = look.y * TILE_SIZE + TILE_SIZE / 2;
-    const view = camera.worldView;
-    const margin = TILE_SIZE * 3;
-    if (x > view.x + margin && x < view.right - margin && y > view.y + margin && y < view.bottom - margin) {
+    if (this.onScreen(look, 3)) {
       return false;
     }
     this.standStill();
@@ -10436,6 +10449,15 @@ export class BaseScene extends Phaser.Scene {
       camera.pan(x, y, CLOUD_LOOK_PAN_MS, 'Sine.easeInOut');
     }
     return true;
+  }
+
+  /** Whether a tile of the yard is in the picture, this many tiles in from its edge. */
+  private onScreen(tile: GridPosition, margin = 0): boolean {
+    const view = this.cameras.main.worldView;
+    const x = (tile.x + 0.5) * TILE_SIZE;
+    const y = (tile.y + 0.5) * TILE_SIZE;
+    const inset = margin * TILE_SIZE;
+    return x > view.x + inset && x < view.right - inset && y > view.y + inset && y < view.bottom - inset;
   }
 
   /** Back to the player from the place that woke, and the harbour is theirs again; `then` once the camera is home. */
@@ -10530,10 +10552,17 @@ export class BaseScene extends Phaser.Scene {
     this.markHarbourGivers(life);
   }
 
-  /** The place has woken: its name goes up, everybody in it looks round, and it rings. */
+  /**
+   * The place has woken: its name goes up, everybody in it looks round, and it
+   * rings. Its name is a sign for where they are looking, so not over a player
+   * stood somewhere else who was shown it in a film: THE PROMENADE was up over
+   * FOSSIL AVENUE (the veteran of 22 Dec 2026, finding 10).
+   */
   private wakeTheCloudedPlace(banks: readonly number[]): void {
-    const last = banks[banks.length - 1];
-    this.placeSign?.show(CLOUD_BANKS[last].name);
+    const { name, look } = CLOUD_BANKS[banks[banks.length - 1]];
+    if (this.escort || this.cloudLook || this.onScreen(look)) {
+      this.placeSign?.show(name);
+    }
     audioManager.play('cloudFlash');
     for (const figure of this.harbourLifeOutOfTheCloud()) {
       const home = harbourBeatTiles(figure)[0];

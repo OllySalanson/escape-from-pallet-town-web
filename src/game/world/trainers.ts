@@ -43,6 +43,8 @@ export interface RunTrainerEncounter extends TrainerWatch {
    * sheet under the amber trainer tint - see `characterPresentation.ts`.
    */
   readonly design?: CastCharacterDesignId;
+  /** Somebody who stands and looks and comes at the player with them, and is beaten with them (`planetStandoff.ts`). */
+  readonly alongside?: { readonly position: GridPosition; readonly design: CastCharacterDesignId };
   /**
    * Set on a boss: the trainer holding a gate shut. Beating one is recorded for
    * good in `raidProgress.defeatedBosses` under this id, every `MapGate` naming

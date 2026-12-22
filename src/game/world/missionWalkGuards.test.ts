@@ -15,6 +15,7 @@ import { compassCosts, compassWalk, fightsOnWalk, grassOnWalk, ladderErrand, mis
 import { playerLinks } from './sailing';
 import { cloudOver } from './valeCloud';
 import { partyOf, trainerWinRate } from './trainerMeasure';
+import { trainerStandsOn } from './trainerSight';
 
 /**
  * A friend who plays the mission ladder straight - no grinding, one raid a
@@ -208,7 +209,7 @@ describe('a mission’s thing', () => {
           const walls = [
             ...guardedTiles(map.entities, (tile) => map.collision[tile.y]?.[tile.x] !== false),
             ...map.entities.map((entity) => entity.position),
-            ...plan.trainers.filter((trainer) => trainer.mapId === map.id).map((trainer) => trainer.position),
+            ...plan.trainers.filter((trainer) => trainer.mapId === map.id).flatMap(trainerStandsOn),
           ];
           const reach = stepDistances(map.collision, walk.landing.position, new Set(walls.map((tile) => `${tile.x},${tile.y}`)), playerLinks(map));
           if ((reach[thing.y]?.[thing.x] ?? -1) < 0) {

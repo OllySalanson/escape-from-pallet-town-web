@@ -44,6 +44,9 @@ export function spokenLineIndex(introLines: readonly string[]): number {
   return introLines.findIndex((line) => line !== line.toUpperCase());
 }
 
+/** A line that says who says it, as each of a pair's does: VENUS: "Hands off!" */
+const NAMES_ITS_SPEAKER = /^[A-Z][A-Z .'-]*: "/;
+
 /**
  * The prompt shown when the player presses the interact key at a trainer: the
  * trainer's own first line, as FireRed's trainer says it when spoken to, and
@@ -53,7 +56,7 @@ export function spokenLineIndex(introLines: readonly string[]): number {
  */
 export function trainerChallengePrompt(trainerName: string, firstLine?: string): TrainerChallengePrompt {
   return {
-    lines: [firstLine ? `${trainerName}: ${firstLine}` : trainerChallengeLine(trainerName)],
+    lines: [!firstLine ? trainerChallengeLine(trainerName) : NAMES_ITS_SPEAKER.test(firstLine) ? firstLine : `${trainerName}: ${firstLine}`],
     options: [CHALLENGE_OPTION, BACK_AWAY_OPTION],
     selected: 1,
   };
