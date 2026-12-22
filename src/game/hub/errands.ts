@@ -911,8 +911,8 @@ export function isTheGiversOwn(errand: Errand): boolean {
 
 /**
  * Whose the thing is, as somebody at base says it of a favour that is not
- * theirs: the giver's own name for it ("JOY's MEDICINE BAG", "NED's TACKLE
- * BOX"), the name it already has ("BROCK'S CRATE"), or "the" for a place's
+ * theirs: the giver's own name for it ("JOY's MEDICINE BAG", "the ANGLER's
+ * TACKLE BOX"), the name it already has ("BROCK'S CRATE"), or "the" for a place's
  * ("the CHAMPION BELT"). The giver's own, said by the giver: "my PARCEL".
  * The name is in capitals as FireRed writes a person's ("BILL's PC"): "Joy's
  * MEDICINE BAG" in the raid and "JOY!" at home named one nurse two ways (the
@@ -934,13 +934,16 @@ export function errandThingSaid(errand: Errand, byTheGiver = false): string {
 }
 
 /**
- * The giver as somebody at base calls them, in a person's capitals: JOY,
- * FENWICK, the POLICEMAN. "Take it to Nurse Joy." beside "JOY's MEDICINE
- * BAG" named her two ways in one box (the first-missions hunt, 6 Dec 2026).
+ * The giver as somebody at base calls them, in a person's capitals: JOY, the
+ * ANGLER, the POLICEMAN. "Take it to Nurse Joy." beside "JOY's MEDICINE BAG"
+ * named her two ways in one box (the first-missions hunt, 6 Dec 2026), and
+ * NED'S TACKLE BOX, the biggest words on the screen, was for a man every box
+ * calls ANGLER: "Who's NED?" (a new player on a phone, 22 Dec 2026). So it is
+ * what their own words are said under, never the name behind it.
  */
 export function giverCalled(errand: Errand): string {
   const the = /^the (.*)$/i.exec(errand.name);
-  return the ? `the ${the[1].toUpperCase()}` : (errand.name.split(/\s+/).at(-1) ?? errand.name).toUpperCase();
+  return the ? `the ${the[1].toUpperCase()}` : errandKeeperSaid(errand);
 }
 
 /** Where the thing lies, as it is said: at a place called THE something, in anywhere else. */

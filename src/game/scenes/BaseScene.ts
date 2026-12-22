@@ -6249,10 +6249,10 @@ export class BaseScene extends Phaser.Scene {
     }
     const labAwake = hasLifted('lab', cloudBanksLifted(this.savedGame.raidProgress));
     const goodbye = oakGoodbye(this.savedGame.raidProgress, labAwake);
-    // Heard once read, so a page that goes on them has his board say them (`readTheBoard`).
+    // Heard once read, so a page that goes on it is told again.
     const read = (): void => {
-      if (goodbye.explainsPosts) {
-        this.hearFirstWords('stakes');
+      if (goodbye.hears) {
+        this.hearFirstWords(goodbye.hears);
       }
     };
     // His lab still under the cloud, "To the rail!" is where they are both

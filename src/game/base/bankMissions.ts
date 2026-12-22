@@ -1,5 +1,5 @@
 import { nextTileFromDirection, type Direction, type GridPosition } from '../movement/gridMovement';
-import { ERRANDS, errandRecord, errandThingSaid, withErrandAsked, type Errand, type ErrandGiver, type ErrandRecord, type MissionErrand } from '../hub/errands';
+import { ERRANDS, errandRecord, errandThingSaid, giverCalled, withErrandAsked, type Errand, type ErrandGiver, type ErrandRecord, type MissionErrand } from '../hub/errands';
 import type { RaidProgress } from '../save/SaveManager';
 import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBankIndex, cloudBanksEarned, cloudBanksLifted, earnCloudBank, type CloudBankId } from './harbourCloud';
 
@@ -210,7 +210,11 @@ export function missionTitle(errand: Pick<Errand, 'id'>): MissionTitle | undefin
   if (index < 0) {
     return undefined;
   }
-  return { number: index + 1, title: errandThingSaid(BANK_MISSIONS[index].errand).toUpperCase() };
+  const { errand: given } = BANK_MISSIONS[index];
+  const said = errandThingSaid(given);
+  // A keeper called by what they do needs no "the" in a title: ANGLER'S TACKLE BOX.
+  const keepers = said.startsWith(`${giverCalled(given)}'s `);
+  return { number: index + 1, title: (keepers ? said.replace(/^the /, '') : said).toUpperCase() };
 }
 
 const OPPOSITE: Readonly<Record<Direction, Direction>> = { up: 'down', down: 'up', left: 'right', right: 'left' };
