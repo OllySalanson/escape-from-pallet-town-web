@@ -17,7 +17,7 @@ import {
 import type { GridPosition } from '../movement/gridMovement';
 import { CANOPY_BAND, FIGURE_BAND, MARKER_BAND, atRow } from '../world/depths';
 
-const BIRDS_TEXTURE = 'little-birds';
+export const LITTLE_BIRDS_TEXTURE = 'little-birds';
 const SHADOW = 'shadow';
 const TILE = 16;
 /** Patches are looked at this far past the screen, so a flock is there before its ground is. */
@@ -49,9 +49,7 @@ export class Flocks {
     this.scene = scene;
     this.seed = seed;
     this.open = open;
-    if (!scene.textures.exists(BIRDS_TEXTURE)) {
-      paintBirds(scene);
-    }
+    paintLittleBirds(scene);
   }
 
   /** One frame. Says whether a flock on the screen has just gone up. */
@@ -99,8 +97,8 @@ export class Flocks {
       flock,
       up: null,
       images: flock.birds.map(() => ({
-        bird: this.scene.add.image(0, 0, BIRDS_TEXTURE, 'stand').setOrigin(0.5, 1).setDepth(atRow(FIGURE_BAND, flock.tile.y) - 0.0002),
-        shadow: this.scene.add.image(0, 0, BIRDS_TEXTURE, SHADOW).setAlpha(0.3).setDepth(MARKER_BAND + 0.05),
+        bird: this.scene.add.image(0, 0, LITTLE_BIRDS_TEXTURE, 'stand').setOrigin(0.5, 1).setDepth(atRow(FIGURE_BAND, flock.tile.y) - 0.0002),
+        shadow: this.scene.add.image(0, 0, LITTLE_BIRDS_TEXTURE, SHADOW).setAlpha(0.3).setDepth(MARKER_BAND + 0.05),
       })),
     };
   }
@@ -142,9 +140,13 @@ const near = (one: GridPosition, other: GridPosition, tiles: number): boolean =>
 const onScreen = (tile: GridPosition, view: View): boolean =>
   (tile.x + 1) * TILE > view.x && tile.x * TILE < view.x + view.width && (tile.y + 1) * TILE > view.y && tile.y * TILE < view.y + view.height;
 
-function paintBirds(scene: Phaser.Scene): void {
+/** Their picture, for whoever wants a bird sat on something (`world/planetScarecrowsView.ts`): painted once. */
+export function paintLittleBirds(scene: Phaser.Scene): void {
+  if (scene.textures.exists(LITTLE_BIRDS_TEXTURE)) {
+    return;
+  }
   const frames = Object.keys(BIRD_ART) as BirdFrame[];
-  const texture = scene.textures.createCanvas(BIRDS_TEXTURE, (frames.length + 1) * (BIRD_WIDTH + 1), BIRD_HEIGHT);
+  const texture = scene.textures.createCanvas(LITTLE_BIRDS_TEXTURE, (frames.length + 1) * (BIRD_WIDTH + 1), BIRD_HEIGHT);
   if (!texture) {
     return;
   }

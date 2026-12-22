@@ -142,6 +142,8 @@ export class DialogBox extends Phaser.GameObjects.Container {
   }
   /** How much longer the line up now is held before a key may move it on. See `hold`. */
   private heldMs = 0;
+  /** How much longer the box is up and not drawn. See `comeInAfter`. */
+  private unseenMs = 0;
 
   public constructor(scene: Phaser.Scene, options: DialogBoxOptions = {}) {
     const widthPx = options.width ?? DEFAULT_WIDTH;
@@ -312,6 +314,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
     this.onLineShown = onLineShown;
     this.lineIndex = 0;
     this.heldMs = 0;
+    this.beSeen();
     this.hasTriggeredCompletion = false;
     this.prompting = true;
     this.steadyMs = 0;
@@ -340,6 +343,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
    */
   public showProgress(text: string): void {
     this.typewriter = null;
+    this.beSeen();
     this.onLineShown = undefined;
     this.textObject.setText(text);
     this.indicatorElapsedMs = 0;
@@ -359,10 +363,32 @@ export class DialogBox extends Phaser.GameObjects.Container {
     this.heldMs = Math.max(this.heldMs, ms);
   }
 
+  /**
+   * Lets the player see what is in front of them for `ms` before the box just put
+   * up is drawn over it, and starts to type. It is up all the same: the world waits
+   * for it as it does for any, and no key moves it on before anybody has seen it.
+   */
+  public comeInAfter(ms: number): void {
+    this.unseenMs = ms;
+    this.setAlpha(0);
+  }
+
+  private beSeen(): void {
+    if (this.unseenMs > 0) {
+      this.unseenMs = 0;
+      this.setAlpha(1);
+    }
+  }
+
   public update(deltaMs: number): void {
     if (!this.visible || !this.typewriter || this.typewriter.isDone) {
       return;
     }
+    if (this.unseenMs > Math.max(0, deltaMs)) {
+      this.unseenMs -= Math.max(0, deltaMs);
+      return;
+    }
+    this.beSeen();
     this.heldMs = Math.max(0, this.heldMs - Math.max(0, deltaMs));
 
     this.typewriter.update(deltaMs);
@@ -378,7 +404,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
   }
 
   public skip(): void {
-    if (!this.typewriter || this.typewriter.isDone) {
+    if (!this.typewriter || this.typewriter.isDone || this.unseenMs > 0) {
       return;
     }
 
@@ -393,7 +419,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
       return false;
     }
 
-    if (!this.typewriter.isComplete || this.heldMs > 0) {
+    if (!this.typewriter.isComplete || this.heldMs > 0 || this.unseenMs > 0) {
       return false;
     }
 
@@ -418,6 +444,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
 
   /** Takes the box down, whatever was still to be read: somebody skipped the talk. */
   public dismiss(): void {
+    this.beSeen();
     this.setVisible(false);
     this.triggerCompletion();
   }
@@ -436,7 +463,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
   }
 
   public get isCurrentMessageComplete(): boolean {
-    return (this.typewriter?.isComplete ?? false) && this.heldMs <= 0;
+    return (this.typewriter?.isComplete ?? false) && this.heldMs <= 0 && this.unseenMs <= 0;
   }
 
   /** The words in the box now, as far as they have typed: for test mode's `describe()`. */

@@ -1043,6 +1043,18 @@ accepted knowingly.
   the pictures.
 - **Licence.** This project's own work.
 
+### `planet-scarecrows.png` - TEAM PLANET being scarecrows
+
+- **What it is.** The two of them on a pole each in GARDENER IVY's beans
+  (`world/planetScarecrows.ts`): leaning on it, scratching, and then arms out with
+  their eyes left, at you and right, and found out. Twelve cells of 32x48.
+- **Who made it.** Drawn for this game, every pixel, by
+  `scripts/draw-planet-scarecrows.mjs` with the colours, hats and shading
+  `scripts/planet-ink.mjs` holds for all of TEAM PLANET's pictures. Nothing is taken
+  from any other source. Edit the script and run it again; never the picture.
+- **Licence.** This project's own work. The birds sat on them are the vale's own
+  (`feel/flocks.ts`) and the straw is painted at run time: neither is a file.
+
 ### `planet-hole.png` - the hole TEAM PLANET dug for the player, and the two of them in it
 
 - **What it is.** The hole on the raids out for BILL's amber (`world/planetHole.ts`):
