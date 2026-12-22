@@ -132,7 +132,6 @@ import type { ActiveRunSession } from '../run/RunSession';
 import type { PackedCatch, RaidCarriage } from '../run/raidCarriage';
 import { packFill } from '../ui/packJar';
 import {
-  HUNTER_SEARCH_MS,
   beginHunterDisengage,
   resolveHunterBattleLoss,
   type HunterState,
@@ -220,7 +219,6 @@ import {
   packRoomRowForm,
   formatWildEscapeCommand,
   heldGearLabel,
-  hunterFleeMessages,
   moveCommandLayout,
   moveGuidanceLayout,
   moveGuidanceFor,
@@ -3533,7 +3531,9 @@ export class BattleScene extends Phaser.Scene {
    * Hunter pursuit battles are deliberately escapable, unlike ordinary trainers, and
    * the escape never fails. A failure roll here would drop the player back beside a
    * pursuer they cannot outrun, which is the loop this exit exists to break; the cost
-   * is raid time instead, charged up front and stated on the command.
+   * is raid time instead, charged up front and stated on the command. Nothing is said
+   * about it here: back on the map the time is knocked off the clock and the hunter
+   * stands with a "?" over it (`WorldScene.noteTheGetaway`), where four boxes said so.
    */
   private fleeFromHunter(): void {
     if (this.exhibition?.stake) {
@@ -3546,32 +3546,17 @@ export class BattleScene extends Phaser.Scene {
       this.yieldTheBout();
       return;
     }
-    // Asked before the price is paid, with the numbers the command was labelled by.
-    const endsRaid = this.hunterFleeLabel() === 'FLEE: RAID LOST';
-    const penaltyMs = this.runSession?.manager.registerHunterFlee().penaltyMs;
+    this.runSession?.manager.registerHunterFlee();
     if (this.hunterState) {
       this.hunterState = beginHunterDisengage(this.hunterState);
     }
     // Paid for and gone: written down as the world it gets away to, so a reload
     // is neither the fight again nor the price back.
     this.writeFightOver();
-    this.pendingBattleExit = true;
-    this.mode = 'events';
+    this.mode = 'finished';
     this.commandContainer.setVisible(false);
     audioManager.play('flee');
-    this.dialog.showMessages(
-      penaltyMs === undefined
-        ? [WILD_ESCAPE_SUCCESS_MESSAGE]
-        : [
-          ...hunterFleeMessages(
-            this.trainer?.name ?? 'the hunter',
-            this.trainer?.getawayText,
-            penaltyMs,
-            HUNTER_SEARCH_MS,
-            endsRaid,
-          ),
-        ],
-    );
+    this.returnToWorld();
   }
 
   /** A bout given up: it goes home lost, after one line. */

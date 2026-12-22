@@ -131,7 +131,7 @@ export interface ActiveRunSession {
    * the same hunters it took the player from.
    */
   hunterPacks?: Map<WorldMapId, HunterPack>;
-  /** Whether this raid has had its minute-left word about the enrage (`WorldScene.warnOfEnrage`). */
+  /** Whether this raid's clock has struck its last minute (`WorldScene.strikeTheMinute`). */
   enrageWarned?: boolean;
   /**
    * The fight the raid ends in when the enrage's fifteen seconds run out

@@ -86,7 +86,8 @@ somebody has heard you do it.
 Nothing on the screen tells you what to do. There's the clock, and under it a little compass: gold, it
 points at the job (or, with no job on, whatever's worth having); green, it points the way out. When it
 changes its mind the needle spins right round, so you'll notice even with your eyes on the road. It goes
-green when the job's done, when somebody's after you, and with thirty seconds left, whatever you think.
+green when the job's done, when somebody's after you, and with a minute left, when the clock gives a
+thump to make sure you're looking.
 A little picture beside it shows what it's after. Want it after something else? Ask Oak (O), tune his
 wireless to the thing, and put the set away: the compass follows that instead. Ask after a hunter and
 it goes red, which is your cue to walk the other way.

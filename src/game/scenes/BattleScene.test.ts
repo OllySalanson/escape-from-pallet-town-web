@@ -257,7 +257,6 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
         name: 'BLUE',
         party: [new Pokemon(PIDGEY, 6)],
         defeatText: 'What?! I was just warming up... Smell ya later!',
-        getawayText: 'BLUE: "Run, then!"',
       }
     : options.authoredTrainer || options.double
       ? {
@@ -891,6 +890,8 @@ describe('escaping the hunter', () => {
       hunterBattle: true,
       runSession,
     });
+    const returned = vi.fn();
+    Object.assign(scene as object, { returnToWorld: returned });
     // A roll that would fail any chance-based escape: the hunter's exit must not have one.
     vi.spyOn(Math, 'random').mockReturnValue(0.999);
 
@@ -899,13 +900,10 @@ describe('escaping the hunter', () => {
 
     expect(runSession.manager.snapshot().elapsedMs).toBe(40_000);
     expect(runSession.manager.snapshot().hunterFlees).toBe(1);
-    expect(dialog.shownMessages).toEqual([
-      'You broke away from BLUE!',
-      // The hunter's own parting shot, which is the rival's line (`hunters.ts`).
-      'BLUE: "Run, then!"',
-      'BLUE lost your trail for 20s.',
-      'That cost 40s off the clock.',
-    ]);
+    // Nothing to read and nothing to press: the clock and the hunter's "?" say
+    // it on the map (`getawaySeen.test.ts`).
+    expect(dialog.shownMessages).toEqual([]);
+    expect(returned).toHaveBeenCalledTimes(1);
     const hunterState = (scene as unknown as { hunterState: { searchRemainingMs?: number; pendingBreakaway?: boolean } })
       .hunterState;
     expect(hunterState.searchRemainingMs).toBe(HUNTER_SEARCH_MS);
@@ -914,7 +912,7 @@ describe('escaping the hunter', () => {
 
   it('hands the disengaged hunter back to the world so pursuit resumes from the fallback tile', () => {
     const runSession = startedRunSession();
-    const { scene, renderedTexts, dialog } = createBattleSceneHarness({
+    const { scene, renderedTexts } = createBattleSceneHarness({
       hunterBattle: true,
       runSession,
     });
@@ -939,8 +937,6 @@ describe('escaping the hunter', () => {
 
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
     read(renderedTexts)[1].handlers.pointerdown();
-    dialog.isCurrentMessageComplete = true;
-    (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
 
     expect(worldData.hunterState?.searchRemainingMs).toBe(HUNTER_SEARCH_MS);
     expect(worldData.hunterState?.pendingBreakaway).toBe(true);

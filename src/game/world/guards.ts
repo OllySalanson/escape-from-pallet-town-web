@@ -4,7 +4,7 @@ import type { Direction, GridPosition } from '../movement/gridMovement';
 import { markWouldCoverThePlayer } from './cutscenes';
 import { withArticle } from '../ui/article';
 import { spaceHint } from '../ui/hintLine';
-import { pokemonCry, pokemonName, type FigureSpeciesId } from './pokemonFigures';
+import { pokemonName, type FigureSpeciesId } from './pokemonFigures';
 
 /**
  * A guard: a wild Pokemon sat in front of something worth having, which comes
@@ -18,8 +18,9 @@ import { pokemonCry, pokemonName, type FigureSpeciesId } from './pokemonFigures'
  * parked on a cache; within `GUARD_WATCH_RANGE` it turns to face the player,
  * bobs and the hint line names it, its level and what it guards (as the
  * landmark's own caption does, from further off); and the step that
- * puts the player within `GUARD_REACH` is met with the trainer's own mark, a
- * lunge and its line, and then the fight.
+ * puts the player within `GUARD_REACH` is met with the trainer's own mark, two
+ * stamps and a lunge, and then the fight, with no box to read: it is sat on
+ * the thing it guards, the fight names it, and beating it says what it gave up.
  *
  * Beaten or caught, it is gone for the raid and what it guarded is open - with
  * its hoard, a stone (`GUARD_HOARDS`), on top. Fled from, it is still there:
@@ -257,20 +258,6 @@ export function facingToward(from: GridPosition, to: GridPosition): Direction {
   return dy > 0 ? 'down' : 'up';
 }
 
-/**
- * What a guard says as it comes: its cry, then what it is guarding - or, come
- * at again after a fight the player ran from, only that it is not letting them by.
- */
-export function guardChargeLines(guard: Pick<Guard, 'species' | 'guards'>, again = false): readonly string[] {
-  const name = pokemonName(guard.species).toUpperCase();
-  // The landmark's name as its caption says it, in capitals and with no article,
-  // as FireRed names a place: 'the Hive Row' read wrong.
-  const place = guard.guards.name.toUpperCase();
-  return again
-    ? [`The ${name} won't let you near ${place}!`]
-    : [pokemonCry(guard.species), `The wild ${name} guards ${place}!`];
-}
-
 /** Who and how strong, as the hint line and the landmark's caption say it, in the battle plate's words: GASTLY Lv 12. */
 export function guardBadge(guard: Pick<Guard, 'species' | 'level'>): string {
   return `${pokemonName(guard.species).toUpperCase()} Lv ${guard.level}`;
@@ -348,36 +335,44 @@ export function guardedCaptionLine(guard: Pick<Guard, 'species' | 'level'>, hoar
 }
 
 /**
- * The beat timings. The mark is the trainer approach's own length less a
- * little, because the player is already beside it and there is no walk to
- * follow: long enough to find the mark, then the lunge, which is the whole of
- * the difference between being spotted and being gone for.
+ * The beat timings. The mark is up for as long as the two stamps under it
+ * take, which is less than a trainer's, because the player is already beside
+ * it and there is no walk to follow: long enough to find the mark, then the
+ * lunge, which is the whole of the difference between being spotted and being
+ * gone for.
  */
-export const GUARD_ALERT_MS = 450;
+export const GUARD_STAMP_MS = 160;
+const GUARD_STAMPS = 2;
+export const GUARD_ALERT_MS = 400;
 export const GUARD_LUNGE_MS = 240;
-export const GUARD_SETTLE_MS = 100;
 
 /**
- * A guard coming at the player: they turn to it, the sting and the mark go up
- * over it, it lunges, and it says its line - after which the fight queued
- * behind the line begins. Under a second of the world's own time, so the raid
- * clock does not pay for it, as it does not for a trainer's approach.
+ * A guard coming at the player: they turn to it and it to them, the sting and
+ * the mark go up over it, it stamps the ground and lunges, and the fight queued
+ * behind the beat begins. It said its line here, "The wild GASTLY guards
+ * SAILORS' REST!", over the picture of a GASTLY sat on SAILORS' REST (the
+ * captain, 25 Nov 2026: "show with animation, not text"). Under a second of
+ * the world's own time, so the raid clock does not pay for it, as it does not
+ * for a trainer's approach.
  */
 export function guardChargeCutscene(
   guard: Guard,
   player: GridPosition,
-  lines: readonly string[],
-  /** Come at again after a fight the player ran from: no sting and no mark, only the lunge. */
+  /** Come at again after a fight the player ran from: no sting and no mark, one stamp and the lunge. */
   again = false,
 ): Cutscene {
   const playerFacing = facingToward(player, guard.position);
+  const stamp: CutsceneAction = { kind: 'stamp', actor: guard.id, durationMs: GUARD_STAMP_MS };
   const spotted: CutsceneAction[] = again
-    ? []
+    ? [stamp]
     : [
         { kind: 'sound', effect: 'trainerSpotted' },
-        markWouldCoverThePlayer(guard.position, player)
-          ? { kind: 'wait', durationMs: GUARD_ALERT_MS }
-          : { kind: 'emote', actor: guard.id, emote: 'spotted', durationMs: GUARD_ALERT_MS },
+        // The mark is up over the stamps, and goes as it comes for them.
+        ...(markWouldCoverThePlayer(guard.position, player)
+          ? []
+          : [{ kind: 'emote', actor: guard.id, emote: 'spotted', durationMs: GUARD_ALERT_MS, waitForCompletion: false } as const]),
+        ...Array.from({ length: GUARD_STAMPS }, () => stamp),
+        { kind: 'wait', durationMs: GUARD_ALERT_MS - GUARD_STAMPS * GUARD_STAMP_MS },
       ];
   return {
     id: `guard-charge:${guard.id}`,
@@ -389,8 +384,6 @@ export function guardChargeCutscene(
       { kind: 'turn', actor: PLAYER_ACTOR, facing: playerFacing },
       ...spotted,
       { kind: 'lunge', actor: guard.id, toward: player, durationMs: GUARD_LUNGE_MS },
-      { kind: 'wait', durationMs: GUARD_SETTLE_MS },
-      { kind: 'say', lines, about: [guard.position] },
     ],
   };
 }

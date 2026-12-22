@@ -1,4 +1,4 @@
-// A raid the clock runs out on, photographed from Oak's minute warning to the
+// A raid the clock runs out on, photographed from its last seconds to the
 // screen it ends on: the ENRAGED fifteen seconds, then - as the game ships -
 // the world fading to black and the lost raid's card (`WorldScene.resolveExpiredRun`),
 // or, on a build with the last stand on (`src/game/run/lastStand.ts`), the
@@ -90,12 +90,11 @@ try {
   await wait(1500);
   // A touch first, so a phone's pictures are in touch play with the pad up.
   if (phone) await touchTap(page, 2, 2);
-  // Eight seconds left: Oak's minute warning comes up on the next frame, and
-  // is photographed once it has finished typing.
+  // Eight seconds left: the clock strikes on the next frame, and is
+  // photographed with its words beside it (`WorldScene.strikeTheMinute`).
   await page.evaluate(`(() => { const m = ${W}.runSession.manager; m.elapsedMsValue = m.durationMs - 8000; return 1; })()`);
-  await until(`${W}.dialogBox.visible && /lost!|out!/.test(${W}.dialogBox.shownText ?? '')`, "Oak's whole warning", 100);
-  await wait(300);
-  await shoot('oak-minute-warning');
+  await wait(600);
+  await shoot('last-minute-struck');
   await until(`${W}.runSession.manager.snapshot().remainingMs <= 0`, '0:00');
   await wait(3000);
   await shoot('enraged');

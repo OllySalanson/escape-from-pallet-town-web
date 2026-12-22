@@ -100,6 +100,11 @@ export type CutsceneAction =
       readonly toward: GridPosition;
       readonly durationMs: number;
     } & ActionCommon)
+  /**
+   * A Pokemon stamping where it stands: up off the ground and down hard, the
+   * scene shaking the ground under it as it lands (`CutsceneFrame.landings`).
+   */
+  | ({ readonly kind: 'stamp'; readonly actor: string; readonly durationMs: number } & ActionCommon)
   | ({
       readonly kind: 'teleport';
       readonly actor: string;
@@ -151,7 +156,7 @@ export interface CutsceneActorFrame {
   readonly visible: boolean;
   /** The mark over the actor's head, with how long it has been up. */
   readonly emote: { readonly kind: CutsceneEmote; readonly elapsedMs: number } | null;
-  /** How far off the ground it is, in tiles: only ever above nothing while it lunges. */
+  /** How far off the ground it is, in tiles: only ever above nothing while it lunges or stamps. */
   readonly lift?: number;
 }
 
@@ -176,6 +181,8 @@ export interface CutsceneFrame {
   readonly sounds: readonly SoundEffectName[];
   /** Pictures sent off this tick - never repeated on a later one. */
   readonly flights: readonly CutsceneFlight[];
+  /** The tiles somebody stamping came down on this tick - never repeated on a later one. */
+  readonly landings: readonly GridPosition[];
   readonly fade: { readonly to: 'black' | 'clear'; readonly durationMs: number } | null;
   /**
    * True while the cutscene is held on a beat the player has to answer. It is
@@ -196,6 +203,7 @@ export function actionDurationMs(action: CutsceneAction): number | null {
     case 'emote':
     case 'fade':
     case 'lunge':
+    case 'stamp':
     case 'fly':
       return action.durationMs;
     case 'move':
@@ -250,8 +258,8 @@ export function checkCutscene(cutscene: Cutscene): readonly string[] {
     if (action.kind === 'say' && action.lines.length === 0) {
       say(`${at} has no lines, so it would wait on a box nobody can see`);
     }
-    if (action.kind === 'lunge' && action.durationMs <= 0) {
-      say(`${at} is a lunge that takes no time, so nobody would see it`);
+    if ((action.kind === 'lunge' || action.kind === 'stamp') && action.durationMs <= 0) {
+      say(`${at} is a ${action.kind} that takes no time, so nobody would see it`);
     }
     if (action.kind === 'fly' && action.durationMs <= 0) {
       say(`${at} sends a picture that takes no time to arrive, so nobody would see it go`);
@@ -283,6 +291,8 @@ interface MutableActor {
 /** How far a lunge carries toward its mark and how high it leaves the ground, in tiles. */
 export const LUNGE_REACH = 1 / 3;
 export const LUNGE_LIFT = 1 / 4;
+/** How high a stamp comes down from, in tiles. */
+export const STAMP_LIFT = 5 / 16;
 
 interface RunningAction {
   readonly action: CutsceneAction;
@@ -326,6 +336,8 @@ export class CutscenePlayer {
   private current: RunningAction | null = null;
   private waiting = false;
   private finished = false;
+  /** Where somebody stamping has come down since the last frame was handed out. */
+  private landings: GridPosition[] = [];
   public readonly cutscene: Cutscene;
 
   public constructor(cutscene: Cutscene) {
@@ -438,12 +450,15 @@ export class CutscenePlayer {
     // Last, so a beat started part-way through this tick is advanced by the
     // part of the tick it was running for rather than by all of it.
     this.advanceBackground(deltaMs, remainingMs);
+    const landings = this.landings;
+    this.landings = [];
 
     return {
       actors: this.frameActors(),
       speech,
       sounds,
       flights,
+      landings,
       fade,
       waitingForPlayer: this.waiting,
       done: this.finished,
@@ -523,7 +538,21 @@ export class CutscenePlayer {
       const dy = Math.sign(action.toward.y - origin.y);
       actor.x = origin.x + dx * LUNGE_REACH * arc;
       actor.y = origin.y + dy * LUNGE_REACH * arc;
-      actor.lift = LUNGE_LIFT * arc;
+      // Down the screen it comes straight at its mark: a hop up took back all
+      // but a pixel of the reach down, and it looked to be standing still.
+      actor.lift = dy > 0 ? 0 : LUNGE_LIFT * arc;
+      return;
+    }
+    if (action.kind === 'stamp') {
+      const actor = this.actors.get(action.actor);
+      if (!actor) {
+        return;
+      }
+      const landed = elapsedMs >= durationMs;
+      actor.lift = landed ? 0 : STAMP_LIFT * Math.sin((Math.PI * elapsedMs) / durationMs);
+      if (landed) {
+        this.landings.push({ x: actor.x, y: actor.y });
+      }
       return;
     }
     if (action.kind !== 'move') {

@@ -17,7 +17,7 @@ import { oakOpeningLines } from '../base/starterTable';
 import { catchLessonMessage, catchLessonOpening, trainerBeatenLine } from '../pokemon/battle/battleFlow';
 import { fieldHealHint } from '../world/fieldHealHint';
 import { FIRST_CATCH_LANDING_LINES, firstCatchCallsTheKeeperLines, missedCatchCallsTheKeeperLines } from '../world/firstCatch';
-import { guardBeatenLine, guardChargeLines } from '../world/guards';
+import { guardBeatenLine } from '../world/guards';
 import { caughtLines, HUNTER_RIVALS } from '../world/hunters';
 import { getErrand } from './errands';
 import { FIRST_WORDS } from './firstWords';
@@ -78,7 +78,6 @@ describe('the first two missions, eight words a box', () => {
     OAK_GOES_BACK,
     said('OAK', FIRST_WORDS.benchCatch.lines[0]),
     ...key.landing!,
-    ...guardChargeLines({ species: 'meowth', guards: { poiId: 'hoard', key: 'hoard', name: 'Meowth’s Hoard' } } as never),
     guardBeatenLine('meowth', 'Meowth’s Hoard', 'the BOLTHOLE KEY'),
     OAK_FOUND_THE_KEY,
     OAK_SHOWS_THE_KEY,

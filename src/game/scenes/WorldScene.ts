@@ -228,7 +228,7 @@ import { fromMouse } from '../ui/gridArranging';
 import { DRAG_SLOP_PX } from '../ui/menuDrag';
 import { rollEncounter, type WildEncounter } from '../world/wildEncounters';
 import { tableForStep } from '../world/arrowRoutes';
-import { aheadAlongWalk, CompassNeedle, compassLeaving, compassNeedlePoint, compassPoint, COMPASS_FLASH_MS, COMPASS_SWITCH_MS, type CompassMode, type CompassPicture, type CompassView } from '../world/raidCompass';
+import { aheadAlongWalk, COMPASS_TURNS_OUT_MS, CompassNeedle, compassHeldOut, compassLeaving, compassNeedlePoint, compassPoint, COMPASS_FLASH_MS, COMPASS_SWITCH_MS, type CompassMode, type CompassPicture, type CompassView } from '../world/raidCompass';
 import { caughtLegends, legendCaught } from '../world/legends';
 import {
   NOT_EVEN_A_NIBBLE,
@@ -329,6 +329,7 @@ import {
   type StandingBoardProgress,
 } from '../objectives';
 import { RunPhase } from '../run/RunManager';
+import { hunterFleePenaltyMs } from '../run/fleePenalty';
 import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS, formatRaidClock, missionRideCalledMs } from '../run/raidClock';
 import { CLOCK_WINDS_MS, GIFT_LANDS_MS, woundClock, type WoundClock } from '../ui/woundClock';
 import { isLastStandOn } from '../run/lastStand';
@@ -344,7 +345,8 @@ import {
   deployedRaidCondition,
 } from '../run/raidSettlement';
 import { BASE_STAGE_WIDTH } from '../display/stage';
-import { RaidHud } from '../ui/RaidHud';
+import { RaidHud, type ClockBlow } from '../ui/RaidHud';
+import { PRICE_SHOWN_MS, REACTION_MS, knockedClock, thumpSwell, type KnockedClock } from '../ui/reactions';
 import { MapScreen, chartOfMap, warmChart } from '../ui/MapScreen';
 import { PanelLean, type SidePanelView } from '../ui/sidePanel';
 import { HunterEdgeGlow } from '../ui/HunterEdgeGlow';
@@ -536,7 +538,6 @@ import {
   chargingGuard,
   guardReach,
   guardChargeCutscene,
-  guardChargeLines,
   guardHint,
   GUARD_WATCH_HOP_MS,
   facingToward,
@@ -1166,6 +1167,9 @@ const DUST_LIGHT_INK = 0xb8a880;
 /** The ground taking the landing: how long it shakes, how hard, and how many dashes make the ring. */
 const LANDING_SHAKE_MS = 170;
 const LANDING_SHAKE_PX = 4;
+/** And taking a stamp, which is a wild Pokemon's and not a fall out of the sky. */
+const STAMP_SHAKE_MS = 90;
+const STAMP_SHAKE_PX = 1;
 const SHOCK_DASHES = 30;
 const DUST_DARK_INK = 0x806848;
 
@@ -1179,8 +1183,17 @@ const OPPOSITE_DIRECTION: Record<Direction, Direction> = {
 /** A secret's Pokemon, met. */
 type SecretMeet = Extract<SecretReward, { kind: 'meet' }>;
 
-/** How much raid clock is left when Oak first warns of the enrage (`WorldScene.warnOfEnrage`). */
-const ENRAGE_WARNING_MS = 60_000;
+/** How long "OUT BY 0:00!" stands beside the clock, the once a save it does (`WorldScene.strikeTheMinute`). */
+const MINUTE_WORDS_MS = 4_000;
+
+/** How long the world is back on the screen after a fight before the price of a getaway comes off the clock: the drop is there to be seen. */
+const GETAWAY_BEAT_MS = 220;
+
+/** How long a "?" is kept on the screen over a hunter got away from who stands just off it. */
+const GETAWAY_SEEN_MS = 1_200;
+
+/** How often a hunter that has lost the player looks another way. */
+const LOST_LOOK_MS = 420;
 
 /**
  * The ladder's first mission's keeper, by its thing, as she rings in after the
@@ -1686,6 +1699,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         waitingForPlayer: boolean;
         /** What was queued behind its line - a fight - waits for its last beat (`handleRunResolutionComplete`). */
         resolutionHeld?: boolean;
+        /** The dust under somebody stamping, and how long since they came down (`tendStampDust`). */
+        dust?: { readonly graphics: Phaser.GameObjects.Graphics; sinceMs: number; at: GridPosition };
       }
     | undefined;
   /**
@@ -1872,6 +1887,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private packShouter: PackHunter | null = null;
   /** The hunter that last gave up on the player, and when, so the radio can say so. */
   private packLost: { readonly hunter: PackHunter; readonly atMs: number } | null = null;
+  /** Time knocked off the clock for a getaway, and when it is seen to go (`knockedClock`); null until the world is drawn. */
+  private clockKnock: { readonly costMs: number; atMs: number | null; heard: boolean } | null = null;
+  /** When this world came up from a hunter the player got away from, so its "?" pops up as the price drops; null for any other. */
+  private gotAwayAtMs: number | null = null;
+  /** When the clock struck its last minute, and since when its words have stood clear beside it; null when they are not owed (`strikeTheMinute`). */
+  private minuteStruck: { readonly atMs: number; wordsFromMs: number | null } | null = null;
   /** The "?" over each hunter of the pack looking about for the player where it lost them. */
   private packSearchMarks = new Map<string, Phaser.GameObjects.Graphics>();
   /** The dark red ring GIOVANNI stands in, so the one hard hunter is told from the five at a glance. */
@@ -2006,6 +2027,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.progressRead = undefined;
     this.compassSwitchedAtMs = null;
     this.compassNeedle.hold(null);
+    this.clockKnock = null;
+    this.gotAwayAtMs = null;
+    this.minuteStruck = null;
     this.clockGrows = undefined;
     // The camera it moved was the last raid's: this one follows the player from its first frame.
     this.rideGlanceDue = undefined;
@@ -2234,6 +2258,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.resumeThreatsAlreadyAnnounced();
     this.createMap();
     this.ensureHunterPack();
+    this.noteTheGetaway();
     this.applyPendingHunterBreakaway();
     this.settlePackAfterFight(arrivalSettlesAFight(data));
     this.dropBeatenTrainersBags();
@@ -2590,6 +2615,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Before the raid's own frame, which steps and catches with the hunter the
     // room shares (`raidRoom/groupHunter.ts`).
     this.updateGroupHunter();
+    this.startTheClockKnock();
     this.updateRaid(deltaMs);
     this.raidCloudView?.update(deltaMs);
     this.drawRace();
@@ -8250,10 +8276,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // heading: the chip's last digit stood out past the map's X (the
     // fresh-phone hunt, 2 Dec 2026, finding 18).
     const dialogOver = this.boxesOverTheCorners();
+    const knocked = this.clockKnocked(snapshot.remainingMs, manager.isEnraged);
     const wound = this.clockWinding(snapshot.remainingMs);
     const clockView = this.withTryHint(
       raidClockView(
-        wound?.shownMs ?? snapshot.remainingMs,
+        // Never both: it is wound up at a landing, and knocked after a fight.
+        knocked?.shownMs ?? wound?.shownMs ?? snapshot.remainingMs,
         manager.isEnraged,
         snapshot.enrageGraceRemainingMs,
         isPlaytestRun(),
@@ -8264,6 +8292,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     hud.render(
       {
         clock: clockView,
+        clockBlow: this.clockBlow(knocked),
         clockWound: wound && { ...wound, gift: this.clockGiftInTheAir(wound) },
         // Which way the raid is going, with no words, under the clock.
         compass: this.raidCompassView(),
@@ -8309,6 +8338,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
+   * Back from a hunter the player got away from: what it cost is seen to go,
+   * off the clock, once the world is on the screen. Read off the raid's own
+   * count, which the fight has already charged, before the breakaway is
+   * settled and forgotten.
+   */
+  private noteTheGetaway(): void {
+    const flees = this.runSession?.manager.snapshot().hunterFlees ?? 0;
+    if (this.hunterState.pendingBreakaway && flees > 0) {
+      this.clockKnock = { costMs: hunterFleePenaltyMs(flees - 1), atMs: null, heard: false };
+    }
+  }
+
+  /**
    * The third raid's landing: the clock is the full one from here on, and is
    * seen to become it. Nothing on any other raid, nor in an explorer run or a
    * maker's try, which have clocks of their own.
@@ -8324,6 +8366,79 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // The chips are already up, and drew the full clock: a frame of 5:00 on the way down gave it away.
       this.refreshRunTimerHud();
     }
+  }
+
+  /**
+   * Starts the price falling a beat after the world's first frame. Not as it is
+   * built: until that frame the scene's clock still reads what it did when the
+   * fight shut it down, and the whole drop was over before anybody saw it.
+   */
+  private startTheClockKnock(): void {
+    if (this.clockKnock?.atMs === null) {
+      this.clockKnock.atMs = this.time.now + GETAWAY_BEAT_MS;
+      this.gotAwayAtMs = this.clockKnock.atMs;
+    }
+  }
+
+  /** The clock while a price is coming off it (`knockedClock`), or null when none is. */
+  private clockKnocked(remainingMs: number, enraged: boolean): KnockedClock | null {
+    const knock = this.clockKnock;
+    if (!knock) {
+      return null;
+    }
+    const ageMs = knock.atMs === null ? -1 : this.time.now - knock.atMs;
+    if (ageMs >= PRICE_SHOWN_MS) {
+      this.clockKnock = null;
+      return null;
+    }
+    if (ageMs >= 0 && !knock.heard) {
+      knock.heard = true;
+      audioManager.play('statDown');
+    }
+    const knocked = knockedClock(remainingMs, knock.costMs, ageMs, prefersReducedMotion());
+    // Paid with the last of the clock: it is at 0:00 and says so, and only the price falls.
+    return enraged ? { ...knocked, shownMs: remainingMs } : knocked;
+  }
+
+  /** What is happening to the clock this frame, for the HUD to draw: a price coming off it, or its last minute striking. */
+  private clockBlow(knocked: KnockedClock | null): ClockBlow | null {
+    const price =
+      knocked && knocked.fallen !== null && this.clockKnock
+        ? { words: `-${formatRaidClock(this.clockKnock.costMs)}`, fallen: knocked.fallen }
+        : null;
+    const struck = this.minuteStruck;
+    const age = struck ? this.time.now - struck.atMs : -1;
+    const words = age >= 0 ? this.minuteWords() : null;
+    if (!knocked && words === null && (age < 0 || age >= REACTION_MS)) {
+      return null;
+    }
+    return {
+      swell: thumpSwell(age, prefersReducedMotion()),
+      red: knocked?.red ?? false,
+      price,
+      words,
+    };
+  }
+
+  /**
+   * The words by the clock at a save's first last minute, for as long as they
+   * are up. They have to stand their time with nothing over the game before
+   * they count as said: a fight, a box read or a raid ended inside those few
+   * seconds, and a later raid says them again.
+   */
+  private minuteWords(): string | null {
+    const struck = this.minuteStruck;
+    if (!struck || struck.wordsFromMs === null || this.runSession?.manager.isEnraged) {
+      return null;
+    }
+    if (this.dialogBox?.visible) {
+      struck.wordsFromMs = this.time.now;
+    } else if (this.time.now - struck.wordsFromMs >= MINUTE_WORDS_MS) {
+      struck.wordsFromMs = null;
+      new SaveManager().hearFirstWords('enraged');
+      return null;
+    }
+    return FIRST_WORDS.enraged.lines[0];
   }
 
   /**
@@ -9565,52 +9680,57 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * Once a raid, the first time one reaches a minute left in this save: what
-   * 0:00 does, on Oak's radio, while it is about to be true
-   * (`FIRST_WORDS.enraged`) - said in the lab before there was a clock, it was
-   * a word before its meaning (the critic's problem 7).
+   * The clock strikes its last minute, once a raid: it thumps twice, like a
+   * heart, as it turns yellow, and the needle under it goes round and lands on
+   * the way out (`COMPASS_TURNS_OUT_MS`). Whatever Oak's wireless was left on
+   * is let go of, so the needle does go; asked for again, it is followed until
+   * the clock turns red. The first time a save ever gets here three words stand
+   * by the clock, because a clock that runs out ends most games by sending you
+   * home, and this one does not (`FIRST_WORDS.enraged`). It was a box of Oak's
+   * across the bottom of the game, read with the minute running.
    */
-  private warnOfEnrage(remainingMs: number): void {
+  private strikeTheMinute(remainingMs: number): void {
     const session = this.runSession;
-    const inTheLastMinute = remainingMs > 0 && remainingMs <= ENRAGE_WARNING_MS;
+    const inTheLastMinute = remainingMs > 0 && remainingMs <= COMPASS_TURNS_OUT_MS;
     if (!session || session.enrageWarned || isPlaytestRun() || !inTheLastMinute) {
       return;
     }
+    // Not while a mission's ride waits at anchor for its thing: on a first
+    // raid's short clock that is until half a minute, and there is no way out
+    // for the needle to go to, nor to be told to be out by. The clock is yellow
+    // from its minute all the same, and strikes as the ride comes in.
+    if (this.missionRideHeld() !== undefined) {
+      return;
+    }
     session.enrageWarned = true;
-    if (!this.onARideThatTakesThem() && new SaveManager().hearFirstWords('enraged')) {
-      this.interrupt([...FIRST_WORDS.enraged.lines]);
+    if (session.oak) {
+      session.oak = oakFollowing(session.oak);
+    }
+    const now = this.time.now;
+    // A getaway that cost the raid its last minute but one: the price comes off, and then it strikes.
+    const waits = this.clockKnock ? GETAWAY_BEAT_MS + PRICE_SHOWN_MS : 0;
+    const owed = !this.onARideThatTakesThem() && !new SaveManager().hasHeardFirstWords('enraged');
+    this.minuteStruck = { atMs: now + waits, wordsFromMs: owed ? now + waits : null };
+    if (waits === 0) {
+      this.compassSwitchedAtMs = now;
+    }
+    for (const beat of [0, REACTION_MS / 2]) {
+      this.time.delayedCall(waits + beat, () => audioManager.play('landThud'));
     }
   }
 
   /**
    * Whether the player stands on a way out that will take them as soon as
    * nothing is on screen to read. What 0:00 does is a rule said once a save
-   * (`FIRST_WORDS.enraged`), and there the raid ends the moment it is read, so
-   * it is kept for a raid where it is still news: a newcomer on the bike a
-   * mission's minute had just called read "Head for an exit!" from on top of
-   * one, and was never told it again (missions first-hour playtest, 6 Dec 2026).
+   * (`FIRST_WORDS.enraged`), and there the raid is about to end, so it is kept
+   * for a raid where it is still news: a newcomer on the bike a mission's
+   * minute had just called read "Head for an exit!" from on top of one, and was
+   * never told it again (missions first-hour playtest, 6 Dec 2026).
    * A ride said NO to takes nobody.
    */
   private onARideThatTakesThem(): boolean {
     const ride = this.exitUnderPlayer();
     return ride !== undefined && this.isExtractionOpen(ride) && this.declinedRide !== ride.label;
-  }
-
-  /**
-   * Oak's "One minute left!" goes when the minute has: left up, it said one
-   * minute and fifteen seconds over a bar reading ENRAGED 0:00, and the
-   * fifteen seconds ran out under it (the softlock hunt, 2 Dec 2026).
-   */
-  private putAwayTheMinuteWarning(remainingMs: number): void {
-    // A stand-in clock may not say what is left: only a clock at 0:00 puts it away.
-    if (!(remainingMs <= 0) || !this.dialogBox?.visible) {
-      return;
-    }
-    const flat = (text: string): string => text.replace(/\s+/g, ' ').trim();
-    const shown = flat(this.dialogBox.shownText ?? '');
-    if (shown.length > 0 && FIRST_WORDS.enraged.lines.some((line) => flat(line).includes(shown))) {
-      this.dialogBox.dismiss();
-    }
   }
 
   /**
@@ -9870,9 +9990,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * A guard's fight, promised: the beat plays, and the fight is queued behind
-   * its line. It is recorded met only by the fight, and only if it is beaten or
+   * it. It is recorded met only by the fight, and only if it is beaten or
    * caught (`BattleScene`), so a guard fled from is still there - and comes at
-   * the player again with only its lunge and a line, the introduction made.
+   * the player again with only a stamp and its lunge, the introduction made.
    */
   private chargeWith(guard: Guard): void {
     const session = this.runSession;
@@ -9881,7 +10001,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       (session.guardsCharged ??= []).push(guard.id);
     }
     this.pendingWildBattle = { speciesId: guard.species, level: guard.level, guard: guard.id };
-    this.playCutscene(guardChargeCutscene(guard, this.currentTile, guardChargeLines(guard, again), again));
+    this.playCutscene(guardChargeCutscene(guard, this.currentTile, again));
   }
 
   /**
@@ -10803,7 +10923,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * in. With no job it is the next gym, or the stake, by the money on the way to
    * it, for as long as the pack would take it and nobody is after the player;
    * once it is taken, cannot go in, or is run from - or there is nothing else -
-   * it is the nearest way out, and on every raid in its last thirty seconds
+   * it is the nearest way out, and on every raid in its last minute
    * (`compassLeaving`). Worked out again only when the tile, the pack or the
    * job has changed.
    */
@@ -10817,10 +10937,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // them - from one step beside WESTWARD ROAD it said STAKE 1: E, away from
     // the exit, while the red chip counted down (scenario loop, 23 Nov 2026).
     const enraged = this.runSession.manager.isEnraged;
-    // In the last thirty seconds the compass is for the way out and nothing
-    // else, as it is through the enrage (`world/raidCompass.ts`).
+    // In the last minute the compass is for the way out, and in the last thirty
+    // seconds for nothing else whatever is asked, as it is through the enrage
+    // (`world/raidCompass.ts`).
     // But never to a ride still at anchor for a mission's thing (`missionRideHeld`).
-    const leaving = this.missionRideHeld() === undefined && compassLeaving({ remainingMs: this.runSession.manager.remainingMs(), enraged });
+    const clock = { remainingMs: this.runSession.manager.remainingMs(), enraged };
+    const rideWaits = this.missionRideHeld() !== undefined;
+    const leaving = !rideWaits && compassLeaving(clock);
+    const heldOut = !rideWaits && compassHeldOut(clock);
     const exit = this.nearestExitCue();
     const contractSteps = this.runSession.manager.snapshot().contractSteps;
     const follows = this.runSession.oak?.follows;
@@ -10831,6 +10955,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.facing,
       hunted,
       leaving,
+      heldOut,
       this.collectedLootIds.size,
       exit?.label,
       contractSteps.length,
@@ -10948,7 +11073,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ...(toGym ? { gym: true as const } : {}),
     };
     // The last thirty seconds are for the way out, and a new save's first catch for the catch, whatever was asked.
-    const held = leaving || catchFigure !== undefined;
+    const held = heldOut || catchFigure !== undefined;
     this.wayCache = follows !== undefined && !held ? this.wayAsked(this.runSession, own, follows) : own;
     return this.wayCache;
   }
@@ -11494,15 +11619,52 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     for (const flight of frame.flights) {
       this.sendFlying(flight);
     }
+    this.tendStampDust(running, frame.landings, deltaMs);
     running.waitingForPlayer = frame.waitingForPlayer;
     if (frame.done) {
       this.endCutscene();
-      if (running.resolutionHeld) {
+      // A guard's beat ends on its lunge and not on a line, so there is no box
+      // to close for the fight queued behind it to start on.
+      if (running.resolutionHeld || (this.pendingWildBattle && !this.dialogBox.visible)) {
         this.handleRunResolutionComplete();
       }
       return false;
     }
     return !frame.waitingForPlayer;
+  }
+
+  /**
+   * The ground under somebody stamping: a thud, a pixel's shake, and the dust
+   * of the player's own landing thrown up round their feet (`dustAt`).
+   */
+  private tendStampDust(running: NonNullable<typeof this.cutscene>, landings: readonly GridPosition[], deltaMs: number): void {
+    if (running.dust) {
+      running.dust.sinceMs += deltaMs;
+    }
+    const landed = landings.at(-1);
+    if (landed) {
+      audioManager.play('landThud');
+      if (prefersReducedMotion()) {
+        return;
+      }
+      this.cameras.main.shake(STAMP_SHAKE_MS, STAMP_SHAKE_PX / this.scale.height);
+      if (!running.dust) {
+        const graphics = this.add.graphics();
+        this.mapObjects.push(graphics);
+        running.dust = { graphics, sinceMs: 0, at: landed };
+      }
+      running.dust.sinceMs = 0;
+      running.dust.at = landed;
+    }
+    const dust = running.dust;
+    if (!dust) {
+      return;
+    }
+    dust.graphics.clear().setDepth(atRow(FIGURE_BAND, dust.at.y) + 0.0005);
+    for (const puff of dustAt(dust.sinceMs, true)) {
+      dust.graphics.fillStyle(puff.light ? DUST_LIGHT_INK : DUST_DARK_INK, 1);
+      dust.graphics.fillRect((dust.at.x + 0.5) * TILE_SIZE + puff.x, (dust.at.y + 1) * TILE_SIZE - 2 + puff.y, puff.size, puff.size);
+    }
   }
 
   /**
@@ -11545,7 +11707,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     } else {
       // Through the one place figures are stood, so a Pokemon in a beat - a
       // guard's charge - stands on its icon's feet and not a person's.
-      this.placeFigure(actorId, actor.x, actor.y - (actor.lift ?? 0), actor.facing, { visible: actor.visible });
+      const lift = prefersReducedMotion() ? 0 : (actor.lift ?? 0);
+      this.placeFigure(actorId, actor.x, actor.y - lift, actor.facing, { visible: actor.visible });
     }
     if (!actor.emote) {
       marks.get(actorId)?.destroy();
@@ -11571,6 +11734,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     for (const mark of this.cutscene?.marks.values() ?? []) {
       mark.destroy();
     }
+    this.cutscene?.dust?.graphics.destroy();
     this.cutscene = undefined;
   }
 
@@ -14369,17 +14533,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.missionRideHeld() === undefined || remainingMs > this.missionRideDueMs()) {
       return;
     }
+    // Asked before the minute strikes (`strikeTheMinute`): called in under the
+    // player's feet, the ride is open by then, and the words are kept.
     const line = this.callTheMissionRide(false);
-    const session = this.runSession;
-    if (!line || !session) {
-      return;
+    if (line) {
+      this.interrupt([line]);
     }
-    // Oak's minute warning is said with it, in one go, rather than over it.
-    const minute = !session.enrageWarned && remainingMs > 0 && remainingMs <= ENRAGE_WARNING_MS;
-    session.enrageWarned = session.enrageWarned || minute;
-    // Called in under the player's feet, the ride is open now (`missionRideCalled`).
-    const rule = minute && !this.onARideThatTakesThem() && new SaveManager().hearFirstWords('enraged');
-    this.interrupt([line, ...(rule ? FIRST_WORDS.enraged.lines : [])]);
   }
 
   private isExtractionOpen(point: ExtractionPoint): boolean {
@@ -14837,8 +14996,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.placeHunterIfDue(snapshot.elapsedMs);
     this.advanceHunterPack(clockMs, snapshot.elapsedMs);
     this.callTheMissionRideAtTheMinute(snapshot.remainingMs);
-    this.warnOfEnrage(snapshot.remainingMs);
-    this.putAwayTheMinuteWarning(snapshot.remainingMs);
+    this.strikeTheMinute(snapshot.remainingMs);
     this.refreshExtractionMarkers();
     this.refreshBoats();
     this.refreshRunTimerHud(deltaMs);
@@ -14905,9 +15063,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     // A line still up, a beat playing or a fight on its way is finished first,
     // and then the hunter comes: refused here, the clock ended the raid on its
-    // timer screen instead, and Oak's own "One minute left!" box, left open,
-    // was enough to stand through 0:15 with nobody sent (night raid critic,
-    // 26 Nov 2026). The clock has run out, so nothing is lost by waiting.
+    // timer screen instead, and a box left open was enough to stand through
+    // 0:15 with nobody sent (night raid critic, 26 Nov 2026). The clock has
+    // run out, so nothing is lost by waiting.
     if (this.cutscene || this.dialogBox.visible || this.pendingTrainerBattle || this.pendingWildBattle || this.isWarping) {
       return true;
     }
@@ -16589,7 +16747,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private drawHunterPack(): void {
     const pack = this.hunterPackHere();
     // The catch beat owns its figure until the fight takes over.
-    if (!pack || this.cutscene) {
+    if (this.cutscene) {
+      return;
+    }
+    if (!pack) {
+      // A room's one hunter is drawn by the room, and wears the same "?".
+      const at = this.isHunterOnCurrentMap() ? this.hunterState.position : undefined;
+      this.drawSearchMark({ id: HUNTER_FIGURE_ID, mode: at && isHunterSearching(this.hunterState) ? 'stunned' : 'waiting' }, at ?? this.currentTile);
       return;
     }
     for (const hunter of pack.hunters) {
@@ -16611,9 +16775,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.createFigure(id, hunter.position, hunter.facing, 'hunter', hunterRival(hunter.rivalId).design);
       }
       const at = drawnAt(hunter);
+      // Got away from, it looks about it for as long as it is lost.
+      const facing = hunter.mode === 'stunned' ? this.lostFacing(hunter.facing) : hunter.facing;
       // A snag is a stumble: a pixel's shake on the spot, for the tile it costs.
       const shake = hunter.snagged && hunter.timerMs > 0 ? ((Math.floor(this.time.now / 50) % 2) * 2 - 1) / TILE_SIZE : 0;
-      this.placeFigure(id, at.x + shake, at.y, hunter.facing, { striding: at.striding });
+      this.placeFigure(id, at.x + shake, at.y, facing, { striding: at.striding });
       if (hard) {
         this.drawHardHunterRing(at);
       }
@@ -16656,14 +16822,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     ring.setVisible(true).setDepth(atRow(MARKER_BAND, at.y));
   }
 
+  /** Which way a hunter that has lost the player is looking this moment: a quarter-turn at a time, and round again. */
+  private lostFacing(from: Direction): Direction {
+    const round: readonly Direction[] = ['up', 'right', 'down', 'left'];
+    const turns = prefersReducedMotion() ? 0 : Math.floor(this.time.now / LOST_LOOK_MS);
+    return round[(round.indexOf(from) + turns) % round.length];
+  }
+
   /**
    * A "?" over a hunter while it stands where it lost the player, looking
-   * about: the chase has broken, and it is the moment to be somewhere else.
+   * about, or for as long as it is blind after the player got away from it in
+   * a fight: the chase has broken, and it is the moment to be somewhere else.
    * Drawn the way the "!" is, in the same frame.
    */
-  private drawSearchMark(hunter: PackHunter, at: { readonly x: number; readonly y: number }): void {
+  private drawSearchMark(hunter: Pick<PackHunter, 'id' | 'mode'>, at: { readonly x: number; readonly y: number }): void {
     let mark = this.packSearchMarks.get(hunter.id);
-    if (hunter.mode !== 'search') {
+    if (hunter.mode !== 'search' && hunter.mode !== 'stunned') {
       mark?.setVisible(false);
       return;
     }
@@ -16674,7 +16848,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.packSearchMarks.set(hunter.id, mark);
     }
     mark.setVisible(true).setDepth(atRow(CANOPY_BAND, at.y) + 0.1);
-    this.placeSpottedMark(mark, at.x, at.y, Number.POSITIVE_INFINITY);
+    const sinceGotAway = this.gotAwayAtMs === null ? Number.POSITIVE_INFINITY : this.time.now - this.gotAwayAtMs;
+    this.placeSpottedMark(mark, at.x, at.y, sinceGotAway);
+    if (sinceGotAway < GETAWAY_SEEN_MS && hunter.mode === 'stunned') {
+      // Thrown back six tiles, it may stand a row above the screen: at first
+      // its "?" is held at the edge, so it is seen, and which way it is.
+      const view = this.cameras.main.worldView;
+      mark.setPosition(
+        Math.min(Math.max(mark.x, view.left + 2), view.right - 13),
+        Math.min(Math.max(mark.y, view.top + 2), view.bottom - 17),
+      );
+    }
   }
 
   /** The "!" bubble with a question in it, a pixel at a time. */
