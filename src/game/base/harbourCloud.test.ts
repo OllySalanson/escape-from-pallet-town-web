@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { GridPosition } from '../movement/gridMovement';
 import { BASE_MAP_HEIGHT, BASE_MAP_WIDTH, BASE_SPAWN, getBaseMap, getBaseMapWithEveryPlace } from './baseMap';
 import { BASE_TILESET } from './baseTileset';
+import { computeTouchLayout } from '../display/touchLayout';
+import { BANK_MISSIONS } from './bankMissions';
 import { BASE_DOORS, doorNamed } from './doors';
 import {
   CLOUD_BANK_COUNT,
@@ -19,8 +21,10 @@ import {
   isUnderCloud,
   onCloudIsland,
   teasesShowing,
+  whereToSeeIt,
   type CloudBankId,
 } from './harbourCloud';
+import { harbourZoom } from './harbourZoom';
 
 const STEPS = [
   [1, 0],
@@ -176,6 +180,48 @@ describe('THE HARBOUR under the portal’s cloud', () => {
     CLOUD_BANKS.forEach((bank, index) => {
       expect(cloudBankIndexAt(bank.look), bank.id).toBe(index);
       expect(map.collision[bank.look.y]?.[bank.look.x], `${bank.id} looks at ground`).toBeDefined();
+    });
+  });
+
+  describe('what a player has won back', () => {
+    const town = { x: 0, y: 0, width: BASE_MAP_WIDTH * 16, height: BASE_MAP_HEIGHT * 16 };
+    /** What the harbour's camera sees in a window this size, over the pad where it is a phone (`base/harbourZoom.ts`). */
+    const seenIn = (width: number, height: number): { readonly width: number; readonly height: number } => {
+      const { stage } = computeTouchLayout(width, height);
+      const zoom = harbourZoom({ width, height }, { hall: false, room: null }, stage);
+      return { width: stage.width / zoom, height: stage.height / zoom };
+    };
+    const viewOf = (size: { readonly width: number; readonly height: number }, middle: { readonly x: number; readonly y: number }) => ({ x: middle.x - size.width / 2, y: middle.y - size.height / 2, ...size });
+
+    it.each([
+      ['a tall phone', 412, 915],
+      ['a small phone', 375, 667],
+    ])('is all in the picture before the harbour is theirs again, on %s', (_name, width, height) => {
+      const seen = seenIn(width, height);
+      CLOUD_BANKS.forEach(({ id, stands }, bank) => {
+        const { shore } = BANK_MISSIONS[bank];
+        const start = viewOf(seen, { x: shore.x * 16 + 8, y: shore.y * 16 + 8 });
+        const to = whereToSeeIt(bank, start, town);
+        const view = to ? viewOf(seen, to) : start;
+        // Half a tile over is the most a small phone may lose of the biggest of them.
+        expect(stands.x * 16 - view.x, `${id}'s left`).toBeGreaterThanOrEqual(-8);
+        expect(stands.y * 16 - view.y, `${id}'s roof`).toBeGreaterThanOrEqual(-8);
+        expect(view.x + view.width - (stands.x + stands.width) * 16, `${id}'s right`).toBeGreaterThanOrEqual(-8);
+        expect(view.y + view.height - (stands.y + stands.height) * 16, `${id}'s step`).toBeGreaterThanOrEqual(-8);
+        expect(to && whereToSeeIt(bank, view, town), `${id} is looked at once`).toBeNull();
+      });
+    });
+
+    it('is not gone to look at where it is all in the picture already', () => {
+      const everything = { x: 0, y: 0, width: town.width, height: town.height };
+      CLOUD_BANKS.forEach(({ id }, bank) => expect(whereToSeeIt(bank, everything, town), id).toBeNull());
+    });
+
+    it('is in the piece of cloud that came off it', () => {
+      CLOUD_BANKS.forEach(({ id, stands }, bank) => {
+        const middle = { x: Math.floor(stands.x + stands.width / 2), y: Math.floor(stands.y + stands.height / 2) };
+        expect(cloudBankIndexAt(middle), id).toBe(bank);
+      });
     });
   });
 

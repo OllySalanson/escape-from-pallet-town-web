@@ -15,10 +15,11 @@ export function battleOpeningMessages(
   playerNames: readonly string[],
   enemyNames: readonly string[],
   trainerOnField = false,
+  whose?: string,
 ): string[] {
   if (!trainerName) {
     // FireRed's sText_WildPkmnAppeared, which has no article.
-    return [`Wild ${listNames(enemyNames)} appeared!`];
+    return [`${whose ? `${whose}'s` : 'Wild'} ${listNames(enemyNames)} appeared!`];
   }
   return [
     trainerChallengeLine(trainerName),

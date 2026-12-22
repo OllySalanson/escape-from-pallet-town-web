@@ -53,7 +53,6 @@ describe('prize money', () => {
 
   it('says it as FireRed does, and where the rest went', () => {
     expect(prizeLine('₽80')).toBe('You got ₽80 for winning!');
-    expect(prizeLeftLine('₽750', '₽1,050')).toBe('Your pack had room for ₽750. The other ₽1,050 is on the ground.');
-    expect(prizeLeftLine('', '₽80')).toContain('no room for ₽80');
+    expect(prizeLeftLine('₽1,050')).toBe('₽1,050 is on the ground. No room!');
   });
 });

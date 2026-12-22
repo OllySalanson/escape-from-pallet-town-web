@@ -22,15 +22,21 @@ import { RIBBON_EDGE, RIBBON_NAME_INK, RIBBON_NAME_SHADOW, RIBBON_TAIL_REACH, pa
 import {
   WIRELESS_RIBBON_PAD,
   WIRELESS_TEAM_WIDTH,
+  WIRELESS_ROWS,
   WIRELESS_TOP_GAP,
   WIRELESS_WORDS_INSET,
   WIRELESS_WORDS_WIDTH,
+  oakSpeaksBig,
+  wirelessFarLabel,
   wirelessLaidOut,
+  wirelessRows,
   wirelessStepsLabel,
   wirelessTextWidth,
 } from './oakWirelessWords';
 import { prefersReducedMotion } from './reducedMotion';
 import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from './screenType';
+import { BIG_SPEECH, speaksBig, speechBox, speechRow } from './speechBox';
+import { drawFramedWindow } from './pixelWindow';
 
 /** The still picture `scripts/draw-oak-wireless.mts` paints: the plain aerial, then Brock's mast. */
 export const OAK_WIRELESS_TEXTURE = 'oak-wireless';
@@ -49,6 +55,8 @@ const SEAT_MARGIN = 3;
 const INK = '#2e2016';
 const SOFT_INK = '#6a5a3c';
 const ALARM_INK = '#c01818';
+/** `SOFT_INK`, as a graphics takes it. */
+const VOICE_INK = 0x6a5a3c;
 /** Where the window's top line and Oak's words start, from the picture's corner. */
 const TEXT_LEFT = WIRELESS_WINDOW.x + WIRELESS_WORDS_INSET;
 const TOP_LINE_Y = WIRELESS_WINDOW.y + 2;
@@ -58,6 +66,10 @@ const RIBBON_HEIGHT = 15;
 /** Oak's words: the first row's capitals stand two pixels under the dotted rule, and the second row's tails clear the window's edge. */
 const WORDS_Y = WIRELESS_WINDOW.y + WIRELESS_RULE - 2;
 const TEAM_Y = WIRELESS_WINDOW.y + 15;
+/** On a phone the window's lower half says how far, big, and Oak speaks in the box under the set: the row it is on. */
+const FAR_Y = WIRELESS_WINDOW.y + WIRELESS_RULE - 1;
+/** The wave his voice draws where there is no distance to say: its middle, how wide and tall it is, how long it takes to settle and how much of it is left then. */
+const VOICE = { y: WIRELESS_WINDOW.y + WIRELESS_RULE + 14, length: 96, reach: 8, ticks: 45, rests: 0.5 } as const;
 
 /** How somebody's face is cut from their figure: the sheet, the frame, and the row their hair starts on. */
 export interface WirelessFace {
@@ -91,7 +103,9 @@ export interface OakWirelessOptions {
  * is asked. A key for each thing runs along the bottom, and the paper window
  * shows the thing's picture, its name and how far, with Oak's one line under
  * it. Left and right step from key to key; a key or a pin can be clicked or
- * tapped.
+ * tapped. On a phone, where people speak big (`speechBox.ts`), two rows of that
+ * are the whole width of the screen: the set stands on the box everybody else
+ * speaks in, Oak's line is in it, and the window under the name says how far.
  *
  * Everything on it lands on whole pixels. The motion is the set's own clock
  * (`TICK_MS`), carried across frames, so a 100ms test frame moves it as far as
@@ -109,6 +123,9 @@ export class OakWireless extends Phaser.GameObjects.Container {
   private readonly nameShadow: Phaser.GameObjects.Text;
   private readonly stepsText: Phaser.GameObjects.Text;
   private readonly wordsText: Phaser.GameObjects.Text;
+  /** On a phone, the room for Oak's words in the box under the set, which is as tall as the two of them. */
+  private readonly wordsRoom: number | null;
+  private readonly tall: number;
   private readonly picture: Phaser.GameObjects.Image;
   private readonly keyPictures: Phaser.GameObjects.Image[] = [];
   private readonly teamPictures: Phaser.GameObjects.Image[] = [];
@@ -122,14 +139,25 @@ export class OakWireless extends Phaser.GameObjects.Container {
   private sweep: number | null;
   private frame = 0;
   private lit = 0;
+  /** Ticks since the set was tuned to this thing: how far Oak's voice has settled. */
+  private spoken = 0;
   private landed = false;
   private carryMs = 0;
   private risenMs: number;
 
   public constructor(scene: Phaser.Scene, options: OakWirelessOptions) {
-    const seatY = scene.scale.height - WIRELESS_HEIGHT - SEAT_MARGIN;
+    const big = speaksBig(scene.scale.zoom);
+    const box = speechBox(scene.scale);
+    const wordsRoom = box.width - box.paddingHorizontal * 2;
+    // As many rows as his longest answer has, so the box is one height from key to key; and no
+    // prompt under them, since he waits for a key and not for a press to read on.
+    const rows = big ? Math.max(WIRELESS_ROWS, ...options.things.map((thing) => wirelessRows(thing.say, wordsRoom, BIG_SPEECH))) : 0;
+    const boxHeight = box.padding * 2 + speechRow(box.fontSize) * rows;
+    const seatY = big ? scene.scale.height - box.margin - boxHeight - WIRELESS_HEIGHT + 1 : scene.scale.height - WIRELESS_HEIGHT - SEAT_MARGIN;
     super(scene, Math.floor((scene.scale.width - WIRELESS_WIDTH) / 2), seatY);
     this.seatY = seatY;
+    this.tall = big ? WIRELESS_HEIGHT - 1 + boxHeight : WIRELESS_HEIGHT;
+    this.wordsRoom = big ? wordsRoom : null;
     this.things = options.things;
     this.marks = options.things.map((thing) => ({
       ...(thing.tone ? { tone: thing.tone } : {}),
@@ -154,15 +182,28 @@ export class OakWireless extends Phaser.GameObjects.Container {
     this.stepsText = scene.add
       .text(WIRELESS_WINDOW.x + WIRELESS_WINDOW.width - 5, TOP_LINE_Y + 2, '', { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: SOFT_INK })
       .setOrigin(1, 0);
-    this.wordsText = scene.add.text(TEXT_LEFT, WORDS_Y, '', {
-      fontFamily: GAME_FONT,
-      fontSize: DIALOG_FONT_SIZE,
-      color: INK,
-      lineSpacing: -3,
-      // Rows closed up leave the canvas short of the second row's tails: this is their room.
-      padding: { bottom: 6 },
-      wordWrap: { width: WIRELESS_WORDS_WIDTH },
-    });
+    this.wordsText = big
+      ? scene.add.text(box.x - this.x + box.paddingHorizontal, WIRELESS_HEIGHT - 1 + box.padding, '', {
+          fontFamily: GAME_FONT,
+          fontSize: BIG_SPEECH,
+          color: INK,
+          wordWrap: { width: wordsRoom },
+        })
+      : scene.add.text(TEXT_LEFT, WORDS_Y, '', {
+          fontFamily: GAME_FONT,
+          fontSize: DIALOG_FONT_SIZE,
+          color: INK,
+          lineSpacing: -3,
+          // Rows closed up leave the canvas short of the second row's tails: this is their room.
+          padding: { bottom: 6 },
+          wordWrap: { width: WIRELESS_WORDS_WIDTH },
+        });
+    if (big) {
+      const paper = scene.add.graphics();
+      drawFramedWindow(paper, { x: box.x - this.x, y: WIRELESS_HEIGHT - 1, width: box.width, height: boxHeight });
+      this.add(paper);
+      this.stepsText.setOrigin(0, 0).setPosition(TEXT_LEFT, FAR_Y).setFontSize(BIG_SPEECH);
+    }
     this.add([body, this.moving, this.picture, this.nameShadow, this.nameText, this.stepsText, this.wordsText]);
     for (let slot = 0; slot < WIRELESS_KEYS_SHOWN; slot += 1) {
       const key = scene.add.image(0, 0, iconTextureKey('poke-ball')).setOrigin(0, 0).setVisible(false);
@@ -203,12 +244,12 @@ export class OakWireless extends Phaser.GameObjects.Container {
    * panel in the same corner stands aside for (`WorldScene.boxesOverTheCorners`).
    */
   public bounds(): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
-    return { x: this.x, y: this.seatY, width: WIRELESS_WIDTH, height: WIRELESS_HEIGHT };
+    return { x: this.x, y: this.seatY, width: WIRELESS_WIDTH, height: this.tall };
   }
 
   /** Whether a point on the screen is on the set, strap and aerial included. */
   public covers(x: number, y: number): boolean {
-    return x >= this.x && x < this.x + WIRELESS_WIDTH && y >= this.y && y < this.y + WIRELESS_HEIGHT;
+    return x >= this.x && x < this.x + WIRELESS_WIDTH && y >= this.y && y < this.y + this.tall;
   }
 
   /** Moves the set's own clock on: the rise, the sweep, the needle's swing, the lamps. */
@@ -264,6 +305,7 @@ export class OakWireless extends Phaser.GameObjects.Container {
     }
     this.selected = index;
     this.landed = false;
+    this.spoken = 0;
     // A key pressed while the sweep is still going round ends it: the answer comes first.
     this.sweep = null;
     if (prefersReducedMotion()) {
@@ -282,6 +324,7 @@ export class OakWireless extends Phaser.GameObjects.Container {
 
   private tick(): void {
     this.frame += 1;
+    this.spoken += 1;
     if (this.lit > 0) {
       this.lit -= 1;
     }
@@ -361,10 +404,18 @@ export class OakWireless extends Phaser.GameObjects.Container {
       .setColor(onRibbon ? RIBBON_NAME_INK : thing.hot ? ALARM_INK : INK);
     this.nameShadow.setText(thing.name).setX(this.nameText.x + 1).setVisible(onRibbon);
     this.stepsText
-      .setText(wirelessStepsLabel(thing.name, thing.steps, { picture: !thing.unmet, pin: thing.tone !== undefined, ribbon: onRibbon }))
+      .setText(
+        this.wordsRoom === null
+          ? wirelessStepsLabel(thing.name, thing.steps, { picture: !thing.unmet, pin: thing.tone !== undefined, ribbon: onRibbon })
+          : wirelessFarLabel(thing.steps),
+      )
       .setColor(thing.hot ? ALARM_INK : SOFT_INK);
     const team = thing.team?.species ?? [];
-    this.wordsText.setWordWrapWidth(team.length > 0 ? WIRELESS_WORDS_WIDTH - WIRELESS_TEAM_WIDTH : WIRELESS_WORDS_WIDTH).setText(wirelessLaidOut(thing.say, team.length > 0));
+    if (this.wordsRoom === null) {
+      this.wordsText.setWordWrapWidth(team.length > 0 ? WIRELESS_WORDS_WIDTH - WIRELESS_TEAM_WIDTH : WIRELESS_WORDS_WIDTH).setText(wirelessLaidOut(thing.say, team.length > 0));
+    } else {
+      this.wordsText.setText(oakSpeaksBig(thing.say, this.wordsRoom));
+    }
     for (const picture of this.teamPictures) {
       picture.destroy();
     }
@@ -441,6 +492,16 @@ export class OakWireless extends Phaser.GameObjects.Container {
       lit: this.lit > 0,
       mast: this.mast,
     });
+    // Nothing to say how far: his voice, a wave across the window that shakes as he speaks and settles.
+    if (this.wordsRoom !== null && thing.steps === undefined) {
+      const at = prefersReducedMotion() ? VOICE.ticks : Math.min(this.spoken, VOICE.ticks);
+      const loud = (1 - (1 - VOICE.rests) * (at / VOICE.ticks)) * VOICE.reach;
+      for (let x = 0; x < VOICE.length; x += 2) {
+        const swell = Math.sin((x / VOICE.length) * Math.PI);
+        const reach = Math.round(Math.abs(Math.sin(x * 0.55 + at * 0.9) * Math.cos(x * 0.17 - at * 0.35)) * swell * loud);
+        paint(TEXT_LEFT + x, VOICE.y - reach, VOICE_INK, 1, reach * 2 + 1);
+      }
+    }
     // The pin's own shape, beside the name it belongs to.
     if (thing.tone && thing.mission === undefined) {
       const x = thing.unmet ? TEXT_LEFT : TEXT_LEFT + ICON_SIZE + WIRELESS_TOP_GAP;

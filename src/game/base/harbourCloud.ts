@@ -57,6 +57,12 @@ export interface CloudBank {
    * of 2 Dec 2026: every bank after the first opened out of sight).
    */
   readonly look: GridPosition;
+  /**
+   * What the player has won back, roof to step: the building, or what stands
+   * where there is none. The camera has all of it in the picture before the
+   * harbour is theirs again (`whereToSeeIt`).
+   */
+  readonly stands: TileRect;
 }
 
 /**
@@ -79,6 +85,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     id: 'center',
     name: 'POKéMON CENTER',
     look: { x: 19, y: 37 },
+    stands: { x: 17, y: 31, width: 5, height: 5 },
     areas: [
       { x: 14, y: 30, width: 8, height: 8 },
       { x: 22, y: 36, width: 13, height: 2 },
@@ -91,6 +98,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     id: 'bolthole',
     name: 'HARBOUR SQUARE',
     look: { x: 28, y: 39 },
+    stands: { x: 36, y: 31, width: 5, height: 5 },
     areas: [
       { x: 35, y: 30, width: 9, height: 8 },
       // The mast's lot BY THE BOLTHOLE, on the lawn the house looks out on.
@@ -104,6 +112,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     id: 'lab',
     name: "OAK'S LAB",
     look: { x: 5, y: 37 },
+    stands: { x: 3, y: 32, width: 4, height: 4 },
     areas: [
       { x: 0, y: CLOUD_TOP_ROW, width: 8, height: 10 },
       // The clearing's lot for the second healing machine's tent.
@@ -122,6 +131,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     id: 'workshop',
     name: "BROCK'S WORKSHOP",
     look: { x: 10, y: 34 },
+    stands: { x: 9, y: 32, width: 4, height: 4 },
     areas: [
       { x: 9, y: CLOUD_TOP_ROW, width: 5, height: 10 },
       { x: 8, y: 30, width: 1, height: 6 },
@@ -136,6 +146,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     id: 'cove',
     name: 'THE COVE',
     look: { x: 56, y: 43 },
+    stands: { x: 36, y: 38, width: 10, height: 5 },
     areas: [
       { x: 36, y: 38, width: 10, height: 6 },
       { x: 46, y: 43, width: 2, height: 1 },
@@ -149,6 +160,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     id: 'bills',
     name: "BILL'S COTTAGE",
     look: { x: 14, y: 42 },
+    stands: { x: 13, y: 39, width: 5, height: 3 },
     areas: [
       { x: 12, y: 39, width: 6, height: 4 },
       // Out to the long pier's quay wall, with the rowing boat moored against it.
@@ -160,6 +172,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     id: 'boutique',
     name: 'THE BOUTIQUE',
     look: { x: 49, y: 42 },
+    stands: { x: 48, y: 38, width: 5, height: 4 },
     areas: [{ x: 48, y: 38, width: 5, height: 5 }],
   },
   {
@@ -168,6 +181,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     id: 'green',
     name: 'THE GREEN',
     look: { x: 54, y: 34 },
+    stands: { x: 56, y: 32, width: 9, height: 4 },
     areas: [
       { x: 43, y: CLOUD_TOP_ROW, width: 11, height: 4 },
       { x: 60, y: CLOUD_TOP_ROW, width: 5, height: 5 },
@@ -191,6 +205,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     id: 'library',
     name: 'THE GREAT LIBRARY',
     look: { x: 57, y: 30 },
+    stands: { x: 55, y: 25, width: 5, height: 5 },
     areas: [
       { x: 54, y: CLOUD_TOP_ROW, width: 6, height: 4 },
       { x: 57, y: 30, width: 3, height: 2 },
@@ -201,6 +216,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     id: 'day-care',
     name: 'THE DAY-CARE',
     look: { x: 50, y: 33 },
+    stands: { x: 47, y: 31, width: 7, height: 5 },
     areas: [
       { x: 47, y: 31, width: 6, height: 5 },
       { x: 45, y: 35, width: 1, height: 1 },
@@ -211,6 +227,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     id: 'long-pier',
     name: 'THE LONG PIER',
     look: { x: 29, y: 49 },
+    stands: { x: 27, y: 44, width: 11, height: 8 },
     areas: [{ x: 22, y: 44, width: 16, height: 14 }],
   },
   {
@@ -218,6 +235,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     id: 'battle-arena',
     name: 'THE BATTLE ARENA',
     look: { x: 72, y: 32 },
+    stands: { x: 67, y: 29, width: 7, height: 5 },
     areas: [{ x: 65, y: CLOUD_TOP_ROW, width: 15, height: 14 }],
   },
   {
@@ -233,6 +251,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     id: 'game-corner',
     name: 'THE GAME CORNER',
     look: { x: 87, y: 32 },
+    stands: { x: 82, y: 28, width: 10, height: 5 },
     areas: [
       { x: 80, y: CLOUD_TOP_ROW, width: 15, height: 14 },
       { x: 95, y: CLOUD_TOP_ROW, width: 1, height: 10 },
@@ -245,6 +264,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     id: 'promenade',
     name: 'THE PROMENADE',
     look: { x: 106, y: 38 },
+    stands: { x: 101, y: 29, width: 8, height: 9 },
     areas: [
       { x: 96, y: CLOUD_TOP_ROW, width: 34, height: 10 },
       { x: 95, y: 36, width: 35, height: 4 },
@@ -274,6 +294,40 @@ export function cloudBankIndexAt(tile: GridPosition): number | null {
   }
   const index = CLOUD_BANKS.findIndex((bank) => bank.areas.some((rect) => inRect(tile, rect)));
   return index < 0 ? null : index;
+}
+
+/** A rectangle of the harbour in world pixels: what a camera sees, or all of the ground it may see. */
+export interface PixelRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** How near its middle a view of a place has to be to be a look at it already. */
+const NEAR_ENOUGH = 16;
+
+/**
+ * Where a camera seeing this much goes to show a place that has come home: the
+ * middle of what stands there, as near as the edge of the town lets it. Null
+ * where the whole of it, with half a tile round it, is in the picture already,
+ * or as much of it as a picture this size can hold. An upright phone sees 12
+ * tiles across, and the house, the lab and the ANGLER's shop a player had just
+ * won back stood half off the edge of it (the new phone player of 22 Dec 2026,
+ * finding 7).
+ */
+export function whereToSeeIt(bank: number, view: PixelRect, town: PixelRect, tile = 16): { readonly x: number; readonly y: number } | null {
+  const { stands } = CLOUD_BANKS[bank];
+  const [left, top, width, height] = [stands.x * tile, stands.y * tile, stands.width * tile, stands.height * tile];
+  const round = tile / 2;
+  if (left - round >= view.x && top - round >= view.y && left + width + round <= view.x + view.width && top + height + round <= view.y + view.height) {
+    return null;
+  }
+  const along = (middle: number, seen: number, from: number, all: number): number =>
+    seen >= all ? from + all / 2 : Math.min(Math.max(middle, from + seen / 2), from + all - seen / 2);
+  const x = Math.round(along(left + width / 2, view.width, town.x, town.width));
+  const y = Math.round(along(top + height / 2, view.height, town.y, town.height));
+  return Math.hypot(x - (view.x + view.width / 2), y - (view.y + view.height / 2)) <= NEAR_ENOUGH ? null : { x, y };
 }
 
 /** The bank by its id. */
