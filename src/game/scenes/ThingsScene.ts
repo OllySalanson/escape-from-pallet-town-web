@@ -1,47 +1,48 @@
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { flowForGame } from '../base/arenaKit';
+import { bagRoom, paintBagRoom, type BagRoom } from '../base/bagRoomArt';
+import { takeWholePhone } from '../display/wholePhone';
 import { recordAction } from '../feedback/actionLog';
 import type { FeedbackDetail, ProvidesFeedbackContext } from '../feedback/feedbackContext';
 import type { DeploymentFlow } from '../hub/deploymentFlow';
+import { touchPlay } from '../input/touchPlay';
 import {
-  arrangementOf,
-  footprintOf,
   getItemById,
-  gridCells,
-  isFoundOnly,
   isCurrency,
   itemCountTag,
   machineForItem,
+  parsePieceRef,
+  pieceAt,
+  pieceRefKey,
   placementOf,
   seatPiece,
   shapeOf,
-  withoutPiece,
   stackSizeOf,
   teachFromMachine,
   useFieldItem,
-  type GridArrangement,
+  withoutPiece,
   type GridPacking,
   type GridPieceRef,
   type ItemDefinition,
   type ItemId,
   type PackItemId,
 } from '../items';
-import { evolutionByStone, getSpeciesById, type MoveBase, type Pokemon } from '../pokemon';
+import { evolutionByStone, type MoveBase, type Pokemon } from '../pokemon';
 import { SaveManager, spareAtBase, type RestoredGame } from '../save/SaveManager';
-import { pokemonCargoCells } from '../pokemon/pokemonCargo';
-import { findsToKeepRoomFor } from '../hub/findRoom';
-import { pokedexOwned } from '../hub/pokedex';
 import { awayOnRaid, outOnRaidLine, PACKED_FOR_RAID_LINE } from '../run/raidInFlight';
 import { moveChoiceMessage } from '../ui/moveChooser';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
-import { chestTabs } from '../ui/chestPokemonView';
 import { MenuOverlay } from '../ui/MenuOverlay';
-import { fromMouse, GridArranging, type ForeignDrop } from '../ui/gridArranging';
-import { dropAsNewBlock, dropIntoChest, ghostBody, refusedDrop, seatWithin } from '../ui/thingsDrop';
+import { playRefusal, screensMove } from '../ui/menuMotion';
+import { cellAt, fromMouse, GridArranging, type ForeignDrop } from '../ui/gridArranging';
+import { bagFoot, bagScreen, chestLayout, chestPlaces, type BagPlace, type ChestPlace } from '../ui/bagView';
+import { flyAcross } from '../ui/bagFlight';
+import { itemIcon } from '../ui/icons';
+import { dropAsNewBlock, ghostBody, refusedDrop, seatWithin } from '../ui/thingsDrop';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
-import { takeDownPixelStatus, pixelScreen } from '../ui/pixelUi';
-import type { SidePanelView } from '../ui/sidePanel';
+import { pixelScreen } from '../ui/pixelUi';
+import { prefersReducedMotion } from '../ui/reducedMotion';
 import {
   canChoosePupil,
   pupilOutcome,
@@ -56,47 +57,21 @@ import {
 } from '../ui/teachScreen';
 import { EVOLVE_MOMENT_ARMING_MS, evolveMomentBody, type EvolveMomentView } from '../ui/evolveMoment';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
-import { keysLineMarkup } from '../ui/keycaps';
-import {
-  ALL_POCKETS,
-  findRoomBody,
-  handCard,
-  homeUseOf,
-  memberCard,
-  teamDoorCard,
-  findDoorCard,
-  lockerDoorCard,
-  pocketTabs,
-  stashLayout,
-  stashRowsThatFit,
-  chestIsSqueezed,
-  STASH_MIN_ROWS,
-  staysHome,
-  stoneTargetsBody,
-  thingsKeysLine,
-  thingsScreen,
-  whereItIsUsed,
-  type FindRoomRow,
-  type HandPlace,
-  type PocketTab,
-  type ThingsScreen,
-} from '../ui/thingsView';
+import { homeUseOf, staysHome, stoneTargetsBody, whereItIsUsed } from '../ui/thingsView';
 
 export interface ThingsSceneData {
   /** Only resume the harbour when this screen paused it. */
   readonly pausedBase: boolean;
-  /** The hall's own choices, while the player is in THE RAID ARENA: the pack shown is the one on the rack. */
+  /** The hall's own choices, while the player is in THE RAID ARENA: the bag shown is the one on the rack. */
   readonly flow?: DeploymentFlow;
   /**
-   * Asked as the screen closes for YOUR TEAM: P, or a click on the team - or U
-   * on a piece of gear, which names it, to be given on the POKÉMON tab.
+   * Asked as the screen closes for TEAM: P, or its board - or U on a piece of
+   * gear, which names it, to be given there.
    */
   readonly openTeam?: (give?: string) => void;
-  /** Where the cursor starts: THE RAID ARENA's locker opens this screen on the locker. */
-  readonly start?: 'locker';
-  /** The harbour under the screen. YOUR THINGS covers it whole, so it is only told it is uncovered. */
-  readonly view?: SidePanelView;
-  /** Opened at THE CHEST in THE BOLTHOLE rather than on B: the screen is headed with it. */
+  /** Asked as the screen closes for RESCUE, which is the hall's: its board hangs here only when it can be. */
+  readonly openRescue?: () => void;
+  /** Opened at THE CHEST in THE BOLTHOLE rather than on B: what never leaves home is in it too. */
   readonly chest?: boolean;
 }
 
@@ -110,53 +85,61 @@ type Using =
   | { readonly kind: 'teach'; readonly itemId: string; readonly chosen: number | null }
   | { readonly kind: 'evolve'; readonly itemId: string };
 
-/** What the card under the stash answers for: a thing in a container, one of the team, or a door. */
-const HAND_PIECES = '[data-grid-piece], [data-team-member], [data-team-open], [data-find-open]';
+/** The things on the screen, which is all the keys move between: the X and the boards are a pointer's, and have keys of their own. */
+const PIECES = '[data-grid-piece]';
+const CURSOR_STOPS = `${PIECES}, [data-chest-page]`;
+/** Further than this and a finger was not tapping. */
+const TAP_SLOP_PX = 10;
 
-/** The card's keys a mouse click presses: its doors to other screens, never a deed done to a thing. */
-const MOUSE_DEEDS: ReadonlySet<string> = new Set(['team', 'finds']);
-
-/** A find kept at home that the locker keeps room for: dragged from the chest onto the locker, it is kept a square. */
-function lockableFromHome(itemId: string): boolean {
-  return isFoundOnly(itemId) && staysHome(itemId);
-}
-
-/** The control a kind of thing in the stash is, by its id. */
+/** The control a kind of thing in the chest is, by its id. */
 export function stashPieceSelector(itemId: string): string {
   return `[data-grid-piece="cargo:${itemId}"]`;
 }
 
 /**
- * YOUR THINGS, on B anywhere in the harbour (`ui/thingsView.ts` says what and
- * why): the stash as squares, the next raid's pack beside it and the locker
- * under that, over the dimmed harbour (the captain, 25 Nov 2026: "how you can
- * drag things around, just like Tarkov").
+ * BAG, on B anywhere in the harbour, at the hall's rack and at THE CHEST: the
+ * pack the player is wearing, hung open, and the chest under it with what could
+ * go in (Olly, 22 Dec 2026; `ui/bagView.ts` is what is on it and
+ * `base/bagRoomArt.ts` the room). One press puts a thing in or back.
  *
- * A thing moved from the stash into the pack is packed for the next raid, and
- * back out of it is unpacked - the same choices the arena hall's rack makes
- * (`DeploymentFlow`), written as the rack writes them (`SaveManager.choosePack`)
- * the moment they are made. The stash's own layout is the save's
- * `stashArrangement`. A disc is read and a stone used from here, each through
+ * What is put in is packed for the next raid, the same choice wherever the
+ * screen is opened (`DeploymentFlow`), written (`SaveManager.choosePack`) the
+ * moment it is made. A disc is read and a stone used from here, each through
  * `SaveManager.useAtHome`, which loads first. Nothing can be dropped.
  */
 export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext {
   private overlay: MenuOverlay | undefined;
   private pausedBase = false;
   private hallFlow: DeploymentFlow | undefined;
-  private view: SidePanelView | undefined;
-  private startAt: ThingsSceneData['start'];
-  /** What the screen is headed: THE CHEST when opened at it, YOUR THINGS on B. */
-  private title = 'Your things';
+  private atHome = false;
+  /** What the screen is headed: the chest when opened at it, the bag anywhere else. */
+  private title = 'Bag';
   private toTeam: ((give?: string) => void) | undefined;
+  private toRescue: (() => void) | undefined;
   private game_: RestoredGame | undefined;
   private flow: DeploymentFlow | undefined;
   private using: Using | null = null;
-  /** Whether ROOM FOR A FIND is showing, over the locker card's button. */
-  private keepingRoom = false;
   private status: string | undefined;
-  /** Which pocket's things the stash shows lit; the rest stand back. */
-  private pocket: PocketTab = ALL_POCKETS;
   private arrangingValue: GridArranging | undefined;
+  /** Which of the chest's pages is open, when it holds more than it shows at once. */
+  private page = 0;
+  /** The room as it was last laid out, and for what: laid out again when either changes. */
+  private room: BagRoom | undefined;
+  private roomFor = '';
+  /** The painted room, one canvas kept from draw to draw, and what is painted on it. */
+  private backdrop: HTMLCanvasElement | undefined;
+  private painted = '';
+  /** What is in the air, over everything, kept from draw to draw. */
+  private air: HTMLElement | undefined;
+  /** The squares something is still on its way to. */
+  private readonly landing = new Set<string>();
+  /** The picture under the finger or the mouse while a thing is dragged. */
+  private carried: HTMLElement | undefined;
+  /** Gives the whole phone back to the game and its pad. */
+  private givePhoneBack: (() => void) | undefined;
+  /** The thing the foot answers for: where it is, and which piece. */
+  private hand: { readonly owner: string; readonly key: string } | undefined;
+  private pressedAt: { readonly x: number; readonly y: number } | undefined;
   /**
    * The thing a status line was said about, while it is up: moved off it, the
    * line is taken down rather than left answering the thing the cursor is on
@@ -164,13 +147,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
    */
   private statusThing: string | undefined;
   private shownStatusThing: string | undefined;
-  /**
-   * The status line, on the main screen, said in the card under the stash in
-   * place of the thing's description: what was said is about the thing the
-   * card answers for, and the help strip it stood in was two empty lines the
-   * rest of the time, which at 800x600 left the chest a sliver (the cynic's
-   * row 18). Taken down with the strip's own `takeDownPixelStatus`.
-   */
+  /** The status line, said along the foot in place of what the thing does. */
   private handSaid: string | undefined;
   /**
    * The moment a stone has just evolved one of the player's Pokémon
@@ -205,18 +182,27 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.overlay = undefined;
     this.pausedBase = data.pausedBase;
     this.hallFlow = data.flow;
-    this.view = data.view;
-    this.startAt = data.start;
     this.toTeam = data.openTeam;
-    this.title = data.chest ? 'The chest' : 'Your things';
+    this.toRescue = data.openRescue;
+    this.atHome = data.chest === true;
+    this.title = this.atHome ? 'Chest' : 'Bag';
     this.using = null;
-    this.keepingRoom = false;
     this.status = undefined;
     this.handSaid = undefined;
     this.moment = undefined;
     this.momentTimers = [];
-    this.pocket = ALL_POCKETS;
     this.arrangingValue = undefined;
+    this.page = 0;
+    this.room = undefined;
+    this.roomFor = '';
+    this.backdrop = undefined;
+    this.painted = '';
+    this.air = undefined;
+    this.landing.clear();
+    this.carried = undefined;
+    this.givePhoneBack = undefined;
+    this.hand = undefined;
+    this.pressedAt = undefined;
     this.askedAt = Number.NEGATIVE_INFINITY;
     this.reload();
     const covered = (): void => this.onCovered();
@@ -228,56 +214,50 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       this.events.off(Phaser.Scenes.Events.RESUME, uncovered);
       this.overlay?.destroy();
       this.overlay = undefined;
-      this.view?.covers(0);
+      this.takePhone(false);
     });
-    recordAction('Opened your things');
+    recordAction('Opened the bag');
   }
 
   public create(): void {
-    this.overlay = new MenuOverlay(this, 'things-menu pixel-ui wood-floor', (event) => this.onKey(event));
-    this.overlay.root.setAttribute('aria-label', this.title);
-    // The card under the stash answers for the thing the cursor is on: written
-    // into its own card, never a redraw of the screen under the cursor.
-    this.overlay.root.addEventListener('focusin', (event) => {
-      const piece =
-        event.target instanceof Element ? event.target.closest<HTMLElement>(HAND_PIECES) : null;
-      if (!piece) {
-        return;
+    this.overlay = new MenuOverlay(this, 'bag-menu pixel-ui wood-floor', (event) => this.onKey(event));
+    const { root } = this.overlay;
+    root.setAttribute('aria-label', this.title);
+    // The foot answers for the thing the cursor is on: written into its own
+    // place, never a redraw of the screen under the cursor.
+    root.addEventListener('focusin', (event) => {
+      const piece = event.target instanceof Element ? event.target.closest<HTMLElement>(PIECES) : null;
+      if (piece) {
+        this.lookAt(piece);
       }
-      const thing = this.thingOf(piece);
-      if (this.shownStatusThing !== undefined && thing !== this.shownStatusThing && this.overlay) {
-        takeDownPixelStatus(this.overlay.root);
-        this.shownStatusThing = undefined;
-        this.handSaid = undefined;
-      }
-      this.showHand(piece);
     });
     // A mouse looks by hovering and moves by dragging (the captain, 28 Nov
     // 2026): its press never takes the cursor, so a click on a thing does
-    // nothing, and the card answers for whatever it rests on - and keeps
-    // answering for it once the mouse moves off, until it rests on another
-    // thing or a key moves the cursor, as THE CHEST's POKéMON tab does.
-    this.overlay.root.addEventListener('pointerdown', (event) => {
-      if (fromMouse(event) && (event.target as Element | null)?.closest?.(`${HAND_PIECES}, [data-hand-card]`)) {
+    // nothing, and the foot goes on answering for the last thing it rested on.
+    root.addEventListener('pointerdown', (event) => {
+      this.pressedAt = { x: event.clientX, y: event.clientY };
+      if ((event.target as Element | null)?.closest?.('[data-hand-card], [data-chest-page]') || (fromMouse(event) && (event.target as Element | null)?.closest?.(PIECES))) {
         event.preventDefault();
       }
     });
+    // Before the squares hear it: a tap chooses, and a tap on an empty square
+    // puts what is chosen there.
+    root.addEventListener('click', (event) => this.tapped(event), true);
+    root.addEventListener('pointermove', (event) => this.carry(event));
+    root.addEventListener('pointerup', () => this.carry(null));
+    root.addEventListener('pointercancel', () => this.carry(null));
     this.overlay.stickyPreview = true;
     this.overlay.onPointed = (control) => this.answerPointed(control);
-    // The chest shows the rows its pane holds, known once it is measured: a
-    // change redraws it once, and the redraw measures the same.
-    this.stashRows = STASH_MIN_ROWS;
     this.drawnScreen = undefined;
-    const root = this.overlay.root;
+    // The room is laid out for the screen it is on: a window drawn wider, or
+    // a phone turned over, lays it out again.
     this.overlay.onMeasure = () => {
-      root.toggleAttribute('data-chest-squeezed', chestIsSqueezed(root));
-      const fit = stashRowsThatFit(root);
-      if (fit !== null && fit !== this.stashRows) {
-        this.stashRows = fit;
+      if (this.drawnScreen === 'bag' && this.roomAsked() !== this.roomFor) {
         this.render();
       }
     };
-    this.render(this.startAt === 'locker' ? ['.things-locker .px-grid-block', '.things-locker [data-find-open]', '.things-pack .px-grid-block'] : []);
+    this.render();
+    this.arrive();
   }
 
   public feedbackContext(): readonly FeedbackDetail[] {
@@ -311,8 +291,8 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       this.hallFlow.rebase(this.game_.stash);
     }
     this.flow = this.hallFlow ?? (this.game_ ? flowForGame(this.game_) : undefined);
-    // As YOUR TEAM does: an empty bench stands the partner on it, so the
-    // locker shows who it would keep and the pack is the one they would carry.
+    // As TEAM does: an empty bench stands the partner on it, so the bag is
+    // the one they would carry.
     if (!this.hallFlow) {
       this.flow?.packSomebodyIfBenchEmpty();
     }
@@ -345,8 +325,8 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
   }
 
   /**
-   * What is at base and not in the next raid's pack, by id: what the stash
-   * draws. Money is the title's, and the pack being worn is on the player's back.
+   * What is at base and not in the next raid's bag, by id. Money is the
+   * title's, and the pack being worn is on the player's back.
    */
   private stashContents(): Readonly<Record<string, number>> {
     const game = this.game_;
@@ -365,35 +345,64 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     );
   }
 
-  /** The rows the chest's pane holds, once measured (`stashRowsThatFit`). */
-  private stashRows = STASH_MIN_ROWS;
   /** Which of its screens was drawn last, so drawing the same one again keeps its panes' scroll. */
   private drawnScreen: string | undefined;
 
-  private get stashArrangement(): GridArrangement {
-    return this.game_?.raidProgress.stashArrangement ?? { items: [], cargo: [] };
+  /**
+   * What the chest has a place for: what can go on a raid, and at THE CHEST
+   * itself what never leaves home as well. The pack on the player's back and
+   * whatever is all in the bag keep theirs, so nothing moves up as a thing goes.
+   */
+  private places(): readonly ChestPlace[] {
+    const { flow } = this;
+    if (!flow) {
+      return [];
+    }
+    const inBag: Record<string, number> = Object.fromEntries(flow.items.map(({ itemId, quantity }) => [itemId, quantity]));
+    if (flow.packItemId) {
+      inBag[flow.packItemId] = 1;
+    }
+    return chestPlaces(this.stashContents(), inBag).filter(({ itemId }) => this.atHome || !staysHome(itemId));
   }
 
-  /** A container as it stands: the stash, the locker or the pack. */
+  /** How many places a page of the chest shows: all of them, or all but the one its arrow stands on. */
+  private get perPage(): number {
+    const shown = this.room ? this.room.columns * this.room.rows : Number.POSITIVE_INFINITY;
+    return this.places().length > shown ? Math.max(1, shown - 1) : shown;
+  }
+
+  private get pages(): number {
+    return Math.max(1, Math.ceil(this.places().length / this.perPage));
+  }
+
+  /** The places on the page that is open. */
+  private openPlaces(): readonly ChestPlace[] {
+    const { perPage } = this;
+    return perPage === Number.POSITIVE_INFINITY ? this.places() : this.places().slice(this.page * perPage, (this.page + 1) * perPage);
+  }
+
+  /** The chest's squares as the player may take from them. */
+  private chestSquares(): GridPacking {
+    return chestLayout(this.openPlaces(), this.room?.columns ?? 8, this.room?.rows ?? 3);
+  }
+
+  /** The chest, or the bag, as it stands. */
   private packingOf(name: string): GridPacking | null {
-    return name === 'stash'
-      ? stashLayout(this.stashContents(), this.stashArrangement, this.stashRows)
-      : name === 'locker'
-        ? (this.flow?.secureLayout() ?? null)
-        : (this.flow?.bagLayout() ?? null);
+    if (name !== 'stash') {
+      return this.flow?.bagLayout() ?? null;
+    }
+    const chest = this.chestSquares();
+    const there = new Set(this.openPlaces().filter(({ count }) => count > 0).map(({ itemId }) => itemId));
+    return { ...chest, cargo: chest.cargo.filter(({ cargoId }) => there.has(cargoId)) };
   }
 
-  /** Picking up, carrying and putting down, in the stash and the pack and across them. */
+  /** Picking up, dragging and putting down, in the bag and between it and the chest. */
   private get arranging(): GridArranging {
     this.arrangingValue ??= new GridArranging({
       packing: (name) => this.packingOf(name),
       commit: (name, arrangement) => {
-        if (name === 'stash') {
-          this.keepStashArrangement(arrangement);
-        } else if (name === 'locker') {
-          this.flow?.arrangeSecure(arrangement);
-          this.keepPack();
-        } else {
+        // The chest keeps its own order: a thing put back in it is in its place.
+        if (name !== 'stash') {
           this.flow?.arrangeBag(arrangement);
           this.keepPack();
         }
@@ -402,11 +411,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       redraw: () => this.render(),
       remove: (name, ref) => {
         if (name === 'pack' && ref.kind === 'item') {
-          this.takeOut(ref);
-        } else if (name === 'locker' && ref.kind === 'item') {
-          this.lock(ref.itemId, false);
-        } else if (name === 'locker' && ref.kind === 'cargo' && this.keptPokemon(ref.cargoId)) {
-          this.lockPokemon(ref.cargoId);
+          this.putBack(ref);
         } else {
           audioManager.play('denied');
         }
@@ -414,251 +419,234 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       },
       transfer: (from, to, ref, x, y, rotated) => this.transfer(from, to, ref, x, y, rotated),
       dropAt: (from, to, ref, x, y, rotated) => this.dropAt(from, to, ref, x, y, rotated),
-      refused: (from, to, ref) => this.dropRefused(from, to, ref),
       sound: (kind) => audioManager.play(kind === 'refused' ? 'denied' : kind === 'take' ? 'menuOpen' : 'haulDrop'),
       mouseDragOnly: true,
     });
     return this.arrangingValue;
   }
 
-  /** The kind of thing a stash or pack piece is. */
-  private thingOf(piece: HTMLElement): string | undefined {
-    const key = piece.dataset.gridPiece ?? '';
-    return key.startsWith('cargo:') ? key.slice('cargo:'.length) : /^item:\d+:(.+)$/.exec(key)?.[1];
+  /** The kind of thing a piece is, by its key. */
+  private thingOf(key: string | undefined): string | undefined {
+    const ref = parsePieceRef(key);
+    return ref?.kind === 'cargo' ? ref.cargoId : ref?.itemId;
   }
 
-  private screenView(): ThingsScreen | undefined {
+  // -- the room it is all in ----------------------------------------------------------------------------
+
+  /** What the room is laid out for: laid out again when any of it changes. */
+  private roomAsked(): string {
+    const root = this.overlay?.root;
     const flow = this.flow;
-    if (!flow) {
-      return undefined;
-    }
-    const layout = flow.bagLayout();
-    const locker = flow.secureLayout();
-    const partnerId = flow.partnerOnRaid?.id;
-    return {
-      stash: this.stashContents(),
-      stashArrangement: this.stashArrangement,
-      stashRows: this.stashRows,
-      pocket: this.pocket,
-      team: flow.party.map((one) => ({
-        id: one.id,
-        name: one.pokemon.name,
-        speciesId: one.pokemon.base.id,
-        currentHp: one.pokemon.currentHp,
-        maxHp: one.pokemon.maxHp,
-        fate: one.id === partnerId ? 'partner' : flow.securesPokemon(one.id) ? 'locked' : 'risk',
-      })),
-      pack: {
-        name: flow.packName,
-        itemId: flow.packItemId,
-        layout,
-        used: layout.cellsUsed,
-        total: gridCells(flow.bagGrid),
-        locked: flow.securedContents,
-      },
-      locker: { layout: locker, used: locker.cellsUsed, total: gridCells(flow.secureGrid) },
-      findRoom: true,
-      ghosts: {
-        stash: this.arranging.ghostFor('stash'),
-        pack: this.arranging.ghostFor('pack'),
-        locker: this.arranging.ghostFor('locker'),
-      },
-    };
+    return JSON.stringify([
+      root?.clientWidth || 1200,
+      root?.clientHeight || 720,
+      globalThis.devicePixelRatio || 1,
+      this.scale?.zoom || 3,
+      touchPlay(),
+      flow?.bagGrid ?? { width: 4, height: 3 },
+      this.places().length,
+    ]);
   }
+
+  private layOutRoom(): BagRoom {
+    const asked = this.roomAsked();
+    if (!this.room || asked !== this.roomFor) {
+      const [width, height, ratio, world, touch, pack, kinds] = JSON.parse(asked) as [number, number, number, number, boolean, { width: number; height: number }, number];
+      this.room = bagRoom({ width, height, ratio, world, touch, pack, kinds });
+      this.roomFor = asked;
+    }
+    return this.room;
+  }
+
+  /** The wall, the open pack and the chest, painted when they change and stood behind the things on them. */
+  private standRoom(root: HTMLElement, room: BagRoom): void {
+    if (typeof document === 'undefined') {
+      return;
+    }
+    this.backdrop ??= Object.assign(document.createElement('canvas'), { className: 'bag-painted' });
+    this.air ??= Object.assign(document.createElement('div'), { className: 'bag-air' });
+    const pack = this.flow?.packItemId;
+    const picture = `${this.roomFor}|${pack}`;
+    if (picture !== this.painted) {
+      this.painted = picture;
+      this.backdrop.width = room.width;
+      this.backdrop.height = room.height;
+      const context = this.backdrop.getContext('2d');
+      const image = context?.createImageData(room.width, room.height);
+      if (context && image) {
+        paintBagRoom(image.data, room, pack);
+        context.putImageData(image, 0, 0);
+      }
+    }
+    const place = `width:${room.width * room.unit}px;height:${room.height * room.unit}px`;
+    this.backdrop.style.cssText = place;
+    this.air.style.cssText = place;
+    root.prepend(this.backdrop);
+    root.append(this.air);
+  }
+
+  /** It opens: the room comes up out of the dark and everything in it drops the last of the way in. */
+  private arrive(): void {
+    const root = this.overlay?.root;
+    if (!root || typeof root.animate !== 'function' || !screensMove() || prefersReducedMotion()) {
+      return;
+    }
+    const drop = (this.room?.unit ?? 2) * 6;
+    [...root.querySelectorAll<HTMLElement>('.bag-painted, .bag-room')].forEach((part) =>
+      part.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'steps(4, end)' }),
+    );
+    root
+      .querySelectorAll<HTMLElement>('.bag-pack, .bag-chest')
+      .forEach((part, index) =>
+        part.animate([{ transform: `translateY(${-drop}px)` }, { transform: 'none' }], {
+          duration: 150,
+          delay: 60 + index * 50,
+          easing: 'steps(3, end)',
+          fill: 'backwards',
+        }),
+      );
+  }
+
+  /** The bag is worked with a finger on the things themselves, so on a phone it has all of it. */
+  private takePhone(take: boolean): void {
+    if (take && !this.givePhoneBack && touchPlay()) {
+      this.givePhoneBack = takeWholePhone();
+    } else if (!take && this.givePhoneBack) {
+      const giveBack = this.givePhoneBack;
+      this.givePhoneBack = undefined;
+      giveBack();
+    }
+  }
+
+  // -- what the foot says --------------------------------------------------------------------------------
 
   /**
-   * The card answers for the thing the mouse rests on. Moving off onto nothing,
-   * or onto a control that is not a thing (CLOSE, a tab), leaves it on the last
-   * thing looked at (`MenuOverlay.stickyPreview`).
+   * The foot answers for the thing the mouse rests on. Moving off onto nothing,
+   * or onto a control that is not a thing, leaves it on the last thing looked
+   * at (`MenuOverlay.stickyPreview`).
    */
   private answerPointed(control: HTMLElement | null): boolean {
     // Nor while a press is down: a drag's first move can cross another thing
-    // before it takes the one pressed, and the card then named the Super
+    // before it takes the one pressed, and the foot then named the Super
     // Potion with a Poké Ball in hand.
     if (this.arranging.held || this.arranging.pressing) {
       return false;
     }
-    if (this.using || this.keepingRoom || this.moment) {
-      return true;
-    }
-    const piece = control?.closest('[data-hand-card]') ? null : (control?.closest<HTMLElement>(HAND_PIECES) ?? null);
-    if (piece) {
-      this.showHand(piece);
+    const piece = control?.closest<HTMLElement>(PIECES);
+    if (piece && !this.using && !this.moment) {
+      this.lookAt(piece);
     }
     return true;
   }
 
   /**
-   * A screen opened over this one - FEEDBACK, on F - pauses it and stands down
-   * its right, over the team, the pack and the locker. The cursor stays where
-   * it was, under the panel, and the card went on answering for it: an empty
-   * chest beside FEEDBACK said POKé BALL, 1 square, for a Poké Ball nobody
-   * could see (the 10 Dec playtest, fault 5). The card answers only for a
-   * thing the player can see, so while the screen is covered it says nothing
-   * of one outside the chest, and it answers again once it is uncovered.
+   * A screen opened over this one - FEEDBACK, on F - pauses it and stands over
+   * its right. The foot answers only for a thing the player can see, so while
+   * the screen is covered it says nothing of one outside the chest, and it
+   * answers again once it is uncovered. A phone has its pad back meanwhile.
    */
   private onCovered(): void {
-    const focused = typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null);
-    const piece = focused?.closest<HTMLElement>(HAND_PIECES) ?? null;
-    const card = this.overlay?.root.querySelector<HTMLElement>('[data-hand-card]');
-    if (card && !piece?.closest('.things-stash')) {
-      card.innerHTML = '';
+    const foot = this.overlay?.root.querySelector<HTMLElement>('[data-hand-card]');
+    if (foot && this.hand?.owner !== 'stash') {
+      foot.innerHTML = '';
     }
+    this.takePhone(false);
   }
 
   private onUncovered(): void {
-    const focused = typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null);
-    const piece = focused?.closest<HTMLElement>(HAND_PIECES) ?? null;
-    if (piece && this.overlay?.root.contains(piece)) {
-      this.showHand(piece);
+    if (this.drawnScreen === 'bag') {
+      this.takePhone(true);
+      this.showHand();
     }
   }
 
-  private showHand(piece: HTMLElement | null): void {
-    const card = this.overlay?.root.querySelector<HTMLElement>('[data-hand-card]');
-    if (!card) {
-      return;
+  /** The thing the foot answers for from now on. */
+  private lookAt(piece: HTMLElement): void {
+    const key = piece.dataset.gridPiece ?? '';
+    const thing = this.thingOf(key);
+    if (this.shownStatusThing !== undefined && thing !== this.shownStatusThing) {
+      this.shownStatusThing = undefined;
+      this.handSaid = undefined;
     }
-    card.innerHTML = this.handFor(piece);
-    this.nameKeys(piece, card);
-    const words = this.handSaid === undefined ? null : card.querySelector('.things-hand-words');
-    if (words && this.handSaid !== undefined) {
-      const line = words.ownerDocument.createElement('small');
-      line.className = 'px-status-line';
-      line.setAttribute('role', 'status');
-      line.textContent = this.handSaid;
-      words.append(line);
-      words.classList.add('has-status');
-    }
-    this.markTwins(piece);
+    this.hand = { owner: piece.dataset.gridOwner ?? 'stash', key };
+    this.showHand();
   }
 
-  /**
-   * The keys line, for where the cursor is now: the keys its card offers
-   * (`thingsKeysLine`), read off the card's own buttons so the two never
-   * disagree, and changed in place as the cursor moves, as THE MAP's is,
-   * carrying the line it was written from (`data-keys`) for the touch pad.
-   */
-  private nameKeys(piece: HTMLElement | null, card: HTMLElement): void {
-    const keys = this.overlay?.root.querySelector?.<HTMLElement>('.px-keys[data-keys]');
-    if (!keys || this.drawnScreen !== 'things') {
-      return;
-    }
-    const offered = [...card.querySelectorAll<HTMLElement>('[data-hand]')].map((button) => {
-      const cap = button.querySelector('.things-cap')?.textContent ?? '';
-      return {
-        key: cap,
-        deed: button.dataset.hand ?? '',
-        words: (button.textContent ?? '').slice(cap.length).trim(),
-        disabled: button.getAttribute('aria-disabled') === 'true',
-      };
-    });
-    const inChest = !this.arranging.held && (piece === null || piece.dataset.gridOwner === 'stash');
-    const line = thingsKeysLine(offered, { pockets: inChest && pocketTabs(this.stashContents()).length > 1 });
-    if (keys.dataset.keys !== line) {
-      keys.dataset.keys = line;
-      keys.innerHTML = keysLineMarkup(line);
-    }
+  /** The piece on the screen the foot answers for. */
+  private get handPiece(): HTMLElement | null {
+    return this.hand ? this.pieceAt(this.hand.key, this.hand.owner) : null;
   }
 
-  /**
-   * A kept thing is drawn twice - lined in the pack, and in the locker that
-   * keeps it - so the cursor on either lights the other: one thing, kept.
-   */
-  private markTwins(piece: HTMLElement | null): void {
+  private pieceAt(key: string, owner: string): HTMLElement | null {
+    return this.overlay?.root.querySelector<HTMLElement>(`[data-grid-owner="${owner}"][data-grid-piece="${key}"]`) ?? null;
+  }
+
+  /** The foot for the thing in hand or looked at, and the square it would lie on in the bag. */
+  private showHand(): void {
     const root = this.overlay?.root;
-    if (!root?.querySelectorAll) {
+    const foot = root?.querySelector<HTMLElement>('[data-hand-card]');
+    if (!root || !foot) {
       return;
-    }
-    root.querySelectorAll('.is-twin').forEach((each) => each.classList.remove('is-twin'));
-    const owner = piece?.dataset.gridOwner;
-    const thing = piece ? this.thingOf(piece) : undefined;
-    if (!thing || !piece?.classList.contains('is-locked') || (owner !== 'pack' && owner !== 'locker')) {
-      return;
-    }
-    // The n-th kept block of a kind in one is the n-th in the other: one pair lit.
-    const kept = (grid: string): HTMLElement[] => [
-      ...root.querySelectorAll<HTMLElement>(`[data-grid-owner="${grid}"].is-locked[data-grid-piece$=":${thing}"]`),
-    ];
-    const at = kept(owner).indexOf(piece);
-    kept(owner === 'pack' ? 'locker' : 'pack')[at]?.classList.add('is-twin');
-  }
-
-  private handFor(piece: HTMLElement | null): string {
-    if (piece?.hasAttribute('data-team-open')) {
-      return teamDoorCard();
-    }
-    if (piece?.closest('.things-locker.is-shut') && this.flow) {
-      const locker = this.flow.secureLayout();
-      return lockerDoorCard(locker.cellsUsed, gridCells(this.flow.secureGrid));
-    }
-    if (piece?.hasAttribute('data-find-open')) {
-      return findDoorCard();
-    }
-    // One of the team: over the pack, or kept on the locker's own squares.
-    const lockerThing = piece?.dataset.gridOwner === 'locker' ? this.thingOf(piece) : undefined;
-    const memberId = piece?.dataset.teamMember ?? (lockerThing && this.keptPokemon(lockerThing) ? lockerThing : undefined);
-    const member = memberId ? this.flow?.party.find((one) => one.id === memberId) : undefined;
-    if (member && this.flow) {
-      const flow = this.flow;
-      const partner = flow.partnerOnRaid?.id === member.id;
-      return memberCard(member.pokemon, {
-        fate: partner ? 'partner' : flow.securesPokemon(member.id) ? 'locked' : 'risk',
-        squares: pokemonCargoCells(member.pokemon.base.id),
-        canLock: flow.secureFit(member.id) === 'fits',
-        ...(this.swapsOut(member.id) ? { swapsOut: this.swapsOut(member.id) } : {}),
-      });
     }
     const held = this.arranging.held;
-    if (held) {
-      const itemId = held.ref.kind === 'cargo' ? held.ref.cargoId : held.ref.itemId;
-      return handCard(getItemById(itemId), 'carrying', { canPack: false });
-    }
-    const thing = piece ? this.thingOf(piece) : undefined;
-    const item = thing ? getItemById(thing) : undefined;
-    const owner = piece?.dataset.gridOwner;
-    const place: HandPlace = owner === 'pack' || owner === 'locker' ? owner : 'stash';
-    return handCard(item, place, {
-      canPack: item ? this.canPack(item) : false,
-      locked: Boolean(piece?.classList.contains('is-locked')),
-      canLock: item ? (this.flow?.secureHasRoomFor(item.id as ItemId) ?? false) : false,
-      roomKept: Boolean(item && place === 'stash' && (this.flow?.secureQuantity(item.id as ItemId) ?? 0) > 0),
+    const piece = this.handPiece;
+    const itemId = held ? this.thingOf(pieceRefKey(held.ref)) : this.thingOf(this.hand?.key);
+    const place: BagPlace = (held ? held.owner : this.hand?.owner) === 'pack' ? 'bag' : 'chest';
+    foot.innerHTML = bagFoot(itemId, place, {
+      count: itemId ? (this.stashContents()[itemId] ?? 0) : 0,
+      fits: itemId ? this.landingFor(itemId) !== null : false,
+      safe: piece?.classList.contains('is-safe') ?? false,
       canGive: this.toTeam !== undefined,
+      touch: touchPlay(),
+      said: this.handSaid,
     });
+    root.querySelectorAll('.is-looked-at').forEach((each) => each.classList.remove('is-looked-at'));
+    piece?.classList.add('is-looked-at');
+    this.drawPale(root, place === 'chest' && !this.using ? itemId : undefined);
   }
 
-  /** Who the locker would let go to keep this one: its places are all taken by others. */
-  private swapsOut(id: string): string | undefined {
-    const flow = this.flow;
-    if (!flow || flow.securesPokemon(id) || flow.securedPokemon.length < flow.securePokemonSlots) {
-      return undefined;
-    }
-    return flow.securedPokemon[0]?.pokemon.name.toUpperCase();
+  /** How many of a thing one press puts in: a stack of it, or what there is. */
+  private stackAtHome(itemId: string): number {
+    return Math.min(stackSizeOf(itemId), this.stashContents()[itemId] ?? 0);
   }
 
-  /** Whether a thing in the stash can go in the pack at all, before asking for room. */
-  private canPack(item: ItemDefinition): boolean {
-    if (item.effect.type === 'pack') {
-      return true;
-    }
-    return (this.flow?.packLimit(item.id as ItemId) ?? 0) > (this.flow?.itemQuantity(item.id as ItemId) ?? 0);
+  /** Where one more of a thing would go in the bag; null when it would not. */
+  private landingFor(itemId: string): ReturnType<DeploymentFlow['wouldLand']> {
+    return this.flow?.wouldLand(itemId as ItemId, this.stackAtHome(itemId)) ?? null;
   }
+
+  /** The thing the cursor is on, pale, on the square one press would put it: seen before it is pressed. */
+  private drawPale(root: HTMLElement, itemId: string | undefined): void {
+    root.querySelectorAll('.bag-pale').forEach((each) => each.remove());
+    const seat = itemId ? this.landingFor(itemId)?.seat : null;
+    const blocks = root.querySelector<HTMLElement>('.bag-squares .px-grid-blocks');
+    if (!itemId || !seat || !blocks || typeof document === 'undefined') {
+      return;
+    }
+    const pale = document.createElement('span');
+    pale.className = `bag-pale${Math.min(seat.width, seat.height) >= 2 ? ' is-big' : ''}${seat.rotated ? ' is-turned' : ''}`;
+    pale.style.cssText = `grid-column:${seat.x + 1}/span ${seat.width};grid-row:${seat.y + 1}/span ${seat.height}`;
+    pale.innerHTML = itemIcon(itemId);
+    blocks.append(pale);
+  }
+
+  // -- drawing it ----------------------------------------------------------------------------------------
 
   private render(prefer: readonly string[] = []): void {
     const overlay = this.overlay;
-    const game = this.game_;
     if (!overlay) {
       return;
     }
     if (this.moment) {
+      this.leaveRoom();
       this.drawnScreen = 'moment';
       overlay.root.innerHTML = pixelScreen({
         title: this.moment.kind === 'teach' ? 'Teach a move' : this.title,
         body:
           this.moment.kind === 'teach'
-            ? teachMomentBody(this.moment, 'Back to your things.')
-            : evolveMomentBody(this.moment, 'Back to your things.'),
-        hints: 'Any key · back to your things',
+            ? teachMomentBody(this.moment, 'Back to your bag.')
+            : evolveMomentBody(this.moment, 'Back to your bag.'),
+        hints: 'Any key · back to your bag',
       });
       overlay.root.querySelector<HTMLButtonElement>('[data-moment-done]')?.addEventListener('click', () => this.endMoment());
       overlay.refocus('[data-moment-done]');
@@ -669,317 +657,332 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.shownStatusThing = status === undefined ? undefined : this.statusThing;
     this.statusThing = undefined;
     const item = this.using ? getItemById(this.using.itemId) : undefined;
-    const money = itemCountTag('money', game ? spareAtBase(game, 'money') : 0);
-    let title = this.title;
-    let back: { label: string; attribute: string } | undefined;
-    let body: string;
-    // The main screen's line is the keys its card offers, written in by
-    // `showHand` at the end of this and as the cursor moves (`nameKeys`).
-    let hints = 'ARROWS move · ESC back';
-    // The chest's two tabs, where the other one can be gone to: not while a
-    // disc, a stone or the locker's room has the screen.
-    let tabs = this.toTeam ? chestTabs('things') : undefined;
-    // The main screen says its status in the card under the stash, and has no
-    // help of its own to say over its keys: its strip is the keys line alone.
-    let inHand = false;
-    const machine = item ? machineForItem(item) : undefined;
-    if (item && this.using?.kind === 'teach' && machine) {
-      title = 'Teach a move';
-      tabs = undefined;
-      back = { label: 'Things', attribute: 'data-stop' };
-      body = teachBody({
-        item,
-        machine,
-        party: this.pupils(item).map((one) => one.pokemon),
-        carried: game?.stash.itemCount(item.id) ?? 0,
-        chosen: this.using.chosen,
-        home: true,
-      });
-      hints =
-        this.using.chosen === null
-          ? 'ARROWS move · ENTER choose · ESC back'
-          : 'ENTER teach · ESC choose someone else';
-    } else if (item && this.using?.kind === 'evolve') {
-      title = 'Use a stone';
-      tabs = undefined;
-      back = { label: 'Things', attribute: 'data-stop' };
-      body = stoneTargetsBody(
-        item,
-        this.stoneTargets(item).map(({ pokemon }) => ({ pokemon })),
-      );
-      hints = 'ARROWS move · ENTER use it · ESC back';
-    } else if (this.keepingRoom && this.flow) {
-      title = 'Room for a find';
-      tabs = undefined;
-      back = { label: 'Things', attribute: 'data-find-close' };
-      const locker = this.flow.secureLayout();
-      body = findRoomBody(this.findRows(), { layout: locker, used: locker.cellsUsed, total: gridCells(this.flow.secureGrid) });
-      hints = 'ARROWS move · ENTER keep room · BKSP let it go · ESC back';
-    } else {
-      const view = game ? this.screenView() : undefined;
-      body = view ? thingsScreen(view, '') : '<main class="px-body"><p class="px-empty">There is no saved game.</p></main>';
-      inHand = view !== undefined;
+    if (item && this.using) {
+      this.renderUsing(item, this.using, status);
+      return;
     }
-    this.handSaid = inHand ? status : undefined;
+    this.renderBag(status, prefer);
+  }
+
+  /** Who a disc or a stone is for: a list of the player's Pokémon, in the menus' own look. */
+  private renderUsing(item: ItemDefinition, using: Using, status: string | undefined): void {
+    const overlay = this.overlay;
+    const machine = machineForItem(item);
+    if (!overlay || (using.kind === 'teach' && !machine)) {
+      return;
+    }
+    this.leaveRoom();
+    this.handSaid = undefined;
     const markup = pixelScreen({
-      title,
-      back,
+      title: using.kind === 'teach' ? 'Teach a move' : 'Use a stone',
+      back: { label: this.title, attribute: 'data-stop' },
       close: { attribute: 'data-close' },
-      aside: money,
-      tabs,
-      body,
-      hints,
-      ...(inHand ? { keysOnly: true } : { status }),
+      aside: itemCountTag('money', this.game_ ? spareAtBase(this.game_, 'money') : 0),
+      body:
+        using.kind === 'teach' && machine
+          ? teachBody({
+              item,
+              machine,
+              party: this.pupils(item).map((one) => one.pokemon),
+              carried: this.game_?.stash.itemCount(item.id) ?? 0,
+              chosen: using.chosen,
+              home: true,
+            })
+          : stoneTargetsBody(
+              item,
+              this.stoneTargets(item).map(({ pokemon }) => ({ pokemon })),
+            ),
+      hints:
+        using.kind === 'evolve'
+          ? 'ARROWS move · ENTER use it · ESC back'
+          : using.chosen === null
+            ? 'ARROWS move · ENTER choose · ESC back'
+            : 'ENTER teach · ESC choose someone else',
+      status,
     });
-    // The same screen drawn again keeps THE CHEST scrolled where it was: drawn
-    // afresh, a thing let go on a row below the chest's fold - carried there
-    // by the drag scrolling it - came back with the chest at its top and the
-    // thing gone under the fold again (the captain, 12 Dec 2026). Another
-    // screen - a disc's pupils, the locker's finds - starts at its own top.
-    const screen = this.using ? `using:${this.using.kind}` : this.keepingRoom ? 'finds' : 'things';
+    this.draw(markup, `using:${using.kind}`);
+    this.on('[data-close]', () => this.close());
+    this.on('[data-stop]', () => this.stopUsing());
+    this.on('[data-target]', (button) => this.useStoneOn(Number(button.dataset.target)));
+    this.on('[data-pupil]', (button) => this.choosePupil(Number(button.dataset.pupil)));
+    this.on('[data-teach]', () => this.teach());
+    this.on('[data-teach-cancel]', () => {
+      audioManager.play('cancel');
+      this.unchoosePupil();
+    });
+    overlay.refocus(
+      '[data-teach]:not([aria-disabled])',
+      '[data-pupil]:not([aria-disabled])',
+      '[data-target]:not([aria-disabled])',
+      '[data-close]',
+    );
+  }
+
+  /** The bag and the chest. */
+  private renderBag(status: string | undefined, prefer: readonly string[]): void {
+    const { overlay, flow } = this;
+    if (!overlay) {
+      return;
+    }
+    if (!flow) {
+      this.leaveRoom();
+      this.draw(pixelScreen({ title: this.title, close: { attribute: 'data-close' }, body: '<main class="px-body"><p class="px-empty">There is no saved game.</p></main>', hints: 'ESC back' }), 'none');
+      this.on('[data-close]', () => this.close());
+      overlay.refocus('[data-close]');
+      return;
+    }
+    const { root } = overlay;
+    this.takePhone(true);
+    root.classList?.add('is-bag');
+    const room = this.layOutRoom();
+    root.style?.setProperty('--px', `${room.unit}px`);
+    this.page = Math.min(this.page, this.pages - 1);
+    const ghosts = { stash: this.arranging.ghostFor('stash'), pack: this.arranging.ghostFor('pack') };
+    const markup = bagScreen({
+      title: this.title,
+      room,
+      touch: touchPlay(),
+      chest: this.openPlaces(),
+      turnsPage: this.pages > 1,
+      pack: { name: flow.packName, layout: flow.bagLayout(), safe: flow.securedContents },
+      ghosts,
+      team: this.toTeam !== undefined,
+      rescue: this.toRescue !== undefined,
+    });
+    this.handSaid = status;
+    this.draw(markup, 'bag');
+    this.standRoom(root, room);
+    for (const key of this.landing) {
+      root.querySelector(`[data-grid-piece="${key}"]`)?.classList.add('is-landing');
+    }
+    overlay.keepCursorIn?.(CURSOR_STOPS);
+    this.on('[data-close]', () => this.close());
+    this.on('[data-team-open]', () => this.goToTeam());
+    this.on('[data-rescue-open]', () => this.goToRescue());
+    this.on('[data-chest-page]', () => this.turnPage());
+    root.querySelector<HTMLElement>('[data-hand-card]')?.addEventListener('click', (event) => {
+      const button = (event.target as Element | null)?.closest<HTMLElement>('[data-hand]');
+      if (button) {
+        this.handDeed(button.dataset.hand ?? '');
+      }
+    });
+    this.arranging.attach(root);
+    // A thing that has just moved is looked at where it went, or where it was.
+    if (this.hand && !this.handPiece) {
+      this.hand = undefined;
+    }
+    overlay.refocus(...prefer, '.bag-things .px-grid-block:not(.is-gone)', '.bag-things .px-grid-block', '.bag-squares .px-grid-block', '[data-close]');
+    this.showHand();
+  }
+
+  /** The same screen drawn again keeps its panes scrolled where they were; another starts at its own top. */
+  private draw(markup: string, screen: string): void {
+    const overlay = this.overlay;
+    if (!overlay) {
+      return;
+    }
     if (screen === this.drawnScreen) {
       overlay.redraw(markup);
     } else {
       overlay.root.innerHTML = markup;
     }
     this.drawnScreen = screen;
-    const on = (selector: string, act: (button: HTMLButtonElement) => void): void => {
-      overlay.root.querySelectorAll<HTMLButtonElement>(selector).forEach((button) => {
-        button.onclick = () => act(button);
-      });
-    };
-    on('[data-close]', () => this.close());
-    on('[data-stop]', () => this.stopUsing());
-    on('[data-target]', (button) => this.useStoneOn(Number(button.dataset.target)));
-    on('[data-pupil]', (button) => this.choosePupil(Number(button.dataset.pupil)));
-    on('[data-teach]', () => this.teach());
-    on('[data-teach-cancel]', () => {
-      audioManager.play('cancel');
-      this.unchoosePupil();
-    });
-    on('[data-pocket-tab]', (button) => this.showPocket(button.dataset.pocketTab as PocketTab));
-    on('[data-team-open]', () => this.goToTeam());
-    on('[data-chest-tab="pokemon"]', () => this.goToTeam());
-    on('[data-find-open]', () => this.openFindRoom());
-    on('[data-find-close]', () => this.closeFindRoom());
-    on('[data-find]', (button) => this.keepRoomFor(button.dataset.find ?? '', true));
-    // The card's buttons act on the thing the cursor is on, and never take the
-    // cursor off it: a pressed button would otherwise be what ENTER pressed next.
-    const card = overlay.root.querySelector<HTMLElement>('[data-hand-card]');
-    card?.addEventListener('mousedown', (event) => event.preventDefault());
-    card?.addEventListener('click', (event) => {
-      const button = (event.target as Element | null)?.closest<HTMLElement>('[data-hand]');
-      // To a mouse the card's keys are what they say, keys: the card is what it
-      // hovers, and a click moves nothing - only a drag does. Its doors open.
-      if (fromMouse(event) && !MOUSE_DEEDS.has(button?.dataset.hand ?? '')) {
-        return;
-      }
-      if (button && button.getAttribute('aria-disabled') !== 'true') {
-        this.handDeed(button.dataset.hand ?? '');
-      }
-    });
-    if (!this.using && !this.keepingRoom) {
-      this.arranging.attach(overlay.root);
-    }
-    overlay.refocus(
-      ...prefer,
-      '[data-teach]:not([aria-disabled])',
-      '[data-pupil]:not([aria-disabled])',
-      '[data-target]:not([aria-disabled])',
-      '[data-find]:not([aria-disabled])',
-      // A full locker leaves every find row shut, and the cursor fell to the X,
-      // so the ENTER the keys line said would keep room closed the screen (the
-      // harbour critic tour, 26 Nov 2026): it holds a shut row, or the way back.
-      '[data-find]',
-      '[data-find-close]',
-      '.things-stash .px-grid-block:not(.is-dim)',
-      '.things-pack .px-grid-block',
-      '[data-close]',
-    );
-    const focused = typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null);
-    this.showHand(focused?.closest<HTMLElement>(HAND_PIECES) ?? null);
   }
 
-  /** A pocket tab: its things lit and the rest stood back, the cursor on its first. */
-  private showPocket(pocket: PocketTab): void {
-    this.pocket = pocket;
+  private on(selector: string, act: (button: HTMLButtonElement) => void): void {
+    this.overlay?.root.querySelectorAll<HTMLButtonElement>(selector).forEach((button) => {
+      button.onclick = () => act(button);
+    });
+  }
+
+  /** Out of the bag's room, into a list in the menus' own look: its size, and a phone's pad, again. */
+  private leaveRoom(): void {
+    const overlay = this.overlay;
+    overlay?.root.classList?.remove('is-bag');
+    overlay?.root.style?.removeProperty('--px');
+    overlay?.keepCursorIn?.(null);
+    this.hand = undefined;
+    this.landing.clear();
+    this.takePhone(false);
+  }
+
+  /** The chest's next page, and round to the first again. */
+  private turnPage(): void {
+    this.page = (this.page + 1) % this.pages;
     audioManager.play('select');
-    this.render(['.things-stash .px-grid-block:not(.is-dim)']);
-    // The cursor goes to the pocket's first thing, never stays on one it stood back.
-    this.overlay?.focus('.things-stash .px-grid-block:not(.is-dim)');
+    this.hand = undefined;
+    this.render(['[data-chest-page]']);
+    this.overlay?.focus('[data-chest-page]');
   }
 
-  /** Q and E walk the pocket tabs. */
-  private stepPocket(step: 1 | -1): void {
-    const tabs = pocketTabs(this.stashContents());
-    const at = Math.max(0, tabs.indexOf(this.pocket));
-    const next = tabs[Math.min(tabs.length - 1, Math.max(0, at + step))];
-    if (next && next !== this.pocket) {
-      this.showPocket(next);
+  /** Opens the chest at the page a kind of thing is on. */
+  private openAt(itemId: string): void {
+    const index = this.places().findIndex((place) => place.itemId === itemId);
+    const { perPage } = this;
+    if (index >= 0 && perPage !== Number.POSITIVE_INFINITY) {
+      this.page = Math.floor(index / perPage);
     }
   }
 
-  /** What a button on the in-hand card does: the same as its key. */
+  // -- what is done to a thing ---------------------------------------------------------------------------
+
+  /** The one press the foot offers for the thing it names. */
+  private act(): boolean {
+    const { hand } = this;
+    const ref = parsePieceRef(hand?.key);
+    if (!hand || !ref) {
+      return false;
+    }
+    if (ref.kind === 'item') {
+      this.putBack(ref);
+    } else {
+      this.packOne(ref.cargoId);
+    }
+    return true;
+  }
+
+  /** What a button along the foot does: the same as its key. */
   private handDeed(deed: string): void {
-    const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const piece = focused?.closest<HTMLElement>('[data-grid-piece], [data-team-member]') ?? null;
-    const key: Partial<Record<string, string>> = { drop: 'Enter', take: 'Enter', turn: 'r', cancel: 'Escape', out: 'Backspace' };
-    if (deed === 'team') {
-      this.goToTeam();
-    } else if (deed === 'finds') {
-      this.openFindRoom();
-    } else if (deed === 'lock' && piece) {
-      this.toggleLock(piece);
-    } else if (deed === 'pack' && piece) {
-      this.packOne(this.thingOf(piece));
-    } else if (deed === 'use' && piece) {
-      const thing = this.thingOf(piece);
-      if (thing) {
-        this.pressThing(thing);
-      }
-    } else if (key[deed]) {
-      this.onKey(new KeyboardEvent('keydown', { key: key[deed] }));
+    const thing = this.thingOf(this.hand?.key);
+    if (deed === 'pack' || deed === 'out') {
+      this.act();
+    } else if (deed === 'use' && thing) {
+      this.pressThing(thing);
+    } else if (deed === 'turn') {
+      this.arranging.handleKey(new KeyboardEvent('keydown', { key: 'r' }), this.handPiece);
     }
   }
 
-  /** The pack as it stands now, written as the rack writes it. */
+  /**
+   * A finger's tap. On a thing it chooses it, and the foot has the button for
+   * it; on an empty square it puts what is chosen there, out of the chest or
+   * across the bag; on the chest, with something of the bag's chosen, it puts
+   * that back.
+   */
+  private tapped(event: MouseEvent): void {
+    const target = event.target as Element | null;
+    const grid = target?.closest?.<HTMLElement>('[data-grid]');
+    if (!grid || this.using || this.moment || fromMouse(event) || event.detail === 0) {
+      return;
+    }
+    event.stopPropagation();
+    this.arranging.release();
+    const from = this.pressedAt;
+    if (from && Math.hypot(event.clientX - from.x, event.clientY - from.y) > TAP_SLOP_PX) {
+      return;
+    }
+    const cell = cellAt(grid, from?.x ?? event.clientX, from?.y ?? event.clientY);
+    const name = grid.dataset.grid ?? '';
+    const packing = name === 'stash' ? this.chestSquares() : this.packingOf(name);
+    const there = cell && packing ? pieceAt(packing, cell.x, cell.y) : null;
+    if (there) {
+      this.pieceAt(pieceRefKey(there), name)?.focus();
+      audioManager.play('select');
+      return;
+    }
+    const chosen = parsePieceRef(this.hand?.key);
+    if (!cell || !chosen) {
+      return;
+    }
+    if (name === 'stash') {
+      if (chosen.kind === 'item') {
+        this.putBack(chosen);
+      }
+      return;
+    }
+    this.putOn(chosen, cell);
+  }
+
+  /** Puts what is chosen on a square of the bag that was tapped, so that it covers the square. */
+  private putOn(chosen: GridPieceRef, cell: { readonly x: number; readonly y: number }): void {
+    const { flow } = this;
+    const layout = flow?.bagLayout();
+    if (!flow || !layout) {
+      return;
+    }
+    const from = this.packingOf(chosen.kind === 'cargo' ? 'stash' : 'pack');
+    const standing = from ? placementOf(from, chosen) : null;
+    const rotated = chosen.kind === 'item' ? (standing?.rotated ?? false) : false;
+    const itemId = chosen.kind === 'cargo' ? chosen.cargoId : chosen.itemId;
+    const shape = seatWithin(layout.size, itemId, 0, 0, rotated);
+    for (let up = 0; up < shape.height; up += 1) {
+      for (let left = 0; left < shape.width; left += 1) {
+        const at = { x: cell.x - left, y: cell.y - up, rotated };
+        if (at.x < 0 || at.y < 0) {
+          continue;
+        }
+        if (chosen.kind === 'cargo') {
+          if (dropAsNewBlock(layout, itemId, 1, at).valid) {
+            this.packOne(itemId, at);
+            return;
+          }
+          continue;
+        }
+        const moved = seatPiece(layout, chosen, at.x, at.y, rotated);
+        if (moved) {
+          flow.arrangeBag(moved);
+          audioManager.play('haulDrop');
+          this.keepPack();
+          this.render();
+          return;
+        }
+      }
+    }
+    this.sayNo(this.pieceAt(pieceRefKey(chosen), chosen.kind === 'cargo' ? 'stash' : 'pack'));
+  }
+
+  /** The thing under the pointer while it is dragged, a game pixel at a time. */
+  private carry(event: PointerEvent | null): void {
+    const held = this.arranging.held;
+    const air = this.air;
+    const itemId = held ? this.thingOf(pieceRefKey(held.ref)) : undefined;
+    if (!event || !held || !air || !itemId || typeof document === 'undefined') {
+      this.carried?.remove();
+      this.carried = undefined;
+      return;
+    }
+    if (!this.carried) {
+      const { width, height } = seatWithin({ width: 99, height: 99 }, itemId, 0, 0, held.rotated);
+      this.carried = Object.assign(document.createElement('span'), {
+        className: `bag-flying is-carried${Math.min(width, height) >= 2 ? ' is-big' : ''}`,
+        innerHTML: itemIcon(itemId),
+      });
+      air.append(this.carried);
+      this.showHand();
+    }
+    const unit = this.room?.unit ?? 2;
+    const over = air.getBoundingClientRect();
+    const snap = (value: number): number => Math.round(value / unit) * unit;
+    // Clear of a fingertip, which is what hid it.
+    const lift = fromMouse(event) ? 0 : 18 * unit;
+    this.carried.style.transform = `translate(${snap(event.clientX - over.left)}px, ${snap(event.clientY - over.top - lift)}px)`;
+    this.carried.classList.toggle('is-turned', held.rotated);
+  }
+
+  /** The bag as it stands now, written as the rack writes it. */
   private keepPack(): void {
     const flow = this.flow;
     if (!flow) {
       return;
     }
-    this.saveManager.choosePack(flow.packToKeep, flow.leftOut, flow.packedForYou);
+    this.saveManager.choosePack(flow.packToKeep, flow.leftOut, flow.packedForYou, flow.packWorn);
     this.saveManager.recordContainerArrangements(flow.bagArrangement, flow.secureArrangement);
-    // What the locker keeps is remembered as its preference, which is what the
+    // What RESCUE keeps is remembered as its preference, which is what the
     // next screen fills it from (`secureAutofill.ts`).
     this.saveManager.recordSecurePreference(flow.securePreference);
   }
 
-  /** L on a block of the pack: the locker keeps one more of it, or one fewer if this block is kept. */
-  private toggleLock(piece: HTMLElement): void {
-    const member = piece.closest<HTMLElement>('[data-team-member]')?.dataset.teamMember;
-    if (member) {
-      this.lockPokemon(member);
-      return;
-    }
-    const thing = this.thingOf(piece);
-    const owner = piece.dataset.gridOwner;
-    // One of the team the locker keeps, on the locker's own squares: let go,
-    // as from the team over the pack, which is only drawn while one is at risk.
-    if (thing && owner === 'locker' && this.keptPokemon(thing)) {
-      this.lockPokemon(thing);
-      return;
-    }
-    if (thing && owner === 'pack') {
-      this.lock(thing, !piece.classList.contains('is-locked'));
-    } else if (thing && owner === 'locker') {
-      this.lock(thing, false);
-    } else if (thing && owner === 'stash' && isFoundOnly(thing) && staysHome(thing)) {
-      // Room kept in the locker for a find of this kind: it is not carried out,
-      // so the locker keeps its squares free for one carried home.
-      this.lock(thing, true, [stashPieceSelector(thing)]);
-    } else {
-      audioManager.play('denied');
-    }
-  }
-
-  /** Whether a locker block is one of the team the locker keeps, by its cargo id. */
-  private keptPokemon(cargoId: string): boolean {
-    return this.flow?.securedPokemon.some((stored) => stored.id === cargoId) ?? false;
-  }
-
-  /** L on one of the team: the locker keeps that Pokémon, or lets it go. The partner has its own place. */
-  private lockPokemon(id: string): void {
-    const flow = this.flow;
-    if (!flow) {
-      return;
-    }
-    const again = [`[data-team-member="${id}"]`];
-    if (flow.partnerOnRaid?.id === id) {
-      audioManager.play('denied');
-      this.render(again);
-      return;
-    }
-    const was = flow.securesPokemon(id);
-    const refusal = flow.toggleSecurePokemon(id);
-    if (refusal !== undefined || flow.securesPokemon(id) === was) {
-      audioManager.play('denied');
-      this.status = refusal;
-      this.render(again);
-      this.overlay?.root.querySelector?.('.things-locker')?.classList.add('is-refusing');
-      return;
-    }
-    audioManager.play(was ? 'cancel' : 'haulDrop');
-    recordAction(`${was ? 'Unlocked' : 'Locked'} ${flow.party.find((one) => one.id === id)?.pokemon.name ?? id}`);
-    this.keepPack();
-    this.render(again);
+  /** It will not: whatever it was shakes its head. */
+  private sayNo(piece: HTMLElement | null | undefined): void {
+    audioManager.play('denied');
+    playRefusal(piece);
   }
 
   /**
-   * One more block of a kind in the locker, or one fewer; one more dragged
-   * there stands on the square it was let go on (`at`).
-   */
-  private lock(
-    itemId: string,
-    more: boolean,
-    prefer?: readonly string[],
-    at?: { readonly x: number; readonly y: number; readonly rotated: boolean },
-  ): boolean {
-    const flow = this.flow;
-    if (!flow) {
-      return false;
-    }
-    if (more && at) {
-      // Everything already in the locker stays where it is: only the new one moves.
-      flow.arrangeSecure(arrangementOf(flow.secureLayout()));
-    }
-    const id = itemId as ItemId;
-    const blocks = Math.ceil(flow.secureQuantity(id) / stackSizeOf(id));
-    const refusal = flow.setSecureSquares(id, blocks + (more ? 1 : -1));
-    const moved = Math.ceil(flow.secureQuantity(id) / stackSizeOf(id)) !== blocks;
-    if (!moved) {
-      this.refuse(
-        refusal ?? 'RESCUE is full.',
-        itemId,
-        ...(prefer ?? [`.things-pack [data-grid-piece$=":${itemId}"]${more ? ':not(.is-locked)' : ''}`]),
-      );
-      this.overlay?.root.querySelector?.('.things-locker')?.classList.add('is-refusing');
-      return false;
-    }
-    if (more && at) {
-      const layout = flow.secureLayout();
-      const blocks = layout.placements.filter((placement) => placement.itemId === itemId).length;
-      const seated = seatPiece(layout, { kind: 'item', itemId, index: blocks - 1 }, at.x, at.y, at.rotated);
-      if (seated) {
-        flow.arrangeSecure(seated);
-      }
-    }
-    audioManager.play(more ? 'haulDrop' : 'cancel');
-    recordAction(`${more ? 'Locked' : 'Unlocked'} ${getItemById(itemId)?.displayName ?? itemId}`);
-    this.keepPack();
-    this.render([
-      ...(prefer ?? []),
-      more
-        ? `.things-pack [data-grid-piece$=":${itemId}"].is-locked`
-        : `.things-pack [data-grid-piece$=":${itemId}"]:not(.is-locked)`,
-      `.things-locker [data-grid-piece$=":${itemId}"]`,
-      '.things-pack .px-grid-block',
-    ]);
-    return true;
-  }
-
-  private keepStashArrangement(arrangement: GridArrangement): void {
-    this.saveManager.recordStashArrangement(arrangement);
-    this.game_ = this.saveManager.load() ?? this.game_;
-    if (this.hallFlow && this.game_) {
-      this.hallFlow.rebase(this.game_.stash);
-    }
-  }
-
-  /**
-   * One stack of a thing from the stash into the pack - or, for a pack, the
-   * pack itself onto the player's back - seated where it was let go when it
-   * was dragged there. Returns whether it went.
+   * One stack of a thing out of the chest and into the bag - or, for a pack,
+   * the pack itself onto the player's back, with what it has no squares for
+   * put back in the chest. Seated where it was let go when it was dragged or
+   * tapped there. Returns whether it went.
    */
   private packOne(itemId: string | undefined, at?: { readonly x: number; readonly y: number; readonly rotated: boolean }): boolean {
     const flow = this.flow;
@@ -987,39 +990,37 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     if (!flow || !item) {
       return false;
     }
+    const slot = this.pieceAt(`cargo:${item.id}`, 'stash');
     if (item.effect.type === 'pack') {
-      const refusal = flow.choosePack(item.id as PackItemId);
-      if (refusal !== undefined) {
-        this.refuse(refusal, item.id);
+      if (!flow.wearPack(item.id as PackItemId)) {
+        this.sayNo(slot);
         return false;
       }
       audioManager.play('haulDrop');
+      recordAction(`Wore ${item.displayName}`);
       this.keepPack();
-      this.render([stashPieceSelector(item.id), '.things-pack .px-grid-block']);
+      this.openAt(item.id);
+      this.render([stashPieceSelector(item.id)]);
       return true;
     }
-    if (staysHome(item.id)) {
-      // It never goes on a raid: the house on it and HOME ONLY on its card say so.
-      audioManager.play('denied');
+    const more = this.stackAtHome(item.id);
+    if (more <= 0 || staysHome(item.id)) {
+      // None left to put in, or it never goes on a raid: its house says so.
+      this.sayNo(slot);
       return false;
     }
-    const atHome = this.stashContents()[item.id] ?? 0;
-    const packed = flow.itemQuantity(item.id as ItemId);
+    const id = item.id as ItemId;
     // Dragged there, it goes on the squares it was let go on or not at all -
-    // never somewhere else in the pack (`dropAsNewBlock`), and nothing already
-    // in the pack moves to make room for it.
+    // never somewhere else in the bag (`dropAsNewBlock`), and nothing already
+    // in the bag moves to make room for it.
     const drop = at ? dropAsNewBlock(flow.bagLayout(), item.id, 1, at) : undefined;
     if (drop && !drop.valid) {
       audioManager.play('denied');
       return false;
     }
-    if (drop) {
-      flow.arrangeBag(arrangementOf(flow.bagLayout()));
-      this.keepStashArrangement(arrangementOf(stashLayout(this.stashContents(), this.stashArrangement, this.stashRows)));
-    }
-    const refusal = flow.setItemQuantity(item.id as ItemId, packed + Math.min(stackSizeOf(item.id), atHome));
-    if (refusal !== undefined || flow.itemQuantity(item.id as ItemId) <= packed) {
-      this.refuse(refusal ?? `${item.displayName}: ${whereItIsUsed(item)}`, item.id);
+    const seat = drop ?? flow.wouldLand(id, more)?.seat;
+    if (!flow.putInBag(id, more)) {
+      this.sayNo(this.overlay?.root.querySelector<HTMLElement>('.bag-pack'));
       return false;
     }
     if (drop && at) {
@@ -1030,114 +1031,83 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
         flow.arrangeBag(seated);
       }
     }
-    audioManager.play('haulDrop');
     recordAction(`Packed ${item.displayName}`);
     this.keepPack();
-    const still = (this.stashContents()[item.id] ?? 0) > 0;
-    this.render(still ? [stashPieceSelector(item.id)] : ['.things-pack .px-grid-block']);
+    const from = slot?.getBoundingClientRect?.();
+    const landed = seat ? pieceAt(flow.bagLayout(), seat.x, seat.y) : null;
+    this.arrivesAt(landed ? pieceRefKey(landed) : undefined, 'pack', item.id, at ? undefined : from, [stashPieceSelector(item.id)]);
     return true;
   }
 
-  /** One of a thing out of the pack and back to the stash: BACKSPACE, or a right-click. */
-  private takeOut(ref: Extract<GridPieceRef, { kind: 'item' }>): void {
+  /** A thing out of the bag and back in its place in the chest. */
+  private putBack(ref: Extract<GridPieceRef, { kind: 'item' }>, dragged = false): void {
     const flow = this.flow;
-    if (!flow) {
+    const layout = flow?.bagLayout();
+    const placement = layout ? placementOf(layout, ref) : null;
+    if (!flow || !layout || !placement) {
       return;
     }
     const itemId = ref.itemId as ItemId;
-    const placement = placementOf(flow.bagLayout(), ref);
-    // A block of one goes whole, and the square it stood on is the one that empties.
-    const keep = placement && 'quantity' in placement && placement.quantity <= 1 ? withoutPiece(flow.bagLayout(), ref) : undefined;
-    const refusal = flow.setItemQuantity(itemId, flow.itemQuantity(itemId) - 1);
-    if (refusal !== undefined) {
-      this.refuse(refusal, itemId);
+    const from = dragged ? undefined : this.pieceAt(pieceRefKey(ref), 'pack')?.getBoundingClientRect?.();
+    // Only the square it stood on empties: nothing else in the bag moves.
+    const keep = withoutPiece(layout, ref);
+    const quantity = 'quantity' in placement ? placement.quantity : 1;
+    if (flow.setItemQuantity(itemId, flow.itemQuantity(itemId) - quantity) !== undefined) {
+      this.sayNo(this.handPiece);
       return;
     }
-    if (keep) {
-      flow.arrangeBag(keep);
-    }
-    audioManager.play('cancel');
+    flow.arrangeBag(keep);
+    recordAction(`Put back ${getItemById(itemId)?.displayName ?? itemId}`);
     this.keepPack();
-    this.render([`[data-grid-piece="item:${ref.index}:${itemId}"]`, `[data-grid-piece^="item:"][data-grid-piece$=":${itemId}"]`, stashPieceSelector(itemId)]);
+    this.openAt(itemId);
+    // The cursor goes on to the next of them, or follows the last one home.
+    this.arrivesAt(`cargo:${itemId}`, 'stash', itemId, from, [
+      `[data-grid-piece="item:${ref.index}:${itemId}"]`,
+      `[data-grid-piece^="item:"][data-grid-piece$=":${itemId}"]`,
+      stashPieceSelector(itemId),
+    ]);
   }
 
-  /** A piece let go over the other grid: stash into pack packs it, pack into stash unpacks it. */
-  private transfer(from: string, to: string, ref: GridPieceRef, x: number, y: number, rotated: boolean): boolean {
-    const flow = this.flow;
-    if (!flow) {
-      return false;
+  /** Draws the screen with a thing where it has gone, and flies it there from where it was. */
+  private arrivesAt(key: string | undefined, owner: string, itemId: string, from: DOMRect | undefined, prefer: readonly string[]): void {
+    const flies = key !== undefined && from !== undefined && this.air !== undefined;
+    if (flies) {
+      this.landing.add(key);
     }
+    this.render(prefer);
+    const land = (): void => {
+      if (key !== undefined) {
+        this.landing.delete(key);
+        const square = this.pieceAt(key, owner);
+        square?.classList.remove('is-landing');
+        square?.classList.add('is-landed');
+      }
+      audioManager.play('haulDrop');
+    };
+    const to = flies ? this.pieceAt(key, owner)?.getBoundingClientRect() : undefined;
+    if (!flies || !to || !this.air) {
+      land();
+      return;
+    }
+    flyAcross(this.air, itemIcon(itemId), from, to, this.room?.unit ?? 2, land);
+  }
+
+  /** A piece let go over the other place: out of the chest it is packed, out of the bag it goes back. */
+  private transfer(from: string, to: string, ref: GridPieceRef, x: number, y: number, rotated: boolean): boolean {
     if (from === 'stash' && to === 'pack' && ref.kind === 'cargo') {
       return this.packOne(ref.cargoId, { x, y, rotated });
     }
-    if (from === 'pack' && to === 'locker' && ref.kind === 'item') {
-      return this.lock(ref.itemId, true, undefined, { x, y, rotated });
-    }
-    if (from === 'stash' && to === 'locker' && ref.kind === 'cargo' && lockableFromHome(ref.cargoId)) {
-      return this.lock(ref.cargoId, true, [stashPieceSelector(ref.cargoId)], { x, y, rotated });
-    }
-    if (from === 'locker' && to !== 'locker' && ref.kind === 'item') {
-      return this.lock(ref.itemId, false);
-    }
     if (from === 'pack' && to === 'stash' && ref.kind === 'item') {
-      const itemId = ref.itemId as ItemId;
-      const going = this.chestDrop(ref, { x, y, rotated });
-      if (!going || !going.drop.valid) {
-        audioManager.play('denied');
-        return false;
-      }
-      // Only the thing moved moves: the pack holds to its picture less this
-      // block, and the chest to its own, rather than either packing itself again.
-      const keep = withoutPiece(flow.bagLayout(), ref);
-      this.keepStashArrangement(arrangementOf(stashLayout(this.stashContents(), this.stashArrangement, this.stashRows)));
-      const refusal = flow.setItemQuantity(itemId, flow.itemQuantity(itemId) - going.quantity);
-      if (refusal !== undefined) {
-        this.refuse(refusal, itemId);
-        return false;
-      }
-      flow.arrangeBag(keep);
-      this.keepPack();
-      // Onto its own pile it joins it where it stands; anywhere else the pile
-      // is on the square it was let go on (`dropIntoChest`).
-      const joined = going.hadPile && !going.drop.leaving;
-      if (!joined) {
-        const stash = stashLayout(this.stashContents(), this.stashArrangement, this.stashRows);
-        const seated = seatPiece(stash, { kind: 'cargo', cargoId: itemId }, going.drop.x, going.drop.y, rotated);
-        if (seated) {
-          this.keepStashArrangement(seated);
-        }
-      }
-      audioManager.play('haulDrop');
-      this.render([stashPieceSelector(itemId)]);
+      this.putBack(ref, true);
       return true;
     }
     return false;
   }
 
   /**
-   * What a thing out of the pack would make of the chest let go at `at`: the
-   * chest as it would stand with it in, the answer drawn, and how many go.
-   */
-  private chestDrop(
-    ref: Extract<GridPieceRef, { kind: 'item' }>,
-    at: { readonly x: number; readonly y: number; readonly rotated: boolean },
-  ): { readonly drop: ForeignDrop; readonly quantity: number; readonly hadPile: boolean } | undefined {
-    const flow = this.flow;
-    const placement = flow ? placementOf(flow.bagLayout(), ref) : null;
-    if (!placement) {
-      return undefined;
-    }
-    const quantity = 'quantity' in placement ? placement.quantity : 1;
-    const contents = this.stashContents();
-    const home = contents[ref.itemId] ?? 0;
-    const chest = stashLayout({ ...contents, [ref.itemId]: home + quantity }, this.stashArrangement, this.stashRows);
-    return { drop: dropIntoChest(chest, ref.itemId, home > 0, home + quantity, at), quantity, hadPile: home > 0 };
-  }
-
-  /**
-   * Where a piece carried over another container would land, square by square
+   * Where a piece dragged over the other place would land, square by square
    * (`GridArrangingHost.dropAt`), asked on every square the pointer crosses:
-   * it changes nothing. Null only for a pack carried onto the raid pack, which
+   * it changes nothing. Null only for a pack dragged onto the open one, which
    * goes on the player's back - the whole pack is what changes.
    */
   private dropAt(from: string, to: string, ref: GridPieceRef, x: number, y: number, rotated: boolean): ForeignDrop | null {
@@ -1152,68 +1122,20 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       if (item?.effect.type === 'pack') {
         return null;
       }
-      if (!item || staysHome(item.id) || isFoundOnly(item.id)) {
+      if (!item || staysHome(item.id)) {
         return refusedDrop(target.size, ref.cargoId, at);
       }
-      return dropAsNewBlock(target, item.id, Math.min(stackSizeOf(item.id), this.stashContents()[item.id] ?? 0), at);
+      return dropAsNewBlock(target, item.id, Math.max(1, this.stackAtHome(item.id)), at);
     }
     if (from === 'pack' && to === 'stash' && ref.kind === 'item') {
-      return this.chestDrop(ref, at)?.drop ?? refusedDrop(target.size, ref.itemId, at);
+      // It goes to its own place, wherever in the chest it is let go.
+      const own = placementOf(this.chestSquares(), { kind: 'cargo', cargoId: ref.itemId });
+      const count = (this.stashContents()[ref.itemId] ?? 0) + 1;
+      return { x: own?.x ?? x, y: own?.y ?? y, width: 1, height: 1, valid: true, body: ghostBody(ref.itemId, own ? count : 1) };
     }
-    if (to === 'locker' && ((from === 'pack' && ref.kind === 'item') || (from === 'stash' && ref.kind === 'cargo' && lockableFromHome(ref.cargoId)))) {
-      const itemId = ref.kind === 'item' ? ref.itemId : ref.cargoId;
-      return dropAsNewBlock(target, itemId, 1, at);
-    }
-    if (from === 'locker' && to !== 'locker' && ref.kind === 'item') {
-      // Out of the locker it stays in the pack, no longer kept: its ghost is on the block that loses its padlock.
-      const block = this.lastLockedBlock(ref.itemId);
-      return block ? { on: 'pack', ...block, valid: true, body: ghostBody(ref.itemId, 1) } : null;
-    }
-    // Anything else the other container will not take: the piece's own shape, red.
     const own = this.packingOf(from);
     const shape = own ? shapeOf(own, ref, rotated) : null;
-    const seat = shape
-      ? {
-          x: Math.max(0, Math.min(x, target.size.width - shape.width)),
-          y: Math.max(0, Math.min(y, target.size.height - shape.height)),
-          ...shape,
-        }
-      : seatWithin(target.size, ref.kind === 'item' ? ref.itemId : ref.cargoId, x, y, rotated);
-    return { ...seat, valid: false };
-  }
-
-  /** The pack's block of a kind that unlocking one would take the padlock off: the last of those the locker keeps. */
-  private lastLockedBlock(itemId: string): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | undefined {
-    const flow = this.flow;
-    if (!flow) {
-      return undefined;
-    }
-    let kept = flow.secureQuantity(itemId as ItemId);
-    let last: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | undefined;
-    for (const placement of flow.bagLayout().placements) {
-      if (placement.itemId !== itemId || kept <= 0) {
-        continue;
-      }
-      kept -= placement.quantity;
-      last = { x: placement.x, y: placement.y, width: placement.width, height: placement.height };
-    }
-    return last;
-  }
-
-  /** A drag let go where it is refused: a thing that never goes on a raid says where it is used instead, as ENTER on it does. */
-  private dropRefused(from: string, to: string, ref: GridPieceRef): void {
-    const item = ref.kind === 'cargo' ? getItemById(ref.cargoId) : undefined;
-    if (from === 'stash' && to === 'pack' && item && isFoundOnly(item.id) && !staysHome(item.id)) {
-      this.status = `${item.displayName}: ${whereItIsUsed(item)}`;
-      this.statusThing = item.id;
-    }
-  }
-
-  private refuse(message: string, itemId: string, ...prefer: readonly string[]): void {
-    audioManager.play('denied');
-    this.status = message;
-    this.statusThing = itemId;
-    this.render([...prefer, stashPieceSelector(itemId)]);
+    return { x, y, width: shape?.width ?? 1, height: shape?.height ?? 1, valid: false };
   }
 
   private onKey(event: KeyboardEvent): void {
@@ -1233,62 +1155,9 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       event.preventDefault();
       return;
     }
-    const focused = typeof document === 'undefined' ? null : document.activeElement;
-    if (this.keepingRoom) {
-      const find = focused instanceof HTMLElement ? focused.dataset.find : undefined;
-      if (find && (event.key === 'Enter' || event.key === ' ' || event.key === 'Backspace' || event.key === 'Delete')) {
-        event.preventDefault();
-        this.keepRoomFor(find, event.key === 'Enter' || event.key === ' ');
-        return;
-      }
-      if (isOverlayDismissKey(event, 'b') || event.key === 'Backspace') {
-        event.preventDefault();
-        this.closeFindRoom();
-        return;
-      }
-      if (this.overlay?.moveCursor(event.key)) {
-        event.preventDefault();
-      }
+    if (!this.using && this.bagKey(event)) {
+      event.preventDefault();
       return;
-    }
-    if (!this.using && this.overlay) {
-      const piece = focused instanceof HTMLElement ? focused.closest<HTMLElement>('[data-grid-piece]') : null;
-      // ENTER on a thing in the stash puts one in the pack; carrying, or in
-      // the pack, it is the arranging's: pick up and put down.
-      if (!this.arranging.held && piece?.dataset.gridOwner === 'stash' && (event.key === 'Enter' || event.key === ' ')) {
-        event.preventDefault();
-        this.packOne(this.thingOf(piece));
-        return;
-      }
-      const member = focused instanceof HTMLElement ? focused.closest<HTMLElement>('[data-team-member]') : null;
-      if (!this.arranging.held && (piece ?? member) && event.key.toLowerCase() === 'l') {
-        event.preventDefault();
-        this.toggleLock((piece ?? member) as HTMLElement);
-        return;
-      }
-      if (!this.arranging.held && piece?.dataset.gridOwner === 'stash' && event.key.toLowerCase() === 'u') {
-        event.preventDefault();
-        const thing = this.thingOf(piece);
-        if (thing) {
-          this.pressThing(thing);
-        }
-        return;
-      }
-      if (this.arranging.handleKey(event, focused)) {
-        event.preventDefault();
-        return;
-      }
-      const door = focused instanceof HTMLElement && focused.hasAttribute('data-team-open');
-      if (!this.arranging.held && this.toTeam && (event.key.toLowerCase() === 'p' || (door && (event.key === 'Enter' || event.key === ' ')))) {
-        event.preventDefault();
-        this.goToTeam();
-        return;
-      }
-      if (!this.arranging.held && (event.key.toLowerCase() === 'q' || event.key.toLowerCase() === 'e')) {
-        event.preventDefault();
-        this.stepPocket(event.key.toLowerCase() === 'q' ? -1 : 1);
-        return;
-      }
     }
     if (isOverlayDismissKey(event, 'b')) {
       event.preventDefault();
@@ -1308,13 +1177,37 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     }
   }
 
+  /** A key on the bag itself, for the thing the foot names. Whether it was one of its keys. */
+  private bagKey(event: KeyboardEvent): boolean {
+    const key = event.key.toLowerCase();
+    const focused = typeof document === 'undefined' ? null : document.activeElement;
+    const onArrow = focused instanceof HTMLElement && focused.hasAttribute('data-chest-page');
+    if (!this.arranging.held) {
+      if ((key === 'enter' || key === ' ') && !onArrow) {
+        return this.act();
+      }
+      if (key === 'u') {
+        const ref = parsePieceRef(this.hand?.key);
+        if (ref?.kind === 'cargo') {
+          this.pressThing(ref.cargoId);
+        }
+        return true;
+      }
+      if (key === 'p' && this.toTeam) {
+        this.goToTeam();
+        return true;
+      }
+    }
+    return this.arranging.handleKey(event, this.handPiece ?? focused);
+  }
+
   private pressThing(itemId: string): void {
     const item = getItemById(itemId);
-    if (!item) {
+    if (!item || (this.stashContents()[itemId] ?? 0) <= 0) {
       return;
     }
     const use = homeUseOf(item);
-    // Gear is given on the POKÉMON tab, where TO GIVE stands beside the one chosen.
+    // Gear is given on TEAM, where it is handed to the one chosen.
     if (use === 'give' && this.toTeam) {
       audioManager.play('select');
       this.goToTeam(item.id);
@@ -1516,6 +1409,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     if (!moment) {
       return;
     }
+    this.openAt(moment.itemId);
     this.momentTimers.forEach((timer) => timer.remove(false));
     this.momentTimers = [];
     this.moment = undefined;
@@ -1551,66 +1445,23 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.render([stashPieceSelector(item.id)]);
   }
 
-  /** Every find the locker can keep room for, with how much it keeps now. */
-  private findRows(): readonly FindRoomRow[] {
-    const flow = this.flow;
-    const game = this.game_;
-    if (!flow || !game) {
-      return [];
-    }
-    const ids = findsToKeepRoomFor({
-      progress: game.raidProgress,
-      held: (itemId) => game.stash.itemCount(itemId) + (game.raidProgress.fossil?.itemId === itemId ? 1 : 0),
-      owns: (speciesId) => {
-        const dexId = getSpeciesById(speciesId)?.dexId;
-        return dexId !== undefined && pokedexOwned(game.raidProgress.pokedexOwned, game.stash).includes(dexId);
-      },
-    });
-    return ids.flatMap((itemId) => {
-      const item = getItemById(itemId);
-      if (!item) {
-        return [];
-      }
-      const { width, height } = footprintOf(itemId);
-      return [
-        {
-          itemId,
-          name: item.displayName,
-          squares: width * height,
-          kept: Math.ceil(flow.secureQuantity(itemId) / stackSizeOf(itemId)),
-          canKeep: flow.secureHasRoomFor(itemId),
-        },
-      ];
-    });
-  }
-
-  private openFindRoom(): void {
-    audioManager.play('select');
-    this.keepingRoom = true;
-    this.render(['[data-find]:not([aria-disabled])']);
-  }
-
-  private closeFindRoom(): void {
-    audioManager.play('cancel');
-    this.keepingRoom = false;
-    this.render(['[data-find-open]']);
-  }
-
-  /** ENTER on a find keeps room for one more of it; BACKSPACE lets one go. */
-  private keepRoomFor(itemId: string, more: boolean): void {
-    if (!itemId) {
-      return;
-    }
-    this.lock(itemId, more, [`[data-find="${itemId}"]`]);
-  }
-
-  /** On to YOUR TEAM, where who goes is chosen: this screen closes and the harbour opens that one. */
+  /** On to TEAM, where who goes is chosen: this screen closes and the harbour opens that one. */
   private goToTeam(give?: string): void {
     const toTeam = this.toTeam;
     if (!toTeam) {
       return;
     }
     toTeam(give);
+    this.close();
+  }
+
+  /** On to RESCUE, where who and what comes home is chosen. */
+  private goToRescue(): void {
+    const toRescue = this.toRescue;
+    if (!toRescue) {
+      return;
+    }
+    toRescue();
     this.close();
   }
 

@@ -550,7 +550,7 @@ export class ExtractionScene extends Phaser.Scene {
 
   /**
    * What is in the chest now, a square a thing: each fills as its thing lands,
-   * with how many on its corner as YOUR THINGS writes it.
+   * with how many on its corner as BAG writes it.
    */
   private trayMarkup(stow: HaulStow): string {
     const cells = [
@@ -1317,7 +1317,7 @@ export class ExtractionScene extends Phaser.Scene {
 
   /**
    * Where what came home is, by the names of the screens that show it and
-   * their keys: things in YOUR THINGS, Pokémon on YOUR TEAM. It said BILL'S
+   * their keys: things in THE CHEST, Pokémon on YOUR TEAM. It said BILL'S
    * PC, the name of one of the places those are read, and the quay's pile
    * said "the vault", the name of none (the captain, 25 Nov 2026).
    */
@@ -1325,7 +1325,7 @@ export class ExtractionScene extends Phaser.Scene {
     const { items, pokemon } = this.report.ledger;
     // The places by their names and no key: this screen answers to neither B
     // nor P, and the captain read "in your things, B at base" as noise (26 Nov 2026).
-    const things = 'YOUR THINGS';
+    const things = 'THE CHEST';
     const team = 'YOUR TEAM';
     // "Everything above" took in the pack, the partner and the locker as well,
     // which are not on YOUR TEAM (the first-hour words pass, 2 Dec 2026).
@@ -1636,7 +1636,7 @@ function lossThingPicture(thing: LossThing): string {
   return thing.kind === 'item' ? `<img src="${iconUrl(itemIconName(thing.itemId))}" alt="" />` : pixelMonIconForDex(thing.dexId, thing.label);
 }
 
-/** How many of it, on its cell's corner as YOUR THINGS writes it; nothing for one, or for a Pokémon. */
+/** How many of it, on its cell's corner as BAG writes it; nothing for one, or for a Pokémon. */
 function lossThingCount(thing: LossThing): string {
   if (thing.kind !== 'item') return '';
   const count = isCurrency(thing.itemId) ? formatMoney(thing.quantity) : thing.quantity > 1 ? itemCountTag(thing.itemId, thing.quantity) : '';

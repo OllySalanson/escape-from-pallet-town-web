@@ -118,7 +118,7 @@ describe("THE CHEST's POKéMON tab", () => {
   });
 
   it('carries its two tabs in the title, the one you are on lit, each with its key', () => {
-    expect(chestTabs('pokemon')).toMatch(/class="chest-tab" data-chest-tab="things"[^>]*>.*?>B<\/span>Things/);
+    expect(chestTabs('pokemon')).toMatch(/class="chest-tab" data-chest-tab="things"[^>]*>.*?>B<\/span>Bag/);
     expect(chestTabs('pokemon')).toMatch(/class="chest-tab is-here" data-chest-tab="pokemon"[^>]*aria-current="page"/);
     expect(chestTabs('things')).toMatch(/class="chest-tab is-here" data-chest-tab="things"/);
     expect(CHEST_POKEMON_KEYS).toContain('G garden');

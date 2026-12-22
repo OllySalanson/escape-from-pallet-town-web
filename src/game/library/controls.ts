@@ -36,7 +36,7 @@ export const LIBRARY_CONTROLS = {
   look: RAID_KEY_LETTERS.look,
   /** O: Professor Oak on the radio in a raid, the favours list at home - the same question. */
   oak: RAID_KEY_LETTERS.objectives,
-  /** B: the pack in a raid, YOUR THINGS at home. */
+  /** B: the pack in a raid, BAG at home. */
   pack: RAID_KEY_LETTERS.bag,
   /** P: the team in a raid, YOUR TEAM at home. */
   team: RAID_KEY_LETTERS.party,

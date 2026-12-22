@@ -51,11 +51,11 @@ try {
   await page.evaluate(`void ${G}.scene.getScene('base')?.takeStarterForDriver?.('charmander')`);
   await sleep(3000);
   await touchTap(page, 4, 4); await sleep(400);
-  await padTap('THINGS');
-  report('THINGS opens from the pad', (await where()) === 'things +screen', await where());
+  await padTap('BAG');
+  report('BAG opens from the pad', (await where()) === 'things +screen', await where());
   await shot('things-open');
   await systemBack();
-  report('Back closes THINGS and stays in the game', (await where()) === 'base', await where());
+  report('Back closes BAG and stays in the game', (await where()) === 'base', await where());
   await shot('after-back-things');
   await systemBack();
   report('a second Back in the yard stays in the game', (await where()) === 'base', await where());

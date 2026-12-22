@@ -118,7 +118,7 @@ const STANDS_FOR: Readonly<Record<string, string>> = {
  * - W, A, S and D are the arrows: they walk, and move the cursor in every
  *   answer box, the title and the jump-in card, and did nothing in any panel.
  * - Backspace is BACK, as Escape is: one step back, or the screen put away.
- *   It closed YOUR THINGS, YOUR TEAM and the Pokédex and did nothing on the
+ *   It closed BAG, YOUR TEAM and the Pokédex and did nothing on the
  *   favours, the hall's panels, Bill's PC, the boutique and the games.
  *
  * A field being typed in never gets here (`isTypingTarget`), so there they

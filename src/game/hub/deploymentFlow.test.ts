@@ -34,6 +34,66 @@ describe('the pack a raid is worn into', () => {
     return stash;
   }
 
+  it('comes back in the pack that was put on, and in the biggest once that one is gone', () => {
+    const wornAgain = (stash: Stash, worn?: string) =>
+      new DeploymentFlow(stash, undefined, undefined, undefined, undefined, null, [], {}, [], {}, worn);
+    const stash = packedVault();
+    const flow = wornAgain(stash);
+    expect(flow.packWorn).toBeUndefined();
+    expect(flow.wearPack('satchel')).toBe(true);
+    expect(flow.packWorn).toBe('satchel');
+    expect(wornAgain(stash, flow.packWorn).packItemId).toBe('satchel');
+    stash.removeItem('satchel', stash.itemCount('satchel'));
+    expect(wornAgain(stash, 'satchel').packItemId).toBe('hauler-frame');
+    expect(wornAgain(stash, 'potion').packItemId).toBe('hauler-frame');
+  });
+
+  it('puts what a smaller pack has no squares for back, and keeps the rest', () => {
+    const stash = packedVault();
+    stash.addItem('potion', 40);
+    const flow = new DeploymentFlow(stash);
+    flow.setItemQuantity('potion', 30);
+    const packed = flow.itemQuantity('potion');
+    expect(packed).toBeGreaterThan(18);
+    expect(flow.wearPack('satchel')).toBe(true);
+    expect(flow.bagCells.used).toBeLessThanOrEqual(12);
+    expect(flow.itemQuantity('potion')).toBeGreaterThan(0);
+    expect(flow.wearPack('satchel')).toBe(false);
+  });
+
+  it('has it all back with the bigger pack on again, so trying one on costs nothing', () => {
+    const stash = packedVault();
+    stash.addItem('potion', 40);
+    stash.addItem('great-ball', 2);
+    const flow = new DeploymentFlow(stash);
+    flow.setItemQuantity('great-ball', 2);
+    flow.setItemQuantity('potion', 30);
+    const before = flow.packToKeep;
+    expect(flow.wearPack('satchel')).toBe(true);
+    expect(flow.packToKeep).not.toEqual(before);
+    expect(flow.wearPack('hauler-frame')).toBe(true);
+    expect(flow.packToKeep).toEqual(before);
+  });
+
+  it('says where one more of a thing would lie, and puts it exactly there', () => {
+    const stash = packedVault();
+    stash.addItem('old-rod', 1);
+    const flow = new DeploymentFlow(stash);
+    const before = flow.bagLayout().placements;
+    const seat = flow.wouldLand('old-rod', 1)?.seat;
+    expect(seat).toMatchObject({ itemId: 'old-rod' });
+    expect(flow.bagLayout().placements).toEqual(before);
+    expect(flow.putInBag('old-rod', 1)).toBe(true);
+    const after = flow.bagLayout().placements;
+    expect(after).toContainEqual(expect.objectContaining({ itemId: 'old-rod', x: seat!.x, y: seat!.y }));
+    for (const piece of before) {
+      expect(after).toContainEqual(expect.objectContaining({ itemId: piece.itemId, x: piece.x, y: piece.y }));
+    }
+    // There is no second one.
+    expect(flow.wouldLand('old-rod', 1)).toBeNull();
+    expect(flow.putInBag('old-rod', 1)).toBe(false);
+  });
+
   it('opens on the biggest pack at base, and packs against its squares', () => {
     const flow = new DeploymentFlow(packedVault());
 
@@ -979,37 +1039,6 @@ describe('deployment flow', () => {
     expect(flow.securedItems).toHaveLength(2);
   });
 
-  /**
-   * A playtest found this and only a playtest could have: a raid that carried
-   * ₽40 out, with the money's own row in the container, came home with
-   * one Pokedollar. The container is measured in squares and the money stacks a
-   * bundle to a square, so a press has to reserve the whole square.
-   */
-  it('reserves a whole square of a stacked kind, not one of it', () => {
-    const { flow } = seedFlow();
-    flow.togglePokemon('charmander-1');
-    // The container filled itself with the Charmander; this test is about the
-    // squares a stacked kind takes, so the player takes it back out first.
-    flow.toggleSecurePokemon('charmander-1');
-
-    expect(flow.adjustSecureItem('money', 1)).toBeUndefined();
-    expect(flow.secureQuantity('money')).toBe(stackSizeOf('money'));
-    expect(blocksFor('money', flow.secureQuantity('money'))).toBe(1);
-    // And it is still one square of the container, not a stack of them.
-    expect(flow.secureCells.used).toBe(1);
-
-    // A second press is a second square, and taking one out takes a square out.
-    expect(flow.adjustSecureItem('money', 1)).toBeUndefined();
-    expect(flow.secureCells.used).toBe(2);
-    flow.adjustSecureItem('money', -1);
-    expect(flow.secureQuantity('money')).toBe(stackSizeOf('money'));
-
-    // Everything a square holds one of is unchanged: a press is still one.
-    flow.adjustItem('potion', 2);
-    flow.adjustSecureItem('potion', 1);
-    expect(flow.secureQuantity('potion')).toBe(1);
-  });
-
   it('drops protection when the protected Pokemon or supplies leave the loadout', () => {
     const { stash } = seedFlow();
     const flow = new DeploymentFlow(stash, 'floodplain-relay', {
@@ -1150,38 +1179,17 @@ describe('deployment flow', () => {
     expect(flow.securedPokemon.map(({ id }) => id)).toEqual(['charmander-1']);
   });
 
-  it('never packs a material, but lets the secure slot name its kind', () => {
+  it('never packs a material, and asks nothing about one: an empty square keeps the first find that fits', () => {
     const { flow: seeded, stash } = seedFlow();
     const flow = emptied(seeded);
     stash.addItem('radio-valve', 2);
     flow.togglePokemon('bulbasaur-1');
-    // Squares for a material means squares the Pokemon is not standing on.
     flow.toggleSecurePokemon('bulbasaur-1');
 
     flow.adjustItem('radio-valve', 1);
     expect(flow.items).toEqual([]);
-
-    // A material is found rather than brought, so the container keeps room for
-    // it: two squares of a four-square container, for one radio valve.
-    expect(flow.adjustSecureItem('radio-valve', 1)).toBeUndefined();
-    expect(flow.securesItem('radio-valve')).toBe(true);
-    expect(flow.securedItems).toEqual([{ itemId: 'radio-valve', quantity: 1 }]);
-    flow.advance();
-    flow.advance();
-    const deployment = flow.deploy();
-    expect(deployment.items).toEqual([]);
-    expect(deployment.stashSecureSlot.items).toEqual([{ itemId: 'radio-valve', quantity: 1 }]);
-  });
-
-  it('measures a secured material in the same squares as any other item', () => {
-    const { flow } = seedFlow();
-    // Two radio valves are two squares each: the base container is full.
-    expect(flow.adjustSecureItem('radio-valve', 1)).toBeUndefined();
-    expect(flow.adjustSecureItem('radio-valve', 1)).toBeUndefined();
-    expect(flow.secureCells).toEqual({ used: 4, total: 4 });
-    expect(flow.adjustSecureItem('lamp-oil', 1)).toMatch(/full/);
-    // A four-square crate never fits a four-square container that holds anything.
-    expect(flow.adjustSecureItem('cable-coil', 1)).toMatch(/full/);
+    expect(flow.adjustSecureItem('radio-valve', 1)).toMatch(/Pack some of this first/);
+    expect(flow.securedItems).toEqual([]);
   });
 
   it('caps the pack by its squares, not by the vault', () => {

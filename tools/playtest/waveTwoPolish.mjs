@@ -13,7 +13,6 @@
 //  - the PLAYTEST BOARD's plate never under a door's name, and its two new
 //    PLAY rows (the dojo counter, a leader to spar with);
 //  - P over the yard: no caption left half under the panel;
-//  - B: Left and Right go a pocket at a time, and the help says so;
 //  - THE FIELD-MOVE COURSE opening on the finish and running back to the runner;
 //  - the garden: the head mark gives way to the Pokémon faced;
 //  - a regular's name never drawn across the player.
@@ -227,24 +226,6 @@ try {
   await press('Escape');
   await until(baseReady, 'the yard again');
   await wait(400);
-
-  // B: Left and Right a pocket at a time, and the help says so.
-  await press('KeyB');
-  await until(`!!document.querySelector('[data-thing][data-pocket]')`, 'YOUR THINGS');
-  await wait(600);
-  await page.evaluate(`document.querySelector('[data-thing][data-pocket]').focus()`);
-  const pocketOf = () => page.evaluate(`document.activeElement?.dataset?.pocket ?? null`);
-  const first = await pocketOf();
-  await press('ArrowRight');
-  await wait(200);
-  const second = await pocketOf();
-  expect(`Right goes to the next pocket (${first} > ${second})`, first !== null && second !== null && first !== second);
-  const thingsHelp = await page.evaluate(`document.activeElement?.dataset?.help ?? ''`);
-  expect(`the help says LEFT and RIGHT (${thingsHelp})`, /LEFT and RIGHT/.test(thingsHelp));
-  await shoot('playtest-B-pockets');
-  await press('KeyB');
-  await until(baseReady, 'the yard after B');
-  await wait(300);
 
   // The board's new PLAY rows.
   await walkTo({ x: BOARD.x, y: BOARD.y - 1 }, 'the board');

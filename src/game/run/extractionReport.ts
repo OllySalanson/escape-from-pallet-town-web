@@ -6,7 +6,6 @@ import {
   ITEM_DEFINITIONS,
   ItemCategory,
   heldItemName,
-  isFoundOnly,
   isPackId,
   itemAmountFor,
   itemNameFor,
@@ -547,13 +546,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     secured,
     securedEmptyText:
       declaredSecureItems.length > 0 || securedPokemon(snapshot).length > 0
-        ? declaredSecureItems.length > 0 &&
-          securedPokemon(snapshot).length === 0 &&
-          declaredSecureItems.every((item) => isFoundOnly(item.itemId))
-          // A material, or money, is protected before it exists, so an empty
-          // slot may only mean the raid never turned one up.
-          ? 'None of what you protected turned up in the raid.'
-          : 'Everything you protected was used up in the field.'
+        ? 'Everything you protected was used up in the field.'
         : partner === undefined
           ? 'You protected nothing.'
           // The partner's place is not the container, and the row above it says so.

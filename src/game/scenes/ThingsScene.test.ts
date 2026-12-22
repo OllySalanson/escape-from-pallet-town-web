@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.stubGlobal('requestAnimationFrame', () => 0);
 // onKey asks what the focus is on; with no page, it is on nothing.
@@ -11,12 +11,11 @@ vi.mock('phaser', () => ({
   },
 }));
 
-import { Bag, type GridPacking } from '../items';
+import { Bag, ITEMS, type GridPacking } from '../items';
 import { getSpeciesById, Pokemon, PokemonParty } from '../pokemon';
 import { SaveManager } from '../save/SaveManager';
 import { Stash } from '../stash';
 import { ThingsScene } from './ThingsScene';
-import { CHEST_ALL_PACKED } from '../ui/thingsView';
 
 class MemoryStorage {
   private readonly values = new Map<string, string>();
@@ -38,12 +37,12 @@ interface ThingsInternals {
   onKey(event: Partial<KeyboardEvent>): void;
 }
 
-/** YOUR THINGS over a save holding one Pikachu (and whoever else is named) and a Thunder Stone. */
+/** BAG over a save holding one Pikachu (and whoever else is named) and a Thunder Stone. */
 function thingsWithAStone(...others: readonly string[]): ThingsInternals {
   return thingsHolding({ 'thunder-stone': 1 }, 12, ...others);
 }
 
-/** YOUR THINGS over a save holding a Pikachu of `level`, whoever else is named (at level 20), and `items`. */
+/** BAG over a save holding a Pikachu of `level`, whoever else is named (at level 20), and `items`. */
 function thingsHolding(items: Record<string, number>, level: number, ...others: readonly string[]): ThingsInternals {
   return thingsOver(items, level, false, ...others);
 }
@@ -66,6 +65,13 @@ function thingsOver(items: Record<string, number>, level: number, partner: boole
   const scene = Object.create(ThingsScene.prototype) as ThingsInternals;
   const root = { innerHTML: '', dataset: {}, querySelector: () => null, querySelectorAll: () => [], addEventListener: () => undefined };
   Object.assign(scene as unknown as Record<string, unknown>, {
+    // What the class's own fields start as: `Object.create` runs none of them.
+    title: 'Bag',
+    page: 0,
+    roomFor: '',
+    painted: '',
+    atHome: false,
+    landing: new Set<string>(),
     saveManager,
     time: { now: 0, delayedCall: vi.fn() },
     overlay: {
@@ -91,7 +97,7 @@ const key = (name: string, repeat = false): Partial<KeyboardEvent> => ({
 });
 
 /**
- * The characters bug hunt (11 Nov 2026): a Thunder Stone used from YOUR THINGS
+ * The characters bug hunt (11 Nov 2026): a Thunder Stone used from BAG
  * turned Pikachu into Raichu with only a status line, which the next press
  * wiped, so a player mashing through it never saw that anything had happened.
  * FireRed shows the evolution; so does this.
@@ -127,11 +133,10 @@ describe('a stone used at home', () => {
     expect(list).not.toContain('data-evolve-moment');
     // The moment was the saying. Said again on the card, in the description's
     // place under the cursor, it stood under the next thing in the chest once
-    // the stone was used up (the AI-stank hunt, 8 Dec 2026). The strip under the
-    // screen is its keys line alone (the cynic's row 18).
+    // the stone was used up (the AI-stank hunt, 8 Dec 2026).
     expect((scene as unknown as { handSaid?: string }).handSaid).toBeUndefined();
     expect(list).not.toContain('evolved into');
-    expect(list).toContain('class="px-help has-keys is-keys-only"');
+    expect(list).toContain('class="bag-room"');
   });
 });
 
@@ -160,7 +165,7 @@ describe('a disc read at home', () => {
     const moment = scene.overlay.root.innerHTML;
     expect(moment).toContain('teach-moment-words');
     expect(moment).toContain('PIKACHU learned IRON TAIL!');
-    expect(moment).toContain('data-help="Back to your things."');
+    expect(moment).toContain('data-help="Back to your bag."');
     expect(timers).toHaveLength(2);
 
     // The ENTER that read the disc, still coming up, does not skip it.
@@ -236,372 +241,265 @@ describe('a double press on a stone or a disc at home', () => {
 });
 
 /**
- * YOUR THINGS as the stash grid (the captain, 25 Nov 2026): a thing moved
- * from the stash into the pack is packed for the next raid, and back out is
- * unpacked, written to the save as the arena's rack writes it.
+ * BAG (Olly, 22 Dec 2026): the pack hung open and the chest under it, and one
+ * press puts a thing in or back, written to the save as THE RAID ARENA's rack
+ * writes it.
  */
-describe('packing from YOUR THINGS', () => {
-  interface Packing {
+describe('one press at the bag', () => {
+  interface AtTheBag {
     packOne(itemId: string, at?: { x: number; y: number; rotated: boolean }): boolean;
     transfer(from: string, to: string, ref: unknown, x: number, y: number, rotated: boolean): boolean;
-    takeOut(ref: { kind: 'item'; itemId: string; index: number }): void;
+    dropAt(from: string, to: string, ref: unknown, x: number, y: number, rotated: boolean): { valid: boolean; x: number; y: number } | null;
+    putOn(ref: unknown, cell: { x: number; y: number }): void;
+    packingOf(name: string): GridPacking;
     stashContents(): Record<string, number>;
+    hand: { owner: string; key: string } | undefined;
+    atHome: boolean;
+    page: number;
+    room: unknown;
   }
-  const packing = (scene: ThingsInternals) => scene as unknown as Packing;
+  const bag = (scene: ThingsInternals) => scene as unknown as AtTheBag;
   const saved = (scene: ThingsInternals) => (scene as unknown as { saveManager: SaveManager }).saveManager.load()!;
+  const packed = (scene: ThingsInternals, itemId: string): number => saved(scene).raidProgress.lastPackChosen?.[itemId] ?? 0;
+  const squares = (scene: ThingsInternals) => bag(scene).packingOf('pack').placements.map(({ itemId, x, y }) => ({ itemId, x, y }));
+  const place = (scene: ThingsInternals, itemId: string) => bag(scene).packingOf('stash').cargo.find((piece) => piece.cargoId === itemId);
+  const ball = (index: number) => ({ kind: 'item', itemId: 'poke-ball', index });
 
-  it('packs one stack on ENTER and writes it to the save, out of what the stash shows', () => {
-    const scene = thingsHolding({ 'poke-ball': 4 }, 10);
-    const before = packing(scene).stashContents()['poke-ball'] ?? 0;
-    expect(packing(scene).packOne('poke-ball')).toBe(true);
-    const packed = saved(scene).raidProgress.lastPackChosen?.['poke-ball'] ?? 0;
-    expect(packed).toBeGreaterThan(0);
-    expect(packing(scene).stashContents()['poke-ball'] ?? 0).toBe(4 - packed);
-    expect(before).toBeGreaterThanOrEqual(packing(scene).stashContents()['poke-ball'] ?? 0);
-  });
-
-  it('seats a thing dragged into the pack where it was let go', () => {
-    // A rod, which nothing packs by itself the way medicine and balls are.
-    const scene = thingsHolding({ 'old-rod': 1 }, 10);
-    expect(packing(scene).transfer('stash', 'pack', { kind: 'cargo', cargoId: 'old-rod' }, 3, 1, false)).toBe(true);
-    const seats = saved(scene).raidProgress.packArrangement?.items ?? [];
-    expect(seats).toContainEqual(expect.objectContaining({ itemId: 'old-rod', x: 3, y: 1 }));
-  });
-
-  /** Where a kind stands in the chest as the screen would draw it now. */
-  const pileOf = (scene: ThingsInternals, itemId: string) =>
-    (scene as unknown as { packingOf(name: string): GridPacking }).packingOf('stash').cargo.find((piece) => piece.cargoId === itemId);
-  const packHolds = (scene: ThingsInternals, itemId: string, x: number, y: number) =>
-    (scene as unknown as { packingOf(name: string): GridPacking })
-      .packingOf('pack')
-      .placements.some((piece) => piece.itemId === itemId && piece.x === x && piece.y === y);
-  const ballRef = { kind: 'item', itemId: 'poke-ball', index: 0 };
-
-  it('a Poké Ball let go on the chest\'s Poké Balls joins the pile where it stands', () => {
+  it('puts one of what the cursor is on in the bag, and writes it down', () => {
     const scene = thingsHolding({ 'poke-ball': 8, potion: 4 }, 10);
-    expect(packing(scene).packOne('poke-ball')).toBe(true);
-    const pile = pileOf(scene, 'poke-ball')!;
-    const home = packing(scene).stashContents()['poke-ball'];
-    expect(packing(scene).transfer('pack', 'stash', ballRef, pile.x, pile.y, false)).toBe(true);
-    expect(packing(scene).stashContents()['poke-ball']).toBe(home + 1);
-    expect(pileOf(scene, 'poke-ball')).toMatchObject({ x: pile.x, y: pile.y });
+    const before = squares(scene);
+    const was = packed(scene, 'poke-ball') || before.filter((one) => one.itemId === 'poke-ball').length;
+    bag(scene).hand = { owner: 'stash', key: 'cargo:poke-ball' };
+    scene.onKey(key('Enter'));
+    expect(packed(scene, 'poke-ball')).toBe(was + 1);
+    // Nothing that was in it has moved for it.
+    expect(squares(scene)).toEqual(expect.arrayContaining(before));
+    expect(squares(scene)).toHaveLength(before.length + 1);
   });
 
-  it('a Poké Ball let go on a free square of the chest brings the pile there, one pile still', () => {
+  it('puts it back on the next press on it in the bag, and nothing else moves', () => {
     const scene = thingsHolding({ 'poke-ball': 8, potion: 4 }, 10);
-    expect(packing(scene).packOne('poke-ball')).toBe(true);
-    const home = packing(scene).stashContents()['poke-ball'];
-    expect(pileOf(scene, 'poke-ball')).not.toMatchObject({ x: 5, y: 3 });
-    expect(packing(scene).transfer('pack', 'stash', ballRef, 5, 3, false)).toBe(true);
-    expect(packing(scene).stashContents()['poke-ball']).toBe(home + 1);
-    expect(pileOf(scene, 'poke-ball')).toMatchObject({ x: 5, y: 3 });
-    const seats = saved(scene).raidProgress.stashArrangement?.cargo ?? [];
-    expect(seats.filter((seat) => seat.cargoId === 'poke-ball')).toHaveLength(1);
+    const before = squares(scene);
+    const middle = before.filter((one) => one.itemId === 'poke-ball')[1];
+    const home = bag(scene).stashContents()['poke-ball'];
+    bag(scene).hand = { owner: 'pack', key: 'item:1:poke-ball' };
+    scene.onKey(key('Enter'));
+    expect(bag(scene).stashContents()['poke-ball']).toBe(home + 1);
+    expect(squares(scene)).toHaveLength(before.length - 1);
+    expect(squares(scene)).toEqual(expect.arrayContaining(before.filter((one) => one !== middle)));
   });
 
-  it('a Poké Ball let go on the chest\'s Old Rod is refused, and stays in the pack', () => {
+  // The menus overhaul's last small fault: the chest laid itself again whenever a thing left it.
+  it('keeps every thing in the chest in its place while all of it is in the bag', () => {
+    const scene = thingsHolding({ 'poke-ball': 8, 'old-rod': 1, 'oran-berry': 2, repel: 1 }, 10);
+    scene.render();
+    const at = ['old-rod', 'repel', 'poke-ball'].map((itemId) => place(scene, itemId));
+    expect(bag(scene).packOne('old-rod')).toBe(true);
+    expect(place(scene, 'old-rod')).toBeUndefined();
+    expect(scene.overlay.root.innerHTML).toMatch(/is-gone[^>]*data-grid-piece="cargo:old-rod"|data-grid-piece="cargo:old-rod"[^>]*is-gone/);
+    expect([place(scene, 'repel'), place(scene, 'poke-ball')]).toEqual(at.slice(1));
+  });
+
+  it('says the bag is full, and changes nothing', () => {
+    const scene = thingsHolding({ potion: 40 }, 10);
+    while (bag(scene).packOne('potion'));
+    const full = packed(scene, 'potion');
+    expect(full).toBeGreaterThan(10);
+    bag(scene).hand = { owner: 'stash', key: 'cargo:potion' };
+    scene.onKey(key('Enter'));
+    expect(packed(scene, 'potion')).toBe(full);
+  });
+
+  it('puts another pack on with the same press, and what it has no squares for goes back in the chest', () => {
+    const scene = thingsHolding({ potion: 40, 'hauler-frame': 1, 'raid-pack': 1 }, 10);
+    // The biggest there is goes on by itself.
+    expect(bag(scene).packingOf('pack').size).toEqual({ width: 6, height: 5 });
+    while (bag(scene).packOne('potion'));
+    const big = packed(scene, 'potion');
+    expect(bag(scene).packOne('raid-pack')).toBe(true);
+    expect(packed(scene, 'potion')).toBeLessThan(big);
+    expect(packed(scene, 'potion') + bag(scene).stashContents().potion).toBe(40);
+    // And it is the one worn the next time the screen is opened, anywhere.
+    scene.reload();
+    expect(bag(scene).packingOf('pack').size).toEqual({ width: 6, height: 3 });
+    expect(bag(scene).packOne('hauler-frame')).toBe(true);
+    expect(saved(scene).raidProgress.packWorn).toBeUndefined();
+  });
+
+  // The menus overhaul, 22 Dec 2026, call 3: what never leaves home is not at the bag at all.
+  it('shows what never goes on a raid at THE CHEST alone, and never packs it', () => {
+    const scene = thingsHolding({ 'mooring-rope': 2, potion: 1 }, 10);
+    expect(place(scene, 'mooring-rope')).toBeUndefined();
+    bag(scene).atHome = true;
+    expect(place(scene, 'mooring-rope')).toBeDefined();
+    expect(bag(scene).packOne('mooring-rope')).toBe(false);
+    expect(packed(scene, 'mooring-rope')).toBe(0);
+  });
+
+  it('seats a thing dragged in on the square it was let go on, and refuses one that is taken', () => {
     const scene = thingsHolding({ 'poke-ball': 8, 'old-rod': 1 }, 10);
-    expect(packing(scene).packOne('poke-ball')).toBe(true);
-    const packed = saved(scene).raidProgress.lastPackChosen?.['poke-ball'] ?? 0;
-    const rod = pileOf(scene, 'old-rod')!;
-    expect(packing(scene).transfer('pack', 'stash', ballRef, rod.x, rod.y, false)).toBe(false);
-    expect(saved(scene).raidProgress.lastPackChosen?.['poke-ball'] ?? 0).toBe(packed);
+    const rod = { kind: 'cargo', cargoId: 'old-rod' };
+    expect(bag(scene).dropAt('stash', 'pack', rod, 4, 1, false)).toMatchObject({ valid: true, x: 4, y: 1 });
+    expect(bag(scene).transfer('stash', 'pack', rod, 4, 1, false)).toBe(true);
+    expect(squares(scene)).toContainEqual({ itemId: 'old-rod', x: 4, y: 1 });
+    const was = packed(scene, 'poke-ball');
+    expect(bag(scene).transfer('stash', 'pack', { kind: 'cargo', cargoId: 'poke-ball' }, 4, 1, false)).toBe(false);
+    expect(packed(scene, 'poke-ball')).toBe(was);
   });
 
-  it('a Poké Ball from the chest stands on the pack square it was let go on, and is refused on one already taken', () => {
-    const scene = thingsHolding({ 'poke-ball': 8 }, 10);
-    expect(packing(scene).transfer('stash', 'pack', { kind: 'cargo', cargoId: 'poke-ball' }, 4, 2, false)).toBe(true);
-    expect(packHolds(scene, 'poke-ball', 4, 2)).toBe(true);
-    const packed = saved(scene).raidProgress.lastPackChosen?.['poke-ball'] ?? 0;
-    expect(packing(scene).transfer('stash', 'pack', { kind: 'cargo', cargoId: 'poke-ball' }, 4, 2, false)).toBe(false);
-    expect(saved(scene).raidProgress.lastPackChosen?.['poke-ball'] ?? 0).toBe(packed);
-  });
-
-  it('nothing already in the pack moves for a thing dragged into it', () => {
-    const scene = thingsHolding({ 'poke-ball': 8, 'old-rod': 1 }, 10);
-    expect(packing(scene).transfer('stash', 'pack', { kind: 'cargo', cargoId: 'poke-ball' }, 5, 2, false)).toBe(true);
-    expect(packing(scene).transfer('stash', 'pack', { kind: 'cargo', cargoId: 'old-rod' }, 0, 1, false)).toBe(true);
-    expect(packHolds(scene, 'poke-ball', 5, 2)).toBe(true);
-    expect(packHolds(scene, 'old-rod', 0, 1)).toBe(true);
-  });
-
-  it('empties only the square a Poké Ball was dragged out of the pack from: nothing else in it moves', () => {
-    const scene = thingsHolding({ 'poke-ball': 8, potion: 4 }, 10);
-    const layout = () => (scene as unknown as { packingOf(name: string): GridPacking }).packingOf('pack').placements;
-    const before = layout();
-    const balls = before.filter((piece) => piece.itemId === 'poke-ball');
-    // The middle one of the three the pack took.
-    const middle = balls[1];
-    expect(packing(scene).transfer('pack', 'stash', { kind: 'item', itemId: 'poke-ball', index: 1 }, 7, 3, false)).toBe(true);
-    const after = layout();
-    expect(after).toHaveLength(before.length - 1);
-    expect(after.some((piece) => piece.x === middle.x && piece.y === middle.y)).toBe(false);
-    for (const piece of before.filter((one) => one !== middle)) {
-      expect(after).toContainEqual(expect.objectContaining({ itemId: piece.itemId, x: piece.x, y: piece.y }));
-    }
-  });
-
-  it('answers where a carried thing would land without changing anything', () => {
-    const scene = thingsHolding({ 'poke-ball': 8, potion: 4 }, 10);
-    expect(packing(scene).packOne('poke-ball')).toBe(true);
-    const answers = scene as unknown as { dropAt(...args: unknown[]): { valid: boolean; leaving?: unknown } | null };
-    const drop = { call: (_scene: unknown, ...args: unknown[]) => answers.dropAt(...args) };
+  it('takes a thing dragged out of the bag back to its own place, wherever in the chest it is let go', () => {
+    const scene = thingsHolding({ 'poke-ball': 8, potion: 4, 'old-rod': 1 }, 10);
+    const own = place(scene, 'poke-ball')!;
+    const home = bag(scene).stashContents()['poke-ball'];
     const before = JSON.stringify(saved(scene).raidProgress);
-    const pile = pileOf(scene, 'poke-ball')!;
-    expect(drop.call(scene, 'pack', 'stash', ballRef, pile.x, pile.y, false)).toMatchObject({ valid: true });
-    expect(drop.call(scene, 'pack', 'stash', ballRef, 7, 3, false)).toMatchObject({ valid: true, leaving: { cargoId: 'poke-ball' } });
-    expect(drop.call(scene, 'stash', 'pack', { kind: 'cargo', cargoId: 'mooring-rope' }, 0, 0, false)).toMatchObject({ valid: false });
+    expect(bag(scene).dropAt('pack', 'stash', ball(0), 7, 1, false)).toMatchObject({ valid: true, x: own.x, y: own.y });
     expect(JSON.stringify(saved(scene).raidProgress)).toBe(before);
+    expect(bag(scene).transfer('pack', 'stash', ball(0), 7, 1, false)).toBe(true);
+    expect(bag(scene).stashContents()['poke-ball']).toBe(home + 1);
+    expect(place(scene, 'poke-ball')).toMatchObject({ x: own.x, y: own.y });
   });
 
-  it('takes one back out to the stash', () => {
-    const scene = thingsHolding({ 'poke-ball': 1 }, 10);
-    packing(scene).packOne('poke-ball');
-    packing(scene).takeOut({ kind: 'item', itemId: 'poke-ball', index: 0 });
-    expect(saved(scene).raidProgress.lastPackChosen?.['poke-ball'] ?? 0).toBe(0);
-    expect(packing(scene).stashContents()['poke-ball']).toBe(1);
+  it('puts what a finger chose on the empty square it taps next, out of the chest or across the bag', () => {
+    const scene = thingsHolding({ 'poke-ball': 8 }, 10);
+    bag(scene).putOn({ kind: 'cargo', cargoId: 'poke-ball' }, { x: 5, y: 2 });
+    expect(squares(scene)).toContainEqual({ itemId: 'poke-ball', x: 5, y: 2 });
+    const many = squares(scene).length;
+    const last = bag(scene).packingOf('pack').placements.findIndex((one) => one.x === 5 && one.y === 2);
+    bag(scene).putOn(ball(last), { x: 3, y: 2 });
+    expect(squares(scene)).toHaveLength(many);
+    expect(squares(scene)).toContainEqual({ itemId: 'poke-ball', x: 3, y: 2 });
+    expect(squares(scene)).not.toContainEqual({ itemId: 'poke-ball', x: 5, y: 2 });
   });
 
-  it('refuses to pack what never goes on a raid, and packs none of it', () => {
-    const scene = thingsHolding({ 'mooring-rope': 2 }, 10);
-    expect(packing(scene).packOne('mooring-rope')).toBe(false);
-    expect(saved(scene).raidProgress.lastPackChosen?.['mooring-rope'] ?? 0).toBe(0);
+  it('turns the page of a chest that holds more than it shows, and round to the first again', () => {
+    const many = Object.values(ITEMS);
+    const scene = thingsHolding(Object.fromEntries(many.map((item) => [item.id, 9])), 10);
+    // At THE CHEST itself, which has what never leaves home in it as well.
+    bag(scene).atHome = true;
+    scene.render();
+    const pieces = () => [...scene.overlay.root.innerHTML.matchAll(/data-grid-piece="cargo:([^"]+)"/g)].map(([, itemId]) => itemId);
+    const seen = new Set<string>(pieces());
+    expect(scene.overlay.root.innerHTML).toContain('data-chest-page');
+    const first = pieces().join();
+    const internals = scene as unknown as { turnPage(): void; pages: number; overlay: { focus?: unknown } };
+    internals.overlay.focus = vi.fn();
+    for (let turn = 1; turn < internals.pages; turn += 1) {
+      internals.turnPage();
+      for (const itemId of pieces()) {
+        seen.add(itemId);
+      }
+    }
+    // Money is in the purse, never in the chest.
+    expect(many.map((item) => item.id).filter((itemId) => !seen.has(itemId))).toEqual(['money']);
+    internals.turnPage();
+    expect(pieces().join()).toBe(first);
   });
 });
 
 /**
  * The phones bug hunt, 12 Dec 2026 (F1): a newcomer lost a first raid, the
- * card flew what THE LOCKER held - their Potions - into THE CHEST, and YOUR
- * THINGS opened on "The chest is empty." with the Potions laid into the next
+ * card flew what was kept safe - their Potions - into THE CHEST, and this
+ * screen opened on "The chest is empty." with the Potions laid into the next
  * raid's pack by the default (`DeploymentFlow.packMedicine`). Everything the
- * card sends home is at home: in the chest, or packed out of it, and the chest
- * says which.
+ * card sends home is at home: in the chest, or packed out of it with its place
+ * there still kept.
  */
-describe('what a lost raid sent home, in YOUR THINGS', () => {
-  it('shows every thing the card flew into THE CHEST, and never calls the chest empty while it is packed', () => {
-    // The save the hunt read back after the loss: the locker's Potions, the Poké Balls Oak's kit left, and the Satchel.
+describe('what a lost raid sent home', () => {
+  it('has its place in the chest, however much of it is packed already', () => {
     const home = { potion: 2, 'poke-ball': 2 };
     const scene = thingsOver({ ...home, satchel: 1 }, 5, true);
     scene.render();
     const html = scene.overlay.root.innerHTML;
-    const stash = (scene as unknown as { stashContents(): Record<string, number> }).stashContents();
-    // The next raid's pack, one block a thing (`item:<n>:<id>`), drawn before the locker's own squares.
-    const pack = html.slice(html.indexOf('data-grid="pack"'), html.indexOf('data-grid="locker"'));
+    const chest = (scene as unknown as { stashContents(): Record<string, number> }).stashContents();
     for (const [itemId, quantity] of Object.entries(home)) {
-      const packed = new Set(pack.match(new RegExp(`data-grid-piece="item:\\d+:${itemId}"`, 'g')) ?? []).size;
-      expect((stash[itemId] ?? 0) + packed, itemId).toBe(quantity);
-    }
-    expect(html).not.toContain('The chest is empty.');
-    if (Object.keys(stash).length === 0) {
-      expect(html).toContain(`things-empty">${CHEST_ALL_PACKED}</p>`);
+      const inBag = new Set(html.match(new RegExp(`data-grid-piece="item:\\d+:${itemId}"`, 'g')) ?? []).size;
+      expect((chest[itemId] ?? 0) + inBag, itemId).toBe(quantity);
+      expect(html).toContain(`data-grid-piece="cargo:${itemId}"`);
     }
   });
 });
 
-describe('locking from YOUR THINGS', () => {
-  interface Locking {
-    lock(itemId: string, more: boolean): boolean;
-    transfer(from: string, to: string, ref: unknown, x: number, y: number, rotated: boolean): boolean;
-    flow: { secureQuantity(itemId: string): number; itemQuantity(itemId: string): number };
-    status: string | undefined;
-  }
-  const locking = (scene: ThingsInternals) => scene as unknown as Locking;
-  const saved = (scene: ThingsInternals) => (scene as unknown as { saveManager: SaveManager }).saveManager.load()!;
-
-  it('lets go of a Potion it kept, remembers that, and opens that way next time', () => {
-    // The partner is going alone, so the locker has kept the packed medicine by itself.
-    const scene = thingsOver({ potion: 3 }, 10, true);
-    expect(locking(scene).flow.secureQuantity('potion')).toBe(3);
-    expect(locking(scene).lock('potion', false)).toBe(true);
-    expect(locking(scene).flow.secureQuantity('potion')).toBe(2);
-    expect(saved(scene).raidProgress.securePreference?.items).toContainEqual({ itemId: 'potion', quantity: 2 });
-    scene.reload();
-    expect(locking(scene).flow.secureQuantity('potion')).toBe(2);
-    expect(locking(scene).lock('potion', true)).toBe(true);
-    expect(locking(scene).flow.secureQuantity('potion')).toBe(3);
-  });
-
-  it('unlocks a block dragged out of the locker, and locks one dragged onto it', () => {
-    const scene = thingsOver({ potion: 3 }, 10, true);
-    const ref = { kind: 'item', itemId: 'potion', index: 0 };
-    expect(locking(scene).transfer('locker', 'pack', ref, 0, 0, false)).toBe(true);
-    expect(locking(scene).flow.secureQuantity('potion')).toBe(2);
-    expect(locking(scene).transfer('pack', 'locker', ref, 0, 0, false)).toBe(true);
-    expect(locking(scene).flow.secureQuantity('potion')).toBe(3);
-  });
-
-  it('keeps the Pokémon chosen on the team strip, and opens with it kept next time', () => {
-    // The partner and two more: both at level 20, and the locker would keep the Pidgey by itself.
-    const scene = thingsOver({}, 10, true, 'pidgey', 'rattata');
-    const saves = (scene as unknown as { saveManager: SaveManager }).saveManager;
-    const ids = saves.load()!.stash.listPokemon().map((one) => one.id);
-    const rattata = saves.load()!.stash.listPokemon().find((one) => one.pokemon.base.id === 'rattata')!.id;
-    saves.chooseBench(ids);
-    scene.reload();
-    const flow = (scene as unknown as { flow: { securesPokemon(id: string): boolean } }).flow;
-    expect(flow.securesPokemon(rattata)).toBe(false);
-    (scene as unknown as { lockPokemon(id: string): void }).lockPokemon(rattata);
-    expect(flow.securesPokemon(rattata)).toBe(true);
-    expect(saved(scene).raidProgress.securePreference?.pokemonIds).toEqual([rattata]);
-    scene.reload();
-    expect((scene as unknown as { flow: { securesPokemon(id: string): boolean } }).flow.securesPokemon(rattata)).toBe(true);
-  });
-
-  // The usability re-test, 15 Dec 2026: the team is drawn only while one of
-  // it is at risk, so the one the locker keeps is let go from its own squares.
-  it('lets go of the Pokémon the locker keeps on L or BKSP on its own squares, which draws the team again', () => {
-    const scene = thingsOver({}, 10, true, 'pidgey');
-    const saves = (scene as unknown as { saveManager: SaveManager }).saveManager;
-    saves.chooseBench(saves.load()!.stash.listPokemon().map((one) => one.id));
-    scene.reload();
-    scene.render();
-    const flow = (scene as unknown as { flow: { securedPokemon: readonly { id: string }[]; securesPokemon(id: string): boolean } }).flow;
-    const pidgey = flow.securedPokemon[0].id;
-    expect(scene.overlay.root.innerHTML).not.toContain('things-team');
-    expect(scene.overlay.root.innerHTML).toContain(`data-grid-piece="cargo:${pidgey}"`);
-    const piece = { closest: () => null, classList: { contains: () => false }, dataset: { gridOwner: 'locker', gridPiece: `cargo:${pidgey}` } };
-    (scene as unknown as { toggleLock(piece: unknown): void }).toggleLock(piece);
-    expect(flow.securesPokemon(pidgey)).toBe(false);
-    expect(scene.overlay.root.innerHTML).toContain('things-team');
-    // BKSP on it, the arranging's take-out, likewise.
-    (scene as unknown as { lockPokemon(id: string): void }).lockPokemon(pidgey);
-    expect(flow.securesPokemon(pidgey)).toBe(true);
-    const host = (scene as unknown as { arranging: { host: { remove(name: string, ref: unknown): boolean } } }).arranging.host;
-    expect(host.remove('locker', { kind: 'cargo', cargoId: pidgey })).toBe(true);
-    expect(flow.securesPokemon(pidgey)).toBe(false);
-  });
-
-  it('never puts the partner in the locker', () => {
-    const scene = thingsOver({}, 10, true);
-    (scene as unknown as { lockPokemon(id: string): void }).lockPokemon('home-1');
-    expect(saved(scene).raidProgress.securePreference?.pokemonIds ?? []).toEqual([]);
-  });
-
-  it('keeps room in the locker for a find dragged onto it from home', () => {
-    const scene = thingsOver({ 'mooring-rope': 1 }, 10, true);
-    expect(locking(scene).transfer('stash', 'locker', { kind: 'cargo', cargoId: 'mooring-rope' }, 0, 0, false)).toBe(true);
-    expect(locking(scene).flow.secureQuantity('mooring-rope')).toBeGreaterThan(0);
-  });
-
-  it('keeps room for a find nobody has at home yet, money included, from ROOM FOR A FIND', () => {
-    const scene = thingsOver({}, 10, true);
-    const internals = scene as unknown as { keepRoomFor(itemId: string, more: boolean): void; findRows(): { itemId: string; kept: number }[] };
-    expect(internals.findRows().map((row) => row.itemId)).toEqual(expect.arrayContaining(['parts-crate', 'money']));
-    internals.keepRoomFor('money', true);
-    expect(locking(scene).flow.secureQuantity('money')).toBeGreaterThan(0);
-    expect(internals.findRows().find((row) => row.itemId === 'money')?.kept).toBe(1);
-    internals.keepRoomFor('money', false);
-    expect(locking(scene).flow.secureQuantity('money')).toBe(0);
-  });
-
-  it('says so when the locker is full, and keeps no more', () => {
-    const scene = thingsOver({ potion: 8 }, 10, true);
-    expect(locking(scene).flow.secureQuantity('potion')).toBe(4);
-    expect(locking(scene).lock('potion', true)).toBe(false);
-    expect(locking(scene).flow.secureQuantity('potion')).toBe(4);
-    expect(scene.overlay.root.innerHTML).toMatch(/locker|room/i);
-  });
-});
-
-describe('from YOUR THINGS to YOUR TEAM', () => {
-  it('P closes the screen and asks the harbour for YOUR TEAM', () => {
-    const scene = thingsHolding({ potion: 1 }, 10);
-    const openTeam = vi.fn();
+describe('from BAG to TEAM and RESCUE', () => {
+  const leaving = (scene: ThingsInternals, asks: Record<string, unknown>) => {
     const stop = vi.fn();
-    Object.assign(scene as unknown as Record<string, unknown>, {
-      toTeam: openTeam,
-      scene: { stop, isPaused: () => false, resume: vi.fn() },
-    });
+    Object.assign(scene as unknown as Record<string, unknown>, { ...asks, scene: { stop, isPaused: () => false, resume: vi.fn() } });
+    return stop;
+  };
+
+  it('P closes the screen and asks the harbour for TEAM', () => {
+    const scene = thingsHolding({ potion: 1 }, 10);
+    const toTeam = vi.fn();
+    const stop = leaving(scene, { toTeam });
     scene.onKey(key('p'));
-    expect(openTeam).toHaveBeenCalledTimes(1);
+    expect(toTeam).toHaveBeenCalledTimes(1);
     expect(stop).toHaveBeenCalledTimes(1);
   });
 
-  it('U on a piece of gear opens the POKÉMON tab with it in hand', () => {
+  it('U on a piece of gear opens TEAM with it in hand', () => {
     // Missions first-hour playtest, 6 Dec 2026: JOY's LEFTOVERS, the first
     // mission's reward, could only be packed from here.
     const scene = thingsHolding({ leftovers: 1 }, 10);
-    const openTeam = vi.fn();
-    const stop = vi.fn();
-    Object.assign(scene as unknown as Record<string, unknown>, {
-      toTeam: openTeam,
-      scene: { stop, isPaused: () => false, resume: vi.fn() },
-    });
+    const toTeam = vi.fn();
+    const stop = leaving(scene, { toTeam });
     scene.pressThing('leftovers');
-    expect(openTeam).toHaveBeenCalledWith('leftovers');
+    expect(toTeam).toHaveBeenCalledWith('leftovers');
     expect(stop).toHaveBeenCalledTimes(1);
   });
 
-  it('U on a piece of gear says where it is given where nobody asked for YOUR TEAM', () => {
+  it('U on a piece of gear says where it is given where nobody asked for TEAM', () => {
     const scene = thingsHolding({ leftovers: 1 }, 10);
-    const stop = vi.fn();
-    // The status is the card's to say as it is drawn: held here undrawn, to be read.
-    Object.assign(scene as unknown as Record<string, unknown>, { scene: { stop, isPaused: () => false, resume: vi.fn() }, render: vi.fn() });
+    const stop = leaving(scene, { render: vi.fn() });
     scene.pressThing('leftovers');
     expect(stop).not.toHaveBeenCalled();
-    expect((scene as unknown as { status: string }).status).toBe('Leftovers: Give it to one of your Pokémon on the POKÉMON tab (P).');
+    expect((scene as unknown as { status: string }).status).toContain('Give it to one of your Pokémon');
   });
 
-  it('P does nothing where nobody asked for YOUR TEAM', () => {
+  it('P does nothing where nobody asked for TEAM', () => {
     const scene = thingsHolding({ potion: 1 }, 10);
-    const stop = vi.fn();
-    Object.assign(scene as unknown as Record<string, unknown>, { scene: { stop, isPaused: () => false, resume: vi.fn() } });
+    const stop = leaving(scene, {});
     scene.onKey(key('p'));
     expect(stop).not.toHaveBeenCalled();
+  });
+
+  it('hangs RESCUE\'s board only where RESCUE is, and it goes there', () => {
+    const scene = thingsHolding({ potion: 1 }, 10);
+    scene.render();
+    expect(scene.overlay.root.innerHTML).not.toContain('data-rescue-open');
+    const toRescue = vi.fn();
+    const stop = leaving(scene, { toRescue });
+    scene.render();
+    expect(scene.overlay.root.innerHTML).toContain('data-rescue-open');
+    (scene as unknown as { goToRescue(): void }).goToRescue();
+    expect(toRescue).toHaveBeenCalledTimes(1);
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 });
 
 /**
- * FEEDBACK, on F, pauses YOUR THINGS and stands down its right, over the team,
- * the pack and the locker. An empty chest beside it went on saying POKé BALL,
- * 1 square, for the pack's Poké Ball under the cursor that nobody could see
- * (the 10 Dec playtest, fault 5).
+ * FEEDBACK, on F, pauses the screen and stands over its right. A chest beside
+ * it went on saying POKé BALL for the pack's Poké Ball under the cursor that
+ * nobody could see (the 10 Dec playtest, fault 5).
  */
-describe('YOUR THINGS with a screen opened over it', () => {
-  afterEach(() => {
-    Reflect.deleteProperty(globalThis, 'document');
-  });
-  interface Covering {
-    onCovered(): void;
-    onUncovered(): void;
-    showHand(piece: unknown): void;
-  }
-  const piece = (inChest: boolean) => {
-    const self: { closest(selector: string): unknown } = {
-      closest: (selector) => (selector === '.things-stash' ? (inChest ? {} : null) : self),
-    };
-    return self;
-  };
-  const covered = (focused: unknown) => {
+describe('BAG with a screen opened over it', () => {
+  const covered = (owner: string) => {
     const scene = thingsHolding({ 'poke-ball': 3 }, 10);
-    const card = { innerHTML: '<b>POKÉ BALL</b>' };
-    Object.assign(scene.overlay.root, {
-      querySelector: (selector: string) => (selector === '[data-hand-card]' ? card : null),
-      contains: () => true,
-    });
-    Object.defineProperty(globalThis, 'document', { value: { activeElement: focused }, configurable: true, writable: true });
-    return { scene: scene as unknown as Covering, card };
+    const foot = { innerHTML: '<b>POKÉ BALL</b>' };
+    Object.assign(scene.overlay.root, { querySelector: (selector: string) => (selector === '[data-hand-card]' ? foot : null) });
+    Object.assign(scene as unknown as Record<string, unknown>, { hand: { owner, key: 'cargo:poke-ball' }, drawnScreen: 'bag' });
+    return { scene: scene as unknown as { onCovered(): void; onUncovered(): void }, foot };
   };
 
-  it('says nothing of a thing in the pack, which the screen over it hides', () => {
-    const { scene, card } = covered(piece(false));
+  it('says nothing of a thing in the bag, which the screen over it hides, and answers for it again after', () => {
+    const { scene, foot } = covered('pack');
     scene.onCovered();
-    expect(card.innerHTML).toBe('');
+    expect(foot.innerHTML).toBe('');
+    scene.onUncovered();
+    expect(foot.innerHTML).toContain('POKé BALL');
   });
 
   it('goes on answering for a thing in the chest, which can still be seen', () => {
-    const { scene, card } = covered(piece(true));
+    const { scene, foot } = covered('stash');
     scene.onCovered();
-    expect(card.innerHTML).toBe('<b>POKÉ BALL</b>');
-  });
-
-  it('answers for the thing under the cursor again once it is uncovered', () => {
-    const focused = piece(false);
-    const { scene } = covered(focused);
-    const shown = vi.fn();
-    scene.showHand = shown;
-    scene.onCovered();
-    scene.onUncovered();
-    expect(shown).toHaveBeenCalledWith(focused);
+    expect(foot.innerHTML).toBe('<b>POKÉ BALL</b>');
   });
 });

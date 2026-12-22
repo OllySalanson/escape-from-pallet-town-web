@@ -6,8 +6,7 @@ import { pickerEntries } from './boxPicker';
 import { pixelScreen } from './pixelUi';
 import { KEYCAPS, namingTrayKeys, screenKeyLines, sentenceTrayKeys } from './menuWords';
 import { teamRowHelp } from './teamView';
-import { handCard } from './thingsView';
-import { getItemById } from '../items/items';
+import { chestTabs } from './chestPokemonView';
 
 /** A stand-in for the menu layer: the elements each selector would find, with their `data-` attributes. */
 function layer(found: Record<string, readonly Record<string, string>[]>): ParentNode {
@@ -85,8 +84,8 @@ describe("a sentence naming the screen's keys, on the touch pad (the phone hunt,
 });
 
 describe('keycaps on a phone (the fresh-phone hunt, 2 Dec 2026, finding 5)', () => {
-  it("knows YOUR THINGS' own caps, so its [B] THINGS, [Q] and [R] TURN go on the touch pad as every other screen's do", () => {
-    const capClass = /<span class="([^"]+)">ENTER<\/span>/.exec(handCard(getItemById('potion'), 'stash', { canPack: true }))?.[1];
+  it("knows THE CHEST's own caps, so its [B] BAG goes on the touch pad as every other screen's do", () => {
+    const capClass = /<span class="([^"]+)"[^>]*>B<\/span>/.exec(chestTabs('pokemon'))?.[1];
     expect(capClass).toBe('things-cap');
     expect(KEYCAPS.split(',').map((each) => each.trim())).toContain(`.${capClass}`);
   });
