@@ -90,11 +90,13 @@ export function drawMenuCursor(
   y: number,
   color: number,
   size: 'small' | 'large' = 'small',
+  /** How many pixels one of its own is: two beside words set big (`speechBox.ts`). */
+  unit = 1,
 ): void {
   graphics.fillStyle(color, 1);
   const rows = size === 'large' ? [1, 2, 3, 4, 3, 2, 1] : [1, 2, 3, 2, 1];
   rows.forEach((width, row) => {
-    graphics.fillRect(x, y + row, width, 1);
+    graphics.fillRect(x, y + row * unit, width * unit, unit);
   });
 }
 
@@ -103,10 +105,10 @@ export function drawMenuCursor(
  * its lower-right edge and under its tip, as FireRed's has, so it holds its
  * shape on cream paper. The whole triangle offset made a ragged stair.
  */
-export function drawPopupCursor(graphics: Phaser.GameObjects.Graphics, x: number, y: number): void {
-  drawMenuCursor(graphics, x, y, UI.cursor.value, 'large');
+export function drawPopupCursor(graphics: Phaser.GameObjects.Graphics, x: number, y: number, unit = 1): void {
+  drawMenuCursor(graphics, x, y, UI.cursor.value, 'large', unit);
   graphics.fillStyle(UI.cursorShadow.value, 1);
   // Rows 3 to 6 are 4, 3, 2 and 1 wide: the pixel after each is the edge.
-  [4, 3, 2, 1].forEach((width, step) => graphics.fillRect(x + width, y + 3 + step, 1, 1));
-  graphics.fillRect(x, y + LARGE_CURSOR_HEIGHT, 1, 1);
+  [4, 3, 2, 1].forEach((width, step) => graphics.fillRect(x + width * unit, y + (3 + step) * unit, unit, unit));
+  graphics.fillRect(x, y + LARGE_CURSOR_HEIGHT * unit, unit, unit);
 }

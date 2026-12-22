@@ -4,6 +4,7 @@ import { GAME_FONT } from './gameFont';
 import { CHIP_FONT_SIZE, CLOCK_FONT_SIZE, DIALOG_FONT_SIZE } from './screenType';
 import { overlaps, type Rect } from './labelPlacement';
 import { UI } from './uiPalette';
+import { speaksBig } from './speechBox';
 import { PLACE_BOARD_PADDING, drawPlaceBoard } from './placeBoard';
 import type { PlacePlate, RaidClockTone, RaidClockView, RivalAceView } from '../scenes/raidHud';
 import { POKEMON_ICON_SIZE, POKEMON_ICON_TEXTURE, isFigureSpecies, pokemonIconFrames } from '../world/pokemonFigures';
@@ -52,25 +53,19 @@ const WINDOW_BORDER = UI.frameLine.value;
 const EDGE_MARGIN = 4;
 
 /**
- * The fewest CSS pixels one of the clock's or the compass's own pixels is
- * drawn across. On a phone the game's pixel is one CSS pixel (held upright) or
- * a little more (on its side), so the compass was seventeen of them - under
- * three millimetres, smaller than a grain of rice - and the clock's figures not
- * much taller (the launch morning's call, 11 Dec 2026). A desktop's is two or
- * more, where both always read.
- */
-export const INSTRUMENT_MIN_CSS_PIXEL = 2;
-
-/**
  * How many times over the clock and the compass are drawn - the corner's
  * instrument - on a stage drawn `stageZoom` CSS pixels a game pixel: twice
- * wherever a game pixel is smaller than `INSTRUMENT_MIN_CSS_PIXEL`, else once.
+ * wherever a game pixel is smaller than `READABLE_ZOOM`, else once. On a phone
+ * a game pixel is one CSS pixel (held upright) or a little more (on its side),
+ * so the compass was seventeen of them - under three millimetres, smaller than a
+ * grain of rice - and the clock's figures not much taller (the launch morning's
+ * call, 11 Dec 2026).
  * Only the instrument: the map is drawn as it always was, so a hunter is seen
  * coming from as far off as before, and the left column's chips keep the size
  * the harbour's own board and lines have on the same phone.
  */
 export function instrumentScale(stageZoom: number | undefined): number {
-  return stageZoom !== undefined && stageZoom > 0 && stageZoom < INSTRUMENT_MIN_CSS_PIXEL ? 2 : 1;
+  return speaksBig(stageZoom) ? 2 : 1;
 }
 
 /**

@@ -389,7 +389,7 @@ describe('battle presentation', () => {
     expect(battleSceneSource).toContain(
       'drawFramedWindow(frame, this.panelFrame);',
     );
-    expect(battleSceneSource).toContain('...BATTLE_PANEL,');
+    expect(battleSceneSource).toContain('...battleSpeech(this.speechStage),');
     expect(battleSceneSource).toContain('.setInteractive({ useHandCursor: true })');
     expect(battleSceneSource).toContain(".on('pointerdown'");
   });

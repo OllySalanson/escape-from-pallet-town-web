@@ -10,6 +10,9 @@ import { battleCaps, withArticle } from '../pokemon/battle/battleItems';
 import { statusAbbreviation, type PrimaryStatus } from '../pokemon/battle/status';
 export { partyStatusBadge } from '../pokemon/battle/status';
 import { isCurrency, itemAmountFor, itemCountTag } from '../items';
+import type { DialogFit } from '../ui/DialogBox';
+import { DIALOG_FONT_SIZE } from '../ui/screenType';
+import { BIG_SPEECH, speaksBig } from '../ui/speechBox';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH, baseCompositionOffset } from '../display/stage';
 
 export const BATTLE_SCREEN_WIDTH = 320;
@@ -50,6 +53,39 @@ export function battlePanelFrame(screen: { readonly width: number; readonly heig
     y: BATTLE_PANEL.y,
     width: screen.width - PANEL_EDGE * 2,
     height: screen.height - offset.y - PANEL_EDGE - BATTLE_PANEL.y,
+  };
+}
+
+/** The prompt to read on, along the panel's foot at its right: how much of a row it takes where it has no strip of its own. */
+const PROMPT_ROOM = 28;
+/** A panel this tall holds two rows of `BIG_SPEECH` with a strip under them for the prompt. */
+const PROMPT_STRIP_FROM = 84;
+
+/**
+ * What is said in a fight, set in its panel on this screen: speech's own size,
+ * on `BATTLE_PANEL` as it was composed, or where a game pixel is too small to
+ * read it by (`speaksBig`), big, over the whole of the panel's window. The
+ * panel of a phone on its side is two rows of that and no more, so the prompt
+ * stands at the end of the second and every row stops short of it.
+ */
+export function battleSpeech(screen: { readonly width: number; readonly height: number; readonly zoom?: number }): DialogFit {
+  const frame = battlePanelFrame(screen);
+  if (!speaksBig(screen.zoom)) {
+    return {
+      ...BATTLE_PANEL,
+      padding: 12,
+      fontSize: DIALOG_FONT_SIZE,
+      frame: { ...frame, x: frame.x - BATTLE_PANEL.x, y: frame.y - BATTLE_PANEL.y },
+    };
+  }
+  const strip = frame.height >= PROMPT_STRIP_FROM;
+  return {
+    ...frame,
+    padding: strip ? 10 : 5,
+    paddingHorizontal: 12,
+    fontSize: BIG_SPEECH,
+    promptInset: 5,
+    ...(strip ? {} : { promptRoom: PROMPT_ROOM }),
   };
 }
 

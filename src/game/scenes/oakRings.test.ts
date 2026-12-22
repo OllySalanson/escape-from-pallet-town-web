@@ -62,8 +62,8 @@ vi.mock('../objectives/oakWireless', async (original) => ({
 const ON_THE_SET = [
   { id: 'job', name: 'THE CASE', tone: 'gold', say: 'Up the road.' },
   { id: 'home', name: 'WAY HOME', tone: 'green', icon: 'ride-bike', say: 'A bike, to the west. Hop on!' },
-  { id: 'hunter', name: 'A HUNTER', tone: 'red', unmet: true, say: "Far off, east.\nHasn't seen you yet." },
-  { id: 'you', name: 'YOU', figure: 'player', say: 'Under a minute left.\nGet home!' },
+  { id: 'hunter', name: 'A HUNTER', tone: 'red', unmet: true, say: "Far off, east. Hasn't seen you yet." },
+  { id: 'you', name: 'YOU', figure: 'player', say: 'Under a minute left. Get home!' },
 ];
 
 interface Driven {
@@ -170,7 +170,7 @@ describe('Oak rings (objectives/oakRings.ts)', () => {
     expect(scene.answerOaksRing()).toBe(true);
     expect(scene.wireless).toBeUndefined();
     expect(scene.oakCall?.mode).toBe('saying');
-    expect(scene.oakCall?.line).toEqual({ name: 'A HUNTER', tone: 'red', picture: { pin: 'red' }, say: "Far off, east.\nHasn't seen you yet." });
+    expect(scene.oakCall?.line).toEqual({ name: 'A HUNTER', tone: 'red', picture: { pin: 'red' }, say: "Far off, east. Hasn't seen you yet." });
     // The set has not been called: its first call still sweeps the dial, and it opens on what he said.
     expect(scene.runSession.oak).toEqual({ calls: 0, asked: 'hunter', rang: ['hunter'] });
     expect(oakKey(scene)?.ringing).toBeUndefined();
@@ -189,7 +189,7 @@ describe('Oak rings (objectives/oakRings.ts)', () => {
     scene.listenForOakNews(60_000, FIRST_CONTRACT.markers.map((marker) => marker.id));
     scene.answerOaksRing();
     expect(scene.oakCall?.line).not.toHaveProperty('name');
-    expect(scene.oakCall?.line).toMatchObject({ picture: { face: { key: 'player' } }, say: 'Under a minute left.\nGet home!' });
+    expect(scene.oakCall?.line).toMatchObject({ picture: { face: { key: 'player' } }, say: 'Under a minute left. Get home!' });
   });
 
   it('answered before the ring has sounded, does not call again after', () => {

@@ -65,12 +65,12 @@ describe('a speech bubble over the world, on the screen', () => {
  */
 describe('a speech bubble hung under its speaker', () => {
   /** A scene that keeps what is drawn: the frame's pixels, by row. */
-  const aScene = () => {
+  const aScene = (zoom = 3) => {
     const rects: { x: number; y: number }[] = [];
     const chain = <T extends object>(target: T): T => new Proxy(target, { get: (object, key) => (key in object ? object[key as keyof T] : () => chain(object)) });
     const frame = chain({ fillRect: (x: number, y: number) => { rects.push({ x, y }); return frame; }, clear: () => { rects.length = 0; return frame; } });
     const text = chain({ width: 40, height: 12 });
-    return { scene: { add: { graphics: () => frame, text: () => text }, cameras: { main: { zoom: 1 } } } as unknown as Phaser.Scene, rects };
+    return { scene: { add: { graphics: () => frame, text: () => text }, cameras: { main: { zoom: 1 } }, scale: { zoom, width: 374, height: 282 } } as unknown as Phaser.Scene, rects };
   };
 
   it('stands with its tail\'s tip on the speaker\'s feet and its window below, as wide as over their head', async () => {
@@ -87,5 +87,38 @@ describe('a speech bubble hung under its speaker', () => {
     expect(placed).toEqual(over);
     expect(Math.min(...rects.map((rect) => rect.y))).toBe(0);
     expect(Math.max(...rects.map((rect) => rect.y))).toBe(over.height - 1);
+  });
+
+  it('keeps clear of what is under them: aside while its tail still reaches, and let down past it when it does not', async () => {
+    const { SpeechBubble } = await import('./speechBubble');
+    const { scene } = aScene();
+    const bubble = new SpeechBubble(scene).say('How much for that?');
+    const alone = bubble.placeUnder(100, 80, null);
+    expect(bubble.hangs).toBe(true);
+    const post = { x: alone.x - 10, y: 84, width: 16, height: 16 };
+    const aside = bubble.placeUnder(100, 80, null, [post]);
+    expect(aside.y).toBe(80);
+    expect(overlaps(aside, post)).toBe(false);
+    // Somebody stood right under them: no slide clears both sides of their own tail.
+    const stood = { x: 92, y: 82, width: 16, height: 16 };
+    const past = bubble.placeUnder(100, 80, null, [stood]);
+    expect(past.y).toBeGreaterThan(80);
+    expect(overlaps(past, stood)).toBe(false);
+    bubble.place(100, 50, null);
+    expect(bubble.hangs).toBe(false);
+  });
+
+  it('is big on a phone, its longer tail still on the speaker either way up', async () => {
+    const { SpeechBubble } = await import('./speechBubble');
+    const read = new SpeechBubble(aScene().scene).say('Hush!').wouldSit(100, 50, null);
+    const { scene, rects } = aScene(1);
+    const bubble = new SpeechBubble(scene).say('Hush!');
+    const over = bubble.place(100, 50, null);
+    expect(over.width).toBeGreaterThan(read.width);
+    expect(over.y + over.height - 1).toBe(50);
+    expect(over.y + Math.max(...rects.map((rect) => rect.y))).toBe(50);
+    const under = bubble.placeUnder(100, 80, null);
+    expect(under.y).toBe(80);
+    expect(Math.min(...rects.map((rect) => rect.y))).toBe(-SPEECH_TAIL - 2);
   });
 });

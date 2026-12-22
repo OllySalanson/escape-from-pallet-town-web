@@ -162,9 +162,22 @@ function layBanded(to: Picture, glyph: Picture, x: number, y: number, style: Sta
 const BOX_LINE = ink('#171717');
 const BOX_PAPER = ink('#ffffff');
 const BOX_INK = ink('#202020');
-/** The dialogue box's words (`ui/screenType.ts`), and a bubble's. */
-const SAID_SIZE = 14;
-const BUBBLE_SIZE = 12;
+/**
+ * The dialogue box's words (`ui/screenType.ts`), and a bubble's; and how both
+ * are set on a phone, where everybody speaks big (`ui/speechBox.ts`): the size,
+ * how far apart its rows are, the paper round it, how wide the box may be and
+ * how far in it stands, and how long a bubble's tail is.
+ */
+const SPEECH = {
+  read: { said: 14, bubble: 12, row: 16, over: 12, round: [5, 4], width: 304, margin: 8, tail: 3 },
+  big: { said: 25, bubble: 25, row: 29, over: 13, round: [7, 6], width: 400, margin: 4, tail: 5 },
+} as const;
+let speech: (typeof SPEECH)['read' | 'big'] = SPEECH.read;
+
+/** Sets how people speak in the films from now on: big on a stage whose pixels are small. */
+export function speakBig(big: boolean): void {
+  speech = big ? SPEECH.big : SPEECH.read;
+}
 
 /** The pop-up window every screen has: a line of ink with its corners clear, round white paper. */
 export function paper(to: Picture, x: number, y: number, width: number, height: number): void {
@@ -183,31 +196,54 @@ export function sayInBox(to: Picture, line: string, ms: number): void {
   if (ms < 0) {
     return;
   }
-  const width = Math.min(304, to.width - 16);
-  const height = 34;
+  const width = Math.min(speech.width, to.width - speech.margin * 2);
+  const rows = rowsOf(line, speech.said, width - 20);
+  const height = speech.over * 2 + setLine('H', speech.said).height + (rows.length - 1) * speech.row + 1;
   const x = Math.floor((to.width - width) / 2);
   const y = to.height - LETTERBOX - height - 4 + Math.round(12 * (1 - Math.min(1, ms / 90)));
   paper(to, x, y, width, height);
-  write(to, line, x + 10, y + 12, SAID_SIZE, BOX_INK, Math.floor((ms * TYPED_A_SECOND) / 1000));
+  let typed = Math.floor((ms * TYPED_A_SECOND) / 1000);
+  rows.forEach((row, index) => {
+    write(to, row, x + 10, y + speech.over + index * speech.row, speech.said, BOX_INK, Math.max(0, typed));
+    typed -= [...row].length + 1;
+  });
+}
+
+/** A line broken at its spaces into rows no wider than `width`. */
+function rowsOf(line: string, size: number, width: number): string[] {
+  const rows: string[] = [];
+  for (const word of line.split(' ')) {
+    const longer = rows.length > 0 ? `${rows[rows.length - 1]} ${word}` : word;
+    if (rows.length > 0 && setLine(longer, size).width <= width) {
+      rows[rows.length - 1] = longer;
+    } else {
+      rows.push(word);
+    }
+  }
+  return rows;
 }
 
 /** A few words in a bubble whose tail is on `x`, `y`: over a head, or under feet where there is no room over it. */
 export function sayInBubble(to: Picture, line: string, x: number, y: number, under = false): void {
-  const words = setLine(line, BUBBLE_SIZE);
-  const width = words.width + 9;
-  const height = words.height + 9;
+  const words = setLine(line, speech.bubble);
+  const [before, after] = speech.round;
+  const width = words.width + before + after;
+  const height = words.height + before + after;
   const left = Math.round(Math.min(Math.max(2, x - width / 2), to.width - width - 2));
-  const top = Math.round(under ? y + 3 : y - 3 - height);
+  // Whole on the picture: where there is no room for all of its tail over a head, the tail is the shorter.
+  const top = Math.max(2, Math.round(under ? y + speech.tail : y - speech.tail - height));
+  const long = under ? speech.tail : Math.max(2, Math.min(speech.tail, Math.round(y) - top - height));
   paper(to, left, top, width, height);
   const tail = Math.round(x);
-  for (let step = 0; step < 3; step += 1) {
+  for (let step = 0; step < long; step += 1) {
     const row = under ? top - step : top + height - 1 + step;
-    bar(to, tail - 3 + step, row, 7 - step * 2, 1, BOX_LINE);
-    if (step < 2) {
-      bar(to, tail - 2 + step, row, 5 - step * 2, 1, BOX_PAPER);
+    const reach = long - step;
+    bar(to, tail - reach, row, reach * 2 + 1, 1, BOX_LINE);
+    if (reach > 1) {
+      bar(to, tail - reach + 1, row, reach * 2 - 1, 1, BOX_PAPER);
     }
   }
-  write(to, line, left + 5, top + 5, BUBBLE_SIZE, BOX_INK);
+  write(to, line, left + before, top + before, speech.bubble, BOX_INK);
 }
 
 /** How deep the black is over and under a film. */

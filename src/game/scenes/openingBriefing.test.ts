@@ -8,7 +8,7 @@ vi.mock('phaser', () => ({
   },
 }));
 
-import { BASE_STAGE_HEIGHT } from '../display/stage';
+import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH } from '../display/stage';
 import { Bag } from '../items';
 import { getContract } from '../objectives/contracts';
 import { FIRST_RAID_BRIEFING } from '../hub/firstRaid';
@@ -48,7 +48,7 @@ function openBriefing(
     cameras: {
       main: { scrollX: 0, scrollY: (player.y - playerScreenRow) * 16, worldView: { left: 0, top: 0 } },
     },
-    scale: { height: BASE_STAGE_HEIGHT },
+    scale: { width: BASE_STAGE_WIDTH, height: BASE_STAGE_HEIGHT },
     dialogBox: {
       x: 8,
       setY: (y: number) => seatedAt.push(y),
