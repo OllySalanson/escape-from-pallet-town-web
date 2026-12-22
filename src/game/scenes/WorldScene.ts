@@ -8377,9 +8377,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * settled and forgotten.
    */
   private noteTheGetaway(): void {
-    const flees = this.runSession?.manager.snapshot().hunterFlees ?? 0;
-    if (this.hunterState.pendingBreakaway && flees > 0) {
-      this.clockKnock = { costMs: hunterFleePenaltyMs(flees - 1), atMs: null, heard: false };
+    const raid = this.runSession?.manager.snapshot();
+    if (this.hunterState.pendingBreakaway && raid && raid.hunterFlees > 0) {
+      this.clockKnock = { costMs: hunterFleePenaltyMs(raid.hunterFlees - 1, raid.durationMs), atMs: null, heard: false };
     }
   }
 
