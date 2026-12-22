@@ -61,7 +61,7 @@ vi.mock('../objectives/oakWireless', async (original) => ({
 
 const ON_THE_SET = [
   { id: 'job', name: 'THE CASE', tone: 'gold', say: 'Up the road.' },
-  { id: 'home', name: 'WAY HOME', tone: 'green', icon: 'bicycle', say: 'A bike, to the west. Hop on!' },
+  { id: 'home', name: 'WAY HOME', tone: 'green', icon: 'ride-bike', say: 'A bike, to the west. Hop on!' },
   { id: 'hunter', name: 'A HUNTER', tone: 'red', unmet: true, say: "Far off, east. Hasn't seen you yet." },
   { id: 'you', name: 'YOU', figure: 'player', say: 'Under a minute left. Get home!' },
 ];
@@ -184,7 +184,7 @@ describe('Oak rings (objectives/oakRings.ts)', () => {
     const scene = raiding();
     scene.listenForOakNews(240_000, FIRST_CONTRACT.markers.map((marker) => marker.id));
     scene.answerOaksRing();
-    expect(scene.oakCall?.line).toMatchObject({ name: 'WAY HOME', tone: 'green', picture: { icon: 'bicycle' } });
+    expect(scene.oakCall?.line).toMatchObject({ name: 'WAY HOME', tone: 'green', picture: { icon: 'ride-bike' } });
     scene.answerOaksRing();
     scene.listenForOakNews(60_000, FIRST_CONTRACT.markers.map((marker) => marker.id));
     scene.answerOaksRing();
