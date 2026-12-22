@@ -690,6 +690,14 @@ describe('making room for a catch from inside the fight', () => {
     expect(packRoomPrompt({ squares: 4, freesEnough: true })).toBe(
       'Frees 4 squares - the ball follows.',
     );
+    // Where one press is the end of it the line says what goes, however many:
+    // three Potions went one at a time and unnoticed (22 Dec 2026).
+    expect(packRoomPrompt({ itemId: 'potion', drops: 2, squares: 1, frees: 2, freesEnough: true })).toBe(
+      'Put down 2 POTIONS - the ball follows.',
+    );
+    expect(packRoomPrompt({ itemId: 'money', drops: 50, squares: 1, freesEnough: true })).toBe(
+      'Put down \u20bd50 - the ball follows.',
+    );
     // Money stacks on a square, so a press puts down a square's worth and the
     // row counts it as the sum it is (playtest 29 B6, T5).
     expect(
@@ -1156,7 +1164,7 @@ describe('the make-room list run to more than one page', () => {
     expect(makeRoomPageNote(0, 5, ROW_LIST_PAGE)).toBe('1/2 ▼');
     const wide = (words: string): number => [...words].reduce((sum, letter) => sum + (bakedGlyph(`${BIG_SPEECH} ${GAME_FONT}`, letter, 'fill', 0)?.advance ?? 0), 0);
     const room = bigMenuFit({ width: 360, height: 362 }, 4, 'rows').line.width - wide('1/2 ▼') - 8;
-    const choices = [undefined, { squares: 1, freesEnough: false }, { squares: 4, freesEnough: true }, { itemId: 'money', drops: 50, squares: 1, freesEnough: false }];
+    const choices = [undefined, { squares: 1, freesEnough: false }, { squares: 4, freesEnough: true }, { itemId: 'money', drops: 50, squares: 1, freesEnough: false }, { itemId: 'potion', drops: 2, squares: 1, frees: 2, freesEnough: true }, { itemId: 'parts-crate', drops: 1, squares: 4, freesEnough: true }];
     for (const choice of choices) {
       const ways = packRoomBriefly(choice);
       expect(ways[0]).toBe(packRoomPrompt(choice));
@@ -1164,6 +1172,11 @@ describe('the make-room list run to more than one page', () => {
       expect(new Set(ways.map((way) => /follows|yet|off/.exec(way)?.[0])).size, 'every way says the same thing').toBe(1);
     }
     expect(wide(packRoomBriefly(undefined, 'ARTICUNO')[1])).toBeLessThanOrEqual(room);
+    // Two of a thing are never put down without the screen saying two.
+    const several = packRoomBriefly({ itemId: 'super-potion', drops: 2, squares: 2, frees: 4, freesEnough: true });
+    expect(several.every((way) => way.includes('2'))).toBe(true);
+    expect(packRoomBriefly({ itemId: 'potion', drops: 2, squares: 1, frees: 2, freesEnough: true })[1]).toBe('2 POTIONS - the ball follows.');
+    expect(wide('2 POTIONS - the ball follows.')).toBeLessThanOrEqual(room);
   });
 });
 

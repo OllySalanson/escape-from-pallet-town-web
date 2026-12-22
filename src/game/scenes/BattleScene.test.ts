@@ -3108,10 +3108,11 @@ describe('a catch the pack has no room for', () => {
   /**
    * KEEP THE PACK led the list and the cursor opened on it, so a steady press
    * called the catch off: Hana's MEOWTH (the usability re-test, 15 Dec 2026).
-   * The kinds lead now, and the cursor opens on the first that makes the room.
+   * The kinds lead now, and the cursor opens on the one that makes the room
+   * and would be missed least.
    */
-  it('opens on the first kind that makes the room, with KEEP THE PACK last', () => {
-    // A Potion's square is not a seat for a 2x2 Bulbasaur; the crate's four are.
+  it('opens on what would be missed least of what makes the room, with KEEP THE PACK last', () => {
+    // Three Potions would do it too; a found crate goes first.
     const bag = new Bag({ potion: 13, 'parts-crate': 1, 'poke-ball': 1 });
     const { scene, press, renderedTexts } = open(bag);
     const internals = scene as unknown as {
@@ -3132,7 +3133,7 @@ describe('a catch the pack has no room for', () => {
     expect(listed.map((text) => text.replace(/^▶ /, '').split(' ×')[0])).toEqual(['POTION', 'PARTS CRATE', 'KEEP THE PACK']);
     expect(internals.commandTexts[internals.selectedCommand - internals.makeRoomPage * 6]?.text).toContain('PARTS CRATE');
     // And the prompt above the rows answers that row.
-    expect(rows).toContain('Frees 4 squares - the ball follows.');
+    expect(rows).toContain('Put down 1 PARTS CRATE - the ball follows.');
   });
 
   it('takes no press for a moment, so the one made through the refusal never puts anything down', () => {
@@ -3160,7 +3161,7 @@ describe('a catch the pack has no room for', () => {
 
     clock.now += RELEASE_ARMING_MS;
     internals.confirm();
-    expect(bag.count('potion')).toBe(16);
+    expect(bag.count('potion')).toBe(14);
   });
 
   it('keeps every row inside the panel, a disc with a long name included', () => {
@@ -3267,13 +3268,15 @@ describe('a catch the pack has no room for', () => {
       press('POKé BALL ×1');
       (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
       // A 2x2 Bulbasaur needs four squares together, and the ball thrown is
-      // one of them - so three Potions buy the room and the first two drops
-      // leave the panel open.
-      for (let drop = 0; drop < 3; drop += 1) {
-        press('POTION ×', before);
-      }
+      // one of them - so three Potions buy the room, and one press puts the
+      // three of them down.
+      expect(read(renderedTexts).map(({ text }) => text)).toContain('Put down 3 POTIONS - the ball follows.');
+      press('POTION ×', before);
 
       expect(bag.count('potion')).toBe(14);
+      // Seen to go: the three of them on the field, and then the ball.
+      const pictures = (scene as unknown as { add: { image: { mock: { calls: unknown[][] } } } }).add.image.mock.calls.map((call) => call[2]);
+      expect(pictures.slice(-4)).toEqual([...Array.from({ length: 3 }, () => iconTextureKey(itemIconName('potion'))), iconTextureKey(itemIconName('poke-ball'))]);
       // The ball held over the refusal is the ball thrown, and only then.
       expect(bag.count('poke-ball')).toBe(0);
       expect((scene as unknown as { state: { outcome: string } }).state.outcome).toBe('caught');
@@ -3302,7 +3305,7 @@ describe('a catch the pack has no room for', () => {
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
     press('POTION ×', before);
 
-    expect(runSession.manager.snapshot().droppedItems).toEqual([{ itemId: 'potion', quantity: 1 }]);
+    expect(runSession.manager.snapshot().droppedItems).toEqual([{ itemId: 'potion', quantity: 3 }]);
   });
 
   it('keeps the pack, spends nothing, and hands the fight back whole', () => {
@@ -3358,11 +3361,10 @@ describe('a catch the pack has no room for', () => {
       (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
       const panelFrom = renderedTexts.length;
       press('POKé BALL ×1', before);
-      // The Great Ball thrown frees a square too, so two Potions finish the room.
-      for (let drop = 0; drop < 2; drop += 1) {
-        press('POTION ×', panelFrom);
-      }
+      // The Great Ball thrown frees a square too, so two Potions finish the room, in one press.
+      press('POTION ×', panelFrom);
 
+      expect(bag.count('potion')).toBe(13);
       expect(bag.count('poke-ball')).toBe(0);
       expect(bag.count('great-ball')).toBe(1);
     } finally {

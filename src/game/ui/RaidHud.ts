@@ -219,6 +219,23 @@ export interface ClockBlow {
   readonly words?: string | null;
 }
 
+/**
+ * What is painted of the clock, the compass and what stands beside them this
+ * render, on the screen: the papers, whose corners are cut by one of `unit`, and
+ * the dial's square, which holds a circle. What keeps its colour while the world
+ * loses it (`ui/ColourDrain.ts`), and not a pixel of the ground between them.
+ */
+export interface PaintedCorner {
+  readonly papers: readonly PaintedPaper[];
+  readonly dial: Rect | null;
+  readonly unit: number;
+}
+
+export interface PaintedPaper extends Rect {
+  /** What of the paper itself is laid over the ground, for one that is seen through: that ground is drained, and the paper is not. */
+  readonly through?: { readonly fill: number; readonly alpha: number };
+}
+
 export interface RaidHudState {
   readonly clock: RaidClockView;
   /** What is happening to the clock this moment (`ui/reactions.ts`); null when nothing is. */
@@ -308,6 +325,9 @@ export class RaidHud {
    * steps down past them rather than under them.
    */
   private corner: Rect[] = [];
+  private papers: PaintedPaper[] = [];
+  private dial: Rect | null = null;
+  private unit = 1;
   /**
    * The place's board, under the chips: it drops in from above the screen,
    * so it comes down from behind anything that stays above it in the column.
@@ -369,6 +389,11 @@ export class RaidHud {
     return this.corner;
   }
 
+  /** What was painted of them at the last render. */
+  public get painted(): PaintedCorner {
+    return { papers: this.papers, dial: this.dial, unit: this.unit };
+  }
+
   /** The chips' screen rectangles, for anything that has to avoid them. */
   public get occupied(): readonly Rect[] {
     return this.covered;
@@ -407,6 +432,9 @@ export class RaidHud {
     this.boardFrame.clear();
     this.covered = [];
     this.corner = [];
+    this.papers = [];
+    this.dial = null;
+    this.unit = unit;
     // A question is two boxes - its own and its answers' - and a chip is only
     // under it where it is under one of them.
     this.under = under === null ? [] : Array.isArray(under) ? under : [under as Rect];
@@ -624,6 +652,8 @@ export class RaidHud {
     this.instrument.clear();
     this.boardFrame.clear();
     this.covered = [];
+    this.papers = [];
+    this.dial = null;
     this.compassPicture?.setVisible(false);
     this.acePicture?.setVisible(false);
     this.hideFoundPictures();
@@ -693,6 +723,7 @@ export class RaidHud {
     const seenThrough = this.behind.some((thing) => overlaps(seen, thing));
     const alpha = seenThrough ? clockAlpha * SEEN_THROUGH_ALPHA : clockAlpha;
     drawPixelWindow(graphics, plate, { fill: style.fill, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: seenThrough ? alpha : 1 });
+    this.papers.push(seen);
     const second = Math.floor(timeMs / ace.frameMs) % 2 === 1;
     const hop = ace.hops && second ? ACE_HOP : 0;
     const inner = { x: plate.x + 1, y: plate.y + 1, width: plate.width - 2, height: plate.height - 2 };
@@ -918,6 +949,9 @@ export class RaidHud {
     const alpha = seenThrough ? chipAlpha * SEEN_THROUGH_ALPHA : chipAlpha;
     const drawn = { x: rect.x - swell, y: rect.y - swell, width: rect.width + swell * 2, height: rect.height + swell * 2 };
     drawPixelWindow(graphics, drawn, { fill: style.fill, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: seenThrough ? alpha : 1 });
+    if (graphics === this.instrument) {
+      this.papers.push({ ...onScreen(drawn, unit), ...(seenThrough ? { through: { fill: style.fill, alpha } } : {}) });
+    }
     if (style.heavy) {
       graphics.fillStyle(WINDOW_BORDER, alpha);
       graphics.fillRect(drawn.x + 2, drawn.y + 1, drawn.width - 4, 1);
@@ -964,6 +998,7 @@ export class RaidHud {
       this.placeCompassPicture(layer, compass.picture, rect);
     }
     this.covered.push(seen);
+    this.dial = seen;
     const alpha = this.behind.some((thing) => overlaps(seen, thing)) ? SEEN_THROUGH_ALPHA : 1;
     const inks = COMPASS_INKS[compass.mode];
     // Only somebody under the dial is asked about, pixel by pixel.
@@ -1004,6 +1039,7 @@ export class RaidHud {
     const seenThrough = this.behind.some((thing) => overlaps(seen, thing));
     const alpha = seenThrough ? SEEN_THROUGH_ALPHA : 1;
     drawPixelWindow(graphics, plate, { fill: WINDOW_PAPER, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: alpha });
+    this.papers.push(seen);
     const rect = { x: plate.x + COMPASS_PLATE_INSET, y: plate.y + COMPASS_PLATE_INSET, width: ICON_SIZE, height: ICON_SIZE };
     if ('pin' in picture) {
       const inset = Math.floor((ICON_SIZE - WIRELESS_PIN_SIZE) / 2);

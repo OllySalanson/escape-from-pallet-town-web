@@ -50,6 +50,8 @@ function inARaid(guided: boolean | 'followed' = true, durationMs = 300_000) {
     runSession,
     activatedPoiIds: new Set<string>(),
     currentMap: getWorldMap('greystone-vale'),
+    // Nothing in the pack that anybody sent them for.
+    bag: { count: () => 0 },
     // Off the way out, unless a test stands the player on it.
     currentTile: { x: 0, y: 0 },
     refreshExtractionMarkers: vi.fn(),
