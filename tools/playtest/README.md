@@ -749,7 +749,7 @@ beats SORE LOSER RUFUS with a pack too full for the prize and checks the sums it
 checks they do not open themselves, meets mission 2's MEOWTH, waits over a nickname with an eye on the clock, and reads
 the title with a mission's thing home and not yet given back.
 
-`standingFight.mjs <test-mode build url> <out dir> [--species=farfetchd] [--at=164,171] [--insertion=ID] [--phone=portrait|small | --window=WxH]`
+`standingFight.mjs <test-mode build url> <out dir> [--species=farfetchd] [--at=164,171] [--level=8] [--insertion=ID] [--phone=portrait|small | --window=WxH]`
 walks up to a Pokemon standing in the vale and presses SPACE: it cries, and then it must fight as a wild one
 (THE WIDE WATER's FARFETCH'D by default, which only ever said its name until 22 Dec 2026).
 

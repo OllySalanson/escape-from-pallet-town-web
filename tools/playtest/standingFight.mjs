@@ -4,7 +4,7 @@
 // fights, with a ball to throw (`world/aloneInTheWild.test.ts`).
 //
 //   node tools/playtest/standingFight.mjs <url of a test-mode build> <out dir>
-//        [--species=farfetchd] [--at=164,171] [--insertion=greystone-vale-stepping-stones]
+//        [--species=farfetchd] [--at=164,171] [--level=8] [--insertion=greystone-vale-stepping-stones]
 //        [--phone=portrait|small | --window=WxH]
 //
 // Stepped throughout. It is stood beside the Pokemon rather than walked there.
@@ -15,9 +15,11 @@ import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
 const [base, outDir] = args.filter((arg) => !arg.startsWith('--'));
-if (!base || !outDir) throw new Error('usage: standingFight.mjs <url of a test-mode build> <out dir> [--species=ID] [--at=X,Y] [--insertion=ID] [--phone=NAME | --window=WxH]');
+if (!base || !outDir) throw new Error('usage: standingFight.mjs <url of a test-mode build> <out dir> [--species=ID] [--at=X,Y] [--level=N] [--insertion=ID] [--phone=NAME | --window=WxH]');
 const option = (name, fallback) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
 const species = option('species', 'farfetchd');
+/** The level it should be met at. */
+const metAt = Number(option('level', '8'));
 const [atX, atY] = option('at', '164,171').split(',').map(Number);
 const device = DEVICES[option('phone', '')];
 const sized = option('window', '')?.split('x').map(Number);
@@ -102,7 +104,7 @@ try {
     }
     const foe = await page.evaluate(`(() => { const s = ${GAME}.scene.getScene('battle').state; return { name: s.enemy.pokemon.name, level: s.enemy.pokemon.level, trainer: Boolean(s.trainer) }; })()`);
     console.log(`the fight: ${JSON.stringify(foe)}, ${JSON.stringify((await battle())?.commands)}`);
-    promise(foe.level === 8 && !foe.trainer, `a wild one at level 8, which a ball can be thrown at: ${foe.name} Lv ${foe.level}`);
+    promise(foe.level === metAt && !foe.trainer, `a wild one at level ${metAt}, which a ball can be thrown at: ${foe.name} Lv ${foe.level}`);
     await page.screenshot(`${outDir}/3-the-fight.png`);
   }
 } finally {

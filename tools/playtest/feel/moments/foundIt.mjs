@@ -1,8 +1,9 @@
 // What the mission sent you for, walked onto where it lies: JOY's bag, in a first raid.
 // `HOME_ALREADY=8` is a save with that many missions home already, so the ninth one's thing,
-// and `WALKS_ON=1` goes back the way they came with it.
+// `WALKS_ON=1` goes back the way they came with it, and `READS_FOR=5600` is when its line is read on past.
 const HOME = Number(process.env.HOME_ALREADY ?? 0);
 const WALKS_ON = process.env.WALKS_ON === '1';
+const READ_AT = Number(process.env.READS_FOR ?? 2700);
 const BACK = { ArrowUp: 'ArrowDown', ArrowDown: 'ArrowUp', ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' };
 
 export default async ({ page, deploy, world, press, wait, until, film, sceneIs }) => {
@@ -25,7 +26,7 @@ export default async ({ page, deploy, world, press, wait, until, film, sceneIs }
   await until(sceneIs('world'), 'the raid again');
   await wait(600);
   for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 200);
-  await film(3600, { 150: `+${went.key}`, 1050: `-${went.key}`, 2700: 'Space' });
+  await film(READ_AT + 900, { 150: `+${went.key}`, 1050: `-${went.key}`, [READ_AT]: 'Space' });
   if (!(await world(`w.collectedLootIds.has('${went.id}')`))) throw new Error('foundIt: walked past it');
   if (!WALKS_ON) return;
   await film(900);
