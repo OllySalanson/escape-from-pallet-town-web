@@ -1,11 +1,13 @@
 import { ink, unit } from '../homeward/homewardInks';
+import { GETS_THERE_MS, SETS_OFF_MS, drawn, groundBetween, jolt, layFoot, nameUp, ragged, type Entrance, type EntranceKit } from './entrance';
+import { frostFor, layFrost } from './frost';
 import type { Inked } from './inks';
-import type { GroundLaid, LandFigure, Spot } from './landPaint';
+import { eased, type GroundLaid, type LandFigure, type Spot } from './landPaint';
 
 /**
  * LORELEI's ice: it runs along the ground from their feet to yours and bursts up
  * round you. The same picture is on the ground of the raid when it comes back
- * (`ui/IceOnTheGround.ts`), melting between the two of you, so what the look showed
+ * (`ui/LeftOnTheGround.ts`), melting between the two of you, so what the look showed
  * is what happened.
  *
  * All of it is worked out as the look opens, a pixel of the map at a time: what it is
@@ -17,16 +19,11 @@ import type { GroundLaid, LandFigure, Spot } from './landPaint';
 const SPREADS = 30;
 /** Room for its crystals round the edge of its picture. */
 const MARGIN = 34;
-const TILE = 16;
 
 const [EDGE, WHITE, PALE, MID] = [ink(255, 255, 255), ink(240, 252, 255), ink(200, 236, 255), ink(152, 208, 244)];
 const COLOURS: Readonly<Record<string, number>> = { o: ink(32, 72, 136), b: ink(72, 136, 208), m: MID, p: PALE, w: EDGE };
 
-const crystal = (rows: readonly string[]): Inked => ({
-  width: rows[0].length,
-  height: rows.length,
-  inks: Uint32Array.from(rows.join(''), (each) => COLOURS[each] ?? 0),
-});
+const crystal = (rows: readonly string[]): Inked => drawn(rows, COLOURS);
 /** Three of them, lit from the top left as everything on a map is. */
 const SMALL = crystal([
   '...o....',
@@ -87,31 +84,11 @@ export interface IceRun {
   readonly crystals: readonly Crystal[];
 }
 
-/** The same ice every time: so ragged, so far along or round it. */
-const RAGGED = Uint8Array.from({ length: 64 }, (_, each) => ((each * 73 + 41) * (each + 7)) % 101);
-const ragged = (at: number): number => RAGGED[Math.floor(at) & 63] / 100;
-
 /** The ice from their feet to yours, wherever the ground is `open`, asked a tile at a time: never up a wall or over water. */
 export function layIce(them: Spot, you: Spot, open: (x: number, y: number) => boolean = () => true): IceRun {
-  const long = Math.max(1, Math.hypot(you.x - them.x, you.y - them.y));
-  const [alongX, alongY] = [(you.x - them.x) / long, (you.y - them.y) / long];
-  const left = Math.floor(Math.min(them.x, you.x)) - MARGIN;
-  const top = Math.floor(Math.min(them.y, you.y)) - MARGIN;
-  const width = Math.ceil(Math.max(them.x, you.x)) + MARGIN - left;
-  const height = Math.ceil(Math.max(them.y, you.y)) + MARGIN - top;
+  const { left, top, width, height, long, alongX, alongY, lies } = groundBetween(them, you, MARGIN, open);
   const inks = new Uint32Array(width * height);
   const when = new Uint16Array(width * height);
-  const known = new Map<number, boolean>();
-  const lies = (x: number, y: number): boolean => {
-    const [tileX, tileY] = [Math.floor(x / TILE), Math.floor(y / TILE)];
-    const tile = tileY * 4_096 + tileX;
-    let is = known.get(tile);
-    if (is === undefined) {
-      is = open(tileX, tileY);
-      known.set(tile, is);
-    }
-    return is;
-  };
   for (let y = 0, at = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1, at += 1) {
       const [mapX, mapY] = [left + x, top + y];
@@ -175,15 +152,29 @@ export function iceLeft(inks: Uint32Array, { picture, left, top, crystals }: Ice
     }
   }
   for (const { x, y, picture: each } of [...crystals].sort((a, b) => a.y - b.y)) {
-    const rows = Math.ceil(each.height * (1 - unit(gone * 1.6)));
-    const [from, foot] = [Math.round(x - left - each.width / 2), y - top - rows];
-    for (let row = 0; row < rows; row += 1) {
-      for (let column = 0; column < each.width; column += 1) {
-        const colour = each.inks[row * each.width + column];
-        if (colour !== 0) {
-          inks[(foot + row) * width + from + column] = colour;
-        }
-      }
-    }
+    layFoot(inks, width, each, x - left, y - top, Math.ceil(each.height * (1 - unit(gone * 1.6))));
   }
+}
+
+/** How far the ice has come, this far into the look. */
+const iceBy = ({ long, whole }: Pick<IceRun, 'long' | 'whole'>, ms: number): number =>
+  ms < SETS_OFF_MS ? -1 : ms < GETS_THERE_MS ? eased(ms, SETS_OFF_MS, GETS_THERE_MS) * long : long + unit((ms - GETS_THERE_MS) / 170) * (whole - long);
+
+/** LORELEI's way in: ice along the ground, bursting up round you, and their frost round the edge of the picture. */
+export function loreleiEntrance(kit: EntranceKit): Entrance {
+  const ice = layIce(kit.hunter, kit.you, kit.open);
+  const frost = frostFor(kit.screen);
+  return {
+    ground: (ms) => iceOnGround(ice, iceBy(ice, ms)),
+    standing: (ms) => crystalsUp(ice, iceBy(ice, ms)),
+    // Shivering.
+    you: (ms) => ({ aside: ms > GETS_THERE_MS ? Math.floor(ms / 60) % 2 : 0, lift: 0 }),
+    over: (inks, ms) => {
+      layFrost(inks, frost, eased(ms, SETS_OFF_MS, GETS_THERE_MS + 120));
+      nameUp(inks, kit, ms);
+      jolt(inks, kit.screen.width, ms - GETS_THERE_MS);
+    },
+    sounds: [[SETS_OFF_MS, 'loreleiIce'], [GETS_THERE_MS, 'loreleiNear']],
+    left: { x: ice.left, y: ice.top, width: ice.picture.width, height: ice.picture.height, shines: true, paint: (inks, gone) => iceLeft(inks, ice, gone) },
+  };
 }

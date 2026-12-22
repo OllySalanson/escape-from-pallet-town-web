@@ -259,6 +259,20 @@ describe('something out of the bag to give', () => {
   });
 });
 
+describe('the way on from TEAM', () => {
+  it('is B for BAG and H for RESCUE, and H is nothing where RESCUE cannot be gone to', () => {
+    const [toBag, toRescue] = [vi.fn(), vi.fn()];
+    const scene = teamOf(['squirtle'], ['squirtle'], { toBag, toRescue });
+    press(scene, 'h');
+    expect(toRescue).toHaveBeenCalledOnce();
+    press(scene, 'b');
+    expect(toBag).toHaveBeenCalledOnce();
+    const yard = teamOf(['squirtle'], ['squirtle'], { toBag });
+    press(yard, 'h');
+    expect((yard as unknown as { scene: { stop: ReturnType<typeof vi.fn> } }).scene.stop).not.toHaveBeenCalled();
+  });
+});
+
 describe('the garden', () => {
   it('is chosen only at THE CHEST at home', () => {
     const away = teamOf(['squirtle', 'pidgey'], ['squirtle']);

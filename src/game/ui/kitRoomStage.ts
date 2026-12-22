@@ -11,7 +11,7 @@ export interface PaintedRoom {
 }
 
 /**
- * The painted room BAG and TEAM each stand in (`ui/kitRoomView.ts`), on the
+ * The painted room BAG, TEAM and RESCUE each stand in (`ui/kitRoomView.ts`), on the
  * page: the picture on a canvas of its own behind what is laid over it, the air
  * things cross in front of it, and on a phone the whole of the glass for as
  * long as it is up. Both are kept from one drawing of the screen to the next.

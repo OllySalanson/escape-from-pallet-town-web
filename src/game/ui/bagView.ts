@@ -122,7 +122,7 @@ export function bagScreen(view: BagScreen): string {
       cell: room.cell,
       boards: [
         ...(view.team ? [{ side: 'left', attribute: 'data-team-open', key: touch ? null : 'P', word: 'Team', icon: itemIcon('poke-ball') } as const] : []),
-        ...(view.rescue ? [{ side: 'right', attribute: 'data-rescue-open', key: null, word: 'Rescue', icon: iconMarkup('home', '') } as const] : []),
+        ...(view.rescue ? [{ side: 'right', attribute: 'data-rescue-open', key: touch ? null : 'H', word: 'Rescue', icon: iconMarkup('home', '') } as const] : []),
       ],
     },
     `${packGrid(view)}${chestGrid(view)}`,

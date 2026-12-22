@@ -34,6 +34,7 @@ export const LATER_SCENE_KEYS = [
   'boutique',
   'things',
   'team',
+  'rescue',
   'pokedex',
   'dojo-counter',
   'game-corner',

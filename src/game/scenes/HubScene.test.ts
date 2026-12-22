@@ -1902,7 +1902,7 @@ describe('HubScene - Bill', () => {
     const potion = boat.slice(boat.indexOf('data-shown-by="potion"'));
     expect(potion.slice(0, potion.indexOf('data-shown-by=', 1))).toContain('Restores 20 HP.');
     // The table: what the gear does, from the item's own catalogue line.
-    expect(boat).toContain('Sometimes the holder strikes first, whatever the Speed says.');
+    expect(boat).toContain('Sometimes the holder strikes first, whatever the SPEED says.');
     expect(boat).toContain('Once a battle, the holder survives a knockout blow on 1 HP.');
   });
 

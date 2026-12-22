@@ -281,6 +281,8 @@ export interface PixelWindowOptions {
   readonly heading?: string;
   readonly note?: string;
   readonly tag?: 'section' | 'div' | 'article';
+  /** Attributes of the window itself: somewhere a carried thing can be let go (`dropTarget`). */
+  readonly attributes?: string;
 }
 
 /** A framed window: the DOM twin of `drawPixelWindow`. */
@@ -289,7 +291,7 @@ export function pixelWindow(content: string, options: PixelWindowOptions = {}): 
   const heading = options.heading
     ? `<header class="px-heading"><h2>${options.heading}</h2>${options.note ? `<small>${options.note}</small>` : ''}</header>`
     : '';
-  return `<${tag} class="px-window${options.className ? ` ${options.className}` : ''}">${heading}${content}</${tag}>`;
+  return `<${tag} class="px-window${options.className ? ` ${options.className}` : ''}"${options.attributes ? ` ${options.attributes}` : ''}>${heading}${content}</${tag}>`;
 }
 
 /**

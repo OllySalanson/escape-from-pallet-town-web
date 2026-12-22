@@ -13,6 +13,7 @@ import { ConsoleScene } from './scenes/ConsoleScene';
 import { BoutiqueScene } from './scenes/BoutiqueScene';
 import { ThingsScene } from './scenes/ThingsScene';
 import { TeamScene } from './scenes/TeamScene';
+import { RescueScene } from './scenes/RescueScene';
 import { PokedexScene } from './scenes/PokedexScene';
 import { DojoCounterScene } from './scenes/DojoCounterScene';
 import { GameCornerScene } from './scenes/GameCornerScene';
@@ -46,6 +47,7 @@ export const GAME_SCENES = [
   BoutiqueScene,
   ThingsScene,
   TeamScene,
+  RescueScene,
   PokedexScene,
   DojoCounterScene,
   GameCornerScene,

@@ -3,8 +3,11 @@ import { SOUND_EFFECTS, soundEffectLength } from '../audio/soundEffects';
 import { HUNTER_SIGNS } from '../world/hunterSigns';
 import { hunterRival } from '../world/hunters';
 import { CAMERA_MOMENTS } from './cameraMoments';
-import { GETS_THERE_MS, HUNTER_ENTRANCES, HUNTER_PLATES, SETS_OFF_MS, type OwnEntrance } from './hunterEntrance';
+import { splitGround, splitLeft } from './brunoCracks';
+import { GETS_THERE_MS, SETS_OFF_MS } from './entrance';
+import { HUNTER_ENTRANCES, type OwnEntrance } from './hunterEntrance';
 import { LookPainter, lookMs, type LookKit, type Standing } from './hunterEyes';
+import { HUNTER_PLATES } from './hunterPlate';
 import type { Inked } from './inks';
 import { standLandUp, type LandSource } from './landStanding';
 import { crystalsUp, iceLeft, iceOnGround, layIce } from './loreleiIce';
@@ -31,7 +34,7 @@ const whose = Object.keys(HUNTER_ENTRANCES) as OwnEntrance[];
 
 const look = (screen: { width: number; height: number }, who: OwnEntrance | null) => {
   const plate = who && HUNTER_PLATES[who];
-  const entrance = plate ? HUNTER_ENTRANCES[who]({ screen, name: hunterRival(who).name, face: figure(FACE, plate.face.width, plate.face.height), plate, hunter: THEM, you: ME, open: () => true }) : null;
+  const entrance = plate ? HUNTER_ENTRANCES[who]({ screen, light: 'day', name: hunterRival(who).name, face: figure(FACE, plate.face.width, plate.face.height), plate, hunter: THEM, you: ME, open: () => true }) : null;
   const kit: LookKit = { screen, whole: true, land: LAND, sky: 'day', hunter: standing(THEM.x, THEM.y, HUNTER), you: standing(ME.x, ME.y, YOU), partner: null, others: [], entrance };
   const painter = new LookPainter(kit);
   return (ms: number): Uint32Array => {
@@ -47,7 +50,7 @@ describe.each(whose)('the first time %s ever sees you', (who) => {
     expect(CAMERA_MOMENTS).toContain(who);
     expect(HUNTER_PLATES[who]).toBeDefined();
     const sign = HUNTER_SIGNS[who]!;
-    const entrance = HUNTER_ENTRANCES[who]({ screen: SCREENS[0], name: hunterRival(who).name, face: figure(FACE), plate: HUNTER_PLATES[who]!, hunter: THEM, you: ME, open: () => true });
+    const entrance = HUNTER_ENTRANCES[who]({ screen: SCREENS[0], light: 'day', name: hunterRival(who).name, face: figure(FACE), plate: HUNTER_PLATES[who]!, hunter: THEM, you: ME, open: () => true });
     const heard = entrance.sounds.map(([, sound]) => sound);
     expect(heard).toContain(sign.sound);
     // As their name goes up, so the name and the sound are one thing.
@@ -127,6 +130,49 @@ describe('LORELEI’s ice', () => {
     expect(left(0)).toBeGreaterThanOrEqual(there(ice.whole));
     expect(left(0.5)).toBeLessThan(left(0));
     expect(left(0.5)).toBeGreaterThan(0);
+    expect(left(1)).toBe(0);
+  });
+});
+
+describe('the ground BRUNO splits', () => {
+  const split = splitGround(THEM, ME);
+
+  it('is split from his feet to yours, and never through a wall or water', () => {
+    const at = (x: number, y: number): number => (y - split.top) * split.picture.width + x - split.left;
+    expect(split.picture.inks[at(ME.x, ME.y - 3)]).not.toBe(0);
+    const reached = (upTo: number): number => Math.max(...split.picture.inks.reduce<number[]>((all, ink, each) => (ink !== 0 && split.when[each] <= upTo ? [...all, split.left + (each % split.picture.width)] : all), [THEM.x]));
+    expect(reached(split.long / 2)).toBeLessThan(ME.x - 30);
+    expect(reached(split.long)).toBeGreaterThan(ME.x - 6);
+    const wall = (x: number, y: number): boolean => y >= 27 || x === 24;
+    const kept = splitGround(THEM, ME, wall);
+    expect(kept.picture.inks.every((ink, each) => ink === 0 || wall(Math.floor((kept.left + (each % kept.picture.width)) / 16), Math.floor((kept.top + Math.floor(each / kept.picture.width)) / 16)))).toBe(true);
+  });
+
+  it('stands up all round you and on nobody', () => {
+    expect(split.slabs.filter(({ x, y }) => Math.hypot(x - ME.x, y - ME.y) < 30).length).toBeGreaterThanOrEqual(8);
+    split.slabs.forEach(({ x, y }) => expect(Math.min(Math.hypot(x - ME.x, y - ME.y), Math.hypot(x - THEM.x, y - THEM.y))).toBeGreaterThan(9));
+  });
+
+  it('throws you off it as it gets to you, and puts you back where you were', () => {
+    const { you, them } = HUNTER_ENTRANCES.bruno({ screen: SCREENS[0], light: 'day', name: 'BRUNO', face: figure(FACE), plate: HUNTER_PLATES.bruno!, hunter: THEM, you: ME, open: () => true });
+    const highest = (who: (ms: number) => { readonly lift: number }, from: number, to: number): number => Math.max(...Array.from({ length: to - from }, (_, ms) => who(from + ms).lift));
+    expect(highest(you, 0, GETS_THERE_MS)).toBe(0);
+    expect(highest(you, GETS_THERE_MS, lookMs(true))).toBeGreaterThan(10);
+    expect(you(lookMs(true)).lift).toBe(0);
+    expect(highest(them!, 0, SETS_OFF_MS)).toBe(0);
+    expect(highest(them!, SETS_OFF_MS, GETS_THERE_MS)).toBeGreaterThan(8);
+    expect(them!(GETS_THERE_MS).lift).toBe(0);
+  });
+
+  it('is left on the ground as it was, and closes', () => {
+    const inks = new Uint32Array(split.picture.inks.length);
+    const left = (gone: number): number => {
+      splitLeft(inks, split, gone);
+      return inks.reduce((sum, ink) => sum + (ink === 0 ? 0 : 1), 0);
+    };
+    expect(left(0)).toBeGreaterThan(split.picture.inks.filter((ink) => ink !== 0).length);
+    expect(left(0.6)).toBeLessThan(left(0.2));
+    expect(left(0.6)).toBeGreaterThan(0);
     expect(left(1)).toBe(0);
   });
 });
