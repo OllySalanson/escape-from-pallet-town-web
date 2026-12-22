@@ -20,7 +20,7 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
     return 1;
   })()`);
-  await base(`(b.scene.start('base', { at: { x: ${BRAM.x + 1}, y: ${BRAM.y + 5} } }), 1)`);
+  await base(`(b.scene.start('base', { at: { x: ${BRAM.x - 1}, y: ${BRAM.y + 5} } }), 1)`);
   await until(`(() => { const b = ${GAME}.scene.getScene('base'); return b.ready && !b.place.room; })()`, 'the yard');
   await wait(1500);
   for (let i = 0; i < 12 && (await base('b.dialogBox.visible')); i += 1) await press('Space', 300);
@@ -28,7 +28,7 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
   const beside = `b.currentTile.y <= ${BRAM.y} && !b.targetTile`;
   await film(60, { 0: '+ArrowUp' });
   for (let at = 0; at < 3000 && !(await base(beside)); at += 30) await film(30);
-  await film(150, { 0: '-ArrowUp', 30: 'ArrowLeft' });
+  await film(150, { 0: '-ArrowUp', 30: 'ArrowRight' });
   if (!(await base(beside))) throw new Error(`hatHome: got no nearer than ${JSON.stringify(await base('b.currentTile'))}`);
   await film(240, { 120: 'Space' });
   const handed = `b.savedGame.raidProgress.errands.some(({ id, status }) => id === 'sun-hat' && status === 'completed')`;
