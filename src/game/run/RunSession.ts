@@ -228,6 +228,12 @@ export interface ActiveRunSession {
    */
   planetSeen?: boolean;
   /**
+   * The steps there were left to that thing each time they ran by with it on
+   * the way there (`passDue`), so a fight or a reload does not bring them by
+   * again.
+   */
+  planetPassed?: readonly number[];
+  /**
    * Whether this raid has lifted what it went down for - its stake, a prize,
    * or a thing somebody at home is waiting on - and so is on air: the pit's
    * beam stays on the player and the stands are heard on the radio
