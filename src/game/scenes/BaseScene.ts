@@ -6380,7 +6380,6 @@ export class BaseScene extends Phaser.Scene {
       { x: to.x, y: to.y - HELD_OVER_HEAD },
       this.still,
       () => {
-        audioManager.play('partnerHappy');
         this.partner?.hop();
       },
     );
