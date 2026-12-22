@@ -98,6 +98,7 @@ import type { HunterInFight, HunterStands } from '../ui/hunterInFight';
 import { WHO_STAYS } from '../ui/whoStays';
 import { ComingOn } from '../ui/ComingOn';
 import { JoinsYou, type Stood } from '../ui/JoinsYou';
+import { AWAY_MS, BOLTS_MS, CAUGHT_MS, JUMPS_MS, RUNS_FOR_IT, boltsAt, caughtAt, cutsOffAt, runsAt, type Room, type Running } from '../feel/runsForIt';
 import { CALL_BACK_MS, SEND_OUT, SEND_OUT_MS, comingOut, goingBack } from '../feel/sendOut';
 import { SIDESTEP, SIDESTEP_MS, leftBehind, sidestepAt } from '../feel/sidestep';
 import { LOWERED_INKS, RAISED_INKS, STAT_STREAKS, STREAKS_MS, streakStrength, streaksAt } from '../feel/statStreaks';
@@ -1113,6 +1114,10 @@ export class BattleScene extends Phaser.Scene {
   private signMs = 0;
   /** Whoever is on the way out of a ball or back into one, by slot, and how to have it over with (`feel/sendOut.ts`). */
   private ballTrips: Map<string, () => void> | undefined;
+  /** Has a try at getting away over with, everybody back where they fight (`feel/runsForIt.ts`). */
+  private turnBack: (() => void) | undefined;
+  /** On its way out of the fight and not off the ground yet: pressed on from, it goes as the picture does. */
+  private stillToJump = false;
   /** How long since a Pokemon of the player's own fell low (`feel/lowHealth.ts`). */
   private lowMs = 0;
   private spreadMove: string | undefined;
@@ -1357,6 +1362,8 @@ export class BattleScene extends Phaser.Scene {
     // Its images went with the last fight's scene.
     this.movePictures = undefined;
     this.ballTrips = undefined;
+    this.turnBack = undefined;
+    this.stillToJump = false;
     this.comingOn = undefined;
     this.joinsYou = undefined;
     this.signMs = 0;
@@ -2390,6 +2397,7 @@ export class BattleScene extends Phaser.Scene {
   /** Nobody is still on their way in: a press, or something has happened to one of them. */
   private standEverybody(): void {
     [...(this.comingOn?.values() ?? [])].forEach((one) => one.stop());
+    this.turnBack?.();
   }
 
   /**
@@ -4478,6 +4486,7 @@ export class BattleScene extends Phaser.Scene {
     this.mode = 'finished';
     this.commandContainer.setVisible(false);
     audioManager.play('flee');
+    this.runForIt(BOLTS_MS, boltsAt);
     this.returnToWorld();
   }
 
@@ -4546,6 +4555,7 @@ export class BattleScene extends Phaser.Scene {
       this.writeFightOver();
       this.pendingBattleExit = true;
       audioManager.play('flee');
+      this.runForIt(AWAY_MS, runsAt);
       if (attempt.item) {
         this.dialog.showMessage(escapeItemMessage(this.state.player.pokemon.name, attempt.item));
         return;
@@ -4560,6 +4570,7 @@ export class BattleScene extends Phaser.Scene {
     if (abilityLine) {
       audioManager.play('denied');
       this.dialog.showMessage(abilityLine);
+      this.cannotRun();
       return;
     }
 
@@ -4575,6 +4586,92 @@ export class BattleScene extends Phaser.Scene {
         sound: 'denied',
       },
     ]);
+    this.cannotRun();
+  }
+
+  /** Whoever is out for you turns round, comes at you and goes over your head (`feel/runsForIt.ts`). */
+  private runForIt(lasts: number, at: (ms: number, room: Room) => Running): void {
+    if (!RUNS_FOR_IT || prefersReducedMotion()) {
+      return;
+    }
+    this.stillToJump = lasts === AWAY_MS;
+    for (const ref of this.standing('player')) {
+      let jumped = false;
+      this.goAlong(ref, lasts, (ms, room) => {
+        if (!jumped && lasts === AWAY_MS && ms >= JUMPS_MS) {
+          jumped = true;
+          this.stillToJump = false;
+          audioManager.play('ledgeHop');
+          // Its plate goes with it, back the way it came.
+          const plate = this.plateFor(ref);
+          if (plate) {
+            this.tweens.add({ targets: plate.container, x: FAINT_PLATE_SLIDE, alpha: 0, duration: 260, ease: 'Quad.in' });
+          }
+        }
+        return at(ms, room);
+      }, (sprite) => sprite.setVisible(false));
+    }
+  }
+
+  /** It turns round to go, and the one it is running from is there first. */
+  private cannotRun(): void {
+    if (!RUNS_FOR_IT || prefersReducedMotion()) {
+      return;
+    }
+    const over = [
+      ...this.standing('player').map((ref) => this.goAlong(ref, CAUGHT_MS, caughtAt)),
+      ...this.standing('enemy').slice(0, 1).map((ref) => this.goAlong(ref, CAUGHT_MS, cutsOffAt)),
+    ];
+    this.turnBack = () => {
+      this.turnBack = undefined;
+      over.forEach((end) => end());
+    };
+  }
+
+  /** The slots on a side with somebody still seen standing in them. */
+  private standing(side: BattleSide): readonly SlotRef[] {
+    return slotsOf(this.state, side).filter((ref) => (this.displayedHp.get(plateKey(ref.side, ref.slot)) ?? 0) > 0);
+  }
+
+  /** One of them off its spot for `lasts`, facing you while it says so, and `then` back on it, or gone. Gives how to have it over with. */
+  private goAlong(ref: SlotRef, lasts: number, at: (ms: number, room: Room) => Running, gone?: (sprite: Phaser.GameObjects.Image) => void): () => void {
+    const key = plateKey(ref.side, ref.slot);
+    const pokemon = this.displayed.get(key);
+    const front = pokemon ? this.frontTexture(pokemon.base.dexId, pokemon.shiny) : UNSEEN_TEXTURE;
+    if (!pokemon || front === UNSEEN_TEXTURE) {
+      return () => undefined;
+    }
+    const sprite = this.standOnSpot(ref);
+    if (!sprite) {
+      return () => undefined;
+    }
+    const { dexId } = pokemon.base;
+    const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
+    const [away, { depth }] = [this.spriteTexture(ref.side, pokemon), sprite];
+    const [seat, turned] = [this.seatedY(ref), seatedSpriteY(spot, 'enemy', dexId)];
+    const [under, , , over] = BATTLE_PIC_COORDS[dexId] ?? [0, 0, 0, 0];
+    const room: Room = { fills: (spot.ground - 3) / ((sprite.height - under - over) * spot.scale), sky: battleCompositionOffset(this.screenSize).y };
+    this.ballTrip(
+      ref,
+      lasts,
+      (ms) => {
+        const now = at(ms, room);
+        const near = spot.scale * now.near;
+        sprite
+          // A second one takes over from a first, which leaves it unseen.
+          .setVisible(true)
+          .setTexture(now.facing ? front : away)
+          .setScale(near * now.wide, near * now.tall)
+          .setPosition(Math.round(spot.x + now.x), Math.round(spot.ground - now.up - (spot.ground - (now.facing ? turned : seat)) * now.near * now.tall))
+          // Over the plates, once it has left its place, and never over the box.
+          .setDepth(now.near > (ref.side === 'player' ? 1.6 : 1.1) ? 7 : depth);
+      },
+      () => {
+        sprite.setTexture(away).setScale(spot.scale).setPosition(spot.x, seat).setDepth(depth);
+        gone?.(sprite);
+      },
+    );
+    return () => this.ballTrips?.get(key)?.();
   }
 
   /**
@@ -7869,7 +7966,10 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     this.isTransitioning = true;
-    this.cameras.main.fadeOut(180, 0, 0, 0);
+    if (this.stillToJump) {
+      this.runForIt(BOLTS_MS, boltsAt);
+    }
+    this.cameras.main.fadeOut(BOLTS_MS, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.completeReturnToWorld());
   }
 
