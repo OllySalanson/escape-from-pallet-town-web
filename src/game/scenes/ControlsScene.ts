@@ -3,10 +3,12 @@ import { audioManager } from '../audio/AudioManager';
 import { FULL_SCREEN_KEYS, fullScreenOffered, isFullScreen, toggleFullScreen } from '../display/fullScreen';
 import { rumbleOffered, rumbleWith } from '../feel/rumble';
 import { mapTooltipsOn, setMapTooltips } from '../settings/mapTooltips';
+import { LOUDEST_MUSIC } from '../settings/musicVolume';
 import { rumbleOn, setRumble } from '../settings/rumbleSetting';
 import { KEY_GUIDE, type KeyGuideGroup } from '../input/keyGuide';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { escapeAttribute, pixelScreen, pixelWindow } from '../ui/pixelUi';
+import { focusDirectionForKey } from '../ui/spatialFocus';
 
 /** Which of the controls bar's two screens is open. */
 export type ControlsView = 'help' | 'settings';
@@ -50,9 +52,20 @@ export interface SettingsState {
   readonly fullScreenOffered: boolean;
   /** Whether the harbour's place labels say themselves as the player walks up (`settings/mapTooltips.ts`). */
   readonly mapTooltips: boolean;
+  /** How loud the music is, 0 for off (`settings/musicVolume.ts`), or left out where there is no music to turn up. */
+  readonly music?: number;
   /** Whether what is in the player's hands buzzes (`settings/rumbleSetting.ts`), and whether there is anything here that can. */
   readonly rumble?: boolean;
   readonly rumbleOffered?: boolean;
+}
+
+/** A level as blocks to count rather than a number to read, and OFF as every other switch says it. */
+function level(now: number, most: number): string {
+  if (now === 0) {
+    return 'OFF';
+  }
+  const blocks = Array.from({ length: most }, (_, index) => `<i${index < now ? ' class="is-lit"' : ''}></i>`).join('');
+  return `<span class="cs-level" role="img" aria-label="${now} of ${most}">${blocks}</span>`;
 }
 
 /**
@@ -68,6 +81,9 @@ export function settingsBody(state: SettingsState): string {
     + `<span class="cs-switch ${on ? 'is-on' : 'is-off'}">${now}</span></button>`;
   const rows = [
     row('data-sound', 'N', 'Sound', state.soundOn ? 'ON' : 'OFF', state.soundOn, state.soundOn ? 'Turn the sound off.' : 'Turn the sound on.'),
+    state.music === undefined
+      ? ''
+      : row('data-music', '', 'Music', level(state.music, LOUDEST_MUSIC), state.music > 0, 'Only the music. The other sounds stay as they are.'),
     state.rumbleOffered
       ? row('data-rumble', '', 'Rumble', state.rumble ? 'ON' : 'OFF', state.rumble === true, state.rumble ? 'Stop the buzzing.' : 'Feel the hits and the landings.')
       : '',
@@ -125,6 +141,7 @@ export class ControlsScene extends Phaser.Scene {
       fullScreen: isFullScreen(document),
       fullScreenOffered: fullScreenOffered(document),
       mapTooltips: mapTooltipsOn(),
+      ...(audioManager.musicOffered ? { music: audioManager.musicVolume } : {}),
       rumble: rumbleOn(),
       rumbleOffered: rumbleOffered(),
     };
@@ -165,6 +182,13 @@ export class ControlsScene extends Phaser.Scene {
       this.close();
       return;
     }
+    // Left and Right turn a level down and up, as FireRed's own options do.
+    const direction = focusDirectionForKey(event.key);
+    if ((direction === 'left' || direction === 'right') && document.activeElement?.hasAttribute('data-music')) {
+      event.preventDefault();
+      this.setMusic(audioManager.musicVolume + (direction === 'right' ? 1 : -1));
+      return;
+    }
     if (this.overlay?.moveCursor(event.key)) {
       event.preventDefault();
     }
@@ -180,6 +204,9 @@ export class ControlsScene extends Phaser.Scene {
     } else if (target.hasAttribute('data-sound')) {
       audioManager.toggleMute();
       this.render('[data-sound]');
+    } else if (target.hasAttribute('data-music')) {
+      // A press has only one way to go, so past the loudest it comes round to OFF.
+      this.setMusic(audioManager.musicVolume === LOUDEST_MUSIC ? 0 : audioManager.musicVolume + 1);
     } else if (target.hasAttribute('data-rumble')) {
       setRumble(!rumbleOn());
       audioManager.play('select');
@@ -197,6 +224,12 @@ export class ControlsScene extends Phaser.Scene {
       this.close();
       open?.();
     }
+  }
+
+  private setMusic(volume: number): void {
+    audioManager.setMusicVolume(volume);
+    audioManager.play('select');
+    this.render('[data-music]');
   }
 
   private close(): void {

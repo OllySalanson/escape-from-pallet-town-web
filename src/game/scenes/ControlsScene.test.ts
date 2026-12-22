@@ -43,6 +43,15 @@ describe('SETTINGS', () => {
     expect(settingsBody({ soundOn: true, fullScreen: false, fullScreenOffered: false, mapTooltips: true })).not.toContain('data-full-screen');
   });
 
+  it('offers a music volume where there is music, as blocks to count, and says OFF as the others do', () => {
+    const settings = { soundOn: true, fullScreen: false, fullScreenOffered: true, mapTooltips: false };
+    expect(settingsBody(settings)).not.toContain('data-music');
+    const three = settingsBody({ ...settings, music: 3 });
+    expect(three).toMatch(/Music<\/span><span class="cs-switch is-on"><span class="cs-level" role="img" aria-label="3 of 5">/);
+    expect(three.match(/class="is-lit"/g)).toHaveLength(3);
+    expect(settingsBody({ ...settings, music: 0 })).toMatch(/Music<\/span><span class="cs-switch is-off">OFF/);
+  });
+
   it('offers rumble only where there is something to buzz, and says how it is set', () => {
     const state = { soundOn: true, fullScreen: false, fullScreenOffered: true, mapTooltips: true };
     expect(settingsBody(state)).not.toContain('data-rumble');

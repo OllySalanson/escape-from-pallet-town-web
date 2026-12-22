@@ -10,13 +10,13 @@ export interface StubSource {
   stopAt: number | null;
   /** When `start()` was asked for, in context seconds. */
   startAt: number | null;
-  /** A sample's playback rate, set only for a buffer played as a recording (a cry). */
+  /** A sample's playback rate, set only for a buffer played as a recording (a cry, or a note of the music). */
   rate: number | null;
 }
 
 /** One gain node's automation, in the order it was asked for. */
 export interface StubGain {
-  readonly events: { readonly kind: 'set' | 'target' | 'cancel'; readonly value: number; readonly at: number }[];
+  readonly events: { readonly kind: 'set' | 'ramp' | 'target' | 'cancel'; readonly value: number; readonly at: number }[];
   /** The node's own `connect` target, so a test can tell the music bus from the master. */
   connectedTo: unknown;
 }
@@ -33,22 +33,35 @@ export interface StubContext {
 export function createStubAudioContext(): StubContext {
   const sources: StubSource[] = [];
   const param = (onSet?: (value: number) => void) => ({
+    set value(value: number) {
+      onSet?.(value);
+    },
     setValueAtTime: (value: number) => onSet?.(value),
     exponentialRampToValueAtTime: () => undefined,
     setTargetAtTime: () => undefined,
     cancelScheduledValues: () => undefined,
   });
   const gains: StubGain[] = [];
-  const node = () => ({ connect: (target: unknown) => target });
+  const node = () => ({ connect: (target: unknown) => target, disconnect: () => undefined });
   const gainNode = () => {
     const record: StubGain = { events: [], connectedTo: undefined };
     gains.push(record);
+    let level = 1;
     return {
+      ...node(),
       connect: (target: unknown) => {
         record.connectedTo = target;
         return target;
       },
       gain: {
+        get value() {
+          return level;
+        },
+        set value(value: number) {
+          level = value;
+          record.events.push({ kind: 'set', value, at: context.currentTime });
+        },
+        linearRampToValueAtTime: (value: number, at: number) => record.events.push({ kind: 'ramp', value, at }),
         setValueAtTime: (value: number, at: number) => record.events.push({ kind: 'set', value, at }),
         exponentialRampToValueAtTime: () => undefined,
         setTargetAtTime: (value: number, at: number) => record.events.push({ kind: 'target', value, at }),
@@ -75,7 +88,7 @@ export function createStubAudioContext(): StubContext {
         record.started = true;
         record.startAt = when;
       },
-      stop: (when: number) => {
+      stop: (when: number = context.currentTime) => {
         record.stopAt = when;
       },
     };
@@ -89,7 +102,10 @@ export function createStubAudioContext(): StubContext {
     resume: () => Promise.resolve(),
     createGain: gainNode,
     createBiquadFilter: () => ({ ...node(), type: 'lowpass', frequency: param() }),
+    createStereoPanner: () => ({ ...node(), pan: param() }),
+    createConvolver: () => ({ ...node(), normalize: true, buffer: null }),
     createBuffer: (_channels: number, length: number) => ({
+      length,
       getChannelData: () => new Float32Array(length),
     }),
     createOscillator: () => source('oscillator'),
