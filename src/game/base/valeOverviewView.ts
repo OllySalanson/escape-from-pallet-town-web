@@ -668,11 +668,11 @@ export class ValeOverviewView {
    * while there is more than one. OK and BACK are the pad's own buttons.
    */
   public padKeys(): string {
-    const zoom = keyHint(TELESCOPE_KEY_LETTERS.closer, 'ZOOM');
+    const zoom = keyHint(TELESCOPE_KEY_LETTERS.closer, 'zoom');
     if (this.source.landings.length <= 1) {
       return zoom;
     }
-    return `${zoom}  [${TELESCOPE_KEY_LETTERS.wayBack}][${TELESCOPE_KEY_LETTERS.wayNext}] NEXT`;
+    return `${zoom}  [${TELESCOPE_KEY_LETTERS.wayBack}][${TELESCOPE_KEY_LETTERS.wayNext}] next`;
   }
 
   private listen(keys: OverviewKeys): void {
@@ -1264,10 +1264,10 @@ export class ValeOverviewView {
     const top = height - OVERVIEW_BAR_HEIGHT;
     drawPixelWindow(on, { x: 0, y: top, width, height: OVERVIEW_BAR_HEIGHT }, { fill: PLATE_FILL, border: BRASS_DARK });
     const chipOf = (id: ChipId): Chip => this.chips.find((chip) => chip.id === id)!;
-    chipOf('closer').said = keyHint(TELESCOPE_KEY_LETTERS.closer, 'ZOOM');
-    chipOf('step-back').said = keyHint('ESC', 'BACK');
+    chipOf('closer').said = keyHint(TELESCOPE_KEY_LETTERS.closer, 'zoom');
+    chipOf('step-back').said = keyHint('ESC', 'back');
     const ways = chipOf('ways');
-    ways.said = `${keyHint(TELESCOPE_KEY_LETTERS.wayBack, '').trim()} ${keyHint(TELESCOPE_KEY_LETTERS.wayNext, 'NEXT')}`;
+    ways.said = `[${TELESCOPE_KEY_LETTERS.wayBack}][${TELESCOPE_KEY_LETTERS.wayNext}] next`;
     ways.visible = manyWays;
     chipOf('go').colour = onWayIn ? BRIGHT_WORDS : DIM_WORDS;
     // Each chip drawn again as its line of keycaps, measured as drawn.
@@ -1284,13 +1284,13 @@ export class ValeOverviewView {
     };
     // The whole row in the room there is, in the shorter words if it comes to it.
     const words = (move: string, go: string): void => {
-      chipOf('move').said = keyHint(move, 'MOVE');
+      chipOf('move').said = keyHint(move, 'move');
       chipOf('go').said = keyHint('SPACE', go);
       this.chips.forEach(draw);
     };
     const measured = (): number => this.chips.filter((chip) => chip.visible).reduce((sum, chip) => sum + chip.width + 10, 0);
     // On the gym's badge OK goes to the way in nearest it, and says so.
-    const [here, short] = onGym ? ['WAY IN', 'WAY IN'] : ['JUMP HERE', 'DROP'];
+    const [here, short] = onGym ? ['way in', 'way in'] : ['jump here', 'drop'];
     words('ARROWS/WASD', here);
     if (measured() > width - 18) {
       words('ARROWS', here);

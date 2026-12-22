@@ -119,7 +119,7 @@ try {
   await inScene('base', `(b.walkThen([{ x: b.currentTile.x - 4, y: b.currentTile.y }], 'up', () => undefined), true)`);
   await until(`${GAME}.scene.getScene('base').walkPlan === null && !${GAME}.scene.getScene('base').targetTile`, 'the rail beside the gate');
   await wait(500);
-  const rail = await label('base', 'LOOK DOWN', 'end');
+  const rail = await label('base', 'look down', 'end');
   if (!rail) missing('the rail');
   else {
     const stood = await inScene('base', '({ ...b.currentTile })');

@@ -113,13 +113,13 @@ describe("THE RAID ARENA's telescope keys", () => {
       (ValeOverviewView.prototype as unknown as { padKeys(this: unknown): string }).padKeys.call({
         source: { landings: Array.from({ length: landings }, () => ({})) },
       });
-    expect(padKeys(1)).toBe('[Z] ZOOM');
-    expect(padKeys(3)).toBe('[Z] ZOOM  [Q][E] NEXT');
+    expect(padKeys(1)).toBe('[Z] zoom');
+    expect(padKeys(3)).toBe('[Z] zoom  [Q][E] next');
   });
 
   it('gives the pad its own keys and none of the yard\'s while it is up', () => {
     const shortcuts = (BaseScene.prototype as unknown as { touchShortcuts(this: unknown): readonly { code: string; label: string }[] }).touchShortcuts.call({
-      telescope: { padKeys: () => '[Z] ZOOM  [Q][E] NEXT' },
+      telescope: { padKeys: () => '[Z] zoom  [Q][E] next' },
     });
     expect(shortcuts.map(({ code, label }) => [code, label])).toEqual([
       ['KeyQ', '< NEXT'],

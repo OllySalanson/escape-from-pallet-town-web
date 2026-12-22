@@ -744,7 +744,7 @@ const WAVE_HINT = '[SPACE] WAVE';
 export const BOTTLE_HINT = '[SPACE] A BOTTLE';
 
 /** What the hint line says while the quick-phrase list is open. */
-const PHRASE_LIST_HINT = `[ARROWS] CHOOSE   [SPACE] SAY   [${ROOM_KEY_LETTERS.talk}] CLOSE`;
+const PHRASE_LIST_HINT = `[ARROWS] choose · [SPACE] say · [${ROOM_KEY_LETTERS.talk}] close`;
 const figureRect = (tile: GridPosition): Rect => ({
   x: tile.x * TILE_SIZE,
   y: tile.y * TILE_SIZE + PLAYER_SPRITE_Y_OFFSET + CHARACTER_HEAD_PIXEL_Y,
@@ -9097,7 +9097,7 @@ export class BaseScene extends Phaser.Scene {
    * in charge of their feet.
    */
   private handleInspectInput(): void {
-    this.showHint('[ARROWS] LOOK ALONG   [SPACE] DONE');
+    this.showHint('[ARROWS] look along · [SPACE] done');
     const current = this.inspecting;
     if (!current) {
       return;
@@ -15008,23 +15008,23 @@ function insideThePit(x: number, y: number): boolean {
 }
 
 /** Offered on the controls bar while somebody has more to say (`showTalkHint`). */
-const TALK_SKIP_HINT = '[ESC] SKIP';
+const TALK_SKIP_HINT = '[ESC] skip';
 /** Drawn while a watched beat can be cut short (`showBeatSkip`); any key does it, and ESC is the one named. */
-export const BEAT_SKIP_HINT = '[ESC] SKIP';
+export const BEAT_SKIP_HINT = '[ESC] skip';
 /**
  * On Oak's short walk, from the third mission on (`goYourOwnWay`). It said YOUR
  * OWN WAY, which a new phone player could make nothing of (22 Dec 2026).
  */
-const OWN_WAY_HINT = '[ESC] GO ALONE';
+const OWN_WAY_HINT = '[ESC] go alone';
 
 /** The longest walk to a way mark that is searched for, in tiles: the harbour corner to corner, and round the bay. */
 const WAY_MARK_WALK_LIMIT = 400;
 /** How often the free way mark is worked out again (`settleTheWayOn`): soon enough to follow a word said, seldom enough to cost nothing. */
 const WAY_ON_CHECK_MS = 200;
 /** What SPACE does at THE RAID ARENA's rail, from every stretch of it but the gate. */
-export const RAIL_HINT = '[SPACE] LOOK DOWN';
+export const RAIL_HINT = '[SPACE] look down';
 /** And in front of the gate, which is there to be jumped from: the look down's own word for its one press. */
-export const GATE_HINT = '[SPACE] JUMP';
+export const GATE_HINT = '[SPACE] jump';
 /** How long standing at the rail with nothing pressed is before what to do there is shown again, on every raid. */
 export const RAIL_STOOD_MS = 1500;
 /** How many jumps the rail's SPACE is drawn on the screen for at once, the second one included. */
