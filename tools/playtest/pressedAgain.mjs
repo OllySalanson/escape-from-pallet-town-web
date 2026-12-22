@@ -7,7 +7,7 @@
 //   node tools/playtest/pressedAgain.mjs <test-mode build url> <out dir> [--only=joy|partner] [--phone=portrait|small]
 import { mkdirSync } from 'node:fs';
 import { launchBrowser } from './browser.mjs';
-import { GAME, SAVE_KEY, sceneIs, walkIntoBase } from './deploy.mjs';
+import { GAME, SAVE_KEY, WHOLE_HARBOUR, sceneIs, walkIntoBase } from './deploy.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -74,7 +74,8 @@ try {
       await page.screenshot(`${out}/${place}-${name}.png`);
     };
 
-    // A save one mission in, whose harbour has JOY in it. Both places are her room.
+    // JOY's is a save one mission in, in her room. The partner answers out in the
+    // harbour alone, so theirs has every mission done and nobody waiting to speak.
     await page.send('Page.navigate', { url: url.href });
     await title();
     await page.evaluate('localStorage.clear()');
@@ -85,7 +86,9 @@ try {
     await until(`${BASE}?.takeStarterForDriver?.('charmander') === true`, 'the picker');
     await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'the save');
     await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = save.raidProgress; p.cloudEarned = 1; p.cloudLifted = 1; p.firstContractExtracted = true;
-      p.raidRecord = { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } }; p.errands = [{ id: 'medicine-bag', status: 'completed', found: 1, lossesHeard: 1 }]; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
+      p.raidRecord = { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } }; p.errands = [{ id: 'medicine-bag', status: 'completed', found: 1, lossesHeard: 1 }];
+      if (${place !== 'joy'}) save.raidProgress = ${WHOLE_HARBOUR}(p);
+      localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
     await page.send('Page.navigate', { url: url.href });
     await title();
     for (let i = 0; i < 20 && !(await page.evaluate(sceneIs('base'))); i += 1) {
@@ -101,17 +104,24 @@ try {
       }
     };
     await quiet();
-    await walkIntoBase(page, 'pokemon-centre', { press, until, wait });
-    await wait(600);
-    await quiet();
-    if (place === 'partner') {
-      // Off her mat and along the open floor, so nothing is in front and the partner is behind.
-      const way = await page.evaluate(`(() => { const b = ${BASE}; const free = (dx) => [1, 2, 3, 4].every((n) => !b.isBlocked({ x: b.currentTile.x + dx * n, y: b.currentTile.y })); return free(-1) ? 'ArrowLeft' : 'ArrowRight'; })()`);
+    if (place === 'joy') {
+      await walkIntoBase(page, 'pokemon-centre', { press, until, wait });
+      await wait(600);
+      await quiet();
+    } else {
+      // Out in the open, and on a few steps, so nothing is in front and the partner is behind.
+      await page.evaluate(`void ${BASE}.scene.start('base', { at: { x: 42, y: 39 }, facing: 'down' })`);
+      await wait(1500);
+      await until(`${BASE}.ready === true && !${BASE}.place.room`, 'the harbour');
+      await quiet();
+      const way = await page.evaluate(`(() => { const b = ${BASE}; const free = (dx, dy) => [1, 2, 3, 4, 5].every((n) => !b.isBlocked({ x: b.currentTile.x + dx * n, y: b.currentTile.y + dy * n })); return free(1, 0) ? 'ArrowRight' : free(-1, 0) ? 'ArrowLeft' : free(0, -1) ? 'ArrowUp' : 'ArrowDown'; })()`);
       for (let step = 0; step < 3; step += 1) {
         await press(way);
         await wait(400);
       }
       await quiet();
+      const off = await page.evaluate(`(() => { const b = ${BASE}; const p = b.partner?.standingTile(); return p ? Math.abs(p.x - b.currentTile.x) + Math.abs(p.y - b.currentTile.y) : null; })()`);
+      if (off !== 1) throw new Error(`the partner is not beside them: ${off}`);
     }
     await wait(4000);
 
