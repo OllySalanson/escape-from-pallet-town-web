@@ -939,7 +939,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     const moved = Math.ceil(flow.secureQuantity(id) / stackSizeOf(id)) !== blocks;
     if (!moved) {
       this.refuse(
-        refusal ?? 'The locker is full.',
+        refusal ?? 'RESCUE is full.',
         itemId,
         ...(prefer ?? [`.things-pack [data-grid-piece$=":${itemId}"]${more ? ':not(.is-locked)' : ''}`]),
       );

@@ -408,8 +408,8 @@ describe('the result screen on a defeat', () => {
     expect(root.html).toContain('extraction-lost');
     expect(root.classes.has('is-moment')).toBe(false);
     expect(root.html).toContain('class="px-window extraction-verdict px-plate px-tone-risk"');
-    // The verdict keeps a name whole on a line: THE LOCKER, with no-break spaces.
-    expect(root.html).toContain('THE LOCKER brought BULBASAUR home.');
+    // The verdict keeps a name whole on a line: `keepNamesWhole`.
+    expect(root.html).toContain('RESCUE brought BULBASAUR home.');
     expect(root.html).toContain('<h2>Kept safe</h2>');
   });
 });

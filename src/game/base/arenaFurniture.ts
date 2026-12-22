@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
+import { capRider } from '../hub/capRider';
 import type { DeploymentFlow } from '../hub/deploymentFlow';
+import { CHARACTER_FRAME_WIDTH, getIdleFrame } from '../playerFrames';
 import { iconTextureKey, itemIconName } from '../ui/icons';
 import { TILE_SIZE } from '../worldMap';
 import { FIGURE_BAND, atRow } from '../world/depths';
@@ -11,12 +13,15 @@ import {
   pokemonSoleDrop,
 } from '../world/pokemonFigures';
 import { ARENA_STATIONS } from './arenaHall';
+import { PARTNER_FEET_PIXEL_Y, PARTNER_FRAME, followerTextureKey, isFollowerSpecies, partnerFrame } from './partner';
 
 /**
  * What stands on THE RAID ARENA's furniture, which is the loadout you can read
  * from across the room: whoever is coming sits along the bench - but the partner,
  * who is at the player's heel already and goes over the fence with them - and the
- * pack this raid is wearing stands on the rack beside what is in it.
+ * pack this raid is wearing stands on the rack beside what is in it, and in
+ * RESCUE's looking glass is the player themselves, with whoever comes home
+ * whatever happens up on their cap (`hub/capRider.ts`).
  *
  * Drawn from what has been chosen, and put away and drawn again whenever a panel
  * closes. Nothing here is stored.
@@ -36,20 +41,31 @@ const SHELF_SLOTS = 3;
 /** How far apart things stand along the shelf: an icon's width less its clear margins, so the third is clear of the post. */
 const SHELF_SPACING = 12;
 
+/** The glass in its frame, off the station's own corner: its left, its width, and how far over the foot of its row it starts and ends. */
+const GLASS = { left: 9, width: 30, foot: 8, top: 34 } as const;
+/** How much of the player there is in it, from the top of their head down. */
+const HEAD_AND_SHOULDERS = 13;
+
+/** How the player is drawn, and the row of their frame their head starts at. */
+export type FurnitureYou = () => { readonly texture: string; readonly headTop: number };
+
 const tilesOf = (id: string) => ARENA_STATIONS.find((station) => station.id === id)!.tiles;
 
 export class ArenaFurniture {
   private readonly scene: Phaser.Scene;
+  private readonly you: FurnitureYou;
   private things: Phaser.GameObjects.GameObject[] = [];
 
-  public constructor(scene: Phaser.Scene) {
+  public constructor(scene: Phaser.Scene, you: FurnitureYou) {
     this.scene = scene;
+    this.you = you;
   }
 
   public show(flow: DeploymentFlow, partnerId: string | null): void {
     this.clear();
     this.seatTheBench(flow, partnerId);
     this.dressTheRack(flow);
+    this.lookInTheGlass(flow);
   }
 
   private seatTheBench(flow: DeploymentFlow, partnerId: string | null): void {
@@ -107,6 +123,38 @@ export class ArenaFurniture {
           .setDepth(atRow(FIGURE_BAND, tiles[0].y)),
       );
     });
+  }
+
+  /** Nothing of either is ever over the frame: each is cut to the glass. */
+  private lookInTheGlass(flow: DeploymentFlow): void {
+    const [tile] = tilesOf('locker');
+    const row = (tile.y + 1) * TILE_SIZE;
+    const glass = { left: tile.x * TILE_SIZE + GLASS.left, top: row - GLASS.top, foot: row - GLASS.foot };
+    const middle = glass.left + GLASS.width / 2;
+    const depth = atRow(FIGURE_BAND, tile.y);
+    const { texture, headTop } = this.you();
+    const head = glass.foot - HEAD_AND_SHOULDERS;
+    this.things.push(
+      this.scene.add
+        .image(middle - CHARACTER_FRAME_WIDTH / 2, head - headTop, texture, getIdleFrame('down'))
+        .setOrigin(0, 0)
+        .setCrop(0, 0, CHARACTER_FRAME_WIDTH, headTop + HEAD_AND_SHOULDERS)
+        .setDepth(depth),
+    );
+    const rider = capRider(flow.securedPokemon)?.pokemon;
+    if (!rider || !isFollowerSpecies(rider.base.id)) {
+      return;
+    }
+    const top = head + 2 - PARTNER_FEET_PIXEL_Y;
+    const over = Math.max(0, glass.top - top);
+    const side = (PARTNER_FRAME - GLASS.width) / 2;
+    this.things.push(
+      this.scene.add
+        .image(middle - PARTNER_FRAME / 2, top, followerTextureKey(rider.base.id), partnerFrame('down', 0))
+        .setOrigin(0, 0)
+        .setCrop(side, over, GLASS.width, PARTNER_FRAME - over)
+        .setDepth(depth + 0.001),
+    );
   }
 
   private clear(): void {
