@@ -74,7 +74,7 @@ try {
       await page.screenshot(`${out}/${place}-${name}.png`);
     };
 
-    // A save one mission in, whose harbour has JOY in it, stood in the yard.
+    // A save one mission in, whose harbour has JOY in it. Both places are her room.
     await page.send('Page.navigate', { url: url.href });
     await title();
     await page.evaluate('localStorage.clear()');
@@ -101,18 +101,17 @@ try {
       }
     };
     await quiet();
-    if (place === 'joy') {
-      await walkIntoBase(page, 'pokemon-centre', { press, until, wait });
-      await wait(600);
-      await quiet();
-    } else {
-      // A few steps off into the open, away from every door, with nothing in front and the partner behind.
-      for (let step = 0; step < 6; step += 1) {
-        const key = await page.evaluate(`(() => { const b = ${BASE}; const free = (dx, dy) => [1, 2, 3].every((n) => !b.isBlocked({ x: b.currentTile.x + dx * n, y: b.currentTile.y + dy * n })); return free(1, 0) ? 'ArrowRight' : free(-1, 0) ? 'ArrowLeft' : free(0, 1) ? 'ArrowDown' : 'ArrowUp'; })()`);
-        await press(key);
-        await wait(300);
-        await quiet();
+    await walkIntoBase(page, 'pokemon-centre', { press, until, wait });
+    await wait(600);
+    await quiet();
+    if (place === 'partner') {
+      // Off her mat and along the open floor, so nothing is in front and the partner is behind.
+      const way = await page.evaluate(`(() => { const b = ${BASE}; const free = (dx) => [1, 2, 3, 4].every((n) => !b.isBlocked({ x: b.currentTile.x + dx * n, y: b.currentTile.y })); return free(-1) ? 'ArrowLeft' : 'ArrowRight'; })()`);
+      for (let step = 0; step < 3; step += 1) {
+        await press(way);
+        await wait(400);
       }
+      await quiet();
     }
     await wait(4000);
 
