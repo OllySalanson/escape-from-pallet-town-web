@@ -37,6 +37,8 @@ import {
 } from '../world/characterPresentation';
 import { getCharacterDesign, type CharacterDesignId } from '../world/characterDesigns';
 import { DOORS_OPEN } from '../feel/doorOpens';
+import { BOOKCASE_GIVES } from '../feel/bookcaseGives';
+import { BookcaseGives } from '../ui/BookcaseGives';
 import { TILE_SIZE, type TileLayer } from '../worldMap';
 import { DialogBox } from '../ui/DialogBox';
 import { WORLD_ICONS, iconTextureKey, itemIconName } from '../ui/icons';
@@ -196,6 +198,8 @@ import {
   BASE_ROOMS,
   buildRoom,
   ARENA_STATION_NAMES,
+  END_BOOKCASE,
+  LIBRARY_CHART_STAIR,
   homeFloorPlans,
   oakWaitsAtTheRail,
   roomNamed,
@@ -1529,6 +1533,8 @@ export class BaseScene extends Phaser.Scene {
   /** A Pokemon somebody is giving away, out of its ball beside them. */
   private newFriend: NewFriend | undefined;
   private tradedAcross: TradedAcross | undefined;
+  /** The library's end bookcase, sticking and then giving, and what is to happen once it stands open. */
+  private bookcase: { readonly shown: BookcaseGives; whenOpen: (() => void) | undefined } | undefined;
   /** The partner going on JOY's machine and coming off it, while her counter has the player (`feel/joysBall.ts`). */
   private joysBall: JoysBall | null = null;
   /** Whether Joy has the team, so nobody healed is let out before she hands them back. */
@@ -2122,6 +2128,7 @@ export class BaseScene extends Phaser.Scene {
     this.handed = null;
     this.newFriend = undefined;
     this.tradedAcross = undefined;
+    this.bookcase = undefined;
     this.joysBall = null;
     this.teamOnTheMachine = false;
     this.handingOver = false;
@@ -2990,6 +2997,11 @@ export class BaseScene extends Phaser.Scene {
       if (this.edge && !this.edge.leaving) {
         return;
       }
+    }
+
+    if (this.tendTheBookcase(deltaMs)) {
+      this.closePhrases();
+      return;
     }
 
     if (this.cheer && this.advanceCheer(deltaMs)) {
@@ -4675,6 +4687,7 @@ export class BaseScene extends Phaser.Scene {
         this.sendOut ||
         this.cloudLook ||
         this.cheer ||
+        this.bookcase ||
         this.leaving ||
         this.resting,
     );
@@ -8657,6 +8670,7 @@ export class BaseScene extends Phaser.Scene {
       !this.seaGlass &&
       !this.sendOut &&
       !this.cheer &&
+      !this.bookcase &&
       !this.resting &&
       !this.namePrompt &&
       !this.knockPrompt &&
@@ -14921,21 +14935,34 @@ export class BaseScene extends Phaser.Scene {
         this.say(marlowLibraryLines(stage), about);
         return;
       }
-      this.say(marlowLibraryLines(stage), about, () => {
-        if (!this.saveManager.openChartRoom()) {
-          this.say(['The bookcase will not budge: the game could not be saved.'], about);
-          return;
-        }
-        this.goTo(
-          {
-            savedGame: this.saveManager.load() ?? this.savedGame,
-            room: 'chart-room',
-            stairsFrom: 'great-library',
-            said: CHART_ROOM_ARRIVAL_LINES,
-          },
-          'interiorEnter',
-        );
-      });
+      const lines = marlowLibraryLines(stage);
+      const goThrough = (said: readonly string[]): void =>
+        this.goTo({ savedGame: this.saveManager.load() ?? this.savedGame, room: 'chart-room', stairsFrom: 'great-library', said }, 'interiorEnter');
+      this.say(
+        lines,
+        about,
+        () => {
+          if (!this.saveManager.openChartRoom()) {
+            this.bookcase?.shown.destroy();
+            this.bookcase = undefined;
+            this.say(['The bookcase will not budge: the game could not be saved.'], about);
+            return;
+          }
+          this.sticksAtTheBookcase();
+          if (!this.bookcase) {
+            goThrough(CHART_ROOM_ARRIVAL_LINES);
+            return;
+          }
+          // Seen to open, so not told it did.
+          this.bookcase.whenOpen = () => goThrough(CHART_ROOM_ARRIVAL_LINES.slice(1));
+          this.bookcase.shown.gives();
+        },
+        (index) => {
+          if (index === lines.length - 1) {
+            this.sticksAtTheBookcase();
+          }
+        },
+      );
       return;
     }
     if (stage === 'chest') {
@@ -14966,6 +14993,57 @@ export class BaseScene extends Phaser.Scene {
         : marlowRoomLines(stage, hunt, coastOpen, chartLeads(hunt)),
       about,
     );
+  }
+
+  /** MARLOW with his shoulder to the library's end bookcase, and whoever is at the player's heel to have a go after him (`feel/bookcaseGives.ts`). */
+  private sticksAtTheBookcase(): void {
+    const marlow = this.figures.get(MARLOW.id);
+    // There is one place to stand and talk to him, right before it; from anywhere else it is the cut there was.
+    if (!BOOKCASE_GIVES || this.bookcase || !marlow || !sameTile(this.currentTile, { x: LIBRARY_CHART_STAIR.x, y: LIBRARY_CHART_STAIR.y + 1 })) {
+      return;
+    }
+    marlow.setFrame(worldCharacterIdleFrame(getWorldCharacterAppearance('npc', MARLOW.design), 'up'));
+    const { partner } = this;
+    const texture = partner?.figureTexture;
+    const stands = partner?.standingTile();
+    const dexId = partnerOf(this.savedGame.stash)?.pokemon.base.dexId;
+    const { x, y } = this.player;
+    this.bookcase = {
+      shown: new BookcaseGives(
+        this,
+        {
+          tile: END_BOOKCASE,
+          marlow,
+          partner:
+            partner && texture && stands && dexId !== undefined
+              ? { texture, dexId, at: { x: stands.x * TILE_SIZE + TILE_SIZE / 2, y: (stands.y + 1) * TILE_SIZE }, hide: () => partner.setOutOfSight(true) }
+              : null,
+          steps: (share) => {
+            this.setPlayerPosition(x - Math.round(share * TILE_SIZE), y);
+            this.player.setFrame(share > 0 && share < 1 ? getWalkFrames(this.facing)[share < 0.5 ? 0 : 2] : getIdleFrame(this.facing));
+          },
+        },
+        this.still,
+      ),
+      whenOpen: undefined,
+    };
+  }
+
+  /** The bookcase, a frame at a time. Answers whether it has the player watching: any press then is straight through it. */
+  private tendTheBookcase(deltaMs: number): boolean {
+    const { bookcase } = this;
+    if (!bookcase) {
+      return false;
+    }
+    if (bookcase.shown.listens && (this.isInteractionPressed() || this.anyKeyPressed())) {
+      bookcase.shown.straightThrough();
+    } else if (bookcase.shown.update(deltaMs)) {
+      return bookcase.shown.isGiving;
+    }
+    const { whenOpen } = bookcase;
+    bookcase.whenOpen = undefined;
+    whenOpen?.();
+    return true;
   }
 
   /**
