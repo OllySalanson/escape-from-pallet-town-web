@@ -1,8 +1,9 @@
 /**
  * FireRed's YOUR NAME? screen, where a player chooses the name that is theirs
- * alone in Pallet Town (`names/nameService.ts`): in the hall each time a raid
- * comes home until there is one, and at CONTINUE for a player who has none yet
- * or whose name turned out to be somebody else's. THE BOLTHOLE
+ * alone in Pallet Town (`names/nameService.ts`): in the hall as the crowd cheers
+ * them home, and at CONTINUE for a player who has none yet - LATER is good for
+ * three missions at both (`names/nameDue.ts`) - or whose name turned out to be
+ * somebody else's. THE BOLTHOLE
  * never asks: it carries the name once there is one (`home/houseName.ts`).
  *
  * Phaser-free, so the words and the markup are tested without a browser; the
@@ -23,7 +24,7 @@ interface NameScreenWords {
   readonly lead: string;
   readonly bar: string;
   readonly hints: string;
-  /** The button that is not OK: play on without a name, and be asked again next time. */
+  /** The button that is not OK: play on without a name, and be asked again some other time. */
   readonly away: { readonly label: string; readonly help: string };
 }
 
@@ -36,7 +37,7 @@ const WORDS: Readonly<Record<NameScreenWhere, NameScreenWords>> = {
     lead: `The stands want a name to shout! ${SEEN_AND_YOURS}`,
     bar: 'One name each',
     hints: 'TYPE your name · ENTER OK · ESC later',
-    away: { label: 'Later', help: 'Play on without a name; you are asked again next time.' },
+    away: { label: 'Later', help: 'Play on without a name. You are asked again in a while.' },
   },
   // From the sign by THE BOLTHOLE's door, the one place in the yard a name is
   // asked for (`BaseScene.readKnockSign`).
@@ -64,7 +65,7 @@ const WORDS: Readonly<Record<NameScreenWhere, NameScreenWords>> = {
     lead: `Pick a name! ${SEEN_AND_YOURS}`,
     bar: 'One name each',
     hints: 'TYPE your name · ENTER OK · ESC later',
-    away: { label: 'Later', help: 'Play now without a name; you are asked again next time.' },
+    away: { label: 'Later', help: 'Play now without a name. You are asked again in a while.' },
   },
 };
 
