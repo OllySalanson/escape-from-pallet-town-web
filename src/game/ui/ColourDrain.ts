@@ -92,7 +92,7 @@ function drainPipelineClass(): new (game: Phaser.Game) => DrainPipeline {
  * picture at the game's own size, and none at all while nothing is gone.
  */
 export class ColourDrain {
-  private on = false;
+  private pipeline: DrainPipeline | undefined;
 
   private readonly scene: Phaser.Scene;
 
@@ -109,24 +109,26 @@ export class ColourDrain {
     }
     const { pipelines } = renderer;
     if (gone <= 0) {
-      if (this.on) {
-        camera.removePostPipeline(COLOUR_DRAIN);
-        this.on = false;
+      // Left on the camera with nothing to do. A new one draws nothing in its first
+      // frame, so one taken off and put back was a frame of the whole valley in colour.
+      if (this.pipeline) {
+        this.pipeline.active = false;
       }
       return;
     }
-    if (!this.on) {
+    if (!this.pipeline) {
       if (!pipelines.postPipelineClasses.has(COLOUR_DRAIN)) {
         pipelines.addPostPipeline(COLOUR_DRAIN, drainPipelineClass());
       }
       camera.setPostPipeline(COLOUR_DRAIN);
-      this.on = true;
+      const found = camera.getPostPipeline(COLOUR_DRAIN) as DrainPipeline | DrainPipeline[];
+      this.pipeline = Array.isArray(found) ? found[0] : found;
     }
-    const found = camera.getPostPipeline(COLOUR_DRAIN) as DrainPipeline | DrainPipeline[];
-    const pipeline = Array.isArray(found) ? found[0] : found;
+    const { pipeline } = this;
     if (!pipeline) {
       return;
     }
+    pipeline.active = true;
     pipeline.gone = gone;
     pipeline.size = [this.scene.scale.width, this.scene.scale.height];
     pipeline.papers = Array.from({ length: KEPT_PAPERS }, (_paper, index) => corner?.papers[index] ?? { x: 0, y: 0, width: 0, height: 0 }).flatMap(({ x, y, width, height }) => [x, y, x + width, y + height]);

@@ -53,6 +53,8 @@ const WATCH = `(() => {
     now('home', w.raidWay()?.mark?.out === true, w.raidWay()?.mark?.out === true ? 'the compass turns home' : 'the compass is on something');
     now('hunted', w.isHunted(), w.isHunted() ? 'a hunter has seen them' : 'nobody is after them');
     now('shot', Boolean(w.moment), w.moment ? 'the big shot' : 'the big shot is over');
+    const bird = w.bird?.bird?.visible === true;
+    now('bird', bird, bird ? 'a bird goes over' : null);
     const call = w.villageCall?.saying?.words ?? '';
     now('street', call, call ? 'street: ' + call : null);
   };
@@ -221,6 +223,9 @@ try {
     check(Math.abs(call?.clock - quiet.gone?.clock) < 100, 'and the clock stood still for it');
     check(hunter !== null && shut !== null && hunter.steps - shut.steps >= 4, `the hunter comes ${hunter?.steps - shut?.steps} steps after the last box, ${hunter?.at - shut?.at} ms`);
     check(since.some((each) => each.key === 'shot' && each.what === 'the big shot'), 'with his big shot');
+    // Six seconds to cross, so one that set off before the find was still going over it.
+    const birds = all.filter((each) => each.key === 'bird' && each.at > find.at - 6000 && each.at < (hunter?.at ?? find.at + 9000));
+    check(birds.length === 0, `no bird goes over it (${birds.map((each) => `${each.at - find.at} ms`).join(', ') || 'none'})`);
     let after = false;
     const over = [];
     for (const each of all) {
