@@ -142,6 +142,8 @@ export interface ActiveRunSession {
    */
   liftHeard?: boolean;
   liftChaseCome?: boolean;
+  /** This raid has been seen through a hunter's eyes, which is once (`moments/hunterEyes.ts`). */
+  hunterLooked?: boolean;
   /**
    * The ride home has been called on a guided mission's raid (`RunPlan.guidedMission`):
    * its thing was picked up, or the clock came down to a minute. Until then

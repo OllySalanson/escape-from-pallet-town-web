@@ -4,7 +4,6 @@ import { partnerFrame } from '../base/partner';
 import type { GridPosition } from '../movement/gridMovement';
 import { ensureTexture } from '../ui/paintedTexture';
 import { getIdleFrame } from '../playerFrames';
-import { inked, type Inked } from './inks';
 import { LandCanvas } from './landCanvas';
 import type { Spot } from './landPaint';
 import { PixelReader } from './pixelReader';
@@ -37,20 +36,9 @@ export class DiveView {
   public constructor(scene: Phaser.Scene, { place, tile, whole, depth, player, partner, cap }: DiveOptions) {
     this.scene = scene;
     this.whole = whole;
-    const reader = new PixelReader(scene.textures);
-    const pictures = new Map<string, Inked | null>();
     ensureTexture(scene, JUMP_CLOUD_TEXTURE, cloudSheet);
-    const cell = (key: string, frame?: number): Inked | null => {
-      const name = `${key} ${frame}`;
-      let picture = pictures.get(name);
-      if (picture === undefined) {
-        const pixels = reader.cell(key, frame);
-        picture = pixels && inked(pixels);
-        pictures.set(name, picture);
-      }
-      return picture;
-    };
-    const steps = (key: string): Faller['from'] => (facing, step) => cell(key, partnerFrame(facing, step === 0 ? 0 : 1));
+    const reader = new PixelReader(scene.textures);
+    const steps = (key: string): Faller['from'] => (facing, step) => reader.inks(key, partnerFrame(facing, step === 0 ? 0 : 1));
     const foot = (sprite: Phaser.GameObjects.Sprite): Spot => ({ x: sprite.x + sprite.displayWidth / 2, y: sprite.y + sprite.displayHeight });
     const reach = whole ? REACH.whole : REACH.short;
     this.foot = foot(player);
@@ -60,8 +48,8 @@ export class DiveView {
       whole,
       land: raidLand(reader, place, tile, reach),
       sky: place.light,
-      cloud: cell(JUMP_CLOUD_TEXTURE),
-      you: { foot: this.foot, from: (facing) => cell(player.texture.key, getIdleFrame(facing)) },
+      cloud: reader.inks(JUMP_CLOUD_TEXTURE),
+      you: { foot: this.foot, from: (facing) => reader.inks(player.texture.key, getIdleFrame(facing)) },
       partner: partner ? { foot: foot(partner), from: steps(partner.texture.key) } : null,
       cap: cap === null ? null : steps(cap),
       others: standingAbout(scene, reader, this.foot, reach * TILE, [player, partner]),
