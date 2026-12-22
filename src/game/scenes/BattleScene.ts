@@ -85,6 +85,7 @@ import { DUST_OVER_MS, FALL_MS, LAST_FALL, SLOW_MS, fallDust, slowness, sunk, wi
 import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_MS, HitStop, blowSize } from '../feel/hitStop';
 import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, darkRoundThePool, lastWobbleLineMs, wobblePose } from '../feel/lastWobble';
 import { MovePictures } from '../feel/MovePictures';
+import { heardOff, PLEASED_AFTER_MS, PLEASED_PX, PLEASED_UP_MS, SHOWS_OFF, SHOWS_OFF_AFTER_MS, SHOWS_OFF_LOUDNESS, shownOff } from '../feel/showsOff';
 import { moveLook } from '../feel/moveMotion';
 import { AILMENTS_SHOW, SIGN_EVERY_MS, ailmentBits, ailmentMs, ailmentOn } from '../feel/ailments';
 import { HEAL_GLOW, HEAL_GLOW_MS, healBits, isCure } from '../feel/healGlow';
@@ -102,7 +103,7 @@ import { HEALTH_BLOW, HEALTH_BLOW_MS, HEALTH_INK, healthBlow } from '../feel/hea
 import { EXP_INK, LEVEL_FLASH_MS, LEVEL_LIGHT_MS, LEVEL_UP, expFills, fillMs, levelLight, levelSpring, type ExpFill } from '../feel/levelUp';
 import { experienceProgress } from '../ui/pokemonSummary';
 import { RainOverlay } from '../ui/rainOverlay';
-import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, FOE_PLATFORM, HORIZON, openedToTheSky, SINGLE_FOE_PLATFORM, singleBattleBackdrop, washedBackdrop, widenedBackdrop } from './battleBackdrop';
+import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, FOE_PLATFORM, greyedBackdrop, HORIZON, openedToTheSky, SINGLE_FOE_PLATFORM, singleBattleBackdrop, washedBackdrop, widenedBackdrop } from './battleBackdrop';
 import { ICON_SIZE, iconTextureKey, itemIconName } from '../ui/icons';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
@@ -145,6 +146,7 @@ import type { RaidMoment } from '../moments/raidMoment';
 import { goUp, type WayUp } from '../moments/riseView';
 import type { RaidFoe } from '../run/raidLog';
 import { paintSkyInto } from '../homeward/homewardInks';
+import { fadedInks } from '../moments/inks';
 import { favoursInHand } from '../hub/errands';
 import { RunPhase } from '../run/RunManager';
 import { buildExtractionReport } from '../run/extractionReport';
@@ -509,6 +511,8 @@ export interface BattleSceneData extends Partial<RaidCarriage> {
    * absent by day, in a room and in any fight for sport.
    */
   wash?: HarbourWash | null;
+  /** How much of the raid's colour had gone as it began, in sixteenths (`feel/lastSeconds.ts`): the field is that grey, and nothing on it is. */
+  greyed?: number;
   /**
    * The place the fight started in, to be seen from the air if the raid is lost
    * in it (`moments/theRise.ts`). Absent indoors, for less motion, in any fight
@@ -524,7 +528,7 @@ export interface BattleSceneData extends Partial<RaidCarriage> {
 }
 
 /** The fight itself, as a payload names it: what a taken-up fight is started from again. */
-type FightPayload = Pick<BattleSceneData, 'wild' | 'trainer' | 'teachingBattle' | 'hunterBattle' | 'weather' | 'wash'>;
+type FightPayload = Pick<BattleSceneData, 'wild' | 'trainer' | 'teachingBattle' | 'hunterBattle' | 'weather' | 'wash' | 'greyed'>;
 
 /** What a resolved turn left a Pokemon on the other side with, off the field if it is there. */
 function foeStateOf(pokemon: Pokemon, onField: BattleCombatant | undefined): FoeState {
@@ -1430,6 +1434,7 @@ export class BattleScene extends Phaser.Scene {
       ...(data.hunterBattle ? { hunterBattle: true } : {}),
       weather: data.weather ?? null,
       ...(data.wash ? { wash: data.wash } : {}),
+      ...(data.greyed ? { greyed: data.greyed } : {}),
     };
     this.foesFought = data.trainer ? [...data.trainer.party] : [wildPokemon];
     // A fight in a wet place is in the rain from its first frame; the last
@@ -1930,9 +1935,10 @@ export class BattleScene extends Phaser.Scene {
     // After dark the field is the dark the fight started in (`washedBackdrop`): one picture a wash, kept like the rest.
     const wash = this.fight.wash ?? null;
     const washed = wash ? `-wash-${wash.colour.toString(16)}-${wash.alpha}` : '';
-    const key = `${double ? WIDE_DOUBLE_BACKDROP_KEY : WIDE_BACKDROP_KEY}${rows > 0 ? `-deep-${rows}` : ''}${washed}`;
+    const greyed = this.fight.greyed ?? 0;
+    const key = `${double ? WIDE_DOUBLE_BACKDROP_KEY : WIDE_BACKDROP_KEY}${rows > 0 ? `-deep-${rows}` : ''}${washed}${greyed > 0 ? `-grey-${greyed}` : ''}`;
     if (!this.textures.exists(key)) {
-      this.createWideBackdrop(key, double, rows, wash);
+      this.createWideBackdrop(key, double, rows, wash, greyed);
     }
     // Still a fractional scale, 320 / 255 across: this art is 255 pixels wide
     // and the field is 320, so nothing short of a 320-wide redraw lands every
@@ -1972,9 +1978,10 @@ export class BattleScene extends Phaser.Scene {
     const width = this.scale.width + over * 2;
     const horizon = Math.ceil((HORIZON - this.deepRows) * (GRASS_BACKDROP_DEPTH / GRASS_BACKDROP_ART.height));
     const height = horizon + offset.y + over + 1;
-    const key = `battle-sky-${light}-${width}x${height}`;
+    const greyed = this.fight.greyed ?? 0;
+    const key = `battle-sky-${light}-${width}x${height}${greyed > 0 ? `-grey-${greyed}` : ''}`;
     if (!this.textures.exists(key)) {
-      const inks = paintSkyInto(width, height, light);
+      const inks = fadedInks(paintSkyInto(width, height, light), greyed);
       this.textures
         .createCanvas(key, width, height)
         ?.getContext()
@@ -2248,7 +2255,7 @@ export class BattleScene extends Phaser.Scene {
    * a double, the double's own field first - see `battleBackdrop.ts` for what
    * changes and why.
    */
-  private createWideBackdrop(key: string, double: boolean, rows = 0, wash: HarbourWash | null = null): void {
+  private createWideBackdrop(key: string, double: boolean, rows = 0, wash: HarbourWash | null = null, greyed = 0): void {
     const { x, y, width, height } = GRASS_BACKDROP_ART;
     const source = this.textures.get('battle-background-grass').getSourceImage() as CanvasImageSource;
     const scratch = document.createElement('canvas');
@@ -2263,7 +2270,7 @@ export class BattleScene extends Phaser.Scene {
     const field = double ? doubleBattleBackdrop(art) : singleBattleBackdrop(art);
     const widened = rows > 0 ? deepenedBackdrop(widenedBackdrop(field), rows, double ? FIELD_BEHIND : FIELD_BETWEEN) : widenedBackdrop(field);
     const platform = double ? FOE_PLATFORM.top : SINGLE_FOE_PLATFORM.top;
-    const wide = wash ? openedToTheSky(washedBackdrop(widened, wash), lightUnder(wash), platform, double ? rows : 0) : widened;
+    const wide = greyedBackdrop(wash ? openedToTheSky(washedBackdrop(widened, wash), lightUnder(wash), platform, double ? rows : 0) : widened, greyed);
     const canvas = this.textures.createCanvas(key, wide.width, wide.height);
     if (!canvas) {
       return;
@@ -6274,7 +6281,7 @@ export class BattleScene extends Phaser.Scene {
             { message: poof },
             { message: forgot },
             { message: and },
-            { message: learned, sound: 'moveLearned' },
+            { message: learned, sound: 'moveLearned', onShow: () => this.showsOff(offer.pokemon, offer.move) },
           );
         } else {
           this.pendingCombatMessages.unshift({
@@ -6496,6 +6503,7 @@ export class BattleScene extends Phaser.Scene {
       ...result.learnedMoves.map((move) => ({
         message: `${name} learned ${move.name.toUpperCase()}!`,
         sound: 'moveLearned' as const,
+        onShow: () => this.showsOff(pokemon, move),
       })),
       ...result.movesToChoose.flatMap((move) => moveOfferNotes(pokemon, move)),
     );
@@ -6581,6 +6589,7 @@ export class BattleScene extends Phaser.Scene {
         ...result.learnedMoves.map((move) => ({
           message: `${pokemon.name.toUpperCase()} learned ${move.name.toUpperCase()}!`,
           sound: 'moveLearned' as const,
+          onShow: () => this.showsOff(pokemon, move),
         })),
       );
       // A full moveset never loses a move silently: the line announces it, and
@@ -7427,6 +7436,50 @@ export class BattleScene extends Phaser.Scene {
     const at = middle(to, target.base.dexId);
     this.movePictures ??= new MovePictures(this);
     this.movePictures.play(look, LUNGE_LANDS_MS, middle(from, attacker.base.dexId), at, at.scale, starred);
+  }
+
+  /**
+   * The move it has just learned, thrown at the patch of grass the foe it beat
+   * has left (`feel/showsOff.ts`): never at one still standing, which would be
+   * a blow that did nothing. Read on before it has begun, it is not done, or it
+   * would be thrown at whoever is sent out next.
+   */
+  private showsOff(pokemon: PokemonInstance, move: MoveBase): void {
+    const from = playerSlotOf(this.state, pokemon);
+    const left = slotsOf(this.state, 'enemy').find(({ side, slot }) => {
+      const foe = this.displayed.get(plateKey(side, slot));
+      return foe !== undefined && this.fallen.has(foe);
+    });
+    if (!SHOWS_OFF || !from || !left || pokemon.isFainted || prefersReducedMotion()) {
+      return;
+    }
+    // This line's own number: it is counted once it is up (`showNextCombatMessage`).
+    const line = this.combatLinesShown + 1;
+    const middle = (ref: SlotRef, dexId: number) => {
+      const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
+      return { x: spot.x, y: seatedSpriteY(spot, ref.side, dexId), scale: spot.scale };
+    };
+    this.time.delayedCall(SHOWS_OFF_AFTER_MS, () => {
+      const sprite = this.spriteFor(from);
+      if (this.combatLinesShown !== line || !sprite) {
+        return;
+      }
+      const home = middle(from, pokemon.base.dexId);
+      const at = middle(left, this.displayed.get(plateKey(left.side, left.slot))?.base.dexId ?? pokemon.base.dexId);
+      const look = shownOff(move);
+      if (look) {
+        this.movePictures ??= new MovePictures(this);
+        this.movePictures.play(look, LUNGE_LANDS_MS, home, at, at.scale, false);
+      }
+      this.tweens.add({ targets: sprite, x: { from: home.x, to: home.x + 16 }, yoyo: true, duration: LUNGE_LEG_MS, repeat: 1 });
+      this.time.delayedCall(LUNGE_LANDS_MS, () => audioManager.play(heardOff(move), { loudness: SHOWS_OFF_LOUDNESS }));
+      this.time.delayedCall(LUNGE_LANDS_MS + PLEASED_AFTER_MS, () => {
+        // Read on by now, it may be out of the field, or somebody else's turn.
+        if (this.combatLinesShown === line && this.spriteFor(from) === sprite) {
+          this.tweens.add({ targets: sprite, y: { from: home.y, to: home.y - PLEASED_PX }, yoyo: true, duration: PLEASED_UP_MS });
+        }
+      });
+    });
   }
 
   /**

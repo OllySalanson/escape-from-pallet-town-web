@@ -81,7 +81,7 @@ import type { TileSource } from '../world/tileset/catalogue';
 import type { BasePieceName } from './generated/basePieces';
 import type { BaseKeeper, BaseScreen } from './doors';
 import { bayArea } from './chalk';
-import { GOOD_LIFT, goodIcon, goodName, goodsOnShelves, SHELF_RUNS, SHELF_TILES } from './billGoods';
+import { billIsOpen, GOOD_LIFT, goodIcon, goodName, goodsOnShelves, SHELF_RUNS, SHELF_TILES } from './billGoods';
 import type { BillGood } from '../hub/billTalk';
 import { FOSSIL_MACHINE, fossilAwake } from '../hub/fossils';
 import { raidsDeployed, traderCounterFor } from '../save/SaveManager';
@@ -2035,8 +2035,10 @@ function drawCottage(room: BaseRoom, game: RestoredGame): Drawn {
   sketch.plant(6, 14, 'billMat');
   // Not BILL'S PC: that is the Center's storage, and a player sent to it walked
   // in here to a shop; and it shows no counts (the harbour critic tour).
-  things.push({ name: "BILL'S LIST", note: 'Everything he deals, and the price', tiles: [BILL_PC], opens: 'list' });
   const counter = traderCounterFor(game);
+  if (billIsOpen(counter)) {
+    things.push({ name: "BILL'S LIST", note: 'Everything he deals, and the price', tiles: [BILL_PC], opens: 'list' });
+  }
   const icons: RoomIcon[] = [];
   for (const { good, tile } of goodsOnShelves(counter)) {
     things.push({ name: goodName(good).toUpperCase(), note: '', tiles: [tile], good, quiet: true });

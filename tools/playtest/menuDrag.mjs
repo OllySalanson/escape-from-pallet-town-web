@@ -6,22 +6,17 @@
 //
 //   node tools/playtest/menuDrag.mjs <test-mode build url> <out dir> [--port=CDP port] [--window=WxH] [--screens=pack,...]
 //
-//   pack  - the raid Pack's squares: a click picks nothing up, a drag moves a
-//           piece, the click after a drag is not eaten (B1), a right-click
-//           brings no browser menu, TIDY stands clear of the squares (B2), the
-//           CARRIED list keeps a whole row above its MORE strip (B3), and the
-//           keys still take, carry and put back.
-//   use   - the PACK's things onto a Pokémon: a click on a tile opens nothing,
-//           a berry dragged onto a hurt Pokémon is eaten, a Potion over one at
-//           full health is greyed and let go there is kept with the reason, a
-//           drag let go on nothing is put back, a disc dragged onto a pupil
-//           chooses it and asks (TEACH), and ENTER still opens the list.
-//   party - the raid PARTY: a click on a slot picks nothing up, a slot
-//           dragged onto another swaps them, Leftovers dragged from the GEAR
-//           strip onto Eevee is given, a berry onto a Pokémon holding one is
-//           refused, TAKE dragged back to the strip takes it, a mouse click on
-//           GIVE does nothing, the keys line is whole (B6), and ENTER still
-//           picks a slot up.
+//   pack  - PACK on a raid, the bag open on the ground: a click picks nothing
+//           up, a drag moves a piece, the click after a drag is not eaten (B1),
+//           a right-click brings no browser menu, the wheel turns a long piece,
+//           one let go on the ground lies there and dragged back is had back,
+//           and one let go on the line along the foot is back where it was.
+//   use   - its things onto the team round it: a berry dragged onto a hurt
+//           Pokémon is eaten, everybody it is no use to stands back in the
+//           shade while it is carried, a Potion let go on one at full health is
+//           kept with the reason, gear is held and swapped, a disc only asks
+//           (TEACH), one of the team dragged to the front goes first, and ENTER
+//           still holds a thing up for somebody.
 //   daycare - THE DAY-CARE: a click on a tile leaves nobody, a Pokémon he
 //           will not take is greyed over the pen and refused with his reason,
 //           and one dragged into the pen is left with him.
@@ -36,8 +31,6 @@
 //           nothing, dragged onto its other place it stands there but is not
 //           yet put, let go on no place it goes back, the controls bar offers
 //           PUT IT and BACK, and PUT IT puts it there.
-//   bill  - Bill's counter, armed on a Potion with money in hand: nothing on
-//           the card runs past its frame (B7). Buying stays a click, then BUY.
 //   prizes - the Prize Window: a fast double-click on a prize asks and buys
 //           nothing - the second click is not BUY.
 //   team  - TEAM: a click on somebody moves nobody, one dragged from the lawn
@@ -74,9 +67,9 @@ if (!base) {
 }
 const size = /^(\d+)x(\d+)$/.exec(option('window') ?? '1280x800');
 const window = { width: Number(size[1]), height: Number(size[2]) };
-const screens = new Set((option('screens') ?? 'team,arena,games,daycare,trader,moves,yard,bill,prizes,pack,use,party,search').split(','));
-const RAID_SCREENS = ['pack', 'use', 'party', 'search'];
-const HARBOUR_SCREENS = ['team', 'arena', 'games', 'daycare', 'trader', 'moves', 'yard', 'bill', 'prizes'];
+const screens = new Set((option('screens') ?? 'team,arena,games,daycare,trader,moves,yard,prizes,pack,use,search').split(','));
+const RAID_SCREENS = ['pack', 'use', 'search'];
+const HARBOUR_SCREENS = ['team', 'arena', 'games', 'daycare', 'trader', 'moves', 'yard', 'prizes'];
 const url = new URL(base);
 if (!url.searchParams.has('testmode')) url.searchParams.set('testmode', 'pixels');
 mkdirSync(outDir, { recursive: true });
@@ -561,7 +554,7 @@ try {
         await wait(300);
       }
     }
-    if (screens.has('bill') || screens.has('prizes')) {
+    if (screens.has('prizes')) {
       await page.evaluate(`(() => {
         const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
         save.stash.items = { ...save.stash.items, money: 4000 };
@@ -573,32 +566,6 @@ try {
       await press('Space');
       await until(baseReady, 'the harbour');
       await wait(600);
-    }
-    /** Every part of a box that runs past the box's own right edge, by how far. */
-    const pastTheEdge = (box) => page.evaluate(`(() => {
-      const frame = document.querySelector(${JSON.stringify(box)});
-      if (!frame) return ['no ' + ${JSON.stringify(box)}];
-      const edge = frame.getBoundingClientRect().right;
-      return [...frame.querySelectorAll('*')].filter((n) => n.getClientRects().length && n.getBoundingClientRect().right > edge + 0.5)
-        .map((n) => (n.className || n.tagName) + ' +' + Math.round(n.getBoundingClientRect().right - edge) + 'px');
-    })()`);
-    if (screens.has('bill')) {
-      await hubOpen('trader', '.hub-menu [data-buy]')();
-      const potion = await page.evaluate(`document.querySelector('.hub-menu [data-buy="potion"]') ? '[data-buy="potion"]' : '[data-buy]'`);
-      await page.evaluate(`document.querySelector('.hub-menu ${potion}')?.focus()`);
-      await wait(200);
-      await press('Enter');
-      await until(`Boolean(document.querySelector('.hub-menu [data-buy-confirm]'))`, "Bill's question");
-      await wait(400);
-      await shot('bill-01-armed');
-      // The card beside the shelf, for the one asked about: its window is the frame.
-      const card = await page.evaluate(`(() => { const shown = document.querySelector('.hub-menu .shop-card:not([hidden])'); const frame = shown?.closest('.px-window'); if (!frame) return null; frame.dataset.probe = 'card'; return true; })()`);
-      const past = card ? await pastTheEdge('.hub-menu [data-probe="card"]') : ['no card on show'];
-      check(past.length === 0, `nothing on Bill's armed card runs past its frame (${past.join(', ') || 'none'})`);
-      await press('Escape');
-      await wait(300);
-      await press('Escape');
-      await wait(500);
     }
     if (screens.has('prizes')) {
       await page.evaluate(`${BASE}.openGameCorner('prizes')`);
@@ -642,8 +609,7 @@ try {
       // The partner hurt (the option reaches the starter only), so a berry and
       // a Potion have somebody to work on and the others are at full health.
       hp: 5,
-      // Eight kinds and a disc (the Super Potion, 1x2, is the one the wheel turns): the tiles take two rows, and a disc's card is the
-      // longest under them, which is where the squeeze showed (B2, B3).
+      // The Super Potion, 1x2, is the one the wheel turns.
       stash: ['oran-berry:3', 'potion:3', 'super-potion:1', 'fire-stone:1', 'leftovers:1', 'sitrus-berry:2', 'great-ball:2', 'tm09-bullet-seed:1'],
       pack: ['oran-berry:3', 'potion:3', 'super-potion:1', 'fire-stone:1', 'leftovers:1', 'sitrus-berry:1', 'great-ball:2', 'tm09-bullet-seed:1'],
     });
@@ -672,43 +638,6 @@ try {
       const pieces = await page.evaluate(`[...document.querySelectorAll('${grid} [data-grid-piece]')].map((b) => b.dataset.gridPiece)`);
       check(pieces.length >= 2, `the pack holds ${pieces.length} pieces to move`);
       await shot('pack-01-open');
-      // B2: TIDY stands under the squares, not over them.
-      const overlap = await page.evaluate(`(() => {
-        const tidy = document.querySelector('.bag-menu [data-tidy]')?.getBoundingClientRect();
-        const cells = document.querySelector('${grid} .px-grid-cells')?.getBoundingClientRect();
-        return tidy && cells ? Math.round(cells.bottom - tidy.top) : null;
-      })()`);
-      check(overlap !== null && overlap <= 0, `TIDY stands clear of the squares (overlap ${overlap}px)`);
-      // B3: with the disc's longer card up, a whole row of tiles stands above the
-      // MORE strip, and the strip counts only what is under it.
-      // The cursor on the disc, its long card up, and the list wheeled back to the top.
-      await page.evaluate(`document.querySelector('.bag-menu [data-item="tm09-bullet-seed"]')?.focus()`);
-      await wait(300);
-      // The screen keeps the cursor's tile in view, so the list cannot be left
-      // scrolled to the top under it; what is checked is the room that made a
-      // scroll there cut the row: one whole row and the strip must always fit.
-      const room = await page.evaluate(`(() => {
-        const pane = document.querySelector('.bag-menu .px-item-tiles');
-        const tile = pane.querySelector('.px-item-tile').getBoundingClientRect().height;
-        return { pane: pane.clientHeight, needs: Math.ceil(tile + (13 * tile) / 43) };
-      })()`);
-      check(room.pane >= room.needs, `with the disc's card up the list holds a row and its MORE strip (${room.pane}px of ${room.needs})`);
-      const tiles = await page.evaluate(`(() => {
-        const pane = document.querySelector('.bag-menu .px-item-tiles');
-        const all = [...pane.querySelectorAll('.px-item-tile')];
-        const box = pane.getBoundingClientRect();
-        const unit = all[0].getBoundingClientRect().height / 43;
-        const top = Math.min(...all.map((tile) => tile.getBoundingClientRect().top));
-        const row = all.filter((tile) => Math.abs(tile.getBoundingClientRect().top - top) < 1);
-        const fold = box.bottom - (pane.dataset.more ? 13 * unit : 0);
-        const counts = row.map((tile) => tile.querySelector('.px-item-tile-count')?.getBoundingClientRect().bottom ?? 0);
-        return { kinds: all.length, perRow: row.length, more: pane.dataset.more ?? '', cut: counts.filter((bottom) => bottom > fold + 0.5).length };
-      })()`);
-      await shot('pack-01b-disc-card');
-      check(tiles.cut === 0, `the top row's counts all stand above the MORE strip (${tiles.cut} cut)`);
-      const hidden = Number(/^(\d+) MORE/.exec(tiles.more)?.[1] ?? 0);
-      check(hidden <= tiles.kinds - tiles.perRow, `MORE counts what is under it: "${tiles.more}" of ${tiles.kinds} kinds, ${tiles.perRow} a row`);
-
       // A click picks nothing up.
       const before = await layout();
       const first = await centre(`${grid} [data-grid-piece="${pieces[0]}"]`);
@@ -738,7 +667,7 @@ try {
       check((await carried()) === 0, 'and leaves nothing carried');
 
       // Let go off the pack: put back.
-      const away = await centre('.bag-menu .px-title');
+      const away = await centre('.bag-menu [data-hand-card]');
       const settled = await layout();
       await dragBetween(await centre(`${grid} [data-grid-piece="${small}"]`), away);
       check((await carried()) === 0, 'a drag let go off the pack leaves nothing carried');
@@ -779,191 +708,99 @@ try {
       })()`);
       check(menuStopped, 'a right-click on the pack opens no browser menu');
 
-      // The keyboard is as it was: ENTER takes, an arrow carries, ENTER puts down.
-      await page.evaluate(`document.querySelector('${grid} [data-grid-piece="${small}"]').focus()`);
-      await wait(150);
-      const keyBefore = await layout();
-      await press('Enter');
-      await wait(200);
-      check((await carried()) > 0, 'ENTER picks the piece up');
-      await press('ArrowLeft');
-      await wait(150);
-      check((await carried()) > 0, 'an arrow carries it');
-      await press('Escape');
-      await wait(250);
-      check((await carried()) === 0 && (await layout()) === keyBefore, 'ESC puts it back where it was');
+      // Out on the ground, and had back.
+      const balls = () => page.evaluate(`${world}.bag.count('great-ball')`);
+      const had = await balls();
+      const ground = await page.evaluate(`(() => { const r = document.querySelector('.bag-menu [data-pack-ground] > i').getBoundingClientRect(); return { x: r.x + r.width - 14, y: r.y + r.height / 2 }; })()`);
+      await dragBetween(await centre(`${grid} [data-item="great-ball"]`), ground);
+      check((await balls()) === had - 1, `a ball let go on the ground is out of the bag (${had} to ${await balls()})`);
+      const lying = '.bag-menu [data-take][data-kind="great-ball"]';
+      check((await centre(lying)) !== null, 'and lies there');
+      await shot('pack-02c-on-the-ground');
+      await dragBetween(await centre(lying), lastSquare);
+      check((await balls()) === had && (await centre(lying)) === null, 'and dragged back in, it is had back');
       await shot('pack-03-after');
       await closeBag();
     }
     if (screens.has('use')) {
       await openBag();
-      const party = (index) => page.evaluate(`${world}.party.pokemon[${index}].currentHp`);
-      const count = (itemId) => page.evaluate(`${world}.bag.count(${JSON.stringify(itemId)})`);
-      const listOpen = () => page.evaluate(`Boolean(document.querySelector('.bag-menu [data-target], .bag-menu [data-pupil]'))`);
-      const ghosts = () => page.evaluate(`document.querySelectorAll('.bag-menu .menu-drag-ghost, .bag-menu .is-drag-source').length`);
-      /** Press on a tile, lift it, then carry it to what the opened list draws, and let go. */
-      const carry = async (itemId, toSelector, { before } = {}) => {
-        const from = await centre(`.bag-menu [data-item="${itemId}"]`);
-        await mouse('mouseMoved', { ...from, buttons: 0 });
-        await mouse('mousePressed', from);
-        await mouse('mouseMoved', { x: from.x - 12, y: from.y });
-        await wait(250);
-        const to = (await centre(toSelector)) ?? { x: 5, y: 5 };
-        for (let i = 1; i <= 8; i += 1) {
-          await mouse('mouseMoved', { x: from.x - 12 + ((to.x - from.x + 12) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 });
-          await wait(30);
-        }
-        const seen = before ? await before() : undefined;
-        await mouse('mouseReleased', to);
-        await wait(400);
-        return seen;
-      };
-
-      await clickAt(await centre('.bag-menu [data-item="potion"]'));
-      check(!(await listOpen()), 'a click on the Potion opens no list');
-
-      const hurtHp = await party(0);
-      const berries = await count('oran-berry');
-      const lit = await carry('oran-berry', '.bag-menu [data-target="0"]', {
-        before: async () => {
-          await shot('use-01-berry-carried');
-          return page.evaluate(`[document.querySelector('.bag-menu [data-target="0"]')?.className, document.querySelector('.bag-menu [data-target="1"]')?.className].join(' / ')`);
-        },
-      });
-      check(/is-drag-over.* \/ .*is-drag-refused/.test(lit), `Bulbasaur is lit under the berry and Pikachu, at full health, greyed (${lit})`);
-      check((await party(0)) > hurtHp, `the berry dragged onto Bulbasaur healed it (${hurtHp} to ${await party(0)})`);
-      check((await count('oran-berry')) === berries - 1, 'and one berry was eaten');
-      check(!(await listOpen()) && (await ghosts()) === 0, 'and the pack is back with nothing carried');
-      await shot('use-02-berry-eaten');
-
-      // A Potion onto Bulbasaur heals it to full; a second over it is greyed and kept.
-      await carry('potion', '.bag-menu [data-target="0"]');
-      const bulbasaurFull = await page.evaluate(`${world}.party.pokemon[0].currentHp === ${world}.party.pokemon[0].maxHp`);
-      check(bulbasaurFull, 'a Potion dragged onto Bulbasaur healed it to full');
-      const potions = await count('potion');
-      const greyed = await carry('potion', '.bag-menu [data-target="0"]', {
-        before: () => page.evaluate(`document.querySelector('.bag-menu [data-target="0"]')?.className ?? ''`),
-      });
-      check(/is-drag-refused/.test(greyed), `Bulbasaur at full health is greyed under a Potion (${greyed})`);
-      check((await count('potion')) === potions, 'a Potion let go on a Pokémon at full health is kept');
-      const said = await page.evaluate(`document.querySelector('.bag-menu .px-status-line')?.textContent ?? ''`);
-      check(/won't have any effect/i.test(said), `and the pack says why: "${said}"`);
-      await shot('use-03-refused');
-
-      // Let go on nothing: back, unspent.
-      await carry('potion', '.bag-menu .px-title');
-      check((await count('potion')) === potions && !(await listOpen()) && (await ghosts()) === 0, 'a Potion let go on nothing is put back, the list closed');
-
-      // A disc: onto a Pokémon that cannot read it, refused; onto Bulbasaur, chosen and asked.
-      const discs = await count('tm09-bullet-seed');
-      await carry('tm09-bullet-seed', '.bag-menu [data-pupil="1"]');
-      check(!(await listOpen()) && (await count('tm09-bullet-seed')) === discs, 'the disc let go on Pikachu, who cannot read it, is put back');
-      await carry('tm09-bullet-seed', '.bag-menu [data-pupil="0"]');
-      const asked = await page.evaluate(`Boolean(document.querySelector('.bag-menu .teach-pupil.is-selected[data-pupil="0"]')) && Boolean(document.querySelector('.bag-menu [data-teach]'))`);
-      check(asked, 'the disc let go on Bulbasaur chooses it and asks, with TEACH');
-      check((await count('tm09-bullet-seed')) === discs, 'and nothing is read until TEACH');
-      await shot('use-04-disc-asks');
-      await press('Escape');
-      await wait(250);
-      await press('Escape');
-      await wait(300);
-
-      // The keyboard is as it was: ENTER on a tile opens the list of who it is for.
-      await page.evaluate(`document.querySelector('.bag-menu [data-item="potion"]')?.focus()`);
-      await wait(150);
-      await press('Enter');
-      await wait(350);
-      check(await listOpen(), 'ENTER on the Potion still opens the list of who it is for');
-      await press('Escape');
-      await wait(250);
-      await closeBag();
-    }
-    if (screens.has('party')) {
-      await press('KeyP');
-      await until(`Boolean(document.querySelector('.party-menu [data-member]'))`, 'the party');
-      await wait(400);
-      const menu = '.party-menu';
-      const names = () => page.evaluate(`${world}.party.pokemon.map((p) => p.name).join(',')`);
+      const one = (index) => `.bag-menu [data-member="${index}"]`;
+      const thing = (itemId) => `.bag-menu [data-item="${itemId}"]`;
+      const health = (index) => page.evaluate(`${world}.party.pokemon[${index}].currentHp`);
       const held = (index) => page.evaluate(`${world}.party.pokemon[${index}].heldItemId`);
+      const names = () => page.evaluate(`${world}.party.pokemon.map((p) => p.name).join(',')`);
       const count = (itemId) => page.evaluate(`${world}.bag.count(${JSON.stringify(itemId)})`);
-      const carried = () => page.evaluate(`document.querySelectorAll('${menu} .menu-drag-ghost, ${menu} .is-drag-source, ${menu} .is-holding').length`);
-      await shot('party-01-open');
-
-      // B6: the keys line is whole.
-      const keysCut = await page.evaluate(`(() => { const keys = document.querySelector('${menu} .px-keys'); return keys ? keys.scrollWidth - keys.clientWidth : null; })()`);
-      check(keysCut !== null && keysCut <= 1, `the keys line is whole (${keysCut}px over)`);
-
-      const order = await names();
-      await clickAt(await centre(`${menu} [data-member="1"]`));
-      check((await carried()) === 0 && (await names()) === order, 'a click on a slot picks nothing up');
-
-      await dragBetween(await centre(`${menu} [data-member="1"]`), await centre(`${menu} [data-member="0"]`));
-      const swapped = await names();
-      check(swapped.split(',')[0] === order.split(',')[1], `a slot dragged onto the lead's swaps them (${order} to ${swapped})`);
-      check((await carried()) === 0, 'and nothing is left carried or pink');
-      await shot('party-02-swapped');
-      await dragBetween(await centre(`${menu} [data-member="1"]`), await centre(`${menu} [data-member="0"]`));
-      check((await names()) === order, 'and dragged back, the order is as it was');
-
-      // A drag let go on its own slot, or off the six, is put back.
-      await dragBetween(await centre(`${menu} [data-member="2"]`), await centre(`${menu} .px-title`));
-      check((await names()) === order && (await carried()) === 0, 'a slot let go off the six is put back');
-
-      // Gear from the strip.
-      const leftovers = await count('leftovers');
-      await dragBetween(await centre(`${menu} [data-drag-source="gear:leftovers"]`), await centre(`${menu} [data-member="2"]`));
-      check((await held(2)) === 'leftovers' && (await count('leftovers')) === leftovers - 1, `Leftovers dragged onto Eevee is held (${await held(2)})`);
-      await shot('party-03-given');
-      const berries = await count('oran-berry');
-      await dragBetween(await centre(`${menu} [data-drag-source="gear:oran-berry"]`), await centre(`${menu} [data-member="2"]`));
-      check((await held(2)) === 'oran-berry' && (await count('leftovers')) === leftovers, 'a berry onto Eevee swaps for the Leftovers, which go back in the pack');
-      const refusedOver = await (async () => {
-        const from = await centre(`${menu} [data-drag-source="gear:oran-berry"]`);
-        const to = await centre(`${menu} [data-member="2"]`);
+      const foot = () => page.evaluate(`document.querySelector('.bag-menu [data-hand-card]')?.innerText.replace(/\\s+/g, ' ') ?? ''`);
+      const shade = () => page.evaluate(`[...document.querySelectorAll('.bag-menu .team-one')].sort((one, other) => one.dataset.member - other.dataset.member).map((each) => (each.classList.contains('is-no') ? 'no' : each.classList.contains('is-drag-over') ? 'over' : 'yes')).join(',')`);
+      /** Carried to somebody and held there, what is seen, and let go. */
+      const carry = async (itemId, toSelector, name) => {
+        const from = await centre(thing(itemId));
+        const to = await centre(toSelector);
         await mouse('mouseMoved', { ...from, buttons: 0 });
         await mouse('mousePressed', from);
         for (let i = 1; i <= 8; i += 1) {
           await mouse('mouseMoved', { x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 });
           await wait(30);
         }
-        const classes = await page.evaluate(`document.querySelector('${menu} [data-member="2"]')?.className ?? ''`);
+        const seen = await shade();
+        if (name) await shot(name);
         await mouse('mouseReleased', to);
+        await wait(400);
+        return seen;
+      };
+
+      // Bulbasaur is hurt; Pikachu and Eevee are not.
+      const hurtHp = await health(0);
+      const berries = await count('oran-berry');
+      const lit = await carry('oran-berry', one(0), 'use-01-berry-carried');
+      check(lit === 'over,yes,yes', `Bulbasaur is lit under the berry, and the other two could each hold it (${lit})`);
+      check((await health(0)) > hurtHp, `the berry dragged onto Bulbasaur healed it (${hurtHp} to ${await health(0)})`);
+      check((await count('oran-berry')) === berries - 1, 'and one berry was eaten');
+      check((await carried()) === 0 && (await shade()) === 'yes,yes,yes', 'and nothing is left carried, nor anybody in the shade');
+
+      await carry('potion', one(0));
+      check(await page.evaluate(`${world}.party.pokemon[0].currentHp === ${world}.party.pokemon[0].maxHp`), 'a Potion dragged onto Bulbasaur healed it to full');
+      const potions = await count('potion');
+      await carry('potion', one(0));
+      check((await count('potion')) === potions, 'a Potion let go on a Pokémon at full health is kept');
+      check(/won't have any effect/i.test(await foot()), `and the foot says why: "${await foot()}"`);
+      await shot('use-03-refused');
+
+      // Gear: given, and swapped for what was held.
+      const leftovers = await count('leftovers');
+      await carry('leftovers', one(2));
+      check((await held(2)) === 'leftovers' && (await count('leftovers')) === leftovers - 1, `Leftovers dragged onto Eevee are held (${await held(2)})`);
+      await shot('use-03b-held');
+
+      // A disc: refused by one that cannot read it, asked about with one that can.
+      const discs = await count('tm09-bullet-seed');
+      const asking = () => page.evaluate(`Boolean(document.querySelector('.bag-menu [data-teach]'))`);
+      await carry('tm09-bullet-seed', one(1));
+      check(!(await asking()) && (await count('tm09-bullet-seed')) === discs, 'the disc let go on Pikachu, who cannot read it, is put back');
+      await carry('tm09-bullet-seed', one(0));
+      check(await asking(), 'the disc let go on Bulbasaur asks, with TEACH');
+      check((await count('tm09-bullet-seed')) === discs, 'and nothing is read until TEACH');
+      await shot('use-04-disc-asks');
+      for (let back = 0; back < 3 && !(await page.evaluate(`Boolean(document.querySelector('.bag-menu [data-grid="pack"]'))`)); back += 1) {
+        await press('Escape');
         await wait(300);
-        return classes;
-      })();
-      check(/is-drag-refused/.test(refusedOver), `a berry over Eevee, who holds one, is greyed (${refusedOver})`);
-      check((await count('oran-berry')) === berries - 1, 'and let go there, nothing changes');
-      const said = await page.evaluate(`document.querySelector('${menu} .px-status-line')?.textContent ?? ''`);
-      check(/already holding/i.test(said), `and the party says why: "${said}"`);
-      await shot('party-04-refused');
+      }
 
-      // TAKE: Eevee's card on show by the cursor, its TAKE chip dragged back to the strip.
-      await page.evaluate(`document.querySelector('${menu} [data-member="2"]')?.focus()`);
-      await wait(250);
-      await dragBetween(await centre(`${menu} [data-drag-source="held:2"]`), await centre(`${menu} .party-gear`));
-      check((await held(2)) === null && (await count('oran-berry')) === berries, 'TAKE dragged to the GEAR strip takes the berry back into the pack');
+      // Somebody dragged to the front goes first, and the one who was takes their place.
+      const order = (await names()).split(',');
+      await dragBetween(await centre(one(1)), await centre(one(0)));
+      check((await names()) === [order[1], order[0], ...order.slice(2)].join(','), `Pikachu dragged to the front goes first (${await names()})`);
+      await shot('use-05-goes-first');
 
-      // A mouse click on GIVE does nothing; ENTER on it still gives.
-      const give = `${menu} [data-shown-by="member-2"] [data-gear-give="leftovers"]`;
-      await clickAt(await centre(give));
-      check((await held(2)) === null, 'a mouse click on GIVE does nothing');
-      await page.evaluate(`document.querySelector(${JSON.stringify(give)})?.focus()`);
+      // By key: ENTER holds the thing up, and the cursor is among the team.
+      await page.evaluate(`document.querySelector('${thing('fire-stone')}')?.focus()`);
       await wait(150);
       await press('Enter');
-      await wait(300);
-      check((await held(2)) === 'leftovers', 'ENTER on GIVE still gives');
-
-      // The keyboard picks a slot up and ESC puts it back.
-      await page.evaluate(`document.querySelector('${menu} [data-member="0"]')?.focus()`);
-      await wait(150);
-      await press('Enter');
-      await wait(250);
-      check(await page.evaluate(`Boolean(document.querySelector('${menu} .is-holding'))`), 'ENTER picks a slot up');
+      await wait(350);
+      check(await page.evaluate(`document.activeElement?.dataset.target !== undefined`), 'ENTER on the Fire Stone puts the cursor on who it is for');
       await press('Escape');
       await wait(250);
-      check((await carried()) === 0 && (await names()) === order, 'ESC puts it back');
-      await press('Escape');
-      await wait(300);
+      await closeBag();
     }
     if (screens.has('search')) {
       // A cache with more than one thing in it, searched where the player stands.

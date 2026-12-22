@@ -116,7 +116,7 @@ way a player does rather than calling `.click()`: `keyDescription` gives Enter a
 
 `keeperClip.mjs <cdp port> <test-mode build url> <save.json> <room id> <out dir> [--twice]` records a keeper spoken to from their room's mat to the menu or question they open, read at a fixed pace, as `clip.webm`, `clip.gif` and `talk.json` (every box, the presses, the game time to act); `--twice` speaks again after backing out, for the visit a player has every session (`docs/screens/keepers-one-box/`).
 
-`billShopClip.mjs <cdp port> <test-mode build url> <save.json> <out dir>` records a visit to Bill's cottage the same way - the room from the mat, a word with Bill, YES to his list and the cursor walked along it - as `frames/*.png` and `visit.json` (the boxes, the question, every card's words and how many carry a padlock); `encodeClip.mjs <out> <visit dir>...` lays such visits end to end as one looping `<out>.webm` and a poster (`docs/screens/bill-small-counter/`). `shopMoneyBuy.mjs <cdp port> <test-mode build url> <save.json> <out dir> [--shop=bill|boutique] [--window=800x600]` makes one buy at Bill's counter or THE HARBOUR BOUTIQUE and photographs the MONEY box rolling down a few frames at a time, logging its words and width at each (`docs/screens/bill-money-box/`).
+`encodeClip.mjs <out> <visit dir>...` lays such visits end to end as one looping `<out>.webm` and a poster (`docs/screens/bill-small-counter/`). `shopMoneyBuy.mjs <cdp port> <test-mode build url> <save.json> <out dir> [--window=800x600]` makes one buy at THE HARBOUR BOUTIQUE and photographs the MONEY box rolling down a few frames at a time, logging its words and width at each (`docs/screens/bill-money-box/`).
 
 `firstRaid.mjs <test-mode build url> <dir> [--shots] [--catch [--greedy] [--late]] [--home [--again]] [--full-pack] [--window=WxH [--dpr=1.25] | --phone=portrait|iphone|small|narrow|landscape|narrow-landscape|ipad|ipad-landscape [--dpr=1] [--touch]] [--film | --live]`
 plays a brand new save from the title until the first raid is the player's, as
@@ -1029,9 +1029,8 @@ back, and until 2 Dec 2026 the walk stood under his words pressing arrows, so
 `raid.mjs` failed on every new save with "never saw the oaks-lab". `inRoomTalk.mjs` plays all of that
 talk, and Oak's wireless, as a player meets it; `workshopBill.mjs` plays Brock's chalk
 and Bill's shelves, by keys and by mouse; `billShelf.mjs <url> <dir> [--port=N]
-[--before]` presses twice, three frames apart, at both of Bill's shelves - his
-cottage's Potion and his whole list - and fails on anything bought by the double
-press (`docs/screens/midgame-hunt-fixes/`).
+[--before]` presses twice, three frames apart, at the Potion on Bill's cottage
+shelves, and fails on anything bought by the double press (`docs/screens/midgame-hunt-fixes/`).
 
     await walkIntoBase(page, 'pokemon-centre');   // brocks-workshop | bills-cottage | raid-arena
 
@@ -1045,7 +1044,7 @@ the player on the mat, or if down off the mat does not leave the room -
 `docs/screens/base-rooms/` is what it photographs.
 `roomsUpright.mjs <test-mode build url> <dir> --save=<save.json> [--device=iphone|desktop|...] [--rooms=a,b]` photographs rooms as a `phone.mjs` device sees them, by finger and with no key: on the mat, three tiles up by the pad's arrow, and with the keeper tapped and talking. It logs the camera's zoom and view, so a phone held upright shows each room drawn twice over and any other window the room as it always was (`docs/screens/rooms-upright-2x/`).
 `platesAndPhrase.mjs <test-mode build url> <out.png> --save=<save.json> [--device=iphone|small|...] [--at=x:y]` stands the player on a harbour tile with the names up and says the first quick phrase - SAY and OK on the pad by finger on a phone, T and Space at a desk - then photographs the screen and logs each name plate's place and scale, so a plate and a bubble can be held against the captions beside them at any zoom (`docs/screens/plates-own-size/`).
-`huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone [--dpr=1]] [--on]` carries a save from THE RAID ARENA's rim into the guided mission's raid, follows the compass four steps at a time and runs from every wild fight, and at the first moment a hunter leads after the player prints what the compass points at, how far the thing is and the hunter, and the nearest way out, and takes the picture; `--on` plays the raid to its end and says whether the thing came home. Stepped and dealt by `--seed` from the harbour on, so a build before a change and one after it play the same raid until the change shows (`docs/screens/hunted-mission-compass/`).
+`huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone [--dpr=1]] [--on] [--nearer]` carries a save from THE RAID ARENA's rim into the guided mission's raid, follows the compass four steps at a time and runs from every wild fight, and at the first moment a hunter leads after the player prints what the compass points at, how far the thing is and the hunter, and the nearest way out, and takes the picture; `--on` plays the raid to its end and says whether the thing came home. Stepped and dealt by `--seed` from the harbour on, so a build before a change and one after it play the same raid until the change shows (`docs/screens/hunted-mission-compass/`).
 `roomName.mjs <test-mode build url> <dir> [--window=WxH] [--port=N]` walks through each keeper's door and fails if the room does not say its name on FireRed's board on the way in (`docs/screens/room-name/`). It starts from clean storage, so it can share an attached browser.
 `firstHour2Fixes.mjs <url> <dir>` plays the marshal with no balls and Bill a stranger, from the second first-hour hunt - `docs/screens/first-hour-2-fixes/`.
 
@@ -1065,7 +1064,7 @@ plays the Gym Guide outside the Arena on a save a real raid kept
 the player, walked up to he has one line on that raid, five more raids written
 into the save's log each get their own, and Oak says what his signposts are the
 first time his board would pin one up - `docs/screens/door-man/`.
-`billCabinet.mjs <url> <dir> [--traded=N]` strikes a barter at Bill's table,
+`billCabinet.mjs <url> <dir> [--traded=N]` strikes a barter at Bill's counter,
 backs out into his cottage and looks along his cabinet with the keys and the
 pointer, failing if the goods paid are not on the shelf or the look moves the
 player - `docs/screens/bill-cabinet/`. `bolthole.mjs <url> <dir> [--built=..]`
@@ -1168,7 +1167,9 @@ before, never alone.
 
 A clip keeps the sounds the game asked for as well, in `sounds` in its
 `<moment>.json`, and `npx vite-node tools/film/listen.mts -- --clip=<that file>`
-says where in it there is nothing to hear.
+says where in it there is nothing to hear. `--soundtrack` writes the music down with
+them, in `<moment>-soundtrack.json`, for `tools/music/soundtrack.mjs` to play again. That plays it with the tunes of the
+checkout it is run in, so a `--before` film's is run in `$RUNNER_TEMP/before`.
 
 ## Filmed on GitHub's machine, not this one
 
@@ -1300,9 +1301,8 @@ the road home; `--carry-to=x:y` walks there first, to the fork where two roads
 home part, say (`docs/screens/mission-walk-guards/`).
 `--fight` stays in every fight instead of running from the wild ones.
 
-`raid.mjs --arrange` lays the pack out by hand in the middle of the raid - the
-cursor on a block, ENTER to take it, the arrow keys to carry it, ENTER to put it
-down - and prints what the save was left holding when the raid ended. It is the
+`raid.mjs --arrange` lays the pack out by hand in the middle of the raid, its
+first piece carried by a real mouse to the last free square - and prints what the save was left holding when the raid ended. It is the
 only thing that plays the whole promise a laid-out pack makes: arranged in the
 field, carried through every fight, and still that way next time.
 `packArrange.mjs <url> <out dir> [--plain]` is the other end of it, at base:
@@ -1420,6 +1420,8 @@ out for the wide one; take a phone picture in its own run.
 
 `workshop.mjs <test-mode build url> <dir> [after|before] [--at=nothing,partway,ready,standing,all] [--sizes=1280x720,portrait,small] [--knocks]` stands before BROCK'S PLANS in his room with that many parts and machines and opens his workshop, by key or - on a phone - by finger alone: all seven can be turned to, a fingertip big, over no other and with no word cut; one that cannot be built goes nowhere and spends nothing; one that can goes out into the yard, spends nothing until it is put down, and with BACK is come back to; it hangs in its colours after, with MOVE for its press; the way out is his room where they stood; and the X and the big button are where BAG has them. `--knocks` films BROCK coming over and knocking parts in (`docs/screens/workshop/`).
 
+`billShop.mjs <test-mode build url> <dir> [after|before] [--at=first,short,full] [--sizes=1280x720,portrait,small] [--moves]` stands before BILL'S LIST with that much money and opens his shop, by key or - on a phone - by finger alone: every thing on his counter can be turned to and is in his hands, a fingertip big, over nothing else and with no word cut; what there is no money for spends nothing; BUY only holds it out, a double press buys nothing, BACK spends nothing, and PAY buys one that is in the bag; a trade is asked twice too and is off the counter once struck; and the way out is his room where they stood. `--moves` films a thing going up into his hands and down into the bag, on a page opened with `menumotion` (`docs/screens/bill-shop/`).
+
 `overTheShoulder.mjs <test-mode build url> <dir> [--at=first,offer,third,twentieth,lone] [--sizes=1280x720,small,portrait,narrow] [--save=<save.json>] [--hour=13] [--quick] [--through] [--far] [--port=N]` plays the moment before a jump on a save that far on, or on somebody's own (`src/game/save/realSave.*.fixture.json`), at each window, by key or - on a phone - by finger alone: a mash of the press that opened it jumps nowhere, every way in, job and sky goes round and back, the way back is one step out of the gate, and a rested press lands on the way in chosen; `--through` films it on to the ground and holds that only the landing's own drop moves the raid's view, and `--far` (with `--at=twentieth`) goes up to it by the telescope: the way in farthest away is picked through the glass with a move waiting to be asked about, and it is still the one at the edge, after a step back, and where they land (`docs/screens/over-the-shoulder/`). `deploy.mjs` has the pieces for any other driver: `atTheEdge`, `edgeShows`, `landOn` and `goOver`.
 
 `lookBubble.mjs <test-mode build dir> <dir> [--port=N] [--window=WxH] [--before] [--shots]` lands on Mill Square. From nine tiles it holds L, has every townsperson in reach say every one of their lines, and fails any bubble seated over a caption on the screen (`docs/screens/cut-words/`).
@@ -1442,15 +1444,6 @@ overruled. `pokedexMet.mjs <test-mode build url> <dir>` plays the save rule the
 pictures cannot show: a wild Snorlax appears on a raid, the save holds it as met
 before a move is chosen, and it is still met - its tile a shape - after the page is
 loaded again and the raid abandoned.
-
-`partyShots.mjs <test-mode build url> <dir> [--window=WxH] [--before]` does the
-same for the raid's PARTY on a raid of five, a few hurt, one fainted and the lead
-holding gear: every slot by arrow key, ENTER and ENTER to swap the lead, TAB into
-the dossier to give and take gear, and ESC back to the raid.
-
-`packShots.mjs <test-mode build url> <dir> [--window=WxH] [--before]` does the
-same for the raid's PACK with ten kinds in it: every tile by arrow key, a Potion
-used on the hurt one, a stone's ABLE and NOT ABLE, and X to drop one.
 
 (BILL'S PC's own walk, `stashShots.mjs`, went with its screen: everything it
 held is THE CHEST's, which `chest.mjs` and `team.mjs` play.)
@@ -1484,18 +1477,6 @@ mission's thing and says how much of the place won back was in the picture, and 
 `newPhoneThree.mjs <url> <dir> [--device=portrait|small|laptop]` plays three things a new
 phone player tripped on: BROCK's screen with nothing put by, TEAM at the pit while the team is
 up, and BACK over a bag being searched (`docs/screens/new-phone-three/`).
-
-`shopScreens.mjs <url> <dir> [--window=1600x900]` stands in front of a rung you
-can afford, one you cannot and one behind a door, and asks the screen the four
-questions a player asks before spending: what is it, what does it cost, what do
-I hold, and what is stopping me. It walks the cursor with the **arrow keys**,
-because the pane under the list has to follow the cursor and not the mouse, and
-it does the same at Bill's shelf and his barter table. It fails a card that
-answers for a thing the cursor is not on, one that says only some of those four,
-a price on the card that is not the row's, anything drawn off the screen, and a
-barter or a build whose *first* press spends the goods - which is the one promise
-of those screens a screenshot cannot show. It builds the Locker too: BUILD IT
-hands it over to be put down out in the yard, and only that spends the parts.
 
 `interior.mjs <url> [out dir] [--interior=id]` walks in and out of a roofed
 place (`src/game/world/interiors.ts`) and reports the four things about one that
@@ -1547,27 +1528,23 @@ its own step with regulars about.
 `partnerPlace.mjs <test-mode build url> <out dir> [--port=N]` plays the partner's own
 place beside the secure container (`DeploymentFlow.partnerOnRaid`) where the hunt of
 11 Nov 2026 found an evolved partner deleted: a Charmeleon partner and a level-6 Rattata
-with no locker built, through the locker, the rim, the raid's pack and a raid lost to the
+with no locker built, through the rim, the raid's pack and a raid lost to the
 clock, and reads the save after. `docs/screens/partner-place/`.
 
-`packOverFinds.mjs <test-mode build url> <out dir> [after|before] [--device=laptop|portrait|small]` deploys
-with the pack full, is refused a find for room, opens the pack over it and makes the room there: the finds are
-on it, dark until they would go in, and are taken by ENTER, a drag or a tap (`docs/screens/pack-over-finds/`).
+`packDown.mjs <test-mode build url> <out dir> [--window=WxH | --device=portrait] [--alone] [--grass] [--insertion=id] [--before]`
+plays PACK and TEAM on a raid, the bag put down open with the team round it, by keys or by finger: a POTION
+in three presses with the clock and every hunter where they were, a thing put down and had back, somebody
+sent out first, a look close up. `docs/screens/pack-down/`.
 
 `raidPackFixes.mjs <test-mode build url> [out dir] [--attach=PORT]` plays the raid pack's
 small fixes on Greystone Vale: X drops a Potion, it lies on the tile and comes
-back by stepping on it, a disc row says how many of yours can learn it, and
+back by stepping on it, a disc says what it teaches, and
 reading TM39 plays the two-second moment. `docs/screens/raid-pack-fixes/`.
 
-`menuDrag.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--screens=team,arena,games,daycare,trader,moves,yard,bill,prizes,pack,use,party,search]` (every screen when left out)
+`menuDrag.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--screens=team,arena,games,daycare,trader,moves,yard,prizes,pack,use,search]` (every screen when left out)
 plays the one mouse rule (hover to look, press-drag-release to move, a release leaves
-nothing carried, a click moves nothing) with Chrome's own mouse: `team` is TEAM, `arena` the Battle Arena counter, `games` the harbour games' lists of who plays, `daycare` and `trader` hand a Pokémon over in the harbour, `moves` drags a new move onto the one it replaces, `yard` drags a build between its places, `bill` checks his card stays in its frame, `prizes` double-clicks a prize;
-`pack` is the PACK's squares, its TIDY and its CARRIED tiles; `use` drags its things onto the party; `party` swaps the PARTY's slots and drags gear on and off; `search` drags a cache's piece onto PACK. `docs/screens/menu-drag/`.
-
-`sidePanels.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH]` plays the
-raid's side panels (`src/game/ui/sidePanel.ts`): the pack, a disc, the move chooser and
-the party by key and mouse, what each leaves in sight, the map's east edge, FEEDBACK over
-the pack, and the clock and a chasing hunter standing still until the panel shuts.
+nothing carried, a click moves nothing) with Chrome's own mouse: `team` is TEAM, `arena` the Battle Arena counter, `games` the harbour games' lists of who plays, `daycare` and `trader` hand a Pokémon over in the harbour, `moves` drags a new move onto the one it replaces, `yard` drags a build between its places, `prizes` double-clicks a prize;
+`pack` is PACK on a raid, its squares and the ground in front of it; `use` drags its things onto the team round it, and one of the team to the front; `search` drags a cache's piece onto PACK. `docs/screens/menu-drag/`.
 
 ## On a phone
 

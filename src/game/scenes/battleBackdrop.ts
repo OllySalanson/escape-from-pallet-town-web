@@ -20,6 +20,7 @@
 
 import type { WindowLight } from '../base/homeClock';
 import { HOURS } from '../homeward/homewardInks';
+import { fadedInks } from '../moments/inks';
 
 /** The foe's platform: its grass tips start at the top row, its rim at `rimTop`. */
 export const FOE_PLATFORM = { left: 129, top: 72, right: 254, bottom: 103, rimTop: 79 } as const;
@@ -412,6 +413,10 @@ export const openedToTheSky = (
   }
   return { width: washed.width, height: washed.height, data };
 };
+
+/** The field with its colour gone as far as the raid's had (`colourGone`), in sixteenths: BLUE came out of a grey valley at 0:00 and fought in a green one. */
+export const greyedBackdrop = (field: RgbaImage, gone: number): RgbaImage =>
+  gone > 0 ? { ...field, data: new Uint8ClampedArray(fadedInks(new Uint32Array(new Uint8ClampedArray(field.data).buffer), gone).buffer) } : field;
 
 /** How far into the sky's colour the field has gone where it meets it. */
 const HAZE_MOST = 0.75;

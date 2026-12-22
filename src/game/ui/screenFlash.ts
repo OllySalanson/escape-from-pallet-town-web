@@ -21,7 +21,7 @@ export type FlashColour = readonly [red: number, green: number, blue: number];
 /** The part of a Phaser camera a flash needs. */
 export interface FlashingCamera {
   /** Phaser's own flash effect; its `alpha` is where a flash starts from. */
-  readonly flashEffect?: { alpha: number };
+  readonly flashEffect?: { alpha: number; reset?(): unknown };
   flash(duration: number, red: number, green: number, blue: number, force?: boolean): unknown;
 }
 
@@ -33,4 +33,9 @@ export function flashScreen(camera: FlashingCamera, durationMs: number, [red, gr
     camera.flashEffect.alpha = FLASH_PEAK_ALPHA;
   }
   camera.flash(durationMs, red, green, blue, false);
+}
+
+/** Ends a flash there and then: begun over a scene that is stopped, it would lie over it until it goes on. */
+export function endFlash(camera: FlashingCamera): void {
+  camera.flashEffect?.reset?.();
 }

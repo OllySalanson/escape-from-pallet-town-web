@@ -15,6 +15,7 @@ import { ThingsScene } from './scenes/ThingsScene';
 import { TeamScene } from './scenes/TeamScene';
 import { RescueScene } from './scenes/RescueScene';
 import { WorkshopScene } from './scenes/WorkshopScene';
+import { BillScene } from './scenes/BillScene';
 import { PokedexScene } from './scenes/PokedexScene';
 import { DojoCounterScene } from './scenes/DojoCounterScene';
 import { GameCornerScene } from './scenes/GameCornerScene';
@@ -28,7 +29,6 @@ import { ExtractionScene } from './scenes/ExtractionScene';
 import { LibraryBookScene } from './scenes/LibraryBookScene';
 import { HubScene } from './scenes/HubScene';
 import { MapMakerScene } from './scenes/MapMakerScene';
-import { PartyScene } from './scenes/PartyScene';
 import { RideHomeScene } from './scenes/RideHomeScene';
 import { StarterScene } from './scenes/StarterScene';
 import { StatsScene } from './scenes/StatsScene';
@@ -42,7 +42,6 @@ export const GAME_SCENES = [
   HubScene,
   WorldScene,
   BattleScene,
-  PartyScene,
   BagScene,
   ConsoleScene,
   BoutiqueScene,
@@ -50,6 +49,7 @@ export const GAME_SCENES = [
   TeamScene,
   RescueScene,
   WorkshopScene,
+  BillScene,
   PokedexScene,
   DojoCounterScene,
   GameCornerScene,

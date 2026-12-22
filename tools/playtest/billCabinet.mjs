@@ -92,25 +92,26 @@ try {
   await page.waitFor(sceneIs('base'));
   await sleep(500);
 
-  // Into the cottage, and one key from the mat is Bill's table - but first a
+  // Into the cottage, to BILL'S LIST - but first a
   // look at the cabinet as it stands before this run's deal.
   await walkIntoBase(page, 'bills-cottage');
   await page.evaluate(`document.querySelector('[data-close]').click()`);
   await page.waitFor(`${base}.sys.isActive() && ${base}.ready && ${base}.room?.id === 'bills-cottage'`, { what: 'the cottage' });
   await shoot('before');
   await press('Space');
-  await page.waitFor(sceneIs('hub'), { what: "Bill's table from the mat" });
-  await page.waitFor(`document.querySelector('[data-barter="barter-focus-band"]')`, { what: 'the Focus Band on the table' });
+  await page.waitFor(sceneIs('bill'), { what: "Bill's counter" });
+  await page.waitFor(`document.querySelector('[data-good="barter-focus-band"]')`, { what: 'the Focus Band on it' });
   await sleep(300);
-  await page.evaluate(`document.querySelector('[data-barter="barter-focus-band"]').click()`);
-  await page.waitFor(`document.querySelector('[data-barter-confirm="barter-focus-band"]')`, { what: 'the deal asking again' });
-  await page.evaluate(`document.querySelector('[data-barter-confirm="barter-focus-band"]').click()`);
-  await sleep(300);
-  const said = await page.evaluate(`document.querySelector('.pixel-ui')?.textContent ?? ''`);
-  if (!said.includes('shelves')) throw new Error('striking the deal did not say where the goods went');
+  await page.evaluate(`document.querySelector('[data-good="barter-focus-band"]').focus()`);
+  await press('Enter');
+  await page.waitFor(`document.querySelector('.bill-menu .is-held-out')`, { what: 'the deal asking again' });
+  // Nothing at his counter answers a second press for half a second.
+  await sleep(700);
+  await press('Enter');
+  await page.waitFor(`!document.querySelector('[data-good="barter-focus-band"]')`, { what: 'the Focus Band off his counter' });
   await shoot('traded');
 
-  // Back out of his screen: in the cottage, on the mat, and the four things
+  // Back out of his screen: in the cottage, where they stood, and the four things
   // just paid are on the shelf.
   await page.evaluate(`document.querySelector('[data-close]').click()`);
   await page.waitFor(`${base}.sys.isActive() && ${base}.ready && ${base}.room?.id === 'bills-cottage'`, { what: 'back in the cottage' });

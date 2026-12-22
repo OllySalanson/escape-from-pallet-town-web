@@ -29,9 +29,6 @@ import {
   checkBarter,
   checkBerth,
   checkPurchase,
-  traderBarterLimit,
-  traderStockLimit,
-  traderStockLimitReason,
   clampTraderBarters,
   clampTraderCount,
   meetsStanding,
@@ -228,10 +225,9 @@ describe('the shelf', () => {
     stash.addItem('money', 500);
     const stranger = counter({ stash });
     const potion = TRADER_STOCK.find((item) => item.itemId === 'potion')!;
-    expect(traderStockLimit(stranger, potion)).toBe(Math.floor(500 / potion.price));
+    expect(Math.floor(500 / potion.price)).toBe(4);
     expect(checkPurchase(stranger, 'potion', 4)?.refusal).toBeUndefined();
     expect(checkPurchase(stranger, 'potion', 5)?.refusal).toBe('money-short');
-    expect(traderStockLimitReason(stranger, potion)).toMatch(/^Your ₽\d+ buys \d+ at ₽\d+ each\.$/);
     // A spent ration shuts the back shelf and leaves these open.
     const spent = counter({ progress: PARTNER, rationUsed: traderStanding(PARTNER).ration });
     expect(checkPurchase(spent, 'poke-ball')?.refusal).toBeUndefined();
@@ -244,14 +240,12 @@ describe('the shelf', () => {
     stash.addItem('money', 500);
     const rich = counter({ progress: trusted, stash });
     const antidote = TRADER_STOCK.find((item) => item.itemId === 'antidote')!;
-    const limit = traderStockLimit(rich, antidote);
+    const limit = Math.min(rationLeft(rich), Math.floor(500 / antidote.price));
 
-    expect(limit).toBe(Math.min(rationLeft(rich), Math.floor(500 / antidote.price)));
+    expect(limit).toBeGreaterThan(1);
     expect(checkPurchase(rich, 'antidote', limit)?.refusal).toBeUndefined();
     expect(checkPurchase(rich, 'antidote', limit + 1)?.refusal).toBeDefined();
     expect(checkPurchase(rich, 'antidote', 0)).toBeUndefined();
-    expect(traderStockLimitReason(rich, antidote)).toMatch(/ buys \d+ at |till you raid/);
-    expect(traderStockLimit(counter(), antidote)).toBe(0);
   });
 
   it('offers a barter as many times as the goods cover, and a once-only one just once', () => {
@@ -263,12 +257,11 @@ describe('the shelf', () => {
     }
     const table = counter({ progress: PARTNER, stash });
 
-    expect(traderBarterLimit(table, stone)).toBe(3);
     expect(checkBarter(table, stone.id, 3)?.refusal).toBeUndefined();
     expect(checkBarter(table, stone.id, 4)?.refusal).toBe('goods-short');
-    expect(traderBarterLimit(table, once)).toBe(1);
+    expect(checkBarter(table, once.id)?.refusal).toBeUndefined();
     expect(checkBarter(table, once.id, 2)?.refusal).toBe('already-taken');
-    expect(traderBarterLimit(counter({ progress: NO_PROGRESS, stash }), stone)).toBe(0);
+    expect(checkBarter(counter({ progress: NO_PROGRESS, stash }), stone.id)?.refusal).toBe('standing-short');
   });
 
   it('sells to a regular, and only what the tier has opened', () => {
@@ -443,7 +436,6 @@ describe('the barter table', () => {
     expect(reofferedWhenNoneHeld(surf)).toBe(true);
     expect(barterTaken(none, surf)).toBe(false);
     expect(checkBarter(none, 'barter-hm03')?.refusal).toBeUndefined();
-    expect(traderBarterLimit(none, surf)).toBe(1);
     // Still one at a time: it is a replacement, never a second copy.
     expect(checkBarter(none, 'barter-hm03', 2)?.refusal).toBe('already-taken');
 
@@ -453,7 +445,6 @@ describe('the barter table', () => {
     });
     expect(barterTaken(holding, surf)).toBe(true);
     expect(checkBarter(holding, 'barter-hm03')?.refusal).toBe('already-taken');
-    expect(traderBarterLimit(holding, surf)).toBe(0);
 
     // Gear is not an HM: a lost Quick Claw is not dealt again.
     const claw = TRADER_BARTERS.find((barter) => barter.id === 'barter-quick-claw')!;
