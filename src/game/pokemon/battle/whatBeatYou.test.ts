@@ -256,7 +256,7 @@ describe('who knocked the last of the team out', () => {
   it('is only who it was, when it was no hit of theirs', () => {
     const poisoned: BattleEvent[][] = [
       [
-        { type: 'status-damage', user: 'player', name: 'Squirtle', status: 'poison', damage: 3 } as BattleEvent,
+        { type: 'status-damage', user: 'player', name: 'Squirtle', status: 'poison', damage: 3 },
         { type: 'fainted', user: 'player', name: 'Squirtle' },
       ],
     ];
