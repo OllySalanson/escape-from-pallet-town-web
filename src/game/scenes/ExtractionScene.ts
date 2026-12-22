@@ -1686,7 +1686,7 @@ function escapeHtml(value: string): string {
 
 /**
  * What a Pokemon that did not level is short of, in the words the stash's
- * dossier says it in (`experienceLine`): "1 to go" left one what unsaid.
+ * TEAM says it in (`experienceLine`): "1 to go" left one what unsaid.
  */
 function shortOfNextLevel(entry: { readonly toLevel: number; readonly experienceToNextLevel: number }): string {
   return entry.experienceToNextLevel > 0

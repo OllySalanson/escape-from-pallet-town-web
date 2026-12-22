@@ -25,8 +25,7 @@ export function conditionLine(pokemon: PokemonCondition): string {
 
 /**
  * The same line without the level, for a place that already prints it beside
- * the name: the dossier heads its pane `BULBASAUR Lv 5`, and saying `Level 5`
- * again on the line under it was the one fact the pane told you twice.
+ * the name.
  */
 export function healthLine(pokemon: Omit<PokemonCondition, 'level'>): string {
   const flags = [
