@@ -160,6 +160,12 @@ export interface HeldOpening {
    * next mission's thing is not in what opened.
    */
   readonly waiting: { readonly itemId: string; readonly tile: { readonly x: number; readonly y: number } } | null;
+  /**
+   * Whether that was the last of it, and the vale tears open from Mill Square to
+   * its edges. THE CROSSING before it is too small a place to be seen opening:
+   * what a player sees there is the thing come out on its spot.
+   */
+  readonly whole: boolean;
 }
 
 /** What a homecoming opens of the vale (`HeldOpening`). Nothing when nothing lifted. */
@@ -172,7 +178,7 @@ export function heldOpened(mapId: WorldMapId, before: PitHeld | null, after: Pit
   if (lifted.length === 0) {
     return null;
   }
-  return { waiting: waitingIn(mapId, lifted, lifted[lifted.length - 1].missionsHome) };
+  return { waiting: waitingIn(mapId, lifted, lifted[lifted.length - 1].missionsHome), whole: after === null };
 }
 
 /**

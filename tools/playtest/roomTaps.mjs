@@ -74,7 +74,9 @@ try {
   await until(`${GAME}.scene.getScene('base')?.takeStarterForDriver?.('squirtle') === true`, 'the partner');
   await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'the save');
   // Every mission home, so no door is under the cloud; and the library's end
-  // bookcase swung open, which is the only way into THE CHART ROOM.
+  // bookcase swung open, which is the only way into THE CHART ROOM. Its party
+  // over and the first gym shown, or Oak walks them up the hall as they come in
+  // and the tap is asked of a player on the move.
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = save.raidProgress;
     p.raidRecord = { 'greystone-vale': { deployed: 5, extracted: 5, wiped: 0 } };
     p.firstContractExtracted = true;
@@ -82,6 +84,7 @@ try {
     p.errands = ${JSON.stringify(MISSION_LADDER)}.map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 1 }));
     p.treasureHunt = { roomOpen: true, pinned: [], chestOpened: false };
     p.keysLearned = ['decorate', 'rail'];
+    p.firstWordsHeard = [...(p.firstWordsHeard ?? []), 'harbourAwake', 'firstGym'];
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   const back = async () => {
     await page.send('Page.navigate', { url: url.href });

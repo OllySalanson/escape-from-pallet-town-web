@@ -65,8 +65,8 @@ try {
   const read = (key) => page.evaluate(`(() => { const s = ${GAME}.scene.getScene('${key}');
     const up = (label) => label?.made?.label.visible === true && label.made.label.active !== false;
     return { names: s.worldLabels.filter(up).map((label) => label.caption.split('\\n')[0]), answer: up(s.lookAnswer?.label) ? s.lookAnswer.label.caption : null }; })()`);
-  /** Stands the player on the nearest open ground with something named on the screen, or with nothing. */
-  const stand = (key, named) => page.evaluate(`(() => { const s = ${GAME}.scene.getScene('${key}'); const view = s.cameras.main.worldView; const from = s.currentTile;
+  /** Stands the player on the nearest open ground with something named on the screen, or with nothing, away from the spots already tried. */
+  const stand = (key, named, tried = []) => page.evaluate(`(() => { const s = ${GAME}.scene.getScene('${key}'); const view = s.cameras.main.worldView; const from = s.currentTile;
     const blocked = s.collisionData ?? null; const width = blocked?.[0].length ?? s.place.width, height = blocked?.length ?? s.place.height;
     const open = (x, y) => (blocked ? blocked[y]?.[x] === false : !s.isBlocked({ x, y }) && !s.underCloud({ x, y }));
     const things = s.worldLabels.map((label) => label.subject);
@@ -76,13 +76,27 @@ try {
     let best = null;
     for (let y = 1; y < height - 1; y += 1) for (let x = 1; x < width - 1; x += 1) {
       const far = Math.abs(x - from.x) + Math.abs(y - from.y);
-      if ((!best || far < best.far) && open(x, y) && open(x, y + 1) && (${named} ? near(x, y) : !seen(x, y, 24))) best = { x, y, far };
+      if ((!best || far < best.far) && !${JSON.stringify(tried)}.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) < 4) && open(x, y) && open(x, y + 1) && (${named} ? near(x, y) : !seen(x, y, 24))) best = { x, y, far };
     }
     if (!best) return null;
     s.currentTile = { x: best.x, y: best.y }; s.targetTile = null;
     const off = s.player.y - Math.round(s.player.y / 16) * 16;
     s.setPlayerPosition(best.x * 16, best.y * 16 + off);
     return [best.x, best.y]; })()`);
+  /** What has a name in the view as it really is: THE RAID ARENA's hall leans its camera, so a spot picked by a view centred on it can be wrong. */
+  const namedInView = (key) => page.evaluate(`(() => { const s = ${GAME}.scene.getScene('${key}'); const view = s.cameras.main.worldView;
+    return s.worldLabels.some(({ subject: r }) => r.x < view.right && r.x + r.width > view.x && r.y < view.bottom && r.y + r.height > view.y); })()`);
+  /** Stands the player where nothing in the view has a name, once the camera has come to rest there. */
+  const standWithNothingNamed = async (key) => {
+    const tried = [];
+    for (;;) {
+      const at = await stand(key, false, tried);
+      if (!at) return null;
+      await wait(1000);
+      if (!(await namedInView(key))) return at;
+      tried.push(at);
+    }
+  };
   const look = async () => {
     await sleep(450);
     const at = await page.evaluate(`(() => { const b = document.querySelector('.tp-chip[data-key="KeyL"]')?.getBoundingClientRect(); return b ? [b.x + b.width / 2, b.y + b.height / 2] : null; })()`);
@@ -91,9 +105,8 @@ try {
     await step(2);
   };
   const play = async (key, where) => {
-    const bare = await stand(key, false);
+    const bare = await standWithNothingNamed(key);
     if (!bare) throw new Error(`${where}: every bit of open ground has a name on the screen`);
-    await wait(400);
     await look();
     const said = await read(key);
     await page.screenshot(`${out}/${where}-nothing.png`);
