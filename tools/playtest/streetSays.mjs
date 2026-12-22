@@ -73,20 +73,22 @@ try {
     await wait(ms);
     return true;
   };
+  /** There, or right beside it when somebody is standing on it. */
   const walkTo = async (goal) => {
-    for (let i = 0; i < 500; i += 1) {
-      if (!(await page.evaluate(sceneIs('world'))) || !(await live(100))) continue;
-      const key = await page.evaluate(`(() => { const w = ${WORLD}; const goal = ${JSON.stringify(goal)}; const name = (p) => p.x + ',' + p.y;
+    for (let i = 0; i < 700; i += 1) {
+      if (!(await live(100)) || !(await page.evaluate(sceneIs('world')))) continue;
+      // The next step of the shortest way there, or to as near as can be stood.
+      const { key, off } = await page.evaluate(`(() => { const w = ${WORLD}; const goal = ${JSON.stringify(goal)}; const name = (p) => p.x + ',' + p.y;
         const ways = [['ArrowUp', 0, -1], ['ArrowDown', 0, 1], ['ArrowLeft', -1, 0], ['ArrowRight', 1, 0]];
-        if (name(w.currentTile) === name(goal)) return 'there';
-        const seen = new Map([[name(w.currentTile), null]]); const queue = [w.currentTile];
-        while (queue.length && !seen.has(name(goal))) { const at = queue.shift();
+        const far = (p) => Math.abs(p.x - goal.x) + Math.abs(p.y - goal.y);
+        const seen = new Map([[name(w.currentTile), null]]); const queue = [w.currentTile]; let end = w.currentTile;
+        while (queue.length && far(end)) { const at = queue.shift(); if (far(at) < far(end)) end = at;
           for (const [code, dx, dy] of ways) { const next = { x: at.x + dx, y: at.y + dy }; if (seen.has(name(next)) || w.isBlocked(next)) continue; seen.set(name(next), [code, name(at)]); queue.push(next); } }
-        let first = null; for (let at = name(goal); seen.get(at); at = seen.get(at)[1]) first = seen.get(at)[0]; return first; })()`);
-      if (key === 'there') return;
+        let key = null; for (let at = name(end); seen.get(at); at = seen.get(at)[1]) key = seen.get(at)[0]; return { key, off: far(w.currentTile) }; })()`);
+      if (!key && off <= 1) return;
       if (key) await press(key);
     }
-    throw new Error(`never got to ${goal.x},${goal.y}`);
+    throw new Error(`never got to ${goal.x},${goal.y}: ${await page.evaluate(`JSON.stringify({ at: ${WORLD}.currentTile, box: ${WORLD}.dialogBox?.visible ?? false, scenes: ${GAME}.scene.getScenes(true).map((each) => each.scene.key) })`)}`);
   };
   const picture = async (what) => {
     // Keys put the touch pad away: a finger brings it back for the picture.
