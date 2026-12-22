@@ -1,3 +1,5 @@
+import type { GridPosition } from '../movement/gridMovement';
+
 /**
  * Somebody calling out as a raid goes past.
  *
@@ -16,6 +18,14 @@
 
 /** How far off a person can be heard, in tiles: about half a screen. */
 export const CALL_REACH_TILES = 9;
+/**
+ * How near a ride home a person stands to say nothing while the compass is
+ * taking the player to it, in tiles. What they call is for somebody passing:
+ * "Nothing here. Keep walking." over the end of the way home told a newcomer
+ * they had come to the wrong place (the non-gamer playtest, 22 Dec 2026), and
+ * at LOW WATER STAIR it is "Not yet. Not yet." beside a boat that has come in.
+ */
+export const QUIET_BY_THE_RIDE_TILES = 5;
 /** How long a call stays up. */
 export const CALL_SHOWN_MS = 2600;
 /** The least time between two calls; the most is twice it. */
@@ -44,6 +54,11 @@ export interface AdvanceCallOptions {
   readonly frozen: boolean;
   readonly callers: readonly Caller[];
   readonly random: () => number;
+}
+
+/** Whether a person keeps quiet, stood by the ride home the compass is taking the player to - if it is taking them to one. */
+export function quietByTheRide(person: GridPosition, wayHome: GridPosition | undefined): boolean {
+  return wayHome !== undefined && Math.hypot(person.x - wayHome.x, person.y - wayHome.y) <= QUIET_BY_THE_RIDE_TILES;
 }
 
 export function advanceCalls(state: CallState, options: AdvanceCallOptions): CallState {

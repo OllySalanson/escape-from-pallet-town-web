@@ -428,7 +428,7 @@ import { roomOpenedDoors } from '../raidRoom/roomBosses';
 import { HarbourFigures } from '../base/harbourFigures';
 import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
 import { SpeechBubble, bubbleSeat, offScreenSides, wholeOnScreen } from '../base/speechBubble';
-import { advanceCalls, CALL_EVERY_MS, NO_CALL, type CallState } from '../world/villageCalls';
+import { advanceCalls, CALL_EVERY_MS, NO_CALL, quietByTheRide, type CallState } from '../world/villageCalls';
 import { TILE_ANIMATION_SOURCE, TileAnimator, type AnimatedLayer } from '../world/tileAnimation';
 import { nearestOpenExit, walkingStepsFrom } from '../world/nearestExit';
 import { doorwayTowards, nearestByWalk, stepsTowards, wayTowards } from '../world/areaRoutes';
@@ -4216,12 +4216,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * Somebody calling out as the player goes past (`world/villageCalls.ts`),
-   * in the harbour's own bubble, over wherever they have got to on their beat.
+   * in the harbour's own bubble, over wherever they have got to on their beat -
+   * but not by the ride home the compass has brought them to (`quietByTheRide`).
    */
   private advanceVillageCalls(deltaMs: number): void {
     const { x, y } = this.currentTile;
+    const { mark } = this.raidWay();
+    const wayHome = mark?.out ? { x: Math.floor(mark.target.x / TILE_SIZE), y: Math.floor(mark.target.y / TILE_SIZE) } : undefined;
     const callers = this.currentMap.entities
-      .filter((entity) => entity.calls && this.npcSprites.has(entity.id) && !this.judgeTiming(entity))
+      .filter((entity) => entity.calls && this.npcSprites.has(entity.id) && !this.judgeTiming(entity) && !quietByTheRide(entity.position, wayHome))
       .map((entity) => {
         const sprite = this.npcSprites.get(entity.id) as Phaser.GameObjects.Sprite;
         const across = sprite.x / TILE_SIZE - x;

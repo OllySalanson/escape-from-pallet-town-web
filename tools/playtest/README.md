@@ -1286,6 +1286,8 @@ out for the wide one; take a phone picture in its own run.
 
 `lookBubble.mjs <test-mode build dir> <dir> [--port=N] [--window=WxH] [--before] [--shots]` lands on Mill Square. From nine tiles it holds L, has every townsperson in reach say every one of their lines, and fails any bubble seated over a caption on the screen (`docs/screens/cut-words/`).
 
+`quietRide.mjs <pixels test-mode build url> <dir> [--phone] [--before]` stands by the rides home at CHARCOAL TRACK and LOW WATER STAIR with the compass on each, listens for thirty seconds, and fails anything said by somebody there - or nothing said, once the compass is off it (`docs/screens/quiet-by-the-ride/`).
+
 `lookAnswer.mjs <test-mode build url> <dir> [--device=small|iphone] [--before]` taps the pad's LOOK in the harbour and in a raid, once on open ground with nothing named on the screen, which must be answered and the answer gone when the glance is over, and once beside something with a name, which must be named and nothing else said (`docs/screens/look-answer/`).
 
 `tabClear.mjs <test-mode build url> <dir> [--port=N] [--windows=WxH,..] [--before]` measures the canvas, the FEEDBACK tab, YOUR TEAM, FAVOURS and YOUR THINGS in the harbour at four window sizes, and photographs the harbour with the tab. It fails where the tab overlaps the game, its words run past the tab's ends over the harbour or over a screen (where the small windows' corner tabs stand), the tab stands on a screen's words, or a screen's edges are not the game's (`docs/screens/tab-clear/`, `docs/screens/feedback-tab-case/`, `docs/screens/feedback-plz/`).
