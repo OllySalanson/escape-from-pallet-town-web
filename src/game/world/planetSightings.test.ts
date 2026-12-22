@@ -13,12 +13,14 @@ import {
   RUN_STEPS,
   SEEN_WITHIN,
   seesThePlayer,
+  standsOutFrom,
   standsRound,
   SHOUT_AT_MS,
-  SHOUT_FOR_MS,
+  WORDS_FOR_MS,
   wayOff,
 } from './planetSightings';
 import { STEP_DURATION_MS } from '../movement/stepClock';
+import { isTallGrassInMap } from '../worldMap';
 import { frontDoorFor } from '../run/runGeneration';
 import { getCharacterDesign } from './characterDesigns';
 
@@ -27,9 +29,12 @@ const nobody = (): boolean => false;
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 describe('TEAM PLANET over what they took (the captain, 22 Dec 2026)', () => {
-  it("has one of them over JOY's bag on the first mission, drawn as Team Planet and nobody else", () => {
-    const first = planetSightingFor(ladderErrand(1).id);
-    expect(first).toMatchObject({ holds: true, shout: 'LEAVING ORBIT!' });
+  it('is met on each of the first three missions, drawn as Team Planet and nobody else: who took it, what they want, and that somebody sent them', () => {
+    expect([1, 2, 3].map((number) => planetSightingFor(ladderErrand(number).id)?.says)).toEqual([
+      'LEAVING ORBIT!',
+      'This town first. Next, the PLANET!',
+      'Wait till THE BOSS hears!',
+    ]);
     for (const { who } of PLANET_SIGHTINGS) {
       who.forEach((design) => expect(getCharacterDesign(design).description).toMatch(/Team Planet/));
     }
@@ -61,7 +66,7 @@ describe('TEAM PLANET over what they took (the captain, 22 Dec 2026)', () => {
     expect(RUN_STEP_MS).toBeLessThan(STEP_DURATION_MS);
     // The shout is up before they go, and long enough to read.
     expect(SHOUT_AT_MS).toBeLessThan(RUN_AT_MS);
-    expect(SHOUT_FOR_MS).toBeGreaterThanOrEqual(1800);
+    expect(WORDS_FOR_MS).toBeGreaterThanOrEqual(1800);
   });
 
   it('runs a walk of neighbouring open tiles, away from the player and never past them', () => {
@@ -79,9 +84,50 @@ describe('TEAM PLANET over what they took (the captain, 22 Dec 2026)', () => {
 
   it('stands whoever holds it beside where it lies and never on it, so their face is seen and what they drop is', () => {
     const thing = { x: 15, y: 15 };
-    expect(standsRound(2, thing, () => true)).toEqual([{ x: 16, y: 15 }, { x: 14, y: 15 }]);
-    expect(standsRound(1, thing, ({ x }) => x < 15)).toEqual([{ x: 14, y: 15 }]);
-    expect(standsRound(2, thing, () => false)).toEqual([]);
+    const all = (): boolean => true;
+    expect(standsRound(2, thing, all, () => false)).toEqual([{ x: 16, y: 15 }, { x: 14, y: 15 }]);
+    expect(standsRound(1, thing, ({ x }) => x < 15, () => false)).toEqual([{ x: 14, y: 15 }]);
+    expect(standsRound(2, thing, () => false, () => false)).toEqual([]);
+    // In the tall grass only when there is nowhere clear to stand.
+    expect(standsRound(2, thing, all, ({ x }) => x > 15)).toEqual([{ x: 14, y: 15 }, { x: 15, y: 14 }]);
+    expect(standsRound(2, thing, all, all)).toHaveLength(2);
+  });
+
+  it('stands a pair out from what is guarded, side by side, on the way in to it, and out of its reach', () => {
+    const field = open(30, 30);
+    const thing = { x: 15, y: 15 };
+    const [first, second] = standsOutFrom(thing, field, { x: 0, y: 15 }, () => true);
+    expect(first.y).toBe(second.y);
+    expect(Math.abs(first.x - second.x)).toBe(1);
+    for (const stand of [first, second]) {
+      const steps = Math.abs(stand.x - thing.x) + Math.abs(stand.y - thing.y);
+      expect(stand.x).toBeLessThan(thing.x);
+      expect(steps).toBeGreaterThanOrEqual(3);
+      expect(steps).toBeLessThanOrEqual(6);
+    }
+    expect(standsOutFrom(thing, field, { x: 0, y: 15 }, () => false)).toEqual([]);
+  });
+
+  it("has room for the pair out from MEOWTH's hoard and round OAK's parcel, on the raids the game lays", () => {
+    for (const number of [2, 3]) {
+      const landing = ladderErrand(number).landsAt ?? frontDoorFor(ladderErrand(number).mapId)!.id;
+      let raids = 0;
+      for (let seed = 1; seed <= 24; seed += 1) {
+        const raid = missionRaid(number, landing, seed);
+        if (!raid) continue;
+        raids += 1;
+        const { collision, layers } = raid.map;
+        const standsOn = ({ x, y }: { x: number; y: number }): boolean =>
+          collision[y]?.[x] === false && (layers.canopy.tiles[y]?.[x] ?? -1) < 0 && (layers.brim.tiles[y]?.[x] ?? -1) < 0;
+        const inGrass = (tile: { x: number; y: number }): boolean => isTallGrassInMap(raid.map, tile);
+        expect(raid.lying, `mission ${number}, seed ${seed}`).toBe(number === 3);
+        const stands = raid.lying
+          ? standsRound(2, raid.thing, standsOn, inGrass)
+          : standsOutFrom(raid.thing, collision, raid.landing.position, (tile) => standsOn(tile) && !inGrass(tile));
+        expect(stands, `mission ${number}, seed ${seed}`).toHaveLength(2);
+      }
+      expect(raids).toBeGreaterThan(18);
+    }
   });
 
   it('goes round what is in the way, and stands and fades with nowhere to go', () => {
@@ -112,7 +158,7 @@ describe('TEAM PLANET over what they took (the captain, 22 Dec 2026)', () => {
       raids += 1;
       expect(raid.lying).toBe(true);
       const { collision } = raid.map;
-      const [stand] = standsRound(1, raid.thing, ({ x, y }) => collision[y]?.[x] === false);
+      const [stand] = standsRound(1, raid.thing, ({ x, y }) => collision[y]?.[x] === false, () => false);
       // The walk from the landing to the bag, as far as where they look up.
       const left = stepDistances(collision, raid.thing);
       let player = raid.landing.position;

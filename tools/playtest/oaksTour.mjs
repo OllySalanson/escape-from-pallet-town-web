@@ -246,7 +246,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^JOY: "We've restored your Pokémon to full health\."$/,
     /^JOY: "Here - LEFTOVERS for .+ to hold!"$/,
     /^OAK: "The POLICEMAN wants a word\. This way!"$/,
-    /^POLICEMAN: "A MEOWTH's been robbing THE BOLTHOLE!"$/,
+    /^POLICEMAN: "TEAM PLANET's MEOWTH robbed THE BOLTHOLE!"$/,
     /^POLICEMAN: "It's in THE CROSSING with the key\."$/,
     /^OAK: "To the rail! And mind that MEOWTH!"$/,
   ],
@@ -887,11 +887,11 @@ try {
     check(bedThen?.onItsBed === true && !bedThen.atHeel, `walked about the house, the partner rests on its bed (${JSON.stringify(bedThen)})`);
     const sentIn = heard.findIndex((line) => /In you go/.test(line));
     const free = heard.findIndex((line) => /free to explore/.test(line));
-    const parcel = heard.findIndex((line) => /PARCEL's lost/.test(line));
+    const parcel = heard.findIndex((line) => /got my PARCEL/.test(line));
     check(sentIn >= 0 && free > sentIn, 'the harbour is said to be theirs after the house, not in its reveal');
     check(sawLook === 'with-oak', `once he has said it, the view goes with him to his lab's cloud (${sawLook})`);
     check(!heard.some((line) => /Wait!/.test(line)), 'nobody calls "Wait!" after them off the doorstep');
-    check(parcel > free && atTheLab.some((line) => /PARCEL's lost on HIGH MOOR/.test(line)), `the parcel is said when they walk up to him at his lab (${JSON.stringify(atTheLab)})`);
+    check(parcel > free && atTheLab.some((line) => /HIGH MOOR! TEAM PLANET's got my PARCEL/.test(line)), `the parcel is said when they walk up to him at his lab (${JSON.stringify(atTheLab)})`);
     check(progress.errands.find((e) => e.id === 'bolthole-key')?.status === 'completed', 'the key was handed over');
     check(progress.errands.find((e) => e.id === 'oaks-parcel')?.status === 'started', "Oak's parcel is the mission in hand");
     await until(`${BASE}.walkers.length === 0`, 'Oak and the POLICEMAN where they belong');

@@ -394,7 +394,7 @@ describe("Oak's parcel, said at his lab's cloud", () => {
 
     // Said with his name on it, as his every other line is (the usability re-test, 15 Dec 2026).
     const asks = parcel.errand.asks.map((line) => saidBy('OAK', line));
-    expect(asks).toEqual(['OAK: "My PARCEL\'s lost on HIGH MOOR."']);
+    expect(asks).toEqual(['OAK: "HIGH MOOR! TEAM PLANET\'s got my PARCEL!"']);
     scene.speakToShoreKeeper(parcel, parcel.shore);
     expect(said).toEqual(asks);
     expect(said[0]).not.toMatch(/Wait!/);
