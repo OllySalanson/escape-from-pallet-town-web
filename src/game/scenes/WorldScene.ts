@@ -2933,7 +2933,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const { elapsedMs, remainingMs, isEnraged } = session.manager.snapshot();
-    if (elapsedMs < session.shipAtMs || !this.mayLookUp() || (this.targetTile && elapsedMs < session.shipAtMs + SHIP_WAITS_MS) || (this.hunterPackHere()?.hunters ?? []).some(({ mode }) => SEEN_BY.has(mode))) {
+    if (elapsedMs < session.shipAtMs || !this.mayLookUp() || !this.cameraHasRested() || (this.targetTile && elapsedMs < session.shipAtMs + SHIP_WAITS_MS) || (this.hunterPackHere()?.hunters ?? []).some(({ mode }) => SEEN_BY.has(mode))) {
       return;
     }
     session.shipAtMs = null;

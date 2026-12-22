@@ -20,6 +20,8 @@ export default async ({ page, deploy, world, until, sceneIs, wait, film }) => {
   await until(sceneIs('world'), 'the square');
   await page.evaluate(`(() => {
     const w = window.__escapeFromPalletTownGame__.scene.getScene('world');
+    // The camera has had its rest since the landing.
+    w.lookedUpMs = -1e6;
     const cost = (window.__ship = { made: 0, frames: [] });
     const look = w.lookUpAtTheirShip?.bind(w);
     if (look) w.lookUpAtTheirShip = () => { const from = performance.now(); look(); if (w.moment) { cost.made = performance.now() - from; const update = w.moment.update.bind(w.moment); w.moment.update = () => { const at = performance.now(); const more = update(); cost.frames.push(performance.now() - at); return more; }; } };
