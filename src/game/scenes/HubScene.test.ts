@@ -965,24 +965,25 @@ describe('the standing board in the lobby', () => {
   });
 
   /**
-   * Free play after the ladder's first two missions (the guided-missions
-   * plan): the mission in hand comes first, on Oak's red
-   * ribbon, and is followed unless a job or nothing is chosen; until Oak's Lab
-   * wakes, Oak reads one job at the rail and his cork board offers no second.
+   * The mission in hand comes first, on Oak's red ribbon. Until free roam it is
+   * the only thing there is to go for (`base/firstChapter.ts`; Olly, 22 Dec 2026:
+   * "it should be quite strict until you're at the free roam stage"); from then on
+   * it is followed unless a job or nothing is chosen.
    */
-  describe('with OAK’S PARCEL in hand and the lab still under cloud', () => {
-    const progress = (): RaidProgress => ({
+  describe('with a mission in hand', () => {
+    const inHand = (errandId: string, home: readonly string[]): RaidProgress => ({
       ...chainBanked(2),
-      cloudEarned: 2,
-      cloudLifted: 2,
+      cloudEarned: home.length,
+      cloudLifted: home.length,
       errands: [
-        { id: 'medicine-bag', status: 'completed', found: 1, lossesHeard: 1 },
-        { id: 'bolthole-key', status: 'completed', found: 1, lossesHeard: 1 },
-        { id: 'oaks-parcel', status: 'started', found: 0, lossesHeard: 0, told: true },
+        ...home.map((id) => ({ id, status: 'completed' as const, found: 1, lossesHeard: 1 })),
+        { id: errandId, status: 'started', found: 0, lossesHeard: 0, told: true },
       ],
     });
-    const atTheRim = () => {
-      const { hub, start } = createHub(progress());
+    const beforeFreeRoam = (): RaidProgress => inHand('oaks-parcel', ['medicine-bag', 'bolthole-key']);
+    const inFreeRoam = (): RaidProgress => inHand('brocks-crate', ['medicine-bag', 'bolthole-key', 'oaks-parcel']);
+    const atTheRim = (progress: RaidProgress) => {
+      const { hub, start } = createHub(progress);
       const insertion = frontDoorFor('greystone-vale')!;
       hub.flow.togglePokemon('bulbasaur-1');
       hub.flow.chooseInsertion(insertion.id);
@@ -994,17 +995,18 @@ describe('the standing board in the lobby', () => {
       return { hub, start, insertion, picks, step };
     };
 
-    it('rides the mission first, then the one job Oak reads, then nothing', () => {
-      const { insertion, picks } = atTheRim();
-      expect(jobsForMap('greystone-vale', progress())).toHaveLength(2);
-      const choices = picks.outlook.aimsAt(insertion.id);
-      expect(choices).toHaveLength(3);
-      expect(choices[0]).toBe('mission');
-      expect(picks.outlook.aimAt(insertion.id)).toMatchObject({ kind: 'mission', mission: { errandId: 'oaks-parcel', held: false } });
+    it('has nothing beside OAK’S PARCEL, whichever way it is stepped: the last thing before free roam', () => {
+      const { insertion, picks, step } = atTheRim(beforeFreeRoam());
+      expect(jobsForMap('greystone-vale', beforeFreeRoam())).toHaveLength(2);
+      expect(picks.outlook.aimsAt(insertion.id)).toEqual(['mission']);
+      for (const by of [1, -1, -1] as const) {
+        step(by);
+        expect(picks.outlook.aimAt(insertion.id)).toMatchObject({ kind: 'mission', mission: { errandId: 'oaks-parcel', held: false } });
+      }
     });
 
     it('sends the raid out for the parcel with no job, its ride not held', () => {
-      const { hub, start } = atTheRim();
+      const { hub, start } = atTheRim(beforeFreeRoam());
       deploy(hub, start);
       const { runSession } = start.mock.calls[0][1] as WorldSceneData;
       expect(runSession.plan?.contract).toBeUndefined();
@@ -1012,8 +1014,16 @@ describe('the standing board in the lobby', () => {
       expect(runSession.plan?.guidedMission?.held).toBeUndefined();
     });
 
+    it('rides the mission first in free roam, then each job, then nothing', () => {
+      const { insertion, picks } = atTheRim(inFreeRoam());
+      const choices = picks.outlook.aimsAt(insertion.id);
+      expect(choices).toHaveLength(jobsForMap('greystone-vale', inFreeRoam()).length + 2);
+      expect(choices[0]).toBe('mission');
+      expect(picks.outlook.aimAt(insertion.id)).toMatchObject({ kind: 'mission', mission: { errandId: 'brocks-crate', held: false } });
+    });
+
     it('carries the job instead once it is chosen', () => {
-      const chosen = atTheRim();
+      const chosen = atTheRim(inFreeRoam());
       chosen.step(1);
       deploy(chosen.hub, chosen.start);
       const job = (chosen.start.mock.calls[0][1] as WorldSceneData).runSession.plan;
@@ -1022,7 +1032,7 @@ describe('the standing board in the lobby', () => {
     });
 
     it('follows nothing once nothing is chosen', () => {
-      const none = atTheRim();
+      const none = atTheRim(inFreeRoam());
       none.step(-1);
       expect(none.picks.outlook.aimAt(none.insertion.id)).toEqual({ kind: 'none' });
       deploy(none.hub, none.start);
