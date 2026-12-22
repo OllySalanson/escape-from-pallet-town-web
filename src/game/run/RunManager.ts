@@ -105,6 +105,8 @@ export interface RunSnapshot {
    * result screen names it on its own rather than as supplies spent.
    */
   readonly droppedItems: readonly ItemStack[];
+  /** What a hunter was given to go away (`world/handItOver.ts`): not used up either, and not put down. */
+  readonly handedOver: readonly ItemStack[];
   /** See `RunConfig.secureFilledForYou`; absent reads as chosen. */
   readonly secureFilledForYou?: boolean;
   /**
@@ -189,6 +191,7 @@ export class RunManager {
   private returnedPokemonValue: Pokemon[] = [];
   private foundItemsValue: ItemStack[] = [];
   private droppedItemsValue: ItemStack[] = [];
+  private handedOverValue: ItemStack[] = [];
   private secureFilledForYouValue = false;
   private contractStepsValue: string[] = [];
   private secureFootprintsValue: readonly GridCargo[] = [];
@@ -256,6 +259,7 @@ export class RunManager {
     this.returnedPokemonValue = [];
     this.foundItemsValue = [];
     this.droppedItemsValue = [];
+    this.handedOverValue = [];
     this.secureFilledForYouValue = config.secureFilledForYou ?? false;
     this.contractStepsValue = [];
     this.defeatedTrainersValue = 0;
@@ -376,6 +380,14 @@ export class RunManager {
       const left = stack.quantity - quantity;
       return left > 0 ? [{ itemId, quantity: left }] : [];
     });
+    return this.snapshot();
+  }
+
+  /** Records something a hunter was handed, and ran off with. */
+  public registerHandedOver(itemId: ItemId, quantity = 1): RunSnapshot {
+    this.requirePhase('register something handed over', RunPhase.InRun);
+    validateItemStack({ itemId, quantity });
+    this.handedOverValue = combineItems([...this.handedOverValue, { itemId, quantity }]);
     return this.snapshot();
   }
 
@@ -577,6 +589,7 @@ export class RunManager {
       ...(this.walkingCatchValue ? { walkingCatch: this.walkingCatchValue } : {}),
       foundItems: [...this.foundItemsValue],
       droppedItems: [...this.droppedItemsValue],
+      handedOver: [...this.handedOverValue],
       ...(this.secureFilledForYouValue ? { secureFilledForYou: true } : {}),
       contractSteps: [...this.contractStepsValue],
       recoveredFieldKit: this.contractStepsValue.includes(FIELD_KIT_STEP_ID),

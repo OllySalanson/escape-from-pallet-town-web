@@ -20118,6 +20118,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           fight();
           return;
         }
+        session.manager.registerHandedOver(wanted);
         // They stand for it to land in their hands, and then they are off.
         pack.engagedId = null;
         delete session.hunterTeams?.[hunter.rivalId];
