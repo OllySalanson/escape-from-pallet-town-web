@@ -15,6 +15,7 @@ vi.mock('phaser', () => ({
 }));
 
 import { BANK_MISSIONS, missionOfBank } from '../base/bankMissions';
+import { doorNamed } from '../base/doors';
 import { oakTakesYou, oakTakesYouOn } from '../base/oakEscort';
 import { ScriptedWalker } from '../base/scriptedWalker';
 import type { GridPosition } from '../movement/gridMovement';
@@ -503,6 +504,24 @@ describe("Oak's walks home, walked by him", () => {
     const besideThem = aScene({ currentTile: { ...spot }, partner: { standingTile: () => ({ x: spot.x - 1, y: spot.y }), comeToHeel } });
     besideThem.partnerStepsBeside(heel);
     expect(comeToHeel).toHaveBeenCalledOnce();
+  });
+
+  it('goes home round a player he was sent away by, wherever they are stepping, and never waits for them (22 Dec 2026)', () => {
+    const doorway = doorNamed('raid-arena')!.tiles[0];
+    const below = (steps: number): GridPosition => ({ x: doorway.x, y: doorway.y + steps });
+    const oak = { ...oakWalking(), tile: below(4), facing: 'up', standing: true, patient: true, fadeOut: vi.fn() };
+    // BACK pressed part way through a step: behind him still, and stepping up to him.
+    const scene = aScene({ currentTile: below(2), targetTile: below(3), savedGame: { raidProgress: { cloudEarned: 3, cloudLifted: 2 } } });
+
+    (scene as unknown as { oakGoesHome(oak: unknown): void }).oakGoesHome(oak);
+
+    const way = oak.walk.mock.calls[0][0] as GridPosition[];
+    expect(way[0]).toEqual(below(4));
+    expect(way.at(-1)!.y).toBe(doorway.y);
+    expect(way).not.toContainEqual(below(2));
+    expect(way).not.toContainEqual(below(3));
+    // Shut in all the same, he gives up and goes, as anybody walked home does.
+    expect(oak.patient).toBe(false);
   });
 
   it("points the way clear of the hint's plate: on Oak's short walk it stood on the hint's own words", () => {

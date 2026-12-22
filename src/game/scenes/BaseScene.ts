@@ -6640,14 +6640,21 @@ export class BaseScene extends Phaser.Scene {
       .find((tile) => !blocked(tile) && !(this.partner?.standsOn(tile) ?? false));
   }
 
-  /** Somebody walked home through a door, fading as they go in. */
+  /**
+   * Somebody walked home through a door, fading as they go in: round the player,
+   * and the tile they are stepping to, and waiting on nobody any more. Oak, let
+   * go of on his short walk, stayed as patient as he leads: he said "Off you
+   * go, then!" and stood against the player until they moved (22 Dec 2026).
+   */
   private walkThroughDoor(walker: ScriptedWalker, doorId: string, then?: () => void): void {
+    walker.patient = false;
+    const players = [this.currentTile, ...(this.targetTile ? [this.targetTile] : [])];
     const door = doorNamed(doorId);
     const doorway = door
       ? [...door.tiles].sort((a, b) => Math.abs(a.x - walker.tile.x) + Math.abs(a.y - walker.tile.y) - (Math.abs(b.x - walker.tile.x) + Math.abs(b.y - walker.tile.y)))[0]
       : undefined;
     const path = doorway
-      ? straightestPath(walker.tile, walker.facing, doorway, (tile) => this.isBlocked(tile) || sameTile(tile, this.currentTile))
+      ? straightestPath(walker.tile, walker.facing, doorway, (tile) => this.isBlocked(tile) || players.some((at) => sameTile(at, tile)))
       : null;
     walker.walk(path ?? [walker.tile], () => walker.fadeOut(then));
   }
