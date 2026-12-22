@@ -5,6 +5,7 @@ import { DIALOG_FONT_SIZE } from './screenType';
 import { FRAME_DEPTH, UI } from './uiPalette';
 import { touchPlay } from '../input/touchPlay';
 import { keepingNamesWhole, withNamesWhole, withoutWidow } from './dialogBoxes';
+import { canvasDips, dipCanvas } from './canvasDip';
 
 /**
  * A decision the player has to take before something irreversible happens.
@@ -116,6 +117,10 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
   private readonly boxBounds: { width: number; height: number } | null;
   /** How tall each answer's row is: FireRed's, or a fingertip while the pad is up. */
   private readonly answerRow: number;
+  /** The answers' window: what is left standing for a beat, dipped, once one is given. */
+  private readonly answerFrame: Phaser.GameObjects.Graphics;
+  /** True while an answer is being given, when the caller takes the question down. */
+  private answering = false;
 
   public constructor(scene: Phaser.Scene, options: ChoicePromptOptions) {
     super(scene, options.x, options.y);
@@ -184,6 +189,7 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     const answerFrame = scene.add.graphics();
     drawFramedWindow(answerFrame, { x: windowX, y: windowY, width: windowWidth, height: windowHeight });
     this.add(answerFrame);
+    this.answerFrame = answerFrame;
     this.marks = scene.add.graphics();
     this.add(this.marks);
 
@@ -247,7 +253,31 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
   public confirm(): void {
     const options = this.optionLabels;
     answers.set(this.askedIn, { n: (answers.get(this.askedIn)?.n ?? 0) + 1, label: options[this.selectedIndex] ?? '', options });
+    this.answering = true;
     this.onChoose(this.selectedIndex);
+    this.answering = false;
+  }
+
+  /**
+   * Taken down by its own answer, the question goes at once and the answers'
+   * window stays one beat, pressed in with the answer given lit
+   * (`canvasDip.ts`), under whatever is said next and dead to a press. Backed
+   * out of, or gone with its scene, all of it goes at once.
+   */
+  public override destroy(fromScene?: boolean): void {
+    if (fromScene || !this.answering || !this.scene || !canvasDips()) {
+      super.destroy(fromScene);
+      return;
+    }
+    this.answering = false;
+    const kept: readonly unknown[] = [this.answerFrame, this.marks, ...this.optionTexts];
+    for (const child of this.list) {
+      (child as unknown as Phaser.GameObjects.Components.Visible).setVisible?.(kept.includes(child));
+    }
+    this.optionTexts.forEach((text) => text.disableInteractive());
+    this.render(true);
+    this.setDepth(this.depth - 1);
+    dipCanvas(this.scene.time, [this], () => super.destroy());
   }
 
   public get selected(): number {
@@ -297,12 +327,16 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
   /**
    * The cursor stands in its column beside the answer it is on, and that is
    * the whole of the mark: FireRed's YES/NO lights no row and greys no answer,
-   * and an answer in soft ink read as one that could not be chosen.
+   * and an answer in soft ink read as one that could not be chosen. The one
+   * moment a row is lit is as it is `given`.
    */
-  private render(): void {
+  private render(given = false): void {
     this.marks.clear();
     const row = this.rows[this.selectedIndex];
     if (row) {
+      if (given) {
+        this.marks.fillStyle(UI.paperLit.value, 1).fillRect(row.x, row.y, row.width, this.answerRow);
+      }
       drawPopupCursor(this.marks, row.x + ANSWER_INSET / 2, row.y + Math.floor((this.answerRow - LARGE_CURSOR_HEIGHT) / 2) + 1);
     }
   }

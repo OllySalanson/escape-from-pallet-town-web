@@ -1722,6 +1722,28 @@ body.touch-play .feedback-tab {
 .tp-chip.is-away {
   visibility: hidden;
 }
+/* A press answers: every button on the page goes a game pixel down under a
+   press and pops a pixel proud on its way back up, for a mouse, a key and a
+   thumb alike. `ui/pressDip.ts` puts the two classes on and carries them
+   across a redraw, so nothing here is `:active`, which a key's press never is.
+   A button off the menus has a pixel of its own, or none. */
+button.is-dipped {
+  translate: 0 var(--u, var(--gu, 2px));
+  filter: brightness(0.93);
+}
+button.is-popping {
+  translate: 0 calc(var(--u, var(--gu, 2px)) * -1);
+}
+/* Asked for less motion, a press is a shade darker where it stands. */
+@media (prefers-reduced-motion: reduce) {
+  button.is-dipped,
+  button.is-popping {
+    translate: none;
+  }
+  button.is-dipped {
+    filter: brightness(0.88);
+  }
+}
 /* Kept out of the Pixel UI block below, whose every rule is scoped to a screen: these hang off the page's touch play. */
 /* Tapped, each row and button is a fingertip tall: at a phone's game pixel
    they were 16 to 18 CSS pixels, under half a thumb, while the card had room
@@ -5732,6 +5754,28 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   min-width: calc(var(--u) * 140);
 }
 
+/* --- A press answers ----------------------------------------------------- *
+   How a pressed button sits on its ledge: it goes into it, and the ledge
+   stays where it was. The dip itself is the page's, for every button there is
+   (`button.is-dipped`, above this block; `ui/pressDip.ts`). */
+.pixel-ui .px-button.is-dipped {
+  box-shadow: none;
+}
+.pixel-ui .px-button.is-popping {
+  box-shadow: 0 calc(var(--u) * 3) 0 calc(var(--u) * -1) var(--line);
+}
+.pixel-ui .rim-card .rim-home.is-dipped {
+  box-shadow: inset 0 0 0 var(--u) var(--line);
+}
+/* The arena's cards lean over a drop shadow, and the one under the cursor
+   stands six pixels up: a press comes down from there. */
+.pixel-ui .bold-card.is-dipped:focus {
+  translate: 0 calc(var(--u) * -5);
+}
+.pixel-ui .bold-card.is-popping:focus {
+  translate: 0 calc(var(--u) * -7);
+}
+
 /* --- Where the pointer is, on a screen where it only previews ------------ *
    On a screen whose rows are a choice of who receives something the pointer
    does not move the cursor (`ui/pointerPreview.ts`), so the two can be on
@@ -8743,7 +8787,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   white-space: normal;
 }
 /* +N AT BASE is pressed, to YOUR TEAM, so it stands in a lit window as the
-   card's LAND, JOB and SKY do, and dips a pixel under a finger or the mouse. */
+   card's LAND, JOB and SKY do. */
 .pixel-ui .rim-card .rim-home {
   position: relative;
   margin: 0;
@@ -8757,10 +8801,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 .pixel-ui .rim-card .rim-home:hover {
   background: #ffffff;
-}
-.pixel-ui .rim-card .rim-home:active {
-  top: var(--u);
-  box-shadow: inset 0 0 0 var(--u) var(--line);
 }
 :where(.pixel-ui) .rim-mons {
   display: flex;
@@ -11827,9 +11867,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui.controls-bar :is(.cb-tile, .cb-team):not(.is-inert):hover {
   background: var(--paper-lit);
   box-shadow: inset 0 0 0 var(--u) var(--gold-ink);
-}
-.pixel-ui.controls-bar :is(.cb-tile, .cb-team):not(.is-inert):active {
-  transform: translateY(var(--u));
 }
 /* The team, front and centre: who is in the party, each at its pace, a pip of
    health under it. */

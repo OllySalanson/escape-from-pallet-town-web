@@ -18,6 +18,7 @@ import { watchMenuWords } from './game/ui/menuWords';
 import { menuLayer } from './game/display/menuStage';
 import { installTouchPad } from './game/ui/touchPad';
 import { installSystemBack } from './game/input/systemBack';
+import { installPressDip } from './game/ui/pressDip';
 import { sendKey } from './game/input/syntheticKeys';
 import { installControlsBar, ringingKey } from './game/ui/controlsBar';
 import {
@@ -56,6 +57,9 @@ if (import.meta.env.DEV) {
 const stopWatchingTouch = watchTouchPlay(window);
 // ...and a long press there is a press, never the browser's menu for what was pressed.
 const stopWithholdingMenu = withholdBrowserMenu(window);
+
+// Every button on the page dips as it is pressed and pops back (`ui/pressDip.ts`).
+const stopPressDip = installPressDip();
 
 // Before the first scene exists, so no text is ever painted the soft way.
 installPixelText(Phaser.GameObjects.Text);
@@ -278,6 +282,7 @@ if (import.meta.hot) {
     stopWatchingViewport();
     stopWatchingTouch();
     stopWithholdingMenu();
+    stopPressDip();
     stopRewording();
     menuWords.stop();
     touchPad.destroy();
