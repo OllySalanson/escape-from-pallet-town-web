@@ -4,7 +4,8 @@
 //
 // In THE BOLTHOLE, decorating by the pad's own keys on a phone: nothing in
 // hand, over a plant, and holding a chair out of the box. DONE and the box's
-// two keys have to stand in the same places in all three, and DONE pressed
+// two keys have to stand in the same places in all three, the keys along the
+// foot clear of the panel at the top, and DONE pressed
 // with the chair in hand has to leave it where it was shown, in the save too.
 // `before` photographs an older build and holds nothing. Exits 1 on a failure.
 import { mkdirSync } from 'node:fs';
@@ -34,10 +35,16 @@ console.log(faults.length === 0 ? 'all as it should be' : `${faults.length} faul
 process.exitCode = faults.length === 0 || before ? 0 : 1;
 
 async function play(size) {
-  const { page, phone, frames, wait, real, base, shot, until, check, openBy } = await standInTheHall(browser, { url, out, stage: 'twentieth', size, faults, name: 'done' });
+  const { page, phone, frames, wait, real, base, shot, until, key, check, openBy } = await standInTheHall(browser, { url, out, stage: 'twentieth', size, faults, name: 'done' });
   await page.evaluate(`(${GAME}.scene.getScene('base').scene.restart({ room: 'bolthole', at: { x: 7, y: 6 }, facing: 'up' }), 0)`);
-  await until(`(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && b.place.room?.id === 'bolthole' && !b.dialogBox?.visible; })()`, 'THE BOLTHOLE');
-  await wait(500);
+  await frames(4);
+  const free = `(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && b.room?.id === 'bolthole' && !b.boxQuestion && !b.dialogBox?.visible; })()`;
+  for (let guard = 0; guard < 120 && !(await page.evaluate(free)); guard += 1) {
+    if (await base('b.dialogBox?.visible === true')) await key('Space');
+    await wait(100);
+  }
+  await until(free, 'THE BOLTHOLE');
+  await wait(600);
   await openBy('KeyH');
   await until(`Boolean(${GAME}.scene.getScene('base').decor)`, 'decorating');
   const pointAt = async (x, y) => {
@@ -71,6 +78,8 @@ async function play(size) {
   const held = await base('b.decor.state.held && { id: b.decor.state.held.id, x: b.decor.state.cursor.x - b.decor.state.held.grab.x, y: b.decor.state.cursor.y - b.decor.state.held.grab.y }');
   check(held?.id === 'small-chair', `the chair is in hand: ${JSON.stringify(held)}`);
   if (before) return;
+  const apart = await base(`(() => { const { hintPlate, decor, scale } = b; return { keys: hintPlate, panel: decor.status.y + decor.status.height, tall: scale.height }; })()`);
+  check(!apart.keys || (apart.keys.top > apart.panel && apart.keys.top > apart.tall / 2), `the keys stand along the foot, clear of the panel: ${JSON.stringify(apart)}`);
   for (const code of ['KeyQ', 'KeyE', 'KeyH']) {
     const places = Object.values(seen).map((each) => String(each[code]));
     check(new Set(places).size === 1 && places[0] !== 'undefined', `${code} stands in one place whatever is in hand: ${places.join(' / ')}`);

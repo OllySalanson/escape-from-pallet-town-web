@@ -10119,6 +10119,11 @@ export class BaseScene extends Phaser.Scene {
       return { x: this.scale.width - width - HINT_MARGIN, y: foot };
     }
     const centred = Math.round((this.scale.width - width) / 2);
+    // The top is the panel's while decorating, and the player is read through: put up there
+    // as the camera stood back, the keys lay across what the panel said.
+    if (this.decor) {
+      return { x: centred, y: foot };
+    }
     // The player's tile where it is drawn on the screen, which in a room drawn twice over is twice the size.
     const standing = this.worldOnScreen({ x: this.currentTile.x * TILE_SIZE, y: this.currentTile.y * TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE });
     const under = standing.y + standing.height > foot;
@@ -11380,6 +11385,9 @@ export class BaseScene extends Phaser.Scene {
     const inRoom = faced.x >= 0 && faced.y >= 0 && faced.x < this.place.width && faced.y < this.place.height;
     const layout: Placement[] = built.home.house.map(({ id, room, x, y, facing }) => ({ id, room, x, y, facing }));
     this.decor = new DecorateMode(this.decorateHost(), layout, inRoom ? faced : this.currentTile);
+    // Its first line was placed before it was known to be decorating (`hintPlace`).
+    this.hintShown = '\u0000';
+    this.decor.draw();
     this.readThroughFigures(true);
     this.configureCamera(true);
   }
