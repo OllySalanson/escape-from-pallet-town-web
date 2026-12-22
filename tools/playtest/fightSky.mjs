@@ -2,7 +2,7 @@
 // same evening on either side of it (`openedToTheSky` in
 // `src/game/scenes/battleBackdrop.ts`; `docs/screens/fight-sky/`).
 //
-//   TZ=<zone> node tools/playtest/fightSky.mjs <pixels build url> <dir> [--window=WxH | --phone=portrait|small] [--foes=pidgey,shellder,gastly,charmander] [--double] [--film [--who=blue]] [--live] [--seed=4]
+//   TZ=<zone> node tools/playtest/fightSky.mjs <pixels build url> <dir> [--window=WxH | --phone=portrait|small] [--foes=pidgey,shellder,gastly,charmander] [--double] [--film [--who=blue]] [--live] [--reload] [--seed=4]
 //
 // The hour is the player's own clock, so it is the page's time zone: `TZ` names
 // one. `valley.png` is the raid the moment before, `fight-<foe>.png` the commands
@@ -10,7 +10,10 @@
 // against two. `--film` is a hunter's whole entrance instead (`--who=lorelei` for
 // one who is not BLUE), from their look at you to the commands of the fight, a
 // picture every 50 ms (`film-00000.png`...).
-// `--live` says what drawing the field cost. It says what the raid's hour was and fails if the fight's is another.
+// `--live` starts the fight at real speed and says how its frames came;
+// `--reload` closes the page in the fight and comes back to it. It says what the
+// raid's hour was and what drawing the field cost, and fails if the fight's hour
+// is another.
 import { GAME, sceneIs } from './deploy.mjs';
 import { planetArgs, planetRaid } from './planetRaid.mjs';
 
@@ -62,22 +65,44 @@ try {
   await shoot('valley');
   const clock = await world(`b.runSession.plan.conditions.hour`);
   console.log(`the raid's hour: ${clock}`);
-  if (flag('live')) await page.evaluate(`{ const b = ${FIGHT}, real = b.drawBackdrop.bind(b); window.fieldCosts = []; b.drawBackdrop = () => { const from = performance.now(); real(); window.fieldCosts.push(+(performance.now() - from).toFixed(1)); }; }`);
+  await page.evaluate(`{ const b = ${FIGHT}, real = b.drawBackdrop.bind(b); window.fieldCosts = []; b.drawBackdrop = () => { const from = performance.now(); real(); window.fieldCosts.push(+(performance.now() - from).toFixed(1)); }; }`);
   if (flag('film')) await film();
   else await stills(clock);
-  if (flag('live')) console.log(`drawing the field took, in ms: ${await page.evaluate('window.fieldCosts.join(", ")')}`);
+  if (!flag('reload')) console.log(`drawing the field took, in ms: ${await page.evaluate('window.fieldCosts.join(", ")')}`);
 } finally {
   await raid.close();
 }
 
 /** One fight after another in the same place, each at its commands. */
 async function stills(clock) {
-  await world(`(b.transitionToBattle({ wild: { speciesId: '${foes[0]}', level: 4, shiny: false }, teachingBattle: false }), 0)`);
+  const start = `b.transitionToBattle({ wild: { speciesId: '${foes[0]}', level: 4, shiny: false }, teachingBattle: false })`;
+  if (flag('live')) {
+    const gaps = await world(`new Promise((done) => {
+      const gaps = []; let last = performance.now(); const until = last + 5000;
+      const each = (now) => { gaps.push(now - last); last = now; if (now < until) requestAnimationFrame(each); else { ${GAME}.pauseLoop(); done(gaps.sort((a, c) => a - c)); } };
+      ${GAME}.resumeLoop(); requestAnimationFrame(each); ${start};
+    })`);
+    console.log(`the fight starting at real speed: ${gaps.length} frames in 5 s, usually ${gaps[gaps.length >> 1].toFixed(1)} ms apart, the longest ${gaps.slice(-3).map((gap) => gap.toFixed(0)).join(', ')} ms`);
+  } else await world(`(${start}, 0)`);
   await toTheCommands();
   await shoot(`fight-${foes[0]}`);
   const sky = await battle(`(b.fight.wash ? (b.fight.wash.alpha > 0.3 ? 'night' : 'dusk') : 'day')`);
   console.log(`the fight's hour: ${sky}`);
   if (sky !== clock) throw new Error(`the valley is at ${clock} and the fight at ${sky}`);
+  if (flag('reload')) {
+    const { href } = await page.evaluate('({ href: location.href })');
+    await page.send('Page.navigate', { url: 'about:blank' });
+    await page.send('Page.navigate', { url: href });
+    await new Promise((resolve) => setTimeout(resolve, 6000));
+    await page.evaluate(`${GAME}.pauseLoop()`);
+    for (let guard = 0; guard < 80 && !(await page.evaluate(sceneIs('battle'))); guard += 1) {
+      await press('Space');
+      await wait(300);
+    }
+    await toTheCommands();
+    await shoot('come-back-to');
+    return;
+  }
   await press('Space');
   await wait(400);
   await shoot('moves');
