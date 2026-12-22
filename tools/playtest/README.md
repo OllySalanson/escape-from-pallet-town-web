@@ -574,6 +574,9 @@ the one at the screen's edge is under a fortieth of the picture across.
 reads everything out and then presses nothing: the arrow in the gate has to be lit straight ahead of them and `[SPACE] JUMP` drawn from every
 one, neither before BLUE has gone in, and walking up has to look down.
 
+`streetSays.mjs <test-mode build url> <out dir> [--phone=portrait|small]` stands in THE CROSSING for ninety seconds and writes down what is called out: nobody may
+say a thing twice. Then lays the player's own things on the porter's beat, and nobody may stop beside them.
+
 `starterBalls.mjs <url> <dir> [--port=N] [--window=normal|small]` plays Oak's balls at THE RAID ARENA's rail and the partner swap
 with real pointer paths, clicks and keys at a normal and a small window, failing
 if looking at a ball writes anything, a NOT NOW takes one, the door lets a new

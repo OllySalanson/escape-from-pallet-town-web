@@ -232,6 +232,8 @@ export interface ActiveRunSession {
    * world rebuilt after a fight, or after a reload.
    */
   planetSeen?: boolean;
+  /** What the townspeople have called out this raid, and when, so that nobody says it again a fight later (`world/villageCalls.ts`). */
+  callsSaid?: Readonly<Record<string, number>>;
   /**
    * The steps there were left to that thing each time they ran by with it on
    * the way there (`passDue`), so a fight or a reload does not bring them by
