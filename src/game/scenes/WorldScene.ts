@@ -431,6 +431,8 @@ import { ROOM_PHRASES, TALK_LIST_OPEN_MS } from '../raidRoom/roomTalk';
 import { roomOpenedDoors } from '../raidRoom/roomBosses';
 import { HarbourFigures } from '../base/harbourFigures';
 import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
+import { RARE_LIGHT, lightLeaking, lightRisen, rareBeingSearched, type LightNow, type RareTier } from '../feel/rareLight';
+import { RareLight } from '../ui/RareLight';
 import { SpeechBubble, bubbleSeat, offScreenSides, wholeOnScreen } from '../base/speechBubble';
 import { advanceCalls, CALL_EVERY_MS, NO_CALL, quietByTheRide, type CallState } from '../world/villageCalls';
 import { TILE_ANIMATION_SOURCE, TileAnimator, type AnimatedLayer } from '../world/tileAnimation';
@@ -1396,6 +1398,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private chunkAnchor: Phaser.GameObjects.Zone | null = null;
   private tileAnimator: TileAnimator | null = null;
   private bird: HarbourBird | null = null;
+  /** The light a rare find comes up in (`feel/rareLight.ts`), and the find risen in it. */
+  private rareLight: RareLight | null = null;
+  private rareRisen: { readonly at: GridPosition; readonly tier: RareTier; readonly itemId: ItemId; ms: number } | null = null;
+  private rareLeaking = false;
   /** The rain over a place that rains (`ui/rainOverlay.ts`), made the first time it is needed. */
   private rain: RainOverlay | null = null;
   /** The omen's shadow while it is crossing the screen (`world/omens.ts`). */
@@ -2254,6 +2260,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   public create(data: WorldSceneData = {}): void {
     // A battle shut the scene down and took the bird's two images with it.
     this.bird = null;
+    // The light over a rare find with them.
+    this.rareLight = null;
+    this.rareRisen = null;
+    this.rareLeaking = false;
     // And the rain's graphics with them.
     this.rain = null;
     // A shadow mid-crossing went with the world it was drawn in.
@@ -3272,6 +3282,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.advanceIdleFigures(deltaMs);
     this.animateGroundInView(deltaMs);
     this.updateBird(deltaMs);
+    this.updateRareLight(deltaMs);
     this.updateRain(deltaMs);
     this.raidNight?.setOutdoors((this.currentArea()?.kind ?? 'outdoors') === 'outdoors');
     this.updateOmen(deltaMs);
@@ -4515,6 +4526,42 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if ((this.currentArea()?.kind ?? 'outdoors') === 'outdoors') {
       this.bird?.update(deltaMs);
     }
+  }
+
+  /** Light out of a bag with something rare in it: a leak while it is being searched for, a beam as it comes to light. */
+  private updateRareLight(deltaMs: number): void {
+    if (!RARE_LIGHT || this.reducedMotion || !this.runSession || !this.textures?.createCanvas) {
+      return;
+    }
+    if (this.rareRisen) {
+      this.rareRisen.ms += deltaMs;
+      const now = lightRisen(this.rareRisen.ms, this.rareRisen.tier);
+      if (now) {
+        this.drawRareLight(now, this.rareRisen.tier, this.rareRisen.at, this.rareRisen.itemId);
+        return;
+      }
+      this.rareRisen = null;
+      this.rareLight?.out();
+    }
+    const { search } = this;
+    const near = search?.kind === 'cache' ? rareBeingSearched(this.searchStateOf(search.poi), search.pieces) : null;
+    if (near && search?.kind === 'cache') {
+      const now = lightLeaking(near.share);
+      if (now.beam && !this.rareLeaking) {
+        this.rareLeaking = true;
+        audioManager.play('rareLeak');
+      }
+      this.drawRareLight(now, near.tier, search.poi.position, search.pieces[0].itemId);
+    } else if (this.rareLeaking) {
+      // Walked away from with the lid still shut: it goes out.
+      this.rareLeaking = false;
+      this.rareLight?.out();
+    }
+  }
+
+  private drawRareLight(now: LightNow, tier: RareTier, at: GridPosition, itemId: ItemId): void {
+    this.rareLight ??= new RareLight(this);
+    this.rareLight.draw(now, tier, (at.x + 0.5) * TILE_SIZE, at.y * TILE_SIZE + TILE_SIZE - 4, itemId);
   }
 
   private createExtractionPoints(): void {
@@ -14100,7 +14147,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // A bag's rare find or treasure comes to light with the one bright
       // sound the raid keeps for a prize; anything else with a tick.
       const cameToLight = search.pieces.slice(revealedBefore, piecesRevealed(search.pieces, now.searchedMs));
-      audioManager.play(cameToLight.some(isPrizeFind) ? 'prizeSighted' : 'select');
+      const prize = cameToLight.find(isPrizeFind);
+      audioManager.play(prize ? 'prizeSighted' : 'select');
+      if (prize) {
+        this.rareLeaking = false;
+        this.rareRisen = { at: search.poi.position, tier: prize.find, itemId: prize.itemId, ms: 0 };
+      }
       // TAKE ALL takes what is left as it comes to light.
       if (search.takingAll) {
         this.takeSearched(piecesToTake(now, search.pieces));
