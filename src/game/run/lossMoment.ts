@@ -70,6 +70,9 @@ export interface LossPile {
  */
 export const LOSS_PILE_SHOWN = 3;
 
+/** How many caught and not kept stand by the bag where they fell, one on each side of it; a third is in the row with the things. */
+export const LOSS_STANDING = 2;
+
 /**
  * The words under the bag lying where the player fell: the one place on the
  * card that is not a picture they already know - the chest is THE CHEST, and
