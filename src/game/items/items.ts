@@ -762,7 +762,7 @@ export const ITEMS = {
     displayName: "Oak's Parcel",
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 1 },
-    description: "A parcel for Professor Oak, lost off the drove road on High Moor. He has been waiting on it.",
+    description: "A parcel for Professor Oak. TEAM PLANET took it up on High Moor. He has been waiting on it.",
     effect: { type: 'errand' },
   },
   'medicine-bag': {
@@ -770,7 +770,7 @@ export const ITEMS = {
     displayName: 'Medicine Bag',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 2 },
-    description: "The Pokémon Center's spare medicine bag. It went out to Millbrook and never came home. Joy wants it back.",
+    description: "The Pokémon Center's medicine bag. TEAM PLANET took it as far as Millbrook. Joy wants it back.",
     effect: { type: 'errand' },
   },
   // The harbour's missions (`base/bankMissions.ts`): what the people of each
@@ -780,7 +780,7 @@ export const ITEMS = {
     displayName: 'Tackle Box',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 1 },
-    description: "The ANGLER's tackle box, every lure in it, left at the Anglers' Stage when the cloud came down.",
+    description: "The ANGLER's tackle box, every lure in it. TEAM PLANET left it at the Anglers' Stage.",
     effect: { type: 'errand' },
   },
   'watering-can': {
@@ -796,7 +796,7 @@ export const ITEMS = {
     displayName: "Ship's Bell",
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 2 },
-    description: "The S.S. Anne's brass bell, lost in a squall and washed up on Gull Strand. The DOCK WORKER wants her whole again.",
+    description: "The S.S. Anne's brass bell. TEAM PLANET dropped it on Gull Strand. The DOCK WORKER wants her whole again.",
     effect: { type: 'errand' },
   },
   'champion-belt': {
@@ -828,7 +828,7 @@ export const ITEMS = {
     displayName: 'Bolthole Key',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: "The front-door key of THE BOLTHOLE, on a red tag. A MEOWTH ran off with it over the river.",
+    description: "The front-door key of THE BOLTHOLE, on a red tag. TEAM PLANET's MEOWTH ran off with it over the river.",
     effect: { type: 'errand' },
   },
   'pattern-book': {
@@ -836,7 +836,7 @@ export const ITEMS = {
     displayName: 'Pattern Book',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 1 },
-    description: "THE BOUTIQUE's book of patterns, every look it makes pinned inside. Left at the Last House.",
+    description: "THE BOUTIQUE's book of patterns, every look it makes pinned inside. TEAM PLANET left it at the Last House.",
     effect: { type: 'errand' },
   },
   'library-book': {
@@ -852,7 +852,7 @@ export const ITEMS = {
     displayName: 'Feed Sack',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
-    description: "THE DAY-CARE's sack of feed, fallen off the drovers' cart at the Drovers' Rest. Heavy.",
+    description: "THE DAY-CARE's sack of feed, tipped off the drovers' cart at the Drovers' Rest by TEAM PLANET. Heavy.",
     effect: { type: 'errand' },
   },
   'brocks-crate': {
@@ -860,7 +860,7 @@ export const ITEMS = {
     displayName: "Brock's Crate",
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
-    description: "Brock's own tools, in a crate stencilled PEWTER. He left it at the quarry in Greystone Peaks.",
+    description: "Brock's own tools, in a crate stencilled PEWTER. TEAM PLANET left it at the quarry in Greystone Peaks.",
     effect: { type: 'errand' },
   },
   // The vale's secrets (`../world/secrets.ts`). Three pieces of an old sea
