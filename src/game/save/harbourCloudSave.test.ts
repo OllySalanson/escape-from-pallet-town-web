@@ -107,7 +107,7 @@ describe('THE HARBOUR’s cloud in a save', () => {
     expect(cloudBanksEarned(after.raidProgress)).toBe(1);
   });
 
-  it('writes a breath down as it starts, and never more than was earned', () => {
+  it('writes a breath down once, and never more than was earned', () => {
     const saves = loaded({ ...newcomer, raidProgress: { ...newcomer.raidProgress, cloudEarned: 2 } });
     expect(saves.recordCloudLifted(5)).toBe(true);
     expect(cloudBanksLifted(saves.load()!.raidProgress)).toBe(2);

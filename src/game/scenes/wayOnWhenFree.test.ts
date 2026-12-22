@@ -16,6 +16,7 @@ vi.mock('phaser', () => ({
 
 import { BANK_MISSIONS, type BankMission } from '../base/bankMissions';
 import { BASE_DOORS, doorstep } from '../base/doors';
+import { withErrandTold, type ErrandRecord } from '../hub/errands';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { BaseScene } from './BaseScene';
 
@@ -40,7 +41,21 @@ const arenaDoor = ((): GridPosition => {
 function inTheYard(mission: BankMission | null, raidsBegun: number, thingHome = false) {
   const scene = Object.create(BaseScene.prototype) as BaseScene;
   const said: string[] = [];
+  const savedGame = {
+    raidProgress: {
+      raidRecord: { harbour: { deployed: raidsBegun } },
+      errands: mission ? [{ id: mission.errand.id, status: 'started' as const, found: 0, lossesHeard: 0 }] : ([] as readonly ErrandRecord[]),
+    },
+    stash: { listPokemon: () => [{ id: 'partner', pokemon: { isFainted: false } }] },
+  };
   Object.assign(scene as object, {
+    saveManager: {
+      tellErrand: (id: string) => {
+        savedGame.raidProgress.errands = withErrandTold(savedGame.raidProgress.errands, id);
+        return true;
+      },
+      load: () => savedGame,
+    },
     place: { room: null },
     arena: null,
     choosing: false,
@@ -49,10 +64,7 @@ function inTheYard(mission: BankMission | null, raidsBegun: number, thingHome = 
     still: true,
     currentTile: { x: 20, y: 30 },
     shoreKeeper: mission ? { mission, sprite: { visible: true, setFrame: () => undefined }, bubble: { setVisible: () => undefined } } : null,
-    savedGame: {
-      raidProgress: { raidRecord: { harbour: { deployed: raidsBegun } }, errands: [] },
-      stash: { listPokemon: () => [{ id: 'partner', pokemon: { isFainted: false } }] },
-    },
+    savedGame,
     favourHere: () => (thingHome ? { kind: 'thanks' } : undefined),
     isBlocked: () => false,
     underCloud: () => false,
@@ -112,6 +124,8 @@ describe('the way mark while the player is free in the yard', () => {
 
   it('for a veteran, shows nothing once the keeper has had their word', () => {
     const { scene } = inTheYard(parcel, 9);
+    expect(scene.theWayOnWhenFree()).not.toBeNull();
+    scene.speakToShoreKeeper(parcel, parcel.shore);
     expect(scene.theWayOnWhenFree()).toBeNull();
   });
 

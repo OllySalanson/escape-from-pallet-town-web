@@ -55,10 +55,10 @@
 //
 // --reload, from --mission=3 on: out in the yard with Oak on the short walk,
 // the page is reloaded and CONTINUE pressed, as a save taken mid-walk is come
-// back to. Oak is waiting beside the keeper's spot with the floor arrow on
-// it, and the walk goes on from there (the first session's look, 10 Dec 2026:
-// after mission 9 the READER stood at the cloud's edge with no mark, and Oak's
-// walk was gone).
+// back to. Oak is right beside the player, says his line again and walks them
+// on, ESC still theirs (Olly, 22 Dec 2026: "oak can go beside the player on
+// continue"; after mission 9 the READER once stood at the cloud's edge with no
+// mark, and Oak's walk was gone).
 //
 // --names plays it over the local harbour stand-in (`?harbour=local`), which
 // gives test mode a names service, as a plain build has: a save with no name is
@@ -799,8 +799,9 @@ try {
   }
   if (reloadMidWalk) {
     check(reloaded?.liftedAfter === reloaded?.liftedBefore, `the reload lifted no cloud: the walk is still owed (${reloaded?.liftedBefore} then ${reloaded?.liftedAfter})`);
-    check(reloaded?.phase === 'with-oak' && reloaded.short === true, `back from the reload, Oak is waiting to walk on, and ESC still lets them go (${JSON.stringify(reloaded)})`);
-    check(Boolean(reloaded?.way && reloaded.spot && reloaded.way.x === reloaded.spot.x && reloaded.way.y === reloaded.spot.y), `the floor arrow is on the keeper's spot (${JSON.stringify(reloaded?.way)} at ${JSON.stringify(reloaded?.spot)})`);
+    const beside = reloaded?.oak ? Math.abs(reloaded.oak.tile.x - reloaded.tile.x) + Math.abs(reloaded.oak.tile.y - reloaded.tile.y) : Infinity;
+    check(beside <= 2 && reloaded.short === true, `back from the reload, Oak is beside them, and ESC still lets them go (${beside} steps off, short ${reloaded?.short})`);
+    check(/^OAK: /.test(reloaded?.line ?? ''), `and says where they are off to (${JSON.stringify(reloaded?.line)})`);
   }
   const progress = (await saved()).raidProgress;
   if (mission === LADDER.length) {
