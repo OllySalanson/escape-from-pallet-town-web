@@ -17,14 +17,33 @@ import type { BaseRoom } from './rooms';
  * `streetOutsideView.ts` paints it.
  */
 
+/** How many tiles of street there are past each side of a room. */
+export interface StreetReach {
+  readonly left: number;
+  readonly right: number;
+  readonly up: number;
+  readonly down: number;
+}
+
 /**
- * How many tiles of street are painted past each side of a room: past the edge
- * of any window. Over its back wall only the player's own house has any, which
- * is stood back from while it is decorated; every other room has its back wall
- * along the top of the screen.
+ * How many tiles of street a camera held to these bounds, in the room's pixels,
+ * can show past each side of it, and never less than the wall stands on. No more
+ * than that is painted: all that any window could ever show was a quarter of a
+ * second at a slow phone's pace, every time somebody walked into their house.
  */
-export function streetReach(home: boolean): { readonly across: number; readonly up: number; readonly down: number } {
-  return { across: 14, up: home ? 10 : 1, down: 16 };
+export function streetReach(room: Pick<BaseRoom, 'width' | 'height'>, seen: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): StreetReach {
+  const tiles = (pixels: number): number => Math.max(1, Math.ceil(pixels / TILE_SIZE));
+  return {
+    left: tiles(-seen.x),
+    right: tiles(seen.x + seen.width - room.width * TILE_SIZE),
+    up: tiles(-seen.y),
+    down: tiles(seen.y + seen.height - room.height * TILE_SIZE),
+  };
+}
+
+/** As far as either of them on every side. */
+export function furtherOut(a: StreetReach, b: StreetReach): StreetReach {
+  return { left: Math.max(a.left, b.left), right: Math.max(a.right, b.right), up: Math.max(a.up, b.up), down: Math.max(a.down, b.down) };
 }
 
 /** The front wall and the sides, cut through: this many pixels thick, the last of them its shadow. */

@@ -9,7 +9,7 @@ import type { TileRect } from './harbourCloud';
 import type { CloudPicture } from './harbourCloudPaint';
 import type { HarbourWash } from './harbourLight';
 import type { BuiltRoom } from './rooms';
-import { cutRoomOut, doorwayOf, streetReach, WALL_THICK } from './streetOutside';
+import { cutRoomOut, doorwayOf, furtherOut, streetReach, WALL_THICK, type StreetReach } from './streetOutside';
 
 /** Over the room's own tiles, which it lies round and in the cut corners of, and under everything that stands in it. */
 const STREET_DEPTH = TERRAIN_DEPTH + 0.005;
@@ -42,50 +42,106 @@ function drawTile(context: CanvasRenderingContext2D, layer: TileLayer, from: Gri
   }
   const local = tile - source.firstIndex;
   const [sx, sy] = [(local % source.columns) * TILE_SIZE, Math.floor(local / source.columns) * TILE_SIZE];
-  const flipped = layer.flips[from.y]?.[from.x] === true;
+  if (layer.flips[from.y]?.[from.x] !== true) {
+    context.drawImage(sheet, sx, sy, TILE_SIZE, TILE_SIZE, to.x * TILE_SIZE, to.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+    return;
+  }
   context.save();
-  context.translate(to.x * TILE_SIZE + (flipped ? TILE_SIZE : 0), to.y * TILE_SIZE);
-  context.scale(flipped ? -1 : 1, 1);
+  context.translate((to.x + 1) * TILE_SIZE, to.y * TILE_SIZE);
+  context.scale(-1, 1);
   context.drawImage(sheet, sx, sy, TILE_SIZE, TILE_SIZE, 0, 0, TILE_SIZE, TILE_SIZE);
   context.restore();
 }
 
-/** The street round a room (`streetOutside.ts`), one picture with the shape of the room cut out of it. */
+/** How far a panel over the right of the screen can lean the camera out past the room (`PanelLean`), in tiles. */
+const LEANT = 14;
+
+/** The street round a room (`streetOutside.ts`), one picture with the shape of the room cut out of it, painted as far as the camera has yet been able to see. */
 export class StreetOutsideView {
-  private readonly image: Phaser.GameObjects.Image | null;
+  private image: Phaser.GameObjects.Image | null = null;
+  private painted: StreetReach | null = null;
   private readonly scene: Phaser.Scene;
+  private readonly asked: StreetAsked;
 
   public constructor(scene: Phaser.Scene, asked: StreetAsked) {
     this.scene = scene;
-    this.image = null;
-    if (scene.textures.exists(STREET_TEXTURE)) {
-      scene.textures.remove(STREET_TEXTURE);
+    this.asked = asked;
+  }
+
+  /** The camera is held to these bounds now, in the room's pixels: painted further out if it can see further than it could. */
+  public look(seen: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): void {
+    this.reach(streetReach(this.asked.room.room, seen));
+  }
+
+  /** A panel is over the right of the screen, and the camera leans out from under it. */
+  public leanOut(): void {
+    if (this.painted) {
+      this.reach({ ...this.painted, right: LEANT });
     }
-    const { room } = asked.room;
-    const { across, up, down } = streetReach(asked.room.home !== undefined);
-    const texture = scene.textures.createCanvas(STREET_TEXTURE, (room.width + across * 2) * TILE_SIZE, (room.height + up + down) * TILE_SIZE);
-    if (!texture) {
-      return;
-    }
-    paintStreet(texture.getContext(), asked, (key) => (scene.textures.exists(key) ? (scene.textures.get(key).getSourceImage() as CanvasImageSource) : undefined));
-    texture.refresh();
-    this.image = scene.add.image(-across * TILE_SIZE, -up * TILE_SIZE, STREET_TEXTURE).setOrigin(0, 0).setDepth(STREET_DEPTH);
   }
 
   public destroy(): void {
     this.image?.destroy();
-    this.scene.textures.remove(STREET_TEXTURE);
+    this.image = null;
+    this.painted = null;
+    if (this.scene.textures.exists(STREET_TEXTURE)) {
+      this.scene.textures.remove(STREET_TEXTURE);
+    }
+  }
+
+  private reach(asked: StreetReach): void {
+    const reach = this.painted ? furtherOut(this.painted, asked) : asked;
+    const { painted } = this;
+    if (painted && painted.left === reach.left && painted.right === reach.right && painted.up === reach.up && painted.down === reach.down) {
+      return;
+    }
+    this.destroy();
+    const { scene } = this;
+    const { room } = this.asked.room;
+    const texture = scene.textures.createCanvas(STREET_TEXTURE, (room.width + reach.left + reach.right) * TILE_SIZE, (room.height + reach.up + reach.down) * TILE_SIZE);
+    if (!texture) {
+      return;
+    }
+    paintStreet(texture.getContext(), this.asked, reach, (key) => (scene.textures.exists(key) ? (scene.textures.get(key).getSourceImage() as CanvasImageSource) : undefined));
+    texture.refresh();
+    this.image = scene.add.image(-reach.left * TILE_SIZE, -reach.up * TILE_SIZE, STREET_TEXTURE).setOrigin(0, 0).setDepth(STREET_DEPTH);
+    this.painted = reach;
   }
 }
 
 /** Paints it: the harbour's own tiles, the hour, the dark of being out of the light, and then the room out of the middle of it. */
-export function paintStreet(context: CanvasRenderingContext2D, { room: built, under, harbour, cloudOver, wash }: StreetAsked, image: Image): void {
+export function paintStreet(context: CanvasRenderingContext2D, { room: built, under, harbour, cloudOver, wash }: StreetAsked, reach: StreetReach, image: Image): void {
   const { room, layers, sources } = built;
-  const { across, up, down } = streetReach(built.home !== undefined);
-  const [columns, rows] = [room.width + across * 2, room.height + up + down];
+  const { left: across, up } = reach;
+  const [columns, rows] = [room.width + across + reach.right, room.height + up + reach.down];
+  const [width, height] = [room.width * TILE_SIZE, room.height * TILE_SIZE];
+  const own = document.createElement('canvas');
+  own.width = width;
+  own.height = height;
+  const ownContext = own.getContext('2d', { willReadFrequently: true });
+  if (!ownContext) {
+    return;
+  }
+  for (const layer of [layers.ground, layers.overlay, layers.detail]) {
+    layer.tiles.forEach((row, y) => row.forEach((_tile, x) => drawTile(ownContext, layer, { x, y }, { x, y }, sources, image)));
+  }
+  const cut = cutRoomOut(ownContext.getImageData(0, 0, width, height).data, width, height, doorwayOf(room));
+  /** Whether any of this tile of the room is no part of it: the street is behind none of the rest. */
+  const cutInto = (tx: number, ty: number): boolean => {
+    for (let y = ty * TILE_SIZE; y < (ty + 1) * TILE_SIZE; y += 1) {
+      for (let x = tx * TILE_SIZE; x < (tx + 1) * TILE_SIZE; x += 1) {
+        if (cut.outside[y * width + x] === 1) return true;
+      }
+    }
+    return false;
+  };
   context.imageSmoothingEnabled = false;
   for (let y = 0; y < rows; y += 1) {
     for (let x = 0; x < columns; x += 1) {
+      const [tx, ty] = [x - across, y - up];
+      if (tx >= 0 && ty >= 0 && tx < room.width && ty < room.height && !cutInto(tx, ty)) {
+        continue;
+      }
       // Past the edge of the harbour's own map its last tile goes on.
       const from = { x: Phaser.Math.Clamp(under.x + x - across, 0, harbour.width - 1), y: Phaser.Math.Clamp(under.y + y - up, 0, harbour.height - 1) };
       for (const layer of [harbour.layers.ground, harbour.layers.overlay, harbour.layers.detail, harbour.layers.canopy, harbour.layers.brim]) {
@@ -111,19 +167,6 @@ export function paintStreet(context: CanvasRenderingContext2D, { room: built, un
   context.fillStyle = OUT_OF_THE_LIGHT;
   context.fillRect(0, 0, columns * TILE_SIZE, rows * TILE_SIZE);
 
-  const [width, height] = [room.width * TILE_SIZE, room.height * TILE_SIZE];
-  const own = document.createElement('canvas');
-  own.width = width;
-  own.height = height;
-  const ownContext = own.getContext('2d', { willReadFrequently: true });
-  if (!ownContext) {
-    context.clearRect(across * TILE_SIZE, up * TILE_SIZE, width, height);
-    return;
-  }
-  for (const layer of [layers.ground, layers.overlay, layers.detail]) {
-    layer.tiles.forEach((row, y) => row.forEach((_tile, x) => drawTile(ownContext, layer, { x, y }, { x, y }, sources, image)));
-  }
-  const cut = cutRoomOut(ownContext.getImageData(0, 0, width, height).data, width, height, doorwayOf(room));
   const [wide, tall] = [width + WALL_THICK * 2, height + WALL_THICK * 2];
   const [left, top] = [across * TILE_SIZE - WALL_THICK, up * TILE_SIZE - WALL_THICK];
   const middle = context.getImageData(left, top, wide, tall);

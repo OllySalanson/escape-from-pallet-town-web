@@ -1392,6 +1392,8 @@ export class BaseScene extends Phaser.Scene {
   /** The favours list, while it is up (`ui/FavourListOverlay.ts`). */
   private favoursScreen: MenuOverlay | null = null;
   private panelLeanValue: PanelLean | undefined;
+  /** The street past the front of the room being stood in (`openTheFront`). */
+  private street: StreetOutsideView | undefined;
   /** Somebody knocking at this player's own door, being asked about. */
   private knockPrompt: { readonly prompt: ChoicePrompt; readonly knock: KnockAtTheDoor } | null = null;
   /** A question asked YES or NOT NOW at the foot of what somebody said (`askInBox`): a favour, or a heal. */
@@ -8599,9 +8601,11 @@ export class BaseScene extends Phaser.Scene {
   private openTheFront(game: RestoredGame): void {
     const built = this.place.room;
     const under = built && !built.pit ? streetUnder(built.room, roomNamed) : null;
+    this.street = undefined;
     if (!built || !under) {
       return;
     }
+    // Painted once the camera knows how much of it can be seen (`configureCamera`).
     const street = new StreetOutsideView(this, {
       room: built,
       under,
@@ -8609,7 +8613,16 @@ export class BaseScene extends Phaser.Scene {
       cloudOver: (area) => paintCloudLying(cloudBanksLifted(game.raidProgress), area),
       wash: harbourWash(new Date()),
     });
+    this.street = street;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => street.destroy());
+  }
+
+  /** A panel covers this much of the right of the game, and the camera leans out from under it. */
+  private coverTheView(gamePixels: number): void {
+    this.panelLean.setCover(gamePixels);
+    if (gamePixels > 0) {
+      this.street?.leanOut();
+    }
   }
 
   /**
@@ -10207,6 +10220,7 @@ export class BaseScene extends Phaser.Scene {
       // Arranged, it stands in the middle, to be got at from every side.
       const down = this.place.room && !this.decor ? roomDown(height, viewHeight, margin.down) : placeSpan(height, viewHeight, margin.down);
       camera.setBounds(across.start, down.start, across.length, down.length);
+      this.street?.look({ x: across.start, y: down.start, width: across.length, height: down.length });
     }
     this.panelLean.boundsWereSet();
     camera.setRoundPixels(true);
@@ -12191,7 +12205,7 @@ export class BaseScene extends Phaser.Scene {
         this.showMoment();
       },
       // This scene goes on running under it, so its own frame moves the view.
-      { covers: (gamePixels) => this.panelLean.setCover(gamePixels), frame: () => undefined },
+      { covers: (gamePixels) => this.coverTheView(gamePixels), frame: () => undefined },
       this.place.room?.room.name,
     );
   }
@@ -12236,7 +12250,7 @@ export class BaseScene extends Phaser.Scene {
         audioManager.play('menuClose');
         this.showMoment();
       },
-      { covers: (gamePixels) => this.panelLean.setCover(gamePixels), frame: () => undefined },
+      { covers: (gamePixels) => this.coverTheView(gamePixels), frame: () => undefined },
     );
     return true;
   }
@@ -13243,7 +13257,7 @@ export class BaseScene extends Phaser.Scene {
       (owner, gone) => harbour()?.link.nudge(owner, gone),
       (letIn) => this.knocked(letIn),
       // This scene goes on running under it, so its own frame moves the view.
-      { covers: (gamePixels) => this.panelLean.setCover(gamePixels), frame: () => undefined },
+      { covers: (gamePixels) => this.coverTheView(gamePixels), frame: () => undefined },
       () => playersAbout(harbour()?.link.othersPresent()),
     );
   }
@@ -14905,7 +14919,7 @@ export class BaseScene extends Phaser.Scene {
         chosen = choice;
       },
       view: {
-        covers: (gamePixels) => this.panelLean.setCover(gamePixels),
+        covers: (gamePixels) => this.coverTheView(gamePixels),
         frame: (deltaMs) => this.panelLean.settle(deltaMs),
       },
     } satisfies DojoCounterSceneData);

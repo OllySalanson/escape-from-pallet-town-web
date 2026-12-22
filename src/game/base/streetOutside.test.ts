@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getBaseMap } from './baseMap';
 import { BASE_DOORS, doorNamed, doorstep } from './doors';
 import { BASE_ROOMS, roomNamed } from './rooms';
-import { cutRoomOut, doorwayOf, isInTheStreet, streetUnder, WALL_THICK } from './streetOutside';
+import { cutRoomOut, doorwayOf, furtherOut, isInTheStreet, streetReach, streetUnder, WALL_THICK } from './streetOutside';
 
 /** Every room but THE RAID ARENA's hall, whose front is its own. */
 const ROOMS = BASE_ROOMS.filter(({ id }) => id !== 'raid-arena');
@@ -23,6 +23,14 @@ describe('the street outside a room', () => {
     for (const room of ROOMS) {
       expect(streetUnder(room, roomNamed), room.id).not.toBeNull();
     }
+  });
+
+  // Fifteen by ten tiles: 240 by 160 pixels.
+  it('is painted as far as the camera can see past each side, and never less than the wall stands on', () => {
+    const house = { width: 15, height: 10 };
+    expect(streetReach(house, { x: -32, y: 0, width: 304, height: 232 })).toEqual({ left: 2, right: 2, up: 1, down: 5 });
+    expect(streetReach(house, { x: 0, y: 0, width: 240, height: 160 })).toEqual({ left: 1, right: 1, up: 1, down: 1 });
+    expect(furtherOut({ left: 2, right: 2, up: 1, down: 5 }, { left: 1, right: 14, up: 3, down: 4 })).toEqual({ left: 2, right: 14, up: 3, down: 5 });
   });
 
   it('starts past the front wall, and is no part of the floor', () => {
