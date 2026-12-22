@@ -56,7 +56,7 @@ describe('a film being shown', () => {
 });
 
 describe('the rules a film is held to', () => {
-  const good = { ...film, id: 'good', needs: [], words: ['PIKACHU!'] };
+  const good = { ...film, id: 'good', needs: [], words: ['PIKACHU!'], endsIn: 'black' } as const;
 
   it('passes a good one, and names what is wrong with a bad one', () => {
     expect(checkFilm(good)).toEqual([]);
