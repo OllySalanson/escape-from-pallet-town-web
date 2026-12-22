@@ -25,6 +25,7 @@ import {
 } from '../world/characterDesigns';
 import { TRAINER_FRONT_PIC_IDS, trainerFrontPicPath, trainerFrontPicTextureKey } from '../pokemon/battle/trainerFrontPics';
 import { BLUE_POKEDEX_SHEET, BLUE_WATCHING_SHEET } from '../ui/BlueWatches';
+import { LORELEI_FREEZING_SHEET } from '../ui/LoreleiFreezes';
 import { FOLLOWER_SPECIES, PARTNER_FRAME, followerAssetPath, followerTextureKey } from '../base/partner';
 import { HARBOUR_SPECIES, harbourPokemonAssetPath, harbourPokemonTextureKey } from '../base/harbourLife';
 import { HARBOUR_BIRD_PATH, HARBOUR_BIRD_TEXTURE } from '../base/harbourBird';
@@ -223,8 +224,8 @@ export class BootScene extends Phaser.Scene {
     for (const id of TRAINER_FRONT_PIC_IDS) {
       art.image(trainerFrontPicTextureKey(id), trainerFrontPicPath(id));
     }
-    // And BLUE's, who stays (`feel/blueWatches.ts`).
-    for (const { key, path, size } of [BLUE_WATCHING_SHEET, BLUE_POKEDEX_SHEET]) {
+    // And the hunters' who stay for their fight (`ui/whoStays.ts`).
+    for (const { key, path, size } of [BLUE_WATCHING_SHEET, BLUE_POKEDEX_SHEET, LORELEI_FREEZING_SHEET]) {
       art.spritesheet(key, path, { frameWidth: size, frameHeight: size });
     }
   }

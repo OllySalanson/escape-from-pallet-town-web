@@ -24,8 +24,8 @@ const [EDGE, WHITE, PALE, MID] = [ink(255, 255, 255), ink(240, 252, 255), ink(20
 const COLOURS: Readonly<Record<string, number>> = { o: ink(32, 72, 136), b: ink(72, 136, 208), m: MID, p: PALE, w: EDGE };
 
 const crystal = (rows: readonly string[]): Inked => drawn(rows, COLOURS);
-/** Three of them, lit from the top left as everything on a map is. */
-const SMALL = crystal([
+/** Three of them, lit from the top left as everything on a map is. They stand on her ice in a fight as well (`feel/iceField.ts`). */
+export const SMALL = crystal([
   '...o....',
   '..owo...',
   '..owpo..',
@@ -35,7 +35,7 @@ const SMALL = crystal([
   '.opwpmo.',
   '..oooo..',
 ]);
-const MIDDLING = crystal([
+export const MIDDLING = crystal([
   '.....oo.....',
   '....owpo....',
   '....owpo....',
@@ -48,7 +48,7 @@ const MIDDLING = crystal([
   '..opwppmpo..',
   '...oooooo...',
 ]);
-const TALL = crystal([
+export const TALL = crystal([
   '.....oo......',
   '....owpo.....',
   '....owpo.....',
