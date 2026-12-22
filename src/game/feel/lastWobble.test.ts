@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLICK_MS, LAST_WOBBLE_MS, clickStars, lastWobbleLineMs, wobblePose } from './lastWobble';
+import { CLICK_MS, LAST_WOBBLE_MS, clickStars, darkRoundThePool, lastWobbleLineMs, wobblePose } from './lastWobble';
 
 const through = (caught: boolean) =>
   Array.from({ length: LAST_WOBBLE_MS + CLICK_MS }, (_, ms) => wobblePose(ms, caught));
@@ -43,5 +43,18 @@ describe('the last wobble', () => {
       expect(Number.isInteger(pose.x) && Number.isInteger(pose.y)).toBe(true);
     }
     expect(lastWobbleLineMs(true) - lastWobbleLineMs(false)).toBe(CLICK_MS);
+  });
+
+  it('darkens everything once but the pool the ball lies in', () => {
+    const bands = darkRoundThePool(60);
+    const over = (x: number, y: number) => bands.filter((band) => x >= band.x && x < band.x + band.width && y >= band.y && y < band.y + band.height);
+    for (let y = -60; y < 60; y += 1) {
+      for (let x = -60; x < 60; x += 1) {
+        const far = Math.hypot(x + 0.5, y + 0.5);
+        expect(over(x, y).map(({ share }) => share)).toEqual(far < 22 ? [] : far > 37 ? [1] : over(x, y).length === 0 ? [] : [expect.any(Number)]);
+      }
+    }
+    // Wide enough for the ball at the end of its roll.
+    expect(Math.max(...through(true).map(({ x }) => Math.abs(x))) + 8).toBeLessThan(22);
   });
 });

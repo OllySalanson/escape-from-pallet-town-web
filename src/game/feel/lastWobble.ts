@@ -19,8 +19,8 @@ export const LAST_WOBBLE = true;
 export const LAST_WOBBLE_COUNT = 3;
 
 /** How far it leans, in degrees, and how far it rolls doing it, in game pixels. */
-const LEAN = 26;
-const ROLL_PX = 4;
+const LEAN = 34;
+const ROLL_PX = 7;
 
 /** The wobble, leg by leg: where it leans to, how long it takes to get there, and how long it hangs. */
 const LEGS = [
@@ -119,4 +119,34 @@ export function clickStars(elapsedMs: number, caught: boolean): readonly ClickSt
     x: Math.round(side * STARS_ACROSS * share),
     y: -Math.round(6 + STARS_UP * Math.sin(Math.PI * Math.min(1, 0.15 + share * 0.75))) - (side === 0 ? 5 : 0),
   }));
+}
+
+/** The pool of light the ball lies in while the field is dark: lit to the first ring, half lit to the second. */
+const POOL_PX = 24;
+const POOL_EDGE_PX = 35;
+
+export interface DarkBand {
+  /** From the middle of the ball, in whole game pixels. */
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  /** How much of the dark it has, 0 to 1. */
+  readonly share: number;
+}
+
+/** The dark with the pool left out of it, reaching `far` every way: drawn once, and faded in and out whole. */
+export function darkRoundThePool(far: number): readonly DarkBand[] {
+  const half = (radius: number, y: number): number => (Math.abs(y + 0.5) < radius ? Math.round(Math.sqrt(radius * radius - (y + 0.5) ** 2)) : 0);
+  const bands: DarkBand[] = [
+    { x: -far, y: -far, width: far * 2, height: far - POOL_EDGE_PX, share: 1 },
+    { x: -far, y: POOL_EDGE_PX, width: far * 2, height: far - POOL_EDGE_PX, share: 1 },
+  ];
+  for (let y = -POOL_EDGE_PX; y < POOL_EDGE_PX; y += 1) {
+    const lit = half(POOL_PX, y);
+    const edge = half(POOL_EDGE_PX, y);
+    bands.push({ x: -far, y, width: far - edge, height: 1, share: 1 }, { x: edge, y, width: far - edge, height: 1, share: 1 });
+    bands.push({ x: -edge, y, width: edge - lit, height: 1, share: 0.5 }, { x: lit, y, width: edge - lit, height: 1, share: 0.5 });
+  }
+  return bands.filter(({ width }) => width > 0);
 }

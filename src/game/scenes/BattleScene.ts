@@ -74,7 +74,7 @@ import { DialogBox } from '../ui/DialogBox';
 import { flashScreen } from '../ui/screenFlash';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_MS, HitStop, isBigHit } from '../feel/hitStop';
-import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, lastWobbleLineMs, wobblePose } from '../feel/lastWobble';
+import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, darkRoundThePool, lastWobbleLineMs, wobblePose } from '../feel/lastWobble';
 import { RainOverlay } from '../ui/rainOverlay';
 import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, washedBackdrop, widenedBackdrop } from './battleBackdrop';
 import { ICON_SIZE, iconTextureKey, itemIconName } from '../ui/icons';
@@ -1846,16 +1846,19 @@ export class BattleScene extends Phaser.Scene {
       elapsedMs: 0,
       caught: this.pendingCombatMessages.some((pending) => pending.event?.type === 'caught'),
       rest: { x: ball.x, y: ball.y },
-      // Past every edge there could be, so a phone turned over mid-wobble is still dark to its corners.
-      dark: this.add
-        .graphics()
-        .fillStyle(0x000000, 1)
-        .fillRect(-MAX_STAGE_WIDTH, -MAX_UPRIGHT_STAGE_HEIGHT, MAX_STAGE_WIDTH * 3, MAX_UPRIGHT_STAGE_HEIGHT * 3)
-        .setDepth(ball.depth - 0.1)
-        .setAlpha(0),
+      dark: this.darkRound(ball),
       stars: [0, 1, 2].map(() => this.add.image(0, 0, SHINY_SPARKLE_TEXTURE, 'glint').setDepth(ball.depth + 0.1).setVisible(false)),
       clicked: false,
     };
+  }
+
+  /** The field dark but for a pool of light on the ball, reaching past every edge a phone turned over mid-wobble could have. */
+  private darkRound(ball: Phaser.GameObjects.Image): Phaser.GameObjects.Graphics {
+    const dark = this.add.graphics().setDepth(ball.depth - 0.1).setAlpha(0);
+    for (const { x, y, width, height, share } of darkRoundThePool(MAX_STAGE_WIDTH + MAX_UPRIGHT_STAGE_HEIGHT)) {
+      dark.fillStyle(0x000000, share).fillRect(Math.round(ball.x) + x, Math.round(ball.y) + y, width, height);
+    }
+    return dark;
   }
 
   private advanceLastWobble(deltaMs: number): void {
