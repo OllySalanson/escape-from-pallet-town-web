@@ -9155,6 +9155,14 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   padding-bottom: calc(var(--u) * 2);
   color: #c8bfae;
 }
+/* Beside its buttons the foot is only as tall as two lines need: up a pixel or
+   two, or the tail of a y in the second is on the gold. */
+.pixel-ui .kit-room:not(.is-stacked) .kit-said {
+  padding-top: calc(var(--u) * 2);
+}
+.pixel-ui .kit-room:not(.is-stacked) .kit-does {
+  margin-top: calc(var(--u) * -1);
+}
 .pixel-ui .kit-room .kit-does > .px-status-line {
   color: #ffb0a0;
 }

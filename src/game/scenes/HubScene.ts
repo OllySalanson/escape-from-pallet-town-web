@@ -160,10 +160,9 @@ type HubView = Extract<ArenaPanel, 'rim'> | 'reselect' | 'wallmap' | 'daycare' |
 
 /**
  * The keepers' screens that stand on the wood floor (`wood-floor` in
- * `style.css`, `docs/screens/wood-floor/`): a shop of shelves, which was
- * sheets of white paper, and the Day-Care's and the
- * Trader's, whose field is a place already and whose list under it was the
- * sheet, the swap of a last Pokémon, three white cards on black, and RAID
+ * `style.css`, `docs/screens/wood-floor/`): the Day-Care's and the
+ * Trader's, whose field is a place already and whose list under it was a
+ * sheet of white paper, the swap of a last Pokémon, three white cards on black, and RAID
  * WITH A FRIEND, a white sheet of maps - or of one line asking for a name - on black. Oak's screens
  * and his map are not: they are drawn as his own.
  */
