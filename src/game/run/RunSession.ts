@@ -190,6 +190,11 @@ export interface ActiveRunSession {
    */
   watchesLifted?: string[];
   /**
+   * The gates won this raid whose sandbags have been seen to go
+   * (`feel/wayOpens.ts`), by gate id: once each, whatever fight is come back from.
+   */
+  waysSeenToOpen?: string[];
+  /**
    * The Pokemon a map maker stood in the world that this raid has already
    * fought, by entity id. The world is rebuilt after the fight, so the one that
    * was met has to be left out of every rebuild after it, or it would stand up
