@@ -17,5 +17,5 @@ Before, a ball the size of a button was tossed on the floor, and your partner wa
 A test-mode build of `main` and one of this change, each filmed a step at a time so a slow machine makes the same film as a quick one, at real speed:
 
     VITE_EPTW_TEST_MODE=pixels npx vite build --base=/ --outDir <build>
-    node tools/playtest/feel/clip.mjs <build> <out> --moment=partnerCharmander,partnerSquirtle,partnerBulbasaur
+    WHO=charmander node tools/playtest/feel/clip.mjs <build> <out> --moment=partner   # and squirtle, and bulbasaur
     node tools/playtest/feel/loop.mjs <out file> <before>/<moment> <after>/<moment>
