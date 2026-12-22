@@ -1746,6 +1746,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * under them until they step off it or ask for it (`openSearchUnderfoot`).
    */
   private searchShutAt: GridPosition | null = null;
+  /**
+   * Where the player last put something down, until they step off it. What they
+   * chose to leave does not open itself under them the moment the pack shuts:
+   * it nagged (a veteran, 22 Dec 2026). SPACE still opens it, and so does
+   * coming back to it.
+   */
+  private putDownAt: GridPosition | undefined;
   /** The search, drawn down the right of the screen. */
   private searchPanel: SearchPanel | undefined;
   private readonly poiSprites = new Map<string, Phaser.GameObjects.Container>();
@@ -2264,6 +2271,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.pushingAgainst = null;
     this.search = null;
     this.searchShutAt = null;
+    this.putDownAt = undefined;
     this.hunterNear = false;
     this.hunterArrived = null;
     this.hunterFacing = 'down';
@@ -3769,7 +3777,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.mapDue = true;
     }
 
-    if (currentTry() && this.keyPresses.justPressed(this.controls.back)) {
+    if (currentTry() && !this.search && this.keyPresses.justPressed(this.controls.back)) {
       this.askToLeaveTry();
       return;
     }
@@ -11071,7 +11079,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (session && !again) {
       (session.guardsCharged ??= []).push(guard.id);
     }
-    this.pendingWildBattle = { speciesId: guard.species, level: guard.level, guard: guard.id };
+    // Mission 2's MEOWTH, at what it took: TEAM PLANET's, as the POLICEMAN says (`hub/errands.ts`).
+    const planets = guard.species === 'meowth' && session?.plan?.guidedMission?.cache === guard.guards.poiId;
+    this.pendingWildBattle = { speciesId: guard.species, level: guard.level, guard: guard.id, ...(planets ? { whose: 'TEAM PLANET' } : {}) };
     this.playCutscene(guardChargeCutscene(guard, this.currentTile, again));
   }
 
@@ -11511,6 +11521,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     session.manager.registerDroppedItem(itemId, quantity);
+    this.putDownAt = { ...this.currentTile };
     const piece = layDroppedPiece((session.droppedOnTheGround ??= {}), this.currentMap.id, itemId, quantity, this.currentTile);
     if (!this.isLootAvailable()) {
       return;
@@ -15432,7 +15443,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return false;
     }
     const pieces = this.cacheOpenedUnderfoot();
-    return isPile(this.pileHere()) || (pieces !== undefined && this.piecesLeftIn(pieces) > 0);
+    return (isPile(this.pileHere()) && !this.onlyWhatWasPutDown()) || (pieces !== undefined && this.piecesLeftIn(pieces) > 0);
+  }
+
+  /** Whether all that lies here is what the player has just put down here themselves (`putDownAt`). */
+  private onlyWhatWasPutDown(): boolean {
+    const here = this.currentTile;
+    if (this.putDownAt && (this.putDownAt.x !== here.x || this.putDownAt.y !== here.y)) {
+      this.putDownAt = undefined;
+    }
+    return this.putDownAt !== undefined && this.pileHere().every((piece) => isDroppedPiece(piece));
   }
 
   private openSearchUnderfoot(asked = false): boolean {
@@ -15451,7 +15471,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.searchShutAt = null;
     const pile = this.pileHere();
-    if (isPile(pile)) {
+    if (isPile(pile) && (asked || !this.onlyWhatWasPutDown())) {
       recordAction(`Search opened: ${PILE_TITLE}`);
       this.search = { kind: 'pile', tile: { ...here }, lootIds: pile.map((piece) => piece.id), said: null };
       audioManager.play('select');
@@ -15581,13 +15601,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * piece that has come to light and every one still to come, and any
    * direction pressed since it opened is walking away (one still held from
    * the step onto it is spent, `beginSearch`) - the search closes and the step is taken, so
-   * leaving costs nothing but what was left behind. True when the key was the
-   * search's.
+   * leaving costs nothing but what was left behind. BACK closes it where they
+   * stand, as it shuts every other box: a new phone player pressed it over
+   * their own lost bag and nothing happened (22 Dec 2026). True when the key
+   * was the search's.
    */
   private handleSearchInput(): boolean {
     const search = this.search;
     if (!search) {
       return false;
+    }
+    if (this.keyPresses.justPressed(this.controls.back)) {
+      audioManager.play('cancel');
+      this.closeSearch();
+      // Shut by its player: it opens again when they press OK, or step off and back.
+      this.searchShutAt = { ...this.currentTile };
+      return true;
     }
     const numbered = this.controls.phrases.findIndex((key) => this.keyPresses.justPressed(key));
     if (numbered >= 0 && this.talkOpenMs === 0) {
@@ -16541,6 +16570,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // so it is free. A beat that waits on a key is bounded by nothing, so it is
     // billed exactly as any other dialogue is and there is no authored way to
     // stop the clock.
+    //
+    // And a name is a moment to enjoy, not a cost: the naming screen has always
+    // held the raid, and the question before it did not (a veteran, 22 Dec 2026).
     this.openingBriefingOpen = this.openingBriefingOpen && this.dialogBox.visible;
     const cutsceneRunning = this.cutscene !== undefined && !this.cutscene.waitingForPlayer;
     // The wipe into a fight is the fight's first beat too (`world/battleWipe.ts`), so it is free.
@@ -16549,6 +16581,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.pendingWildBattle ||
       this.battleWipe !== undefined ||
       this.openingBriefingOpen ||
+      this.beingNamed !== undefined ||
       this.wireless !== undefined ||
       this.rideGlance !== undefined ||
       this.clockGrows !== undefined ||

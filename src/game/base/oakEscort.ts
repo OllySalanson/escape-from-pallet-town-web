@@ -235,8 +235,12 @@ export const oakTakesYouOn = (keeper: Pick<Errand, 'name' | 'called'> & Partial<
 /** Oak, to the POLICEMAN, as they get there with his key. */
 export const OAK_SHOWS_THE_KEY = says('OAK', 'OFFICER! Look what turned up.');
 
-/** Oak, as the Bolthole wakes: the last few steps are to its door. */
-export const OAK_TO_THE_DOOR = says('OAK', "Well? Let's see it open!");
+/**
+ * Oak, as the Bolthole wakes: the last few steps are to its door. It says what
+ * opens: "Let's see it open!" was the first line somebody coming back to the
+ * game met there, and "it" was nothing they knew (a veteran, 22 Dec 2026).
+ */
+export const OAK_TO_THE_DOOR = says('OAK', "Well? Let's see your house open!");
 
 /** Oak at the Bolthole's door, once the key has turned: in they go, and his own want waits for them to come out. */
 export const OAK_SENDS_YOU_IN = says('OAK', "In you go - it's yours!");

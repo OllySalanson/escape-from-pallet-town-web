@@ -699,6 +699,11 @@ the pictures for a build from before the fixes, where the claims fail
 lands at THE HERON HIDE raid after raid: the BURNER's WIFE must call something new each time, and the hide itself, searched
 on two raids, holds one small thing more on the first of them.
 
+`payday.mjs <test-mode build url> <out dir> [--part=payday|pile|meowth|name|title] [--phone=portrait|small | --window=WxH] [--seed=7]`
+beats SORE LOSER RUFUS with a pack too full for the prize and checks the sums it is told in, puts two things down and
+checks they do not open themselves, meets mission 2's MEOWTH, waits over a nickname with an eye on the clock, and reads
+the title with a mission's thing home and not yet given back.
+
 `standingFight.mjs <test-mode build url> <out dir> [--species=farfetchd] [--at=164,171] [--insertion=ID] [--phone=portrait|small | --window=WxH]`
 walks up to a Pokemon standing in the vale and presses SPACE: it cries, and then it must fight as a wild one
 (THE WIDE WATER's FARFETCH'D by default, which only ever said its name until 22 Dec 2026).
@@ -1420,6 +1425,10 @@ five `SPAN`s it was. `--raid` adds
 the three screens only reachable inside a raid, `--resize` drags one screen
 through every window size without reloading, and `--scrollbars` gives Chromium
 its scrollbars back so a pane's own track can be seen.
+
+`newPhoneThree.mjs <url> <dir> [--device=portrait|small|laptop]` plays three things a new
+phone player tripped on: BROCK's screen with nothing put by, TEAM at the pit while the team is
+up, and BACK over a bag being searched (`docs/screens/new-phone-three/`).
 
 `shopScreens.mjs <url> <dir> [--window=1600x900]` stands in front of a rung you
 can afford, one you cannot and one behind a door, and asks the screen the four

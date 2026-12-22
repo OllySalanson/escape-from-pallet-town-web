@@ -316,7 +316,7 @@ export function searchTakeKeys(takeable: readonly number[], touch: boolean): str
   return [...take, keyHint('SPACE', 'ALL')].join(touch ? ' · ' : ' ');
 }
 
-/** How a search is left, which is walking away, so nobody has to learn a key to stop searching. */
+/** How a search is left: walking away, so nobody has to learn a key to stop searching. BACK shuts it too, as it shuts everything. */
 export const SEARCH_LEAVE_LINE = 'WALK AWAY TO LEAVE';
 
 /**

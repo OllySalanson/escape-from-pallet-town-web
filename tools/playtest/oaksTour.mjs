@@ -262,7 +262,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^OAK: "The BOLTHOLE KEY! Let's give it back\."$/,
     /^OAK: "OFFICER! Look what turned up\."$/,
     /^You handed over the BOLTHOLE KEY\.$/,
-    /^OAK: "Well\? Let's see it open!"$/,
+    /^OAK: "Well\? Let's see your house open!"$/,
     /^OAK: "In you go - it's yours!"$/,
     // Said as they come back out of the house to him, not before they go in;
     // his parcel waits for them at his lab's cloud.

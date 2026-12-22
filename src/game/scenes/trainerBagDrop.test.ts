@@ -74,6 +74,7 @@ function besideATrainer(trainer: RunTrainerEncounter, seed: number, roadside: re
     up: key(), down: key(), left: key(), right: key(),
     w: key(), a: key(), s: key(), d: key(),
     interact: [key()],
+    back: key(),
     phrases: [key(), key(), key(), key(), key(), key()],
   };
   const clock = { elapsedMs: 90_000 };

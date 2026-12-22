@@ -404,6 +404,12 @@ describe('battle presentation', () => {
     ]);
   });
 
+  it("says whose a Pokemon is when it is somebody's and nobody stands by it", () => {
+    expect(battleOpeningMessages(undefined, ['Bulbasaur'], ['Meowth'], false, 'TEAM PLANET')).toEqual([
+      "TEAM PLANET's MEOWTH appeared!",
+    ]);
+  });
+
   it("opens a trainer fight in FireRed's own words", () => {
     // pret's sText_Trainer1WantsToBattle.
     expect(battleOpeningMessages('LASS ADA', ['Bulbasaur'], ['Pidgey'])[0]).toBe(
