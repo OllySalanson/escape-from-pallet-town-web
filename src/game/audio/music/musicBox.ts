@@ -1,7 +1,14 @@
-import type { AudioTheme } from '../AudioManager';
+import type { AudioTheme, MusicStyle } from '../AudioManager';
 import { MusicPlayer } from './MusicPlayer';
 import { makeSamplesHere, makeSamplesInWorker } from './sampleMaker';
 import type { Tune } from './score';
+import { gettingOutTune, losingTune } from './tunes/after';
+import { fightTune } from './tunes/fight';
+import { homePocket, homeStrings, TOWN_PIECES } from './tunes/home';
+import { hunterFightTune } from './tunes/hunterFight';
+import { raidTune } from './tunes/raid';
+import { teamPlanetPocket, teamPlanetStrings } from './tunes/teamPlanet';
+import { titleTune } from './tunes/title';
 
 /**
  * Everything the music needs, as one part of the game that is fetched the
@@ -9,17 +16,56 @@ import type { Tune } from './score';
  * switched off or turned down to nothing, a player downloads none of it.
  */
 
-/** Which tune belongs to which moment. Empty until the captain has picked them by ear. */
-const TUNES: Readonly<Partial<Record<AudioTheme, () => Tune>>> = {};
+type Tunes = Readonly<Record<AudioTheme, () => Tune>>;
 
-const written = new Map<AudioTheme, Tune>();
+/** The end of the story: the harbour's tune from its first bar, and nobody in the town missing from it. */
+function withEverybody(home: Tune): Tune {
+  const everybody = home.layers({ home: TOWN_PIECES });
+  return { ...home, id: `${home.id}-ending`, comesBack: 'at the top', layers: () => everybody };
+}
 
-/** The tune for a moment, written out the first time it is asked for, or null where there is none. */
-export function tuneFor(theme: AudioTheme): Tune | null {
-  const been = written.get(theme);
-  if (been) return been;
-  const tune = TUNES[theme]?.() ?? null;
-  if (tune) written.set(theme, tune);
+/** What both have: nobody was asked to choose between two of these. */
+const EITHER = {
+  title: titleTune,
+  raid: raidTune,
+  fight: fightTune,
+  hunterFight: hunterFightTune,
+  gettingOut: gettingOutTune,
+  losing: losingTune,
+};
+
+/**
+ * Which tune is which moment's, in each of the two ways they were written. The
+ * captain's letter (`BACKGROUND_MUSIC`, `../AudioManager.ts`) is the one that
+ * is played; the other goes, with the tunes only it has, once he has said it.
+ */
+const TUNES: Readonly<Record<MusicStyle, Tunes>> = {
+  A: {
+    ...EITHER,
+    robbery: () => teamPlanetPocket('robbery'),
+    teamPlanet: () => teamPlanetPocket(),
+    home: homePocket,
+    ending: () => withEverybody(homePocket()),
+  },
+  B: {
+    ...EITHER,
+    robbery: () => teamPlanetStrings('robbery'),
+    teamPlanet: () => teamPlanetStrings(),
+    home: homeStrings,
+    ending: () => withEverybody(homeStrings()),
+  },
+};
+
+const written = new Map<string, Tune>();
+
+/** The tune for a moment, written out the first time it is asked for. */
+export function tuneFor(theme: AudioTheme, style: MusicStyle): Tune {
+  const key = `${style}:${theme}`;
+  let tune = written.get(key);
+  if (!tune) {
+    tune = TUNES[style][theme]();
+    written.set(key, tune);
+  }
   return tune;
 }
 

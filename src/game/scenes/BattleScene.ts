@@ -5,6 +5,7 @@ import type { HarbourWash } from '../base/harbourLight';
 import { chargeFight } from '../world/races';
 import { hunterCalled, type HunterRivalId } from '../world/hunters';
 import { fellLine } from '../world/raidMemory';
+import { fightTheme } from '../world/raidMusic';
 import { bossesBeatenOnRaid } from '../world/trainers';
 import { firstCatchWalks } from '../world/firstCatch';
 import Phaser from 'phaser';
@@ -1247,7 +1248,7 @@ export class BattleScene extends Phaser.Scene {
 
   public create(payload: BattleSceneData = {}): void {
     const data = takeUpFight(payload);
-    void audioManager.startTheme('battle');
+    void audioManager.startTheme(fightTheme(data));
     // A wild fight was announced by the grass that produced it, one fade ago;
     // announcing it again here put two jingles on top of each other. A trainer's
     // challenge was read through dialogue first, so that fight opens on its own.
@@ -7701,6 +7702,8 @@ export class BattleScene extends Phaser.Scene {
     // home, so its survey is written here too - and the map the record is
     // against is the raid's own, which the plan names.
     const raidMapId = this.runSession.plan?.insertion.mapId;
+    // The grey valley with their bag in it has nothing playing over it: what lost has to say comes with the card.
+    audioManager.stopTheme();
     // Asked before anything is written: a raid another tab has already settled
     // has nothing to lose, and every write below refuses it anyway.
     const settledElsewhere = !new SaveManager().ownsRaid(this.runSession.raidId);

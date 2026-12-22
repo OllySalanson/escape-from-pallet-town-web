@@ -644,6 +644,7 @@ import { starSeat } from '../world/planetLaunch';
 import { PlanetLaunchView } from '../world/planetLaunchView';
 import { LEAVING_ORBIT, RUN_STEP_MS, passDue, planetSightingFor, runPast, seesAHunter, SEEN_WITHIN, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
 import { PlanetPassView, PlanetSightingView } from '../world/planetSightingView';
+import { PLANET_HEARD_FROM, fightTheme, raidMusic } from '../world/raidMusic';
 import { PLUTO, VENUS, alongsideId, isPlanetStandoff, standoffApproach, standoffOf } from '../world/planetStandoff';
 import { findWatchingTrainer, trainerSightTiles, trainerStandsOn } from '../world/trainerSight';
 import {
@@ -2504,7 +2505,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // this is where the title's cloud is told it has landed (`ui/cloudPass.ts`):
     // told nothing, it stood over the raid for its whole thirty seconds.
     cloudPassLanded();
-    void audioManager.startTheme('overworld');
+    raidMusic.begin(data.droppedIn === true);
     if (data.party) {
       this.party = data.party;
     }
@@ -3135,6 +3136,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       (this.hunterSigned ??= new Map()).set(hunter.id, this.time.now);
       this.signsGiven.add(hunter.id);
     }
+    if (HUNTER_SIGNS[hunter.rivalId]?.hushes) {
+      raidMusic.hush();
+    }
     const partner = this.partner?.place.out ? this.partner : null;
     this.moment = new RaidMoment(
       this,
@@ -3425,6 +3429,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (pose.landed && !arrival.landed) {
       arrival.landed = true;
       audioManager.play(clean ? 'landClean' : 'landThud');
+      raidMusic.begin(false);
       if (!LANDING_DROP) {
         this.cameras.main.shake(LANDING_SHAKE_MS, LANDING_SHAKE_PX / this.scale.height);
       }
@@ -4936,6 +4941,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.planetHasTheStage() || (view && this.planetFigures().some(({ x, y }) => view.contains(x, y)))) {
       this.dialogBox.comeInAfter(THEIRS_FIRST_MS);
     }
+  }
+
+  /** Whether TEAM PLANET are somewhere near, seen or not: over what they took, or in the way of it. Whoever listens knows it first. */
+  private planetIsAbout(): boolean {
+    const session = this.runSession;
+    if (this.planetHasTheStage()) {
+      return true;
+    }
+    if (!session || session.planetSeen) {
+      return false;
+    }
+    const pair = this.standoffHere();
+    const at = pair ? (this.defeatedTrainerIds.has(pair.trainer.id) ? undefined : pair.position) : this.planet && this.guidedMissionThing()?.position;
+    return at !== undefined && at !== null && Math.abs(at.x - this.currentTile.x) + Math.abs(at.y - this.currentTile.y) <= PLANET_HEARD_FROM;
   }
 
   /** TEAM PLANET as they are drawn now, over what they took or running by with it: they are in no other list of who is about. */
@@ -14540,6 +14559,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // And in the dark of the place it started in, as the world was drawing it.
       wash: this.fightWash(),
     };
+    // Its music comes in with the wipe, as the grass or the last word lets go.
+    raidMusic.leave();
+    void audioManager.startTheme(fightTheme(data));
     // The fight's first line can be a cry - a wild Pokemon appearing - so the
     // cast's cries are fetched now, while the screen fades, rather than by the
     // battle once its first line is already up.
@@ -17115,6 +17137,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     flashScreen(this.cameras.main, 240, [134, 239, 172]);
     this.cameras.main.shake(120, 0.004);
     audioManager.play('extract');
+    raidMusic.leave();
+    void audioManager.startTheme('gettingOut');
     if (LAST_STEP) {
       // The stands saw it: on their feet for one on air or cut fine, and glad of any.
       const fine = this.runSession.manager.snapshot().remainingMs <= CUT_FINE_MS || this.hunterOnTail() !== null;
@@ -17421,6 +17445,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.refreshExtractionMarkers();
     this.refreshBoats();
     this.refreshRunTimerHud(deltaMs);
+    raidMusic.tend(deltaMs, () => ({
+      remainingMs: snapshot.remainingMs,
+      durationMs: snapshot.durationMs,
+      enraged: snapshot.isEnraged,
+      hunterSteps: this.hunterState.defeated || this.hunterLostYou() ? null : this.hunterStepsAway(),
+      planetAbout: this.planetIsAbout(),
+      hushed: Object.values(HUNTER_SIGNS).some(({ hushes, edge }) => hushes === true && this.hunterEdges?.get(edge)?.up === true),
+    }));
     if (snapshot.isEnraged && this.runSession.manager.isEnrageGraceExpired) {
       this.endRaidOutOfTime();
     }
@@ -18125,6 +18157,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
 
+    // The grey valley with their bag in it has nothing playing over it: what lost has to say comes with the card.
+    raidMusic.leave();
+    audioManager.stopTheme();
     const settledElsewhere = !new SaveManager().ownsRaid(this.runSession.raidId);
     const carriedOut = this.bag.toJSON();
     const result = this.runSession.manager.resolveWipe(undefined, carriedOut);

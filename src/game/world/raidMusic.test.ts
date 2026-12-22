@@ -1,0 +1,96 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const heard = vi.hoisted(() => [] as string[]);
+vi.mock('../audio/AudioManager', () => ({
+  audioManager: {
+    startTheme: (theme: string, state: object) => void heard.push(`${theme} ${JSON.stringify(state)}`),
+    setThemeState: (state: object) => void heard.push(JSON.stringify(state)),
+    stopTheme: () => void heard.push('nothing'),
+  },
+}));
+
+import { raidLayers } from '../audio/music/tunes/raid';
+import { RAID_CLOCK_CAUTION_MS, RAID_CLOCK_URGENT_MS } from '../scenes/raidHud';
+import { standoffTrainerId, PLANET_STANDOFFS } from './planetStandoff';
+import { clockDial, fightTheme, hunterDial, raidMusic, type RaidHeard } from './raidMusic';
+
+const quiet: RaidHeard = { remainingMs: 300_000, durationMs: 300_000, enraged: false, hunterSteps: null, planetAbout: false, hushed: false };
+const tend = (raid: Partial<RaidHeard> = {}): void => raidMusic.tend(1000, () => ({ ...quiet, ...raid }));
+
+beforeEach(() => {
+  raidMusic.leave();
+  heard.length = 0;
+});
+
+describe("the raid's music", () => {
+  it('tightens as the clock runs, the last of it coming in with the warning and all there as the clock goes red', () => {
+    const at = (remainingMs: number) => raidLayers({ clock: clockDial({ ...quiet, remainingMs }) });
+    expect(at(300_000)).toMatchObject({ tick: 0, walk: 0, nerves: 0, last: 0, far: 1 });
+    expect(at(150_000).tick).toBeGreaterThan(0);
+    expect(at(RAID_CLOCK_CAUTION_MS)).toMatchObject({ tick: 1, walk: 1, last: 0 });
+    expect(at(RAID_CLOCK_URGENT_MS).last).toBeCloseTo(1);
+    expect(clockDial({ ...quiet, remainingMs: 200_000, enraged: true })).toBe(1);
+    let before = -1;
+    for (let left = 300_000; left >= 0; left -= 5000) {
+      const dial = clockDial({ ...quiet, remainingMs: left });
+      expect(dial).toBeGreaterThanOrEqual(before);
+      before = dial;
+    }
+  });
+
+  it('has nobody in it, then their footsteps, then them at your heels', () => {
+    const steps = (away: number | null) => raidLayers({ hunter: hunterDial(away) });
+    expect(steps(null)).toMatchObject({ steps: 0, heels: 0 });
+    expect(steps(20)).toMatchObject({ steps: 1, heels: 0 });
+    expect(steps(1)).toMatchObject({ steps: 1, heels: 1 });
+  });
+
+  it('leaves the fall to the wind and comes in as they land, from the quiet', () => {
+    raidMusic.begin(true);
+    expect(heard).toEqual([]);
+    raidMusic.begin(false);
+    expect(heard).toEqual(['raid {}']);
+  });
+
+  it('only speaks when something has changed', () => {
+    raidMusic.begin(false);
+    tend();
+    heard.length = 0;
+    tend();
+    tend();
+    expect(heard).toEqual([]);
+    tend({ hunterSteps: 3 });
+    expect(heard).toHaveLength(1);
+  });
+
+  it("goes out for AGATHA's dark and comes back as it was", () => {
+    raidMusic.begin(false);
+    tend({ hunterSteps: 6 });
+    heard.length = 0;
+    tend({ hunterSteps: 6, hushed: true });
+    tend({ hunterSteps: 5, hushed: true });
+    expect(heard).toEqual(['nothing']);
+    tend({ hunterSteps: 5 });
+    expect(heard).toHaveLength(2);
+    expect(heard[1]).toMatch(/^raid .*"hunter":0\./);
+  });
+
+  it('comes back from a fight with the clock pressing as hard as it did', () => {
+    raidMusic.begin(false);
+    tend({ remainingMs: 90_000 });
+    raidMusic.leave();
+    heard.length = 0;
+    tend({ remainingMs: 80_000 });
+    expect(heard, 'the fight has it').toEqual([]);
+    raidMusic.begin(false);
+    expect(heard[0]).not.toBe('raid {}');
+  });
+
+  it('gives a hunter, TEAM PLANET and everybody else a tune each to fight to', () => {
+    const planet = { id: standoffTrainerId(PLANET_STANDOFFS[0].errandId) } as never;
+    expect(fightTheme({})).toBe('fight');
+    expect(fightTheme({ trainer: { id: 'somebody' } as never })).toBe('fight');
+    expect(fightTheme({ trainer: planet })).toBe('teamPlanet');
+    expect(fightTheme({ trainer: { id: 'somebody' } as never, hunterBattle: true })).toBe('hunterFight');
+  });
+});

@@ -118,11 +118,14 @@ way a player does rather than calling `.click()`: `keyDescription` gives Enter a
 
 `billShopClip.mjs <cdp port> <test-mode build url> <save.json> <out dir>` records a visit to Bill's cottage the same way - the room from the mat, a word with Bill, YES to his list and the cursor walked along it - as `frames/*.png` and `visit.json` (the boxes, the question, every card's words and how many carry a padlock); `encodeClip.mjs <out> <visit dir>...` lays such visits end to end as one looping `<out>.webm` and a poster (`docs/screens/bill-small-counter/`). `shopMoneyBuy.mjs <cdp port> <test-mode build url> <save.json> <out dir> [--shop=bill|boutique] [--window=800x600]` makes one buy at Bill's counter or THE HARBOUR BOUTIQUE and photographs the MONEY box rolling down a few frames at a time, logging its words and width at each (`docs/screens/bill-money-box/`).
 
-`firstRaid.mjs <test-mode build url> <dir> [--shots] [--catch [--greedy] [--late]] [--home [--again]] [--full-pack] [--window=WxH [--dpr=1.25] | --phone=portrait|iphone|small|narrow|landscape|narrow-landscape|ipad|ipad-landscape [--dpr=1] [--touch]] [--live]`
+`firstRaid.mjs <test-mode build url> <dir> [--shots] [--catch [--greedy] [--late]] [--home [--again]] [--full-pack] [--window=WxH [--dpr=1.25] | --phone=portrait|iphone|small|narrow|landscape|narrow-landscape|ipad|ipad-landscape [--dpr=1] [--touch]] [--film | --live]`
 plays a brand new save from the title until the first raid is the player's, as
 somebody who does not read, and prints every barrier in order with its presses and
 seconds. `--touch` on a phone makes every press a real touch on the pad's own button
-for it, and names any press the pad had no button for. `--catch` plays the first mission on - the Pidgey, the thing, the way out -
+for it, and names any press the pad had no button for. `--film` films it to be watched
+and heard, `?films` on the address so the game's own films are in it: thirty pictures a
+second in `<dir>/reel`, every box read before it is pressed on, and what the game asked
+of the sound in `<dir>/soundtrack.json`, which `tools/music/soundtrack.mjs` plays again. `--catch` plays the first mission on - the Pidgey, the thing, the way out -
 and `--home` on again through the pit's replay and Oak's walk round the harbour,
 out of Joy's Center by its mat and on to the POLICEMAN, until the player is their
 own again. `--again` goes on to the second raid as the same newcomer: back through

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { onSkipPress } from '../cutscene/skipPresses';
 import type { SceneDescription } from '../dev/testDescribe';
-import { FilmPlayback, type Film, type FilmPainter } from '../film/film';
+import { FilmPlayback, musicAt, type Film, type FilmMusic, type FilmPainter } from '../film/film';
 import { FILMS, type FilmId, type FilmTold } from '../film/films';
 import { filmIsReady, filmSheets } from '../film/filmSheets';
 import { LETTERBOX, setLine, speakBig, write } from '../film/letters';
@@ -40,6 +40,8 @@ export class FilmScene extends Phaser.Scene {
   private film!: Film<never>;
   private playback!: FilmPlayback;
   private paint!: FilmPainter;
+  private music: readonly FilmMusic[] = [];
+  private playing: FilmMusic | undefined;
   private screen!: Picture;
   private pixels!: ImageData;
   private texture!: Phaser.Textures.CanvasTexture;
@@ -59,6 +61,8 @@ export class FilmScene extends Phaser.Scene {
     this.playback = new FilmPlayback(this.film, prefersReducedMotion());
     this.handedOn = false;
     this.paintMs = 0;
+    this.music = this.film.music?.(data.told as never) ?? [];
+    this.playing = undefined;
   }
 
   public create(): void {
@@ -78,6 +82,7 @@ export class FilmScene extends Phaser.Scene {
       this.textures.remove(SCREEN);
     });
     void audioManager.loadCries(this.film.sounds.flatMap(({ species }) => species ?? []));
+    this.music.forEach(({ theme, state }) => theme && void audioManager.prepareTheme(theme, state));
     onSkipPress(this, () => this.skip());
     this.show();
   }
@@ -95,7 +100,22 @@ export class FilmScene extends Phaser.Scene {
       this.handOn();
       return;
     }
+    this.playTheMusic();
     this.show();
+  }
+
+  /** The tune of the moment on the screen, if this film has one of its own for it. */
+  private playTheMusic(): void {
+    const now = musicAt(this.music, this.playback.ms);
+    if (now === this.playing) {
+      return;
+    }
+    this.playing = now;
+    if (now?.theme) {
+      void audioManager.startTheme(now.theme, now.state);
+    } else {
+      audioManager.stopTheme();
+    }
   }
 
   /** What is playing, how far in, and how long a frame takes to paint. */

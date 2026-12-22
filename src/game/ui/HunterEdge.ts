@@ -99,6 +99,11 @@ export class HunterEdge {
     this.painted = -1;
   }
 
+  /** Whether any of it is on the screen, coming or going. */
+  public get up(): boolean {
+    return this.from !== null;
+  }
+
   /** It is all there already, from the look it has just been in, and goes. */
   public go(ms: number): void {
     this.under = null;
