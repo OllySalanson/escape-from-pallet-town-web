@@ -670,6 +670,12 @@ export const SOUND_EFFECTS = {
     moment: 'The raid clock crosses into its urgent tier',
     tones: run([784, 784, 784], 0.08, 0.065, 0.16),
   },
+  clockWound: {
+    channel: 'alert',
+    moment: "The clock winds itself up from the first raids' 2:30 to the full 5:00 (`ui/woundClock.ts`)",
+    // Ten clicks of a key turned in its back, each a little higher, and a small bell as it is full.
+    tones: [...run([392, 440, 494, 523, 587, 659, 698, 784, 880, 988], 0.03, 0.05, 0.06, 'triangle'), tri(1568, 0.1, 0.06, 0.6)],
+  },
   clockEnraged: {
     channel: 'alert',
     ducksMusic: true,

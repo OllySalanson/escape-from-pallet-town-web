@@ -730,3 +730,39 @@ describe('the pack on a find\'s chip, filling like a jar (usability re-test, 15 
     expect(images.filter((image) => image.visible).map((image) => image.texture)).toEqual([iconTextureKey('potion')]);
   });
 });
+
+/** Raid three's clock taking in the time it has gained (`ui/woundClock.ts`). */
+describe('the clock being wound up', () => {
+  const state: RaidHudState = { ...STATE, compass: null, weather: null, place: null };
+  const from = { x: 160, y: 100 };
+
+  it('is given its time off the head, and it lands on its own last digit', () => {
+    const { scene, texts } = stubScene(320);
+    const hud = new RaidHud(scene);
+    const gift = (flown: number) => ({ gained: false, swell: 0, gift: { words: '+2:30', from, flown } });
+    hud.render({ ...state, clockWound: gift(0) }, 0);
+    const words = texts.at(-1)!;
+    expect(words.lines).toEqual(['+2:30']);
+    // Stood on the head, its middle over it.
+    expect(words.x).toBeLessThan(from.x);
+    expect(words.y).toBeLessThan(from.y);
+    hud.render({ ...state, clockWound: gift(1) }, 900);
+    const clock = texts[0];
+    expect(words.y).toBe(clock.y);
+    const right = (text: (typeof texts)[number]) => text.x + text.lines[0].length * 5 + text.strokeThickness;
+    expect(Math.abs(right(words) - right(clock))).toBeLessThanOrEqual(2);
+    hud.render({ ...state, clockWound: { gained: true, swell: 0, gift: null } }, 1_000);
+    expect(words.visible).toBe(false);
+  });
+
+  it('stands out past its own edge as it is wound, its digits never moving', () => {
+    const { scene, texts, fills } = stubScene(320);
+    const hud = new RaidHud(scene);
+    const drawn = (swell: number) => {
+      hud.render({ ...state, clockWound: { gained: true, swell, gift: null } }, 0);
+      return { left: Math.min(...fills.map((fill) => fill.x)), x: texts[0].x, y: texts[0].y };
+    };
+    const still = drawn(0);
+    expect(drawn(2)).toEqual({ ...still, left: still.left - 2 });
+  });
+});

@@ -69,6 +69,25 @@
 export const RAID_DURATION_MS = 5 * 60 * 1000;
 
 /**
+ * The clock on a save's first two raids (`hub/firstRaid.ts` `raidClockFor`):
+ * half the full one (Olly, 22 Dec 2026: "Do it 2 minutes 30 for the road
+ * clock"). Five new players took 1:15 to 1:57 over their first raid and 1:30
+ * to 2:02 over their second, so on five minutes nobody ever saw the clock
+ * matter ("neither raid has scared me yet", Mo, usability test, 15 Dec 2026).
+ * Half a minute more than the slowest of them, so nobody loses to it either.
+ */
+export const OPENING_RAID_DURATION_MS = RAID_DURATION_MS / 2;
+
+/**
+ * How much clock is left when a held mission's ride comes in without its thing
+ * (`WorldScene.callTheMissionRideAtTheMinute`): a fifth of the raid, a minute
+ * of the full clock. On the short clock a whole minute was up a minute and a
+ * half in, as those players were reaching the thing, and Oak told them to
+ * leave it.
+ */
+export const missionRideCalledMs = (durationMs: number): number => Math.min(60_000, Math.floor(durationMs / 5));
+
+/**
  * The clock read as a share of the raid, so a result screen can say "80% in"
  * without repeating the duration.
  */

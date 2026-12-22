@@ -2,7 +2,6 @@ import { raidsLost, traderProgressOf, type RestoredGame } from '../save/SaveMana
 import { buildContractBoard } from '../hub/contractBoard';
 import { WORKSHOP_UPGRADES, builtUpgrades, workshopOffers } from '../hub/workshop';
 import { formatRecoveryClock, pokemonNeedingRecovery, raidClockAfterRecovery } from '../hub/recovery';
-import { RAID_DURATION_MS } from '../run/raidClock';
 import {
   moneyHeld,
   traderBarterOffers,
@@ -13,7 +12,7 @@ import {
 import { formatMoney } from '../items';
 import { isHouseDoor, type BaseDoor, type BaseScreen } from './doors';
 import { errandBeat, errandThing } from '../hub/errands';
-import { isFirstRaid } from '../hub/firstRaid';
+import { isFirstRaid, raidClockFor } from '../hub/firstRaid';
 import { caseBadges, wonBadges } from './badgeCase';
 import { ownedWearables } from '../look/wardrobe';
 import { STARTER_WEARABLES, WEARABLES } from '../look/wearables';
@@ -75,7 +74,7 @@ export function doorStatusLine(door: BaseDoor, game: RestoredGame): string {
       // The raid's own number: how long the next one runs, said only when the
       // Pokémon Center has taken some of it, which is when it is news.
       return game.pendingRecoveryMs > 0
-        ? `Next raid ${formatRecoveryClock(raidClockAfterRecovery(RAID_DURATION_MS, game.pendingRecoveryMs))}${game.recoveryCarried ? ', heal unpaid' : ''}`
+        ? `Next raid ${formatRecoveryClock(raidClockAfterRecovery(raidClockFor(game.raidProgress), game.pendingRecoveryMs))}${game.recoveryCarried ? ', heal unpaid' : ''}`
         : 'Every raid starts here';
     }
     case 'lab': {

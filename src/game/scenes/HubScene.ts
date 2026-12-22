@@ -73,7 +73,6 @@ import { missionRibbonMarkup } from '../ui/missionRibbon';
 import { PokemonParty, type PokemonBase } from '../pokemon';
 import { getSpeciesById } from '../pokemon/species';
 import { activeRunManager } from '../run';
-import { RAID_DURATION_MS } from '../run/raidClock';
 import {
   activeSaveSlot,
   isPlaytestRun,
@@ -204,7 +203,7 @@ import { pokedexOwned } from '../hub/pokedex';
 import { owesTheFirstCatch } from '../world/firstCatch';
 import { caughtLegends } from '../world/legends';
 import { awayOnRaid, createRaidInFlight, outOnRaidLine, raidHeartbeat } from '../run/raidInFlight';
-import { isFirstRaid, isSecondRaid } from '../hub/firstRaid';
+import { isFirstRaid, isOpeningRaid, isSecondRaid, raidClockFor } from '../hub/firstRaid';
 import { hasRaidStake } from '../world/raidStake';
 import { JOB_WALK_ALLOWANCE, jobsTheChestCanFillFirst, jobsThatFitFirst, quickerLandingFor, rewardLine, standingJobWalk } from '../objectives/standingBoard';
 import { STEP_DURATION_MS } from '../movement/stepClock';
@@ -884,12 +883,17 @@ export class HubScene extends Phaser.Scene {
   private get raidClockMs(): number {
     return isPlaytestRun()
       ? PLAYTEST_RAID_DURATION_MS
-      : clockAfterWaiting(raidClockAfterRecovery(RAID_DURATION_MS, this.pendingRecoveryMs), this.waitingForSky);
+      : clockAfterWaiting(raidClockAfterRecovery(raidClockFor(this.savedGame.raidProgress), this.pendingRecoveryMs), this.waitingForSky);
   }
 
   /** Whether this raid waits on the rim for a darker sky, and can: an explorer run never waits. */
   private get waitingForSky(): boolean {
-    return !isPlaytestRun() && this.waitedSky !== undefined && waitableSkies(new Date()).includes(this.waitedSky);
+    return !isPlaytestRun() && this.waitedSky !== undefined && this.skiesToWaitFor().includes(this.waitedSky);
+  }
+
+  /** The darker skies this raid can be held back for: none on the first two, whose short clock has no minute to spare. */
+  private skiesToWaitFor(): readonly WindowLight[] {
+    return isOpeningRaid(this.savedGame.raidProgress) ? [] : waitableSkies(new Date());
   }
 
   /** The sky a raid jumped now will have: the one waited for, else the player's own clock. */
@@ -2408,7 +2412,7 @@ export class HubScene extends Phaser.Scene {
 
   /** The SKY row's values: now, and each darker sky that can be waited for. */
   private rimSkyChoices(): readonly (WindowLight | undefined)[] {
-    return [undefined, ...waitableSkies(new Date())];
+    return [undefined, ...this.skiesToWaitFor()];
   }
 
   /** The SKY row's sentence: what the clock gives, and what a wait costs. */
@@ -2417,7 +2421,7 @@ export class HubScene extends Phaser.Scene {
     if (this.waitingForSky) {
       return `${waitedSkyNote(this.raidLight)}. SPACE to go now instead.`;
     }
-    const waits = waitableSkies(now);
+    const waits = this.skiesToWaitFor();
     return waits.length === 0
       ? `${skyNote(now)}.`
       : `${skyNote(now)}. SPACE to wait on the rim for ${waits.map((sky) => (sky === 'night' ? 'full dark' : 'dusk')).join(' or ')}: some things in the vale only happen then, and it costs ${formatRecoveryClock(WAIT_FOR_DARK_MS)} of the raid clock.`;
@@ -3152,7 +3156,7 @@ export class HubScene extends Phaser.Scene {
       ...(this.pendingRecoveryMs > 0 ? [`${formatRecoveryClock(this.pendingRecoveryMs)} for Joy's healing`] : []),
       ...(wait ? [wait] : []),
     ];
-    return less.length === 0 ? `${have}.` : `${have}: ${formatRecoveryClock(RAID_DURATION_MS)}, less ${less.join(' and ')}.`;
+    return less.length === 0 ? `${have}.` : `${have}: ${formatRecoveryClock(raidClockFor(this.savedGame.raidProgress))}, less ${less.join(' and ')}.`;
   }
 
   /**

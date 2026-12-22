@@ -1,6 +1,6 @@
 import type { BarTeamMember } from '../ui/controlsBar';
 import { honoursEarned, orderedHonours, type HonourId } from '../look/gymHonours';
-import { FIRST_RAID_BRIEFING } from '../hub/firstRaid';
+import { FIRST_RAID_BRIEFING, clockGrownBy } from '../hub/firstRaid';
 import { rewardKey, secretById, secretOpenAt, type SecretReward } from '../world/secrets';
 import { CHEST_ITEM_ID, TREASURE_SECRET_ID } from '../treasure/treasureMap';
 import type { OpenSecret } from '../run/runGeneration';
@@ -47,7 +47,7 @@ import { letterShortcut, shortcutsInHint, spaceInHint, withMoment, type TouchSho
 import { mapTooltipsOn } from '../settings/mapTooltips';
 import { PressLatch } from '../input/pressLatch';
 import { STEP_DURATION_MS, advanceStepClock } from '../movement/stepClock';
-import { hunterComes, isPlaytestRun, PLAYTEST_RUN_DIVISOR } from '../dev/playtestMode';
+import { activeSaveSlot, hunterComes, isPlaytestRun, PLAYTEST_RUN_DIVISOR } from '../dev/playtestMode';
 import {
   BICYCLE_ITEM_ID,
   BIKE_HEAD_DROP,
@@ -328,7 +328,8 @@ import {
   type StandingBoardProgress,
 } from '../objectives';
 import { RunPhase } from '../run/RunManager';
-import { formatRaidClock } from '../run/raidClock';
+import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS, formatRaidClock, missionRideCalledMs } from '../run/raidClock';
+import { CLOCK_WINDS_MS, GIFT_LANDS_MS, woundClock, type WoundClock } from '../ui/woundClock';
 import { isLastStandOn } from '../run/lastStand';
 import { holdUnsavedEnding } from '../run/unsavedEnding';
 import { clearRaidResumeWriter, elsewhereFacts, RAID_RESUME_EVERY_MS, setRaidResumeWriter, writeRaidResume } from '../run/raidResume';
@@ -806,6 +807,8 @@ const PLACE_PICTURE_WAIT_MS = 300;
 const CATCH_PACKED_AFTER_MS = 250;
 /** A find the full pack refused without a box: how far over the head it shows, its shake and its fade (`shakeRefusedFind`). */
 const REFUSED_FIND_RISE_PX = 16;
+/** How much nearer the head than a find's own middle the foot of the clock's new time stands: just over the way mark. */
+const CLOCK_GIFT_DROP_PX = 10;
 const REFUSED_FIND_SHAKE_MS = 60;
 const REFUSED_FIND_SHOWN_MS = 500;
 const REFUSED_FIND_FADE_MS = 250;
@@ -1222,8 +1225,6 @@ const missionThingSaid = (itemId: ItemId): string => {
   return errand ? errandThingSaid(errand) : ITEMS[itemId].displayName;
 };
 
-/** How long before 0:00 a guided mission's ride comes in without its thing (`WorldScene.missionRideHeld`). */
-const MISSION_RIDE_CALLED_MS = 60_000;
 
 /** What `pokemonMet` records for a secret met on a line, which has no figure of its own. */
 const secretMetKey = (id: string): string => `secret:${id}`;
@@ -1597,6 +1598,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * `fly` beat): where on the screen it left from, when, and for how long.
    */
   private aceFlight: { readonly from: { readonly x: number; readonly y: number }; readonly atMs: number; readonly durationMs: number } | null = null;
+  /** The clock growing to the full raid, on the one landing where it does (`ui/woundClock.ts`); its start is null while there is something to read first. */
+  private clockGrows: { readonly gainMs: number; atMs: number | null; heard: boolean } | null = null;
   private readonly lootSprites = new Map<string, Phaser.GameObjects.Image>();
   /** A rare find's caption, so picking it up takes the writing with it. */
   private readonly prizeLabels = new Map<string, WorldLabel>();
@@ -1996,6 +1999,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.progressRead = undefined;
     this.compassSwitchedAtMs = null;
     this.compassNeedle.hold(null);
+    this.clockGrows = null;
     // The camera it moved was the last raid's: this one follows the player from its first frame.
     this.rideGlanceDue = undefined;
     this.rideGlance = undefined;
@@ -2292,6 +2296,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.events.off(Phaser.Scenes.Events.RESUME, back);
     });
     this.beginArrival(data.droppedIn === true);
+    if (data.droppedIn === true) {
+      this.growTheClock();
+    }
     if (!this.arrival) {
       this.showFirstDeploymentBriefing();
     }
@@ -8140,9 +8147,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // heading: the chip's last digit stood out past the map's X (the
     // fresh-phone hunt, 2 Dec 2026, finding 18).
     const dialogOver = this.boxesOverTheCorners();
+    const wound = this.clockWinding(snapshot.remainingMs);
     const clockView = this.withTryHint(
       raidClockView(
-        snapshot.remainingMs,
+        wound?.shownMs ?? snapshot.remainingMs,
         manager.isEnraged,
         snapshot.enrageGraceRemainingMs,
         isPlaytestRun(),
@@ -8153,6 +8161,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     hud.render(
       {
         clock: clockView,
+        clockWound: wound && { ...wound, gift: this.clockGiftInTheAir(wound) },
         // Which way the raid is going, with no words, under the clock.
         compass: this.raidCompassView(),
         // What BLUE said comes at time's up, with no words, beside the clock -
@@ -8194,6 +8203,58 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.scale.height,
     );
     this.renderSearch();
+  }
+
+  /**
+   * The third raid's landing: the clock is the full one from here on, and is
+   * seen to become it. Nothing on any other raid, nor in an explorer run or a
+   * maker's try, which have clocks of their own.
+   */
+  private growTheClock(): void {
+    const progress = new SaveManager().load()?.raidProgress;
+    if (!progress || !this.runSession || activeSaveSlot() !== 'normal') {
+      return;
+    }
+    const gainMs = clockGrownBy(progress, this.runSession.manager.snapshot().durationMs);
+    if (gainMs > 0) {
+      this.clockGrows = { gainMs, atMs: null, heard: false };
+      // The chips are already up, and drew the full clock: a frame of 5:00 on the way down gave it away.
+      this.refreshRunTimerHud();
+    }
+  }
+
+  /**
+   * The clock as it winds up, or null when it is not winding. It waits for the
+   * raid to be the player's: Oak's word on landing is read first, over a clock
+   * still standing at what the last raid's stood at.
+   */
+  private clockWinding(remainingMs: number): WoundClock | null {
+    const grows = this.clockGrows;
+    if (!grows) {
+      return null;
+    }
+    if (grows.atMs === null && !this.arrival && !this.dialogBox.visible && !this.cutscene) {
+      grows.atMs = this.time.now;
+    }
+    const ageMs = grows.atMs === null ? -1 : this.time.now - grows.atMs;
+    if (ageMs >= CLOCK_WINDS_MS) {
+      this.clockGrows = null;
+      return null;
+    }
+    if (!grows.heard && ageMs >= (this.reducedMotion ? 0 : GIFT_LANDS_MS)) {
+      grows.heard = true;
+      audioManager.play('clockWound');
+    }
+    return woundClock(remainingMs, grows.gainMs, ageMs, this.reducedMotion);
+  }
+
+  /** The time the clock is being given, over the player's head or in the air to it. */
+  private clockGiftInTheAir(wound: WoundClock): { readonly words: string; readonly from: { readonly x: number; readonly y: number }; readonly flown: number } | null {
+    if (!wound.gift || !this.clockGrows) {
+      return null;
+    }
+    const head = this.headOnScreen();
+    return { words: `+${formatRaidClock(this.clockGrows.gainMs)}`, from: { x: head.x, y: head.y + CLOCK_GIFT_DROP_PX - wound.gift.risen }, flown: wound.gift.flown };
   }
 
   /**
@@ -10458,6 +10519,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         enraged: session.manager.isEnraged,
         packEmpty: snapshot.foundItems.length === 0 && snapshot.caughtPokemon.length === 0,
         packFull: !this.bag.wouldTakeFind('potion'),
+        shortClock: session.manager.snapshot().durationMs <= OPENING_RAID_DURATION_MS,
         hurt: standing.length > 0 && standing.every((pokemon) => pokemon.currentHp * 2 < pokemon.maxHp),
       },
     };
@@ -10620,7 +10682,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const enraged = this.runSession.manager.isEnraged;
     // In the last thirty seconds the compass is for the way out and nothing
     // else, as it is through the enrage (`world/raidCompass.ts`).
-    const leaving = compassLeaving({ remainingMs: this.runSession.manager.remainingMs(), enraged });
+    // But never to a ride still at anchor for a mission's thing (`missionRideHeld`).
+    const leaving = this.missionRideHeld() === undefined && compassLeaving({ remainingMs: this.runSession.manager.remainingMs(), enraged });
     const exit = this.nearestExitCue();
     const contractSteps = this.runSession.manager.snapshot().contractSteps;
     const follows = this.runSession.oak?.follows;
@@ -13982,8 +14045,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * A held mission's thing while the ride home waits for it (`RunPlan.guidedMission.held`):
-   * every ride stays at anchor until it is picked up or the clock is down to a
-   * minute (`MISSION_RIDE_CALLED_MS`), so the way home is the reward for
+   * every ride stays at anchor until it is picked up or the clock is down to
+   * its last fifth (`missionRideCalledMs`), so the way home is the reward for
    * finding it (the guided-missions plan, 4 Dec 2026). Undefined once called,
    * and on every raid not out for one of the ladder's first two.
    */
@@ -14134,12 +14197,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private rideCalledForHome(): boolean {
     const session = this.runSession;
-    return session?.missionRideCalled === true && session.manager.remainingMs() <= MISSION_RIDE_CALLED_MS;
+    return session?.missionRideCalled === true && session.manager.remainingMs() <= this.missionRideDueMs();
+  }
+
+  /** How much clock is left when a held mission's ride comes in without its thing: a minute, or half of one on a first raid's short clock. */
+  private missionRideDueMs(): number {
+    return missionRideCalledMs(this.runSession?.manager.snapshot().durationMs ?? RAID_DURATION_MS);
   }
 
   /** At a minute left without the guided mission's thing, Oak calls its ride in anyway: the raid is never lost to it. */
   private callTheMissionRideAtTheMinute(remainingMs: number): void {
-    if (remainingMs > MISSION_RIDE_CALLED_MS || this.missionRideHeld() === undefined) {
+    if (this.missionRideHeld() === undefined || remainingMs > this.missionRideDueMs()) {
       return;
     }
     const line = this.callTheMissionRide(false);
@@ -14593,6 +14661,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.openingBriefingOpen ||
       this.wireless !== undefined ||
       this.rideGlance !== undefined ||
+      this.clockGrows !== null ||
       cutsceneRunning ||
       this.runSession.race?.phase === 'countdown'
         ? 0

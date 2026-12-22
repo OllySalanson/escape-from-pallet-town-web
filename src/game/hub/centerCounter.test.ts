@@ -5,12 +5,18 @@ import { centerOffer, healedLine, joyRailLine, joyTurnsHurtAway, nobodyCanRaid, 
 import { formatRecoveryClock, healDayOf, MAX_PENDING_RECOVERY_MS, quoteRecovery } from './recovery';
 import { fireRedCaps } from '../ui/fireRedCaps';
 
+/** The test base past its first two raids, before either of which every heal is free (`firstRaid.ts` `raidClockFor`). */
+function raidedGame(deployed = 2) {
+  const game = baseGame();
+  return { ...game, raidProgress: { ...game.raidProgress, raidRecord: { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } } } };
+}
+
 /**
  * A save that has had today's free heal, and whose PIDGEY came home fainted:
  * bringing it round is the one thing she charges for. The partner is fit.
  */
-function hurtGame() {
-  const game = { ...baseGame(), freeHealDay: healDayOf(new Date()) };
+function hurtGame(deployed = 2) {
+  const game = { ...raidedGame(deployed), freeHealDay: healDayOf(new Date()) };
   const stored = game.stash.listPokemon().find((entry) => entry.id !== game.stash.partnerId());
   if (!stored) throw new Error('the test save has no Pokémon beside the partner');
   stored.pokemon.takeDamage(stored.pokemon.maxHp);
@@ -33,7 +39,7 @@ describe('Joy at her counter', () => {
   });
 
   it('says what the clock already lost, when a fit team has a bill', () => {
-    const game = { ...baseGame(), pendingRecoveryMs: 30_000 };
+    const game = { ...raidedGame(), pendingRecoveryMs: 30_000 };
     expect(centerOffer(game).lines[1]).toBe('Your next raid runs 4:30. The healing took 0:30 off it.');
     expect(centerOffer(game).allFit).toBeUndefined();
   });
@@ -62,6 +68,15 @@ describe('Joy at her counter', () => {
     expect(game.pendingRecoveryMs).toBe(0);
   });
 
+  it('charges nothing for a faint before the first two raids, whose clock is the short one already', () => {
+    for (const deployed of [0, 1]) {
+      const { game, stored } = hurtGame(deployed);
+      expect(centerOffer(game).question, `after ${deployed} raids`).toBe(`Shall I heal ${fireRedCaps(stored.pokemon.name)}? It's on the house!`);
+      expect(centerOffer(game).spendsForGood).toBe(false);
+    }
+    expect(centerOffer(hurtGame(2).game).question).toContain('It takes');
+  });
+
   it('opens on YES when the partner is down, the one Oak walks you to her for', () => {
     // Answered on OK three times, a newcomer's CHARMANDER stayed fainted and
     // the next raid went over with a lone PIDGEY (newcomer bug hunt, 5 Dec 2026).
@@ -76,7 +91,7 @@ describe('Joy at her counter', () => {
   });
 
   it('opens on YES for a partner only hurt, not fainted, as for anybody else', () => {
-    const game = { ...baseGame(), freeHealDay: healDayOf(new Date()) };
+    const game = { ...raidedGame(), freeHealDay: healDayOf(new Date()) };
     const partner = game.stash.partner();
     partner?.pokemon.takeDamage(1);
     const offer = centerOffer(game);
@@ -110,7 +125,7 @@ describe('Joy at her counter', () => {
 
   it('charges the workshop-built Center as the workshop-built Center', () => {
     const { game, stored } = hurtGame();
-    const built = { ...game, raidProgress: { workshopUpgrades: ['recovery-bay-1'] } };
+    const built = { ...game, raidProgress: { ...game.raidProgress, workshopUpgrades: ['recovery-bay-1'] } };
     const standard = quoteRecovery(game.stash, 0, [stored.id], recoveryTermsFor([], 0));
     const cheaper = quoteRecovery(game.stash, 0, [stored.id], recoveryTermsFor(['recovery-bay-1'], 0));
 
@@ -120,7 +135,7 @@ describe('Joy at her counter', () => {
 
   it('counts THE WARD in the price, and says nothing else about it', () => {
     const { game } = hurtGame();
-    const ward = { ...game, raidProgress: { workshopUpgrades: ['quarantine-ward'] } };
+    const ward = { ...game, raidProgress: { ...game.raidProgress, workshopUpgrades: ['quarantine-ward'] } };
     // Fainted: the bed brings it round, and the price is nothing.
     expect(centerOffer(ward).question).toContain("It's on the house!");
     expect(centerOffer(ward).spendsForGood).toBe(false);
