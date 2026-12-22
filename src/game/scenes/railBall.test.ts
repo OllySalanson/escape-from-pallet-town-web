@@ -60,8 +60,18 @@ describe("the ball looked at on THE RAID ARENA's rail", () => {
     }
   });
 
+  // A player who does not play games stood right under SQUIRTLE, turned along the
+  // rail to Oak, and nothing came up for twelve seconds (22 Dec 2026).
+  it('is the one stood in front of, whichever way the player is turned', () => {
+    for (const facing of ['left', 'right', 'down']) {
+      const balls = railFaced(facing, { x: RAIL_BALLS.x + 2, y: RAIL_BALLS.y + 1 });
+      expect(balls.get('squirtle')!.y).toBe(RAIL_BALLS.y * TILE_SIZE - RAIL_BALL_LIFT);
+      expect(balls.get('charmander')!.y).toBe(RAIL_BALLS.y * TILE_SIZE);
+    }
+  });
+
   it('sits back on its ledge once nothing is looked at', () => {
-    const balls = railFaced('left');
+    const balls = railFaced('up', { x: FIRST_STANDING.x, y: RAIL_BALLS.y + 2 });
     for (const ball of balls.values()) {
       expect(ball.y).toBe(RAIL_BALLS.y * TILE_SIZE);
       expect(ball.depth).toBeLessThan(FIGURE_BAND);

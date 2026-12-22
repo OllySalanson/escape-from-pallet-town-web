@@ -1653,6 +1653,13 @@ body.touch-play .pixel-ui .moment-buttons .px-button {
   display: grid;
   place-items: center;
 }
+/* Who beat you, on a phone, is as big as anybody talking there: it is two short
+   sentences now, and at the small letter they were read with the nose on the
+   glass. A stage with no room for it takes it back (`LOSS_FIT_STEPS`). */
+body.touch-play .pixel-ui .moment-stage.is-loss:not(.is-small-line) .moment-line {
+  font-size: calc(var(--u) * 25);
+  line-height: calc(var(--u) * 27);
+}
 /* What is waiting to go in the raid's pack, by finger (`BagScene.findsWindow`). */
 body.touch-play .pixel-ui .finds-window > .px-item-tiles {
   grid-template-columns: repeat(auto-fill, max(calc(var(--u) * 34), round(up, 44px, calc(var(--u) * 2))));

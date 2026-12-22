@@ -48,7 +48,6 @@ import {
   errandThingSaid,
   giverCalled,
   type ErrandProgress,
-  TM39_NAMED_READERS,
 } from './errands';
 import { BANK_MISSIONS, missionTitle } from '../base/bankMissions';
 import { MACHINES } from '../pokemon/machines';
@@ -671,18 +670,14 @@ describe('errands', () => {
     ]);
   });
 
-  it('has Brock say which kinds can learn TM39, by FireRed\'s own table, and that no starter can', () => {
+  it('has Brock say what his present teaches and what kind it is for, with no list of names', () => {
     const brock = ERRANDS.find((errand) => errand.id === 'brocks-crate')!;
-    const line = brock.thanks.find((said) => said.includes('can learn it'))!;
+    expect(brock.thanks.at(-1)).toBe('TM39 teaches ROCK TOMB. ROCK POKéMON love it!');
+    // As he says: the two of his own team read it, and every ROCK kind a raid meets.
     const learners = MACHINES['tm39-rock-tomb'].learners;
-    for (const name of TM39_NAMED_READERS) {
-      expect(line).toContain(name);
-      expect(learners).toContain(name.toLowerCase());
+    for (const his of ['geodude', 'onix']) {
+      expect(learners).toContain(his);
     }
-    for (const starter of ['bulbasaur', 'charmander', 'squirtle']) {
-      expect(learners).not.toContain(starter);
-    }
-    expect(line).toContain('No starter can.');
   });
 });
 

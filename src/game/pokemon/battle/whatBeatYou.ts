@@ -72,10 +72,7 @@ export function whatBeatYou(
   /** Damage dealt by each side's hits, to say how lopsided the trade was. */
   const dealt = { player: { total: 0, hits: 0 }, enemy: { total: 0, hits: 0 } };
   const foeHitters = new Map<string, number>();
-  /** The foe's last damaging move, and whether it landed for double. */
-  let lastFoeHit = null as FoeHit | null;
-  /** The hit that knocked out the player's last Pokémon to fall. */
-  let finisher = null as FoeHit | null;
+  const finisher = finishingHit(turns);
 
   for (const turn of turns) {
     const weatherThisTurn = current;
@@ -95,7 +92,6 @@ export function whatBeatYou(
             dealt[event.user].hits += 1;
             if (event.user === 'enemy') {
               foeHitters.set(event.name, (foeHitters.get(event.name) ?? 0) + event.damage);
-              lastFoeHit = { name: event.name, move: event.move, superEffective: false };
             }
           }
           break;
@@ -107,9 +103,6 @@ export function whatBeatYou(
           break;
         case 'effectiveness':
           if (lastMover?.user === 'enemy' && event.multiplier > 1 && event.name === undefined) {
-            if (lastFoeHit) {
-              lastFoeHit = { ...lastFoeHit, superEffective: true };
-            }
             superHits += 1;
             superMoves.set(lastMover.move ?? '', (superMoves.get(lastMover.move ?? '') ?? 0) + 1);
           }
@@ -146,11 +139,6 @@ export function whatBeatYou(
         case 'missed':
           if (event.user === 'player' && accuracyDropped !== null) {
             missesAfterDrop += 1;
-          }
-          break;
-        case 'fainted':
-          if (event.user === 'player' && lastMover?.user === 'enemy' && lastFoeHit) {
-            finisher = lastFoeHit;
           }
           break;
         case 'weather-set':
@@ -313,6 +301,49 @@ export function whatBeatYou(
   }
   const [best] = facts.sort((a, b) => b.weight - a.weight);
   return best?.line ?? null;
+}
+
+/** The hit that knocked out the player's last Pokémon to fall, or null when it was no hit of theirs: poison, a storm, its own confusion. */
+function finishingHit(turns: readonly (readonly BattleEvent[])[]): FoeHit | null {
+  /** The foe's last damaging move, and whether it landed for double. */
+  let last = null as FoeHit | null;
+  let finisher = null as FoeHit | null;
+  for (const turn of turns) {
+    let mover: 'player' | 'enemy' | null = null;
+    for (const event of turn) {
+      if (event.type === 'used-move' || event.type === 'spread-damage') {
+        mover = event.user;
+      }
+      if (event.type === 'used-move' && event.user === 'enemy' && event.damage) {
+        last = { name: event.name, move: event.move, superEffective: false };
+      } else if (event.type === 'effectiveness' && mover === 'enemy' && event.multiplier > 1 && event.name === undefined && last) {
+        last = { ...last, superEffective: true };
+      } else if (event.type === 'fainted' && event.user === 'player') {
+        finisher = mover === 'enemy' ? last : finisher;
+      }
+    }
+  }
+  return finisher;
+}
+
+/**
+ * Who knocked the last of the team out, as the lost raid's card says it
+ * (`run/lossMoment.ts`): somebody's by their name, "Knocked out by LORELEI's
+ * SHELLDER.", and a wild one by what it did, "Knocked out by PIDGEY's TACKLE."
+ * No sums: "SHELLDER hit for about 7 a turn, you for about 2" had a player who
+ * does not play games ask "Seven what?", and never said it was LORELEI's (22 Dec
+ * 2026). The sums are `whatBeatYou`, on the full report.
+ *
+ * `foe` is who was out on the other side, `whose` the hunter or the trainer it
+ * is fighting for, if any: a MEOWTH that stands for itself is not MEOWTH's MEOWTH.
+ */
+export function knockedOutLine(turns: readonly (readonly BattleEvent[])[], foe: string, whose?: string): string {
+  const name = foe.toUpperCase();
+  if (whose && whose.toUpperCase() !== name) {
+    return `Knocked out by ${whose.toUpperCase()}'s ${name}.`;
+  }
+  const hit = finishingHit(turns);
+  return hit?.name.toUpperCase() === name ? `Knocked out by ${name}'s ${hit.move.toUpperCase()}.` : `Knocked out by a wild ${name}.`;
 }
 
 /** The hit that ended the fight, as a fact. */

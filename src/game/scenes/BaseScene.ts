@@ -49,6 +49,7 @@ import { startNewGame } from '../save/newGame';
 import { getStarterSpecies, STARTER_SPECIES, type StarterSpeciesId, type StashedPokemon } from '../stash';
 import {
   ballAt,
+  ballLookedAt,
   ballsLeftFor,
   ballTile,
   CHOOSING_ROOM,
@@ -9806,7 +9807,7 @@ export class BaseScene extends Phaser.Scene {
     const room = this.place.room?.room;
     const facing = nextTileFromDirection(this.currentTile, this.facing);
     if (this.choosing) {
-      const ball = ballAt(facing);
+      const ball = ballLookedAt(this.currentTile, facing);
       if (ball) {
         return `[SPACE] ${getStarterSpecies(ball).name.toUpperCase()}`;
       }
@@ -13477,11 +13478,16 @@ export class BaseScene extends Phaser.Scene {
 
   /** A key pressed at THE RAID ARENA's rail while there is a partner to choose (`base/starterTable.ts`). */
   private chooseAt(room: BaseRoom, target: GridPosition): void {
+    const ball = ballLookedAt(this.currentTile, target);
+    if (ball) {
+      // Stood in front of it and looking along the rail, they turn to it.
+      this.facing = 'up';
+    }
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
     const thing = this.thingFaced(target);
-    if (thing?.starter) {
-      this.askForBall(thing.starter);
+    if (ball) {
+      this.askForBall(ball);
     } else if (sameTile(target, OAK_AT_THE_RAIL) || servesFrom(room, target) || this.onMat(room)) {
       this.say([OAK_GO_ON], [OAK_AT_THE_RAIL]);
     } else if (thing) {
@@ -13851,7 +13857,7 @@ export class BaseScene extends Phaser.Scene {
     if (!this.starterPreview) {
       return;
     }
-    const faced = this.dialogBox.visible || this.targetTile ? null : ballAt(nextTileFromDirection(this.currentTile, this.facing));
+    const faced = this.dialogBox.visible || this.targetTile ? null : ballLookedAt(this.currentTile, nextTileFromDirection(this.currentTile, this.facing));
     const looking = this.askedBall ?? (this.canTakeAPointer() ? (this.pointedBall ?? faced) : null);
     this.starterPreview.show(looking ? getStarterSpecies(looking) : null);
     // The ball looked at rises off the ledge and over whoever stands below
