@@ -243,7 +243,7 @@ export function marlowLibraryLines(stage: HuntStage): readonly string[] {
   if (stage === 'first-chart') {
     return [
       'MARLOW: Is that... a chart? Out of a bottle? Let me see it. Closer. CLOSER.',
-      'Salt-stained, sea-chewed and torn on two sides. And that is the GREYSTONE VALE coast, or I am a MAGIKARP.',
+      'Salt-stained and sea-chewed. That is GREYSTONE VALE's coast, or I am a MAGIKARP.',
       'Nobody has seen a chart like this in sixty years. Not out here. Come with me.',
       'Mind the bookcase. It sticks.',
     ];
@@ -252,7 +252,7 @@ export function marlowLibraryLines(stage: HuntStage): readonly string[] {
     // Two boxes, not five, and no "fifty years" beside the chart room's
     // "sixty" (the harbour re-critic, 26 Nov 2026).
     "MARLOW: Charts, young one. I've kept this library's charts all my life.",
-    "The sea sends old ones back. There's a bottle on THE BEACH past the pier, and nobody's bothered to open it.",
+    "The sea sends old ones back. There's a bottle on THE BEACH, past the pier.",
   ];
 }
 

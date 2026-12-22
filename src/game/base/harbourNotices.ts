@@ -10,23 +10,23 @@ import { BOUTIQUE_NAME } from '../look/wearables';
  * does. Nothing is stored: the day picks the notice.
  */
 export const HARBOUR_NOTICES: readonly string[] = [
-  'The ANGLER at THE COVE lends his rod. The good ones bite off the end of the long pier.',
+  'The ANGLER lends his rod. The good ones bite off the end of the long pier.',
   'The S.S. ANNE\'s captain lends his spyglass on the long pier. Go after dark.',
-  'Raid after nine at night and the wild Pokémon are not the ones you met by day.',
-  'The DAY-CARE MAN raises one Pokémon while you raid: a level every two raids, and no fee.',
-  'NURSE JOY heals for free. Only a faint costs you: bringing one round comes off your next raid\'s clock.',
-  'Lose a raid and you lose what you took into it - all but your partner, and the friend up on your cap.',
-  'BILL trades rods, HMs and evolution stones for what you bring home. Never for money.',
+  'After nine at night, the wild Pokémon are not the ones you met by day.',
+  'The DAY-CARE MAN raises one Pokémon while you raid. No fee.',
+  'NURSE JOY heals for free. Only a faint costs you time on your next raid.',
+  'Lose a raid and you lose what you took into it. Never your partner.',
+  'BILL trades rods, HMs and stones for what you bring home. Never for money.',
   'The telly in THE BOLTHOLE says which rival is hunting tonight.',
   'Read the town map at HARBOUR SQUARE for where everything is.',
-  'PROFESSOR OAK has something for every Pokédex milestone. The first is at 10 kinds.',
+  'OAK has a present for every Pokédex milestone. The first is at 10 kinds.',
   'Hold LOOK (L) to read the name of everything in view.',
-  'Two brass telescopes stand on the rail in THE RAID ARENA: all of GREYSTONE VALE, in one look.',
+  'Two telescopes on THE RAID ARENA\'s rail: all of GREYSTONE VALE, in one look.',
   'Somebody else walking the harbour? Face them and press SPACE to wave.',
-  'Everything BROCK builds stands in the harbour: the mast, the stores, the light at the breakwater\'s head.',
-  `${BOUTIQUE_NAME} on THE DOCKS, past the warehouses, dresses you. Trying a look on in its mirror is free.`,
-  'Legendary and shiny colours are never on a shop\'s shelves. They turn up on raids in GREYSTONE VALE.',
-  'Change what you wear at home: YOUR WARDROBE is the drawers upstairs in THE BOLTHOLE.',
+  'Everything BROCK builds for you stands in the harbour. Go and look.',
+  `${BOUTIQUE_NAME} on THE DOCKS dresses you. Trying a look on is free.`,
+  'Legendary and shiny colours are never for sale. They turn up on raids.',
+  'YOUR WARDROBE is the drawers upstairs in THE BOLTHOLE.',
 ];
 
 /** The notice pinned up on `now`'s day, by the player's own clock. */

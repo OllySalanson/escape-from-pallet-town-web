@@ -157,16 +157,16 @@ export const SECRETS_BOOK: LibraryBook = {
   pages: [
     {
       heading: 'Hidden nooks',
-      text: `${numberWord(SECRETS.length)[0].toUpperCase()}${numberWord(SECRETS.length).slice(1)} nooks lie hidden in GREYSTONE VALE. Each is always there. Most hold their prize only when a condition is met as the raid sets out; a few ask what you do on the way.`,
+      text: `${numberWord(SECRETS.length)[0].toUpperCase()}${numberWord(SECRETS.length).slice(1)} nooks lie hidden in GREYSTONE VALE. Most open only at the right hour, or for the right POKéMON. A few watch what you do.`,
     },
     {
       heading: 'Clues and rumours',
       // Shorter: its last line ran off the paper at 400x256 (the re-critic's fourth round).
-      text: 'A sign near every nook names the place and hints at the rest. Half the harbour trades rumours - the board, the ANGLER, BILL and more - and THE RUMOUR MILL sells them.',
+      text: 'A sign near every nook hints at it. Half the harbour trades rumours, and THE RUMOUR MILL sells them.',
     },
     {
       heading: 'Keeping what you find',
-      text: 'A prize lost with the pack was never found: its nook holds it again the next time its condition is met. A hidden spot that has given all it has holds a berry.',
+      text: 'Lose the pack and the prize goes back to its nook. A nook with no more to give holds a berry.',
     },
     ...SECRETS.map(secretPage),
   ],

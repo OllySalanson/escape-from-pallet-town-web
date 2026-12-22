@@ -89,10 +89,10 @@ export const NOTICE_BOARD: BaseSign = {
   x: 18,
   y: 41,
   lines: [
-    `${BASE_PLACE_NAME.toUpperCase()} - what the raids are run out of.`,
-    'Every raid starts at the RAID ARENA, at the top of FOSSIL AVENUE: jump in from the rim, and ride home to it. OAK keeps the board of work. JOY patches the team up. BROCK builds onto the base, and BILL takes what you drag home.',
-    'THE BOLTHOLE, at the end of the row, is yours. Past it, the DAY-CARE MAN raises one Pokémon while you raid.',
-    'Past THE GREEN, THE PROMENADE: the GAME CORNER on PIER SQUARE pays TICKETS for POKéMON JUMP and BERRY PICKING, the FIELD-MOVE COURSE out on THE POINT pays them for a quick time, and the PRIZE WINDOW takes them.',
+    `${BASE_PLACE_NAME.toUpperCase()}. Every raid starts here.`,
+    'Up FOSSIL AVENUE: THE RAID ARENA. Jump in off the rim.',
+    'THE QUAY: OAK, BROCK and BILL. KEEPERS\u2019 ROW: JOY, and your own BOLTHOLE.',
+    'Past THE GREEN: THE PROMENADE, for games and prizes.',
   ],
 };
 
@@ -119,7 +119,7 @@ export const HOME_SIGN: BaseSign = {
 export const GREEN_SIGN: BaseSign = {
   x: 53,
   y: 35,
-  lines: ['THE GREEN', 'Everybody in Pallet Town comes home to this harbour. Stand about - somebody always turns up.'],
+  lines: ['THE GREEN', 'Stand about a while. Somebody always turns up.'],
 };
 
 /**
@@ -156,7 +156,7 @@ export const PIER_SIGN: BaseSign = {
 export const COVE_SIGN: BaseSign = {
   x: 57,
   y: 41,
-  lines: ['THE COVE', 'Sand, rocks and a jetty to fish off. The ANGLER on the end of it lends his rod.'],
+  lines: ['THE COVE', 'Sand, rocks and a jetty. The ANGLER on the end lends his rod.'],
 };
 
 /** Where the breakwater leaves the cove's beach. */
@@ -165,7 +165,7 @@ export const BREAKWATER_SIGN: BaseSign = {
   y: 44,
   lines: [
     'THE BREAKWATER',
-    'It keeps the sea out of the harbour. The light at its head is BROCK\u2019s to build.',
+    'It keeps the sea out. The light at its head is BROCK\u2019s to build.',
   ],
 };
 
@@ -181,7 +181,7 @@ export const PROMENADE_SIGN: BaseSign = {
   lines: [
     'THE PROMENADE',
     // One box: the four-box directory of five places is left to each place's own sign (the harbour critic tour).
-    'Races here, games on PIER SQUARE, digging on the beach, fishing off the pier, a course on THE POINT.',
+    'Races, games, digging, fishing, and a course on THE POINT.',
   ],
 };
 
@@ -194,7 +194,7 @@ export const GAME_CORNER_SIGN: BaseSign = {
   y: 35,
   lines: [
     'THE GAME CORNER',
-    'POKéMON JUMP and BERRY PICKING inside - bring your best jumpers, and a DODUO or DODRIO. TICKETS are kept at home and spent at the PRIZE WINDOW next door.',
+    'POKéMON JUMP and BERRY PICKING inside. Spend your TICKETS next door.',
   ],
 };
 
@@ -269,7 +269,7 @@ interface BoardPlace {
 /** One way off HARBOUR SQUARE as the board reads it: the places along it, said as one sentence. */
 interface BoardWay {
   readonly places: readonly BoardPlace[];
-  readonly say: (names: string, many: boolean) => string;
+  readonly say: (names: string) => string;
 }
 
 const doorstepOf = (id: string): GridPosition => {
@@ -289,10 +289,10 @@ const place = (name: string, ...at: GridPosition[]): BoardPlace => ({ name, at }
  * every cloud, so the first is always said.
  */
 const BOARD_WAYS: readonly BoardWay[] = [
-  { places: [place('THE RAID ARENA')], say: (names) => `${names} is north, up FOSSIL AVENUE.` },
+  { places: [place('THE RAID ARENA')], say: (names) => `${names}: north, up FOSSIL AVENUE.` },
   {
     places: [place('JOY', doorstepOf('pokemon-centre')), place('THE BOLTHOLE', doorstepOf('bolthole'))],
-    say: (names, many) => `${names} ${many ? 'are' : 'is'} along KEEPERS\u2019 ROW.`,
+    say: (names) => `${names}: along KEEPERS\u2019 ROW.`,
   },
   {
     places: [
@@ -301,35 +301,36 @@ const BOARD_WAYS: readonly BoardWay[] = [
       place('BILL', doorstepOf('bills-cottage')),
       place('the SEAGALLOP', landmarkAt('seagallop')),
     ],
-    say: (names, many) => `${names} ${many ? 'are' : 'is'} west, on THE QUAY.`,
+    say: (names) => `${names}: west, on THE QUAY.`,
   },
   {
-    places: [place('THE LONG PIER out to the S.S. ANNE', PIER_SIGN, landmarkAt('ss-anne'))],
-    say: (names) => `South through the lamps: ${names}.`,
+    places: [place('THE LONG PIER and the S.S. ANNE', PIER_SIGN, landmarkAt('ss-anne'))],
+    say: (names) => `${names}: south.`,
   },
   {
     places: [
-      place('the fish stall', FISH_STALL),
-      place('the warehouses', landmarkAt('warehouses')),
       place('THE HARBOUR BOUTIQUE', doorstepOf('boutique')),
       place('THE COVE', COVE_SIGN),
     ],
-    say: (names) => `East along THE DOCKS: ${names}.`,
+    say: (names) => `${names}: east, along THE DOCKS.`,
   },
   {
     places: [place('THE GREEN', GREEN_SIGN), place('THE GREAT LIBRARY', doorstepOf('great-library'))],
-    say: (names, many) => `${names} ${many ? 'are' : 'is'} past THE BOLTHOLE.`,
+    say: (names) => `${names}: past THE BOLTHOLE.`,
   },
   {
     places: [
       place('the BATTLE ARENA', doorstepOf('battle-arena')),
-      place('PIER SQUARE with the GAME CORNER and the PLEASURE PIER', doorstepOf('game-corner'), PLEASURE_PIER_SIGN),
+      place('the GAME CORNER', doorstepOf('game-corner'), PLEASURE_PIER_SIGN),
       place('THE GARDENS', GARDENS_SIGN),
-      place('the FIELD-MOVE COURSE out on THE POINT', landmarkAt('field-course')),
+      place('THE POINT', landmarkAt('field-course')),
     ],
-    say: (names) => `Past THE GREEN, THE PROMENADE runs round the bay: ${names}.`,
+    say: (names) => `Past THE GREEN, on THE PROMENADE: ${names}.`,
   },
 ];
+
+/** The most letters of the town map board's one box: two rows of a laptop's, and two turns of a phone's. */
+const BOARD_BOX = 96;
 
 /** "A", "A and B", "A, B and C", as the board lists. */
 const listed = (names: readonly string[]): string =>
@@ -345,9 +346,14 @@ const listed = (names: readonly string[]): string =>
 export function squareMapLines(isOpen: (tile: GridPosition) => boolean): readonly string[] {
   const sentences = BOARD_WAYS.flatMap((way) => {
     const names = way.places.filter((each) => each.at.every(isOpen)).map((each) => each.name);
-    return names.length > 0 ? [way.say(listed(names), names.length > 1)] : [];
+    return names.length > 0 ? [way.say(listed(names))] : [];
   });
-  return ['HARBOUR SQUARE - a map of THE HARBOUR.', sentences.join(' ')];
+  // Two short ways to a box, and never a way cut in half by the next.
+  const boxes = sentences.reduce<string[]>((said, way) => {
+    const last = said[said.length - 1];
+    return last !== undefined && last.length + way.length < BOARD_BOX ? [...said.slice(0, -1), `${last} ${way}`] : [...said, way];
+  }, []);
+  return ['HARBOUR SQUARE - a map of THE HARBOUR.', ...boxes];
 }
 
 /** FireRed's town map board, at the corner of HARBOUR SQUARE: where everything is. Its `lines` are the whole town's; read, it names what is out of the cloud (`squareMapLines`). */

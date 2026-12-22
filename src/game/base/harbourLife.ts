@@ -136,7 +136,7 @@ export function porterLines(bottleOnTheBeach: boolean, raidsGoneOn: number): rea
   return porterHasNews(bottleOnTheBeach, raidsGoneOn)
     ? [
         'Tide brought a bottle in on THE BEACH. East of THE PLEASURE PIER, by the rocks.',
-        'Corked and sealed with wax, and nobody\'s picked it up. Not my crate, not my business.',
+        'Corked, sealed, and nobody\'s touched it. Not my crate, not my business.',
         PORTER_LINES[0],
       ]
     : PORTER_LINES;
@@ -218,7 +218,7 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     idle: { roam: [at(35, 44)], glances: ['left', 'right'], beatMs: 3900 },
     lines: [
       'Mind your feet! Crates off the boats go in the warehouses.',
-      'What\'s in them? Ask BILL. Half of it\'s his, and he won\'t say what the other half is.',
+      'What\'s in them? Half of it\'s BILL\'s. He won\'t say what the other half is.',
     ],
   },
   {
@@ -273,7 +273,7 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     byDayOnly: true,
     idle: { glances: ['right', 'up'], beatMs: 6600 },
     lines: [
-      'OMASTAR, KABUTOPS, AERODACTYL. All three died out, long before anybody kept a POKéDEX.',
+      'OMASTAR, KABUTOPS, AERODACTYL. Gone, long before anybody kept a POKéDEX.',
       'Each plinth has its fossil cut into it. A HELIX, a DOME, a lump of OLD AMBER.',
     ],
   },
@@ -305,7 +305,7 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     // giver is out at every hour, so her can is always taken off you.
     idle: { glances: ['down', 'left'], beatMs: 6400 },
     lines: [
-      'A flower wants a bed. Leave it to itself and it comes up in the middle of the path.',
+      'A flower wants a bed. Leave it be and it comes up in the middle of the path.',
       'Mind my beds on the way in to THE GREAT LIBRARY.',
     ],
   },
@@ -416,7 +416,7 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     lines: [
       'Tiddlers, this close in. The big ones are off the end of the pier.',
       // A tally, not the biggest fish (`fishingDerby.ts`, `catchScore`).
-      'The FISHING DERBY board\'s out there. Two minutes: every bite counts, and a new kind counts extra.',
+      'The FISHING DERBY board\'s out there. Two minutes, and every bite counts.',
     ],
   },
   // THE FIELD-MOVE COURSE's keeper, at its gate with his box of HMs: he lends
@@ -430,7 +430,7 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     position: at(119, 33),
     facing: 'up',
     idle: { glances: ['down', 'left', 'up'], beatMs: 5300 },
-    lines: ['Fancy a go round the FIELD-MOVE COURSE? I lend the HMs - bring POKéMON that could learn them.'],
+    lines: ['Fancy the FIELD-MOVE COURSE? I lend the HMs. You bring the POKéMON.'],
   },
 ];
 
@@ -539,7 +539,7 @@ export const HARBOUR_POKEMON: readonly HarbourPokemon[] = [
         'Across the water, something out at sea sings back.',
       ],
     },
-    lines: ['LAPRAS is swimming in the bay. It looks over at the SEAGALLOP as if it knows the way.'],
+    lines: ['LAPRAS is out in the bay. It looks at the SEAGALLOP as if it knows the way.'],
     swims: true,
   },
   {
