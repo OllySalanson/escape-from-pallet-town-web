@@ -56,6 +56,8 @@ export function holeSeat(walk: readonly GridPosition[], ground: StandoffGround):
     return undefined;
   }
   const trodden = (tile: GridPosition): boolean => walk.some((each) => each.x === tile.x && each.y === tile.y);
+  // Nothing stood on the tile below to be drawn over the front of it: a berry bush hid MEOWTH to the ears (22 Dec 2026).
+  const inSight = ({ x, y }: GridPosition): boolean => ground.walked({ x, y: y + 1 });
   const nearest = (tiles: readonly GridPosition[], to: GridPosition): number => Math.min(...tiles.map((tile) => apart(tile, to)));
   let best: Pick<PlanetHole, 'position' | 'cat'> | undefined;
   let bestScore = -Infinity;
@@ -66,11 +68,11 @@ export function holeSeat(walk: readonly GridPosition[], ground: StandoffGround):
       if (from < NEAREST || !tiles.every((tile) => ground.open(tile) && !trodden(tile))) {
         continue;
       }
-      const edge = [{ x: x - 1, y: y + 1 }, { x: x - 1, y }, { x: x + HOLE_WIDE, y: y + 1 }, { x: x + HOLE_WIDE, y }].filter(ground.open);
+      const edge = [{ x: x - 1, y: y + 1 }, { x: x - 1, y }, { x: x + HOLE_WIDE, y: y + 1 }, { x: x + HOLE_WIDE, y }].filter((tile) => ground.open(tile) && inSight(tile));
       const offTheWalk = edge.filter((tile) => !trodden(tile));
       const cat = offTheWalk.find((tile) => !ground.inGrass(tile)) ?? offTheWalk[0] ?? edge[0];
       const besideTheWalk = Math.min(...walk.map((step) => nearest(tiles, step)));
-      const score = -Math.abs(from - BEST) - (besideTheWalk - 1) * 1.5 - (offTheWalk.length > 0 ? 0 : 1) - tiles.filter(ground.inGrass).length / 2;
+      const score = -Math.abs(from - BEST) - (besideTheWalk - 1) * 1.5 - (offTheWalk.length > 0 ? 0 : 1) - tiles.filter(ground.inGrass).length / 2 - tiles.slice(HOLE_WIDE).filter((tile) => !inSight(tile)).length;
       if (cat && score > bestScore && canBeWalkedRound(tiles, ground)) {
         best = { position: { x, y }, cat };
         bestScore = score;
@@ -92,8 +94,8 @@ export interface InTheHole {
 }
 
 /** Chin on the edge; and hid, which is a hat. */
-export const AT_REST_ROWS = 18;
-export const HID_ROWS = 10;
+export const AT_REST_ROWS = 16;
+export const HID_ROWS = 9;
 /** How near somebody is, in tiles, when she hides and he waves. */
 export const HIDES_WITHIN = 3;
 
@@ -155,7 +157,7 @@ export function starInTheHole(ms: number, who: 0 | 1, still: boolean): number {
     return 0;
   }
   if (lit < 420 && !still) {
-    return 2 + Math.round(4 * Math.sin((Math.PI * lit) / 420));
+    return 3 + Math.round(8 * Math.sin((Math.PI * lit) / 420));
   }
-  return still ? 2 : 1 + Math.round(1 + Math.sin(lit / 260 + who * 2));
+  return still ? 3 : 2 + Math.round(1 + Math.sin(lit / 260 + who * 2));
 }

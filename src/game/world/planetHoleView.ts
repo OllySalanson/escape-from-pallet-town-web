@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { SpeechBubble, type BubbleBox } from '../base/speechBubble';
 import type { GridPosition } from '../movement/gridMovement';
+import { CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
 import { TILE_SIZE } from '../worldMap';
 import { FIGURE_BAND, atRow } from './depths';
 import { lookingAt, type PlanetCat } from './planetCat';
@@ -48,13 +49,17 @@ const FRAMES: Readonly<Record<string, readonly [number, number, number, number]>
 
 /** On the picture of the hole, in its own pixels: whose head is where, where their hands hold on, and the edge they are seen down to. */
 const HEADS_AT = [0, 15] as const;
-const HANDS_AT = [[1, 12], [18, 27]] as const;
-const EDGE = 41;
-const STARS = [{ x: 13, y: 33 }, { x: 25, y: 36 }] as const;
-const RADIO = { x: 35, y: 30 } as const;
+const HANDS_AT = [[-1, 10], [16, 27]] as const;
+const EDGE = 43;
+const STARS = [{ x: 12, y: 32 }, { x: 26, y: 35 }] as const;
+const RADIO = { x: 35, y: 34 } as const;
+/** Where the words come from: over the top of it all, clear of what the two of them are doing under them. */
+const WORDS = { boss: { x: 42, y: 9 }, them: { x: 19, y: 14 } } as const;
 const ROD_TIP = { x: 19, y: 3 } as const;
 const STRING = 0x181020;
-const DUST = 0xc89868;
+const DUST = 0xe0b888;
+const DUST_EDGE = 0x70482c;
+const DUST_MS = 520;
 /** They come up and go down a row at a time, this often. */
 const ROW_MS = 14;
 
@@ -136,8 +141,8 @@ export class PlanetHoleView {
     }
     this.draw();
     if (this.bubble && this.saying) {
-      const [x, y] = this.saying === 'boss' ? [RADIO.x + 6, RADIO.y] : [19, EDGE - 14];
-      seatWords(this.bubble, { x: this.left + x - TILE_SIZE / 2, y: this.top + y }, eye, clearOf);
+      const { x, y } = WORDS[this.saying];
+      seatWords(this.bubble, { x: this.left + x - TILE_SIZE / 2, y: this.top + y - CHARACTER_HEAD_PIXEL_Y }, eye, clearOf);
     }
   }
 
@@ -237,17 +242,21 @@ export class PlanetHoleView {
     this.bait.setPosition(x + swing - 8, y + 2);
   }
 
-  /** What comes up as they land: four puffs of earth out of the hole and away. */
+  /** What comes up as they land, one and then the other: earth, out of the hole and out over the edges of it. */
   private drawDust(ms: number): void {
-    if (ms < 0 || ms > 360 || this.options.still) {
+    if (ms < 0 || ms >= DUST_MS || this.options.still) {
       return;
     }
-    const share = ms / 360;
-    const size = share < 0.4 ? 4 : share < 0.75 ? 3 : 2;
+    const share = ms / DUST_MS;
+    const size = share < 0.35 ? 7 : share < 0.7 ? 5 : 3;
+    const puffs = [-2.4, -1.5, -0.6, 0.6, 1.5, 2.4].map((way) => ({
+      x: Math.round(this.left + 19 + way * (6 + share * 9) - size / 2),
+      y: Math.round(this.top + EDGE - 8 - Math.sin(share * 2.4) * (30 - Math.abs(way) * 7)),
+    }));
+    this.dark.fillStyle(DUST_EDGE, 1);
+    puffs.forEach(({ x, y }) => this.dark.fillRect(x - 1, y, size + 2, size).fillRect(x, y - 1, size, size + 2));
     this.dark.fillStyle(DUST, 1);
-    for (const way of [-1.5, -0.5, 0.5, 1.5]) {
-      this.dark.fillRect(Math.round(this.left + 19 + way * (6 + share * 8)), Math.round(this.top + EDGE - 6 - share * (16 - Math.abs(way) * 4)), size, size);
-    }
+    puffs.forEach(({ x, y }) => this.dark.fillRect(x, y, size, size));
   }
 
   public destroy(): void {

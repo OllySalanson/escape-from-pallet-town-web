@@ -38,6 +38,7 @@ try {
     let seen = 9;
     // As they come on the screen, and nearer: on the compass's own way, never over the amber.
     const each = async (now) => {
+      if (!now.at) return;
       const from = Math.hypot(now.at.x - middle.x, now.at.y - middle.y);
       for (const far of [6, 4.5, 3]) {
         if (from <= far && seen > far && !now.box && !now.fight) {

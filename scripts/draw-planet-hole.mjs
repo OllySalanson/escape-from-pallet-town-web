@@ -28,12 +28,12 @@ const copy = (from, left, top) => {
 const hole = picture(48, 48);
 const flat = { lit: 1, shade: 1 };
 // Turned earth all round it, then the wall of it at the back, then the dark.
-part(hole, oval(19, 32.5, 19, 14.5), 'soil', { line: false, lit: 2, shade: 3 });
-part(hole, oval(19, 32.5, 16, 11.2), 'soil', { lit: 40, shade: 40 });
+part(hole, oval(19, 32.4, 19, 15.4), 'soil', { line: false, lit: 2, shade: 3 });
+part(hole, oval(19, 32.4, 16.4, 13), 'soil', { lit: 40, shade: 40 });
 for (let y = 20; y < 46; y += 1) {
   for (let x = 2; x < 37; x += 1) {
-    const inside = oval(19, 32.5, 15, 10.2)(x + 0.5, y + 0.5);
-    if (inside) dots(hole, x, y, ['#'], { '#': y < 27 && (x + y) % 2 === 0 ? '#2c1c18' : '#140c14' });
+    const inside = oval(19, 32.4, 15.4, 12)(x + 0.5, y + 0.5);
+    if (inside) dots(hole, x, y, ['#'], { '#': y < 24 || (y < 28 && (x + y) % 2 === 0) ? '#3c2830' : '#140c14' });
   }
 }
 // What was laid over it, still laid over the sides: sticks, and leaves on them.
@@ -67,7 +67,7 @@ small(radio('g').map((row) => row.replace('g', 'd')), 66, 2, RADIO);
 small(radio('g'), 82, 2, RADIO);
 small(['w..........w', '.w........w.', '............', 'ww........ww'], 82, 0, { w: '#f8d030' });
 const GLOVE = { k: '#38304c', w: '#ffffff', e: '#e8e4f4', g: '#a8a4c0' };
-small(['.kkkkk.', 'kwewewk', 'kwewewk', 'keeeegk', '.kkkkk.'], 100, 6, GLOVE);
+small(['.kkk.', 'kwwwk', 'kwewk', 'kegek', '.kkk.'], 101, 6, GLOVE);
 small(['..kkkk', '.kwwek', 'kwweek', 'keegk.', 'ukkk..', 'uuk...', 'kuuk..', 'kduuk.', '.kddk.', '..kk..'], 116, 3, { ...GLOVE, u: '#443a54', d: '#2c2438' });
 
 // -- the two of them --------------------------------------------------------
