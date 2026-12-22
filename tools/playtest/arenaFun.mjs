@@ -256,7 +256,7 @@ try {
     let pressed = pressAt === null;
     for (let frame = 0; frame < 40 && (await world('Boolean(w.arrival)')); frame += 1) {
       const elapsed = await world('w.arrival.elapsedMs');
-      if (name && frame === 4) await shot(`${name}-ring`);
+      if (name && elapsed >= 200 && elapsed < 250) await shot(`${name}-ring`);
       if (!pressed && elapsed >= pressAt) {
         pressed = true;
         await page.tap('Space', 0);

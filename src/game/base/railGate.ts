@@ -5,7 +5,8 @@ import type { GridPosition } from '../movement/gridMovement';
  * the runner (the captain's pick of 22 Dec 2026). It is a Poké Ball split down
  * the middle, half on each leaf, between two great posts with a fire on each.
  * Coming up the runner to it, it swings open out over the pit, and the way in
- * is plain without a word: the carpet runs through the gate and off the edge.
+ * is plain: the carpet runs through the gate and off the edge, an arrow in it is
+ * lit, and through the first two raids `[SPACE] JUMP` is on the screen.
  *
  * It is never "not for you". The one time it stands shut to somebody walking up
  * to it is a new game with a partner still to choose, whose three Poké Balls

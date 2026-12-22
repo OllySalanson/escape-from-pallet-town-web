@@ -45,9 +45,12 @@ export interface LandingRing {
   readonly ripe: boolean;
 }
 
+/** Whether the ring is out, this far in. */
+export const ringShows = (elapsedMs: number): boolean => elapsedMs >= RING_FROM_MS && elapsedMs <= TOUCH_DOWN_MS;
+
 /** The ring closing on the tile, or null when it is not showing. */
 export function landingRing(elapsedMs: number): LandingRing | null {
-  if (elapsedMs < RING_FROM_MS || elapsedMs > TOUCH_DOWN_MS) {
+  if (!ringShows(elapsedMs)) {
     return null;
   }
   const closed = (elapsedMs - RING_FROM_MS) / (TOUCH_DOWN_MS - RING_FROM_MS);
@@ -186,14 +189,15 @@ export interface ArrivalPose {
   readonly sinceLanding: number | null;
 }
 
-export function arrivalPose(elapsedMs: number, clean = false): ArrivalPose {
+/** `partnerFrom` is how far above its tile the partner starts to fall: less, when it has been falling since the cloud (`moments/theDive.ts`). */
+export function arrivalPose(elapsedMs: number, clean = false, partnerFrom: number = ARRIVAL_FALL_HEIGHT): ArrivalPose {
   const fall = Math.max(0, Math.min(1, (elapsedMs - ARRIVAL_FALL_FROM_MS) / ARRIVAL_FALL_MS));
   const cleared = Math.max(0, Math.min(1, elapsedMs / ARRIVAL_CLOUD_MS));
   const landed = fall >= 1;
   const sinceLanding = landed ? elapsedMs - ARRIVAL_FALL_FROM_MS - ARRIVAL_FALL_MS : null;
-  const partnerFrom = ARRIVAL_FALL_FROM_MS + ARRIVAL_FALL_MS + PARTNER_LAG_MS - PARTNER_FALL_MS;
-  const partnerFall = Math.max(0, Math.min(1, (elapsedMs - partnerFrom) / PARTNER_FALL_MS));
-  const sincePartnerDown = elapsedMs - partnerFrom - PARTNER_FALL_MS;
+  const partnerFalls = ARRIVAL_FALL_FROM_MS + ARRIVAL_FALL_MS + PARTNER_LAG_MS - PARTNER_FALL_MS;
+  const partnerFall = Math.max(0, Math.min(1, (elapsedMs - partnerFalls) / PARTNER_FALL_MS));
+  const sincePartnerDown = elapsedMs - partnerFalls - PARTNER_FALL_MS;
   const bouncing = sincePartnerDown >= 0 && sincePartnerDown < PARTNER_BOUNCE_MS;
   return {
     height: Math.round(ARRIVAL_FALL_HEIGHT * (1 - fall * fall)),
@@ -203,7 +207,7 @@ export function arrivalPose(elapsedMs: number, clean = false): ArrivalPose {
     crouch: clean || sinceLanding === null || sinceLanding >= CROUCH_MS ? 0 : sinceLanding < CROUCH_MS * 0.6 ? CROUCH_DEPTH : 1,
     partnerHeight:
       partnerFall < 1
-        ? Math.round(ARRIVAL_FALL_HEIGHT * (1 - partnerFall * partnerFall))
+        ? Math.round(partnerFrom * (1 - partnerFall * partnerFall))
         : bouncing
           ? Math.round(Math.sin((sincePartnerDown / PARTNER_BOUNCE_MS) * Math.PI) * PARTNER_BOUNCE_HEIGHT * (clean ? CLEAN_BOUNCE : 1))
           : 0,

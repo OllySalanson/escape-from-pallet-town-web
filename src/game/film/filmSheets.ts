@@ -18,6 +18,7 @@ function textureKeyOf(sheet: FilmSheet): string {
     case 'follower':
       return followerTextureKey(sheet.species as FollowerSpeciesId);
     case 'tiles':
+    case 'player':
       return sheet.textureKey;
   }
 }
@@ -51,4 +52,11 @@ function pixelsOf(image: HTMLImageElement | HTMLCanvasElement): Picture {
   const picture = blank(canvas.width, canvas.height);
   picture.data.set(new Uint32Array(data.buffer));
   return picture;
+}
+
+/** Puts a painted picture among the game's textures. */
+export function pictureTexture(textures: Phaser.Textures.TextureManager, key: string, picture: Picture): void {
+  const texture = textures.createCanvas(key, picture.width, picture.height)!;
+  texture.context.putImageData(new ImageData(new Uint8ClampedArray(picture.data.buffer as ArrayBuffer), picture.width, picture.height), 0, 0);
+  texture.refresh();
 }

@@ -30,6 +30,9 @@ export const SEA_CLOUD_INKS: readonly (readonly [number, number, number])[] = [
  */
 export const JUMP_CLOUD_INKS: readonly Rgb[] = [...SEA_CLOUD_INKS].reverse().map(([red, green, blue]): Rgb => [red, green, blue]);
 
+/** The sheet among the game's textures (`ensureTexture`): one of them, so a raid opens on the very cloud its jump went into and nobody paints it twice. */
+export const JUMP_CLOUD_TEXTURE = 'jump-cloud';
+
 /**
  * The cloud a jump goes down through, a sheet of it that repeats: the brightest
  * of what lies over the vale, with the same dark in its hollows, so going through

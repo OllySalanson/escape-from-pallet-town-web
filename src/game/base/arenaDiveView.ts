@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { getIdleFrame } from '../playerFrames';
 import { paintCloudPiece } from './arenaPit';
-import { cloudSheet } from './cloudSheet';
+import { JUMP_CLOUD_TEXTURE, cloudSheet } from './cloudSheet';
 import { PUFF_RADII, PURSUER_FROM_MS, fallFacing, fallerAt, pursuerAt, puffsAt, windAt, JUMP_MS, type JumpPose } from './arenaDive';
 import { getWorldCharacterAppearance, worldCharacterIdleFrame } from '../world/characterPresentation';
 import type { HunterRival } from '../world/hunters';
@@ -24,7 +24,6 @@ import type { Rect } from '../ui/labelPlacement';
  * a board of squares. So the two cameras see nothing of each other's.
  */
 
-const CLOUD_TEXTURE = 'arena-dive-cloud';
 const pieceTexture = (size: number): string => `arena-cloud-piece-${size}`;
 
 /** Depths on this camera alone: what is behind whoever is falling, them, what is in front, and the cloud. */
@@ -106,7 +105,7 @@ export class ArenaDiveView {
     this.scene = scene;
     this.camera = scene.cameras.add(0, 0, scene.scale.width, scene.scale.height).setRoundPixels(true);
     // Painted before the jump is under way, so nothing stutters on the way down.
-    ensureTexture(scene, CLOUD_TEXTURE, cloudSheet);
+    ensureTexture(scene, JUMP_CLOUD_TEXTURE, cloudSheet);
     PUFF_RADII.forEach((radius, size) => ensureTexture(scene, pieceTexture(size), () => paintCloudPiece(radius, 23)));
     this.wind = this.keep(scene.add.graphics().setDepth(WIND_DEPTH));
     for (let index = 0; index < PUFF_POOL; index += 1) {
@@ -114,7 +113,7 @@ export class ArenaDiveView {
     }
     this.cloud = this.keep(
       scene.add
-        .tileSprite(0, 0, scene.scale.width, scene.scale.height, CLOUD_TEXTURE)
+        .tileSprite(0, 0, scene.scale.width, scene.scale.height, JUMP_CLOUD_TEXTURE)
         .setOrigin(0, 0)
         .setDepth(CLOUD_DEPTH)
         .setVisible(false),

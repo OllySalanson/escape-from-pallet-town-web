@@ -2621,6 +2621,24 @@ describe('SaveManager', () => {
     expect(saves.load()?.raidProgress.landings).toBeUndefined();
   });
 
+  it('counts the big moments it has seen as far as they are asked about, and reads nothing else back', () => {
+    const storage = new MemoryStorage();
+    const saves = new SaveManager(storage);
+    saves.sawMoment('dive', 3);
+    expect(saves.load()).toBeNull();
+    const stash = new Stash();
+    stash.addPokemon(new Pokemon(SQUIRTLE, 5), 'starter');
+    saves.save({ party: new PokemonParty([]), mapId: 'floodplain-relay', position: { x: 1, y: 1 }, stash, starterSpeciesId: 'squirtle' });
+    for (let time = 0; time < 5; time += 1) {
+      saves.sawMoment('dive', 3);
+    }
+    expect(new SaveManager(storage).load()?.raidProgress.momentsSeen).toEqual({ dive: 3 });
+    const written = JSON.parse(storage.getItem(SAVE_KEY)!) as { raidProgress: Record<string, unknown> };
+    written.raidProgress.momentsSeen = { dive: 'lots', dusk: 4 };
+    storage.setItem(SAVE_KEY, JSON.stringify(written));
+    expect(saves.load()?.raidProgress.momentsSeen).toBeUndefined();
+  });
+
   it('plays the trailer when there is no save to remember it in', () => {
     expect(new SaveManager(new MemoryStorage()).watchArenaIntro()).toBe(true);
   });

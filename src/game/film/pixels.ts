@@ -126,9 +126,13 @@ export function lay(to: Picture, from: Picture, x: number, y: number, { cut, fli
   }
 }
 
-/** Lays a picture turned and scaled round its own middle on `x`, `y`, every pixel still one of its own. */
-export function layTurned(to: Picture, from: Picture, x: number, y: number, scale: number, turn: number, { cut, colour }: Laid = {}): void {
-  if (scale <= 0) {
+/**
+ * Lays a picture turned and scaled round its own middle on `x`, `y`, every
+ * pixel still one of its own. `wide` is how much of its own width is seen, for
+ * something thin going over and over.
+ */
+export function layTurned(to: Picture, from: Picture, x: number, y: number, scale: number, turn: number, { cut, colour, wide = 1 }: Laid & { readonly wide?: number } = {}): void {
+  if (scale <= 0 || wide <= 0) {
     return;
   }
   const { x: cutX, y: cutY, width, height } = cut ?? { x: 0, y: 0, width: from.width, height: from.height };
@@ -141,7 +145,7 @@ export function layTurned(to: Picture, from: Picture, x: number, y: number, scal
     const dy = py + 0.5 - midY;
     for (let px = Math.max(0, midX - reach); px < Math.min(to.width, midX + reach); px += 1) {
       const dx = px + 0.5 - midX;
-      const sx = Math.floor(dx * across + dy * down + width / 2);
+      const sx = Math.floor((dx * across + dy * down) / wide + width / 2);
       const sy = Math.floor(dy * across - dx * down + height / 2);
       if (sx < 0 || sy < 0 || sx >= width || sy >= height) {
         continue;
@@ -227,26 +231,30 @@ function lightPixel(data: Uint32Array, at: number, red: number, green: number, b
 /** Red, green and blue of a pixel. */
 const channels = (colour: number): readonly [number, number, number] => [colour & 0xff, (colour >> 8) & 0xff, (colour >> 16) & 0xff];
 
-/** How bright each pixel of a round light this big is, kept: a lamp is lit every frame. */
-const lights = new Map<number, Float32Array>();
+/** How bright each pixel of a round light this big is, kept: a lamp is lit every frame. A row is worked out the first time it is on the screen, and `rows` says which have been. */
+const lights = new Map<number, { readonly light: Float32Array; readonly rows: Uint8Array }>();
 const LIGHTS_KEPT = 40;
-function lightOf(radius: number): Float32Array {
-  const known = lights.get(radius);
-  if (known) {
-    return known;
-  }
+function lightOf(radius: number, from: number, to: number): Float32Array {
   const size = radius * 2;
-  const light = new Float32Array(size * size);
-  for (let y = 0, at = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1, at += 1) {
+  let known = lights.get(radius);
+  if (!known) {
+    known = { light: new Float32Array(size * size), rows: new Uint8Array(size) };
+    if (lights.size >= LIGHTS_KEPT) {
+      lights.delete(lights.keys().next().value!);
+    }
+    lights.set(radius, known);
+  }
+  const { light, rows } = known;
+  for (let y = from; y < to; y += 1) {
+    if (rows[y] === 1) {
+      continue;
+    }
+    rows[y] = 1;
+    for (let x = 0, at = y * size; x < size; x += 1, at += 1) {
       const near = 1 - Math.hypot(x - radius + 0.5, y - radius + 0.5) / radius;
       light[at] = near <= 0 ? 0 : near * near;
     }
   }
-  if (lights.size >= LIGHTS_KEPT) {
-    lights.delete(lights.keys().next().value!);
-  }
-  lights.set(radius, light);
   return light;
 }
 
@@ -256,12 +264,14 @@ export function glow(to: Picture, x: number, y: number, size: number, colour: nu
   if (radius < 1 || amount <= 0) {
     return;
   }
-  const light = lightOf(radius);
   const [red, green, blue] = channels(colour);
   const left = Math.round(x) - radius;
   const top = Math.round(y) - radius;
   const across = radius * 2;
-  for (let row = Math.max(0, -top); row < Math.min(across, to.height - top); row += 1) {
+  const first = Math.max(0, -top);
+  const last = Math.min(across, to.height - top);
+  const light = lightOf(radius, first, last);
+  for (let row = first; row < last; row += 1) {
     const grains = ((top + row) & 7) << 3;
     for (let column = Math.max(0, -left); column < Math.min(across, to.width - left); column += 1) {
       const lit = light[row * across + column] * amount;
