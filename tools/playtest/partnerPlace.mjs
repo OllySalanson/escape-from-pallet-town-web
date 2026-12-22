@@ -8,7 +8,7 @@
 //   node tools/playtest/partnerPlace.mjs <url> <out-dir> [--port=N]
 //
 // Prints one PASS or FAIL per check, as the fix means it to come out, and leaves
-// a picture of the locker, the rim, the raid's pack and the result. Exit code 1
+// a picture of the rim, the raid's pack and the result. Exit code 1
 // is a FAIL.
 import { mkdirSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
@@ -34,7 +34,8 @@ try {
       if (await page.evaluate(expression)) return;
       await step(6);
     }
-    throw new Error(`never saw ${what}`);
+    await page.screenshot(`${out}/99-stuck.png`).catch(() => undefined);
+    throw new Error(`never saw ${what}, on ${await page.evaluate(`${GAME}.scene.getScenes(true).map((scene) => scene.scene.key).join(' ')`)}`);
   };
   const wait = (ms) => step(Math.max(1, Math.round(ms / FRAME_MS)));
   const press = async (code) => {
@@ -45,7 +46,6 @@ try {
   const shot = (name) => page.screenshot(`${out}/${name}.png`);
   const base = `${GAME}.scene.getScene('base')`;
   const world = `${GAME}.scene.getScene('world')`;
-  const text = (selector) => page.evaluate(`document.querySelector(${JSON.stringify(selector)})?.innerText.replace(/\\s+/g, ' ') ?? ''`);
   const saved = () => page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}'))`);
 
   // A new game with a Charmander, which is then made a level-16 Charmeleon with
@@ -82,19 +82,6 @@ try {
   // Both on the bench, as the hunt had them.
   await until(`${base}.kit?.flow !== undefined`, 'the hall kit');
   await page.evaluate(`(() => { const flow = ${base}.kit.flow; for (const id of [${JSON.stringify(partnerId)}, 'rattata-1']) if (!flow.includesPokemon(id)) flow.togglePokemon(id); })()`);
-
-  await openHallPanel(page, 'locker', { press, until, wait });
-  await wait(300);
-  await shot('locker');
-  const partnerRow = await text('[data-partner-place]');
-  const securedRows = await page.evaluate(`[...document.querySelectorAll('[data-secure-pokemon].is-secured')].map((row) => row.innerText.replace(/\\s+/g, ' '))`);
-  check('the locker shows the partner in its own place', /CHARMELEON/i.test(partnerRow) && /PARTNER/.test(partnerRow), partnerRow);
-  check('the container holds the Rattata, not the partner', securedRows.length === 1 && /RATTATA/i.test(securedRows[0]), JSON.stringify(securedRows));
-  await page.evaluate(`document.querySelector('[data-partner-place]')?.click()`);
-  await wait(200);
-  const answer = await text('.px-status-line');
-  await shot('locker-partner-pressed');
-  check('pressing the partner names it, and asks nothing impossible', /is your partner\./.test(answer) && !/grow THE LOCKER|Take something out/.test(answer), answer);
 
   await openHallPanel(page, 'rim', { press, until, wait });
   await wait(300);

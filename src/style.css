@@ -9382,9 +9382,14 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   right: auto;
   bottom: auto;
 }
-/* A mouse carrying a thing out of the bag: it can be let go anywhere on the ground, and the row it will lie in lights. */
+/* A mouse carrying a thing out of the bag: it can be let go anywhere on the ground, and the row it will lie in lights.
+   Behind the X and everything else on the screen, for it is all the floor there is. */
+.pixel-ui.raid-pack .kit-room {
+  isolation: isolate;
+}
 .pixel-ui .kit-room .pack-ground {
   position: absolute;
+  z-index: -1;
   inset: 0;
 }
 .pixel-ui .kit-room .pack-ground > i {

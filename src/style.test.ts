@@ -858,6 +858,12 @@ describe('the last white screens on the wood floor', () => {
     expect(chooser).toContain("`move-chooser-menu${view.beside ? ' side-panel' : ''} pixel-ui wood-floor`");
   });
 
+  it('lays the ground under the raid’s bag behind the X and all else, for it is all the floor there is', () => {
+    // Over them, it had every press the X did not (22 Dec 2026).
+    expect(body('.pixel-ui .kit-room .pack-ground')).toContain('z-index: -1;');
+    expect(body('.pixel-ui.raid-pack .kit-room')).toContain('isolation: isolate;');
+  });
+
   it("letters the raid panels' lit and washed parts as plates", () => {
     // A slot under the cursor, the leader's, one picked up, and the pack's tile under the cursor: the plate's ink.
     const slots = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors.includes('.pixel-ui.wood-floor .px-body .px-party-slot:is(:focus, .is-lead, .is-holding)'));

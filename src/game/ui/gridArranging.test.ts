@@ -696,7 +696,7 @@ describe('a piece stood over the square that was tapped', () => {
     { cargoId: 'long', name: 'L', width: 1, height: 2 },
     { cargoId: 'wall', name: 'W', width: 4, height: 1 },
   ];
-  const packing = packContents({}, { width: 4, height: 4 }, pieces, { items: [], cargo: [{ cargoId: 'long', x: 0, y: 0 }, { cargoId: 'wall', x: 0, y: 3 }] });
+  const packing = packContents({}, { width: 4, height: 4 }, pieces, { items: [], cargo: [{ cargoId: 'long', x: 0, y: 0, rotated: false }, { cargoId: 'wall', x: 0, y: 3, rotated: false }] });
   const seat = (x: number, y: number) => seatCovering(packing, { kind: 'cargo', cargoId: 'long' }, { x, y })?.cargo.find(({ cargoId }) => cargoId === 'long');
 
   it('covers it with its own first square, or with another where that one has no room', () => {

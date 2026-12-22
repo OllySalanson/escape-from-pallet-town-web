@@ -286,6 +286,7 @@ export class BagScene extends Phaser.Scene {
     this.dragValue ??= new MenuDrag({
       accepts: (source, target) => this.dropAnswer(source, target),
       drop: (source, target) => (source.kind === 'find' ? this.takeFind(Number(source.id)) : this.swap(Number(source.id), Number(target.id))),
+      start: () => this.holdNothingUp(),
       refuse: (source) => this.sayNo(source.element),
       miss: () => audioManager.play('denied'),
     });
@@ -849,7 +850,11 @@ export class BagScene extends Phaser.Scene {
    */
   private tapped(event: MouseEvent): void {
     const target = event.target as Element | null;
-    if (!this.onTheGround || event.detail === 0 || target?.closest?.('[data-look], [data-hand-card]')) {
+    if (!this.onTheGround || target?.closest?.('[data-look], [data-hand-card]')) {
+      return;
+    }
+    if (event.detail === 0) {
+      this.pressedByNoHand(event);
       return;
     }
     const pressed = this.pressedAt;
@@ -896,6 +901,19 @@ export class BagScene extends Phaser.Scene {
     } else if (cell) {
       this.putOn(cell);
     }
+  }
+
+  /** A press with no finger or mouse behind it, as a screen reader's is: the thing's own, with nothing to look at first. */
+  private pressedByNoHand(event: MouseEvent): void {
+    const hand = (event.target as Element | null)?.closest?.('[data-grid]') ? this.handOf(event.target) : undefined;
+    if (!hand) {
+      return;
+    }
+    event.stopPropagation();
+    this.droppedLastOf = undefined;
+    this.holdNothingUp();
+    this.hand = hand;
+    this.act();
   }
 
   /** A mouse's click on a thing in the bag, which hovering has looked at already: its press, unless the button came up at the end of a drag. */
@@ -947,10 +965,19 @@ export class BagScene extends Phaser.Scene {
     const { width, height } = footprintOf(itemId ?? '');
     const thing = held && itemId ? { itemId, rotated: held.rotated, big: Math.min(width, height) >= 2 } : undefined;
     if (this.carried.follow(event, thing, this.stage.air, this.room?.unit ?? 2) && itemId) {
+      this.holdNothingUp();
       this.lookAt({ kind: 'thing', itemId });
     }
     if (!event || !held) {
       this.lightNobody();
+    }
+  }
+
+  /** Something is being carried or picked up: whatever was held up for one of them is not any more. */
+  private holdNothingUp(): void {
+    if (this.usingItemId) {
+      this.usingItemId = undefined;
+      this.render();
     }
   }
 
@@ -1287,6 +1314,7 @@ export class BagScene extends Phaser.Scene {
     if (!this.finds || !find) {
       return;
     }
+    this.holdNothingUp();
     const from = this.boxAt(`[data-take="${row}"]`);
     const answer = this.finds.take(row);
     if (answer === 'over') {

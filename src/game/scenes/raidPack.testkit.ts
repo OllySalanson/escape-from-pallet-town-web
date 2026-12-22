@@ -31,7 +31,8 @@ export interface OpenPack {
   /** The cursor taken to a control by the arrows. */
   readonly goTo: (selector: string) => void;
   /** A finger's tap on a control. */
-  readonly tap: (selector: string, ms?: number) => void;
+  /** A finger's tap, or with a `detail` of 0 a press with no hand behind it. */
+  readonly tap: (selector: string, ms?: number, detail?: number) => void;
 }
 
 /** The raid's pack, put down open and drawn, with nothing pressed yet. */
@@ -88,14 +89,14 @@ export function openPack(bag: Bag, team: readonly Pokemon[], more: Partial<BagSc
       scene.handleKey({ key, repeat: false, ctrlKey: false, metaKey: false, altKey: false, preventDefault: vi.fn() });
     },
     goTo: (selector) => focus(selector),
-    tap: (selector, ms = 600) => {
+    tap: (selector, ms = 600, detail = 1) => {
       scene.time.now += ms;
       const target = root.querySelector(selector);
       if (!target) {
         throw new Error(`nothing to tap at ${selector}`);
       }
       let stopped = false;
-      scene.tapped({ target, detail: 1, clientX: 0, clientY: 0, preventDefault: vi.fn(), stopPropagation: () => void (stopped = true) });
+      scene.tapped({ target, detail, clientX: 0, clientY: 0, preventDefault: vi.fn(), stopPropagation: () => void (stopped = true) });
       if (!stopped) {
         target.onclick?.();
       }

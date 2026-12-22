@@ -1528,7 +1528,7 @@ its own step with regulars about.
 `partnerPlace.mjs <test-mode build url> <out dir> [--port=N]` plays the partner's own
 place beside the secure container (`DeploymentFlow.partnerOnRaid`) where the hunt of
 11 Nov 2026 found an evolved partner deleted: a Charmeleon partner and a level-6 Rattata
-with no locker built, through the locker, the rim, the raid's pack and a raid lost to the
+with no locker built, through the rim, the raid's pack and a raid lost to the
 clock, and reads the save after. `docs/screens/partner-place/`.
 
 `packDown.mjs <test-mode build url> <out dir> [--window=WxH | --device=portrait] [--alone] [--grass] [--insertion=id] [--before]`

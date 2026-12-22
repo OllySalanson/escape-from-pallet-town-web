@@ -234,7 +234,7 @@ import { ghostPlace, trailTime, trailWith, type RaceTrail } from '../world/raceG
 import { DialogBox } from '../ui/DialogBox';
 import { NAME_PLATE_HEIGHT, NAME_PLATE_WORDS } from '../ui/namePlate';
 import { drawOnlyWhatCouldShow } from '../display/viewCulling';
-import { flashScreen } from '../ui/screenFlash';
+import { endFlash, flashScreen } from '../ui/screenFlash';
 import { ensureTexture } from '../ui/paintedTexture';
 import { ledgeMark, watchTileMark, WATCH_FILL_ALPHA, WATCH_TINT, type GroundMark } from '../world/groundMarks';
 import { WORLD_ICONS, iconTextureKey, iconUrl, itemIconName } from '../ui/icons';
@@ -16155,24 +16155,32 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     };
     const left = (): readonly WaitingFind[] => [...searched(), ...lying()];
     const amount = (): number => left().reduce((sum, { quantity }) => sum + quantity, 0);
+    const take: BagFinds['take'] = (row) => {
+      const before = amount();
+      if (row >= LYING_ROWS_FROM) {
+        return this.takeLying(kinds[row - LYING_ROWS_FROM]) ? 'over' : amount() < before ? 'taken' : 'refused';
+      }
+      if (!search) {
+        return 'refused';
+      }
+      this.takeSearchRow(row);
+      if (this.search !== search) {
+        return 'over';
+      }
+      // Said on the pack, where it was pressed: the panel is not on screen to say it.
+      search.said = null;
+      return amount() < before ? 'taken' : 'refused';
+    };
     return {
       title: search ? this.searchTitle(search) : PILE_TITLE,
       left,
       take: (row) => {
-        const before = amount();
-        if (row >= LYING_ROWS_FROM) {
-          return this.takeLying(kinds[row - LYING_ROWS_FROM]) ? 'over' : amount() < before ? 'taken' : 'refused';
+        const answer = take(row);
+        if (answer !== 'over') {
+          // The raid stands still behind the bag, and the gold of a pick-up would stand with it.
+          endFlash(this.cameras.main);
         }
-        if (!search) {
-          return 'refused';
-        }
-        this.takeSearchRow(row);
-        if (this.search !== search) {
-          return 'over';
-        }
-        // Said on the pack, where it was pressed: the panel is not on screen to say it.
-        search.said = null;
-        return amount() < before ? 'taken' : 'refused';
+        return answer;
       },
     };
   }

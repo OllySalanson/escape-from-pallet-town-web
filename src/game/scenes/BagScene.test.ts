@@ -71,6 +71,17 @@ describe('a POTION in a hurry', () => {
     expect(pack.scene.usingItemId).toBe('potion');
   });
 
+  it('is one press each from a screen reader, which has no finger to look with first', () => {
+    const bag = new Bag({ potion: 1, 'poke-ball': 2 });
+    const pidgey = mon('pidgey', 10, 3);
+    const pack = openPack(bag, [pidgey]);
+    pack.goTo('[data-item="poke-ball"]');
+    pack.tap('[data-item="potion"]', 600, 0);
+    pack.tap('[data-target="0"]', 600, 0);
+    expect(bag.count('potion')).toBe(0);
+    expect(pidgey.currentHp).toBeGreaterThan(3);
+  });
+
   it('is put down again by ESC, and stays with the thing that was held up', () => {
     const pack = openPack(new Bag({ potion: 1 }), [mon('pidgey', 9, 4)]);
     pack.press('Enter');
@@ -439,6 +450,15 @@ describe('what lies in front of the bag', () => {
     pack.tap('[data-take="2"]');
     expect(pack.root.querySelector('[data-take]')).toBeNull();
     expect(pack.scene.close).not.toHaveBeenCalled();
+  });
+
+  it('is had by a mouse while a thing is held up, and then nothing is held up any more', () => {
+    const pack = openPack(new Bag({ potion: 1 }), [mon('squirtle', 8, 3), mon('pidgey', 5)], { finds: lying([{ row: 2, itemId: 'poke-ball', quantity: 1 }], () => 'taken') });
+    pack.press('Enter');
+    expect(pack.root.querySelector('[data-member="1"].is-no')).not.toBeNull();
+    pack.tap('[data-take="2"]');
+    expect(pack.root.querySelector('[data-member="1"].is-no')).toBeNull();
+    expect(pack.root.querySelector('[data-target]')).toBeNull();
   });
 
   it('says so when it will not go in, and shuts when the world has the last word', () => {
