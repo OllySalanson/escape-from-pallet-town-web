@@ -9,6 +9,7 @@ import {
   pupilVerdict,
   teachBody,
   teachMomentBody,
+  teachMomentScreen,
 } from './teachScreen';
 
 const disc = (id: string): ItemDefinition => getItemById(id)!;
@@ -178,5 +179,16 @@ describe('the disc row and the moment a disc is read', () => {
     expect(body).toContain('data-moment-done');
     const hm = teachMomentBody({ item: ROCK_SMASH, machine: machineOf(ROCK_SMASH), pokemon });
     expect(hm).toContain("The HM isn't used up.");
+  });
+
+  it('is the whole screen, with who read it and the disc there to be drawn, and the same words', () => {
+    const pokemon = new Pokemon(CHARMANDER, 5);
+    const screen = teachMomentScreen({ item: AERIAL_ACE, machine: machineOf(AERIAL_ACE), pokemon }, { title: 'Teach a move', back: 'Back to the pack.', hints: 'Any key' });
+    expect(screen).toContain('data-moment-picture');
+    expect(screen).toMatch(/data-shape="pupil" src="[^"]*front\/4\.png"/);
+    expect(screen).toContain('data-shape="disc"');
+    expect(screen).toContain('CHARMANDER learned AERIAL ACE!');
+    expect(screen).toContain('The TM is used up.');
+    expect(screen).toContain('data-moment-done');
   });
 });

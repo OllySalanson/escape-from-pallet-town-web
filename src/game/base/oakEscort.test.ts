@@ -225,7 +225,7 @@ describe('the straightest walk between two tiles', () => {
 describe('what is said on the way', () => {
   it('names who needs JOY, and never a partner at full health', () => {
     expect(oakTakesYou('PIDGEY')).toBe(`OAK: "Let's get PIDGEY to JOY!"`);
-    expect(oakTakesYou(undefined)).toBe(`OAK: "Come meet JOY!"`);
+    expect(oakTakesYou(undefined)).toBe(`OAK: "JOY's waiting. Come on!"`);
   });
 
   // FireRed's longest nickname.
