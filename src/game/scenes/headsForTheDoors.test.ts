@@ -20,7 +20,8 @@ import { restoreBase } from '../base/baseGames.testkit';
 import { BANK_MISSIONS } from '../base/bankMissions';
 import { CHAPTER_MISSIONS, mayGoOut } from '../base/firstChapter';
 import { saidBy } from '../base/oakEscort';
-import { OAK_AT_THE_RAIL, OAK_DONT_GO, OAK_OVER_YOU_GO } from '../base/starterTable';
+import { OAK_AT_THE_RAIL, OAK_DONT_GO, OAK_NOT_THAT_WAY } from '../base/starterTable';
+import { anyoneFitToRaid } from '../hub/recovery';
 import type { GridPosition } from '../movement/gridMovement';
 import type { RestoredGame } from '../save/SaveManager';
 import { createStartingStash, getStarterSpecies } from '../stash';
@@ -28,7 +29,8 @@ import { BaseScene, COMES_AFTER_YOU } from './BaseScene';
 
 const AT_THE_DOORS: GridPosition = { x: ARENA_MAT.x, y: ARENA_DOOR.top - 1 };
 
-function game(missions: number, { fainted = false, spare = false }: { readonly fainted?: boolean; readonly spare?: boolean } = {}): RestoredGame {
+/** `met` once whoever wants the next thing has asked for it: JOY, before anything is won. */
+function game(missions: number, { fainted = false, spare = false, met = false }: { readonly fainted?: boolean; readonly spare?: boolean; readonly met?: boolean } = {}): RestoredGame {
   const stash = createStartingStash(getStarterSpecies('charmander'));
   if (fainted) {
     const partner = stash.partner()!.pokemon;
@@ -40,7 +42,7 @@ function game(missions: number, { fainted = false, spare = false }: { readonly f
   return restoreBase(stash, {
     cloudEarned: missions,
     cloudLifted: missions,
-    errands: BANK_MISSIONS.slice(0, missions + 1).map(({ errand }, index) => ({ id: errand.id, status: index < missions ? 'completed' : 'started', found: index < missions ? 1 : 0, lossesHeard: 0 })),
+    errands: BANK_MISSIONS.slice(0, missions + 1).map(({ errand }, index) => ({ id: errand.id, status: index < missions ? 'completed' : 'started', found: index < missions ? 1 : 0, lossesHeard: 0, ...(met && index === missions ? { told: true as const } : {}) })),
   });
 }
 
@@ -96,7 +98,7 @@ describe("THE RAID ARENA's great doors, before anything is won", () => {
     expect(scene.startled).toBeDefined();
     wait();
     expect(scene.startled).toBeUndefined();
-    expect(said).toEqual([saidBy('OAK', COMES_AFTER_YOU), OAK_OVER_YOU_GO]);
+    expect(said).toEqual([saidBy('OAK', COMES_AFTER_YOU), OAK_NOT_THAT_WAY]);
     expect(scene.escort).toBeNull();
     expect(scene.upTheHall?.trail.at(-1)).toEqual(RUNNER_AT_THE_RAIL);
     expect(scene.walkers).toHaveLength(1);
@@ -122,10 +124,17 @@ describe("THE RAID ARENA's great doors, before anything is won", () => {
     const alone = hall(game(0), { oak: false });
     alone.scene.pushTheDoors();
     expect(alone.swung()).toBe(1);
-    const hurt = hall(game(0, { fainted: true, spare: true }));
+    const hurt = hall(game(0, { fainted: true, spare: true, met: true }));
     expect(hurt.scene.staysInTheHall()).toBe(false);
     hurt.scene.pushTheDoors();
     expect(hurt.swung()).toBe(1);
+  });
+
+  it('stay shut on a fainted partner nobody can take to JOY yet, with somebody else fit to jump', () => {
+    // She has not run in (`hub/pidgeyMission.ts`), so there is nobody out there they have met.
+    const hurt = game(0, { fainted: true, spare: true });
+    expect(hall(hurt).scene.staysInTheHall()).toBe(true);
+    expect(anyoneFitToRaid(hurt.stash)).toBe(true);
   });
 
   it('is the one question the rule asks', () => {
