@@ -286,7 +286,7 @@ export class PartyScene extends Phaser.Scene {
     const from = this.movingIndex;
     const led = this.party.pokemon[0];
     this.movingIndex = undefined;
-    if (from === index || !this.party.movePokemon(from, index)) {
+    if (from === index || !this.party.swapPokemon(from, index)) {
       audioManager.play('cancel');
       this.render([`[data-member="${from}"]`]);
       return;
@@ -406,7 +406,7 @@ export class PartyScene extends Phaser.Scene {
   /** Two slots trade places, the cursor left where it was - a mouse's drag chooses nothing. */
   private swap(from: number, to: number, cursor: readonly string[]): void {
     const led = this.party.pokemon[0];
-    if (!this.party.movePokemon(from, to)) {
+    if (!this.party.swapPokemon(from, to)) {
       audioManager.play('denied');
       return;
     }

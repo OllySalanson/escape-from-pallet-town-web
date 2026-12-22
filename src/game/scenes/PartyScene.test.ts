@@ -77,6 +77,26 @@ describe('gear on the raid party screen', () => {
 });
 
 describe('the order of the raid party', () => {
+  it('trades two places, by ENTER and by the mouse alike, and moves nobody else', () => {
+    for (const put of ['pressMember', 'drag'] as const) {
+      const [first, second, third] = [new Pokemon(PIDGEY, 5), new Pokemon(PIDGEY, 6), new Pokemon(PIDGEY, 7)];
+      const party = new PokemonParty([first, second, third]);
+      const scene = Object.create(PartyScene.prototype) as PartyInternals & {
+        pressMember(index: number): void;
+        swap(from: number, to: number, cursor: readonly string[]): void;
+      };
+      scene.init({ party, bag: new Bag() });
+      scene.menuOverlay = { root: { innerHTML: '', querySelectorAll: () => [] }, refocus: () => undefined };
+      if (put === 'drag') {
+        scene.swap(0, 2, []);
+      } else {
+        scene.pressMember(0);
+        scene.pressMember(2);
+      }
+      expect(party.pokemon, put).toEqual([third, second, first]);
+    }
+  });
+
   it('is titled YOUR TEAM, as the P key that opens it says TEAM', () => {
     const scene = partyScreen(new Pokemon(PIDGEY, 5), new Bag()) as PartyInternals & {
       markup(): string;
