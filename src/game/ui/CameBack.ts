@@ -19,7 +19,7 @@ export interface CameBackShown {
   readonly who: Trader;
   readonly seat: CameBackSeat;
   /** The player as they stand there, put by while they are on their back. */
-  readonly player: { readonly texture: string; setVisible(visible: boolean): void };
+  readonly player: { readonly texture: string; setVisible(visible: boolean): unknown };
   /** It has landed on them. */
   readonly onLanding: () => void;
 }
@@ -64,6 +64,11 @@ export class CameBack {
   public letsYouUp(): void {
     this.offMs ??= 0;
     this.draw();
+  }
+
+  /** Whether you are off your feet, when nothing hangs over your head: the harbour asks as it puts your mark up. */
+  public get hasYouDown(): boolean {
+    return this.you.visible;
   }
 
   /** False once it is in its ball, and nothing of this is left. */
