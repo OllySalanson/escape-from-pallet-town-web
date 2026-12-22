@@ -53,6 +53,10 @@ const DOWN: readonly Step[] = [
   [0, 0, 200],
 ];
 const DOWN_LANDS_MS = 100;
+/** A thing out of a bag that is tipped up, from its mouth to where it lies; and how long they all have to set off in. */
+const TUMBLE_MS = 240;
+const TUMBLE_STEPS = 9;
+const TIPPING_MS = 720;
 const HOP_MS = HOPS[HOPS.length - 1][2];
 const HOPPED_TIMES = 2;
 
@@ -181,6 +185,51 @@ export class KitRoomStage {
     });
     root.querySelectorAll<HTMLElement>('.pack-find').forEach((find) => find.animate([{ opacity: 0 }, { opacity: 0 }], { duration: DOWN_LANDS_MS }));
     setTimeout(() => root.isConnected && lands(), DOWN_LANDS_MS);
+  }
+
+  /**
+   * A bag is tipped out: it comes down on its mouth, and what was in it goes
+   * up out of it and down again a thing at a time, each to where it lies; then
+   * whoever was caught hops out in front of it all. `mouth` is where they come
+   * from, in the room's own pixels, and `sound` hears the bag land and each
+   * thing after it. Everything can be pressed from the start.
+   */
+  public tipOut(root: HTMLElement | undefined, unit: number, mouth: { readonly x: number; readonly y: number }, sound: (what: 'bag' | 'thing') => void): void {
+    if (!root || typeof root.animate !== 'function' || !screensMove() || prefersReducedMotion()) {
+      return;
+    }
+    root.querySelectorAll<HTMLElement>('.kit-painted, .kit-foot').forEach((part) => !part.classList.contains('kit-laid') && part.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'steps(3, end)' }));
+    const steps = DOWN.map(([x, y, ms]) => ({ translate: `${x * unit}px ${y * unit}px`, offset: ms / DOWN[DOWN.length - 1][2], easing: 'steps(1, end)' }));
+    root.querySelector<HTMLElement>('.kit-laid')?.animate(steps, { duration: DOWN[DOWN.length - 1][2] });
+    const after = (ms: number, what: 'bag' | 'thing'): void => void setTimeout(() => root.isConnected && sound(what), ms);
+    after(DOWN_LANDS_MS, 'bag');
+    const over = root.querySelector<HTMLElement>('.kit-room')?.getBoundingClientRect();
+    const things = [...root.querySelectorAll<HTMLElement>('.tipped-thing')];
+    // However many there are, it is all out in the time it takes to see that it was.
+    const apart = Math.min(80, TIPPING_MS / Math.max(1, things.length));
+    const outOfIt = (part: HTMLElement, rise: number, hops: number): Keyframe[] => {
+      const box = part.getBoundingClientRect();
+      const from = { x: (over?.left ?? 0) + mouth.x * unit - box.left - box.width / 2, y: (over?.top ?? 0) + mouth.y * unit - box.top - box.height / 2 };
+      return Array.from({ length: TUMBLE_STEPS + 1 }, (_, step) => {
+        const along = step / TUMBLE_STEPS;
+        const up = Math.abs(Math.sin(Math.PI * along * hops)) * rise * (hops > 1 ? 1 : 1 - along * 0.2);
+        const snap = (value: number): number => Math.round(value / unit) * unit;
+        return { translate: `${snap(from.x * (1 - along))}px ${snap(from.y * (1 - along) - up * unit)}px`, opacity: 1, easing: 'steps(1, end)' };
+      });
+    };
+    const out = DOWN_LANDS_MS + 60;
+    things.forEach((thing, index) => {
+      thing.animate(outOfIt(thing, 14, 1), { duration: TUMBLE_MS, delay: out + index * apart, fill: 'backwards' });
+      thing.animate([{ opacity: 0 }, { opacity: 0 }], { duration: out + index * apart });
+      after(out + index * apart + TUMBLE_MS, 'thing');
+    });
+    const last = out + things.length * apart + 80;
+    root.querySelectorAll<HTMLElement>('.team-one.is-new').forEach((one, index) => {
+      one.animate(outOfIt(one, 9, 2), { duration: TUMBLE_MS * 2, delay: last + index * 120, fill: 'backwards' });
+      one.animate([{ opacity: 0 }, { opacity: 0 }], { duration: last + index * 120 });
+      one.querySelector('.tipped-cry')?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: last + index * 120 + TUMBLE_MS * 2 });
+      after(last + index * 120 + TUMBLE_MS * 2, 'thing');
+    });
   }
 
   /**

@@ -8690,7 +8690,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 
 /* --- The raid's result: the haul as the things themselves (`ExtractionScene`) --
-   What came home, what a contract paid and what was lost are tiles of the
+   What came home and what was lost are tiles of the
    item at twice its size with its count, tinted and marked by what became of
    it - a tick for kept, a cross for gone - and popping in one after another. */
 :where(.pixel-ui) .result-tiles {
@@ -8701,11 +8701,9 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   animation: result-pop 0.24s step-end both;
   animation-delay: calc(var(--i) * 0.12s);
 }
-.pixel-ui .result-tile.is-banked,
-.pixel-ui .result-tile.is-survived {
+.pixel-ui .result-tile.is-banked {
   background-color: var(--safe-wash);
 }
-.pixel-ui .result-tile.is-reward,
 .pixel-ui .result-tile.is-secured {
   background-color: var(--gold-wash);
 }
@@ -8737,7 +8735,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   mask: var(--px-tick) center / 100% 100% no-repeat;
   -webkit-mask: var(--px-tick) center / 100% 100% no-repeat;
 }
-.pixel-ui .result-tile.is-reward::after,
 .pixel-ui .result-tile.is-secured::after {
   background: var(--gold-ink);
 }
@@ -9681,6 +9678,46 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   .pixel-ui .kit-room .team-hand {
     animation: none;
   }
+}
+
+/* --- FULL REPORT after a raid that got out (`ui/tippedOutView.ts`,
+   `ui/tippedOutRoom.ts`): the bag tipped out on the arena's floor, what was in
+   it as it fell, and everybody who came home (Olly, 22 Dec 2026). ------------ */
+.pixel-ui .kit-room .kit-foot:has(> .kit-presses > [data-continue]) {
+  grid-template-columns: calc(var(--u) * 206) calc(var(--u) * 142);
+}
+.pixel-ui .kit-room.is-stacked .kit-foot:has(> .kit-presses > [data-continue]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pixel-ui .kit-room .tipped-thing > .item-icon {
+  position: relative;
+  left: calc(var(--u) * var(--lies-x));
+  top: calc(var(--u) * var(--lies-y));
+}
+.pixel-ui .kit-room .tipped-thing::before {
+  left: calc(50% + var(--u) * var(--lies-x));
+  top: calc(50% + var(--u) * (5 + var(--lies-y)));
+}
+/* Struck across the thing itself, low, so what it is stays to be seen. */
+.pixel-ui .kit-room .tipped-stamp {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * -5);
+  margin: 0;
+  translate: -50% 0;
+}
+/* A new level, or that they are new, over their head. */
+.pixel-ui .kit-room .team-one > .tipped-cry {
+  left: 50%;
+  bottom: calc(var(--u) * (var(--under) + var(--head) + 1));
+  translate: -50% 0;
+  white-space: nowrap;
+  font-weight: 400;
+  line-height: calc(var(--u) * 11);
+  text-transform: uppercase;
+  color: var(--kit-gold);
+  -webkit-text-stroke: calc(var(--u) * 2) var(--kit-ink);
+  paint-order: stroke fill;
 }
 
 /* --- RESCUE (`ui/rescueScreen.ts`, `scenes/RescueScene.ts`): the player with
@@ -12617,11 +12654,11 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   display: none;
 }
 
-/* --- A job banked: stamped DONE ------------------------------------------ *
-   The result screen's job is the job as Oak's cork board pinned it up, and
-   the stamp comes down on it as the screen answers (`ExtractionScene.jobRow`):
-   drawn waiting - there, and not yet inked - and struck with the thump the
-   fanfare starts on. Red ink on paper, square to the grid: a stamp set
+/* --- What somebody asked for, home: stamped ------------------------------- *
+   A mission's thing is stamped HOME and a job DONE, on the result's own row
+   (`ExtractionScene.missionRow`), on its stage and among what is tipped out of
+   the bag: drawn waiting - there, and not yet inked - and struck with the
+   thump the fanfare starts on. Red ink on paper, square to the grid: a stamp set
    crooked is a row of soft pixels. */
 .pixel-ui .job-row {
   align-items: center;

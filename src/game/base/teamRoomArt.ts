@@ -270,7 +270,9 @@ export function paintTeamRoom(into: Uint8ClampedArray, room: TeamRoom): void {
     into[at + 3] = 255;
   };
   const wall = wallOf(room);
-  paintGate(room, wall, put);
+  if (room.gate) {
+    paintWayDown(room.gate, room.wallFoot, wall, put);
+  }
   paintKitRoom(into, wall);
   paintLawn(room, put);
   for (const [half, bench] of room.benches.entries()) {
@@ -280,11 +282,7 @@ export function paintTeamRoom(into: Uint8ClampedArray, room: TeamRoom): void {
 }
 
 /** Through the gate: the way down to the pit, its light at the foot, and the portcullis drawn up out of the way. */
-function paintGate(room: TeamRoom, wall: KitRoom, put: Put): void {
-  const { gate, wallFoot } = room;
-  if (!gate) {
-    return;
-  }
+export function paintWayDown(gate: NonNullable<TeamRoom['gate']>, wallFoot: number, wall: KitRoom, put: Put): void {
   const deep = wallFoot - gate.top;
   for (let y = gate.top; y < wallFoot; y += 1) {
     for (let x = gate.middle - gate.half; x < gate.middle + gate.half; x += 1) {
