@@ -741,6 +741,8 @@ export interface RaidProgress {
 export interface LandingRecord {
   readonly streak: number;
   readonly best: number;
+  /** How many of them had the whole dive, up to as many as get it (`moments/theDive.ts`). */
+  readonly dives?: number;
 }
 
 export interface MapRaidRecord {
@@ -1765,21 +1767,22 @@ export class SaveManager {
 
   /**
    * A landing out of the pit: one more on the streak if it was stuck, and the
-   * streak over if not. Hands back how many are running.
+   * streak over if not. `dived` for one that had the whole dive, which only a
+   * save's first few do. Hands back how many are running.
    */
-  public recordLanding(clean: boolean): number {
+  public recordLanding(clean: boolean, dived = false): number {
     const game = this.load();
     if (!game) {
       return clean ? 1 : 0;
     }
     const held = game.raidProgress.landings;
     const streak = clean ? (held?.streak ?? 0) + 1 : 0;
-    if (!clean && !held?.streak) {
+    if (!clean && !held?.streak && !dived) {
       return 0;
     }
     this.save({
       ...game,
-      raidProgress: { ...game.raidProgress, landings: { streak, best: Math.max(streak, held?.best ?? 0) } },
+      raidProgress: { ...game.raidProgress, landings: { ...held, streak, best: Math.max(streak, held?.best ?? 0), ...(dived ? { dives: (held?.dives ?? 0) + 1 } : {}) } },
     });
     return streak;
   }
@@ -4116,9 +4119,9 @@ function readLandings(value: unknown): { readonly landings: LandingRecord } | nu
   if (typeof value !== 'object' || value === null) {
     return null;
   }
-  const { streak, best } = value as Record<string, unknown>;
+  const { streak, best, dives } = value as Record<string, unknown>;
   const whole = (count: unknown): count is number => Number.isInteger(count) && (count as number) >= 0;
-  return whole(streak) && whole(best) ? { landings: { streak, best: Math.max(streak, best) } } : null;
+  return whole(streak) && whole(best) ? { landings: { streak, best: Math.max(streak, best), ...(whole(dives) ? { dives } : {}) } } : null;
 }
 
 /** Only whole, non-negative counts, on maps that still exist. */

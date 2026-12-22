@@ -2600,6 +2600,18 @@ describe('SaveManager', () => {
     expect(saves.load()?.raidProgress.landings).toBeUndefined();
   });
 
+  it('counts the landings that had the whole dive, clean or not, and keeps the count through the rest', () => {
+    const storage = new MemoryStorage();
+    const saves = new SaveManager(storage);
+    const stash = new Stash();
+    stash.addPokemon(new Pokemon(SQUIRTLE, 5), 'starter');
+    saves.save({ party: new PokemonParty([]), mapId: 'floodplain-relay', position: { x: 1, y: 1 }, stash, starterSpeciesId: 'squirtle' });
+    saves.recordLanding(false, true);
+    saves.recordLanding(true, true);
+    saves.recordLanding(false);
+    expect(new SaveManager(storage).load()?.raidProgress.landings).toEqual({ streak: 0, best: 1, dives: 2 });
+  });
+
   it('plays the trailer when there is no save to remember it in', () => {
     expect(new SaveManager(new MemoryStorage()).watchArenaIntro()).toBe(true);
   });

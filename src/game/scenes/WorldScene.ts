@@ -18,6 +18,7 @@ import {
   ARRIVAL_CLOUD_MS,
   ARRIVAL_FALL_HEIGHT,
   ARRIVAL_MS,
+  TOUCH_DOWN_MS,
   arrivalPose,
   cleanLandingLine,
   dustAt,
@@ -41,6 +42,7 @@ import {
   type GridInputState,
   type GridPosition,
 } from '../movement/gridMovement';
+import { isSkipKey } from '../cutscene/skipPresses';
 import { KeyPresses } from '../input/KeyPresses';
 import { MUTE_KEY, RAID_KEY_LETTERS, RAID_KEY_WORDS, ROOM_KEY_LETTERS, phraseListLines, roomKeyHintLine, type LearnableKeyId } from '../input/keyBindings';
 import { letterShortcut, shortcutsInHint, spaceInHint, withMoment, type TouchShortcut } from '../input/touchShortcuts';
@@ -363,6 +365,9 @@ import { ExitVehicleSprite } from '../ui/ExitVehicleSprite';
 import { RIDE_NOUNS, rideOnMap, type ExitVehicle } from '../world/exitVehicles';
 import { ABOARD_MS } from '../homeward/rideHome';
 import { ridingHome } from '../homeward/ridingHome';
+import { DiveView } from '../moments/diveView';
+import { standsUp } from '../moments/raidLand';
+import { PARTNER_FALLS_FROM, THE_DIVE, WHOLE_DIVES, divePress } from '../moments/theDive';
 import type { RidesHome } from './RideHomeScene';
 import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
 import { ChoicePrompt, lastPromptAnswer } from '../ui/ChoicePrompt';
@@ -390,7 +395,7 @@ import { placeAt } from '../world/placeLooks';
 import { PRESS_ARROWS } from '../ui/pressArrows';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
 import { placeCaptions, placeDialog, seatedOver, type CaptionPlacement, type CaptionSurroundings, type Rect } from '../ui/labelPlacement';
-import { partnerTextureKey, PARTNER_FRAME, arrivalPlace } from '../base/partner';
+import { followerTextureKey, partnerTextureKey, PARTNER_FRAME, arrivalPlace } from '../base/partner';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { PartnerFigure, type PartnerHost } from '../base/partnerFigure';
 import { ShinyGlints, glintHeadStart } from '../base/shinyGlint';
@@ -1276,7 +1281,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private raidNight: RaidNightView | null = null;
   private arrival: {
     elapsedMs: number;
-    readonly cloud: Phaser.GameObjects.TileSprite;
+    /** The fall on to it, seen from the air (`moments/theDive.ts`): over at the moment they touch down. */
+    dive?: DiveView | null;
+    /** Whether that was one of the save's first, which have the whole of it. */
+    readonly wholeDive?: boolean;
+    /** Any key but the one that sticks a landing, or a click: the end of the dive. */
+    hurried?: boolean;
+    /** What it opens under with no dive. */
+    readonly cloud: Phaser.GameObjects.TileSprite | null;
     readonly shadow: Phaser.GameObjects.Ellipse;
     readonly dust: Phaser.GameObjects.Graphics;
     readonly ring: Phaser.GameObjects.Graphics;
@@ -2608,7 +2620,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   public update(_time: number, deltaMs: number): void {
     this.drawBattleWipe(deltaMs);
     if (this.arrival) {
-      this.advanceArrival(deltaMs);
+      this.advanceArrival(this.arrival.dive ? (this.arrival.dive.frameMs() ?? TOUCH_DOWN_MS + ARRIVAL_MS) : deltaMs);
       return;
     }
     if (this.tappedWalk && !this.mayTakeATap()) {
@@ -2658,24 +2670,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!droppedIn || (typeof window !== 'undefined' && prefersReducedMotion())) {
       return;
     }
-    if (!this.textures.exists(ARRIVAL_CLOUD_TEXTURE)) {
-      const sheet = cloudSheet();
-      const texture = this.textures.createCanvas(ARRIVAL_CLOUD_TEXTURE, sheet.width, sheet.height);
-      texture?.context.putImageData(new ImageData(sheet.data, sheet.width, sheet.height), 0, 0);
-      texture?.refresh();
-    }
-    const cloud = this.add
-      .tileSprite(0, 0, this.scale.width, this.scale.height, ARRIVAL_CLOUD_TEXTURE)
-      .setOrigin(0, 0)
-      .setScrollFactor(0)
-      // Over the raid's own chips too: the first thing seen is not a clock.
-      .setDepth(ARRIVAL_CLOUD_DEPTH);
+    const held = new SaveManager().load()?.raidProgress;
+    const wholeDive = (held?.landings?.dives ?? 0) < WHOLE_DIVES;
+    const dive = this.openTheDive(wholeDive);
+    const cloud = dive ? null : this.arrivalCloud();
     // Its shadow on the ground, closing in as it comes down.
     const shadow = this.add.ellipse(this.player.x + TILE_SIZE / 2, this.player.y + this.player.height - 2, 14, 6, 0x101018, 0.45).setDepth(atRow(FIGURE_BAND, this.currentTile.y) - 0.0005);
     const dust = this.add.graphics().setDepth(atRow(FIGURE_BAND, this.currentTile.y) + 0.0005);
     const ground = { x: this.player.x + TILE_SIZE / 2, y: this.player.y + this.player.height - 2 };
     const ring = this.add.graphics().setDepth(ARRIVAL_CLOUD_DEPTH + 1);
-    const held = new SaveManager().load()?.raidProgress;
     const ringHint = !ringNamesItsKey(held ? raidsDeployed(held) : 0, held?.landings?.best ?? 0)
       ? null
       : this.add
@@ -2687,7 +2690,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // stands where it was made: under the FEEDBACK tab, or over whoever is passing.
     this.worldLabels.forEach((label) => label.hide());
     this.arrival = {
-      elapsedMs: 0,
+      elapsedMs: dive ? -dive.leadMs : 0,
+      dive,
+      wholeDive: dive !== null && wholeDive,
       cloud,
       shadow,
       dust,
@@ -2703,7 +2708,51 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     };
     this.playerHeadMark.setVisible(false);
     this.advanceArrival(0);
-    audioManager.play('diveRush');
+    audioManager.play(dive?.whole ? 'diveWind' : 'diveRush');
+  }
+
+  /**
+   * The fall on to this raid's first tile, from the air: null where there is
+   * none to be had, and the landing opens under its cloud as it did before.
+   */
+  private openTheDive(whole: boolean): DiveView | null {
+    const { currentMap: map, partner, runSession: session } = this;
+    if (!THE_DIVE || !session || !standsUp(map) || (this.currentArea()?.kind ?? 'outdoors') !== 'outdoors') {
+      return null;
+    }
+    const beside = partner?.place.out ? partner.figure : null;
+    const { cap } = ridingHome({ party: [], secured: session.secureSlot.pokemon ?? [], caught: [], ...(session.partner ? { partner: session.partner } : {}) });
+    const capSheet = cap && [followerTextureKey(cap.species, cap.shiny), followerTextureKey(cap.species)].find((key) => this.textures.exists(key));
+    const cloud = this.raidCloudView;
+    return new DiveView(this, {
+      place: {
+        map,
+        light: raidLight(session.plan),
+        clouded: cloud ? (tile) => cloud.over(tile) : null,
+        windows: (tile) => this.raidNight?.windowsAt(tile) ?? null,
+      },
+      tile: this.currentTile,
+      whole,
+      depth: ARRIVAL_CLOUD_DEPTH,
+      player: this.player,
+      partner: beside,
+      cap: capSheet ?? null,
+    });
+  }
+
+  /** The cloud a landing with no dive opens under, over the raid's own chips too: the first thing seen is not a clock. */
+  private arrivalCloud(): Phaser.GameObjects.TileSprite {
+    if (!this.textures.exists(ARRIVAL_CLOUD_TEXTURE)) {
+      const sheet = cloudSheet();
+      const texture = this.textures.createCanvas(ARRIVAL_CLOUD_TEXTURE, sheet.width, sheet.height);
+      texture?.context.putImageData(new ImageData(sheet.data, sheet.width, sheet.height), 0, 0);
+      texture?.refresh();
+    }
+    return this.add
+      .tileSprite(0, 0, this.scale.width, this.scale.height, ARRIVAL_CLOUD_TEXTURE)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(ARRIVAL_CLOUD_DEPTH);
   }
 
   private advanceArrival(deltaMs: number): void {
@@ -2712,11 +2761,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     arrival.elapsedMs += deltaMs;
-    if (arrival.pressedAtMs === null && (this.isInteractionPressed() || arrival.tapped)) {
-      arrival.pressedAtMs = arrival.elapsedMs;
+    if (arrival.pressedAtMs === null) {
+      const ok = this.isInteractionPressed() || arrival.tapped;
+      const press = arrival.dive && (ok || arrival.hurried) ? divePress(arrival.elapsedMs, ok) : null;
+      if (press === 'ends') {
+        // The one press a landing gets, spent on being there.
+        arrival.pressedAtMs = Number.NEGATIVE_INFINITY;
+        arrival.elapsedMs = TOUCH_DOWN_MS;
+      } else if (ok) {
+        arrival.pressedAtMs = arrival.elapsedMs;
+      }
     }
+    this.drawTheDive(arrival);
     const clean = arrival.pressedAtMs !== null && isCleanLanding(arrival.pressedAtMs);
-    const pose = arrivalPose(arrival.elapsedMs, clean);
+    const pose = arrivalPose(arrival.elapsedMs, clean, arrival.cloud ? undefined : PARTNER_FALLS_FROM);
     this.player.setY(arrival.restY - pose.height + pose.crouch);
     // The camera is already where it is going to be: the figure falls into the
     // picture, rather than the picture being dragged after the figure.
@@ -2726,8 +2784,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Still turning over as it comes down, and facing the right way the moment it lands.
     this.player.setFrame(getIdleFrame(pose.landed ? this.facing : fallFacing(arrival.elapsedMs)));
     arrival.shadow.setScale(1 - (pose.height / ARRIVAL_FALL_HEIGHT) * 0.75);
-    arrival.cloud.setAlpha(pose.cloud);
-    arrival.cloud.setVisible(pose.cloud > 0);
+    arrival.cloud?.setAlpha(pose.cloud).setVisible(pose.cloud > 0);
     this.drawLandingRing(arrival);
     arrival.dust.clear();
     if (pose.sinceLanding !== null) {
@@ -2765,7 +2822,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         arrival.dust.fillRect((x + 0.5) * TILE_SIZE + puff.x, (y + 1) * TILE_SIZE - 2 + puff.y, puff.size, puff.size);
       }
     }
-    arrival.cloud.setTilePosition(Math.round(arrival.elapsedMs / 4), Math.round(arrival.elapsedMs / 2));
+    arrival.cloud?.setTilePosition(Math.round(arrival.elapsedMs / 4), Math.round(arrival.elapsedMs / 2));
     if (pose.landed && !arrival.landed) {
       arrival.landed = true;
       audioManager.play(clean ? 'landClean' : 'landThud');
@@ -2774,18 +2831,33 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
     }
     if (arrival.elapsedMs >= Math.max(ARRIVAL_MS, ARRIVAL_CLOUD_MS)) {
-      arrival.cloud.destroy();
+      arrival.cloud?.destroy();
       arrival.shadow.destroy();
       arrival.dust.destroy();
       arrival.ring.destroy();
       arrival.ringHint?.destroy();
-      this.settleLanding(clean);
+      this.settleLanding(clean, arrival.wholeDive);
       this.partner?.setDropHeight(0);
       this.cameras.main.setFollowOffset(0, 0);
       this.player.setY(arrival.restY);
       this.playerHeadMark.setVisible(true);
       this.arrival = null;
       this.showFirstDeploymentBriefing();
+    }
+  }
+
+  /** The fall from the air, with the ring where they are going to land in it; and the raid's own map from the moment they are down. */
+  private drawTheDive(arrival: NonNullable<WorldScene['arrival']>): void {
+    if (!arrival.dive) {
+      return;
+    }
+    const down = arrival.elapsedMs >= TOUCH_DOWN_MS;
+    const off = down ? { x: 0, y: 0 } : arrival.dive.draw(arrival.elapsedMs);
+    arrival.ring.setPosition(off.x, off.y);
+    arrival.ringHint?.setPosition(arrival.ground.x + off.x, arrival.ground.y - 42 + off.y);
+    if (down) {
+      arrival.dive.destroy();
+      arrival.dive = null;
     }
   }
 
@@ -2812,8 +2884,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /** Written down once the landing is over, and a clean one says so over their head while the raid gets going. */
-  private settleLanding(clean: boolean): void {
-    const streak = new SaveManager().recordLanding(clean);
+  private settleLanding(clean: boolean, wholeDive = false): void {
+    const streak = new SaveManager().recordLanding(clean, wholeDive);
     if (!clean) {
       return;
     }
@@ -9077,10 +9149,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.tapRun.spend({ x: pointer.x, y: pointer.y, atMs: this.time.now });
       }
       // A mouse clicked into the window is not a try at the landing.
-      if (this.arrival && (pointer.wasTouch === true || touchPlay())) {
-        this.arrival.tapped = true;
+      if (this.arrival) {
+        const thumb = pointer.wasTouch === true || touchPlay();
+        this.arrival[thumb ? 'tapped' : 'hurried'] = true;
       }
     };
+    // Nor is any key but its own: it is somebody who would sooner be there.
+    const hurried = (event: KeyboardEvent): void => {
+      if (this.arrival && isSkipKey(event)) {
+        this.arrival.hurried = true;
+      }
+    };
+    this.input.keyboard?.on?.('keydown', hurried);
+    this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.input.keyboard?.off?.('keydown', hurried));
     this.input.on?.('pointerdown', clicked);
     this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.input.off?.('pointerdown', clicked));
     // A tap on a thing walks up to it, as THE RAID ARENA's hall does; a finger on the ground walks there.

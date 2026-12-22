@@ -1,0 +1,252 @@
+import type { WindowLight } from '../base/homeClock';
+import { HOURS, inkOf, into, paintSkyInto, unit } from '../homeward/homewardInks';
+import type { Inked } from './inks';
+import type { StandingLand, StandingThing } from './landStanding';
+
+/**
+ * A stretch of a raid's map seen from over it (`landStanding.ts`), painted a frame
+ * at a time into one canvas's pixels: the sky, the ground laid out to the horizon,
+ * and whatever stands on it, furthest first, going into the haze. Phaser-free.
+ */
+
+/** A point of the map, in its pixels, or of the screen, in the game's. */
+export interface Spot {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface Screen {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Where the view is: a point of the map, how high over it, which way it looks (0 is up the map, turning right), and the row of the screen the ground runs away to. */
+export interface LandCamera extends Spot {
+  readonly high: number;
+  readonly yaw: number;
+  readonly horizon: number;
+  /** How long its lens is, in pixels of the screen, and how far off is whoever it is on. */
+  readonly focal: number;
+  readonly back: number;
+}
+
+/** A view of somewhere: how many times its own size it is, the row of the screen it is on, and how flat the ground lies there - 1 is the map as the raid draws it. */
+export interface LandView extends Spot {
+  readonly yaw: number;
+  readonly size: number;
+  readonly row: number;
+  readonly tilt: number;
+  readonly back: number;
+}
+
+/** How far off the map's own view is: far enough that nothing on it moves by a pixel as it takes over. */
+const FAR = 9_000;
+
+/** The map as the raid draws it, with this point of it in the middle of the screen. */
+export const mapView = (middle: Spot, { height }: Screen): LandView => ({ x: middle.x, y: middle.y, yaw: 0, size: 1, row: height / 2, tilt: 1, back: FAR });
+
+/**
+ * The camera a view is seen through. With the ground lying flat (`tilt` 1), at its
+ * own size and from far enough away, what is seen is the raid's own map to the
+ * pixel, since that is how FireRed draws one: so a view that ends there is the map
+ * itself, lying down under whoever lands on it, with no cut in it.
+ */
+export function cameraFor({ x, y, yaw, size, row, tilt, back }: LandView): LandCamera {
+  const high = tilt * back;
+  return { x: x - Math.sin(yaw) * back, y: y + Math.cos(yaw) * back, high, yaw, focal: size * back, horizon: row - high * size, back };
+}
+
+/** One view going into another. */
+export function viewBetween(from: LandView, to: LandView, share: number): LandView {
+  const even = (a: number, b: number): number => a + (b - a) * share;
+  const byTimes = (a: number, b: number): number => a * (b / a) ** share;
+  return {
+    x: even(from.x, to.x),
+    y: even(from.y, to.y),
+    yaw: even(from.yaw, to.yaw),
+    row: even(from.row, to.row),
+    size: byTimes(from.size, to.size),
+    tilt: byTimes(from.tilt, to.tilt),
+    back: byTimes(from.back, to.back),
+  };
+}
+
+/** Somebody or something standing on the land for a while, over and above what always does: their feet, and their picture. */
+export interface LandFigure extends Spot {
+  readonly picture: Inked;
+}
+
+/** Nothing nearer than this share of the way to what the view is on is drawn, and nothing this much further than it is. */
+const NEAREST = 0.45;
+const FURTHEST = 560;
+const HAZE_FROM = 130;
+/** How much of the land, in from each edge, is mist. */
+const MIST_SHARE = 0.2;
+const TILE = 16;
+const hazeAt = (away: number): number => Math.min(14, Math.floor(unit((away - HAZE_FROM) / 480) * 15));
+
+export class LandPainter {
+  private readonly width: number;
+  private readonly height: number;
+  private readonly land: StandingLand;
+  /** The land's size in pixels, and how far in from its edges the mist comes. */
+  private readonly wide: number;
+  private readonly deep: number;
+  private readonly clear: number;
+  private readonly low: number;
+  private readonly skyRows: number;
+  private readonly skyInks: Uint32Array;
+  private readonly unders = new Map<Inked, number>();
+  private inks: Uint32Array = new Uint32Array(0);
+
+  public constructor({ width, height }: Screen, land: StandingLand, sky: WindowLight) {
+    this.width = width;
+    this.height = height;
+    this.land = land;
+    this.wide = land.floor.across * TILE;
+    this.deep = land.floor.down * TILE;
+    this.clear = Math.min(this.wide, this.deep) * MIST_SHARE;
+    this.low = inkOf(HOURS[sky].low);
+    this.skyRows = height;
+    this.skyInks = paintSkyInto(width, this.skyRows, sky);
+  }
+
+  public paint(inks: Uint32Array, camera: LandCamera, figures: readonly LandFigure[] = []): void {
+    this.inks = inks;
+    this.paintSky(camera.horizon);
+    this.paintFloor(camera);
+    this.paintThings(camera, figures);
+  }
+
+  /** Where a point of the map is on the screen, and how big, or null behind the view. */
+  public seen(camera: LandCamera, at: Spot): { readonly x: number; readonly y: number; readonly scale: number; readonly away: number } | null {
+    const dx = at.x - camera.x;
+    const dy = at.y - camera.y;
+    const away = dx * Math.sin(camera.yaw) - dy * Math.cos(camera.yaw);
+    if (away < 1) {
+      return null;
+    }
+    const scale = camera.focal / away;
+    const side = dx * Math.cos(camera.yaw) + dy * Math.sin(camera.yaw);
+    return { x: this.width / 2 + side * scale, y: camera.horizon + camera.high * scale, scale, away };
+  }
+
+  /** A picture over it all, its foot in the middle of here on the screen, `white` for the shape of it in one ink. */
+  public put(picture: Inked, x: number, foot: number, scale: number, white?: number): void {
+    this.stand(white === undefined ? picture : { ...picture, inks: picture.inks.map((each) => (each === 0 ? 0 : white)) }, x, foot, scale, 0);
+  }
+
+  public dot(x: number, y: number, size: number, colour: number): void {
+    const left = Math.max(0, Math.round(x));
+    const right = Math.min(this.width, Math.round(x) + size);
+    for (let row = Math.max(0, Math.round(y)); right > left && row < Math.min(this.height, Math.round(y) + size); row += 1) {
+      this.inks.fill(colour, row * this.width + left, row * this.width + right);
+    }
+  }
+
+  /** How many empty rows a picture has under its feet. */
+  public under(picture: Inked): number {
+    let rows = this.unders.get(picture);
+    if (rows === undefined) {
+      let last = picture.inks.length - 1;
+      while (last > 0 && picture.inks[last] === 0) {
+        last -= 1;
+      }
+      rows = picture.height - 1 - Math.floor(last / picture.width);
+      this.unders.set(picture, rows);
+    }
+    return rows;
+  }
+
+  private paintSky(horizon: number): void {
+    const rows = Math.min(this.height, Math.max(0, Math.ceil(horizon) + 1));
+    const from = Math.max(0, this.skyRows - 1 - Math.ceil(horizon));
+    this.inks.set(this.skyInks.subarray(from * this.width, (from + rows) * this.width), 0);
+  }
+
+  private paintFloor({ x, y, high, yaw, horizon, focal, back }: LandCamera): void {
+    const { width, height, inks, low, wide, deep, clear } = this;
+    const { cells, atlas, across, left, top } = this.land.floor;
+    const near = focal / back;
+    const cos = Math.cos(yaw);
+    const sin = Math.sin(yaw);
+    for (let row = Math.max(0, Math.ceil(horizon) + 1); row < height; row += 1) {
+      // Asked at the middle of each pixel, never on the line between two.
+      const away = (high * focal) / (row + 0.5 - horizon);
+      const haze = hazeAt((away - back) * near);
+      const step = away / focal;
+      const stepX = step * cos;
+      const stepY = step * sin;
+      let fx = x - left + away * sin - (width / 2 - 0.5) * stepX;
+      let fy = y - top - away * cos - (width / 2 - 0.5) * stepY;
+      const last = row * width + width;
+      for (let at = row * width; at < last; at += 1, fx += stepX, fy += stepY) {
+        const px = fx < 0 ? 0 : fx >= wide ? wide - 1 : fx | 0;
+        const py = fy < 0 ? 0 : fy >= deep ? deep - 1 : fy | 0;
+        const colour = atlas[(cells[(py >> 4) * across + (px >> 4)] << 8) | ((py & 15) << 4) | (px & 15)];
+        const thick = px < clear || py < clear || px > wide - clear || py > deep - clear ? Math.max(haze, this.mist(fx, fy)) : haze;
+        inks[at] = thick > 0 ? into(colour, low, thick) : colour;
+      }
+    }
+  }
+
+  /** How thick the mist is that the land goes into before it ends, in sixteenths. */
+  private mist(x: number, y: number): number {
+    const edge = Math.min(x, y, this.wide - x, this.deep - y);
+    return edge >= this.clear ? 0 : Math.min(16, Math.floor((1 - edge / this.clear) * 19));
+  }
+
+  private paintThings(camera: LandCamera, figures: readonly LandFigure[]): void {
+    const near = camera.focal / camera.back;
+    const middle = this.width / 2;
+    const { left, top } = this.land.floor;
+    const seen: { readonly thing: StandingThing | LandFigure; readonly at: NonNullable<ReturnType<LandPainter['seen']>>; readonly haze: number }[] = [];
+    const look = (thing: StandingThing | LandFigure, foot: Spot): void => {
+      const at = this.seen(camera, foot);
+      if (!at || at.away <= camera.back * NEAREST || (at.away - camera.back) * near >= FURTHEST || at.y - thing.picture.height * at.scale >= this.height || at.y <= 0 || Math.abs(at.x - middle) >= middle + thing.picture.width * at.scale * 0.5) {
+        return;
+      }
+      const haze = Math.max(hazeAt((at.away - camera.back) * near), this.mist(thing.x - left, thing.y - top));
+      if (haze < 16) {
+        seen.push({ thing, at, haze });
+      }
+    };
+    const sin = Math.sin(camera.yaw);
+    const cos = Math.cos(camera.yaw);
+    for (const thing of this.land.things) {
+      // Its front is whichever side of its ground faces the view.
+      const half = (Math.abs(sin) * thing.wide + Math.abs(cos) * thing.deep) / 2;
+      look(thing, { x: thing.x - sin * half, y: thing.y + cos * half });
+    }
+    figures.forEach((figure) => look(figure, figure));
+    seen.sort((a, b) => b.at.away - a.at.away);
+    for (const { thing, at, haze } of seen) {
+      this.stand(thing.picture, at.x, at.y, at.scale, haze, 'wide' in thing);
+    }
+  }
+
+  private stand(picture: Inked, x: number, foot: number, scale: number, haze: number, joined = false): void {
+    // A piece of a wall ends on the pixel the next begins on; a figure keeps its width as it moves.
+    const reach = picture.width * scale;
+    const left = Math.round(x - (joined ? reach : Math.max(1, Math.round(reach))) / 2);
+    const wide = Math.max(1, joined ? Math.round(x + reach / 2) - left : Math.round(reach));
+    const top = joined ? Math.round(foot - picture.height * scale) : Math.round(foot) - Math.max(1, Math.round(picture.height * scale));
+    const tall = Math.max(1, Math.round(foot) - top);
+    const { width, height, inks, low } = this;
+    const first = Math.max(0, -left);
+    const last = Math.min(wide, width - left);
+    const step = picture.width / wide;
+    const stepY = picture.height / tall;
+    for (let y = Math.max(0, -top); y < tall && top + y < height; y += 1) {
+      const row = Math.floor((y + 0.5) * stepY) * picture.width;
+      let at = (top + y) * width + left + first;
+      let column = (first + 0.5) * step;
+      for (let k = first; k < last; k += 1, at += 1, column += step) {
+        const colour = picture.inks[row + (column | 0)];
+        if (colour !== 0) {
+          inks[at] = haze > 0 ? into(colour, low, haze) : colour;
+        }
+      }
+    }
+  }
+}
