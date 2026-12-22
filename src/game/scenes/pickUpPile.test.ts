@@ -63,6 +63,7 @@ function standingOnThePile(room: number, pieces: readonly WorldLoot[] = [GREAT_B
     phrases: [key(), key(), key(), key(), key(), key()],
   };
   let left = room;
+  const flashEnds = vi.fn();
   const scene = Object.create(WorldScene.prototype) as WorldScene;
   Object.assign(scene as object, {
     controls,
@@ -92,6 +93,7 @@ function standingOnThePile(room: number, pieces: readonly WorldLoot[] = [GREAT_B
     },
     renderSearch: vi.fn(),
     interrupt: vi.fn(),
+    cameras: { main: { flash: vi.fn(), flashEffect: { alpha: 1, reset: flashEnds } } },
     dialogBox: { visible: false },
     scene: { isActive: () => true },
   });
@@ -101,7 +103,7 @@ function standingOnThePile(room: number, pieces: readonly WorldLoot[] = [GREAT_B
     driven.handleSearchInput();
     stub.justDown = false;
   };
-  return { scene: driven, controls, press, taken };
+  return { flashEnds, scene: driven, controls, press, taken };
 }
 
 describe('two or more things on one tile', () => {
@@ -188,13 +190,15 @@ describe('what lies in front of the pack', () => {
   const potion = (id: number): WorldLoot => ({ id: `dropped/${id}-potion`, itemId: 'potion', quantity: 1, position: AT });
 
   it('is everything on the tile, a row to a kind, taken a kind at a time', () => {
-    const { scene, taken } = standingOnThePile(3, [potion(1), POKE_BALL, potion(2)]);
+    const { scene, taken, flashEnds } = standingOnThePile(3, [potion(1), POKE_BALL, potion(2)]);
     const finds = scene.findsUnderThePack();
     expect(finds.title).toBe(PILE_TITLE);
     expect(lying(finds)).toEqual(['potion 2', 'poke-ball 1']);
     const [potions, balls] = finds.left();
     expect(finds.take(potions.row)).toBe('taken');
     expect(taken).toEqual(['potion', 'potion']);
+    // The raid is stopped behind the bag, so the gold of a pick-up would lie over it until it goes on.
+    expect(flashEnds).toHaveBeenCalledOnce();
     // The last thing had back is no reason to shut the bag.
     expect(finds.take(balls.row)).toBe('taken');
     expect(lying(finds)).toEqual([]);
