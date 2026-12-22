@@ -16235,7 +16235,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // clock's last bell, and the lost raid's card comes up out of the black
     // (`ExtractionScene` fades in from it). No flash and no shake: those are
     // a hit, and nothing hit the player - they simply did not make it. The
-    // clock is left up, at ENRAGED 0:00, to go into the black with the world
+    // clock is left up, at GET OUT 0:00, to go into the black with the world
     // that ran out of it; the scene's shutdown takes it down.
     this.cameras.main.fadeOut(TIME_UP_FADE_MS, 0, 0, 0);
     if (cause === 'timer') {
