@@ -176,11 +176,11 @@ export function wantedPoster(face: WantedFace): Picture {
 
 /** One of the hundreds: near to, with the word on it to be read. */
 export function posterNear({ sheet }: WantedFace): Picture {
-  const poster = sheetOfPaper(44, 56, 3, 91);
+  const poster = sheetOfPaper(51, 58, 3, 91);
   middled(poster, WANTED_WORDS.over, 5, 12, PRINT);
-  bar(poster, 4, 15, 36, 33, FRAME);
-  lay(poster, portrait(sheet, 2, 34, 31), 5, 16);
-  bar(poster, 11, 51, 22, 2, PRINT);
+  bar(poster, 7, 16, 37, 34, FRAME);
+  lay(poster, portrait(sheet, 2, 35, 32), 8, 17);
+  bar(poster, 14, 53, 23, 2, PRINT);
   return poster;
 }
 

@@ -8253,6 +8253,8 @@ export class BaseScene extends Phaser.Scene {
         // him asking for his crate (the first session's look, 9 Dec 2026).
         (this.shoreKeeper !== null && this.shoreKeeper.sprite.visible && sameTile(this.shoreKeeper.mission.shore, above)) ||
         this.walkers.some((walker) => !walker.gone && walker.toward === null && sameTile(walker.tile, above)) ||
+        // One of TEAM PLANET's posters: it is the player's own face, and the mark was its nose.
+        this.posterAt(above) !== undefined ||
         // A picture on the wall the player is reading - the dojo's class board,
         // the Game Corner's HIGH SCORES - wore the mark over its writing (playtest wave 3).
         (this.place.room?.posters ?? []).some(
