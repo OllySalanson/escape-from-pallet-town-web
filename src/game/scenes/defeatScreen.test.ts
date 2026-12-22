@@ -53,6 +53,10 @@ vi.mock('../ui/MenuOverlay', () => ({
   pokemonAvatar: () => '',
 }));
 
+/** A plate is painted on a canvas, which nothing here has: whoever has one is `plates`. */
+const plates = new Map<string, string>();
+vi.mock('../ui/hunterPlateArt', () => ({ hunterPlateUrl: (_scene: unknown, who: string) => plates.get(who) ?? null, hunterSticker: () => null }));
+
 import { Bag } from '../items';
 import { BULBASAUR, CHARMANDER, Pokemon } from '../pokemon';
 import { RunManager } from '../run/RunManager';
@@ -375,6 +379,22 @@ describe('the result screen on a defeat', () => {
 
     expect(root.html).toMatch(/class="loss-foe"[^>]*aria-label="Squirtle, which beat you"><img src="[^"]*\/assets\/pokemon\/front\/7\.png"/);
     expect(root.html).toContain('What beat you? BUBBLE hit you twice.');
+  });
+
+  it('says whose it was with the plate they had the first time they saw the player, and the line on its own for a hunter with none', () => {
+    const report: ExtractionReport = {
+      ...defeatReport(),
+      beatenBy: "Knocked out by SHELLDER's ICE BEAM.",
+      foe: { name: 'Shellder', dexId: 90, level: 6, currentHp: 20, maxHp: 22 },
+      hunter: 'lorelei',
+    };
+    expect(open(report).root.html).not.toContain('loss-plate');
+
+    plates.set('lorelei', 'data:plate');
+    const { root } = open(report);
+    plates.clear();
+    expect(root.html).toMatch(/class="loss-beaten is-hunter"><img class="loss-plate" src="data:plate" alt="LORELEI" \/><span class="loss-foe"/);
+    expect(root.html).toContain('What beat you? Knocked out by');
   });
 
   /** The player arrives pressing SPACE, as they read the faint off the battle screen. */
