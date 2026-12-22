@@ -21,6 +21,12 @@ export default async ({ page, deploy, world, press, wait, film }) => {
   })()`);
   await wait(500);
   for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 100);
+  // Oak has his say about the bike at the last minute, and it is read before the end.
+  await world('(() => { const { manager } = w.runSession; manager.tick(manager.snapshot().remainingMs - 25000); return 1; })()');
+  for (let i = 0; i < 30; i += 1) {
+    if (await world('w.dialogBox.visible || Boolean(w.cutscene)')) await press('Space', 100);
+    else await wait(100);
+  }
   const plan = await world(`(() => {
     const { plan, manager } = w.runSession;
     // Everything else a first raid does on its way has been and gone.
@@ -45,11 +51,10 @@ export default async ({ page, deploy, world, press, wait, film }) => {
     await film(6500, { 0: note, 1700: note, 2400: run, 3200: note, 4200: note, 5200: note, 6400: note });
     await page.keyUp(held);
   } else {
-    await film(6500, { 0: note, 1700: note, 2400: note, 3200: note, 4200: note, 5200: note, 6400: note });
+    await film(8000, { 0: note, 1700: note, 2400: note, 3200: note, 4200: note, 5200: note, 6400: note });
     // On through what he says, to who he sends.
-    await film(1500, { 400: 'Space', 1100: 'Space' });
-    await film(1500, { 200: 'Space', 900: 'Space' });
-    await film(5000, {});
+    const read = async () => { if (!(await world('w.scene.isActive()')) || (await world('w.dialogBox.visible'))) await press('Space', 0); };
+    await film(9000, Object.fromEntries(Array.from({ length: 9 }, (_, at) => [500 + at * 900, read])));
   }
   if (!said.some((line) => line !== 'nobody')) throw new Error('timesUpBlue: nobody came');
   console.log(`first raid, ${plan.left} ms left, ${RUN === '1' ? 'running' : 'standing'}; BLUE:`, said.join(' | '));

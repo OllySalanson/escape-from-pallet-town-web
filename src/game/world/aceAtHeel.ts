@@ -65,10 +65,13 @@ export class HeelTrail {
  */
 export class AceAtHeel {
   public readonly sprite: Phaser.GameObjects.Sprite;
+  /** Which hunter it is with. */
+  public readonly hunterId: string;
   private readonly trail: HeelTrail;
   private readonly open: (tile: GridPosition) => boolean;
 
-  public constructor(scene: Phaser.Scene, species: FollowerSpeciesId, hunter: Runner, open: (tile: GridPosition) => boolean) {
+  public constructor(scene: Phaser.Scene, species: FollowerSpeciesId, hunter: PackHunter, open: (tile: GridPosition) => boolean) {
+    this.hunterId = hunter.id;
     this.open = open;
     this.trail = new HeelTrail(hunter, open);
     this.sprite = scene.add.sprite(0, 0, followerTextureKey(species), partnerFrame(hunter.facing, 0)).setOrigin(0, 0);

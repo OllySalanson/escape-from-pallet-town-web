@@ -1159,8 +1159,8 @@ export class HunterPack {
     if (this.enrageAnswered) {
       return null;
     }
-    const his = promised === undefined ? undefined : this.hunters.find((hunter) => hunter.rivalId === promised);
-    if (his?.mode === 'stunned') {
+    const isHis = (hunter: PackHunter): boolean => hunter.rivalId === promised;
+    if (this.hunters.some((hunter) => isHis(hunter) && hunter.mode === 'stunned')) {
       return null;
     }
     this.enrageAnswered = true;
@@ -1176,9 +1176,9 @@ export class HunterPack {
     // One still to come counts too: a player who never left the landing never
     // brought the pack out, and stood there through the enrage untouched.
     // Once the rest have gone home (`standDown`), only the one left can be sent.
-    const free = this.hunters.filter((hunter) => hunter.mode !== 'stunned' && (this.onlyHunterId === null || hunter.id === this.onlyHunterId));
+    const left = this.hunters.filter((hunter) => hunter.mode !== 'stunned' && (this.onlyHunterId === null || hunter.id === this.onlyHunterId));
+    const free = left.some(isHis) ? left.filter(isHis) : left;
     const hunter =
-      free.find((candidate) => candidate === his) ??
       free.find((candidate) => inGround(candidate.ground, world.player)) ??
       [...free].sort((one, other) => distanceTo(one) - distanceTo(other))[0];
     if (!hunter) {

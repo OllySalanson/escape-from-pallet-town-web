@@ -18662,8 +18662,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         if (hard) {
           this.hardHunterRing?.setVisible(false);
         }
-        if (hunter.rivalId === 'blue') {
-          this.aceAtHeel?.sprite.setVisible(false);
+        if (id === this.aceAtHeel?.hunterId) {
+          this.aceAtHeel.sprite.setVisible(false);
         }
         continue;
       }
@@ -18696,14 +18696,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
   }
 
-  /** BLUE's starter at his heels, from the moment the clock runs out (`aceAtHeel.ts`). */
+  /**
+   * BLUE's starter at his heels, from the moment the clock runs out
+   * (`aceAtHeel.ts`). He keeps more than one patch of the vale, so it is with
+   * the BLUE who came for the player, and stays with him.
+   */
   private drawAceAtHeel(hunter: PackHunter): void {
+    if (hunter.id === this.aceAtHeel?.hunterId) {
+      this.aceAtHeel.draw(hunter);
+      return;
+    }
     const starter = this.runSession?.plan?.hunter?.rivalStarter;
     if (hunter.rivalId !== 'blue' || starter === undefined || !isFollowerSpecies(starter) || !this.pastTime() || !this.textures?.exists(followerTextureKey(starter))) {
       return;
     }
-    this.aceAtHeel ??= new AceAtHeel(this, starter, hunter, (tile) => !this.isBlocked(tile));
-    this.aceAtHeel.draw(hunter);
+    if (!this.aceAtHeel && this.hunterPackHere()?.lead(this.currentTile) === hunter) {
+      this.aceAtHeel = new AceAtHeel(this, starter, hunter, (tile) => !this.isBlocked(tile));
+    }
   }
 
   /**
