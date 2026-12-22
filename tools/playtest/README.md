@@ -1168,7 +1168,8 @@ before, never alone.
 
 A clip keeps the sounds the game asked for as well, in `sounds` in its
 `<moment>.json`, and `npx vite-node tools/film/listen.mts -- --clip=<that file>`
-says where in it there is nothing to hear.
+says where in it there is nothing to hear. `--soundtrack` writes the music down with
+them, in `<moment>-soundtrack.json`, for `tools/music/soundtrack.mjs` to play again.
 
 ## Filmed on GitHub's machine, not this one
 
