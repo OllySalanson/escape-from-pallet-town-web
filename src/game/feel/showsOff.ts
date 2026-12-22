@@ -7,14 +7,19 @@ import { moveLook, type MoveLook } from './moveMotion';
  *
  * Now it shows you. The foe it beat is gone from its patch of grass, and as the
  * line comes up it throws the new move at the empty patch: the first flames of
- * EMBER, the first shot of WATER GUN. Nothing waits for it, reading on before it
- * has begun is it not done, and with less motion asked for there is only the
- * line. `SHOWS_OFF` false is only the line for everybody.
+ * EMBER, the first shot of WATER GUN. Then it hops, pleased with itself. Nothing
+ * waits for it, reading on before it has begun is it not done, and with less
+ * motion asked for there is only the line. `SHOWS_OFF` false is only the line for
+ * everybody.
  */
 export const SHOWS_OFF: boolean = true;
 
 /** A breath after the line comes up: whoever has just evolved is still on the way back to their place. */
 export const SHOWS_OFF_AFTER_MS = 340;
+/** The hop after it, once it is home from the throw: how long from the blow landing, how high and how long up. */
+export const PLEASED_AFTER_MS = 260;
+export const PLEASED_PX = 6;
+export const PLEASED_UP_MS = 110;
 /** Under the tune that goes with the line, and not a blow that hurt anybody. */
 export const SHOWS_OFF_LOUDNESS = 0.55;
 

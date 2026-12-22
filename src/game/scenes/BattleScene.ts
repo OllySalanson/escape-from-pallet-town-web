@@ -83,7 +83,7 @@ import { DUST_OVER_MS, FALL_MS, LAST_FALL, SLOW_MS, fallDust, slowness, sunk, wi
 import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_MS, HitStop, blowSize } from '../feel/hitStop';
 import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, darkRoundThePool, lastWobbleLineMs, wobblePose } from '../feel/lastWobble';
 import { MovePictures } from '../feel/MovePictures';
-import { heardOff, SHOWS_OFF, SHOWS_OFF_AFTER_MS, SHOWS_OFF_LOUDNESS, shownOff } from '../feel/showsOff';
+import { heardOff, PLEASED_AFTER_MS, PLEASED_PX, PLEASED_UP_MS, SHOWS_OFF, SHOWS_OFF_AFTER_MS, SHOWS_OFF_LOUDNESS, shownOff } from '../feel/showsOff';
 import { moveLook } from '../feel/moveMotion';
 import { AILMENTS_SHOW, SIGN_EVERY_MS, ailmentBits, ailmentMs, ailmentOn } from '../feel/ailments';
 import { HEAL_GLOW, HEAL_GLOW_MS, healBits, isCure } from '../feel/healGlow';
@@ -7407,6 +7407,12 @@ export class BattleScene extends Phaser.Scene {
       }
       this.tweens.add({ targets: sprite, x: { from: home.x, to: home.x + 16 }, yoyo: true, duration: LUNGE_LEG_MS, repeat: 1 });
       this.time.delayedCall(LUNGE_LANDS_MS, () => audioManager.play(heardOff(move), { loudness: SHOWS_OFF_LOUDNESS }));
+      this.time.delayedCall(LUNGE_LANDS_MS + PLEASED_AFTER_MS, () => {
+        // Read on by now, it may be out of the field, or somebody else's turn.
+        if (this.combatLinesShown === line && this.spriteFor(from) === sprite) {
+          this.tweens.add({ targets: sprite, y: { from: home.y, to: home.y - PLEASED_PX }, yoyo: true, duration: PLEASED_UP_MS });
+        }
+      });
     });
   }
 

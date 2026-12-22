@@ -20,6 +20,6 @@ export default async ({ deploy, fight, film, battle, press, wait }) => {
   const said = () => battle('b.describeForTest().message?.text ?? ""');
   for (let at = 0; at < 260 && !/ grew to /.test(await said()); at += 1) await (at % 18 === 0 ? press('Space', 60) : wait(60));
   if (!/ grew to /.test(await said())) throw new Error('showsOff: it never went up a level');
-  await film(5200, { 900: 'Space', 1700: 'Space', 2500: 'Space', 5000: 'Space' });
+  await film(4600, { 900: 'Space', 4000: 'Space' });
   console.log(await said());
 };
