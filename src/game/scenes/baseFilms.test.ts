@@ -156,7 +156,7 @@ describe('a piece of the harbour come home', () => {
     };
     const place = { room: null, width: BASE_MAP_WIDTH, height: BASE_MAP_HEIGHT };
     Object.assign(scene, { cameras: { main: camera }, place, still: false, standStill: () => undefined });
-    delete (scene as unknown as Record<string, unknown>).lookAtThePlace;
+    delete (scene).lookAtThePlace;
     const woke = vi.fn();
     breathe(woke);
     launched[0].then({ scene: { stop: () => undefined } } as never);
