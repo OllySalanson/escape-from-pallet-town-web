@@ -490,7 +490,7 @@ import { Wading } from '../ui/Wading';
 import { resolveTile } from '../world/tileset/catalogue';
 import { SpeechBubble, bubbleSeat, offScreenSides, wholeOnScreen, type BubbleBox } from '../base/speechBubble';
 import { cacheSurprise } from '../world/cacheSurprise';
-import { advanceCalls, CALL_EVERY_MS, NO_CALL, quietByTheRide, type CallState } from '../world/villageCalls';
+import { advanceCalls, NO_CALL, quietByTheRide, unsaid, type CallState } from '../world/villageCalls';
 import { TILE_ANIMATION_SOURCE, TileAnimator, type AnimatedLayer } from '../world/tileAnimation';
 import { nearestOpenExit, walkingStepsFrom } from '../world/nearestExit';
 import { doorwayTowards, nearestByWalk, stepsTowards, wayTowards } from '../world/areaRoutes';
@@ -2460,12 +2460,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // A shadow mid-crossing went with the world it was drawn in.
     this.omenFlight = null;
     this.villageBubble = null;
-    this.villageCall = NO_CALL;
     this.seatedCaptions = [];
     // Its caption went with the scene too.
     this.lookAnswer = new LookAnswer(this, CANOPY_BAND + 0.2);
     this.resetStateFromPreviousRaid();
     this.runSession = data.runSession;
+    // The street goes on from what it has said this raid, a fight later.
+    this.villageCall = { ...NO_CALL, said: this.runSession?.callsSaid };
     // Trainers and who has been beaten come first: which gates are open is
     // derived from them, and the map cannot be asked for until that is known.
     this.defeatedTrainerIds.clear();
@@ -4896,6 +4897,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       });
     this.villageCall = advanceCalls(this.villageCall, {
       deltaMs,
+      nowMs: this.runSession?.manager.snapshot().elapsedMs ?? 0,
       // And nothing while TEAM PLANET are on the screen: "Baskets! Good baskets!"
       // was stood on the pair as they ran off with the only look anybody gets
       // at them (the newcomer of 22 Dec 2026, finding 13).
@@ -4905,6 +4907,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       landing: this.landing,
     });
     this.seatVillageBubble();
+    if (this.runSession && this.villageCall.said) {
+      this.runSession.callsSaid = this.villageCall.said;
+    }
   }
 
   /** Whether TEAM PLANET are running by, in sight or still talking (`world/planetSightingView.ts`): the street hushes for them. */
@@ -4984,7 +4989,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (placed === null || offScreen || (placed === over && placed.y + placed.height - 1 < free.tipY)) {
       this.villageBubble.destroy();
       this.villageBubble = null;
-      this.villageCall = { ...this.villageCall, saying: null, untilNextMs: CALL_EVERY_MS / 2 };
+      this.villageCall = unsaid(this.villageCall);
     }
   }
 
@@ -7944,6 +7949,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           random: Math.random,
           player: this.currentTile,
           mayFollowOnto: (tile) => this.boulderMayRest(tile) && !this.isPlayerOn(tile),
+          keepsOff: this.keptClear(),
         }),
         held?.id,
       );
@@ -7953,6 +7959,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
     }
     this.markFirstCatch(held, deltaMs);
+  }
+
+  /** The ground round the player's own things, while there is something of theirs in them still to have (`AdvanceIdleOptions.keepsOff`). */
+  private keptClear(): ((tile: GridPosition) => boolean) | undefined {
+    const things = this.poisHere().find((poi) => poi.id === LOST_HAUL_BAG_ID);
+    if (!things || (this.activatedPoiIds.has(things.id) && this.piecesLeftIn(things) === 0)) {
+      return undefined;
+    }
+    const { x, y } = things.position;
+    return (tile) => Math.max(Math.abs(tile.x - x), Math.abs(tile.y - y)) <= 1;
   }
 
   /** The standing Pokemon on the four tiles round the player, by id. */

@@ -244,12 +244,13 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
   // of the harbour"). One box, and then he goes to stand at his lab's cloud and
   // the view goes with him (`BaseScene.oakCallsYouBack`): the cloud is what the
   // missions open, shown rather than explained. The words are the captain's to
-  // set; these are his, cut to a box.
+  // set; these are his, cut to a box, and with what a raid is in place of the
+  // word: nobody had said it (a player who does not play games, 22 Dec 2026).
   freeToExplore: {
     speaker: 'prof-oak',
     name: 'Professor Oak',
     says: 'OAK',
-    lines: ["You're free to explore now! Raid as you like, or do missions to open up more of the harbour."],
+    lines: ["You're free to explore now! Jump in any time. Missions open up more of the harbour."],
   },
 };
 

@@ -64,6 +64,8 @@ export type DecorAction =
   | { readonly kind: 'turn' }
   | { readonly kind: 'box'; readonly step: 1 | -1 }
   | { readonly kind: 'put-away' }
+  /** Let go of, by a pointer or by DONE: it stays where it is shown, or goes back where it came from. */
+  | { readonly kind: 'let-go' }
   | { readonly kind: 'cancel' };
 
 /** Why something could not be done, beyond where it was put: a thing on top of what was asked for. */
@@ -266,6 +268,13 @@ export function decorate(state: DecorState, action: DecorAction, context: DecorC
         changed: false,
         outcome: 'picked-up',
       };
+    }
+    case 'let-go': {
+      if (!state.held) {
+        return unchanged(state);
+      }
+      const landed = decorate(state, { kind: 'press' }, context);
+      return landed.refusal ? { ...decorate(state, { kind: 'cancel' }, context), refusal: landed.refusal } : landed;
     }
     case 'turn': {
       if (state.held) {

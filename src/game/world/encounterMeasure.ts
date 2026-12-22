@@ -26,6 +26,27 @@ export interface TableMeasure {
 }
 
 
+/** One fight against a wild `speciesId`, the partner throwing its best damaging move every turn. */
+function fightAgainst(
+  partnerSpeciesId: string,
+  partnerLevel: number,
+  speciesId: string,
+  level: number,
+  weather: WeatherId | null,
+  random: () => number,
+): { readonly won: boolean; readonly turns: number } {
+  let state = createBattleState(
+    new Pokemon(getSpeciesById(partnerSpeciesId)!, partnerLevel),
+    new Pokemon(getSpeciesById(speciesId)!, level),
+    weather,
+  );
+  let turns = 0;
+  for (; turns < 60 && state.outcome === 'active'; turns += 1) {
+    state = resolveTurn(state, bestDamagingMove(state), random).state;
+  }
+  return { won: state.outcome === 'victory', turns };
+}
+
 /** The chance `partner` at `partnerLevel` beats one wild `speciesId` at `level`. */
 export function winRateAgainst(
   partnerSpeciesId: string,
@@ -41,19 +62,25 @@ export function winRateAgainst(
   const random = (): number => rng.next();
   let wins = 0;
   for (let trial = 0; trial < trials; trial += 1) {
-    let state = createBattleState(
-      new Pokemon(getSpeciesById(partnerSpeciesId)!, partnerLevel),
-      new Pokemon(getSpeciesById(speciesId)!, level),
-      weather,
-    );
-    for (let turn = 0; turn < 60 && state.outcome === 'active'; turn += 1) {
-      state = resolveTurn(state, bestDamagingMove(state), random).state;
-    }
-    if (state.outcome === 'victory') {
+    if (fightAgainst(partnerSpeciesId, partnerLevel, speciesId, level, weather, random).won) {
       wins += 1;
     }
   }
   return wins / trials;
+}
+
+/** How many turns each of `trials` such fights lasts, shortest first. */
+export function turnsAgainst(
+  partnerSpeciesId: string,
+  partnerLevel: number,
+  speciesId: string,
+  level: number,
+  trials = 200,
+  seed = 0x5eed,
+): readonly number[] {
+  const rng = createSeededRng(seed);
+  const random = (): number => rng.next();
+  return Array.from({ length: trials }, () => fightAgainst(partnerSpeciesId, partnerLevel, speciesId, level, null, random).turns).sort((a, b) => a - b);
 }
 
 export function measureTable(

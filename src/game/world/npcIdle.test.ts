@@ -303,6 +303,43 @@ describe('a townsperson walked into', () => {
  * The ODDISH in MILLBROOK's garden hopped between its spots, so SPACE often met
  * empty grass (a non-gamer's playtest, 22 Dec 2026).
  */
+describe('ground a beat keeps off: the tiles round a player’s own things', () => {
+  // Carter, "Mind your backs!", outside the shed in THE CROSSING: his post and two tiles along.
+  const porter = townsperson({
+    id: 'carter',
+    position: { x: 137, y: 157 },
+    facing: 'right',
+    idle: { roam: [{ x: 138, y: 157 }, { x: 139, y: 157 }], glances: ['down'], beatMs: 1000 },
+  });
+  const things = { x: 137, y: 156 };
+  const beside = (tile: GridPosition): boolean => Math.max(Math.abs(tile.x - things.x), Math.abs(tile.y - things.y)) <= 1;
+  /** Every tile he stood on, second by second, whatever the dice say. */
+  const stood = (figures: IdleFigure[], roll: number, keepsOff?: (tile: GridPosition) => boolean): number[] => {
+    let now = figures;
+    const tiles: number[] = [];
+    for (let ms = 0; ms < 60_000; ms += 100) {
+      now = advanceIdleFigures(now, { deltaMs: 100, frozen: false, isTileFree: anywhere, random: () => roll, keepsOff });
+      tiles.push(now[0].position.x);
+    }
+    return tiles;
+  };
+
+  it('is walked off along the beat, and not stopped on again', () => {
+    for (const roll of [0, 0.4, 0.99]) {
+      expect(stood(due(porter), roll, beside).slice(30).every((x) => x === 139)).toBe(true);
+    }
+    // With nothing lying there he keeps his whole beat.
+    expect(new Set(stood(due(porter), 0)).size).toBeGreaterThan(1);
+  });
+
+  it('is where somebody with nowhere else to stand is left, looking about', () => {
+    const post = townsperson({ position: { x: 137, y: 157 }, idle: { roam: [{ x: 138, y: 157 }], glances: ['left'], beatMs: 1000 } });
+    const [after] = advanceIdleFigures(due(post), { deltaMs: 16, frozen: false, isTileFree: anywhere, random: () => 0, keepsOff: beside });
+    expect(after.position).toEqual({ x: 137, y: 157 });
+    expect(after.facing).toBe('left');
+  });
+});
+
 describe('a standing Pokemon the player has walked up to', () => {
   const oddish = townsperson({ id: 'garden-oddish', pokemon: 'oddish', facing: 'down', idle: { roam: [{ x: 4, y: 5 }], beatMs: 1000 } });
   const beside = { x: 3, y: 4 };

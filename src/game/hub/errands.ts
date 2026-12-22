@@ -16,9 +16,6 @@ import { withArticle } from '../ui/article';
 import { quarterOfPlace, type ValeQuarter } from '../world/valeQuarters';
 import { worldMapName, type BuiltInMapId } from '../worldMap';
 
-/** The kinds Brock names as able to read TM39: the rock and fighting kinds a raid meets. */
-export const TM39_NAMED_READERS = ['GEODUDE', 'ONIX', 'MACHOP', 'SANDSHREW'] as const;
-
 
 /**
  * Errands: a favour somebody at base asks of you, by name - one of the four
@@ -403,13 +400,13 @@ export const ERRANDS: readonly Errand[] = [
       "TEAM PLANET took my tools! BROCK'S CRATE, stencilled PEWTER.",
       "It's up at the quarry in GREYSTONE PEAKS. Heavy, mind.",
     ],
-    // What FireRed's Brock says as he hands TM39 over, and then which kinds can
-    // read it: FireRed's table, on which none of the three starters is, so
-    // Brock says so rather than letting the disc be found useless in the pack
-    // (`TM39_NAMED_READERS`, held to the table by the test).
+    // What it is and who it is for, in one breath: "GEODUDE, ONIX, MACHOP and
+    // SANDSHREW can learn it. No starter can." was four strangers' names and a no
+    // (a player who does not play games, 22 Dec 2026). Which of theirs can read
+    // it is on the disc's own screen (`ui/teachScreen.ts`).
     thanks: [
-      'My crate! Not a bolt missing. Take TM39: ROCK TOMB hurls boulders.',
-      `${TM39_NAMED_READERS.join(', ').replace(/, ([^,]*)$/, ' and $1')} can learn it. No starter can.`,
+      'My crate! Not a bolt missing. This is for you.',
+      'TM39 teaches ROCK TOMB. ROCK POKéMON love it!',
     ],
     lost: [
       "Lost it? Don't worry about the crate. You're in one piece.",

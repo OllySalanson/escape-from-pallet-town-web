@@ -382,8 +382,8 @@ on a throttled line with the cache off and photographs the first load until the
 title is up, for what a friend on poor wifi sees before the game can draw
 (`docs/screens/slow-load/`).
 
-`fightLength.mjs <test-mode build url> <dir> [--trainers=HIKER PELL,SCOUT TAM] [--starter=] [--level=] [--partner=machop] [--foes=diglett:5] [--rounds=3 | --only=N] [--device=laptop|phone|small]`
-plays whole trainer fights as a newcomer does, best hit every turn and a POTION
+`fightLength.mjs <test-mode build url> <dir> [--trainers=HIKER PELL,SCOUT TAM | --wild=meowth:3] [--read=900] [--starter=] [--level=] [--partner=machop] [--foes=diglett:5] [--rounds=3 | --only=N] [--device=laptop|phone|small]`
+plays whole fights, a trainer's or a wild one's, as a newcomer does, best hit every turn and a POTION
 when hurt, and prints each one's turns, taps and seconds and where the seconds
 went: typing, reading, choosing or watching. The dice are seeded by the round, so
 two builds play the same fight; `--shoot=<words>` and `--shoot-turn=N` photograph
@@ -573,6 +573,9 @@ the one at the screen's edge is under a fortieth of the picture across.
 `gateArrow.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small] [--balls=...]` takes each of Oak's three balls on a new game,
 reads everything out and then presses nothing: the arrow in the gate has to be lit straight ahead of them and `[SPACE] JUMP` drawn from every
 one, neither before BLUE has gone in, and walking up has to look down.
+
+`streetSays.mjs <test-mode build url> <out dir> [--phone=portrait|small]` stands in THE CROSSING for ninety seconds and writes down what is called out: nobody may
+say a thing twice. Then lays the player's own things on the porter's beat, and nobody may stop beside them.
 
 `starterBalls.mjs <url> <dir> [--port=N] [--window=normal|small]` plays Oak's balls at THE RAID ARENA's rail and the partner swap
 with real pointer paths, clicks and keys at a normal and a small window, failing
@@ -1096,6 +1099,9 @@ goes out by the street - `docs/screens/rooms-street/`.
 the keys, a doll out of the box onto the table, a refusal on the door mat, a
 mat and a doll put down and turned with the pointer, then reads the doll and
 reloads to check every piece stayed where it was put - `docs/screens/home-decorate/`.
+`decorateDone.mjs <url> <dir> [after|before]` takes a chair out of the box on two
+phones and the laptop: DONE and the box's keys stand in one place whatever is in
+hand, and DONE leaves the chair where it was shown - `docs/screens/decorate-done/`.
 `chest.mjs <url> <dir> [--port=N]` plays THE CHEST: it stands at its own spot,
 SPACE throws its lid back and opens the bag's screen headed CHEST, B opens
 the same screen headed BAG, and decorating moves it while X is refused -

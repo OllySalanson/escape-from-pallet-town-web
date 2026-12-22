@@ -49,9 +49,23 @@ Over all 51 fights played both ways the middle one goes from 57 seconds to 49, t
 a minute from 24 to 16, and a turn from five and a half taps to under four. On a first
 job these people send smaller teams.
 
-Mission 2's MEOWTH, read slower still at 1.6 seconds a line, goes from 40 seconds to 31 for
-a SQUIRTLE at level 6: five turns, two of them GROWL. A second new player had counted nine
-turns and 87 seconds, in a game from before foes stopped wasting their turns.
+## Mission 2's MEOWTH
+
+A second new phone player pressed the same button nine times at it, 87 seconds, while it
+GROWLed four times. That was a game from before foes stopped wasting their turns. Timed
+again the same day, eight fights a row, the same pace as the table above:
+
+| Partner | Middle fight | Longest | Turns |
+| --- | --- | --- | --- |
+| BULBASAUR, level 6 | 24 s | 29 s | 2 to 6 |
+| BULBASAUR, level 7 | 21 s | 30 s | 2 to 6 |
+| CHARMANDER, level 6 | 17 s | 21 s | 2 to 4 |
+| CHARMANDER, level 7 | 12 s | 16 s | 1 to 2 |
+| SQUIRTLE, level 6 | 24 s | 27 s | 4 to 5 |
+| SQUIRTLE, level 7 | 21 s | 30 s | 2 to 6 |
+
+All 48 were won. It GROWLed once or twice in most of them, and three times at worst.
+`guardsPlaced.test.ts` now fails if the middle fight goes over five turns.
 
 **Still over a minute:** HIKER PELL for a BULBASAUR, ORCHARDIST BEA for a BULBASAUR or a
 SQUIRTLE, NETTER BRYN for anybody, and RAIDER KIT for a SQUIRTLE (1:16, the one time it was

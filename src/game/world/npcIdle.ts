@@ -116,6 +116,13 @@ export interface AdvanceIdleOptions {
    * thing to pick up, `WorldScene.boulderMayRest`'s list). `isTileFree` without it.
    */
   readonly mayFollowOnto?: (tile: GridPosition) => boolean;
+  /**
+   * Ground nobody's beat stops on just now: the tiles round a player's own
+   * things, lying where they fell. A porter kept to his beat across the last
+   * step to them (a new player, 22 Dec 2026). Somebody already there walks off
+   * it along their beat, and one with nowhere else to stand is left as they are.
+   */
+  readonly keepsOff?: (tile: GridPosition) => boolean;
 }
 
 const sameTile = (left: GridPosition, right: GridPosition): boolean =>
@@ -285,7 +292,8 @@ function beatFigure(figure: IdleFigure, options: AdvanceIdleOptions): IdleFigure
       ? { ...settled, position: aside, facing, untilBeatMs, walk: { from: figure.position, elapsedMs: 0 } }
       : beatFigure(settled, options);
   }
-  const steps = figure.beat
+  const inTheWay = options.keepsOff?.(figure.position) === true;
+  const free = figure.beat
     .filter((tile) => !sameTile(tile, figure.position))
     .map((tile) => ({ tile, direction: stepDirection(figure.position, tile) }))
     .filter(
@@ -293,9 +301,14 @@ function beatFigure(figure: IdleFigure, options: AdvanceIdleOptions): IdleFigure
         way.direction !== null && options.isTileFree(way.tile),
     )
     .map((way) => ({ to: way.tile, facing: way.direction }));
-  const turns = figure.glances
-    .filter((glance) => glance !== figure.facing)
-    .map((facing) => ({ to: figure.position, facing }));
+  const clear = free.filter((way) => !options.keepsOff?.(way.to));
+  // In the way, the step is taken and not put off with a look round: off it if
+  // it can be in one, or along it to where it can.
+  const goes = inTheWay && figure.beat.some((tile) => !options.keepsOff?.(tile));
+  const steps = goes && clear.length === 0 ? free : clear;
+  const turns = goes && steps.length > 0
+    ? []
+    : figure.glances.filter((glance) => glance !== figure.facing).map((facing) => ({ to: figure.position, facing }));
   const beat = pick([...steps, ...turns], options.random);
   if (!beat) {
     // Hemmed in and already looking the only way it looks: nothing happens.

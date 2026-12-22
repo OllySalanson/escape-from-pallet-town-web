@@ -68,7 +68,7 @@ import {
 } from '../pokemon/battle/battleFlow';
 import { WeatherId } from '../pokemon/battle/weather';
 import type { DojoRun } from '../arena/arenaRuns';
-import { whatBeatYou } from '../pokemon/battle/whatBeatYou';
+import { knockedOutLine, whatBeatYou } from '../pokemon/battle/whatBeatYou';
 import { statusAbbreviation, type StatusName } from '../pokemon/battle/status';
 import { canvasDips, dipCanvas } from '../ui/canvasDip';
 import { DialogBox } from '../ui/DialogBox';
@@ -7799,6 +7799,8 @@ export class BattleScene extends Phaser.Scene {
       ),
       // The one thing the other side did that beat you, read off this fight's own lines.
       beatenBy: this.whatBeatThePlayer() ?? undefined,
+      // And who did it, which is all the card says of it.
+      knockedOutBy: knockedOutLine(this.fightTurns ?? [], this.state.enemy.pokemon.base.name, this.trainer?.name),
       // Who was out on the other side as the last of the team fell: the card stands it over that line.
       foe: this.state.enemy.pokemon,
       hunter: this.hunterBattle ? hunterCalled(this.trainer?.name) : undefined,
