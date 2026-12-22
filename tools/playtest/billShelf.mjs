@@ -151,7 +151,7 @@ try {
   console.log(`  cottage: ${JSON.stringify(start)} -> ${JSON.stringify(cottage)}; he says "${reply}"`);
   // The first press raised his question and the second answered it: on NOT NOW.
   expect('a double press on his last line buys nothing', cottage.money === start.money && cottage.potions === start.potions);
-  if (!before) expect('and is answered NOT NOW', /It will be here/.test(reply), reply);
+  if (!before) expect('and is answered NOT NOW', /It'll be here/.test(reply), reply);
   const readOut = async () => {
     for (let guard = 0; guard < 8 && (await base('b.dialogBox.visible')) && !(await base('Boolean(b.boxQuestion)')); guard += 1) {
       await press('Space');
@@ -162,6 +162,10 @@ try {
   if (!before) {
     // Asked again and answered YES on purpose: the question opens on NOT NOW, so Left, then the key.
     await press('Space');
+    await wait(400);
+    const heard = await base('b.dialogBox.visible');
+    expect('one press asks him again', heard, heard ? '' : JSON.stringify(await base(`Object.fromEntries(Object.entries(b).filter(([, value]) => value === true || typeof value === 'number').slice(0, 80))`)));
+    if (!heard) await press('Space');
     await until(`${GAME}.scene.getScene('base').dialogBox.visible`, 'Bill on the Potion again');
     await readOut();
     expect('his question opens on NOT NOW', (await base('b.boxQuestion?.prompt.selected')) === 1);

@@ -184,7 +184,8 @@ async function play(stage, size) {
   if (!phone) {
     // The arrows alone reach every one, and never leave them.
     const reached = new Set();
-    for (const code of ['ArrowUp', ...Array(6).fill('ArrowLeft'), ...Array(6).fill('ArrowRight'), 'ArrowDown', ...Array(6).fill('ArrowLeft'), ...Array(6).fill('ArrowRight')]) {
+    const along = (code) => Array(first.goods.length).fill(code);
+    for (const code of ['ArrowUp', ...along('ArrowLeft'), ...along('ArrowRight'), 'ArrowDown', ...along('ArrowLeft'), ...along('ArrowRight')]) {
       await key(code);
       const focus = await page.evaluate('document.activeElement?.dataset?.good ?? null');
       if (focus === null) check(false, `${code} left his goods`);
