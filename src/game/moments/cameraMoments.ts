@@ -5,7 +5,7 @@
  * switch at the top. A hunter's own way in (`hunterEntrance.ts`) is counted under
  * their name, since it is played once for each of them. No imports.
  */
-export const CAMERA_MOMENTS = ['dive', 'eyes', 'ship', 'bird', 'lorelei'] as const;
+export const CAMERA_MOMENTS = ['dive', 'eyes', 'ship', 'bird', 'lorelei', 'bruno'] as const;
 
 /**
  * How long the camera is left alone between two of them, on the raid's clock. The

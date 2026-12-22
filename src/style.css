@@ -4943,7 +4943,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   position: relative;
   flex-direction: column;
   gap: calc(var(--u) * 3);
-  padding-top: calc(var(--u) * 67);
+  padding-top: calc(var(--u) * 73);
 }
 :where(.pixel-ui) .loss-beaten.is-hunter .moment-line {
   text-align: center;

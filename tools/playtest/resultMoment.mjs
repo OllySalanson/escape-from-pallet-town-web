@@ -69,6 +69,7 @@ const common = {
   packSummary: null, pressure: [], baseNote: null, saved: true, headline: 'YOU WALKED OUT.', team,
 };
 const haul = [item('money', 'Pokédollars', 10), item('mooring-rope', 'Mooring Rope', 1), item('lamp-oil', 'Lamp Oil', 1)];
+const { HUNTER = 'lorelei' } = process.env;
 const REPORTS = {
   // The captain's raid of 26 Nov 2026.
   haul: { ...common, eyebrow: 'Out by Deer Gap', closeCall: 'OUT WITH 0:22 LEFT', ledger: group([], haul), ledgerFound: group([], haul), ledgerPaid: group([], []) },
@@ -86,8 +87,8 @@ const REPORTS = {
     ledgerFound: group([], [item('money', 'Pokédollars', 200), item('radio-valve', 'Radio Valve', 2), item('potion', 'Potion', 3), item('cable-coil', 'Cable Coil', 1), item('thunder-stone', 'Thunder Stone', 1), item('linen-roll', 'Linen Roll', 1)]),
     ledgerPaid: group([], [item('money', 'Pokédollars', 60), item('great-ball', 'Great Ball', 1)]),
   },
-  // Out with a hunter close behind, whose face is on the sticker with their name.
-  tail: { ...common, eyebrow: 'Out by Deer Gap', closeCall: 'OUT WITH LORELEI ON YOUR TAIL', hunter: 'lorelei', ledger: group([], haul), ledgerFound: group([], haul), ledgerPaid: group([], []) },
+  // Out with a hunter close behind (`HUNTER=bruno`), whose face is on the sticker with their name.
+  tail: { ...common, eyebrow: 'Out by Deer Gap', closeCall: `OUT WITH ${HUNTER.toUpperCase()} ON YOUR TAIL`, hunter: HUNTER, ledger: group([], haul), ledgerFound: group([], haul), ledgerPaid: group([], []) },
   empty: { ...common, eyebrow: 'Out by Deer Gap', haulTier: 'empty', elapsedMs: 40000, ledger: group([], []), ledgerFound: group([], []), ledgerPaid: group([], []) },
   // A full team of six, which closes up to stand in the room there is.
   six: {

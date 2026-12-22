@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { blank, type Picture } from '../film/pixels';
-import { HUNTER_PLATES, PLATE_BAND, PLATE_TALL, layPlate, plateFace } from '../moments/hunterEntrance';
+import { HUNTER_PLATES, PLATE_BAND, PLATE_TALL, layPlate, plateFace } from '../moments/hunterPlate';
 import type { Inked } from '../moments/inks';
 import { PixelReader } from '../moments/pixelReader';
 import { hunterRival, type HunterRivalId } from '../world/hunters';

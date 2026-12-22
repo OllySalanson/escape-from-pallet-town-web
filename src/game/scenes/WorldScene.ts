@@ -365,8 +365,8 @@ import { HunterEdgeGlow } from '../ui/HunterEdgeGlow';
 import { ColourDrain } from '../ui/ColourDrain';
 import { WAY_OUT_GLOW, colourGone, lastSeconds, stepHeard, wayOutGlowAt, wayOutLight } from '../feel/lastSeconds';
 import { DangerDark } from '../ui/DangerDark';
-import { HunterFrost } from '../ui/HunterFrost';
-import { IceOnTheGround } from '../ui/IceOnTheGround';
+import { HunterEdge } from '../ui/HunterEdge';
+import { LeftOnTheGround } from '../ui/LeftOnTheGround';
 import { DANGER_HEART, Heart } from '../feel/heartbeat';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { DOORS_OPEN } from '../feel/doorOpens';
@@ -385,7 +385,7 @@ import { DiveView } from '../moments/diveView';
 import { HUNTER_ENTRANCES, type OwnEntrance } from '../moments/hunterEntrance';
 import { HUNTER_EYES, LOOKS_AS_FAR_AS, WHOLE_LOOKS } from '../moments/hunterEyes';
 import { footOf, hunterLook } from '../moments/hunterLook';
-import { HUNTER_SIGNS, HUNTER_SIGN_RESTS_MS, signFrom } from '../world/hunterSigns';
+import { HUNTER_SIGNS, HUNTER_SIGN_RESTS_MS, signFrom, type HunterEdgeKind } from '../world/hunterSigns';
 import { LEGEND_LANDS, WHOLE_LANDINGS, birdDoes } from '../moments/legendLands';
 import { legendLanding } from '../moments/legendView';
 import { outThere, standsUp, type RaidPlace } from '../moments/raidLand';
@@ -1360,9 +1360,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private moment?: RaidMoment | null;
   /** The hunter who has just seen the player, till the end of that frame (`lookThroughTheirEyes`). */
   private eyesDue?: string | null;
-  /** LORELEI's frost on the edge of the screen, and what their ice left on the ground (`world/hunterSigns.ts`). */
-  private hunterFrost?: HunterFrost;
-  private iceOnGround?: IceOnTheGround;
+  /** What each hunter here puts on the edge of the screen (`world/hunterSigns.ts`), and what a look through their eyes left on the ground. */
+  private hunterEdges?: Map<HunterEdgeKind, HunterEdge>;
+  private leftOnGround?: LeftOnTheGround;
   /** The hunters whose sign has been given for as near as they now are, and when each was last heard. */
   private hunterSigned?: Map<string, number>;
   private readonly signsGiven = new Set<string>();
@@ -2127,8 +2127,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private resetStateFromPreviousRaid(): void {
     this.moment = null;
     this.eyesDue = null;
-    this.hunterFrost = undefined;
-    this.iceOnGround = undefined;
+    this.hunterEdges = undefined;
+    this.leftOnGround = undefined;
     this.hunterSigned = undefined;
     this.signsGiven.clear();
     this.birdsAloft = undefined;
@@ -2839,10 +2839,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.eyesDue) {
       this.lookThroughTheirEyes();
     }
-    this.hunterFrost?.update(this.time.now);
-    if (this.iceOnGround && !this.iceOnGround.update(this.time.now)) {
-      this.iceOnGround.destroy();
-      this.iceOnGround = undefined;
+    this.hunterEdges?.forEach((edge) => edge.update(this.time.now));
+    if (this.leftOnGround && !this.leftOnGround.update(this.time.now)) {
+      this.leftOnGround.destroy();
+      this.leftOnGround = undefined;
     }
     this.lookUpAtTheirShip();
     this.bringTheBirdDown();
@@ -3059,9 +3059,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         open: (x, y) => this.collisionData[y]?.[x] === false,
         over: (entrance) => {
           if (entrance) {
-            this.iceOnGround?.destroy();
-            this.iceOnGround = new IceOnTheGround(this, entrance.left, this.time.now);
-            this.hunterFrost?.go(this.time.now);
+            this.leftOnGround?.destroy();
+            this.leftOnGround = new LeftOnTheGround(this, entrance.left, this.time.now);
+            const sign = HUNTER_SIGNS[hunter.rivalId];
+            if (sign?.inLook) {
+              this.edgeFor(sign.edge).go(this.time.now);
+            }
           }
           const marked = this.packMarks.get(hunter.id);
           if (marked) {
@@ -3079,9 +3082,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private tendHunterSigns(): void {
     for (const hunter of this.hunterPackHere()?.hunters ?? []) {
-      if (!(hunter.rivalId in HUNTER_SIGNS)) {
+      const sign = HUNTER_SIGNS[hunter.rivalId];
+      if (!sign) {
         continue;
       }
+      this.edgeFor(sign.edge);
       const [x, y] = [hunter.position.x - this.currentTile.x, hunter.position.y - this.currentTile.y];
       const { gives, given } = signFrom(this.signsGiven.has(hunter.id), isAbroad(hunter) ? Math.abs(x) + Math.abs(y) : Infinity);
       if (gives) {
@@ -3095,13 +3100,24 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
   }
 
+  /** This kind of edge of the screen, made the first time anybody who brings it is in the raid. */
+  private edgeFor(kind: HunterEdgeKind): HunterEdge {
+    this.hunterEdges ??= new Map();
+    let edge = this.hunterEdges.get(kind);
+    if (!edge) {
+      edge = new HunterEdge(this, kind);
+      this.hunterEdges.set(kind, edge);
+    }
+    return edge;
+  }
+
   /** A hunter's own sign, from over there or from all round: their edge of the screen always, and their sound unless it has only just been heard. */
   private giveSign(hunter: PackHunter, towards: { readonly x: number; readonly y: number } | null): void {
     const sign = HUNTER_SIGNS[hunter.rivalId];
     if (!sign) {
       return;
     }
-    this.hunterFrost?.come(this.time.now, towards);
+    this.edgeFor(sign.edge).come(this.time.now, towards);
     this.hunterSigned ??= new Map();
     if (this.time.now - (this.hunterSigned.get(hunter.id) ?? -Infinity) >= HUNTER_SIGN_RESTS_MS) {
       this.hunterSigned.set(hunter.id, this.time.now);
@@ -8841,7 +8857,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.wayOutLights = [];
     this.raidEnding = 0;
     this.dangerDark = new DangerDark(this);
-    this.hunterFrost = new HunterFrost(this);
     this.heart = new Heart();
     this.heartAtMs = this.time.now;
     this.searchPanel = new SearchPanel(this);
@@ -9750,8 +9765,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.hunterGlow = undefined;
     this.dangerDark?.destroy();
     this.dangerDark = undefined;
-    this.hunterFrost?.destroy();
-    this.hunterFrost = undefined;
+    this.hunterEdges?.forEach((edge) => edge.destroy());
+    this.hunterEdges = undefined;
     this.searchPanel?.destroy();
     this.searchPanel = undefined;
   }
