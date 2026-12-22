@@ -6866,8 +6866,11 @@ export class BattleScene extends Phaser.Scene {
       plate.lowBeat.clear();
       if (lit > 0 && isLow(hp, maxHp)) {
         const { barX: x, barY: y, barWidth: width } = plate;
-        plate.lowBeat.lineStyle(1, 0xf05848, lit).strokeRect(x - 0.5, y - 0.5, width + 1, 9);
-        plate.lowBeat.fillStyle(0xffe0d0, lit * 0.8).fillRect(x + 2, y + 2, Math.round((width - 4) * (hp / maxHp)), 4);
+        const filled = Math.round((width - 4) * (hp / maxHp));
+        // The edge, two pixels of it, the empty part gone dark red, and what is left gone pale: the less there is left, the more of it is the red.
+        plate.lowBeat.fillStyle(0xf05040, lit).fillRect(x - 1, y - 1, width + 2, 2).fillRect(x - 1, y + 7, width + 2, 2).fillRect(x - 1, y + 1, 2, 6).fillRect(x + width - 1, y + 1, 2, 6);
+        plate.lowBeat.fillStyle(0xb02820, lit).fillRect(x + 2 + filled, y + 2, width - 4 - filled, 4);
+        plate.lowBeat.fillStyle(0xffe8d8, lit).fillRect(x + 2, y + 2, filled, 4);
       }
     }
   }

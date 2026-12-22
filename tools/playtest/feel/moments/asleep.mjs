@@ -3,9 +3,9 @@ export default async ({ deploy, fight, battle, press, film }) => {
   await deploy({ raids: 3, missions: 2, level: 14, starter: 'Charmander' });
   await fight({ speciesId: 'oddish', level: 18 }, 0.5);
   const moves = await battle(`(() => {
-    const { moves } = b.state.enemy.pokemon;
-    moves.splice(0, moves.length, ...moves.filter((move) => /SLEEP POWDER/i.test(move.base.name)));
-    return moves.map((move) => move.base.name).join();
+    const { enemy } = b.state;
+    b.state = { ...b.state, enemy: { ...enemy, moves: enemy.moves.filter((move) => /SLEEP POWDER/i.test(move.base.name)) } };
+    return b.state.enemy.moves.map((move) => move.base.name).join();
   })()`);
   if (!moves) throw new Error('this ODDISH knows no SLEEP POWDER');
   await press('Space', 300);

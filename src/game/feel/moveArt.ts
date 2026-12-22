@@ -24,7 +24,7 @@ const INK: Readonly<Record<string, string>> = {
 export type MoveArtName =
   | 'flame' | 'blaze' | 'ember' | 'bubble' | 'bubbleSmall' | 'bubbleBig' | 'pop' | 'drop' | 'leaf' | 'leafFlat' | 'vine'
   | 'claws' | 'star' | 'chip' | 'needle' | 'venom' | 'gust' | 'grain' | 'thread' | 'bolt' | 'fork' | 'voice' | 'seed' | 'sprout' | 'glow'
-  | 'venomSmall' | 'zedSmall' | 'zed' | 'zedBig' | 'frostSmall' | 'frost' | 'bird';
+  | 'venomSmall' | 'venomBig' | 'spark' | 'zedSmall' | 'zed' | 'zedBig' | 'frostSmall' | 'frost' | 'bird';
 
 /** Each picture's frames, rows of letters; a dot is nothing. */
 export const MOVE_ART: Readonly<Record<MoveArtName, readonly (readonly string[])[]>> = {
@@ -65,7 +65,12 @@ export const MOVE_ART: Readonly<Record<MoveArtName, readonly (readonly string[])
   sprout: [['.GG...GG.', 'GgLG.GLgG', 'GggG.GggG', '.GgG.GgG.', '..GgGgG..', '...GgG...', '....G....', '....G....']],
   glow: [['.ggg.', 'gLLLg', 'gLwLg', 'gLLLg', '.ggg.'], ['.g.', 'gLg', '.g.']],
   // What is wrong with a Pokemon (`feel/ailments.ts`).
-  venomSmall: [['.P.', 'PpP', '.P.']],
+  venomSmall: [['.PP.', 'PwpP', 'PppP', '.PP.']],
+  venomBig: [['..PPP..', '.PpppP.', 'PpwwppP', 'PpwpppP', 'PpppppP', '.PpppP.', '..PPP..']],
+  spark: [
+    ['....kk', '...kyk', '..kwk.', '.kwyk.', 'kywwyk', '.kwyk.', '.kyk..', 'kyk...', 'kk....'],
+    ['kk....', 'kyk...', '.kwk..', '.kywk.', 'kywwyk', '.kywk.', '..kyk.', '...kyk', '....kk'],
+  ],
   zedSmall: [zed(4, 1)],
   zed: [zed(6, 1)],
   zedBig: [zed(8, 2)],

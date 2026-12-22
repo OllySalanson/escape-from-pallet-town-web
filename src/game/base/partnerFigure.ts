@@ -602,6 +602,10 @@ export class PartnerFigure {
       this.gladMs += deltaMs;
       if (this.gladMs >= JOY_AFTER_MS) {
         this.gladMs = null;
+        // To the player it won with, unless they are off already.
+        if (this.step === null) {
+          this.lookAtPlayer();
+        }
         this.greet(!this.still);
       }
     }
