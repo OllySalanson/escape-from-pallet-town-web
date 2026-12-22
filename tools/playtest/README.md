@@ -560,7 +560,7 @@ its log for two minutes of silence can tell a hang from a long stretch of play.
 On a phone a fight's row is tapped where it is on the glass, through the battle
 camera's scroll and zoom.
 
-`boxBeside.mjs <test-mode build url> <out dir> [--phone=portrait|small]` beats the MEOWTH and then presses OK and nothing else: the box it sat on,
+`boxBeside.mjs <test-mode build url> <out dir> [--phone=portrait|small] [--on]` beats the MEOWTH (with `--on`, only once it has been run from as far as the box, so the player stands on it) and then presses OK and nothing else: the box it sat on,
 two along and one down, has to open.
 
 `askedAtTheEdge.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small] [--first]` walks up to the gate with an EEVEE at base that has never

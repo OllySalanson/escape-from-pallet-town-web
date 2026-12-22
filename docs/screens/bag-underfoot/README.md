@@ -16,4 +16,4 @@ The way out was a step off and back on, which nothing on screen says. The clock 
 
 `standing-on-the-lost-bag.storage.json` boots into step 5 (`act start --storage=<it>`, CONTINUE). Before the fix the raid came back with the player on the unopened bag and SPACE silent; after it, YOUR THINGS opens with the key first, and `1` takes it ("You found the BOLTHOLE KEY!").
 
-The fix is `WorldScene.openBagNeverOpenedUnderfoot`, asked by `openSearchUnderfoot` every still frame and by SPACE: a bag the player stands on that was never opened is opened as the step would have opened it. Walking through a lane is unchanged, because the step that lands on an unopened bag already opens it.
+The fix is `WorldScene.openWhatWasNeverOpenedUnderfoot`, asked by `openSearchUnderfoot` every still frame and by SPACE: a bag the player stands on that was never opened is opened as the step would have opened it. Walking through a lane is unchanged, because the step that lands on an unopened bag already opens it.
