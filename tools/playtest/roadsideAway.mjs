@@ -31,6 +31,9 @@ const failures = [];
 try {
   const page = await browser.openPage('about:blank');
   if (device) await emulateDevice(page, device);
+  // By daylight, whatever hour it is here: at noon in whichever zone has it.
+  const offset = ((12 - new Date().getUTCHours() + 36) % 24) - 12;
+  await page.send('Emulation.setTimezoneOverride', { timezoneId: `Etc/GMT${offset > 0 ? '-' : '+'}${Math.abs(offset)}` });
   const wait = (ms) => page.evaluate(`${GAME}.stepFrames(${Math.max(1, Math.ceil(ms / 100))})`);
   const until = async (expression, what = expression) => {
     for (let tries = 0; tries < 400; tries += 1) {
@@ -87,18 +90,22 @@ try {
     const there = await page.evaluate(`(() => { const w = ${WORLD}; const e = w.currentMap.entities.find((each) => each.pokemon === ${JSON.stringify(species)} && Math.abs(each.position.x - ${atX}) + Math.abs(each.position.y - ${atY}) <= 3);
       if (!e) return null; const f = w.idleFigureOf(e.id)?.position ?? e.position;
       const beside = [[0, 1, 'up'], [-1, 0, 'right'], [1, 0, 'left'], [0, -1, 'down']].find(([dx, dy]) => !w.isBlocked({ x: f.x + dx, y: f.y + dy }));
-      return { id: e.id, stands: !w.wasMet(e), stand: { x: f.x + beside[0], y: f.y + beside[1] }, face: beside[2] }; })()`);
+      // For the picture, off to one side, so nobody stands in front of it.
+      const aside = [[1, 1], [2, 0], [-1, 1], [-2, 0], [1, -1]].find(([dx, dy]) => !w.isBlocked({ x: f.x + dx, y: f.y + dy })) ?? beside;
+      return { id: e.id, stands: !w.wasMet(e), aside: { x: f.x + aside[0], y: f.y + aside[1] }, stand: { x: f.x + beside[0], y: f.y + beside[1] }, face: beside[2] }; })()`);
     if (!there) throw new Error(`no ${species} by ${atX},${atY}`);
     spot ??= there;
     // Where it stands now, if it has moved a tile on its beat; where it stood, if it is away.
     const from = there.stands ? there : spot;
-    await stand(from.stand, from.face);
+    await stand(from.aside, 'up');
     await wait(300);
     const away = await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress.stayingAway ?? []`);
     console.log(`raid ${raid}: ${species} ${there.stands ? 'is there' : 'is away'} (the save keeps ${JSON.stringify(away)})`);
     await picture(`raid-${raid}`);
     if (there.stands !== (raid !== 2)) failures.push(`raid ${raid}: it ${there.stands ? 'is there' : 'is away'}`);
     if (raid === 1) {
+      await stand(from.stand, from.face);
+      await wait(300);
       await press('Space');
       for (let tries = 0; tries < 60 && !(await page.evaluate(sceneIs('battle'))); tries += 1) {
         if (await page.evaluate(`${WORLD}.dialogBox.visible`)) await press('Space');
@@ -125,8 +132,8 @@ try {
     await wait(300);
     await clearLines();
     await press(out.key, 200);
-    await until(`${WORLD}.runSession?.manager?.phase !== 'IN_RUN' || !${sceneIs('world')}`, 'the way out');
-    await wait(4000);
+    // Its report is up, so the raid is over and written down: closed any sooner, the game goes back into it.
+    await until(sceneIs('extraction'), 'the way out');
     console.log(`raid ${raid}: out by ${out.label}`);
     await open();
   }
