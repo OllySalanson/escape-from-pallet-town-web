@@ -36,6 +36,7 @@ import { isFishingWater } from '../world/fishing';
 import { PLANET_FISHING_ERRAND, fishingSeat, type PlanetFishing } from '../world/planetFishing';
 import { PLANET_HOLE_ERRAND, holeSeat, type PlanetHole } from '../world/planetHole';
 import { planetStandoffFor, standoffEncounter, standoffSeat, type StandoffGround } from '../world/planetStandoff';
+import { tugSeat } from '../world/planetTug';
 import { hasShimmer, layShimmer, rarestOf, shimmerFor, shimmerSeats, type Shimmer } from '../world/shimmer';
 import { hasOmens, layOmen, type Omen } from '../world/omens';
 import {
@@ -1151,7 +1152,7 @@ export function generateRunPlan(
     compassWalkOver(insertionMap.collision, insertionMap.width, insertion.position, laidGuided!.position, compassCosts(insertionMap, shimmer?.position), playerLinks(insertionMap)) ?? [],
     standoffGround(insertionMap, isReachable.steps, trainers, loot[insertion.mapId] ?? []),
   ];
-  const standoffAt = standoff && standoffSeat(...theirGround(), standoff.disguise !== undefined);
+  const standoffAt = standoff && (standoff.tug ? tugSeat(...theirGround()) : standoffSeat(...theirGround(), standoff.disguise !== undefined));
   // Or down a hole of their own beside it (`world/planetHole.ts`), on the same ground.
   const holeAt = outOnTheMap === PLANET_HOLE_ERRAND ? holeSeat(...theirGround()) : undefined;
   // Or gone fishing at the nearest water worth the name (`world/planetFishing.ts`).

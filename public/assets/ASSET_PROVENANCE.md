@@ -1020,6 +1020,15 @@ accepted knowingly.
   and run it again; never the picture.
 - **Licence.** This project's own work.
 
+### `planet-tug.png` - the feed sack TEAM PLANET have an end each of
+
+- **What it is.** Two cells of 32x32 for the raids out for the DAY-CARE MAN's feed
+  sack (`world/planetTug.ts`): the sack as it is, and heaved at.
+- **Who made it.** Drawn for this game, every pixel, by `scripts/draw-planet-tug.mjs`.
+  Nothing is taken from any other source. Edit the script and run it again; never the picture.
+- **Licence.** This project's own work. The poster MEOWTH holds up is painted at run
+  time from the player's own figure (`world/wantedPostersView.ts`) and is no file.
+
 ### `planet-hole.png` - the hole TEAM PLANET dug for the player, and the two of them in it
 
 - **What it is.** The hole on the raids out for BILL's amber (`world/planetHole.ts`):
