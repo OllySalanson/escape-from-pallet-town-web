@@ -574,6 +574,10 @@ body {
     0 0 0 200vmax #000;
   clip-path: var(--game-cover, none);
 }
+/* And not one that is the fight's own box, with the fight in sight round it (`feel/hearsItsName.ts`). */
+#screens:has(> .menu-overlay.naming-over-the-field) {
+  box-shadow: none;
+}
 
 /* The bot check (`maker/playerSignIn.ts`), over everything - every menu and a console game - because a
    screen redraws its markup and would take the check down with it. It shows nothing while Turnstile passes a
@@ -5904,6 +5908,32 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   align-items: center;
   gap: calc(var(--u) * 6);
   padding: calc(var(--u) * 2) calc(var(--u) * 3);
+}
+/* Named where it stands, in the box the fight is told in: the box is the
+   fight's own, drawn by the scene, and this is only what is asked in it. */
+.menu-overlay.pixel-ui.naming-over-the-field {
+  overflow: hidden;
+  background: none;
+}
+:where(.pixel-ui) .naming-in-the-box {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 4) calc(var(--u) * 8);
+  font-size: calc(var(--u) * 12.5);
+  line-height: calc(var(--u) * 12);
+}
+:where(.pixel-ui) .naming-asks {
+  min-width: 0;
+  display: grid;
+  gap: calc(var(--u) * 3);
+}
+:where(.pixel-ui) .naming-answers {
+  display: grid;
+  gap: calc(var(--u) * 4);
 }
 /* The player naming themselves at THE BOLTHOLE's door has no Pokemon beside
    the line, so the line has the window to itself. */
