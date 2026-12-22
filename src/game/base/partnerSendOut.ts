@@ -115,7 +115,11 @@ export function sendOutPose(elapsedMs: number, from: Point, to: Point): SendOutP
   return { ball: null, middle, sparks: sparksAt(bursting), opened: true, done };
 }
 
-function sparksAt(sinceOpen: number): readonly Spark[] {
+/** What the paler of the sparks are drawn in, and the others. */
+export const SPARK_INKS = { light: 0xf8f8f8, deep: 0xf8e070 } as const;
+
+/** The ring of sparks a ball opens in. */
+export function sparksAt(sinceOpen: number): readonly Spark[] {
   if (sinceOpen < 0 || sinceOpen >= SEND_OUT_BURST_MS) {
     return [];
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RIBBON_TAIL_REACH } from '../ui/missionRibbonArt';
-import { STAMP_HOLD_MS, STAMP_HOLD_WITH_PLACE_MS, STAMP_LEAVE_MS, STAMP_WIND_UP_MS, stampMiddle, stampPose } from './missionStamp';
+import { STAMP_HOLD_MS, STAMP_HOLD_WITH_PLACE_MS, STAMP_LEAST_MS, STAMP_LEAVE_MS, STAMP_WIND_UP_MS, stampHoldOnceWalking, stampMiddle, stampPose } from './missionStamp';
 
 describe("a mission's ribbon stamped on the screen", () => {
   it('is held up at twice its size, then comes down whole at once, never in between', () => {
@@ -25,6 +25,22 @@ describe("a mission's ribbon stamped on the screen", () => {
     expect(stampPose(read - 1, STAMP_HOLD_WITH_PLACE_MS)).toEqual({ scale: 1, away: 0 });
     expect(stampPose(read + STAMP_LEAVE_MS / 2, STAMP_HOLD_WITH_PLACE_MS)?.away).toBeCloseTo(0.5);
     expect(stampPose(read + STAMP_LEAVE_MS, STAMP_HOLD_WITH_PLACE_MS)).toBeNull();
+  });
+
+  it('is on its way the moment the player walks on, once it has landed and been seen', () => {
+    // Walked off at a second in, a step at a time: up it goes from there, and no later step puts it back.
+    const walkedAt = 1_000;
+    let hold = stampHoldOnceWalking(walkedAt, STAMP_HOLD_MS);
+    expect(stampPose(walkedAt, hold)).toEqual({ scale: 1, away: 0 });
+    hold = stampHoldOnceWalking(walkedAt + 150, hold);
+    expect(stampPose(walkedAt + STAMP_LEAVE_MS / 2, hold)?.away).toBeCloseTo(0.5);
+    expect(stampPose(walkedAt + STAMP_LEAVE_MS, hold)).toBeNull();
+    // Already walking as it comes down, they still see whose thing it is.
+    const least = stampHoldOnceWalking(0, STAMP_HOLD_MS);
+    expect(stampPose(STAMP_WIND_UP_MS + STAMP_LEAST_MS - 1, least)).toEqual({ scale: 1, away: 0 });
+    expect(stampPose(STAMP_WIND_UP_MS + STAMP_LEAST_MS + STAMP_LEAVE_MS, least)).toBeNull();
+    // And one that was going anyway goes when it was going to.
+    expect(stampHoldOnceWalking(STAMP_WIND_UP_MS + STAMP_HOLD_MS + 90, STAMP_HOLD_MS)).toBe(STAMP_HOLD_MS);
   });
 
   it("stands in the middle, and clear of the raid's clock where a narrow phone would tuck it under", () => {

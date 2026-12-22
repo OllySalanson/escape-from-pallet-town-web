@@ -14,6 +14,7 @@ import { findName, type WorldLoot } from '../world/loot';
 import type { LootHolder } from '../world/heldThings';
 import { withArticle } from '../ui/article';
 import { quarterOfPlace, type ValeQuarter } from '../world/valeQuarters';
+import { HANDED_OVER } from '../feel/handedOver';
 import { worldMapName, type BuiltInMapId } from '../worldMap';
 
 
@@ -600,8 +601,7 @@ export const ERRANDS: readonly Errand[] = [
     // you a sale (the first-missions hunt, 6 Dec 2026).
     // Thanked in their own words: eleven of the fourteen keepers opened on the
     // thing they had just been handed, "Our patterns!", "My can!", "My
-    // tackle!", a box after "You handed over the ..." (the AI-stank hunt, 7 Dec
-    // 2026). `errands.test.ts` holds it.
+    // tackle!" (the AI-stank hunt, 7 Dec 2026). `errands.test.ts` holds it.
     thanks: ["Now we can sew again! You've saved the shop.", "Here - the till's first takings, for you!"],
     lost: ["Our book, lost again? Oh, we'll manage.", 'Look again at THE LAST HOUSE, would you?'],
     reward: {
@@ -905,6 +905,11 @@ export function thingHandedOver(errand: Errand): string {
   return `${isTheGiversOwn(errand) ? '' : 'the '}${errandThing(errand).toUpperCase()}`;
 }
 
+/** The hand-over in words, for where it is not seen. */
+export function handedOverLine(errand: Errand): string {
+  return `You handed over ${thingHandedOver(errand)}.`;
+}
+
 /**
  * Whether the thing's name already says whose it is, and it is the giver's:
  * BROCK'S CRATE, to Brock. Such a name takes no "the" in any line - "You found
@@ -1169,7 +1174,9 @@ export const FAVOUR_ANSWERS = ['YES', 'NOT NOW'] as const;
 /**
  * A beat as it is said in the dialogue box, a box a line: the favour (its
  * question follows with the answers under it), the hand-over with what came
- * back for it, or the loss.
+ * back for it, or the loss. "You handed over the MEDICINE BAG." is the picture's
+ * to say (`feel/handedOver.ts`): a box of it was the scene read aloud (the judge
+ * of the first ten minutes, 22 Dec 2026), so it is there only without one.
  */
 export function errandLines(
   beat: ErrandBeat,
@@ -1185,7 +1192,7 @@ export function errandLines(
     case 'ask':
       return said(errand.asks);
     case 'thanks':
-      return [`You handed over ${thingHandedOver(errand)}.`, ...said(errand.thanks), ...rewardLines(reward, said, heldBy)];
+      return [...(HANDED_OVER ? [] : [handedOverLine(errand)]), ...said(errand.thanks), ...rewardLines(reward, said, heldBy)];
     case 'lost':
       return said(beat.waits ? [...errand.lost.slice(0, -1), errand.lostWaits ?? LOST_THING_WAITS_LINE] : errand.lost);
   }

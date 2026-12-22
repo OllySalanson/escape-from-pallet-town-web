@@ -9,16 +9,24 @@
  * stamp with no heading as an inventory, and one word fixed that.
  *
  * It asks no third press and any key cuts it short, because the two presses from
- * home to the fall are what going again costs. A save's first two jumps are held
- * long enough to be read (`breathTimes`). And it is a save's first three only: from
- * the fourth the same three words are read again at a jump that asks nothing (a
+ * home to the fall are what going again costs.
+ *
+ * A save's very first jump says nothing at all: the fires drop, the sound goes,
+ * TEAM PLANET's ship is out there over your shoulder, and then the horn. Two
+ * words and two rows of things were stamped over that, about three POKé BALLS
+ * somebody had been given a moment before (the judge of the first ten minutes,
+ * 22 Dec 2026). The next three say it, when there is a catch to lose, and the
+ * first two of those are held long enough to be read (`breathTimes`). From
+ * the fifth the same three words are read again at a jump that asks nothing (a
  * new phone player, 22 Dec 2026), so there they are only in the rail's own question,
  * where which plate somebody is on is the answer (`hub/firstRaid.ts`). The house
  * still gets to its feet for a big bet. Phaser-free, so all of it can be asked of a
  * number.
  */
 
-/** How many of a save's jumps show what is going over with it. */
+/** How many jumps a save makes before one shows what is going over with it: the first is only the view and the quiet. */
+export const JUMPS_BEFORE_SHOWN = 1;
+/** And how many show it, from there. */
 export const JUMPS_SHOWN = 3;
 /**
  * The most lines the screen is asked to hold: AT RISK over a row of what is,
@@ -36,8 +44,11 @@ const WORD_MS = 170;
 /** How long it all holds, after the last line. */
 const HOLD_MS = 420;
 
+/** How long the very first jump is held, with the fires down and nothing said, before the horn. */
+export const QUIET_BREATH_MS = 1500;
+
 /**
- * How many of a save's jumps are held long enough to be read by somebody who
+ * How many of the jumps that show it are held long enough to be read by somebody who
  * has never seen it. At the pace above it is all up for half a second, which is
  * plenty for a thing known by heart and nothing at all the first time: "it had
  * flashed past before I could read it" (the newcomer of 22 Dec 2026, finding
@@ -113,11 +124,11 @@ export function stakeThings(risk: AtRisk): readonly StakeThing[] {
 
 /**
  * The stamp as it goes up: AT RISK over a row of what is, and SAFE over a row
- * of what is not. Nothing at all, which is no hold, once the save has made
- * `JUMPS_SHOWN` jumps before this one.
+ * of what is not. Nothing at all on a save's first jump, nor once `JUMPS_SHOWN`
+ * have shown it.
  */
 export function railStamps(risk: AtRisk, jumpsBefore: number): readonly RailStamp[] {
-  if (jumpsBefore >= JUMPS_SHOWN) {
+  if (jumpsBefore < JUMPS_BEFORE_SHOWN || jumpsBefore >= JUMPS_BEFORE_SHOWN + JUMPS_SHOWN) {
     return [];
   }
   const things = stakeThings(risk);
@@ -204,13 +215,17 @@ export interface BreathTimes {
 }
 
 /**
- * How the breath is held for these lines: one straight after another, and on
- * the first `JUMPS_HELD_TO_READ` of a save, `jumpsBefore` being how many it has
- * made, in two halves - what could go, long enough to look at, and then what
- * could not.
+ * How the breath is held for these lines, `jumpsBefore` being how many jumps the
+ * save has made: one straight after another, and on the first
+ * `JUMPS_HELD_TO_READ` that show any, in two halves - what could go, long enough
+ * to look at, and then what could not. With no lines it is the quiet of a first
+ * jump, or no hold at all.
  */
 export function breathTimes(lines: readonly Pick<RailStamp, 'kind'>[], jumpsBefore: number): BreathTimes {
-  const toRead = jumpsBefore < JUMPS_HELD_TO_READ;
+  if (lines.length === 0) {
+    return { lines: [], overMs: jumpsBefore < JUMPS_BEFORE_SHOWN ? QUIET_BREATH_MS : 0 };
+  }
+  const toRead = jumpsBefore < JUMPS_BEFORE_SHOWN + JUMPS_HELD_TO_READ;
   let at = WORDS_FROM_MS;
   const up = lines.map(({ kind }, index) => {
     if (index > 0) {
