@@ -6,6 +6,11 @@ import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { GAME_FONT } from '../ui/gameFont';
 import { drawPixelWindow, WINDOW_INK } from '../ui/pixelWindow';
 import { UI } from '../ui/uiPalette';
+import { drawOrbiter, orbiterPicture, orbiterShip } from '../film/orbiter';
+import { pictureTexture } from '../film/filmSheets';
+import { blank, type Picture } from '../film/pixels';
+import { drawShip } from '../film/planetShip';
+import { theirN } from '../film/titleShot';
 import type { PaintedPicture } from '../world/minimap';
 import { isFigureSpecies, POKEMON_ICON_FRAME_MS, POKEMON_ICON_TEXTURE, pokemonIconFrames } from '../world/pokemonFigures';
 import {
@@ -33,6 +38,7 @@ import {
   poseAt,
   rollSea,
   rollSky,
+  shipAt,
   showsAt,
   swoopAt,
   type SeaHour,
@@ -88,6 +94,8 @@ export interface SeaTelescopeOptions {
   readonly figure: { readonly texture: string; readonly frame: number; readonly headTop: number };
   /** Tells the Pokédex a kind has been seen; whether it was new to it. */
   readonly see: (dexId: number) => boolean;
+  /** Whether TEAM PLANET's ship goes over (`shipAt`): only for somebody who has seen the last of them. */
+  readonly orbiting?: boolean;
   readonly rng?: () => number;
 }
 
@@ -155,6 +163,23 @@ interface SightingShown {
   spotted: boolean;
 }
 
+/** TEAM PLANET's ship as it goes over, at the size each zoom draws it: every pixel of it a pixel of the screen. */
+interface ShipShown {
+  readonly image: Phaser.GameObjects.Image;
+  readonly n: ReturnType<typeof theirN>;
+  readonly pictures: Map<TelescopeZoom, { readonly key: string; readonly picture: Picture; step: number }>;
+  /** The hull's square in panorama pixels, or null while it is round the other side. */
+  body: { left: number; top: number; right: number; bottom: number } | null;
+  heldMs: number;
+  spotted: boolean;
+}
+/** What the logbook knows the ship by, beside the kinds of Pokémon in it. */
+const SHIP_ID = 'team-planet';
+/** The ship against the title's, at the whole sea: half its size, and twice and four times that closer in. */
+const SHIP_SIZE = 0.5;
+/** How often it is drawn again: its lights run round it and the N tumbles. */
+const SHIP_STEP_MS = 60;
+
 interface Spotted {
   readonly speciesId: string;
   readonly fresh: boolean;
@@ -173,6 +198,7 @@ export class SeaTelescopeView {
    */
   private readonly harbourZoom: number;
   private readonly sightings: SightingShown[];
+  private readonly ship: ShipShown | null;
   private readonly seaLayer: Phaser.GameObjects.Container;
   private readonly glassLayer: Phaser.GameObjects.Container;
   /** The sea and sky, painted a pixel of the screen at a time for what the glass shows (`paintSeaView`). */
@@ -229,7 +255,7 @@ export class SeaTelescopeView {
     this.water = add.graphics();
     const sea = rollSea(options.hour, options.rng);
     const out = [...sea, ...rollSky(options.hour, sea.length, options.rng)];
-    this.kindsOut = new Set(out.map((sighting) => sighting.speciesId)).size;
+    this.kindsOut = new Set(out.map((sighting) => sighting.speciesId)).size + (options.orbiting ? 1 : 0);
     this.sightings = out.map((sighting) => ({
       sighting,
       image: add.image(0, 0, pokemonTextureKey('front', sighting.dexId)).setOrigin(0.5, 0),
@@ -238,8 +264,9 @@ export class SeaTelescopeView {
       heldMs: 0,
       spotted: false,
     }));
+    this.ship = options.orbiting ? { image: add.image(0, 0, '__DEFAULT').setVisible(false), n: theirN(), pictures: new Map(), body: null, heldMs: 0, spotted: false } : null;
     this.foreground = add.container(0, 0);
-    this.seaLayer.add([this.seaPicture, ...this.sightings.map((shown) => shown.image), this.water, this.foreground]);
+    this.seaLayer.add([this.seaPicture, ...(this.ship ? [this.ship.image] : []), ...this.sightings.map((shown) => shown.image), this.water, this.foreground]);
 
     this.glassLayer = add.container(0, 0);
     this.iris = add.graphics();
@@ -549,7 +576,7 @@ export class SeaTelescopeView {
     const on = this.sights.clear();
     if (!open) return;
     const lens = this.lens();
-    const held = this.sightings.filter((shown) => shown.heldMs > 0 && !shown.spotted).reduce((most, shown) => Math.max(most, shown.heldMs), 0);
+    const held = this.sightings.filter((shown) => shown.heldMs > 0 && !shown.spotted).reduce((most, shown) => Math.max(most, shown.heldMs), this.ship?.heldMs ?? 0);
     on.fillStyle(BRASS_DARK, 1);
     const gap = 5;
     const tick = 4;
@@ -658,6 +685,32 @@ export class SeaTelescopeView {
         this.spot(shown);
       }
     }
+    const { ship } = this;
+    if (ship && !ship.spotted) {
+      const { body } = ship;
+      const inSights =
+        resting && body !== null && closeEnoughAt('sky', this.zoom) && this.aim.x >= body.left - slack && this.aim.x <= body.right + slack && this.aim.y >= body.top - slack && this.aim.y <= body.bottom + slack;
+      ship.heldMs = heldFor(ship.heldMs, inSights, deltaMs);
+      if (ship.heldMs >= HOLD_TO_SEE_MS) this.catchThemUpThere(ship);
+    }
+  }
+
+  /** The ship held in the glass: into the logbook with the rest of what is out there. */
+  private catchThemUpThere(ship: ShipShown): void {
+    ship.spotted = true;
+    ship.heldMs = 0;
+    this.ringMs = SEEN_RING_MS;
+    audioManager.play('prizeSighted');
+    const key = this.paint('sea-telescope-ship-stamp', () => {
+      const picture = blank(20, 20);
+      drawShip(picture, 10, 10, 8, { ms: 0, lit: 0.8, ringed: false, evening: 0.5 });
+      return { width: picture.width, height: picture.height, data: new Uint8ClampedArray(picture.data.buffer as ArrayBuffer) };
+    });
+    const card = this.scene.add.graphics();
+    const icon = this.scene.add.image(0, 0, key);
+    this.glassLayer.add([card, icon]);
+    this.spotted.push({ speciesId: SHIP_ID, fresh: false, icon, card, stampMs: 0 });
+    this.childrenIgnored = -1;
   }
 
   private spot(shown: SightingShown): void {
@@ -846,6 +899,8 @@ export class SeaTelescopeView {
       if (each.icon && isFigureSpecies(each.speciesId)) {
         // An icon's figure stands on its feet near the foot of its frame: lift it to the middle of the card.
         each.icon.setScale(scale).setPosition(Math.round(x), Math.round(y - 3 * scale)).setFrame(pokemonIconFrames(each.speciesId)[frame]);
+      } else if (each.speciesId === SHIP_ID) {
+        each.icon?.setScale(scale).setPosition(Math.round(x), Math.round(y));
       }
     });
   }
@@ -911,7 +966,38 @@ export class SeaTelescopeView {
         }
       }
     }
+    if (this.ship) this.flyTheShip(this.ship, zoomAt);
     this.drawTray(deltaMs);
+  }
+
+  private flyTheShip(ship: ShipShown, zoom: TelescopeZoom): void {
+    const at = shipAt(this.lookMs);
+    ship.image.setVisible(at !== null);
+    ship.body = null;
+    if (!at) return;
+    const size = SHIP_SIZE * zoom;
+    let drawn = ship.pictures.get(zoom);
+    if (!drawn) {
+      const { width, height } = orbiterPicture(size);
+      drawn = { key: `sea-telescope-ship-${zoom}`, picture: blank(width, height), step: -1 };
+      pictureTexture(this.scene.textures, drawn.key, drawn.picture);
+      this.painted.push(drawn.key);
+      ship.pictures.set(zoom, drawn);
+    }
+    const step = Math.floor(this.lookMs / SHIP_STEP_MS);
+    if (step !== drawn.step) {
+      drawn.step = step;
+      const { picture } = drawn;
+      drawOrbiter(picture, ship.n, size, step * SHIP_STEP_MS);
+      const texture = this.scene.textures.get(drawn.key) as Phaser.Textures.CanvasTexture;
+      texture.context.putImageData(new ImageData(new Uint8ClampedArray(picture.data.buffer as ArrayBuffer), picture.width, picture.height), 0, 0);
+      texture.refresh();
+    }
+    const x = Math.round(at.x * zoom) / zoom;
+    const y = Math.round(at.y * zoom) / zoom;
+    ship.image.setTexture(drawn.key).setScale(1 / zoom).setPosition(x, y);
+    const hull = orbiterShip(size);
+    ship.body = { left: x + (hull.x - hull.radius) / zoom, right: x + (hull.x + hull.radius) / zoom, top: y + (hull.y - hull.radius) / zoom, bottom: y + (hull.y + hull.radius) / zoom };
   }
 
   private drawSplash(on: Phaser.GameObjects.Graphics, pose: SeaPose, pixel: number, cap: number): void {
@@ -1102,6 +1188,7 @@ export class SeaTelescopeView {
         body: shown.body ? { x: Math.round((shown.body.left + shown.body.right) / 2), y: Math.round((shown.body.top + shown.body.bottom) / 2) } : null,
         spotted: shown.spotted,
       })),
+      ship: this.ship ? { body: this.ship.body ? { x: Math.round((this.ship.body.left + this.ship.body.right) / 2), y: Math.round((this.ship.body.top + this.ship.body.bottom) / 2) } : null, spotted: this.ship.spotted } : null,
       spotted: this.spotted.map((each) => ({ species: each.speciesId, fresh: each.fresh })),
     };
   }
