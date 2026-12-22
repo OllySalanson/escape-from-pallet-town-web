@@ -176,7 +176,7 @@ describe('the title menu', () => {
   it('promises the saved game is untouched, where the promise fits', () => {
     const menu = titleMenu(GAME);
 
-    expect(titleHint(menu, 'playtest')).toMatch(/UNTOUCHED/);
+    expect(titleHint(menu, 'playtest')).toMatch(/untouched/);
     expect(titleHint(menu, 'maker')).toBe('Draw your own raid map.');
     expect(titleHint(menu, 'continue')).toBe('[ARROWS] choose · [SPACE] select');
     expect(titleHint(eraseMenu(), 'keep')).toBe('[ESC] keeps it');
