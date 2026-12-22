@@ -386,7 +386,7 @@ import { ArenaDoorsView } from '../base/arenaDoorsView';
 import { AtRescue, NO_RESCUE_PRESSES } from '../base/atRescue';
 import { AtTheEdge, type EdgePresses } from '../base/atTheEdge';
 import { STANDS_MS } from '../base/overTheShoulder';
-import { GATEWAY, beforeTheGate, isGateTile } from '../base/railGate';
+import { GATEWAY, beforeTheGate, isGateTile, onTheGate } from '../base/railGate';
 import { RailGateView } from '../base/railGateView';
 import {
   RIVAL_TILE,
@@ -7399,8 +7399,10 @@ export class BaseScene extends Phaser.Scene {
 
   // -- walking the hall with the pointer ---------------------------------------
 
-  /** What a pointer is over in the hall: a station, or the way in nearest it in the pit. */
-  private hallThingAt(pointer: Phaser.Input.Pointer): { readonly station?: ArenaStationId; readonly telescope?: boolean; readonly landing?: RimLanding } | null {
+  /** What a pointer is over in the hall: a station, the gate, the light of a way in, or the pit. */
+  private hallThingAt(
+    pointer: Phaser.Input.Pointer,
+  ): { readonly station?: ArenaStationId; readonly telescope?: boolean; readonly landing?: RimLanding; readonly rail?: 'gate' | 'any' } | null {
     const arena = this.arena;
     if (!arena) {
       return null;
@@ -7414,6 +7416,10 @@ export class BaseScene extends Phaser.Scene {
     if (this.telescopeUnder(pointer)) {
       return { telescope: true };
     }
+    // Whoever stands in it is asked before it is.
+    if (onTheGate(pointer.worldX, pointer.worldY) && !this.answersAPointer(tile)) {
+      return { rail: 'gate' };
+    }
     // Everything past the fence is the pit.
     if (this.collision[tile.y]?.[tile.x] !== true || !insideThePit(pointer.worldX, pointer.worldY)) {
       return null;
@@ -7424,7 +7430,9 @@ export class BaseScene extends Phaser.Scene {
         return { landing, away: Math.hypot(point.x - pointer.worldX, point.y - pointer.worldY) };
       })
       .sort((a, b) => a.away - b.away)[0];
-    return near ? { landing: near.landing } : null;
+    // Only a finger on its light asks for a way in: any tap in the pit was once for the nearest one, however
+    // far off, and a tap on the gate from the door walked off round the hall (a phone player, 22 Dec 2026).
+    return near && near.away <= LIGHT_REACH ? { landing: near.landing } : { rail: 'any' };
   }
 
   /** The telescope a point of the hall is on, its tube and its plate as well as the tile it stands on. */
@@ -7681,9 +7689,10 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * A click in the hall walks the player to what it was on, and opens it when
-   * they get there: a station from its front, the pit from the nearest stretch of
-   * rim over the way in nearest the click. Whoever stands there, the friend
-   * board and the mat answer as they do in any other room (`pointInRoom`).
+   * they get there: a station from its front, the gate from the head of the
+   * runner, a way in's light from the nearest stretch of rim over it, and the
+   * rest of the pit from the rail nearest the player. Whoever stands there, the
+   * friend board and the mat answer as they do in any other room (`pointInRoom`).
    */
   private pointAtHall(pointer: Phaser.Input.Pointer, byTouch = false): void {
     if (this.jump?.breath) {
@@ -7731,6 +7740,17 @@ export class BaseScene extends Phaser.Scene {
           this.lookDown();
         });
       }
+      return;
+    }
+    if (over?.rail && arena) {
+      const rail = isGateTile(this.currentTile) ? [this.currentTile] : over.rail === 'gate' ? ARENA_RIM.filter(beforeTheGate) : ARENA_RIM;
+      this.walkThen(rail, null, () => {
+        const below = beforeTheGate(this.currentTile) ? null : landingBelow(this.currentTile, arena.share);
+        if (below) {
+          this.kit?.flow.chooseInsertion(below.id as RunInsertionId);
+        }
+        this.lookDown();
+      });
       return;
     }
     if (!over) {
@@ -14911,6 +14931,9 @@ const STATION_RISE = 16;
 const risenRect = (tiles: readonly GridPosition[], rise: number): Rect => ({ ...tilesRect(tiles), y: tilesRect(tiles).y - rise, height: TILE_SIZE + rise });
 /** How many steps off a station still names itself. */
 const STATION_NAMED_WITHIN = 3;
+
+/** How near a way in's light a pointer is on it, in hall pixels: a fingertip's width on a phone. */
+const LIGHT_REACH = 16;
 
 /** Whether a point of the hall is inside the fence. */
 function insideThePit(x: number, y: number): boolean {
