@@ -153,6 +153,27 @@ describe('DialogBox', () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
+  it('says which of its lines are still to be read, each whole, until the last is put away', () => {
+    const { box, read } = baseBox();
+    const long = 'OAK: ELECTRIC CABLE, for the lighthouse! I’ll have a word with BROCK about it.';
+    const boxes = shareLine(long, 2, wrap).length;
+    expect(boxes).toBeGreaterThan(1);
+    expect(box.linesLeft).toEqual([]);
+    box.showMessages(['First.', long, 'Last.']);
+    expect(box.linesLeft).toEqual(['First.', long, 'Last.']);
+    read();
+    // Every box a long line takes is that line, not read until its last box is.
+    for (let at = 0; at < boxes; at += 1) {
+      expect(box.linesLeft).toEqual([long, 'Last.']);
+      read();
+    }
+    // Typed out and waiting for the key, it is up and still to be read.
+    box.skip();
+    expect(box.linesLeft).toEqual(['Last.']);
+    read();
+    expect(box.linesLeft).toEqual([]);
+  });
+
   it('puts a line that fits up whole, in one box', () => {
     const { box, shown, read } = baseBox();
     box.showMessages(['You lie down in your own bed.']);

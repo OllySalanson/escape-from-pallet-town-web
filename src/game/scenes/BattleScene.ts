@@ -992,6 +992,8 @@ export class BattleScene extends Phaser.Scene {
   private aboutToUseSwitching = false;
   /** Whether this fight's catch has been asked about a nickname yet. It is asked once. */
   private nicknameAsked = false;
+  /** And whether it has been answered: until it is, a page going leaves it to be asked again (`RaidCutOff.unnamed`). */
+  private nicknameAnswered = false;
   /**
    * The evolution playing now, if any: whose it is, and which run of the
    * sequence it is - a stopped one's timer still fires, and the count is how
@@ -1182,6 +1184,7 @@ export class BattleScene extends Phaser.Scene {
     this.aboutToUseOffered = new Set();
     this.aboutToUseSwitching = false;
     this.nicknameAsked = false;
+    this.nicknameAnswered = false;
     // An evolution a wipe or an exit overtook belongs to the fight it was in.
     this.evolving = null;
     this.evolutionsOwed = [];
@@ -4660,6 +4663,9 @@ export class BattleScene extends Phaser.Scene {
     this.commandContainer.setVisible(false);
     const caught = this.state.enemy.pokemon;
     const finish = (): void => {
+      this.nicknameAnswered = true;
+      // The name, or that it wants none, is in the raid written down from here.
+      this.writeFightOver();
       this.mode = 'finished';
       this.returnToWorld();
     };
@@ -4751,7 +4757,9 @@ export class BattleScene extends Phaser.Scene {
    */
   private writeFightOver(): void {
     if (this.runSession?.raidId !== undefined && !this.exhibition) {
-      writeFightOverResume(new SaveManager(), this.raidCarriageNow());
+      this.noteFirstCatchFight();
+      const unnamed = this.state.outcome === 'caught' && !this.nicknameAnswered ? this.state.enemy.pokemon : undefined;
+      writeFightOverResume(new SaveManager(), { ...this.raidCarriageNow(), ...(unnamed ? { unnamed } : {}) });
     }
   }
 

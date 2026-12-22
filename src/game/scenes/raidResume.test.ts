@@ -54,7 +54,8 @@ import { arrivalSettlesAFight, raidTakenUpLine, WorldScene } from './WorldScene'
 import { BattleScene, FIGHT_TAKEN_UP_LINE } from './BattleScene';
 import type { ActiveRunSession, RaidLocation } from '../run/RunSession';
 import type { WorldEntity } from '../world/npcs';
-import { FIRST_CATCH_SPECIES } from '../world/firstCatch';
+import { FIRST_CATCH_SPECIES, firstCatchAgainLine } from '../world/firstCatch';
+import { wordsOf, type RaidCutOff, type WorldLine } from '../run/cutOffTalk';
 import { RAID_CONTRACTS } from '../objectives/contracts';
 import { objectivesForContract } from '../objectives/RunObjectives';
 
@@ -318,7 +319,10 @@ describe('a raid taken up after the page it was in went', () => {
 });
 
 interface ArrivingWorld {
-  sayOnArrival(data: { resumed?: boolean; returnLocation?: RaidCarriage['returnLocation'] }, openedGates: readonly string[]): void;
+  sayOnArrival(data: { resumed?: boolean; returnLocation?: RaidCarriage['returnLocation'] } & RaidCutOff, openedGates: readonly string[]): void;
+  nameSettled(): void;
+  cutOffNow(): RaidCutOff;
+  pendingGiftNickname: Pokemon | undefined;
   firstCatchFigure(): WorldEntity | undefined;
 }
 
@@ -327,10 +331,11 @@ interface ArrivingWorld {
  * met and the fight ended - caught, or not - and before the world came back
  * from it, then taken up as the next page would.
  */
-function firstCatchTakenUp(caught: boolean) {
+function firstCatchTakenUp(caught: boolean, cut: RaidCutOff = {}) {
   const storage = new MemoryStorage();
   seedSave(storage);
   const raid = deploy(storage);
+  raid.bag.add('poke-ball', 1);
   const deployed = raid.runSession!;
   const landing = deployed.plan!.insertion;
   const pidgey = (id: string, dx: number): WorldEntity =>
@@ -346,27 +351,32 @@ function firstCatchTakenUp(caught: boolean) {
   const session: ActiveRunSession = {
     ...deployed,
     plan: { ...deployed.plan!, stagedChase: true },
+    // Its opening word was said as it landed, before any fight.
+    firstDeploymentBriefingShown: true,
     // As `meetPokemon` leaves it as the fight is promised.
     firstCatch: { tried: ['pidgey-near'], caughtBefore: 0, answered: false, caught: false },
   };
   if (caught) {
     session.manager.registerCaughtPokemon(new Pokemon(PIDGEY, 2));
   }
-  expect(writeRaidResume(new SaveManager(storage), 'world', { ...raid, runSession: session })).toBe(true);
+  expect(writeRaidResume(new SaveManager(storage), 'world', { ...raid, runSession: session, ...cut })).toBe(true);
   const taken = takeUpRaid(new SaveManager(storage), nobodyElse)!;
-  const said: string[][] = [];
+  const said: WorldLine[][] = [];
   const world = Object.create(WorldScene.prototype) as ArrivingWorld;
   Object.assign(world as object, {
     runSession: taken.data.runSession,
+    bag: taken.data.bag,
     currentMap: { id: landing.mapId, entities: [pidgey('pidgey-near', 1), pidgey('pidgey-far', 4)] },
     currentTile: { x: landing.position.x + 1, y: landing.position.y + 1 },
     bagLines: [],
-    interrupt: (lines: readonly string[]) => said.push([...lines]),
+    cutscene: null,
+    dialogBox: { linesLeft: [] },
+    interrupt: (lines: readonly WorldLine[]) => said.push([...lines]),
     nearestExitCue: () => ({ label: 'Westward Road' }),
     fieldHealLine: () => null,
     sayFieldHealHint: () => undefined,
   });
-  return { world, said, session: taken.data.runSession };
+  return { world, said, session: taken.data.runSession, data: { ...taken.data, resumed: true } };
 }
 
 describe('a new save\'s first catch, its page gone before the world came back from the fight', () => {
@@ -384,7 +394,7 @@ describe('a new save\'s first catch, its page gone before the world came back fr
     // Taken up with the Pidgey in the team, the compass said CATCH THE PIDGEY
     // at the square's other Pidgey, held back because a catch was made: an
     // empty tile, for the rest of the raid (the softlock hunt, 3 Dec 2026).
-    const { world, said, session } = firstCatchTakenUp(true);
+    const { world, session } = firstCatchTakenUp(true);
     expect(session.firstCatch).toMatchObject({ answered: false, caught: false });
     expect(world.firstCatchFigure()?.id).toBe('pidgey-far');
 
@@ -393,16 +403,53 @@ describe('a new save\'s first catch, its page gone before the world came back fr
     expect(session.firstCatch).toMatchObject({ answered: true, caught: true });
     expect(session.firstCatch?.caughtAt).toEqual({ x: session.plan!.insertion.position.x + 1, y: session.plan!.insertion.position.y + 1 });
     expect(world.firstCatchFigure()).toBeUndefined();
-    // Nothing but where the raid stands: whether Oak says the catch again is still to be decided.
-    expect(said).toEqual([[raidTakenUpLine(session.manager.snapshot().remainingMs)]]);
   });
 
-  it('leaves the retry standing when the first was knocked out, and says nothing of it', () => {
+  it('is said by Oak after where the raid stands: the page went before he could', () => {
+    // It was settled without a word, so nobody ever said what the raid was
+    // for (the veteran of 22 Dec 2026, finding 5).
+    const { world, said, session } = firstCatchTakenUp(true);
+    world.sayOnArrival({ resumed: true }, []);
+    expect(said).toHaveLength(1);
+    expect(said[0][0]).toBe(raidTakenUpLine(session.manager.snapshot().remainingMs));
+    expect(said[0][1]).toMatch(/^OAK: Got PIDGEY! Out by WESTWARD ROAD!/);
+  });
+
+  it('is asked for its name first when the page went on the question, and Oak calls it by that name', () => {
+    const caught = new Pokemon(PIDGEY, 2);
+    const { world, said, session, data } = firstCatchTakenUp(true, { unnamed: caught });
+    expect(data.unnamed?.base.name).toBe('Pidgey');
+
+    world.sayOnArrival(data, []);
+
+    expect(said).toEqual([[raidTakenUpLine(session.manager.snapshot().remainingMs)]]);
+    expect(world.pendingGiftNickname).toBe(data.unnamed);
+    // Closed again on the question, both are still owed.
+    const again = world.cutOffNow();
+    expect(again.unnamed).toBe(data.unnamed);
+    expect(again.cutOff?.map(wordsOf)[0]).toMatch(/^OAK: Got PIDGEY!/);
+
+    world.pendingGiftNickname = undefined;
+    world.nameSettled();
+    expect(said[1].map(wordsOf)[0]).toMatch(/^OAK: Got PIDGEY! Out by WESTWARD ROAD!/);
+    expect(world.cutOffNow()).toEqual({});
+  });
+
+  it('is not asked for a name twice', () => {
+    const named = new Pokemon(PIDGEY, 2);
+    named.giveNickname('PIP');
+    const { world, said, data } = firstCatchTakenUp(true, { unnamed: named });
+    world.sayOnArrival(data, []);
+    expect(world.pendingGiftNickname).toBeUndefined();
+    expect(said[0]).toHaveLength(2);
+  });
+
+  it('leaves the retry standing when the first was knocked out, and Oak says there is another', () => {
     const { world, said, session } = firstCatchTakenUp(false);
     world.sayOnArrival({ resumed: true }, []);
     expect(session.firstCatch).toMatchObject({ answered: true, caught: false });
     expect(world.firstCatchFigure()?.id).toBe('pidgey-far');
-    expect(said).toEqual([[raidTakenUpLine(session.manager.snapshot().remainingMs)]]);
+    expect(said).toEqual([[raidTakenUpLine(session.manager.snapshot().remainingMs), firstCatchAgainLine(true)]]);
   });
 
   it('is still said by Oak on the ordinary way back from the fight', () => {
@@ -552,6 +599,87 @@ describe('a guard caught just before the page went', () => {
   });
 });
 
+interface TalkingWorld {
+  sayOnArrival(data: object, openedGates: readonly string[]): void;
+  writeRaid(): void;
+  cutscene: object | null;
+  dialogBox: { linesLeft: readonly string[] };
+  raised: readonly WorldLine[];
+  briefingSaid: readonly string[];
+}
+
+/** A raid on the map with `left` still to be read of what was raised, its page gone there, and what the next page says. */
+function talkTakenUp(raised: readonly WorldLine[], left: readonly string[], raid: { readonly landed?: boolean; readonly cutscene?: boolean } = {}) {
+  const storage = new MemoryStorage();
+  seedSave(storage);
+  const deployed = deploy(storage);
+  // A new save's first raid, which opens on Oak's word about what one is.
+  const carried = { ...deployed, runSession: { ...deployed.runSession!, plan: { ...deployed.runSession!.plan!, stagedChase: true } } };
+  carried.runSession.firstDeploymentBriefingShown = raid.landed !== false;
+  const before = Object.create(WorldScene.prototype) as TalkingWorld & { cutOffNow(): RaidCutOff };
+  Object.assign(before as object, { cutscene: raid.cutscene ? {} : null, dialogBox: { linesLeft: left }, raised, briefingSaid: [] });
+  writeRaidResume(new SaveManager(storage), 'world', { ...carried, ...before.cutOffNow() });
+  const taken = takeUpRaid(new SaveManager(storage), nobodyElse)!;
+  const said: WorldLine[][] = [];
+  const world = Object.create(WorldScene.prototype) as TalkingWorld;
+  Object.assign(world as object, {
+    runSession: taken.data.runSession,
+    party: taken.data.party,
+    bag: taken.data.bag,
+    currentMap: { id: carried.returnLocation!.mapId, entities: [] },
+    keysLearned: new Set(['bag']),
+    bagLines: [],
+    interrupt: (lines: readonly WorldLine[]) => said.push([...lines]),
+  });
+  world.sayOnArrival({ ...taken.data, resumed: true }, []);
+  return { said, stands: raidTakenUpLine(taken.data.runSession.manager.snapshot().remainingMs), session: taken.data.runSession };
+}
+
+describe('what Oak was saying as the page went, on the raid taken up', () => {
+  beforeEach(() => {
+    if (activeRunManager.phase === RunPhase.InRun) {
+      activeRunManager.resolveEscape();
+    }
+  });
+
+  afterEach(() => {
+    raidHeartbeat.stop();
+  });
+
+  const call: readonly WorldLine[] = [
+    { text: "OAK: Caught it! Let's get PIDGEY to JOY!", caller: 'prof-oak' },
+    { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
+    { text: "JOY: It's lost in MILLBROOK - please find it!", caller: 'nurse-joy', gives: { number: 1, title: "JOY'S MEDICINE BAG", icon: 'medicine-bag' } },
+  ];
+
+  it('goes on from the line that was cut off, with who was on the call and what they give, and nothing said before it', () => {
+    const { said, stands } = talkTakenUp(call, call.slice(1).map(wordsOf));
+    expect(said).toEqual([[stands, call[1], call[2]]]);
+  });
+
+  it('says nothing again that was read to the end', () => {
+    const { said, stands } = talkTakenUp(call, []);
+    expect(said).toEqual([[stands]]);
+  });
+
+  it('leaves a find or a signpost, which is in the pack or still there to be read', () => {
+    const { said, stands } = talkTakenUp(['You found a POTION!'], ['You found a POTION!']);
+    expect(said).toEqual([[stands]]);
+  });
+
+  it('leaves the lines of a beat with people in it, which plays again from its start', () => {
+    const { said, stands } = talkTakenUp(call, call.map(wordsOf), { cutscene: true });
+    expect(said).toEqual([[stands]]);
+  });
+
+  it('says the word the raid opens on when the page went on the way down, once', () => {
+    const { said, stands, session } = talkTakenUp([], [], { landed: false });
+    expect(session.firstDeploymentBriefingShown).toBe(true);
+    expect(said[0][0]).toBe(stands);
+    expect(said[0].length).toBeGreaterThan(1);
+  });
+});
+
 interface HealingWorld {
   sayOnArrival(data: { resumed?: boolean }, openedGates: readonly string[]): void;
 }
@@ -561,6 +689,7 @@ function healTakenUp(hp: number, packKnown = false) {
   const storage = new MemoryStorage();
   seedSave(storage);
   const raid = deploy(storage);
+  raid.runSession!.firstDeploymentBriefingShown = true;
   const lead = raid.party.pokemon[0];
   lead.takeDamage(lead.currentHp - hp);
   writeRaidResume(new SaveManager(storage), 'world', raid);
