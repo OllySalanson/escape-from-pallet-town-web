@@ -9,11 +9,12 @@ Now SPACE beside a ride does what walking on to it does. You turn to it, step ac
 - **Somebody or something you are facing** has the press first, and water with a rod in the pack is fished.
 - **Never through a fence.** The ground behind SERVICE GATE's fence is next to its bike, and nothing happens there.
 - **Never by accident.** A press in the half second after a box or a fight is let go. So is the end of a run of taps.
-- Beside a ride that will go, the keys next to the game offer `SPACE BIKE`.
+- Beside a ride that will go, the keys next to the game offer it: `SPACE BIKE`, or a gold BIKE key on a phone.
+- **A finger's walk up to somebody** is never for the ride beside them.
 
 ## Before and after
 
-Stood at the corner of WESTWARD ROAD's bike, a hedge between, SPACE just pressed:
+Stood at the corner of WESTWARD ROAD's bike with a hedge in the way, a sixth of a second after SPACE. Before, nothing happens. After, they are on the bike and it is leaving.
 
 | Before | After |
 |---|---|
@@ -23,6 +24,10 @@ Stood at the corner of WESTWARD ROAD's bike, a hedge between, SPACE just pressed
 | Getting on, from the corner | Too early |
 |---|---|
 | ![](clip-on.png) | ![](clip-early.png) |
+
+On a phone, touching the bike lights a gold BIKE key:
+
+![phone, offered](phone-offered.png)
 
 ## How it was made
 
