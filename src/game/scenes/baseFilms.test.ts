@@ -14,8 +14,8 @@ vi.mock('phaser', () => ({
   },
 }));
 
-import { CLOUD_BANKS } from '../base/harbourCloud';
-import { missionOfBank } from '../base/bankMissions';
+import { CLOUD_BANK_COUNT, CLOUD_BANKS } from '../base/harbourCloud';
+import { BANK_MISSIONS, missionOfBank } from '../base/bankMissions';
 import { chunkAt, chunkOf, holdsWith, RING_CHUNKS } from '../film/planetShip';
 import { THINGS_TAKEN } from '../base/planetHeist';
 import { BaseScene } from './BaseScene';
@@ -178,6 +178,24 @@ describe('the ending', () => {
     theEnding(then);
     expect(launched).toHaveLength(1);
     expect(then).toHaveBeenCalledTimes(2);
+  });
+
+  it('comes out in the yard to whoever has everything home and has not seen it, and never in a room', () => {
+    const comesTo = (progress: object, place: object = {}, home: readonly string[] = BANK_MISSIONS.map(({ errand }) => errand.id)) => {
+      const stood = harbour(home);
+      const awake = vi.fn();
+      Object.assign((stood.scene.savedGame as { raidProgress: object }).raidProgress, { cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT }, progress);
+      Object.assign(stood.scene, { place, visit: null, playerTexture: 'character', beginHarbourAwake: awake });
+      const shown = (stood.scene as unknown as { theEndIfItHasCome(): boolean }).theEndIfItHasCome();
+      stood.launched[0]?.then({ scene: { stop: () => undefined } } as never);
+      return { shown, films: stood.launched.map(({ film }) => film), awake: awake.mock.calls.length };
+    };
+    expect(comesTo({})).toEqual({ shown: true, films: ['ending'], awake: 1 });
+    // Finished before there was an ending: the film, and not the celebration again.
+    expect(comesTo({ firstWordsHeard: ['harbourAwake'] })).toEqual({ shown: true, films: ['ending'], awake: 0 });
+    expect(comesTo({ firstWordsHeard: ['harbourAwake'], filmsSeen: ['ending'] })).toEqual({ shown: false, films: [], awake: 0 });
+    expect(comesTo({}, { room: {} })).toEqual({ shown: false, films: [], awake: 0 });
+    expect(comesTo({}, {}, ['medicine-bag'])).toEqual({ shown: false, films: [], awake: 0 });
   });
 
   it('holds nobody up when its pictures have not come', () => {

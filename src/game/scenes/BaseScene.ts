@@ -2511,9 +2511,7 @@ export class BaseScene extends Phaser.Scene {
         if (room) {
           return;
         }
-        if (!isPlaytestRun() && harbourAwakeDue(this.savedGame.raidProgress)) {
-          this.beginHarbourAwake();
-        }
+        this.theEndIfItHasCome();
         this.walkOnInTheYard(data);
       });
     } else if (data.dojoBout && dojoRun) {
@@ -2558,13 +2556,8 @@ export class BaseScene extends Phaser.Scene {
       } else {
         this.beginCheer();
       }
-    } else if (!room && !this.visit && !isPlaytestRun() && harbourAwakeDue(this.savedGame.raidProgress)) {
-      // The last of the harbour's cloud, for a player who was not out in the
-      // yard when its last thing was handed over (a reload, or a room).
-      this.theEnding(() => this.beginHarbourAwake());
-    } else if (!room && !this.visit && !isPlaytestRun() && endingDue(this.savedGame.raidProgress)) {
-      // Everything home before there was an ending to see.
-      this.theEnding(() => undefined);
+    } else if (this.theEndIfItHasCome()) {
+      // It has the yard to itself.
     } else if (!room && !this.visit && mapsMovedNews(this.savedGame.raidProgress)) {
       this.hearFirstWords('moved');
       this.say(FIRST_WORDS.moved.lines, []);
@@ -5639,6 +5632,27 @@ export class BaseScene extends Phaser.Scene {
     }
     // Seen from out of the title's cloud, and never over something being read.
     this.time.delayedCall(this.still ? 0 : FILM_AFTER_LOADING_MS, () => (this.dialogBox.visible ? oak() : this.showWhoSentThem(oak)));
+  }
+
+  /**
+   * Out in the yard with everything home and the end of it not seen: for a
+   * player who was not out here when the last thing was handed over (a reload,
+   * or a room), or who had it all home before there was an ending. Says whether
+   * there was one to show.
+   */
+  private theEndIfItHasCome(): boolean {
+    if (this.place.room || this.visit || isPlaytestRun()) {
+      return false;
+    }
+    if (harbourAwakeDue(this.savedGame.raidProgress)) {
+      this.theEnding(() => this.beginHarbourAwake());
+      return true;
+    }
+    if (endingDue(this.savedGame.raidProgress)) {
+      this.theEnding(() => undefined);
+      return true;
+    }
+    return false;
   }
 
   /**
