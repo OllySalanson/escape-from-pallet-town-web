@@ -69,6 +69,9 @@ try {
       if ((await look(goal)).fight || !(await world('b.planetTug.waiting'))) failures.push('NOT NOW was not taken for an answer');
       await readOn();
       await speak();
+      // The question opens on BACK AWAY.
+      await press('ArrowUp');
+      await wait(150);
       await press('Space');
       await wait(500);
       await shoot('asked-for-it');
@@ -84,8 +87,11 @@ try {
       await readOn();
     } else {
       await walkTo(goal, { each });
-      await wait(200);
-      await shoot('had');
+      // Theirs no longer, and they have not noticed.
+      for (const mark of [0, 350, 750, 1100, 1500]) {
+        await wait(mark === 0 ? 200 : 380);
+        await shoot(mark === 0 ? 'had' : `had-${String(mark).padStart(5, '0')}`);
+      }
       await readOn();
       const clock = (await look(goal)).clock;
       if (way === 'leave') {

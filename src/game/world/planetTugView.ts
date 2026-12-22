@@ -24,11 +24,11 @@ import {
   SAYS_FOR_MS,
   TUG_CAT_GOES_AT_MS,
   TUG_SAYS,
+  comparing,
   flownOff,
   heave,
   middleOf,
   offTheEdge,
-  posterHeld,
 } from './planetTug';
 
 /** The sack, as it is and heaved at (`scripts/draw-planet-tug.mjs`). */
@@ -41,8 +41,9 @@ const SWEAT = 0x60b0f8;
 const SWEAT_EDGE = 0x184878;
 const DUST = 0xe8dcc0;
 const DUST_EDGE = 0x806848;
-/** How far a poster's foot is over the foot of the tile it is held on. */
-const POSTER_FOOT = 1;
+/** How far to MEOWTH's side the poster is held up, and how far off the ground. */
+const POSTER_OUT = 15;
+const POSTER_UP = 3;
 
 export interface PlanetTugOptions {
   /** Hers, then his; each looks at the other. */
@@ -55,8 +56,9 @@ export interface PlanetTugOptions {
   /** The thing as the raid lays it, put out of sight while they have it by the ends, and whether it has been taken. */
   readonly lying: () => Phaser.GameObjects.Image | undefined;
   readonly cat: PlanetCat | undefined;
-  /** The player on a poster. */
+  /** The player on a poster, and which side of MEOWTH it is held up on. */
   readonly poster: string | undefined;
+  readonly posterSide: -1 | 1;
   readonly player: () => GridPosition;
   readonly catWay: () => readonly GridPosition[];
   readonly raiseMark: (tile: GridPosition) => Phaser.GameObjects.Graphics;
@@ -74,7 +76,8 @@ export class PlanetTugView {
   private readonly extra: Phaser.GameObjects.Graphics;
   private readonly stars: ({ readonly at: Spot; ms: number } | null)[] = [null, null];
   private marks: Phaser.GameObjects.Graphics[] = [];
-  private bubble: SpeechBubble | null = null;
+  /** What is being said, and whereabouts by: a tile's left and top, or the feet it hangs under. */
+  private said: { readonly words: SpeechBubble; readonly by: () => Spot; readonly under: boolean }[] = [];
   private pulledMs = 0;
   /** Since they came on the screen and said so, or null. */
   private saidMs: number | null = null;
@@ -114,7 +117,7 @@ export class PlanetTugView {
 
   /** Whether the street hushes for them. */
   public get playing(): boolean {
-    return (this.goneMs !== null && this.goneMs < TUG_CAT_GOES_AT_MS) || this.bubble !== null;
+    return (this.goneMs !== null && this.goneMs < TUG_CAT_GOES_AT_MS) || this.said.length > 0;
   }
 
   /** Spoken to: they stop, and look at whoever it is. */
@@ -124,7 +127,7 @@ export class PlanetTugView {
     this.draw();
   }
 
-  /** It is not there any more. They have not noticed. */
+  /** It is not there any more. They have not noticed, and pull. */
   public sackTaken(): void {
     if (!this.taken) {
       this.taken = true;
@@ -145,20 +148,29 @@ export class PlanetTugView {
   public update(deltaMs: number, near: boolean, eye: PlanetEye, clearOf: () => readonly BubbleBox[]): void {
     if (this.goneMs !== null) {
       this.goOff(deltaMs, eye);
-    } else if (!this.stopped && !this.taken) {
+    } else if (!this.stopped) {
       const before = heave(this.pulledMs);
       this.pulledMs += deltaMs;
       if (near && heave(this.pulledMs).whose !== before.whose && !this.options.still) {
         audioManager.play('grassRustle');
       }
-      if (near || this.saidMs !== null) {
+      if (!this.taken && (near || this.saidMs !== null)) {
         this.argue(deltaMs);
       }
     }
     this.draw();
-    if (this.bubble) {
-      const at = this.goneMs !== null || this.saidMs === null ? this.options.thing : this.options.stands[Math.min(1, Math.floor(this.saidMs / SAYS_FOR_MS))];
-      seatWords(this.bubble, { x: at.x * TILE_SIZE, y: (at.y - 1) * TILE_SIZE + 8 }, eye, clearOf);
+    if (this.said.length > 0) {
+      // Clear of each other too, for whoever asks for less motion: they go from where they stand.
+      const seated = [...clearOf()];
+      for (const { words, by, under } of this.said) {
+        const at = by();
+        if (under) {
+          words.placeUnder(at.x, at.y, null, seated);
+        } else {
+          seatWords(words, at, eye, () => seated);
+        }
+        seated.push(...(words.box ? [words.box] : []));
+      }
     }
   }
 
@@ -168,14 +180,23 @@ export class PlanetTugView {
     this.saidMs = (before ?? 0) + deltaMs;
     const now = Math.floor(this.saidMs / SAYS_FOR_MS);
     if (before === null || now !== Math.floor(before / SAYS_FOR_MS)) {
-      this.bubble?.destroy();
-      this.bubble = now < TUG_SAYS.length ? new SpeechBubble(this.scene).say(TUG_SAYS[now]) : null;
+      this.hush();
+      if (now < TUG_SAYS.length) {
+        const { x, y } = this.options.stands[now];
+        // Whoever is lower down the screen has the sack over their head, where their words would be.
+        const under = now === 1 && this.options.facing === 'down';
+        this.say(TUG_SAYS[now], () => (under ? { x: (x + 0.5) * TILE_SIZE, y: (y + 1) * TILE_SIZE + 1 } : { x: x * TILE_SIZE, y: (y - 1) * TILE_SIZE + 8 }), under);
+      }
     }
   }
 
+  private say(line: string, by: () => Spot, under = false): void {
+    this.said.push({ words: new SpeechBubble(this.scene).say(line), by, under });
+  }
+
   private hush(): void {
-    this.bubble?.destroy();
-    this.bubble = null;
+    this.said.forEach(({ words }) => words.destroy());
+    this.said = [];
   }
 
   private goOff(deltaMs: number, eye: PlanetEye): void {
@@ -192,10 +213,16 @@ export class PlanetTugView {
       audioManager.play('flee');
       this.options.onLetGo();
     }
-    if (passes(LET_GO_WORDS_AT_MS)) {
-      this.bubble = new SpeechBubble(this.scene).say(LEAVING_ORBIT);
-    }
-    if (this.bubble && now >= LET_GO_WORDS_AT_MS + WORDS_FOR_MS) {
+    // A word each, and each at whoever is going that way.
+    LEAVING_ORBIT.split(' ').forEach((word, who) => {
+      if (passes(LET_GO_WORDS_AT_MS[who])) {
+        this.say(word, () => {
+          const at = this.stars[who]?.at ?? this.flownTo(who as 0 | 1);
+          return { x: at.x - TILE_SIZE / 2, y: at.y - TILE_SIZE };
+        });
+      }
+    });
+    if (now >= LET_GO_WORDS_AT_MS[0] + WORDS_FOR_MS) {
       this.hush();
     }
     // Each is a star where they went off the screen it was seen on.
@@ -238,7 +265,7 @@ export class PlanetTugView {
     const { facing, stands, who, still, thing } = this.options;
     const ms = this.goneMs;
     const way = DIRECTION_DELTAS[facing];
-    const pulling = !this.stopped && !this.taken;
+    const pulling = !this.stopped && ms === null;
     const now = still || !pulling ? { by: 0, whose: 0, heaving: false } : heave(this.pulledMs);
     this.extra.clear();
     const middle = middleOf(thing);
@@ -288,21 +315,21 @@ export class PlanetTugView {
     this.extra.fillStyle(SWEAT, 1).fillRect(Math.round(x), Math.round(y) + falls, 2, 3);
   }
 
-  /** MEOWTH behind the poster, and over the top of it; and off with it on its back, when it has seen enough. */
+  /** MEOWTH with the poster held up beside it, sure that it is them; and off with it on its back, when it has seen enough. */
   private drawPoster(ms: number | null): void {
-    const { cat, still } = this.options;
+    const { cat, still, posterSide, player } = this.options;
     if (!this.poster || !cat) {
       return;
     }
-    const held = still || ms !== null || this.stopped ? { down: 7, jumped: 0 } : posterHeld(this.pulledMs);
     if (ms === null) {
-      cat.look('down');
-      cat.sprite.y -= held.jumped;
+      const now = still || this.stopped ? { at: 'player', jumped: 0 } : comparing(this.pulledMs);
+      cat.look(now.at === 'player' ? lookingAt(cat.tile, player()) : posterSide === 1 ? 'right' : 'left');
+      cat.sprite.y -= now.jumped;
     }
     const { x, y, alpha, visible, depth } = cat.sprite;
     const off = cat.walking;
     this.poster
-      .setPosition(x + PARTNER_FRAME / 2, y + PARTNER_FEET_PIXEL_Y + (off ? -5 : held.down - POSTER_FOOT))
+      .setPosition(x + PARTNER_FRAME / 2 + (off ? 0 : posterSide * POSTER_OUT), y + PARTNER_FEET_PIXEL_Y - (off ? 5 : POSTER_UP))
       .setDepth(depth + (off ? -0.0003 : 0.0003))
       .setAlpha(alpha)
       .setVisible(visible);

@@ -11,8 +11,8 @@ import { canBeWalkedRound, type StandoffGround, type StandoffSeat } from './plan
  * looks from it to the player, and from the player to it, and jumps up and down,
  * and is not asked. So there are two ways to have the sack: speak to them, and
  * they fight for it as they do on the other missions (`planetStandoff.ts`); or
- * walk in between and pick it up. They were both pulling. They find they are
- * pulling nothing, and off they go, one each way.
+ * walk in between and pick it up. They go on pulling. They find they are pulling
+ * nothing, and off they go, one each way, with half of what they always say each.
  *
  * Phaser-free: who is where, and when. `planetTugView.ts` draws it.
  */
@@ -84,20 +84,24 @@ export function heave(ms: number): { readonly by: number; readonly whose: 0 | 1;
 export const TUG_SAYS = ['YOU get the kid!', 'After YOU!'] as const;
 export const SAYS_FOR_MS = 1500;
 
-/** MEOWTH behind the poster, and over the top of it at the player: how far it is let down, in pixels, and how high MEOWTH has jumped. */
-export function posterHeld(ms: number): { readonly down: number; readonly jumped: number } {
-  const now = ms % 2600;
-  if (now < 900) {
-    return { down: 0, jumped: 0 };
-  }
-  const jump = now > 1300 && now < 2100 ? ((now - 1300) % 400) / 400 : 0;
-  return { down: 7, jumped: Math.round(6 * 4 * jump * (1 - jump)) };
+/** Which side of MEOWTH the poster is held up on, left or right: away from them, unless something is stood there. */
+export function posterSide(seat: GridPosition, thing: GridPosition, open: (tile: GridPosition) => boolean): -1 | 1 {
+  const away = seat.x <= thing.x ? -1 : 1;
+  return open({ x: seat.x + away, y: seat.y }) || !open({ x: seat.x - away, y: seat.y }) ? away : away === 1 ? -1 : 1;
+}
+
+/** MEOWTH is sure: at the poster, at the player, at the poster again, and then up and down with it. How high, in pixels. */
+export function comparing(ms: number): { readonly at: 'poster' | 'player'; readonly jumped: number } {
+  const now = ms % 3000;
+  const jump = now >= 1800 ? ((now - 1800) % 400) / 400 : 0;
+  return { at: now < 700 || (now >= 1200 && now < 1700) ? 'poster' : 'player', jumped: Math.round(6 * 4 * jump * (1 - jump)) };
 }
 
 /** From the sack not being there: they look at their hands, then at the player, and then it catches up with them. */
 export const LOOK_AT_MS = 520;
 export const LET_GO_AT_MS = 1000;
-export const LET_GO_WORDS_AT_MS = LET_GO_AT_MS + 320;
+/** Hers, then his: the first word goes one way and the second the other. */
+export const LET_GO_WORDS_AT_MS = [LET_GO_AT_MS + 320, LET_GO_AT_MS + 720] as const;
 export const TUG_STAR_MS = 620;
 /** MEOWTH after that: at where she went, at where he went, at the player, and off, with the poster on its back. */
 export const CAT_SEES_HIM_AT_MS = LET_GO_AT_MS + 900;

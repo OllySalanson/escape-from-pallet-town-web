@@ -610,7 +610,7 @@ import type { PlanetFishing } from '../world/planetFishing';
 import { PLANET_FISHING_TEXTURE, PlanetFishingView } from '../world/planetFishingView';
 import { GRANNY_NAME, GRANNY_SAYS, PLANET_GRANNY_TEXTURE } from '../world/planetGranny';
 import { PlanetGrannyView } from '../world/planetGrannyView';
-import { posterSeat } from '../world/planetTug';
+import { posterSeat, posterSide } from '../world/planetTug';
 import { PLANET_TUG_TEXTURE, PlanetTugView } from '../world/planetTugView';
 import { wantedPosterTexture } from '../base/wantedPostersView';
 import { HOLE_AFTER, HOLE_SAYS, holeTiles, type PlanetHole } from '../world/planetHole';
@@ -5558,6 +5558,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       lying: () => (this.collectedLootIds.has(thing.id) ? undefined : this.lootSprites.get(thing.id)),
       cat,
       poster: cat ? wantedPosterTexture(this.textures, 'far', this.walkingTexture()) : undefined,
+      posterSide: cat ? posterSide(cat.tile, thing.position, (tile) => this.seenStandingOn(tile)) : -1,
       player: () => this.currentTile,
       catWay: () => wayOff(this.collisionData, cat?.tile ?? thing.position, this.currentTile, (tile) => this.isBlocked(tile)),
       raiseMark: (tile) => this.raiseMarkOver(tile),

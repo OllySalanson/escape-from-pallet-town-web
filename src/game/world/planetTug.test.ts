@@ -4,7 +4,7 @@ import type { GridPosition } from '../movement/gridMovement';
 import { ladderErrand, missionRaid, straightLandings } from './missionWalk';
 import { PLANET_STANDOFFS, isPlanetStandoff, planetStandoffFor } from './planetStandoff';
 import { planetSightingFor } from './planetSightings';
-import { BACK, HEAVE_MS, LET_GO_AT_MS, LOOK_AT_MS, TUG_CAT_GOES_AT_MS, flownOff, heave, offTheEdge, posterHeld, posterSeat, tugSeat } from './planetTug';
+import { BACK, HEAVE_MS, LET_GO_AT_MS, LOOK_AT_MS, TUG_CAT_GOES_AT_MS, flownOff, heave, comparing, offTheEdge, posterSeat, posterSide, tugSeat } from './planetTug';
 
 const field = (rows: readonly string[]) => {
   const at = ({ x, y }: GridPosition): string => rows[y]?.[x] ?? '#';
@@ -42,6 +42,11 @@ describe('TEAM PLANET at both ends of the feed sack (mission 10, 22 Dec 2026)', 
     const seat = posterSeat(stands, thing, open.open, open.inGrass)!;
     expect(seat).toEqual({ x: 3, y: 6 });
     expect(posterSeat(stands, thing, () => false, open.inGrass)).toBeUndefined();
+    // Held up on the far side of it from them, unless there is a wall there and not on the other.
+    expect(posterSide(seat, thing, open.open)).toBe(-1);
+    expect(posterSide({ x: 7, y: 6 }, thing, open.open)).toBe(1);
+    expect(posterSide(seat, thing, (tile) => tile.x !== 2)).toBe(1);
+    expect(posterSide(seat, thing, () => false)).toBe(-1);
   });
 
   it('pulls one way and then the other, by whole pixels, and back to where it was', () => {
@@ -51,8 +56,18 @@ describe('TEAM PLANET at both ends of the feed sack (mission 10, 22 Dec 2026)', 
     for (let ms = 0; ms < HEAVE_MS * 4; ms += 7) {
       expect(Number.isInteger(heave(ms).by)).toBe(true);
       expect(Math.abs(heave(ms).by)).toBeLessThanOrEqual(5);
-      expect(posterHeld(ms).jumped).toBeGreaterThanOrEqual(0);
     }
+  });
+
+  it('has MEOWTH look from the poster to the player and back, and only jump once it is sure', () => {
+    const looks: string[] = [];
+    for (let ms = 0; ms < 3000; ms += 10) {
+      const { at, jumped } = comparing(ms);
+      if (looks.at(-1) !== at) looks.push(at);
+      expect(Number.isInteger(jumped) && jumped >= 0 && jumped <= 6).toBe(true);
+      if (jumped > 0) expect([at, looks.length]).toEqual(['player', 4]);
+    }
+    expect(looks).toEqual(['poster', 'player', 'poster', 'player']);
   });
 
   it('flings them apart, off any screen, and slower than MEOWTH takes to walk off', () => {
