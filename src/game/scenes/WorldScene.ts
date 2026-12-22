@@ -381,7 +381,7 @@ import { LEGEND_LANDS, WHOLE_LANDINGS, birdDoes } from '../moments/legendLands';
 import { legendLanding } from '../moments/legendView';
 import { standsUp, type RaidPlace } from '../moments/raidLand';
 import { RaidMoment } from '../moments/raidMoment';
-import { SHIP_LEAVES_MS, SHIP_WAITS_MS, WHOLE_SHIPS, shipComesAt } from '../moments/shipOver';
+import { SHIP_KEEPS_OFF, SHIP_LEAVES_MS, SHIP_WAITS_MS, WHOLE_SHIPS, shipComesAt } from '../moments/shipOver';
 import { shipOverRaid } from '../moments/shipView';
 import { cloudBanksLifted } from '../base/harbourCloud';
 import { PARTNER_FALLS_FROM, THE_DIVE, WHOLE_DIVES, divePress } from '../moments/theDive';
@@ -2939,7 +2939,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const { elapsedMs, remainingMs, isEnraged } = session.manager.snapshot();
-    if (elapsedMs < session.shipAtMs || !this.mayLookUp() || !this.cameraHasRested() || (this.targetTile && elapsedMs < session.shipAtMs + SHIP_WAITS_MS) || (this.hunterPackHere()?.hunters ?? []).some(({ mode }) => SEEN_BY.has(mode))) {
+    if (elapsedMs < session.shipAtMs || !this.mayLookUp() || !this.cameraHasRested() || this.birdIsAbout() || (this.targetTile && elapsedMs < session.shipAtMs + SHIP_WAITS_MS) || (this.hunterPackHere()?.hunters ?? []).some(({ mode }) => SEEN_BY.has(mode))) {
       return;
     }
     session.shipAtMs = null;
@@ -2966,6 +2966,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       saves.sawMoment('ship', WHOLE_SHIPS);
     }
     this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, ship);
+  }
+
+  /** Whether one of the legendary birds is near the player, on its perch or about to be. */
+  private birdIsAbout(): boolean {
+    const { x, y } = this.currentTile;
+    return this.currentMap.entities.some(
+      ({ id, pokemon, legendary, position }) =>
+        legendary === true && pokemon !== undefined && isOmenBird(pokemon) && this.npcSprites.has(id) && Math.hypot(position.x - x, position.y - y) <= SHIP_KEEPS_OFF,
+    );
   }
 
   /** Whether this is a legendary bird that has still to come down on to its perch this raid (`moments/legendLands.ts`). */

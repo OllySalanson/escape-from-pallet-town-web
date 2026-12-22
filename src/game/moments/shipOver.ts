@@ -39,6 +39,8 @@ const AFTER_AN_OMEN_MS = 25_000;
 export const SHIP_LEAVES_MS = 60_000;
 /** How long it waits for somebody walking to stand still a moment, so the next step they press is not what ends it. */
 export const SHIP_WAITS_MS = 10_000;
+/** With a legendary bird this near, in tiles, it waits: whoever has found one is looking at that. */
+export const SHIP_KEEPS_OFF = 14;
 /** Its own stream off a raid's seed, so nothing else a raid rolls moves by it. */
 const SHIP_STREAM = 0x5419_b10b;
 
