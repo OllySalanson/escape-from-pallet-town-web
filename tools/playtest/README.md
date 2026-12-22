@@ -554,6 +554,10 @@ its log for two minutes of silence can tell a hang from a long stretch of play.
 On a phone a fight's row is tapped where it is on the glass, through the battle
 camera's scroll and zoom.
 
+`gateArrow.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small] [--balls=...]` takes each of Oak's three balls on a new game,
+reads everything out and then presses nothing: the arrow in the gate has to be lit straight ahead of them from every one, and walking up
+has to look down.
+
 `starterBalls.mjs <url> <dir> [--port=N] [--window=normal|small]` plays Oak's balls at THE RAID ARENA's rail and the partner swap
 with real pointer paths, clicks and keys at a normal and a small window, failing
 if looking at a ball writes anything, a NOT NOW takes one, the door lets a new
