@@ -563,6 +563,10 @@ camera's scroll and zoom.
 `askedAtTheEdge.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small]` walks up to the gate with an EEVEE at base that has never
 been on a raid: "TAKE EEVEE" has to show them first on SAFE, and NOT NOW first AT HOME.
 
+`arrowToTheRail.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small] [--before]` is a new player who has lost a raid, with MISSION 3
+just said: it wanders to the fountain, waits ten seconds, and follows the arrow up FOSSIL AVENUE and into the hall, failing wherever none is up or
+the one at the screen's edge is under a fortieth of the picture across.
+
 `gateArrow.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small] [--balls=...]` takes each of Oak's three balls on a new game,
 reads everything out and then presses nothing: the arrow in the gate has to be lit straight ahead of them and `[SPACE] JUMP` drawn from every
 one, neither before BLUE has gone in, and walking up has to look down.
@@ -633,7 +637,10 @@ and through the hall's telescope, then the next raid (the team seen to by
 writing it down, and read again from the save as a player coming back has it)
 with the bag of the player's own where they fell, the medicine bag not laid
 twice, and taken back out of it on air - failing on any of it, with a picture of
-each (`docs/screens/lost-haul/`).
+each (`docs/screens/lost-haul/`). The PIDGEY is walked past and never caught, so
+it also holds the compass to what Oak has just said: the ride he calls as the
+bag is picked up, and the player's own things as the next raid lands
+(`docs/screens/compass-follows-oak/`).
 
 `lossCard.mjs <test-mode build url> <dir> [--port=N] [--phone=portrait] [--window=WxH] [--live]`
 plays a lost raid as a new player meets it (`run/lossMoment.ts`): a new save's
@@ -680,7 +687,7 @@ real speed, because BLUE's climb is tweened. `--before` plays the same raid and
 only photographs coming home, for a build from before the replay - failing on
 any of it, with a picture of each (`docs/screens/pit-replay/`).
 
-`wayHome.mjs <test-mode build url> [--missions=1,2,6] [--most=15] [--only=untouched|mashed] [--to-the-edge [--most-between=25]]`
+`wayHome.mjs <test-mode build url> [--missions=1,2,6] [--most=15] [--only=untouched|mashed] [--to-the-edge [--most-between=25]] [--with=itemId[:n],..]`
 times a mission home, from getting out to walking about: the ride home, the
 result, the hall, Oak's walk - or, from the fourth mission on, whoever is at the
 rail - and the film. `--to-the-edge` goes on to the pit's edge by the shortest
@@ -688,6 +695,8 @@ way, so it is all that stands between two raids, and fails if that is more than
 `--most-between` seconds beside the film. Each is played once with nobody
 pressing anything and once with SPACE ten times a second, in the game's own
 seconds, and it fails if there are more than `--most` seconds to watch untouched.
+`--with=money:1600` brings that home too, which the whole house roars at; and a
+press that opens the jump before whoever wanted the thing has it is a failure.
 `--shots=<folder>` keeps a picture of every second of it (`--shot-every=<ms>`),
 on a phone with `--device=portrait|small`.
 
@@ -721,6 +730,20 @@ walks up to a Pokemon standing in the vale and presses SPACE: it cries, and then
 
 `shiningPatch.mjs <pixels test-mode build url> <out dir> [--mission=5] [--seed=7] [--level=12] [--window=WxH | --phone=portrait|small]` walks a mission to its thing, picks it up and walks out as the compass leads, and photographs the shimmering patch the moment it comes into view and where the way home passes nearest. It says how long the patch was in sight and exits 1 if it never was: the check for `homewardSeats` in `src/game/world/shimmer.ts`.
 
+`closeEverywhere.mjs <test-mode build url> <out dir> [--missions=1,2] [--segments=new,raid,home,away] [--lose[=fight]] [--jobs=3] [--minutes=14] [--only=<words>] [--trace] [--shots] [--keep]`
+closes the game at **every** box, film, card and ribbon of a mission and opens
+it again. Each mission is played once with nothing closed, and at each thing
+said the storage is kept as a closed tab would leave it; then every one is come
+back to and played on, and it fails on anything said after the closing that is
+never said again, or a save that ends otherwise. A FAIL leaves the storage it
+was closed with, which `comeBack.mjs` takes as it is. `--lose` runs the clock
+out with the mission's thing in the pack, for the way home from a lost raid, and
+`--lose=fight` is beaten in the raid's first fight. Two or three
+missions fit a machine of GitHub's, which is where it belongs (`filmOnline.mjs`
+with an `.sh` driver). A change that gives anybody a new thing to say on the way
+out or home is a reason to run it. A new game's opening film is not in it:
+nothing is saved until it is over.
+
 `comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--walk-up] [--expect-oak] [--expect=<words>]... [--port=N]`
 comes back to any save as a player does: the storage seeded before the page
 loads (one a tab left behind, `act storage`'s or the driver's own
@@ -735,7 +758,8 @@ through one browser, about ten seconds each (`docs/screens/oak-beside-on-continu
 `--arrive=raid` comes home from a raid with the save instead of off CONTINUE and
 `--arrive=hall` walks in at THE RAID ARENA's door; `--answer` answers Joy's
 question and `--walk-out` leaves the room a walk ends in, to see who is outside
-(`docs/screens/fainted-partner-to-joy/`). A save with a raid out is taken up in
+(`docs/screens/fainted-partner-to-joy/`). A raid whose result was never put away opens on its card,
+which is read, photographed and put away first. A save with a raid out is taken up in
 it and what is said there read the same; `--catch` throws a ball that holds at
 the wild Pokemon of a fight come back to, so `--catch --close-at=nickname`
 closes the tab on that question (`docs/screens/cut-off-line/`). `--give-up`
@@ -1360,7 +1384,7 @@ out for the wide one; take a phone picture in its own run.
 
 `team.mjs <test-mode build url> <dir> [after|before] [--at=lone,third,twentieth,rich] [--sizes=1280x720,portrait,small,landscape] [--hop]` stands at the bench in the Arena's kit room on a save that far on and chooses who comes, by key or - on a phone - by finger alone: everybody can be pressed, a fingertip big, with nobody's box over anybody else's; one press brings them along to the place they were drawn pale on and writes it down with nobody else at home moved, and the next sends them back to their own place; L puts them first; with the bench full they are held up over who they would go in for; somebody fainted will not come and the foot says why; E brings them up close; the lawn turns its pages; something is given and taken back; BAG and RESCUE are a press away; the garden at THE CHEST; and all of it there after a reload. `--hop` films somebody coming along (`docs/screens/team/`).
 
-`rescue.mjs <test-mode build url> <dir> [after|before] [--at=lone,third,twentieth,full] [--sizes=1280x720,portrait,small] [--hop]` stands at RESCUE in the Arena's kit room on a save that far on and chooses who comes home whatever happens, by key or - on a phone - by finger alone: everything to press is a fingertip big and on the screen, one press puts a friend up on the cap and it is written down, another takes its place, somebody too big slides off, TEAM and BAG open and come back, and it is all there after a reload. `--hop` films a friend going up. A save's four are quickest as four of it side by side, one `--at` each (`docs/screens/rescue/`).
+`rescue.mjs <test-mode build url> <dir> [after|before] [--at=lone,third,twentieth,full] [--sizes=1280x720,portrait,small] [--hop]` stands at RESCUE in the Arena's kit room on a save that far on and chooses who comes home whatever happens, by key or - on a phone - by finger alone: everything to press is a fingertip big and on the screen, one press puts a friend up on the cap and it is written down, another takes its place, somebody too big slides off, a friend is dragged up and down, TEAM and BAG open and come back with the X and the big button still under the same thumb (and nothing in the frame of the three moved by a pixel, but on a phone on its side), and it is all there after a reload. `--hop` films a friend going up. A save's four are quickest as four of it side by side, one `--at` each (`docs/screens/rescue/`).
 
 `overTheShoulder.mjs <test-mode build url> <dir> [--at=first,offer,third,twentieth,lone] [--sizes=1280x720,small,portrait,narrow] [--save=<save.json>] [--hour=13] [--quick] [--through] [--far] [--port=N]` plays the moment before a jump on a save that far on, or on somebody's own (`src/game/save/realSave.*.fixture.json`), at each window, by key or - on a phone - by finger alone: a mash of the press that opened it jumps nowhere, every way in, job and sky goes round and back, the way back is one step out of the gate, and a rested press lands on the way in chosen; `--through` films it on to the ground and holds that only the landing's own drop moves the raid's view, and `--far` (with `--at=twentieth`) goes up to it by the telescope: the way in farthest away is picked through the glass with a move waiting to be asked about, and it is still the one at the edge, after a step back, and where they land (`docs/screens/over-the-shoulder/`). `deploy.mjs` has the pieces for any other driver: `atTheEdge`, `edgeShows`, `landOn` and `goOver`.
 
@@ -1491,6 +1515,10 @@ place beside the secure container (`DeploymentFlow.partnerOnRaid`) where the hun
 11 Nov 2026 found an evolved partner deleted: a Charmeleon partner and a level-6 Rattata
 with no locker built, through the locker, the rim, the raid's pack and a raid lost to the
 clock, and reads the save after. `docs/screens/partner-place/`.
+
+`packOverFinds.mjs <test-mode build url> <out dir> [after|before] [--device=laptop|portrait|small]` deploys
+with the pack full, is refused a find for room, opens the pack over it and makes the room there: the finds are
+on it, dark until they would go in, and are taken by ENTER, a drag or a tap (`docs/screens/pack-over-finds/`).
 
 `raidPackFixes.mjs <test-mode build url> [out dir] [--attach=PORT]` plays the raid pack's
 small fixes on Greystone Vale: X drops a Potion, it lies on the tile and comes

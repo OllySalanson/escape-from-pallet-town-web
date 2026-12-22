@@ -121,13 +121,13 @@ const WEATHER_STYLE: ChipStyle = { fill: 0xa9c3d6, ink: 0x14232e };
  * The compass's inks (`compassPixels`): the menus' paper and line, and the
  * rim and needle in gold to the job, green to the way out or red to a hunter
  * asked about - the whole dial changes colour when it changes what it points
- * at, so the switch reads with the eye on the road. The tail and ticks are the soft ink, and a switch
+ * at, so the switch reads with the eye on the road. A switch
  * lights the rim for a moment (`CompassView.flash`).
  */
 export const COMPASS_INKS: Readonly<Record<CompassMode, Readonly<Record<CompassInk, number>>>> = {
-  job: { line: WINDOW_BORDER, rim: 0xe8b43c, face: WINDOW_PAPER, tick: 0x9a9094, head: 0xb47a0c, tail: 0x9a9094, pin: WINDOW_BORDER },
-  out: { line: WINDOW_BORDER, rim: 0x6ccf7f, face: WINDOW_PAPER, tick: 0x9a9094, head: 0x1f8a3c, tail: 0x9a9094, pin: WINDOW_BORDER },
-  hunter: { line: WINDOW_BORDER, rim: 0xe86a5c, face: WINDOW_PAPER, tick: 0x9a9094, head: 0xb0201c, tail: 0x9a9094, pin: WINDOW_BORDER },
+  job: { line: WINDOW_BORDER, rim: 0xe8b43c, face: WINDOW_PAPER, needle: 0xb47a0c, pin: WINDOW_BORDER },
+  out: { line: WINDOW_BORDER, rim: 0x6ccf7f, face: WINDOW_PAPER, needle: 0x1f8a3c, pin: WINDOW_BORDER },
+  hunter: { line: WINDOW_BORDER, rim: 0xe86a5c, face: WINDOW_PAPER, needle: 0xb0201c, pin: WINDOW_BORDER },
 };
 /** The gap between the dial and the plate of what it is after, on the dial's left. */
 const COMPASS_PICTURE_GAP = 1;
@@ -195,7 +195,7 @@ const CROWD_BOB_MS = 140;
 /** A cry's chip drops a pixel as it lands, and settles, so it arrives rather than appears. */
 const STANDS_LANDING_MS = 90;
 /** Time given to the clock, and its digits as they take it in: the compass's own green for the good way. */
-const GAINED_INK = COMPASS_INKS.out.head;
+const GAINED_INK = COMPASS_INKS.out.needle;
 /** The gap between a find's icon and its name on the chip. */
 const FOUND_ICON_GAP = 2;
 /** What is knocked off the clock, and the clock's digits as it goes: the clock's own alarm red. */
@@ -217,6 +217,23 @@ export interface ClockBlow {
   readonly price?: { readonly words: string; readonly fallen: number } | null;
   /** A few words on the clock's left, in its own colours: the one thing a thump cannot say. */
   readonly words?: string | null;
+}
+
+/**
+ * What is painted of the clock, the compass and what stands beside them this
+ * render, on the screen: the papers, whose corners are cut by one of `unit`, and
+ * the dial's square, which holds a circle. What keeps its colour while the world
+ * loses it (`ui/ColourDrain.ts`), and not a pixel of the ground between them.
+ */
+export interface PaintedCorner {
+  readonly papers: readonly PaintedPaper[];
+  readonly dial: Rect | null;
+  readonly unit: number;
+}
+
+export interface PaintedPaper extends Rect {
+  /** What of the paper itself is laid over the ground, for one that is seen through: that ground is drained, and the paper is not. */
+  readonly through?: { readonly fill: number; readonly alpha: number };
 }
 
 export interface RaidHudState {
@@ -308,6 +325,9 @@ export class RaidHud {
    * steps down past them rather than under them.
    */
   private corner: Rect[] = [];
+  private papers: PaintedPaper[] = [];
+  private dial: Rect | null = null;
+  private unit = 1;
   /**
    * The place's board, under the chips: it drops in from above the screen,
    * so it comes down from behind anything that stays above it in the column.
@@ -369,6 +389,11 @@ export class RaidHud {
     return this.corner;
   }
 
+  /** What was painted of them at the last render. */
+  public get painted(): PaintedCorner {
+    return { papers: this.papers, dial: this.dial, unit: this.unit };
+  }
+
   /** The chips' screen rectangles, for anything that has to avoid them. */
   public get occupied(): readonly Rect[] {
     return this.covered;
@@ -407,6 +432,9 @@ export class RaidHud {
     this.boardFrame.clear();
     this.covered = [];
     this.corner = [];
+    this.papers = [];
+    this.dial = null;
+    this.unit = unit;
     // A question is two boxes - its own and its answers' - and a chip is only
     // under it where it is under one of them.
     this.under = under === null ? [] : Array.isArray(under) ? under : [under as Rect];
@@ -624,6 +652,8 @@ export class RaidHud {
     this.instrument.clear();
     this.boardFrame.clear();
     this.covered = [];
+    this.papers = [];
+    this.dial = null;
     this.compassPicture?.setVisible(false);
     this.acePicture?.setVisible(false);
     this.hideFoundPictures();
@@ -693,6 +723,7 @@ export class RaidHud {
     const seenThrough = this.behind.some((thing) => overlaps(seen, thing));
     const alpha = seenThrough ? clockAlpha * SEEN_THROUGH_ALPHA : clockAlpha;
     drawPixelWindow(graphics, plate, { fill: style.fill, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: seenThrough ? alpha : 1 });
+    this.papers.push(seen);
     const second = Math.floor(timeMs / ace.frameMs) % 2 === 1;
     const hop = ace.hops && second ? ACE_HOP : 0;
     const inner = { x: plate.x + 1, y: plate.y + 1, width: plate.width - 2, height: plate.height - 2 };
@@ -918,6 +949,9 @@ export class RaidHud {
     const alpha = seenThrough ? chipAlpha * SEEN_THROUGH_ALPHA : chipAlpha;
     const drawn = { x: rect.x - swell, y: rect.y - swell, width: rect.width + swell * 2, height: rect.height + swell * 2 };
     drawPixelWindow(graphics, drawn, { fill: style.fill, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: seenThrough ? alpha : 1 });
+    if (graphics === this.instrument) {
+      this.papers.push({ ...onScreen(drawn, unit), ...(seenThrough ? { through: { fill: style.fill, alpha } } : {}) });
+    }
     if (style.heavy) {
       graphics.fillStyle(WINDOW_BORDER, alpha);
       graphics.fillRect(drawn.x + 2, drawn.y + 1, drawn.width - 4, 1);
@@ -964,6 +998,7 @@ export class RaidHud {
       this.placeCompassPicture(layer, compass.picture, rect);
     }
     this.covered.push(seen);
+    this.dial = seen;
     const alpha = this.behind.some((thing) => overlaps(seen, thing)) ? SEEN_THROUGH_ALPHA : 1;
     const inks = COMPASS_INKS[compass.mode];
     // Only somebody under the dial is asked about, pixel by pixel.
@@ -976,7 +1011,7 @@ export class RaidHud {
       }
       const ink = pixel.ink === 'rim' && compass.flash ? COMPASS_FLASH_RIM : inks[pixel.ink];
       // The needle is what is read, so it stays solid, as a chip's words do.
-      graphics.fillStyle(ink, pixel.ink === 'head' || pixel.ink === 'pin' ? 1 : alpha);
+      graphics.fillStyle(ink, pixel.ink === 'needle' || pixel.ink === 'pin' ? 1 : alpha);
       graphics.fillRect(rect.x + pixel.x, rect.y + pixel.y, 1, 1);
     }
   }
@@ -1004,6 +1039,7 @@ export class RaidHud {
     const seenThrough = this.behind.some((thing) => overlaps(seen, thing));
     const alpha = seenThrough ? SEEN_THROUGH_ALPHA : 1;
     drawPixelWindow(graphics, plate, { fill: WINDOW_PAPER, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: alpha });
+    this.papers.push(seen);
     const rect = { x: plate.x + COMPASS_PLATE_INSET, y: plate.y + COMPASS_PLATE_INSET, width: ICON_SIZE, height: ICON_SIZE };
     if ('pin' in picture) {
       const inset = Math.floor((ICON_SIZE - WIRELESS_PIN_SIZE) / 2);

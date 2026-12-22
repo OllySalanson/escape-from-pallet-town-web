@@ -815,6 +815,32 @@ export const SOUND_EFFECTS = {
       ...run([932, 1109, 1319, 1568], 0.09, 0.022, 0.035, 'triangle').map((tone) => ({ ...tone, delay: (tone.delay ?? 0) + 0.54 })),
     ],
   },
+  brunoNear: {
+    channel: 'hunter',
+    ducksMusic: true,
+    moment: 'BRUNO is near, seen or not: two knuckles cracking, and two thuds of the ground',
+    tones: [
+      // A knuckle is three small snaps so close they are one, the last the sharpest, with a knock of bone in it. The second hand's is lower.
+      ...[0, 0.16].flatMap((at, hand) => [
+        noise(3400 - hand * 600, 0.014, 0.08, at), noise(2600 - hand * 400, 0.014, 0.08, at + 0.018), noise(4200 - hand * 800, 0.024, 0.1, at + 0.034),
+        tri(1480 - hand * 300, 0.03, 0.09, at + 0.034),
+      ]),
+      ...[0.32, 0.52].flatMap((at, thud) => [tri(110 - thud * 12, 0.2, 0.09, at), sq(110 - thud * 12, 0.09, 0.05, at), noise(620 - thud * 90, 0.12, 0.07, at)]),
+      noise(900, 0.3, 0.02, 0.6),
+    ],
+  },
+  brunoStamp: {
+    channel: 'hall',
+    moment: 'BRUNO jumps, lands, and the ground splits all the way to you and throws you off it',
+    tones: [
+      sweep(noise(700, 0.17, 0.025), 1900),
+      tri(98, 0.22, 0.08, 0.22), noise(480, 0.16, 0.08, 0.22),
+      ...[0.25, 0.3, 0.342, 0.378, 0.41, 0.438, 0.463, 0.486].map((at, tick) => noise(900 + tick * 160, 0.035, 0.035 + tick * 0.004, at)),
+      noise(2200, 0.12, 0.05, 0.52), noise(640, 0.34, 0.075, 0.52), tri(82, 0.32, 0.08, 0.52),
+      // And what went up comes down again.
+      ...[0.82, 0.88, 0.93, 1].map((at, tick) => noise(1500 - tick * 180, 0.03, 0.03 - tick * 0.004, at)),
+    ],
+  },
   heartbeat: {
     channel: 'heart',
     moment: "The player's heart while a hunter is close: faster and louder the nearer it is",
@@ -841,8 +867,8 @@ export const SOUND_EFFECTS = {
     // An alert, never the cursor's channel: two trills are longer than a
     // cursor may be, and a footstep cuts whatever the cursor's channel is
     // saying, which would end the ring on its first note. Nothing else on
-    // this channel sounds with it: the hunters' sting is over before it
-    // starts (`OAK_RING_AFTER_STING_MS`) and the clock's own alert is half a
+    // this channel sounds with it: it waits for the hunters and their sting
+    // (`WorldScene.hunterHasTheStage`) and the clock's own alert is half a
     // minute after the ring about the clock.
     channel: 'alert',
     moment: "Oak has news: the OAK key beside the game lights, and rings once (`objectives/oakRings.ts`)",

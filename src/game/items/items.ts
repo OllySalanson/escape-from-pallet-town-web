@@ -331,7 +331,7 @@ export const ITEMS = {
     displayName: 'Oran Berry',
     category: ItemCategory.Medicine,
     footprint: { width: 1, height: 1 },
-    description: 'Restores 10 HP. Held, it is eaten by itself once its holder is down to half its HP.',
+    description: 'Restores 10 HP. Held, it is eaten by itself at half HP.',
     effect: { type: 'heal', amount: 10 },
     holdable: true,
   },
@@ -340,7 +340,7 @@ export const ITEMS = {
     displayName: 'Sitrus Berry',
     category: ItemCategory.Medicine,
     footprint: { width: 1, height: 1 },
-    description: 'Restores 30 HP. Held, it is eaten by itself once its holder is down to half its HP.',
+    description: 'Restores 30 HP. Held, it is eaten by itself at half HP.',
     effect: { type: 'heal', amount: 30 },
     holdable: true,
   },
@@ -376,7 +376,7 @@ export const ITEMS = {
     displayName: 'Chesto Berry',
     category: ItemCategory.Medicine,
     footprint: { width: 1, height: 1 },
-    description: 'Wakes a sleeping Pokémon. Held, it is eaten the moment its holder falls asleep.',
+    description: 'Wakes a sleeping POKéMON. Held, it is eaten the moment its holder falls asleep.',
     effect: { type: 'cure-status', status: PrimaryStatus.Sleep },
     holdable: true,
   },
@@ -385,7 +385,7 @@ export const ITEMS = {
     displayName: 'Aspear Berry',
     category: ItemCategory.Medicine,
     footprint: { width: 1, height: 1 },
-    description: 'Thaws a frozen Pokémon. Held, it is eaten the moment its holder is frozen.',
+    description: 'Thaws a frozen POKéMON. Held, it is eaten the moment its holder is frozen.',
     effect: { type: 'cure-status', status: PrimaryStatus.Freeze },
     holdable: true,
   },
@@ -394,7 +394,7 @@ export const ITEMS = {
     displayName: 'Poké Ball',
     category: ItemCategory.PokeBall,
     footprint: { width: 1, height: 1 },
-    description: 'A device for catching wild Pokémon.',
+    description: 'A device for catching wild POKéMON.',
     effect: { type: 'capture-modifier', multiplier: 1 },
   },
   'great-ball': {
@@ -402,7 +402,7 @@ export const ITEMS = {
     displayName: 'Great Ball',
     category: ItemCategory.PokeBall,
     footprint: { width: 1, height: 1 },
-    description: 'A high-performance Ball with a better catch rate.',
+    description: 'A high-performance BALL with a better catch rate.',
     effect: { type: 'capture-modifier', multiplier: 1.5 },
   },
   'radio-valve': {
@@ -410,7 +410,7 @@ export const ITEMS = {
     displayName: 'Radio Valve',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 2 },
-    description: 'A glass valve pulled from a dead set. Brock wants it for the radio mast.',
+    description: 'A glass valve pulled from a dead set. BROCK wants it for the radio mast.',
     effect: { type: 'material' },
   },
   'cable-coil': {
@@ -418,7 +418,7 @@ export const ITEMS = {
     displayName: 'Cable Coil',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
-    description: 'Copper cable, still good. Brock wires the beacon and Healing II with it.',
+    description: 'Copper cable, still good. BROCK wires the beacon and HEALING II with it.',
     effect: { type: 'material' },
   },
   'parts-crate': {
@@ -426,7 +426,7 @@ export const ITEMS = {
     displayName: 'Parts Crate',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
-    description: 'Hinges, bolts and hasps. Brock builds RESCUE bigger out of them.',
+    description: 'Hinges, bolts and hasps. BROCK builds RESCUE bigger out of them.',
     effect: { type: 'material' },
   },
   'lamp-oil': {
@@ -434,7 +434,7 @@ export const ITEMS = {
     displayName: 'Lamp Oil',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 2 },
-    description: 'A sealed tin of lamp oil. Brock burns it in the beacon and the ward.',
+    description: 'A sealed tin of lamp oil. BROCK burns it in the beacon and the ward.',
     effect: { type: 'material' },
   },
   'mooring-rope': {
@@ -442,7 +442,7 @@ export const ITEMS = {
     displayName: 'Mooring Rope',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
-    description: 'Tarred rope off a ferry post. Brock guys the mast and makes RESCUE bigger with it.',
+    description: 'Tarred rope. BROCK steadies the mast and makes RESCUE bigger with it.',
     effect: { type: 'material' },
   },
   'linen-roll': {
@@ -450,7 +450,7 @@ export const ITEMS = {
     displayName: 'Linen Roll',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 1 },
-    description: 'Clean linen for beds and bandages. Brock fits the Pokémon Center and the ward with it.',
+    description: 'Clean linen. BROCK fits the POKéMON CENTER and the ward with it.',
     effect: { type: 'material' },
   },
   /**
@@ -481,7 +481,7 @@ export const ITEMS = {
     // carries a square of them; one that hoards four raids' worth gives up a
     // fifth of its pack to do it.
     stackSize: 250,
-    description: 'League money, counted in ₽ and water-stained. Bill takes it, and so does THE HARBOUR BOUTIQUE.',
+    description: 'League money. BILL takes it, and so does THE HARBOUR BOUTIQUE.',
     effect: { type: 'currency' },
   },
   /* --- The stones ---------------------------------------------------------
@@ -507,7 +507,7 @@ export const ITEMS = {
     displayName: 'Thunder Stone',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'A stone with a thunderbolt in it. Pikachu and Eevee answer to it.',
+    description: 'A thunderbolt in a stone. For PIKACHU and EEVEE.',
     effect: { type: 'evolution-stone' },
   },
   'fire-stone': {
@@ -515,7 +515,7 @@ export const ITEMS = {
     displayName: 'Fire Stone',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'A stone with a flame trapped in it. Vulpix, Growlithe and Eevee answer to it.',
+    description: 'A flame trapped in a stone. For VULPIX, GROWLITHE and EEVEE.',
     effect: { type: 'evolution-stone' },
   },
   'water-stone': {
@@ -523,7 +523,7 @@ export const ITEMS = {
     displayName: 'Water Stone',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'A stone the colour of deep water. Shellder, Poliwhirl, Staryu and Eevee answer to it.',
+    description: 'The colour of deep water. For SHELLDER, POLIWHIRL, STARYU and EEVEE.',
     effect: { type: 'evolution-stone' },
   },
   'leaf-stone': {
@@ -531,7 +531,7 @@ export const ITEMS = {
     displayName: 'Leaf Stone',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'A stone with a leaf pattern in it. Gloom, Weepinbell and Exeggcute answer to it.',
+    description: 'A leaf pattern in a stone. For GLOOM, WEEPINBELL and EXEGGCUTE.',
     effect: { type: 'evolution-stone' },
   },
   'moon-stone': {
@@ -539,7 +539,7 @@ export const ITEMS = {
     displayName: 'Moon Stone',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'A black stone with the moon in it. Clefairy, Jigglypuff and the Nidoran lines answer to it.',
+    description: 'The moon in a stone. For CLEFAIRY, JIGGLYPUFF and the NIDORAN lines.',
     effect: { type: 'evolution-stone' },
   },
   /**
@@ -556,7 +556,7 @@ export const ITEMS = {
     displayName: 'TM09 Bullet Seed',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Teaches Bullet Seed: two to five seeds in one turn. Mostly Grass Pokémon can read it.',
+    description: 'Teaches BULLET SEED: two to five seeds a turn. Mostly for GRASS POKéMON.',
     effect: { type: 'machine' },
   },
   'tm11-sunny-day': {
@@ -564,7 +564,7 @@ export const ITEMS = {
     displayName: 'TM11 Sunny Day',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Teaches Sunny Day: five turns of harsh sunlight. Fire hits harder, Water softer, and nothing freezes.',
+    description: 'Teaches SUNNY DAY: five turns of sun. FIRE hits harder, WATER softer.',
     effect: { type: 'machine' },
   },
   'tm13-ice-beam': {
@@ -572,7 +572,7 @@ export const ITEMS = {
     displayName: 'TM13 Ice Beam',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Teaches Ice Beam: a beam of cold that may freeze. Grass, Ground, Flying and Dragon foes all fear it.',
+    description: 'Teaches ICE BEAM: may freeze. GRASS, GROUND, FLYING and DRAGON fear it.',
     effect: { type: 'machine' },
   },
   'tm18-rain-dance': {
@@ -580,7 +580,7 @@ export const ITEMS = {
     displayName: 'TM18 Rain Dance',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Teaches Rain Dance: five turns of rain. Water hits harder, Fire softer.',
+    description: 'Teaches RAIN DANCE: five turns of rain. WATER hits harder, FIRE softer.',
     effect: { type: 'machine' },
   },
   'tm23-iron-tail': {
@@ -588,7 +588,7 @@ export const ITEMS = {
     displayName: 'TM23 Iron Tail',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Teaches Iron Tail: heavy, inaccurate, and it often softens what it hits.',
+    description: 'Teaches IRON TAIL: heavy, inaccurate, and it often softens what it hits.',
     effect: { type: 'machine' },
   },
   'tm28-dig': {
@@ -596,7 +596,7 @@ export const ITEMS = {
     displayName: 'TM28 Dig',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Teaches Dig: a turn underground, then the hit.',
+    description: 'Teaches DIG: a turn underground, then the hit.',
     effect: { type: 'machine' },
   },
   'tm39-rock-tomb': {
@@ -604,7 +604,7 @@ export const ITEMS = {
     displayName: 'TM39 Rock Tomb',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Teaches Rock Tomb: boulders hurled at the foe, and its Speed drops. Brock’s own.',
+    description: 'Teaches ROCK TOMB: boulders that slow the foe down. BROCK’s own.',
     effect: { type: 'machine' },
   },
   'tm40-aerial-ace': {
@@ -612,7 +612,7 @@ export const ITEMS = {
     displayName: 'TM40 Aerial Ace',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Teaches Aerial Ace: a sweep too fast to dodge. It never misses.',
+    description: 'Teaches AERIAL ACE: a sweep too fast to dodge. It never misses.',
     effect: { type: 'machine' },
   },
   // The two HMs that are a route as well as a move. Read to a Pokemon that
@@ -624,7 +624,7 @@ export const ITEMS = {
     displayName: 'HM01 Cut',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Teaches Cut, and is never used up. A Pokémon that knows it can clear growth in the field.',
+    description: 'Teaches CUT, and clears growth in the field. Never used up.',
     effect: { type: 'machine' },
   },
   'hm03-surf': {
@@ -632,7 +632,7 @@ export const ITEMS = {
     displayName: 'HM03 Surf',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Teaches Surf, and is never used up. A Pokémon that knows it can carry you over deep water.',
+    description: 'Teaches SURF, and carries you over deep water. Never used up.',
     effect: { type: 'machine' },
   },
   'hm04-strength': {
@@ -640,7 +640,7 @@ export const ITEMS = {
     displayName: 'HM04 Strength',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Teaches Strength, and is never used up. A Pokémon that knows it can push boulders in the field.',
+    description: 'Teaches STRENGTH, and pushes boulders in the field. Never used up.',
     effect: { type: 'machine' },
   },
   'hm06-rock-smash': {
@@ -648,7 +648,7 @@ export const ITEMS = {
     displayName: 'HM06 Rock Smash',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Teaches Rock Smash, and is never used up. A Pokémon that knows it can break cracked rocks in the field.',
+    description: 'Teaches ROCK SMASH, and breaks cracked rocks in the field. Never used up.',
     effect: { type: 'machine' },
   },
   pickaxe: {
@@ -656,7 +656,7 @@ export const ITEMS = {
     displayName: 'Pickaxe',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 2 },
-    description: 'Digs out an exit buried under rubble, for the raid it is carried on. Never used up.',
+    description: 'Digs out an exit buried under rubble. Never used up.',
     effect: { type: 'pickaxe' },
   },
   // FireRed's own Repel: 100 steps, and a wild Pokémon weaker than the lead
@@ -666,7 +666,7 @@ export const ITEMS = {
     displayName: 'Repel',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Sprayed from the pack: wild Pokémon weaker than your lead keep away for 100 steps.',
+    description: 'Keeps wild POKéMON weaker than your lead away for 100 steps.',
     effect: { type: 'repel', steps: 100 },
   },
   lockpick: {
@@ -686,7 +686,7 @@ export const ITEMS = {
     displayName: 'Weir Key',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: "The key to the WEIR GATE in PALLET TOWN's water meadows. A way out for the raid it is carried on. Never used up.",
+    description: 'Opens the WEIR GATE in PALLET TOWN: a way out. Never used up.',
     effect: { type: 'key' },
   },
   'paddock-key': {
@@ -694,7 +694,7 @@ export const ITEMS = {
     displayName: 'Paddock Key',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: "The key to the PADDOCK GATE at the east end of ROUTE 1's paddocks. A way out for the raid it is carried on. Never used up.",
+    description: 'Opens the PADDOCK GATE on ROUTE 1: a way out. Never used up.',
     effect: { type: 'key' },
   },
   'forester-key': {
@@ -702,7 +702,7 @@ export const ITEMS = {
     displayName: "Forester's Key",
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: "The key to the FORESTER'S GATE at BROOK FOOT in VIRIDIAN FOREST. A way out for the raid it is carried on. Never used up.",
+    description: 'Opens the FORESTER\'S GATE in VIRIDIAN FOREST: a way out. Never used up.',
     effect: { type: 'key' },
   },
   'garden-key': {
@@ -710,7 +710,7 @@ export const ITEMS = {
     displayName: 'Garden Key',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: "The key to the GARDEN GATE on VIRIDIAN CITY's garden row. A way out for the raid it is carried on. Never used up.",
+    description: 'Opens the GARDEN GATE in VIRIDIAN CITY: a way out. Never used up.',
     effect: { type: 'key' },
   },
   'market-key': {
@@ -718,7 +718,7 @@ export const ITEMS = {
     displayName: 'Market Key',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: "The key to the MARKET STAIRS on the FLOODPLAIN's market isle. A way out for the raid it is carried on. Never used up.",
+    description: 'Opens the MARKET STAIRS on the FLOODPLAIN: a way out. Never used up.',
     effect: { type: 'key' },
   },
   // FireRed's Card Key, which opens SILPH CO.'s doors there. Here it is the
@@ -730,7 +730,7 @@ export const ITEMS = {
     displayName: 'Card Key',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'A plastic card that opens a gate locked to a CARD KEY, on any map that has one. A way out for the raid it is carried on. Never used up.',
+    description: 'Opens a gate locked to a CARD KEY: a way out. Never used up.',
     effect: { type: 'key' },
   },
   // FireRed's two lower rods. Each reads its own slots of the water it is cast
@@ -741,7 +741,7 @@ export const ITEMS = {
     displayName: 'Old Rod',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 2 },
-    description: 'Fishes open water: face it and press SPACE. Only ever hooks a Magikarp. Never used up.',
+    description: 'Face open water and cast. It only ever hooks a MAGIKARP. Never used up.',
     effect: { type: 'rod' },
   },
   'good-rod': {
@@ -749,7 +749,7 @@ export const ITEMS = {
     displayName: 'Good Rod',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 2 },
-    description: 'Fishes open water for what lives in it: Poliwag and Goldeen in fresh water, Horsea and Krabby in the sea. Never used up.',
+    description: 'Face water and cast: POLIWAG, GOLDEEN, HORSEA, KRABBY. Never used up.',
     effect: { type: 'rod' },
   },
   // The errands (`../hub/errands.ts`): one thing each of the four people at
@@ -762,7 +762,7 @@ export const ITEMS = {
     displayName: "Oak's Parcel",
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 1 },
-    description: "A parcel for Professor Oak. TEAM PLANET took it up on High Moor. He has been waiting on it.",
+    description: 'A parcel for PROFESSOR OAK. He has been waiting on it.',
     effect: { type: 'errand' },
   },
   'medicine-bag': {
@@ -770,7 +770,7 @@ export const ITEMS = {
     displayName: 'Medicine Bag',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 2 },
-    description: "The Pokémon Center's medicine bag. TEAM PLANET took it as far as Millbrook. Joy wants it back.",
+    description: 'The POKéMON CENTER\'s medicine bag. JOY wants it back.',
     effect: { type: 'errand' },
   },
   // The harbour's missions (`base/bankMissions.ts`): what the people of each
@@ -780,7 +780,7 @@ export const ITEMS = {
     displayName: 'Tackle Box',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 1 },
-    description: "The ANGLER's tackle box, every lure in it. TEAM PLANET left it at the Anglers' Stage.",
+    description: "The ANGLER's tackle box, every lure in it. TEAM PLANET left it at the ANGLERS' STAGE.",
     effect: { type: 'errand' },
   },
   'watering-can': {
@@ -788,7 +788,7 @@ export const ITEMS = {
     displayName: 'Watering Can',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: "The GARDENER's watering can, still out in the Kitchen Garden. The library's beds are parched without it.",
+    description: "The GARDENER's watering can, still out in the KITCHEN GARDEN. The library's beds are parched without it.",
     effect: { type: 'errand' },
   },
   'ships-bell': {
@@ -796,7 +796,7 @@ export const ITEMS = {
     displayName: "Ship's Bell",
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 2 },
-    description: "The S.S. Anne's brass bell. TEAM PLANET dropped it on Gull Strand. The DOCK WORKER wants her whole again.",
+    description: "The S.S. ANNE's brass bell. TEAM PLANET dropped it on GULL STRAND. The DOCK WORKER wants her whole again.",
     effect: { type: 'errand' },
   },
   'champion-belt': {
@@ -804,7 +804,7 @@ export const ITEMS = {
     displayName: 'Champion Belt',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 1 },
-    description: "THE BATTLE ARENA's champion belt, carried off by a sore loser to the Grey Stones.",
+    description: "THE BATTLE ARENA's champion belt, carried off by a sore loser to the GREY STONES.",
     effect: { type: 'errand' },
   },
   'coin-case': {
@@ -812,7 +812,7 @@ export const ITEMS = {
     displayName: 'Coin Case',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: "THE GAME CORNER's coin case, ever so full, last seen at the Honesty Box.",
+    description: "THE GAME CORNER's coin case, ever so full, last seen at the HONESTY BOX.",
     effect: { type: 'errand' },
   },
   'sun-hat': {
@@ -820,7 +820,7 @@ export const ITEMS = {
     displayName: 'Sun Hat',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'A little girl\'s straw sun hat with a red ribbon, left behind at the Lost Picnic.',
+    description: 'A little girl\'s straw sun hat with a red ribbon, left behind at the LOST PICNIC.',
     effect: { type: 'errand' },
   },
   'bolthole-key': {
@@ -828,7 +828,7 @@ export const ITEMS = {
     displayName: 'Bolthole Key',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: "The front-door key of THE BOLTHOLE, on a red tag. TEAM PLANET's MEOWTH ran off with it over the river.",
+    description: 'THE BOLTHOLE\'s front-door key. TEAM PLANET\'s MEOWTH ran off with it.',
     effect: { type: 'errand' },
   },
   'pattern-book': {
@@ -836,7 +836,7 @@ export const ITEMS = {
     displayName: 'Pattern Book',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 1 },
-    description: "THE BOUTIQUE's book of patterns, every look it makes pinned inside. TEAM PLANET left it at the Last House.",
+    description: "THE BOUTIQUE's book of patterns, every look it makes pinned inside. TEAM PLANET left it at the LAST HOUSE.",
     effect: { type: 'errand' },
   },
   'library-book': {
@@ -844,7 +844,7 @@ export const ITEMS = {
     displayName: 'Library Book',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: "A book of THE GREAT LIBRARY's, forty years overdue. The hermit in Tanglewood never brought it back.",
+    description: "A book of THE GREAT LIBRARY's, forty years overdue. The hermit in TANGLEWOOD never brought it back.",
     effect: { type: 'errand' },
   },
   'feed-sack': {
@@ -852,7 +852,7 @@ export const ITEMS = {
     displayName: 'Feed Sack',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
-    description: "THE DAY-CARE's sack of feed, tipped off the drovers' cart at the Drovers' Rest by TEAM PLANET. Heavy.",
+    description: "THE DAY-CARE's sack of feed, tipped off the drovers' cart at the DROVERS' REST by TEAM PLANET. Heavy.",
     effect: { type: 'errand' },
   },
   'brocks-crate': {
@@ -860,7 +860,7 @@ export const ITEMS = {
     displayName: "Brock's Crate",
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
-    description: "Brock's own tools, in a crate stencilled PEWTER. TEAM PLANET left it at the quarry in Greystone Peaks.",
+    description: "BROCK's own tools, in a crate stencilled PEWTER. TEAM PLANET left it at the quarry in GREYSTONE PEAKS.",
     effect: { type: 'errand' },
   },
   // The vale's secrets (`../world/secrets.ts`). Three pieces of an old sea
@@ -871,7 +871,7 @@ export const ITEMS = {
     displayName: 'Torn Chart (Moor)',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'A corner of an old sea chart, found where the Grey Stones\' shadow ends at dusk. There are more pieces.',
+    description: 'A corner of an old sea chart. There are more pieces.',
     effect: { type: 'relic', to: 'library' },
   },
   'chart-piece-2': {
@@ -879,7 +879,7 @@ export const ITEMS = {
     displayName: 'Torn Chart (Hollow)',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'A strip of an old sea chart, left by the tappers\' pot on a Sunday. Somebody meant it to be found.',
+    description: 'A strip of an old sea chart. Somebody meant it to be found.',
     effect: { type: 'relic', to: 'library' },
   },
   'chart-piece-3': {
@@ -887,7 +887,7 @@ export const ITEMS = {
     displayName: 'Torn Chart (Fold)',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'A piece of an old sea chart, tucked in the Lost Fold\'s wall. The bells only ring for it after dark.',
+    description: 'A piece of an old sea chart, out of the LOST FOLD\'s wall.',
     effect: { type: 'relic', to: 'library' },
   },
   // THE TREASURE MAP (`../treasure/treasureMap.ts`): the chart's first piece,
@@ -897,7 +897,7 @@ export const ITEMS = {
     displayName: 'Bottled Chart',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'A corner of an old sea chart, rolled up in a bottle that washed up on THE BEACH. Somebody at THE GREAT LIBRARY would want to see it.',
+    description: 'A corner of an old sea chart, in a bottle. Show it to THE GREAT LIBRARY.',
     effect: { type: 'relic', to: 'library' },
   },
   'sea-chest': {
@@ -905,7 +905,7 @@ export const ITEMS = {
     displayName: 'Sea Chest',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
-    description: 'A smugglers\' chest, iron-bound and heavy, dug up where the chart\'s X was. Carry it to MARLOW at THE GREAT LIBRARY to open it.',
+    description: 'A smugglers\' chest, iron-bound. Take it to MARLOW at THE GREAT LIBRARY.',
     effect: { type: 'relic', to: 'library' },
   },
   'helix-fossil': {
@@ -913,7 +913,7 @@ export const ITEMS = {
     displayName: 'Helix Fossil',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'A fossil of an ancient sea Pokémon, shaped like a seashell. Professor Oak\'s machine can wake it.',
+    description: 'An ancient sea POKéMON, shaped like a seashell. PROFESSOR OAK can wake it.',
     effect: { type: 'relic' },
   },
   'dome-fossil': {
@@ -921,7 +921,7 @@ export const ITEMS = {
     displayName: 'Dome Fossil',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'A fossil of an ancient sea Pokémon, shaped like a shell. Professor Oak\'s machine can wake it.',
+    description: 'An ancient sea POKéMON, shaped like a shell. PROFESSOR OAK can wake it.',
     effect: { type: 'relic' },
   },
   'old-amber': {
@@ -929,7 +929,7 @@ export const ITEMS = {
     displayName: 'Old Amber',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'A piece of amber with something very old inside. Bill wants a lump for his desk, and Professor Oak\'s machine can wake what is in the next.',
+    description: 'Something very old is inside. BILL wants one, and OAK can wake the next.',
     effect: { type: 'errand' },
   },
   // Two for people out about THE HARBOUR, each FireRed's: the S.S. Anne
@@ -939,7 +939,7 @@ export const ITEMS = {
     displayName: "Ship's Log",
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 2 },
-    description: "The log of the ship that is now THE WRECK, in Captain Hale's hand. He wants it home.",
+    description: 'The log of the ship that is now THE WRECK. CAPTAIN HALE wants it home.',
     effect: { type: 'errand' },
   },
   'gold-teeth': {
@@ -947,7 +947,7 @@ export const ITEMS = {
     displayName: 'Gold Teeth',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: "The Safari Warden's gold teeth, lost in Safari Marsh. He cannot say a word without them.",
+    description: 'The SAFARI WARDEN\'s gold teeth. He cannot say a word without them.',
     effect: { type: 'errand' },
   },
   // The Bicycle: FireRed's own, which costs a million there and is a find or
@@ -960,7 +960,7 @@ export const ITEMS = {
     displayName: 'Bicycle',
     category: ItemCategory.Misc,
     footprint: { width: 3, height: 2 },
-    description: 'A folding bicycle: ride it from the pack and you go twice as fast as on foot, anywhere but indoors. Never used up - but lost with the pack.',
+    description: 'Ride it from the pack, twice as fast as on foot. Lost if the pack is.',
     effect: { type: 'bike' },
   },
   // FireRed's own key item, sold at THE GAME CORNER's prize window
@@ -970,7 +970,7 @@ export const ITEMS = {
     displayName: 'Poké Flute',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 1 },
-    description: 'A sweet-sounding flute, FireRed\'s own. Play it from the pack for a catchy tune. Never used up - but lost with the pack.',
+    description: 'A sweet-sounding flute. Play it from the pack. Lost if the pack is.',
     effect: { type: 'flute' },
   },
   // The gear. Four pieces, four different kinds of answer, and every
@@ -1008,7 +1008,7 @@ export const ITEMS = {
     displayName: 'Quick Claw',
     category: ItemCategory.Held,
     footprint: { width: 1, height: 1 },
-    description: 'Sometimes the holder strikes first, whatever the Speed says.',
+    description: 'Sometimes the holder strikes first, whatever the SPEED says.',
     effect: { type: 'held', held: { type: 'first-strike', chance: 0.25 } },
   },
   // FireRed's own, and its words: sold at THE GAME CORNER's prize window and
@@ -1018,7 +1018,7 @@ export const ITEMS = {
     displayName: 'Smoke Ball',
     category: ItemCategory.Held,
     footprint: { width: 1, height: 1 },
-    description: 'A hold item that assures fleeing from wild POKéMON. The hunter and trainers pay it no mind.',
+    description: 'Its holder can always run from wild POKéMON. Not the hunter or trainers.',
     effect: { type: 'held', held: { type: 'always-escape' } },
   },
   // The Lost Garden's, and found nowhere else: FireRed's own words for it.
@@ -1253,7 +1253,7 @@ export const ITEMS = {
     displayName: 'Sand Ornament',
     category: ItemCategory.Furniture,
     footprint: { width: 1, height: 2 },
-    description: 'An ornament made of sand, dug up on THE BEACH. Furniture: put it down in THE BOLTHOLE.',
+    description: 'An ornament made of sand, dug up on THE BEACH. For THE BOLTHOLE.',
     effect: { type: 'furniture' },
   },
   'glass-ornament': {
@@ -1284,7 +1284,7 @@ export const ITEMS = {
     displayName: 'Satchel',
     category: ItemCategory.Pack,
     footprint: { width: 2, height: 2 },
-    description: 'Twelve squares of oilcloth. The last pack anyone wants, and the one nobody is ever without.',
+    description: 'Twelve squares of oilcloth. The one pack nobody is ever without.',
     effect: { type: 'pack', grid: { width: 4, height: 3 } },
   },
   'raid-pack': {
@@ -1292,7 +1292,7 @@ export const ITEMS = {
     displayName: 'Raid Pack',
     category: ItemCategory.Pack,
     footprint: { width: 2, height: 2 },
-    description: 'Eighteen squares, the pack every raider learns on. Enough for the kit and a little of what you find.',
+    description: 'Eighteen squares. The pack every raider learns on.',
     effect: { type: 'pack', grid: { width: 6, height: 3 } },
   },
   'ranger-pack': {
@@ -1300,7 +1300,7 @@ export const ITEMS = {
     displayName: 'Ranger Pack',
     category: ItemCategory.Pack,
     footprint: { width: 2, height: 2 },
-    description: 'Twenty-four squares on a canvas frame. A whole row more than the raid pack, and a whole row more to lose.',
+    description: 'Twenty-four squares on a canvas frame. A row more to fill, and to lose.',
     effect: { type: 'pack', grid: { width: 6, height: 4 } },
   },
   'hauler-frame': {
@@ -1308,7 +1308,7 @@ export const ITEMS = {
     displayName: 'Hauler Frame',
     category: ItemCategory.Pack,
     footprint: { width: 2, height: 2 },
-    description: 'Thirty squares of steel and strap. Carries a fortune home, and is a fortune to go down with.',
+    description: 'Thirty squares. Carries a fortune home, and is a fortune to lose.',
     effect: { type: 'pack', grid: { width: 6, height: 5 } },
   },
 
@@ -1326,7 +1326,7 @@ export const ITEMS = {
     displayName: 'Articuno Crest',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "Ice-blue hair, like the legendary bird of Seafoam.",
+    description: "Ice-blue hair, like the legendary bird of SEAFOAM.",
     effect: { type: 'wearable' },
   },
   'zapdos-jacket': {
@@ -1334,7 +1334,7 @@ export const ITEMS = {
     displayName: 'Zapdos Jacket',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "A jacket gold as the legendary bird of the Power Plant.",
+    description: "A jacket gold as the legendary bird of the POWER PLANT.",
     effect: { type: 'wearable' },
   },
   'moltres-tee': {
@@ -1342,7 +1342,7 @@ export const ITEMS = {
     displayName: 'Moltres Tee',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "A flame-coloured tee, like the legendary bird of Mt. Ember.",
+    description: "A flame-coloured tee, like the legendary bird of MT. EMBER.",
     effect: { type: 'wearable' },
   },
   'mewtwo-robe': {
@@ -1350,7 +1350,7 @@ export const ITEMS = {
     displayName: 'Mewtwo Robe',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "A robe in psychic violet, for the Pokémon made on Cinnabar.",
+    description: "A robe in psychic violet, for the POKéMON made on CINNABAR.",
     effect: { type: 'wearable' },
   },
   'mew-dress': {
@@ -1358,7 +1358,7 @@ export const ITEMS = {
     displayName: 'Mew Dress',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "A dress pink as the mythical Mew.",
+    description: "A dress pink as the mythical MEW.",
     effect: { type: 'wearable' },
   },
   'shiny-charizard-jacket': {
@@ -1366,7 +1366,7 @@ export const ITEMS = {
     displayName: 'Shiny Charizard Jacket',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "A jet-black jacket, like a one-in-a-thousand Charizard.",
+    description: "A jet-black jacket, like a one-in-a-thousand CHARIZARD.",
     effect: { type: 'wearable' },
   },
   'shiny-gyarados-cap': {
@@ -1374,7 +1374,7 @@ export const ITEMS = {
     displayName: 'Shiny Gyarados Cap',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "A cap red as the Gyarados nobody believes you saw.",
+    description: "A cap red as the GYARADOS nobody believes you saw.",
     effect: { type: 'wearable' },
   },
   'shiny-pikachu-crop': {
@@ -1382,7 +1382,7 @@ export const ITEMS = {
     displayName: 'Shiny Pikachu Crop',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "Hair gold a shade deeper than any Pikachu.",
+    description: "Hair gold a shade deeper than any PIKACHU.",
     effect: { type: 'wearable' },
   },
   'shiny-mew-hair': {
@@ -1390,7 +1390,7 @@ export const ITEMS = {
     displayName: 'Shiny Mew Long Hair',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "Long hair in sky blue, the rarest Mew of all.",
+    description: "Long hair in sky blue, the rarest MEW of all.",
     effect: { type: 'wearable' },
   },
   'shiny-onix-trousers': {
@@ -1398,7 +1398,7 @@ export const ITEMS = {
     displayName: 'Shiny Onix Trousers',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "Gold trousers, like Crystal Onix of the Sevii rumours.",
+    description: "Gold trousers, like CRYSTAL ONIX of the SEVII rumours.",
     effect: { type: 'wearable' },
   },
   'legend-knit-hat': {

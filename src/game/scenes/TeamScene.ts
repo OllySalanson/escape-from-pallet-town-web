@@ -928,6 +928,11 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
       this.goTo(this.toBag);
       return;
     }
+    if (key === 'h' && this.toRescue) {
+      event.preventDefault();
+      this.goTo(this.toRescue);
+      return;
+    }
     if (pressesTheRail(event.key)) {
       return;
     }

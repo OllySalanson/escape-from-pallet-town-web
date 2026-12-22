@@ -1129,6 +1129,10 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
         this.goToTeam();
         return true;
       }
+      if (key === 'h' && this.toRescue) {
+        this.goToRescue();
+        return true;
+      }
     }
     return this.arranging.handleKey(event, this.handPiece ?? focused);
   }

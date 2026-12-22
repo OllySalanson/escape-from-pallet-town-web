@@ -143,12 +143,12 @@ describe('leaving a Pokémon with him', () => {
     expect(partner).toBeTruthy();
   });
 
-  it('will not take a fainted one, and sends it to the Pokémon Center', () => {
+  it('will not take a fainted one, and sends it to NURSE JOY', () => {
     const { stash, pidgey, rattata } = vault();
     const fainted = stash.listPokemon().find((stored) => stored.id === pidgey)!.pokemon;
     fainted.takeDamage(fainted.maxHp);
     expect(dayCareRefusal(stash, pidgey)).toBe(
-      'Your PIDGEY has fainted! I can raise it, but I can’t revive it. Take it to the Pokémon Center first.',
+      'Your PIDGEY has fainted! I can raise it, but I can’t revive it. NURSE JOY can.',
     );
 
     // Once Nurse Joy has it on its feet he takes it, as hurt as it is.

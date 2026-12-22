@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FROST_WAYS, FROST_WHOLE, frostAlone, frostFor, layFrost } from './frost';
+import { FROST_WHOLE, frostAlone, frostFor, layFrost } from './frost';
+import { EDGE_WAYS } from './screenEdge';
 
 const SCREENS = [{ width: 400, height: 240 }, { width: 360, height: 464 }, { width: 320, height: 240 }];
 const alpha = (ink: number): number => ink >>> 24;
@@ -59,7 +60,7 @@ describe('frost on the picture', () => {
     });
     expect(right).toBeGreaterThan(1_000);
     expect(left).toBe(0);
-    frostAlone(inks, frost, { grown: 1, towards: FROST_WAYS / 2 });
+    frostAlone(inks, frost, { grown: 1, towards: EDGE_WAYS / 2 });
     expect(alpha(inks[120 * 400 + 1])).toBeGreaterThan(0);
     expect(alpha(inks[120 * 400 + 398])).toBe(0);
   });

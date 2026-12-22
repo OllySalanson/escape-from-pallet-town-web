@@ -1,10 +1,11 @@
-import { ink, into, unit } from '../homeward/homewardInks';
+import { ink, into } from '../homeward/homewardInks';
 import type { Screen } from './landPaint';
+import { EDGE_WAYS, shareTowards, wayFrom, type EdgePart } from './screenEdge';
 
 /**
  * Frost growing in over the picture from its edges, as it does on a window:
  * LORELEI's, over the look they get of you (`loreleiIce.ts`) and, by itself, over the
- * raid before you have seen them (`ui/HunterFrost.ts`).
+ * raid before you have seen them (`ui/HunterEdge.ts`).
  *
  * It is grown once for a screen, as a list of the pixels it covers in the order it
  * covers them, so painting it is a walk down as much of the list as there is yet
@@ -16,12 +17,11 @@ export interface Frost {
   readonly at: Uint32Array;
   readonly when: Uint8Array;
   readonly thick: Uint8Array;
-  /** Which way from the middle the fern each is a part of grew in from, in `FROST_WAYS`ths of a turn, 0 to the right and going down. */
+  /** Which way from the middle the fern each is a part of grew in from, in `EDGE_WAYS`ths of a turn. */
   readonly way: Uint8Array;
 }
 
 export const FROST_WHOLE = 240;
-export const FROST_WAYS = 32;
 /** How much of a screen's shorter side the longest of it reaches in over: what is in the middle is never covered. */
 const REACH = 0.3;
 /** How far apart it takes hold round the edge, in pixels, and how far apart its twigs are. */
@@ -99,7 +99,7 @@ function growFrost(screen: Screen): Frost {
       }
     });
   const wayTo = (x: number, y: number): number => {
-    way = Math.round((Math.atan2(y - height / 2, x - width / 2) / (Math.PI * 2)) * FROST_WAYS + FROST_WAYS) % FROST_WAYS;
+    way = wayFrom(x - width / 2, y - height / 2);
     return Math.atan2(height / 2 - y, width / 2 - x);
   };
   // Thickest in the corners, as it is on a window: a great one leaning in out of each, and one either side of it.
@@ -171,23 +171,10 @@ export function layFrost(inks: Uint32Array, { at, when, thick }: Frost, grown: n
   }
 }
 
-/** Some of a screen's frost: how much has grown, 0 to 1, thickest towards one of its ways and not at all on the far side, or as thick all round with none. */
-export interface FrostGrown {
-  readonly grown: number;
-  readonly towards: number | null;
-}
-
 /** The same by itself, on nothing: the frost and how much of what is under it each pixel covers, as much as the most of `parts` has of it there. */
-export function frostAlone(inks: Uint32Array, { at, when, thick, way }: Frost, ...parts: readonly FrostGrown[]): void {
+export function frostAlone(inks: Uint32Array, { at, when, thick, way }: Frost, ...parts: readonly EdgePart[]): void {
   inks.fill(0);
-  const upTo = Array.from({ length: FROST_WAYS }, (_, each) =>
-    Math.max(
-      ...parts.map(({ grown, towards }) => {
-        const off = towards === null ? 0 : Math.abs(((each - towards + FROST_WAYS * 1.5) % FROST_WAYS) - FROST_WAYS / 2) / (FROST_WAYS / 2);
-        return grown * FROST_WHOLE * unit(1.25 - off * 1.9);
-      }),
-    ),
-  );
+  const upTo = Array.from({ length: EDGE_WAYS }, (_, each) => FROST_WHOLE * Math.max(...parts.map((part) => shareTowards(each, part))));
   const most = Math.max(...upTo);
   for (let each = 0; each < at.length && when[each] < most; each += 1) {
     if (when[each] < upTo[way[each]]) {

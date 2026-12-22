@@ -87,12 +87,19 @@ const LEAST_SEAT = 46;
 const GATE = 70;
 /** The room over a row's feet for the ones standing on it, and for a row with another in front: roomy first, then close. */
 const HEADROOM = [
-  { bench: 62, second: 60, row: 50 },
-  { bench: 58, second: 52, row: 48 },
-  { bench: 50, second: 44, row: 46 },
-] as const;
+  { bench: 62, second: 60, row: 50, lawn: 44 },
+  { bench: 58, second: 52, row: 48, lawn: 44 },
+  { bench: 50, second: 44, row: 46, lawn: 44 },
+];
+/**
+ * Before anything is drawn smaller than it is on BAG and RESCUE they stand
+ * close, as a crowd does: the back row up against the bench and the front row
+ * over its feet (`lawn` is how far onto the grass the back row stands).
+ */
+const CLOSE: Headroom = { bench: 50, second: 44, row: 33, lawn: 30 };
+type Headroom = (typeof HEADROOM)[number];
 
-function fitted(ask: TeamRoomAsk, unit: number, head: (typeof HEADROOM)[number]): TeamRoom | null {
+function fitted(ask: TeamRoomAsk, unit: number, head: Headroom): TeamRoom | null {
   const width = Math.floor(ask.width / unit / 2) * 2;
   const height = Math.floor(ask.height / unit);
   const tip = ask.touch ? Math.ceil(FINGERTIP / unit - 0.01) : 17;
@@ -129,7 +136,7 @@ function fitted(ask: TeamRoomAsk, unit: number, head: (typeof HEADROOM)[number])
 
   const columns = Math.max(3, Math.floor((width - 14) / (ask.touch ? Math.max(41, tip + 4) : 47)));
   const pitch = Math.min(56, Math.floor((width - 14) / columns));
-  const furthest = lawnTop + 44;
+  const furthest = lawnTop + head.lawn;
   const nearest = floor - 7;
   if (nearest < furthest) {
     return null;
@@ -150,7 +157,7 @@ function fitted(ask: TeamRoomAsk, unit: number, head: (typeof HEADROOM)[number])
     return {
       x: lawnLeft + Math.round(pitch * (column + 0.5)) + (end || Math.round((scatter(column + 3, row + 11) - 0.5) * 4)),
       y: back + row * apart + Math.round((scatter(column * 7 + 1, row + 5) - 0.5) * 6),
-      tall: Math.min(52, row === 0 ? 50 : apart - UNDERFOOT - 6),
+      tall: Math.min(52, row === 0 ? head.lawn + 6 : apart - UNDERFOOT - 6),
     };
   });
   const half = 25;
@@ -189,8 +196,10 @@ export function teamRoom(ask: TeamRoomAsk): TeamRoom {
       // Everybody it can show at once, and as roomy as that leaves it.
       const unit = device / ask.ratio;
       const best = HEADROOM.map((head) => ({ head, room: fitted(all, unit, head) })).reduce((one, other) => ((other.room?.rows ?? 0) > (one.room?.rows ?? 0) ? other : one));
-      if (best.room && wants(best.room, rows)) {
-        return fitted(ask, unit, best.head) ?? best.room;
+      const close = { head: CLOSE, room: fitted(all, unit, CLOSE) };
+      const stood = [best, close].find(({ room }) => room && wants(room, rows));
+      if (stood?.room) {
+        return fitted(ask, unit, stood.head) ?? stood.room;
       }
     }
   }

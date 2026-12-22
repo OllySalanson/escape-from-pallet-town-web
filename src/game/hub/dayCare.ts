@@ -148,7 +148,7 @@ export function dayCareReport(stay: DayCareStay, raidsNow: number): DayCareRepor
 // "Your Pidgey has grown a lot." and "Your Rattata has fainted!" were the
 // last of the harbour's boxes in sentence case (the AI-stank hunt, 7 Dec 2026).
 function fainted(name: string): string {
-  return `Your ${fireRedCaps(name)} has fainted! I can raise it, but I can’t revive it. Take it to the Pokémon Center first.`;
+  return `Your ${fireRedCaps(name)} has fainted! I can raise it, but I can’t revive it. NURSE JOY can.`;
 }
 
 /**
@@ -218,7 +218,7 @@ export const DAY_CARE_OFFER_LINES: readonly string[] = [
   // The least raid that counts is said up front: two quick dashes out and back
   // left a Pokémon where it was, and the rule came only afterwards (scenario
   // loop, 23 Nov 2026).
-  `It’s safe here from any wipe, and it grows half a level with every raid of ${DAY_CARE_LEAST_RAID_MS / 1000} seconds or more.`,
+  `It’s safe here, and grows half a level with every raid of ${DAY_CARE_LEAST_RAID_MS / 1000} seconds or more.`,
 ];
 
 /** His refusal when there is nobody else at base to battle with. */
@@ -236,8 +236,8 @@ export function dayCareTurnedAway(stash: Stash): readonly string[] | undefined {
     return undefined;
   }
   return [
-    `I run the DAY-CARE service. It’s safe here from any wipe, and a Pokémon grows half a level with every raid of ${DAY_CARE_LEAST_RAID_MS / 1000} seconds or more.`,
-    `${ONLY_ONE_LINE} If I took it, what would you battle with? Come back when you have another.`,
+    'I run the DAY-CARE service. I raise a Pokémon while you raid.',
+    `${ONLY_ONE_LINE} If I took it, what would you battle with?`,
   ];
 }
 

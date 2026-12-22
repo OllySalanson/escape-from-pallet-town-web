@@ -105,7 +105,7 @@ export function chaseLine(progress: NextStepProgress, vault: NextStepVault = {})
       // that was not on the sand yet, under cloud nobody can walk into (the
       // later-missions hunt, 7 Dec 2026). The legends are out in the vale.
       if (!isUnderCloud(BEACH_BOTTLE, cloudBanksEarned(progress))) {
-        return 'Next, a treasure: a bottle has washed up on THE BEACH past the pier, with a chart in it. Nobody has looked.';
+        return 'Next, a treasure: a bottle has washed up on THE BEACH, past the pier.';
       }
       break;
     case 'first-chart':

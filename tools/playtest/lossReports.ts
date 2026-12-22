@@ -23,7 +23,7 @@ interface Loss {
   readonly waiting?: { readonly pokemon: readonly Pokemon[]; readonly items: readonly ItemStack[]; readonly at: { readonly mapId: 'greystone-vale'; readonly tile: { readonly x: number; readonly y: number } } };
   readonly foe?: Pokemon;
   readonly beatenBy?: string;
-  readonly hunter?: 'lorelei';
+  readonly hunter?: keyof typeof HUNTERS;
 }
 
 function lost({ party, items, secure = {}, cause, waiting, foe, beatenBy, hunter }: Loss) {
@@ -58,6 +58,12 @@ const ON_THE_ROAD = { mapId: 'greystone-vale', tile: { x: 120, y: 158 } } as con
 const bulbasaur = new Pokemon(BULBASAUR, 5);
 const pidgey = new Pokemon(SPECIES_BY_ID.pidgey, 4);
 const sandshrew = new Pokemon(SPECIES_BY_ID.sandshrew, 4);
+/** `HUNTER=bruno` is whose the raid lost to a hunter is: what they lead with, and what it did. */
+const HUNTERS = {
+  lorelei: { foe: 'shellder', beatenBy: "Knocked out by SHELLDER's ICE BEAM." },
+  bruno: { foe: 'mankey', beatenBy: "Knocked out by MANKEY's LOW KICK." },
+} as const;
+const hunter = (process.env.HUNTER ?? 'lorelei') as keyof typeof HUNTERS;
 const reports = {
   // Two caught on one raid: THE LOCKER held the first, and the second waits where they fell.
   caught: lost({
@@ -85,9 +91,9 @@ const reports = {
     secure: { partner: bulbasaur, items: [{ itemId: 'potion', quantity: 2 }] },
     cause: 'defeated',
     waiting: { pokemon: [], items: [{ itemId: 'medicine-bag', quantity: 1 }, { itemId: 'money', quantity: 32 }], at: BY_THE_FOUNTAIN },
-    foe: new Pokemon(SPECIES_BY_ID.shellder, 6),
-    beatenBy: "Knocked out by SHELLDER's ICE BEAM.",
-    hunter: 'lorelei',
+    foe: new Pokemon(SPECIES_BY_ID[HUNTERS[hunter].foe], 6),
+    beatenBy: HUNTERS[hunter].beatenBy,
+    hunter,
   }),
   clock: (() => {
     const squirtle = new Pokemon(SQUIRTLE, 9);

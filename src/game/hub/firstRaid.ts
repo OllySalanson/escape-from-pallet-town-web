@@ -1,3 +1,4 @@
+import { cloudBanksLifted } from '../base/harbourCloud';
 import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS } from '../run/raidClock';
 
 /**
@@ -39,24 +40,20 @@ function raidsBegun(progress: FirstRaidProgress): number {
 }
 
 /**
- * The yard's way mark to THE RAID ARENA's door (`base/wayMark.ts`) stands
- * until this many raids have begun. Before the first it is the way to the first
- * raid; after it, a newcomer home from a raid - healed by Joy at the shore,
- * with Oak gone back up the avenue - stood in the harbour with nothing saying
- * where the next one starts, and found the arena by guessing at the red carpet
- * (the non-gamer playtest, 3 Dec 2026). Two homecomings later the way is known.
+ * The way to THE RAID ARENA is shown - the yard's way mark to its door, and the
+ * arrows up the hall's runner to the rail (`base/wayMark.ts`) - until this many
+ * missions are home. It counted raids begun, three of them, so a raid lost used
+ * one up: two new players on phones who had each lost one were given MISSION 3
+ * and then nothing, and one walked about for over a minute after MISSION 4 as
+ * well (22 Dec 2026; `docs/screens/arrow-to-the-rail/`). However often they lose,
+ * a mission still out in the vale is still what they are here for. A game with
+ * no missions to count, the sandbox's, is shown it to its first raid.
  */
-export const WAY_MARK_RAIDS = 3;
+export const WAY_MARK_MISSIONS = 6;
 
-/** Whether the yard still shows the way to THE RAID ARENA, with no words. */
-export function showsTheWayToTheArena(progress: FirstRaidProgress): boolean {
-  if (isFirstRaid(progress)) {
-    return true;
-  }
-  // A save past its first raid by a banked contract alone was written before
-  // raids were counted, and is no newcomer.
-  const begun = raidsBegun(progress);
-  return begun >= 1 && begun < WAY_MARK_RAIDS;
+/** Whether the harbour still shows the way to THE RAID ARENA, with no words. */
+export function showsTheWayToTheArena(progress: FirstRaidProgress & Parameters<typeof cloudBanksLifted>[0]): boolean {
+  return isFirstRaid(progress) || cloudBanksLifted(progress) < WAY_MARK_MISSIONS;
 }
 
 /**

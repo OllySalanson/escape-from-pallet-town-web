@@ -2,7 +2,7 @@ import type { WindowLight } from '../base/homeClock';
 import { DITHER, ink, into, unit } from '../homeward/homewardInks';
 import type { Direction } from '../movement/gridMovement';
 import { SPOTTED_BOXES, SPOTTED_TALL, SPOTTED_WIDE } from '../world/spottedMark';
-import type { Entrance } from './hunterEntrance';
+import { STILL, type Entrance, type Moved } from './entrance';
 import type { Inked } from './inks';
 import { LandPainter, behind, cameraFor, downAndBack, eased, mapView, viewBetween, type LandCamera, type LandFigure, type Screen, type Spot } from './landPaint';
 import type { StandingLand } from './landStanding';
@@ -107,16 +107,16 @@ export class LookPainter {
   public paint(inks: Uint32Array, ms: number, middle: Spot): void {
     const { screen, whole, hunter, you, partner, others, entrance } = this.kit;
     const { camera, down } = lookCamera(ms, whole, middle, hunter.foot, you.foot, screen);
-    const cold = entrance?.shiver(ms) ?? 0;
-    const standing = ({ foot, facing, from }: Standing, kept: boolean, step = 0, aside = 0): LandFigure[] => {
+    const moved = entrance?.you(ms) ?? STILL;
+    const standing = ({ foot, facing, from }: Standing, kept: boolean, step = 0, { aside, lift }: Moved = STILL): LandFigure[] => {
       const picture = from(sideSeen(facing, camera.yaw), step);
-      return picture ? [{ x: foot.x + aside, y: foot.y, picture, kept }] : [];
+      return picture ? [{ x: foot.x + aside, y: foot.y, lift, picture, kept }] : [];
     };
     const deep = down > 0.25;
     this.painter.paint(
       inks,
       camera,
-      [...others, ...(entrance?.standing(ms) ?? []), ...(partner ? standing(partner, deep, Math.floor(ms / 230) % 2, -cold) : []), ...standing(you, deep, 0, cold), ...standing(hunter, deep)],
+      [...others, ...(entrance?.standing(ms) ?? []), ...(partner ? standing(partner, deep, Math.floor(ms / 230) % 2, { aside: -moved.aside, lift: moved.lift }) : []), ...standing(you, deep, 0, moved), ...standing(hunter, deep, 0, entrance?.them?.(ms))],
       { down: deep, laid: entrance?.ground(ms) },
     );
     if (!entrance) {
@@ -125,9 +125,9 @@ export class LookPainter {
     const at = this.painter.seen(camera, you.foot);
     const marked = eased(ms, (whole ? LOOKS.whole : LOOKS.short).marked, (whole ? LOOKS.whole : LOOKS.short).marked + 80);
     if (at && marked > 0 && down > 0.6) {
-      this.mark(at.x, at.y - 30 * at.scale - Math.round(Math.sin(marked * Math.PI) * 4));
+      this.mark(at.x, at.y - (30 + moved.lift) * at.scale - Math.round(Math.sin(marked * Math.PI) * 4));
     }
-    entrance?.over(inks, ms);
+    entrance?.over(inks, ms, down > 0.6 ? at : null);
   }
 
   /** The dark coming in from the edges as somebody fixes on one thing. */

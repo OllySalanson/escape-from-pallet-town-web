@@ -19,17 +19,17 @@ describe('the town map board on HARBOUR SQUARE', () => {
     expect(isUnderCloud(SQUARE_MAP, square + 1)).toBe(false);
     expect(squareMapLines((tile) => !isUnderCloud(tile, square + 1))).toEqual([
       'HARBOUR SQUARE - a map of THE HARBOUR.',
-      'THE RAID ARENA is north, up FOSSIL AVENUE. JOY and THE BOLTHOLE are along KEEPERS’ ROW.',
+      'THE RAID ARENA: north, up FOSSIL AVENUE. JOY and THE BOLTHOLE: along KEEPERS’ ROW.',
     ]);
   });
 
-  it('names a place the homecoming its cloud lifts, and one at a time says it in the singular', () => {
+  it('names a place the homecoming its cloud lifts, and one at a time', () => {
     const lab = cloudBankIndex('lab');
     expect(readWith(lab)).not.toContain('OAK');
-    expect(readWith(lab + 1)).toContain('OAK is west, on THE QUAY.');
-    expect(readWith(cloudBankIndex('workshop') + 1)).toContain('OAK and BROCK are west, on THE QUAY.');
+    expect(readWith(lab + 1)).toContain('OAK: west, on THE QUAY.');
+    expect(readWith(cloudBankIndex('workshop') + 1)).toContain('OAK and BROCK: west, on THE QUAY.');
     expect(readWith(cloudBankIndex('long-pier'))).not.toContain('S.S. ANNE');
-    expect(readWith(cloudBankIndex('long-pier') + 1)).toContain('South through the lamps: THE LONG PIER out to the S.S. ANNE.');
+    expect(readWith(cloudBankIndex('long-pier') + 1)).toContain('THE LONG PIER and the S.S. ANNE: south.');
   });
 
   it('only ever grows as the cloud goes, and names the whole harbour once it has all gone', () => {
@@ -39,11 +39,14 @@ describe('the town map board on HARBOUR SQUARE', () => {
       for (const word of words(readWith(lifted))) expect(after.has(word), `${word}, ${lifted} banks lifted`).toBe(true);
     }
     expect(squareMapLines(() => true)).toEqual(SQUARE_MAP.lines);
-    expect(readWith(CLOUD_BANK_COUNT)).toBe(
-      'HARBOUR SQUARE - a map of THE HARBOUR. THE RAID ARENA is north, up FOSSIL AVENUE. JOY and THE BOLTHOLE are along KEEPERS’ ROW. ' +
-        'OAK, BROCK, BILL and the SEAGALLOP are west, on THE QUAY. South through the lamps: THE LONG PIER out to the S.S. ANNE. ' +
-        'East along THE DOCKS: the fish stall, the warehouses, THE HARBOUR BOUTIQUE and THE COVE. THE GREEN and THE GREAT LIBRARY are past THE BOLTHOLE. ' +
-        'Past THE GREEN, THE PROMENADE runs round the bay: the BATTLE ARENA, PIER SQUARE with the GAME CORNER and the PLEASURE PIER, THE GARDENS and the FIELD-MOVE COURSE out on THE POINT.',
-    );
+    // Never a way split over two boxes, and never a box that is a paragraph (Olly, 22 Dec 2026).
+    expect(SQUARE_MAP.lines).toEqual([
+      'HARBOUR SQUARE - a map of THE HARBOUR.',
+      'THE RAID ARENA: north, up FOSSIL AVENUE. JOY and THE BOLTHOLE: along KEEPERS’ ROW.',
+      'OAK, BROCK, BILL and the SEAGALLOP: west, on THE QUAY. THE LONG PIER and the S.S. ANNE: south.',
+      'THE HARBOUR BOUTIQUE and THE COVE: east, along THE DOCKS.',
+      'THE GREEN and THE GREAT LIBRARY: past THE BOLTHOLE.',
+      'Past THE GREEN, on THE PROMENADE: the BATTLE ARENA, the GAME CORNER, THE GARDENS and THE POINT.',
+    ]);
   });
 });

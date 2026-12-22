@@ -469,7 +469,7 @@ export function withBerriesSent(record: GameCornerRecord, source: TicketSource, 
  * it only by walking to Oak's Lab (AI playtest, 20 Nov 2026). Oak's board pins
  * every rumour heard (`base/labBoard.ts`, `rumourNotices`).
  */
-export const RUMOUR_BOUGHT_LINE = 'Heard. The slip is pinned on THE BOARD in OAK’S LAB, with every rumour you have heard.';
+export const RUMOUR_BOUGHT_LINE = 'Heard. The slip is pinned on THE BOARD in OAK’S LAB.';
 
 /** What a prize is: a thing for the vault, a Pokémon for the boxes, or a rumour said there and then. */
 export type PrizeGives =

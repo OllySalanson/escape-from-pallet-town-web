@@ -3,9 +3,10 @@ import { iconTextureKey } from '../ui/icons';
 import { drawPixelWindow } from '../ui/pixelWindow';
 
 /**
- * The little house in a white bubble over whoever comes home whatever happens:
- * one picture for it, over the pit's edge as they jump (`overTheShoulderView.ts`)
- * and at RESCUE where they are chosen (`rescueView.ts`).
+ * The little house in a white bubble over whoever comes home whatever happens,
+ * at the pit's edge as they jump (`overTheShoulderView.ts`). At RESCUE, where they
+ * are chosen, and on TEAM the same house is a plaque by their feet
+ * (`ui/kitRoomView.ts`).
  */
 
 export const SAFE_HOUSE_ICON = iconTextureKey('home');

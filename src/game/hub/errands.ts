@@ -1224,9 +1224,11 @@ export const errandSpeakerName = (errand: Pick<Errand, 'speaker' | 'called' | 'n
   errand.speaker === 'prof-oak' ? 'OAK' : (errand.called ?? errand.name).toUpperCase();
 
 /**
- * That reward as it is said to somebody come back to the game: the very line
- * the closed tab was on its way to, in the giver's name. `partner` is who was
- * given it to hold.
+ * That reward as it is said to somebody come back to the game: the keeper's
+ * thanks and what they gave, the very lines the closed tab was on its way to,
+ * in the giver's name. Of a game closed on "You handed over the TACKLE BOX."
+ * only the rod was said, and the ANGLER never got to say thank you (22 Dec
+ * 2026). `partner` is who was given it to hold.
  */
 export function giftUntoldLines(gift: GiftUntold, partner: string | undefined, spoken: (name: string, line: string) => string): readonly string[] {
   const errand = getErrand(gift.errand);
@@ -1235,7 +1237,8 @@ export function giftUntoldLines(gift: GiftUntold, partner: string | undefined, s
   }
   const reward = gift.as === 'swapped' ? errandRewardFor(errand, () => true) : errand.reward;
   const name = errandSpeakerName(errand);
-  return rewardLines(reward, (lines) => lines.map((line) => spoken(name, line)), gift.as === 'held' ? partner?.toUpperCase() : undefined);
+  const theirs = (lines: readonly string[]): readonly string[] => lines.map((line) => spoken(name, line));
+  return [...theirs(errand.thanks), ...rewardLines(reward, theirs, gift.as === 'held' ? partner?.toUpperCase() : undefined)];
 }
 
 /** Errands asked and not yet done, in catalogue order. */

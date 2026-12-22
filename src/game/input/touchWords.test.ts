@@ -170,12 +170,12 @@ describe('a menu\'s help line on the touch pad', () => {
       { code: 'KeyE', label: 'TAB >' },
     ]);
     expect(touchHelpLine('ARROWS move · ENTER pack · BKSP out · L lock · Q E tab · ESC back')).toBe(
-      'D-PAD move · OK pack · [OUT] · [LOCK] · [< TAB >] · BACK',
+      'D-PAD move · OK pack · BACK',
     );
   });
 
-  it('says each key by its tray word and the rest in the pad\'s words', () => {
-    expect(touchHelpLine('ARROWS move · ENTER use · X drop · ESC back to the raid')).toBe('D-PAD move · OK use · [DROP] · BACK to the raid');
+  it('says the pad\'s own keys, and leaves the tray\'s to its buttons', () => {
+    expect(touchHelpLine('ARROWS move · ENTER use · X drop · ESC back to the raid')).toBe('D-PAD move · OK use · BACK to the raid');
     expect(touchHelpLine('ARROWS read · O or ESC back to the raid')).toBe('D-PAD read · BACK to the raid');
     expect(touchHelpLine('ARROWS move · LEFT/RIGHT a pocket · ENTER use a disc or stone · B close')).toBe('D-PAD move · LEFT/RIGHT a pocket · OK use a disc or stone');
     expect(touchHelpLine('Arrows choose · ENTER asks to buy one · ESC leaves')).toBe('D-PAD choose · OK asks to buy one · BACK leaves');
@@ -284,8 +284,8 @@ describe('a menu\'s keycaps, on the touch pad', () => {
 describe("THE HARBOUR BOUTIQUE's pager help, on the touch pad (the phone hunt, 6 Dec 2026)", () => {
   it('names the tray key that does the same, and no Page Up or Page Down, which a phone has none of', () => {
     const keys = helpLineKeys('Q E shelf');
-    expect(touchWording(namingTrayKeys('The shelf before. Q or Page Up does the same.', keys))).toBe('The shelf before. [< SHELF] does the same.');
-    expect(touchWording(namingTrayKeys('The next shelf. E or Page Down does the same.', keys))).toBe('The next shelf. [SHELF >] does the same.');
+    expect(touchWording(namingTrayKeys('The shelf before. Q or Page Up does the same.', keys))).toBe('The shelf before. < SHELF does the same.');
+    expect(touchWording(namingTrayKeys('The next shelf. E or Page Down does the same.', keys))).toBe('The next shelf. SHELF > does the same.');
   });
 });
 
