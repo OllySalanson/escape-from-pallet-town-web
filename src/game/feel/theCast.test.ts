@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Direction } from '../movement/gridMovement';
 import { castDurationMs } from '../world/fishing';
-import { castOut, comesIn, COMES_IN_MS, FARTHEST, floatAt, landsAt, leapAt, LEAPS_AFTER_MS, LEAPS_EVERY_MS, LEAP_MS, LETS_GO_MS, lineAt, onTheHook, rodAt } from './theCast';
+import { BANK_PX, castOut, comesIn, COMES_IN_MS, FARTHEST, floatAt, keptIn, landsAt, leapAt, LEAPS_AFTER_MS, LEAPS_EVERY_MS, LEAP_MS, LETS_GO_MS, lineAt, onTheHook, OPEN_WATER_PX, rodAt } from './theCast';
 
 const FACINGS: readonly Direction[] = ['up', 'down', 'left', 'right'];
+const OPEN = { up: OPEN_WATER_PX, down: OPEN_WATER_PX, left: OPEN_WATER_PX, right: OPEN_WATER_PX };
 const SHORTEST = castDurationMs({ dots: 4, bites: true });
 const steps = (until: number): readonly number[] => Array.from({ length: Math.ceil(until / 15) }, (_step, index) => index * 15);
 
@@ -30,7 +31,7 @@ describe('the cast', () => {
     expect(onTheHook(200).bend).toBeGreaterThan(0.8);
     expect(onTheHook(LEAPS_AFTER_MS - 15).leap).toBeNull();
     for (const facing of FACINGS) {
-      const at = (through: number) => leapAt(facing, { x: 0, y: 0 }, { way: 'left', through, aside: 0 });
+      const at = (through: number) => leapAt(facing, { x: 0, y: 0 }, { way: 'left', through, aside: 0 }, OPEN);
       expect(at(0.5).y, facing).toBeLessThan(at(0).y - 12);
       expect(at(1).y, facing).toBe(at(0).y);
       // Nose up coming out, and nose down going in.
@@ -38,6 +39,19 @@ describe('the cast', () => {
     }
     expect(onTheHook(LEAPS_AFTER_MS + LEAP_MS).leap).toBeNull();
     expect(onTheHook(LEAPS_AFTER_MS).leap?.way).not.toBe(onTheHook(LEAPS_AFTER_MS + LEAPS_EVERY_MS).leap?.way);
+  });
+
+  it('is never dragged up on a bank, or leaps over one', () => {
+    const stream = { ...OPEN, left: BANK_PX, right: BANK_PX };
+    for (const ms of steps(6_000)) {
+      const now = keptIn(onTheHook(ms), 'up', stream);
+      expect(Math.abs(now.float!.aside)).toBeLessThanOrEqual(BANK_PX);
+      expect(now.rings.every(({ aside }) => Math.abs(aside) <= BANK_PX)).toBe(true);
+      if (now.leap) {
+        expect(Math.abs(leapAt('up', { x: 0, y: 0 }, now.leap, stream).x)).toBeLessThanOrEqual(BANK_PX);
+      }
+      expect(keptIn(onTheHook(ms), 'up', OPEN)).toEqual(onTheHook(ms));
+    }
   });
 
   it('is wound in and put away when nothing takes it', () => {

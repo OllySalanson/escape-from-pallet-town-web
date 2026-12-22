@@ -493,7 +493,7 @@ import { Flocks } from '../ui/Flocks';
 import { HeelPuffs } from '../ui/HeelPuffs';
 import { groundTileRound } from '../ui/groundTile';
 import { LAST_STEP, LastStep } from '../feel/lastStep';
-import { FARTHEST, THE_CAST } from '../feel/theCast';
+import { BANK_PX, FARTHEST, OPEN_WATER_PX, THE_CAST } from '../feel/theCast';
 import { WADING } from '../feel/wading';
 import { Wading } from '../ui/Wading';
 import { resolveTile } from '../world/tileset/catalogue';
@@ -8958,7 +8958,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const isDrawn = THE_CAST && Boolean(this.textures);
     const float = isDrawn ? undefined : this.drawFloat(tile);
     this.theCast?.destroy();
-    this.theCast = isDrawn ? new TheCast(this, { stands: this.currentTile, facing: this.facing, rod, far, bites: plan.bites, endsAt: castDurationMs(plan) }, this.reducedMotion) : undefined;
+    this.theCast = undefined;
+    const { x, y } = DIRECTION_DELTAS[this.facing];
+    const lands = { x: tile.x + x * (far - 1), y: tile.y + y * (far - 1) };
+    if (isDrawn) {
+      const roomTo = (way: Direction): number => (isFishingWater(this.currentMap, { x: lands.x + DIRECTION_DELTAS[way].x, y: lands.y + DIRECTION_DELTAS[way].y }) ? OPEN_WATER_PX : BANK_PX);
+      const room = { up: roomTo('up'), down: roomTo('down'), left: roomTo('left'), right: roomTo('right') };
+      this.theCast = new TheCast(this, { stands: this.currentTile, facing: this.facing, rod, far, room, bites: plan.bites, endsAt: castDurationMs(plan) }, this.reducedMotion);
+    }
     this.fishing = {
       rod,
       water: fishingWaterAt(this.currentMap.id, tile),
@@ -8975,8 +8982,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     // The float is what a cast is watched on, so the box goes to the top
     // rather than over it when the water is low on the screen.
-    const { x, y } = DIRECTION_DELTAS[this.facing ?? 'down'];
-    this.seatDialog(isDrawn ? [tile, { x: tile.x + x * (far - 1), y: tile.y + y * (far - 1) }] : [tile]);
+    this.seatDialog(isDrawn ? [tile, lands] : [tile]);
     this.dialogBox.showProgress('');
   }
 
@@ -8986,7 +8992,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   /** How many tiles out the float can go, from the one in front of the player: as far as there is water, up to `FARTHEST`. */
   private waterAhead(tile: GridPosition): number {
-    const { x, y } = DIRECTION_DELTAS[this.facing ?? 'down'];
+    const { x, y } = DIRECTION_DELTAS[this.facing];
     let far = 1;
     while (far < FARTHEST && isFishingWater(this.currentMap, { x: tile.x + x * far, y: tile.y + y * far })) {
       far += 1;
@@ -9044,6 +9050,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (cast.float) {
       paintFloat(cast.float.clear(), true).setY(cast.floatY);
     }
+    if (this.theCast && !this.reducedMotion) {
+      // Before the bite is heard: its chirp would cut that off.
+      this.partner?.hop();
+    }
     audioManager.play('fishBite');
     this.cameras.main.shake(90, 0.003);
     this.fishing = undefined;
@@ -9058,9 +9068,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // Feet apart, holding on to it.
       if (!this.riding) {
         this.player.setFrame(getWalkFrames(this.facing)[0]);
-      }
-      if (!this.reducedMotion) {
-        this.partner?.hop();
       }
     }
     this.writeQueuedWild();

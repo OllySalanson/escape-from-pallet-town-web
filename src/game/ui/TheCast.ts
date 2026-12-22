@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { followerTextureKey, isFollowerSpecies, partnerFrame } from '../base/partner';
-import { castOut, comesIn, floatAt, along, landsAt, leapAt, LEAPS_AFTER_MS, LEAPS_EVERY_MS, LETS_GO_MS, lineAt, onTheHook, rodAt, type CastNow, type Point } from '../feel/theCast';
+import { along, castOut, comesIn, floatAt, keptIn, landsAt, leapAt, LEAPS_AFTER_MS, LEAPS_EVERY_MS, LETS_GO_MS, lineAt, onTheHook, rodAt, type CastNow, type Point, type Room } from '../feel/theCast';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { atRow, FIGURE_BAND } from '../world/depths';
 import type { RodItemId } from '../world/fishing';
@@ -9,14 +9,14 @@ import { paintFloat } from '../world/fishingFloat';
 import { TILE_SIZE } from '../worldMap';
 
 const EDGE = 0x241f2e;
-/** What each rod is made of: the grip, and the rest of it, as its own icon has them. */
+/** What each rod is made of: the grip, and the rest of it. Pale, or it is lost on the water. */
 const RODS: Readonly<Record<RodItemId, { readonly grip: number; readonly rod: number }>> = {
-  'old-rod': { grip: 0x6a4028, rod: 0xc89850 },
-  'good-rod': { grip: 0x303848, rod: 0x6898c8 },
+  'old-rod': { grip: 0x8a5430, rod: 0xe8c078 },
+  'good-rod': { grip: 0x4878a8, rod: 0xd0e8f8 },
 };
 const GRIP = 0.3;
 /** The edge goes this far up it: a rod is thin at its tip. */
-const EDGED = 0.75;
+const EDGED = 0.9;
 const LINE = 0xf8f8ff;
 const FOAM = 0xd8f0ff;
 const RING_WIDE = 12;
@@ -33,6 +33,8 @@ export interface CastFrom {
   readonly rod: RodItemId;
   /** How many tiles out it goes. */
   readonly far: number;
+  /** The water round where it lands. */
+  readonly room: Room;
   readonly bites: boolean;
   /** When the water answers. */
   readonly endsAt: number;
@@ -130,11 +132,11 @@ export class TheCast {
   }
 
   private now(): CastNow | null {
-    const { far, endsAt, bites } = this.from;
+    const { far, endsAt, bites, facing, room } = this.from;
     if (this.doing === 'out') {
       return castOut(this.ms, far, endsAt, bites, this.still);
     }
-    return this.doing === 'hook' ? onTheHook(this.ms, this.still) : this.still ? null : comesIn(this.ms);
+    return this.doing === 'hook' ? keptIn(onTheHook(this.ms, this.still), facing, room) : this.still ? null : comesIn(this.ms);
   }
 
   private draw(): boolean {
@@ -143,11 +145,11 @@ export class TheCast {
       this.destroy();
       return false;
     }
-    const { rod, water, float, corner, lands, from: { facing } } = this;
+    const { rod, water, float, corner, lands, from: { facing, room } } = this;
     const pixels = rodAt(facing, now.lean, now.bend);
     const tip = pixels.at(-1)!;
     const at = now.float && floatAt(facing, tip, lands, now.float);
-    const leap = now.leap && this.shape ? leapAt(facing, lands, now.leap) : null;
+    const leap = now.leap && this.shape ? leapAt(facing, lands, now.leap, room) : null;
     rod.clear();
     this.drawRod(pixels);
     float.setVisible(at !== null && !leap);

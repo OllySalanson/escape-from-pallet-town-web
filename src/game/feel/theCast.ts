@@ -251,13 +251,28 @@ export interface Leaping extends Point {
   readonly angle: number;
 }
 
-/** Where the middle of what has leapt is. Towards you it keeps low, or it would be over your own face. */
-export function leapAt(facing: Direction, lands: Point, leap: NonNullable<CastNow['leap']>): Leaping {
+/** How many pixels of water there are round where it lands, each way. */
+export type Room = Readonly<Record<Direction, number>>;
+/** Open water, and a bank on that side. */
+export const OPEN_WATER_PX = 16;
+export const BANK_PX = 1;
+
+const kept = (at: number, back: number, on: number): number => Math.max(-back, Math.min(on, at));
+
+/** The same, with nothing dragged up on to a bank. */
+export function keptIn(now: CastNow, facing: Direction, room: Room): CastNow {
+  const [back, on] = facing === 'left' || facing === 'right' ? [room.up, room.down] : [room.left, room.right];
+  const keep = <T extends { readonly aside: number }>(each: T): T => ({ ...each, aside: kept(each.aside, back, on) });
+  return { ...now, float: now.float && keep(now.float), rings: now.rings.map(keep), leap: now.leap && keep(now.leap) };
+}
+
+/** Where the middle of what has leapt is, over the water it came out of. Towards you it keeps low, or it would be over your own face. */
+export function leapAt(facing: Direction, lands: Point, leap: NonNullable<CastNow['leap']>, room: Room): Leaping {
   const by = along(facing, leap.aside);
   const way = leap.way === 'right' ? 1 : -1;
   const high = facing === 'down' ? LEAP_PX * 0.55 : LEAP_PX;
   return {
-    x: Math.round(lands.x + by.x + way * (leap.through - 0.5) * LEAPS_ACROSS_PX),
+    x: Math.round(lands.x + kept(by.x + way * (leap.through - 0.5) * LEAPS_ACROSS_PX, room.left, room.right)),
     y: Math.round(lands.y + by.y + 5 - high * 4 * leap.through * (1 - leap.through)),
     angle: Math.round(way * (leap.through * 2 - 1) * LEAP_TURNS),
   };
