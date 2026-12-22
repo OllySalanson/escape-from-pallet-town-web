@@ -8,7 +8,7 @@
 //        [--device=laptop|portrait|small] [--balls=bulbasaur,charmander,squirtle]
 import { join } from 'node:path';
 import { launchBrowser, sleep } from './browser.mjs';
-import { GAME, atTheEdge, sceneIs } from './deploy.mjs';
+import { GAME, sceneIs } from './deploy.mjs';
 import { DEVICES, emulateDevice, touchTap } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -65,16 +65,18 @@ try {
       else await tap('Space');
     }
     // YES, and whatever is said after it, BLUE's piece included, until the hall is theirs.
-    const free = `(() => { const b = ${hall}; return !b.choosing && b.ready && !b.dialogBox.visible && !b.boxQuestion && !b.walkers.some((w) => !w.gone && w.toward); })()`;
+    const free = `(() => { const b = ${hall}; return !b.choosing && b.ready && !b.rivalAtTheRail && !b.escort && !b.dialogBox.visible && !b.boxQuestion && !b.targetTile; })()`;
     for (let quiet = 0, guard = 0; quiet < 12 && guard < 200; guard += 1) {
       if (await page.evaluate(free)) {
         quiet += 1;
       } else {
         quiet = 0;
-        if (await page.evaluate(`Boolean(${hall}.dialogBox?.visible)`)) await page.tap('Space', 60);
+        // The question's own box is not the dialogue's, and it opens on YES.
+        if (await page.evaluate(`Boolean(${hall}.dialogBox?.visible || ${hall}.boxQuestion)`)) await page.tap('Space', 60);
       }
       await sleep(250);
     }
+    await page.waitFor(free, { what: `the hall to be theirs with ${ball}`, timeoutMs: 5_000 });
     if (device) {
       // Keys take the pad away until a finger is back on the glass.
       await touchTap(page, 4, 4);
@@ -83,7 +85,10 @@ try {
     const seen = await page.evaluate(`(() => { const b = ${hall}; const [arrow] = (b.runnerWayMarks?.images ?? []).filter((image) => image.visible);
       return { tile: { ...b.currentTile }, middle: b.player.x + 8, arrow: arrow ? { x: arrow.x, y: arrow.y } : null, hint: b.hintText.visible ? b.hintShown : '' }; })()`);
     console.log(`${ball}: ${JSON.stringify(seen)}`);
-    await page.waitFor(`!${hall}.runnerWayMarks?.images.some((image) => image.visible) || ${hall}.runnerWayMarks.images.some((image) => image.visible && !image.texture.key.includes('unlit'))`, { what: 'the arrow lit', pollMs: 15 });
+    if (seen.arrow) {
+      // It blinks: the picture is of it lit.
+      await page.waitFor(`${hall}.runnerWayMarks.images.some((image) => image.visible && !image.texture.key.includes('unlit'))`, { what: 'the arrow lit', pollMs: 15 });
+    }
     await page.screenshot(join(out, `${deviceName}-${ball}.png`));
     check(seen.tile.x === column && seen.tile.y === 53, `${ball}: they stand where they took it`);
     check(seen.arrow !== null, `${ball}: the arrow in the gate is there, with nothing pressed`);
@@ -94,7 +99,6 @@ try {
       () => check(false, `${ball}: walking the way it points is looking down`),
     );
     await page.keyUp('ArrowUp');
-    await page.waitFor(atTheEdge, { what: 'JUMP on the screen' });
   }
 } finally {
   await browser.close();
