@@ -874,6 +874,27 @@ export const SOUND_EFFECTS = {
       noise(3000, 0.05, 0.05, 0.52), sq(466, 0.1, 0.038, 0.52), sq(494, 0.1, 0.038, 0.52), sweep(tri(233, 0.45, 0.045, 0.52), 104), noise(500, 0.4, 0.045, 0.52),
     ],
   },
+  blueNear: {
+    channel: 'hunter',
+    ducksMusic: true,
+    moment: 'BLUE is near, seen or not: three notes whistled by somebody who has already won, and what he is holding going off',
+    tones: [
+      // A whistle is one pure note with breath round it, and he leans on the last of them.
+      tri(988, 0.08, 0.1), noise(3200, 0.05, 0.02), tri(1175, 0.08, 0.1, 0.1), noise(3400, 0.05, 0.02, 0.1),
+      sweep(tri(1480, 0.2, 0.1, 0.2), 1319), noise(3600, 0.1, 0.025, 0.2), sweep(tri(1319, 0.16, 0.08, 0.4), 988),
+      sq(1568, 0.04, 0.035, 0.62), sq(1568, 0.04, 0.035, 0.72),
+    ],
+  },
+  blueScan: {
+    channel: 'hall',
+    moment: "BLUE's POKéDEX reads its way along the ground to you",
+    tones: [
+      sq(784, 0.03, 0.04), sq(1047, 0.03, 0.04, 0.05),
+      // Up and up, in the small steps of a thing that counts.
+      ...Array.from({ length: 8 }, (_, step) => sq(440 + step * 90, 0.03, 0.03, 0.12 + step * 0.05)),
+      sweep(tri(330, 0.28, 0.05, 0.12), 990),
+    ],
+  },
   heartbeat: {
     channel: 'heart',
     moment: "The player's heart while a hunter is close: faster and louder the nearer it is",

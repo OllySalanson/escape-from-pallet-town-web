@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { WindowLight } from '../base/homeClock';
 import { EYES_SHUT, darkFor, eyesAlone } from '../moments/agathaEyes';
+import { finderAlone } from '../moments/blueFinder';
 import { rocksAlone, rocksFor } from '../moments/brunoRocks';
 import { frostAlone, frostFor } from '../moments/frost';
 import { eased, type Screen, type Spot } from '../moments/landPaint';
@@ -28,6 +29,11 @@ interface Edge {
 }
 
 export const EDGES: Readonly<Record<HunterEdgeKind, Edge>> = {
+  // Closer with each of three notes (`blueNear`), and then it has you: it blinks twice.
+  finder: {
+    comes: 260, stays: 1_700, goes: 260, coming: (ms) => [0, 100, 200].reduce((sum, note) => sum + eased(ms, note, note + 50) / 3, 0),
+    staying: (ms) => ((ms > 180 && ms < 260) || (ms > 340 && ms < 420) ? 2 / 3 : 1), paint: (inks, screen, _, ...parts) => finderAlone(inks, screen, ...parts), ready: () => undefined,
+  },
   frost: { comes: 700, stays: 1_500, goes: 1_100, coming: (ms) => eased(ms, 0, 700), paint: (inks, screen, _, ...parts) => frostAlone(inks, frostFor(screen), ...parts), ready: frostFor },
   // In on two thuds (`brunoNear`), and back down in one.
   rocks: { comes: 580, stays: 1_400, goes: 500, coming: (ms) => 0.5 * eased(ms, 320, 370) + 0.5 * eased(ms, 520, 580), paint: rocksAlone, ready: rocksFor },

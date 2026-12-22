@@ -2,12 +2,13 @@ import type { SoundEffectName } from '../audio/soundEffects';
 import type { HunterRivalId } from './hunters';
 
 /** What each can put on the edge of the screen. */
-export type HunterEdgeKind = 'frost' | 'rocks' | 'eyes';
+export type HunterEdgeKind = 'frost' | 'rocks' | 'eyes' | 'finder';
 
 /**
  * What says which hunter is near before you have seen them: a sound that is only
  * theirs, and the edge of the screen going the way they make it, on the side they
- * are on (LORELEI's frost, BRUNO's rocks, the eyes round AGATHA: `ui/HunterEdge.ts`). It is what is left, ever after, of the
+ * are on (LORELEI's frost, BRUNO's rocks, the eyes round AGATHA,
+ * BLUE's finder: `ui/HunterEdge.ts`). It is what is left, ever after, of the
  * look they got of you the first time (`moments/hunterEntrance.ts`), and it stops
  * nobody. A hunter with no row here comes as all of them did.
  */
@@ -19,6 +20,7 @@ export interface HunterSign {
 }
 
 export const HUNTER_SIGNS: Readonly<Partial<Record<HunterRivalId, HunterSign>>> = {
+  blue: { sound: 'blueNear', edge: 'finder' },
   lorelei: { sound: 'loreleiNear', edge: 'frost', inLook: true },
   bruno: { sound: 'brunoNear', edge: 'rocks' },
   agatha: { sound: 'agathaNear', edge: 'eyes' },

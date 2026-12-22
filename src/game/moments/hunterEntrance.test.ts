@@ -4,6 +4,7 @@ import { HUNTER_SIGNS } from '../world/hunterSigns';
 import { hunterRival } from '../world/hunters';
 import { CAMERA_MOMENTS } from './cameraMoments';
 import { EYES_SHUT, eyesAlone } from './agathaEyes';
+import { layScan, scanLeft } from './blueScan';
 import { splitGround, splitLeft } from './brunoCracks';
 import { GETS_THERE_MS, SETS_OFF_MS } from './entrance';
 import { HUNTER_ENTRANCES, type OwnEntrance } from './hunterEntrance';
@@ -241,5 +242,49 @@ describe('AGATHA, who is already there', () => {
     expect(two).toBeGreaterThan(one);
     expect(three).toBeGreaterThan(two);
     expect(eyes(EYES_SHUT)).toBe(0);
+  });
+});
+
+describe('BLUE, who does not look up', () => {
+  const scan = layScan(THEM, ME);
+  const lit = (inks: Uint32Array): number => inks.reduce((sum, ink) => sum + (ink === 0 ? 0 : 1), 0);
+
+  it('reads the way along the ground to your feet, and only then has you', () => {
+    const to = (upTo: number): number => scan.when.reduce((sum, when, at) => sum + (scan.picture.inks[at] !== 0 && when <= upTo ? 1 : 0), 0);
+    expect(to(0)).toBe(0);
+    expect(to(scan.long / 2)).toBeGreaterThan(0);
+    expect(to(scan.whole)).toBe(lit(scan.picture.inks));
+    // The ground is still seen through it.
+    expect(lit(scan.picture.inks)).toBeLessThan(scan.long * 24 * 0.75);
+  });
+
+  it('is never on a wall or on water', () => {
+    const kept = layScan(THEM, ME, (x) => x < 24);
+    kept.picture.inks.forEach((ink, at) => {
+      if (ink !== 0 && Math.floor((kept.left + (at % kept.picture.width)) / 16) >= 24) {
+        throw new Error('light on a wall');
+      }
+    });
+  });
+
+  it('has what is held up in it the whole time it looks, and closes on you', () => {
+    const { standing: up } = HUNTER_ENTRANCES.blue({ screen: SCREENS[0], light: 'day', name: 'BLUE', face: figure(FACE), plate: HUNTER_PLATES.blue!, hunter: THEM, you: ME, open: () => true });
+    expect(up(0)).toHaveLength(0);
+    const [held] = up(SETS_OFF_MS);
+    expect(Math.hypot(held.x - THEM.x, held.y - THEM.y)).toBeLessThan(16);
+    expect(up(GETS_THERE_MS + 60)[0].picture).not.toBe(held.picture);
+    expect(up(GETS_THERE_MS + 400)[0].picture).toBe(held.picture);
+  });
+
+  it('goes out from BLUE to you', () => {
+    const inks = new Uint32Array(scan.picture.inks.length);
+    const left = (gone: number): number => {
+      scanLeft(inks, scan, gone);
+      return lit(inks);
+    };
+    expect(left(0)).toBe(lit(scan.picture.inks));
+    expect(left(0.4)).toBeLessThan(left(0));
+    expect(left(0.4)).toBeGreaterThan(0);
+    expect(left(1)).toBe(0);
   });
 });
