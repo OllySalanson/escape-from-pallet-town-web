@@ -83,7 +83,7 @@ function atTheBoltholeDoor({ partnerFainted = false } = {}) {
       then();
     },
     oakToHisShore: () => events.push("Oak to his lab's cloud"),
-    lookAtTheCloud: () => false,
+    lookAtThePlace: () => 0,
     hearFirstWords: () => undefined,
   });
   return { scene: scene as unknown as Driven, said, stamped, events, oak };
@@ -150,9 +150,9 @@ describe("Oak's own want at THE BOLTHOLE's door", () => {
     const looks: string[] = [];
     Object.assign(scene as object, {
       still: false,
-      lookAtTheCloud: () => {
+      lookAtThePlace: () => {
         looks.push('look');
-        return true;
+        return 1;
       },
       oakToHisShore: (walker: unknown, watched: boolean) => looks.push(`Oak to his lab's cloud${walker === oak && watched ? ', watched' : ''}`),
     });
