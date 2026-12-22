@@ -12,6 +12,11 @@ const WOOD = picture([
   'afgaeeeeeeeeceea', 'aggaddddddddcdda', 'aaaccccccccccdda', 'addcddddddddcdda', 'addcddddddddcdda', 'aaaaaaaaaaaaaaaa', 'ahhhhhhhhhhhhhha', 'hhhhhhhhhhhhhhhh',
 ]);
 const GLASS = picture(['aaaaaaaaaaaaaaaa', ...Array<string>(10).fill('appppppppppppppa'), 'aqqqqqqqqqqqqqqa', 'aqqqqqqqqqqqqqqa', 'aaaaaaaaaaaaaaaa', 'abbbbbbbbbbbbbba', 'bbbbbbbbbbbbbbbb']);
+/** The MILL's, whose handle is dull brass and no brighter than its shading. */
+const DULL = picture([
+  'abbbbbbbbbbbbbba', 'abbaaaaaaaaaabba', 'abcaddddddddacca', 'abcadeeeeeeeacca', 'abcadeeeeeeeacca', 'abcadeeeeeeeacca', 'abcadeeeeeeeacca', 'abcaffffffffacca',
+  'aggcccccccccccca', 'ahpgccccccccccca', 'appgqqqqqqqqqqqa', 'aggbbbbbbbbbbbba', 'abbbbbbbbbbbbbba', 'aaaaaaaaaaaaaaaa', 'ahhhhhhhhhhhhhha', 'hhhhhhhhhhhhhhhh',
+]);
 const ARCH = picture([...Array<string>(14).fill('aaaaaaaaaaaaaaaa'), 'abbbbbbbbbbbbbba', 'bbbbbbbbbbbbbbbb']);
 
 const pixel = (drawn: ArrayLike<number>, x: number, y: number): number[] => Array.from({ length: 4 }, (_each, part) => drawn[(y * 16 + x) * 4 + part]);
@@ -20,6 +25,7 @@ describe('a door', () => {
   it('is found inside its frame: one leaf with a handle, two without, and none in an archway', () => {
     expect(doorIn(WOOD)).toMatchObject({ x: 1, y: 0, width: 14, height: 13, leaves: 1 });
     expect(doorIn(GLASS)).toMatchObject({ x: 1, y: 1, width: 14, height: 12, leaves: 2 });
+    expect(doorIn(DULL)).toMatchObject({ x: 1, y: 0, width: 14, height: 13, leaves: 1 });
     expect(doorIn(ARCH)).toBeNull();
     expect(doorIn(new Uint8ClampedArray(16 * 16 * 4))).toBeNull();
   });

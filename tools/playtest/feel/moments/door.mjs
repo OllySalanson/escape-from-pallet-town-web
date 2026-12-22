@@ -7,7 +7,8 @@ export default async ({ deploy, world, press, wait, film }) => {
     const at = w.currentTile;
     const doors = w.currentMap.warps.filter(({ source, toward, art, secondary }) => toward === 'up' && art?.width === 1 && !secondary && [0, 1, 2, 3].every((n) => free(source.x, source.y + n)))
       .map(({ source }) => ({ ...source, far: Math.abs(source.x - at.x) + Math.abs(source.y - at.y) })).sort((a, b) => a.far - b.far);
-    return doors[${Number(process.env.DOOR ?? 0)}];
+    // `DOOR=x,y` is the doorstep to go in at; else the nearest.
+    return doors.find(({ x, y }) => x + ',' + y === ${JSON.stringify(process.env.DOOR ?? '')}) ?? doors[0];
   })()`);
   await world(`(() => {
     const { returnLocation, ...rest } = w.raidCarriage();
