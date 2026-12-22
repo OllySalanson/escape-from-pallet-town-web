@@ -239,8 +239,15 @@ try {
   const twice = await page.evaluate(`${WORLD}.lootForCurrentMap().filter((each) => each.itemId === 'medicine-bag').length`);
   check(twice === 0, 'with the medicine bag not laid again in its own place');
   // THE MAP, on M: the bag is on it, so the one raid it waits can be spent going back for it.
-  await press('KeyM');
-  await wait(900);
+  // It is painted off the page's own thread the first time, so what is waited for is the player's mark and not a time.
+  const openTheMap = async () => {
+    await press('KeyM');
+    for (let tries = 0; tries < 120 && !(await page.evaluate(`Boolean(document.querySelector('.chart-screen [data-chart-here]:not([hidden])'))`)); tries += 1) {
+      await new Promise((wake) => setTimeout(wake, 250));
+      await wait(100);
+    }
+  };
+  await openTheMap();
   const pinned = `Boolean(document.querySelector('.chart-screen .chart-lost:not([hidden])'))`;
   check(await page.evaluate(pinned), 'THE MAP shows where the bag lies');
   await shot('3a-the-map');
@@ -266,9 +273,12 @@ try {
   check(await page.evaluate(`${WORLD}.bag.count('medicine-bag') === 1`), 'and the medicine bag is taken back out of it');
   check(await page.evaluate(`${WORLD}.runSession.onAir === true`), 'which puts the raid on air');
   await shot('4-back-in-the-pack');
-  await press('KeyM');
-  await wait(900);
+  // SPACE takes each as it is found: the pin stands until the last of them is out.
+  await until(`${WORLD}.poisHere().filter((each) => each.id === '${HAUL_BAG}').every((each) => ${WORLD}.piecesLeftIn(each) === 0)`, 'the bag emptied');
+  await readThrough();
+  await openTheMap();
   check(!(await page.evaluate(pinned)), 'and the bag, empty, is off THE MAP');
+  await shot('5-the-map-after');
 } finally {
   await browser.close();
 }
