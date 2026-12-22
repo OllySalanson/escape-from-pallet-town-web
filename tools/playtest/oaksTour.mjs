@@ -638,9 +638,12 @@ try {
         }
         await until(`${GAME}.scene.isActive('base') && ${BASE}.ready`, 'CONTINUE, into the harbour');
         await wait(2500);
-        reloaded = { ...(await state()), liftedBefore: lifted, liftedAfter: (await saved()).raidProgress.cloudLifted };
+        reloaded = { ...(await state()), liftedBefore: lifted, liftedAfter: (await saved()).raidProgress.cloudLifted, toldBefore: (await saved()).raidProgress.arenaTaleTold ?? 0 };
         console.log(`     after the reload: ${JSON.stringify(reloaded)}`);
         await shot('after-the-reload', true);
+        // Said again from beside them, it is the same line heard: read, and counted once.
+        if (heard.at(-1) === reloaded.line) heard.pop();
+        last = '';
         quiet = 0;
         continue;
       }
@@ -771,7 +774,7 @@ try {
     console.log(`     walked by Oak: ${walkedFrames.count} frames, a key held against the walk on each`);
     check(walkedFrames.count > 0, 'Oak walked them somewhere, with the keys held against him');
     check(steered.length === 0, `no key steered the player off the way Oak walked them (${JSON.stringify(steered.slice(0, 3))})`);
-    const taleFrom = Number(savedAtStart?.raidProgress?.arenaTaleTold ?? 0);
+    const taleFrom = reloaded?.toldBefore ?? Number(savedAtStart?.raidProgress?.arenaTaleTold ?? 0);
     const told = (await saved()).raidProgress.arenaTaleTold ?? 0;
     console.log(`     Oak's tale on these walks: ${JSON.stringify(taleHeard)} (told ${taleFrom} before, ${told} now)`);
     check(new Set(taleHeard).size === taleHeard.length, 'no line of the tale was said twice');
