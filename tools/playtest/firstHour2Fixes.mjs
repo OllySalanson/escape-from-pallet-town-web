@@ -3,7 +3,7 @@
 // build (`tools/playtest/README.md`). Run against a build of `main` and of the
 // fix, it photographs the same moments both ways (`docs/screens/first-hour-2-fixes/`).
 //
-//   node tools/playtest/firstHour2Fixes.mjs <url> <out-dir> [--port=N] [--only=marshal,noballs,fainted]
+//   node tools/playtest/firstHour2Fixes.mjs <url> <out-dir> [--port=N] [--only=marshal]
 //
 // Prints one PASS or FAIL per check, as the fix means it to come out, and
 // leaves a picture of each. Exit code 1 is a FAIL - which a build of `main` is
@@ -11,7 +11,7 @@
 // screen, was fixed by #510 and is photographed by its own fixer.)
 import { mkdirSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
-import { GAME, SAVE_KEY, openHallPanel, sceneIs, walkIntoBase, RIM_CARD_WORDS } from './deploy.mjs';
+import { GAME, SAVE_KEY, sceneIs, walkIntoBase } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -106,8 +106,8 @@ try {
 
   if (wanted('marshal')) {
     // Finding 1 was her sending a stranger with no balls to Bill. She only
-    // greets now (`hub/keeperGreetings.ts`), and the rim's card says where
-    // balls come from (the 'noballs' check below).
+    // greets now (`hub/keeperGreetings.ts`), and nobody has to say where
+    // balls come from: a pack with none in it goes up red at the pit's edge.
     await gameWith(`(save) => { ${hasBeenOut} ${noBalls} }`);
     await walkIntoBase(page, 'raid-arena', { press, until, wait });
     // The walk in leaves the bench open: put the Charmander on it and step back into the hall.
@@ -125,30 +125,6 @@ try {
     check('and says nothing more', !(await page.evaluate(`${base}.dialogBox?.visible`)));
   }
 
-  if (wanted('noballs')) {
-    // Finding 4: the rim card with no balls at base.
-    await gameWith(`(save) => { ${hasBeenOut} ${noBalls} }`);
-    await walkIntoBase(page, 'raid-arena', { press, until, wait });
-    await openHallPanel(page, 'rim', { press, until, wait });
-    await until(`${sceneIs('hub')} && !!document.querySelector('.rim-card')`, 'the card');
-    await wait(300);
-    const card = await page.evaluate(RIM_CARD_WORDS);
-    await shot('rim-no-balls');
-    check('the card says a found ball still catches', /only catch with a ball you find out there/.test(card) && !/nothing can be caught/.test(card), card.replace(/\n+/g, ' | '));
-  }
-
-  if (wanted('fainted')) {
-    // Finding 3: home from a wipe with everyone fainted, at the rail before Joy.
-    await gameWith(`(save) => { ${hasBeenOut} for (const stored of save.stash.pokemon) stored.pokemon.currentHp = 0; }`);
-    await walkIntoBase(page, 'raid-arena', { press, until, wait });
-    await openHallPanel(page, 'rim', { press, until, wait });
-    await until(`${sceneIs('hub')} && !!document.querySelector('.rim-card')`, 'the card');
-    await wait(300);
-    const card = await page.evaluate(RIM_CARD_WORDS);
-    await shot('rim-all-fainted');
-    check('the card says Joy can revive them', /Joy can revive them/.test(card), card.replace(/\n+/g, ' | '));
-    check('and nothing in red about a wipe costing everything', !/a wipe costs you everything/.test(card));
-  }
 } catch (error) {
   failed = true;
   console.log(`FAIL driver - ${error.message}`);

@@ -2,12 +2,11 @@ import { isPlaytestRun } from '../dev/playtestMode';
 import { capRider } from '../hub/capRider';
 import { errandDistrict, errandThing } from '../hub/errands';
 import { isFirstRaid } from '../hub/firstRaid';
-import { isHurt } from '../hub/railWarning';
 import { RaidOutlook, type MissionAt } from '../hub/raidOutlook';
 import { formatRecoveryClock } from '../hub/recovery';
-import { rimLandingOrder } from '../hub/rimCard';
 import type { GridPosition } from '../movement/gridMovement';
 import { friendRoom } from '../raidRoom/friendRoom';
+import type { Pokemon } from '../pokemon';
 import { landingPlace, requireInsertion, type RunInsertion } from '../run/runGeneration';
 import { raidsDeployed } from '../save/SaveManager';
 import type { StashedPokemon } from '../stash';
@@ -34,14 +33,24 @@ export interface EdgeFloor {
 
 type EdgeKit = Pick<ArenaKit, 'game' | 'flow' | 'picks'>;
 
+/** Below this share of their HP somebody's bar stands over them. */
+const HURT_BELOW_SHARE = 1 / 2;
+
+/** Whether somebody is in no state to go over: below half their HP, or with a status on them. */
+export const isHurt = ({ primaryStatus, currentHp, maxHp }: Pick<Pokemon, 'primaryStatus' | 'currentHp' | 'maxHp'>): boolean =>
+  primaryStatus !== null || currentHp < maxHp * HURT_BELOW_SHARE;
+
 /**
- * The ways in the view goes through, map by map and west to east: while a room
- * is held, only those on its map. A first raid goes where Oak has walked them,
- * so a map a player made is not there to be gone to until the second.
+ * The ways in the view goes through, map by map as they are offered and west to
+ * east on each, so RIGHT goes the way the lights lie: while a room is held, only
+ * those on its map. A first raid goes where Oak has walked them, so a map a
+ * player made is not there to be gone to until the second.
  */
 export function edgeWays(kit: EdgeKit): readonly RunInsertion[] {
   const held = heldRoomMapId() ?? (isFirstRaid(kit.game.raidProgress) ? requireInsertion(kit.flow.insertionId).mapId : null);
-  return rimLandingOrder(offeredInsertions(kit.game.raidProgress).filter(({ mapId }) => !held || mapId === held));
+  const ways = offeredInsertions(kit.game.raidProgress).filter(({ mapId }) => !held || mapId === held);
+  const maps = [...new Set(ways.map(({ mapId }) => mapId))];
+  return ways.sort((a, b) => maps.indexOf(a.mapId) - maps.indexOf(b.mapId) || a.position.x - b.position.x || a.position.y - b.position.y);
 }
 
 export function edgeShown(kit: EdgeKit, floor: EdgeFloor, now: Date = new Date()): EdgeShown {

@@ -1,4 +1,3 @@
-import { formatRecoveryClock } from '../hub/recovery';
 import { isDawn, windowLight, type WindowLight } from './homeClock';
 
 /**
@@ -39,10 +38,4 @@ export function raidSky(now: Date, waited: WindowLight | undefined): WindowLight
 /** What waiting for a sky costs, off a raid clock of `clockMs`. */
 export function clockAfterWaiting(clockMs: number, waited: boolean): number {
   return waited ? Math.max(0, clockMs - WAIT_FOR_DARK_MS) : clockMs;
-}
-
-/** The rim's Sky line for a sky waited for. */
-export function waitedSkyNote(light: WindowLight): string {
-  // A sentence, where it opened "night: you wait ..." in lower case (the first-missions hunt, 6 Dec 2026).
-  return `You'll wait on the rim for ${light === 'night' ? 'full dark' : 'dusk'}, which costs ${formatRecoveryClock(WAIT_FOR_DARK_MS)} of the raid clock`;
 }

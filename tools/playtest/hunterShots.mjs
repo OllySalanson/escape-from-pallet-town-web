@@ -48,8 +48,6 @@ try {
   // Point at the Potion row so its help line says why it is packed.
   await page.evaluate(`document.querySelector('button[data-count-kind="item"][data-count-id="potion"][data-count-dir="-1"]')?.focus()`);
   await shot('01-loadout-medicine-packed');
-  await openHallPanel(page, 'rim', { press, until, wait });
-  await shot('02-rim-hunter');
   await jumpIn(page, { press, until, wait });
   await wait(600);
   for (let i = 0; i < 12; i += 1) { await press('Space'); await wait(200); }

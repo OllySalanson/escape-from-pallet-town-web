@@ -15,7 +15,7 @@
  * have walked to: `floodplain-relay=9 route-1=5`. A map left out is walked to
  * its nearest three, and `mapId=0` leaves it dark. The file is a
  * `raidProgress.surveyed` record, so it goes straight to `--survey=` on
- * `dropinShots.mjs`, `wallMapShots.mjs`, `renderBase.mts` and `minimap.mts`.
+ * `wallMapShots.mjs`, `renderBase.mts` and `minimap.mts`.
  */
 import { writeFileSync } from 'node:fs';
 import { getWorldMap, WORLD_MAPS, type WorldMapId } from '../../src/game/worldMap';

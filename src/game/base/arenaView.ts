@@ -44,7 +44,7 @@ import { knownOnChart } from '../world/chartKnown';
 import { chartSheetsFor } from '../ui/chartSheets';
 import { TWINKLE_STEP_MS, isDimmed, townLights, type TownLight } from './pitClock';
 import { FLARE_FRAMES, FLARE_HEIGHT, FLARE_WIDTH, RING_OF_FIRE_MS, flareAt } from './ringOfFire';
-import { hallMarksTheWayIn, shareTheRim, showsThroughTheHole, type HallRect, type RimLanding, type RimShare } from './arenaRim';
+import { shareTheRim, showsThroughTheHole, type RimLanding, type RimShare } from './arenaRim';
 import {
   PIT_FLOOR_SIZE,
   RING_ORIGIN,
@@ -547,14 +547,10 @@ export class ArenaView {
   private frameValue: PitFrame;
   private shareValue: RimShare;
   private aimedId: string | null = null;
-  /** Whether the jump's stake card is up over the hole (`stakeShown`). */
-  private stakeUp = false;
   /** The portal is up over the hall, with its own mark and name on the way in (`ArenaPortalView`). */
   private portalMarks = false;
   /** The portal stands over the rail, the hall dimmed under it (`coveredByThePortal`). */
   private underPortal = false;
-  /** Where the rim's card stands over the hall, in hall pixels: it names the way in itself. */
-  private card: HallRect | null = null;
   private lastPlayer = { x: 0, y: 0 };
   /** How far over the fence the player is leaning (`leanOver`). */
   private peekDepthValue = 0;
@@ -1696,15 +1692,14 @@ export class ArenaView {
       }
       if (landing.id === this.aimedId) {
         aimed = showsThroughTheHole(landing.tile, player, this.frameValue, this.podiumAmount()) ? point : null;
-        // Its light is the mark's middle, and steps back with it for the stake card.
-        image.setVisible(!beat && !this.stakeUp);
+        image.setVisible(!beat);
       } else {
         image.setVisible(true);
       }
     }
-    // Not where the portal or the rim's card says it already (`hallMarksTheWayIn`),
-    // nor in among the jump's stake card (`stakeShown`).
-    if (aimed && (this.stakeUp || !hallMarksTheWayIn(aimed, this.portalMarks, this.card))) {
+    // Not while the portal is up over the hall: it marks and names the way in
+    // itself, and MILL SQUARE was said twice (the missions hunt, 6 Dec 2026).
+    if (this.portalMarks) {
       aimed = null;
     }
     this.look.setVisible(aimed !== null);
@@ -1724,14 +1719,9 @@ export class ArenaView {
     }
   }
 
-  /**
-   * Whether the portal is up over the hall and marks the way in itself, and
-   * where the rim's card stands over the hall (in hall pixels): the hall marks
-   * the way in only where neither does.
-   */
-  public marksElsewhere(portal: boolean, card: HallRect | null): void {
+  /** Whether the portal is up over the hall and marks the way in itself, so the hall does not. */
+  public marksElsewhere(portal: boolean): void {
     this.portalMarks = portal;
-    this.card = card;
   }
 
   /**
@@ -1755,15 +1745,6 @@ export class ArenaView {
         halo.setVisible(false);
       }
     }
-  }
-
-  /**
-   * The jump's AT RISK and SAFE stand over the hole for a breath, and the mark
-   * round the way in steps back while they do, as the portal's does
-   * (`ArenaPortalView.stakeShown`).
-   */
-  public stakeShown(up: boolean): void {
-    this.stakeUp = up;
   }
 
   /** Which way in the mark is on, and what it is called, or nothing. */

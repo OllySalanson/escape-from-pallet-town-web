@@ -497,38 +497,6 @@ export function standingJobWalk(
   return jobWalks.get(key);
 }
 
-/** How much of the clock another way in must save on a job before the rim names it. */
-export const QUICKER_LANDING_MS = 30_000;
-
-/**
- * The way in that walks this standing job quickest, when it walks it at least
- * `QUICKER_LANDING_MS` sooner than `from`. A job's stops are placed off the
- * map's front door, because the board is dealt before a landing is chosen, so
- * from a landing across the map it can be most of the raid: the north bug hunt
- * (11 Nov 2026) took a Line survey in the west and centre of the vale from the
- * Rest House, at its far east. The rim says the walk from the chosen way in
- * and, when another on offer is much shorter, which.
- */
-export function quickerLandingFor<Landing extends { readonly position: GridPosition }>(
-  contract: RaidContract,
-  from: GridPosition,
-  landings: readonly Landing[],
-  progress: StandingBoardProgress,
-): { readonly landing: Landing; readonly walk: number } | undefined {
-  const here = standingJobWalk(contract, from, progress);
-  if (here === undefined) {
-    return undefined;
-  }
-  let best: { readonly landing: Landing; readonly walk: number } | undefined;
-  for (const landing of landings) {
-    const walk = standingJobWalk(contract, landing.position, progress);
-    if (walk !== undefined && (best === undefined || walk < best.walk)) {
-      best = { landing, walk };
-    }
-  }
-  return best && (here - best.walk) * STEP_DURATION_MS >= QUICKER_LANDING_MS ? best : undefined;
-}
-
 function measureJobWalk(
   contract: RaidContract,
   from: GridPosition,
@@ -1086,8 +1054,8 @@ function takenTiles(map: WorldMapDefinition, defeatedBosses: readonly string[]):
 /**
  * The longest walk a dispatch may ask, from the map's front door to the case
  * and out by its one exit: a quarter of the raid clock walked straight, so the
- * rim's allowance for fights, turns and finds (two and a half times the walk,
- * `HubScene`'s `JOB_WALK_ALLOWANCE`) still leaves a third of the clock over.
+ * allowance for fights, turns and finds (two and a half times the walk,
+ * `JOB_WALK_ALLOWANCE`) still leaves a third of the clock over.
  * Uncapped, a returning save was dealt a case 442 steps from the only exit that
  * took it - 'allow 4:45' of 5:00 - and the clock ran out on it into the 0:00
  * hunter (first-hour playtest, 26 Nov 2026).

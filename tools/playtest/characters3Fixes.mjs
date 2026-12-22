@@ -3,14 +3,14 @@
 // (`tools/playtest/README.md`). Run against a build of `main` and of the fix,
 // it photographs the same moments both ways (`docs/screens/characters-3-fixes/`).
 //
-//   node tools/playtest/characters3Fixes.mjs <url> <out-dir> [--port=N] [--only=locker,grow,room,stone,walk]
+//   node tools/playtest/characters3Fixes.mjs <url> <out-dir> [--port=N] [--only=locker,grow,room,stone]
 //
 // Prints one PASS or FAIL per check, as the fix means it to come out, and
 // leaves a picture of each. Exit code 1 is a FAIL - which a build of `main` is
 // expected to give.
 import { mkdirSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
-import { GAME, SAVE_KEY, jumpIn, openHallPanel, sceneIs, walkIntoBase, RIM_CARD_WORDS } from './deploy.mjs';
+import { GAME, SAVE_KEY, jumpIn, openHallPanel, sceneIs, walkIntoBase } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -158,18 +158,6 @@ try {
     await wait(400);
     await shot('stone-after');
     check('a key ends it, and the list says what happened', /evolved into Raichu/.test(await help()), await help());
-  }
-
-  if (wanted('walk')) {
-    // The clarity note: how much of the clock the job on the board is walking.
-    await gameWith(`(save) => { ${hasBeenOut} save.raidProgress.standingContractsBanked = 6; }`);
-    await walkIntoBase(page, 'raid-arena', { press, until, wait });
-    await openHallPanel(page, 'rim', { press, until, wait });
-    await until(`${sceneIs('hub')} && !!document.querySelector('.rim-card')`, 'the card');
-    await wait(300);
-    const card = await page.evaluate(RIM_CARD_WORDS);
-    await shot('rim-job-walk');
-    check('the Job line says how long the job walks', /Walked straight with no stops, it takes \d+:\d\d of your \d+:\d\d; allow \d+:\d\d/.test(card), card.replace(/\n+/g, ' | '));
   }
 } catch (error) {
   failed = true;

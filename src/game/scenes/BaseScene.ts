@@ -3185,11 +3185,6 @@ export class BaseScene extends Phaser.Scene {
       refused: (line) => this.nobodyJumps(line),
       dress: () => this.dressPlayer(),
       jump: (world) => this.beginJump(world),
-      aim: (id) => this.aimAtInsertion(id),
-      team: () => {
-        this.closeHallPanel(true);
-        this.openTeam(() => this.openHallPanel('rim'));
-      },
     };
     const mapId = requireInsertion(flow.insertionId).mapId;
     const view = new ArenaView(this, game, this.still, mapId, this.landingsOn(mapId, game));
@@ -3382,11 +3377,11 @@ export class BaseScene extends Phaser.Scene {
     } else if (!wanted && portal.open) {
       portal.hide();
     }
-    portal.moveTo(region, true);
+    portal.moveTo(region);
     portal.trackPit(arena.holeOnScreen());
     portal.aim(this.aimed?.id ?? null, this.aimed ? this.landingName(this.aimed) : '');
     portal.update(deltaMs);
-    arena.marksElsewhere(portal.showing, null);
+    arena.marksElsewhere(portal.showing);
     // Stood on the portal's edge, they are not also stood faintly at the rail under it,
     // and nor is anything the pit marks, which the portal marks itself. So it is
     // over their shoulder too.
@@ -3417,12 +3412,13 @@ export class BaseScene extends Phaser.Scene {
       // phone, its last three letters peeking out (newcomer bug hunt, 6 Dec 2026).
       this.aimed = null;
     } else if (this.edge || this.arenaPanel === 'rim' || (!this.targetTile && beforeTheGate(this.currentTile) && !this.homecomingHeld)) {
+      // At the edge, or on the way up to it with the moves somebody could learn asked first (`askTheMoves`).
       this.aimed = arena.share.landings.find((landing) => landing.id === kit.flow.insertionId) ?? null;
       this.railTileRead = this.currentTile;
     } else if (this.dialogBox.visible) {
-      // Being spoken to on the way to the rim's panel: a way in chosen on the way here is still the one chosen.
+      // Being spoken to on the way to the gate: a way in chosen on the way here is still the one chosen.
     } else if (this.railTileRead) {
-      // Back from the rim's panel without a step: NOT YET keeps the way in it was on.
+      // Back from the edge without a step: not yet keeps the way in it was on.
     } else if (!this.targetTile && isAtRim(this.currentTile) && !this.homecomingHeld) {
       const below = landingBelow(this.currentTile, arena.share);
       if (below && below.id !== this.aimed?.id) {
@@ -3442,25 +3438,17 @@ export class BaseScene extends Phaser.Scene {
 
   /** How much of the canvas a panel over the hall covers, in game pixels from the right and from the foot. */
   private panelCover(): { readonly right: number; readonly bottom: number } {
-    if ((!this.arenaPanel && !this.favoursScreen) || typeof document === 'undefined') {
+    if (!this.favoursScreen || typeof document === 'undefined' || this.panelLean.covering === 0) {
       return { right: 0, bottom: 0 };
     }
-    if (this.favoursScreen && this.panelLean.covering === 0) {
-      return { right: 0, bottom: 0 };
-    }
-    const element = document.querySelector<HTMLElement>('#screens .arena-panel, #screens .favour-menu');
+    const element = document.querySelector<HTMLElement>('#screens .favour-menu');
     const panel = element?.getBoundingClientRect();
     const canvas = this.game.canvas.getBoundingClientRect();
     if (!element || !panel || canvas.width === 0) {
       return { right: 0, bottom: 0 };
     }
     const scale = canvas.width / this.scale.width;
-    // The rim's card stands down the right of a wide window, as the other panels do, and along the foot of a tall one
-    // (`HubScene.dockPanel` says which). Told by where its left edge stood, a phone's card along the foot - the menu
-    // layer stands in from the game's edge round the touch pad - read as covering the whole game, and the pit was
-    // never seen whole (the visual hunt, 6 Dec 2026).
-    const alongTheFoot = element.classList.contains('is-rim') && !element.hasAttribute('data-rim-side');
-    return !alongTheFoot && panel.left > canvas.left + 1
+    return panel.left > canvas.left + 1
       ? { right: Math.max(0, (canvas.right - panel.left) / scale), bottom: 0 }
       : { right: 0, bottom: Math.max(0, (canvas.bottom - panel.top) / scale) };
   }
@@ -3468,9 +3456,8 @@ export class BaseScene extends Phaser.Scene {
   /**
    * The hall's camera (`base/hallCamera.ts`). It leans in over the pit from
    * wherever the player stands, by their pixel and never their tile, right out
-   * over it while they lean over the fence, keeps them in what a panel leaves of
-   * the screen, and with the rim's panel up comes right round to the way in being
-   * looked at. A spring behind a lead, so it is a person looking somewhere: it
+   * over it while they lean over the fence, and keeps them in what a panel leaves of
+   * the screen. A spring behind a lead, so it is a person looking somewhere: it
    * starts and stops gently, and only cuts on arriving or for reduced motion.
    */
   private settleHallCamera(deltaMs: number, snap: boolean): void {
@@ -3837,16 +3824,6 @@ export class BaseScene extends Phaser.Scene {
     }
   }
 
-  /** The cursor on the rim's panel has come to another way in: the pit swings round to it. */
-  private aimAtInsertion(insertionId: RunInsertionId): void {
-    const arena = this.arena;
-    if (!arena) {
-      return;
-    }
-    const { mapId } = requireInsertion(insertionId);
-    arena.showMap(mapId, this.landingsOn(mapId));
-  }
-
   /**
    * What each station's caption says under its name: the state of it, so the
    * loadout can be read from across the room.
@@ -3883,7 +3860,7 @@ export class BaseScene extends Phaser.Scene {
    * BENCH, the RACK and the LOCKER are for, then the one thing wrong with the
    * raid being got ready, then ask about raiding with a friend (the harbour
    * audit, 27 Nov 2026): the stations say what they hold on their captions,
-   * the rim's card says what is wrong, and the friend board asks its own
+   * the gate says what is wrong, and the friend board asks its own
    * question (`askAtTheFriendBoard`).
    */
   private speakToMarshal(room: BaseRoom): void {
@@ -7640,6 +7617,7 @@ export class BaseScene extends Phaser.Scene {
       },
       still: this.still,
       raids: raidsDeployed(this.savedGame.raidProgress),
+      lay: (mapId) => arena.showMap(mapId, this.landingsOn(mapId)),
       floor: () => ({ mapId: arena.mapId, point: (tile) => arena.floorPixelOf(tile) }),
       floorPicture: () => arena.floorPicture(),
       jumps: () => this.openHallPanel('rim', true),
@@ -9176,8 +9154,8 @@ export class BaseScene extends Phaser.Scene {
     if (this.arena && isAtRim(this.currentTile)) {
       // Found by somebody stood looking over the rail, rather than advertised beside the way in.
       const coin = this.canTossACoin() && this.railStandMs >= COIN_HINT_AFTER_MS ? coinKeyHint(new Set(this.savedGame.raidProgress.keysLearned ?? [])) : '';
-      // SPACE draws back to the portal, the pit seen whole: that is what it does
-      // from every rail, so that is what it says (the jump is a press on from there).
+      // SPACE looks down over their own shoulder: that is what it does from
+      // every rail, so that is what it says (the jump is a press on from there).
       const line = RAIL_HINT;
       return coin && this.railKeyLearned() ? `${line}   ${coin}` : line;
     }
@@ -11670,9 +11648,8 @@ export class BaseScene extends Phaser.Scene {
    * YOUR TEAM (`scenes/TeamScene.ts`): the next raid's team, picked from every
    * box, a side panel over the paused harbour, anywhere in it. In the hall it is
    * the bench itself, so the bench is stood with whoever was chosen on the way back.
-   * `then` runs once it is shut: asked from the rim's card, the card comes back.
    */
-  private openTeam(then?: () => void): void {
+  private openTeam(): void {
     if (this.leaving || this.choosing) {
       return;
     }
@@ -11693,7 +11670,6 @@ export class BaseScene extends Phaser.Scene {
       }
       this.edge?.refresh();
       this.showMoment();
-      then?.();
     });
     const pit = Boolean(this.place.room?.pit);
     this.scene.pause();

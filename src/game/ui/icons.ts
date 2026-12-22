@@ -205,10 +205,10 @@ export const WORLD_ICONS = {
 } as const satisfies Record<string, string>;
 
 /**
- * The jump-in card's own pictures (`hub/rimCard.ts`), drawn by
+ * What a raid is got ready with, in pictures drawn by
  * `scripts/draw-briefing-icons.mjs`: the raid clock, the three skies a raid
  * can jump under, the padlock beside whatever a wipe cannot take, and the
- * house beside whatever is not going at all (the first jump's question).
+ * house beside whatever is not going at all, or comes home whatever happens.
  */
 export const BRIEFING_ICONS = {
   raidClock: 'raid-clock',

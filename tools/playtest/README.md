@@ -525,13 +525,11 @@ before its fix:
 - `battleClick.mjs` plays a fight by mouse: one click on RUN as the commands
   come up runs, a click from a pointer resting there as they came up is held
   off, and a double click on BALL opens the list and throws nothing.
-- `railKey.mjs` walks a save to THE RAID ARENA's rail and fails unless
-  `[SPACE] LOOK DOWN` is drawn there for a save that has never looked down.
 - `hunterBag.mjs [--from=up|down|left|right]` is caught by the nearest hunter
   of the pack, wins, and fails if the bag lands touching the player.
-- `firstHourPolish.mjs [--before]` checks four first-hour findings of 2 Dec
-  2026 at 1200x800: the harbour bar at minute one offers no empty list, the rim
-  card opens off JUMP IN, the result card says ANOTHER CASE, and a
+- `firstHourPolish.mjs [--before]` checks three first-hour findings of 2 Dec
+  2026 at 1200x800: the harbour bar at minute one offers no empty list, the
+  result card says ANOTHER CASE, and a
   first raid's beaten hunter sends the rest of the pack home
   (`docs/screens/first-hour-polish/`).
 - `catchLines.mjs` throws a ball at a Pidgey on its last HP and presses only a
@@ -952,7 +950,7 @@ the player on the mat, or if down off the mat does not leave the room -
 `platesAndPhrase.mjs <test-mode build url> <out.png> --save=<save.json> [--device=iphone|small|...] [--at=x:y]` stands the player on a harbour tile with the names up and says the first quick phrase - SAY and OK on the pad by finger on a phone, T and Space at a desk - then photographs the screen and logs each name plate's place and scale, so a plate and a bubble can be held against the captions beside them at any zoom (`docs/screens/plates-own-size/`).
 `huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone [--dpr=1]] [--on]` carries a save from THE RAID ARENA's rim into the guided mission's raid, follows the compass four steps at a time and runs from every wild fight, and at the first moment a hunter leads after the player prints what the compass points at, how far the thing is and the hunter, and the nearest way out, and takes the picture; `--on` plays the raid to its end and says whether the thing came home. Stepped and dealt by `--seed` from the harbour on, so a build before a change and one after it play the same raid until the change shows (`docs/screens/hunted-mission-compass/`).
 `roomName.mjs <test-mode build url> <dir> [--window=WxH] [--port=N]` walks through each keeper's door and fails if the room does not say its name on FireRed's board on the way in (`docs/screens/room-name/`). It starts from clean storage, so it can share an attached browser.
-`firstHour2Fixes.mjs <url> <dir> [--only=marshal,noballs,fainted]` plays the second first-hour hunt's fixes - the marshal with no balls and Bill a stranger, the rim with no balls at base, the rim with everyone fainted - `docs/screens/first-hour-2-fixes/`.
+`firstHour2Fixes.mjs <url> <dir>` plays the marshal with no balls and Bill a stranger, from the second first-hour hunt - `docs/screens/first-hour-2-fixes/`.
 
 `railCamera.mjs <test-mode build url> <dir> [--window=WxH] [--clip] [--only=ring,peek] [--raided] [--port=N]` walks THE RAID ARENA's rail with the keys held - up the runner, once round the fence, on and off it, standing, peeking over it, through the crowd's look and the portal - and logs the camera on every 60fps frame, failing any walk whose view snaps, turns round or loses the player (the rules `src/game/base/railWalk.testkit.ts` holds in unit tests); `--clip` films each walk (`encodeClip.mjs` makes the clips) and `--raided` plays a save with ground walked (`docs/screens/rail-peek/`).
 
@@ -1278,9 +1276,9 @@ and by ALT ENTER, in and out, at the first two sizes
 Shrinking a 3440-wide window straight to a phone left the headless page laid
 out for the wide one; take a phone picture in its own run.
 
-`clippedWords.mjs` is a helper, not a driver: `clippedWords(selector)` is an expression for `page.evaluate` that names every run of text inside the element that a box clipping its overflow cuts part-way across ("THE CLASSIC LO", "+22 AT BAS"). `boutique.mjs` and `rimCard.mjs` fail on what it names; a new screen's driver can ask it too (`docs/screens/cut-words/`).
+`clippedWords.mjs` is a helper, not a driver: `clippedWords(selector)` is an expression for `page.evaluate` that names every run of text inside the element that a box clipping its overflow cuts part-way across ("THE CLASSIC LO", "+22 AT BAS"). `boutique.mjs` fails on what it names; a new screen's driver can ask it too (`docs/screens/cut-words/`).
 
-`overTheShoulder.mjs <test-mode build url> <dir> [--at=first,offer,third,twentieth,lone] [--sizes=1280x720,small,portrait,narrow] [--save=<save.json>] [--hour=13] [--quick] [--through] [--port=N]` plays the moment before a jump on a save that far on, or on somebody's own (`src/game/save/realSave.*.fixture.json`), at each window, by key or - on a phone - by finger alone: a mash of the press that opened it jumps nowhere, every way in, job and sky goes round and back, the way back is one step out of the gate, and a rested press lands on the way in chosen; `--through` films it on to the ground and holds that only the landing's own drop moves the raid's view (`docs/screens/over-the-shoulder/`). `deploy.mjs` has the pieces for any other driver: `atTheEdge`, `edgeShows`, `landOn` and `goOver`.
+`overTheShoulder.mjs <test-mode build url> <dir> [--at=first,offer,third,twentieth,lone] [--sizes=1280x720,small,portrait,narrow] [--save=<save.json>] [--hour=13] [--quick] [--through] [--far] [--port=N]` plays the moment before a jump on a save that far on, or on somebody's own (`src/game/save/realSave.*.fixture.json`), at each window, by key or - on a phone - by finger alone: a mash of the press that opened it jumps nowhere, every way in, job and sky goes round and back, the way back is one step out of the gate, and a rested press lands on the way in chosen; `--through` films it on to the ground and holds that only the landing's own drop moves the raid's view, and `--far` (with `--at=twentieth`) goes up to it by the telescope: the way in farthest away is picked through the glass with a move waiting to be asked about, and it is still the one at the edge, after a step back, and where they land (`docs/screens/over-the-shoulder/`). `deploy.mjs` has the pieces for any other driver: `atTheEdge`, `edgeShows`, `landOn` and `goOver`.
 
 `lookBubble.mjs <test-mode build dir> <dir> [--port=N] [--window=WxH] [--before] [--shots]` lands on Mill Square. From nine tiles it holds L, has every townsperson in reach say every one of their lines, and fails any bubble seated over a caption on the screen (`docs/screens/cut-words/`).
 
@@ -1400,16 +1398,12 @@ dialogue box and every caption the world has on screen, so the one thing the two
 boxes must never change - where anything anchored to a tile sits - is diffed
 rather than eyeballed.
 
-`dropinShots.mjs <url> <dir> [--small] [--survey=path.json]` photographs the
-drop-in step at both stages, on a fresh save and on one that has walked a third
-of the Floodplain and beaten two of its keepers - the pair that shows the dark
-pulling back. It refuses to photograph a screen that puts a scrollbar down the
-side of the browser. The survey it draws is a real one: `raid.mjs
---progress=path.json` writes what a raid left in the record at base, survey
-included, and `tools/tileset/minimap.mts --survey=` draws the same picture big
-enough to criticise without a browser. `--save-out=path.json` keeps the whole
-save the raid banked, which is what a taught move or anything else that has to
-survive a load is checked against: seed it back and CONTINUE from the title.
+`raid.mjs --progress=path.json` writes what a raid left in the record at base,
+survey included, and `tools/tileset/minimap.mts --survey=` draws the ground it
+walked big enough to criticise without a browser. `--save-out=path.json` keeps
+the whole save the raid banked, which is what a taught move or anything else
+that has to survive a load is checked against: seed it back and CONTINUE from
+the title.
 
 `makerCollisions.mjs <url> <dir> [--attach=PORT] [--case=a,b] [--before]` puts
 one thing where another already is, in the real map maker, for every pair of

@@ -3,8 +3,8 @@
  * mist slid a pixel a step, and wherever it lies over the floor the floor's
  * colour is drawn a share of the way to the mist's ink.
  *
- * It is laid every mist step for as long as the portal is up - the rim card,
- * the jump, the replay coming home - over the whole hole, some 90,000 pixels.
+ * It is laid every mist step for as long as the portal is up - the cloud
+ * lifting and the replay coming home - over the whole hole, some 90,000 pixels.
  * Worked out pixel by pixel, with a remainder and a blend per pixel, it took 20
  * to 35 ms of a phone's frame at a quarter of a laptop's speed, seven times a
  * second (the phone hunt, 9 Dec 2026). The same pixels come from three tables:

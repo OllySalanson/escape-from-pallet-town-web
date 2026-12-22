@@ -173,7 +173,7 @@ export function guidedMission(progress: Pick<RaidProgress, 'cloudEarned' | 'erra
  * first in hand whose thing this raid lays (`laid`, `errandsToLay`) - not one
  * whose thing is already at base, waiting to be handed over - and whether its
  * ride waits for it, as the first two missions' rides do (`guidedMission`).
- * From the third on it is never forced: it rides on the rim card, followed
+ * From the third on it is never forced: it is what the pit's edge shows, followed
  * unless the player chooses a job or nothing (the guided-missions plan, "Free
  * play after mission 2").
  */

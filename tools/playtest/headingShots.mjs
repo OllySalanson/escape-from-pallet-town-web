@@ -80,8 +80,6 @@ try {
   await shoot('rack');
   await openHallPanel(page, 'locker');
   await shoot('locker');
-  await openHallPanel(page, 'rim');
-  await shoot('rim');
   console.log(bad ? `${bad} heading(s) CUT` : 'no heading cut');
   if (bad) process.exitCode = 1;
 } finally {

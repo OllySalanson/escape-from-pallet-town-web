@@ -16,7 +16,7 @@
 
 /**
  * Below this share of its HP, a Pokémon is worn out enough to be named: the
- * rim's own "hurt" (`hub/railWarning.ts`). It was a quarter, and a Squirtle
+ * pit edge's own "hurt" (`base/edgeShown.ts`). It was a quarter, and a Squirtle
  * came out of its first wild fight on 6/22, walked on unwarned, and the first
  * raid's hunter took the raid at 0:43 (scenario loop, 22 Nov 2026). The line
  * only speaks until the pack has been opened once, so it cannot nag.

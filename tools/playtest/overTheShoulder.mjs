@@ -4,7 +4,7 @@
 //
 //   node tools/playtest/overTheShoulder.mjs <test-mode build url> <out-dir>
 //        [--at=first,offer,third,twentieth,lone] [--sizes=1280x720,small,portrait,narrow]
-//        [--save=<save.json>] [--hour=13] [--quick] [--through] [--port=N]
+//        [--save=<save.json>] [--hour=13] [--quick] [--through] [--far] [--port=N]
 //
 // `--at` is how far on the save is: a first jump; a second with a catch Oak
 // offers a place; a third, with a friend on the cap; a twentieth, with six and
@@ -14,7 +14,10 @@
 // `--hour` is the player's own clock. `--quick` takes the pictures and leaves
 // out the checks that go round everything there is to choose. `--through`
 // films the jump on to the ground, and holds that nothing moves the raid's view
-// but the landing's own drop (`src/game/feel/landingDrop.ts`).
+// but the landing's own drop (`src/game/feel/landingDrop.ts`). `--far` goes up to
+// it by the telescope instead of the runner: the way in farthest round the rail is
+// picked through the glass, with a move waiting to be asked about on the way, and
+// it is still the one chosen at the edge, after a step back, and where they land.
 //
 // It walks up the runner, and then, wherever it is played: JUMP is on the
 // screen and nothing on it is cut off; a mash of the key or the finger that
@@ -37,6 +40,7 @@ const sizes = (option('sizes') ?? '1280x720').split(',');
 const hour = Number(option('hour') ?? 13);
 const quick = args.includes('--quick');
 const through = args.includes('--through');
+const far = args.includes('--far');
 const FRAME_MS = 1000 / 60;
 mkdirSync(out, { recursive: true });
 
@@ -55,6 +59,60 @@ const SAVES = {
     team: [mon('t-pidgeotto', 'pidgeotto', 22), mon('t-meowth', 'meowth', 19), mon('t-pikachu', 'pikachu', 21), mon('t-geodude', 'geodude', 20, 21), mon('t-oddish', 'oddish', 17)],
   },
 };
+
+/** Picks the way in farthest round the rail through the telescope, and holds it is the one jumped into (`--far`). */
+async function farPick({ page, base, key, wait, until, shot, check, edge }) {
+  const chosen = () => base('b.kit.flow.insertionId');
+  const stance = await base('({ ...b.arenaTelescopes[1].stance })');
+  await base(`(b.scene.restart({ room: 'raid-arena', at: ${JSON.stringify(stance)}, facing: 'up' }), 0)`);
+  await until(`(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && Boolean(b.kit) && b.currentTile.x === ${stance.x}; })()`, 'the telescope');
+  await wait(600);
+  await key('Space');
+  await until(`${GAME}.scene.getScene('base').telescope?.isOpen === true`, 'the glass');
+  await wait(300);
+  const under = await base('b.telescope.wayIn?.id ?? null');
+  const tiles = await base(`b.arena.share.landings.map((each) => ({ id: each.id, x: each.tile.x, y: each.tile.y }))`);
+  const from = tiles.find(({ id }) => id === under);
+  const away = ({ x, y }) => Math.hypot(x - from.x, y - from.y);
+  const picked = tiles.reduce((best, each) => (away(each) > away(best) ? each : best)).id;
+  for (let turn = 0; turn < tiles.length && (await base('b.telescope.wayIn?.id')) !== picked; turn += 1) {
+    await key('KeyE');
+    await wait(350);
+  }
+  await shot('far-1-through-the-glass');
+  check(picked !== under && (await base('b.telescope.wayIn?.id')) === picked, `${picked} is picked through the glass, not ${under} under their feet`);
+  await key('Space');
+  await until(`${sceneIs('hub')} || ${atTheEdge}`, 'the move asked about, or the edge');
+  const asked = await page.evaluate(sceneIs('hub'));
+  check(asked, 'a move waiting is asked about before the edge');
+  if (asked) {
+    await wait(1200);
+    await shot('far-2-a-move-to-learn');
+    check((await chosen()) === picked, 'and the pick is held while it is');
+    for (let guard = 0; guard < 6 && (await page.evaluate(sceneIs('hub'))); guard += 1) {
+      await key('Escape');
+      await wait(500);
+    }
+  }
+  await until(atTheEdge, 'JUMP');
+  await wait(900);
+  await shot('far-3-at-the-edge');
+  check((await edge()).chosen === picked && (await chosen()) === picked, `the edge is over ${(await edge()).place}, the one picked`);
+  await key('Escape');
+  await until(`!${GAME}.scene.getScene('base').edge`, 'the rail again');
+  await wait(1500);
+  check((await chosen()) === picked, 'a step back keeps it');
+  await key('Space');
+  await until(atTheEdge, 'JUMP again');
+  await wait(900);
+  check((await edge()).chosen === picked, 'and so does looking down again');
+  await key('Space');
+  await until(sceneIs('world'), 'the raid');
+  await until(`!${GAME}.scene.getScene('world').arrival`, 'the landing');
+  await shot('far-4-landed');
+  const landed = await page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world'); const { insertion } = w.runSession.plan; return { id: insertion.id, stood: { ...w.currentTile }, way: { ...insertion.position } }; })()`);
+  check(landed.id === picked && Math.abs(landed.stood.x - landed.way.x) + Math.abs(landed.stood.y - landed.way.y) <= 2, `and the jump lands there (${JSON.stringify(landed)})`);
+}
 
 const faults = [];
 const browserAt = async (window) => (option('port') ? attachBrowser(Number(option('port')), { window }) : launchBrowser({ window }));
@@ -163,6 +221,7 @@ for (const stage of stages) {
         if (ways) { p.reachedInsertions = ${JSON.stringify(LANDINGS)}.slice(0, ways); p.standingContractsBanked = 6; Object.assign(save.stash.items, { 'poke-ball': 8, 'great-ball': 3, potion: 9, 'super-potion': 3, 'expedition-pack': 1 }); }
         const partner = save.stash.pokemon[0];
         if (grown) Object.assign(partner.pokemon, { speciesId: 'wartortle', level: 24, moves: [], currentHp: 9999 });
+        if (${far}) partner.pokemon.pendingMoves = ['Rapid Spin'];
         for (const each of team) { save.stash.pokemon.push(each); save.stash.boxes?.[0]?.pokemonIds.push(each.id); }
         if (raids > 0) {
           p.lastBench = [partner.id, ...(leftHome ? [] : team.map((each) => each.id))];
@@ -182,6 +241,10 @@ for (const stage of stages) {
         await wait(100);
       }
       await wait(600);
+      if (far) {
+        await farPick({ page, base, key, wait, until, shot, check, edge });
+        continue;
+      }
       await shot('1-the-gate');
 
       // Up the runner and through the gate, and the carpet does the rest. A catch who has never been is offered first.

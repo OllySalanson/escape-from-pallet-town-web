@@ -89,15 +89,14 @@ describe('the pixel-ui stylesheet', () => {
 
   it('never hides a help bar while the game is saying no on it', () => {
     // The status line stands in the help bar (`pixelScreen`), so a screen with
-    // no help bar of its own still shows one while a refusal lasts. The rim's
-    // was hidden whole, and JUMP IN refused with the denied sound and no word.
+    // no help bar of its own still shows one while a refusal lasts. A card at
+    // the rim once hid it whole, and refused with the denied sound and no word.
     const rules = [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)];
     const hiding = rules
       .filter(([, , body]) => /display:\s*none/.test(body))
       .flatMap(([, selectors]) => selectors.split(',').map((selector) => selector.trim()))
       // A rule about the help bar itself, not about something inside it.
       .filter((selector) => /\.px-help(?:[:.]\S*)?$/.test(selector));
-    expect(hiding.length).toBeGreaterThan(0);
     expect(hiding.filter((selector) => !selector.includes('.px-help:not(.has-status)'))).toEqual([]);
   });
 
@@ -943,7 +942,7 @@ describe('the last white screens on the wood floor', () => {
     // The swap of a last Pokémon, RAID WITH A FRIEND and the stats page: the hub and the stats scene have nothing under them.
     const wall = body('.pixel-ui.wood-floor .px-body:is(.starter-shell, .stats-layout, .stats-message-layout, .friend-layout)');
     expect(wall).toContain('background: repeating-linear-gradient(180deg, var(--paper-sunk) 0 calc(var(--u) * 15), var(--line) calc(var(--u) * 15) calc(var(--u) * 16));');
-    expect(await readFile(new URL('./game/scenes/HubScene.ts', import.meta.url), 'utf8')).toContain("const WOOD_FLOOR_VIEWS: readonly HubView[] = ['workshop', 'trader', 'daycare', 'trades', 'reselect', 'rim', 'friend'];");
+    expect(await readFile(new URL('./game/scenes/HubScene.ts', import.meta.url), 'utf8')).toContain("const WOOD_FLOOR_VIEWS: readonly HubView[] = ['workshop', 'trader', 'daycare', 'trades', 'reselect', 'friend'];");
     // And the starter under the cursor or the pointer is lit: lettered in the plate's ink.
     expect(body('.pixel-ui.wood-floor .px-body .starter-card:is(.is-selected, :hover)')).toContain('--ink: var(--raised-ink);');
   });
@@ -958,39 +957,11 @@ describe('the last white screens on the wood floor', () => {
     expect(body('.pixel-ui.wood-floor .px-body .px-chip:is(.maker-tool, .maker-area).is-selected')).toContain('--ink: var(--raised-ink);');
   });
 
-  it("letters the rim card's lit windows in ink, and its warnings on the boards in a red that reads", () => {
-    // The card every raid starts from: LAND, JOB and SKY are lit windows beside their labels.
-    expect(body('.pixel-ui.wood-floor .px-body .rim-choice > :not(.rim-choice-label)')).toContain('--ink: var(--raised-ink);');
-    const warnings = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors.includes('.pixel-ui.wood-floor .px-body .rim-card .px-warning,'));
-    expect(warnings?.[1]).toContain('.rim-walk.is-warn .rim-walk-time');
-    expect(warnings?.[2]).toContain('color: #ffa090;');
-    // One inside a lit window is on a plate, and keeps the page's red.
-    expect(body('.pixel-ui.wood-floor .px-body .rim-card .rim-choice .px-warning')).toContain('color: var(--red);');
-  });
-
-  it("gives the rim card's buttons their row evenly, and no share to DETAILS where it is not drawn (the first session's look, 9 Dec 2026)", () => {
-    // Two fixed columns stood a lone JUMP IN in the left one, a hole beside it.
-    const actions = body(':where(.pixel-ui) .rim-actions');
-    expect(actions).toContain('grid-auto-flow: column;');
-    expect(actions).toContain('grid-auto-columns: minmax(0, 1fr);');
-    expect(actions).not.toContain('grid-template-columns');
-  });
-
   it("breaks the result slip's line between its sentences before it breaks one", () => {
     const sentence = body(':where(.pixel-ui) .moment-next-sentence');
     expect(sentence).toContain('display: inline-block;');
     expect(sentence).toContain('max-width: 100%;');
     expect(sentence).toContain('text-wrap: balance;');
-  });
-
-  it("sets a mission's ribbon into the rim card's row, its trim on the row's edge and its tails inside", () => {
-    // The row is 18u; the ribbon's body 14u, with 2u of trim round it. With 2u
-    // of room each side the trim stands on the row's own top and bottom lines,
-    // and the tails are as tall as the body, not hung 5u down out of the row.
-    expect(body('.pixel-ui .rim-choice')).toContain('height: calc(var(--u) * 18);');
-    expect(body('.pixel-ui .mission-ribbon-body')).toContain('line-height: calc(var(--u) * 12);');
-    expect(body('.pixel-ui .rim-choice-value .mission-ribbon')).toContain('margin: calc(var(--u) * 2) 0;');
-    expect(body('.pixel-ui .rim-choice-value .mission-ribbon-tail')).toContain('top: 0;');
   });
 
   it('makes the move chooser on it wherever it opens, beside a raid or over the chest', async () => {
@@ -1152,30 +1123,6 @@ describe('a keycap inside a button that cannot be pressed', () => {
   });
 });
 
-describe("the rim's card at the foot of the window", () => {
-  // On a phone the card is narrower than its screen, and the screen's line of
-  // ink round it ran across the pit as an empty ruled box.
-  it('draws no line round its screen at the foot, and keeps it down the side', () => {
-    const rule = "#screens .arena-panel.is-rim:not([data-rim-side]) .px-screen::after {";
-    const at = stylesheet.indexOf(rule);
-    expect(at).toBeGreaterThan(0);
-    expect(stylesheet.slice(at, stylesheet.indexOf('}', at))).toContain('content: none;');
-    expect(stylesheet.indexOf(':where(.pixel-ui) .px-screen::after {')).toBeGreaterThan(0);
-  });
-
-  // Down the side it stands under SETTINGS and HELP by the layer's own CSS
-  // pixels (`cornerInsetTop`): counted in the menus' pixel, which at 1200x768
-  // is 2 to the game's 3, its top line ran through both buttons.
-  it('stands down the side under the corner buttons by a length, never by the menus\' pixel', () => {
-    const rule = '#screens .arena-panel.is-rim[data-rim-side] {';
-    const at = stylesheet.indexOf(rule);
-    expect(at).toBeGreaterThan(0);
-    const body = stylesheet.slice(at, stylesheet.indexOf('}', at));
-    expect(body).toContain('top: max(var(--corner-inset-top, 0px), var(--game-inset-top, 0px));');
-    expect(stylesheet).not.toContain('--corner-taken');
-  });
-});
-
 describe('a long press on a phone', () => {
   it("puts no iOS callout over the game, and leaves a field's own", () => {
     // Android's menu is cancelled by the page (`withholdBrowserMenu`); iOS
@@ -1188,17 +1135,11 @@ describe('a long press on a phone', () => {
 });
 
 describe("a raid result card's buttons on a phone", () => {
-  it("stands each a fingertip tall by touch, as tall as the rim card's rows (the phones-and-looks hunt, 12 Dec 2026, F3)", async () => {
-    // BACK TO THE ARENA was 102x16 CSS pixels on a 740x360 phone, and FULL
-    // REPORT 15 tall upright: the rim's rows had the touch rule and these not.
-    const rules = [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)];
-    const selectorsOf = (selectors: string): string[] => selectors.split(/,(?![^()]*\))/).map((each) => each.trim());
-    const sized = rules.find(([, selectors]) => selectorsOf(selectors).includes('body.touch-play .pixel-ui .rim-choice'));
-    expect(sized?.[2]).toContain('min-height: max(');
-    expect(selectorsOf(sized?.[1] ?? '')).toContain('body.touch-play .pixel-ui .moment-buttons .px-button');
-    // Its words stay centred in the taller button, as the rim's do.
-    const centred = rules.find(([, selectors, body]) => selectorsOf(selectors).includes('body.touch-play .pixel-ui .moment-buttons .px-button') && body.includes('place-items: center'));
-    expect(centred).toBeDefined();
+  it('stands each a fingertip tall by touch, its words centred in it (the phones-and-looks hunt, 12 Dec 2026, F3)', async () => {
+    // BACK TO THE ARENA was 102x16 CSS pixels on a 740x360 phone, and FULL REPORT 15 tall upright.
+    const body = /body\.touch-play \.pixel-ui \.moment-buttons \.px-button \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+    expect(body).toContain('min-height: max(');
+    expect(body).toContain('place-items: center');
     // The win card and the loss card both still draw their buttons there, so the rule cannot quietly stop matching.
     const scene = await readFile(new URL('./game/scenes/ExtractionScene.ts', import.meta.url), 'utf8');
     expect(scene.match(/<div class="moment-buttons"><button class="px-window px-button"/g)?.length).toBe(2);
@@ -1233,67 +1174,6 @@ describe('the cursor on a piece of a container the player arranges', () => {
 
   it('leaves THE CHEST its gold ring on its raised plates', () => {
     expect(bodyOf('.pixel-ui.things-menu .px-grid button.px-grid-block:focus')).toMatch(/box-shadow:\s*inset 0 0 0 calc\(var\(--u\) \* 2\) var\(--gold\);/);
-  });
-});
-
-describe("the rim card's DETAILS in a narrow window", () => {
-  // The first session's look, 9 Dec 2026: on a phone held upright (and at
-  // 800x600) DETAILS laid the four tiles beside the rows, which kept 150
-  // pixels, and FOR's ribbon read BROC... - whole a press before. Over the
-  // tiles, the rows each button's help line says it leaves behind give way.
-  const bodyOf = (selector: string): string =>
-    [...pixelUiRules.matchAll(/([^{}]+)\{([^}]*)\}/g)]
-      .filter(([, selectors]) => selectors.split(/,(?![^()]*\))/).some((one) => one.trim() === selector))
-      .map(([, , rule]) => rule)
-      .join(';');
-  const narrow = ".pixel-ui:is([data-room='tight'][data-rim-narrow]) .rim-card.is-detailed";
-
-  it('shows the tiles alone under DETAILS, the card wide, and the second raid\'s MORE keeps its sky and clock', () => {
-    expect(bodyOf(`${narrow}:not(.is-shortened) .rim-controls > :not(.rim-actions)`)).toContain('display: none;');
-    expect(bodyOf(`${narrow}.is-shortened .rim-controls > :is([data-rim-row='landing'], [data-rim-row='job'])`)).toContain('display: none;');
-    expect(bodyOf(`${narrow} .rim-grid`)).toContain('grid-template-columns: minmax(0, 1fr);');
-  });
-
-  it("keeps a hurt team's tile out, alone, on a card whose tiles wait behind DETAILS", () => {
-    // The first session's look, 9 Dec 2026: CHARMANDER at 6/18, and the landing the first place HP showed.
-    for (const card of [
-      ".pixel-ui:is([data-room='tight']):not([data-rim-side]) .rim-card.is-hurt:not(.is-detailed)",
-      ".pixel-ui:is([data-rim-side][data-rim-folded]) .rim-card.is-hurt:not(.is-detailed)",
-    ]) {
-      expect(bodyOf(`${card} .rim-board`)).toContain('display: grid;');
-      expect(bodyOf(`${card} .rim-board > :not([data-rim-tile='team'])`)).toContain('display: none;');
-    }
-  });
-
-  it("has the window's width folded too, as it has with DETAILS open", () => {
-    // Held to 190 pixels, half a 390 phone, FOR's ribbon read BILL'S OLD AM...
-    const folded = ".pixel-ui:is([data-room='tight'][data-rim-narrow]) .rim-card:not(.is-detailed)";
-    expect(bodyOf(folded)).toContain('width: auto;');
-    // It overrides the small window's 190 by coming after it at the same weight.
-    const held = ".pixel-ui:is([data-room='tight']):not([data-rim-side]) .rim-card:not(.is-detailed)";
-    expect(bodyOf(held)).toContain('width: calc(var(--u) * 190);');
-    expect(pixelUiRules.indexOf(`${folded} {`)).toBeGreaterThan(pixelUiRules.indexOf(`${held} {`));
-  });
-
-  it('keeps its keys line in keyboard play, and gives it up only under the touch pad', () => {
-    // The laptop look, 10 Dec 2026: at 1366x643 the game is drawn at 2x, where the
-    // card is always narrow, and on a card that never said ENTER JUMP IN a
-    // newcomer pressed SPACE 120 times and never jumped in.
-    const rules = [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)];
-    const hiding = rules.filter(([, selectors, body]) => selectors.includes('[data-rim-narrow]') && selectors.includes('.rim-keys') && body.includes('display: none'));
-    expect(hiding.length).toBeGreaterThan(0);
-    for (const [, selectors] of hiding) {
-      for (const selector of selectors.split(/,(?![^()]*\))/)) {
-        expect(selector.trim().startsWith('body.touch-play ')).toBe(true);
-      }
-    }
-  });
-
-  it('names rows the card still draws, so the rule cannot quietly stop matching', () => {
-    const card = gameSources.find((source) => source.includes('class="rim-controls"')) ?? '';
-    expect(card).toContain("id: 'landing'");
-    expect(card).toContain("id: 'job'");
-    expect(gameSources.some((source) => source.includes('data-rim-row="${options.id}"'))).toBe(true);
   });
 });
 

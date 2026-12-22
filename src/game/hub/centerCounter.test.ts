@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { baseGame } from '../base/baseGames.testkit';
 import { PIDGEY, Pokemon } from '../pokemon';
-import { centerOffer, healedLine, joyRailLine, joyTurnsHurtAway, nobodyCanRaid, PLAIN_HEAL_QUESTION, recoveryTermsFor } from './centerCounter';
+import { centerOffer, healedLine, joyTurnsHurtAway, nobodyCanRaid, PLAIN_HEAL_QUESTION, recoveryTermsFor } from './centerCounter';
 import { formatRecoveryClock, healDayOf, MAX_PENDING_RECOVERY_MS, quoteRecovery } from './recovery';
 import { fireRedCaps } from '../ui/fireRedCaps';
 
@@ -177,21 +177,7 @@ describe('Joy at her counter', () => {
   });
 });
 
-describe("the rim's word on Joy", () => {
-  /**
-   * "Nurse Joy can help" with no price was where an impatient player chose to
-   * go out hurt (the overnight retest, 23 Nov 2026): the card says her price,
-   * in the words of her own quote.
-   */
-  it('says her price, the free heal, or that she heals again after this raid', () => {
-    const { game, stored } = hurtGame();
-    const quote = quoteRecovery(game.stash, 0, [stored.id], recoveryTermsFor([], 0, game.freeHealDay));
-    expect(joyRailLine(game)).toBe(`Joy can heal them for ${formatRecoveryClock(quote)} of your next raid.`);
-    expect(joyRailLine({ ...game, freeHealDay: undefined })).toBe("Joy's first heal today is free.");
-    expect(joyRailLine({ ...game, pendingRecoveryMs: MAX_PENDING_RECOVERY_MS })).toBe('Joy heals again after this raid.');
-    expect(joyRailLine(baseGame())).toBe('Joy can help.');
-  });
-
+describe('a scratch at her counter', () => {
   it('says nothing of the free heal over a scratch, which is free any day', () => {
     const { game } = hurtGame();
     const scratched = { ...game, freeHealDay: undefined };
