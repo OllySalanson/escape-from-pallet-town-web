@@ -13655,6 +13655,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const levels = trainer.party.map((pokemon) => pokemon.level);
     if (isHunter) {
+      // The prize is reckoned off the last of the party, and one met again has whoever was beaten at the back of it
+      // (`run/hunterTeams.ts`): strongest first, as it was first shown, so getting away never raises it.
+      levels.sort((a, b) => b - a);
       return session.hunterPrizePaid ? 0 : prizeDue(trainer.id, { levels, hunter: true });
     }
     const encounter = this.trainerEncounters.find((each) => each.trainer.id === trainer.id);

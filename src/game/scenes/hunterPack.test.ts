@@ -400,15 +400,15 @@ describe('the pack in the scene', () => {
    * Dec 2026).
    */
   it('brings the same team back after the player got away, still hurt, with another line', () => {
-    const { scene, pack, hunter } = packBeside('chase', 'giovanni');
+    const { scene, pack, hunter } = packBeside('chase');
     const [strong, weak] = [new Pokemon(CHARMANDER, 12), new Pokemon(CHARMANDER, 2)];
     scene.party = new PokemonParty([strong, weak]);
     expect(scene.tryStartHunterBattle()).toBe(true);
     const first = scene.pendingTrainerBattle!;
-    expect(first.introLines).toEqual(hunterRival('giovanni').caught);
+    expect(first.introLines).toEqual(hunterRival('lorelei').caught);
     expect(first.trainer.party).toHaveLength(2);
 
-    // The fight: his lead hurt, theirs beaten, and FLEE (`BattleScene.leaveTheHunterHurt`).
+    // The fight: her lead hurt, the player's beaten, and FLEE (`BattleScene.leaveTheHunterHurt`).
     first.trainer.party[0].currentHp = 5;
     strong.currentHp = 0;
     const session = scene.runSession as { hunterTeams?: HunterTeams };
@@ -423,7 +423,7 @@ describe('the pack in the scene', () => {
     const second = scene.pendingTrainerBattle!;
     expect(second.trainer.party.map((pokemon) => pokemon.level)).toEqual(first.trainer.party.map((pokemon) => pokemon.level));
     expect(second.trainer.party[0].currentHp).toBe(5);
-    expect(second.introLines).toEqual(hunterRival('giovanni').caughtAgain);
+    expect(second.introLines).toEqual(hunterRival('lorelei').caughtAgain);
   });
 
   it('brings a new team, and says nothing of a last time, once beaten', () => {
