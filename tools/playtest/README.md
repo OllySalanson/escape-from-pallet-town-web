@@ -695,16 +695,14 @@ partner between them (the key is his). Every claim is checked; `--before` names
 the pictures for a build from before the fixes, where the claims fail
 (`docs/screens/fresh-player-beats/`).
 
-<<<<<<< HEAD
 `payday.mjs <test-mode build url> <out dir> [--part=payday|pile|meowth|title] [--phone=portrait|small | --window=WxH] [--seed=7]`
 beats SORE LOSER RUFUS with a pack too full for the prize and checks the sums it is told in, puts two things down and
 checks they do not open themselves, meets mission 2's MEOWTH, and reads the title with a mission's thing home and not
 yet given back.
-=======
+
 `standingFight.mjs <test-mode build url> <out dir> [--species=farfetchd] [--at=164,171] [--insertion=ID] [--phone=portrait|small | --window=WxH]`
 walks up to a Pokemon standing in the vale and presses SPACE: it cries, and then it must fight as a wild one
 (THE WIDE WATER's FARFETCH'D by default, which only ever said its name until 22 Dec 2026).
->>>>>>> origin/main
 
 `comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--walk-up] [--expect-oak] [--expect=<words>]... [--port=N]`
 comes back to any save as a player does: the storage seeded before the page
