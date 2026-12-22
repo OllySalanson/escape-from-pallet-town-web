@@ -31,7 +31,7 @@ import { WorldScene } from './WorldScene';
 
 const AT = { x: 40, y: 30 };
 const GREAT_BALL = { id: 'laid-great-ball', itemId: 'great-ball', quantity: 1, position: AT } as WorldLoot;
-const POKE_BALL = { id: 'dropped-0-poke-ball', itemId: 'poke-ball', quantity: 1, position: AT } as WorldLoot;
+const POKE_BALL = { id: 'dropped/0-poke-ball', itemId: 'poke-ball', quantity: 1, position: AT } as WorldLoot;
 
 interface Driven {
   search: { readonly kind: 'cache' | 'pile'; said: string | null } | null;
@@ -137,7 +137,7 @@ describe('two or more things on one tile', () => {
   });
 
   it('does not open itself on what the player has just put down there, until it is asked for or come back to', () => {
-    const POTION = { id: 'dropped-1-potion', itemId: 'potion', quantity: 1, position: AT } as WorldLoot;
+    const POTION = { id: 'dropped/1-potion', itemId: 'potion', quantity: 1, position: AT } as WorldLoot;
     const { scene } = standingOnThePile(1, [POKE_BALL, POTION]);
     scene.putDownAt = { ...AT };
     expect(scene.searchReopensUnderfoot()).toBe(false);
