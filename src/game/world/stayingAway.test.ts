@@ -12,7 +12,7 @@ import { generateRunPlan } from '../run/runGeneration';
 import { SaveManager } from '../save/SaveManager';
 import { Stash } from '../stash';
 import { Bag } from '../items';
-import { PokemonParty } from '../party/PokemonParty';
+import { PokemonParty } from '../pokemon';
 import { WorldScene } from '../scenes/WorldScene';
 import { getWorldMap } from '../worldMap';
 import type { WorldEntity } from './npcs';
@@ -82,7 +82,10 @@ describe('a wild Pokemon beaten by the road', () => {
   });
 
   it('leaves everything else about the raid as it was drawn', () => {
-    const { stayingAway: _away, ...told } = generateRunPlan(7, undefined, VALE, undefined, undefined, [], { stayingAway: [roadside[0].id] });
-    expect(told).toEqual(generateRunPlan(7, undefined, VALE));
+    const away = [roadside[0].id];
+    expect(generateRunPlan(7, undefined, VALE, undefined, undefined, [], { stayingAway: away })).toEqual({
+      ...generateRunPlan(7, undefined, VALE),
+      stayingAway: away,
+    });
   });
 });
