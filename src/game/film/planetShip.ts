@@ -50,8 +50,11 @@ function logo(ringed: boolean): Uint8Array {
         on = false;
       }
       if (ringed) {
-        const near = Math.min(...orbit.map(([ox, oy]) => Math.hypot(x + 0.5 - ox, y + 0.5 - oy)));
-        on = near < 2.2 || (on && near > 4.6);
+        let near = Number.POSITIVE_INFINITY;
+        for (const [ox, oy] of orbit) {
+          near = Math.min(near, (x + 0.5 - ox) ** 2 + (y + 0.5 - oy) ** 2);
+        }
+        on = near < 2.2 ** 2 || (on && near > 4.6 ** 2);
       }
       mask[y * LOGO + x] = on ? 1 : 0;
     }
@@ -67,27 +70,38 @@ interface Hull {
   readonly latitude: Float32Array;
   readonly evening: Float32Array;
   readonly letter: Uint8Array;
+  /** Which rows of it have been worked out: one is the first time it is on the screen, and most of a ship overhead never is. */
+  readonly rows: Uint8Array;
 }
 const hulls = new Map<number, Hull>();
 /** A film that rushes the ship at the camera asks for a new size every frame. */
 const HULLS_KEPT = 12;
 
-function hullOf(radius: number): Hull {
-  const known = hulls.get(radius);
-  if (known) {
-    return known;
-  }
+function hullOf(radius: number, from: number, to: number): Hull {
   const size = radius * 2;
-  const hull: Hull = {
-    shade: new Float32Array(size * size).fill(-1),
-    longitude: new Float32Array(size * size),
-    latitude: new Float32Array(size * size),
-    evening: new Float32Array(size * size),
-    letter: new Uint8Array(size * size),
-  };
+  let hull = hulls.get(radius);
+  if (!hull) {
+    hull = {
+      shade: new Float32Array(size * size).fill(-1),
+      longitude: new Float32Array(size * size),
+      latitude: new Float32Array(size),
+      evening: new Float32Array(size * size),
+      letter: new Uint8Array(size * size),
+      rows: new Uint8Array(size),
+    };
+    if (hulls.size >= HULLS_KEPT) {
+      hulls.delete(hulls.keys().next().value!);
+    }
+    hulls.set(radius, hull);
+  }
   const mask = logo(radius >= 40);
-  for (let row = 0; row < size; row += 1) {
+  for (let row = from; row < to; row += 1) {
+    if (hull.rows[row] === 1) {
+      continue;
+    }
+    hull.rows[row] = 1;
     const ny = (row + 0.5) / radius - 1;
+    hull.latitude[row] = Math.asin(ny);
     for (let column = 0; column < size; column += 1) {
       const nx = (column + 0.5) / radius - 1;
       const out = nx * nx + ny * ny;
@@ -98,17 +112,12 @@ function hullOf(radius: number): Hull {
       const near = Math.sqrt(1 - out);
       hull.shade[at] = clamp(-nx * 0.32 - ny * 0.62 + near * 0.3 + 0.1) * 3.1;
       hull.longitude[at] = Math.atan2(nx, near);
-      hull.latitude[at] = Math.asin(ny);
       hull.evening[at] = (out - 0.8) * 5 * clamp(ny * 0.9 + 0.35 - nx * 0.5);
       const u = Math.floor((nx / 0.56 + 1) * 32 + 2);
       const v = Math.floor((ny / 0.56 + 1) * 32);
       hull.letter[at] = near > 0.3 && u >= 0 && v >= 0 && u < LOGO && v < LOGO ? mask[v * LOGO + u] : 0;
     }
   }
-  if (hulls.size >= HULLS_KEPT) {
-    hulls.delete(hulls.keys().next().value!);
-  }
-  hulls.set(radius, hull);
   return hull;
 }
 
@@ -262,32 +271,35 @@ interface Steel {
   readonly step: number;
   readonly evening: number;
   readonly picture: Picture;
+  /** The rows of it that have been drawn. */
+  readonly from: number;
+  readonly to: number;
 }
-/** The steel as it was last drawn at each size: it is drawn again only once it has turned a pixel. */
+/** The steel as it was last drawn at each size: it is drawn again only once it has turned a pixel, or more of it is on the screen. */
 const steels = new Map<number, Steel>();
 
-function steelOf(radius: number, ms: number, evening: number): Picture {
+function steelOf(radius: number, ms: number, evening: number, from: number, to: number): Picture {
   const step = Math.floor(ms / steelStep(radius));
   const known = steels.get(radius);
-  if (known?.step === step && known.evening === evening) {
+  if (known?.step === step && known.evening === evening && known.from <= from && known.to >= to) {
     return known.picture;
   }
   const picture = known?.picture ?? blank(radius * 2, radius * 2);
-  drawSteel(picture, hullOf(radius), radius, step * steelStep(radius) * SPIN, evening);
+  drawSteel(picture, hullOf(radius, from, to), radius, step * steelStep(radius) * SPIN, evening, from, to);
   if (!known && steels.size >= HULLS_KEPT) {
     steels.delete(steels.keys().next().value!);
   }
-  steels.set(radius, { step, evening, picture });
+  steels.set(radius, { step, evening, picture, from, to });
   return picture;
 }
 
 /** The hull without its letter, on a picture just its size. */
-function drawSteel(to: Picture, hull: Hull, radius: number, turned: number, evening: number): void {
+function drawSteel(to: Picture, hull: Hull, radius: number, turned: number, evening: number, first: number, last: number): void {
   const size = radius * 2;
   const plates = radius > 18;
   const seam = Math.max(0.09, 7.5 / radius);
-  for (let row = 0, at = 0; row < size; row += 1) {
-    for (let column = 0; column < size; column += 1, at += 1) {
+  for (let row = first; row < last; row += 1) {
+    for (let column = 0, at = row * size; column < size; column += 1, at += 1) {
       let shade = hull.shade[at];
       if (shade < 0) {
         continue;
@@ -296,7 +308,7 @@ function drawSteel(to: Picture, hull: Hull, radius: number, turned: number, even
       let colour = 0;
       if (plates) {
         const along = (hull.longitude[at] + turned) * 5.4 + 40;
-        const down = hull.latitude[at] * 6.4 + 40;
+        const down = hull.latitude[row] * 6.4 + 40;
         const inX = along % 1;
         const inY = down % 1;
         const plate = ((along | 0) * 31 + (down | 0)) & (PLATES - 1);
@@ -327,11 +339,16 @@ function drawSteel(to: Picture, hull: Hull, radius: number, turned: number, even
 function drawHull(to: Picture, midX: number, midY: number, radius: number, ms: number, lit: number, evening: number): void {
   const left = midX - radius;
   const top = midY - radius;
-  lay(to, steelOf(radius, ms, evening), left, top);
-  // The P, brightest at its shoulder.
-  const { letter } = hullOf(radius);
   const size = radius * 2;
-  for (let row = Math.max(0, -top, radius >> 2); row < Math.min(size, to.height - top); row += 1) {
+  const first = Math.max(0, -top);
+  const last = Math.min(size, to.height - top);
+  if (first >= last) {
+    return;
+  }
+  lay(to, steelOf(radius, ms, evening, first, last), left, top);
+  // The P, brightest at its shoulder.
+  const { letter } = hullOf(radius, first, last);
+  for (let row = Math.max(first, radius >> 2); row < last; row += 1) {
     for (let column = Math.max(0, -left, radius >> 2); column < Math.min(size, to.width - left); column += 1) {
       if (letter[row * size + column] === 1) {
         const burn = lit * 2.7 + clamp(1 - Math.hypot(row - radius * 0.7, column - radius * 0.9) / radius) * 1.1 * lit + dither(column, row) * 0.8;
