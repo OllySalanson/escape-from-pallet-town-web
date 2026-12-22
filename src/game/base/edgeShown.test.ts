@@ -52,7 +52,7 @@ function kitOn(progress: Partial<RaidProgress>, others: readonly (readonly [stri
   const game: RestoredGame = saves.load()!;
   const flow = flowForGame(game);
   flow.packSomebodyIfBenchEmpty();
-  flow.chooseInsertion(frontDoorFor('greystone-vale').id);
+  flow.chooseInsertion(frontDoorFor('greystone-vale')!.id);
   return { game, flow, picks: {} };
 }
 

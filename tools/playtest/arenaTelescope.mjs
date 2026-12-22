@@ -13,7 +13,7 @@
 // it should be.
 import { mkdirSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
-import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
+import { GAME, SAVE_KEY, atTheEdge, sceneIs } from './deploy.mjs';
 import { readPng } from '../tileset/tileSheet.mjs';
 
 const args = process.argv.slice(2);
@@ -395,8 +395,7 @@ try {
   await shot('stepped-back');
 
   // OK on a way in - SPACE, the key that opened the glass and the pad's one OK,
-  // as ENTER is - goes round to the rail and opens the rim's card on it, and
-  // there is no list on it. SPACE used to step back, and the pad could not drop.
+  // as ENTER is - goes round to the rail and looks down on it over their shoulder. SPACE used to step back, and the pad could not drop.
   await press('Space');
   await until(`${GAME}.scene.getScene('base').telescope?.isOpen === true`, 'the glass again');
   await step(200);
@@ -405,74 +404,24 @@ try {
   const foot = await base(`b.telescope.describeForTest().keys.join('  ')`);
   expect(`the foot names OK to jump in and BACK to step back (${foot})`, /\[SPACE\] JUMP HERE/.test(foot) && /\[ESC\] BACK/.test(foot));
   await press('Space');
-  if (brandNew) {
-    // A new game's first raid is asked in the dialogue box at the rail, not on the card.
-    for (let guard = 0; guard < 60 && !(await base('Boolean(b.boxQuestion)')); guard += 1) {
-      await step(200);
+  await until(atTheEdge, 'the view over their shoulder');
+  expect('SPACE goes round to the rail and looks down on the way in pointed at', (await base('b.kit.flow.insertionId')) === going);
+  expect('with the player round at the rail', await base(`b.arenaRim.some((tile) => tile.x === b.currentTile.x && tile.y === b.currentTile.y)`));
+  await shot('at-the-edge');
+  if (landings > 1) {
+    const seen = new Set([going]);
+    for (let turn = 1; turn < landings; turn += 1) {
+      await page.tap('ArrowRight', 0);
+      await step(300);
+      seen.add(await base('b.kit.flow.insertionId'));
     }
-    expect('SPACE goes round to the rail and asks to jump in on the way in pointed at', (await base('Boolean(b.boxQuestion)')) && (await base('b.kit.flow.insertionId')) === going);
-    await step(800);
-    await shot('first-raid-asks');
-    await page.tap('Escape', 0);
-    await step(800);
-  } else {
-    for (let guard = 0; guard < 60 && !(await page.evaluate(sceneIs('hub'))); guard += 1) {
-      await step(200);
-      if (await base('b.dialogBox.visible')) {
-        await page.tap('Escape', 0);
-        await step(300);
-      }
-    }
-    expect('SPACE opens the rim on the way in pointed at', (await page.evaluate(sceneIs('hub'))) && (await base('b.kit.flow.insertionId')) === going);
-    await step(800);
-    await shot('rim-card');
-    const rimCard = await page.evaluate(`(() => {
-      const root = document.querySelector('#screens .arena-panel.is-rim');
-      const box = root.getBoundingClientRect();
-      const canvas = ${GAME}.canvas.getBoundingClientRect();
-      return {
-        top: box.top, bottom: box.bottom, windowHeight: window.innerHeight,
-        lists: root.querySelectorAll('.px-scroll, .px-list, .px-row, [data-more]').length,
-        overflow: root.scrollHeight > root.clientHeight + 1,
-        // The portal's lights, in the page's pixels, none of them under the card.
-        lightsClear: (() => { const b = ${GAME}.scene.getScene('base'); const k = canvas.width / b.scale.width; const lights = b.portal.lightsOnScreen();
-          // A window with no room for the portal beside its card (this one is small) has no lights to clear.
-          return lights.every((l) => { const x = canvas.left + l.x * k; const y = canvas.top + l.y * k; return x < box.left || x > box.right || y < box.top || y > box.bottom; }); })(),
-        offJumpIn: document.activeElement !== null && document.activeElement?.hasAttribute('data-start') !== true,
-      };
-    })()`);
-    expect('the rim is one card: no list and nothing to scroll', rimCard.lists === 0 && !rimCard.overflow);
-    expect('whole on the screen, with the whole portal clear of it', rimCard.bottom <= rimCard.windowHeight && rimCard.lightsClear);
-    expect('and the cursor off JUMP IN, so the jump is a press of its own', rimCard.offJumpIn);
-    expect('with the player round at the rail', await base(`b.arenaRim.some((tile) => tile.x === b.currentTile.x && tile.y === b.currentTile.y)`));
-    if (landings > 1) {
-      const way = () => base('b.kit.flow.insertionId');
-      const from = await way();
-      const seen = new Set([from]);
-      // Up to the LAND row, along it, and back down to JUMP IN (`hub/rimKeys.ts`: one key, one job).
-      for (const key of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown']) {
-        await page.tap(key, 0);
-        await step(300);
-        seen.add(await way());
-      }
-      expect('the LAND row points at other ways in on the map', seen.size > 1);
-      await step(1200);
-      await shot('rim-another-way-in');
-      const stillOnJump = await page.evaluate(`document.activeElement?.hasAttribute('data-start') === true`);
-      expect('and Down comes back to JUMP IN', stillOnJump);
-      // A click on a light in the portal - the pit seen whole - points at it too.
-      const light = await base(`(() => { const flow = b.kit.flow; return b.portal.lightsOnScreen().find((l) => l.id !== flow.insertionId) ?? null; })()`);
-      if (light) {
-        await click(light.x, light.y);
-        await step(300);
-        expect('a click on a light in the pit points at it', (await way()) === light.id);
-        await step(1200);
-        await shot('rim-clicked-a-light');
-      }
-    }
-    await page.tap('Escape', 0);
-    await step(500);
+    expect('RIGHT goes round every way in on the map', seen.size === landings);
+    await shot('at-the-edge-another-way-in');
   }
+  // A first jump has no way back drawn, and BACK is the same press on it (`atTheEdge.ts`).
+  await page.tap('Escape', 0);
+  await until(`!${GAME}.scene.getScene('base').edge`, 'the hall again');
+  await step(500);
 
   // The mouse walks up to it and looks too.
   await walk({ x: west.x - 3, y: west.y });
@@ -486,29 +435,20 @@ try {
   await page.tap('Escape', 0);
   await step(800);
 
-  // The fast route never passes through it: up the runner, SPACE, ENTER.
+  // The fast route never passes through it: up the runner, SPACE, SPACE.
   const mat = await base('({ ...b.room.mat })');
   await walk({ x: mat.x, y: 53 });
   await step(300);
   await press('Space');
-  if (brandNew) {
-    // A new game's first look down is the pit and one JUMP IN, which takes no OK for half a second.
-    await until(`Boolean(${GAME}.scene.getScene('base').boxQuestion)`, 'the first raid asked');
-    expect('the two presses at the rail never touch the telescope', !(await base('Boolean(b.telescope)')));
-    await step(600);
-  } else {
-    for (let guard = 0; guard < 8 && (await base('b.dialogBox.visible')); guard += 1) {
-      await page.tap('Escape', 0);
-      await step(300);
-    }
-    await until(sceneIs('hub'), 'the rim');
-    expect('the two presses at the rail never touch the telescope', !(await base('Boolean(b.telescope)')));
-    await step(400);
-    // The card opens off JUMP IN: the first ENTER puts the highlight on it (`HubScene.rimEnter`).
-    await page.tap('Enter', 0);
-    await step(200);
+  for (let guard = 0; guard < 8 && (await base('b.dialogBox.visible')); guard += 1) {
+    await page.tap('Escape', 0);
+    await step(300);
   }
-  await page.tap('Enter', 0);
+  await until(atTheEdge, 'the view over their shoulder');
+  expect('the two presses at the rail never touch the telescope', !(await base('Boolean(b.telescope)')));
+  // JUMP is never one of a mash (`overTheShoulder.ts` `pressJumps`).
+  await step(600);
+  await page.tap('Space', 0);
   await until(sceneIs('world'), 'the raid');
   expect('and the second press jumps', true);
 } finally {

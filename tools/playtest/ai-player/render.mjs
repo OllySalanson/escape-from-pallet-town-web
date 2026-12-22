@@ -27,6 +27,14 @@ function renderField(key, field) {
     if (glass.card) lines.push(`THE GLASS SAYS: "${glass.card.title}${glass.card.body ? ` - ${glass.card.body}` : ''}"`);
     if (glass.keys.length) lines.push(`TELESCOPE KEYS: ${glass.keys.join(' · ')}`);
   }
+  // The view over their shoulder at the pit's edge: SPACE jumps from anywhere on it.
+  const edge = field.edge;
+  if (edge) {
+    lines.push(`LOOKING DOWN INTO THE PIT${edge.ready ? '' : ' (still coming round)'}: the way in is ${edge.place}${edge.ways.length > 1 ? `, 1 of ${edge.ways.length}` : ''}${edge.goal ? ` - for ${edge.goal.name}` : ''}${edge.clock ? ` - ${edge.sky} ${edge.clock}` : ''}`);
+    lines.push(`STOOD WITH YOU: ${list(edge.team.map((m) => `${m.who}${m.onTheCap ? ' on your cap' : ''}${m.safe ? ' (a little house over it)' : ''}${m.hp === undefined ? '' : ' (hurt)'}`)) || 'nobody'}`);
+    for (const said of [edge.warning, edge.room].filter(Boolean)) lines.push(`IT SAYS: "${said}"`);
+    if (edge.ready) lines.push(`BUTTON: JUMP (Space)${edge.rows.length > 1 || edge.ways.length > 1 ? ` · gold arrows on ${edge.row} (ArrowLeft/ArrowRight change it${edge.rows.length > 1 ? ', ArrowUp for the next' : ''})` : ''}`);
+  }
   // THE BOLTHOLE being decorated: its panel says what is in hand and why it will not go down.
   if (field.decorating) lines.push(`DECORATING: ${field.decorating.title} - ${field.decorating.status}${field.decorating.holding ? ' (holding it)' : ''}`);
   const raid = field.raid;

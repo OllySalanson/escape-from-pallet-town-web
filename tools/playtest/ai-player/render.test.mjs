@@ -125,6 +125,23 @@ describe("THE RAID ARENA's telescope", () => {
   });
 });
 
+describe("the pit's edge, over the player's shoulder", () => {
+  const edge = { ready: true, place: 'MILLBROOK', ways: ['millbrook', 'the-dam'], chosen: 0, row: 'place', rows: ['place', 'goal'], goal: { kind: 'mission', name: "BROCK'S CRATE" }, sky: 'clear', clock: null, warning: 'NO POKé BALLS', room: null, team: [{ who: 'charmander', safe: true }, { who: 'pidgey', onTheCap: true, safe: true }, { who: 'meowth', hp: 0.4 }] };
+  const hall = (over = {}) => renderScreen({ scenes: ['base'], texts: [], scene: { base: { place: 'THE RAID ARENA', room: 'raid-arena', tile: { x: 35, y: 52 }, facing: 'up', edge: { ...edge, ...over } } } }, { events: [] });
+
+  it('says where, what for, who is stood there and which key goes', () => {
+    const shown = hall();
+    expect(shown).toContain("LOOKING DOWN INTO THE PIT: the way in is MILLBROOK, 1 of 2 - for BROCK'S CRATE");
+    expect(shown).toContain('STOOD WITH YOU: charmander (a little house over it), pidgey on your cap (a little house over it), meowth (hurt)');
+    expect(shown).toContain('IT SAYS: "NO POKé BALLS"');
+    expect(shown).toContain('BUTTON: JUMP (Space) · gold arrows on place');
+  });
+
+  it('offers no button while the view is still coming round', () => {
+    expect(hall({ ready: false })).not.toContain('BUTTON');
+  });
+});
+
 describe('THE BOLTHOLE being decorated', () => {
   it('shows what is in hand and why it will not go down', () => {
     // 22 Nov 2026: PUT DOWN in front of the telly 'did nothing at all - no

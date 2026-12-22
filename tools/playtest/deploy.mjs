@@ -294,7 +294,9 @@ export async function openHallPanel(page, panel, options = {}) {
       continue;
     }
     const move = await page.evaluate(
-      `(() => { const b = ${GAME}.scene.getScene('base'); if (!b.sys.isActive() || !b.ready || b.leaving || b.targetTile || b.edge) return { wait: true };
+      `(() => { const b = ${GAME}.scene.getScene('base'); if (!b.sys.isActive() || !b.ready || b.leaving || b.targetTile) return { wait: true };
+        // Stood at the edge already: step back from it for anywhere else in the hall.
+        if (b.edge) return ${JSON.stringify(panel)} !== 'rim' && b.edge.describeForTest().ready ? { key: 'Escape' } : { wait: true };
         if (b.dialogBox.visible) return { key: 'Space' };
         // A catch who has never been is offered a place first (\`BaseScene.lookDown\`).
         if (b.boxQuestion) return { key: b.boxQuestion.prompt.selected === 0 ? 'Space' : 'ArrowUp' };

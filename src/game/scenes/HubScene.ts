@@ -678,6 +678,10 @@ export class HubScene extends Phaser.Scene {
         return;
       }
       if (this.movedOnElsewhere() || this.outOnRaid(waiting.id)) {
+        // Over the hall there is no screen of its own to be left on: back to it, to look down again.
+        if (this.movesOnly) {
+          this.kit?.close();
+        }
         return;
       }
       const result = waiting.pokemon.resolvePendingMove(

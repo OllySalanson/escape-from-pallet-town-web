@@ -7,16 +7,16 @@
 //
 //   node tools/playtest/continueBeforeTheJump.mjs <url> <storage.json> <out.png> [--window=1280x720] [--look] [--live]
 //
-// --look  then presses SPACE where it landed, as a player told SPACE LOOK DOWN
-//         would, prints what is offered and photographs it beside <out.png>
-//         (`-look.png`), and steps back with BACK: nothing is jumped into.
+// --look  then walks on up through the open gate, as its arrow says to, prints
+//         what is seen over their shoulder and photographs it beside <out.png>
+//         (`-look.png`): nothing is jumped into.
 // --live  plays it at real speed on a plain page (no `?testmode`), waiting on
 //         the clock; without it the loop is paused and stepped, which wants a
 //         test-mode page (`?testmode=pixels` on a test-mode build for a picture
 //         worth judging; `tools/playtest/README.md`, "Memory").
 import { readFileSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';
-import { GAME, sceneIs } from './deploy.mjs';
+import { GAME, atTheEdge, edgeShows, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const [url, storagePath, out] = args.filter((arg) => !arg.startsWith('--'));
@@ -81,14 +81,16 @@ try {
   console.log(JSON.stringify(await seen()));
   await page.screenshot(out);
   if (LOOK) {
-    await press('Space');
-    await until(`${base}.describeForTest().choice !== null`, 'what SPACE offers');
-    await step(60);
-    const looked = await seen();
-    console.log(JSON.stringify({ looked: looked.choice }));
+    await page.keyDown('ArrowUp');
+    try {
+      await until(`Boolean(${base}.edge)`, 'the view through the gate');
+    } finally {
+      await page.keyUp('ArrowUp');
+    }
+    await until(atTheEdge, 'JUMP on the screen');
+    await step(30);
+    console.log(JSON.stringify({ looked: await page.evaluate(edgeShows) }));
     await page.screenshot(out.replace(/\.png$/, '-look.png'));
-    await press('Escape');
-    await until(`${base}.describeForTest().choice === null && !${base}.jump`, 'BACK to the rail');
   }
 } finally {
   await browser.close();

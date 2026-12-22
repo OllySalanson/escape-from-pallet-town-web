@@ -13,6 +13,7 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW, sleep } from './browser.mjs';
+import { edgeShows, openHallPanel } from './deploy.mjs';
 
 const [url, out] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 const port = process.argv.find((arg) => arg.startsWith('--port='))?.slice('--port='.length);
@@ -96,22 +97,25 @@ try {
     await talk(page);
     await step(page, 25);
   }
-  await base(page, `(b.openHallPanel('rim'), true)`);
-  for (
-    let i = 0;
-    i < 60 && !(await page.evaluate(`Boolean(document.querySelector('.rim-card'))`));
-    i += 1
-  )
-    await step(page, 2);
+  await openHallPanel(page, 'rim', {
+    press: async (code) => {
+      await page.keyDown(code);
+      await step(page, 1);
+      await page.keyUp(code);
+    },
+    until: async (expression, what) => {
+      for (let i = 0; i < 200; i += 1) {
+        if (await page.evaluate(expression)) return;
+        await step(page, 3);
+      }
+      throw new Error(`firstJob: never saw ${what}`);
+    },
+    wait: () => step(page, 4),
+  });
   await step(page, 6);
-  const card = await page.evaluate(
-    `(() => { const row = document.querySelector('[data-rim-row="job"]'); const card = document.querySelector('.rim-card'); return { job: row?.innerText ?? null, text: card?.innerText ?? '' }; })()`,
-  );
+  const { goal } = await page.evaluate(edgeShows);
   await page.screenshot(join(out, '03-rim-first-job.png'));
-  const shown = card.job ?? card.text;
-  console.log('rim job row:', JSON.stringify(card.job));
-  expectThat(card.job !== null, `the rim offers a job first (${shown.replace(/\s+/g, ' ').trim()})`);
-  expectThat(!/LONGER THAN THE RAID/i.test(card.text), 'and it fits the raid');
+  expectThat(goal !== null, `the edge says what the raid is for (${goal?.name ?? 'nothing'})`);
 } finally {
   await browser.close();
 }
