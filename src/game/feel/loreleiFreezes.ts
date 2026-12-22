@@ -24,7 +24,7 @@ import { iceComes, iceCracks } from './iceField';
 export const LORELEI_FREEZES: boolean = true;
 
 /** The pictures of her, in the order `scripts/draw-lorelei-freezing.mjs` draws them. */
-export const CELLS = { calm: 0, lit: 1, looks: 2, hugs: 3, breathes: 4, breathed: 5, about: 6, sneezes: 7, sniffs: 8, poised: 9 } as const;
+export const CELLS = { calm: 0, lit: 1, looks: 2, hugs: 3, breathes: 4, breathed: 5, about: 6, sneezes: 7, sneezed: 8, feels: 9, sniffs: 10, poised: 11 } as const;
 
 /** Where she stands behind a lone foe: as near the edge as she can and have all of her hair on the narrowest screen. */
 export const STANDS_X = 296;
@@ -60,7 +60,10 @@ const BREATHS = [[500, 760, CELLS.breathes], [760, 1100, CELLS.breathed]] as con
 /** Ah... and it does not come, and she is cold again until it nearly does. */
 const ABOUT_MS = 900;
 const ABOUT_EVERY_MS = 2300;
-const SNEEZES_MS = 1000;
+/** CHOO, and her glasses go; and she has a hand out for them until she has them. */
+const CHOO_MS = 130;
+const GLASSES_GO_MS = 430;
+const SNEEZES_MS = 1150;
 /** Beaten: they are not straight, and then a finger puts them so. */
 const SNIFFS_MS = 700;
 const STRAIGHTENS_MS = 520;
@@ -159,7 +162,8 @@ export class LoreleiFreezing {
     const starts = !this.still && this.ms < START_MS ? Math.round(4 * Math.sin((this.ms / START_MS) * Math.PI)) : 0;
     const stands = { hop: 0, aside: 0, mark: false };
     if (this.doing === 'sneezes') {
-      return { ...stands, cell: CELLS.sneezes, hop: starts, aside: this.still || this.ms >= 240 ? 0 : -Math.round(3 * (1 - this.ms / 240)) };
+      const cell = this.ms < CHOO_MS ? CELLS.sneezes : this.ms < GLASSES_GO_MS ? CELLS.sneezed : CELLS.feels;
+      return { ...stands, cell, hop: starts, aside: this.still || this.ms >= 240 ? 0 : -Math.round(3 * (1 - this.ms / 240)) };
     }
     if (this.doing === 'recovers') {
       return { ...stands, cell: this.ms < SNIFFS_MS ? CELLS.sniffs : this.ms < SNIFFS_MS + STRAIGHTENS_MS ? CELLS.poised : this.ms < SNIFFS_MS + STRAIGHTENS_MS + LIT_MS ? CELLS.lit : CELLS.calm };

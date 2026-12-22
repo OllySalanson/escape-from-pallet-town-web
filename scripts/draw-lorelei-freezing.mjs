@@ -3,7 +3,7 @@
 //
 //   node scripts/draw-lorelei-freezing.mjs
 //
-// Writes `public/assets/trainers/lorelei-freezing.png`, ten pictures of her in
+// Writes `public/assets/trainers/lorelei-freezing.png`, twelve pictures of her in
 // a row, 64x64 each. She is `public/assets/trainers/lorelei.png`, FireRed's own
 // picture as `cut-frlg-trainer-pics.mjs` cut it, with her face and her arms
 // drawn over here in that picture's own colours.
@@ -75,13 +75,26 @@ function about() {
   over(glasses(her, SHUT), 29, 14, ['hhhhhhhhh', 'hhbbbbhh.', 'hbaaaabh.', '.hbbbbh..']);
   return headBy(her, 1, -1);
 }
-/** ...CHOO. Off they come. */
-function sneezes() {
-  const her = hugged(copy(HER));
-  over(her, 28, 10, ['.hhhhhhh.', 'hhhhhhhhh', 'bbbhhhbbb', 'hhhhhhhh.', 'hPhhhhP..', 'bbbhhh...', 'bab......', 'bbb......']);
+/** Her face with nothing on it, and what she makes of that. */
+const bare = (her, eyes, mouth) => over(over(over(her, 28, 10, ['.hhhhhhh.', 'hhhhhhhhh', 'hhhhhhhhh', 'hhhhhhhh.', 'hPhhhhP..', 'hhhhhh...', 'hhhhh....']), 28, 11, eyes), 28, 14, mouth);
+/** ...CHOO: off they come, and then further, over and over, with what she sneezed. */
+function sneezes(gone) {
+  const her = bare(hugged(copy(HER)), ['.........', 'bbbhhhbbb'], ['.........', 'bbbh', 'bab.', 'bbb.']);
   headBy(her, -3, 3);
-  over(her, 13, 17, ['...W..i.W', '.i..W..i.', 'W..i..W..', '..W..i..W', '.i..W..i.']);
-  return glasses(her, LIT, LIT, 12, 6);
+  if (gone === 0) {
+    over(her, 15, 17, ['...W..i', '.i..W..', '..W..iW', '.i.W...']);
+    return glasses(her, LIT, LIT, 14, 9);
+  }
+  over(her, 2, 13, ['....W.....i...', '.W.....i.....W', '....i.....W...', 'W......W....i.', '...i.....i....', '.W....W.....W.']);
+  return over(her, 7, 1, ['.aa.', 'aWia', 'aiWa', '.aa.', '.aa.', 'aWia', 'aiWa', '.aa.']);
+}
+/** She cannot see a thing, and has a hand out for them. */
+function feels() {
+  const her = bare(armless(copy(HER)), ['.b.....b.', '..b...b..', '.b.....b.'], ['.........', '.........', '.hbbbh..']);
+  limb(her, [[39, 21], [41, 27], [32, 28]], SKIN, 1.6);
+  limb(her, [[30, 21], [22, 24], [14, 17]], SKIN, 1.6);
+  over(her, 9, 13, ['..ee.', '.ehhe', 'ehhhe', 'ehhfe', '.eee.']);
+  return glasses(her, LIT, LIT, 3, 10);
 }
 /** They are back on, and not straight. */
 function sniffs() {
@@ -97,4 +110,4 @@ function poised() {
   return over(her, 25, 11, ['.ee.', 'ehhe', 'ehhe', 'ehfe', '.ff.']);
 }
 
-write(asset('trainers/lorelei-freezing.png'), sheet([copy(HER), lit(), looks(), shivers(0), shivers(1), shivers(2), about(), sneezes(), sniffs(), poised()], SIZE, INKS));
+write(asset('trainers/lorelei-freezing.png'), sheet([copy(HER), lit(), looks(), shivers(0), shivers(1), shivers(2), about(), sneezes(0), sneezes(1), feels(), sniffs(), poised()], SIZE, INKS));

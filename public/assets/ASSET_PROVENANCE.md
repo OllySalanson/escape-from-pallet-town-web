@@ -1316,10 +1316,11 @@ committed. They stand on the field while a hunter challenges, as FireRed's do
 
 ### `trainers/lorelei-freezing.png` - LORELEI on her own ice
 
-- **What it is.** Ten pictures of LORELEI for the whole of her fight, 64x64 each
+- **What it is.** Twelve pictures of LORELEI for the whole of her fight, 64x64 each
   in a row: as she is, with the light in her glasses, surprised, holding herself
   against the cold and twice with her breath on the air, about to sneeze,
-  sneezing, with her glasses crooked, and with a finger to them
+  sneezing her glasses off, and them gone, feeling for them, with them
+  on crooked, and with a finger to them
   (`src/game/feel/loreleiFreezes.ts`).
 - **Who made it.** The first is `trainers/lorelei.png` above, **ripped from a
   commercial Pokemon game and accepted knowingly** on the same ruling, unchanged;

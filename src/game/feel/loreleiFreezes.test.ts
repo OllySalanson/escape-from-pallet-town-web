@@ -57,6 +57,8 @@ describe('LORELEI on her ice', () => {
     expect(after(lorelei, 100).cell).toBe(CELLS.about);
     lorelei.turned('last');
     expect(after(lorelei, 100, 1, 0)).toMatchObject({ cell: CELLS.sneezes, broken: 100 });
+    expect(after(lorelei, 200, 1, 0).cell).toBe(CELLS.sneezed);
+    expect(after(lorelei, 400, 1, 0).cell).toBe(CELLS.feels);
     // It is broken for good, and she stays as the sneeze left her until she has something to say.
     lorelei.turned('level');
     expect(after(lorelei, 4000, 1, 0).cell).toBe(CELLS.sniffs);
