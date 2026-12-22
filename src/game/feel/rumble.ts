@@ -54,6 +54,9 @@ export const RUMBLES: Partial<Record<SoundEffectName, Rumble>> = {
   ballBreak: buzz(0.5, 0.6, 30, 30, 45),
   catchSuccess: buzz(0.4, 0.8, 30, 50, 30, 50, 80),
   levelUp: buzz(0.1, 0.5, 30, 40, 45),
+  // Its new shape coming through, quicker and quicker, and then it is there.
+  evolvesOn: buzz(0.2, 0.4, 30),
+  evolved: buzz(0.7, 0.8, 40, 50, 40, 50, 120),
   // Being hunted.
   hunterArrival: buzz(0.8, 0.2, 60, 70, 60, 70, 90),
   hunterNear: buzz(0.5, 0, 30, 110, 40),

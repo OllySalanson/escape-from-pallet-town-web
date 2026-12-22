@@ -14,7 +14,7 @@ import { isCurrency, itemAmountFor, itemCountTag } from '../items';
 import type { DialogFit } from '../ui/DialogBox';
 import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
 import { BIG_SPEECH, speaksBig, speechRow } from '../ui/speechBox';
-import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH, baseCompositionOffset } from '../display/stage';
+import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH, MAX_UPRIGHT_STAGE_HEIGHT, baseCompositionOffset } from '../display/stage';
 
 export const BATTLE_SCREEN_WIDTH = 320;
 export const MOVE_COLUMN_WIDTH = 148;
@@ -978,6 +978,8 @@ const PLAYER_SCALE = 1.45;
 const FIELD_TOP = 0;
 /** The middle of the player's platform, across. */
 const PLAYER_SPOT_X = 81;
+const EVOLVES_X = 160;
+const EVOLVING_SHADOW_SCALE = 2.5;
 /** A double battle's player pair, larger than its foes and lower, nearer. */
 const DOUBLE_PLAYER_SCALE = 1.1;
 /**
@@ -1083,6 +1085,19 @@ export const combatantSpot = (
   // edge, and a Charizard's or a Blastoise's cut hung in the gap between the
   // two plates.
   return spotOn(slot === 0 ? DOUBLE_PLAYER_FIRST_X : DOUBLE_PLAYER_SECOND_X, DOUBLE_PLAYER_GROUND, DOUBLE_PLAYER_SCALE);
+};
+
+/**
+ * Where a partner evolves (`feel/evolves.ts`): out in the middle of the field,
+ * its feet two thirds of the way down it, and its shadow behind it so much
+ * bigger that it fills the field from the top to the panel.
+ */
+export const evolvingSpots = (rise = 0): { readonly stands: SpotLayout; readonly shadow: SpotLayout } => {
+  const middle = Math.round((BATTLE_PANEL.y - rise) / 2);
+  return {
+    stands: spotOn(EVOLVES_X, middle + 41, PLAYER_SCALE, -MAX_UPRIGHT_STAGE_HEIGHT),
+    shadow: spotOn(EVOLVES_X, middle + 76, EVOLVING_SHADOW_SCALE, -MAX_UPRIGHT_STAGE_HEIGHT),
+  };
 };
 
 /**
