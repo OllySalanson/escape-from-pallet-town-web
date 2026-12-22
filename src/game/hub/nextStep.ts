@@ -1,7 +1,7 @@
 import { BANK_MISSIONS, missionOpen, missionTitle, type BankMission, type MissionTitle } from '../base/bankMissions';
 import { CLOUD_BANK_COUNT, cloudBankIndex, cloudBanksEarned, isUnderCloud } from '../base/harbourCloud';
 import { buildContractBoard } from './contractBoard';
-import { errandRecord, type ErrandProgress } from './errands';
+import { errandRecord, hasAsked, type ErrandProgress } from './errands';
 import { isFirstRaid } from './firstRaid';
 import { PIDGEY_MISSION, pidgeyStep } from './pidgeyMission';
 import { NEAR_JOBS, type StandingBoardProgress } from '../objectives/standingBoard';
@@ -271,7 +271,8 @@ export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = 
   // ARENA." over JOY'S MEDICINE BAG HOME - his line and his ribbon given away
   // before he was met, and a jump Oak then led the player away from
   // (missions first-hour playtest, 8 Dec 2026). The walk is the next thing.
-  if (mission && errandRecord(progress.errands, mission.errand.id)?.status !== 'started') {
+  const record = mission && errandRecord(progress.errands, mission.errand.id);
+  if (mission && (record?.status !== 'started' || !hasAsked(mission.errand, record))) {
     return undefined;
   }
   const title = mission && missionTitle(mission.errand);

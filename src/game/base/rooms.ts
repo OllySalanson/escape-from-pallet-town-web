@@ -88,7 +88,7 @@ import { raidsDeployed, traderCounterFor } from '../save/SaveManager';
 import { cabinetOddities, type Oddity } from '../hub/traderCabinet';
 import { ERRANDS, errandRecord, errandThing, oakRemindsOf } from '../hub/errands';
 import { BAG_ON_THE_COUNTER, BAG_SEAT } from './joysCounter';
-import { keeperAtTheShore, missionOpen } from './bankMissions';
+import { keeperAtTheShore, missionAskedFor } from './bankMissions';
 import { OAK_WANTS_A_PIDGEY } from './pidgeyFindsJoy';
 import { isPidgeyRaid } from '../hub/pidgeyMission';
 import { TILE_SIZE } from '../worldMap';
@@ -2727,7 +2727,7 @@ function oakAtTheRailOf(
   // While a mission is open, he reminds them of it instead, in one line of his
   // own (the captain, 1 Dec 2026: "my mind wandered and I've forgotten what to
   // do ... just a one-liner if you speak to Oak again").
-  const open = missionOpen(game.raidProgress);
+  const open = missionAskedFor(game.raidProgress);
   // Nobody can jump: Joy first, whatever else is open.
   const kept = game.stash.listPokemon();
   const allFainted = kept.length > 0 && kept.every((stored) => stored.pokemon.isFainted);

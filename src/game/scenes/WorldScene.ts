@@ -482,6 +482,7 @@ import { HandedOver } from '../ui/HandedOver';
 import { TalkingFigure } from '../ui/TalkingFigure';
 import { stampsOffTo, TANTRUM } from '../feel/tantrum';
 import { Tantrum } from '../ui/Tantrum';
+import { TheCast } from '../ui/TheCast';
 import { farPlaceAt, type FarPlace } from '../world/farPlaces';
 import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
 import { OWN_FEET, OwnFeet } from '../feel/ownFeet';
@@ -490,6 +491,7 @@ import { Flocks } from '../ui/Flocks';
 import { HeelPuffs } from '../ui/HeelPuffs';
 import { groundTileRound } from '../ui/groundTile';
 import { LAST_STEP, LastStep } from '../feel/lastStep';
+import { BANK_PX, FARTHEST, OPEN_WATER_PX, THE_CAST } from '../feel/theCast';
 import { WADING } from '../feel/wading';
 import { Wading } from '../ui/Wading';
 import { resolveTile } from '../world/tileset/catalogue';
@@ -1892,7 +1894,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         readonly rod: RodItemId;
         readonly water: ReturnType<typeof fishingWaterAt>;
         readonly plan: CastPlan;
-        readonly float: Phaser.GameObjects.Graphics;
+        /** The float by itself, where the rod and the line are not drawn (`feel/theCast.ts`). */
+        readonly float: Phaser.GameObjects.Graphics | undefined;
         /** Where the float rests on the water, which it bobs a pixel below. */
         readonly floatY: number;
         elapsedMs: number;
@@ -1901,6 +1904,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         readonly secret?: { readonly id: string; readonly reward: SecretMeet };
       }
     | undefined;
+  /** The rod, its line and what is on it (`feel/theCast.ts`): out from the cast until it is wound in, or the fight takes the screen. */
+  private theCast: TheCast | undefined;
   /** A standing Pokemon met by speaking to it: the fight that follows its cry. */
   private pendingWildBattle: WildEncounter | undefined;
   private pendingTrainerBattle:
@@ -2268,6 +2273,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.pendingWildBattle = undefined;
     // Phaser destroyed the float with the last raid's scene; only the state goes.
     this.fishing = undefined;
+    this.theCast = undefined;
     this.endCutscene();
     this.wayCache = NO_WAY;
     this.wayCacheKey = '';
@@ -2908,6 +2914,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.walkMarker?.update(deltaMs);
     this.holdUpWhatIsSaid(deltaMs);
+    if (this.theCast && !this.theCast.update(deltaMs)) {
+      this.theCast = undefined;
+    }
     this.reactions?.update(deltaMs);
     this.searchPanelInMs = Math.max(0, this.searchPanelInMs - deltaMs);
     this.glanceAtTheRide(deltaMs);
@@ -8925,22 +8934,35 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // promised something there, and "not this time" would be a lie.
     const secret = this.secretOnTheLine(tile);
     const plan = secret ? { ...cast, bites: true } : cast;
-    const float = this.drawFloat(tile);
+    const far = this.waterAhead(tile);
+    const isDrawn = THE_CAST && Boolean(this.textures);
+    const float = isDrawn ? undefined : this.drawFloat(tile);
+    this.theCast?.destroy();
+    this.theCast = undefined;
+    const { x, y } = DIRECTION_DELTAS[this.facing];
+    const lands = { x: tile.x + x * (far - 1), y: tile.y + y * (far - 1) };
+    if (isDrawn) {
+      const roomTo = (way: Direction): number => (isFishingWater(this.currentMap, { x: lands.x + DIRECTION_DELTAS[way].x, y: lands.y + DIRECTION_DELTAS[way].y }) ? OPEN_WATER_PX : BANK_PX);
+      const room = { up: roomTo('up'), down: roomTo('down'), left: roomTo('left'), right: roomTo('right') };
+      this.theCast = new TheCast(this, { stands: this.currentTile, facing: this.facing, rod, far, room, bites: plan.bites, endsAt: castDurationMs(plan) }, this.reducedMotion);
+    }
     this.fishing = {
       rod,
       water: fishingWaterAt(this.currentMap.id, tile),
       ...(secret ? { secret } : {}),
       plan,
       float,
-      floatY: float.y,
+      floatY: float?.y ?? 0,
       elapsedMs: 0,
       dots: 0,
     };
     this.showIdlePose();
-    audioManager.play('rodCast');
+    if (!isDrawn || this.reducedMotion) {
+      audioManager.play('rodCast');
+    }
     // The float is what a cast is watched on, so the box goes to the top
     // rather than over it when the water is low on the screen.
-    this.seatDialog([tile]);
+    this.seatDialog(isDrawn ? [tile, lands] : [tile]);
     this.dialogBox.showProgress('');
   }
 
@@ -8948,6 +8970,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * The float, on the water the line went into: red over white, as these games
    * draw one, a pixel of bob while it waits and under the surface on a bite.
    */
+  /** How many tiles out the float can go, from the one in front of the player: as far as there is water, up to `FARTHEST`. */
+  private waterAhead(tile: GridPosition): number {
+    const { x, y } = DIRECTION_DELTAS[this.facing];
+    let far = 1;
+    while (far < FARTHEST && isFishingWater(this.currentMap, { x: tile.x + x * far, y: tile.y + y * far })) {
+      far += 1;
+    }
+    return far;
+  }
+
   private drawFloat(tile: GridPosition): Phaser.GameObjects.Graphics {
     return paintFloat(this.add.graphics(), false)
       .setPosition(tile.x * TILE_SIZE + TILE_SIZE / 2, tile.y * TILE_SIZE + TILE_SIZE / 2)
@@ -8970,12 +9002,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       cast.dots = dots;
       this.dialogBox.showProgress(Array.from({ length: dots }, () => '·').join(' '));
     }
-    cast.float.setY(cast.floatY + (Math.floor(cast.elapsedMs / 400) % 2));
+    cast.float?.setY(cast.floatY + (Math.floor(cast.elapsedMs / 400) % 2));
     if (cast.elapsedMs < castDurationMs(cast.plan)) {
       return;
     }
     if (!cast.plan.bites) {
-      this.stopFishing();
+      this.stopFishing('wound in');
       this.dialogBox.showMessages([NOT_EVEN_A_NIBBLE]);
       return;
     }
@@ -8995,24 +9027,46 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (cast.secret && this.runSession) {
       (this.runSession.pokemonMet ??= []).push(secretMetKey(cast.secret.id));
     }
-    paintFloat(cast.float.clear(), true).setY(cast.floatY);
+    if (cast.float) {
+      paintFloat(cast.float.clear(), true).setY(cast.floatY);
+    }
+    if (this.theCast && !this.reducedMotion) {
+      // Before the bite is heard: its chirp would cut that off.
+      this.partner?.hop();
+    }
     audioManager.play('fishBite');
     this.cameras.main.shake(90, 0.003);
     this.fishing = undefined;
     // The float stays under until the fight takes the screen; the line is read
     // first, and the fight follows it as a standing Pokemon's does.
-    this.mapObjects.push(cast.float);
+    if (cast.float) {
+      this.mapObjects.push(cast.float);
+    }
     this.pendingWildBattle = wild ?? undefined;
+    if (this.theCast && wild) {
+      this.theCast.bites(wild.speciesId);
+      // Feet apart, holding on to it.
+      if (!this.riding) {
+        this.player.setFrame(getWalkFrames(this.facing)[0]);
+      }
+    }
     this.writeQueuedWild();
     this.dialogBox.showMessages(cast.secret ? [secretById(cast.secret.id)!.foundLine] : [ON_THE_HOOK]);
   }
 
   /** Puts a cast away unanswered: the float out of the water and the box down. */
-  private stopFishing(): void {
+  /** The rod is wound in behind what is said next, or gone at once where something else has the screen. */
+  private stopFishing(rod: 'wound in' | 'gone' = 'gone'): void {
     if (!this.fishing) {
       return;
     }
-    this.fishing.float.destroy();
+    this.fishing.float?.destroy();
+    if (rod === 'wound in') {
+      this.theCast?.comesIn();
+    } else {
+      this.theCast?.destroy();
+      this.theCast = undefined;
+    }
     this.fishing = undefined;
     this.dialogBox.setVisible(false);
   }

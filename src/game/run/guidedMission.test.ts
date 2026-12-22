@@ -79,8 +79,10 @@ describe('the ladder’s second guided mission (the guided-missions plan, missio
   const hoard = getWorldMap('greystone-vale').pois.find((poi) => poi.label === 'MEOWTH’S HOARD')!;
 
   it('is THE BOLTHOLE KEY once Joy’s bag is home and the key is in hand', () => {
-    const given = { cloudEarned: 1, errands: [{ id: key.id, status: 'started' as const, found: 0, lossesHeard: 0 }] };
+    const given = { cloudEarned: 1, errands: [{ id: key.id, status: 'started' as const, found: 0, lossesHeard: 0, told: true as const }] };
     expect(guidedMission(given)?.id).toBe(key.id);
+    // The POLICEMAN stood at his shore with it still to say (Olly's rule, 22 Dec 2026).
+    expect(guidedMission({ cloudEarned: 1, errands: [{ id: key.id, status: 'started', found: 0, lossesHeard: 0 }] })).toBeUndefined();
     expect(guidedMission({ ...given, cloudEarned: 2 })).toBeUndefined();
   });
 

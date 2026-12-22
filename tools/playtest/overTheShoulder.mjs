@@ -211,7 +211,7 @@ for (const stage of stages) {
         p.cloudEarned = missions; p.cloudLifted = missions;
         p.errands = [...(p.errands ?? []).filter((e) => !ladder.slice(0, missions).includes(e.id)), ...ladder.slice(0, missions).map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 1 }))];
         if (raids > 0) {
-          p.errands.push({ id: ladder[missions], status: 'started', found: 0, lossesHeard: 0 });
+          p.errands.push({ id: ladder[missions], status: 'started', found: 0, lossesHeard: 0, told: true });
           p.raidRecord = { 'greystone-vale': { deployed: raids, extracted: raids, wiped: 0 } };
           p.firstContractExtracted = true;
           p.pokedexOwned = [7, 16, 52];

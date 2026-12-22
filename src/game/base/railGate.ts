@@ -8,9 +8,12 @@ import type { GridPosition } from '../movement/gridMovement';
  * is plain: the carpet runs through the gate and off the edge, an arrow in it is
  * lit, and through the first two raids `[SPACE] JUMP` is on the screen.
  *
- * It is never "not for you". The one time it stands shut to somebody walking up
- * to it is a new game with a partner still to choose, whose three Poké Balls
- * wait on its sill; the moment one is chosen it opens.
+ * It says no to nobody. A new game with a partner still to choose finds it shut,
+ * the three Poké Balls waiting on its sill, and the moment one is chosen it opens.
+ * And through the first chapter it is shut while somebody still has to ask for the
+ * next thing (`firstChapter.ts`; Olly, 22 Dec 2026: "it should be quite strict
+ * until you're at the free roam stage"): they come after whoever walked past
+ * them, ask, and it opens.
  *
  * Here is the rule and the painting, and nothing of Phaser (`railGateView.ts`
  * draws it). Its posts and its sill are the hall's own art

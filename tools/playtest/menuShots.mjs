@@ -225,7 +225,7 @@ try {
       firstWordsHeard: ['lab', 'loadout', 'check', 'center'],
       // Every keeper's errand already asked, for the same reason: walking in
       // otherwise opens on the keeper asking, and Escape puts that down.
-      errands: ['oaks-parcel', 'medicine-bag', 'brocks-crate', 'old-amber'].map((id) => ({ id, status: 'started', found: 0, lossesHeard: 0 })) });
+      errands: ['oaks-parcel', 'medicine-bag', 'brocks-crate', 'old-amber'].map((id) => ({ id, status: 'started', found: 0, lossesHeard: 0, told: true })) });
     const seed = save.stash.pokemon[0];
     const species = ['pidgey', 'rattata', 'caterpie', 'weedle', 'oddish', 'poliwag', 'spearow', 'sandshrew', 'nidoran-m', 'mankey', 'growlithe', 'abra', 'machop', 'geodude', 'magnemite', 'krabby', 'voltorb', 'cubone', 'koffing', 'rhyhorn', 'goldeen', 'staryu', 'magikarp'];
     // Full health on all but a few: a stash where everybody is hurt puts a care

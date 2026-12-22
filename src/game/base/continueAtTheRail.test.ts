@@ -91,7 +91,7 @@ describe('CONTINUE on a game still out for one of the first three missions', () 
   const wants = (id: string, cloudEarned: number) => ({
     raidRecord: { 'greystone-vale': { deployed: 2 } },
     cloudEarned,
-    errands: [{ id, status: 'started' as const, found: 0, lossesHeard: 0 }],
+    errands: [{ id, status: 'started' as const, found: 0, lossesHeard: 0, told: true as const }],
   });
 
   it('opens at the rail beside Oak when he owes them nothing: the jump is what is next', () => {

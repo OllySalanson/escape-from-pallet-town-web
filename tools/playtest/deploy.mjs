@@ -572,7 +572,7 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
       }
       // --debt=ms is a save that has healed on the next raid's clock.
       if (${debt !== undefined}) save.pendingRecoveryMs = ${Number(debt)};
-      // --errands=id,.. - those errands asked (\`hub/errands.ts\`), so the raid
+      // --errands=id,.. - those errands asked to the player's face (\`hub/errands.ts\`, \`hasAsked\`), so the raid
       // lays their things: \`--errands=brocks-crate --grab=brocks-crate\`.
       for (const id of ${JSON.stringify(errands)}) { p.errands = [...(p.errands ?? []).filter((e) => e.id !== id), { id, status: 'started', found: 0, lossesHeard: 0, told: true }]; }
       // --hunt=shore,moor,.. - those pieces of the treasure map pinned in THE

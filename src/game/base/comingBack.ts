@@ -1,4 +1,4 @@
-import { errandRecord } from '../hub/errands';
+import { errandRecord, hasAsked } from '../hub/errands';
 import type { RestoredGame } from '../save/SaveManager';
 import { keeperAtTheShore, missionOfBank, type BankMission } from './bankMissions';
 import { joyForTheFaintedPartner } from './faintedPartner';
@@ -88,11 +88,11 @@ export function whereHeGoesOnTo(progress: RestoredGame['raidProgress']): OnFromH
   if (wokeLast('bolthole', lifted) && key && errandRecord(progress.errands, key.id)?.status === 'completed' && progress.homeLayout === undefined) {
     return 'house';
   }
-  // The first thing wanted is JOY's bag, and she says so herself in the vale (`world/firstCatch.ts`).
+  // The first thing wanted is JOY's bag, and she runs in and says so herself (`hub/pidgeyMission.ts`).
   // One found and lost again was wanted out loud long ago, whatever an old save says of it.
   const keeper = keeperAtTheShore(progress);
   const want = keeper && errandRecord(progress.errands, keeper.errand.id);
-  if (!keeper || !want || lifted === 0 || want.told === true || want.found > 0) {
+  if (!keeper || !want || lifted === 0 || hasAsked(keeper.errand, want)) {
     return null;
   }
   // Closed at BROCK's door, the next want came first and his workshop never did (the veteran of 22 Dec 2026, finding 4).

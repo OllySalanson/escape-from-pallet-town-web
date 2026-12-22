@@ -6,8 +6,9 @@ import { CHARMANDER, PIDGEY } from '../pokemon/species';
 import { DEFAULT_RAID_PROGRESS, SaveManager, type RaidProgress, type StorageLike } from '../save/SaveManager';
 import { createStartingStash } from '../stash';
 import { FIRST_CATCH_LANDING_LINES, FIRST_CATCH_STILL_OWED_LINE, firstCatchAgainLine, gotPidgeyWords } from '../world/firstCatch';
+import type { ErrandRecord } from './errands';
 import { favourEntries } from './favourList';
-import { JOYS_MISSION, PIDGEY_DEX, isPidgeyRaid, isTheFrightRaid, pidgeyStep, type PidgeyProgress } from './pidgeyMission';
+import { JOYS_MISSION, PIDGEY_DEX, isPidgeyRaid, isTheFrightRaid, pidgeyStep } from './pidgeyMission';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -25,8 +26,8 @@ class MemoryStorage implements StorageLike {
   }
 }
 
-const jumped = (deployed: number): Pick<PidgeyProgress, 'raidRecord'> => ({ raidRecord: { 'greystone-vale': { deployed } } });
-const wanted = { id: JOYS_MISSION, status: 'started', found: 0, lossesHeard: 0 } as const;
+const jumped = (deployed: number): Pick<RaidProgress, 'raidRecord'> => ({ raidRecord: { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } } });
+const wanted: ErrandRecord = { id: JOYS_MISSION, status: 'started', found: 0, lossesHeard: 0 };
 
 describe('MISSION 1, A PIDGEY', () => {
   it('is what a new game is out for, and still is after a raid home without one', () => {

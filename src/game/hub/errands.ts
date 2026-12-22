@@ -1245,9 +1245,28 @@ export function giftUntoldLines(gift: GiftUntold, partner: string | undefined, s
   return [...theirs(errand.thanks), ...rewardLines(reward, theirs, gift.as === 'held' ? partner?.toUpperCase() : undefined)];
 }
 
-/** Errands asked and not yet done, in catalogue order. */
+/**
+ * Whether the player has been asked for an errand's thing. A favour is only ever
+ * in hand because they said YES to it. A mission is in hand as soon as its piece of
+ * the harbour comes next, which stands whoever wants it at their shore, and is
+ * asked for once they have said so (`ErrandRecord.told`) - or long ago, by a save
+ * from before that was written down, if its thing has ever been picked up.
+ */
+export function hasAsked(errand: Errand, record: Pick<ErrandRecord, 'told' | 'found'>): boolean {
+  return errand.mission === undefined || record.told === true || record.found > 0;
+}
+
+/**
+ * Errands asked and not yet done, in catalogue order. One nobody has asked for is
+ * nowhere: not laid in the vale, not on a list, not on Oak's wireless
+ * (`base/firstChapter.ts`; Olly, 22 Dec 2026, sent for OAK'S PARCEL with OAK still
+ * waiting to be spoken to).
+ */
 export function errandsInHand(progress: Pick<ErrandProgress, 'errands'>): readonly Errand[] {
-  return ERRANDS.filter((errand) => errandRecord(progress.errands, errand.id)?.status === 'started');
+  return ERRANDS.filter((errand) => {
+    const record = errandRecord(progress.errands, errand.id);
+    return record?.status === 'started' && hasAsked(errand, record);
+  });
 }
 
 /** The ids of the favours in hand, which is what a raid's report asks of a thing it found (`extractionReport.ts`). */
