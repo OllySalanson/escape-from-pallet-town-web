@@ -15,6 +15,7 @@ vi.mock('phaser', () => ({
 }));
 
 import { RUNNER_AT_THE_RAIL } from '../base/arenaRim';
+import { atTheBallTaken } from '../base/rivalGoesFirst';
 import { buildRoom, roomNamed } from '../base/rooms';
 import { CHOOSING_ROOM } from '../base/starterTable';
 import type { GridPosition } from '../movement/gridMovement';
@@ -88,10 +89,22 @@ function keysLineIn(game: RestoredGame, data: BaseSceneData): { readonly said: s
  * pointing back in to the rail the walk after choosing had ended at.
  */
 describe("CONTINUE on a game that chose its partner and never jumped", () => {
+  /** The same game once BLUE has been read, and is gone over the rail. */
+  const blueWentIn = { ...choseThenClosed, raidProgress: { ...choseThenClosed.raidProgress, rivalWentIn: true } };
+
   it("opens in THE RAID ARENA's hall at the rail, facing it, where the walk after choosing ended", () => {
-    const { data } = openedOn(choseThenClosed, { continued: true });
+    const { data } = openedOn(blueWentIn, { continued: true });
 
     expect(data).toMatchObject({ continued: true, room: CHOOSING_ROOM, at: RUNNER_AT_THE_RAIL, facing: 'up' });
+    expect(data.rivalDue).toBeUndefined();
+  });
+
+  it('opens at the ball that was taken for BLUE to walk up again, when the tab closed before he was read', () => {
+    // Come back to with him and the third ball gone, he was a stranger who ran
+    // up in the raid (the veteran of 22 Dec 2026, finding 6).
+    const { data, game } = openedOn(choseThenClosed, { continued: true });
+
+    expect(data).toMatchObject({ room: CHOOSING_ROOM, at: atTheBallTaken(game.starterSpeciesId!), facing: 'up', rivalDue: game.starterSpeciesId });
   });
 
   it('says SPACE LOOK DOWN there, drawn on the screen, as it did before the tab was closed', () => {

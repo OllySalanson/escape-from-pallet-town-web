@@ -116,6 +116,8 @@ Tried (each by stopping the run and starting it again from its own storage):
 | Standing still in TANGLEWOOD, nobody near | AGATHA turned from her round and walked straight to the player, caught them 12 s later; the grass hid nobody for a minute (3 Dec 2026) | TOLL; fixed - only a record a fight wrote as it ended settles a fight |
 | "Gotcha! WEEDLE was caught!" on a guard | The Weedle in the team and the same Weedle back on HIVE ROW, to be fought and caught again (3 Dec 2026) | TOLL and an exploit; fixed - the guard is marked before the catch is written |
 | "What? CHARMANDER is evolving!" | "The fight was already won.", and a Charmander until 17 (3 Dec 2026) | TOLL; fixed - the won fight's record keeps the evolutions it owes |
+| The first PIDGEY caught, on "Give a nickname to PIDGEY?" | Back on the map with the catch, never asked again, and not a word of JOY, her MEDICINE BAG or mission 1's ribbon: the compass at a bag nobody had asked for (22 Dec 2026) | STORY LOST; fixed - the question is asked again and Oak goes on from the line cut off (`docs/screens/cut-off-line/`) |
+| The partner chosen, as BLUE walks up the carpet | At the rail with BLUE and the third ball gone; in the raid a stranger ran up (22 Dec 2026) | STORY LOST; fixed - he walks up again (`base/rivalGoesFirst.ts`) |
 | "Got away safely!" at 4 HP, pack never opened | Back on the map with no Potion line (3 Dec 2026) | HINT LOST; fixed - said after "Back where you left off" while owed |
 
 **The pattern behind both 3 Dec finds: a thing done "on the way back" is skipped by a reload.** A raid taken up comes back into the world by its own branch (`data.resumed` in `WorldScene.sayOnArrival`), not the way back from a fight, and the base comes back by CONTINUE, not the arrival from a raid. So whatever is only done on those arrivals - Oak's first-catch line, a gate a fight opened, a beaten guard's bag, the field-heal hint, Oak's walk to Joy - is skipped by a reload at the right moment. Hunt each one: reload in the last moment before its arrival, and ask whether anything the game *counts* (not only says) was done there.
@@ -124,7 +126,7 @@ Tried (each by stopping the run and starting it again from its own storage):
 
 **A fight's bookkeeping done only as the battle closes is lost by a reload after it wrote itself down.** A catch, a getaway and a legend's one throw write the raid as the world they hand back to before the fade, so anything `completeReturnToWorld` does after that - a guard marked met, a trainer marked beaten - is undone by a reload in between. The next places to look are any `completeReturnToWorld` step after a `writeFightOver`.
 
-Not tried yet: mid-jump, truly in the air (a real-speed page and a reload by hand); a catch's nickname box; a trainer's mark before the line; a search bar; a keeper mid-sentence at base; the moment a favour's thing is handed over; a gate opened by a boss fight, or a guard's bag, reloaded before the world comes back.
+Not tried yet: mid-jump, truly in the air (a real-speed page and a reload by hand); a trainer's mark before the line; a search bar; a keeper mid-sentence at base; the moment a favour's thing is handed over; a gate opened by a boss fight, or a guard's bag, reloaded before the world comes back.
 
 ## 5. "A one-time scene finishes"
 

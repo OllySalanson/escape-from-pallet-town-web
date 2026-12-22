@@ -3532,6 +3532,26 @@ describe('gym leaders met', () => {
   });
 });
 
+describe('BLUE going in first, in a new game', () => {
+  it('is written once he has been read, kept across a reload, and is not asked of a save that says anything else', () => {
+    const storage = new MemoryStorage();
+    const saves = new SaveManager(storage);
+    const stash = new Stash();
+    stash.addPokemon(new Pokemon(CHARMANDER, 5), 'charmander-1');
+    saves.save({ party: new PokemonParty([]), mapId: 'greystone-vale', position: { x: 1, y: 1 }, bag: new Bag(), stash });
+    const before = saves.load()!;
+    expect(before.raidProgress.rivalWentIn).toBeUndefined();
+    expect(saves.rivalHasGoneIn()).toBe(true);
+    expect(saves.rivalHasGoneIn()).toBe(false);
+    const after = new SaveManager(storage).load()!;
+    expect(after.raidProgress).toEqual({ ...before.raidProgress, rivalWentIn: true });
+    const raw = JSON.parse(storage.getItem(storage.keys()[0])!) as { raidProgress: Record<string, unknown> };
+    raw.raidProgress.rivalWentIn = 'yes';
+    storage.setItem(storage.keys()[0], JSON.stringify(raw));
+    expect(new SaveManager(storage).load()!.raidProgress.rivalWentIn).toBeUndefined();
+  });
+});
+
 describe('the raid the Gym Guide has had his word on', () => {
   const fresh = (): { saves: SaveManager; storage: MemoryStorage } => {
     const storage = new MemoryStorage();
