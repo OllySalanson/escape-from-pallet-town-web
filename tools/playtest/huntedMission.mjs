@@ -18,7 +18,8 @@
 //
 // --nearer waits for the picture until that hunter is as near as the thing, or
 // nearer: where the compass turned for home until 22 Dec 2026.
-// --lifted waits for the hunter who heard the thing picked up instead: one step
+// --lifted (with a picture named -alone, six steps on, where nobody has come yet)
+// waits for the hunter who heard the thing picked up instead: one step
 // at a time once it is in the pack, and the picture as they come.
 // --device is one of phone.mjs's DEVICES; without it the window is 1280x720.
 // --dpr=1 draws the phone's layout at one pixel to the point, to look for a
@@ -124,6 +125,18 @@ try {
     `the way out ${s.exit ? `${s.exit.label} at ${s.exit.x},${s.exit.y}` : 'none'}`;
   let pictured = false;
   let last = null;
+  let carried = 0;
+  const picture = async (to) => {
+    if (device) {
+      // Keys put the touch pad away; a touch on bare pad brings it back for the picture.
+      const bare = { x: Math.round(device.width / 2), y: Math.round(device.height * 0.79) };
+      await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [bare] });
+      await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await hands.step(4);
+    }
+    await page.screenshot(to);
+    console.log(`picture: ${to}`);
+  };
   for (let round = 0; round < 120; round += 1) {
     const standing = await page.evaluate(STANDING);
     if (standing) {
@@ -132,15 +145,7 @@ try {
       const waitedFor = flag('lifted') ? standing.got : nearer || !flag('nearer');
       if (standing.hunted && !pictured && waitedFor) {
         console.log(`HUNTED ${say(standing)}`);
-        if (device) {
-          // Keys put the touch pad away; a touch on bare pad brings it back for the picture.
-          const bare = { x: Math.round(device.width / 2), y: Math.round(device.height * 0.79) };
-          await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [bare] });
-          await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-          await hands.step(4);
-        }
-        await page.screenshot(out);
-        console.log(`picture: ${out}`);
+        await picture(out);
         pictured = true;
         if (!flag('on')) {
           break;
@@ -156,6 +161,11 @@ try {
     } else if (hands.interruption(screen)) {
       await hands.readThrough();
     } else {
+      // Six steps on with the thing, and nobody has come: what the raid was before anybody heard.
+      carried += last?.got ? 1 : 0;
+      if (flag('lifted') && carried === 6 && !pictured) {
+        await picture(out.replace(/\.png$/, '-alone.png'));
+      }
       // Four steps at a time, as a player glances at the compass on the way.
       await hands.walkTo({ label: 'way' }, { maxSteps: flag('lifted') && last?.got ? 1 : 4 });
     }
