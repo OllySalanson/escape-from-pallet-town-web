@@ -9747,6 +9747,89 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   }
 }
 
+/* --- RESCUE (`ui/rescueScreen.ts`, `scenes/RescueScene.ts`): the player with
+   the friend on their cap who comes home whatever happens, and the others stood
+   round them as TEAM stands them (Olly, 22 Dec 2026). ------------------------ */
+.pixel-ui .kit-room .rescue-you {
+  left: calc(var(--u) * (var(--x) - var(--wide) / 2));
+  top: calc(var(--u) * (var(--y) + var(--foot) - var(--tall)));
+  width: calc(var(--u) * var(--wide));
+  height: calc(var(--u) * var(--tall));
+}
+.pixel-ui .kit-room .rescue-you::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - var(--u) * 19);
+  bottom: calc(var(--u) * (var(--foot) - 4));
+  width: calc(var(--u) * 38);
+  height: calc(var(--u) * 8);
+  background: rgb(8 4 8 / 45%);
+  clip-path: polygon(25% 0, 75% 0, 75% 12.5%, 92% 12.5%, 92% 25%, 100% 25%, 100% 75%, 92% 75%, 92% 87.5%, 75% 87.5%, 75% 100%, 25% 100%, 25% 87.5%, 8% 87.5%, 8% 75%, 0 75%, 0 25%, 8% 25%, 8% 12.5%, 25% 12.5%);
+}
+.pixel-ui .kit-room .rescue-you > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.pixel-ui .kit-room .rescue-you.is-drag-target {
+  outline: none;
+}
+.pixel-ui .kit-room .rescue-you.is-drag-target.is-drag-over > img {
+  filter: brightness(1.2);
+}
+.pixel-ui .kit-room .team-one > .rescue-near {
+  left: 50%;
+  bottom: calc(var(--u) * (var(--under) - var(--foot)));
+  width: calc(var(--u) * 48);
+  height: calc(var(--u) * 48);
+  margin-left: calc(var(--u) * -24);
+  image-rendering: pixelated;
+}
+/* Stood to the left of the player they look across at them, as those on the right do already. */
+.pixel-ui :is(.kit-room, .kit-air) .px-portrait.is-turned img {
+  transform: scaleX(-1);
+}
+.pixel-ui .kit-room .rescue-fire {
+  left: calc(var(--u) * (var(--x) - 5));
+  top: calc(var(--u) * (var(--y) - 12));
+  width: calc(var(--u) * 11);
+  height: calc(var(--u) * 15);
+  background-size: calc(var(--u) * 11 * var(--frames)) 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: rescue-burns calc((0.11s + var(--beat) * 0.013s) * var(--frames)) steps(var(--frames)) infinite;
+}
+@keyframes rescue-burns {
+  to {
+    background-position-x: calc(var(--u) * -11 * var(--frames));
+  }
+}
+.pixel-ui .kit-room .rescue-fate {
+  color: #ffb0a0;
+}
+.pixel-ui .kit-room .rescue-fate.is-safe {
+  color: #7fdcb6;
+}
+.pixel-ui .kit-room .rescue-kept {
+  display: inline-flex;
+  align-items: center;
+  margin-left: calc(var(--u) * 5);
+  vertical-align: middle;
+}
+.pixel-ui .kit-room .rescue-kept .item-icon,
+.pixel-ui .kit-room .rescue-kept img {
+  width: calc(var(--u) * 12);
+  height: calc(var(--u) * 12);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-ui .kit-room .rescue-fire {
+    animation: none;
+  }
+}
+
 /* --- THE POKéDEX (`ui/pokedexView.ts`, `scenes/PokedexScene.ts`) --------------
    All 151 as a grid of FireRed's party icons across the whole window: owned in
    colour, met as a silhouette, never met as an empty ball. Over it the count,

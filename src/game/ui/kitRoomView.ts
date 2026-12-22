@@ -1,9 +1,8 @@
 /**
- * What BAG and TEAM both are (Olly, 22 Dec 2026): a room painted a game pixel to
- * the pixel (`base/kitRoomArt.ts`), what the place is on a red sign over it, the
- * other two hung from the brass rail either side, and along the foot who or what
- * the cursor is on with the one press for it. RESCUE draws the same in the
- * world itself (`base/rescueView.ts`).
+ * What BAG, TEAM and RESCUE all are (Olly, 22 Dec 2026): a room painted a game
+ * pixel to the pixel (`base/kitRoomArt.ts`), what the place is on a red sign
+ * over it, the other two hung from the brass rail either side, and along the
+ * foot who or what the cursor is on with the one press for it.
  *
  * The words and the shapes only, so they are tested without a browser;
  * `ui/kitRoomStage.ts` stands them on the page.
@@ -42,7 +41,7 @@ export interface KitPress {
   readonly picture?: string;
 }
 
-/** The X and the boards: B, P and ESC press them, and one that has the focus is pressed by ENTER like any button. */
+/** The X and the boards: B, P, H and ESC press them, and one that has the focus is pressed by ENTER like any button. */
 const RAIL_BUTTONS = '.kit-board, .kit-close';
 
 /** Whether ENTER or SPACE is for a button on the rail, and not for whatever is chosen under it. */

@@ -268,7 +268,7 @@ async function play(stage, size) {
   await openIt();
   await until(settled, 'BAG again');
   await board('[data-rescue-open]');
-  await until(`Boolean(${GAME}.scene.getScene('base').rescue?.describeForTest()?.ready)`, 'RESCUE');
+  await until(`Boolean(document.querySelector('.rescue-menu .kit-room .team-one'))`, 'RESCUE');
   await wait(300);
   await shot('9-rescue');
   check(true, 'TEAM and RESCUE are a press away');
