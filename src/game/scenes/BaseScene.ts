@@ -72,6 +72,8 @@ import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArr
 import { PartnerArrival } from '../ui/PartnerArrival';
 import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER } from '../feel/handedOver';
 import { HAT_WORN, SUN_HAT } from '../feel/hatWorn';
+import { comesOutAt, HELD_HIGHER, heldUp, looksAt, NEW_FRIEND, turnsTo } from '../feel/newFriend';
+import { FRIEND_MIDDLE_Y, NewFriend } from '../ui/NewFriend';
 import { HandedOver, type Stack } from '../ui/HandedOver';
 import { JoysBall } from '../ui/JoysBall';
 import { TalkingFigure } from '../ui/TalkingFigure';
@@ -349,6 +351,7 @@ import { mapPictureSize } from '../hub/dropIn';
 import {
   followerTextureKey,
   isFollowerSpecies,
+  PARTNER_FRAME,
   partnerFrame,
   PARTNER_THROUGH_THE_DOOR_MS,
   arrivalPlace,
@@ -1505,6 +1508,8 @@ export class BaseScene extends Phaser.Scene {
   } | null = null;
   /** What was last handed over, from one pair of hands to the other's and until it is put away (`feel/handedOver.ts`). */
   private handed: HandedOver | null = null;
+  /** A Pokemon somebody is giving away, out of its ball beside them. */
+  private newFriend: NewFriend | undefined;
   /** The partner going on JOY's machine and coming off it, while her counter has the player (`feel/joysBall.ts`). */
   private joysBall: JoysBall | null = null;
   /** Whether Joy has the team, so nobody healed is let out before she hands them back. */
@@ -2087,6 +2092,7 @@ export class BaseScene extends Phaser.Scene {
     this.sendOut = null;
     this.arrival = null;
     this.handed = null;
+    this.newFriend = undefined;
     this.joysBall = null;
     this.teamOnTheMachine = false;
     this.handingOver = false;
@@ -2777,6 +2783,7 @@ export class BaseScene extends Phaser.Scene {
     if (this.handed && !this.handed.update(deltaMs)) {
       this.handed = null;
     }
+    this.newFriend?.update(deltaMs);
     this.joysBall?.update(deltaMs);
     this.tendTheHallWalk();
     this.missionStamp?.update(deltaMs);
@@ -6410,6 +6417,64 @@ export class BaseScene extends Phaser.Scene {
     const to = hands(taker);
     this.handed?.destroy();
     this.handed = HandedOver.of(this, stacks, hands(giver), to, who === 'them' ? null : { x: to.x, y: to.y - (partner ? HELD_OVER_PARTNER : HELD_OVER_HEAD) }, this.still, () => partner?.hop());
+  }
+
+  /** A Pokemon somebody is giving away, tossed out of its ball beside them as they say so (`feel/newFriend.ts`). */
+  private friendComesOut(speciesId: string | undefined, them: GridPosition | undefined): void {
+    const species = speciesId === undefined ? undefined : getSpeciesById(speciesId);
+    if (!NEW_FRIEND || !them || !species || !isFollowerSpecies(species.id) || !this.textures.exists(followerTextureKey(species.id))) {
+      return;
+    }
+    const you = this.currentTile;
+    const tile = comesOutAt(them, you, (at) => !this.isBlocked(at) && !this.someoneElseOn(at));
+    if (!tile) {
+      return;
+    }
+    this.newFriend?.destroy();
+    this.newFriend = new NewFriend(
+      this,
+      {
+        species: species.id,
+        dexId: species.dexId,
+        ball: { texture: BASE_SHEET_SOURCE.source.textureKey, frame: this.ballFrame() },
+        from: { x: them.x * TILE_SIZE, y: them.y * TILE_SIZE - 4 },
+        tile,
+        them: looksAt(tile, them),
+        you: turnsTo(tile, them, you),
+      },
+      this.still,
+    );
+  }
+
+  /** And it is the player's: up it jumps from wherever it has got to, and is held up as anything given is. */
+  private friendJumpsUp(speciesId: string | undefined, them: GridPosition | undefined): void {
+    if (!NEW_FRIEND || !HANDED_OVER || !them || speciesId === undefined || !isFollowerSpecies(speciesId) || !this.textures.exists(followerTextureKey(speciesId))) {
+      return;
+    }
+    const you = this.currentTile;
+    const to = { x: you.x * TILE_SIZE + TILE_SIZE / 2, y: you.y * TILE_SIZE + 4 };
+    const from = this.newFriend?.at ?? { x: them.x * TILE_SIZE + TILE_SIZE / 2, y: them.y * TILE_SIZE + 4 };
+    this.newFriend?.destroy();
+    this.newFriend = undefined;
+    this.handed?.destroy();
+    this.handed = HandedOver.somebody(
+      this,
+      {
+        texture: followerTextureKey(speciesId),
+        frameAt: (up) => {
+          const { facing, pose } = heldUp(up, looksAt(you, them), from.x > to.x ? 'left' : 'right');
+          return partnerFrame(facing, pose);
+        },
+        middle: FRIEND_MIDDLE_Y / PARTNER_FRAME,
+      },
+      from,
+      to,
+      { x: to.x, y: to.y - HELD_OVER_HEAD - HELD_HIGHER },
+      this.still,
+      () => {
+        this.partner?.hop();
+      },
+    );
   }
 
   /** Joy behind her counter: her figure, turned to look one way. */
@@ -15227,6 +15292,7 @@ export class BaseScene extends Phaser.Scene {
       };
       // The jingle and the thing itself on the line that names it, and not on what it is for after.
       const receivedAt = lines.length - rewardLines(done.reward, (said) => said, done.heldBy).length;
+      const friend = done.reward.pokemon?.[0]?.speciesId;
       this.say(lines, about, after, (index) => {
         if (index === 0) {
           this.handAcross([{ itemId: errand.itemId, quantity: 1 }], about[0], 'them');
@@ -15235,8 +15301,12 @@ export class BaseScene extends Phaser.Scene {
             this.dressPlayer();
           }
         }
+        if (index === receivedAt - 1) {
+          this.friendComesOut(friend, about[0]);
+        }
         if (index === receivedAt) {
           this.handAcross(done.reward.items, about[0], done.heldBy === undefined ? 'player' : 'partner');
+          this.friendJumpsUp(friend, about[0]);
           audioManager.play('itemObtained');
         }
       });
