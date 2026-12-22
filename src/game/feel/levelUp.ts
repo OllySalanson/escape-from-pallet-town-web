@@ -6,7 +6,8 @@
  * The bar along the foot of the player's own plate is FireRed's: it fills as the
  * line says what was earned, and carries on where it left off in the next fight.
  * A level fills it to the end, and then light goes up through the Pokémon, it
- * crouches and springs, and the bar begins again from nothing.
+ * crouches and springs, its plate's number ticks over, and the bar begins again
+ * from nothing.
  *
  * Nothing waits for any of it: a press reads on, and the bar is drawn where it
  * got to. Pure: `BattleScene` draws it. `LEVEL_UP` false is the lines alone.
@@ -44,7 +45,7 @@ export const EXP_INK = { fill: 0x40c8f8, full: 0xe8fcff, track: 0x485860 } as co
 
 export const LEVEL_LIGHT_MS = 640;
 /** How long the Pokémon stands white as it begins. */
-export const LEVEL_FLASH_MS = 90;
+export const LEVEL_FLASH_MS = 120;
 
 export interface Streak {
   /** From the Pokémon's middle across, and from its feet up, in whole pixels. */
@@ -57,13 +58,16 @@ export interface Streak {
 }
 
 const STREAKS = [
-  { x: -26, late: 0.1, tall: 26 },
-  { x: -17, late: 0.02, tall: 40 },
-  { x: -7, late: 0.18, tall: 32 },
-  { x: 2, late: 0, tall: 48 },
-  { x: 11, late: 0.14, tall: 34 },
-  { x: 20, late: 0.05, tall: 42 },
-  { x: 28, late: 0.2, tall: 24 },
+  { x: -36, late: 0.16, tall: 24 },
+  { x: -28, late: 0.06, tall: 40 },
+  { x: -20, late: 0.2, tall: 30 },
+  { x: -12, late: 0, tall: 54 },
+  { x: -3, late: 0.12, tall: 38 },
+  { x: 5, late: 0.03, tall: 60 },
+  { x: 13, late: 0.18, tall: 34 },
+  { x: 21, late: 0.05, tall: 48 },
+  { x: 29, late: 0.22, tall: 28 },
+  { x: 37, late: 0.1, tall: 36 },
 ] as const;
 const CLIMB_PX = 92;
 
@@ -76,7 +80,7 @@ export function levelLight(sinceMs: number): readonly Streak[] {
     }
     const foot = Math.round(CLIMB_PX * share ** 1.3);
     const height = Math.round(tall * Math.min(1, share * 4) * (1 - share * 0.5));
-    return height < 1 ? [] : [{ x, y: foot, width: share < 0.6 ? 3 : 2, height, strength: Math.min(1, (1 - share) * 2) }];
+    return height < 1 ? [] : [{ x, y: foot, width: share < 0.6 ? 4 : 2, height, strength: Math.min(1, (1 - share) * 2) }];
   });
 }
 

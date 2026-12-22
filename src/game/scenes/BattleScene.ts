@@ -2156,7 +2156,7 @@ export class BattleScene extends Phaser.Scene {
       const graphics = this.add.graphics().setDepth(6);
       container.add(graphics);
       // FireRed's: along the foot of the player's own healthbox, under the HP bar's length.
-      expBar = { graphics, x: barX, y: y + layout.height - 5, width: layout.width - layout.barX - 9 };
+      expBar = { graphics, x: barX, y: y + layout.height - 6, width: layout.barWidth };
       this.drawExpBar(expBar, experienceProgress(combatant.pokemon).fraction);
     }
     if (showNumbers) {
@@ -2320,8 +2320,9 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
-  /** A level said: light goes up through whoever gained it, it springs, and the bar begins again. */
-  private showLevelUp(ref: SlotRef, pokemon: PokemonInstance, run: ExpFill): void {
+  /** A level said: light goes up through whoever gained it, it springs, its plate ticks over and the bar begins again. */
+  private showLevelUp(ref: SlotRef, pokemon: PokemonInstance, level: number, run: ExpFill): void {
+    this.plateFor(ref)?.levelText.setText(levelLabel(level));
     this.runExpBar(ref, run);
     const sprite = this.spriteFor(ref);
     if (!sprite || prefersReducedMotion() || this.displayed.get(plateKey(ref.side, ref.slot)) !== pokemon) {
@@ -2341,7 +2342,9 @@ export class BattleScene extends Phaser.Scene {
         const since = tween.getValue() ?? LEVEL_LIGHT_MS;
         light.clear();
         for (const streak of levelLight(since)) {
-          light.fillStyle(EXP_INK.full, streak.strength * 0.9).fillRect(spot.x + streak.x, spot.ground - streak.y - streak.height, streak.width, streak.height);
+          const [x, y] = [spot.x + streak.x, spot.ground - streak.y - streak.height];
+          light.fillStyle(EXP_INK.fill, streak.strength).fillRect(x - 1, y + 2, streak.width + 2, streak.height);
+          light.fillStyle(EXP_INK.full, streak.strength).fillRect(x, y, streak.width, streak.height);
         }
         if (mine()) {
           sprite.setY(seat + levelSpring(since));
@@ -5806,7 +5809,7 @@ export class BattleScene extends Phaser.Scene {
     // battle both of them are looking at a plate that has to keep up.
     const onField = slotsOf(this.state, 'player').flatMap((ref) => {
       const combatant = unitAt(this.state, ref);
-      return combatant ? [{ ref, pokemon: combatant.pokemon, maxHpBefore: combatant.pokemon.maxHp }] : [];
+      return combatant ? [{ ref, pokemon: combatant.pokemon, maxHpBefore: combatant.pokemon.maxHp, levelBefore: combatant.pokemon.level }] : [];
     });
     const levelled: typeof onField = [];
 
@@ -5831,7 +5834,7 @@ export class BattleScene extends Phaser.Scene {
           // FireRed's sText_PkmnGrewToLv.
           message: `${grewAs.toUpperCase()} grew to LV. ${level}!`,
           sound: 'levelUp' as const,
-          ...(runs && standing ? { onShow: () => this.showLevelUp(standing.ref, pokemon, runs[index + 1]) } : {}),
+          ...(runs && standing ? { onShow: () => this.showLevelUp(standing.ref, pokemon, level, runs[index + 1]) } : {}),
         })),
       );
       messages.push(
@@ -5857,6 +5860,10 @@ export class BattleScene extends Phaser.Scene {
 
     for (const entry of levelled) {
       this.applyMidBattleLevelUp(entry.ref, entry.maxHpBefore);
+      // The plate says the new level as its own line does, not a line early.
+      if (LEVEL_UP) {
+        this.plateFor(entry.ref)?.levelText.setText(levelLabel(entry.levelBefore));
+      }
     }
 
     return messages;
