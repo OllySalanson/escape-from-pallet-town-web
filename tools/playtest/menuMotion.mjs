@@ -50,7 +50,14 @@ const fail = (why) => {
 const browser = option('port') ? attachBrowser(Number(option('port')), { window: { width, height } }) : await launchBrowser({ window: { width, height } });
 try {
   const page = await browser.openPage(`${url}?testmode=pixels&menumotion=1`);
-  const until = (expression, what) => page.waitFor(expression, { what, timeoutMs: 90_000 });
+  const until = async (expression, what) => {
+    try {
+      await page.waitFor(expression, { what, timeoutMs: 90_000 });
+    } catch (stuck) {
+      await page.screenshot(`${out}/stuck.png`);
+      throw stuck;
+    }
+  };
   const harbour = async () => {
     await page.send('Page.navigate', { url: `${url}?testmode=pixels&menumotion=1` });
     await until(sceneIs('title'), 'the title');

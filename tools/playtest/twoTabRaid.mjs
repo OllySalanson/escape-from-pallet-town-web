@@ -219,15 +219,15 @@ const play = async () => {
   await press('Escape');
   await tabB.waitFor(sceneIs('hub'), { what: 'his list' });
   await sleep(1500);
-  await tabB.evaluate(`document.querySelector('button[data-shows="pidgey-1"].px-row')?.focus()`);
+  await tabB.evaluate(`document.querySelector('.dc-tile[data-shows="pidgey-1"]')?.focus()`);
   await sleep(400);
   await tabB.screenshot(`${out}/1-day-care-list.png`);
   const pidgeyRow = await tabB.evaluate(
-    `(() => { const b = document.querySelector('button[data-shows="pidgey-1"].px-row'); return b && { leave: b.hasAttribute('data-day-care-leave'), text: b.textContent.replace(/\\s+/g, ' ').trim(), help: b.dataset.help ?? '' }; })()`,
+    `(() => { const b = document.querySelector('.dc-tile[data-shows="pidgey-1"]'); return b && { leave: b.hasAttribute('data-day-care-leave'), text: b.textContent.replace(/\\s+/g, ' ').trim(), help: b.dataset.help ?? '' }; })()`,
   );
   console.log(`tab B's Day-Care list, Pidgey's row: ${JSON.stringify(pidgeyRow)}`);
   expect(before || !pidgeyRow.leave, 'the Day-Care Man does not offer to take the Pidgey that is out');
-  await tabB.evaluate(`document.querySelector('button[data-shows="pidgey-1"].px-row').click()`);
+  await tabB.evaluate(`document.querySelector('.dc-tile[data-shows="pidgey-1"]').click()`);
   await sleep(900);
   if (await tabB.evaluate(sceneIs('hub'))) {
     console.log(`he says: ${await status()}`);
@@ -256,7 +256,7 @@ const play = async () => {
   await sleep(300);
   await tabB.tap('KeyT', 60);
   await sleep(700);
-  const chestSays = await tabB.evaluate(`document.querySelector('#screens .px-status-line')?.textContent ?? ''`);
+  const chestSays = await tabB.evaluate(`document.querySelector('#screens .kit-foot')?.textContent ?? ''`);
   console.log(`T on Charmander: ${chestSays}`);
   await tabB.screenshot(`${out}/4-team-take-gear.png`);
   for (let guard = 0; guard < 3 && (await tabB.evaluate(sceneIs('team'))); guard += 1) {
