@@ -806,8 +806,8 @@ describe('extraction report after a lost raid', () => {
     expect(report({ potion: 3, antidote: 1, 'super-potion': 1 }).beatenBy).toBe('Still in your pack: 3 Potions and a Super Potion.');
     // One tip at most, of what it had most of, and of two it had as many of, the stronger.
     expect(report({ potion: 3, antidote: 1, 'super-potion': 1 }).nextTime).toBe('Next time, try a POTION!');
-    expect(report({ potion: 1, 'super-potion': 1 }).nextTime).toBe('Next time, try a SUPER POTION!');
-    expect(report({ 'oran-berry': 2, potion: 1 }).nextTime).toBe('Next time, try an ORAN BERRY!');
+    expect(report({ potion: 3, antidote: 1, 'super-potion': 3 }).nextTime).toBe('Next time, try a SUPER POTION!');
+    expect(report({ potion: 3, antidote: 1, 'oran-berry': 4 }).nextTime).toBe('Next time, try an ORAN BERRY!');
     // A raid that drank a Potion was healing; an Antidote is no answer to a knockout.
     expect(report({ potion: 2, antidote: 1 }).beatenBy).toBeUndefined();
     expect(report({ antidote: 1 }).beatenBy).toBeUndefined();
