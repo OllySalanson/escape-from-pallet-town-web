@@ -10,7 +10,7 @@ vi.mock('phaser', () => ({
 
 import { generateRunPlan } from '../run/runGeneration';
 import { SaveManager } from '../save/SaveManager';
-import { Stash } from '../hub/Stash';
+import { Stash } from '../stash';
 import { Bag } from '../items';
 import { PokemonParty } from '../party/PokemonParty';
 import { WorldScene } from '../scenes/WorldScene';
