@@ -149,5 +149,39 @@ export async function standInTheHall(browser, { url, out, stage, size, faults, i
     await press(...chip);
     await frames(3);
   };
-  return { page, phone, name, frames, wait, real, base, shot, until, key, check, press, openBy, toTheStation };
+  /**
+   * A mouse that rests on one thing in the room and then goes to the big button
+   * over whatever is between: it has to be about the same thing when it gets
+   * there. From whichever of them has the most between it and the button.
+   */
+  const crossToTheButton = async (screen) => {
+    const way = await page.evaluate(`(() => {
+      const middle = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+      const room = document.querySelector('.is-kit .kit-room');
+      const to = middle(room.querySelector('.kit-foot .kit-press'));
+      const all = [...room.querySelectorAll('[data-shows], [data-focus], button')].filter((el) => !el.closest('.kit-foot, .kit-close') && el.getBoundingClientRect().width > 0);
+      const at = ({ x, y }) => all.find((el) => el === document.elementFromPoint(x, y)?.closest('[data-shows], [data-focus], button'));
+      return all.filter((el) => at(middle(el)) === el).map((el) => {
+        const from = middle(el);
+        const points = Array.from({ length: 14 }, (_, step) => ({ x: from.x + ((to.x - from.x) * (step + 1)) / 14, y: from.y + ((to.y - from.y) * (step + 1)) / 14 }));
+        return { from, points, crossed: new Set(points.map(at).filter((each) => each && each !== el)).size };
+      }).sort((a, b) => b.crossed - a.crossed)[0] ?? null;
+    })()`);
+    if (!way || way.crossed === 0) {
+      check(true, `${screen}: nothing lies between a thing and the big button`);
+      return;
+    }
+    const about = () => page.evaluate(`document.querySelector('.is-kit .kit-foot').textContent.trim()`);
+    const move = ({ x, y }) => page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: Math.round(x), y: Math.round(y) });
+    await move(way.from);
+    await real(400);
+    await frames(2);
+    const rested = await about();
+    for (const point of way.points) await move(point);
+    await real(400);
+    await frames(2);
+    const arrived = await about();
+    check(arrived === rested, `${screen}: a mouse crosses ${way.crossed} on its way to the big button, which is still about ${rested}${arrived === rested ? '' : ` (${arrived})`}`);
+  };
+  return { page, phone, name, frames, wait, real, base, shot, until, key, check, press, openBy, toTheStation, crossToTheButton };
 }

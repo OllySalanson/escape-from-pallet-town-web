@@ -49,8 +49,8 @@ export function placedAt(placing: Placing): BaseFixture {
 
 /** The keys along the bottom while choosing: short enough for the hint line's one row. */
 export function placingHint(placing: Placing): string {
-  const keys = placing.fixture.places.length > 1 ? '[ARROWS] PLACE   ' : '';
-  return `${keys}[ENTER] ${placing.mode === 'build' ? 'BUILD IT' : 'PUT IT'}   [ESC] BACK`;
+  const keys = placing.fixture.places.length > 1 ? '[ARROWS] move · ' : '';
+  return `${keys}[ENTER] ${placing.mode === 'build' ? 'build it' : 'put it'} · [ESC] back`;
 }
 
 /** The caption over the build on show: what it is, where, and which of how many. */
@@ -60,12 +60,10 @@ export function placingCaption(placing: Placing): string {
   return `${fixture.name}\n${fixture.places[index].name}${which}`;
 }
 
-/** What is said once it stands there. */
-export function placedLine(placing: Placing): string {
-  const { fixture, index } = placing;
-  return placing.mode === 'build'
-    ? `${fixture.name} is in, ${fixture.places[index].name}. It's staying.`
-    : `${fixture.name} stands ${fixture.places[index].name} now.`;
+/** What is said once it stands there. A place's name keeps its capitals in a sentence, and the word before it does not. */
+export function placedLine({ fixture, index, mode }: Placing): string {
+  const where = fixture.places[index].name.replace(/^\S+/, (word) => word.toLowerCase());
+  return `${fixture.name} stands ${where} now.${mode === 'build' ? " It's staying." : ''}`;
 }
 
 /** Where the player is put down to see it: in front of the tile it is read at. */

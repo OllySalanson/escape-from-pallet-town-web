@@ -156,9 +156,15 @@ function fitted(ask: WorkshopRoomAsk, unit: number): WorkshopRoom | null {
     }
     const wing = middle - BESIDE - 6;
     const area = { y: slate.y, width: wing, height: slate.height };
-    const left = stacked([machines.slice(0, 2), machines.slice(2, 4)], { ...area, x: 8 }, 1, least);
-    const right = stacked([machines.slice(4, 6), machines.slice(6)], { ...area, x: width - 8 - wing }, 1, least);
-    return left && right ? { ...common, apart: 84, hung: [...left, ...right] } : null;
+    // At half the size when the window is a narrow one, rather than the whole room at half of it.
+    for (const by of [1, 2] as const) {
+      const left = stacked([machines.slice(0, 2), machines.slice(2, 4)], { ...area, x: 8 }, by, least);
+      const right = stacked([machines.slice(4, 6), machines.slice(6)], { ...area, x: width - 8 - wing }, by, least);
+      if (left && right) {
+        return { ...common, apart: 84, hung: [...left, ...right] };
+      }
+    }
+    return null;
   }
 
   // Upright: over the head of the one between them, as big as there is room for.

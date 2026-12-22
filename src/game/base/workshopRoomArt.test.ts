@@ -9,11 +9,14 @@ const LAPTOP = { width: 1280, height: 720, ratio: 1, world: 3, touch: false, mac
 /** 412x915 and 375x667 with the browser's bar and the home bar off them. */
 const TALL = { width: 412, height: 855, ratio: 2.625, world: 2, touch: true, machines };
 const SMALL = { width: 375, height: 607, ratio: 2, world: 2, touch: true, machines };
+/** What a window of 800x600 leaves of the stage. */
+const NARROW = { ...LAPTOP, width: 768, height: 519, world: 2 };
 const EVERY: Readonly<Record<string, WorkshopRoomAsk>> = {
   laptop: LAPTOP,
   'a full HD screen': { ...LAPTOP, width: 1920, height: 1080, world: 4 },
   'a window as narrow as a phone': { ...LAPTOP, width: 412, height: 855, ratio: 2, world: 2 },
   'a small window': { ...LAPTOP, width: 640, height: 480, world: 1 },
+  'a window of 800x600': NARROW,
   'a tall phone': TALL,
   'a small phone': SMALL,
   'the smallest phone': { ...SMALL, width: 320, height: 508 },
@@ -50,7 +53,7 @@ describe("where everything stands in BROCK'S WORKSHOP", () => {
   });
 
   it('has its foot where BAG has its own, so a thumb on the big button need not move', () => {
-    for (const ask of [LAPTOP, TALL, SMALL]) {
+    for (const ask of [LAPTOP, NARROW, TALL, SMALL]) {
       const { unit, foot } = workshopRoom(ask);
       const bag = bagRoom({ ...ask, pack: { width: 5, height: 4 }, kinds: 12 });
       expect({ unit: bag.unit, foot: bag.foot }).toEqual({ unit, foot });

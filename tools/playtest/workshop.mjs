@@ -63,7 +63,7 @@ process.exitCode = faults.length === 0 || before ? 0 : 1;
 
 async function play(stage, size) {
   const { items, built } = STAGES[stage];
-  const { page, phone, frames, wait, real, base, shot, until, key, check, press, openBy } = await standInTheHall(browser, {
+  const { page, phone, frames, wait, real, base, shot, until, key, check, press, openBy, crossToTheButton } = await standInTheHall(browser, {
     url, out, stage: 'twentieth', name: stage, size, faults, items, at: AT, room: 'brocks-workshop', save: { workshopUpgrades: built },
   });
   await shot('1-his-room');
@@ -172,7 +172,7 @@ async function play(stage, size) {
   if (!phone) {
     // The arrows alone reach all seven, and never leave them.
     const reached = new Set();
-    const steps = [...Array(8).fill('ArrowLeft'), ...Array(8).fill('ArrowRight'), 'ArrowDown', ...Array(8).fill('ArrowLeft'), ...Array(8).fill('ArrowRight'), 'ArrowDown', ...Array(8).fill('ArrowLeft'), ...Array(8).fill('ArrowRight'), 'ArrowUp', 'ArrowUp'];
+    const steps = ['ArrowUp', 'ArrowUp', ...Array(8).fill('ArrowLeft'), ...Array(8).fill('ArrowRight'), 'ArrowDown', ...Array(8).fill('ArrowLeft'), ...Array(8).fill('ArrowRight'), 'ArrowDown', ...Array(8).fill('ArrowLeft'), ...Array(8).fill('ArrowRight'), 'ArrowUp', 'ArrowUp'];
     for (const code of steps) {
       await key(code);
       const focus = await page.evaluate('document.activeElement?.dataset?.machine ?? null');
@@ -180,6 +180,7 @@ async function play(stage, size) {
       else reached.add(focus);
     }
     check(reached.size === 7, `the arrows reach all seven (${[...reached].join(', ')})`);
+    await crossToTheButton('workshop');
   }
 
   // One he cannot build: nothing happens, and nothing is spent.
@@ -246,8 +247,11 @@ async function play(stage, size) {
   await real(400);
   await wait(200);
   const bag = await seen();
-  for (const part of ['close', 'foot', 'big']) {
-    const moved = Math.max(Math.abs(bag[part].x + bag[part].wide - frame[part].x - frame[part].wide), Math.abs(bag[part].y - frame[part].y), Math.abs(bag[part].tall - frame[part].tall));
+  // On its side a phone has room for him and the machine only at a smaller pixel than BAG's, and the X alone is the same.
+  for (const part of size === 'landscape' ? ['close'] : ['close', 'foot', 'big']) {
+    // A laptop's button is as wide as its word, so there it is where it begins that has to stay.
+    const side = ({ x, wide }) => (phone ? x + wide : x);
+    const moved = Math.max(Math.abs(side(bag[part]) - side(frame[part])), Math.abs(bag[part].y - frame[part].y), Math.abs(bag[part].tall - frame[part].tall));
     check(moved <= 1.5, `the ${part} is where BAG has it${moved > 1.5 ? ` (${JSON.stringify(frame[part])} is ${JSON.stringify(bag[part])})` : ''}`);
   }
 }

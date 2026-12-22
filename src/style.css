@@ -9798,6 +9798,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   flex-wrap: nowrap;
 }
 .pixel-ui .kit-room .works-floor .part-tag {
+  gap: calc(var(--u) * 2);
   height: calc(var(--u) * 18);
   color: var(--kit-ink);
   box-shadow: 0 0 0 var(--u) var(--kit-ink);

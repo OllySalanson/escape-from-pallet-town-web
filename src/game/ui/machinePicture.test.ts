@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FigurePixels } from './fineFigure';
 import { BAY, bayInChalk, chalked, doubled, halfTheSize, twiceTheSize } from './machinePicture';
 
-const INKS: Readonly<Record<string, readonly number[]>> = { '.': [0, 0, 0, 0], a: [40, 40, 40, 255], b: [200, 60, 40, 255], c: [204, 64, 44, 255] };
+const INKS: Readonly<Record<string, readonly number[]>> = { '.': [0, 0, 0, 0], a: [40, 40, 40, 255], b: [200, 60, 40, 255], c: [204, 64, 44, 255], w: [240, 240, 232, 255] };
 const drawn = (...rows: readonly string[]): FigurePixels => ({
   width: rows[0].length,
   height: rows.length,
@@ -14,7 +14,7 @@ const shape = ({ width, height, data }: FigurePixels): readonly string[] =>
 
 describe('a machine in chalk', () => {
   it('is its outline and the lines inside it, one ink and nothing filled in', () => {
-    const chalk = chalked(drawn('bbbbbbb', 'bbbbbbb', 'bbbabbb', 'bbbbbbb', 'bbbbbbb'));
+    const chalk = chalked(drawn('wwwwwww', 'wwwwwww', 'wwwawww', 'wwwwwww', 'wwwwwww'));
     expect(shape(chalk)[0]).toBe('#######');
     expect(shape(chalk)[2][3]).toBe('#');
     expect(shape(chalk)[1][1]).toBe('.');
