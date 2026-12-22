@@ -204,10 +204,10 @@ describe('the lit key in the frame', () => {
   // Four laptop players took the picture alone for a warning sign and none
   // opened the wireless; on the phone the pad's key said OAK and was tapped
   // (the usability test, 12 Dec 2026).
-  it('says what it is as the house\'s hint does: its keycap, then OAK, then his picture', () => {
+  it('says what it is as the house\'s hint does: its keycap, then OAK, then his face', () => {
     // OAK over its key read as "OAK 0" (the usability re-test, 15 Dec 2026): the key leads, as H leads DECORATE.
     const markup = litKeyMarkup({ code: 'KeyO', label: 'OAK' });
-    expect(markup).toMatch(/^<span class="oak-label"><span class="oak-cap">O<\/span><span class="oak-word">OAK<\/span><\/span><img [^>]*radio-mast[^>]*>$/);
+    expect(markup).toMatch(/^<span class="oak-label"><span class="oak-cap">O<\/span><span class="oak-word">OAK<\/span><\/span><span class="ringer-face" [^>]*prof-oak[^>]*><\/span>$/);
   });
 
   it('is PACK, with the pack, while a hurt partner wants what is in it', () => {

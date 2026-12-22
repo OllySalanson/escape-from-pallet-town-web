@@ -20,8 +20,13 @@
 // the things (the way home, unless told); one not on the set is passed over.
 //
 // With `--hunter` it also checks that Oak rings: his key beside the game (the
-// bar's on a desktop, the tray's on a phone) is lit once the hunters are out,
-// no box has come up, O then opens the set on the hunter, and the light goes.
+// bar's on a desktop, the tray's on a phone) is lit once the hunters are out
+// and his face comes up over the raid with it, no box has come up, O then has
+// him say his one line with the player walking and the clock running, O again
+// puts it away, the next O opens the set on the hunter, and the light goes.
+// `--tap-face` answers a phone's ring by tapping his face instead of the key.
+// `--ring-only` stops there; on a build from before his face it only takes the
+// pictures, which is how `docs/screens/oak-answers/` has its before.
 //
 // `--face=ride,glitter,guard,box,gate` stands the player in front of each of
 // those in turn, facing it, and calls: the set must open on that thing with
@@ -169,23 +174,75 @@ try {
       if (rings.news !== 'hunter') faults.push(`t${at}: the hunters came out and Oak has not rung about them (${rings.news})`);
       if (!rings.lit) faults.push(`t${at}: Oak rang and his key is not lit`);
       if (rings.box) faults.push(`t${at}: Oak rang and a box came up`);
+      const call = () => page.evaluate(`${world}.describeForTest().raid.oakCall ?? null`);
+      const hasFace = await page.evaluate(`'oakCall' in ${world}.describeForTest().raid`);
+      rings.face = (await call())?.mode ?? null;
+      if (hasFace && rings.face !== 'ringing') faults.push(`t${at}: Oak rang and his face is not up (${rings.face})`);
       // The frame's key is answered with a click, as a player with a mouse would.
-      if (!barShown && !phone) {
-        await page.evaluate(`document.querySelector('.stage-frame-oak').click()`);
-        await wait(300);
-      } else {
+      const answer = async () => {
+        if (!barShown && !phone && (await lit())) {
+          await page.evaluate(`document.querySelector('.stage-frame-oak').click()`);
+          await wait(100);
+        } else {
+          await callOak();
+        }
+      };
+      if (hasFace) {
+        // Answered on the move: a way is held down, O is pressed, and neither the walk nor the clock waits for him.
+        const stands = () => page.evaluate(`(() => { const w = ${world}; return { x: w.player.x, y: w.player.y, clock: w.runSession.manager.remainingMs(), set: w.wireless !== undefined }; })()`);
+        const way = await page.evaluate(`(() => { const w = ${world}; const { x, y } = w.currentTile; const ways = { ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1], ArrowLeft: [-1, 0] };
+          return Object.entries(ways).find(([, [dx, dy]]) => [1, 2, 3, 4].every((n) => !w.isBlocked({ x: x + dx * n, y: y + dy * n })))?.[0] ?? null; })()`);
+        if (!way) faults.push(`t${at}: nowhere to walk while he is answered`);
+        const from = await stands();
+        if (way && !phone) await page.keyDown(way);
+        await wait(200);
+        if (phone && args.includes('--tap-face')) {
+          const [fx, fy] = await page.evaluate(`(() => { const { x, y, width, height } = ${world}.describeForTest().raid.oakCall.at; const c = ${GAME}.canvas.getBoundingClientRect(); return [c.left + (x + width / 2) * c.width / ${GAME}.scale.width, c.top + (y + height / 2) * c.height / ${GAME}.scale.height]; })()`);
+          await touchTap(page, fx, fy);
+          await wait(100);
+        } else {
+          await answer();
+        }
+        if (way && phone) await padTap('.tp-dpad', { ArrowUp: [0.5, 0.15], ArrowRight: [0.85, 0.5], ArrowDown: [0.5, 0.85], ArrowLeft: [0.15, 0.5] }[way]);
+        await wait(500);
+        const said = await call();
+        const to = await stands();
+        if (way && !phone) await page.keyUp(way);
+        await page.screenshot(`${out}/t${at}-ring-answered.png`);
+        rings.said = said;
+        rings.walked = Math.round((Math.abs(to.x - from.x) + Math.abs(to.y - from.y)) / 16);
+        rings.clockRan = from.clock - to.clock;
+        if (said?.mode !== 'saying' || !said.says) faults.push(`t${at}: Oak was answered and said nothing (${JSON.stringify(said)})`);
+        if (to.set) faults.push(`t${at}: answering Oak brought the whole set up`);
+        if (rings.walked < 1) faults.push(`t${at}: the walk stopped for Oak's answer`);
+        if (rings.clockRan <= 0) faults.push(`t${at}: the clock stopped for Oak's answer`);
+        for (let i = 0; i < 12 && (await lit()); i += 1) await new Promise((done) => setTimeout(done, 250));
+        if (await lit()) faults.push(`t${at}: the ring was answered and Oak's key is still lit`);
+        await page.screenshot(`${out}/t${at}-ring-out.png`);
         await callOak();
+        await wait(400);
+        if ((await call()) !== null) faults.push(`t${at}: O did not put Oak's line away`);
+        await wait(300);
       }
-      await until(`${world}.describeForTest().wireless !== null || ${sceneIs('battle')}`, "Oak's wireless, answering the ring");
+      if (args.includes('--ring-only') && !hasFace) {
+        await answer();
+        await wait(700);
+        await page.screenshot(`${out}/t${at}-ring-answered.png`);
+        log.rings = rings;
+        break;
+      }
+      await answer();
+      await until(`${world}.describeForTest().wireless !== null || ${sceneIs('battle')}`, "Oak's wireless, after the ring");
       await wait(400);
       const answered = await set();
       if (answered && !['hunter', 'hard-hunter'].includes(answered.tuned)) faults.push(`t${at}: the ring was about the hunters and the set opened on ${answered.tuned}`);
-      await page.screenshot(`${out}/t${at}-ring-answered.png`);
+      await page.screenshot(`${out}/t${at}-ring-set.png`);
       await callOak();
       await wait(300);
       for (let i = 0; i < 12 && (await lit()); i += 1) await new Promise((done) => setTimeout(done, 250));
       if (await lit()) faults.push(`t${at}: the ring was answered and Oak's key is still lit`);
       log.rings = { ...rings, answeredOn: answered?.tuned ?? null };
+      if (args.includes('--ring-only')) break;
       const after = await page.evaluate(`(() => {
         const w = ${world}; const pack = w.runSession.hunterPacks.get(w.currentMap.id); const here = w.currentTile;
         const far = (h) => Math.abs(h.position.x - here.x) + Math.abs(h.position.y - here.y);

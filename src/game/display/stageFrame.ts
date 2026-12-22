@@ -3,6 +3,7 @@ import { feedbackTabEdge, FEEDBACK_TAB_STRIP } from './menuStage';
 import { BAR_REFRESH_MS, keycapOf, keyPicture, type RingingKey } from '../ui/controlsBar';
 import { iconUrl } from '../ui/icons';
 import { escapeAttribute } from '../ui/pixelUi';
+import { hasRinger, ringerFaceMarkup } from '../ui/ringerFace';
 
 /**
  * The frame round the game: what fills the window the whole-pixel stage leaves
@@ -342,14 +343,15 @@ const place = (element: HTMLElement, box: Box): void => {
 
 /**
  * What the lit key in the frame holds: the keycap, then the word, as the house's
- * "H DECORATE" lays out a key, and the controls bar's picture for it after
- * them. OAK above its key read as "OAK 0" to two of four laptop players (the
+ * "H DECORATE" lays out a key, and after them what the bar's tile wears while it
+ * is lit - Oak's face while he rings, or the pack while a hurt partner wants
+ * what is in it. OAK above its key read as "OAK 0" to two of four laptop players (the
  * usability re-test, 15 Dec 2026). Where the frame has room for only a square,
  * the stylesheet shows the picture alone.
  */
 export function litKeyMarkup({ code, label }: Pick<RingingKey, 'code' | 'label'>): string {
   return `<span class="oak-label"><span class="oak-cap">${escapeAttribute(keycapOf(code))}</span><span class="oak-word">${escapeAttribute(label)}</span></span>`
-    + `<img src="${iconUrl(keyPicture(label) ?? 'radio-mast')}" alt="" aria-hidden="true" />`;
+    + (hasRinger(label) ? ringerFaceMarkup() : `<img src="${iconUrl(keyPicture(label) ?? 'radio-mast')}" alt="" aria-hidden="true" />`);
 }
 
 /** The lit key's own name, for a reader and a pointer over it. */
@@ -390,7 +392,7 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
   help.setAttribute('aria-label', 'Help: every key');
   help.title = 'Help: every key';
   // The lit key, Oak's or PACK, gold as the bar's tile for it is: its keycap,
-  // the bar's picture and the word; a click answers it as the key does.
+  // the word, and his face or the pack; a click answers it as the key does.
   let lit: Pick<RingingKey, 'code' | 'label'> = { code: 'KeyO', label: 'OAK' };
   const oak = frameButton(document, 'oak', '', () => host.pressKey?.(lit.code), '');
   const dressLitKey = (): void => {
