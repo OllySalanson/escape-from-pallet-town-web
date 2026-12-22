@@ -1511,6 +1511,10 @@ place beside the secure container (`DeploymentFlow.partnerOnRaid`) where the hun
 with no locker built, through the locker, the rim, the raid's pack and a raid lost to the
 clock, and reads the save after. `docs/screens/partner-place/`.
 
+`packOverFinds.mjs <test-mode build url> <out dir> [after|before] [--device=laptop|portrait|small]` deploys
+with the pack full, is refused a find for room, opens the pack over it and makes the room there: the finds are
+on it, dark until they would go in, and are taken by ENTER, a drag or a tap (`docs/screens/pack-over-finds/`).
+
 `raidPackFixes.mjs <test-mode build url> [out dir] [--attach=PORT]` plays the raid pack's
 small fixes on Greystone Vale: X drops a Potion, it lies on the tile and comes
 back by stepping on it, a disc row says how many of yours can learn it, and

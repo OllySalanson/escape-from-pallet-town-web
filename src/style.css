@@ -1616,6 +1616,14 @@ body.touch-play .pixel-ui .moment-buttons .px-button {
   display: grid;
   place-items: center;
 }
+/* What is waiting to go in the raid's pack, by finger (`BagScene.findsWindow`). */
+body.touch-play .pixel-ui .finds-window > .px-item-tiles {
+  grid-template-columns: repeat(auto-fill, max(calc(var(--u) * 34), round(up, 44px, calc(var(--u) * 2))));
+}
+body.touch-play .pixel-ui .finds-window .px-item-tile {
+  width: 100%;
+  min-height: round(up, 44px, calc(var(--u) * 2));
+}
 /* SETTINGS by finger: each setting a fingertip tall. At
    a phone's game pixel they were 14 CSS pixels, a third of a thumb, stacked
    one on another with the screen's room for three times the list left empty
@@ -8763,6 +8771,17 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
    (the menu audit's B2). The list above is what scrolls instead. */
 .pixel-ui .pack-window {
   grid-template-rows: auto auto auto;
+}
+/* What the room is being made for, beside the squares (`BagScene.findsWindow`):
+   dark until it would go in, so each thing put down is seen to buy something. */
+.pixel-ui .finds-window > .px-item-tiles {
+  grid-template-columns: repeat(auto-fill, calc(var(--u) * 34));
+}
+.pixel-ui .finds-window .px-item-tile {
+  width: calc(var(--u) * 34);
+}
+.pixel-ui .finds-window .px-item-tile.no-room > .item-icon {
+  filter: brightness(0.35);
 }
 /* The pack's partner: its icon and its name on one line. */
 :where(.pixel-ui) .px-row.pack-partner {
