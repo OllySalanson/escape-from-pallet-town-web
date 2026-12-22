@@ -34,7 +34,7 @@ import { formatMoney, isCurrency, itemAmountFor, itemCountTag } from '../items';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { frontPicSeat } from './battlePresentation';
-import { BRIEFING_ICONS, iconUrl, itemIcon, itemIconName, objectiveIcon, WORLD_ICONS } from '../ui/icons';
+import { BRIEFING_ICONS, iconMarkup, iconUrl, itemIcon, itemIconName, objectiveIcon, WORLD_ICONS } from '../ui/icons';
 import { missionRibbonMarkup } from '../ui/missionRibbon';
 import { hunterPlateUrl, hunterSticker } from '../ui/hunterPlateArt';
 import { inkStampMarkup } from '../ui/inkStamp';

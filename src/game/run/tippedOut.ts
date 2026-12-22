@@ -63,7 +63,8 @@ const thingOf = ({ itemId, label, quantity }: ReportItem, more: Partial<TippedTh
 
 /** Everything that came out of the bag: each kind once, however many and whoever paid it. */
 function thingsOut(report: ExtractionReport): readonly TippedThing[] {
-  const missions = (report.missionsHome ?? []).map((mission) => thingOf({ itemId: mission.itemId, label: mission.title, quantity: 1 }, { name: mission.title, stamp: 'HOME' }));
+  // MISSION 1's thing is a PIDGEY: it was in no bag, and steps forward itself.
+  const missions = (report.missionsHome ?? []).flatMap(({ itemId, title }) => (itemId === undefined ? [] : [thingOf({ itemId, label: title, quantity: 1 }, { name: title, stamp: 'HOME' })]));
   const { contract } = report;
   const job: readonly TippedThing[] =
     contract?.complete && contract.name && contract.icon ? [{ id: 'job', itemId: '', icon: contract.icon, name: contract.name, count: '', does: contract.reward, stamp: 'DONE' }] : [];
@@ -144,6 +145,7 @@ export function tippedOutOf(report: ExtractionReport, { clock, news }: { readonl
       ...report.ledgerFound.pokemon.map((pokemon) => mateOf(pokemon, pokemon.cameBack ? '' : 'NEW!', pokemon.cameBack ? 'Back from where they fell.' : 'Yours now.')),
       ...report.ledgerPaid.pokemon.map((pokemon) => mateOf(pokemon, 'NEW!', 'For the job.')),
     ],
-    raid: { name: report.closeCall ?? clock, does: news || whatWasDone(report) },
+    // MISSION 1 has no clock anywhere, so it is called by what it brought home.
+    raid: { name: report.closeCall ?? (report.noClock ? (report.missionsHome?.[0]?.title ?? 'HOME') : clock), does: news || whatWasDone(report) },
   };
 }
