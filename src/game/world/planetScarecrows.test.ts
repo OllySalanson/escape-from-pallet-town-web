@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAX_STAGE_WIDTH } from '../display/stage';
 import type { GridPosition } from '../movement/gridMovement';
 import { compassCosts, compassWalkOver } from './compassRoute';
 import { ladderErrand, missionRaid, straightLandings } from './missionWalk';
@@ -68,8 +69,8 @@ describe('TEAM PLANET being scarecrows (mission 8, 22 Dec 2026)', () => {
       expect([along, high].every(Number.isInteger)).toBe(true);
       expect(high).toBeGreaterThanOrEqual(0);
     }
-    // The widest view is 480 across, and they are never more than six tiles from the middle of it.
-    expect(hopping(HOPPED_OFF_MS, 1).along).toBeGreaterThan(240 + 6 * 16);
+    // The can is in the middle of the screen, and the far end of them no more than nine tiles from it.
+    expect(hopping(HOPPED_OFF_MS, 1).along).toBeGreaterThan(MAX_STAGE_WIDTH / 2 + 9 * 16);
   });
 
   it('has birds on both of them, which peck now and then and keep still for whoever asks for less motion', () => {

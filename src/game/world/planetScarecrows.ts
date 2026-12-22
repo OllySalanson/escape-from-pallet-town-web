@@ -63,7 +63,7 @@ export const HOP_MS = 250;
 export const HOP_PIXELS = 26;
 const HOP_HIGH = 13;
 /** By then the slower of them is off the widest screen there is from anywhere on it. */
-export const HOPPED_OFF_MS = FOUND_OUT_MS + HE_IS_BEHIND_MS + HOP_MS * 18;
+export const HOPPED_OFF_MS = FOUND_OUT_MS + HE_IS_BEHIND_MS + HOP_MS * 14;
 
 export interface Hopping {
   /** How far they have gone, in pixels along, and how high they are off the ground. */

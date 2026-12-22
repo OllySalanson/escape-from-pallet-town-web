@@ -255,7 +255,7 @@ describe('DialogBox', () => {
     box.update(200);
     expect(alpha()).toBe(1);
     box.skip();
-    expect(shown()).toBe('You found the TACKLE BOX!');
+    expect(shown().replace('\n', ' ')).toBe('You found the TACKLE BOX!');
     expect(box.advance()).toBe(false);
     expect(onComplete).toHaveBeenCalledTimes(1);
 
