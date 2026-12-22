@@ -7,7 +7,10 @@ import { atTheEdge } from '../../deploy.mjs';
 
 const { READS = '700', LASTS = '9500' } = process.env;
 const LONGEST_MS = 90_000;
-export default async ({ page, GAME, film }) => {
+export default async ({ page, GAME, film, sceneIs, wait }) => {
+  await page.waitFor(sceneIs('title'), { timeoutMs: 90_000, what: 'the title' });
+  await page.evaluate(`${GAME}.pauseLoop()`);
+  await wait(1500);
   const look = () => page.evaluate(`(() => {
     const game = ${GAME}; const b = game.scene.getScene('base');
     if (game.scene.isActive('world')) return { at: 'world' };
