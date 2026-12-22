@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { followerTextureKey, isFollowerSpecies, partnerFrame } from '../base/partner';
-import { along, castOut, comesIn, floatAt, keptIn, landsAt, leapAt, LEAPS_AFTER_MS, LEAPS_EVERY_MS, LETS_GO_MS, lineAt, onTheHook, rodAt, type CastNow, type Point, type Room } from '../feel/theCast';
+import { along, castOut, comesIn, floatAt, keptIn, landsAt, leapAt, LEAP_MS, LEAPS_AFTER_MS, LEAPS_EVERY_MS, LETS_GO_MS, lineAt, onTheHook, rodAt, type CastNow, type Point, type Room } from '../feel/theCast';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { atRow, FIGURE_BAND } from '../world/depths';
 import type { RodItemId } from '../world/fishing';
@@ -124,9 +124,14 @@ export class TheCast {
       }
     } else if (this.doing === 'hook' && this.shape) {
       const nth = Math.floor((this.ms - LEAPS_AFTER_MS) / LEAPS_EVERY_MS);
-      if (nth >= 0 && passed(LEAPS_AFTER_MS + nth * LEAPS_EVERY_MS)) {
-        // Read slowly, it goes on leaping, and is not the only thing to be heard.
-        audioManager.play('fishLeaps', { loudness: nth === 0 ? 1 : 0.4 });
+      const leaps = LEAPS_AFTER_MS + nth * LEAPS_EVERY_MS;
+      // Read slowly, it goes on leaping, and is not the only thing to be heard.
+      const loudness = nth === 0 ? 1 : 0.4;
+      if (nth >= 0 && passed(leaps)) {
+        audioManager.play('fishLeaps', { loudness });
+      }
+      if (nth >= 0 && passed(leaps + LEAP_MS)) {
+        audioManager.play('fishDives', { loudness });
       }
     }
   }

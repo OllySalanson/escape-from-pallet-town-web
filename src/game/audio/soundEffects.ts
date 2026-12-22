@@ -810,9 +810,15 @@ export const SOUND_EFFECTS = {
   },
   fishLeaps: {
     channel: 'world',
-    moment: 'What is on the line leaps out of the water, and goes back in (`feel/theCast.ts`)',
-    // Water thrown up as it comes out, and the slap of it going back.
-    tones: [sweep(noise(2600, 0.14, 0.05), 5200), sweep(noise(3400, 0.2, 0.06, 0.58), 900), sweep(tri(330, 0.1, 0.055, 0.58), 131)],
+    moment: 'What is on the line leaps out of the water (`feel/theCast.ts`)',
+    // Water thrown up as it comes out.
+    tones: [sweep(noise(2600, 0.14, 0.05), 5200)],
+  },
+  fishDives: {
+    channel: 'world',
+    moment: 'What leapt out of the water goes back in, still on the line (`feel/theCast.ts`)',
+    // The slap of it going under.
+    tones: [sweep(noise(3400, 0.2, 0.06), 900), sweep(tri(330, 0.1, 0.055), 131)],
   },
   fishBite: {
     channel: 'world',
