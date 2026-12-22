@@ -880,8 +880,8 @@ export const SOUND_EFFECTS = {
     moment: 'BLUE is near, seen or not: three notes whistled by somebody who has already won, and what he is holding going off',
     tones: [
       // A whistle is one pure note with breath round it, and he leans on the last of them.
-      tri(988, 0.08, 0.1), noise(3200, 0.05, 0.02), tri(1175, 0.08, 0.1, 0.1), noise(3400, 0.05, 0.02, 0.1),
-      sweep(tri(1480, 0.2, 0.1, 0.2), 1319), noise(3600, 0.1, 0.025, 0.2), sweep(tri(1319, 0.16, 0.08, 0.4), 988),
+      tri(988, 0.08, 0.07), noise(3200, 0.05, 0.02), tri(1175, 0.08, 0.07, 0.1), noise(3400, 0.05, 0.02, 0.1),
+      sweep(tri(1480, 0.2, 0.075, 0.2), 1319), noise(3600, 0.1, 0.025, 0.2), sweep(tri(1319, 0.16, 0.06, 0.4), 988),
       sq(1568, 0.04, 0.035, 0.62), sq(1568, 0.04, 0.035, 0.72),
     ],
   },
