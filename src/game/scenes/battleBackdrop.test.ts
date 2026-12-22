@@ -24,6 +24,7 @@ import {
   BACKDROP_SKY,
   HORIZON,
   openedToTheSky,
+  greyedBackdrop,
   type RgbaImage,
 } from './battleBackdrop';
 
@@ -448,5 +449,32 @@ describe("a fight at dusk or after dark: the evening's own sky behind the field"
     expect(green - blue).toBeGreaterThan(80);
     const [, above, sky] = pixel(art(), 0, HORIZON - 2).split(',').map(Number);
     expect(above - sky).toBeLessThan(50);
+  });
+});
+
+describe('a fight after the colour has gone out of the raid', () => {
+  const field = widenedBackdrop(singleBattleBackdrop(art()));
+  /** How far apart a pixel's three colours are. */
+  const colourIn = ({ data }: RgbaImage): number => {
+    let most = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      most = Math.max(most, Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]));
+    }
+    return most;
+  };
+
+  it('is on the same field, grey, as light and as dark as it was', () => {
+    const grey = greyedBackdrop(field, 15);
+    expect(colourIn(field)).toBeGreaterThan(80);
+    expect(colourIn(grey)).toBeLessThan(16);
+    const light = ({ data }: RgbaImage, i: number): number => data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11;
+    const off = Array.from({ length: field.width * field.height }, (_each, at) => Math.abs(light(field, at * 4) - light(grey, at * 4)));
+    expect(Math.max(...off.slice(0, 5_000), ...off.slice(-5_000))).toBeLessThan(6);
+  });
+
+  it('is as it was with none gone, and lets the evening through where its own sky is cut out', () => {
+    expect(greyedBackdrop(field, 0)).toBe(field);
+    const open = openedToTheSky(washedBackdrop(field, washFor('dusk')!), 'dusk', SINGLE_FOE_PLATFORM.top);
+    expect(greyedBackdrop(open, 15).data[3]).toBe(0);
   });
 });
