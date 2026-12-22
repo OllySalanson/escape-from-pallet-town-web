@@ -38,6 +38,7 @@ import {
   DEFAULT_HUNTER_TUNING,
   HUNTER_IDLE_STEP_MS,
   HUNTER_MINIMUM_LEVEL,
+  NEWCOMER_PARTY_LEVEL,
   HUNTER_STONE_EVOLUTION_LEVELS,
   HARD_HUNTER_TIERS,
   HUNTER_TIERS,
@@ -490,6 +491,14 @@ describe('hunterTeamFor', () => {
   it('never fields a Pokemon below the floor, however low the party', () => {
     expect(hunterTeamFor(rung(0), [new Pokemon(CHARMANDER, 2)])[0].level).toBe(HUNTER_MINIMUM_LEVEL);
     expect(hunterTeamFor(rung(0), [new Pokemon(CHARMANDER, 5)])[0].level).toBe(HUNTER_MINIMUM_LEVEL);
+  });
+
+  it('never comes closer than two levels under a newcomer, however late, and still comes for everybody once the clock runs out', () => {
+    const at = (level: number) => [new Pokemon(CHARMANDER, level)];
+    const late = HUNTER_TIERS[HUNTER_TIERS.length - 1];
+    expect(hunterTeamFor(late, at(NEWCOMER_PARTY_LEVEL))[0].level).toBe(NEWCOMER_PARTY_LEVEL - 2);
+    expect(hunterTeamFor(late, at(NEWCOMER_PARTY_LEVEL + 1))[0].level).toBe(NEWCOMER_PARTY_LEVEL);
+    expect(hunterTeamFor(hunterTierFor(0, true), at(NEWCOMER_PARTY_LEVEL))[0].level).toBe(NEWCOMER_PARTY_LEVEL + 3);
   });
 
   /**

@@ -305,6 +305,14 @@ export function hunterLineupFor(rivalId: HunterRivalId, ace?: string): readonly 
 
 /** The lowest level the hunter fields, which is what a Lv 5 starter meets on rung 1. */
 export const HUNTER_MINIMUM_LEVEL = 2;
+/**
+ * A party whose strongest stands no higher than this is a newcomer's, and an
+ * ordinary rival never comes closer under it than two levels, however late it is.
+ * Foes stopped wasting turns (22 Dec 2026), and a lone Lv 5 Bulbasaur throwing
+ * only Tackle fell from 88% to 71% against BLUE's last rung: foes get smarter,
+ * never harder (`docs/screens/no-wasted-turns/`).
+ */
+export const NEWCOMER_PARTY_LEVEL = 8;
 
 /**
  * What the hunter pairs with when it has nobody to read - a party that cannot
@@ -427,11 +435,12 @@ export function hunterTeamFor(
     .sort((a, b) => b - a)
     .slice(0, lineup.length);
   const paired = levels.length > 0 ? levels : [UNKNOWN_OPPONENT_LEVEL];
+  const offset = tier.levelOffset < 0 && paired[0] <= NEWCOMER_PARTY_LEVEL ? Math.min(tier.levelOffset, -2) : tier.levelOffset;
   return paired.map((opponentLevel, index) => {
     // A rung above the party stops at FireRed's level 100: answering a Lv 100
     // team, the enrage's +3 made a Lv 103 nobody can be, and the catch threw
     // and stopped the raid dead at 0:00 (found driving the time-up, 16 Dec 2026).
-    const level = Math.min(MAX_LEVEL, Math.max(HUNTER_MINIMUM_LEVEL, opponentLevel + tier.levelOffset));
+    const level = Math.min(MAX_LEVEL, Math.max(HUNTER_MINIMUM_LEVEL, opponentLevel + offset));
     return { species: hunterSpeciesAt(lineup[index], level), level };
   });
 }

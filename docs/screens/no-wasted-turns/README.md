@@ -61,6 +61,10 @@ level 8 starter that only ever throws its first move, three Potions in the pack
 | COLLIER BRAM, OSK | 77 / 100 / 92 | 81 / 100 / 90 | **83 / 100 / 94** | DIGLETT 5 to 4 |
 | NETTER BRYN, FEN, WYN | 100 / 91 / 100 | 100 / 93 / 100 | as it was | |
 
+A rival who comes late no longer comes closer than two levels under a party whose
+best is level 8 or lower: BLUE's EEVEE at a level under took a lone level 5 BULBASAUR
+from 88 wins in 100 to 71. TEAM PLANET's stand-off is as it was, won every time.
+
 On a first job, where a lone level 5 starter meets softer teams, CATERPIE, RATTATA
 and DIGLETT each come down one as well, and every starter wins 98 times in 100 or
 more. `firstJobTrainers.test.ts` now plays this newcomer against every team.
