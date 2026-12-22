@@ -16,13 +16,15 @@ a piece at a time. The page still sold the game before that one: a heist, and Bl
 
 | | Before | After |
 |---|---|---|
-| Words | 6,342 | WORDS |
-| Height on a laptop | 18,743 px | LAPTOP px |
-| Height on a phone | 31,177 px | PHONE px |
+| Words | 6,342 | 334 |
+| Height on a laptop | 18,743 px | 2,265 px |
+| Height on a phone | 31,177 px | 2,665 px |
 
 A bit further down, on a laptop:
 
 ![](after-laptop-below.png)
+
+![](after-laptop-further.png)
 
 The trailer in it, a picture every half second:
 

@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <b>Grab the loot. Beat the clock. Leg it.</b><br>
+  <b>Grab the loot. Beat the clock. Leg&nbsp;it.</b><br>
   Free, on a laptop or a phone, with nothing to install.
 </p>
 
