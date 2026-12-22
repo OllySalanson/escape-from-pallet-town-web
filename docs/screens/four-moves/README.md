@@ -21,7 +21,7 @@ looks, and only the big button forgets.
 | --- | --- |
 | ![](before-1280x720-asks.png) | ![](after-1280x720-asks.png) |
 
-| 412x915, before | After | 375x667, before | After |
+| 412x915, as it asks, before | After | 375x667, about to forget, before | After |
 | --- | --- | --- | --- |
 | ![](before-412x915.png) | ![](after-412x915.png) | ![](before-375x667.png) | ![](after-375x667.png) |
 
