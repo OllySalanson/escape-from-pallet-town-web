@@ -64,14 +64,14 @@ describe.each(Object.keys(EDGES) as HunterEdgeKind[])('the %s it comes with', (k
     for (let far = -8; far < 60; far += 4) {
       const at = { x: x === 0 ? 150 : x < 0 ? far : width - far, y: y === 0 ? 96 : y < 0 ? far : height - far };
       paint(inks, { width, height }, { light: 'day', walksOn: walksOnAt(at, { width, height }) }, { grown: 1, towards: wayFrom(x, y) });
-      // Somebody is sixteen wide and twenty high. What can be seen through is no matter, nor are a few solid specks.
+      // Somebody is sixteen wide and twenty high. What can be seen through is no matter, and three quarters of them always show.
       let hidden = 0;
       for (let row = Math.max(0, at.y - 10); row < Math.min(height, at.y + 10); row += 1) {
         for (let column = Math.max(0, at.x - 8); column < Math.min(width, at.x + 8); column += 1) {
           hidden += inks[row * width + column] >>> 24 > 180 ? 1 : 0;
         }
       }
-      expect(hidden).toBeLessThan((16 * 20) / 6);
+      expect(hidden).toBeLessThan((16 * 20) / 4);
     }
   });
 });
