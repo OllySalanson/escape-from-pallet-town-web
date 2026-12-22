@@ -1,0 +1,84 @@
+import type { Direction } from '../movement/gridMovement';
+
+/**
+ * RUFUS lost the final, ran off with the CHAMPION BELT and swore the referee
+ * blinked. Beaten, he handed it over, said it pinched, and then stood there
+ * politely for the rest of the raid like anybody else.
+ *
+ * Now he has a tantrum. He stamps, throws himself flat on his face and drums his
+ * fists and his feet, in his good suit, in the dust, with tears flying out of
+ * him. Every so often he stops and turns his head to see whether you are still
+ * looking, and then he starts again. He is still at it whenever you come by.
+ *
+ * It holds nobody up: it starts as the belt leaves his hands and goes on behind
+ * whatever is being said. With less motion asked for he is simply face down.
+ * Pure: `ui/Tantrum.ts` draws it. `TANTRUM` false is a good loser.
+ */
+export const TANTRUM: boolean = true;
+
+const STAMP_MS = 170;
+const STAMPS = 3;
+const LEAP_MS = 280;
+/** From the first stamp until he is on the ground. */
+export const FLAT_AT_MS = STAMP_MS * STAMPS + LEAP_MS;
+/** One fist and the other foot, and then the other way about. */
+export const BEAT_MS = 95;
+/** The first go at it, before he looks round, and how long he looks for. */
+export const DRUMS_MS = 2_850;
+export const PEEKS_MS = 800;
+const TEAR_MS = 460;
+const TEARS = [
+  { at: 0, out: 9, up: 13 },
+  { at: 150, out: -7, up: 11 },
+  { at: 300, out: 13, up: 8 },
+] as const;
+
+export interface Tear {
+  /** From the middle of his head. */
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface TantrumNow {
+  /** Which way his figure is drawn, and which of its four frames: the walk's two steps are what kicks. */
+  readonly facing: Direction;
+  readonly column: 0 | 1 | 2 | 3;
+  readonly flat: boolean;
+  /** How far off the ground, or down into it, in whole pixels. */
+  readonly up: number;
+  readonly tears: readonly Tear[];
+  /** Which beat of the drumming this is, or null when he is not. */
+  readonly beat: number | null;
+}
+
+const NOBODY_LOOKING = { tears: [], beat: null } as const;
+
+/** Him `ms` after the belt left his hands. */
+export function tantrumAt(ms: number, still = false): TantrumNow {
+  if (still) {
+    return { facing: 'up', column: 0, flat: true, up: 0, ...NOBODY_LOOKING };
+  }
+  if (ms < STAMP_MS * STAMPS) {
+    const share = (ms % STAMP_MS) / STAMP_MS;
+    return { facing: 'down', column: Math.floor(ms / STAMP_MS) % 2 === 0 ? 1 : 3, flat: false, up: Math.round(4 * Math.sin(Math.PI * share)), ...NOBODY_LOOKING };
+  }
+  if (ms < FLAT_AT_MS) {
+    const share = (ms - STAMP_MS * STAMPS) / LEAP_MS;
+    return { facing: share < 0.45 ? 'down' : 'up', column: 1, flat: share >= 0.45, up: Math.round(11 * Math.sin(Math.PI * share)), ...NOBODY_LOOKING };
+  }
+  const at = (ms - FLAT_AT_MS) % (DRUMS_MS + PEEKS_MS);
+  if (at >= DRUMS_MS) {
+    // His face comes round to you, and he is as still as anything.
+    return { facing: 'down', column: 0, flat: true, up: 0, ...NOBODY_LOOKING };
+  }
+  const beat = Math.floor(at / BEAT_MS);
+  return { facing: 'up', column: beat % 2 === 0 ? 1 : 3, flat: true, up: beat % 2, tears: tearsAt(at), beat };
+}
+
+/** Out of him in arcs, a few at a time. */
+function tearsAt(ms: number): readonly Tear[] {
+  return TEARS.flatMap(({ at, out, up }) => {
+    const share = ((ms - at) % TEAR_MS) / TEAR_MS;
+    return ms < at ? [] : [{ x: Math.round(out * share), y: Math.round(-up * 4 * share * (1 - share)) }];
+  });
+}

@@ -479,6 +479,8 @@ import { FarAir } from '../ui/FarAir';
 import { WAY_OPENS } from '../feel/wayOpens';
 import { WaysOpening } from '../world/wayOpening';
 import { HandedOver } from '../ui/HandedOver';
+import { TANTRUM } from '../feel/tantrum';
+import { Tantrum } from '../ui/Tantrum';
 import { farPlaceAt, type FarPlace } from '../world/farPlaces';
 import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
 import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/heelPuffs';
@@ -820,6 +822,8 @@ const WATER_EVERY_MS = 7_000;
 const WATER_EARSHOT = 4;
 /** A figure's sheet has clear pixels over its head, which a bubble's tail reaches down past. */
 const CALL_BUBBLE_DROP = 6;
+/** How near, in tiles, a tantrum's first drumming is heard. */
+const TANTRUM_HEARD = 9;
 const PLAYER_SPRITE_Y_OFFSET = TILE_SIZE - CHARACTER_FEET_PIXEL_Y;
 
 /** Hair to soles, inclusive: the part of a figure's frame that is drawn on. */
@@ -1500,6 +1504,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private rareLeaking = false;
   /** The small birds about the ground, which go up as somebody runs at them (`feel/flocks.ts`). */
   private flocks: Flocks | null = null;
+  /** Whoever held a thing and has been beaten out of it, on the ground about it (`feel/tantrum.ts`), and whether it was here and now. */
+  private tantrum: Tantrum | undefined;
+  private justLostIt: boolean | undefined;
   /** The dust a run leaves (`feel/heelPuffs.ts`), how many steps the run is, and how long the player has stood. */
   private heelPuffs: HeelPuffs | null = null;
   private runOfSteps = 0;
@@ -2447,6 +2454,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.rareLeaking = false;
     // The small birds and the dust with them.
     this.flocks = null;
+    this.tantrum = undefined;
+    this.justLostIt = undefined;
     this.heelPuffs = null;
     this.runOfSteps = 0;
     this.lastStep = null;
@@ -2917,6 +2926,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tendPlanet(deltaMs);
     this.sayGuardBeaten();
     this.handOverHeldThing();
+    this.tendTantrum(deltaMs);
     this.updateFriend(deltaMs);
     this.refreshHint();
     this.tendCall(deltaMs);
@@ -11676,8 +11686,41 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const lines = this.collectLootHere(loot, false, true);
     if (lines !== null) {
+      this.justLostIt = true;
       this.dialogBox.showMessages([handOverLine(loot.heldBy), ...lines]);
     }
+  }
+
+  /** A sore loser takes it out on the ground from when the thing leaves his hands, for as long as the raid lasts. */
+  private tendTantrum(deltaMs: number): void {
+    // A scene under test draws nothing.
+    if (!TANTRUM || !this.textures?.createCanvas) {
+      return;
+    }
+    const { x, y } = this.currentTile;
+    const isNear = (tile: GridPosition, within: number): boolean => Math.hypot(tile.x - x, tile.y - y) <= within;
+    if (this.tantrum) {
+      this.tantrum.update(deltaMs, isNear(this.tantrum.tile, TANTRUM_HEARD));
+      return;
+    }
+    const lost = this.lootForCurrentMap().find(
+      ({ id, heldBy }) => heldBy !== undefined && this.collectedLootIds.has(id) && this.defeatedTrainerIds.has(heldTrainerId(id)),
+    );
+    // He has his say first: it is still to be held up over the player's head.
+    if (!lost || (this.dialogBox.visible && this.toHoldUp.some(({ itemId }) => itemId === lost.itemId))) {
+      return;
+    }
+    const id = heldTrainerId(lost.id);
+    const [figure, appearance] = [this.npcSprites.get(id), this.npcAppearances.get(id)];
+    if (!figure || !appearance) {
+      return;
+    }
+    figure.setVisible(false);
+    // Where he is, which is not where he was seated if he walked up to them.
+    const tile = { x: Math.round(figure.x / TILE_SIZE), y: Math.round((figure.y - PLAYER_SPRITE_Y_OFFSET) / TILE_SIZE) };
+    this.tantrum = new Tantrum(this, { texture: appearance.textureKey, columns: appearance.sheetColumns, depth: figure.depth, tile }, !this.justLostIt, this.reducedMotion, (side) =>
+      this.kickGround(tile, { x: tile.x - side, y: tile.y }),
+    );
   }
 
   /** The player stands within a guard's reach: it comes at them. */
@@ -14671,6 +14714,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.aceAtHeel?.sprite.destroy();
     this.aceAtHeel = undefined;
     this.standoffWatch = undefined;
+    this.tantrum?.destroy();
+    this.tantrum = undefined;
     this.npcSprites.clear();
     this.npcAppearances.clear();
     this.birdsAloft = undefined;
