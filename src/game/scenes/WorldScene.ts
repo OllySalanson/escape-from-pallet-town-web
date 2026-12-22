@@ -4536,19 +4536,31 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return !entities.some(nearby) && !pois.some(nearby) && !loot.some(nearby) && !this.figureCoveredAt(tile);
   }
 
-  /** A step beginning: far enough into a run, and off ground with something loose on it, the heels kick a little up. */
+  /** A step beginning: far enough into a run, the player's heels and their partner's kick a little of the ground up. */
   private kickHeels(target: GridPosition): void {
     this.runOfSteps = this.stoodMs > RUN_LAPSES_MS ? 1 : this.runOfSteps + 1;
     this.stoodMs = 0;
-    const { x, y } = this.currentTile;
-    const ground = this.currentMap.terrain[y]?.[x];
-    if (!HEEL_PUFFS || this.reducedMotion || this.runOfSteps < RUNNING_STEPS || !this.runSession || !ground || !LOOSE_GROUND.has(ground) || !this.textures?.createCanvas) {
+    if (!HEEL_PUFFS || this.reducedMotion || this.runOfSteps < RUNNING_STEPS || !this.runSession || !this.textures?.createCanvas) {
       return;
     }
-    this.heelPuffs ??= new HeelPuffs(this, this.currentMap.tileset.sources);
-    const { layers } = this.currentMap;
+    this.kickGround(this.currentTile, target);
+    const partner = this.partner?.standingTile();
+    if (partner) {
+      this.kickGround(partner, this.currentTile);
+    }
+  }
+
+  /** The ground at `from` kicked up by somebody off it to `to`, if there is anything loose on it. */
+  private kickGround(from: GridPosition, to: GridPosition): void {
+    const { x, y } = from;
+    const { layers, terrain, tileset } = this.currentMap;
+    const ground = terrain[y]?.[x];
+    if (!ground || !LOOSE_GROUND.has(ground)) {
+      return;
+    }
     const tile = [layers.overlay, layers.ground].map((layer) => layer.tiles[y]?.[x] ?? -1).find((each) => each >= 0) ?? -1;
-    this.heelPuffs.kick(this.livingMs, this.runOfSteps, (x + 0.5) * TILE_SIZE, (y + 1) * TILE_SIZE - 3, { x: target.x - x, y: target.y - y }, tile);
+    this.heelPuffs ??= new HeelPuffs(this, tileset.sources);
+    this.heelPuffs.kick(this.livingMs, this.runOfSteps, (x + 0.5) * TILE_SIZE, (y + 1) * TILE_SIZE - 3, { x: Math.sign(to.x - x), y: Math.sign(to.y - y) }, tile);
   }
 
   private createExtractionPoints(): void {

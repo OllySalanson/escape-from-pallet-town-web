@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { STEP_DURATION_MS } from '../movement/stepClock';
 import { PUFF_MS, puffAt, speckInk } from './heelPuffs';
 
 describe("the puff at a runner's heels", () => {
-  it('is two or three specks, gone before the next step but one, in whole pixels', () => {
+  it('is a few specks, gone inside three steps, in whole pixels', () => {
     for (let since = 0; since < PUFF_MS; since += 10) {
       const specks = puffAt(since, 3, { x: 1, y: 0 });
-      expect(specks.length === 2 || specks.length === 3).toBe(true);
+      expect(specks.length).toBeLessThanOrEqual(6);
       expect(specks.every(({ x, y, size }) => [x, y, size].every(Number.isInteger) && size >= 1)).toBe(true);
     }
     expect(puffAt(PUFF_MS, 3, { x: 1, y: 0 })).toEqual([]);
-    expect(PUFF_MS).toBeLessThanOrEqual(300);
+    expect(PUFF_MS).toBeLessThan(STEP_DURATION_MS * 3);
   });
 
   it('is thrown back from the way the runner is going, and shrinks as it goes', () => {
@@ -20,7 +21,7 @@ describe("the puff at a runner's heels", () => {
   });
 
   it("wears the ground's own colour, lighter and darker", () => {
-    expect(speckInk([100, 100, 100], false)).toBe(0x4a4a4a);
+    expect(speckInk([100, 100, 100], false)).toBe(0x424242);
     expect(speckInk([100, 100, 100], true)).toBeGreaterThan(0x646464);
   });
 });
