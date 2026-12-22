@@ -64,7 +64,7 @@ export class DiveView {
       you: { foot: this.foot, from: (facing) => cell(player.texture.key, getIdleFrame(facing)) },
       partner: partner ? { foot: foot(partner), from: steps(partner.texture.key) } : null,
       cap: cap === null ? null : steps(cap),
-      others: standingAbout(scene, reader, this.foot, reach * TILE, [player, partner]),
+      others: standingAbout(scene, reader, place, this.foot, reach * TILE, [player, partner]),
     });
   }
 
