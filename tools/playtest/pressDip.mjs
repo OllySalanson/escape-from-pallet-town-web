@@ -207,8 +207,8 @@ try {
     await until(`document.querySelector('#screens .bag-chest') !== null`, 'the bag');
     await sleep(300);
     // A button that would do nothing says so: shaken, and never dipped. The
-    // key on the thing's card, greyed and pressed in one go: the card redraws itself.
-    const refused = reading(await watched(() => page.evaluate(`(() => { const grey = [...document.querySelectorAll('#screens [data-hand]')].find((b) => b.offsetParent !== null); grey.setAttribute('aria-disabled', 'true'); grey.click(); })()`)));
+    // foot's own button, greyed, and with its deed taken off it: a deed redraws the foot.
+    const refused = reading(await watched(() => page.evaluate(`(() => { const grey = [...document.querySelectorAll('#screens [data-hand]')].find((b) => b.offsetParent !== null); grey.setAttribute('aria-disabled', 'true'); grey.removeAttribute('data-hand'); grey.click(); })()`)));
     check(refused.shaking && refused.path.length === 0, `a greyed button ${refused.shaking ? 'shook no' : 'did nothing'}${refused.path.length > 0 ? ' and dipped' : ''}`);
     await page.evaluate(`document.querySelector('#screens .px-close, #screens [data-close]')?.focus()`);
     const closing = reading(await watched(() => page.tap('Enter')));

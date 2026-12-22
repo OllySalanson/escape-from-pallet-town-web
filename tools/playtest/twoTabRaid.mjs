@@ -118,6 +118,8 @@ const play = async () => {
   await walkIntoBase(tabA, 'raid-arena', { acceptFavours: false });
   await tabA.waitFor(takePokemon('Charmander'), { what: 'Charmander on the bench' });
   await tabA.waitFor(takePokemon('Pidgey'), { what: 'Pidgey on the bench' });
+  // Down off the cap, where one that small sits unless it is told otherwise: this Pidgey is one the wipe is to take.
+  await tabA.evaluate(`(() => { const { flow } = ${BASE}.kit; if (flow.securedPokemon.some(({ id }) => id === 'pidgey-1')) { flow.rescueFriend('pidgey-1'); } })()`);
   await jumpIn(tabA, { until: (expression, what) => tabA.waitFor(expression, { what }) });
   await tabA.waitFor(sceneIs('world'));
   await sleep(1500);
