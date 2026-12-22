@@ -129,7 +129,8 @@ try {
 
   // Their own things, where they fell, and who stands right beside them.
   const lies = await page.evaluate(`(() => { const w = ${WORLD}; const s = w.runSession; delete (s.trainerBags ??= {})['bag:lost-haul'];
-    s.lostHaul = { mapId: w.currentMap.id, position: ${JSON.stringify(THINGS)}, items: [{ itemId: 'potion', quantity: 2 }], pokemon: [] }; w.layLostHaul(); return s.trainerBags['bag:lost-haul']?.position ?? null; })()`);
+    s.lostHaul = { mapId: w.currentMap.id, position: ${JSON.stringify(THINGS)}, items: [{ itemId: 'potion', quantity: 2 }], pokemon: [] }; w.layLostHaul();
+    const bag = w.poisHere().find((each) => each.id === 'bag:lost-haul'); if (bag) w.createPoi(bag); return s.trainerBags['bag:lost-haul']?.position ?? null; })()`);
   if (!lies) throw new Error('their things were never laid');
   // The raid's clock is put back to its start: the listening took most of it.
   await page.evaluate(`${WORLD}.runSession.manager.elapsedMsValue = 0`);
