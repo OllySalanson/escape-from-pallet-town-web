@@ -160,13 +160,14 @@ describe('the film player', () => {
   });
 
   it('is got ready again for a stage that changes size, and carries on from where it was', () => {
-    const { scene, frame, heard, made, scale } = showing();
+    const { scene, frame, run, heard, made, scale } = showing();
+    run(40);
     // A tab left for a minute is one long frame: the film goes on from where it was.
     frame(60_000);
     Object.assign(scale, { width: 360, height: 464 });
     heard.get('resize')!();
     frame(100);
     expect(made).toEqual([{ width: 320, height: 240 }, { width: 360, height: 464 }]);
-    expect(scene.describeForTest()).toMatchObject({ busy: 'film', film: 'robbery', ms: 350 });
+    expect(scene.describeForTest()).toMatchObject({ busy: 'film', film: 'robbery', ms: 390 });
   });
 });
