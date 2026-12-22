@@ -4601,6 +4601,7 @@ export class BaseScene extends Phaser.Scene {
         this.upTheHall ||
         this.toJoysDoor ||
         this.atJoysCounter ||
+        this.walkPlan?.led ||
         this.brocksShow ||
         this.rivalAtTheRail ||
         this.sendOut ||

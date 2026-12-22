@@ -30,6 +30,7 @@ interface Driven {
   leaveRoom(room: unknown): void;
   joyTakesItHere(): void;
   followWalkPlan(input: Record<'up' | 'down' | 'left' | 'right', boolean>): Record<'up' | 'down' | 'left' | 'right', boolean> | null;
+  readonly watchingABeat: boolean;
   readonly place: { readonly room: { readonly room: unknown } };
   followingIn: { readonly door: string; readonly oakWaits: GridPosition | null } | null;
   joysBagWaits: boolean;
@@ -220,6 +221,8 @@ describe('Joy followed in', () => {
 
     const heldDown = { up: false, down: true, left: false, right: false };
     const up = { up: true, down: false, left: false, right: false };
+    // And no button that does nothing is lit on a phone.
+    expect(scene.watchingABeat).toBe(true);
     expect(scene.followWalkPlan(heldDown)).toEqual(up);
     expect(scene.followWalkPlan(heldDown)).toEqual(up);
     // Arrived: stepping onto the tile has handed it over, and the walk's end does not do it twice.
