@@ -22,6 +22,12 @@
  * audit (25 Nov 2026) found a pointer left resting on JUMP IN deciding what the
  * next Enter did, and Olly ruled that pointing only lights a thing, everywhere.
  *
+ * And only a pointer that has moved takes the answer back from the keys. A
+ * browser says the pointer is over whatever a redraw has drawn under it, moved
+ * or not, so with the mouse left lying on the bag an ENTER on a Poke Ball in the
+ * chest drew the bag again, the Super Potion under the mouse was the thing in
+ * hand, and the next ENTER took it out (BAG, 22 Dec 2026).
+ *
  * DOM-light rather than Phaser-bound, so the rule is held in
  * `pointerPreview.test.ts` against plain objects rather than eyeballed.
  */
@@ -72,9 +78,30 @@ export interface PointerPreviewHooks<T extends PointerTarget> {
   readonly line?: (control: T | null) => void;
 }
 
+/** Where the pointer was last seen, on any screen: one that opens under a pointer lying still has not been pointed at. */
+let seenAt: { readonly x: number; readonly y: number } | undefined;
+
+/** Whether the pointer is somewhere other than where it was last seen, which is remembered. True the first time it is seen at all. */
+export function pointerHasMoved({ clientX: x, clientY: y }: { readonly clientX: number; readonly clientY: number }): boolean {
+  const moved = seenAt === undefined || seenAt.x !== x || seenAt.y !== y;
+  seenAt = { x, y };
+  return moved;
+}
+
+let watched = false;
+/** Follows the pointer from the first screen drawn, so where it came to rest is known to the next. */
+export function followPointer(): void {
+  if (!watched && typeof window !== 'undefined') {
+    watched = true;
+    window.addEventListener('mousemove', (event) => void pointerHasMoved(event), { capture: true, passive: true });
+  }
+}
+
 export class PointerPreview<T extends PointerTarget> {
   /** The control the pointer is resting on, if it is resting on one. */
   private pointedAt: T | null = null;
+  /** The keys, or the screen opening, had the cursor last: a pointer lying still does not take it back. */
+  private keysLead = true;
   private readonly hooks: PointerPreviewHooks<T>;
 
   public constructor(hooks: PointerPreviewHooks<T>) {
@@ -85,8 +112,12 @@ export class PointerPreview<T extends PointerTarget> {
     return this.pointedAt;
   }
 
-  /** The pointer came to rest over `target` - a control, a gap, or nothing. */
-  public moved(target: T | null): void {
+  /** The pointer came to rest over `target` - a control, a gap, or nothing; `lyingStill` where only the screen under it changed. */
+  public moved(target: T | null, lyingStill = false): void {
+    if (lyingStill && this.keysLead) {
+      return;
+    }
+    this.keysLead = false;
     const control = (target?.closest(POINTABLE) ?? null) as T | null;
     if (control) {
       if (control !== this.pointedAt) {
@@ -124,5 +155,6 @@ export class PointerPreview<T extends PointerTarget> {
    */
   public cursorMoved(): void {
     this.pointedAt = null;
+    this.keysLead = true;
   }
 }

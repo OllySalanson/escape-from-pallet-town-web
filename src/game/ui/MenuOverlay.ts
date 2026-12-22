@@ -7,7 +7,7 @@ import { columnTracks, isLeastRoom, isLowRoom, isShallowRoom, isShortRoom, planC
 import { areaHopIndex, CURSOR_CONTROLS, firstMatching, focusKeyOf, READING_PANES } from './menuFocus';
 import { followsAnother, movesAsScreen, playArrival, playLeaving } from './menuMotion';
 import { claimOverlayKeyboard } from './overlayKeyboard';
-import { POINTABLE, PointerPreview } from './pointerPreview';
+import { followPointer, POINTABLE, pointerHasMoved, PointerPreview } from './pointerPreview';
 import {
   detailStepIndex,
   focusDirectionForKey,
@@ -23,7 +23,7 @@ export class MenuOverlay {
   private readonly artworkErrorHandler: (event: Event) => void;
   private readonly clickSoundHandler: (event: Event) => void;
   private readonly focusHandler: (event: Event) => void;
-  private readonly hoverHandler: (event: Event) => void;
+  private readonly hoverHandler: (event: MouseEvent) => void;
   private readonly leaveHandler: () => void;
   private readonly pointer: PointerPreview<HTMLElement>;
   private readonly resizeHandler: () => void;
@@ -205,13 +205,14 @@ export class MenuOverlay {
         return active instanceof HTMLElement && this.root.contains(active) ? active : null;
       },
     });
+    followPointer();
     this.hoverHandler = (event) => {
       // While a thing is dragged (`ui/menuDrag.ts`) the look stays on it: the
       // Day-Care's pen kept showing whoever the pointer crossed on its way.
       if (!this.root.classList.contains('pixel-ui') || this.root.classList.contains(MENU_DRAGGING)) {
         return;
       }
-      this.pointer.moved(event.target instanceof HTMLElement ? event.target : null);
+      this.pointer.moved(event.target instanceof HTMLElement ? event.target : null, !pointerHasMoved(event));
     };
     this.leaveHandler = () => {
       if (!this.root.classList.contains(MENU_DRAGGING)) {

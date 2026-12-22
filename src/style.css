@@ -9067,7 +9067,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 
 /* What the place is, over the bag; and the others hung from the rail beside it. */
 .pixel-ui .bag-room .bag-sign {
-  left: calc(var(--u) * (var(--across) - var(--wide)) / 2);
+  left: calc(var(--u) * var(--left));
   top: calc(var(--u) * 4);
   z-index: 1;
   width: calc(var(--u) * var(--wide));
@@ -9235,15 +9235,20 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui .bag-room .px-grid-block.is-landed > .item-icon img {
   animation: bag-lands 0.14s steps(3, end);
 }
-/* Home whatever happens, as at RESCUE. */
-.pixel-ui .bag-room .px-grid-block.is-safe::after {
+/* Home whatever happens, as at RESCUE: on its corner, the picture moved over for it. */
+.pixel-ui.bag-menu .bag-room .px-grid button.px-grid-block.is-safe:not(.is-carried):is(*, :focus)::after {
   content: '';
   position: absolute;
+  inset: auto;
   left: 0;
   top: 0;
   width: calc(var(--u) * 11);
   height: calc(var(--u) * 11);
   background: var(--px-tiny-house) 0 0 / 100% 100% no-repeat;
+}
+.pixel-ui .bag-room .px-grid-block.is-safe.is-small > .item-icon {
+  left: calc(var(--u) * 3);
+  top: var(--u);
 }
 /* The one thing the foot is about: RESCUE's gold corners, and it is lifted to be looked at. */
 .pixel-ui .bag-room .px-grid-block.is-looked-at {

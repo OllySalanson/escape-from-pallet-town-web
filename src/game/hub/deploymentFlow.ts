@@ -235,6 +235,8 @@ export class DeploymentFlow {
    * automatic pack exactly as it was - see `../items/itemGrid`.
    */
   private bagSeats: GridArrangement;
+  /** What the pack put on last had no squares for (`wearPack`). */
+  private hadNoRoom: Record<string, number> = {};
   private secureSeats: GridArrangement;
   /**
    * Set once either container has been laid out by hand. After that the whole
@@ -637,7 +639,8 @@ export class DeploymentFlow {
   /**
    * Puts a different pack on, and whatever it has no squares for goes back in
    * the chest: taking twelve things out by hand before the Satchel would go on
-   * was an errand (the menus audit, 21 Dec 2026).
+   * was an errand (the menus audit, 21 Dec 2026). It goes in again with a pack
+   * that has the room, so trying one on costs nothing.
    *
    * @returns Whether it went on.
    */
@@ -645,10 +648,25 @@ export class DeploymentFlow {
     if (this.stash.itemCount(itemId) <= 0 || itemId === this.packItemId) {
       return false;
     }
-    for (const over of packContents(this.packToKeep, packGridFor(itemId)).overflow) {
-      this.setItemQuantity(over.itemId as ItemId, this.itemQuantity(over.itemId as ItemId) - over.quantity);
+    const wanted: Record<string, number> = { ...this.packToKeep };
+    for (const [had, quantity] of Object.entries(this.hadNoRoom)) {
+      wanted[had] = Math.min((wanted[had] ?? 0) + quantity, this.stash.itemCount(had));
     }
-    return this.choosePack(itemId) === undefined;
+    const { overflow } = packContents(wanted, packGridFor(itemId));
+    this.hadNoRoom = {};
+    for (const over of overflow) {
+      this.hadNoRoom[over.itemId] = (this.hadNoRoom[over.itemId] ?? 0) + over.quantity;
+      wanted[over.itemId] -= over.quantity;
+    }
+    // Out of the old pack first, and what goes back in once the new one is on.
+    const less = Object.entries(wanted).filter(([each, quantity]) => quantity < this.itemQuantity(each as ItemId));
+    const more = Object.entries(wanted).filter(([each, quantity]) => quantity > this.itemQuantity(each as ItemId));
+    less.forEach(([each, quantity]) => this.setItemQuantity(each as ItemId, quantity));
+    if (this.choosePack(itemId) !== undefined) {
+      return false;
+    }
+    more.forEach(([each, quantity]) => this.setItemQuantity(each as ItemId, quantity));
+    return true;
   }
 
   /**

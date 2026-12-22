@@ -69,8 +69,17 @@ async function play(stage, size) {
   const asked = flight ? `${url}${url.includes('?') ? '&' : '?'}menumotion` : url;
   const hall = await standInTheHall(browser, { url: asked, out, stage: SAVES[stage] ? stage : 'twentieth', size, faults, items: CHESTS[stage], name: stage });
   const { page, phone, frames, wait, shot, until, key, check, press, toTheStation } = hall;
-  // A driver's key takes a phone out of touch play, so there it is opened as the rack opens it.
-  const openIt = () => (phone ? page.evaluate(`(${GAME}.scene.getScene('base').openThings(), 0)`) : key('KeyB'));
+  // A driver's key takes a phone out of touch play, and a finger on the pad's own BAG puts it back.
+  const openIt = async () => {
+    if (!phone) {
+      await key('KeyB');
+      return;
+    }
+    const chip = await page.evaluate(`(() => { const el = [...document.querySelectorAll('.touch-pad [data-key="KeyB"]')].find((each) => each.offsetParent !== null); const r = el?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()`);
+    if (!chip) throw new Error('no BAG on the pad');
+    await press(...chip);
+    await frames(3);
+  };
   await openIt();
   if (before) {
     await until(sceneIs('things'), 'the old screen');

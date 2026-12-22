@@ -142,7 +142,7 @@ try {
     }
     check(found !== null, `something small is picked up (${found?.itemId ?? 'nothing'})`);
     console.log(`     safe before it: ${await page.evaluate(`JSON.stringify(${manager}.snapshot().secureSlot.items)`)}`);
-    await page.evaluate(`${manager}.snapshot().party.forEach((each) => { each.currentHp = 1; })`);
+    await page.evaluate(`${manager}.snapshot().loadout.party.forEach((each) => { each.currentHp = 1; })`);
   }
   const thing = find ? null : await page.evaluate(`(() => { const l = ${WORLD}.lootForCurrentMap().find((each) => each.itemId === 'medicine-bag'); return l ? { x: l.position.x, y: l.position.y } : null; })()`);
   if (thing) await stepTo(thing);

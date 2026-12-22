@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { POINTABLE, POINTER_GROUP, PointerPreview, type PointerTarget } from './pointerPreview';
+import { pointerHasMoved, POINTABLE, POINTER_GROUP, PointerPreview, type PointerTarget } from './pointerPreview';
 
 /**
  * The captain's complaint of 2026-09-27, held as a rule: on the screen where a
@@ -55,6 +55,37 @@ function screen({ sticky = false } = {}) {
   };
   return { list, cards, seelName, teach, backdrop, preview, help, pointed, line, click, cursor: () => cursor };
 }
+
+describe('a pointer left lying still', () => {
+  it('answers for nothing drawn under it while the keys have the cursor', () => {
+    const { cards, preview, pointed, click } = screen({ sticky: true });
+    // The screen opened under it.
+    preview.moved(cards[1], true);
+    expect(pointed).toEqual([]);
+    preview.moved(cards[1]);
+    click(cards[2]);
+    // ENTER drew the screen again, and the browser found it over something new.
+    preview.moved(cards[0], true);
+    expect(pointed).toEqual(['lapras']);
+    expect(preview.pointed).toBeNull();
+    preview.moved(cards[0]);
+    expect(pointed).toEqual(['lapras', 'squirtle']);
+  });
+
+  it('goes on answering for what a drag has put under it', () => {
+    const { cards, preview, pointed } = screen({ sticky: true });
+    preview.moved(cards[1]);
+    preview.moved(cards[2], true);
+    expect(pointed).toEqual(['lapras', 'seel']);
+  });
+
+  it('is told from one that has moved by where it was last seen', () => {
+    pointerHasMoved({ clientX: 40, clientY: 30 });
+    expect(pointerHasMoved({ clientX: 40, clientY: 30 })).toBe(false);
+    expect(pointerHasMoved({ clientX: 41, clientY: 30 })).toBe(true);
+    expect(pointerHasMoved({ clientX: 41, clientY: 30 })).toBe(false);
+  });
+});
 
 describe('a pointer that only previews', () => {
   it('never moves the cursor, whatever it rests on', () => {

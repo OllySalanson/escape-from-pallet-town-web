@@ -61,6 +61,20 @@ describe('the pack a raid is worn into', () => {
     expect(flow.wearPack('satchel')).toBe(false);
   });
 
+  it('has it all back with the bigger pack on again, so trying one on costs nothing', () => {
+    const stash = packedVault();
+    stash.addItem('potion', 40);
+    stash.addItem('great-ball', 2);
+    const flow = new DeploymentFlow(stash);
+    flow.setItemQuantity('great-ball', 2);
+    flow.setItemQuantity('potion', 30);
+    const before = flow.packToKeep;
+    expect(flow.wearPack('satchel')).toBe(true);
+    expect(flow.packToKeep).not.toEqual(before);
+    expect(flow.wearPack('hauler-frame')).toBe(true);
+    expect(flow.packToKeep).toEqual(before);
+  });
+
   it('says where one more of a thing would lie, and puts it exactly there', () => {
     const stash = packedVault();
     stash.addItem('old-rod', 1);
