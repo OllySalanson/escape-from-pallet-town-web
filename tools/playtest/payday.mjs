@@ -196,8 +196,10 @@ try {
 
   if (parts.includes('name')) {
     await raid(3, 12);
-    // A Pokemon given on a raid is asked about like this (`WorldScene.askGiftNickname`).
-    await world('(() => { b.pendingGiftNickname = b.party.pokemon[0]; return true; })()');
+    // A catch whose question a closed tab cut off is asked about on the map, after a line (`WorldScene`, a raid taken up).
+    await world(`(() => { b.pendingGiftNickname = b.party.pokemon[0]; b.interrupt(['Back in the raid.']); return true; })()`);
+    await wait(200);
+    await readOn();
     await until(`Boolean(${GAME}.scene.getScene('world').trainerPrompt)`, 'the question');
     const clock = () => world('b.runSession.manager.snapshot().elapsedMs');
     const asked = await clock();
