@@ -22,9 +22,7 @@ import { saidBy } from './oakEscort';
  * roof. From then on the badge stays on the glass, over the next gym to beat.
  *
  * Once per save (`'firstGym'` in `hub/firstWords.ts`), heard as the glass opens,
- * so a reload on the way there is taken again. A player who went their own way
- * off his walk finds him on the mat the next time they walk into the hall. One
- * who reloaded on the way, or whose ladder was done before this was built, finds
+ * so a reload on the way there is taken again. A player who reloaded on the way, or whose ladder was done before this was built, finds
  * him beside them on CONTINUE (`whatOakOwes`'s 'first-gym', `comingBack.ts`).
  * Never on the way home from a raid. The result screen's card says NEXT GYM
  * straight after the ladder too, before any job (`hub/nextStep.ts`).

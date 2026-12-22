@@ -24,6 +24,8 @@ export interface SomebodyHeld {
   readonly frameAt: (up: number) => number;
   /** How far down its picture the middle of it is, 0 to 1. */
   readonly middle: number;
+  /** No light behind it: something you have had before (`feel/reeledIn.ts`). */
+  readonly isPlain?: boolean;
 }
 
 export interface Stack {
@@ -132,7 +134,7 @@ export class HandedOver {
       const on = (graphics: Phaser.GameObjects.Graphics): DrawsBit => (x, y, width, height, ink, alpha) => graphics.fillStyle(ink, alpha).fillRect(x, y, width, height);
       this.doing?.draws(on(does), { x: held.x + across + by.x, y: held.y + down + by.y }, up, left, on(behind));
     }
-    const lit = this.doing?.lit?.(up) ?? 1;
+    const lit = this.somebody?.isPlain ? 0 : (this.doing?.lit?.(up) ?? 1);
     this.shine.clear().setPosition(across + by.x, down + by.y);
     if (now.shine) {
       const { x, y, reach, strength, turn } = now.shine;
@@ -146,7 +148,7 @@ export class HandedOver {
       }
     }
     this.glints.clear().setPosition(across + by.x, down + by.y);
-    for (const { x, y, size } of now.glints) {
+    for (const { x, y, size } of this.somebody?.isPlain ? [] : now.glints) {
       if (size === 3) {
         // A star of five, with its edge so it reads over a pale floor.
         this.glints.fillStyle(GLINT_EDGE, 1).fillRect(x - 2, y, 5, 1).fillRect(x, y - 2, 1, 5);

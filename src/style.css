@@ -2226,7 +2226,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   }
 }
 
-
 /* THE TRADER's two arrows slide a pixel each way (`.tr-arrows`). */
 @keyframes tr-slide {
   50% {
@@ -3436,25 +3435,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) .px-hp-fill.critical {
   background: #e0453a;
 }
-/* The experience bar: the health bar's frame, thinner and in the interface's
-   own blue, so it can never be misread as health at a glance. */
-:where(.pixel-ui) .px-xp {
-  flex: none;
-  align-self: flex-start;
-  display: block;
-  width: calc(var(--u) * 50);
-  height: calc(var(--u) * 4);
-  padding: var(--u);
-  background:
-    linear-gradient(var(--ink-2), var(--ink-2)) content-box,
-    var(--line);
-}
-:where(.pixel-ui) .px-xp-fill {
-  display: block;
-  height: 100%;
-  width: calc(var(--u) * var(--fill));
-  background: #4a86c8;
-}
 .pixel-ui .item-icon {
   flex: none;
   width: calc(var(--u) * 16);
@@ -3911,36 +3891,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .daycare-layout > .px-window:has(.px-detail),
 .pixel-ui .favour-list > .px-window:has(.px-detail) {
   grid-template-rows: auto minmax(0, 1fr) auto;
-}
-/* A Pokemon's dossier is the one pane under a list that has more to say than
-   a line or two, so it is not held to a band: the list and the dossier are both
-   as tall as what is in them, and only once the two together are more than the
-   screen holds does either scroll - the list from nothing up, the dossier from
-   its floor up, sharing what is left between them. Held to a fixed band the
-   dossier was one or two lines and a MORE strip over half a screen of empty
-   backdrop, with the raid party's TAKE below the fold (playtests 38 and 44). */
-.pixel-ui .loadout-layout > .px-window:has(.px-dossier),
-.pixel-ui .daycare-layout > .px-window:has(.px-dossier) {
-  /* A column of boxes rather than a grid, because only a flex container
-     shrinks what is in it to the window's `max-height`: grid rows sized to
-     their content took all of it and drew the list out past the window. */
-  display: flex;
-  flex-direction: column;
-}
-.pixel-ui .px-window:has(.px-dossier) > * {
-  flex: none;
-}
-.pixel-ui .px-window:has(.px-dossier) > .px-list,
-.pixel-ui .px-window:has(.px-dossier) > .px-mon-tiles {
-  flex: 0 1 auto;
-  min-height: 0;
-}
-/* The dossier gives way first, down to its floor, and only then the list: so
-   once the two cannot both be whole, how much of the list shows is the same
-   whichever Pokemon the cursor is on. */
-.pixel-ui .px-window:has(.px-dossier) > .px-dossier {
-  flex: 0 1000 auto;
-  min-height: var(--dossier-floor);
 }
 /* What the pointed-at row asks and pays - a contract on the board, a rung on
    Brock's ladder. One pane for the whole list, so a row stays two lines
@@ -5582,173 +5532,13 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   color: var(--ink-soft);
 }
 
-/* --- The dossier: one Pokemon, whole ------------------------------------ */
-/* What used to be a screen of its own, reached by a chip on every row. It is
-   the pane under the list instead - the same `.px-detail` the contract board
-   and Brock's ladder use - so the collection and the answer about the
-   thing in it are on one screen, which is what a PC box has always been.
-
-   Five blocks across the pane: the figure, its condition, its growth, its
-   moves, and what you can do to it. They wrap when the screen is too narrow for
-   five, and the pane is capped and scrolls rather than eating the list it
-   belongs to - on the windows this game is played in they stand on one line.
-
-   It is the same pane at base and in a raid: the stash's list and the raid
-   party's are two lists of the same kind of thing, and `ui/pokemonDossier.ts`
-   is the one place either of them is drawn from. */
-/* As tall as it needs and no taller, down to a floor it keeps when the list
-   above wants the room too (the window's rows, above). The floor is what the
-   list can count on being left with whichever Pokemon the cursor is on. */
-:where(.pixel-ui) {
-  --dossier-floor: calc(var(--u) * 80);
-}
-:where(.pixel-ui) .px-dossier {
-  min-height: 0;
-}
-/* At the smallest stage five blocks stacked are the whole screen, so the pane's
-   floor is the four lines that say which Pokemon this is and how it is, with
-   the rest of it a scroll away. A `narrow` screen keeps the wide floor: its
-   first wrapped line is the vitals, the deeds and the portrait, and a floor
-   lower than the portrait cut the figure through the middle. */
-:where(.pixel-ui[data-room='tight']) {
-  /* Three lines of the vitals block and the MORE strip under them. Four would
-     be the whole block, and at 640x480 those twelve pixels are the difference
-     between the list showing one Pokemon and showing none. Measured rather
-     than chosen: at 48 the strip takes the whole condition line to avoid
-     cutting it, and the pane is then a name and a bar. It is only the floor:
-     when the list leaves room, the pane takes it. */
-  --dossier-floor: calc(var(--u) * 52);
-}
-/* One block to a line at the smallest stage, rather than as many as the width
-   happens to hold:
-   wrapped, the four narrow blocks fitted on the first line and the portrait -
-   64 game pixels tall on its own - was cut through the middle by the foot of a
-   band four lines deep. Stacked, the band shows one whole block and says how
-   many more are under it, which is what every other pane here does. */
-:where(.pixel-ui[data-room='tight']) .px-dossier-body {
-  flex-direction: column;
-  flex-wrap: nowrap;
-}
-/* And it leads with which Pokemon this is, how it is, and what can be done
-   about it; the portrait, the stats and the moves are the scroll. */
-:where(.pixel-ui[data-room='narrow']) .px-dossier-vitals,
-:where(.pixel-ui[data-room='tight']) .px-dossier-vitals {
-  order: -2;
-}
-:where(.pixel-ui[data-room='narrow']) .px-dossier-deeds,
-:where(.pixel-ui[data-room='tight']) .px-dossier-deeds {
-  order: -1;
-}
-/* Stacked, the portrait goes last. It is one block 64 game pixels tall, and a
-   MORE strip never cuts a row through its waist, so wherever the fold met it
-   the strip took the whole figure: the raid's party pane at 640x480 was the
-   vitals, the gear and a blank band half the pane deep over "2 MORE". The
-   experience, the stats and the moves are a line at a time, so the fold falls
-   between two of them and the pane is full to its strip. */
-:where(.pixel-ui[data-room='tight']) .px-dossier-figure {
-  order: 1;
-}
-/* The foot is on what scrolls, never on the pane: `.px-scroll` sets its own
-   bottom padding to nothing because a sticky MORE strip sticks to the content
-   edge and leaves a pane's bottom padding showing the tops of the next line's
-   letters under its own cue. This pane re-added it and had exactly that. */
-:where(.pixel-ui) .px-dossier-body {
-  padding-bottom: calc(var(--u) * 2);
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: calc(var(--u) * 2) calc(var(--u) * 4);
-}
-:where(.pixel-ui) .px-dossier-body > * {
-  min-width: 0;
-}
 /* A small caps label in soft ink: quieter than a `.px-subheading` band, which
-   is a rank for a part of a *list* and would put five dark bars in one pane. */
+   is a rank for a part of a *list*. */
 :where(.pixel-ui) .px-label {
   display: block;
   color: var(--ink-soft);
   text-transform: uppercase;
 }
-/* The types stand beside the sprite rather than under it: the sprite's box is
-   64 game pixels tall and two stacked badges under it made the figure the
-   tallest block in the pane by half again, which the list above it paid for. */
-:where(.pixel-ui) .px-dossier-figure {
-  flex: none;
-  display: flex;
-  align-items: flex-end;
-  gap: var(--u);
-}
-:where(.pixel-ui) .px-dossier-vitals {
-  flex: 0 1 calc(var(--u) * 100);
-  display: grid;
-  justify-items: start;
-  align-content: start;
-  gap: var(--u);
-}
-:where(.pixel-ui) .px-dossier-growth {
-  flex: 0 1 calc(var(--u) * 156);
-  display: grid;
-  justify-items: start;
-  align-content: start;
-  gap: var(--u);
-}
-:where(.pixel-ui) .px-dossier-moves {
-  /* Never wider than the four moves need: a `.px-row` puts its tag hard right,
-     and stretched across what was left of the pane the PP count ended up a
-     hand's breadth from the move it belongs to. */
-  flex: 0 1 calc(var(--u) * 160);
-}
-:where(.pixel-ui) .px-dossier-deeds {
-  /* The last block takes whatever the others leave, so the five stand on one
-     line at every width that can hold them: at 2560 the screen is drawn at 3x
-     and holds 848 game pixels rather than 952, and a block that insisted on
-     its own width there wrapped the band onto a second line. */
-  flex: 1 1 calc(var(--u) * 112);
-}
-/* Stacked, a block's basis would be its height: each is as tall as it is. */
-:where(.pixel-ui[data-room='tight']) .px-dossier-body > * {
-  flex: none;
-}
-/* A move in here is a row the cursor rests on to be told what it does, so it
-   sits flush with its label rather than indented for a cursor that has nowhere
-   else to be. */
-:where(.pixel-ui) .px-dossier-moves .px-row {
-  padding-top: 0;
-  padding-bottom: 0;
-}
-/* Two types stack here, and stacked they are one block: the width of the longer
-   word, a pixel of ground between their frames. Each kept the width of its own
-   word, so GRASS over POISON had a ragged right edge and the two frames ran
-   together into a double line. A minimum rather than a width, because
-   `snapTextBoxes()` writes each tag's width inline: the longer word is snapped
-   to the pixel grid, it sets the column, and the shorter one is held out to it. */
-.pixel-ui .summary-types {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: max-content;
-  gap: var(--u);
-}
-.pixel-ui .summary-types .px-type {
-  box-sizing: border-box;
-  min-width: 100%;
-  margin-right: var(--u);
-}
-/* Three stats a row, the number hard right against its name: one a line is the
-   shape this wants and is four rows too tall for a pane that must not starve
-   the list above it. A column is as wide as its widest stat, so the widest
-   name is as near its number as the pair's own gap lets it be: that gap is
-   two of this face's word spaces, and the gap between pairs twice that - at
-   two pixels and four the row read `Attack 7 Defense7 Sp. Atk 8`, a name
-   nearer the next stat's number than its own. */
-:where(.pixel-ui) .px-stats {
-  display: grid;
-  gap: calc(var(--u) * 2);
-  margin: 0;
-  /* Wide enough that a bar says how much at a glance, in a column that is
-     otherwise as narrow as its words. */
-  min-width: calc(var(--u) * 140);
-}
-
 /* --- A press answers ----------------------------------------------------- *
    How a pressed button sits on its ledge: it goes into it, and the ledge
    stays where it was. The dip itself is the page's, for every button there is
@@ -8259,30 +8049,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   --ink-soft: var(--raised-ink-soft);
   color: var(--ink);
 }
-/* The raid's own panels (the pack, the party): a slot under the cursor, the
-   leader's, one picked up, and the thing under the cursor in the pack are lit
-   or washed, so plates. (The move being learned, one marked to forget and a
-   bar turned green to ask carry coloured tags, and are whole plates of the
-   page's palette: the rule that names `:root`.) */
-.pixel-ui.wood-floor .px-body .px-party-slot:is(:focus, .is-lead, .is-holding),
-.pixel-ui.wood-floor .px-body .px-item-tile:is(:focus, .is-riding) {
-  --ink: var(--raised-ink);
-  --ink-soft: var(--raised-ink-soft);
-  color: var(--ink);
-}
-/* The lead's card is a raised plate, and lit gold only under the cursor: gold
-   is the chosen thing, and the lead washed gold stood a second cursor beside
-   the real one - USE POTION ON, with the cursor on PIDGEY, drew CHARMANDER and
-   PIDGEY the same gold, and only the help line said which was chosen (the
-   non-gamer pass, 6 Dec 2026). */
-.pixel-ui.wood-floor .px-body .px-party-slot.is-lead:not(:focus, .is-holding) {
-  --fill: var(--paper-raised);
-}
-/* An empty place in the party is a sunk square ruled in the floor's own line:
-   ruled in soft ink, which is pale here, it was the brightest thing in the panel. */
-.pixel-ui.wood-floor .px-body .px-party-slot.is-empty {
-  --edge: var(--line);
-}
 /* A screen with no place behind it - the swap of a last Pokémon, the page of
    play stats, a game that cannot be saved, RAID WITH A FRIEND - stood its
    boards on black. It stands them against a wall of darker boards: the sunk
@@ -8332,11 +8098,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   background: var(--paper-raised);
 }
 
-/* The bench is one list, the whole width of its panel. */
-:where(.pixel-ui) .bench-layout {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 /* In a side column a card is too narrow for two moves abreast, and wrapping
    them by width laid each card's four out differently (wave 1's playtest):
    one a line, the same on every card. */
@@ -8364,12 +8125,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 :where(.pixel-ui) .px-mon-tiles > .px-mon-tile {
   scroll-snap-align: start;
-}
-:where(.pixel-ui) .px-party-slots {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, calc(var(--u) * 106));
-  gap: calc(var(--u) * 2);
-  justify-content: center;
 }
 
 /* The icon: one 32x32 frame of the sheet, at its pace. `--icon-u` is one of
@@ -8411,73 +8166,12 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   animation-name: mon-bounce;
 }
 
-/* A slot: a small window, the icon at its left and the name over the level and bar. */
-.pixel-ui .px-party-slot {
-  --fill: var(--paper);
-  --edge: var(--line);
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-  height: calc(var(--u) * 34);
-  padding: var(--u) calc(var(--u) * 2);
-  min-width: 0;
-  text-align: left;
-  background:
-    linear-gradient(var(--edge), var(--edge)) var(--u) 0 / calc(100% - var(--u) * 2) var(--u) no-repeat,
-    linear-gradient(var(--edge), var(--edge)) var(--u) 100% / calc(100% - var(--u) * 2) var(--u) no-repeat,
-    linear-gradient(var(--edge), var(--edge)) 0 var(--u) / var(--u) calc(100% - var(--u) * 2) no-repeat,
-    linear-gradient(var(--edge), var(--edge)) 100% var(--u) / var(--u) calc(100% - var(--u) * 2) no-repeat,
-    linear-gradient(var(--fill), var(--fill)) var(--u) var(--u) / calc(100% - var(--u) * 2)
-      calc(100% - var(--u) * 2) no-repeat;
-}
-.pixel-ui .px-party-slot.is-lead {
-  --fill: var(--gold-wash);
-}
-.pixel-ui .px-party-slot:focus {
-  --fill: var(--paper-lit);
-  --edge: var(--gold-ink);
-  outline: none;
-}
-.pixel-ui .px-party-slot.is-lead:focus {
-  --fill: var(--paper-lit);
-}
-.pixel-ui .px-party-slot.is-empty {
-  --fill: var(--paper-sunk);
-  --edge: var(--ink-soft);
-  justify-content: center;
-}
-.pixel-ui .px-party-slot.is-empty > .item-icon {
-  filter: grayscale(1);
-  opacity: 0.35;
-}
-/* Picked up to be moved: FireRed lifts the slot out of line; here it turns the
-   colour of a thing in the hand. */
-.pixel-ui .px-party-slot.is-holding {
-  --fill: var(--risk-wash);
-  --edge: var(--red);
-}
 /* What it is holding, on the icon's corner, as FireRed marks a held item in its
    party - here the piece's own icon, so which piece is seen too. */
 /* What a slot's Pokémon holds, on the corner of its icon as FireRed's held-item
    mark is: the icon stands from 2 to 34 and its words from 36, so the mark ends
    at 34 - at 22 it ran two pixels into the level beside it (critic sweep,
    25 Nov 2026). */
-:where(.pixel-ui) .px-slot-gear {
-  position: absolute;
-  left: calc(var(--u) * 18);
-  bottom: var(--u);
-  pointer-events: none;
-}
-:where(.pixel-ui) .px-party-slot-words {
-  display: grid;
-  min-width: 0;
-}
-:where(.pixel-ui) .px-party-slot-words > .px-name {
-  overflow: hidden;
-  white-space: nowrap;
-}
-:where(.pixel-ui) .px-party-slot-line,
 :where(.pixel-ui) .px-mon-tile-line {
   display: flex;
   align-items: flex-start;
@@ -8524,8 +8218,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .px-mon-tile[aria-disabled='true']:not(.is-fainted) > .px-mon-icon {
   opacity: 0.55;
 }
-.pixel-ui .px-mon-tile.is-fainted > .px-mon-icon,
-.pixel-ui .px-party-slot.is-fainted > .px-mon-icon {
+.pixel-ui .px-mon-tile.is-fainted > .px-mon-icon {
   filter: grayscale(1);
 }
 :where(.pixel-ui) .px-hp.is-short {
@@ -8552,12 +8245,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   opacity: 0.45;
 }
 
-/* A slot that answers a question about itself (`note`): a third line under the
-   bar, ABLE for a stone or the HP a Potion is for. */
-.pixel-ui .px-party-slot.has-note {
-  height: calc(var(--u) * 46);
-}
-
 /* FireRed's status mark where the level stands (`pixelStatusBadge`): its three
    letters in white on the status's own colour, a one-pixel dark edge round it,
    sat on the line's capitals as the level is. */
@@ -8573,21 +8260,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   text-transform: uppercase;
 }
 
-/* Giving an item: the ones it would do nothing for stand back, so the one it
-   is for - the poisoned one for an Antidote, the hurt one for a Potion - is
-   seen before a word is read. */
-.pixel-ui .px-party-slot.is-unhelped > :is(.px-mon-icon, .px-slot-gear, .px-party-slot-words) {
-  opacity: 0.45;
-}
-.pixel-ui .px-party-slot.is-unhelped > .px-mon-icon {
-  filter: grayscale(1);
-  animation: none;
-}
-
-/* --- The raid PACK's pockets as a grid of things (`scenes/BagScene.ts`) -----
-   Each kind its icon at twice its size with how many on its corner, six to a
-   row in the side column as the boxes are, pocket after pocket; the name, the
-   pocket and the words are the pane under the grid, for the one under the cursor. */
+/* --- Things as things, on the raid's result (`scenes/ExtractionScene.ts`) ----
+   Each kind its icon at twice its size with how many under it. */
 :where(.pixel-ui) .px-item-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, calc(var(--u) * 36));
@@ -8617,14 +8291,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   width: calc(var(--u) * 32);
   height: calc(var(--u) * 32);
 }
-.pixel-ui .px-item-tile:focus {
-  --edge: var(--red);
-  outline: none;
-  background-color: var(--paper-lit);
-}
-.pixel-ui .px-item-tile.is-riding {
-  background-color: var(--gold-wash);
-}
 :where(.pixel-ui) .px-item-tile-count {
   /* Tucked up under the icon, whose last rows are blank: the count's capitals
      start three and a half pixels down its line. */
@@ -8633,81 +8299,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   white-space: nowrap;
 }
 
-
-/* The bench's dossier, in a side column or a tight room, leads with the Pokémon itself - the portrait with its types beside it, its
-   name and health beside those - then what can be done (its gear, its care),
-   then the numbers. Stacked as everywhere else in a tight room, the portrait
-   went last and below the fold, and the panel opened on a page of words.
-   Placed by grid, so the shared dossier's markup is untouched
-   (`ui/pokemonDossier.ts`), and the figure stays one
-   box: the fold that keeps a MORE strip off a line's waist reads it as a row. */
-:where(.pixel-ui[data-layout='side']) .bench-layout .px-dossier-body,
-:where(.pixel-ui[data-room='tight']) .bench-layout .px-dossier-body {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: calc(var(--u) * 4);
-  row-gap: calc(var(--u) * 2);
-  align-items: start;
-}
-:where(.pixel-ui[data-layout='side']) .bench-layout .px-dossier-figure,
-:where(.pixel-ui[data-room='tight']) .bench-layout .px-dossier-figure {
-  grid-column: 1;
-  grid-row: 1;
-}
-:where(.pixel-ui[data-layout='side']) .bench-layout .px-dossier-vitals,
-:where(.pixel-ui[data-room='tight']) .bench-layout .px-dossier-vitals {
-  grid-column: 2;
-  grid-row: 1;
-}
-:where(.pixel-ui[data-layout='side']) .bench-layout .px-dossier-deeds,
-:where(.pixel-ui[data-room='tight']) .bench-layout .px-dossier-deeds {
-  grid-column: 1 / -1;
-  grid-row: 2;
-}
-:where(.pixel-ui[data-layout='side']) .bench-layout .px-dossier-growth,
-:where(.pixel-ui[data-room='tight']) .bench-layout .px-dossier-growth {
-  grid-column: 1 / -1;
-  grid-row: 3;
-}
-:where(.pixel-ui[data-layout='side']) .bench-layout .px-dossier-moves,
-:where(.pixel-ui[data-room='tight']) .bench-layout .px-dossier-moves {
-  grid-column: 1 / -1;
-  grid-row: 4;
-}
-/* And the pane never gives way past the portrait it now leads with and the
-   MORE strip under it: a lower floor left the figure under the strip with its
-   types cut in half, a row too tall for the fold to hide. */
-:where(.pixel-ui[data-layout='side']) .bench-layout,
-:where(.pixel-ui[data-room='tight']) .bench-layout {
-  --dossier-floor: calc(var(--u) * 80);
-}
-/* The bench in a window short of height (800x600, `data-short`): its six slots
-   are one strip of six tiles - the icon over its bar, the name and level the
-   dossier's - or two rows of named slots left no room for the box at all. */
-:where(.pixel-ui[data-short]) .bench-layout .px-party-slots {
-  grid-template-columns: repeat(6, calc(var(--u) * 36));
-  gap: 0;
-}
-:where(.pixel-ui[data-short]) .bench-layout .px-party-slot {
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 0;
-  width: calc(var(--u) * 36);
-  height: calc(var(--u) * 37);
-  padding: 0;
-}
-:where(.pixel-ui[data-short]) .bench-layout .px-party-slot .px-name,
-:where(.pixel-ui[data-short]) .bench-layout .px-party-slot .px-shiny,
-:where(.pixel-ui[data-short]) .bench-layout .px-party-slot .px-mon-level {
-  display: none;
-}
-:where(.pixel-ui[data-short]) .bench-layout .px-party-slot .px-hp.is-short {
-  margin-top: 0;
-}
-:where(.pixel-ui[data-short]) .bench-layout .px-slot-gear {
-  left: calc(var(--u) * 20);
-  bottom: calc(var(--u) * 8);
-}
 @media (prefers-reduced-motion: reduce) {
   .pixel-ui .px-mon-icon {
     animation: none;
@@ -8715,7 +8306,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 
 /* --- The raid's result: the haul as the things themselves (`ExtractionScene`) --
-   What came home, what a contract paid and what was lost are tiles of the
+   What came home and what was lost are tiles of the
    item at twice its size with its count, tinted and marked by what became of
    it - a tick for kept, a cross for gone - and popping in one after another. */
 :where(.pixel-ui) .result-tiles {
@@ -8726,11 +8317,9 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   animation: result-pop 0.24s step-end both;
   animation-delay: calc(var(--i) * 0.12s);
 }
-.pixel-ui .result-tile.is-banked,
-.pixel-ui .result-tile.is-survived {
+.pixel-ui .result-tile.is-banked {
   background-color: var(--safe-wash);
 }
-.pixel-ui .result-tile.is-reward,
 .pixel-ui .result-tile.is-secured {
   background-color: var(--gold-wash);
 }
@@ -8762,7 +8351,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   mask: var(--px-tick) center / 100% 100% no-repeat;
   -webkit-mask: var(--px-tick) center / 100% 100% no-repeat;
 }
-.pixel-ui .result-tile.is-reward::after,
 .pixel-ui .result-tile.is-secured::after {
   background: var(--gold-ink);
 }
@@ -8785,9 +8373,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 
 /* --- The chosen card: gold all round ------------------------------------ *
-   Whatever card the cursor is on - a party slot, a shelf card - is
-   outlined in gold, two pixels deep: gold is the chosen thing. */
-.pixel-ui :is(.px-card, .px-party-slot):focus {
+   Whatever card the cursor is on is outlined in gold, two pixels deep: gold is the chosen thing. */
+.pixel-ui .px-card:focus {
   --edge: var(--gold-ink);
   box-shadow:
     0 0 0 var(--u) var(--gold),
@@ -9719,6 +9306,55 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   .pixel-ui .kit-room .team-hand {
     animation: none;
   }
+}
+
+/* --- FULL REPORT after a raid that got out (`ui/tippedOutView.ts`,
+   `ui/tippedOutRoom.ts`): the bag tipped out on the arena's floor, what was in
+   it as it fell, and everybody who came home (Olly, 22 Dec 2026). ------------ */
+.pixel-ui .kit-room .kit-foot:has(> .kit-presses > [data-continue]) {
+  grid-template-columns: calc(var(--u) * 206) calc(var(--u) * 142);
+}
+.pixel-ui .kit-room.is-stacked .kit-foot:has(> .kit-presses > [data-continue]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pixel-ui .kit-room .tipped-thing > .item-icon {
+  position: relative;
+  left: calc(var(--u) * var(--lies-x));
+  top: calc(var(--u) * var(--lies-y));
+}
+.pixel-ui .kit-room .tipped-thing::before {
+  left: calc(50% + var(--u) * var(--lies-x));
+  top: calc(50% + var(--u) * (5 + var(--lies-y)));
+}
+/* What is stamped, and the money: the thing, and beside it the stamp or the sum. */
+.pixel-ui .kit-room .tipped-thing.is-written {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  padding: 0 0 0 calc(var(--u) * 3);
+}
+.pixel-ui .kit-room .tipped-thing.is-written::before {
+  left: calc(var(--u) * (11 + var(--lies-x)));
+}
+.pixel-ui .kit-room .tipped-thing.is-written > b {
+  position: relative;
+}
+/* It comes down at twice its size, over whatever lies beside it. */
+.pixel-ui .kit-room .tipped-stamp {
+  z-index: 1;
+  margin: 0;
+}
+/* A new level, or that they are new, over their head. */
+.pixel-ui .kit-room .team-one > .tipped-cry {
+  left: 50%;
+  bottom: calc(var(--u) * (var(--under) + var(--head) + 1));
+  translate: -50% 0;
+  white-space: nowrap;
+  font-weight: 400;
+  line-height: calc(var(--u) * 11);
+  color: var(--kit-gold);
+  -webkit-text-stroke: calc(var(--u) * 2) var(--kit-ink);
+  paint-order: stroke fill;
 }
 
 /* --- RESCUE (`ui/rescueScreen.ts`, `scenes/RescueScene.ts`): the player with
@@ -12354,11 +11990,11 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   display: none;
 }
 
-/* --- A job banked: stamped DONE ------------------------------------------ *
-   The result screen's job is the job as Oak's cork board pinned it up, and
-   the stamp comes down on it as the screen answers (`ExtractionScene.jobRow`):
-   drawn waiting - there, and not yet inked - and struck with the thump the
-   fanfare starts on. Red ink on paper, square to the grid: a stamp set
+/* --- What somebody asked for, home: stamped ------------------------------- *
+   A mission's thing is stamped HOME and a job DONE, on the result's own row
+   (`ExtractionScene.missionRow`), on its stage and among what is tipped out of
+   the bag: drawn waiting - there, and not yet inked - and struck with the
+   thump the fanfare starts on. Red ink on paper, square to the grid: a stamp set
    crooked is a row of soft pixels. */
 .pixel-ui .job-row {
   align-items: center;

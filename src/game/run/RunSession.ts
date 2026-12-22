@@ -137,9 +137,9 @@ export interface ActiveRunSession {
   /** A new save's first chase has come (`RunPlan.stagedChase`), so a fight does not bring it twice. */
   stagedChaseCome?: boolean;
   /**
-   * The guided mission's thing was picked up and its ride called, which is
-   * heard (`world/firstCatch.ts`'s `liftChaseDue`): a hunter comes for the
-   * player once the lines about it are read, and `liftChaseCome` says it has.
+   * The guided mission's thing was picked up, which is heard on every mission
+   * (`world/firstCatch.ts`'s `liftChaseDue`, `world/liftChase.ts`): a hunter comes
+   * for the player once the lines about it are read, and `liftChaseCome` says it has.
    */
   liftHeard?: boolean;
   liftChaseCome?: boolean;
@@ -183,7 +183,7 @@ export interface ActiveRunSession {
    * and whether and where the catch was made. On the session
    * because the world is rebuilt after the fight.
    */
-  firstCatch?: { tried: string[]; caughtBefore: number; answered: boolean; caught: boolean; knockedOut?: boolean; caughtAtStep?: number; caughtAt?: GridPosition; settledAtMs?: number };
+  firstCatch?: { tried: string[]; caughtBefore: number; answered: boolean; caught: boolean; knockedOut?: boolean; hangsOn?: true; caughtAtStep?: number; caughtAt?: GridPosition; settledAtMs?: number };
   /**
    * Beaten trainers whose watch has already been seen to lift. The world is
    * rebuilt on every return from a fight, so the payoff for a win - the shading

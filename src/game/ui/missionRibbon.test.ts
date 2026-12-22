@@ -7,8 +7,8 @@ import { WIRELESS_RIBBON_EXTRA, WIRELESS_WORDS_WIDTH, wirelessStepsLabel, wirele
 
 describe("Oak's red ribbon", () => {
   it('names every mission by its number in the order the banks lift, and nothing else', () => {
-    expect(BANK_MISSIONS.map(({ errand }) => missionTitle(errand)?.number)).toEqual(BANK_MISSIONS.map((_, index) => index + 1));
-    expect(missionTitle(BANK_MISSIONS[0].errand)).toEqual({ number: 1, title: "JOY'S MEDICINE BAG" });
+    expect(BANK_MISSIONS.map(({ errand }) => missionTitle(errand)?.number)).toEqual(BANK_MISSIONS.map((_, index) => index + 2));
+    expect(missionTitle(BANK_MISSIONS[0].errand)).toEqual({ number: 2, title: "JOY'S MEDICINE BAG" });
     const favours = ERRANDS.filter((errand) => errand.mission === undefined);
     expect(favours.length).toBeGreaterThan(0);
     for (const favour of favours) {

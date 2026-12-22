@@ -1,6 +1,6 @@
 # The compass stays on the thing until you have it
 
-A player was sent to fetch BILL's OLD AMBER on mission 6. On the way a hunter turned up, and the
+A player was sent to fetch BILL's OLD AMBER. On the way a hunter turned up, and the
 compass gave up on the amber and showed the way home, with more than three minutes left and nobody
 near enough to touch them. They came home without the one thing they had gone for.
 

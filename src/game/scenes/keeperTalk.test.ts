@@ -280,7 +280,7 @@ describe('Joy, at her counter', () => {
    * one thing she charges for, and somebody can still raid without it. Two raids
    * in, for before either of a save's first two she charges nothing at all.
    */
-  const fainted = (freeHealTaken = true, deployed = 2): SaveManager => {
+  const fainted = (freeHealTaken = true, deployed = 3): SaveManager => {
     const manager = saved({ ...NOTHING_NEW, raidRecord: { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } } }, (stash) => {
       const [first] = stash.listPokemon();
       first.pokemon.takeDamage(first.pokemon.maxHp);

@@ -10,7 +10,8 @@
 // control, the way back, is on screen.
 //
 // A raid that got out opens on its stage (`resultMoment.mjs` photographs that),
-// so its account is opened from there with L, as a player opens it.
+// so its account is opened from there with L, as a player opens it: the bag
+// tipped out, which `tippedOut.mjs` plays.
 //
 //   node tools/playtest/resultShots.mjs <test-mode build url> <dir> [--window=WxH] [--before] [--port=CDP port] [--save=save.json] [--only=escaped]
 //
@@ -190,7 +191,7 @@ try {
       await sleep(2500);
       await page.screenshot(`${out}/${name}-stage.png`);
       await page.tap('KeyL');
-      await page.waitFor(`document.querySelector('#screens [data-full-report]') === null && Boolean(document.querySelector('#screens .extraction-layout'))`, { what: `the ${name} full report` });
+      await page.waitFor(`document.querySelector('#screens [data-full-report]') === null && Boolean(document.querySelector('#screens :is(.extraction-layout, .kit-room)'))`, { what: `the ${name} full report` });
     }
     // Every tile popped in, a twelfth of a second apart.
     await sleep(2500);
@@ -206,18 +207,6 @@ try {
         .map((row) => row.getBoundingClientRect()).filter((r) => r.height > 0 && r.top < fold - 0.5 && r.bottom > fold + 0.5).map((r) => Math.round(fold - r.top) + 'px');
     })`);
     if (!before && over.length > 0) throw new Error(`resultShots: on the ${name} screen an entry shows ${over.join(', ')} over a MORE strip`);
-    // A job banked is stamped DONE, and the stamp is down and whole in its row.
-    if (!before && report.contract?.complete && report.contract.name) {
-      const stamp = await page.evaluate(`(() => { const s = document.querySelector('#screens [data-job-stamp]'); if (!s) return 'no stamp'; const r = s.getBoundingClientRect(); const row = s.closest('.px-row').getBoundingClientRect();
-        return !s.classList.contains('is-struck') || getComputedStyle(s).visibility !== 'visible' ? 'not struck' : r.right > row.right + 0.5 || r.left < row.left ? 'outside its row' : 'ok'; })()`);
-      if (stamp !== 'ok') throw new Error(`resultShots: the ${name} screen's DONE stamp is ${stamp}`);
-    }
-    // A mission come home is on Oak's red ribbon, stamped HOME, the stamp down and whole in its row.
-    if (!before && report.missionsHome) {
-      const stamp = await page.evaluate(`(() => { const s = document.querySelector('#screens [data-mission-stamp]'); if (!s) return 'no stamp'; const row = s.closest('.px-row, .moment-mission'); const r = s.getBoundingClientRect(); const box = row.getBoundingClientRect();
-        return !row.querySelector('.mission-ribbon') ? 'not on a ribbon' : !s.classList.contains('is-struck') || getComputedStyle(s).visibility !== 'visible' ? 'not struck' : (() => { const n = row.querySelector('.mission-ribbon-name').getBoundingClientRect(); return r.left < n.right && r.right > n.left && r.top < n.bottom && r.bottom > n.top; })() ? 'over the name' : r.right > innerWidth || r.top < box.top - 0.5 ? 'off the screen' : 'ok'; })()`);
-      if (stamp !== 'ok') throw new Error(`resultShots: the ${name} screen's HOME stamp is ${stamp}`);
-    }
     // Each list's first entry whole, clear of its MORE strip: at 800x600 they
     // showed one entry apiece, cut through by MORE (the cynic's row 20).
     const cut = await page.evaluate(`[...document.querySelectorAll('#screens :is(.extraction-ledger, .extraction-gamble) .px-scroll')].flatMap((list) => {

@@ -161,6 +161,11 @@ export class ScriptedWalker {
     }
   }
 
+  /** At this pace from here on, the step it is on included. */
+  public pace(stepMs: number): void {
+    this.stepMs = stepMs;
+  }
+
   /** Stops where it is going: it finishes the step it is on, and stands there. Nothing it was walking to is called. */
   public halt(): void {
     this.path = this.path.slice(0, this.index + (this.progress > 0 ? 2 : 1));

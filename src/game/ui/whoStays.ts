@@ -1,0 +1,48 @@
+import type Phaser from 'phaser';
+import { BLUE_WATCHES, BlueWatching, STANDS_X as BLUE_STANDS_X } from '../feel/blueWatches';
+import { BRUNO_SITS, BrunoSitting, STANDS_X as BRUNO_SITS_X } from '../feel/brunoSits';
+import type { FightTurns } from '../feel/fightTurns';
+import { LORELEI_FREEZES, LoreleiFreezing, STANDS_X as LORELEI_STANDS_X } from '../feel/loreleiFreezes';
+import { BLUE_WATCHING_SHEET, BlueWatches } from './BlueWatches';
+import { BRUNO_UNMOVED_SHEET, BrunoSits } from './BrunoSits';
+import type { HunterInFight, HunterSays } from './hunterInFight';
+import { LORELEI_FREEZING_SHEET, LoreleiFreezes } from './LoreleiFreezes';
+
+interface Stays {
+  readonly stays: boolean;
+  /** The pictures of them, without which they go as every other trainer does. */
+  readonly sheet: string;
+  /** Where they stand, behind their Pokemon. */
+  readonly x: number;
+  readonly says: HunterSays;
+  takesTheirPlace(scene: Phaser.Scene, stands: FightTurns['stands'], still: boolean): HunterInFight;
+}
+
+/**
+ * The hunters who stay on the field for their own fight, by their picture. Each is a
+ * rule in `feel/` and a drawing of it in `ui/`, and a row here is all that puts them in
+ * a fight.
+ */
+export const WHO_STAYS: Readonly<Partial<Record<string, Stays>>> = {
+  blue: {
+    stays: BLUE_WATCHES,
+    sheet: BLUE_WATCHING_SHEET.key,
+    x: BLUE_STANDS_X,
+    says: { ahead: 'blueLooksUp', nearly: 'blueFumbles', last: 'blueDrops' },
+    takesTheirPlace: (scene, stands, still) => new BlueWatches(scene, new BlueWatching(stands, still)),
+  },
+  lorelei: {
+    stays: LORELEI_FREEZES,
+    sheet: LORELEI_FREEZING_SHEET.key,
+    x: LORELEI_STANDS_X,
+    says: { ahead: 'loreleiShivers', nearly: 'loreleiAbout', last: 'loreleiSneezes' },
+    takesTheirPlace: (scene, stands, still) => new LoreleiFreezes(scene, new LoreleiFreezing(stands, still), still),
+  },
+  bruno: {
+    stays: BRUNO_SITS,
+    sheet: BRUNO_UNMOVED_SHEET.key,
+    x: BRUNO_SITS_X,
+    says: { ahead: 'brunoLooks', nearly: 'brunoThumps', last: 'brunoMoved' },
+    takesTheirPlace: (scene, stands, still) => new BrunoSits(scene, new BrunoSitting(stands, still)),
+  },
+};

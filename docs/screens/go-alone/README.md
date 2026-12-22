@@ -1,5 +1,7 @@
 # GO ALONE, and Oak goes
 
+Later the same night this went: ESC has the two of you run, and he is never sent away (`docs/screens/out-too-soon/`).
+
 **How to use it:** come home from your third mission. Oak meets you at the rail and walks you out. Press ESC, or BACK on a phone, to go by yourself.
 
 | | Before | After |

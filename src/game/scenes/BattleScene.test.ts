@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SHOWS_OFF_AFTER_MS } from '../feel/showsOff';
 import { BLOWS } from '../feel/bigHitBlow';
-import { STANDS_X } from '../feel/blueWatches';
+import { WHO_STAYS } from '../ui/whoStays';
 import { FightTurns } from '../feel/fightTurns';
 import { HitStop } from '../feel/hitStop';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
@@ -910,8 +910,8 @@ describe("a hunter's picture", () => {
     expect(intro.slides.get(pic)?.toX).toBeGreaterThan(combatantSpot('enemy', 0, 1).x);
   });
 
-  it('steps back behind them and stays if he is BLUE, one against one', () => {
-    for (const [frontPic, stays] of [['blue', true], ['lorelei', false]] as const) {
+  it('steps back behind them and stays if it is a hunter who does, one against one', () => {
+    for (const [frontPic, stays] of [['blue', true], ['lorelei', true], ['bruno', true], ['giovanni', false]] as const) {
       const { scene } = createBattleSceneHarness({ hunterBattle: true, runSession: startedRunSession() });
       const intro = scene as unknown as Intro & { trainer: object };
       intro.trainer = { ...intro.trainer, frontPic };
@@ -920,7 +920,7 @@ describe("a hunter's picture", () => {
 
       intro.trainerMakesWay();
 
-      expect(intro.slides.get(pic)?.toX === STANDS_X).toBe(stays);
+      expect(intro.slides.get(pic)?.toX === WHO_STAYS[frontPic]?.x).toBe(stays);
       expect(intro.sprites.get('enemy0')?.setVisible).toHaveBeenLastCalledWith(true);
     }
   });
@@ -940,7 +940,7 @@ describe("a hunter's picture", () => {
       fallen: new Set(),
       fighters: { yours: [yours], theirs: [theirs] },
       turning: new FightTurns({ yours: [1], theirs: [1] }),
-      blue: { watching: { turned } },
+      stayer: { turned },
     });
     // The whole turn is resolved before a line of it is read.
     battle.state.enemy.currentHp = 0;

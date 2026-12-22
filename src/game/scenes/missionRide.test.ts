@@ -120,6 +120,33 @@ describe('a ride walked onto before it will go', () => {
   });
 });
 
+describe('the ride home from MISSION 1 (`hub/pidgeyMission.ts`)', () => {
+  const outForOne = (caught: readonly string[]) => {
+    const raid = inARaid(false);
+    Object.assign(raid.runSession, {
+      plan: { pidgeyMission: true },
+      manager: { phase: RunPhase.InRun, snapshot: () => ({ elapsedMs: 30_000, durationMs: 300_000, caughtPokemon: caught.map((id) => ({ name: id.toUpperCase(), base: { id } })) }) },
+    });
+    return { ...raid, calls: () => (raid.scene as unknown as { aPidgeyCallsTheRide(): string | null }).aPidgeyCallsTheRide() };
+  };
+
+  it('never comes without a PIDGEY aboard, whatever else is', () => {
+    for (const caught of [[], ['rattata']]) {
+      const raid = outForOne(caught);
+      expect(raid.calls()).toBeNull();
+      expect(raid.scene.isExtractionOpen(WESTWARD)).toBe(false);
+    }
+  });
+
+  it('comes the moment there is one', () => {
+    const raid = outForOne(['pidgey']);
+    expect(raid.calls()).toMatch(/^OAK: Got PIDGEY! .*'s coming to WESTWARD ROAD!$/);
+    expect(raid.scene.isExtractionOpen(WESTWARD)).toBe(true);
+    // Once: the bike is sent for one time.
+    expect(raid.calls()).toBeNull();
+  });
+});
+
 describe('the ride home on a guided mission (the guided-missions plan, mission 1)', () => {
   it('waits at anchor while the bag is out there, and comes when it is picked up', () => {
     const raid = inARaid();

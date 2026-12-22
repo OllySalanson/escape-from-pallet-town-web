@@ -8,6 +8,7 @@ import { extractionPointsOn } from './extractionPoints';
 import {
   HUNTER_ALERT_MS,
   HUNTER_IN_SIGHT_SET_OFF_MS,
+  type ChaseShape,
   HUNTER_ARRIVAL_CLEARANCE,
   HUNTER_CHASE_STEP_MS,
   HUNTER_COME_FOR_MS,
@@ -184,7 +185,7 @@ describe('where the hunters are', () => {
   });
 
   /**
-   * From a save's fifth raid GIOVANNI keeps one patch (`hardHunterGround`):
+   * From a save's sixth raid GIOVANNI keeps one patch (`hardHunterGround`):
    * one of the three nearest the landing's own, never it, picked by the seed,
    * and every other patch keeps the face the five would have given it.
    */
@@ -773,6 +774,45 @@ describe('a hunter that comes for you in sight', () => {
     // A look about half way along costs ground, and a real stop is caught.
     expect(play(road, halfway(), line(4, 15, 0), { stopMs: 1_000 }).caught).toBe(false);
     expect(play(road, halfway(), line(4, 15, 0), { stopMs: 3_000 }).caught).toBe(true);
+  });
+
+  /** `world/liftChase.ts`: not the same chase on every mission. */
+  describe('shaped by the mission', () => {
+    const come = (shape: Partial<ChaseShape>) => {
+      const { pack, hunter } = hunterIn(roadGround, { mode: 'patrol' });
+      const whole: ChaseShape = { from: 'behind', inSight: true, least: 4, most: 10, setsOffMs: 1_000, ...shape };
+      pack.comeFor(worldOf(road, player), [way], whole.inSight ? 3_000 : whole.setsOffMs, whole.inSight ? sight : undefined, whole);
+      return { pack, hunter, off: Math.abs(hunter.position.x - player.x) + Math.abs(hunter.position.y - player.y) };
+    };
+
+    it('comes from beside you, square on to the way home and never nearer to it than you are', () => {
+      const { hunter } = come({ from: 'beside' });
+      const across = Math.abs(hunter.position.y - player.y);
+      const along = hunter.position.x - player.x;
+      expect(across).toBeGreaterThan(Math.abs(along));
+      expect(hunter.position.x + across).toBeGreaterThanOrEqual(player.x);
+    });
+
+    it('starts as near and as far off as the mission says', () => {
+      expect(come({ least: 4, most: 5 }).off).toBeLessThanOrEqual(5);
+      expect(come({ least: 7, most: 7 }).off).toBe(7);
+    });
+
+    it('runs as soon after your first step as the mission says', () => {
+      const { pack, hunter } = come({ setsOffMs: 500 });
+      pack.advance(worldOf(road, player, { heading: { x: 29, y: 4 }, playerMoving: true }), 16);
+      expect(hunter.timerMs).toBeLessThanOrEqual(500);
+      pack.advance(worldOf(road, { x: 29, y: 4 }), 500);
+      expect(hunter.mode).toBe('chase');
+    });
+
+    it('is only heard where the mission says so: out of sight, and on its way at once', () => {
+      const { pack, hunter } = come({ inSight: false, least: 14, most: 18, setsOffMs: 0 });
+      expect(hunter.holdsTillYouMove).toBe(false);
+      expect(Math.hypot(hunter.position.x - player.x, hunter.position.y - player.y)).toBeGreaterThanOrEqual(HUNTER_ARRIVAL_CLEARANCE);
+      pack.advance(worldOf(road, player), HUNTER_ALERT_MS + 16);
+      expect(hunter.mode).toBe('chase');
+    });
   });
 
   it('comes from out of sight, as before, where no tile on screen will do', () => {

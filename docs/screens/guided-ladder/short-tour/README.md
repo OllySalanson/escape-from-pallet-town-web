@@ -34,6 +34,8 @@ same walk for every mission to the fourteenth, which has nobody left to walk on 
 
 ## After: your own way
 
+Gone since 22 Dec 2026: ESC has the two of you run (`docs/screens/out-too-soon/`).
+
 While they walk, the hint line says `[ESC] YOUR OWN WAY`. Pressing it, Oak stops,
 turns to them, says "Off you go, then! I know the way." and walks home. The piece
 wakes as it always did, and the thing is handed over at the keeper's own door.
@@ -91,7 +93,6 @@ Against a test-mode build (`VITE_EPTW_TEST_MODE=pixels npx vite build --base=/`)
 served by `vite preview`, the "before" from `origin/main` at `dab041e91`:
 
     node tools/playtest/oaksTour.mjs <url>/ <out> --mission=3 [--before]
-    node tools/playtest/oaksTour.mjs <url>/ <out> --mission=3 --own-way
     node tools/playtest/oaksTour.mjs <url>/ <out> --mission=6
 
 The reset pictures are a plain build (`npx vite build --base=/`), a fixture save

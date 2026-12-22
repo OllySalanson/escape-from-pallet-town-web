@@ -12,7 +12,7 @@ import Phaser from 'phaser';
 import { cloudPassLanded, cloudPassUp } from '../ui/cloudPass';
 import { MUTE_KEY } from '../input/keyBindings';
 import { aimedThere } from '../input/pointerAim';
-import { setFightForShow } from '../dev/playtestMode';
+import { setFightForShow, setFightKeptUp } from '../dev/playtestMode';
 import { recordAction } from '../feedback/actionLog';
 import { markFightOnScreen } from '../feedback/feedbackTabCover';
 import type { FeedbackDetail } from '../feedback/feedbackContext';
@@ -93,9 +93,9 @@ import { joyAfter } from '../feel/partnerJoy';
 import { CAUGHT_JOINS } from '../feel/caughtJoins';
 import { WILD_APPEARS, shakesAt, wayIn } from '../feel/wildAppears';
 import { BATTLE_PIC_COORDS } from '../pokemon/generated/battlePicCoords';
-import { FightTurns, type FightTurn, type TeamsLeft } from '../feel/fightTurns';
-import { BLUE_WATCHES, BlueWatching, STANDS_X, type FieldPlaces } from '../feel/blueWatches';
-import { BLUE_WATCHING_SHEET, BlueWatches, type BlueStands } from '../ui/BlueWatches';
+import { FightTurns, type TeamsLeft } from '../feel/fightTurns';
+import type { HunterInFight, HunterStands } from '../ui/hunterInFight';
+import { WHO_STAYS } from '../ui/whoStays';
 import { ComingOn } from '../ui/ComingOn';
 import { JoinsYou, type Stood } from '../ui/JoinsYou';
 import { CALL_BACK_MS, SEND_OUT, SEND_OUT_MS, comingOut, goingBack } from '../feel/sendOut';
@@ -370,6 +370,8 @@ const COMMAND_Y = BATTLE_PANEL.y;
 const BAG_ICON_ROOM = 18;
 /** How long a line watched rather than read stands (`quietSteps`): the bar's own walk and a breath. */
 const QUIET_BEAT_MS = 550;
+/** What MISSION 1's ball is worth against any other: a PIDGEY at full HP is held for certain (`catchOdds`). */
+const BALL_THAT_HOLDS = 4;
 /** How long a Pokemon flashes white as a stat it raised again rises. */
 const QUIET_FLASH_MS = 120;
 const BAG_ICON_SIZE = 16;
@@ -744,8 +746,6 @@ export const BALL_THROWN_LINE_MS = 900;
 export const SAID_LINE_MS = 650;
 /** The same for a blow, whose lunge and falling bar are being watched. */
 export const SAID_BLOW_MS = 800;
-/** What is heard of BLUE as the fight turns; the rest of it is only seen. */
-const BLUE_SAYS: Partial<Record<FightTurn, SoundEffectName>> = { ahead: 'blueLooksUp', nearly: 'blueFumbles', last: 'blueDrops' };
 /** Lines that are news however often they are said: somebody is down, somebody new is out, and a catch, which has its own pace. */
 const ALWAYS_NEWS: ReadonlySet<BattleEvent['type']> = new Set(['fainted', 'enemy-sent-out', 'ball-thrown', 'catch-shake', 'caught', 'broke-free']);
 
@@ -770,8 +770,8 @@ export class BattleScene extends Phaser.Scene {
   private sprites = new Map<string, Phaser.GameObjects.Image>();
   /** The trainer's picture while it stands on the field, challenging (`standTrainerOnField`); gone once they send out. */
   private trainerPic: Phaser.GameObjects.Image | undefined;
-  /** BLUE, who stays for his fight (`feel/blueWatches.ts`), and what tells him how it is going (`feel/fightTurns.ts`). */
-  private blue: BlueWatches | undefined;
+  /** The hunter who stays for their fight (`ui/whoStays.ts`), and what tells them how it is going (`feel/fightTurns.ts`). */
+  private stayer: HunterInFight | undefined;
   private turning: FightTurns | undefined;
   /** Everybody who could fight when this began. */
   private fighters: { readonly yours: readonly PokemonInstance[]; readonly theirs: readonly PokemonInstance[] } | undefined;
@@ -1035,6 +1035,8 @@ export class BattleScene extends Phaser.Scene {
   private teachingBattle = false;
   /** The first raid's catch (`WildEncounter.lesson`): whether its "throw a BALL now" is still to say. */
   private catchLesson: 'owed' | 'said' | null = null;
+  /** The wild one is there to be caught, and hangs on (`WildEncounter.hangsOn`). */
+  private foeHangsOn = false;
   /** Whether the teaching fight has said what ITEM does (`itemLessonMessage`). */
   private itemLessonGiven = false;
   private hunterState: HunterState | undefined;
@@ -1320,6 +1322,8 @@ export class BattleScene extends Phaser.Scene {
     this.returnScene = data.returnScene;
     this.exhibition = data.exhibition;
     setFightForShow(data.exhibition !== undefined);
+    this.foeHangsOn = data.wild?.hangsOn === true;
+    setFightKeptUp(this.outForAPidgey(), this.foeHangsOn);
     if (data.exhibition && data.runSession) {
       throw new Error('A bout for show cannot be fought on a raid.');
     }
@@ -1539,14 +1543,14 @@ export class BattleScene extends Phaser.Scene {
     ) {
       this.standTrainerOnField(frontPic);
     }
-    this.blue = undefined;
+    this.stayer = undefined;
     this.fighters = undefined;
     this.turning = undefined;
-    if (this.blueStays()) {
+    if (this.whoStays()) {
       this.fighters = { yours: this.party.pokemon.filter((pokemon) => !pokemon.isFainted), theirs: this.foesFought.filter((pokemon) => !pokemon.isFainted) };
       this.turning = new FightTurns(this.teamsLeft());
       if (data.resumed !== undefined && !wonAlready && !lostAlready) {
-        this.blueTakesHisPlace();
+        this.takesTheirPlace();
       }
     }
     // After a hunter has taken their Pokemon's spot: theirs is sent out later, and is not on its way in.
@@ -1746,8 +1750,9 @@ export class BattleScene extends Phaser.Scene {
       this.updateRain(delta);
       this.advanceLastWobble(delta);
       this.joinsYou?.update(delta);
-      // At the fight's own pace: he drops it as slowly as the last blow is seen.
-      this.blue?.update(delta * (this.time?.timeScale ?? 1), this.blueStands(), this.finderPlaces());
+      // At the fight's own pace: what the last blow does to them is as slow as it is.
+      this.stayer?.update(delta * (this.time?.timeScale ?? 1), this.hunterStands());
+      this.liftBoth(this.stayer?.hop);
     }
     // A press is an answer to the line as it stood when the frame began. Typed
     // first, a line whose last letters landed in the frame of the press counted
@@ -1999,8 +2004,8 @@ export class BattleScene extends Phaser.Scene {
     // Past every edge by more than the hardest hit shakes the field (`feel/bigHitBlow.ts`), and a row under the ground's first.
     const over = 8;
     const offset = battleCompositionOffset({ width: this.scale.width, height: this.scale.height });
-    // Somebody who stands there for the whole fight does not have a cloud sat on his head: his sky is wider, and seen from further along.
-    const along = this.blueStays() ? SKY_ALONG : 0;
+    // Somebody who stands there for the whole fight does not have a cloud sat on their head: the sky is wider, and seen from further along.
+    const along = this.whoStays() ? SKY_ALONG : 0;
     const width = this.scale.width + over * 2 + along;
     const horizon = Math.ceil((HORIZON - this.deepRows) * (GRASS_BACKDROP_DEPTH / GRASS_BACKDROP_ART.height));
     const height = horizon + offset.y + over + 1;
@@ -2432,11 +2437,12 @@ export class BattleScene extends Phaser.Scene {
     }
     this.trainerPic = undefined;
     this.slides?.delete(pic);
-    if (this.blueStays()) {
-      // He only steps back, behind them.
-      this.slideOntoSpot(pic.setDepth(1.92), STANDS_X, 0, () => {
+    const stays = this.whoStays();
+    if (stays) {
+      // They only step back, behind them.
+      this.slideOntoSpot(pic.setDepth(1.92), stays.x, 0, () => {
         pic.destroy();
-        this.blueTakesHisPlace();
+        this.takesTheirPlace();
       });
     } else {
       this.slideOntoSpot(pic, trainerPicSpot(this.fieldRise).offX, 0, () => pic.destroy());
@@ -2451,26 +2457,37 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  /** Whether this is BLUE's fight, one against one, and there is a picture of him for it. */
-  private blueStays(): boolean {
-    return BLUE_WATCHES && this.trainer?.frontPic === 'blue' && this.state.unitCount === 1 && this.textures.exists(BLUE_WATCHING_SHEET.key);
+  /** Whose fight this is, if they stay for it: one against one, and there are pictures of them for it. */
+  private whoStays(): (typeof WHO_STAYS)[string] {
+    const who = WHO_STAYS[this.trainer?.frontPic ?? ''];
+    return who?.stays && this.state.unitCount === 1 && this.textures.exists(who.sheet) ? who : undefined;
   }
 
-  private blueTakesHisPlace(): void {
-    this.blue = new BlueWatches(this, new BlueWatching(this.turning?.stands ?? 'level', prefersReducedMotion()));
+  private takesTheirPlace(): void {
+    this.stayer = this.whoStays()?.takesTheirPlace(this, this.turning?.stands ?? 'level', prefersReducedMotion());
   }
 
-  /** Where he stands: worked out as he is drawn, for a phone turned in a fight. */
-  private blueStands(): BlueStands {
-    return { ...trainerPicSpot(this.fieldRise), x: STANDS_X, top: -battleCompositionOffset({ width: this.scale.width, height: this.scale.height }).y };
+  /** Both of the Pokemon this far off the ground, by their origin: where each stands, and what moves it from there, is left alone. */
+  private liftBoth(hop: number | undefined): void {
+    if (hop === undefined) {
+      return;
+    }
+    for (const side of ['player', 'enemy'] as const) {
+      const sprite = this.spriteFor({ side, slot: 0 });
+      sprite?.setOrigin(0.5, 0.5 + hop / Math.max(1, sprite.displayHeight));
+    }
   }
 
-  /** What BLUE's finder is round: a Pokemon on its spot, whoever it is. */
-  private finderPlaces(): FieldPlaces {
+  /** Where they stand, and what is round them: worked out as they are drawn, for a phone turned in a fight. */
+  private hunterStands(): HunterStands {
     const [yours, his] = (['player', 'enemy'] as const).map((side) => combatantSpot(side, 0, this.state.unitCount, this.fieldRise));
     return {
-      yours: { x: yours.x, y: yours.ground - 34, wide: 44, tall: 30, ground: yours.ground - 4 },
-      his: { x: his.x, y: his.ground - 27, wide: 27, tall: 31, ground: his.ground + 6 },
+      ...trainerPicSpot(this.fieldRise),
+      x: this.whoStays()?.x ?? trainerPicSpot(this.fieldRise).x,
+      top: -battleCompositionOffset({ width: this.scale.width, height: this.scale.height }).y,
+      foot: BATTLE_PANEL.y,
+      spots: { yours, his },
+      teams: this.teamsLeft(),
     };
   }
 
@@ -2485,11 +2502,11 @@ export class BattleScene extends Phaser.Scene {
   /** A bar has moved: if that has turned the fight, whoever is watching it sees that it has. */
   private seeIfItTurned(): void {
     const turn = this.turning?.now(this.teamsLeft());
-    if (!turn || !this.blue) {
+    if (!turn || !this.stayer) {
       return;
     }
-    this.blue.watching.turned(turn);
-    const said = BLUE_SAYS[turn];
+    this.stayer.turned(turn);
+    const said = this.whoStays()?.says[turn];
     if (said) {
       audioManager.play(said);
     }
@@ -4782,10 +4799,12 @@ export class BattleScene extends Phaser.Scene {
     this.prepareForcedReplacement();
     this.mode = 'events';
     this.commandContainer.setVisible(false);
+    const hurt = spentOnMoves ? this.itemLesson() : [];
     this.showCombatEvents(
       events,
       leading,
-      spentOnMoves ? [...this.itemLesson(), ...this.catchLessonLine()] : [],
+      // The arrow is on HEAL the turn OAK has just said HEAL.
+      spentOnMoves ? [...hurt, ...this.catchLessonLine(hurt.length === 0)] : [],
       rewardMessages,
     );
   }
@@ -4885,17 +4904,33 @@ export class BattleScene extends Phaser.Scene {
     return [line];
   }
 
-  /** The first raid's catch: "BALL it now! It may break free.", once, the turn it drops to two thirds (`catchLessonMessage`). */
-  private catchLessonLine(): string[] {
-    if (this.catchLesson !== 'owed') {
+  /** Every turn after OAK has said BALL, whatever was pressed last: one more FIGHT and the next SPACE knocked it out. */
+  private restOnBall(): void {
+    const ball = this.mainActions().findIndex((action) => action.type === 'choose-ball');
+    if (ball >= 0) {
+      this.lastMainCommand = ball;
+    }
+  }
+
+  /** The first raid's catch: "BALL it now! It may break free.", once, the turn it drops to two thirds (`catchLessonMessage`), and again each time it hangs on. */
+  private catchLessonLine(arrowIsFree = true): string[] {
+    if (this.catchLesson === null) {
       return [];
     }
     const foe = this.state.enemy;
+    // Said once, and again each time one hangs on.
+    if (this.catchLesson === 'said' && !(this.foeHangsOn && foe.currentHp === 1)) {
+      if (arrowIsFree) {
+        this.restOnBall();
+      }
+      return [];
+    }
     const line = catchLessonMessage({
       enemyHp: foe.currentHp,
       enemyMaxHp: foe.pokemon.maxHp,
       fightGoesOn: this.state.outcome === 'active',
       ballInPack: carriedBalls(this.bag).length > 0,
+      holds: this.outForAPidgey(),
     });
     if (!line) {
       return [];
@@ -4905,10 +4940,7 @@ export class BattleScene extends Phaser.Scene {
     // hint brings it back on ITEM: on FIGHT, a newcomer pressing only OK
     // knocked out the bird they had just been told to keep (the critic's
     // second pass, 25 Nov 2026).
-    const ball = this.mainActions().findIndex((action) => action.type === 'choose-ball');
-    if (ball >= 0) {
-      this.lastMainCommand = ball;
-    }
+    this.restOnBall();
     return [line];
   }
 
@@ -5063,7 +5095,7 @@ export class BattleScene extends Phaser.Scene {
     const result = resolveCatchAttempt(
       this.state,
       () => Math.random(),
-      ballModifierOf(ball),
+      this.ballModifierFor(ball),
       ball.displayName,
     );
     this.state = result.state;
@@ -5121,9 +5153,15 @@ export class BattleScene extends Phaser.Scene {
     this.showCombatEvents(result.events, [], [this.legendFleesNote(), { message: legendWornLine(this.state.enemy.pokemon.name) }]);
   }
 
-  /** A ball's modifier, and at a beaten legend's one throw how worn down it is (`legendWear`). */
+  /** A ball's modifier: what it is, how worn down a beaten legend is at its one throw (`legendWear`), and enough to hold whatever it is thrown at on MISSION 1. */
   private ballModifierFor(ball: ItemDefinition): number {
-    return ballModifierOf(ball) * (this.legendThrow === 'offered' ? legendWear(this.legendMisses) : 1);
+    const helped = this.outForAPidgey() ? BALL_THAT_HOLDS : 1;
+    return ballModifierOf(ball) * helped * (this.legendThrow === 'offered' ? legendWear(this.legendMisses) : 1);
+  }
+
+  /** Whether this fight is MISSION 1's (`RunPlan.pidgeyMission`), which cannot be lost: the ball holds, and the partner stays up. */
+  private outForAPidgey(): boolean {
+    return this.runSession?.plan?.pidgeyMission === true;
   }
 
   /**
@@ -6214,7 +6252,7 @@ export class BattleScene extends Phaser.Scene {
                 sound: 'victory',
                 onShow: () => {
                   this.trainerComesBack();
-                  this.blue?.watching.pretends();
+                  this.stayer?.answers();
                 },
               },
               ...this.payPrizeMoney(),
@@ -7278,11 +7316,11 @@ export class BattleScene extends Phaser.Scene {
       const standing = (): Phaser.GameObjects.Image | undefined =>
         targetRef && struck && this.plateFor(targetRef) === struckPlate && !this.fallen.has(struck) ? this.spriteFor(targetRef) : undefined;
       if (targetRef?.side === 'player' && step.hpDelta > 0) {
-        this.blue?.watching.aims(LUNGE_LANDS_MS);
+        this.stayer?.aims(LUNGE_LANDS_MS);
       }
       const land = (): void => {
         if (targetRef?.side === 'enemy') {
-          this.blue?.watching.struck();
+          this.stayer?.struck();
         }
         if (!still) {
           const shake = blow?.shake ?? (big ? BIG_HIT_SHAKE : { ms: 60, strength: 0.003 });
