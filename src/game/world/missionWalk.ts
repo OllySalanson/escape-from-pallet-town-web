@@ -1,23 +1,22 @@
 import { BANK_MISSIONS, GUIDED_MISSIONS } from '../base/bankMissions';
-import { outlevelsAFreshTeam } from '../objectives/standingBoard';
 import type { WildEncounterTable } from '../pokemon/encounters';
 import { errandLoot, type Errand } from '../hub/errands';
-import { linkKey, type GridPosition } from '../movement/gridMovement';
+import type { GridPosition } from '../movement/gridMovement';
 import { STEP_DURATION_MS } from '../movement/stepClock';
 import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS } from '../run/raidClock';
 import { frontDoorFor, generateRunPlan, requireInsertion, type RunInsertion, type RunInsertionId, type RunPlan } from '../run/runGeneration';
 import { getWorldMap, type WorldMapDefinition } from '../worldMap';
-import { compassStepCosts } from './compassRoute';
+import { compassCosts, compassWalkOver } from './compassRoute';
 import { districtAt } from './districts';
 import { isExtractionAvailable, type ExtractionPoint } from './extractionPoints';
 import { tableForStep } from './arrowRoutes';
-import { guardReach, guardedTiles } from './guards';
+import { guardReach } from './guards';
 import { encounterTableAt, stepRolls } from './localEncounters';
-import { routeDistances, stepCostAt, type StepCosts } from './mapStructure';
+import type { StepCosts } from './mapStructure';
 import { nearestOpenExit } from './nearestExit';
 import type { WorldEntity } from './npcs';
 import { playerLinks } from './sailing';
-import { trainerSightTiles } from './trainerSight';
+import { trainerSightTiles, trainerStandsOn } from './trainerSight';
 import type { RunTrainerEncounter } from './trainers';
 import { cloudOver, VALE_CLOUD_MAP_ID } from './valeCloud';
 
@@ -87,84 +86,16 @@ export function straightLandings(number: number): readonly RunInsertionId[] {
   return [front, ...kept.filter((id) => requireInsertion(id).mapId === errand.mapId)];
 }
 
-/**
- * What each tile of `map` costs the compass's walk as a raid starts, as
- * `WorldScene.routeCosts` prices it: tall grass dearer, and the shimmering
- * patch and the tile and reach of every guard above a fresh team's level
- * (`outlevelsAFreshTeam`) never worth it while there is another way. A gentle
- * guard is left on the road.
- */
-export function compassCosts(map: WorldMapDefinition, shimmer?: GridPosition): StepCosts {
-  const guarded = guardedTiles(
-    map.entities.filter((entity) => outlevelsAFreshTeam(entity.wildLevel)),
-    (tile) => map.collision[tile.y]?.[tile.x] !== false,
-  );
-  return compassStepCosts(map.tallGrass, map.width, [...(shimmer ? [shimmer] : []), ...guarded]);
-}
+export { compassCosts };
 
-/**
- * The compass's walk from `from` to `to` over `collision`: downhill on the
- * field grown from `to` (`routeDistances`), keeping to the way it last went
- * while that is still downhill, else north, east, south, west, as
- * `aheadAlongWalk` steps it, and through the map's doorways. Where two ways
- * tie it keeps straight on, as the walk ahead the scene reports does
- * (`aheadOnWalk`, which the playtester walks); the needle, chosen afresh from
- * each tile, can take the other, so a guard over one of two equal lanes is
- * met here where a needle-follower might pass it by. Undefined if `to` cannot
- * be walked to.
- */
-export function compassWalk(
+/** The compass's walk (`compassWalkOver`), over a map as the raid prices it. */
+export const compassWalk = (
   map: WorldMapDefinition,
   collision: readonly (readonly boolean[])[],
   from: GridPosition,
   to: GridPosition,
   costs: StepCosts = compassCosts(map),
-): GridPosition[] | undefined {
-  const links = playerLinks(map);
-  const field = routeDistances(collision, to, costs, links);
-  const width = map.width;
-  const value = (tile: GridPosition): number => field[tile.y]?.[tile.x] ?? -1;
-  if (value(from) < 0) {
-    return undefined;
-  }
-  const downhill = (here: GridPosition, next: GridPosition): boolean =>
-    value(next) >= 0 && value(next) === value(here) - stepCostAt(costs, next.x, next.y);
-  const ways: readonly GridPosition[] = [
-    { x: 0, y: -1 },
-    { x: 1, y: 0 },
-    { x: 0, y: 1 },
-    { x: -1, y: 0 },
-  ];
-  const tiles: GridPosition[] = [];
-  let here = from;
-  let heading: GridPosition | null = null;
-  while (value(here) > 0) {
-    let next: GridPosition | undefined;
-    const tries: readonly GridPosition[] = heading ? [heading, ...ways] : ways;
-    for (const way of tries) {
-      const tile = { x: here.x + way.x, y: here.y + way.y };
-      if (tile.x >= 0 && tile.x < width && downhill(here, tile)) {
-        next = tile;
-        heading = way;
-        break;
-      }
-    }
-    for (let direction = 0; next === undefined && links !== undefined && direction < 4; direction += 1) {
-      const linked = links.get(linkKey(here.y * width + here.x, direction));
-      const tile = linked === undefined ? undefined : { x: linked % width, y: Math.floor(linked / width) };
-      if (tile && downhill(here, tile)) {
-        next = tile;
-        heading = null;
-      }
-    }
-    if (next === undefined) {
-      return undefined;
-    }
-    tiles.push(next);
-    here = next;
-  }
-  return tiles;
-}
+): GridPosition[] | undefined => compassWalkOver(collision, map.width, from, to, costs, playerLinks(map));
 
 /** A raid out for a mission, as the game generates it, and where its thing is. */
 export interface MissionRaid {
@@ -247,8 +178,8 @@ export function missionWalk(number: number, landingId: RunInsertionId, seed: num
       }
     }
   }
-  for (const trainer of plan.trainers.filter((each) => each.mapId === map.id)) {
-    solid[trainer.position.y][trainer.position.x] = true;
+  for (const stood of plan.trainers.filter((each) => each.mapId === map.id).flatMap(trainerStandsOn)) {
+    solid[stood.y][stood.x] = true;
   }
   const open = solid.map((row) => [...row]);
   for (const entity of waiting) {
