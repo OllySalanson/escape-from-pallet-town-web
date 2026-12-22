@@ -3361,11 +3361,10 @@ describe('a catch the pack has no room for', () => {
       (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
       const panelFrom = renderedTexts.length;
       press('POKé BALL ×1', before);
-      // The Great Ball thrown frees a square too, so two Potions finish the room.
-      for (let drop = 0; drop < 2; drop += 1) {
-        press('POTION ×', panelFrom);
-      }
+      // The Great Ball thrown frees a square too, so two Potions finish the room, in one press.
+      press('POTION ×', panelFrom);
 
+      expect(bag.count('potion')).toBe(13);
       expect(bag.count('poke-ball')).toBe(0);
       expect(bag.count('great-ball')).toBe(1);
     } finally {
