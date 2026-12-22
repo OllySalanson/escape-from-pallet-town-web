@@ -61,6 +61,13 @@ const tap = async (selector, settle = 450) => {
   await touchTap(page, at[0], at[1]);
   await sleep(settle);
 };
+const byFinger = () => page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
+const thumbOnOk = async () => {
+  await byFinger();
+  await sleep(60);
+  if (await centreOf(page, '[data-key="Space"]')) await tap('[data-key="Space"]', 260);
+  else await press('Space', 260);
+};
 let shots = 0;
 const shot = async (name) => {
   shots += 1;
@@ -261,7 +268,7 @@ try {
   await sleep(1500);
   for (let box = 0; box < 20 && (await page.evaluate(`${world}.dialogBox.visible`)); box += 1) await press('Space', 500);
   console.log(`knows: ${await moves()}`);
-  if (phone) await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
+  if (phone) await byFinger();
 
   if (machine) {
     await press('KeyB');
@@ -270,6 +277,7 @@ try {
     await until(`Boolean(document.querySelector('[data-pupil]'))`, 'who to teach');
     await sleep(300);
     await page.evaluate(`[...document.querySelectorAll('[data-pupil]')].find((b) => /seel/i.test(b.innerText)).click()`);
+    if (phone) await byFinger();
     await sleep(700);
     await page.evaluate(`document.querySelector('[data-teach]').click()`);
   } else {
@@ -281,12 +289,12 @@ try {
     for (let guard = 0; guard < 160 && !(await page.evaluate(ASKS)); guard += 1) {
       const at = await page.evaluate(`(() => { const b = ${battle}; return { mode: b.mode, selected: b.commandTexts?.[b.selectedCommand]?.text ?? '' }; })()`);
       if (at.mode === 'main' && !at.selected.includes('FIGHT')) await press(guard % 2 ? 'ArrowLeft' : 'ArrowUp', 200);
+      // On a phone the lines are gone past with a thumb on OK, as its own player does.
+      else if (phone && at.mode !== 'main' && at.mode !== 'moves') await thumbOnOk();
       else await press('Space', 260);
     }
   }
   await until(ASKS, 'which move to forget');
-  // The keys the fight was won by are a hand on a keyboard: it is a finger's again, and it is laid out for one.
-  if (phone) await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
   // Past the beat it takes no press in, and whatever arrived has.
   await sleep(1000);
   await shot('asks');

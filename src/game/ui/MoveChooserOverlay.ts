@@ -65,19 +65,28 @@ const bubblePicture = (move: MoveBase, lit: boolean): string =>
 const shinePicture = (): string => pictureOf('shine', SHINES * 2, SHINES, (put) => paintShine((x, y, ink) => put(x, y, css(ink))));
 
 const pieces = new Map<SignRows, HTMLCanvasElement>();
+const RIM = '#221d1e';
 
-/** One piece of a move, painted once however many of it are in the air. */
+/** One piece of a move, painted once however many of it are in the air, with an ink rim: wind and a voice are white, and so is the snow it may be over. */
 function pieceOf(rows: SignRows): HTMLCanvasElement {
   let piece = pieces.get(rows);
   if (!piece) {
-    piece = Object.assign(document.createElement('canvas'), { width: rows[0].length, height: rows.length });
+    const [width, height] = [rows[0].length + 2, rows.length + 2];
+    piece = Object.assign(document.createElement('canvas'), { width, height });
     const context = piece.getContext('2d');
-    paintBit({ rows }, rows[0].length / 2, rows.length / 2, (x, y, ink) => {
-      if (context) {
+    const dots: (readonly [number, number, string])[] = [];
+    paintBit({ rows }, width / 2, height / 2, (x, y, ink) => dots.push([x, y, ink]));
+    if (context) {
+      context.fillStyle = RIM;
+      dots.forEach(([x, y]) => {
+        context.fillRect(x - 1, y, 3, 1);
+        context.fillRect(x, y - 1, 1, 3);
+      });
+      dots.forEach(([x, y, ink]) => {
         context.fillStyle = ink;
         context.fillRect(x, y, 1, 1);
-      }
-    });
+      });
+    }
     pieces.set(rows, piece);
   }
   return piece;
@@ -443,12 +452,25 @@ class MoveChooserRoom {
       if (!showing.quiet) {
         audioManager.play(heardOff(showing.move), { loudness: SHOWN_LOUDNESS });
       }
+      if (showing.spot === 'new' && this.state.swapped === null) {
+        this.whichOfUs();
+      }
     }
     if (since >= SHOWN_LANDS_MS + MOVE_AFTER_MS + AGAIN_MS) {
       showing.at = now;
       showing.lands = false;
       showing.quiet = true;
     }
+  }
+
+  /** The four of them, one after another, on their toes: the new one is to go where one of them is. */
+  private whichOfUs(): void {
+    const unit = this.room?.unit ?? 2;
+    this.overlay.root.querySelectorAll<HTMLElement>('[data-forget]').forEach((button, index) =>
+      button.animate(
+        [0, -3, -5, -5, -3, 0].map((y) => ({ translate: `0 ${y * unit}px`, easing: 'steps(1, end)' })),
+        { duration: 260, delay: 420 + index * 130 },
+      ));
   }
 
   /** Whoever does it goes a little way with it, as they do in a fight. */
@@ -522,14 +544,16 @@ const spotOf = (button: HTMLElement): MoveSpot => (button.dataset.forget === und
 const DUST: SignRows = ['.ww.', 'wwws', 'wwss', '.ss.'];
 const PUFF: SignRows = ['..www..', '.wwwws.', 'wwwwwss', 'wwwwsss', 'wwwssss', '.sssss.', '..sss..'];
 
-/** Where it was: a ring of puffs going out, and then their dust. */
+/** Where it was: a cloud as big as it, and then a ring of puffs going out, down to their dust. */
 function burstBits(since: number): readonly SignBit[] {
-  const share = since / 320;
-  return share < 0 || share >= 1
-    ? []
-    : Array.from({ length: 10 }, (_puff, at) => {
-        const turn = (at / 10) * Math.PI * 2;
-        const out = 9 + share ** 0.6 * (at % 2 ? 17 : 23);
-        return { rows: share < 0.55 ? PUFF : DUST, x: Math.cos(turn) * out, y: Math.sin(turn) * out - share * 4 };
-      });
+  const share = since / 360;
+  const ring = (count: number, out: number, rows: SignRows): readonly SignBit[] =>
+    Array.from({ length: count }, (_puff, at) => {
+      const turn = (at / count) * Math.PI * 2;
+      return { rows, x: Math.cos(turn) * out, y: Math.sin(turn) * out - share * 5 };
+    });
+  if (share < 0 || share >= 1) {
+    return [];
+  }
+  return share < 0.25 ? [...ring(9, 12, PUFF), ...ring(5, 5, PUFF)] : ring(10, 12 + (share - 0.25) ** 0.6 * 18, share < 0.7 ? PUFF : DUST);
 }
