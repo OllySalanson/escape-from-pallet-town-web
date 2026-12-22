@@ -3,13 +3,14 @@
 // the bag picked up, the raid lost to the first raid's hunter, the haul in the
 // save where the player fell and glowing in the pit, the next raid jumped into
 // from the hall with the bag of the player's own things lying where they fell
-// and nothing laid twice, and the medicine bag taken back out of it. Fails on
-// any of it, with a picture of each.
+// and nothing laid twice, the bag pinned on THE MAP, and the medicine bag taken
+// back out of it. Fails on any of it, with a picture of each.
 //
-//   node tools/playtest/lostHaul.mjs <test-mode build url> <out dir> [--port=N]
+//   node tools/playtest/lostHaul.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|small]
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
 import { GAME, SAVE_KEY, deploy, jumpIn, sceneIs, walkIntoBase } from './deploy.mjs';
+import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
 const [base, outDir] = args.filter((arg) => !arg.startsWith('--'));
@@ -20,11 +21,16 @@ if (!base || !outDir) {
 mkdirSync(outDir, { recursive: true });
 const url = new URL(base);
 url.searchParams.set('testmode', 'pixels');
-const browser = port ? attachBrowser(Number(port), { window: PIXEL_WINDOW }) : await launchBrowser({ window: PIXEL_WINDOW });
+const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+const phone = option('phone') ? DEVICES[option('phone')] : undefined;
+const [width, height] = (option('window') ?? `${PIXEL_WINDOW.width}x${PIXEL_WINDOW.height}`).split('x').map(Number);
+const size = { window: phone ? { width: phone.width, height: phone.height } : { width, height } };
+const browser = port ? attachBrowser(Number(port), size) : await launchBrowser(size);
 const WORLD = `${GAME}.scene.getScene('world')`;
 const DESCRIBE = `${GAME}.describe()`;
 const HAUL_BAG = 'bag:lost-haul';
 const page = await browser.openPage('about:blank');
+if (phone) await emulateDevice(page, phone);
 const failures = [];
 const check = (ok, what) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
@@ -230,6 +236,14 @@ try {
   }
   const twice = await page.evaluate(`${WORLD}.lootForCurrentMap().filter((each) => each.itemId === 'medicine-bag').length`);
   check(twice === 0, 'with the medicine bag not laid again in its own place');
+  // THE MAP, on M: the bag is on it, so the one raid it waits can be spent going back for it.
+  await press('KeyM');
+  await wait(900);
+  const pinned = `Boolean(document.querySelector('.chart-screen .chart-lost:not([hidden])'))`;
+  check(await page.evaluate(pinned), 'THE MAP shows where the bag lies');
+  await shot('3a-the-map');
+  await press('Escape');
+  await wait(400);
   await stepTo(bag);
   await wait(400);
   // Walked on to, a bag opens; stood beside (a figure on it, say), it is faced and asked for.
@@ -250,6 +264,9 @@ try {
   check(await page.evaluate(`${WORLD}.bag.count('medicine-bag') === 1`), 'and the medicine bag is taken back out of it');
   check(await page.evaluate(`${WORLD}.runSession.onAir === true`), 'which puts the raid on air');
   await shot('4-back-in-the-pack');
+  await press('KeyM');
+  await wait(900);
+  check(!(await page.evaluate(pinned)), 'and the bag, empty, is off THE MAP');
 } finally {
   await browser.close();
 }
