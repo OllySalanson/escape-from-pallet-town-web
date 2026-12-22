@@ -31,6 +31,7 @@ import {
   type BaseRoom,
 } from './rooms';
 import type { BaseKeeper } from './doors';
+import { ARENA_STATIONS } from './arenaHall';
 import { BAG_SEAT } from './joysCounter';
 import { BASE_PIECES } from './generated/basePieces';
 import { stepsFrom, stepsTo, servingTiles, walksToKeepers, BASE_STARTS } from './baseWalks';
@@ -252,6 +253,15 @@ describe("Brock's workshop, where the whole ladder can be seen", () => {
       two.stash.addPokemon(new Pokemon(PIDGEY, 5), `friend-${two.stash.listPokemon().length}`);
     }
     expect(opens(two)).toEqual(['RESCUE']);
+    // Its name over the glass comes and goes with it: the wall is bare there, and nothing else in the hall is different.
+    const wall = (game: ReturnType<typeof baseGame>) => buildRoom(room('raid-arena'), game).layers.ground.tiles;
+    const [bare, named] = [wall(alone), wall(two)];
+    const changed = named.flatMap((row, y) => row.flatMap((tile, x) => (tile === bare[y][x] ? [] : [{ x, y }])));
+    const glass = ARENA_STATIONS.find(({ id }) => id === 'locker')!.tiles;
+    expect(changed.length).toBeGreaterThan(0);
+    for (const { x, y } of changed) {
+      expect(glass.some((tile) => Math.abs(tile.x - x) <= 1 && tile.y - y >= 1 && tile.y - y <= 3)).toBe(true);
+    }
   });
 
   /** A rung you cannot see is the bookkeeping the rooms exist to replace. */

@@ -73,7 +73,7 @@ import {
   type ArenaStationId,
 } from './arenaHall';
 import { ARENA_HALL_SOURCE } from './arenaHallSheet';
-import { ARENA_HALL_GROUND, ARENA_HALL_OVER } from './generated/arenaHallTiles';
+import { ARENA_HALL_GROUND, ARENA_HALL_NO_RESCUE, ARENA_HALL_OVER } from './generated/arenaHallTiles';
 import { ARENA_KEEPER_DESIGN, ARENA_KEEPER_NAME } from '../hub/firstWords';
 import { HOME_SHEET_PIECES } from './homeSheet';
 import type { HomePieceName } from './generated/homePieces';
@@ -2623,6 +2623,13 @@ function buildArenaHall(
       }),
     ),
   });
+  // With nobody but a partner the looking glass is only that (`rescueBoard`):
+  // nothing to press, and no name hung over it.
+  const noRescue = rescueBoard(game) === 'away';
+  const ground = laid(ARENA_HALL_GROUND);
+  if (noRescue) {
+    ARENA_HALL_NO_RESCUE.forEach(([x, y, tile]) => (ground.tiles[y][x] = ARENA_HALL_SOURCE.at(0, 0) + tile));
+  }
   const collision = arenaCollision();
   const none = (): boolean[][] => Array.from({ length: height }, () => Array<boolean>(width).fill(false));
   const shown = errandsOnShow(room, game);
@@ -2636,7 +2643,7 @@ function buildArenaHall(
     room,
     sources: [ARENA_HALL_SOURCE.source],
     layers: {
-      ground: laid(ARENA_HALL_GROUND),
+      ground,
       overlay: blank(),
       detail: blank(),
       canopy: laid(ARENA_HALL_OVER),
@@ -2650,8 +2657,7 @@ function buildArenaHall(
     },
     collision,
     things: [
-      // With nobody but a partner the looking glass is only that (`rescueBoard`).
-      ...ARENA_STATIONS.filter(({ id }) => id !== 'locker' || rescueBoard(game) !== 'away').map((station) => ({
+      ...ARENA_STATIONS.filter(({ id }) => id !== 'locker' || !noRescue).map((station) => ({
         name: ARENA_STATION_NAMES[station.id],
         note: '',
         tiles: station.tiles,
