@@ -4445,6 +4445,24 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   transform: skewX(-12deg);
   box-shadow: calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--plate);
 }
+/* Out with a hunter who has a plate of their own (`ui/hunterPlateArt.ts`): it is in
+   their colours, with their head over the top of it. */
+:where(.pixel-ui) .moment-sticker.is-hunter {
+  position: relative;
+  margin-top: calc(var(--u) * 6);
+  padding-left: calc(var(--u) * 36);
+  background: var(--band);
+  color: var(--line);
+}
+:where(.pixel-ui) .moment-sticker.is-hunter img {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--u) * 6);
+  width: calc(var(--u) * 26);
+  height: calc(var(--u) * 22);
+  transform: skewX(12deg);
+  image-rendering: pixelated;
+}
 /* The pack and the chest on the left, the team on the right, all standing on
    one line. */
 :where(.pixel-ui) .moment-scene {

@@ -281,7 +281,7 @@ export interface ExtractionReport {
    * Absent for a raid lost to the clock.
    */
   readonly foe?: ReportPokemon;
-  /** Whose it was, for a raid lost to one of the hunters: their face and name are on the card with it. */
+  /** The hunter it was lost to, or got out from with them on its tail: their face is on the card. */
   readonly hunter?: HunterRivalId;
   /**
    * A line for every keeper's badge the raid won, in the badge case's order:
@@ -371,7 +371,7 @@ export interface ExtractionReportInput {
   readonly beatenBy?: string;
   /** The other side's Pokémon out as the raid was lost in a fight (`ExtractionReport.foe`). */
   readonly foe?: Pokemon;
-  /** The hunter it was lost to (`ExtractionReport.hunter`). */
+  /** The hunter it was lost to, or who was on its tail (`ExtractionReport.hunter`). */
   readonly hunter?: HunterRivalId;
   /**
    * Whether anyone at base can fight once a lost raid's losses are applied,
@@ -581,7 +581,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     ],
     ...beatenByLine(input.cause === 'defeated' ? input.beatenBy : undefined, input.cause === 'defeated' ? unusedMedicineLine(input.carriedOut, spent) : null),
     ...(input.cause === 'defeated' && input.foe ? { foe: toReportPokemon(input.foe) } : {}),
-    ...(input.cause === 'defeated' && input.hunter ? { hunter: input.hunter } : {}),
+    ...(input.hunter && (input.outcome === 'ESCAPED' || input.cause === 'defeated') ? { hunter: input.hunter } : {}),
     ...badgeLines(input.bossesBeaten ?? []),
     ...(honoursEarned(input.bossesBeaten ?? []).length > 0 ? { honoursWon: honoursEarned(input.bossesBeaten ?? []) } : {}),
     ...(snapshot.secureFilledForYou ? { secureFilledForYou: true } : {}),

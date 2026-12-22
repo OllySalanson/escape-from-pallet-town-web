@@ -34,7 +34,7 @@ import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { frontPicSeat } from './battlePresentation';
 import { BRIEFING_ICONS, iconMarkup, iconUrl, itemIcon, itemIconName, objectiveIcon, WORLD_ICONS } from '../ui/icons';
 import { missionRibbonMarkup } from '../ui/missionRibbon';
-import { hunterPlateUrl } from '../ui/hunterPlateArt';
+import { hunterPlateUrl, hunterSticker } from '../ui/hunterPlateArt';
 import { inkStampMarkup } from '../ui/inkStamp';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { READING_PANES } from '../ui/menuFocus';
@@ -701,7 +701,10 @@ export class ExtractionScene extends Phaser.Scene {
     // close call (out after the clock, out with a hunter on your tail) is a sticker.
     const closeCall = report.closeCall;
     const closeOnClock = closeCall !== undefined && / LEFT$/.test(closeCall);
-    const sticker = closeCall && !closeOnClock ? `<span class="moment-sticker">${escapeHtml(closeCall)}</span>` : '';
+    const theirs = closeCall && report.hunter ? hunterSticker(this, report.hunter) : null;
+    const sticker = closeCall && !closeOnClock
+      ? `<span class="moment-sticker${theirs ? ' is-hunter' : ''}"${theirs ? ` style="--band: ${theirs.band}; --line: ${theirs.line}"` : ''}>${theirs ? `<img src="${theirs.head}" alt="" />` : ''}${escapeHtml(closeCall)}</span>`
+      : '';
     const money =
       moment.money > 0
         ? `<span class="moment-stat is-money"><img src="${iconUrl(itemIconName('money'))}" alt="" /><span class="bold-moment-money" data-money-count="${moment.money}" aria-label="${escapeHtml(

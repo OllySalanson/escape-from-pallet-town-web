@@ -3,7 +3,7 @@ import { addKeyedLine } from '../ui/keyedLine';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import type { HarbourWash } from '../base/harbourLight';
 import { chargeFight } from '../world/races';
-import { GIOVANNI, HUNTER_RIVALS, type HunterRivalId } from '../world/hunters';
+import { hunterCalled, type HunterRivalId } from '../world/hunters';
 import { fellLine } from '../world/raidMemory';
 import { bossesBeatenOnRaid } from '../world/trainers';
 import Phaser from 'phaser';
@@ -7502,7 +7502,7 @@ export class BattleScene extends Phaser.Scene {
       beatenBy: this.whatBeatThePlayer() ?? undefined,
       // Who was out on the other side as the last of the team fell: the card stands it over that line.
       foe: this.state.enemy.pokemon,
-      hunter: this.hunterBattle ? [...HUNTER_RIVALS, GIOVANNI].find((each) => each.name === this.trainer?.name)?.id : undefined,
+      hunter: this.hunterBattle ? hunterCalled(this.trainer?.name) : undefined,
       // A wipe restocks the kit but revives nobody, so whether the lab will
       // let this player out again is read off the save just written - and
       // Oak's free revive while Joy's is under the cloud (`fitToRaidOnceHome`).

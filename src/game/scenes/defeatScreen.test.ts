@@ -55,7 +55,7 @@ vi.mock('../ui/MenuOverlay', () => ({
 
 /** A plate is painted on a canvas, which nothing here has: whoever has one is `plates`. */
 const plates = new Map<string, string>();
-vi.mock('../ui/hunterPlateArt', () => ({ hunterPlateUrl: (_scene: unknown, who: string) => plates.get(who) ?? null }));
+vi.mock('../ui/hunterPlateArt', () => ({ hunterPlateUrl: (_scene: unknown, who: string) => plates.get(who) ?? null, hunterSticker: () => null }));
 
 import { Bag } from '../items';
 import { BULBASAUR, CHARMANDER, Pokemon } from '../pokemon';

@@ -748,7 +748,7 @@ import {
 } from '../world/hunter';
 import { planGroundWalk, planTapWalk, type TapWalk } from '../world/tapWalk';
 import { WalkMarker } from '../world/walkMarker';
-import { caughtLines, FIRST_HUNTER_RIVAL, hunterRival, isHardHunter, warnsOfAce, type HunterRival } from '../world/hunters';
+import { caughtLines, FIRST_HUNTER_RIVAL, hunterCalled, hunterRival, isHardHunter, warnsOfAce, type HunterRival } from '../world/hunters';
 import {
   clearLine,
   HunterPack,
@@ -16547,6 +16547,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         favoursInHand: favoursInHand(new SaveManager().load()?.raidProgress),
         exitLabel: point.label,
         ...(closeCall ? { closeCall } : {}),
+        // Only when the line is about them, and not the clock.
+        hunter: onTail && closeCall?.includes(onTail.toUpperCase()) ? hunterCalled(onTail) : undefined,
         bossesBeaten: this.bossesBeatenThisRaid(),
         // The contract's payout is granted by the save rather than by the run,
         // so the report is handed exactly what the stash received. Field loot

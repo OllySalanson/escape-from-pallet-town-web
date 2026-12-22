@@ -402,6 +402,9 @@ export function hunterRival(id: HunterRivalId): HunterRival {
   return id === GIOVANNI.id ? GIOVANNI : (HUNTER_RIVALS.find((rival) => rival.id === id) ?? HUNTER_RIVALS[0]);
 }
 
+/** Which of them has this name, as a fight or a raid's log has it. */
+export const hunterCalled = (name: string | undefined): HunterRivalId | undefined => [...HUNTER_RIVALS, GIOVANNI].find((rival) => rival.name === name)?.id;
+
 /** Whether a hunter is the one who does not go easy (`GIOVANNI`). */
 export const isHardHunter = (id: HunterRivalId): boolean => hunterRival(id).temperament === 'hard';
 
