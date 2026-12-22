@@ -17202,6 +17202,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const found = `You ${handedOver ? 'got' : 'found'} ${isTheGiversOwn(errand) ? '' : 'the '}${findName(itemId, 1)}!${putDown ? ` ${madeRoomLine(putDown, 'it')}` : ''}`;
     this.toHoldUp?.push({ itemId, line: found, from: handedOver ? nextTileFromDirection(this.currentTile, this.facing) : null });
     new SaveManager().recordErrandFound(itemId);
+    if (this.runSession?.plan?.guidedMission?.itemId === itemId) {
+      raidMusic.lifted();
+    }
     this.goOnAir();
     const called = this.missionRideHeld() === itemId ? this.callTheMissionRide(true) : null;
     // Oak's call is his own box: run on after the find, two voices shared one
@@ -17210,6 +17213,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // the CAPTAIN gets it back." explained the raid rather than said it (the
     // AI-stank hunt, 7 Dec 2026).
     return called ? [found, called] : [`${found} Get ${errandIt(errand)} home to ${errandKeeperSaid(errand)}!`];
+  }
+
+  /** Whether the guided mission's thing is in the bag: the raid is the way home from here. */
+  private carryingWhatTheyCameFor(): boolean {
+    const mission = this.runSession?.plan?.guidedMission;
+    return mission !== undefined && this.bag.count(mission.itemId) > 0;
   }
 
   /** What a held ride's caption says it waits for: the guided mission's thing, by its name. */
@@ -17951,6 +17960,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.refreshBoats();
     this.refreshRunTimerHud(deltaMs);
     raidMusic.tend(deltaMs, () => ({
+      carrying: this.carryingWhatTheyCameFor(),
+      heldUp: Boolean(this.heldUp),
+      heardIt: this.runSession?.liftHeard === true && this.runSession.liftChaseCome !== true,
       remainingMs: snapshot.remainingMs,
       durationMs: snapshot.durationMs,
       enraged: snapshot.isEnraged,
