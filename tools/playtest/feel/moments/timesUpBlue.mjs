@@ -1,6 +1,9 @@
 // A new save's first raid as its clock runs out, BLUE having said "Stay past 0:00 and meet SQUIRTLE!":
 // the face by the clock, 0:00, and him coming. `RUN=0` stands there and is caught, `RUN=1` runs the other way.
-const { RUN = '0' } = process.env;
+// `MS=6500` films only that much from a second and a half before 0:00, and says how long the raid stood still
+// for him, whether he had his big shot, and that the fifteen seconds after 0:00 did not go down for any of it.
+// `LATER=1` is a raid that is not the first, where he is sent from out of sight.
+const { RUN = '0', MS, LATER = '0' } = process.env;
 export default async ({ page, deploy, world, press, wait, film }) => {
   await deploy({ raids: 1, missions: 0, starter: 'Charmander' });
   for (let i = 0; i < 20 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 250);
@@ -32,7 +35,7 @@ export default async ({ page, deploy, world, press, wait, film }) => {
     // Everything else a first raid does on its way has been and gone.
     Object.assign(w.runSession, { stepsTaken: 200, stagedChaseCome: true, liftChaseCome: true });
     // A save the driver has written is never on its first raid, so the raid is told it is.
-    Object.assign(plan, { stagedChase: true, hunter: { ...plan.hunter, rivalId: 'blue', rivalStarter: 'squirtle' } });
+    Object.assign(plan, { stagedChase: ${LATER !== '1'}, hunter: { ...plan.hunter, rivalId: 'blue', rivalStarter: 'squirtle' } });
     // And whoever comes is BLUE, whichever patch this is.
     w.hunterPackHere().hunters.forEach((hunter) => { hunter.rivalId = 'blue'; });
     manager.tick(manager.snapshot().remainingMs - 1500);
@@ -46,7 +49,15 @@ export default async ({ page, deploy, world, press, wait, film }) => {
     held = side > 0 ? 'ArrowLeft' : 'ArrowRight';
     await page.keyDown(held);
   };
-  if (RUN === '1') {
+  if (MS) {
+    const seen = [];
+    const look = async () => seen.push(await world(`({ still: Boolean(w.zeroHour), shot: Boolean(w.moment), left: w.runSession.manager.snapshot().enrageGraceRemainingMs, past: w.runSession.manager.isEnraged })`));
+    await film(Number(MS), { ...Object.fromEntries(Array.from({ length: Math.floor(Number(MS) / 90) }, (_, at) => [at * 90 + 1, look])), 0: note });
+    await note();
+    const during = seen.filter(({ still, shot }) => still || shot);
+    const spent = during.length ? during[0].left - during.at(-1).left : 0;
+    console.log(`0:00 at ${seen.findIndex(({ past }) => past) * 90} ms; still for ${seen.filter(({ still }) => still).length * 90} ms; his big shot ${seen.filter(({ shot }) => shot).length * 90} ms; ${spent} ms of the fifteen seconds gone in it`);
+  } else if (RUN === '1') {
     await film(6500, { 0: note, 1700: note, 2400: run, 3200: note, 4200: note, 5200: note, 6400: note });
     await page.keyUp(held);
   } else {
@@ -56,5 +67,5 @@ export default async ({ page, deploy, world, press, wait, film }) => {
     await film(9000, Object.fromEntries(Array.from({ length: 9 }, (_, at) => [500 + at * 900, read])));
   }
   if (!said.some((line) => line !== 'nobody')) throw new Error('timesUpBlue: nobody came');
-  console.log(`first raid, ${plan.left} ms left, ${RUN === '1' ? 'running' : 'standing'}; BLUE:`, said.join(' | '));
+  console.log(`${LATER === '1' ? 'a later raid' : 'first raid'}, ${plan.left} ms left, ${RUN === '1' ? 'running' : 'standing'}; BLUE:`, said.join(' | '));
 };

@@ -31,6 +31,11 @@ export interface LookOptions {
   readonly hunter: Seen;
   readonly you: Seen;
   readonly partner: Seen | null;
+  /** Who they said they would bring, out with them (`world/aceAtHeel.ts`). */
+  readonly beside?: Seen | null;
+  /** How much of the valley's colour has gone, in sixteenths: painted by the look itself, so whatever drains the raid's own picture is let go of as it `begins`. */
+  readonly greyed?: number;
+  readonly begins?: () => void;
   /** Whose eyes they are, the first time ever they see you, for one with a way in of their own (`hunterEntrance.ts`). */
   readonly first?: OwnEntrance | null;
   /** Whether a tile is ground that something could be laid on. */
@@ -53,7 +58,7 @@ function entranceOf(reader: PixelReader, screen: Screen, light: WindowLight, who
 }
 
 /** The view through a hunter's eyes (`hunterEyes.ts`), over the raid as it stands. */
-export function hunterLook(scene: Phaser.Scene, { place, tile, whole, hunter, you, partner, first, open, seen, over }: LookOptions): PlayedMoment {
+export function hunterLook(scene: Phaser.Scene, { place, tile, whole, hunter, you, partner, beside, greyed, begins, first, open, seen, over }: LookOptions): PlayedMoment {
   const reader = new PixelReader(scene.textures);
   const about = standingAs(reader, you);
   const them = standingAs(reader, hunter);
@@ -68,13 +73,18 @@ export function hunterLook(scene: Phaser.Scene, { place, tile, whole, hunter, yo
     hunter: them,
     you: about,
     partner: partner && standingAs(reader, partner),
-    others: standingAbout(scene, reader, place, about.foot, REACH * TILE, [hunter.sprite, you.sprite, partner?.sprite]),
+    beside: beside && standingAs(reader, beside),
+    greyed,
+    others: standingAbout(scene, reader, place, about.foot, REACH * TILE, [hunter.sprite, you.sprite, partner?.sprite, beside?.sprite]),
   });
   return {
     lasts: lookMs(whole),
     seenAtMs: entrance ? NAMED_MS : undefined,
     seen,
-    paint: (inks, ms, middle) => painter.paint(inks, ms, middle),
+    paint: (inks, ms, middle) => {
+      begins?.();
+      painter.paint(inks, ms, middle);
+    },
     sounds: (was, ms) => {
       if (entrance) {
         entrance.sounds.filter(([at]) => was < at && ms >= at).forEach(([, sound]) => void audioManager.play(sound));

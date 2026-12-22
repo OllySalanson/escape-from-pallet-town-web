@@ -15,7 +15,7 @@ import { RunPhase } from '../run/RunManager';
 import { getWorldMap } from '../worldMap';
 import { DEFAULT_HUNTER_TUNING, HUNTER_SEARCH_MS, beginHunterDisengage, type HunterState } from '../world/hunter';
 import { HUNTER_ALERT_MS, HUNTER_COME_FOR_MS, HUNTER_IN_SIGHT_SET_OFF_MS, HunterPack, createHunterPack, isTouching, type PackHunter } from '../world/hunterPack';
-import { FIRST_RAID_CHASE_MS, LIFT_CHASE_HEAD_START_MS } from '../world/firstCatch';
+import { FIRST_RAID_CHASE_MS, LIFT_CHASE_HEAD_START_MS, LIFT_CHASE_STEPS, LIFT_CHASE_WAITS_MS } from '../world/firstCatch';
 import { hunterRival } from '../world/hunters';
 import type { GridPosition } from '../movement/gridMovement';
 import { Pokemon, PokemonParty } from '../pokemon';
@@ -185,6 +185,12 @@ describe('a mission\'s thing lifted', () => {
     return raid;
   };
   const SCREEN = { left: 6 * 16, top: 4 * 16, right: 21 * 16, bottom: 14 * 16 };
+  /** A frame with nothing left to read, and then their first steps with the thing in hand. */
+  const setsOff = (scene: ReturnType<typeof ready>['scene'], elapsedMs: number): void => {
+    scene.advanceHunterPack(0, elapsedMs);
+    scene.runSession.stepsTaken = (scene.runSession.stepsTaken ?? 0) + LIFT_CHASE_STEPS;
+    scene.advanceHunterPack(0, elapsedMs);
+  };
 
   it('keeps a new save\'s first raid empty of hunters while the player gets on with it', () => {
     const { scene, hunter, pack } = ready(true);
@@ -211,7 +217,7 @@ describe('a mission\'s thing lifted', () => {
     expect(scene.runSession.stagedChaseCome).toBe(true);
   });
 
-  it('sends a hunter for the player once the find and the ride\'s call are read, and counts it the first raid\'s one chase', () => {
+  it('sends a hunter for the player a few steps after the find and the ride\'s call are read, and counts it the first raid\'s one chase', () => {
     const { scene, hunter, pack } = ready(true);
     const dialogBox = (scene as unknown as { dialogBox: { visible: boolean } }).dialogBox;
     expect(scene.callTheMissionRide(true)).toMatch(/WESTWARD ROAD/);
@@ -221,6 +227,8 @@ describe('a mission\'s thing lifted', () => {
     expect(hunter.mode).not.toBe('alerted');
     dialogBox.visible = false;
     scene.advanceHunterPack(0, 90_100);
+    expect(hunter.mode).not.toBe('alerted');
+    setsOff(scene, 90_200);
     expect(hunter.mode).toBe('alerted');
     // On the screen, a tile in from its edges and below the clock's row (round 4
     // of the first-session critic; which side of the player is `comeFor`'s own test).
@@ -240,7 +248,7 @@ describe('a mission\'s thing lifted', () => {
   it('holds the lift\'s hunter where it came on to the screen until the player sets off', () => {
     const { scene, hunter } = ready(false);
     scene.callTheMissionRide(true);
-    scene.advanceHunterPack(0, 20_000);
+    setsOff(scene, 20_000);
     const cameTo = { ...hunter.position };
     scene.advanceHunterPack(2_000, 22_000);
     expect(hunter.mode).toBe('alerted');
@@ -262,7 +270,7 @@ describe('a mission\'s thing lifted', () => {
     scene.advanceHunterPack(0, 20_000);
     expect(hunter.mode).toBe('waiting');
     Object.assign(scene as object, { search: null });
-    scene.advanceHunterPack(0, 20_100);
+    setsOff(scene, 20_100);
     expect(hunter.mode).toBe('alerted');
   });
 
@@ -287,7 +295,7 @@ describe('a mission\'s thing lifted', () => {
     expect(hunter.mode).toBe('waiting');
     // Shut by a step away, or by taking the last of it, and the hunter is sent.
     (scene as unknown as { searchShutAt: GridPosition }).searchShutAt = { ...THE_LANDING };
-    scene.advanceHunterPack(0, 20_100);
+    setsOff(scene, 20_100);
     expect(hunter.mode).toBe('alerted');
   });
 
@@ -305,23 +313,33 @@ describe('a mission\'s thing lifted', () => {
       lostPokemonWaitBy: () => false,
     });
     scene.callTheMissionRide(true);
-    scene.advanceHunterPack(0, 20_000);
+    setsOff(scene, 20_000);
     expect(hunter.mode).toBe('alerted');
   });
 
   it('is heard on the second mission too, which has no staged chase', () => {
     const { scene, hunter } = ready(false);
     scene.callTheMissionRide(true);
-    scene.advanceHunterPack(0, 20_000);
+    setsOff(scene, 20_000);
     expect(hunter.mode).toBe('alerted');
     expect(scene.runSession.liftChaseCome).toBe(true);
+  });
+
+  it('comes in the end for a player who stands where they lifted it', () => {
+    const { scene, hunter } = ready(false);
+    scene.callTheMissionRide(true);
+    scene.advanceHunterPack(0, 20_000);
+    scene.advanceHunterPack(0, 20_000 + LIFT_CHASE_WAITS_MS - 1);
+    expect(hunter.mode).toBe('waiting');
+    scene.advanceHunterPack(0, 20_000 + LIFT_CHASE_WAITS_MS);
+    expect(hunter.mode).toBe('alerted');
   });
 
   it('sends nobody when the ride is called in at the minute without the thing', () => {
     const { scene, hunter } = ready(false);
     scene.callTheMissionRide(false);
     expect(scene.runSession.liftHeard).toBe(false);
-    scene.advanceHunterPack(0, 20_000);
+    setsOff(scene, 20_000);
     expect(hunter.mode).toBe('waiting');
   });
 });

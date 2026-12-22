@@ -1660,14 +1660,6 @@ body.touch-play .pixel-ui .moment-stage.is-loss:not(.is-small-line) .moment-line
   font-size: calc(var(--u) * 25);
   line-height: calc(var(--u) * 27);
 }
-/* What is waiting to go in the raid's pack, by finger (`BagScene.findsWindow`). */
-body.touch-play .pixel-ui .finds-window > .px-item-tiles {
-  grid-template-columns: repeat(auto-fill, max(calc(var(--u) * 34), round(up, 44px, calc(var(--u) * 2))));
-}
-body.touch-play .pixel-ui .finds-window .px-item-tile {
-  width: 100%;
-  min-height: round(up, 44px, calc(var(--u) * 2));
-}
 /* SETTINGS by finger: each setting a fingertip tall. At
    a phone's game pixel they were 14 CSS pixels, a third of a thumb, stacked
    one on another with the screen's room for three times the list left empty
@@ -3884,9 +3876,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) .daycare-layout > .px-window,
 :where(.pixel-ui) .friend-layout > .px-window,
 :where(.pixel-ui) .secure-layout > .px-window,
-:where(.pixel-ui) .raid-bag-layout > .px-window,
-:where(.pixel-ui) .raid-bag-side > .px-window,
-:where(.pixel-ui) .raid-party-layout > .px-window,
 :where(.pixel-ui) .favour-list > .px-window {
   display: grid;
   /* Named, or the implicit column is as wide as the longest unbroken line. */
@@ -3914,17 +3903,12 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) .daycare-layout > .px-window,
 :where(.pixel-ui) .friend-layout > .px-window,
 :where(.pixel-ui) .secure-layout > .px-window,
-:where(.pixel-ui) .raid-bag-layout > .px-window,
-:where(.pixel-ui) .raid-bag-side > .px-window,
-:where(.pixel-ui) .raid-party-layout > .px-window,
 :where(.pixel-ui) .favour-list > .px-window {
   align-self: start;
   max-height: 100%;
 }
 .pixel-ui .loadout-layout > .px-window:has(.px-detail),
 .pixel-ui .daycare-layout > .px-window:has(.px-detail),
-.pixel-ui .raid-bag-layout > .px-window:has(.px-detail),
-.pixel-ui .raid-party-layout > .px-window:has(.px-detail),
 .pixel-ui .favour-list > .px-window:has(.px-detail) {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
@@ -3936,8 +3920,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
    dossier was one or two lines and a MORE strip over half a screen of empty
    backdrop, with the raid party's TAKE below the fold (playtests 38 and 44). */
 .pixel-ui .loadout-layout > .px-window:has(.px-dossier),
-.pixel-ui .daycare-layout > .px-window:has(.px-dossier),
-.pixel-ui .raid-party-layout > .px-window:has(.px-dossier) {
+.pixel-ui .daycare-layout > .px-window:has(.px-dossier) {
   /* A column of boxes rather than a grid, because only a flex container
      shrinks what is in it to the window's `max-height`: grid rows sized to
      their content took all of it and drew the list out past the window. */
@@ -5576,43 +5559,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   padding-bottom: 0;
   box-shadow: none;
 }
-
-/* --- The two screens a raid opens over the world ------------------------- *
-   The pack and the party. They are the same screens as the
-   ones at base and are laid out by the same rules, with one difference that is
-   the whole point of them: they are read under the clock with the hunter
-   somewhere on the map, so nothing here is behind a tab, a chip or a second
-   view, and every list fills the width before it scrolls. */
-/* The pack: what is carried on the left, the squares it is carried in on the
-   right, cut to the container's own width - six squares of sixteen pixels and
-   the frame round them, exactly as the loadout's is. */
-:where(.pixel-ui) .raid-bag-layout {
-  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 112);
-  grid-template-rows: minmax(0, 1fr);
-  height: 100%;
-}
-:where(.pixel-ui) .raid-bag-side {
-  min-height: 0;
-  display: grid;
-  align-content: start;
-  gap: calc(var(--u) * 4);
-}
-/* The party is one list and the dossier under it, so it takes the screen. */
-:where(.pixel-ui) .raid-party-layout {
-  grid-template-rows: minmax(0, 1fr);
-  height: 100%;
-}
-/* The pack's gear under the six, for a mouse to drag onto one of them
-   (`PartyScene.gearStrip`): each piece its icon and how many. */
-:where(.pixel-ui) .party-gear {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-  margin: calc(var(--u) * 2) calc(var(--u) * 3) 0;
-  padding: var(--u) calc(var(--u) * 2);
-  flex: none;
-}
 .pixel-ui .px-chip.gear-piece {
   display: inline-flex;
   align-items: center;
@@ -6678,28 +6624,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   flex: 0 1 auto;
   min-height: 0;
   height: auto;
-}
-/* The pack in a column: what is carried over the squares it is carried in, and
-   only the list gives up room. */
-:where(.pixel-ui[data-layout='side']) .raid-bag-layout {
-  grid-template-columns: minmax(0, 1fr);
-  /* The squares' column is always whole: as an `auto` row it was shrunk with
-     the list once the two were taller than the panel, and TIDY sat on its frame. */
-  grid-template-rows: minmax(0, auto) max-content;
-  align-content: start;
-}
-:where(.pixel-ui[data-layout='side']) .pack-window > .px-grid {
-  margin-inline: auto;
-}
-/* The squares are half the column wide, so the partner's place stands beside
-   them rather than under: stacked, the two left the CARRIED list too short for
-   a row of tiles and a disc's card (the menu audit's B3). */
-:where(.pixel-ui[data-layout='side']) .raid-bag-side {
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: start;
-}
-:where(.pixel-ui[data-layout='side']) .raid-bag-side > :only-child {
-  grid-column: 1 / -1;
 }
 /* --- The feedback panel (`feedback/feedbackPanel.ts`) ----------------------- */
 :where(.pixel-ui) .feedback-body {
@@ -8673,71 +8597,15 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   color: var(--ink-soft);
   white-space: nowrap;
 }
-:where(.pixel-ui) .pack-detail {
-  display: grid;
-  gap: var(--u);
-}
-/* At least one whole row of tiles above the MORE strip, however long the card
-   under them grows: squeezed by a disc's longer card the row's counts were cut
-   and the strip counted every kind as more (the menu audit's B3). */
-.pixel-ui .raid-pockets > .px-item-tiles {
-  min-height: calc(var(--u) * 56);
-}
-/* The squares never give up height to the column: in a grid row that could
-   shrink, the CARRIED list's growing pushed them under their own TIDY chip
-   (the menu audit's B2). The list above is what scrolls instead. */
-.pixel-ui .pack-window {
-  grid-template-rows: auto auto auto;
-}
-/* What the room is being made for, beside the squares (`BagScene.findsWindow`):
-   dark until it would go in, so each thing put down is seen to buy something. */
-.pixel-ui .finds-window > .px-item-tiles {
-  grid-template-columns: repeat(auto-fill, calc(var(--u) * 34));
-}
-.pixel-ui .finds-window .px-item-tile {
-  width: calc(var(--u) * 34);
-}
-.pixel-ui .finds-window .px-item-tile.no-room > .item-icon {
-  filter: brightness(0.35);
-}
-/* The pack's partner: its icon and its name on one line. */
-:where(.pixel-ui) .px-row.pack-partner {
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-}
-:where(.pixel-ui) .px-row.pack-partner > .px-row-main {
-  display: contents;
-}
-/* Wherever its card is the narrow half beside the squares, a ten-letter name
-   does not fit beside the icon, and it stands over its name, as a party slot
-   stands it. Down the side CHARMANDER ran into the card's frame (fresh-player
-   playtest, 2 Dec 2026), and so it did on every phone, where the pack is a
-   sheet and the card 8.3em wide (the phone hunt, 7 Dec 2026). Measured in the
-   card's own text, so it holds at every scale. Stood over its name it is
-   centred, an even margin each side: the wider left one is a button row's
-   cursor gutter, and this row has no cursor. */
-:where(.pixel-ui) .partner-place-window .px-list {
-  container: pack-partner / inline-size;
-}
-@container pack-partner (width < 10em) {
-  :where(.pixel-ui) .px-row.pack-partner {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    row-gap: 0;
-    padding-inline: calc(var(--u) * 3);
-  }
-}
 
-/* The raid PARTY's dossier, and the bench's, in a side column or a tight room
-   leads with the Pokémon itself - the portrait with its types beside it, its
+
+/* The bench's dossier, in a side column or a tight room, leads with the Pokémon itself - the portrait with its types beside it, its
    name and health beside those - then what can be done (its gear, its care),
    then the numbers. Stacked as everywhere else in a tight room, the portrait
    went last and below the fold, and the panel opened on a page of words.
    Placed by grid, so the shared dossier's markup is untouched
    (`ui/pokemonDossier.ts`), and the figure stays one
    box: the fold that keeps a MORE strip off a line's waist reads it as a row. */
-:where(.pixel-ui[data-layout='side']) .raid-party-layout .px-dossier-body,
-:where(.pixel-ui[data-room='tight']) .raid-party-layout .px-dossier-body,
 :where(.pixel-ui[data-layout='side']) .bench-layout .px-dossier-body,
 :where(.pixel-ui[data-room='tight']) .bench-layout .px-dossier-body {
   display: grid;
@@ -8746,36 +8614,26 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   row-gap: calc(var(--u) * 2);
   align-items: start;
 }
-:where(.pixel-ui[data-layout='side']) .raid-party-layout .px-dossier-figure,
-:where(.pixel-ui[data-room='tight']) .raid-party-layout .px-dossier-figure,
 :where(.pixel-ui[data-layout='side']) .bench-layout .px-dossier-figure,
 :where(.pixel-ui[data-room='tight']) .bench-layout .px-dossier-figure {
   grid-column: 1;
   grid-row: 1;
 }
-:where(.pixel-ui[data-layout='side']) .raid-party-layout .px-dossier-vitals,
-:where(.pixel-ui[data-room='tight']) .raid-party-layout .px-dossier-vitals,
 :where(.pixel-ui[data-layout='side']) .bench-layout .px-dossier-vitals,
 :where(.pixel-ui[data-room='tight']) .bench-layout .px-dossier-vitals {
   grid-column: 2;
   grid-row: 1;
 }
-:where(.pixel-ui[data-layout='side']) .raid-party-layout .px-dossier-deeds,
-:where(.pixel-ui[data-room='tight']) .raid-party-layout .px-dossier-deeds,
 :where(.pixel-ui[data-layout='side']) .bench-layout .px-dossier-deeds,
 :where(.pixel-ui[data-room='tight']) .bench-layout .px-dossier-deeds {
   grid-column: 1 / -1;
   grid-row: 2;
 }
-:where(.pixel-ui[data-layout='side']) .raid-party-layout .px-dossier-growth,
-:where(.pixel-ui[data-room='tight']) .raid-party-layout .px-dossier-growth,
 :where(.pixel-ui[data-layout='side']) .bench-layout .px-dossier-growth,
 :where(.pixel-ui[data-room='tight']) .bench-layout .px-dossier-growth {
   grid-column: 1 / -1;
   grid-row: 3;
 }
-:where(.pixel-ui[data-layout='side']) .raid-party-layout .px-dossier-moves,
-:where(.pixel-ui[data-room='tight']) .raid-party-layout .px-dossier-moves,
 :where(.pixel-ui[data-layout='side']) .bench-layout .px-dossier-moves,
 :where(.pixel-ui[data-room='tight']) .bench-layout .px-dossier-moves {
   grid-column: 1 / -1;
@@ -8784,8 +8642,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 /* And the pane never gives way past the portrait it now leads with and the
    MORE strip under it: a lower floor left the figure under the strip with its
    types cut in half, a row too tall for the fold to hide. */
-:where(.pixel-ui[data-layout='side']) .raid-party-layout,
-:where(.pixel-ui[data-room='tight']) .raid-party-layout,
 :where(.pixel-ui[data-layout='side']) .bench-layout,
 :where(.pixel-ui[data-room='tight']) .bench-layout {
   --dossier-floor: calc(var(--u) * 80);
@@ -9403,12 +9259,164 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .kit-room.is-stacked .kit-press:not(.is-quiet) {
   flex: 1;
 }
+/* With no big one, the quiet ones are where they always are. */
+.pixel-ui .kit-room.is-stacked .kit-press.is-quiet:first-child {
+  margin-left: auto;
+}
 @media (prefers-reduced-motion: reduce) {
   .pixel-ui .bag-pale,
   .pixel-ui .kit-room .kit-more::before,
   .pixel-ui .kit-room .px-grid-block.is-landed > .item-icon img {
     animation: none;
   }
+}
+
+/* --- PACK and TEAM on a raid (`ui/packDownView.ts`, `scenes/BagScene.ts`): the
+   same bag put down open on the ground, and the team stood round it (Olly,
+   22 Dec 2026). The raid is still there round the light it is in, stopped; a
+   phone, whose whole glass it has, is ground from edge to edge. */
+.menu-overlay.pixel-ui.is-kit.raid-pack {
+  background: rgb(16 12 18 / 58%);
+}
+.menu-overlay.pixel-ui.is-kit.raid-pack:has(.kit-room.is-touch) {
+  background: #100c12;
+}
+/* The raid clock, stopped: its two bars, and what it stopped at. */
+.pixel-ui .kit-room .kit-clock {
+  right: calc(var(--u) * 4);
+  top: calc(var(--u) * 4);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 5);
+  height: calc(var(--u) * 17);
+  padding: 0 calc(var(--u) * 6);
+  color: var(--kit-cream);
+  background: var(--kit-ink);
+  box-shadow:
+    inset 0 0 0 var(--u) var(--kit-ink),
+    inset 0 0 0 calc(var(--u) * 2) #5a4d3a;
+}
+.pixel-ui .kit-room .kit-clock > i {
+  width: calc(var(--u) * 6);
+  height: calc(var(--u) * 7);
+  background:
+    linear-gradient(var(--kit-gold), var(--kit-gold)) 0 0 / calc(var(--u) * 2) 100% no-repeat,
+    linear-gradient(var(--kit-gold), var(--kit-gold)) 100% 0 / calc(var(--u) * 2) 100% no-repeat;
+}
+.pixel-ui .kit-room.is-touch .kit-clock {
+  right: calc(var(--u) * 3);
+  top: calc(var(--u) * 3);
+  height: calc(var(--u) * var(--tip));
+}
+/* Held over one of them or over the ground, a thing is not going into the bag: no square of it says yes or no. */
+.menu-overlay.pixel-ui.raid-pack.is-over-somebody .px-grid-ghost {
+  visibility: hidden;
+}
+/* What lies in front of the bag: on the grass, with its shadow under it. */
+.pixel-ui .kit-room .pack-find,
+.pixel-ui .kit-room .pack-find:is(:focus, :hover, .is-drag-target) {
+  display: grid;
+  place-items: center;
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+.pixel-ui .kit-room .pack-find::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(50% + var(--u) * 5);
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 4);
+  margin-left: calc(var(--u) * -7);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 4' shape-rendering='crispEdges'%3E%3Cpath fill='%230c2818' fill-opacity='.42' d='M3 0h8v1h-8zM0 1h14v2h-14zM3 3h8v1h-8z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.pixel-ui .kit-room .pack-find > .item-icon img {
+  filter: none;
+}
+/* Dark until it would go in, so each thing put down is seen to buy something. */
+.pixel-ui .kit-room .pack-find.no-room > .item-icon img {
+  filter: brightness(0.45);
+}
+.pixel-ui .kit-room .pack-find > b {
+  position: absolute;
+  right: calc(var(--u) * 1);
+  bottom: 0;
+  font-weight: 400;
+  line-height: calc(var(--u) * 11);
+  color: #ffffff;
+  text-shadow:
+    var(--u) 0 0 var(--kit-ink),
+    calc(var(--u) * -1) 0 0 var(--kit-ink),
+    0 var(--u) 0 var(--kit-ink),
+    0 calc(var(--u) * -1) 0 var(--kit-ink),
+    var(--u) var(--u) 0 var(--kit-ink),
+    calc(var(--u) * -1) var(--u) 0 var(--kit-ink);
+}
+.pixel-ui .kit-room .pack-find.is-looked-at {
+  --corner: linear-gradient(var(--kit-gold), var(--kit-gold));
+  background:
+    var(--corner) 0 0 / calc(var(--u) * 6) calc(var(--u) * 2),
+    var(--corner) 0 0 / calc(var(--u) * 2) calc(var(--u) * 6),
+    var(--corner) 100% 0 / calc(var(--u) * 6) calc(var(--u) * 2),
+    var(--corner) 100% 0 / calc(var(--u) * 2) calc(var(--u) * 6),
+    var(--corner) 0 100% / calc(var(--u) * 6) calc(var(--u) * 2),
+    var(--corner) 0 100% / calc(var(--u) * 2) calc(var(--u) * 6),
+    var(--corner) 100% 100% / calc(var(--u) * 6) calc(var(--u) * 2),
+    var(--corner) 100% 100% / calc(var(--u) * 2) calc(var(--u) * 6);
+  background-repeat: no-repeat;
+}
+.pixel-ui .kit-room .pack-find.is-looked-at > .item-icon {
+  translate: 0 calc(var(--u) * -1);
+}
+.pixel-ui .kit-room .pack-find.is-landing > * {
+  visibility: hidden;
+}
+.pixel-ui .kit-room .pack-find.is-landed > .item-icon img {
+  animation: bag-lands 0.14s steps(3, end);
+}
+.pixel-ui .kit-room .pack-more {
+  right: auto;
+  bottom: auto;
+}
+/* A mouse carrying a thing out of the bag: it can be let go anywhere on the ground, and the row it will lie in lights.
+   Behind the X and everything else on the screen, for it is all the floor there is. */
+.pixel-ui.raid-pack .kit-room {
+  isolation: isolate;
+}
+.pixel-ui .kit-room .pack-ground {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+.pixel-ui .kit-room .pack-ground > i {
+  position: absolute;
+}
+.pixel-ui .kit-room .pack-ground.is-drag-over > i {
+  box-shadow: inset 0 0 0 calc(var(--u) * 2) #7fdcb6;
+}
+/* A Pokémon riding home in it, in the squares it takes. */
+.pixel-ui .kit-room .px-grid-block > .px-mon-icon {
+  --icon-u: var(--u);
+  position: relative;
+}
+.pixel-ui .kit-room .px-grid-block > .pack-rider {
+  position: relative;
+  width: calc(var(--u) * 64);
+  height: calc(var(--u) * 64);
+  image-rendering: pixelated;
+}
+/* A thing held up for one of them: whoever has no use for it stands back in the shade. */
+.pixel-ui .kit-room .team-one.is-no > .px-portrait img {
+  filter: brightness(0.5);
+}
+.pixel-ui .kit-room .team-one > .pack-status {
+  left: 50%;
+  bottom: calc(var(--u) * 5);
+  transform: translateX(-50%);
+}
+.pixel-ui .kit-room .pack-health {
+  color: #c8bfae;
 }
 
 /* --- TEAM (`ui/teamView.ts`, `scenes/TeamScene.ts`): whoever is coming on the
@@ -9528,7 +9536,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   place-items: center;
   width: calc(var(--u) * 32);
   height: calc(var(--u) * 28);
-  margin-left: calc(var(--u) * -16);
+  /* Straight over their head, or beside whoever stands behind them (`bubbleAside`). */
+  margin-left: calc(var(--u) * (var(--aside, 0) - 16));
   background: #cfe4f4;
   box-shadow:
     inset 0 0 0 var(--u) var(--kit-ink),
@@ -9538,7 +9547,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .kit-room .team-hand::after {
   content: '';
   position: absolute;
-  left: calc(50% - var(--u) * 3);
+  /* It comes from the end of it nearest them. */
+  left: calc(50% - var(--u) * (3 + clamp(-10, var(--aside, 0), 10)));
   top: 100%;
   width: calc(var(--u) * 6);
   height: calc(var(--u) * 4);

@@ -1,6 +1,6 @@
 import type { WindowLight } from '../base/homeClock';
 import { DITHER, HOURS, RIPPLES_ACROSS, RIPPLES_AWAY, ink, inkOf, into, layRipples, paintSkyInto, unit } from '../homeward/homewardInks';
-import type { Inked } from './inks';
+import { faded, fadedInks, type Inked } from './inks';
 import type { StandingLand, StandingThing } from './landStanding';
 
 /**
@@ -198,7 +198,8 @@ export class LandPainter {
   private ripples?: Uint8Array;
   private wet?: Uint8Array;
 
-  public constructor({ width, height }: Screen, land: StandingLand, sky: WindowLight) {
+  /** `greyed` is how much of the sky's colour has gone, in sixteenths, over a land that has lost its own (`greyLand`). */
+  public constructor({ width, height }: Screen, land: StandingLand, sky: WindowLight, greyed = 0) {
     this.width = width;
     this.height = height;
     this.land = land;
@@ -206,9 +207,9 @@ export class LandPainter {
     this.wide = land.floor.across * TILE;
     this.deep = land.floor.down * TILE;
     this.clear = Math.min(this.wide, this.deep) * MIST_SHARE;
-    this.low = inkOf(HOURS[sky].low);
+    this.low = faded(inkOf(HOURS[sky].low), greyed);
     this.skyRows = height;
-    this.skyInks = paintSkyInto(width, this.skyRows, sky);
+    this.skyInks = fadedInks(paintSkyInto(width, this.skyRows, sky), greyed);
   }
 
   public paint(inks: Uint32Array, camera: LandCamera, figures: readonly LandFigure[] = [], look: LandLook = {}): void {
@@ -269,9 +270,7 @@ export class LandPainter {
         const away = (column + 0.5 - x) ** 2 + down;
         const amount = away >= radius * radius ? gone : Math.round((gone * Math.max(0, Math.round(((Math.sqrt(away) / radius) * 2 - 1) * 4))) / 4);
         if (amount > 0) {
-          const colour = inks[at];
-          const grey = ((colour & 255) * 77 + ((colour >>> 8) & 255) * 150 + ((colour >>> 16) & 255) * 29) >>> 8;
-          inks[at] = into(colour, 0xff000000 | (grey << 16) | (grey << 8) | grey, amount);
+          inks[at] = faded(inks[at], amount);
         }
       }
     }

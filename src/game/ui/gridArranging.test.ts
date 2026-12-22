@@ -4,7 +4,7 @@ const refused = vi.hoisted(() => [] as unknown[]);
 vi.mock('./menuMotion', () => ({ playRefusal: (element: unknown) => refused.push(element) }));
 
 import { EMPTY_ARRANGEMENT, packContents } from '../items';
-import { arrangeIntentFor, GridArranging } from './gridArranging';
+import { arrangeIntentFor, GridArranging, seatCovering } from './gridArranging';
 
 const press = (key: string, modifiers: Partial<KeyboardEvent> = {}) =>
   ({ key, ctrlKey: false, metaKey: false, altKey: false, ...modifiers }) as KeyboardEvent;
@@ -687,5 +687,63 @@ describe('a press on a container', () => {
     fire('pointerdown', press);
     fire('pointercancel', press);
     expect(arranging.pressing).toBe(false);
+  });
+});
+
+/** One tap on a square puts the thing looked at there, on the bag's screens at home and on a raid. */
+describe('a piece stood over the square that was tapped', () => {
+  const pieces = [
+    { cargoId: 'long', name: 'L', width: 1, height: 2 },
+    { cargoId: 'wall', name: 'W', width: 4, height: 1 },
+  ];
+  const packing = packContents({}, { width: 4, height: 4 }, pieces, { items: [], cargo: [{ cargoId: 'long', x: 0, y: 0, rotated: false }, { cargoId: 'wall', x: 0, y: 3, rotated: false }] });
+  const seat = (x: number, y: number) => seatCovering(packing, { kind: 'cargo', cargoId: 'long' }, { x, y })?.cargo.find(({ cargoId }) => cargoId === 'long');
+
+  it('covers it with its own first square, or with another where that one has no room', () => {
+    expect(seat(2, 1)).toMatchObject({ x: 2, y: 1 });
+    // One square up from the wall there is no room under it for the second half.
+    expect(seat(2, 2)).toMatchObject({ x: 2, y: 1 });
+  });
+
+  it('goes nowhere over a square that is taken', () => {
+    expect(seat(1, 3)).toBeUndefined();
+  });
+});
+
+/** On a raid a thing dragged out of the bag can be let go over somebody, or over the ground. */
+describe('a piece held over what is no container', () => {
+  it('asks the screen what is there, and lands there where the screen takes it', () => {
+    const packing = packContents({}, { width: 4, height: 4 }, [{ cargoId: 'a', name: 'A', width: 1, height: 1 }], EMPTY_ARRANGEMENT);
+    const [over, dropped]: unknown[][] = [[], []];
+    let takes = true;
+    const sounds: string[] = [];
+    const arranging = new GridArranging({
+      packing: () => packing,
+      commit: () => undefined,
+      redraw: () => undefined,
+      sound: (kind) => sounds.push(kind),
+      mouseDragOnly: true,
+      overElsewhere: (_ref, element) => over.push(element),
+      letGoElsewhere: (_ref, element) => {
+        dropped.push(element);
+        return takes;
+      },
+    });
+    const somebody = { closest: () => null };
+    const inside = arranging as unknown as { heldPiece?: unknown; dragging: boolean; mousePress: boolean; elsewhereUnder(event: unknown): unknown; onReleasedElsewhere(event: unknown): void };
+    inside.elsewhereUnder = () => somebody;
+    const drag = (): void => {
+      Object.assign(inside, { heldPiece: { owner: 'pack', ref: { kind: 'cargo', cargoId: 'a' }, x: 0, y: 0, rotated: false }, dragging: true, mousePress: true });
+      inside.onReleasedElsewhere({ pointerType: 'mouse', clientX: 0, clientY: 0 });
+    };
+    drag();
+    expect(dropped).toEqual([somebody]);
+    expect(arranging.held).toBeUndefined();
+    expect(sounds).toEqual([]);
+    takes = false;
+    drag();
+    // Nobody wanted it: it is back where it was.
+    expect(arranging.held).toBeUndefined();
+    expect(sounds).toEqual(['refused']);
   });
 });

@@ -7,6 +7,7 @@ import type { FeedbackDetail, ProvidesFeedbackContext } from '../feedback/feedba
 import type { DeploymentFlow } from '../hub/deploymentFlow';
 import { touchPlay } from '../input/touchPlay';
 import {
+  footprintOf,
   getItemById,
   isCurrency,
   itemCountTag,
@@ -34,9 +35,10 @@ import { moveChoiceMessage } from '../ui/moveChooser';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { playRefusal } from '../ui/menuMotion';
-import { cellAt, fromMouse, GridArranging, type ForeignDrop } from '../ui/gridArranging';
+import { cellAt, fromMouse, GridArranging, seatCovering, type ForeignDrop } from '../ui/gridArranging';
 import { bagFoot, bagScreen, chestLayout, chestPlaces, type BagPlace, type ChestPlace } from '../ui/bagView';
 import { flyAcross } from '../ui/bagFlight';
+import { CarriedThing } from '../ui/carriedThing';
 import { KitRoomStage, LOOK_MS } from '../ui/kitRoomStage';
 import { pressesTheRail } from '../ui/kitRoomView';
 import { itemIcon } from '../ui/icons';
@@ -134,7 +136,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
   /** The squares something is still on its way to. */
   private readonly landing = new Set<string>();
   /** The picture under the finger or the mouse while a thing is dragged. */
-  private carried: HTMLElement | undefined;
+  private carried = new CarriedThing();
   /** The thing the foot answers for: where it is, and which piece. */
   private hand: { readonly owner: string; readonly key: string } | undefined;
   private pressedAt: { readonly x: number; readonly y: number } | undefined;
@@ -196,7 +198,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.roomFor = '';
     this.stage = new KitRoomStage();
     this.landing.clear();
-    this.carried = undefined;
+    this.carried = new CarriedThing();
     this.hand = undefined;
     this.pressedAt = undefined;
     this.askedAt = Number.NEGATIVE_INFINITY;
@@ -837,31 +839,25 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     if (!flow || !layout) {
       return;
     }
-    const from = this.packingOf(chosen.kind === 'cargo' ? 'stash' : 'pack');
-    const standing = from ? placementOf(from, chosen) : null;
-    const rotated = chosen.kind === 'item' ? (standing?.rotated ?? false) : false;
-    const itemId = chosen.kind === 'cargo' ? chosen.cargoId : chosen.itemId;
-    const shape = seatWithin(layout.size, itemId, 0, 0, rotated);
-    for (let up = 0; up < shape.height; up += 1) {
-      for (let left = 0; left < shape.width; left += 1) {
-        const at = { x: cell.x - left, y: cell.y - up, rotated };
-        if (at.x < 0 || at.y < 0) {
-          continue;
-        }
-        if (chosen.kind === 'cargo') {
-          if (dropAsNewBlock(layout, itemId, 1, at).valid) {
+    if (chosen.kind === 'item') {
+      const moved = seatCovering(layout, chosen, cell);
+      if (moved) {
+        flow.arrangeBag(moved);
+        audioManager.play('haulDrop');
+        this.keepPack();
+        this.render();
+        return;
+      }
+    } else {
+      const itemId = chosen.cargoId;
+      const shape = seatWithin(layout.size, itemId, 0, 0, false);
+      for (let up = 0; up < shape.height; up += 1) {
+        for (let left = 0; left < shape.width; left += 1) {
+          const at = { x: cell.x - left, y: cell.y - up, rotated: false };
+          if (at.x >= 0 && at.y >= 0 && dropAsNewBlock(layout, itemId, 1, at).valid) {
             this.packOne(itemId, at);
             return;
           }
-          continue;
-        }
-        const moved = seatPiece(layout, chosen, at.x, at.y, rotated);
-        if (moved) {
-          flow.arrangeBag(moved);
-          audioManager.play('haulDrop');
-          this.keepPack();
-          this.render();
-          return;
         }
       }
     }
@@ -873,27 +869,11 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     const held = this.arranging.held;
     const air = this.stage.air;
     const itemId = held ? this.thingOf(pieceRefKey(held.ref)) : undefined;
-    if (!event || !held || !air || !itemId || typeof document === 'undefined') {
-      this.carried?.remove();
-      this.carried = undefined;
-      return;
-    }
-    if (!this.carried) {
-      const { width, height } = seatWithin({ width: 99, height: 99 }, itemId, 0, 0, held.rotated);
-      this.carried = Object.assign(document.createElement('span'), {
-        className: `kit-flying is-carried${Math.min(width, height) >= 2 ? ' is-big' : ''}`,
-        innerHTML: itemIcon(itemId),
-      });
-      air.append(this.carried);
+    const { width, height } = footprintOf(itemId ?? '');
+    const thing = held && itemId ? { itemId, rotated: held.rotated, big: Math.min(width, height) >= 2 } : undefined;
+    if (this.carried.follow(event, thing, air, this.room?.unit ?? 2)) {
       this.showHand();
     }
-    const unit = this.room?.unit ?? 2;
-    const over = air.getBoundingClientRect();
-    const snap = (value: number): number => Math.round(value / unit) * unit;
-    // Clear of a fingertip, which is what hid it.
-    const lift = fromMouse(event) ? 0 : 18 * unit;
-    this.carried.style.transform = `translate(${snap(event.clientX - over.left)}px, ${snap(event.clientY - over.top - lift)}px)`;
-    this.carried.classList.toggle('is-turned', held.rotated);
   }
 
   /** The bag as it stands now, written as the rack writes it. */

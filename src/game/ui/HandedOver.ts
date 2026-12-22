@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { ACROSS_MS, MOST_DRAWN, handedAt, type Handing, type Place } from '../feel/handedOver';
+import { ACROSS_MS, MOST_DRAWN, PUT_AWAY_MS, handedAt, type Doing, type DrawsBit, type Handing, type Place } from '../feel/handedOver';
 import type { ItemId } from '../items/items';
 import { CANOPY_BAND } from '../world/depths';
 import { iconTextureKey, itemIconName } from './icons';
@@ -31,27 +31,37 @@ export class HandedOver {
   private readonly still: boolean;
   private readonly scale: number;
   private readonly caught: () => void;
+  /** What it does while it is up there, for a thing that does anything but shine (`feel/hatWorn.ts`). */
+  private readonly doing: Doing | null;
+  private readonly does: Phaser.GameObjects.Graphics | null;
+  private readonly behind: Phaser.GameObjects.Graphics | null;
   private ms = 0;
   private readAt: number | null = null;
 
-  private constructor(scene: Phaser.Scene, textures: readonly string[], handing: Handing, still: boolean, caught: () => void, scale: number) {
+  private constructor(scene: Phaser.Scene, textures: readonly string[], handing: Handing, still: boolean, caught: () => void, scale: number, doing: Doing | null = null, under = DEPTH) {
     this.handing = handing;
+    this.doing = still ? null : doing;
     this.scale = scale;
     this.still = still;
     this.caught = caught;
     this.images = textures.map((texture) => scene.add.image(0, 0, texture).setDepth(DEPTH).setVisible(false));
     this.glints = scene.add.graphics().setDepth(DEPTH + 0.001);
     this.shine = scene.add.graphics().setDepth(DEPTH - 0.001);
+    this.does = this.doing ? scene.add.graphics().setDepth(DEPTH + 0.0005) : null;
+    this.behind = this.doing ? scene.add.graphics().setDepth(under) : null;
     this.draw();
   }
 
-  /** Null when there is nothing with a picture among them. `held` is where it is held up, or null when it goes straight into their hands. */
-  static of(scene: Phaser.Scene, stacks: readonly Stack[], from: Place, to: Place, held: Place | null, still: boolean, caught: () => void = () => undefined): HandedOver | null {
+  /**
+   * Null when there is nothing with a picture among them. `held` is where it is held up, or null when it goes straight into
+   * their hands, and `under` the depth just behind whoever has it, for what `doing` sends round the back of them.
+   */
+  static of(scene: Phaser.Scene, stacks: readonly Stack[], from: Place, to: Place, held: Place | null, still: boolean, caught: () => void = () => undefined, doing: Doing | null = null, under?: number): HandedOver | null {
     const textures = stacks
       .flatMap(({ itemId, quantity }) => Array.from({ length: itemId === 'money' ? 1 : Math.min(quantity, MOST_DRAWN) }, () => iconTextureKey(itemIconName(itemId))))
       .filter((key) => scene.textures.exists(key))
       .slice(0, MOST_DRAWN);
-    return textures.length > 0 ? new HandedOver(scene, textures, { from, to, held, count: textures.length }, still, caught, 1) : null;
+    return textures.length > 0 ? new HandedOver(scene, textures, { from, to, held, count: textures.length }, still, caught, 1, doing, under) : null;
   }
 
   /** One picture that is no item's - a gym's badge - drawn at a whole scale. */
@@ -62,6 +72,11 @@ export class HandedOver {
   /** Its line has been read: it is put away. */
   putAway(): void {
     this.readAt ??= this.ms;
+  }
+
+  /** Whether it has come to rest on whoever has it, and is drawn as theirs from here: read about early, it is on at once. */
+  get landed(): boolean {
+    return this.doing?.landsAt !== undefined && (this.readAt !== null || this.ms - ACROSS_MS >= this.doing.landsAt);
   }
 
   /** False once it is put away, and nothing of this is left. `by` moves all of it, for hands that are walking. */
@@ -80,18 +95,30 @@ export class HandedOver {
       this.destroy();
       return false;
     }
+    const up = Math.max(0, this.ms - ACROSS_MS);
+    const { x: across, y: down } = this.doing?.moves?.(up) ?? NOWHERE;
+    const left = this.readAt === null ? 1 : Math.max(0, 1 - (this.ms - this.readAt) / PUT_AWAY_MS);
+    const isHidden = this.landed || this.doing?.hides?.(up, left) === true;
     now.things.forEach((thing, index) => {
       const image = this.images[index];
-      image.setVisible(thing !== null);
+      image.setVisible(thing !== null && !isHidden);
       if (thing) {
-        image.setPosition(thing.x + by.x, thing.y + by.y).setScale(thing.size * this.scale);
+        image.setPosition(thing.x + across + by.x, thing.y + down + by.y).setScale(thing.size * this.scale);
       }
     });
-    this.shine.clear().setPosition(by.x, by.y);
+    const { does, behind, handing: { held } } = this;
+    does?.clear();
+    behind?.clear();
+    if (does && behind && held && this.ms >= ACROSS_MS) {
+      const on = (graphics: Phaser.GameObjects.Graphics): DrawsBit => (x, y, width, height, ink, alpha) => graphics.fillStyle(ink, alpha).fillRect(x, y, width, height);
+      this.doing?.draws(on(does), { x: held.x + across + by.x, y: held.y + down + by.y }, up, left, on(behind));
+    }
+    const lit = this.doing?.lit?.(up) ?? 1;
+    this.shine.clear().setPosition(across + by.x, down + by.y);
     if (now.shine) {
       const { x, y, reach, strength, turn } = now.shine;
       for (const { ink, alpha, wide, far } of SHINE) {
-        this.shine.fillStyle(ink, alpha * strength);
+        this.shine.fillStyle(ink, alpha * strength * lit);
         for (let index = 0; index < RAYS; index += 1) {
           const angle = turn + (index / RAYS) * Math.PI * 2;
           const [from, to, length] = [angle - RAY_HALF * wide, angle + RAY_HALF * wide, reach * far];
@@ -99,7 +126,7 @@ export class HandedOver {
         }
       }
     }
-    this.glints.clear().setPosition(by.x, by.y);
+    this.glints.clear().setPosition(across + by.x, down + by.y);
     for (const { x, y, size } of now.glints) {
       if (size === 3) {
         // A star of five, with its edge so it reads over a pale floor.
@@ -114,6 +141,8 @@ export class HandedOver {
   }
 
   destroy(): void {
+    this.does?.destroy();
+    this.behind?.destroy();
     this.images.forEach((image) => image.destroy());
     this.glints.destroy();
     this.shine.destroy();

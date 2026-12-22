@@ -28,7 +28,6 @@ export const LATER_SCENE_KEYS = [
   'hub',
   'world',
   'battle',
-  'party',
   'bag',
   'console',
   'boutique',

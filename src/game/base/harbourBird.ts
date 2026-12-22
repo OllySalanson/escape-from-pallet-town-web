@@ -54,22 +54,26 @@ export class HarbourBird {
   private readonly world: { readonly width: number; readonly height: number };
   private readonly view: (() => { readonly x: number; readonly y: number }) | undefined;
   private readonly crossingMs: number;
+  private readonly keepsOff: () => boolean;
   /** Where this crossing started from: the screen's corner on a map bigger than one. */
   private origin = { x: 0, y: 0 };
 
   /**
    * @param world what it crosses, in pixels: the whole of the harbour, or a
    *   screen's width of a raid map, which `view` says the corner of as it sets off.
+   * @param keepsOff asked as one is due to set off: it goes once it may.
    */
   public constructor(
     scene: Phaser.Scene,
     world: { readonly width: number; readonly height: number },
     view?: () => { readonly x: number; readonly y: number },
     crossingMs = BIRD_CROSSING_MS,
+    keepsOff: () => boolean = () => false,
   ) {
     this.world = world;
     this.view = view;
     this.crossingMs = crossingMs;
+    this.keepsOff = keepsOff;
     const texture = scene.textures.get(HARBOUR_BIRD_TEXTURE);
     if (!texture.has('bird')) {
       texture.add('bird', 0, 0, 0, BIRD_SIZE, BIRD_SIZE);
@@ -89,7 +93,7 @@ export class HarbourBird {
   public update(deltaMs: number): void {
     if (this.flyingMs === null) {
       this.untilNextMs -= deltaMs;
-      if (this.untilNextMs > 0) return;
+      if (this.untilNextMs > 0 || this.keepsOff()) return;
       this.flyingMs = 0;
       this.origin = this.view?.() ?? this.origin;
     } else {

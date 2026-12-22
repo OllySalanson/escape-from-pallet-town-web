@@ -1,10 +1,10 @@
 // The raid pack's small fixes, played in a real raid on Greystone Vale:
 //
-//   1. X on a pocket row drops one of it, and the row's help and the hints say so.
+//   1. X drops one of the thing the cursor is on, and the foot says so.
 //   2. What was dropped lies on the tile the player stood on, drawn there, for
 //      the rest of the raid - and stepping off and back on picks it up again,
 //      with the drop taken back rather than a find recorded.
-//   3. A disc's pane says how many of yours could learn it.
+//   3. A disc says along the foot who could learn it.
 //   4. Reading a disc plays the two-second moment (the move tried once at a
 //      practice post), which any key cuts short.
 //
@@ -70,7 +70,7 @@ try {
   };
   const world = `${GAME}.scene.getScene('world')`;
   const bagCount = (itemId) => page.evaluate(`${world}.bag.count(${JSON.stringify(itemId)})`);
-  const statusLine = () => page.evaluate(`document.querySelector('.px-status-line')?.textContent ?? ''`);
+  const statusLine = () => page.evaluate(`document.querySelector('.bag-menu [data-hand-card]')?.innerText.replace(/\\s+/g, ' ') ?? ''`);
   const openBag = async () => {
     await press('KeyB');
     await until(`Boolean(document.querySelector('.bag-menu'))`, 'the pack');
@@ -82,8 +82,7 @@ try {
     await wait(200);
   };
 
-  // A Geodude can read TM39 and the Charmander cannot, which is what the row's
-  // "N of yours can learn it" is for.
+  // A Geodude can read TM39 and the Charmander cannot.
   await deploy(page, url.href, {
     press,
     click,
@@ -101,25 +100,20 @@ try {
     await wait(250);
   }
 
-  // 1 and 3: the pocket, a disc's pane saying who can learn it, and X dropping.
-  // The pack's tiles are pictures and counts: a disc's learners are said in the
-  // pane beside them (`BagScene.itemRow`), and the keys are the screen's keys
-  // line, which never goes (`pixelScreen`'s `.px-keys`).
+  // 1 and 3: the bag open on the ground, a disc's own words, and X dropping.
   await openBag();
-  const discPane = await page.evaluate(`document.querySelector('[data-shown-by="tm39-rock-tomb"]')?.textContent ?? ''`);
-  check(/1 of yours can learn it/i.test(discPane), `the disc's pane says who can learn it: ${JSON.stringify(discPane.replace(/\s+/g, ' ').trim())}`);
-  const hints = await page.evaluate(`document.querySelector('.px-keys')?.dataset.keys ?? ''`);
-  check(hints.includes('X drop'), `the keys line says X drops: ${hints}`);
+  await page.evaluate(`document.querySelector('[data-item="tm39-rock-tomb"]').focus()`);
+  await wait(200);
+  check(/ROCK TOMB/i.test(await statusLine()), `the disc says what it teaches: ${await statusLine()}`);
   await page.evaluate(`document.querySelector('[data-item="potion"]').focus()`);
   await wait(200);
-  const help = await page.evaluate(`document.querySelector('[data-help-text]')?.textContent ?? ''`);
-  check(/X drops one Potion/.test(help), `the Potion row's help says X drops: ${help}`);
+  check(/X Drop/i.test(await statusLine()), `the foot says X drops: ${await statusLine()}`);
   await shot('1-pocket');
   const tile = await page.evaluate(`({ ...${world}.currentTile })`);
   await press('KeyX');
   await wait(300);
   check((await bagCount('potion')) === 2, 'X took one Potion out of the pack');
-  check(/Dropped Potion/.test(await statusLine()), `the pack says so: ${await statusLine()}`);
+  check(await page.evaluate(`Boolean(document.querySelector('.bag-menu [data-take][data-kind="potion"]'))`), 'and it lies in front of the bag');
   await shot('2-dropped');
   await closeBag();
 

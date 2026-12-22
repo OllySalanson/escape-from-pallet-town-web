@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BIRD_CROSSING_MS, birdAt } from './harbourBird';
+import { BIRD_CROSSING_MS, BIRD_EVERY_MS, HarbourBird, birdAt } from './harbourBird';
 
 describe('the bird over the harbour', () => {
   const [width, height] = [1024, 544];
@@ -23,6 +23,28 @@ describe('the bird over the harbour', () => {
   it('is nowhere before or after a crossing', () => {
     expect(birdAt(-1, width, height)).toBeNull();
     expect(birdAt(BIRD_CROSSING_MS + 1, width, height)).toBeNull();
+  });
+
+  it('sets off when it is due and nothing keeps it off, and one on its way is let go by', () => {
+    const drawn: { seen: boolean }[] = [];
+    const image = () => {
+      const each = { seen: false } as { seen: boolean } & Record<string, unknown>;
+      ['setOrigin', 'setDepth', 'setAlpha', 'setPosition'].forEach((does) => (each[does] = () => each));
+      each.setVisible = (seen: boolean) => Object.assign(each, { seen });
+      drawn.push(each);
+      return each;
+    };
+    let busy = true;
+    const bird = new HarbourBird({ textures: { get: () => ({ has: () => true }) }, add: { image } } as never, { width, height }, undefined, BIRD_CROSSING_MS, () => busy);
+    bird.update(BIRD_EVERY_MS);
+    bird.update(BIRD_EVERY_MS);
+    expect(drawn[0].seen).toBe(false);
+    busy = false;
+    bird.update(16);
+    expect(drawn[0].seen).toBe(true);
+    busy = true;
+    bird.update(16);
+    expect(drawn[0].seen).toBe(true);
   });
 
   it('is FireRed\'s own Fly bird and shadow, recorded in the provenance file', () => {

@@ -69,8 +69,14 @@ const SPRITE = 64;
  * the top of them is.
  */
 export function standAt(stand: Stand, wide: number, dexId = 0): string {
+  const [under, , lift] = BATTLE_PIC_COORDS[dexId] ?? [0, 0, 0, 0];
+  return `--x:${stand.x};--y:${stand.y};--wide:${wide};--tall:${stand.tall};--under:${UNDERFOOT};--sink:${under - lift};--head:${headOf(dexId)}`;
+}
+
+/** How far the top of somebody's head is over the ground they stand on. */
+export function headOf(dexId: number): number {
   const [under, , lift, over] = BATTLE_PIC_COORDS[dexId] ?? [0, 0, 0, 0];
-  return `--x:${stand.x};--y:${stand.y};--wide:${wide};--tall:${stand.tall};--under:${UNDERFOOT};--sink:${under - lift};--head:${SPRITE - under + lift - over}`;
+  return SPRITE - under + lift - over;
 }
 
 function oneMarkup(one: TeamOne, stand: Stand, wide: number, place: string, target: string, hand: InHand | undefined): string {

@@ -43,13 +43,6 @@ try {
     );
     await sleep(250);
   };
-  const focus = async (label) => {
-    return until(
-      `(() => { const b = [...document.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith(${JSON.stringify(label)})); if (!b) return false; b.focus(); return document.activeElement === b; })()`,
-      `a button labelled ${label} to focus`,
-    );
-  };
-
   await page.waitFor(sceneIs('title'));
   await press('Space'); await until(sceneIs('base'));
   await until(`window.__escapeFromPalletTownGame__.scene.getScene('base')?.takeStarterForDriver?.("bulbasaur") === true`, 'the picker');
@@ -82,12 +75,12 @@ try {
   await page.evaluate(`(() => { const p = ${GAME}.scene.getScene('world').party.pokemon[0]; let hp = 1; Object.defineProperty(p, 'currentHp', { configurable: true, get: () => hp, set: (value) => { hp = value; setTimeout(() => { hp = 1; }, 0); } }); })()`);
   const potions = () => page.evaluate(`${GAME}.scene.getScene('world').bag.count('potion')`);
   const before = await potions();
-  await focus('Potion');
+  await until(`(() => { const b = document.querySelector('[data-item="potion"]'); b?.focus(); return Boolean(b) && document.activeElement === b; })()`, 'the POTION in the bag');
   await holdEnter(page, 12);
   const after = await potions();
   console.log(`held Enter on a Potion: ${before - after} drunk (${before} -> ${after})`);
   failed ||= before - after > 1;
-  // And a fresh press still works: held, Enter opened the recipient list and
+  // And a fresh press still works: held, Enter held the POTION up and
   // went no further, so one more tap gives exactly one Potion.
   await press('Enter');
   await sleep(300);

@@ -774,9 +774,8 @@ describe('the last white screens on the wood floor', () => {
     ['scenes/ConsoleScene', 'console-menu pixel-ui wood-floor'],
     ['ui/FavourListOverlay', 'favour-menu side-panel is-hugging pixel-ui wood-floor'],
     ['ui/KnockOverlay', 'knock-menu side-panel is-hugging pixel-ui wood-floor'],
-    // The raid's own panels, which the menu audit never opens.
-    ['scenes/BagScene', 'bag-menu side-panel is-hugging pixel-ui wood-floor'],
-    ['scenes/PartyScene', 'party-menu side-panel pixel-ui wood-floor'],
+    // The raid's own pack, whose lists the menu audit never opens.
+    ['scenes/BagScene', 'bag-menu raid-pack pixel-ui wood-floor'],
   ])('%s is made on it', async (file, classes) => {
     expect(await readFile(new URL(`./game/${file}.ts`, import.meta.url), 'utf8')).toContain(`'${classes}'`);
   });
@@ -835,6 +834,17 @@ describe('the last white screens on the wood floor', () => {
   it('makes the move chooser on it wherever it opens, beside a raid or over the chest', async () => {
     const chooser = await readFile(new URL('./game/ui/MoveChooserOverlay.ts', import.meta.url), 'utf8');
     expect(chooser).toContain("`move-chooser-menu${view.beside ? ' side-panel' : ''} pixel-ui wood-floor`");
+  });
+
+  it('lays the ground under the raid’s bag behind the X and all else, for it is all the floor there is', () => {
+    // Over them, it had every press the X did not (22 Dec 2026).
+    expect(body('.pixel-ui .kit-room .pack-ground')).toContain('z-index: -1;');
+    expect(body('.pixel-ui.raid-pack .kit-room')).toContain('isolation: isolate;');
+  });
+
+  it('leaves no red square in the bag for a thing held out over one of them', () => {
+    // A berry over BULBASAUR was a yes there and a no in the bag (22 Dec 2026).
+    expect(body('.menu-overlay.pixel-ui.raid-pack.is-over-somebody .px-grid-ghost')).toContain('visibility: hidden;');
   });
 
   it("letters the raid panels' lit and washed parts as plates", () => {
