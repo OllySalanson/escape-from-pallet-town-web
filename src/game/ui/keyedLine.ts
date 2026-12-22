@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
+import { codeForKeycap, sendKey } from '../input/syntheticKeys';
 import { onTouchPlayChange, touchPlay } from '../input/touchPlay';
-import { keyedPieces } from './keycaps';
+import { keyStretches, keyedPieces } from './keycaps';
 
 /**
  * A line naming its keys - `[SPACE] FISH`, `[SPACE] jump · [ESC] stop` - drawn
@@ -16,6 +17,11 @@ import { keyedPieces } from './keycaps';
  * way: its caps were sized for the keys' words, the pad's words were written
  * into them, and over POKéMON JUMP "BACK" ran out of a cap sized for "ESC"
  * and into "stop" (the phone hunt, 6 Dec 2026).
+ *
+ * A key drawn looks like a button, so it is one: a tap or a click on a key or
+ * the words after it presses that key, and goes no further. `[OK] LOOK DOWN`,
+ * tapped at THE RAID ARENA's rail, let the tap through to the floor behind it
+ * and walked the player nine steps away (the new-phone testers, 22 Dec 2026).
  */
 export interface KeyedLineStyle {
   readonly fontFamily: string;
@@ -27,6 +33,10 @@ export interface KeyedLineStyle {
   readonly capInk: string;
   /** An outline round the words, for a line stood straight on the game rather than on a window. */
   readonly stroke?: { readonly color: string; readonly thickness: number };
+  /** Nothing else is tapped just above or below it, so on a phone it answers a whole fingertip. */
+  readonly fingertip?: boolean;
+  /** Whoever draws the line answers a tap on it themselves: a cache's row a mouse drags away, THE MAP's telescope. */
+  readonly ownTaps?: boolean;
 }
 
 /** The line over a minigame, as its words were drawn: white, outlined in ink, its keys ink caps. */
@@ -41,6 +51,10 @@ export const OVER_GAME_KEYS: Omit<KeyedLineStyle, 'fontFamily' | 'fontSize'> = {
 const CAP_PAD = 2;
 /** Clear pixels after a cap, before the words. */
 const CAP_GAP = 2;
+/** Pixels round a line that still press it: the plate it stands on. */
+const TAP_REACH = 3;
+/** How tall a finger needs a target, in CSS pixels. */
+const FINGERTIP_CSS_PX = 44;
 
 /** The widest digit in each face and size a scene has drawn a number key in. */
 const digitWidths = new WeakMap<Phaser.Scene, Map<string, number>>();
@@ -75,6 +89,21 @@ export interface KeyedLine {
   readonly height: number;
 }
 
+/** Where a key's stretch of the line is drawn, across the container, and the key it presses. */
+interface TappedKey {
+  readonly code: string;
+  readonly from: number;
+  readonly to: number;
+}
+
+/** A line as it was drawn: its size, its top in the container, and the keys on it. */
+interface DrawnLine {
+  readonly width: number;
+  readonly height: number;
+  readonly top: number;
+  readonly keys: readonly TappedKey[];
+}
+
 /** Draws `line` with its top-left at `x`, `y`, less `origin` of its own size, as a text's origin places it. */
 export function addKeyedLine(
   scene: Phaser.Scene,
@@ -91,6 +120,9 @@ export function addKeyedLine(
     size = drawKeyedLine(scene, container, line, style, origin);
   });
   container.once('destroy', stop);
+  if (!style.ownTaps && keyStretches(line).some(({ key }) => key !== undefined && codeForKeycap(key) !== undefined)) {
+    answerTaps(scene, container, style, () => size);
+  }
   return {
     container,
     get width() {
@@ -102,6 +134,64 @@ export function addKeyedLine(
   };
 }
 
+/**
+ * Presses the key a tap lands on, as the pad does (`input/syntheticKeys.ts`),
+ * and keeps the tap from whatever is behind the line. Tap nothing that is a
+ * key - `[ARROWS]`, the words before one - and the tap is not the line's.
+ */
+function answerTaps(scene: Phaser.Scene, container: Phaser.GameObjects.Container, style: KeyedLineStyle, drawn: () => DrawnLine): void {
+  // Phaser measures a point on a container from the container's own corner, half its size back from where it stands.
+  const keyAt = (x: number, y: number): TappedKey | undefined => {
+    const { height, top, keys } = drawn();
+    const across = x - container.displayOriginX;
+    const down = y - container.displayOriginY - top;
+    const reach = style.fingertip ? Math.max(TAP_REACH, Math.ceil((fingertip(scene) - height) / 2)) : TAP_REACH;
+    if (down < -reach || down > height + reach) {
+      return undefined;
+    }
+    return keys.find(({ from, to }) => across >= from && across < to) ?? keys.find(({ from, to }) => across >= from - TAP_REACH && across < to + TAP_REACH);
+  };
+  container.setInteractive({ hitArea: {}, hitAreaCallback: (_area: unknown, x: number, y: number) => keyAt(x, y) !== undefined, useHandCursor: true });
+  // The pointer moving over it is not moving over what is behind it, whose own cursor it would be given.
+  container.on('pointermove', (_pointer: unknown, _x: number, _y: number, event: { stopPropagation(): void }) => event.stopPropagation());
+  container.on('pointerdown', (_pointer: unknown, x: number, y: number, event: { stopPropagation(): void }) => {
+    const key = keyAt(x, y);
+    if (key) {
+      event.stopPropagation();
+      sendKey(document, key.code, 'keydown');
+      sendKey(document, key.code, 'keyup');
+    }
+  });
+}
+
+/** A fingertip in the game's pixels, as big as the browser draws them; nothing with a mouse, which needs no such room. */
+function fingertip(scene: Phaser.Scene): number {
+  const drawnAt = touchPlay() ? scene.game.canvas.getBoundingClientRect().height / scene.scale.height : 0;
+  return drawnAt > 0 ? FINGERTIP_CSS_PX / drawnAt : 0;
+}
+
+/** The keys of a line drawn as one text: each stretch as wide as its own words, shared out over what the whole came to. */
+function keysOfOneText(scene: Phaser.Scene, line: string, style: KeyedLineStyle, width: number, left: number): TappedKey[] {
+  const stretches = keyStretches(line);
+  const widths = stretches.map(({ said }) => {
+    if (stretches.length === 1) {
+      return width;
+    }
+    const text = scene.add.text(0, 0, said, { fontFamily: style.fontFamily, fontSize: style.fontSize });
+    const wide = text.width;
+    text.destroy();
+    return wide;
+  });
+  const share = width / Math.max(1, widths.reduce((sum, wide) => sum + wide, 0));
+  let across = left;
+  return stretches.flatMap(({ key }, index) => {
+    const from = across;
+    across += widths[index] * share;
+    const code = key === undefined ? undefined : codeForKeycap(key);
+    return code === undefined ? [] : [{ code, from, to: across }];
+  });
+}
+
 /** Draws the line into `container`, as touch play stands now, and sizes the container to it. */
 function drawKeyedLine(
   scene: Phaser.Scene,
@@ -109,7 +199,7 @@ function drawKeyedLine(
   line: string,
   style: KeyedLineStyle,
   origin: readonly [number, number],
-): { readonly width: number; readonly height: number } {
+): DrawnLine {
   const textStyle = {
     fontFamily: style.fontFamily,
     fontSize: style.fontSize,
@@ -127,14 +217,16 @@ function drawKeyedLine(
     const width = Math.ceil(text.width);
     const height = Math.ceil(text.height);
     container.setSize(width, height);
-    return { width, height };
+    return { width, height, top: text.y, keys: keysOfOneText(scene, line, style, width, text.x) };
   }
   const parts: { readonly object: Phaser.GameObjects.Text; readonly cap?: Phaser.GameObjects.Graphics; readonly inner?: number; readonly at: number }[] = [];
   let across = 0;
   let height = 0;
   let trailingGap = 0;
+  const capsAt: number[] = [];
   for (const piece of keyedPieces(line)) {
     if ('key' in piece) {
+      capsAt.push(across);
       const text = scene.add.text(0, 0, piece.key, { fontFamily: style.fontFamily, fontSize: style.fontSize, color: style.capInk });
       const cap = scene.add.graphics();
       // A number key's cap is one width whatever the digit, so a numbered list's words line up.
@@ -181,5 +273,13 @@ function drawKeyedLine(
     container.add(part.object);
   }
   container.setSize(across, height);
-  return { width: across, height };
+  // Each key from its cap to the next one's, and a line that is one key's all through from its start.
+  const stretches = keyStretches(line);
+  const named = stretches.filter(({ key }) => key !== undefined);
+  const keys = named.flatMap(({ key = '' }, index) => {
+    const code = codeForKeycap(key);
+    const from = stretches.length === 1 ? 0 : capsAt[index];
+    return code === undefined ? [] : [{ code, from: left + from, to: left + (capsAt[index + 1] ?? across) }];
+  });
+  return { width: across, height, top, keys };
 }

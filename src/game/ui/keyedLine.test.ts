@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetTouchPlay, setTouchPlay } from '../input/touchPlay';
 import { addKeyedLine } from './keyedLine';
 
@@ -33,6 +33,22 @@ function measuringScene(narrow = ''): Phaser.Scene {
       height: 0,
       list: [] as unknown[],
       gone: [] as (() => void)[],
+      input: undefined as { hitAreaCallback(area: unknown, x: number, y: number): boolean } | undefined,
+      heard: {} as Record<string, (pointer: unknown, x: number, y: number, event: { stopPropagation(): void }) => void>,
+      get displayOriginX() {
+        return object.width / 2;
+      },
+      get displayOriginY() {
+        return object.height / 2;
+      },
+      setInteractive(input: { hitAreaCallback(area: unknown, x: number, y: number): boolean }) {
+        object.input = input;
+        return object;
+      },
+      on(event: string, run: (pointer: unknown, x: number, y: number, event: { stopPropagation(): void }) => void) {
+        object.heard[event] = run;
+        return object;
+      },
       add(child: unknown) {
         object.list.push(child);
         return object;
@@ -62,7 +78,16 @@ function measuringScene(narrow = ''): Phaser.Scene {
     const object = { rects: [] as number[][], fillStyle: () => object, fillRect: (...rect: number[]) => (object.rects.push(rect), object) };
     return object;
   };
-  return { add: { text, container, graphics } } as unknown as Phaser.Scene;
+  // Drawn twice over: a fingertip of 44 CSS pixels is 22 of the game's.
+  return { add: { text, container, graphics }, scale: { height: 100 }, game: { canvas: { getBoundingClientRect: () => ({ height: 200 }) } } } as unknown as Phaser.Scene;
+}
+
+/** What the stand-in container lets a test ask of a tap. */
+interface TappedStandIn {
+  readonly displayOriginX: number;
+  readonly displayOriginY: number;
+  readonly input?: { hitAreaCallback(area: unknown, x: number, y: number): boolean };
+  readonly heard: Record<string, (pointer: unknown, x: number, y: number, event: { stopPropagation(): void }) => void>;
 }
 
 const STYLE = { fontFamily: 'x', fontSize: '8px', color: '#000', capFill: 0, capInk: '#fff' };
@@ -153,5 +178,79 @@ describe('a line naming its keys', () => {
     const cap = one.list.find((part) => part.rects)!.rects![0];
     const digit = one.list.find((part) => part.text === '1')!;
     expect(digit.x - cap[0]).toBeGreaterThan(2);
+  });
+});
+
+/**
+ * The new-phone testers, 22 Dec 2026: `[OK] LOOK DOWN` at THE RAID ARENA's rail
+ * looks like a button, and a tap on it went through to the floor and walked the
+ * player nine steps away, four times out of four.
+ */
+describe('a tap on a key a line draws', () => {
+  let sent: string[] = [];
+  beforeEach(() => {
+    sent = [];
+    vi.stubGlobal('KeyboardEvent', class { public constructor(type: string, init: object) { Object.assign(this, { type }, init); } });
+    vi.stubGlobal('document', { activeElement: null, body: { dispatchEvent: (event: { type: string; code: string }) => sent.push(`${event.type} ${event.code}`) } });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetTouchPlay();
+  });
+
+  /** Taps `across`, `down` from the line's own top left, as Phaser hands a point on a container over, and says whether what is behind heard it too. */
+  const tap = (line: ReturnType<typeof addKeyedLine>, across: number, down = 4): { readonly keys: string[]; readonly fellThrough: boolean } => {
+    const on = line.container as unknown as TappedStandIn;
+    const [x, y] = [across + on.displayOriginX, down + on.displayOriginY];
+    sent = [];
+    let fellThrough = true;
+    if (on.input?.hitAreaCallback(undefined, x, y)) {
+      on.heard.pointerdown(undefined, x, y, { stopPropagation: () => (fellThrough = false) });
+    }
+    return { keys: sent, fellThrough };
+  };
+  const pressed = (code: string) => ({ keys: [`keydown ${code}`, `keyup ${code}`], fellThrough: false });
+
+  it.each([true, false])('presses it, on its cap and on its words, and the floor behind never hears (touch: %s)', (touch) => {
+    setTouchPlay(touch);
+    const line = addKeyedLine(measuringScene(), 0, 0, '[SPACE] LOOK DOWN', STYLE);
+    for (const across of [1, 6, line.width - 1]) {
+      expect(tap(line, across)).toEqual(pressed('Space'));
+    }
+    expect(tap(line, line.width + 20)).toEqual({ keys: [], fellThrough: true });
+  });
+
+  it.each([true, false])('presses the one tapped of several (touch: %s)', (touch) => {
+    setTouchPlay(touch);
+    const line = addKeyedLine(measuringScene(), 0, 0, '[SPACE] again · [TAB] who plays · [ESC] leave', STYLE);
+    expect(tap(line, 2)).toEqual(pressed('Space'));
+    expect(tap(line, line.width / 2)).toEqual(pressed('Tab'));
+    expect(tap(line, line.width - 2)).toEqual(pressed('Escape'));
+  });
+
+  it.each([true, false])('leaves alone words that are no one key\'s (touch: %s)', (touch) => {
+    setTouchPlay(touch);
+    const asked = addKeyedLine(measuringScene(), 0, 0, 'Choose a POKéMON  [ESC] cancel', STYLE);
+    expect(tap(asked, 3)).toEqual({ keys: [], fellThrough: true });
+    expect(tap(asked, asked.width - 2)).toEqual(pressed('Escape'));
+    const walk = addKeyedLine(measuringScene(), 0, 0, '[ARROWS] WALK', STYLE);
+    expect(tap(walk, 3)).toEqual({ keys: [], fellThrough: true });
+    // A line that is one key and ends on it says to press it from its first word.
+    expect(tap(addKeyedLine(measuringScene(), 0, 0, 'PRESS [SPACE]', STYLE), 1)).toEqual(pressed('Space'));
+  });
+
+  it('answers a whole fingertip where nothing else is near, and only its own plate anywhere else', () => {
+    setTouchPlay(true);
+    const roomy = addKeyedLine(measuringScene(), 0, 0, '[SPACE] LOOK DOWN', { ...STYLE, fingertip: true });
+    const close = addKeyedLine(measuringScene(), 0, 0, '[SPACE] LOOK DOWN', STYLE);
+    expect([-7, 15].map((down) => tap(roomy, 4, down).fellThrough)).toEqual([false, false]);
+    expect([-7, 15].map((down) => tap(close, 4, down).fellThrough)).toEqual([true, true]);
+    setTouchPlay(false);
+    expect(tap(roomy, 4, -7).fellThrough).toBe(true);
+  });
+
+  it('is left to whoever answers its taps already', () => {
+    const row = addKeyedLine(measuringScene(), 0, 0, '[1] REPEL', { ...STYLE, ownTaps: true });
+    expect(tap(row, 3)).toEqual({ keys: [], fellThrough: true });
   });
 });

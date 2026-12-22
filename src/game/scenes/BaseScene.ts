@@ -9071,7 +9071,7 @@ export class BaseScene extends Phaser.Scene {
     if (text === '') {
       return;
     }
-    const line = addKeyedLine(this, 0, 0, text, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: WINDOW_INK, capFill: UI.ink.value, capInk: '#ffffff' });
+    const line = addKeyedLine(this, 0, 0, text, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: WINDOW_INK, capFill: UI.ink.value, capInk: '#ffffff', fingertip: true });
     line.container.setScrollFactor(0, 0, true).setDepth(CANOPY_BAND + 0.21);
     this.hintLine = line;
     // As wide as the line drawn, keycaps and all. Sized by the read text too,

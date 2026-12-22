@@ -1253,6 +1253,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     readonly ringHint: Phaser.GameObjects.Text | null;
     /** When the key was pressed, for the one press a landing gets. */
     pressedAtMs: number | null;
+    /** The screen touched, which is that press: a finger goes to the ring or its `[OK]`, and either is the whole of what there is to do. */
+    tapped: boolean;
     landed: boolean;
     partnerLanded: boolean;
     readonly restY: number;
@@ -2231,8 +2233,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.setRiding(stillRiding({ ...this.rideState(), riding: this.runSession?.riding === true }));
     this.createDialogBox();
     // A click moves a box on as the key does. A question's answers take their own.
-    const clicked = (_pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => {
+    const clicked = (pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => {
       this.boxClicked = (this.dialogBox.visible || this.wireless !== undefined) && over.length === 0;
+      // A mouse clicked into the window is not a try at the landing.
+      if (this.arrival && (pointer.wasTouch === true || touchPlay())) {
+        this.arrival.tapped = true;
+      }
     };
     this.input.on?.('pointerdown', clicked);
     this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.input.off?.('pointerdown', clicked));
@@ -2620,6 +2626,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ring,
       ringHint,
       pressedAtMs: null,
+      tapped: false,
       landed: false,
       partnerLanded: false,
       restY: this.player.y,
@@ -2636,7 +2643,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     arrival.elapsedMs += deltaMs;
-    if (arrival.pressedAtMs === null && this.isInteractionPressed()) {
+    if (arrival.pressedAtMs === null && (this.isInteractionPressed() || arrival.tapped)) {
       arrival.pressedAtMs = arrival.elapsedMs;
     }
     const clean = arrival.pressedAtMs !== null && isCleanLanding(arrival.pressedAtMs);
