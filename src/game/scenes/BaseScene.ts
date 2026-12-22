@@ -3613,8 +3613,8 @@ export class BaseScene extends Phaser.Scene {
     // and all, while Oak named the red line in the replay's last frame (the first
     // session's critic, round 2, item 10; the look, 7 Dec 2026). And never over
     // somebody talking, or waiting for an answer: home from a loss on a tall
-    // phone, YOUR THINGS ARE HERE was up across what Oak was asking, two of them
-    // at once and he is the one to hear.
+    // phone, YOUR THINGS ARE HERE was up while Oak was still asking, two of
+    // them at once and he is the one to hear.
     arena.atTheRail(!this.dialogBox.visible && !this.boxQuestion && !this.arenaPanel && !this.edge && !this.homecomingHeld && !this.portal?.showing && isAtRim(this.currentTile));
   }
 
