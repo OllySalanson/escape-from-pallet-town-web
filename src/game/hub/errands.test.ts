@@ -365,8 +365,11 @@ describe('errands', () => {
       // FireRed's own line does: "You received five Poké Balls." and "an Eevee"
       // stood beside "five GREAT BALLS" and "a MOON STONE" (the AI-stank hunt,
       // 7 Dec 2026). Only the counting word stays small.
-      const thing = errand.reward.received.replace(/^You received (an? |one |two |three |four |five )?/, '').replace(/ from .*|\.$/g, '');
-      expect(thing, errand.id).toBe(fireRedCaps(thing));
+      // Two things are joined by a small "and", as the CAPTAIN's "a LINEN ROLL and a PARTS CRATE" is.
+      const things = errand.reward.received.replace(/^You received /, '').replace(/ from .*|\.$/g, '').split(' and ');
+      for (const thing of things.map((each) => each.replace(/^(an? |one |two |three |four |five )/, ''))) {
+        expect(thing, errand.id).toBe(fireRedCaps(thing));
+      }
     }
   });
 
