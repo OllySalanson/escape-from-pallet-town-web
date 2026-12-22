@@ -59,6 +59,14 @@ const KEYBOARD_ONLY_SENTENCES: readonly RegExp[] = [/ (?:Key: [A-Za-z]+|Ctrl\+[A
  */
 const KEYBOARD_ONLY_ALTERNATIVES: readonly RegExp[] = [/ or Page (?:Up|Down)\b/g];
 
+/**
+ * The key marked on the end of a heading for the block it reaches - a
+ * Pokémon's "Gear · Tab" and "Moves · 2 of 4 known · Tab" (`pokemonDossier`):
+ * a phone has no Tab, and a finger taps the block itself (the new-phone
+ * testers, 22 Dec 2026).
+ */
+const HEADING_KEY = / · Tab$/;
+
 /** A help line's key chord, "CTRL+Z undo": a phone has no CTRL, and the screen's own button does it. */
 const KEY_CHORD = /^CTRL\+/i;
 
@@ -167,6 +175,7 @@ export function touchWording(text: string): string {
   for (const alternative of KEYBOARD_ONLY_ALTERNATIVES) {
     said = said.replace(alternative, '');
   }
+  said = said.replace(HEADING_KEY, '');
   // A finger taps: "[D-PAD] or click a page to turn" in THE GREAT LIBRARY's
   // book, and the landing card's "or click one" (since cut), asked a phone for
   // a mouse (the phone hunt, 5 Dec 2026).
