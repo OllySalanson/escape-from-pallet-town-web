@@ -464,7 +464,7 @@ describe('the enrage sends one hunter from the same walk off, wherever you stand
     it('stands on the screen, on the far side from the way out, and has a player who waits for it', () => {
       const { pack, hunter } = beaten();
       const world = worldOf(road, player, { enraged: true });
-      expect(pack.enrage(world, [gate], sight)).toEqual({ hunter, back: true });
+      expect(pack.enrage(world, [gate], { sight })).toEqual({ hunter, back: true });
       expect(hunter.position.x).toBeGreaterThanOrEqual(sight.left);
       expect(hunter.position.x).toBeLessThan(player.x);
       expect(hunter.enraged).toBeFalsy();
@@ -472,14 +472,14 @@ describe('the enrage sends one hunter from the same walk off, wherever you stand
       const ms = msToCatch(pack, world);
       expect(ms).toBeGreaterThan(HUNTER_IN_SIGHT_SET_OFF_MS);
       expect(ms).toBeLessThan(6_000);
-      expect(pack.enrage(world, [gate], sight)).toBeNull();
+      expect(pack.enrage(world, [gate], { sight })).toBeNull();
     });
 
     it('never has one who runs for it', () => {
       const { pack } = beaten();
       const farGate = { x: 230, y: 2 };
       let at = { ...player };
-      expect(pack.enrage(worldOf(road, at, { enraged: true }), [farGate], sight)).not.toBeNull();
+      expect(pack.enrage(worldOf(road, at, { enraged: true }), [farGate], { sight })).not.toBeNull();
       for (let ms = 0; ms < 15_000; ms += 15) {
         if (ms > 0 && ms % STEP_DURATION_MS === 0) {
           at = { x: at.x + 1, y: at.y };
@@ -490,9 +490,29 @@ describe('the enrage sends one hunter from the same walk off, wherever you stand
       }
     });
 
+    it('is the rival who said he would come, whoever keeps this patch, and nobody else while he cannot see', () => {
+      const ground = groundOf({ x: 0, y: 0, width: 240, height: 5 }, { x: 2, y: 2 });
+      const pair = () => {
+        const [lorelei, blue] = [hunterIn(ground, { rivalId: 'lorelei' }).hunter, hunterIn(ground, { rivalId: 'blue' }).hunter];
+        Object.assign(blue, { id: `${lorelei.id}-2`, ground: groundOf({ x: 0, y: 4, width: 3, height: 1 }, { x: 1, y: 4 }) });
+        return { pack: new HunterPack([lorelei, blue]), lorelei, blue };
+      };
+      const world = worldOf(road, player, { enraged: true });
+      const kept = pair();
+      expect(kept.pack.enrage(world, [gate])?.hunter).toBe(kept.lorelei);
+      const promised = pair();
+      expect(promised.pack.enrage(world, [gate], { sight, promised: 'blue' })?.hunter).toBe(promised.blue);
+
+      const fled = pair();
+      fled.blue.mode = 'stunned';
+      expect(fled.pack.enrage(world, [gate], { sight, promised: 'blue' })).toBeNull();
+      fled.blue.mode = 'patrol';
+      expect(fled.pack.enrage(world, [gate], { sight, promised: 'blue' })?.hunter).toBe(fled.blue);
+    });
+
     it('leaves one already after them at the pace it had', () => {
       const { pack, hunter } = hunterIn(groundOf({ x: 0, y: 0, width: 240, height: 5 }, { x: 2, y: 2 }), { mode: 'chase', position: { x: player.x - 8, y: 2 }, sees: true });
-      expect(pack.enrage(worldOf(road, player, { enraged: true }), [gate], sight)).toBeNull();
+      expect(pack.enrage(worldOf(road, player, { enraged: true }), [gate], { sight })).toBeNull();
       expect(hunter.enraged).toBeFalsy();
       expect(hunter.position.x).toBe(player.x - 8);
     });

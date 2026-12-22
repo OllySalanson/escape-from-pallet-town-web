@@ -18528,7 +18528,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       .filter((point) => this.isExtractionOpen(point))
       .map((point) => point.position);
     const gently = this.runSession?.plan?.stagedChase === true;
-    const sent = pack.enrage(world, ways, gently ? this.packSight() : undefined);
+    const sent = pack.enrage(world, ways, {
+      sight: gently ? this.packSight() : undefined,
+      promised: this.rivalAceShown ? 'blue' : undefined,
+    });
     if (!sent) {
       return;
     }

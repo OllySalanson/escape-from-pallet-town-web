@@ -1146,9 +1146,21 @@ export class HunterPack {
    * screen as the lift's does (`comeFor`), stands on its "!" and runs at the
    * player's own pace. BLUE has said who he is bringing, so he is seen bringing
    * it, and whoever runs for the ride is away (22 Dec 2026).
+   *
+   * `promised` is the rival who has said he comes at 0:00 (`warnsOfAce`), and
+   * then it is him who is sent, whoever keeps the patch they stand in. Just got
+   * away from, he comes when he can see again, and nobody comes in his place.
    */
-  enrage(world: PackWorld, ways: readonly GridPosition[], sight?: PackSight): { readonly hunter: PackHunter; readonly back: boolean } | null {
+  enrage(
+    world: PackWorld,
+    ways: readonly GridPosition[],
+    { sight, promised }: { readonly sight?: PackSight; readonly promised?: HunterRivalId } = {},
+  ): { readonly hunter: PackHunter; readonly back: boolean } | null {
     if (this.enrageAnswered) {
+      return null;
+    }
+    const his = promised === undefined ? undefined : this.hunters.find((hunter) => hunter.rivalId === promised);
+    if (his?.mode === 'stunned') {
       return null;
     }
     this.enrageAnswered = true;
@@ -1166,6 +1178,7 @@ export class HunterPack {
     // Once the rest have gone home (`standDown`), only the one left can be sent.
     const free = this.hunters.filter((hunter) => hunter.mode !== 'stunned' && (this.onlyHunterId === null || hunter.id === this.onlyHunterId));
     const hunter =
+      free.find((candidate) => candidate === his) ??
       free.find((candidate) => inGround(candidate.ground, world.player)) ??
       [...free].sort((one, other) => distanceTo(one) - distanceTo(other))[0];
     if (!hunter) {
