@@ -40,7 +40,7 @@ export class TalkingFigure {
     if (this.still) {
       return;
     }
-    const left = box.linesLeft;
+    const left = box.linesLeft ?? [];
     const [line] = left;
     if (line === undefined) {
       this.settle();

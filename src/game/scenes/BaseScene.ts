@@ -1488,7 +1488,7 @@ export class BaseScene extends Phaser.Scene {
   /** Whether Joy has the team, so nobody healed is out before she hands them back. */
   private teamOnTheMachine = false;
   /** Whoever is speaking, moving as they do (`feel/talking.ts`). */
-  private talking: TalkingFigure | null = null;
+  private speaking: TalkingFigure | null = null;
   /** The new partner up in its light, from its ball opening until it is down at the player's heel (`feel/partnerArrives.ts`). */
   private arrival: { readonly shown: PartnerArrival; readonly place: PartnerPlace; readonly greeting: PartnerEmote | null } | null = null;
   /**
@@ -2835,7 +2835,7 @@ export class BaseScene extends Phaser.Scene {
     // And the way mark after them, against this frame's captions: placed
     // before, it stood on a caption for the frame that caption arrived.
     this.tendTheWayMarks(deltaMs);
-    this.talking?.update(deltaMs, this.dialogBox, this.player);
+    this.speaking?.update(deltaMs, this.dialogBox, this.player);
     // Last of all, against where every figure stands this frame.
     this.keepFiguresWholeAtTheCloud();
   }
@@ -9871,7 +9871,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   private createDialogBox(): void {
-    this.talking = new TalkingFigure(this, this.still);
+    this.speaking = new TalkingFigure(this, this.still);
     this.dialogBox = new DialogBox(this, {
       ...speechBox(this.scale),
       // The same drawn window and the same face as the raid's dialogue, so the
@@ -12237,7 +12237,7 @@ export class BaseScene extends Phaser.Scene {
   ): void {
     this.afterSaid = then ?? null;
     this.talkingWithSomebody = about.length > 0;
-    this.talking?.with(about);
+    this.speaking?.with(about);
     const box = speechBox(this.scale);
     const seat = placeDialog({
       viewHeight: this.scale.height,
