@@ -1870,16 +1870,15 @@ describe('a level reached in the middle of a trainer battle', () => {
     knockOutTheLead(scene, renderedTexts);
 
     expect(squirtle.level).toBe(7);
-    // The plate is rewritten as the level is awarded, not on the way out of the
-    // battle: the rest of this fight is played against it. It is the plate of
-    // the slot that Pokemon is standing in, which in a single battle is the one
-    // plate there is.
-    expect(
-      (
-        scene as unknown as { plates: Map<string, { levelText: { text: string } }> }
-      ).plates.get('player0')!.levelText.text,
-    ).toBe('Lv 7');
+    // The plate is rewritten as the line that says the level goes up, not before
+    // it and not on the way out of the battle: the rest of this fight is played
+    // against it. It is the plate of the slot that Pokemon is standing in, which
+    // in a single battle is the one plate there is.
+    const levelOnThePlate = (): string =>
+      (scene as unknown as { plates: Map<string, { levelText: { text: string } }> }).plates.get('player0')!.levelText.text;
+    expect(levelOnThePlate()).toBe('Lv 6');
     readThroughNarration(scene, dialog);
+    expect(levelOnThePlate()).toBe('Lv 7');
     expect(dialog.shownMessages).toContain('SQUIRTLE grew to LV. 7!');
   });
 
