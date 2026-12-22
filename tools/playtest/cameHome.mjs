@@ -9,7 +9,7 @@
 // is skipped once it has begun, and the camera is read every 50ms from then
 // until the player has it back. Prints how much of the place was seen, and for
 // how long, and keeps a picture of the harbour as the film ends (`-a`), with the
-// most of the place in sight as it sparkles (`-b`), and given back (`-c`).
+// place a moment into its sparkle (`-b`), and given back (`-c`).
 // `--clip` keeps every frame of those missions as well, in a folder each.
 // Fails on a place that is never all in the picture, or a camera that does not
 // come back; `--before` is an older build, looked at and not judged.
@@ -118,6 +118,7 @@ try {
     const first = await look();
     let best = { seen: -1 };
     let wholeMs = 0;
+    let sparkling = 0;
     let at = 0;
     let last = first;
     for (let done = 0; at < 6000 && done < 6; at += FRAME_MS) {
@@ -125,9 +126,11 @@ try {
       await step(FRAME_MS);
       last = await look();
       if (last.seen > 0.97 && last.sparkles && !last.film) wholeMs += FRAME_MS;
-      if (last.sparkles && last.seen > best.seen + 0.01) {
-        best = last;
-        await shoot(join(out, `${name}-b.png`));
+      if (last.sparkles && !last.film) {
+        best = last.seen > best.seen ? last : best;
+        sparkling += FRAME_MS;
+        // A moment in: the last of the film's fade lies over the first of it.
+        if (sparkling === 600) await shoot(join(out, `${name}-b.png`));
       }
       done = !last.film && (last.away || last.waking || last.sparkles) ? 0 : done + 1;
     }
