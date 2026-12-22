@@ -341,6 +341,8 @@ import {
 } from '../objectives';
 import { ENRAGE_GRACE_MS, RunPhase, type RunSnapshot } from '../run/RunManager';
 import { hunterFleePenaltyMs } from '../run/fleePenalty';
+import { hunterTeamAgain } from '../run/hunterTeams';
+import type { TrainerBattle } from '../pokemon/battle/battleEngine';
 import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS, formatRaidClock, missionRideCalledMs } from '../run/raidClock';
 import { CLOCK_WINDS_MS, GIFT_LANDS_MS, woundClock, type WoundClock } from '../ui/woundClock';
 import { isLastStandOn } from '../run/lastStand';
@@ -11738,14 +11740,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const rival = prowler ? hunterRival(prowler.rivalId) : this.hunterRival();
     const at = prowler ? prowler.position : distance === null ? null : (this.hunterPackHere()?.lead(this.currentTile)?.position ?? this.hunterState.position);
-    const team = session.plan?.hunter
-      ? createHunterTrainer(
-          session.manager.snapshot().elapsedMs,
-          this.bestTeamOut(),
-          { ...session.plan.hunter, rivalId: rival.id },
-          this.hunterFaces(),
-        ).party
-      : [];
+    const team = session.plan?.hunter ? this.hunterFight(rival).party.filter((pokemon) => !pokemon.isFainted) : [];
     return {
       name: rival.name,
       design: rival.design,
@@ -17986,6 +17981,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (engaged && outcome.defeated) {
       pack.beaten(engaged);
       const session = this.runSession;
+      // Beaten, not got away from: should they come back it is with a new team.
+      delete session?.hunterTeams?.[engaged.rivalId];
       if (session && engaged.rivalId === session.chasedBy) {
         session.chaserBeaten = true;
       }
@@ -18033,7 +18030,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     hunter.stepMs = 0;
     pack.engagedId = hunter.id;
     this.packShouter = hunter;
-    const session = this.runSession!;
     const rival = hunterRival(hunter.rivalId);
     // Met as the catch begins, won or lost: from then on Oak's wireless knows their name and face.
     new SaveManager().recordHunterMet(rival.id);
@@ -18043,21 +18039,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       mapId: this.currentMap.id,
       position: { ...hunter.position },
     };
-    this.pendingTrainerBattle = {
-      trainer: createHunterTrainer(
-        session.manager.snapshot().elapsedMs,
-        this.bestTeamOut(),
-        { ...(session.plan?.hunter ?? DEFAULT_HUNTER_TUNING), rivalId: rival.id },
-        this.hunterFaces(),
-      ),
-      introLines: caughtLines(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter),
-      isHunter: true,
-    };
+    const introLines = this.hunterBringsTheFight(rival);
     const sendsAce = this.warnsOfAceNow(rival);
     this.drawHunterPack();
-    this.playCutscene(
-      hunterCatchCutscene(hunter.id, hunter.position, this.currentTile, this.facing, caughtLines(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter), sendsAce),
-    );
+    this.playCutscene(hunterCatchCutscene(hunter.id, hunter.position, this.currentTile, this.facing, introLines, sendsAce));
   }
 
   /**
@@ -18230,24 +18215,45 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return strongest ? [strongest] : party;
   }
 
+  /**
+   * The fight a hunter brings now. The first time this raid it is matched to
+   * the party that can fight at this moment: one Pokemon for each of theirs
+   * still standing, so a raid that lost two on the way meets fewer. Got away
+   * from and met again, it is the same team, as hurt as it was left
+   * (`run/hunterTeams.ts`), whoever is left to face it.
+   */
+  private hunterFight(rival: HunterRival): TrainerBattle {
+    const session = this.runSession!;
+    const best = this.bestTeamOut();
+    const trainer = createHunterTrainer(
+      session.manager.snapshot().elapsedMs,
+      best,
+      { ...(session.plan?.hunter ?? DEFAULT_HUNTER_TUNING), rivalId: rival.id },
+      this.hunterFaces(),
+    );
+    const again = hunterTeamAgain(session.hunterTeams, rival.id, best);
+    return again ? { ...trainer, party: again } : trainer;
+  }
+
+  /** Caught: the fight is queued, their team is remembered from here on, and what they say as it starts comes back. */
+  private hunterBringsTheFight(rival: HunterRival): readonly string[] {
+    const session = this.runSession!;
+    const best = this.bestTeamOut();
+    const again = hunterTeamAgain(session.hunterTeams, rival.id, best) !== null;
+    const trainer = this.hunterFight(rival);
+    session.hunterTeams = { ...session.hunterTeams, [rival.id]: { best, party: trainer.party, gotAway: again } };
+    const introLines = caughtLines(rival, best, session.plan?.hunter?.rivalStarter, again);
+    this.pendingTrainerBattle = { trainer, introLines, isHunter: true };
+    return introLines;
+  }
+
   /** The one catch: the fight is queued, and the beat that hands it over plays. */
   private catchPlayer(hunter: GridPosition): void {
     // Whichever way the two of them met, the hunter has the player: a search
     // window left running would have it blind to someone it is already holding.
     this.hunterState = { ...this.hunterState, searchRemainingMs: 0 };
     new SaveManager().recordHunterMet(this.hunterRival().id);
-    this.pendingTrainerBattle = {
-      // Matched to the party that can fight *now*: one Pokemon for each of
-      // theirs still standing, so a raid that lost two on the way meets one.
-      trainer: createHunterTrainer(
-        this.runSession!.manager.snapshot().elapsedMs,
-        this.bestTeamOut(),
-        this.runSession!.plan?.hunter && { ...this.runSession!.plan.hunter, rivalId: this.hunterRival().id },
-        this.hunterFaces(),
-      ),
-      introLines: caughtLines(this.hunterRival(), this.bestTeamOut(), this.runSession!.plan?.hunter?.rivalStarter),
-      isHunter: true,
-    };
+    const introLines = this.hunterBringsTheFight(this.hunterRival());
     const sendsAce = this.warnsOfAceNow(this.hunterRival());
     this.playCutscene(
       hunterCatchCutscene(
@@ -18255,7 +18261,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         hunter,
         this.currentTile,
         this.facing,
-        this.pendingTrainerBattle.introLines,
+        introLines,
         sendsAce,
       ),
     );

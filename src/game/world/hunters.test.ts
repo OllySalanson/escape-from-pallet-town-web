@@ -122,6 +122,22 @@ describe('the five hunters', () => {
   });
 
   /**
+   * GIOVANNI said "I am not the others" twice in two minutes (a veteran, 22 Dec
+   * 2026): caught again after getting away, one line of their own, whatever the
+   * clock says by then.
+   */
+  it('says another line the second time they catch you, in their own voice', () => {
+    for (const rival of EVERY_HUNTER) {
+      const [line] = rival.caughtAgain;
+      expect(line.startsWith(`${rival.name}: "`)).toBe(true);
+      expect([...rival.caught, ...rival.lateCaught, rival.getaway]).not.toContain(line);
+      expect(caughtLines(rival, false, undefined, true)).toBe(rival.caughtAgain);
+      expect(caughtLines(rival, true, 'charmander', true)).toBe(rival.caughtAgain);
+    }
+    expect(new Set(EVERY_HUNTER.map((rival) => rival.caughtAgain[0])).size).toBe(EVERY_HUNTER.length);
+  });
+
+  /**
    * BLUE said "CHARMANDER beats that" as he took it off the rail and then
    * fought with an Eevee (first-hour critic, 3 Dec 2026): his catch says which
    * he brings now and when the other comes.
@@ -167,7 +183,7 @@ describe('a hunter is never a gym leader', () => {
     ];
     for (const rival of HUNTER_RIVALS) {
       expect(leaders).not.toContain(rival.name);
-      for (const line of [...rival.caught, ...rival.lateCaught, rival.getaway, rival.defeat, ...Object.values(rival.hall)]) {
+      for (const line of [...rival.caught, ...rival.lateCaught, ...rival.caughtAgain, rival.getaway, rival.defeat, ...Object.values(rival.hall)]) {
         expect(leaders.filter((leader) => line.includes(leader)), line).toEqual([]);
       }
     }
