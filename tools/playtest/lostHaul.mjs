@@ -58,6 +58,8 @@ try {
     await wait(350);
   };
   const shot = async (name) => {
+    // Keys put the touch pad away: a finger brings it back for the picture.
+    if (phone) await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
     await page.screenshot(`${outDir}/${name}.png`);
     console.log(`     ${outDir}/${name}.png`);
   };
