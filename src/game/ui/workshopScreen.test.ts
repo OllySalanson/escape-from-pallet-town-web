@@ -4,11 +4,11 @@ import { workshopShown, type MachineShown, type WorkshopShown } from '../base/wo
 import { Stash } from '../stash';
 import { fixtureArt } from './fixturePicture';
 import type { MachinePictures } from './machinePicture';
-import { markAt, nearMachine, partsOnTheFloor, workshopFoot, workshopScreen } from './workshopScreen';
+import { brockBeside, markAt, nearMachine, partsOnTheFloor, workshopFoot, workshopScreen } from './workshopScreen';
 
 const pictures = (id: string): MachinePictures => {
   const { width, height } = fixtureArt(id)!;
-  return { width, height, colour: `${id}-colour`, chalk: `${id}-chalk`, smallColour: `${id}-small-colour`, smallChalk: `${id}-small-chalk`, nearColour: `${id}-near-colour`, nearChalk: `${id}-near-chalk` };
+  return { width, height, colour: `${id}-colour`, chalk: `${id}-chalk`, smallColour: `${id}-small-colour`, smallChalk: `${id}-small-chalk`, nearColour: `${id}-near-colour`, nearChalk: `${id}-near-chalk`, bay: `${id}-bay` };
 };
 const shownWith = (stock: Readonly<Record<string, number>> = {}, built: readonly string[] = []): WorkshopShown => {
   const stash = new Stash();
@@ -19,7 +19,7 @@ const machine = (shown: WorkshopShown, id: string): MachineShown => shown.machin
 const roomFor = (shown: WorkshopShown, touch = false): WorkshopRoom =>
   workshopRoom({ ...(touch ? { width: 375, height: 607, ratio: 2, world: 2 } : { width: 1200, height: 720, ratio: 1, world: 3 }), touch, machines: shown.machines.map(({ id }) => ({ id, ...pictures(id) })) });
 const FIGURE = { src: 'somebody', width: 32, height: 64, foot: 8 };
-const screenOf = (shown: WorkshopShown, touch = false): string => workshopScreen({ room: roomFor(shown, touch), shown, touch, you: FIGURE, brock: FIGURE, pictures });
+const screenOf = (shown: WorkshopShown, touch = false): string => workshopScreen({ room: roomFor(shown, touch), shown, touch, you: FIGURE, pictures });
 
 describe("BROCK'S WORKSHOP on the page", () => {
   it('hangs every machine on the slate, in its colours once it stands and in chalk until then', () => {
@@ -31,12 +31,12 @@ describe("BROCK'S WORKSHOP on the page", () => {
     expect(markup).not.toContain('padlock');
   });
 
-  it('has the X where the others have it, a sign, and nobody but the two of them', () => {
+  it('has the X where the others have it, a sign, and nobody on it but the player', () => {
     const markup = screenOf(shownWith());
     expect(markup).toContain('data-close');
     expect(markup).toContain('Brock’s Workshop</h1>');
     expect(markup).not.toContain('kit-board');
-    expect(markup.match(/class="rescue-you works-who"/g)).toHaveLength(2);
+    expect(markup.match(/class="rescue-you works-who"/g)).toHaveLength(1);
   });
 
   it('draws them at half the size on a phone with room for no more, corners and all', () => {
@@ -51,7 +51,9 @@ describe("BROCK'S WORKSHOP on the page", () => {
 
 describe('the one on the floor', () => {
   const room = roomFor(shownWith());
-  const risenOf = (shown: WorkshopShown): number => Number(/--risen:(\d+)/.exec(nearMachine(machine(shown, 'radio-mast'), room, pictures('radio-mast')))![1]);
+  const near = (shown: WorkshopShown, id: string, from?: number): string =>
+    nearMachine({ machine: machine(shown, id), room, pictures: pictures(id), brock: FIGURE, ...(from === undefined ? {} : { from }) });
+  const risenOf = (shown: WorkshopShown): number => Number(/--risen:(\d+)/.exec(near(shown, 'radio-mast'))![1]);
   const tall = pictures('radio-mast').height * 2;
 
   it('has its colours as far up it as there are parts, never quite up with one still to find', () => {
@@ -62,12 +64,32 @@ describe('the one on the floor', () => {
   });
 
   it('is only chalk with no part in, and only itself with them all', () => {
-    const none = nearMachine(machine(shownWith(), 'beacon'), room, pictures('beacon'));
+    const none = near(shownWith(), 'beacon');
     expect(none).toContain('beacon-near-chalk');
     expect(none).not.toContain('beacon-near-colour');
-    const all = nearMachine(machine(shownWith({}, ['beacon']), 'beacon'), room, pictures('beacon'));
+    const all = near(shownWith({}, ['beacon']), 'beacon');
     expect(all).toContain('beacon-near-colour');
     expect(all).not.toContain('beacon-near-chalk');
+  });
+
+  it('has BROCK knocking its parts in, and leaning on his hammer where there is nothing to knock', () => {
+    expect(near(shownWith({ 'cable-coil': 1 }), 'beacon')).toContain('is-working');
+    expect(near(shownWith({ 'cable-coil': 3, 'lamp-oil': 4 }), 'beacon')).toContain('is-working');
+    expect(near(shownWith(), 'beacon')).not.toContain('is-working');
+    expect(near(shownWith({}, ['beacon']), 'beacon')).not.toContain('is-working');
+    expect(near(shownWith({}, ['beacon']), 'beacon')).toContain('works-brock');
+  });
+
+  it('has him a hammer from its side however wide it is, and coming over from the last one', () => {
+    const [narrow, wide] = [brockBeside(room, pictures('radio-mast')), brockBeside(room, pictures('recovery-bay-1'))];
+    expect(wide).toBeGreaterThan(narrow);
+    for (const [id, beside] of [['radio-mast', narrow], ['recovery-bay-1', wide]] as const) {
+      const gap = beside - pictures(id).width;
+      expect(gap, id).toBeGreaterThan(20);
+      expect(gap, id).toBeLessThanOrEqual(25);
+    }
+    expect(near(shownWith(), 'radio-mast')).toContain('--from:0"');
+    expect(near(shownWith(), 'radio-mast', wide)).toContain(`--from:${wide - narrow}"`);
   });
 
   it('has what it takes at its foot, counted, until it stands', () => {

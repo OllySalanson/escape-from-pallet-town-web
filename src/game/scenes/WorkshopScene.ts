@@ -8,6 +8,7 @@ import type { FeedbackDetail, ProvidesFeedbackContext } from '../feedback/feedba
 import type { WorkshopVault } from '../hub/workshop';
 import { touchPlay } from '../input/touchPlay';
 import { getIdleFrame } from '../playerFrames';
+import { withHisHammer } from '../ui/brockAtWork';
 import { KitRoomStage } from '../ui/kitRoomStage';
 import { pressesTheRail } from '../ui/kitRoomView';
 import { machinePictures, type MachinePictures } from '../ui/machinePicture';
@@ -15,7 +16,7 @@ import { playRefusal } from '../ui/menuMotion';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { nearPicture } from '../ui/nearPicture';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
-import { markAt, nearMachine, partsOnTheFloor, workshopFoot, workshopScreen } from '../ui/workshopScreen';
+import { brockBeside, markAt, nearMachine, partsOnTheFloor, workshopFoot, workshopScreen } from '../ui/workshopScreen';
 import { CHARACTER_DESIGN_SHEET_COLUMNS, characterDesignTextureKey } from '../world/characterDesigns';
 
 export interface WorkshopSceneData {
@@ -60,6 +61,8 @@ export class WorkshopScene extends Phaser.Scene implements ProvidesFeedbackConte
   private chosen = '';
   /** The one drawn there now, and how much of it: drawn again only when it is another. */
   private near = '';
+  /** Where BROCK stands at it, from the middle of the room: the next one, he comes over from here. */
+  private brockAt: number | undefined;
 
   public constructor() {
     super('workshop');
@@ -73,6 +76,7 @@ export class WorkshopScene extends Phaser.Scene implements ProvidesFeedbackConte
     this.room = undefined;
     this.roomFor = '';
     this.near = '';
+    this.brockAt = undefined;
     this.readTheSave();
     this.chosen = this.machine(data.build ?? '')?.id ?? this.shown.next;
     const covered = (): void => this.stage.takePhone(false);
@@ -167,7 +171,6 @@ export class WorkshopScene extends Phaser.Scene implements ProvidesFeedbackConte
         shown,
         touch: touchPlay(),
         you: nearPicture(this, asked.you, getIdleFrame('right')),
-        brock: nearPicture(this, characterDesignTextureKey('brock'), getIdleFrame('left', CHARACTER_DESIGN_SHEET_COLUMNS)),
         pictures: (id) => this.pictures(id),
       }),
     );
@@ -204,7 +207,7 @@ export class WorkshopScene extends Phaser.Scene implements ProvidesFeedbackConte
     }
   }
 
-  /** The chosen one on the floor with its colours rising up it, its parts at its foot, the corners round it on the slate, and what it does. */
+  /** The chosen one on the floor with BROCK knocking its colours up it, its parts at its foot, the corners round it on the slate, and what it does. */
   private showChosen(): void {
     const { room } = this;
     const root = this.overlay?.root;
@@ -218,7 +221,9 @@ export class WorkshopScene extends Phaser.Scene implements ProvidesFeedbackConte
     const pictures = this.pictures(machine.id);
     if (this.near !== machine.id) {
       this.near = machine.id;
-      near.innerHTML = nearMachine(machine, room, pictures);
+      const brock = nearPicture(this, characterDesignTextureKey('brock'), getIdleFrame('left', CHARACTER_DESIGN_SHEET_COLUMNS), { called: 'hammer', by: withHisHammer });
+      near.innerHTML = nearMachine({ machine, room, pictures, brock, ...(this.brockAt === undefined ? {} : { from: this.brockAt }) });
+      this.brockAt = brockBeside(room, pictures);
     }
     parts.innerHTML = partsOnTheFloor(machine);
     this.toWholePixels(parts, room);
@@ -247,7 +252,7 @@ export class WorkshopScene extends Phaser.Scene implements ProvidesFeedbackConte
 
   // -- what a press does ----------------------------------------------------------------------------------
 
-  /** BUILD or MOVE: out into the yard with it. Short of a part, or of another machine, that is what shakes its head. */
+  /** BUILD or MOVE: out into the yard with it. Short of a part, or of another machine, that shakes, and so does BROCK. */
   private act(): void {
     this.readTheSave();
     const machine = this.machine(this.chosen);
@@ -270,7 +275,7 @@ export class WorkshopScene extends Phaser.Scene implements ProvidesFeedbackConte
       machine.state === 'short'
         ? [...(root?.querySelectorAll<HTMLElement>('.works-floor .part-tag.is-short') ?? [])]
         : [root?.querySelector<HTMLElement>(first ? `${machineOf(first.id)} > img` : '.works-machine')];
-    why.forEach((each) => playRefusal(each));
+    [...why, root?.querySelector<HTMLElement>('.works-brock')].forEach((each) => playRefusal(each));
   }
 
   /** A finger's tap on one of them, or a click: it chooses it, and the foot has the button for it. */

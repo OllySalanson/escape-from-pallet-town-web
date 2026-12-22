@@ -4,8 +4,8 @@ import { FINGERTIP, SAID, type Box } from './bagRoomArt';
 /**
  * BROCK'S WORKSHOP seen from close to (22 Dec 2026): his slate wall with every
  * machine he can build chalked up on it, and between the player and BROCK the
- * one they are looking at, chalked on his floor at the size it will be. One
- * thing to read: how much of it is there.
+ * one they are looking at, at the size it will be. One thing to read: how much
+ * of it is there.
  *
  * `workshopRoom` is where everything stands on whatever screen it is asked to
  * fill, and `paintWorkshopRoom` paints it a game pixel to the pixel in the inks
@@ -209,7 +209,7 @@ const stepOf = (ramp: readonly Rgb[], level: number, x: number, y: number): Rgb 
   return ramp[Math.min(ramp.length - 1, dithered(clamped - whole, x, y) ? whole + 1 : whole)];
 };
 
-/** How lit the room is at a point, 0 to 1: the one lamp is over the bay. */
+/** How lit the room is at a point, 0 to 1: the one lamp is over the machine. */
 function lampAt({ middle, bay, width }: WorkshopRoom, x: number, y: number): number {
   const across = (x + 0.5 - middle) / Math.max(150, width * 0.52);
   const down = y > bay ? (y - bay) / 84 : (bay - y) / 230;
@@ -233,7 +233,6 @@ export function paintWorkshopRoom(into: Uint8ClampedArray, room: WorkshopRoom): 
   for (let x = 0; x < width; x += 1) {
     [GOLD_LIT, GOLD, GOLD_DEEP, OUTLINE].forEach((ink, row) => put(x, rail + row, ink));
   }
-  paintBay(room, put);
 }
 
 /** The room's own blue panels, going up into the dark, over a skirting board. */
@@ -300,22 +299,6 @@ function paintSlate(room: WorkshopRoom, { x: left, y: top, width, height }: Box,
     for (let x = at; x < at + long; x += 1) {
       put(x, foot - 2, ink);
       put(x, foot - 3, OUTLINE);
-    }
-  }
-}
-
-/** The chalk on the floor where the machine will stand. */
-function paintBay({ middle, bay }: WorkshopRoom, put: Put): void {
-  const [half, up, down] = [70, 10, 5];
-  for (let y = bay - up; y <= bay + down; y += 1) {
-    const out = Math.round(half + (y - bay) * 0.5);
-    for (let x = middle - out; x < middle + out; x += 1) {
-      const side = Math.min(x - (middle - out), middle + out - 1 - x) < 2;
-      const end = y === bay - up || y >= bay + down - 1;
-      // Drawn with the flat of the stick: it breaks where the slats do.
-      if ((side || end) && scatter(x * 5 + 1, y * 7 + 3) > 0.18) {
-        put(x, y, CHALK);
-      }
     }
   }
 }

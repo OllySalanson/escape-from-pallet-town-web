@@ -163,15 +163,64 @@ body {
     background-position-x: calc(var(--u) * -11 * var(--frames));
   }
 }
-/* BROCK'S WORKSHOP: a machine's colours rising up it, and its chalk giving way to them. */
-@keyframes works-rises {
+/* BROCK'S WORKSHOP: he comes over to the machine you turn to and gives it two
+   knocks, and at each its colours go half way further up it and its chalk gives
+   way to them. The poses are his three, side by side (`ui/brockAtWork.ts`). */
+@keyframes works-comes-over {
   from {
+    translate: calc(var(--u) * var(--from)) 0;
+  }
+  50% {
+    translate: calc(var(--u) * var(--from) / 2) calc(var(--u) * -4);
+  }
+}
+@keyframes works-knocks {
+  0%,
+  44% {
+    translate: calc(var(--u) * -96) 0;
+  }
+  22%,
+  68% {
+    translate: calc(var(--u) * -192) 0;
+  }
+  92% {
+    translate: 0 0;
+  }
+}
+@keyframes works-jolts {
+  22%,
+  68% {
+    translate: calc(var(--u) * -1) 0;
+  }
+  30%,
+  76% {
+    translate: 0 0;
+  }
+}
+@keyframes works-rises {
+  0%,
+  22% {
     clip-path: inset(100% 0 0 0);
+  }
+  38%,
+  68% {
+    clip-path: inset(calc(var(--u) * (var(--tall) - var(--risen) / 2)) 0 0 0);
+  }
+  84% {
+    clip-path: inset(calc(var(--u) * (var(--tall) - var(--risen))) 0 0 0);
   }
 }
 @keyframes works-gives-way {
-  from {
+  0%,
+  22% {
     clip-path: inset(0 0 0 0);
+  }
+  38%,
+  68% {
+    clip-path: inset(0 0 calc(var(--u) * var(--risen) / 2) 0);
+  }
+  84% {
+    clip-path: inset(0 0 calc(var(--u) * var(--risen)) 0);
   }
 }
 /* The red arrow over the thing the cursor is on, bobbing. */
@@ -9701,7 +9750,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 
 /* --- BROCK'S WORKSHOP (`ui/workshopScreen.ts`, `scenes/WorkshopScene.ts`):
    his slate with every machine chalked on it, and the one looked at between the
-   player and him, in its colours as far up it as there are parts. ------------ */
+   player and him, in its colours as far up it as there are parts. He comes over
+   to it with his hammer (`works-comes-over`), and knocks them in. ------------ */
 .pixel-ui .kit-room .works-hung,
 .pixel-ui .kit-room .works-hung:is(:focus, :hover) {
   background: none;
@@ -9739,13 +9789,44 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   height: 100%;
   image-rendering: pixelated;
 }
+.pixel-ui .kit-room .works-bay {
+  position: absolute;
+  image-rendering: pixelated;
+}
+.pixel-ui .kit-room .works-pose {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.pixel-ui .kit-room .works-pose > img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% * var(--poses));
+  height: 100%;
+  image-rendering: pixelated;
+}
+.pixel-ui .kit-room .works-brock {
+  position: absolute;
+  animation: works-comes-over 0.16s steps(2, end);
+}
+.pixel-ui .kit-room .is-working .works-pose > img {
+  animation: works-knocks 0.72s 0.16s step-end;
+}
+.pixel-ui .kit-room .is-working .works-machine {
+  animation: works-jolts 0.72s 0.16s step-end;
+}
 .pixel-ui .kit-room .works-chalk {
   clip-path: inset(0 0 calc(var(--u) * var(--risen)) 0);
-  animation: works-gives-way 0.36s steps(9, end);
+}
+.pixel-ui .kit-room .is-working .works-chalk {
+  animation: works-gives-way 0.72s 0.16s steps(4, end) backwards;
 }
 .pixel-ui .kit-room .works-risen {
   clip-path: inset(calc(var(--u) * (var(--tall) - var(--risen))) 0 0 0);
-  animation: works-rises 0.36s steps(9, end);
+}
+.pixel-ui .kit-room .is-working .works-risen {
+  animation: works-rises 0.72s 0.16s steps(4, end) backwards;
 }
 /* The parts for it, at its foot. */
 .pixel-ui .kit-room .works-floor {
@@ -9766,7 +9847,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   box-shadow: 0 0 0 var(--u) var(--kit-ink);
 }
 @media (prefers-reduced-motion: reduce) {
-  .pixel-ui .kit-room :is(.works-chalk, .works-risen) {
+  .pixel-ui .kit-room .works-now :is(.works-brock, .works-pose > img, .works-machine, .works-chalk, .works-risen) {
     animation: none;
   }
 }

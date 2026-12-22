@@ -1,3 +1,4 @@
+import { scatter } from '../base/arenaHall';
 import type { FigurePixels } from './fineFigure';
 import { drawFixture, fixtureArt } from './fixturePicture';
 
@@ -143,6 +144,26 @@ export function halfTheSize({ width, height, data }: FigurePixels): FigurePixels
   return small;
 }
 
+/** The chalk on his floor round where a machine stands: this far out either side of it, behind its foot and in front. */
+export const BAY = { beside: 9, behind: 10, before: 6 } as const;
+
+/** The bay for a machine this wide on the floor, a little wider at the front than at the back. */
+export function bayInChalk(wide: number): FigurePixels {
+  const bay = blank(wide + BAY.beside * 2, BAY.behind + BAY.before);
+  for (let y = 0; y < bay.height; y += 1) {
+    const from = Math.floor((bay.height - 1 - y) / 2);
+    for (let x = from; x < bay.width - from; x += 1) {
+      const side = Math.min(x - from, bay.width - from - 1 - x) < 2;
+      const end = y === 0 || y >= bay.height - 2;
+      // Drawn with the flat of the stick: it breaks where the slats do.
+      if ((side || end) && scatter(x * 5 + 1, y * 7 + 3) > 0.18) {
+        bay.data.set(CHALK, (y * bay.width + x) * 4);
+      }
+    }
+  }
+  return bay;
+}
+
 /** One machine, each way the workshop draws it, as pictures for the page. */
 export interface MachinePictures {
   /** As the yard has it. */
@@ -156,6 +177,8 @@ export interface MachinePictures {
   /** On the floor, at twice the size. */
   readonly nearColour: string;
   readonly nearChalk: string;
+  /** And the chalk round it there. */
+  readonly bay: string;
 }
 
 const NONE = 'data:,';
@@ -184,7 +207,7 @@ export function machinePictures(upgradeId: string, image: (textureKey: string) =
   const canvas = typeof document === 'undefined' ? undefined : Object.assign(document.createElement('canvas'), { width, height });
   const context = canvas?.getContext?.('2d', { willReadFrequently: true });
   if (!art || !canvas || !context) {
-    return { width, height, colour: NONE, chalk: NONE, smallColour: NONE, smallChalk: NONE, nearColour: NONE, nearChalk: NONE };
+    return { width, height, colour: NONE, chalk: NONE, smallColour: NONE, smallChalk: NONE, nearColour: NONE, nearChalk: NONE, bay: NONE };
   }
   drawFixture(canvas, art, image);
   const yard = context.getImageData(0, 0, width, height);
@@ -198,6 +221,7 @@ export function machinePictures(upgradeId: string, image: (textureKey: string) =
     smallChalk: addressOf(chalked(small, 'small')),
     nearColour: addressOf(twiceTheSize(yard)),
     nearChalk: addressOf(doubled(chalked(yard))),
+    bay: addressOf(bayInChalk(width * 2)),
   };
   made.set(upgradeId, pictures);
   return pictures;

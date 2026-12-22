@@ -1,19 +1,18 @@
-// Stands in front of a rung you can afford, one you cannot, and one behind a
-// door, and asks the screen the four questions a player asks before spending:
-// what is it, what does it cost, what do I hold, and what is stopping me.
+// Stands at Bill's list in front of a thing you can afford and one you cannot,
+// and asks the screen the four questions a player asks before spending: what is
+// it, what does it cost, what do I hold, and what is stopping me.
+// BROCK'S WORKSHOP is `workshop.mjs`'s.
 //
 //   node tools/playtest/shopScreens.mjs <url> <out dir> [--window=1600x900]
 //
 // It walks the cursor with the arrow keys rather than clicking, because the
 // detail pane has to follow the cursor and not the mouse, and it photographs
-// every state it stops in. It also arms a rung and a barter and checks that the
-// first press spends nothing, which is the one promise a screenshot cannot show,
-// and builds the rung - put down out in the yard - to see it take its materials
-// there and not before, and no Pokemon.
+// every state it stops in. It also arms a barter and checks that the first
+// press spends nothing, which is the one promise a screenshot cannot show.
 //
-// One card on the right of Brock's bench and of Bill's list answers for
-// whichever card the cursor is on (`src/game/ui/shopCard.ts`): this fails if it
-// answers for another, if none or two are up, or if its price is not the card's.
+// One card on the right of Bill's list answers for whichever card the cursor is
+// on (`src/game/ui/shopCard.ts`): this fails if it answers for another, if none
+// or two are up, or if its price is not the card's.
 import { mkdirSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, sceneIs, walkIntoBase } from './deploy.mjs';
@@ -26,9 +25,8 @@ const tag = `${window.width}x${window.height}`;
 mkdirSync(out, { recursive: true });
 
 /**
- * A save standing mid-way through both shelves: enough parts for the first
- * locker, nothing like enough for the second, and Bill opened as far
- * as TRUSTED so his table has an affordable deal, a short one and a shut one.
+ * A save standing mid-way through Bill's shelves: opened as far as TRUSTED, so
+ * his table has an affordable deal and a short one.
  */
 const SEED = `(() => {
   const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
@@ -72,7 +70,7 @@ const READING = `(() => {
   const panes = [...document.querySelectorAll('.shop-card[data-shown-by]')].filter((pane) => !pane.hidden && drawn(pane));
   return {
     on: text(focused?.querySelector('.px-name')) ?? text(focused),
-    price: texts(focused, '.workshop-cost small, .workshop-after-words, .price-tag, .part-tag small, .px-tag'),
+    price: texts(focused, '.price-tag, .part-tag small, .px-tag'),
     help: text(document.querySelector('[data-help-text]')),
     // Anything drawn outside the screen, named well enough to find it again.
     escaped: (() => {
@@ -89,13 +87,10 @@ const READING = `(() => {
       id: pane.dataset.shownBy,
       title: text(pane.querySelector('.shop-head > span:first-child')),
       state: text(pane.querySelector('.shop-head > span:nth-child(2)'))?.toUpperCase() ?? null,
-      // What it does: a build shows it as a picture of a raid, a thing for sale says it in one line.
-      pictured: drawn(pane.querySelector('.ws-picture')) && pane.querySelector('.ws-picture').childElementCount > 0,
       line: text(pane.querySelector('.shop-line')),
       parts: texts(pane, '.part-tag small'),
       money: text(pane.querySelector('.shop-roll')),
-      // The padlock carries its own word for a reader that cannot see it.
-      blocked: text(pane.querySelector('.workshop-after, .px-warning'))?.replace(/^Locked/, '').trim() ?? null,
+      blocked: text(pane.querySelector('.px-warning')),
       go: text(pane.querySelector('.shop-go')),
       cut: pane.scrollHeight - pane.clientHeight > 1,
     })),
@@ -115,13 +110,6 @@ try {
     await page.tap(code);
     await sleep(160);
   };
-  const clickSel = async (selector) => {
-    await page.waitFor(
-      `(() => { const b = document.querySelector(${JSON.stringify(selector)}); if (!b) return false; b.click(); return true; })()`,
-      { what: selector },
-    );
-    await sleep(260);
-  };
   const read = async () => JSON.parse(await page.evaluate(`JSON.stringify(${READING})`));
   const shoot = async (name) => {
     await sleep(280);
@@ -131,7 +119,7 @@ try {
   const paneFor = (reading) => reading.open.find((open) => open.id === reading.shows);
   const say = (reading) => {
     const pane = paneFor(reading);
-    const does = pane?.line ?? (pane?.pictured ? 'in a raid, pictured' : '-');
+    const does = pane?.line ?? '-';
     console.log(`  ${String(reading.on).padEnd(18)} | ${does} | ${reading.price.join(', ') || '-'} | ${pane?.state ?? '-'} | ${pane?.go ?? pane?.blocked ?? '-'}`);
   };
 
@@ -151,100 +139,9 @@ try {
   await page.waitFor(sceneIs('base'));
   await sleep(500);
 
-  // The ladder is laid out in columns, so the cursor is walked with all four
-  // arrows rather than down one lane: a rung the keyboard cannot reach is a
-  // rung the pane can never answer for.
+  // His cards stand in columns, so the cursor is walked with all four arrows.
   const times = (key, count) => Array.from({ length: count }, () => key);
   const walk = [...times('ArrowLeft', 8), ...times('ArrowRight', 8), ...times('ArrowDown', 8), ...times('ArrowUp', 8), ...times('ArrowDown', 8)];
-
-  console.log('Brock, one rung at a time:');
-  await walkIntoBase(page, 'brocks-workshop');
-  await sleep(400);
-  const seen = new Map();
-  for (const key of ['', ...walk]) {
-    if (key) await press(key);
-    const reading = await read();
-    if (!reading.on || seen.has(reading.on)) continue;
-    seen.set(reading.on, reading);
-    say(reading);
-    // The card says what it costs, and the pane on the right answers for the
-    // one the cursor is on: what it does in a raid, what it is built with
-    // against what is spare, what is stopping it, and the key that builds it.
-    if (reading.price.length === 0) fail(`${reading.on} shows no price`);
-    for (const escaped of reading.escaped) fail(`drawn off the screen: ${escaped}`);
-    const pane = paneFor(reading);
-    if (!pane) fail(`${reading.on} opens no pane`);
-    else {
-      if (reading.open.length !== 1) fail(`${reading.on} has ${reading.open.length} panes up at once`);
-      // The card's name is the short one: HEALING I for the Healing Machine I, WARD for The Ward.
-      const titled = String(pane.title).toUpperCase().split(' ');
-      if (!String(reading.on).toUpperCase().split(' ').every((word) => titled.includes(word))) fail(`the pane for ${reading.on} is headed ${pane.title}`);
-      if (!pane.pictured) fail(`${reading.on}'s pane shows nothing of what it does`);
-      if (pane.cut) fail(`${reading.on}'s pane is cut`);
-      if (pane.state === 'LOCKED') {
-        if (!/^after \S/i.test(pane.blocked ?? '')) fail(`${reading.on} is locked and never says behind what: ${pane.blocked}`);
-        if (!/^needs \S/i.test(reading.price.join(' '))) fail(`${reading.on}'s card is locked and never says what it needs: ${reading.price}`);
-      } else {
-        if (pane.parts.length === 0) fail(`${reading.on}'s pane prices nothing`);
-        if (pane.parts.join() !== reading.price.join()) fail(`${reading.on} costs ${reading.price} on its card and ${pane.parts} on its pane`);
-      }
-      const short = pane.parts.some((part) => /^\d+ of \d+$/.test(part));
-      if (pane.state === 'SHORT' && !(short && /still needs/i.test(reading.help ?? ''))) {
-        fail(`${reading.on} is short and never says of what: ${pane.parts} / ${reading.help}`);
-      }
-      if (pane.state === 'READY' && short) fail(`${reading.on} is ready and short of ${pane.parts}`);
-      if (/build it/i.test(pane.go ?? '') !== (pane.state === 'READY')) fail(`${reading.on} is ${pane.state} and its key says ${pane.go}`);
-    }
-    await shoot(`workshop-${String(reading.on).toLowerCase().replace(/\W+/g, '-')}`);
-  }
-  if (seen.size < 7) fail(`the arrow keys reached only ${seen.size} of the seven rungs`);
-  for (const wanted of ['READY', 'SHORT', 'LOCKED']) {
-    if (![...seen.values()].some((reading) => paneFor(reading)?.state === wanted)) {
-      fail(`no rung in the state ${wanted} was stood in front of`);
-    }
-  }
-
-  // A rung is asked again before it is built, exactly as a barter is: the
-  // first press spends nothing, keeping them spends nothing, and only the
-  // second button builds it - out of materials, never a Pokemon.
-  const pokemonBefore = await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).stash.pokemon.length`);
-  const ladderBefore = await page.evaluate(`localStorage.getItem('${SAVE_KEY}')`);
-  // Pointed at and pressed, as a player does it: a scripted click leaves the
-  // cursor where it was, which no real press can.
-  const pressRung = async () => {
-    await page.evaluate(`document.querySelector('[data-outfit]:not([aria-disabled])').focus()`);
-    await press('Enter');
-    await sleep(340);
-  };
-  await pressRung();
-  const armedRung = await read();
-  say(armedRung);
-  await shoot('workshop-armed');
-  if ((await page.evaluate(`localStorage.getItem('${SAVE_KEY}')`)) !== ladderBefore) fail('one press on a rung spent its materials');
-  if (!/not now/i.test(String(armedRung.on))) fail(`the armed cursor rests on "${armedRung.on}", not on NOT NOW`);
-  await press('Enter');
-  await sleep(340);
-  if ((await page.evaluate(`localStorage.getItem('${SAVE_KEY}')`)) !== ladderBefore) fail('keeping the materials spent them anyway');
-  await pressRung();
-  await clickSel('[data-outfit-confirm]');
-  // Where it stands is chosen out in the yard, and the parts are spent there,
-  // when it is put down (`base/fixturePlacing.ts`): not before.
-  await page.waitFor(`${sceneIs('base')} && Boolean(${GAME}.scene.getScene('base').placing)`, { what: 'the yard, asking where it stands' });
-  await sleep(400);
-  const partsSpent = `(() => { const s = JSON.parse(localStorage.getItem('${SAVE_KEY}')); return JSON.stringify([s.raidProgress.workshopUpgrades ?? [], s.stash.items['parts-crate']]); })()`;
-  if ((await page.evaluate(partsSpent)) !== '[[],6]') fail(`BUILD IT spent the parts before a place was chosen: ${await page.evaluate(partsSpent)}`);
-  await shoot('workshop-placing');
-  await press('Enter');
-  await page.waitFor(`!${GAME}.scene.getScene('base').placing`, { what: 'the build put down' });
-  await sleep(400);
-  const built = await page.evaluate(`JSON.stringify(JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress.workshopUpgrades)`);
-  console.log(`  built: ${built}`);
-  await shoot('workshop-built');
-  if (built !== '["secure-locker-1"]') fail(`Locker I put down in the yard built ${built}`);
-  if ((await page.evaluate(partsSpent)) !== '[["secure-locker-1"],2]') fail(`Locker I took the wrong parts: ${await page.evaluate(partsSpent)}`);
-  if ((await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).stash.pokemon.length`)) !== pokemonBefore) {
-    fail('building a rung took a Pokemon');
-  }
 
   console.log('Bill:');
   await walkIntoBase(page, 'bills-cottage');

@@ -3,12 +3,13 @@
 // come in (`src/game/base/workshopShown.ts`).
 //
 //   node tools/playtest/workshop.mjs <test-mode build url> <out-dir> [after|before]
-//        [--at=nothing,partway,ready,standing,all] [--sizes=1280x720,portrait,small]
+//        [--at=nothing,partway,ready,standing,all] [--sizes=1280x720,portrait,small] [--knocks]
 //
 // `--at` is the save it is stood at with: no part put by; some of four of them;
 // the parts of RESCUE I; three machines standing and the BEACON's parts put by;
 // and all seven standing. `--sizes` is a window, or a phone of `phone.mjs`,
-// which is then played by touch alone. `before` photographs what his plans
+// which is then played by touch alone. `--knocks` films BROCK coming over to a
+// machine and knocking its parts in, step by step, and nothing else. `before` photographs what his plans
 // opened on a build from before it was a room, and holds nothing.
 //
 // It opens it from his plans on the wall, and then: everything to press is on
@@ -28,6 +29,7 @@ const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const [url = 'http://localhost:4173/', out = 'workshop-shots', which = 'after'] = args.filter((arg) => !arg.startsWith('--'));
 const before = which === 'before';
+const knocking = args.includes('--knocks');
 const ALL = ['radio-mast', 'beacon', 'secure-locker-1', 'secure-locker-2', 'recovery-bay-1', 'recovery-bay-2', 'quarantine-ward'];
 const STAGES = {
   nothing: { items: {}, built: [] },
@@ -95,7 +97,8 @@ async function play(stage, size) {
         presses: [...root.querySelectorAll('button')].map((el) => ({ on: el.className + ' ' + (el.dataset.machine ?? ''), ...box(el) })),
         big: only('.kit-foot .kit-press:not(.is-quiet)'), close: only('.kit-close'), foot: only('.kit-foot'), sign: only('.kit-sign'),
         near: only('.works-machine'), parts: [...root.querySelectorAll('.works-floor .part-tag')].map((el) => ({ says: el.textContent.trim(), ...box(el) })),
-        who: [...root.querySelectorAll('.works-who img')].map(box),
+        // The middle of them, below the head: the picture BROCK is in has room round him for his hammer.
+        who: [...root.querySelectorAll('.works-who')].map((el) => { const { x, y, wide, tall } = box(el); const u = tall / 96; return { x: x + wide / 2 - 9 * u, y: y + tall * 0.6, wide: 18 * u, tall: tall * 0.36 }; }),
         says: root.querySelector('.kit-foot .kit-press span')?.textContent.trim(), name: root.querySelector('.kit-foot .kit-name')?.textContent, does: root.querySelector('.kit-foot .kit-does')?.textContent,
         cut: [...root.querySelectorAll('.kit-sign, .kit-press span, .kit-name, .kit-does, .part-tag')].filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0).map((el) => el.textContent),
         wide: innerWidth, high: innerHeight,
@@ -111,7 +114,7 @@ async function play(stage, size) {
     check(crossed.length === 0, `${when}: no machine is over another${crossed.length ? `: ${crossed}` : ''}`);
     const underFoot = [...at.parts, at.near, ...at.who].filter((each) => over(each, at.foot));
     check(underFoot.length === 0, `${when}: nothing on the floor is under the foot`);
-    const onSomebody = at.parts.filter((part) => at.who.some((who) => over(part, { ...who, y: who.y + who.tall * 0.25, tall: who.tall * 0.6, x: who.x + who.wide * 0.25, wide: who.wide * 0.5 })));
+    const onSomebody = at.parts.filter((part) => at.who.some((who) => over(part, who)));
     check(onSomebody.length === 0, `${when}: no part lies over anybody${onSomebody.length ? `: ${onSomebody.map(({ says }) => says)}` : ''}`);
     if (phone) {
       const small = at.presses.filter(({ wide, tall }) => Math.min(wide, tall) < FINGERTIP - 0.5);
@@ -131,6 +134,20 @@ async function play(stage, size) {
     if (phone) await press(...middle((await seen()).big));
     else await key('Enter');
   };
+
+  if (knocking) {
+    // From the widest to the next with a part in it: the page's own clock is stopped and set to each step.
+    await turnTo('quarantine-ward');
+    await real(1100);
+    await page.screenshot(`${out}/${stage}-${size}-knock-00.png`);
+    const to = (await workshop()).machines.find(({ share, state }) => share > 0 && state !== 'built').id;
+    await page.evaluate(`document.querySelector('[data-machine="${to}"]').focus(); for (const each of document.querySelector('.works-now').getAnimations({ subtree: true })) each.pause();`);
+    for (const [index, at] of [0, 90, 200, 330, 420, 500, 660, 800, 960].entries()) {
+      await page.evaluate(`for (const each of document.querySelector('.works-now').getAnimations({ subtree: true })) each.currentTime = ${at};`);
+      await page.screenshot(`${out}/${stage}-${size}-knock-0${index + 1}.png`);
+    }
+    return;
+  }
 
   const first = await workshop();
   const opening = await seen();

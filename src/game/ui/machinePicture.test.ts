@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FigurePixels } from './fineFigure';
-import { chalked, doubled, halfTheSize, twiceTheSize } from './machinePicture';
+import { BAY, bayInChalk, chalked, doubled, halfTheSize, twiceTheSize } from './machinePicture';
 
 const INKS: Readonly<Record<string, readonly number[]>> = { '.': [0, 0, 0, 0], a: [40, 40, 40, 255], b: [200, 60, 40, 255], c: [204, 64, 44, 255] };
 const drawn = (...rows: readonly string[]): FigurePixels => ({
@@ -41,5 +41,15 @@ describe('a machine nearer, or further off', () => {
   it('halves to a colour it already had, never one mixed of two', () => {
     const { data } = halfTheSize(drawn('ab', 'bb'));
     expect([...data]).toEqual(INKS.b);
+  });
+});
+
+describe('the chalk on the floor round it', () => {
+  it('is round the machine it is for, wider at the front, and nothing inside it', () => {
+    const bay = bayInChalk(64);
+    expect(bay).toMatchObject({ width: 64 + BAY.beside * 2, height: BAY.behind + BAY.before });
+    const rows = shape(bay);
+    expect(rows[0].indexOf('#')).toBeGreaterThan(rows.at(-1)!.indexOf('#'));
+    expect(rows[6].slice(12, -12)).not.toContain('#');
   });
 });

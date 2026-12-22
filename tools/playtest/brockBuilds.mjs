@@ -1,7 +1,7 @@
 // Walks to each of Brock's builds in the yard with every one built, faces it,
 // and photographs it, then opens BROCK'S WORKSHOP on his plans - the pictures a
 // change to a build's art is judged by (`docs/screens/brock-builds-art/`) - and
-// moves THE MAST with MOVE IT, photographing each place it may stand
+// moves THE MAST with MOVE, photographing each place it may stand
 // (`docs/screens/brock-build-places/`).
 //
 //   node tools/playtest/brockBuilds.mjs <url> <outDir> [--port=<cdp port>] [--window=WxH]
@@ -74,16 +74,16 @@ try {
     await page.screenshot(`${out}/${id}.png`);
     console.log(`ok - ${id} photographed from below ${at.x},${at.y}`);
   }
-  // And the builds as BROCK'S WORKSHOP's cards draw them.
+  // And the builds as they hang in BROCK'S WORKSHOP.
   await walkIntoBase(page, 'brocks-workshop');
-  await until(sceneIs('hub'), 'his workshop');
+  await until(sceneIs('workshop'), 'his workshop');
   await sleep(800);
-  await page.screenshot(`${out}/workshop-cards.png`);
+  await page.screenshot(`${out}/workshop-wall.png`);
   console.log('ok - the workshop screen photographed');
 
-  // The owner's own case: THE MAST built, and not where he wants it. MOVE IT
+  // The owner's own case: THE MAST built, and not where he wants it. MOVE
   // takes it out to the yard, the arrows show each place, ENTER puts it there.
-  for (let guard = 0; guard < 8 && (await page.evaluate('document.activeElement?.dataset?.shows ?? null')) !== 'radio-mast'; guard += 1) await press('ArrowLeft', 200);
+  for (let guard = 0; guard < 8 && (await page.evaluate('document.activeElement?.dataset?.machine ?? null')) !== 'radio-mast'; guard += 1) await press('ArrowLeft', 200);
   await press('Space', 900);
   await until(`(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && b.placing !== null; })()`, 'the yard, moving the mast');
   const count = await base('b.placing.fixture.places.length');

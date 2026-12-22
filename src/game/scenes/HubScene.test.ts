@@ -1090,16 +1090,6 @@ describe('what the base screen leads with', () => {
     return (hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
   }
 
-  /** A save exactly as a new player has it: one starter, nothing lost yet. */
-  function createFreshHub(): HubInternals {
-    const { hub } = createHub();
-    const stash = hub.stash;
-    for (const stored of stash.listPokemon().slice(1)) {
-      stash.removePokemon(stored.id);
-    }
-    return hub;
-  }
-
   /**
    * Oak's Lab is a room, not a lobby. The stash, the Outfitter and the
    * Ferryman are three other buildings in the yard outside
