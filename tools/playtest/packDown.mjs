@@ -10,7 +10,7 @@
 //
 // Six on the raid and a full pack, one of them caught and riding home in it;
 // `--alone` is a first raid, a partner and what a new save is given. `--grass`
-// walks off the town square on to the nearest long grass first. `--before`
+// stands them on the nearest lawn, off the town square, first. `--before`
 // photographs a build from before 22 Dec 2026, which had a panel for each.
 //
 //   node tools/playtest/packDown.mjs <test-mode build url> <out dir>
@@ -95,16 +95,18 @@ try {
     await press('Space', 500);
   }
   if (args.includes('--grass')) {
-    // The nearest open ground that is not what they landed on.
+    // The nearest open ground that is none of what they landed on: a lawn is several tiles, and so is paving.
     const off = await page.evaluate(`(() => { const w = ${world}; const { x: ox, y: oy } = w.currentTile; const [under, overlay] = [w.currentMap.layers.ground.tiles, w.currentMap.layers.overlay.tiles];
-      const ground = under.map((row, y) => row.map((tile, x) => ((overlay[y]?.[x] ?? -1) >= 0 ? overlay[y][x] : tile)));
-      const open = (x, y) => [-2, -1, 0, 1, 2].every((dy) => [-2, -1, 0, 1, 2].every((dx) => w.collisionData[y + dy]?.[x + dx] === false && ground[y + dy][x + dx] === ground[y][x]));
-      let best = null;
-      for (let y = oy - 40; y <= oy + 40; y += 1) for (let x = ox - 40; x <= ox + 40; x += 1) {
-        const away = Math.hypot(x - ox, y - oy);
-        if (ground[y]?.[x] !== undefined && ground[y][x] !== ground[oy][ox] && (!best || away < best.away) && open(x, y)) best = { x, y, away };
-      }
-      if (best) { const up = w.player.y - oy * 16; w.currentTile = { x: best.x, y: best.y }; w.setPlayerPosition(best.x * 16, best.y * 16 + up); }
+      const ground = (x, y) => ((overlay[y]?.[x] ?? -1) >= 0 ? overlay[y][x] : under[y]?.[x]);
+      const round = (x, y, reach) => { const all = []; for (let dy = -reach; dy <= reach; dy += 1) for (let dx = -reach; dx <= reach; dx += 1) all.push([x + dx, y + dy]); return all; };
+      const landed = new Set(round(ox, oy, 3).map(([x, y]) => ground(x, y)));
+      const [best] = round(ox, oy, 40)
+        .filter(([x, y]) => round(x, y, 1).every(([nx, ny]) => w.collisionData[ny]?.[nx] === false) && round(x, y, 2).every(([nx, ny]) => ground(nx, ny) !== undefined && !landed.has(ground(nx, ny))))
+        .sort(([ax, ay], [bx, by]) => Math.hypot(ax - ox, ay - oy) - Math.hypot(bx - ox, by - oy));
+      if (!best) return null;
+      const up = w.player.y - oy * 16;
+      w.currentTile = { x: best[0], y: best[1] };
+      w.setPlayerPosition(best[0] * 16, best[1] * 16 + up);
       return best; })()`);
     if (!off) fail('no other ground near the landing');
     await sleep(900);
