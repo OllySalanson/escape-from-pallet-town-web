@@ -16,25 +16,38 @@ import { drawTiles, TILE } from './tiles';
  */
 
 /** The moments of it. */
-const SHIP_IN = [150, 1650] as const;
-const HE_DROPS = [1500, 2020] as const;
-const SHE_DROPS = [1660, 2220] as const;
+const SHIP_IN = [120, 1250] as const;
+const HE_DROPS = [1100, 1600] as const;
+const SHE_DROPS = [1240, 1760] as const;
 /** The ship lets them down by the name, and sinks to where the whole of it is seen. */
-const SINKS = [1850, 2950] as const;
+const SINKS = [1400, 2100] as const;
+/**
+ * What they do to the name is seen from close to, twice the size: the joke is
+ * how near PALLET is to PLANET, and from across the street, on a phone, with a
+ * ship coming down beside it, that was over in half a second. One thing at a
+ * time in here - the A and the L change places, the L comes off, the gap is
+ * looked at, the N goes in.
+ */
+const CLOSE = [1820, 4130] as const;
+const CLOSER = 2;
 /** He jumps on the A, and up it goes; the L slides under it. */
-const STAMP = [2420, 2660] as const;
-const A_FLIES = [2660, 3060] as const;
+const STAMP = [1960, 2200] as const;
+const A_FLIES = [2200, 2600] as const;
 /** The spare L is had away up to the ring. */
-const L_TAKEN = [3040, 3680] as const;
+const L_TAKEN = [2620, 3260] as const;
+/** The why of it, while there is a gap where it was. */
+const OFF_AT = 2700;
 /** The N comes down, and goes in crooked. */
-const N_FALLS = [3330, 3560] as const;
-const SAID_AT = 3860;
+const N_FALLS = [3580, 3810] as const;
+const SAID_AT = 4180;
 /** The ship comes at whoever is watching. */
-const RUSH = [5020, 5330] as const;
+const RUSH = [5180, 5490] as const;
 
-export const TITLE_SHOT_MS = 5400;
-/** The words over the woman's head, and what they have done to the name. */
-export const TITLE_WORDS = ["It's PLANET TOWN now!"] as const;
+export const TITLE_SHOT_MS = 5560;
+/** When everything they do to the name is heard: they land, one and two; up goes the A, off goes the L, in goes the N; and she says so. */
+export const TITLE_BEATS = { heLands: HE_DROPS[1], sheLands: SHE_DROPS[1], stamp: STAMP[1], off: L_TAKEN[0], in: N_FALLS[1], said: SAID_AT, rush: RUSH[0] } as const;
+/** His, and it is off both ways; and the words over the woman's head, and what they have done to the name. */
+export const TITLE_WORDS = ['One letter off!', "It's PLANET TOWN now!"] as const;
 
 export const TITLE_SHEETS: readonly FilmSheet[] = [
   { kind: 'person', design: 'planet-grunt' },
@@ -194,14 +207,18 @@ export function openTitleShot(setting: FilmSetting, driftMs: number): FilmPainte
   const takenTo = ridingAt(PINCHED_AT, L_TAKEN[1], radius);
   const headroom = nameY - 2;
   const heStands = { from: letters[1].x + 12, to: aNow + 12 };
-  const sheStands = letters[7].x + 10;
+  // On the T, so the two of them and the whole of PALLET are in the one picture close to.
+  const sheStands = letters[5].x + 11;
+  const near = { width: Math.ceil(width / CLOSER), height: Math.ceil(height / CLOSER) };
+  const nearX = Math.round(clamp(nameX + (letters[5].x + wide(letters[5])) / 2 - near.width / 2, 0, width - near.width));
+  const nearY = Math.round(clamp(nameY + before.height / 2 - near.height * 0.42, 0, height - near.height));
 
   /** What is lifted off the streets while they are at it: each from its own corner, up to the ring. */
   const lifted = Array.from({ length: 16 }, (_thing, index) => ({
     picture: STREET_THINGS[index % STREET_THINGS.length],
     x: width * (0.04 + chance(index, 71) * 0.92),
     y: lerp(nameY + 60, height - 26, chance(index, 72)),
-    from: 2500 + index * 130,
+    from: 2050 + index * 130,
   }));
 
   // The ship once, for the moment it is blown up past the edges of the screen.
@@ -294,7 +311,7 @@ export function openTitleShot(setting: FilmSetting, driftMs: number): FilmPainte
     const he = drop({ from: HE_DROPS[0], to: HE_DROPS[1], x: heStands.from });
     if (he) {
       const x = ms < A_FLIES[0] ? he.x : at(lerp(heStands.from, heStands.to, smooth(flying)));
-      const facing = ms < STAMP[0] ? 'right' : ms < 3200 ? 'down' : 'right';
+      const facing = ms < STAMP[0] ? 'right' : ms < N_FALLS[0] ? 'down' : 'right';
       standPerson(screen, him, x, he.y - hop - aUp + squash, { facing: he.turn === 0 ? facing : 'down', step: hop > 0 || flying > 0 && flying < 1 ? 1 : 0, up: bounce, shadow: false, turn: he.turn });
     }
     const she = drop({ from: SHE_DROPS[0], to: SHE_DROPS[1], x: sheStands });
@@ -308,8 +325,14 @@ export function openTitleShot(setting: FilmSetting, driftMs: number): FilmPainte
     dust(screen, at(aNow) + 12, row + 32, ms - A_FLIES[1], 7, 83);
     dust(screen, at(n.x) + 10, row + 33, ms - N_FALLS[1], 14, 84);
 
+    if (ms > OFF_AT && ms < N_FALLS[0] + 120) {
+      sayInBubble(screen, TITLE_WORDS[0], at(heStands.to), row + before.height + 8, true);
+    }
+    if (ms >= CLOSE[0] && ms < CLOSE[1]) {
+      comeCloser(screen, nearX, nearY);
+    }
     if (ms > SAID_AT && ms < RUSH[0] + 60) {
-      sayInBubble(screen, TITLE_WORDS[0], at(sheStands) + push, row + before.height + 8, true);
+      sayInBubble(screen, TITLE_WORDS[1], at(sheStands) + push, row + before.height + 8, true);
     }
     letterbox(screen, smooth(share(ms, 250, 900)), false);
     if (rush > 0) {
@@ -320,6 +343,18 @@ export function openTitleShot(setting: FilmSetting, driftMs: number): FilmPainte
       }
     }
   };
+}
+
+/** The part of a picture from `left`, `top`, `CLOSER` times the size and filling it: as a camera would, in whole pixels. */
+function comeCloser(screen: Picture, left: number, top: number): void {
+  const { data, width, height } = screen;
+  const from = data.slice();
+  for (let y = 0; y < height; y += 1) {
+    const row = (top + Math.floor(y / CLOSER)) * width + left;
+    for (let x = 0; x < width; x += 1) {
+      data[y * width + x] = from[row + Math.floor(x / CLOSER)];
+    }
+  }
 }
 
 /** How much dusk is over each pixel of the title, in 256ths: its bands down the screen and in from both sides. */

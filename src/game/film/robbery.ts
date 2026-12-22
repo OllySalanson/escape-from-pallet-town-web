@@ -4,7 +4,7 @@ import { RING_SHEETS } from './loot';
 import { blank } from './pixels';
 import type { Riding } from './planetShip';
 import { NAME_MS, openShipShot, POWER_MS } from './shipShot';
-import { openTitleShot, PINCHED_AT, pinchedLetter, TITLE_SHEETS, TITLE_SHOT_MS, TITLE_WORDS } from './titleShot';
+import { openTitleShot, PINCHED_AT, pinchedLetter, TITLE_BEATS, TITLE_SHEETS, TITLE_SHOT_MS, TITLE_WORDS } from './titleShot';
 
 /** What the opening film is told: how long the title had been up, so the town goes on drifting from where it was. */
 export interface RobberyTold {
@@ -18,7 +18,7 @@ const SHIP_FROM = 480;
 const SHIP_MS = 2000;
 const HARBOUR_FROM = TITLE_SHOT_MS + SHIP_MS;
 /** Once the bubble is up, and before the ship moves. */
-const REHEARSED_FROM = 4000;
+const REHEARSED_FROM = TITLE_BEATS.said + 140;
 
 export const ROBBERY: Film<RobberyTold> = {
   id: 'robbery',
@@ -27,13 +27,13 @@ export const ROBBERY: Film<RobberyTold> = {
   sounds: [
     { atMs: 200, effect: 'planetLooms' },
     // They land, one and two; up goes the A, off goes the L, and in goes the N.
-    { atMs: 2020, effect: 'landThud' },
-    { atMs: 2220, effect: 'landThud' },
-    { atMs: 2660, effect: 'ledgeHop' },
-    { atMs: 3060, effect: 'spin' },
-    { atMs: 3560, effect: 'landThud' },
-    { atMs: 3860, effect: 'textAdvance' },
-    { atMs: 5020, effect: 'diveRush' },
+    { atMs: TITLE_BEATS.heLands, effect: 'landThud' },
+    { atMs: TITLE_BEATS.sheLands, effect: 'landThud' },
+    { atMs: TITLE_BEATS.stamp, effect: 'ledgeHop' },
+    { atMs: TITLE_BEATS.off, effect: 'spin' },
+    { atMs: TITLE_BEATS.in, effect: 'landThud' },
+    { atMs: TITLE_BEATS.said, effect: 'textAdvance' },
+    { atMs: TITLE_BEATS.rush, effect: 'diveRush' },
     { atMs: TITLE_SHOT_MS + POWER_MS - SHIP_FROM, effect: 'planetLights' },
     { atMs: TITLE_SHOT_MS + NAME_MS - SHIP_FROM, effect: 'planetName' },
     { atMs: HARBOUR_FROM + 160, effect: 'planetBeam' },
@@ -47,7 +47,7 @@ export const ROBBERY: Film<RobberyTold> = {
   ],
   words: [...TITLE_WORDS, 'TEAM PLANET', ...HARBOUR_WORDS],
   endsIn: 'picture',
-  still: { atMs: 4400, holdMs: 2600 },
+  still: { atMs: TITLE_BEATS.said + 540, holdMs: 2600 },
   open: (setting, told): FilmPainter => {
     const pinched: Riding = { picture: pinchedLetter(), place: PINCHED_AT, scale: 1 };
     const title = openTitleShot(setting, told?.titleMs ?? 20_000);
