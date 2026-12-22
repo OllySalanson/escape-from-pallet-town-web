@@ -9,4 +9,4 @@ From the non-gamer playtest of 22 Dec 2026.
 
 OAK's signposts came in the box after BROCK's. They wait now until the crate is home and the workshop is open (`base/oakEscort.ts` `oakGoodbye`).
 
-Taken by `tools/playtest/oaksTour.mjs --mission=3` and `tools/playtest/firstRaid.mjs` at 1280x720 on `VITE_EPTW_TEST_MODE=pixels` builds of `main` (before) and of this change (after).
+BROCK was taken by `tools/playtest/oaksTour.mjs --mission=3`, before on `main` and after on a build that also held #1932 and #1937, which change nothing in that picture. The landing was taken by a few lines on `tools/playtest/deploy.mjs`, once its first box was said in full, filmed with `tools/playtest/filmOnline.mjs --before`. All at 1280x720.
