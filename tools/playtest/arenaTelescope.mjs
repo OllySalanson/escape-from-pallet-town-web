@@ -402,7 +402,7 @@ try {
   const going = (await state()).way;
   await shot('keys-along-the-foot');
   const foot = await base(`b.telescope.describeForTest().keys.join('  ')`);
-  expect(`the foot names OK to jump in and BACK to step back (${foot})`, /\[SPACE\] JUMP HERE/.test(foot) && /\[ESC\] BACK/.test(foot));
+  expect(`the foot names OK to jump in and BACK to step back (${foot})`, /\[SPACE\] jump here/.test(foot) && /\[ESC\] back/.test(foot));
   await press('Space');
   await until(atTheEdge, 'the view over their shoulder');
   expect('SPACE goes round to the rail and looks down on the way in pointed at', (await base('b.kit.flow.insertionId')) === going);

@@ -1,7 +1,9 @@
 import type Phaser from 'phaser';
 import { codeForKeycap, sendKey } from '../input/syntheticKeys';
 import { onTouchPlayChange, touchPlay } from '../input/touchPlay';
-import { keyStretches, keyedPieces } from './keycaps';
+import { touchWording } from '../input/touchWords';
+import { onAButton } from './fireRedCaps';
+import { keyStretches, keyedPieces, type KeyStretch } from './keycaps';
 
 /**
  * A line naming its keys - `[SPACE] FISH`, `[SPACE] jump · [ESC] stop` - drawn
@@ -9,9 +11,10 @@ import { keyStretches, keyedPieces } from './keycaps';
  * screen draw one (`ui/keycaps.ts`; the cynic's menu teardown, row 9). It was
  * drawn as typed, square brackets and all.
  *
- * On the touch pad the line is one text, as it always was, so the pad's own
- * words for its keys (`input/touchWords.ts`, "[B] PACK" is "[PACK]") still
- * reach it: a cap there would name a key the pad has no button for.
+ * On the touch pad the caps are the pad's own buttons, by the pad's words for
+ * them (`input/touchWords.ts`: SPACE is OK, and "[B] PACK" is one cap, PACK).
+ * It was one text there until 22 Dec 2026, square brackets and all, "[OK] jump ·
+ * [BACK] stop", the one place left that wrote a key as a typist would.
  *
  * A line drawn before touch play starts, or stops, is drawn again the other
  * way: its caps were sized for the keys' words, the pad's words were written
@@ -49,8 +52,11 @@ export const OVER_GAME_KEYS: Omit<KeyedLineStyle, 'fontFamily' | 'fontSize'> = {
 
 /** Pixels each side of a key's letters inside its cap. */
 const CAP_PAD = 2;
-/** Clear pixels after a cap, before the words. */
+/** Clear pixels between two caps, between a cap and its words, either side of the dot between two keys, and between two keys with no dot. */
 const CAP_GAP = 2;
+const WORD_GAP = 4;
+const DOT_GAP = 5;
+const GROUP_GAP = 12;
 /** Pixels round a line that still press it: the plate it stands on. */
 const TAP_REACH = 3;
 /** How tall a finger needs a target, in CSS pixels. */
@@ -170,26 +176,61 @@ function fingertip(scene: Phaser.Scene): number {
   return drawnAt > 0 ? FINGERTIP_CSS_PX / drawnAt : 0;
 }
 
-/** The keys of a line drawn as one text: each stretch as wide as its own words, shared out over what the whole came to. */
-function keysOfOneText(scene: Phaser.Scene, line: string, style: KeyedLineStyle, width: number, left: number): TappedKey[] {
-  const stretches = keyStretches(line);
-  const widths = stretches.map(({ said }) => {
-    if (stretches.length === 1) {
-      return width;
-    }
-    const text = scene.add.text(0, 0, said, { fontFamily: style.fontFamily, fontSize: style.fontSize });
-    const wide = text.width;
-    text.destroy();
-    return wide;
-  });
-  const share = width / Math.max(1, widths.reduce((sum, wide) => sum + wide, 0));
+/** The keys of a line whose caps are not one to a key: each as much of it as its own words are of the words. */
+function keysSharedOut(stretches: readonly KeyStretch[], width: number, left: number): TappedKey[] {
+  const letters = Math.max(1, stretches.reduce((sum, { said }) => sum + said.length, 0));
   let across = left;
-  return stretches.flatMap(({ key }, index) => {
+  return stretches.flatMap(({ key, said }) => {
     const from = across;
-    across += widths[index] * share;
+    across += (width * said.length) / letters;
     const code = key === undefined ? undefined : codeForKeycap(key);
     return code === undefined ? [] : [{ code, from, to: across }];
   });
+}
+
+/** What is drawn along a line - a key's cap, or words - and how far from what is before it. */
+interface LineToken {
+  readonly cap: boolean;
+  readonly said: string;
+  readonly gap: number;
+}
+
+/**
+ * A line as what is drawn along it, evenly: a key and what it does stand
+ * close, and one key's words stand as far from the dot after them as the dot
+ * does from the next cap. The spaces typed in the line were all the gaps there
+ * were, so a cap stood off its own words and the dot leaned on them, "SPACE
+ * jump·ESC" (Olly, 22 Dec 2026, of the lettering on every screen).
+ */
+function tokensOf(line: string): LineToken[] {
+  const tokens: LineToken[] = [];
+  let gap = 0;
+  const put = (cap: boolean, said: string, least: number): void => {
+    tokens.push({ cap, said, gap: tokens.length > 0 ? Math.max(gap, least) : 0 });
+    gap = 0;
+  };
+  for (const piece of keyedPieces(line)) {
+    if ('key' in piece) {
+      put(true, piece.key, CAP_GAP);
+      continue;
+    }
+    piece.words.split(/(\s+·\s+|\s{2,})/).forEach((words, index) => {
+      if (index % 2 === 1) {
+        if (words.includes('·')) {
+          put(false, '·', DOT_GAP);
+          gap = DOT_GAP;
+        } else {
+          gap = GROUP_GAP;
+        }
+      } else if (words.trim() === '') {
+        gap = Math.max(gap, words === '' ? 0 : WORD_GAP);
+      } else {
+        put(false, words.trim(), words.startsWith(' ') ? WORD_GAP : tokens.at(-1)?.cap ? CAP_GAP : 0);
+        gap = words.endsWith(' ') ? WORD_GAP : 0;
+      }
+    });
+  }
+  return tokens;
 }
 
 /** Draws the line into `container`, as touch play stands now, and sizes the container to it. */
@@ -206,48 +247,32 @@ function drawKeyedLine(
     color: style.color,
     ...(style.stroke ? { stroke: style.stroke.color, strokeThickness: style.stroke.thickness } : {}),
   };
-  if (touchPlay()) {
-    const text = scene.add.text(0, 0, line, textStyle);
-    text.setPosition(-Math.round(origin[0] * text.width), -Math.round(origin[1] * text.height));
-    container.add(text);
-    // Sized as the keycapped line is: a minigame's plate reads its lines'
-    // heights to stack them, and a container never sized is none high, so on a
-    // phone "[who plays]" was drawn under the plate, through its countdown bar
-    // (the phone hunt, 5 Dec 2026).
-    const width = Math.ceil(text.width);
-    const height = Math.ceil(text.height);
-    container.setSize(width, height);
-    return { width, height, top: text.y, keys: keysOfOneText(scene, line, style, width, text.x) };
-  }
+  // The outline round a line's words is in their width: its share of the gaps comes off them.
+  const bleed = Math.floor((style.stroke?.thickness ?? 0) / 2);
   const parts: { readonly object: Phaser.GameObjects.Text; readonly cap?: Phaser.GameObjects.Graphics; readonly inner?: number; readonly at: number }[] = [];
   let across = 0;
   let height = 0;
-  let trailingGap = 0;
   const capsAt: number[] = [];
-  for (const piece of keyedPieces(line)) {
-    if ('key' in piece) {
+  const said = touchPlay() ? touchWording(line) : line;
+  for (const token of tokensOf(said)) {
+    across += token.gap;
+    if (token.cap) {
       capsAt.push(across);
-      const text = scene.add.text(0, 0, piece.key, { fontFamily: style.fontFamily, fontSize: style.fontSize, color: style.capInk });
+      const text = scene.add.text(0, 0, onAButton(token.said), { fontFamily: style.fontFamily, fontSize: style.fontSize, color: style.capInk });
       const cap = scene.add.graphics();
       // A number key's cap is one width whatever the digit, so a numbered list's words line up.
-      const inner = /^\d$/.test(piece.key) ? Math.max(Math.ceil(text.width), digitWidth(scene, style)) : Math.ceil(text.width);
+      const inner = /^\d$/.test(token.said) ? Math.max(Math.ceil(text.width), digitWidth(scene, style)) : Math.ceil(text.width);
       parts.push({ object: text, cap, inner, at: across });
-      // And a gap after it: the face's own space is two pixels, and the word after a cap ran into it.
-      across += inner + CAP_PAD * 2 + CAP_GAP;
-      trailingGap = CAP_GAP;
+      across += inner + CAP_PAD * 2;
       height = Math.max(height, Math.ceil(text.height));
     } else {
-      const text = scene.add.text(0, 0, piece.words, textStyle);
-      parts.push({ object: text, at: across });
-      across += Math.ceil(text.width);
+      const text = scene.add.text(0, 0, token.said, textStyle);
+      const outside = parts.length > 0 ? bleed : 0;
+      parts.push({ object: text, at: across - outside });
+      across += Math.ceil(text.width) - outside - bleed;
       height = Math.max(height, Math.ceil(text.height));
-      trailingGap = 0;
     }
   }
-  // The gap is for the words after a cap: a line that ends on one ends there,
-  // or a plate sized to it stood wider past its last cap than before its first
-  // word (the harbour's PRESS SPACE, missions first-hour playtest, 6 Dec 2026).
-  across -= trailingGap;
   const left = -Math.round(origin[0] * across);
   const top = -Math.round(origin[1] * height);
   for (const part of parts) {
@@ -276,6 +301,10 @@ function drawKeyedLine(
   // Each key from its cap to the next one's, and a line that is one key's all through from its start.
   const stretches = keyStretches(line);
   const named = stretches.filter(({ key }) => key !== undefined);
+  if (named.length !== capsAt.length) {
+    // The pad says two keys as one ("[Q][E] BOX" is < BOX >), or one as none ("DROP ONE [X]").
+    return { width: across, height, top, keys: keysSharedOut(stretches, across, left) };
+  }
   const keys = named.flatMap(({ key = '' }, index) => {
     const code = codeForKeycap(key);
     const from = stretches.length === 1 ? 0 : capsAt[index];

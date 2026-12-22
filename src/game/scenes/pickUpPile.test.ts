@@ -219,10 +219,10 @@ describe('a search played by touch', () => {
     resetTouchPlay();
     const { scene } = standingOnThePile(1);
     scene.openSearchUnderfoot();
-    expect(scene.searchForTest(scene.search!).footer).toContain('[1-2] TAKE [SPACE] ALL');
+    expect(scene.searchForTest(scene.search!).footer).toContain('[1-2] take · [SPACE] take all');
     setTouchPlay(true);
     try {
-      expect(scene.searchForTest(scene.search!).footer).toContain(`${SEARCH_TAP_WORDS} · [SPACE] ALL`);
+      expect(scene.searchForTest(scene.search!).footer).toContain(`${SEARCH_TAP_WORDS} · [SPACE] take all`);
     } finally {
       resetTouchPlay();
     }

@@ -9111,8 +9111,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   padding: 0 calc(var(--u) * 2);
   font: inherit;
   text-shadow: none;
-  color: #5c3a22;
-  background: var(--kit-cream);
+  color: var(--kit-cream);
+  background: var(--kit-ink);
 }
 .pixel-ui .kit-room .kit-close {
   left: calc(var(--u) * 4);
@@ -9419,19 +9419,12 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
     #3aa57d;
   box-shadow: inset 0 0 0 var(--u) var(--kit-ink);
 }
-.pixel-ui .kit-room .kit-press .kit-cap {
-  color: #24735a;
-  background: #ffffff;
-}
 .pixel-ui .kit-room .kit-press:active:not([aria-disabled]) {
   translate: 0 var(--u);
 }
 .pixel-ui .kit-room .kit-press.is-quiet {
   text-shadow: none;
   background: #5c4030;
-}
-.pixel-ui .kit-room .kit-press.is-quiet .kit-cap {
-  color: #5c4030;
 }
 .pixel-ui .kit-room .kit-press[aria-disabled] {
   padding: 0 calc(var(--u) * 8);

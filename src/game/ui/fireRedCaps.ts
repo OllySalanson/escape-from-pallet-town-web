@@ -7,3 +7,10 @@
  * 6 Dec 2026).
  */
 export const fireRedCaps = (text: string): string => text.toUpperCase().replace(/É/g, 'é');
+
+/**
+ * What a key does, as the button that does it is lettered: a keys line says it
+ * in small letters after the key's cap, "[C] toss a coin", and a button is in
+ * capitals, TOSS A COIN. Anything with a capital in it already is a name.
+ */
+export const onAButton = (words: string): string => (words === words.toLowerCase() ? fireRedCaps(words) : words);

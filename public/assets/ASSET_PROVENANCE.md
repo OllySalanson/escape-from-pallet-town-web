@@ -1000,6 +1000,15 @@ accepted knowingly.
   lit key are painted at run time by the same painter and are no file; the pictures
   on its keys are the game's own icons and figures, which have their own entries.
 
+### `planet-fishing.png` - the float TEAM PLANET fish with, and the boots they are towed out of
+
+- **What it is.** Three cells of 16x16 for the raids out for the ANGLER's tackle box
+  (`world/planetFishing.ts`): his float, VENUS's boots with nobody in them, and PLUTO's.
+- **Who made it.** Drawn for this game, every pixel, by `scripts/draw-planet-fishing.mjs`.
+  Nothing is taken from any other source. Edit the script and run it again; never the picture.
+- **Licence.** This project's own work. The rod, its line, whatever has hold of it and the
+  foam behind them are painted at run time and are no file.
+
 ### `planet-hole.png` - the hole TEAM PLANET dug for the player, and the two of them in it
 
 - **What it is.** The hole on the raids out for BILL's amber (`world/planetHole.ts`):

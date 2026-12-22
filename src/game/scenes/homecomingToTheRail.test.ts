@@ -22,7 +22,7 @@ import { doorNamed } from '../base/doors';
 import { GYM_TELESCOPE, OAK_TO_THE_TELESCOPE } from '../base/firstGym';
 import { HARBOUR_AWAKE_LINES } from '../base/harbourAwake';
 import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
-import { OAK_BACK_TO_HIS_LAB, OAK_GOES_BACK, saidBy } from '../base/oakEscort';
+import { OAK_GOES_BACK, OAK_GOODBYES, saidBy } from '../base/oakEscort';
 import { buildRoom, roomNamed } from '../base/rooms';
 import { LEAD_REACH, type ScriptedWalker } from '../base/scriptedWalker';
 import { CHOOSING_ROOM, OAK_AT_THE_RAIL } from '../base/starterTable';
@@ -139,7 +139,7 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
 
     scene.oakGoesBack({ mission: policeman }, oak);
 
-    expect(said).toEqual([OAK_BACK_TO_HIS_LAB]);
+    expect(said).toEqual([OAK_GOODBYES[1]]);
     expect(went).toEqual(['alone']);
   });
 

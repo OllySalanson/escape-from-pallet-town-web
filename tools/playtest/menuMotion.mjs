@@ -80,6 +80,8 @@ try {
   await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'the save');
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     Object.assign(save.stash.items, { 'poke-ball': 6, 'great-ball': 2, potion: 5, 'mooring-rope': 2, 'lamp-oil': 2, money: 640 });
+    save.raidProgress.firstContractExtracted = true;
+    save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } };
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   await harbour();
   await page.send('Animation.enable');

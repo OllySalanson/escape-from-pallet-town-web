@@ -50,7 +50,7 @@ describe('a pile on the ground', () => {
     expect(pileRows(oneLeft)[0]).toMatchObject({ key: '1', text: 'REPEL', takes: [2] });
     // Room for the whole of it struck through, from the first frame: the panel does not jump when it is.
     expect(pileRows(pile)[0].room.map((words) => words.text)).toEqual(['REPEL x2', 'REPEL x2 - TAKEN']);
-    expect(pileFooter(pile, null, false)[0]).toBe('[1-3] TAKE [SPACE] ALL');
+    expect(pileFooter(pile, null, false)[0]).toBe('[1-3] take · [SPACE] take all');
   });
 
   it('says the keys as a crate does, and to tap a row on a phone', () => {
@@ -58,11 +58,11 @@ describe('a pile on the ground', () => {
       { loot: piece('a', 'great-ball'), taken: false },
       { loot: piece('b', 'poke-ball'), taken: false },
     ];
-    expect(pileFooter(open, null, false)).toEqual(['[1-2] TAKE [SPACE] ALL', 'WALK AWAY TO LEAVE']);
-    expect(pileFooter(open, 'NO ROOM', true)).toEqual(['NO ROOM', `${SEARCH_TAP_WORDS} · [SPACE] ALL`, 'WALK AWAY TO LEAVE']);
-    expect(searchTakeKeys([], true)).toBe('[SPACE] ALL');
+    expect(pileFooter(open, null, false)).toEqual(['[1-2] take · [SPACE] take all', 'Walk away to leave']);
+    expect(pileFooter(open, 'NO ROOM', true)).toEqual(['NO ROOM', `${SEARCH_TAP_WORDS} · [SPACE] take all`, 'Walk away to leave']);
+    expect(searchTakeKeys([], true)).toBe('[SPACE] take all');
     // A phone draws the line as one text, so the two are parted by a dot:
     // "TAP ONE TO TAKE [OK] ALL" read as one sentence.
-    expect(touchWording(searchTakeKeys([0, 1], true))).toBe('TAP ONE TO TAKE · [OK] ALL');
+    expect(touchWording(searchTakeKeys([0, 1], true))).toBe('Tap one to take · [OK] take all');
   });
 });
