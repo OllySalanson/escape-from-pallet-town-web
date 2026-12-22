@@ -13049,7 +13049,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** Out of a building and on its step: its door is open behind them, and goes to. */
   private cameOutOfADoor(): void {
-    const door = DOORS_OPEN && this.textures?.createCanvas ? this.doorBefore(this.currentTile) : null;
+    const door = !DOORS_OPEN || !this.textures?.createCanvas ? null : this.doorBefore(this.currentTile);
     if (door) {
       this.doorsHere().cameOut(door);
     }
