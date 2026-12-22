@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { wayFrom } from '../moments/screenEdge';
-import { EDGES, edgeGrown } from '../ui/HunterEdge';
+import { EDGES, edgeGrown, walksOnAt } from '../ui/HunterEdge';
 import { HUNTER_SIGN_AGAIN_STEPS, HUNTER_SIGN_STEPS, signFrom, type HunterEdgeKind } from './hunterSigns';
 
 describe('a hunter’s own sign', () => {
@@ -46,15 +46,32 @@ describe.each(Object.keys(EDGES) as HunterEdgeKind[])('the %s it comes with', (k
   it.each([[400, 240], [360, 464], [320, 240]])('is most on the side they are on, on a %i by %i screen, and never in the middle of it', (width, height) => {
     const inks = new Uint32Array(width * height);
     const covered = (from: number, to: number): number => inks.reduce((sum, each, at) => sum + (each !== 0 && at % width >= from && at % width < to ? 1 : 0), 0);
-    paint(inks, { width, height }, 'night', { grown: 1, towards: wayFrom(1, 0) });
+    paint(inks, { width, height }, { light: 'night', walksOn: null }, { grown: 1, towards: wayFrom(1, 0) });
     expect(covered(0, width * 0.1)).toBe(0);
     expect(covered(width * 0.9, width)).toBeGreaterThan(height);
-    paint(inks, { width, height }, 'night', { grown: 1, towards: null });
+    paint(inks, { width, height }, { light: 'night', walksOn: null }, { grown: 1, towards: null });
     expect(covered(0, width * 0.1)).toBeGreaterThan(height);
     for (let y = Math.round(height * 0.36); y < height * 0.64; y += 1) {
       expect(inks.subarray(y * width + Math.round(width * 0.36), y * width + Math.round(width * 0.64)).every((each) => each === 0)).toBe(true);
     }
-    paint(inks, { width, height }, 'night', { grown: 0, towards: null });
+    paint(inks, { width, height }, { light: 'night', walksOn: null }, { grown: 0, towards: null });
     expect(covered(0, width)).toBe(0);
+  });
+
+  it.each([[1, 0], [-1, 0], [0, 1], [0, -1]])('never hides whoever brings it as they walk on from that side (%i, %i)', (x, y) => {
+    const [width, height] = [400, 240];
+    const inks = new Uint32Array(width * height);
+    for (let far = -8; far < 60; far += 4) {
+      const at = { x: x === 0 ? 150 : x < 0 ? far : width - far, y: y === 0 ? 96 : y < 0 ? far : height - far };
+      paint(inks, { width, height }, { light: 'day', walksOn: walksOnAt(at, { width, height }) }, { grown: 1, towards: wayFrom(x, y) });
+      // Somebody is sixteen wide and twenty high. What can be seen through is no matter, and three quarters of them always show.
+      let hidden = 0;
+      for (let row = Math.max(0, at.y - 10); row < Math.min(height, at.y + 10); row += 1) {
+        for (let column = Math.max(0, at.x - 8); column < Math.min(width, at.x + 8); column += 1) {
+          hidden += inks[row * width + column] >>> 24 > 180 ? 1 : 0;
+        }
+      }
+      expect(hidden).toBeLessThan((16 * 20) / 4);
+    }
   });
 });

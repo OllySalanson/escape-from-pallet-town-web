@@ -54,7 +54,7 @@ console.log(faults.length === 0 ? 'all as it should be' : `${faults.length} faul
 process.exitCode = faults.length === 0 || before ? 0 : 1;
 
 async function play(stage, size) {
-  const { page, phone, name, frames, wait, real, base, shot, until, key, check, press, openBy, toTheStation } = await standInTheHall(browser, {
+  const { page, phone, name, frames, wait, real, base, shot, until, key, check, press, openBy, toTheStation, crossToTheButton } = await standInTheHall(browser, {
     // Menus are still in test mode unless they are asked to move.
     url: hopping ? `${url}${url.includes('?') ? '&' : '?'}menumotion` : url,
     out,
@@ -253,6 +253,7 @@ async function play(stage, size) {
         check(moved <= 1.5, `${scene}: the ${part} is where RESCUE has it${moved > 1.5 ? ` (${JSON.stringify(frame[part])} is ${JSON.stringify(now[part])})` : ''}`);
       }
     }
+    if (!phone) await crossToTheButton(scene);
   }
   await until(settled, 'RESCUE again');
 

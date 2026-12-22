@@ -174,10 +174,12 @@ export function shortcutsFrom(scenes: readonly unknown[], before: readonly Touch
  * letter keys a screen's keys line teaches (`helpLineKeys`). The raid's SPACE,
  * named for what it works on - MEOWTH'S HOARD - is among them, a key that
  * presses OK: OK alone never said what it would work on, so a phone's raid
- * had no hint line at all (the phone hunt, 6 Dec 2026).
+ * had no hint line at all (the phone hunt, 6 Dec 2026). An arrow never is, as
+ * the d-pad is one: BROCK's build was put down beside two keys that both said
+ * PLACE.
  */
 export function padKeys(scenes: readonly unknown[], before: readonly TouchShortcut[], help: string): TouchShortcut[] {
-  return withMoment(shortcutsFrom(scenes, before), helpLineKeys(help));
+  return withMoment(shortcutsFrom(scenes, before), helpLineKeys(help)).filter(({ code }) => !code.startsWith('Arrow'));
 }
 
 /**

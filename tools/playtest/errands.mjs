@@ -49,7 +49,7 @@ try {
   const progress = () => page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress`);
   const vault = () => page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).stash`);
   const scene = () =>
-    page.evaluate(`(() => { const b = ${base}; return { hub: ${sceneIs('hub')}, box: !!b?.dialogBox?.visible, done: !!b?.dialogBox?.isCurrentMessageComplete, prompt: b?.boxQuestion ? b.boxQuestion.prompt.selected : null, mark: !!b?.keeperMark, thought: !!b?.thoughts?.has('room') }; })()`);
+    page.evaluate(`(() => { const b = ${base}; return { hub: ${sceneIs('hub')} || ${sceneIs('workshop')}, box: !!b?.dialogBox?.visible, done: !!b?.dialogBox?.isCurrentMessageComplete, prompt: b?.boxQuestion ? b.boxQuestion.prompt.selected : null, mark: !!b?.keeperMark, thought: !!b?.thoughts?.has('room') }; })()`);
   /** The text in the dialogue box once it has finished typing. */
   const boxText = async () => {
     await page.waitFor(`${base}.dialogBox.isCurrentMessageComplete`, { what: 'the line to finish typing', timeoutMs: SLOW_MS });
@@ -188,7 +188,7 @@ try {
   await intoRoom('brocks-workshop');
   await press('Space', 300);
   await readOn();
-  await page.waitFor(sceneIs('hub'), { what: "Brock's bench to open", timeoutMs: SLOW_MS });
+  await page.waitFor(sceneIs('workshop'), { what: "BROCK'S WORKSHOP to open", timeoutMs: SLOW_MS });
   await leave();
   expectSaid(await readOn(), "You handed over BROCK'S CRATE.", 'Brock thanks');
   const after = await vault();
