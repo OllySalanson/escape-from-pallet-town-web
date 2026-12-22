@@ -29,15 +29,15 @@ export class PlanetHeistView {
   /** The first look has just said how far in it is, so the frame's own time is not added to it. */
   private told = false;
 
-  /** The ship, down already: a new game's first look has them seen going (`reach`). */
-  public constructor(scene: Phaser.Scene, still: boolean) {
+  /** The ship, down already, with what is not home yet on its ring: a new game's first look has them seen going (`reach`). */
+  public constructor(scene: Phaser.Scene, still: boolean, missionsHome: number) {
     this.scene = scene;
     this.still = still;
     const sheet = scene.textures.get(PLANET_THINGS_TEXTURE);
     if (!sheet.has('sack')) {
       sheet.add('sack', 0, PLANET_SACK.x, PLANET_SACK.y, PLANET_SACK.width, PLANET_SACK.height);
     }
-    this.ship = new PlanetShipView(scene, still);
+    this.ship = new PlanetShipView(scene, still, missionsHome);
     this.ship.container.setDepth(SHIP_DEPTH);
   }
 

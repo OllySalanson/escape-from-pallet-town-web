@@ -437,7 +437,8 @@ export class OverTheShoulderView {
     }
     const { scene, still } = this.host;
     if (!this.ship) {
-      this.ship = new PlanetShipView(scene, still);
+      // Only ever on a new game's first jump (`shown.ship`), when they still have the lot.
+      this.ship = new PlanetShipView(scene, still, 0);
       this.ship.container.setDepth(SHIP_DEPTH).setScrollFactor(0, 0, true);
     }
     const { x, y, seen } = shipAhead(risenAt(this.upMs), this.fallen, screen);
