@@ -106,16 +106,16 @@ try {
   await title();
   await press('Space');
   await until(`${sceneIs('base')} && ${GAME}.scene.getScene('base').place.room?.room.id === 'raid-arena' && ${GAME}.scene.getScene('base').ready`, 'the hall');
+  // BLUE goes in ahead of a game that has chosen and never jumped. His walk up is a tween, on the wall
+  // clock and not the stepped one, so it is given real time; and he is read by the key, for what he does next waits on it.
+  for (let i = 0; await inScene('base', 'b.rivalAtTheRail !== null || Boolean(b.dialogBox?.visible)'); i += 1) {
+    if (i === 400) throw new Error('BLUE never went in');
+    await sleep(50);
+    if (await inScene('base', 'Boolean(b.dialogBox?.visible)')) await press('Space');
+    else await wait(50);
+  }
   await touchPlay();
   await quiet();
-  // BLUE goes in ahead of a game that has chosen and never jumped. His walk up is a tween, on the
-  // wall clock and not the stepped one, so it is given real time; he is read past, and then they walk.
-  for (let i = 0; await inScene('base', 'b.rivalAtTheRail !== null || Boolean(b.dialogBox?.visible)'); i += 1) {
-    if (i === 300) throw new Error('BLUE never went in');
-    await sleep(50);
-    await wait(50);
-    await quiet();
-  }
   await inScene('base', `(b.walkThen([{ x: b.currentTile.x - 4, y: b.currentTile.y }], 'up', () => undefined), true)`);
   await until(`${GAME}.scene.getScene('base').walkPlan === null && !${GAME}.scene.getScene('base').targetTile`, 'the rail beside the gate');
   await wait(500);
