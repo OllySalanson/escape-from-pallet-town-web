@@ -8,6 +8,7 @@ import {
   HARD_HUNTER_FROM_RAID,
   hardHunterForRaid,
   HUNTER_RIVALS,
+  hunterCalled,
   hunterRival,
   isHardHunter,
   rivalForRaid,
@@ -39,6 +40,7 @@ describe('the five hunters', () => {
       // class of trainer dressed as one.
       expect(getCharacterDesign(rival.design).kind).toBe('named');
       expect(hunterRival(rival.id)).toBe(rival);
+      expect(hunterCalled(rival.name)).toBe(rival.id);
     }
   });
 
@@ -230,6 +232,8 @@ describe('GIOVANNI, the one hard hunter', () => {
       expect(rivalForRaid(deployed)).not.toBe('giovanni');
     }
     expect(hunterRival('giovanni')).toBe(GIOVANNI);
+    expect(hunterCalled('GIOVANNI')).toBe('giovanni');
+    expect(hunterCalled('BROCK')).toBeUndefined();
     expect(getCharacterDesign(GIOVANNI.design).kind).toBe('named');
   });
 

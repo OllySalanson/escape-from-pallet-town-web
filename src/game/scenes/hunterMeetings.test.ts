@@ -10,7 +10,7 @@ vi.mock('phaser', () => ({
 const played = vi.hoisted((): string[] => []);
 vi.mock('../audio/AudioManager', () => ({ audioManager: { play: (name: string) => played.push(name) } }));
 /** What the save has seen, and every look that was given: whose own it was, or null for the one any hunter gives. */
-const { seen, looks } = vi.hoisted(() => ({ seen: {} as Record<string, number>, looks: [] as (string | null)[] }));
+const { seen, looks } = vi.hoisted((): { readonly seen: Record<string, number>; readonly looks: (string | null)[] } => ({ seen: {}, looks: [] }));
 vi.mock('../save/SaveManager', async (original) => ({
   ...(await original<object>()),
   SaveManager: class {

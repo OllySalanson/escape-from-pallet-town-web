@@ -22,6 +22,8 @@ along the ground from their feet to yours. It gets there, the picture jumps, and
 name. It takes as long as it always did, any key still ends it, and nobody says a word. Back in your own
 shoes, the ice is still there on the ground, melting.
 
+![](back-1280x720.png)
+
 **After that you know who it is before you see them.** Ice creaks, and frost comes in from the side of the
 screen they are on. It never stops you.
 
@@ -47,6 +49,12 @@ If LORELEI beats you, the card says whose SHELLDER that was, with the same face 
 | --- | --- |
 | ![](card-412x915.png) | ![](card-375x667.png) |
 
+And if you get out with LORELEI right behind you, it is their face that says so.
+
+| Before | After |
+| --- | --- |
+| ![](tail-before-1280x720.png) | ![](tail-after-1280x720.png) |
+
 ## The three ways in
 
 | The screen freezes over | You look out through the glasses | The ice comes along the ground |
@@ -67,6 +75,7 @@ WHO=lorelei MET=1 FROM=71,158 STROLLS=1 node tools/playtest/feel/clip.mjs <build
 node tools/playtest/feel/loop.mjs docs/screens/who-hunts-you/lorelei <before>/hunterEyes <after>/hunterEyes
 node tools/playtest/planetSighting.mjs <url> <out> --mission=1 --hunted --seed=7
 npx vite-node tools/playtest/lossReports.ts <reports> && node tools/playtest/lossFrames.mjs <url> <reports>/hunter.json <out>
+node tools/playtest/resultMoment.mjs <build> <out> --window=1280x720
 ```
 
 `MET=1` is a save that has had its first time. `--slow=6` plays it on a machine six times slower and
