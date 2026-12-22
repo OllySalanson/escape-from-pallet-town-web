@@ -696,13 +696,16 @@ partner between them (the key is his). Every claim is checked; `--before` names
 the pictures for a build from before the fixes, where the claims fail
 (`docs/screens/fresh-player-beats/`).
 
-`comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--expect-oak] [--port=N]`
+`comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--walk-up] [--expect-oak] [--expect=<words>]... [--port=N]`
 comes back to any save as a player does: the storage seeded before the page
 loads (one a tab left behind, `act storage`'s or the driver's own
 `end.storage.json`), CONTINUE pressed, and where they stand, how far off Oak
 is and every box said printed and photographed until nobody is leading them.
 `--close-at` closes the tab on the first box that says those words and comes
-back again, `--expect-oak` fails unless he is beside them, and several saves go
+back again (`film:boss` is the middle of that film, with `&films` on the url),
+`--expect` fails unless those words or that film are met after it,
+`--walk-up` goes up to the counter of a room they are left in,
+`--expect-oak` fails unless he is beside them, and several saves go
 through one browser, about ten seconds each (`docs/screens/oak-beside-on-continue/`).
 `--arrive=raid` comes home from a raid with the save instead of off CONTINUE and
 `--arrive=hall` walks in at THE RAID ARENA's door; `--answer` answers Joy's

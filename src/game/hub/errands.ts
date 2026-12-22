@@ -1196,6 +1196,34 @@ export function rewardLines(
   return [reward.received, ...said(reward.use ? [reward.use] : [])];
 }
 
+/**
+ * A reward given and not yet said (`RaidProgress.giftUntold`): whose, and how
+ * it came - put on the partner, or as an HM's worth because the vault had one.
+ */
+export interface GiftUntold {
+  readonly errand: string;
+  readonly as?: 'held' | 'swapped';
+}
+
+/** Who a keeper is called where somebody else is talking too: `JOY: "..."`. */
+export const errandSpeakerName = (errand: Pick<Errand, 'speaker' | 'called' | 'name'>): string =>
+  errand.speaker === 'prof-oak' ? 'OAK' : (errand.called ?? errand.name).toUpperCase();
+
+/**
+ * That reward as it is said to somebody come back to the game: the very line
+ * the closed tab was on its way to, in the giver's name. `partner` is who was
+ * given it to hold.
+ */
+export function giftUntoldLines(gift: GiftUntold, partner: string | undefined, spoken: (name: string, line: string) => string): readonly string[] {
+  const errand = getErrand(gift.errand);
+  if (!errand) {
+    return [];
+  }
+  const reward = gift.as === 'swapped' ? errandRewardFor(errand, () => true) : errand.reward;
+  const name = errandSpeakerName(errand);
+  return rewardLines(reward, (lines) => lines.map((line) => spoken(name, line)), gift.as === 'held' ? partner?.toUpperCase() : undefined);
+}
+
 /** Errands asked and not yet done, in catalogue order. */
 export function errandsInHand(progress: Pick<ErrandProgress, 'errands'>): readonly Errand[] {
   return ERRANDS.filter((errand) => errandRecord(progress.errands, errand.id)?.status === 'started');
