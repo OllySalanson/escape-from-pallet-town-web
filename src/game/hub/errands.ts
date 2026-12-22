@@ -850,6 +850,18 @@ export function openErrandForItem(itemId: string, records: readonly ErrandRecord
   return errand && errandRecord(records, errand.id)?.status !== 'completed' ? errand : undefined;
 }
 
+/**
+ * Which things are somebody's and still to be carried home to them. Nothing puts
+ * one down: not X in the bag, not a hand, not a full pack in a fight. The BOLTHOLE
+ * KEY dropped by one press lay in the valley while the arrow went on pointing
+ * home and the bike took them, and the card said YOU GOT OUT (a tester, 22 Dec
+ * 2026). FireRed has no TOSS on a KEY ITEM either.
+ */
+export const somebodysThings =
+  (records: readonly ErrandRecord[] | undefined) =>
+  (itemId: string): boolean =>
+    openErrandForItem(itemId, records) !== undefined;
+
 export function errandOf(giver: ErrandGiver): Errand | undefined {
   return ERRANDS.find((errand) => errand.giver === giver);
 }

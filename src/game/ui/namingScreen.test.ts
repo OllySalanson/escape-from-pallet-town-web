@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Pokemon } from '../pokemon';
 import { getSpeciesById } from '../pokemon/species';
-import { namingCountLine, namingScreenMarkup, namingTitle } from './namingScreen';
+import { namingCountLine, namingInTheBoxMarkup, namingScreenMarkup, namingTitle } from './namingScreen';
 
 const words = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -28,6 +28,15 @@ describe("FireRed's naming screen", () => {
     expect(html).toContain('data-naming-skip');
     expect(html).toContain('data-naming-field');
     expect(words(html)).toContain('ENTER OK · ESC no nickname');
+  });
+
+  it('asks the same where it stands, with no picture of it beside it', () => {
+    const box = namingInTheBoxMarkup({ pokemon: pidgey });
+    expect(words(box)).toBe("PIDGEY's nickname? OK No nickname");
+    expect(box).toContain('maxlength="10"');
+    expect(box).toContain('placeholder="PIDGEY"');
+    expect(box).toMatch(/data-naming-form.*data-naming-field.*data-naming-ok.*data-naming-skip/);
+    expect(box).not.toContain('<img');
   });
 
   it('draws a shiny just caught in its shiny colours', () => {
