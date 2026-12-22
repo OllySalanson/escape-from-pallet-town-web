@@ -1465,13 +1465,8 @@ function closeUpTheTeam(stage: HTMLElement): void {
   team.style.setProperty('--close', String(matesOverlap(room, mates)));
 }
 
-/**
- * The ground a lost raid's bag lies on, in game pixels: as wide as its place on
- * the card, which a closed-up stage narrows (`--place-u`), and as tall as one of
- * the team.
- */
-const FELL_GROUND: PatchFrame = { width: 112, height: 64, middle: 44 };
-const FELL_GROUND_CLOSED_UP: PatchFrame = { ...FELL_GROUND, width: 72 };
+/** How far up from the foot of its picture the middle of the tile they fell on stands, in game pixels. */
+const FELL_TILE_UP = 20;
 
 /**
  * Draws the very place the raid ended on the loss card, under the bag that lies
@@ -1481,15 +1476,20 @@ const FELL_GROUND_CLOSED_UP: PatchFrame = { ...FELL_GROUND, width: 72 };
 function paintWhereTheyFell(stage: HTMLElement, fell: NonNullable<LossMoment['fell']>): void {
   const canvas = stage.querySelector<HTMLCanvasElement>('[data-fell-ground]');
   const context = canvas?.getContext?.('2d');
-  const frame = stage.classList.contains('is-tighter') ? FELL_GROUND_CLOSED_UP : FELL_GROUND;
-  if (!canvas || !context || canvas.dataset.fellGround === String(frame.width)) {
+  // As much of the place as the card has room for, which a closed-up stage has less of.
+  const room = canvas?.parentElement;
+  const unit = Number.parseFloat(getComputedStyle(stage).getPropertyValue('--u')) || 1;
+  const [width, height] = [Math.round((room?.clientWidth ?? 0) / unit), Math.round((room?.clientHeight ?? 0) / unit)];
+  const drawn = `${width}x${height}`;
+  if (!canvas || !context || width === 0 || height === 0 || canvas.dataset.fellGround === drawn) {
     return;
   }
-  canvas.dataset.fellGround = String(frame.width);
+  canvas.dataset.fellGround = drawn;
+  const frame: PatchFrame = { width, height, middle: height - FELL_TILE_UP };
   const map = getWorldMap(fell.mapId);
   chartSheetsFor(map.tileset.sources).then(
     (sheets) => {
-      if (canvas.dataset.fellGround !== String(frame.width)) {
+      if (canvas.dataset.fellGround !== drawn) {
         return;
       }
       const ground = groundPatch(map.layers, sheets, fell.tile, frame);

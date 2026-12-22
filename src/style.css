@@ -5024,11 +5024,10 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 :where(.pixel-ui) .loss-ground.is-drawn {
   position: absolute;
-  bottom: 0;
-  left: 0;
+  inset: 0;
   display: block;
   width: 100%;
-  height: calc(var(--u) * 64);
+  height: 100%;
   image-rendering: pixelated;
   opacity: 0;
 }
