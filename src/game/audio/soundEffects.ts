@@ -975,6 +975,31 @@ export const SOUND_EFFECTS = {
       held(sweep(sq(988, 0.42, 0.03, 0.58), 110)),
     ],
   },
+  brunoLooks: {
+    channel: 'hunter',
+    moment: 'BRUNO opens one eye: a low note, and one that goes up from it, like a hm?',
+    tones: [tri(147, 0.16, 0.09, 0.06), sq(147, 0.08, 0.025, 0.06), sweep(tri(147, 0.24, 0.09, 0.26), 220), sweep(sq(147, 0.18, 0.025, 0.26), 220)],
+  },
+  brunoThumps: {
+    channel: 'hunter',
+    moment: 'BRUNO is delighted: up go his fists, and down, and the ground comes up all round the field',
+    tones: [
+      sweep(noise(600, 0.2, 0.03, 0.22), 2000),
+      tri(92, 0.3, 0.1, 0.46), noise(520, 0.2, 0.09, 0.46),
+      ...[0.5, 0.55, 0.6, 0.66].map((at, tick) => noise(1100 + tick * 220, 0.035, 0.05 - tick * 0.006, at)),
+      ...[0.78, 0.86, 0.92].map((at, tick) => noise(1500 - tick * 200, 0.03, 0.03 - tick * 0.006, at)),
+    ],
+  },
+  brunoMoved: {
+    channel: 'hunter',
+    ducksMusic: true,
+    moment: 'The last blow has BRUNO himself off the ground, and down he comes like a mountain would',
+    tones: [
+      sweep(tri(196, 0.3, 0.05, 0.04), 392), sweep(noise(500, 0.26, 0.03, 0.04), 1700),
+      tri(82, 0.42, 0.1, 0.46), noise(420, 0.3, 0.09, 0.46),
+      ...[0.54, 0.6, 0.67, 0.76, 0.88].map((at, tick) => noise(1300 - tick * 130, 0.035, 0.045 - tick * 0.006, at)),
+    ],
+  },
   loreleiShivers: {
     channel: 'hunter',
     moment: 'LORELEI is cold, on her own ice: her teeth chatter, and a glass note shakes',

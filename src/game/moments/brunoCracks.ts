@@ -18,11 +18,11 @@ const IN_THE_AIR_MS = 380;
 
 const [DARK, EDGE, LIP] = [ink(40, 24, 24), ink(104, 72, 56), ink(232, 208, 160)];
 const STONE = { o: ink(56, 40, 32), d: ink(112, 80, 56), m: ink(160, 120, 80), l: ink(208, 168, 112), w: ink(240, 216, 168) };
-/** Three pieces of the ground on their ends, lit from the top left as everything on a map is. */
-const SMALL = drawn(['...oo...', '..owlo..', '.owllmo.', 'owllmmdo', 'ollmmddo', '.oooooo.'], STONE);
-const MIDDLING = drawn(['.....ooo...', '....owwlo..', '...owwllmo.', '..owwllmmo.', '..owllmmmdo', '.owlllmmddo', '.owllmmmddo', 'owlllmmdddo', 'ollmmmmdddo', '.ooooooooo.'], STONE);
-const TALL = drawn(['......ooo....', '.....owwlo...', '....owwllmo..', '...oowwllmo..', '..owowllmmdo.', '..owwlllmmdo.', '.owwllllmmddo', '.owwlllmmmddo', '.owllolmmmddo', 'owwlloommdddo', 'owllllmommddo', 'olllmmmmoddo.', 'ollmmmmmdddo.', '.oooooooooo..'], STONE);
-const PEBBLES = [drawn(['.oo.', 'owlo', 'olmo', '.oo.'], STONE), drawn(['oo.', 'wmo', 'odo'], STONE)];
+/** Three pieces of the ground on their ends, lit from the top left as everything on a map is. They come up in his fight as well (`ui/BrunoSits.ts`). */
+export const SMALL = drawn(['...oo...', '..owlo..', '.owllmo.', 'owllmmdo', 'ollmmddo', '.oooooo.'], STONE);
+export const MIDDLING = drawn(['.....ooo...', '....owwlo..', '...owwllmo.', '..owwllmmo.', '..owllmmmdo', '.owlllmmddo', '.owllmmmddo', 'owlllmmdddo', 'ollmmmmdddo', '.ooooooooo.'], STONE);
+export const TALL = drawn(['......ooo....', '.....owwlo...', '....owwllmo..', '...oowwllmo..', '..owowllmmdo.', '..owwlllmmdo.', '.owwllllmmddo', '.owwlllmmmddo', '.owllolmmmddo', 'owwlloommdddo', 'owllllmommddo', 'olllmmmmoddo.', 'ollmmmmmdddo.', '.oooooooooo..'], STONE);
+export const PEBBLES = [drawn(['.oo.', 'owlo', 'olmo', '.oo.'], STONE), drawn(['oo.', 'wmo', 'odo'], STONE)];
 
 const MARGIN = 36;
 

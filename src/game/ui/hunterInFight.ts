@@ -23,6 +23,8 @@ export interface HunterStands {
  * does about it (`ui/whoStays.ts` is who they are).
  */
 export interface HunterInFight {
+  /** How far off the ground both of the Pokemon are because of them, in the field's pixels: they are lifted, and no plate is. */
+  readonly hop?: number;
   update(deltaMs: number, stands: HunterStands): void;
   /** The fight has turned (`feel/fightTurns.ts`). */
   turned(turn: FightTurn): void;

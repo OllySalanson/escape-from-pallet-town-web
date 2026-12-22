@@ -1746,6 +1746,7 @@ export class BattleScene extends Phaser.Scene {
       this.joinsYou?.update(delta);
       // At the fight's own pace: what the last blow does to them is as slow as it is.
       this.stayer?.update(delta * (this.time?.timeScale ?? 1), this.hunterStands());
+      this.liftBoth(this.stayer?.hop);
     }
     // A press is an answer to the line as it stood when the frame began. Typed
     // first, a line whose last letters landed in the frame of the press counted
@@ -2458,6 +2459,17 @@ export class BattleScene extends Phaser.Scene {
 
   private takesTheirPlace(): void {
     this.stayer = this.whoStays()?.takesTheirPlace(this, this.turning?.stands ?? 'level', prefersReducedMotion());
+  }
+
+  /** Both of the Pokemon this far off the ground, by their origin: where each stands, and what moves it from there, is left alone. */
+  private liftBoth(hop: number | undefined): void {
+    if (hop === undefined) {
+      return;
+    }
+    for (const side of ['player', 'enemy'] as const) {
+      const sprite = this.spriteFor({ side, slot: 0 });
+      sprite?.setOrigin(0.5, 0.5 + hop / Math.max(1, sprite.displayHeight));
+    }
   }
 
   /** Where they stand, and what is round them: worked out as they are drawn, for a phone turned in a fight. */
