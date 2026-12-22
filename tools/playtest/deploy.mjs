@@ -17,6 +17,15 @@ export const GAME = 'window.__escapeFromPalletTownGame__';
  */
 export const MISSION_LADDER = ['medicine-bag', 'bolthole-key', 'oaks-parcel', 'brocks-crate', 'tackle-box', 'old-amber', 'pattern-book', 'watering-can', 'library-book', 'feed-sack', 'ships-bell', 'champion-belt', 'coin-case', 'sun-hat'];
 /**
+ * For a page: a save's `raidProgress` with every mission home and the whole
+ * harbour awake, its one party over (`base/harbourAwake.ts`). Without that last
+ * part the party is still owed: it plays over the yard on CONTINUE and holds the
+ * keys, and a driver walks and presses at nothing until it gives up.
+ */
+export const WHOLE_HARBOUR = `((progress) => ({ ...progress, cloudEarned: ${MISSION_LADDER.length}, cloudLifted: ${MISSION_LADDER.length},
+  errands: ${JSON.stringify(MISSION_LADDER)}.map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 1 })),
+  firstWordsHeard: [...new Set([...(progress.firstWordsHeard ?? []), 'harbourAwake'])] }))`;
+/**
  * An `openPage` `init` for a driver that plays what becomes of a raid that
  * cannot be taken up after a reload: storage refuses the raid's record
  * (`run/raidResume.ts`), so a reload mid-raid is settled as abandoned, as it
