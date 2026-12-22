@@ -358,7 +358,7 @@ import {
   buildWipeSettlement,
   deployedRaidCondition,
 } from '../run/raidSettlement';
-import { RaidHud, type ClockBlow } from '../ui/RaidHud';
+import { RaidHud, type ClockBlow, type PaintedCorner } from '../ui/RaidHud';
 import { CRATE_OPEN_MS, PICK_TURNS_MS, PRICE_SHOWN_MS, REACTION_MS, WANTED_SHOWN_MS, knockedClock, thumpSwell, type CratePose, type KnockedClock } from '../ui/reactions';
 import { MapScreen, chartOfMap, warmChart } from '../ui/MapScreen';
 import { PanelLean, type SidePanelView } from '../ui/sidePanel';
@@ -375,7 +375,7 @@ import { DOORS_OPEN } from '../feel/doorOpens';
 import { LANDING_DROP, landingDrop, partnerDustAt } from '../feel/landingDrop';
 import type { PartnerJoyShown } from '../feel/partnerJoy';
 import { RainOverlay } from '../ui/rainOverlay';
-import { hunterWarningStrength } from '../world/hunterWarning';
+import { HUNTER_WARNING_ARRIVAL_MS, hunterWarningStrength, trailStrength } from '../world/hunterWarning';
 import { BATTLE_WIPE_MS, WIPE_INK, battleWipeFor, wipeFarthest, wipeFlashAlpha, wipeRing, wipeSquare, type BattleWipe } from '../world/battleWipe';
 import { WorldLabel, type WorldLabelSpec, type WorldLabelTone } from '../ui/WorldLabel';
 import { ExitVehicleSprite } from '../ui/ExitVehicleSprite';
@@ -402,7 +402,7 @@ import type { RidesHome } from './RideHomeScene';
 import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
 import { ChoicePrompt, lastPromptAnswer } from '../ui/ChoicePrompt';
 import { OakWireless } from '../ui/OakWireless';
-import { OAK_RING_AFTER_STING_MS, OAK_RING_SHAKE_MS, oakNewsDue, ringOpensOn, withRing, withRingAnswered } from '../objectives/oakRings';
+import { OAK_RING_SHAKE_MS, oakNewsDue, ringOpensOn, withRing, withRingAnswered } from '../objectives/oakRings';
 import {
   buildWireless,
   compassThing,
@@ -1672,6 +1672,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private errandThing: { readonly key: string; readonly grid: unknown; readonly thing: WirelessThing | undefined } | undefined;
   /** When Oak last rang (`objectives/oakRings.ts`), on the scene's clock: the key shakes for a second from then. */
   private oakRangAtMs = Number.NEGATIVE_INFINITY;
+  /** His face went down for a hunter, and is to come up again (`tendOaksCall`). */
+  private oakStoodAside = false;
   /** Whether the player tuned the set this call: put away, the compass follows what it was left on. */
   private wirelessTuned = false;
   /** The save's progress as it was last read for the wireless, and the stored text it was read from. */
@@ -2223,6 +2225,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.compassThingId = undefined;
     this.errandThing = undefined;
     this.oakRangAtMs = Number.NEGATIVE_INFINITY;
+    this.oakStoodAside = false;
     this.wirelessTuned = false;
     this.progressRead = undefined;
     this.compassSwitchedAtMs = null;
@@ -9090,7 +9093,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // PACK shakes and is lit while the one at the player's heel wants what is in it (`medicineItWants`).
     const wanting = this.wantedMedicineAtMs === undefined ? undefined : this.time.now - this.wantedMedicineAtMs < OAK_RING_SHAKE_MS ? ('ring' as const) : ('lit' as const);
     // Oak's key is lit while a ring of his is unanswered, and shakes for the second it rings.
-    const sinceRang = this.runSession?.oak?.ringing === undefined ? undefined : this.time.now - this.oakRangAtMs;
+    const sinceRang = this.runSession?.oak?.ringing === undefined || this.hunterHasTheStage() ? undefined : this.time.now - this.oakRangAtMs;
     const ringing = sinceRang === undefined ? undefined : sinceRang >= 0 && sinceRang < OAK_RING_SHAKE_MS ? ('ring' as const) : ('lit' as const);
     const standing = RAID_KEY_WORDS.map(([id, word]) => ({
       ...letterShortcut(RAID_KEY_LETTERS[id], word),
@@ -9524,9 +9527,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.panelLean.covering,
     );
     const stepsAway = this.hunterState.defeated ? null : this.hunterStepsAway();
-    const lostYou =
-      isHunterSearching(this.hunterState) ||
-      (this.playerIsHidden() && isHunterOffTheScent(this.hunterState, this.currentTile));
+    const lostYou = this.hunterLostYou();
     // Round what can be seen: beside a side panel the rim's east side would be under it.
     const seenWidth = this.scale.width - this.panelLean.covering;
     const squeeze = DANGER_HEART ? this.beatHeart(lostYou ? null : stepsAway, seenWidth) : undefined;
@@ -9544,7 +9545,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       seenWidth,
       this.scale.height,
     );
-    this.drawLastSeconds(snapshot, hud.instruments);
+    this.drawLastSeconds(snapshot, hud.painted);
     this.renderSearch();
   }
 
@@ -9703,7 +9704,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * player's own ground, the clock and the ways out, and a light on each of
    * those that is open.
    */
-  private drawLastSeconds(snapshot: RunSnapshot, instruments: readonly Rect[]): void {
+  private drawLastSeconds(snapshot: RunSnapshot, instruments: PaintedCorner): void {
     this.raidEnding = lastSeconds({
       remainingMs: snapshot.remainingMs,
       enraged: snapshot.isEnraged,
@@ -9729,7 +9730,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     ];
     // The nearest three: more than that are never on one screen.
     kept.splice(1, kept.length, ...kept.slice(1).sort((a, b) => Math.hypot(a.x - kept[0].x, a.y - kept[0].y) - Math.hypot(b.x - kept[0].x, b.y - kept[0].y)).slice(0, 3));
-    this.colourDrain?.render(colourGone(this.raidEnding), kept, instruments.length > 0 ? instruments.reduce((all, one) => unionRect(all, one)) : null);
+    this.colourDrain?.render(colourGone(this.raidEnding), kept, instruments);
   }
 
   private createWayOutLight(): Phaser.GameObjects.Image {
@@ -9766,6 +9767,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         Math.abs(hunter.position.x - this.currentTile.x) + Math.abs(hunter.position.y - this.currentTile.y) <= 24,
     );
     return blind ? blind.timerMs : null;
+  }
+
+  /** Whether the hunter on the player's trail has lost them for now: the flee window, or off the scent under a roof. */
+  private hunterLostYou(): boolean {
+    return isHunterSearching(this.hunterState) || (this.playerIsHidden() && isHunterOffTheScent(this.hunterState, this.currentTile));
   }
 
   /** Steps to the hunter, or null when it is not on this map. */
@@ -11952,6 +11958,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       call.hide();
       return;
     }
+    // Ringing already as a hunter comes: he goes down for them, and is back once they are gone.
+    const hunted = this.hunterHasTheStage();
+    if (hunted && call.ringing) {
+      this.oakStoodAside = true;
+      call.hide();
+      return;
+    }
+    if (!hunted && this.oakStoodAside) {
+      this.oakStoodAside = false;
+      if (this.runSession?.oak?.ringing !== undefined && !call.saying) {
+        call.ring();
+      }
+    }
     call.update(deltaMs, this.radioBusy() || this.wireless !== undefined || Boolean(this.mapScreen || this.revealScreen) || this.pendingHubTransition);
   }
 
@@ -12096,12 +12115,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * is done and wants taking home, or there is a minute left. His key beside
    * the game lights and rings once (`touchShortcuts`), his face comes up in the
    * corner with it (`ui/oakCall.ts`), and the raid goes on; O then has him say
-   * it (`answerOaksRing`). Each rings once a raid, and never while the set is
-   * already up.
+   * it (`answerOaksRing`). Each rings once a raid, and waits while the set or
+   * a box is up, or a hunter is what is happening (`hunterHasTheStage`).
    */
   private listenForOakNews(remainingMs: number, contractSteps: readonly string[]): void {
     const session = this.runSession;
-    if (!session || this.wireless) {
+    if (!session || this.wireless || this.radioBusy() || this.hunterHasTheStage()) {
       return;
     }
     const contract = session.plan?.contract;
@@ -12119,17 +12138,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     session.oak = withRing(session.oak ?? { calls: 0 }, news);
-    // The key lights now. The hunters' own sting is sounding as they come out,
-    // so there the ring, and the key's shake with it, wait for that to end.
-    const wait = news === 'hunter' ? OAK_RING_AFTER_STING_MS : 0;
-    this.oakRangAtMs = this.time.now + wait;
-    this.time.delayedCall(wait, () => {
-      audioManager.play('oakRings');
-      // Answered already, in the moment before it rang: there is nobody to call.
-      if (this.runSession?.oak?.ringing === news) {
-        this.oaksCall().ring();
-      }
-    });
+    this.oakRangAtMs = this.time.now;
+    audioManager.play('oakRings');
+    this.oaksCall().ring();
+  }
+
+  /**
+   * Whether a hunter is what is happening: coming out, being looked at, or
+   * close on the player's heels, which is whenever the screen's edge is red
+   * (`world/hunterWarning.ts`). Oak's news keeps until it is not, so his gold
+   * and their red are never up together.
+   */
+  private hunterHasTheStage(): boolean {
+    if (this.moment || this.eyesDue) {
+      return true;
+    }
+    const cameOutAtMs = Math.max(this.hunterArrived?.atMs ?? Number.NEGATIVE_INFINITY, this.packCameOutAtMs);
+    return this.time.now - cameOutAtMs < HUNTER_WARNING_ARRIVAL_MS || (!this.hunterState.defeated && !this.hunterLostYou() && trailStrength(this.hunterStepsAway()) > 0);
   }
 
   /** A key, a pin or an arrow tuned the set to another thing: a click, and a hunter close by is heard. */

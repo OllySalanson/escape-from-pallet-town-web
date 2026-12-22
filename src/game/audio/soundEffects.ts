@@ -867,8 +867,8 @@ export const SOUND_EFFECTS = {
     // An alert, never the cursor's channel: two trills are longer than a
     // cursor may be, and a footstep cuts whatever the cursor's channel is
     // saying, which would end the ring on its first note. Nothing else on
-    // this channel sounds with it: the hunters' sting is over before it
-    // starts (`OAK_RING_AFTER_STING_MS`) and the clock's own alert is half a
+    // this channel sounds with it: it waits for the hunters and their sting
+    // (`WorldScene.hunterHasTheStage`) and the clock's own alert is half a
     // minute after the ring about the clock.
     channel: 'alert',
     moment: "Oak has news: the OAK key beside the game lights, and rings once (`objectives/oakRings.ts`)",
