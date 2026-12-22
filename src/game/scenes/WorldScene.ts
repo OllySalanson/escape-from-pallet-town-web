@@ -493,7 +493,7 @@ import { Flocks } from '../ui/Flocks';
 import { HeelPuffs } from '../ui/HeelPuffs';
 import { groundTileRound } from '../ui/groundTile';
 import { LAST_STEP, LastStep } from '../feel/lastStep';
-import { BANK_PX, FARTHEST, OPEN_WATER_PX, THE_CAST } from '../feel/theCast';
+import { comesDown, THE_CAST } from '../feel/theCast';
 import { WADING } from '../feel/wading';
 import { Wading } from '../ui/Wading';
 import { resolveTile } from '../world/tileset/catalogue';
@@ -8960,16 +8960,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // promised something there, and "not this time" would be a lie.
     const secret = this.secretOnTheLine(tile);
     const plan = secret ? { ...cast, bites: true } : cast;
-    const far = this.waterAhead(tile);
+    const { far, tile: lands, room } = comesDown(tile, this.facing, (at) => isFishingWater(this.currentMap, at));
     const isDrawn = THE_CAST && Boolean(this.textures);
     const float = isDrawn ? undefined : this.drawFloat(tile);
     this.theCast?.destroy();
     this.theCast = undefined;
-    const { x, y } = DIRECTION_DELTAS[this.facing];
-    const lands = { x: tile.x + x * (far - 1), y: tile.y + y * (far - 1) };
     if (isDrawn) {
-      const roomTo = (way: Direction): number => (isFishingWater(this.currentMap, { x: lands.x + DIRECTION_DELTAS[way].x, y: lands.y + DIRECTION_DELTAS[way].y }) ? OPEN_WATER_PX : BANK_PX);
-      const room = { up: roomTo('up'), down: roomTo('down'), left: roomTo('left'), right: roomTo('right') };
       this.theCast = new TheCast(this, { stands: this.currentTile, facing: this.facing, rod, far, room, bites: plan.bites, endsAt: castDurationMs(plan) }, this.reducedMotion);
     }
     this.fishing = {
@@ -8996,16 +8992,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * The float, on the water the line went into: red over white, as these games
    * draw one, a pixel of bob while it waits and under the surface on a bite.
    */
-  /** How many tiles out the float can go, from the one in front of the player: as far as there is water, up to `FARTHEST`. */
-  private waterAhead(tile: GridPosition): number {
-    const { x, y } = DIRECTION_DELTAS[this.facing];
-    let far = 1;
-    while (far < FARTHEST && isFishingWater(this.currentMap, { x: tile.x + x * far, y: tile.y + y * far })) {
-      far += 1;
-    }
-    return far;
-  }
-
   private drawFloat(tile: GridPosition): Phaser.GameObjects.Graphics {
     return paintFloat(this.add.graphics(), false)
       .setPosition(tile.x * TILE_SIZE + TILE_SIZE / 2, tile.y * TILE_SIZE + TILE_SIZE / 2)
