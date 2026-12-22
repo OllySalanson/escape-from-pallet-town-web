@@ -393,7 +393,7 @@ describe('who walks at the heel on a raid', () => {
     const second = new Pokemon(CHARMANDER, 5);
     const { scene, driven } = dropIn({ party: [lead, second] });
 
-    driven.party.movePokemon(1, 0);
+    driven.party.swapPokemon(1, 0);
     scene.update(0, 16);
 
     expect(driven.partner?.pokemon).toBe(second);

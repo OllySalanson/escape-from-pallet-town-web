@@ -30,10 +30,16 @@ Moving, on the same road, at 40% and at 15% of its health:
 |---|---|
 | ![](clip-potion.png) | ![](clip-harbour.png) |
 
+When Oak rings at the same time, both keys are gold: his wears his face, PACK keeps its own look, and answering him leaves PACK lit. Where the screen has room for one button only, it is PACK, and Oak's face over the game says he is calling.
+
+| Both at once, on a phone | On a laptop |
+|---|---|
+| ![](phone-with-oak.png) | ![](laptop-with-oak.png) |
+
 ## How it was made
 
 ```
-node tools/playtest/hurtPartner.mjs <pixels test-mode build url> <out dir> [--only=raid,potion,harbour] [--phone] [--still] [--before]
+node tools/playtest/hurtPartner.mjs <pixels test-mode build url> <out dir> [--only=raid,both,potion,harbour] [--phone] [--still] [--before]
 ```
 
 It walks the same eight tiles at full, 40% and 15% health and fails if the partner does not trail, takes too long to catch up, slows the walk or puts a box up. The walk took 1,122 ms at all three.

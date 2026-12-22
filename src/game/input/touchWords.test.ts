@@ -75,6 +75,12 @@ describe('the game\'s words for its keys, on the touch pad', () => {
   });
 
   // The phone hunt, 6 Dec 2026: the name screen's keys line said "OK OK".
+  it("drops the Tab marked on a Pokémon's headings, and leaves the heading (the new-phone testers, 22 Dec 2026)", () => {
+    expect(touchWording('Gear · Tab')).toBe('Gear');
+    expect(touchWording('Moves · 2 of 4 known · Tab')).toBe('Moves · 2 of 4 known');
+    expect(touchWording('Care')).toBe('Care');
+  });
+
   it('says OK once where the key\'s job is OK', () => {
     expect(touchWording(nameScreenHints('home'))).toBe('TYPE your name · OK · BACK later');
     expect(touchHelpLine('D-PAD move · ENTER ok · ESC back')).toBe('D-PAD move · OK · BACK');
