@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SOUND_EFFECTS } from '../audio/soundEffects';
+import type { Errand } from '../hub/errands';
+import { DEFAULT_RAID_PROGRESS } from '../save/SaveManager';
 import { checkFilm, FILM_ARMING_MS, FILM_CAP_MS, FilmPlayback, musicAt, type Film, type FilmMusic, type FilmSetting } from './film';
 import { FILMS, type FilmId } from './films';
 import { blank, ink } from './pixels';
@@ -44,6 +46,20 @@ describe('a film being shown', () => {
     expect(showing.skippable, 'over already').toBe(false);
     expect(showing.finished).toBe(true);
     expect(showing.skip(), 'once').toBe(false);
+  });
+
+  it('can be shown in part: one stretch of it straight into the next, and only what is heard in them', () => {
+    const showing = new FilmPlayback(film, false, [[500, 1100], [2800, 3000]]);
+    expect(showing.ms).toBe(500);
+    expect(showing.advance(400)).toEqual([]);
+    expect(showing.ms).toBe(900);
+    expect(showing.advance(150)).toEqual([{ atMs: 1000, effect: 'cancel' }]);
+    expect(showing.advance(100)).toEqual([]);
+    expect(showing.ms, 'the second of them, fifty in').toBe(2850);
+    expect(showing.advance(50)).toEqual([{ atMs: 2900, effect: 'confirm' }]);
+    expect(showing.finished).toBe(false);
+    showing.advance(100);
+    expect([showing.finished, showing.ms]).toEqual([true, 3000]);
   });
 
   it('is one held frame, in silence, for a player who has asked for less movement', () => {
@@ -101,6 +117,48 @@ describe.each(Object.entries(FILMS) as [FilmId, Film<never>][])('the film %s', (
       paint(again, ms);
       expect(Buffer.from(again.data.buffer).equals(Buffer.from(first[times.length - 1 - index].buffer)), `${ms}ms, painted backwards`).toBe(true);
     });
+  });
+});
+
+describe('a piece of town coming home, for the fourteenth time', () => {
+  /** What is shown of it to a save with this much home and awake. */
+  const shownOf = (home: readonly Errand['id'][], lifted: number, filmsSeen: readonly FilmId[] = []) => {
+    const progress = {
+      ...DEFAULT_RAID_PROGRESS,
+      cloudLifted: lifted,
+      cloudEarned: lifted + 1,
+      filmsSeen: [...filmsSeen],
+      errands: home.map((id) => ({ id, status: 'completed' as const, found: 1, lossesHeard: 0 })),
+    };
+    return FILMS.homecoming.cut!({ bank: lifted, progress });
+  };
+  const lasts = (stretches: readonly (readonly [number, number])[]): number => stretches.reduce((sum, [from, to]) => sum + to - from, 0);
+  /** From the blow to the ship gone down out of the picture. */
+  const showsTheShip = (stretches: readonly (readonly [number, number])[]): boolean => stretches.some(([from, to]) => from < 2300 && to > 1860);
+  const lightsComeOn = [2720, FILMS.homecoming.lengthMs];
+  const showsTheLights = (stretches: readonly (readonly [number, number])[]): boolean => stretches.some(([from, to]) => from <= lightsComeOn[0] && to === lightsComeOn[1]);
+
+  // The judge of the first ten minutes, 22 Dec 2026: the same 4.4 seconds four times in five minutes.
+  it('is whole the first time, and cuts to the blow every time after it, with the lights whole', () => {
+    expect(shownOf(['medicine-bag'], 0)).toEqual([[0, FILMS.homecoming.lengthMs]]);
+    const again = shownOf(['medicine-bag', 'bolthole-key'], 1);
+    expect(lasts(again)).toBeLessThan(3000);
+    expect([showsTheShip(again), showsTheLights(again)]).toEqual([true, true]);
+  });
+
+  it('leaves the ship out when the film of whoever sent them comes next, and has it back once that has been seen', () => {
+    const next = shownOf(['medicine-bag', 'bolthole-key', 'oaks-parcel'], 2);
+    expect([showsTheShip(next), showsTheLights(next)]).toEqual([false, true]);
+    expect(showsTheShip(shownOf(['medicine-bag', 'bolthole-key', 'oaks-parcel'], 2, ['boss']))).toBe(true);
+  });
+
+  it('cuts between moments of the film, in order, and says SKIP for long enough to read or not at all', () => {
+    for (const stretches of [shownOf(['medicine-bag'], 0), shownOf(['medicine-bag', 'bolthole-key'], 1), shownOf(['oaks-parcel'], 2)]) {
+      const edges = stretches.flat();
+      expect(edges).toEqual([...edges].sort((a, b) => a - b));
+      expect(edges[edges.length - 1]).toBe(FILMS.homecoming.lengthMs);
+      expect(lasts(stretches)).toBeGreaterThan(FILM_ARMING_MS + 600);
+    }
   });
 });
 

@@ -157,7 +157,7 @@ try {
   console.log(`OLLY's knock list: ${JSON.stringify(list.rows)}`);
   await press(olly, 'Escape');
 
-  // MATE home from a raid with no name: asked, LATER, and asked again next raid home.
+  // MATE home from a raid with no name: asked, LATER, and not asked again by the next raid home.
   await mate.evaluate(`localStorage.removeItem('${NAME_KEY}')`);
   const homeFromARaid = (deployed) =>
     // The hall reads the stored save (`BaseScene.init`), so the raids are written there.
@@ -165,17 +165,21 @@ try {
       saved.raidProgress = { ...saved.raidProgress, raidRecord: { 'greystone-vale': { deployed: ${deployed}, extracted: ${deployed}, wiped: 0 } } };
       localStorage.setItem('${SAVE_KEY}', JSON.stringify(saved));
       const b = ${BASE}; b.scene.start('base', { savedGame: b.savedGame, arrival: 'raid', room: 'raid-arena' }); return true; })()`);
-  for (const deployed of [2, 3]) {
-    await homeFromARaid(deployed);
-    const hall = await until(mate, `YOUR NAME? home from raid ${deployed}`, (s) => s.naming, 60000);
-    // MATE2 was MATE's own, so nothing says a name was taken.
-    if (hall.lead?.includes('already called')) throw new Error(`the hall leads "${hall.lead}"`);
-    await sleep(450);
-    if (deployed === 2) await mate.screenshot(`${out}/asked-after-raid.png`);
-    await press(mate, 'Escape');
-    await until(mate, 'LATER back to the hall', (s) => !s.naming && s.live);
-    console.log(`home from raid ${deployed} with no name: asked, and LATER put it off`);
+  await homeFromARaid(2);
+  const hall = await until(mate, 'YOUR NAME? home from a raid', (s) => s.naming, 60000);
+  // MATE2 was MATE's own, so nothing says a name was taken.
+  if (hall.lead?.includes('already called')) throw new Error(`the hall leads "${hall.lead}"`);
+  await sleep(450);
+  await mate.screenshot(`${out}/asked-after-raid.png`);
+  await press(mate, 'Escape');
+  await until(mate, 'LATER back to the hall', (s) => !s.naming && s.live);
+  // LATER is good for three missions (`names/nameDue.ts`), and the crowd and the partner are long done by five seconds.
+  await homeFromARaid(3);
+  for (let look = 0; look < 25; look += 1) {
+    await sleep(200);
+    if ((await state(mate)).naming) throw new Error('asked again on the next trip home, straight after LATER');
   }
+  console.log('home from a raid with no name: asked, LATER put it off, and the next raid home did not ask');
 } finally {
   await browser.close();
 }

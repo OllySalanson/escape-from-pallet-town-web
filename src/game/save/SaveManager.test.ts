@@ -3680,6 +3680,26 @@ describe('the raid the Gym Guide has had his word on', () => {
   });
 });
 
+describe('LATER said to YOUR NAME?', () => {
+  it('is kept with how many missions were home, across a reload, and is nothing on a save that never said it', () => {
+    const storage = new MemoryStorage();
+    const saves = new SaveManager(storage);
+    expect(saves.nameAskedLater(0)).toBe(false);
+    const stash = new Stash();
+    stash.addPokemon(new Pokemon(CHARMANDER, 5), 'charmander-1');
+    saves.save({ party: new PokemonParty([]), mapId: 'greystone-vale', position: { x: 1, y: 1 }, bag: new Bag(), stash });
+    expect(saves.load()!.raidProgress.nameLaterAt).toBeUndefined();
+    expect(saves.nameAskedLater(0)).toBe(true);
+    expect(new SaveManager(storage).load()!.raidProgress.nameLaterAt).toBe(0);
+    expect(saves.nameAskedLater(3)).toBe(true);
+    expect(new SaveManager(storage).load()!.raidProgress.nameLaterAt).toBe(3);
+    const raw = JSON.parse(storage.getItem(storage.keys()[0])!) as { raidProgress: Record<string, unknown> };
+    raw.raidProgress.nameLaterAt = 'soon';
+    storage.setItem(storage.keys()[0], JSON.stringify(raw));
+    expect(new SaveManager(storage).load()!.raidProgress.nameLaterAt).toBeUndefined();
+  });
+});
+
 /**
  * A save written before the partner had a place of its own (11 Nov 2026,
  * option B). Its container may have been laid out with the partner in it: the

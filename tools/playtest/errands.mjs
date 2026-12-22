@@ -190,7 +190,7 @@ try {
   await readOn();
   await page.waitFor(sceneIs('workshop'), { what: "BROCK'S WORKSHOP to open", timeoutMs: SLOW_MS });
   await leave();
-  expectSaid(await readOn(), "You handed over BROCK'S CRATE.", 'Brock thanks');
+  expectSaid(await readOn(), 'My crate! Not a bolt missing. This is for you.', 'Brock thanks');
   const after = await vault();
   if (after.items['brocks-crate'] || after.items['tm39-rock-tomb'] !== 1) throw new Error(`the vault holds ${JSON.stringify(after.items)}`);
   await pastTheTalk();

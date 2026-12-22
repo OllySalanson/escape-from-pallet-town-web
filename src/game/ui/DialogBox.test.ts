@@ -266,6 +266,7 @@ describe('DialogBox', () => {
     box.showMessages(['You found the TACKLE BOX!']);
     box.comeInAfter(1000);
     expect(box.visible).toBe(true);
+    expect(box.unseen).toBe(true);
     expect(alpha()).toBe(0);
     const typed = shown();
     for (let press = 0; press < 5; press += 1) {
@@ -278,6 +279,7 @@ describe('DialogBox', () => {
     expect(onComplete).not.toHaveBeenCalled();
     box.update(200);
     expect(alpha()).toBe(1);
+    expect(box.unseen).toBe(false);
     box.skip();
     expect(shown().replace('\n', ' ')).toBe('You found the TACKLE BOX!');
     expect(box.advance()).toBe(false);

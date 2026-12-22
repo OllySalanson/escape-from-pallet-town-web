@@ -1,11 +1,12 @@
 import { BASE_MAP_WIDTH, getBaseMapFor } from '../base/baseMap';
 import { BASE_TILESET } from '../base/baseTileset';
-import { CLOUD_BANKS, cloudBankIndexAt } from '../base/harbourCloud';
+import { CLOUD_BANKS, cloudBankIndexAt, cloudBanksLifted } from '../base/harbourCloud';
 import { findWindows, isPane, windowPanes } from '../base/litWindows';
+import { bossFilmOwed } from '../base/wantedPosters';
 import { DEFAULT_RAID_PROGRESS, type RaidProgress } from '../save/SaveManager';
 import { DUSK_CLOUD, GOLD_CLOUD, pour } from './cloud';
 import { drawStars, duskSky } from './duskSky';
-import { shotInSteps, type Film, type FilmPainter, type FilmSetting, type FilmSheet, type Shot } from './film';
+import { COMES_BACK_FROM, shotInSteps, type Film, type FilmPainter, type FilmSetting, type FilmSheet, type Shot, type Stretch } from './film';
 import { standFollower, standPerson, stepping } from './figures';
 import { letterbox } from './letters';
 import { PIKACHU_SHEET, pikachuRiding, RING_SHEETS, ringLoad } from './loot';
@@ -22,6 +23,10 @@ import { PINCHED_AT, pinchedLetter } from './titleShot';
  *
  * It is the whole of why anybody raids, in four seconds and no words: what you
  * carried home, the town has back, and TEAM PLANET has the less.
+ *
+ * Whole, it is seen the first time only (`cutOf`): the same shot of the ship
+ * came round four times in a player's first five minutes, a wow the first time
+ * and a wait by the fourth (the judge of the first ten minutes, 22 Dec 2026).
  */
 
 /** The moments of it. */
@@ -36,6 +41,13 @@ const LANDS_FROM = 2760;
 const LANDS_FOR = 760;
 
 export const HOMECOMING_MS = 4400;
+/**
+ * What is shown of the way to the blow the next time, and every time after it: a
+ * blink of the cloud closing over, which the ship is got ready behind, and then
+ * the same cloud on its way up at the ring.
+ */
+const AGAIN_FROM = 820;
+const AGAIN_THE_BLOW = 1700;
 
 export interface HomecomingTold {
   /** The place waking, by its order (`CLOUD_BANKS`). */
@@ -55,6 +67,9 @@ const LAMP = ink('#ffb83c');
 const PANE = ink('#ffe07a');
 const PANE_HOT = ink('#fffbe0');
 const WHITE = ink('#fffaf0');
+/** What it ends in: the town's own lamplight, and never a white flash after the evening it has just shown. */
+const LAMPLIGHT = ink(`#${COMES_BACK_FROM.evening.map((part) => part.toString(16).padStart(2, '0')).join('')}`);
+const LAMPLIGHT_MS = 300;
 const NIGHT = ink('#141026');
 const DEEP = ink('#1d1838');
 const GOLD = ['#7c5410', '#c89020', '#f8d030', '#fff4a8'].map(ink);
@@ -76,23 +91,40 @@ interface Landing {
   readonly stays: boolean;
 }
 
+/**
+ * How much of it this save is shown. All of it the first time anything comes
+ * home; after that it cuts to the cloud hitting the ring, and what is new, the
+ * place with its lights coming on, is whole. With the film of whoever sent them
+ * next, the ship is left out altogether, or his window shows the broken ring to
+ * somebody who has just been shown it.
+ */
+function cutOf({ progress }: HomecomingTold): readonly Stretch[] {
+  if (bossFilmOwed(progress) !== null) {
+    return [[0, IN_THE_CLOUD[1]], [FALLS_AFTER[1], HOMECOMING_MS]];
+  }
+  return cloudBanksLifted(progress) === 0 ? [[0, HOMECOMING_MS]] : [[AGAIN_FROM, IN_THE_CLOUD[1]], [AGAIN_THE_BLOW, HOMECOMING_MS]];
+}
+
+const NOBODYS_YET: HomecomingTold = { bank: 0, progress: DEFAULT_RAID_PROGRESS };
+
 export const HOMECOMING: Film<HomecomingTold> = {
   id: 'homecoming',
   lengthMs: HOMECOMING_MS,
+  cut: (told) => cutOf(told ?? NOBODYS_YET),
   // The harbour's own tune, and one more in it as they come down (`audio/music/tunes/home.ts`).
   music: (told) => [{ atMs: LANDS_FROM, theme: 'home', state: { home: (told?.bank ?? 0) + 1 } }],
   needs: [...BASE_TILESET.sources.map(({ textureKey }) => ({ kind: 'tiles', textureKey }) as const), ...RING_SHEETS, PIKACHU_SHEET, GIRL_SHEET],
   sounds: [
     { atMs: TEARS, effect: 'cloudBreath' },
-    { atMs: 1040, effect: 'diveWind' },
+    { atMs: IN_THE_CLOUD[1] - 20, effect: 'diveWind' },
     { atMs: SNAPS, effect: 'ringSnap' },
     { atMs: FALLS_AFTER[0], effect: 'diveRush' },
     { atMs: LANDS_FROM + 40, effect: 'lightsHome' },
   ],
   words: [],
-  endsIn: 'white',
+  endsIn: 'evening',
   still: { atMs: 4100, holdMs: 1500 },
-  open: (setting, told) => openHomecoming(setting, told ?? { bank: 0, progress: DEFAULT_RAID_PROGRESS }),
+  open: (setting, told) => openHomecoming(setting, told ?? NOBODYS_YET),
 };
 
 function openHomecoming(setting: FilmSetting, told: HomecomingTold): FilmPainter {
@@ -112,7 +144,7 @@ function openHomecoming(setting: FilmSetting, told: HomecomingTold): FilmPainter
       place.lights.paint(screen, ms);
     }
     letterbox(screen, 1);
-    flash(screen, WHITE, easeIn(share(ms, HOMECOMING_MS - 170, HOMECOMING_MS)) * 0.9);
+    flash(screen, LAMPLIGHT, easeIn(share(ms, HOMECOMING_MS - LAMPLIGHT_MS, HOMECOMING_MS)) * 0.95);
   };
 }
 

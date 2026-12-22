@@ -36,6 +36,9 @@ export const MACHINE_SLOTS: readonly { readonly x: number; readonly y: number }[
   { x: 97, y: 34 },
 ];
 
+/** The middle of the first of them, which is the partner's own ball. */
+export const ON_ITS_LIGHT = { x: MACHINE_SLOTS[0].x + 2, y: MACHINE_SLOTS[0].y + 2 } as const;
+
 /** How many balls go on the machine: one for each Pokémon at base, as many as it holds. */
 export function ballsOnTheMachine(atBase: number): number {
   return Math.min(MACHINE_SLOTS.length, Math.max(1, atBase));
@@ -50,6 +53,8 @@ export const MACHINE_CHIME_MS = 220;
 export const MACHINE_FLASH_MS = 120;
 /** After the last chime, the balls stay this long before she takes them off. */
 export const MACHINE_DONE_MS = 380;
+/** From the balls leaving her until she speaks: the partner back over the counter, out, and a moment with it. */
+export const TOGETHER_AGAIN_MS = 950;
 /** The bag's flight: from the player's hands up to Joy, and from her hands down on to the counter. */
 export const BAG_TO_JOY_MS = 260;
 export const BAG_DOWN_MS = 220;

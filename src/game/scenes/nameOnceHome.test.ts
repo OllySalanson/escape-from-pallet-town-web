@@ -46,6 +46,8 @@ function homeWithANameDue() {
     fogLift: null,
     crowdLookMs: 0,
     dialogBox: { visible: false },
+    boxQuestion: null,
+    partner: null,
     rivalAtTheRail: null,
     namePrompt: null,
     arenaPanel: null,
@@ -106,6 +108,37 @@ describe('the name asked once a first raid is home', () => {
     frame();
     expect(opened).toEqual(['first-raid']);
     expect(hall.nameDue).toBe(false);
+  });
+
+  // It opened over OAK's TAKE PIDGEY / NOT NOW, still waiting for its answer, and
+  // over CHARMANDER's heart (the judge of the first ten minutes, 22 Dec 2026).
+  it('never stands on a question, nor on the heart their partner is showing them', () => {
+    const { hall, frame } = homeWithANameDue();
+    hall.boxQuestion = {};
+    frame();
+    hall.boxQuestion = null;
+    hall.partner = { greets: true };
+    frame();
+    expect(opened).toEqual([]);
+    hall.partner = { greets: false };
+    frame();
+    expect(opened).toEqual(['first-raid']);
+  });
+
+  it('writes LATER down, with how many missions are home', () => {
+    const { hall, frame } = homeWithANameDue();
+    const later: number[] = [];
+    Object.assign(hall, {
+      savedGame: { raidProgress: {} },
+      saveManager: { nameAskedLater: (missions: number) => later.push(missions) },
+      nameAskedLater: prototype.nameAskedLater,
+      nameScreenEnded: () => undefined,
+      showMoment: () => undefined,
+    });
+    frame();
+    answerTheName?.('later');
+    expect(later).toEqual([0]);
+    expect((hall.savedGame as { raidProgress: { nameLaterAt?: number } }).raidProgress.nameLaterAt).toBe(0);
   });
 });
 
