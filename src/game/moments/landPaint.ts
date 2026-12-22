@@ -141,6 +141,7 @@ const MIST_SHARE = 0.2;
 const TILE = 16;
 /** Half how much of the ground somebody kept in sight takes up, in pixels of the map. */
 const KEPT_WIDE = 9;
+const LOW = 24;
 const SHADOW = ink(24, 40, 48);
 /** What it goes as something shining comes down out of the sky. */
 export const NIGHTFALL = ink(12, 12, 40);
@@ -351,13 +352,14 @@ export class LandPainter {
     // Where on the screen whoever is kept in sight stands, for nothing on the land to be drawn over them.
     const sight = !down ? [] : figures.flatMap((each) => {
       const at = each.kept ? this.seen(camera, each) : null;
-      return at ? [{ away: at.away, from: at.x - KEPT_WIDE * at.scale, to: at.x + KEPT_WIDE * at.scale }] : [];
+      // Something as big as a bird is hidden by nothing that only comes up to its feet.
+      return at ? [{ away: at.away, from: at.x - KEPT_WIDE * at.scale, to: at.x + KEPT_WIDE * at.scale, over: each.draws ? at.y - LOW * at.scale : Infinity }] : [];
     });
     const row = camera.horizon + camera.high * near;
     const hides = (at: { readonly x: number; readonly y: number; readonly away: number; readonly scale: number }, picture: Inked): boolean => {
       const half = picture.width * at.scale * 0.5;
       return (
-        sight.some((each) => at.away < each.away && at.x + half > each.from && at.x - half < each.to) ||
+        sight.some((each) => at.away < each.away && at.x + half > each.from && at.x - half < each.to && at.y - picture.height * at.scale < each.over) ||
         (at.away < camera.back - 6 && Math.abs(at.x - middle) < middle * 0.8 && at.y - picture.height * at.scale < row - 4)
       );
     };

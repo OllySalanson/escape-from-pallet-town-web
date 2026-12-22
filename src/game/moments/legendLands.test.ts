@@ -6,13 +6,15 @@ import { LegendPainter, birdDoes, legendLandsAt, legendMs, legendShadow, wayTo, 
 const SCREEN = { width: 160, height: 90 };
 const SIZE = 64;
 const layer = (value: number) => ({ tiles: Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => value)), flips: Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => false)) }) as never;
-const LAND = standLandUp(
+const STONE = 0xff888888;
+const landWith = (planted: unknown[]) => standLandUp(
   {
     outdoors: { x: 0, y: 0, width: SIZE, height: SIZE }, layers: { ground: layer(1), overlay: layer(-1), detail: layer(-1) },
-    terrain: Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => 'grass')), planted: [], underTheWood: 0xff204020,
+    terrain: Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => 'grass')), planted, underTheWood: 0xff204020,
   } as unknown as LandSource,
-  0, 0, SIZE, SIZE, () => new Uint32Array(256).fill(0xff80c080),
+  0, 0, SIZE, SIZE, (tile) => new Uint32Array(256).fill(tile === 2 ? STONE : 0xff80c080),
 );
+const LAND = landWith([]);
 const YOU = 0xff0000ff;
 const BIRD = 0xffff00ff;
 const you: Inked = { width: 16, height: 24, inks: new Uint32Array(384).fill(YOU) };
@@ -68,6 +70,15 @@ describe('a legendary bird landing', () => {
       const inks = painted(kit({ perch }), legendLandsAt(true) + 340);
       expect(count(inks, BIRD)).toBeGreaterThan(1_000);
       expect(count(inks, YOU)).toBeGreaterThan(200);
+    }
+  });
+
+  it('leaves a stone in front of its perch where it is all the way down', () => {
+    const land = landWith([{ x: 31, y: 30, prop: { width: 1, height: 1, cells: [{ tile: 2, solid: true }] } }]);
+    for (let ms = 0; ms < legendMs(true); ms += 60) {
+      // Its ink is lit and darkened with everything else, so it is looked for as what is not there without it.
+      const [on, off] = [painted(kit({ land }), ms), painted(kit(), ms)];
+      expect(on.filter((each, at) => each !== off[at]).length, `${ms}ms`).toBeGreaterThan(40);
     }
   });
 

@@ -160,8 +160,7 @@ export class LegendPainter {
     const high = (1 - t) ** 1.9;
     const dark = Math.round(DARKEST * eased(ms, 0, lands * 0.36) * (1 - eased(ms, lands, lands + 260)));
     return {
-      x: perch.x + Math.sin(high * 2.2) * 60,
-      y: perch.y,
+      ...perch,
       picture,
       kept: true,
       draws: (at) => {
@@ -170,17 +169,18 @@ export class LegendPainter {
           return dark;
         }
         const scale = at.scale * (landed ? SIZE_ON_THE_MAP + (SIZE - SIZE_ON_THE_MAP) * down : SIZE);
+        const x = at.x + Math.sin(high * 2.2) * 60 * at.scale;
         const foot = at.y - high * FROM_UP * at.scale;
         const { glow, hot, rises, dust } = BIRDS[bird];
         const shining = (0.55 + 0.35 * t) * (landed ? down : 1);
-        this.light(at.x, foot - 32 * scale, 62 * scale * (0.86 + 0.14 * Math.sin(ms / 90)), glow, shining);
+        this.light(x, foot - 32 * scale, 62 * scale * (0.86 + 0.14 * Math.sin(ms / 90)), glow, shining);
         if (landed) {
-          this.burst(at.x, foot - this.painter.under(picture) * scale, (ms - lands) / 460, scale * 0.8, dust);
+          this.burst(x, foot - this.painter.under(picture) * scale, (ms - lands) / 460, scale * 0.8, dust);
         }
         const flap = landed ? (ms < lands + 90 ? 0.82 : 1) : Math.floor(ms / 105) % 2 === 0 ? 1 : 0.9;
-        this.painter.put(picture, at.x, foot, scale, undefined, flap);
+        this.painter.put(picture, x, foot, scale, undefined, flap);
         if (down > 0.3) {
-          this.shed(ms, at.x, foot - 28 * scale, scale * 0.8, rises, glow, hot);
+          this.shed(ms, x, foot - 28 * scale, scale * 0.8, rises, glow, hot);
         }
         // Whoever is nearer than it stands in its light.
         return Math.round(dark * (1 - shining * 0.75));
