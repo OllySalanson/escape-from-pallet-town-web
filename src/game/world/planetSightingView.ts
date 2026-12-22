@@ -3,7 +3,7 @@ import { audioManager } from '../audio/AudioManager';
 import { ScriptedWalker } from '../base/scriptedWalker';
 import { SpeechBubble, type BubbleBox } from '../base/speechBubble';
 import type { Direction, GridPosition } from '../movement/gridMovement';
-import { CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
+import { CHARACTER_FEET_PIXEL_Y, CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
 import { TILE_SIZE } from '../worldMap';
 import { atRow, FIGURE_BAND } from './depths';
 import { DROP_LANDS_MS, dropHeight, dropShare, HELD_HEIGHT, RUN_AT_MS, RUN_STEP_MS, SHOUT_AT_MS, WORDS_FOR_MS, type PlanetSighting } from './planetSightings';
@@ -69,6 +69,19 @@ export class PlanetSightingView {
   /** Whether their words are up, so nobody else calls out over them. */
   public get talking(): boolean {
     return this.bubble !== null;
+  }
+
+  /** Those of them still here, as they are drawn: what the raid's clock and compass are seen through over. */
+  public get sprites(): readonly Phaser.GameObjects.Sprite[] {
+    return this.figures.filter((figure) => !figure.gone).map((figure) => figure.figure);
+  }
+
+  /** Whether any of them can be seen in this much of the world. */
+  public inSight(eye: PlanetEye): boolean {
+    return this.figures.some((figure) => {
+      const { x, y } = figure.drawnAt;
+      return !figure.gone && x < eye.right && x + TILE_SIZE > eye.left && y + CHARACTER_HEAD_PIXEL_Y < eye.bottom && y + CHARACTER_FEET_PIXEL_Y > eye.top;
+    });
   }
 
   /** All of them off, and nothing left to say. */

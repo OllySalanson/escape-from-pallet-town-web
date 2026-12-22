@@ -4208,11 +4208,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       });
     this.villageCall = advanceCalls(this.villageCall, {
       deltaMs,
-      frozen: this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.planet?.talking === true,
+      // And nothing while TEAM PLANET are on the screen: "Baskets! Good baskets!"
+      // was stood on the pair as they ran off with the only look anybody gets
+      // at them (the newcomer of 22 Dec 2026, finding 13).
+      frozen: this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.planetHasTheStage(),
       callers,
       random: Math.random,
     });
     this.seatVillageBubble();
+  }
+
+  /** Whether TEAM PLANET are in sight or still talking (`world/planetSightingView.ts`): the street hushes for them. */
+  private planetHasTheStage(): boolean {
+    const view = this.cameras?.main?.worldView;
+    return this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
   }
 
   /**
@@ -7696,6 +7705,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.player,
       this.raceGhostSprite,
       ...this.npcSprites.values(),
+      ...(this.planet?.sprites ?? []),
       ...this.lootSprites.values(),
       ...this.poiSprites.values(),
     ];
@@ -7725,14 +7735,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * Everybody on the map standing under the clock's corner, pixel for pixel,
    * for the compass to be drawn round rather than over (`RaidHud.placeCompass`):
    * the player, the partner at their heel, the people and the Pokémon stood
-   * about. Only those under `near` are read.
+   * about, and TEAM PLANET, who are drawn by themselves and so were the one
+   * figure on the map with a needle across their face (22 Dec 2026). Only
+   * those under `near` are read.
    */
   private peopleUnderTheCorner(near: readonly Rect[]): Silhouette[] {
     if (near.length === 0) {
       return [];
     }
     const view = this.cameras.main.worldView;
-    const sprites = [this.player, this.raceGhostSprite, this.partner?.figure];
+    const sprites = [this.player, this.raceGhostSprite, this.partner?.figure, ...(this.planet?.sprites ?? [])];
     for (const [id, sprite] of this.npcSprites) {
       if (this.npcAppearances.has(id) || this.pokemonSoles.has(id)) {
         sprites.push(sprite);
