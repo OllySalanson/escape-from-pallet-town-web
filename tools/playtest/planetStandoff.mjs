@@ -4,10 +4,10 @@
 //
 //   TZ=Asia/Tokyo node tools/playtest/planetStandoff.mjs <pixels build url> <out dir>
 //        [--mission=4] [--way=fight|lose|round|speak|reload] [--seed=7] [--level=5]
-//        [--window=1280x720 | --phone=portrait|small] [--at=0,200,...] [--before]
+//        [--window=1280x720 | --phone=portrait|small] [--at=0,200,...] [--before] [--logic]
 //
-// The raid is walked the compass's own way on paused and stepped frames, with
-// real keys. `fight` walks into their look, beats them with the first move each
+// The raid is walked round whatever stands in the way, on paused and stepped
+// frames, with real keys. `fight` walks into their look, beats them with the first move each
 // turn, and photographs the return at each of `--at`, in milliseconds; then the
 // thing is picked up. `lose` is beaten by them instead, and says where the raid
 // went. `round` goes behind their backs and takes the thing: they must run and
@@ -15,7 +15,8 @@
 // go. `reload` closes the page in the middle of the pair going up and opens it
 // again: the raid must come back beaten, with nobody going up twice. `--before`
 // is for a build without them: the same walk, a picture six tiles off. `--seed`
-// lays the same raid every time.
+// lays the same raid every time. `--logic` takes no pictures and draws nothing in
+// colour, for asking only whether it works, on any test-mode build.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
@@ -33,6 +34,7 @@ const mission = Number(option('mission') ?? '4');
 const way = option('way') ?? 'fight';
 const level = Number(option('level') ?? '5');
 const before = args.includes('--before');
+const logic = args.includes('--logic');
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? '1280x720').split('x').map(Number);
 const marks = (option('at') ?? '0,300,700,1100,1400,1600,1750,2000,2300,2500,3000,3700,4400').split(',').map(Number);
@@ -70,11 +72,12 @@ try {
   const world = (expression) => page.evaluate(`(() => { const b = ${GAME}.scene.getScene('world'); return ${expression}; })()`);
   const battle = (expression) => page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); return ${expression}; })()`);
   const shoot = async (name) => {
+    if (logic) return;
     if (phone) await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
     await page.screenshot(join(out, `${name}.png`));
   };
   const address = new URL(url);
-  address.searchParams.set('testmode', 'pixels');
+  address.searchParams.set('testmode', logic ? '1' : 'pixels');
   if (option('seed')) {
     // A raid's seed is one 32-bit number out of the browser (`HubScene.startRun`).
     await page.send('Page.addScriptToEvaluateOnNewDocument', {
@@ -98,39 +101,44 @@ try {
     held = next;
     if (next) await page.keyDown(KEY[next]);
   };
-  /** One look at the raid, and the next step towards `to`, keeping off `keepOff`. */
+  /**
+   * One look at the raid, and the next step towards `to` as somebody with eyes
+   * takes it: round whatever stands in the way, round the tall grass while there
+   * is another way, and never over `keepOff`. The walk is worked out once and
+   * kept until something is stood in it.
+   */
   const look = (to, keepOff = []) =>
     world(`(() => {
       if (!b.sys.isActive()) return { fight: true };
-      const off = new Set(${JSON.stringify(keepOff)}), at = b.currentTile, key = (x, y) => x + ',' + y;
-      const box = b.dialogBox.visible ? b.dialogBox.shownText : null;
-      const seen = { at: { x: at.x, y: at.y }, away: Math.hypot(at.x - ${to.x}, at.y - ${to.y}), box, scene: Boolean(b.cutscene), asked: Boolean(b.trainerPrompt), launch: Boolean(b.planetLaunch), ran: b.runSession.planetSeen === true, clock: b.runSession.manager.snapshot().remainingMs };
+      const at = b.currentTile, key = (x, y) => x + ',' + y;
+      const seen = { at: { x: at.x, y: at.y }, away: Math.hypot(at.x - ${to.x}, at.y - ${to.y}), box: b.dialogBox.visible ? b.dialogBox.shownText : null, scene: Boolean(b.cutscene), theirs: b.pendingTrainerBattle?.trainer.id.startsWith('planet-') === true, ran: b.runSession.planetSeen === true, clock: b.runSession.manager.snapshot().remainingMs };
       if (at.x === ${to.x} && at.y === ${to.y}) return { ...seen, way: null };
-      const from = new Map([[key(at.x, at.y), null]]), queue = [[at.x, at.y]];
-      const ways = Object.entries(${JSON.stringify(STEP)});
-      for (let i = 0; i < queue.length; i += 1) {
-        const [x, y] = queue[i];
-        if (x === ${to.x} && y === ${to.y}) {
-          let here = key(x, y), last = null;
-          while (from.get(here)) { [here, last] = from.get(here); }
-          return { ...seen, way: last };
-        }
-        for (const [name, [dx, dy]] of ways) {
-          const next = key(x + dx, y + dy);
-          if (from.has(next) || off.has(next) || b.collisionData[y + dy]?.[x + dx] !== false || b.isBlocked({ x: x + dx, y: y + dy })) continue;
-          from.set(next, [key(x, y), name]);
-          queue.push([x + dx, y + dy]);
+      const steps = ${JSON.stringify(STEP)};
+      const shut = (x, y) => b.collisionData[y]?.[x] !== false || b.isBlocked({ x, y });
+      const known = window.standoffWalk?.to === '${to.x},${to.y}' ? window.standoffWalk.ways : null;
+      const next = known?.get(key(at.x, at.y));
+      if (next && !shut(at.x + steps[next][0], at.y + steps[next][1])) return { ...seen, way: next };
+      // Grown from where it is going, dearest last, so every tile of it knows its own next step.
+      const off = new Set(${JSON.stringify(keepOff)}), ways = new Map([['${to.x},${to.y}', null]]), done = new Set(), rings = [[[${to.x}, ${to.y}]]];
+      for (let cost = 0; cost < rings.length; cost += 1) {
+        for (const [x, y] of rings[cost] ?? []) {
+          if (done.has(key(x, y))) continue;
+          done.add(key(x, y));
+          const price = b.currentMap.tallGrass?.[y]?.[x] ? 12 : 1;
+          for (const [name, [dx, dy]] of Object.entries(steps)) {
+            const from = [x - dx, y - dy], id = key(...from);
+            if (done.has(id) || off.has(id) || (shut(...from) && !(from[0] === at.x && from[1] === at.y))) continue;
+            const best = ways.get(id + '$') ?? Infinity;
+            if (cost + price >= best) continue;
+            ways.set(id + '$', cost + price);
+            ways.set(id, name);
+            (rings[cost + price] ??= []).push(from);
+          }
         }
       }
-      return { ...seen, way: null, stuck: true };
-    })()`);
-  /** The compass's own next step, which goes straight at them. */
-  const lookAlong = () =>
-    world(`(() => {
-      if (!b.sys.isActive()) return { fight: true };
-      const at = b.currentTile, walk = b.walkAheadTo(${JSON.stringify(goal)}), next = walk[1];
-      const way = !next ? null : next.x > at.x ? 'right' : next.x < at.x ? 'left' : next.y > at.y ? 'down' : 'up';
-      return { at: { x: at.x, y: at.y }, away: Math.hypot(at.x - ${goal.x}, at.y - ${goal.y}), way, box: b.dialogBox.visible ? b.dialogBox.shownText : null, scene: Boolean(b.cutscene) };
+      window.standoffWalk = { to: '${to.x},${to.y}', ways };
+      const way = ways.get(key(at.x, at.y)) ?? null;
+      return { ...seen, way, stuck: way === null };
     })()`);
   const readOn = async () => {
     await hold(null);
@@ -177,15 +185,17 @@ try {
     }
   };
 
-  // Up to them, the way the compass goes.
+  // Up to them: to the far end of her look, which is as near as anybody gets unseen.
+  const infront = pair && { x: pair.stands[0].x + STEP[pair.facing][0] * 3, y: pair.stands[0].y + STEP[pair.facing][1] * 3 };
   if (before) {
-    let now = await lookAlong();
+    let now = await look(goal);
     for (let guard = 0; guard < 4000 && !(now.away <= 6); guard += 1) {
       if (now.fight) await fight(false, false);
       if (now.box) await readOn();
       else await hold(now.fight ? null : now.way);
       await frames(3);
-      now = await lookAlong();
+      if (now.stuck) throw new Error('there is no way to the thing');
+      now = await look(goal);
     }
     await hold(null);
     await wait(300);
@@ -199,7 +209,7 @@ try {
     const to = way === 'round' ? goal : open[0];
     let now = await look(to, looks);
     let shown = false;
-    for (let guard = 0; guard < 4000 && now.away > 0; guard += 1) {
+    for (let guard = 0; guard < 4000 && now.away !== 0; guard += 1) {
       if (now.fight) {
         await fight(false, false);
         now = await look(to, looks);
@@ -245,16 +255,16 @@ try {
       console.log('spoken to, and left alone');
     }
   } else {
-    let now = await lookAlong();
+    let now = await look(infront);
     let shown = false;
     let caught = false;
     for (let guard = 0; guard < 4000 && !(now.fight && caught); guard += 1) {
       if (now.fight) {
         await fight(false, false);
-        now = await lookAlong();
+        now = await look(infront);
         continue;
       }
-      if (now.scene && !caught && (await world('b.pendingTrainerBattle?.trainer.id.startsWith("planet-") === true'))) {
+      if (now.scene && !caught && now.theirs) {
         caught = true;
         await hold(null);
         await shoot('seen');
@@ -266,15 +276,15 @@ try {
         if (caught) await shoot(`says-${guard}`);
         await readOn();
       } else await hold(caught ? null : now.way);
-      if (!shown && now.away <= 9) {
+      if (!shown && now.away <= 3) {
         shown = true;
         await shoot('coming');
       }
+      if (now.stuck && !now.scene) throw new Error('there is no way to them');
       await frames(3);
-      now = await lookAlong();
-      if (now.away === 0) throw new Error('walked on to the thing, and they never saw the player');
+      now = await look(infront);
     }
-    if (!caught) throw new Error('they never saw the player');
+    if (!caught) throw new Error(`they never saw the player: ${JSON.stringify(now)}, ${JSON.stringify(await world('b.describeForTest?.()')).slice(0, 1500)}`);
     await fight(way === 'lose');
     if (way === 'lose') {
       await wait(1500);
@@ -311,7 +321,7 @@ try {
       }
       // And the thing is the player's.
       let now = await look(goal);
-      for (let guard = 0; guard < 600 && now.away > 0; guard += 1) {
+      for (let guard = 0; guard < 600 && now.away !== 0; guard += 1) {
         if (now.fight) throw new Error('a fight began on the way to the thing');
         if (now.stuck) throw new Error('there is no way to the thing');
         if (now.box) await readOn();
