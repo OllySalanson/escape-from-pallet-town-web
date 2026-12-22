@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { ARENA_MAT, ARENA_TILE } from './arenaHall';
 import type { Direction, GridPosition } from '../movement/gridMovement';
+import { CHARACTER_FEET_PIXEL_Y, CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
 import { FLOOR_FURNITURE_DEPTH, HARBOUR_CLOUD_SPILL_DEPTH } from '../world/depths';
 
 /**
@@ -324,13 +325,25 @@ function slideClear(
 const RUNNER_EVERY_TILES = 2;
 const RUNNER_STEP_MS = 160;
 const RUNNER_WAVE = 4;
+/**
+ * How far over the middle of the player's tile the arrow in the gate keeps, so
+ * the whole of it is over their hair, two pixels clear: stood before the gate
+ * their head is on the lower half of its tile, and their own mark was on the
+ * rest, so the one thing saying go could not be seen (a newcomer, 22 Dec 2026,
+ * finding 3; `docs/screens/gate-arrow-seen/`).
+ */
+const OVER_THE_HAIR = CHARACTER_FEET_PIXEL_Y - CHARACTER_HEAD_PIXEL_Y - ARENA_TILE / 2 + FLOOR_HALF.along + 2;
+/** How near the gate's arrow the player's own head mark gives way to it: nearer than this, the two would touch. */
+const HEAD_MARK_GIVES_WAY = 28;
 
 /**
  * The arrows on the hall's runner: one on every other tile from the rail down
  * to the tile ahead of the player, rows of the hall in pixels, painted on the
  * floor where they lie and pointing up; and a light running up them to the
  * rail, one arrow in `RUNNER_WAVE` lit at a time and the rest unlit, never
- * gone, so the floor itself says which way to go. For anybody who asked for less movement every one is lit
+ * gone, so the floor itself says which way to go. The last of them, in the gate,
+ * has no light to wait for: it blinks as the floor arrow does, and slides up
+ * ahead of the player's hair rather than under it. For anybody who asked for less movement every one is lit
  * and nothing runs.
  */
 export function runnerArrows(elapsedMs: number, playerY: number, railY: number, still = false): readonly { readonly y: number; readonly lit: boolean }[] {
@@ -343,6 +356,11 @@ export function runnerArrows(elapsedMs: number, playerY: number, railY: number, 
     }
     arrows.push({ y, lit: still || (index + beat) % RUNNER_WAVE === 0 });
   }
+}
+
+/** The arrow in the gate, once it is the only one left ahead of the player: where it is drawn, and lit for most of each beat. */
+export function gateArrow(elapsedMs: number, playerY: number, railY: number, still = false): { readonly y: number; readonly lit: boolean } {
+  return { y: Math.min(railY, Math.floor(playerY) - OVER_THE_HAIR), lit: still || elapsedMs % BLINK_MS < BLINK_SHOWN_MS };
 }
 
 /** The edge arrow's depth: over the map and its markers, under anything that is being read. */
@@ -451,6 +469,8 @@ export class RunnerWayMarks {
   private readonly railY: number;
   private readonly still: boolean;
   private readonly images: Phaser.GameObjects.Image[] = [];
+  /** Whether the arrow in the gate is where the player's own head mark would be: the mark gives way to it. */
+  public overThePlayer = false;
 
   public constructor(scene: Phaser.Scene, railY: number, still: boolean) {
     this.scene = scene;
@@ -461,7 +481,9 @@ export class RunnerWayMarks {
   }
 
   public frame(elapsedMs: number, playerY: number, hidden: boolean): void {
-    const arrows = hidden ? [] : runnerArrows(elapsedMs, playerY, this.railY, this.still);
+    const ahead = hidden ? [] : runnerArrows(elapsedMs, playerY, this.railY, this.still);
+    const arrows = ahead.length === 1 ? [gateArrow(elapsedMs, playerY, this.railY, this.still)] : ahead;
+    this.overThePlayer = arrows.length === 1 && playerY - this.railY < HEAD_MARK_GIVES_WAY;
     while (this.images.length < arrows.length) {
       this.images.push(this.scene.add.image(ARENA_MAT.x * ARENA_TILE + ARENA_TILE / 2, 0, FLOOR_TEXTURE).setDepth(WAY_MARK_FLOOR_DEPTH));
     }

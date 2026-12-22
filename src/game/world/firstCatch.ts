@@ -312,23 +312,24 @@ const OAK_CALLER = 'prof-oak' satisfies CharacterDesignId;
 const oak = (text: string): CallLine => ({ text, caller: OAK_CALLER });
 
 /**
- * What Oak says at a ride held for a mission's thing (`WorldScene.missionRideHeld`)
- * while the catch is still the next thing to do. "Not without JOY's MEDICINE
+ * What the corner says at a ride held for a mission's thing
+ * (`WorldScene.missionRideHeld`), while the ride shakes and the thing's picture
+ * shakes no over it. It was a box of Oak's, "No ride without JOY's MEDICINE
+ * BAG!", over the ride it was about (the game-feel audit, 22 Dec 2026); before
+ * that "Not without JOY's MEDICINE
  * BAG! The ride comes once it's in your pack" named a bag nobody had mentioned
  * on the raid, with the compass and its chip still on the PIDGEY: a keen
  * newcomer who walked past the catch to the way out was told two different
  * next things, and neither said how to have the other (missions first-hour
  * playtest, 6 Dec 2026). The catch comes first, and the compass after it:
- * one thing at a time, so the PIDGEY alone is named before the catch, and the
- * thing alone after it.
+ * one thing at a time, so the PIDGEY alone is named - and pictured - before
+ * the catch, and the thing alone after it.
  */
-export function rideHeldLine(thing: string, catchFirst: boolean): string {
-  return catchFirst
-    ? FIRST_CATCH_STILL_OWED_LINE
-    : `OAK: No ride without ${thing}!`;
+export function rideHeldWords(thing: string, catchFirst: boolean): string {
+  return `${catchFirst ? 'THE PIDGEY' : thing.replace(/^the /, '').toUpperCase()} FIRST`;
 }
 
-/** Said while the catch is still the next thing to do: at a ride held for it, and after a first fight the player ran from. */
+/** Said while the catch is still the next thing to do, after a first fight the player ran from. */
 export const FIRST_CATCH_STILL_OWED_LINE = 'OAK: Not yet! Catch the PIDGEY first!';
 
 /** Said when the first Pidgey was knocked out, and the square's other one is still there. */

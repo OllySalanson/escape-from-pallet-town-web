@@ -36,30 +36,29 @@ export interface Blow {
   readonly targetMaxHp: number;
 }
 
+/** `hardest` is one that earned it: the size of a blow is read off the picture, without a word. */
+export type BlowSize = 'small' | 'big' | 'hardest';
+
 /**
- * Whether a blow is a big one, from itself and the lines still to be read after
- * it: a critical, a super effective one, one that knocks its target out, or one
- * that takes two fifths of the bar. The lines end at the next blow's own.
+ * How big a blow is, from itself and the lines still to be read after it, which
+ * end at the next blow's own. Big is one that takes two fifths of the bar, one
+ * that knocks its target out, or a super effective one. The hardest is a
+ * critical, or one that is big by what it took and super effective as well.
  */
-export function isBigHit(blow: Blow, after: readonly (BattleEvent | undefined)[]): boolean {
+export function blowSize(blow: Blow, after: readonly (BattleEvent | undefined)[]): BlowSize {
   if (blow.damage <= 0) {
-    return false;
+    return 'small';
   }
-  if (blow.damage >= blow.targetMaxHp * BIG_SHARE) {
-    return true;
+  const next = after.findIndex((event) => event?.type === 'used-move' || event?.type === 'spread-damage');
+  const lines = next < 0 ? after : after.slice(0, next);
+  if (lines.some((event) => event?.type === 'critical-hit')) {
+    return 'hardest';
   }
-  for (const event of after) {
-    if (event?.type === 'used-move' || event?.type === 'spread-damage') {
-      return false;
-    }
-    if (event?.type === 'critical-hit' || (event?.type === 'effectiveness' && event.multiplier > 1)) {
-      return true;
-    }
-    if (event?.type === 'fainted' && event.user === blow.target && (event.slot ?? 0) === blow.targetSlot) {
-      return true;
-    }
-  }
-  return false;
+  const heavy =
+    blow.damage >= blow.targetMaxHp * BIG_SHARE ||
+    lines.some((event) => event?.type === 'fainted' && event.user === blow.target && (event.slot ?? 0) === blow.targetSlot);
+  const effective = lines.some((event) => event?.type === 'effectiveness' && event.multiplier > 1);
+  return heavy && effective ? 'hardest' : heavy || effective ? 'big' : 'small';
 }
 
 /** The picture held still, and what happens as it lets go. */

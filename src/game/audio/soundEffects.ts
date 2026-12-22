@@ -89,10 +89,10 @@ export function isCryEffect(effect: SoundEffect): effect is CryEffect {
   return effect.channel === 'cry';
 }
 
-/** Whether the music is ducked for the length of this effect. */
+/** Whether the music is ducked for the length of this effect. A cry always has the room: it is somebody speaking. */
 export function ducksMusic(effect: SoundEffect): boolean {
   if (isCryEffect(effect)) {
-    return false;
+    return true;
   }
   return effect.ducksMusic ?? effect.channel === 'fanfare';
 }
