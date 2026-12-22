@@ -560,6 +560,9 @@ its log for two minutes of silence can tell a hang from a long stretch of play.
 On a phone a fight's row is tapped where it is on the glass, through the battle
 camera's scroll and zoom.
 
+`boxBeside.mjs <test-mode build url> <out dir> [--phone=portrait|small]` beats the MEOWTH and then presses OK and nothing else: the box it sat on,
+two along and one down, has to open.
+
 `askedAtTheEdge.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small]` walks up to the gate with an EEVEE at base that has never
 been on a raid: "TAKE EEVEE" has to show them first on SAFE, and NOT NOW first AT HOME.
 
