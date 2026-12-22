@@ -45,7 +45,7 @@ describe('the first two missions, eight words a box', () => {
   const blue = HUNTER_RIVALS.find((rival) => rival.id === 'blue')!;
   const boxes: readonly string[] = [
     // Mission 1: the rail.
-    ...oakOpeningLines('ABCDEFGHIJ'),
+    ...oakOpeningLines(),
     ...FIRST_WORDS.lab.lines.map((line) => said('OAK', line)),
     // The first raid.
     ...FIRST_CATCH_LANDING_LINES,

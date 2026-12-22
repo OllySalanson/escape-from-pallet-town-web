@@ -46,11 +46,10 @@ describe("Oak's first words", () => {
     }
   });
 
-  // The keys chip says SPACE LOOK DOWN at the rail, so Oak's own words are
-  // only what a raid is: the premise and the grab. The first mission is JOY's
+  // Whose the cloud is, and what is done about it. The first mission is JOY's
   // to give, after the first catch (`world/firstCatch.ts`).
-  it('says why there are raids, and what one is, at THE RAID ARENA’s rail in one box', () => {
-    expect(FIRST_WORDS.lab.lines).toEqual(["Our town's under cloud. Grab it back!"]);
+  it('says who did it, and what we do about it, in one box', () => {
+    expect(FIRST_WORDS.lab.lines).toEqual(["That's TEAM PLANET's cloud. After them!"]);
   });
 });
 

@@ -62,22 +62,27 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     greeting: 'there you are!',
     says: 'OAK',
     lines: [
-      // The premise: why the vale matters (the town is under the cloud, and
-      // what comes home wins it back, a piece a mission: `base/harbourCloud.ts`)
-      // and the grab. Said out at THE RAID ARENA's door after the first raid,
-      // with the town's cloud all round, a few steps before JOY's bag rolls it
-      // off the P.C. (`BaseScene.oakSaysWhereTo`): said at the rail before the
+      // The premise: whose the cloud over the town is, and what is done about
+      // it (what comes home lifts it, a piece a mission: `base/harbourCloud.ts`).
+      // The player has seen who TEAM PLANET are, at the rail and going down the
+      // pit (`base/planetHeist.ts`), so the cloud is something they did, and
+      // "After them!" is the next raid. Said at the cloud's own edge after the
+      // first raid, a beat before JOY's bag rolls it off the P.C.
+      // (`BaseScene.oakSaysWhoseCloud`): said at the rail before the
       // first jump, ten fresh players in two tests read it as a figure of
       // speech, even with the view gliding over the pit's cloud as it was said
-      // (usability tests, 12 and 15 Dec 2026). The first mission is
+      // (usability tests, 12 and 15 Dec 2026), and at THE RAID ARENA's door
+      // there was no cloud in sight to be anybody's (22 Dec 2026). The first mission is
       // not said here: JOY gives it herself, ringing in after the first catch
       // with why she wants her bag (the captain, 8 Dec 2026;
       // `world/firstCatch.ts`), where Oak's "Bring JOY's MEDICINE BAG home
-      // from MILLBROOK!" was a nurse nobody had met. "Raiding? Grab what you
+      // from MILLBROOK!" was a nurse nobody had met. It named nobody and said
+      // the town was to be grabbed until 22 Dec 2026: the captain never wants
+      // those words again, on any screen. "Raiding? Grab what you
       // can, get out!" said what a raid was and never why (the first-session
       // critic's item 7, 7 Dec 2026); before it, "On a raid, grab what you can
       // and walk out through an exit." read as a rulebook's line (6 Dec 2026).
-      "Our town's under cloud. Grab it back!",
+      "That's TEAM PLANET's cloud. After them!",
       // Fainting and 0:00 are said where they are true, not here, before the
       // player has a pack, a hunter or a clock (the critic's problem 7): the
       // first catch says what a faint costs (`world/firstCatch.ts`), and the

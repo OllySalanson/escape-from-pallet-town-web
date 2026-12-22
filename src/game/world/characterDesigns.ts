@@ -111,6 +111,9 @@ export const CHARACTER_DESIGNS = {
   'poke-maniac': { kind: 'trainer', description: 'collector in a hat and a backpack', headPixelY: 8, walks: true },
   'rocket-grunt': { kind: 'trainer', description: 'Team Rocket grunt in black', headPixelY: 8, walks: true },
   'rocket-grunt-woman': { kind: 'trainer', description: 'Team Rocket grunt in a black dress', headPixelY: 8, walks: true },
+  // TEAM PLANET's pair, drawn here (`scripts/draw-team-planet.mjs`): the story's own villains, and no relation of Team Rocket's.
+  'planet-grunt': { kind: 'trainer', description: 'Team Planet grunt in a black hat with a gold ring', headPixelY: 8, walks: true },
+  'planet-grunt-woman': { kind: 'trainer', description: 'Team Planet grunt with long pink hair and a gold-ringed hat', headPixelY: 8, walks: true },
   policeman: { kind: 'townsfolk', description: 'policeman in a peaked cap', headPixelY: 8, walks: true },
   captain: { kind: 'townsfolk', description: 'ship captain in a white coat', headPixelY: 8, walks: true },
   chef: { kind: 'townsfolk', description: 'chef in whites', headPixelY: 8, walks: true },

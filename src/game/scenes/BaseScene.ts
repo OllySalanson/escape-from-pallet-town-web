@@ -4032,7 +4032,7 @@ export class BaseScene extends Phaser.Scene {
   /** Any of the keys a person would press to get on with it. */
   /** Oak at the rail, to a new game: the first thing anybody says. */
   private oakOpens(): void {
-    this.say(oakOpeningLines(houseName()), [OAK_AT_THE_RAIL]);
+    this.say(oakOpeningLines(), [OAK_AT_THE_RAIL]);
   }
 
   /** The first look coming down, a frame on; any key or a tap and it is at the rail. */
@@ -4087,6 +4087,7 @@ export class BaseScene extends Phaser.Scene {
     const camera = this.cameras.main;
     camera.setScroll(frame.view.x - Math.floor(camera.width / 2), frame.view.y - Math.floor(camera.height / 2));
     const onTheRim = isAtRim(this.currentTile);
+    arena.heistReaches(ms);
     arena.update(deltaMs, this.figureMiddle(), onTheRim, frame.eye);
     this.lightTheHallStone(arena.stoneLight);
     if (frame.done) {
@@ -4815,28 +4816,39 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * Out at THE RAID ARENA's door, Oak turns to the player and says where they
-   * are off to: his one line home (`oakAtTheRail`). The first time, with the
-   * town still all under cloud, it comes after the game's premise, word for
-   * word as it was said at the rail - "Our town's under cloud. Grab it back!"
-   * (`FIRST_WORDS.lab`). Said there, before the first jump, with only the
-   * pit's cloud over the vale in sight, five fresh players of 12 Dec 2026 and
-   * five more of 15 Dec read it as a figure of speech; every one of them got
-   * it the moment the cloud rolled off the P.C., a few steps from this door.
-   * Here it is said where its picture is, just before that.
+   * are off to: his one line home (`oakAtTheRail`).
    */
   private oakSaysWhereTo(escort: Escort, oak: ScriptedWalker, plan: EscortPlan): void {
     // Stepping out in front of them, he turns back to them once he is there (`oakAtTheFront`).
     if (oak.standing) {
       oak.face(facingToward(oak.tile, this.currentTile));
     }
+    this.say([oakAtTheRail(this.savedGame.raidProgress, this.hurtAtBase())], [oak.tile], () => this.setOffWithOak(escort, oak, plan));
+  }
+
+  /**
+   * At the cloud's edge for the first time, with the town still all under it,
+   * Oak says whose it is, and after them (`FIRST_WORDS.lab`): the game's
+   * premise, said with the cloud filling half the screen and a beat before the
+   * first of it goes. At the rail, before the first jump, ten players in two
+   * tests took it for a figure of speech (12 and 15 Dec 2026); at THE RAID
+   * ARENA's door the cloud was a screen away down the avenue, and one who does
+   * not play games looked round for it and found none (22 Dec 2026). True once,
+   * and `then` follows either way.
+   */
+  private oakSaysWhoseCloud(escort: Escort, then: () => void): void {
     const progress = this.savedGame.raidProgress;
-    const premise = cloudBanksLifted(progress) === 0 && !hasHeard(progress.firstWordsHeard, 'lab');
-    this.say([...(premise ? namedLines(FIRST_WORDS.lab, FIRST_WORDS.lab.lines) : []), oakAtTheRail(progress, this.hurtAtBase())], [oak.tile], () => {
+    const oak = escort.oak;
+    if (!oak || cloudBanksLifted(progress) > 0 || hasHeard(progress.firstWordsHeard, 'lab')) {
+      then();
+      return;
+    }
+    oak.face(facingToward(oak.tile, this.currentTile));
+    this.say(namedLines(FIRST_WORDS.lab, FIRST_WORDS.lab.lines), [oak.tile], () => {
       // Heard once it is read: closed under it, CONTINUE has him say it again.
-      if (premise) {
-        this.hearFirstWords('lab');
-      }
-      this.setOffWithOak(escort, oak, plan);
+      this.hearFirstWords('lab');
+      oak.face(facingToward(oak.tile, escort.mission.shore));
+      then();
     });
   }
 
@@ -5278,7 +5290,7 @@ export class BaseScene extends Phaser.Scene {
       const toward = directionBetween(joy, this.currentTile) ?? keeper.mission.facing;
       keeper.sprite.setFrame(worldCharacterIdleFrame(getWorldCharacterAppearance('npc', keeper.mission.errand.speaker), toward));
     }
-    this.talkWithJoy(escort);
+    this.oakSaysWhoseCloud(escort, () => this.talkWithJoy(escort));
   }
 
   /**
@@ -12611,15 +12623,17 @@ export class BaseScene extends Phaser.Scene {
     audioManager.play('cry', { species: species.dexId });
     // At the rail already, with the pit in front of them, and over they go -
     // after BLUE, who takes the starter that beats it and goes first (the
-    // first-hour plan's NEW GAME). Oak says nothing more here: his "Our
-    // town's under cloud" is said out at THE RAID ARENA's door after the first
-    // raid, with the town's cloud all round them (`oakSaysWhereTo`). The
+    // first-hour plan's NEW GAME). Oak says nothing more here: whose the
+    // cloud over the town is, he says at its edge after the first raid
+    // (`oakSaysWhoseCloud`). The
     // square's want, Joy's, is in hand from here (`base/bankMissions.ts`) but
     // not said: she gives it herself, ringing in on Oak's wireless after the
     // first catch, with why she wants it (`world/firstCatch.ts`,
     // `firstCatchCallsTheKeeperLines`). Said here, it was a nurse nobody had
     // met wanting a bag for no reason (the captain, 8 Dec 2026).
-    this.say([receivedLine(houseName(), species)], about, () => this.rivalTakesHisBall(rivalStarterFor(starter), () => undefined));
+    // He sets off as the box goes up, so nobody stands waiting for him to walk once it is read.
+    const hearHim = this.rivalTakesHisBall(rivalStarterFor(starter), () => undefined);
+    this.say([receivedLine(houseName(), species)], about, hearHim);
   }
 
   /**
@@ -12628,16 +12642,18 @@ export class BaseScene extends Phaser.Scene {
    * open gate into the pit ahead of the player: he jumps first. `then` follows,
    * with BLUE gone and his ball with him. A hall with nowhere for him to walk
    * from goes straight on.
+   *
+   * He walks at once, behind whatever box is up; he says his line when the
+   * function handed back is called, or when he gets there if that is later.
    */
-  private rivalTakesHisBall(rival: StarterSpeciesId, then: () => void): void {
+  private rivalTakesHisBall(rival: StarterSpeciesId, then: () => void): () => void {
     const at = ballTile(rival);
     const stand = { x: at.x, y: at.y + 1 };
     const path = this.rivalWalkTo(stand);
     if (!path) {
       this.rivalBall?.destroy();
       this.rivalBall = null;
-      then();
-      return;
+      return then;
     }
     const texture = this.textures.get(BASE_SHEET_SOURCE.source.textureKey);
     if (!texture.has('ball.one')) {
@@ -12673,10 +12689,18 @@ export class BaseScene extends Phaser.Scene {
         },
       });
     };
+    let there = false;
+    let listening = false;
     const takeIt = (): void => {
       ball.destroy();
       audioManager.play('lootPickup');
       sprite.setFrame(worldCharacterIdleFrame(appearance, facingToward(stand, this.currentTile)));
+      there = true;
+      if (listening) {
+        haveHisSay();
+      }
+    };
+    const haveHisSay = (): void => {
       this.say([rivalTakesItLine(rival)], [stand], () => {
         sprite.setFrame(worldCharacterIdleFrame(appearance, 'up'));
         audioManager.play('diveRush');
@@ -12703,6 +12727,12 @@ export class BaseScene extends Phaser.Scene {
       });
     };
     step(1);
+    return () => {
+      listening = true;
+      if (there) {
+        haveHisSay();
+      }
+    };
   }
 
   /**

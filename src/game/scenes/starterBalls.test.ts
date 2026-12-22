@@ -245,7 +245,7 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
   });
 
   it('are said over in boxes that hold, whatever the player is called', () => {
-    for (const line of [...oakOpeningLines('ABCDEFGHIJ'), OAK_GO_ON, OAK_DONT_GO, receivedLine('ABCDEFGHIJ', getStarterSpecies('charmander'))]) {
+    for (const line of [...oakOpeningLines(), OAK_GO_ON, OAK_DONT_GO, receivedLine('ABCDEFGHIJ', getStarterSpecies('charmander'))]) {
       expect(line.length).toBeLessThanOrEqual(68);
     }
   });
@@ -368,7 +368,12 @@ describe('choosing, from the room', () => {
       // BLUE's walk is drawn; here he takes his ball at once and goes on.
       rivalTakesHisBall: (taken: string, then: () => void) => {
         rival.push(taken);
-        then();
+        // On his way before the box about the partner is up, and heard once it is shut.
+        expect(said).toEqual([]);
+        return () => {
+          expect(said).toHaveLength(1);
+          then();
+        };
       },
     };
 
@@ -378,8 +383,8 @@ describe('choosing, from the room', () => {
     expect(said[0]).toContain('BULBASAUR');
     // BLUE takes the one that beats it after the fanfare.
     expect(rival).toEqual(['charmander']);
-    // "Our town's under cloud" waits for THE RAID ARENA's door after the first
-    // raid, where the town's cloud is (`oakWalkedOnFoot.test.ts`); the square's
+    // Whose the town's cloud is waits for its own edge after the first raid
+    // (`oakWalkedOnFoot.test.ts`); the square's
     // want is JOY's to give, ringing in after the first catch.
     expect(said.join(' ')).not.toMatch(/cloud|MEDICINE BAG/);
     expect(manager.load()?.raidProgress.firstWordsHeard ?? []).not.toContain('lab');

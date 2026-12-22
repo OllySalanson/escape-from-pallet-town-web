@@ -984,6 +984,24 @@ accepted knowingly.
   lit key are painted at run time by the same painter and are no file; the pictures
   on its keys are the game's own icons and figures, which have their own entries.
 
+### `characters/planet-grunt.png`, `characters/planet-grunt-woman.png`, `planet-ship.png`, `team-planet.png` - TEAM PLANET
+
+- **What they are.** The story's villains, who robbed the town
+  (`src/game/base/planetHeist.ts`): their two grunts, on the grid every figure in
+  `characters/` is on; their ship near to and far off, each as the far half of its
+  ring, its hull and the near half; and the sack they carry the town off in, the
+  flag they plant on it in four pictures of a wind, and six of the town's things
+  as small as they are on the ship's ring far down the pit.
+- **Who made them.** Drawn for this game by `scripts/draw-team-planet.mjs` on
+  22 Dec 2026: the figures, the sack, the flag and the small things a letter to a
+  pixel in that file, the ship shaded by it. Nothing is taken from any other
+  source, and no other game's sprite was opened to make them. TEAM PLANET is the
+  owner's own idea, a send-up of the sort of gang these games have; the black
+  dome of a hat with a tipped gold ring, the P and the ringed ship are this
+  game's own. Team Rocket's figure (`characters/rocket-grunt.png`) is another
+  gang and another entry.
+- **Licence.** This project's own work.
+
 ### `standing-stones.png` - the vale's strange stones, and its small stumps
 
 - **What it is.** Two tiles by two: a tall standing stone with a cup-and-ring
