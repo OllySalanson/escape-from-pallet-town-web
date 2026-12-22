@@ -68,7 +68,7 @@ describe('a placed trainer below ground', () => {
     // Both field the breaker's team: Pell on the road, Rudd five floors down.
     expect(rudd.trainer.party.map((pokemon) => pokemon.base.id)).toEqual(pell.trainer.party.map((pokemon) => pokemon.base.id));
     expect(rudd.trainer.party.map((pokemon) => pokemon.level)).toEqual(
-      pell.trainer.party.map((pokemon) => pokemon.level + 5 * TRAINER_LEVELS_PER_FLOOR_DOWN),
+      pell.trainer.party.map((pokemon) => pokemon.level + trainerDepthLevels('greystone-caves-b5f')),
     );
     expect(rudd.trainer.party.map((pokemon) => pokemon.moves.map((move) => move.base.name))).toEqual(
       pell.trainer.party.map((pokemon) => pokemon.moves.map((move) => move.base.name)),
