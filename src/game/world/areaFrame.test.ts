@@ -52,4 +52,15 @@ describe('the dark round a place', () => {
     const { bounds } = areaFrame(outdoors, VIEW, true);
     expect(bounds.y + bounds.height).toBe(72 * TILE_SIZE);
   });
+
+  it('looks a tile past the sides of a room wider than the view, and never past one that fits', () => {
+    const cottage = { x: 80, y: 8, width: 12, height: 9 };
+    // A phone on its side, drawing the room twice over: 166 of the world's pixels across, 128 down.
+    const wide = areaFrame(cottage, { width: 166, height: 128 }, false, TILE_SIZE).bounds;
+    expect(wide.x).toBe(79 * TILE_SIZE);
+    expect(wide.x + wide.width).toBe(93 * TILE_SIZE);
+    expect(wide.y).toBe(8 * TILE_SIZE);
+    const fits = areaFrame(cottage, { width: 200, height: 128 }, false, TILE_SIZE).bounds;
+    expect(fits.width).toBe(200);
+  });
 });

@@ -543,7 +543,8 @@ import type { ThingsSceneData } from './ThingsScene';
 import type { TeamSceneData } from './TeamScene';
 import type { PokedexSceneData } from './PokedexScene';
 import { PanelLean } from '../ui/sidePanel';
-import { ROOM_DARK_MARGIN, drawnByTheScreen, harbourZoom, placeSpan, screenRectOnWorld, worldRectOnScreen, type ZoomRect } from '../base/harbourZoom';
+import { ROOM_DARK_MARGIN, WIDE_ROOM_DARK_MARGIN, harbourZoom, placeSpan } from '../base/harbourZoom';
+import { ScreenCamera, screenRectOnWorld, worldRectOnScreen, type ZoomRect } from '../display/screenCamera';
 import { favourEntries } from '../hub/favourList';
 import { housePlace, SHARED_HARBOUR_ROOMS, type HarbourPlace } from '../harbour/harbourProtocol';
 import { HarbourFigures } from '../base/harbourFigures';
@@ -1038,19 +1039,12 @@ export class BaseScene extends Phaser.Scene {
   /** What a look that names nothing says instead (`ui/lookAnswer.ts`). */
   private lookAnswer: LookAnswer | null = null;
   /**
-   * The screen's own camera, while the harbour is drawn twice over on a phone
-   * held upright (`base/harbourZoom.ts`): it draws, at the screen's size,
-   * everything fixed to the screen - the dialogue box, the hint, the place's
-   * board - which the main camera would draw twice over with the world. Null
-   * otherwise, and every camera of the scene is made afresh when it starts.
+   * The screen's own camera, while the place is drawn twice over
+   * (`base/harbourZoom.ts`): it draws, at the screen's size, everything fixed
+   * to the screen - the dialogue box, the hint, the place's board - which the
+   * main camera would draw twice over with the world.
    */
-  private screenCamera: Phaser.Cameras.Scene2D.Camera | null = null;
-  /**
-   * What the main camera was told to leave to the screen's: only these, so
-   * what it was told to ignore for a camera of its own - THE POINT's telescope
-   * draws its sea and its glass with two - stays ignored.
-   */
-  private leftToScreen = new WeakSet<Phaser.GameObjects.GameObject>();
+  private readonly screenCamera = new ScreenCamera(this);
   private fixtures: readonly BaseFixture[] = [];
   private currentTile: GridPosition = BASE_SPAWN;
   private targetTile: GridPosition | null = null;
@@ -1963,8 +1957,7 @@ export class BaseScene extends Phaser.Scene {
     this.figures.clear();
     this.worldLabels = [];
     this.lookAnswer = new LookAnswer(this, CANOPY_BAND + 0.19);
-    this.screenCamera = null;
-    this.leftToScreen = new WeakSet();
+    this.screenCamera.forget();
     this.inspecting = null;
     this.placing = null;
     this.placingGhost = null;
@@ -2332,8 +2325,8 @@ export class BaseScene extends Phaser.Scene {
     // centres a small room in it, so a resized window re-does both.
     const relayout = (): void => this.layoutForStage();
     this.scale.on(Phaser.Scale.Events.RESIZE, relayout);
-    // A room drawn twice over sends each thing to the camera that draws it (`routeToCameras`), every frame.
-    const route = (): void => this.routeToCameras();
+    // A room drawn twice over sends each thing to the camera that draws it (`ScreenCamera.route`), every frame.
+    const route = (): void => this.screenCamera.route();
     this.events.on(Phaser.Scenes.Events.PRE_RENDER, route);
     const clicked = (pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => this.clickOnWords(pointer, over);
     this.input.on('pointerdown', clicked);
@@ -9626,11 +9619,11 @@ export class BaseScene extends Phaser.Scene {
     const camera = this.cameras.main;
     const width = this.place.width * TILE_SIZE;
     const height = this.place.height * TILE_SIZE;
-    // The harbour on a phone held upright is drawn twice over (`base/harbourZoom.ts`):
+    // The harbour on a phone held upright is drawn twice over, and so is a small room on any window (`base/harbourZoom.ts`):
     // a room that still fits stands in the middle as before, the yard and a bigger room follow.
     // The window, not the game's screen: an SE's screen is wider than tall over its pad.
     const held = typeof window === 'undefined' ? this.scale : viewportSize();
-    const zoom = CAMERA_ZOOM * harbourZoom(held, { hall: this.place.room?.pit === true });
+    const zoom = CAMERA_ZOOM * harbourZoom(held, { hall: this.place.room?.pit === true, room: this.place.room ? { width, height } : null }, this.scale);
     const viewWidth = this.scale.width / zoom;
     const viewHeight = this.scale.height / zoom;
     camera.setBackgroundColor(0x000000);
@@ -9641,90 +9634,22 @@ export class BaseScene extends Phaser.Scene {
       // A room bigger than the view is followed a little way into the dark
       // round it, so a player at its wall is never at the screen's edge; the
       // yard's edges are drawn ground, and it is held to them.
-      const margin = this.place.room ? ROOM_DARK_MARGIN : 0;
-      const across = placeSpan(width, viewWidth, margin);
-      const down = placeSpan(height, viewHeight, margin);
+      const upright = held.height > held.width;
+      const margin = !this.place.room ? { across: 0, down: 0 } : zoom > 1 && !upright ? WIDE_ROOM_DARK_MARGIN : { across: ROOM_DARK_MARGIN, down: ROOM_DARK_MARGIN };
+      const across = placeSpan(width, viewWidth, margin.across);
+      const down = placeSpan(height, viewHeight, margin.down);
       camera.setBounds(across.start, down.start, across.length, down.length);
     }
     this.panelLean.boundsWereSet();
     camera.setZoom(zoom);
     camera.setRoundPixels(true);
-    this.fitScreenCamera(zoom);
+    this.screenCamera.fit(zoom);
     // The hall's camera is placed by hand, a whole pixel from a whole pixel
     // (`settleHallCamera`), because it leans as well as follows.
     if (!this.place.room?.pit) {
       camera.startFollow(this.player, true);
       camera.setFollowOffset(FOLLOW_TILE.x, FOLLOW_TILE.y);
     }
-  }
-
-  /**
-   * The screen's own camera, made while the world is drawn more than once over
-   * and taken away when it is not (a phone turned on its side), with everything
-   * the main camera was told to leave to it given back.
-   */
-  private fitScreenCamera(zoom: number): void {
-    if (zoom > 1) {
-      this.screenCamera ??= this.cameras.add(0, 0, this.scale.width, this.scale.height, false, 'screen').setRoundPixels(true);
-      this.screenCamera.setSize(this.scale.width, this.scale.height);
-      this.routeToCameras();
-      return;
-    }
-    const screen = this.screenCamera;
-    if (!screen) {
-      return;
-    }
-    const main = this.cameras.main.id;
-    for (const object of this.children.list) {
-      // The screen's id is free again, and a camera made later may be given it.
-      object.cameraFilter &= ~screen.id;
-      if (this.leftToScreen.has(object)) {
-        object.cameraFilter &= ~main;
-        this.leftToScreen.delete(object);
-      }
-    }
-    this.cameras.remove(screen);
-    this.screenCamera = null;
-  }
-
-  /**
-   * Before every frame is drawn, while there is a screen camera: what is fixed
-   * to the screen and drawn over the world (a scroll factor of nought and a
-   * depth at the captions or above, as the dialogue box, the hint and the
-   * place's board are) is drawn by it at the screen's size, and everything
-   * else by the main camera with the world, the night's wash included
-   * (`drawnByTheScreen`). A door's fade is the main
-   * camera's, and the screen's things go with it, as they did when one camera
-   * drew both; so does the main camera being put away (behind the telescope's
-   * glass). What the main camera ignores for a camera of its own is drawn by
-   * neither. A camera is also the only one that answers a press on what it
-   * draws (Phaser asks `willRender`), so a tap on YES is the screen's.
-   */
-  private routeToCameras(): void {
-    const screen = this.screenCamera;
-    if (!screen) {
-      return;
-    }
-    const main = this.cameras.main;
-    for (const object of this.children.list) {
-      // Anything without a scroll factor of its own scrolls with the world.
-      const fixed = drawnByTheScreen(object as Partial<Phaser.GameObjects.Components.ScrollFactor & Phaser.GameObjects.Components.Depth>);
-      const left = this.leftToScreen.has(object);
-      if ((object.cameraFilter & main.id) !== 0 && !left) {
-        object.cameraFilter |= screen.id;
-      } else if (fixed) {
-        object.cameraFilter = (object.cameraFilter | main.id) & ~screen.id;
-        this.leftToScreen.add(object);
-      } else {
-        object.cameraFilter = (object.cameraFilter | screen.id) & ~main.id;
-        this.leftToScreen.delete(object);
-      }
-    }
-    screen.setVisible(main.visible);
-    // How dark the main camera's fade is: Phaser's own sum, which its types keep private.
-    const fade = main.fadeEffect;
-    const dark = fade.isRunning ? (fade.direction ? fade.progress : 1 - fade.progress) : fade.isComplete && fade.direction ? 1 : 0;
-    screen.setAlpha(1 - dark);
   }
 
   private containWorldLabels(): void {

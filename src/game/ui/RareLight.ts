@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { LIGHT_INK, type LightNow, type RareTier } from '../feel/rareLight';
 import { iconTextureKey, itemIconName } from './icons';
 import type { ItemId } from '../items/items';
+import { TILE_SIZE } from '../worldMap';
 
 /** Over the world and everybody in it, under the search panel and the raid's chips. */
 const DUSK_DEPTH = 94;
@@ -26,13 +27,17 @@ export class RareLight {
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
-    this.dusk = scene.add.rectangle(0, 0, scene.scale.width, scene.scale.height, 0x080818).setOrigin(0, 0).setScrollFactor(0).setDepth(DUSK_DEPTH).setVisible(false);
+    this.dusk = scene.add.rectangle(0, 0, scene.scale.width, scene.scale.height, 0x080818).setOrigin(0, 0).setDepth(DUSK_DEPTH).setVisible(false);
     this.beam = scene.add.graphics().setDepth(LIGHT_DEPTH);
   }
 
   /** The light as it stands now, out of the bag at `x`, `y`; `item` is what is in it. */
   draw(now: LightNow, tier: RareTier, x: number, y: number, item: ItemId): void {
-    this.dusk.setSize(this.scene.scale.width, this.scene.scale.height).setAlpha(now.dusk).setVisible(now.dusk > 0);
+    // Laid on the world over the view and a tile past it, not pinned to the
+    // screen: a room drawn twice over has all that is pinned drawn over its
+    // finds (`display/screenCamera.ts`).
+    const view = this.scene.cameras.main.worldView;
+    this.dusk.setPosition(view.x - TILE_SIZE, view.y - TILE_SIZE).setSize(view.width + TILE_SIZE * 2, view.height + TILE_SIZE * 2).setAlpha(now.dusk).setVisible(now.dusk > 0);
     this.beam.clear();
     if (now.beam) {
       const { half, height, strength } = now.beam;
