@@ -91,6 +91,7 @@ import { AILMENTS_SHOW, SIGN_EVERY_MS, ailmentBits, ailmentMs, ailmentOn } from 
 import { HEAL_GLOW, HEAL_GLOW_MS, healBits, isCure } from '../feel/healGlow';
 import { joyAfter } from '../feel/partnerJoy';
 import { CAUGHT_JOINS } from '../feel/caughtJoins';
+import { HEARS_ITS_NAME, LOVES_IT_MS } from '../feel/hearsItsName';
 import { WILD_APPEARS, shakesAt, wayIn } from '../feel/wildAppears';
 import { BATTLE_PIC_COORDS } from '../pokemon/generated/battlePicCoords';
 import { FightTurns, type TeamsLeft } from '../feel/fightTurns';
@@ -1120,6 +1121,8 @@ export class BattleScene extends Phaser.Scene {
   private turnBack: (() => void) | undefined;
   /** On its way out of the fight and not off the ground yet: pressed on from, it goes as the picture does. */
   private stillToJump = false;
+  /** The one just named is jumping for it (`feel/hearsItsName.ts`): how much longer the picture waits. */
+  private lovingIt: number | undefined;
   /** How long since a Pokemon of the player's own fell low (`feel/lowHealth.ts`). */
   private lowMs = 0;
   private spreadMove: string | undefined;
@@ -1368,6 +1371,7 @@ export class BattleScene extends Phaser.Scene {
     this.stillToJump = false;
     this.comingOn = undefined;
     this.joinsYou = undefined;
+    this.lovingIt = undefined;
     this.signMs = 0;
     this.lowMs = 0;
     this.moveOffer = null;
@@ -1774,6 +1778,15 @@ export class BattleScene extends Phaser.Scene {
     }
     // The naming screen owns the keyboard; the fight waits on its answer.
     if (this.mode === 'naming') {
+      if (this.lovingIt !== undefined) {
+        this.lovingIt -= delta;
+        const clicked = this.lineClicked;
+        this.lineClicked = false;
+        if (this.lovingIt <= 0 || clicked || this.okPressed() || this.keyPresses.justPressed(this.backKey)) {
+          this.lovingIt = undefined;
+          this.nicknameRead();
+        }
+      }
       return;
     }
     if (this.mode === 'evolving') {
@@ -3280,6 +3293,12 @@ export class BattleScene extends Phaser.Scene {
   /** The panel's window on this screen (`battlePanelFrame`). */
   private get panelFrame(): ReturnType<typeof battlePanelFrame> {
     return battlePanelFrame(this.screenSize);
+  }
+
+  /** The same window from the corner of the screen, where the fight's camera has its composition's. */
+  private get panelOnScreen(): ReturnType<typeof battlePanelFrame> {
+    const [frame, offset] = [this.panelFrame, battleCompositionOffset(this.screenSize)];
+    return { ...frame, x: frame.x + offset.x, y: frame.y + offset.y };
   }
 
   /** The screen what is said is set for: its size, and how big the browser draws a pixel of it. */
@@ -5729,22 +5748,72 @@ export class BattleScene extends Phaser.Scene {
   private answerNickname(naming: boolean): void {
     this.commandContainer.setVisible(false);
     const caught = this.state.enemy.pokemon;
-    const finish = (): void => {
+    const answered = (): void => {
       this.nicknameAnswered = true;
       // The name, or that it wants none, is in the raid written down from here.
       this.writeFightOver();
-      this.mode = 'finished';
-      this.returnToWorld();
     };
     if (!naming) {
-      finish();
+      answered();
+      this.nicknameRead();
       return;
     }
     this.mode = 'naming';
-    openNamingScreen(this, { pokemon: caught }, (typed) => {
-      caught.giveNickname(typed);
-      finish();
-    });
+    const friend = this.turnsToBeNamed(caught);
+    openNamingScreen(
+      this,
+      { pokemon: caught },
+      (typed) => {
+        caught.giveNickname(typed);
+        if (this.packedCatch) {
+          // Into the pack by the name it goes by now.
+          this.packedCatch = { ...this.packedCatch, name: caught.name.toUpperCase() };
+        }
+        answered();
+        if (friend && caught.nickname !== null) {
+          this.lovesItsName(caught, friend);
+          return;
+        }
+        this.nicknameRead();
+      },
+      friend && {
+        box: () => this.panelOnScreen,
+        letters: () => Number.parseInt(battleSpeech(this.speechStage).fontSize, 10),
+        heard: (more) => {
+          audioManager.play('select');
+          friend.hears(more);
+        },
+      },
+    );
+  }
+
+  /** The question has been answered, and with it the fight. */
+  private nicknameRead(): void {
+    this.mode = 'finished';
+    this.returnToWorld();
+  }
+
+  /** The one that came over to your side, turned round to you to be named there; nobody where it never came. */
+  private turnsToBeNamed(caught: PokemonInstance): JoinsYou | undefined {
+    const front = this.frontTexture(caught.base.dexId, caught.shiny);
+    if (!HEARS_ITS_NAME || !this.joinsYou || front === UNSEEN_TEXTURE) {
+      return undefined;
+    }
+    this.joinsYou.listens(front, seatedSpriteY(combatantSpot('player', 0, 1, this.fieldRise), 'enemy', caught.base.dexId));
+    // The box it was asked in, for the name to be typed in.
+    this.commandContainer.removeAll(true);
+    this.commandContainer.add(this.createPanelFrame());
+    this.commandContainer.setVisible(true);
+    return this.joinsYou;
+  }
+
+  /** It has a name: up in the box, and it jumps and calls. The picture goes dark on the second jump, or at a press. */
+  private lovesItsName(caught: PokemonInstance, friend: JoinsYou): void {
+    const said = battleSpeech(this.speechStage);
+    this.commandContainer.add(this.add.text(said.x + (said.paddingHorizontal ?? said.padding), said.y + said.padding, `${caught.name.toUpperCase()}!`, { fontFamily: BATTLE_FONT, fontSize: said.fontSize, color: WINDOW_INK }));
+    audioManager.play('cry', { species: caught.base.dexId });
+    friend.lovesIt();
+    this.lovingIt = prefersReducedMotion() ? 0 : LOVES_IT_MS;
   }
 
   /** Puts the panel back on the queue the question interrupted. */
