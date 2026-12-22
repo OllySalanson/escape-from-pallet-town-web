@@ -647,6 +647,7 @@ import {
 } from '../world/cacheSearch';
 import { SearchPanel, type SearchPanelView } from '../ui/SearchPanel';
 import { PILE_TITLE, isPile, pileFooter, pileRows, pileToTake, piecesOnTile, type PilePiece } from '../world/groundPile';
+import { TapRun } from '../input/tapRun';
 import { touchPlay } from '../input/touchPlay';
 import {
   isLandmarkWorked,
@@ -1796,6 +1797,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private revealScreen: MapScreen | null = null;
   /** The pointer came down while a box was up: read as the key that moves it on. */
   private boxClicked = false;
+  /** The taps that went on what is being said, so the one just past the last box is not a walk. */
+  private tapRun = new TapRun();
   /**
    * Direction presses already spent on answering a dialogue, which movement
    * must not read again. See `spentPresses.ts` for the whole argument.
@@ -2071,6 +2074,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.radioDue = false;
     // Destroyed with the scene.
     this.boxClicked = false;
+    this.tapRun = new TapRun();
     this.spentPresses = new SpentPresses();
     // Phaser destroyed the object with the last raid's scene, so this only has
     // to stop pointing at it - and it does have to, or the first frame of the
@@ -2295,31 +2299,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Back on the Bicycle after a fight, if it is still in the pack.
     this.setRiding(stillRiding({ ...this.rideState(), riding: this.runSession?.riding === true }));
     this.createDialogBox();
-    // A click moves a box on as the key does. A question's answers take their own.
-    const clicked = (pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => {
-      this.boxClicked = (this.dialogBox.visible || this.wireless !== undefined) && over.length === 0;
-      // A mouse clicked into the window is not a try at the landing.
-      if (this.arrival && (pointer.wasTouch === true || touchPlay())) {
-        this.arrival.tapped = true;
-      }
-    };
-    this.input.on?.('pointerdown', clicked);
-    this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.input.off?.('pointerdown', clicked));
-    // A tap on a thing walks up to it, as THE RAID ARENA's hall does; a finger on the ground walks there.
-    const tapped = (pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => {
-      if (over.length === 0) {
-        // Through the camera that draws the world: a pointer's own world point
-        // is only brought up to date where something interactive was hit-tested.
-        const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-        this.walkToTapped(
-          { x: Math.floor(world.x / TILE_SIZE), y: Math.floor(world.y / TILE_SIZE) },
-          pointer.wasTouch === true || touchPlay(),
-          { x: pointer.x, y: pointer.y },
-        );
-      }
-    };
-    this.input.on?.('pointerdown', tapped);
-    this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.input.off?.('pointerdown', tapped));
+    this.listenForTaps();
     // After the dialogue box, which the partner asks whether a line is being read.
     this.createPartner(!data.returnLocation && data.droppedIn !== true);
     this.bindControls();
@@ -9033,6 +9013,40 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     });
     this.dialogBox.setY(seat.y);
     this.dialogRaised = seat.edge === 'top';
+  }
+
+  /** What a finger or a mouse on the raid's canvas does: reads on, answers the landing, or walks. */
+  private listenForTaps(): void {
+    // A click moves a box on as the key does. A question's answers take their own.
+    const clicked = (pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => {
+      const reading = this.dialogBox.visible || this.wireless !== undefined;
+      this.boxClicked = reading && over.length === 0;
+      // An answer's own tap is its question's, and the question may be gone by now.
+      if (reading || over.length > 0) {
+        this.tapRun.spend({ x: pointer.x, y: pointer.y, atMs: this.time.now });
+      }
+      // A mouse clicked into the window is not a try at the landing.
+      if (this.arrival && (pointer.wasTouch === true || touchPlay())) {
+        this.arrival.tapped = true;
+      }
+    };
+    this.input.on?.('pointerdown', clicked);
+    this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.input.off?.('pointerdown', clicked));
+    // A tap on a thing walks up to it, as THE RAID ARENA's hall does; a finger on the ground walks there.
+    const tapped = (pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => {
+      if (over.length === 0 && !this.tapRun.goesOn({ x: pointer.x, y: pointer.y, atMs: this.time.now })) {
+        // Through the camera that draws the world: a pointer's own world point
+        // is only brought up to date where something interactive was hit-tested.
+        const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+        this.walkToTapped(
+          { x: Math.floor(world.x / TILE_SIZE), y: Math.floor(world.y / TILE_SIZE) },
+          pointer.wasTouch === true || touchPlay(),
+          { x: pointer.x, y: pointer.y },
+        );
+      }
+    };
+    this.input.on?.('pointerdown', tapped);
+    this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.input.off?.('pointerdown', tapped));
   }
 
   /**
