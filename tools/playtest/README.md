@@ -555,8 +555,8 @@ On a phone a fight's row is tapped where it is on the glass, through the battle
 camera's scroll and zoom.
 
 `gateArrow.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small] [--balls=...]` takes each of Oak's three balls on a new game,
-reads everything out and then presses nothing: the arrow in the gate has to be lit straight ahead of them from every one, and walking up
-has to look down.
+reads everything out and then presses nothing: the arrow in the gate has to be lit straight ahead of them and `[SPACE] JUMP` drawn from every
+one, neither before BLUE has gone in, and walking up has to look down.
 
 `starterBalls.mjs <url> <dir> [--port=N] [--window=normal|small]` plays Oak's balls at THE RAID ARENA's rail and the partner swap
 with real pointer paths, clicks and keys at a normal and a small window, failing
