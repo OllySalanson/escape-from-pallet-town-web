@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BELT_BUTTON, cornerTaken, frameLayout, OAK_KEY_ALONG, OAK_KEY_DOWN, oakKeyMarkup, RING, type FrameInput } from './stageFrame';
+import { BELT_BUTTON, cornerTaken, frameLayout, litKeyMarkup, OAK_KEY_ALONG, OAK_KEY_DOWN, RING, type FrameInput } from './stageFrame';
 
 const window = (overrides: Partial<FrameInput>): FrameInput => ({
   viewportWidth: 1920,
@@ -200,14 +200,18 @@ describe('the frame round the game', () => {
   });
 });
 
-describe('Oak\'s key in the frame', () => {
+describe('the lit key in the frame', () => {
   // Four laptop players took the picture alone for a warning sign and none
   // opened the wireless; on the phone the pad's key said OAK and was tapped
   // (the usability test, 12 Dec 2026).
   it('says what it is as the house\'s hint does: its keycap, then OAK, then his face', () => {
     // OAK over its key read as "OAK 0" (the usability re-test, 15 Dec 2026): the key leads, as H leads DECORATE.
-    const markup = oakKeyMarkup('KeyO');
+    const markup = litKeyMarkup({ code: 'KeyO', label: 'OAK' });
     expect(markup).toMatch(/^<span class="oak-label"><span class="oak-cap">O<\/span><span class="oak-word">OAK<\/span><\/span><span class="ringer-face" [^>]*prof-oak[^>]*><\/span>$/);
+  });
+
+  it('is PACK, with the pack, while a hurt partner wants what is in it', () => {
+    expect(litKeyMarkup({ code: 'KeyB', label: 'PACK' })).toMatch(/^<span class="oak-label"><span class="oak-cap">B<\/span><span class="oak-word">PACK<\/span><\/span><img [^>]*raid-pack[^>]*>$/);
   });
 });
 
