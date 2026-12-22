@@ -1,8 +1,11 @@
 // What the mission sent you for, walked onto where it lies: JOY's bag, in a first raid.
+// `HOME_ALREADY=8` is a save with that many missions home already, so the ninth one's thing.
+const HOME = Number(process.env.HOME_ALREADY ?? 0);
+
 export default async ({ page, deploy, world, press, wait, until, film, sceneIs }) => {
   // One raid for both sides of the picture: the bag lies in the same place in each.
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: 'crypto.getRandomValues = (into) => into.fill(7);' });
-  await deploy({ raids: 1, missions: 0, level: 9, starter: 'Charmander' });
+  await deploy(HOME === 0 ? { raids: 1, missions: 0, level: 9, starter: 'Charmander' } : { raids: HOME + 2, missions: HOME, level: 9 + HOME, starter: 'Charmander' });
   for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 250);
   await wait(300);
   const went = await world(`(() => {
