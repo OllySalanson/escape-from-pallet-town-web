@@ -949,6 +949,12 @@ export const SOUND_EFFECTS = {
     moment: 'A trainer or the hunter is beaten',
     tones: [sq(523, 0.07, 0.065), sq(523, 0.07, 0.065, 0.09), sq(523, 0.07, 0.065, 0.18), sq(659, 0.1, 0.065, 0.27), sq(784, 0.26, 0.07, 0.38), tri(196, 0.26, 0.05, 0.38)],
   },
+  lastStep: {
+    channel: 'world',
+    moment: 'The last step of a raid, on to the ride home, as the world goes slow under it',
+    // A breath drawn in: air rising, and a low note leaning up under it.
+    tones: [sweep(noise(500, 0.42, 0.05), 1600), sweep(tri(147, 0.42, 0.05), 220)],
+  },
   extract: {
     channel: 'fanfare',
     moment: 'Extraction - the haul is out',

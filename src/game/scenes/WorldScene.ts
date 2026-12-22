@@ -437,6 +437,7 @@ import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
 import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/heelPuffs';
 import { Flocks } from '../ui/Flocks';
 import { HeelPuffs } from '../ui/HeelPuffs';
+import { LAST_STEP, LastStep } from '../feel/lastStep';
 import { SpeechBubble, bubbleSeat, offScreenSides, wholeOnScreen } from '../base/speechBubble';
 import { advanceCalls, CALL_EVERY_MS, NO_CALL, quietByTheRide, type CallState } from '../world/villageCalls';
 import { TILE_ANIMATION_SOURCE, TileAnimator, type AnimatedLayer } from '../world/tileAnimation';
@@ -846,6 +847,8 @@ const RIDE_ARRIVAL_SOUNDS: Readonly<Partial<Record<ExitVehicle, SoundEffectName>
 const rideKey = (point: ExtractionPoint): string => `${point.mapId}:${point.position.x},${point.position.y}`;
 /** Long enough for the extraction flash and shake to read before the result screen. */
 const RUN_RESULT_DELAY_MS = 700;
+/** Out with less than this on the clock has the Raid Arena on its feet. */
+const CUT_FINE_MS = 15_000;
 /**
  * A raid the clock and its grace ran out on fades to black over this long
  * (`WorldScene.resolveExpiredRun`): the captain's "fade to black if you don't
@@ -1414,6 +1417,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private stoodMs = 0;
   /** This world's own time, for the two of them. */
   private livingMs = 0;
+  /** The step on to the ride home, while the world goes slow under it (`feel/lastStep.ts`). */
+  private lastStep: LastStep | null = null;
   /** The rain over a place that rains (`ui/rainOverlay.ts`), made the first time it is needed. */
   private rain: RainOverlay | null = null;
   /** The omen's shadow while it is crossing the screen (`world/omens.ts`). */
@@ -2280,6 +2285,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.flocks = null;
     this.heelPuffs = null;
     this.runOfSteps = 0;
+    this.lastStep = null;
     // And the rain's graphics with them.
     this.rain = null;
     // A shadow mid-crossing went with the world it was drawn in.
@@ -2669,14 +2675,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // room shares (`raidRoom/groupHunter.ts`).
     this.updateGroupHunter();
     this.startTheClockKnock();
-    this.updateRaid(deltaMs);
+    const worldMs = this.slowedForLastStep(deltaMs);
+    this.updateRaid(worldMs);
     this.raidCloudView?.update(deltaMs);
     this.drawRace();
     this.animateExitRides();
     this.drawHunterPack();
     this.settleHeadMark();
     // Last, so it is drawn where this frame's step has put the player.
-    this.updatePartner(deltaMs);
+    this.updatePartner(worldMs);
     this.drawOnAirBeam();
     this.tendFigureGlints(deltaMs);
     this.hiddenGlints?.update(deltaMs);
@@ -12465,6 +12472,66 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.stepEnd.set(targetTile.x * TILE_SIZE, targetTile.y * TILE_SIZE + PLAYER_SPRITE_Y_OFFSET);
 
     this.player.play(this.playerWalkKey(), true);
+    this.beginLastStep(targetTile);
+  }
+
+  /**
+   * Slows the world for a step on to a ride that will take the player home: open,
+   * and with nothing to ask first. Never in a friend's room, whose clock is
+   * everybody's.
+   */
+  private beginLastStep(target: GridPosition): void {
+    if (!LAST_STEP || this.reducedMotion || this.runSession?.manager.phase !== RunPhase.InRun || friendRoom()?.room) {
+      return;
+    }
+    const point = this.extractionPointsForCurrentMap().find(({ position }) => position.x === target.x && position.y === target.y);
+    if (!point || !this.isExtractionOpen(point) || this.wrongRideQuestion(point) !== null) {
+      return;
+    }
+    this.lastStep = new LastStep(this.stepDurationMs);
+    audioManager.play('lastStep');
+    // Any press lets it go. The key walked in on is still held, and only repeats.
+    const letGo = (event?: KeyboardEvent): void => {
+      if (event?.repeat) {
+        return;
+      }
+      this.endLastStep();
+      this.input?.keyboard?.off('keydown', letGo);
+      this.input?.off?.('pointerdown', tapped);
+    };
+    const tapped = (): void => letGo();
+    this.input?.keyboard?.on?.('keydown', letGo);
+    this.input?.on?.('pointerdown', tapped);
+  }
+
+  /** The world's own time for this frame: all of it, but for the last step of a raid. */
+  private slowedForLastStep(deltaMs: number): number {
+    if (!this.lastStep) {
+      return deltaMs;
+    }
+    const worldMs = this.lastStep.advance(deltaMs);
+    if (this.lastStep.over) {
+      this.endLastStep();
+    } else {
+      this.paceTheWorld(this.lastStep.pace);
+    }
+    return worldMs;
+  }
+
+  private endLastStep(): void {
+    if (this.lastStep) {
+      this.lastStep = null;
+      this.paceTheWorld(1);
+    }
+  }
+
+  private paceTheWorld(pace: number): void {
+    if (this.player?.anims) {
+      this.player.anims.timeScale = pace;
+    }
+    if (this.tweens) {
+      this.tweens.timeScale = pace;
+    }
   }
 
   /**
@@ -15333,16 +15400,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * @returns Whether the question was asked, or already answered NO here.
    */
   private askBeforeWrongRide(point: ExtractionPoint): boolean {
-    const contract = this.runSession?.plan?.contract;
-    if (!this.runSession || !contract) {
-      return false;
-    }
-    const prompt = wrongRidePrompt(
-      contract,
-      this.runSession.manager.snapshot(),
-      point.label,
-      RIDE_NOUNS[rideOnMap(this.currentMap, point.position).vehicle],
-    );
+    const prompt = this.wrongRideQuestion(point);
     if (prompt === null) {
       return false;
     }
@@ -15372,6 +15430,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       },
     });
     return true;
+  }
+
+  /** What a ride asks before it leaves with the wrong thing in hand, or null where there is nothing to ask. */
+  private wrongRideQuestion(point: ExtractionPoint): ReturnType<typeof wrongRidePrompt> {
+    const contract = this.runSession?.plan?.contract;
+    return this.runSession && contract
+      ? wrongRidePrompt(contract, this.runSession.manager.snapshot(), point.label, RIDE_NOUNS[rideOnMap(this.currentMap, point.position).vehicle])
+      : null;
   }
 
   /** @returns Whether a waiting piece of gear was handed over and spoken for. */
@@ -15450,11 +15516,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     this.runSession.manager.resolveEscape();
+    this.endLastStep();
     this.destroyRunTimerHud();
     this.boardRide(point);
     flashScreen(this.cameras.main, 240, [134, 239, 172]);
     this.cameras.main.shake(120, 0.004);
     audioManager.play('extract');
+    if (LAST_STEP) {
+      // The stands saw it: on their feet for one on air or cut fine, and glad of any.
+      const fine = this.runSession.manager.snapshot().remainingMs <= CUT_FINE_MS || this.hunterOnTail() !== null;
+      audioManager.play(this.runSession.onAir === true || fine ? 'crowdRoar' : 'crowdCheer');
+    }
     const snapshot = this.runSession.manager.snapshot();
     const contract = this.runSession.plan?.contract;
     // Whether this exit banks the contract, not merely whether its stops were
