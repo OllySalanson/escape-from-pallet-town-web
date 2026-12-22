@@ -624,7 +624,7 @@ export const ITEMS = {
     displayName: 'HM01 Cut',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Teaches Cut: its Pokémon can clear growth in your way. Never used up.',
+    description: 'Teaches Cut, and clears growth in the field. Never used up.',
     effect: { type: 'machine' },
   },
   'hm03-surf': {
@@ -632,7 +632,7 @@ export const ITEMS = {
     displayName: 'HM03 Surf',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Teaches Surf: its Pokémon can carry you over deep water. Never used up.',
+    description: 'Teaches Surf, and carries you over deep water. Never used up.',
     effect: { type: 'machine' },
   },
   'hm04-strength': {
@@ -640,7 +640,7 @@ export const ITEMS = {
     displayName: 'HM04 Strength',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Teaches Strength: its Pokémon can push boulders. Never used up.',
+    description: 'Teaches Strength, and pushes boulders in the field. Never used up.',
     effect: { type: 'machine' },
   },
   'hm06-rock-smash': {
@@ -648,7 +648,7 @@ export const ITEMS = {
     displayName: 'HM06 Rock Smash',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
-    description: 'Teaches Rock Smash: its Pokémon can break cracked rocks. Never used up.',
+    description: 'Teaches Rock Smash, and breaks cracked rocks in the field. Never used up.',
     effect: { type: 'machine' },
   },
   pickaxe: {
