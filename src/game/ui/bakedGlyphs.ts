@@ -56,11 +56,11 @@ export interface BakedFile {
 
 /**
  * Every size the game sets Orange Kid in on a canvas: `screenType.ts`'s 12px
- * and 14px, the battle's 13px, the big words at 25px and 50px, and the 20px and
+ * and 14px, the big words at 25px and 50px, and the 20px and
  * 40px TEAM PLANET print on a poster and a narrow film falls back to.
  * `bakedGlyphs.test.ts` fails a size a scene names that is not here.
  */
-export const BAKED_SIZES = [12, 13, 14, 20, 25, 40, 50] as const;
+export const BAKED_SIZES = [12, 14, 20, 25, 40, 50] as const;
 
 /**
  * The outlines scenes draw round their words (`strokeThickness`), by size: the
@@ -70,7 +70,6 @@ export const BAKED_SIZES = [12, 13, 14, 20, 25, 40, 50] as const;
  */
 export const BAKED_STROKES: Readonly<Record<number, readonly number[]>> = {
   12: [3, 4],
-  13: [3, 4],
   14: [3, 4],
   25: [3],
 };
