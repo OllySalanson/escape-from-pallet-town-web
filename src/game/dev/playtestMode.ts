@@ -79,14 +79,22 @@ export function setFightForShow(on: boolean): void {
   fightForShow = on;
 }
 
+let fightKeptUp = false;
+
+/** The fight on now is on a raid that cannot be lost (`RunPlan.pidgeyMission`): the player's side hangs on at one hit point. */
+export function setFightKeptUp(on: boolean): void {
+  fightKeptUp = on;
+}
+
 /**
- * Whether the player's side cannot be knocked out: the explorer run's rule,
+ * Whether the player's side cannot be knocked out: the explorer run's rule, and
+ * the raid for a first PIDGEY's (`setFightKeptUp`),
  * except in a bout for show, where losing is the thing a playtest has to be
  * able to see (playtest wave 3, finding 6: the explorer run could never lose a
  * practice, so "what beat you" could not be read from it).
  */
 export function playerCannotFaint(): boolean {
-  return isPlaytestRun() && !fightForShow;
+  return (isPlaytestRun() || fightKeptUp) && !fightForShow;
 }
 
 /**

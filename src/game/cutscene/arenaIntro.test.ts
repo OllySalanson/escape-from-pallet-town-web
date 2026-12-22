@@ -77,7 +77,8 @@ describe('THE RAID ARENA trailer', () => {
 
   it('names every rival right, whoever is up next', () => {
     for (const rival of HUNTER_RIVALS) {
-      const raids = HUNTER_RIVALS.indexOf(rival);
+      // Nobody hunts the first raid, so the first of them is the second's.
+      const raids = HUNTER_RIVALS.indexOf(rival) + 1;
       const game = restoreBase(createStartingStash(SQUIRTLE), {
         raidRecord: { 'greystone-vale': { deployed: raids, extracted: 0, wiped: 0 } },
       });

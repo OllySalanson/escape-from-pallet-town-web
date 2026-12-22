@@ -1,6 +1,5 @@
 import type { GridPosition } from '../movement/gridMovement';
 import type { RunSnapshot } from '../run/RunManager';
-import type { CharacterDesignId } from './characterDesigns';
 import type { WorldEntity } from './npcs';
 
 /**
@@ -14,20 +13,19 @@ import type { WorldEntity } from './npcs';
  * one-Pokemon team was wiped by the first wild Pokemon it met: one faint is
  * the whole raid.
  *
- * So the first raid starts with a catch. Mill Square already has Pidgey
- * walking about the landing - scenery, which say their cry and nothing else.
- * On a first raid the nearest of them is wild. The objective chip and the gold
- * arrow go to it first, Oak says to walk up and press SPACE, and the fight
+ * So the first raid is a catch, and nothing else (Olly, 22 Dec 2026: "the first
+ * mission should be get pidgy"; `hub/pidgeyMission.ts`). Mill Square already has
+ * Pidgey walking about the landing - scenery, which say their cry and nothing
+ * else. On this raid the nearest of them is wild. The objective chip and the
+ * gold arrow go to it, Oak says to walk up and press SPACE, and the fight
  * teaches the one rule a catch needs, at the moment it is true: "It's weak!
- * Throw a BALL now" (`catchLessonMessage`). Nothing is rigged. A Pidgey
- * knocked out is gone, and the square's other Pidgey is the retry, once.
+ * Throw a BALL now" (`catchLessonMessage`). A ball thrown then holds, and one
+ * knocked out has another close by for as long as it takes, because nobody goes
+ * home without one: nothing hunts them, no clock is on the screen, and the ride
+ * comes the moment it is caught.
  *
- * Once it is caught, the pack, the risk and the choice are each said once,
- * while they matter: it rides in the pack, it is the player's only once they
- * are out, and the hunter who has heard it comes from the far side of the
- * player from the way out, between them and the stake (`HunterPack.comeFor`).
- * From then on it is an ordinary first raid with something to lose. And from
- * raid two the team is two, so one faint is no longer the raid.
+ * What is at stake is the raid after it, out for JOY's bag with two on the
+ * team, so one faint is no longer the raid.
  *
  * Level 2 is the teaching fight's measured level (`teachingEncounter.ts`): Tackle
  * only, and every starter wins it 99 times in 100.
@@ -53,9 +51,9 @@ export function owesTheFirstCatch(
   return team.length === 1 && owned.every((dexId) => team[0].pokemon.kindsBeen.includes(dexId));
 }
 
-/** Whether a raid's plan teaches the catch: the first raid always does, and so does any raid of a save that still owes it. */
-export function offersTheFirstCatch(plan: { readonly catchLesson?: boolean; readonly stagedChase?: boolean } | undefined): boolean {
-  return plan?.catchLesson === true || plan?.stagedChase === true;
+/** Whether a raid's plan teaches the catch: MISSION 1 always does, and so does any raid of a save that still owes it. */
+export function offersTheFirstCatch(plan: { readonly catchLesson?: boolean } | undefined): boolean {
+  return plan?.catchLesson === true;
 }
 
 /**
@@ -68,7 +66,7 @@ export function offersTheFirstCatch(plan: { readonly catchLesson?: boolean; read
  * handed over, or come back from where it fell, was not caught.
  */
 export function firstCatchWalks(
-  plan: { readonly catchLesson?: boolean; readonly stagedChase?: boolean } | undefined,
+  plan: { readonly catchLesson?: boolean } | undefined,
   carried: Pick<RunSnapshot, 'caughtPokemon' | 'giftIds' | 'returnedPokemon'>,
 ): boolean {
   return offersTheFirstCatch(plan) && carried.caughtPokemon.length === carried.giftIds.length + carried.returnedPokemon.length;
@@ -110,6 +108,18 @@ function findFirstCatchFigures(entities: readonly WorldEntity[], landing: GridPo
     .slice(0, 2);
 }
 
+/**
+ * On MISSION 1 there is always another PIDGEY: which of the square's have been
+ * tried, once this one is fought. With every one of them tried, the others hop back.
+ */
+export function triedForThePidgey(figures: readonly string[], tried: readonly string[], fought: string): string[] {
+  const now = [...tried, fought];
+  if (figures.some((id) => !now.includes(id))) {
+    return now;
+  }
+  return figures.length > 1 ? [fought] : [];
+}
+
 /** The way in words while the catch is the next thing (`WorldScene.raidWay`'s cue). */
 export const FIRST_CATCH_CUE = 'CATCH THE PIDGEY';
 
@@ -127,8 +137,11 @@ export const FIRST_CATCH_CUE = 'CATCH THE PIDGEY';
  * named: its needle is on the PIDGEY, and the chip says `FIRST_CATCH_CUE`.
  */
 export const FIRST_CATCH_LANDING_LINES: readonly string[] = [
-  "OAK: You'll need help! Face PIDGEY, press SPACE!",
+  "OAK: There's a PIDGEY! Face it, press SPACE!",
 ];
+
+/** What Oak says first of a PIDGEY caught on MISSION 1, before the bike he has sent for it. */
+export const gotPidgeyWords = (name: string): string => `Got ${name.toUpperCase()}!`;
 
 /** Steps walked after Oak's last word about the catch before the hunter who heard it comes. */
 export const FIRST_CATCH_HUNTER_STEPS = 6;
@@ -285,69 +298,6 @@ export function firstCatchCaughtForMissionLines(thing: string): readonly string[
   return [`OAK: Caught it! Now find ${thing}!`];
 }
 
-/** A line of a call over Oak's wireless, and whose face is on it while it is read (`ui/callerPlate.ts`). */
-export interface CallLine {
-  readonly text: string;
-  readonly caller: CharacterDesignId;
-  /** The line that gives the mission: its ribbon is stamped as it goes up. */
-  readonly gives?: true;
-}
-
-/** Who rings in after the first catch, and what she wants: the ladder's first mission's keeper. */
-export interface FirstMissionKeeper {
-  /** As the box names her: JOY. */
-  readonly name: string;
-  readonly design: CharacterDesignId;
-  /** Her thing in her own mouth, without "my": MEDICINE BAG. */
-  readonly thing: string;
-  /** Where it lies: MILLBROOK. */
-  readonly place: string;
-}
-
-/**
- * Said on the way back from the first catch on a raid out for the ladder's
- * first mission, in place of "Caught it! Now find JOY's MEDICINE BAG!": Oak,
- * as he says it at home, takes the catch to JOY, and she comes on the line
- * herself, says why she cannot heal it, and gives the bag as her mission
- * (its ribbon is stamped on her last word, `WorldScene.sayFirstCatchOutcome`).
- * The captain, 8 Dec 2026: "After the first catch, the guide pops up
- * congratulating you and takes you to the healer to get it healed. The healer
- * says she needs her medicine bag and sets that mission, so the bag mission
- * has context." Until then the bag was named by Oak at the rail, by a nurse
- * nobody had met, for a reason nobody was given. Eight words a box, as every
- * box of the catch is (`firstCatch.test.ts`).
- */
-export function firstCatchCallsTheKeeperLines(caught: string, keeper: FirstMissionKeeper): readonly CallLine[] {
-  return [oak(`OAK: Caught it! Let's get ${caught.toUpperCase()} to ${keeper.name}!`), ...keeperGivesHerThing(keeper)];
-}
-
-/**
- * Said after a first fight that caught nothing, on a raid out for the ladder's
- * first mission, when there is no more catching to do: every ball thrown and
- * missed (`outOfBalls`), or no other PIDGEY left standing. JOY rings in and
- * gives her bag all the same, with her reason, as she does after a catch. One
- * ball-first newcomer in three missed all three at full HP and heard only "Out
- * of BALLS! Just follow the compass.", with the compass turned to a MEDICINE
- * BAG nobody had asked for, and the win card naming a mission for a nurse they
- * had never met (the whole-jobs bug hunt, 12 Dec 2026, F2).
- */
-export function missedCatchCallsTheKeeperLines(keeper: FirstMissionKeeper, outOfBalls: boolean): readonly CallLine[] {
-  const opener = outOfBalls ? `OAK: Out of BALLS - but ${keeper.name} needs help!` : `OAK: No catch - but ${keeper.name} needs help!`;
-  return [oak(opener), ...keeperGivesHerThing(keeper)];
-}
-
-/** The first mission's keeper on the line: why she wants her thing, and where it lies, her last word giving it. */
-function keeperGivesHerThing(keeper: FirstMissionKeeper): readonly CallLine[] {
-  const her = (text: string): CallLine => ({ text: `${keeper.name}: ${text}`, caller: keeper.design });
-  return [her(`I can't heal without my ${keeper.thing}!`), { ...her(`TEAM PLANET took it! They're in ${keeper.place}!`), gives: true }];
-}
-
-/** Oak, as his face is on a call. */
-const OAK_CALLER = 'prof-oak' satisfies CharacterDesignId;
-
-/** A line of Oak's on a call. */
-const oak = (text: string): CallLine => ({ text, caller: OAK_CALLER });
-
 /**
  * What the corner says at a ride held for a mission's thing
  * (`WorldScene.missionRideHeld`), while the ride shakes and the thing's picture
@@ -362,8 +312,8 @@ const oak = (text: string): CallLine => ({ text, caller: OAK_CALLER });
  * one thing at a time, so the PIDGEY alone is named - and pictured - before
  * the catch, and the thing alone after it.
  */
-export function rideHeldWords(thing: string, catchFirst: boolean): string {
-  return `${catchFirst ? 'THE PIDGEY' : thing.replace(/^the /, '').toUpperCase()} FIRST`;
+export function rideHeldWords(thing: string | undefined, catchFirst: boolean): string {
+  return `${catchFirst || thing === undefined ? 'THE PIDGEY' : thing.replace(/^the /, '').toUpperCase()} FIRST`;
 }
 
 /** Said while the catch is still the next thing to do, after a first fight the player ran from. */

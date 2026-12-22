@@ -1,6 +1,6 @@
 import type { Direction, GridPosition } from '../movement/gridMovement';
-import { isFirstRaid, type FirstRaidProgress } from '../hub/firstRaid';
-import type { RaidProgress } from '../save/SaveManager';
+import { isFirstRaid } from '../hub/firstRaid';
+import { pidgeyStep, type PidgeyProgress } from '../hub/pidgeyMission';
 import { RUNNER_AT_THE_RAIL } from './arenaRim';
 import { guidedMission } from './bankMissions';
 import type { OakOwes } from './comingBack';
@@ -21,8 +21,9 @@ export interface ContinueLanding {
  * game opens out in the harbour, on FOSSIL AVENUE - with Oak beside them there
  * when he still has somewhere to take them (`base/comingBack.ts`).
  *
- * That is a game that has never jumped, and one still out for either of the
- * first two missions with nothing of Oak's owed: the raid is the whole of what
+ * That is a game that has never jumped, one still out for a PIDGEY or home with it
+ * and JOY about to run in (`hub/pidgeyMission.ts`), and one still out for either of
+ * the two missions after that with nothing of Oak's owed: the raid is the whole of what
  * there is to do (`GUIDED_MISSIONS`), most of the town is under cloud, and Oak
  * waits at the rail. A newcomer who closed the tab while BLUE was still talking
  * came back on FOSSIL AVENUE with nothing on the screen but ARROWS WALK, no Oak
@@ -32,10 +33,10 @@ export interface ContinueLanding {
  * as `isFirstRaid` is, so nothing is written to the save to put an old one right.
  */
 export function whereContinueOpens(
-  progress: FirstRaidProgress & Pick<RaidProgress, 'cloudEarned' | 'errands'>,
+  progress: PidgeyProgress,
   owes: OakOwes | null,
 ): ContinueLanding | null {
-  return isFirstRaid(progress) || (owes === null && guidedMission(progress) !== undefined)
+  return isFirstRaid(progress) || pidgeyStep(progress) !== null || (owes === null && guidedMission(progress) !== undefined)
     ? { room: CHOOSING_ROOM, at: RUNNER_AT_THE_RAIL, facing: 'up' }
     : null;
 }

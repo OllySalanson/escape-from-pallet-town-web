@@ -27,10 +27,11 @@ const guidedPlan = (seed: number, guided = true) =>
 describe('the ladder’s guided mission (the guided-missions plan, mission 1)', () => {
   it('is Joy’s bag while it is in hand and her Center is still under cloud, and nothing after', () => {
     expect(GUIDED_MISSIONS).toBe(2);
-    const given = { errands: [{ id: bag.id, status: 'started' as const, found: 0, lossesHeard: 0 }] };
+    const given = { errands: [{ id: bag.id, status: 'started' as const, found: 0, lossesHeard: 0, told: true as const }] };
     expect(guidedMission(given)?.id).toBe(bag.id);
-    // Not given yet, home already, or handed over: nothing is guided.
+    // Not given yet, never said by JOY, home already, or handed over: nothing is guided.
     expect(guidedMission({ errands: [] })).toBeUndefined();
+    expect(guidedMission({ errands: [{ id: bag.id, status: 'started', found: 0, lossesHeard: 0 }] })).toBeUndefined();
     expect(guidedMission({ ...given, cloudEarned: 1 })).toBeUndefined();
     expect(guidedMission({ errands: [{ ...given.errands[0], status: 'completed' }] })).toBeUndefined();
   });

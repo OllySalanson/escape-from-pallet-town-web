@@ -1,7 +1,8 @@
 import { isPlaytestRun } from '../dev/playtestMode';
 import { capRider } from '../hub/capRider';
 import { errandDistrict, errandThing } from '../hub/errands';
-import { isFirstRaid } from '../hub/firstRaid';
+import { isFirstRaid, OPENING_RAIDS } from '../hub/firstRaid';
+import { isPidgeyRaid, PIDGEY_MISSION } from '../hub/pidgeyMission';
 import { pokedexOwned } from '../hub/pokedex';
 import { RaidOutlook, type MissionAt } from '../hub/raidOutlook';
 import { formatRecoveryClock } from '../hub/recovery';
@@ -25,7 +26,7 @@ import { isFollowerSpecies } from './partner';
  */
 
 /** From which raid the sky over it is offered: a first is told of nothing but where and who, and a second has the mission to look at. */
-const SKY_FROM_RAIDS = 2;
+const SKY_FROM_RAIDS = OPENING_RAIDS;
 
 /** The pit's floor under them: which map is on it, and where on the picture a tile of it is (`ArenaView.floorPixelOf`). */
 export interface EdgeFloor {
@@ -45,11 +46,12 @@ export const isHurt = ({ primaryStatus, currentHp, maxHp }: Pick<Pokemon, 'prima
 /**
  * The ways in the view goes through, map by map as they are offered and west to
  * east on each, so RIGHT goes the way the lights lie: while a room is held, only
- * those on its map. A first raid goes where Oak has walked them, so a map a
- * player made is not there to be gone to until the second.
+ * those on its map. A first raid goes where Oak has walked them, and MISSION 1 where
+ * its PIDGEY is, so a map a player made is not there to be gone to until after.
  */
 export function edgeWays(kit: EdgeKit): readonly RunInsertion[] {
-  const held = heldRoomMapId() ?? (isFirstRaid(kit.game.raidProgress) ? requireInsertion(kit.flow.insertionId).mapId : null);
+  const opening = isFirstRaid(kit.game.raidProgress) || isPidgeyRaid(kit.game.raidProgress);
+  const held = heldRoomMapId() ?? (opening ? requireInsertion(kit.flow.insertionId).mapId : null);
   const ways = offeredInsertions(kit.game.raidProgress).filter(({ mapId }) => !held || mapId === held);
   const maps = [...new Set(ways.map(({ mapId }) => mapId))];
   return ways.sort((a, b) => maps.indexOf(a.mapId) - maps.indexOf(b.mapId) || a.position.x - b.position.x || a.position.y - b.position.y);
@@ -95,6 +97,7 @@ export function landingToOpenOn(kit: EdgeKit, last: LastLanding | null): RunInse
 export function edgeShown(kit: EdgeKit, floor: EdgeFloor, now: Date = new Date()): EdgeShown {
   const { game, flow, picks } = kit;
   const first = isFirstRaid(game.raidProgress);
+  const pidgey = isPidgeyRaid(game.raidProgress);
   const chosen = flow.insertionId;
   const outlook = new RaidOutlook(game, picks, () => now);
   const point = (mapId: string, tile: GridPosition): Point | null => (mapId === floor.mapId ? floor.point(tile) : null);
@@ -105,9 +108,9 @@ export function edgeShown(kit: EdgeKit, floor: EdgeFloor, now: Date = new Date()
     members: edgeMembers(flow),
     places: edgeWays(kit).map((way) => ({ id: way.id, name: landingPlace(way).toUpperCase(), at: point(way.mapId, way.position) })),
     chosen,
-    // A first raid is out for the raid itself.
-    goal: first ? { kind: 'none', name: '', at: null } : goalOf(outlook, kit, floor),
-    goals: first ? 1 : outlook.aimsAt(chosen).length,
+    // A first raid is out for the raid itself; gone home from with no PIDGEY, the next one says so.
+    goal: first ? { kind: 'none', name: '', at: null } : pidgey ? { kind: 'mission', name: PIDGEY_MISSION.title, at: null } : goalOf(outlook, kit, floor),
+    goals: first || pidgey ? 1 : outlook.aimsAt(chosen).length,
     sky: outlook.light,
     skies,
     clock:
@@ -116,7 +119,7 @@ export function edgeShown(kit: EdgeKit, floor: EdgeFloor, now: Date = new Date()
         : null,
     // A job that takes longer than the raid has was taken by a friend who had
     // not done the sum (AI playtest, 23 Nov 2026), and is lost whatever is packed.
-    warning: first ? null : outlook.jobTooLong(chosen) ? 'LONGER THAN THE RAID' : packWarning(kit),
+    warning: first || pidgey ? null : outlook.jobTooLong(chosen) ? 'LONGER THAN THE RAID' : packWarning(kit),
     room: roomNote(),
     lostAt: haul ? point(haul.mapId, haul.position) : null,
     ship: first,

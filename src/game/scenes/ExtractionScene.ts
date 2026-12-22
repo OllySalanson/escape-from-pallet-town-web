@@ -14,6 +14,7 @@ import { audioManager } from '../audio/AudioManager';
 import { isPlaytestRun } from '../dev/playtestMode';
 import { nextStepCard, vaultOf, whereSentences, type NextStepCard } from '../hub/nextStep';
 import { resultMoment, type HaulStow, type ResultMoment } from '../run/resultMoment';
+import { tippedOutOf } from '../run/tippedOut';
 import { SaveManager } from '../save/SaveManager';
 import { levelText } from '../pokemon/levelText';
 import { formatElapsedClock, formatRaidClock } from '../run/raidClock';
@@ -33,7 +34,7 @@ import { formatMoney, isCurrency, itemAmountFor, itemCountTag } from '../items';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { frontPicSeat } from './battlePresentation';
-import { BRIEFING_ICONS, iconMarkup, iconUrl, itemIcon, itemIconName, objectiveIcon, WORLD_ICONS } from '../ui/icons';
+import { BRIEFING_ICONS, iconUrl, itemIcon, itemIconName, objectiveIcon, WORLD_ICONS } from '../ui/icons';
 import { missionRibbonMarkup } from '../ui/missionRibbon';
 import { hunterPlateUrl, hunterSticker } from '../ui/hunterPlateArt';
 import { inkStampMarkup } from '../ui/inkStamp';
@@ -44,6 +45,7 @@ import type { SceneDescription } from '../dev/testDescribe';
 import { formatExperience } from '../ui/pokemonSummary';
 import { pixelCommitBar, pixelHpBar, pixelScreen, pixelShinyStar, pixelTag, pixelWindow } from '../ui/pixelUi';
 import { pixelMonIconForDex } from '../ui/monIcon';
+import { TippedOutRoom } from '../ui/tippedOutRoom';
 import { coverPicture } from '../display/coverPicture';
 import { chartSheetsFor } from '../ui/chartSheets';
 import { groundPatch, type PatchFrame } from '../world/groundPatch';
@@ -138,27 +140,12 @@ export const TAKEN_UP_ELSEWHERE = {
  * player on himself, to whoever wants it (the first-missions hunt, 6 Dec 2026).
  */
 export function missionRow(mission: ReportMission, struck = false): string {
-  return `<div class="px-row has-icon is-secured job-row mission-row">${itemIcon(mission.itemId, '')}<span class="px-row-main">${missionRibbonMarkup(mission)}</span><span class="job-stamp${struck ? ' is-struck' : ''}" data-mission-stamp>${inkStampMarkup('HOME')}</span></div>`;
+  return `<div class="px-row has-icon is-secured job-row mission-row">${mission.itemId === undefined ? iconMarkup('poke-ball', '') : itemIcon(mission.itemId, '')}<span class="px-row-main">${missionRibbonMarkup(mission)}</span><span class="job-stamp${struck ? ' is-struck' : ''}" data-mission-stamp>${inkStampMarkup('HOME')}</span></div>`;
 }
 
-/**
- * The result screen's row for the job a raid carried. Banked, it is the job as
- * Oak's cork board pinned it up - its picture and its name - stamped DONE: the
- * stamp is drawn waiting and comes down as the screen answers, with the thump
- * the fanfare starts on. It was a sentence, "Job done: Find the blue case in
- * Greystone Vale and carry it home" (the captain, 3 Dec 2026: "walls of
- * text"). Unpaid, it still says which job and why, because that is news.
- *
- * `struck` is a row drawn once the screen has answered - the full account,
- * opened from the stage - where the stamp is already down and lands as the
- * row appears.
- */
-export function jobRow(contract: ReportContract, struck = false): string {
-  const reward = `<small class="px-wrap">${escapeHtml(contract.reward)}</small>`;
-  if (contract.complete && contract.name && contract.icon) {
-    return `<div class="px-row has-icon is-secured job-row">${iconMarkup(contract.icon, '')}<span class="px-row-main"><strong class="px-wrap">${escapeHtml(contract.name)}</strong>${reward}</span><span class="job-stamp${struck ? ' is-struck' : ''}" data-job-stamp>${inkStampMarkup('DONE')}</span></div>`;
-  }
-  return `<div class="px-row has-icon${contract.complete ? ' is-secured' : ''}">${objectiveIcon('Contract')}<span class="px-row-main"><strong class="px-wrap">Job ${contract.complete ? 'done' : 'unpaid'}: ${escapeHtml(contract.description)}</strong>${reward}</span></div>`;
+/** The job a lost raid carried: which it was and why it was not paid, because that is news. One done is stamped with what else came home (`run/tippedOut.ts`). */
+function jobRow(contract: ReportContract): string {
+  return `<div class="px-row has-icon">${objectiveIcon('Contract')}<span class="px-row-main"><strong class="px-wrap">Job unpaid: ${escapeHtml(contract.description)}</strong><small class="px-wrap">${escapeHtml(contract.reward)}</small></span></div>`;
 }
 
 export class ExtractionScene extends Phaser.Scene {
@@ -168,6 +155,8 @@ export class ExtractionScene extends Phaser.Scene {
   private locked = true;
   /** A raid opens on its moment (`run/resultMoment.ts`, `run/lossMoment.ts`); this is whether the full report has been asked for. */
   private fullReport = false;
+  /** What a raid that got out answers FULL REPORT with: its bag, tipped out. */
+  private tipped: TippedOutRoom | undefined;
   /** The haul's chime waits for the screen to answer: set when reduced motion draws it already stowed. */
   private chimeAtLock = false;
   /** Come back to: this raid's end has been counted (`ExtractionSceneData.again`). */
@@ -205,6 +194,7 @@ export class ExtractionScene extends Phaser.Scene {
     this.leaving = false;
     this.locked = true;
     this.fullReport = false;
+    this.tipped = undefined;
     this.chimeAtLock = false;
   }
 
@@ -319,8 +309,6 @@ export class ExtractionScene extends Phaser.Scene {
       // extraction jingle, two rising phrases running into each other. The
       // contract's fanfare says what the sack's chime would, so it is the one.
       if (this.contractToSound()) {
-        // The stamp comes down on the job as the sound's thump does.
-        this.overlay.root.querySelector('[data-job-stamp]')?.classList.add('is-struck');
         audioManager.play('contractBanked');
         this.strikeMissionStamps();
       } else if (this.chimeAtLock) {
@@ -647,6 +635,16 @@ export class ExtractionScene extends Phaser.Scene {
     return `${formatRaidClock(this.report.durationMs - this.report.elapsedMs)} left`;
   }
 
+  /** The same, as the full report heads it. */
+  private clockHeading(): string {
+    return isPlaytestRun() ? this.timeLeft().toUpperCase() : `OUT WITH ${this.timeLeft().toUpperCase()}`;
+  }
+
+  /** What has to be read before what the raid was: that it could not be saved, or word from base. */
+  private newsFirst(): string {
+    return this.report.saved ? (this.report.baseNote ?? this.report.recoveryStillOwed ?? '') : this.footerNote();
+  }
+
   /** The moment's FULL REPORT button, while the moment is on screen. */
   private hookFullReport(): void {
     const full = this.overlay.root.querySelector<HTMLButtonElement>('[data-full-report]');
@@ -675,13 +673,25 @@ export class ExtractionScene extends Phaser.Scene {
     );
   }
 
-  /** From the moment to the whole account of the raid, the cursor on the way out. */
+  /**
+   * From the moment to the whole account of the raid, the cursor on the way
+   * out: the bag tipped out on the arena's floor (`ui/tippedOutRoom.ts`) for a
+   * raid that got out, and the words still for one that was lost.
+   */
   private openFullReport(): void {
     if (this.fullReport || this.leaving) {
       return;
     }
     this.fullReport = true;
     audioManager.play('select');
+    const shown = currentTry() ? null : tippedOutOf(this.report, { clock: this.clockHeading(), news: this.newsFirst() });
+    if (shown) {
+      this.overlay.root.classList.remove('is-moment');
+      this.tipped = new TippedOutRoom(this.overlay, shown, { zoom: () => this.scale?.zoom || 3, goesTo: 'Back to the Arena', leave: () => this.leave() });
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.tipped?.close());
+      this.tipped.open();
+      return;
+    }
     this.overlay.root.innerHTML = this.markup();
     this.dressForWhatIsShown();
     this.overlay.layout();
@@ -729,7 +739,7 @@ export class ExtractionScene extends Phaser.Scene {
             formatMoney(moment.money),
           )}">${formatMoney(0)}</span></span>`
         : '';
-    const clock = `<span class="moment-stat is-clock${closeOnClock ? ' is-close' : ''}"><img src="${iconUrl(BRIEFING_ICONS.raidClock)}" alt="" /><span>${escapeHtml(this.timeLeft())}</span></span>`;
+    const clock = report.noClock ? '' : `<span class="moment-stat is-clock${closeOnClock ? ' is-close' : ''}"><img src="${iconUrl(BRIEFING_ICONS.raidClock)}" alt="" /><span>${escapeHtml(this.timeLeft())}</span></span>`;
     const drops = moment.stow ? moment.stow.things.length + (moment.stow.more > 0 ? 1 : 0) : 0;
     const card = this.nextCard();
     // What went wrong with the save, where the bar used to say it: over the buttons.
@@ -1074,6 +1084,9 @@ export class ExtractionScene extends Phaser.Scene {
    * LEFT" (the AI-stank hunt, 8 Dec 2026).
    */
   private clockAside(): string {
+    if (this.report.noClock) {
+      return '';
+    }
     return isPlaytestRun()
       ? `Time taken ${formatElapsedClock(this.report.elapsedMs)}`
       : `Raid clock ${this.timeLeft()}`;
@@ -1102,14 +1115,12 @@ export class ExtractionScene extends Phaser.Scene {
   private ledgerPanel(): string {
     const report = this.report;
     const escaped = report.outcome === 'ESCAPED';
-    // What a contract paid is tagged as its reward, never as banked: listed
-    // as banked, the contract's Super Potion read as one found in the field.
     // A mission's thing is its ribbon row, with its own picture there: among the
     // finds as well, JOY's MEDICINE BAG was a ×1 tile under its own ribbon (the
     // AI-stank hunt, 8 Dec 2026).
     const missionThings = new Set((report.missionsHome ?? []).map((mission) => mission.itemId));
     const finds = { ...report.ledgerFound, items: report.ledgerFound.items.filter((item) => !missionThings.has(item.itemId)) };
-    const found = groupRows(finds, escaped ? 'banked' : 'lost') + groupRows(report.ledgerPaid, 'reward');
+    const found = groupRows(finds, escaped ? 'banked' : 'lost');
     // A lost raid's finds wait where it fell, one raid (`run/lostHaul.ts`), and
     // lead the pane under its own heading, with what is gone for good after
     // them: all of it under GONE FOR GOOD, JOY's MEDICINE BAG and the PIDGEY
@@ -1121,33 +1132,24 @@ export class ExtractionScene extends Phaser.Scene {
       ? `${groupRows(waiting, 'waiting')}<p class="px-wrap px-note">${escapeHtml(LOST_HAUL_KEEPS)}</p>${goneForGood ? '<h3 class="px-subheading">Gone for good</h3>' : ''}${found}`
       : found;
     const total = ledgerCount(report);
-    // A contract banked leads, with field experience straight under it: what it
-    // paid for good - the insertions it unlocked, the exit it opened - is said
-    // nowhere else, and as the last block of the pane it was under the fold on
-    // the very raid that unlocked the rest of the game (playtest 47). The
-    // verdict above already says what was banked beside it. An unpaid contract
-    // is said last, after the experience, as before: under a four-line contract
-    // row a level gained in the field was below the fold (playtest 4).
+    // The contract is said last, after the experience: under a four-line
+    // contract row a level gained in the field was below the fold (playtest 4).
     // An unpaid job's line - it stays on the board, or what it opened stays
     // open - is news, not a warning: in the page's red on the wood it could
     // hardly be read (the veteran hunt, 2 Dec 2026).
-    const contract = report.contract ? `<h3 class="px-subheading">Job</h3>${jobRow(report.contract, !this.locked)}` : '';
+    const contract = report.contract ? `<h3 class="px-subheading">Job</h3>${jobRow(report.contract)}` : '';
     // A mission come home leads, over the job: it is the one thing on the
     // screen somebody at base is waiting for.
     const missions = (report.missionsHome ?? []).map((mission) => missionRow(mission, !this.locked)).join('');
     const mission = missions ? `<h3 class="px-subheading">${report.missionsHome?.length === 1 ? 'Mission' : 'Missions'}</h3>${missions}` : '';
     return pixelWindow(
-      report.contract?.complete
-        ? // Under the job and the experience, what came home: the pane's own
-          // heading is BROUGHT HOME already, and said again here it was twice in one pane.
-          `<div class="px-list px-scroll" data-reads>${mission}${contract}${this.progressRows()}${rows ? `<h3 class="px-subheading">Found</h3>${rows}` : ''}${this.packRow()}${this.gearRows()}</div>`
-        : // The finds under a mission's ribbon have a heading of their own, or the
-          // PIDGEY caught on the way read as part of MISSION; with only the
-          // mission's thing home, its row is the pane's news, and "Nothing new"
-          // under it would be wrong.
-          `<div class="px-list px-scroll" data-reads>${mission}${
-            rows ? `${mission ? '<h3 class="px-subheading">Found</h3>' : ''}${rows}` : mission ? '' : `<p class="px-empty">${escapeHtml(report.ledgerEmptyText)}</p>`
-          }${this.packRow()}${this.gearRows()}${this.progressRows()}${contract}</div>`,
+      // The finds under a mission's ribbon have a heading of their own, or the
+      // PIDGEY caught on the way read as part of MISSION; with only the
+      // mission's thing home, its row is the pane's news, and "Nothing new"
+      // under it would be wrong.
+      `<div class="px-list px-scroll" data-reads>${mission}${
+        rows ? `${mission ? '<h3 class="px-subheading">Found</h3>' : ''}${rows}` : mission ? '' : `<p class="px-empty">${escapeHtml(report.ledgerEmptyText)}</p>`
+      }${this.packRow()}${this.gearRows()}${this.progressRows()}${contract}</div>`,
       {
         className: 'extraction-ledger',
         heading: escapeHtml(report.ledgerHeading),
@@ -1182,13 +1184,6 @@ export class ExtractionScene extends Phaser.Scene {
     const partnerRows = report.partner
       ? `<h3 class="px-subheading">Partner</h3>${pokemonRow(report.partner, 'partner')}`
       : '';
-    const riskedRows = groupRows(report.risked, 'survived');
-    // A lost raid's at-risk list is exactly the ledger beside it, so only a
-    // survived one lists what rode out unprotected and came back anyway.
-    const risked =
-      report.outcome === 'ESCAPED'
-        ? `<h3 class="px-subheading">At risk</h3>${riskedRows || '<p class="px-empty">Nothing was at risk.</p>'}`
-        : '';
     // The verdict's names are kept whole on a line (`keepNamesWhole`): the pane
     // is short and folds at MORE, and a line that broke inside a name stood over
     // the fold as "you would have lost 3 Potions, 4 Poké" (the 10 Dec playtest,
@@ -1196,8 +1191,8 @@ export class ExtractionScene extends Phaser.Scene {
     // KEPT SAFE - the partner and THE LOCKER - beside GONE FOR GOOD, never AT
     // STAKE over a stake already lost.
     return pixelWindow(
-      `<div class="px-list px-scroll" data-reads>${partnerRows}<h3 class="px-subheading">Rescue</h3>${securedRows || `<p class="px-empty">${escapeHtml(report.securedEmptyText)}</p>`}${risked}<p class="px-wrap gamble-verdict">${escapeHtml(keepNamesWhole(report.gambleVerdict))}</p></div>`,
-      { className: 'extraction-gamble', heading: report.outcome === 'ESCAPED' ? 'At stake' : 'Kept safe' },
+      `<div class="px-list px-scroll" data-reads>${partnerRows}<h3 class="px-subheading">Rescue</h3>${securedRows || `<p class="px-empty">${escapeHtml(report.securedEmptyText)}</p>`}<p class="px-wrap gamble-verdict">${escapeHtml(keepNamesWhole(report.gambleVerdict))}</p></div>`,
+      { className: 'extraction-gamble', heading: 'Kept safe' },
     );
   }
 
@@ -1382,7 +1377,7 @@ export class ExtractionScene extends Phaser.Scene {
   }
 }
 
-type RowTag = 'banked' | 'lost' | 'waiting' | 'secured' | 'partner' | 'survived' | 'reward';
+type RowTag = 'banked' | 'lost' | 'waiting' | 'secured' | 'partner';
 
 const ROW_TAGS: Record<RowTag, string> = {
   banked: pixelTag('Home', 'good', true),
@@ -1390,8 +1385,6 @@ const ROW_TAGS: Record<RowTag, string> = {
   waiting: pixelTag('One raid', 'plain'),
   secured: pixelTag('Safe', 'secure'),
   partner: pixelTag('Safe', 'secure'),
-  survived: pixelTag('Made it', 'plain', true),
-  reward: pixelTag('Reward', 'good', true),
 };
 
 /** What became of a thing, in a word, for the tile that shows it by colour and mark instead. */
@@ -1401,8 +1394,6 @@ const TILE_WORDS: Record<RowTag, string> = {
   waiting: 'waits where you fell',
   secured: 'safe',
   partner: 'safe',
-  survived: 'made it',
-  reward: 'reward',
 };
 
 function groupRows(group: ReportGroup, tag: RowTag): string {
@@ -1420,7 +1411,7 @@ function groupRows(group: ReportGroup, tag: RowTag): string {
 function pokemonRow(member: ReportPokemon, tag: RowTag): string {
   // Its icon at the head of the row in the ledger; the gamble's column is too
   // narrow for an icon beside a name, a bar and a tag, and its line broke.
-  const icon = tag === 'banked' || tag === 'lost' || tag === 'waiting' || tag === 'reward';
+  const icon = tag === 'banked' || tag === 'lost' || tag === 'waiting';
   return `<div class="px-row${icon ? ' has-icon' : ''}${tag === 'lost' ? ' is-lost' : ''}">${icon ? pixelMonIconForDex(member.dexId, member.name, member.currentHp, member.maxHp) : ''}<span class="px-row-main"><span class="px-row-line"><strong class="px-name">${escapeHtml(member.name)}</strong>${member.shiny ? pixelShinyStar() : ''}${pixelHpBar(member.currentHp, member.maxHp)}</span><small>${levelText(member.level)} · ${member.currentHp}/${member.maxHp}\u00a0HP</small></span>${ROW_TAGS[tag]}</div>`;
 }
 

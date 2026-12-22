@@ -53,6 +53,18 @@ vi.mock('../ui/MenuOverlay', () => ({
   pokemonAvatar: () => '',
 }));
 
+/** What each bag tipped out was given: the room is a canvas, which nothing here has (`ui/tippedOutView.test.ts` holds what is on it). */
+const tipped: { readonly shown: TippedOutShown }[] = [];
+vi.mock('../ui/tippedOutRoom', () => ({
+  TippedOutRoom: class {
+    public constructor(_overlay: unknown, shown: TippedOutShown) {
+      tipped.push({ shown });
+    }
+    public open(): void {}
+    public close(): void {}
+  },
+}));
+
 vi.mock('../analytics/playCounter', async (original) => ({ ...(await original<object>()), countPlay: vi.fn() }));
 
 /** A plate is painted on a canvas, which nothing here has: whoever has one is `plates`. */
@@ -66,6 +78,7 @@ import { BULBASAUR, CHARMANDER, Pokemon } from '../pokemon';
 import { RunManager } from '../run/RunManager';
 import { buildExtractionReport, type ExtractionReport } from '../run/extractionReport';
 import { unreadResult } from '../run/resultKept';
+import type { TippedOutShown } from '../run/tippedOut';
 import { SaveManager } from '../save/SaveManager';
 import { ExtractionScene, haulGap, matesOverlap, momentFitSteps, takeFitStep } from './ExtractionScene';
 import { POKEMON_ICON_ORDER, POKEMON_ICON_SHEET } from '../pokemon/generated/pokemonIcons';
@@ -123,6 +136,7 @@ class FakeRoot {
   public readonly classes = new Set<string>();
   public readonly classList = {
     add: (name: string) => this.classes.add(name),
+    remove: (name: string) => this.classes.delete(name),
     toggle: (name: string, on: boolean) => (on ? this.classes.add(name) : this.classes.delete(name)),
     contains: (name: string) => this.classes.has(name),
   };
@@ -299,11 +313,9 @@ function escapeReport(): ExtractionReport {
   });
 }
 
-/** `full` opens a raid that got out on its full report rather than its moment (`run/resultMoment.ts`). */
-function open(report: ExtractionReport, full = false): Harness {
+function open(report: ExtractionReport): Harness {
   const { scene, start, advance } = createScene();
   scene.init({ report });
-  (scene as unknown as { fullReport: boolean }).fullReport = full;
   scene.create();
   return { scene, root: overlayRoots[overlayRoots.length - 1], start, advance };
 }
@@ -366,7 +378,7 @@ describe('the result screen on a defeat', () => {
   // JOY thanked a new player for the MEDICINE BAG after a raid that was lost.
   // RESCUE had kept it, and nothing on the card said so (22 Dec 2026).
   it('stamps a mission HOME beside the way back when RESCUE brought its thing home, and says nothing of one otherwise', () => {
-    const bag = { number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' };
+    const bag = { number: 2, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' };
     const report = defeatReport();
     const kept = { ...report, secured: { ...report.secured, items: [{ itemId: 'medicine-bag', label: 'Medicine Bag', quantity: 1 }] }, missionsHome: [bag] };
     const html = open(kept).root.html;
@@ -499,27 +511,17 @@ describe('the result screen counts what it lists', () => {
     expect(root.html).toContain('<h2>Gone for good</h2><small>3</small>');
   });
 
-  it('does not count a pack that came home among what was banked', () => {
-    const report: ExtractionReport = {
-      ...escapeReport(),
-      pack: { itemId: 'raid-pack', name: 'Raid Pack', squares: 18, fate: 'kept' },
-    };
-    // Charmander came home: one entry, and the pack is not a second.
-    expect(report.ledger.pokemon.length + report.ledger.items.length).toBe(1);
-    const { root } = open(report, true);
-
-    expect(root.html).toContain('<h2>Brought home</h2><small>1</small>');
-  });
 });
 
 describe('the result screen on what was put down', () => {
   it('says what went on the ground for room, and does not call it spent (playtest 43 B6)', () => {
     const report: ExtractionReport = {
-      ...escapeReport(),
+      ...defeatReport(),
       spent: [],
       dropped: [{ itemId: 'parts-crate', label: 'Parts Crate', quantity: 1 }],
     };
-    const { root } = open(report, true);
+    const { root, advance } = open(report);
+    readThrough(advance);
 
     expect(root.html).toContain('Put down to make room: a Parts Crate');
     expect(root.html).not.toMatch(/Used:[^<]*Parts Crate/);
@@ -527,75 +529,13 @@ describe('the result screen on what was put down', () => {
 
   it('says money put down as a sum, never a count', () => {
     const report: ExtractionReport = {
-      ...escapeReport(),
+      ...defeatReport(),
       spent: [],
       dropped: [{ itemId: 'money', label: 'Pokédollars', quantity: 32 }],
     };
-    expect(open(report, true).root.html).toContain('Put down to make room: ₽32');
-  });
-});
-
-describe('the result screen on what a contract paid', () => {
-  it('tags the contract reward as a reward, not as something banked from the field (playtest 43 B6)', () => {
-    const manager = new RunManager();
-    manager.startRun(
-      { party: [new Pokemon(CHARMANDER, 12)], items: [] },
-      { mapId: 'floodplain-relay', durationMs: DURATION_MS },
-    );
-    manager.registerFoundItem('cable-coil', 1);
-    const result = manager.resolveEscape();
-    const report = buildExtractionReport({
-      outcome: 'ESCAPED',
-      snapshot: manager.snapshot(),
-      durationMs: DURATION_MS,
-      banked: {
-        pokemon: result.bankedPokemon,
-        items: [...result.bankedItems, { itemId: 'super-potion', quantity: 1 }],
-      },
-      contractPaid: { pokemon: [], items: [{ itemId: 'super-potion', quantity: 1 }] },
-      contract: { description: 'Recover the field kit', complete: true, reward: 'A Super Potion.' },
-      carriedOut: { 'cable-coil': 1 },
-      saved: true,
-    });
-    const { root } = open(report, true);
-    // The haul is tiles, each saying what became of it in its colour, its mark
-    // and its words for a reader; the contract row, which leads the pane once
-    // banked, only mentions the Super Potion.
-    const tileOf = (label: string) =>
-      root.html.match(new RegExp(`<div class="px-item-tile result-tile is-(\\w+)" role="img" aria-label="${label} [^"]*"`))?.[1];
-
-    expect(tileOf('Super Potion')).toBe('reward');
-    expect(root.html).toContain('aria-label="Super Potion ×1, reward"');
-    expect(tileOf('Cable Coil')).toBe('banked');
-  });
-
-  it('counts a kind found in the field and also paid by the contract as the two rows it is drawn as', () => {
-    const manager = new RunManager();
-    manager.startRun(
-      { party: [new Pokemon(CHARMANDER, 12)], items: [] },
-      { mapId: 'route-1', durationMs: DURATION_MS },
-    );
-    manager.registerFoundItem('great-ball', 1);
-    const result = manager.resolveEscape();
-    const report = buildExtractionReport({
-      outcome: 'ESCAPED',
-      snapshot: manager.snapshot(),
-      durationMs: DURATION_MS,
-      banked: {
-        pokemon: result.bankedPokemon,
-        items: [{ itemId: 'great-ball', quantity: 3 }],
-      },
-      contractPaid: { pokemon: [], items: [{ itemId: 'great-ball', quantity: 2 }] },
-      contract: { description: 'Read all three survey stakes', complete: true, reward: 'Two Great Balls.' },
-      carriedOut: { 'great-ball': 1 },
-      saved: true,
-    });
-    const { root } = open(report, true);
-
-    // Charmander, the Great Ball found (BANKED) and the two paid (REWARD) are
-    // three rows under the heading; the ledger merged the balls into one entry,
-    // and "2 entries" over three rows read as the screen miscounting.
-    expect(root.html).toContain('<h2>Brought home</h2><small>3</small>');
+    const { root, advance } = open(report);
+    readThrough(advance);
+    expect(root.html).toContain('Put down to make room: ₽32');
   });
 });
 
@@ -632,7 +572,30 @@ describe('the result screen across raids', () => {
     expect(root.html).not.toContain('data-loss-stage');
     expect(root.html).toContain('data-moment-headline');
     expect(root.html).toContain('data-full-report');
-    expect(open(escapeReport(), true).root.html).toContain('extraction-won');
+  });
+
+  it('answers L on a raid that got out with its bag tipped out, and leaves on ENTER from there', () => {
+    const { root, start, advance } = open(escapeReport());
+    tipped.length = 0;
+
+    readThrough(advance);
+    expect(tipped).toHaveLength(1);
+    expect(tipped[0].shown.team.map(({ name }) => name)).toEqual(['CHARMANDER']);
+    expect(tipped[0].shown.raid.name).toBe('OUT WITH 5:00 LEFT');
+    expect(root.classes.has('is-moment')).toBe(false);
+    // Opened once, however often L is pressed.
+    press('l');
+    expect(tipped).toHaveLength(1);
+    press('Enter');
+    expect(start).toHaveBeenCalledWith('base', expect.objectContaining({ arrival: 'raid' }));
+  });
+
+  it('still answers a loss with the words of it', () => {
+    tipped.length = 0;
+    const { root, advance } = open(defeatReport());
+    readThrough(advance);
+    expect(tipped).toHaveLength(0);
+    expect(root.html).toContain('extraction-lost');
   });
 
   /**
@@ -671,12 +634,6 @@ describe('the result screen across raids', () => {
     expect([...root.classes]).toEqual(expect.arrayContaining(['pixel-ui', 'is-moment', 'wood-floor']));
     expect(root.classes.has('px-world')).toBe(false);
 
-    // The full report stands on the wood floor too, with what happened said on
-    // a plate of paper, as every sentence on that floor is.
-    const full = open(report, true).root;
-    expect(full.classes.has('is-moment')).toBe(false);
-    expect(full.classes.has('wood-floor')).toBe(true);
-    expect(full.html).toContain('class="px-window extraction-verdict px-plate px-tone-primary"');
   });
 
   it('carries one that fainted on the way home grey, and stands the rest as they are', () => {

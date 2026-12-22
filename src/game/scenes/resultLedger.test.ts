@@ -30,9 +30,8 @@ import {
   scrollTopCoverHeight,
   settledScrollTop, standsOnARowOf } from '../ui/MenuOverlay';
 import { pokemonDossier } from '../ui/pokemonDossier';
-import { inkStampMarkup } from '../ui/inkStamp';
 import { KOGA_BOSS_ID } from '../world/valeQuarters';
-import { ExtractionScene, jobRow } from './ExtractionScene';
+import { ExtractionScene } from './ExtractionScene';
 
 /**
  * Playtest 4: the first level-up of a save was below the fold of the result
@@ -71,40 +70,6 @@ describe('the result screen ledger', () => {
     expect(html).not.toContain('px-warning');
   });
 
-  it('leads with a contract banked, so what it paid for good is never under the fold (playtest 47)', () => {
-    const scene = Object.create(ExtractionScene.prototype) as ExtractionScene;
-    const report = {
-      outcome: 'ESCAPED',
-      ledger: { pokemon: [], items: [{ itemId: 'mooring-rope', label: 'Mooring Rope', quantity: 1 }] },
-      ledgerFound: { pokemon: [], items: [{ itemId: 'mooring-rope', label: 'Mooring Rope', quantity: 1 }] },
-      ledgerPaid: { pokemon: [], items: [] },
-      ledgerHeading: 'Brought home',
-      ledgerEmptyText: 'Nothing.',
-      contract: { description: 'Recover the lost field kit', complete: true, reward: 'Four more insertions are permanently unlocked.' },
-      progress: [
-        { name: 'Charmander', fromLevel: 5, toLevel: 6, experienceGained: 40, experienceToNextLevel: 20 },
-      ],
-      gear: [],
-      gearSummary: null,
-      pack: { itemId: 'satchel', name: 'Satchel', squares: 12, fate: 'kept' },
-      packSummary: null,
-    } as unknown as ExtractionReport;
-    Object.assign(scene as object, { report });
-
-    const html = (scene as unknown as { ledgerPanel(): string }).ledgerPanel();
-    const at = (words: string) => html.indexOf(words);
-
-    // The payoff first, the level gained in the field straight under it, and
-    // then what was banked beside them - still under a heading of its own.
-    expect(at('Job done')).toBeGreaterThan(-1);
-    expect(at('Job done')).toBeLessThan(at('Field experience'));
-    // A report from before a job had a name and a picture is still a sentence.
-    expect(html).not.toContain('data-job-stamp');
-    expect(at('Four more insertions')).toBeLessThan(at('Field experience'));
-    expect(at('Field experience')).toBeLessThan(at('Mooring Rope'));
-    expect(at('Field experience')).toBeLessThan(at('Satchel'));
-  });
-
   /**
    * Home with mission 1's bag and a PIDGEY, the pane drew JOY's MEDICINE BAG
    * twice - its ribbon row, then a ×1 tile under it - and with no heading
@@ -122,7 +87,7 @@ describe('the result screen ledger', () => {
         ledgerPaid: { pokemon: [], items: [] },
         ledgerHeading: 'Brought home',
         ledgerEmptyText: 'Nothing new.',
-        missionsHome: [{ number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' }],
+        missionsHome: [{ number: 2, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' }],
         progress: [],
         gear: [],
         gearSummary: null,
@@ -145,41 +110,6 @@ describe('the result screen ledger', () => {
     expect(alone).not.toContain('>Found<');
     expect(alone).not.toContain('Nothing new.');
     expect(alone).not.toContain('result-tile');
-  });
-
-  it('shows a job banked as the board pinned it up, stamped DONE, and never as a sentence', () => {
-    const banked = jobRow({
-      description: 'Find the blue case in Greystone Vale and carry it home',
-      complete: true,
-      reward: '2× Radio Valve, waiting at base.',
-      name: 'THE CASE',
-      icon: 'field-kit',
-    });
-    expect(banked).toContain('class="px-row has-icon is-secured job-row"');
-    expect(banked).toContain('field-kit.png');
-    expect(banked).toContain('<strong class="px-wrap">THE CASE</strong>');
-    expect(banked).toContain('<small class="px-wrap">2× Radio Valve, waiting at base.</small>');
-    // A rubber stamp's impression (`ui/inkStamp.ts`), with the word itself for anyone reading rather than looking.
-    expect(banked).toContain(`<span class="job-stamp" data-job-stamp>${inkStampMarkup('DONE')}</span>`);
-    expect(inkStampMarkup('DONE')).toContain('<span class="visually-hidden">DONE</span>');
-    expect(banked).not.toContain('Find the blue case');
-    expect(banked).not.toContain('Job done');
-    // Drawn once the screen has answered, the stamp is already down.
-    expect(jobRow({ description: '', complete: true, reward: '', name: 'THE CASE', icon: 'field-kit' }, true)).toContain(
-      `<span class="job-stamp is-struck" data-job-stamp>${inkStampMarkup('DONE')}</span>`,
-    );
-
-    // Unpaid, it is still said which job and why: that is news, and nothing is stamped.
-    const unpaid = jobRow({
-      description: 'Find the blue case in Greystone Vale and carry it home',
-      complete: false,
-      reward: 'You had it, and DEER GAP is not PICKERS\' PATH. It came home unpaid.',
-      name: 'THE CASE',
-      icon: 'field-kit',
-    });
-    expect(unpaid).toContain('Job unpaid: Find the blue case in Greystone Vale and carry it home');
-    expect(unpaid).not.toContain('data-job-stamp');
-    expect(unpaid).not.toContain('is-secured');
   });
 
   it('stars a shiny in the field experience rows, as every list naming a Pokemon does', () => {
@@ -243,10 +173,9 @@ describe('the result screen ledger', () => {
     // "HP" alone on the line under it (gnhf 20, out over Stormcrown's Cloud Stair).
     const scene = Object.create(ExtractionScene.prototype) as ExtractionScene;
     const report = {
-      outcome: 'ESCAPED',
-      secured: { pokemon: [], items: [] },
+      outcome: 'WIPED',
+      secured: { pokemon: [{ name: 'Charizard', dexId: 6, level: 99, currentHp: 186, maxHp: 186 }], items: [] },
       securedEmptyText: 'Nothing.',
-      risked: { pokemon: [{ name: 'Charizard', dexId: 6, level: 99, currentHp: 186, maxHp: 186 }], items: [] },
       gambleVerdict: 'It did not happen this time.',
     } as unknown as ExtractionReport;
     Object.assign(scene as object, { report });
@@ -690,12 +619,6 @@ describe('the result screen of a map maker try', () => {
     expect((scene as unknown as { clockAside(): string }).clockAside()).toBe('Raid clock 4:16 left');
   });
 
-  it('still lays out the gamble on a raid of the game', () => {
-    const html = gamble('ESCAPED');
-    expect(html).toContain('At stake');
-    expect(html).toContain('Had you gone down, you would have lost Charizard');
-  });
-
   // The 10 Dec playtest, fault 6: RAID LOST headed its partner and THE LOCKER
   // AT STAKE beside GONE FOR GOOD, a stake already lost.
   it('heads what a lost raid kept KEPT SAFE, never AT STAKE', () => {
@@ -709,9 +632,8 @@ describe('the result screen of a map maker try', () => {
   it('keeps each thing the verdict names whole on a line', () => {
     const scene = Object.create(ExtractionScene.prototype) as ExtractionScene;
     const report = {
-      outcome: 'ESCAPED',
+      outcome: 'WIPED',
       secured: { pokemon: [], items: [] },
-      risked: { pokemon: [], items: [] },
       securedEmptyText: 'You protected nothing.',
       gambleVerdict: 'Had you gone down, you would have lost 3 Potions, 4 Poké Balls and your Raid Pack.',
     } as unknown as ExtractionReport;

@@ -491,7 +491,7 @@ function firstCatchTakenUp(caught: boolean, cut: RaidCutOff = {}) {
     }) as unknown as WorldEntity;
   const session: ActiveRunSession = {
     ...deployed,
-    plan: { ...deployed.plan!, stagedChase: true },
+    plan: { ...deployed.plan!, catchLesson: true },
     // Its opening word was said as it landed, before any fight.
     firstDeploymentBriefingShown: true,
     // As `meetPokemon` leaves it as the fight is promised.
@@ -752,8 +752,8 @@ function talkTakenUp(raised: readonly WorldLine[], left: readonly string[], raid
   const storage = new MemoryStorage();
   seedSave(storage);
   const deployed = deploy(storage, true);
-  // A new save's first raid, which opens on Oak's word about what one is.
-  const carried = { ...deployed, runSession: { ...deployed.runSession!, plan: { ...deployed.runSession!.plan!, stagedChase: true } } };
+  // A raid out for the PIDGEY, which opens on Oak's word about it.
+  const carried = { ...deployed, runSession: { ...deployed.runSession!, plan: { ...deployed.runSession!.plan!, pidgeyMission: true as const, catchLesson: true } } };
   carried.runSession.firstDeploymentBriefingShown = raid.landed !== false;
   const before = Object.create(WorldScene.prototype) as TalkingWorld & { cutOffNow(): RaidCutOff };
   Object.assign(before as object, { cutscene: raid.cutscene ? {} : null, dialogBox: { linesLeft: left }, raised, briefingSaid: [] });
@@ -788,7 +788,7 @@ describe('what Oak was saying as the page went, on the raid taken up', () => {
   const call: readonly WorldLine[] = [
     { text: "OAK: Caught it! Let's get PIDGEY to JOY!", caller: 'prof-oak' },
     { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
-    { text: "JOY: It's lost in MILLBROOK - please find it!", caller: 'nurse-joy', gives: { number: 1, title: "JOY'S MEDICINE BAG", icon: 'medicine-bag' } },
+    { text: "JOY: It's lost in MILLBROOK - please find it!", caller: 'nurse-joy', gives: { number: 2, title: "JOY'S MEDICINE BAG", icon: 'medicine-bag' } },
   ];
 
   it('goes on from the line that was cut off, with who was on the call and what they give, and nothing said before it', () => {
