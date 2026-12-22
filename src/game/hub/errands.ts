@@ -789,6 +789,8 @@ export interface ErrandRecord {
   readonly found: number;
   /** How many of those the giver has already said something about. */
   readonly lossesHeard: number;
+  /** Whether its keeper has said what they want, to the end of it: until they have, Oak still has somebody to take the player to (`base/comingBack.ts`). */
+  readonly told?: true;
 }
 
 export function getErrand(id: string): Errand | undefined {
@@ -1250,6 +1252,11 @@ export function withErrandAsked(records: readonly ErrandRecord[] | undefined, id
   return errandRecord(list, id) ? list : [...list, { id, status: 'started', found: 0, lossesHeard: 0 }];
 }
 
+/** Records that an errand's keeper has said what they want. Only an errand in hand has been. */
+export function withErrandTold(records: readonly ErrandRecord[] | undefined, id: string): readonly ErrandRecord[] {
+  return (records ?? []).map((record) => (record.id === id && record.status === 'started' ? { ...record, told: true as const } : record));
+}
+
 /** Records an errand's thing as picked up in a raid. Only an errand in hand counts. */
 export function withErrandFound(records: readonly ErrandRecord[] | undefined, id: string): readonly ErrandRecord[] {
   return (records ?? []).map((record) =>
@@ -1289,7 +1296,7 @@ export function clampErrandRecords(value: unknown): readonly ErrandRecord[] {
     if (typeof entry !== 'object' || entry === null) {
       continue;
     }
-    const { id, status, found, lossesHeard } = entry as Record<string, unknown>;
+    const { id, status, found, lossesHeard, told } = entry as Record<string, unknown>;
     if (typeof id !== 'string' || !getErrand(id) || seen.has(id)) {
       continue;
     }
@@ -1298,7 +1305,7 @@ export function clampErrandRecords(value: unknown): readonly ErrandRecord[] {
     }
     seen.add(id);
     const times = count(found);
-    records.push({ id, status, found: times, lossesHeard: Math.min(times, count(lossesHeard)) });
+    records.push({ id, status, found: times, lossesHeard: Math.min(times, count(lossesHeard)), ...(told === true ? { told: true as const } : {}) });
   }
   return records;
 }

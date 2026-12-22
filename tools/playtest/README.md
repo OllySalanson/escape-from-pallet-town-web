@@ -340,6 +340,8 @@ press used not to (`--no-keys` is the control).
 
 `menuMotion.mjs <test-mode build url> <out dir> [--port=CDP port]` plays how a screen arrives and leaves (`src/game/ui/menuMotion.ts`): YOUR THINGS, THE POKéDEX, FAVOURS and THE CHEST's tabs, failing unless every move is stepped and over in 260ms, a closed screen is out of the menu layer at once with nothing left behind, and reduced motion moves nothing; it records the move as animated pictures, slowed (`docs/screens/wood-floor/motion/`). `apng.mjs`'s `animatedPng(frames, frameMs)` holds each frame for a time of its own.
 
+`pressDip.mjs <test-mode build url> <out dir> [--phone] [--fight] [--before] [--port=CDP port]` presses menu buttons by mouse, key and thumb and measures how each answers (`src/game/ui/pressDip.ts`): one game pixel down, one proud, at rest inside a fifth of a second, the dip carried across a redraw, a greyed button shaken instead. It records each press as an animated picture at the game's own speed (`docs/screens/press-dip/`).
+
 `colourScore.mjs <picture.png | folder>... [--box=x0,y0,x1,y1]` reads pictures a driver already took and prints how colourful each is (mean saturation, 0 to 100), how much of it is plain white and how bright it is, inside the game's stage: the world scores 27 to 35, a menu that reads as part of the game 16 or more, and the white sheets were 13 or less (`docs/screens/wood-floor/`). `menusAudit.mjs <test-mode build url> <out dir> [--only=name,..] [--window=WxH] [--port=CDP port] [--fit]` is what takes a menu's picture the same way before and after. With `--fit` it also names anything on a screen that is not inside it - a card drawn past the body's edge, or one that is not a list and holds more than it shows - which is the check for a small window (`--window=800x600`; `docs/screens/small-window/`). `--phone=portrait|narrow|small|landscape` opens every screen as that phone (`phone.mjs`) and photographs it in touch play, the pad up; there a keys line is the pad's words, not keycaps, and SETTINGS is the corner's gear (a phone has no HELP tile).
 
 `resultMoment.mjs <test-mode build dir> <out dir> [--window=WxH | --phone=<device>] [--clip] [--port=CDP port]` photographs the stage a raid that got out opens on for a haul, a catch, a job, an empty raid, a team of six, the first mission home past a disc and the stake's ₽75, mission 4 home with the partner carried out fainted (grey on the stage), and a raid the browser could not save, on a save one raid in so Oak's next job is on its card. It deploys into the vale and ends the raid there on a report of its own through the world's own hand-over, so the stage stands in the place the raid got out of, and it fails any part drawn off the stage, two things in the row under the line-up drawn over each other (as the last of it comes in and once it has), what was walked past not shown (each cell counted, and each one seen - inside the stage, at full opacity and on top at its middle), a stage with no place behind it or not in the menus' one pixel, a find that did not reach the chest and a lid left open; `--clip` records the haul playing, slowed for the camera and played back at the game's speed (`docs/screens/wood-floor/`, 'After a raid'; `docs/screens/result-stage/` is the stage before it). `--phone` plays it in a `phone.mjs` device with the pad up, ends the raid with the browser's address bar showing and slides it away once the result is up, and fails unless the place the raid got out of still covers the stage (`docs/screens/result-place-resize/`).
@@ -637,6 +639,15 @@ free heal "on the house"); and the Gym Guide watching the player with the
 partner between them (the key is his). Every claim is checked; `--before` names
 the pictures for a build from before the fixes, where the claims fail
 (`docs/screens/fresh-player-beats/`).
+
+`comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--expect-oak] [--port=N]`
+comes back to any save as a player does: the storage seeded before the page
+loads (one a tab left behind, `act storage`'s or the driver's own
+`end.storage.json`), CONTINUE pressed, and where they stand, how far off Oak
+is and every box said printed and photographed until nobody is leading them.
+`--close-at` closes the tab on the first box that says those words and comes
+back again, `--expect-oak` fails unless he is beside them, and several saves go
+through one browser, about ten seconds each (`docs/screens/oak-beside-on-continue/`).
 
 `oakToJoy.mjs <test-mode build url> <dir> [--port=N] [--before]` plays Oak
 taking the player to Joy home from the first raid (`base/oakEscort.ts`): a
@@ -1105,6 +1116,9 @@ vault that could fill it (`--stash`) and then a wild fight to be standing in.
 `staleTab.mjs <url> [--shot=path.png]` is two tabs on one save: the Pokemon
 Center left open in one while the other deploys a raid, then NEW BOX pressed in
 the stale one. It fails if the stale tab wrote over the raid the other recorded.
+With `--title` it is the title left open while the other tab starts a game: NEW GAME
+pressed there (`--mouse` clicks it) must leave the save letter for letter, turn the
+menu to CONTINUE, and not go down as a button that was taken does.
 
 `raidResume.mjs <url> [--shot=dir]` plays a raid surviving its page
 (`src/game/run/raidResume.ts`): a reload mid-walk is the same tile, clock and

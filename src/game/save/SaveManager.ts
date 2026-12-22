@@ -86,6 +86,7 @@ import {
   withErrandCompleted,
   withErrandFound,
   withErrandLossesHeard,
+  withErrandTold,
   errandRewardFor,
   type Errand,
   type ErrandReward,
@@ -1915,10 +1916,10 @@ export class SaveManager {
   }
 
   /**
-   * The banks of the harbour's cloud the player is about to watch go
-   * (`base/harbourCloud.ts`), written as the breath starts, so a reload in the
-   * middle of it never shows it twice. Never more than the save has earned, and
-   * never fewer than it had already watched.
+   * The banks of the harbour's cloud the player has watched go
+   * (`base/harbourCloud.ts`), written once it is off the ground, so a reload in
+   * the middle of it shows it again: seen twice is better than never. Never more
+   * than the save has earned, and never fewer than it had already watched.
    */
   public recordCloudLifted(count: number): boolean {
     const game = this.load();
@@ -2654,6 +2655,23 @@ export class SaveManager {
       ...game,
       raidProgress: { ...game.raidProgress, errands: withErrandFound(game.raidProgress.errands, errand.id) },
     });
+  }
+
+  /**
+   * Records that a mission's keeper has said what they want, once the last of
+   * it is read: closed before that, the game is come back to with Oak ready to
+   * walk the player to them (`../base/comingBack.ts`).
+   */
+  public tellErrand(id: string): boolean {
+    const game = this.load();
+    const record = game && errandRecord(game.raidProgress.errands, id);
+    if (!game || record?.status !== 'started') {
+      return false;
+    }
+    return (
+      record.told === true ||
+      this.save({ ...game, raidProgress: { ...game.raidProgress, errands: withErrandTold(game.raidProgress.errands, id) } })
+    );
   }
 
   /** Records that the giver has said their piece about an errand's lost thing. */

@@ -675,8 +675,8 @@ export class HarbourCloudView {
       shown.wisps.forEach((wisp) => wisp.image.destroy());
     }
     this.teases = [];
-    // A breath cut short by leaving the yard has already been written down as
-    // lifted (`BaseScene`): its half-thinned pictures are of nothing now.
+    // A breath cut short by leaving the yard: its half-thinned pictures are of
+    // nothing now. It plays again if the cloud was not off the ground (`BaseScene`).
     if (this.breath) {
       this.breath.river?.destroy();
       for (const layer of this.breath.layers) {

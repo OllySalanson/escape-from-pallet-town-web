@@ -100,15 +100,19 @@ describe("CONTINUE on a game that chose its partner and never jumped", () => {
     expect(keysLineIn(game, data)).toEqual({ said: RAIL_HINT, drawn: RAIL_HINT });
   });
 
-  it('opens a game that has jumped out in the harbour, as before', () => {
-    const jumped = {
-      ...choseThenClosed,
-      raidProgress: { ...choseThenClosed.raidProgress, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } },
-    };
-    const { data } = openedOn(jumped, { continued: true });
+  const jumped = { ...choseThenClosed.raidProgress, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } };
+
+  it('opens a game that has jumped and come home with the first mission out in the harbour, where Oak walks them on', () => {
+    const { data } = openedOn({ ...choseThenClosed, raidProgress: { ...jumped, cloudEarned: 1 } }, { continued: true });
 
     expect(data.room).toBeUndefined();
     expect(data.at).toBeUndefined();
+  });
+
+  it('opens a game that jumped and came home without it at the rail still: the raid is what is next', () => {
+    const { data } = openedOn({ ...choseThenClosed, raidProgress: jumped }, { continued: true });
+
+    expect(data).toMatchObject({ room: CHOOSING_ROOM, at: RUNNER_AT_THE_RAIL, facing: 'up' });
   });
 
   it('leaves any other way into the harbour where it asked to go: only CONTINUE is picked up at the rail', () => {

@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { withErrandTold, type ErrandRecord } from '../hub/errands';
+import type { ItemId } from '../items/items';
+import type { RaidProgress } from '../save/SaveManager';
+import { baseGame } from './baseGames.testkit';
+import { BANK_MISSIONS } from './bankMissions';
+import { whatOakOwes } from './comingBack';
+import { CLOUD_BANK_COUNT } from './harbourCloud';
+
+/** A mission's record, by its place in the order the harbour's banks lift. */
+const wanted = (index: number, status: ErrandRecord['status'] = 'started', found = 0): ErrandRecord => ({
+  id: BANK_MISSIONS[index].errand.id,
+  status,
+  found,
+  lossesHeard: found,
+});
+
+/** A save with this much cloud earned and watched go, these missions, and these things at base. */
+function saved(progress: Partial<RaidProgress>, holding: readonly ItemId[] = []) {
+  const game = baseGame();
+  holding.forEach((itemId) => game.stash.addItem(itemId, 1));
+  return { stash: game.stash, raidProgress: { ...game.raidProgress, homeLayout: undefined, ...progress } };
+}
+
+const thingOf = (index: number): ItemId => BANK_MISSIONS[index].errand.itemId;
+const done = (upTo: number): readonly ErrandRecord[] => BANK_MISSIONS.slice(0, upTo).map((_mission, index) => wanted(index, 'completed', 1));
+
+/**
+ * Six tabs closed on the way home, and six times alone on FOSSIL AVENUE (a
+ * veteran's playtest, 22 Dec 2026): each of those moments, and what Oak was
+ * doing in it, read back off nothing but the save.
+ */
+describe('what Oak still owes a game come back to', () => {
+  it("the first win card closed: his walk out to JOY with her bag", () => {
+    expect(whatOakOwes(saved({ cloudEarned: 1, errands: [wanted(0, 'started', 1)] }, [thingOf(0)]))).toBe('tour');
+  });
+
+  it('the square awake and her bag still in their hands: in to her counter', () => {
+    const errands = [wanted(0, 'started', 1), wanted(1)];
+    expect(whatOakOwes(saved({ cloudEarned: 1, cloudLifted: 1, errands }, [thingOf(0)]))).toBe('joys-counter');
+  });
+
+  it('her bag handed over and the POLICEMAN not yet heard: on to him - and once he is heard to the end, nowhere', () => {
+    const errands = [...done(1), wanted(1)];
+    const progress = { cloudEarned: 1, cloudLifted: 1 };
+    expect(whatOakOwes(saved({ ...progress, errands }))).toBe('next-keeper');
+    expect(whatOakOwes(saved({ ...progress, errands: withErrandTold(errands, BANK_MISSIONS[1].errand.id) }))).toBeNull();
+  });
+
+  it("the BOLTHOLE's key home: his walk to the POLICEMAN with it", () => {
+    expect(whatOakOwes(saved({ cloudEarned: 2, cloudLifted: 1, errands: [...done(1), wanted(1, 'started', 1)] }, [thingOf(1)]))).toBe('tour');
+  });
+
+  it('the key handed over and the door never opened: to the door, and then his own want', () => {
+    const progress = { cloudEarned: 2, cloudLifted: 2, errands: [...done(2), wanted(2)] };
+    expect(whatOakOwes(saved(progress))).toBe('house');
+    expect(whatOakOwes(saved({ ...progress, homeLayout: [] }))).toBe('own-want');
+  });
+
+  it('from the third mission on, his short walk with its thing home, and on to whoever is next', () => {
+    expect(whatOakOwes(saved({ cloudEarned: 3, cloudLifted: 2, homeLayout: [], errands: [...done(2), wanted(2, 'started', 1)] }, [thingOf(2)]))).toBe('short-tour');
+    expect(whatOakOwes(saved({ cloudEarned: 3, cloudLifted: 3, homeLayout: [], errands: [...done(3), wanted(3)] }))).toBe('next-keeper');
+  });
+
+  it('nothing on a game whose first jump or first raid is still what is next, one lost and wanted again, or one with it all done', () => {
+    expect(whatOakOwes(saved({ errands: [wanted(0)] }))).toBeNull();
+    // Found once and lost with the raid: whoever wants it said so long ago, on a save that has no record of it.
+    expect(whatOakOwes(saved({ cloudEarned: 1, cloudLifted: 1, errands: [...done(1), wanted(1, 'started', 1)] }))).toBeNull();
+    expect(whatOakOwes(saved({ cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT, homeLayout: [], errands: done(BANK_MISSIONS.length) }))).toBeNull();
+  });
+
+  it('nothing while the cloud has still to go with its thing handed over already: that is watched first', () => {
+    expect(whatOakOwes(saved({ cloudEarned: 2, cloudLifted: 1, errands: done(2) }))).toBeNull();
+  });
+});
