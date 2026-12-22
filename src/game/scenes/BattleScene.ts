@@ -2840,6 +2840,7 @@ export class BattleScene extends Phaser.Scene {
           : { x: layout.x + gutter - BAG_CARD_PAD, y: COMMAND_Y + layout.y, width: layout.width - gutter + BAG_CARD_PAD, height: layout.height };
       });
       bag.forEach((itemId, index) => {
+        if (!itemId) return;
         const row = moveCommandLayout(index, this.screenDepth.grow);
         this.commandContainer.add(
           // Placed by its middle, beside its name: the art is 16 square, so its edges stay on whole pixels.
