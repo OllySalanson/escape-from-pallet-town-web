@@ -179,6 +179,9 @@ export function wash(to: Picture, colour: string, amount = 1): void {
   const [red, green, blue] = table;
   for (let at = 0; at < to.data.length; at += 1) {
     const pixel = to.data[at];
+    if (pixel === 0) {
+      continue;
+    }
     to.data[at] = (SOLID | (blue[(pixel >> 16) & 0xff] << 16) | (green[(pixel >> 8) & 0xff] << 8) | red[pixel & 0xff]) >>> 0;
   }
 }
@@ -194,6 +197,21 @@ export function veil(to: Picture, colour: number, amount: number | ((x: number, 
         to.data[at] = colour;
       }
     }
+  }
+}
+
+/** The whole picture part way to a colour, as the hardware this is modelled on fades and flashes a screen. */
+export function flash(to: Picture, colour: number, amount: number): void {
+  if (amount <= 0) {
+    return;
+  }
+  const over = Math.round(Math.min(1, amount) * 256);
+  const through = 256 - over;
+  const ends = (colour & 0xff00ff) * over;
+  const middle = (colour & 0x00ff00) * over;
+  for (let at = 0; at < to.data.length; at += 1) {
+    const pixel = to.data[at];
+    to.data[at] = (SOLID | ((((pixel & 0xff00ff) * through + ends) / 256) & 0xff00ff) | ((((pixel & 0x00ff00) * through + middle) / 256) & 0x00ff00)) >>> 0;
   }
 }
 

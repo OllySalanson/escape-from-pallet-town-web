@@ -1,30 +1,28 @@
 import { DUSK_CLOUD, GOLD_CLOUD, pour } from './cloud';
 import { drawSkyline, drawStars, duskSky, skyline, SKYLINE_HEIGHT } from './duskSky';
-import type { Film, FilmPainter, FilmSetting } from './film';
+import type { FilmPainter, FilmSetting } from './film';
 import { letterbox, LETTERBOX, stampedWords } from './letters';
-import { ringLoad, RING_SHEETS } from './loot';
-import { clamp, chance, easeOut, ink, lay, layTurned, lerp, shake, share, smooth, veil } from './pixels';
-import { drawShip } from './planetShip';
+import { ringLoad } from './loot';
+import { clamp, chance, easeOut, flash, ink, lay, layTurned, lerp, shake, share, smooth } from './pixels';
+import { drawShip, type Riding } from './planetShip';
 
 /**
  * TEAM PLANET's ship comes down over the town out of its own cloud, and lights
- * up: the shot the opening film turns on, and the player's own test reel.
+ * up: the shot the opening film turns on.
  */
 
 /** When the P catches, and when their name lands. */
-const POWER_MS = 1150;
-const NAME_MS = 1550;
-
-export const SHIP_REEL_MS = 3600;
+export const POWER_MS = 1150;
+export const NAME_MS = 1550;
 
 /** Paints the shot; `ms` is from its own start. */
-export function openShipShot({ width, height, sheet }: FilmSetting): FilmPainter {
+export function openShipShot({ width, height, sheet }: FilmSetting, extra: readonly Riding[] = []): FilmPainter {
   const sky = duskSky(width, height);
   const town = skyline(width);
   const upright = height > width;
   // As big as the sky holds with the ring whole on a wide screen, and the ring running off both sides of a narrow one.
   const radius = Math.round(upright ? width * 0.34 : Math.min(height * 0.35, width * 0.24));
-  const load = ringLoad(sheet, radius / 62, 26);
+  const load = [...ringLoad(sheet, radius / 62, 26), ...extra];
   const name = stampedWords('TEAM PLANET', width < 360 ? 40 : 50);
   const nameY = upright ? Math.round(height * 0.72) : height - LETTERBOX - name.height - 8;
   const middle = { x: Math.round(width / 2), y: upright ? Math.round(height * 0.39) : LETTERBOX + Math.round(radius * 0.98) };
@@ -60,26 +58,6 @@ export function openShipShot({ width, height, sheet }: FilmSetting): FilmPainter
         lay(screen, name, nameX, nameY + slam.y);
       }
     }
-    veil(screen, ink('#fff6d8'), ms >= POWER_MS ? 0.85 * (1 - share(ms, POWER_MS, POWER_MS + 240)) : 0);
+    flash(screen, ink('#fff6d8'), ms >= POWER_MS ? 0.85 * (1 - share(ms, POWER_MS, POWER_MS + 240)) : 0);
   };
 }
-
-export const SHIP_REEL: Film = {
-  id: 'ship',
-  lengthMs: SHIP_REEL_MS,
-  sounds: [
-    { atMs: 0, effect: 'planetLooms' },
-    { atMs: POWER_MS, effect: 'planetLights' },
-    { atMs: NAME_MS, effect: 'planetName' },
-  ],
-  needs: RING_SHEETS,
-  words: ['TEAM PLANET'],
-  still: { atMs: 2600, holdMs: 2200 },
-  open: (setting) => {
-    const paint = openShipShot(setting);
-    return (screen, ms) => {
-      paint(screen, ms);
-      veil(screen, ink('#05040b'), Math.max(1 - share(ms, 0, 260), share(ms, SHIP_REEL_MS - 260, SHIP_REEL_MS)));
-    };
-  },
-};

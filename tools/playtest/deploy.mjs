@@ -33,6 +33,19 @@ export const WHOLE_HARBOUR = `((progress) => ({ ...progress, cloudEarned: ${MISS
  */
 export const NO_RAID_RESUME = `(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) { if (String(key).includes('.raid-resume')) throw new DOMException('refused', 'QuotaExceededError'); return set.call(this, key, value); }; })();`;
 export const sceneIs = (key) => `${GAME}?.scene.getScenes(true).some((s) => s.scene.key === '${key}')`;
+/**
+ * NEW GAME opens on a film (`src/game/film/robbery.ts`) everywhere but test
+ * mode. Skips it with a key as soon as it will take one, as a player in a
+ * hurry does; back once the game has gone on, film or no film.
+ */
+export async function skipTheFilm(page) {
+  const film = `${GAME}?.scene.getScenes(true).find((s) => s.scene.key === 'film')`;
+  const past = `(${sceneIs('base')} || ${sceneIs('starter')})`;
+  await page.waitFor(`${past} || (${film}?.describeForTest?.().ms ?? 0) > 300`, { what: 'the opening film, or the game', timeoutMs: 60_000 });
+  if (await page.evaluate(`Boolean(${film})`)) {
+    await page.tap('KeyQ');
+  }
+}
 /** True from the moment a jump over the edge has begun until the raid is under way. */
 const GOING_OVER = `(() => { const scenes = ${GAME}.scene.getScenes(true).map((s) => s.scene.key); return scenes.includes('world') || Boolean(${GAME}.scene.getScene('base')?.jump); })()`;
 /** The view over the player's shoulder at the pit's edge, with JUMP up and listening (`base/atTheEdge.ts`). */

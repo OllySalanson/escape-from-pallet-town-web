@@ -83,15 +83,18 @@ export interface Pour {
   readonly ms: number;
   /** How much cloud is over a pixel of the screen: 0 for none and 1 for shut. */
   readonly cover: (x: number, y: number) => number;
-  /** Where the camera has got to, so the cloud stays on the ground under it. */
+  /** Where the camera has got to, in pixels of the screen, so the cloud stays on the ground under it. */
   readonly eye?: { readonly x: number; readonly y: number };
   readonly colours?: CloudColours;
   /** Where the light on it is another colour, 0 to 1. */
   readonly lit?: { readonly colours: CloudColours; readonly amount: (x: number, y: number) => number };
-  /** How much smaller the lumps are, for a place seen from far up: a whole number. */
+  /** How much smaller the lumps are, for a place seen from far up: 2 for one drawn at half its size. */
   readonly fine?: number;
   readonly drift?: number;
 }
+
+/** As tall as it is wide would be a wall of it; flattened, it lies down. */
+const FLATTENED = 1.35;
 
 /** How far apart the places are that a cover is asked about: what is between is between. */
 const ASK = 8;
@@ -117,16 +120,15 @@ export function pour(to: Picture, { ms, cover, eye = { x: 0, y: 0 }, colours: gr
   const other = lit?.colours ?? ground;
   const seconds = (ms / 1000) * drift;
   const bankX = Math.round(eye.x * fine + seconds * 9);
-  const bankY = Math.round(eye.y * fine + seconds * 2);
+  const bankY = Math.round(eye.y * fine * FLATTENED + seconds * 2);
   const wispX = Math.round(eye.x * fine - seconds * 7);
-  const wispY = Math.round(eye.y * fine + seconds * 4);
+  const wispY = Math.round(eye.y * fine * FLATTENED + seconds * 4);
   // A whole screen of this is asked for on a phone, so it goes along in runs of
   // `ASK` pixels: what is over them, and how warm they are, only climbs or falls.
   for (let y = 0; y < height; y += 1) {
     const row = ((y / ASK) | 0) * covers.columns;
     const down = (y % ASK) / ASK;
-    // A little taller than it is wide would be a wall of it; flattened, it lies down.
-    const v = (y * fine * 1.35) | 0;
+    const v = (y * fine * FLATTENED) | 0;
     const bankRow = ((v + bankY) & WRAP) * TILE;
     const wispRow = ((v + wispY) & WRAP) * TILE;
     const grains = (y & 7) << 3;

@@ -51,12 +51,27 @@ import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
 import { letterGap } from '../ui/pixelText';
 import { addKeyedLine, type KeyedLine } from '../ui/keyedLine';
 import { TILE_SIZE } from '../worldMap';
+import {
+  LOGO_GAP,
+  LOGO_PAD,
+  logoAt,
+  NAME_BANDS,
+  NAME_DEPTH,
+  NAME_DEPTH_PX,
+  NAME_EDGE,
+  NAME_FILL,
+  NAME_RIM,
+  NAME_SIZE,
+  OVERLINE_FILL,
+  OVERLINE_SIZE,
+} from '../ui/titleLettering';
 import { TITLE_TOWN_BAND } from '../ui/titleTown';
 import { characterDesignTextureKey, getCharacterDesign } from '../world/characterDesigns';
 import { CHARACTER_FEET_PIXEL_Y, CHARACTER_FRAME_HEIGHT } from '../playerFrames';
 import { lookTexture, lookWalkKey } from '../look/lookTexture';
 import { isPartnerSpecies, partnerFrame, partnerTextureKey, PARTNER_FEET_PIXEL_Y, type PartnerSpeciesId } from '../base/partner';
 import type { SceneDescription } from '../dev/testDescribe';
+import type { FilmSceneData } from './FilmScene';
 import { requestedTestMode } from '../dev/testMode';
 import { windowLight } from '../base/homeClock';
 import { passThroughCloud } from '../ui/cloudPass';
@@ -114,19 +129,7 @@ const PROMPT_PLATE_ALPHA = 0.8;
 const PROMPT_PLATE_PAD_X = 4;
 const PROMPT_PLATE_PAD_Y = 1;
 
-/** The name, set at four times Orange Kid's own grid so every stem is a whole four pixels. */
-const NAME_SIZE = '50px';
-/** "ESCAPE FROM", at twice the grid. */
-const OVERLINE_SIZE = '25px';
-/** The lettering's colours, top row to bottom: a gold that reads against dusk. */
-const NAME_FILL = ['#fffbe6', '#ffe58a', '#ffd04a', '#f4a933'] as const;
-const NAME_RIM = '#2c5aa0';
-const NAME_DEPTH = '#1c3768';
-const NAME_EDGE = '#0a1428';
 const SHINE = { r: 255, g: 255, b: 255 };
-const OVERLINE_FILL = '#8ed4c2';
-/** How far the name stands up off the town: the depth drawn under the letters. */
-const NAME_DEPTH_PX = 3;
 
 const SPARKLE_COUNT = 12;
 /** Blue's "!" is an 11x11 window and a two-row tail. */
@@ -585,13 +588,13 @@ export class TitleScene extends Phaser.Scene {
    * into a canvas the shine can re-light without redrawing anything else.
    */
   private makeLogo(): Logo {
-    const name = letteringMask(this, 'PALLET TOWN', NAME_SIZE);
-    const overline = letteringMask(this, 'ESCAPE FROM', OVERLINE_SIZE);
-    const pad = 3;
+    const name = letteringMask(this, 'PALLET TOWN', `${NAME_SIZE}px`);
+    const overline = letteringMask(this, 'ESCAPE FROM', `${OVERLINE_SIZE}px`);
+    const pad = LOGO_PAD;
     const width = Math.max(name.width, overline.width) + pad * 2;
     const overlineY = pad;
     const nameX = Math.round((width - name.width) / 2);
-    const nameY = overlineY + overline.height + 6;
+    const nameY = overlineY + overline.height + LOGO_GAP;
     const height = nameY + name.height + NAME_DEPTH_PX + pad;
     const canvas = document.createElement('canvas');
     canvas.width = width;
@@ -607,10 +610,9 @@ export class TitleScene extends Phaser.Scene {
     fill.width = name.width;
     fill.height = name.height;
     const fillContext = fill.getContext('2d')!;
-    const bands = [0, 0.22, 0.5, 0.78, 1];
     NAME_FILL.forEach((color, index) => {
-      const from = Math.round(name.height * bands[index]);
-      const to = Math.round(name.height * bands[index + 1]);
+      const from = Math.round(name.height * NAME_BANDS[index]);
+      const to = Math.round(name.height * NAME_BANDS[index + 1]);
       fillContext.fillStyle = color;
       fillContext.fillRect(0, from, name.width, to - from);
     });
@@ -696,8 +698,7 @@ export class TitleScene extends Phaser.Scene {
   /** The logo and the tagline under it. Returns the bottom of both. */
   private createTitle(width: number, height: number): number {
     const logo = this.logo!;
-    const top = Math.max(6, Math.round(height * 0.035));
-    const left = Math.floor((width - logo.canvas.width) / 2);
+    const { x: left, y: top } = logoAt(width, height, logo.canvas.width);
     this.trackFace(this.add.image(left, top, logo.key).setOrigin(0, 0).setDepth(10));
     this.logoAt = { x: left, y: top };
     const logoBottom = top + logo.canvas.height;
@@ -1188,18 +1189,45 @@ export class TitleScene extends Phaser.Scene {
     this.hasStarted = true;
     void this.playStartAudio();
     this.setPrompt('READY!');
-    // Into the game through the portal's cloud, which drifts on while the next
-    // scene is built (`ui/cloudPass.ts`); a stepped test game, or a page that
-    // cannot animate the cloud, fades to black.
-    const throughCloud = requestedTestMode() === 'off' && passThroughCloud(this.game, windowLight(new Date()), this.still);
-    if (!throughCloud) {
-      this.cameras.main.fadeOut(180, 0, 0, 0);
-    }
     if (mode === 'new') {
       // A new game opens no doors, so a grid of the vale for the save's is no use to it.
       forgetPrebuiltExcept((opened) => opened.length === 0);
+      if (requestedTestMode() === 'off') {
+        // TEAM PLANET robs the town the player is looking at, from the very
+        // picture on the screen (`film/robbery.ts`), and any key goes on. The
+        // pit's floor is being painted meanwhile, so less of it is waited for after.
+        const stored = this.saveManager.stamp();
+        const opening: FilmSceneData<'robbery'> = {
+          film: 'robbery',
+          told: { titleMs: this.still ? 0 : this.time.now - this.bornAt },
+          then: (film) => {
+            // Another tab began a game while it played: that one is kept, and offered.
+            if (this.saveManager.stamp() !== stored) {
+              film.scene.start('title');
+              return;
+            }
+            this.goOn(film, mode);
+          },
+        };
+        this.scene.start('film', opening);
+        return;
+      }
     }
-    this.time.delayedCall(180, () => {
+    this.goOn(this, mode);
+  }
+
+  /**
+   * Into the game through the portal's cloud, which drifts on while the next
+   * scene is built (`ui/cloudPass.ts`); a stepped test game, or a page that
+   * cannot animate the cloud, fades to black. `from` is what is on the screen:
+   * this title, or the film a new game opens on.
+   */
+  private goOn(from: Phaser.Scene, mode: 'continue' | 'give-up' | 'new' | 'resume-playtest' | 'fresh-playtest'): void {
+    const throughCloud = requestedTestMode() === 'off' && passThroughCloud(from.game, windowLight(new Date()), this.still);
+    if (!throughCloud) {
+      from.cameras.main.fadeOut(180, 0, 0, 0);
+    }
+    from.time.delayedCall(180, () => {
       if (mode === 'resume-playtest' || mode === 'fresh-playtest') {
         this.startPlaytestRun(mode === 'fresh-playtest');
         return;
@@ -1214,13 +1242,13 @@ export class TitleScene extends Phaser.Scene {
           // Only reached once the erase question has been answered, or when there
           // was nothing to erase.
           this.saveManager.clear();
-          this.scene.start('starter');
+          from.scene.start('starter');
           return;
         }
         const savedGame = this.loadOrCreateGame();
         // The harbour works out where a game is picked up: a game that has
         // never jumped, at THE RAID ARENA's rail (`base/continueAtTheRail.ts`).
-        this.scene.start(savedGame ? 'base' : 'starter', savedGame ? { savedGame, continued: true, ...(mode === 'give-up' ? { givesUpRaid: true } : {}) } : undefined);
+        from.scene.start(savedGame ? 'base' : 'starter', savedGame ? { savedGame, continued: true, ...(mode === 'give-up' ? { givesUpRaid: true } : {}) } : undefined);
       }, mode === 'new' ? 'floor' : 'board');
     });
   }

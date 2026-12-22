@@ -543,6 +543,12 @@ export const SOUND_EFFECTS = {
     // A villain's three chords: down, down, and up a half step to stay.
     tones: [saw(131, 0.12, 0.055), saw(185, 0.12, 0.045), saw(123, 0.12, 0.055, 0.16), saw(175, 0.12, 0.045, 0.16), saw(139, 0.75, 0.06, 0.34), saw(196, 0.75, 0.05, 0.34), sweep(tri(160, 0.5, 0.08, 0.34), 80)],
   },
+  planetBeam: {
+    channel: 'world',
+    moment: "In a film: TEAM PLANET's light takes hold of something, and up it goes",
+    // A wobbling climb, two voices not quite together: it is lifted, and it does not want to be.
+    tones: [sweep(tri(262, 0.42, 0.07), 784), sweep(sq(266, 0.42, 0.03), 800), sq(1047, 0.05, 0.03, 0.36), sq(1319, 0.08, 0.03, 0.42)],
+  },
   landThud: {
     channel: 'world',
     moment: 'Landing in a raid out of the cloud',

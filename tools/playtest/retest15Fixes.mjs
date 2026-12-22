@@ -25,7 +25,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { animatedPng, decodePng } from './apng.mjs';
 import { attachBrowser, launchBrowser } from './browser.mjs';
-import { GAME, SAVE_KEY, jumpIn, sceneIs, walkIntoBase } from './deploy.mjs';
+import { GAME, SAVE_KEY, jumpIn, sceneIs, skipTheFilm, walkIntoBase } from './deploy.mjs';
 import { DEVICES, emulateDevice, touchTap } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -129,6 +129,7 @@ try {
     await page.send('Page.navigate', { url });
     await title();
     await press('Space');
+    await skipTheFilm(page);
     await until(`${sceneIs('base')} && ${base}.ready && ${base}.choosing === true`, 'Oak at the rail');
   };
   /** A game with its partner taken and the save edited, back in through CONTINUE, standing in the yard. */

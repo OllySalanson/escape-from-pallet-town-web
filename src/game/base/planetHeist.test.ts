@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { decodePng } from '../testing/pngPixels';
 import { ICON_NAMES } from '../ui/icons';
 import { getCharacterDesign } from '../world/characterDesigns';
+import { ladderErrand } from '../world/missionWalk';
 import { podiumHole } from './arenaHall';
+import { CLOUD_BANK_COUNT } from './harbourCloud';
 import { OPENING_MS, openingFrame } from './hallOpening';
 import {
   HEIST_MS,
@@ -16,6 +18,8 @@ import {
   ROBBERS,
   shipAt,
   SHIP_RESTS_AT,
+  shipIsDown,
+  stillTaken,
   THINGS_TAKEN,
   thingOnRing,
 } from './planetHeist';
@@ -87,6 +91,20 @@ describe("TEAM PLANET's getaway, before Oak says a word", () => {
       expect(robberAt(robber, HEIST_MS)).toBeNull();
     }
     expect(HEIST_MS).toBeLessThanOrEqual(OPENING_MS + 2000);
+  });
+
+  it('has one the fewer on its ring for each of the first missions home, and is gone with the last of what they took', () => {
+    const on = (missionsHome: number): string[] => THINGS_TAKEN.filter((thing) => stillTaken(thing, missionsHome)).map(({ icon }) => icon);
+    expect(on(0)).toHaveLength(THINGS_TAKEN.length);
+    [1, 2, 3, 4].forEach((home) => {
+      expect(on(home)).toHaveLength(THINGS_TAKEN.length - home);
+      expect(on(home)).not.toContain(ladderErrand(home).itemId);
+    });
+    for (let home = 1; home <= CLOUD_BANK_COUNT; home += 1) {
+      expect(on(home).length).toBeLessThanOrEqual(on(home - 1).length);
+      // A ship in the pit has something of the town's on it, and one with nothing is not there.
+      expect(shipIsDown(home)).toBe(on(home).length > 0);
+    }
   });
 
   it('goes over the rail and down, not up and back', () => {
