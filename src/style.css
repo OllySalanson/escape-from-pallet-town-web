@@ -9302,8 +9302,9 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
    whoever is learning it in a pool of light, the four they know round their
    head and the new one over it (Olly, 22 Dec 2026). The fight, the raid or the
    room is still there round the light; a phone is ground from edge to edge. */
+/* Dimmer than round the bag: a fight has white plates in it. */
 .menu-overlay.pixel-ui.is-kit.learn-room {
-  background: rgb(16 12 18 / 58%);
+  background: rgb(16 12 18 / 74%);
 }
 .menu-overlay.pixel-ui.is-kit.learn-room:has(.kit-room.is-touch) {
   background: #100c12;
