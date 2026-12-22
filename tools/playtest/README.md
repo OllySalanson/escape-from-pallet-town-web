@@ -1096,6 +1096,9 @@ name is asked, says LATER, and is asked again next raid home -
 the keys, a doll out of the box onto the table, a refusal on the door mat, a
 mat and a doll put down and turned with the pointer, then reads the doll and
 reloads to check every piece stayed where it was put - `docs/screens/home-decorate/`.
+`decorateDone.mjs <url> <dir> [after|before]` takes a chair out of the box on two
+phones and the laptop: DONE and the box's keys stand in one place whatever is in
+hand, and DONE leaves the chair where it was shown - `docs/screens/decorate-done/`.
 `chest.mjs <url> <dir> [--port=N]` plays THE CHEST: it stands at its own spot,
 SPACE throws its lid back and opens the bag's screen headed CHEST, B opens
 the same screen headed BAG, and decorating moves it while X is refused -

@@ -237,16 +237,18 @@ export function houseKeyHintLine(): string {
  * in their hands, pick up what is under the cursor, or take something out of
  * the box. TURN is named only for a piece that has another way round
  * (`turns`): a table, a desk or a mat has one, and R does nothing to it.
+ *
+ * The box and DONE come first and always, so on a phone they stand where they
+ * stood whatever is in hand: DONE went away while a chair was held, and a
+ * player looked for it for twenty seconds (usability round 4, 22 Dec 2026).
  */
 export function decorateKeyHintLine(now: 'holding' | 'on-a-piece' | 'on-the-floor', turns: boolean): string {
-  const box = `[${HOME_KEY_LETTERS.boxBack}][${HOME_KEY_LETTERS.boxNext}] BOX`;
-  const turn = turns ? [keyHint(HOME_KEY_LETTERS.turn, 'TURN')] : [];
-  const keys =
-    now === 'holding'
-      ? ['[SPACE] PUT DOWN', ...turn, box, keyHint(HOME_KEY_LETTERS.putAway, 'PUT AWAY')]
-      : now === 'on-a-piece'
-        ? // The box named here too: a newcomer saw only the table, and five more pieces waited in a box nothing mentioned (the critic tour).
-          ['[SPACE] PICK UP', ...turn, keyHint(HOME_KEY_LETTERS.putAway, 'PUT AWAY'), box, keyHint(HOME_KEY_LETTERS.decorate, 'DONE')]
-        : ['[SPACE] TAKE OUT', box, keyHint(HOME_KEY_LETTERS.decorate, 'DONE')];
-  return keys.join('  ');
+  const does = { holding: 'PUT DOWN', 'on-a-piece': 'PICK UP', 'on-the-floor': 'TAKE OUT' }[now];
+  return [
+    `[SPACE] ${does}`,
+    `[${HOME_KEY_LETTERS.boxBack}][${HOME_KEY_LETTERS.boxNext}] BOX`,
+    keyHint(HOME_KEY_LETTERS.decorate, 'DONE'),
+    ...(turns ? [keyHint(HOME_KEY_LETTERS.turn, 'TURN')] : []),
+    ...(now === 'on-the-floor' ? [] : [keyHint(HOME_KEY_LETTERS.putAway, 'PUT AWAY')]),
+  ].join('  ');
 }
