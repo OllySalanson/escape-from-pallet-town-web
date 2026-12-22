@@ -21,6 +21,8 @@ Now anybody who talks on a phone is set at 25 (capitals fifteen dots tall), in a
 | Somebody calls out in the square | ![](before-small-bubble.png) | ![](after-small-bubble.png) |
 | A film | ![](before-small-film-boss-2700.png) | ![](after-small-film-boss-2700.png) |
 
+![](after-small-film-ending.png)
+
 ## A tall phone (412 by 915)
 
 | | Before | After |
@@ -38,6 +40,7 @@ Now anybody who talks on a phone is set at 25 (capitals fifteen dots tall), in a
 | ![](before-side-challenge.png) | ![](after-side-challenge.png) |
 | ![](before-side-fight-long.png) | ![](after-side-fight-long.png) |
 | ![](before-side-radio-1.png) | ![](after-side-radio-1.png) |
+| ![](before-side-bubble.png) | ![](after-side-bubble.png) |
 
 ## What gave way
 
