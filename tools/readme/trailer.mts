@@ -5,11 +5,10 @@
  * and the poster to end on. And takes the page's two still pictures from the
  * same shots.
  *
- *   npx vite-node tools/readme/trailer.mts -- <shots dir> [--strip=<png>] [--write [--quick]]
+ *   npx vite-node tools/readme/trailer.mts -- <shots dir> [--strip=<png>] [--write]
  *
- * It wants `ffmpeg`, and a minute or two for `--write` (`--quick` is a bigger file
- * sooner). `--strip` lays a picture every half second of it out on one sheet, for
- * an eye that cannot watch it.
+ * It wants `ffmpeg`, and a minute or two for `--write`. `--strip` lays a picture
+ * every half second of it out on one sheet, for an eye that cannot watch it.
  */
 import { execFile, execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -57,7 +56,7 @@ const CUTS: readonly Cut[] = [
   { of: 'shot:dive', from: 600, lasts: 810, says: { lines: ['SO JUMP IN'], y: 44 } },
   { of: 'shot:dive', from: 2940, lasts: 3240, pace: 1.25, every: 72 },
   { of: 'shot:shipOver', from: 1290, lasts: 1350 },
-  { of: 'shot:hunterEyes', from: 840, lasts: 1350, says: { lines: ["DON'T GET CAUGHT"], at: 360, y: 34 } },
+  { of: 'shot:hunterEyes', from: 930, lasts: 1260, says: { lines: ["DON'T GET CAUGHT"], at: 270, y: 34 } },
   { of: 'shot:legendLands', from: 1380, lasts: 1530 },
   { of: 'shot:chasedOut', from: 2100, lasts: 1080, close: { x: 134, y: 0 }, says: { lines: ['BEAT THE CLOCK'], y: 84 } },
   { of: 'shot:rideHome', from: 1700, lasts: 900 },
@@ -74,7 +73,7 @@ const args = process.argv.slice(2).filter((arg) => arg !== '--');
 const [shots] = args.filter((arg) => !arg.startsWith('--'));
 const option = (name: string): string | undefined => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 if (!shots) {
-  console.error('usage: trailer.mts <shots dir> [--strip=<png>] [--write [--quick]]');
+  console.error('usage: trailer.mts <shots dir> [--strip=<png>] [--write]');
   process.exit(2);
 }
 
@@ -201,7 +200,7 @@ function joined(files: readonly Buffer[]): Buffer {
 }
 
 if (args.includes('--write')) {
-  if (!args.includes('--quick')) for (const [name, { of, at }] of Object.entries(STILLS)) save(`docs/readme/${name}.png`, stepped(shotAt(of, at)));
+  for (const [name, { of, at }] of Object.entries(STILLS)) save(`docs/readme/${name}.png`, stepped(shotAt(of, at)));
   const folder = mkdtempSync(join(tmpdir(), 'trailer-'));
   const packed: Buffer[] = [];
   // Without a loss: on pixels this size that is both smaller and sharper. Three at a time, the longest wait in it.
@@ -211,8 +210,7 @@ if (args.includes('--write')) {
       const { of, every, pictures, index } = cut;
       pictures.forEach((picture, at) => save(join(folder, `${index}-${String(at).padStart(3, '0')}.png`), picture));
       const file = join(folder, `${index}.webp`);
-      const hard = args.includes('--quick') ? ['-compression_level', '3', '-quality', '60'] : ['-compression_level', '5', '-quality', '90'];
-      await run('ffmpeg', ['-nostdin', '-loglevel', 'error', '-y', '-framerate', `1000/${every}`, '-i', join(folder, `${index}-%03d.png`), '-c:v', 'libwebp_anim', '-lossless', '1', ...hard, '-loop', '0', file]);
+      await run('ffmpeg', ['-nostdin', '-loglevel', 'error', '-y', '-framerate', `1000/${every}`, '-i', join(folder, `${index}-%03d.png`), '-c:v', 'libwebp_anim', '-lossless', '1', '-compression_level', '4', '-quality', '75', '-loop', '0', file]);
       packed[index] = readFileSync(file);
       console.log(`${String(index).padStart(2)} ${of}: ${pictures.length} pictures, ${Math.round(packed[index].length / 1024)} KB`);
     }
@@ -220,6 +218,6 @@ if (args.includes('--write')) {
   await Promise.all([pack(), pack(), pack()]);
   rmSync(folder, { recursive: true });
   const trailer = joined(packed);
-  writeFileSync(option('to') ?? 'docs/readme/trailer.webp', trailer);
+  writeFileSync('docs/readme/trailer.webp', trailer);
   console.log(`${(trailer.length / 1024 / 1024).toFixed(2)} MB`);
 }

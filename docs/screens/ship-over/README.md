@@ -46,5 +46,5 @@ SHIPS=0 node tools/playtest/feel/clip.mjs <build> <out> --moment=shipOver [--dev
 node tools/playtest/feel/loop.mjs docs/screens/ship-over/ship-over <before>/shipOver <after>/shipOver
 ```
 
-`SHIPS=3` is a save that has had its long ones, `HOME` is how many places have come home, `HOUR` is `day`,
+`SHIPS=3` is a save that has had its long ones, `PIECES` is how many places have come home, `HOUR` is `day`,
 `dusk` or `night`, and `--slow=6` plays it on a machine six times slower and prints what each frame cost.

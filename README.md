@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://ollysalanson.github.io/escape-from-pallet-town-web/">
-    <img src="docs/readme/trailer.webp" width="800" alt="Eighteen seconds of the game. They stole your town: TEAM PLANET's ship lifts it away on beams of light. So jump in: a trainer and their team stand over a valley under cloud, and fall the whole way into it. Don't get caught: a hunter is right behind. Beat the clock: nine seconds left and one last dash for the ride out. Then home, where the cloud tears off a street, a chunk snaps off the ship's ring, and the lamps come back on.">
+    <img src="docs/readme/trailer.webp" width="800" alt="Twenty seconds of the game. They stole your town: TEAM PLANET's ship lifts it away on beams of light. So jump in: a trainer and their team stand over a valley under cloud, and fall the whole way into it. The ship slides over, huge. Don't get caught: you see yourself through a hunter's eyes. MOLTRES comes down in front of you. Beat the clock: nine seconds left. Then home, where the cloud tears off a street, a chunk snaps off the ship's ring and the lamps come back on, and THE BOSS rains WANTED posters with your face on them. Last of all, you and your team sit on the end of the pier and watch the sun go down.">
   </a>
 </p>
 

@@ -13,7 +13,7 @@ wide, or one to one at 400.
 |---|---|---|
 | `banner.png` | TEAM PLANET's ship over the evening with the harbour's own houses stood round its ring, and whoever is going after it on the hill | `tools/readme/art.mts` |
 | `social-preview.png` | The same picture for a thumbnail: fewer of the game's pixels, each of them four, 1280x640. GitHub shows it when a link to the repository is shared, and has no API for it, so it is uploaded by hand under Settings, General, Social preview. The same bytes are `public/stolen-town.png`, which the game's own link shows (`index.html`'s `og:image`). A chat app keeps a picture by its address, so a new picture there wants a new name | `tools/readme/art.mts` |
-| `trailer.webp` | Eighteen seconds of the game with its story in five lines of the title's letters. The cuts are the list at the top of the program | `tools/readme/trailer.mts` |
+| `trailer.webp` | Twenty seconds of the game with its story in five lines of the title's letters. The cuts are the list at the top of the program | `tools/readme/trailer.mts` |
 | `battle.png`, `harbour.png` | A fight, and a piece of the town coming back out of the cloud: a picture each out of two more filmed moments | `tools/readme/trailer.mts` |
 
 ## Making them again
