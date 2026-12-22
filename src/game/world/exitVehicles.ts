@@ -383,6 +383,35 @@ function anchoragePixels(ride: ExitRide): number {
   return Math.min(ARRIVAL_PIXELS, (ride.anchorage ?? ANCHORAGE_TILES) * TILE);
 }
 
+/**
+ * The gap between the player, who is on the exit and no taller than a bicycle,
+ * and a ride on wheels that has pulled up beside them to say no: more than it shakes.
+ */
+const REFUSING_GAP = 3;
+/** What it rolls up over, and away again. */
+const REFUSING_ROLL_MS = 120;
+const REFUSING_ROLL_PIXELS = 10;
+
+/**
+ * Saying no to a player who has walked on to it too early
+ * (`WorldScene.rideShakesNo`), for `lengthMs`. On wheels it waits faint under
+ * their feet - and at the edge of a mission's cloud under that as well, where
+ * nobody could see it shake - so it rolls up whole just in front of them, on
+ * the side it will leave by, and rolls off again. A boat is out there already,
+ * and a bird is over them.
+ */
+export function rideRefusing(ride: ExitRide, elapsedMs: number, lengthMs: number, still = false): RidePose {
+  if (ride.vehicle === 'boat' || ride.vehicle === 'bird') {
+    return rideLocked(ride, elapsedMs);
+  }
+  const here = still ? 1 : clamp01(Math.min(elapsedMs, lengthMs - elapsedMs) / REFUSING_ROLL_MS);
+  const rolling = Math.round(REFUSING_ROLL_PIXELS * (1 - here) * (1 - here));
+  // On wheels it leaves to one side or the other (`exitRideFor`).
+  const { x, width } = ridePicture(ride).bounds;
+  const dx = ride.facing === 'right' ? TILE - x + REFUSING_GAP + rolling : -(x + width) - REFUSING_GAP - rolling;
+  return { dx, dy: 0, alpha: here, beat: 0 };
+}
+
 /** Coming in, as the exit opens: from the way it will leave by (a bird from the sky), easing to rest. */
 export function rideArrival(ride: ExitRide, elapsedMs: number): RidePose {
   const t = clamp01(elapsedMs / RIDE_ARRIVAL_MS);
