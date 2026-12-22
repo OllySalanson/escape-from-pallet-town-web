@@ -535,6 +535,7 @@ import {
   guardChargeLines,
   guardHint,
   GUARD_WATCH_HOP_MS,
+  facingToward,
   guardedCaptionLine,
   guardFightHint,
   guardBeatenLine,
@@ -548,6 +549,8 @@ import {
   type Guard,
 } from '../world/guards';
 import { handOverLine, heldTrainerId } from '../world/heldThings';
+import { planetSightingFor, seesThePlayer, standsRound, wayOff } from '../world/planetSightings';
+import { PlanetSightingView } from '../world/planetSightingView';
 import { findWatchingTrainer, trainerSightTiles } from '../world/trainerSight';
 import {
   spokenLineIndex,
@@ -1590,7 +1593,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private barredExits: { readonly mapId: string; readonly points: readonly ExtractionPoint[] } | undefined;
   /** Rare finds this raid has laid eyes on, by loot id, so each chimes once as it comes into view (`notePrizesInView`). */
   private readonly seenPrizeIds = new Set<string>();
-  /** Whether BLUE has said his starter comes at time's up this raid (`RaidCarriage.rivalAceShown`). */
+  /** Whether BLUE has said his starter comes at 0:00 this raid (`RaidCarriage.rivalAceShown`). */
   private rivalAceShown = false;
   /**
    * His starter's face on its way off him to the clock as his line closes (a
@@ -1838,6 +1841,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private figureGlints: { readonly glints: ShinyGlints; readonly sprite: Phaser.GameObjects.Sprite; readonly species: FigureSpeciesId }[] = [];
   /** The glints of this map's hidden finds, made as the first is laid (`world/hiddenGlint.ts`). */
   private hiddenGlints: HiddenGlints | null = null;
+  /** TEAM PLANET over the mission's thing, until they are off. */
+  private planet: PlanetSightingView | null = null;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
   private stoodAs = '';
@@ -1931,6 +1936,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tappedWalk = null;
     // Its picture went with the last raid's scene.
     this.walkMarker = null;
+    this.planet = null;
     this.refusedLootIds.clear();
     // Its pictures went with the last raid's scene; its textures stay, for the next raid under the same cloud.
     this.raidCloudView = null;
@@ -2570,6 +2576,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.hiddenGlints?.update(deltaMs);
     this.tendTrainerGlints();
     this.tendGuards(deltaMs);
+    this.tendPlanet(deltaMs);
     this.sayGuardBeaten();
     this.handOverHeldThing();
     this.updateFriend(deltaMs);
@@ -4133,7 +4140,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       });
     this.villageCall = advanceCalls(this.villageCall, {
       deltaMs,
-      frozen: this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible,
+      frozen: this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.planet?.shouting === true,
       callers,
       random: Math.random,
     });
@@ -4476,6 +4483,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.guardHoardsBanked = new Set(new SaveManager().load()?.raidProgress.guardHoardsBanked ?? []);
     this.createSwitchPlates();
     this.createLoot();
+    this.createPlanetSighting();
     this.createShimmer();
     this.createPois();
     this.createContractMarkers();
@@ -4690,6 +4698,68 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (isPrize(loot)) {
         this.createPrizeGleam(loot, x, y);
       }
+    }
+  }
+
+  /**
+   * TEAM PLANET over what the raid is out for, if they are the ones who took it
+   * and have not seen the player yet this raid (`world/planetSightings.ts`).
+   * They are drawn and nothing else: no wall, no fight and no clock, and gone
+   * before anybody could walk into them.
+   */
+  private createPlanetSighting(): void {
+    const session = this.runSession;
+    const sighting = planetSightingFor(session?.plan?.guidedMission?.errandId);
+    const thing = sighting && this.guidedMissionThing();
+    const lootId = `errand-${sighting?.errandId}`;
+    const icon = this.lootSprites.get(lootId);
+    if (!session || session.planetSeen || !sighting || !thing || !icon) {
+      return;
+    }
+    const stands = standsRound(sighting.who.length, thing.position, (tile) => this.seenStandingOn(tile));
+    if (stands.length === 0) {
+      return;
+    }
+    this.planet = new PlanetSightingView(this, {
+      sighting,
+      stands,
+      thing: { icon, gleam: this.prizeGleams.get(lootId) },
+      raiseMark: (tile) => {
+        const mark = this.add.graphics().setDepth(atRow(CANOPY_BAND, tile.y) + 0.1);
+        this.paintSpottedMark(mark);
+        this.placeSpottedMark(mark, tile.x, tile.y, Number.POSITIVE_INFINITY);
+        return mark;
+      },
+      still: this.reducedMotion,
+    });
+  }
+
+  /** Open ground a figure is seen on whole: nobody and nothing on it, no crown over it and no tall grass to its knees. */
+  private seenStandingOn(tile: GridPosition): boolean {
+    const { canopy, brim } = this.currentMap.layers;
+    const under = (canopy.tiles[tile.y]?.[tile.x] ?? -1) >= 0 || (brim.tiles[tile.y]?.[tile.x] ?? -1) >= 0;
+    return !under && !this.isBlocked(tile) && !isTallGrassInMap(this.currentMap, tile);
+  }
+
+  /** They see the player, drop it and run: whatever the player is doing, nothing waits for it. */
+  private tendPlanet(deltaMs: number): void {
+    const { planet, runSession: session } = this;
+    const view = this.cameras?.main?.worldView;
+    if (!planet || !session || !view) {
+      return;
+    }
+    const quiet = !this.dialogBox.visible && !this.isWarping && !this.cutscene && !this.mapScreen && !this.wireless;
+    if (!planet.seen && quiet && planet.stands.some((stand) => seesThePlayer(stand, this.currentTile, viewTiles(view, TILE_SIZE)))) {
+      session.planetSeen = true;
+      planet.seeThePlayer(
+        planet.stands.map((stand) => facingToward(stand, this.currentTile)),
+        planet.stands.map((stand) => wayOff(this.collisionData, stand, this.currentTile, (tile) => this.isBlocked(tile))),
+      );
+    }
+    planet.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+    if (planet.gone) {
+      planet.destroy();
+      this.planet = null;
     }
   }
 
@@ -8155,7 +8225,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         clock: clockView,
         // Which way the raid is going, with no words, under the clock.
         compass: this.raidCompassView(),
-        // What BLUE said comes at time's up, with no words, beside the clock -
+        // What BLUE said comes at 0:00, with no words, beside the clock -
         // once he has said it, and while the cutscene that says it is still
         // talking it waits for his line to end, then flies there off him.
         ace: this.cutscene && this.pendingTrainerBattle?.isHunter && !this.aceFlight ? null : this.rivalAceNow(clockView.tone, manager.isEnraged),
@@ -12329,6 +12399,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.figureGlints = [];
     this.hiddenGlints?.destroy();
     this.hiddenGlints = null;
+    this.planet?.destroy();
+    this.planet = null;
     this.npcSprites.clear();
     this.npcAppearances.clear();
     this.idleFigures = [];
@@ -16527,7 +16599,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * Whether this catch has BLUE say his starter comes at time's up, marked
+   * Whether this catch has BLUE say his starter comes at 0:00, marked
    * before the line is shown (`RaidCarriage.rivalAceShown`), and whether it is
    * the first time this raid - when its face flies off him to the clock as the
    * line closes, unless less motion was asked for, when it is simply there.

@@ -101,11 +101,11 @@ describe('the five hunters', () => {
    * fought with an Eevee (first-hour critic, 3 Dec 2026): his catch says which
    * he brings now and when the other comes.
    */
-  it('has BLUE say his Eevee now and the starter he took for when the clock runs out', () => {
+  it('has BLUE say when it is too late to stay, and that the starter he took is what comes then', () => {
     const blue = HUNTER_RIVALS.find((rival) => rival.id === 'blue')!;
     const [first, second] = caughtLines(blue, false, 'charmander');
     expect(first).toBe(blue.caught[0]);
-    expect(second).toBe(`BLUE: "EEVEE's plenty. CHARMANDER comes at time's up!"`);
+    expect(second).toBe(`BLUE: "Stay past 0:00 and meet CHARMANDER!"`);
     expect(caughtLines(blue, true, 'charmander')).toBe(blue.lateCaught);
     expect(caughtLines(blue, false)).toBe(blue.caught);
     const other = HUNTER_RIVALS.find((rival) => rival.id !== 'blue')!;

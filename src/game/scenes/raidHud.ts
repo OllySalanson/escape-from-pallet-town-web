@@ -95,11 +95,12 @@ export function raidClockView(
 }
 
 /**
- * BLUE's starter by the clock: the face of what comes at time's up.
+ * BLUE's starter by the clock: the face of what comes at 0:00.
  *
- * BLUE says it in raid 1 - "EEVEE's plenty. CHARMANDER comes at time's up!" -
- * and all five players of the first-hour usability test misread it (12 Dec
- * 2026); nobody stayed to 0:00 to find out. So once he has said it, its party
+ * BLUE says it in raid 1: "Stay past 0:00 and meet CHARMANDER!" (22 Dec
+ * 2026). It was "EEVEE's plenty. CHARMANDER comes at time's up!", which all
+ * five players of the first-hour usability test misread (12 Dec 2026), and
+ * nobody stayed to 0:00 to find out. So once he has said it, its party
  * icon stands on the clock's left with no words, and frets faster as the clock
  * runs down, at FireRed's own party-menu paces (`ui/monIcon.ts`
  * `MON_ICON_TICKS`, slowest first): a slow idle while there is time, quicker

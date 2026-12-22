@@ -349,7 +349,7 @@ describe('the pack in the scene', () => {
   });
 
   /**
-   * BLUE's "CHARMANDER comes at time's up!" was misread by all five players of
+   * What BLUE says comes at 0:00 was misread by all five players of
    * the first-hour usability test (12 Dec 2026): the catch that says it puts
    * the starter's face by the clock for the rest of the raid, and no other does.
    */

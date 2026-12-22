@@ -222,6 +222,12 @@ export interface ActiveRunSession {
    */
   shimmerMet?: boolean;
   /**
+   * Whether TEAM PLANET, over the thing this raid is out for, have seen the
+   * player and run (`world/planetSightings.ts`): they are not back at it in the
+   * world rebuilt after a fight, or after a reload.
+   */
+  planetSeen?: boolean;
+  /**
    * Whether this raid has lifted what it went down for - its stake, a prize,
    * or a thing somebody at home is waiting on - and so is on air: the pit's
    * beam stays on the player and the stands are heard on the radio

@@ -1,0 +1,138 @@
+// Walks one of the ladder's first missions up to its thing, and photographs TEAM
+// PLANET seeing the player, dropping it and running (`src/game/world/planetSightings.ts`).
+//
+//   TZ=Asia/Tokyo node tools/playtest/planetSighting.mjs <pixels build url> <out dir>
+//        [--mission=1] [--window=1280x720 | --phone=portrait|small] [--at=0,100,...] [--before]
+//
+// The raid is walked the compass's own way, on paused and stepped frames, and
+// anything said on the way is read. The clock starts at the frame they see the
+// player, and the player goes on walking at them all through it, as nobody
+// stops for them. `--before` is for a build without them: the same walk, its
+// pictures taken from six tiles off. Fails if they are caught, if the walk is
+// stopped by it, or if the thing cannot be picked up afterwards.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { launchBrowser } from './browser.mjs';
+import { deploy, GAME, sceneIs } from './deploy.mjs';
+import { DEVICES, emulateDevice } from './phone.mjs';
+
+const args = process.argv.slice(2);
+const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+const [url, out = 'planet-sighting'] = args.filter((arg) => !arg.startsWith('--'));
+if (!url) {
+  console.error('usage: planetSighting.mjs <pixels build url> <out dir> [--mission=1] [--window=WxH | --phone=portrait|small] [--at=0,100,...] [--before]');
+  process.exit(2);
+}
+const mission = Number(option('mission') ?? '1');
+const before = args.includes('--before');
+const phone = option('phone') ? DEVICES[option('phone')] : undefined;
+const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? '1280x720').split('x').map(Number);
+const marks = (option('at') ?? '0,120,260,360,480,700,900,1100,1400,1800,2400').split(',').map(Number);
+const FRAME_MS = 1000 / 60;
+const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+mkdirSync(out, { recursive: true });
+
+const browser = await launchBrowser({ window: { width, height } });
+const failures = [];
+try {
+  const page = await browser.openPage('about:blank');
+  if (phone) await emulateDevice(page, phone);
+  const frames = (count) => page.evaluate(`${GAME}.stepFrames(${count}, ${FRAME_MS})`);
+  const wait = (ms) => frames(Math.max(1, Math.round(ms / FRAME_MS)));
+  const press = async (code) => {
+    await page.keyDown(code);
+    await wait(60);
+    await page.keyUp(code);
+  };
+  const until = async (expression, what = expression) => {
+    for (let guard = 0; guard < 600; guard += 1) {
+      if (await page.evaluate(expression)) return;
+      await wait(100);
+    }
+    throw new Error(`never saw ${what}`);
+  };
+  const click = async (text) => {
+    await until(
+      `(() => { const b = [...document.querySelectorAll('button')].find((b) => b.innerText.toLowerCase().includes(${JSON.stringify(text.toLowerCase())}) && !b.disabled); if (!b) return false; b.click(); return true; })()`,
+      `button "${text}"`,
+    );
+    await wait(350);
+  };
+  const world = (expression) => page.evaluate(`(() => { const b = ${GAME}.scene.getScene('world'); return ${expression}; })()`);
+  const shoot = async (name) => {
+    if (phone) await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
+    await page.screenshot(join(out, `${name}.png`));
+  };
+  const address = new URL(url);
+  address.searchParams.set('testmode', 'pixels');
+  await page.send('Page.navigate', { url: address.href });
+  await deploy(page, address.href, { press, click, until, wait, paused: true, missions: mission - 1, raids: mission - 1, level: 9 });
+  await until(`${sceneIs('world')} && !${GAME}.scene.getScene('world').arrival`, 'the raid');
+  const goal = await world(`(() => { const at = b.guidedMissionWhere(); return at ? { x: at.x, y: at.y } : null; })()`);
+  if (!goal) throw new Error('the raid is out for nothing');
+
+  let held = null;
+  const hold = async (way) => {
+    if (held === way) return;
+    if (held) await page.keyUp(KEY[held]);
+    held = way;
+    if (way) await page.keyDown(KEY[way]);
+  };
+  /** One look at the raid: which way next, and whether they have seen the player. */
+  const look = () =>
+    world(`(() => {
+      if (!b.sys.isActive()) return { fight: true };
+      const field = b.wayField(${JSON.stringify(goal)}), at = b.currentTile;
+      const ways = [['up', 0, -1], ['down', 0, 1], ['left', -1, 0], ['right', 1, 0]]
+        .map(([way, dx, dy]) => ({ way, tile: { x: at.x + dx, y: at.y + dy }, cost: field[at.y + dy]?.[at.x + dx] ?? -1 }))
+        .filter((each) => each.cost >= 0 && !b.isBlocked(each.tile)).sort((p, q) => p.cost - q.cost);
+      return { at: { x: at.x, y: at.y }, away: Math.hypot(at.x - ${goal.x}, at.y - ${goal.y}), way: ways[0]?.way ?? null,
+        box: b.dialogBox.visible ? b.dialogBox.shownText : null, there: Boolean(b.planet), seen: b.planet?.seen === true,
+        clock: b.runSession.manager.snapshot().remainingMs }; })()`);
+  const readOn = async () => {
+    await hold(null);
+    for (let guard = 0; guard < 20 && (await world('b.dialogBox.visible')); guard += 1) {
+      for (let typing = 0; typing < 40 && (await world('b.dialogBox.isCurrentMessageComplete === false')); typing += 1) await wait(50);
+      console.log(`the raid says: ${await world('b.dialogBox.shownText')}`);
+      await press('Space');
+      await wait(100);
+    }
+  };
+  let now = await look();
+  let shown = false;
+  for (let guard = 0; guard < 4000 && !(before ? now.away <= 6 : now.seen); guard += 1) {
+    if (now.fight) throw new Error('a fight began on the way: run it again');
+    if (now.box) await readOn();
+    else await hold(now.way);
+    if (!shown && now.away <= 9 && (before || now.there)) {
+      shown = true;
+      await shoot('coming');
+    }
+    await frames(3);
+    now = await look();
+    if (now.away === 0) throw new Error('walked on to the thing, and nobody ever saw the player');
+  }
+  console.log(`seen from ${now.away.toFixed(1)} tiles off, at ${now.at.x},${now.at.y}; the thing is at ${goal.x},${goal.y}`);
+  let ms = 0;
+  let stops = 0;
+  const from = now.clock;
+  for (const mark of marks) {
+    for (; ms < mark - FRAME_MS / 2; ms += FRAME_MS * 2) {
+      now = await look();
+      if (now.fight) break;
+      if (now.box) stops += 1;
+      await hold(now.away > 0 && !now.box ? now.way : null);
+      await frames(2);
+    }
+    await shoot(`at-${String(mark).padStart(5, '0')}`);
+  }
+  await hold(null);
+  console.log(`${Math.round(from - now.clock)}ms of the raid's clock over ${Math.round(ms)}ms, ${now.away.toFixed(1)} tiles off at the end${now.box ? `; the raid says: ${now.box}` : ''}`);
+  if (!before && now.away > 3 && stops === 0) failures.push(`the walk was stopped ${now.away.toFixed(1)} tiles short`);
+} finally {
+  await browser.close();
+}
+if (failures.length > 0) {
+  console.error(`FAILED\n${failures.join('\n')}`);
+  process.exitCode = 1;
+}

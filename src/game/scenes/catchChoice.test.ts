@@ -278,7 +278,7 @@ function backEmptyHanded(itemId: 'medicine-bag' | 'bolthole-key' | undefined, ba
 }
 
 const JOY_GIVES = {
-  text: "JOY: It's lost in MILLBROOK - please find it!",
+  text: "JOY: TEAM PLANET took it! They're in MILLBROOK!",
   caller: 'nurse-joy',
   gives: { number: 1, title: "JOY'S MEDICINE BAG", icon: 'medicine-bag' },
 };
@@ -360,7 +360,7 @@ describe('Oak, after the first catch on a raid out for JOY’s bag', () => {
         { text: "OAK: Caught it! Let's get PIDGEY to JOY!", caller: 'prof-oak' },
         { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
         {
-          text: "JOY: It's lost in MILLBROOK - please find it!",
+          text: "JOY: TEAM PLANET took it! They're in MILLBROOK!",
           caller: 'nurse-joy',
           gives: { number: 1, title: "JOY'S MEDICINE BAG", icon: 'medicine-bag' },
         },

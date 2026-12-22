@@ -306,7 +306,7 @@ export function missedCatchCallsTheKeeperLines(keeper: FirstMissionKeeper, outOf
 /** The first mission's keeper on the line: why she wants her thing, and where it lies, her last word giving it. */
 function keeperGivesHerThing(keeper: FirstMissionKeeper): readonly CallLine[] {
   const her = (text: string): CallLine => ({ text: `${keeper.name}: ${text}`, caller: keeper.design });
-  return [her(`I can't heal without my ${keeper.thing}!`), { ...her(`It's lost in ${keeper.place} - please find it!`), gives: true }];
+  return [her(`I can't heal without my ${keeper.thing}!`), { ...her(`TEAM PLANET took it! They're in ${keeper.place}!`), gives: true }];
 }
 
 /** Oak, as his face is on a call. */
