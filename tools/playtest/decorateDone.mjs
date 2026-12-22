@@ -2,7 +2,8 @@
 //
 //   node tools/playtest/decorateDone.mjs <test-mode build url> <out-dir> [after|before] [--sizes=portrait,small,1280x720]
 //
-// In THE BOLTHOLE, decorating by the pad's own keys on a phone: nothing in
+// In THE BOLTHOLE, from its door mat (where the keys once lay across the
+// panel), decorating by the pad's own keys on a phone: nothing in
 // hand, over a plant, and holding a chair out of the box. DONE and the box's
 // two keys have to stand in the same places in all three, the keys along the
 // foot clear of the panel at the top, and DONE pressed
@@ -36,7 +37,7 @@ process.exitCode = faults.length === 0 || before ? 0 : 1;
 
 async function play(size) {
   const { page, phone, frames, wait, real, base, shot, until, key, check, openBy } = await standInTheHall(browser, { url, out, stage: 'twentieth', size, faults, name: 'done' });
-  await page.evaluate(`(${GAME}.scene.getScene('base').scene.restart({ room: 'bolthole', at: { x: 7, y: 6 }, facing: 'up' }), 0)`);
+  await page.evaluate(`(${GAME}.scene.getScene('base').scene.restart({ room: 'bolthole', facing: 'up' }), 0)`);
   await frames(4);
   const free = `(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && b.room?.id === 'bolthole' && !b.boxQuestion && !b.dialogBox?.visible; })()`;
   for (let guard = 0; guard < 120 && !(await page.evaluate(free)); guard += 1) {
