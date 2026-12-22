@@ -25,7 +25,8 @@ Then it grins. Back in your own shoes she is where she always was, and the shado
 
 **After that you know who it is before you see her.** A stick taps three times, and the dark comes in over
 the edge of the screen on the side she is on, closer at every tap, with eyes in it. They blink. It never
-stops you.
+stops you, and it never hides her: it opens round her as she walks on. BRUNO's rocks now do the same, and go
+down as he comes past them.
 
 | AGATHA is over there, on the left | AGATHA has seen you |
 | --- | --- |
