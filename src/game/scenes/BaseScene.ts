@@ -511,7 +511,9 @@ import {
   type BillGood,
 } from '../hub/billTalk';
 import { roomPosterPicture } from '../base/roomPosters';
-import { goodsOnShelves } from '../base/billGoods';
+import { billIsOpen, goodsOnShelves } from '../base/billGoods';
+import type { GoodShown } from '../base/billShown';
+import { inTheBag, packWhatWasBought } from '../base/boughtIntoBag';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { dueMilestone, milestoneWords, pokedexLookLines, pokedexOwned } from '../hub/pokedex';
 import { oakBeforeHisBoard } from '../base/labBoard';
@@ -569,6 +571,7 @@ import { PLAYTEST_GAMES, practiceToLoseBench, withNewDay } from '../dev/playtest
 import type { ThingsSceneData } from './ThingsScene';
 import type { RescueSceneData } from './RescueScene';
 import type { WorkshopSceneData } from './WorkshopScene';
+import type { BillSceneData } from './BillScene';
 import type { TeamSceneData } from './TeamScene';
 import type { PokedexSceneData } from './PokedexScene';
 import { PanelLean } from '../ui/sidePanel';
@@ -11981,8 +11984,7 @@ export class BaseScene extends Phaser.Scene {
         return;
       }
       if (thing?.opens === 'list') {
-        audioManager.play('select');
-        this.openHub({ savedGame: this.savedGame, view: 'trader', from: room.id, at: { ...this.currentTile } });
+        this.openBillsShop();
         return;
       }
       // A chalked bay is the workshop with its machine between the two of them.
@@ -14462,18 +14464,76 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
+   * BILL'S shop (`scenes/BillScene.ts`), over his room where the player stands
+   * in it. A deal that changes what is on his shelves or in his cabinet has the
+   * room drawn again for it as the shop is put away; any other leaves it as it
+   * was.
+   */
+  private openBillsShop(): void {
+    if (this.leaving || !billIsOpen(traderCounterFor(this.freshGame()))) {
+      return;
+    }
+    const room = this.place.room?.room;
+    const onShow = (): string => {
+      const game = this.freshGame();
+      return JSON.stringify([goodsOnShelves(traderCounterFor(game)), game.raidProgress.traderCabinet]);
+    };
+    const before = onShow();
+    this.player.stop();
+    this.showHint('');
+    audioManager.play('menuOpen');
+    this.events.once(Phaser.Scenes.Events.RESUME, () => {
+      this.input.keyboard?.resetKeys();
+      this.spentPresses.spendHeld(this.directionKeys());
+      if (onShow() !== before) {
+        this.goTo({ savedGame: this.freshGame(), room: room?.id, at: { ...this.currentTile }, facing: this.facing }, 'confirm');
+        return;
+      }
+      this.favourOwedIn(room)?.();
+    });
+    this.scene.pause();
+    this.scene.launch('bill', {
+      pausedBase: true,
+      counter: () => traderCounterFor(this.freshGame()),
+      pack: flowForGame(this.freshGame()).packItemId,
+      deal: (good, gives) => this.billDeals(good, gives),
+    } satisfies BillSceneData);
+  }
+
+  /** Strikes one of his deals, and what he lets go of is in the player's bag (`base/boughtIntoBag.ts`). */
+  private billDeals(good: BillGood, gives: GoodShown['gives']): ReturnType<BillSceneData['deal']> {
+    const had = gives ? inTheBag(this.freshGame(), gives.itemId) : 0;
+    const struck =
+      good.kind === 'stock'
+        ? this.saveManager.buyTraderStock(good.itemId)
+        : good.kind === 'barter'
+          ? this.saveManager.takeTraderBarter(good.barterId)
+          : this.saveManager.buyTraderBerth();
+    if (!struck.ok || !struck.saved) {
+      return { ok: false, message: struck.ok ? DEAL_NOT_SAVED_LINE : struck.message };
+    }
+    if (!gives) {
+      return { ok: true, message: struck.message };
+    }
+    const inBag = packWhatWasBought(this.saveManager, gives.itemId, gives.quantity, had) ? had + gives.quantity : null;
+    return { ok: true, message: struck.message, inBag };
+  }
+
+  /**
    * Bill on the mat, after his greeting: whether they want his whole list.
    * Everything on it is on his shelves too, a walk away. He cannot keep quiet
    * about anything old, once (`world/rumours.ts`) - but as the player turns to
    * go, never in the middle of his welcome, where it sat between the shop and
-   * its prices (the harbour critic tour, 26 Nov 2026).
+   * its prices (the harbour critic tour, 26 Nov 2026). With his shop shut
+   * (`billIsOpen`) there is nothing to ask.
    */
   private billOffersHisList(room: BaseRoom, about: readonly GridPosition[]): void {
-    const at = { ...this.currentTile };
-    this.askInBox(SEE_THE_LIST_QUESTION, (yes) => {
+    const seeIt = (answer: (yes: boolean) => void): void =>
+      billIsOpen(traderCounterFor(this.freshGame())) ? this.askInBox(SEE_THE_LIST_QUESTION, answer) : answer(false);
+    seeIt((yes) => {
       if (yes) {
         this.oweFavour(room, 'trader');
-        this.openHub({ savedGame: this.savedGame, view: 'trader', from: room.id, at });
+        this.openBillsShop();
         return;
       }
       const rumour = this.hearRumour('bill', { once: true });
