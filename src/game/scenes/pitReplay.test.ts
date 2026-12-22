@@ -247,7 +247,7 @@ describe('coming home to the pit playing the raid back', () => {
  * ended, with its last frame still held in the portal.
  */
 describe('the hall under the portal', () => {
-  function atTheRail(portalShowing: boolean | null) {
+  function atTheRail(portalShowing: boolean | null, talking = true) {
     const rim = Array.from({ length: 80 }, (_, y) => Array.from({ length: 80 }, (_, x) => ({ x, y })))
       .flat()
       .find((tile) => isAtRim(tile))!;
@@ -261,7 +261,7 @@ describe('the hall under the portal', () => {
       arenaPanel: null,
       homecomingHeld: false,
       // Oak is saying "See the red?" over the kept frame.
-      dialogBox: { visible: true },
+      dialogBox: { visible: talking },
       railTileRead: null,
       aimed: null,
       currentTile: rim,
@@ -276,7 +276,12 @@ describe('the hall under the portal', () => {
   });
 
   it('names what the rim looks down on again once the portal is gone', () => {
-    expect(atTheRail(false)).toBe(true);
-    expect(atTheRail(null)).toBe(true);
+    expect(atTheRail(false, false)).toBe(true);
+    expect(atTheRail(null, false)).toBe(true);
+  });
+
+  // Home from a loss on a tall phone, YOUR THINGS ARE HERE lay over the box he was asking in (22 Dec 2026).
+  it('names nothing while somebody is talking', () => {
+    expect(atTheRail(null)).toBe(false);
   });
 });

@@ -4209,6 +4209,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (decision.target) {
       // A step the player chose is never a spin.
       this.spin = null;
+      this.missionStamp?.letGo();
       this.beginStep(decision.target);
       // Walking on from a step that ended part-way through a frame: this one
       // started then, not now. A step begun from rest starts from nothing.
