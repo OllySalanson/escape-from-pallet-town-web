@@ -22,6 +22,7 @@ import { CHOOSING_ROOM, OAK_AT_THE_RAIL } from '../base/starterTable';
 import { withErrandAsked, withErrandCompleted, type ErrandRecord } from '../hub/errands';
 import type { GridPosition } from '../movement/gridMovement';
 import type { RestoredGame } from '../save/SaveManager';
+import { PressedAgain } from '../input/pressedAgain';
 import { BaseScene, type BaseSceneData } from './BaseScene';
 
 const missionFor = (bank: BankMission['bank']): BankMission => BANK_MISSIONS.find((mission) => mission.bank === bank)!;
@@ -211,6 +212,8 @@ function homeToARoar(due: { readonly railMeeting?: 'home'; readonly escortDue?: 
     showMoment: () => undefined,
     isInteractionPressed: () => pressed,
     tryInteract: () => happened.push('over the edge'),
+    sameWords: new PressedAgain(),
+    time: { now: 0 },
     metAtTheRail: () => happened.push('they speak'),
     oakTakesYouToJoy: () => happened.push('OAK speaks'),
     walkThen: () => happened.push('over the edge'),

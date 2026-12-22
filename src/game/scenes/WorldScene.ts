@@ -48,6 +48,7 @@ import {
 } from '../movement/gridMovement';
 import { isSkipKey } from '../cutscene/skipPresses';
 import { KeyPresses } from '../input/KeyPresses';
+import { PressedAgain } from '../input/pressedAgain';
 import { MUTE_KEY, RAID_KEY_LETTERS, RAID_KEY_WORDS, ROOM_KEY_LETTERS, phraseListLines, roomKeyHintLine, type LearnableKeyId } from '../input/keyBindings';
 import { letterShortcut, shortcutsInHint, spaceInHint, withMoment, type TouchShortcut } from '../input/touchShortcuts';
 import { mapTooltipsOn } from '../settings/mapTooltips';
@@ -1938,6 +1939,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private boxClicked = false;
   /** The taps that went on what is being said, so the one just past the last box is not a walk. */
   private tapRun = new TapRun();
+  /** What OK was last answered with, so that tapping it away does not ask for it again (`input/pressedAgain.ts`). */
+  private sameWords = new PressedAgain();
   /**
    * Direction presses already spent on answering a dialogue, which movement
    * must not read again. See `spentPresses.ts` for the whole argument.
@@ -2269,6 +2272,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Destroyed with the scene.
     this.boxClicked = false;
     this.tapRun = new TapRun();
+    this.sameWords = new PressedAgain();
     this.spentPresses = new SpentPresses();
     // Phaser destroyed the object with the last raid's scene, so this only has
     // to stop pointing at it - and it does have to, or the first frame of the
@@ -3941,6 +3945,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     if (this.dialogBox.visible) {
+      this.sameWords.stillUp(this.time.now);
       if (!this.openPastTheBox()) {
         this.handleDialogInput();
       }
@@ -4071,7 +4076,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     if (this.isInteractionPressed()) {
-      this.tryInteract();
+      this.pressOk();
       return;
     }
 
@@ -10637,6 +10642,29 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.tryPushThrough(toward);
     }
     return null;
+  }
+
+  /**
+   * OK, pressed standing about: whatever is in front of the player, but not
+   * somebody whose words they have only just put away from this very place
+   * (`input/pressedAgain.ts`). People and signs alone: a line cast again, or a
+   * find with no room for it tried again, is a press that is meant.
+   */
+  private pressOk(): void {
+    const { x, y } = this.currentTile;
+    const spot = `${this.currentMap.id}:${x},${y}:${this.facing}`;
+    if (this.sameWords.isFor(spot, this.time.now)) {
+      return;
+    }
+    const spokenTo = this.entitiesHolding(nextTileFromDirection(this.currentTile, this.facing)).some(
+      (entity) => entity.kind === 'npc' || entity.kind === 'sign',
+    );
+    this.tryInteract();
+    if (spokenTo && this.dialogBox.visible && !this.trainerPrompt) {
+      this.sameWords.answered(spot);
+    } else {
+      this.sameWords.forget();
+    }
   }
 
   /**
