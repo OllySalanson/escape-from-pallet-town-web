@@ -124,10 +124,10 @@ import { LookAnswer } from '../ui/lookAnswer';
 import { GAME_FONT } from '../ui/gameFont';
 import { WINDOW_PAPER, WINDOW_INK, drawPixelWindow } from '../ui/pixelWindow';
 import { UI } from '../ui/uiPalette';
-import { BASE_STAGE_WIDTH } from '../display/stage';
 import { viewportSize } from '../display/viewport';
 import { HINT_MARGIN, HINT_PADDING_X, HINT_PADDING_Y } from '../ui/hintLine';
-import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
+import { CHIP_FONT_SIZE } from '../ui/screenType';
+import { speechBox, speechGround } from '../ui/speechBox';
 import {
   CANOPY_BAND,
   CAPTION_BAND,
@@ -247,6 +247,7 @@ import {
   hasLifted,
   isUnderCloud,
   type FigureAtTheCloud,
+  whereToSeeIt,
 } from '../base/harbourCloud';
 import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
 import { standingArt } from '../base/harbourCloudPaint';
@@ -718,8 +719,11 @@ let bestLapMs: number | null = null;
 const PIT_GIFT_WAIT_MS = 1200;
 /** How long a raid's fog lifts before a key can cut it short. */
 const FOG_LISTENS_AFTER_MS = 200;
-/** How long the camera takes to go to a bank of the harbour's cloud as it lifts, and to come back. */
+/** How long the camera takes to go to a place come home, and to come back: two milliseconds a pixel more than the least, and never more than the most. */
+const CLOUD_LOOK_LEAST_PAN_MS = 500;
 const CLOUD_LOOK_PAN_MS = 1_100;
+/** How much of the way there the camera is as the place wakes: near enough to see the first of it. */
+const CLOUD_LOOK_WAKES_AT = 0.7;
 /** How long it stays on the place once it is awake, its name up, before it comes back. */
 const CLOUD_LOOK_HOLD_MS = 1_600;
 /** How far behind Oak the view trails as it goes with him to his lab's cloud: the time it takes to close most of the gap. */
@@ -740,17 +744,7 @@ const WAVE_HINT = '[SPACE] WAVE';
 export const BOTTLE_HINT = '[SPACE] A BOTTLE';
 
 /** What the hint line says while the quick-phrase list is open. */
-const PHRASE_LIST_HINT = `[ARROWS] CHOOSE   [SPACE] SAY   [${ROOM_KEY_LETTERS.talk}] CLOSE`;
-/**
- * The raid's own width, so the base and the raid speak in one box. At 232 it
- * held 38 letters a row, and most of what the harbour says is longer than two
- * of those: Nurse Joy's hello took ten presses, cut mid-sentence ("I can heal
- * anyone hurt or fainted," / press / "and I always tell you...") and the
- * Porter's first box was three words (overnight critic, 25 Nov 2026).
- */
-const DIALOG_WIDTH = BASE_STAGE_WIDTH - 16;
-const DIALOG_HEIGHT = 56;
-const DIALOG_MARGIN = 8;
+const PHRASE_LIST_HINT = `[ARROWS] choose · [SPACE] say · [${ROOM_KEY_LETTERS.talk}] close`;
 const figureRect = (tile: GridPosition): Rect => ({
   x: tile.x * TILE_SIZE,
   y: tile.y * TILE_SIZE + PLAYER_SPRITE_Y_OFFSET + CHARACTER_HEAD_PIXEL_Y,
@@ -1226,11 +1220,12 @@ export class BaseScene extends Phaser.Scene {
   /** Oak, put off the same way on a game come back to: at the player's side once the view is back (`oakIsAtTheirSide`). */
   private oakAfterTheLook = false;
   /**
-   * The camera gone to watch a bank of THE HARBOUR's cloud lift, and where it
-   * left from, so it comes back to the player: the player is held while it is
-   * away, as they are while Oak walks them to Joy.
+   * The camera gone to watch a bank of THE HARBOUR's cloud lift, and what it
+   * went to see (nothing of its own, going with Oak), until it is back on the
+   * player: they are held while it is away, as they are while Oak walks them
+   * to Joy.
    */
-  private cloudLook: { readonly from: { readonly x: number; readonly y: number }; readonly offset: { readonly x: number; readonly y: number }; back: boolean } | null = null;
+  private cloudLook: { readonly to: { readonly x: number; readonly y: number } | null; readonly offset: { readonly x: number; readonly y: number }; back: boolean; readonly panMs: number } | null = null;
   /** The way in the player is stood over, or has under the cursor. */
   private aimed: RimLanding | null = null;
   /** The rail tile whose way in has had its say: a way in chosen from here stays chosen until a step is taken. */
@@ -2315,7 +2310,8 @@ export class BaseScene extends Phaser.Scene {
     this.createCaptions();
     this.createDialogBox();
     this.createHint();
-    this.starterPreview = this.choosing ? new StarterPreview(this, { width: DIALOG_WIDTH, top: DIALOG_MARGIN }) : null;
+    const { width, margin: top } = speechBox(this.scale);
+    this.starterPreview = this.choosing ? new StarterPreview(this, { width, top }) : null;
     this.bindControls();
     // A direction still held from the step that came through the door is not
     // a step in here: it has to be let go and pressed again. That is what
@@ -2789,7 +2785,7 @@ export class BaseScene extends Phaser.Scene {
     this.lookMs = advanceLookMs(this.lookMs, looked, deltaMs);
     this.dialogBox.update(deltaMs);
     // A box seated at the top takes the place's board down rather than cover half of it.
-    const talking = this.dialogBox.visible ? { x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT } : null;
+    const talking = this.dialogBox.visible ? speechGround(this.scale, this.dialogBox) : null;
     this.placeSign?.giveWayTo(talking);
     this.hallSign?.giveWayTo(talking);
     // And so does the quick-phrase list, which goes wide and short to keep off the player.
@@ -3576,7 +3572,8 @@ export class BaseScene extends Phaser.Scene {
     // own limit, so the box is never sent up over the picture to keep off them.
     // And from YES until the first step, so the box the partner is handed over
     // in comes up where the question was rather than over the stands.
-    const band = this.choosing || this.handingOver ? DIALOG_HEIGHT + DIALOG_MARGIN * 2 : 0;
+    const box = speechBox(this.scale);
+    const band = this.choosing || this.handingOver ? box.height + box.margin * 2 : 0;
     const seen = { width: this.scale.width - cover.right, height: this.scale.height - cover.bottom };
     // The crowd and the rival are looked round at only as far as keeps the player on the screen.
     const stands =
@@ -5564,7 +5561,7 @@ export class BaseScene extends Phaser.Scene {
       }
     }
     escort.phase = 'breath';
-    if (!this.breatheTheCloudIn(() => this.joyWokeTheSquare(escort))) {
+    if (!this.breatheTheCloudIn(() => this.joyWokeTheSquare(escort, true))) {
       this.joyAndOakGoHome(escort);
     }
   }
@@ -5596,13 +5593,13 @@ export class BaseScene extends Phaser.Scene {
     }
   }
 
-  /** The square is awake: a moment to see it, then Joy goes home to it. */
-  private joyWokeTheSquare(escort: Escort): void {
+  /** The square is awake: a moment to see it, unless the camera has just been to look, then Joy goes home to it. */
+  private joyWokeTheSquare(escort: Escort, looked = false): void {
     if (this.escort !== escort) {
       return;
     }
     escort.phase = 'awake';
-    escort.pause = { leftMs: this.still ? 0 : ESCORT_AWAKE_MS, then: () => this.showTheBoss(escort.mission.errand.id, () => this.joyAndOakGoHome(escort)) };
+    escort.pause = { leftMs: this.still || looked ? 0 : ESCORT_AWAKE_MS, then: () => this.showTheBoss(escort.mission.errand.id, () => this.joyAndOakGoHome(escort)) };
   }
 
   /**
@@ -5712,7 +5709,7 @@ export class BaseScene extends Phaser.Scene {
   /** Reads one: it is held up over the box, face and all, for as long as the box is up. */
   private readPoster(poster: WantedPoster, target: GridPosition): void {
     this.say([poster.says], [target], () => this.posters?.putDown());
-    this.posters?.read(poster, { top: this.dialogBox.y, bottom: this.dialogBox.y + DIALOG_HEIGHT });
+    this.posters?.read(poster, { top: this.dialogBox.y, bottom: this.dialogBox.y + speechBox(this.scale).height });
   }
 
   /**
@@ -6876,7 +6873,7 @@ export class BaseScene extends Phaser.Scene {
     }
     const camera = this.cameras.main;
     this.standStill();
-    this.cloudLook = { from: { x: camera.midPoint.x, y: camera.midPoint.y }, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false };
+    this.cloudLook = { to: null, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false, panMs: CLOUD_LOOK_PAN_MS };
     camera.stopFollow();
     this.oakGoingHome = { oak, thought: this.thinkingOf(itemId, HARBOUR_CLOUD_DEPTH + 0.02), view: { x: camera.midPoint.x, y: camera.midPoint.y } };
     this.followOakHome(0);
@@ -9100,7 +9097,7 @@ export class BaseScene extends Phaser.Scene {
    * in charge of their feet.
    */
   private handleInspectInput(): void {
-    this.showHint('[ARROWS] LOOK ALONG   [SPACE] DONE');
+    this.showHint('[ARROWS] look along · [SPACE] done');
     const current = this.inspecting;
     if (!current) {
       return;
@@ -9543,17 +9540,13 @@ export class BaseScene extends Phaser.Scene {
 
   private createDialogBox(): void {
     this.dialogBox = new DialogBox(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       // The same drawn window and the same face as the raid's dialogue, so the
       // base speaks in the game's one voice.
       // The pop-up window every question and list is drawn in too (`uiPalette.ts`).
       framedWindow: true,
       backgroundColor: UI.paper.value,
-      textStyle: { fontFamily: GAME_FONT, fontSize: DIALOG_FONT_SIZE, color: UI.ink.css },
+      textStyle: { fontFamily: GAME_FONT, color: UI.ink.css },
       indicatorStyle: { fontFamily: GAME_FONT, fontSize: '12px', color: UI.cursor.css },
     }).setScrollFactor(0, 0, true);
   }
@@ -9929,10 +9922,7 @@ export class BaseScene extends Phaser.Scene {
     if (!this.dialogBox) {
       return;
     }
-    this.dialogBox.setPosition(
-      Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-    );
+    this.dialogBox.fit(speechBox(this.scale));
     this.starterPreview?.place(this.scale.width);
     const hint = this.hintShown;
     const moment = this.momentLine;
@@ -9993,7 +9983,15 @@ export class BaseScene extends Phaser.Scene {
     }
     // The hall's camera is placed by hand, a whole pixel from a whole pixel
     // (`settleHallCamera`), because it leans as well as follows.
-    if (!this.place.room?.pit) {
+    if (this.cloudLook) {
+      // Away at a place that has come home: it stays there, still in the
+      // middle, and is not put back on the player. A phone's stage is measured
+      // again as the film gives it back, and as its address bar slides, and
+      // the building won was in the picture for a fifth of a second.
+      if (this.cloudLook.to && !this.cloudLook.back && !camera.panEffect.isRunning) {
+        camera.centerOn(this.cloudLook.to.x, this.cloudLook.to.y);
+      }
+    } else if (!this.place.room?.pit) {
       camera.startFollow(this.player, true);
       camera.setFollowOffset(FOLLOW_TILE.x, FOLLOW_TILE.y);
     }
@@ -10054,7 +10052,7 @@ export class BaseScene extends Phaser.Scene {
         ...(this.panelLean.covering > 0
           ? [this.screenOnWorld({ x: this.scale.width - this.panelLean.covering, y: 0, width: this.panelLean.covering, height: this.scale.height })]
           : []),
-        ...(this.dialogBox.visible ? [this.screenOnWorld({ x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT })] : []),
+        ...(this.dialogBox.visible ? [this.screenOnWorld(speechGround(this.scale, this.dialogBox))] : []),
         // And so is a question asked in its frame - a favour's YES or NOT
         // NOW, or a knock at the door - which is up while the box is down.
         ...[this.boxQuestion?.prompt, this.knockPrompt?.prompt]
@@ -10381,24 +10379,31 @@ export class BaseScene extends Phaser.Scene {
       return false;
     }
     const banks = Array.from({ length: earned - lifted }, (_, index) => lifted + index);
+    const last = banks[banks.length - 1];
     const opened = (gone: readonly number[]): void => {
       this.saveManager.recordCloudLifted(earned);
       this.openTheCloud(Math.max(...gone) + 1);
+    };
+    // Its name up and its people looking round, all of it is seen before the
+    // player is let go, or the next film cuts in: with BROCK's in the picture
+    // already, TEAM PLANET's was up under a second into its sparkle.
+    const awake = (woken: readonly number[]): void => {
+      if (!this.cloudLook) {
+        this.lookAtThePlace(last, woke !== undefined || this.oakAfterTheLook || this.cheerAfterTheLook);
+      }
+      this.wakeTheCloudedPlace(woken);
+      if (!this.cloudLook) {
+        woke?.();
+        this.afterTheLook();
+        return;
+      }
+      this.time.delayedCall(CLOUD_LOOK_HOLD_MS, () => this.lookBackFromTheCloud(woke));
     };
     this.time.delayedCall(this.still ? 0 : FILM_AFTER_LOADING_MS, () => {
       if (this.cloud !== cloud) {
         return;
       }
-      const shown = this.showFilm('homecoming', { bank: banks[banks.length - 1], progress }, () =>
-        cloud.clear(banks, {
-          opened,
-          awake: (woken) => {
-            this.wakeTheCloudedPlace(woken);
-            woke?.();
-            this.afterTheLook();
-          },
-        }),
-      );
+      const shown = this.showFilm('homecoming', { bank: last, progress }, () => cloud.clear(banks, { opened, awake }, this.lookAtThePlace(last) * CLOUD_LOOK_WAKES_AT));
       if (shown) {
         return;
       }
@@ -10406,57 +10411,56 @@ export class BaseScene extends Phaser.Scene {
       if (!this.still) {
         this.cameras.main.shake(900, 0.0025);
       }
-      const looked = this.lookAtTheCloud(banks[banks.length - 1]);
-      cloud.breathe(banks, {
-        opened,
-        awake: (woken) => {
-          this.wakeTheCloudedPlace(woken);
-          woke?.();
-          if (looked) {
-            this.time.delayedCall(this.still ? 0 : CLOUD_LOOK_HOLD_MS, () => this.lookBackFromTheCloud());
-          } else {
-            this.afterTheLook();
-          }
-        },
-      });
+      // Joy's own breath, the square's, is watched where it happens: from beside her.
+      if (!this.escort) {
+        this.lookAtThePlace(last);
+      }
+      cloud.breathe(banks, { opened, awake });
     });
     return true;
   }
 
   /**
-   * The camera goes to the place waking, if it is out of sight, so the player
-   * sees it open rather than reading its name in the corner. Answers whether it went.
+   * The camera goes to the place that has come home, if the whole of what
+   * stands there is not in the picture (`whereToSeeIt`), so the player sees
+   * what they won back rather than reading its name in the corner. Where it is,
+   * it is looked at from where the player stands if something waits on the
+   * look (`waitedOn`), and otherwise they walk on under its sparkle. Answers
+   * how long it takes to get there: nothing where it stays, and with less
+   * movement asked for, where it is there at once.
    */
-  private lookAtTheCloud(bank: number): boolean {
+  private lookAtThePlace(bank: number, waitedOn = false): number {
     const camera = this.cameras.main;
-    const look = CLOUD_BANKS[bank]?.look;
-    // Joy's own breath, the square's, is watched where it happens: from beside her.
-    if (!look || this.place.room || this.cloudLook || this.escort) {
-      return false;
+    if (this.place.room || this.cloudLook) {
+      return 0;
     }
-    const x = look.x * TILE_SIZE + TILE_SIZE / 2;
-    const y = look.y * TILE_SIZE + TILE_SIZE / 2;
-    if (this.onScreen(look, 3)) {
-      return false;
+    const { worldView: view } = camera;
+    const to = whereToSeeIt(bank, view, { x: 0, y: 0, width: this.place.width * TILE_SIZE, height: this.place.height * TILE_SIZE });
+    if (!to && !waitedOn) {
+      return 0;
     }
     this.standStill();
-    this.cloudLook = { from: { x: camera.midPoint.x, y: camera.midPoint.y }, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false };
+    const from = { x: camera.midPoint.x, y: camera.midPoint.y };
+    const panMs = to ? Math.min(CLOUD_LOOK_PAN_MS, CLOUD_LOOK_LEAST_PAN_MS + Math.hypot(to.x - from.x, to.y - from.y) * 2) : 0;
+    this.cloudLook = { to: to ?? from, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false, panMs };
     camera.stopFollow();
-    if (this.still) {
-      camera.centerOn(x, y);
-    } else {
-      camera.pan(x, y, CLOUD_LOOK_PAN_MS, 'Sine.easeInOut');
+    if (!to) {
+      return 0;
     }
-    return true;
+    if (this.still) {
+      camera.centerOn(to.x, to.y);
+      return 0;
+    }
+    camera.pan(to.x, to.y, panMs, 'Sine.easeInOut');
+    return panMs;
   }
 
-  /** Whether a tile of the yard is in the picture, this many tiles in from its edge. */
-  private onScreen(tile: GridPosition, margin = 0): boolean {
+  /** Whether a tile of the yard is in the picture. */
+  private onScreen(tile: GridPosition): boolean {
     const view = this.cameras.main.worldView;
     const x = (tile.x + 0.5) * TILE_SIZE;
     const y = (tile.y + 0.5) * TILE_SIZE;
-    const inset = margin * TILE_SIZE;
-    return x > view.x + inset && x < view.right - inset && y > view.y + inset && y < view.bottom - inset;
+    return x > view.x && x < view.right && y > view.y && y < view.bottom;
   }
 
   /** Back to the player from the place that woke, and the harbour is theirs again; `then` once the camera is home. */
@@ -10475,12 +10479,14 @@ export class BaseScene extends Phaser.Scene {
       this.afterTheLook();
       then?.();
     };
-    if (this.still) {
-      camera.centerOn(look.from.x, look.from.y);
+    // Where following them puts it, in the picture as it is now.
+    const to = { x: this.player.x - look.offset.x, y: this.player.y - look.offset.y };
+    if (this.still || look.panMs === 0) {
+      camera.centerOn(to.x, to.y);
       home();
       return;
     }
-    camera.pan(look.from.x, look.from.y, CLOUD_LOOK_PAN_MS, 'Sine.easeInOut', true, (_camera: Phaser.Cameras.Scene2D.Camera, progress: number) => {
+    camera.pan(to.x, to.y, look.panMs, 'Sine.easeInOut', true, (_camera: Phaser.Cameras.Scene2D.Camera, progress: number) => {
       if (progress >= 1) {
         home();
       }
@@ -11893,10 +11899,11 @@ export class BaseScene extends Phaser.Scene {
   ): void {
     this.afterSaid = then ?? null;
     this.talkingWithSomebody = about.length > 0;
+    const box = speechBox(this.scale);
     const seat = placeDialog({
       viewHeight: this.scale.height,
-      box: { x: this.dialogBox.x, width: DIALOG_WIDTH, height: DIALOG_HEIGHT },
-      margin: DIALOG_MARGIN,
+      box,
+      margin: box.margin,
       // The player is always one of the two in a conversation: the box keeps
       // clear of them as well as of whoever it is about, where each is drawn.
       about: [...about, this.currentTile].map((tile) => this.worldOnScreen(figureRect(tile))),
@@ -12789,11 +12796,7 @@ export class BaseScene extends Phaser.Scene {
     this.knockPrompt = {
       knock,
       prompt: new ChoicePrompt(this, {
-        x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-        y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-        width: DIALOG_WIDTH,
-        height: DIALOG_HEIGHT,
-        padding: 10,
+        ...speechBox(this.scale),
         lines: [knockQuestion(knock.knockerName)],
         options: [LET_IN, NOT_NOW],
         selected: 1,
@@ -14426,13 +14429,10 @@ export class BaseScene extends Phaser.Scene {
       answer: answered,
       ...(keysArmingMs > 0 ? { keysFrom: this.time.now + keysArmingMs } : {}),
       prompt: new ChoicePrompt(this, {
-        x: this.dialogBox.x,
+        ...speechBox(this.scale),
         // With nothing asked the answers stand alone (`ChoicePrompt`): in the
         // foot of the screen's corner, wherever the last line was seated.
-        y: question || picture ? this.dialogBox.y : this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-        width: DIALOG_WIDTH,
-        height: DIALOG_HEIGHT,
-        padding: 10,
+        ...(question || picture ? { y: this.dialogBox.y } : {}),
         lines: question ? [question] : [],
         options,
         picture,
@@ -15008,23 +15008,23 @@ function insideThePit(x: number, y: number): boolean {
 }
 
 /** Offered on the controls bar while somebody has more to say (`showTalkHint`). */
-const TALK_SKIP_HINT = '[ESC] SKIP';
+const TALK_SKIP_HINT = '[ESC] skip';
 /** Drawn while a watched beat can be cut short (`showBeatSkip`); any key does it, and ESC is the one named. */
-export const BEAT_SKIP_HINT = '[ESC] SKIP';
+export const BEAT_SKIP_HINT = '[ESC] skip';
 /**
  * On Oak's short walk, from the third mission on (`goYourOwnWay`). It said YOUR
  * OWN WAY, which a new phone player could make nothing of (22 Dec 2026).
  */
-const OWN_WAY_HINT = '[ESC] GO ALONE';
+const OWN_WAY_HINT = '[ESC] go alone';
 
 /** The longest walk to a way mark that is searched for, in tiles: the harbour corner to corner, and round the bay. */
 const WAY_MARK_WALK_LIMIT = 400;
 /** How often the free way mark is worked out again (`settleTheWayOn`): soon enough to follow a word said, seldom enough to cost nothing. */
 const WAY_ON_CHECK_MS = 200;
 /** What SPACE does at THE RAID ARENA's rail, from every stretch of it but the gate. */
-export const RAIL_HINT = '[SPACE] LOOK DOWN';
+export const RAIL_HINT = '[SPACE] look down';
 /** And in front of the gate, which is there to be jumped from: the look down's own word for its one press. */
-export const GATE_HINT = '[SPACE] JUMP';
+export const GATE_HINT = '[SPACE] jump';
 /** How long standing at the rail with nothing pressed is before what to do there is shown again, on every raid. */
 export const RAIL_STOOD_MS = 1500;
 /** How many jumps the rail's SPACE is drawn on the screen for at once, the second one included. */

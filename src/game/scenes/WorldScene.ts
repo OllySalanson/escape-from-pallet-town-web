@@ -357,7 +357,6 @@ import {
   buildWipeSettlement,
   deployedRaidCondition,
 } from '../run/raidSettlement';
-import { BASE_STAGE_WIDTH } from '../display/stage';
 import { RaidHud, type ClockBlow } from '../ui/RaidHud';
 import { CRATE_OPEN_MS, PICK_TURNS_MS, PRICE_SHOWN_MS, REACTION_MS, WANTED_SHOWN_MS, knockedClock, thumpSwell, type CratePose, type KnockedClock } from '../ui/reactions';
 import { MapScreen, chartOfMap, warmChart } from '../ui/MapScreen';
@@ -394,7 +393,6 @@ import type { RidesHome } from './RideHomeScene';
 import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
 import { ChoicePrompt, lastPromptAnswer } from '../ui/ChoicePrompt';
 import { OakWireless } from '../ui/OakWireless';
-import { wirelessLaidOut } from '../ui/oakWirelessWords';
 import { OAK_RING_AFTER_STING_MS, OAK_RING_SHAKE_MS, oakNewsDue, ringOpensOn, withRing, withRingAnswered } from '../objectives/oakRings';
 import {
   buildWireless,
@@ -426,7 +424,8 @@ import { raidFollower, sameFollower, shinyFollowerSheets, type RaidFollower } fr
 import { advanceLookMs, isLooking } from '../ui/captionReveal';
 import { LookAnswer } from '../ui/lookAnswer';
 import { GAME_FONT } from '../ui/gameFont';
-import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
+import { CHIP_FONT_SIZE } from '../ui/screenType';
+import { speaksBig, speechBox, speechGround } from '../ui/speechBox';
 import { OpeningDoors } from '../ui/OpeningDoors';
 import { PausePlate } from '../ui/PausePlate';
 import { WINDOW_PAUSE_LINES, WINDOW_PAUSE_TITLE, type PausesForWindow } from '../world/windowPause';
@@ -466,6 +465,7 @@ import { WADING } from '../feel/wading';
 import { Wading } from '../ui/Wading';
 import { resolveTile } from '../world/tileset/catalogue';
 import { SpeechBubble, bubbleSeat, offScreenSides, wholeOnScreen, type BubbleBox } from '../base/speechBubble';
+import { cacheSurprise } from '../world/cacheSurprise';
 import { advanceCalls, CALL_EVERY_MS, NO_CALL, quietByTheRide, type CallState } from '../world/villageCalls';
 import { TILE_ANIMATION_SOURCE, TileAnimator, type AnimatedLayer } from '../world/tileAnimation';
 import { nearestOpenExit, walkingStepsFrom } from '../world/nearestExit';
@@ -601,6 +601,8 @@ import {
 } from '../world/guards';
 import { handOverLine, heldTrainerId } from '../world/heldThings';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
+import type { PlanetFishing } from '../world/planetFishing';
+import { PLANET_FISHING_TEXTURE, PlanetFishingView } from '../world/planetFishingView';
 import { HOLE_AFTER, HOLE_SAYS, holeTiles, type PlanetHole } from '../world/planetHole';
 import { PLANET_HOLE_TEXTURE, PlanetHoleView } from '../world/planetHoleView';
 import { starSeat } from '../world/planetLaunch';
@@ -1137,21 +1139,6 @@ const BAG_MARK_LEATHER = 0xb8743a;
 const BAG_MARK_BUCKLE = 0xf0d890;
 /** The question in a hunter's "?" while it looks for you: the green the hunter chip once said LOST YOU in. */
 const SEARCH_MARK = 0x3f8f3a;
-/**
- * The dialogue frame keeps the authored size it was written for and is centred
- * on the bottom of whatever screen it is on. Stretching it to a wide window
- * turns four lines of narration into a billboard across half the map.
- */
-const DIALOG_WIDTH = BASE_STAGE_WIDTH - 16;
-/**
- * Two rows, as FireRed's box and the harbour's (`BaseScene`): at 80 the raid's
- * box held three, so walking out of the harbour the same window grew a row
- * taller and covered a row more of the map (the visual hunt, 6 Dec 2026). A
- * long line takes one more press; `DialogBox` cuts it where a reader pauses.
- */
-const DIALOG_HEIGHT = 56;
-const DIALOG_MARGIN = 8;
-
 interface ControlKeys {
   up: Phaser.Input.Keyboard.Key;
   down: Phaser.Input.Keyboard.Key;
@@ -1487,6 +1474,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     readonly shadow: Phaser.GameObjects.Image | undefined;
   } | null = null;
   private villageCall: CallState = NO_CALL;
+  /** Which landing of the save's this raid is, read as its world is built. */
+  private landing: number | undefined;
   private untilWaterMs = WATER_EVERY_MS;
   private villageBubble: SpeechBubble | null = null;
   /**
@@ -2009,6 +1998,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private planetCat: PlanetCat | null = null;
   private planetLaunch: PlanetLaunchView | undefined;
   private planetHole: PlanetHoleView | undefined;
+  private planetFishing: PlanetFishingView | undefined;
   private standoffWatch: { readonly shading: readonly Phaser.GameObjects.GameObject[]; readonly caption: number } | undefined;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
@@ -2128,6 +2118,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetPassAskedAt = undefined;
     this.planetLaunch = undefined;
     this.planetHole = undefined;
+    this.planetFishing = undefined;
     this.planetCat = null;
     this.standoffWatch = undefined;
     this.reactions = null;
@@ -4660,6 +4651,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       frozen: this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.planetHasTheStage(),
       callers,
       random: Math.random,
+      landing: this.landing,
     });
     this.seatVillageBubble();
   }
@@ -4667,13 +4659,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Whether TEAM PLANET are running by, in sight or still talking (`world/planetSightingView.ts`): the street hushes for them. */
   private planetHasTheStage(): boolean {
     const view = this.cameras?.main?.worldView;
-    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetHole?.playing === true || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
+    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetHole?.playing === true || this.planetFishing?.playing === true || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
   }
 
   /** TEAM PLANET as they are drawn now, over what they took or running by with it: they are in no other list of who is about. */
   private planetFigures(): readonly (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] {
     const cat = this.planetCat && !this.planetCat.gone ? [this.planetCat.sprite] : [];
-    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...cat];
+    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...cat];
   }
 
   /**
@@ -4709,7 +4701,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // goes unsaid as one lifted over a name does.
     const clearOf = [...this.callKeepsClear(), ...this.othersAbout(saying.id), ...(view ? offScreenSides(view) : [])];
     // A world handed in without its constructor (a test's) has no captions seated.
-    const placed = this.villageBubble.place(bounds.centerX, tip, null, [...clearOf, ...(this.seatedCaptions ?? [])]);
+    const keepsOff = [...clearOf, ...(this.seatedCaptions ?? [])];
+    const feet = Math.round(bounds.bottom);
+    // Said big on a phone it needs three times the room, and lifted over the
+    // player it was said by nobody: there it hangs under its speaker instead,
+    // stays the way up it is while it fits, and goes unsaid where neither does.
+    const eitherWay = speaksBig(this.scale?.zoom);
+    const under = (bubble: SpeechBubble): BubbleBox | null => {
+      const box = bubble.placeUnder(bounds.centerX, feet, null, keepsOff);
+      return box.y === feet ? box : null;
+    };
+    const hanging = eitherWay && this.villageBubble.hangs ? under(this.villageBubble) : null;
+    const over = hanging ? null : this.villageBubble.place(bounds.centerX, tip, null, keepsOff);
+    const lifted = over !== null && over.y + over.height - 1 < tip;
+    const placed = hanging ?? (eitherWay && lifted ? under(this.villageBubble) : over);
     // And clear of the names on the screen, which are what LOOK is held to
     // read: "Daylight robbery." stood over the M of MILLBROOK CENTER (the
     // cynic's menu teardown, 28 Nov 2026, row 6). A bubble slid aside is still
@@ -4724,8 +4729,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const free = bubbleSeat(bounds.centerX, tip, this.villageBubble.width, this.villageBubble.height, null, own);
     // A bubble that would not fit on the screen beside its speaker - one at the
     // very edge, or lifted off its top - is a line half said: it goes unsaid.
-    const offScreen = view !== undefined && !wholeOnScreen(placed, view);
-    if (offScreen || placed.y + placed.height - 1 < free.tipY) {
+    const offScreen = placed !== null && view !== undefined && !wholeOnScreen(placed, view);
+    if (placed === null || offScreen || (placed === over && placed.y + placed.height - 1 < free.tipY)) {
       this.villageBubble.destroy();
       this.villageBubble = null;
       this.villageCall = { ...this.villageCall, saying: null, untilNextMs: CALL_EVERY_MS / 2 };
@@ -5127,7 +5132,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private createEntities(): void {
     this.createRaidCloud();
-    this.guardHoardsBanked = new Set(new SaveManager().load()?.raidProgress.guardHoardsBanked ?? []);
+    const progress = new SaveManager().load()?.raidProgress;
+    this.guardHoardsBanked = new Set(progress?.guardHoardsBanked ?? []);
+    this.landing = progress ? raidsDeployed(progress) : 0;
     this.createSwitchPlates();
     this.createLoot();
     this.createPlanetSighting();
@@ -5198,6 +5205,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.createStandoff();
     this.createPlanetHole();
+    this.createPlanetFishing();
     this.createGuardReaches();
 
     this.createHunterSprite();
@@ -5489,6 +5497,49 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetHole.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
   }
 
+  /** Where TEAM PLANET are fishing on this map, if this raid has them at it (`world/planetFishing.ts`). */
+  private fishingHere(): PlanetFishing | undefined {
+    const fishing = this.runSession?.plan?.planetFishing;
+    return fishing?.mapId === this.currentMap.id ? fishing : undefined;
+  }
+
+  /** The three of them at the water's edge, or the boots they were towed out of. */
+  private createPlanetFishing(): void {
+    const session = this.runSession;
+    const fishing = this.fishingHere();
+    if (!session || !fishing || !this.textures?.exists(PLANET_FISHING_TEXTURE)) {
+      return;
+    }
+    const after = session.planetSeen === true;
+    const cat = !after && this.textures.exists(followerTextureKey('meowth')) ? new PlanetCat(this, fishing.cat, fishing.out) : undefined;
+    this.planetCat = cat ?? null;
+    this.planetFishing = new PlanetFishingView(this, {
+      fishing,
+      who: [VENUS, PLUTO],
+      after,
+      cat,
+      raiseMark: (tile) => this.raiseMarkOver(tile),
+      still: this.reducedMotion,
+    });
+  }
+
+  /** They fish until somebody comes near enough to be seen, or has the box they thought was theirs. */
+  private tendPlanetFishing(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
+    const fishing = this.fishingHere();
+    if (!this.planetFishing || !fishing) {
+      return;
+    }
+    if (this.planetFishing.waiting && quiet) {
+      const thing = this.standoffThing();
+      const taken = thing !== undefined && this.collectedLootIds.has(thing.id);
+      if (taken || [fishing.cat, fishing.her].some((stand) => seesThePlayer(stand, this.currentTile, viewTiles(view, TILE_SIZE)))) {
+        session.planetSeen = true;
+        this.planetFishing.bite();
+      }
+    }
+    this.planetFishing.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+  }
+
   /** The ground feels them go: a shake, and the thing they stood over hops. */
   private jumpAsTheyGo(thing: WorldLoot | undefined): void {
     if (this.reducedMotion) {
@@ -5514,6 +5565,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.planetLaunch.destroy();
         this.planetLaunch = undefined;
       }
+      return;
+    }
+    if (this.planetHole || this.planetFishing) {
+      // MEOWTH is with them, and theirs to move.
       return;
     }
     const cat = this.planetCat;
@@ -5599,6 +5654,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tendPlanetPass(deltaMs, session, view, quiet);
     this.tendStandoff(deltaMs, session, view, quiet);
     this.tendPlanetHole(deltaMs, session, view, quiet);
+    this.tendPlanetFishing(deltaMs, session, view, quiet);
     if (!planet) {
       return;
     }
@@ -6728,11 +6784,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Talked to while lining up: where the mark is, or call it off. */
   private askCallItOff(course: RaceCourse): void {
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       lines: [callItOffQuestion(course)],
       options: CALL_IT_OFF_ANSWERS,
       selected: 0,
@@ -6802,11 +6854,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private askToRace(course: RaceCourse): void {
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       lines: [raceQuestion(course)],
       options: RACE_ANSWERS,
       selected: 0,
@@ -7103,11 +7151,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Where the call was: clear of the judge who is asking.
     this.seatDialog([course.judge.at]);
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
+      ...speechBox(this.scale),
       y: this.dialogBox.y,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
       lines: [pursePickLine(course)],
       options: PURSE_STONES.map((stone) => this.stoneAnswer(stone)),
       selected: 0,
@@ -8414,11 +8459,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private createDialogBox(): void {
     this.dialogBox = new DialogBox(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       // The same window the raid HUD and the map captions are drawn with, so the
       // overworld has one frame rather than a rounded bubble beside them. Text
       // metrics are untouched: authored narration still wraps exactly as before.
@@ -8428,7 +8469,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // The same face as the battle's dialogue and the map's captions. It is
       // narrower than the browser monospace it replaces at every size, so
       // authored narration wraps to the same lines or fewer, never more.
-      textStyle: { fontFamily: GAME_FONT, fontSize: DIALOG_FONT_SIZE, color: UI.ink.css },
+      textStyle: { fontFamily: GAME_FONT, color: UI.ink.css },
       indicatorStyle: { fontFamily: GAME_FONT, fontSize: '12px', color: UI.cursor.css },
       onComplete: () => this.handleRunResolutionComplete(),
     }).setScrollFactor(0, 0, true);
@@ -8443,10 +8484,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!this.dialogBox) {
       return;
     }
-    this.dialogBox.setPosition(
-      Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-    );
+    this.dialogBox.fit(speechBox(this.scale));
     // A room stands in the middle of the window there is, as many times over as fits it.
     if (this.currentArea()?.kind === 'inside') {
       this.configureCamera();
@@ -9940,7 +9978,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** The box the caller's plate stands on, as it is seated now. */
   private callerSeat(): { readonly x: number; readonly y: number; readonly height: number; readonly raised: boolean } {
-    return { x: this.dialogBox.x, y: this.dialogBox.y, height: DIALOG_HEIGHT, raised: this.dialogRaised };
+    return { ...speechGround(this.scale, this.dialogBox), raised: this.dialogRaised };
   }
 
   /**
@@ -9992,10 +10030,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const view = seen ?? this.cameras.main.worldView;
+    const box = speechBox(this.scale);
     const seat = placeDialog({
       viewHeight: this.scale.height,
-      box: { x: this.dialogBox.x, width: DIALOG_WIDTH, height: DIALOG_HEIGHT },
-      margin: DIALOG_MARGIN,
+      box,
+      margin: box.margin,
       // Clear of SETTINGS and HELP where they stand over the game's corner.
       top: topRightCornerReserved() + 1,
       about: about.map((tile) => worldRectOnScreen(figureRect(tile), view, this.cameras.main.zoom ?? 1)),
@@ -11592,7 +11631,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         thing.figure === 'player'
           ? { face: { key: this.walkingTexture(), frame: getIdleFrame('down'), headY: CHARACTER_HEAD_PIXEL_Y } }
           : this.compassPicture(thing),
-      say: wirelessLaidOut(thing.say),
+      say: thing.say,
     });
     return true;
   }
@@ -12940,11 +12979,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private askForTrainerChallenge(encounter: RunTrainerEncounter): void {
     const prompt = trainerChallengePrompt(encounter.trainer.name, encounter.introLines[spokenLineIndex(encounter.introLines)]);
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       lines: prompt.lines,
       options: prompt.options,
       selected: prompt.selected,
@@ -12972,11 +13007,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private askToLeaveTry(): void {
     this.showIdlePose();
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       lines: LEAVE_TRY_PROMPT.lines,
       options: LEAVE_TRY_PROMPT.options,
       selected: LEAVE_TRY_PROMPT.selected,
@@ -13003,11 +13034,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.beingNamed = pokemon;
     const prompt = giftNicknamePrompt(pokemon.base.name);
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       lines: prompt.lines,
       options: prompt.options,
       selected: prompt.selected,
@@ -13997,6 +14024,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetLaunch = undefined;
     this.planetHole?.destroy();
     this.planetHole = undefined;
+    this.planetFishing?.destroy();
+    this.planetFishing = undefined;
     this.planetCat?.destroy();
     this.planetCat = null;
     this.standoffWatch = undefined;
@@ -14072,7 +14101,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // over the captions: a trainer's CANNOT BE FLED came out half under the
     // drop-in briefing. While a box is up it is ground no caption may take.
     const dialog = this.dialogBox?.visible
-      ? [{ x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT }]
+      ? [speechGround(this.scale, this.dialogBox)]
       : [];
     const furniture = [...this.screenFurniture(), ...dialog].map((chip) => screenRectOnWorld(chip, view, this.cameras.main.zoom ?? 1));
     const surroundings: CaptionSurroundings = {
@@ -14849,7 +14878,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private cacheReward(poi: WorldPoi): WorldPoi['reward'] {
     // What an errand left in it this raid comes to light first (`RunPlan.cacheFinds`): it is what the walk here was for.
     const finds = this.runSession?.plan?.cacheFinds?.[poi.id] ?? [];
-    return [...finds, ...rewardThisRaid(poi.reward, this.hoardIn(poi.id), this.hoardBanked(poi.id))] as WorldPoi['reward'];
+    const pays = rewardThisRaid(poi.reward, this.hoardIn(poi.id), this.hoardBanked(poi.id));
+    const surprise = this.surpriseIn(poi);
+    return [...finds, ...pays, ...(surprise ? [{ itemId: surprise, quantity: 1 }] : [])] as WorldPoi['reward'];
+  }
+
+  /**
+   * What is under a hiding place's usual things this raid, if it is one of the
+   * six (`world/cacheSurprise.ts`): last, so it is the last ??? to come to
+   * light. Never in a trainer's bag or the last raid's, which are rolled
+   * already, nor anywhere on a raid led by the hand to one thing.
+   */
+  private surpriseIn(poi: WorldPoi): ItemId | undefined {
+    const plan = this.runSession?.plan;
+    if (plan?.seed === undefined || plan.stagedChase || plan.guidedMission?.held || poi.reward.length === 0 || isBagId(poi.id)) {
+      return undefined;
+    }
+    return cacheSurprise(plan.seed, poi.id, poi.reward);
   }
 
   /**
@@ -15636,7 +15681,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const boxes: Rect[] = [];
     if (this.dialogBox.visible) {
-      boxes.push({ x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT });
+      boxes.push(speechGround(this.scale, this.dialogBox));
     } else if (this.trainerPrompt) {
       boxes.push(...this.trainerPrompt.rects);
     }
@@ -16177,11 +16222,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.player.stop();
     this.showIdlePose();
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       lines: prompt.lines,
       options: prompt.options,
       selected: prompt.selected,
@@ -16871,11 +16912,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The floors stand in the answer window, two abreast, so a tall lift is not a tower over the map.
     const columns = 2;
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       lines: prompt.lines,
       options: prompt.options,
       selected: prompt.selected,
@@ -16947,11 +16984,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const far = found.sailing.ends[1 - found.from].landing;
     const prompt = boardingPrompt(found.sailing, this.placeNameAt(far));
     this.trainerPrompt = new ChoicePrompt(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       lines: prompt.lines,
       options: prompt.options,
       selected: prompt.selected,

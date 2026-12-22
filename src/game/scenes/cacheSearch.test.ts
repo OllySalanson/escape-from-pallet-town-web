@@ -37,6 +37,7 @@ import {
   HUNTER_IDLE_STEP_MS,
   type HunterState,
 } from '../world/hunter';
+import { cacheSurprise } from '../world/cacheSurprise';
 import type { WorldPoi } from '../world/pois';
 import { SpentPresses } from '../world/spentPresses';
 import { getWorldMap } from '../worldMap';
@@ -161,6 +162,19 @@ describe('searching a cache in a raid', () => {
     for (const { itemId } of cache.reward) {
       expect(bag.count(itemId)).toBe(0);
     }
+  });
+
+  it('has something under the usual things one raid in six, last to come to light, and never on a raid led to one thing', () => {
+    const { scene, cache } = searchingWithTheHunterNear();
+    const plan = (scene.runSession as { plan: Record<string, unknown> }).plan;
+    const holds = () => (scene as unknown as { cacheReward(poi: WorldPoi): WorldPoi['reward'] }).cacheReward(cache);
+    expect(holds()).toEqual(cache.reward);
+    let seed = 1;
+    while (!cacheSurprise(seed, cache.id, cache.reward)) seed += 1;
+    plan.seed = seed;
+    expect(holds()).toEqual([...cache.reward, { itemId: cacheSurprise(seed, cache.id, cache.reward), quantity: 1 }]);
+    plan.guidedMission = { errandId: 'medicine-bag', itemId: 'medicine-bag', held: true };
+    expect(holds()).toEqual(cache.reward);
   });
 
   it('holds the raid clock while a name is asked for, as the naming screen does', () => {

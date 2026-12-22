@@ -494,7 +494,7 @@ describe('closed part way through', () => {
       textures: { exists: () => false },
       cloud: { breathe: (_banks: readonly number[], calls: { opened: typeof opened }) => (opened = calls.opened) },
       time: { delayedCall: (_ms: number, then: () => void) => then() },
-      lookAtTheCloud: () => false,
+      lookAtThePlace: () => 0,
       openTheCloud,
     });
 

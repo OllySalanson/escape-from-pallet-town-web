@@ -3,9 +3,12 @@ import { bakedGlyph } from './bakedGlyphs';
 import { GAME_FONT } from './gameFont';
 import { WIRELESS_WINDOW } from './oakWirelessArt';
 import {
+  WIRELESS_LONGEST_SAY,
   WIRELESS_ROWS,
   WIRELESS_TEAM_WIDTH,
   WIRELESS_WORDS_WIDTH,
+  oakSpeaksBig,
+  wirelessFarLabel,
   wirelessFits,
   wirelessLaidOut,
   wirelessRows,
@@ -13,6 +16,7 @@ import {
   wirelessStepsLabel,
   wirelessTextWidth,
 } from './oakWirelessWords';
+import { BIG_SPEECH } from './speechBox';
 
 /** The room the wireless's window has for words (`oakWirelessWords.ts`). */
 describe("the wireless window's words", () => {
@@ -45,6 +49,21 @@ describe("the wireless window's words", () => {
     // And a hunter a short walk off, the longest way it is said.
     const close = 'Somebody is hunting you. Close by, north-west.';
     expect(wirelessSays([long, close], true)).toBe(close);
+  });
+
+  it('speaks big on a phone, in rows broken where the window breaks them, and in a third before it is ever smaller', () => {
+    // The smallest phone's box, inside its paper.
+    const room = 292;
+    expect(oakSpeaksBig('By the river to the south. Go and get it!', room)).toBe('By the river to the south.\nGo and get it!');
+    for (const row of oakSpeaksBig('Their best is Lv 12. Yours is Lv 5. Not yet!', room).split('\n')) {
+      expect(wirelessTextWidth(row, BIG_SPEECH)).toBeLessThanOrEqual(room);
+    }
+    // The longest he says at once is three rows there, left for the canvas to wrap.
+    const longest = 'It went off to the north-east with the whole crate. Go round by the mill!'.slice(0, WIRELESS_LONGEST_SAY);
+    expect(wirelessRows(longest, room, BIG_SPEECH)).toBeLessThanOrEqual(3);
+    expect(wirelessFarLabel(1)).toBe('1 step away');
+    expect(wirelessFarLabel(35)).toBe('35 steps away');
+    expect(wirelessFarLabel(undefined)).toBe('');
   });
 
   it('breaks two rows between sentences, the evenest way, and never leaves a word alone', () => {

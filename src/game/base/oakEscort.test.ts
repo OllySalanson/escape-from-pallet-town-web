@@ -5,7 +5,7 @@ import { BANK_MISSIONS } from './bankMissions';
 import { LEAD_REACH } from './scriptedWalker';
 import { getBaseMapFor } from './baseMap';
 import { doorAt, doorNamed } from './doors';
-import { cloudBankIndexAt, isUnderCloud } from './harbourCloud';
+import { CLOUD_BANK_COUNT, cloudBankIndexAt, isUnderCloud } from './harbourCloud';
 import {
   JOY_HOME,
   OAK_GOES_BACK,
@@ -25,7 +25,7 @@ import {
   oakTakesYouOn,
   oakTourDue,
   thingOakHails,
-  OAK_BACK_TO_HIS_LAB,
+  OAK_GOODBYES,
   OAK_YOUR_OWN_WAY,
   OAK_FOUND_THE_KEY,
   OAK_TOURS,
@@ -246,7 +246,7 @@ describe('what is said on the way', () => {
       OAK_GOES_BACK,
       OAK_FOUND_THE_KEY,
       OAK_YOUR_OWN_WAY,
-      OAK_BACK_TO_HIS_LAB,
+      ...OAK_GOODBYES,
       ...oakGoodbye({ cloudEarned: 4, cloudLifted: 4 }, true).lines,
       ...BANK_MISSIONS.map(({ errand }) => oakComeAndSee(errand)),
       ...BANK_MISSIONS.map(({ errand }) => oakTakesYouOn(errand)),
@@ -318,7 +318,7 @@ describe('what Oak says as he leaves a walk', () => {
 
   // "Is that instead of the tools, or as well? What posts?" (a non-gamer's playtest, 22 Dec 2026).
   it("says nothing of his board while BROCK'S CRATE is the job just given", () => {
-    expect(oakGoodbye(home(3), true)).toEqual({ lines: [OAK_BACK_TO_HIS_LAB] });
+    expect(oakGoodbye(home(3), true)).toEqual({ lines: [OAK_GOODBYES[0]] });
   });
 
   // "Fishing box, or signposts, or the lab?" (a new player on a phone, 22 Dec 2026).
@@ -327,14 +327,24 @@ describe('what Oak says as he leaves a walk', () => {
       lines: ['OAK: "There\'s a job on my board too, whenever you like."'],
       hears: 'oaksBoard',
     });
-    expect(oakGoodbye(home(5, ['lab', 'oaksBoard']), true)).toEqual({ lines: [OAK_BACK_TO_HIS_LAB] });
+    expect(oakGoodbye(home(5, ['lab', 'oaksBoard']), true)).toEqual({ lines: [OAK_GOODBYES[2]] });
     // Told what his signposts are at the board before then, there is nothing to point at.
-    expect(oakGoodbye(home(4, ['stakes']), true)).toEqual({ lines: [OAK_BACK_TO_HIS_LAB] });
+    expect(oakGoodbye(home(4, ['stakes']), true)).toEqual({ lines: [OAK_GOODBYES[1]] });
   });
 
   // "He said back to the lab. Why am I here?" (the same player).
   it('goes home himself and sends nobody', () => {
-    expect(OAK_BACK_TO_HIS_LAB).toMatch(/I'm off/);
+    for (const line of OAK_GOODBYES) {
+      expect(line).toMatch(/^OAK: "I'm off/);
+    }
+  });
+
+  // The one goodbye ended ten walks (a veteran, 22 Dec 2026).
+  it('never says the same goodbye two missions running, and has four', () => {
+    const said = Array.from({ length: CLOUD_BANK_COUNT - 2 }, (_, index) => oakGoodbye(home(index + 3, ['oaksBoard']), true).lines[0]);
+    expect(said.every((line, index) => line !== said[index - 1])).toBe(true);
+    expect(new Set(said)).toEqual(new Set(OAK_GOODBYES));
+    expect(OAK_GOODBYES).toHaveLength(4);
   });
 });
 
