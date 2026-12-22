@@ -60,10 +60,11 @@ export function oakTourDue(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLi
  * Whether Oak's short walk is due (the guided-missions plan, section 7: "from
  * mission 3 on the walk is optional and quick"): a mission from the third on
  * come home whose piece has not been watched waking. He meets the player at
- * the rail as they come home, says "Come on, this way!", and they may go with him
+ * the rail as they come home, says "Come on, this way!", and they go with him
  * to its keeper - who takes it there, and the piece wakes from where they
- * stand - and on to whoever wants the next thing, or press BACK on the way and
- * go their own way, and the piece wakes as they walk out, as it always has.
+ * stand - and on to whoever wants the next thing. It is quick and no longer
+ * optional: BACK has the two of them run, and never sends him home, or the next
+ * thing could be fetched with nobody having asked for it (Olly, 22 Dec 2026).
  */
 export function oakShortTourDue(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>): boolean {
   const lifted = cloudBanksLifted(progress);
@@ -92,9 +93,6 @@ export const oakComeAndSee = (errand: Errand): string =>
 export function thingOakHails(said: string): string {
   return said.toUpperCase().replace(/^(THE|MY) /, (word) => word.toLowerCase());
 }
-
-/** Oak, as the player goes their own way off his short walk. */
-export const OAK_YOUR_OWN_WAY = says('OAK', 'Off you go, then! I know the way.');
 
 /**
  * Oak, as he goes back to his lab from a walk round: it is out of the cloud.
@@ -288,6 +286,8 @@ export const BROCK_HOME = 'brocks-workshop';
  * pace approved, every walk kept).
  */
 export const ESCORT_STEP_MS = STEP_DURATION_MS;
+/** Each tile at a run, twice as fast, as in FireRed: Oak after a player who has gone past him, and the two of them on his short walk once BACK is pressed. */
+export const ESCORT_RUN_MS = ESCORT_STEP_MS / 2;
 
 /**
  * The walk to Joy, as FireRed scripts one, a list of steps for each of them:

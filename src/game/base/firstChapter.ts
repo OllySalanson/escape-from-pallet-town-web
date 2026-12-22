@@ -1,7 +1,7 @@
 import { errandRecord, hasAsked } from '../hub/errands';
 import type { RaidProgress } from '../save/SaveManager';
 import { keeperAtTheShore, type BankMission } from './bankMissions';
-import { cloudBanksLifted } from './harbourCloud';
+import { cloudBanksEarned, cloudBanksLifted } from './harbourCloud';
 
 /**
  * The first chapter, played one thing at a time, and the one rule for it.
@@ -38,6 +38,18 @@ export const CHAPTER_MISSIONS = 3;
 /** Whether the first chapter is behind them, and the harbour and the pit are theirs to go about in any order. */
 export function isFreeRoam(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>): boolean {
   return cloudBanksLifted(progress) >= CHAPTER_MISSIONS;
+}
+
+/**
+ * Whether THE RAID ARENA's great doors open to them from the inside: once the
+ * first piece of the harbour is won, which is the first thing there is out there
+ * to see. Until then the pit is the whole of the game, and Oak fetches back
+ * whoever heads for the doors (`BaseScene.oakFetchesYou`; Olly, 22 Dec 2026: "you
+ * know nothing about Joy or a medicine bag, but it still lets you go out and speak
+ * to her anyway. You should be forced to stay inside the raid arena").
+ */
+export function mayGoOut(progress: Pick<RaidProgress, 'cloudEarned'>): boolean {
+  return cloudBanksEarned(progress) > 0;
 }
 
 /** Whoever wants the next thing and has not said so yet, or null: they have asked, or nobody wants anything. */

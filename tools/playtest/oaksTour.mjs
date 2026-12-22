@@ -48,13 +48,8 @@
 // walks them to THE RAID ARENA and up its hall to the telescope, which swings
 // to the first gym by itself (`src/game/base/firstGym.ts`).
 //
-// --own-way, from --mission=3 on: ESC on the walk out. Oak lets them go and
-// goes home, and the piece wakes as they stand there, watched from where they
-// are, with the thing still theirs to hand over; the next keeper is at the
-// next cloud's edge (with --mission=3, the lab and BROCK). With --mission=14 they then hand the
-// SUN HAT over to the COURSE KEEPER themselves, and the ending plays there,
-// Oak on the radio. Fails if Oak does not go: he once stood against them until
-// they moved (22 Dec 2026).
+// --run, from --mission=3 on: ESC on the walk out. The two of them run, and
+// everything else is as it was: nobody is got round. Fails if they do not run it.
 //
 // --reload, from --mission=3 on: out in the yard with Oak on the short walk,
 // the page is reloaded and CONTINUE pressed, as a save taken mid-walk is come
@@ -87,7 +82,7 @@
 // Every line said is printed, a picture is taken of each, and eight of them
 // are laid side by side as a strip. Fails on any line out of order.
 //
-//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--told=N] [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--phone=portrait [--dpr=1] | --window=WxH] [--before]
+//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--told=N] [--run | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--phone=portrait [--dpr=1] | --window=WxH] [--before]
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -112,7 +107,7 @@ if (tab && !port) throw new Error('--tab carries on in a tab of the browser on -
 const mission = Number(option('mission') ?? '1');
 // A build from before the tour went on: photograph what it does, and check nothing.
 const before = args.includes('--before');
-const ownWay = args.includes('--own-way');
+const run = args.includes('--run');
 // His four goodbyes, one further on at every mission from the third (`OAK_GOODBYES`).
 const oakIsOff = [
   /^OAK: "I'm off back to my lab\. Well done!"$/,
@@ -134,8 +129,8 @@ const LADDER = MISSION_LADDER;
 if (!before && mission > 3 && mission < LADDER.length) {
   throw new Error(`mission ${mission} is met at the rail: wayHome.mjs --missions=${mission} --to-the-edge plays it, and --before here plays the walk of a build from before 22 Dec 2026`);
 }
-if (!base || !outDir || !(mission >= 1 && mission <= LADDER.length) || ((ownWay || reloadMidWalk) && mission < 3) || (ownWay && reloadMidWalk)) {
-  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--told=N] [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N] [--phone=portrait [--dpr=1]]');
+if (!base || !outDir || !(mission >= 1 && mission <= LADDER.length) || ((run || reloadMidWalk) && mission < 3) || (run && reloadMidWalk)) {
+  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--told=N] [--run | --reload] [--names | --name=ASH] [--live] [--port=N] [--phone=portrait [--dpr=1]]');
 }
 mkdirSync(outDir, { recursive: true });
 const url = new URL(base);
@@ -240,14 +235,7 @@ const ARROW_UNDER_A_BUBBLE = `const m = b.yardWayMark; if (!m) return null; cons
   return over ? { spot: m.spot, bubble: { x: over.x, y: over.y } } : null;`;
 
 /** What each tour says, in order: every one of these must be heard, in this order. */
-const OWN_WAY_ENDING = [
-  /^OAK: "You've got the GIRL'S SUN HAT! Come on, this way!"$/,
-  /^OAK: "Off you go, then! I know the way\."$/,
-  /Her hat! She'll be over the moon\./,
-  /^Oak on the radio: that was the last of the cloud!/,
-  /^Oak on the radio: now come and find me in THE RAID ARENA!$/,
-];
-const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
+const EXPECTED = {
   1: [
     // Said out at THE RAID ARENA's door: he no longer leads, so no "Follow me!".
     /^OAK: "(Let's get .+ to JOY!|JOY's waiting\. Come on!)"$/,
@@ -269,16 +257,14 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     // his parcel waits for them at his lab's cloud.
     /^OAK: "Settled in\? Come and find me!"$/,
   ],
-  3: ownWay
-    ? [/^OAK: "You've got my PARCEL! Come on, this way!"$/, /^OAK: "Off you go, then! I know the way\."$/]
-    : [
-        /^OAK: "You've got my PARCEL! Come on, this way!"$/,
-        /^OAK: "Ah! The custom POKé BALL I ordered! Thank you!"$/,
-        /^OAK: "BROCK asking for help\? That's a first!"$/,
-        /^BROCK: "TEAM PLANET took my tools! BROCK'S CRATE/,
-        // The first chapter over, they go where they like. His signposts wait until the crate is home: one job at a time.
-        /^OAK: "You're free to explore now! .+"$/,
-      ],
+  3: [
+    /^OAK: "You've got my PARCEL! Come on, this way!"$/,
+    /^OAK: "Ah! The custom POKé BALL I ordered! Thank you!"$/,
+    /^OAK: "BROCK asking for help\? That's a first!"$/,
+    /^BROCK: "TEAM PLANET took my tools! BROCK'S CRATE/,
+    // The first chapter over, they go where they like. His signposts wait until the crate is home: one job at a time.
+    /^OAK: "You're free to explore now! .+"$/,
+  ],
   4: [
     /^OAK: "You've got BROCK'S CRATE! Come on, this way!"$/,
     /^BROCK: "My crate! /,
@@ -289,12 +275,12 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     // His board, once and in one line.
     /^OAK: "There's a job on my board too, whenever you like\."$/,
   ],
-}[mission] ?? (ownWay ? [/^OAK: "You've got .*! Come on, this way!"$/, /^OAK: "Off you go, then! I know the way\."$/] : [
+}[mission] ?? [
   /^OAK: "You've got .*! Come on, this way!"$/,
   ...(mission < LADDER.length
     ? [/^OAK: "(?!I'm off)[^"]*"$/, oakIsOff]
     : [/^OAK: "That was the last of the cloud! The whole harbour, awake again\."$/, /^OAK: "And every one of them has you to thank\. (?:Now, to the telescope!|I'll be in my lab!)"$/]),
-]);
+];
 
 try {
   const wait = (ms, frameMs = 100) =>
@@ -400,7 +386,6 @@ try {
   let sawStamp = false;
   let sawDoor = false;
   let sawCheer = null;
-  let spokeToKeeper = false;
   let outside = false;
   let reloaded = null;
   let wentIn = false;
@@ -410,7 +395,7 @@ try {
   let inTheHall = null;
   let upTheHall = null;
   /** The walks that end in the hall with him: to the rail after the first mission, and to the telescope after the last. */
-  const toTheHall = mission === 1 || (mission === LADDER.length && !ownWay);
+  const toTheHall = mission === 1 || mission === LADDER.length;
   let firstGym = null;
   let sawLook = false;
   // Mission 4: into BROCK'S WORKSHOP behind him, his show at his bench, and his screen.
@@ -640,11 +625,12 @@ try {
         const tray = await page.evaluate(`[...document.querySelectorAll('.tp-chip:not(.is-spare)')].map((c) => (c.classList.contains('is-inert') ? \`(\${c.textContent})\` : c.textContent))`);
         check(tray.length > 0 && tray.every((label) => label === 'LOOK' || label.startsWith('(')), `the pad offers only LOOK while Oak walks the player (${tray.join(', ')})`);
       }
-      if (ownWay) {
+      if (run) {
         await wait(1200);
-        await shot('your-own-way-named', true);
+        await shot('run-named', true);
         await press('Escape');
-        await wait(200);
+        const ran = await page.evaluate(`(() => { const b = ${BASE}; return { running: b.escort?.running === true, oak: b.walkers.some((w) => !w.gone) }; })()`);
+        check(ran.running && ran.oak, `ESC has the two of them run, and Oak goes nowhere without them (${JSON.stringify(ran)})`);
         continue;
       }
       // A save come back to mid-walk: reloaded, and CONTINUE on the title.
@@ -707,13 +693,6 @@ try {
       await shot(`said-${heard.length}`, beat === 0 || beat === EXPECTED.length - 1 || /POLICEMAN|OFFICER|Well|MEDICINE BAG|LEFTOVERS/.test(line));
       await press('Space');
       await wait(300);
-      continue;
-    }
-    // Their own way at the last mission: the COURSE KEEPER, spoken to, takes it.
-    if (ownWay && mission === LADDER.length && outside && !spokeToKeeper && !at.line && at.phase === null && !at.cheer && quiet > 40) {
-      spokeToKeeper = true;
-      // Her bank is awake, so Bram is about the harbour on his beat rather than at a shore: spoken to there.
-      await page.evaluate(`(() => { const b = ${BASE}; b.speakForFavour({ id: 'course-keeper' }, b.currentTile); })()`);
       continue;
     }
     // Home from the first raid, "To the rail!" goes on into the hall: the tour
@@ -784,12 +763,11 @@ try {
     // and Oak leads off straight after: nothing is said between the two.
     check(asked >= 0 && EXPECTED[0].test(heard[asked + 1] ?? ''), `YOUR NAME? came once the hall had finished, and the tour straight after it (${JSON.stringify(heard.slice(Math.max(0, asked - 1), asked + 2))})`);
   }
-  if (!ownWay && mission < LADDER.length) check(sawStamp, 'a mission ribbon was stamped on the screen');
+  if (mission < LADDER.length) check(sawStamp, 'a mission ribbon was stamped on the screen');
   if (!before) {
     // Oak walks them: on every walk of his, the keys steered nothing, and his tale was told a line at a time, never again.
     console.log(`     walked by Oak: ${walkedFrames.count} frames, a key held against the walk on each`);
-    // Their own way is taken on the first steps out, before a key is held against him or a line of the tale is up long.
-    if (!ownWay) check(walkedFrames.count > 0, 'Oak walked them somewhere, with the keys held against him');
+    check(walkedFrames.count > 0, 'Oak walked them somewhere, with the keys held against him');
     check(steered.length === 0, `no key steered the player off the way Oak walked them (${JSON.stringify(steered.slice(0, 3))})`);
     const taleFrom = reloaded?.toldBefore ?? Number(savedAtStart?.raidProgress?.arenaTaleTold ?? 0);
     const told = (await saved()).raidProgress.arenaTaleTold ?? 0;
@@ -797,9 +775,9 @@ try {
     check(new Set(taleHeard).size === taleHeard.length, 'no line of the tale was said twice');
     check(taleHeard.every((line, index) => index === 0 || ARENA_TALE.indexOf(line) === ARENA_TALE.indexOf(taleHeard[index - 1]) + 1), 'the tale was told in its order');
     check(taleHeard.length === 0 || ARENA_TALE.indexOf(taleHeard[0]) === taleFrom, 'the tale took up where the last walk left it');
-    if (!ownWay) check(told === taleFrom + taleHeard.length, `the save has heard every line said and no other (${told})`);
+    check(told === taleFrom + taleHeard.length, `the save has heard every line said and no other (${told})`);
     // The first mission's four walks tell the why; every later walk of his goes on with it until it is told.
-    if (taleFrom < ARENA_TALE.length && !ownWay) check(taleHeard.length >= (mission === 1 ? 4 : 1), `Oak told some of his tale on the way (${taleHeard.length} lines)`);
+    if (taleFrom < ARENA_TALE.length && !run) check(taleHeard.length >= (mission === 1 ? 4 : 1), `Oak told some of his tale on the way (${taleHeard.length} lines)`);
     if (mission === 1) check(taleHeard.at(-1) === ARENA_TALE[3], `up the hall to the rail, he says why they jump (${JSON.stringify(taleHeard.at(-1))})`);
     check(stops.filter((stop) => stop.oak).length === 0, `walked straight to the floor arrow, never stopped short against Oak (${JSON.stringify(stops)})`);
     check(arrowsHidden.length === 0, `the floor arrow was never under a thought bubble (${JSON.stringify(arrowsHidden)})`);
@@ -827,12 +805,10 @@ try {
   if (mission === LADDER.length) {
     check(Boolean(sawCheer), `every mission's thing rose over the player, and fireworks went up (${JSON.stringify(sawCheer)})`);
     check((progress.firstWordsHeard ?? []).includes('harbourAwake'), 'the ending is heard, so it never plays twice');
-    if (!ownWay) {
-      check(inTheHall?.walkedUp?.up === true, `Oak walked them up THE RAID ARENA's hall (${JSON.stringify(inTheHall?.walkedUp)})`);
-      check(firstGym?.card?.title === 'CERULEAN GYM', `the glass swung to the first gym (${JSON.stringify(firstGym?.card)})`);
-      check(progress.firstWordsHeard.includes('firstGym'), 'shown, so it never swings by itself twice');
-      check(upTheHall?.oakAtTheRail === true && upTheHall.hallWalk === null, `Oak stands in his place at the rail (${JSON.stringify(upTheHall?.hallWalk)})`);
-    }
+    check(inTheHall?.walkedUp?.up === true, `Oak walked them up THE RAID ARENA's hall (${JSON.stringify(inTheHall?.walkedUp)})`);
+    check(firstGym?.card?.title === 'CERULEAN GYM', `the glass swung to the first gym (${JSON.stringify(firstGym?.card)})`);
+    check(progress.firstWordsHeard.includes('firstGym'), 'shown, so it never swings by itself twice');
+    check(upTheHall?.oakAtTheRail === true && upTheHall.hallWalk === null, `Oak stands in his place at the rail (${JSON.stringify(upTheHall?.hallWalk)})`);
   } else {
     check(!sawCheer, 'no ending: the ladder is not done');
   }
@@ -855,22 +831,13 @@ try {
       check(after.keeper === null, `nobody waits at a shore: the cloud is gone (${JSON.stringify(after.keeper)})`);
     }
     check(after.offBeat.length === 0, 'everybody is back where they belong');
-    if (mission === 4 && !ownWay) {
+    if (mission === 4) {
       check(brocksShow !== null, `BROCK led them into his workshop and showed them a build at his bench (${JSON.stringify(brocksShow)})`);
       check(Boolean(brocksScreen?.named), `his screen opened on a build (${JSON.stringify(brocksScreen)})`);
       check(brocksScreen?.after?.way?.x === 7 && brocksScreen.after.way.y === 11, `back from his screen, the floor arrow is on his mat, the way out to Oak (${JSON.stringify(brocksScreen?.after?.way)})`);
       check(outOfTheWorkshop, 'they walked back out of his door to Oak');
     }
-    if (ownWay) {
-      check(!sawStamp, 'no ribbon was stamped: they went their own way');
-      if (mission === LADDER.length) {
-        check(progress.errands.find((e) => e.id === LADDER[mission - 1])?.status === 'completed', 'they handed it over themselves');
-      } else {
-        check(progress.errands.find((e) => e.id === LADDER[mission - 1])?.status === 'started', 'the parcel is still theirs to hand over at home');
-      }
-    } else {
-      check(progress.errands.find((e) => e.id === LADDER[mission - 1])?.status === 'completed', 'the thing was handed over');
-    }
+    check(progress.errands.find((e) => e.id === LADDER[mission - 1])?.status === 'completed', 'the thing was handed over');
     await shot('the-next-keeper');
   } else if (mission === 1) {
     // "To the rail!" is a walk with him: in the hall together, and he in his place at the rail.

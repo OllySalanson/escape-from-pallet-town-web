@@ -2,7 +2,7 @@
 // same evening on either side of it (`openedToTheSky` in
 // `src/game/scenes/battleBackdrop.ts`; `docs/screens/fight-sky/`).
 //
-//   TZ=<zone> node tools/playtest/fightSky.mjs <pixels build url> <dir> [--window=WxH | --phone=portrait|small] [--foes=pidgey,shellder,gastly,charmander] [--double] [--film [--who=blue]] [--live] [--reload] [--seed=4]
+//   TZ=<zone> node tools/playtest/fightSky.mjs <pixels build url> <dir> [--window=WxH | --phone=portrait|small] [--foes=pidgey,shellder,gastly,charmander] [--double] [--film [--who=blue]] [--live] [--reload] [--blows=2] [--seed=4]
 //
 // The hour is the player's own clock, so it is the page's time zone: `TZ` names
 // one. `valley.png` is the raid the moment before, `fight-<foe>.png` the commands
@@ -12,9 +12,9 @@
 // picture every 50 ms (`film-00000.png`...).
 // `--live` starts the fight at real speed and says how its frames came;
 // `--reload` closes the page in the fight and comes back to it. Both are with a wild
-// Pokemon, or with `--who=blue` against that hunter, two blows in. It says what the
-// raid's hour was and what drawing the field cost, and fails if the fight's hour
-// is another.
+// Pokemon, or with `--who=blue` against that hunter, two blows in (`--blows=1` for one
+// whose Pokemon does not last two). It says what the raid's hour was and what drawing
+// the field cost, and fails if the fight's hour is another.
 import { GAME, sceneIs } from './deploy.mjs';
 import { planetArgs, planetRaid } from './planetRaid.mjs';
 
@@ -90,7 +90,7 @@ async function stills(clock) {
   } else await world(`(${start}, 0)`);
   await toTheCommands();
   await shoot(`fight-${who ?? foes[0]}`);
-  for (let blow = 0; who && blow < 2; blow += 1) {
+  for (let blow = 0; who && blow < Number(option('blows') ?? 2); blow += 1) {
     await press('Space');
     await wait(400);
     await press('Space');
