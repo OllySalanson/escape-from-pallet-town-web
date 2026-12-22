@@ -23,6 +23,7 @@ import {
   type GridArrangement,
   type GridCargo,
   type GridPacking,
+  type GridPlacement,
   type GridSize,
   type ItemId,
   type PackItemId,
@@ -629,6 +630,63 @@ export class DeploymentFlow {
     this.refillSecureSlot();
     this.holdLayouts();
     return undefined;
+  }
+
+  /**
+   * Puts a different pack on, and whatever it has no squares for goes back in
+   * the chest: taking twelve things out by hand before the Satchel would go on
+   * was an errand (the menus audit, 21 Dec 2026).
+   *
+   * @returns Whether it went on.
+   */
+  public wearPack(itemId: PackItemId): boolean {
+    if (this.stash.itemCount(itemId) <= 0 || itemId === this.packItemId) {
+      return false;
+    }
+    for (const over of packContents(this.packToKeep, packGridFor(itemId)).overflow) {
+      this.setItemQuantity(over.itemId as ItemId, this.itemQuantity(over.itemId as ItemId) - over.quantity);
+    }
+    return this.choosePack(itemId) === undefined;
+  }
+
+  /**
+   * The pack with `more` of a supply in it: nothing already in it moves, and
+   * only where the room is there but in pieces is the whole of it packed again.
+   * Null when it is full.
+   */
+  private packedWith(itemId: ItemId, more: number): { readonly layout: GridPacking; readonly tidied: boolean } | null {
+    if (more <= 0 || isFoundOnly(itemId) || this.itemQuantity(itemId) + more > this.stash.itemCount(itemId)) {
+      return null;
+    }
+    const contents = { ...this.packedContents, [itemId]: this.itemQuantity(itemId) + more };
+    const asItStands = packContents(contents, this.bagGrid, [], arrangementOf(this.bagLayout()));
+    if (asItStands.overflow.length === 0) {
+      return { layout: asItStands, tidied: false };
+    }
+    const again = packContents(contents, this.bagGrid);
+    return again.overflow.length === 0 ? { layout: again, tidied: true } : null;
+  }
+
+  /** Whether `more` of a supply would go in, and the square it would lie on unless the pack is packed again for it. */
+  public wouldLand(itemId: ItemId, more: number): { readonly seat: GridPlacement | null } | null {
+    const packed = this.packedWith(itemId, more);
+    if (!packed) {
+      return null;
+    }
+    const before = this.bagLayout().placements;
+    const lands = (one: GridPlacement): boolean => one.itemId === itemId && !before.some((had) => had.itemId === itemId && had.x === one.x && had.y === one.y);
+    return { seat: packed.tidied ? null : (packed.layout.placements.find(lands) ?? null) };
+  }
+
+  /** Puts `more` of a supply in where `wouldLand` said. Whether it went. */
+  public putInBag(itemId: ItemId, more: number): boolean {
+    const packed = this.packedWith(itemId, more);
+    if (!packed) {
+      return false;
+    }
+    this.bagSeats = arrangementOf(packed.layout);
+    this.bagArranged = true;
+    return this.setItemQuantity(itemId, this.itemQuantity(itemId) + more) === undefined;
   }
 
   /**

@@ -11762,11 +11762,11 @@ export class BaseScene extends Phaser.Scene {
     this.chestImage?.setFrame(STORAGE_CHEST_SHEET.open);
     this.time.delayedCall(CHEST_LID_MS, () => {
       this.chestOpening = false;
-      this.openThings(undefined, true);
+      this.openThings(true);
     });
   }
 
-  private openThings(start?: ThingsSceneData['start'], chest = false): void {
+  private openThings(chest = false): void {
     if (this.leaving || this.choosing) {
       return;
     }
@@ -11789,13 +11789,16 @@ export class BaseScene extends Phaser.Scene {
       }
       this.closeUp?.refresh();
       this.showMoment();
-      // P on the chest's THINGS, or a click on its POKéMON tab or its team,
-      // goes on to the POKéMON tab.
+      // P on the bag, or its TEAM board, goes on to TEAM; its other board to
+      // RESCUE, which is still there under it when it was opened from there.
       if (thenTeam) {
         this.time.delayedCall(0, () => this.openChestPokemon(chest, giveOnTeam));
+      } else if (thenRescue && !this.rescue) {
+        this.time.delayedCall(0, () => this.openHallPanel('locker'));
       }
     });
     let thenTeam = false;
+    let thenRescue = false;
     // U on a piece of gear: the POKÉMON tab opens with it in hand.
     let giveOnTeam: string | undefined;
     const pit = Boolean(this.place.room?.pit);
@@ -11807,7 +11810,14 @@ export class BaseScene extends Phaser.Scene {
         giveOnTeam = give;
       },
       ...(this.kit ? { flow: this.kit.flow } : {}),
-      ...(start ? { start } : {}),
+      // Not from the edge of the pit: the friend on the cap is already in the picture there.
+      ...(this.kit && !this.edge
+        ? {
+            openRescue: () => {
+              thenRescue = true;
+            },
+          }
+        : {}),
       ...(chest ? { chest } : {}),
       view: {
         covers: (gamePixels) => this.panelLean.setCover(pit ? 0 : gamePixels),
@@ -11855,7 +11865,7 @@ export class BaseScene extends Phaser.Scene {
       }
       this.showMoment();
       if (thenThings) {
-        this.time.delayedCall(0, () => this.openThings(undefined, chest));
+        this.time.delayedCall(0, () => this.openThings(chest));
       }
       // The partner swap BILL'S PC used to offer: on the hub's own screen for it.
       if (thenSwap) {
