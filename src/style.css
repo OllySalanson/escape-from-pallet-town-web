@@ -5952,6 +5952,30 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   gap: calc(var(--u) * 6);
   padding: calc(var(--u) * 2) calc(var(--u) * 3);
 }
+/* Named where it stands, in the box the fight is told in: the box is the
+   fight's own, drawn by the scene, and this is only what is asked in it. */
+.menu-overlay.pixel-ui.naming-over-the-field {
+  overflow: hidden;
+  background: none;
+}
+:where(.pixel-ui) .naming-in-the-box {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+  padding: calc(var(--u) * 4) calc(var(--u) * 10);
+}
+:where(.pixel-ui) .naming-asks {
+  min-width: 0;
+  display: grid;
+  gap: calc(var(--u) * 3);
+}
+:where(.pixel-ui) .naming-answers {
+  display: grid;
+  gap: calc(var(--u) * 4);
+}
 /* The player naming themselves at THE BOLTHOLE's door has no Pokemon beside
    the line, so the line has the window to itself. */
 :where(.pixel-ui) .naming-body.is-single {

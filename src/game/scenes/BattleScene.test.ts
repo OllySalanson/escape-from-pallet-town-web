@@ -28,12 +28,15 @@ vi.mock('phaser', () => ({
  * The naming screen is a DOM overlay, and this suite has no DOM: the stand-in
  * records who it was opened for and hands the test the answer to give.
  */
+interface NamedInTheBox {
+  readonly heard: (more: boolean) => void;
+}
 const naming = vi.hoisted(() => ({
-  opened: [] as { pokemon: unknown; answer: (typed: string | null) => void }[],
+  opened: [] as { pokemon: unknown; answer: (typed: string | null) => void; inTheBox: NamedInTheBox | undefined }[],
 }));
 vi.mock('../ui/NamingScreenOverlay', () => ({
-  openNamingScreen: (_scene: unknown, view: { pokemon: unknown }, answer: (typed: string | null) => void) => {
-    naming.opened.push({ pokemon: view.pokemon, answer });
+  openNamingScreen: (_scene: unknown, view: { pokemon: unknown }, answer: (typed: string | null) => void, inTheBox?: NamedInTheBox) => {
+    naming.opened.push({ pokemon: view.pokemon, answer, inTheBox });
   },
 }));
 
@@ -4365,6 +4368,44 @@ describe("a Pokemon's own cry", () => {
       expect(wild.name).toBe('Sparky');
       expect(scene.party.pokemon).toContain(wild);
       expect(scene.party.pokemon.find((member) => member === wild)?.name).toBe('Sparky');
+      expect(fadeOut).toHaveBeenCalledTimes(1);
+    });
+
+    /** The same, with the one caught standing beside the player's own (`feel/hearsItsName.ts`). */
+    const namedWhereItStands = () => {
+      const caught = caughtPidgey();
+      const friend = { listens: vi.fn(), hears: vi.fn(), lovesIt: vi.fn(), update: vi.fn() };
+      const stage = { width: 320, height: 240, zoom: 1 };
+      const said = { setScale: vi.fn(), destroy: vi.fn() };
+      const { add } = caught.scene as unknown as { add: object };
+      Object.assign(caught.scene, { joinsYou: friend, scale: stage, add: { ...add, text: () => said, graphics: graphicsStub } });
+      caught.scene.selectedCommand = 0;
+      caught.scene.confirm();
+      return { ...caught, friend };
+    };
+
+    it('is named where it stands: it turns round, hears every letter, and has jumped for its name before the picture goes dark', () => {
+      const { scene, wild, fadeOut, friend } = namedWhereItStands();
+
+      expect(friend.listens).toHaveBeenCalledWith('pokemon-front-16', expect.any(Number));
+      naming.opened[0].inTheBox?.heard(true);
+      naming.opened[0].inTheBox?.heard(false);
+      expect(friend.hears.mock.calls).toEqual([[true], [false]]);
+
+      naming.opened[0].answer('Biscuit');
+
+      expect(wild.name).toBe('Biscuit');
+      expect(friend.lovesIt).toHaveBeenCalledTimes(1);
+      expect(fadeOut).not.toHaveBeenCalled();
+      expect((scene as unknown as { lovingIt: number }).lovingIt).toBeLessThanOrEqual(400);
+    });
+
+    it('has nothing to jump for with its name left blank, and the picture goes dark at once', () => {
+      const { fadeOut, friend } = namedWhereItStands();
+
+      naming.opened[0].answer(' ');
+
+      expect(friend.lovesIt).not.toHaveBeenCalled();
       expect(fadeOut).toHaveBeenCalledTimes(1);
     });
 

@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { nicknameCharacters } from '../pokemon';
 import { MenuOverlay } from './MenuOverlay';
-import { type NamingView, namingCountLine, namingScreenMarkup } from './namingScreen';
+import { type NamingView, namingCountLine, namingInTheBoxMarkup, namingScreenMarkup } from './namingScreen';
 
 /**
  * Presses that reach the naming screen this soon after it opens are ignored. It
@@ -10,6 +10,14 @@ import { type NamingView, namingCountLine, namingScreenMarkup } from './namingSc
  * the move chooser waits (`MOVE_CHOOSER_ARMING_MS`).
  */
 export const NAMING_SCREEN_ARMING_MS = 350;
+
+/** Named where it stands, with the field it stands on in sight (`feel/hearsItsName.ts`). */
+export interface NamedInTheBox {
+  /** The box what is said is said in, in the scene's own pixels, as it is now: a phone may turn. */
+  readonly box: () => { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+  /** A letter more, or one taken back. */
+  readonly heard: (more: boolean) => void;
+}
 
 /**
  * Opens the naming screen over the scene and calls back once with what was
@@ -20,11 +28,14 @@ export const NAMING_SCREEN_ARMING_MS = 350;
  * The field is the one control on the screen that owns its keys, so the
  * overlay reads none of a keystroke meant for the text (`overlayKeyboard.ts`):
  * its Escape and arrows are read on key *up*, as the stash's box name is.
+ *
+ * Given a box, it is that box and nothing else: no page is put over the scene.
  */
 export function openNamingScreen(
   scene: Phaser.Scene,
   view: NamingView,
   onDone: (typed: string | null) => void,
+  inTheBox?: NamedInTheBox,
 ): MenuOverlay {
   let settled = false;
   const openedAt = performance.now();
@@ -37,7 +48,7 @@ export function openNamingScreen(
     overlay.destroy();
     onDone(typed);
   };
-  const overlay: MenuOverlay = new MenuOverlay(scene, 'naming-menu pixel-ui wood-floor', (event) => {
+  const overlay: MenuOverlay = new MenuOverlay(scene, inTheBox ? 'naming-over-the-field pixel-ui' : 'naming-menu pixel-ui wood-floor', (event) => {
     if (event.key === 'Escape') {
       event.preventDefault();
       settle(null);
@@ -48,8 +59,22 @@ export function openNamingScreen(
     }
   });
   overlay.root.setAttribute('aria-label', 'Give a nickname');
-  overlay.root.innerHTML = namingScreenMarkup(view);
+  overlay.root.innerHTML = inTheBox ? namingInTheBoxMarkup(view) : namingScreenMarkup(view);
   const form = overlay.root.querySelector<HTMLFormElement>('[data-naming-form]');
+  if (form && inTheBox) {
+    // Over the box as it is drawn, wherever the picture stands on the page.
+    const lay = (): void => {
+      const [canvas, page] = [scene.game.canvas.getBoundingClientRect(), overlay.root.getBoundingClientRect()];
+      const pixel = canvas.width / scene.scale.width;
+      const { x, y, width, height } = inTheBox.box();
+      form.style.left = `${canvas.left - page.left + x * pixel}px`;
+      form.style.top = `${canvas.top - page.top + y * pixel}px`;
+      form.style.width = `${width * pixel}px`;
+      form.style.height = `${height * pixel}px`;
+    };
+    lay();
+    overlay.onMeasure = lay;
+  }
   const field = overlay.root.querySelector<HTMLInputElement>('[data-naming-field]');
   const count = overlay.root.querySelector<HTMLElement>('[data-naming-count]');
   const typed = (): string => field?.value ?? '';
@@ -60,8 +85,13 @@ export function openNamingScreen(
     };
     // Only what a nickname may hold is kept as it is typed, so the line never
     // shows a letter that would be taken out when it is given.
+    let had = 0;
     field.addEventListener('input', () => {
       const kept = nicknameCharacters(field.value);
+      if (kept.length !== had) {
+        inTheBox?.heard(kept.length > had);
+        had = kept.length;
+      }
       if (kept !== field.value) {
         const caret = Math.max(0, (field.selectionStart ?? kept.length) - (field.value.length - kept.length));
         field.value = kept;
