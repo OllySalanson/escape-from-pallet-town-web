@@ -1824,10 +1824,9 @@ spinner floor, the lift and the door the Card Key opens.
    is let into the dividing wall: the hideout's own stair, because what goes
    down from here is the hideout.
 3. **The shutter.** At the stair's foot on B1F, the Rocket Hideout's shutter
-   stands across the only corridor on. Faced without the card it says, in
-   FireRed's words, "No! It needs the Card Key!"; with it, "Bingo! The Card
-   Key opened the door!", and it stays open for the rest of the raid. The card
-   is not used up.
+   stands across the only corridor on. Faced without the card it clanks and a
+   Card Key shakes no over it; with it, the card nods, and it stays open for
+   the rest of the raid. The card is not used up.
 4. **The lift, dead.** B1F's hall has the lift in its back wall, captioned
    ELEVATOR / NO POWER. Pressed, it says "The elevator doesn't work..." -
    the hideout grunt's own line - and that a generator somewhere has stopped.

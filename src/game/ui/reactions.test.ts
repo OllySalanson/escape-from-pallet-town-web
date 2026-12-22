@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { PRICE_SHOWN_MS, REACTION_MS, headShake, knockedClock, thumpSwell } from './reactions';
+import {
+  CRATE_LANDS_MS,
+  CRATE_OPEN_MS,
+  LEAVES_MS,
+  PRICE_SHOWN_MS,
+  REACTION_MS,
+  SNAP_MS,
+  crateOpening,
+  headNod,
+  headShake,
+  knockedClock,
+  shakenLeaves,
+  snappedHalves,
+  thumpSwell,
+} from './reactions';
 
 /** A reaction read a frame at a time, as a 60-frames-a-second screen draws it. */
 const frames = (until: number): number[] => Array.from({ length: Math.ceil(until / 16) + 4 }, (_each, index) => index * 16);
@@ -27,6 +41,60 @@ describe('headShake', () => {
     const turns = seen.filter((shift, index) => index > 0 && shift !== seen[index - 1]).length;
     expect(new Set(seen)).toEqual(new Set([-1, 1]));
     expect(turns).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('headNod', () => {
+  it('goes down and up again, never to either side of where it stood, and is over with the rest', () => {
+    const seen = frames(REACTION_MS).map((at) => headNod(at));
+    const dips = seen.filter((dip, index) => dip === 1 && (seen[index - 1] ?? 0) === 0).length;
+    expect(dips).toBeGreaterThanOrEqual(2);
+    expect(headNod(REACTION_MS)).toBe(0);
+    expect(frames(REACTION_MS).every((at) => headNod(at, true) === 0)).toBe(true);
+  });
+});
+
+describe('crateOpening', () => {
+  it('is off the ground on the first frame, and down with its lid open before the panel is up', () => {
+    expect(crateOpening(0)).toEqual({ rise: 2, lid: 'shut' });
+    expect(crateOpening(CRATE_LANDS_MS)).toEqual({ rise: 0, lid: 'open' });
+    expect(CRATE_LANDS_MS).toBeLessThan(CRATE_OPEN_MS);
+    expect(CRATE_OPEN_MS).toBeLessThanOrEqual(REACTION_MS);
+  });
+
+  it('goes up and comes down once, its lid only ever opening', () => {
+    const poses = frames(CRATE_OPEN_MS).map((at) => crateOpening(at));
+    const top = poses.findIndex((pose) => pose.rise === Math.max(...poses.map((each) => each.rise)));
+    poses.slice(1, top).forEach((pose, index) => expect(pose.rise).toBeGreaterThanOrEqual(poses[index].rise));
+    poses.slice(top + 1).forEach((pose, index) => expect(pose.rise).toBeLessThanOrEqual(poses[top + index].rise));
+    const lids = poses.map((pose) => ['shut', 'ajar', 'open'].indexOf(pose.lid));
+    expect(lids).toEqual([...lids].sort((one, other) => one - other));
+  });
+
+  it('waits shut on the ground for a pick still turning, and is only open under reduced motion', () => {
+    expect(crateOpening(-1)).toEqual({ rise: 0, lid: 'shut' });
+    expect(crateOpening(0, true)).toEqual({ rise: 0, lid: 'open' });
+  });
+});
+
+describe('what is shaken loose', () => {
+  it('comes down off the tree a leaf at a time, in whole pixels, and is all down by the end', () => {
+    const seen = frames(LEAVES_MS).map((at) => shakenLeaves(at));
+    expect(seen[0].length).toBeGreaterThan(0);
+    expect(Math.max(...seen.map((leaves) => leaves.length))).toBeGreaterThanOrEqual(3);
+    expect(seen.flat().every((leaf) => Number.isInteger(leaf.x) && Number.isInteger(leaf.y))).toBe(true);
+    expect(shakenLeaves(LEAVES_MS)).toEqual([]);
+    expect(shakenLeaves(100, true)).toEqual([]);
+  });
+
+  it('throws the two halves of a snapped pick apart and down, and then there is no pick', () => {
+    const [early, late] = [snappedHalves(20)!, snappedHalves(SNAP_MS - 1)!];
+    expect(early.left.x).toBeLessThan(early.right.x);
+    expect(late.right.x - late.left.x).toBeGreaterThan(early.right.x - early.left.x);
+    expect(late.left.y).toBeGreaterThan(early.left.y);
+    expect(snappedHalves(SNAP_MS)).toBeNull();
+    // Still seen in two under reduced motion, where it lay.
+    expect(snappedHalves(20, true)).toEqual(snappedHalves(200, true));
   });
 });
 

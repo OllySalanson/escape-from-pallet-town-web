@@ -800,12 +800,9 @@ export function poisForMap(mapId: WorldMapId): readonly WorldPoi[] {
 }
 
 /**
- * What a locked crate says to a raid with no Lockpick: FireRed's own words for
- * a lock (`CinnabarIsland_Text_DoorIsLocked`), then what would open it.
+ * What the corner says beside a Lockpick when a raid without one tries a
+ * locked crate. The crate rattles and a Lockpick shakes no over it
+ * (`worldReactions.ts`); what it is called and who has one is all that is left
+ * that a picture cannot say.
  */
-export function lockedCrateLines(poi: WorldPoi): readonly string[] {
-  return [
-    `${poi.label}: the crate is locked…`,
-    'A Lockpick in the pack would open it. Bill trades them, and they turn up in the field.',
-  ];
-}
+export const LOCKED_CRATE_WORDS = 'BILL TRADES LOCKPICKS';

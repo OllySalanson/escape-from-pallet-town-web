@@ -87,6 +87,7 @@ import {
   type FigureSpeciesId,
 } from '../world/pokemonFigures';
 import {
+  BERRY_TREE_LEAVES,
   BERRY_TREE_SWAY_MS,
   BERRY_TREE_TEXTURE,
   berryItemId,
@@ -346,7 +347,7 @@ import {
 } from '../run/raidSettlement';
 import { BASE_STAGE_WIDTH } from '../display/stage';
 import { RaidHud, type ClockBlow } from '../ui/RaidHud';
-import { PRICE_SHOWN_MS, REACTION_MS, knockedClock, thumpSwell, type KnockedClock } from '../ui/reactions';
+import { CRATE_OPEN_MS, PICK_TURNS_MS, PRICE_SHOWN_MS, REACTION_MS, knockedClock, thumpSwell, type CratePose, type KnockedClock } from '../ui/reactions';
 import { MapScreen, chartOfMap, warmChart } from '../ui/MapScreen';
 import { PanelLean, type SidePanelView } from '../ui/sidePanel';
 import { HunterEdgeGlow } from '../ui/HunterEdgeGlow';
@@ -600,7 +601,8 @@ import {
   tryCollectLoot,
   type WorldLoot,
 } from '../world/loot';
-import { lockedCrateLines, openPoi, type WorldPoi } from '../world/pois';
+import { LOCKED_CRATE_WORDS, openPoi, type WorldPoi } from '../world/pois';
+import { WorldReactions, type Above, type Movable } from '../world/worldReactions';
 import {
   BAG_DROP_DELAY_MS,
   BAG_GLINT_LINE,
@@ -801,6 +803,13 @@ const CLOCK_GIFT_DROP_PX = 10;
 const REFUSED_FIND_SHAKE_MS = 60;
 const REFUSED_FIND_SHOWN_MS = 500;
 const REFUSED_FIND_FADE_MS = 250;
+/** How far down its tile a crate stands while it is worked from on top of it: in front of the player, who is seen over its lid. */
+const CRATE_IN_FRONT_PX = 5;
+/** How far above its own tile the middle of a berry tree's crown is. */
+const BERRY_CROWN_RISE_PX = 2;
+/** What the corner says where a picture of the thing cannot: where one comes from, and that it is spent. */
+const RUBBLE_WORDS = 'BILL TRADES PICKAXES';
+const LOCKPICK_SPENT_WORDS = 'THE LOCKPICK SNAPPED';
 /**
  * What a ride says as it comes in where the player can see it: the Bicycle's
  * own bell, and a boat's horn off the water. A bird and a minecart come in
@@ -1766,6 +1775,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }) | null = null;
   /** The ring on the ground where a tapped walk is going (`world/walkMarker.ts`); made on the first tap. */
   private walkMarker: WalkMarker | null = null;
+  /** Crates, trees and gates answering a press where they stand (`world/worldReactions.ts`). */
+  private reactions: WorldReactions | null = null;
+  /** How much longer the search panel waits for a crate's lid to be up. Nothing waits with it: any press on the search brings it up at once. */
+  private searchPanelInMs = 0;
   /** O was pressed mid-step: he is called on the tile the step ends on. */
   private radioDue = false;
   /** THE MAP, while it is open over the raid: the world goes on under it (`openMap`). */
@@ -1962,6 +1975,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Its picture went with the last raid's scene.
     this.walkMarker = null;
     this.planet = null;
+    this.reactions = null;
+    this.searchPanelInMs = 0;
     this.refusedLootIds.clear();
     // Its pictures went with the last raid's scene; its textures stay, for the next raid under the same cloud.
     this.raidCloudView = null;
@@ -2256,6 +2271,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.hunterState = data.hunterState ?? createHunterState();
     this.rivalAceShown = data.rivalAceShown === true;
     this.resumeThreatsAlreadyAnnounced();
+    this.reactions = new WorldReactions(this);
     this.createMap();
     this.ensureHunterPack();
     this.noteTheGetaway();
@@ -2610,6 +2626,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.callOffTappedWalk();
     }
     this.walkMarker?.update(deltaMs);
+    this.reactions?.update(deltaMs);
+    this.searchPanelInMs = Math.max(0, this.searchPanelInMs - deltaMs);
     this.settlePanelLean(deltaMs);
     this.glanceAtTheRide(deltaMs);
     // Before the raid's own frame, which steps and catches with the hunter the
@@ -5397,8 +5415,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // a caption saying what it is now rather than what working it would open.
     const worked = isLandmarkWorked(poi.id, this.completedContracts);
     const x = poi.position.x * TILE_SIZE + TILE_SIZE / 2;
-    const y = poi.position.y * TILE_SIZE + TILE_SIZE / 2;
-    const station = this.add.container(x, y).setDepth(atRow(MARKER_BAND, poi.position.y));
+    const at = cratePlace(poi, this.isHeldOpen(poi));
+    const station = this.add.container(x, at.y).setDepth(at.depth);
     // A landmark that opens an exit and a landmark that holds supplies are
     // different objects, so they are drawn as different things rather than
     // one shared box. Every map now has one of each.
@@ -5406,17 +5424,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.add.image(
         0,
         0,
-        iconTextureKey(
-          worked
-            ? WORLD_ICONS.landmarkWorked
-            : isBagId(poi.id)
-              ? WORLD_ICONS.trainerBag
-              : poi.effect === 'unlock-extraction'
-              ? WORLD_ICONS.radioMast
-              : poi.locked
-                ? WORLD_ICONS.lockedCrate
-                : WORLD_ICONS.supplyCache,
-        ),
+        iconTextureKey(worked ? WORLD_ICONS.landmarkWorked : crateIcon(poi, this.activatedPoiIds.has(poi.id) ? 'open' : 'shut')),
       ),
     );
     const label = new WorldLabel(this, {
@@ -6837,19 +6845,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return berryTreeLines(berry, true);
     }
     const itemId = berryItemId(berry);
+    const fillBefore = this.packFillNow();
     if (!this.collectRunItem(itemId, 1)) {
       audioManager.play('denied');
-      return [...berryTreeLines(berry, false), lootRefusalLine(itemId, 1, this.bag.count(itemId))];
+      this.reactions?.refuse(`tree:${entity.id}`, [], itemIconName(itemId), this.overTile({ x: entity.position.x, y: entity.position.y - 1 }));
+      this.refusedFind(itemId, fillBefore);
+      return [];
     }
     (this.runSession.berriesPicked ??= []).push(entity.id);
+    audioManager.play('grassRustle');
     audioManager.play('lootPickup');
     const sprite = this.npcSprites.get(entity.id);
     sprite?.stop();
     sprite?.setFrame(berryTreeFrames(berry).bare);
-    return [
-      ...berryTreeLines(berry, false),
-      `You picked the ${berryName(berry).toUpperCase()}!${this.reseatNote()}`,
-    ];
+    const crown = { ...tileFoot(entity.position), y: entity.position.y * TILE_SIZE - BERRY_CROWN_RISE_PX };
+    this.reactions?.shakeTree(`tree:${entity.id}`, sprite, crown, BERRY_TREE_LEAVES[berry]);
+    // It is off the tree and into the pack, as a find off the ground is. Only
+    // a pack that moved the player's things round to take it says so in a box.
+    const camera = this.cameras.main;
+    this.popFind(itemId, 1, fillBefore, { x: Math.round(crown.x - camera.scrollX), y: Math.round(crown.y - camera.scrollY) });
+    const note = this.reseatNote();
+    return note ? [`You picked the ${berryName(berry).toUpperCase()}!${note}`] : [];
   }
 
   /**
@@ -7169,27 +7185,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!point || !opener || !this.runSession) {
       return null;
     }
-    const keyName = ITEMS[opener].displayName;
+    const marker = this.extractionMarkers.find((candidate) => candidate.point.label === point.label);
     if (this.bag.count(opener) === 0) {
-      audioManager.play('denied');
-      return isDugExit(point)
-        ? [
-            'Rubble, packed hard. There is a way out somewhere behind it.',
-            'A Pickaxe in the pack would dig it out. Bill trades them.',
-          ]
-        : // FireRed's own words for a locked door, then for the key it wants
-          // (`CinnabarIsland_Text_DoorIsLocked`, `Text_ItNeedsCardKey`).
-          // Then where that key comes from, as the rubble and the water say
-          // Bill trades their tools: a key is never sold, it is a prize laid
-          // on its own gate's map, and a player who did not know that went
-          // looking for it at Bill's.
-          [
-            `${point.label}: the gate is locked…`,
-            `No! It needs the ${keyName}!`,
-            ...(this.currentMap.loot.some((loot) => loot.itemId === opener)
-              ? [`The ${keyName} is a rare find, somewhere on this map.`]
-              : []),
-          ];
+      // Something solid was walked into, and it did not give.
+      audioManager.play('landThud');
+      this.wantsAnOpener(`exit:${point.label}`, [marker?.barrier], point.position, opener, isDugExit(point)
+        ? RUBBLE_WORDS
+        : // Where its key comes from, as the rubble says Bill trades its tool:
+          // a key is never sold, it is a prize laid on its own gate's map, and
+          // a player who did not know that went looking for it at Bill's.
+          this.keyWords(opener));
+      return [];
     }
     this.runSession.exitsOpened = [...(this.runSession.exitsOpened ?? []), point.label];
     audioManager.play('landmarkWorked');
@@ -7197,13 +7203,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.cameras.main.shake(120, 0.004);
     }
     this.refreshExtractionMarkers();
-    return [
-      isDugExit(point)
-        ? 'You swung the Pickaxe into the rubble and dug it out.'
-        : // FireRed's `Text_CardKeyOpenedDoor`, with this gate's key in it.
-          `Bingo! The ${keyName} opened the gate!`,
-      `${point.label} is open: a way out, for this raid.`,
-    ];
+    // What opened it nods over the dust it left, and its ride comes in behind.
+    this.reactions?.accept(`exit:${point.label}`, itemIconName(opener), this.overTile(point.position), tileFoot(point.position));
+    this.sayInTheCorner(`${point.label} IS OPEN`, itemIconName(opener));
+    return [];
   }
 
   /**
@@ -9236,7 +9239,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const unbarred = this.tryOpenBarredExitAt(targetTile);
     if (unbarred !== null) {
-      this.dialogBox.showMessages([...unbarred]);
+      if (unbarred.length > 0) {
+        this.dialogBox.showMessages([...unbarred]);
+      }
       return;
     }
     const lever = switchAt(this.switchesHere(), targetTile);
@@ -9327,7 +9332,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     if (entity?.berry) {
-      this.dialogBox.showMessages([...this.pickBerry(entity, entity.berry)]);
+      const said = this.pickBerry(entity, entity.berry);
+      if (said.length > 0) {
+        this.dialogBox.showMessages([...said]);
+      }
       return;
     }
     // FireRed's rock barrier is scenery: facing it says nothing. A door with
@@ -9337,7 +9345,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         (candidate) => candidate.kind === 'key' && candidate.opens === entity.barrier!.id,
       );
       if (lock && !this.switchThrown(lock)) {
-        this.dialogBox.showMessages([...this.turnKeyIn(lock)]);
+        this.turnKeyIn(lock, targetTile);
       }
       return;
     }
@@ -12701,6 +12709,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   private clearMap(): void {
+    this.reactions?.clear();
     this.chunkStream.clear();
     this.chunkAnchor = null;
     this.mapObjects.forEach((object) => object.destroy());
@@ -13264,14 +13273,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // first time it is walked onto - what the raid went down for is a choice
       // worth the box - and SPACE on any piece still answers in full.
       if (stepped && !(isStake(loot!) && firstRefusal)) {
-        this.lastFind = {
-          words: searchRefusal(loot!.itemId),
-          icon: itemIconName(loot!.itemId),
-          atMs: this.time.now,
-          n: (this.lastFind?.n ?? 0) + 1,
-          // The pack, as full as it is, shakes its head.
-          jar: { pack: wornPackId(this.runSession?.packItemId), fill: { before: fillBefore, after: fillBefore }, refused: true },
-        };
+        this.refusedFind(loot!.itemId, fillBefore);
         this.shakeRefusedFind(loot!.itemId);
         return null;
       }
@@ -13351,7 +13353,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * and fade, and nothing said where it had gone or that the pack had a
    * bottom: "full?? I've only got berries" (usability re-test, 15 Dec 2026).
    */
-  private popFind(itemId: ItemId, quantity: number, fillBefore: number): void {
+  private popFind(itemId: ItemId, quantity: number, fillBefore: number, from = this.headOnScreen()): void {
     this.lastFind = {
       words: findChipWords(itemId, quantity),
       icon: itemIconName(itemId),
@@ -13361,8 +13363,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         pack: wornPackId(this.runSession?.packItemId),
         fill: { before: fillBefore, after: this.packFillNow() },
         // With less motion asked for, it is in the pack at once.
-        ...(this.reducedMotion ? {} : { from: this.headOnScreen() }),
+        ...(this.reducedMotion ? {} : { from }),
       },
+    };
+  }
+
+  /** A find there is no room for, on its chip: the key that opens the pack, and the pack, as full as it is, shaking its head. */
+  private refusedFind(itemId: ItemId, fill: number): void {
+    this.lastFind = {
+      words: searchRefusal(itemId),
+      icon: itemIconName(itemId),
+      atMs: this.time.now,
+      n: (this.lastFind?.n ?? 0) + 1,
+      jar: { pack: wornPackId(this.runSession?.packItemId), fill: { before: fill, after: fill }, refused: true },
     };
   }
 
@@ -13489,16 +13502,28 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return welcomed.length > 0 ? welcomed : null;
     }
     if (result === 'locked') {
-      audioManager.play('denied');
-      return lockedCrateLines(poi!);
+      // What is in it rattles, and it stays shut.
+      audioManager.play('bagDropped');
+      this.lookIntoTheCrate(poi!);
+      this.wantsAnOpener(`poi:${poi!.id}`, [this.poiSprites.get(poi!.id)], poi!.position, 'lockpick', LOCKED_CRATE_WORDS, (now) =>
+        // Seen rattling, until it is done or the player walks on.
+        this.standCrate(poi!, now && this.isStoodOn(poi!)),
+      );
+      return [];
     }
 
-    flashScreen(this.cameras.main, 140, [56, 189, 248]);
     // A cache opens; a landmark is worked. They are different deeds on the
-    // map, so they are different sounds.
-    audioManager.play(poi!.effect === 'unlock-extraction' ? 'landmarkWorked' : 'cacheOpen');
+    // map, so they are different sounds - and a landmark lights the sky, where
+    // a cache is seen to open (`openCrateAt`).
+    if (poi!.effect === 'unlock-extraction') {
+      flashScreen(this.cameras.main, 140, [56, 189, 248]);
+      audioManager.play('landmarkWorked');
+    } else {
+      audioManager.play('cacheOpen');
+    }
     if (this.cacheReward(poi!).length > 0) {
       this.beginSearch(poi!);
+      this.openCrateAt(poi!);
     } else if (!(lostHaul && (this.runSession?.lostHaul?.pokemon.length ?? 0) > 0)) {
       // Kept while a Pokemon of the last raid's still waits by it for room.
       this.removePoi(poi!.id);
@@ -13508,7 +13533,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.refreshExtractionMarkers();
       return [`${poi!.label}: ${exit} is open.`, this.rangerForecast()];
     }
-    return poi!.locked ? ['The Lockpick turned the lock, and snapped in it.'] : welcomed;
+    return welcomed;
   }
 
   /** Where this raid's search of a cache has got to (`ActiveRunSession.cachesSearched`). */
@@ -13582,10 +13607,113 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private beginSearch(poi: WorldPoi): void {
     recordAction(`Search opened: ${poi.label}`);
+    this.searchPanelInMs = 0;
     this.spentPresses.spendHeld(this.directionKeys);
     this.search = { kind: 'cache', poi, pieces: searchPieces(this.cacheReward(poi)), takingAll: false, said: null, foundSaid: null };
+    this.lookIntoTheCrate(poi);
     this.refreshPoiCaption(poi);
     this.renderSearch();
+  }
+
+  /**
+   * A crate opened for the first time is seen to open: it hops, its lid comes
+   * up, and the panel follows. The search is on from the press, so the beat is
+   * time spent searching and no more, and a press inside it is the search's
+   * own (`handleSearchInput`). A lock is seen to take its pick: it goes in,
+   * turns and snaps, and the corner says it is spent.
+   */
+  private openCrateAt(poi: WorldPoi): void {
+    if (poi.effect === 'unlock-extraction') {
+      return;
+    }
+    const foot = tileFoot(poi.position);
+    const down = this.isStoodOn(poi) ? CRATE_IN_FRONT_PX : 0;
+    if (!prefersReducedMotion()) {
+      this.searchPanelInMs = CRATE_OPEN_MS + (poi.locked ? PICK_TURNS_MS : 0);
+      this.renderSearch();
+    }
+    this.reactions?.openCrate(
+      `poi:${poi.id}`,
+      {
+        foot: { ...foot, y: foot.y + down },
+        pose: ({ rise, lid }) => {
+          // Emptied or walked away from in the meantime, it is as it was last drawn.
+          const station = this.poiSprites.get(poi.id);
+          if (!station) {
+            return;
+          }
+          this.standCrate(poi, this.isHeldOpen(poi), rise);
+          (station.list[0] as Phaser.GameObjects.Image | undefined)?.setTexture(iconTextureKey(crateIcon(poi, lid)));
+        },
+        ...(poi.locked ? { pick: { icon: itemIconName('lockpick'), at: { ...foot, y: foot.y + down - 5 } } } : {}),
+      },
+      () => audioManager.play('bagDropped'),
+    );
+    if (poi.locked) {
+      this.sayInTheCorner(LOCKPICK_SPENT_WORDS, itemIconName('lockpick'));
+    }
+  }
+
+  private isStoodOn(poi: WorldPoi): boolean {
+    return !this.targetTile && isSameTile(this.currentTile, poi.position);
+  }
+
+  /** Searched from the tile it stands on: in front of whoever has it open, rather than under their feet. */
+  private isHeldOpen(poi: WorldPoi): boolean {
+    return this.search?.kind === 'cache' && this.search.poi.id === poi.id && this.isStoodOn(poi);
+  }
+
+  /** Puts a crate in front of whoever stands on it, or back under them, and so far off the ground. */
+  private standCrate(poi: WorldPoi, inFront: boolean, rise = 0): void {
+    const station = this.poiSprites.get(poi.id);
+    const at = cratePlace(poi, inFront);
+    station?.setY(at.y - rise);
+    if (station && station.depth !== at.depth) {
+      station.setDepth(at.depth);
+    }
+  }
+
+  /** A crate stood on comes up in front of the player, so they turn to it: stepped onto from below, they had their back to it. */
+  private lookIntoTheCrate(poi: WorldPoi): void {
+    if (this.isStoodOn(poi)) {
+      this.facing = 'down';
+      this.showIdlePose();
+    }
+  }
+
+  /** A few words in the corner beside a thing's picture, where a find is named, gone by themselves (`world/loot.ts` `findChip`). */
+  private sayInTheCorner(words: string, icon: string): void {
+    this.lastFind = { words, icon, atMs: this.time.now, n: (this.lastFind?.n ?? 0) + 1 };
+  }
+
+  /**
+   * No, not without this: the thing rattles, the picture of what opens it
+   * shakes no over it, and the corner names it and says the one thing a
+   * picture cannot - where one is to be had.
+   */
+  private wantsAnOpener(
+    key: string,
+    things: readonly (Movable | undefined)[],
+    at: GridPosition,
+    opener: ItemId,
+    words: string,
+    answering?: (now: boolean) => void,
+  ): void {
+    audioManager.play('denied');
+    this.reactions?.refuse(key, things.filter((thing) => thing !== undefined), itemIconName(opener), this.overTile(at), answering);
+    this.sayInTheCorner(words, itemIconName(opener));
+  }
+
+  /** Where a key that opens something is to be had: a prize of its own map, or only its name. */
+  private keyWords(key: ItemId): string {
+    const name = ITEMS[key].displayName.toUpperCase();
+    return this.currentMap.loot.some((loot) => loot.itemId === key) ? `THE ${name} IS ON THIS MAP` : `NEEDS THE ${name}`;
+  }
+
+  /** Where a picture over a tile hangs: off the top of what stands there, or over the player's head where they are in the way. */
+  private overTile(at: GridPosition): Above {
+    const inTheWay = this.currentTile.x === at.x && (this.currentTile.y === at.y || this.currentTile.y === at.y - 1);
+    return { x: (at.x + 0.5) * TILE_SIZE, y: inTheWay ? Math.round(this.player.y) : at.y * TILE_SIZE, row: at.y };
   }
 
   /**
@@ -13936,6 +14064,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.search = null;
     this.searchPanel?.hide();
+    // Put back where it stands, its lid still up.
+    if (search?.kind === 'cache') {
+      this.refreshPoiCaption(search.poi);
+    }
     // Walked away from while TAKE ALL waited on the rest: the find is still said.
     if (search?.kind === 'cache' && search.foundSaid) {
       this.interrupt(search.foundSaid);
@@ -14149,10 +14281,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const numbered = this.controls.phrases.findIndex((key) => this.keyPresses.justPressed(key));
     if (numbered >= 0 && this.talkOpenMs === 0) {
+      this.searchPanelInMs = 0;
       this.takeSearchRow(numbered);
       return true;
     }
     if (this.isInteractionPressed()) {
+      this.searchPanelInMs = 0;
       if (search.kind === 'pile') {
         this.takeSearched(pileToTake(this.pilePieces(search)));
         return true;
@@ -14227,7 +14361,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const search = this.search;
     // A side panel stands over the same corner: a sliver of the search showing
     // beside the pack says nothing, and it comes back as the panel goes.
-    if (!search || this.panelLean.covering > 0) {
+    // And a crate just opened is seen to open first (`openCrateAt`).
+    if (!search || this.panelLean.covering > 0 || this.searchPanelInMs > 0) {
       this.searchPanel?.hide();
       return;
     }
@@ -15239,24 +15374,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * A door with a lock in it, faced: FireRed's Card Key opens it for the rest
-   * of the raid, in FireRed's words (`Text_CardKeyOpenedDoor`), and is not used
-   * up; without one it says what it wants (`Text_ItNeedsCardKey`) and where
-   * that is found, as a locked gate does.
+   * of the raid (`Text_CardKeyOpenedDoor`), the card nodding over it, and is not used
+   * up; without one it clanks and shakes no, as a locked gate does.
    */
-  private turnKeyIn(lock: WorldSwitch): readonly string[] {
-    const keyName = ITEMS[MAP_FILE_EXIT_KEY].displayName;
+  private turnKeyIn(lock: WorldSwitch, at: GridPosition): void {
+    const key = `door:${lock.opens}`;
     if (this.bag.count(MAP_FILE_EXIT_KEY) === 0) {
-      audioManager.play('denied');
-      return [
-        'The door is locked...',
-        `No! It needs the ${keyName}!`,
-        ...(this.currentMap.loot.some((loot) => loot.itemId === MAP_FILE_EXIT_KEY)
-          ? [`The ${keyName} is a rare find, somewhere on this map.`]
-          : []),
-      ];
+      const door = this.currentMap.entities.filter((entity) => entity.barrier?.id === lock.opens);
+      audioManager.play('landThud');
+      this.wantsAnOpener(key, door.map((cell) => this.npcSprites.get(cell.id)), at, MAP_FILE_EXIT_KEY, this.keyWords(MAP_FILE_EXIT_KEY));
+      return;
     }
     this.throwSwitch(lock);
-    return [`Bingo! The ${keyName} opened the door!`];
+    this.reactions?.accept(key, itemIconName(MAP_FILE_EXIT_KEY), this.overTile(at), tileFoot(at));
+    this.sayInTheCorner('THE DOOR IS OPEN', itemIconName(MAP_FILE_EXIT_KEY));
   }
 
   /** Whether a lift runs this raid: its generator thrown, or it needs none. */
@@ -16965,6 +17096,32 @@ function barrierIconKey(point: ExtractionPoint): string | undefined {
   }
   return undefined;
 }
+
+/** A cache's picture with its lid so. A bag spills where it lies and a mast has no lid, so those are always the one picture. */
+function crateIcon(poi: WorldPoi, lid: CratePose['lid']): string {
+  if (isBagId(poi.id)) {
+    return WORLD_ICONS.trainerBag;
+  }
+  if (poi.effect === 'unlock-extraction') {
+    return WORLD_ICONS.radioMast;
+  }
+  const crate = poi.locked ? LOCKED_CRATE_ICONS : SUPPLY_CACHE_ICONS;
+  return crate[lid];
+}
+
+const SUPPLY_CACHE_ICONS = { shut: WORLD_ICONS.supplyCache, ajar: WORLD_ICONS.supplyCacheAjar, open: WORLD_ICONS.supplyCacheOpen } as const;
+const LOCKED_CRATE_ICONS = { shut: WORLD_ICONS.lockedCrate, ajar: WORLD_ICONS.lockedCrateAjar, open: WORLD_ICONS.lockedCrateOpen } as const;
+
+/** Where a crate is drawn: on its own tile, under whoever walks over it, or down it and in front of whoever is working it from there. */
+const cratePlace = (poi: WorldPoi, inFront: boolean): { readonly y: number; readonly depth: number } => ({
+  y: (poi.position.y + 0.5) * TILE_SIZE + (inFront ? CRATE_IN_FRONT_PX : 0),
+  depth: inFront ? atRow(FIGURE_BAND, poi.position.y) + 0.0004 : atRow(MARKER_BAND, poi.position.y),
+});
+
+const isSameTile = (one: GridPosition, other: GridPosition): boolean => one.x === other.x && one.y === other.y;
+
+/** The ground a thing on a tile stands on, in the map's pixels. */
+const tileFoot = (at: GridPosition): Above => ({ x: (at.x + 0.5) * TILE_SIZE, y: (at.y + 1) * TILE_SIZE - 2, row: at.y });
 
 const unionRect = (a: Rect, b: Rect): Rect => {
   const x = Math.min(a.x, b.x);

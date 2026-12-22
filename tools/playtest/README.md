@@ -261,9 +261,10 @@ down to a minute turns it green to the way out with its spin photographed
 frame by frame, and a raid with the job turned down at the rim still points
 somewhere and is told where the hunter is without the mast (`docs/screens/raid-compass/`).
 
-`worldAnswers.mjs <pixels test-mode build url> <out dir> [--only=minute,getaway,guard,short] [--phone] [--before] [--still] [--port=N]`
+`worldAnswers.mjs <pixels test-mode build url> <out dir> [--only=minute,short,getaway,guard,berry,crate,lock,door,gate] [--phone] [--before] [--still] [--port=N]`
 films what a raid does back in place of a box of words (`src/game/ui/reactions.ts`) a frame at a time:
-the clock striking its last minute, the price of a getaway falling off it, a guard stamping. Each is
+the clock striking its last minute, the price of a getaway falling off it, a guard stamping, a berry
+picked, a crate opened, and a lock with and without what opens it. Each is
 written as stills and a looping `*-clip.png`, and it fails one that puts a box up or runs on
 (`docs/screens/world-answers/`). `--still` is reduced motion.
 

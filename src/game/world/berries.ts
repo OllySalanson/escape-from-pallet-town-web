@@ -53,6 +53,17 @@ export function berryTreeFrames(berry: BerryId): {
   return { ripe: [first + 4, first + 5], bare: first };
 }
 
+/** The two inks of a picked tree's own crown on the sheet, for the leaves shaken off it: no two berries' trees are one colour. */
+export const BERRY_TREE_LEAVES: Readonly<Record<BerryId, { readonly light: number; readonly dark: number }>> = {
+  oran: { light: 0xffc594, dark: 0xde9473 },
+  sitrus: { light: 0xcdcdde, dark: 0x9c9cbd },
+  pecha: { light: 0xcdcdde, dark: 0x9c9cbd },
+  cheri: { light: 0x73bd00, dark: 0x417b00 },
+  rawst: { light: 0xde9473, dark: 0x943929 },
+  chesto: { light: 0xffa4b4, dark: 0xd56a7b },
+  aspear: { light: 0xe65262, dark: 0xc50031 },
+};
+
 /** What a ripe tree says before it is picked, and what a bare one says after. */
 export function berryTreeLines(berry: BerryId, picked: boolean): readonly string[] {
   const name = berryName(berry).toUpperCase();

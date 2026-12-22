@@ -2,7 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { RunManager } from '../run/RunManager';
 import { BUILT_IN_MAP_IDS, getWorldMap } from '../worldMap';
-import { WORLD_POIS, poisForMap, lockedCrateLines, openPoi, type WorldPoi } from './pois';
+import { LOCKED_CRATE_WORDS, WORLD_POIS, poisForMap, openPoi, type WorldPoi } from './pois';
+import { TRADER_BARTERS } from '../hub/trader';
 import { searchPieces } from './cacheSearch';
 
 const worldSceneSource = await readFile(new URL('../scenes/WorldScene.ts', import.meta.url), 'utf8');
@@ -231,8 +232,8 @@ describe('a locked crate', () => {
     expect(pack.held()).toBe(1);
   });
 
-  it('says it is locked in FireRed\'s words, and what would open it', () => {
-    expect(lockedCrateLines(locked[0])[0]).toBe(`${locked[0].label}: the crate is locked…`);
-    expect(lockedCrateLines(locked[0])[1]).toContain('Lockpick');
+  it('says who trades what opens it, and Bill does', () => {
+    expect(LOCKED_CRATE_WORDS).toBe('BILL TRADES LOCKPICKS');
+    expect(TRADER_BARTERS.some((barter) => barter.gives.itemId === 'lockpick')).toBe(true);
   });
 });

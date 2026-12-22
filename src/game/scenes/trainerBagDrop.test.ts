@@ -90,6 +90,8 @@ function besideATrainer(trainer: RunTrainerEncounter, seed: number, roadside: re
     currentTile: { x: trainer.position.x, y: trainer.position.y + 1 },
     targetTile: null,
     facing: 'up',
+    // They turn to a crate they stand on (`WorldScene.lookIntoTheCrate`).
+    player: { stop: vi.fn(), setFrame: vi.fn() },
     currentInterior: null,
     hunterState: { spawned: false, defeated: false },
     activatedPoiIds: new Set<string>(),

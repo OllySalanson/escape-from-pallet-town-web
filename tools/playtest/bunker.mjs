@@ -227,10 +227,10 @@ try {
   await shot('05-the-shutter');
   await press('Space');
   await wait(300);
-  const opened = (await state()).said;
+  const opened = (await page.evaluate(`${WORLD}.lastFind?.words`)) ?? '';
   await shot('06-the-card-key');
   await settle();
-  check(opened.includes('Card Key opened the door'), `the Card Key opens the shutter ("${opened}")`);
+  check(opened === 'THE DOOR IS OPEN', `the Card Key opens the shutter, with no box ("${opened}")`);
   check(!(await page.evaluate(`${WORLD}.isBlocked({ x: ${(await tile('bunker-b1f', 5, 8)).replace(',', ', y: ')} })`)), 'the shutter is open');
 
   // -- The lift, dead --------------------------------------------------------------

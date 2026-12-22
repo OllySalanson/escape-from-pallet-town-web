@@ -80,3 +80,94 @@ export function knockedClock(remainingMs: number, costMs: number, ageMs: number,
     fallen: along < 1 ? along * along : !still && ageMs < REACTION_MS + PRICE_BOUNCE_MS ? 1 - PRICE_BOUNCE : 1,
   };
 }
+
+/** How long the picture of what would open a thing stands over it. */
+export const WANTED_SHOWN_MS = 900;
+
+/** A nod: a pixel down and up again, twice. Yes, that is the one. */
+export function headNod(ageMs: number, still = false): 0 | 1 {
+  if (still || ageMs < 0 || ageMs >= REACTION_MS) {
+    return 0;
+  }
+  return Math.floor(ageMs / SHAKE_STEP_MS) % 2 === 0 ? 1 : 0;
+}
+
+/** How long a crate takes from the press to its lid standing open, when what is in it comes up beside it. */
+export const CRATE_OPEN_MS = 240;
+
+/** How long a Lockpick is in the lock before it turns and snaps, and the lid can go. */
+export const PICK_TURNS_MS = 90;
+
+/** A crate on its way open: how far off the ground it is, and how its lid stands. */
+export interface CratePose {
+  readonly rise: number;
+  readonly lid: 'shut' | 'ajar' | 'open';
+}
+
+/** The hop: up with a jolt, the lid coming away at the top, and down with it open. */
+const CRATE_HOP: readonly (CratePose & { readonly untilMs: number })[] = [
+  { untilMs: 40, rise: 2, lid: 'shut' },
+  { untilMs: 80, rise: 4, lid: 'ajar' },
+  { untilMs: 130, rise: 5, lid: 'ajar' },
+  { untilMs: 170, rise: 3, lid: 'open' },
+];
+
+/** When the crate is back on the ground, for its thud and its dust. */
+export const CRATE_LANDS_MS = 170;
+
+/** The crate `ageMs` after it was opened. */
+export function crateOpening(ageMs: number, still = false): CratePose {
+  const at = still ? undefined : CRATE_HOP.find((step) => ageMs < step.untilMs);
+  return at && ageMs >= 0 ? { rise: at.rise, lid: at.lid } : { rise: 0, lid: ageMs < 0 ? 'shut' : 'open' };
+}
+
+/** One small thing in the air, in whole pixels off where it started. */
+export interface Loose {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** How long leaves shaken out of a tree take to come down. */
+export const LEAVES_MS = 420;
+
+/** Where each leaf leaves the crown, how long after the shake begins, and which way it drifts. */
+const LEAVES: readonly { readonly x: number; readonly y: number; readonly afterMs: number; readonly drift: -1 | 1 }[] = [
+  { x: -6, y: -2, afterMs: 0, drift: -1 },
+  { x: 5, y: -4, afterMs: 30, drift: 1 },
+  { x: -2, y: 1, afterMs: 60, drift: 1 },
+  { x: 7, y: 1, afterMs: 90, drift: -1 },
+  { x: 1, y: -5, afterMs: 120, drift: -1 },
+];
+const LEAF_FALL_PX = 15;
+
+/** The leaves coming down off a tree that was shaken, off the middle of its crown: rocking from side to side as they go. */
+export function shakenLeaves(ageMs: number, still = false): readonly (Loose & { readonly light: boolean })[] {
+  if (still) {
+    return [];
+  }
+  return LEAVES.flatMap((leaf, index) => {
+    const along = (ageMs - leaf.afterMs) / (LEAVES_MS - 120);
+    if (along < 0 || along >= 1) {
+      return [];
+    }
+    return [{
+      x: leaf.x + Math.round(Math.sin(along * Math.PI * 2) * 2) * leaf.drift,
+      y: leaf.y + Math.round(along * LEAF_FALL_PX),
+      light: index % 2 === 0,
+    }];
+  });
+}
+
+/** How long the two halves of a snapped Lockpick are in the air. */
+export const SNAP_MS = 300;
+
+/** The halves of a pick that has just snapped, off where it stood in the lock: up a little, out, and down. */
+export function snappedHalves(ageMs: number, still = false): { readonly left: Loose; readonly right: Loose } | null {
+  if (ageMs < 0 || ageMs >= SNAP_MS) {
+    return null;
+  }
+  const along = still ? 0 : ageMs / SNAP_MS;
+  const out = still ? 2 : Math.round(2 + along * 9);
+  const y = Math.round(along * along * 26 - along * 12);
+  return { left: { x: -out, y }, right: { x: out, y } };
+}
