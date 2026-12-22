@@ -3760,7 +3760,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.mapDue = true;
     }
 
-    if (currentTry() && this.keyPresses.justPressed(this.controls.back)) {
+    if (currentTry() && !this.search && this.keyPresses.justPressed(this.controls.back)) {
       this.askToLeaveTry();
       return;
     }
@@ -15499,13 +15499,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * piece that has come to light and every one still to come, and any
    * direction pressed since it opened is walking away (one still held from
    * the step onto it is spent, `beginSearch`) - the search closes and the step is taken, so
-   * leaving costs nothing but what was left behind. True when the key was the
-   * search's.
+   * leaving costs nothing but what was left behind. BACK closes it where they
+   * stand, as it shuts every other box: a new phone player pressed it over
+   * their own lost bag and nothing happened (22 Dec 2026). True when the key
+   * was the search's.
    */
   private handleSearchInput(): boolean {
     const search = this.search;
     if (!search) {
       return false;
+    }
+    if (this.keyPresses.justPressed(this.controls.back)) {
+      audioManager.play('cancel');
+      this.closeSearch();
+      // Shut by its player: it opens again when they press OK, or step off and back.
+      this.searchShutAt = { ...this.currentTile };
+      return true;
     }
     const numbered = this.controls.phrases.findIndex((key) => this.keyPresses.justPressed(key));
     if (numbered >= 0 && this.talkOpenMs === 0) {

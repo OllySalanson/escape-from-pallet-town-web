@@ -1563,6 +1563,13 @@ body.touch-play .feedback-tab {
   border-color: #ffc823;
   color: #fff1b8;
 }
+/* ...but the one whose screen is open is lit as any other is, in ink: TEAM, an
+   extra at the pit, was cream words on cream while the team was up (a new
+   phone player, 22 Dec 2026). */
+.tp-chip.is-extra.is-open {
+  border-color: #221d1e;
+  color: #221d1e;
+}
 /* A key whose word runs past its edges on one line takes two, and one whose
    two lines are taller than it a thinner stem (`chipFit`), never cut off. */
 .tp-chip.is-wrapped {
@@ -2220,6 +2227,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   --go-lit: #39b553;
   --safe: #2f9e46;
   --safe-wash: #d7f5dc;
+  /* A part there is none of yet (`.part-tag`). */
+  --part-none: #d6d3da;
   --safe-ink: #1d6c2e;
   --gold: #ffc823;
   --gold-ink: #8a6700;
@@ -2760,6 +2769,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   --gold-wash: #ffd766;
   --gold-ink: #ffeba6;
   --safe-wash: #a9d99a;
+  --part-none: #beb5ab;
   --safe-ink: #d2f9d7;
   --risk-wash: #f2b3a2;
   --red-ink: #ffe4dc;
@@ -8338,8 +8348,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui.wood-floor .px-body .px-row.maker-fault:focus {
   color: var(--red);
 }
-/* A part there is enough of is a tag washed green, and so a plate too. */
-.pixel-ui.wood-floor .px-body :is(.part-tag, .workshop-cost):not(.is-short) {
+/* A part is a tag washed green, or grey with none of it yet, and so a plate too. */
+.pixel-ui.wood-floor .px-body :is(.part-tag, .workshop-cost) {
   color: var(--raised-ink);
 }
 /* The same for a card on Bill's shelf and in Brock's row of builds: under the
@@ -8964,6 +8974,19 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui .workshop-card.is-locked .px-fixture {
   opacity: 0.25;
 }
+/* Before the first build, with none to be paid for: the one the player is
+   nearest to stands in its own colours in a gold frame, and what the others
+   take stands back until the cursor is on them (`HubScene.workshopView`). */
+.pixel-ui .workshop-card.is-lit {
+  --edge: var(--gold);
+}
+.pixel-ui .workshop-card.is-lit .px-fixture {
+  filter: none;
+  opacity: 1;
+}
+.pixel-ui .has-one-lit .workshop-card:not(.is-lit, :focus) .workshop-costs {
+  opacity: 0.45;
+}
 .pixel-ui .workshop-card.is-built {
   --fill: var(--gold-wash);
 }
@@ -8984,9 +9007,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   display: flex;
   align-items: center;
   color: var(--ink-soft);
-}
-:where(.pixel-ui) .workshop-cost.is-short {
-  color: var(--red);
 }
 :where(.pixel-ui) .workshop-cost > .cost-mark {
   margin-right: var(--u);
@@ -10372,7 +10392,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   color: var(--ink-soft);
 }
 /* A part a deal or a build takes: its picture and how many, green where there
-   is enough, and a red chip of what is spare against what it takes where
+   is enough, and a grey chip of what is spare against what it takes where
    there is not (below). */
 :where(.pixel-ui) .part-tags {
   display: flex;
@@ -10403,13 +10423,13 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .part-tag small {
   white-space: nowrap;
 }
-/* A part the base is short of: a red chip of what it has against what it
-   takes, "1 of 4" (the cynic's row 22), on a card and in the card on the
-   right alike (`ui/shopCard.ts` `partTag`). */
+/* A part the base is short of: a chip of what it has against what it takes,
+   "1 of 4" (the cynic's row 22), on a card and in the card on the right alike
+   (`ui/shopCard.ts` `partTag`). Grey with none of it, and filled with the
+   green of enough from its left as they come in (`partFill`). */
 :where(.pixel-ui) .part-tag.is-short,
 :where(.pixel-ui) .workshop-cost.is-short {
-  background: var(--red);
-  color: #ffffff;
+  background: linear-gradient(90deg, var(--safe-wash) var(--have, 0%), var(--part-none) var(--have, 0%));
 }
 :where(.pixel-ui) .part-tag small,
 :where(.pixel-ui) .workshop-cost small {

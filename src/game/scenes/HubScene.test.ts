@@ -1357,6 +1357,29 @@ describe('Brock', () => {
     expect(plain.filter((card) => card.includes('data-cursor-start'))).toEqual([expect.stringContaining('data-shows="radio-mast"')]);
   });
 
+  it('lights one machine until the first can be built: the one the player is nearest to', () => {
+    // A new phone player, 22 Dec 2026, straight from bringing BROCK his crate: "I thought I was
+    // getting a present. It's a shopping list."
+    const cardsOf = (hub: WorkshopInternals) => markupOf(hub).match(/<button class="px-window px-card workshop-card[^>]*>/g) ?? [];
+    const open = (stock: Readonly<Record<string, number>>, built: readonly string[] = []) => {
+      const { hub } = createWorkshopHub(built);
+      const stash = createStartingStash(CHARMANDER);
+      Object.entries(stock).forEach(([itemId, count]) => stash.addItem(itemId, count));
+      Object.assign(hub as object, { stash });
+      hub.setView('workshop');
+      return cardsOf(hub);
+    };
+    const lit = (cards: readonly string[]) => cards.filter((card) => card.includes('is-lit'));
+
+    const first = open({});
+    expect(lit(first)).toEqual([expect.stringContaining('data-shows="secure-locker-1"')]);
+    expect(lit(first)[0]).toContain('data-cursor-start');
+    expect(lit(open({ 'radio-valve': 2 }))).toEqual([expect.stringContaining('data-shows="radio-mast"')]);
+    // One that can be built is READY, and says so itself; and so does a base with one standing.
+    expect(lit(open({ 'linen-roll': 4 }))).toEqual([]);
+    expect(lit(open({}, ['radio-mast']))).toEqual([]);
+  });
+
   it("stands Brock's Workshop, Bill's Cottage, the Day-Care and the Trader on the wood floor, and not Oak's own screens", () => {
     // 27 Nov 2026: the two shops were sheets of white paper (`docs/screens/wood-floor/`).
     const { hub } = createWorkshopHub();
@@ -1404,7 +1427,7 @@ describe('Brock', () => {
     const lockerOne = ladder.slice(ladder.indexOf('data-outfit="secure-locker-1"'), ladder.indexOf('data-outfit="secure-locker-2"'));
     expect(lockerOne).toMatch(/<span class="workshop-cost"><span class="item-icon"><img src="[^"]*parts-crate\.png"[^]*?<small>×4<\/small>/);
     expect(ladder).not.toContain('Pokémon</small>');
-    // A part the base cannot pay is a red chip of what it has against what it
+    // A part the base cannot pay is a chip of what it has against what it
     // takes, "1 of 4", on whichever card asks it (the cynic's row 22).
     expect(ladder).toMatch(/<span class="workshop-cost is-short"><span class="item-icon"><img src="[^"]*\.png"[^]*?<small>\d+ of \d+<\/small>/);
     // The second locker waits on the first, and its card says so with a lock
@@ -1418,7 +1441,7 @@ describe('Brock', () => {
     // rather than at the card's edge when they take two lines (the first
     // session's look, 9 Dec 2026).
     expect(lockerTwoCard).toMatch(/padlock\.png[^]*?<span class="workshop-after-words">Needs Rescue\u00a0I<\/span><\/span>/);
-    // Short is said in words as well as red, never colour alone (playtest 40
+    // Short is said in words, never colour alone (playtest 40
     // #4), so the row needs no legend strip over it.
     expect(ladder).not.toContain('Red is not yet spare');
     expect(ladder).not.toMatch(/class="workshop-cost is-short"><span class="cost-mark"/);
@@ -1487,7 +1510,7 @@ describe('Brock', () => {
     expect(paneOf('secure-locker-2')).not.toContain('Build it');
   });
 
-  it('shows what a build still needs as red chips of what is spare, and offers no key to build it', () => {
+  it('shows what a build still needs as chips of what is spare, and offers no key to build it', () => {
     const { hub } = createWorkshopHub();
 
     hub.setView('workshop');
