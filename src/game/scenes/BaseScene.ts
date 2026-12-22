@@ -5030,7 +5030,7 @@ export class BaseScene extends Phaser.Scene {
     const { x, y } = this.currentTile;
     const partner = this.partner?.standingTile() ?? null;
     const from = [{ x: x - 1, y: y + 1 }, { x: x - 1, y }, { x: x - 2, y: y + 1 }].find((tile) => free(tile) && !(partner && sameTile(partner, tile))) ?? { x: x - 1, y: y + 1 };
-    const flight: PidgeyFlight = { from, outOfSightY: outOfSight, joyRunsMs: (way.length - 1) * JOY_STEP_MS };
+    const flight: PidgeyFlight = { from, looks: facingToward(from, { x, y: from.y }), outOfSightY: outOfSight, joyRunsMs: (way.length - 1) * JOY_STEP_MS };
     this.facing = 'down';
     this.player.setFrame(getIdleFrame(this.facing));
     const out: PidgeyFindsJoyView = new PidgeyFindsJoyView(this, {

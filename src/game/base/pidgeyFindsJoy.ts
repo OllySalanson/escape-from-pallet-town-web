@@ -6,7 +6,7 @@ import { SEND_OUT_OPEN_MS } from './partnerSendOut';
  * Why OAK wanted a PIDGEY (`hub/pidgeyMission.ts`), and nobody says it.
  *
  * The town is under TEAM PLANET's cloud and everybody in it is lost. Home from
- * MISSION 1 the PIDGEY comes out of its ball in THE RAID ARENA, looks up at whoever
+ * MISSION 1 the PIDGEY comes out of its ball in THE RAID ARENA, looks at whoever
  * caught it, and is off: down the runner and out of the door into the cloud. For a
  * second there is nothing. Then it is back, and somebody is running behind it. She
  * is JOY. It found her.
@@ -25,8 +25,10 @@ import { SEND_OUT_OPEN_MS } from './partnerSendOut';
 /** Oak, as BLUE goes in ahead of the player, and again whenever there is still no PIDGEY. */
 export const OAK_WANTS_A_PIDGEY = saidBy('OAK', "They've got a SPACESHIP. We need a PIDGEY!");
 
-/** It stands and looks up at whoever caught it, before it goes. */
+/** It stands and looks at whoever caught it, before it goes. */
 export const LOOKS_UP_MS = 900;
+/** And hops at them once, from when, for how long and how high in pixels. */
+const HOPS = { atMs: 330, forMs: 260, high: 5 } as const;
 /** Up off the floor. */
 const TAKES_OFF_MS = 260;
 /** Each tile of the way out, once it is going: quick, and slow enough to be seen to go. */
@@ -58,6 +60,8 @@ export interface PidgeyNow {
 /** Where it stands out of its ball and comes down again, how far down the hall it is out of sight, and how long JOY runs for. */
 export interface PidgeyFlight {
   readonly from: GridPosition;
+  /** The way to whoever caught it: side on, so it is a bird and not the back of one. */
+  readonly looks: Direction;
   readonly outOfSightY: number;
   readonly joyRunsMs: number;
 }
@@ -76,7 +80,7 @@ export const landsAtMs = (flight: PidgeyFlight): number => joyComesAtMs(flight) 
 
 /** Where it is, `ms` after its ball is thrown, or null while it is still in it. */
 export function pidgeyAt(flight: PidgeyFlight, ms: number): PidgeyNow | null {
-  const { from, outOfSightY } = flight;
+  const { from, looks, outOfSightY } = flight;
   const out = ms - SEND_OUT_OPEN_MS;
   if (out < 0) {
     return null;
@@ -84,7 +88,8 @@ export function pidgeyAt(flight: PidgeyFlight, ms: number): PidgeyNow | null {
   const wing: 0 | 1 = Math.floor(ms / WING_MS) % 2 === 0 ? 0 : 1;
   const flying = out - LOOKS_UP_MS;
   if (flying < 0) {
-    return { ...from, lift: 0, facing: 'up', pose: 0, seen: true };
+    const hop = Math.round(HOPS.high * Math.sin(Math.PI * clamp01((out - HOPS.atMs) / HOPS.forMs)));
+    return { ...from, lift: hop, facing: looks, pose: hop > 0 ? 1 : 0, seen: true };
   }
   if (ms < goneAtMs(flight)) {
     const up = clamp01(flying / TAKES_OFF_MS);
@@ -96,7 +101,7 @@ export function pidgeyAt(flight: PidgeyFlight, ms: number): PidgeyNow | null {
   }
   const share = clamp01(back / (landsAtMs(flight) - joyComesAtMs(flight)));
   if (share >= 1) {
-    return { ...from, lift: 0, facing: 'up', pose: 0, seen: true };
+    return { ...from, lift: 0, facing: looks, pose: 0, seen: true };
   }
   return {
     x: from.x,

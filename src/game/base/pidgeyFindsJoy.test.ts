@@ -1,19 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { getErrand } from '../hub/errands';
-import { JOY_STEP_MS, QUIET_MS, goneAtMs, joyComesAtMs, joysWords, landsAtMs, outOfTheCloseUp, pidgeyAt, watchedAt, type PidgeyFlight } from './pidgeyFindsJoy';
+import { JOY_STEP_MS, LOOKS_UP_MS, QUIET_MS, goneAtMs, joyComesAtMs, joysWords, landsAtMs, outOfTheCloseUp, pidgeyAt, watchedAt, type PidgeyFlight } from './pidgeyFindsJoy';
 import { SEND_OUT_OPEN_MS } from './partnerSendOut';
 
-const FLIGHT: PidgeyFlight = { from: { x: 34, y: 54 }, outOfSightY: 63, joyRunsMs: 10 * JOY_STEP_MS };
+const FLIGHT: PidgeyFlight = { from: { x: 34, y: 54 }, looks: 'right', outOfSightY: 63, joyRunsMs: 10 * JOY_STEP_MS };
 const asks = getErrand('medicine-bag')!.asks;
 
 describe('the PIDGEY that finds JOY', () => {
-  it('is in its ball, then looks up at whoever caught it, and is off down the hall', () => {
+  it('is in its ball, then looks at whoever caught it, and is off down the hall', () => {
     expect(pidgeyAt(FLIGHT, SEND_OUT_OPEN_MS - 1)).toBeNull();
-    expect(pidgeyAt(FLIGHT, SEND_OUT_OPEN_MS)).toMatchObject({ ...FLIGHT.from, lift: 0, facing: 'up', seen: true });
+    expect(pidgeyAt(FLIGHT, SEND_OUT_OPEN_MS)).toMatchObject({ ...FLIGHT.from, lift: 0, facing: 'right', seen: true });
     const going = pidgeyAt(FLIGHT, goneAtMs(FLIGHT) - 1)!;
     expect(going.facing).toBe('down');
     expect(going.lift).toBeGreaterThan(0);
     expect(going.y).toBeCloseTo(FLIGHT.outOfSightY, 0);
+  });
+
+  it('hops at them once before it goes, and is down again', () => {
+    const lifts = Array.from({ length: LOOKS_UP_MS / 10 }, (_, tenth) => pidgeyAt(FLIGHT, SEND_OUT_OPEN_MS + tenth * 10)!.lift);
+    expect(Math.max(...lifts)).toBe(5);
+    expect(lifts.filter((lift, at) => lift > 0 && lifts[at - 1] === 0)).toHaveLength(1);
+    expect(lifts.at(-1)).toBe(0);
   });
 
   it('is gone for a whole second, with nothing to see', () => {
@@ -28,7 +35,7 @@ describe('the PIDGEY that finds JOY', () => {
     expect(back).toMatchObject({ seen: true, facing: 'up' });
     expect(back.y).toBeCloseTo(FLIGHT.outOfSightY);
     expect(landsAtMs(FLIGHT)).toBeLessThan(joyComesAtMs(FLIGHT) + FLIGHT.joyRunsMs);
-    expect(pidgeyAt(FLIGHT, landsAtMs(FLIGHT))).toMatchObject({ ...FLIGHT.from, lift: 0, seen: true });
+    expect(pidgeyAt(FLIGHT, landsAtMs(FLIGHT))).toMatchObject({ ...FLIGHT.from, lift: 0, facing: 'right', seen: true });
   });
 
   it('never jumps: every sixtieth of a second it is close to where it was', () => {
