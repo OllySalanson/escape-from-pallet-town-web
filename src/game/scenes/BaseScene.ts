@@ -8602,12 +8602,11 @@ export class BaseScene extends Phaser.Scene {
     if (!built || !under) {
       return;
     }
-    const open = cloudBanksLifted(game.raidProgress);
     const street = new StreetOutsideView(this, {
       room: built,
       under,
       harbour: { ...getBaseMapFor(game.raidProgress), sources: BASE_TILESET.sources },
-      isCloud: (tile) => isUnderCloud(tile, open),
+      cloudOver: (area) => paintCloudLying(cloudBanksLifted(game.raidProgress), area),
       wash: harbourWash(new Date()),
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => street.destroy());

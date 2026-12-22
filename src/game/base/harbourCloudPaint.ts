@@ -247,6 +247,16 @@ export function cloudGrid(lifted: number): Int8Array {
   return grid;
 }
 
+let gridNow: { readonly lifted: number; readonly grid: Int8Array } | null = null;
+
+/** The same grid, kept from the last time it was asked for, and with it the edge field worked out from it: a save's cloud lifts a bank at a time, and the yard and every room off it ask. Never written to. */
+export function cloudGridNow(lifted: number): Int8Array {
+  if (gridNow?.lifted !== lifted) {
+    gridNow = { lifted, grid: cloudGrid(lifted) };
+  }
+  return gridNow.grid;
+}
+
 /** A bank's tiles, as one rectangle round them. */
 function boundsOf(areas: readonly TileRect[]): TileRect {
   const left = Math.min(...areas.map((area) => area.x));
@@ -356,6 +366,34 @@ export function paintCloudBank(bank: number, lifted: number, grid: Int8Array = c
 }
 
 /**
+ * All the cloud still lying over this rectangle of the harbour's tiles, as one
+ * picture: what is seen of it past a room's front wall (`streetOutside.ts`).
+ * Past the edge of the harbour's map its last tile goes on. Null where none lies.
+ */
+export function paintCloudLying(lifted: number, area: TileRect): CloudPicture | null {
+  const grid = cloudGridNow(lifted);
+  const on = (tx: number, ty: number): number =>
+    Math.max(0, Math.min(BASE_MAP_HEIGHT - 1, ty)) * BASE_MAP_WIDTH + Math.max(0, Math.min(BASE_MAP_WIDTH - 1, tx));
+  const tiles = Array.from({ length: area.width * area.height }, (_, index) => on(area.x + (index % area.width), area.y + Math.floor(index / area.width)));
+  if (!tiles.some((tile) => grid[tile] >= 0)) {
+    return null;
+  }
+  const railed = railingTiles();
+  const field = harbourEdgeField(grid);
+  const picture = paintCloudOver(
+    {
+      at: (tx, ty) => Math.min(0, grid[on(tx, ty)]),
+      edge: (x, y) => cloudEdgeDrifted(field, x, y),
+      railing: (tx, ty) => railed.has(on(tx, ty)),
+    },
+    0,
+    area,
+  );
+  CLOUD_BANKS.slice(lifted).forEach(({ id }) => carveRoofs(picture, id));
+  return picture;
+}
+
+/**
  * One bank of cloud over any ground, painted in this rectangle of tiles: whole
  * cloud on the bank's own tiles, to their edge, and its edge spilt out over
  * the open ground round them. Every pixel is a function of where it stands in
@@ -371,7 +409,13 @@ export function paintCloudOver(cover: CloudCover, bank: number, area: TileRect):
   const at = cover.at;
   const paint = (x: number, y: number, edge: number, shut: boolean): void => {
     const ink = seaCloudInk(x, y, edge, shut);
-    if (ink) data.set(ink, ((y - top * TILE) * width + (x - left * TILE)) * 4);
+    if (!ink) return;
+    // Written one at a time: a call to `set` for every pixel was a third of the painting.
+    const pixel = ((y - top * TILE) * width + (x - left * TILE)) * 4;
+    data[pixel] = ink[0];
+    data[pixel + 1] = ink[1];
+    data[pixel + 2] = ink[2];
+    data[pixel + 3] = ink[3];
   };
 
   for (let ty = top; ty < bottom; ty += 1) {

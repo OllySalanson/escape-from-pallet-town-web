@@ -5,9 +5,11 @@ import type { TileLayer } from '../world/tiles';
 import type { TileSource } from '../world/tileset/catalogue';
 import { TERRAIN_DEPTH } from '../world/depths';
 import { TILE_SIZE } from '../worldMap';
+import type { TileRect } from './harbourCloud';
+import type { CloudPicture } from './harbourCloudPaint';
 import type { HarbourWash } from './harbourLight';
 import type { BuiltRoom } from './rooms';
-import { cutRoomOut, doorwayOf, STREET_REACH, WALL_THICK } from './streetOutside';
+import { cutRoomOut, doorwayOf, streetReach, WALL_THICK } from './streetOutside';
 
 /** Over the room's own tiles, which it lies round and in the cut corners of, and under everything that stands in it. */
 const STREET_DEPTH = TERRAIN_DEPTH + 0.005;
@@ -15,8 +17,6 @@ const STREET_TEXTURE = 'street-outside';
 
 /** Out of the light of the room: enough that nobody takes it for more floor, and it can still be told what is out there. */
 const OUT_OF_THE_LIGHT = 'rgba(8, 12, 32, 0.46)';
-/** What still lies under the portal's cloud is cloud from in here too. */
-const CLOUD = '#dfe6f2';
 const WALL_COLOURS: readonly (readonly [number, number, number])[] = [[0, 0, 0], [232, 232, 240], [48, 48, 72]];
 
 type Layers = { readonly [name in 'ground' | 'overlay' | 'detail' | 'canopy' | 'brim']: TileLayer };
@@ -27,7 +27,8 @@ export interface StreetAsked {
   /** The tile of the harbour under the room's top left corner (`streetUnder`). */
   readonly under: GridPosition;
   readonly harbour: { readonly width: number; readonly height: number; readonly layers: Layers; readonly sources: readonly TileSource[] };
-  readonly isCloud: (tile: GridPosition) => boolean;
+  /** The portal's cloud, where it still lies over these tiles of the harbour. */
+  readonly cloudOver: (area: TileRect) => CloudPicture | null;
   /** The hour out there. */
   readonly wash: HarbourWash | null;
 }
@@ -61,7 +62,7 @@ export class StreetOutsideView {
       scene.textures.remove(STREET_TEXTURE);
     }
     const { room } = asked.room;
-    const { across, up, down } = STREET_REACH;
+    const { across, up, down } = streetReach(asked.room.home !== undefined);
     const texture = scene.textures.createCanvas(STREET_TEXTURE, (room.width + across * 2) * TILE_SIZE, (room.height + up + down) * TILE_SIZE);
     if (!texture) {
       return;
@@ -78,24 +79,27 @@ export class StreetOutsideView {
 }
 
 /** Paints it: the harbour's own tiles, the hour, the dark of being out of the light, and then the room out of the middle of it. */
-export function paintStreet(context: CanvasRenderingContext2D, { room: built, under, harbour, isCloud, wash }: StreetAsked, image: Image): void {
+export function paintStreet(context: CanvasRenderingContext2D, { room: built, under, harbour, cloudOver, wash }: StreetAsked, image: Image): void {
   const { room, layers, sources } = built;
-  const { across, up, down } = STREET_REACH;
+  const { across, up, down } = streetReach(built.home !== undefined);
   const [columns, rows] = [room.width + across * 2, room.height + up + down];
   context.imageSmoothingEnabled = false;
   for (let y = 0; y < rows; y += 1) {
     for (let x = 0; x < columns; x += 1) {
       // Past the edge of the harbour's own map its last tile goes on.
       const from = { x: Phaser.Math.Clamp(under.x + x - across, 0, harbour.width - 1), y: Phaser.Math.Clamp(under.y + y - up, 0, harbour.height - 1) };
-      if (isCloud(from)) {
-        context.fillStyle = CLOUD;
-        context.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-        continue;
-      }
       for (const layer of [harbour.layers.ground, harbour.layers.overlay, harbour.layers.detail, harbour.layers.canopy, harbour.layers.brim]) {
         drawTile(context, layer, from, { x, y }, harbour.sources, image);
       }
     }
+  }
+  const cloud = cloudOver({ x: under.x - across, y: under.y - up, width: columns, height: rows });
+  if (cloud) {
+    const sheet = document.createElement('canvas');
+    sheet.width = cloud.width;
+    sheet.height = cloud.height;
+    sheet.getContext('2d')?.putImageData(new ImageData(cloud.data, cloud.width, cloud.height), 0, 0);
+    context.drawImage(sheet, 0, 0);
   }
   if (wash) {
     context.save();

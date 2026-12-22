@@ -17,8 +17,15 @@ import type { BaseRoom } from './rooms';
  * `streetOutsideView.ts` paints it.
  */
 
-/** How many tiles of street are painted past each side of a room: past the edge of any window, a room being decorated and stood back from included. */
-export const STREET_REACH = { across: 14, up: 10, down: 16 } as const;
+/**
+ * How many tiles of street are painted past each side of a room: past the edge
+ * of any window. Over its back wall only the player's own house has any, which
+ * is stood back from while it is decorated; every other room has its back wall
+ * along the top of the screen.
+ */
+export function streetReach(home: boolean): { readonly across: number; readonly up: number; readonly down: number } {
+  return { across: 14, up: home ? 10 : 1, down: 16 };
+}
 
 /** The front wall and the sides, cut through: this many pixels thick, the last of them its shadow. */
 export const WALL_THICK = 3;

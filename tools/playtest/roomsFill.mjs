@@ -9,6 +9,7 @@
 // counts what of the picture is black; then it goes out by the street, with a
 // tap on a phone and a click on a laptop, and has to be standing outside that
 // room's door. THE BOLTHOLE is looked at while it is being decorated too.
+// Then the first rooms again with the cloud still over the harbour, and at night.
 // `before` photographs a build from before there was a street, and holds
 // nothing. Exits 1 on any failure.
 import { mkdirSync } from 'node:fs';
@@ -24,7 +25,13 @@ const [url = 'http://localhost:4173/', out = 'rooms-fill', which = 'after'] = ar
 const before = which === 'before';
 const sizes = (option('sizes') ?? '1280x720,portrait,small').split(',');
 const ROOMS = ['bolthole', 'bolthole-upstairs', 'brocks-workshop', 'pokemon-centre', 'oaks-lab', 'bills-cottage', 'boutique', 'game-corner', 'prize-window', 'battle-arena', 'great-library', 'chart-room'];
-const rooms = (option('rooms') ?? ROOMS.join()).split(',');
+const only = option('rooms')?.split(',');
+/** Every room with all of the harbour woken, and the first three with the cloud still lying past them, and at night. */
+const TOURS = [
+  { called: 'room', stage: 'twentieth', rooms: ROOMS, save: { cloudEarned: 14, cloudLifted: 14 } },
+  { called: 'cloud', stage: 'third', rooms: ['bolthole', 'pokemon-centre', 'brocks-workshop'] },
+  { called: 'night', stage: 'twentieth', rooms: ['bolthole', 'brocks-workshop'], save: { cloudEarned: 14, cloudLifted: 14 }, hour: 23 },
+];
 /** How much of a picture may be black: the lettering, a screen, a dark doorway. */
 const BLACK_AT_MOST = 0.02;
 mkdirSync(out, { recursive: true });
@@ -32,11 +39,13 @@ mkdirSync(out, { recursive: true });
 const faults = [];
 const browser = await launchBrowser({ window: { width: 1280, height: 720 } });
 try {
-  for (const size of sizes) {
-    await play(size).catch((error) => {
-      console.log(`FAIL ${size}: ${error.message}`);
-      faults.push(`${size}: ${error.message}`);
-    });
+  for (const tour of TOURS) {
+    for (const size of sizes) {
+      await play(tour, size).catch((error) => {
+        console.log(`FAIL ${tour.called}-${size}: ${error.message}`);
+        faults.push(`${tour.called}-${size}: ${error.message}`);
+      });
+    }
   }
 } finally {
   await browser.close();
@@ -44,8 +53,9 @@ try {
 console.log(faults.length === 0 ? 'all as it should be' : `${faults.length} faults:\n${faults.join('\n')}`);
 process.exitCode = faults.length === 0 || before ? 0 : 1;
 
-async function play(size) {
-  const { page, phone, name, frames, wait, base, shot, until, key, check, press, openBy } = await standInTheHall(browser, { url, out, stage: 'twentieth', size, faults, name: 'room' });
+async function play({ called, stage, rooms: tour, save, hour }, size) {
+  const rooms = tour.filter((room) => !only || only.includes(room));
+  const { page, phone, name, frames, wait, base, shot, until, key, check, press, openBy } = await standInTheHall(browser, { url, out, stage, size, faults, save, hour, name: called });
   const settle = async () => {
     const free = `(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && !b.boxQuestion && !b.dialogBox?.visible; })()`;
     for (let guard = 0; guard < 120 && !(await page.evaluate(free)); guard += 1) {
@@ -94,7 +104,7 @@ async function play(size) {
       await standIn(room, at);
       await look(`${room}-${side}`, `${room}, at its ${side} wall`);
     }
-    if (before) continue;
+    if (before || called !== 'room') continue;
     // Out by the street, just past the mat.
     await standIn(room);
     const past = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); const mat = b.place.room.room.mat; if (!mat) return null;
@@ -110,7 +120,7 @@ async function play(size) {
       }
     }
   }
-  if (rooms.includes('bolthole')) {
+  if (called === 'room' && rooms.includes('bolthole')) {
     await standIn('bolthole');
     await openBy('KeyH');
     await until(`Boolean(${GAME}.scene.getScene('base').decor)`, 'the house being decorated');

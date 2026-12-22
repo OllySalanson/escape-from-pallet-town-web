@@ -1081,6 +1081,9 @@ NAME? before the harbour, saying who has it; MATE2 is kept, and OLLY finds
 MATE2 on his knock list from the garden sign; then MATE home from a raid with no
 name is asked, says LATER, and is asked again next raid home -
 `docs/screens/knock-list-everyone/`.
+`roomsFill.mjs <url> <dir> [after|before] [--rooms=bolthole]` stands in every room of the
+harbour on two phones and the laptop, counts what of the picture is black, and
+goes out by the street - `docs/screens/rooms-street/`.
 `decorate.mjs <url> <dir> [--port=N]` decorates it: H, a pot plant carried with
 the keys, a doll out of the box onto the table, a refusal on the door mat, a
 mat and a doll put down and turned with the pointer, then reads the doll and
