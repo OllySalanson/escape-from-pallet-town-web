@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { washFor } from '../world/raidNight';
+import { washFor } from '../base/harbourLight';
 import { drawTintsOnCanvas, tintSprites, tintedLayerDrawing } from './canvasTints';
 
 type LayerDrawing = Parameters<typeof tintedLayerDrawing>[0];

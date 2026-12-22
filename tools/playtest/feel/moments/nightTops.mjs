@@ -14,7 +14,7 @@ const zoneFor = (hour) => {
 
 export default async ({ page, GAME, deploy, world, press, wait, until, sceneIs, film, fight, battle }) => {
   await page.send('Emulation.setTimezoneOverride', { timezoneId: zoneFor(HOUR) });
-  await deploy({ raids: 1, missions: 0, level: 7, starter: 'Charmander', stash: ['poke-ball:5'], pack: ['poke-ball:5'], errands: ['medicine-bag'], ...(LANDS ? { insertion: LANDS } : {}) });
+  await deploy({ raids: 3, missions: 2, level: 8, starter: 'Charmander', ...(LANDS ? { insertion: LANDS } : {}) });
   const failures = [];
   console.log(`     drawn by ${(await page.evaluate(`${GAME}.renderer.type`)) === 1 ? 'Canvas' : 'WebGL'}`);
   const quiet = async () => {
