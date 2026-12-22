@@ -12,12 +12,12 @@
 // CONTINUE and stay on the title, and its NEW GAME must not go down as a
 // button that was taken does (`src/game/ui/canvasDip.ts`). `--mouse` clicks it.
 //
-// Tab B opens a fresh game and opens THE CHEST's POKéMON tab (B, then P). Tab
+// Tab B opens a game one raid in and opens THE CHEST's POKéMON tab (B, then P). Tab
 // A, in the same browser and so on the same save, jumps into a raid with the
 // partner, which records it. Tab B then presses ENTER on the partner. The raid
 // tab A recorded must still be in the save afterwards, and tab B must say the
 // partner is out on a raid.
-import { LOGIC_WINDOW, PIXEL_WINDOW, launchBrowser, sleep } from './browser.mjs';
+import { LOGIC_WINDOW, launchBrowser, sleep } from './browser.mjs';
 import { SAVE_KEY, sceneIs, takePokemon, walkIntoBase, jumpIn } from './deploy.mjs';
 
 const base = process.argv.slice(2).find((arg) => !arg.startsWith('--'));
@@ -28,8 +28,9 @@ const shot = process.argv.find((arg) => arg.startsWith('--shot='))?.slice('--sho
 const url = new URL(base);
 url.searchParams.set('testmode', shot ? 'pixels' : '1');
 
+/** Raids the save says it has sent out, on every map: asked of one by name, the check read 0 either side from the day that map was put away. */
 const deployed = (page) =>
-  page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress.raidRecord?.['floodplain-relay']?.deployed ?? 0`);
+  page.evaluate(`Object.values(JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress.raidRecord ?? {}).reduce((sum, map) => sum + (map.deployed ?? 0), 0)`);
 
 /** The title left open while another tab starts a game (`TitleScene.menuWentStale`). */
 async function staleTitle(browser) {
@@ -86,7 +87,7 @@ async function staleTitle(browser) {
   else process.exitCode = 1;
 }
 
-const browser = await launchBrowser({ window: shot ? PIXEL_WINDOW : LOGIC_WINDOW });
+const browser = await launchBrowser({ window: shot ? { width: 1280, height: 720 } : LOGIC_WINDOW });
 try {
   if (process.argv.includes('--title')) {
     await staleTitle(browser);
@@ -103,18 +104,29 @@ async function staleChest(browser) {
   await tabB.tap('Space', 60);
   await tabB.waitFor(sceneIs('base'));
   await tabB.waitFor(`window.__escapeFromPalletTownGame__.scene.getScene('base')?.takeStarterForDriver?.("charmander") === true`);
-  await tabB.waitFor(sceneIs('base'));
+  // A player who has raided before: on a new save the opening is still running, and B opens nothing.
+  await tabB.waitFor(`localStorage.getItem('${SAVE_KEY}') !== null`);
+  await tabB.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
+    save.raidProgress.firstContractExtracted = true;
+    save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } };
+    save.raidProgress.keysLearned = ['walk', 'look'];
+    localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
+  await tabB.send('Page.navigate', { url: url.href });
+  await tabB.waitFor(sceneIs('title'));
+  await tabB.tap('Space', 60);
+  await tabB.waitFor(`${sceneIs('base')} && window.__escapeFromPalletTownGame__.scene.getScene('base').ready`);
   await tabB.tap('KeyB', 60);
   await tabB.waitFor(sceneIs('things'));
   await tabB.tap('KeyP', 60);
   await tabB.waitFor(`${sceneIs('chest-pokemon')} && Boolean(document.querySelector('.chest-mon-grid'))`);
-  console.log(`tab B is on THE CHEST's POKéMON tab; raids deployed in the save: ${await deployed(tabB)}`);
+  const beforeA = await deployed(tabB);
+  console.log(`tab B is on THE CHEST's POKéMON tab; raids deployed in the save: ${beforeA}`);
 
   const tabA = await browser.openPage(url.href);
   await tabA.waitFor(sceneIs('title'));
   await tabA.tap('Space', 60);
   await tabA.waitFor(sceneIs('base'));
-  await walkIntoBase(tabA, 'raid-arena');
+  await walkIntoBase(tabA, 'raid-arena', { acceptFavours: false });
   // The lone Pokemon is packed by default; clicking its row would take it out.
   await tabA.waitFor(takePokemon('Charmander'), { what: 'Charmander in the raid party' });
   await jumpIn(tabA, { until: (expression, what) => tabA.waitFor(expression, { what }) });
@@ -134,7 +146,10 @@ async function staleChest(browser) {
   const status = await tabB.evaluate(`document.querySelector('#screens .px-status-line')?.textContent ?? ''`);
   console.log(`tab B pressed ENTER on the partner; raids deployed in the save: ${afterB}`);
   console.log(`tab B says: ${status}`);
-  if (!/raid/i.test(status)) {
+  if (afterA !== beforeA + 1) {
+    console.log('FAIL: the raid tab A deployed is not in the save to be kept.');
+    process.exitCode = 1;
+  } else if (!/raid/i.test(status)) {
     console.log('FAIL: tab B did not say the partner is out on a raid.');
     process.exitCode = 1;
   } else if (afterB !== afterA) {

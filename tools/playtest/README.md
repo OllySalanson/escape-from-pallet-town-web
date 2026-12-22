@@ -1232,9 +1232,10 @@ into each refusal that fullness causes: the catch a fight has to make room for
 URL. It is the only driver that reaches any of them, because a full pack needs a
 vault that could fill it (`--stash`) and then a wild fight to be standing in.
 
-`staleTab.mjs <url> [--shot=path.png]` is two tabs on one save: the Pokemon
-Center left open in one while the other deploys a raid, then NEW BOX pressed in
-the stale one. It fails if the stale tab wrote over the raid the other recorded.
+`staleTab.mjs <url> [--shot=path.png]` is two tabs on one save: THE
+CHEST's POKéMON tab left open in one while the other deploys a raid, then ENTER
+pressed on the partner in the stale one. It fails if the stale tab wrote over the
+raid the other recorded, or did not say the partner is out on it.
 With `--title` it is the title left open while the other tab starts a game: NEW GAME
 pressed there (`--mouse` clicks it) must leave the save letter for letter, turn the
 menu to CONTINUE, and not go down as a button that was taken does.
