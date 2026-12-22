@@ -28,12 +28,14 @@ export class HandedOver {
   private readonly shine: Phaser.GameObjects.Graphics;
   private readonly handing: Handing;
   private readonly still: boolean;
+  private readonly scale: number;
   private readonly caught: () => void;
   private ms = 0;
   private readAt: number | null = null;
 
-  private constructor(scene: Phaser.Scene, textures: readonly string[], handing: Handing, still: boolean, caught: () => void) {
+  private constructor(scene: Phaser.Scene, textures: readonly string[], handing: Handing, still: boolean, caught: () => void, scale: number) {
     this.handing = handing;
+    this.scale = scale;
     this.still = still;
     this.caught = caught;
     this.images = textures.map((texture) => scene.add.image(0, 0, texture).setDepth(DEPTH).setVisible(false));
@@ -48,7 +50,12 @@ export class HandedOver {
       .flatMap(({ itemId, quantity }) => Array.from({ length: itemId === 'money' ? 1 : Math.min(quantity, MOST_DRAWN) }, () => iconTextureKey(itemIconName(itemId))))
       .filter((key) => scene.textures.exists(key))
       .slice(0, MOST_DRAWN);
-    return textures.length > 0 ? new HandedOver(scene, textures, { from, to, held, count: textures.length }, still, caught) : null;
+    return textures.length > 0 ? new HandedOver(scene, textures, { from, to, held, count: textures.length }, still, caught, 1) : null;
+  }
+
+  /** One picture that is no item's - a gym's badge - drawn at a whole scale. */
+  static picture(scene: Phaser.Scene, texture: string, scale: number, from: Place, to: Place, held: Place, still: boolean): HandedOver {
+    return new HandedOver(scene, [texture], { from, to, held, count: 1 }, still, () => undefined, scale);
   }
 
   /** Its line has been read: it is put away. */
@@ -76,7 +83,7 @@ export class HandedOver {
       const image = this.images[index];
       image.setVisible(thing !== null);
       if (thing) {
-        image.setPosition(thing.x, thing.y).setScale(thing.size);
+        image.setPosition(thing.x, thing.y).setScale(thing.size * this.scale);
       }
     });
     this.shine.clear();

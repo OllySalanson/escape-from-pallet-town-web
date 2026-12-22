@@ -11,6 +11,9 @@ import { lookKey, readLook } from '../look/look';
 import { bikeTexture, lookHeadDrop, lookTexture, lookWalkKey } from '../look/lookTexture';
 import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
 import { LEAVE_TRY_PROMPT, currentTry, homeAfterRaid, tryClockLabel } from '../maker/tryIt';
+import { BADGES, type Badge } from '../base/badgeCase';
+import { badgeTexture } from '../base/badgePicture';
+import { BADGE_SCALE } from '../base/everyGymBeaten';
 import { fallFacing } from '../base/arenaDive';
 import { JUMP_CLOUD_TEXTURE, cloudSheet } from '../base/cloudSheet';
 import { clockLine, closeCallLine, newWalk, noteWalked, outLine } from '../world/raidMemory';
@@ -1454,7 +1457,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private tileAnimator: TileAnimator | null = null;
   private bird: HarbourBird | null = null;
   /** What is held up over the player's head when the box comes to its line, and what is up there now with that line (`feel/handedOver.ts`). */
-  private toHoldUp: { readonly itemId: ItemId; readonly line: string; readonly from: GridPosition | null }[] = [];
+  private toHoldUp: { readonly thing: ItemId | Badge; readonly line: string; readonly from: GridPosition | null }[] = [];
   private heldUp: { readonly shown: HandedOver; readonly line: string } | null = null;
   /** The light a rare find comes up in (`feel/rareLight.ts`), and the find risen in it. */
   private rareLight: RareLight | null = null;
@@ -2656,11 +2659,25 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
     const newlyBeaten = saveManager.recordDefeatedBosses(beatenThisRaid);
     return [
+      ...this.badgesWonLines(newlyBeaten),
       ...gatesOpenedLines(
         WORLD_GATES.filter((gate) => gate.bossId !== undefined && newlyBeaten.includes(gate.bossId)),
       ),
       ...this.takeBossGear(newlyBeaten),
     ];
+  }
+
+  /**
+   * The badge of whoever was beaten, held up as FireRed's leaders hand theirs
+   * over: the biggest win a raid has was first said on the result screen, and in
+   * the gym itself there was only a line about a road.
+   */
+  private badgesWonLines(newlyBeaten: readonly string[]): readonly WorldLine[] {
+    return BADGES.filter(({ bossId }) => newlyBeaten.includes(bossId)).map((badge) => {
+      const line = `You won the ${badge.name}!`;
+      this.toHoldUp?.push({ thing: badge, line, from: null });
+      return { text: line, obtained: true };
+    });
   }
 
   /**
@@ -2719,7 +2736,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // FireRed's obtained-an-item beat now, a jingle with the line held.
       const got = `${drop.name} was carrying ${withArticle(gearName)}. You take it.`;
       if (item) {
-        this.toHoldUp?.push({ itemId: item.id as ItemId, line: got, from: null });
+        this.toHoldUp?.push({ thing: item.id as ItemId, line: got, from: null });
       }
       lines.push(
         { text: `${got}${this.reseatNote()}`, obtained: true },
@@ -16067,7 +16084,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // found at the end of a box about a rope (missions first-hour playtest,
     // 6 Dec 2026).
     const found = `You ${handedOver ? 'got' : 'found'} ${isTheGiversOwn(errand) ? '' : 'the '}${findName(itemId, 1)}!${putDown ? ` ${madeRoomLine(putDown, 'it')}` : ''}`;
-    this.toHoldUp?.push({ itemId, line: found, from: handedOver ? nextTileFromDirection(this.currentTile, this.facing) : null });
+    this.toHoldUp?.push({ thing: itemId, line: found, from: handedOver ? nextTileFromDirection(this.currentTile, this.facing) : null });
     new SaveManager().recordErrandFound(itemId);
     this.goOnAir();
     const called = this.missionRideHeld() === itemId ? this.callTheMissionRide(true) : null;
@@ -16115,7 +16132,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const hands = (tile: GridPosition, y = 4): { readonly x: number; readonly y: number } => ({ x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + y });
     const to = hands(this.currentTile);
     const from = next.from ? hands(next.from) : hands(this.currentTile, TILE_SIZE - 2);
-    const shown = HANDED_OVER ? HandedOver.of(this, [{ itemId: next.itemId, quantity: 1 }], from, to, { x: to.x, y: to.y - HELD_OVER_HEAD }, this.reducedMotion) : null;
+    if (!HANDED_OVER) {
+      return;
+    }
+    const held = { x: to.x, y: to.y - HELD_OVER_HEAD };
+    const { thing } = next;
+    const shown =
+      typeof thing === 'string'
+        ? HandedOver.of(this, [{ itemId: thing, quantity: 1 }], from, to, held, this.reducedMotion)
+        : HandedOver.picture(this, badgeTexture(this, thing), BADGE_SCALE, from, to, held, this.reducedMotion);
     this.heldUp = shown && { shown, line: next.line };
   }
 
