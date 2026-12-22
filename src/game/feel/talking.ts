@@ -14,8 +14,8 @@ import { CHARACTER_DESIGNS, type CharacterDesignId } from '../world/characterDes
 export const TALKING: boolean = true;
 
 export const HOP_MS = 190;
-const HOP_HIGH = 2;
-const GLAD_HOP_HIGH = 4;
+const HOP_HIGH = 3;
+const GLAD_HOP_HIGH = 5;
 
 /** How far up off the ground they are, in whole pixels: `ms` into `line`, with `shown` of the box written and more to come if `writing`. */
 export function talkLift(line: string, shown: string, writing: boolean, ms: number): number {
