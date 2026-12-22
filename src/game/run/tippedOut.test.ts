@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ExtractionReport, ReportItem, ReportPokemon, ReportTeamMate } from './extractionReport';
 import { tippedOutOf } from './tippedOut';
 
-const item = (itemId: string, label: string, quantity = 1): ReportItem => ({ itemId, label, quantity }) as ReportItem;
+const item = (itemId: string, label: string, quantity = 1): ReportItem => ({ itemId, label, quantity });
 const mate = (name: string, dexId: number, level: number, more: Partial<ReportTeamMate> = {}): ReportTeamMate => ({ name, dexId, level, currentHp: 10, maxHp: 20, fromLevel: level, barFrom: 0, barTo: 0.5, ...more });
 const wild = (name: string, dexId: number, level: number): ReportPokemon => ({ name, dexId, level, currentHp: 10, maxHp: 20 });
 
