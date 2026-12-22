@@ -100,4 +100,10 @@ describe('PACK, TEAM and MAP under a line of words', () => {
     expect(scene.openPastTheBox()).toBe(false);
     expect(done).toEqual([]);
   });
+
+  /** "Fight BLUE for your POTION?" has no box of words under it, and left all three lit with nothing behind them. */
+  it('are dead under a question on its own', () => {
+    const { scene } = underABox(undefined, { trainerPrompt: {}, dialogBox: { visible: false } });
+    expect(live(scene)).toEqual(['OAK', 'LOOK']);
+  });
 });

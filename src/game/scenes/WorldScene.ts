@@ -472,7 +472,7 @@ import { HarbourFigures } from '../base/harbourFigures';
 import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
 import { RARE_LIGHT, lightLeaking, lightRisen, rareBeingSearched, type LightNow, type RareTier } from '../feel/rareLight';
 import { RareLight } from '../ui/RareLight';
-import { HANDED_OVER, HELD_OVER_HEAD, type Doing } from '../feel/handedOver';
+import { ACROSS_MS, HANDED_OVER, HELD_OVER_HEAD, type Doing } from '../feel/handedOver';
 import { HAT_CROWN, HAT_WORN, SUN_HAT, hatComesDown } from '../feel/hatWorn';
 import { LIBRARY_BOOK, PAPER_BIRDS, bookFallsOpen } from '../feel/paperBirds';
 import { FAR_AIR } from '../feel/farAir';
@@ -484,6 +484,7 @@ import { HandedOver } from '../ui/HandedOver';
 import { TalkingFigure } from '../ui/TalkingFigure';
 import { stampsOffTo, TANTRUM } from '../feel/tantrum';
 import { Tantrum } from '../ui/Tantrum';
+import { TheCast } from '../ui/TheCast';
 import { farPlaceAt, type FarPlace } from '../world/farPlaces';
 import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
 import { OWN_FEET, OwnFeet } from '../feel/ownFeet';
@@ -492,6 +493,7 @@ import { Flocks } from '../ui/Flocks';
 import { HeelPuffs } from '../ui/HeelPuffs';
 import { groundTileRound } from '../ui/groundTile';
 import { LAST_STEP, LastStep } from '../feel/lastStep';
+import { BANK_PX, FARTHEST, OPEN_WATER_PX, THE_CAST } from '../feel/theCast';
 import { WADING } from '../feel/wading';
 import { Wading } from '../ui/Wading';
 import { resolveTile } from '../world/tileset/catalogue';
@@ -631,6 +633,7 @@ import {
   type Guard,
 } from '../world/guards';
 import { handOverLine, heldTrainerId } from '../world/heldThings';
+import { HAND_OVER_ANSWERS, HANDS_IT_OVER, asksFirst, handOverQuestion, whatTheyWant } from '../world/handItOver';
 import { AceAtHeel } from '../world/aceAtHeel';
 import { timeToNearlyWin } from '../world/planetBell';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
@@ -872,6 +875,10 @@ const RACER_EARSHOT_TILES = 8;
 const SEE_THROUGH: ReadonlySet<string> = new Set(['water', 'ford', 'fence', 'ice']);
 /** How far from the player a hunter of the pack is drawn at all - past a screen's half-width either way. */
 const PACK_DRAW_RANGE = 20;
+/** How long a hunter's question takes no answer after it is put, so the press that read their line is not one. */
+const HAND_OVER_ARMING_MS = 300;
+/** Between the thing landing in a hunter's hands and their turning to run. */
+const HANDED_OVER_BEAT_MS = 200;
 /** How long a hunter's "!" stays up over it. */
 const PACK_MARK_MS = 800;
 
@@ -1517,6 +1524,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** What is held up over the player's head when the box comes to its line, and what is up there now with that line (`feel/handedOver.ts`). */
   private toHoldUp: { readonly itemId: ItemId; readonly line: string; readonly from: GridPosition | null }[] = [];
   private heldUp: { readonly shown: HandedOver; readonly line: string; readonly itemId: ItemId } | null = null;
+  /** What a hunter who has caught the player waits for, held up the same way, and then on its way to them (`world/handItOver.ts`). */
+  private askedFor: HandedOver | null = null;
+  /** The answer BACK gives the question that is up, where it gives one, and the moment from which a key answers it. */
+  private promptBacksTo: number | undefined;
+  private promptAnswersFrom: number | undefined;
   /** Whether the sun hat is drawn on the player's head (`feel/hatWorn.ts`). */
   private hatOn: boolean | undefined;
   /** The badges won in the fight just come back from, and the one held up now (`feel/badgeWon.ts`). */
@@ -1921,7 +1933,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         readonly rod: RodItemId;
         readonly water: ReturnType<typeof fishingWaterAt>;
         readonly plan: CastPlan;
-        readonly float: Phaser.GameObjects.Graphics;
+        /** The float by itself, where the rod and the line are not drawn (`feel/theCast.ts`). */
+        readonly float: Phaser.GameObjects.Graphics | undefined;
         /** Where the float rests on the water, which it bobs a pixel below. */
         readonly floatY: number;
         elapsedMs: number;
@@ -1930,6 +1943,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         readonly secret?: { readonly id: string; readonly reward: SecretMeet };
       }
     | undefined;
+  /** The rod, its line and what is on it (`feel/theCast.ts`): out from the cast until it is wound in, or the fight takes the screen. */
+  private theCast: TheCast | undefined;
   /** A standing Pokemon met by speaking to it: the fight that follows its cry. */
   private pendingWildBattle: WildEncounter | undefined;
   private pendingTrainerBattle:
@@ -2297,6 +2312,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.pendingWildBattle = undefined;
     // Phaser destroyed the float with the last raid's scene; only the state goes.
     this.fishing = undefined;
+    this.theCast = undefined;
     this.endCutscene();
     this.wayCache = NO_WAY;
     this.wayCacheKey = '';
@@ -2483,6 +2499,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.rareLight = null;
     this.toHoldUp = [];
     this.heldUp = null;
+    this.askedFor = null;
+    this.promptBacksTo = undefined;
+    this.promptAnswersFrom = undefined;
     this.badgesToHoldUp = [];
     this.badgeWon = null;
     this.badgeComesMs = 0;
@@ -2937,6 +2956,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.walkMarker?.update(deltaMs);
     this.holdUpWhatIsSaid(deltaMs);
+    if (this.theCast && !this.theCast.update(deltaMs)) {
+      this.theCast = undefined;
+    }
     this.reactions?.update(deltaMs);
     this.searchPanelInMs = Math.max(0, this.searchPanelInMs - deltaMs);
     this.glanceAtTheRide(deltaMs);
@@ -4094,6 +4116,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
     // A decision the player is being asked to take comes before everything,
     // including walking: the map must not move under an open question.
+    this.drawAskedFor(deltaMs);
     if (this.trainerPrompt) {
       this.handleTrainerPromptInput();
       return;
@@ -8951,22 +8974,35 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // promised something there, and "not this time" would be a lie.
     const secret = this.secretOnTheLine(tile);
     const plan = secret ? { ...cast, bites: true } : cast;
-    const float = this.drawFloat(tile);
+    const far = this.waterAhead(tile);
+    const isDrawn = THE_CAST && Boolean(this.textures);
+    const float = isDrawn ? undefined : this.drawFloat(tile);
+    this.theCast?.destroy();
+    this.theCast = undefined;
+    const { x, y } = DIRECTION_DELTAS[this.facing];
+    const lands = { x: tile.x + x * (far - 1), y: tile.y + y * (far - 1) };
+    if (isDrawn) {
+      const roomTo = (way: Direction): number => (isFishingWater(this.currentMap, { x: lands.x + DIRECTION_DELTAS[way].x, y: lands.y + DIRECTION_DELTAS[way].y }) ? OPEN_WATER_PX : BANK_PX);
+      const room = { up: roomTo('up'), down: roomTo('down'), left: roomTo('left'), right: roomTo('right') };
+      this.theCast = new TheCast(this, { stands: this.currentTile, facing: this.facing, rod, far, room, bites: plan.bites, endsAt: castDurationMs(plan) }, this.reducedMotion);
+    }
     this.fishing = {
       rod,
       water: fishingWaterAt(this.currentMap.id, tile),
       ...(secret ? { secret } : {}),
       plan,
       float,
-      floatY: float.y,
+      floatY: float?.y ?? 0,
       elapsedMs: 0,
       dots: 0,
     };
     this.showIdlePose();
-    audioManager.play('rodCast');
+    if (!isDrawn || this.reducedMotion) {
+      audioManager.play('rodCast');
+    }
     // The float is what a cast is watched on, so the box goes to the top
     // rather than over it when the water is low on the screen.
-    this.seatDialog([tile]);
+    this.seatDialog(isDrawn ? [tile, lands] : [tile]);
     this.dialogBox.showProgress('');
   }
 
@@ -8974,6 +9010,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * The float, on the water the line went into: red over white, as these games
    * draw one, a pixel of bob while it waits and under the surface on a bite.
    */
+  /** How many tiles out the float can go, from the one in front of the player: as far as there is water, up to `FARTHEST`. */
+  private waterAhead(tile: GridPosition): number {
+    const { x, y } = DIRECTION_DELTAS[this.facing];
+    let far = 1;
+    while (far < FARTHEST && isFishingWater(this.currentMap, { x: tile.x + x * far, y: tile.y + y * far })) {
+      far += 1;
+    }
+    return far;
+  }
+
   private drawFloat(tile: GridPosition): Phaser.GameObjects.Graphics {
     return paintFloat(this.add.graphics(), false)
       .setPosition(tile.x * TILE_SIZE + TILE_SIZE / 2, tile.y * TILE_SIZE + TILE_SIZE / 2)
@@ -8996,12 +9042,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       cast.dots = dots;
       this.dialogBox.showProgress(Array.from({ length: dots }, () => '·').join(' '));
     }
-    cast.float.setY(cast.floatY + (Math.floor(cast.elapsedMs / 400) % 2));
+    cast.float?.setY(cast.floatY + (Math.floor(cast.elapsedMs / 400) % 2));
     if (cast.elapsedMs < castDurationMs(cast.plan)) {
       return;
     }
     if (!cast.plan.bites) {
-      this.stopFishing();
+      this.stopFishing('wound in');
       this.dialogBox.showMessages([NOT_EVEN_A_NIBBLE]);
       return;
     }
@@ -9021,24 +9067,46 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (cast.secret && this.runSession) {
       (this.runSession.pokemonMet ??= []).push(secretMetKey(cast.secret.id));
     }
-    paintFloat(cast.float.clear(), true).setY(cast.floatY);
+    if (cast.float) {
+      paintFloat(cast.float.clear(), true).setY(cast.floatY);
+    }
+    if (this.theCast && !this.reducedMotion) {
+      // Before the bite is heard: its chirp would cut that off.
+      this.partner?.hop();
+    }
     audioManager.play('fishBite');
     this.cameras.main.shake(90, 0.003);
     this.fishing = undefined;
     // The float stays under until the fight takes the screen; the line is read
     // first, and the fight follows it as a standing Pokemon's does.
-    this.mapObjects.push(cast.float);
+    if (cast.float) {
+      this.mapObjects.push(cast.float);
+    }
     this.pendingWildBattle = wild ?? undefined;
+    if (this.theCast && wild) {
+      this.theCast.bites(wild.speciesId);
+      // Feet apart, holding on to it.
+      if (!this.riding) {
+        this.player.setFrame(getWalkFrames(this.facing)[0]);
+      }
+    }
     this.writeQueuedWild();
     this.dialogBox.showMessages(cast.secret ? [secretById(cast.secret.id)!.foundLine] : [ON_THE_HOOK]);
   }
 
   /** Puts a cast away unanswered: the float out of the water and the box down. */
-  private stopFishing(): void {
+  /** The rod is wound in behind what is said next, or gone at once where something else has the screen. */
+  private stopFishing(rod: 'wound in' | 'gone' = 'gone'): void {
     if (!this.fishing) {
       return;
     }
-    this.fishing.float.destroy();
+    this.fishing.float?.destroy();
+    if (rod === 'wound in') {
+      this.theCast?.comesIn();
+    } else {
+      this.theCast?.destroy();
+      this.theCast = undefined;
+    }
     this.fishing = undefined;
     this.dialogBox.setVisible(false);
   }
@@ -9639,9 +9707,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   public touchShortcuts(): readonly TouchShortcut[] {
     // A box that is only words is taken down by PACK, TEAM and MAP, which then
-    // open (`openPastTheBox`); under one something waits on, and under a beat
-    // or a cast, they are dead. OAK and LOOK answer under anything.
-    const held = Boolean(this.dialogBox?.visible || this.cutscene || this.fishing) && !this.boxIsOnlyWords();
+    // open (`openPastTheBox`); under one something waits on, and under a beat,
+    // a cast or a question, they are dead. OAK and LOOK answer under anything.
+    const held = Boolean(this.dialogBox?.visible || this.cutscene || this.fishing || this.trainerPrompt) && !this.boxIsOnlyWords();
     // PACK shakes and is lit while the one at the player's heel wants what is in it (`medicineItWants`).
     const wanting = this.wantedMedicineAtMs === undefined ? undefined : this.time.now - this.wantedMedicineAtMs < OAK_RING_SHAKE_MS ? ('ring' as const) : ('lit' as const);
     // Oak's key is lit while a ring of his is unanswered, and shakes for the second it rings.
@@ -13076,7 +13144,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * without a word. Null with nowhere to point, and while anything is being read.
    */
   private raidCompassView(): CompassView | null {
-    const hidden = this.cutscene !== undefined || this.isWarping || this.runSession?.manager.phase !== RunPhase.InRun;
+    const hidden = this.cutscene !== undefined || this.trainerPrompt !== undefined || this.isWarping || this.runSession?.manager.phase !== RunPhase.InRun;
     const mark = hidden ? null : this.raidWay().mark;
     if (!mark) {
       return null;
@@ -13857,7 +13925,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    *
    * @returns whether the cutscene still owns this frame. It gives it back while
    * it waits on a line to be read, so `update()` falls through to the dialogue
-   * box, and for good once the last beat is done.
+   * box, and for good once the last beat is done - unless something was held
+   * behind that beat, which has this frame: a hunter still beside the player
+   * caught them again under the question it had just asked (`askToHandOver`).
    */
   private advanceCutscene(deltaMs: number): boolean {
     const running = this.cutscene;
@@ -13898,6 +13968,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // to close for the fight queued behind it to start on.
       if (running.resolutionHeld || (this.pendingWildBattle && !this.dialogBox.visible)) {
         this.handleRunResolutionComplete();
+        return true;
       }
       return false;
     }
@@ -14197,6 +14268,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (prompt.moveSelection(1)) {
         audioManager.play('select');
       }
+      return;
+    }
+    if (this.promptAnswersFrom !== undefined && this.time.now < this.promptAnswersFrom) {
+      return;
+    }
+    if (this.promptBacksTo !== undefined && this.keyPresses.justPressed(this.controls.back)) {
+      prompt.answer(this.promptBacksTo);
       return;
     }
     if (this.isInteractionPressed()) {
@@ -18039,12 +18117,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (session.lastStand === 'lost' || isPlaytestRun()) {
       return false;
     }
-    // A line still up, a beat playing or a fight on its way is finished first,
+    // A line still up, a question, a beat playing or a fight on its way is finished first,
     // and then the hunter comes: refused here, the clock ended the raid on its
     // timer screen instead, and a box left open was enough to stand through
     // 0:15 with nobody sent (night raid critic, 26 Nov 2026). The clock has
     // run out, so nothing is lost by waiting.
-    if (this.cutscene || this.dialogBox.visible || this.pendingTrainerBattle || this.pendingWildBattle || this.isWarping) {
+    if (this.cutscene || this.dialogBox.visible || this.trainerPrompt || this.pendingTrainerBattle || this.pendingWildBattle || this.isWarping) {
       return true;
     }
     const pack = this.hunterPackHere();
@@ -18684,6 +18762,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The grey valley with their bag in it has nothing playing over it: what lost has to say comes with the card.
     raidMusic.leave();
     audioManager.stopTheme();
+    // A question nobody answered goes with the raid it was asked in.
+    this.trainerPrompt?.destroy();
+    this.trainerPrompt = undefined;
+    this.askedFor?.destroy();
+    this.askedFor = null;
     const settledElsewhere = !new SaveManager().ownsRaid(this.runSession.raidId);
     const carriedOut = this.bag.toJSON();
     const result = this.runSession.manager.resolveWipe(undefined, carriedOut);
@@ -18797,12 +18880,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.pendingTrainerBattle) {
       const battle = this.pendingTrainerBattle;
       this.pendingTrainerBattle = undefined;
-      this.transitionToBattle({
-        trainer: battle.trainer,
-        hunterBattle: battle.isHunter,
-        prizeMoney: this.prizeMoneyFor(battle.trainer, battle.isHunter),
-        prizePaidBefore: this.prizePaidBefore(battle.trainer, battle.isHunter),
-      });
+      const fight = (): void =>
+        this.transitionToBattle({
+          trainer: battle.trainer,
+          hunterBattle: battle.isHunter,
+          prizeMoney: this.prizeMoneyFor(battle.trainer, battle.isHunter),
+          prizePaidBefore: this.prizePaidBefore(battle.trainer, battle.isHunter),
+        });
+      if (!battle.isHunter || !this.askToHandOver(fight)) {
+        fight();
+      }
       return;
     }
 
@@ -19276,7 +19363,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const pack = this.hunterPackHere();
     if (pack) {
       const hunter = pack.hunterAt(nextTileFromDirection(this.currentTile, facing));
-      if (!hunter) {
+      // One on their way off with what they were handed has no more to say.
+      if (!hunter || hunter.mode === 'leaving') {
         return false;
       }
       this.facing = facing;
@@ -19988,6 +20076,87 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const introLines = caughtLines(rival, pastTime, session.plan?.hunter?.rivalStarter, again, this.bestTeamOut());
     this.pendingTrainerBattle = { trainer, introLines, isHunter: true };
     return introLines;
+  }
+
+  /**
+   * Hand something over, or fight (`world/handItOver.ts`): the thing they are
+   * after is held up over the player's head, and one press decides it. False
+   * when there is nothing to ask for, and the fight comes as it always has.
+   */
+  private askToHandOver(fight: () => void): boolean {
+    const session = this.runSession;
+    const pack = this.hunterPackHere();
+    const hunter = pack?.hunters.find((each) => each.id === pack.engagedId);
+    if (!session || !pack || !hunter || !asksFirst(session.plan?.guidedMission?.errandId, this.pastTime())) {
+      return false;
+    }
+    const wanted = this.thingTheyWant();
+    if (!wanted) {
+      return false;
+    }
+    const hands = (tile: GridPosition, y: number): { readonly x: number; readonly y: number } => ({ x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + y });
+    // Over the player's head, and over the hunter's too where that is who stands there.
+    const theirHead = hunter.position.x === this.currentTile.x && hunter.position.y < this.currentTile.y ? TILE_SIZE : 0;
+    const over = hands(this.currentTile, 4 - HELD_OVER_HEAD - theirHead);
+    const things = [{ itemId: wanted, quantity: 1 }];
+    this.askedFor = HandedOver.of(this, things, hands(this.currentTile, TILE_SIZE - 2), hands(this.currentTile, 4), over, this.reducedMotion);
+    this.promptBacksTo = HANDS_IT_OVER;
+    this.promptAnswersFrom = this.time.now + HAND_OVER_ARMING_MS;
+    this.trainerPrompt = new ChoicePrompt(this, {
+      ...speechBox(this.scale),
+      lines: [handOverQuestion(hunterRival(hunter.rivalId).name, findName(wanted, 1))],
+      options: HAND_OVER_ANSWERS,
+      selected: 0,
+      clickArmingMs: HAND_OVER_ARMING_MS,
+      onChoose: (index) => {
+        this.trainerPrompt?.destroy();
+        this.trainerPrompt = undefined;
+        this.promptBacksTo = undefined;
+        this.promptAnswersFrom = undefined;
+        this.askedFor?.destroy();
+        this.askedFor = null;
+        if (index !== HANDS_IT_OVER || !this.bag.remove(wanted, 1)) {
+          fight();
+          return;
+        }
+        // They stand for it to land in their hands, and then they are off.
+        pack.engagedId = null;
+        delete session.hunterTeams?.[hunter.rivalId];
+        this.hunterState = createHunterState();
+        pack.paidOff(hunter, this.packWorld());
+        hunter.timerMs = ACROSS_MS + HANDED_OVER_BEAT_MS;
+        recordAction(`Handed ${hunterRival(hunter.rivalId).name} the ${findName(wanted, 1)}`);
+        // It is gone whatever happens to the page now.
+        this.writeRaid();
+        audioManager.play('bagDropped');
+        this.askedFor = HandedOver.of(this, things, over, hands(hunter.position, 4), null, this.reducedMotion);
+      },
+    });
+    return true;
+  }
+
+  /** The one thing in the pack a hunter would take, or null. */
+  private thingTheyWant(): ItemId | null {
+    const session = this.runSession!;
+    const errands = new SaveManager().load()?.raidProgress?.errands;
+    const kept = new Set<string>([
+      ...(session.secureSlot.items ?? []).map(({ itemId }) => itemId),
+      ...(session.plan?.contract ? contractCarryIn(session.plan.contract) : []).map(({ itemId }) => itemId),
+      ...(session.plan?.guidedMission ? [session.plan.guidedMission.itemId] : []),
+    ]);
+    return whatTheyWant({
+      items: this.bag.toJSON(),
+      found: session.manager.snapshot().foundItems.map(({ itemId }) => itemId),
+      keep: (itemId) => kept.has(itemId) || openErrandForItem(itemId, errands) !== undefined,
+      hurt: this.party.pokemon.some((pokemon) => pokemon.currentHp < pokemon.maxHp),
+    });
+  }
+
+  /** The thing held up while a hunter waits for it, and on its way into their hands. */
+  private drawAskedFor(deltaMs: number): void {
+    if (this.askedFor && !this.askedFor.update(deltaMs)) {
+      this.askedFor = null;
+    }
   }
 
   /** The one catch: the fight is queued, and the beat that hands it over plays. */

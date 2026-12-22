@@ -147,7 +147,7 @@ try {
   await press(page, 'Escape', 'Escape', 27);
 
   // --- 3. FAVOURS in a room, where it showed a white bar under it ----------
-  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE}')); const p = save.raidProgress; p.cloudEarned = 1; p.cloudLifted = 1; p.errands = [{ id: 'medicine-bag', status: 'completed', found: 1, lossesHeard: 0 }, { id: 'tackle-box', status: 'started', found: 0, lossesHeard: 0 }]; p.raidRecord = { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } }; p.standingContractsBanked = 1; localStorage.setItem('${SAVE}', JSON.stringify(save)); })()`);
+  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE}')); const p = save.raidProgress; p.cloudEarned = 1; p.cloudLifted = 1; p.errands = [{ id: 'medicine-bag', status: 'completed', found: 1, lossesHeard: 0 }, { id: 'tackle-box', status: 'started', found: 0, lossesHeard: 0, told: true }]; p.raidRecord = { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } }; p.standingContractsBanked = 1; localStorage.setItem('${SAVE}', JSON.stringify(save)); })()`);
   await base(page, `(b.goTo({ savedGame: JSON.parse(localStorage.getItem('${SAVE}')) && b.saveManager.load(), room: 'pokemon-centre' }, 'interiorEnter'), true)`);
   for (let i = 0; i < 60 && !(await base(page, `b.ready && b.place.room?.room?.id === 'pokemon-centre'`)); i += 1) await step(page, 2);
   await step(page, 10);

@@ -185,7 +185,7 @@ describe('the ways in a guided mission is offered', () => {
     offeredInsertions({ ...DEFAULT_RAID_PROGRESS, completedContracts: [FIRST_CONTRACT_ID], ...progress })
       .filter((insertion) => insertion.mapId === 'greystone-vale')
       .map((insertion) => insertion.id);
-  const keyInHand = { id: 'bolthole-key', status: 'started' as const, found: 0, lossesHeard: 0 };
+  const keyInHand = { id: 'bolthole-key', status: 'started' as const, found: 0, lossesHeard: 0, told: true as const };
 
   it('is THE BOLTHOLE KEY\'s HERON HIDE, beside the hoard, and nothing else on the vale - so the whole rim is over it', () => {
     expect(vale({ cloudEarned: 1, errands: [keyInHand] })).toEqual(['greystone-vale-stepping-stones']);

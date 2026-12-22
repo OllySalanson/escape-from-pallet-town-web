@@ -237,13 +237,14 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     name: 'BLUE',
     lines: ['Predictable.'],
   },
-  // Said by Oak out of THE BOLTHOLE with the house had: the harbour is theirs
-  // now, and the two ways on from here (the captain's homecoming, 10 Dec 2026:
-  // "Oak says, You're now free to explore ... it should also be clear that you
-  // can just free play and raid if you want to, or do missions to unlock more
-  // of the harbour"). One box, and then he goes to stand at his lab's cloud and
-  // the view goes with him (`BaseScene.oakCallsYouBack`): the cloud is what the
-  // missions open, shown rather than explained. The words are the captain's to
+  // Said by Oak as the first chapter ends, his parcel home and THE BOSS seen
+  // (`base/firstChapter.ts`): the harbour is theirs now, and the two ways on
+  // from here (the captain's homecoming, 10 Dec 2026: "Oak says, You're now
+  // free to explore ... it should also be clear that you can just free play and
+  // raid if you want to, or do missions to unlock more of the harbour"). Said
+  // out of THE BOLTHOLE, a mission sooner, it sent Olly into the pit past the
+  // very person with the next one to ask (22 Dec 2026). One box
+  // (`base/oakEscort.ts`, `oakGoodbye`). The words are the captain's to
   // set; these are his, cut to a box, and with what a raid is in place of the
   // word: nobody had said it (a player who does not play games, 22 Dec 2026).
   freeToExplore: {

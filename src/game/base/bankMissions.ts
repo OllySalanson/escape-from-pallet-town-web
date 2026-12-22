@@ -1,5 +1,5 @@
 import { nextTileFromDirection, type Direction, type GridPosition } from '../movement/gridMovement';
-import { ERRANDS, errandRecord, errandThingSaid, giverCalled, withErrandAsked, type Errand, type ErrandGiver, type ErrandRecord, type MissionErrand } from '../hub/errands';
+import { ERRANDS, errandRecord, errandThingSaid, giverCalled, hasAsked, withErrandAsked, type Errand, type ErrandGiver, type ErrandRecord, type MissionErrand } from '../hub/errands';
 import type { RaidProgress } from '../save/SaveManager';
 import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBankIndex, cloudBanksEarned, cloudBanksLifted, earnCloudBank, type CloudBankId } from './harbourCloud';
 
@@ -76,7 +76,9 @@ export function missionOfBank(index: number): BankMission | undefined {
 
 /**
  * The missions given by now: one for every bank up to and including the next
- * one still under cloud. None once the last has lifted - by then each was
+ * one still under cloud. Given is whoever wants it standing at their shore, and
+ * not yet the player sent for it: that waits until they have asked
+ * (`firstChapter.ts`). None once the last has lifted - by then each was
  * given as it came next - so a save that starts with no cloud at all (the
  * explorer run, a driver's) is given none.
  */
@@ -115,10 +117,21 @@ export function missionWantedBy(giver: ErrandGiver, progress: Pick<RaidProgress,
 
 /**
  * The first mission given and not yet handed over, in the order the banks
- * lift: what Oak reminds the player of when spoken to again (`oakRemindsOf`).
+ * lift, whether or not whoever wants it has said so yet (`missionAskedFor`).
  */
 export function missionOpen(progress: Pick<RaidProgress, 'errands'>): BankMission | undefined {
   return BANK_MISSIONS.find(({ errand }) => errandRecord(progress.errands, errand.id)?.status === 'started');
+}
+
+/** Whether a mission is in hand and whoever wants it has said so (`hasAsked`). */
+const isAskedFor = ({ errand }: BankMission, progress: Pick<RaidProgress, 'errands'>): boolean => {
+  const record = errandRecord(progress.errands, errand.id);
+  return record?.status === 'started' && hasAsked(errand, record);
+};
+
+/** The mission open that the player has been asked for: what may be said of it, and by anybody. */
+export function missionAskedFor(progress: Pick<RaidProgress, 'errands'>): BankMission | undefined {
+  return BANK_MISSIONS.find((mission) => isAskedFor(mission, progress));
 }
 
 /**
@@ -165,7 +178,7 @@ export const GUIDED_MISSIONS = 2;
 export function guidedMission(progress: Pick<RaidProgress, 'cloudEarned' | 'errands'>): MissionErrand | undefined {
   const next = cloudBanksEarned(progress);
   const mission = next < GUIDED_MISSIONS ? missionOfBank(next) : undefined;
-  return mission && errandRecord(progress.errands, mission.errand.id)?.status === 'started' ? mission.errand : undefined;
+  return mission && isAskedFor(mission, progress) ? mission.errand : undefined;
 }
 
 /**

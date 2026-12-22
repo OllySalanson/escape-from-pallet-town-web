@@ -17,7 +17,7 @@ vi.mock('phaser', () => ({
 import { BANK_MISSIONS } from '../base/bankMissions';
 import { HOUSE_DOOR_ID, doorNamed } from '../base/doors';
 import { CLOUD_BANKS } from '../base/harbourCloud';
-import { OAK_FREE_TO_EXPLORE, OAK_SENDS_YOU_IN } from '../base/oakEscort';
+import { OAK_COME_AND_FIND_ME, OAK_SENDS_YOU_IN } from '../base/oakEscort';
 import type { GridPosition } from '../movement/gridMovement';
 import { BaseScene } from './BaseScene';
 
@@ -113,16 +113,18 @@ describe("Oak's own want at THE BOLTHOLE's door", () => {
     expect(scene.oakAtTheHouseDoor).not.toBeNull();
   });
 
-  it('walked off the doorstep, he says the harbour is theirs and goes to his lab with the parcel - no "Wait!", no ribbon here', () => {
+  it('walked off the doorstep, he says to come and find him and goes to his lab with the parcel - no "Wait!", no ribbon here', () => {
     const { scene, said, stamped, events, oak } = atTheBoltholeDoor();
     scene.oakGivesHisOwn({ phase: 'show' }, oak);
 
     scene.targetTile = { x: doorstep.x - 1, y: doorstep.y };
     scene.advanceStep(1000);
 
-    // The captain's homecoming, 10 Dec 2026: free to explore, and the parcel
-    // waits as a mission at his lab's cloud rather than on the doorstep.
-    expect(said).toEqual([OAK_SENDS_YOU_IN, OAK_FREE_TO_EXPLORE]);
+    // The parcel waits as a mission at his lab's cloud rather than on the
+    // doorstep (the captain's homecoming, 10 Dec 2026). And he sends nobody to
+    // jump: Olly went, and was out for a parcel nobody had asked them for (22 Dec 2026).
+    expect(OAK_COME_AND_FIND_ME).not.toMatch(/jump|free/i);
+    expect(said).toEqual([OAK_SENDS_YOU_IN, OAK_COME_AND_FIND_ME]);
     expect(stamped).toEqual([]);
     expect(events).toEqual(["Oak to his lab's cloud"]);
     expect(scene.oakAtTheHouseDoor).toBeNull();
@@ -137,7 +139,7 @@ describe("Oak's own want at THE BOLTHOLE's door", () => {
     scene.targetTile = { x: doorstep.x - 1, y: doorstep.y };
     scene.advanceStep(1000);
 
-    expect(said).toEqual([OAK_SENDS_YOU_IN, OAK_FREE_TO_EXPLORE]);
+    expect(said).toEqual([OAK_SENDS_YOU_IN, OAK_COME_AND_FIND_ME]);
     expect(events).toEqual(["on to Joy's door"]);
   });
 
@@ -160,7 +162,7 @@ describe("Oak's own want at THE BOLTHOLE's door", () => {
     scene.targetTile = { x: doorstep.x - 1, y: doorstep.y };
     scene.advanceStep(1000);
 
-    expect(said).toEqual([OAK_SENDS_YOU_IN, OAK_FREE_TO_EXPLORE]);
+    expect(said).toEqual([OAK_SENDS_YOU_IN, OAK_COME_AND_FIND_ME]);
     expect(looks).toEqual(["Oak to his lab's cloud, watched"]);
   });
 });
@@ -239,7 +241,7 @@ function oakWalkingHome(overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe("the view goes with Oak to his lab's cloud, after he says the harbour is theirs", () => {
+describe("the view goes with Oak to his lab's cloud, after he says to come and find him", () => {
   const look = CLOUD_BANKS[lab].look;
 
   it('lets go of the player, waits them, and puts his parcel over his head as he walks', () => {

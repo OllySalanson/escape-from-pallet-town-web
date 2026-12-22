@@ -92,6 +92,7 @@ import {
   errandPlace,
   saidWhereItIs,
   waitsWhereYouFell,
+  withErrandTold,
   handedOverLine,
   withErrandAsked,
   type AskedErrand,
@@ -264,7 +265,8 @@ import {
 } from '../base/harbourCloud';
 import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
 import { paintCloudLying, standingArt } from '../base/harbourCloudPaint';
-import { BANK_MISSIONS, GUIDED_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionOfBank, missionOpen, missionTitle, missionWantedBy, withMissionsGiven, type BankMission } from '../base/bankMissions';
+import { BANK_MISSIONS, GUIDED_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionAskedFor, missionOfBank, missionTitle, missionWantedBy, withMissionsGiven, type BankMission } from '../base/bankMissions';
+import { CAUGHT_IN_THE_HALL_STEPS, WALKS_PAST_STEPS, comesIntoSight, whoComesBeforeThePit } from '../base/firstChapter';
 import { bossFilmOwed, missionsDone, posterOn, postersAreUp, type WantedPoster } from '../base/wantedPosters';
 import { WantedPostersView } from '../base/wantedPostersView';
 import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp, type StampedMission } from '../base/missionStamp';
@@ -277,7 +279,7 @@ import {
   BROCK_HOME,
   brockComeAndSee,
   OAK_DESIGN,
-  OAK_FREE_TO_EXPLORE,
+  OAK_COME_AND_FIND_ME,
   OAK_TOURS,
   OAK_SENDS_YOU_IN,
   OAK_SHOWS_THE_KEY,
@@ -1103,6 +1105,10 @@ export class BaseScene extends Phaser.Scene {
   private stepProgress = 0;
   private stepDurationMs = STEP_DURATION_MS;
   private stepCarryMs: number | null = null;
+  /** The fewest steps the player has been from whoever has still to ask for the next thing, out in the yard (`wentPastThem`). */
+  private nearestToThem: number | undefined = undefined;
+  /** The "!" over the player as somebody they walked past calls and comes running (`theyComeAfterYou`). */
+  private startled: Phaser.GameObjects.Graphics | undefined = undefined;
   private pushingAgainst: Direction | null = null;
   private lookMs = 0;
   private leaving = false;
@@ -2041,6 +2047,8 @@ export class BaseScene extends Phaser.Scene {
     this.targetTile = null;
     this.stepCarryMs = null;
     this.pushingAgainst = null;
+    this.nearestToThem = undefined;
+    this.startled = undefined;
     this.lookMs = 0;
     this.hintShown = '';
     this.hintPlate = null;
@@ -3400,7 +3408,7 @@ export class BaseScene extends Phaser.Scene {
       hallDoorsOpen = true;
     }
     this.hallDoors = new ArenaDoorsView(this, hallDoorsOpen, this.still);
-    this.railGate = new RailGateView(this, this.still, this.currentTile, this.choosing || this.handingOver);
+    this.railGate = new RailGateView(this, this.still, this.currentTile, this.choosing || this.handingOver, this.whoComesFirst() !== null);
     this.furniture = new ArenaFurniture(this, () => this.howTheyLook());
     this.furniture.show(flow, partnerOf(game.stash)?.id ?? null);
     // A pointer can walk the room too: the rest of the harbour is walked with the
@@ -3495,7 +3503,7 @@ export class BaseScene extends Phaser.Scene {
     this.arena.update(deltaMs, middle, isAtRim(this.targetTile ?? this.currentTile), middle);
     this.lightTheHallStone(this.arena.stoneLight);
     this.hallDoors?.update(deltaMs);
-    this.railGate?.update(deltaMs, this.targetTile ?? this.currentTile, this.choosing, this.hallStoneTint);
+    this.railGate?.update(deltaMs, this.targetTile ?? this.currentTile, this.choosing, this.whoComesFirst() !== null, this.hallStoneTint);
     this.tellTheLap(middle);
     this.watchThePitGift(deltaMs);
     this.hallSign?.update(deltaMs);
@@ -5171,11 +5179,6 @@ export class BaseScene extends Phaser.Scene {
     if (!at || !mission) {
       return;
     }
-    if (owes === 'own-want' && !hasHeard(this.savedGame.raidProgress.firstWordsHeard, 'freeToExplore')) {
-      this.oakMeetsYouAtTheHouseDoor(at);
-      this.turnToward(at);
-      return;
-    }
     const oak = ScriptedWalker.standing(this, OAK_DESIGN, at, facingToward(at, this.currentTile), ESCORT_STEP_MS);
     this.walkers.push(oak);
     this.oakLeavesHisShore();
@@ -6683,7 +6686,11 @@ export class BaseScene extends Phaser.Scene {
   private tellMission(id: string): void {
     if (this.saveManager.tellErrand(id)) {
       this.savedGame = this.saveManager.load() ?? this.savedGame;
+      return;
     }
+    // Storage would not have it: they have still asked, and nobody asks twice in one sitting for it.
+    const { raidProgress } = this.savedGame;
+    this.savedGame = { ...this.savedGame, raidProgress: { ...raidProgress, errands: withErrandTold(raidProgress.errands, id) } };
   }
 
   /**
@@ -7258,8 +7265,9 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * Out of the house, off its doorstep or spoken to (`oakWaitsAtTheHouseDoor`):
-   * the harbour is theirs now, and Oak says so in one box, to them, beside
-   * them (`OAK_FREE_TO_EXPLORE`). Then he goes to stand at his lab's cloud
+   * Oak says to come and find him, in one box, beside them
+   * (`OAK_COME_AND_FIND_ME`; it was that they were free to explore, which is said
+   * once they are, `oakGoodbye`). Then he goes to stand at his lab's cloud
    * with his own want, the parcel, in his thought bubble, said when they walk
    * up to him (`speakToShoreKeeper`), rather than called after them here with
    * its ribbon (the captain's homecoming, 10 Dec 2026: the parcel waits as a
@@ -7285,8 +7293,7 @@ export class BaseScene extends Phaser.Scene {
     oak.face(facingToward(oak.tile, this.currentTile));
     const escort: Escort = { phase: 'talking', pause: null, oak, spot: null, arrive: () => undefined, mission, joy: null };
     this.escort = escort;
-    this.say([OAK_FREE_TO_EXPLORE], [oak.tile], () => {
-      this.hearFirstWords('freeToExplore');
+    this.say([OAK_COME_AND_FIND_ME], [oak.tile], () => {
       this.sentIn = false;
       if (this.partnerOwedJoy() && this.oakWalksOnToJoysDoor(escort, oak)) {
         return;
@@ -8492,6 +8499,11 @@ export class BaseScene extends Phaser.Scene {
    * has never been.
    */
   private lookDown(): void {
+    const first = this.whoComesFirst();
+    if (first) {
+      this.theyComeAfterYou(first);
+      return;
+    }
     const fence = fenceBeside(this.currentTile);
     if (fence) {
       this.facing = facingTowards(this.currentTile, fence);
@@ -8996,7 +9008,7 @@ export class BaseScene extends Phaser.Scene {
         [...(this.harbourLife?.standing('person') ?? []), ...(this.harbourLife?.standing('pokemon') ?? [])].some(
           (tile) => sameTile(tile, above),
         ));
-    this.playerHeadMark.setVisible(!covered && this.runnerWayMarks?.overThePlayer !== true && !this.headMarkOnAThought());
+    this.playerHeadMark.setVisible(!covered && this.startled === undefined && this.runnerWayMarks?.overThePlayer !== true && !this.headMarkOnAThought());
   }
 
   /** Where the player's head mark is drawn, in the world. A Graphics has no bounds of its own: the chevron's are its painted rectangles. */
@@ -11293,7 +11305,9 @@ export class BaseScene extends Phaser.Scene {
       const stair = stairAt(room, this.currentTile);
       if (stair) {
         this.climb(room, stair.to);
+        return;
       }
+      this.wentPastThem();
       return;
     }
     // Onto the spot Oak is walking them to: they stop on it, held keys and all (`thereWithOak`).
@@ -11313,7 +11327,139 @@ export class BaseScene extends Phaser.Scene {
       this.oakCallsYouBack();
       return;
     }
+    if (this.wentPastThem()) {
+      return;
+    }
     this.pickUpBottle(this.currentTile);
+  }
+
+  // -- the first chapter, one thing at a time --------------------------------
+
+  /** Whoever has still to ask for the next thing before the player's next raid (`base/firstChapter.ts`), or null with the pit open to them. */
+  private whoComesFirst(): BankMission | null {
+    const progress = this.savedGame?.raidProgress;
+    return !progress || this.visit || isPlaytestRun() ? null : whoComesBeforeThePit(progress);
+  }
+
+  /**
+   * A step taken with somebody still to ask for the next thing. Out in the yard
+   * they are at their shore, and a player going the other way has taken a wrong
+   * turning once they are `WALKS_PAST_STEPS` further from them than they have been;
+   * in THE RAID ARENA's hall they have gone in without them. Either way they are
+   * come after. Says whether they are.
+   */
+  private wentPastThem(): boolean {
+    const mission = this.escort || this.toJoysDoor || this.upTheHall || this.leaving ? null : this.whoComesFirst();
+    if (!mission) {
+      this.nearestToThem = undefined;
+      return false;
+    }
+    if (this.place.room) {
+      return this.arena !== null && Math.abs(this.currentTile.y - ARENA_MAT.y) >= CAUGHT_IN_THE_HALL_STEPS && this.theyComeAfterYou(mission);
+    }
+    if (this.shoreKeeper?.mission !== mission || !this.shoreKeeper.sprite.visible) {
+      return false;
+    }
+    const steps = straightestPath(this.currentTile, this.facing, mission.shore, (tile) => this.isBlocked(tile))?.length;
+    if (steps === undefined) {
+      return false;
+    }
+    this.nearestToThem = Math.min(steps, this.nearestToThem ?? steps);
+    return steps > this.nearestToThem + WALKS_PAST_STEPS && this.theyComeAfterYou(mission);
+  }
+
+  /**
+   * "Hey! Wait!": whoever the player went past runs up to them and asks, as
+   * FireRed's Oak runs after a player walking out of PALLET TOWN without him. So
+   * nobody is turned back: the way they were going is the way on, and by the time
+   * they get there it is open (Olly, 22 Dec 2026, down in the valley for OAK'S
+   * PARCEL with OAK still standing in the street with it to ask for).
+   *
+   * They come from their shore, or in at the hall's door, seen from just off the
+   * screen, and go back when they have said it. With nowhere for them to stand they
+   * are heard and not seen, and with no way for them to walk they are there: they
+   * have always asked by the end of it, so the gate always opens.
+   */
+  private theyComeAfterYou(mission: BankMission): true {
+    const { errand } = mission;
+    const name = errandSpeakerName(errand);
+    this.walkPlan = null;
+    this.stepCarryMs = null;
+    this.nearestToThem = undefined;
+    this.standStill();
+    const escort: Escort = { phase: 'talking', pause: null, oak: null, spot: null, arrive: () => undefined, mission, joy: null };
+    this.escort = escort;
+    const beside = this.besideThePlayer(true);
+    const inTheHall = this.place.room !== null;
+    const ask = (walker: ScriptedWalker | null): void => {
+      this.startled?.destroy();
+      this.startled = undefined;
+      if (walker) {
+        this.turnToward(walker.tile);
+        walker.face(facingToward(walker.tile, this.currentTile));
+      }
+      this.say(errand.asks.map((line) => saidBy(name, line)), walker ? [walker.tile] : [], () => {
+        this.tellMission(errand.id);
+        this.escort = null;
+        this.showMoment();
+        if (walker) {
+          this.backWhereTheyWait(walker, mission);
+        }
+        const title = missionTitle(errand);
+        if (title) {
+          this.putTheRibbonUp({ ...title, icon: itemIconName(errand.itemId) }, () => undefined);
+        }
+      });
+    };
+    this.say([saidBy(name, COMES_AFTER_YOU)], [], () => {
+      if (!beside) {
+        ask(null);
+        return;
+      }
+      this.startled = drawEmoteBubble(this, 'exclaim').setPosition(
+        Math.round(this.player.x + TILE_SIZE / 2 - BUBBLE_WIDTH / 2),
+        Math.round(this.player.y + CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(this.playerTexture) - BUBBLE_HEIGHT),
+      );
+      const from = inTheHall ? ARENA_MAT : mission.shore;
+      const way = this.theirWay(from, inTheHall ? 'up' : mission.facing, beside) ?? [beside];
+      const seen = comesIntoSight(way, (tile) => this.onScreen(tile));
+      // There is one of them: nobody is left standing at the shore.
+      this.dropShoreKeeper();
+      const walker = ScriptedWalker.standing(this, errand.speaker, seen[0], facingToward(seen[0], this.currentTile), COMES_AFTER_YOU_STEP_MS);
+      this.walkers.push(walker);
+      this.turnToward(seen[0]);
+      walker.walk(seen, () => ask(walker));
+    });
+    return true;
+  }
+
+  /** Having asked, back to where they wait for it: their own shore, or out at the hall's door to it. */
+  private backWhereTheyWait(walker: ScriptedWalker, mission: BankMission): void {
+    const inTheHall = this.place.room !== null;
+    const to = inTheHall ? ARENA_MAT : mission.shore;
+    const stands = (): void => {
+      if (!inTheHall && !this.shoreKeeper && keeperAtTheShore(this.savedGame.raidProgress) === mission) {
+        walker.destroy();
+        this.placeShoreKeeper();
+      }
+    };
+    // Held up on their way for so long that they went, they are where they wait.
+    if (walker.gone) {
+      stands();
+      return;
+    }
+    const way = this.theirWay(walker.tile, walker.facing, to);
+    // Back at their shore they stand there; out at the hall's door, or with no way back, they go.
+    walker.walk(way ?? [walker.tile], () => (way && !inTheHall ? stands() : walker.fadeOut(stands)), ESCORT_STEP_MS);
+  }
+
+  /** The way somebody walks to the player or from them: round them, and round their partner if there is a way round. */
+  private theirWay(from: GridPosition, facing: Direction, to: GridPosition): readonly GridPosition[] | null {
+    const solid = (tile: GridPosition): boolean => this.isBlocked(tile) || sameTile(tile, this.currentTile);
+    return (
+      straightestPath(from, facing, to, (tile) => solid(tile) || (this.partner?.standsOn(tile) ?? false)) ??
+      straightestPath(from, facing, to, solid)
+    );
   }
 
   // -- the partner -----------------------------------------------------------
@@ -14697,7 +14843,7 @@ export class BaseScene extends Phaser.Scene {
           this.sayFavourIfAny('lab', about);
           return;
         }
-        const open = missionOpen(this.savedGame.raidProgress);
+        const open = missionAskedFor(this.savedGame.raidProgress);
         if (open) {
           this.say([oakRemindsOf(open.errand, this.savedGame.stash.itemCount(open.errand.itemId) > 0)], about);
         }
@@ -15782,6 +15928,10 @@ const RIVAL_STEP_MS = 170;
 const RIVAL_READS_MS = 700;
 /** Out of the hall behind Oak, a moment to see where they are before he sets off. */
 const ESCORT_SET_OFF_MS = 450;
+/** What is called after a player who has gone past somebody with the next thing to ask: FireRed's Oak, at the edge of PALLET TOWN. */
+export const COMES_AFTER_YOU = 'Hey! Wait!';
+/** How long they take over a tile, running to catch them up: twice the player's own pace. */
+const COMES_AFTER_YOU_STEP_MS = ESCORT_STEP_MS / 2;
 /** The key turning in THE BOLTHOLE's door and the door going up, before Oak speaks. */
 const KEY_TURN_MS = 900;
 

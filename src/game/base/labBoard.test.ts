@@ -17,7 +17,7 @@ import { RUMOURS } from '../world/rumours';
 import { RUMOUR_BOUGHT_LINE } from '../minigames/tickets';
 import { SECRETS, rewardKey } from '../world/secrets';
 import { buildContractBoard } from '../hub/contractBoard';
-import { withErrandAsked } from '../hub/errands';
+import { askedFor } from '../hub/errands.testkit';
 import { FIRST_WORDS } from '../hub/firstWords';
 import { boardContracts } from '../objectives/standingBoard';
 import { RETIRED_MAPS, retireMapsForTests } from '../world/mapRoster';
@@ -76,7 +76,7 @@ describe('Oak on his signposts', () => {
 
 describe("Oak's cork board", () => {
   it('pins a notice for every job, by its name, and one for a favour in hand, by its thing', () => {
-    const game = baseGame({ progress: { ...BEEN_OUT, errands: withErrandAsked(undefined, 'brocks-crate') } });
+    const game = baseGame({ progress: { ...BEEN_OUT, errands: askedFor('brocks-crate') } });
     const rows = buildContractBoard(game.raidProgress).rows;
     const notices = boardNotices(game);
 
@@ -121,7 +121,7 @@ describe("Oak's cork board", () => {
   });
 
   it('paints a slip for every notice it has a seat for, on a picture exactly its stretch of wall', () => {
-    const game = baseGame({ progress: { errands: withErrandAsked(undefined, 'brocks-crate') } });
+    const game = baseGame({ progress: { errands: askedFor('brocks-crate') } });
     const poster = boardPoster(game, OAK_BOARD);
 
     expect(poster.width).toBe(OAK_BOARD.width * 16);
