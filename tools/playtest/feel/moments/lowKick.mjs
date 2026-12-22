@@ -1,6 +1,12 @@
 // A MACHOP's first move, both ways round: the player's on a wild MACHOP, and its own back.
-export default async ({ deploy, fight, battle, press, film }) => {
-  await deploy({ raids: 3, missions: 2, level: 9, team: ['machop:9'], lead: 'Machop' });
+export default async ({ deploy, fight, battle, world, press, film }) => {
+  await deploy({ raids: 3, missions: 2, level: 9 });
+  await world(`(() => {
+    const [lead] = w.party.pokemon;
+    const machop = w.trainerEncounters.flatMap((each) => each.trainer.party).map((each) => each.base).find((base) => base.id === 'machop');
+    w.party = new w.party.constructor([new lead.constructor(machop, 9)]);
+    return 1;
+  })()`);
   await fight({ speciesId: 'machop', level: 9 });
   await battle(`(() => {
     const { player, enemy } = b.state;
