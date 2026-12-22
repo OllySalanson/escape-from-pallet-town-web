@@ -1,3 +1,4 @@
+import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
 import { caseBadges } from '../base/badgeCase';
 import { BANK_MISSIONS } from '../base/bankMissions';
 import { MISTY_BOSS_ID } from '../world/valeQuarters';
@@ -222,7 +223,7 @@ describe('SaveManager', () => {
       });
 
       // Contracts banked are not badges: a save with no keeper beaten has none.
-      expect(saves.describe()).toEqual({ kind: 'game', pokemon: 2, badges: 0, raids: 3, mission: 1 });
+      expect(saves.describe()).toEqual({ kind: 'game', pokemon: 2, badges: 0, raids: 3, mission: 1, piecesHome: 0 });
     });
 
     it("names the mission in hand, and none once Oak's ladder is done", () => {
@@ -244,6 +245,26 @@ describe('SaveManager', () => {
       expect(saves.describe()).toMatchObject({ mission: 3 });
       save(BANK_MISSIONS.length);
       expect(saves.describe()).not.toHaveProperty('mission');
+    });
+
+    it('says how much of the harbour has been seen come back, until it all has', () => {
+      const saves = new SaveManager(new MemoryStorage());
+      const save = (cloudEarned: number, cloudLifted: number) =>
+        saves.save({
+          party: new PokemonParty(),
+          mapId: 'pallet-town',
+          position: { x: 6, y: 8 },
+          bag: new Bag(),
+          stash: createStartingStash(CHARMANDER),
+          starterSpeciesId: 'charmander',
+          raidProgress: { ...DEFAULT_RAID_PROGRESS, cloudEarned, cloudLifted },
+        });
+
+      // Won, and not yet walked home to: it is still on the ship's ring.
+      save(3, 2);
+      expect(saves.describe()).toMatchObject({ piecesHome: 2 });
+      save(CLOUD_BANK_COUNT, CLOUD_BANK_COUNT);
+      expect(saves.describe()).not.toHaveProperty('piecesHome');
     });
 
     it('counts the badges won, as the badge case does', () => {

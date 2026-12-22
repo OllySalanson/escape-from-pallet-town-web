@@ -1149,6 +1149,12 @@ export type SaveSummary =
       readonly mission?: number;
       /** The raid still out that can be gone back into, by its id: where CONTINUE goes, and what the title can give up. */
       readonly raidOut?: string;
+      /**
+       * How many pieces of THE HARBOUR the player has seen come back, while
+       * there are any left to win: what still hangs over the title's town
+       * (`ui/titleOvercast.ts`).
+       */
+      readonly piecesHome?: number;
       /** The partner's species, for the title screen to run beside the trainer. */
       readonly partner?: string;
       /** What the player wears, for the title screen's trainer; absent is the classic look. */
@@ -1228,12 +1234,14 @@ export class SaveManager {
     const partner = game.stash.partner();
     const inHand = nextMission(progress);
     const mission = inHand && missionTitle(inHand.errand)?.number;
+    const piecesHome = cloudBanksLifted(progress);
     return {
       kind: 'game',
       pokemon: game.stash.listPokemon().length,
       badges: wonBadges(game).length,
       raids: raidsDeployed(progress),
       ...(mission ? { mission } : {}),
+      ...(piecesHome < CLOUD_BANK_COUNT ? { piecesHome } : {}),
       ...(partner ? { partner: partner.pokemon.base.id } : {}),
       ...(progress.look ? { look: progress.look } : {}),
       ...(honoursWorn(progress).length > 0 ? { honours: honoursWorn(progress) } : {}),
