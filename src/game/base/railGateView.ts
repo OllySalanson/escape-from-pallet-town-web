@@ -15,10 +15,14 @@ export class RailGateView {
   /** How far it has come up into the hall's light from standing behind the balls of a new game: 1 is all the way. */
   private waking: number;
 
-  /** `shut` is a new game with its partner still to choose, or chosen this moment: it opens on them. Anybody else already at the rail - home from a raid, CONTINUE - finds it open. */
-  public constructor(scene: Phaser.Scene, still: boolean, player: GridPosition, shut: boolean) {
+  /**
+   * `shut` is a new game with its partner still to choose, or chosen this moment: it opens on them. `waits` is
+   * somebody still to be seen before the next raid (`firstChapter.ts`). Anybody else already at the rail - home
+   * from a raid, CONTINUE - finds it open.
+   */
+  public constructor(scene: Phaser.Scene, still: boolean, player: GridPosition, shut: boolean, waits: boolean) {
     this.still = still;
-    this.wantsOpen = !shut && gateWantsOpen(player);
+    this.wantsOpen = !shut && !waits && gateWantsOpen(player);
     this.swing = this.wantsOpen ? 1 : 0;
     this.waking = shut ? 0 : 1;
     if (!scene.textures.exists(GATE_TEXTURE)) {
@@ -36,9 +40,9 @@ export class RailGateView {
     return isGateTile(tile) && this.swing < GATE_PASSABLE;
   }
 
-  /** `choosing` is a new game with its partner still to choose: the one time the gate stays shut. `stone` is the hall stone's light. */
-  public update(deltaMs: number, player: GridPosition, choosing: boolean, stone: number): void {
-    const wanted = !choosing && gateWantsOpen(player);
+  /** `choosing` is a new game with its partner still to choose, and `waits` somebody still to be seen: the two times the gate stays shut. `stone` is the hall stone's light. */
+  public update(deltaMs: number, player: GridPosition, choosing: boolean, waits: boolean, stone: number): void {
+    const wanted = !choosing && !waits && gateWantsOpen(player);
     if (wanted && !this.wantsOpen && this.swing < 0.5) {
       audioManager.play('arenaDoors');
     }

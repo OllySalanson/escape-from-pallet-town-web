@@ -4,6 +4,7 @@ import { errandKeeperSaid, errandThingSaid, type Errand } from '../hub/errands';
 import { FIRST_WORDS, hasHeard, namedLines, spokenLines, type FirstWordsId } from '../hub/firstWords';
 import type { RaidProgress } from '../save/SaveManager';
 import type { CharacterDesignId } from '../world/characterDesigns';
+import { CHAPTER_MISSIONS } from './firstChapter';
 import { CLOUD_BANK_COUNT, cloudBankIndex, cloudBanksEarned, cloudBanksLifted, hasLifted } from './harbourCloud';
 
 /**
@@ -119,7 +120,8 @@ const oakIsOff = (banksLifted: number): string =>
 
 /**
  * What Oak says as he leaves a walk round: back to his lab once it is out of
- * the cloud, else up to the rail. Once, with BROCK'S CRATE home, it is that
+ * the cloud, else up to the rail. As the first chapter ends, that they are free
+ * to go where they like (`firstChapter.ts`). Once, with BROCK'S CRATE home, it is that
  * there is a job on his board too, and the save hears it (`hears`): a player who
  * never walked up to his board was never dealt THREE POSTS at all (the
  * later-missions hunt, 6 Dec 2026; `objectives/standingBoard.ts`). One line, and
@@ -135,6 +137,10 @@ export function oakGoodbye(
   if (!labAwake) {
     // The MEOWTH has the POLICEMAN's key: nobody has heard of it while JOY's bag is still the thing to find.
     return { lines: [cloudBanksLifted(progress) === 0 ? OAK_TO_THE_RAIL : OAK_GOES_BACK] };
+  }
+  // The first chapter just over, and whoever wants the next thing has said so: they go where they like from here.
+  if (cloudBanksLifted(progress) === CHAPTER_MISSIONS && !hasHeard(progress.firstWordsHeard, 'freeToExplore')) {
+    return { lines: [OAK_FREE_TO_EXPLORE], hears: 'freeToExplore' };
   }
   const toldOfTheBoard = hasHeard(progress.firstWordsHeard, 'stakes') || hasHeard(progress.firstWordsHeard, 'oaksBoard');
   if (toldOfTheBoard || !hasLifted('workshop', cloudBanksLifted(progress))) {
@@ -245,7 +251,10 @@ export const OAK_TO_THE_DOOR = says('OAK', "Well? Let's see your house open!");
 /** Oak at the Bolthole's door, once the key has turned: in they go, and his own want waits for them to come out. */
 export const OAK_SENDS_YOU_IN = says('OAK', "In you go - it's yours!");
 
-/** Oak, out of THE BOLTHOLE with the house had: the harbour is theirs now (`FIRST_WORDS.freeToExplore`). */
+/** Oak, out of THE BOLTHOLE with the house had: his own want is next, and the view goes with him to where he waits with it. */
+export const OAK_COME_AND_FIND_ME = says('OAK', 'Settled in? Come and find me!');
+
+/** Oak, the first chapter over (`firstChapter.ts`): the harbour is theirs now (`FIRST_WORDS.freeToExplore`). */
 export const OAK_FREE_TO_EXPLORE = namedLines(FIRST_WORDS.freeToExplore, FIRST_WORDS.freeToExplore.lines)[0];
 
 /** Oak at the Bolthole's door, home with the partner fainted: in, and then to Joy. */

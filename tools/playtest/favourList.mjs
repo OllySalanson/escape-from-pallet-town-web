@@ -129,7 +129,7 @@ try {
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     save.raidProgress.errands = [
       ...save.raidProgress.errands.filter((each) => !['oaks-parcel', 'medicine-bag'].includes(each.id)),
-      { id: 'oaks-parcel', status: 'started', found: 0, lossesHeard: 0 },
+      { id: 'oaks-parcel', status: 'started', found: 0, lossesHeard: 0, told: true },
       { id: 'medicine-bag', status: 'started', found: 1, lossesHeard: 1 },
       { id: 'ships-log', status: 'started', found: 0, lossesHeard: 0 },
     ];

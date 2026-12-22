@@ -14,6 +14,7 @@ import {
   withErrandCompleted,
   type ErrandProgress,
 } from './errands';
+import { askedFor } from './errands.testkit';
 import { isUnderCloud } from '../base/harbourCloud';
 import { missionTitle } from '../base/bankMissions';
 import { favourEntries, favourGiverTile, favourGiverWhere, favourListMarkup } from './favourList';
@@ -54,8 +55,11 @@ describe('the favours list', () => {
     expect(entries.map((entry) => entry.errand.id).sort()).toEqual(asked.map((errand) => errand.id).sort());
     expect(entries.every((entry) => entry.standing === 'ask')).toBe(true);
     // A mission given is in hand, and listed by who wants it.
-    const given = favourEntries({ ...BEEN_OUT, errands: withErrandAsked(undefined, 'tackle-box') }, nothing, 0);
+    const given = favourEntries({ ...BEEN_OUT, errands: askedFor('tackle-box') }, nothing, 0);
     expect(given.find((entry) => entry.errand.id === 'tackle-box')?.standing).not.toBe('ask');
+    // With whoever wants it still to say so, it is not on the list at all (Olly's rule, 22 Dec 2026).
+    const unasked = favourEntries({ ...BEEN_OUT, errands: withErrandAsked(undefined, 'tackle-box') }, nothing, 0);
+    expect(unasked.map((entry) => entry.errand.id)).not.toContain('tackle-box');
     expect(favourGiverWhere(errandOf('lab')!)).toBe('OAK’S LAB');
     expect(favourGiverWhere(errandOf('workshop')!)).toBe('BROCK’S WORKSHOP');
     expect(favourGiverWhere(errandOf(harbourGiver('ss-anne-captain'))!)).toBe('THE LONG PIER');
@@ -102,7 +106,7 @@ describe('the favours list', () => {
   it('orders what to hand over first, then what is in hand, who wants a word, and what is done', () => {
     const [oak, joy, brock] = ['lab', 'stash', 'workshop'].map((giver) => errandOf(giver as never)!);
     const bill = errandOf(harbourGiver('ss-anne-captain'))!;
-    let errands = withErrandAsked(withErrandAsked(withErrandAsked(undefined, oak.id), joy.id), brock.id);
+    let errands = askedFor(oak.id, joy.id, brock.id);
     errands = withErrandCompleted(errands, brock.id);
     declineErrand(bill.id, 0);
     const progress: ErrandProgress = { ...GYMS_BEATEN, errands };
@@ -157,7 +161,7 @@ describe('the favours list', () => {
   it('says whose a favour is once: JOY\'S MEDICINE BAG is not also for Joy, the BOLTHOLE KEY is for the Policeman', () => {
     const joy = errandOf('stash')!;
     const key = ERRANDS.find((errand) => errand.id === 'bolthole-key')!;
-    const markup = favourListMarkup(favourEntries({ ...GYMS_BEATEN, errands: withErrandAsked(withErrandAsked(undefined, key.id), joy.id) }, nothing, 0));
+    const markup = favourListMarkup(favourEntries({ ...GYMS_BEATEN, errands: askedFor(key.id, joy.id) }, nothing, 0));
     const rowOf = (id: string) => new RegExp(`<button[^>]*data-shows="favour-${id}"[^>]*>(.*?)</button>`).exec(markup)![1];
     expect(rowOf(joy.id)).not.toContain('<small>for');
     expect(rowOf(key.id)).toContain(`<small>for ${key.name}</small>`);

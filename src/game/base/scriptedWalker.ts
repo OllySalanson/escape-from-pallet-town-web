@@ -30,7 +30,7 @@ export const LEAD_REACH = 2;
  */
 export class ScriptedWalker {
   private readonly sprite: Phaser.GameObjects.Sprite;
-  private readonly stepMs: number;
+  private stepMs: number;
   private readonly appearance: WorldCharacterAppearance;
   private path: readonly GridPosition[];
   /** `path[index]` is the tile it stands on, or is leaving. */
@@ -148,8 +148,9 @@ export class ScriptedWalker {
     return (this.tile.x === tile.x && this.tile.y === tile.y) || (toward !== null && toward.x === tile.x && toward.y === tile.y);
   }
 
-  /** Off along these tiles, the first being where it stands now; `then` once it is there. */
-  public walk(path: readonly GridPosition[], then?: () => void): void {
+  /** Off along these tiles, the first being where it stands now; `then` once it is there. At the pace it has, or this one from here on. */
+  public walk(path: readonly GridPosition[], then?: () => void, stepMs = this.stepMs): void {
+    this.stepMs = stepMs;
     this.path = path.length > 0 ? path : [this.tile];
     this.index = 0;
     this.progress = 0;

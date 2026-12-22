@@ -267,7 +267,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^OAK: "In you go - it's yours!"$/,
     // Said as they come back out of the house to him, not before they go in;
     // his parcel waits for them at his lab's cloud.
-    /^OAK: "You're free to explore now! .+"$/,
+    /^OAK: "Settled in\? Come and find me!"$/,
   ],
   3: ownWay
     ? [/^OAK: "You've got my PARCEL! Come on, this way!"$/, /^OAK: "Off you go, then! I know the way\."$/]
@@ -276,8 +276,8 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
         /^OAK: "Ah! The custom POKé BALL I ordered! Thank you!"$/,
         /^OAK: "BROCK asking for help\? That's a first!"$/,
         /^BROCK: "TEAM PLANET took my tools! BROCK'S CRATE/,
-        // His signposts wait until the crate is home: one job at a time.
-        /^OAK: "I'm off back to my lab\. Well done!"$/,
+        // The first chapter over, they go where they like. His signposts wait until the crate is home: one job at a time.
+        /^OAK: "You're free to explore now! .+"$/,
       ],
   4: [
     /^OAK: "You've got BROCK'S CRATE! Come on, this way!"$/,
@@ -686,7 +686,7 @@ try {
     // Once he has said it, the view goes with him to his lab's cloud, and is
     // pictured along the way until it is back with the player.
     if (at.looking && !sawLook && mission === 2 && cameOut) {
-      sawLook = at.withOak && !at.line && heard.some((line) => /free to explore/.test(line)) ? 'with-oak' : 'elsewhere';
+      sawLook = at.withOak && !at.line && heard.some((line) => /Come and find me/.test(line)) ? 'with-oak' : 'elsewhere';
       for (let frame = 1; frame <= 8 && (await state())?.looking; frame += 1) {
         await shot(`the-view-goes-with-oak-${frame}`, frame === 2 || frame === 4);
         await wait(700);
@@ -886,9 +886,9 @@ try {
     check(bedJump, 'the partner went up onto its cushion');
     check(bedThen?.onItsBed === true && !bedThen.atHeel, `walked about the house, the partner rests on its bed (${JSON.stringify(bedThen)})`);
     const sentIn = heard.findIndex((line) => /In you go/.test(line));
-    const free = heard.findIndex((line) => /free to explore/.test(line));
+    const free = heard.findIndex((line) => /Come and find me/.test(line));
     const parcel = heard.findIndex((line) => /got my PARCEL/.test(line));
-    check(sentIn >= 0 && free > sentIn, 'the harbour is said to be theirs after the house, not in its reveal');
+    check(sentIn >= 0 && free > sentIn, 'he says to come and find him after the house, not in its reveal');
     check(sawLook === 'with-oak', `once he has said it, the view goes with him to his lab's cloud (${sawLook})`);
     check(!heard.some((line) => /Wait!/.test(line)), 'nobody calls "Wait!" after them off the doorstep');
     check(parcel > free && atTheLab.some((line) => /HIGH MOOR! TEAM PLANET's got my PARCEL/.test(line)), `the parcel is said when they walk up to him at his lab (${JSON.stringify(atTheLab)})`);

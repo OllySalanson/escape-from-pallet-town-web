@@ -18,6 +18,7 @@ import {
   errandThing,
   errandToSay,
   harbourGiver,
+  hasAsked,
   thingHandedOver,
   type Errand,
   type ErrandProgress,
@@ -67,13 +68,18 @@ export function favourEntries(
   seen: (tile: GridPosition) => boolean = () => true,
 ): readonly FavourEntry[] {
   const entries = ERRANDS.flatMap((errand): FavourEntry[] => {
-    const status = errandRecord(progress.errands, errand.id)?.status;
+    const record = errandRecord(progress.errands, errand.id);
+    const status = record?.status;
     // A favour done paid what it paid; one still to do pays what it would today.
     const reward = status === 'completed' ? errand.reward : errandRewardFor(errand, (itemId) => held(itemId) > 0);
     if (status === 'completed') {
       return [{ errand, standing: 'done', reward }];
     }
-    if (status === 'started') {
+    if (record && status === 'started') {
+      // Somebody still to say what they want is found, and not read of here.
+      if (!hasAsked(errand, record) && held(errand.itemId) === 0) {
+        return [];
+      }
       return [{ errand, standing: held(errand.itemId) > 0 ? 'home' : 'in-hand', reward }];
     }
     if (!errandOpen(errand, progress) || errandBeat(errand.giver, progress, held)?.kind !== 'ask') {
