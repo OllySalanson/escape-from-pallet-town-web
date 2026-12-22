@@ -836,10 +836,10 @@ export class BattleScene extends Phaser.Scene {
     elapsedMs: number;
     readonly caught: boolean;
     readonly rest: { readonly x: number; readonly y: number };
-    readonly dark: Phaser.GameObjects.Rectangle;
+    readonly dark: Phaser.GameObjects.Graphics;
     readonly stars: readonly Phaser.GameObjects.Image[];
     clicked: boolean;
-  } | null = null;
+  } | undefined;
   /**
    * The rain over the field (`ui/rainOverlay.ts`), and the weather the screen
    * is showing: the engine resolves a turn before it is read, so the rain
@@ -1131,7 +1131,7 @@ export class BattleScene extends Phaser.Scene {
     this.foesFacedBy.clear();
     this.struggleLines = new Map();
     this.ballSprite = undefined;
-    this.lastWobble = null;
+    this.lastWobble = undefined;
     this.thrownBallId = undefined;
     this.victoryRewardsGranted = false;
     this.party = data.party ?? new PokemonParty([new Pokemon(CHARMANDER, 10)]);
@@ -1846,10 +1846,11 @@ export class BattleScene extends Phaser.Scene {
       elapsedMs: 0,
       caught: this.pendingCombatMessages.some((pending) => pending.event?.type === 'caught'),
       rest: { x: ball.x, y: ball.y },
+      // Past every edge there could be, so a phone turned over mid-wobble is still dark to its corners.
       dark: this.add
-        .rectangle(0, 0, this.scale.width, this.scale.height, 0x000000)
-        .setOrigin(0, 0)
-        .setScrollFactor(0)
+        .graphics()
+        .fillStyle(0x000000, 1)
+        .fillRect(-MAX_STAGE_WIDTH, -MAX_UPRIGHT_STAGE_HEIGHT, MAX_STAGE_WIDTH * 3, MAX_UPRIGHT_STAGE_HEIGHT * 3)
         .setDepth(ball.depth - 0.1)
         .setAlpha(0),
       stars: [0, 1, 2].map(() => this.add.image(0, 0, SHINY_SPARKLE_TEXTURE, 'glint').setDepth(ball.depth + 0.1).setVisible(false)),
@@ -1890,7 +1891,7 @@ export class BattleScene extends Phaser.Scene {
     if (!wobble) {
       return;
     }
-    this.lastWobble = null;
+    this.lastWobble = undefined;
     this.ballSprite?.setPosition(wobble.rest.x, wobble.rest.y).setAngle(0);
     wobble.dark.destroy();
     wobble.stars.forEach((star) => star.destroy());
