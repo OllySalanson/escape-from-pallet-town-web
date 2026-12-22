@@ -2727,6 +2727,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   public update(_time: number, deltaMs: number): void {
     this.drawBattleWipe(deltaMs);
+    // Come in on CONTINUE through the title's cloud, the fall waits for it to have cleared.
+    if (this.arrival && cloudPassUp()) {
+      return;
+    }
     if (this.arrival) {
       this.advanceArrival(this.arrival.dive ? (this.arrival.dive.frameMs() ?? TOUCH_DOWN_MS + ARRIVAL_MS) : deltaMs);
       return;
