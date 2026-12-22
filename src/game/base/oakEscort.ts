@@ -4,7 +4,7 @@ import { errandKeeperSaid, errandThingSaid, type Errand } from '../hub/errands';
 import { FIRST_WORDS, hasHeard, namedLines } from '../hub/firstWords';
 import type { RaidProgress } from '../save/SaveManager';
 import type { CharacterDesignId } from '../world/characterDesigns';
-import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted } from './harbourCloud';
+import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted, hasLifted } from './harbourCloud';
 
 /**
  * Home from the first raid, Oak takes the player to Nurse Joy, and her
@@ -107,8 +107,11 @@ export const OAK_BACK_TO_HIS_LAB = says('OAK', 'Back to my lab, then. Well done!
 /**
  * What Oak says as he leaves a walk round: back to his lab once it is out of
  * the cloud, else up to the rail. The first time he goes back to his lab with
- * his signposts never explained, he explains them on the spot and says where
- * the job is pinned, and the save hears it (`explainsPosts`): a player who
+ * BROCK'S CRATE home and his signposts never explained, he explains them on the
+ * spot and says where the job is pinned, and the save hears it (`explainsPosts`):
+ * a mission sooner they were a second job in the breath after BROCK had asked for
+ * his crate, and a newcomer asked "Is that instead of the tools, or as well?" (a
+ * non-gamer's playtest, 22 Dec 2026). They are said at all because a player who
  * never walked up to his cork board was never dealt THREE POSTS at all, the
  * board holding surveys back until he has said what one is (the later-missions
  * hunt, 6 Dec 2026; `objectives/standingBoard.ts`, `surveyStakesExplained`).
@@ -121,7 +124,7 @@ export function oakGoodbye(
     // The MEOWTH has the POLICEMAN's key: nobody has heard of it while JOY's bag is still the thing to find.
     return { lines: [cloudBanksLifted(progress) === 0 ? OAK_TO_THE_RAIL : OAK_GOES_BACK], explainsPosts: false };
   }
-  if (hasHeard(progress.firstWordsHeard, 'stakes')) {
+  if (hasHeard(progress.firstWordsHeard, 'stakes') || !hasLifted('workshop', cloudBanksLifted(progress))) {
     return { lines: [OAK_BACK_TO_HIS_LAB], explainsPosts: false };
   }
   return {

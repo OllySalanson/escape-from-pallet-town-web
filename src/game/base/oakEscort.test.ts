@@ -247,7 +247,7 @@ describe('what is said on the way', () => {
       OAK_FOUND_THE_KEY,
       OAK_YOUR_OWN_WAY,
       OAK_BACK_TO_HIS_LAB,
-      ...oakGoodbye({}, true).lines,
+      ...oakGoodbye({ cloudEarned: 4, cloudLifted: 4 }, true).lines,
       ...BANK_MISSIONS.map(({ errand }) => oakComeAndSee(errand)),
       ...BANK_MISSIONS.map(({ errand }) => oakTakesYouOn(errand)),
     ]) {
@@ -314,8 +314,13 @@ describe('what Oak says as he leaves a walk', () => {
     expect(oakGoodbye({}, false)).toEqual({ lines: [OAK_TO_THE_RAIL], explainsPosts: false });
   });
 
-  it('explains his signposts the first time he goes back to his lab, and says where the job is', () => {
-    const first = oakGoodbye({ firstWordsHeard: ['lab'] }, true);
+  // "Is that instead of the tools, or as well? What posts?" (a non-gamer's playtest, 22 Dec 2026).
+  it("leaves his signposts unsaid while BROCK'S CRATE is the job just given", () => {
+    expect(oakGoodbye({ cloudEarned: 3, cloudLifted: 3, firstWordsHeard: ['lab'] }, true)).toEqual({ lines: [OAK_BACK_TO_HIS_LAB], explainsPosts: false });
+  });
+
+  it("explains his signposts the first time he goes back to his lab with BROCK'S CRATE home, and says where the job is", () => {
+    const first = oakGoodbye({ cloudEarned: 4, cloudLifted: 4, firstWordsHeard: ['lab'] }, true);
     expect(first.explainsPosts).toBe(true);
     expect(first.lines).toEqual([
       'OAK: "Oh, and my SIGNPOSTS are up all over the vale!"',
@@ -325,7 +330,7 @@ describe('what Oak says as he leaves a walk', () => {
   });
 
   it('only says he will be in his lab once they have been explained, wherever that was', () => {
-    expect(oakGoodbye({ firstWordsHeard: ['stakes'] }, true)).toEqual({ lines: [OAK_BACK_TO_HIS_LAB], explainsPosts: false });
+    expect(oakGoodbye({ cloudEarned: 4, cloudLifted: 4, firstWordsHeard: ['stakes'] }, true)).toEqual({ lines: [OAK_BACK_TO_HIS_LAB], explainsPosts: false });
   });
 });
 

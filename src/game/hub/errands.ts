@@ -386,7 +386,10 @@ export const ERRANDS: readonly Errand[] = [
     asks: [
       // Named as the pack names it, and told apart from the PARTS CRATEs the
       // ground holds: a newcomer took one of those for his (AI playtest, 22 Nov 2026).
-      "My tools are in BROCK'S CRATE, stencilled PEWTER.",
+      // Who took it comes first: his crate is on TEAM PLANET's ring in the pit,
+      // and "My tools are in BROCK'S CRATE" had a newcomer ask whether they were
+      // pinched or left up a hill (a non-gamer's playtest, 22 Dec 2026).
+      "TEAM PLANET took my tools! BROCK'S CRATE, stencilled PEWTER.",
       "It's up at the quarry in GREYSTONE PEAKS. Heavy, mind.",
     ],
     // What FireRed's Brock says as he hands TM39 over, and then which kinds can
