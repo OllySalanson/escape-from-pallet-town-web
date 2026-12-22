@@ -158,6 +158,8 @@ export interface EdgeShown {
   readonly room: string | null;
   /** Where the last raid's lost things lie, if it is on this map. */
   readonly lostAt: Point | null;
+  /** Whether TEAM PLANET's ship is out there: until somebody first jumps after it (`planetHeist.ts`). */
+  readonly ship: boolean;
   /** Whether there is a way back to press: never on a first jump, whose one thing to press is JUMP. */
   readonly canGoBack: boolean;
 }
@@ -218,6 +220,27 @@ export function onTheScreen(camera: ShoulderCamera, at: Point): { readonly x: nu
   }
   const side = dx * Math.cos(camera.yaw) + dy * Math.sin(camera.yaw);
   return { x: camera.width / 2 + (side * camera.focal) / away, y: camera.horizon + (camera.height * camera.focal) / away, away };
+}
+
+/** How far to the side of the way in's light the ship hangs, clear of the words the jump is read out under. */
+const SHIP_ASIDE = 72;
+
+/**
+ * Where TEAM PLANET's ship is, off in the sky past the way in, and how much of
+ * it is seen: it comes up with the view, and as they jump it goes down into the
+ * cloud ahead of them.
+ */
+export function shipAhead(risen: number, fallen: number, screen: { readonly width: number; readonly height: number }): Point & { readonly seen: number } {
+  const { width, height } = screen;
+  const aside = Math.min(SHIP_ASIDE, width / 2 - 32);
+  // On the haze where the vale ends, at whatever height the view has that.
+  const hangs = height * (HORIZON_SHARE + 0.14 * (1 - risen)) + 11;
+  return {
+    x: Math.round(width / 2 + aside * (1 - fallen * 0.7)),
+    y: Math.round(hangs + fallen * height * 0.3),
+    // In whole steps, as the vale itself goes: a thing going into cloud.
+    seen: Math.ceil(unit(1.6 - fallen * 2.2) * 4) / 4,
+  };
 }
 
 /** Which side of the view a point lies on, for one that is not on the screen: -1 left, 1 right. */

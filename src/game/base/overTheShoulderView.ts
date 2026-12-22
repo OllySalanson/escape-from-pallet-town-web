@@ -14,6 +14,8 @@ import { drawPixelWindow } from '../ui/pixelWindow';
 import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { TURN_BACK_MS } from './arenaDive';
 import type { ArenaDiveView } from './arenaDiveView';
+import { shipBob } from './planetHeist';
+import { PlanetShipView } from './planetShipView';
 import { PARTNER_FEET_PIXEL_Y, PARTNER_FRAME, followerAssetPath, followerTextureKey, partnerFrame } from './partner';
 import {
   FLOOR_MIDDLE,
@@ -31,6 +33,7 @@ import {
   paintTheVale,
   placesBeside,
   risenAt,
+  shipAhead,
   shoulderCamera,
   sideOf,
   swungTo,
@@ -53,6 +56,7 @@ import {
 
 /** Over everything in the hall, and under its fades. */
 const VALE_DEPTH = 905;
+const SHIP_DEPTH = 906;
 const MARKS_DEPTH = 907;
 const RIBBON_DEPTH = 908;
 const SILL_DEPTH = 910;
@@ -125,6 +129,10 @@ export class OverTheShoulderView {
   private painted = '';
   /** The lights on the screen this frame, the chosen one's last. */
   private lights: Rect[] = [];
+  /** TEAM PLANET's ship, out over the vale until somebody first jumps after it. */
+  private ship: PlanetShipView | null = null;
+  /** How long this frame was. */
+  private frameMs = 0;
   /** Where the ribbon hangs off its place now, and how much of the way to its seat a frame takes it. */
   private hung: ({ readonly name: string } & Point) | null = null;
   private closes = 1;
@@ -329,6 +337,7 @@ export class OverTheShoulderView {
   public update(deltaMs: number): void {
     this.ms += deltaMs;
     this.swing.ms += deltaMs;
+    this.frameMs = deltaMs;
     this.closes = 1 - Math.exp(-deltaMs / RIBBON_SETTLES_MS);
     this.lookMs = Math.max(0, this.lookMs - deltaMs);
     this.pressedMs = Math.max(0, this.pressedMs - deltaMs);
@@ -365,6 +374,7 @@ export class OverTheShoulderView {
     this.fallen = fallenAt(elapsedMs);
     this.ms = Math.max(this.ms, this.host.goesInMs) + deltaMs;
     this.swing.ms += deltaMs;
+    this.frameMs = deltaMs;
     this.draw();
     let beside = 0;
     for (const back of this.backs) {
@@ -399,6 +409,7 @@ export class OverTheShoulderView {
     this.paint(camera, screen);
     const leaving = this.leavingMs === null ? 0 : unit(this.leavingMs / GOES_OUT_MS);
     this.vale?.image.setVisible(leaving < 1).setAlpha(Math.ceil((1 - leaving) * 4) / 4);
+    this.drawShip(screen, leaving);
     this.drawSill(screen, leaving);
     this.drawBacks(screen, leaving);
     const marked = this.upMs >= MARKED_FROM_MS && this.leapMs === null && leaving === 0;
@@ -417,6 +428,24 @@ export class OverTheShoulderView {
     this.drawOver();
     this.drawButton(screen);
     this.drawBackKey(marked);
+  }
+
+  /** What they are about to go after, hung in the sky past where they land, and down into the cloud ahead of them as they jump. */
+  private drawShip(screen: { readonly width: number; readonly height: number }, leaving: number): void {
+    if (!this.shown.ship) {
+      return;
+    }
+    const { scene, still } = this.host;
+    if (!this.ship) {
+      this.ship = new PlanetShipView(scene, still);
+      this.ship.container.setDepth(SHIP_DEPTH).setScrollFactor(0, 0, true);
+    }
+    const { x, y, seen } = shipAhead(risenAt(this.upMs), this.fallen, screen);
+    this.ship.turn(this.frameMs, 'far');
+    this.ship.container
+      .setVisible(seen > 0 && leaving === 0)
+      .setAlpha(seen)
+      .setPosition(x, y + (still ? 0 : shipBob(this.ship.turnedMs)));
   }
 
   /** The floor of the pit read into memory, once and again whenever another is painted; false until there is one. */
@@ -853,12 +882,14 @@ export class OverTheShoulderView {
       clock: clock?.words ?? null,
       warning,
       room,
+      ...(this.ship?.container.visible ? { ship: true } : {}),
       team: members.map(({ species, rides, safe, hurt }) => ({ who: species, ...(rides ? { onTheCap: true } : {}), ...(safe ? { safe: true } : {}), ...(hurt === undefined ? {} : { hp: hurt }) })),
     };
   }
 
   public destroy(): void {
     this.gone = true;
+    this.ship?.destroy();
     for (const each of [
       this.marks,
       this.ribbon,

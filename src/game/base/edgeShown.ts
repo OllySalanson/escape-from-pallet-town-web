@@ -71,6 +71,7 @@ export function edgeShown(kit: EdgeKit, floor: EdgeFloor, now: Date = new Date()
     warning: first ? null : outlook.jobTooLong(chosen) ? 'LONGER THAN THE RAID' : packWarning(flow),
     room: roomNote(),
     lostAt: haul ? point(haul.mapId, haul.position) : null,
+    ship: first,
     canGoBack: !first,
   };
 }

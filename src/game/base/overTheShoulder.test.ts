@@ -16,6 +16,7 @@ import {
   paintTheVale,
   placesBeside,
   pressJumps,
+  shipAhead,
   shoulderCamera,
   sideOf,
   swungTo,
@@ -155,6 +156,32 @@ describe('who stands beside the player', () => {
     const six = placesBeside(6);
     expect(new Set(six).size).toBe(6);
     expect(Math.max(...six.map(Math.abs))).toBeLessThan(150);
+  });
+});
+
+describe("TEAM PLANET's ship, out ahead", () => {
+  // The far ship is 40 across its ring with a small thing at each end, and 20 tall (`planetHeist.ts` `PLANET_SHIP`).
+  const half = { x: 24, y: 12 };
+
+  it('hangs whole on the screen, under the name of the way in, over its light and clear of its beam', () => {
+    for (const screen of SCREENS) {
+      const { x, y, seen } = shipAhead(1, 0, screen);
+      expect(seen).toBe(1);
+      expect(x - half.x).toBeGreaterThan(screen.width / 2 + 4);
+      expect(x + half.x).toBeLessThan(screen.width);
+      expect(y - half.y).toBeGreaterThan(24);
+      expect(y + half.y).toBeLessThan(screen.height * 0.37 + half.y);
+    }
+  });
+
+  it('goes down into the cloud ahead of them as they jump, and is gone before they are', () => {
+    const falls = [0, 0.2, 0.4, 0.6, 0.8, 1].map((fallen) => shipAhead(1, fallen, SCREENS[0]));
+    falls.slice(1).forEach((at, index) => {
+      expect(at.y).toBeGreaterThan(falls[index].y);
+      expect(at.seen).toBeLessThanOrEqual(falls[index].seen);
+    });
+    expect(falls[1].seen).toBe(1);
+    expect(falls[4].seen).toBe(0);
   });
 });
 

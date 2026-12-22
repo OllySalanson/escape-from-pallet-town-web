@@ -76,6 +76,9 @@ describe('what is seen over the player\'s shoulder', () => {
     expect([shown.clock, shown.warning, shown.room, shown.lostAt]).toEqual([null, null, null, null]);
     // Nothing to go back for: Oak has walked them here to jump.
     expect(shown.canGoBack).toBe(false);
+    // TEAM PLANET's ship is out there to go after, until somebody first has.
+    expect(shown.ship).toBe(true);
+    expect(edgeShown(kitOn(raided(1)), VALE, NOON).ship).toBe(false);
   });
 
   it('puts the light of every way in on the pit where it is on the map', () => {

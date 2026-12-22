@@ -224,6 +224,7 @@ for (const stage of stages) {
       if (stage === 'first') {
         check(first.rows.length === 1 && first.goal === null && first.clock === null, 'a first jump is only who and where');
         check((await partAt(`(t) => t.on === 'back'`)) === null, 'with no cross to press by mistake');
+        check(first.ship === true, "TEAM PLANET's ship is out there to go after");
       }
 
       if (!quick) {
