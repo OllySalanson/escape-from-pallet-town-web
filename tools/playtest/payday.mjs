@@ -156,6 +156,11 @@ try {
       else if (await world('Boolean(b.trainerPrompt)')) await press('Space');
       await wait(200);
     }
+    if (!(await page.evaluate(sceneIs('battle')))) {
+      await shoot('payday-0-no-fight');
+      console.log(`no fight: ${await page.evaluate(`JSON.stringify(${GAME}.describe()).slice(0, 1500)`)}`);
+      console.log(`him: ${JSON.stringify(him)}, stood at ${JSON.stringify(await world('({ at: b.currentTile, facing: b.facing, them: b.trainersForCurrentMap().filter((each) => Math.abs(each.position.x - b.currentTile.x) + Math.abs(each.position.y - b.currentTile.y) < 4).map((each) => ({ id: each.trainer.id, at: each.position })) })'))}`);
+    }
     await until(`${sceneIs('battle')} && Boolean(${GAME}.scene.getScene('battle').state)`, 'the fight');
     const fight = [];
     for (let guard = 0; guard < 900 && (await page.evaluate(sceneIs('battle'))); guard += 1) {
