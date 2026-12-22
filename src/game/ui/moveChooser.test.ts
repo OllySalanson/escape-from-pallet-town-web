@@ -5,7 +5,7 @@ import { Move } from '../pokemon/Move';
 import { MOVE_CATALOGUE } from '../pokemon/moveCatalogue';
 import { CHARMANDER, EMBER, GROWL, Pokemon, SCRATCH, TACKLE, WATER_GUN, type MoveBase } from '../pokemon';
 import BAKED from './generated/orangeKidGlyphs.json';
-import { moveChoiceMessage, moveChooserFoot, moveChooserMarkup, moveFacts, OPENS_ON, shownAt, spokenMove, type MoveChooserView } from './moveChooser';
+import { moveChoiceMessage, moveChooserFoot, moveChooserMarkup, moveFacts, nextSpot, OPENS_ON, shownAt, spokenMove, type MoveChooserView, type MoveSpot } from './moveChooser';
 
 const crowded = (): Pokemon => {
   const pokemon = new Pokemon(CHARMANDER, 7);
@@ -30,15 +30,36 @@ describe('four moves and a fifth', () => {
     expect(markup).not.toMatch(/px-window|px-title|kit-sign|kit-close|px-row/);
   });
 
-  it('opens on the new one, and the one press there forgets nothing', () => {
+  it('opens on the new one, where ENTER is no answer and ESC is the no', () => {
     expect(OPENS_ON).toEqual({ pointed: 'new', swapped: null });
     const foot = moveChooserFoot(asked(), OPENS_ON, false);
     expect(words(foot)).toContain('WATER GUN');
     expect(foot).toContain('px-type-water');
     expect(words(foot)).toContain(`POWER ${WATER_GUN.power}`);
     expect(deeds(foot)).toEqual(['decline']);
-    // In the wood of the room: it is not what they came for.
-    expect(foot).toContain('is-undoing');
+    // Small, and by the one key nobody hurries through a fight's lines on.
+    expect(foot).toContain('is-quiet');
+    expect(foot).toContain('<kbd class="kit-cap">ESC</kbd>');
+    expect(foot).not.toContain('ENTER');
+  });
+
+  it('takes the arrows to every one of them and back, wherever they hang', () => {
+    const KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+    const back: Readonly<Record<string, string>> = { ArrowUp: 'ArrowDown', ArrowDown: 'ArrowUp', ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' };
+    for (const tall of [false, true]) {
+      const seen = new Set<MoveSpot>(['new']);
+      for (const from of seen) {
+        KEYS.forEach((key) => {
+          const to = nextSpot(from, key, tall);
+          if (to !== undefined) {
+            seen.add(to);
+            // The way it came is a way back to somewhere, never a wall.
+            expect(nextSpot(to, back[key], tall), `${from} ${key} ${to}`).toBeDefined();
+          }
+        });
+      }
+      expect(seen.size).toBe(5);
+    }
   });
 
   it('leaves it for later at base, where nobody is mid-fight, with a no beside it', () => {
@@ -136,7 +157,8 @@ describe('under a mashed key', () => {
   // its only attack. `tools/playtest/chooserMash.mjs` plays it in a browser.
   it('acts on no press until a hand has rested, and forgets by the button or the key and never by a tap on a move', () => {
     const source = readFileSync(new URL('./MoveChooserOverlay.ts', import.meta.url), 'utf8');
-    expect(source).toContain('const rested = now - this.pressedAt >= MOVE_CHOOSER_ARMING_MS;');
+    expect(source).toContain("const rested = now - (deed === 'later' || deed === 'decline' ? this.openedAt : this.pressedAt) >= MOVE_CHOOSER_ARMING_MS;");
+    expect(source).toContain("this.view.canDefer ? 'later' : 'show';");
     expect(source).toContain("this.deed(this.state.swapped !== null ? 'back' : this.bigButton());");
   });
 });

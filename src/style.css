@@ -9308,6 +9308,11 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .menu-overlay.pixel-ui.is-kit.learn-room:has(.kit-room.is-touch) {
   background: #100c12;
 }
+/* Whatever page asked for it - a disc's, in the bag or at home - is put away
+   while it is up: they are stood in the raid or the room itself. */
+.menu-overlay.pixel-ui:has(~ .learn-room) {
+  visibility: hidden;
+}
 .pixel-ui .kit-room .learn-moves > * {
   position: absolute;
 }
@@ -9416,6 +9421,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 .pixel-ui.learn-room .kit-room.is-stacked .kit-does {
   -webkit-line-clamp: 3;
+}
+/* The no, by itself, is across from where a phone's OK was: a thumb still going on it says nothing. */
+.pixel-ui.learn-room .kit-room.is-stacked .kit-press.is-quiet:only-child {
+  margin: 0 auto 0 0;
 }
 .pixel-ui.learn-room.is-over .kit-foot {
   visibility: hidden;

@@ -3,12 +3,12 @@
 // fight on a raid. Photographs it and plays it by keys on a laptop,
 // or by finger on a phone:
 //
-//   - whatever is pressed on through a fight's lines forgets nothing;
+//   - whatever is pressed on through a fight's lines answers nothing;
 //   - looking at a move has the POKéMON throw it;
 //   - a press on an old move changes places with the new one, a press on
 //     another changes its mind, and only the second press on the same one
 //     forgets it;
-//   - ESC puts it back, and then says no.
+//   - ESC puts it back, goes back to the new one, and then says no.
 //
 // `--machine` is a disc read in the raid's own bag instead of a level.
 // `--before` only photographs a build from before 22 Dec 2026, a page of rows.
@@ -118,9 +118,8 @@ const lookAt = async (index) => {
     await tap(index === 'new' ? '[data-incoming]' : spot(index));
     return;
   }
-  const keys = ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowUp', 'ArrowRight'];
-  for (const key of keys) {
-    if ((await look()).looked === index) return;
+  // Up to the new one from anywhere, and from there.
+  for (const key of ['ArrowUp', 'ArrowUp', ...{ new: [], 0: ['ArrowLeft'], 1: ['ArrowRight'], 2: ['ArrowLeft', 'ArrowDown'], 3: ['ArrowRight', 'ArrowDown'] }[index]]) {
     await press(key, 300);
   }
 };
@@ -160,6 +159,7 @@ async function film() {
   await run(1200);
   await go('ArrowLeft', spot(0));
   await run(1200);
+  if (!phone) await press('ArrowRight', 60);
   await go('ArrowRight', spot(1));
   await run(1000);
   await go('Enter', '[data-hand="swap"]');
@@ -173,21 +173,22 @@ async function answer() {
   const had = await moves();
   let now = await look();
   check(now.up && now.looked === 'new', 'it opens on the new one, with the four round them', now.foot);
-  check(now.presses.startsWith('decline'), 'and the one press there forgets nothing', now.presses);
+  check(now.presses === 'decline', 'and the one button there is the no', now.presses);
   await fits('as it opens');
 
   if (!phone) {
-    // Hurrying past the lines of the fight: none of these is an answer.
-    for (let index = 0; index < 8; index += 1) await press('Space', 120);
-    now = await look();
-    check(now.up && (await moves()) === had, 'eight presses on the run answer nothing', now.foot);
-    await sleep(500);
+    // Hurrying past the lines of the fight, and then as slowly as anybody reads: neither is an answer.
+    for (const [presses, apart] of [[8, 120], [4, 700]]) {
+      for (let index = 0; index < presses; index += 1) await press('Space', apart);
+      now = await look();
+      check(now.up && now.changed === null && (await moves()) === had, `${presses} presses ${apart}ms apart answer nothing`, now.foot);
+    }
     const seen = [];
-    for (const key of ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowUp']) {
+    for (const key of ['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft']) {
       await press(key, 260);
       seen.push((await look()).looked);
     }
-    check(new Set(seen).size >= 3, 'the arrows go round them', seen.join(' '));
+    check(seen.join(' ') === '0 2 3 1 new', 'the arrows go round them the way they point', seen.join(' '));
   }
   for (const index of [0, 1, 2, 3]) {
     await lookAt(index);
@@ -284,6 +285,8 @@ try {
     }
   }
   await until(ASKS, 'which move to forget');
+  // The keys the fight was won by are a hand on a keyboard: it is a finger's again, and it is laid out for one.
+  if (phone) await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
   // Past the beat it takes no press in, and whatever arrived has.
   await sleep(1000);
   await shot('asks');

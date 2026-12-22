@@ -12,17 +12,17 @@ import { KitRoomStage, LOOK_MS } from './kitRoomStage';
 import { MenuDrag } from './menuDrag';
 import { screensMove } from './menuMotion';
 import { MenuOverlay } from './MenuOverlay';
-import { moveChooserFoot, moveChooserMarkup, OPENS_ON, shownAt, spokenMove, spotSelector, type MoveChoice, type MoveChooserState, type MoveChooserView, type MoveSpot } from './moveChooser';
+import { moveChooserFoot, moveChooserMarkup, nextSpot, OPENS_ON, shownAt, spokenMove, spotSelector, type MoveChoice, type MoveChooserState, type MoveChooserView, type MoveSpot } from './moveChooser';
 import { prefersReducedMotion } from './reducedMotion';
 import { headOf } from './teamView';
 
 /**
  * A press is only an answer when the last one was at least this long ago. It
  * opens on the key that dismissed the last line of a fight, and somebody
- * hurrying past the lines goes on pressing: they answer nothing until they have
- * stopped, and nor does a second press right behind the one that changed two
- * moves about. Until then the POKéMON does the move again, so a press is never
- * met with nothing.
+ * hurrying past the lines goes on pressing: that key only has the new one shown
+ * again, however long they go on, and one right behind the one that changed two
+ * moves about forgets nothing. So a press is never met with nothing, and never
+ * loses a move that was not meant.
  */
 export const MOVE_CHOOSER_ARMING_MS = 350;
 
@@ -122,7 +122,8 @@ class MoveChooserRoom {
   private state: MoveChooserState = OPENS_ON;
   /** What was looked at as a finger went down, before the press moved the cursor. */
   private before: MoveSpot = 'new';
-  private pressedAt = performance.now();
+  private readonly openedAt = performance.now();
+  private pressedAt = this.openedAt;
   private settled = false;
   /** Ends the poof at once, while there is one. */
   private endPoof: (() => void) | undefined;
@@ -252,10 +253,10 @@ class MoveChooserRoom {
     this.deed(this.state.swapped !== null ? 'back' : this.bigButton());
   }
 
-  /** What the big button along the foot does as it stands. */
+  /** What the big button along the foot does as it stands; the new one is only shown again where a no would be for good. */
   private bigButton(): string {
     const { pointed, swapped } = this.state;
-    return swapped !== null ? 'forget' : pointed !== 'new' ? 'swap' : this.view.canDefer ? 'later' : 'decline';
+    return swapped !== null ? 'forget' : pointed !== 'new' ? 'swap' : this.view.canDefer ? 'later' : 'show';
   }
 
   private key(event: KeyboardEvent): void {
@@ -272,10 +273,18 @@ class MoveChooserRoom {
       this.deed(this.bigButton());
     } else if (event.key === 'Escape') {
       event.preventDefault();
-      this.deed(this.state.swapped !== null || this.state.pointed !== 'new' ? 'back' : this.bigButton());
+      this.deed(this.state.swapped !== null || this.state.pointed !== 'new' ? 'back' : this.view.canDefer ? 'later' : 'decline');
     } else if (event.key.toLowerCase() === 'x' && this.view.canDefer && this.state.pointed === 'new' && this.state.swapped === null) {
       event.preventDefault();
       this.deed('decline');
+    } else if (event.key.startsWith('Arrow')) {
+      event.preventDefault();
+      const next = nextSpot(this.state.pointed, event.key, this.room?.stackedFoot === true);
+      if (next !== undefined) {
+        audioManager.play('select');
+        this.lookedAt(this.overlay.root.querySelector(spotSelector(next)));
+        this.overlay.focus(spotSelector(next));
+      }
     } else if (this.overlay.moveCursor(event.key)) {
       event.preventDefault();
     }
@@ -297,9 +306,10 @@ class MoveChooserRoom {
       return;
     }
     const now = performance.now();
-    const rested = now - this.pressedAt >= MOVE_CHOOSER_ARMING_MS;
+    // A no is on a key and a button of its own, which nobody hurries on: it only has to be this screen it was meant for.
+    const rested = now - (deed === 'later' || deed === 'decline' ? this.openedAt : this.pressedAt) >= MOVE_CHOOSER_ARMING_MS;
     this.pressedAt = now;
-    if (!rested) {
+    if (!rested || deed === 'show') {
       this.show(pointed);
     } else if (deed === 'swap' && pointed !== 'new') {
       this.swap(pointed);

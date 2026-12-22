@@ -78,6 +78,28 @@ export function shownAt({ pokemon, incoming }: MoveChooserView, swapped: number 
   return spot === swapped ? { move: incoming, isNew: true, leaves: false } : { move: pokemon.moves[spot].base, isNew: false, leaves: false };
 }
 
+type Way = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
+type Ways = Partial<Readonly<Record<Way, MoveSpot>>>;
+/** Round them on a wide screen: the new one over two, over two further out. */
+const ROUND: ReadonlyMap<MoveSpot, Ways> = new Map<MoveSpot, Ways>([
+  ['new', { ArrowLeft: 0, ArrowRight: 1, ArrowDown: 2 }],
+  [0, { ArrowUp: 'new', ArrowRight: 'new', ArrowDown: 2 }],
+  [1, { ArrowUp: 'new', ArrowLeft: 'new', ArrowDown: 3 }],
+  [2, { ArrowUp: 0, ArrowRight: 3 }],
+  [3, { ArrowUp: 1, ArrowLeft: 2 }],
+]);
+/** And two by two over it on a tall one. */
+const ABOVE: ReadonlyMap<MoveSpot, Ways> = new Map<MoveSpot, Ways>([
+  ['new', { ArrowUp: 2, ArrowLeft: 2, ArrowRight: 3 }],
+  [0, { ArrowRight: 1, ArrowDown: 2 }],
+  [1, { ArrowLeft: 0, ArrowDown: 3 }],
+  [2, { ArrowUp: 0, ArrowRight: 3, ArrowDown: 'new' }],
+  [3, { ArrowUp: 1, ArrowLeft: 2, ArrowDown: 'new' }],
+]);
+
+/** Where an arrow goes from one of the five: nowhere is `undefined`. */
+export const nextSpot = (from: MoveSpot, key: string, tall: boolean): MoveSpot | undefined => (tall ? ABOVE : ROUND).get(from)?.[key as Way];
+
 /** The button at one of the five places: `[data-incoming]`, or `[data-forget="2"]`. */
 export const spotSelector = (spot: MoveSpot): string => (spot === 'new' ? '[data-incoming]' : `[data-forget="${spot}"]`);
 
@@ -105,7 +127,8 @@ export function moveChooserFoot(view: MoveChooserView, { pointed, swapped }: Mov
       ? [{ deed: 'swap', key: 'ENTER', word: 'Swap' }]
       : canDefer
         ? [{ deed: 'later', key: 'ENTER', word: 'Later', undoes: true }, no({ key: 'X', quiet: true })]
-        : [no({ key: 'ENTER', undoes: true })];
+        : // ENTER is what somebody hurries through a fight's lines on, so here it only has the new one shown again.
+          [no({ key: 'ESC', quiet: true })];
   return kitFoot(name, does, presses, touch);
 }
 

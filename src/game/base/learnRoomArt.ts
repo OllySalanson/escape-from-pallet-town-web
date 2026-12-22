@@ -72,8 +72,8 @@ const HIGHEST = 80;
 const ROUND: readonly (readonly [number, number])[] = [[-76, HIGHEST], [76, HIGHEST], [-108, 24], [108, 24]];
 /** And two abreast over their head on a tall one, not quite in line. */
 const ABREAST = 45;
-const LEANS: readonly number[] = [0, 3, 2, -1];
-const MOST_AIR = 14;
+const LEANS: readonly number[] = [0, 3, 0, 3];
+const MOST_AIR = 22;
 
 function fitted(ask: LearnRoomAsk, unit: number): LearnRoom | null {
   const width = Math.floor(ask.width / unit / 2) * 2;
