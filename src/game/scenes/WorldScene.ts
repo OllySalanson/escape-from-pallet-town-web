@@ -602,6 +602,8 @@ import {
 } from '../world/guards';
 import { handOverLine, heldTrainerId } from '../world/heldThings';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
+import type { PlanetFishing } from '../world/planetFishing';
+import { PLANET_FISHING_TEXTURE, PlanetFishingView } from '../world/planetFishingView';
 import { HOLE_AFTER, HOLE_SAYS, holeTiles, type PlanetHole } from '../world/planetHole';
 import { PLANET_HOLE_TEXTURE, PlanetHoleView } from '../world/planetHoleView';
 import { starSeat } from '../world/planetLaunch';
@@ -1998,6 +2000,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private planetCat: PlanetCat | null = null;
   private planetLaunch: PlanetLaunchView | undefined;
   private planetHole: PlanetHoleView | undefined;
+  private planetFishing: PlanetFishingView | undefined;
   private standoffWatch: { readonly shading: readonly Phaser.GameObjects.GameObject[]; readonly caption: number } | undefined;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
@@ -2117,6 +2120,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetPassAskedAt = undefined;
     this.planetLaunch = undefined;
     this.planetHole = undefined;
+    this.planetFishing = undefined;
     this.planetCat = null;
     this.standoffWatch = undefined;
     this.reactions = null;
@@ -4657,13 +4661,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Whether TEAM PLANET are running by, in sight or still talking (`world/planetSightingView.ts`): the street hushes for them. */
   private planetHasTheStage(): boolean {
     const view = this.cameras?.main?.worldView;
-    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetHole?.playing === true || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
+    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetHole?.playing === true || this.planetFishing?.playing === true || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
   }
 
   /** TEAM PLANET as they are drawn now, over what they took or running by with it: they are in no other list of who is about. */
   private planetFigures(): readonly (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] {
     const cat = this.planetCat && !this.planetCat.gone ? [this.planetCat.sprite] : [];
-    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...cat];
+    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...cat];
   }
 
   /**
@@ -5203,6 +5207,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.createStandoff();
     this.createPlanetHole();
+    this.createPlanetFishing();
     this.createGuardReaches();
 
     this.createHunterSprite();
@@ -5494,6 +5499,49 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetHole.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
   }
 
+  /** Where TEAM PLANET are fishing on this map, if this raid has them at it (`world/planetFishing.ts`). */
+  private fishingHere(): PlanetFishing | undefined {
+    const fishing = this.runSession?.plan?.planetFishing;
+    return fishing?.mapId === this.currentMap.id ? fishing : undefined;
+  }
+
+  /** The three of them at the water's edge, or the boots they were towed out of. */
+  private createPlanetFishing(): void {
+    const session = this.runSession;
+    const fishing = this.fishingHere();
+    if (!session || !fishing || !this.textures?.exists(PLANET_FISHING_TEXTURE)) {
+      return;
+    }
+    const after = session.planetSeen === true;
+    const cat = !after && this.textures.exists(followerTextureKey('meowth')) ? new PlanetCat(this, fishing.cat, fishing.out) : undefined;
+    this.planetCat = cat ?? null;
+    this.planetFishing = new PlanetFishingView(this, {
+      fishing,
+      who: [VENUS, PLUTO],
+      after,
+      cat,
+      raiseMark: (tile) => this.raiseMarkOver(tile),
+      still: this.reducedMotion,
+    });
+  }
+
+  /** They fish until somebody comes near enough to be seen, or has the box they thought was theirs. */
+  private tendPlanetFishing(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
+    const fishing = this.fishingHere();
+    if (!this.planetFishing || !fishing) {
+      return;
+    }
+    if (this.planetFishing.waiting && quiet) {
+      const thing = this.standoffThing();
+      const taken = thing !== undefined && this.collectedLootIds.has(thing.id);
+      if (taken || [fishing.cat, fishing.her].some((stand) => seesThePlayer(stand, this.currentTile, viewTiles(view, TILE_SIZE)))) {
+        session.planetSeen = true;
+        this.planetFishing.bite();
+      }
+    }
+    this.planetFishing.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+  }
+
   /** The ground feels them go: a shake, and the thing they stood over hops. */
   private jumpAsTheyGo(thing: WorldLoot | undefined): void {
     if (this.reducedMotion) {
@@ -5519,6 +5567,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.planetLaunch.destroy();
         this.planetLaunch = undefined;
       }
+      return;
+    }
+    if (this.planetHole || this.planetFishing) {
+      // MEOWTH is with them, and theirs to move.
       return;
     }
     const cat = this.planetCat;
@@ -5604,6 +5656,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tendPlanetPass(deltaMs, session, view, quiet);
     this.tendStandoff(deltaMs, session, view, quiet);
     this.tendPlanetHole(deltaMs, session, view, quiet);
+    this.tendPlanetFishing(deltaMs, session, view, quiet);
     if (!planet) {
       return;
     }
@@ -13966,6 +14019,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetLaunch = undefined;
     this.planetHole?.destroy();
     this.planetHole = undefined;
+    this.planetFishing?.destroy();
+    this.planetFishing = undefined;
     this.planetCat?.destroy();
     this.planetCat = null;
     this.standoffWatch = undefined;
