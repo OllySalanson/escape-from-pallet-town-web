@@ -18699,7 +18699,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** BLUE's starter at his heels, from the moment the clock runs out (`aceAtHeel.ts`). */
   private drawAceAtHeel(hunter: PackHunter): void {
     const starter = this.runSession?.plan?.hunter?.rivalStarter;
-    if (hunter.rivalId !== 'blue' || starter === undefined || !isFollowerSpecies(starter) || !this.pastTime()) {
+    if (hunter.rivalId !== 'blue' || starter === undefined || !isFollowerSpecies(starter) || !this.pastTime() || !this.textures?.exists(followerTextureKey(starter))) {
       return;
     }
     this.aceAtHeel ??= new AceAtHeel(this, starter, hunter, (tile) => !this.isBlocked(tile));
