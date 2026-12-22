@@ -19,6 +19,7 @@ import {
   HUNTER_BREAKAWAY_DISTANCE,
   HUNTER_MINIMUM_SPAWN_DISTANCE,
   planHunterBreakaway,
+  sealsInFromAnywhere,
 } from './hunter';
 import {
   isBlockedAt,
@@ -905,6 +906,13 @@ export function describeMapStructure(partName: string): void {
       const exits = extractionPointsOn(mapId).map(
         (point) => point.position,
       );
+      // Only exits this player could have reached in the first place are exits a
+      // flee can take away; where a shut gate has already taken them all, that is
+      // the gate rules' business rather than this one's.
+      // Asked of the whole map at once: it is `doorsFrom` for every player there
+      // could be, and a walk of the map for each of them was a third of the suite.
+      const sealsInFrom = sealsInFromAnywhere(bounds, isBlocked, exits);
+      const faults: string[] = [];
       for (const player of sweptTiles(standableTiles(state))) {
         const contact = [
           { x: player.x + 1, y: player.y },
@@ -915,16 +923,11 @@ export function describeMapStructure(partName: string): void {
         if (!contact) {
           continue;
         }
-        // Only exits this player could have reached in the first place are exits a
-        // flee can take away; where a shut gate has already taken them all, that is
-        // the gate rules' business rather than this one's.
         // Asked once and handed to all four headings: the doors of the map seen
-        // from this tile are the same whichever way the player was walking, and
-        // this runs from every tile of every map in every gate state.
+        // from this tile are the same whichever way the player was walking.
         // `planHunterBreakaway` is `findHunterBreakawayTile` with the searches
         // done once for all four headings, which only break its last tie.
-        const doors = doorsFrom(player, bounds, isBlocked, exits);
-        const { sealsIn } = doors;
+        const sealsIn = sealsInFrom(player);
         const breakaway = planHunterBreakaway(
           contact,
           player,
@@ -932,26 +935,26 @@ export function describeMapStructure(partName: string): void {
           isBlocked,
           HUNTER_BREAKAWAY_DISTANCE,
           exits,
-          doors,
+          { sealsIn },
         );
         for (const heading of ['up', 'down', 'left', 'right'] as const) {
           const away = breakaway(heading);
-          const verdict = sealsIn.has(doorIndex(away, bounds)) ? 'no way out' : 'a way out';
-          expect(`fled from ${player.x},${player.y} going ${heading}, hunter to ${away.x},${away.y}: ${verdict}`)
-            .toBe(`fled from ${player.x},${player.y} going ${heading}, hunter to ${away.x},${away.y}: a way out`);
+          if (sealsIn.has(doorIndex(away, bounds))) {
+            faults.push(`fled from ${player.x},${player.y} going ${heading}, hunter to ${away.x},${away.y}: no way out`);
+          }
         }
       }
+      expect(faults).toEqual([]);
     }, sweepTimeout);
 
     it.each(named(MAP_STATES))('%s always gives the hunter somewhere fair to arrive', (_name, state) => {
       const { map } = state;
       const bounds = boundsOf(map);
       const isBlocked = collisionBlocker(map.collision);
-      for (const tile of sweptTiles(standableTiles(state))) {
-        const spawn = findHunterSpawnTile(tile, bounds, isBlocked);
-        expect(`${tile.x},${tile.y}: ${spawn === null ? 'nowhere fair' : 'spawn found'}`)
-          .toBe(`${tile.x},${tile.y}: spawn found`);
-      }
+      const nowhereFair = sweptTiles(standableTiles(state)).filter(
+        (tile) => findHunterSpawnTile(tile, bounds, isBlocked) === null,
+      );
+      expect(nowhereFair).toEqual([]);
     });
 
     /**
@@ -962,10 +965,11 @@ export function describeMapStructure(partName: string): void {
      * out of wherever the player is standing.
      */
     it.each(named(MAP_STATES))('%s lets a flee put real ground between hunter and player', (_name, state) => {
-      const { map, name: mapId } = state;
+      const { map } = state;
       const bounds = boundsOf(map);
       const isBlocked = collisionBlocker(map.collision);
       const tiles = sweptTiles(standableTiles(state));
+      const faults: string[] = [];
       let worst = HUNTER_BREAKAWAY_DISTANCE;
       for (const player of tiles) {
         const contact = [
@@ -983,8 +987,9 @@ export function describeMapStructure(partName: string): void {
         // separation past that is a flee that overshot, and fails as surely as
         // one that fell short.
         const separation = stepsWithin(isBlocked, player, breakaway, HUNTER_BREAKAWAY_DISTANCE, bounds);
-        expect(`${mapId} ${player.x},${player.y}: separation ${separation}`)
-          .toBe(`${mapId} ${player.x},${player.y}: separation ${Math.max(separation, HUNTER_MINIMUM_SPAWN_DISTANCE)}`);
+        if (separation < HUNTER_MINIMUM_SPAWN_DISTANCE) {
+          faults.push(`${player.x},${player.y}: separation ${separation}`);
+        }
         worst = Math.min(worst, separation);
         // The player still has somewhere to go with the hunter parked there: a
         // step onto open ground that is not the hunter's tile. (This was a walk
@@ -996,9 +1001,11 @@ export function describeMapStructure(partName: string): void {
           { x: player.x, y: player.y + 1 },
           { x: player.x, y: player.y - 1 },
         ].some((tile) => !isBlocked(tile) && (tile.x !== breakaway.x || tile.y !== breakaway.y));
-        expect(`${mapId} ${player.x},${player.y} fled to ${breakaway.x},${breakaway.y}: ${stillOpen ? 'still has a way out' : 'walled in'}`)
-          .toBe(`${mapId} ${player.x},${player.y} fled to ${breakaway.x},${breakaway.y}: still has a way out`);
+        if (!stillOpen) {
+          faults.push(`${player.x},${player.y} fled to ${breakaway.x},${breakaway.y}: walled in`);
+        }
       }
+      expect(faults).toEqual([]);
       expect(worst).toBeGreaterThanOrEqual(HUNTER_MINIMUM_SPAWN_DISTANCE);
     }, sweepTimeout);
 
@@ -1069,20 +1076,25 @@ export function describeMapStructure(partName: string): void {
      * reaches contact rather than stopping at the nearest tile it can stand on.
      */
     it.each(named(MAP_STATES))('%s lets the hunter path to the player from anywhere it can arrive', (_name, state) => {
-      const { map, name: mapId } = state;
+      const { map } = state;
       const bounds = boundsOf(map);
       const isBlocked = collisionBlocker(map.collision);
-      const tiles = sweptTiles(standableTiles(state));
+      const faults: string[] = [];
       // Every tile as the player, against the spawn the hunter would really get.
-      for (const player of tiles) {
+      for (const player of sweptTiles(standableTiles(state))) {
         const spawn = findHunterSpawnTile(player, bounds, isBlocked);
-        expect(spawn).not.toBeNull();
-        const route = findHunterPursuitPath(spawn!, player, bounds, isBlocked);
-        const last = route[route.length - 1] ?? spawn!;
+        if (spawn === null) {
+          faults.push(`${player.x},${player.y}: no spawn`);
+          continue;
+        }
+        const route = findHunterPursuitPath(spawn, player, bounds, isBlocked);
+        const last = route[route.length - 1] ?? spawn;
         const contact = Math.abs(last.x - player.x) + Math.abs(last.y - player.y);
-        expect(`${mapId} ${spawn!.x},${spawn!.y} -> ${player.x},${player.y}: ends ${contact} away`)
-          .toBe(`${mapId} ${spawn!.x},${spawn!.y} -> ${player.x},${player.y}: ends ${contact > 1 ? 'stranded' : contact} away`);
+        if (contact > 1) {
+          faults.push(`${spawn.x},${spawn.y} -> ${player.x},${player.y}: ends ${contact} away`);
+        }
       }
+      expect(faults).toEqual([]);
     });
   });
 }
