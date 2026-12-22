@@ -171,14 +171,25 @@ export function layFrost(inks: Uint32Array, { at, when, thick }: Frost, grown: n
   }
 }
 
-/** The same by itself, on nothing: the frost and how much of what is under it each pixel covers, thicker towards `way` and hardly there on the far side, or as thick all round with no way given. */
-export function frostAlone(inks: Uint32Array, { at, when, thick, way }: Frost, grown: number, towards: number | null): void {
+/** Some of a screen's frost: how much has grown, 0 to 1, thickest towards one of its ways and not at all on the far side, or as thick all round with none. */
+export interface FrostGrown {
+  readonly grown: number;
+  readonly towards: number | null;
+}
+
+/** The same by itself, on nothing: the frost and how much of what is under it each pixel covers, as much as the most of `parts` has of it there. */
+export function frostAlone(inks: Uint32Array, { at, when, thick, way }: Frost, ...parts: readonly FrostGrown[]): void {
   inks.fill(0);
-  const upTo = Array.from({ length: FROST_WAYS }, (_, each) => {
-    const off = towards === null ? 0 : Math.abs(((each - towards + FROST_WAYS * 1.5) % FROST_WAYS) - FROST_WAYS / 2) / (FROST_WAYS / 2);
-    return grown * FROST_WHOLE * unit(1.25 - off * 1.9);
-  });
-  for (let each = 0; each < at.length && when[each] < grown * FROST_WHOLE; each += 1) {
+  const upTo = Array.from({ length: FROST_WAYS }, (_, each) =>
+    Math.max(
+      ...parts.map(({ grown, towards }) => {
+        const off = towards === null ? 0 : Math.abs(((each - towards + FROST_WAYS * 1.5) % FROST_WAYS) - FROST_WAYS / 2) / (FROST_WAYS / 2);
+        return grown * FROST_WHOLE * unit(1.25 - off * 1.9);
+      }),
+    ),
+  );
+  const most = Math.max(...upTo);
+  for (let each = 0; each < at.length && when[each] < most; each += 1) {
     if (when[each] < upTo[way[each]]) {
       const colour = when[each] > upTo[way[each]] - 12 ? FRESH : PALE;
       inks[at[each]] = ((colour & 0xffffff) | ((COVERS[thick[each]] * 16) << 24)) >>> 0;

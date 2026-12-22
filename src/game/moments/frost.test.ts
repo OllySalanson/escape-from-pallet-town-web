@@ -49,7 +49,7 @@ describe('frost on the picture', () => {
   it('comes in thickest from the side they are on, and not at all from the other', () => {
     const frost = frostFor(SCREENS[0]);
     const inks = new Uint32Array(400 * 240);
-    frostAlone(inks, frost, 1, 0);
+    frostAlone(inks, frost, { grown: 1, towards: 0 });
     let [right, left] = [0, 0];
     inks.forEach((ink, at) => {
       if (alpha(ink) > 0) {
@@ -59,8 +59,19 @@ describe('frost on the picture', () => {
     });
     expect(right).toBeGreaterThan(1_000);
     expect(left).toBe(0);
-    frostAlone(inks, frost, 1, FROST_WAYS / 2);
+    frostAlone(inks, frost, { grown: 1, towards: FROST_WAYS / 2 });
     expect(alpha(inks[120 * 400 + 1])).toBeGreaterThan(0);
     expect(alpha(inks[120 * 400 + 398])).toBe(0);
+  });
+
+  it('is never less than was there when more of it comes', () => {
+    const frost = frostFor(SCREENS[0]);
+    const [side, both] = [new Uint32Array(400 * 240), new Uint32Array(400 * 240)];
+    frostAlone(side, frost, { grown: 1, towards: 0 });
+    frostAlone(both, frost, { grown: 0.25, towards: null }, { grown: 1, towards: 0 });
+    side.forEach((ink, at) => {
+      if (ink !== 0 && both[at] === 0) throw new Error(`gone at ${at % 400},${Math.floor(at / 400)}`);
+    });
+    expect(both.filter((ink) => ink !== 0).length).toBeGreaterThan(side.filter((ink) => ink !== 0).length);
   });
 });

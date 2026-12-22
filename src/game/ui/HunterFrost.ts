@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { eased } from '../moments/landPaint';
-import { FROST_WAYS, frostAlone, frostFor } from '../moments/frost';
+import { FROST_WAYS, frostAlone, frostFor, type FrostGrown } from '../moments/frost';
 import { HUNTER_GLOW_DEPTH } from './HunterEdgeGlow';
 import { prefersReducedMotion } from './reducedMotion';
 
@@ -34,6 +34,8 @@ export class HunterFrost {
   private image: Phaser.GameObjects.Image | undefined;
   private pixels: ImageData | undefined;
   private from: { readonly ms: number; readonly towards: number | null } | null = null;
+  /** What was there already when it came again: it stays until that goes, so frost on the glass never jumps back. */
+  private under: FrostGrown | null = null;
   private painted = -1;
 
   public constructor(scene: Phaser.Scene) {
@@ -46,12 +48,14 @@ export class HunterFrost {
 
   /** It comes: from over there, how far across and how far down, or from all round. */
   public come(ms: number, towards: { readonly x: number; readonly y: number } | null): void {
+    this.under = this.from && this.painted > 0 ? { grown: this.painted, towards: this.from.towards } : null;
     this.from = { ms, towards: towards && (Math.round((Math.atan2(towards.y, towards.x) / (Math.PI * 2)) * FROST_WAYS) + FROST_WAYS) % FROST_WAYS };
     this.painted = -1;
   }
 
   /** It is all there already, from the look it has just been in, and goes. */
   public go(ms: number): void {
+    this.under = null;
     this.from = { ms: ms - GROWS_MS - STAYS_MS, towards: null };
     this.painted = -1;
     this.update(ms);
@@ -68,7 +72,9 @@ export class HunterFrost {
       return;
     }
     this.painted = grown;
-    frostAlone(new Uint32Array(this.pixels.data.buffer), frostFor(this.scene.scale), grown, this.from.towards);
+    const { from, under } = this;
+    const left = under && ms - from.ms > GROWS_MS ? Math.min(under.grown, grown) : under?.grown;
+    frostAlone(new Uint32Array(this.pixels.data.buffer), frostFor(this.scene.scale), { grown, towards: from.towards }, ...(under && left ? [{ grown: left, towards: under.towards }] : []));
     canvas.context.putImageData(this.pixels, 0, 0);
     canvas.refresh();
   }
@@ -100,6 +106,7 @@ export class HunterFrost {
 
   private clear(): void {
     this.from = null;
+    this.under = null;
     if (this.image) {
       this.image.destroy();
       this.image = undefined;
