@@ -40,6 +40,9 @@ export const ailmentMs = (ailment: StatusName): number => {
 
 /** What a line of a fight says is wrong, and with whom; null for every other line. */
 export function ailmentOn(event: BattleEvent): StatusName | null {
+  if (event.type === 'confusion-self-hit') {
+    return 'confusion';
+  }
   return event.type === 'status-applied' || event.type === 'status-prevented' || event.type === 'status-damage' ? event.status : null;
 }
 

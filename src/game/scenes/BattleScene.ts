@@ -68,7 +68,7 @@ import {
 import { WeatherId } from '../pokemon/battle/weather';
 import type { DojoRun } from '../arena/arenaRuns';
 import { whatBeatYou } from '../pokemon/battle/whatBeatYou';
-import { statusAbbreviation } from '../pokemon/battle/status';
+import { statusAbbreviation, type StatusName } from '../pokemon/battle/status';
 import { canvasDips, dipCanvas } from '../ui/canvasDip';
 import { DialogBox } from '../ui/DialogBox';
 import { BALL_THROW, BREAK_OUT_MS, FLIGHT_MS, THROW_MS, ballAt, breakingOut, brokenBits, drawnIn, openRing, throwGlow } from '../feel/ballThrow';
@@ -81,6 +81,8 @@ import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_M
 import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, darkRoundThePool, lastWobbleLineMs, wobblePose } from '../feel/lastWobble';
 import { MovePictures } from '../feel/MovePictures';
 import { moveLook } from '../feel/moveMotion';
+import { AILMENTS_SHOW, SIGN_EVERY_MS, ailmentBits, ailmentMs, ailmentOn } from '../feel/ailments';
+import { LOW_HEALTH, LOW_HEALTH_BEATS, isLow, lowBeat } from '../feel/lowHealth';
 import { HEALTH_BLOW, HEALTH_BLOW_MS, HEALTH_INK, healthBlow } from '../feel/healthBlow';
 import { EXP_INK, LEVEL_FLASH_MS, LEVEL_LIGHT_MS, LEVEL_UP, expFills, fillMs, levelLight, levelSpring, type ExpFill } from '../feel/levelUp';
 import { experienceProgress } from '../ui/pokemonSummary';
@@ -661,6 +663,8 @@ interface CombatantPlate {
   };
   readonly statusText: Phaser.GameObjects.Text;
   readonly levelText: Phaser.GameObjects.Text;
+  /** The bar's heart, made the first time it falls low (`feel/lowHealth.ts`). */
+  lowBeat?: Phaser.GameObjects.Graphics;
 }
 
 /** How a slot is keyed on screen, which is the only thing the map needs. */
@@ -1003,6 +1007,10 @@ export class BattleScene extends Phaser.Scene {
   private fallDust: Phaser.GameObjects.Graphics | undefined;
   /** What an attack looks like on its way over (`feel/moveMotion.ts`), and the move a spread's lines are about. */
   private movePictures: MovePictures | undefined;
+  /** How long since each slot last gave a sign of what is wrong with it, while the player is choosing (`feel/ailments.ts`). */
+  private signMs = 0;
+  /** How long since a Pokemon of the player's own fell low (`feel/lowHealth.ts`). */
+  private lowMs = 0;
   private spreadMove: string | undefined;
   /** The EXP bar's run and a level's light while they play (`feel/levelUp.ts`). */
   private expRun: Phaser.Tweens.Tween | undefined;
@@ -1235,6 +1243,8 @@ export class BattleScene extends Phaser.Scene {
     this.pendingCombatMessages = [];
     // Its images went with the last fight's scene.
     this.movePictures = undefined;
+    this.signMs = 0;
+    this.lowMs = 0;
     this.moveOffer = null;
     // Its star and its red went with the last fight's scene.
     this.hitBurst = undefined;
@@ -1601,6 +1611,8 @@ export class BattleScene extends Phaser.Scene {
     this.bobChooser(time);
     if (!held) {
       this.easeSlowness(delta);
+      this.showSigns(delta);
+      this.beatLowBars(delta);
       this.updateRain(delta);
       this.advanceLastWobble(delta);
     }
@@ -5287,6 +5299,9 @@ export class BattleScene extends Phaser.Scene {
       this.tweens.killTweensOf(plate.container);
       plate.container.destroy();
     }
+    if (landed) {
+      this.movePictures?.still(plateKey(ref.side, ref.slot));
+    }
     this.createStatusBox(ref, combatant);
     this.standOnSpot(ref)?.setTexture(this.spriteTexture(ref.side, combatant.pokemon));
     labelStatus();
@@ -5458,10 +5473,11 @@ export class BattleScene extends Phaser.Scene {
     if (
       damage > 0 &&
       ref.side === 'player' &&
-      from > pokemon.maxHp * 0.2 &&
-      to > 0 &&
-      to <= pokemon.maxHp * 0.2
+      from > pokemon.maxHp * LOW_HEALTH &&
+      isLow(to, pokemon.maxHp)
     ) {
+      // The bar's first beat is the alarm's.
+      this.lowMs = 0;
       audioManager.play('lowHp');
     }
     if (from === to) {
@@ -6377,6 +6393,7 @@ export class BattleScene extends Phaser.Scene {
     if (!step) {
       return;
     }
+    this.sayWhatIsWrong(event);
     const cue = battleEventSound(event);
     if (cue?.at === 'line') {
       audioManager.play(this.slowWobble(event) ? 'ballLastShake' : cue.name);
@@ -6778,6 +6795,79 @@ export class BattleScene extends Phaser.Scene {
     const at = middle(to, target.base.dexId);
     this.movePictures ??= new MovePictures(this);
     this.movePictures.play(look, LUNGE_LANDS_MS, middle(from, attacker.base.dexId), at, at.scale, starred);
+  }
+
+  /** The line that says what is wrong with one of them shows it on them too. */
+  private sayWhatIsWrong(event: BattleEvent): void {
+    const ailment = ailmentOn(event);
+    if (ailment && 'user' in event) {
+      this.signMs = 0;
+      this.showAilment(slotRef(event.user, event.slot ?? 0), ailment);
+    }
+  }
+
+  private showAilment(ref: SlotRef, ailment: StatusName, sign = false): void {
+    const pokemon = this.displayed.get(plateKey(ref.side, ref.slot));
+    if (!AILMENTS_SHOW || !pokemon || !this.spriteFor(ref)?.visible || prefersReducedMotion()) {
+      return;
+    }
+    const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
+    this.movePictures ??= new MovePictures(this);
+    this.movePictures.also(plateKey(ref.side, ref.slot), (ms) => ailmentBits(ailment, ms, sign), ailmentMs(ailment), { x: spot.x, y: seatedSpriteY(spot, ref.side, pokemon.base.dexId) }, spot.scale);
+  }
+
+  /** While the player is choosing, whoever has something wrong gives a small sign of it now and then, the two sides by turns. */
+  private showSigns(deltaMs: number): void {
+    const choosing = this.mode === 'main' || this.mode === 'moves' || this.mode === 'target';
+    if (!choosing || !AILMENTS_SHOW) {
+      return;
+    }
+    const before = this.signMs;
+    this.signMs += deltaMs;
+    (['enemy', 'player'] as const).forEach((side, turn) => {
+      const due = (ms: number): number => Math.floor((ms + (turn * SIGN_EVERY_MS) / 2) / SIGN_EVERY_MS);
+      if (due(this.signMs) === due(before)) {
+        return;
+      }
+      for (const ref of slotsOf(this.state, side)) {
+        const shown = this.shownStatus.get(plateKey(ref.side, ref.slot));
+        const ailment = shown?.primary ?? (shown?.confused ? 'confusion' : null);
+        if (ailment && (this.displayedHp.get(plateKey(ref.side, ref.slot)) ?? 0) > 0) {
+          this.showAilment(ref, ailment, true);
+        }
+      }
+    });
+  }
+
+  /** A bar of the player's own that has fallen low beats like a heart, over the bar itself. */
+  private beatLowBars(deltaMs: number): void {
+    if (!LOW_HEALTH_BEATS || prefersReducedMotion()) {
+      return;
+    }
+    this.lowMs += deltaMs;
+    const lit = lowBeat(this.lowMs);
+    for (const ref of slotsOf(this.state, 'player')) {
+      const key = plateKey(ref.side, ref.slot);
+      const plate = this.plateFor(ref);
+      const maxHp = this.displayed.get(key)?.maxHp ?? 0;
+      const hp = this.displayedHp.get(key) ?? 0;
+      if (!plate || !maxHp) {
+        continue;
+      }
+      if (!plate.lowBeat) {
+        if (!isLow(hp, maxHp)) {
+          continue;
+        }
+        plate.lowBeat = this.add.graphics();
+        plate.container.add(plate.lowBeat);
+      }
+      plate.lowBeat.clear();
+      if (lit > 0 && isLow(hp, maxHp)) {
+        const { barX: x, barY: y, barWidth: width } = plate;
+        plate.lowBeat.lineStyle(1, 0xf05848, lit).strokeRect(x - 0.5, y - 0.5, width + 1, 9);
+        plate.lowBeat.fillStyle(0xffe0d0, lit * 0.8).fillRect(x + 2, y + 2, Math.round((width - 4) * (hp / maxHp)), 4);
+      }
+    }
   }
 
   private returnToWorld(): void {
