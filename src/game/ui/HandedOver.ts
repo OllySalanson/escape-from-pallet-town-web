@@ -17,6 +17,15 @@ const RAYS = 8;
 const RAY_HALF = 0.2;
 const NOWHERE: Place = { x: 0, y: 0 };
 
+/** Somebody, rather than a thing: a Pokemon given away (`feel/newFriend.ts`). */
+export interface SomebodyHeld {
+  readonly texture: string;
+  /** Which of its pictures, `up` since it was caught: less than nothing on its way. */
+  readonly frameAt: (up: number) => number;
+  /** How far down its picture the middle of it is, 0 to 1. */
+  readonly middle: number;
+}
+
 export interface Stack {
   readonly itemId: ItemId;
   readonly quantity: number;
@@ -33,17 +42,19 @@ export class HandedOver {
   private readonly caught: () => void;
   /** What it does while it is up there, for a thing that does anything but shine (`feel/hatWorn.ts`). */
   private readonly doing: Doing | null;
+  private readonly somebody: SomebodyHeld | null;
   private readonly does: Phaser.GameObjects.Graphics | null;
   private ms = 0;
   private readAt: number | null = null;
 
-  private constructor(scene: Phaser.Scene, textures: readonly string[], handing: Handing, still: boolean, caught: () => void, scale: number, doing: Doing | null = null) {
+  private constructor(scene: Phaser.Scene, textures: readonly string[], handing: Handing, still: boolean, caught: () => void, scale: number, doing: Doing | null = null, somebody: SomebodyHeld | null = null) {
     this.handing = handing;
+    this.somebody = somebody;
     this.doing = still ? null : doing;
     this.scale = scale;
     this.still = still;
     this.caught = caught;
-    this.images = textures.map((texture) => scene.add.image(0, 0, texture).setDepth(DEPTH).setVisible(false));
+    this.images = textures.map((texture) => scene.add.image(0, 0, texture).setOrigin(0.5, somebody?.middle ?? 0.5).setDepth(DEPTH).setVisible(false));
     this.glints = scene.add.graphics().setDepth(DEPTH + 0.001);
     this.shine = scene.add.graphics().setDepth(DEPTH - 0.001);
     this.does = this.doing ? scene.add.graphics().setDepth(DEPTH + 0.0005) : null;
@@ -62,6 +73,11 @@ export class HandedOver {
   /** One picture that is no item's - a gym's badge - drawn at a whole scale. */
   static picture(scene: Phaser.Scene, texture: string, scale: number, from: Place, to: Place, held: Place, still: boolean): HandedOver {
     return new HandedOver(scene, [texture], { from, to, held, count: 1 }, still, () => undefined, scale);
+  }
+
+  /** A Pokemon, which jumps from where it stands and is held up as anything is. Put away, it goes white and into its ball. */
+  static somebody(scene: Phaser.Scene, somebody: SomebodyHeld, from: Place, to: Place, held: Place, still: boolean, caught: () => void): HandedOver {
+    return new HandedOver(scene, [somebody.texture], { from, to, held, count: 1 }, still, caught, 1, null, somebody);
   }
 
   /** Its line has been read: it is put away. */
@@ -97,6 +113,9 @@ export class HandedOver {
       image.setVisible(thing !== null && !this.landed);
       if (thing) {
         image.setPosition(thing.x + across + by.x, thing.y + down + by.y).setScale(thing.size * this.scale);
+        if (this.somebody) {
+          this.drawSomebody(image, this.somebody);
+        }
       }
     });
     const { does, handing: { held } } = this;
@@ -129,6 +148,16 @@ export class HandedOver {
       }
     }
     return true;
+  }
+
+  /** It is as big as it is until it is in its ball, where a thing grows out of the hands it is in. */
+  private drawSomebody(image: Phaser.GameObjects.Image, { frameAt }: SomebodyHeld): void {
+    image.setFrame(frameAt(this.still ? 0 : this.ms - ACROSS_MS));
+    if (this.readAt === null) {
+      image.setScale(1);
+    } else {
+      image.setTintFill(0xffffff);
+    }
   }
 
   destroy(): void {
