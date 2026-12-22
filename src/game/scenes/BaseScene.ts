@@ -58,7 +58,7 @@ import {
   OAK_THAT_CAN_WAIT,
   CHOOSING_HINT,
   OAK_DONT_GO,
-  OAK_OVER_YOU_GO,
+  OAK_NOT_THAT_WAY,
   OAK_GO_ON,
   oakOpeningLines,
   receivedLine,
@@ -3407,7 +3407,7 @@ export class BaseScene extends Phaser.Scene {
         this.caughtUp();
         oak.face(facingToward(oak.tile, this.currentTile));
         this.turnToward(oak.tile);
-        this.say([OAK_OVER_YOU_GO], [oak.tile], () => {
+        this.say([OAK_NOT_THAT_WAY], [oak.tile], () => {
           oak.destroy();
           seated.setVisible(true);
           this.escort = null;

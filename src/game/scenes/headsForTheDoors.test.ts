@@ -20,7 +20,7 @@ import { restoreBase } from '../base/baseGames.testkit';
 import { BANK_MISSIONS } from '../base/bankMissions';
 import { CHAPTER_MISSIONS, mayGoOut } from '../base/firstChapter';
 import { saidBy } from '../base/oakEscort';
-import { OAK_AT_THE_RAIL, OAK_DONT_GO, OAK_OVER_YOU_GO } from '../base/starterTable';
+import { OAK_AT_THE_RAIL, OAK_DONT_GO, OAK_NOT_THAT_WAY } from '../base/starterTable';
 import type { GridPosition } from '../movement/gridMovement';
 import type { RestoredGame } from '../save/SaveManager';
 import { createStartingStash, getStarterSpecies } from '../stash';
@@ -96,7 +96,7 @@ describe("THE RAID ARENA's great doors, before anything is won", () => {
     expect(scene.startled).toBeDefined();
     wait();
     expect(scene.startled).toBeUndefined();
-    expect(said).toEqual([saidBy('OAK', COMES_AFTER_YOU), OAK_OVER_YOU_GO]);
+    expect(said).toEqual([saidBy('OAK', COMES_AFTER_YOU), OAK_NOT_THAT_WAY]);
     expect(scene.escort).toBeNull();
     expect(scene.upTheHall?.trail.at(-1)).toEqual(RUNNER_AT_THE_RAIL);
     expect(scene.walkers).toHaveLength(1);
