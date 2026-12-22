@@ -6,9 +6,10 @@
 // press: BACK hands the thing over, and the picture is of it on its way across
 // and of the hunter running off with it; with --fight it is OK, and the fight.
 // Exits 1 if the thing is not one fewer, or the hunter does not leave, or - with
-// --fight - anything at all has gone.
+// --fight - anything at all has gone. --home then goes out by the nearest way
+// out and opens FULL REPORT, which must say it was handed over.
 //
-//   node tools/playtest/handItOver.mjs <pixels test-mode build url> <out dir> <name> --save=<save.json> [--seed=N] [--device=portrait|small] [--fight]
+//   node tools/playtest/handItOver.mjs <pixels test-mode build url> <out dir> <name> --save=<save.json> [--seed=N] [--device=portrait|small] [--fight|--home]
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser, sleep } from './browser.mjs';
@@ -19,10 +20,11 @@ import { createHands } from './ai-player/game.mjs';
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const fights = args.includes('--fight');
+const goesHome = args.includes('--home');
 const [url, out, name] = args.filter((arg) => !arg.startsWith('--'));
 const device = option('device') ? DEVICES[option('device')] : null;
 if (!url || !out || !name || !option('save') || (option('device') && !device)) {
-  throw new Error('usage: handItOver.mjs <pixels test-mode build url> <out dir> <name> --save=<save.json> [--seed=N] [--device=portrait|small] [--fight]');
+  throw new Error('usage: handItOver.mjs <pixels test-mode build url> <out dir> <name> --save=<save.json> [--seed=N] [--device=portrait|small] [--fight|--home]');
 }
 mkdirSync(out, { recursive: true });
 const save = readFileSync(option('save'), 'utf8');
@@ -77,7 +79,7 @@ try {
     else walked += (await hands.walkTo({ label: 'way' }, { maxSteps: 4 })).steps ?? 0;
   }
   // Two more POTIONs than the walk left, so there is one to ask for whoever is hurt.
-  await page.evaluate(`${WORLD}.bag.add('potion', 2)`);
+  await page.evaluate(`${WORLD}.bag.add('potion', 2); ${WORLD}.runSession.manager.registerFoundItem('potion', 2)`);
   await page.evaluate(`${WORLD}.sendHunterForPlayer()`);
   const field = () => page.evaluate(`(() => { const w = ${WORLD}; const p = w.hunterPackHere(); const h = p?.hunters.find((each) => each.id === (window.__asker ?? p.engagedId));
     return { bag: w.bag.toJSON(), choice: w.trainerPrompt ? { asks: w.trainerPrompt.question.join(' '), options: w.trainerPrompt.optionLabels } : null, said: w.dialogBox.visible, engaged: p?.engagedId ?? null, mode: h?.mode ?? null, off: h ? Math.abs(h.position.x - w.currentTile.x) + Math.abs(h.position.y - w.currentTile.y) : null }; })()`);
@@ -119,6 +121,19 @@ try {
     const gone = Object.entries(before).filter(([id, count]) => (now.bag[id] ?? 0) !== count).map(([id, count]) => `${id} ${count} to ${now.bag[id] ?? 0}`);
     failed = gone.length !== 1 || now.mode !== 'beaten' || (await hands.look()).scenes.includes('battle');
     console.log(`${failed ? 'FAIL' : 'PASS'}: ${gone.join(', ') || 'nothing went'}; the hunter is ${now.mode}`);
+    if (goesHome) {
+      await page.evaluate(`${WORLD}.extractThrough(${WORLD}.extractionPointsForCurrentMap()[0])`);
+      await until(`${sceneIs('extraction')} && Boolean(document.querySelector('#screens [data-full-report]')) && document.querySelector('#screens [data-continue]')?.disabled === false`, 'the raid over');
+      await wait(1500);
+      await press('KeyL');
+      await until(`Boolean(document.querySelector('#screens .kit-said'))`, 'FULL REPORT');
+      await hands.step(4);
+      await picture('home');
+      const said = await page.evaluate(`document.querySelector('#screens .kit-said').textContent`);
+      const wrong = !/handed over/.test(said);
+      failed ||= wrong;
+      console.log(`${wrong ? 'FAIL' : 'PASS'}: FULL REPORT says "${said}"`);
+    }
   }
 } finally {
   await browser.close();
