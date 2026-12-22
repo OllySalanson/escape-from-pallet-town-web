@@ -1,6 +1,7 @@
 import { errandRecord } from '../hub/errands';
 import type { RestoredGame } from '../save/SaveManager';
 import { keeperAtTheShore, missionOfBank } from './bankMissions';
+import { joyForTheFaintedPartner } from './faintedPartner';
 import { cloudBankIndex, cloudBanksEarned, cloudBanksLifted, type CloudBankId } from './harbourCloud';
 import { OAK_DESIGN, oakShortTourDue, oakTourDue } from './oakEscort';
 
@@ -9,11 +10,16 @@ import { OAK_DESIGN, oakShortTourDue, oakTourDue } from './oakEscort';
  * - `tour`, out to the keeper whose thing came home, after one of the first missions;
  * - `short-tour`, the same from the third mission on, theirs to take or leave;
  * - `joys-counter`, in to Joy with her bag, her square awake and it still in their hands;
+ * - `joys-door`, in to her with the partner fainted, or `joy-at-the-shore`, to her at the cloud's edge
+ *   while her Center is still under it (`base/faintedPartner.ts`);
  * - `house`, to THE BOLTHOLE's door, its key handed over and never yet turned;
  * - `next-keeper`, on to whoever wants the next thing, who has not said so yet;
  * - `own-want`, nowhere but to his own cloud: the next thing is his parcel.
  */
-export type OakOwes = 'tour' | 'short-tour' | 'joys-counter' | 'house' | 'next-keeper' | 'own-want';
+export type OakOwes = 'tour' | 'short-tour' | 'joys-counter' | 'joys-door' | 'joy-at-the-shore' | OnFromHere;
+
+/** His walks on from where the last one ended, once nobody needs Joy. */
+export type OnFromHere = 'house' | 'next-keeper' | 'own-want';
 
 /**
  * What Oak still owes a save as it is come back to, read off the save, or null
@@ -26,7 +32,8 @@ export type OakOwes = 'tour' | 'short-tour' | 'joys-counter' | 'house' | 'next-k
  * six times on 22 Dec and was alone all six. Olly, 22 Dec 2026: "oak can go
  * beside the player on continue".
  */
-export function whatOakOwes({ raidProgress: progress, stash }: Pick<RestoredGame, 'raidProgress' | 'stash'>): OakOwes | null {
+export function whatOakOwes(game: RestoredGame, free = false): OakOwes | null {
+  const { raidProgress: progress, stash } = game;
   const lifted = cloudBanksLifted(progress);
   const keeper = keeperAtTheShore(progress);
   if (cloudBanksEarned(progress) > lifted) {
@@ -36,20 +43,32 @@ export function whatOakOwes({ raidProgress: progress, stash }: Pick<RestoredGame
     }
     return oakTourDue(progress) ? 'tour' : oakShortTourDue(progress) ? 'short-tour' : null;
   }
-  /** The piece that woke last, so what is inside it is what the walk had come to. */
-  const wokeLast = (bank: CloudBankId): boolean => lifted === cloudBankIndex(bank) + 1;
-  const thingOf = (bank: CloudBankId) => missionOfBank(cloudBankIndex(bank))?.errand;
   const bag = thingOf('center');
-  if (wokeLast('center') && bag && errandRecord(progress.errands, bag.id)?.status === 'started' && stash.itemCount(bag.itemId) > 0) {
+  if (wokeLast('center', lifted) && bag && errandRecord(progress.errands, bag.id)?.status === 'started' && stash.itemCount(bag.itemId) > 0) {
     return 'joys-counter';
   }
+  const joy = joyForTheFaintedPartner(game, free);
+  if (joy !== null) {
+    return joy === 'center' ? 'joys-door' : 'joy-at-the-shore';
+  }
+  return whereHeGoesOnTo(progress);
+}
+
+/** The piece of cloud that went last, so what is inside it is what the walk had come to. */
+const wokeLast = (bank: CloudBankId, lifted: number): boolean => lifted === cloudBankIndex(bank) + 1;
+const thingOf = (bank: CloudBankId) => missionOfBank(cloudBankIndex(bank))?.errand;
+
+/** Where Oak's walk had still to go on to when nobody needs Joy: to THE BOLTHOLE's door, to whoever wants the next thing, or his own want. */
+export function whereHeGoesOnTo(progress: RestoredGame['raidProgress']): OnFromHere | null {
+  const lifted = cloudBanksLifted(progress);
   // Its key turning is what first stands anything in it (`BaseScene.theKeyTurns`).
   const key = thingOf('bolthole');
-  if (wokeLast('bolthole') && key && errandRecord(progress.errands, key.id)?.status === 'completed' && progress.homeLayout === undefined) {
+  if (wokeLast('bolthole', lifted) && key && errandRecord(progress.errands, key.id)?.status === 'completed' && progress.homeLayout === undefined) {
     return 'house';
   }
   // The first thing wanted is JOY's bag, and she says so herself in the vale (`world/firstCatch.ts`).
   // One found and lost again was wanted out loud long ago, whatever an old save says of it.
+  const keeper = keeperAtTheShore(progress);
   const want = keeper && errandRecord(progress.errands, keeper.errand.id);
   if (!keeper || !want || lifted === 0 || want.told === true || want.found > 0) {
     return null;

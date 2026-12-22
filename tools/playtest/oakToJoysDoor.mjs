@@ -1,6 +1,6 @@
 // Home from a later raid with the partner fainted, Oak walks the player to the
 // Pokémon Center's door and Joy speaks to them as they come in
-// (`src/game/base/oakEscort.ts`, `oakWalksYouToJoysDoor`). Played as a player
+// (`src/game/base/faintedPartner.ts`, `joyForTheFaintedPartner`). Played as a player
 // meets it: a raid on a save whose square is already out of the cloud, the
 // partner fainted on the way, out by the first open exit and home to THE RAID
 // ARENA, where Oak says where they are going; out behind him, a bank of cloud

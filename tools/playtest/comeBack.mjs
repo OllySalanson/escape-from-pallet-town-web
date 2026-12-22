@@ -7,11 +7,15 @@
 //
 //   node tools/playtest/comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir>
 //        [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>]
-//        [--expect-oak] [--port=<cdp port>]
+//        [--arrive=raid|hall] [--answer=yes|no] [--walk-out] [--expect-oak] [--port=<cdp port>]
 //
 // --boxes=N      reads at most N boxes and stops there (0: only the landing).
 // --close-at=T   closes the tab the first time a box says T, and comes back
 //                again: a line cut off part way. T may be a part of the box.
+// --arrive=raid  comes home from a raid with this save instead of off CONTINUE, or
+//                (hall) walks in at THE RAID ARENA's door.
+// --answer=yes   answers a question and plays on, rather than stopping at it.
+// --walk-out     out of a room the walk ends in, once nothing more is said there.
 // --expect-oak   fails unless Oak is standing beside the player as they land.
 //
 // `<storage.json>` is `{ key: value }`, as `act storage` and the bug hunts keep
@@ -29,7 +33,7 @@ const [url, ...paths] = args.filter((arg) => !arg.startsWith('--'));
 const outRoot = paths.pop();
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 if (!url || paths.length === 0 || !outRoot) {
-  throw new Error('usage: comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=WxH] [--boxes=N] [--close-at=words] [--expect-oak] [--port=N]');
+  throw new Error('usage: comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=WxH] [--boxes=N] [--close-at=words] [--arrive=raid|hall] [--answer=yes|no] [--walk-out] [--expect-oak] [--port=N]');
 }
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
@@ -38,6 +42,9 @@ const WINDOW = phone ? { width: phone.width, height: phone.height } : { width: N
 const BOXES = Number(option('boxes') ?? '40');
 const closeAt = option('close-at');
 const expectOak = args.includes('--expect-oak');
+const arrive = option('arrive');
+const answer = option('answer');
+const walkOut = args.includes('--walk-out');
 // Test mode hands the game 100ms frames, and everything it times survives them.
 const FRAME_MS = 100;
 const failures = [];
@@ -92,7 +99,12 @@ async function playedFrom(storagePath, outDir) {
     await page.evaluate(`${GAME}.pauseLoop()`);
     await until(`${GAME}.scene.getScene('title').choice === 'continue'`, 'CONTINUE offered');
     await step(500);
-    await press('Space');
+    if (arrive) {
+      const payload = arrive === 'raid' ? { arrival: 'raid', room: 'raid-arena' } : { room: 'raid-arena', throughDoor: true };
+      await page.evaluate(`void ${GAME}.scene.getScene('title').scene.start('base', ${JSON.stringify(payload)})`);
+    } else {
+      await press('Space');
+    }
     await until(`(${sceneIs('base')} && ${BASE}.ready && !${BASE}.leaving) || (${sceneIs('world')} && ${WORLD}.describeForTest?.()) || ${sceneIs('battle')}`, 'the game come back to');
   };
   const storageNow = () => page.evaluate(`Object.fromEntries(Object.keys(localStorage).map((key) => [key, localStorage.getItem(key)]))`);
@@ -127,6 +139,7 @@ async function playedFrom(storagePath, outDir) {
   await landed('landed');
   let boxes = 0;
   let quietMs = 0;
+  let walkedOut = false;
   let last = '';
   while (boxes < BOXES && quietMs < 2500) {
     const now = await seen();
@@ -156,10 +169,26 @@ async function playedFrom(storagePath, outDir) {
       await step(100);
       continue;
     }
-    if (now.choice) break;
+    if (now.choice) {
+      const path = await shoot('asked');
+      console.log(`asked: ${now.choice}\n     ${path}`);
+      if (!answer) break;
+      if (answer === 'no') await press('ArrowDown');
+      await press('Space');
+      await step(600);
+      quietMs = 0;
+      continue;
+    }
     const busy = await page.evaluate(BUSY);
     quietMs = busy ? 0 : quietMs + 200;
     last = '';
+    if (walkOut && !walkedOut && quietMs >= 2000 && now.room && now.room !== 'raid-arena') {
+      walkedOut = true;
+      quietMs = 0;
+      await page.evaluate(`(() => { const b = ${BASE}; b.leaveRoom(b.place.room.room); })()`);
+      await step(1500);
+      console.log(`walked out: ${JSON.stringify(await seen())}\n     ${await shoot('walked-out')}`);
+    }
     await step(200);
   }
   const end = await seen();

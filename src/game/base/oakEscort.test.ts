@@ -20,6 +20,7 @@ import {
   oakAtTheRail,
   oakComeAndSee,
   oakGoodbye,
+  OAK_TO_THE_RAIL,
   oakShortTourDue,
   oakTakesYouOn,
   oakTourDue,
@@ -30,7 +31,6 @@ import {
   OAK_TOURS,
   oakTakesYou,
   oakTakesYouToTheCenter,
-  oakWalksYouToJoysDoor,
   OAK_WAITS_OFF,
   leadWay,
   oakStandsAside,
@@ -159,19 +159,6 @@ describe('the walk to Joy, on the harbour as it stands after the first raid', ()
 });
 
 describe("when Oak walks the player to Joy's door", () => {
-  it('is due whenever a raid brings the partner home fainted, once her Center is out of the cloud', () => {
-    // The playtest's second raid: home with SQUIRTLE fainted, and nobody said a word (2 Dec 2026).
-    expect(oakWalksYouToJoysDoor({ cloudEarned: 1, cloudLifted: 1 }, true, true)).toBe(true);
-    expect(oakWalksYouToJoysDoor({ cloudEarned: 9, cloudLifted: 9 }, true, true)).toBe(true);
-    expect(oakWalksYouToJoysDoor({ cloudEarned: 1, cloudLifted: 1 }, false, true)).toBe(false);
-    expect(oakWalksYouToJoysDoor({ cloudEarned: 1, cloudLifted: 1 }, true, false)).toBe(false);
-  });
-
-  it("gives way to a tour, to her at the shore or to the key's owner, while one is owed", () => {
-    expect(oakWalksYouToJoysDoor({ cloudEarned: 1 }, true, true)).toBe(false);
-    expect(oakWalksYouToJoysDoor({ cloudEarned: 2, cloudLifted: 1 }, true, true)).toBe(false);
-  });
-
   it("names the partner at the rail and at her door, in Oak's own words", () => {
     expect(oakTakesYouToTheCenter('SQUIRTLE')).toBe('OAK: "SQUIRTLE needs JOY first. I\'ll walk you!"');
     expect(oakAtJoysDoor('SQUIRTLE')).toBe('OAK: "In you go. JOY will see to SQUIRTLE!"');
@@ -322,7 +309,9 @@ describe('what is said on the way', () => {
  */
 describe('what Oak says as he leaves a walk', () => {
   it('goes up to the rail while his lab is still in the cloud', () => {
-    expect(oakGoodbye({}, false)).toEqual({ lines: [OAK_GOES_BACK], explainsPosts: false });
+    expect(oakGoodbye({ cloudEarned: 1, cloudLifted: 1 }, false)).toEqual({ lines: [OAK_GOES_BACK], explainsPosts: false });
+    // JOY's bag still the thing to find, nobody has heard of the POLICEMAN's MEOWTH.
+    expect(oakGoodbye({}, false)).toEqual({ lines: [OAK_TO_THE_RAIL], explainsPosts: false });
   });
 
   it('explains his signposts the first time he goes back to his lab, and says where the job is', () => {
