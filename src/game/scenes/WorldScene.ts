@@ -2449,6 +2449,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.listenForTaps();
     // After the dialogue box, which the partner asks whether a line is being read.
     this.createPartner(!data.returnLocation && data.droppedIn !== true);
+    if (data.joy) {
+      this.partner?.gladOf(data.joy);
+    }
     this.bindControls();
     this.configureCamera();
     if (data.packedCatch) {
@@ -13876,6 +13879,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       rivalAceShown: this.rivalAceShown,
       // A fight starts having caught nothing.
       packedCatch: null,
+      joy: null,
       returnLocation: this.returnLocation(),
     };
   }
