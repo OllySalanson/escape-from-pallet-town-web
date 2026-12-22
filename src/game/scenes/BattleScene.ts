@@ -5079,7 +5079,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** Whether a catch made now is a save's very first, which always fits, however full the pack is (`world/firstCatch.ts`). */
   private firstCatchFits(): boolean {
-    return this.runSession !== undefined && firstCatchWalks(this.runSession.plan, this.runSession.manager.snapshot().caughtPokemon);
+    return this.runSession !== undefined && firstCatchWalks(this.runSession.plan, this.runSession.manager.snapshot());
   }
 
   private storeCaughtPokemon(): void {
