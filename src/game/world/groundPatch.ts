@@ -43,7 +43,7 @@ export function groundPatch(
 ): ChartPicture {
   const { width, height, middle } = frame;
   const data = new Uint8ClampedArray(width * height * 4);
-  const left = tile.x * TILE_SIZE + TILE_SIZE / 2 - width / 2;
+  const left = tile.x * TILE_SIZE + TILE_SIZE / 2 - Math.floor(width / 2);
   const top = tile.y * TILE_SIZE + TILE_SIZE / 2 - middle;
   for (let y = 0; y < height; y += 1) {
     const mapY = top + y;

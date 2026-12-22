@@ -1476,12 +1476,15 @@ const FELL_TILE_UP = 20;
 function paintWhereTheyFell(stage: HTMLElement, fell: NonNullable<LossMoment['fell']>): void {
   const canvas = stage.querySelector<HTMLCanvasElement>('[data-fell-ground]');
   const context = canvas?.getContext?.('2d');
+  if (!canvas || !context) {
+    return;
+  }
   // As much of the place as the card has room for, which a closed-up stage has less of.
-  const room = canvas?.parentElement;
+  const room = canvas.parentElement;
   const unit = Number.parseFloat(getComputedStyle(stage).getPropertyValue('--u')) || 1;
   const [width, height] = [Math.round((room?.clientWidth ?? 0) / unit), Math.round((room?.clientHeight ?? 0) / unit)];
   const drawn = `${width}x${height}`;
-  if (!canvas || !context || width === 0 || height === 0 || canvas.dataset.fellGround === drawn) {
+  if (width === 0 || height === 0 || canvas.dataset.fellGround === drawn) {
     return;
   }
   canvas.dataset.fellGround = drawn;
