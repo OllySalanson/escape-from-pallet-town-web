@@ -40,7 +40,8 @@ try {
       if (await page.evaluate(expression)) return;
       await wait(100);
     }
-    throw new Error(`never saw ${what}`);
+    await page.screenshot(`${outDir}/stopped.png`);
+    throw new Error(`never saw ${what}, with ${JSON.stringify(await page.evaluate(`(() => { const g = ${GAME}; return { scenes: g.scene.getScenes(true).map((s) => s.scene.key), box: g.scene.getScene('base')?.dialogBox?.visible ? g.scene.getScene('base').dialogBox.textObject.text : null, title: g.scene.getScene('title')?.choice ?? null }; })()`))} up`);
   };
   const press = async (code, holdMs = 60) => {
     await page.keyDown(code);
@@ -82,7 +83,7 @@ try {
   const driver = { press, click, until, wait, paused: true, insertion };
   let spot = null;
   for (const raid of [1, 2, 3]) {
-    if (raid === 1) await deploy(page, url, { ...driver, starter: option('starter', 'Squirtle'), level: Number(option('level', '20')) });
+    if (raid === 1) await deploy(page, url, { ...driver, starter: option('starter', 'Squirtle'), level: Number(option('level', '20')), missions: 6, raids: 8, owned: [16] });
     else await deploy(page, url, { ...driver, carryOn: true });
     await until(sceneIs('world'), 'the raid');
     await wait(600);
