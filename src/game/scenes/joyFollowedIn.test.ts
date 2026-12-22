@@ -15,10 +15,11 @@ vi.mock('phaser', () => ({
 }));
 
 import { doorNamed } from '../base/doors';
+import { CHAPTER_MISSIONS } from '../base/firstChapter';
 import { BEFORE_JOY } from '../base/joysCounter';
 import { JOY_HOME, joyComeWithMe } from '../base/oakEscort';
 import type { GridPosition } from '../movement/gridMovement';
-import { BaseScene } from './BaseScene';
+import { BaseScene, COMES_AFTER_YOU } from './BaseScene';
 
 interface Driven {
   keeperLeadsYouIn(escort: unknown, home: string, comeWithMe: string): void;
@@ -26,6 +27,11 @@ interface Driven {
   joyTakesHerBag(): void;
   advanceStep(deltaMs: number): void;
   speakToKeeper(room: unknown, screen: string): void;
+  leaveRoom(room: unknown): void;
+  joyTakesItHere(): void;
+  followWalkPlan(input: Record<'up' | 'down' | 'left' | 'right', boolean>): Record<'up' | 'down' | 'left' | 'right', boolean> | null;
+  readonly watchingABeat: boolean;
+  readonly place: { readonly room: { readonly room: unknown } };
   followingIn: { readonly door: string; readonly oakWaits: GridPosition | null } | null;
   joysBagWaits: boolean;
   atJoysCounter: boolean;
@@ -180,5 +186,55 @@ describe('Joy followed in', () => {
     expect(handJoyHerBag).toHaveBeenCalledOnce();
     expect(said).toEqual([]);
     expect(scene.joysBagWaits).toBe(false);
+  });
+
+  const offOutOfHerDoor = (cloudEarned: number) => {
+    const said: string[] = [];
+    const goTo = vi.fn();
+    const handJoyHerBag = vi.fn();
+    const scene = aScene({
+      savedGame: { raidProgress: { cloudEarned, cloudLifted: cloudEarned } },
+      place: { room: { room: { id: JOY_HOME, screen: 'stash', keeper: { position: { x: BEFORE_JOY.x, y: BEFORE_JOY.y - 2 } } } } },
+      currentTile: { x: BEFORE_JOY.x, y: BEFORE_JOY.y + 2 },
+      player: { stop: () => undefined, setFrame: () => undefined },
+      facing: 'down',
+      yardWayMark: null,
+      walkPlan: null,
+      houseKeys: () => '',
+      standStill: () => undefined,
+      say: (lines: readonly string[], _about: unknown, then?: () => void) => {
+        said.push(...lines);
+        then?.();
+      },
+      goTo,
+      handJoyHerBag,
+    });
+    scene.joysBagWaits = true;
+    return { scene, said, goTo, handJoyHerBag };
+  };
+
+  it('off out of her door with it still in hand, she calls and they walk it up to her, whatever keys are held', () => {
+    const { scene, said, goTo, handJoyHerBag } = offOutOfHerDoor(1);
+    scene.leaveRoom(scene.place.room.room);
+    expect(said).toEqual([`JOY: "${COMES_AFTER_YOU}"`]);
+    expect(goTo).not.toHaveBeenCalled();
+
+    const heldDown = { up: false, down: true, left: false, right: false };
+    const up = { up: true, down: false, left: false, right: false };
+    // And no button that does nothing is lit on a phone.
+    expect(scene.watchingABeat).toBe(true);
+    expect(scene.followWalkPlan(heldDown)).toEqual(up);
+    expect(scene.followWalkPlan(heldDown)).toEqual(up);
+    // Arrived: stepping onto the tile has handed it over, and the walk's end does not do it twice.
+    scene.joyTakesItHere();
+    expect(scene.followWalkPlan(heldDown)).toBeNull();
+    expect(handJoyHerBag).toHaveBeenCalledOnce();
+  });
+
+  it('and once the harbour is theirs to go about in, her door is a door', () => {
+    const { scene, said, goTo } = offOutOfHerDoor(CHAPTER_MISSIONS);
+    scene.leaveRoom(scene.place.room.room);
+    expect(said).toEqual([]);
+    expect(goTo).toHaveBeenCalledOnce();
   });
 });

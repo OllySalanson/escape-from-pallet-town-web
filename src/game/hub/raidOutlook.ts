@@ -1,5 +1,6 @@
 import { cloudBankIndex, cloudBanksEarned } from '../base/harbourCloud';
 import { missionToFollow } from '../base/bankMissions';
+import { isFreeRoam } from '../base/firstChapter';
 import { windowLight, type WindowLight } from '../base/homeClock';
 import { clockAfterWaiting, raidSky, waitableSkies } from '../base/raidSky';
 import { isPlaytestRun, PLAYTEST_RAID_DURATION_MS } from '../dev/playtestMode';
@@ -153,7 +154,8 @@ export class RaidOutlook {
       return undefined;
     }
     const inTheLostHaul = waiting.some((errand) => errand.id === mission.errand.id) ? { inTheLostHaul: mission.errand.itemId } : {};
-    return { errandId: mission.errand.id, held: mission.held, errand: mission.errand, ...inTheLostHaul };
+    const alone = isFreeRoam(this.game.raidProgress) ? {} : { alone: true as const };
+    return { errandId: mission.errand.id, held: mission.held, errand: mission.errand, ...alone, ...inTheLostHaul };
   }
 
   /** What a raid inserting here is out for, as picked (`hub/raidAim.ts`). */
