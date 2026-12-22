@@ -16211,7 +16211,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           return;
         }
         if (goesUp) {
-          this.moment = goesUp((place) => this.scene.start('extraction', place ? { report, place } : { report }));
+          this.moment = goesUp((handed) => this.scene.start('extraction', { report, ...handed }));
           return;
         }
         this.scene.start('extraction', { report });

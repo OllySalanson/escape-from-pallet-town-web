@@ -314,6 +314,26 @@ describe('the result screen on a defeat', () => {
     expect(root.html).not.toContain('Back to the lab');
   });
 
+  it('says TRY AGAIN when somebody is fit to go again, sooner after a rise watched to its end', () => {
+    const place = Object.assign(Object.create((globalThis as { HTMLCanvasElement?: { prototype: object } }).HTMLCanvasElement?.prototype ?? null), { width: 320, height: 180 }) as HTMLCanvasElement;
+    const lockedFor = (more: object): number => {
+      const { scene } = createScene();
+      let ms = -1;
+      scene.init({ report: { ...defeatReport(), fitToRaid: true }, ...more });
+      Object.assign(scene, { standInThePlace: () => true });
+      (scene as unknown as { time: { delayedCall: (delay: number, then: () => void) => void } }).time.delayedCall = (delay) => void (ms = Math.max(ms, delay));
+      scene.create();
+      const { html } = overlayRoots[overlayRoots.length - 1];
+      expect(html).toContain('data-continue>Try again</button>');
+      expect(html).not.toContain('Back to the Arena');
+      return ms;
+    };
+    expect(lockedFor({ place, watched: true })).toBeLessThan(500);
+    // Pressed past, a finger may be pressing yet.
+    expect(lockedFor({ place, watched: false })).toBe(900);
+    expect(lockedFor({})).toBe(900);
+  });
+
   it('stands who came home beside THE CHEST, and draws what went where with the game\'s own art', () => {
     const { root } = open(defeatReport());
 

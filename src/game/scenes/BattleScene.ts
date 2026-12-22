@@ -6927,8 +6927,7 @@ export class BattleScene extends Phaser.Scene {
       if (this.scene.manager.keys.extraction) {
         if (wayUp && !settledElsewhere) {
           const kept = wipe.securedItems.map(({ itemId }) => itemIconName(itemId));
-          const leaves = (place: HTMLCanvasElement | null): unknown => this.scene.start('extraction', place ? { report, place } : { report });
-          this.goingUp = goUp(this, wayUp, { depth: RISE_DEPTH, left: lostHaul !== undefined, dark: false, kept, leaves });
+          this.goingUp = goUp(this, wayUp, { depth: RISE_DEPTH, left: lostHaul !== undefined, dark: false, kept, leaves: (handed) => this.scene.start('extraction', { report, ...handed }) });
           const hurried = (): void => this.goingUp?.hurry();
           this.input.on('pointerdown', hurried);
           this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {

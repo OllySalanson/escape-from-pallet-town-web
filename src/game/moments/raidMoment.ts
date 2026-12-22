@@ -10,8 +10,8 @@ export interface PlayedMoment {
   readonly sounds?: (was: number, ms: number) => void;
   /** Once it is over, however it ended, with the raid's own map back under it. */
   readonly over?: () => void;
-  /** For one the raid does not come back from: its last frame is left up, however it ended, and handed on, or null on a screen that changed its shape. */
-  readonly leaves?: (last: HTMLCanvasElement | null) => void;
+  /** For one the raid does not come back from: its last frame is left up, however it ended, and handed on, or null on a screen that changed its shape; and whether a press ended it. */
+  readonly leaves?: (last: HTMLCanvasElement | null, cutShort: boolean) => void;
   /** A press sooner than this was meant for what came before it. */
   readonly deafMs?: number;
 }
@@ -53,7 +53,7 @@ export class RaidMoment {
       const { leaves, over, lasts, paint } = this.moment;
       if (leaves) {
         this.left = true;
-        leaves(this.canvas.fits ? this.canvas.last((inks) => paint(inks, lasts, middle)) : null);
+        leaves(this.canvas.fits ? this.canvas.last((inks) => paint(inks, lasts, middle)) : null, this.hurried);
         return true;
       }
       this.canvas.destroy();

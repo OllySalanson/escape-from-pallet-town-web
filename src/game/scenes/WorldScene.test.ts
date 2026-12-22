@@ -393,7 +393,7 @@ describe('raid resolution hand-off', () => {
     expect(extractionSceneSource).toContain('control.disabled = true;');
     // A lost raid's card is the first thing up too (`run/lossMoment.ts`), so
     // every ending holds its way out for the same moment.
-    expect(extractionSceneSource).toContain('this.showReport(INPUT_LOCK_MS);');
+    expect(extractionSceneSource).toContain('this.showReport(this.watched ? AFTER_THE_RISE_LOCK_MS : INPUT_LOCK_MS);');
     expect(extractionSceneSource).not.toContain('SETTLED_LOCK_MS');
     expect(extractionSceneSource).toContain('this.time.delayedCall(lockMs, () => {');
     expect(extractionSceneSource).toContain('if (this.leaving || this.locked) {');

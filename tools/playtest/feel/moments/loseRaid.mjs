@@ -1,10 +1,10 @@
 // A raid lost, from the blow that does it (or the clock's last second) to the losing
 // card, answered. `CAUSE=fight|clock`, `RISES=2` a save that has had its whole ones and
-// gets the short one, `FOUND=0` a raid that found nothing to leave behind, `KEPT=0` nothing
-// in THE LOCKER, `HOUR=day|dusk|night` the sky, `PRESS=<ms>:<key>` a press on the way.
+// gets the short one, `FOUND=0` a raid that found nothing to leave behind, `KEPT=things`
+// a Potion and Poké Balls safe in THE LOCKER rather than a friend on their cap, `HOUR=day|dusk|night` the sky, `PRESS=<ms>:<key>` a press on the way.
 import { SAVE_KEY } from '../../deploy.mjs';
 
-const { CAUSE = 'fight', RISES = '0', FOUND = '1', KEPT = '1', HOUR = 'day', PRESS = '', LASTS = '6000' } = process.env;
+const { CAUSE = 'fight', RISES = '0', FOUND = '1', KEPT = '', HOUR = 'day', PRESS = '', LASTS = '6000' } = process.env;
 export default async ({ page, GAME, deploy, press, world, battle, until, wait, fight, film }) => {
   await deploy({ raids: 3, missions: 3, level: 8, team: ['pidgey:7'], starter: 'Charmander' });
   for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 250);
@@ -13,10 +13,10 @@ export default async ({ page, GAME, deploy, press, world, battle, until, wait, f
     const { plan, manager, secureSlot } = w.runSession;
     Object.assign(plan, { night: ${JSON.stringify(HOUR)} === 'night', conditions: { ...plan.conditions, hour: ${JSON.stringify(HOUR)} } });
     if (${FOUND === '1'}) { w.bag.add('nugget', 1); w.bag.add('oran-berry', 2); }
-    if (${KEPT === '1'}) {
-      const mate = w.party.pokemon.find((each) => each !== w.runSession.partner) ?? w.party.pokemon[1];
-      secureSlot.pokemon = [mate];
-      manager.secureSlotValue = { ...manager.secureSlotValue, pokemon: [mate], items: [{ itemId: 'potion', quantity: 1 }] };
+    if (${KEPT === 'things'}) {
+      const items = [{ itemId: 'potion', quantity: 1 }, { itemId: 'poke-ball', quantity: 2 }];
+      Object.assign(secureSlot, { pokemon: [], items });
+      manager.secureSlotValue = { ...manager.secureSlotValue, pokemon: [], items };
     }
     w.lookedUpMs = 1e9;
     return 1;

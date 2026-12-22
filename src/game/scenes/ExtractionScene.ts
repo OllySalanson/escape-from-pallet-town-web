@@ -57,6 +57,8 @@ export interface ExtractionSceneData {
    * lifted out of (`moments/theRise.ts`). Absent, the stage stands on wood.
    */
   readonly place?: HTMLImageElement | HTMLCanvasElement;
+  /** The rise has been watched to its end, which is a wait of its own. */
+  readonly watched?: boolean;
 }
 
 /** The texture the place a raid got out of is held in, one raid at a time. */
@@ -83,7 +85,10 @@ const PLACE_TEXTURE = 'raid-result-place';
  * listener refuses until the same moment.
  */
 const INPUT_LOCK_MS = 900;
-/** A loss seen from the air (`moments/theRise.ts`) has stood between the last battle line and this already: the way back is theirs at once. */
+/**
+ * Under a loss watched from the air to its end: nobody is still pressing the last battle line on, and the way
+ * back is theirs at once. Somebody who pressed their way past it may be pressing yet, and waits as ever.
+ */
 const AFTER_THE_RISE_LOCK_MS = 250;
 
 /** The longest the stage waits for its pictures before it plays anyway. */
@@ -168,6 +173,7 @@ export class ExtractionScene extends Phaser.Scene {
   private chimeAtLock = false;
   /** Home, or the place the raid got out of, when a picture of it was handed over. */
   private place: HTMLImageElement | HTMLCanvasElement | null = null;
+  private watched = false;
 
   public constructor() {
     super('extraction');
@@ -195,6 +201,7 @@ export class ExtractionScene extends Phaser.Scene {
   public init(data: ExtractionSceneData): void {
     this.report = data.report;
     this.place = data.place ?? null;
+    this.watched = data.watched === true;
     this.leaving = false;
     this.locked = true;
     this.fullReport = false;
@@ -223,7 +230,7 @@ export class ExtractionScene extends Phaser.Scene {
     }
     this.overlay = new MenuOverlay(this, 'extraction-menu', (event) => this.handleKey(event));
     this.overlay.root.setAttribute('aria-label', 'Raid result');
-    this.showReport(this.place && this.report.outcome === 'WIPED' ? AFTER_THE_RISE_LOCK_MS : INPUT_LOCK_MS);
+    this.showReport(this.watched ? AFTER_THE_RISE_LOCK_MS : INPUT_LOCK_MS);
   }
 
   /**

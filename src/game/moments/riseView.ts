@@ -5,6 +5,7 @@ import { partnerFrame } from '../base/partner';
 import type { GridPosition } from '../movement/gridMovement';
 import { getIdleFrame } from '../playerFrames';
 import { SaveManager } from '../save/SaveManager';
+import type { ExtractionSceneData } from '../scenes/ExtractionScene';
 import { WORLD_ICONS, iconTextureKey } from '../ui/icons';
 import { ensureTexture } from '../ui/paintedTexture';
 import type { Spot } from './landPaint';
@@ -41,12 +42,16 @@ export interface RiseOptions {
   readonly dark: boolean;
   /** The icons of what THE LOCKER kept. */
   readonly kept: readonly string[];
-  /** Goes on to the losing card, with the last of it to stand in. */
-  readonly leaves: (last: HTMLCanvasElement | null) => void;
+  /** Goes on to the losing card, which stands in the last picture of it (`ExtractionSceneData`), or on wood when there is none. */
+  readonly leaves: (handed: Pick<ExtractionSceneData, 'place' | 'watched'>) => unknown;
 }
 
 /** The rise (`theRise.ts`) from the place a raid was lost in, over whichever scene lost it. */
-export function goUp(scene: Phaser.Scene, { place, tile, middle, you, partner, cap, others }: WayUp, { depth, left, dark, kept, leaves }: RiseOptions): RaidMoment {
+export function goUp(
+  scene: Phaser.Scene,
+  { place, tile, middle, you, partner, cap, others }: WayUp,
+  { depth, left, dark, kept, leaves }: RiseOptions,
+): RaidMoment {
   const saves = new SaveManager();
   const whole = left && (saves.load()?.raidProgress.momentsSeen?.rise ?? 0) < WHOLE_RISES;
   if (whole) {
@@ -84,6 +89,6 @@ export function goUp(scene: Phaser.Scene, { place, tile, middle, you, partner, c
         audioManager.play('leftShining');
       }
     },
-    leaves,
+    leaves: (last, cutShort) => leaves(last ? { place: last, watched: !cutShort } : {}),
   });
 }
