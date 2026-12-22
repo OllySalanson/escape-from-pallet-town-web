@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BIG_HIT_BLOW, BLOW_STRENGTHS, KNOCK_MS, SHOVED, blowOn, hurtRed, knockShare, lungeShare, starFrame, starInkAt } from './bigHitBlow';
+import { BIG_HIT_BLOW, BLOWS, KNOCK_MS, SHOVED, blowOn, hurtRed, knockShare, lungeShare, redAgain, starFrame, starInkAt } from './bigHitBlow';
 
+const SIZES = Object.values(BLOWS);
 const LANDS = 420;
 const HOME = 140;
 
@@ -9,7 +10,7 @@ describe('a big blow', () => {
     expect(BIG_HIT_BLOW).toBe(true);
   });
 
-  it.each(BLOW_STRENGTHS)('draws back, is all the way out as it lands, and comes home', (blow) => {
+  it.each(SIZES)('draws back, is all the way out as it lands, and comes home', (blow) => {
     const at = (ms: number) => lungeShare(ms, LANDS, HOME, blow);
     expect(at(0)).toBe(0);
     expect(at(250) * blow.lungePx).toBeCloseTo(-blow.backPx, 5);
@@ -20,7 +21,7 @@ describe('a big blow', () => {
     expect(at(LANDS + HOME)).toBe(0);
   });
 
-  it.each(BLOW_STRENGTHS)('is over in under a quarter of a second from landing', (blow) => {
+  it.each(SIZES)('is over in under a quarter of a second from landing', (blow) => {
     expect(blow.holdMs + KNOCK_MS).toBeLessThan(250);
     expect(blowOn('player', blow).holdMs).toBe(blow.holdMs);
   });
@@ -35,14 +36,37 @@ describe('a big blow', () => {
     }
   });
 
-  it.each(BLOW_STRENGTHS)('is worse to be hit by than to land', (blow) => {
+  it.each(SIZES)('is worse to be hit by than to land', (blow) => {
     const taken = blowOn('player', blow);
     expect(taken.knockPx).toBeGreaterThan(blow.knockPx);
     expect(taken.starPx).toBeGreaterThan(blow.starPx);
     expect(taken.shake.strength).toBeGreaterThan(blow.shake.strength);
     expect(blowOn('enemy', blow)).toBe(blow);
+  });
+
+  it('is bigger in every way for one that earned it', () => {
+    const { big, hardest } = BLOWS;
+    expect(hardest.lungePx).toBeGreaterThan(big.lungePx);
+    expect(hardest.knockPx).toBeGreaterThan(big.knockPx);
+    expect(hardest.starPx).toBeGreaterThan(big.starPx);
+    expect(hardest.shake.strength).toBeGreaterThan(big.shake.strength);
+  });
+});
+
+describe('the red as one of the player\'s own is hit', () => {
+  it('is one pulse: at its reddest at once, and only ever less', () => {
     expect(hurtRed(0)).toBeGreaterThan(0.3);
+    for (let ms = 1; ms <= KNOCK_MS; ms += 1) {
+      expect(hurtRed(ms)).toBeLessThanOrEqual(hurtRed(ms - 1));
+    }
     expect(hurtRed(KNOCK_MS)).toBe(0);
+  });
+
+  it('never comes twice inside a second', () => {
+    expect(redAgain(5_000, undefined)).toBe(true);
+    expect(redAgain(5_000, 5_000)).toBe(false);
+    expect(redAgain(5_999, 5_000)).toBe(false);
+    expect(redAgain(6_000, 5_000)).toBe(true);
   });
 });
 

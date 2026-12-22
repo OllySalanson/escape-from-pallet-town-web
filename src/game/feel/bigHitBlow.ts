@@ -1,3 +1,5 @@
+import type { BlowSize } from './hitStop';
+
 /**
  * What a big blow looks like: the attacker draws back and throws itself at the
  * target, a sharp star bursts where it lands, and the target is thrown back and
@@ -8,7 +10,11 @@
  * knock was ten and hidden in the blink, and nothing said where it had landed.
  *
  * Being hit hard is worse than hitting: the star is red and larger, the target
- * goes further, the screen shakes harder, and the field goes red for a moment.
+ * goes further, the screen shakes harder, and the field goes red for a moment:
+ * one pulse, and never a second inside a second (`redAgain`).
+ *
+ * It comes in two sizes, so that the size says something: `hardest` is kept for
+ * a blow that earned it (`blowSize`).
  *
  * It takes no longer than a small blow to land, and from landing to home again
  * is under a quarter of a second. A press lets go of the stop as it always did,
@@ -30,20 +36,17 @@ export interface BlowStrength {
   readonly shake: { readonly ms: number; readonly strength: number };
 }
 
-export const BLOW_STRENGTHS = [
-  { backPx: 5, lungePx: 22, holdMs: 90, knockPx: 10, starPx: 13, shake: { ms: 120, strength: 0.007 } },
-  { backPx: 9, lungePx: 34, holdMs: 100, knockPx: 16, starPx: 18, shake: { ms: 130, strength: 0.01 } },
-  { backPx: 13, lungePx: 48, holdMs: 105, knockPx: 24, starPx: 24, shake: { ms: 140, strength: 0.014 } },
-] as const satisfies readonly BlowStrength[];
-
-/** The one the game uses. */
-export const BLOW: BlowStrength = BLOW_STRENGTHS[1];
+/** Picked by eye, from three strengths beside the old blow at real speed. */
+export const BLOWS: Readonly<Record<Exclude<BlowSize, 'small'>, BlowStrength>> = {
+  big: { backPx: 9, lungePx: 34, holdMs: 100, knockPx: 16, starPx: 18, shake: { ms: 130, strength: 0.01 } },
+  hardest: { backPx: 13, lungePx: 48, holdMs: 105, knockPx: 24, starPx: 24, shake: { ms: 140, strength: 0.014 } },
+};
 
 /** How much more of it there is when the player's own Pokemon is the one hit. */
 const HURT = { knock: 1.3, star: 1.25, shake: 1.5 } as const;
 
 /** The blow as whoever is hit gets it. */
-export function blowOn(target: 'player' | 'enemy', blow: BlowStrength = BLOW): BlowStrength {
+export function blowOn(target: 'player' | 'enemy', blow: BlowStrength): BlowStrength {
   if (target === 'enemy') {
     return blow;
   }
@@ -67,7 +70,7 @@ export const SHOVED = 0.35;
  * less than nothing while it draws back. All the way out as the blow lands and a
  * frame either side of it, so the stop always finds it there whatever the frames.
  */
-export function lungeShare(ms: number, landsMs: number, homeMs: number, blow: BlowStrength = BLOW): number {
+export function lungeShare(ms: number, landsMs: number, homeMs: number, blow: BlowStrength): number {
   const back = -blow.backPx / blow.lungePx;
   const drawnMs = landsMs * 0.45;
   const goesMs = landsMs * 0.74;
@@ -159,6 +162,14 @@ export function starInkAt(x: number, y: number, frame: number, radius: number): 
   }
   // One dark pixel round the whole of it.
   return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inside(x + dx, y + dy) <= 1) ? 'line' : null;
+}
+
+/** How long the red rests before it may come again: a flash that repeats is a flicker, and nobody is shown one. */
+const RED_REST_MS = 1_000;
+
+/** Whether the field may go red now, the last time having been at `lastMs`. */
+export function redAgain(nowMs: number, lastMs: number | undefined): boolean {
+  return lastMs === undefined || nowMs - lastMs >= RED_REST_MS;
 }
 
 /** How red the field is, this long after the player's own Pokemon is let go. */

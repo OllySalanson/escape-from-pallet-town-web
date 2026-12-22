@@ -73,9 +73,9 @@ import { canvasDips, dipCanvas } from '../ui/canvasDip';
 import { DialogBox } from '../ui/DialogBox';
 import { flashScreen } from '../ui/screenFlash';
 import { prefersReducedMotion } from '../ui/reducedMotion';
-import { BIG_HIT_BLOW, KNOCK_MS, KNOCK_WHITE_MS, SHOVED, blowOn, hurtRed, knockShare, lungeShare, type BlowStrength } from '../feel/bigHitBlow';
+import { BIG_HIT_BLOW, BLOWS, KNOCK_MS, KNOCK_WHITE_MS, SHOVED, blowOn, hurtRed, knockShare, lungeShare, redAgain, type BlowStrength } from '../feel/bigHitBlow';
 import { HitBurst } from '../feel/HitBurst';
-import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_MS, HitStop, isBigHit } from '../feel/hitStop';
+import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_MS, HitStop, blowSize } from '../feel/hitStop';
 import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, darkRoundThePool, lastWobbleLineMs, wobblePose } from '../feel/lastWobble';
 import { RainOverlay } from '../ui/rainOverlay';
 import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, washedBackdrop, widenedBackdrop } from './battleBackdrop';
@@ -974,6 +974,8 @@ export class BattleScene extends Phaser.Scene {
   /** The star a big blow lands in, and the red a hard one leaves (`feel/bigHitBlow.ts`). */
   private hitBurst: HitBurst | undefined;
   private hurtField: Phaser.GameObjects.Graphics | undefined;
+  /** When it last went red, on the scene's clock (`redAgain`). */
+  private hurtRedAtMs: number | undefined;
   /** The picture held still as a big blow lands (`feel/hitStop.ts`). */
   private hitStop = new HitStop();
   /** Failed wild escapes so far in this battle; each one improves the next roll. */
@@ -1204,6 +1206,7 @@ export class BattleScene extends Phaser.Scene {
     // Its star and its red went with the last fight's scene.
     this.hitBurst = undefined;
     this.hurtField = undefined;
+    this.hurtRedAtMs = undefined;
     // Nor may it open held still by a blow the last fight ended on.
     this.hitStop.forget();
     this.holdClocks(false);
@@ -6230,16 +6233,15 @@ export class BattleScene extends Phaser.Scene {
       const struckPlate = targetRef ? this.plateFor(targetRef) : undefined;
       const struck = targetRef ? this.displayed.get(plateKey(targetRef.side, targetRef.slot)) : undefined;
       const still = prefersReducedMotion();
-      const big =
-        HIT_STOP &&
-        !still &&
-        targetRef !== undefined &&
-        struck !== undefined &&
-        isBigHit(
-          { target: targetRef.side, targetSlot: targetRef.slot, damage: step.hpDelta, targetMaxHp: struck.maxHp },
-          this.pendingCombatMessages.map((pending) => pending.event),
-        );
-      const blow = big && BIG_HIT_BLOW && targetRef ? blowOn(targetRef.side) : null;
+      const size =
+        HIT_STOP && !still && targetRef && struck
+          ? blowSize(
+              { target: targetRef.side, targetSlot: targetRef.slot, damage: step.hpDelta, targetMaxHp: struck.maxHp },
+              this.pendingCombatMessages.map((pending) => pending.event),
+            )
+          : 'small';
+      const big = size !== 'small';
+      const blow = size !== 'small' && BIG_HIT_BLOW && targetRef ? blowOn(targetRef.side, BLOWS[size]) : null;
       const away = targetRef ? this.blowHeading(attackerRef, targetRef) : { x: Math.sign(direction), y: 0 };
       // Out from its spot and back to it, not from wherever the sprite happens
       // to be: a lunge that began while the entrance slide or another lunge was
@@ -6365,7 +6367,11 @@ export class BattleScene extends Phaser.Scene {
       });
       this.time.delayedCall(KNOCK_WHITE_MS, () => target.clearTint());
     }
-    const hurt = ref.side === 'player' ? (this.hurtField ??= this.add.graphics().setDepth(2.4)) : undefined;
+    let hurt: Phaser.GameObjects.Graphics | undefined;
+    if (ref.side === 'player' && redAgain(this.time.now, this.hurtRedAtMs)) {
+      this.hurtRedAtMs = this.time.now;
+      hurt = this.hurtField ??= this.add.graphics().setDepth(2.4);
+    }
     this.tweens.addCounter({
       from: 0,
       to: KNOCK_MS,
