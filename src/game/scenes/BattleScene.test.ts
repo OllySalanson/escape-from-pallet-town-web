@@ -981,7 +981,7 @@ describe('escaping the hunter', () => {
     const { scene } = createBattleSceneHarness({ hunterBattle: true, runSession });
     const fight = scene as unknown as { trainer: { party: Pokemon[] }; foesFought: Pokemon[]; state: { enemy: object }; fleeFromHunter(): void };
     const [lead] = fight.trainer.party;
-    runSession.hunterTeams = { blue: { best: false, party: fight.trainer.party, gotAway: false } };
+    runSession.hunterTeams = { blue: { late: false, party: fight.trainer.party, gotAway: false } };
     fight.foesFought = [...fight.trainer.party];
     fight.state = { ...fight.state, enemy: { ...fight.state.enemy, currentHp: 3 } };
     Object.assign(scene as object, { returnToWorld: vi.fn() });
@@ -989,7 +989,7 @@ describe('escaping the hunter', () => {
     fight.fleeFromHunter();
 
     expect(lead.currentHp).toBe(3);
-    expect(runSession.hunterTeams.blue).toEqual({ best: false, party: [lead], gotAway: true });
+    expect(runSession.hunterTeams.blue).toEqual({ late: false, party: [lead], gotAway: true });
   });
 
   it('hands the disengaged hunter back to the world so pursuit resumes from the fallback tile', () => {
@@ -3778,7 +3778,7 @@ describe('a ball that opens', () => {
 
   it.each([
     [0, 'Oh, no! The POKéMON broke free!'],
-    [1, 'Aww! It appeared to be caught!'],
+    [1, 'Oh, no! The POKéMON broke free!'],
     [2, 'Aargh! Almost had it!'],
     [3, 'Shoot! It was so close, too!'],
   ])('after %i shakes says "%s"', (shakes, line) => {

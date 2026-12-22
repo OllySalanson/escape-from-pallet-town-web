@@ -418,12 +418,17 @@ export const isHardHunter = (id: HunterRivalId): boolean => hunterRival(id).temp
  * comes at time's up!" was misread by all five players of the first-hour
  * usability test, and nobody after them knew whose time or what for (12, 15
  * and 22 Dec 2026).
+ *
+ * `bestTeam` is false past 0:00 on a new save's first raid alone, where the
+ * late lines are cut to the one that promises no best team.
  */
-export const caughtLines = (rival: HunterRival, enraged: boolean, rivalStarter?: string, again = false): readonly string[] =>
+export const caughtLines = (rival: HunterRival, enraged: boolean, rivalStarter?: string, again = false, bestTeam = enraged): readonly string[] =>
   again
     ? rival.caughtAgain
     : enraged
-      ? rival.lateCaught
+      ? bestTeam
+        ? rival.lateCaught
+        : rival.lateCaught.slice(1)
       : rivalStarter !== undefined && warnsOfAce(rival, enraged, rivalStarter)
         ? [rival.caught[0], `BLUE: "Stay past 0:00 and meet ${rivalStarter.toUpperCase()}!"`]
         : rival.caught;
