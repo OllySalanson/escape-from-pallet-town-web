@@ -80,10 +80,21 @@ export function setFightForShow(on: boolean): void {
 }
 
 let fightKeptUp = false;
+let foeKeptUp = false;
 
-/** The fight on now is on a raid that cannot be lost (`RunPlan.pidgeyMission`): the player's side hangs on at one hit point. */
-export function setFightKeptUp(on: boolean): void {
-  fightKeptUp = on;
+/**
+ * Who hangs on at one hit point in the fight on now: the player's side on a raid
+ * that cannot be lost (`RunPlan.pidgeyMission`), and the wild one that is there to
+ * be caught (`WildEncounter.hangsOn`).
+ */
+export function setFightKeptUp(yours: boolean, theirs = false): void {
+  fightKeptUp = yours;
+  foeKeptUp = theirs;
+}
+
+/** Whether the other side cannot be knocked out: only MISSION 1's PIDGEY, after one has been. */
+export function foeCannotFaint(): boolean {
+  return foeKeptUp;
 }
 
 /**

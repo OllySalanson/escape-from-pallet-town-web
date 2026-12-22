@@ -2094,7 +2094,7 @@ export const eventToMessage = (event: BattleEvent, foe: FoeWord = 'Foe'): string
       return `${combatantName(event, foe)}'s ${event.item} let it move first!`;
     // FireRed's sText_PkmnHungOnWithX.
     case 'gear-endured':
-      return `${combatantName(event, foe)} hung on using its ${battleCaps(event.item)}!`;
+      return `${combatantName(event, foe)} hung on${event.item === undefined ? '' : ` using its ${battleCaps(event.item)}`}!`;
     case 'gear-recoil':
       return `${combatantName(event, foe)} paid ${event.damage} HP to its ${event.item}.`;
     // FireRed's sText_PkmnsItemRestoredHPALittle, Leftovers' end-of-turn line:

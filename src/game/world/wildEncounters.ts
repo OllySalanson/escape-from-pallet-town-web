@@ -35,6 +35,12 @@ export interface WildEncounter {
    */
   lesson?: 'catch';
   /**
+   * It hangs on at one hit point whatever hits it: MISSION 1's PIDGEY, once one
+   * has been knocked out (`WorldScene.meetPokemon`), so a player who only ever
+   * presses FIGHT still has something to throw a BALL at.
+   */
+  hangsOn?: true;
+  /**
    * The guard this is (`guards.ts`), by its entity id: beaten or caught, the
    * fight records it met (`ActiveRunSession.pokemonMet`) and it is gone for
    * the raid; fled from, it stands where it stood.
