@@ -68,8 +68,8 @@ const WORDS_Y = WIRELESS_WINDOW.y + WIRELESS_RULE - 2;
 const TEAM_Y = WIRELESS_WINDOW.y + 15;
 /** On a phone the window's lower half says how far, big, and Oak speaks in the box under the set: the row it is on. */
 const FAR_Y = WIRELESS_WINDOW.y + WIRELESS_RULE - 1;
-/** The line his voice draws where there is no distance to say: its middle, how wide it is and how long it takes to settle. */
-const VOICE = { y: WIRELESS_WINDOW.y + WIRELESS_RULE + 14, length: 96, reach: 7, ticks: 45 } as const;
+/** The wave his voice draws where there is no distance to say: its middle, how wide and tall it is, how long it takes to settle and how much of it is left then. */
+const VOICE = { y: WIRELESS_WINDOW.y + WIRELESS_RULE + 14, length: 96, reach: 8, ticks: 45, rests: 0.5 } as const;
 
 /** How somebody's face is cut from their figure: the sheet, the frame, and the row their hair starts on. */
 export interface WirelessFace {
@@ -492,10 +492,10 @@ export class OakWireless extends Phaser.GameObjects.Container {
       lit: this.lit > 0,
       mast: this.mast,
     });
-    // Nothing to say how far: his voice, a line across the window that shakes as he speaks and settles.
+    // Nothing to say how far: his voice, a wave across the window that shakes as he speaks and settles.
     if (this.wordsRoom !== null && thing.steps === undefined) {
-      const at = prefersReducedMotion() ? 0 : this.spoken;
-      const loud = Math.max(0, 1 - at / VOICE.ticks) * VOICE.reach;
+      const at = prefersReducedMotion() ? VOICE.ticks : Math.min(this.spoken, VOICE.ticks);
+      const loud = (1 - (1 - VOICE.rests) * (at / VOICE.ticks)) * VOICE.reach;
       for (let x = 0; x < VOICE.length; x += 2) {
         const swell = Math.sin((x / VOICE.length) * Math.PI);
         const reach = Math.round(Math.abs(Math.sin(x * 0.55 + at * 0.9) * Math.cos(x * 0.17 - at * 0.35)) * swell * loud);
