@@ -1946,10 +1946,13 @@ export const changesShownStatus = (
  * What a ball that opens says, by how many times it shook first - FireRed's own
  * four lines (pret/pokefirered `battle_message.c`, `sText_PkmnBrokeFree` to
  * `sText_ShootSoClose`), so a throw that nearly held reads as nearly holding.
+ * All but the second, which is FireRed's "Aww! It appeared to be caught!" with
+ * its end changed: a player new to games read "caught", and was hit by the bird
+ * they thought was theirs (22 Dec 2026).
  */
 export const BROKE_FREE_LINES = [
   'Oh, no! The POKéMON broke free!',
-  'Aww! It appeared to be caught!',
+  'Aww! It broke free!',
   'Aargh! Almost had it!',
   'Shoot! It was so close, too!',
 ] as const;

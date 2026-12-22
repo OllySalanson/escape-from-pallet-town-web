@@ -422,7 +422,7 @@ import { placeAt } from '../world/placeLooks';
 import { PRESS_ARROWS } from '../ui/pressArrows';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
 import { placeCaptions, placeDialog, seatedOver, type CaptionPlacement, type CaptionSurroundings, type Rect } from '../ui/labelPlacement';
-import { followerTextureKey, partnerFrame, partnerTextureKey, PARTNER_FRAME, arrivalPlace } from '../base/partner';
+import { followerTextureKey, isFollowerSpecies, partnerFrame, partnerTextureKey, PARTNER_FRAME, arrivalPlace } from '../base/partner';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { PartnerFigure, type PartnerHost } from '../base/partnerFigure';
 import { ShinyGlints, glintHeadStart } from '../base/shinyGlint';
@@ -610,6 +610,7 @@ import {
   type Guard,
 } from '../world/guards';
 import { handOverLine, heldTrainerId } from '../world/heldThings';
+import { AceAtHeel } from '../world/aceAtHeel';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
 import type { PlanetFishing } from '../world/planetFishing';
 import { PLANET_FISHING_TEXTURE, PlanetFishingView } from '../world/planetFishingView';
@@ -2018,6 +2019,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private planetPassAskedAt: string | undefined;
   /** Their MEOWTH at what the pair stand in front of, the pair beaten and in the air, and what is drawn of their watch (`world/planetStandoff.ts`). */
   private planetCat: PlanetCat | null = null;
+  /** BLUE's starter, running with him past 0:00 (`aceAtHeel.ts`). */
+  private aceAtHeel: AceAtHeel | undefined;
   private planetLaunch: PlanetLaunchView | undefined;
   private planetHole: PlanetHoleView | undefined;
   private planetFishing: PlanetFishingView | undefined;
@@ -2189,6 +2192,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The marks were destroyed with the scene; the hunters themselves ride the run session.
     this.packMarks.clear();
     this.packSearchMarks.clear();
+    this.aceAtHeel = undefined;
     this.hardHunterRing = null;
     this.hardHunterWarned = false;
     this.packShouter = null;
@@ -14221,6 +14225,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetGranny = undefined;
     this.planetCat?.destroy();
     this.planetCat = null;
+    this.aceAtHeel?.sprite.destroy();
+    this.aceAtHeel = undefined;
     this.standoffWatch = undefined;
     this.npcSprites.clear();
     this.npcAppearances.clear();
@@ -18514,15 +18520,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * The enrage sends one hunter, once, from the same walk off wherever the
    * player stands (`HunterPack.enrage`): the arrival sting, the red edges and
-   * the radio naming who - 'is back!' for a keeper beaten earlier.
+   * the radio naming who - 'is back!' for a keeper beaten earlier. On a new
+   * save's first raid it comes on to the screen instead, at the player's pace.
    */
   private sendHunterForEnrage(pack: HunterPack, world: PackWorld): void {
     const ways = this.extractionPointsForCurrentMap()
       .filter((point) => this.isExtractionOpen(point))
       .map((point) => point.position);
-    const sent = pack.enrage(world, ways);
+    const gently = this.runSession?.plan?.stagedChase === true;
+    const sent = pack.enrage(world, ways, gently ? this.packSight() : undefined);
     if (!sent) {
       return;
+    }
+    if (gently) {
+      this.onPackEvent({ kind: 'noticed', hunter: sent.hunter });
     }
     this.callOffTappedWalk();
     this.packShouter = sent.hunter;
@@ -18648,6 +18659,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         if (hard) {
           this.hardHunterRing?.setVisible(false);
         }
+        if (hunter.rivalId === 'blue') {
+          this.aceAtHeel?.sprite.setVisible(false);
+        }
         continue;
       }
       if (!this.npcSprites.has(id)) {
@@ -18662,6 +18676,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (hard) {
         this.drawHardHunterRing(at);
       }
+      this.drawAceAtHeel(hunter);
       this.drawSearchMark(hunter, at);
       const marked = this.packMarks.get(id);
       if (marked) {
@@ -18676,6 +18691,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         }
       }
     }
+  }
+
+  /** BLUE's starter at his heels, from the moment the clock runs out (`aceAtHeel.ts`). */
+  private drawAceAtHeel(hunter: PackHunter): void {
+    const starter = this.runSession?.plan?.hunter?.rivalStarter;
+    if (hunter.rivalId !== 'blue' || starter === undefined || !isFollowerSpecies(starter) || !this.pastTime()) {
+      return;
+    }
+    this.aceAtHeel ??= new AceAtHeel(this, starter, hunter, (tile) => !this.isBlocked(tile));
+    this.aceAtHeel.draw(hunter);
   }
 
   /**
@@ -18763,11 +18788,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * (`RunPlan.stagedChase`). There the enrage still sends the hunter, with the
    * one easy Pokemon the staged chase brings: left alone at 0:00, a newcomer's
    * very first raid was lost to BLUE's best team, a Lv 8 Squirtle against a Lv 5
-   * Charmander (the distracted player, 10 Dec 2026 playtest).
+   * Charmander (the distracted player, 10 Dec 2026 playtest). That one is his
+   * starter all the same (`pastTime`), because he has said it comes.
    */
   private bestTeamOut(): boolean {
-    const session = this.runSession;
-    return session?.manager.isEnraged === true && session.plan?.stagedChase !== true;
+    return this.pastTime() && this.runSession?.plan?.stagedChase !== true;
+  }
+
+  /** Whether the raid clock has run out, which is when BLUE's starter comes (`createHunterTrainer`). */
+  private pastTime(): boolean {
+    return this.runSession?.manager.isEnraged === true;
   }
 
   /**
@@ -18795,25 +18825,26 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private hunterFight(rival: HunterRival): TrainerBattle {
     const session = this.runSession!;
-    const best = this.bestTeamOut();
+    const pastTime = this.pastTime();
     const trainer = createHunterTrainer(
       session.manager.snapshot().elapsedMs,
-      best,
+      this.bestTeamOut(),
       { ...(session.plan?.hunter ?? DEFAULT_HUNTER_TUNING), rivalId: rival.id },
       this.hunterFaces(),
+      pastTime,
     );
-    const again = hunterTeamAgain(session.hunterTeams, rival.id, best);
+    const again = hunterTeamAgain(session.hunterTeams, rival.id, pastTime);
     return again ? { ...trainer, party: again } : trainer;
   }
 
   /** Caught: the fight is queued, their team is remembered from here on, and what they say as it starts comes back. */
   private hunterBringsTheFight(rival: HunterRival): readonly string[] {
     const session = this.runSession!;
-    const best = this.bestTeamOut();
-    const again = hunterTeamAgain(session.hunterTeams, rival.id, best) !== null;
+    const pastTime = this.pastTime();
+    const again = hunterTeamAgain(session.hunterTeams, rival.id, pastTime) !== null;
     const trainer = this.hunterFight(rival);
-    session.hunterTeams = { ...session.hunterTeams, [rival.id]: { best, party: trainer.party, gotAway: again } };
-    const introLines = caughtLines(rival, best, session.plan?.hunter?.rivalStarter, again);
+    session.hunterTeams = { ...session.hunterTeams, [rival.id]: { late: pastTime, party: trainer.party, gotAway: again } };
+    const introLines = caughtLines(rival, pastTime, session.plan?.hunter?.rivalStarter, again, this.bestTeamOut());
     this.pendingTrainerBattle = { trainer, introLines, isHunter: true };
     return introLines;
   }
@@ -18846,7 +18877,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private warnsOfAceNow(rival: HunterRival): boolean {
     const first = !this.rivalAceShown;
-    this.rivalAceShown ||= warnsOfAce(rival, this.bestTeamOut(), this.runSession!.plan?.hunter?.rivalStarter);
+    this.rivalAceShown ||= warnsOfAce(rival, this.pastTime(), this.runSession!.plan?.hunter?.rivalStarter);
     return first && this.rivalAceShown && !this.reducedMotion;
   }
 }

@@ -8,7 +8,7 @@ const of = (id: string, level: number): Pokemon => new Pokemon(getSpeciesById(id
 /** GIOVANNI's team as the veteran met it, 22 Dec 2026: a MEOWTH at 13 with two behind it. */
 const shown = (gotAway = false): { teams: HunterTeams; party: readonly Pokemon[] } => {
   const party = [of('meowth', 13), of('nidoran-m', 9), of('nidoran-f', 2)];
-  return { teams: { giovanni: { best: false, party, gotAway } }, party };
+  return { teams: { giovanni: { late: false, party, gotAway } }, party };
 };
 
 describe('the team a hunter keeps for the raid', () => {
@@ -35,7 +35,7 @@ describe('the team a hunter keeps for the raid', () => {
     expect(hunterTeamAgain(hunterTeamLeft(teams, party), 'giovanni', false)).toEqual([party[1], party[2], party[0]]);
   });
 
-  it('is not the best team that comes at 0:00, which is a new one the first time', () => {
+  it('is not the team that comes at 0:00, which is a new one the first time', () => {
     const { teams, party } = shown();
     expect(hunterTeamAgain(hunterTeamLeft(teams, party), 'giovanni', true)).toBeNull();
   });
@@ -43,10 +43,10 @@ describe('the team a hunter keeps for the raid', () => {
   it('knows whose team was left by who was in it, and leaves the other hunters alone', () => {
     const { teams, party } = shown();
     const blues = [of('eevee', 3)];
-    const both: HunterTeams = { ...teams, blue: { best: false, party: blues, gotAway: false } };
+    const both: HunterTeams = { ...teams, blue: { late: false, party: blues, gotAway: false } };
     const left = hunterTeamLeft(both, blues);
     expect(left?.blue?.gotAway).toBe(true);
-    expect(left?.giovanni).toEqual({ best: false, party, gotAway: false });
+    expect(left?.giovanni).toEqual({ late: false, party, gotAway: false });
     expect(hunterTeamLeft(both, [of('eevee', 3)])).toBe(both);
   });
 });

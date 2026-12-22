@@ -938,10 +938,15 @@ export class HunterPack {
     if (!hunter) {
       return [];
     }
+    return this.comesOn(hunter, world, ways, headStartMs, sight) ? [{ kind: 'noticed', hunter }] : [];
+  }
+
+  /** `comeFor`'s one hunter stood where it comes from, on its "!". Answers whether there was anywhere to stand it. */
+  private comesOn(hunter: PackHunter, world: PackWorld, ways: readonly GridPosition[], headStartMs: number, sight?: PackSight): boolean {
     const inSight = sight ? this.comingInSight(world, ways, sight) : null;
     const tile = inSight ?? this.comingFrom(world, ways);
     if (!tile) {
-      return [];
+      return false;
     }
     Object.assign(hunter, {
       mode: 'alerted',
@@ -963,7 +968,7 @@ export class HunterPack {
       facing: directionTowards(tile, world.player, hunter.facing),
       holdsTillYouMove: inSight !== null,
     });
-    return [{ kind: 'noticed', hunter }];
+    return true;
   }
 
   /**
@@ -1135,14 +1140,20 @@ export class HunterPack {
    * the far side from `ways`, knowing where they are, at twice their pace. A
    * hunter just fled from keeps the blind window that was paid for. Answers the
    * hunter sent, and whether it had been beaten, for the screen to say.
+   *
+   * With `sight` it is a new save's first raid, and nobody's pace is doubled:
+   * one already after them goes on as it was, and one sent comes on to the
+   * screen as the lift's does (`comeFor`), stands on its "!" and runs at the
+   * player's own pace. BLUE has said who he is bringing, so he is seen bringing
+   * it, and whoever runs for the ride is away (22 Dec 2026).
    */
-  enrage(world: PackWorld, ways: readonly GridPosition[]): { readonly hunter: PackHunter; readonly back: boolean } | null {
+  enrage(world: PackWorld, ways: readonly GridPosition[], sight?: PackSight): { readonly hunter: PackHunter; readonly back: boolean } | null {
     if (this.enrageAnswered) {
       return null;
     }
     this.enrageAnswered = true;
     const after = this.hunters.filter((hunter) => isAbroad(hunter) && isAfterYou(hunter));
-    for (const hunter of after) {
+    for (const hunter of sight ? [] : after) {
       Object.assign(hunter, { enraged: true, mode: 'chase', lastSeen: { ...world.player }, timerMs: 0 });
     }
     if (after.length > 0) {
@@ -1161,6 +1172,9 @@ export class HunterPack {
       return null;
     }
     const back = hunter.mode === 'beaten';
+    if (sight) {
+      return this.comesOn(hunter, world, ways, HUNTER_IN_SIGHT_SET_OFF_MS, sight) ? { hunter, back } : null;
+    }
     const tile = this.comingFrom(world, ways, ENRAGE_SEND_STEPS);
     if (!tile && (back || hunter.mode === 'waiting')) {
       return null;
