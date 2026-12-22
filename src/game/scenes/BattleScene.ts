@@ -5,6 +5,7 @@ import { lightUnder, type HarbourWash } from '../base/harbourLight';
 import { chargeFight } from '../world/races';
 import { hunterCalled, type HunterRivalId } from '../world/hunters';
 import { fellLine } from '../world/raidMemory';
+import { stayingAwayNext } from '../world/stayingAway';
 import { fightTheme } from '../world/raidMusic';
 import { bossesBeatenOnRaid } from '../world/trainers';
 import { firstCatchWalks } from '../world/firstCatch';
@@ -8092,7 +8093,7 @@ export class BattleScene extends Phaser.Scene {
           walked: this.runSession.surveyed ?? [],
           trodden: this.runSession.trodden ?? [],
         },
-        { walk: this.runSession.walk, ending: { kind: 'fell', line: fellLine(this.state.player.pokemon.name) }, chased: { walk: this.runSession.chased, by: this.runSession.chasedBy, gasped: this.runSession.gasped } },
+        { beaten: stayingAwayNext(getWorldMap(raidMapId).entities, this.runSession.pokemonMet), walk: this.runSession.walk, ending: { kind: 'fell', line: fellLine(this.state.player.pokemon.name) }, chased: { walk: this.runSession.chased, by: this.runSession.chasedBy, gasped: this.runSession.gasped } },
         this.runSession.manager.snapshot().elapsedMs,
         this.runSession.raidId,
       );

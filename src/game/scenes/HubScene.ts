@@ -852,6 +852,8 @@ export class HubScene extends Phaser.Scene {
           ? { strongestLevel: Math.max(...deployment.party.map((stored) => stored.pokemon.level)) }
           : {}),
         ...(hasBeacon(this.builtUpgradeIds) ? { beaconUnlockAtMs: beaconUnlockAtMs(this.raidClockMs) } : {}),
+        // Whoever was beaten by the road last raid is not there on this one.
+        ...(this.savedGame.raidProgress.stayingAway ? { stayingAway: this.savedGame.raidProgress.stayingAway } : {}),
         // Read before this raid is counted. The explorer's walk and a maker's try are neither.
         ...(isPlaytestRun() ? {} : this.stagedAs(deployment.insertionId)),
         ...(isEarlyRaid(this.savedGame.raidProgress) && !isPlaytestRun() ? { secondRaid: true } : {}),
