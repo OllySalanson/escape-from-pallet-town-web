@@ -1,11 +1,12 @@
 import type Phaser from 'phaser';
 import { ACROSS_MS, MOST_DRAWN, handedAt, type Doing, type Handing, type Place } from '../feel/handedOver';
 import type { ItemId } from '../items/items';
-import { CANOPY_BAND } from '../world/depths';
+import { HARBOUR_CLOUD_DEPTH } from '../world/depths';
 import { iconTextureKey, itemIconName } from './icons';
 
 /** Over everybody and their roof, under the dialogue box. */
-const DEPTH = CANOPY_BAND + 0.14;
+/** Over the cloud and TEAM PLANET's flags in it: whoever waits at its edge gives you something there, and the light behind it was under the cloud. */
+const DEPTH = HARBOUR_CLOUD_DEPTH + 0.007;
 const GLINT_EDGE = 0xf0a828;
 /** The light behind it: gold with a paler heart, so it reads over a white floor and a dark one. */
 const SHINE = [
