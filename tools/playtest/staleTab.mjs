@@ -17,7 +17,7 @@
 // partner, which records it. Tab B then presses ENTER on the partner. The raid
 // tab A recorded must still be in the save afterwards, and tab B must say the
 // partner is out on a raid.
-import { LOGIC_WINDOW, PIXEL_WINDOW, launchBrowser, sleep } from './browser.mjs';
+import { LOGIC_WINDOW, launchBrowser, sleep } from './browser.mjs';
 import { SAVE_KEY, sceneIs, takePokemon, walkIntoBase, jumpIn } from './deploy.mjs';
 
 const base = process.argv.slice(2).find((arg) => !arg.startsWith('--'));
@@ -87,7 +87,7 @@ async function staleTitle(browser) {
   else process.exitCode = 1;
 }
 
-const browser = await launchBrowser({ window: shot ? PIXEL_WINDOW : LOGIC_WINDOW });
+const browser = await launchBrowser({ window: shot ? { width: 1280, height: 720 } : LOGIC_WINDOW });
 try {
   if (process.argv.includes('--title')) {
     await staleTitle(browser);
