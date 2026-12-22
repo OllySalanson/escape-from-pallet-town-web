@@ -5071,6 +5071,21 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   white-space: nowrap;
   opacity: 0;
 }
+/* Under the chest, the mission whose thing is in it: Oak's ribbon, and HOME
+   struck over its tail as on the card a raid that got out opens on. */
+:where(.pixel-ui) .loss-mission {
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  opacity: 0;
+}
+.pixel-ui .loss-mission .loss-mission-stamp {
+  position: absolute;
+  z-index: 2;
+  top: 60%;
+  right: calc(var(--u) * -6);
+  margin: 0;
+}
 /* Short of height, the first things to go are rows with nothing in them
    (`LOSS_FIT_STEPS`): those over the foe, and those over the whole line of team
    and places, so far as the tallest of them allows. */
@@ -5226,7 +5241,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) .moment-stage.is-playing .loss-flight.is-gone i {
   animation: none;
 }
-:where(.pixel-ui) .moment-stage.is-playing :is(.loss-ground, .loss-fell, .loss-pile, .loss-where) {
+:where(.pixel-ui) .moment-stage.is-playing :is(.loss-ground, .loss-fell, .loss-pile, .loss-where, .loss-mission) {
   animation: moment-rise 0.2s steps(4, end) 0.3s both;
 }
 :where(.pixel-ui) .moment-stage.is-loss .moment-mate {
@@ -5243,7 +5258,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) .moment-stage.is-playing.is-stowed .loss-fell img {
   animation: loss-glint 1.6s steps(1, end) 0.2s infinite;
 }
-:where(.pixel-ui) .moment-stage.is-still :is(.loss-ground, .loss-fell, .loss-pile, .loss-where) {
+:where(.pixel-ui) .moment-stage.is-still :is(.loss-ground, .loss-fell, .loss-pile, .loss-where, .loss-mission) {
   animation: none;
   opacity: 1;
 }

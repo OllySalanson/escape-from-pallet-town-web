@@ -750,6 +750,11 @@ export class ExtractionScene extends Phaser.Scene {
     return `<span class="moment-mission">${missionRibbonMarkup(mission, 'full')}<span class="job-stamp moment-mission-stamp${this.locked ? '' : ' is-struck'}" data-mission-stamp>${inkStampMarkup('HOME')}</span></span>`;
   }
 
+  /** A mission home from a raid that was lost, under the chest its thing is in: its ribbon a line high, and the same stamp. */
+  private lossMissionMarkup(mission: ReportMission): string {
+    return `<span class="loss-mission">${missionRibbonMarkup(mission)}<span class="job-stamp loss-mission-stamp${this.locked ? '' : ' is-struck'}" data-mission-stamp>${inkStampMarkup('HOME')}</span></span>`;
+  }
+
   /**
    * The moment's bar says nothing over its two buttons unless something went
    * wrong: the money banked is counted up on the stage above it.
@@ -882,13 +887,16 @@ export class ExtractionScene extends Phaser.Scene {
     }
     const said = [
       loss.home ? `Home in THE CHEST: ${pileSaid(loss.home)}` : '',
+      loss.mission ? `Mission ${loss.mission.number}, ${loss.mission.title}, home` : '',
       loss.waits ? `Waiting where you fell, one raid: ${pileSaid(loss.waits)}` : '',
       loss.gone ? `Gone for good: ${pileSaid(loss.gone)}` : '',
       loss.packLost ? 'Your pack went down with the raid' : '',
     ].filter((part) => part !== '');
     const place = (where: string, picture: string, caption = ''): string =>
       `<span class="loss-place is-${where}"><span class="loss-picture">${picture}</span>${rows.get(where) ?? ''}${caption}</span>`;
-    const chest = loss.home ? place('home', '<span class="moment-chest"></span><span class="moment-ring"></span>') : '';
+    const chest = loss.home
+      ? place('home', '<span class="moment-chest"></span><span class="moment-ring"></span>', loss.mission ? this.lossMissionMarkup(loss.mission) : '')
+      : '';
     const fell = loss.waits
       ? place('waits', `${loss.fell ? `<canvas class="loss-ground" data-fell-ground></canvas>` : ''}<span class="loss-fell"><img src="${iconUrl(WORLD_ICONS.trainerBag)}" alt="" />${standing.join('')}</span>`, `<span class="loss-where">${escapeHtml(LOSS_WHERE)}</span>`)
       : '';

@@ -5,12 +5,15 @@
 // back, and how many words each screen put in front of the player. Fails if
 // the result never comes up, or the way back never leads to the harbour.
 //
-//   node tools/playtest/lossCard.mjs <test-mode build url> <out dir> [--port=N] [--phone=portrait|narrow|small] [--window=WxH] [--live] [--things] [--find]
+//   node tools/playtest/lossCard.mjs <test-mode build url> <out dir> [--port=N] [--phone=portrait|narrow|small] [--window=WxH] [--live] [--things] [--find] [--home]
 //
 // --things looks at B afterwards for everything the card says came home.
 // --find picks up the nearest thing one square big first, with one square left
 // empty at RESCUE, and fails unless that is what the empty square kept
 // (`src/game/run/firstLootKept.ts`).
+//
+// --home sets out with nothing safe, so RESCUE has room for the bag, and fails
+// unless the card stamps its mission HOME under the chest it came home in.
 //
 // It steps the game's own loop (`stepFrames`) unless --live, which leaves the
 // game on its own clock and the driver pressing as a person would, a quarter
@@ -28,6 +31,7 @@ if (!base || !outDir) {
 }
 const live = args.includes('--live');
 const find = args.includes('--find');
+const home = args.includes('--home');
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
 const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? `${PIXEL_WINDOW.width}x${PIXEL_WINDOW.height}`).split('x').map(Number);
@@ -116,7 +120,7 @@ try {
   await page.waitFor(sceneIs('title'), { timeoutMs: 60000 });
   await page.evaluate('localStorage.clear()');
   await page.send('Page.navigate', { url: url.toString() });
-  await deploy(page, url.toString(), { press, click, until, wait, paused: !live, errands: ['medicine-bag'], ...(find ? {} : { hp: 1 }) });
+  await deploy(page, url.toString(), { press, click, until, wait, paused: !live, errands: ['medicine-bag'], ...(find ? {} : { hp: 1 }), ...(home ? { stash: ['potion:0', 'super-potion:0', 'oran-berry:0'] } : {}) });
   await until(sceneIs('world'), 'the raid');
   await wait(1500);
   await readThrough();
@@ -210,6 +214,24 @@ try {
     check(buttons.boxes.length > 0 && buttons.boxes.every((box) => box.height >= 40), "every button on the card is a fingertip tall (40 CSS pixels) by touch");
     await shot('card-by-touch');
   }
+  const mission = await page.evaluate(`(() => {
+    const drawn = document.querySelector('.is-home .loss-mission');
+    const box = (each) => { const r = each?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom } : null; };
+    const stage = box(document.querySelector('[data-loss-stage]'));
+    const parts = [drawn, drawn?.querySelector('.ink-stamp-art')].map(box);
+    return {
+      home: (${GAME}.scene.getScene('extraction').report.missionsHome ?? []).map((each) => each.title),
+      said: drawn?.querySelector('.mission-ribbon-name')?.textContent ?? null,
+      struck: Boolean(drawn?.querySelector('[data-mission-stamp].is-struck')),
+      within: parts.every((each) => each && each.left >= stage.left && each.right <= stage.right && each.bottom <= stage.bottom),
+      over: [...document.querySelectorAll('.loss-place:not(.is-home) .loss-picture > *, .loss-place:not(.is-home) .loss-pile, .loss-where, .moment-mate, .loss-house, .moment-next, .moment-buttons')]
+        .filter((each) => parts.some((part) => { const r = box(each); return part && r.right > r.left && part.left < r.right && r.left < part.right && part.top < r.bottom && r.top < part.bottom; }))
+        .map((each) => each.className),
+    };
+  })()`);
+  if (home) check(mission.home.length > 0, `the mission's thing came home (${mission.home.join(', ') || 'none'})`);
+  check((mission.said ?? undefined) === mission.home[0] && mission.struck === mission.home.length > 0, `the card stamps the mission home (${mission.said ?? 'nothing said'})`);
+  if (mission.said) check(mission.within && mission.over.length === 0, `its ribbon is on the card and over nothing else (${mission.over.join('; ') || 'clear'})`);
   const words = screens.reduce((sum, screen) => sum + screen.words, 0);
   console.log(`     ${screens.length} screens, ${presses} presses to the way back, ${words} words in all`);
   check(await page.evaluate(`Boolean(document.querySelector('[data-continue]'))`), 'the way back is on screen');

@@ -363,6 +363,20 @@ describe('the result screen on a defeat', () => {
     expect(root.html).toMatch(/aria-label="[^"]*Gone for good: Charmander, 2 Potions/);
   });
 
+  // JOY thanked a new player for the MEDICINE BAG after a raid that was lost.
+  // RESCUE had kept it, and nothing on the card said so (22 Dec 2026).
+  it('stamps a mission HOME under the chest when RESCUE brought its thing home, and says nothing of one otherwise', () => {
+    const bag = { number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' };
+    const report = defeatReport();
+    const kept = { ...report, secured: { ...report.secured, items: [{ itemId: 'medicine-bag', label: 'Medicine Bag', quantity: 1 }] }, missionsHome: [bag] };
+    const html = open(kept).root.html;
+    const chest = html.slice(html.indexOf('class="loss-place is-home"'), html.indexOf('class="loss-place is-gone"'));
+    expect(chest).toContain("JOY'S MEDICINE BAG</b>");
+    expect(chest).toContain('data-mission-stamp');
+    expect(html).toMatch(/aria-label="[^"]*Mission 1, JOY(?:'|&#39;)S MEDICINE BAG, home/);
+    expect(open(report).root.html).not.toContain('loss-mission');
+  });
+
   // Two caught and one home was a surprise: PIDGEY stood in the team, SANDSHREW
   // was one cell among the things, and nothing said which was which (a
   // newcomer, 22 Dec 2026).

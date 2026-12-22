@@ -164,6 +164,14 @@ describe('the card a lost raid opens on', () => {
     expect(loss.waits).toBeNull();
   });
 
+  it('names the mission whose thing came home, and none for a raid that kept only its own', () => {
+    const partner = new Pokemon(CHARMANDER, 8);
+    const kept = lossMoment(wipedReport([partner], [{ itemId: 'medicine-bag', quantity: 1 }], { partnerIndex: 0, securedItems: [{ itemId: 'medicine-bag', quantity: 1 }] }));
+    expect(kept?.mission).toEqual({ number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' });
+    const own = lossMoment(wipedReport([new Pokemon(CHARMANDER, 8)], [{ itemId: 'potion', quantity: 1 }], { partnerIndex: 0, securedItems: [{ itemId: 'potion', quantity: 1 }] }));
+    expect(own?.mission).toBeUndefined();
+  });
+
   it('draws a Pokémon the raid lost among what is gone, and one THE LOCKER held in the team', () => {
     const lone = [new Pokemon(SPECIES_BY_ID.charmeleon, 16), new Pokemon(PIDGEY, 4)];
     const loss = card(wipedReport(lone, [], { partnerIndex: 0 }));
