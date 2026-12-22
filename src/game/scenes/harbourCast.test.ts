@@ -52,7 +52,7 @@ interface Driven {
 }
 
 /** A cast off the quay with the ANGLER's rod, answered and every line of it read. */
-function cast({ bites = true, isNew = true, rods = {} as Readonly<Record<string, number>>, art = true } = {}): void {
+function cast({ bites = true, isNew = true, rods = {}, art = true }: { readonly bites?: boolean; readonly isNew?: boolean; readonly rods?: Readonly<Record<string, number>>; readonly art?: boolean } = {}): void {
   vi.spyOn(Math, 'random').mockReturnValue(bites ? 0.1 : 0.9);
   const scene = Object.create(BaseScene.prototype) as Driven;
   Object.assign(scene, {
