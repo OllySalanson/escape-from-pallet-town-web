@@ -721,7 +721,7 @@ export class ExtractionScene extends Phaser.Scene {
             formatMoney(moment.money),
           )}">${formatMoney(0)}</span></span>`
         : '';
-    const clock = `<span class="moment-stat is-clock${closeOnClock ? ' is-close' : ''}"><img src="${iconUrl(BRIEFING_ICONS.raidClock)}" alt="" /><span>${escapeHtml(this.timeLeft())}</span></span>`;
+    const clock = report.noClock ? '' : `<span class="moment-stat is-clock${closeOnClock ? ' is-close' : ''}"><img src="${iconUrl(BRIEFING_ICONS.raidClock)}" alt="" /><span>${escapeHtml(this.timeLeft())}</span></span>`;
     const drops = moment.stow ? moment.stow.things.length + (moment.stow.more > 0 ? 1 : 0) : 0;
     const card = this.nextCard();
     // What went wrong with the save, where the bar used to say it: over the buttons.
@@ -1066,6 +1066,9 @@ export class ExtractionScene extends Phaser.Scene {
    * LEFT" (the AI-stank hunt, 8 Dec 2026).
    */
   private clockAside(): string {
+    if (this.report.noClock) {
+      return '';
+    }
     return isPlaytestRun()
       ? `Time taken ${formatElapsedClock(this.report.elapsedMs)}`
       : `Raid clock ${this.timeLeft()}`;

@@ -21,7 +21,7 @@ describe('the way into a first raid', () => {
     expect([0, 1, 2, 3, 4].map((raids) => isOpeningRaid(begun(raids)))).toEqual([true, true, true, false, false]);
     expect([0, 1, 2, 3, 4].map((raids) => isEarlyRaid(begun(raids)))).toEqual([false, true, true, false, false]);
     expect(OPENING_RAIDS).toBe(3);
-    expect(isEarlyRaid({ raidRecord: { 'greystone-vale': { deployed: 1 }, 'route-1': { deployed: 1 } } })).toBe(false);
+    expect(isEarlyRaid({ raidRecord: { 'greystone-vale': { deployed: 2 }, 'route-1': { deployed: 1 } } })).toBe(false);
   });
 
   it('runs on the short clock for the opening raids, and on the full one from the fourth', () => {

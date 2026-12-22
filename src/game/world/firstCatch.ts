@@ -13,20 +13,19 @@ import type { WorldEntity } from './npcs';
  * one-Pokemon team was wiped by the first wild Pokemon it met: one faint is
  * the whole raid.
  *
- * So the first raid starts with a catch. Mill Square already has Pidgey
- * walking about the landing - scenery, which say their cry and nothing else.
- * On a first raid the nearest of them is wild. The objective chip and the gold
- * arrow go to it first, Oak says to walk up and press SPACE, and the fight
+ * So the first raid is a catch, and nothing else (Olly, 22 Dec 2026: "the first
+ * mission should be get pidgy"; `hub/pidgeyMission.ts`). Mill Square already has
+ * Pidgey walking about the landing - scenery, which say their cry and nothing
+ * else. On this raid the nearest of them is wild. The objective chip and the
+ * gold arrow go to it, Oak says to walk up and press SPACE, and the fight
  * teaches the one rule a catch needs, at the moment it is true: "It's weak!
- * Throw a BALL now" (`catchLessonMessage`). Nothing is rigged. A Pidgey
- * knocked out is gone, and the square's other Pidgey is the retry, once.
+ * Throw a BALL now" (`catchLessonMessage`). A ball thrown then holds, and one
+ * knocked out has another close by for as long as it takes, because nobody goes
+ * home without one: nothing hunts them, no clock is on the screen, and the ride
+ * comes the moment it is caught.
  *
- * Once it is caught, the pack, the risk and the choice are each said once,
- * while they matter: it rides in the pack, it is the player's only once they
- * are out, and the hunter who has heard it comes from the far side of the
- * player from the way out, between them and the stake (`HunterPack.comeFor`).
- * From then on it is an ordinary first raid with something to lose. And from
- * raid two the team is two, so one faint is no longer the raid.
+ * What is at stake is the raid after it, out for JOY's bag with two on the
+ * team, so one faint is no longer the raid.
  *
  * Level 2 is the teaching fight's measured level (`teachingEncounter.ts`): Tackle
  * only, and every starter wins it 99 times in 100.

@@ -47,7 +47,6 @@ describe('the first three missions, eight words a box', () => {
     // Mission 1: the rail.
     ...oakOpeningLines(),
     rivalTakesItLine('squirtle'),
-    OAK_WANTS_A_PIDGEY,
     ...FIRST_WORDS.lab.lines.map((line) => said('OAK', line)),
     // The first raid.
     ...FIRST_CATCH_LANDING_LINES,
@@ -86,6 +85,11 @@ describe('the first three missions, eight words a box', () => {
     OAK_SENDS_YOU_IN,
     said('OAK', getErrand('oaks-parcel')!.asks[0]),
   ];
+
+  // The first thing anybody asks of a player, and nine: cut to eight it loses the spaceship or the PIDGEY.
+  it('and nine in the one that starts it all', () => {
+    expect(wordsIn(OAK_WANTS_A_PIDGEY)).toBe(9);
+  });
 
   it.each(boxes)('%s', (box) => {
     expect(wordsIn(box)).toBeLessThanOrEqual(8);

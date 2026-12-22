@@ -667,7 +667,6 @@ import {
   errandForItem,
   errandIt,
   errandKeeperSaid,
-  errandThing,
   errandThingSaid,
   favoursInHand,
   isTheGiversOwn,

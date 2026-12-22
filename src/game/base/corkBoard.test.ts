@@ -178,7 +178,7 @@ describe("Oak's cork board, up close", () => {
   // The captain, 4 Dec 2026: a mission is Oak's red ribbon wherever it appears.
   it("seals a mission in red wax and names it on Oak's ribbon, and nothing else", () => {
     const [crate] = corkBoard(baseGame({ progress: { errands: withErrandAsked(undefined, 'brocks-crate') } })).slips;
-    const number = BANK_MISSIONS.findIndex(({ errand }) => errand.id === 'brocks-crate') + 1;
+    const number = BANK_MISSIONS.findIndex(({ errand }) => errand.id === 'brocks-crate') + 2;
     expect(crate.mission).toEqual({ number, title: "BROCK'S CRATE" });
     const markup = corkBoardMarkup(corkBoard(baseGame({ progress: { errands: withErrandAsked(undefined, 'brocks-crate') } })));
     expect(markup).toContain('class="cork-slip is-favour is-mission"');

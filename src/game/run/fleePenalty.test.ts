@@ -53,7 +53,8 @@ describe('one escape, said and charged', () => {
   it.each([
     [1, 20_000, 'FLEE -20s', '0:20'],
     [2, 20_000, 'FLEE -20s', '0:20'],
-    [3, 40_000, 'FLEE -40s', '0:40'],
+    [3, 20_000, 'FLEE -20s', '0:20'],
+    [4, 40_000, 'FLEE -40s', '0:40'],
   ])("on a save's raid %i it is %ims, on the command, off the clock and on the result", (raid, costMs, label, said) => {
     const durationMs = raidClockFor({ raidRecord: { 'greystone-vale': { deployed: raid - 1 } } });
     const manager = startedRun(durationMs);

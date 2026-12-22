@@ -46,14 +46,14 @@ function landedOn(count: number, durationMs = RAID_DURATION_MS): Driven {
   return driven;
 }
 
-describe("the third raid's clock, longer than the two before it (Olly, 22 Dec 2026)", () => {
+describe("the fourth raid's clock, longer than the three before it (Olly, 22 Dec 2026)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     played.names = [];
   });
 
   it('waits at 2:30 while the player falls and reads, then winds up to 5:00 once and is the raid’s own again', () => {
-    const scene = landedOn(3);
+    const scene = landedOn(4);
     expect(scene.clockWinding(RAID_DURATION_MS)?.shownMs).toBe(OPENING_RAID_DURATION_MS);
     scene.arrival = undefined;
     scene.dialogBox.visible = true;
@@ -72,7 +72,7 @@ describe("the third raid's clock, longer than the two before it (Olly, 22 Dec 20
   });
 
   it('is on no other raid', () => {
-    for (const [count, durationMs] of [[1, OPENING_RAID_DURATION_MS], [2, OPENING_RAID_DURATION_MS], [4, RAID_DURATION_MS]]) {
+    for (const [count, durationMs] of [[1, OPENING_RAID_DURATION_MS], [2, OPENING_RAID_DURATION_MS], [3, OPENING_RAID_DURATION_MS], [5, RAID_DURATION_MS]]) {
       expect(landedOn(count, durationMs).clockWinding(durationMs), `raid ${count}`).toBeNull();
     }
   });

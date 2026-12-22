@@ -5010,6 +5010,7 @@ export class BaseScene extends Phaser.Scene {
         const loaded = written ? this.saveManager.load() : null;
         // Storage would not have it: she has still asked, for as long as this page is open.
         this.savedGame = loaded ?? { ...this.savedGame, raidProgress: { ...this.savedGame.raidProgress, errands: withJoysMission(this.savedGame.raidProgress.errands) } };
+        this.theHallAsItIsNow();
         this.partnerOutOfItsBall(null);
         pidgey?.goesBackIn();
         this.walkers.forEach((walker) => sameTile(walker.tile, at) && walker.destroy());
@@ -5029,6 +5030,28 @@ export class BaseScene extends Phaser.Scene {
         }
       },
     );
+  }
+
+  /**
+   * What the hall is holding, over the save as it now stands: everybody JOY has
+   * just mended, and the PIDGEY on the bench. Left as it was, the edge drew them
+   * hurt and the raid would have taken them so.
+   */
+  private theHallAsItIsNow(): void {
+    const { kit } = this;
+    if (!kit) {
+      return;
+    }
+    const { stash, raidProgress } = this.savedGame;
+    kit.game = this.savedGame;
+    kit.flow.rebase(stash);
+    for (const id of raidProgress.lastBench ?? []) {
+      if (!kit.flow.party.some((stored) => stored.id === id)) {
+        kit.flow.togglePokemon(id);
+      }
+    }
+    this.furniture?.show(kit.flow, partnerOf(stash)?.id ?? null);
+    this.sayStationNotes();
   }
 
   /**

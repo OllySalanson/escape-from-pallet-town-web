@@ -193,6 +193,8 @@ export interface ExtractionReport {
   readonly closeCall?: string;
   readonly haulTier: HaulTier;
   readonly clockLabel: string;
+  /** A raid with no clock on its screen (`RunPlan.pidgeyMission`): the result says nothing of one either. */
+  readonly noClock?: true;
   readonly elapsedMs: number;
   readonly durationMs: number;
   /** Everything the stash gained (ESCAPED) or lost for good (WIPED). */
@@ -537,6 +539,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     haulTier,
     // 'used': '1:32 of 5:00' was read as time left as often as time taken (AI playtest, 22 Nov 2026).
     clockLabel: `${formatElapsedClock(snapshot.elapsedMs)} used of ${formatRaidClock(input.durationMs)}`,
+    ...(input.pidgeyMission ? { noClock: true as const } : {}),
     elapsedMs: snapshot.elapsedMs,
     durationMs: input.durationMs,
     ledger,

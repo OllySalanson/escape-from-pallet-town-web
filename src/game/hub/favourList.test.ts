@@ -148,7 +148,7 @@ describe('the favours list', () => {
     const favour = ERRANDS.find((errand) => errand.mission === undefined)!;
     const markup = favourListMarkup(favourEntries({ ...GYMS_BEATEN, errands: withErrandAsked(withErrandAsked(undefined, favour.id), joy.id) }, nothing, 0));
     const rowOf = (id: string) => new RegExp(`<button[^>]*data-shows="favour-${id}"[^>]*>(.*?)</button>`).exec(markup)![1];
-    expect(rowOf(joy.id)).toContain('<span class="mission-ribbon-coin" aria-hidden="true">1</span>');
+    expect(rowOf(joy.id)).toContain('<span class="mission-ribbon-coin" aria-hidden="true">2</span>');
     expect(rowOf(joy.id)).toContain("JOY'S MEDICINE BAG");
     expect(rowOf(favour.id)).not.toContain('mission-ribbon');
     expect(rowOf(favour.id)).toContain(`<strong class="px-name">${errandThing(favour)}</strong>`);

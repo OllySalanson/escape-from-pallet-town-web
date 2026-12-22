@@ -29,7 +29,6 @@ import {
   OAK_AT_THE_RAIL,
   OAK_DONT_GO,
   OAK_GO_ON,
-  OAK_OVER_YOU_GO,
   OAK_SEE_JOY,
   OAK_THAT_CAN_WAIT,
   OAK_WAITS_FOR_HIS_LAB,
@@ -38,6 +37,7 @@ import {
   receivedLine,
   starterQuestion,
 } from '../base/starterTable';
+import { OAK_WANTS_A_PIDGEY } from '../base/pidgeyFindsJoy';
 import { buildRoom, roomNamed } from '../base/rooms';
 import { withErrandAsked } from '../hub/errands';
 import { gameBeforeChoosing, startNewGame } from '../save/newGame';
@@ -184,7 +184,7 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
       expect(handedOver.collision[y][x]).toBe(false);
     }
     expect(handedOver.things.some((thing) => thing.starter)).toBe(false);
-    expect(handedOver.things.find((thing) => thing.name === 'PROF. OAK')?.lines).toEqual([OAK_OVER_YOU_GO]);
+    expect(handedOver.things.find((thing) => thing.name === 'PROF. OAK')?.lines).toEqual([OAK_WANTS_A_PIDGEY]);
     // FireRed's rival takes the one that beats yours: water beats fire, grass water, fire grass.
     expect(rivalStarterFor('charmander')).toBe('squirtle');
     expect(rivalStarterFor('squirtle')).toBe('bulbasaur');
@@ -364,17 +364,19 @@ describe('choosing, from the room', () => {
     expect(went[0].room).toBe(CHOOSING_ROOM);
   });
 
-  it("hands the ball over, BLUE takes his, and the rail is the player's with nothing more said", () => {
+  it('hands the ball over, BLUE takes his, and OAK says the one thing he wants', () => {
     const storage = new MemoryStorage();
     const manager = new SaveManager(storage);
     const game = startNewGame(manager, 'bulbasaur')!;
     const said: string[] = [];
     const rival: string[] = [];
+    const sent = vi.fn();
     const scene = BaseScene.prototype as unknown as Record<string, unknown>;
     const stand = {
       saveManager: manager,
       savedGame: game,
       hearFirstWords: scene.hearFirstWords,
+      oakSendsForAPidgey: sent,
       say: (lines: readonly string[], _about: unknown, then?: () => void) => {
         said.push(...lines);
         then?.();
@@ -397,9 +399,11 @@ describe('choosing, from the room', () => {
     expect(said[0]).toContain('BULBASAUR');
     // BLUE takes the one that beats it after the fanfare.
     expect(rival).toEqual(['charmander']);
+    // And then MISSION 1 (`hub/pidgeyMission.ts`), once BLUE has gone in.
+    expect(sent).toHaveBeenCalledOnce();
     // Whose the town's cloud is waits for its own edge after the first raid
-    // (`oakWalkedOnFoot.test.ts`); the square's
-    // want is JOY's to give, ringing in after the first catch.
+    // (`oakWalkedOnFoot.test.ts`); the square's want is JOY's to give, when the
+    // PIDGEY has found her.
     expect(said.join(' ')).not.toMatch(/cloud|MEDICINE BAG/);
     expect(manager.load()?.raidProgress.firstWordsHeard ?? []).not.toContain('lab');
   });

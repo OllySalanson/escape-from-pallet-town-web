@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { healDayOf, MAX_PENDING_RECOVERY_MS } from '../hub/recovery';
 import { PIDGEY, Pokemon } from '../pokemon';
 import type { RaidProgress } from '../save/SaveManager';
+import { withJoysMission } from './bankMissions';
 import { baseGame } from './baseGames.testkit';
 import { joyForTheFaintedPartner } from './faintedPartner';
 
@@ -30,8 +31,14 @@ describe('where Oak takes a player whose partner is fainted', () => {
   });
 
   it("is her at the cloud's edge while her Center is under it - and nobody, with none left standing: he brings them round himself at the rail", () => {
-    expect(joyForTheFaintedPartner(home({}))).toBe('cloud-edge');
-    expect(joyForTheFaintedPartner(home({}, { alone: true }))).toBeNull();
+    const outForHerBag = { errands: withJoysMission(undefined) };
+    expect(joyForTheFaintedPartner(home(outForHerBag))).toBe('cloud-edge');
+    expect(joyForTheFaintedPartner(home(outForHerBag, { alone: true }))).toBeNull();
+  });
+
+  it('is nobody at all until JOY has run in: she has not been met', () => {
+    expect(joyForTheFaintedPartner(home({}))).toBeNull();
+    expect(joyForTheFaintedPartner(home({ raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } }, pokedexOwned: [4, 16] }))).toBeNull();
   });
 
   it("gives way to a tour, to her at the shore or to the key's owner, while one is owed", () => {
@@ -47,11 +54,11 @@ describe('where Oak takes a player whose partner is fainted', () => {
       freeHealDay: healDayOf(today),
       pendingRecoveryMs: MAX_PENDING_RECOVERY_MS,
     });
-    const spent = spentAfter(2);
+    const spent = spentAfter(3);
     expect(joyForTheFaintedPartner(spent, false, today)).toBeNull();
     expect(joyForTheFaintedPartner(spent, true, today)).toBe('center');
     expect(joyForTheFaintedPartner({ ...spent, pendingRecoveryMs: 0 }, false, today)).toBe('center');
-    // Before the second raid she charges nothing (`hub/firstRaid.ts` `isOpeningRaid`), so she never turns them away.
-    expect(joyForTheFaintedPartner(spentAfter(1), false, today)).toBe('center');
+    // On the short clock she charges nothing (`hub/firstRaid.ts` `isOpeningRaid`), so she never turns them away.
+    expect(joyForTheFaintedPartner(spentAfter(2), false, today)).toBe('center');
   });
 });
