@@ -1263,14 +1263,15 @@ and so does `pokedexMet.mjs`. `docs/screens/raid-survives-reload/` is what
 loses the page during the jump itself, at the rail, in the hop and in the fall,
 and wants them to come down where they were falling to with everything they packed.
 
-`twoTabRaid.mjs <test-mode build url> <out dir> [--port=N] [--before] [--frozen]`
+`twoTabRaid.mjs <test-mode build url> <out dir> [--port=N] [--before] [--frozen] [--title [--device=laptop|portrait|small]]`
 is the other two-tab case: a fresh second tab, whose copy of the save is
 current, at the base while a raid is out in the first. It leaves the deployed
 Pidgey at the Day-Care and takes the deployed Charmander's Leftovers at BILL'S
 PC, then runs tab A's clock out, and fails if the base touched either or the
 wipe did not take the Pidgey. `--frozen` freezes tab A mid-raid instead, lets
 tab B take the raid up (`run/raidResume.ts`) and then walks tab A out; nothing
-may be banked and tab B's raid must still be out.
+may be banked and tab B's raid must still be out. `--title` only looks at tab
+B's title, which has to say the raid is on in another tab until that tab closes.
 `--before` reports what a build without the fix does rather than failing. A
 plain build asks a name on the title, which it answers LATER.
 `docs/screens/two-tab-raid/` is what it photographs.

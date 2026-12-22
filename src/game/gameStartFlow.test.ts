@@ -57,6 +57,7 @@ import { PrimaryStatus } from './pokemon/battle/status';
 import { BootScene } from './scenes/BootScene';
 import { HubScene } from './scenes/HubScene';
 import { StarterScene } from './scenes/StarterScene';
+import { raidHeartbeat } from './run/raidInFlight';
 import { TitleScene } from './scenes/TitleScene';
 import { SaveManager } from './save/SaveManager';
 import { startNewGame } from './save/newGame';
@@ -448,7 +449,7 @@ describe('game start flow', () => {
       playtestSaveManager: { describe: () => ({ kind: 'none' }) },
       summary,
       playtestSummary: { kind: 'none' },
-      menu: titleMenu(summary, false, true),
+      menu: titleMenu(summary, false, 'out'),
       choice: 'give-up-raid',
       hasStarted: false,
       redraw: vi.fn(),
@@ -499,7 +500,7 @@ describe('game start flow', () => {
       playtestSaveManager: { describe: () => ({ kind: 'none' }) },
       summary,
       playtestSummary: { kind: 'none' },
-      menu: titleMenu(summary, false, true),
+      menu: titleMenu(summary, false, 'out'),
       choice: pressed,
       hasStarted: false,
       still: false,
@@ -530,5 +531,52 @@ describe('game start flow', () => {
     stand.chooseSelected();
     expect(start.mock.calls).toEqual([[goesTo, expect.objectContaining(told)]]);
     expect(saves.load(), 'nothing is gone until the film has been seen').not.toBeNull();
+  });
+
+  // A veteran, 22 Dec 2026: the title said nothing, and the harbour had nobody in it, until JUMP was refused.
+  it.each([
+    { how: 'came home', pulseLeft: false, after: { kind: 'game', pokemon: 3, badges: 0, raids: 2, mission: 4 }, says: '3 POKÉMON · MISSION 4' },
+    // Its last pulse is still a moment old: it is the browser that says nobody is there.
+    { how: 'was closed', pulseLeft: true, after: { kind: 'game', pokemon: 2, badges: 0, raids: 1, mission: 4, raidOut: 'raid-1' }, says: 'MISSION 4 · RAID STILL ON' },
+  ])('says another tab is playing the raid for as long as it is, and not once that tab $how', async ({ pulseLeft, after, says }) => {
+    const out = { kind: 'game', pokemon: 2, badges: 0, raids: 1, mission: 4, raidOut: 'raid-1' } as const;
+    let playing = true;
+    let beating = true;
+    const pulse = vi.spyOn(raidHeartbeat, 'liveElsewhere').mockImplementation(() => beating);
+    const asked = vi.spyOn(raidHeartbeat, 'stillLiveElsewhere').mockImplementation(() => {
+      // The pulse of a page that is gone is taken away as the browser is asked.
+      beating = playing;
+      return Promise.resolve(playing);
+    });
+    const waiting: (() => void)[] = [];
+    const title = Object.create(TitleScene.prototype) as TitleScene;
+    const stand = title as unknown as { choice: string; menu: TitleMenu; menuNow(): TitleMenu; askWhetherTheRaidIsLeft(): void };
+    Object.assign(title as unknown as Record<string, unknown>, {
+      saveManager: { describe: () => (playing ? out : after) },
+      summary: out,
+      restarted: false,
+      choice: 'continue',
+      hasStarted: false,
+      sitting: 1,
+      time: { delayedCall: (_ms: number, then: () => void) => waiting.push(then) },
+      showMenu(menu: TitleMenu, choice: string) {
+        stand.menu = menu;
+        stand.choice = choice;
+      },
+    });
+    stand.menu = stand.menuNow();
+    expect(stand.menu.choices[0].detail).toBe('RAID ON IN ANOTHER TAB');
+    expect(stand.menu.choices.map(({ id }) => id), 'nor is it theirs to give up from here').not.toContain('give-up-raid');
+
+    stand.askWhetherTheRaidIsLeft();
+    await vi.waitFor(() => expect(waiting).toHaveLength(1));
+    expect(stand.menu.choices[0].detail, 'still on').toBe('RAID ON IN ANOTHER TAB');
+    playing = false;
+    beating = pulseLeft;
+    waiting[0]();
+    await vi.waitFor(() => expect(stand.menu.choices[0].detail).toBe(says));
+    expect(stand.choice).toBe('continue');
+    pulse.mockRestore();
+    asked.mockRestore();
   });
 });
