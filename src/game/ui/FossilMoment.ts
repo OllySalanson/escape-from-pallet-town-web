@@ -1,13 +1,13 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { evolvedAt, type Mote } from '../feel/evolves';
-import { CRACKS_MS, EYES_MS, FALLS_MS, FOSSIL_EYES, FOSSIL_WAKES, FOSSIL_WAKES_MS, fossilAt, fromTheEyes, isCrack, pieceAt, pieceOf, PIECES, STILL_MS, type Eye } from '../feel/fossilWakes';
+import { CRACKS_MS, EYES_MS, FALLS_MS, FOSSIL_EYES, FOSSIL_WAKES, FOSSIL_WAKES_MS, fossilAt, fromTheEyes, isCrack, pieceAt, pieceOf, PIECES, STILL_MS, type Eye, type FossilNow } from '../feel/fossilWakes';
 import { pressAt } from '../feel/stoneMoment';
 import type { PokemonBase } from '../pokemon/PokemonBase';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { MenuOverlay } from './MenuOverlay';
-import { css, DARK, drawWall, fitted, mixed, PIC, WHITE, type Ink } from './momentStage';
+import { css, DARK, drawWall, fitted, mixed, PIC, shapeOf, WHITE, type Ink } from './momentStage';
 import { escapeAttribute } from './pixelUi';
 
 export interface FossilMomentView {
@@ -22,13 +22,13 @@ export interface FossilMomentView {
 const ROCK: readonly Ink[] = [[34, 32, 44], [70, 66, 80], [104, 98, 110], [138, 132, 140], [170, 164, 168]];
 const AMBER: readonly Ink[] = [[52, 24, 16], [104, 52, 20], [152, 84, 28], [192, 120, 44], [224, 160, 76]];
 const LIGHT: Ink = [255, 236, 168];
-/** What is said takes this much of the foot of the picture. */
-const WORDS_PX = 46;
+/** What is said stands this far off the foot of the picture. */
+const WORDS_OFF = 8;
 const RAYS = 12;
 const RAY_WIDE = 0.11;
 /** The most of the picture it fills, and the biggest a pixel of it is. */
 const FILLS = 0.84;
-const BIGGEST = 4;
+const BIGGEST = 6;
 /** A crack is heard this often as they run. */
 const TICKS_MS = 95;
 
@@ -42,6 +42,8 @@ interface Piece {
 
 interface Cut {
   readonly image: HTMLImageElement;
+  /** All of it, in the dark. */
+  readonly shape: HTMLCanvasElement;
   readonly pieces: readonly (Piece | null)[];
   readonly eyes: readonly Eye[];
   readonly left: number;
@@ -91,6 +93,8 @@ class FossilMoment {
   private cut: Cut | undefined;
   private ms = 0;
   private isDone = false;
+  /** The most room what is said has taken of the foot of the picture. */
+  private words = 0;
   private readonly tick = (_time: number, deltaMs: number): void => this.step(deltaMs);
   private readonly shut = (): void => this.destroy();
 
@@ -164,12 +168,15 @@ class FossilMoment {
   private draw(): void {
     const canvas = this.root.querySelector<HTMLCanvasElement>('[data-moment-picture]');
     const context = canvas?.getContext('2d');
-    if (!canvas || !context || fitted(canvas) === 0) {
+    const unit = canvas && context ? fitted(canvas) : 0;
+    if (!canvas || !context || unit === 0) {
       return;
     }
     this.cut ??= this.cutUp();
     const { width: wide, height: high } = canvas;
-    const field = high - WORDS_PX;
+    // One line or two, and it never moves for the second thing said.
+    this.words = Math.max(this.words, Math.ceil((this.root.querySelector<HTMLElement>('.moment-stage-words')?.offsetHeight ?? 0) / unit) + WORDS_OFF);
+    const field = high - this.words;
     const { cut } = this;
     context.imageSmoothingEnabled = false;
     context.clearRect(0, 0, wide, high);
@@ -192,7 +199,7 @@ class FossilMoment {
         const side = Math.round(PIC * scale * ends.swell);
         context.drawImage(cut.image, x - Math.round(((cut.left + cut.right) / 2) * scale * ends.swell), top + Math.round((cut.feet * scale) - cut.feet * scale * ends.swell), side, side);
       } else {
-        this.drawStone(context, cut, left, top, scale, now.open, now.cracked);
+        this.drawStone(context, cut, { left, top, scale }, now);
       }
     }
     context.globalAlpha = 1;
@@ -205,7 +212,7 @@ class FossilMoment {
     }
   }
 
-  private drawStone(context: CanvasRenderingContext2D, cut: Cut, left: number, top: number, scale: number, open: number, cracked: number): void {
+  private drawStone(context: CanvasRenderingContext2D, cut: Cut, { left, top, scale }: { readonly left: number; readonly top: number; readonly scale: number }, { dark, open, cracked, dim }: FossilNow): void {
     const side = PIC * scale;
     if (this.ms >= FALLS_MS && !this.still) {
       context.drawImage(cut.image, left, top, side, side);
@@ -220,6 +227,11 @@ class FossilMoment {
         context.drawImage(piece.canvas, left + at.x * scale, top + at.y * scale, side, side);
       }
     });
+    if (dim > 0) {
+      context.globalAlpha = dim * dark;
+      context.drawImage(cut.shape, left, top, side, side);
+      context.globalAlpha = dark;
+    }
     // Its own eyes, in its own colours, from the middle of each outwards.
     for (const { x, y, wide, high } of cut.eyes) {
       const rows = Math.round(high * open);
@@ -303,7 +315,7 @@ class FossilMoment {
       }
     }
     cracks.forEach((them) => them.sort((a, b) => a.away - b.away));
-    return { image, pieces, eyes: this.eyes, ...box };
+    return { image, shape: shapeOf(image, DARK), pieces, eyes: this.eyes, ...box };
   }
 
   /** A pixel of it in stone: as light as it is alive, and a lid with a line along it over each of its eyes. */

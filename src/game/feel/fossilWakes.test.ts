@@ -21,6 +21,7 @@ describe('a fossil waking', () => {
     expect(all[CRACKS_MS].open).toBe(1);
     expect(all.slice(0, CRACKS_MS + 1).every(({ cracked }) => cracked === 0)).toBe(true);
     // The cracks have got to the ends of it before any of it comes off.
+    expect(all[FALLS_MS].dim).toBe(0);
     expect(all[FALLS_MS].cracked).toBe(fromTheEyes(FOSSIL_EYES.kabuto, 1_000, 1_000));
   });
 

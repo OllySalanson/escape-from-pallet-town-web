@@ -36,6 +36,8 @@ export const FALLS_MS = 2_440;
 const COMING_OFF_MS = 420;
 const FALL_MS = 460;
 export const FOSSIL_WAKES_MS = FALLS_MS + COMING_OFF_MS + FALL_MS;
+/** Until light comes out of it there is hardly any on it. */
+const DIM = 0.62;
 /** With less motion: the stone with its eyes open, and then what it is. */
 export const STILL_MS = 1_400;
 
@@ -100,12 +102,14 @@ export interface FossilNow {
   readonly shake: number;
   /** How much light there is behind it. */
   readonly lit: number;
+  /** How much of the dark is on the stone. None of it is ever on its eyes. */
+  readonly dim: number;
 }
 
 /** It, `ms` after the machine is opened. */
 export function fossilAt(ms: number, still = false): FossilNow {
   if (still) {
-    return { dark: 1, open: 1, cracked: 0, shake: 0, lit: 0.3 };
+    return { dark: 1, open: 1, cracked: 0, shake: 0, lit: 0.3, dim: DIM };
   }
   const blink = ms >= BLINKS_MS && ms < BLINKS_MS + BLINK_MS;
   const cracking = held((ms - CRACKS_MS) / CRACKING_MS);
@@ -117,6 +121,7 @@ export function fossilAt(ms: number, still = false): FossilNow {
     cracked: cracking ** 1.7 * FURTHEST,
     shake: isShaking ? (Math.floor(ms / 45) % 2 === 0 ? 1 : -1) * (cracking > 0.6 ? 1 : Math.floor(ms / 180) % 2) : 0,
     lit: held((ms - EYES_MS) / 500) * 0.3 + cracking * 0.7,
+    dim: DIM * (1 - cracking),
   };
 }
 

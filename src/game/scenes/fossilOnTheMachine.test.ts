@@ -13,7 +13,7 @@ vi.mock('phaser', () => ({
     GameObjects: { Container: class {}, Sprite: class {}, Rectangle: class {}, Text: class {} },
   },
 }));
-const opened = vi.hoisted(() => ({ is: true, view: undefined as unknown, done: undefined as (() => void) | undefined }));
+const opened = vi.hoisted((): { is: boolean; view?: unknown; done?: () => void } => ({ is: true }));
 vi.mock('../ui/FossilMoment', () => ({
   openFossilMoment: (_scene: unknown, view: unknown, _still: boolean, onDone: () => void) => {
     Object.assign(opened, { view, done: onDone });
