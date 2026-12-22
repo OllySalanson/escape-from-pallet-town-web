@@ -72,14 +72,17 @@ const fallen = (elapsedMs: number): number => unit(1 - (TOUCH_DOWN_MS - elapsedM
 
 /** Which way the view looks as the cloud opens, with nothing down there of theirs. */
 const LOOKS = -0.7;
-/** How far to one side of what they left behind it looks when there is something, or whoever is falling would be in front of it. */
-const PAST_THEM = 0.32;
+/** With something of theirs down there it looks this far past it, or whoever is falling would be in front of it, and holds there this much of the way down before it turns. */
+const PAST_IT = 0.34;
+const HOLDS_TILL = 0.36;
 
-/** The view this far through the fall, 0 to 1: out of the cloud looking over the valley - this way of it - and down to the raid's own map. */
-export function diveCamera(t: number, middle: Spot, screen: Screen, looks = LOOKS): LandCamera {
+/** The view this far through the fall, 0 to 1: out of the cloud looking over the valley, to what they left behind if there is any, and down to the raid's own map. */
+export function diveCamera(t: number, middle: Spot, screen: Screen, toIt: number | null = null): LandCamera {
+  const looks = toIt === null ? LOOKS : toIt + (toIt < 0 ? -PAST_IT : PAST_IT);
+  const turned = toIt === null ? eased(t * 1.15) : eased(t, HOLDS_TILL, 0.97);
   const from: LandView = { x: middle.x, y: middle.y - 40, yaw: looks, size: 0.3, row: screen.height * 0.74, tilt: 0.46, back: 700 };
   const view = viewBetween(from, mapView(middle, screen), t ** 1.7);
-  return cameraFor({ ...view, yaw: looks * (1 - eased(t * 1.15)) });
+  return cameraFor({ ...view, yaw: looks * (1 - turned) });
 }
 
 /** Somebody falling: where the bottom of their picture is once they are down, and what they look like from each side at each step. */
@@ -147,8 +150,7 @@ export class DivePainter {
 
   private camera(t: number, middle: Spot): LandCamera {
     const { screen, spark, you } = this.kit;
-    const way = spark ? wayTo(you.foot, spark) : null;
-    return diveCamera(t, middle, screen, way === null ? LOOKS : way + (way > 0 ? -PAST_THEM : PAST_THEM));
+    return diveCamera(t, middle, screen, spark ? wayTo(you.foot, spark) : null);
   }
 
   /** What they left behind last time, shining: at the edge of the screen that is its way once they are too low to see it, and gone as they are down. */
