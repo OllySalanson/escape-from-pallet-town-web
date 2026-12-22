@@ -556,6 +556,11 @@ the pack is not put on with the first step, or the view comes back down by more
 than a few pixels a frame (`docs/screens/partner-send-out/`). `--before` only
 films, for a build from before the send-out.
 
+`planetHeist.mjs <pixels build url> <dir> [--window=WxH] [--phone] [--at=0,200,...]`
+photographs a new game's first seconds in the hall at the moments named: TEAM
+PLANET's ship going down the pit and the pair of them over the rail after it
+(`docs/screens/planet-heist/`).
+
 `followTheWay.mjs` walks the harbour's player to where its floor arrow points, by
 held keys a straight run at a time: since nobody walks them in after JOY's "Come
 with me!", every driver of the first homecoming (`firstRaid.mjs --home`,
