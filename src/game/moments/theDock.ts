@@ -1,3 +1,4 @@
+import type { BaseMapDefinition } from '../base/baseMap';
 import type { WindowLight } from '../base/homeClock';
 import { DITHER, ink, into } from '../homeward/homewardInks';
 import { chance } from '../homeward/homewardTown';
@@ -28,6 +29,12 @@ export const THE_DOCK = true;
 /** The planks at the end of the ferry pier, and the way off them. */
 const END = { y: 51, from: 27, to: 29 } as const;
 export const atTheEndOfThePier = ({ x, y }: GridPosition): boolean => THE_DOCK && y === END.y && x >= END.from && x <= END.to;
+
+/** The first row of the harbour the open sea is on: anything over it is a pond, or the shallows of a beach. */
+const SEA_FROM = 41;
+/** Whether the open sea is at a tile, on the harbour's map or off the edge of it. */
+export const isOpenSea = ({ width, height, terrain }: Pick<BaseMapDefinition, 'width' | 'height' | 'terrain'>, x: number, y: number): boolean =>
+  y >= height || (y >= SEA_FROM && (x < 0 || x >= width || terrain[y][x] === 'water'));
 
 /** How long somebody stood there doing nothing has to be, to sit down of their own accord. */
 export const SITS_AFTER_MS = 2_500;

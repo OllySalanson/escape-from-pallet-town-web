@@ -85,13 +85,27 @@ function lay(into: Uint32Array, width: number, tile: Uint32Array | null, left: n
   }
 }
 
-function propStanding(prop: PropDefinition, tile: TileInks): Inked {
+/** How many of a thing's rows, from its foot up, are ground to walk on rather than any of it that stands: all of a rug or a jetty, and the planks of a pier that leaves from under a gate. */
+function rowsToWalkOn({ width, height, cells }: PropDefinition): number {
+  const drawn = cells.filter((cell) => cell.tile >= 0 && !cell.canopy);
+  if (cells.every((cell) => !cell.canopy) && drawn.filter((cell) => cell.solid).length * 3 <= drawn.length) {
+    return height;
+  }
+  let rows = 0;
+  while (rows < height && cells.slice((height - 1 - rows) * width, (height - rows) * width).every((cell) => cell.tile < 0 || (!cell.solid && !cell.canopy))) {
+    rows += 1;
+  }
+  return rows;
+}
+
+/** A thing that stands, but for whatever rows at its foot are walked on. */
+function propStanding(prop: PropDefinition, rows: number, tile: TileInks): Inked {
   const brim = prop.brim ? 1 : 0;
   const width = prop.width * TILE;
-  const height = (prop.height + brim) * TILE;
+  const height = (rows + brim) * TILE;
   const inks = new Uint32Array(width * height);
   prop.brim?.tiles.forEach((each, column) => lay(inks, width, each < 0 ? null : tile(each), column * TILE, 0));
-  prop.cells.forEach((cell, index) => {
+  prop.cells.slice(0, rows * prop.width).forEach((cell, index) => {
     lay(inks, width, cell.tile < 0 ? null : tile(cell.tile), (index % prop.width) * TILE, (Math.floor(index / prop.width) + brim) * TILE, cell.flipX === true);
   });
   return { width, height, inks };
@@ -233,9 +247,12 @@ export function standLandUp(map: LandSource, left: number, top: number, across: 
     if (clouded(Math.max(left, Math.min(left + across - 1, x)), Math.max(top, Math.min(top + down - 1, y + prop.height - 1)))) {
       continue;
     }
-    if (prop.cells.every((cell) => !cell.solid)) {
-      // Planks, a pier, a rug: it lies on the ground.
+    const rows = prop.height - rowsToWalkOn(prop);
+    if (rows < prop.height) {
       prop.cells.forEach((cell, index) => {
+        if (index < rows * prop.width) {
+          return;
+        }
         const column = x - left + (index % prop.width);
         const row = y - top + Math.floor(index / prop.width);
         if (cell.tile >= 0 && column >= 0 && row >= 0 && column < across && row < down) {
@@ -243,17 +260,19 @@ export function standLandUp(map: LandSource, left: number, top: number, across: 
           cells[at] = floor.over(cells[at], `${cell.tile}${cell.flipX ? 'f' : ''}`, (into) => lay(into, TILE, tile(cell.tile), 0, 0, cell.flipX === true));
         }
       });
+    }
+    if (rows === 0) {
       continue;
     }
     let picture = pictures.get(prop);
     if (!picture) {
-      picture = propStanding(prop, tile);
+      picture = propStanding(prop, rows, tile);
       pictures.set(prop, picture);
     }
     const lights = map.lights?.(x, y);
     things.push({
-      picture: lights ? laidOver(picture, lights, -LIGHTS_REACH, picture.height - prop.height * TILE - LIGHTS_REACH) : picture,
-      x: (x + prop.width / 2) * TILE, y: (y + prop.height / 2) * TILE, wide: prop.width * TILE, deep: prop.height * TILE,
+      picture: lights ? laidOver(picture, lights, -LIGHTS_REACH, picture.height - rows * TILE - LIGHTS_REACH) : picture,
+      x: (x + prop.width / 2) * TILE, y: (y + rows / 2) * TILE, wide: prop.width * TILE, deep: rows * TILE,
     });
   }
   return { floor: { cells, atlas: floor.atlas(), across, down, left: left * TILE, top: top * TILE }, things };
