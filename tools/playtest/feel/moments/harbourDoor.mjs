@@ -2,6 +2,7 @@ import { SAVE_KEY, WHOLE_HARBOUR } from '../../deploy.mjs';
 
 // Up to the POKéMON CENTER from its street in a harbour with every keeper home, in at its door, and back out again.
 export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
+  await page.waitFor(sceneIs('title'), { timeoutMs: 90_000, what: 'the title' });
   await press('Space', 600);
   await until(`${GAME}.scene.getScene('base')?.takeStarterForDriver?.('charmander') === true`, 'the choice of a partner');
   await until(`${sceneIs('base')} && localStorage.getItem('${SAVE_KEY}') !== null`, 'the harbour');
