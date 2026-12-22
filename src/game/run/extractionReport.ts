@@ -540,8 +540,8 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
         ? 'Nothing new in the pack.'
         : 'Nothing new.'
       : lostPack !== null
-        ? `Only your ${lostPack.name} went down outside THE LOCKER.`
-        : 'Nothing outside THE LOCKER was at stake.',
+        ? `Only your ${lostPack.name} was not safe with RESCUE.`
+        : 'Nothing was at stake but what RESCUE had.',
     ...(contract ? { contract } : {}),
     ...(partner === undefined ? {} : { partner }),
     secured,
@@ -557,7 +557,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
         : partner === undefined
           ? 'You protected nothing.'
           // The partner's place is not the container, and the row above it says so.
-          : 'You put nothing in THE LOCKER.',
+          : 'You left nothing with RESCUE.',
     risked,
     gambleVerdict: gambleVerdict(escaped, secured, stakes),
     ...(spent === undefined ? {} : { spent }),
@@ -759,7 +759,7 @@ function wipeSummary(
   }
   const kept = describeGroup(secured);
   return `${opening}${left} You lost ${gone}.${home}${
-    kept === null ? (partner === undefined ? ' Nothing was protected.' : '') : ` THE LOCKER held ${kept}.`
+    kept === null ? (partner === undefined ? ' Nothing was protected.' : '') : ` RESCUE brought ${kept} home.`
   }`.trim();
 }
 
@@ -773,7 +773,7 @@ function gambleVerdict(escaped: boolean, secured: ReportGroup, riskedDescription
   if (escaped) {
     if (riskedDescription === null) {
       return securedDescription === null
-        ? 'You jumped in with nothing to lose, so THE LOCKER had nothing to do.'
+        ? 'You jumped in with nothing to lose, so RESCUE had nothing to do.'
         : `Everything you took in was protected, so the raid was never a gamble.`;
     }
     // "A wipe would have cost you": wipe is a raider's word for a whole team down.
@@ -781,8 +781,8 @@ function gambleVerdict(escaped: boolean, secured: ReportGroup, riskedDescription
   }
   if (securedDescription === null) {
     return riskedDescription === null
-      ? 'There was nothing in THE LOCKER, and nothing outside it either.'
-      : `THE LOCKER was empty, so ${riskedDescription} went with the raid.`;
+      ? 'RESCUE had nothing to bring home, and there was nothing else to lose.'
+      : `RESCUE had nobody to bring home, so ${riskedDescription} went with the raid.`;
   }
   return riskedDescription === null
     ? // In the words the rail and the pack say it in, SAFE and AT RISK: "did not
@@ -790,8 +790,8 @@ function gambleVerdict(escaped: boolean, secured: ReportGroup, riskedDescription
       // Dec 2026). What was lost is not listed again: the summary over this
       // panel has just said it, and listed twice the verdict ran past the
       // panel's fold on a newcomer's first loss.
-      `THE LOCKER brought ${securedDescription} home. Nothing else was at risk.`
-    : `THE LOCKER brought ${securedDescription} home. The raid kept the rest.`;
+      `RESCUE brought ${securedDescription} home. Nothing else was at risk.`
+    : `RESCUE brought ${securedDescription} home. The raid kept the rest.`;
 }
 
 /**
@@ -1030,7 +1030,7 @@ function gearSummary(gear: readonly ReportGear[], escaped: boolean): string | nu
         ? `${listNames(lost)} went down with the raid. Gear is carried by the trainers holding the gates, and each of them has it once.`
         : '',
       onPartner.length > 0 ? `${listNames(onPartner)} came home with your partner, in its own place.` : '',
-      secured.length > 0 ? `${listNames(secured)} came home in THE LOCKER.` : '',
+      secured.length > 0 ? `${listNames(secured)} came home with RESCUE.` : '',
     ]
       .filter(Boolean)
       .join(' ');

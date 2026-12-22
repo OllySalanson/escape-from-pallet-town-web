@@ -116,6 +116,9 @@ export const BASE_LOADOUT_CAPACITY: LoadoutCapacity = {
  */
 export type SecureFit = 'fits' | 'grow' | 'never';
 
+/** What RESCUE's press on a friend or the bag did: up, down, too big to, or nothing at all. */
+export type RescueAnswer = 'up' | 'down' | 'too-big' | 'no';
+
 /**
  * Why a Pokemon fits no container, as the middle of a sentence. It is nearly
  * always its height: a third stage is three squares tall and the container is
@@ -123,7 +126,7 @@ export type SecureFit = 'fits' | 'grow' | 'never';
  */
 export function secureNeverReason(piece: { readonly width: number; readonly height: number }, grid: GridSize): string {
   return Math.min(piece.width, piece.height) > grid.height
-    ? `it is ${piece.width}x${piece.height}, and THE LOCKER only ever grows sideways from ${grid.height} squares tall`
+    ? `it is ${piece.width}x${piece.height}, and it only ever grows sideways from ${grid.height} squares tall`
     : `it is ${piece.width}x${piece.height}, and no container this base can build is that wide`;
 }
 
@@ -222,6 +225,8 @@ export class DeploymentFlow {
    * screen arguing with the person using it.
    */
   private secureTouched = false;
+  /** Things a friend took the room of at RESCUE, to go back when it hops down (`rescueFriend`). */
+  private readonly stoodAside = new Map<ItemId, number>();
   /**
    * The seats the player chose in each container, carried in from the save and
    * out again on deploy. Empty means nothing has been arranged, which is the
@@ -1205,6 +1210,66 @@ export class DeploymentFlow {
   }
 
   /**
+   * RESCUE's one press on a friend (`../base/atRescue.ts`): up on to the
+   * player's cap, so it comes home whatever happens, or down off it again.
+   *
+   * A friend takes the room it needs rather than being refused it: whatever
+   * things were in its way step out, and step back in when it hops down. With
+   * nobody up there the medicine in the bag is what is kept, as it always is
+   * when no Pokemon is (`autofillSecureSlot`), until a catch wants the place
+   * (`../run/catchKeptSafe.ts`).
+   */
+  public rescueFriend(id: string): RescueAnswer {
+    if (!this.party.some((stored) => stored.id === id) || this.isPartnerPlace(id)) {
+      return 'no';
+    }
+    const kept = this.securedPokemon.map((stored) => stored.id);
+    if (kept.includes(id)) {
+      this.keepOnly(kept.filter((other) => other !== id));
+      return 'down';
+    }
+    if (this.secureFit(id) !== 'fits') {
+      return 'too-big';
+    }
+    // The one just asked for first: whoever will not go in beside it makes way.
+    this.keepOnly([id, ...[...kept].reverse()]);
+    return 'up';
+  }
+
+  /** RESCUE's press on the bag: everybody down, and what heals in it kept instead. */
+  public rescueBag(): RescueAnswer {
+    if (this.securedPokemon.length === 0) {
+      return 'no';
+    }
+    this.keepOnly([]);
+    return 'up';
+  }
+
+  /** Keeps these, the first of them first, and then as many of the things kept before them as still go in. */
+  private keepOnly(pokemonIds: readonly string[]): void {
+    for (const { itemId, quantity } of this.securedItems) {
+      this.stoodAside.set(itemId, Math.max(quantity, this.stoodAside.get(itemId) ?? 0));
+    }
+    const fill = autofillSecureSlot(
+      this.party
+        .filter(({ id }) => pokemonIds.includes(id))
+        .map((stored) => ({ id: stored.id, level: stored.pokemon.level, cargo: pokemonCargo(stored.id, stored.pokemon) })),
+      { pokemon: true, pokemonIds, items: [...this.stoodAside].map(([itemId, quantity]) => ({ itemId, quantity })) },
+      this.secureGrid,
+      this.securePokemonSlots,
+      (itemId) => this.itemQuantity(itemId),
+      this.packedMedicine,
+    );
+    this.secureTouched = true;
+    this.securedPokemonIds = [...fill.pokemonIds];
+    this.securedItemCounts.clear();
+    for (const { itemId, quantity } of fill.items) {
+      this.securedItemCounts.set(itemId as ItemId, quantity);
+    }
+    this.holdLayouts();
+  }
+
+  /**
    * Whether a Pokemon in the party could be secured at all (`SecureFit`).
    *
    * Asked of the packer rather than worked out from widths and heights, because
@@ -1242,7 +1307,7 @@ export class DeploymentFlow {
   private noRoomForPokemonMessage(id: string): string {
     const stored = this.party.find((member) => member.id === id);
     if (!stored) {
-      return 'THE LOCKER is full. Take something out of it first.';
+      return 'RESCUE is full. Take something out of it first.';
     }
     const name = stored.pokemon.name.toUpperCase();
     const piece = pokemonCargo(stored.id, stored.pokemon);
@@ -1250,19 +1315,19 @@ export class DeploymentFlow {
     const shape = `${this.secureGrid.width}x${this.secureGrid.height}`;
     const fit = this.secureFit(id);
     if (fit === 'never') {
-      return `${name} is too big for THE LOCKER at any size: ${secureNeverReason(piece, this.secureGrid)}. A wipe will take it.`;
+      return `${name} is too big for RESCUE at any size: ${secureNeverReason(piece, this.secureGrid)}. A wipe will take it.`;
     }
     const grow = this.secureGrowthAdvice;
     if (fit === 'grow') {
-      return `${name} needs ${squares} - THE LOCKER is only ${shape}. To make it safe, ${grow}.`;
+      return `${name} needs ${squares} - RESCUE is only ${shape}. To make it safe, ${grow}.`;
     }
     const total = gridCells(this.secureGrid);
     const free = total - this.secureLayout().cellsUsed;
     const room =
       free === 0
-        ? 'THE LOCKER is full'
+        ? 'RESCUE is full'
         : `only ${cargoSquaresLabel(free)} of it ${free === 1 ? 'is' : 'are'} free`;
-    return `${name} needs ${squares} - ${room}. Take something out${grow ? ', or grow THE LOCKER' : ''}.`;
+    return `${name} needs ${squares} - ${room}. Take something out${grow ? ', or grow RESCUE' : ''}.`;
   }
 
   /**
@@ -1297,7 +1362,7 @@ export class DeploymentFlow {
     if (next === current) {
       if (squares > blocksFor(itemId, current)) {
         if (ceiling === 0) {
-          return 'Pack some of this first - THE LOCKER protects what you carry.';
+          return 'Pack some of this first - RESCUE protects what you carry.';
         }
         return this.noRoomInContainerMessage();
       }
@@ -1346,8 +1411,8 @@ export class DeploymentFlow {
 
   private noRoomInContainerMessage(): string {
     return this.securedCargo.length > 0
-      ? `No room - ${this.securedCargo.map((piece) => piece.name.toUpperCase()).join(' and ')} ${this.securedCargo.length === 1 ? 'is' : 'are'} taking THE LOCKER. Take a Pokémon out, or grow it.`
-      : 'THE LOCKER is full. Take something out of it first.';
+      ? `No room - ${this.securedCargo.map((piece) => piece.name.toUpperCase()).join(' and ')} ${this.securedCargo.length === 1 ? 'is' : 'are'} taking RESCUE. Take a Pokémon out, or grow it.`
+      : 'RESCUE is full. Take something out of it first.';
   }
 
   /** Whether one more square of a kind would go into the secure container. */

@@ -6,7 +6,7 @@
 // A new game walks across the harbour and through the Arena's door, skips the
 // trailer and lands on the hall's mat, and from there it asks what the captain
 // asked for: nobody speaks on arrival; the marshal says what the room is once,
-// when spoken to, and opens no screen; the bench, the rack and the locker each
+// when spoken to, and opens no screen; the bench and the rack each
 // open a panel over the room and backing out of one stands the player where they
 // were; what was chosen stands on the furniture; the rim says which way in it is
 // over and looks down at it over the player's shoulder, ESC steps back, walking
@@ -191,12 +191,12 @@ try {
   expect('and opens no screen', !(await page.evaluate(sceneIs('hub'))));
   expect('and the mark comes down', !(await base('Boolean(b.keeperMark)')));
 
-  // The three stations, each opened where it stands, each backing out to the
-  // same tile: the bench is YOUR TEAM and the rack and the locker YOUR THINGS.
+  // The bench and the rack, each opened where it stands, each backing out to the
+  // same tile: the bench is YOUR TEAM and the rack YOUR THINGS. RESCUE beside
+  // them is `rescue.mjs`'s.
   for (const [station, along, scene, heading, name] of [
     ['bench', 3, 'team', 'Your team', '3-bench'],
     ['rack', 1, 'things', 'Your things', '4-rack'],
-    ['locker', 0, 'things', 'Your things', '5-locker'],
   ]) {
     const tile = await front(station, along);
     await walkTo(tile);

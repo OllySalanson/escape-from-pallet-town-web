@@ -35,13 +35,13 @@ export interface LossMoment {
   readonly foe?: ReportPokemon;
   /** Lost to the clock rather than in a fight: the clock is what beat them, and it stands where the foe would. */
   readonly timer: boolean;
-  /** The Pokémon that came home - the partner, and any THE LOCKER held - carried as the fight left them. */
+  /** The Pokémon that came home - the partner, and any RESCUE held - carried as the fight left them. */
   readonly team: readonly ReportPokemon[];
   /** The pack the raid was carried in, by item id. */
   readonly packItemId: string;
   /** Whether the pack went down with the raid: it greys where it stands. */
   readonly packLost: boolean;
-  /** What THE LOCKER brought home, flying into THE CHEST; null when it held nothing. */
+  /** What RESCUE brought home, flying into THE CHEST; null when it held nothing. */
   readonly home: LossPile | null;
   /** What waits where the player fell, one raid (`lostHaul.ts`); null when nothing does. */
   readonly waits: LossPile | null;

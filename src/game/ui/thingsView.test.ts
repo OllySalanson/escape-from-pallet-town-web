@@ -271,7 +271,7 @@ describe('the screen', () => {
     expect(html.match(/is-free" data-team-open/g)).toHaveLength(3);
     expect(html).toMatch(/things-tag">Partner<.*things-tag">Safe<.*things-tag">At risk</);
     expect(html).toMatch(/is-partner" data-team-member="squirtle-1" tabindex="-1" aria-label="Squirtle: always comes home".*things-rosette/);
-    expect(html).toMatch(/is-locked" data-team-member="pidgey-1" tabindex="-1" aria-label="Pidgey: kept by the locker".*padlock/);
+    expect(html).toMatch(/is-locked" data-team-member="pidgey-1" tabindex="-1" aria-label="Pidgey: kept by RESCUE".*padlock/);
     expect(html).toMatch(/is-risk" data-team-member="rattata-1" tabindex="-1" aria-label="Rattata: lost on a wipe".*things-torn/);
   });
 
@@ -326,7 +326,7 @@ describe('ROOM FOR A FIND', () => {
 
   it('is the shut locker\'s door, and its card says what the locker keeps', () => {
     const html = lockerDoorCard(3, 4);
-    expect(html).toContain('<span>Locker</span><small>Kept on a wipe · 3 of 4 squares, padlocked in the pack.</small>');
+    expect(html).toContain('<span>Rescue</span><small>Kept on a wipe · 3 of 4 squares, padlocked in the pack.</small>');
     expect(html).toMatch(/data-hand="finds"[^>]*><span class="things-cap">ENTER<\/span>Room for a find/);
   });
 
@@ -418,7 +418,7 @@ describe('the card of what the cursor is on', () => {
     expect(handCard(item('mooring-rope'), 'stash', { canPack: false })).toContain('Home only');
     // A find's room can be kept in the locker; a furniture piece's too, as THE LOCKER always allowed.
     expect(handCard(item('mooring-rope'), 'stash', { canPack: false, canLock: true })).toMatch(/L<\/span>Keep room/);
-    expect(handCard(item('mooring-rope'), 'stash', { canPack: false, canLock: false })).toMatch(/aria-disabled="true"><span class="things-cap">L<\/span>Locker full/);
+    expect(handCard(item('mooring-rope'), 'stash', { canPack: false, canLock: false })).toMatch(/aria-disabled="true"><span class="things-cap">L<\/span>Rescue full/);
     expect(handCard(item('mooring-rope'), 'stash', { canPack: false, canLock: false, roomKept: true })).toMatch(/L<\/span>Room kept/);
   });
 
@@ -434,7 +434,7 @@ describe('the card of what the cursor is on', () => {
   it('locks or unlocks a thing in the pack, takes one out, and puts down what is carried', () => {
     expect(handCard(item('potion'), 'pack', { canPack: true })).toMatch(/L<\/span>Lock/);
     expect(handCard(item('potion'), 'pack', { canPack: true, locked: true })).toMatch(/L<\/span>Unlock/);
-    expect(handCard(item('potion'), 'pack', { canPack: true, canLock: false })).toMatch(/data-hand="lock"[^>]*aria-disabled="true"><span class="things-cap">L<\/span>Locker full/);
+    expect(handCard(item('potion'), 'pack', { canPack: true, canLock: false })).toMatch(/data-hand="lock"[^>]*aria-disabled="true"><span class="things-cap">L<\/span>Rescue full/);
     expect(handCard(item('potion'), 'pack', { canPack: true, locked: true, canLock: false })).not.toContain('aria-disabled');
     expect(handCard(item('potion'), 'pack', { canPack: true })).toMatch(/BKSP<\/span>Take one out/);
     expect(handCard(item('potion'), 'carrying', { canPack: true })).toMatch(/Carrying.*ENTER<\/span>Put down/);
