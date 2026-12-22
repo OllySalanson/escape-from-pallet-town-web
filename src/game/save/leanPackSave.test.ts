@@ -31,7 +31,7 @@ function opened(change: (save: typeof leanPack) => void = () => {}): { saves: Sa
 /** The rack as the hall builds it from the save, and jumped in with as it stands, which is what the door writes. */
 function jumpIn(saves: SaveManager): void {
   const flow = flowForGame(saves.load()!);
-  expect(saves.choosePack(flow.packToKeep, flow.leftOut)).toBe(true);
+  expect(saves.choosePack(flow.packToKeep, flow.leftOut, flow.packedForYou)).toBe(true);
 }
 
 /**
@@ -92,7 +92,7 @@ describe('a pack remembered before 12 Dec 2026', () => {
     const { saves, storage } = opened();
     const flow = flowForGame(saves.load()!);
     flow.setItemQuantity('poke-ball', 1);
-    expect(saves.choosePack(flow.packToKeep, flow.leftOut)).toBe(true);
+    expect(saves.choosePack(flow.packToKeep, flow.leftOut, flow.packedForYou)).toBe(true);
 
     const again = flowForGame(new SaveManager(storage).load()!);
     expect(again.packedContents['poke-ball']).toBe(1);

@@ -2762,6 +2762,21 @@ describe('SaveManager', () => {
       expect(new SaveManager(storage).load()?.raidProgress.packLeftOut).toBeUndefined();
     });
 
+    it('remembers what the default had in it apart from the choices, and forgets it once there is none', () => {
+      const storage = new MemoryStorage();
+      const saves = freshSave(storage);
+      expect(new SaveManager(storage).load()?.raidProgress.packFilled).toBeUndefined();
+
+      saves.choosePack({ 'great-ball': 1 }, [], { 'poke-ball': 3, potion: 9 });
+      expect(new SaveManager(storage).load()?.raidProgress).toMatchObject({ lastPackChosen: { 'great-ball': 1 }, packFilled: { 'poke-ball': 3, potion: 9 } });
+
+      saves.choosePack({ 'great-ball': 1 }, [], { 'poke-ball': 2 });
+      expect(new SaveManager(storage).load()?.raidProgress.packFilled).toEqual({ 'poke-ball': 2 });
+
+      saves.choosePack({ 'great-ball': 1 });
+      expect(new SaveManager(storage).load()?.raidProgress.packFilled).toBeUndefined();
+    });
+
     it('keeps only whole counts of things, as a bag does', () => {
       const storage = new MemoryStorage();
       const saves = freshSave(storage);

@@ -235,8 +235,8 @@ export class DeploymentFlow {
   private secureArranged: boolean;
   /**
    * What the default put in the pack, by kind, so a row can say "packed for
-   * you" for exactly as long as the player has not changed it. Nothing about
-   * it is stored: the next loadout packs it again, as the pack is chosen again.
+   * you" for exactly as long as the player has not changed it. The next loadout
+   * packs it again, and no less of it than this one had (`packedForYou`).
    */
   private readonly prepacked = new Map<ItemId, number>();
   /**
@@ -263,6 +263,7 @@ export class DeploymentFlow {
     lastBench: readonly string[] = [],
     lastPack: Readonly<Record<string, number>> = {},
     leftOut: readonly string[] = [],
+    lastFilled: Readonly<Record<string, number>> = {},
   ) {
     this.stash = stash;
     this.partnerSpecies = new Set(
@@ -285,6 +286,7 @@ export class DeploymentFlow {
       }
     }
     this.packLastPack(lastPack);
+    this.packNoLess(Object.entries(lastFilled).filter(([itemId]) => !(lastPack[itemId] > 0)) as [ItemId, number][]);
     this.packMedicine();
     this.packBalls();
     this.packLonePokemon();
@@ -384,6 +386,29 @@ export class DeploymentFlow {
   }
 
   /**
+   * Puts back what the default had in the pack a moment ago, before it fills in
+   * around the player's choices again. Beside a choice it packs less: one GREAT
+   * BALL packed, THE CHEST shut and opened, and the three plain balls it had
+   * packed were gone without a word, and so were Potions beside a stronger
+   * medicine (the new-phone testers, 22 Dec 2026). Medicine only where it is
+   * within the share of the pack now worn, so a smaller pack still takes less
+   * of it and has squares for what is found.
+   */
+  private packNoLess(held: readonly (readonly [ItemId, number])[]): void {
+    const medicineSquares = held.reduce((squares, [itemId, quantity]) => {
+      const { width, height } = footprintOf(itemId);
+      return isBallItem(itemId) ? squares : squares + quantity * width * height;
+    }, 0);
+    const withinShare = medicineSquares <= Math.floor(gridCells(this.bagGrid) * MEDICINE_PREPACK_SHARE);
+    for (const [itemId, quantity] of held) {
+      if (quantity > 0 && !this.takenOut.has(itemId) && this.stash.itemCount(itemId) > 0 && (withinShare || isBallItem(itemId))) {
+        this.setItemQuantity(itemId, quantity);
+        this.prepacked.set(itemId, this.itemQuantity(itemId));
+      }
+    }
+  }
+
+  /**
    * Puts the stash's medicine in the pack, as a default and never a cage - the
    * same rule the worn pack and the secure container follow. Every row can
    * take it straight back out, and each says it was packed for the player
@@ -402,18 +427,19 @@ export class DeploymentFlow {
     }, Math.floor(gridCells(this.bagGrid) * MEDICINE_PREPACK_SHARE));
     for (const itemId of medicine.filter((candidate) => (only === undefined || only.includes(candidate)) && !this.takenOut.has(candidate))) {
       const { width, height } = footprintOf(itemId);
+      const already = this.itemQuantity(itemId);
       // A count the player packed is theirs, and already off the budget.
-      if (this.itemQuantity(itemId) > 0) {
+      if (already > 0 && !this.isPrepacked(itemId)) {
         continue;
       }
-      const wanted = Math.min(this.stash.itemCount(itemId), Math.floor(budget / (width * height)));
-      if (wanted > 0) {
+      const wanted = Math.min(this.stash.itemCount(itemId), already + Math.max(0, Math.floor(budget / (width * height))));
+      if (wanted > already) {
         this.setItemQuantity(itemId, wanted);
       }
       const packed = this.itemQuantity(itemId);
       if (packed > 0) {
         this.prepacked.set(itemId, packed);
-        budget -= packed * width * height;
+        budget -= (packed - already) * width * height;
       } else {
         this.squeezedOut.add(itemId);
       }
@@ -422,13 +448,21 @@ export class DeploymentFlow {
 
   /** A few of the plainest ball the stash holds, unless the player has packed one of their own. */
   private packBalls(only?: readonly ItemId[]): void {
-    const ball = Object.keys(this.stash.listItems()).find((itemId) => isBallItem(itemId) && this.stash.itemCount(itemId) > 0) as ItemId | undefined;
-    if (!ball || this.packsABall || this.takenOut.has(ball) || (only !== undefined && !only.includes(ball))) {
+    // The plainest, not the first the stash lists: a kind used up and bought
+    // again is listed last, and GREAT BALLS were packed in its place.
+    const [ball] = Object.keys(this.stash.listItems())
+      .filter((itemId) => isBallItem(itemId) && this.stash.itemCount(itemId) > 0)
+      .sort((one, other) => catchMultiplier(one) - catchMultiplier(other)) as ItemId[];
+    const packed = this.items.filter(({ itemId }) => isBallItem(itemId));
+    const chosen = packed.some(({ itemId }) => !this.isPrepacked(itemId));
+    if (!ball || chosen || this.takenOut.has(ball) || (only !== undefined && !only.includes(ball))) {
       return;
     }
+    const already = this.itemQuantity(ball);
+    const others = packed.reduce((count, { quantity }) => count + quantity, 0) - already;
     const room = gridCells(this.bagGrid) - this.bagCells.used;
-    const wanted = Math.min(BALLS_PREPACKED, this.stash.itemCount(ball), room);
-    if (wanted > 0) {
+    const wanted = Math.min(BALLS_PREPACKED - others, this.stash.itemCount(ball), already + room);
+    if (wanted > already) {
       this.setItemQuantity(ball, wanted);
       this.prepacked.set(ball, this.itemQuantity(ball));
     }
@@ -571,6 +605,7 @@ export class DeploymentFlow {
       ...[...this.prepacked.keys()].filter((prepacked) => this.isPrepacked(prepacked)),
       ...this.squeezedOut,
     ];
+    const held = repack.map((prepacked) => [prepacked, this.itemQuantity(prepacked)] as const);
     this.squeezedOut.clear();
     for (const prepacked of repack) {
       this.selectedItems.delete(prepacked);
@@ -579,6 +614,7 @@ export class DeploymentFlow {
     this.prepacked.clear();
     this.packItemIdValue = itemId;
     if (repack.length > 0) {
+      this.packNoLess(held);
       this.packMedicine(repack);
       this.packBalls(repack);
     }
@@ -604,6 +640,15 @@ export class DeploymentFlow {
       }
     }
     return contents;
+  }
+
+  /**
+   * The rest of the pack: what the default put in and the player has not
+   * touched. Kept beside `packToKeep` and apart from it, because the next
+   * loadout packs no less of it (`packNoLess`) and may still pack more.
+   */
+  public get packedForYou(): Readonly<Record<string, number>> {
+    return Object.fromEntries([...this.prepacked].filter(([itemId]) => this.isPrepacked(itemId)));
   }
 
   public get step(): DeploymentStep {
@@ -1444,4 +1489,10 @@ export function isPackedByDefault(itemId: string): boolean {
 /** A ball of any kind, as the battle's BALL command counts one (`carriedBalls`). */
 function isBallItem(itemId: string): boolean {
   return getItemById(itemId)?.category === ItemCategory.PokeBall;
+}
+
+/** How well a ball catches: the plainest is the least. */
+function catchMultiplier(itemId: string): number {
+  const effect = getItemById(itemId)?.effect;
+  return effect?.type === 'capture-modifier' ? effect.multiplier : 1;
 }

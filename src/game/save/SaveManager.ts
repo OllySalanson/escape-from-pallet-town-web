@@ -627,6 +627,14 @@ export interface RaidProgress {
    */
   readonly packLeftOut?: readonly string[];
   /**
+   * What the default medicine and balls had put in the pack, as it was last
+   * put down, so the next loadout packs no less of it
+   * (`DeploymentFlow.packedForYou`). Apart from `lastPackChosen` because it is
+   * a floor and never a choice: the default still tops it up. Absent reads as
+   * nothing packed yet - so no version bump.
+   */
+  readonly packFilled?: BagContents;
+  /**
    * Who walks about THE BOLTHOLE's garden, by stash id, once a PC has been used
    * to choose (`base/homeGarden.ts`). Absent reads as the default - the six
    * highest level not going on the next raid - so no version bump.
@@ -3104,30 +3112,38 @@ export class SaveManager {
    * ARMOURY RACK is put away, so the next loadout packs it again
    * (`DeploymentFlow`'s `packLastPack`). Only the counts the player set
    * (`DeploymentFlow.packToKeep`), under `lastPackChosen`: a default kept here
-   * would never top up again. Nothing is written when it is already what the
-   * save holds.
+   * would never top up again, so `filled` - what the default had in it - is kept
+   * apart. Nothing is written when it is already what the save holds.
    */
-  public choosePack(contents: Readonly<Record<string, number>>, leftOut: readonly string[] = []): boolean {
+  public choosePack(
+    contents: Readonly<Record<string, number>>,
+    leftOut: readonly string[] = [],
+    filled: Readonly<Record<string, number>> = {},
+  ): boolean {
     const game = this.load();
     if (!game) {
       return false;
     }
     const kept = bagContents(contents);
     const out = [...new Set(leftOut.map(currentItemId))].filter((itemId) => !(kept[itemId] > 0)).sort();
+    const packedForThem = bagContents(filled);
     const before = game.raidProgress.lastPackChosen;
     const outBefore = game.raidProgress.packLeftOut ?? [];
     const same =
       before !== undefined &&
-      Object.keys(before).length === Object.keys(kept).length &&
-      Object.entries(kept).every(([itemId, quantity]) => before[itemId] === quantity) &&
+      sameContents(before, kept) &&
+      sameContents(game.raidProgress.packFilled ?? {}, packedForThem) &&
       outBefore.length === out.length &&
       out.every((itemId, index) => outBefore[index] === itemId);
     if (same) {
       return true;
     }
-    const raidProgress: RaidProgress = { ...game.raidProgress, lastPackChosen: kept, packLeftOut: out };
+    const raidProgress: RaidProgress = { ...game.raidProgress, lastPackChosen: kept, packLeftOut: out, packFilled: packedForThem };
     if (out.length === 0) {
       delete (raidProgress as { packLeftOut?: readonly string[] }).packLeftOut;
+    }
+    if (Object.keys(packedForThem).length === 0) {
+      delete (raidProgress as { packFilled?: BagContents }).packFilled;
     }
     return this.save({ ...game, raidProgress });
   }
@@ -3991,6 +4007,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(value.benchKnown === undefined ? {} : { benchKnown: uniqueStrings(value.benchKnown) }),
     ...readPackChosen(value),
     ...(value.packLeftOut === undefined ? {} : { packLeftOut: uniqueStrings(value.packLeftOut).map(currentItemId) }),
+    ...(value.packFilled === undefined ? {} : { packFilled: bagContents(value.packFilled) }),
     ...(value.garden === undefined ? {} : { garden: uniqueStrings(value.garden) }),
     ...(Number.isInteger(value.benchRaids) && (value.benchRaids as number) > 0 ? { benchRaids: value.benchRaids as number } : {}),
     ...(Number.isInteger(value.shortRaids) && (value.shortRaids as number) > 0 ? { shortRaids: value.shortRaids as number } : {}),
@@ -4532,6 +4549,10 @@ function bagContents(value: unknown): BagContents {
     }
   }
   return contents;
+}
+
+function sameContents(first: BagContents, second: BagContents): boolean {
+  return Object.keys(first).length === Object.keys(second).length && Object.entries(second).every(([itemId, quantity]) => first[itemId] === quantity);
 }
 
 function addBagContents(first: BagContents, second: BagContents): BagContents {

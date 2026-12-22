@@ -844,7 +844,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     if (!flow) {
       return;
     }
-    this.saveManager.choosePack(flow.packToKeep, flow.leftOut);
+    this.saveManager.choosePack(flow.packToKeep, flow.leftOut, flow.packedForYou);
     this.saveManager.recordContainerArrangements(flow.bagArrangement, flow.secureArrangement);
     // What the locker keeps is remembered as its preference, which is what the
     // next screen fills it from (`secureAutofill.ts`).

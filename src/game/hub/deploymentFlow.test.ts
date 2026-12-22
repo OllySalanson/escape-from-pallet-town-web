@@ -89,6 +89,36 @@ describe('the pack a raid is worn into', () => {
     expect(satchel.chosen).toBe(false);
   });
 
+  /** A bigger pack put on took the three plain balls out, for the one GREAT BALL beside them. */
+  it('takes nothing out for a bigger pack', () => {
+    const stash = packedVault();
+    stash.addItem('potion', 6);
+    stash.addItem('super-potion', 3);
+    stash.addItem('great-ball', 1);
+    const flow = new DeploymentFlow(stash);
+    flow.choosePack('raid-pack');
+    flow.setItemQuantity('great-ball', 1);
+    flow.setItemQuantity('super-potion', 3);
+    const before = flow.packedContents;
+    expect(before['poke-ball']).toBe(BALLS_PREPACKED);
+
+    expect(flow.choosePack('hauler-frame')).toBeUndefined();
+    for (const [itemId, quantity] of Object.entries(before)) {
+      expect(flow.packedContents[itemId], itemId).toBeGreaterThanOrEqual(quantity);
+    }
+  });
+
+  it('still has the plain balls beside a better one in a smaller pack with room for them', () => {
+    const stash = packedVault();
+    stash.addItem('great-ball', 1);
+    const flow = new DeploymentFlow(stash);
+    flow.setItemQuantity('great-ball', 1);
+
+    expect(flow.choosePack('satchel')).toBeUndefined();
+    expect(flow.itemQuantity('poke-ball')).toBe(BALLS_PREPACKED);
+    expect(flow.isPrepacked('poke-ball')).toBe(true);
+  });
+
   it('refuses a pack the vault does not hold', () => {
     const { flow } = seedFlow();
     expect(flow.choosePack('hauler-frame')).toMatch(/no Hauler Frame at base/);
@@ -259,6 +289,97 @@ describe('deployment flow', () => {
       expect(again.packedContents).toEqual(packOf(full, {}).packedContents);
       expect(again.itemQuantity('poke-ball')).toBe(BALLS_PREPACKED);
       expect(again.itemQuantity('potion')).toBeGreaterThan(1);
+    });
+
+    /**
+     * The new-phone testers of 22 Dec 2026: one GREAT BALL packed, THE CHEST
+     * shut and opened again, and the POKé BALLS had left the pack. The default
+     * fills in around what the player packed, so it packs less beside it.
+     */
+    describe('shut and opened again', () => {
+      const opened = (stash: Stash, was: DeploymentFlow): DeploymentFlow =>
+        new DeploymentFlow(stash, undefined, undefined, undefined, { bag: was.bagArrangement, secure: was.secureArrangement }, null, [], was.packToKeep, was.leftOut, was.packedForYou);
+
+      it('still holds the plain balls once a better one is packed beside them', () => {
+        const { stash } = seedFlow();
+        stash.addItem('great-ball', 2);
+        const flow = packOf(stash, {});
+        flow.setItemQuantity('great-ball', 1);
+
+        expect(opened(stash, flow).packedContents).toEqual(flow.packedContents);
+        expect(opened(stash, flow).itemQuantity('poke-ball')).toBe(BALLS_PREPACKED);
+      });
+
+      it('still holds the Potions once a stronger medicine is packed beside them', () => {
+        const { stash } = seedFlow();
+        stash.addItem('potion', 6);
+        stash.addItem('super-potion', 3);
+        const flow = packOf(stash, {});
+        expect(flow.itemQuantity('potion')).toBe(9);
+        flow.setItemQuantity('super-potion', 3);
+
+        expect(opened(stash, flow).itemQuantity('potion')).toBe(9);
+      });
+
+      /** The floor is no choice: a pack gone lean beside a GREAT BALL tops up as any other does. */
+      it('still tops the default up once the chest has more, beside a choice', () => {
+        const { stash } = seedFlow();
+        stash.addItem('great-ball', 2);
+        stash.addItem('super-potion', 1);
+        stash.removeItem('potion', stash.itemCount('potion') - 1);
+        const lean = packOf(stash, {});
+        lean.setItemQuantity('super-potion', 1);
+        lean.setItemQuantity('great-ball', 1);
+        expect(lean.itemQuantity('potion')).toBe(1);
+
+        stash.addItem('potion', 5);
+        const again = opened(stash, lean);
+        expect(again.itemQuantity('potion')).toBe(6);
+        expect(again.isPrepacked('potion')).toBe(true);
+        expect(again.isPrepacked('poke-ball')).toBe(true);
+      });
+
+      it('leaves room for finds in a smaller pack, when the bigger one was lost with a raid', () => {
+        const { stash } = seedFlow();
+        stash.addItem('potion', 20);
+        const flow = packOf(stash, {});
+        expect(flow.itemQuantity('potion')).toBe(9);
+
+        stash.removeItem('raid-pack', stash.itemCount('raid-pack'));
+        stash.addItem('satchel', 1);
+        const again = opened(stash, flow);
+        expect(again.packItemId).toBe('satchel');
+        expect(again.itemQuantity('potion')).toBe(6);
+        expect(again.itemQuantity('poke-ball')).toBe(BALLS_PREPACKED);
+      });
+
+      it('never holds less of anything, whatever was packed and whatever the chest holds', () => {
+        const kinds = ['potion', 'super-potion', 'antidote', 'oran-berry', 'poke-ball', 'great-ball', 'old-rod', 'card-key', 'lockpick'] as const;
+        let seed = 22;
+        const upTo = (most: number): number => {
+          seed = (seed * 1103515245 + 12345) % 2147483648;
+          return Math.floor((seed / 2147483648) * most);
+        };
+        const gone: string[] = [];
+        for (let pack = 0; pack < 400; pack += 1) {
+          const { stash } = seedFlow();
+          for (const itemId of kinds) {
+            stash.addItem(itemId, 1 + upTo(8));
+          }
+          const flow = packOf(stash, {});
+          for (let change = 0; change < 1 + upTo(4); change += 1) {
+            const itemId = kinds[upTo(kinds.length)];
+            flow.setItemQuantity(itemId, flow.itemQuantity(itemId) + upTo(6) - 2);
+          }
+          const again = opened(stash, flow);
+          for (const [itemId, quantity] of Object.entries(flow.packedContents)) {
+            if (again.itemQuantity(itemId as (typeof kinds)[number]) < quantity) {
+              gone.push(`${itemId} from ${JSON.stringify(flow.packedContents)}`);
+            }
+          }
+        }
+        expect(gone).toEqual([]);
+      });
     });
 
     it('keeps a count the player set, even one the default would also pack', () => {
@@ -1200,6 +1321,19 @@ describe('medicine packed by default', () => {
     expect(flow.setItemQuantity('poke-ball', 0)).toBeUndefined();
     expect(flow.itemQuantity('poke-ball')).toBe(0);
     expect(flow.isPrepacked('poke-ball')).toBe(false);
+  });
+
+  /** A kind used up and bought again is the last the vault lists, and the default took the first. */
+  it('packs the plainest ball there is, whatever order the vault lists them in', () => {
+    const { stash } = seedFlow();
+    stash.addItem('great-ball', 4);
+    stash.removeItem('poke-ball', stash.itemCount('poke-ball'));
+    expect(new DeploymentFlow(stash).itemQuantity('great-ball')).toBe(BALLS_PREPACKED);
+
+    stash.addItem('poke-ball', 5);
+    const flow = new DeploymentFlow(stash);
+    expect(flow.itemQuantity('poke-ball')).toBe(BALLS_PREPACKED);
+    expect(flow.itemQuantity('great-ball')).toBe(0);
   });
 
   it('packs no more than half the pack, so a full vault still leaves room for a find', () => {
