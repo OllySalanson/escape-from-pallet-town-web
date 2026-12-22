@@ -629,10 +629,24 @@ describe('BattleScene command presentation', () => {
     expect(timers.filter(({ ms }) => ms === SAID_LINE_MS || ms === SAID_BLOW_MS)).toHaveLength(0);
 
     playOut();
-    // Still said, every one of them; only the faint waits to be read again.
-    expect(dialog.shownMessages.slice(3)).toEqual(dialog.shownMessages.slice(0, 3));
-    expect(passing.mock.calls.map((call: unknown[]) => call[0])).toEqual(dialog.shownMessages.slice(0, 2));
+    // The blow goes by whole, its thud says the rest, and only the faint waits to be read again.
+    const [blow, , faint] = dialog.shownMessages;
+    expect(dialog.shownMessages.slice(3)).toEqual([blow, faint]);
+    expect(passing.mock.calls.map((call: unknown[]) => call[0])).toEqual([blow]);
     expect(timers.filter(({ ms }) => ms === SAID_BLOW_MS)).toHaveLength(1);
+
+    // A blow that lands hard is worth saying again, and goes by itself too.
+    const hard: readonly BattleEvent[] = [turn[0], { type: 'effectiveness', multiplier: 2 }];
+    const play = (events: readonly BattleEvent[]): string[] => {
+      const from = dialog.shownMessages.length;
+      internals.showCombatEvents(events);
+      for (let presses = 0; internals.isPresentingCombatEvents && presses < 10; presses += 1) {
+        internals.onMessagesComplete();
+      }
+      return dialog.shownMessages.slice(from);
+    };
+    expect(play(hard)).toEqual([blow, "It's super effective!"]);
+    expect(play(hard)).toEqual([blow, "It's super effective!"]);
     expect(timers.filter(({ ms }) => ms === SAID_LINE_MS)).toHaveLength(1);
   });
 

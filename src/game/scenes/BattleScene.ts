@@ -6286,7 +6286,11 @@ export class BattleScene extends Phaser.Scene {
     }
     this.combatLinesShown += 1;
     if (passing) {
-      this.moveOnBySelf(next.event?.type === 'used-move' ? SAID_BLOW_MS : SAID_LINE_MS);
+      const blow = next.event?.type === 'used-move';
+      if (blow) {
+        this.hearItLandSoftly();
+      }
+      this.moveOnBySelf(blow ? SAID_BLOW_MS : SAID_LINE_MS);
       return;
     }
     if (next.event?.type === 'catch-shake' || next.event?.type === 'ball-thrown') {
@@ -6319,6 +6323,20 @@ export class BattleScene extends Phaser.Scene {
     const said = this.repeatsRead.has(key);
     this.repeatsRead.add(key);
     return said;
+  }
+
+  /**
+   * "It's not very effective..." is read once a fight. After that a blow the
+   * player has seen before says it by the thud it lands with, and the line is
+   * dropped: it was every third line of a fight with a rock.
+   */
+  private hearItLandSoftly(): void {
+    const told = this.pendingCombatMessages[0];
+    if (told?.event?.type !== 'effectiveness' || told.event.multiplier === 0 || told.event.multiplier >= 1 || !this.isSaidBefore(told)) {
+      return;
+    }
+    this.pendingCombatMessages.shift();
+    this.time.delayedCall(LUNGE_LANDS_MS, () => audioManager.play('notVeryEffective'));
   }
 
   /**
