@@ -5,10 +5,9 @@
 //
 //   node tools/playtest/tapThePit.mjs <test-mode build url> <out dir> [--device=portrait|small|desktop]
 //
-// A save with every way in it can have is stood on the hall's mat for each tap. The tap is made
-// where the screen draws the thing; a walk it cannot see yet from the mat is made
-// from as far down the runner as it can. Pictures of the tap and of where it
-// ended, and a line for each.
+// The player is stood on the hall's mat for each tap, or as near it up the runner as has the thing on the
+// screen, with the ways in a save has early on (`--ways=<id>,<id>` for others).
+// Pictures of the tap and of where it ended, and a line for each.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser, sleep } from './browser.mjs';
@@ -18,6 +17,7 @@ import { DEVICES, emulateDevice, touchTap } from './phone.mjs';
 const [url, out] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 const name = process.argv.find((arg) => arg.startsWith('--device='))?.slice(9) ?? 'portrait';
 const device = { ...DEVICES[name], ...(name === 'desktop' ? { height: 720 } : {}) };
+const ways = (process.argv.find((arg) => arg.startsWith('--ways='))?.slice(7) ?? 'greystone-vale-stepping-stones').split(',');
 mkdirSync(out, { recursive: true });
 const FRAME_MS = 50;
 const browser = await launchBrowser({ window: { width: device.width, height: device.height } });
@@ -49,7 +49,7 @@ try {
   await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'the save');
   await page.evaluate(`(() => { const s = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = s.raidProgress;
     p.raidRecord = { 'greystone-vale': { deployed: 6, extracted: 6, wiped: 0 } };
-    p.arenaIntroSeen = true; p.firstContractExtracted = true;
+    p.arenaIntroSeen = true; p.firstContractExtracted = true; p.reachedInsertions = ${JSON.stringify(ways)};
     s.raidProgress = ${WHOLE_HARBOUR}(p);
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(s)); })()`);
   await title();

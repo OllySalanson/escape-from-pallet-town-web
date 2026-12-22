@@ -14,8 +14,10 @@ vi.mock('phaser', () => ({
   },
 }));
 
-import { pitFrameFor } from '../base/arenaHall';
-import { ARENA_RIM, landingBelow, shareTheRim } from '../base/arenaRim';
+import { ARENA_MAT, ARENA_TILE, arenaCollision, pitFrameFor, pitPointOf } from '../base/arenaHall';
+import { ARENA_RIM, RUNNER_AT_THE_RAIL, landingBelow, shareTheRim, showsThroughTheHole, tileMiddle } from '../base/arenaRim';
+import { GATE_FOOT_Y, GATE_MIDDLE_X } from '../base/railGate';
+import type { GridPosition } from '../movement/gridMovement';
 import { insertionsOn } from '../run/runGeneration';
 import { BaseScene } from './BaseScene';
 
@@ -193,5 +195,76 @@ describe('a way in chosen on the way to the edge', () => {
     frame();
     expect(flow.insertionId).toBe(under.id);
     expect(scene.aimed).toBe(under);
+  });
+});
+
+describe('a tap on the pit', () => {
+  const frame = pitFrameFor(384, 384);
+  const share = shareTheRim(
+    insertionsOn('greystone-vale').map((insertion) => ({ id: insertion.id, tile: insertion.position })),
+    frame,
+  );
+  const STEPS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as const;
+
+  /** Where a tap from this tile walks them, what it does there and the way in it is over. */
+  function tapped(from: GridPosition, point: { readonly x: number; readonly y: number }) {
+    const collision = arenaCollision();
+    const flow = { insertionId: 'as it was', chooseInsertion: (id: string) => void (flow.insertionId = id) };
+    let looks = 0;
+    const scene = Object.create(BaseScene.prototype) as Record<string, unknown>;
+    Object.assign(scene, {
+      arena: { share, pointOfLanding: (landing: { readonly tile: GridPosition }) => pitPointOf(landing.tile, tileMiddle(from), frame) },
+      kit: { flow },
+      collision,
+      jump: null,
+      choosing: false,
+      currentTile: { ...from },
+      canTakeAPointer: () => true,
+      stillTappingThrough: () => false,
+      answersAPointer: () => false,
+      isBlocked: (tile: GridPosition) => collision[tile.y]?.[tile.x] !== false,
+      lookDown: () => void (looks += 1),
+    });
+    (scene.pointAtHall as (pointer: unknown, byTouch: boolean) => void).call(scene, { worldX: point.x, worldY: point.y }, true);
+    const plan = scene.walkPlan as { readonly steps: readonly (keyof typeof STEPS)[]; readonly then: () => void };
+    const ended = plan.steps.reduce((at, step) => ({ x: at.x + STEPS[step][0], y: at.y + STEPS[step][1] }), from);
+    scene.currentTile = ended;
+    plan.then();
+    return { steps: plan.steps, ended, looks, wayIn: flow.insertionId };
+  }
+
+  const BALL = { x: GATE_MIDDLE_X, y: GATE_FOOT_Y - 14 };
+
+  it.each([
+    ['the great ball on its gate', BALL],
+    ['a post of the gate', { x: GATE_MIDDLE_X - 33, y: GATE_FOOT_Y - 10 }],
+    ['the cloud just past it', { x: GATE_MIDDLE_X + 40, y: GATE_FOOT_Y - 60 }],
+  ])('from the door goes straight up the runner and looks down: %s', (_what, point) => {
+    const { steps, ended, looks, wayIn } = tapped(ARENA_MAT, point);
+    expect(new Set(steps)).toEqual(new Set(['up']));
+    expect(ended).toEqual(RUNNER_AT_THE_RAIL);
+    expect(looks).toBe(1);
+    // The gate is over no one way in: it keeps the one last chosen.
+    expect(wayIn).toBe('as it was');
+  });
+
+  it('on the gate goes to the gate from the far side of the hall, and on the cloud to the rail right there', () => {
+    const farSide = ARENA_RIM.reduce((top, tile) => (tile.y < top.y ? tile : top));
+    expect(tapped(farSide, BALL).ended.y).toBe(RUNNER_AT_THE_RAIL.y);
+    const here = tapped(farSide, { x: farSide.x * ARENA_TILE, y: (farSide.y + 5) * ARENA_TILE });
+    expect(here.steps).toEqual([]);
+    expect(here.looks).toBe(1);
+    expect(here.wayIn).toBe(landingBelow(farSide, share)!.id);
+  });
+
+  it('on the light of a way in still goes round to the rail over it', () => {
+    const player = tileMiddle(RUNNER_AT_THE_RAIL);
+    const seen = share.landings.filter(({ tile }) => showsThroughTheHole(tile, player, frame));
+    expect(seen.length).toBeGreaterThan(share.landings.length / 2);
+    for (const landing of seen) {
+      const { ended, wayIn } = tapped(RUNNER_AT_THE_RAIL, pitPointOf(landing.tile, player, frame));
+      expect(wayIn).toBe(landing.id);
+      expect(landingBelow(ended, share)).toBe(landing);
+    }
   });
 });
