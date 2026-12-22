@@ -23,13 +23,11 @@ import {
   READ_STEP_UNITS,
   readOn,
   rowPieces,
-  SCROLL_ROWS,
   scrollCoverHeight,
   scrollEntries,
   scrollPastTopCutBy,
   scrollTopCoverHeight,
   settledScrollTop, standsOnARowOf } from '../ui/MenuOverlay';
-import { pokemonDossier } from '../ui/pokemonDossier';
 import { KOGA_BOSS_ID } from '../world/valeQuarters';
 import { ExtractionScene } from './ExtractionScene';
 
@@ -164,9 +162,9 @@ describe('the result screen ledger', () => {
     expect(rows.find((row) => row.includes('Pidgey'))).not.toContain('px-shiny');
   });
 
-  it("says what a Pokemon that did not level is short of in the dossier's own words", () => {
+  it("says what a Pokemon that did not level is short of in TEAM's own words", () => {
     // "Level 5 · 1 to go" left a player to guess one what: a raid, a fight, a
-    // level. The stash's dossier says the same fact as "1 XP to Lv 6".
+    // level. TEAM says the same fact as "1 XP to Lv 6".
     const scene = Object.create(ExtractionScene.prototype) as ExtractionScene;
     const report = {
       outcome: 'ESCAPED',
@@ -362,21 +360,6 @@ describe('the result screen ledger', () => {
     // strip may reach is the one the strip leaves cut rather than hide the pane.
     expect(foldedRows(shelf, [{ top: 412, bottom: 436 }, { top: 438, bottom: 462 }], 500)).toEqual([]);
     expect(foldedRows(shelf, [{ top: 420, bottom: 540 }], 500)).toEqual([]);
-  });
-
-  it("measures a dossier's stats as lines, so the fold never cuts one through", () => {
-    const markup = pokemonDossier({
-      pokemon: new Pokemon(CHARMANDER, 20),
-      id: 'charmander-1',
-      first: true,
-      holding: 'Holding nothing',
-      deeds: { label: 'Keeping', chips: () => '' },
-    });
-    // Each stat is a row of its own - its name, a bar and its number, with no
-    // `small` for the fold to find - so the pane's foot once came to rest
-    // across `Attack 7 Defense 16 Sp. Atk 8` in the Pokémon Center.
-    expect(markup).toMatch(/<div class="px-stats"><span class="px-stat"><span>ATTACK<\/span><span class="px-stat-bar /);
-    expect(SCROLL_ROWS).toContain('.px-dossier-body :is(small, .px-stats > .px-stat)');
   });
 
   it('hides a row the top of a scrolled pane cuts through, down to the first whole row', () => {

@@ -27,6 +27,29 @@ const SHAPE_LIT = 0xb8dcf8;
 /** From the top of its picture to the middle of the Pokemon in it. */
 const SHAPE_MIDDLE = 20 / 32;
 
+/** A ring on the water, a broken pixel line: it lies flat, so it is wide and not deep. */
+export function drawRing(on: Phaser.GameObjects.Graphics, { x, y }: Point, spread: number): void {
+  const wide = 3 + spread * (RING_WIDE - 3);
+  const steps = Math.ceil(wide * 5);
+  on.fillStyle(FOAM, 0.9 * (1 - spread));
+  const seen = new Set<string>();
+  for (let step = 0; step < steps; step += 1) {
+    const round = (step / steps) * Math.PI * 2;
+    const [across, down] = [Math.round(x + Math.cos(round) * wide), Math.round(y + 3 + Math.sin(round) * wide * RING_FLAT)];
+    if (!seen.has(`${across},${down}`)) {
+      seen.add(`${across},${down}`);
+      on.fillRect(across, down, 1, 1);
+    }
+  }
+}
+
+/** Water thrown up from `from`, each drop white with its own shade under it. */
+export function drawDrops(on: Phaser.GameObjects.Graphics, from: Point, drops: readonly Point[]): void {
+  for (const { x, y } of drops) {
+    on.fillStyle(FOAM, 1).fillRect(from.x + x, from.y + y + 1, 1, 1).fillStyle(0xffffff, 1).fillRect(from.x + x, from.y + y, 1, 1);
+  }
+}
+
 export interface CastFrom {
   readonly stands: GridPosition;
   readonly facing: Direction;
@@ -76,6 +99,11 @@ export class TheCast {
     this.draw();
   }
 
+  /** Where the float came down, in the world. */
+  get landed(): Point {
+    return { x: this.corner.x + this.lands.x, y: this.corner.y + this.lands.y };
+  }
+
   /** Something has taken it. */
   bites(species: string): void {
     this.doing = 'hook';
@@ -93,6 +121,9 @@ export class TheCast {
 
   /** Nothing has, or something else has come up: it is wound in, behind whatever is said. */
   comesIn(): void {
+    if (this.doing === 'in') {
+      return;
+    }
     this.doing = 'in';
     this.ms = 0;
   }
@@ -172,11 +203,12 @@ export class TheCast {
       }
     }
     water.clear();
-    this.drawRings(now);
+    for (const { spread, aside } of now.rings) {
+      const by = along(facing, aside);
+      drawRing(water, { x: lands.x + by.x, y: lands.y + by.y }, spread);
+    }
     if (at) {
-      for (const { x, y } of now.drops) {
-        water.fillStyle(FOAM, 1).fillRect(at.x + x, at.y + y + 1, 1, 1).fillStyle(0xffffff, 1).fillRect(at.x + x, at.y + y, 1, 1);
-      }
+      drawDrops(water, at, now.drops);
     }
     for (const [image, up] of [[this.shape?.lit, 1], [this.shape?.dark, 0]] as const) {
       image?.setVisible(leap !== null);
@@ -192,24 +224,5 @@ export class TheCast {
     this.rod.fillStyle(EDGE, 1);
     pixels.slice(0, Math.round(pixels.length * EDGED)).forEach(({ x, y }) => this.rod.fillRect(x - 1, y, 3, 1).fillRect(x, y - 1, 1, 3));
     pixels.forEach(({ x, y }, index) => this.rod.fillStyle(index < pixels.length * GRIP ? grip : ink, 1).fillRect(x, y, 1, 1));
-  }
-
-  /** Rings on the water, a broken pixel line each: they lie flat, so they are wide and not deep. */
-  private drawRings(now: CastNow): void {
-    for (const { spread, aside } of now.rings) {
-      const by = along(this.from.facing, aside);
-      const wide = 3 + spread * (RING_WIDE - 3);
-      const steps = Math.ceil(wide * 5);
-      this.water.fillStyle(FOAM, 0.9 * (1 - spread));
-      const seen = new Set<string>();
-      for (let step = 0; step < steps; step += 1) {
-        const round = (step / steps) * Math.PI * 2;
-        const [x, y] = [Math.round(this.lands.x + by.x + Math.cos(round) * wide), Math.round(this.lands.y + by.y + 3 + Math.sin(round) * wide * RING_FLAT)];
-        if (!seen.has(`${x},${y}`)) {
-          seen.add(`${x},${y}`);
-          this.water.fillRect(x, y, 1, 1);
-        }
-      }
-    }
   }
 }

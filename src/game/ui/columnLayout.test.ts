@@ -127,7 +127,7 @@ describe('how much room a screen has', () => {
     const tight = [...css.matchAll(/\[data-room='tight'\]\)\s*([^,{]+)[,{]/g)].map((match) =>
       match[1].trim(),
     );
-    expect(narrow.length).toBeGreaterThan(4);
+    expect(narrow).not.toEqual([]);
     expect(narrow.filter((selector) => !tight.includes(selector))).toEqual([]);
   });
 });

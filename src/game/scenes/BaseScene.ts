@@ -232,10 +232,14 @@ import {
 import { HARBOUR_PLACES, harbourPlaceAt } from '../base/harbourPlaces';
 import { PlaceNameSign } from '../base/placeNameSign';
 import { FloatingBoats } from '../base/floatingBoats';
-import { anglerLines, harbourBite, openWater, reeledInLines } from '../base/harbourFishing';
+import { anglerLines, harbourBite, openWater, reeledInLines, type HarbourBite } from '../base/harbourFishing';
 import { sawThemGoOver, spyglassLines } from '../base/spyglass';
 import { seagallopLines } from '../base/seagallopLog';
 import { paintFloat } from '../world/fishingFloat';
+import { TheCast } from '../ui/TheCast';
+import { ReeledIn } from '../ui/ReeledIn';
+import { comesDown, THE_CAST } from '../feel/theCast';
+import { REELED_IN } from '../feel/reeledIn';
 import { ALL_SPECIES, getSpeciesById } from '../pokemon/species';
 import {
   NOT_EVEN_A_NIBBLE,
@@ -1381,6 +1385,9 @@ export class BaseScene extends Phaser.Scene {
   private walkMarker: WalkMarker | null = null;
   private markedPlan: BaseScene['walkPlan'] = null;
   private roomTickMs = 0;
+  /** The rod, its line and what is on it, and then what it was, held up (`feel/theCast.ts`, `feel/reeledIn.ts`). */
+  private theCast: TheCast | undefined;
+  private reeledIn: ReeledIn | undefined;
   /** The hall's furniture and its caption, to say again when a panel closes. */
   private readonly stationLabels = new Map<RoomThing, WorldLabel>();
   /** The bird that glides over the harbour now and then (`base/harbourBird.ts`), outdoors by day only. */
@@ -1397,8 +1404,11 @@ export class BaseScene extends Phaser.Scene {
    */
   private fishing: {
     readonly tile: GridPosition;
+    /** Where the float came down: what a box about it keeps clear of. */
+    readonly lands: GridPosition;
     readonly plan: CastPlan;
-    readonly float: Phaser.GameObjects.Graphics;
+    /** The float by itself, where the rod and the line are not drawn (`feel/theCast.ts`). */
+    readonly float: Phaser.GameObjects.Graphics | undefined;
     readonly floatY: number;
     elapsedMs: number;
     dots: number;
@@ -2087,6 +2097,8 @@ export class BaseScene extends Phaser.Scene {
     this.ownBubble = null;
     this.harbourLife = null;
     this.fishing = null;
+    this.theCast = undefined;
+    this.reeledIn = undefined;
     this.knockScreen = null;
     this.favoursScreen = null;
     this.knockPrompt = null;
@@ -2796,6 +2808,12 @@ export class BaseScene extends Phaser.Scene {
       this.handed = null;
     }
     this.newFriend?.update(deltaMs);
+    if (this.theCast && !this.theCast.update(deltaMs)) {
+      this.theCast = undefined;
+    }
+    if (this.reeledIn && !this.reeledIn.update(deltaMs)) {
+      this.reeledIn = undefined;
+    }
     this.joysBall?.update(deltaMs);
     this.tendTheHallWalk();
     this.missionStamp?.update(deltaMs);
@@ -9082,15 +9100,28 @@ export class BaseScene extends Phaser.Scene {
 
   /** Casts into `tile`: FireRed's cast, its dots, then the water's answer. */
   private castInto(tile: GridPosition): void {
-    const float = paintFloat(this.add.graphics(), false)
-      .setPosition(tile.x * TILE_SIZE + TILE_SIZE / 2, tile.y * TILE_SIZE + TILE_SIZE / 2)
-      .setDepth(atRow(MARKER_BAND, tile.y));
-    this.fishing = { tile, plan: planCast(), float, floatY: float.y, elapsedMs: 0, dots: 0 };
+    const plan = planCast();
+    const { far, tile: lands, room } = comesDown(tile, this.facing, (at) => this.fishable?.[at.y]?.[at.x] === true);
+    this.theCast?.destroy();
+    this.reeledIn?.destroy();
+    this.reeledIn = undefined;
+    // His rod is a plain one, until they have a better of their own.
+    const rod = bestRod((itemId) => this.savedGame.stash.itemCount(itemId)) ?? 'old-rod';
+    this.theCast = THE_CAST ? new TheCast(this, { stands: this.currentTile, facing: this.facing, rod, far, room, bites: plan.bites, endsAt: castDurationMs(plan) }, this.still) : undefined;
+    const float = this.theCast
+      ? undefined
+      : paintFloat(this.add.graphics(), false)
+          .setPosition(tile.x * TILE_SIZE + TILE_SIZE / 2, tile.y * TILE_SIZE + TILE_SIZE / 2)
+          .setDepth(atRow(MARKER_BAND, tile.y));
+    const floatsOn = this.theCast ? lands : tile;
+    this.fishing = { tile, lands: floatsOn, plan, float, floatY: float?.y ?? 0, elapsedMs: 0, dots: 0 };
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
     this.showHint('');
-    audioManager.play('rodCast');
-    this.say([], [tile]);
+    if (!this.theCast || this.still) {
+      audioManager.play('rodCast');
+    }
+    this.say([], [tile, floatsOn]);
     this.dialogBox.showProgress('');
   }
 
@@ -9109,18 +9140,29 @@ export class BaseScene extends Phaser.Scene {
       cast.dots = dots;
       this.dialogBox.showProgress(Array.from({ length: dots }, () => '·').join(' '));
     }
-    cast.float.setY(cast.floatY + (Math.floor(cast.elapsedMs / 400) % 2));
+    cast.float?.setY(cast.floatY + (Math.floor(cast.elapsedMs / 400) % 2));
     if (cast.elapsedMs < castDurationMs(cast.plan)) {
       return;
     }
     this.fishing = null;
     const bite = cast.plan.bites ? harbourBite(cast.tile) : null;
     if (!bite) {
-      cast.float.destroy();
-      this.say([NOT_EVEN_A_NIBBLE], [cast.tile]);
+      cast.float?.destroy();
+      this.theCast?.comesIn();
+      this.say([NOT_EVEN_A_NIBBLE], [cast.tile, cast.lands]);
       return;
     }
-    paintFloat(cast.float.clear(), true).setY(cast.floatY);
+    if (cast.float) {
+      paintFloat(cast.float.clear(), true).setY(cast.floatY);
+    }
+    if (this.theCast) {
+      this.theCast.bites(bite.speciesId);
+      if (!this.still) {
+        // Feet apart, holding on to it. The partner's chirp goes first: it would cut the bite off.
+        this.player.setFrame(getWalkFrames(this.facing)[0]);
+        this.partner?.hop();
+      }
+    }
     audioManager.play('fishBite');
     this.cameras.main.shake(90, 0.003);
     const fresh = this.saveManager.recordHarbourCatch(bite.dexId);
@@ -9134,9 +9176,34 @@ export class BaseScene extends Phaser.Scene {
         },
       };
     }
-    this.say([ON_THE_HOOK, ...reeledInLines(bite, fresh, caught.length + (fresh ? 1 : 0))], [cast.tile], () =>
-      cast.float.destroy(),
+    this.say(
+      [ON_THE_HOOK, ...reeledInLines(bite, fresh, caught.length + (fresh ? 1 : 0))],
+      [cast.tile, cast.lands],
+      () => {
+        cast.float?.destroy();
+        this.theCast?.comesIn();
+        this.reeledIn?.letGo();
+      },
+      (line) => {
+        // The line after the one that says something is on the hook says what it is.
+        if (line === 1) {
+          this.reelIn(bite, fresh);
+        }
+      },
     );
+  }
+
+  /** Out of the water, in its own colours, and up over the player's head (`feel/reeledIn.ts`). */
+  private reelIn(bite: HarbourBite, isNew: boolean): void {
+    const water = this.theCast?.landed;
+    if (!REELED_IN || !water || !isFollowerSpecies(bite.speciesId) || !this.textures.exists(followerTextureKey(bite.speciesId))) {
+      return;
+    }
+    this.theCast?.comesIn();
+    this.player.setFrame(getIdleFrame(this.facing));
+    // Nothing is in the water to keep clear of now: it is over their head.
+    this.seatSpeech([{ x: this.currentTile.x, y: this.currentTile.y - 1 }]);
+    this.reeledIn = new ReeledIn(this, { species: bite.speciesId, dexId: bite.dexId, water, you: this.currentTile, isNew }, this.still);
   }
 
   /**
@@ -12699,6 +12766,12 @@ export class BaseScene extends Phaser.Scene {
     this.afterSaid = then ?? null;
     this.talkingWithSomebody = about.length > 0;
     this.speaking?.with(about);
+    this.seatSpeech(about);
+    this.dialogBox.showMessages([...lines], onLineShown);
+  }
+
+  /** The box where it covers nobody and nothing it is about, if either end of the screen can. */
+  private seatSpeech(about: readonly GridPosition[]): void {
     const box = speechBox(this.scale);
     const seat = placeDialog({
       viewHeight: this.scale.height,
@@ -12709,7 +12782,6 @@ export class BaseScene extends Phaser.Scene {
       about: [...about, this.currentTile].map((tile) => this.worldOnScreen(figureRect(tile))),
     });
     this.dialogBox.setY(seat.y);
-    this.dialogBox.showMessages([...lines], onLineShown);
   }
 
   /**
