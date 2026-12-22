@@ -1181,6 +1181,16 @@ describe('medicine packed by default', () => {
     expect(flow.isPrepacked('potion')).toBe(true);
   });
 
+  // What the first two raids' prize is for (`world/raidStake.ts` `OPENING_STAKE`).
+  it('packs a Potion a raid brought home with the rest of them, where another ball stays on the shelf', () => {
+    const { stash } = seedFlow();
+    stash.addItem('potion', 1);
+    stash.addItem('poke-ball', 1);
+    const next = new DeploymentFlow(stash);
+    expect(next.itemQuantity('potion')).toBe(4);
+    expect(next.itemQuantity('poke-ball')).toBe(BALLS_PREPACKED);
+  });
+
   it('packs a few Poké Balls beside it, so a first raid can catch something, and they are the player\'s to take out', () => {
     const { flow } = seedFlow();
 

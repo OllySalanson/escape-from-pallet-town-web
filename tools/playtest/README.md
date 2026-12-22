@@ -621,6 +621,11 @@ whether it is playing, landed and fitted at each frame; `npx vite-node
 tools/playtest/lossReports.ts <dir>` writes three to open it on - a first raid,
 the clock, and a full party lost with a full pack (`docs/screens/loss-card/`).
 
+`firstPrize.mjs <test-mode build url> <dir> <name> [--phone=portrait|small]` takes
+the prize a first raid lays past Joy's bag, walks out, and goes down again: what
+the second raid's pack holds of it (`OPENING_STAKE` in `world/raidStake.ts`,
+`docs/screens/first-prize-potion/`).
+
 `arenasOpen.mjs <test-mode build url> <dir> [--port=N]` plays raids six, seven
 and eight opening THE HARBOUR's arenas (`base/harbourCloud.ts`,
 `base/bankMissions.ts`): five banks open and THE BATTLE ARENA's keeper at her

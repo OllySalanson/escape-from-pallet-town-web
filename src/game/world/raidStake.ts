@@ -65,8 +65,16 @@ export const STAKE_SUPPLIES: readonly { readonly itemId: ItemId; readonly quanti
 ];
 /** The most money one raid's trail can come to: under a berth, which keeps the drain a drain (`hub/trader.ts`). */
 export const MOST_TRAIL_MONEY = FIRST_MONEY + SECOND_MONEY + Math.max(...STAKE_MONEY);
-/** The money a new save's first stake always is: enough to read on the result screen, and never a thing it cannot carry. */
-const FIRST_RAID_STAKE_MONEY = 75;
+/**
+ * What the stake always is on a save's first two raids: a thing the very next
+ * raid has in its hands (Olly's pick, 22 Dec 2026). It was ₽75, and nothing
+ * sells to a player that new, so the five of 15 Dec brought it home to nothing.
+ * A Potion rather than a ball, because the next loadout packs every Potion by
+ * itself (`DeploymentFlow.packMedicine`) and never more than three balls: a
+ * sixth ball would have stayed on the shelf. One square, so it is never a
+ * thing the pack cannot carry, and worth about what the money was.
+ */
+export const OPENING_STAKE: { readonly itemId: ItemId; readonly quantity: number } = { itemId: 'potion', quantity: 1 };
 
 /** The ground's answers for one landing on one map in one gate state. */
 export interface StakeGround {
@@ -284,7 +292,7 @@ function mostOffTheWay<T extends { readonly seat: PastTheThingSeat }>(seats: rea
  * Past is past the way the player comes, and the player does not always come
  * from the landing: a raid that teaches the catch sends them to the square's
  * PIDGEY first (`comingFrom`, `firstCatchFigures`), and then on to the thing.
- * Measured from the landing alone, one first raid in twenty laid the ₽75 on
+ * Measured from the landing alone, one first raid in twenty laid the stake on
  * the road from the PIDGEY to Joy's bag, and it was picked up on the way, with
  * nothing chosen (the first-hour real-speed pass, 9 Dec 2026). So no seat
  * that adds fewer than `PAST_THE_THING_DETOUR` steps to a walk in to the thing
@@ -301,9 +309,9 @@ export function layStakePastTheThing(
   standing: readonly (TileLike & { readonly index: number })[],
   reserved: Set<string>,
   rng: SeededRng,
-  firstRaid: boolean,
+  openingRaid: boolean,
 ): WorldLoot | undefined {
-  const contents = stakeContents(rng, firstRaid);
+  const contents = stakeContents(rng, openingRaid);
   const blocked = figuresAndWatches(map, watches);
   // The thing's own tile is stood on to lift it, whoever walks or looks across
   // it: walled, a walk from it went nowhere, and on one fresh save in forty the
@@ -401,9 +409,9 @@ function wayIn(map: WorldMapDefinition, from: readonly GridPosition[], thing: Gr
 }
 
 /** What this raid's stake holds. */
-function stakeContents(rng: SeededRng, firstRaid: boolean): { readonly itemId: ItemId; readonly quantity: number } {
-  if (firstRaid) {
-    return { itemId: 'money', quantity: FIRST_RAID_STAKE_MONEY };
+function stakeContents(rng: SeededRng, openingRaid: boolean): { readonly itemId: ItemId; readonly quantity: number } {
+  if (openingRaid) {
+    return OPENING_STAKE;
   }
   const roll = rng.int(1, 10);
   if (roll <= 5) {
@@ -450,9 +458,9 @@ export function layStakeTrail(
   ground: StakeGround,
   reserved: Set<string>,
   rng: SeededRng,
-  firstRaid: boolean,
+  openingRaid: boolean,
 ): readonly WorldLoot[] {
-  const contents = stakeContents(rng, firstRaid);
+  const contents = stakeContents(rng, openingRaid);
   const free = ground.seats.filter((tile) => !reserved.has(`${tile.x},${tile.y}`));
   if (free.length === 0) {
     return [];

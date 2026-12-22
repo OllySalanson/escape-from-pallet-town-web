@@ -237,7 +237,7 @@ describe('a new save’s first raid under the cloud, and the stake past Joy’s 
   // the side (`onTheWayIn`).
   const FURTHER_ASIDE = [36];
 
-  it('lays ₽75 on every raid, in sight of the bag, a few steps on from it, the wrong way from every open way out', () => {
+  it('lays a Potion on every raid, in sight of the bag, a few steps on from it, the wrong way from every open way out', () => {
     const faults: string[] = [];
     for (const seed of SEEDS) {
       const { pieces, thing, stake, walk, out } = firstStake(seed);
@@ -247,7 +247,7 @@ describe('a new save’s first raid under the cloud, and the stake past Joy’s 
       }
       // No money on the way: the stake is the one piece of its trail.
       if (pieces.some((piece) => isStakeTrail(piece) && !isStake(piece))) faults.push(`seed ${seed}: money on the way`);
-      if (stake.itemId !== 'money' || stake.quantity !== 75) faults.push(`seed ${seed}: ${stake.quantity} ${stake.itemId}`);
+      if (stake.itemId !== 'potion' || stake.quantity !== 1) faults.push(`seed ${seed}: ${stake.quantity} ${stake.itemId}`);
       if (Math.abs(stake.position.x - thing.x) > IN_SIGHT.across || Math.abs(stake.position.y - thing.y) > IN_SIGHT.down) {
         faults.push(`seed ${seed}: out of sight of the bag`);
       }
@@ -261,7 +261,7 @@ describe('a new save’s first raid under the cloud, and the stake past Joy’s 
 
   // Measured from the landing alone, the stake lay on the road from the PIDGEY
   // to the bag on one first raid in twenty, and a newcomer walking to the bag
-  // picked the ₽75 up on the way, with nothing chosen (the first-hour real-speed
+  // picked the stake up on the way, with nothing chosen (the first-hour real-speed
   // pass, 9 Dec 2026: "You found ₽75!" a step before "You found the MEDICINE BAG!").
   it('lies off every walk in to the bag - from the landing, and from the PIDGEY the raid sends them to first', () => {
     const faults: string[] = [];
@@ -293,7 +293,7 @@ describe('a new save’s first raid under the cloud, and the stake past Joy’s 
         faults.push(`seed ${seed}: no stake`);
         continue;
       }
-      if (stake.itemId !== 'money' || stake.quantity !== 75) faults.push(`seed ${seed}: ${stake.quantity} ${stake.itemId}`);
+      if (stake.itemId !== 'potion' || stake.quantity !== 1) faults.push(`seed ${seed}: ${stake.quantity} ${stake.itemId}`);
       if (Math.abs(stake.position.x - thing.x) > IN_SIGHT.across || Math.abs(stake.position.y - thing.y) > IN_SIGHT.down) {
         faults.push(`seed ${seed}: out of sight of the bag`);
       }
