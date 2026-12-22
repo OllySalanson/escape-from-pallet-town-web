@@ -17,6 +17,7 @@ vi.mock('phaser', () => ({
 import { BaseScene, BEAT_SKIP_HINT } from './BaseScene';
 import { baseGame } from '../base/baseGames.testkit';
 import { OAK_AT_THE_RAIL } from '../base/starterTable';
+import { FOG_LIFT_MS } from '../base/arenaDive';
 import { PORTAL_OPEN_MS, REPLAY_ZOOM_MS } from '../base/arenaPortal';
 import { isAtRim } from '../base/arenaRim';
 import { FILM_ARMING_MS } from '../film/film';
@@ -91,6 +92,37 @@ function homeFromARaid(options: { pressed?: 'interact' | 'other'; lifting?: bool
  * warning.").
  */
 describe('coming home to the pit playing the raid back', () => {
+  it('is played of every raid but one that brought a piece of the harbour home, which has a film to come', () => {
+    const comesHome = (earned: number, lifted: number, gotOut: boolean) => {
+      const { hall } = homeFromARaid();
+      Object.assign(hall, { replay: null, standStill: () => undefined });
+      Object.assign(hall.arena as object, { hasReplay: true, prepareReplay: () => undefined });
+      Object.assign(hall.savedGame.raidProgress, { cloudEarned: earned, cloudLifted: lifted });
+      prototype.beginReplay.call(hall, gotOut as never);
+      return hall.replay !== null;
+    };
+    expect(comesHome(1, 0, true)).toBe(false);
+    expect(comesHome(1, 1, true)).toBe(true);
+    expect(comesHome(0, 0, false)).toBe(true);
+    // Lost with a thing still in hand from the raid before: nothing of this one is told anywhere else.
+    expect(comesHome(1, 0, false)).toBe(true);
+  });
+
+  it('watches the whole vale open for longer than a walk clearing, and THE CROSSING, which cannot be seen to, for no longer', () => {
+    const lastsFor = (opened: { waiting: null; whole: boolean } | null) => {
+      const { hall } = homeFromARaid();
+      // The board it might put up is drawn on nothing.
+      const drawn: object = new Proxy({}, { get: () => () => drawn });
+      Object.assign(hall, { standStill: () => undefined, add: drawn });
+      Object.assign(hall.arena as object, { liftFogFromLastRaid: () => ({ gained: 3, opened, waitsAt: null }) });
+      prototype.beginFogLift.call(hall);
+      return (hall.fogLift as { ms: number }).ms;
+    };
+    expect(lastsFor(null)).toBe(FOG_LIFT_MS);
+    expect(lastsFor({ waiting: null, whole: false })).toBe(FOG_LIFT_MS);
+    expect(lastsFor({ waiting: null, whole: true })).toBeGreaterThan(FOG_LIFT_MS);
+  });
+
   it('goes down to the walk once the portal is open, and only then starts it', () => {
     const home = homeFromARaid();
     home.frame(PORTAL_OPEN_MS - 10);

@@ -2109,6 +2109,22 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .chart-screen .chart-goal.is-edge {
   animation: chart-goal-edge 0.8s steps(2, end) infinite;
 }
+/* The bag of what the last raid lost, lying where they fell for this one raid
+   (`MapScreenView.lost`): the bag itself, as the losing card and the pit's edge
+   draw it, glinting. */
+.chart-screen .chart-lost {
+  position: absolute;
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 16);
+  transform: translate(-50%, -50%);
+  background: url('/assets/icons/trainer-bag.png') 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  animation: loss-glint 1.6s steps(1, end) infinite;
+  pointer-events: none;
+}
+.chart-screen .chart-lost.is-edge {
+  animation: chart-goal-edge 0.8s steps(2, end) infinite;
+}
 @keyframes chart-goal-edge {
   50% {
     opacity: 0.4;
@@ -5001,6 +5017,68 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   translate: -50% 0;
   background: rgb(0 0 0 / 45%);
 }
+/* And under the bag, the very ground it lies on, at the size a raid draws it
+   (`world/groundPatch.ts`): the bag at that size too, on the tile they fell on. */
+:where(.pixel-ui) .loss-ground {
+  display: none;
+}
+:where(.pixel-ui) .loss-ground.is-drawn {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  opacity: 0;
+}
+:where(.pixel-ui) .loss-ground.is-drawn + .loss-fell {
+  margin-bottom: calc(var(--u) * 12);
+}
+:where(.pixel-ui) .loss-ground.is-drawn + .loss-fell img {
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 16);
+}
+:where(.pixel-ui) .loss-ground.is-drawn + .loss-fell::before {
+  content: none;
+}
+/* Caught and not kept, standing by the bag on that same ground, the first to
+   its left and the second to its right: the party's own little picture, which is
+   the size a raid's people are. Two caught and one home was a surprise with
+   nothing on the card to say which or why (a newcomer, 22 Dec 2026). */
+:where(.pixel-ui) .loss-stands {
+  position: absolute;
+  bottom: calc(var(--u) * -1);
+  left: calc(50% - var(--u) * 36);
+  opacity: 0;
+}
+:where(.pixel-ui) .loss-stands + .loss-stands {
+  left: calc(50% + var(--u) * 4);
+}
+:where(.pixel-ui) .loss-stands .px-mon-icon {
+  --icon-u: var(--u);
+}
+:where(.pixel-ui) .loss-stands.is-in {
+  opacity: 1;
+}
+/* Under the line of everybody who came home, in a green cell as what went into
+   THE CHEST is, the little house the pit's edge shows for whoever comes home
+   whatever happens (`overTheShoulderView.drawOver`): one for all of them, on
+   the row the three places keep theirs on. */
+:where(.pixel-ui) .moment-stage.is-loss .moment-team {
+  display: grid;
+  grid-auto-flow: column;
+  row-gap: calc(var(--u) * 6);
+}
+:where(.pixel-ui) .loss-house {
+  grid-area: 2 / 1 / auto / span var(--mates, 1);
+  justify-self: center;
+}
+:where(.pixel-ui) .moment-stage.is-playing.is-stowed .loss-house .moment-home-thing {
+  animation: moment-in 0.15s steps(3, end) both;
+}
+:where(.pixel-ui) .moment-stage.is-still .loss-house .moment-home-thing {
+  opacity: 1;
+}
 /* Each pile's row, under its place: no wider than three cells, so three places
    stand side by side; the cells as YOUR THINGS draws them. */
 :where(.pixel-ui) .loss-pile {
@@ -5150,7 +5228,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .moment-stage.is-playing .loss-flight.is-gone i {
   animation: none;
 }
-:where(.pixel-ui) .moment-stage.is-playing :is(.loss-fell, .loss-pile, .loss-where) {
+:where(.pixel-ui) .moment-stage.is-playing :is(.loss-ground, .loss-fell, .loss-pile, .loss-where) {
   animation: moment-rise 0.2s steps(4, end) 0.3s both;
 }
 :where(.pixel-ui) .moment-stage.is-loss .moment-mate {
@@ -5167,7 +5245,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .moment-stage.is-playing.is-stowed .loss-fell img {
   animation: loss-glint 1.6s steps(1, end) 0.2s infinite;
 }
-:where(.pixel-ui) .moment-stage.is-still :is(.loss-fell, .loss-pile, .loss-where) {
+:where(.pixel-ui) .moment-stage.is-still :is(.loss-ground, .loss-fell, .loss-pile, .loss-where) {
   animation: none;
   opacity: 1;
 }

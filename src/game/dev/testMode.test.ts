@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createTestModeControls,
+  filmsAreShown,
   installTestModeControls,
   MAX_STEP_FRAME_MS,
   requestedTestMode,
@@ -32,6 +33,13 @@ describe('test mode', () => {
     expect(requestedTestMode(true, '?testmode=pixels', undefined)).toBe('pixels');
     expect(requestedTestMode(false, '?testmode=pixels', undefined)).toBe('off');
     expect(requestedTestMode(false, '', 'pixels')).toBe('pixels');
+  });
+
+  it('goes past the harbour\'s films unless its URL asks for them, and a build that is not in it always shows them', () => {
+    expect(filmsAreShown('off', '')).toBe(true);
+    expect(filmsAreShown('off', '?films')).toBe(true);
+    expect(filmsAreShown('pixels', '?testmode=pixels')).toBe(false);
+    expect(filmsAreShown('pixels', '?testmode=pixels&films')).toBe(true);
   });
 
   it('runs the loop off a timer at ten frames a second', () => {

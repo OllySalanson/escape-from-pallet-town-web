@@ -38,6 +38,16 @@ export function requestedTestMode(
 }
 
 /**
+ * Whether the harbour's films are shown (`src/game/film/`). Test mode goes past
+ * them, because a driver waits on what comes after one; `&films` on its URL
+ * plays them there too, for a check of how long they are (`wayHome.mjs`).
+ */
+export const filmsAreShown = (
+  mode: TestMode = requestedTestMode(),
+  search: string = typeof window === 'undefined' ? '' : window.location.search,
+): boolean => mode === 'off' || new URLSearchParams(search).has('films');
+
+/**
  * The loop test mode runs: off `setTimeout` at ten frames a second rather than
  * off the display. Every rule of the game reads delta time, so none can tell -
  * `stepClock.ts` is what made that true of walking.

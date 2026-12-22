@@ -117,7 +117,7 @@ export function inkTop(frame: Phaser.Textures.Frame): number {
  * worth asking about, so a figure nowhere near the corner reads nothing.
  */
 export function spriteSilhouette(
-  sprite: Phaser.GameObjects.Sprite | undefined,
+  sprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image | undefined,
   view: Phaser.Geom.Rectangle,
   near: readonly Rect[],
 ): Silhouette | null {

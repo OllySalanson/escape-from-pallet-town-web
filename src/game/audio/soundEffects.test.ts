@@ -18,6 +18,8 @@ const LONGEST: Record<Exclude<SoundChannel, 'cry'>, number> = {
   world: 0.55,
   // The crowd stays to the world's length; this is for the wind of a whole drop.
   hall: 1.8,
+  // Over before the quickest beat comes round again.
+  heart: 0.4,
   battle: 0.6,
   alert: 0.7,
   // A fanfare is the last word on something, and still has to be over before
@@ -154,7 +156,7 @@ describe('the sound-effect vocabulary', () => {
       if (effect.channel === 'fanfare') {
         expect(ducking, name).toContain(name);
       }
-      if (effect.channel === 'ui' || effect.channel === 'world' || effect.channel === 'hall' || effect.channel === 'battle') {
+      if (effect.channel === 'ui' || effect.channel === 'world' || effect.channel === 'hall' || effect.channel === 'heart' || effect.channel === 'battle') {
         expect(ducking, `${name} would duck the music on every step`).not.toContain(name);
       }
     }

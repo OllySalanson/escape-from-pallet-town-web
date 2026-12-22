@@ -20,8 +20,11 @@
  * `hall` is THE RAID ARENA's own big noises, the crowd and the wind of a fall: on
  * `world` a partner's chirp cut a raid's groan off a tenth of a second in. A
  * film's long ones are on it for the same reason.
+ *
+ * `heart` is the player's own while a hunter is close: under everything else,
+ * cutting nothing and cut by nothing, or a chase would drop a beat at every step.
  */
-export type SoundChannel = 'ui' | 'world' | 'hall' | 'battle' | 'alert' | 'fanfare' | 'cry';
+export type SoundChannel = 'ui' | 'world' | 'hall' | 'heart' | 'battle' | 'alert' | 'fanfare' | 'cry';
 
 export type SoundWave = 'square' | 'triangle' | 'sawtooth' | 'noise';
 
@@ -214,6 +217,13 @@ export const SOUND_EFFECTS = {
     moment: 'A step enters tall grass - the only footstep until the last ten seconds, because it is the only ground with a risk on it',
     tones: [noise(2600, 0.05, 0.045), noise(1800, 0.06, 0.035, 0.045)],
     // The step that enters the grass is often the step that finds something in it.
+    yields: true,
+  },
+  flockUp: {
+    channel: 'world',
+    moment: 'A few small birds going up off the ground at once, as somebody runs at them',
+    // Wings: soft beats, close together and thinning out as they go.
+    tones: [noise(1500, 0.03, 0.04), noise(1900, 0.03, 0.052, 0.055), noise(1700, 0.03, 0.04, 0.11), noise(2100, 0.028, 0.034, 0.17), noise(1900, 0.026, 0.026, 0.235), noise(2300, 0.024, 0.018, 0.305)],
     yields: true,
   },
   waveLap: {
@@ -416,6 +426,12 @@ export const SOUND_EFFECTS = {
     // A soft cloth thump and a small rattle of what is inside it: lighter and
     // shorter than a landing's thud, because it is a bag and not a body.
     tones: [noise(600, 0.05, 0.07), tri(196, 0.06, 0.05), ...run([1175, 1319], 0.025, 0.03, 0.03).map(later(0.05))],
+  },
+  rareLeak: {
+    channel: 'world',
+    moment: 'Light leaking out of a bag with something rare in it, before the lid is up',
+    // A held breath in: one soft note leaning upwards, and a shimmer over it.
+    tones: [sweep(tri(330, 0.42, 0.05), 494), sweep(tri(660, 0.3, 0.018, 0.1), 988)],
   },
   prizeSighted: {
     channel: 'alert',
@@ -681,6 +697,12 @@ export const SOUND_EFFECTS = {
     moment: 'The hunter closes to within a few tiles',
     tones: [tri(82, 0.09, 0.09), tri(82, 0.12, 0.075, 0.14)],
   },
+  heartbeat: {
+    channel: 'heart',
+    moment: "The player's heart while a hunter is close: faster and louder the nearer it is",
+    // Two soft knocks, the second lower. The noise is what a phone's speaker has to say it with.
+    tones: [tri(110, 0.07, 0.1), noise(260, 0.05, 0.07), tri(87, 0.1, 0.09, 0.15), noise(200, 0.07, 0.05, 0.15)],
+  },
   hunterSnag: {
     channel: 'world',
     moment: 'A hunter running flat out snags on a corner and loses a step',
@@ -838,6 +860,11 @@ export const SOUND_EFFECTS = {
     moment: 'A Poké Ball is thrown',
     tones: [sweep(tri(400, 0.18, 0.06), 1200)],
   },
+  ballOpen: {
+    channel: 'battle',
+    moment: 'A thrown ball opens on a Pokemon and draws it in',
+    tones: [noise(3200, 0.04, 0.04), sweep(tri(1320, 0.22, 0.05, 0.02), 440)],
+  },
   ballShake: {
     channel: 'battle',
     moment: 'The ball shakes',
@@ -938,6 +965,12 @@ export const SOUND_EFFECTS = {
     channel: 'fanfare',
     moment: 'A trainer or the hunter is beaten',
     tones: [sq(523, 0.07, 0.065), sq(523, 0.07, 0.065, 0.09), sq(523, 0.07, 0.065, 0.18), sq(659, 0.1, 0.065, 0.27), sq(784, 0.26, 0.07, 0.38), tri(196, 0.26, 0.05, 0.38)],
+  },
+  lastStep: {
+    channel: 'world',
+    moment: 'The last step of a raid, on to the ride home, as the world goes slow under it',
+    // A breath drawn in: air rising, and a low note leaning up under it.
+    tones: [sweep(noise(500, 0.42, 0.05), 1600), sweep(tri(147, 0.42, 0.05), 220)],
   },
   extract: {
     channel: 'fanfare',
