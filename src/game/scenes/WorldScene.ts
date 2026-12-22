@@ -2667,7 +2667,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const wild = { ...queued, shiny: queued.shiny ?? rollShiny(this.runSession.shinyRng) };
     this.pendingWildBattle = wild;
-    const fight: BattleSceneData = { ...this.raidCarriage(), wild, teachingBattle: false, weather: this.currentWeather(), wash: this.fightWash() };
+    const fight: BattleSceneData = { ...this.raidCarriage(), wild, teachingBattle: false, weather: this.currentWeather(), wash: this.fightWash(), greyed: this.greyed() };
     writeRaidResume(new SaveManager(), 'battle', fight);
   }
 
@@ -3119,7 +3119,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       you: { sheet: this.player.texture.key, foot },
       partner: partner && { sheet: partner.texture.key, foot: footOf(partner) },
       cap: this.capSheet(),
-      greyed: Math.round(colourGone(this.raidEnding) * 16),
+      greyed: this.greyed(),
       others: outThere(this, place, foot, RISE_REACH * TILE_SIZE, [this.player, partner]),
     };
   }
@@ -3202,7 +3202,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         you: { sprite: this.player, facing: this.facing, frame: (facing) => this.playerIdleFrame(facing) },
         partner: partner && { sprite: partner.figure, facing: partner.place.facing, frame: (facing, step) => partnerFrame(facing, step === 0 ? 0 : 1) },
         beside: ace && { sprite: ace, facing: hunter.facing, frame: (facing, step) => partnerFrame(facing, step === 0 ? 0 : 1) },
-        greyed: Math.round(colourGone(this.raidEnding) * 16),
+        greyed: this.greyed(),
         begins: () => this.colourDrain?.render(0, [], null),
         first: own,
         open: (x, y) => this.collisionData[y]?.[x] === false,
@@ -4676,6 +4676,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private fightWash(): HarbourWash | null {
     return this.raidNight?.washing ? this.nightWash() : null;
+  }
+
+  /** How much of the raid's colour has gone, in sixteenths: what a hunter's look at you and a fight started here are painted with, each over its own picture. */
+  private greyed(): number {
+    return Math.round(colourGone(this.raidEnding) * 16);
   }
 
   /**
@@ -14891,6 +14896,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       weather: this.currentWeather(),
       // And in the dark of the place it started in, as the world was drawing it.
       wash: this.fightWash(),
+      greyed: this.greyed(),
     };
     // Its music comes in with the wipe, as the grass or the last word lets go.
     raidMusic.leave();
