@@ -77,6 +77,8 @@ export class StoneMoment {
   private ms = 0;
   private isDone = false;
   private shape: Shape = 'was';
+  private readonly tick = (_time: number, deltaMs: number): void => this.step(deltaMs);
+  private readonly shut = (): void => this.destroy();
 
   private constructor(scene: Phaser.Scene, view: EvolveMomentView, still: boolean) {
     this.scene = scene;
@@ -85,9 +87,9 @@ export class StoneMoment {
     this.ink = STONE_INKS[view.itemId] ?? PLAIN;
     const choices = stoneChoices(view.fromId).map(({ dexId }) => dexId);
     this.choices = choices.includes(view.toDexId) ? choices : [view.toDexId];
-    scene.events.on('update', this.step, this);
+    scene.events.on('update', this.tick);
     // A menu shut some other way takes it down with it.
-    scene.events.once('shutdown', this.destroy, this);
+    scene.events.once('shutdown', this.shut);
   }
 
   /** The screen has been drawn: its canvas and its words are these now. */
@@ -110,12 +112,12 @@ export class StoneMoment {
   }
 
   public destroy(): void {
-    this.scene.events.off('update', this.step, this);
-    this.scene.events.off('shutdown', this.destroy, this);
+    this.scene.events.off('update', this.tick);
+    this.scene.events.off('shutdown', this.shut);
     this.canvas = null;
   }
 
-  private step(_time: number, deltaMs: number): void {
+  private step(deltaMs: number): void {
     const was = this.ms;
     this.ms += deltaMs;
     if (!this.isDone) {
