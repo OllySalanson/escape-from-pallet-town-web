@@ -74,7 +74,7 @@ import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER } from '../feel/handedOv
 import { HAT_WORN, SUN_HAT } from '../feel/hatWorn';
 import { comesOutAt, HELD_HIGHER, heldUp, looksAt, NEW_FRIEND, turnsTo } from '../feel/newFriend';
 import { FRIEND_MIDDLE_Y, NewFriend } from '../ui/NewFriend';
-import { looksBetween, standsBeside } from '../feel/tradedAcross';
+import { handsOut, looksBetween, standsBeside } from '../feel/tradedAcross';
 import { TradedAcross, walkingPicture } from '../ui/TradedAcross';
 import { HandedOver, type Stack } from '../ui/HandedOver';
 import { JoysBall } from '../ui/JoysBall';
@@ -6719,7 +6719,7 @@ export class BaseScene extends Phaser.Scene {
         got: theirs,
         ball: { texture: BASE_SHEET_SOURCE.source.textureKey, frame: this.ballFrame() },
         tile,
-        seat: { ground: { x: tile.x * TILE_SIZE, y: tile.y * TILE_SIZE }, hands: { x: him.x * TILE_SIZE, y: him.y * TILE_SIZE - 4 }, ...looksBetween(tile, him, you), comesBack },
+        seat: { ground: { x: tile.x * TILE_SIZE, y: tile.y * TILE_SIZE }, hands: handsOut(him, tile, TILE_SIZE), ...looksBetween(tile, him, you), comesBack },
       },
       this.still,
     );

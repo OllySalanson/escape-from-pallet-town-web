@@ -37,8 +37,8 @@ export const HAS_IT_MS = 260;
 const BOUNCE_MS = 130;
 const BOUNCE_PX = 4;
 /** Yours goes over the top, and his comes under it. */
-const HIGH_PX = 30;
-const LOW_PX = 7;
+const HIGH_PX = 25;
+const LOW_PX = 8;
 const QUARTER_TURN_MS = 75;
 /** Where they pass, there is a glint. */
 const PASSING_MS = 170;
@@ -167,6 +167,11 @@ export function standsBeside(you: GridPosition, him: GridPosition, isOpen: (tile
       .map(([x, y]) => ({ x: you.x + x, y: you.y + y }))
       .find((tile) => !(tile.x === him.x && tile.y === him.y) && isOpen(tile)) ?? null
   );
+}
+
+/** The top-left of a ball he has: held out at his side, on the side it goes to, and not in front of his face. */
+export function handsOut(him: GridPosition, tile: GridPosition, tileSize: number): Point {
+  return { x: him.x * tileSize + (tile.x < him.x ? -9 : 9), y: him.y * tileSize + 1 };
 }
 
 /** Which way it looks from its tile to find each of them; out at everybody if that is one and the same way. */

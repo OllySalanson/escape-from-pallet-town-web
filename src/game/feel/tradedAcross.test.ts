@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACROSS_MS, GOES_IN_MS, looksBetween, LOOKS_BACK_MS, opensAt, standsBeside, THROWN_MS, tradedAt, type TradeSeat } from './tradedAcross';
+import { ACROSS_MS, GOES_IN_MS, handsOut, looksBetween, LOOKS_BACK_MS, opensAt, standsBeside, THROWN_MS, tradedAt, type TradeSeat } from './tradedAcross';
 
 const swap: TradeSeat = { ground: { x: 240, y: 544 }, hands: { x: 224, y: 524 }, him: 'up', you: 'left', comesBack: false };
 const andBack: TradeSeat = { ...swap, comesBack: true };
@@ -17,7 +17,7 @@ describe('a trade, seen', () => {
     const middle = tradedAt(THROWN_MS + ACROSS_MS / 2, swap);
     expect(middle.balls).toHaveLength(2);
     // Yours over the top of his.
-    expect(middle.balls[0].y).toBeLessThan(middle.balls[1].y - 16);
+    expect(middle.balls[0].y).toBeLessThan(middle.balls[1].y - 14);
     expect(middle.passing).not.toBeNull();
     const last = tradedAt(THROWN_MS + ACROSS_MS - 1, swap).balls;
     expect(Math.abs(last[0].x - swap.hands.x)).toBeLessThanOrEqual(1);
@@ -55,6 +55,9 @@ describe('a trade, seen', () => {
     expect(standsBeside(you, him, ({ x }) => x < 15)).toEqual({ x: 13, y: 34 });
     expect(standsBeside(you, him, ({ x, y }) => x === 14 && y === 33)).toBeNull();
     expect(looksBetween({ x: 15, y: 34 }, him, you)).toEqual({ him: 'up', you: 'left' });
+    // The ball he has is out at his side, whichever side it is on, and never over his face.
+    expect(handsOut(him, { x: 15, y: 34 }, 16)).toEqual({ x: 233, y: 529 });
+    expect(handsOut(him, { x: 13, y: 34 }, 16)).toEqual({ x: 215, y: 529 });
     // Spoken to from his side, he is past you: it looks at him that way, and out at you.
     expect(looksBetween({ x: 16, y: 33 }, him, { x: 15, y: 33 })).toEqual({ him: 'left', you: 'down' });
   });
