@@ -84,6 +84,9 @@ export interface PlanetLaunchOptions {
   readonly cat: PlanetCat | undefined;
   readonly player: () => GridPosition;
   readonly catWay: () => readonly GridPosition[];
+  /** Whoever may be about to stand on MEOWTH, and where it may hop to. */
+  readonly comingAt: () => readonly (GridPosition | null | undefined)[];
+  readonly open: (tile: GridPosition) => boolean;
   /** The dress of the one old lady they came as went up before they did, and so comes down after, on MEOWTH (`planetGranny.ts`). */
   readonly dress?: boolean;
   /** What their net has gone over, which goes with them for as long as PLUTO can keep hold of it (`planetBell.ts`). */
@@ -264,6 +267,9 @@ export class PlanetLaunchView {
     if (passes(goesAt)) {
       cat.walk(still ? [] : catWay(), CAT_STEP_MS, true);
     } else if (this.ms < goesAt) {
+      if (cat.makeWay(this.options.comingAt(), this.options.open)) {
+        this.satAt = undefined;
+      }
       cat.look(this.catLooks(cat));
     }
     cat.update(deltaMs);
@@ -289,7 +295,13 @@ export class PlanetLaunchView {
       cat.walk([cat.tile, was], CAT_STEP_MS, false);
     }
     if (passes(CAT_GETS_OFF_AT_MS) && this.satAt) {
-      cat.walk([cat.tile, this.satAt], CAT_STEP_MS, false);
+      const back = this.satAt;
+      const theirs = this.options.comingAt();
+      if (theirs.some((each) => each?.x === back.x && each.y === back.y)) {
+        cat.makeWay([was, ...theirs], this.options.open);
+      } else {
+        cat.walk([cat.tile, back], CAT_STEP_MS, false);
+      }
     }
   }
 

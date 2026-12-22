@@ -5646,6 +5646,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       cat,
       player: () => this.currentTile,
       catWay: () => wayOff(this.collisionData, cat?.tile ?? stands[0], this.currentTile, (tile) => this.isBlocked(tile)),
+      comingAt: () => this.comingAtMeowth(),
+      open: (tile) => !this.isBlocked(tile) && (tile.x !== thing?.position.x || tile.y !== thing.position.y),
       onLetGo: () => this.jumpAsTheyGo(thing),
       dress: asGranny,
       ...(bell ? { bell: { tile: bell.position, icon: iconTextureKey(itemIconName(bell.itemId)), onHooked: () => this.takeLootMarksOff(bell.id), onLanded: () => this.dropBackDown(bell) } } : {}),
