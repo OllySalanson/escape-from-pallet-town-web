@@ -9714,7 +9714,9 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .kit-room .tipped-thing.is-written > b {
   position: relative;
 }
+/* It comes down at twice its size, over whatever lies beside it. */
 .pixel-ui .kit-room .tipped-stamp {
+  z-index: 1;
   margin: 0;
 }
 /* A new level, or that they are new, over their head. */

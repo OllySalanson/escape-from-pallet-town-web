@@ -127,7 +127,9 @@ function fitted(ask: TippedOutAsk, unit: number, squeeze: boolean): TippedOut | 
   const feet = back + Math.max(0, rowsOfTeam - 1) * apart;
   const bagTop = rowsOfTeam > 0 ? feet + 3 : feet - 18;
   const lands = bagTop + TIPPED.height + TIPPED.flap;
-  const heap = lands - 6 + rows.length * cell;
+  // A thing lies half in the mouth of it; a stamp is as tall as its square, and stays clear where there is room.
+  const inside = ask.things[0] && !squeeze ? 1 : 6;
+  const heap = lands - inside + rows.length * cell;
 
   // Whoever was caught is in front of it all: at either side of what came out, or in a row nearer than any of it.
   const aSide = Math.ceil(ask.caught / 2);
@@ -168,7 +170,7 @@ function fitted(ask: TippedOutAsk, unit: number, squeeze: boolean): TippedOut | 
     const way = at % 2 === 0 ? -1 : 1;
     return { x: Math.round(middle + way * (widest / 2 + caughtPitch / 2 + 4 + place * caughtPitch)), y: front - (place % 2 === 1 ? 6 : 0), tall: HEAD - 6 };
   });
-  const from = bag.y + bag.height + TIPPED.flap - 6 + looser;
+  const from = bag.y + bag.height + TIPPED.flap - inside + looser;
   const things = rows.flatMap((lie, row) => {
     const left = Math.round(middle - across(lie) / 2);
     return lie.map((wide, at): Box => ({ x: left + across(lie.slice(0, at)), y: from + row * cell, width: wide, height: cell }));
