@@ -33,6 +33,8 @@ const ONE_RAID_IN = 5;
 const FIRST_RAID = 3;
 /** How far into a raid it comes, at the soonest and at the latest. */
 const COMES_MS = [40_000, 130_000] as const;
+/** How long after a legendary bird's shadow has begun to cross. */
+const AFTER_AN_OMEN_MS = 25_000;
 /** With less than this on the clock it does not come at all. */
 export const SHIP_LEAVES_MS = 60_000;
 /** How long it waits for somebody walking to stand still a moment, so the next step they press is not what ends it. */
@@ -40,13 +42,16 @@ export const SHIP_WAITS_MS = 10_000;
 /** Its own stream off a raid's seed, so nothing else a raid rolls moves by it. */
 const SHIP_STREAM = 0x5419_b10b;
 
-/** When it goes over this raid, on the raid's clock, or null for a raid it does not. */
-export function shipComesAt(seed: number, raid: number, home: number): number | null {
+/** When it goes over this raid, on the raid's clock, or null for a raid it does not. `omenAtMs` is when a legendary bird's shadow crosses (`world/omens.ts`), if one does: the sky is only ever one thing's at a time. */
+export function shipComesAt(seed: number, raid: number, home: number, omenAtMs = Number.NEGATIVE_INFINITY): number | null {
   if (!SHIP_OVER || raid < FIRST_RAID || home >= RING_CHUNKS) {
     return null;
   }
   const rng = createSeededRng(seed ^ SHIP_STREAM);
-  return rng.next() * ONE_RAID_IN < 1 ? Math.round(COMES_MS[0] + rng.next() * (COMES_MS[1] - COMES_MS[0])) : null;
+  if (rng.next() * ONE_RAID_IN >= 1) {
+    return null;
+  }
+  return Math.max(Math.round(COMES_MS[0] + rng.next() * (COMES_MS[1] - COMES_MS[0])), omenAtMs + AFTER_AN_OMEN_MS);
 }
 
 /** How many of a save's get the long one. */

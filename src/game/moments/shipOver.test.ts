@@ -44,6 +44,14 @@ describe('TEAM PLANET’s ship over a raid', () => {
     expect(ever(40, RING_CHUNKS)).toBe(false);
   });
 
+  it('leaves the sky to a legendary bird’s shadow first', () => {
+    const seeds = Array.from({ length: 400 }, (_, seed) => seed * 7_919).filter((seed) => shipComesAt(seed, 12, 3) !== null);
+    for (const seed of seeds) {
+      expect(shipComesAt(seed, 12, 3, 90_000)).toBeGreaterThan(90_000 + 20_000);
+      expect(shipComesAt(seed, 12, 3, 90_000)).toBeGreaterThanOrEqual(shipComesAt(seed, 12, 3)!);
+    }
+  });
+
   it('is the same for a raid taken up again', () => {
     expect(shipComesAt(1_234, 8, 2)).toBe(shipComesAt(1_234, 8, 2));
   });

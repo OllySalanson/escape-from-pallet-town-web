@@ -2869,7 +2869,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     if (session.shipAtMs === undefined) {
       const held = new SaveManager().load()?.raidProgress;
-      session.shipAtMs = held && session.plan ? shipComesAt(session.plan.seed, raidsDeployed(held), cloudBanksLifted(held)) : null;
+      session.shipAtMs = held && session.plan ? shipComesAt(session.plan.seed, raidsDeployed(held), cloudBanksLifted(held), session.plan.omen?.atMs) : null;
       return;
     }
     const { elapsedMs, remainingMs, isEnraged } = session.manager.snapshot();
