@@ -1667,6 +1667,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private errandThing: { readonly key: string; readonly grid: unknown; readonly thing: WirelessThing | undefined } | undefined;
   /** When Oak last rang (`objectives/oakRings.ts`), on the scene's clock: the key shakes for a second from then. */
   private oakRangAtMs = Number.NEGATIVE_INFINITY;
+  /** His face went down for a hunter, and is to come up again (`tendOaksCall`). */
+  private oakStoodAside = false;
   /** Whether the player tuned the set this call: put away, the compass follows what it was left on. */
   private wirelessTuned = false;
   /** The save's progress as it was last read for the wireless, and the stored text it was read from. */
@@ -2216,6 +2218,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.compassThingId = undefined;
     this.errandThing = undefined;
     this.oakRangAtMs = Number.NEGATIVE_INFINITY;
+    this.oakStoodAside = false;
     this.wirelessTuned = false;
     this.progressRead = undefined;
     this.compassSwitchedAtMs = null;
@@ -9002,7 +9005,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // PACK shakes and is lit while the one at the player's heel wants what is in it (`medicineItWants`).
     const wanting = this.wantedMedicineAtMs === undefined ? undefined : this.time.now - this.wantedMedicineAtMs < OAK_RING_SHAKE_MS ? ('ring' as const) : ('lit' as const);
     // Oak's key is lit while a ring of his is unanswered, and shakes for the second it rings.
-    const sinceRang = this.runSession?.oak?.ringing === undefined ? undefined : this.time.now - this.oakRangAtMs;
+    const sinceRang = this.runSession?.oak?.ringing === undefined || this.hunterHasTheStage() ? undefined : this.time.now - this.oakRangAtMs;
     const ringing = sinceRang === undefined ? undefined : sinceRang >= 0 && sinceRang < OAK_RING_SHAKE_MS ? ('ring' as const) : ('lit' as const);
     const standing = RAID_KEY_WORDS.map(([id, word]) => ({
       ...letterShortcut(RAID_KEY_LETTERS[id], word),
@@ -11837,6 +11840,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (call.ringing && this.runSession?.oak?.ringing === undefined) {
       call.hide();
       return;
+    }
+    // Ringing already as a hunter comes: he goes down for them, and is back once they are gone.
+    const hunted = this.hunterHasTheStage();
+    if (hunted && call.ringing) {
+      this.oakStoodAside = true;
+      call.hide();
+      return;
+    }
+    if (!hunted && this.oakStoodAside) {
+      this.oakStoodAside = false;
+      if (this.runSession?.oak?.ringing !== undefined && !call.saying) {
+        call.ring();
+      }
     }
     call.update(deltaMs, this.radioBusy() || this.wireless !== undefined || Boolean(this.mapScreen || this.revealScreen) || this.pendingHubTransition);
   }

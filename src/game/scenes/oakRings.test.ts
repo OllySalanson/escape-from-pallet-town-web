@@ -164,6 +164,33 @@ describe('Oak rings (objectives/oakRings.ts)', () => {
     expect(scene.runSession.oak?.ringing).toBe('clock');
   });
 
+  it('goes down for a hunter who comes while he rings, key and all, and is back once they are gone', () => {
+    const scene = raiding();
+    scene.listenForOakNews(240_000, FIRST_CONTRACT.markers.map((marker) => marker.id));
+    expect(scene.oakCall?.mode).toBe('ringing');
+    scene.hunterStepsAway = () => 5;
+    scene.tendOaksCall(16);
+    expect(scene.oakCall?.mode).toBe('down');
+    expect(oakKey(scene)?.ringing).toBeUndefined();
+    // Still answered by O, for whoever saw it.
+    expect(scene.runSession.oak?.ringing).toBe('job');
+    scene.hunterStepsAway = () => null;
+    scene.tendOaksCall(16);
+    expect(scene.oakCall?.mode).toBe('ringing');
+    expect(oakKey(scene)?.ringing).toBeDefined();
+  });
+
+  it('does not come up again for news that was answered while the hunter was there', () => {
+    const scene = raiding();
+    scene.listenForOakNews(240_000, FIRST_CONTRACT.markers.map((marker) => marker.id));
+    scene.hunterStepsAway = () => 5;
+    scene.tendOaksCall(16);
+    expect(scene.answerOaksRing()).toBe(true);
+    scene.hunterStepsAway = () => null;
+    scene.tendOaksCall(16);
+    expect(scene.oakCall?.mode).toBe('saying');
+  });
+
   it('rings once for a job that is done and once for the last minute, one after the other', () => {
     const scene = raiding();
     scene.listenForOakNews(240_000, FIRST_CONTRACT.markers.map((marker) => marker.id));

@@ -341,6 +341,16 @@ describe('what is painted of the corner (the last ten seconds keep its colour, `
     expect(clock.x + 2).toBeLessThan(plate.x);
   });
 
+  it('says which paper is seen through and how much of it is there, so the ground under it loses its colour with the rest', () => {
+    const { scene } = stubScene(400);
+    const hud = new RaidHud(scene);
+    hud.render(everything, 0);
+    const [clock] = hud.painted.papers;
+    expect(clock.through).toBeUndefined();
+    hud.render({ ...everything, behind: [{ x: clock.x + 4, y: clock.y + 2, width: 16, height: 20 }] }, 0);
+    expect(hud.painted.papers[0].through?.alpha).toBe(SEEN_THROUGH_ALPHA);
+  });
+
   it('is nothing at all while the clock is under a box, or the HUD is put away', () => {
     const { scene } = stubScene(400);
     const hud = new RaidHud(scene);

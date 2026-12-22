@@ -226,9 +226,14 @@ export interface ClockBlow {
  * loses it (`ui/ColourDrain.ts`), and not a pixel of the ground between them.
  */
 export interface PaintedCorner {
-  readonly papers: readonly Rect[];
+  readonly papers: readonly PaintedPaper[];
   readonly dial: Rect | null;
   readonly unit: number;
+}
+
+export interface PaintedPaper extends Rect {
+  /** What of the paper itself is laid over the ground, for one that is seen through: that ground is drained, and the paper is not. */
+  readonly through?: { readonly fill: number; readonly alpha: number };
 }
 
 export interface RaidHudState {
@@ -320,7 +325,7 @@ export class RaidHud {
    * steps down past them rather than under them.
    */
   private corner: Rect[] = [];
-  private papers: Rect[] = [];
+  private papers: PaintedPaper[] = [];
   private dial: Rect | null = null;
   private unit = 1;
   /**
@@ -945,7 +950,7 @@ export class RaidHud {
     const drawn = { x: rect.x - swell, y: rect.y - swell, width: rect.width + swell * 2, height: rect.height + swell * 2 };
     drawPixelWindow(graphics, drawn, { fill: style.fill, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: seenThrough ? alpha : 1 });
     if (graphics === this.instrument) {
-      this.papers.push(onScreen(drawn, unit));
+      this.papers.push({ ...onScreen(drawn, unit), ...(seenThrough ? { through: { fill: style.fill, alpha } } : {}) });
     }
     if (style.heavy) {
       graphics.fillStyle(WINDOW_BORDER, alpha);
