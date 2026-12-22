@@ -101,7 +101,7 @@ function tileInks(textures: Phaser.Textures.TextureManager, map: WorldMapDefinit
  */
 export function standingAbout(scene: Phaser.Scene, near: Spot, reach: number, besides: readonly unknown[]): LandFigure[] {
   const pictures = new Map<string, Inked | null>();
-  return (scene.children.list as readonly Phaser.GameObjects.Image[]).flatMap((each) => {
+  return (scene.children.list as unknown as readonly Phaser.GameObjects.Image[]).flatMap((each) => {
     if ((each.type !== 'Image' && each.type !== 'Sprite') || besides.includes(each) || !each.visible || each.alpha < 0.6 || each.scrollFactorX !== 1) {
       return [];
     }

@@ -6,7 +6,7 @@ import { SAVE_KEY, atTheEdge } from '../../deploy.mjs';
 
 const { RAIDS = '3', DIVES = '0', MISSIONS = '3', LANDING, HOUR = 'day', PRESS = '', LASTS = '5400' } = process.env;
 const AT_THE_EDGE = 'at the edge';
-export default async ({ page, deploy, press, film }) => {
+export default async ({ page, GAME, deploy, press, film }) => {
   // A raid keeps the hour it was started at, off the player's own clock.
   const hour = { day: 13, dusk: 19, night: 22 }[HOUR];
   await page.evaluate(`(() => { const D = Date; const shift = (${hour} - new D().getHours()) * 3600000; window.Date = class extends D { constructor(...a) { if (a.length === 0) super(D.now() + shift); else super(...a); } static now() { return D.now() + shift; } }; })()`);
@@ -22,6 +22,15 @@ export default async ({ page, deploy, press, film }) => {
   if (Number(DIVES) > 0) {
     await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); save.raidProgress.landings = { streak: 0, best: 0, dives: ${Number(DIVES)} }; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   }
+  // What standing the valley up costs, once, as the raid opens, and then each frame of the fall.
+  await page.evaluate(`(() => {
+    const w = ${GAME}.scene.getScene('world');
+    const cost = (window.__dive = { made: 0, frames: [] });
+    const timed = (name, keep) => { const was = w[name]?.bind(w); if (was) w[name] = (...args) => { const from = performance.now(); const back = was(...args); keep(performance.now() - from, args); return back; }; };
+    timed('openTheDive', (ms) => { cost.made = ms; });
+    timed('drawTheDive', (ms, [arrival]) => { if (arrival.dive) cost.frames.push(ms); });
+  })()`);
   const [at, key] = PRESS.split(':');
   await film(Number(LASTS), { 300: 'Space', ...(key ? { [at]: key } : {}) });
+  console.log(await page.evaluate(`(() => { const { made, frames } = window.__dive; const sorted = [...frames].sort((a, b) => a - b); return 'stood up in ' + Math.round(made) + ' ms, ' + sorted.length + ' frames, middle ' + (sorted[sorted.length >> 1] ?? 0).toFixed(1) + ' ms, slowest ' + (sorted.at(-1) ?? 0).toFixed(1) + ' ms'; })()`));
 };
