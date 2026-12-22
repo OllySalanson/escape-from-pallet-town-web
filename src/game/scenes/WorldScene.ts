@@ -256,7 +256,7 @@ import { rollShiny, shinyTexturesFor } from '../pokemon/shiny';
 import { fetchTextures } from '../pokemon/shinyTextureFetch';
 import { rollShimmerShiny } from '../world/shimmer';
 import { litFromAlpha, twinkleHeart, twinkleReach, twinkleRects } from '../world/twinkle';
-import { OMEN_SHADOW_SCALE, omenRoost, omenShadowAt } from '../world/omens';
+import { OMEN_SHADOW_SCALE, isOmenBird, omenRoost, omenShadowAt } from '../world/omens';
 import { pokemonTextureKey } from '../pokemon/pokemonSprites';
 import { encounterTableAt, stepRolls } from '../world/localEncounters';
 import { FRESH_COOLDOWN, rollStepEncounter } from '../world/encounterCooldown';
@@ -378,9 +378,11 @@ import { CAMERA_RESTS_MS } from '../moments/cameraMoments';
 import { DiveView } from '../moments/diveView';
 import { HUNTER_EYES, LOOKS_AS_FAR_AS, WHOLE_LOOKS } from '../moments/hunterEyes';
 import { hunterLook } from '../moments/hunterLook';
+import { LEGEND_LANDS, WHOLE_LANDINGS, birdDoes } from '../moments/legendLands';
+import { legendLanding } from '../moments/legendView';
 import { standsUp, type RaidPlace } from '../moments/raidLand';
 import { RaidMoment } from '../moments/raidMoment';
-import { SHIP_LEAVES_MS, SHIP_WAITS_MS, WHOLE_SHIPS, shipComesAt } from '../moments/shipOver';
+import { SHIP_KEEPS_OFF, SHIP_LEAVES_MS, SHIP_WAITS_MS, WHOLE_SHIPS, shipComesAt } from '../moments/shipOver';
 import { shipOverRaid } from '../moments/shipView';
 import { cloudBanksLifted } from '../base/harbourCloud';
 import { PARTNER_FALLS_FROM, THE_DIVE, WHOLE_DIVES, divePress } from '../moments/theDive';
@@ -1346,6 +1348,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private moment?: RaidMoment | null;
   /** The hunter who has just seen the player, till the end of that frame (`lookThroughTheirEyes`). */
   private eyesDue?: string | null;
+  /** The legendary birds still to come down on to their perches this raid (`bringTheBirdDown`). */
+  private birdsAloft?: readonly WorldEntity[];
   /** The raid's clock as the camera last came back to the map from one of its big moments: the fall into the raid is the first. */
   private lookedUpMs = 0;
   private player!: Phaser.GameObjects.Sprite;
@@ -2082,6 +2086,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private resetStateFromPreviousRaid(): void {
     this.moment = null;
     this.eyesDue = null;
+    this.birdsAloft = undefined;
     this.lookedUpMs = 0;
     this.lookMs = 0;
     // Its graphics went with the scene that started the fight.
@@ -2761,6 +2766,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.lookThroughTheirEyes();
     }
     this.lookUpAtTheirShip();
+    this.bringTheBirdDown();
   }
 
   /**
@@ -2941,7 +2947,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const { elapsedMs, remainingMs, isEnraged } = session.manager.snapshot();
-    if (elapsedMs < session.shipAtMs || !this.mayLookUp() || !this.cameraHasRested() || (this.targetTile && elapsedMs < session.shipAtMs + SHIP_WAITS_MS) || (this.hunterPackHere()?.hunters ?? []).some(({ mode }) => SEEN_BY.has(mode))) {
+    if (elapsedMs < session.shipAtMs || !this.mayLookUp() || !this.cameraHasRested() || this.birdIsAbout() || (this.targetTile && elapsedMs < session.shipAtMs + SHIP_WAITS_MS) || (this.hunterPackHere()?.hunters ?? []).some(({ mode }) => SEEN_BY.has(mode))) {
       return;
     }
     session.shipAtMs = null;
@@ -2968,6 +2974,82 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       saves.sawMoment('ship', WHOLE_SHIPS);
     }
     this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, ship);
+  }
+
+  /** Whether one of the legendary birds is near the player, on its perch or about to be. */
+  private birdIsAbout(): boolean {
+    const { x, y } = this.currentTile;
+    return this.currentMap.entities.some(
+      ({ id, pokemon, legendary, position }) =>
+        legendary === true && pokemon !== undefined && isOmenBird(pokemon) && this.npcSprites.has(id) && Math.hypot(position.x - x, position.y - y) <= SHIP_KEEPS_OFF,
+    );
+  }
+
+  /** Whether this is a legendary bird that has still to come down on to its perch this raid (`moments/legendLands.ts`). */
+  private isAloft({ id, pokemon, legendary, position }: WorldEntity): boolean {
+    const { areas } = this.currentMap;
+    return (
+      LEGEND_LANDS &&
+      legendary === true &&
+      pokemon !== undefined &&
+      isOmenBird(pokemon) &&
+      this.runSession !== undefined &&
+      this.runSession.legendsLanded?.includes(id) !== true &&
+      !prefersReducedMotion() &&
+      standsUp(this.currentMap) &&
+      // Under a roof there is no sky for it to come down out of.
+      (!areas || (placedAreaAt(areas, position)?.kind ?? 'outdoors') === 'outdoors')
+    );
+  }
+
+  /**
+   * A legendary bird coming down on to its perch, the first time in a raid that
+   * the player is near it with the perch in sight.
+   */
+  private bringTheBirdDown(): void {
+    const { birdsAloft, runSession: session } = this;
+    if (!birdsAloft?.length || !session) {
+      return;
+    }
+    const { x, y } = this.currentTile;
+    for (const entity of birdsAloft) {
+      const { id, pokemon, position } = entity;
+      const apart = Math.hypot(position.x - x, position.y - y);
+      const figure = this.npcSprites.get(id);
+      const does = birdDoes(apart, this.targetTile !== null, () => this.mayLookUp() && clearLine(this.currentTile, position, this.packWorld()));
+      if (does === 'waits' || !figure || pokemon === undefined || !isOmenBird(pokemon)) {
+        continue;
+      }
+      session.legendsLanded = [...(session.legendsLanded ?? []), id];
+      this.birdsAloft = birdsAloft.filter((each) => each !== entity);
+      const lands = (): void => {
+        figure.setVisible(true);
+      };
+      const saves = new SaveManager();
+      const whole = (saves.load()?.raidProgress.momentsSeen?.bird ?? 0) < WHOLE_LANDINGS;
+      const partner = this.partner?.place.out ? this.partner : null;
+      const landing =
+        does === 'stands' ? null
+        : legendLanding(this, {
+            place: this.placeToStandUp(),
+            tile: this.currentTile,
+            whole,
+            you: { sprite: this.player, facing: this.facing, frame: (facing) => this.playerIdleFrame(facing) },
+            partner: partner && { sprite: partner.figure, facing: partner.place.facing, frame: (facing, step) => partnerFrame(facing, step === 0 ? 0 : 1) },
+            bird: pokemon,
+            figure,
+            over: lands,
+          });
+      if (!landing) {
+        lands();
+        return;
+      }
+      if (whole) {
+        saves.sawMoment('bird', WHOLE_LANDINGS);
+      }
+      this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, landing);
+      return;
+    }
   }
 
   /** The cloud a landing with no dive opens under, over the raid's own chips too: the first thing seen is not a clock. */
@@ -5027,6 +5109,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           this.otherColours(entity),
           this.standsShiny(entity),
         );
+        if (this.isAloft(entity)) {
+          this.npcSprites.get(entity.id)?.setVisible(false);
+          this.birdsAloft = [...(this.birdsAloft ?? []), entity];
+        }
         continue;
       }
       if (entity.berry) {
@@ -13628,6 +13714,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetPass = undefined;
     this.npcSprites.clear();
     this.npcAppearances.clear();
+    this.birdsAloft = undefined;
     this.idleFigures = [];
     this.lootSprites.clear();
     this.prizeLabels.clear();
