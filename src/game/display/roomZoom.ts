@@ -18,7 +18,7 @@ export interface RoomSize {
  * of a big black screen").
  *
  * A cottage is 12 tiles by 9 and a laptop's screen is 25 by 15, so at the
- * screen's own size four fifths of the glass was black. Drawn twice it fills
+ * screen's own size seven tenths of the glass was black. Drawn twice it fills
  * it, a tile and a half of its height off the screen, and the camera goes with
  * the player as FireRed's does. Held to a whole fit, that tile and a half kept
  * the commonest room on the vale small. A whole number, so every pixel is as

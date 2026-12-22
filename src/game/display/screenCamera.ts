@@ -47,10 +47,14 @@ export function worldRectOnScreen(rect: ZoomRect, view: ViewCorner, zoom: number
  * `centerOn` set that at once, where `worldView` waits for the first draw. A
  * zoomed camera's scroll is not its corner: it draws about its middle.
  */
-export function viewCorner(camera: { readonly scrollX: number; readonly scrollY: number; readonly width: number; readonly height: number; readonly zoom: number }): ViewCorner {
+export function viewCorner(camera: { readonly scrollX: number; readonly scrollY: number; readonly width: number; readonly height: number; readonly zoom?: number }): ViewCorner {
+  const { zoom = 1 } = camera;
+  if (zoom === 1) {
+    return { left: camera.scrollX, top: camera.scrollY };
+  }
   return {
-    left: camera.scrollX + (camera.width - camera.width / camera.zoom) / 2,
-    top: camera.scrollY + (camera.height - camera.height / camera.zoom) / 2,
+    left: camera.scrollX + (camera.width - camera.width / zoom) / 2,
+    top: camera.scrollY + (camera.height - camera.height / zoom) / 2,
   };
 }
 

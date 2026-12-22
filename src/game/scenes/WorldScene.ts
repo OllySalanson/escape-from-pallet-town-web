@@ -9142,7 +9142,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.cameras.main.setZoom(zoom);
     this.cameras.main.setRoundPixels(true);
     this.cameras.main.startFollow(this.player, true);
-    this.screenCamera.fit(zoom);
+    this.screenCamera?.fit(zoom);
     // The whole map's figures and marks are on the scene's list; the camera
     // draws the ones it could show (`display/viewCulling.ts`).
     drawOnlyWhatCouldShow(this.cameras);
@@ -9193,8 +9193,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** The corner of the world the screen's own corner is over, and how many times over the world is drawn. */
   private viewNow(): ViewCorner & { readonly zoom: number } {
     const camera = this.cameras.main;
-    const zoom = camera.zoom ?? 1;
-    return { ...viewCorner({ scrollX: camera.scrollX, scrollY: camera.scrollY, width: this.scale.width, height: this.scale.height, zoom }), zoom };
+    return { ...viewCorner(camera), zoom: camera.zoom ?? 1 };
   }
 
   /** A point of the world, where it is on the screen. */
@@ -15975,7 +15974,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     try {
       // The night's wash and the rain are pinned to the screen too, under all of that, and they are the place: without
       // them a raid that got out by night turned to broad day as it was left, with the crowns of its trees still dark.
-      this.screenCamera.putAway();
+      this.screenCamera?.putAway();
       this.cameras.main.ignore(
         this.children.list.filter((child) => {
           const { scrollFactorX, depth = 0 } = child as { scrollFactorX?: number; depth?: number };
