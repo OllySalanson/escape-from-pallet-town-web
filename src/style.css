@@ -556,6 +556,10 @@ body {
     0 0 0 200vmax #000;
   clip-path: var(--game-cover, none);
 }
+/* And not one that is the fight's own box, with the fight in sight round it (`feel/hearsItsName.ts`). */
+#screens:has(> .menu-overlay.naming-over-the-field) {
+  box-shadow: none;
+}
 
 /* The bot check (`maker/playerSignIn.ts`), over everything - every menu and a console game - because a
    screen redraws its markup and would take the check down with it. It shows nothing while Turnstile passes a
