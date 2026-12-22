@@ -28,11 +28,24 @@ You could walk straight back out with it, and the next person would send you off
 | Phone, 412x915 | ![](bag-portrait-before.png) | ![](bag-portrait-after.png) |
 | Small phone, 375x667 | ![](bag-small-before.png) | ![](bag-small-after.png) |
 
+## OAK's walk to the next person
+
+ESC sent OAK home, and BROCK'S CRATE could be fetched and paid for with BROCK never having asked. Now it makes the two of you run to him.
+
+![Today's game on the left and this change on the right, with ESC pressed on OAK's walk. On the left he goes home and the player is on their own. On the right the two of them run to BROCK, who asks for his crate](run.gif)
+
+| | Before | After |
+| --- | --- | --- |
+| Laptop, 1280x720 | ![](run-laptop-before.png) | ![](run-laptop-after.png) |
+| Phone, 412x915 | ![](run-portrait-before.png) | ![](run-portrait-after.png) |
+| Small phone, 375x667 | ![](run-small-before.png) | ![](run-small-after.png) |
+
 ## How these were made
 
 A test-mode build of `main` and one of this change, a step at a time, on GitHub's machines (`tools/playtest/filmOnline.mjs`):
 
     node tools/playtest/feel/clip.mjs <build> <out> --moment=outTooSoon [--window=1280x720|--device=portrait|small]
     node tools/playtest/feel/clip.mjs <build> <out> --moment=outWithHerBag [--window=1280x720|--device=portrait|small]
+    node tools/playtest/feel/clip.mjs <build> <out> --moment=sentAway [--window=1280x720|--device=portrait|small]
 
-Each fails if the player gets out of the door.
+The first two fail if the player gets out of the door, and the last if BROCK never asks.
