@@ -227,6 +227,7 @@ describe('searching a cache in a raid', () => {
     const launch = vi.fn();
     Object.assign(scene as object, { scene: { pause: vi.fn(), launch } });
     Object.assign(scene.runSession as object, { secureSlot: {} });
+    const hide = vi.spyOn((scene as unknown as { searchPanel: { hide(): void } }).searchPanel, 'hide');
     const opened = (): BagFinds => {
       (scene as unknown as { openBag(): void }).openBag();
       return (launch.mock.calls.at(-1)![1] as { finds: BagFinds }).finds;
@@ -235,7 +236,10 @@ describe('searching a cache in a raid', () => {
     expect(opened().left()).toEqual([]);
 
     frames(scene, searchDurationMs(pieces));
+    hide.mockClear();
     const finds = opened();
+    // Its own list is not left standing under a phone's pack.
+    expect(hide).toHaveBeenCalled();
     expect(finds.title).toBe(cache.label);
     expect(finds.left().map(({ itemId, quantity }) => ({ itemId, quantity }))).toEqual(cache.reward);
 

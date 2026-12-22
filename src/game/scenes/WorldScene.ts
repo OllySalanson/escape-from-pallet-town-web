@@ -11706,8 +11706,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private openBag(): void {
     audioManager.play('menuOpen');
     // The pack is what a search's "no room" sent them to: asked again if it still holds.
+    // What is left in it is drawn on the pack, so its own list is not left under a phone's.
     if (this.search) {
       this.search.said = null;
+      this.searchPanel?.hide();
     }
     this.scene.pause();
     this.scene.launch('bag', {

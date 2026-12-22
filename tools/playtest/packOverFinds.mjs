@@ -123,7 +123,7 @@ try {
 
     const before = await held('potion');
     if (device.touch) {
-      await tap('[data-item="potion"]');
+      // The Potion has the cursor as it opens, so its own DROP ONE is on show.
       await tap('[data-drop="potion"]');
     } else {
       await press('KeyX');
@@ -164,11 +164,11 @@ try {
           await sleep(400);
         }
       } else {
-        const item = await page.evaluate(`['potion', 'antidote', 'poke-ball'].find((id) => ${BAG}.bag.count(id) > 0)`);
         if (device.touch) {
-          await tap(`[data-item="${item}"]`);
-          await tap(`[data-drop="${item}"]`);
+          // Whichever carried thing is described has its own DROP ONE.
+          await tap('[data-drop]');
         } else {
+          const item = await page.evaluate(`['potion', 'antidote', 'poke-ball'].find((id) => ${BAG}.bag.count(id) > 0)`);
           await page.evaluate(`document.querySelector('[data-item="${item}"]').focus()`);
           await press('KeyX');
           await sleep(400);
