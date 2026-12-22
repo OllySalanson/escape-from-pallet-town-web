@@ -15,7 +15,7 @@
 //  9. reading HIGH SCORES the same, its first line a score, and its picture
 //     every game on the promenade;
 // 10. a jumper stands on the dirt in POKéMON JUMP;
-// 11. YOUR TEAM will not send nobody.
+// 11. TEAM will not send nobody.
 //
 //   node tools/playtest/waveThreePolish.mjs <test-mode build url> <out dir> [--port=<cdp port>] [--window=WxH]
 //
@@ -233,21 +233,22 @@ try {
   await wait(600);
   await shoot('11-after-the-practice');
 
-  // --- 11: YOUR TEAM will not send nobody --------------------------------------------
+  // --- 11: TEAM will not send nobody --------------------------------------------
   for (let guard = 0; guard < 12 && (await base('Boolean(b.dialogBox?.visible)')); guard += 1) {
     await press('Space');
     await wait(250);
   }
   await goTo({}, 'the yard');
   await press('KeyP');
-  await until(sceneIs('team'), 'YOUR TEAM');
+  await until(sceneIs('team'), 'TEAM');
   await wait(800);
   const lone = (await save()).raidProgress.lastBench;
-  await page.evaluate(`document.querySelector('[data-member="${lone[0]}"]')?.click()`);
+  await page.evaluate(`document.querySelector('[data-mon="${lone[0]}"]')?.focus()`);
+  await press('Enter');
   await wait(400);
   await shoot('12-somebody-has-to-go');
   const after = (await save()).raidProgress.lastBench;
-  const status = await page.evaluate(`document.querySelector('.px-help, [data-status]')?.textContent ?? document.body.textContent`);
+  const status = await page.evaluate(`document.querySelector('.kit-foot')?.textContent ?? document.body.textContent`);
   expect(`taking out the last one is refused (${JSON.stringify(after)})`, after.length === 1 && /Somebody has to go/.test(status));
   await press('Escape');
 } finally {

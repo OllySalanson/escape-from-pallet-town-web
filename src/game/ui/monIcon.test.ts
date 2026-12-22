@@ -106,7 +106,7 @@ describe('a figure shown by its own rows, where a whole frame has no room (the c
     expect(bottom).toBeLessThan(ICON_FIGURE.top + ICON_FIGURE.rows);
   });
 
-  it('is asked for by YOUR TEAM\'s pill, and only there', () => {
+  it('is asked for by TEAM\'s pill, and only there', () => {
     const koffing = { name: 'KOFFING', currentHp: 10, maxHp: 10, base: { id: 'koffing' } };
     expect(pixelMonIcon(koffing, { figure: true })).toContain(`--icon-top:${ICON_FIGURE.top};--icon-rows:${ICON_FIGURE.rows}`);
     expect(pixelMonIcon(koffing)).not.toContain('--icon-rows');

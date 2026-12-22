@@ -142,7 +142,7 @@ export function awayLine(name: string, away: AwayFromGarden): string {
     case 'partner':
       return `${name} walks at your heel, not in the garden.`;
     case 'team':
-      return `${name} is on the next raid's team. Change it on YOUR TEAM (P).`;
+      return `${name} is on the next raid's team. Change it on TEAM (P).`;
     case 'hurt':
       return `${name} needs NURSE JOY first, at the Pokémon Center.`;
     case 'no-figure':

@@ -83,7 +83,7 @@ export function homeUseOf(item: ItemDefinition): HomeUse {
  * HP and status are free between raids, and only a faint costs raid time
  * (`hub/recovery.ts`), which no medicine undoes. So a medicine at home is for
  * packing. This used to send a player to THE BENCH's care chips, which went
- * with the bench when it became YOUR TEAM (#919).
+ * with the bench when it became TEAM (#919).
  */
 export const MEDICINE_AT_BASE = 'the POKÉMON CENTER';
 

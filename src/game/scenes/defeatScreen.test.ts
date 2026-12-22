@@ -609,7 +609,7 @@ describe('the result screen across raids', () => {
     expect(full.html).toContain('class="px-window extraction-verdict px-plate px-tone-primary"');
   });
 
-  it('carries one that fainted on the way home grey, as YOUR TEAM draws it, and stands the rest as they are', () => {
+  it('carries one that fainted on the way home grey, and stands the rest as they are', () => {
     // The second session's look, 9 Dec 2026: CHARMANDER fainted in mission 4's
     // last fight and stood on the stage in full colour while Oak said it needed JOY.
     const fainted = new Pokemon(CHARMANDER, 12);
@@ -629,12 +629,11 @@ describe('the result screen across raids', () => {
 
     expect(html).toMatch(/class="moment-mate is-fainted" style="--at: 0; [^"]*" role="img" aria-label="Charmander, level 12, fainted"/);
     expect(html).toMatch(/class="moment-mate" style="--at: 1; [^"]*" role="img" aria-label="Bulbasaur, level 10"/);
-    // Grey and faded, by the same two properties as a fainted one in YOUR TEAM.
+    // Grey and faded.
     const css = readFileSync('src/style.css', 'utf8');
     const rule = (selector: string) => css.slice(css.indexOf(selector)).split('}')[0];
     for (const declaration of ['filter: grayscale(1);', 'opacity: 0.6;']) {
       expect(rule(':where(.pixel-ui) .moment-mate.is-fainted img {')).toContain(declaration);
-      expect(rule(':where(.pixel-ui) .team-stand.is-fainted .px-portrait img {')).toContain(declaration);
     }
   });
 

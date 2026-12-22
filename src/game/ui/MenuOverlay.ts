@@ -88,7 +88,7 @@ export class MenuOverlay {
    * presses - when it moves off onto nothing, and across a redraw that only
    * puts the cursor back where it was. Only another thing
    * pointed at, or the cursor moved by a key or a click, changes it
-   * (`pointerPreview.ts`). THE CHEST's two tabs and YOUR TEAM keep it.
+   * (`pointerPreview.ts`). THE CHEST's two tabs and TEAM keep it.
    */
   public stickyPreview = false;
 
