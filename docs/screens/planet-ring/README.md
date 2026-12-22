@@ -17,7 +17,7 @@ Nothing home yet, then one thing the fewer for each of the first four missions, 
 |---|---|
 | ![](phone-tall.png) | ![](phone-small.png) |
 
-What comes home leaves its gap where it rode, so the ring looks robbed rather than tidied. The S.S. ANNE's bell goes when it is brought home, and the POKé BALL, which stands for everything else, is the last to go.
+What comes home leaves its gap where it rode, so the ring looks robbed rather than tidied. The S.S. ANNE's bell goes when it is brought home, the POKé BALL, which stands for everything else, goes with the last but one, and the little girl's PIKACHU is the last to go ([his own pictures](../pikachu-on-the-ship/)).
 
 No word, press or second is added.
 

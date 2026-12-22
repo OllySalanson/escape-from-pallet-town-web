@@ -52,12 +52,15 @@ const TAKEN_FROM = { x: 118, y: 0, size: 8 } as const;
 
 // --- what they took ------------------------------------------------------------
 
+/** Where one of them is on the sheet, far off. */
+const smallAt = (index: number): Cut => ({ x: TAKEN_FROM.x + index * TAKEN_FROM.size, y: TAKEN_FROM.y, width: TAKEN_FROM.size, height: TAKEN_FROM.size });
+
 /**
  * The town's things on the ship's ring, in the order they stand round it, each
  * by its icon near to and by its own small picture far off, and by how many
  * missions are home once it is (`home`): the first four are what the first
- * missions bring home, the bell the S.S. Anne's, and the ball everything else,
- * so it is the last to go.
+ * missions bring home, the bell the S.S. Anne's, and the ball everything else
+ * but one, so it goes as the last but one mission does.
  */
 export const THINGS_TAKEN: readonly { readonly icon: string; readonly small: Cut; readonly home: number }[] = [
   'medicine-bag',
@@ -68,9 +71,24 @@ export const THINGS_TAKEN: readonly { readonly icon: string; readonly small: Cut
   'ships-bell',
 ].map((icon, index) => ({
   icon,
-  small: { x: TAKEN_FROM.x + index * TAKEN_FROM.size, y: TAKEN_FROM.y, width: TAKEN_FROM.size, height: TAKEN_FROM.size },
-  home: BANK_MISSIONS.findIndex(({ errand }) => errand.itemId === icon) + 1 || CLOUD_BANK_COUNT,
+  small: smallAt(index),
+  home: BANK_MISSIONS.findIndex(({ errand }) => errand.itemId === icon) + 1 || CLOUD_BANK_COUNT - 1,
 }));
+
+/**
+ * And the little girl's PIKACHU, whom the robbery's film takes last and up
+ * close (`film/robbery.ts`): between the crate and the ball, where the film has
+ * him ride, and the last off the ring. A newcomer of 61 who watched it asked
+ * whether they were getting him back, and he was nowhere on the ship in the pit
+ * (a non-gamer's playtest, 22 Dec 2026).
+ */
+export const PIKACHU_TAKEN = { species: 'pikachu', place: 7 / 12, small: smallAt(THINGS_TAKEN.length), home: CLOUD_BANK_COUNT } as const;
+
+/** Everything on the ring, and how far round it each rides, 0 to 1. */
+export const RIDING: readonly { readonly name: string; readonly place: number; readonly small: Cut; readonly home: number }[] = [
+  ...THINGS_TAKEN.map(({ icon, small, home }, index) => ({ name: icon, place: index / THINGS_TAKEN.length, small, home })),
+  { name: PIKACHU_TAKEN.species, ...PIKACHU_TAKEN },
+];
 
 /** Whether a thing is on the ring yet with this many missions home: what was brought back leaves a gap where it rode. */
 export const stillTaken = (thing: { readonly home: number }, missionsHome: number): boolean => missionsHome < thing.home;
@@ -80,10 +98,17 @@ export const shipIsDown = (missionsHome: number): boolean => missionsHome < CLOU
 
 /** Once round, unhurried. */
 const RING_TURN_MS = 9000;
+/**
+ * How far round it is as it is first seen: PIKACHU out in front on the right,
+ * with nothing over him, and JOY's bag, which is what the first raid is for, at
+ * the left-hand end. It is also all of it anybody sees who asks for less
+ * movement.
+ */
+export const RING_STARTS_MS = 4700;
 
-/** Where a thing on the ring is, off the ship's middle, and whether it is on the near side of the hull. */
-export function thingOnRing(index: number, ms: number, size: 'near' | 'far'): Point & { readonly front: boolean } {
-  const turn = ((ms / RING_TURN_MS + index / THINGS_TAKEN.length) % 1) * Math.PI * 2;
+/** Where a thing this far round the ring is, off the ship's middle, and whether it is on the near side of the hull. */
+export function thingOnRing(place: number, ms: number, size: 'near' | 'far'): Point & { readonly front: boolean } {
+  const turn = ((ms / RING_TURN_MS + place) % 1) * Math.PI * 2;
   const { width, height } = PLANET_SHIP[size].back;
   // The ring's own tip: up to the right, as their hats are.
   const x = Math.cos(turn) * width * 0.5;

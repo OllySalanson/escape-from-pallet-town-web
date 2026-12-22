@@ -8,12 +8,16 @@ import { ladderErrand } from '../world/missionWalk';
 import { podiumHole } from './arenaHall';
 import { CLOUD_BANK_COUNT } from './harbourCloud';
 import { OPENING_MS, openingFrame } from './hallOpening';
+import { FOLLOWER_SPECIES } from './partner';
 import {
   HEIST_MS,
+  PIKACHU_TAKEN,
   PLANET_SACK,
   PLANET_SHIP,
   PLANET_SHIP_PATH,
   PLANET_THINGS_PATH,
+  RIDING,
+  RING_STARTS_MS,
   robberAt,
   ROBBERS,
   shipAt,
@@ -65,8 +69,8 @@ describe("TEAM PLANET's getaway, before Oak says a word", () => {
       const { width, height } = PLANET_SHIP[size].back;
       const sides = new Set<boolean>();
       for (let ms = 0; ms < 9000; ms += 50) {
-        THINGS_TAKEN.forEach((_thing, index) => {
-          const at = thingOnRing(index, ms, size);
+        RIDING.forEach(({ place }) => {
+          const at = thingOnRing(place, ms, size);
           sides.add(at.front);
           expect(Math.abs(at.x)).toBeLessThanOrEqual(width / 2);
           expect(Math.abs(at.y)).toBeLessThanOrEqual(height / 2);
@@ -93,11 +97,38 @@ describe("TEAM PLANET's getaway, before Oak says a word", () => {
     expect(HEIST_MS).toBeLessThanOrEqual(OPENING_MS + 2000);
   });
 
+  // The film takes PIKACHU last and up close, and a newcomer asked whether they
+  // were getting him back: he was nowhere on the ship in the pit (22 Dec 2026).
+  it("has the little girl's PIKACHU on its ring from the first look to the last mission, clear of what rides beside him", () => {
+    expect(FOLLOWER_SPECIES).toContain(PIKACHU_TAKEN.species);
+    const on = (missionsHome: number): string[] => RIDING.filter((thing) => stillTaken(thing, missionsHome)).map(({ name }) => name);
+    expect(on(0)).toContain('pikachu');
+    expect(on(CLOUD_BANK_COUNT - 1)).toEqual(['pikachu']);
+    expect(on(CLOUD_BANK_COUNT)).toEqual([]);
+    for (const { place, name } of RIDING) {
+      expect(name === 'pikachu' || Math.abs(place - PIKACHU_TAKEN.place) >= 1 / 13, name).toBe(true);
+    }
+  });
+
+  it("shows JOY's bag and PIKACHU from the first frame of it, neither behind the hull, and him in front of everything", () => {
+    for (const size of ['near', 'far'] as const) {
+      for (const name of ['medicine-bag', 'pikachu']) {
+        const at = thingOnRing(RIDING.find((thing) => thing.name === name)!.place, RING_STARTS_MS, size);
+        expect(at.front || Math.abs(at.x) - 4 >= PLANET_SHIP[size].hull.width / 2, `${name}, ${size}`).toBe(true);
+      }
+      // Far enough round that he is neither out at the ring's tip, where it bunches, nor across the hull's P.
+      const him = thingOnRing(PIKACHU_TAKEN.place, RING_STARTS_MS, size);
+      expect(him.front).toBe(true);
+      expect(Math.abs(him.x) / (PLANET_SHIP[size].back.width / 2)).toBeGreaterThan(0.45);
+      expect(Math.abs(him.x) / (PLANET_SHIP[size].back.width / 2)).toBeLessThan(0.85);
+    }
+  });
+
   it('has one the fewer on its ring for each of the first missions home, and is gone with the last of what they took', () => {
-    const on = (missionsHome: number): string[] => THINGS_TAKEN.filter((thing) => stillTaken(thing, missionsHome)).map(({ icon }) => icon);
-    expect(on(0)).toHaveLength(THINGS_TAKEN.length);
+    const on = (missionsHome: number): string[] => RIDING.filter((thing) => stillTaken(thing, missionsHome)).map(({ name }) => name);
+    expect(on(0)).toHaveLength(RIDING.length);
     [1, 2, 3, 4].forEach((home) => {
-      expect(on(home)).toHaveLength(THINGS_TAKEN.length - home);
+      expect(on(home)).toHaveLength(RIDING.length - home);
       expect(on(home)).not.toContain(ladderErrand(home).itemId);
     });
     for (let home = 1; home <= CLOUD_BANK_COUNT; home += 1) {
@@ -128,7 +159,7 @@ describe("TEAM PLANET's art", () => {
     const things = decodePng(readFileSync(join(PUBLIC_ROOT, PLANET_THINGS_PATH)));
     const cuts = [
       ...[PLANET_SHIP.near, PLANET_SHIP.far].flatMap(({ back, hull, front }) => [back, hull, front].map((cut) => ({ sheet: ship, cut }))),
-      ...[PLANET_SACK, ...THINGS_TAKEN.map(({ small }) => small)].map((cut) => ({ sheet: things, cut })),
+      ...[PLANET_SACK, ...RIDING.map(({ small }) => small)].map((cut) => ({ sheet: things, cut })),
     ];
     for (const { sheet, cut } of cuts) {
       expect(cut.x + cut.width).toBeLessThanOrEqual(sheet.width);

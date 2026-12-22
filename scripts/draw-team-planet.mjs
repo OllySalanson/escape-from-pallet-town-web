@@ -157,7 +157,7 @@ const SACK = [
 ];
 
 /** The flag they plant on what they have taken: a pole, and a black cloth with the P on it going over in the wind, in four pictures. */
-/** What is on the ring, eight pixels square, in the order `THINGS_TAKEN` (`src/game/base/planetHeist.ts`) names them. */
+/** What is on the ring, eight pixels square, in the order `THINGS_TAKEN` (`src/game/base/planetHeist.ts`) names them, and the little girl's PIKACHU after them. */
 const TAKEN = [
   // Joy's medicine bag
   ['..kkkk..', '.kk..kk.', 'kwwwwwwk', 'kwwrrwwk', 'kwrrrrwk', 'kwwrrwwk', 'kggggggk', 'kkkkkkkk'],
@@ -171,6 +171,8 @@ const TAKEN = [
   ['.kkkkkk.', 'krwrrrrk', 'krrrrrrk', 'kkkwwkkk', 'kwwwwwwk', 'kgwwwwgk', '.kkkkkk.', '........'],
   // the ship's bell
   ['...kk...', '..kyyk..', '.kywyyk.', '.kyyyYk.', 'kyyyyYYk', 'kkkkkkkk', '...kk...', '........'],
+  // PIKACHU, looking out
+  ['kk....kk', 'kk....kk', 'kykkkkyk', 'kyyyyyyk', 'kykyykyk', 'kryyyyrk', 'kyyyyyyk', '.kkkkkk.'],
 ];
 
 const FLAG = { width: 26, height: 32, cloth: [20, 14], letter: ['yyyyy.', 'yy..yy', 'yy..yy', 'yyyyyY', 'yyyyY.', 'yy....', 'yY....'] };
