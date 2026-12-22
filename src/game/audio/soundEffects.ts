@@ -561,6 +561,18 @@ export const SOUND_EFFECTS = {
     // Metal struck hard, and then the bits of it, ringing as they go.
     tones: [noise(900, 0.09, 0.07), sweep(tri(220, 0.3, 0.09), 82), sq(1245, 0.06, 0.03, 0.02), sq(1480, 0.05, 0.026, 0.14), sq(1109, 0.05, 0.022, 0.22), sq(1397, 0.07, 0.018, 0.31), sq(988, 0.1, 0.014, 0.4)],
   },
+  fingerSnap: {
+    channel: 'world',
+    moment: 'In a film: THE BOSS snaps his fingers',
+    // Dry and very short: skin, and the room it is in.
+    tones: [noise(2600, 0.02, 0.1), noise(1100, 0.06, 0.04, 0.02)],
+  },
+  paperSlap: {
+    channel: 'world',
+    moment: 'A WANTED poster slaps flat: down in front of the film, or on to a wall of the town',
+    // Paper on something flat, and nothing after it.
+    tones: [noise(1500, 0.05, 0.08), sweep(tri(240, 0.06, 0.05), 130)],
+  },
   lightsHome: {
     channel: 'world',
     moment: 'In a film: the lights of a place brought home come on, one after another',

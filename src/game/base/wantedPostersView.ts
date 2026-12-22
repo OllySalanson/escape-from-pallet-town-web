@@ -1,0 +1,90 @@
+import type Phaser from 'phaser';
+import { audioManager } from '../audio/AudioManager';
+import { filmSheets, pictureTexture } from '../film/filmSheets';
+import { moustached, posterFar, posterNear } from '../film/wanted';
+import { TILE_SIZE } from '../worldMap';
+import { DOOR_OPENING_DEPTH, MISSION_STAMP_DEPTH } from '../world/depths';
+import { posterDrop, POSTER_FALL_MS, WANTED_POSTERS, type WantedPoster } from './wantedPosters';
+
+/** How long after one the next goes up, for a player who is there to see them do it. */
+const STAGGER_MS = 170;
+/** How many times over one is shown to be read. */
+const READ_AT = 2;
+const EDGE = 8;
+
+/** TEAM PLANET's posters of the player on the harbour's walls (`wantedPosters.ts`). */
+export class WantedPostersView {
+  private readonly scene: Phaser.Scene;
+  private readonly player: string;
+  private readonly up: { readonly poster: WantedPoster; readonly image: Phaser.GameObjects.Image; landed: boolean }[];
+  private ms: number;
+  private reading: Phaser.GameObjects.Image | null = null;
+
+  /** `player` is the texture they are drawn from now, and `arriving` whether the posters go up now, in front of them. */
+  public constructor(scene: Phaser.Scene, player: string, arriving: boolean) {
+    this.scene = scene;
+    this.player = player;
+    this.ms = arriving ? 0 : Number.POSITIVE_INFINITY;
+    this.up = WANTED_POSTERS.map((poster) => ({
+      poster,
+      image: scene.add.image(0, 0, this.texture('far', poster)).setOrigin(0, 0).setDepth(DOOR_OPENING_DEPTH + 0.002),
+      landed: !arriving,
+    }));
+    this.place();
+  }
+
+  public update(deltaMs: number): void {
+    if (this.up.every(({ landed }) => landed)) {
+      return;
+    }
+    this.ms += deltaMs;
+    this.place();
+  }
+
+  /** Holds one up to be read, in the half of the screen the box is not in: `box` is where that is, top and bottom. */
+  public read(poster: WantedPoster, box: { readonly top: number; readonly bottom: number }): void {
+    this.putDown();
+    const { width, height } = this.scene.scale;
+    const over = box.top > height - box.bottom;
+    const middle = over ? box.top / 2 : (box.bottom + height) / 2;
+    const image = this.scene.add.image(0, 0, this.texture('near', poster)).setOrigin(0, 0).setScale(READ_AT).setScrollFactor(0).setDepth(MISSION_STAMP_DEPTH);
+    const tall = image.displayHeight;
+    image.setPosition(Math.round((width - image.displayWidth) / 2), Math.max(over ? EDGE : box.bottom + EDGE, Math.round(middle - tall / 2)));
+    this.reading = image;
+  }
+
+  public putDown(): void {
+    this.reading?.destroy();
+    this.reading = null;
+  }
+
+  public destroy(): void {
+    this.putDown();
+    this.up.forEach(({ image }) => image.destroy());
+  }
+
+  private place(): void {
+    this.up.forEach((each, index) => {
+      const { poster, image } = each;
+      const since = this.ms - index * STAGGER_MS;
+      image.setVisible(since >= 0).setPosition(Math.round(poster.at.x * TILE_SIZE), Math.round(poster.at.y * TILE_SIZE) - (each.landed ? 0 : posterDrop(since)));
+      if (!each.landed && since >= POSTER_FALL_MS) {
+        each.landed = true;
+        if (this.scene.cameras.main.worldView.contains(image.x, image.y)) {
+          audioManager.play('paperSlap');
+        }
+      }
+    });
+  }
+
+  /** One of the player in what they have on, made the first time it is wanted. */
+  private texture(size: 'near' | 'far', { moustache = false }: WantedPoster): string {
+    const { textures } = this.scene;
+    const key = `wanted:${size}:${this.player}${moustache ? ':moustache' : ''}`;
+    if (!textures.exists(key)) {
+      const sheet = filmSheets(textures)({ kind: 'player', textureKey: this.player });
+      pictureTexture(textures, key, (size === 'near' ? posterNear : posterFar)({ sheet: moustache ? moustached(sheet) : sheet }));
+    }
+    return key;
+  }
+}

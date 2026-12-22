@@ -126,9 +126,13 @@ export function lay(to: Picture, from: Picture, x: number, y: number, { cut, fli
   }
 }
 
-/** Lays a picture turned and scaled round its own middle on `x`, `y`, every pixel still one of its own. */
-export function layTurned(to: Picture, from: Picture, x: number, y: number, scale: number, turn: number, { cut, colour }: Laid = {}): void {
-  if (scale <= 0) {
+/**
+ * Lays a picture turned and scaled round its own middle on `x`, `y`, every
+ * pixel still one of its own. `wide` is how much of its own width is seen, for
+ * something thin going over and over.
+ */
+export function layTurned(to: Picture, from: Picture, x: number, y: number, scale: number, turn: number, { cut, colour, wide = 1 }: Laid & { readonly wide?: number } = {}): void {
+  if (scale <= 0 || wide <= 0) {
     return;
   }
   const { x: cutX, y: cutY, width, height } = cut ?? { x: 0, y: 0, width: from.width, height: from.height };
@@ -141,7 +145,7 @@ export function layTurned(to: Picture, from: Picture, x: number, y: number, scal
     const dy = py + 0.5 - midY;
     for (let px = Math.max(0, midX - reach); px < Math.min(to.width, midX + reach); px += 1) {
       const dx = px + 0.5 - midX;
-      const sx = Math.floor(dx * across + dy * down + width / 2);
+      const sx = Math.floor((dx * across + dy * down) / wide + width / 2);
       const sy = Math.floor(dy * across - dx * down + height / 2);
       if (sx < 0 || sy < 0 || sx >= width || sy >= height) {
         continue;
