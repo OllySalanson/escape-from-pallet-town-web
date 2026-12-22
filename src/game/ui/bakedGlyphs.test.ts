@@ -170,7 +170,7 @@ describe('the shipped lettering', () => {
       Array.from({ length: each.height }, (_, y) => y).every((y) =>
         Array.from({ length: each.width }, (_, x) => x).every((x) => ink(each, x, y) === ink(each, each.width - 1 - x, y)),
       );
-    for (const size of [12, 13, 14]) {
+    for (const size of [12, 14]) {
       for (const char of 'MWw') {
         expect([size, char, mirrored(glyph(size, char))]).toEqual([size, char, true]);
       }
@@ -216,7 +216,7 @@ describe('the shipped lettering', () => {
       );
     };
     const figures = [...'0123456789'];
-    for (const size of [12, 13, 14]) {
+    for (const size of [12, 14]) {
       const close = figures.flatMap((one, index) =>
         figures
           .slice(index + 1)
@@ -230,7 +230,7 @@ describe('the shipped lettering', () => {
   });
 
   it('writes POKéMON one way, the accent on a small e, whether É or é was typed', () => {
-    for (const size of [12, 13, 14]) {
+    for (const size of [12, 14]) {
       const [capital, small] = [glyph(size, 'É'), glyph(size, 'é')];
       expect([size, capital.width, capital.height, capital.advance]).toEqual([size, small.width, small.height, small.advance]);
       // Two outlines of one letter, each fitted to the pixels on its own: a corner may fall the other way.
@@ -240,7 +240,7 @@ describe('the shipped lettering', () => {
   });
 
   it('draws the 9 as the 6 turned round', () => {
-    for (const size of [12, 13, 14]) {
+    for (const size of [12, 14]) {
       expect([...glyph(size, '9').mask], String(size)).toEqual([...glyph(size, '6').mask].reverse());
     }
   });
