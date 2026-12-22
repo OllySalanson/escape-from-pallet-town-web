@@ -18,5 +18,7 @@ export default async ({ deploy, world, press, wait, film }) => {
   for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 100);
   await world('(() => { w.tryWildEncounter = () => false; return 1; })()');
   console.log(`the door before ${from.x},${from.y}`);
-  await film(3600, { 200: '+ArrowUp', 900: '-ArrowUp', 1500: '+ArrowDown', 2700: '-ArrowDown' });
+  // Whoever goes in has to be seen in there: where the player is drawn, against the tile they stand on.
+  const inside = async () => console.log('inside:', JSON.stringify(await world('({ tile: w.currentTile, drawnAtRow: Math.round(w.player.y / 16) })')));
+  await film(3600, { 200: '+ArrowUp', 900: '-ArrowUp', 1380: inside, 1500: '+ArrowDown', 2700: '-ArrowDown' });
 };
