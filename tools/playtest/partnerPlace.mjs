@@ -108,6 +108,10 @@ try {
   );
   await wait(600);
   await shot('result');
+  // The slip says what beat them; who came home is in the FULL REPORT behind it.
+  await press('KeyL');
+  await wait(600);
+  await shot('full-report');
   const result = await page.evaluate(`document.body.innerText.replace(/\\s+/g, ' ')`);
   check('the result says the partner came home', /CHARMELEON, your partner, came home with you/.test(result) && /PARTNER CHARMELEON/i.test(result), result.slice(0, 500));
 

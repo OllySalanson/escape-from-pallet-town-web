@@ -164,12 +164,14 @@ try {
   };
   const chooseMove = async (name) => {
     await until(`${BATTLE}.mode === 'main'`, 'the command menu');
+    // A list just put up answers nothing for a moment (`BattleScene.stillArming`).
+    await wait(600);
     await page.evaluate(`${BATTLE}.selectedCommand = 0`);
     await press('Space');
     await until(`${BATTLE}.mode === 'moves'`, 'the move list');
     const index = await page.evaluate(`${BATTLE}.state.player.moves.findIndex((m) => m.base.name === ${JSON.stringify(name)})`);
     await page.evaluate(`(() => { const b = ${BATTLE}; b.selectedCommand = ${index}; b.render?.(); })()`);
-    await wait(200);
+    await wait(600);
     await press('Space');
     await wait(300);
   };
