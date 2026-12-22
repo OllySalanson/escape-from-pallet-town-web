@@ -174,7 +174,7 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     speaker: 'prof-oak',
     name: 'Professor Oak',
     says: 'OAK',
-    lines: ["Bring two POKéMON: one faint won't end it!"],
+    lines: ["Bring two POKéMON, in case one faints!"],
   },
   // Stood beside the clock for a few seconds, once, the first time any raid
   // reaches a minute left (`WorldScene.strikeTheMinute`): the one thing the
