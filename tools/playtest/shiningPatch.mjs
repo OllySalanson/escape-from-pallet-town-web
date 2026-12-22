@@ -9,7 +9,7 @@ import { FRAME_MS, planetArgs, planetRaid } from './planetRaid.mjs';
 
 const { option, raid } = planetArgs('shiningPatch.mjs <pixels build url> <out dir> [--mission=5] [--seed=7] [--level=12] [--window=WxH | --phone=portrait|small]');
 const mission = Number(option('mission') ?? '5');
-const { goal, world, shoot, walkTo, readOn, wait, close } = await planetRaid({ ...raid, level: Number(option('level') ?? '12'), mission });
+const { goal, world, shoot, walkTo, readOn, press, wait, close } = await planetRaid({ ...raid, level: Number(option('level') ?? '12'), mission });
 try {
   const patch = await world('b.runSession.plan.shimmer ?? null');
   console.log(`mission ${mission}: the thing is at ${goal.x},${goal.y}, the patch ${patch ? `at ${patch.position.x},${patch.position.y}, a level ${patch.level} ${patch.speciesId}` : 'nowhere'}`);
@@ -17,8 +17,10 @@ try {
   await wait(300);
   await readOn();
   let out = null;
-  for (let guard = 0; guard < 100 && !out; guard += 1) {
-    await wait(100);
+  for (let guard = 0; guard < 60 && !out; guard += 1) {
+    // Stood on, it is picked up with SPACE.
+    if (guard % 10 === 0) await press('Space');
+    await wait(200);
     if (await world('b.dialogBox.visible')) await readOn();
     out = await world(`(() => { const way = b.describeForTest().raid.way; return way?.out ? way.toward : null; })()`);
   }
