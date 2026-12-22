@@ -75,12 +75,14 @@ try {
     else if (hands.interruption(screen)) await hands.readThrough();
     else walked += (await hands.walkTo({ label: 'way' }, { maxSteps: 4 })).steps ?? 0;
   }
+  // Two more POTIONs than the walk left, so there is one to ask for whoever is hurt.
+  await page.evaluate(`${WORLD}.bag.add('potion', 2)`);
   await page.evaluate(`${WORLD}.sendHunterForPlayer()`);
   const field = () => page.evaluate(`(() => { const w = ${WORLD}; const p = w.hunterPackHere(); const h = p?.hunters.find((each) => each.id === (window.__asker ?? p.engagedId));
     return { bag: w.bag.toJSON(), choice: w.trainerPrompt ? { asks: w.trainerPrompt.question.join(' '), options: w.trainerPrompt.optionLabels } : null, said: w.dialogBox.visible, engaged: p?.engagedId ?? null, mode: h?.mode ?? null, off: h ? Math.abs(h.position.x - w.currentTile.x) + Math.abs(h.position.y - w.currentTile.y) : null }; })()`);
   let now = await field();
   for (let guard = 0; guard < 400 && !now.choice; guard += 1) {
-    if ((await hands.look()).scenes.includes('battle')) throw new Error('fought without being asked');
+    if ((await hands.look()).scenes.includes('battle')) throw new Error(`fought without being asked, with ${JSON.stringify(now.bag)}`);
     if (now.engaged) await page.evaluate(`window.__asker = ${JSON.stringify(now.engaged)}`);
     if (now.said) await press('Space');
     else await wait(100);

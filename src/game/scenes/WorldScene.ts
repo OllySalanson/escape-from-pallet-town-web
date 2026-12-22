@@ -20013,8 +20013,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!wanted) {
       return false;
     }
+    // The catch has been seen and heard: left running, its line was said again the
+    // moment the thing was handed over (a fight ends it by taking the map away).
+    this.endCutscene();
     const hands = (tile: GridPosition, y: number): { readonly x: number; readonly y: number } => ({ x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + y });
-    const over = hands(this.currentTile, 4 - HELD_OVER_HEAD);
+    // Over the player's head, and over the hunter's too where that is who stands there.
+    const theirHead = hunter.position.x === this.currentTile.x && hunter.position.y < this.currentTile.y ? TILE_SIZE : 0;
+    const over = hands(this.currentTile, 4 - HELD_OVER_HEAD - theirHead);
     const things = [{ itemId: wanted, quantity: 1 }];
     this.askedFor = HandedOver.of(this, things, hands(this.currentTile, TILE_SIZE - 2), hands(this.currentTile, 4), over, this.reducedMotion);
     this.promptBacksTo = HANDS_IT_OVER;
@@ -20063,7 +20068,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return whatTheyWant({
       items: this.bag.toJSON(),
       found: session.manager.snapshot().foundItems.map(({ itemId }) => itemId),
-      keep: (itemId) => kept.has(itemId) || openErrandForItem(itemId as ItemId, errands) !== undefined,
+      keep: (itemId) => kept.has(itemId) || openErrandForItem(itemId, errands) !== undefined,
       hurt: this.party.pokemon.some((pokemon) => pokemon.currentHp < pokemon.maxHp),
     });
   }

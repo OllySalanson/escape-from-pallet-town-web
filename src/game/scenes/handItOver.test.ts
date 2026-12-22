@@ -75,6 +75,10 @@ function caught({ items = { potion: 3 }, errandId = 'oaks-parcel', enraged = fal
     reducedMotion: false,
     hunterPackHere: () => pack,
     packWorld: () => ({ width: 60, height: 40, blocked: () => false, player: { x: 20, y: 20 }, heading: { x: 20, y: 20 } }),
+    cutscene: { player: {}, resolutionHeld: false },
+    endCutscene() {
+      (this as { cutscene?: unknown }).cutscene = undefined;
+    },
     writeRaid: () => written.push(bag.toJSON() as Record<string, number>),
     runSession: {
       manager: { isEnraged: enraged, snapshot: () => ({ foundItems: [] }) },
@@ -106,6 +110,11 @@ describe('caught, and asked for something', () => {
     expect(drawn.prompt?.options).toEqual(['FIGHT', 'HAND IT OVER']);
     expect(drawn.prompt?.selected).toBe(0);
     expect(drawn.thrown).toEqual(['potion held up']);
+  });
+
+  // Left running, BLUE said "Whatever you found, loser, it's mine!" again with the POTION in his hands.
+  it('ends the catch it came out of', () => {
+    expect((caught().scene as unknown as { cutscene?: unknown }).cutscene).toBeUndefined();
   });
 
   it('fights on OK, and keeps the thing', () => {
