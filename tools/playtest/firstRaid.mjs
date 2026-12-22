@@ -50,7 +50,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
 import { GAME, atTheEdge, edgeShows, sceneIs } from './deploy.mjs';
 import { WAY_TILE, followTheWay } from './followTheWay.mjs';
-import { watchOpenBoard } from './openBoard.mjs';
+import { watchTheOpening } from './openBoard.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -850,10 +850,10 @@ try {
           await tap(touch ? 'Space' : 'Enter');
         }
       }
-      // The pit rolls the cloud back off what the mission home opened, under its board.
-      const board = await watchOpenBoard(page, { wait, shot, prefix: 'crossing-open-board' });
-      if (board) {
-        say(`home, the board: ${board.line}${board.picture ? ` with ${board.picture} on it${board.pinShown ? ', pinned on its spot in the pit' : ', and nothing pinned'}` : ''}; its highest top ${board.highest}${board.highest !== null && board.highest < 0 ? ' - OVER THE WINDOW\'S TOP EDGE' : ''}`);
+      // The pit rolls the cloud back off what the mission home opened.
+      const opened = await watchTheOpening(page, { wait, shot, prefix: 'crossing-opens' });
+      if (opened) {
+        say(`home, the cloud rolls back: ${opened.waiting ? `${opened.waiting}${opened.pinShown ? ' comes out from under it on its spot' : ' NEVER CAME OUT'}` : 'nothing waits in it'}; ${opened.board ? `A BOARD SAYS ${opened.board}` : 'no words over it'}`);
       }
       stageStart = { clockMs, presses };
       let lastLine = '';

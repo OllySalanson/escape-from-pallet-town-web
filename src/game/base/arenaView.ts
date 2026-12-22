@@ -112,6 +112,8 @@ import { rumourRings } from './rumourRings';
 import { treasureMark } from '../treasure/treasureMark';
 import { sealedQuarters } from './sealedQuarters';
 import { openedDoors } from '../world/gates';
+import { getWorldCharacterAppearance } from '../world/characterPresentation';
+import { GIOVANNI, HUNTER_RIVALS } from '../world/hunters';
 import { marksOn, markToName, REPLAY_MS, replayAt, replayRuns, trailDots, type RaidMark } from '../world/raidMemory';
 import { LOST_HAUL_PIT_LINE } from '../run/lostHaul';
 import { PLAYER_BANNER_AT, PLAYER_BANNER_SIZE, paintPlayerBanner } from './arenaBouts';
@@ -903,6 +905,7 @@ export class ArenaView {
       lifting: () => this.liftingPatch(),
       covered: (floorPixel) => this.stillLiftingAt(floorPixel),
       replay: () => this.replayOnTheFloor(),
+      chaser: () => this.chaserOnTheFloor(),
       replayFloor: () => this.replayFloor(),
       closeUp: (square, size) => this.closeUp(square, size),
     };
@@ -1056,6 +1059,7 @@ export class ArenaView {
   private replayOnTheFloor(): {
     readonly route: readonly (readonly { x: number; y: number }[])[];
     readonly chase: readonly (readonly { x: number; y: number }[])[];
+    readonly done: boolean;
   } | null {
     if (this.replayMs === null || this.replayMs < 0) {
       return null;
@@ -1067,7 +1071,18 @@ export class ArenaView {
       y: (PIT_FLOOR_SIZE - height * scale) / 2 + (tile.y + 0.5) * scale,
     });
     const drawn = (walk: readonly { readonly x: number; readonly y: number }[]) => replayRuns(walk).map((run) => run.map(onFloor));
-    return frame ? { route: drawn(frame.route), chase: drawn(frame.chase) } : null;
+    return frame ? { route: drawn(frame.route), chase: drawn(frame.chase), done: frame.done } : null;
+  }
+
+  /** The hunter whose walk the replay runs after the player's, as they are drawn, or null for one the raid did not name. */
+  private chaserOnTheFloor(): { readonly texture: string; readonly sheetColumns: number } | null {
+    const by = this.game.raidProgress.raidMemory?.chase?.by;
+    const rival = [...HUNTER_RIVALS, GIOVANNI].find((each) => each.id === by);
+    if (!rival) {
+      return null;
+    }
+    const { textureKey, sheetColumns } = getWorldCharacterAppearance('npc', rival.design);
+    return { texture: textureKey, sheetColumns };
   }
 
   /** Where the hole the floor shows through is on the screen now, for the portal to draw back from. */

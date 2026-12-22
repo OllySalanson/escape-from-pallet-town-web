@@ -6,6 +6,9 @@ import {
   PORTAL_FOOT_ROOM,
   PORTAL_OPEN_MS,
   aimHopAt,
+  atTheirHeel,
+  headed,
+  REPLAY_AT_THEIR_HEEL,
   cutPortalFloor,
   paintPortalRing,
   portalFloorSquare,
@@ -161,5 +164,23 @@ describe('the portal going down to a raid played back', () => {
     const early = squareBetween(whole, to, 0.1);
     const later = squareBetween(whole, to, 0.2);
     expect(whole.width - early.width).toBeLessThan(early.width - later.width);
+  });
+});
+
+/** The figures that walk a raid played back (`ArenaPortalView`): the player, and whoever was after them. */
+describe('the figures on a raid played back', () => {
+  it('face the way their walk is going where it has got to, a stretch stood still passed over', () => {
+    expect(headed([{ x: 0, y: 0 }])).toBe('down');
+    expect(headed([{ x: 0, y: 0 }, { x: 6, y: 1 }])).toBe('right');
+    expect(headed([{ x: 6, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }])).toBe('left');
+    expect(headed([{ x: 0, y: 0 }, { x: 9, y: 0 }, { x: 9, y: -4 }])).toBe('up');
+  });
+
+  it("never stand one on the other: caught, the hunter is at the player's heel, on the side it came from", () => {
+    const player = { x: 100, y: 80 };
+    expect(atTheirHeel(player, { x: 60, y: 80 })).toEqual({ x: 60, y: 80 });
+    expect(atTheirHeel(player, { x: 98, y: 80 })).toEqual({ x: 100 - REPLAY_AT_THEIR_HEEL, y: 80 });
+    expect(atTheirHeel(player, { x: 100, y: 83 })).toEqual({ x: 100, y: 80 + REPLAY_AT_THEIR_HEEL });
+    expect(atTheirHeel(player, player)).toEqual({ x: 100 - REPLAY_AT_THEIR_HEEL, y: 80 });
   });
 });

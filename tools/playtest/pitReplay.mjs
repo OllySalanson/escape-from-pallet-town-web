@@ -4,7 +4,8 @@
 // raid's hunter where it stood, and home to THE RAID ARENA with Oak still at
 // the rail. Oak's words on arriving come first and the replay waits under
 // them; then the portal goes down to the walk, comes into focus on the place,
-// draws the walk and the hunter's run after it; Oak names the red line, BLUE
+// draws the walk and the hunter's run after it, each figure walking its own;
+// SKIP is up from the moment a key would cut it; Oak says who it was, BLUE
 // climbs out of the pit, reads the walk like homework and goes back over the
 // rail. Fails on any of it, with a picture of each. With --before it plays the
 // same raid and only photographs coming home, for a build from before the
@@ -103,6 +104,8 @@ try {
   // Standing there, the first raid's hunter comes for the team on 1 HP.
   const resultUp = `Boolean(document.querySelector('[data-continue]'))`;
   for (let i = 0; i < 300 && !(await page.evaluate(resultUp)); i += 1) {
+    // Held to 1 HP through the fight: a mashed one at full health is won as often as not, and this raid is to be lost.
+    await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); const s = b?.sys.isActive() ? b.state : null; if (s?.player?.currentHp > 1) b.state = { ...s, player: { ...s.player, currentHp: 1 } }; })()`);
     await press('Space');
     await wait(i < 40 ? 2000 : 400);
   }
@@ -122,12 +125,14 @@ try {
   // Oak's lab still under the harbour's cloud, as on a first raid home, so he is at the rail.
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); save.raidProgress.cloudLifted = 0; save.raidProgress.cloudEarned = 1; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   if (before) {
+    // The card takes no press while it arrives, so a click then is one that never was.
+    await until(`document.querySelector('[data-continue]')?.disabled === false`, 'the way back');
     await page.evaluate(`document.querySelector('[data-continue]').click()`);
   } else {
     // Left as the veteran hunt left it (2 Dec 2026): the full report with L,
     // out with ESC, and ENTER pressed in the hall at once. That ENTER cut the
     // first replay short and opened the jump card under Oak's words: the first
-    // one a save is to have talked over plays to its end whatever is pressed.
+    // one a save is to have talked over lets a press by for as long as a film does.
     await wait(2000);
     await press('KeyL');
     await wait(800);
@@ -169,6 +174,11 @@ try {
       const ms = await page.evaluate(walkAt);
       if (ms === null && taken > 0) break;
       if (ms !== null && taken < shots.length && ms >= shots[taken][0]) {
+        if (shots[taken][1] === '5-the-red-one') {
+          const walking = await page.evaluate(`(() => { const w = ${HALL}.portal?.walkers; return w ? [w.player, w.chaser].map((f) => (f?.visible ? f.texture.key : null)) : null; })()`);
+          check(walking?.every(Boolean), `the player's own figure walks the gold line and the hunter's the red one (${JSON.stringify(walking)})`);
+          check(await page.evaluate(`${HALL}.hintShown === '[ESC] SKIP'`), 'and [ESC] SKIP is up: a key cuts the first one too');
+        }
         await shot(shots[taken][1]);
         taken += 1;
       }
@@ -205,7 +215,7 @@ try {
     await sleep(1500);
     await shot('11-gone');
     console.log('     said:', JSON.stringify(said));
-    check(/^OAK: ".+: (right behind you\.|caught up, and lost!)"$/.test(said[0] ?? ''), 'Oak names the red line');
+    check(/^OAK: ".+ (was right behind you|caught up, and lost)!"$/.test(said[0] ?? ''), 'Oak says who it was');
     check(portalDown[0] === true, 'with the portal still down on the walk and the red line in it');
     check(/^BLUE: ".+\. Predictable\."$/.test(said[1] ?? ''), 'and BLUE climbs out of the pit and reads the walk like homework');
     check(!(await blueUp()), 'and goes back over the rail');

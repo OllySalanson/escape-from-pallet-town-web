@@ -7,7 +7,7 @@ import { DUSK_CLOUD, GOLD_CLOUD, pour } from './cloud';
 import { exclaim, standFollower, standPerson, stepping, type Facing } from './figures';
 import { shotInSteps, type FilmPainter, type FilmSetting, type FilmSheet, type Shot } from './film';
 import { letterbox, sayInBox } from './letters';
-import { ringLoad, STREET_THINGS } from './loot';
+import { PIKACHU_SHEET, pikachuRiding, ringLoad, STREET_THINGS } from './loot';
 import { bar, blank, chance, clamp, easeIn, easeOut, flash, glow, ink, lay, layTurned, lerp, share, smooth, wash, type Picture } from './pixels';
 import { drawBeam, drawShip, type Riding } from './planetShip';
 import { drawTiles, furtherOff, TILE } from './tiles';
@@ -46,8 +46,6 @@ const TOWNSFOLK = [
   { design: 'youngster', x: 604, y: 672, runs: 1, at: 480 },
 ] as const;
 const PIKACHU = { x: 546, y: 650 } as const;
-/** Where on the ring he is put: across it from the pinched L, so he comes round the front. */
-const PIKACHU_RIDES = 7 / 12;
 const GIRL = { x: 572, y: 652 } as const;
 /** Joy at her own door, watching her bag go. */
 const JOY = { x: 330, y: 588 } as const;
@@ -57,7 +55,7 @@ export const HARBOUR_SHEETS: readonly FilmSheet[] = [
   ...TOWNSFOLK.map(({ design }) => ({ kind: 'person', design }) as const),
   { kind: 'person', design: 'little-girl' },
   { kind: 'person', design: 'nurse-joy' },
-  { kind: 'follower', species: 'pikachu' },
+  PIKACHU_SHEET,
 ];
 
 /** Where each of the six goes up from: outside the door of whoever it belongs to. */
@@ -120,11 +118,9 @@ function* harbourInSteps({ width, height, sheet }: FilmSetting, extra: readonly 
     wash(picture, EVENING);
     return picture;
   };
-  const pikachu = evening({ kind: 'follower', species: 'pikachu' });
-  // He is on the ring with the rest of it by the time the ship is seen, looking out.
-  const held = blank(32, 32);
-  standFollower(held, sheet({ kind: 'follower', species: 'pikachu' }), 16, 30, { shadow: false });
-  const load = [...ringLoad(sheet, 0.8, 18), ...extra, { picture: held, place: PIKACHU_RIDES, scale: 1 }];
+  const pikachu = evening(PIKACHU_SHEET);
+  // He is on the ring with the rest of it by the time the ship is seen.
+  const load = [...ringLoad(sheet, 0.8, 18), ...extra, pikachuRiding(sheet)];
   const girl = evening({ kind: 'person', design: 'little-girl' });
   const joy = evening({ kind: 'person', design: 'nurse-joy' });
   const folk = TOWNSFOLK.map((each) => ({ ...each, sheet: evening({ kind: 'person', design: each.design }) }));

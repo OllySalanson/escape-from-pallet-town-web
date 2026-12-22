@@ -3,8 +3,8 @@ import { PORTAL_KERB, portalPlace, portalShapeFor } from './arenaPortal';
 import type { Oval } from './arenaHall';
 import { SIGN_HANG_DROP, signDrop, signSeat, signTop } from './placeNameSign';
 
-/** GREYSTONE VALE IS OPEN on its board, as the homecoming puts it up. */
-const board = { width: 152, height: 22 };
+/** +23% OF GREYSTONE VALE SEEN on its board, as the homecoming puts it up. */
+const board = { width: 184, height: 22 };
 
 /** The portal's ring on a screen of this size, where the homecoming puts it: the whole screen its region. */
 function ringOn(width: number, height: number): Oval {
@@ -62,16 +62,15 @@ describe("where the place-name board rests while the portal's ring is up", () =>
   });
 
   it('never takes a board hung on the ring over the window\'s top edge, on the way down, resting or going back up', () => {
-    // GREYSTONE VALE IS OPEN slid in from above the screen and a player read it as clipped (the usability test, 12 Dec 2026).
+    // A homecoming's board slid in from above the screen and a player read it as clipped (the usability test, 12 Dec 2026).
     for (const [width, height] of [
       [400, 256],
       [320, 240],
     ]) {
       const seat = signSeat(board, ringOn(width, height), PORTAL_KERB);
       expect(seat.hung).toBe(true);
-      const hold = 4_000;
       for (let ms = 0; ; ms += 5) {
-        const drop = signDrop(ms, hold);
+        const drop = signDrop(ms);
         if (drop === null) break;
         const { y, alpha } = signTop(seat, board.height, drop);
         expect(y, `${width}x${height} at ${ms}ms`).toBeGreaterThanOrEqual(0);
