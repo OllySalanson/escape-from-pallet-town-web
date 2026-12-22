@@ -951,6 +951,34 @@ export const SOUND_EFFECTS = {
       held(sweep(sq(988, 0.42, 0.03, 0.58), 110)),
     ],
   },
+  loreleiShivers: {
+    channel: 'hunter',
+    moment: 'LORELEI is cold, on her own ice: her teeth chatter, and a glass note shakes',
+    tones: [
+      ...[0, 0.055, 0.11, 0.165, 0.22, 0.275, 0.33, 0.385].map((at, tick) => noise(tick % 2 === 0 ? 2900 : 2300, 0.02, 0.06, 0.12 + at)),
+      ...[0, 0.11, 0.22, 0.33].map((at, tick) => tri(tick % 2 === 0 ? 1319 : 1245, 0.09, 0.035, 0.12 + at)),
+    ],
+  },
+  loreleiAbout: {
+    channel: 'hunter',
+    moment: 'LORELEI is about to sneeze: ah, and higher, ah',
+    tones: [
+      sweep(tri(440, 0.18, 0.06, 0.08), 587), sweep(noise(900, 0.18, 0.02, 0.08), 1800),
+      sweep(tri(554, 0.26, 0.07, 0.46), 831), sweep(noise(1100, 0.26, 0.025, 0.46), 2600),
+    ],
+  },
+  loreleiSneezes: {
+    channel: 'hunter',
+    ducksMusic: true,
+    moment: "LORELEI sneezes, and every bit of her ice goes up with it and comes down again as glass",
+    tones: [
+      noise(2600, 0.1, 0.08), sweep(sq(1175, 0.12, 0.05), 330),
+      // It goes, from under her Pokemon outwards.
+      noise(1500, 0.16, 0.06, 0.12), tri(98, 0.2, 0.06, 0.12), noise(5200, 0.2, 0.04, 0.16),
+      ...[0.3, 0.36, 0.44, 0.5, 0.59, 0.68, 0.76, 0.87, 0.98, 1.1].map((at, bit) => tri([1568, 1245, 1397, 1047, 1480, 1175, 1319, 988, 1397, 1109][bit], 0.13, 0.04 - bit * 0.0025, at)),
+      ...[0.34, 0.47, 0.63, 0.82, 1.04].map((at, bit) => noise(4600 + bit * 200, 0.03, 0.035 - bit * 0.004, at)),
+    ],
+  },
   lanceNear: {
     channel: 'hunter',
     ducksMusic: true,

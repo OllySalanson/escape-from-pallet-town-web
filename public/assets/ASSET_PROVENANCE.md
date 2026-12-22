@@ -1314,6 +1314,20 @@ committed. They stand on the field while a hunter challenges, as FireRed's do
   one is that picture unchanged. The POKeDEX is drawn by the same script, every
   pixel, from no other picture. Edit the script and run it again; never the files.
 
+### `trainers/lorelei-freezing.png` - LORELEI on her own ice
+
+- **What it is.** Ten pictures of LORELEI for the whole of her fight, 64x64 each
+  in a row: as she is, with the light in her glasses, surprised, holding herself
+  against the cold and twice with her breath on the air, about to sneeze,
+  sneezing, with her glasses crooked, and with a finger to them
+  (`src/game/feel/loreleiFreezes.ts`).
+- **Who made it.** The first is `trainers/lorelei.png` above, **ripped from a
+  commercial Pokemon game and accepted knowingly** on the same ruling, unchanged;
+  the others are it with her face and her arms drawn over for this game on 22 Dec
+  2026 by `scripts/draw-lorelei-freezing.mjs`, in that picture's own colours. Edit
+  the script and run it again; never the file. The ice is painted by the game
+  (`src/game/feel/iceField.ts`), from no picture.
+
 ### `wearables.png` - every piece THE HARBOUR BOUTIQUE sells
 
 **RIPPED FROM A COMMERCIAL POKEMON GAME, accepted knowingly**, on the same
