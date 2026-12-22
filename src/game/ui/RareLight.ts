@@ -8,9 +8,9 @@ const DUSK_DEPTH = 94;
 const LIGHT_DEPTH = 95;
 /** The beam's nested bands, outside in: how much of its width each is, and how solid. */
 const BANDS = [
-  { width: 1, alpha: 0.24 },
-  { width: 0.62, alpha: 0.34 },
-  { width: 0.28, alpha: 0.7 },
+  { width: 1, alpha: 0.34 },
+  { width: 0.62, alpha: 0.45 },
+  { width: 0.28, alpha: 0.85 },
 ] as const;
 /** The top of the beam goes out in steps, not a smear: how far down each is, and how much of the light it keeps. */
 const TOP_STEPS = [0.2, 0.4, 0.62, 0.82] as const;
@@ -48,6 +48,13 @@ export class RareLight {
         });
         this.beam.fillStyle(ink, alpha * strength).fillRect(x - across, y - height + cap, across * 2, height - cap);
       }
+      // The pool it stands in, two rows of light either side of the bag's foot.
+      if (half > 2) {
+        this.beam.fillStyle(edge, 0.5 * strength).fillRect(x - half - 6, y - 2, half * 2 + 12, 3);
+        this.beam.fillStyle(edge, 0.3 * strength).fillRect(x - half - 10, y - 1, half * 2 + 20, 1).fillRect(x - half - 3, y + 1, half * 2 + 6, 1);
+      }
+      this.beam.fillStyle(heart, 1);
+      now.specks.forEach((speck) => this.beam.fillRect(x + speck.x, y - speck.up, speck.size, speck.size));
     }
     if (now.thing) {
       if (this.thingId !== item) {

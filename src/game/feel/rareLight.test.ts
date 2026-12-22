@@ -34,7 +34,10 @@ describe('the light a rare find comes up in', () => {
     for (const tier of ['rare', 'treasure'] as const) {
       expect(lightRisen(100, tier)!.beam!.half).toBeGreaterThan(5);
       expect(lightRisen(300, tier)!.thing).toEqual({ rise: THING_RISE_PX, alpha: 1 });
-      expect(lightRisen(300, tier)!.dusk).toBe(0);
+      // Dim for as long as the beam stands, and light again as it closes.
+      expect(lightRisen(300, tier)!.dusk).toBe(lightLeaking(0.9).dusk);
+      expect(lightRisen(LIGHT_MS[tier] - 1, tier)!.dusk).toBeLessThan(0.01);
+      expect(lightRisen(300, tier)!.specks.length).toBeGreaterThan(1);
       expect(lightRisen(LIGHT_MS[tier] - 20, tier)!.beam!.half).toBeLessThan(3);
       expect(lightRisen(LIGHT_MS[tier], tier)).toBeNull();
       expect(LIGHT_MS[tier]).toBeLessThan(1000);
