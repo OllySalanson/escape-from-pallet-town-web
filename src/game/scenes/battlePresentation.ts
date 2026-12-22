@@ -1403,7 +1403,7 @@ export const makeRoomRowLayout = partyRowLayout;
  * dropped an Antidote before the four-square RAID PACK on the next page was
  * ever seen (AI playtest, 22 Nov 2026). Empty for a pack that fits.
  */
-export const makeRoomPageNote = (page: number, rows: number): string => pageMark(page, Math.ceil(rows / MAKE_ROOM_PAGE));
+export const makeRoomPageNote = (page: number, rows: number, onAPage = MAKE_ROOM_PAGE): string => pageMark(page, Math.ceil(rows / onAPage));
 
 /**
  * The row that changes nothing, spelled out rather than left to Escape.
@@ -1413,6 +1413,8 @@ export const makeRoomPageNote = (page: number, rows: number): string => pageMark
  * a key nobody was told about is not a choice.
  */
 export const KEEP_PACK_ROW = 'KEEP THE PACK';
+/** The same on a phone's card, where the longer way does not fit. */
+export const KEEP_PACK_ROW_BRIEFLY = 'KEEP ALL';
 
 /**
  * What a ball says when the pack is full and the panel to make room opens:
@@ -1520,6 +1522,15 @@ export const packRoomPrompt = (
   return choice.freesEnough
     ? `${what} ${freed} - the ball follows.`
     : `${what} ${freed} - not enough yet.`;
+};
+
+/** The same in fewer words, longest first, for the one line a phone's letters leave it (`bigMenuFit`). */
+export const packRoomBriefly = (choice?: Parameters<typeof packRoomPrompt>[0], legend?: string): readonly string[] => {
+  const whole = packRoomPrompt(choice, legend);
+  if (!choice) {
+    return [whole, legend ? `${legend.toUpperCase()} gets away.` : 'The catch is off.'];
+  }
+  return [whole, whole.replace(/^.*?(?=[Ff]rees )/, '').replace(/^f/, 'F'), choice.freesEnough ? 'The ball follows.' : 'Not enough yet.'];
 };
 
 /** Whole seconds, so a cost printed on a command reads the same as the raid timer. */

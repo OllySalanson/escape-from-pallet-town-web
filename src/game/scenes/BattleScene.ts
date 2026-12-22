@@ -172,7 +172,7 @@ import {
 } from '../pokemon/battle/battleItems';
 import { heldTrainerId } from '../world/heldThings';
 import { prizeLeftLine, prizeLine, prizePaidBeforeLine } from '../world/prizeMoney';
-import { Bag, CURRENCY_ITEM_ID, formatMoney, heldItemName, type ItemDefinition, type ItemId } from '../items';
+import { Bag, CURRENCY_ITEM_ID, formatMoney, heldItemName, isCurrency, itemCountTag, type ItemDefinition, type ItemId } from '../items';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_WIDTH, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
 import { WINDOW_INK, drawFramedWindow, drawPixelWindow } from '../ui/pixelWindow';
 import { isFigureSpecies, pokemonIconFrames, POKEMON_ICON_TEXTURE } from '../world/pokemonFigures';
@@ -271,8 +271,10 @@ import {
   targetRowLayout,
   targetPromptLayout,
   TARGET_PROMPT,
+  packRoomBriefly,
   packRoomPrompt,
   KEEP_PACK_ROW,
+  KEEP_PACK_ROW_BRIEFLY,
   MAKE_ROOM_COLUMNS,
   PACK_FULL_LINE,
   MAKE_ROOM_PAGE,
@@ -1149,7 +1151,7 @@ export class BattleScene extends Phaser.Scene {
     if (!this.state) {
       return { busy: 'starting' };
     }
-    const cursor = this.mode === 'make-room' ? this.selectedCommand - this.makeRoomPage * 6 : this.selectedCommand;
+    const cursor = this.mode === 'make-room' ? this.selectedCommand - this.makeRoomPage * this.makeRoomRowsShown : this.selectedCommand;
     // The HP the plate shows, not the engine's: a turn is resolved before its
     // lines are read, so the engine's HP has already fallen while the box still
     // says "Threw a POKé BALL!", and three AI playtesters on 23 Nov 2026 each
@@ -2773,9 +2775,10 @@ export class BattleScene extends Phaser.Scene {
         const top = Math.floor(middle - (under ? BAG_ICON_SIZE + BAG_COUNT_ROOM : BAG_ICON_SIZE) / 2);
         into.add(this.add.image(left + BAG_ICON_SIZE / 2, COMMAND_Y + top + BAG_ICON_SIZE / 2, iconTextureKey(itemIconName(item))));
         if (under) {
-          const count = words(left, top + BAG_ICON_SIZE - 2, `×${this.bag.count(item)}`, WINDOW_INK, CAPTION_FONT_SIZE);
+          const held = this.bag.count(item);
+          const count = words(left, top + BAG_ICON_SIZE - 2, isCurrency(item) ? itemCountTag(item, held) : `×${held}`, WINDOW_INK, CAPTION_FONT_SIZE);
           count.setX(left + Math.floor((BAG_ICON_SIZE - Math.ceil(count.width)) / 2));
-          said = ways.map((way) => way.replace(/ ×\d+$/, ''));
+          said = ways.map((way) => way.replace(/ [×₽]\d+$/, ''));
         }
       }
       const room = button.width - BIG_BUTTON_INSET - before;
@@ -2862,6 +2865,7 @@ export class BattleScene extends Phaser.Scene {
           : { x: layout.x + gutter - BAG_CARD_PAD, y: COMMAND_Y + layout.y, width: layout.width - gutter + BAG_CARD_PAD, height: layout.height };
       });
       bag.forEach((itemId, index) => {
+        if (!itemId) return;
         const row = moveCommandLayout(index, this.screenDepth.grow);
         this.commandContainer.add(
           // Placed by its middle, beside its name: the art is 16 square, so its edges stay on whole pixels.
@@ -2944,7 +2948,10 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** The ids of the items on the bag's page on screen (ITEM and BALL), or undefined in any other list. */
-  private bagRowItems(start: number, count: number): readonly string[] | undefined {
+  private bagRowItems(start: number, count: number): readonly (string | undefined)[] | undefined {
+    if (this.mode === 'make-room') {
+      return this.makeRoomRows().slice(start, start + count).map((choice) => choice?.itemId);
+    }
     const items = this.mode === 'items' ? usableBattleItems(this.bag) : this.mode === 'balls' ? carriedBalls(this.bag) : undefined;
     return items?.slice(start, start + count).map((item) => item.id);
   }
@@ -3313,8 +3320,20 @@ export class BattleScene extends Phaser.Scene {
     container.add(this.createPanelFrame());
     const rows = this.makeRoomRows();
     this.selectedCommand = Math.max(0, Math.min(this.selectedCommand, rows.length - 1));
-    this.makeRoomPage = Math.floor(this.selectedCommand / MAKE_ROOM_PAGE);
-    const start = this.makeRoomPage * MAKE_ROOM_PAGE;
+    this.makeRoomPage = Math.floor(this.selectedCommand / this.makeRoomRowsShown);
+    const start = this.makeRoomPage * this.makeRoomRowsShown;
+    if (this.setsMenusBig) {
+      // The bag's own cards, as ITEM's and BALL's are on a phone.
+      const shown = rows.slice(start, start + this.makeRoomRowsShown);
+      this.addBigMenu(
+        container,
+        'rows',
+        shown.map((choice) => (choice ? [formatPackRoomRow(choice, 1), formatPackRoomRow(choice, 2)] : [KEEP_PACK_ROW, KEEP_PACK_ROW_BRIEFLY])),
+        { start },
+      );
+      this.updateSelection();
+      return container;
+    }
     // Which page, at the prompt's right end, when the pack runs to more than one.
     const pageNote = makeRoomPageNote(this.makeRoomPage, rows.length);
     const noteWidth = pageNote ? this.captionWidth(pageNote) + 6 : 0;
@@ -3347,7 +3366,7 @@ export class BattleScene extends Phaser.Scene {
           .setOrigin(1, 0),
       );
     }
-    const page = rows.slice(start, start + MAKE_ROOM_PAGE);
+    const page = rows.slice(start, start + this.makeRoomRowsShown);
     const form = packRoomRowForm(page, this.cursorGutter(CAPTION_FONT_SIZE), (row) => this.captionWidth(row));
     this.commandTexts = page.map((choice, offset) => {
       const layout = makeRoomRowLayout(offset);
@@ -3380,6 +3399,11 @@ export class BattleScene extends Phaser.Scene {
    */
   private makeRoomRows(): readonly (PackRoomChoice | undefined)[] {
     return [...this.makeRoomChoices(this.heldBallId), undefined];
+  }
+
+  /** How many of them a page holds: a phone's are cards as big as its bag's (`bigMenuFit`). */
+  private get makeRoomRowsShown(): number {
+    return this.setsMenusBig ? ROW_LIST_PAGE : MAKE_ROOM_PAGE;
   }
 
   /** Where the panel opens: on the first kind whose putting down lets the ball follow, or the first kind. */
@@ -3571,7 +3595,7 @@ export class BattleScene extends Phaser.Scene {
     // everywhere but the make-room panel, which draws one page of a longer one.
     const cursor =
       this.mode === 'make-room'
-        ? this.selectedCommand - this.makeRoomPage * MAKE_ROOM_PAGE
+        ? this.selectedCommand - this.makeRoomPage * this.makeRoomRowsShown
         : this.isRowListMode
           ? this.selectedCommand - rowListPage(this.selectedCommand).start
           : this.selectedCommand;
@@ -3709,6 +3733,15 @@ export class BattleScene extends Phaser.Scene {
       const item = usableBattleItems(this.bag)[shown];
       const page = rowListPageNote(rowListPage(shown).page, usableBattleItems(this.bag).length);
       this.moveGuidanceTexts[0]?.setText(this.fitUnderRows(item ? describeItemGuidance(item) : '', page)).setColor(PANEL_GUIDANCE_INK);
+      this.moveGuidanceTexts[1]?.setText(page).setColor(PANEL_GUIDANCE_INK);
+      return;
+    }
+    // Only a phone's: a laptop's panel writes its own prompt over the rows.
+    if (this.mode === 'make-room' && this.setsMenusBig) {
+      const rows = this.makeRoomRows();
+      const page = makeRoomPageNote(this.makeRoomPage, rows.length, this.makeRoomRowsShown);
+      const legend = this.legendThrow === 'offered' ? this.state.enemy.pokemon.name : undefined;
+      this.moveGuidanceTexts[0]?.setText(this.fitUnderRows(packRoomBriefly(rows[shown], legend), page)).setColor(PANEL_GUIDANCE_INK);
       this.moveGuidanceTexts[1]?.setText(page).setColor(PANEL_GUIDANCE_INK);
       return;
     }
@@ -5820,7 +5853,7 @@ export class BattleScene extends Phaser.Scene {
       // characters bug hunt, 11 Nov 2026: two quick presses dropped whatever
       // led the list).
       this.selectedCommand = this.makeRoomOpeningRow();
-      this.makeRoomPage = Math.floor(this.selectedCommand / MAKE_ROOM_PAGE);
+      this.makeRoomPage = Math.floor(this.selectedCommand / this.makeRoomRowsShown);
       this.makeRoomOpenedAt = this.time.now;
       this.showCommands();
       return;
