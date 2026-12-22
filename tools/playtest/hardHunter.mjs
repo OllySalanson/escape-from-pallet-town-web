@@ -179,7 +179,7 @@ const main = async () => {
   const again = flag('again');
   const meetings = [];
   let line = [];
-  for (let leg = 0; leg < 12 && (again ? meetings.length < 2 : !metGiovanni); leg += 1) {
+  for (let leg = 0; leg < 40 && (again ? meetings.length < 2 : !metGiovanni); leg += 1) {
     let battle = null;
     for (let guard = 0; guard < 900 && !battle; guard += 1) {
       s = await page.evaluate(STATE);
