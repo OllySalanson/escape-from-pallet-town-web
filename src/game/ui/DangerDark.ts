@@ -20,7 +20,7 @@ export class DangerDark {
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
     // A scene under test draws nothing.
-    if (scene.textures?.createCanvas && scene.scale) {
+    if (typeof scene.textures?.createCanvas === 'function' && scene.scale) {
       this.painted(scene.scale.width, scene.scale.height);
     }
   }
