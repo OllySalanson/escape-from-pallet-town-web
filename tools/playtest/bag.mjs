@@ -101,7 +101,7 @@ async function play(stage, size) {
         wide: innerWidth, high: innerHeight,
       };
     })()`);
-  const kept = () => page.evaluate(`(() => { const p = JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress; return JSON.stringify({ pack: p.chosenPack ?? p.pack ?? Object.fromEntries(Object.entries(p).filter(([name]) => /pack|leftOut/i.test(name))) }); })()`);
+  const kept = () => page.evaluate(`(() => { const p = JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress; return JSON.stringify({ pack: [p.lastPackChosen, p.packLeftOut, p.packFilled] }); })()`);
   const middle = ({ x, y, wide, tall }) => [x + wide / 2, y + tall / 2];
   const fits = (at, when) => {
     const off = at.presses.filter(({ x, y, wide, tall }) => x < -1 || y < -1 || x + wide > at.wide + 1 || y + tall > at.high + 1);
