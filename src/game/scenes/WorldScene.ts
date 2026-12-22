@@ -472,9 +472,13 @@ import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
 import { RARE_LIGHT, lightLeaking, lightRisen, rareBeingSearched, type LightNow, type RareTier } from '../feel/rareLight';
 import { RareLight } from '../ui/RareLight';
 import { HANDED_OVER, HELD_OVER_HEAD } from '../feel/handedOver';
+import { FAR_AIR } from '../feel/farAir';
+import { FIRST_SIGHT } from '../feel/firstSight';
+import { FarAir } from '../ui/FarAir';
 import { WAY_OPENS } from '../feel/wayOpens';
 import { WaysOpening } from '../world/wayOpening';
 import { HandedOver } from '../ui/HandedOver';
+import { farPlaceAt, type FarPlace } from '../world/farPlaces';
 import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
 import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/heelPuffs';
 import { Flocks } from '../ui/Flocks';
@@ -1507,6 +1511,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private wading: Wading | null = null;
   /** The rain over a place that rains (`ui/rainOverlay.ts`), made the first time it is needed. */
   private rain: RainOverlay | null = null;
+  /** The air of the far place the player is in, made the first time one is come to (`feel/farAir.ts`). */
+  private farAir: FarAir | undefined;
+  /** Which far place the player is under the sky of, as of `farTile`, and whether this save has never been there. */
+  private farHere: FarPlace | null = null;
+  private farTile = '';
+  private farIsNew = false;
   /** The omen's shadow while it is crossing the screen (`world/omens.ts`). */
   private omenFlight: {
     ms: number;
@@ -2439,6 +2449,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.wading = null;
     // And the rain's graphics with them.
     this.rain = null;
+    this.farAir = undefined;
+    this.farHere = null;
+    this.farTile = '';
+    this.farIsNew = false;
     // A shadow mid-crossing went with the world it was drawn in.
     this.omenFlight = null;
     this.villageBubble = null;
@@ -3904,6 +3918,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.updateRareLight(deltaMs);
     this.updateLivingGround(deltaMs);
     this.updateRain(deltaMs);
+    this.updateFarAir(deltaMs);
     this.raidNight?.setOutdoors((this.currentArea()?.kind ?? 'outdoors') === 'outdoors');
     this.updateOmen(deltaMs);
     this.advanceVillageCalls(deltaMs);
@@ -5161,6 +5176,39 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.rain ??= new RainOverlay(this, RAIN_DEPTH);
     this.rain.update(deltaMs, raining, { x: 0, y: 0, width: this.scale.width, height: this.scale.height });
+  }
+
+  /**
+   * A far place's own air, and its name the first time ever: once the player is
+   * standing in it, off the boat and with nobody talking to them.
+   */
+  private updateFarAir(deltaMs: number): void {
+    const tile = `${this.currentTile.x},${this.currentTile.y}`;
+    if (tile !== this.farTile) {
+      this.farTile = tile;
+      this.comeToAFarPlace();
+    }
+    const here = this.farHere;
+    if (here && FAR_AIR) {
+      this.farAir ??= new FarAir(this, this.reducedMotion, this.arrivedFromBattle ? 1 : 0);
+    }
+    if (here && this.farIsNew && this.farAir && !this.voyaging && !this.dialogBox.visible) {
+      this.farIsNew = false;
+      new SaveManager().sawMoment(here, 1);
+      this.farAir.firstSightOf(here, this.raidHud?.instruments ?? []);
+    }
+    this.farAir?.update(deltaMs, here);
+  }
+
+  /** Which far place this tile is under the sky of, and whether it is new to this save. */
+  private comeToAFarPlace(): void {
+    const outdoors = this.currentInterior === null && (this.currentArea()?.kind ?? 'outdoors') === 'outdoors';
+    const here = outdoors ? farPlaceAt(this.currentMap.id, this.currentTile) : null;
+    if (here === this.farHere) {
+      return;
+    }
+    this.farHere = here;
+    this.farIsNew = here !== null && FIRST_SIGHT && FAR_AIR && !new SaveManager().load()?.raidProgress.momentsSeen?.[here];
   }
 
   private updateBird(deltaMs: number): void {
@@ -9660,7 +9708,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         // talking it waits for his line to end, then flies there off him.
         ace: this.cutscene && this.pendingTrainerBattle?.isHunter && !this.aceFlight ? null : this.rivalAceNow(clockView.tone, manager.isEnraged),
         aceArriving: this.aceArriving(),
-        place: placePlate(this.placeName, this.placePlateMs),
+        // Not while a far place's own name is up, or about to be: said once, and big.
+        place: this.farIsNew || this.farAir?.naming ? null : placePlate(this.placeName, this.placePlateMs),
         // Read off the tile rather than remembered with the district name: the
         // chip and the fight that is about to start have to be reading the same
         // thing, and `transitionToBattle` reads the tile too. Said while the

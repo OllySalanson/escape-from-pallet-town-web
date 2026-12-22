@@ -7,6 +7,9 @@
  */
 export const CAMERA_MOMENTS = ['dive', 'eyes', 'ship', 'bird', 'lorelei', 'bruno', 'agatha'] as const;
 
+/** Places whose name is written across the sky the first time a save comes to them (`feel/firstSight.ts`), counted with the rest: once each. */
+export const FIRST_SIGHTS = ['stormcrown', 'lost-garden', 'ember-isle', 'frostreef', 'moor-chapel'] as const;
+
 /**
  * How long the camera is left alone between two of them, on the raid's clock. The
  * fall into the raid is one, so a raid begins with a rest. A bird does not wait
@@ -14,6 +17,6 @@ export const CAMERA_MOMENTS = ['dive', 'eyes', 'ship', 'bird', 'lorelei', 'bruno
  */
 export const CAMERA_RESTS_MS = 5_000;
 
-export type CameraMoment = (typeof CAMERA_MOMENTS)[number];
+export type CameraMoment = (typeof CAMERA_MOMENTS)[number] | (typeof FIRST_SIGHTS)[number];
 
 export type MomentsSeen = Readonly<Partial<Record<CameraMoment, number>>>;
