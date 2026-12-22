@@ -523,6 +523,7 @@ import { DecorateMode, type DecorateHost } from '../base/decorateMode';
 import { givenUpPlayerName, loadPlayerName } from '../console/playerName';
 import { houseTitle } from '../home/houseName';
 import { openNameScreen } from '../ui/PlayerNameOverlay';
+import { nameMayBeAsked } from '../names/nameDue';
 import { nameService } from '../names/nameService';
 import { harbour, harbourHouses, type HarbourWhere } from '../harbour/harbour';
 import { HouseVisitWatch } from '../harbour/houseVisit';
@@ -2512,10 +2513,17 @@ export class BaseScene extends Phaser.Scene {
     this.railMeeting = this.arena !== null && !this.choosing && data.chose === undefined ? this.whoIsAtTheRail(data) : undefined;
     this.escortDue = this.arena !== null && !this.railMeeting && !this.visit && !this.choosing && data.chose === undefined ? this.oakTakesYouTo(data) : null;
     if (this.arena && data.arrival === 'raid') {
-      // Every raid home asks a player who has no name yet, not only the first:
-      // LATER only puts it off, so nobody stays nameless - and off every knock
-      // list - by pressing it once.
-      this.nameDue = nameService() !== null && !isPlaytestRun() && houseName() === null && raidsDeployed(this.savedGame.raidProgress) >= 1;
+      // Asked as the stands cheer somebody home, since it is they who want a name
+      // to shout, and never of somebody they have just groaned for. LATER puts it
+      // off for three missions, so nobody stays nameless - and off every knock
+      // list - by pressing it once, and nobody is asked on every trip home either.
+      this.nameDue =
+        nameService() !== null &&
+        !isPlaytestRun() &&
+        houseName() === null &&
+        data.raidMood !== 'groan' &&
+        raidsDeployed(this.savedGame.raidProgress) >= 1 &&
+        nameMayBeAsked(this.savedGame.raidProgress);
       this.crowdHeardFrom(data.raidMood);
       if (data.closeCall) {
         this.hallSign ??= new PlaceNameSign(this, undefined, () => this.portal?.rimOnScreen() ?? null);
@@ -4152,11 +4160,13 @@ export class BaseScene extends Phaser.Scene {
       this.jump.dive?.pursuedBy(hunterRival(hunter.rivalId));
     }
     const risk = this.stakesGoingOver();
-    const words = risk ? railStamps(risk, raidsDeployed(this.savedGame.raidProgress)) : [];
+    const jumpsBefore = raidsDeployed(this.savedGame.raidProgress);
+    const words = risk ? railStamps(risk, jumpsBefore) : [];
     this.jump.bet = risk ? betOf(risk) : 'nothing';
     const lines = this.jump.dive?.stakesAre(words, feedbackTabOverGame(this.game?.canvas, this.scale?.gameSize)) ?? words.length;
-    if (lines > 0) {
-      this.jump.breath = { elapsedMs: 0, times: breathTimes(words.slice(0, lines), raidsDeployed(this.savedGame.raidProgress)), cut: false };
+    const times = breathTimes(words.slice(0, lines), jumpsBefore);
+    if (times.overMs > 0) {
+      this.jump.breath = { elapsedMs: 0, times, cut: false };
       arena.holdBreath(true);
     }
     // The house gets to its feet for a big bet whether or not it is spelt out.
@@ -12942,8 +12952,9 @@ export class BaseScene extends Phaser.Scene {
   /**
    * Home from a raid, somebody now knows what the stands are for: the name a new
    * game was not stopped for is asked here, once the hall has finished with
-   * them (`hub/firstRaid.ts`). LATER is an answer for this raid only, and the
-   * next one home asks again, until there is a name. The hall has finished only
+   * them (`hub/firstRaid.ts`), and their partner has: the form stood over its
+   * heart, and over a question of Oak's still waiting for its answer (22 Dec
+   * 2026). LATER is good for three missions (`names/nameDue.ts`). The hall has finished only
    * once BLUE has read the replay and gone back over the fence: his climb out
    * and his look down at the pit say nothing, and in that quiet YOUR NAME? came
    * up over him, so "MILLBROOK. Predictable." answered the name screen (the
@@ -12955,6 +12966,8 @@ export class BaseScene extends Phaser.Scene {
       this.homecomingHeld ||
       this.crowdLookMs > 0 ||
       this.dialogBox.visible ||
+      this.boxQuestion ||
+      this.partner?.greets ||
       this.rivalAtTheRail ||
       this.namePrompt ||
       this.arenaPanel
@@ -12967,9 +12980,18 @@ export class BaseScene extends Phaser.Scene {
       this.nameScreenEnded();
       if (typeof end === 'object') {
         this.takeTheName(end.name);
+      } else {
+        this.nameAskedLater();
       }
       this.showMoment();
     });
+  }
+
+  /** LATER, written down in storage and in this scene's copy of the game (`names/nameDue.ts`). */
+  private nameAskedLater(): void {
+    const missions = missionsDone(this.savedGame.raidProgress);
+    this.saveManager.nameAskedLater(missions);
+    this.savedGame = { ...this.savedGame, raidProgress: { ...this.savedGame.raidProgress, nameLaterAt: missions } };
   }
 
   /** Where the shared harbour has the player: the yard, a keeper's room, or their own house. */

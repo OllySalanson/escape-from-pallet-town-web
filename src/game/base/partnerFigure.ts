@@ -280,6 +280,11 @@ export class PartnerFigure {
     return sameTile(near, far) ? [near] : [near, far];
   }
 
+  /** Whether it is saying hello: on its way into view with one, or with its bubble up. */
+  public get greets(): boolean {
+    return this.bubble !== null || (this.greeting !== null && this.appearMs !== null);
+  }
+
   /** Whether it is going after the player into their tile. */
   public get tucking(): boolean {
     return this.tuck !== null;
