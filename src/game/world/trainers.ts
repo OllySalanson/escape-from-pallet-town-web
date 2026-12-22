@@ -1319,13 +1319,13 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
         // Fire-and-Rock team three levels up 75% and eight up 100% - harder
         // than Misty over the same parties (79% against her 84%), and a
         // different lock: the Magnemite stands up to the Electric her quarter
-        // is answered with, and the Machop to the Water. The Machop is 17
-        // since this game took FireRed's own stat and damage formulas (22 Nov
-        // 2026): at 16 he measured a point easier than Misty.
+        // is answered with, and the Machop to the Water. The Machop was 17
+        // while it could only LEER, and came back to 16 when LOW KICK began to
+        // hurt (22 Dec 2026).
         [
           new Pokemon(getSpeciesById('magnemite')!, 16),
           new Pokemon(getSpeciesById('shellder')!, 16),
-          new Pokemon(getSpeciesById('machop')!, 17),
+          new Pokemon(getSpeciesById('machop')!, 16),
         ],
         'The barricades are down, the high street and the shingle both. The old town is yours.',
         2,

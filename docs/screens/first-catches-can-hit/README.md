@@ -23,8 +23,8 @@ It is now, by FireRed's own table:
 | under 200 kg | 100 | RHYHORN |
 | 200 kg and up | 120 | ONIX, SNORLAX |
 
-In a fight the panel shows the power it has against the Pokémon in front of you. On
-a card, with nobody to weigh, it says POWER ---, as FireRed does. A foot sweeps along
+In a fight the panel shows the power it has against the Pokémon in front of you, or on
+a phone how well it will land. On a card, with nobody to weigh, it says POWER ---, as FireRed does. A foot sweeps along
 the ground and takes their legs away, with a sound of its own.
 
 ![A MACHOP sweeps a RATTATA's legs away](low-kick.gif)
@@ -48,5 +48,5 @@ A Pokémon that can hit back is a harder one to meet, so the wild ones came down
 JIGGLYPUFF is level 2 or 3 in the first fields (3 to 5 before: a level 5 partner beat
 one of 5 only one time in three once it could hit), and a MACHOP is 7 or 8 up at THE
 CAIRN and in THE HOARD (9 to 11 before). RUFUS's MANKEY, with the champion's belt,
-is 7 and was 8.
+is 7 and was 8, and BOATSWAIN CRAGG's MACHOP is 16 and was 17.
 
