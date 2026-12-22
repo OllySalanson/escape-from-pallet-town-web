@@ -151,7 +151,7 @@ try {
       await (await import(`./moments/${name}.mjs`)).default(game);
       const sorted = [...costs].sort((a, b) => a - b);
       const at = (share) => Number((sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] ?? 0).toFixed(2));
-      const report = { moment: name, window, ...(slow > 1 ? { slow } : {}), ms: pictures * STEP_MS * STEPS_A_PICTURE, pictures, stepCostMs: { median: at(0.5), p95: at(0.95), worst: at(1) } };
+      const report = { moment: name, window, ...(slow > 1 ? { slow } : {}), ms: pictures * STEP_MS * STEPS_A_PICTURE, pictures, stepCostMs: { median: at(0.5), p95: at(0.95), worst: at(1), worstAtMs: costs.indexOf(sorted.at(-1)) * STEP_MS * STEPS_A_PICTURE } };
       writeFileSync(join(out, `${name}.json`), `${JSON.stringify(report, null, 2)}\n`);
       console.log(JSON.stringify(report));
     } catch (error) {

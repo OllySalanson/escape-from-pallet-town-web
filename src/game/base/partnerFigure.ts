@@ -267,6 +267,16 @@ export class PartnerFigure {
     return this.placeValue.out && this.tuck === null && !this.emerge ? this.placeValue.tile : null;
   }
 
+  /** Every tile its feet are over as it is drawn: two of them part-way through a step. */
+  public underfoot(): readonly GridPosition[] {
+    if (!this.placeValue.out) {
+      return [];
+    }
+    const { x, y } = this.position();
+    const [near, far] = [{ x: Math.floor(x), y: Math.floor(y) }, { x: Math.ceil(x), y: Math.ceil(y) }];
+    return sameTile(near, far) ? [near] : [near, far];
+  }
+
   /** Whether it is going after the player into their tile. */
   public get tucking(): boolean {
     return this.tuck !== null;
