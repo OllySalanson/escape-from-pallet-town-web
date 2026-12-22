@@ -1255,6 +1255,9 @@ nothing the first is playing. `abandonRaid.mjs` plays the raid that cannot be
 taken up, with storage refusing its record (`NO_RAID_RESUME` in `deploy.mjs`),
 and so does `pokedexMet.mjs`. `docs/screens/raid-survives-reload/` is what
 `--shot` photographs.
+`jumpCutOff.mjs <build url> <out dir> [--device=portrait|small] [--ways=closed,reload,crash,locked]`
+loses the page during the jump itself, at the rail, in the hop and in the fall,
+and wants them to come down where they were falling to with everything they packed.
 
 `twoTabRaid.mjs <test-mode build url> <out dir> [--port=N] [--before] [--frozen]`
 is the other two-tab case: a fresh second tab, whose copy of the save is
