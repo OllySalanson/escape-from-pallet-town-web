@@ -5,6 +5,15 @@ His DIGLETT threw SAND ATTACK until BULBASAUR's accuracy would go no lower, and
 then went on throwing it. Five minutes, about 250 taps, no way to leave: "this is
 where I would have put the phone down."
 
+| Before | After |
+|---|---|
+| ![DIGLETT throws sand in eyes that are already full of it: BULBASAUR's accuracy won't go lower](before.png) | ![DIGLETT gets on with it: SCRATCH lands](after.png) |
+
+On two phones, 412 by 915 and 375 by 667, before and after of each. The bigger words
+came with another change the same day:
+
+![The same two moments on two phones](phones.png)
+
 Every foe used to pick any move it knew, whether or not it could still do
 anything. Now, in every fight, wild, roadside, hunter or gym:
 
@@ -96,3 +105,6 @@ better in every one of them.
 
 Still a little harder, and left: two of MISTY's own trainers, HIKER RUDD five floors
 down, and the black belts.
+
+The pictures: `tools/playtest/fightLength.mjs --trainers='HIKER PELL'` with
+`--shoot="accuracy won't go lower"` before, and `--shoot="DIGLETT used SCRATCH"` after.
