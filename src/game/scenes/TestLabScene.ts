@@ -51,6 +51,7 @@ export class TestLabScene extends Phaser.Scene {
 
   public create(): void {
     this.records = this.store.load();
+    audioManager.stopTheme();
     this.cameras.main.setBackgroundColor('#101c30');
     this.overlay = new MenuOverlay(this, 'test-lab-menu', (event) => this.handleKey(event));
     this.render();

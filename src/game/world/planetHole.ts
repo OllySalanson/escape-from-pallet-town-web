@@ -35,8 +35,10 @@ export const HOLE_AFTER = ['Two little stars are twinkling, a long way down.'] a
 /** This is the sixth thing home: half the ring but one, and the first anybody hears that he has noticed. */
 export const BOSS_SAYS = 'THE BOSS: Six pieces!\nWho IS this kid?';
 
-export const holeTiles = ({ x, y }: GridPosition): GridPosition[] =>
-  Array.from({ length: HOLE_WIDE * HOLE_HIGH }, (_each, at) => ({ x: x + (at % HOLE_WIDE), y: y + Math.floor(at / HOLE_WIDE) }));
+/** So many tiles across and down, from the top left one. */
+export const tilesFrom = ({ x, y }: GridPosition, wide: number, high: number): GridPosition[] =>
+  Array.from({ length: wide * high }, (_each, at) => ({ x: x + (at % wide), y: y + Math.floor(at / wide) }));
+export const holeTiles = (at: GridPosition): GridPosition[] => tilesFrom(at, HOLE_WIDE, HOLE_HIGH);
 
 const apart = (a: GridPosition, b: GridPosition): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 /** How far it is from the thing: as near as it may be, the best, and as far as the two are one picture on the smallest phone. */
@@ -45,12 +47,12 @@ const BEST = 3;
 const FARTHEST = 5;
 
 /**
- * Where the hole is: within a few steps of the thing, beside the walk the compass
- * leads by and never on it, on open ground with a way all round it, and out of the
- * tall grass where it can be. Undefined where there is no room, and then there is
- * no hole.
+ * Where something of theirs so many tiles across and down is: within a few steps of
+ * the thing, beside the walk the compass leads by and never on it, on open ground
+ * with a way all round it, and out of the tall grass where it can be. Undefined
+ * where there is no room, and then there is no such thing. `cat` is at the edge of it.
  */
-export function holeSeat(walk: readonly GridPosition[], ground: StandoffGround): Pick<PlanetHole, 'position' | 'cat'> | undefined {
+export function seatBesideTheWalk(walk: readonly GridPosition[], ground: StandoffGround, wide: number, high: number): Pick<PlanetHole, 'position' | 'cat'> | undefined {
   const thing = walk.at(-1);
   if (!thing) {
     return undefined;
@@ -61,18 +63,18 @@ export function holeSeat(walk: readonly GridPosition[], ground: StandoffGround):
   const nearest = (tiles: readonly GridPosition[], to: GridPosition): number => Math.min(...tiles.map((tile) => apart(tile, to)));
   let best: Pick<PlanetHole, 'position' | 'cat'> | undefined;
   let bestScore = -Infinity;
-  for (let y = thing.y - FARTHEST - HOLE_HIGH + 1; y <= thing.y + FARTHEST; y += 1) {
-    for (let x = thing.x - FARTHEST - HOLE_WIDE + 1; x <= thing.x + FARTHEST; x += 1) {
-      const tiles = holeTiles({ x, y });
+  for (let y = thing.y - FARTHEST - high + 1; y <= thing.y + FARTHEST; y += 1) {
+    for (let x = thing.x - FARTHEST - wide + 1; x <= thing.x + FARTHEST; x += 1) {
+      const tiles = tilesFrom({ x, y }, wide, high);
       const from = nearest(tiles, thing);
       if (from < NEAREST || !tiles.every((tile) => ground.open(tile) && !trodden(tile))) {
         continue;
       }
-      const edge = [{ x: x - 1, y: y + 1 }, { x: x - 1, y }, { x: x + HOLE_WIDE, y: y + 1 }, { x: x + HOLE_WIDE, y }].filter((tile) => ground.open(tile) && inSight(tile));
+      const edge = [x - 1, x + wide].flatMap((column) => Array.from({ length: high }, (_each, up) => ({ x: column, y: y + high - 1 - up }))).filter((tile) => ground.open(tile) && inSight(tile));
       const offTheWalk = edge.filter((tile) => !trodden(tile));
       const cat = offTheWalk.find((tile) => !ground.inGrass(tile)) ?? offTheWalk[0] ?? edge[0];
       const besideTheWalk = Math.min(...walk.map((step) => nearest(tiles, step)));
-      const score = -Math.abs(from - BEST) - (besideTheWalk - 1) * 1.5 - (offTheWalk.length > 0 ? 0 : 1) - tiles.filter(ground.inGrass).length / 2 - tiles.slice(HOLE_WIDE).filter((tile) => !inSight(tile)).length;
+      const score = -Math.abs(from - BEST) - (besideTheWalk - 1) * 1.5 - (offTheWalk.length > 0 ? 0 : 1) - tiles.filter(ground.inGrass).length / 2 - tiles.slice(-wide).filter((tile) => !inSight(tile)).length;
       if (cat && score > bestScore && canBeWalkedRound(tiles, ground)) {
         best = { position: { x, y }, cat };
         bestScore = score;
@@ -81,6 +83,7 @@ export function holeSeat(walk: readonly GridPosition[], ground: StandoffGround):
   }
   return best;
 }
+export const holeSeat = (walk: readonly GridPosition[], ground: StandoffGround): Pick<PlanetHole, 'position' | 'cat'> | undefined => seatBesideTheWalk(walk, ground, HOLE_WIDE, HOLE_HIGH);
 
 // -- what they do in it ------------------------------------------------------
 

@@ -75,6 +75,11 @@ try {
     if (!off) failures.push('nobody was ever towed off');
     await wait(200);
     await shoot('had');
+    // Taken while they are still being towed off: what the box is drawn over.
+    for (const later of way === 'leave' ? [500, 900, 1400] : []) {
+      await wait(later === 900 ? 400 : later === 1400 ? 500 : 300);
+      await shoot(`had-${String(later).padStart(4, '0')}`);
+    }
     // A raid come back to says so, in a box.
     if (boxes > 0 && way !== 'reload') failures.push('something stopped the player on the way to the box');
     await readOn();

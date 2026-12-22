@@ -10,7 +10,7 @@ export default async (game) => {
   await game.page.tap('Space', 0);
   for (let guard = 0; guard < 2000; guard += 1) {
     await step();
-    const seen = await base(`({ ours: b.dialogBox.visible && b.dialogBox.linesLeft.some((line) => line.startsWith('You handed over')), press: Boolean(b.boxQuestion) || (b.dialogBox.visible && b.dialogBox.isCurrentMessageComplete) })`);
+    const seen = await base(`({ ours: b.dialogBox.visible && b.handed != null, press: Boolean(b.boxQuestion) || (b.dialogBox.visible && b.dialogBox.isCurrentMessageComplete) })`);
     if (seen.ours) break;
     if (seen.press && guard % 30 === 29) await game.page.tap('Space', 0);
   }

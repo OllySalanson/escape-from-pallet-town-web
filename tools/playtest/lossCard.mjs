@@ -5,12 +5,15 @@
 // back, and how many words each screen put in front of the player. Fails if
 // the result never comes up, or the way back never leads to the harbour.
 //
-//   node tools/playtest/lossCard.mjs <test-mode build url> <out dir> [--port=N] [--phone=portrait|narrow|small] [--window=WxH] [--live] [--things] [--find]
+//   node tools/playtest/lossCard.mjs <test-mode build url> <out dir> [--port=N] [--phone=portrait|narrow|small] [--window=WxH] [--live] [--things] [--find] [--home]
 //
 // --things looks at B afterwards for everything the card says came home.
 // --find picks up the nearest thing one square big first, with one square left
 // empty at RESCUE, and fails unless that is what the empty square kept
 // (`src/game/run/firstLootKept.ts`).
+//
+// --home sets out with nothing safe, so RESCUE has room for the bag, and fails
+// unless the card stamps its mission HOME, clear of everything else on it.
 //
 // It steps the game's own loop (`stepFrames`) unless --live, which leaves the
 // game on its own clock and the driver pressing as a person would, a quarter
@@ -28,6 +31,7 @@ if (!base || !outDir) {
 }
 const live = args.includes('--live');
 const find = args.includes('--find');
+const home = args.includes('--home');
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
 const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? `${PIXEL_WINDOW.width}x${PIXEL_WINDOW.height}`).split('x').map(Number);
@@ -116,7 +120,7 @@ try {
   await page.waitFor(sceneIs('title'), { timeoutMs: 60000 });
   await page.evaluate('localStorage.clear()');
   await page.send('Page.navigate', { url: url.toString() });
-  await deploy(page, url.toString(), { press, click, until, wait, paused: !live, errands: ['medicine-bag'], ...(find ? {} : { hp: 1 }) });
+  await deploy(page, url.toString(), { press, click, until, wait, paused: !live, errands: ['medicine-bag'], ...(find ? {} : { hp: 1 }), ...(home ? { stash: ['potion:0', 'super-potion:0', 'oran-berry:0'] } : {}) });
   await until(sceneIs('world'), 'the raid');
   await wait(1500);
   await readThrough();
@@ -209,6 +213,43 @@ try {
     check(buttons.touch, 'a finger on the card plays it by touch');
     check(buttons.boxes.length > 0 && buttons.boxes.every((box) => box.height >= 40), "every button on the card is a fingertip tall (40 CSS pixels) by touch");
     await shot('card-by-touch');
+  }
+  /** The mission's ribbon as it is drawn: what it says, whether it is stamped and seen, and what it stands on. */
+  const missionDrawn = () => page.evaluate(`(() => {
+    const drawn = document.querySelector('.moment-way .loss-mission');
+    const stamp = drawn?.querySelector('[data-mission-stamp].is-struck');
+    const box = (each) => { const r = each?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom } : null; };
+    const stage = box(document.querySelector('[data-loss-stage]'));
+    const parts = [drawn?.querySelector('.mission-ribbon'), drawn?.querySelector('.ink-stamp-art')].map(box);
+    return {
+      home: (${GAME}.scene.getScene('extraction').report.missionsHome ?? []).map((each) => each.title),
+      said: drawn?.querySelector('.mission-ribbon-name')?.textContent ?? null,
+      struck: Boolean(stamp) && getComputedStyle(stamp).opacity === '1' && getComputedStyle(drawn).opacity === '1',
+      within: parts.every((each) => each && each.left >= stage.left && each.right <= stage.right && each.top >= stage.top && each.bottom <= stage.bottom),
+      over: [...document.querySelectorAll('.loss-picture > *, .loss-pile, .loss-where, .moment-mate, .moment-next, .moment-buttons')]
+        .filter((each) => parts.some((part) => { const r = box(each); return part && r.right > r.left && part.left < r.right && r.left < part.right && part.top < r.bottom && r.top < part.bottom; }))
+        .map((each) => each.className),
+    };
+  })()`);
+  const checkMission = async (which) => {
+    const mission = await missionDrawn();
+    if (home) check(mission.home.length > 0, `${which}: the mission's thing came home (${mission.home.join(', ') || 'none'})`);
+    check((mission.said ?? undefined) === mission.home[0] && mission.struck === mission.home.length > 0, `${which}: the card stamps the mission home (${mission.said ?? 'nothing said'})`);
+    if (mission.said) check(mission.within && mission.over.length === 0, `${which}: its ribbon is on the card and over nothing else (${mission.over.join('; ') || 'clear'})`);
+  };
+  await checkMission('the card');
+  if (home) {
+    await shot('mission-home');
+    // And the fullest card there is: the longest name on a ribbon, more in the chest, and more waiting where they fell.
+    await page.evaluate(`(() => { const s = ${GAME}.scene.getScene('extraction'); const r = JSON.parse(JSON.stringify(s.report));
+      s.scene.start('extraction', { again: true, report: { ...r, missionsHome: [{ number: 12, title: "ANGLER'S TACKLE BOX", itemId: 'tackle-box' }],
+        secured: { pokemon: [], items: [{ itemId: 'tackle-box', label: 'Tackle Box', quantity: 1 }, { itemId: 'potion', label: 'Potion', quantity: 3 }] },
+        waiting: { pokemon: [{ name: 'Pidgey', dexId: 16, level: 3, currentHp: 5, maxHp: 15 }], items: [{ itemId: 'great-ball', label: 'Great Ball', quantity: 2 }, { itemId: 'money', label: 'Money', quantity: 192 }], at: { mapId: 'greystone-vale', tile: { x: 138, y: 161 } } } } }); })()`);
+    await wait(4000);
+    if (!live) await sleep(4000);
+    await until(`Boolean(document.querySelector('[data-continue]')) && !document.querySelector('[data-continue]').disabled`, 'the fullest card');
+    await shot('fullest');
+    await checkMission('the fullest card');
   }
   const words = screens.reduce((sum, screen) => sum + screen.words, 0);
   console.log(`     ${screens.length} screens, ${presses} presses to the way back, ${words} words in all`);

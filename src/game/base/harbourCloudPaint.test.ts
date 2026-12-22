@@ -9,6 +9,7 @@ import {
   cloudThickness,
   cloudShape,
   paintCloudBank,
+  paintCloudLying,
   railingTiles,
   spillRoundStanding,
   splitCloud,
@@ -330,6 +331,20 @@ describe('THE HARBOUR’s cloud, painted', () => {
   it('is painted the same every time, so a bank is the same cloud on every visit', () => {
     expect(Buffer.from(paintCloudBank(4, 0)!.data).equals(Buffer.from(paintCloudBank(4, 0)!.data))).toBe(true);
     expect(paintCloudBank(0, 1)).toBeNull();
+  });
+});
+
+describe('the cloud past a room’s front wall', () => {
+  it('is the same cloud as lies in the street, bank after bank, and nothing where none lies', () => {
+    const bank = 0;
+    const alone = paintCloudBank(bank, bank)!;
+    const { x, y } = CLOUD_BANKS[bank].areas[0];
+    const seen = paintCloudLying(bank, { x, y, width: 1, height: 1 })!;
+    for (let row = 0; row < 16; row += 1) {
+      const from = ((y * 16 + row - alone.y) * alone.width + x * 16 - alone.x) * 4;
+      expect(Array.from(seen.data.subarray(row * 64, row * 64 + 64))).toEqual(Array.from(alone.data.subarray(from, from + 64)));
+    }
+    expect(paintCloudLying(CLOUD_BANKS.length, { x, y, width: 4, height: 4 })).toBeNull();
   });
 });
 

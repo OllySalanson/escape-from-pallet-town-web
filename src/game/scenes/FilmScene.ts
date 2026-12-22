@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { onSkipPress } from '../cutscene/skipPresses';
 import type { SceneDescription } from '../dev/testDescribe';
-import { FilmPlayback, type Film, type FilmPainter } from '../film/film';
+import { FilmPlayback, musicAt, type Film, type FilmMusic, type FilmPainter } from '../film/film';
 import { FILMS, type FilmId, type FilmTold } from '../film/films';
 import { filmIsReady, filmSheets } from '../film/filmSheets';
 import { LETTERBOX, setLine, speakBig, write } from '../film/letters';
@@ -34,18 +34,27 @@ const SCREEN = 'film-screen';
 const SKIP_SIZE = 12;
 /** More than this between two frames is a page that was not being looked at. */
 const LONGEST_FRAME_MS = 250;
+/**
+ * The first frames carry the time it took to get the film ready, which is none
+ * of it: one that opens on a blow had the blow go by unseen.
+ */
+const OPENING_FRAMES = 2;
+const OPENING_FRAME_MS = 20;
 
 export class FilmScene extends Phaser.Scene {
   private showing!: FilmSceneData;
   private film!: Film<never>;
   private playback!: FilmPlayback;
   private paint!: FilmPainter;
+  private music: readonly FilmMusic[] = [];
+  private playing: FilmMusic | undefined;
   private screen!: Picture;
   private pixels!: ImageData;
   private texture!: Phaser.Textures.CanvasTexture;
   private image!: Phaser.GameObjects.Image;
   private skipLine!: { readonly text: string; readonly width: number };
   private handedOn = false;
+  private frames = 0;
   /** How long a frame takes to paint here, smoothed. */
   private paintMs = 0;
 
@@ -56,9 +65,12 @@ export class FilmScene extends Phaser.Scene {
   public init(data: FilmSceneData): void {
     this.showing = data;
     this.film = FILMS[data.film];
-    this.playback = new FilmPlayback(this.film, prefersReducedMotion());
+    this.playback = new FilmPlayback(this.film, prefersReducedMotion(), this.film.cut?.(data.told as never));
     this.handedOn = false;
+    this.frames = 0;
     this.paintMs = 0;
+    this.music = this.film.music?.(data.told as never) ?? [];
+    this.playing = undefined;
   }
 
   public create(): void {
@@ -78,6 +90,7 @@ export class FilmScene extends Phaser.Scene {
       this.textures.remove(SCREEN);
     });
     void audioManager.loadCries(this.film.sounds.flatMap(({ species }) => species ?? []));
+    this.music.forEach(({ theme, state }) => theme && void audioManager.prepareTheme(theme, state));
     onSkipPress(this, () => this.skip());
     this.show();
   }
@@ -90,12 +103,29 @@ export class FilmScene extends Phaser.Scene {
     // of the game is given: on a slow phone that one falls behind, and a film
     // twice as long as it is is twice as long in the way. A page come back to
     // from another tab goes on from where it was.
-    this.playback.advance(Math.min(this.game.loop.rawDelta, LONGEST_FRAME_MS)).forEach(({ effect, species }) => audioManager.play(effect, { species }));
+    this.frames += 1;
+    const longest = this.frames <= OPENING_FRAMES ? OPENING_FRAME_MS : LONGEST_FRAME_MS;
+    this.playback.advance(Math.min(this.game.loop.rawDelta, longest)).forEach(({ effect, species }) => audioManager.play(effect, { species }));
     if (this.playback.finished) {
       this.handOn();
       return;
     }
+    this.playTheMusic();
     this.show();
+  }
+
+  /** The tune of the moment on the screen, if this film has one of its own for it. */
+  private playTheMusic(): void {
+    const now = musicAt(this.music, this.playback.ms);
+    if (now === this.playing) {
+      return;
+    }
+    this.playing = now;
+    if (now?.theme) {
+      void audioManager.startTheme(now.theme, now.state);
+    } else {
+      audioManager.stopTheme();
+    }
   }
 
   /** What is playing, how far in, and how long a frame takes to paint. */

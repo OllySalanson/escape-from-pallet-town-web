@@ -86,6 +86,11 @@ vi.mock('phaser', () => ({
         public setPosition(): this {
           return this;
         }
+        public alpha = 1;
+        public setAlpha(value: number): this {
+          this.alpha = value;
+          return this;
+        }
       },
     },
   },
@@ -252,6 +257,37 @@ describe('DialogBox', () => {
     box.skip();
     expect(shown()).toBe('You lie down in your own bed.');
     expect(read()).toBe(false);
+  });
+
+  it('is up and not drawn for as long as it is told to be, and no key reads it unseen', () => {
+    // "You found the TACKLE BOX!" typed across the fish towing TEAM PLANET away (two new players, 22 Dec 2026).
+    const { box, shown, onComplete } = baseBox();
+    const alpha = () => (box as unknown as { alpha: number }).alpha;
+    box.showMessages(['You found the TACKLE BOX!']);
+    box.comeInAfter(1000);
+    expect(box.visible).toBe(true);
+    expect(alpha()).toBe(0);
+    const typed = shown();
+    for (let press = 0; press < 5; press += 1) {
+      box.update(180);
+      box.skip();
+      expect(box.advance()).toBe(false);
+      expect(box.isCurrentMessageComplete).toBe(false);
+    }
+    expect(shown()).toBe(typed);
+    expect(onComplete).not.toHaveBeenCalled();
+    box.update(200);
+    expect(alpha()).toBe(1);
+    box.skip();
+    expect(shown().replace('\n', ' ')).toBe('You found the TACKLE BOX!');
+    expect(box.advance()).toBe(false);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+
+    // Cut short, whatever is said next is seen.
+    box.showMessages(['One.']);
+    box.comeInAfter(1000);
+    box.showMessages(['Two.']);
+    expect(alpha()).toBe(1);
   });
 
   /**

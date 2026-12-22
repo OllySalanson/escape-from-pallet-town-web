@@ -81,29 +81,61 @@ export const DUCK_LEVEL = 0.25;
 export const DUCK_ATTACK_S = 0.02;
 export const DUCK_RELEASE_S = 0.15;
 
-export type AudioTheme = 'title' | 'overworld' | 'battle';
+/** The moments that have a tune. Which tune is whose is `music/musicBox.ts`; a moment that is not here is a quiet one. */
+export type AudioTheme =
+  | 'title'
+  /** TEAM PLANET robbing it: two ugly chords over the title's own tune, and then theirs. */
+  | 'robbery'
+  | 'teamPlanet'
+  /** THE HARBOUR and every room of it, with as many playing as have come home. */
+  | 'home'
+  | 'raid'
+  | 'fight'
+  | 'hunterFight'
+  | 'gettingOut'
+  | 'losing'
+  /** The harbour's tune once more from its first bar, with everybody in it. */
+  | 'ending';
+
+/** The two ways the tunes were written: A on a pocket machine's own voices, B on a small band. */
+export type MusicStyle = 'A' | 'B';
 
 const DEFAULT_VOLUME = 0.55;
 
-/** Music stays off until the captain has picked the new tunes by ear. Set to false to bring it back. */
-const SILENCE_BACKGROUND_THEMES: boolean = true;
+/**
+ * **The one switch.** The music stays off until the captain has picked by ear;
+ * then this is his letter, and nothing else has to change.
+ */
+const BACKGROUND_MUSIC: MusicStyle | 'off' = 'off';
+/** The one played by a build that only asks for music: the one that is recommended. */
+const RECOMMENDED_STYLE: MusicStyle = 'B';
+
+/** What a build plays: `VITE_EPTW_MUSIC=A`, `=B` or `=on` hears it in the game before the switch is thrown. */
+export function musicStyleFor(asked: unknown, switchedTo: MusicStyle | 'off' = BACKGROUND_MUSIC): MusicStyle | 'off' {
+  if (asked === 'A' || asked === 'B') {
+    return asked;
+  }
+  return asked === 'on' && switchedTo === 'off' ? RECOMMENDED_STYLE : switchedTo;
+}
+
+/** The moments that cannot wait for the bar line of what is playing: a fight has started, or they are out. */
+const CUTS_IN: ReadonlySet<AudioTheme> = new Set<AudioTheme>(['robbery', 'teamPlanet', 'fight', 'hunterFight', 'gettingOut', 'losing', 'ending']);
 
 /** What the music is made of, fetched as a part of its own (`music/musicBox.ts`). */
 export interface MusicBox {
-  tuneFor(theme: AudioTheme): Tune | null;
+  tuneFor(theme: AudioTheme, style: MusicStyle): Tune | null;
   createMusicPlayer(context: AudioContext, out: AudioNode): MusicPlayer;
 }
 
 export interface MusicOptions {
-  readonly silenced: boolean;
+  readonly style: MusicStyle | 'off';
   readonly load: () => Promise<MusicBox>;
-  /** The page, whose being looked away from pauses the music. */
-  readonly page?: Pick<Document, 'hidden' | 'addEventListener'>;
+  /** The page, whose first press lets the music be heard and whose being looked away from pauses it. */
+  readonly page?: Pick<Document, 'hidden' | 'addEventListener' | 'removeEventListener'>;
 }
 
-/** A build made with `VITE_EPTW_MUSIC=on` has its music, for hearing it in the game before the switch is thrown. */
 const GAME_MUSIC: MusicOptions = {
-  silenced: SILENCE_BACKGROUND_THEMES && import.meta.env.VITE_EPTW_MUSIC !== 'on',
+  style: musicStyleFor(import.meta.env.VITE_EPTW_MUSIC),
   load: () => import('./music/musicBox'),
   ...(typeof document === 'undefined' ? {} : { page: document }),
 };
@@ -111,6 +143,9 @@ const GAME_MUSIC: MusicOptions = {
 /** How long the music takes to go when it is told to: by a scene, and by the mute key or a page turned away from. */
 const MUSIC_STOP_S = 0.8;
 const MUSIC_HUSH_S = 0.2;
+
+/** What a browser takes for a press, and so lets a page be heard after. */
+const FIRST_PRESSES = ['keydown', 'mousedown', 'pointerup', 'touchend', 'click'] as const;
 
 /**
  * Where the mute key's choice is kept (`MUTE_KEY`), so a player who muted the game is not met by its
@@ -147,6 +182,8 @@ export class AudioManager {
   /** Whether a scene wants its theme, whatever the mute or the volume says about hearing it. */
   private themeWanted = false;
   private themeState: TuneState = {};
+  /** The theme the player was last asked for: the one the dials belong to. */
+  private themeAskedFor: AudioTheme | null = null;
   private musicStep: number;
   private readonly music: MusicOptions;
   private player: MusicPlayer | null = null;
@@ -189,6 +226,7 @@ export class AudioManager {
     } catch {
       this.muted = false;
     }
+    this.wakeWithTheFirstPress();
   }
 
   public get isMuted(): boolean {
@@ -232,7 +270,7 @@ export class AudioManager {
 
   /** Whether there is any music to turn up or down, which is whether SETTINGS offers to. */
   public get musicOffered(): boolean {
-    return !this.music.silenced;
+    return this.music.style !== 'off';
   }
 
   /** The music's step in SETTINGS: 0 is off (`settings/musicVolume.ts`). */
@@ -272,7 +310,8 @@ export class AudioManager {
     this.createMasterGain();
     this.decodeFetchedCries();
     try {
-      if (this.context.state === 'suspended') {
+      // Not only `suspended`: a phone call leaves an iPhone's `interrupted`.
+      if (this.context.state !== 'running') {
         await this.context.resume();
       }
       return this.context.state === 'running';
@@ -297,14 +336,17 @@ export class AudioManager {
 
   /**
    * Asks for the music a moment calls for. It takes over from what is playing
-   * at that tune's next bar line, and asked for again it only hears the new
-   * state: how much of the town is home, how hard the clock presses.
+   * at that tune's next bar line, or at once for a moment that cannot wait
+   * (`CUTS_IN`), and asked for again it only hears the new state: how much of
+   * the town is home, how hard the clock presses. So a scene may ask for what it
+   * wants every time it opens, and a door never starts a tune again. Asked for
+   * before the page's first press, it is heard with that press.
    */
   public async startTheme(theme: AudioTheme = this.theme, state: TuneState = {}): Promise<void> {
     this.theme = theme;
     this.themeState = state;
     this.themeWanted = true;
-    if (this.muted || !(await this.activate())) {
+    if (this.muted || !pageHasBeenPressed() || !(await this.activate())) {
       return;
     }
     await this.soundTheme();
@@ -313,7 +355,29 @@ export class AudioManager {
   /** Moves the dials of the theme that is playing, and is heard as its layers coming and going. */
   public setThemeState(state: TuneState): void {
     this.themeState = state;
-    this.player?.setState(state);
+    if (this.themeAskedFor === this.theme) {
+      this.player?.setState(state);
+    }
+  }
+
+  /**
+   * Gets a moment's tune ready before it comes, off the page: a film that has
+   * TEAM PLANET come in on the second they land cannot wait for their notes to be
+   * made. Safe before the first press, and nothing at all with the music off.
+   */
+  public async prepareTheme(theme: AudioTheme, state: TuneState = {}): Promise<void> {
+    if (!this.musicOffered || this.musicStep === 0 || this.muted) {
+      return;
+    }
+    const box = await this.loadMusic();
+    const tune = this.tuneOf(box, theme);
+    this.context ??= this.contextFactory();
+    if (box === null || tune === null || this.context === null) {
+      return;
+    }
+    this.createMasterGain();
+    this.player ??= this.createPlayer(box);
+    await this.player?.prepare(tune, state);
   }
 
   public stopTheme(): void {
@@ -332,22 +396,51 @@ export class AudioManager {
     if (box === null || asked !== this.musicAsked || !this.musicHeard()) {
       return;
     }
-    const tune = box.tuneFor(this.theme);
+    const tune = this.tuneOf(box, this.theme);
     if (tune === null) {
+      this.themeAskedFor = null;
       this.player?.stop(MUSIC_STOP_S);
       return;
     }
     this.player ??= this.createPlayer(box);
-    await this.player?.play(tune, { state: this.themeState });
+    this.themeAskedFor = this.theme;
+    await this.player?.play(tune, { state: this.themeState, when: CUTS_IN.has(this.theme) ? 'now' : 'bar' });
+  }
+
+  private tuneOf(box: MusicBox | null, theme: AudioTheme): Tune | null {
+    return box === null || this.music.style === 'off' ? null : box.tuneFor(theme, this.music.style);
   }
 
   private musicHeard(): boolean {
-    return this.themeWanted && !this.muted && !this.music.silenced && this.musicStep > 0 && !this.music.page?.hidden;
+    return this.themeWanted && !this.muted && this.musicOffered && this.musicStep > 0 && !this.music.page?.hidden;
+  }
+
+  /**
+   * A browser keeps a page silent until somebody presses something, and on a
+   * phone that is the first tap. So the title asks for its tune as it opens, and
+   * whatever is pressed first, wherever it is, is what starts it.
+   */
+  private wakeWithTheFirstPress(): void {
+    const { page } = this.music;
+    if (!page || !this.musicOffered) {
+      return;
+    }
+    const pressed = (): void => {
+      void this.activate().then((awake) => {
+        if (awake) {
+          FIRST_PRESSES.forEach((press) => page.removeEventListener(press, pressed, true));
+          void this.soundTheme();
+        }
+      });
+    };
+    // Caught on the way down: a menu keeps the presses it answers to itself.
+    FIRST_PRESSES.forEach((press) => page.addEventListener(press, pressed, true));
   }
 
   /** Lets the music go, leaving what is wanted as it was. */
   private hushMusic(seconds: number): void {
     this.musicAsked += 1;
+    this.themeAskedFor = null;
     this.player?.stop(seconds);
   }
 
@@ -781,7 +874,10 @@ export class AudioManager {
       return;
     }
 
-    this.masterGain.gain.setValueAtTime(this.muted ? 0 : this.volume, this.context.currentTime);
+    // Never nothing for being muted, which is `play` and the music's own to
+    // keep: made at nothing on a page that opened muted, it stayed there, and
+    // the sound turned back on was silence until the next visit.
+    this.masterGain.gain.setValueAtTime(this.volume, this.context.currentTime);
   }
 }
 
@@ -792,6 +888,9 @@ async function fetchCry(dexId: number): Promise<ArrayBuffer> {
   }
   return response.arrayBuffer();
 }
+
+/** Whether anybody has pressed anything on this page yet; a browser that cannot say is taken to have been pressed. */
+const pageHasBeenPressed = (): boolean => (typeof navigator === 'undefined' ? undefined : navigator.userActivation)?.hasBeenActive !== false;
 
 function createBrowserAudioContext(): AudioContext | null {
   // A browser with no Web Audio - or a page with no window of its own - is

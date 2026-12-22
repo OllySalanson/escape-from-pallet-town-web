@@ -2,9 +2,12 @@
 // by putting them up on the player's cap (`src/game/base/rescueShown.ts`).
 //
 //   node tools/playtest/rescue.mjs <test-mode build url> <out-dir> [after|before]
-//        [--at=lone,third,twentieth,full] [--sizes=1280x720,portrait,small] [--hop]
+//        [--at=lone,second,third,twentieth,full] [--sizes=1280x720,portrait,small] [--hop]
 //
-// `--at` is the save it is stood at with: a partner alone; two friends who have
+// `--at` is the save it is stood at with: a partner alone, when there is no
+// RESCUE yet - the glass is only a glass, and neither TEAM nor BAG has its
+// board; the first friend there has ever been, whose first look at TEAM hangs
+// it up, step by step, and never again; two friends who have
 // not evolved; six with one that is too big; and six with THE SECOND LOCKER
 // built, so two can be kept. `--sizes` is a window, or a phone of `phone.mjs`,
 // which is then played by touch alone. `--hop` films a friend going up, step by
@@ -31,7 +34,7 @@ const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const [url = 'http://localhost:4173/', out = 'rescue-shots', which = 'after'] = args.filter((arg) => !arg.startsWith('--'));
 const before = which === 'before';
-const stages = (option('at') ?? 'lone,third,twentieth,full').split(',');
+const stages = (option('at') ?? 'lone,second,third,twentieth,full').split(',');
 const sizes = (option('sizes') ?? '1280x720,portrait,small').split(',');
 const hopping = args.includes('--hop');
 mkdirSync(out, { recursive: true });
@@ -56,13 +59,17 @@ process.exitCode = faults.length === 0 || before ? 0 : 1;
 async function play(stage, size) {
   const { page, phone, name, frames, wait, real, base, shot, until, key, check, press, openBy, toTheStation, crossToTheButton } = await standInTheHall(browser, {
     // Menus are still in test mode unless they are asked to move.
-    url: hopping ? `${url}${url.includes('?') ? '&' : '?'}menumotion` : url,
+    url: hopping || stage === 'second' ? `${url}${url.includes('?') ? '&' : '?'}menumotion` : url,
     out,
     stage,
     size,
     faults,
   });
   await shot('1-the-station');
+  if ((stage === 'lone' || stage === 'second') && !before) {
+    await theBoard();
+    return;
+  }
   await openBy('Space');
   if (before) {
     await wait(900);
@@ -163,9 +170,7 @@ async function play(stage, size) {
     return;
   }
 
-  if (stage === 'lone') {
-    check(first.bag.length > 0, `with nobody else going, what heals is what is kept (${first.bag})`);
-  } else {
+  {
     const rider = await riding();
     const other = first.friends.find(({ id, safe, tooBig }) => id !== rider && !safe && !tooBig);
     check(first.friends.some(({ partner, safe }) => safe && !partner), `somebody is kept safe already (${rider ?? 'nobody on the cap'})`);
@@ -272,4 +277,69 @@ async function play(stage, size) {
   await until(settled, 'RESCUE after a reload');
   const after = await safeNow();
   check(chosen.every((each) => after.includes(each)), `and after a reload they are safe still (${chosen}; now ${after})`);
+
+  /** RESCUE's board: not there with a partner alone, and hung up the first time there is somebody else. */
+  async function theBoard() {
+    const hung = () => page.evaluate(`Boolean(document.querySelector('.is-kit [data-rescue-open]'))`);
+    const learnt = () => page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress.keysLearned.includes('rescue')`);
+    const open = async (code, scene) => {
+      await openBy(code);
+      await until(`${sceneIs(scene)} && Boolean(document.querySelector('.is-kit .kit-foot .kit-press'))`, scene);
+    };
+    const shut = async (scene) => {
+      await page.evaluate(`(${GAME}.scene.getScene('${scene}').close(), 0)`);
+      await until(`!${sceneIs(scene)}`, 'the hall');
+      await wait(300);
+    };
+    if (stage === 'lone') {
+      await openBy('Space');
+      await wait(900);
+      check(!(await page.evaluate(sceneIs('rescue'))), 'the glass is only a glass');
+      for (const [code, scene] of [['KeyP', 'team'], ['KeyB', 'things']]) {
+        await open(code, scene);
+        await real(450);
+        await wait(300);
+        await shot(`2-${scene}`);
+        check(!(await hung()), `no RESCUE on ${scene}`);
+        if (!phone) {
+          await key('KeyH');
+          await wait(300);
+          check(await page.evaluate(sceneIs(scene)), `and H does nothing on ${scene}`);
+        }
+        await shut(scene);
+      }
+      check(!(await learnt()), 'and none is written down');
+      return;
+    }
+    // The page's own clock: every step of it is stopped and set.
+    const coming = (does) => page.evaluate(`(() => { const all = document.getAnimations().filter((each) => each.effect?.target?.closest?.('[data-rescue-open], .kit-house')); all.forEach((each) => { ${does} }); return all.length; })()`);
+    await open('KeyP', 'team');
+    check((await coming('each.pause();')) >= 3, 'the board and the little houses move');
+    await wait(300);
+    for (const [step, at] of [300, 452, 500, 540, 580, 650, 700, 760, 810, 970, 1160, 1200, 1260, 1340, 1600].entries()) {
+      await coming(`each.currentTime = ${at};`);
+      await page.screenshot(`${out}/${name}-hung-${String(step).padStart(2, '0')}.png`);
+    }
+    check(await learnt(), 'it is written down as it is seen');
+    // Chosen while it is still coming down: the screen is drawn again and it is there to be pressed all the same.
+    await key('KeyH');
+    await until(sceneIs('rescue'), 'RESCUE, pressed as it came');
+    await real(450);
+    await wait(300);
+    await shot('2-rescue');
+    await page.evaluate(`(${GAME}.scene.getScene('rescue').close(), 0)`);
+    await until(`!${sceneIs('rescue')}`, 'the hall');
+    await wait(300);
+    for (const [code, scene] of [['KeyP', 'team'], ['KeyB', 'things']]) {
+      await open(code, scene);
+      check((await hung()) && (await coming('')) === 0, `it hangs still on ${scene} from then on`);
+      await real(450);
+      await wait(300);
+      await shot(`3-${scene}`);
+      await shut(scene);
+    }
+    await openBy('Space');
+    await until(sceneIs('rescue'), 'RESCUE, at the glass');
+    check(true, 'and the glass opens it');
+  }
 }
