@@ -2,7 +2,7 @@
 
 The music is still switched off. This is what it will do the day it is switched on.
 
-You lift what you came for, and the tune stops dead. There is nothing for as long as the thing is over your head (3.7 seconds here, two boxes of words read), and never for less than a second. Then it comes back lower, with somebody's feet in it.
+You lift what you came for, and the tune stops dead. There is nothing for as long as the thing is over your head (3.7 seconds here, its box read), and never for less than a second. Then it comes back lower, with somebody's feet in it.
 
 ![How loud the tune is as the bag is picked up, before and now](the-bag.png)
 
