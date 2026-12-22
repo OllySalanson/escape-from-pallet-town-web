@@ -1493,9 +1493,7 @@ function fitMomentStage(stage: HTMLElement): void {
     return !loss || !scene || scene.scrollWidth <= scene.clientWidth + 1;
   };
   stage.classList.remove(...LOSS_FIT_STEPS, ...MOMENT_FIT_STEPS, LOSS_STACKED);
-  const steps: string[] = loss ? [...LOSS_FIT_STEPS, ...MOMENT_FIT_STEPS] : [...MOMENT_FIT_STEPS];
-  // Those two only ever give height, so a stage that is only too narrow keeps them for later.
-  const onlyHeight: readonly string[] = LOSS_FIT_STEPS;
+  const steps = momentFitSteps(loss);
   let stackTriedAt = -1;
   while (!fits()) {
     // Tall enough and too wide - a phone held upright - the team stands on a
@@ -1512,12 +1510,11 @@ function fitMomentStage(stage: HTMLElement): void {
       stage.classList.remove(LOSS_STACKED);
       closeUpTheTeam(stage);
     }
-    const short = !tallEnough();
-    const next = steps.findIndex((step) => short || !onlyHeight.includes(step));
-    if (next < 0) {
+    const step = takeFitStep(steps, !tallEnough());
+    if (!step) {
       return;
     }
-    stage.classList.add(...steps.splice(next, 1));
+    stage.classList.add(step);
     if (loss) {
       closeUpTheTeam(stage);
     }
@@ -1536,6 +1533,18 @@ const LOSS_STACKED = 'is-stacked';
  * the title bar, over forty pixels with nothing in them (a newcomer, 22 Dec 2026).
  */
 const LOSS_FIT_STEPS = ['is-closed-in', 'is-beside'] as const;
+
+/** Everything a result's stage can give up, in the order it goes. */
+export function momentFitSteps(loss: boolean): string[] {
+  return loss ? [...LOSS_FIT_STEPS, ...MOMENT_FIT_STEPS] : [...MOMENT_FIT_STEPS];
+}
+
+/** Takes the next thing to give up off the list. A lost raid's own two only ever give height, so a stage that is only too narrow keeps them for later. */
+export function takeFitStep(steps: string[], short: boolean): string | undefined {
+  const onlyHeight: readonly string[] = LOSS_FIT_STEPS;
+  const next = steps.findIndex((step) => short || !onlyHeight.includes(step));
+  return next < 0 ? undefined : steps.splice(next, 1)[0];
+}
 
 /** The empty rows over a place's picture that may go: a shut chest, the tallest of them, stands 36 of the 64 rows tall. */
 const PLACE_AIR = 28;
