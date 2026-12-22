@@ -40,6 +40,12 @@ export interface SoundTone {
   readonly delay?: number;
   /** Glide to this pitch over the tone's length - the hardware's sweep. */
   readonly slideTo?: number;
+  /**
+   * Comes up, stays up and goes, where a tone is otherwise struck and dying away
+   * from its first instant: an engine, a crowd, a thing going off into the
+   * distance. A struck tone is heard for about a third of its length.
+   */
+  readonly holds?: true;
 }
 
 /** An effect made of tones: everything but a cry. */
@@ -133,6 +139,8 @@ const noise = (cutoff: number, duration: number, volume: number, delay = 0): Sou
 });
 
 const sweep = (tone: SoundTone, slideTo: number): SoundTone => ({ ...tone, slideTo });
+
+const held = (tone: SoundTone): SoundTone => ({ ...tone, holds: true });
 
 /** Evenly spaced notes of one voice: the shape most of these effects have. */
 const run = (
@@ -556,14 +564,20 @@ export const SOUND_EFFECTS = {
   diveWind: {
     channel: 'hall',
     moment: 'Going down through the air, over the fence of the Raid Arena: the whole of the drop to the cloud - and the telescope swinging across the vale (`base/firstGym.ts`)',
-    // The rush's own noise, drawn out for as long as the drop lasts and opening all the way.
-    tones: [sweep(noise(420, 1.6, 0.05), 3000)],
+    // A wind that is there for as long as the drop lasts: low to begin with, and the
+    // higher air coming in over it as the fall gathers.
+    tones: [held(noise(420, 1.6, 0.05)), held(noise(1200, 1.35, 0.035, 0.25)), held(noise(2800, 0.95, 0.024, 0.65))],
   },
   planetLooms: {
     channel: 'hall',
     moment: "TEAM PLANET's ship comes down over the town in a film, or goes over a raid (`moments/shipOver.ts`)",
     // Two low notes a hair apart, so they beat against each other: something very big, very near.
-    tones: [sweep(saw(82, 1.5, 0.055), 92), sweep(saw(86, 1.5, 0.05), 97), sweep(noise(160, 1.4, 0.05), 420)],
+    tones: [held(sweep(saw(82, 1.5, 0.04), 92)), held(sweep(saw(86, 1.5, 0.036), 97)), held(noise(240, 1.5, 0.05))],
+  },
+  planetHums: {
+    channel: 'hall',
+    moment: "In a film: TEAM PLANET's ship hanging where it is, its engine turning over",
+    tones: [held(saw(82, 1.7, 0.019)), held(saw(85, 1.7, 0.017)), held(noise(200, 1.7, 0.03))],
   },
   planetLights: {
     channel: 'world',
@@ -600,6 +614,49 @@ export const SOUND_EFFECTS = {
     moment: 'A WANTED poster slaps flat: down in front of the film, or on to a wall of the town',
     // Paper on something flat, and nothing after it.
     tones: [noise(1500, 0.05, 0.08), sweep(tri(240, 0.06, 0.05), 130)],
+  },
+  leavingOrbit: {
+    channel: 'hall',
+    moment: "In a film: TEAM PLANET's ship is knocked clean out of the sky and goes, over and over, until it is a star",
+    // A whistle going away, a turn of the ship heard at a time and each further off, and then the star.
+    tones: [
+      held(sweep(tri(1397, 0.96, 0.026), 294)),
+      held(sweep(sq(1405, 0.96, 0.005), 296)),
+      ...[0, 0.17, 0.32, 0.46, 0.58, 0.69, 0.79].map((at, turn) => noise(1500 - turn * 120, 0.11, 0.07 - turn * 0.008, at)),
+      tri(1568, 0.34, 0.05, 1),
+      sq(1568, 0.05, 0.022, 1),
+    ],
+  },
+  applause: {
+    channel: 'hall',
+    moment: 'In a film: the whole town clapping, as everybody in it takes a bow',
+    // A great many hands and none of them in time, over the people they belong to.
+    tones: [held(noise(1100, 1.7, 0.032)), ...Array.from({ length: 34 }, (_clap, index) => noise(2300 + ((index * 7) % 11) * 140, 0.034, 0.05 + ((index * 5) % 4) * 0.009, 0.01 + index * 0.047 + ((index * 3) % 5) * 0.007))],
+  },
+  roundTheWorld: {
+    channel: 'hall',
+    moment: "In a film: TEAM PLANET's ship going round the whole world, near and then far",
+    tones: [held(sweep(saw(98, 0.75, 0.026), 147)), held(sweep(saw(147, 0.7, 0.026, 0.65), 87)), held(noise(900, 0.8, 0.04, 0.3))],
+  },
+  adrift: {
+    channel: 'hall',
+    moment: "In a film: inside TEAM PLANET's ship, with nothing left to do but go round",
+    tones: [held(saw(87, 1.7, 0.014)), held(tri(262, 1.7, 0.012)), held(noise(420, 1.7, 0.03))],
+  },
+  irisShuts: {
+    channel: 'hall',
+    moment: 'In a film: the picture closes to a round and is gone, all but the eyes of a cat',
+    tones: [held(sweep(tri(988, 0.4, 0.034), 131)), noise(420, 0.07, 0.07, 0.38), sweep(tri(165, 0.12, 0.07, 0.38), 98)],
+  },
+  catBlinks: {
+    channel: 'world',
+    moment: 'In a film: a pair of eyes in the dark, shut and open again',
+    tones: [tri(1175, 0.035, 0.06), tri(1568, 0.035, 0.055, 0.11)],
+  },
+  catMews: {
+    channel: 'hall',
+    moment: 'In a film: the cat has the last word',
+    tones: [held(sweep(sq(784, 0.1, 0.012), 1109)), held(sweep(sq(1109, 0.14, 0.012, 0.085), 740)), held(sweep(tri(1109, 0.14, 0.03, 0.085), 740))],
   },
   lightsHome: {
     channel: 'world',

@@ -8,12 +8,19 @@
  *   npx vite-node tools/film/listen.mts -- robbery turn ending
  *   npx vite-node tools/film/listen.mts -- ending --out=out/film --film --told='{"name":"RED"}'
  *
+ *   npx vite-node tools/film/listen.mts -- --clip=out/newGame.json --out=out/film
+ *
+ * `--clip` is a moment of the game itself, filmed by `tools/playtest/feel/clip.mjs`,
+ * which writes down every sound it asked for; with `<moment>.mkv` beside it, its
+ * pictures packed as `tools/readme/trailerShots.sh` packs them, they go together.
  * `--quiet=500` is the shortest silence worth saying, in ms. `--out` writes
  * `<film>.wav` there, and `--film` a `<film>.mp4` beside it (both want `ffmpeg`).
  * A sound is made here as `AudioManager` makes it, near enough to hear a film by.
  */
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { HELD_COMES, HELD_GOES } from '../../src/game/audio/AudioManager';
+import { CRY_GAIN, cryPlaybackRate } from '../../src/game/audio/cries';
 import { SOUND_EFFECTS, isCryEffect, type SoundEffect, type SoundTone } from '../../src/game/audio/soundEffects';
 import type { FilmSound } from '../../src/game/film/film';
 import { FILMS } from '../../src/game/film/films';
@@ -34,7 +41,7 @@ const wanted = args.filter((arg) => !arg.startsWith('--'));
 const quiet = Number(named.get('quiet') ?? 500);
 const out = named.get('out');
 
-/** One tone, as `AudioManager.scheduleEffectTone` has it: up in a hundredth of a second, and dying away from there. */
+/** One tone, as `AudioManager.scheduleEffectTone` has it: struck and dying away, or held. */
 function addTone(to: Float32Array, tone: SoundTone, from: number, cutAt: number): void {
   let [turns, held, seed] = [0, 0, 0x2f6e2b1];
   const first = Math.round((from + (tone.delay ?? 0)) * RATE);
@@ -54,18 +61,20 @@ function addTone(to: Float32Array, tone: SoundTone, from: number, cutAt: number)
       held += (1 - Math.exp((-2 * Math.PI * tone.frequency) / RATE)) * (seed / 0x80000000 - held);
       value = held;
     }
-    const shape = time < 0.01 ? 1e-4 * (tone.volume / 1e-4) ** (time / 0.01) : tone.volume * (1e-4 / tone.volume) ** ((time - 0.01) / (tone.duration - 0.01));
+    const struck = time < 0.01 ? 1e-4 * (tone.volume / 1e-4) ** (time / 0.01) : tone.volume * (1e-4 / tone.volume) ** ((time - 0.01) / (tone.duration - 0.01));
+    const shape = tone.holds ? tone.volume * Math.min(1, time / (tone.duration * HELD_COMES), (tone.duration - time) / (tone.duration * HELD_GOES)) : struck;
     to[first + frame] += value * shape * MASTER * (at > cutAt ? Math.exp(-(at - cutAt) / 0.005) : 1);
   }
 }
 
-function addCry(to: Float32Array, species: number, from: number): void {
+function addCry(to: Float32Array, species: number, pitch: number, from: number): void {
   const raw = execFileSync('ffmpeg', ['-loglevel', 'error', '-i', `public/assets/cries/${species}.wav`, '-f', 'f32le', '-ac', '1', '-ar', String(RATE), '-'], { maxBuffer: 1 << 26 });
   const cry = new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4);
-  cry.forEach((value, frame) => {
-    const at = Math.round(from * RATE) + frame;
-    if (at < to.length) to[at] += value * MASTER * 0.12;
-  });
+  const speed = cryPlaybackRate(pitch);
+  const first = Math.round(from * RATE);
+  for (let frame = 0; frame * speed < cry.length && first + frame < to.length; frame += 1) {
+    to[first + frame] += cry[Math.floor(frame * speed)] * MASTER * CRY_GAIN;
+  }
 }
 
 /** What a film sounds like, start to end, with each sound cut by the next on its channel (`AudioManager.cutVoicesFor`). */
@@ -75,7 +84,7 @@ function listenTo(sounds: readonly FilmSound[], lengthMs: number): Float32Array 
   sounds.forEach((sound, index) => {
     const effect: SoundEffect = SOUND_EFFECTS[sound.effect];
     if (isCryEffect(effect)) {
-      addCry(heard, sound.species!, sound.atMs / 1000);
+      addCry(heard, sound.species!, effect.cryPitch, sound.atMs / 1000);
       return;
     }
     const cutter = sounds.slice(index + 1).find((next) => channelOf(next) === effect.channel || channelOf(next) === 'fanfare' || (effect.channel === 'ui' && channelOf(next) !== 'ui'));
@@ -140,25 +149,48 @@ async function writeFilm(id: keyof typeof FILMS, file: string, wav: string): Pro
   await done;
 }
 
-for (const id of (wanted.length > 0 ? wanted : Object.keys(FILMS)) as (keyof typeof FILMS)[]) {
-  const film = FILMS[id];
-  const heard = listenTo(film.sounds, film.lengthMs);
+interface Listened {
+  readonly id: string;
+  readonly lengthMs: number;
+  readonly sounds: readonly FilmSound[];
+  readonly write: (file: string, wav: string) => Promise<void> | void;
+}
+
+function clipFrom(file: string): Listened {
+  const { moment, ms, sounds } = JSON.parse(readFileSync(file, 'utf8')) as { moment: string; ms: number; sounds: FilmSound[] };
+  const pictures = file.replace(/json$/, 'mkv');
+  return {
+    id: moment,
+    lengthMs: ms,
+    sounds,
+    write: (to, wav) => {
+      if (existsSync(pictures)) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', pictures, '-i', wav, '-vf', 'scale=1200:720:flags=neighbor,format=yuv420p', '-c:v', 'libx264', '-crf', '22', '-tune', 'animation', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', to]);
+    },
+  };
+}
+
+const films = (wanted.length > 0 ? wanted : Object.keys(FILMS)) as (keyof typeof FILMS)[];
+const listened: readonly Listened[] = named.has('clip')
+  ? [clipFrom(named.get('clip')!)]
+  : films.map((id) => ({ id, lengthMs: FILMS[id].lengthMs, sounds: FILMS[id].sounds, write: (to, wav) => writeFilm(id, to, wav) }));
+
+for (const { id, lengthMs, sounds, write } of listened) {
+  const heard = listenTo(sounds, lengthMs);
   const levels = loudness(heard);
   const silent = levels.filter((level) => level < HEARD_DB).length * WINDOW_MS;
-  console.log(`\n${id}: ${(film.lengthMs / 1000).toFixed(1)}s, ${film.sounds.length} sounds, nothing heard for ${(silent / 1000).toFixed(1)}s of it`);
+  console.log(`\n${id}: ${(lengthMs / 1000).toFixed(1)}s, ${sounds.length} sounds, nothing heard for ${(silent / 1000).toFixed(1)}s of it`);
   let from = 0;
   levels.concat(0).forEach((level, index) => {
     if (level < HEARD_DB) return;
     if ((index - from) * WINDOW_MS >= quiet) {
-      const last = [...film.sounds].reverse().find(({ atMs }) => atMs <= from * WINDOW_MS);
+      const last = [...sounds].reverse().find(({ atMs }) => atMs <= from * WINDOW_MS);
       console.log(`  ${from * WINDOW_MS} to ${index * WINDOW_MS}ms: ${(index - from) * WINDOW_MS}ms of nothing${last ? `, after ${last.effect} at ${last.atMs}` : ''}`);
     }
     from = index + 1;
   });
-  if (named.has('levels')) console.log(levels.map((level, index) => (index % 5 === 0 ? `${index * WINDOW_MS}:${Math.round(level)}` : '')).filter(Boolean).join(' '));
   if (out) {
     mkdirSync(out, { recursive: true });
     writeWav(`${out}/${id}.wav`, heard);
-    if (named.has('film')) await writeFilm(id, `${out}/${id}.mp4`, `${out}/${id}.wav`);
+    if (named.has('film')) await write(`${out}/${id}.mp4`, `${out}/${id}.wav`);
   }
 }
