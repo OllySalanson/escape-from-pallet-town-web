@@ -86,8 +86,8 @@ export function rescueScreen(view: RescueScreen): string {
       title: 'Rescue',
       touch,
       boards: [
-        { side: 'left', attribute: 'data-team-open', key: touch ? null : 'P', word: 'Team', icon: iconMarkup('poke-ball', '') },
-        { side: 'right', attribute: 'data-bag-open', key: touch ? null : 'B', word: 'Bag', icon: itemIcon('raid-pack') },
+        { side: 'left', attribute: 'data-bag-open', key: touch ? null : 'B', word: 'Bag', icon: itemIcon('raid-pack') },
+        { side: 'right', attribute: 'data-team-open', key: touch ? null : 'P', word: 'Team', icon: iconMarkup('poke-ball', '') },
       ],
     },
     `${fires}<div class="team-lawn" data-floor ${dropTarget('floor', 'all')} style="${boxAt({ x: 0, y: kit.wallFoot, width: room.width, height: room.foot.y - 4 - kit.wallFoot })}"></div>${everybody.join('')}<div class="team-mark" data-mark hidden></div>`,
@@ -103,7 +103,7 @@ export function rescueFoot(shown: RescueShown, chosen: string, touch: boolean): 
   return kitFoot(
     `${name}${words.fate === 'Safe' ? kitHouse('') : ''}`,
     `<span class="rescue-fate${words.fate === 'Safe' ? ' is-safe' : ''}">${words.fate}</span>${kept}`,
-    [{ deed: 'act', key: 'ENTER', word: words.press, off: words.off }],
+    [{ deed: 'act', key: 'ENTER', word: words.press, off: words.off, undoes: friend?.safe === true && !words.off }],
     touch,
   );
 }

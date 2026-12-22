@@ -211,7 +211,7 @@ try {
   expect('out in the yard on its first place', (await placingOn()) === 0);
   expect('nothing is spent before it is put down', (await saved(`(save.stash.items['parts-crate'] ?? 0)`)) === 4);
   expect('the hint says the keys', (await base('b.momentLine')) === '[ARROWS] move · [ENTER] build it · [ESC] back', await base('b.momentLine'));
-  const caption = () => base(`b.inspectLabel?.label?.text ?? ''`);
+  const caption = () => base(`b.inspectLabel?.text ?? ''`);
   expect('the caption says what and where', /^RESCUE I\nIN HARBOUR SQUARE {2}1 OF \d$/.test(await caption()), await caption());
   await shot('06-placing-its-first-place');
   await press('ArrowRight', 700);
