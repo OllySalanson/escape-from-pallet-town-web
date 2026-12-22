@@ -15,21 +15,23 @@ import {
   LAUNCHED_MS,
   LETS_GO_AT_MS,
   WOBBLE_MS,
+  WORDS_AT_MS,
   flungAt,
   ringDots,
   starFor,
   starPoints,
+  trailBehind,
   type FlungSize,
   type Spot,
 } from './planetLaunch';
 import { seatWords, type PlanetEye } from './planetSightingView';
 import { WORDS_FOR_MS } from './planetSightings';
 
-/** The two of them flung, a row each, a cell each for near, further and far (`scripts/draw-planet-pair.mjs`). */
+/** The two of them flung, a row each, a cell each for how near they are (`scripts/draw-planet-pair.mjs`). */
 export const PLANET_LAUNCH_TEXTURE = 'planetLaunch';
 export const PLANET_LAUNCH_PATH = 'assets/planet-launch.png';
-export const PLANET_LAUNCH_CELL = 24;
-const SIZES: readonly FlungSize[] = ['near', 'further', 'far'];
+export const PLANET_LAUNCH_CELL = 48;
+const SIZES: readonly FlungSize[] = ['closest', 'close', 'near', 'further', 'far'];
 /** Over every crown on the map and under what is written on the screen. */
 const IN_THE_AIR = CANOPY_BAND + 0.09;
 /** The middle of somebody stood on a tile is this far over the middle of it. */
@@ -118,6 +120,8 @@ export class PlanetLaunchView {
       this.star = this.options.star();
       audioManager.play('flee');
       this.options.onLetGo();
+    }
+    if (passes(WORDS_AT_MS)) {
       this.bubble = new SpeechBubble(this.scene).say(this.options.says);
     }
     for (const who of [0, 1] as const) {
@@ -125,14 +129,14 @@ export class PlanetLaunchView {
         audioManager.play('shinySparkle');
       }
     }
-    if (this.bubble && this.ms >= LETS_GO_AT_MS + WORDS_FOR_MS) {
+    if (this.bubble && this.ms >= WORDS_AT_MS + WORDS_FOR_MS) {
       this.bubble.destroy();
       this.bubble = null;
     }
     this.draw();
     this.moveCat(deltaMs, passes);
     if (this.bubble) {
-      // Over where they went up from, and not after them: they are off faster than it is read.
+      // Where they went up from, and not after them: they are off faster than it is read.
       seatWords(this.bubble, { x: this.middle.x - TILE_SIZE / 2, y: this.middle.y - TILE_SIZE }, eye, clearOf);
     }
   }
@@ -141,6 +145,9 @@ export class PlanetLaunchView {
     const { ms, middle, options } = this;
     this.ground.clear();
     this.air.clear();
+    if (!options.still) {
+      this.drawGold(ringDots(ms).map((dot) => ({ ...dot, wide: 2, ink: dot.behind ? GOLD_BEHIND : GOLD })));
+    }
     const star = this.star ? { x: this.star.x - middle.x, y: this.star.y - middle.y } : { x: 0, y: 0 };
     for (const who of [0, 1] as const) {
       const [person, flying] = [this.people[who], this.flung[who]];
@@ -150,6 +157,9 @@ export class PlanetLaunchView {
       const inTheAir = !standing && !options.still && at !== undefined && at.as !== 'star';
       person.setVisible(standing).setX(options.stands[who].x * TILE_SIZE + (at?.as === 'standing' && !options.still ? at.x - this.from[who].x : 0));
       flying.setVisible(inTheAir);
+      if (!options.still) {
+        this.drawGold(trailBehind(ms, who, this.from[who], star).map((piece) => ({ ...piece, ink: piece.wide > 1 ? GOLD : GOLD_BEHIND })));
+      }
       if (!at || standing) {
         continue;
       }
@@ -166,10 +176,17 @@ export class PlanetLaunchView {
         this.drawStar(middle.x + at.x, middle.y + at.y, starPoints(starFor(ms, who)) - who * 2);
       }
     }
-    if (!options.still) {
-      for (const dot of ringDots(ms)) {
-        this.air.fillStyle(dot.behind ? GOLD_BEHIND : GOLD, 1).fillRect(middle.x + dot.x, middle.y + dot.y, 2, 2);
-      }
+  }
+
+  /** Gold in the air, lined in the dark as they are, so it is as plain over sand as over trees: all of the line first, or each piece would be lined over the last. */
+  private drawGold(pieces: readonly { readonly x: number; readonly y: number; readonly wide: number; readonly ink: number }[]): void {
+    const { x, y } = this.middle;
+    this.air.fillStyle(SHADOW, 1);
+    for (const piece of pieces) {
+      this.air.fillRect(x + piece.x - 1, y + piece.y - 1, piece.wide + 2, piece.wide + 2);
+    }
+    for (const piece of pieces) {
+      this.air.fillStyle(piece.ink, 1).fillRect(x + piece.x, y + piece.y, piece.wide, piece.wide);
     }
   }
 
@@ -181,19 +198,28 @@ export class PlanetLaunchView {
     this.ground.fillStyle(SHADOW, 0.3).fillRect(left, y, wide, 2).fillRect(left + 1, y - 1, wide - 2, 1).fillRect(left + 1, y + 2, wide - 2, 1);
   }
 
-  /** Four points and a bright middle, a pixel wide, as the game's own sparkle is. */
+  /** Four points that thicken to a bright middle, lined in the dark. */
   private drawStar(atX: number, atY: number, points: number): void {
     if (points <= 0) {
       return;
     }
     const [x, y] = [Math.round(atX), Math.round(atY)];
-    this.air.fillStyle(GOLD, 1).fillRect(x - points, y, points * 2 + 1, 1).fillRect(x, y - points, 1, points * 2 + 1);
-    const inner = Math.floor(points / 2);
-    this.air.fillStyle(STAR, 1).fillRect(x - inner, y, inner * 2 + 1, 1).fillRect(x, y - inner, 1, inner * 2 + 1);
-    if (points >= 4) {
-      this.air.fillRect(x - 1, y - 1, 3, 3);
-    }
-    this.air.fillStyle(0xffffff, 1).fillRect(x, y, 1, 1);
+    const cross = (long: number, thick: number): void => {
+      this.air.fillRect(x - long, y - thick, long * 2 + 1, thick * 2 + 1).fillRect(x - thick, y - long, thick * 2 + 1, long * 2 + 1);
+    };
+    const [half, quarter] = [Math.floor(points / 2), Math.floor(points / 4)];
+    this.air.fillStyle(SHADOW, 1);
+    cross(points + 1, 1);
+    cross(half + 1, 2);
+    cross(quarter + 1, quarter + 1);
+    this.air.fillStyle(GOLD, 1);
+    cross(points, 0);
+    cross(half, 1);
+    this.air.fillStyle(STAR, 1);
+    cross(half, 0);
+    cross(quarter, quarter);
+    this.air.fillStyle(0xffffff, 1);
+    cross(quarter, 0);
   }
 
   /** MEOWTH: at the pair as they go round, up after them, at the player, and off. */

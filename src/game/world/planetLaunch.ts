@@ -5,9 +5,10 @@ import { TILE_SIZE } from '../worldMap';
  * What becomes of TEAM PLANET's pair, beaten: they go into orbit, and leave it.
  *
  * It is the joke they have been telling since the first mission without knowing
- * it. They wobble, come up off the ground, go round each other faster and faster
- * on a tipped gold ring - the one on their hats, and round their ship - and are
- * let go of, up and away over the country, smaller and smaller, to a star each.
+ * it. They wobble, come up off the ground at whoever is looking down on them,
+ * bigger and bigger, go round each other faster and faster on a tipped gold ring
+ * - the one on their hats, and round their ship - and are let go of, up and away
+ * over the country, smaller and smaller, to a star each.
  * MEOWTH stays where it was, watches them out of sight, looks at the player, and
  * walks off after them.
  *
@@ -19,27 +20,29 @@ export const ORBIT_MS = 1150;
 export const AWAY_MS = 780;
 /** He is let go of a beat after she is, and is a star a beat after. */
 export const BEHIND_MS = 130;
-export const STAR_MS = 460;
+export const STAR_MS = 620;
 export const LETS_GO_AT_MS = WOBBLE_MS + ORBIT_MS;
+/** When their words come up where they went from: once they are clear of there, so the words are never over them. */
+export const WORDS_AT_MS = LETS_GO_AT_MS + BEHIND_MS + 330;
 /** When the last of them is out of sight. */
 export const LAUNCHED_MS = LETS_GO_AT_MS + AWAY_MS + BEHIND_MS + STAR_MS;
 
 /** How many times round, and how wide and how high the ring is by the end of it, in pixels from its middle. */
 const TURNS = 2.5;
-const RING = { from: TILE_SIZE / 2, wide: 30, high: 12, tilt: -0.22 } as const;
+const RING = { from: TILE_SIZE / 2, wide: 38, high: 15, tilt: -0.22 } as const;
 /** How far off the ground the ring is by the end of it. */
-const RING_LIFT = 26;
+const RING_LIFT = 30;
 /** Tumbling: a quarter turn every so often. */
 const QUARTER_MS = 85;
 
-export type FlungSize = 'near' | 'further' | 'far' | 'star';
+export type FlungSize = 'closest' | 'close' | 'near' | 'further' | 'far';
 
 export interface Flung {
   /** Where their middle is, in pixels from the middle of the ground between them. */
   readonly x: number;
   readonly y: number;
   /** How they are drawn: on their feet still, or flung, at one of its sizes, or the star they went out as. */
-  readonly as: 'standing' | FlungSize;
+  readonly as: 'standing' | FlungSize | 'star';
   /** Quarter turns, for flung. */
   readonly turn: 0 | 1 | 2 | 3;
   /** How far off the ground, for the shadow left on it: 0 on it, 1 as high as their ring. */
@@ -52,6 +55,9 @@ const quarter = (ms: number, who: 0 | 1): 0 | 1 | 2 | 3 => ((Math.floor(Math.max
 
 /** How long they take to be drawn on to their ring from where they stood. */
 const DRAWN_IN_MS = 240;
+
+/** His star, from hers. */
+export const HIS_STAR = { x: 25, y: 13 } as const;
 
 /** From the middle of the ground between them, in pixels. */
 export interface Spot {
@@ -90,22 +96,23 @@ export function flungAt(ms: number, who: 0 | 1, from: Spot, star: Spot): Flung |
     return {
       x: Math.round(at.x + (from.x - start.x) * left),
       y: Math.round(at.y + (from.y - start.y) * left),
-      as: 'near',
+      // Up is nearer, looked down on.
+      as: share < 0.26 ? 'near' : share < 0.52 ? 'close' : 'closest',
       turn: quarter(round, who),
       risen: Math.min(1, share ** 1.4),
       behind: at.behind,
     };
   }
   const flown = (round - letGo) / AWAY_MS;
-  const end = { x: star.x + (who === 0 ? 0 : 17), y: star.y + (who === 0 ? 0 : 9) };
+  const end = { x: star.x + (who === 0 ? 0 : HIS_STAR.x), y: star.y + (who === 0 ? 0 : HIS_STAR.y) };
   if (flown < 1) {
     const left = onTheRing(who === 0 ? 1 : 1 + BEHIND_MS / ORBIT_MS / 2, from);
     // Off fast, and slower the further away they are, as anything going away looks.
-    const gone = 1 - (1 - flown) ** 2;
+    const gone = 1 - (1 - flown) ** 2.6;
     return {
       x: Math.round(left.x + (end.x - left.x) * gone),
       y: Math.round(left.y + (end.y - left.y) * gone),
-      as: flown < 0.38 ? 'near' : flown < 0.72 ? 'further' : 'far',
+      as: flown < 0.1 ? 'closest' : flown < 0.22 ? 'close' : flown < 0.45 ? 'near' : flown < 0.74 ? 'further' : 'far',
       turn: quarter(round, who),
       risen: 1,
       behind: false,
@@ -114,14 +121,16 @@ export function flungAt(ms: number, who: 0 | 1, from: Spot, star: Spot): Flung |
   return round - letGo < AWAY_MS + STAR_MS ? { ...end, as: 'star', turn: 0, risen: 1, behind: false } : undefined;
 }
 
+const STAR_POINTS = 11;
 /** The star one of them goes out as, `ms` after they do: how long its points are, in pixels. */
 export function starPoints(ms: number): number {
   const share = Math.max(0, ms) / STAR_MS;
-  return share >= 1 ? 0 : Math.max(1, Math.round(7 * Math.sin(Math.PI * Math.min(1, share * 1.15 + 0.1))));
+  return share >= 1 ? 0 : Math.max(1, Math.round(STAR_POINTS * Math.sin(Math.PI * Math.min(1, share * 1.15 + 0.1))));
 }
 /** How long one of them has been a star, `ms` in. */
 export const starFor = (ms: number, who: 0 | 1): number => ms - LETS_GO_AT_MS - AWAY_MS - (who === 0 ? 0 : BEHIND_MS);
 
+const RING_DOTS = 42;
 /** The gold their ring is drawn in as they go round it: every so many degrees of it, in the pixels `flungAt` speaks. None before they are off the ground. */
 export function ringDots(ms: number): readonly { readonly x: number; readonly y: number; readonly behind: boolean }[] {
   const round = ms - WOBBLE_MS;
@@ -133,7 +142,7 @@ export function ringDots(ms: number): readonly { readonly x: number; readonly y:
   const every = round <= ORBIT_MS ? 1 : round <= ORBIT_MS + 110 ? 2 : 3;
   const wide = RING.from + (RING.wide - RING.from) * share;
   const high = RING.high * Math.min(1, share * 1.6);
-  return Array.from({ length: 28 }, (_each, at) => (at / 28) * 2 * Math.PI)
+  return Array.from({ length: RING_DOTS }, (_each, at) => (at / RING_DOTS) * 2 * Math.PI)
     .filter((_each, at) => at % every === 0)
     .map((angle) => {
       const across = Math.cos(angle) * wide;
@@ -142,8 +151,28 @@ export function ringDots(ms: number): readonly { readonly x: number; readonly y:
     });
 }
 
+const TRAIL_MS = 380;
+const TRAIL_EVERY_MS = 17;
+/**
+ * The gold one of them leaves behind on the way out, the oldest of it first and
+ * how wide each piece is: from their ring to their star, and gone into the star a
+ * beat after they are.
+ */
+export function trailBehind(ms: number, who: 0 | 1, from: Spot, star: Spot): readonly (Spot & { readonly wide: number })[] {
+  const leftAt = LETS_GO_AT_MS + (who === 0 ? 0 : BEHIND_MS);
+  const pieces: (Spot & { readonly wide: number })[] = [];
+  for (let ago = TRAIL_MS; ago > 0; ago -= TRAIL_EVERY_MS) {
+    const then = ms - ago;
+    const at = then >= leftAt && then <= leftAt + AWAY_MS ? flungAt(then, who, from, star) : undefined;
+    if (at) {
+      pieces.push({ x: at.x, y: at.y, wide: ago > TRAIL_MS * 0.66 ? 1 : ago > TRAIL_MS * 0.33 ? 2 : 3 });
+    }
+  }
+  return pieces;
+}
+
 /** MEOWTH, left behind: it watches them up, and looks at the player for this long before it goes. */
-export const CAT_LOOKS_AT_MS = LETS_GO_AT_MS + AWAY_MS + 520;
+export const CAT_LOOKS_AT_MS = LETS_GO_AT_MS + AWAY_MS + 600;
 export const CAT_GOES_AT_MS = CAT_LOOKS_AT_MS + 900;
 export const CAT_STEP_MS = 170;
 

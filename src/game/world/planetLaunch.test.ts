@@ -5,16 +5,20 @@ import {
   CAT_LOOKS_AT_MS,
   LAUNCHED_MS,
   LETS_GO_AT_MS,
+  HIS_STAR,
   STAR_MS,
   WOBBLE_MS,
+  WORDS_AT_MS,
   flungAt,
   ringDots,
   starFor,
   starPoints,
   starSeat,
+  trailBehind,
   type Flung,
   type Spot,
 } from './planetLaunch';
+import { TILE_SIZE } from '../worldMap';
 
 const STAR: Spot = { x: 60, y: -110 };
 /** Side by side, and one behind the other: the two ways a pair is ever stood. */
@@ -37,7 +41,7 @@ describe('TEAM PLANET, beaten, leaving orbit (Olly, 22 Dec 2026)', () => {
     for (const stood of STOOD) {
       for (const who of [0, 1] as const) {
         const order = watch(who, stood[who]).map(({ at }) => at.as);
-        expect(order.filter((as, at) => as !== order[at - 1])).toEqual(['standing', 'near', 'further', 'far', 'star']);
+        expect(order.filter((as, at) => as !== order[at - 1])).toEqual(['standing', 'near', 'close', 'closest', 'close', 'near', 'further', 'far', 'star']);
       }
     }
     expect(LAUNCHED_MS).toBeLessThan(3500);
@@ -49,7 +53,7 @@ describe('TEAM PLANET, beaten, leaving orbit (Olly, 22 Dec 2026)', () => {
         const seen = watch(who, stood[who]);
         for (let at = 1; at < seen.length; at += 1) {
           const [was, is] = [seen[at - 1].at, seen[at].at];
-          expect(Math.hypot(is.x - was.x, is.y - was.y), `${who} at ${Math.round(seen[at].ms)}ms`).toBeLessThan(16);
+          expect(Math.hypot(is.x - was.x, is.y - was.y), `${who} at ${Math.round(seen[at].ms)}ms`).toBeLessThan(TILE_SIZE * 1.25);
         }
       }
     }
@@ -78,7 +82,7 @@ describe('TEAM PLANET, beaten, leaving orbit (Olly, 22 Dec 2026)', () => {
     const her = flungAt(LETS_GO_AT_MS + AWAY_MS + 10, 0, STOOD[0][0], STAR)!;
     expect(her).toMatchObject({ ...STAR, as: 'star' });
     const points = Array.from({ length: 24 }, (_each, at) => starPoints((at / 24) * STAR_MS));
-    expect(Math.max(...points)).toBeGreaterThanOrEqual(6);
+    expect(Math.max(...points)).toBeGreaterThanOrEqual(10);
     expect(starPoints(STAR_MS)).toBe(0);
     expect(starFor(LAUNCHED_MS, 1)).toBe(STAR_MS);
     expect(flungAt(LAUNCHED_MS, 1, STOOD[0][1], STAR)).toBeUndefined();
@@ -89,6 +93,26 @@ describe('TEAM PLANET, beaten, leaving orbit (Olly, 22 Dec 2026)', () => {
     const whole = ringDots(LETS_GO_AT_MS - 50).length;
     expect(ringDots(LETS_GO_AT_MS + 60).length).toBeLessThan(whole);
     expect(ringDots(LETS_GO_AT_MS + 400)).toEqual([]);
+  });
+
+  it('says nothing until they are clear of where the words go', () => {
+    for (const stood of STOOD) {
+      for (const who of [0, 1] as const) {
+        const at = flungAt(WORDS_AT_MS, who, stood[who], STAR)!;
+        // A bubble over the middle of them is no taller than a tile and a half and starts a tile up.
+        expect(at.y, `${who}`).toBeLessThan(-TILE_SIZE * 3.5);
+      }
+    }
+  });
+
+  it('leaves gold from their ring to their star, thickest at them, and none before or long after', () => {
+    for (const who of [0, 1] as const) {
+      expect(trailBehind(LETS_GO_AT_MS, who, STOOD[0][who], STAR)).toEqual([]);
+      const midway = trailBehind(LETS_GO_AT_MS + 400, who, STOOD[0][who], STAR);
+      expect(midway.length).toBeGreaterThan(10);
+      expect(midway.at(-1)!.wide).toBeGreaterThan(midway[0].wide);
+      expect(trailBehind(LAUNCHED_MS, who, STOOD[0][who], STAR)).toEqual([]);
+    }
   });
 
   it('has MEOWTH look at the player once they are out of sight, and only then go', () => {
@@ -102,7 +126,7 @@ describe('TEAM PLANET, beaten, leaving orbit (Olly, 22 Dec 2026)', () => {
       for (const from of [{ ...middle, x: middle.x - 3 }, { ...middle, x: middle.x + 3 }]) {
         const star = starSeat(from, view);
         expect(star.x).toBeGreaterThan(view.left + 12);
-        expect(star.x + 17).toBeLessThan(view.right - 12);
+        expect(star.x + HIS_STAR.x).toBeLessThan(view.right - 12);
         expect(star.y).toBeGreaterThan(view.top + 12);
         expect(star.y).toBeLessThan(from.y * 16);
       }

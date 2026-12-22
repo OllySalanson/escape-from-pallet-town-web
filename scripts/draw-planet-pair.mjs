@@ -8,7 +8,8 @@
 // foe's side of the field as they challenge (`trainerFrontPics.ts`: 64x64, the
 // size and manner of FireRed's own), `planet-pair-beaten.png`, the same two
 // after it, and `public/assets/planet-launch.png`, the two of them flung through
-// the air, near, further and far (`src/game/world/planetLaunch.ts`).
+// the air: nearly in your face, close, near, further and far
+// (`src/game/world/planetLaunch.ts`).
 //
 // She is all elbows and he is all apology: one arm out at whoever is in front
 // of her, and he behind with his hands together. Black and gold, never red
@@ -69,8 +70,8 @@ function part(into, shape, ramp, { line = true, lit = 2, shade = 2 } = {}) {
 const dots = (into, left, top, rows, inks = INK) => rows.forEach((row, y) => [...row].forEach((ink, x) => ink !== '.' && put(into, left + x, top + y, inks[ink])));
 
 /** The ring round a hat, tipped up to the right, in three clean bands of gold: `front` is the half of it before the dome. */
-function brim(into, cx, cy, size, front) {
-  const [rx, ry, tilt] = [size * 1.62, size * 0.44, -0.22];
+function brim(into, cx, cy, size, front, deep) {
+  const [rx, ry, tilt] = [size * 1.62, size * deep, -0.22];
   const on = oval(cx, cy, rx, ry, tilt);
   const at = (x, y) => on(x + 0.5, y + 0.5);
   for (let y = 0; y < into.height; y += 1) {
@@ -83,11 +84,11 @@ function brim(into, cx, cy, size, front) {
     }
   }
 }
-/** The hat: a dome, and a ring round it, which is a planet from across a room. */
-function hat(into, cx, cy, size) {
-  brim(into, cx, cy + size * 0.34, size, false);
+/** The hat: a dome, and a ring round it, which is a planet from across a room. `deep` is how far round it the ring is seen. */
+function hat(into, cx, cy, size, deep = 0.44) {
+  brim(into, cx, cy + size * 0.34, size, false, deep);
   part(into, (x, y) => oval(cx, cy, size, size * 0.96)(x, y) && y < cy + size * 0.62, 'cloth', { lit: 3, shade: 3 });
-  brim(into, cx, cy + size * 0.34, size, true);
+  brim(into, cx, cy + size * 0.34, size, true, deep);
 }
 const LETTER = ['yyyyy.', 'yy.yyY', 'yy.yyY', 'yyyyY.', 'yyY...', 'yyY...'];
 
@@ -226,6 +227,44 @@ const FLUNG = {
 };
 const LAUNCH_INK = { ...INK, h: '#6e6484' };
 
+/** How they take it, at the two sizes there is a face to see: she with her eyes shut, he with his open. */
+const AIRBORNE = [
+  { hair: 'pink', closest: ['kk....kk', '.kk..kk.', 'kk....kk', '........', '..kkkk..', '.kwwwwk.', '.krrrrk.', '..kkkk..'], close: ['k...k', '.k.k.', '.....', '.kkk.', '.krk.', '.kkk.'] },
+  { hair: 'teal', closest: ['.ww..ww.', '.wk..kw.', '.ww..ww.', '........', '..kkkk..', '.krrrrk.', '..kkkk..'], close: ['ww.ww', 'wk.kw', '.....', '.kkk.', '.krk.', '.kkk.'] },
+];
+/** One of them come up off the ground at whoever is looking down: arms, legs and hair out, about a middle, at a size. */
+function airborne(into, who, cx, cy, size) {
+  const { hair } = AIRBORNE[who];
+  const at = (points) => points.map(([x, y]) => [cx + x * size, cy + y * size]);
+  const round = (x, y, rx, ry) => oval(cx + x * size, cy + y * size, rx * size, ry * size);
+  const small = { lit: 1, shade: 1 };
+  if (who === 0) {
+    part(into, at([[-5, -12], [-11, -18], [-10, -10], [-21, -3], [-12, 0], [-19, 7], [-9, 6], [-10, 13], [-3, 6], [3, 6], [10, 13], [9, 6], [19, 7], [12, 0], [21, -3], [10, -10], [11, -18], [5, -12]]), hair, small);
+  } else {
+    part(into, at([[-6, -13], [-13, -15], [-11, -9], [-16, -4], [-11, -2], [-12, 5], [-5, 3], [5, 3], [12, 5], [11, -2], [16, -4], [11, -9], [13, -15], [6, -13]]), hair, small);
+  }
+  // Legs, and the boots on the end of them.
+  part(into, at([[-5, 7], [1, 8], [-6, 17], [-11, 14]]), 'cloth', small);
+  part(into, at([[5, 7], [-1, 8], [6, 17], [11, 14]]), 'cloth', small);
+  part(into, at([[-12, 13], [-6, 17], [-9, 21], [-15, 20], [-15, 17]]), 'white', small);
+  part(into, at([[12, 13], [6, 17], [9, 21], [15, 20], [15, 17]]), 'white', small);
+  // Arms, up and out, with nothing to hold on to.
+  part(into, at([[-5, -1], [-5, 4], [-16, -4], [-17, -9], [-13, -9]]), 'cloth', small);
+  part(into, at([[5, -1], [5, 4], [16, -4], [17, -9], [13, -9]]), 'cloth', small);
+  part(into, round(-16, -10.5, 3.2, 3.2), 'white', small);
+  part(into, round(16, -10.5, 3.2, 3.2), 'white', small);
+  part(into, at([[-6, -2], [6, -2], [7, 9], [-7, 9]]), 'cloth', small);
+  if (size === 1) {
+    dots(into, cx - 3, cy + 2, LETTER);
+  } else {
+    dots(into, Math.round(cx - 2), Math.round(cy + 1), ['yyy.', 'y.yY', 'yyY.', 'yY..']);
+  }
+  part(into, round(0, -5.5, 7, 6.6), 'skin', small);
+  const face = AIRBORNE[who][size === 1 ? 'closest' : 'close'];
+  dots(into, Math.round(cx - face[0].length / 2), Math.round(cy - (size === 1 ? 9 : 8) * size), face);
+  hat(into, cx, cy - 15.5 * size, 6.6 * size, 0.55);
+}
+
 const asset = (name) => fileURLToPath(new URL(`../public/assets/${name}`, import.meta.url));
 const CRC = new Int32Array(256).map((_, start) => {
   let value = start;
@@ -256,12 +295,19 @@ function write(path, { width, height, data }) {
 write(asset('trainers/planet-pair.png'), pair(false));
 write(asset('trainers/planet-pair-beaten.png'), pair(true));
 
-// A row each, her then him; a 24-pixel cell each for near, further and far.
-const launch = picture(72, 48);
+// A row each, her then him; a cell each for closest, close, near, further and far.
+const CELL = 48;
+const launch = picture(CELL * 5, CELL * 2);
 ['#e868a8', '#40c8a8'].forEach((hair, row) => {
   const inks = { ...LAUNCH_INK, a: hair };
-  dots(launch, 0, row * 24, FLUNG.near, inks);
-  dots(launch, 24 + 6, row * 24 + 6, FLUNG.far, inks);
-  dots(launch, 48 + 9, row * 24 + 9, FLUNG.dot, inks);
+  const middle = row * CELL + CELL / 2;
+  for (const [cell, size] of [[0, 1], [1, 0.74]]) {
+    const one = picture(CELL, CELL);
+    airborne(one, row, CELL / 2, CELL / 2, size);
+    for (let y = 0; y < CELL; y += 1) one.data.copy(launch.data, ((row * CELL + y) * launch.width + cell * CELL) * 4, y * CELL * 4, (y + 1) * CELL * 4);
+  }
+  dots(launch, CELL * 2 + 12, middle - 12, FLUNG.near, inks);
+  dots(launch, CELL * 3 + 18, middle - 6, FLUNG.far, inks);
+  dots(launch, CELL * 4 + 21, middle - 3, FLUNG.dot, inks);
 });
 write(asset('planet-launch.png'), launch);
