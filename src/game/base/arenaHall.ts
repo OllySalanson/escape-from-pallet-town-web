@@ -739,7 +739,10 @@ const PLATE_EDGE_CLEAR = 4;
  * is nothing to name; with the mark on it, the plate slides along to stay on it
  * rather than be cut by the screen's edge, and stands a little in from it. It
  * is drawn under the hall's floor, so it must also stand wholly over the pit or
- * the stone would cut it instead.
+ * the stone would cut it instead: beside the stone it slides out over the pit in
+ * the same way, for as long as it is still over its mark. Left out for being six
+ * pixels too far over, YOUR THINGS ARE HERE never showed for somebody who fell
+ * where they landed (22 Dec 2026).
  */
 export function namePlatePlace(
   mark: { readonly x: number; readonly y: number },
@@ -756,16 +759,23 @@ export function namePlatePlace(
   const x = Math.min(right - plate.width, Math.max(left, Math.round(mark.x - plate.width / 2)));
   const above = Math.round(mark.y) - PLATE_ABOVE;
   const y = above >= top ? above : Math.round(mark.y) + PLATE_BELOW;
-  const fits =
-    x >= left &&
-    y + plate.height <= bottom &&
+  if (y + plate.height > bottom) {
+    return null;
+  }
+  const overThePit = (at: number): boolean =>
     [
-      [x, y],
-      [x + plate.width, y],
-      [x, y + plate.height],
-      [x + plate.width, y + plate.height],
+      [at, y],
+      [at + plate.width, y],
+      [at, y + plate.height],
+      [at + plate.width, y + plate.height],
     ].every(([cornerX, cornerY]) => acrossOval(PIT_RIM, cornerX, cornerY) < 1);
-  return fits ? { x, y } : null;
+  const inwards = x + plate.width / 2 < PIT_RIM.x ? 1 : -1;
+  for (let at = x; at >= left && at + plate.width <= right && at <= mark.x && at + plate.width >= mark.x; at += inwards) {
+    if (overThePit(at)) {
+      return { x: at, y };
+    }
+  }
+  return null;
 }
 
 /** How far the camera leans out over the pit from wherever the player stands, as a share of the way to the middle. */
