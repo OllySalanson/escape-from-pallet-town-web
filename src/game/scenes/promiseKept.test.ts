@@ -171,6 +171,20 @@ describe('0:00 in a raid where BLUE said he would come', () => {
     expect(scene.eyesDue).toBe('the-blue');
   });
 
+  it('is not turned away by TEAM PLANET stood about on a tall screen, only by them doing something', () => {
+    const { scene } = atZero();
+    // The scene's own word on it, on a map whose woods stand up.
+    delete scene.mayLookUp;
+    const planet = { talking: false, inSight: () => true };
+    Object.assign(scene, { currentMap: { tileset: { materials: { tree: { lattice: {} } } } }, dialogBox: { visible: false }, isWarping: false, planet });
+    scene.advanceHunterPack(16, 150_000);
+    expect(scene.zeroHour).toBeDefined();
+    scene.zeroHour = undefined;
+    planet.talking = true;
+    scene.advanceHunterPack(16, 150_000);
+    expect(scene.zeroHour).toBeUndefined();
+  });
+
   it('leaves everybody else past 0:00 with their sign and nothing more', () => {
     for (const of of [{ hunters: [somebody('lorelei', 'chase')] }, { hunters: [somebody('blue', 'chase')], said: false }]) {
       const { scene } = atZero(of);

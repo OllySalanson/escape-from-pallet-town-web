@@ -1302,6 +1302,8 @@ const LOST_LOOK_MS = 420;
 const WAY_OUT_LIGHT_TEXTURE = 'way-out-light';
 /** How far round the player the ground keeps its colour in the last seconds. */
 const KEPT_ROUND_THE_PLAYER_PX = KEEPS_ITS_COLOUR;
+/** And round BLUE with his starter at his heels, past the 0:00 he said he would come at: the two of them and little else. */
+const KEPT_ROUND_HIM_PX = 40;
 
 /**
  * The ladder's first mission's keeper, by its thing, as she rings in after the
@@ -3051,7 +3053,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * map that stands up, nothing else on the screen being read, chosen or
    * watched, and nobody who asks for less motion.
    */
-  private mayLookUp(): boolean {
+  private mayLookUp(promised = false): boolean {
     return (
       this.runSession !== undefined &&
       !this.moment &&
@@ -3063,8 +3065,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       !this.mapScreen &&
       !this.wireless &&
       !this.pendingHubTransition &&
-      // Nor TEAM PLANET's own ship over the two of them going up into orbit.
-      !this.planetHasTheStage()
+      // Nor TEAM PLANET's own ship over the two of them going up into orbit. BLUE's word is kept with them stood about.
+      !(promised ? this.planetIsUpToSomething() : this.planetHasTheStage())
     );
   }
 
@@ -3142,7 +3144,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const own = hunter.rivalId in HUNTER_ENTRANCES ? (hunter.rivalId as OwnEntrance) : null;
     const promised = this.owesHisWord() && hunter.rivalId === 'blue';
     const had = own ? (seen?.[own] ?? 0) > 0 : session.hunterLooked === true;
-    if (!sprite || !looks || !this.mayLookThrough(hunter) || (!promised && (had || session.manager.isEnraged || !this.cameraHasRested()))) {
+    if (!sprite || !looks || !this.mayLookThrough(hunter, promised) || (!promised && (had || session.manager.isEnraged || !this.cameraHasRested()))) {
       this.giveSign(hunter, null);
       return;
     }
@@ -3152,9 +3154,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       session.rivalAceCame = true;
       raidMusic.hush();
     }
-    // The grey of the last seconds is painted by it from here, so they are in it in their own colours.
-    const greyed = Math.round(colourGone(this.raidEnding) * 16);
-    this.colourDrain?.render(0, [], null);
     const whole = own !== null || (seen?.eyes ?? 0) < WHOLE_LOOKS;
     if (own) {
       (this.hunterSigned ??= new Map()).set(hunter.id, this.time.now);
@@ -3175,7 +3174,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         you: { sprite: this.player, facing: this.facing, frame: (facing) => this.playerIdleFrame(facing) },
         partner: partner && { sprite: partner.figure, facing: partner.place.facing, frame: (facing, step) => partnerFrame(facing, step === 0 ? 0 : 1) },
         beside: ace && { sprite: ace, facing: hunter.facing, frame: (facing, step) => partnerFrame(facing, step === 0 ? 0 : 1) },
-        greyed,
+        greyed: Math.round(colourGone(this.raidEnding) * 16),
+        begins: () => this.colourDrain?.render(0, [], null),
         first: own,
         open: (x, y) => this.collisionData[y]?.[x] === false,
         seen: () => (whole ? saves.sawMoment(own ?? 'eyes', own ? 1 : WHOLE_LOOKS) : undefined),
@@ -3200,10 +3200,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /** Whether the view can go down behind a hunter now: they are on the map in front of you, near enough to be in one picture and with nothing in the way. */
-  private mayLookThrough(hunter: PackHunter): boolean {
+  private mayLookThrough(hunter: PackHunter, promised = false): boolean {
     const apart = Math.hypot(hunter.position.x - this.currentTile.x, hunter.position.y - this.currentTile.y);
     return (
-      HUNTER_EYES && this.npcSprites.get(hunter.id)?.visible === true && this.npcAppearances.has(hunter.id) && this.mayLookUp() &&
+      HUNTER_EYES && this.npcSprites.get(hunter.id)?.visible === true && this.npcAppearances.has(hunter.id) && this.mayLookUp(promised) &&
       apart >= 2 && apart <= LOOKS_AS_FAR_AS && clearLine(hunter.position, this.currentTile, this.packWorld())
     );
   }
@@ -3222,7 +3222,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.eyesDue || !this.owesHisWord()) {
       return;
     }
-    const his = this.hunterPackHere()?.hunters.find((each) => each.rivalId === 'blue' && isAbroad(each) && isAfterYou(each) && this.mayLookThrough(each));
+    const his = this.hunterPackHere()?.hunters.find((each) => each.rivalId === 'blue' && isAbroad(each) && isAfterYou(each) && this.mayLookThrough(each, true));
     if (his) {
       this.eyesDue = his.id;
     }
@@ -3230,14 +3230,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** Whether BLUE is about to be seen doing as he said, so that 0:00 may stop the raid for him (`feel/zeroHour.ts`): not with somebody else after you, who is still the one who comes. */
   private comesAsHeSaid(pack: HunterPack): boolean {
-    if (this.zeroHour !== undefined || !this.owesHisWord() || !this.mayLookUp()) {
+    if (this.zeroHour !== undefined || !this.owesHisWord() || !this.mayLookUp(true)) {
       return false;
     }
     const after = pack.hunters.filter((each) => isAbroad(each) && isAfterYou(each));
     return (
       after.every(({ rivalId }) => rivalId === 'blue') &&
       !pack.hunters.some(({ rivalId, mode }) => rivalId === 'blue' && mode === 'stunned') &&
-      (this.runSession?.plan?.stagedChase === true || after.some((each) => this.mayLookThrough(each)))
+      (this.runSession?.plan?.stagedChase === true || after.some((each) => this.mayLookThrough(each, true)))
     );
   }
 
@@ -5021,7 +5021,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Whether TEAM PLANET are running by, in sight or still talking (`world/planetSightingView.ts`): the street hushes for them. */
   private planetHasTheStage(): boolean {
     const view = this.cameras?.main?.worldView;
-    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetHole?.playing === true || this.planetTug?.playing === true || this.planetBounce?.playing === true || this.planetFishing?.playing === true || this.planetCrows?.playing === true || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
+    return this.planetIsUpToSomething() || (view !== undefined && this.planet?.inSight(view) === true);
+  }
+
+  /** Whether they are doing or saying anything just now, and not only stood about in sight. */
+  private planetIsUpToSomething(): boolean {
+    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetHole?.playing === true || this.planetTug?.playing === true || this.planetBounce?.playing === true || this.planetFishing?.playing === true || this.planetCrows?.playing === true || this.planet?.talking === true;
   }
 
   /**
@@ -10190,12 +10195,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.wayOutLights.slice(open.length).forEach((glow) => glow.setVisible(false));
     const view = this.cameras.main.worldView;
     const zoom = this.cameras.main.zoom ?? 1;
+    // BLUE and who he brought are the other colour in it, from when he has been seen to keep his word.
+    const his = this.runSession?.rivalAceCame === true && this.aceAtHeel?.sprite.visible ? this.npcSprites.get(this.aceAtHeel.hunterId) : undefined;
     const kept = [
       { x: (this.player.x + TILE_SIZE / 2 - view.x) * zoom, y: (this.player.y + this.player.height / 2 - view.y) * zoom, radius: KEPT_ROUND_THE_PLAYER_PX * zoom * (held?.round ?? 1) },
       ...open.map(({ x, y }) => ({ x: (x - view.x) * zoom, y: (y - view.y) * zoom, radius: (WAY_OUT_GLOW.width / 2) * zoom })),
     ];
     // The nearest three: more than that are never on one screen.
     kept.splice(1, kept.length, ...kept.slice(1).sort((a, b) => Math.hypot(a.x - kept[0].x, a.y - kept[0].y) - Math.hypot(b.x - kept[0].x, b.y - kept[0].y)).slice(0, 3));
+    if (his?.visible) {
+      kept.splice(1, kept.length, { x: (his.x + TILE_SIZE / 2 - view.x) * zoom, y: (his.y + his.height / 2 - view.y) * zoom, radius: KEPT_ROUND_HIM_PX * zoom }, ...kept.slice(1, 3));
+    }
     this.colourDrain?.render(colourGone(this.raidEnding), kept, instruments);
   }
 

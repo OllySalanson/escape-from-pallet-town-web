@@ -130,7 +130,7 @@ export class LookPainter {
     this.painter.paint(
       inks,
       camera,
-      [...this.others, ...(entrance?.standing(ms) ?? []), ...(beside ? standing(beside, deep, Math.floor(ms / 230) % 2, this.bringing(beside, ms, down)) : []), ...(partner ? standing(partner, deep, Math.floor(ms / 230) % 2, { aside: -moved.aside, lift: moved.lift }) : []), ...standing(you, deep, 0, moved), ...standing(hunter, deep, 0, entrance?.them?.(ms))],
+      [...this.others, ...(entrance?.standing(ms) ?? []), ...(beside ? standing(deep ? { ...beside, from: (_side, step) => beside.from('right', step) } : beside, deep, Math.floor(ms / 230) % 2, this.bringing(beside, ms, down)) : []), ...(partner ? standing(partner, deep, Math.floor(ms / 230) % 2, { aside: -moved.aside, lift: moved.lift }) : []), ...standing(you, deep, 0, moved), ...standing(hunter, deep, 0, entrance?.them?.(ms))],
       { down: deep, laid: entrance?.ground(ms), over: entrance?.shade?.(ms) },
     );
     if (!entrance) {
@@ -144,7 +144,11 @@ export class LookPainter {
     entrance?.over(inks, ms, down > 0.6 ? at : null);
   }
 
-  /** Where who they brought is by now: at their heels on the map, and at their side while the view is down behind them, off its feet as the name goes up. */
+  /**
+   * Where who they brought is by now: at their heels on the map, and at their side while
+   * the view is down behind them, off its feet as the name goes up. There it is seen
+   * looking up at them, not at you: the back of it could have been anybody.
+   */
   private bringing({ foot }: Standing, ms: number, down: number): MovedAbout {
     const { hunter, you } = this.kit;
     const long = Math.max(1, Math.hypot(you.foot.x - hunter.foot.x, you.foot.y - hunter.foot.y));
