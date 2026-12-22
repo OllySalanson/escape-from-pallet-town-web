@@ -879,6 +879,9 @@ try {
     await wait(300);
     await shot('the-result-settled');
     say(`the next card: ${(await page.evaluate(`document.querySelector('[data-next-card]')?.innerText ?? 'none'`)).replace(/\s+/g, ' ')}`);
+    if (film) {
+      await wait(4500);
+    }
     // L opens the full report: every word on it, as a newcomer reads it.
     await tap('KeyL');
     await wait(800);

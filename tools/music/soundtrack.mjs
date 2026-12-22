@@ -27,19 +27,17 @@ await server.listen();
 const { port } = server.httpServer.address();
 const browser = await launchBrowser({ window: { width: 400, height: 300 } });
 try {
-  const timelines = {};
-  const pages = [];
-  for (const style of (option('styles') ?? 'A,B').split(',')) {
+  // Each on a page of its own, side by side: a play is about as long to work out as a third of it is to hear.
+  const pages = await Promise.all((option('styles') ?? 'A,B').split(',').map(async (style) => {
     const page = await browser.openPage(`http://127.0.0.1:${port}/tools/music/soundtrack.html`);
     await page.waitFor(`typeof window.soundtrack === 'object'`, { what: 'the player', timeoutMs: 60_000 });
     // A page is not heard until it has been pressed.
     await page.tap('Space');
     const began = Date.now();
     const heard = await page.evaluate(`window.soundtrack.render(${played}, ${JSON.stringify(style)})`);
-    timelines[style] = heard.timeline;
     console.log(`${style}: ${(heard.frames / heard.rate).toFixed(1)}s worked out in ${((Date.now() - began) / 1000).toFixed(1)}s, loudest ${(20 * Math.log10(heard.peak)).toFixed(1)}dB`);
-    pages.push({ style, page, heard });
-  }
+    return { style, page, heard };
+  }));
   const gain = Number(option('gain') ?? LOUDEST / Math.max(...pages.map(({ heard }) => heard.peak)));
   for (const { style, page, heard } of pages) {
     const file = openSync(`${out}/${style}.wav`, 'w');
@@ -63,7 +61,7 @@ try {
     }
     closeSync(file);
   }
-  writeFileSync(`${out}/timeline.json`, `${JSON.stringify({ gain, timelines }, null, 2)}\n`);
+  writeFileSync(`${out}/timeline.json`, `${JSON.stringify({ gain, timelines: Object.fromEntries(pages.map(({ style, heard }) => [style, heard.timeline])) }, null, 2)}\n`);
 } finally {
   await browser.close();
   await server.close();
