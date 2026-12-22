@@ -22,6 +22,16 @@ describe("the player's own feet", () => {
     expect(walk(feet, 1, 'grass', false, 1000)[0]).not.toBeNull();
   });
 
+  it('never come one tile after another, however often the ground changes', () => {
+    const feet = new OwnFeet();
+    const edgeOfThePath = Array.from({ length: 60 }, (_, tile) => feet.step({ ground: tile % 2 ? 'grass' : 'paving', stoodMs: 0, hunted: tile > 30 }) !== null);
+    expect(edgeOfThePath.some((foot, tile) => foot && edgeOfThePath[tile + 1])).toBe(false);
+    // And the new ground is still told of, on the next tile of it.
+    const on = new OwnFeet();
+    walk(on, 1);
+    expect(walk(on, 2, 'boards').map((foot) => foot?.name)).toEqual([undefined, 'footBoards']);
+  });
+
   it('go out of notice as somebody walks on, and come back with a hunter, a stop or other ground', () => {
     const feet = new OwnFeet();
     const setOff = middle(heard(walk(feet, 12)));

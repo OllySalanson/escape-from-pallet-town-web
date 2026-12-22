@@ -72,6 +72,8 @@ export interface FootHeard {
 
 export class OwnFeet {
   private on: Footfall | undefined;
+  /** Ground they have come on to and not heard yet. */
+  private newGround = false;
   private tiles = 0;
   /** Feet heard since they set off. */
   private feet = 0;
@@ -80,15 +82,18 @@ export class OwnFeet {
   /** A step has landed: the foot that is heard, or null for one that is not. */
   public step({ ground, stoodMs, hunted, last = false }: Step): FootHeard | null {
     const name = ground && UNDERFOOT[ground];
-    const fresh = name !== this.on || stoodMs >= SETS_OFF_AFTER_MS;
+    const settingOff = stoodMs >= SETS_OFF_AFTER_MS || (this.tiles === 0 && this.foot === 0);
+    this.newGround ||= name !== this.on;
     this.on = name;
     this.tiles += 1;
-    if (fresh) {
+    if (settingOff || this.newGround) {
       this.feet = 0;
     }
-    if (!name || (!fresh && !last && this.tiles < (hunted ? TILES_A_FOOT_HUNTED : TILES_A_FOOT))) {
+    // Never two tiles running, or the edge of a path would patter.
+    if (!name || (!settingOff && !last && this.tiles < (hunted || this.newGround ? TILES_A_FOOT_HUNTED : TILES_A_FOOT))) {
       return null;
     }
+    this.newGround = false;
     this.tiles = 0;
     const [weight, pitch] = FEET[this.foot % FEET.length];
     this.foot += 1;
