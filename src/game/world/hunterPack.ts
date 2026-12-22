@@ -1004,7 +1004,7 @@ export class HunterPack {
   /** `comeFor`'s one hunter stood where it comes from, on its "!". Answers whether there was anywhere to stand it. */
   private comesOn(hunter: PackHunter, world: PackWorld, ways: readonly GridPosition[], headStartMs: number, sight?: PackSight, shape?: ChaseShape): boolean {
     const inSight = sight ? this.comingInSight(world, ways, sight, shape) : null;
-    const tile = inSight ?? this.comingFrom(world, ways, COME_FOR_MOST_STEPS, shape);
+    const tile = inSight ?? this.comingFrom(world, ways, shape && !shape.inSight ? shape.most : COME_FOR_MOST_STEPS, shape);
     if (!tile) {
       return false;
     }
@@ -1101,6 +1101,7 @@ export class HunterPack {
    */
   private comingFrom(world: PackWorld, ways: readonly GridPosition[], most: number = COME_FOR_MOST_STEPS, shape?: ChaseShape): GridPosition | null {
     const suits = suitsTheChase(world, ways.length > 0 ? this.walksToNearest(world, ways) : null, shape?.from);
+    const least = shape && !shape.inSight ? shape.least : COME_FOR_LEAST_STEPS;
     const start = world.player.y * world.width + world.player.x;
     const seen = new Set<number>([start]);
     let frontier = [start];
@@ -1126,7 +1127,7 @@ export class HunterPack {
           }
           seen.add(neighbour);
           next.push(neighbour);
-          if (steps < COME_FOR_LEAST_STEPS || Math.hypot(tile.x - world.player.x, tile.y - world.player.y) < HUNTER_ARRIVAL_CLEARANCE) {
+          if (steps < least || Math.hypot(tile.x - world.player.x, tile.y - world.player.y) < HUNTER_ARRIVAL_CLEARANCE) {
             continue;
           }
           const far = suits(tile, steps);
