@@ -229,6 +229,8 @@ export interface SecureSlot {
    * Quantities are capped to the matching quantity actually brought into the run.
    */
   readonly items?: readonly { readonly itemId: string; readonly quantity: number }[];
+  /** Pokemon caught on the raid that it kept (`run/catchKeptSafe.ts`): new to the stash, and home for good. */
+  readonly caught?: readonly Pokemon[];
 }
 
 /**
@@ -726,8 +728,12 @@ export class Stash {
         .filter((pokemonId) => pokemonId !== partnerId && broughtPokemonIds.includes(pokemonId))
         .slice(0, Math.max(0, limits.pokemon)),
     );
+    const roomForCatches = Math.max(0, limits.pokemon - protectedPokemonIds.size);
     if (partnerId !== null) {
       protectedPokemonIds.add(partnerId);
+    }
+    for (const pokemon of (secureSlot.caught ?? []).slice(0, roomForCatches)) {
+      this.addPokemon(pokemon);
     }
     for (const pokemonId of new Set(broughtPokemonIds)) {
       if (!protectedPokemonIds.has(pokemonId)) {

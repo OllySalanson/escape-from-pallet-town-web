@@ -360,18 +360,20 @@ describe('raid resolution hand-off', () => {
     expect(battleSceneSource).toContain('this.bag.remove(ball.id, 1)');
     // Both lost endings divide that pack the same way: a secured supply comes
     // home only if it was still in it, and only what was still in it was lost.
+    // Secured is what the locker holds at the end, not at the door: a catch may
+    // have put medicine out of it since (`run/catchKeptSafe.ts`).
     expect(sceneSource).toContain(
-      'const wipe = buildWipeSettlement(this.runSession.secureSlot.items ?? [], carriedOut);',
+      'const wipe = buildWipeSettlement(snapshot.secureSlot.items ?? [], carriedOut);',
     );
     expect(battleSceneSource).toContain(
-      'const wipe = buildWipeSettlement(this.runSession.secureSlot.items ?? [], carriedOut);',
+      'const wipe = buildWipeSettlement(snapshot.secureSlot.items ?? [], carriedOut);',
     );
     expect(sceneSource).toContain('items: wipe.destroyedItems },');
     expect(battleSceneSource).toContain('items: wipe.destroyedItems },');
     // (`session` is the raid's own session, held so a write storage refused can
     // be tried again at base - `run/unsavedEnding.ts`.)
-    expect(sceneSource).toContain('{ ...session.stashSecureSlot, items: wipe.securedItems }');
-    expect(battleSceneSource).toContain('{ ...session.stashSecureSlot, items: wipe.securedItems }');
+    expect(sceneSource).toContain('{ ...session.stashSecureSlot, items: wipe.securedItems, caught: snapshot.caughtPokemon.filter(');
+    expect(battleSceneSource).toContain('{ ...session.stashSecureSlot, items: wipe.securedItems, caught: snapshot.caughtPokemon.filter(');
     // And a survived raid banks the settlement's own gain rather than the
     // pickups it recorded: loot found and then drunk left the stash unchanged.
     expect(sceneSource).toContain('...settlement.supplies.filter(({ quantity }) => quantity > 0),');

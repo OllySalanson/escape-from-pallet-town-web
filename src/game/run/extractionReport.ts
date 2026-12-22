@@ -1298,8 +1298,8 @@ export function waitingLine(waiting: ReportGroup | undefined, there = false): st
 
 /**
  * Everything a survived raid ended holding outside the secure slot: the
- * deployed party it did not protect, every Pokemon it was carrying home, and
- * whatever was in the pack that the slot was not holding - found or brought.
+ * deployed party it did not protect, every catch it was carrying home that the
+ * slot was not keeping (`catchKeptSafe.ts`), and whatever was in the pack that the slot was not holding - found or brought.
  * A contract's reward is paid at base and was never in the pack, so it is read
  * off the pack rather than the ledger.
  */
@@ -1310,7 +1310,7 @@ function exposedGroup(
   carriedOut: BagContents | undefined,
 ): ReportGroup {
   return {
-    pokemon: [...risked.pokemon, ...snapshot.caughtPokemon.map(toReportPokemon)],
+    pokemon: [...risked.pokemon, ...snapshot.caughtPokemon.filter((caught) => !protectedPokemon(snapshot).includes(caught)).map(toReportPokemon)],
     items:
       carriedOut === undefined
         ? risked.items

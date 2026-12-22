@@ -15697,7 +15697,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
 
-    const result = this.runSession.manager.resolveWipe(this.runSession.secureSlot);
+    const result = this.runSession.manager.resolveWipe();
     const snapshot = this.runSession.manager.snapshot();
     // Out of time and nowhere near out: the world fades to black under the
     // clock's last bell, and the lost raid's card comes up out of the black
@@ -15711,7 +15711,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The pack the clock ran out on is what divides the loss: only a secured
     // supply still in it comes home, and only what is still in it was lost with
     // the raid. Anything missing from it was spent, and is reported as spent.
-    const wipe = buildWipeSettlement(this.runSession.secureSlot.items ?? [], carriedOut);
+    const wipe = buildWipeSettlement(snapshot.secureSlot.items ?? [], carriedOut);
     const settledElsewhere = !new SaveManager().ownsRaid(this.runSession.raidId);
     this.recordRaid('wiped');
     const session = this.runSession;
@@ -15730,7 +15730,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       new SaveManager().settleWipe(
         session.broughtPokemonIds,
         session.broughtItems,
-        { ...session.stashSecureSlot, items: wipe.securedItems },
+        { ...session.stashSecureSlot, items: wipe.securedItems, caught: snapshot.caughtPokemon.filter((pokemon) => !caughtAndLost.includes(pokemon)) },
         // A secured Pokemon comes home in the state the raid left it in.
         deployedRaidCondition(session.broughtPokemonIds, snapshot),
         // The pack the clock ran out on goes with the raid. It was never in the bag -
