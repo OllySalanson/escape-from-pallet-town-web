@@ -70,7 +70,7 @@ export interface DecorateInput {
   readonly putAway?: boolean;
   /** Escape: drop what is in hand, or stop decorating. */
   readonly back?: boolean;
-  /** H: stop decorating. */
+  /** H: stop decorating, what is in hand put down where it is shown. */
   readonly done?: boolean;
 }
 
@@ -125,12 +125,13 @@ export class DecorateMode {
   }
 
   /**
-   * One frame's keys. Returns false once decorating is over - the held piece,
-   * if any, gone back where it came from.
+   * One frame's keys. Returns false once decorating is over: a piece still in
+   * hand stays where it was shown, or goes back where it came from if it will
+   * not go there.
    */
   public update(input: DecorateInput): boolean {
     if (input.done || (input.back && !this.state.held)) {
-      this.act({ kind: 'cancel' });
+      this.act({ kind: 'let-go' });
       audioManager.play('menuClose');
       return false;
     }
@@ -268,7 +269,7 @@ export class DecorateMode {
         return;
       }
       dragging = false;
-      this.letGo();
+      this.act({ kind: 'let-go' });
     };
     /** Let go off the game altogether: nowhere was chosen, so it goes back. */
     const upOutside = (): void => {
@@ -305,21 +306,6 @@ export class DecorateMode {
       scene.input.off(Phaser.Input.Events.POINTER_WHEEL, wheel);
       canvas?.removeEventListener('contextmenu', noMenu);
     });
-  }
-
-  /**
-   * A drag let go: put down where it is, or - refused - back where it came
-   * from (the box, for one taken out of it), with the reason kept in the panel.
-   */
-  private letGo(): void {
-    this.act({ kind: 'press' });
-    if (!this.state.held) {
-      return;
-    }
-    const refusal = this.refusal;
-    this.act({ kind: 'cancel' });
-    this.refusal = refusal;
-    this.draw();
   }
 
   // -- drawing ---------------------------------------------------------------

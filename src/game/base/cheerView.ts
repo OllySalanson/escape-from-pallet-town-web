@@ -4,6 +4,7 @@ import type { SoundEffectName } from '../audio/soundEffects';
 import { iconTextureKey, itemIconName } from '../ui/icons';
 import { CHEER_DEPTH } from '../world/depths';
 import type { Badge } from './badgeCase';
+import { badgeTexture } from './badgePicture';
 import {
   BADGE_SCALE,
   badgePose,
@@ -196,29 +197,4 @@ export class CheerView {
       this.sky.clear();
     }
   }
-}
-
-/** A badge's eight-pixel art as a texture, made once per game. */
-function badgeTexture(scene: Phaser.Scene, badge: Badge): string {
-  const key = `vale-badge-${badge.bossId}`;
-  if (scene.textures.exists(key)) {
-    return key;
-  }
-  const canvas = scene.textures.createCanvas(key, 8, 8);
-  const context = canvas?.getContext();
-  if (!canvas || !context) {
-    return key;
-  }
-  badge.art.forEach((row, y) => {
-    [...row].forEach((cell, x) => {
-      const ink = badge.ink[cell as keyof Badge['ink']];
-      if (ink) {
-        context.fillStyle = ink;
-        context.fillRect(x, y, 1, 1);
-      }
-    });
-  });
-  canvas.refresh();
-  canvas.setFilter(Phaser.Textures.FilterMode.NEAREST);
-  return key;
 }

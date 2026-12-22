@@ -85,7 +85,7 @@ export function homeUseOf(item: ItemDefinition): HomeUse {
  * packing. This used to send a player to THE BENCH's care chips, which went
  * with the bench when it became TEAM (#919).
  */
-export const MEDICINE_AT_BASE = 'the POKÉMON CENTER';
+export const MEDICINE_AT_BASE = 'THE POKéMON CENTER';
 
 /**
  * Where a thing is used, in one sentence, for every thing that is not used here.
@@ -99,15 +99,15 @@ export function whereItIsUsed(item: ItemDefinition): string {
   }
   switch (item.effect.type) {
     case 'machine':
-      return 'Press ENTER to read it to one of your Pokémon, here or in a raid.';
+      return 'Press ENTER to read it to one of your POKéMON, here or in a raid.';
     case 'evolution-stone':
-      return 'Press ENTER to use it on one of your Pokémon it would evolve.';
+      return 'Press ENTER to use it on one of your POKéMON it would evolve.';
     case 'capture-modifier':
       return 'Pack it at the rack in THE RAID ARENA to throw it in a raid.';
     case 'material':
-      return 'Brock takes it at his workshop, for the rungs of his ladder.';
+      return 'BROCK takes it at his workshop, for the rungs of his ladder.';
     case 'currency':
-      return "Spent at Bill's shelf and his berth, and at the boutique.";
+      return "Spent at BILL's shelf and his berth, and at THE BOUTIQUE.";
     case 'rod':
       return 'Pack it to fish in a raid. In the harbour, face the sea and press SPACE.';
     case 'pickaxe':
@@ -131,7 +131,7 @@ export function whereItIsUsed(item: ItemDefinition): string {
       return 'Worn from YOUR WARDROBE, upstairs in THE BOLTHOLE.';
     default:
       if (item.category === ItemCategory.Held) {
-        return 'Give it to one of your Pokémon on your TEAM (P).';
+        return 'Give it to one of your POKéMON on TEAM (P).';
       }
       return 'Pack it at the rack in THE RAID ARENA to use it in a raid.';
   }

@@ -64,8 +64,11 @@ import {
 } from '../world/bicycle';
 
 import { PLANET_FISHING_CELL, PLANET_FISHING_PATH, PLANET_FISHING_TEXTURE } from '../world/planetFishingView';
+import { PLANET_NET_CELL, PLANET_NET_PATH, PLANET_NET_TEXTURE } from '../world/planetNet';
+import { PLANET_TUG_CELL, PLANET_TUG_PATH, PLANET_TUG_TEXTURE } from '../world/planetTugView';
 import { PLANET_GRANNY_CELL, PLANET_GRANNY_PATH, PLANET_GRANNY_TEXTURE } from '../world/planetGranny';
 import { PLANET_HOLE_PATH, PLANET_HOLE_TEXTURE } from '../world/planetHoleView';
+import { PLANET_SCARECROWS_CELL, PLANET_SCARECROWS_PATH, PLANET_SCARECROWS_TEXTURE } from '../world/planetScarecrowsView';
 import { PLANET_LAUNCH_CELL, PLANET_LAUNCH_PATH, PLANET_LAUNCH_TEXTURE } from '../world/planetLaunchView';
 import { WEARABLES_ASSET_PATH, WEARABLES_TEXTURE } from '../look/lookTexture';
 import { ARENA_STILL_TEXTURES, arenaStillPath } from '../base/arenaStillArt';
@@ -130,7 +133,10 @@ export class BootScene extends Phaser.Scene {
     art.image(PLANET_THINGS_TEXTURE, PLANET_THINGS_PATH);
     art.spritesheet(PLANET_LAUNCH_TEXTURE, PLANET_LAUNCH_PATH, { frameWidth: PLANET_LAUNCH_CELL, frameHeight: PLANET_LAUNCH_CELL });
     art.image(PLANET_HOLE_TEXTURE, PLANET_HOLE_PATH);
+    art.spritesheet(PLANET_SCARECROWS_TEXTURE, PLANET_SCARECROWS_PATH, PLANET_SCARECROWS_CELL);
     art.spritesheet(PLANET_FISHING_TEXTURE, PLANET_FISHING_PATH, { frameWidth: PLANET_FISHING_CELL, frameHeight: PLANET_FISHING_CELL });
+    art.spritesheet(PLANET_NET_TEXTURE, PLANET_NET_PATH, { frameWidth: PLANET_NET_CELL, frameHeight: PLANET_NET_CELL });
+    art.spritesheet(PLANET_TUG_TEXTURE, PLANET_TUG_PATH, { frameWidth: PLANET_TUG_CELL, frameHeight: PLANET_TUG_CELL });
     art.spritesheet(PLANET_GRANNY_TEXTURE, PLANET_GRANNY_PATH, { frameWidth: PLANET_GRANNY_CELL, frameHeight: PLANET_GRANNY_CELL });
     // THE RAID ARENA's stands, and its pit's podium and rings of steps: the
     // same for every save, so painted once by a script rather than by the hall

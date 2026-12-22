@@ -5,7 +5,10 @@
  * switch at the top. A hunter's own way in (`hunterEntrance.ts`) is counted under
  * their name, since it is played once for each of them. No imports.
  */
-export const CAMERA_MOMENTS = ['dive', 'eyes', 'ship', 'bird', 'lorelei'] as const;
+export const CAMERA_MOMENTS = ['dive', 'eyes', 'ship', 'bird', 'lorelei', 'bruno', 'agatha', 'blue', 'lance'] as const;
+
+/** Places whose name is written across the sky the first time a save comes to them (`feel/firstSight.ts`), counted with the rest: once each. */
+export const FIRST_SIGHTS = ['stormcrown', 'lost-garden', 'ember-isle', 'frostreef', 'moor-chapel'] as const;
 
 /**
  * How long the camera is left alone between two of them, on the raid's clock. The
@@ -14,6 +17,6 @@ export const CAMERA_MOMENTS = ['dive', 'eyes', 'ship', 'bird', 'lorelei'] as con
  */
 export const CAMERA_RESTS_MS = 5_000;
 
-export type CameraMoment = (typeof CAMERA_MOMENTS)[number];
+export type CameraMoment = (typeof CAMERA_MOMENTS)[number] | (typeof FIRST_SIGHTS)[number];
 
 export type MomentsSeen = Readonly<Partial<Record<CameraMoment, number>>>;

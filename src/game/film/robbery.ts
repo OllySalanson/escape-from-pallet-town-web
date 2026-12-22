@@ -17,6 +17,8 @@ const PIKACHU = 25;
 const SHIP_FROM = 480;
 const SHIP_MS = 2000;
 const HARBOUR_FROM = TITLE_SHOT_MS + SHIP_MS;
+/** The first of the two is down. */
+const LANDS_AT = 2020;
 /** Once the bubble is up, and before the ship moves. */
 const REHEARSED_FROM = 4000;
 
@@ -28,7 +30,7 @@ export const ROBBERY: Film<RobberyTold> = {
     { atMs: 200, effect: 'planetLooms' },
     { atMs: 1620, effect: 'planetHums' },
     // They land, one and two; up goes the A, off goes the L, and in goes the N.
-    { atMs: 2020, effect: 'landThud' },
+    { atMs: LANDS_AT, effect: 'landThud' },
     { atMs: 2220, effect: 'landThud' },
     { atMs: 2660, effect: 'ledgeHop' },
     { atMs: 3060, effect: 'spin' },
@@ -49,6 +51,8 @@ export const ROBBERY: Film<RobberyTold> = {
     { atMs: HARBOUR_FROM + 4200, effect: 'diveWind' },
     { atMs: HARBOUR_FROM + 5080, effect: 'firework' },
   ],
+  // The title's own tune is still going. The first of them lands on it.
+  music: () => [{ atMs: LANDS_AT, theme: 'robbery' }],
   words: [...TITLE_WORDS, 'TEAM PLANET', ...HARBOUR_WORDS],
   endsIn: 'picture',
   still: { atMs: 4400, holdMs: 2600 },

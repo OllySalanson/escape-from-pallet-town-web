@@ -78,6 +78,12 @@ export const TURN: Film<TurnTold> = {
     { atMs: OUT_AGAIN[0] + 60, effect: 'planetLooms' },
     ...[0, 90, 170, 240, 300, 360, 420, 480, 540].map((after) => ({ atMs: WALL[0] + after, effect: 'paperSlap' }) as const),
   ],
+  // Nothing at all under "I am not bored any more", nor until what it does has begun.
+  music: () => [
+    { atMs: 0, theme: 'teamPlanet' },
+    { atMs: LINES[0].to, theme: null },
+    { atMs: STAMPED, theme: 'teamPlanet' },
+  ],
   words: [...LINES.map(({ said }) => said), ...Object.values(WANTED_WORDS)],
   endsIn: 'white',
   still: { atMs: 5200, holdMs: 2800 },

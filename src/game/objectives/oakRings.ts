@@ -14,6 +14,9 @@ import type { WirelessThing } from './oakWireless';
  * nothing about them that the edge has not, only where to look for more.
  *
  * Each piece of news rings once a raid, so there are three rings at the most.
+ * It keeps while a hunter is what is happening, and while anybody is talking
+ * (`WorldScene.listenForOakNews`): two new players had his key go gold in the
+ * very second a hunter jumped out at them, three raids in four (22 Dec 2026).
  */
 
 /** What Oak rings about: the hunters have come out, the job is done and wants taking home, the clock is short. */
@@ -24,13 +27,6 @@ export const OAK_RINGS_CLOCK_MS = 60_000;
 
 /** How long the key shakes for when it rings; lit, it stays lit until it is answered. */
 export const OAK_RING_SHAKE_MS = 1_200;
-
-/**
- * How long the ring waits when the hunters come out: their own sting
- * (`hunterArrival`, about 0.6s) sounds first, and the ring is heard after it
- * rather than under it.
- */
-export const OAK_RING_AFTER_STING_MS = 800;
 
 /** How the raid stands, as far as Oak's news goes. */
 export interface OakNewsState {

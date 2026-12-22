@@ -2,9 +2,12 @@ import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { hunterRival } from '../world/hunters';
-import { HUNTER_ENTRANCES, HUNTER_PLATES, plateFace, type Entrance, type OwnEntrance } from './hunterEntrance';
+import { NAMED_MS, type Entrance } from './entrance';
+import { HUNTER_ENTRANCES, type OwnEntrance } from './hunterEntrance';
 import { LookPainter, heartBeats, lookMs, type Standing } from './hunterEyes';
+import { HUNTER_PLATES, plateFace } from './hunterPlate';
 import type { Screen, Spot } from './landPaint';
+import type { WindowLight } from '../base/homeClock';
 import { PixelReader } from './pixelReader';
 import { raidLand, standingAbout, type RaidPlace } from './raidLand';
 import type { PlayedMoment } from './raidMoment';
@@ -32,6 +35,8 @@ export interface LookOptions {
   readonly first?: OwnEntrance | null;
   /** Whether a tile is ground that something could be laid on. */
   readonly open?: (x: number, y: number) => boolean;
+  /** It got far enough to have been seen: until their name is up, for one who has a way in. */
+  readonly seen?: () => void;
   /** It has ended, with whatever of theirs is still on the ground. */
   readonly over: (entrance: Entrance | null) => void;
 }
@@ -41,19 +46,19 @@ export const footOf = ({ x, y, displayWidth, displayHeight, originX, originY }: 
 
 export const standingAs = (reader: PixelReader, { sprite, facing, frame }: Seen): Standing => ({ foot: footOf(sprite), facing, from: (side, step) => reader.inks(sprite.texture.key, frame(side, step)) });
 
-function entranceOf(reader: PixelReader, screen: Screen, who: OwnEntrance, hunter: Spot, you: Spot, open: (x: number, y: number) => boolean): Entrance | null {
+function entranceOf(reader: PixelReader, screen: Screen, light: WindowLight, who: OwnEntrance, hunter: Spot, you: Spot, open: (x: number, y: number) => boolean): Entrance | null {
   const plate = HUNTER_PLATES[who];
   const face = plateFace(reader, who);
-  return plate && face ? HUNTER_ENTRANCES[who]({ screen, name: hunterRival(who).name, face, plate, hunter, you, open }) : null;
+  return plate && face ? HUNTER_ENTRANCES[who]({ screen, light, name: hunterRival(who).name, face, plate, hunter, you, open }) : null;
 }
 
 /** The view through a hunter's eyes (`hunterEyes.ts`), over the raid as it stands. */
-export function hunterLook(scene: Phaser.Scene, { place, tile, whole, hunter, you, partner, first, open, over }: LookOptions): PlayedMoment {
+export function hunterLook(scene: Phaser.Scene, { place, tile, whole, hunter, you, partner, first, open, seen, over }: LookOptions): PlayedMoment {
   const reader = new PixelReader(scene.textures);
   const about = standingAs(reader, you);
   const them = standingAs(reader, hunter);
   const screen = { width: scene.scale.width, height: scene.scale.height };
-  const entrance = first ? entranceOf(reader, screen, first, them.foot, about.foot, open ?? (() => true)) : null;
+  const entrance = first ? entranceOf(reader, screen, place.light, first, them.foot, about.foot, open ?? (() => true)) : null;
   const painter = new LookPainter({
     screen,
     whole,
@@ -67,6 +72,8 @@ export function hunterLook(scene: Phaser.Scene, { place, tile, whole, hunter, yo
   });
   return {
     lasts: lookMs(whole),
+    seenAtMs: entrance ? NAMED_MS : undefined,
+    seen,
     paint: (inks, ms, middle) => painter.paint(inks, ms, middle),
     sounds: (was, ms) => {
       if (entrance) {

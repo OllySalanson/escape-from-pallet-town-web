@@ -43,7 +43,7 @@ vi.mock('../ui/MoveChooserOverlay', () => ({
   },
 }));
 
-import { Bag } from '../items';
+import { Bag, RAID_BAG_GRID } from '../items';
 import { usableBattleItems } from '../pokemon/battle/battleItems';
 import {
   CHARMANDER,
@@ -75,7 +75,7 @@ import type { ExtractionReport } from '../run/extractionReport';
 import { heldTrainerId } from '../world/heldThings';
 import { HUNTER_SEARCH_MS, createHunterState } from '../world/hunter';
 import { SaveManager } from '../save/SaveManager';
-import { BALL_THROWN_LINE_MS, BattleScene, CATCH_SHAKE_LINE_MS, UNSEEN_TEXTURE } from './BattleScene';
+import { BALL_THROWN_LINE_MS, BattleScene, CATCH_SHAKE_LINE_MS, SAID_BLOW_MS, SAID_LINE_MS, UNSEEN_TEXTURE } from './BattleScene';
 import { combatantSpot, partySlotLayout, PARTY_SLOT, seatedSpriteY } from './battlePresentation';
 import { iconTextureKey, itemIconName } from '../ui/icons';
 import { audioManager } from '../audio/AudioManager';
@@ -238,6 +238,10 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
       if (messages.length > 0) {
         lineShown?.(0);
       }
+    }),
+    showPassing: vi.fn((message: string) => {
+      dialog.showMessage(message);
+      return true;
     }),
     advance: vi.fn(),
     holdWithNote: vi.fn(),
@@ -595,6 +599,57 @@ describe('BattleScene command presentation', () => {
     expect(read()).toBe(4);
   });
 
+  it('waits for a line to be read once a fight, and moves on by itself when it says the same again', () => {
+    // A new phone player, 22 Dec 2026: 250 taps through one roadside fight, most
+    // of them on "It's not very effective..." and the two TACKLEs beside it.
+    const { scene, dialog } = createBattleSceneHarness({ authoredTrainer: true });
+    Object.assign(scene as object, { commandTexts: [] });
+    const timers: { ms: number; run: () => void }[] = [];
+    Object.assign(scene as object, { time: { now: 0, delayedCall: (ms: number, run: () => void) => timers.push({ ms, run }) } });
+    const internals = scene as unknown as {
+      showCombatEvents(events: readonly BattleEvent[]): void;
+      onMessagesComplete(): void;
+      isPresentingCombatEvents: boolean;
+    };
+    const passing = (dialog as unknown as { showPassing: ReturnType<typeof vi.fn> }).showPassing;
+    const turn: readonly BattleEvent[] = [
+      { type: 'used-move', user: 'player', name: 'Bulbasaur', move: 'Tackle', target: 'enemy', damage: 2 },
+      { type: 'effectiveness', multiplier: 0.5 },
+      { type: 'fainted', user: 'enemy', name: 'Geodude' },
+    ];
+    const playOut = (): void => {
+      internals.showCombatEvents(turn);
+      for (let presses = 0; internals.isPresentingCombatEvents && presses < 10; presses += 1) {
+        internals.onMessagesComplete();
+      }
+    };
+
+    playOut();
+    expect(passing).not.toHaveBeenCalled();
+    expect(timers.filter(({ ms }) => ms === SAID_LINE_MS || ms === SAID_BLOW_MS)).toHaveLength(0);
+
+    playOut();
+    // The blow goes by whole, its thud says the rest, and only the faint waits to be read again.
+    const [blow, , faint] = dialog.shownMessages;
+    expect(dialog.shownMessages.slice(3)).toEqual([blow, faint]);
+    expect(passing.mock.calls.map((call: unknown[]) => call[0])).toEqual([blow]);
+    expect(timers.filter(({ ms }) => ms === SAID_BLOW_MS)).toHaveLength(1);
+
+    // A blow that lands hard is worth saying again, and goes by itself too.
+    const hard: readonly BattleEvent[] = [turn[0], { type: 'effectiveness', multiplier: 2 }];
+    const play = (events: readonly BattleEvent[]): string[] => {
+      const from = dialog.shownMessages.length;
+      internals.showCombatEvents(events);
+      for (let presses = 0; internals.isPresentingCombatEvents && presses < 10; presses += 1) {
+        internals.onMessagesComplete();
+      }
+      return dialog.shownMessages.slice(from);
+    };
+    expect(play(hard)).toEqual([blow, "It's super effective!"]);
+    expect(play(hard)).toEqual([blow, "It's super effective!"]);
+    expect(timers.filter(({ ms }) => ms === SAID_LINE_MS)).toHaveLength(1);
+  });
+
   it('tells test mode the HP the plate shows, which falls with the line that says so', () => {
     // Three AI playtesters on 23 Nov 2026 read the hit landing before it was
     // announced: the turn is resolved before its lines, and test mode read the
@@ -926,7 +981,7 @@ describe('escaping the hunter', () => {
     const { scene } = createBattleSceneHarness({ hunterBattle: true, runSession });
     const fight = scene as unknown as { trainer: { party: Pokemon[] }; foesFought: Pokemon[]; state: { enemy: object }; fleeFromHunter(): void };
     const [lead] = fight.trainer.party;
-    runSession.hunterTeams = { blue: { best: false, party: fight.trainer.party, gotAway: false } };
+    runSession.hunterTeams = { blue: { late: false, party: fight.trainer.party, gotAway: false } };
     fight.foesFought = [...fight.trainer.party];
     fight.state = { ...fight.state, enemy: { ...fight.state.enemy, currentHp: 3 } };
     Object.assign(scene as object, { returnToWorld: vi.fn() });
@@ -934,7 +989,7 @@ describe('escaping the hunter', () => {
     fight.fleeFromHunter();
 
     expect(lead.currentHp).toBe(3);
-    expect(runSession.hunterTeams.blue).toEqual({ best: false, party: [lead], gotAway: true });
+    expect(runSession.hunterTeams.blue).toEqual({ late: false, party: [lead], gotAway: true });
   });
 
   it('hands the disengaged hunter back to the world so pursuit resumes from the fallback tile', () => {
@@ -3106,12 +3161,45 @@ describe('a catch the pack has no room for', () => {
   });
 
   /**
+   * A new phone player's first ball, with a pack they had filled on the way:
+   * "No room in the pack!", and a list of squares to free (22 Dec 2026).
+   */
+  it("never stops a save's very first catch, which walks out beside the player, and stops the next as ever", () => {
+    const manager = new RunManager();
+    const runSession = { ...createActiveRunSession(manager, {}, {}, [], []), plan: { catchLesson: true } as unknown as RunPlan };
+    manager.startRun({ party: [new Pokemon(CHARMANDER, 5)], items: [] }, { mapId: 'route-1', durationMs: 60_000 });
+    const bag = new Bag({ potion: 17, 'poke-ball': 2 }, RAID_BAG_GRID);
+    const throwAt = (level: number) => {
+      const { scene, dialog } = createBattleSceneHarness({ bag, runSession, wild: new Pokemon(PIDGEY, level) });
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const battle = scene as unknown as { mode: string; throwBall(index: number): void; onMessagesComplete(): void };
+      battle.throwBall(0);
+      for (let step = 0; step < 20 && battle.mode !== 'make-room' && manager.snapshot().caughtPokemon.length === 0; step += 1) {
+        battle.onMessagesComplete();
+      }
+      vi.restoreAllMocks();
+      return dialog.shownMessages;
+    };
+
+    expect(throwAt(2)).not.toContain('No room in the pack!');
+    expect(manager.snapshot().caughtPokemon).toHaveLength(1);
+    expect(manager.snapshot().walkingCatch).toBe(manager.snapshot().caughtPokemon[0]);
+    // Nothing was put down for it, and it takes no square.
+    expect(bag.count('potion')).toBe(17);
+    expect(bag.cargo).toEqual([]);
+
+    expect(throwAt(3)).toContain('No room in the pack!');
+    expect(bag.count('poke-ball')).toBe(1);
+  });
+
+  /**
    * KEEP THE PACK led the list and the cursor opened on it, so a steady press
    * called the catch off: Hana's MEOWTH (the usability re-test, 15 Dec 2026).
-   * The kinds lead now, and the cursor opens on the first that makes the room.
+   * The kinds lead now, and the cursor opens on the one that makes the room
+   * and would be missed least.
    */
-  it('opens on the first kind that makes the room, with KEEP THE PACK last', () => {
-    // A Potion's square is not a seat for a 2x2 Bulbasaur; the crate's four are.
+  it('opens on what would be missed least of what makes the room, with KEEP THE PACK last', () => {
+    // Three Potions would do it too; a found crate goes first.
     const bag = new Bag({ potion: 13, 'parts-crate': 1, 'poke-ball': 1 });
     const { scene, press, renderedTexts } = open(bag);
     const internals = scene as unknown as {
@@ -3132,7 +3220,7 @@ describe('a catch the pack has no room for', () => {
     expect(listed.map((text) => text.replace(/^▶ /, '').split(' ×')[0])).toEqual(['POTION', 'PARTS CRATE', 'KEEP THE PACK']);
     expect(internals.commandTexts[internals.selectedCommand - internals.makeRoomPage * 6]?.text).toContain('PARTS CRATE');
     // And the prompt above the rows answers that row.
-    expect(rows).toContain('Frees 4 squares - the ball follows.');
+    expect(rows).toContain('Put down 1 PARTS CRATE - the ball follows.');
   });
 
   it('takes no press for a moment, so the one made through the refusal never puts anything down', () => {
@@ -3160,7 +3248,7 @@ describe('a catch the pack has no room for', () => {
 
     clock.now += RELEASE_ARMING_MS;
     internals.confirm();
-    expect(bag.count('potion')).toBe(16);
+    expect(bag.count('potion')).toBe(14);
   });
 
   it('keeps every row inside the panel, a disc with a long name included', () => {
@@ -3267,13 +3355,15 @@ describe('a catch the pack has no room for', () => {
       press('POKé BALL ×1');
       (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
       // A 2x2 Bulbasaur needs four squares together, and the ball thrown is
-      // one of them - so three Potions buy the room and the first two drops
-      // leave the panel open.
-      for (let drop = 0; drop < 3; drop += 1) {
-        press('POTION ×', before);
-      }
+      // one of them - so three Potions buy the room, and one press puts the
+      // three of them down.
+      expect(read(renderedTexts).map(({ text }) => text)).toContain('Put down 3 POTIONS - the ball follows.');
+      press('POTION ×', before);
 
       expect(bag.count('potion')).toBe(14);
+      // Seen to go: the three of them on the field, and then the ball.
+      const pictures = (scene as unknown as { add: { image: { mock: { calls: unknown[][] } } } }).add.image.mock.calls.map((call) => call[2]);
+      expect(pictures.slice(-4)).toEqual([...Array.from({ length: 3 }, () => iconTextureKey(itemIconName('potion'))), iconTextureKey(itemIconName('poke-ball'))]);
       // The ball held over the refusal is the ball thrown, and only then.
       expect(bag.count('poke-ball')).toBe(0);
       expect((scene as unknown as { state: { outcome: string } }).state.outcome).toBe('caught');
@@ -3302,7 +3392,7 @@ describe('a catch the pack has no room for', () => {
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
     press('POTION ×', before);
 
-    expect(runSession.manager.snapshot().droppedItems).toEqual([{ itemId: 'potion', quantity: 1 }]);
+    expect(runSession.manager.snapshot().droppedItems).toEqual([{ itemId: 'potion', quantity: 3 }]);
   });
 
   it('keeps the pack, spends nothing, and hands the fight back whole', () => {
@@ -3358,11 +3448,10 @@ describe('a catch the pack has no room for', () => {
       (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
       const panelFrom = renderedTexts.length;
       press('POKé BALL ×1', before);
-      // The Great Ball thrown frees a square too, so two Potions finish the room.
-      for (let drop = 0; drop < 2; drop += 1) {
-        press('POTION ×', panelFrom);
-      }
+      // The Great Ball thrown frees a square too, so two Potions finish the room, in one press.
+      press('POTION ×', panelFrom);
 
+      expect(bag.count('potion')).toBe(13);
       expect(bag.count('poke-ball')).toBe(0);
       expect(bag.count('great-ball')).toBe(1);
     } finally {
@@ -3721,7 +3810,7 @@ describe('a ball that opens', () => {
 
   it.each([
     [0, 'Oh, no! The POKéMON broke free!'],
-    [1, 'Aww! It appeared to be caught!'],
+    [1, 'Oh, no! The POKéMON broke free!'],
     [2, 'Aargh! Almost had it!'],
     [3, 'Shoot! It was so close, too!'],
   ])('after %i shakes says "%s"', (shakes, line) => {

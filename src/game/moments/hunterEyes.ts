@@ -2,7 +2,7 @@ import type { WindowLight } from '../base/homeClock';
 import { DITHER, ink, into, unit } from '../homeward/homewardInks';
 import type { Direction } from '../movement/gridMovement';
 import { SPOTTED_BOXES, SPOTTED_TALL, SPOTTED_WIDE } from '../world/spottedMark';
-import type { Entrance } from './hunterEntrance';
+import { STILL, type Entrance, type MovedAbout } from './entrance';
 import type { Inked } from './inks';
 import { LandPainter, behind, cameraFor, downAndBack, eased, mapView, viewBetween, type LandCamera, type LandFigure, type Screen, type Spot } from './landPaint';
 import type { StandingLand } from './landStanding';
@@ -58,6 +58,7 @@ export function lookCamera(ms: number, whole: boolean, middle: Spot, hunter: Spo
 }
 
 const QUARTERS: readonly Direction[] = ['up', 'right', 'down', 'left'];
+const OPPOSITE: Readonly<Record<Direction, Direction>> = { up: 'down', down: 'up', left: 'right', right: 'left' };
 
 /** Which side of somebody facing this way is seen, looking this way at them. */
 export function sideSeen(facing: Direction, yaw: number): Direction {
@@ -107,27 +108,28 @@ export class LookPainter {
   public paint(inks: Uint32Array, ms: number, middle: Spot): void {
     const { screen, whole, hunter, you, partner, others, entrance } = this.kit;
     const { camera, down } = lookCamera(ms, whole, middle, hunter.foot, you.foot, screen);
-    const cold = entrance?.shiver(ms) ?? 0;
-    const standing = ({ foot, facing, from }: Standing, kept: boolean, step = 0, aside = 0): LandFigure[] => {
-      const picture = from(sideSeen(facing, camera.yaw), step);
-      return picture ? [{ x: foot.x + aside, y: foot.y, picture, kept }] : [];
+    const moved = entrance?.you(ms) ?? STILL;
+    const standing = ({ foot, facing, from }: Standing, kept: boolean, step = 0, { aside, lift, sunk = 0, at = foot, turned = false }: MovedAbout = STILL): LandFigure[] => {
+      const whole = from(sideSeen(turned ? OPPOSITE[facing] : facing, camera.yaw), step);
+      const rows = whole ? Math.ceil(whole.height * (1 - sunk)) : 0;
+      return whole && rows > 0 ? [{ x: at.x + aside, y: at.y, lift, picture: sunk > 0 ? { ...whole, height: rows, inks: whole.inks.subarray(0, rows * whole.width) } : whole, kept }] : [];
     };
     const deep = down > 0.25;
     this.painter.paint(
       inks,
       camera,
-      [...others, ...(entrance?.standing(ms) ?? []), ...(partner ? standing(partner, deep, Math.floor(ms / 230) % 2, -cold) : []), ...standing(you, deep, 0, cold), ...standing(hunter, deep)],
-      { down: deep, laid: entrance?.ground(ms) },
+      [...others, ...(entrance?.standing(ms) ?? []), ...(partner ? standing(partner, deep, Math.floor(ms / 230) % 2, { aside: -moved.aside, lift: moved.lift }) : []), ...standing(you, deep, 0, moved), ...standing(hunter, deep, 0, entrance?.them?.(ms))],
+      { down: deep, laid: entrance?.ground(ms), over: entrance?.shade?.(ms) },
     );
     if (!entrance) {
       this.closeIn(inks, down, ms);
     }
     const at = this.painter.seen(camera, you.foot);
     const marked = eased(ms, (whole ? LOOKS.whole : LOOKS.short).marked, (whole ? LOOKS.whole : LOOKS.short).marked + 80);
-    if (at && marked > 0 && down > 0.6) {
-      this.mark(at.x, at.y - 30 * at.scale - Math.round(Math.sin(marked * Math.PI) * 4));
+    if (at && marked > 0 && down > 0.6 && ms < (entrance?.unmarked ?? Infinity)) {
+      this.mark(at.x, at.y - (30 + moved.lift) * at.scale - Math.round(Math.sin(marked * Math.PI) * 4));
     }
-    entrance?.over(inks, ms);
+    entrance?.over(inks, ms, down > 0.6 ? at : null);
   }
 
   /** The dark coming in from the edges as somebody fixes on one thing. */

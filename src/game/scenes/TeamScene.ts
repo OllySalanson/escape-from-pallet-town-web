@@ -16,7 +16,7 @@ import { pickerEntries } from '../ui/boxPicker';
 import { fireRedCaps } from '../ui/fireRedCaps';
 import { fromMouse } from '../ui/gridArranging';
 import { itemIcon } from '../ui/icons';
-import { KitRoomStage } from '../ui/kitRoomStage';
+import { KitRoomStage, LOOK_MS } from '../ui/kitRoomStage';
 import { pressesTheRail } from '../ui/kitRoomView';
 import { MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
 import { playRefusal, screensMove } from '../ui/menuMotion';
@@ -36,6 +36,8 @@ export interface TeamSceneData {
   readonly openBag?: () => void;
   /** Asked as the screen closes for RESCUE, which is the hall's: its board hangs here only when it can be. */
   readonly openRescue?: () => void;
+  /** RESCUE's board is there for the first time ever, and is hung up as the screen opens. */
+  readonly rescueArrives?: boolean;
   /** Asked as the screen closes to change the only Pokémon for another first partner. */
   readonly openSwap?: () => void;
   /** Opened from THE CHEST in THE BOLTHOLE: who walks about its garden is chosen here too. */
@@ -70,6 +72,7 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
   private hallFlow: DeploymentFlow | undefined;
   private toBag: (() => void) | undefined;
   private toRescue: (() => void) | undefined;
+  private rescueArrives = false;
   private toSwap: (() => void) | undefined;
   private atHome = false;
   private game_: RestoredGame | undefined;
@@ -107,6 +110,7 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     this.hallFlow = data.flow;
     this.toBag = data.openBag;
     this.toRescue = data.openRescue;
+    this.rescueArrives = data.rescueArrives === true;
     this.toSwap = data.openSwap;
     this.atHome = data.chest === true;
     this.stage = new KitRoomStage();
@@ -150,6 +154,7 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
       }
     });
     this.overlay.stickyPreview = true;
+    this.overlay.pointerRests = LOOK_MS;
     this.overlay.onPointed = (control) => {
       if (this.drag?.dragging || this.looking) {
         return false;
@@ -345,6 +350,9 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
       }),
     );
     this.stage.stand(root, room, this.roomFor, (into) => paintTeamRoom(into, room));
+    if (this.rescueArrives) {
+      this.stage.hangUp(root, room.unit, '[data-rescue-open]', () => audioManager.play('doorShuts'));
+    }
     this.landing.forEach((id) => root.querySelector(one(id))?.classList.add('is-landing'));
     // Somebody in hand goes in for one of those on the bench, so the keys go nowhere else.
     overlay.keepCursorIn?.(this.hand?.kind === 'one' ? `.is-coming${ONES}` : this.hand ? ONES : `${ONES}, ${MORE}`);
@@ -926,6 +934,11 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     if (key === 'b' && this.toBag) {
       event.preventDefault();
       this.goTo(this.toBag);
+      return;
+    }
+    if (key === 'h' && this.toRescue) {
+      event.preventDefault();
+      this.goTo(this.toRescue);
       return;
     }
     if (pressesTheRail(event.key)) {

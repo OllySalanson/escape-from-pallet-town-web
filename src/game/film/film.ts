@@ -1,3 +1,5 @@
+import type { AudioTheme } from '../audio/AudioManager';
+import type { TuneState } from '../audio/music/score';
 import type { SoundEffectName } from '../audio/soundEffects';
 import type { Picture } from './pixels';
 
@@ -98,12 +100,24 @@ export interface FilmSound {
   readonly species?: number;
 }
 
+/** What the music does from a moment of a film on: whose tune it is, or nobody's. */
+export interface FilmMusic {
+  readonly atMs: number;
+  readonly theme: AudioTheme | null;
+  readonly state?: TuneState;
+}
+
+/** What is playing at a moment of a film, or undefined before it has had its say: whatever came in with it goes on. */
+export const musicAt = (music: readonly FilmMusic[], ms: number): FilmMusic | undefined => music.findLast(({ atMs }) => atMs <= ms);
+
 export interface Film<Told = undefined> {
   readonly id: string;
   readonly lengthMs: number;
   /** The end of the story, which is let run on to its credits. */
   readonly finale?: true;
   readonly sounds: readonly FilmSound[];
+  /** The music, in the order it changes; one with none leaves it as it finds it. Heard only with the music on. */
+  readonly music?: (told: Told) => readonly FilmMusic[];
   /** Every picture it asks for: a film whose pictures have not come is not waited for (`filmIsReady`). */
   readonly needs: readonly FilmSheet[];
   /** Every word said or shown in it, so they can be read without watching it. */
@@ -117,7 +131,7 @@ export interface Film<Told = undefined> {
 }
 
 /** What is wrong with a film, in words; nothing for a good one. */
-export function checkFilm(film: Omit<Film, 'open'>): readonly string[] {
+export function checkFilm(film: Omit<Film, 'open' | 'music'>): readonly string[] {
   const wrong: string[] = [];
   const cap = film.finale ? FINALE_CAP_MS : FILM_CAP_MS;
   if (film.lengthMs <= 0 || film.lengthMs > cap) {

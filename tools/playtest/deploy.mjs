@@ -18,13 +18,14 @@ export const GAME = 'window.__escapeFromPalletTownGame__';
 export const MISSION_LADDER = ['medicine-bag', 'bolthole-key', 'oaks-parcel', 'brocks-crate', 'tackle-box', 'old-amber', 'pattern-book', 'watering-can', 'library-book', 'feed-sack', 'ships-bell', 'champion-belt', 'coin-case', 'sun-hat'];
 /**
  * For a page: a save's `raidProgress` with every mission home and the whole
- * harbour awake, its one party over (`base/harbourAwake.ts`). Without that last
- * part the party is still owed: it plays over the yard on CONTINUE and holds the
- * keys, and a driver walks and presses at nothing until it gives up.
+ * harbour awake, its one party over (`base/harbourAwake.ts`) and the first gym
+ * shown through the telescope (`base/firstGym.ts`). Without those the party is
+ * still owed, or Oak's walk up to the glass: they play over the yard on CONTINUE
+ * and hold the keys, and a driver walks and presses at nothing until it gives up.
  */
 export const WHOLE_HARBOUR = `((progress) => ({ ...progress, cloudEarned: ${MISSION_LADDER.length}, cloudLifted: ${MISSION_LADDER.length},
   errands: ${JSON.stringify(MISSION_LADDER)}.map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 1 })),
-  firstWordsHeard: [...new Set([...(progress.firstWordsHeard ?? []), 'harbourAwake'])] }))`;
+  firstWordsHeard: [...new Set([...(progress.firstWordsHeard ?? []), 'harbourAwake', 'firstGym'])] }))`;
 /**
  * An `openPage` `init` for a driver that plays what becomes of a raid that
  * cannot be taken up after a reload: storage refuses the raid's record
@@ -114,7 +115,7 @@ export const takePokemon = (name = null) =>
  * the bench and opens that (`openHallPanel`). Nor have the others, whose keepers
  * talk rather than open anything (`BaseScene.speakToKeeper`): in `pokemon-centre`
  * it stops on the mat (BILL'S PC opens nothing since THE CHEST), in `brocks-workshop` to the tally
- * on his wall, which is the whole ladder, in `bills-cottage` to his PC, which is the
+ * on his wall, which opens his slate, in `bills-cottage` to his PC, which is the
  * whole list, and in `oaks-lab` it stops on the mat with nothing said, for the
  * driver to speak to Oak or walk up to the board.
  *
@@ -137,8 +138,8 @@ export async function walkIntoBase(page, door, options = {}) {
     throw new Error(`walkIntoBase: the game loop is paused, so it only moves when stepped - hand over the driver's own \`wait\``);
   }
   await until(sceneIs('base'), 'the base');
-  // A keeper's screen is the hub; THE HARBOUR BOUTIQUE's and THE GAME CORNER's are screens of their own over the harbour.
-  const opened = `${sceneIs('hub')} || ${sceneIs('boutique')} || ${sceneIs('game-corner')}`;
+  // A keeper's screen is the hub; BROCK'S WORKSHOP, THE HARBOUR BOUTIQUE's and THE GAME CORNER's are screens of their own over the harbour.
+  const opened = `${sceneIs('hub')} || ${sceneIs('workshop')} || ${sceneIs('boutique')} || ${sceneIs('game-corner')}`;
   const inHall = `(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && b.room?.id === 'raid-arena'; })()`;
   // The walk gives up after 120 presses that got it nowhere, not after 120
   // presses: at real speed on a machine other workers are loading a press can
@@ -295,7 +296,7 @@ export async function openHallPanel(page, panel, options = {}) {
       : panel === 'rack'
         ? `${sceneIs('things')} && Boolean(document.querySelector('#screens .bag-menu.is-kit'))`
         : panel === 'locker'
-          ? `Boolean(${GAME}.scene.getScene('base')?.rescue?.describeForTest().ready)`
+          ? `${sceneIs('rescue')} && Boolean(document.querySelector('#screens .rescue-menu.is-kit'))`
           : panel === 'rim'
             ? atTheEdge
             : `${sceneIs('hub')} && ${GAME}.scene.getScene('hub').view === ${JSON.stringify(panel)}`;
@@ -303,7 +304,7 @@ export async function openHallPanel(page, panel, options = {}) {
     if (await page.evaluate(showing)) {
       return;
     }
-    if ((await page.evaluate(sceneIs('hub'))) || (await page.evaluate(sceneIs('team'))) || (await page.evaluate(sceneIs('things')))) {
+    if ((await page.evaluate(sceneIs('hub'))) || (await page.evaluate(sceneIs('team'))) || (await page.evaluate(sceneIs('things'))) || (await page.evaluate(sceneIs('rescue')))) {
       await press('Escape');
       await settle(settleMs);
       continue;
@@ -312,7 +313,6 @@ export async function openHallPanel(page, panel, options = {}) {
       `(() => { const b = ${GAME}.scene.getScene('base'); if (!b.sys.isActive() || !b.ready || b.leaving || b.targetTile) return { wait: true };
         // Stood at the edge already: step back from it for anywhere else in the hall.
         if (b.edge) return ${JSON.stringify(panel)} !== 'rim' && b.edge.describeForTest().ready ? { key: 'Escape' } : { wait: true };
-        if (b.rescue) return ${JSON.stringify(panel)} !== 'locker' && b.rescue.describeForTest().ready ? { key: 'Escape' } : { wait: true };
         if (b.dialogBox.visible) return { key: 'Space' };
         // A catch who has never been is offered a place first (\`BaseScene.lookDown\`).
         if (b.boxQuestion) return { key: b.boxQuestion.prompt.selected === 0 ? 'Space' : 'ArrowUp' };
@@ -696,32 +696,28 @@ async function enterRaid(page, { press, click, until, wait, insertion, starter, 
     await until(`!${sceneIs('things')}`, 'the hall again after BAG');
   }
   // --secure=species or --secure=bag has RESCUE keep a friend, or what heals in
-  // the bag, by the arrows and SPACE (`base/atRescue.ts`). Whatever room is
+  // the bag, by a press on it (`scenes/RescueScene.ts`). Whatever room is
   // left there keeps the first find that fits, which nobody chooses.
   if (secure.length > 0) {
     await openHallPanel(page, 'locker', { press, until, wait });
-    const rescue = () => page.evaluate(`${GAME}.scene.getScene('base').rescue.describeForTest()`);
-    const still = `(() => { const r = ${GAME}.scene.getScene('base').rescue?.describeForTest(); return Boolean(r?.ready) && !r.moving; })()`;
+    const rescue = () => page.evaluate(`${GAME}.scene.getScene('rescue').describeForTest()`);
     for (const who of secure) {
-      const id = who === 'bag' ? 'the-bag' : who;
-      for (let step = 0; step < 9 && (await rescue()).chosen !== id; step += 1) {
-        await press('ArrowRight');
-        await wait(120);
-      }
-      const isSafe = ({ bag, friends }) => (id === 'the-bag' ? Array.isArray(bag) : friends.some((each) => each.who === id && each.safe));
+      const isSafe = ({ bag, friends }) => (who === 'bag' ? bag.length > 0 : friends.some((each) => each.who === who && each.safe));
       const now = await rescue();
-      if (now.chosen !== id) {
-        throw new Error(`deploy: no ${who} at RESCUE to keep safe`);
-      }
       if (!isSafe(now)) {
-        await press('Space');
-        await wait(120);
-        await until(still, 'everybody at rest at RESCUE');
+        const id = who === 'bag' ? 'the-bag' : now.friends.find((each) => each.who === who)?.id;
+        if (!(await page.evaluate(`(() => { const b = document.querySelector('.rescue-menu [data-mon="${id}"]'); b?.focus(); return Boolean(b); })()`))) {
+          throw new Error(`deploy: no ${who} at RESCUE to keep safe`);
+        }
+        await press('Enter');
+        await until(`!${GAME}.scene.getScene('rescue').describeForTest().moving`, 'everybody at rest at RESCUE');
       }
       if (!isSafe(await rescue())) {
         throw new Error(`deploy: RESCUE would not keep ${who}`);
       }
     }
+    await press('Escape');
+    await until(`!${sceneIs('rescue')}`, 'the hall again after RESCUE');
   }
   // Where to drop in is chosen at the rim, by the id a row carries, because two
   // rows can share a map's name - and from there it is over the fence.

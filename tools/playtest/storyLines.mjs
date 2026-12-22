@@ -148,7 +148,7 @@ try {
   await wait(600);
   await shoot('ferry-plate');
   await talkTo('notice-board', '({ x: 18, y: 41 })');
-  expectSaid('notice-board', /Every raid starts at the RAID ARENA/);
+  expectSaid('notice-board', /Every raid starts here/);
   const lab = await base(`b.doors.find((each) => each.id === 'oaks-lab').tiles[0]`);
   await walkToTile({ x: lab.x, y: lab.y + 2 });
   await wait(600);

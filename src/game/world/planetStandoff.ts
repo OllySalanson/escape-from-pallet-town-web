@@ -1,8 +1,11 @@
 import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
 import { Pokemon } from '../pokemon';
 import { getSpeciesById } from '../pokemon/species';
+import type { TrainerFrontPicId } from '../pokemon/battle/trainerFrontPics';
 import type { WorldMapId } from '../worldMap';
 import type { CastCharacterDesignId } from './characterDesigns';
+import { GRANNY_SAYS } from './planetGranny';
+import { NET_SAYS } from './planetNet';
 import type { RunTrainerEncounter } from './trainers';
 
 /**
@@ -35,6 +38,14 @@ export interface PlanetStandoff {
   readonly beaten: string;
   /** What they are got up as until they are found out: stood in a row across the screen, whichever way they look, so the two of them can be one old lady (`planetGranny.ts`). */
   readonly disguise?: 'granny';
+  /** They have a net slung over their own heads, and stand in a row across the screen under it: seen, they stay where they are and are fought in it (`planetNet.ts`). */
+  readonly net?: true;
+  /** What they say to somebody who speaks to them before they have seen anybody. */
+  readonly spokenTo?: string;
+  /** How they stand in the fight, if it is not as they always do. */
+  readonly pic?: TrainerFrontPicId;
+  /** They have an end each of the thing and look at nobody else, so nobody is seen coming: they fight whoever speaks to them (`planetTug.ts`). */
+  readonly tug?: true;
 }
 
 /** The two of them, as a fight names them. */
@@ -62,6 +73,23 @@ export const PLANET_STANDOFFS: readonly PlanetStandoff[] = [
     says: ['VENUS: "I said LEFT foot!"', 'PLUTO: "Sorry! Which left?"'],
     beaten: 'Not our only MEOWTH! AGAIN!',
     disguise: 'granny',
+    spokenTo: GRANNY_SAYS,
+  },
+  {
+    errandId: 'feed-sack',
+    party: THEIR_ONLY_MEOWTH,
+    says: ['VENUS: "It\'s the kid off the poster! GET them!"', 'PLUTO: "Sorry! My hands are full!"'],
+    beaten: 'Our only MEOWTH! EVERY time!',
+    tug: true,
+  },
+  {
+    errandId: 'ships-bell',
+    party: THEIR_ONLY_MEOWTH,
+    says: ['VENUS: "HA! Got the kid! ...Hang on."', 'PLUTO: "Sorry! I think I got US!"'],
+    beaten: 'Our only MEOWTH! STILL!',
+    net: true,
+    spokenTo: NET_SAYS,
+    pic: 'planet-pair-net',
   },
 ];
 
@@ -92,6 +120,8 @@ export interface StandoffSeat {
   readonly lead: GridPosition;
   readonly alongside: GridPosition;
   readonly facing: Direction;
+  /** Which way the other one looks, if it is not the same way. */
+  readonly alongsideFacing?: Direction;
 }
 
 /** What there is to stand on round the thing. */
@@ -176,17 +206,18 @@ export function standoffSeat(walk: readonly GridPosition[], ground: StandoffGrou
  * that one up to a tile short of the player, as any trainer comes, and the
  * other the same few steps beside them as far as the ground goes. Hers first,
  * then his, each their own tile and the tiles they walk on to. Neither moves
- * for somebody who walked up and spoke to them.
+ * for somebody who walked up and spoke to them, nor when they are in a net (`stay`).
  */
 export function standoffApproach(
   pair: Pick<RunTrainerEncounter, 'position' | 'alongside' | 'facing' | 'sightRange'>,
   player: GridPosition,
   blocked: (tile: GridPosition) => boolean,
+  stay = false,
 ): { readonly caughtBy: 0 | 1 | undefined; readonly walks: readonly [readonly GridPosition[], readonly GridPosition[]] } {
   const posts = [pair.position, pair.alongside?.position ?? pair.position] as const;
   const inLook = (post: GridPosition): number => Array.from({ length: pair.sightRange ?? 0 }, (_each, at) => step(post, pair.facing, at + 1)).findIndex((tile) => same(tile, player));
   const caughtBy = inLook(posts[0]) >= 0 ? 0 : inLook(posts[1]) >= 0 ? 1 : undefined;
-  if (caughtBy === undefined) {
+  if (caughtBy === undefined || stay) {
     return { caughtBy, walks: [[posts[0]], [posts[1]]] };
   }
   const steps = inLook(posts[caughtBy]);
@@ -215,16 +246,16 @@ export function standoffEncounter(standoff: PlanetStandoff, mapId: WorldMapId, s
     facing: seat.facing,
     // Where the raid stood them, and nowhere else: never moved again.
     fixedPosition: true,
-    sightRange: STANDOFF_SIGHT,
+    sightRange: standoff.tug ? 0 : STANDOFF_SIGHT,
     design: VENUS,
-    alongside: { position: seat.alongside, design: PLUTO },
+    alongside: { position: seat.alongside, design: PLUTO, ...(seat.alongsideFacing ? { facing: seat.alongsideFacing } : {}) },
     introLines: standoff.says,
     trainer: {
       id: standoffTrainerId(standoff.errandId),
       name: PLANET_PAIR,
       party: standoff.party.map(([speciesId, level]) => new Pokemon(getSpeciesById(speciesId)!, level)),
       defeatText: standoff.beaten,
-      frontPic: 'planet-pair',
+      frontPic: standoff.pic ?? 'planet-pair',
       beatenPic: 'planet-pair-beaten',
     },
   };

@@ -2,7 +2,7 @@
 // loop is stepped, so a loaded machine only films slower, never a slower game:
 // two 15ms steps to a picture, which is a GIF's own three hundredths of a second.
 //
-//   node tools/playtest/feel/clip.mjs <test-mode pixels build dir> <out dir> --moment=<name>[,<name>] [--window=1280x720] [--device=portrait|small] [--reduced] [--slow=6] [--live] [--look=<head>,<top>,<trousers>] [--set=<js>]
+//   node tools/playtest/feel/clip.mjs <test-mode pixels build dir> <out dir> --moment=<name>[,<name>] [--window=1280x720] [--device=portrait|small] [--reduced] [--slow=6] [--live] [--mash=150] [--look=<head>,<top>,<trousers>] [--set=<js>]
 //
 // Writes <moment>/00000.png ... and <moment>.json: how long each moment ran and
 // what one step of the game cost while it did (update and draw together, on
@@ -15,6 +15,8 @@
 // own clock, every frame the screen was given timed, and what the browser showed kept as
 // <moment>/<ms>.jpg. It says whether a moment is smooth, which a stepped film cannot, so
 // read it beside the same moment of a build from before.
+// `--mash` has somebody tapping OK every so many ms from the first picture to the last, and
+// says how long the raid's big moment was up for and which of them the save calls seen.
 // `loop.mjs` lays two of these side by side as the loop a pull request shows. A
 // moment is a file in `moments/` that gets the game to just before it and films it,
 // so a new one touches no other.
@@ -23,7 +25,8 @@ import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { launchBrowser, sleep } from '../browser.mjs';
-import { GAME, NO_RAID_RESUME, deploy, sceneIs } from '../deploy.mjs';
+import { GAME, NO_RAID_RESUME, SAVE_KEY, deploy, sceneIs } from '../deploy.mjs';
+import { tweensKeepStep } from './steppedPage.mjs';
 
 const args = process.argv.slice(2);
 const [dist, out] = args.filter((arg) => !arg.startsWith('--'));
@@ -41,6 +44,7 @@ const [width, height] = (option('window') ?? '1280x720').split('x').map(Number);
 const window = DEVICES[device] ?? { width, height };
 const slow = Number(option('slow') ?? 1);
 const live = args.includes('--live');
+const mash = Number(option('mash') ?? 0);
 const STEP_MS = 15;
 const STEPS_A_PICTURE = 2;
 
@@ -60,11 +64,7 @@ const server = createServer(async (request, response) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const url = `http://127.0.0.1:${server.address().port}/${live ? BASE.slice(1) : '?testmode=pixels'}`;
 
-/**
- * Phaser's tweens keep the wall clock whatever the loop is told, so a stepped
- * film of one runs too fast or too slow. They are handed the step instead.
- */
-const TWEENS_KEEP_STEP = `(() => { const scene = ${GAME}.scene.scenes.find((each) => each.tweens); const proto = Object.getPrototypeOf(scene.tweens); window.__feelStepMs = ${STEP_MS}; proto.getDelta = () => window.__feelStepMs; return true; })()`;
+const TWEENS_KEEP_STEP = tweensKeepStep(STEP_MS);
 
 /** Every sound the game asks for, for the film to be listened to afterwards (`tools/film/listen.mts --clip=`). */
 const KEEP_THE_SOUNDS = `(() => { const audio = window.__audio; if (!audio) return false; window.__clipSounds = []; const play = audio.play.bind(audio); audio.play = (name, options = {}) => { window.__clipSounds.push({ effect: name, ...options }); return play(name, options); }; return true; })()`;
@@ -102,6 +102,14 @@ try {
         `(() => { const b = [...document.querySelectorAll('button')].find((b) => b.innerText.toLowerCase().includes(${JSON.stringify(text.toLowerCase())}) && !b.disabled); if (!b) return false; b.click(); return true; })()`,
         `button "${text}"`,
       );
+    /** A thumb down on OK and up again, or SPACE where there is no pad. */
+    const tapOk = async () => {
+      const ok = await page.evaluate(`(() => { const box = document.querySelector('[data-key="Space"]')?.getBoundingClientRect(); return box?.width > 0 ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null; })()`);
+      if (!ok) return page.tap('Space', 0);
+      await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [ok] });
+      await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    let momentMs = 0;
     const into = join(out, name);
     rmSync(into, { recursive: true, force: true });
     mkdirSync(into, { recursive: true });
@@ -134,8 +142,10 @@ try {
             else if (code.startsWith('-')) await page.keyUp(code.slice(1));
             else await page.tap(code, 0);
           }
+          if (mash > 0 && at % mash < STEP_MS * STEPS_A_PICTURE) await tapOk();
           const atMs = pictures * STEP_MS * STEPS_A_PICTURE;
-          const { cost, asked } = await page.evaluate(`(() => { const from = performance.now(); ${GAME}.stepFrames(${STEPS_A_PICTURE}, ${STEP_MS}); return { cost: (performance.now() - from) / ${STEPS_A_PICTURE}, asked: window.__clipSounds?.splice(0) ?? [] }; })()`);
+          const { cost, asked, up } = await page.evaluate(`(() => { const from = performance.now(); ${GAME}.stepFrames(${STEPS_A_PICTURE}, ${STEP_MS}); return { cost: (performance.now() - from) / ${STEPS_A_PICTURE}, asked: window.__clipSounds?.splice(0) ?? [], up: Boolean(${GAME}.scene.getScene('world')?.moment) }; })()`);
+          momentMs += up ? STEP_MS * STEPS_A_PICTURE : 0;
           costs.push(cost);
           sounds.push(...asked.map((sound) => ({ atMs, ...sound })));
           await page.screenshot(join(into, `${String(pictures).padStart(5, '0')}.png`));
@@ -167,11 +177,15 @@ try {
           void page.send('Page.screencastFrameAck', { sessionId });
         });
         await page.send('Page.startScreencast', { format: 'jpeg', quality: 70, everyNthFrame: 4 });
+        let mashing = mash > 0;
+        const thumb = (async () => { while (mashing) { await tapOk(); await sleep(mash); } })();
         for (const [at, code] of Object.entries(keys).sort(([a], [b]) => a - b)) {
           await sleep(Math.max(0, from + Number(at) - Date.now()));
           await (typeof code === 'function' ? code() : page.tap(code, 0));
         }
         await sleep(Math.max(0, from + ms - Date.now()));
+        mashing = false;
+        await thumb;
         await page.send('Page.stopScreencast');
         costs.push(...(await page.evaluate('(() => { cancelAnimationFrame(window.__ticking); return window.__gaps; })()')));
       };
@@ -190,15 +204,16 @@ try {
       await (await import(`./moments/${name}.mjs`)).default(game);
       const sorted = [...costs].sort((a, b) => a - b);
       const at = (share) => Number((sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] ?? 0).toFixed(2));
+      const mashed = mash > 0 ? { mash, ...(live ? {} : { momentMs }), seen: await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}'))?.raidProgress?.momentsSeen ?? {}`) } : {};
       if (live) {
         const late = costs.filter((gap) => gap > 34).length;
-        const lived = { moment: name, window, live, ...(slow > 1 ? { slow } : {}), frames: costs.length, frameMs: { median: at(0.5), p95: at(0.95), worst: at(1) }, late };
+        const lived = { moment: name, window, live, ...(slow > 1 ? { slow } : {}), frames: costs.length, frameMs: { median: at(0.5), p95: at(0.95), worst: at(1) }, late, ...mashed };
         writeFileSync(join(out, `${name}.json`), `${JSON.stringify(lived, null, 2)}\n`);
         console.log(JSON.stringify(lived));
         await page.close();
         continue;
       }
-      const report = { moment: name, window, ...(slow > 1 ? { slow } : {}), ms: pictures * STEP_MS * STEPS_A_PICTURE, pictures, stepCostMs: { median: at(0.5), p95: at(0.95), worst: at(1), worstAtMs: costs.indexOf(sorted.at(-1)) * STEP_MS * STEPS_A_PICTURE } };
+      const report = { moment: name, window, ...(slow > 1 ? { slow } : {}), ms: pictures * STEP_MS * STEPS_A_PICTURE, pictures, stepCostMs: { median: at(0.5), p95: at(0.95), worst: at(1), worstAtMs: costs.indexOf(sorted.at(-1)) * STEP_MS * STEPS_A_PICTURE }, ...mashed };
       writeFileSync(join(out, `${name}.json`), `${JSON.stringify({ ...report, sounds }, null, 2)}\n`);
       console.log(JSON.stringify(report));
     } catch (error) {

@@ -1020,6 +1020,41 @@ accepted knowingly.
   and run it again; never the picture.
 - **Licence.** This project's own work.
 
+### `planet-tug.png` - the feed sack TEAM PLANET have an end each of
+
+- **What it is.** Two cells of 32x32 for the raids out for the DAY-CARE MAN's feed
+  sack (`world/planetTug.ts`): the sack as it is, and heaved at.
+- **Who made it.** Drawn for this game, every pixel, by `scripts/draw-planet-tug.mjs`.
+  Nothing is taken from any other source. Edit the script and run it again; never the picture.
+- **Licence.** This project's own work. The poster MEOWTH holds up is painted at run
+  time from the player's own figure (`world/wantedPostersView.ts`) and is no file.
+
+### `planet-net.png`, `trainers/planet-pair-net.png` - TEAM PLANET's net, and the two of them in it
+
+- **What they are.** Ten cells of 48x48 for the raids out for the S.S. ANNE's bell
+  (`world/planetNet.ts`): the net slung over their heads, spread out in the air, down
+  on them twice, pegged out flat, with somebody landing on it, its two poles, and it
+  round the bell (drawn as `scripts/draw-errand-icons.mjs` draws it) at three sizes; and
+  the pair of them in it as they stand in a fight, 64x64
+  (`src/game/pokemon/battle/trainerFrontPics.ts`).
+- **Who made them.** Drawn for this game, every pixel, by `scripts/draw-planet-net.mjs`
+  and `scripts/draw-planet-pair.mjs`, over the rope `scripts/planet-ink.mjs` knots.
+  Nothing is taken from any other source. Edit the scripts and run them again; never
+  the pictures.
+- **Licence.** This project's own work.
+
+### `planet-scarecrows.png` - TEAM PLANET being scarecrows
+
+- **What it is.** The two of them on a pole each by GARDENER IVY's beans
+  (`world/planetScarecrows.ts`): leaning on it, scratching, and then arms out with
+  their eyes left, at you and right, and found out. Twelve cells of 32x48.
+- **Who made it.** Drawn for this game, every pixel, by
+  `scripts/draw-planet-scarecrows.mjs` with the colours, hats and shading
+  `scripts/planet-ink.mjs` holds for all of TEAM PLANET's pictures. Nothing is taken
+  from any other source. Edit the script and run it again; never the picture.
+- **Licence.** This project's own work. The birds sat on them are the vale's own
+  (`feel/flocks.ts`) and the straw is painted at run time: neither is a file.
+
 ### `planet-hole.png` - the hole TEAM PLANET dug for the player, and the two of them in it
 
 - **What it is.** The hole on the raids out for BILL's amber (`world/planetHole.ts`):

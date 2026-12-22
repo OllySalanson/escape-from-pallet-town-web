@@ -134,6 +134,11 @@ describe('the touch pad', () => {
     expect(padKeys([{ touchShortcuts: () => withMoment(standing, spaceInHint('')) }], [], '').map(({ label }) => label)).toEqual(['OAK', 'LOOK', 'PACK', 'TEAM', 'MAP']);
   });
 
+  it('never offers an arrow, which the d-pad beside it is', () => {
+    const placing = { touchShortcuts: () => [{ code: 'ArrowLeft', label: 'PLACE' }, { code: 'ArrowRight', label: 'PLACE' }, { code: 'Enter', label: 'BUILD IT' }] };
+    expect(padKeys([placing], [], '').map(({ label }) => label)).toEqual(['BUILD IT']);
+  });
+
   it('keeps every standing key in its place, with the keys a moment adds after them', () => {
     const oak = { code: 'KeyO', label: 'OAK' };
     const look = { code: 'KeyL', label: 'LOOK' };
@@ -162,7 +167,7 @@ describe('a sentence of a menu\'s help on the touch pad', () => {
   it('names the screen\'s letter keys by their tray words, and no other capital', async () => {
     const { namingTrayKeys } = await import('./menuWords');
     const keys = [{ code: 'KeyX', label: 'DROP' }];
-    expect(namingTrayKeys('Restores 20 HP. X drops one Potion.', keys)).toBe('Restores 20 HP. [DROP] drops one Potion.');
+    expect(namingTrayKeys('Restores 20 HP. X drops one Potion.', keys)).toBe('Restores 20 HP. DROP drops one Potion.');
     expect(namingTrayKeys('A stronger hunter.', keys)).toBe('A stronger hunter.');
     expect(namingTrayKeys('I will go.', keys)).toBe('I will go.');
   });
@@ -173,7 +178,7 @@ describe('a sentence of a menu\'s help on the touch pad', () => {
     const { PANEL_HINTS } = await import('../feedback/feedbackWords');
     const keys = helpLineKeys(PANEL_HINTS);
     expect(namingTrayKeys('Type here. TAB takes you on to TALK and the buttons.', keys)).toBe(
-      'Type here. [BUTTONS] takes you on to TALK and the buttons.',
+      'Type here. BUTTONS takes you on to TALK and the buttons.',
     );
     // A screen with no TAB on its tray keeps the word.
     expect(namingTrayKeys('TAB takes you on.', [{ code: 'KeyX', label: 'DROP' }])).toBe('TAB takes you on.');

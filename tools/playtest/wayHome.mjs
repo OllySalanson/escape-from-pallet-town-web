@@ -16,7 +16,11 @@
 // without a pause, so it is the whole of what stands between two raids; and
 // fails if that is more than --most-between seconds.
 //
-//   node tools/playtest/wayHome.mjs <test-mode build url> [--missions=1,2,6] [--most=15] [--only=untouched|mashed] [--to-the-edge [--most-between=25]] [--shots=<folder> [--shot-every=1000]] [--device=portrait|small]
+// `--with=money:1600` brings that home as well: a raid the whole house roars at
+// takes the view round to the crowd before anybody speaks. Fails if a press on
+// the way home opens the jump while somebody still has the thing to take.
+//
+//   node tools/playtest/wayHome.mjs <test-mode build url> [--missions=1,2,6] [--most=15] [--only=untouched|mashed] [--to-the-edge [--most-between=25]] [--with=itemId[:n],..] [--shots=<folder> [--shot-every=1000]] [--device=portrait|small]
 //
 // `--shots` keeps a picture of every second of it, or every `--shot-every`
 // milliseconds: <folder>/<mission>-<way>-<millisecond>.png.
@@ -30,13 +34,14 @@ const args = process.argv.slice(2);
 const [base] = args.filter((arg) => !arg.startsWith('--'));
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 if (!base) {
-  throw new Error('usage: wayHome.mjs <test-mode build url> [--missions=1,2,6] [--most=15] [--only=untouched|mashed] [--to-the-edge [--most-between=25]] [--shots=<folder> [--shot-every=1000]] [--device=portrait|small]');
+  throw new Error('usage: wayHome.mjs <test-mode build url> [--missions=1,2,6] [--most=15] [--only=untouched|mashed] [--to-the-edge [--most-between=25]] [--with=itemId[:n],..] [--shots=<folder> [--shot-every=1000]] [--device=portrait|small]');
 }
 const missions = (option('missions') ?? '1,2,6').split(',').map(Number);
 const most = Number(option('most') ?? '15');
 const ways = ['untouched', 'mashed'].filter((way) => !option('only') || option('only') === way);
 const toTheEdge = args.includes('--to-the-edge');
 const mostBetween = Number(option('most-between') ?? 'Infinity');
+const alsoHome = (option('with') ?? '').split(',').filter(Boolean).map((each) => each.split(':')).map(([itemId, count]) => [itemId, Number(count ?? '1')]);
 const shots = option('shots');
 const shotEvery = Number(option('shot-every') ?? '1000');
 const device = DEVICES[option('device')];
@@ -59,7 +64,7 @@ const NOW = `(() => {
   if (up('ride-home')) return { what: 'the ride home' };
   if (up('extraction')) { const c = document.querySelector('[data-continue]'); const s = g.scene.getScene('extraction'); return { what: s.leaving ? 'a door' : 'the result', waits: Boolean(c && !c.disabled && !s.leaving) }; }
   if (up('world')) return { what: 'getting on' };
-  if (g.scene.isActive('hub') && !b.arenaPanel) return { what: "BROCK'S screen", waits: true, leave: true };
+  if (up('workshop')) return { what: "BROCK'S screen", waits: true, leave: true };
   if (!up('base') || !b.ready || b.leaving) return { what: 'a door' };
   if (b.dialogBox.visible) return { what: 'words', said: b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' '), waits: b.dialogBox.isCurrentMessageComplete };
   if (b.fogLift || b.replay) return { what: b.crowdLookMs > 0 ? 'the crowd' : b.fogLift ? 'the cloud off the vale' : 'the map replay' };
@@ -96,6 +101,7 @@ const WALK_ON = `(() => {
 
 const browser = await launchBrowser({ window: device ?? { width: 1280, height: 720 } });
 const tooLong = [];
+const passedBy = [];
 try {
   for (const mission of missions) {
     for (const way of ways) {
@@ -155,7 +161,7 @@ try {
       }
       if (!(await page.evaluate(sceneIs('world')))) throw new Error(`mission ${mission}, ${way}: the walk ended somewhere else`);
       await page.evaluate(`(() => { const tweens = Object.getPrototypeOf(${WORLD}.tweens); tweens.getDelta = () => ${STEP_MS}; })()`);
-      await page.evaluate(`(() => { const w = ${WORLD}; w.bag.add(${JSON.stringify(thing)}, 1); const points = w.extractionPointsForCurrentMap(); w.extractThrough(points.find((p) => w.isExtractionOpen(p)) ?? points[0]); })()`);
+      await page.evaluate(`(() => { const w = ${WORLD}; for (const [itemId, count] of ${JSON.stringify([[thing, 1], ...alsoHome])}) w.bag.add(itemId, count); const points = w.extractionPointsForCurrentMap(); w.extractThrough(points.find((p) => w.isExtractionOpen(p)) ?? points[0]); })()`);
 
       // --- Home ---------------------------------------------------------------
       const beats = [];
@@ -177,6 +183,11 @@ try {
         else beats.push({ ...now, ms: STEP_MS });
         await picture();
         filmed ||= now.what === 'the film';
+        // Over the edge with the thing still on them: whoever it is for never got a word in.
+        if (!filmed && now.what === 'the jump, opened by a press') {
+          passedBy.push(`mission ${mission}, ${way}`);
+          break;
+        }
         freeFor = now.what === 'free' ? freeFor + STEP_MS : 0;
         // SPACE still coming speaks to whoever is in front of them, so with it the first moment they could walk is the one.
         if (filmed && freeFor >= (way === 'mashed' ? STEP_MS : FREE_FOR_MS)) break;
@@ -190,7 +201,8 @@ try {
         }
         await page.evaluate(`${GAME}.stepFrames(1, ${STEP_MS})`);
       }
-      if (toTheEdge) {
+      const jumpedPast = passedBy.includes(`mission ${mission}, ${way}`);
+      if (toTheEdge && !jumpedPast) {
         beats.at(-1).ms -= freeFor;
         if (beats.at(-1).ms <= 0) beats.pop();
         const from = beats.length;
@@ -220,19 +232,23 @@ try {
       console.log(`\nMISSION ${mission} home (${thing}), ${way === 'mashed' ? `SPACE pressed ${presses} times` : `nobody pressing: ${waited} things waited for a press`}`);
       for (const beat of beats) console.log(`  ${seconds(beat.ms).padStart(6)}  ${beat.what}${beat.said ? `: ${beat.said}` : ''}`);
       console.log(`  watched ${seconds(watched)}; out to the film's end ${seconds(toTheFilm)}; out to walking about ${seconds(whole)}`);
-      if (toTheEdge) {
+      if (toTheEdge && !jumpedPast) {
         const between = beats.reduce((sum, beat) => sum + beat.ms, 0);
         const film = beats.filter((beat) => beat.what === 'the film').reduce((sum, beat) => sum + beat.ms, 0);
         console.log(`  between two raids ${seconds(between)}: the film ${seconds(film)}, and ${seconds(between - film)} of everything else`);
         if (way === 'untouched' && between - film > mostBetween * 1000) tooLong.push(`mission ${mission}: ${seconds(between - film)} between two raids beside the film`);
       }
-      if (!filmed) throw new Error(`mission ${mission}, ${way}: no film came`);
+      if (!filmed && !jumpedPast) throw new Error(`mission ${mission}, ${way}: no film came`);
       if (way === 'untouched' && watched > most * 1000) tooLong.push(`mission ${mission}: ${seconds(watched)} to watch`);
       await page.close();
     }
   }
 } finally {
   await browser.close();
+}
+if (passedBy.length > 0) {
+  console.error(`FAIL the jump opened before whoever wanted the thing had it: ${passedBy.join('; ')}`);
+  process.exitCode = 1;
 }
 if (tooLong.length > 0) {
   console.error(`too long: ${tooLong.join('; ')}`);

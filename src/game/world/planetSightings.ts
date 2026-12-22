@@ -58,6 +58,12 @@ export const PLANET_SIGHTINGS: readonly PlanetSighting[] = [
   // Fought for from here (`planetStandoff.ts`), and only met like this where the raid has no room to stand them in the way.
   { errandId: 'brocks-crate', who: ['planet-grunt-woman', 'planet-grunt'], holds: true, says: LEAVING_ORBIT },
   { errandId: 'pattern-book', who: ['planet-grunt-woman', 'planet-grunt'], holds: true, says: LEAVING_ORBIT },
+  { errandId: 'feed-sack', who: ['planet-grunt-woman', 'planet-grunt'], holds: true, says: LEAVING_ORBIT },
+  { errandId: 'ships-bell', who: ['planet-grunt-woman', 'planet-grunt'], holds: true, says: LEAVING_ORBIT },
+  // Down a hole of theirs, or being scarecrows (`planetHole.ts`, `planetScarecrows.ts`), and only met like this where the thing
+  // lies in a lane too narrow for either: two goes in four at BILL's amber had nobody there at all (a playtest, 22 Dec 2026).
+  { errandId: 'old-amber', who: ['planet-grunt-woman', 'planet-grunt'], holds: true, says: LEAVING_ORBIT },
+  { errandId: 'watering-can', who: ['planet-grunt-woman', 'planet-grunt'], holds: true, says: LEAVING_ORBIT },
 ];
 
 export const planetSightingFor = (errandId: string | undefined): PlanetSighting | undefined =>

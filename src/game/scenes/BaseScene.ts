@@ -15,6 +15,7 @@ import {
   type GridStepDecision,
 } from '../movement/gridMovement';
 import { KeyPresses } from '../input/KeyPresses';
+import { PressedAgain } from '../input/pressedAgain';
 import { PressLatch } from '../input/pressLatch';
 import { STEP_DURATION_MS, advanceStepClock } from '../movement/stepClock';
 import { activeSaveSlot, isPlaytestRun, PLAYTEST_RUN_DIVISOR } from '../dev/playtestMode';
@@ -48,6 +49,7 @@ import { startNewGame } from '../save/newGame';
 import { getStarterSpecies, STARTER_SPECIES, type StarterSpeciesId, type StashedPokemon } from '../stash';
 import {
   ballAt,
+  ballLookedAt,
   ballsLeftFor,
   ballTile,
   CHOOSING_ROOM,
@@ -227,7 +229,7 @@ import { HARBOUR_PLACES, harbourPlaceAt } from '../base/harbourPlaces';
 import { PlaceNameSign } from '../base/placeNameSign';
 import { FloatingBoats } from '../base/floatingBoats';
 import { anglerLines, harbourBite, openWater, reeledInLines } from '../base/harbourFishing';
-import { spyglassLines } from '../base/spyglass';
+import { sawThemGoOver, spyglassLines } from '../base/spyglass';
 import { seagallopLines } from '../base/seagallopLog';
 import { paintFloat } from '../world/fishingFloat';
 import { ALL_SPECIES, getSpeciesById } from '../pokemon/species';
@@ -247,6 +249,7 @@ import { harbourWash, lightsAreOn } from '../base/harbourLight';
 import {
   CLOUD_BANK_COUNT,
   CLOUD_BANKS,
+  cloudBankIndex,
   cloudBankIndexAt,
   cloudBanksEarned,
   cloudBanksLifted,
@@ -257,8 +260,8 @@ import {
   whereToSeeIt,
 } from '../base/harbourCloud';
 import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
-import { standingArt } from '../base/harbourCloudPaint';
-import { BANK_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionOfBank, missionOpen, missionTitle, missionWantedBy, withMissionsGiven, type BankMission } from '../base/bankMissions';
+import { paintCloudLying, standingArt } from '../base/harbourCloudPaint';
+import { BANK_MISSIONS, GUIDED_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionOfBank, missionOpen, missionTitle, missionWantedBy, withMissionsGiven, type BankMission } from '../base/bankMissions';
 import { bossFilmOwed, missionsDone, posterOn, postersAreUp, type WantedPoster } from '../base/wantedPosters';
 import { WantedPostersView } from '../base/wantedPostersView';
 import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp, type StampedMission } from '../base/missionStamp';
@@ -395,7 +398,6 @@ import { colosseumCrowdLayer, crowdShare, crowdTakesTheView, lapLine, moodAsThey
 import { RAID_ARENA_CROWD_SHEET } from '../base/raidArenaSheet';
 import { doorsBar, doorsWelcome } from '../base/arenaDoors';
 import { ArenaDoorsView } from '../base/arenaDoorsView';
-import { AtRescue, NO_RESCUE_PRESSES } from '../base/atRescue';
 import { AtTheEdge, type EdgePresses } from '../base/atTheEdge';
 import { STANDS_MS } from '../base/overTheShoulder';
 import { GATEWAY, beforeTheGate, isGateTile, onTheGate } from '../base/railGate';
@@ -425,6 +427,7 @@ import type { BattleSceneData } from './BattleScene';
 import { PokemonParty } from '../pokemon';
 import type { DeploymentFlow } from '../hub/deploymentFlow';
 import { hunterRival, type OrdinaryHunterRival, type OrdinaryRivalId } from '../world/hunters';
+import { rescueBoard } from '../base/rescueShown';
 import { roomPeopleSeen } from '../base/roomPeople';
 import { CURRENCY_ITEM_ID as TRADER_CURRENCY_ITEM_ID, getItemById, isFoundOnly, isPack, type ItemId, type PackItemId } from '../items/items';
 import { FALLBACK_PACK_ID, STARTING_PACK_ID, bestPackIn, packSquares } from '../items/packs';
@@ -561,10 +564,14 @@ import { openPlaytestBoard } from '../dev/PlaytestBoardOverlay';
 import { playtestHour, setPlaytestHour } from '../dev/playtestClock';
 import { PLAYTEST_GAMES, practiceToLoseBench, withNewDay } from '../dev/playtestKit';
 import type { ThingsSceneData } from './ThingsScene';
+import type { RescueSceneData } from './RescueScene';
+import type { WorkshopSceneData } from './WorkshopScene';
 import type { TeamSceneData } from './TeamScene';
 import type { PokedexSceneData } from './PokedexScene';
 import { PanelLean } from '../ui/sidePanel';
-import { ROOM_DARK_MARGIN, WIDE_ROOM_DARK_MARGIN, harbourZoom, placeSpan } from '../base/harbourZoom';
+import { ROOM_MARGIN, WIDE_ROOM_MARGIN, harbourZoom, placeSpan, roomDown } from '../base/harbourZoom';
+import { isInTheStreet, streetUnder } from '../base/streetOutside';
+import { StreetOutsideView } from '../base/streetOutsideView';
 import { ScreenCamera, screenRectOnWorld, worldRectOnScreen, type ZoomRect } from '../display/screenCamera';
 import { favourEntries } from '../hub/favourList';
 import { housePlace, SHARED_HARBOUR_ROOMS, type HarbourPlace } from '../harbour/harbourProtocol';
@@ -649,8 +656,6 @@ let lastJumpedFrom: GridPosition | null = null;
 let lastLandedBy: LastLanding | null = null;
 /** What the keys do at the edge, for the controls bar (`base/atTheEdge.ts`). */
 const EDGE_HINT = '[SPACE] JUMP   [P] TEAM   [B] BAG   [ESC] BACK';
-/** And at RESCUE (`base/atRescue.ts`). */
-const RESCUE_HINT = '[SPACE] KEEP SAFE   [P] TEAM   [B] BAG   [ESC] BACK';
 const NO_EDGE_PRESSES: EdgePresses = { left: false, right: false, up: false, down: false, jump: false, back: false, team: false, things: false };
 /**
  * The room whose keeper has a favour to say as the player comes back into it
@@ -865,9 +870,11 @@ export interface HouseVisit {
 export interface BaseSceneData {
   /**
    * Out in the yard to choose where one of Brock's builds stands, sent by
-   * BROCK'S WORKSHOP's BUILD IT or MOVE IT (`base/fixturePlacing.ts`).
+   * BROCK'S WORKSHOP's BUILD or MOVE (`base/fixturePlacing.ts`).
    */
   readonly placing?: PlacingAsk;
+  /** Back in from the yard without putting it down: BROCK'S WORKSHOP opens again on this one. */
+  readonly build?: string;
   /** In somebody else's house, as a visitor who was let in. */
   readonly visit?: HouseVisit;
   readonly savedGame?: RestoredGame;
@@ -1210,8 +1217,6 @@ export class BaseScene extends Phaser.Scene {
   private portal: ArenaPortalView | null = null;
   /** The view over the player's shoulder, while they stand at the edge about to jump (`base/atTheEdge.ts`). */
   private edge: AtTheEdge | null = null;
-  /** The view from in front of the player, while they choose at RESCUE who comes home whatever happens (`base/atRescue.ts`). */
-  private rescue: AtRescue | null = null;
   /** They have walked into the gate, and how long they have stood in it: a moment, and the edge is what they are looking at. */
   private inTheGateMs: number | null = null;
   /** What the player is getting ready with in THE RAID ARENA's hall (`base/arenaKit.ts`). */
@@ -1394,6 +1399,8 @@ export class BaseScene extends Phaser.Scene {
   /** The favours list, while it is up (`ui/FavourListOverlay.ts`). */
   private favoursScreen: MenuOverlay | null = null;
   private panelLeanValue: PanelLean | undefined;
+  /** The street past the front of the room being stood in (`openTheFront`). */
+  private street: StreetOutsideView | undefined;
   /** Somebody knocking at this player's own door, being asked about. */
   private knockPrompt: { readonly prompt: ChoicePrompt; readonly knock: KnockAtTheDoor } | null = null;
   /** A question asked YES or NOT NOW at the foot of what somebody said (`askInBox`): a favour, or a heal. */
@@ -1404,6 +1411,8 @@ export class BaseScene extends Phaser.Scene {
   private boxClicked = false;
   /** The taps that went on what is being said, so the one just past the last box is not a walk. */
   private tapRun = new TapRun();
+  /** What OK was last answered with, so that tapping it away does not ask for it again (`input/pressedAgain.ts`). */
+  private sameWords = new PressedAgain();
   /** The "!" over a keeper who has something to say about their favour. */
   private keeperMark: Phaser.GameObjects.Graphics | null = null;
   /** There is a partner to choose at the rail, and no game in storage yet (`base/starterTable.ts`). */
@@ -1687,15 +1696,15 @@ export class BaseScene extends Phaser.Scene {
     if (this.telescope) {
       return asExtra(shortcutsInHint(this.telescope.padKeys()));
     }
-    // At the edge the pad's own OK jumps and its arrows choose, and at RESCUE it
-    // is OK that puts a friend up; these are the rest of either.
-    if (this.closeUp) {
+    // At the edge the pad's own OK jumps and its arrows choose; these are the rest of it.
+    if (this.edge) {
       return asExtra([letterShortcut('P', 'TEAM'), letterShortcut('B', 'BAG'), { code: 'Escape', label: 'BACK' }]);
     }
     if (this.seaGlass) {
       return asExtra(shortcutsInHint(this.seaGlass.padKeys()));
     }
-    const moment = shortcutsInHint(this.hintText?.visible ? sourceText(this.hintText) : this.momentLine);
+    // Decorating, only part of the line is drawn (`decorateHost`).
+    const moment = shortcutsInHint(this.hintText?.visible && !this.decor ? sourceText(this.hintText) : this.momentLine);
     if (this.choosing || this.decor || this.phrasePicker) {
       return asExtra(moment);
     }
@@ -1791,8 +1800,6 @@ export class BaseScene extends Phaser.Scene {
       edge: this.edge?.describeForTest() ?? null,
       // TEAM PLANET's posters of the player, once they are on the walls.
       posters: this.posters !== null,
-      // RESCUE from in front of them, while they choose who comes home whatever happens.
-      rescue: this.rescue?.describeForTest() ?? null,
       // The yard's fireworks for every gym beaten, while they are up.
       cheer: this.cheer?.describeForTest() ?? null,
       // THE BOLTHOLE while it is being decorated: what is in hand, and why it will not go down.
@@ -2015,6 +2022,7 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     this.savedGame = loaded;
+    this.playHome();
     // Phaser keeps one instance per scene key, so everything a previous visit
     // left behind is cleared here rather than guarded at each read.
     this.leaving = false;
@@ -2073,6 +2081,7 @@ export class BaseScene extends Phaser.Scene {
     this.afterSaid = null;
     this.boxClicked = false;
     this.tapRun = new TapRun();
+    this.sameWords = new PressedAgain();
     this.doorTold = false;
     this.doorLayout = undefined;
     this.visit = null;
@@ -2092,7 +2101,6 @@ export class BaseScene extends Phaser.Scene {
     this.aimed = null;
     this.portal = null;
     this.edge = null;
-    this.rescue = null;
     this.inTheGateMs = null;
     this.railTileRead = null;
     this.jump = null;
@@ -2235,6 +2243,7 @@ export class BaseScene extends Phaser.Scene {
     this.still =
       typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
     const detail = this.drawMap();
+    this.openTheFront(loaded);
     this.raisePlaytestBoard();
     // Out in the harbour for the first time since a raid, the boat that brought
     // it all home ties up and says so.
@@ -2461,8 +2470,6 @@ export class BaseScene extends Phaser.Scene {
       this.jump?.dive?.destroy();
       this.edge?.destroy();
       this.edge = null;
-      this.rescue?.destroy();
-      this.rescue = null;
       this.fogLift?.sign.destroy();
       this.fogLift = null;
       this.replay = null;
@@ -2636,6 +2643,10 @@ export class BaseScene extends Phaser.Scene {
     }
     if (data.placing && !room && !this.visit) {
       this.beginPlacing(data.placing);
+    }
+    if (data.build !== undefined && room?.screen === 'workshop') {
+      const { build } = data;
+      this.time.delayedCall(0, () => this.openWorkshop(build));
     }
     // Back in Brock's workshop from his screen, or healed in Joy's, with Oak waiting outside: the way out to him is shown.
     const doneHere = room?.id === BROCK_HOME ? !data.brocksShow : room?.id === JOY_HOME && data.said !== undefined;
@@ -2906,14 +2917,6 @@ export class BaseScene extends Phaser.Scene {
       }
     }
 
-    if (this.rescue) {
-      this.closePhrases();
-      this.advanceRescue(this.rescue, deltaMs);
-      if (this.rescue && !this.rescue.leaving) {
-        return;
-      }
-    }
-
     if (this.cheer && this.advanceCheer(deltaMs)) {
       this.closePhrases();
       return;
@@ -2938,8 +2941,8 @@ export class BaseScene extends Phaser.Scene {
       }
       // The press that took the view back is also what it was pressed for: home,
       // SPACE, ENTER is the whole cost of going again, new ground or not - unless
-      // Oak is about to take them to Joy, whose words would open over the card.
-      if (cut === 'interact' && !this.escortDue) {
+      // somebody is about to speak, whose words would open over the card.
+      if (cut === 'interact' && !this.somebodyIsDue) {
         this.tryInteract();
         return;
       }
@@ -2960,6 +2963,7 @@ export class BaseScene extends Phaser.Scene {
     }
 
     if (this.boxQuestion) {
+      this.sameWords.stillUp(this.time.now);
       const { prompt, answer, keysFrom = 0 } = this.boxQuestion;
       // ESC is NOT NOW, as B is NO on FireRed's YES/NO box.
       this.steerPrompt(prompt, () => answer(false), this.time.now >= keysFrom);
@@ -2972,6 +2976,7 @@ export class BaseScene extends Phaser.Scene {
     }
 
     if (this.dialogBox.visible) {
+      this.sameWords.stillUp(this.time.now);
       // What the step ended on is being read, and that is not what the key asked for.
       this.listAskedMidStep = null;
       this.showTalkHint();
@@ -2988,6 +2993,15 @@ export class BaseScene extends Phaser.Scene {
     // to his lab's cloud: the player waits for it.
     if (this.cloudLook) {
       this.followOakHome(deltaMs);
+      return;
+    }
+
+    // The crowd has the view and somebody is waiting to speak: a press is done with
+    // the crowd and nothing more, and it is their turn (`somebodyIsDue`).
+    if (this.somebodyIsDue && (this.crowdLookMs > 0 || this.nameDue)) {
+      if (this.anyKeyPressed()) {
+        this.crowdLookMs = 0;
+      }
       return;
     }
 
@@ -3082,7 +3096,7 @@ export class BaseScene extends Phaser.Scene {
     this.showMoment();
 
     if (this.isInteractionPressed()) {
-      this.tryInteract();
+      this.pressOk();
       return;
     }
 
@@ -3376,8 +3390,6 @@ export class BaseScene extends Phaser.Scene {
         this.telescope.pointerDown(pointer.x, pointer.y);
       } else if (this.edge && !this.jump) {
         this.pointAtTheEdge(pointer);
-      } else if (this.rescue) {
-        this.rescue.press(pointer.x, pointer.y);
       } else {
         this.pointAtHall(pointer, pointer.wasTouch === true || touchPlay());
       }
@@ -3385,8 +3397,8 @@ export class BaseScene extends Phaser.Scene {
     const moved = (pointer: Phaser.Input.Pointer): void => {
       if (this.telescope) {
         this.telescope.pointerMove(pointer.x, pointer.y, pointer.isDown);
-      } else if (this.closeUp) {
-        this.game.canvas.style.cursor = !this.arenaPanel && !this.jump && this.closeUp.at(pointer.x, pointer.y) ? 'pointer' : '';
+      } else if (this.edge) {
+        this.game.canvas.style.cursor = !this.arenaPanel && !this.jump && this.edge.at(pointer.x, pointer.y) ? 'pointer' : '';
       } else {
         this.hoverOverHall(pointer);
       }
@@ -3557,8 +3569,8 @@ export class BaseScene extends Phaser.Scene {
     arena.marksElsewhere(portal.showing);
     // Stood on the portal's edge, they are not also stood faintly at the rail under it,
     // and nor is anything the pit marks, which the portal marks itself. So it is
-    // over their shoulder too, and at RESCUE.
-    const away = portal.covers || this.closeUp?.covers === true;
+    // over their shoulder too.
+    const away = portal.covers || this.edge?.covers === true;
     arena.coveredByThePortal(away);
     this.player.setAlpha(away ? 0 : 1);
     this.partner?.setOutOfSight(away);
@@ -3823,6 +3835,7 @@ export class BaseScene extends Phaser.Scene {
         frame: getIdleFrame('up'),
         headTop: CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(this.playerTexture),
       },
+      orbiting: endingSeen(this.savedGame.raidProgress),
       see: (dexId) => {
         const fresh = this.saveManager.registerSeen([dexId]).length > 0;
         this.savedGame = this.saveManager.load() ?? this.savedGame;
@@ -3982,7 +3995,9 @@ export class BaseScene extends Phaser.Scene {
     // Who comes home whatever happens is chosen on the player themselves: the
     // friend put up on their cap (Olly, 22 Dec 2026, "do it on the cap").
     if (view === 'locker') {
-      this.rescue ??= this.standAtRescue(kit);
+      this.walkPlan = null;
+      this.standStill();
+      this.openRescue(kit);
       return;
     }
     this.walkPlan = null;
@@ -4101,6 +4116,8 @@ export class BaseScene extends Phaser.Scene {
     if (!arena || this.jump) {
       return;
     }
+    // The held breath, the horn and the wind have it to themselves until the ground (`raidMusic.begin`).
+    audioManager.stopTheme();
     this.arenaPanel = null;
     this.scene.stop('hub');
     this.walkPlan = null;
@@ -4459,17 +4476,29 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * Whether the player is being taken through a beat they only watch: Oak's
-   * walk and Joy's, BLUE at the rail, the partner out of its ball, the camera
-   * away at a part of the harbour waking, the harbour's last cheer, a door or
-   * the bed going dark. Every frame of one ends before the yard's lists are
+   * Whether somebody is about to speak to a player just home: Oak, to walk them
+   * to Joy, or whoever is at the rail for their thing. They wait for the crowd's
+   * look and for the name, and nothing pressed meanwhile is for the pit: home with
+   * a haul the house roared at, SPACE opened the next jump over them: a raid with
+   * no mission, and their thing not taken until the one after (22 Dec 2026).
+   */
+  private get somebodyIsDue(): boolean {
+    return !this.leaving && Boolean(this.escortDue || this.railMeeting);
+  }
+
+  /**
+   * Whether the player is being taken through a beat they only watch: somebody
+   * about to speak to them, Oak's walk and Joy's, BLUE at the rail, the partner
+   * out of its ball, the camera away at a part of the harbour waking, the
+   * harbour's last cheer, a door or the bed going dark. Every frame of one ends before the yard's lists are
    * read (`updateWalking`), so BAG, TEAM and the rest stood lit on the pad
    * all through Oak's walks and a finger on them opened nothing (the phone
    * hunt, 8 Dec 2026).
    */
   private get watchingABeat(): boolean {
     return Boolean(
-      (this.escort && !this.walkingWithOak()) ||
+      this.somebodyIsDue ||
+        (this.escort && !this.walkingWithOak()) ||
         this.upTheHall ||
         this.toJoysDoor ||
         this.atJoysCounter ||
@@ -4815,6 +4844,7 @@ export class BaseScene extends Phaser.Scene {
     const woken = (): void => {
       this.saveManager.recordCloudLifted(earned);
       this.savedGame = this.saveManager.load() ?? this.savedGame;
+      this.playHome();
       this.showTheBoss(broughtHome, then);
     };
     if (!this.showFilm('homecoming', { bank: earned - 1, progress: raidProgress }, woken)) {
@@ -5184,7 +5214,7 @@ export class BaseScene extends Phaser.Scene {
     return brock;
   }
 
-  /** What came back for the last thing handed over, if the tab closed before it was said (`RaidProgress.giftUntold`). */
+  /** The keeper's thanks for the last thing handed over and what they gave, if the tab closed before it was said (`RaidProgress.giftUntold`). */
   private giftToTell(): readonly string[] {
     const { raidProgress, stash } = this.savedGame;
     return raidProgress.giftUntold ? giftUntoldLines(raidProgress.giftUntold, stash.partner()?.pokemon.name, saidBy) : [];
@@ -5198,8 +5228,9 @@ export class BaseScene extends Phaser.Scene {
         this.giftTold();
         then();
       },
+      // On what they gave, after their thanks, as the first time (`sayFavour`).
       (index) => {
-        if (index === 0) {
+        if (index === lines.length - 1) {
           audioManager.play('itemObtained');
         }
       },
@@ -5981,6 +6012,8 @@ export class BaseScene extends Phaser.Scene {
       const light = this.filmEndedIn === 'white' ? 255 : 0;
       this.cameras.main.fadeIn(FILM_BACK_MS, light, light, light);
       then();
+      // What the film brought home is in the tune from there on, and is not taken out of it while the cloud goes.
+      this.playHome(film === 'homecoming' ? cloudBanksEarned(this.savedGame.raidProgress) : undefined);
     });
     const data: FilmSceneData<Id> = {
       film,
@@ -5996,6 +6029,11 @@ export class BaseScene extends Phaser.Scene {
     this.scene.pause();
     this.scene.launch('film', data);
     return true;
+  }
+
+  /** The harbour's tune, in the yard and in every room of it: as many are playing as have come home (`audio/music/tunes/home.ts`). */
+  private playHome(home = cloudBanksLifted(this.savedGame.raidProgress)): void {
+    void audioManager.startTheme('home', { home });
   }
 
   /** Whether there is a film to show: a stepped test game has none, and neither has one whose pictures have not come. */
@@ -7828,10 +7866,11 @@ export class BaseScene extends Phaser.Scene {
       // A tap on a new game's first look only brings it to the rail.
       !this.opening &&
       !this.telescope &&
-      !this.closeUp &&
+      !this.edge &&
       !this.arenaPanel &&
       !this.jump &&
       !this.homecomingHeld &&
+      !this.somebodyIsDue &&
       !this.leaving &&
       !this.dialogBox.visible &&
       !this.boxQuestion &&
@@ -7986,12 +8025,12 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The way out of the room drawn on this tile - its mat, a staircase or an arch
-   * cut in its wall - and what going out by it does, or null.
+   * The way out of the room drawn on this tile - its mat, the street past it, a
+   * staircase or an arch cut in its wall - and what going out by it does, or null.
    */
   private wayOutAt(room: BaseRoom, tile: GridPosition): { readonly from: GridPosition; readonly go: () => void } | null {
     const { mat } = room;
-    if (mat && Math.abs(tile.x - mat.x) <= 1 && tile.y === mat.y) {
+    if (mat && ((Math.abs(tile.x - mat.x) <= 1 && tile.y === mat.y) || (!this.place.room?.pit && isInTheStreet(room, tile)))) {
       return { from: mat, go: () => this.leaveRoom(room) };
     }
     const stair = flightAt(room, tile) ?? stairAt(room, tile);
@@ -8077,6 +8116,11 @@ export class BaseScene extends Phaser.Scene {
       this.jump.breath.cut = true;
       return;
     }
+    // As a key does: done with the crowd, and whoever is waiting speaks.
+    if (this.somebodyIsDue && !this.homecomingHeld) {
+      this.crowdLookMs = 0;
+      return;
+    }
     if (!this.canTakeAPointer()) {
       return;
     }
@@ -8160,7 +8204,6 @@ export class BaseScene extends Phaser.Scene {
       !this.rivalAtTheRail &&
       !this.cloudLook &&
       !this.escort &&
-      !this.escortDue &&
       !this.toJoysDoor &&
       !this.atJoysCounter &&
       !this.brocksShow &&
@@ -8471,38 +8514,6 @@ export class BaseScene extends Phaser.Scene {
     return { texture, headTop: CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(texture) };
   }
 
-  /** The hall seen from close to, whichever way: over the player's shoulder, or from in front of them. */
-  private get closeUp(): AtTheEdge | AtRescue | null {
-    return this.edge ?? this.rescue;
-  }
-
-  /** RESCUE, from where they stand at it. */
-  private standAtRescue(kit: ArenaKit): AtRescue {
-    this.walkPlan = null;
-    this.standStill();
-    audioManager.play('menuOpen');
-    this.directionKeys().forEach((key) => this.keyPresses.justPressed(key));
-    kit.game = this.savedGame;
-    const { flow } = kit;
-    return new AtRescue({
-      scene: this,
-      flow,
-      // The pack is off their back and stood in front of them.
-      you: () => this.howTheyLook(lookTexture(this, readLook(this.savedGame.raidProgress.look), null, this.wornHonours())),
-      get touch() {
-        return touchPlay();
-      },
-      still: this.still,
-      raids: raidsDeployed(this.savedGame.raidProgress),
-      sky: new RaidOutlook(kit.game, kit.picks).light,
-      floorPicture: () => this.arena?.floorPicture() ?? null,
-      keeps: () => this.keepTheRescue(flow),
-      stepsAway: () => this.spentPresses.spendHeld(this.directionKeys()),
-      team: () => this.openTeam(),
-      things: () => this.openThings(),
-    });
-  }
-
   /** Who comes home whatever happens, written down as BAG writes it. */
   private keepTheRescue(flow: DeploymentFlow): void {
     this.saveManager.recordContainerArrangements(flow.bagArrangement, flow.secureArrangement);
@@ -8510,30 +8521,6 @@ export class BaseScene extends Phaser.Scene {
     this.savedGame = this.saveManager.load() ?? this.savedGame;
     this.furniture?.show(flow, partnerOf(this.savedGame.stash)?.id ?? null);
     this.sayStationNotes();
-  }
-
-  private advanceRescue(rescue: AtRescue, deltaMs: number): void {
-    const { controls } = this;
-    const pressed = (...keys: readonly Phaser.Input.Keyboard.Key[]): boolean => keys.some((key) => this.keyPresses.justPressed(key));
-    if (rescue.leaving) {
-      rescue.update(deltaMs, NO_RESCUE_PRESSES);
-    } else {
-      this.showHint(RESCUE_HINT, false);
-      rescue.update(deltaMs, {
-        left: pressed(controls.left, controls.a),
-        right: pressed(controls.right, controls.d),
-        up: pressed(controls.up, controls.w),
-        down: pressed(controls.down, controls.s),
-        press: this.isInteractionPressed(),
-        back: pressed(controls.back),
-        team: pressed(controls.team),
-        things: pressed(controls.things),
-      });
-    }
-    if (rescue.left) {
-      rescue.destroy();
-      this.rescue = null;
-    }
   }
 
   private pointAtTheEdge(pointer: Phaser.Input.Pointer): void {
@@ -8591,14 +8578,14 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The hall's view goes in behind them on the way to being over their shoulder,
-   * or in front of them at RESCUE: closer, and square on to them.
+   * The hall's view goes in behind them on the way to being over their shoulder:
+   * closer, and square on to them.
    */
   private goInBehindThem(): void {
     const camera = this.cameras.main;
-    const going = this.closeUp?.goingIn ?? null;
+    const going = this.edge?.goingIn ?? null;
     if (!going) {
-      if (camera.zoom !== 1 && (!this.closeUp || this.closeUp.covers)) {
+      if (camera.zoom !== 1 && (!this.edge || this.edge.covers)) {
         camera.setZoom(1);
       }
       return;
@@ -8702,6 +8689,34 @@ export class BaseScene extends Phaser.Scene {
     }
     this.tilemap = map;
     return map.getLayer('base-detail')?.tilemapLayer ?? null;
+  }
+
+  /** The street outside a room's own door, past its front wall and its sides (`base/streetOutside.ts`). */
+  private openTheFront(game: RestoredGame): void {
+    const built = this.place.room;
+    const under = built && !built.pit ? streetUnder(built.room, roomNamed) : null;
+    this.street = undefined;
+    if (!built || !under) {
+      return;
+    }
+    // Painted once the camera knows how much of it can be seen (`configureCamera`).
+    const street = new StreetOutsideView(this, {
+      room: built,
+      under,
+      harbour: { ...getBaseMapFor(game.raidProgress), sources: BASE_TILESET.sources },
+      cloudOver: (area) => paintCloudLying(cloudBanksLifted(game.raidProgress), area),
+      wash: harbourWash(new Date()),
+    });
+    this.street = street;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => street.destroy());
+  }
+
+  /** A panel covers this much of the right of the game, and the camera leans out from under it. */
+  private coverTheView(gamePixels: number): void {
+    this.panelLean.setCover(gamePixels);
+    if (gamePixels > 0) {
+      this.street?.leanOut();
+    }
   }
 
   /**
@@ -9420,7 +9435,7 @@ export class BaseScene extends Phaser.Scene {
   /** Back into BROCK'S WORKSHOP, on the build that was being placed. */
   private leavePlacing(upgradeId = this.placing?.upgradeId): void {
     this.placing = null;
-    this.openHub({ savedGame: this.saveManager.load() ?? this.savedGame, view: 'workshop', from: 'brocks-workshop', ...(upgradeId ? { build: upgradeId } : {}) });
+    this.goTo({ savedGame: this.freshGame(), room: BROCK_HOME, ...(upgradeId ? { build: upgradeId } : {}) }, 'interiorEnter');
   }
 
   /**
@@ -9913,7 +9928,7 @@ export class BaseScene extends Phaser.Scene {
     const room = this.place.room?.room;
     const facing = nextTileFromDirection(this.currentTile, this.facing);
     if (this.choosing) {
-      const ball = ballAt(facing);
+      const ball = ballLookedAt(this.currentTile, facing);
       if (ball) {
         return `[SPACE] ${getStarterSpecies(ball).name.toUpperCase()}`;
       }
@@ -10232,6 +10247,11 @@ export class BaseScene extends Phaser.Scene {
       return { x: this.scale.width - width - HINT_MARGIN, y: foot };
     }
     const centred = Math.round((this.scale.width - width) / 2);
+    // The top is the panel's while decorating, and the player is read through: put up there
+    // as the camera stood back, the keys lay across what the panel said.
+    if (this.decor) {
+      return { x: centred, y: foot };
+    }
     // The player's tile where it is drawn on the screen, which in a room drawn twice over is twice the size.
     const standing = this.worldOnScreen({ x: this.currentTile.x * TILE_SIZE, y: this.currentTile.y * TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE });
     const under = standing.y + standing.height > foot;
@@ -10267,11 +10287,11 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * The yard is bigger than the screen and the camera follows the player
-   * across it. A room is smaller than the screen and stands still in the
-   * middle of it, in the dark, the way a FireRed room does: the bounds are
-   * widened to the view round the room so the camera cannot scroll and the
-   * room lands centred, on whole pixels. `eased` goes to a new size in a
-   * moment rather than at once.
+   * across it. A room smaller than the screen stands still, its back wall
+   * along the top and the street outside below it and to its sides
+   * (`base/streetOutside.ts`): the bounds are widened to the view, so the
+   * camera cannot scroll and the room lands on whole pixels. `eased` goes to
+   * a new size in a moment rather than at once.
    */
   private configureCamera(eased = false): void {
     const camera = this.cameras.main;
@@ -10291,14 +10311,16 @@ export class BaseScene extends Phaser.Scene {
       // The hall's stands stand outside its own grid (`arenaStands.ts`).
       camera.setBounds(STANDS_ORIGIN.x, STANDS_ORIGIN.y, STANDS_WIDTH, Math.max(STANDS_HEIGHT, height + ARENA_DARK_BELOW - STANDS_ORIGIN.y));
     } else {
-      // A room bigger than the view is followed a little way into the dark
-      // round it, so a player at its wall is never at the screen's edge; the
-      // yard's edges are drawn ground, and it is held to them.
+      // A room bigger than the view is followed a little way out past its
+      // walls, so a player at one is never at the screen's edge; the yard's
+      // edges are drawn ground, and it is held to them.
       const upright = held.height > held.width;
-      const margin = !this.place.room ? { across: 0, down: 0 } : zoom > 1 && !upright ? WIDE_ROOM_DARK_MARGIN : { across: ROOM_DARK_MARGIN, down: ROOM_DARK_MARGIN };
+      const margin = !this.place.room ? { across: 0, down: 0 } : zoom > 1 && !upright ? WIDE_ROOM_MARGIN : ROOM_MARGIN;
       const across = placeSpan(width, viewWidth, margin.across);
-      const down = placeSpan(height, viewHeight, margin.down);
+      // Arranged, it stands in the middle, to be got at from every side.
+      const down = this.place.room && !this.decor ? roomDown(height, viewHeight, margin.down) : placeSpan(height, viewHeight, margin.down);
       camera.setBounds(across.start, down.start, across.length, down.length);
+      this.street?.look({ x: across.start, y: down.start, width: across.length, height: down.length });
     }
     this.panelLean.boundsWereSet();
     camera.setRoundPixels(true);
@@ -10715,6 +10737,7 @@ export class BaseScene extends Phaser.Scene {
     const last = banks[banks.length - 1];
     const opened = (gone: readonly number[]): void => {
       this.saveManager.recordCloudLifted(earned);
+      this.playHome(earned);
       this.openTheCloud(Math.max(...gone) + 1);
     };
     // Its name up and its people looking round, all of it is seen before the
@@ -11493,6 +11516,9 @@ export class BaseScene extends Phaser.Scene {
     const inRoom = faced.x >= 0 && faced.y >= 0 && faced.x < this.place.width && faced.y < this.place.height;
     const layout: Placement[] = built.home.house.map(({ id, room, x, y, facing }) => ({ id, room, x, y, facing }));
     this.decor = new DecorateMode(this.decorateHost(), layout, inRoom ? faced : this.currentTile);
+    // Its first line was placed before it was known to be decorating (`hintPlace`).
+    this.hintShown = '\u0000';
+    this.decor.draw();
     this.readThroughFigures(true);
     this.configureCamera(true);
   }
@@ -11527,7 +11553,8 @@ export class BaseScene extends Phaser.Scene {
         this.savedGame = this.saveManager.arrangeHome(layout) ?? withLayout(layout);
         this.redrawRoom(this.savedGame);
       },
-      showHint: (text) => this.showHint(text),
+      // Under a finger every key but OK is on the pad by name already, so only what OK does is drawn.
+      showHint: (text) => this.showHint(text, touchPlay() ? (/^\[SPACE\] .*?(?= {2}|$)/.exec(text)?.[0] ?? '') : true),
     };
   }
 
@@ -11916,20 +11943,17 @@ export class BaseScene extends Phaser.Scene {
         this.readTheBoard([target]);
         return;
       }
-      if (thing?.opens === 'ladder' || thing?.opens === 'list') {
-        audioManager.play('select');
-        this.openHub({
-          savedGame: this.savedGame,
-          view: thing.opens === 'ladder' ? 'workshop' : 'trader',
-          from: room.id,
-          at: { ...this.currentTile },
-        });
+      if (thing?.opens === 'ladder') {
+        this.openWorkshop();
         return;
       }
-      // A chalked bay is the workshop screen with its build chosen: the card on
-      // the right says what it does and takes, and BUILD IT is there.
-      if (thing?.chalked) {
+      if (thing?.opens === 'list') {
         audioManager.play('select');
+        this.openHub({ savedGame: this.savedGame, view: 'trader', from: room.id, at: { ...this.currentTile } });
+        return;
+      }
+      // A chalked bay is the workshop with its machine between the two of them.
+      if (thing?.chalked) {
         this.openWorkshop(thing.chalked);
         return;
       }
@@ -12040,7 +12064,7 @@ export class BaseScene extends Phaser.Scene {
       // After dark the glass also catches something nobody can explain (`world/rumours.ts`).
       const light = windowLight(new Date());
       const sighting = light === 'night' ? this.hearRumour('spyglass') : undefined;
-      const sights = spyglassLines(light, spyglassLooks, isDawn(new Date()));
+      const sights = spyglassLines(light, spyglassLooks, isDawn(new Date()), sawThemGoOver(missionsDone(this.savedGame.raidProgress), this.savedGame.raidProgress.trainersPaid));
       this.say(sighting ? [...sights, sighting] : sights, [target]);
       spyglassLooks += 1;
       return;
@@ -12185,6 +12209,26 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
+   * OK, pressed standing about: whatever is in front of the player, but not the
+   * words they have only just put away from this very place. Tapped through, JOY
+   * said hello fourteen times on her mat and the partner went on for twenty
+   * boxes, with no way to tell what was holding them (`input/pressedAgain.ts`).
+   */
+  private pressOk(): void {
+    const { x, y } = this.currentTile;
+    const spot = `${this.place.room?.room.id ?? 'yard'}:${x},${y}:${this.facing}`;
+    if (this.sameWords.isFor(spot, this.time.now)) {
+      return;
+    }
+    this.tryInteract();
+    if (this.dialogBox.visible || this.boxQuestion) {
+      this.sameWords.answered(spot);
+    } else {
+      this.sameWords.forget();
+    }
+  }
+
+  /**
    * The same two-beat rule the raid's dialogue has: the first press finishes
    * the line being typed, the second moves on. The press that answers a box is
    * spent on answering it, so a direction key still held when it closes does
@@ -12287,7 +12331,7 @@ export class BaseScene extends Phaser.Scene {
         this.showMoment();
       },
       // This scene goes on running under it, so its own frame moves the view.
-      { covers: (gamePixels) => this.panelLean.setCover(gamePixels), frame: () => undefined },
+      { covers: (gamePixels) => this.coverTheView(gamePixels), frame: () => undefined },
       this.place.room?.room.name,
     );
   }
@@ -12332,7 +12376,7 @@ export class BaseScene extends Phaser.Scene {
         audioManager.play('menuClose');
         this.showMoment();
       },
-      { covers: (gamePixels) => this.panelLean.setCover(gamePixels), frame: () => undefined },
+      { covers: (gamePixels) => this.coverTheView(gamePixels), frame: () => undefined },
     );
     return true;
   }
@@ -12435,13 +12479,13 @@ export class BaseScene extends Phaser.Scene {
         this.furniture?.show(this.kit.flow, partnerOf(this.savedGame.stash)?.id ?? null);
         this.sayStationNotes();
       }
-      this.closeUp?.refresh();
+      this.edge?.refresh();
       this.showMoment();
       // P on the bag, or its TEAM board, goes on to TEAM; its other board to
-      // RESCUE, which is still there under it when it was opened from there.
+      // RESCUE.
       if (thenTeam) {
         this.time.delayedCall(0, () => this.openTeam({ chest, give: giveOnTeam }));
-      } else if (thenRescue && !this.rescue) {
+      } else if (thenRescue) {
         this.time.delayedCall(0, () => this.openHallPanel('locker'));
       }
     });
@@ -12457,15 +12501,9 @@ export class BaseScene extends Phaser.Scene {
         giveOnTeam = give;
       },
       ...(this.kit ? { flow: this.kit.flow } : {}),
-      // Not from the edge of the pit, where the friend on the cap is already in
-      // the picture, nor at THE CHEST at home, which has no looking glass by it.
-      ...(this.kit && !this.edge && !chest
-        ? {
-            openRescue: () => {
-              thenRescue = true;
-            },
-          }
-        : {}),
+      ...this.rescueOnTheRail(chest, () => {
+        thenRescue = true;
+      }),
       ...(chest ? { chest } : {}),
     } satisfies ThingsSceneData);
   }
@@ -12501,7 +12539,7 @@ export class BaseScene extends Phaser.Scene {
         // named the old team after TEAM closed (the harbour critic tour).
         this.sayStationNotes();
       }
-      this.closeUp?.refresh();
+      this.edge?.refresh();
       // Opened in the yard, the garden beside the house is who was left out there.
       if (this.garden) {
         this.plantGarden();
@@ -12522,18 +12560,67 @@ export class BaseScene extends Phaser.Scene {
       openSwap: () => {
         next = () => this.openHub({ savedGame: this.savedGame, view: 'reselect', from: this.place.room?.room.id, at: { ...this.currentTile } });
       },
-      // As BAG hangs it: not from the edge of the pit, nor at home.
-      ...(this.kit && !this.edge && !chest
-        ? {
-            openRescue: () => {
-              next = this.rescue ? undefined : () => this.openHallPanel('locker');
-            },
-          }
-        : {}),
+      ...this.rescueOnTheRail(chest, () => {
+        next = () => this.openHallPanel('locker');
+      }),
       ...(this.kit ? { flow: this.kit.flow } : {}),
       ...(chest ? { chest } : {}),
       ...(give ? { give } : {}),
     } satisfies TeamSceneData);
+  }
+
+  /**
+   * RESCUE's board for BAG and TEAM to hang, and whether this is the first time
+   * it is there (`rescueBoard`), written down before it is seen. Not from the
+   * edge of the pit, where the friend on the cap is already in the picture, nor
+   * at THE CHEST at home, which has no looking glass by it.
+   */
+  private rescueOnTheRail(chest: boolean, openRescue: () => void): { readonly openRescue?: () => void; readonly rescueArrives?: boolean } {
+    const board = this.kit && !this.edge && !chest ? rescueBoard(this.savedGame) : 'away';
+    if (board === 'away') {
+      return {};
+    }
+    this.learnKey('rescue');
+    return { openRescue, rescueArrives: board === 'arrives' };
+  }
+
+  /**
+   * RESCUE (`scenes/RescueScene.ts`): who comes home whatever happens, on the
+   * player's own cap, at the looking glass in the hall and off BAG's and TEAM's
+   * boards. The glass shows them as they were stood on the way back.
+   */
+  private openRescue(kit: ArenaKit): void {
+    if (this.leaving || this.choosing) {
+      return;
+    }
+    this.showHint('');
+    audioManager.play('menuOpen');
+    kit.game = this.savedGame;
+    const { flow } = kit;
+    let next: (() => void) | undefined;
+    this.events.once(Phaser.Scenes.Events.RESUME, () => {
+      this.input.keyboard?.resetKeys();
+      this.spentPresses.spendHeld(this.directionKeys());
+      if (next) {
+        this.time.delayedCall(0, next);
+      }
+    });
+    this.scene.pause();
+    this.scene.launch('rescue', {
+      pausedBase: true,
+      flow,
+      // The pack is off their back and stood in front of them.
+      you: this.howTheyLook(lookTexture(this, readLook(this.savedGame.raidProgress.look), null, this.wornHonours())),
+      floor: () => this.arena?.floorPicture() ?? null,
+      sky: new RaidOutlook(kit.game, kit.picks).light,
+      keeps: () => this.keepTheRescue(flow),
+      openTeam: () => {
+        next = () => this.openTeam();
+      },
+      openBag: () => {
+        next = () => this.openThings();
+      },
+    } satisfies RescueSceneData);
   }
 
   /**
@@ -12731,12 +12818,14 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * Whether the runner's arrows are lit: all the way up it the first time, and
-   * the second as Oak leads them back to it, and in the gate from either side
+   * as Oak leads them back to it, and in the gate from either side
    * of it, which is where the left and the right ball are chosen from: a
    * newcomer who had just taken one stood there with no arrow and no words
-   * (a new phone player, 22 Dec 2026); and at any raid, the one in the
+   * (a new phone player, 22 Dec 2026); up the runner for anybody the yard's way
+   * mark brought to the door (`showsTheWayToTheArena`), once whoever has the
+   * mission has had their word; and at any raid, the one in the
    * gate for somebody stood a moment in front of it. Walking on through is
-   * looking down, so from the third raid that is the whole of what the gate has
+   * looking down, so for them that is the whole of what the gate has
    * to say. BLUE goes through it first, and then it is theirs.
    */
   private runnerShowsTheWay(): boolean {
@@ -12744,9 +12833,27 @@ export class BaseScene extends Phaser.Scene {
       return false;
     }
     const { raidProgress } = this.savedGame;
-    return isFirstRaid(raidProgress) || (this.ledToTheRail && showsTheWayToTheArena(raidProgress))
-      ? this.currentTile.x === ARENA_MAT.x || beforeTheGate(this.currentTile)
-      : this.stoodAtTheRail && beforeTheGate(this.currentTile);
+    const onTheRunner = this.currentTile.x === ARENA_MAT.x;
+    const atTheGate = beforeTheGate(this.currentTile);
+    const shown = showsTheWayToTheArena(raidProgress);
+    if (isFirstRaid(raidProgress) || (this.ledToTheRail && shown)) {
+      return onTheRunner || atTheGate;
+    }
+    return atTheGate ? this.stoodAtTheRail : onTheRunner && shown && !this.somebodyHasAWordFirst();
+  }
+
+  /**
+   * Whether whoever has the mission in hand is still to be spoken to before a
+   * raid is the next thing: with it told or its thing home, as at the shore
+   * (`theWayOnWhenFree`), but not for the first two, which are told on the way.
+   */
+  private somebodyHasAWordFirst(): boolean {
+    const mission = keeperAtTheShore(this.savedGame.raidProgress);
+    if (!mission) {
+      return false;
+    }
+    const told = this.missionTold(mission) || cloudBankIndex(mission.bank) < GUIDED_MISSIONS;
+    return keeperHasAWord(told, this.favourHere(mission.errand.giver)?.kind === 'thanks');
   }
 
   /**
@@ -12846,7 +12953,7 @@ export class BaseScene extends Phaser.Scene {
     this.runnerWayMarks?.frame(
       this.wayMarkMs,
       { x: this.player.x + TILE_SIZE / 2, y: this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2 },
-      reading || this.arenaPanel !== null || this.telescope !== null || this.closeUp !== null || !this.runnerShowsTheWay(),
+      reading || this.arenaPanel !== null || this.telescope !== null || this.edge !== null || !this.runnerShowsTheWay(),
     );
   }
 
@@ -13280,7 +13387,7 @@ export class BaseScene extends Phaser.Scene {
       (owner, gone) => harbour()?.link.nudge(owner, gone),
       (letIn) => this.knocked(letIn),
       // This scene goes on running under it, so its own frame moves the view.
-      { covers: (gamePixels) => this.panelLean.setCover(gamePixels), frame: () => undefined },
+      { covers: (gamePixels) => this.coverTheView(gamePixels), frame: () => undefined },
       () => playersAbout(harbour()?.link.othersPresent()),
     );
   }
@@ -13364,6 +13471,7 @@ export class BaseScene extends Phaser.Scene {
       // The menu and the game kept every key to themselves, so a key the
       // house saw go down before it paused never came back up here.
       this.input.keyboard?.resetKeys();
+      this.playHome();
       this.showMoment();
       // The console can change the player's name: the harbour hears it now,
       // not at the next door.
@@ -13380,6 +13488,8 @@ export class BaseScene extends Phaser.Scene {
       );
     });
     this.scene.pause();
+    // The games on it have sounds of their own, on a set in the corner of a bedroom.
+    audioManager.stopTheme();
     this.scene.launch('console', { pausedBase: true } satisfies ConsoleSceneData);
   }
 
@@ -13509,11 +13619,16 @@ export class BaseScene extends Phaser.Scene {
 
   /** A key pressed at THE RAID ARENA's rail while there is a partner to choose (`base/starterTable.ts`). */
   private chooseAt(room: BaseRoom, target: GridPosition): void {
+    const ball = ballLookedAt(this.currentTile, target);
+    if (ball) {
+      // Stood in front of it and looking along the rail, they turn to it.
+      this.facing = 'up';
+    }
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
     const thing = this.thingFaced(target);
-    if (thing?.starter) {
-      this.askForBall(thing.starter);
+    if (ball) {
+      this.askForBall(ball);
     } else if (sameTile(target, OAK_AT_THE_RAIL) || servesFrom(room, target) || this.onMat(room)) {
       this.say([OAK_GO_ON], [OAK_AT_THE_RAIL]);
     } else if (thing) {
@@ -13877,7 +13992,7 @@ export class BaseScene extends Phaser.Scene {
     if (!this.starterPreview) {
       return;
     }
-    const faced = this.dialogBox.visible || this.targetTile ? null : ballAt(nextTileFromDirection(this.currentTile, this.facing));
+    const faced = this.dialogBox.visible || this.targetTile ? null : ballLookedAt(this.currentTile, nextTileFromDirection(this.currentTile, this.facing));
     const looking = this.askedBall ?? (this.canTakeAPointer() ? (this.pointedBall ?? faced) : null);
     this.starterPreview.show(looking ? getStarterSpecies(looking) : null);
     // The ball looked at rises off the ledge and over whoever stands below
@@ -14255,18 +14370,50 @@ export class BaseScene extends Phaser.Scene {
     return this.savedGame;
   }
 
-  /** BROCK'S WORKSHOP, with the cursor on one build, from where the player stands in his room. */
+  /**
+   * BROCK'S WORKSHOP (`scenes/WorkshopScene.ts`), over his room where the
+   * player stands in it, on one machine or on the next he would build. BUILD
+   * and MOVE go out into the yard, where it is put down and paid for
+   * (`base/fixturePlacing.ts`). Put away, the room carries on: what he has to
+   * say, and Oak waiting outside.
+   */
   private openWorkshop(upgradeId?: string): void {
-    if (this.saveManager.workshopHasBeenShown()) {
-      this.savedGame = this.saveManager.load() ?? this.savedGame;
+    if (this.leaving) {
+      return;
     }
-    this.openHub({
-      savedGame: this.savedGame,
-      view: 'workshop',
-      from: this.place.room?.room.id,
-      at: { ...this.currentTile },
-      ...(upgradeId === undefined ? {} : { build: upgradeId }),
+    const firstTime = this.saveManager.workshopHasBeenShown() && this.freshGame().raidProgress.workshopUpgrades.length === 0;
+    this.player.stop();
+    this.showHint('');
+    audioManager.play('menuOpen');
+    const room = this.place.room?.room;
+    let placing: PlacingAsk | undefined;
+    this.events.once(Phaser.Scenes.Events.RESUME, () => {
+      this.input.keyboard?.resetKeys();
+      this.spentPresses.spendHeld(this.directionKeys());
+      if (placing) {
+        this.goTo({ savedGame: this.freshGame(), placing }, 'interiorLeave');
+        return;
+      }
+      if (oakWaitsOutside?.door === room?.id) {
+        this.showTheWayOutToOak();
+      }
+      this.favourOwedIn(room)?.();
     });
+    this.scene.pause();
+    this.scene.launch('workshop', {
+      pausedBase: true,
+      game: () => {
+        const { stash, raidProgress } = this.freshGame();
+        return { stash, built: raidProgress.workshopUpgrades };
+      },
+      // The pack is off their back while they are in with him.
+      you: lookTexture(this, readLook(this.savedGame.raidProgress.look), null, this.wornHonours()),
+      ...(upgradeId === undefined ? {} : { build: upgradeId }),
+      ...(firstTime ? { firstTime } : {}),
+      places: (ask) => {
+        placing = ask;
+      },
+    } satisfies WorkshopSceneData);
   }
 
   /**
@@ -14903,7 +15050,7 @@ export class BaseScene extends Phaser.Scene {
         chosen = choice;
       },
       view: {
-        covers: (gamePixels) => this.panelLean.setCover(gamePixels),
+        covers: (gamePixels) => this.coverTheView(gamePixels),
         frame: (deltaMs) => this.panelLean.settle(deltaMs),
       },
     } satisfies DojoCounterSceneData);

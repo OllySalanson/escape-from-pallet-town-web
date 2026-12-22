@@ -22,6 +22,7 @@ import { CHOOSING_ROOM, OAK_AT_THE_RAIL } from '../base/starterTable';
 import { withErrandAsked, withErrandCompleted, type ErrandRecord } from '../hub/errands';
 import type { GridPosition } from '../movement/gridMovement';
 import type { RestoredGame } from '../save/SaveManager';
+import { PressedAgain } from '../input/pressedAgain';
 import { BaseScene, type BaseSceneData } from './BaseScene';
 
 const missionFor = (bank: BankMission['bank']): BankMission => BANK_MISSIONS.find((mission) => mission.bank === bank)!;
@@ -191,5 +192,81 @@ describe('met at the rail', () => {
     const later = atTheRail(gameWith('cove', true));
     later.hall.whoIsAtTheRail({ arrival: 'raid', room: CHOOSING_ROOM });
     expect(later.hall.whoIsAtTheRail({ room: CHOOSING_ROOM, throughDoor: true })).toBeUndefined();
+  });
+});
+
+/** The hall's own walking frame, home from a raid the house roars at, with somebody waiting to speak or nobody. */
+function homeToARoar(due: { readonly railMeeting?: 'home'; readonly escortDue?: 'center'; readonly nameDue?: true }) {
+  const happened: string[] = [];
+  let pressed = false;
+  const scene = Object.create(BaseScene.prototype) as Record<string, unknown>;
+  Object.assign(scene, {
+    leaving: false,
+    crowdLookMs: 1700,
+    currentTile: at,
+    place: { room: null },
+    controls: {},
+    keyPresses: { justPressed: () => false },
+    dialogBox: { visible: false, update: () => undefined },
+    learnKey: () => undefined,
+    showMoment: () => undefined,
+    isInteractionPressed: () => pressed,
+    tryInteract: () => happened.push('over the edge'),
+    sameWords: new PressedAgain(),
+    time: { now: 0 },
+    metAtTheRail: () => happened.push('they speak'),
+    oakTakesYouToJoy: () => happened.push('OAK speaks'),
+    walkThen: () => happened.push('over the edge'),
+    hallThingAt: () => ({ rail: 'rim' }),
+    arena: { share: {} },
+    ...due,
+  });
+  const frame = (press = false): void => {
+    pressed = press;
+    (scene.updateWalking as (deltaMs: number) => void).call(scene, 16);
+    pressed = false;
+  };
+  const click = (): void => (scene.pointAtHall as (pointer: unknown) => void).call(scene, { downTime: 0 });
+  return { scene, happened, frame, click };
+}
+
+/**
+ * Home with a haul the whole house roars at, the view goes to the crowd first. A
+ * SPACE pressed at them was spent on the pit in front of the player, so the next
+ * raid began with the thing still on them (the game closed everywhere, 22 Dec 2026).
+ */
+describe('a press while the crowd has the view', () => {
+  it('is done with the crowd, and whoever is waiting speaks: at the rail, or OAK', () => {
+    for (const [due, speaks] of [[{ railMeeting: 'home' }, 'they speak'], [{ escortDue: 'center' }, 'OAK speaks']] as const) {
+      const { happened, frame } = homeToARoar(due);
+      frame();
+      expect(happened).toEqual([]);
+      frame(true);
+      frame();
+      expect(happened).toEqual([speaks]);
+    }
+  });
+
+  it('is the same from a click on the pit', () => {
+    const { happened, frame, click } = homeToARoar({ railMeeting: 'home' });
+    click();
+    frame();
+    expect(happened).toEqual(['they speak']);
+  });
+
+  it('waits for the name as well, where there is none yet', () => {
+    const { scene, happened, frame } = homeToARoar({ railMeeting: 'home', nameDue: true });
+    frame(true);
+    frame(true);
+    expect(happened).toEqual([]);
+    scene.nameDue = false;
+    frame();
+    expect(happened).toEqual(['they speak']);
+  });
+
+  it('is still for the pit with nobody waiting', () => {
+    const { happened, frame } = homeToARoar({});
+    frame(true);
+    expect(happened).toEqual(['over the edge']);
   });
 });

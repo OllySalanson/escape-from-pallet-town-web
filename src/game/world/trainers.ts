@@ -44,7 +44,7 @@ export interface RunTrainerEncounter extends TrainerWatch {
    */
   readonly design?: CastCharacterDesignId;
   /** Somebody who stands and looks and comes at the player with them, and is beaten with them (`planetStandoff.ts`). */
-  readonly alongside?: { readonly position: GridPosition; readonly design: CastCharacterDesignId };
+  readonly alongside?: { readonly position: GridPosition; readonly design: CastCharacterDesignId; readonly facing?: Direction };
   /**
    * Set on a boss: the trainer holding a gate shut. Beating one is recorded for
    * good in `raidProgress.defeatedBosses` under this id, every `MapGate` naming
@@ -797,7 +797,13 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // that knows only its first move, which is how a newcomer fights HIKER
       // PELL, beat the 6 in 51/71/81 of a hundred before that and 7/23/23
       // after; it beats the 4 in 80/72/85. Foes get smarter, never harder.
-      [new Pokemon(DIGLETT, 7), new Pokemon(getSpeciesById('geodude')!, 4)],
+      //
+      // And the Geodude comes out first (22 Dec 2026). Sand thrown in your eyes
+      // stays there, so with the Diglett first every blow at the Geodude behind
+      // it was thrown half blind. The same two the other way about: 98/99/98 of
+      // a hundred for that newcomer at level 8 and 89/95/95 at 7, where it was
+      // 15/37/49, and up to ten turns shorter.
+      [new Pokemon(getSpeciesById('geodude')!, 4), new Pokemon(DIGLETT, 7)],
       'Level is yours. Mind the pit - it is deeper than it looks.',
     ),
   },
@@ -1315,9 +1321,9 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
         // two). Measured over the real engine (`quarterPuzzle.test.ts`, three
         // Potions, the Coast's reference parties at Misty's lead's level, in
         // the rain): the Psyduck-Pikachu team that beats Misty every time wins
-        // 65% here, each starter with its two catches 58-92%, the
-        // Fire-and-Rock team three levels up 75% and eight up 100% - harder
-        // than Misty over the same parties (79% against her 84%), and a
+        // 65% here, each starter with its two catches 65-95%, the
+        // Fire-and-Rock team three levels up 86% and eight up 100% - harder
+        // than Misty over the same parties (83% against her 99%), and a
         // different lock: the Magnemite stands up to the Electric her quarter
         // is answered with, and the Machop to the Water. The Machop was 17
         // while it could only LEER, and came back to 16 when LOW KICK began to

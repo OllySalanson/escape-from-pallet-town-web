@@ -47,6 +47,7 @@ describe('what is on the screen', () => {
   it('says its name, where the other two are, and how many of a thing there are, and nothing else', () => {
     expect(words(screen())).toBe('P Team Bag 3');
     expect(words(screen({ touch: true, rescue: true }))).toBe('Team Rescue Bag 3');
+    expect(screen({ rescue: true })).toMatch(/is-left" data-team-open.*is-right" data-rescue-open/s);
   });
 
   it('puts the house on as many of a kind as RESCUE brings home, and dims a place whose things are all packed', () => {
@@ -70,6 +71,11 @@ describe('the foot', () => {
     expect(words(foot('raid-pack', 'chest', { count: 0 }))).toMatch(/ Wearing$/);
     expect(words(foot('tm28-dig', 'chest'))).toMatch(/ENTER Put in bag U Teach$/);
     expect(words(foot('leftovers', 'chest', { canGive: false }))).not.toContain('Give');
+  });
+
+  it('is green for what goes in, and the wood of the room for what comes out', () => {
+    expect(foot('potion', 'bag')).toContain('is-undoing');
+    expect(foot('potion', 'chest')).not.toContain('is-undoing');
   });
 
   // LOCKER FULL was dark red on black, and ENTER on what stays home said nothing (the menus audit, 22 Dec 2026).

@@ -11,8 +11,11 @@
  *
  * Each band carries a `tileY / 1000` offset, so within a band the southern
  * object is drawn in front - the same y-sort every figure on the map already
- * uses. Maps are tens of tiles tall, not hundreds, so an offset never reaches
- * the next band; `depths.test.ts` pins that.
+ * uses. On a map tens of tiles tall an offset never reaches the next band
+ * (`depths.test.ts` pins that). The vale is hundreds, and there it does: two
+ * things in bands with rows are never far enough apart on one screen for it to
+ * show, but anything with rows does pass what has one depth for the whole map.
+ * What is over the trees goes through `overTheTrees` for that.
  */
 
 /** Tall grass and the detail layer: still terrain, but over the ground. */
@@ -72,6 +75,22 @@ export const atRow = (band: number, tileY: number): number => band + tileY / 100
 export const CANOPY_BAND = 2.5;
 
 /**
+ * What is said in a bubble (`base/speechBubble.ts`), and felt in one over a
+ * partner's head: over every light and mark on the map, so no word is ever
+ * dotted by one.
+ */
+export const SPEECH_DEPTH = CANOPY_BAND + 0.15;
+
+/**
+ * A light or a mark that shows over the trees, by the row it is on: a prize's
+ * gleam, the glints on the shining patch, a ride whose way out is open; and
+ * `over` them, the "!" and the "?" over a head. Always under the words: past
+ * the vale's 150th row a gleam was over them, and PLUTO said "After+YOU!"
+ * (22 Dec 2026).
+ */
+export const overTheTrees = (tileY: number, over = 0): number => Math.min(atRow(CANOPY_BAND, tileY) + over, SPEECH_DEPTH - 0.002 + over / 100);
+
+/**
  * The lid over an interior (`interiors.ts`): above even the canopy, because a
  * hillside is over the trees growing on it as well as over the people under it.
  * It is the one layer the scene ever hides, and it hides while the player is
@@ -86,6 +105,13 @@ export const ROOF_BAND = 2.6;
  * dark round a place, so nobody next door is named through it.
  */
 export const RAID_NAME_PLATE_DEPTH = 2.88;
+
+/**
+ * What is said over a head in a raid: over a ride home that is open, which is
+ * drawn in the canopy's band by its row, so south of the vale's 150th row a
+ * boat covered the words of whoever stood by it.
+ */
+export const RAID_SPEECH_DEPTH = 2.87;
 
 /**
  * The pit's beam on a player who is on air (`world/onAir.ts`), from the sky down

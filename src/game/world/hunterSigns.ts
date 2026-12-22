@@ -1,20 +1,34 @@
 import type { SoundEffectName } from '../audio/soundEffects';
 import type { HunterRivalId } from './hunters';
 
+/** What each can put on the edge of the screen. */
+export type HunterEdgeKind = 'frost' | 'rocks' | 'eyes' | 'finder';
+
 /**
  * What says which hunter is near before you have seen them: a sound that is only
  * theirs, and the edge of the screen going the way they make it, on the side they
- * are on (LORELEI's frost, `ui/HunterFrost.ts`). It is what is left, ever after, of the
+ * are on (LORELEI's frost, BRUNO's rocks, the eyes round AGATHA,
+ * BLUE's finder: `ui/HunterEdge.ts`). It is what is left, ever after, of the
  * look they got of you the first time (`moments/hunterEntrance.ts`), and it stops
  * nobody. A hunter with no row here comes as all of them did.
  */
 export interface HunterSign {
   readonly sound: SoundEffectName;
-  readonly edge: 'frost';
+  readonly edge?: HunterEdgeKind;
+  /** The shadow of something with wings goes over you from that side instead (`ui/WingsOver.ts`). */
+  readonly wings?: true;
+  /** It is over the look through their eyes as well, and is still there as that ends. */
+  readonly inLook?: boolean;
+  /** The raid's music goes out for as long as it is there: what is near is worse with nothing playing (`raidMusic.ts`). */
+  readonly hushes?: true;
 }
 
 export const HUNTER_SIGNS: Readonly<Partial<Record<HunterRivalId, HunterSign>>> = {
-  lorelei: { sound: 'loreleiNear', edge: 'frost' },
+  blue: { sound: 'blueNear', edge: 'finder' },
+  lorelei: { sound: 'loreleiNear', edge: 'frost', inLook: true },
+  bruno: { sound: 'brunoNear', edge: 'rocks' },
+  agatha: { sound: 'agathaNear', edge: 'eyes', hushes: true },
+  lance: { sound: 'lanceNear', wings: true },
 };
 
 /**

@@ -1288,7 +1288,7 @@ export class DeploymentFlow {
   }
 
   /**
-   * RESCUE's one press on a friend (`../base/atRescue.ts`): up on to the
+   * RESCUE's one press on a friend (`../scenes/RescueScene.ts`): up on to the
    * player's cap, so it comes home whatever happens, or down off it again.
    *
    * A friend takes the room it needs rather than being refused it: whatever

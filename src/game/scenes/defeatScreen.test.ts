@@ -17,7 +17,7 @@ vi.mock('phaser', () => ({
 }));
 
 vi.mock('../audio/AudioManager', () => ({
-  audioManager: { play: vi.fn() },
+  audioManager: { play: vi.fn(), startTheme: vi.fn() },
 }));
 
 const overlayRoots: FakeRoot[] = [];
@@ -363,6 +363,19 @@ describe('the result screen on a defeat', () => {
     expect(root.html).toMatch(/aria-label="[^"]*Gone for good: Charmander, 2 Potions/);
   });
 
+  // JOY thanked a new player for the MEDICINE BAG after a raid that was lost.
+  // RESCUE had kept it, and nothing on the card said so (22 Dec 2026).
+  it('stamps a mission HOME beside the way back when RESCUE brought its thing home, and says nothing of one otherwise', () => {
+    const bag = { number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' };
+    const report = defeatReport();
+    const kept = { ...report, secured: { ...report.secured, items: [{ itemId: 'medicine-bag', label: 'Medicine Bag', quantity: 1 }] }, missionsHome: [bag] };
+    const html = open(kept).root.html;
+    const way = html.slice(html.indexOf('class="moment-way"'), html.indexOf('data-full-report'));
+    expect(way).toContain("JOY'S MEDICINE BAG</b>");
+    expect(way).toContain('data-mission-stamp');
+    expect(open(report).root.html).not.toContain('loss-mission');
+  });
+
   // Two caught and one home was a surprise: PIDGEY stood in the team, SANDSHREW
   // was one cell among the things, and nothing said which was which (a
   // newcomer, 22 Dec 2026).
@@ -406,18 +419,21 @@ describe('the result screen on a defeat', () => {
     const report: ExtractionReport = {
       ...defeatReport(),
       beatenBy: 'BUBBLE hit you twice.',
+      knockedOutBy: "Knocked out by SQUIRTLE's BUBBLE.",
       foe: { name: 'Squirtle', dexId: 7, level: 6, currentHp: 20, maxHp: 22 },
     };
     const { root } = open(report);
 
     expect(root.html).toMatch(/class="loss-foe"[^>]*aria-label="Squirtle, which beat you"><img src="[^"]*\/assets\/pokemon\/front\/7\.png"/);
-    expect(root.html).toContain('What beat you? BUBBLE hit you twice.');
+    // Who it was on the card, and the count behind FULL REPORT.
+    expect(root.html).toContain('Knocked out by');
+    expect(root.html).not.toContain('BUBBLE hit you twice.');
   });
 
   it('says whose it was with the plate they had the first time they saw the player, and the line on its own for a hunter with none', () => {
     const report: ExtractionReport = {
       ...defeatReport(),
-      beatenBy: "Knocked out by SHELLDER's ICE BEAM.",
+      knockedOutBy: "Knocked out by LORELEI's SHELLDER.",
       foe: { name: 'Shellder', dexId: 90, level: 6, currentHp: 20, maxHp: 22 },
       hunter: 'lorelei',
     };
@@ -427,7 +443,8 @@ describe('the result screen on a defeat', () => {
     const { root } = open(report);
     plates.clear();
     expect(root.html).toMatch(/class="loss-beaten is-hunter"><img class="loss-plate" src="data:plate" alt="LORELEI" \/><span class="loss-foe"/);
-    expect(root.html).toContain('What beat you? Knocked out by');
+    expect(root.html).toContain('Knocked out by');
+    expect(root.html).not.toContain('What beat you?');
   });
 
   /** The player arrives pressing SPACE, as they read the faint off the battle screen. */
@@ -800,7 +817,7 @@ describe('what a result\'s stage gives up when it is short of room', () => {
   const smaller = given(false, true);
 
   it('lets a loss\'s empty rows go, then stands YOU WENT DOWN beside what beat them, before anything is drawn smaller (a newcomer at 375x667, 22 Dec 2026)', () => {
-    expect(given(true, true)).toEqual(['is-closed-in', 'is-beside', ...smaller]);
+    expect(given(true, true)).toEqual(['is-closed-in', 'is-beside', 'is-small-line', ...smaller]);
   });
 
   it('moves neither on a stage that is only too narrow, nor on a win', () => {

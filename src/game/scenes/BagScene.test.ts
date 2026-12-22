@@ -359,3 +359,93 @@ describe('the cursor while the pack asks who gets an item', () => {
     expect(lastScope(scene)).toBeNull();
   });
 });
+
+/**
+ * The pack is opened over a cache or a pile to make room for something in it,
+ * and its panel stood over the list of what that was: "The pack opens on top of
+ * the list you are making room for" (a player of many hours, 22 Dec 2026).
+ */
+describe('the pack opened over what it is making room for', () => {
+  interface Finding extends BagInternals {
+    render(): void;
+    takeFind(row: number): void;
+    dropOne(itemId: string): void;
+    dropAnswer(source: { kind: string; id: string }, target: { kind: string; id: string }): unknown;
+    status?: string;
+    close: ReturnType<typeof vi.fn>;
+  }
+
+  function packOver(bag: Bag, take: (row: number) => 'taken' | 'refused' | 'over', left: () => readonly { row: number; itemId: 'potion' | 'poke-ball'; quantity: number }[]): Finding {
+    const partner = new Pokemon(getSpeciesById('squirtle')!, 8);
+    const scene = Object.create(BagScene.prototype) as Finding;
+    Object.assign(scene as unknown as Record<string, unknown>, {
+      bag,
+      party: new PokemonParty([partner]),
+      partner,
+      finds: { title: "MEOWTH'S HOARD", left, take },
+      onItemUsed: vi.fn(),
+      close: vi.fn(),
+      time: { now: 0, delayedCall: vi.fn() },
+      menuOverlay: {
+        root: { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [], addEventListener: () => undefined },
+        refocus: vi.fn(),
+        keepCursorIn: vi.fn(),
+      },
+    });
+    return scene;
+  }
+  const tile = (html: string): string => /<button class="px-item-tile[^>]*data-take="2"[^>]*>/.exec(html)?.[0] ?? '';
+
+  it('draws what is left beside the squares, dark until it would go in', () => {
+    // A pack of two squares, and both of them full.
+    const bag = new Bag({ antidote: 2 }, { width: 2, height: 1 });
+    const scene = packOver(bag, () => 'refused', () => [{ row: 2, itemId: 'poke-ball', quantity: 3 }]);
+    scene.render();
+
+    expect(scene.menuOverlay.root.innerHTML).toContain("MEOWTH'S HOARD");
+    expect(scene.menuOverlay.root.innerHTML).toContain('×3');
+    expect(scene.menuOverlay.root.innerHTML).not.toContain('pack-partner');
+    expect(tile(scene.menuOverlay.root.innerHTML)).toContain('no-room');
+    expect(scene.dropAnswer({ kind: 'find', id: '2' }, { kind: 'pack', id: 'squares' })).toMatchObject({ ok: false });
+
+    scene.dropOne('antidote');
+    expect(tile(scene.menuOverlay.root.innerHTML)).not.toBe('');
+    expect(tile(scene.menuOverlay.root.innerHTML)).not.toContain('no-room');
+    expect(scene.dropAnswer({ kind: 'find', id: '2' }, { kind: 'pack', id: 'squares' })).toEqual({ ok: true });
+  });
+
+  it('takes one there and stays open, and is the partner’s again once nothing is left', () => {
+    let left = 1;
+    const scene = packOver(
+      new Bag(),
+      () => {
+        left -= 1;
+        return 'taken';
+      },
+      () => (left > 0 ? [{ row: 2, itemId: 'potion', quantity: left }] : []),
+    );
+    scene.render();
+    scene.takeFind(2);
+
+    expect(scene.close).not.toHaveBeenCalled();
+    expect(scene.menuOverlay.root.innerHTML).not.toContain("MEOWTH'S HOARD");
+    expect(scene.menuOverlay.root.innerHTML).toContain('pack-partner');
+  });
+
+  it('says so when it will not go in, and shuts when the world has the last word', () => {
+    let answer: 'refused' | 'over' = 'refused';
+    const scene = packOver(new Bag(), () => answer, () => [{ row: 2, itemId: 'potion', quantity: 1 }]);
+    scene.render();
+    scene.takeFind(2);
+    expect(scene.menuOverlay.root.innerHTML).toContain('No room for the POTION yet.');
+    expect(scene.close).not.toHaveBeenCalled();
+
+    answer = 'over';
+    scene.takeFind(2);
+    expect(scene.close).toHaveBeenCalledOnce();
+  });
+
+  it('names ENTER for what it does there', () => {
+    expect(packKeys({ drops: false, turns: false, takes: true })).toBe('ARROWS move · ENTER take · ESC back');
+  });
+});

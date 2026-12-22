@@ -239,11 +239,86 @@ export const COMPASS_FLASH_MS = 160;
 export const COMPASS_SIZE = 17;
 
 /** What each of the dial's pixels is, by what it is part of (`compassPixels`). */
-export type CompassInk = 'line' | 'rim' | 'face' | 'tick' | 'head' | 'tail' | 'pin';
+export type CompassInk = 'line' | 'rim' | 'face' | 'needle' | 'pin';
 
 /**
- * The dial as pixels - its line, rim, face, four ticks and the needle at
- * `point` - each pixel named by what it is, so the picture is held by a test
+ * The needle, straight up, a sixteenth round and an eighth: a plain arrow, with
+ * one end to it. It was a real compass's, a gold half and a grey half meeting at
+ * a pin, each three or four pixels of a dial seventeen across, and on a small
+ * phone a new player read the grey half as the way three times running and
+ * walked away from the thing for seventy-three seconds (22 Dec 2026;
+ * `docs/screens/compass-arrow/`). Drawn by hand, because worked out they came
+ * ragged; the other thirteen are these turned and mirrored (`needleAt`).
+ */
+const NEEDLES: readonly (readonly string[])[] = [
+  [
+    '......#......',
+    '.....###.....',
+    '....#####....',
+    '...#######...',
+    '..#########..',
+    '.....###.....',
+    '.....###.....',
+    '.....###.....',
+    '.....###.....',
+    '.....###.....',
+    '.....###.....',
+    '.....###.....',
+    '.............',
+  ],
+  [
+    '........#....',
+    '.......###...',
+    '.....#####...',
+    '...#######...',
+    '..#########..',
+    '.....######..',
+    '.....###.##..',
+    '....###......',
+    '....###......',
+    '...###.......',
+    '...###.......',
+    '...##........',
+    '.............',
+  ],
+  [
+    '.............',
+    '.............',
+    '....#######..',
+    '.....######..',
+    '......#####..',
+    '......#####..',
+    '.....######..',
+    '....###..##..',
+    '...###....#..',
+    '..###........',
+    '..##.........',
+    '.............',
+    '.............',
+  ],
+];
+/** Where the art above starts on the dial: two in from its corner, inside the rim. */
+const NEEDLE_AT = 2;
+
+/** The needle's own pixels on the dial at a point. */
+function needleAt(point: number): readonly GridPosition[] {
+  const inTheQuarter = point % (COMPASS_POINTS / 4);
+  // Past the eighth it is the sixteenth's, mirrored over the line the eighth points along.
+  const mirrored = inTheQuarter === 3;
+  const last = COMPASS_SIZE - 1;
+  const cells = NEEDLES[mirrored ? 1 : inTheQuarter].flatMap((row, y) =>
+    [...row].flatMap((cell, x) => (cell === '#' ? [{ x: x + NEEDLE_AT, y: y + NEEDLE_AT }] : [])),
+  );
+  let turned = mirrored ? cells.map(({ x, y }) => ({ x: last - y, y: last - x })) : cells;
+  for (let quarter = 0; quarter < Math.floor(point / (COMPASS_POINTS / 4)); quarter += 1) {
+    turned = turned.map(({ x, y }) => ({ x: last - y, y: x }));
+  }
+  return turned;
+}
+
+/**
+ * The dial as pixels - its line, a notch of it in the rim at north, east, south
+ * and west, its face, and the needle at `point` - each pixel named by what it is, so the picture is held by a test
  * rather than by eye and coloured by whoever draws it.
  */
 export function compassPixels(point: number | null): readonly CompassPixel[] {
@@ -281,29 +356,15 @@ function drawCompass(point: number | null): readonly CompassPixel[] {
       }
     }
   }
-  // North, east, south and west, just inside the rim.
-  const tick = Math.round(middle - 2);
-  put(middle, middle - tick, 'tick');
-  put(middle + tick, middle, 'tick');
-  put(middle, middle + tick, 'tick');
-  put(middle - tick, middle, 'tick');
-  if (point !== null) {
-    const angle = (point / COMPASS_POINTS) * Math.PI * 2;
-    const ahead = { x: Math.sin(angle), y: -Math.cos(angle) };
-    const across = { x: -ahead.y, y: ahead.x };
-    // The tail first, so the head is drawn over it where they meet.
-    for (let along = 1; along <= 3; along += 1) {
-      put(Math.round(middle - ahead.x * along), Math.round(middle - ahead.y * along), 'tail');
-    }
-    // A head three pixels wide at the middle, narrowing to one at its tip.
-    const length = middle - 2.5;
-    for (let along = 0; along <= length; along += 0.5) {
-      const half = along < length * 0.45 ? 1 : 0;
-      for (let side = -half; side <= half; side += 1) {
-        put(Math.round(middle + ahead.x * along + across.x * side * 0.9), Math.round(middle + ahead.y * along + across.y * side * 0.9), 'head');
-      }
-    }
+  // North, east, south and west, cut into the rim, clear of the needle.
+  put(middle, 1, 'line');
+  put(COMPASS_SIZE - 2, middle, 'line');
+  put(middle, COMPASS_SIZE - 2, 'line');
+  put(1, middle, 'line');
+  if (point === null) {
+    put(middle, middle, 'pin');
+  } else {
+    needleAt(point).forEach(({ x, y }) => put(x, y, 'needle'));
   }
-  put(middle, middle, 'pin');
   return [...cells.values()];
 }

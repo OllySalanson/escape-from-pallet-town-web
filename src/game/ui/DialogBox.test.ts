@@ -86,6 +86,11 @@ vi.mock('phaser', () => ({
         public setPosition(): this {
           return this;
         }
+        public alpha = 1;
+        public setAlpha(value: number): this {
+          this.alpha = value;
+          return this;
+        }
       },
     },
   },
@@ -222,12 +227,67 @@ describe('DialogBox', () => {
     expect(box.boxesLeft).toBe(1);
   });
 
+  it('puts a passing line up whole and asks for no key, and reads a long one like any other', () => {
+    const { box, shown, onComplete } = baseBox();
+    const prompt = () => (box as unknown as { indicatorObject: FakeText }).indicatorObject.visible;
+    expect(box.showPassing('It hit!')).toBe(true);
+    expect(shown()).toBe('It hit!');
+    expect(box.isCurrentMessageComplete).toBe(true);
+    for (let frame = 0; frame < 60; frame += 1) {
+      box.update(50);
+      expect(prompt()).toBe(false);
+    }
+    // A key, or whoever put it up, still moves it on.
+    box.advance();
+    expect(onComplete).toHaveBeenCalledTimes(1);
+
+    expect(box.showPassing('a line of more words than two rows of this small box can ever hold at once')).toBe(false);
+    box.skip();
+    expect(prompt()).toBe(true);
+    // And the next line asks again.
+    box.showPassing('It hit!');
+    box.showMessage('It hit!');
+    box.skip();
+    expect(prompt()).toBe(true);
+  });
+
   it('puts a line that fits up whole, in one box', () => {
     const { box, shown, read } = baseBox();
     box.showMessages(['You lie down in your own bed.']);
     box.skip();
     expect(shown()).toBe('You lie down in your own bed.');
     expect(read()).toBe(false);
+  });
+
+  it('is up and not drawn for as long as it is told to be, and no key reads it unseen', () => {
+    // "You found the TACKLE BOX!" typed across the fish towing TEAM PLANET away (two new players, 22 Dec 2026).
+    const { box, shown, onComplete } = baseBox();
+    const alpha = () => (box as unknown as { alpha: number }).alpha;
+    box.showMessages(['You found the TACKLE BOX!']);
+    box.comeInAfter(1000);
+    expect(box.visible).toBe(true);
+    expect(alpha()).toBe(0);
+    const typed = shown();
+    for (let press = 0; press < 5; press += 1) {
+      box.update(180);
+      box.skip();
+      expect(box.advance()).toBe(false);
+      expect(box.isCurrentMessageComplete).toBe(false);
+    }
+    expect(shown()).toBe(typed);
+    expect(onComplete).not.toHaveBeenCalled();
+    box.update(200);
+    expect(alpha()).toBe(1);
+    box.skip();
+    expect(shown().replace('\n', ' ')).toBe('You found the TACKLE BOX!');
+    expect(box.advance()).toBe(false);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+
+    // Cut short, whatever is said next is seen.
+    box.showMessages(['One.']);
+    box.comeInAfter(1000);
+    box.showMessages(['Two.']);
+    expect(alpha()).toBe(1);
   });
 
   /**

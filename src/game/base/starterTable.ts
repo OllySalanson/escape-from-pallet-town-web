@@ -69,6 +69,17 @@ export function ballAt(tile: GridPosition): StarterSpeciesId | null {
 }
 
 /**
+ * The ball somebody at the rail is looking at: the one they face, or else the one
+ * they stand right in front of, whichever way they are turned. Stepping along the
+ * rail to SQUIRTLE leaves a player looking along it, at Oak: no picture came up,
+ * the hint still said to walk up to a ball, and SPACE had Oak say the same, for
+ * twelve seconds (a player who does not play games, 22 Dec 2026).
+ */
+export function ballLookedAt(standing: GridPosition, faced: GridPosition): StarterSpeciesId | null {
+  return ballAt(faced) ?? ballAt({ x: standing.x, y: standing.y - 1 });
+}
+
+/**
  * Where Oak's lab table stands (`drawLab`): three tiles wide and two deep. The
  * balls nobody took stand on it once Oak is home, as FireRed's do.
  */

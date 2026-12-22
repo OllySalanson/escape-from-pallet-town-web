@@ -7,7 +7,7 @@ vi.mock('phaser', () => ({
     Cameras: { Scene2D: { Events: { FADE_OUT_COMPLETE: 'camerafadeoutcomplete' } } },
   },
 }));
-vi.mock('../audio/AudioManager', () => ({ audioManager: { play: vi.fn() } }));
+vi.mock('../audio/AudioManager', () => ({ audioManager: { play: vi.fn(), startTheme: vi.fn() } }));
 
 import sampleLane from '../../maps/sample/sample-lane.json';
 import { setActiveSaveSlot, setTryItRules } from '../dev/playtestMode';

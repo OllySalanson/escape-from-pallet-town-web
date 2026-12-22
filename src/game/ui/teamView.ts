@@ -68,7 +68,7 @@ const SPRITE = 64;
  * feet, for its empty rows, or over them when they fly, and `--head` how far up
  * the top of them is.
  */
-function standAt(stand: Stand, wide: number, dexId = 0): string {
+export function standAt(stand: Stand, wide: number, dexId = 0): string {
   const [under, , lift, over] = BATTLE_PIC_COORDS[dexId] ?? [0, 0, 0, 0];
   return `--x:${stand.x};--y:${stand.y};--wide:${wide};--tall:${stand.tall};--under:${UNDERFOOT};--sink:${under - lift};--head:${SPRITE - under + lift - over}`;
 }
@@ -120,8 +120,8 @@ export function teamScreen(view: TeamScreen): string {
       title: 'Team',
       touch,
       boards: [
-        ...(view.bag ? [{ side: 'left', attribute: 'data-bag-open', key: touch ? null : 'B', word: 'Bag', icon: itemIcon('raid-pack') } as const] : []),
-        ...(view.rescue ? [{ side: 'right', attribute: 'data-rescue-open', key: null, word: 'Rescue', icon: iconMarkup('home', '') } as const] : []),
+        ...(view.rescue ? [{ side: 'left', attribute: 'data-rescue-open', key: touch ? null : 'H', word: 'Rescue', icon: iconMarkup('home', '') } as const] : []),
+        ...(view.bag ? [{ side: 'right', attribute: 'data-bag-open', key: touch ? null : 'B', word: 'Bag', icon: itemIcon('raid-pack') } as const] : []),
       ],
     },
     `<div class="team-lawn" data-lawn ${dropTarget('lawn', 'all')} style="${boxAt(room.lawn)}"></div>${seats}${ones}${more}<div class="team-mark" data-mark hidden></div>`,
@@ -175,7 +175,7 @@ export function teamPresses(one: TeamOne, options: TeamFootOptions): readonly Ki
   }
   if (seat !== null) {
     return [
-      coming > 1 ? { deed: 'act', key: 'ENTER', word: 'Stay home' } : { deed: 'act', key: 'ENTER', word: 'Coming', off: true },
+      coming > 1 ? { deed: 'act', key: 'ENTER', word: 'Stay home', undoes: true } : { deed: 'act', key: 'ENTER', word: 'Coming', off: true },
       ...(seat > 0 ? [{ deed: 'first', key: 'L', word: 'Go first', quiet: true }] : []),
       look,
     ];

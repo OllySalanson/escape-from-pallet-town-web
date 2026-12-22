@@ -7,7 +7,7 @@ import type { ItemId } from '../items/items';
 import type { Pokemon } from '../pokemon/Pokemon';
 import { wearOf, type Wear } from '../pokemon/wear';
 import { PLAYER_MARKER_DEPTH } from '../world/characterPresentation';
-import { CANOPY_BAND, FIGURE_BAND, atRow } from '../world/depths';
+import { FIGURE_BAND, SPEECH_DEPTH, atRow } from '../world/depths';
 import type { Rect } from '../ui/labelPlacement';
 import { JOY_AFTER_MS, type PartnerJoyShown } from '../feel/partnerJoy';
 import { prefersReducedMotion } from '../ui/reducedMotion';
@@ -110,7 +110,7 @@ export function drawEmoteBubble(scene: Phaser.Scene, emote: PartnerEmote): Phase
       }
     }),
   );
-  return bubble.setDepth(CANOPY_BAND + 0.15);
+  return bubble.setDepth(SPEECH_DEPTH);
 }
 
 /** What the partner reads off the scene it walks in. */
@@ -484,7 +484,7 @@ export class PartnerFigure {
       return;
     }
     this.thought?.bubble.destroy();
-    this.thought = itemId === null ? null : { of: itemId, ...thoughtBubble(this.scene, itemId, CANOPY_BAND + 0.15) };
+    this.thought = itemId === null ? null : { of: itemId, ...thoughtBubble(this.scene, itemId, SPEECH_DEPTH) };
     this.thought?.bubble.setVisible(false);
   }
 

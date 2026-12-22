@@ -85,7 +85,7 @@ const JUMP_WORDS: Readonly<Record<JumpType, { readonly label: string; readonly h
  * one shape - Pidgey and Diglett are off it, Oddish and Psyduck on - so the
  * line names kinds on it that the vale's grass holds rather than a rule.
  */
-export const JUMPERS_ARE = 'Only some kinds can jump: RATTATA, ODDISH, PSYDUCK, PIKACHU and the like. The house lends a PIKACHU.';
+export const JUMPERS_ARE = 'Only small ones can jump: RATTATA, ODDISH, PSYDUCK. The house lends a PIKACHU.';
 
 /** The cabinet's own screen: pick up to three jumpers, then play. */
 export function jumpTeamMarkup(state: JumpTeamState): string {
@@ -209,7 +209,7 @@ function prizeAbout(prize: TicketPrize): string {
       // was written for a raid find ("bring it home"): from the window it is
       // home already (the harbour critic tour, 26 Nov 2026).
       const item = getItemById(prize.gives.itemId);
-      if (item?.effect.type === 'furniture') return `Furniture for THE BOLTHOLE: it goes straight home. Put it down with H in the house.`;
+      if (item?.effect.type === 'furniture') return `It goes straight home to THE BOLTHOLE. Put it down with H.`;
       const disc = item?.effect.type === 'machine' ? ' Read it from your pack on a raid.' : '';
       return `${item?.description ?? ''}${disc}`;
     }
@@ -227,7 +227,7 @@ function prizeAbout(prize: TicketPrize): string {
         prize.gives.level,
       )}`;
     case 'rumour':
-      return 'A slip from THE RUMOUR MILL: two of where, when and what to bring for a secret in the vale. One a day.';
+      return 'Two clues to a secret in the vale. One a day.';
   }
 }
 

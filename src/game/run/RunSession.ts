@@ -190,6 +190,11 @@ export interface ActiveRunSession {
    */
   watchesLifted?: string[];
   /**
+   * The gates won this raid whose sandbags have been seen to go
+   * (`feel/wayOpens.ts`), by gate id: once each, whatever fight is come back from.
+   */
+  waysSeenToOpen?: string[];
+  /**
    * The Pokemon a map maker stood in the world that this raid has already
    * fought, by entity id. The world is rebuilt after the fight, so the one that
    * was met has to be left out of every rebuild after it, or it would stand up
@@ -227,6 +232,8 @@ export interface ActiveRunSession {
    * world rebuilt after a fight, or after a reload.
    */
   planetSeen?: boolean;
+  /** What the townspeople have called out this raid, and when, so that nobody says it again a fight later (`world/villageCalls.ts`). */
+  callsSaid?: Readonly<Record<string, number>>;
   /**
    * The steps there were left to that thing each time they ran by with it on
    * the way there (`passDue`), so a fight or a reload does not bring them by
@@ -235,6 +242,8 @@ export interface ActiveRunSession {
   planetPassed?: readonly number[];
   /** Whether TEAM PLANET, beaten, have gone up in the air (`world/planetLaunch.ts`): once a raid, whatever the world is rebuilt for. */
   planetLaunched?: boolean;
+  /** Where their net came down (`world/planetNet.ts`), which is where it lies for the rest of the raid. */
+  planetNetAt?: { readonly x: number; readonly y: number };
   /**
    * Whether this raid has lifted what it went down for - its stake, a prize,
    * or a thing somebody at home is waiting on - and so is on air: the pit's
@@ -351,7 +360,8 @@ export interface ActiveRunSession {
    * FireRed's breather between wild fights (`world/encounterCooldown.ts`): the
    * steps that rolled since a step last started one, and the rate buff of the
    * rolls that found nothing. On the raid because a fight rebuilds the world
-   * and a trainer's fight must leave the count where it was.
+   * and a trainer's fight must leave the count where it was - but for a raid
+   * out for a mission, where any fight leaves the grass quiet (`MISSION_BREATHER`).
    */
   wildCooldown?: EncounterCooldownState;
   /**

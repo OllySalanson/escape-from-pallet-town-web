@@ -108,7 +108,7 @@ function room(manager: SaveManager, answers: readonly boolean[] = []) {
     joyOffers: scene.joyOffers,
     showTheWayOutToOak: () => undefined,
     freshGame: scene.freshGame,
-    openWorkshop: scene.openWorkshop,
+    openWorkshop: (build?: string) => opened.push({ workshop: build }),
     billOffersHisList: scene.billOffersHisList,
     billNames: scene.billNames,
     billStrikes: scene.billStrikes,
@@ -408,7 +408,7 @@ describe('Brock, from the mat', () => {
     const brock = room(stocked());
     brock.speak('brocks-workshop', 'workshop');
     expect(brock.said).toEqual([KEEPER_GREETINGS.workshop]);
-    expect(brock.opened).toEqual([expect.objectContaining({ view: 'workshop', build: 'recovery-bay-1' })]);
+    expect(brock.opened).toEqual([{ workshop: 'recovery-bay-1' }]);
   });
 
   it('never asks a question or builds from the dialogue box: the screen is the one way to build (the owner, 26 Nov 2026)', () => {
@@ -426,7 +426,7 @@ describe('Brock, from the mat', () => {
     const brock = room(saved());
     brock.speak('brocks-workshop', 'workshop');
     expect(brock.said).toEqual([KEEPER_GREETINGS.workshop]);
-    expect(brock.opened).toEqual([expect.objectContaining({ view: 'workshop', build: 'secure-locker-1' })]);
+    expect(brock.opened).toEqual([{ workshop: 'secure-locker-1' }]);
   });
 });
 
@@ -668,7 +668,7 @@ describe('at the rail', () => {
     });
     const first = lookDown(manager);
     // Oak's, by name: he is the one at the rail (missions first-hour playtest, 6 Dec 2026).
-    expect(first.said).toEqual([[`OAK: "Bring two: one faint won't end it!"`]]);
+    expect(first.said).toEqual([[`OAK: "Bring two POKéMON, in case one faints!"`]]);
     // Asked as a picture of the kit with PIDGEY along: the locker takes PIDGEY
     // and the Potions it was keeping go AT RISK, shown before the answer (the
     // menus hunt, 2 Dec 2026).

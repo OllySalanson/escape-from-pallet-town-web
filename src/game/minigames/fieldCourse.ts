@@ -90,10 +90,10 @@ export const PROMENADE_COURSE: CourseLayout = {
     'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
   ],
   signs: [
-    { x: 3, y: 2, lines: ['THE COPSE. A small tree grows across the path: CUT it, or go round the foot of the hedge.'] },
-    { x: 13, y: 11, lines: ['THE QUARRY. A cracked rock stops the gap in the fence: ROCK SMASH, or round by the top.'] },
-    { x: 24, y: 2, lines: ['THE BOULDER. STRENGTH shoves it through the gap in the hedge, or it is the long way round.'] },
-    { x: 35, y: 11, lines: ['THE POND. SURF it shallow enough to wade, or walk round the top. The finish is on the far bank.'] },
+    { x: 3, y: 2, lines: ['THE COPSE. A small tree in the way: CUT it, or go round by the hedge.'] },
+    { x: 13, y: 11, lines: ['THE QUARRY. A cracked rock in the gap: ROCK SMASH it, or go round.'] },
+    { x: 24, y: 2, lines: ['THE BOULDER. Shove it with STRENGTH, or go the long way round.'] },
+    { x: 35, y: 11, lines: ['THE POND. SURF it, or walk round the top. The finish is on the far bank.'] },
   ],
 };
 

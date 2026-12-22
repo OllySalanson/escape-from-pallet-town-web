@@ -23,10 +23,11 @@ interface Loss {
   readonly waiting?: { readonly pokemon: readonly Pokemon[]; readonly items: readonly ItemStack[]; readonly at: { readonly mapId: 'greystone-vale'; readonly tile: { readonly x: number; readonly y: number } } };
   readonly foe?: Pokemon;
   readonly beatenBy?: string;
-  readonly hunter?: 'lorelei';
+  readonly knockedOutBy?: string;
+  readonly hunter?: keyof typeof HUNTERS;
 }
 
-function lost({ party, items, secure = {}, cause, waiting, foe, beatenBy, hunter }: Loss) {
+function lost({ party, items, secure = {}, cause, waiting, foe, beatenBy, knockedOutBy, hunter }: Loss) {
   const manager = new RunManager();
   manager.startRun({ party: [...party], items: [...items], packItemId: 'raid-pack' }, { mapId: 'greystone-vale', durationMs: 300_000, secureGrid: { width: 6, height: 3 } }, secure);
   manager.tick(cause === 'timer' ? 300_000 : 43_000);
@@ -44,6 +45,7 @@ function lost({ party, items, secure = {}, cause, waiting, foe, beatenBy, hunter
     ...(waiting ? { waiting } : {}),
     ...(foe ? { foe, lostTo: 'trainer' as const } : {}),
     ...(beatenBy ? { beatenBy } : {}),
+    ...(knockedOutBy ? { knockedOutBy } : {}),
     ...(hunter ? { hunter } : {}),
     restocked: [{ itemId: 'satchel', quantity: 1 }],
     fitToRaid: false,
@@ -58,6 +60,15 @@ const ON_THE_ROAD = { mapId: 'greystone-vale', tile: { x: 120, y: 158 } } as con
 const bulbasaur = new Pokemon(BULBASAUR, 5);
 const pidgey = new Pokemon(SPECIES_BY_ID.pidgey, 4);
 const sandshrew = new Pokemon(SPECIES_BY_ID.sandshrew, 4);
+/** `HUNTER=bruno` is whose the raid lost to a hunter is: what they lead with, and what it did. */
+const HUNTERS = {
+  lorelei: { foe: 'shellder', beatenBy: 'Damage: SHELLDER hit for about 7 a turn, you for about 2.', knockedOutBy: "Knocked out by LORELEI's SHELLDER." },
+  lance: { foe: 'ekans', beatenBy: "Knocked out by EKANS's POISON STING.", knockedOutBy: "Knocked out by LANCE's EKANS." },
+  blue: { foe: 'eevee', beatenBy: "Knocked out by EEVEE's TACKLE.", knockedOutBy: "Knocked out by BLUE's EEVEE." },
+  agatha: { foe: 'zubat', beatenBy: "Knocked out by ZUBAT's LEECH LIFE.", knockedOutBy: "Knocked out by AGATHA's ZUBAT." },
+  bruno: { foe: 'mankey', beatenBy: "Knocked out by MANKEY's LOW KICK.", knockedOutBy: "Knocked out by BRUNO's MANKEY." },
+} as const;
+const hunter = (process.env.HUNTER ?? 'lorelei') as keyof typeof HUNTERS;
 const reports = {
   // Two caught on one raid: THE LOCKER held the first, and the second waits where they fell.
   caught: lost({
@@ -68,6 +79,7 @@ const reports = {
     waiting: { pokemon: [sandshrew], items: [{ itemId: 'medicine-bag', quantity: 1 }, { itemId: 'money', quantity: 48 }], at: ON_THE_ROAD },
     foe: new Pokemon(SPECIES_BY_ID.eevee, 6),
     beatenBy: "Knocked out by EEVEE's TACKLE.",
+    knockedOutBy: "Knocked out by EEVEE's TACKLE.",
   }),
   first: lost({
     party: [bulbasaur],
@@ -77,6 +89,7 @@ const reports = {
     waiting: { pokemon: [], items: [{ itemId: 'medicine-bag', quantity: 1 }, { itemId: 'money', quantity: 32 }], at: BY_THE_FOUNTAIN },
     foe: new Pokemon(SPECIES_BY_ID.eevee, 6),
     beatenBy: "Knocked out by EEVEE's TACKLE.",
+    knockedOutBy: "Knocked out by EEVEE's TACKLE.",
   }),
   // The same raid lost to a hunter with a plate of their own.
   hunter: lost({
@@ -85,9 +98,10 @@ const reports = {
     secure: { partner: bulbasaur, items: [{ itemId: 'potion', quantity: 2 }] },
     cause: 'defeated',
     waiting: { pokemon: [], items: [{ itemId: 'medicine-bag', quantity: 1 }, { itemId: 'money', quantity: 32 }], at: BY_THE_FOUNTAIN },
-    foe: new Pokemon(SPECIES_BY_ID.shellder, 6),
-    beatenBy: "Knocked out by SHELLDER's ICE BEAM.",
-    hunter: 'lorelei',
+    foe: new Pokemon(SPECIES_BY_ID[HUNTERS[hunter].foe], 6),
+    beatenBy: HUNTERS[hunter].beatenBy,
+    knockedOutBy: HUNTERS[hunter].knockedOutBy,
+    hunter,
   }),
   clock: (() => {
     const squirtle = new Pokemon(SQUIRTLE, 9);
@@ -109,6 +123,7 @@ const reports = {
       waiting: { pokemon: [new Pokemon(SPECIES_BY_ID.rattata, 6)], items: [{ itemId: 'bolthole-key', quantity: 1 }, { itemId: 'money', quantity: 140 }, { itemId: 'radio-valve', quantity: 1 }], at: ON_THE_ROAD },
       foe: new Pokemon(SPECIES_BY_ID.onix, 16),
       beatenBy: 'ROCK TOMB hit for double 3 times.',
+      knockedOutBy: "Knocked out by ONIX's ROCK TOMB.",
     });
   })(),
 };

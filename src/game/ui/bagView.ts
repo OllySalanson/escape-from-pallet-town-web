@@ -122,7 +122,7 @@ export function bagScreen(view: BagScreen): string {
       cell: room.cell,
       boards: [
         ...(view.team ? [{ side: 'left', attribute: 'data-team-open', key: touch ? null : 'P', word: 'Team', icon: itemIcon('poke-ball') } as const] : []),
-        ...(view.rescue ? [{ side: 'right', attribute: 'data-rescue-open', key: null, word: 'Rescue', icon: iconMarkup('home', '') } as const] : []),
+        ...(view.rescue ? [{ side: 'right', attribute: 'data-rescue-open', key: touch ? null : 'H', word: 'Rescue', icon: iconMarkup('home', '') } as const] : []),
       ],
     },
     `${packGrid(view)}${chestGrid(view)}`,
@@ -149,7 +149,7 @@ export interface FootOptions {
 function pressesFor(item: ItemDefinition, place: BagPlace, options: FootOptions): readonly KitPress[] {
   const turn: KitPress[] = canRotate(footprintOf(item.id)) ? [{ deed: 'turn', key: 'R', word: 'Turn', quiet: true }] : [];
   if (place === 'bag') {
-    return [{ deed: 'out', key: 'ENTER', word: 'Put back' }, ...turn];
+    return [{ deed: 'out', key: 'ENTER', word: 'Put back', undoes: true }, ...turn];
   }
   if (staysHome(item.id)) {
     return [];

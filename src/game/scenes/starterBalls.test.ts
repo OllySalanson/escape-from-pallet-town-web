@@ -291,9 +291,23 @@ describe('choosing, from the room', () => {
     expect(started).toEqual([['starter', { refused: true }]]);
   });
 
+  // Stood under SQUIRTLE and turned to Oak beside it, SPACE had Oak say to choose one (22 Dec 2026).
+  it('asks about the ball stood in front of, turned along the rail to Oak, and turns to it', () => {
+    const { said, asked, stand, pressAt } = room(new MemoryStorage(), [false]);
+    stand.currentTile = { x: 36, y: 53 };
+    stand.facing = 'right';
+
+    pressAt(OAK_AT_THE_RAIL.x, OAK_AT_THE_RAIL.y);
+
+    expect(asked.map(({ question }) => question)).toEqual([starterQuestion(getStarterSpecies('squirtle'))]);
+    expect(stand.facing).toBe('up');
+    expect(said).toEqual([]);
+  });
+
   it('has Oak say to get on with it, and everything else in the hall wait', () => {
     const storage = new MemoryStorage();
-    const { said, asked, pressAt } = room(storage);
+    const { said, asked, stand, pressAt } = room(storage);
+    stand.currentTile = { x: 37, y: 54 };
 
     pressAt(OAK_AT_THE_RAIL.x, OAK_AT_THE_RAIL.y);
     expect(said.at(-1)).toEqual([OAK_GO_ON]);

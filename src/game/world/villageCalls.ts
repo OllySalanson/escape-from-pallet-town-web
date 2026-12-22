@@ -11,7 +11,12 @@ import type { GridPosition } from '../movement/gridMovement';
  * until spoken to, and it is how a village lets slip where things are.
  *
  * One at a time, never the same person twice running while somebody else is in
- * earshot, and nothing while anything is on screen to read. Like a beat it runs
+ * earshot, and nothing while anything is on screen to read. And nothing twice:
+ * most have one thing to say, and said every eight seconds it made parrots of a
+ * whole street - "Mind your backs!" nine times in ninety seconds (two new
+ * players, 22 Dec 2026). What has been said this raid, by anybody, is not said
+ * again until its speaker has nothing left to say and has long been quiet
+ * (`ALL_SAID_REST_MS`), so a street says its piece and settles. Like a beat it runs
  * off the frame and `Math.random`, so it costs the raid no clock and a seed
  * plays the same raid whatever the street happens to be saying.
  */
@@ -30,6 +35,8 @@ export const QUIET_BY_THE_RIDE_TILES = 5;
 export const CALL_SHOWN_MS = 2600;
 /** The least time between two calls; the most is twice it. */
 export const CALL_EVERY_MS = 2800;
+/** How long somebody who has said all they have to say keeps quiet before they start again. */
+export const ALL_SAID_REST_MS = 120_000;
 /** The longest a call may be, which is what keeps a bubble inside a screen. */
 export const MAX_CALL_LENGTH = 30;
 
@@ -44,14 +51,16 @@ export interface CallState {
   readonly saying: { readonly id: string; readonly words: string; readonly leftMs: number } | null;
   readonly untilNextMs: number;
   readonly lastId: string | null;
-  /** How many times each has called this raid, which is where they are in what they have to say. */
-  readonly called?: Readonly<Record<string, number>>;
+  /** What the street has said this raid, by the words, and when each was last said on the raid's own clock. */
+  readonly said?: Readonly<Record<string, number>>;
 }
 
 export const NO_CALL: CallState = { saying: null, untilNextMs: CALL_EVERY_MS / 2, lastId: null };
 
 export interface AdvanceCallOptions {
   readonly deltaMs: number;
+  /** The raid's clock, which what was said is remembered by. */
+  readonly nowMs: number;
   /** True while anything is on screen to read: a bubble under a dialogue box is noise. */
   readonly frozen: boolean;
   readonly callers: readonly Caller[];
@@ -70,8 +79,24 @@ export function quietByTheRide(person: GridPosition, wayHome: GridPosition | und
   return wayHome !== undefined && Math.hypot(person.x - wayHome.x, person.y - wayHome.y) <= QUIET_BY_THE_RIDE_TILES;
 }
 
+/**
+ * What somebody would say now: the first of their calls nobody has said this
+ * raid, in turn from this landing's; or, all of them said and a long quiet
+ * since, the one said longest ago. Undefined is somebody with nothing to add.
+ */
+function nextWords(calls: readonly string[], landing: number, said: Readonly<Record<string, number>>, nowMs: number): string | undefined {
+  const inTurn = calls.map((_, index) => calls[(landing + index) % calls.length]);
+  const fresh = inTurn.find((words) => said[words] === undefined);
+  if (fresh !== undefined || inTurn.length === 0) {
+    return fresh;
+  }
+  const [oldest] = [...inTurn].sort((one, other) => said[one] - said[other]);
+  const latest = Math.max(...inTurn.map((words) => said[words]));
+  return nowMs - latest >= ALL_SAID_REST_MS ? oldest : undefined;
+}
+
 export function advanceCalls(state: CallState, options: AdvanceCallOptions): CallState {
-  const { deltaMs, frozen, callers, random, landing = 0 } = options;
+  const { deltaMs, nowMs, frozen, callers, random, landing = 0 } = options;
   if (frozen) {
     return { ...state, saying: null };
   }
@@ -87,19 +112,36 @@ export function advanceCalls(state: CallState, options: AdvanceCallOptions): Cal
   if (untilNextMs > 0) {
     return { ...state, untilNextMs };
   }
-  const inEarshot = callers.filter((caller) => caller.calls.length > 0 && caller.distance <= CALL_REACH_TILES);
+  const said = state.said ?? {};
+  const inEarshot = callers.flatMap((caller) => {
+    const words = caller.distance <= CALL_REACH_TILES ? nextWords(caller.calls, landing, said, nowMs) : undefined;
+    return words === undefined ? [] : [{ id: caller.id, distance: caller.distance, words }];
+  });
   const others = inEarshot.filter((caller) => caller.id !== state.lastId);
   const speaker = [...(others.length > 0 ? others : inEarshot)].sort((a, b) => a.distance - b.distance)[0];
   if (!speaker) {
-    // Nobody about: listen again shortly rather than saving one up for the next street.
+    // Nobody about, or nobody with anything to add: listen again shortly rather than saving one up for the next street.
     return { ...state, untilNextMs: CALL_EVERY_MS / 2 };
   }
-  const called = state.called?.[speaker.id] ?? 0;
-  const words = speaker.calls[(landing + called) % speaker.calls.length];
   return {
-    saying: { id: speaker.id, words, leftMs: CALL_SHOWN_MS },
+    saying: { id: speaker.id, words: speaker.words, leftMs: CALL_SHOWN_MS },
     untilNextMs: 0,
     lastId: speaker.id,
-    called: { ...state.called, [speaker.id]: called + 1 },
+    said: { ...said, [speaker.words]: nowMs },
+  };
+}
+
+/**
+ * The call being said, put away with no room on the screen for it. One that was
+ * never up at all has not been said, and its speaker says it when there is room.
+ */
+export function unsaid(state: CallState): CallState {
+  const { saying, said = {} } = state;
+  const neverUp = saying?.leftMs === CALL_SHOWN_MS ? saying.words : undefined;
+  return {
+    ...state,
+    saying: null,
+    untilNextMs: CALL_EVERY_MS / 2,
+    said: Object.fromEntries(Object.entries(said).filter(([words]) => words !== neverUp)),
   };
 }

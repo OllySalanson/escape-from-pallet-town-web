@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { roomOffset, roomPictureFrame, roomPictureMark, roomPictureMarkup, roomScaleFor } from './roomPicture';
+import { roomOffset, roomPictureFrame, roomPictureMarkup, roomScaleFor } from './roomPicture';
 import type { BuiltRoom } from '../base/rooms';
 
 const room = {
@@ -16,11 +16,6 @@ describe("a keeper's room as a picture", () => {
     expect(markup).toContain('data-room-picture="bills-cottage"');
     expect(markup).toContain('--kx:64;--ky:48');
     expect(markup).toContain('aria-label="BILL"');
-  });
-
-  it('rings a bay in gold only while its card is the one the cursor is on', () => {
-    expect(roomPictureMark('beacon', { x: 1, y: 2, width: 3, height: 2 }, false)).toContain(' hidden');
-    expect(roomPictureMark('beacon', { x: 1, y: 2, width: 3, height: 2 }, true)).toContain('data-shown-by="beacon" style="--mx:16;--my:32;--mw:48;--mh:32"');
   });
 });
 

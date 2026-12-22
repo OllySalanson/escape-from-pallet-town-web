@@ -157,6 +157,72 @@ body {
     translate: 0 calc(var(--u) * -2);
   }
 }
+/* RESCUE's torches: along the strip of the hall's own flames. */
+@keyframes rescue-burns {
+  to {
+    background-position-x: calc(var(--u) * -11 * var(--frames));
+  }
+}
+/* BROCK'S WORKSHOP: he comes over to the machine you turn to and gives it two
+   knocks, and at each its colours go half way further up it and its chalk gives
+   way to them. The poses are his three, side by side (`ui/brockAtWork.ts`). */
+@keyframes works-comes-over {
+  from {
+    translate: calc(var(--u) * var(--from)) 0;
+  }
+  50% {
+    translate: calc(var(--u) * var(--from) / 2) calc(var(--u) * -4);
+  }
+}
+@keyframes works-knocks {
+  0%,
+  44% {
+    translate: calc(var(--u) * -96) 0;
+  }
+  22%,
+  68% {
+    translate: calc(var(--u) * -192) 0;
+  }
+  92% {
+    translate: 0 0;
+  }
+}
+@keyframes works-jolts {
+  22%,
+  68% {
+    translate: calc(var(--u) * -1) 0;
+  }
+  30%,
+  76% {
+    translate: 0 0;
+  }
+}
+@keyframes works-rises {
+  0%,
+  22% {
+    clip-path: inset(100% 0 0 0);
+  }
+  38%,
+  68% {
+    clip-path: inset(calc(var(--u) * (var(--tall) - var(--risen) / 2)) 0 0 0);
+  }
+  84% {
+    clip-path: inset(calc(var(--u) * (var(--tall) - var(--risen))) 0 0 0);
+  }
+}
+@keyframes works-gives-way {
+  0%,
+  22% {
+    clip-path: inset(0 0 0 0);
+  }
+  38%,
+  68% {
+    clip-path: inset(0 0 calc(var(--u) * var(--risen) / 2) 0);
+  }
+  84% {
+    clip-path: inset(0 0 calc(var(--u) * var(--risen)) 0);
+  }
+}
 /* The red arrow over the thing the cursor is on, bobbing. */
 @keyframes things-bob {
   from {
@@ -1300,35 +1366,6 @@ button {
     transform: none;
   }
 }
-/* Brock's chosen bay: the gold ring winks (`.room-pic-mark`). */
-@keyframes room-pic-mark {
-  50% {
-    box-shadow:
-      0 0 0 var(--u) var(--gold),
-      0 0 0 calc(var(--u) * 2) var(--gold),
-      0 0 0 calc(var(--u) * 3) var(--line);
-  }
-}
-/* A build's gold stars rise off its card and go (`.workshop-card.is-just-built`). */
-@keyframes build-stars {
-  0% {
-    transform: translateY(calc(var(--u) * 12));
-    opacity: 1;
-  }
-  70% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(calc(var(--u) * -6));
-    opacity: 0;
-  }
-}
-/* What a build adds, in gold, blinking (`ui/workshopEffect.ts`). */
-@keyframes ws-new {
-  50% {
-    background: var(--paper);
-  }
-}
 @keyframes mon-flap {
   0% {
     background-position-x: calc(var(--icon-u, var(--u)) * -32 * var(--icon-col));
@@ -1615,6 +1652,21 @@ body.touch-play .pixel-ui .moment-buttons .px-button {
   min-height: max(calc(var(--u) * 18), round(up, 40px, calc(var(--u) * 2)));
   display: grid;
   place-items: center;
+}
+/* Who beat you, on a phone, is as big as anybody talking there: it is two short
+   sentences now, and at the small letter they were read with the nose on the
+   glass. A stage with no room for it takes it back (`LOSS_FIT_STEPS`). */
+body.touch-play .pixel-ui .moment-stage.is-loss:not(.is-small-line) .moment-line {
+  font-size: calc(var(--u) * 25);
+  line-height: calc(var(--u) * 27);
+}
+/* What is waiting to go in the raid's pack, by finger (`BagScene.findsWindow`). */
+body.touch-play .pixel-ui .finds-window > .px-item-tiles {
+  grid-template-columns: repeat(auto-fill, max(calc(var(--u) * 34), round(up, 44px, calc(var(--u) * 2))));
+}
+body.touch-play .pixel-ui .finds-window .px-item-tile {
+  width: 100%;
+  min-height: round(up, 44px, calc(var(--u) * 2));
 }
 /* SETTINGS by finger: each setting a fingertip tall. At
    a phone's game pixel they were 14 CSS pixels, a third of a thumb, stacked
@@ -2276,7 +2328,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   --px-swap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M4 0h1v1h-1zM0 1h6v1h-6zM4 2h1v1h-1zM2 4h1v1h-1zM1 5h6v1h-6zM2 6h1v1h-1z'/%3E%3C/svg%3E");
   --px-cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM2 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1z'/%3E%3C/svg%3E");
   --px-close: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM1 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM3 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1z'/%3E%3C/svg%3E");
-  --px-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffc823' d='M3 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM1 6h1v1h-1zM5 6h1v1h-1z'/%3E%3C/svg%3E");
   --px-ball: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23221d1e' d='M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1z'/%3E%3Cpath fill='%23e3350d' d='M2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M4 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1z'/%3E%3C/svg%3E");
   --px-rosette: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 10' shape-rendering='crispEdges'%3E%3Cpath fill='%231d6c2e' d='M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM1 5h1v1h-1zM7 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM2 7h1v1h-1zM6 7h1v1h-1zM1 8h1v1h-1zM7 8h1v1h-1zM1 9h1v1h-1zM7 9h1v1h-1z'/%3E%3Cpath fill='%232f9e46' d='M2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM2 8h1v1h-1zM6 8h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M4 2h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM4 4h1v1h-1z'/%3E%3C/svg%3E");
   --px-hollow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h5v5h-5zM1 1v3h3v-3z' fill-rule='evenodd'/%3E%3C/svg%3E");
@@ -3470,11 +3521,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   top: calc(var(--u) * 3);
   right: calc(var(--u) * 4);
 }
-/* Brock's own line above his ladder, for the same reason: at the smallest stage
-   the rungs are the screen and the title bar has already named the place. */
-:where(.pixel-ui[data-room='tight']) .workshop-lead {
-  display: none;
-}
 /* A pane or bar led by a figure: the person, then what they say. */
 .pixel-ui .px-lead {
   display: flex;
@@ -3942,13 +3988,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) .px-contract .px-row-line > small:last-child {
   margin-left: auto;
 }
-/* Brock's ladder is the whole screen: one window, as tall as it needs. */
-:where(.pixel-ui) .workshop-layout {
-  height: 100%;
-  /* Brock across the top, then the ladder taking what is left - the same two
-     rows Bill's counter stands in, so the two shops read as one kind of place. */
-  grid-template-rows: auto minmax(0, 1fr);
-}
 /* The Day-Care's pick list: he has said his piece in the yard, so the list
    takes all of it. */
 :where(.pixel-ui) .daycare-layout {
@@ -3974,138 +4013,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   text-align: center;
   padding: calc(var(--u) * 2) 0;
   margin: calc(var(--u) * 2) 0;
-}
-/* What this vault cannot pay yet, in the ink a risk is written in. The element
-   selector is load-bearing: `.pixel-ui small` is soft ink at a higher
-   specificity than a bare class, so a price part marked short inside a `small`
-   came out the same grey as the parts that are covered. */
-:where(.pixel-ui) .cost-short,
-:where(.pixel-ui) small.cost-short {
-  color: var(--red);
-}
-/* ...and in a shape, because red alone is ink to a protan eye and the same
-   grey as a covered part in greyscale (playtest 40 #4). A drawn cross in the
-   ink it stands in: red on a short part, the bar's own ink in a heading's
-   legend. Orange Kid has no cross to type. */
-:where(.pixel-ui) .cost-mark {
-  display: inline-block;
-  width: calc(var(--u) * 5);
-  height: calc(var(--u) * 5);
-  margin-right: calc(var(--u) * 2);
-  background: currentColor;
-  mask: var(--px-cross) center / 100% 100% no-repeat;
-  -webkit-mask: var(--px-cross) center / 100% 100% no-repeat;
-}
-
-/* --- A shelf: the thing on the left, the price on the right ------------- */
-/* Brock's ladder and Bill's two lists. A row's own line says
-   what the thing *does* - it used to say the price instead until the thing was
-   bought, which hid what it was at exactly the moment the player was deciding
-   whether to buy it - so the price needs a place of its own that still reads as
-   a price. That is a column on the right, which is what a shelf has always
-   done. See `ui/shopDetail.ts` for the whole of the reasoning. */
-:where(.pixel-ui) .px-row.px-priced {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-}
-:where(.pixel-ui) .px-row.px-priced.has-icon {
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-}
-:where(.pixel-ui) .px-price {
-  display: grid;
-  justify-items: end;
-  text-align: right;
-  color: var(--ink-soft);
-  white-space: nowrap;
-}
-/* A price is read against the name beside it, so it hangs from the same line
-   the name does rather than centring itself against a wrapped sentence. */
-:where(.pixel-ui) .px-tall > .px-price {
-  align-self: start;
-}
-:where(.pixel-ui) .px-price.is-paid {
-  color: var(--gold-ink);
-}
-
-/* --- What the pointed-at deal is, whole --------------------------------- */
-/* Two blocks: what it does, and what it costs against what this base holds.
-   They stand side by side where there is room and stack where there is not,
-   exactly as the stash's detail pane behaves - and the pane is a fixed height
-   and scrolls, because one that grew with whatever the cursor was on would
-   move the list every time the cursor moved. */
-:where(.pixel-ui) .shop-detail {
-  min-height: 0;
-  /* Deep enough for the longest promise the ladder makes beside the longest
-     price it charges, both measured off the rows rather than guessed at. */
-  height: calc(var(--u) * 88);
-}
-/* At `BASE_STAGE` the band is the shallowest it is anywhere, and it is the
-   Bill's shelf that sets the number: a list, this band and the berth share
-   one pane there, and a band sized for a laptop left the list with no rows in
-   it and pushed the berth off the bottom of the screen. Two price lines and
-   the ink that says which of them is short, and the rest is the scroll. */
-:where(.pixel-ui[data-room='tight']) .shop-detail {
-  height: calc(var(--u) * 46);
-}
-/* The two blocks share the pane half and half and never wrap onto two lines,
-   at any width this game is played at. They are not given a basis to wrap
-   below, because wrapping is the one thing this pane must not do: stacked, the
-   price falls under the fold, and the price against this vault is the half the
-   row could not say - hiding it under the half the row already said undoes the
-   whole fix. A pane too narrow for the words wraps *them* and scrolls. */
-:where(.pixel-ui) .shop-detail-body {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: nowrap;
-  gap: calc(var(--u) * 2) calc(var(--u) * 6);
-}
-:where(.pixel-ui) .shop-does,
-:where(.pixel-ui) .shop-price {
-  flex: 1 1 0;
-  min-width: 0;
-  display: grid;
-  gap: var(--u);
-  align-content: start;
-}
-/* The price is a list of asks and what is held towards each: the ask on the
-   left with its icon, what the vault has on the right, so the two columns can
-   be read down rather than sentence by sentence. */
-:where(.pixel-ui) .shop-price-list {
-  display: grid;
-  gap: var(--u);
-}
-/* The ask on the left and what is held on the right while both fit on the line,
-   and the held half on a line of its own when they do not. Two columns held by
-   a grid instead put "260 in the vault" down the right-hand edge a word at a
-   time on a 1024 window, which is four lines saying one thing. */
-:where(.pixel-ui) .shop-price-list > div {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: calc(var(--u) * 4);
-  align-items: center;
-}
-:where(.pixel-ui) .shop-price-list dt {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-  min-width: 0;
-}
-/* The empty icon slot on a price with no icon of its own, so every ask on the
-   list starts on the same pixel. */
-:where(.pixel-ui) .shop-price-nib {
-  flex: none;
-  width: calc(var(--u) * 16);
-}
-:where(.pixel-ui) .shop-price-list dd {
-  margin-left: auto;
-  text-align: right;
-  color: var(--ink-soft);
-  min-width: 0;
-}
-/* Short of it, in the same ink the row's own price column uses - and only the
-   half that is actually short. The ask is never wrong; what the base holds
-   towards it is, and reddening both read as "this price is a mistake". */
-:where(.pixel-ui) .shop-price-list > div.is-short dd {
-  color: var(--red);
 }
 
 /* --- A deal asked again before it is struck ----------------------------- */
@@ -4924,12 +4831,12 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) .moment-stage.is-playing.is-stowed .moment-mate.is-grown .moment-grew {
   animation: moment-in 0.2s steps(3, end) 0.75s forwards;
 }
-:where(.pixel-ui) .moment-stage.is-playing.is-stowed .moment-next {
+:where(.pixel-ui) .moment-stage.is-playing.is-stowed :is(.moment-next, .loss-mission) {
   animation: moment-rise 0.25s steps(5, end) 0.4s both;
 }
 /* Reduced motion: all of it already there, as it ends, and nothing plays
    (`is-still` alone: every move above hangs off `is-playing`). */
-:where(.pixel-ui) .moment-stage.is-still :is(.moment-deed, .moment-pack, .moment-chest, .moment-mate, .moment-grew, .moment-stats, .moment-home-thing, .moment-home-count, .moment-next) {
+:where(.pixel-ui) .moment-stage.is-still :is(.moment-deed, .moment-pack, .moment-chest, .moment-mate, .moment-grew, .moment-stats, .moment-home-thing, .moment-home-count, .moment-next, .loss-mission) {
   animation: none;
   opacity: 1;
 }
@@ -4977,7 +4884,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   position: relative;
   flex-direction: column;
   gap: calc(var(--u) * 3);
-  padding-top: calc(var(--u) * 67);
+  padding-top: calc(var(--u) * 73);
 }
 :where(.pixel-ui) .loss-beaten.is-hunter .moment-line {
   text-align: center;
@@ -5163,6 +5070,34 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   text-transform: uppercase;
   white-space: nowrap;
   opacity: 0;
+}
+/* A mission home from a lost raid, in the corner its next one's slip would
+   stand in: Oak's ribbon, folded where a phone is narrow, and HOME struck over
+   its tail as on the card a raid that got out opens on. */
+:where(.pixel-ui) .loss-mission {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  align-self: center;
+  min-width: 0;
+  opacity: 0;
+}
+.pixel-ui .loss-mission .mission-ribbon {
+  flex: 0 1 auto;
+  align-self: center;
+  margin: 0;
+}
+/* Over the tail and no further: a long name's last letter stands right by it. */
+.pixel-ui .loss-mission .loss-mission-stamp {
+  z-index: 2;
+  margin: 0 0 0 calc(var(--u) * -9);
+}
+/* Struck once the ribbon is there to strike. */
+.pixel-ui .moment-stage.is-playing.is-stowed .loss-mission-stamp.is-struck {
+  opacity: 0;
+  animation:
+    moment-in 0.01s 0.8s forwards,
+    job-stamp 0.24s steps(1) 0.8s;
 }
 /* Short of height, the first things to go are rows with nothing in them
    (`LOSS_FIT_STEPS`): those over the foe, and those over the whole line of team
@@ -8426,12 +8361,12 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   color: var(--red);
 }
 /* A part is a tag washed green, or grey with none of it yet, and so a plate too. */
-.pixel-ui.wood-floor .px-body :is(.part-tag, .workshop-cost) {
+.pixel-ui.wood-floor .px-body .part-tag {
   color: var(--raised-ink);
 }
-/* The same for a card on Bill's shelf and in Brock's row of builds: under the
-   cursor it is lit, and one kept safe is washed green. */
-.pixel-ui.wood-floor .px-body :is(.trader-card, .workshop-card):is(:focus, .is-secured) {
+/* The same for a card on Bill's shelf: under the cursor it is lit, and one kept
+   safe is washed green. */
+.pixel-ui.wood-floor .px-body .trader-card:is(:focus, .is-secured) {
   --ink: var(--raised-ink);
   --ink-soft: var(--raised-ink-soft);
   color: var(--ink);
@@ -8764,6 +8699,17 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .pack-window {
   grid-template-rows: auto auto auto;
 }
+/* What the room is being made for, beside the squares (`BagScene.findsWindow`):
+   dark until it would go in, so each thing put down is seen to buy something. */
+.pixel-ui .finds-window > .px-item-tiles {
+  grid-template-columns: repeat(auto-fill, calc(var(--u) * 34));
+}
+.pixel-ui .finds-window .px-item-tile {
+  width: calc(var(--u) * 34);
+}
+.pixel-ui .finds-window .px-item-tile.no-room > .item-icon {
+  filter: brightness(0.35);
+}
 /* The pack's partner: its icon and its name on one line. */
 :where(.pixel-ui) .px-row.pack-partner {
   grid-template-columns: auto minmax(0, 1fr);
@@ -8957,145 +8903,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   margin: calc(var(--u) * -4) 0;
 }
 
-/* --- Brock's Workshop as the yard's skyline (`HubScene.workshopView`) -------
-   Every rung a card standing on one line: what it builds, drawn from the base's
-   own sheets at its own size (`ui/fixturePicture.ts`) on a stage as tall as the
-   mast, its name, and its price as the salvage's icons, counted. Built is gold
-   and in colour; not yet is a grey blueprint, a ready one framed in teal. */
-/* Eighty a card: at 82, seven came to 586 game pixels and the 600-pixel menu
-   of a 1280x800 window held six over a "1 MORE" strip (critic sweep, 25 Nov 2026). */
-:where(.pixel-ui) .workshop-skyline {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, calc(var(--u) * 80));
-  justify-content: center;
-  gap: calc(var(--u) * 2);
-  padding-top: calc(var(--u) * 2);
-  /* Whole rows of the skyline or none: a card is taller than most panes. */
-  scroll-snap-type: y mandatory;
-}
-:where(.pixel-ui) .workshop-skyline > * {
-  scroll-snap-align: start;
-}
-/* In a window too low for a whole card over the detail band (`data-low`:
-   800x600, and 1366x768 too, where every card was cut through its price) a
-   card is the building, its name and its price: what it does is the detail
-   band's first line, for the card under the cursor, or no card fitted whole. */
-:where(.pixel-ui[data-low]) .workshop-card > .workshop-effect,
-:where(.pixel-ui[data-low]) .workshop-card > .px-tag {
-  display: none;
-}
-:where(.pixel-ui[data-low]) .workshop-skyline {
-  padding-top: 0;
-}
-:where(.pixel-ui[data-low]) .workshop-skyline > .workshop-card.px-card {
-  padding-top: 0;
-}
-:where(.pixel-ui[data-low]) .workshop-skyline .workshop-card > .px-name {
-  min-height: calc(var(--u) * 12);
-}
-/* The rung being asked about stays in its own place on the skyline: its
-   building over the question, and the two answers stacked under it, the one
-   that changes nothing first. */
-.pixel-ui .workshop-skyline > .px-arming {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  align-content: start;
-  row-gap: calc(var(--u) * 2);
-  padding: calc(var(--u) * 2) calc(var(--u) * 2) calc(var(--u) * 3);
-  text-align: center;
-  background: var(--risk-wash);
-  box-shadow: inset 0 0 0 var(--u) var(--line);
-}
-.pixel-ui .workshop-skyline > .px-arming > .px-row {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  row-gap: var(--u);
-  padding: 0;
-}
-.pixel-ui .workshop-skyline > .px-arming .px-bar-actions {
-  flex-direction: column;
-  align-items: stretch;
-  gap: calc(var(--u) * 2);
-}
-.pixel-ui .workshop-card {
-  --pad-top: 2;
-  justify-items: center;
-  align-content: start;
-  row-gap: var(--u);
-  min-height: auto;
-  padding: calc(var(--u) * 2) calc(var(--u) * 2) calc(var(--u) * 3);
-  text-align: center;
-}
-.pixel-ui .workshop-card > .px-name {
-  min-height: calc(var(--u) * 24);
-  text-transform: uppercase;
-}
-:where(.pixel-ui) .workshop-stage {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  height: calc(var(--u) * 112);
-}
-:where(.pixel-ui) .px-fixture {
-  display: block;
-  width: calc(var(--u) * var(--w));
-  height: calc(var(--u) * var(--h));
-  image-rendering: pixelated;
-}
-.pixel-ui .workshop-card.is-short .px-fixture,
-.pixel-ui .workshop-card.is-locked .px-fixture {
-  filter: grayscale(1);
-  opacity: 0.45;
-}
-.pixel-ui .workshop-card.is-locked .px-fixture {
-  opacity: 0.25;
-}
-/* Before the first build, with none to be paid for: the one the player is
-   nearest to stands in its own colours in a gold frame, and what the others
-   take stands back until the cursor is on them (`HubScene.workshopView`). */
-.pixel-ui .workshop-card.is-lit {
-  --edge: var(--gold);
-}
-.pixel-ui .workshop-card.is-lit .px-fixture {
-  filter: none;
-  opacity: 1;
-}
-.pixel-ui .has-one-lit .workshop-card:not(.is-lit, :focus) .workshop-costs {
-  opacity: 0.65;
-}
-.pixel-ui .workshop-card.is-built {
-  --fill: var(--gold-wash);
-}
-.pixel-ui .workshop-card.is-built:focus {
-  --fill: var(--paper-lit);
-}
-.pixel-ui .workshop-card.is-ready {
-  --edge: var(--safe-ink);
-}
-:where(.pixel-ui) .workshop-costs {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: calc(var(--u) * 2);
-  min-height: calc(var(--u) * 16);
-}
-:where(.pixel-ui) .workshop-cost {
-  display: flex;
-  align-items: center;
-  color: var(--ink-soft);
-}
-:where(.pixel-ui) .workshop-cost > .cost-mark {
-  margin-right: var(--u);
-}
-.pixel-ui .workshop-card > .workshop-effect {
-  color: var(--ink-soft);
-}
-
 /* --- The chosen card: gold all round ------------------------------------ *
-   Whatever card the cursor is on - a party slot, a build, a shelf card - is
+   Whatever card the cursor is on - a party slot, a shelf card - is
    outlined in gold, two pixels deep: gold is the chosen thing. */
-.pixel-ui :is(.px-card, .px-party-slot, .workshop-card):focus {
+.pixel-ui :is(.px-card, .px-party-slot):focus {
   --edge: var(--gold-ink);
   box-shadow:
     0 0 0 var(--u) var(--gold),
@@ -9534,11 +9345,20 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   text-shadow: none;
   background: #5c4030;
 }
+/* One that takes back what is done already (`KitPress.undoes`): green is for what goes in, comes along or is built. */
+.pixel-ui .kit-room .kit-press.is-undoing {
+  text-shadow: 0 var(--u) 0 #38241a;
+  background:
+    linear-gradient(#96694a, #96694a) var(--u) var(--u) / calc(100% - var(--u) * 2) var(--u) no-repeat,
+    linear-gradient(#38241a, #38241a) var(--u) calc(100% - var(--u)) / calc(100% - var(--u) * 2) var(--u) no-repeat,
+    #6d4a35;
+}
 .pixel-ui .kit-room .kit-press[aria-disabled] {
   padding: 0 calc(var(--u) * 8);
   color: #d8d0c8;
   text-shadow: none;
-  background: #56504c;
+  /* Filled from its left with the green of one that can be pressed, as far as it has got (`KitPress.filled`). */
+  background: linear-gradient(90deg, #3aa57d var(--filled, 0%), #56504c var(--filled, 0%));
 }
 /* A finger's: everything a fingertip across, and on an upright phone the
    button under the words the whole way along. */
@@ -9674,7 +9494,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .kit-room .team-one.is-lifted > .px-portrait {
   translate: 0 calc(var(--u) * -7);
 }
-.pixel-ui .kit-room .team-one.is-landing > *,
+.pixel-ui .kit-room .team-one:is(.is-landing, .is-sat-on) > *,
 .pixel-ui .kit-room .team-one.is-landing::before {
   visibility: hidden;
 }
@@ -9682,8 +9502,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   animation: bag-lands 0.14s steps(3, end);
 }
 /* Round the one the foot is about: RESCUE's gold corners, over whoever stands in front of them. */
-.pixel-ui .kit-room .team-mark,
-.pixel-ui .kit-room :is(.team-one, .team-seat).is-drag-over {
+.pixel-ui .kit-room :is(.team-mark, .works-mark),
+.pixel-ui .kit-room :is(.team-one, .team-seat, .rescue-you).is-drag-over {
   --corner: linear-gradient(var(--kit-gold), var(--kit-gold));
   background:
     var(--corner) 0 0 / calc(var(--u) * 6) calc(var(--u) * 2),
@@ -9696,7 +9516,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
     var(--corner) 100% 100% / calc(var(--u) * 2) calc(var(--u) * 6);
   background-repeat: no-repeat;
 }
-.pixel-ui .kit-room .team-mark {
+.pixel-ui .kit-room :is(.team-mark, .works-mark) {
   z-index: 2;
   pointer-events: none;
   /* So the gold of it is seen on the gold place too. */
@@ -9767,7 +9587,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   background: var(--kit-cream);
 }
 /* A mouse carrying one of them: where they can be let go. */
-.pixel-ui .kit-room :is(.team-seat, .team-lawn).is-drag-target {
+.pixel-ui .kit-room :is(.team-seat, .team-lawn, .rescue-you).is-drag-target {
   outline: none;
 }
 .pixel-ui .kit-room .team-lawn.is-drag-target.is-drag-over {
@@ -9851,6 +9671,188 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   .pixel-ui .kit-room .team-one > .px-portrait,
   .pixel-ui .kit-room .team-pale,
   .pixel-ui .kit-room .team-hand {
+    animation: none;
+  }
+}
+
+/* --- RESCUE (`ui/rescueScreen.ts`, `scenes/RescueScene.ts`): the player with
+   the friend on their cap who comes home whatever happens, and the others stood
+   round them as TEAM stands them (Olly, 22 Dec 2026). ------------------------ */
+.pixel-ui .kit-room .rescue-you {
+  left: calc(var(--u) * (var(--x) - var(--wide) / 2));
+  top: calc(var(--u) * (var(--y) + var(--foot) - var(--tall)));
+  width: calc(var(--u) * var(--wide));
+  height: calc(var(--u) * var(--tall));
+}
+.pixel-ui .kit-room .rescue-you::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - var(--u) * 19);
+  bottom: calc(var(--u) * (var(--foot) - 4));
+  width: calc(var(--u) * 38);
+  height: calc(var(--u) * 8);
+  background: rgb(8 4 8 / 45%);
+  clip-path: polygon(25% 0, 75% 0, 75% 12.5%, 92% 12.5%, 92% 25%, 100% 25%, 100% 75%, 92% 75%, 92% 87.5%, 75% 87.5%, 75% 100%, 25% 100%, 25% 87.5%, 8% 87.5%, 8% 75%, 0 75%, 0 25%, 8% 25%, 8% 12.5%, 25% 12.5%);
+}
+.pixel-ui .kit-room .rescue-you > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.pixel-ui .kit-room .team-one > .rescue-near {
+  left: 50%;
+  bottom: calc(var(--u) * (var(--under) - var(--foot)));
+  width: calc(var(--u) * 48);
+  height: calc(var(--u) * 48);
+  margin-left: calc(var(--u) * -24);
+  image-rendering: pixelated;
+}
+/* Stood to the left of the player they look across at them, as those on the right do already. */
+.pixel-ui :is(.kit-room, .kit-air) .px-portrait.is-turned img {
+  transform: scaleX(-1);
+}
+.pixel-ui .kit-room .rescue-fire {
+  left: calc(var(--u) * (var(--x) - 5));
+  top: calc(var(--u) * (var(--y) - 12));
+  width: calc(var(--u) * 11);
+  height: calc(var(--u) * 15);
+  background-size: calc(var(--u) * 11 * var(--frames)) 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: rescue-burns calc((0.11s + var(--beat) * 0.013s) * var(--frames)) steps(var(--frames)) infinite;
+}
+.pixel-ui .kit-room .rescue-fate {
+  color: #ffb0a0;
+}
+.pixel-ui .kit-room .rescue-fate.is-safe {
+  color: #7fdcb6;
+}
+.pixel-ui .kit-room .rescue-kept {
+  display: inline-flex;
+  align-items: center;
+  margin-left: calc(var(--u) * 5);
+  vertical-align: middle;
+}
+.pixel-ui .kit-room .rescue-kept .item-icon,
+.pixel-ui .kit-room .rescue-kept img {
+  width: calc(var(--u) * 12);
+  height: calc(var(--u) * 12);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-ui .kit-room .rescue-fire {
+    animation: none;
+  }
+}
+
+/* --- BROCK'S WORKSHOP (`ui/workshopScreen.ts`, `scenes/WorkshopScene.ts`):
+   his slate with every machine chalked on it, and the one looked at between the
+   player and him, in its colours as far up it as there are parts. He comes over
+   to it with his hammer (`works-comes-over`), and knocks them in. ------------ */
+.pixel-ui .kit-room .works-hung,
+.pixel-ui .kit-room .works-hung:is(:focus, :hover) {
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+/* The first time, his slate is clean: only the one between them, which the cursor is on all the same. */
+.pixel-ui .kit-room .works-hung.is-unseen {
+  opacity: 0;
+  pointer-events: none;
+}
+.pixel-ui .kit-room .works-hung > img {
+  position: absolute;
+  left: calc(50% - var(--u) * var(--w) / 2);
+  bottom: 0;
+  width: calc(var(--u) * var(--w));
+  height: calc(var(--u) * var(--h));
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+/* One he could build today, one that stands, and the one looked at are plain to see; the rest are rubbed half away. */
+.pixel-ui .kit-room .works-hung:is(.is-short, .is-waits):not(.is-looked-at) > img {
+  opacity: 0.4;
+}
+.pixel-ui .kit-room .works-hung:is(.is-short, .is-waits):hover:not(.is-looked-at) > img {
+  opacity: 0.7;
+}
+.pixel-ui .kit-room .works-near {
+  inset: 0;
+  pointer-events: none;
+}
+.pixel-ui .kit-room .works-machine {
+  position: absolute;
+  pointer-events: auto;
+}
+.pixel-ui .kit-room .works-machine > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.pixel-ui .kit-room .works-bay {
+  position: absolute;
+  image-rendering: pixelated;
+}
+.pixel-ui .kit-room .works-pose {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.pixel-ui .kit-room .works-pose > img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% * var(--poses));
+  height: 100%;
+  image-rendering: pixelated;
+}
+.pixel-ui .kit-room .works-brock {
+  position: absolute;
+  animation: works-comes-over 0.16s steps(2, end);
+}
+.pixel-ui .kit-room .is-working .works-pose > img {
+  animation: works-knocks 0.72s 0.16s step-end;
+}
+.pixel-ui .kit-room .is-working .works-machine {
+  animation: works-jolts 0.72s 0.16s step-end;
+}
+.pixel-ui .kit-room .works-chalk {
+  clip-path: inset(0 0 calc(var(--u) * var(--risen)) 0);
+}
+.pixel-ui .kit-room .is-working .works-chalk {
+  animation: works-gives-way 0.72s 0.16s steps(4, end) backwards;
+}
+.pixel-ui .kit-room .works-risen {
+  clip-path: inset(calc(var(--u) * (var(--tall) - var(--risen))) 0 0 0);
+}
+.pixel-ui .kit-room .is-working .works-risen {
+  animation: works-rises 0.72s 0.16s steps(4, end) backwards;
+}
+/* The parts for it, at its foot. */
+.pixel-ui .kit-room .works-floor {
+  left: 0;
+  top: calc(var(--u) * (var(--y) - 9));
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: calc(var(--u) * 18);
+  pointer-events: none;
+}
+.pixel-ui .kit-room .works-floor .part-tags {
+  flex-wrap: nowrap;
+}
+.pixel-ui .kit-room .works-floor .part-tag {
+  gap: calc(var(--u) * 2);
+  height: calc(var(--u) * 18);
+  color: var(--kit-ink);
+  box-shadow: 0 0 0 var(--u) var(--kit-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-ui .kit-room .works-now :is(.works-brock, .works-pose > img, .works-machine, .works-chalk, .works-risen) {
     animation: none;
   }
 }
@@ -10409,7 +10411,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 
 /* A boutique card's price as the things themselves (`priceChips` in
    `look/boutiqueView.ts`): the money, then each material's icon and count,
-   on one line where they fit - as the workshop's cards show theirs. */
+   on one line where they fit. */
 :where(.pixel-ui) .boutique-costs {
   display: flex;
   flex-wrap: wrap;
@@ -10566,8 +10568,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   color: var(--ink-soft);
 }
 :where(.pixel-ui) .trader-lock,
-:where(.pixel-ui) .trader-limit,
-:where(.pixel-ui) .workshop-after {
+:where(.pixel-ui) .trader-limit {
   display: inline-flex;
   align-items: center;
   gap: calc(var(--u) * 2);
@@ -10576,8 +10577,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   white-space: nowrap;
 }
 /* Locked: the game's own padlock at its own size, in ink on a grey strip. */
-:where(.pixel-ui) .trader-lock,
-:where(.pixel-ui) .workshop-after {
+:where(.pixel-ui) .trader-lock {
   background: var(--mist-2);
   color: var(--ink);
 }
@@ -10594,8 +10594,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   justify-content: center;
   gap: calc(var(--u) * 3);
 }
-:where(.pixel-ui) .part-tag,
-:where(.pixel-ui) .workshop-cost {
+:where(.pixel-ui) .part-tag {
   display: inline-flex;
   align-items: center;
   padding: 0 calc(var(--u) * 2) 0 var(--u);
@@ -10603,37 +10602,23 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   color: var(--ink);
   box-shadow: 0 0 0 var(--u) var(--line);
 }
-/* A build's count is never broken across lines: on a card too narrow for it
-   beside its picture it stands under the picture whole, where at 360x740 it
-   read "0 of" over a lone "4" (the phone hunt, 6 Dec 2026). */
-:where(.pixel-ui) .workshop-cost {
-  flex-wrap: wrap;
-  justify-content: center;
-}
-:where(.pixel-ui) .workshop-cost small {
-  white-space: nowrap;
-}
-/* So is a part's "0 of 3" in the card on the right. */
+/* A part's "0 of 3" is never broken across lines. */
 :where(.pixel-ui) .part-tag small {
   white-space: nowrap;
 }
 /* A part the base is short of: a chip of what it has against what it takes,
-   "1 of 4" (the cynic's row 22), on a card and in the card on the right alike
-   (`ui/shopCard.ts` `partTag`). Grey with none of it, and filled with the
+   "1 of 4" (the cynic's row 22; `ui/shopCard.ts` `partTag`). Grey with none of it, and filled with the
    green of enough from its left as they come in (`partFill`). */
-:where(.pixel-ui) .part-tag.is-short,
-:where(.pixel-ui) .workshop-cost.is-short {
+:where(.pixel-ui) .part-tag.is-short {
   background: linear-gradient(90deg, var(--safe-wash) var(--have, 0%), var(--part-none) var(--have, 0%));
 }
-:where(.pixel-ui) .part-tag small,
-:where(.pixel-ui) .workshop-cost small {
+:where(.pixel-ui) .part-tag small {
   color: inherit;
 }
 
 /* The card on the right answers for the card the cursor is on: its colour
    strip, the thing big, what it leaves you with, and the key that does it. */
-.pixel-ui .trader-detail-card,
-.pixel-ui .workshop-info {
+.pixel-ui .trader-detail-card {
   min-height: 0;
   display: grid;
   align-content: start;
@@ -10769,7 +10754,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 /* A drawn arrow: the face has none. */
 :where(.pixel-ui) .shop-arrow,
-:where(.pixel-ui) .ws-arrow,
 :where(.pixel-ui) .trader-trust-to {
   flex: none;
   display: inline-block;
@@ -10879,306 +10863,18 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   --figure-scale: var(--rs);
   display: block;
 }
-/* The bay the chosen build stands in, ringed in gold, the ring winking. */
-:where(.pixel-ui) .room-pic-mark {
-  position: absolute;
-  left: calc(var(--u) * var(--mx) * var(--rs));
-  top: calc(var(--u) * var(--my) * var(--rs));
-  width: calc(var(--u) * var(--mw) * var(--rs));
-  height: calc(var(--u) * var(--mh) * var(--rs));
-  box-shadow:
-    0 0 0 var(--u) var(--gold),
-    0 0 0 calc(var(--u) * 2) var(--line),
-    0 0 0 calc(var(--u) * 3) var(--gold);
-  animation: room-pic-mark 1s step-end infinite;
-}
-:where(.pixel-ui) .room-pic-mark[hidden] {
-  display: none;
-}
-
-/* --- Brock's Workshop: his room above, the builds along the bottom --------- *
-   (`HubScene.workshopView`): the room with chalk where each machine not built
-   yet will stand, the chosen build's bay ringed in gold; a green card that
-   shows what the build does in a raid; and the builds as cards in a row. */
-:where(.pixel-ui) .workshop-layout {
-  height: 100%;
-  grid-template-rows: minmax(0, 1fr) auto;
-}
-:where(.pixel-ui) .workshop-top {
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 184);
-  gap: calc(var(--u) * 4);
-}
-.pixel-ui .workshop-room {
-  min-height: 0;
-  display: grid;
-  padding: var(--u);
-}
-:where(.pixel-ui) .workshop-skyline {
-  grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 76), 1fr));
-}
-/* Forty-eight deep, every machine whole in it (`FIXTURE_CARD_HEIGHT`,
-   `fixtureDivisor`), so the row of builds - a picture, a name on one line and
-   its tags - leaves Brock's room the height to be drawn whole at its own size
-   above it, under the controls bar, in a 1280x800 window. */
-:where(.pixel-ui) .workshop-skyline .workshop-stage {
-  height: calc(var(--u) * 48);
-  overflow: hidden;
-}
-.pixel-ui .workshop-card > .workshop-effect {
-  display: none;
-}
-.pixel-ui .workshop-card > .px-name {
-  min-height: calc(var(--u) * 12);
-}
-/* A small window: seventy-six a card, the builds wrapped to two rows and took
-   the screen, leaving Brock's room and what a build does as slivers over them
-   (800x600). There they stand in one row, as narrow as it takes: a card is
-   its name and what it is built with, without its picture, which is wider
-   than the card and is chalked in the room above anyway; and the card beside
-   the room gives up its tally of how many are built. */
-.pixel-ui:is([data-room='tight'], [data-short]) .workshop-skyline {
-  grid-template-columns: none;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(min-content, 1fr);
-}
-/* Every window: the seven builds in one row. In 1920x1080's 532 across at 3x
-   (one text size for every menu, the cynic's row 3) seventy-six a card made
-   two rows, and the card beside Brock's room kept its heading and one line.
-   A card is never narrower than its longest word, though: shared out evenly
-   at 360x740, HEALING II stood over its card's edge, and the cards with
-   short names have the room to give it (the phone hunt, 6 Dec 2026). */
-:where(.pixel-ui) .workshop-skyline {
-  grid-template-columns: none;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(min-content, 1fr);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .ws-tally {
-  display: none;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .workshop-skyline .workshop-stage {
-  display: none;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .workshop-skyline .workshop-card > .px-name {
-  white-space: normal;
-  text-align: center;
-}
-/* A name fills its card from edge to edge there, and the cursor's arrow stood
-   on its first letter: the card alone in gold says which it is. */
-.pixel-ui:is([data-room='tight'], [data-short]) .workshop-skyline .workshop-card:focus::before {
-  display: none;
-}
-/* What a build waits on is two words under a padlock there, not a line beside it. */
-.pixel-ui:is([data-room='tight'], [data-short]) .workshop-skyline .workshop-after {
-  flex-direction: column;
-  gap: 0;
-  padding: var(--u) calc(var(--u) * 2);
-  white-space: normal;
-  text-align: center;
-}
-/* A screen shallower than a laptop's (`data-shallow`: 1920x1080 at 3x) keeps
-   the card beside Brock's room to what the build does and the key that builds
-   it: the tally of how many are built went under the card's foot. */
-.pixel-ui:is([data-shallow], [data-room='tight'], [data-short]) .ws-tally {
-  display: none;
-}
-.pixel-ui:is([data-shallow]) .workshop-info {
-  padding: calc(var(--u) * 3);
-}
 .pixel-ui:is([data-shallow]) .shop-card {
   gap: calc(var(--u) * 2);
 }
 /* And the card beside the room closes up, so the key that builds is whole. */
-.pixel-ui:is([data-room='tight'], [data-short]) :is(.trader-detail-card, .workshop-info) {
+.pixel-ui:is([data-room='tight'], [data-short]) .trader-detail-card {
   padding: calc(var(--u) * 3);
 }
 .pixel-ui:is([data-room='tight'], [data-short]) .shop-card {
   gap: calc(var(--u) * 2);
 }
-/* A build asked about once more carries its question and both answers in its
-   card, which has no picture to give up there, so the row stands 31 units
-   deeper and the card beside the room cut BUILDS WITH in half at 800x600 (the
-   visual hunt, 6 Dec 2026). While it asks, that card keeps what the question
-   is about - what is spent - and gives up the raid's picture, seen a press ago.
-   Only a short screen: a phone's is deep enough to keep both. */
-.pixel-ui:is([data-short]) .workshop-layout.is-arming .ws-raid {
-  display: none;
-}
-/* At the least room a screen is ever given (`data-least`: a 320-wide phone
-   held upright, 254 high) the picture says "in a raid" by itself, and the key
-   that builds takes the line its words stood on: BUILD IT stood nine pixels
-   under the card's foot (the phone hunt, 6 Dec 2026). */
-.pixel-ui:is([data-least]) .ws-raid > .px-label {
-  display: none;
-}
-/* Its picture of the raid is one line, and stood 40 pixels deep it put the
-   key that builds out of the card's foot at 800x600 (menusAudit.mjs --fit). */
-.pixel-ui:is([data-room='tight'], [data-short]) .ws-picture {
-  min-height: calc(var(--u) * 24);
-  padding: calc(var(--u) * 2);
-}
-.pixel-ui .workshop-card.is-built {
-  --fill: var(--paper);
-}
-.pixel-ui .workshop-card.is-locked {
-  --fill: var(--paper-sunk);
-  color: var(--ink-soft);
-}
-/* What a build does in a raid, drawn as the raid shows it (`ui/workshopEffect.ts`). */
-:where(.pixel-ui) .ws-raid {
-  display: grid;
-  gap: calc(var(--u) * 3);
-  width: 100%;
-}
-:where(.pixel-ui) .ws-picture {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: calc(var(--u) * 40);
-  padding: calc(var(--u) * 3);
-  background: var(--bar);
-  color: var(--bar-text);
-}
-:where(.pixel-ui) .ws-chip,
-:where(.pixel-ui) .ws-becomes {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: calc(var(--u) * 3);
-  text-transform: uppercase;
-}
-:where(.pixel-ui) .ws-chip b {
-  color: var(--gold);
-}
-:where(.pixel-ui) .ws-picture .ws-arrow {
-  background: var(--gold);
-}
-/* A hunter's Pokémon before the mast is built: its shape and nothing else, as
-   Oak's wireless shows it (pale here, where the wireless's is black on paper). */
-:where(.pixel-ui) .ws-shape .px-mon-icon {
-  filter: brightness(0) invert(1);
-  opacity: 0.4;
-  animation: none;
-}
-:where(.pixel-ui) .ws-squares {
-  display: grid;
-  grid-template-columns: repeat(var(--columns), calc(var(--u) * 8));
-  gap: var(--u);
-}
-:where(.pixel-ui) .ws-squares > i,
-:where(.pixel-ui) .ws-places > i {
-  display: block;
-  width: calc(var(--u) * 8);
-  height: calc(var(--u) * 8);
-  background: var(--safe-wash);
-}
-:where(.pixel-ui) .ws-places {
-  display: flex;
-  gap: calc(var(--u) * 2);
-}
-:where(.pixel-ui) .ws-places > i {
-  width: calc(var(--u) * 16);
-  height: calc(var(--u) * 16);
-}
-:where(.pixel-ui) :is(.ws-squares, .ws-places) > i.is-new {
-  background: var(--gold);
-  animation: ws-new 0.8s step-end infinite;
-}
-:where(.pixel-ui) .ws-bar {
-  display: block;
-  width: calc(var(--u) * 40);
-  height: calc(var(--u) * 6);
-  background: var(--paper-sunk);
-  box-shadow: 0 0 0 var(--u) var(--paper);
-}
-:where(.pixel-ui) .ws-bar > i {
-  display: block;
-  width: var(--fill);
-  height: 100%;
-  background: var(--red);
-}
-:where(.pixel-ui) .ws-bar.is-good > i {
-  background: var(--go);
-}
-:where(.pixel-ui) .ws-clock {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-}
-:where(.pixel-ui) .ws-clock.is-good b {
-  color: var(--safe-wash);
-}
-:where(.pixel-ui) .ws-tally {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 3);
-  text-transform: uppercase;
-}
-.pixel-ui .ws-tally .px-figure {
-  --figure-scale: 1;
-}
-/* A card's name and its lock are one line each (`cardName`), so the row stays
-   as low as it can be. */
-.pixel-ui .workshop-card > .px-name,
-:where(.pixel-ui) .workshop-after {
-  white-space: nowrap;
-}
-.pixel-ui .workshop-card > .px-name {
-  min-height: 0;
-}
-:where(.pixel-ui) .workshop-after {
-  justify-content: center;
-  gap: var(--u);
-  margin: 0;
-  padding: 0 var(--u);
-}
-/* NEEDS LOCKER I may take two lines on a narrow card, as two parts do, rather
-   than be cut to NEEDS LOCKE (the cynic's row 22). */
-.pixel-ui .workshop-card .workshop-after {
-  white-space: normal;
-  text-align: center;
-}
-/* ...and its words are as wide as their widest line, so the padlock stands
-   beside them: broken over two lines, the words' box kept the card's whole
-   width and centred them in it, and the padlock hung at the card's left edge
-   a gap away from NEEDS (the first session's look, 9 Dec 2026). */
-.pixel-ui .workshop-card .workshop-after-words {
-  width: min-content;
-}
 :where(.pixel-ui) .trader-cards {
   grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 64), 1fr));
-}
-/* Just built: a burst of gold stars rises off the card (`HubScene.buildUpgrade`). */
-.pixel-ui .workshop-card.is-just-built::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(var(--u) * 8);
-  height: calc(var(--u) * 48);
-  pointer-events: none;
-  background:
-    var(--px-star) calc(var(--u) * 10) calc(var(--u) * 30) / calc(var(--u) * 7) calc(var(--u) * 7) no-repeat,
-    var(--px-star) calc(50% + var(--u) * 2) calc(var(--u) * 6) / calc(var(--u) * 7) calc(var(--u) * 7) no-repeat,
-    var(--px-star) calc(100% - var(--u) * 12) calc(var(--u) * 24) / calc(var(--u) * 7) calc(var(--u) * 7) no-repeat,
-    var(--px-star) calc(var(--u) * 22) calc(var(--u) * 4) / calc(var(--u) * 5) calc(var(--u) * 5) no-repeat,
-    var(--px-star) calc(100% - var(--u) * 24) calc(var(--u) * 40) / calc(var(--u) * 5) calc(var(--u) * 5) no-repeat;
-  animation: build-stars 0.9s steps(6, end) forwards;
-}/* The builds' row gives the room above it every pixel it can spare. */
-:where(.pixel-ui) .workshop-ladder .workshop-skyline {
-  padding-top: 0;
-}
-.pixel-ui .workshop-skyline > .workshop-card.px-card {
-  padding-top: var(--u);
-  row-gap: 0;
-}
-/* A build asking once more is its name, the question and the two answers: the
-   gold ring on its bay in the room says which it is, and without its picture
-   the card is no taller than the rest, so the room above stays whole. */
-.pixel-ui .workshop-skyline > .px-arming .workshop-stage {
-  display: none;
 }
 
 /* --- The controls bar under the game (`ui/controlsBar.ts`) ---------------- *

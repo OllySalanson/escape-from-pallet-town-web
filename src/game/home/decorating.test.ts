@@ -3,6 +3,7 @@ import { baseGame } from '../base/baseGames.testkit';
 import { homeFloorPlans } from '../base/rooms';
 import { DEFAULT_HOME_LAYOUT, ownedFurniture, type Placement } from './arrangement';
 import { decorateKeyHintLine } from '../input/keyBindings';
+import { shortcutsInHint } from '../input/touchShortcuts';
 import {
   canTurnNow,
   decorate,
@@ -159,6 +160,20 @@ describe('decorating THE BOLTHOLE', () => {
     });
   });
 
+  // DONE went away while a chair was held, and somebody lost twenty seconds looking for it (22 Dec 2026).
+  it('leaves what is in hand where it is shown when decorating is done, or where it came from if it will not go there', () => {
+    const letGo = { kind: 'let-go' } as const;
+    const carried = last(play(start(), at(0, 7), press, at(2, 7))).state;
+    const done = decorate(carried, letGo, context);
+    expect(done).toMatchObject({ changed: true, outcome: 'put-down', state: { held: null } });
+    expect(done.state.layout).toEqual(decorate(carried, press, context).state.layout);
+
+    const refused = decorate({ ...carried, cursor: { x: 7, y: 8 } }, letGo, context);
+    expect(refused).toMatchObject({ changed: false, outcome: 'cancelled', refusal: { kind: 'on-a-mat' }, state: { held: null } });
+    expect(refused.state.layout).toHaveLength(start().layout.length);
+    expect(decorate(start(), letGo, context).outcome).toBe('nothing');
+  });
+
   it('keeps the cursor in the room', () => {
     const results = play(start(), at(40, -3));
     expect(results[0].state.cursor).toEqual({ x: 14, y: 0 });
@@ -169,6 +184,14 @@ describe('the keys line while decorating', () => {
   /** The line the house shows, built as `DecorateMode.draw` builds it. */
   const keysLine = (state: DecorState) =>
     decorateKeyHintLine(state.held ? 'holding' : pieceUnderCursor(state) ? 'on-a-piece' : 'on-the-floor', canTurnNow(state));
+
+  it('has the box and DONE in the same places whatever is in hand', () => {
+    const first = (state: DecorState) => shortcutsInHint(keysLine(state)).slice(0, 3).map(({ label }) => label);
+    const onPlant = last(play(start(), at(0, 7))).state;
+    for (const state of [last(play(start(), at(9, 7))).state, onPlant, decorate(onPlant, press, context).state]) {
+      expect(first(state)).toEqual(['< BOX', 'BOX >', 'DONE']);
+    }
+  });
 
   it('offers to turn only a piece that R would turn, under the cursor or in hand', () => {
     // The dining table has one way round: R on it does nothing, so it is not offered.

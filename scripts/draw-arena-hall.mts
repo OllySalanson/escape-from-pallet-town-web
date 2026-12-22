@@ -1168,8 +1168,8 @@ const PLATE_FIELD: Rgb = [168, 24, 40];
 const PLATE_LETTER: Rgb = [248, 248, 240];
 const PLATE_LETTER_FOOT: Rgb = [216, 200, 184];
 
-function paintStationPlates(): void {
-  for (const station of ARENA_STATIONS) {
+function paintStationPlates(hung: (id: string) => boolean): void {
+  for (const station of ARENA_STATIONS.filter(({ id }) => hung(id))) {
     const word = plateLettering(STATION_PLATE_WORDS[station.id]);
     const span = word[0].length + 4;
     const rows = [
@@ -1440,11 +1440,16 @@ for (const torch of ARENA_TORCHES) {
 paintBench();
 paintRack();
 paintLookingGlass();
-paintStationPlates();
+paintStationPlates((id) => id !== 'locker');
 paintFriendBoard();
 for (const telescope of ARENA_TELESCOPES) {
   paintTelescope(telescope);
 }
+// RESCUE's plate goes up last, over a copy of the wall without it: until there
+// is a second POKéMON the looking glass has no name (`base/rescueShown.ts`).
+const unnamed = new Picture();
+unnamed.data.set(ground.data);
+paintStationPlates((id) => id === 'locker');
 
 // --- into tiles --------------------------------------------------------------
 
@@ -1489,6 +1494,8 @@ function slice(picture: Picture): number[][] {
 
 const groundRows = slice(ground);
 const overRows = slice(over);
+/** The few tiles RESCUE's plate hangs across, as they are without it: `x,y,tile`. Cut last, so no other tile's number moves. */
+const unnamedTiles = slice(unnamed).flatMap((row, y) => row.flatMap((tile, x) => (tile === groundRows[y][x] ? [] : [[x, y, tile]])));
 
 const rows = Math.ceil(sheetTiles.length / SHEET_COLUMNS);
 const sheetWidth = SHEET_COLUMNS * ARENA_TILE;
@@ -1527,6 +1534,9 @@ export const ARENA_HALL_GROUND = \`${encode(groundRows)}\`;
 
 /** What figures pass behind, laid out as \`ARENA_HALL_GROUND\` is. */
 export const ARENA_HALL_OVER = \`${encode(overRows)}\`;
+
+/** The ground where RESCUE's plate hangs, without it: column, row, tile. */
+export const ARENA_HALL_NO_RESCUE: readonly (readonly [number, number, number])[] = ${JSON.stringify(unnamedTiles)};
 `;
 writeFileSync(new URL('src/game/base/generated/arenaHallTiles.ts', ROOT).pathname, generated);
 console.log(`${sheetTiles.length} tiles on a ${sheetWidth}x${sheetHeight} sheet`);

@@ -78,17 +78,25 @@ export class PlanetCat {
       this.update(deltaMs);
       return;
     }
-    const stoodOn = (tile: GridPosition): boolean => comingAt.some((at) => at !== null && at !== undefined && same(at, tile));
-    if (stoodOn(this.at)) {
-      const aside = WAYS.map((way) => beside(this.at, way)).find((tile) => open(tile) && !stoodOn(tile) && !same(tile, thing));
-      if (aside) {
-        this.walk([this.at, aside], 90, false);
-      }
+    if (this.makeWay(comingAt, (tile) => open(tile) && !same(tile, thing))) {
       return;
     }
     this.busyMs += deltaMs;
     const swipe = still ? 0 : SWIPES[Math.floor(this.busyMs / SWIPE_MS) % SWIPES.length];
     this.draw(this.at, lookingAt(this.at, thing), swipe);
+  }
+
+  /** Hops to one side of anybody coming at it. Whether anybody was. */
+  public makeWay(comingAt: readonly (GridPosition | null | undefined)[], open: (tile: GridPosition) => boolean): boolean {
+    const stoodOn = (tile: GridPosition): boolean => comingAt.some((at) => at !== null && at !== undefined && same(at, tile));
+    if (this.walking || this.gone || !stoodOn(this.at)) {
+      return false;
+    }
+    const aside = WAYS.map((way) => beside(this.at, way)).find((tile) => open(tile) && !stoodOn(tile));
+    if (aside) {
+      this.walk([this.at, aside], 90, false);
+    }
+    return true;
   }
 
   /** Off along `way`, its own tile first: for good if it `fades`. */

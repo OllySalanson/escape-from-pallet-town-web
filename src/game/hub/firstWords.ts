@@ -111,7 +111,7 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     speaker: 'prof-oak',
     name: 'Professor Oak',
     lines: [
-      'Oak on the radio: Misty holds the Coast from her gym on Gull Strand now. Beat her, and the Old Quay and the Cove Steps are yours again.',
+      'Oak on the radio: MISTY holds THE COAST now. Beat her at GULL STRAND, and you can land there again.',
     ],
   },
   // The same news for the Marsh, once Koga's gym in Tanglewood held it: the
@@ -121,7 +121,7 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     speaker: 'prof-oak',
     name: 'Professor Oak',
     lines: [
-      'Oak on the radio: Koga holds the Marsh from his gym in Tanglewood now. Beat him, and the Rest House and the Salvage Camp are yours again.',
+      'Oak on the radio: KOGA holds THE MARSH now. Beat him in TANGLEWOOD, and you can land there again.',
     ],
   },
   // Said by the Gym Guide the first time he is spoken to wearing a gym's
@@ -132,7 +132,7 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     name: 'The Gym Guide',
     lines: [
       "Whoa! Is that MISTY's CASCADE NECKERCHIEF? You beat her!",
-      'Everybody in the harbour sees it on you, and her badge on your name plate too!',
+      'Everybody in the harbour can see it, and her badge on your name plate!',
       'Rather keep it quiet? YOUR WARDROBE in THE BOLTHOLE takes it off.',
     ],
   },
@@ -161,19 +161,20 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
   harbourAwake: {
     speaker: 'prof-oak',
     name: 'Professor Oak',
-    lines: ['Oak on the radio: that was the last of the cloud! The whole harbour is awake, and every one of them has you to thank.'],
+    lines: ['Oak on the radio: that was the last of the cloud! The whole harbour is awake!'],
   },
   // Said at the rail, once, before a lone Pokemon goes over with a catch at
   // base (`hub/benchOffer.ts`): the reason to take it, before the question.
   // Oak's, named, because he is the one at the rail: it was THE MARSHAL's,
   // who is nowhere in the hall, so the box had nobody saying it, and told a
   // player standing at base that their catch was "waiting at base" (missions
-  // first-hour playtest, 6 Dec 2026).
+  // first-hour playtest, 6 Dec 2026). Two what, he says too: "Bring two" was
+  // read as a riddle by somebody who had never played (22 Dec 2026).
   benchCatch: {
     speaker: 'prof-oak',
     name: 'Professor Oak',
     says: 'OAK',
-    lines: ["Bring two: one faint won't end it!"],
+    lines: ["Bring two POKéMON, in case one faints!"],
   },
   // Stood beside the clock for a few seconds, once, the first time any raid
   // reaches a minute left (`WorldScene.strikeTheMinute`): the one thing the
@@ -243,12 +244,13 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
   // of the harbour"). One box, and then he goes to stand at his lab's cloud and
   // the view goes with him (`BaseScene.oakCallsYouBack`): the cloud is what the
   // missions open, shown rather than explained. The words are the captain's to
-  // set; these are his, cut to a box.
+  // set; these are his, cut to a box, and with what a raid is in place of the
+  // word: nobody had said it (a player who does not play games, 22 Dec 2026).
   freeToExplore: {
     speaker: 'prof-oak',
     name: 'Professor Oak',
     says: 'OAK',
-    lines: ["You're free to explore now! Raid as you like, or do missions to open up more of the harbour."],
+    lines: ["You're free to explore now! Jump in any time. Missions open up more of the harbour."],
   },
 };
 

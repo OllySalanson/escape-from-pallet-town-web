@@ -7,9 +7,7 @@ import { pixelFigure } from './pixelUi';
 import { sourceOfTile } from './fixturePicture';
 
 /**
- * A keeper's room as a picture on their screen: Bill among his shelves, Brock in
- * his workshop with chalk on the floor where each machine not built yet will
- * stand. Drawn from the room the yard walks into (`base/rooms.ts`'s
+ * A keeper's room as a picture on their screen: Bill among his shelves. Drawn from the room the yard walks into (`base/rooms.ts`'s
  * `buildRoom`), off the sheets the game has already loaded, so it is always the
  * room as this save has it - never a picture that goes stale.
  *
@@ -45,22 +43,13 @@ export function roomPictureFrame(built: BuiltRoom): RoomPictureFrame {
  * on the page (`drawRoomPicture`), its keeper standing on their tile, all of it
  * framed round the keeper and cropped by its box.
  */
-export function roomPictureMarkup(built: BuiltRoom, label: string, marks = ''): string {
+export function roomPictureMarkup(built: BuiltRoom, label: string): string {
   const frame = roomPictureFrame(built);
   const keeper = built.room.keeper;
   const figure = keeper
     ? `<span class="room-pic-keeper" style="--kx:${keeper.position.x * TILE};--ky:${keeper.position.y * TILE}">${pixelFigure(keeper.design, keeper.name)}</span>`
     : '';
-  return `<div class="room-pic" role="img" aria-label="${label}" style="--rw:${frame.width};--rh:${frame.height};--fx:${frame.focusX};--fy:${frame.focusY}"><div class="room-pic-room"><canvas data-room-picture="${built.room.id}" width="${frame.width}" height="${frame.height}"></canvas>${marks}${figure}</div></div>`;
-}
-
-/**
- * A gold box round some tiles of the picture - the bay the chosen build will
- * stand in - shown only while its card is the one the cursor is on: it carries
- * `data-shown-by`, so the screen's own detail swap shows and hides it.
- */
-export function roomPictureMark(shownBy: string, area: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }, shown: boolean): string {
-  return `<span class="room-pic-mark" data-shown-by="${shownBy}"${shown ? '' : ' hidden'} style="--mx:${area.x * TILE};--my:${area.y * TILE};--mw:${area.width * TILE};--mh:${area.height * TILE}"></span>`;
+  return `<div class="room-pic" role="img" aria-label="${label}" style="--rw:${frame.width};--rh:${frame.height};--fx:${frame.focusX};--fy:${frame.focusY}"><div class="room-pic-room"><canvas data-room-picture="${built.room.id}" width="${frame.width}" height="${frame.height}"></canvas>${figure}</div></div>`;
 }
 
 function drawLayer(

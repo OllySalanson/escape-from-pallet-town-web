@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS } from '../run/raidClock';
-import { WAY_MARK_RAIDS, clockGrownBy, firstJumpPlates, isFirstRaid, isSecondRaid, kitWords, layKitPlates, raidClockFor, showsTheWayToTheArena, yardWayMarkDoor, type KitMeasures } from './firstRaid';
+import { WAY_MARK_MISSIONS, clockGrownBy, firstJumpPlates, isFirstRaid, isSecondRaid, kitWords, layKitPlates, raidClockFor, showsTheWayToTheArena, yardWayMarkDoor, type KitMeasures } from './firstRaid';
 import { buildContractBoard } from './contractBoard';
+import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
 import { DEFAULT_RAID_PROGRESS } from '../save/SaveManager';
 
 describe('the way into a first raid', () => {
@@ -68,19 +69,24 @@ describe("the yard's way mark to THE RAID ARENA", () => {
     expect(showsTheWayToTheArena(DEFAULT_RAID_PROGRESS)).toBe(true);
   });
 
-  it('still shows the way back after a newcomer\u2019s first raids, whether they got out or not', () => {
-    // The non-gamer playtest of 3 Dec 2026: home from the first raid, healed at
-    // the shore, nothing pointed back to the arena.
-    for (let deployed = 1; deployed < WAY_MARK_RAIDS; deployed += 1) {
-      expect(showsTheWayToTheArena(raided(deployed))).toBe(true);
-      expect(showsTheWayToTheArena(raided(deployed, { standingContractsBanked: 1 }))).toBe(true);
+  it('still shows the way back for every one of a newcomer\u2019s missions, however often they lost on the way', () => {
+    // Two new players on phones, 22 Dec 2026: MISSION 3 given, a raid lost
+    // before it, and nothing in the harbour said where to go.
+    for (let home = 0; home < WAY_MARK_MISSIONS; home += 1) {
+      for (const deployed of [home, home + 1, home + 12]) {
+        expect(showsTheWayToTheArena(raided(deployed, { cloudEarned: home, cloudLifted: home })), `${home} home, ${deployed} raids`).toBe(true);
+      }
     }
   });
 
-  it('goes once the way is known, and never shows to a save from before raids were counted', () => {
-    expect(showsTheWayToTheArena(raided(WAY_MARK_RAIDS))).toBe(false);
-    expect(showsTheWayToTheArena(raided(12))).toBe(false);
-    expect(showsTheWayToTheArena(raided(0, { completedContracts: ['some-contract'] }))).toBe(false);
+  it('goes once the sixth is home, and after the first raid of a game with no cloud', () => {
+    expect(WAY_MARK_MISSIONS).toBe(6);
+    expect(showsTheWayToTheArena(raided(6, { cloudEarned: 6, cloudLifted: 6 }))).toBe(false);
+    // Its piece of the cloud still to be watched lifting, it is not handed over yet.
+    expect(showsTheWayToTheArena(raided(6, { cloudEarned: 6, cloudLifted: 5 }))).toBe(true);
+    const noCloud = { cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT };
+    expect(showsTheWayToTheArena(raided(0, noCloud))).toBe(true);
+    expect(showsTheWayToTheArena(raided(1, noCloud))).toBe(false);
   });
 
   it('points at Joy\u2019s door while nobody can fight and her Center is open, and at the Arena otherwise', () => {

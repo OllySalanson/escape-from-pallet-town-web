@@ -313,6 +313,55 @@ describe('RaidHud compass', () => {
   });
 });
 
+describe('what is painted of the corner (the last ten seconds keep its colour, `ui/ColourDrain.ts`)', () => {
+  const everything: RaidHudState = {
+    ...STATE,
+    clock: { label: 'GET OUT 0:15', tone: 'enraged', pulses: false },
+    compass: { mode: 'out', point: 2, picture: { pin: 'red' } },
+    place: null,
+    weather: null,
+  };
+  const holds = (rect: Rect, x: number, y: number) => x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+
+  it.each([undefined, 3, 1])('is the papers and the dial, and never the ground between them (a stage at %s)', (zoom) => {
+    const { scene, fills } = stubScene(400, zoom);
+    const hud = new RaidHud(scene);
+    hud.render(everything, 0);
+    const { papers, dial, unit } = hud.painted;
+    expect(papers).toHaveLength(2);
+    expect(unit).toBe(instrumentScale(zoom));
+    const kept = (x: number, y: number) => papers.some((paper) => holds(paper, x, y)) || (dial !== null && holds(dial, x, y));
+    expect(fills.length).toBeGreaterThan(0);
+    for (const fill of fills) {
+      expect(kept(fill.x, fill.y) && kept(fill.x + fill.width - 1, fill.y + fill.height - 1)).toBe(true);
+    }
+    // Under the clock and left of what the compass is after: open ground, inside a box round them all.
+    const [clock, plate] = papers;
+    expect(kept(clock.x + 2, plate.y + 2)).toBe(false);
+    expect(clock.x + 2).toBeLessThan(plate.x);
+  });
+
+  it('says which paper is seen through and how much of it is there, so the ground under it loses its colour with the rest', () => {
+    const { scene } = stubScene(400);
+    const hud = new RaidHud(scene);
+    hud.render(everything, 0);
+    const [clock] = hud.painted.papers;
+    expect(clock.through).toBeUndefined();
+    hud.render({ ...everything, behind: [{ x: clock.x + 4, y: clock.y + 2, width: 16, height: 20 }] }, 0);
+    expect(hud.painted.papers[0].through?.alpha).toBe(SEEN_THROUGH_ALPHA);
+  });
+
+  it('is nothing at all while the clock is under a box, or the HUD is put away', () => {
+    const { scene } = stubScene(400);
+    const hud = new RaidHud(scene);
+    hud.render(everything, 0, { x: 0, y: 0, width: 400, height: 80 });
+    expect(hud.painted).toMatchObject({ papers: [], dial: null });
+    hud.render(everything, 0);
+    hud.standAside();
+    expect(hud.painted).toMatchObject({ papers: [], dial: null });
+  });
+});
+
 describe("what the compass is after, beside the dial", () => {
   const dialOf = (hud: RaidHud) => dialIn(hud);
   const pictureOf = (hud: RaidHud) => plateIn(hud);

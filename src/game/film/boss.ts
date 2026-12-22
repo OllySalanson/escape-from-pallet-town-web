@@ -48,6 +48,11 @@ export const BOSS: Film<BossTold> = {
     { atMs: 5080, effect: 'barrierLifts' },
     { atMs: 5480, effect: 'landThud' },
   ],
+  // Theirs, shut in with him.
+  music: () => [
+    { atMs: 0, theme: 'teamPlanet' },
+    { atMs: SHUTS[0], theme: null },
+  ],
   words: LINES.map(({ said }) => said),
   endsIn: 'black',
   still: { atMs: 2700, holdMs: 2600 },

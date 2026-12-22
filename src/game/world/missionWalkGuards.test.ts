@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BANK_MISSIONS } from '../base/bankMissions';
+import { errandDistrict } from '../hub/errands';
 import { outlevelsAFreshTeam } from '../objectives/standingBoard';
 import { Pokemon } from '../pokemon';
 import type { TrainerBattle } from '../pokemon/battle/battleEngine';
@@ -260,5 +261,22 @@ describe('a mission’s thing', () => {
     const crosses = (walk: readonly { x: number; y: number }[] | undefined): boolean => walk!.some((tile) => reach.has(`${tile.x},${tile.y}`));
     expect(crosses(compassWalk(vale, solid, door, crate, compassStepCosts(vale.tallGrass, vale.width)))).toBe(true);
     expect(crosses(compassWalk(vale, solid, door, crate, compassCosts(vale)))).toBe(false);
+  });
+});
+
+describe('what stands where the first six missions go', () => {
+  // A METAPOD beside PINE HOLLOW's south trail, on the way to mission 6's OLD
+  // AMBER, was half a minute of one button at something that only knows HARDEN.
+  it.each([1, 2, 3, 4, 5, 6])('can all hit back, on mission %i', (number) => {
+    const errand = ladderErrand(number);
+    const vale = getWorldMap(errand.mapId, [...cloudOver(number - 1)]);
+    const place = errandDistrict(errand);
+    expect(place, `${errand.id} lies in a place on the map`).toBeDefined();
+    const harmless = vale.entities
+      .filter((entity) => entity.pokemon !== undefined && entity.wildLevel !== undefined)
+      .filter(({ position }) => place!.areas.some((area) => position.x >= area.x && position.y >= area.y && position.x < area.x + area.width && position.y < area.y + area.height))
+      .filter((entity) => new Pokemon(getSpeciesById(entity.pokemon!)!, entity.wildLevel!).moves.every((move) => move.base.power === 0))
+      .map((entity) => `${entity.pokemon} at ${entity.position.x},${entity.position.y}`);
+    expect(harmless).toEqual([]);
   });
 });
