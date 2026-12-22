@@ -1060,6 +1060,45 @@ motion.
 `feel/loop.mjs <out> <before frames> <after frames>` lays two of them side by
 side as one loop, for a pull request.
 
+## Filmed on GitHub's machine, not this one
+
+`filmOnline.mjs <driver> <out dir> [--before[=<commit>]] [--plain]` runs a driver
+on a machine of GitHub's and puts its pictures in the folder asked for. It costs
+this one nothing but the download, it is free because the repository is public,
+and any number can be made at once: each gets back only what it started.
+
+```bash
+cat > "$SCRATCH/ember.sh" <<'FILM'
+node tools/playtest/feel/clip.mjs "$FILM_BUILD" "$FILM_OUT/laptop" --moment=ember
+node tools/playtest/feel/clip.mjs "$FILM_BUILD" "$FILM_OUT/phone" --moment=ember --device=small
+FILM
+git push                                              # it films what GitHub has
+node tools/playtest/filmOnline.mjs "$SCRATCH/ember.sh" "$SCRATCH/ember" --before
+```
+
+- **What is filmed** is the commit this checkout stands on, into `after/`.
+  `--before` films where the branch left `main` as well (`--before=<commit>` some
+  other one) into `before/`, on a second machine, with the same driver and the
+  branch's own tools. The build is `VITE_EPTW_TEST_MODE=pixels`; `--plain` is the
+  game as it ships, for anything that has to run at real speed.
+- **The driver** is a file. An `.sh` runs in the repository's root and finds
+  `FILM_URL`, `FILM_BUILD`, `FILM_OUT` and `FILM_NAME` (`after` or `before`), so
+  two lines run a driver that is already here. An `.mjs` is run as `node
+  driver.mjs <url> <out dir> <name>`; kept outside the repository it imports the
+  tools by their full path, as it would here.
+- **A film that fails** says which step and the last forty lines of it, exits 1,
+  and still hands back the pictures it had made.
+- **A branch from before this was written** needs no merge. It runs `main`'s:
+  `git show origin/main:tools/playtest/filmOnline.mjs > "$SCRATCH/filmOnline.mjs"`,
+  then `node "$SCRATCH/filmOnline.mjs" ...` from the branch.
+- **Everybody can read it**: the driver's text, its log and, for three days, its
+  pictures. Nothing private goes in a driver, and it films only a commit you
+  would run on your own computer.
+
+It is `.github/workflows/film.yml`, started by hand and by nothing else, with the
+same Chromium as `browser.mjs` finds here; a new one there is a new
+`CHROME_VERSION`.
+
 ## Any map, any ending
 
 A fresh save is offered one insertion, the Floodplain's front door. `deploy.mjs`
