@@ -16,9 +16,9 @@ import { KEY, STEP, planetArgs, planetRaid } from './planetRaid.mjs';
 
 const { option, flag, raid } = planetArgs('planetBounce.mjs <pixels build url> <out dir> [--way=take|leave|reload|late] [--seed=1] [--level=24] [--at=0,300,...] [--window=WxH | --phone=portrait|small] [--before] [--logic] [--still] [--live]');
 const way = option('way') ?? 'take';
-const marks = (option('at') ?? '0,300,600,900,1200,1500,1700,1850,2000,2300,2700,3200,3900,4400,4700,5100,5500,5700,5800,6000,6300,6700,7300,8000,8600').split(',').map(Number);
+const marks = (option('at') ?? '0,150,300,450,600,750,900,1050,1200,1350,1500,1600,1700,1800,1900,2000,2150,2300,2500,2700,3200,3600,3900,4200,4400,4700,5100,5300,5400,5500,5600,5700,5800,5900,6000,6150,6300,6500,6700,7100,7300,7500,7700,7850,8000,8150,8300,8600').split(',').map(Number);
 const failures = [];
-const { page, goal, wait, press, world, shoot, look, hold, readOn, walkTo, reload, atRealSpeed, close } = await planetRaid({ ...raid, mission: 13 });
+const { page, goal, wait, press, world, shoot, look, hold, readOn, walkTo, reload, atRealSpeed, close } = await planetRaid({ ...raid, mission: 13, owned: [16] });
 try {
   const bounce = await world('b.runSession.plan.planetBounce ?? null');
   console.log(`the case is at ${goal.x},${goal.y}; ${bounce ? `they bounce at ${bounce.position.x},${bounce.position.y}, MEOWTH at ${bounce.cat.x},${bounce.cat.y}` : 'nobody is bouncing'}`);
@@ -45,9 +45,10 @@ try {
         if (far < 9 && !shown) {
           shown = true;
           await hold(null);
-          for (const more of [0, 180, 180]) {
-            await wait(more || 60);
-            await shoot(`practising-${more === 0 ? 'a' : (await world('b.planetBounce.practisedMs')).toFixed(0)}`);
+          // All of one bounce: she is up as he is down.
+          for (let quarter = 0; quarter < 4; quarter += 1) {
+            await wait(180);
+            await shoot(`practising-${quarter}`);
           }
         }
         return;
