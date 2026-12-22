@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { LARGE_CURSOR_HEIGHT, LARGE_CURSOR_WIDTH, drawFramedWindow, drawPopupCursor } from './pixelWindow';
 import { GAME_FONT } from './gameFont';
 import { DIALOG_FONT_SIZE } from './screenType';
+import { BIG_SPEECH, speechRow } from './speechBox';
 import { FRAME_DEPTH, UI } from './uiPalette';
 import { touchPlay } from '../input/touchPlay';
 import { keepingNamesWhole, withNamesWhole, withoutWidow } from './dialogBoxes';
@@ -41,6 +42,10 @@ export interface ChoicePromptOptions {
   readonly width: number;
   readonly height: number;
   readonly padding?: number;
+  /** Clear paper either side of the question, when it is not `padding`. */
+  readonly paddingHorizontal?: number;
+  /** What the question and its answers are set at: speech's own size on this stage (`speechBox.ts`). */
+  readonly fontSize?: string;
   readonly lines: readonly string[];
   readonly options: readonly string[];
   /** Which option starts highlighted. Should be the one that costs nothing. */
@@ -69,9 +74,12 @@ export interface ChoicePromptOptions {
 }
 
 const DEFAULT_PADDING = 10;
+/** From one line of the question to the picture under it. */
 const LINE_HEIGHT = 20;
 /** One answer's row, as FireRed spaces its YES/NO. */
 const ANSWER_ROW = 16;
+/** One answer's row where speech is set big. */
+const BIG_ANSWER_ROW = 32;
 /**
  * One answer's row while the pad is up: a fingertip tall. At FireRed's 16 the
  * rows were 16 CSS pixels on a phone, touching, and a tap answers at once, so
@@ -125,6 +133,8 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
   private readonly boxBounds: { width: number; height: number } | null;
   /** How tall each answer's row is: FireRed's, or a fingertip while the pad is up. */
   private readonly answerRow: number;
+  /** The cursor's own pixel: two beside answers set big. */
+  private readonly cursorUnit: number;
   /** The answers' window: what is left standing for a beat, dipped, once one is given. */
   private readonly answerFrame: Phaser.GameObjects.Graphics;
   /** True while an answer is being given, when the caller takes the question down. */
@@ -134,29 +144,34 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     super(scene, options.x, options.y);
     this.askedIn = scene;
     const padding = options.padding ?? DEFAULT_PADDING;
-    const answerRow = touchPlay() ? TOUCH_ANSWER_ROW : ANSWER_ROW;
+    const paddingHorizontal = options.paddingHorizontal ?? padding;
+    const fontSize = options.fontSize ?? DIALOG_FONT_SIZE;
+    const big = fontSize === BIG_SPEECH;
+    const answerRow = big ? BIG_ANSWER_ROW : touchPlay() ? TOUCH_ANSWER_ROW : ANSWER_ROW;
     this.answerRow = answerRow;
+    this.cursorUnit = big ? 2 : 1;
+    const cursorColumn = CURSOR_COLUMN * this.cursorUnit;
     this.onChoose = options.onChoose;
     this.questionLines = options.lines;
     this.selectedIndex = options.selected ?? 0;
     const paper = options.lines.length > 0 || options.picture !== undefined;
-    this.boxBounds = paper ? { width: options.width, height: options.height } : null;
     const clicksFrom = options.clickArmingMs ? scene.time.now + options.clickArmingMs : 0;
     const armed = (): boolean => clicksFrom === 0 || scene.time.now >= clicksFrom;
 
+    let boxHeight = options.height;
+    let questionFoot = padding;
     if (paper) {
       const frame = scene.add.graphics();
-      drawFramedWindow(frame, { x: 0, y: 0, width: options.width, height: options.height });
       this.add(frame);
 
       // One text, its lines broken where they were written and wrapped by the
       // box: drawn a line apiece at a pitch of their own, a question of two lines
       // stood further apart than the dialogue box's two rows did.
-      const question = scene.add.text(padding, padding, '', {
+      const question = scene.add.text(paddingHorizontal, padding, '', {
         fontFamily: GAME_FONT,
-        fontSize: DIALOG_FONT_SIZE,
+        fontSize,
         color: UI.ink.css,
-        wordWrap: { width: options.width - padding * 2 },
+        wordWrap: { width: options.width - paddingHorizontal * 2 },
       });
       // Each line set as the dialogue box sets its own (`dialogBoxes.ts`): never
       // ending on a word alone, and never broken inside a name. Joy's "Shall I
@@ -164,13 +179,30 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
       // under a full row (the first session's look, 9 Dec 2026).
       const wrap = (words: string): readonly string[] => question.getWrappedText(words);
       const kept = keepingNamesWhole(wrap);
-      question.setText(options.lines.map((line) => withNamesWhole(withoutWidow(line, kept), wrap)).join('\n'));
+      const asked = options.lines.map((line) => withNamesWhole(withoutWidow(line, kept), wrap)).join('\n');
+      question.setText(asked);
       this.add(question);
+      if (big) {
+        // Set big, a trainer's challenge and what they say of it can take a row
+        // more than the box's two. A question is read whole, so its box grows for
+        // it, away from the edge it stands on, where a line would take a press.
+        const rows = options.lines.length === 0 ? 0 : wrap(asked).length;
+        questionFoot = padding + rows * speechRow(fontSize);
+        const more = Math.max(0, questionFoot + padding - boxHeight);
+        boxHeight += more;
+        if (options.y + options.height / 2 > scene.scale.height / 2) {
+          this.y -= more;
+        }
+      } else {
+        questionFoot = padding + options.lines.length * LINE_HEIGHT;
+      }
+      drawFramedWindow(frame, { x: 0, y: 0, width: options.width, height: boxHeight });
     }
+    this.boxBounds = paper ? { width: options.width, height: boxHeight } : null;
 
     if (options.picture) {
-      const top = options.lines.length === 0 ? FRAME_DEPTH : padding + options.lines.length * LINE_HEIGHT;
-      const room = { x: padding, y: top, width: options.width - padding * 2, height: options.height - FRAME_DEPTH - top };
+      const top = options.lines.length === 0 ? FRAME_DEPTH : questionFoot;
+      const room = { x: paddingHorizontal, y: top, width: options.width - paddingHorizontal * 2, height: boxHeight - FRAME_DEPTH - top };
       if (isOnePicture(options.picture)) {
         options.picture.draw(room).forEach((thing) => this.add(thing));
         this.pictures.push({ says: options.picture.says });
@@ -185,12 +217,12 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     }
 
     this.optionTexts = options.options.map((label) =>
-      scene.add.text(0, 0, label, { fontFamily: GAME_FONT, fontSize: DIALOG_FONT_SIZE, color: UI.ink.css }),
+      scene.add.text(0, 0, label, { fontFamily: GAME_FONT, fontSize, color: UI.ink.css }),
     );
     // The answer window is as wide as its longest answer, in as many columns as asked.
     const columns = Math.max(1, Math.min(options.columns ?? 1, options.options.length));
     const answerRows = Math.ceil(options.options.length / columns);
-    const columnWidth = CURSOR_COLUMN + Math.max(0, ...this.optionTexts.map((text) => Math.ceil(text.width ?? 0))) + 2;
+    const columnWidth = cursorColumn + Math.max(0, ...this.optionTexts.map((text) => Math.ceil(text.width ?? 0))) + 2;
     const innerWidth = columns * columnWidth + (columns - 1) * ANSWER_COLUMN_GAP;
     const windowWidth = Math.min(options.width, innerWidth + (FRAME_DEPTH + ANSWER_INSET) * 2);
     const windowHeight = answerRows * answerRow + (FRAME_DEPTH + ANSWER_INSET / 2) * 2;
@@ -202,7 +234,7 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     // the same way, rather than off the top of the screen.
     const above = 1 - windowHeight;
     // With no paper the answers stand in the box's own corner, where its right end was.
-    const windowY = !paper ? options.height - windowHeight : options.y + above < 0 ? options.height - 1 : above;
+    const windowY = !paper ? options.height - windowHeight : this.y + above < 0 ? boxHeight - 1 : above;
     this.answerBounds = { x: windowX, y: windowY, width: windowWidth, height: windowHeight };
     const answerFrame = scene.add.graphics();
     drawFramedWindow(answerFrame, { x: windowX, y: windowY, width: windowWidth, height: windowHeight });
@@ -221,7 +253,7 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     }));
     this.optionTexts.forEach((text, index) => {
       const row = this.rows[index];
-      text.setPosition(row.x + ANSWER_INSET / 2 + CURSOR_COLUMN, row.y + Math.floor((answerRow - LINE_HEIGHT) / 2) + 2);
+      text.setPosition(row.x + ANSWER_INSET / 2 + cursorColumn, row.y + Math.floor((answerRow - speechRow(fontSize)) / 2));
       // The whole row answers a press, not just the letters: a finger is wider
       // than a word. On the answer itself, because a pointer is tested against
       // an object's own scroll factor, and an answer left at the default was only
@@ -364,7 +396,7 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
       if (given) {
         this.marks.fillStyle(UI.paperLit.value, 1).fillRect(row.x, row.y, row.width, this.answerRow);
       }
-      drawPopupCursor(this.marks, row.x + ANSWER_INSET / 2, row.y + Math.floor((this.answerRow - LARGE_CURSOR_HEIGHT) / 2) + 1);
+      drawPopupCursor(this.marks, row.x + ANSWER_INSET / 2, row.y + Math.floor((this.answerRow - LARGE_CURSOR_HEIGHT * this.cursorUnit) / 2) + this.cursorUnit, this.cursorUnit);
     }
   }
 }

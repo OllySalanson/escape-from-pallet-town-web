@@ -180,6 +180,7 @@ import { fitToRaidOnceHome } from '../hub/recovery';
 import {
   BATTLE_PANEL,
   battlePanelFrame,
+  battleSpeech,
   NO_BATTLE_ITEMS_MESSAGE,
   PARTY_COLUMNS,
   levelLabel,
@@ -1440,9 +1441,7 @@ export class BattleScene extends Phaser.Scene {
     const trainerOnField = this.trainerPic !== undefined;
     this.commandContainer = this.add.container(0, 0).setDepth(10);
     this.dialog = new DialogBox(this, {
-      ...BATTLE_PANEL,
-      frame: this.dialogFrame(),
-      padding: 12,
+      ...battleSpeech(this.speechStage),
       charsPerSecond: 55,
       indicatorText: 'SPACE ▼',
       // The last panel in the game still stretching a 32x32 texture. At 304x64
@@ -1458,7 +1457,6 @@ export class BattleScene extends Phaser.Scene {
       backgroundColor: UI.paper.value,
       textStyle: {
         fontFamily: BATTLE_FONT,
-        fontSize: DIALOG_FONT_SIZE,
         color: WINDOW_INK,
       },
       indicatorStyle: {
@@ -2805,10 +2803,9 @@ export class BattleScene extends Phaser.Scene {
     return battlePanelFrame(this.screenSize);
   }
 
-  /** The panel's window as the dialogue box draws it, from the box's own corner at `BATTLE_PANEL`. */
-  private dialogFrame(): ReturnType<typeof battlePanelFrame> {
-    const frame = this.panelFrame;
-    return { ...frame, x: frame.x - BATTLE_PANEL.x, y: frame.y - BATTLE_PANEL.y };
+  /** The screen what is said is set for: its size, and how big the browser draws a pixel of it. */
+  private get speechStage(): Parameters<typeof battleSpeech>[0] {
+    return { ...this.screenSize, zoom: this.scale?.zoom };
   }
 
   /** Every panel frame up and the dialogue's, drawn again for the screen as it is now. */
@@ -2817,7 +2814,7 @@ export class BattleScene extends Phaser.Scene {
       frame.clear();
       drawFramedWindow(frame, this.panelFrame);
     }
-    this.dialog?.setFrame(this.dialogFrame());
+    this.dialog?.fit(battleSpeech(this.speechStage));
   }
 
   /** Takes the plates down under the party screen, which stands in their place. */

@@ -124,10 +124,10 @@ import { LookAnswer } from '../ui/lookAnswer';
 import { GAME_FONT } from '../ui/gameFont';
 import { WINDOW_PAPER, WINDOW_INK, drawPixelWindow } from '../ui/pixelWindow';
 import { UI } from '../ui/uiPalette';
-import { BASE_STAGE_WIDTH } from '../display/stage';
 import { viewportSize } from '../display/viewport';
 import { HINT_MARGIN, HINT_PADDING_X, HINT_PADDING_Y } from '../ui/hintLine';
-import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
+import { CHIP_FONT_SIZE } from '../ui/screenType';
+import { speechBox, speechGround } from '../ui/speechBox';
 import {
   CANOPY_BAND,
   CAPTION_BAND,
@@ -741,16 +741,6 @@ export const BOTTLE_HINT = '[SPACE] A BOTTLE';
 
 /** What the hint line says while the quick-phrase list is open. */
 const PHRASE_LIST_HINT = `[ARROWS] CHOOSE   [SPACE] SAY   [${ROOM_KEY_LETTERS.talk}] CLOSE`;
-/**
- * The raid's own width, so the base and the raid speak in one box. At 232 it
- * held 38 letters a row, and most of what the harbour says is longer than two
- * of those: Nurse Joy's hello took ten presses, cut mid-sentence ("I can heal
- * anyone hurt or fainted," / press / "and I always tell you...") and the
- * Porter's first box was three words (overnight critic, 25 Nov 2026).
- */
-const DIALOG_WIDTH = BASE_STAGE_WIDTH - 16;
-const DIALOG_HEIGHT = 56;
-const DIALOG_MARGIN = 8;
 const figureRect = (tile: GridPosition): Rect => ({
   x: tile.x * TILE_SIZE,
   y: tile.y * TILE_SIZE + PLAYER_SPRITE_Y_OFFSET + CHARACTER_HEAD_PIXEL_Y,
@@ -2315,7 +2305,8 @@ export class BaseScene extends Phaser.Scene {
     this.createCaptions();
     this.createDialogBox();
     this.createHint();
-    this.starterPreview = this.choosing ? new StarterPreview(this, { width: DIALOG_WIDTH, top: DIALOG_MARGIN }) : null;
+    const { width, margin: top } = speechBox(this.scale);
+    this.starterPreview = this.choosing ? new StarterPreview(this, { width, top }) : null;
     this.bindControls();
     // A direction still held from the step that came through the door is not
     // a step in here: it has to be let go and pressed again. That is what
@@ -2789,7 +2780,7 @@ export class BaseScene extends Phaser.Scene {
     this.lookMs = advanceLookMs(this.lookMs, looked, deltaMs);
     this.dialogBox.update(deltaMs);
     // A box seated at the top takes the place's board down rather than cover half of it.
-    const talking = this.dialogBox.visible ? { x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT } : null;
+    const talking = this.dialogBox.visible ? speechGround(this.scale, this.dialogBox) : null;
     this.placeSign?.giveWayTo(talking);
     this.hallSign?.giveWayTo(talking);
     // And so does the quick-phrase list, which goes wide and short to keep off the player.
@@ -3576,7 +3567,8 @@ export class BaseScene extends Phaser.Scene {
     // own limit, so the box is never sent up over the picture to keep off them.
     // And from YES until the first step, so the box the partner is handed over
     // in comes up where the question was rather than over the stands.
-    const band = this.choosing || this.handingOver ? DIALOG_HEIGHT + DIALOG_MARGIN * 2 : 0;
+    const box = speechBox(this.scale);
+    const band = this.choosing || this.handingOver ? box.height + box.margin * 2 : 0;
     const seen = { width: this.scale.width - cover.right, height: this.scale.height - cover.bottom };
     // The crowd and the rival are looked round at only as far as keeps the player on the screen.
     const stands =
@@ -5712,7 +5704,7 @@ export class BaseScene extends Phaser.Scene {
   /** Reads one: it is held up over the box, face and all, for as long as the box is up. */
   private readPoster(poster: WantedPoster, target: GridPosition): void {
     this.say([poster.says], [target], () => this.posters?.putDown());
-    this.posters?.read(poster, { top: this.dialogBox.y, bottom: this.dialogBox.y + DIALOG_HEIGHT });
+    this.posters?.read(poster, { top: this.dialogBox.y, bottom: this.dialogBox.y + speechBox(this.scale).height });
   }
 
   /**
@@ -9543,17 +9535,13 @@ export class BaseScene extends Phaser.Scene {
 
   private createDialogBox(): void {
     this.dialogBox = new DialogBox(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       // The same drawn window and the same face as the raid's dialogue, so the
       // base speaks in the game's one voice.
       // The pop-up window every question and list is drawn in too (`uiPalette.ts`).
       framedWindow: true,
       backgroundColor: UI.paper.value,
-      textStyle: { fontFamily: GAME_FONT, fontSize: DIALOG_FONT_SIZE, color: UI.ink.css },
+      textStyle: { fontFamily: GAME_FONT, color: UI.ink.css },
       indicatorStyle: { fontFamily: GAME_FONT, fontSize: '12px', color: UI.cursor.css },
     }).setScrollFactor(0, 0, true);
   }
@@ -9929,10 +9917,7 @@ export class BaseScene extends Phaser.Scene {
     if (!this.dialogBox) {
       return;
     }
-    this.dialogBox.setPosition(
-      Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-    );
+    this.dialogBox.fit(speechBox(this.scale));
     this.starterPreview?.place(this.scale.width);
     const hint = this.hintShown;
     const moment = this.momentLine;
@@ -10054,7 +10039,7 @@ export class BaseScene extends Phaser.Scene {
         ...(this.panelLean.covering > 0
           ? [this.screenOnWorld({ x: this.scale.width - this.panelLean.covering, y: 0, width: this.panelLean.covering, height: this.scale.height })]
           : []),
-        ...(this.dialogBox.visible ? [this.screenOnWorld({ x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT })] : []),
+        ...(this.dialogBox.visible ? [this.screenOnWorld(speechGround(this.scale, this.dialogBox))] : []),
         // And so is a question asked in its frame - a favour's YES or NOT
         // NOW, or a knock at the door - which is up while the box is down.
         ...[this.boxQuestion?.prompt, this.knockPrompt?.prompt]
@@ -11893,10 +11878,11 @@ export class BaseScene extends Phaser.Scene {
   ): void {
     this.afterSaid = then ?? null;
     this.talkingWithSomebody = about.length > 0;
+    const box = speechBox(this.scale);
     const seat = placeDialog({
       viewHeight: this.scale.height,
-      box: { x: this.dialogBox.x, width: DIALOG_WIDTH, height: DIALOG_HEIGHT },
-      margin: DIALOG_MARGIN,
+      box,
+      margin: box.margin,
       // The player is always one of the two in a conversation: the box keeps
       // clear of them as well as of whoever it is about, where each is drawn.
       about: [...about, this.currentTile].map((tile) => this.worldOnScreen(figureRect(tile))),
@@ -12789,11 +12775,7 @@ export class BaseScene extends Phaser.Scene {
     this.knockPrompt = {
       knock,
       prompt: new ChoicePrompt(this, {
-        x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-        y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-        width: DIALOG_WIDTH,
-        height: DIALOG_HEIGHT,
-        padding: 10,
+        ...speechBox(this.scale),
         lines: [knockQuestion(knock.knockerName)],
         options: [LET_IN, NOT_NOW],
         selected: 1,
@@ -14426,13 +14408,10 @@ export class BaseScene extends Phaser.Scene {
       answer: answered,
       ...(keysArmingMs > 0 ? { keysFrom: this.time.now + keysArmingMs } : {}),
       prompt: new ChoicePrompt(this, {
-        x: this.dialogBox.x,
+        ...speechBox(this.scale),
         // With nothing asked the answers stand alone (`ChoicePrompt`): in the
         // foot of the screen's corner, wherever the last line was seated.
-        y: question || picture ? this.dialogBox.y : this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-        width: DIALOG_WIDTH,
-        height: DIALOG_HEIGHT,
-        padding: 10,
+        ...(question || picture ? { y: this.dialogBox.y } : {}),
         lines: question ? [question] : [],
         options,
         picture,
