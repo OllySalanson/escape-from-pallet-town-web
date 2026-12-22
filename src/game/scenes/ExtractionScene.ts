@@ -707,7 +707,7 @@ export class ExtractionScene extends Phaser.Scene {
       : '';
     const money =
       moment.money > 0
-        ? `<span class="moment-stat is-money"><img src="${iconUrl(itemIconName('money'))}" alt="" /><span class="bold-moment-money" data-money-count="${moment.money}" aria-label="${escapeHtml(
+        ? `<span class="moment-stat is-money"><img src="${iconUrl(itemIconName('money'))}" alt="" /><span class="bold-moment-money" data-money-count="${moment.money}" data-money-ends="${escapeHtml(formatMoney(moment.money))}" aria-label="${escapeHtml(
             formatMoney(moment.money),
           )}">${formatMoney(0)}</span></span>`
         : '';
@@ -1524,13 +1524,14 @@ function paintWhereTheyFell(stage: HTMLElement, fell: NonNullable<LossMoment['fe
 }
 
 /** What a stage too short for all of it gives up, in order, the loot last (`.moment-stage.is-tight` in `style.css`). */
-const MOMENT_FIT_STEPS = ['is-tight', 'is-tighter', 'is-tightest', 'is-small-deed'] as const;
+const MOMENT_FIT_STEPS = ['is-tight', 'is-tighter', 'is-tightest', 'is-small-ribbon', 'is-small-deed'] as const;
 
 /**
  * Draws the stage smaller a step at a time until it fits its window: an
  * 800x600 window has room for a catch and six things only with the gaps
  * closed, the cells at one icon a cell, and the card's second line gone -
- * and for a mission home over a catch only with the deed at the game pixel.
+ * and for a mission home over a catch only with its ribbon at the game pixel,
+ * and then the headline.
  */
 function fitMomentStage(stage: HTMLElement): void {
   closeUpTheTeam(stage);
