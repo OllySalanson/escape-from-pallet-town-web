@@ -121,13 +121,13 @@ const WEATHER_STYLE: ChipStyle = { fill: 0xa9c3d6, ink: 0x14232e };
  * The compass's inks (`compassPixels`): the menus' paper and line, and the
  * rim and needle in gold to the job, green to the way out or red to a hunter
  * asked about - the whole dial changes colour when it changes what it points
- * at, so the switch reads with the eye on the road. The tail and ticks are the soft ink, and a switch
+ * at, so the switch reads with the eye on the road. A switch
  * lights the rim for a moment (`CompassView.flash`).
  */
 export const COMPASS_INKS: Readonly<Record<CompassMode, Readonly<Record<CompassInk, number>>>> = {
-  job: { line: WINDOW_BORDER, rim: 0xe8b43c, face: WINDOW_PAPER, tick: 0x9a9094, head: 0xb47a0c, tail: 0x9a9094, pin: WINDOW_BORDER },
-  out: { line: WINDOW_BORDER, rim: 0x6ccf7f, face: WINDOW_PAPER, tick: 0x9a9094, head: 0x1f8a3c, tail: 0x9a9094, pin: WINDOW_BORDER },
-  hunter: { line: WINDOW_BORDER, rim: 0xe86a5c, face: WINDOW_PAPER, tick: 0x9a9094, head: 0xb0201c, tail: 0x9a9094, pin: WINDOW_BORDER },
+  job: { line: WINDOW_BORDER, rim: 0xe8b43c, face: WINDOW_PAPER, needle: 0xb47a0c, pin: WINDOW_BORDER },
+  out: { line: WINDOW_BORDER, rim: 0x6ccf7f, face: WINDOW_PAPER, needle: 0x1f8a3c, pin: WINDOW_BORDER },
+  hunter: { line: WINDOW_BORDER, rim: 0xe86a5c, face: WINDOW_PAPER, needle: 0xb0201c, pin: WINDOW_BORDER },
 };
 /** The gap between the dial and the plate of what it is after, on the dial's left. */
 const COMPASS_PICTURE_GAP = 1;
@@ -195,7 +195,7 @@ const CROWD_BOB_MS = 140;
 /** A cry's chip drops a pixel as it lands, and settles, so it arrives rather than appears. */
 const STANDS_LANDING_MS = 90;
 /** Time given to the clock, and its digits as they take it in: the compass's own green for the good way. */
-const GAINED_INK = COMPASS_INKS.out.head;
+const GAINED_INK = COMPASS_INKS.out.needle;
 /** The gap between a find's icon and its name on the chip. */
 const FOUND_ICON_GAP = 2;
 /** What is knocked off the clock, and the clock's digits as it goes: the clock's own alarm red. */
@@ -976,7 +976,7 @@ export class RaidHud {
       }
       const ink = pixel.ink === 'rim' && compass.flash ? COMPASS_FLASH_RIM : inks[pixel.ink];
       // The needle is what is read, so it stays solid, as a chip's words do.
-      graphics.fillStyle(ink, pixel.ink === 'head' || pixel.ink === 'pin' ? 1 : alpha);
+      graphics.fillStyle(ink, pixel.ink === 'needle' || pixel.ink === 'pin' ? 1 : alpha);
       graphics.fillRect(rect.x + pixel.x, rect.y + pixel.y, 1, 1);
     }
   }
