@@ -31,6 +31,8 @@ const check = process.argv.includes('--check');
  * face joined to it) draws are shipped. A character missing is cut at run time.
  */
 const EXTRA_SIGNS = '×₽▼▶▲◀▸→←↑↓−♂♀✓';
+/** Which characters come from the face drawn here, as the stylesheet says it. */
+const SIGNS_RANGE = /orange-kid-signs[^}]*unicode-range: ([^;]+);/.exec(readFileSync(`${root}src/style.css`, 'utf8'))[1];
 
 const server = await createServer({ root, logLevel: 'error', server: { port: 0, strictPort: false, hmr: false } });
 await server.listen();
@@ -42,8 +44,8 @@ try {
     // Any page of the dev server's origin will do; this one is plain text and loads no game.
     const page = await browser.openPage(`${url}src/game/ui/screenType.ts`);
     file = await page.evaluate(`(async () => {
-      // The faces as style.css declares them: Orange Kid, and the signs it lacks joined to it.
-      for (const [source, range] of [['/assets/battle/orange-kid.woff2', undefined], ['/assets/battle/orange-kid-signs.ttf', 'U+20BD, U+2640, U+2642']]) {
+      // The faces as style.css declares them: Orange Kid, and the signs and figures drawn here joined to it.
+      for (const [source, range] of [['/assets/battle/orange-kid.woff2', undefined], ['/assets/battle/orange-kid-signs.otf', ${JSON.stringify(SIGNS_RANGE)}]]) {
         const face = new FontFace('Orange Kid', 'url(' + source + ')', range ? { unicodeRange: range } : {});
         document.fonts.add(await face.load());
       }
