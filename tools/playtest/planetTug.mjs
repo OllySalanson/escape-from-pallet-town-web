@@ -2,12 +2,14 @@
 // of it each (`src/game/world/planetTug.ts`), and photographs it.
 //
 //   TZ=Asia/Tokyo node tools/playtest/planetTug.mjs <pixels build url> <out dir>
-//        [--way=take|fight|leave|reload] [--seed=1] [--level=20] [--at=0,300,...]
+//        [--way=take|fight|lose|leave|reload|late] [--seed=1] [--level=20] [--at=0,300,...]
 //        [--window=1280x720 | --phone=portrait|small] [--before] [--logic] [--still] [--live]
 //
 // `take` walks up, looks at them, walks in between them and takes the sack, and
 // photographs what becomes of them at each of `--at`, in milliseconds. `fight` speaks
-// to her instead, says NOT NOW, speaks again, fights them, and takes the sack after.
+// to her instead, says BACK AWAY, speaks again, fights them, and takes the sack after;
+// `lose` is beaten by them, and says where the raid is then. `late` has the raid's
+// clock run out as they go.
 // `leave` takes it and walks straight on: nothing may stop them. `reload` closes the
 // page as they go and opens it again: it must not happen twice. `--before` is for a
 // build without them, `--still` a player who asks for less motion, and `--live` lets
@@ -15,7 +17,7 @@
 import { GAME, sceneIs } from './deploy.mjs';
 import { KEY, STEP, planetArgs, planetRaid } from './planetRaid.mjs';
 
-const { option, flag, raid } = planetArgs('planetTug.mjs <pixels build url> <out dir> [--way=take|fight|leave|reload] [--seed=1] [--level=20] [--at=0,300,...] [--window=WxH | --phone=portrait|small] [--before] [--logic] [--still] [--live]');
+const { option, flag, raid } = planetArgs('planetTug.mjs <pixels build url> <out dir> [--way=take|fight|lose|leave|reload|late] [--seed=1] [--level=20] [--at=0,300,...] [--window=WxH | --phone=portrait|small] [--before] [--logic] [--still] [--live]');
 const way = option('way') ?? 'take';
 const marks = (option('at') ?? '0,300,700,980,1080,1200,1350,1500,1700,1900,2300,2900,3400,3900,4600').split(',').map(Number);
 const failures = [];
@@ -48,7 +50,7 @@ try {
         }
       }
     };
-    if (way === 'fight') {
+    if (way === 'fight' || way === 'lose') {
       const [dx, dy] = STEP[pair.facing];
       const { x, y } = pair.stands[0];
       const elbow = await world(`${JSON.stringify([{ x: x + dy, y: y + dx }, { x: x - dy, y: y - dx }, { x: x - dx, y: y - dy }])}.find((tile) => !b.isBlocked(tile))`);
@@ -66,7 +68,7 @@ try {
       await wait(150);
       await press('Space');
       await wait(700);
-      if ((await look(goal)).fight || !(await world('b.planetTug.waiting'))) failures.push('NOT NOW was not taken for an answer');
+      if ((await look(goal)).fight || !(await world('b.planetTug.waiting'))) failures.push('BACK AWAY was not taken for an answer');
       await readOn();
       await speak();
       // The question opens on BACK AWAY.
@@ -76,15 +78,17 @@ try {
       await wait(500);
       await shoot('asked-for-it');
       await readOn();
-      await fight(false);
-      await until(`${sceneIs('world')} && Boolean(${GAME}.scene.getScene('world').planetLaunch)`, 'the pair going up');
-      await wait(1200);
-      await shoot('beaten');
-      await wait(7000);
-      await walkTo(goal);
-      await wait(200);
-      await shoot('had');
-      await readOn();
+      await fight(way === 'lose');
+      if (way === 'fight') {
+        await until(`${sceneIs('world')} && Boolean(${GAME}.scene.getScene('world').planetLaunch)`, 'the pair going up');
+        await wait(1200);
+        await shoot('beaten');
+        await wait(7000);
+        await walkTo(goal);
+        await wait(200);
+        await shoot('had');
+        await readOn();
+      }
     } else {
       await walkTo(goal, { each });
       // Theirs no longer, and they have not noticed.
@@ -92,6 +96,7 @@ try {
         await wait(mark === 0 ? 200 : 380);
         await shoot(mark === 0 ? 'had' : `had-${String(mark).padStart(5, '0')}`);
       }
+      if (way === 'late') await world('(b.runSession.manager.elapsedMsValue = b.runSession.manager.durationMs - 400) && true');
       await readOn();
       const clock = (await look(goal)).clock;
       if (way === 'leave') {
@@ -115,12 +120,20 @@ try {
           await reload();
           await shoot('reloaded');
           if (await world('Boolean(b.planetTug)')) failures.push('they had hold of it again after a reload');
+        } else if (way === 'late') {
+          console.log(`the raid ran out of time as they went: ${JSON.stringify(await world('({ left: b.runSession.manager.snapshot().remainingMs, enraged: b.runSession.manager.isEnraged })'))}`);
         } else if (!flag('live')) {
           console.log(`${Math.round(clock - (await look(goal)).clock)}ms of the raid's clock over the ${ms}ms it took`);
         }
       }
       await wait(8000);
     }
+  }
+  if (way === 'lose') {
+    await wait(1500);
+    await shoot('lost');
+    console.log(`beaten by them, and on: ${await page.evaluate(`${GAME}.scene.getScenes(true).map((scene) => scene.sys.settings.key).join(', ')`)}`);
+  } else if (!flag('before')) {
     const had = await world('[...b.collectedLootIds]');
     if (!had.includes('errand-feed-sack')) failures.push(`the sack was not picked up: ${had.join(', ')}`);
     const left = await world(`({ pair: b.trainersForCurrentMap().some((each) => each.trainer.id === ${JSON.stringify(pair.id)}), figures: [...b.npcSprites.keys()].filter((id) => id.startsWith('planet-')).length, cat: Boolean(b.planetCat?.sprite.visible), tug: Boolean(b.planetTug) })`);
