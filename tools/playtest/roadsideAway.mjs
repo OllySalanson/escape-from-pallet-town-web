@@ -133,8 +133,13 @@ try {
     await wait(300);
     await clearLines();
     await press(out.key, 200);
-    // Its report is up, so the raid is over and written down: closed any sooner, the game goes back into it.
     await until(sceneIs('extraction'), 'the way out');
+    // Through its report and home: a page closed on the report comes back to it.
+    for (let tries = 0; tries < 60 && !(await page.evaluate(sceneIs('base'))); tries += 1) {
+      await press('Space');
+      await wait(400);
+    }
+    await until(sceneIs('base'), 'home');
     console.log(`raid ${raid}: out by ${out.label}`);
     await open();
   }
