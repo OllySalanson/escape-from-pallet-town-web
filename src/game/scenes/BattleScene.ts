@@ -83,6 +83,7 @@ import { DUST_OVER_MS, FALL_MS, LAST_FALL, SLOW_MS, fallDust, slowness, sunk, wi
 import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_MS, HitStop, blowSize } from '../feel/hitStop';
 import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, darkRoundThePool, lastWobbleLineMs, wobblePose } from '../feel/lastWobble';
 import { MovePictures } from '../feel/MovePictures';
+import { heardOff, SHOWS_OFF, SHOWS_OFF_AFTER_MS, SHOWS_OFF_LOUDNESS, shownOff } from '../feel/showsOff';
 import { moveLook } from '../feel/moveMotion';
 import { AILMENTS_SHOW, SIGN_EVERY_MS, ailmentBits, ailmentMs, ailmentOn } from '../feel/ailments';
 import { HEAL_GLOW, HEAL_GLOW_MS, healBits, isCure } from '../feel/healGlow';
@@ -6226,7 +6227,7 @@ export class BattleScene extends Phaser.Scene {
             { message: poof },
             { message: forgot },
             { message: and },
-            { message: learned, sound: 'moveLearned' },
+            { message: learned, sound: 'moveLearned', onShow: () => this.showsOff(offer.pokemon, offer.move) },
           );
         } else {
           this.pendingCombatMessages.unshift({
@@ -6401,6 +6402,7 @@ export class BattleScene extends Phaser.Scene {
       ...result.learnedMoves.map((move) => ({
         message: `${name} learned ${move.name.toUpperCase()}!`,
         sound: 'moveLearned' as const,
+        onShow: () => this.showsOff(pokemon, move),
       })),
       ...result.movesToChoose.flatMap((move) => moveOfferNotes(pokemon, move)),
     );
@@ -6484,6 +6486,7 @@ export class BattleScene extends Phaser.Scene {
         ...result.learnedMoves.map((move) => ({
           message: `${pokemon.name.toUpperCase()} learned ${move.name.toUpperCase()}!`,
           sound: 'moveLearned' as const,
+          onShow: () => this.showsOff(pokemon, move),
         })),
       );
       // A full moveset never loses a move silently: the line announces it, and
@@ -7330,6 +7333,44 @@ export class BattleScene extends Phaser.Scene {
     const at = middle(to, target.base.dexId);
     this.movePictures ??= new MovePictures(this);
     this.movePictures.play(look, LUNGE_LANDS_MS, middle(from, attacker.base.dexId), at, at.scale, starred);
+  }
+
+  /**
+   * The move it has just learned, thrown at the patch of grass the foe it beat
+   * has left (`feel/showsOff.ts`): never at one still standing, which would be
+   * a blow that did nothing. Read on before it has begun, it is not done, or it
+   * would be thrown at whoever is sent out next.
+   */
+  private showsOff(pokemon: PokemonInstance, move: MoveBase): void {
+    const from = playerSlotOf(this.state, pokemon);
+    const left = slotsOf(this.state, 'enemy').find(({ side, slot }) => {
+      const foe = this.displayed.get(plateKey(side, slot));
+      return foe !== undefined && this.fallen.has(foe);
+    });
+    if (!SHOWS_OFF || !from || !left || pokemon.isFainted || prefersReducedMotion()) {
+      return;
+    }
+    // This line's own number: it is counted once it is up (`showNextCombatMessage`).
+    const line = this.combatLinesShown + 1;
+    const middle = (ref: SlotRef, dexId: number) => {
+      const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
+      return { x: spot.x, y: seatedSpriteY(spot, ref.side, dexId), scale: spot.scale };
+    };
+    this.time.delayedCall(SHOWS_OFF_AFTER_MS, () => {
+      const sprite = this.spriteFor(from);
+      if (this.combatLinesShown !== line || !sprite) {
+        return;
+      }
+      const home = middle(from, pokemon.base.dexId);
+      const at = middle(left, this.displayed.get(plateKey(left.side, left.slot))?.base.dexId ?? pokemon.base.dexId);
+      const look = shownOff(move);
+      if (look) {
+        this.movePictures ??= new MovePictures(this);
+        this.movePictures.play(look, LUNGE_LANDS_MS, home, at, at.scale, false);
+      }
+      this.tweens.add({ targets: sprite, x: { from: home.x, to: home.x + 16 }, yoyo: true, duration: LUNGE_LEG_MS, repeat: 1 });
+      this.time.delayedCall(LUNGE_LANDS_MS, () => audioManager.play(heardOff(move), { loudness: SHOWS_OFF_LOUDNESS }));
+    });
   }
 
   /**
