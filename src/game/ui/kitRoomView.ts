@@ -21,7 +21,12 @@ export interface KitRoomFrame {
   readonly stackedFoot: boolean;
 }
 
-/** A board hung from the rail: another of the three, a press away. */
+/**
+ * A board hung from the rail: another of the three, a press away. They are three
+ * rooms in a ring - TEAM, BAG, RESCUE and round to TEAM - so the one to the
+ * right of a room has that room on its own left, and the way back is always
+ * the side you came in from.
+ */
 export interface KitBoard {
   readonly side: 'left' | 'right';
   readonly attribute: string;
@@ -37,6 +42,12 @@ export interface KitPress {
   readonly word: string;
   readonly quiet?: boolean;
   readonly off?: boolean;
+  /**
+   * It takes back what is done already: as big, and in the wood of the room
+   * instead of green. TEAM and RESCUE open on somebody who is coming or safe,
+   * and green sent a new player's own partner home at the first press.
+   */
+  readonly undoes?: boolean;
   /** A little picture before the word. */
   readonly picture?: string;
   /** For one that is not to be pressed yet: how far it has filled with the green of one that is, 0 to 1. */
@@ -95,8 +106,8 @@ export function kitRoomScreen(room: KitRoomFrame, { title, touch, boards, cell }
 export function kitFoot(name: string, does: string, presses: readonly KitPress[], touch: boolean): string {
   const buttons = presses
     .map(
-      ({ deed, key, word, quiet, off, picture, filled }) =>
-        `<button type="button" class="kit-press${quiet ? ' is-quiet' : ''}" data-hand="${deed}" tabindex="-1"${off ? ' aria-disabled="true"' : ''}${filled ? ` style="--filled:${Math.round(filled * 100)}%"` : ''}>${
+      ({ deed, key, word, quiet, off, undoes, picture, filled }) =>
+        `<button type="button" class="kit-press${quiet ? ' is-quiet' : ''}${undoes ? ' is-undoing' : ''}" data-hand="${deed}" tabindex="-1"${off ? ' aria-disabled="true"' : ''}${filled ? ` style="--filled:${Math.round(filled * 100)}%"` : ''}>${
           touch || off ? '' : `<kbd class="kit-cap">${key}</kbd>`
         }${picture ?? ''}<span>${word}</span></button>`,
     )

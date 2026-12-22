@@ -47,6 +47,16 @@ describe('what a raid is carrying home', () => {
     expect(bag.room('potion')).toBe(8);
   });
 
+  it("charges nothing for a save's first catch when it walks out, and for the next as ever", () => {
+    const { manager, bag } = startedRaid();
+    manager.registerCaughtPokemon(new Pokemon(PIDGEY, 2), true);
+    manager.registerCaughtPokemon(new Pokemon(BULBASAUR, 4));
+    syncPackCargo(bag, manager.snapshot());
+
+    expect(manager.snapshot().caughtPokemon).toHaveLength(2);
+    expect(bag.cargo.map(({ name }) => name)).toEqual(['Bulbasaur']);
+  });
+
   it('is re-derived rather than counted up, so a battle cannot charge twice', () => {
     const { manager, bag } = startedRaid();
     manager.registerCaughtPokemon(new Pokemon(PIDGEY, 4));

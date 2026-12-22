@@ -206,6 +206,17 @@ describe('what is seen over the player\'s shoulder', () => {
     expect(edgeShown(kit, VALE, NOON).warning).toBe('NO POKé BALLS');
   });
 
+  it("warns of a pack with no room for a catch, but not a save still owed its first, which always fits", () => {
+    const packedFull = (kit: Kit): Kit => {
+      kit.game.stash.addItem('poke-ball', 40);
+      kit.flow.setItemQuantity('poke-ball', kit.flow.packLimit('poke-ball'));
+      expect(kit.flow.packHasRoomForACatch).toBe(false);
+      return kit;
+    };
+    expect(edgeShown(packedFull(kitOn(raided(4), [['a-pidgey', new Pokemon(species('pidgey'), 4)]])), VALE, NOON).warning).toBe('NO ROOM FOR A CATCH');
+    expect(edgeShown(packedFull(kitOn(raided(4))), VALE, NOON).warning).toBeNull();
+  });
+
   describe('the way in it opens on', () => {
     const home = (...ids: readonly string[]) => ids.map((id) => ({ id, status: 'completed' as const, found: 1, lossesHeard: 0 }));
     const out = (id: string) => ({ id, status: 'started' as const, found: 0, lossesHeard: 0 });

@@ -23,8 +23,8 @@ import { BaseScene } from './BaseScene';
 import type { WorkshopSceneData } from './WorkshopScene';
 
 /** Stood in BROCK's room, with his workshop opened over it. */
-function inHisRoom(build?: string) {
-  const game = { stash: new Stash(), raidProgress: { workshopUpgrades: ['beacon'] } };
+function inHisRoom(build?: string, { built = ['beacon'], shown = true }: { readonly built?: readonly string[]; readonly shown?: boolean } = {}) {
+  const game = { stash: new Stash(), raidProgress: { workshopUpgrades: built } };
   const resumed: (() => void)[] = [];
   const launched: { readonly key: string; readonly data: WorkshopSceneData }[] = [];
   const [pause, goTo, favour, openHub] = [vi.fn(), vi.fn(), vi.fn(), vi.fn()];
@@ -32,7 +32,7 @@ function inHisRoom(build?: string) {
   Object.assign(scene, {
     leaving: false,
     savedGame: game,
-    saveManager: { workshopHasBeenShown: () => true, load: () => game },
+    saveManager: { workshopHasBeenShown: () => !shown, load: () => game },
     place: { room: { room: roomNamed(BROCK_HOME) } },
     player: { stop: vi.fn() },
     showHint: vi.fn(),
@@ -58,6 +58,12 @@ describe("BROCK'S WORKSHOP, over his room", () => {
     expect(openHub).not.toHaveBeenCalled();
     expect(data).toMatchObject({ pausedBase: true, build: 'radio-mast', you: 'them' });
     expect(data.game().built).toEqual(['beacon']);
+  });
+
+  it('knows the first time anybody sees it, unless something of his stands already', () => {
+    expect(inHisRoom('secure-locker-1', { built: [], shown: false }).data.firstTime).toBe(true);
+    expect(inHisRoom('secure-locker-1', { built: [], shown: true }).data.firstTime).toBeUndefined();
+    expect(inHisRoom('radio-mast', { built: ['beacon'], shown: false }).data.firstTime).toBeUndefined();
   });
 
   it('closed, lets him say what he has to, and nobody is moved', () => {

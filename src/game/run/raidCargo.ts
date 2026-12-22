@@ -19,9 +19,9 @@ export function raidPackCargo(carried: readonly Pokemon[]): readonly GridCargo[]
   return carried.map((pokemon, index) => pokemonCargo(`carried-${index}`, pokemon));
 }
 
-/** Points a raid pack at what the raid is carrying. Safe to call every frame. */
-export function syncPackCargo(bag: Bag, snapshot: Pick<RunSnapshot, 'caughtPokemon'>): void {
-  bag.setCargo(raidPackCargo(snapshot.caughtPokemon));
+/** Points a raid pack at what the raid is carrying, all but a catch that walks (`RunSnapshot.walkingCatch`). Safe to call every frame. */
+export function syncPackCargo(bag: Bag, snapshot: Pick<RunSnapshot, 'caughtPokemon' | 'walkingCatch'>): void {
+  bag.setCargo(raidPackCargo(snapshot.caughtPokemon.filter((pokemon) => pokemon !== snapshot.walkingCatch)));
 }
 
 /** Whether one more Pokemon would go into the pack beside what is in it. */

@@ -251,7 +251,7 @@ export function pineHollow(): MapcraftResult {
         { x: 10, y: 52, species: 'nidoran-m', level: 8 },
         { x: 25, y: 43, species: 'caterpie', level: 6 },
         { x: 37, y: 51, species: 'beedrill', beat: { everyMs: 1000, roam: [[1, 0]] } },
-        { x: 40, y: 52, species: 'kakuna', level: 8 },
+        { x: 40, y: 52, species: 'caterpie', level: 6 },
         { x: 56, y: 42, species: 'pikachu', level: 8, beat: { everyMs: 1200, roam: [[0, 1]] } },
         { x: 52, y: 42, species: 'pikachu', level: 9 },
         { x: 21, y: 11, species: 'psyduck', beat: { everyMs: 2500, roam: [[1, 0]] } },
@@ -268,7 +268,12 @@ export function pineHollow(): MapcraftResult {
         { x: 30, y: 36, species: 'venonat', level: 4 },
         { x: 44, y: 14, species: 'vulpix', level: 8, beat: { everyMs: 2000, roam: [[1, 0]] } },
         { x: 15, y: 48, species: 'nidoran-f', level: 8, beat: { everyMs: 1800, roam: [[1, 0]] } },
-        { x: 10, y: 55, species: 'metapod', level: 8 },
+        // Beside the trail in from the south, on the way to mission 6's OLD AMBER.
+        // It was a METAPOD, which does nothing but HARDEN: half a minute of one
+        // button, and where a new phone player put the phone down (22 Dec 2026).
+        // So nothing that cannot hit back stands in a place an early mission
+        // goes to (`missionWalkGuards.test.ts`); the KAKUNA is at TANGLEWOOD's oak.
+        { x: 10, y: 55, species: 'weedle', level: 6 },
         { x: 59, y: 49, species: 'oddish', level: 8 },
         // The sleeper in the pines (`src/game/world/secrets.ts`): at the back
         // of the bee wood's glade, beside the foot of the lane down into it,

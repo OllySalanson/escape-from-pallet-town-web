@@ -48,6 +48,7 @@ import {
 } from '../movement/gridMovement';
 import { isSkipKey } from '../cutscene/skipPresses';
 import { KeyPresses } from '../input/KeyPresses';
+import { PressedAgain } from '../input/pressedAgain';
 import { MUTE_KEY, RAID_KEY_LETTERS, RAID_KEY_WORDS, ROOM_KEY_LETTERS, phraseListLines, roomKeyHintLine, type LearnableKeyId } from '../input/keyBindings';
 import { letterShortcut, shortcutsInHint, spaceInHint, withMoment, type TouchShortcut } from '../input/touchShortcuts';
 import { mapTooltipsOn } from '../settings/mapTooltips';
@@ -264,7 +265,7 @@ import { litFromAlpha, twinkleHeart, twinkleReach, twinkleRects } from '../world
 import { OMEN_SHADOW_SCALE, isOmenBird, omenRoost, omenShadowAt } from '../world/omens';
 import { pokemonTextureKey } from '../pokemon/pokemonSprites';
 import { encounterTableAt, stepRolls } from '../world/localEncounters';
-import { FRESH_COOLDOWN, rollStepEncounter } from '../world/encounterCooldown';
+import { FRESH_COOLDOWN, MISSION_BREATHER, rollStepEncounter } from '../world/encounterCooldown';
 import {
   REPEL_LINGERED_LINE,
   REPEL_WORE_OFF_LINE,
@@ -472,9 +473,13 @@ import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
 import { RARE_LIGHT, lightLeaking, lightRisen, rareBeingSearched, type LightNow, type RareTier } from '../feel/rareLight';
 import { RareLight } from '../ui/RareLight';
 import { HANDED_OVER, HELD_OVER_HEAD } from '../feel/handedOver';
+import { FAR_AIR } from '../feel/farAir';
+import { FIRST_SIGHT } from '../feel/firstSight';
+import { FarAir } from '../ui/FarAir';
 import { WAY_OPENS } from '../feel/wayOpens';
 import { WaysOpening } from '../world/wayOpening';
 import { HandedOver } from '../ui/HandedOver';
+import { farPlaceAt, type FarPlace } from '../world/farPlaces';
 import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
 import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/heelPuffs';
 import { Flocks } from '../ui/Flocks';
@@ -730,6 +735,7 @@ import { SearchPanel, type SearchPanelView } from '../ui/SearchPanel';
 import { PILE_TITLE, isPile, pileFooter, pileRows, pileToTake, piecesOnTile, type PilePiece } from '../world/groundPile';
 import { TAP_RUN_MS, TapRun } from '../input/tapRun';
 import { rideInReach } from '../world/rideReach';
+import { walkToWhatIsBeside } from '../world/besideYou';
 import { touchPlay } from '../input/touchPlay';
 import {
   isLandmarkWorked,
@@ -1507,6 +1513,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private wading: Wading | null = null;
   /** The rain over a place that rains (`ui/rainOverlay.ts`), made the first time it is needed. */
   private rain: RainOverlay | null = null;
+  /** The air of the far place the player is in, made the first time one is come to (`feel/farAir.ts`). */
+  private farAir: FarAir | undefined;
+  /** Which far place the player is under the sky of, as of `farTile`, and whether this save has never been there. */
+  private farHere: FarPlace | null = null;
+  private farTile = '';
+  private farIsNew = false;
   /** The omen's shadow while it is crossing the screen (`world/omens.ts`). */
   private omenFlight: {
     ms: number;
@@ -1944,6 +1956,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private boxClicked = false;
   /** The taps that went on what is being said, so the one just past the last box is not a walk. */
   private tapRun = new TapRun();
+  /** What OK was last answered with, so that tapping it away does not ask for it again (`input/pressedAgain.ts`). */
+  private sameWords = new PressedAgain();
   /**
    * Direction presses already spent on answering a dialogue, which movement
    * must not read again. See `spentPresses.ts` for the whole argument.
@@ -2283,6 +2297,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Destroyed with the scene.
     this.boxClicked = false;
     this.tapRun = new TapRun();
+    this.sameWords = new PressedAgain();
     this.spentPresses = new SpentPresses();
     // Phaser destroyed the object with the last raid's scene, so this only has
     // to stop pointing at it - and it does have to, or the first frame of the
@@ -2439,6 +2454,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.wading = null;
     // And the rain's graphics with them.
     this.rain = null;
+    this.farAir = undefined;
+    this.farHere = null;
+    this.farTile = '';
+    this.farIsNew = false;
     // A shadow mid-crossing went with the world it was drawn in.
     this.omenFlight = null;
     this.villageBubble = null;
@@ -3106,9 +3125,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     session.hunterLooked = true;
     const whole = own !== null || (seen?.eyes ?? 0) < WHOLE_LOOKS;
-    if (whole) {
-      saves.sawMoment(own ?? 'eyes', own ? 1 : WHOLE_LOOKS);
-    }
     if (own) {
       (this.hunterSigned ??= new Map()).set(hunter.id, this.time.now);
       this.signsGiven.add(hunter.id);
@@ -3129,6 +3145,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         partner: partner && { sprite: partner.figure, facing: partner.place.facing, frame: (facing, step) => partnerFrame(facing, step === 0 ? 0 : 1) },
         first: own,
         open: (x, y) => this.collisionData[y]?.[x] === false,
+        seen: () => (whole ? saves.sawMoment(own ?? 'eyes', own ? 1 : WHOLE_LOOKS) : undefined),
         over: (entrance) => {
           if (entrance) {
             this.leftOnGround?.destroy();
@@ -3248,10 +3265,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!ship) {
       return;
     }
-    if (whole) {
-      saves.sawMoment('ship', WHOLE_SHIPS);
-    }
-    this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, ship);
+    this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, { ...ship, seen: () => (whole ? saves.sawMoment('ship', WHOLE_SHIPS) : undefined) });
   }
 
   /** Whether one of the legendary birds is near the player, on its perch or about to be. */
@@ -3322,10 +3336,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         lands();
         return;
       }
-      if (whole) {
-        saves.sawMoment('bird', WHOLE_LANDINGS);
-      }
-      this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, landing);
+      this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, { ...landing, seen: () => (whole ? saves.sawMoment('bird', WHOLE_LANDINGS) : undefined) });
       return;
     }
   }
@@ -3916,6 +3927,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.updateRareLight(deltaMs);
     this.updateLivingGround(deltaMs);
     this.updateRain(deltaMs);
+    this.updateFarAir(deltaMs);
     this.raidNight?.setOutdoors((this.currentArea()?.kind ?? 'outdoors') === 'outdoors');
     this.updateOmen(deltaMs);
     this.advanceVillageCalls(deltaMs);
@@ -3971,6 +3983,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     if (this.dialogBox.visible) {
+      this.sameWords.stillUp(this.time.now);
       if (!this.openPastTheBox()) {
         this.handleDialogInput();
       }
@@ -4101,7 +4114,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     if (this.isInteractionPressed()) {
-      this.tryInteract();
+      this.pressOk();
       return;
     }
 
@@ -5187,6 +5200,39 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.rain ??= new RainOverlay(this, RAIN_DEPTH);
     this.rain.update(deltaMs, raining, { x: 0, y: 0, width: this.scale.width, height: this.scale.height });
+  }
+
+  /**
+   * A far place's own air, and its name the first time ever: once the player is
+   * standing in it, off the boat and with nobody talking to them.
+   */
+  private updateFarAir(deltaMs: number): void {
+    const tile = `${this.currentTile.x},${this.currentTile.y}`;
+    if (tile !== this.farTile) {
+      this.farTile = tile;
+      this.comeToAFarPlace();
+    }
+    const here = this.farHere;
+    if (here && FAR_AIR) {
+      this.farAir ??= new FarAir(this, this.reducedMotion, this.arrivedFromBattle ? 1 : 0);
+    }
+    if (here && this.farIsNew && this.farAir && !this.voyaging && !this.dialogBox.visible) {
+      this.farIsNew = false;
+      new SaveManager().sawMoment(here, 1);
+      this.farAir.firstSightOf(here, this.raidHud?.instruments ?? []);
+    }
+    this.farAir?.update(deltaMs, here);
+  }
+
+  /** Which far place this tile is under the sky of, and whether it is new to this save. */
+  private comeToAFarPlace(): void {
+    const outdoors = this.currentInterior === null && (this.currentArea()?.kind ?? 'outdoors') === 'outdoors';
+    const here = outdoors ? farPlaceAt(this.currentMap.id, this.currentTile) : null;
+    if (here === this.farHere) {
+      return;
+    }
+    this.farHere = here;
+    this.farIsNew = here !== null && FIRST_SIGHT && FAR_AIR && !new SaveManager().load()?.raidProgress.momentsSeen?.[here];
   }
 
   private updateBird(deltaMs: number): void {
@@ -9686,7 +9732,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         // talking it waits for his line to end, then flies there off him.
         ace: this.cutscene && this.pendingTrainerBattle?.isHunter && !this.aceFlight ? null : this.rivalAceNow(clockView.tone, manager.isEnraged),
         aceArriving: this.aceArriving(),
-        place: placePlate(this.placeName, this.placePlateMs),
+        // Not while a far place's own name is up, or about to be: said once, and big.
+        place: this.farIsNew || this.farAir?.naming ? null : placePlate(this.placeName, this.placePlateMs),
         // Read off the tile rather than remembered with the district name: the
         // chip and the fight that is about to start have to be reading the same
         // thing, and `transitionToBattle` reads the tile too. Said while the
@@ -10690,6 +10737,41 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
+   * OK with nothing in front of the player goes to the nearest thing that is
+   * plainly beside them, as a finger on it would (`world/besideYou.ts`). Not one
+   * that is hidden, which would give it away, in somebody's hands, or under a
+   * guard, who is walked up to on purpose.
+   */
+  private goToWhatIsBeside(): boolean {
+    if (!this.isLootAvailable()) {
+      return false;
+    }
+    const guarded = new Set(this.guardsHere().map((guard) => guard.guards.poiId));
+    const lying = this.lootForCurrentMap().filter(
+      (loot) => !loot.hidden && !this.collectedLootIds.has(loot.id) && !this.isStillHeld(loot),
+    );
+    const caches = this.poisHere().filter(
+      (poi) =>
+        !guarded.has(poi.id) &&
+        !isLandmarkWorked(poi.id, this.completedContracts) &&
+        (!this.activatedPoiIds.has(poi.id) || this.piecesLeftIn(poi) > 0),
+    );
+    const walk = walkToWhatIsBeside(
+      this.currentTile,
+      [...caches, ...lying].map((thing) => thing.position),
+      this.bounds,
+      (tile) => this.isBlocked(tile),
+    );
+    if (!walk) {
+      return false;
+    }
+    this.tappedWalk = { ...walk, answers: true, through: null, at: { ...this.currentTile }, replannedFrom: null };
+    this.walkMarker ??= new WalkMarker(this, this.reducedMotion);
+    this.walkMarker.headFor(walk.target);
+    return true;
+  }
+
+  /**
    * The input a tapped walk gives this frame: its next step, while no key is
    * down - any key calls it off and is answered instead. Once there, it faces
    * the thing and does what OK would, or stands on the ground tapped - or, at a
@@ -10744,6 +10826,29 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.tryPushThrough(toward);
     }
     return null;
+  }
+
+  /**
+   * OK, pressed standing about: whatever is in front of the player, but not
+   * somebody whose words they have only just put away from this very place
+   * (`input/pressedAgain.ts`). People and signs alone: a line cast again, or a
+   * find with no room for it tried again, is a press that is meant.
+   */
+  private pressOk(): void {
+    const { x, y } = this.currentTile;
+    const spot = `${this.currentMap.id}:${x},${y}:${this.facing}`;
+    if (this.sameWords.isFor(spot, this.time.now)) {
+      return;
+    }
+    const spokenTo = this.entitiesHolding(nextTileFromDirection(this.currentTile, this.facing)).some(
+      (entity) => entity.kind === 'npc' || entity.kind === 'sign',
+    );
+    this.tryInteract();
+    if (spokenTo && this.dialogBox.visible && !this.trainerPrompt) {
+      this.sameWords.answered(spot);
+    } else {
+      this.sameWords.forget();
+    }
   }
 
   /**
@@ -10851,6 +10956,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const ride = tapped ? undefined : this.rideInReach(targetTile);
       if (ride) {
         this.pressOnRide(ride);
+        return;
+      }
+      // Nor is anything in front: the thing at their corner, or a step off, is what they mean.
+      if (!tapped && !isFishingWater(this.currentMap, targetTile) && this.goToWhatIsBeside()) {
         return;
       }
       this.tryFishAt(targetTile);
@@ -14324,6 +14433,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Whatever beat was playing has been overtaken by the fight it was leading
     // to, so it lets go of the frame before the world is torn down.
     this.endCutscene();
+    // Any fight on a mission leaves the grass quiet after it (`world/encounterCooldown.ts`).
+    if (this.runSession?.plan?.guidedMission) {
+      this.runSession.wildCooldown = MISSION_BREATHER;
+    }
     // A room is told: a player in a fight is nobody's quarry and nobody's
     // keeper, and while it is the hunter's own fight the hunter holds still.
     const rooms = friendRoom();

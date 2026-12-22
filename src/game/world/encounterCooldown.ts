@@ -31,12 +31,22 @@ import { rollEncounter, type EncounterRng, type WildEncounter, type WildEncounte
  * 5% a step, fights within five steps of the last went from 23% of them to
  * under 2%, as FireRed's Mt. Moon has them, and the average gap from 20 steps
  * to 26.
+ *
+ * **On a raid out for a mission a fight leaves the grass quiet for
+ * `MISSION_QUIET_STEPS` steps that roll, and none comes through early**,
+ * whoever the fight was with. PINE HOLLOW, on mission 6, was METAPOD, BLUE and
+ * CATERPIE inside two minutes, one button all the way, and it is where a new
+ * phone player put the phone down (22 Dec 2026). The first fight still comes
+ * as it always did, and a raid out for a job or for nothing keeps FireRed's
+ * own breather, so the grass is as full as ever for whoever goes to it.
  */
 export interface EncounterCooldownState {
   /** Steps that rolled since the last wild fight a step started (`stepsSinceLastEncounter`). */
   readonly stepsSince: number;
   /** FireRed's `encounterRateBuff`: the rates of the rolls that found nothing since. */
   readonly rateBuff: number;
+  /** Steps that roll before any does again, whatever the place's own cooldown: a mission's (`MISSION_BREATHER`). */
+  readonly quiet?: number;
 }
 
 /** FireRed's `MAX_ENCOUNTER_RATE`: a step's roll is out of this. */
@@ -70,6 +80,12 @@ export interface StepEncounter {
 /** A step's counters at the start of a raid, and after a fight a step started. */
 export const FRESH_COOLDOWN: EncounterCooldownState = { stepsSince: 0, rateBuff: 0 };
 
+/** How many steps that roll a fight leaves quiet on a raid out for a mission. */
+export const MISSION_QUIET_STEPS = 30;
+
+/** A step's counters after any fight on a raid out for a mission. */
+export const MISSION_BREATHER: EncounterCooldownState = { ...FRESH_COOLDOWN, quiet: MISSION_QUIET_STEPS };
+
 /**
  * One step on ground that rolls, by FireRed's `TryStandardWildEncounter`: the
  * cooldown, then the table's rate with the buff on it. `repelWorking` clears
@@ -87,8 +103,11 @@ export function rollStepEncounter(
   if (rate <= 0) {
     return { wild: null, cooldown: cooldown ?? FRESH_COOLDOWN };
   }
-  const { rateBuff } = cooldown ?? FRESH_COOLDOWN;
+  const { rateBuff, quiet } = cooldown ?? FRESH_COOLDOWN;
   let { stepsSince } = cooldown ?? FRESH_COOLDOWN;
+  if (quiet !== undefined && stepsSince < quiet) {
+    return { wild: null, cooldown: { stepsSince: stepsSince + 1, rateBuff, quiet } };
+  }
   if (stepsSince < cooldownSteps(rate)) {
     stepsSince += 1;
     if (rng() * 100 >= EARLY_ROLL_PERCENT) {

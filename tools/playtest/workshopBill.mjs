@@ -9,7 +9,7 @@
 // Attaches to a browser somebody else started, as this PC's WSL Chromium helper
 // starts one. A broken promise throws.
 import { attachBrowser, launchBrowser, sleep, PIXEL_WINDOW } from './browser.mjs';
-import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
+import { GAME, SAVE_KEY, WHOLE_HARBOUR, sceneIs } from './deploy.mjs';
 
 const [url, out] = process.argv.slice(2);
 const port = process.argv.find((arg) => arg.startsWith('--port='))?.slice(7);
@@ -143,6 +143,8 @@ try {
   await sleep(800);
 
   // --- Brock ---------------------------------------------------------------
+  // Home from raids with every mission done: before that OAK takes a player to THE RAID ARENA, and this walks to BROCK.
+  await editSave(`(save) => { save.raidProgress = { ...${WHOLE_HARBOUR}(save.raidProgress), firstContractExtracted: true, raidRecord: { 'greystone-vale': { deployed: 20, extracted: 20, wiped: 0 } } }; }`);
   await editSave((save) => {
     save.stash.items['parts-crate'] = 4;
     save.stash.items['linen-roll'] = 4;
@@ -209,7 +211,7 @@ try {
   expect('out in the yard on its first place', (await placingOn()) === 0);
   expect('nothing is spent before it is put down', (await saved(`(save.stash.items['parts-crate'] ?? 0)`)) === 4);
   expect('the hint says the keys', (await base('b.momentLine')) === '[ARROWS] move · [ENTER] build it · [ESC] back', await base('b.momentLine'));
-  const caption = () => base(`b.inspectLabel?.label?.text ?? ''`);
+  const caption = () => base(`b.inspectLabel?.text ?? ''`);
   expect('the caption says what and where', /^RESCUE I\nIN HARBOUR SQUARE {2}1 OF \d$/.test(await caption()), await caption());
   await shot('06-placing-its-first-place');
   await press('ArrowRight', 700);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PALLET_DELVE_WILDLIFE, PALLET_TALL_GRASS } from '../pokemon/encounters';
-import { cooldownSteps, FRESH_COOLDOWN, rollStepEncounter, type EncounterCooldownState } from './encounterCooldown';
+import { cooldownSteps, FRESH_COOLDOWN, MISSION_BREATHER, MISSION_QUIET_STEPS, rollStepEncounter, type EncounterCooldownState } from './encounterCooldown';
 import { rollEncounter, type WildEncounterTable } from './wildEncounters';
 
 /** A seeded stream, so the measurement is the same on every run. */
@@ -92,5 +92,18 @@ describe('FireRed\'s breather between wild fights', () => {
   it('lets nothing out of a table that rolls nothing', () => {
     const silent = { ...PALLET_DELVE_WILDLIFE, stepEncounterRate: 0 };
     expect(rollStepEncounter(silent, { stepsSince: 30, rateBuff: 400 }, false, () => 0).wild).toBeNull();
+  });
+
+  it('leaves the grass quiet for thirty steps after a fight on a mission, and then as likely as ever', () => {
+    // Every roll there is comes up a fight, and none of the thirty is rolled.
+    let cooldown: EncounterCooldownState = MISSION_BREATHER;
+    for (let step = 1; step <= MISSION_QUIET_STEPS; step += 1) {
+      const quiet = rollStepEncounter(PALLET_TALL_GRASS, cooldown, false, () => 0);
+      expect(quiet.wild, `step ${step}`).toBeNull();
+      cooldown = quiet.cooldown;
+    }
+    expect(rollStepEncounter(PALLET_TALL_GRASS, cooldown, false, () => 0).wild).not.toBeNull();
+    // Elsewhere FireRed's own breather lets one in twenty through at once.
+    expect(rollStepEncounter(PALLET_TALL_GRASS, FRESH_COOLDOWN, false, () => 0).wild).not.toBeNull();
   });
 });

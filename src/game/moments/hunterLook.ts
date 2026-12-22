@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { hunterRival } from '../world/hunters';
-import type { Entrance } from './entrance';
+import { NAMED_MS, type Entrance } from './entrance';
 import { HUNTER_ENTRANCES, type OwnEntrance } from './hunterEntrance';
 import { LookPainter, heartBeats, lookMs, type Standing } from './hunterEyes';
 import { HUNTER_PLATES, plateFace } from './hunterPlate';
@@ -35,6 +35,8 @@ export interface LookOptions {
   readonly first?: OwnEntrance | null;
   /** Whether a tile is ground that something could be laid on. */
   readonly open?: (x: number, y: number) => boolean;
+  /** It got far enough to have been seen: until their name is up, for one who has a way in. */
+  readonly seen?: () => void;
   /** It has ended, with whatever of theirs is still on the ground. */
   readonly over: (entrance: Entrance | null) => void;
 }
@@ -51,7 +53,7 @@ function entranceOf(reader: PixelReader, screen: Screen, light: WindowLight, who
 }
 
 /** The view through a hunter's eyes (`hunterEyes.ts`), over the raid as it stands. */
-export function hunterLook(scene: Phaser.Scene, { place, tile, whole, hunter, you, partner, first, open, over }: LookOptions): PlayedMoment {
+export function hunterLook(scene: Phaser.Scene, { place, tile, whole, hunter, you, partner, first, open, seen, over }: LookOptions): PlayedMoment {
   const reader = new PixelReader(scene.textures);
   const about = standingAs(reader, you);
   const them = standingAs(reader, hunter);
@@ -70,6 +72,8 @@ export function hunterLook(scene: Phaser.Scene, { place, tile, whole, hunter, yo
   });
   return {
     lasts: lookMs(whole),
+    seenAtMs: entrance ? NAMED_MS : undefined,
+    seen,
     paint: (inks, ms, middle) => painter.paint(inks, ms, middle),
     sounds: (was, ms) => {
       if (entrance) {
