@@ -27,6 +27,7 @@ import { TRAINER_FRONT_PIC_IDS, trainerFrontPicPath, trainerFrontPicTextureKey }
 import { FOLLOWER_SPECIES, PARTNER_FRAME, followerAssetPath, followerTextureKey } from '../base/partner';
 import { HARBOUR_SPECIES, harbourPokemonAssetPath, harbourPokemonTextureKey } from '../base/harbourLife';
 import { HARBOUR_BIRD_PATH, HARBOUR_BIRD_TEXTURE } from '../base/harbourBird';
+import { PLANET_SHIP_PATH, PLANET_SHIP_TEXTURE, PLANET_THINGS_PATH, PLANET_THINGS_TEXTURE } from '../base/planetHeist';
 import { RAID_ARENA_CROWD_SHEET } from '../base/raidArenaSheet';
 import { SHARED_CHARACTER_TEXTURE } from '../world/characterPresentation';
 import {
@@ -120,6 +121,9 @@ export class BootScene extends Phaser.Scene {
       frameWidth: RAID_ARENA_CROWD_SHEET.frameWidth,
       frameHeight: RAID_ARENA_CROWD_SHEET.frameHeight,
     });
+    // TEAM PLANET's ship, and what they carry the town off in (`base/planetHeist.ts`).
+    art.image(PLANET_SHIP_TEXTURE, PLANET_SHIP_PATH);
+    art.image(PLANET_THINGS_TEXTURE, PLANET_THINGS_PATH);
     // THE RAID ARENA's stands, and its pit's podium and rings of steps: the
     // same for every save, so painted once by a script rather than by the hall
     // as the player walks in (`base/arenaStillArt.ts`).

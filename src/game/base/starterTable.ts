@@ -143,9 +143,15 @@ export function ballPreviewLines(species: PokemonBase, fits: (line: string) => b
  */
 export const oakSays = (line: string): string => `OAK: "${line}"`;
 
-/** Oak, as the player comes in. FireRed's own speech, cut to the two boxes a raid game has time for. */
-export function oakOpeningLines(playerName: string | null): readonly string[] {
-  return [oakSays(`There you are${playerName ? `, ${playerName}` : ''}! Pick a partner.`)];
+/**
+ * Oak, as the player comes in: who did it, what they took, and what to do about
+ * it, with TEAM PLANET's ship going down the pit behind his box and the pair of
+ * them hopping the rail (`planetHeist.ts`). "There you are! Pick a partner." let
+ * ten fresh players in two tests jump with no idea who the baddies were or what
+ * had been lost (the captain, 22 Dec 2026: the story first).
+ */
+export function oakOpeningLines(): readonly string[] {
+  return [oakSays('TEAM PLANET robbed us! Pick a partner!')];
 }
 
 /**

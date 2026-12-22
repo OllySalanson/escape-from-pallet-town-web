@@ -460,6 +460,13 @@ of a save that never has (`errandOpen`). `raid.mjs --errands=brocks-crate
 (`--errands=id,..` writes those errands into the save as asked, so the raid lays
 their things) - `docs/screens/errands/`.
 
+`favourList.mjs <url> <dir> [--window=1200x768] [--port=N]` plays the favours
+list: a new save's yard names no `[O] FAVOURS`, home from the first raid with
+Joy's bag in hand it does until it has been used, and the list is read for that
+save, for one with every mission home and Koga beaten (the Captain and the Safari
+Warden want a word) and for one with a favour in every state, failing on any row,
+heading or key that is not what it promises (`docs/screens/favours-list/`).
+
 `treasureHunt.mjs <cdp port> <url> <dir> [--save-out=path.json]` plays THE
 TREASURE MAP's harbour half (`src/game/treasure/`): the bottle on THE BEACH,
 MARLOW opening the library's end bookcase, THE CHART ROOM and every piece pinned
@@ -555,6 +562,11 @@ moves, the partner is not out of its ball, the first box is not along the foot,
 the pack is not put on with the first step, or the view comes back down by more
 than a few pixels a frame (`docs/screens/partner-send-out/`). `--before` only
 films, for a build from before the send-out.
+
+`planetHeist.mjs <pixels build url> <dir> [--window=WxH] [--phone] [--at=0,200,...]`
+photographs a new game's first seconds in the hall at the moments named: TEAM
+PLANET's ship going down the pit and the pair of them over the rail after it
+(`docs/screens/planet-heist/`).
 
 `followTheWay.mjs` walks the harbour's player to where its floor arrow points, by
 held keys a straight run at a time: since nobody walks them in after JOY's "Come
@@ -783,10 +795,14 @@ and the stands' GASP as the first raid's hunter sees them - failing on any of
 them, with a picture of each (`docs/screens/on-air/`).
 
 `storyLines.mjs <test-mode build url> <dir> [--port=N]` reads the story where it
-is told: the Seagallop's sailor on a new save and on one with raids on record,
-the ferry's plate, the notice board, the Arena's sign, Oak's door, the old man on
-the green (by day), the Arena's trailer card, the Marshal and Bill's locker
-shelf, photographing every box and logging its words (`docs/screens/story-raid-arena/`).
+is told, on a save with raids on record and the harbour's cloud gone: the
+Seagallop's sailor, the ferry's plate, the notice board, Oak's door, the old man
+over THE COVE (it sets the browser's clock to noon, because he is out by day),
+the Marshal and Bill's locker shelf, photographing every box and logging its
+words (`docs/screens/story-raid-arena/`). People are found by name, not by tile,
+so a redrawn harbour does not break it; it fails if anybody is missing or silent,
+if the sailor's count is not the save's, or if the board does not start raids at
+the Arena. The Arena's shelved trailer is `arenaIntro.mjs`'s.
 
 `harbourEdges.mjs <test-mode build url> <dir> [--port=N]` replays the harbour
 playtest of 14 Nov 2026 and fails if any finding comes back: walks out of HARBOUR
@@ -883,9 +899,11 @@ press (`docs/screens/midgame-hunt-fixes/`).
 Backing out of a screen lands the player back in its room, on the mat; the
 same call from there presses the key again, and from another room walks out
 first. `baseRooms.mjs <url> <dir> [--built=all|none|id,..] [--hurt=N]` walks
-into all four rooms, photographs each, and fails if the mat's key does not open
-the keeper's screen, backing out does not land in the room, or down off the mat
-does not leave it - `docs/screens/base-rooms/` is what it photographs.
+into all four rooms, photographs each, and fails if the mat's key does not start
+the keeper's greeting, if what they keep does not open after it (Brock's bench,
+Bill's list on a YES, Oak's and Joy's questions), if backing out does not leave
+the player on the mat, or if down off the mat does not leave the room -
+`docs/screens/base-rooms/` is what it photographs.
 `roomsUpright.mjs <test-mode build url> <dir> --save=<save.json> [--device=iphone|desktop|...] [--rooms=a,b]` photographs rooms as a `phone.mjs` device sees them, by finger and with no key: on the mat, three tiles up by the pad's arrow, and with the keeper tapped and talking. It logs the camera's zoom and view, so a phone held upright shows each room drawn twice over and any other window the room as it always was (`docs/screens/rooms-upright-2x/`).
 `platesAndPhrase.mjs <test-mode build url> <out.png> --save=<save.json> [--device=iphone|small|...] [--at=x:y]` stands the player on a harbour tile with the names up and says the first quick phrase - SAY and OK on the pad by finger on a phone, T and Space at a desk - then photographs the screen and logs each name plate's place and scale, so a plate and a bubble can be held against the captions beside them at any zoom (`docs/screens/plates-own-size/`).
 `huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone [--dpr=1]] [--on]` carries a save from THE RAID ARENA's rim into the guided mission's raid, follows the compass four steps at a time and runs from every wild fight, and at the first moment a hunter leads after the player prints what the compass points at, how far the thing is and the hunter, and the nearest way out, and takes the picture; `--on` plays the raid to its end and says whether the thing came home. Stepped and dealt by `--seed` from the harbour on, so a build before a change and one after it play the same raid until the change shows (`docs/screens/hunted-mission-compass/`).
@@ -1293,10 +1311,12 @@ can afford, one you cannot and one behind a door, and asks the screen the four
 questions a player asks before spending: what is it, what does it cost, what do
 I hold, and what is stopping me. It walks the cursor with the **arrow keys**,
 because the pane under the list has to follow the cursor and not the mouse, and
-it does the same at Bill's shelf and his barter table. It fails a row
-that says only one of those four, a price in the pane whose asks do not line up,
-anything drawn off the screen, and a barter whose *first* press spends the goods
-- which is the one promise of that screen a screenshot cannot show.
+it does the same at Bill's shelf and his barter table. It fails a card that
+answers for a thing the cursor is not on, one that says only some of those four,
+a price on the card that is not the row's, anything drawn off the screen, and a
+barter or a build whose *first* press spends the goods - which is the one promise
+of those screens a screenshot cannot show. It builds the Locker too: BUILD IT
+hands it over to be put down out in the yard, and only that spends the parts.
 
 `interior.mjs <url> [out dir] [--interior=id]` walks in and out of a roofed
 place (`src/game/world/interiors.ts`) and reports the four things about one that

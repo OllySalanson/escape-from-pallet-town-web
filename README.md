@@ -53,8 +53,9 @@ That's it. Go out, get greedy, come home. Or don't come home, and learn somethin
 ### 1. Kit up at the Raid Arena
 
 Walk up Fossil Avenue to the Raid Arena in the middle of the harbour, follow the carpet up the tunnel, shoulder the great doors
-open, carry on up to the fence and press SPACE. Your very first game skips the walk and starts at that fence, with Professor Oak and three
-Poké Balls lined up on the rail. Take one, say yes, and your rival BLUE comes barging up the hall, grabs the one that beats yours
+open, carry on up to the fence and press SPACE. Your very first game skips the walk and starts at that fence, a second too late: TEAM PLANET
+have cleaned the town out, their ship is going down the pit with your things riding round its ring, and the two who did it are hopping the
+rail after it with a sack each. Professor Oak has three Poké Balls lined up on the rail and one idea what to do about it. Take one, say yes, and your rival BLUE comes barging up the hall, grabs the one that beats yours
 ("SQUIRTLE beats that. Smell ya later!") and is out through the gate first. You're straight over after him and falling - first raid packed for you -
 before you've finished wondering what that hall was. (He'll be saving that one for when you're late getting out.) Come home and it's all still there. It's enormous: a great round hall four times the width of anything else in the
 harbour, a wide stone platform all the way round with pillars and burning torches, and in the middle a colosseum of steps going

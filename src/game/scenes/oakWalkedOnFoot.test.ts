@@ -212,13 +212,11 @@ describe("Oak's walks home, walked by him", () => {
       walkWithOak: () => undefined,
     });
     out.walkToJoy();
-    // The set-off pause, then his line: said beside them at the door, turned to them -
-    // after the game's premise, said where the town's cloud is all round them, once
-    // (usability retest, 15 Dec 2026: said at the rail, five of five read it as a figure of speech).
+    // The set-off pause, then his line: said beside them at the door, turned to them.
+    // Whose the cloud is waits until there is a cloud to look at (22 Dec 2026).
     expect(out.advanceEscort(16)).toBe(false);
-    expect(atTheDoor).toEqual([`OAK: "${FIRST_WORDS.lab.lines[0]}"`, oakTakesYou('CHARMANDER')]);
-    expect(FIRST_WORDS.lab.lines).toEqual(["Our town's under cloud. Grab it back!"]);
-    expect(heard).toEqual(['lab']);
+    expect(atTheDoor).toEqual([oakTakesYou('CHARMANDER')]);
+    expect(heard).toEqual([]);
     expect(oak.face).toHaveBeenCalledWith('left');
     expect(shown).toEqual([]);
     expect(out.escort).toMatchObject({ phase: 'walking', spot: before, from: { x: 29, y: 10 } });
@@ -227,41 +225,39 @@ describe("Oak's walks home, walked by him", () => {
     expect(out.watchingABeat).toBe(true);
   });
 
-  it("says the premise only the once, and only with the town still all under cloud", () => {
+  it("says whose the cloud is at its edge, before JOY's word, only the once and only with the town still all under it", () => {
     const joy = BANK_MISSIONS.find((mission) => mission.bank === 'center')!;
-    const before = { x: joy.shore.x, y: joy.shore.y + 1 };
-    const plan = { oak: [{ x: 30, y: 10 }, { x: before.x + 2, y: before.y }], player: [before], front: before, beside: { x: before.x + 1, y: before.y }, aside: { x: before.x + 2, y: before.y } };
-    const atTheDoorWith = (raidProgress: Record<string, unknown>, mission = joy): string[] => {
-      const oak = { ...oakWalking(), tile: { x: 30, y: 10 }, standing: true };
-      vi.spyOn(ScriptedWalker, 'standing').mockReturnValueOnce(oak as unknown as ScriptedWalker);
+    const atTheEdge = (raidProgress: Record<string, unknown>, mission = joy, oak: ReturnType<typeof oakWalking> | null = oakWalking()) => {
       const said: string[] = [];
+      const heard: string[] = [];
       const out = aScene({
-        savedGame: { raidProgress, stash: { partner: () => null, listPokemon: () => [] } },
-        saveManager: { hearFirstWords: () => undefined },
-        currentTile: { x: 29, y: 10 },
-        shoreKeeper: { mission },
-        escortPlan: () => plan,
-        walkers: [],
-        still: true,
-        hurtAtBase: () => undefined,
-        oakLeavesHisShore: () => undefined,
-        escortBlocks: () => () => false,
+        savedGame: { raidProgress },
+        saveManager: { hearFirstWords: (id: string) => heard.push(id) },
+        currentTile: { x: mission.shore.x, y: mission.shore.y + 1 },
+        player: { setFrame: () => undefined },
+        shoreKeeper: null,
+        hearFirstWords: (id: string) => heard.push(id),
+        talkWithJoy: () => said.push('JOY'),
         say: (lines: readonly string[], _about: unknown, then: () => void) => {
           said.push(...lines);
           then();
         },
-        showTheWayTo: () => undefined,
-        showHint: () => undefined,
-        walkWithOak: () => undefined,
-      });
-      out.walkToJoy();
-      out.advanceEscort(16);
-      return said;
+      }) as unknown as { arriveAtJoy(escort: unknown): void };
+      out.arriveAtJoy({ mission, oak });
+      return { said, heard };
     };
-    // Heard at the rail on a save from before it moved: not said again.
-    expect(atTheDoorWith({ cloudEarned: 1, cloudLifted: 0, firstWordsHeard: ['lab'] })).toEqual([oakTakesYou(undefined)]);
+    const line = `OAK: "${FIRST_WORDS.lab.lines[0]}"`;
+    expect(line).toBe("OAK: \"That's TEAM PLANET's cloud. After them!\"");
+    const oak = oakWalking();
+    expect(atTheEdge({ cloudEarned: 1, cloudLifted: 0 }, joy, oak)).toEqual({ said: [line, 'JOY'], heard: ['lab'] });
+    // Turned to the player to say it, and back to JOY for hers.
+    expect(oak.face).toHaveBeenCalledTimes(3);
+    // Heard before: not said again.
+    expect(atTheEdge({ cloudEarned: 1, cloudLifted: 0, firstWordsHeard: ['lab'] })).toEqual({ said: ['JOY'], heard: [] });
     // Home with THE BOLTHOLE KEY, the square already awake: the cloud has been seen to go.
-    expect(atTheDoorWith({ cloudEarned: 2, cloudLifted: 1 }, policeman).join(' ')).not.toMatch(/under cloud/);
+    expect(atTheEdge({ cloudEarned: 2, cloudLifted: 1 }, policeman)).toEqual({ said: ['JOY'], heard: [] });
+    // Nobody there to say it: she goes on.
+    expect(atTheEdge({ cloudEarned: 1, cloudLifted: 0 }, joy, null)).toEqual({ said: ['JOY'], heard: [] });
   });
 
   it("back in the yard from a room gone into on the way, Oak is waiting in his place and the floor arrow is on theirs", () => {

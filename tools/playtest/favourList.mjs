@@ -1,17 +1,19 @@
 // The favours list (`src/game/hub/favourList.ts`), played the way a player
 // meets it: a new save's yard does not name the key and nobody asks a favour
-// of it; with its first job banked the yard names [O] FAVOURS until it has
-// been used, O opens every favour on one quiet screen over a harbour that
-// stands still, the arrows read it, and O or ESC puts it away. Photographs it
-// for a save somebody wants a word with and for one with favours in every
-// state, and fails loudly when a beat is not what it promises.
+// of it; home from its first raid with JOY'S MEDICINE BAG in hand the yard
+// names [O] FAVOURS until it has been used, O opens every favour on one quiet
+// screen over a harbour that stands still, the arrows read it, and O or ESC
+// puts it away. Photographs it for that save, for one with every mission home
+// and Koga beaten, whom the yard's own two askers want a word with, and for
+// one with favours in every state, and fails loudly when a beat is not what it
+// promises.
 //
 //   node tools/playtest/favourList.mjs <url> <out dir> [--window=1200x768] [--port=N]
 //
 // `--port` drives a browser already running on that CDP port (`attachBrowser`).
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
-import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
+import { GAME, MISSION_LADDER, SAVE_KEY, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:5173/', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
@@ -58,50 +60,79 @@ try {
   );
   await page.waitFor(sceneIs('base'), { timeoutMs: SLOW_MS });
   await sleep(1500);
+  /** Every row of the list: the heading it stands under, what it says, its pin and the squares drawn for its thing. */
+  const rows = () =>
+    page.evaluate(`(() => { const words = (node) => (node?.textContent ?? '').replace(/\\s+/g, ' ').trim(); const out = []; let under = null;
+      for (const node of document.querySelectorAll('.favour-menu .px-subheading, .favour-menu [data-shows]')) {
+        if (node.matches('.px-subheading')) { under = words(node).toUpperCase(); continue; }
+        out.push({ under, id: node.dataset.shows, said: words(node), where: words(node.querySelector('.px-where')), squares: node.querySelectorAll('.px-footprint i').length });
+      } return out; })()`);
+  const pane = () => page.evaluate(`[...document.querySelectorAll('.favour-menu [data-shown-by]')].find((p) => !p.hidden)?.innerText.replace(/\\s+/g, ' ').trim() ?? ''`);
+  /** Steps about until the yard's own line is up, clear of the partner at heel, whose name is the line while it is faced. */
+  const stepAbout = async () => {
+    for (const step of ['ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight']) {
+      if ((await hint()).includes('[O] FAVOURS')) return;
+      await press(step, 400);
+    }
+  };
+
   // A new save's yard teaches walking and nothing else until its first raid
   // is behind it (`yardKeyHintLine`, `isFirstRaid`), and nobody asks a favour
-  // of it either (`errandOpen`). So the key and the list are looked for on a
-  // save with its first job banked - and a step away from the partner at heel,
-  // whose own name is the line while it is faced.
+  // of it either (`errandOpen`).
   expect(!(await hint()).includes('[O] FAVOURS'), `a new save's yard does not name the key yet: "${await hint()}"`);
   await press('KeyO', 800);
   expect(/Nobody has a favour to ask yet/i.test(await listText()), `and nobody has a favour to ask of it: ${(await listText()).slice(0, 120)}`);
   await press('KeyO', 600);
+
+  // Home from its first raid without her bag: the first mission is in hand.
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = save.raidProgress;
     p.raidRecord = { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } };
     p.firstContractExtracted = true;
-    p.standingContractsBanked = 1;
+    p.errands = [{ id: 'medicine-bag', status: 'started', found: 0, lossesHeard: 0 }];
     // Opening the list is what teaches the key, and the check before this one opened it.
     p.keysLearned = (p.keysLearned ?? []).filter((key) => key !== 'favours');
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   await reopen();
-  for (const step of ['ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight']) {
-    if ((await hint()).includes('[O] FAVOURS')) break;
-    await press(step, 400);
-  }
-  expect((await hint()).includes('[O] FAVOURS'), `with its first job banked, the yard names the key: "${await hint()}"`);
-
-  // O: every favour a new save can be asked, by who asks it and where they are.
+  await stepAbout();
+  expect((await hint()).includes('[O] FAVOURS'), `home from its first raid, the yard names the key: "${await hint()}"`);
   await press('KeyO', 800);
   expect(await listUp(), 'O opens the favours list');
-  const fresh = await listText();
-  // Names are drawn in capitals, so the page's text is too.
-  expect(/SOMEBODY WANTS A WORD/i.test(fresh) && /PROFESSOR OAK/i.test(fresh) && /At OAK.S LAB/i.test(fresh), `it says who wants a word and where: ${fresh.slice(0, 200)}`);
-  expect(!/GOLD TEETH/i.test(fresh), 'it never names a favour nobody has asked yet');
-  await page.screenshot(`${out}/1-new-save.png`);
-  await press('ArrowDown');
-  await press('ArrowDown');
-  await page.screenshot(`${out}/2-new-save-down.png`);
+  const first = await rows();
+  expect(first.length === 1 && first[0].under === 'IN HAND' && /MEDICINE BAG/i.test(first[0].said), `one thing is in hand, and nobody asks for more: ${JSON.stringify(first)}`);
+  expect(first[0].where === 'MILLBROOK' && first[0].squares === 2, `it says where the bag lies and the squares it takes: ${first[0].where}, ${first[0].squares} squares`);
+  await page.screenshot(`${out}/1-first-mission.png`);
   await press('KeyO', 600);
   expect(!(await listUp()), 'O puts it away');
-  expect(!(await hint()).includes('[O] FAVOURS'), 'and the yard stops naming the key once it has been used');
+  await stepAbout();
+  expect(!(await hint()).includes('[O] FAVOURS'), `and the yard stops naming the key once it has been used: "${await hint()}"`);
+
+  // Every mission home, the cloud gone and Koga beaten: the favours left are
+  // the yard's own two, whose things lie behind his doors (`errandOpen`).
+  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = save.raidProgress;
+    p.raidRecord = { 'greystone-vale': { deployed: 20, extracted: 20, wiped: 0 } };
+    p.standingContractsBanked = 1;
+    p.defeatedBosses = [...(p.defeatedBosses ?? []), 'vale-gym-koga'];
+    p.cloudEarned = ${MISSION_LADDER.length}; p.cloudLifted = ${MISSION_LADDER.length};
+    p.errands = ${JSON.stringify(MISSION_LADDER)}.map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 1 }));
+    localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
+  await reopen();
+  await press('KeyO', 800);
+  const asked = (await rows()).filter((row) => row.under === 'SOMEBODY WANTS A WORD');
+  expect(asked.length === 2 && /CAPTAIN/i.test(asked[0].said) && /WARDEN/i.test(asked[1].said), `it says who wants a word: ${asked.map((row) => row.said).join(' / ')}`);
+  expect(asked.every((row) => row.where.length > 0), `and where each of them stands: ${asked.map((row) => row.where).join(' / ')}`);
+  expect(!/GOLD TEETH|SHIP.S LOG/i.test(await listText()), 'it never names a favour nobody has asked yet');
+  await page.screenshot(`${out}/2-wants-a-word.png`);
+  await press('ArrowDown');
+  expect(/WARDEN wants a word/i.test(await pane()), `the arrows read it: ${await pane()}`);
+  await page.screenshot(`${out}/2-wants-a-word-down.png`);
+  await press('KeyO', 600);
 
   // A save with a favour in every state.
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     save.raidProgress.errands = [
+      ...save.raidProgress.errands.filter((each) => !['oaks-parcel', 'medicine-bag'].includes(each.id)),
       { id: 'oaks-parcel', status: 'started', found: 0, lossesHeard: 0 },
       { id: 'medicine-bag', status: 'started', found: 1, lossesHeard: 1 },
-      { id: 'brocks-crate', status: 'completed', found: 1, lossesHeard: 1 },
       { id: 'ships-log', status: 'started', found: 0, lossesHeard: 0 },
     ];
     save.stash.items['medicine-bag'] = 1;
@@ -109,20 +140,22 @@ try {
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   await reopen();
   await press('KeyO', 800);
-  const full = await listText();
+  const full = await rows();
   const headings = await page.evaluate(`[...document.querySelectorAll('.favour-menu .px-subheading')].map((h) => h.innerText.trim().toUpperCase())`);
   expect(
     // Nobody asks a new favour while one is in hand (`mayAskAFavour`): one at a time.
     JSON.stringify(headings) === JSON.stringify(['TO HAND OVER', 'IN HAND', 'DONE']),
     `the groups come in order, and nobody asks while a favour is in hand: ${headings.join(', ')}`,
   );
-  expect(full.includes('In MILLBROOK, Greystone Vale. 2 squares of your pack.'), 'a favour in hand says where it lies and its squares');
-  expect(full.includes('Home. Speak to Joy'), 'a thing home says who to take it to');
+  const parcel = full.find((row) => row.id === 'favour-oaks-parcel');
+  expect(parcel?.where === 'HIGH MOOR' && parcel.squares > 0, `a mission in hand says where it lies and its squares: ${JSON.stringify(parcel)}`);
+  const bag = full.find((row) => row.id === 'favour-medicine-bag');
+  expect(bag?.under === 'TO HAND OVER' && /POK.MON CENTER/i.test(bag.where), `a thing home says where to take it: ${JSON.stringify(bag)}`);
+  expect(/^Take it to .*JOY.* Reward: /i.test(await pane()), `and the pane says to whom, and what it pays: ${await pane()}`);
   await page.screenshot(`${out}/3-every-state.png`);
   // Down from the bag to the first favour in hand: the list stands in columns.
   await press('ArrowDown');
-  const pane = await page.evaluate(`[...document.querySelectorAll('.favour-menu [data-shown-by]')].find((p) => !p.hidden)?.innerText.replace(/\\s+/g, ' ').trim() ?? ''`);
-  expect(pane.includes('Lost with the pack if you wipe.'), `the pane under the list says the whole of the row the cursor is on: ${pane}`);
+  expect(/^“.+” Reward: .+\.$/.test(await pane()), `the pane says the whole of the row the cursor is on, in the giver's own words: ${await pane()}`);
   await page.screenshot(`${out}/4-in-hand-detail.png`);
   await press('Escape', 600);
   expect(!(await listUp()) && (await page.evaluate(sceneIs('base'))), 'ESC puts it away, back in the yard');

@@ -118,6 +118,8 @@ import { PLAYER_BANNER_AT, PLAYER_BANNER_SIZE, paintPlayerBanner } from './arena
 import { COINS_TO_WAKE_THE_EYES, COIN_PLINK_MS, coinAt } from './pitCoins';
 import { HALO_FRAME, HALO_SIZES, floorLight, haloSize, mistLeft, paintLandingHalos, sixteenthsTint, stoneLight } from './pitGlow';
 import { PitGlowView } from './pitGlowView';
+import { PlanetHeistView } from './planetHeistView';
+import { isFirstRaid } from '../hub/firstRaid';
 
 /**
  * THE RAID ARENA's pit and its fires, as the scene draws them: everything in
@@ -600,6 +602,8 @@ export class ArenaView {
   } | null = null;
 
   private readonly still: boolean;
+  /** TEAM PLANET's ship, down there until the first jump goes after it (`planetHeist.ts`). */
+  private readonly heist: PlanetHeistView | null;
 
   public constructor(scene: Phaser.Scene, game: RestoredGame, still: boolean, mapId: WorldMapId, landings: readonly RimLanding[]) {
     this.scene = scene;
@@ -641,6 +645,7 @@ export class ArenaView {
     this.newestMark = scene.add.graphics().setDepth(MEMORY_DEPTH + 0.0001);
     this.haulGlow = scene.add.graphics().setDepth(MEMORY_DEPTH + 0.0002);
     this.drawMemory();
+    this.heist = isFirstRaid(game.raidProgress) ? new PlanetHeistView(scene, still) : null;
 
     // The podium, the rings and the stands are the boot's pictures (`arenaStillArt.ts`),
     // painted here only where a scene has not loaded them.
@@ -1287,6 +1292,7 @@ export class ArenaView {
     this.placeTheLights(deltaMs, eye);
     this.nameTheMark(eye);
     this.flyCoins(deltaMs);
+    this.heist?.update(deltaMs, eye);
     this.newestMark.setVisible(!this.underPortal && (this.still || Math.floor(this.lightMs / LIGHT_BEAT_MS) % 4 !== 3));
     // A beat behind the cross's, so the one shows through the other's blink.
     this.haulGlow.setVisible(!this.underPortal && (this.still || Math.floor(this.lightMs / LIGHT_BEAT_MS) % 4 !== 1));
@@ -1737,6 +1743,7 @@ export class ArenaView {
    */
   public coveredByThePortal(covered: boolean): void {
     this.underPortal = covered;
+    this.heist?.setVisible(!covered);
     for (const layer of [this.memoryLayer, this.townLightLayer, this.newestMark, this.haulGlow]) {
       layer.setVisible(!covered);
     }
@@ -2032,6 +2039,11 @@ export class ArenaView {
     this.lifting.image.destroy();
     this.scene.textures.remove(LIFTING_TEXTURE);
     this.lifting = null;
+  }
+
+  /** A new game's first look is `ms` in, and TEAM PLANET as far on their way (`planetHeist.ts`). */
+  public heistReaches(ms: number): void {
+    this.heist?.reach(ms);
   }
 
   public destroy(): void {

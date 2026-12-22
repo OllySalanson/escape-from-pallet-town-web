@@ -144,6 +144,13 @@ try {
   await page.waitFor(`localStorage.getItem('${SAVE_KEY}') !== null`);
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     save.raidProgress.pokedexOwned = [1, 7, 16, 25, 143];
+    // Home from two raids: CONTINUE opens a game that has never jumped at THE RAID
+    // ARENA's rail rather than in the yard (\`base/continueAtTheRail.ts\`). And
+    // all fourteen banks of the harbour's cloud lifted, THE BOLTHOLE's among them.
+    save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } };
+    save.raidProgress.firstContractExtracted = true;
+    save.raidProgress.cloudEarned = 14;
+    save.raidProgress.cloudLifted = 14;
     save.stash.items = { ...save.stash.items, 'surf-mat': 1 };
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
     // A name already given, so the house lets the player in without asking

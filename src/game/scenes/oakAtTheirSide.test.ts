@@ -133,7 +133,7 @@ const theirSide = { x: BASE_SPAWN.x + 1, y: BASE_SPAWN.y };
 describe('CONTINUE with Oak owed', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('home from the first raid, he is beside them and takes them to JOY, the premise said first', () => {
+  it('home from the first raid, he is beside them and takes them to JOY: whose cloud it is waits for its edge', () => {
     const { scene, said, placed } = comeBackTo({ cloudEarned: 1, firstWordsHeard: [], errands: [wanted(0, 'started', 1)] }, [thingOf(0)]);
 
     scene.walkOnInTheYard({ continued: true });
@@ -142,8 +142,7 @@ describe('CONTINUE with Oak owed', () => {
     expect(scene.facing).toBe('right');
     heSpeaks(scene);
 
-    expect(said[0]).toMatch(/^OAK: "Our town's under cloud/);
-    expect(said.slice(1)).toEqual([expect.stringMatching(new RegExp(`^${oakTakesYou('X').split('X')[0]}|^${oakTakesYou(undefined)}`)), '(off they go)']);
+    expect(said).toEqual([expect.stringMatching(new RegExp(`^${oakTakesYou('X').split('X')[0]}|^${oakTakesYou(undefined)}`)), '(off they go)']);
   });
 
   it('with the bag handed over and the next keeper not yet heard, he says who wants a word and walks them there', () => {
