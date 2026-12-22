@@ -2683,7 +2683,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const wild = { ...queued, shiny: queued.shiny ?? rollShiny(this.runSession.shinyRng) };
     this.pendingWildBattle = wild;
-    const fight: BattleSceneData = { ...this.raidCarriage(), wild, teachingBattle: false, weather: this.currentWeather(), wash: this.fightWash() };
+    const fight: BattleSceneData = { ...this.raidCarriage(), wild, teachingBattle: false, weather: this.currentWeather(), wash: this.fightWash(), greyed: this.greyed() };
     writeRaidResume(new SaveManager(), 'battle', fight);
   }
 
@@ -3135,7 +3135,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       you: { sheet: this.player.texture.key, foot },
       partner: partner && { sheet: partner.texture.key, foot: footOf(partner) },
       cap: this.capSheet(),
-      greyed: Math.round(colourGone(this.raidEnding) * 16),
+      greyed: this.greyed(),
       others: outThere(this, place, foot, RISE_REACH * TILE_SIZE, [this.player, partner]),
     };
   }
@@ -3203,8 +3203,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       (this.hunterSigned ??= new Map()).set(hunter.id, this.time.now);
       this.signsGiven.add(hunter.id);
     }
-    if (HUNTER_SIGNS[hunter.rivalId]?.hushes) {
-      raidMusic.hush();
+    // The first time anybody sees you like this, there is only their own sound.
+    if (whole) {
+      raidMusic.hush(true);
     }
     const partner = this.partner?.place.out ? this.partner : null;
     this.moment = new RaidMoment(
@@ -3218,7 +3219,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         you: { sprite: this.player, facing: this.facing, frame: (facing) => this.playerIdleFrame(facing) },
         partner: partner && { sprite: partner.figure, facing: partner.place.facing, frame: (facing, step) => partnerFrame(facing, step === 0 ? 0 : 1) },
         beside: ace && { sprite: ace, facing: hunter.facing, frame: (facing, step) => partnerFrame(facing, step === 0 ? 0 : 1) },
-        greyed: Math.round(colourGone(this.raidEnding) * 16),
+        greyed: this.greyed(),
         begins: () => this.colourDrain?.render(0, [], null),
         first: own,
         open: (x, y) => this.collisionData[y]?.[x] === false,
@@ -3568,7 +3569,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (pose.landed && !arrival.landed) {
       arrival.landed = true;
       audioManager.play(clean ? 'landClean' : 'landThud');
-      raidMusic.begin(false);
+      raidMusic.landed();
       if (!LANDING_DROP) {
         this.cameras.main.shake(LANDING_SHAKE_MS, LANDING_SHAKE_PX / this.scale.height);
       }
@@ -4693,6 +4694,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private fightWash(): HarbourWash | null {
     return this.raidNight?.washing ? this.nightWash() : null;
+  }
+
+  /** How much of the raid's colour has gone, in sixteenths: what a hunter's look at you and a fight started here are painted with, each over its own picture. */
+  private greyed(): number {
+    return Math.round(colourGone(this.raidEnding) * 16);
   }
 
   /**
@@ -14992,6 +14998,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       weather: this.currentWeather(),
       // And in the dark of the place it started in, as the world was drawing it.
       wash: this.fightWash(),
+      greyed: this.greyed(),
     };
     // Its music comes in with the wipe, as the grass or the last word lets go.
     raidMusic.leave();
@@ -17226,6 +17233,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const found = `You ${handedOver ? 'got' : 'found'} ${isTheGiversOwn(errand) ? '' : 'the '}${findName(itemId, 1)}!${putDown ? ` ${madeRoomLine(putDown, 'it')}` : ''}`;
     this.toHoldUp?.push({ itemId, line: found, from: handedOver ? nextTileFromDirection(this.currentTile, this.facing) : null });
     new SaveManager().recordErrandFound(itemId);
+    if (this.runSession?.plan?.guidedMission?.itemId === itemId) {
+      raidMusic.lifted();
+    }
     this.goOnAir();
     const called = this.missionRideHeld() === itemId ? this.callTheMissionRide(true) : null;
     // Oak's call is his own box: run on after the find, two voices shared one
@@ -17234,6 +17244,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // the CAPTAIN gets it back." explained the raid rather than said it (the
     // AI-stank hunt, 7 Dec 2026).
     return called ? [found, called] : [`${found} Get ${errandIt(errand)} home to ${errandKeeperSaid(errand)}!`];
+  }
+
+  /** Whether the guided mission's thing is in the bag: the raid is the way home from here. */
+  private carryingWhatTheyCameFor(): boolean {
+    const mission = this.runSession?.plan?.guidedMission;
+    return mission !== undefined && this.bag.count(mission.itemId) > 0;
   }
 
   /** What a held ride's caption says it waits for: the guided mission's thing, by its name. */
@@ -17975,6 +17991,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.refreshBoats();
     this.refreshRunTimerHud(deltaMs);
     raidMusic.tend(deltaMs, () => ({
+      carrying: this.carryingWhatTheyCameFor(),
+      heldUp: Boolean(this.heldUp),
+      heardIt: this.runSession?.liftHeard === true && this.runSession.liftChaseCome !== true,
       remainingMs: snapshot.remainingMs,
       durationMs: snapshot.durationMs,
       enraged: snapshot.isEnraged,

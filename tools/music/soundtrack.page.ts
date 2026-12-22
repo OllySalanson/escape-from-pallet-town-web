@@ -13,6 +13,7 @@ interface Asked {
   readonly cries?: readonly number[];
   readonly theme?: AudioTheme | null;
   readonly state?: TuneState;
+  readonly dead?: true;
 }
 
 const RATE = 44100;
@@ -58,7 +59,7 @@ async function render({ ms, asked }: { readonly ms: number; readonly asked: read
       audio.play(each.play, each.options);
     } else if (each.theme === null) {
       waiting = null;
-      audio.stopTheme();
+      audio.stopTheme(each.dead);
     } else if (each.theme !== undefined) {
       waiting = each;
       if (pressed) await audio.startTheme(each.theme, each.state);

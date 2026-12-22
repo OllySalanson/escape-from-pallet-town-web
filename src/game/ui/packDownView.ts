@@ -13,7 +13,7 @@
  *
  * Phaser-free, so what is on it is tested without a browser.
  */
-import type { PackDown } from '../base/packDownArt';
+import { bubbleAside, type PackDown } from '../base/packDownArt';
 import { errandForItem, giverCalled } from '../hub/errands';
 import {
   canRotate,
@@ -39,7 +39,7 @@ import { boxAt, kitFoot, kitHouse, kitRoomScreen, kitSaid, type KitPress } from 
 import { dragSource, dropTarget } from './menuDrag';
 import { pixelStatusBadge } from './monIcon';
 import { escapeAttribute, pixelGrid, pixelHpBar, pixelPokemonName, pixelPortrait, type PixelGridGhost } from './pixelUi';
-import { pokemonTypeBadges, standAt } from './teamView';
+import { headOf, pokemonTypeBadges, standAt } from './teamView';
 
 /** One kind of thing lying in front of the bag. */
 export interface GroundThing {
@@ -306,7 +306,8 @@ export function packDownScreen(view: PackDownScreen): string {
 }
 
 /** Where the gold corners go round one of them. */
-export const markAt = (room: PackDown, index: number, dexId: number): string => standAt(room.places[index], even(room.pitch - 4), dexId);
+export const markAt = (room: PackDown, index: number, dexId: number): string =>
+  `${standAt(room.places[index], even(room.pitch - 4), dexId)};--aside:${bubbleAside(room, index, headOf(dexId))}`;
 
 // -- along the foot -----------------------------------------------------------------------------------------
 

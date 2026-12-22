@@ -1,5 +1,5 @@
 // Lays recorded visits (each a directory holding frames/*.png, as
-// billShopClip.mjs and keeperClip.mjs write them) end to end as one looping
+// keeperClip.mjs writes them) end to end as one looping
 // clip at 15 frames a second: <out>.webm, and <out>-poster.png from the frame
 // a fraction of the way in.
 //

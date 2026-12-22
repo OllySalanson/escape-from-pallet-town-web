@@ -115,8 +115,8 @@ export const takePokemon = (name = null) =>
  * the bench and opens that (`openHallPanel`). Nor have the others, whose keepers
  * talk rather than open anything (`BaseScene.speakToKeeper`): in `pokemon-centre`
  * it stops on the mat (BILL'S PC opens nothing since THE CHEST), in `brocks-workshop` to the tally
- * on his wall, which opens his slate, in `bills-cottage` to his PC, which is the
- * whole list, and in `oaks-lab` it stops on the mat with nothing said, for the
+ * on his wall, which opens his slate, in `bills-cottage` to BILL'S LIST, which is his
+ * counter, and in `oaks-lab` it stops on the mat with nothing said, for the
  * driver to speak to Oak or walk up to the board.
  *
  * A keeper with a favour says it first, in the dialogue box, and asks YES or
@@ -138,8 +138,8 @@ export async function walkIntoBase(page, door, options = {}) {
     throw new Error(`walkIntoBase: the game loop is paused, so it only moves when stepped - hand over the driver's own \`wait\``);
   }
   await until(sceneIs('base'), 'the base');
-  // A keeper's screen is the hub; BROCK'S WORKSHOP, THE HARBOUR BOUTIQUE's and THE GAME CORNER's are screens of their own over the harbour.
-  const opened = `${sceneIs('hub')} || ${sceneIs('workshop')} || ${sceneIs('boutique')} || ${sceneIs('game-corner')}`;
+  // A keeper's screen is the hub; BROCK'S WORKSHOP, BILL'S shop, THE HARBOUR BOUTIQUE's and THE GAME CORNER's are screens of their own over the harbour.
+  const opened = `${sceneIs('hub')} || ${sceneIs('workshop')} || ${sceneIs('bill')} || ${sceneIs('boutique')} || ${sceneIs('game-corner')}`;
   const inHall = `(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && b.room?.id === 'raid-arena'; })()`;
   // The walk gives up after 120 presses that got it nowhere, not after 120
   // presses: at real speed on a machine other workers are loading a press can

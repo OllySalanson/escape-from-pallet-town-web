@@ -157,7 +157,7 @@ try {
   await sleep(500);
   await page.evaluate('window.__menuSprites.reset()');
   await press('Space');
-  await page.waitFor(sceneIs('hub'));
+  await page.waitFor(sceneIs('bill'));
   await measure('bill-second-open');
   await press('Escape');
   await sleep(500);
