@@ -352,6 +352,8 @@ function lostAs(cause: 'timer' | 'given-up') {
     cameras: { main: { fadeOut: vi.fn() } },
     recordRaid: vi.fn(),
     bossesBeatenThisRaid: () => [],
+    // The way they are lifted out of it is `theRise.test.ts`'s.
+    wayUpFromHere: () => null,
     showRunResult,
   });
   world.resolveExpiredRun(cause);
