@@ -59,7 +59,7 @@ const TORN_WIDE = 2.2;
 export const PARTNER_FALLS_FROM = 56;
 /** How far to the side of the player the partner falls, on the screen. */
 const PARTNER_ASIDE = -58;
-/** And the player to the other, when what they left behind is what is between the two of them. */
+/** And the player to the other, when what they left behind is what is between the two of them: on the side it does not go past as the view turns. */
 const YOU_ASIDE = 46;
 /** How many times its own size somebody is as the cloud opens. */
 const CLOSE = 3;
@@ -137,11 +137,12 @@ export class DivePainter {
     this.theirs(camera, ms, t);
     this.wind(ms, t);
     const lands = this.lands(elapsedMs, middle);
+    const side = kit.spark && kit.spark.x > you.foot.x ? -1 : 1;
     if (partner) {
       const at = painter.seen(camera, partner.foot) ?? lands;
-      this.falls(partner, t, { x: at.x, y: at.y - arrivalPose(TOUCH_DOWN_MS, false, PARTNER_FALLS_FROM).partnerHeight }, PARTNER_ASIDE, ms + 140, null);
+      this.falls(partner, t, { x: at.x, y: at.y - arrivalPose(TOUCH_DOWN_MS, false, PARTNER_FALLS_FROM).partnerHeight }, side * PARTNER_ASIDE, ms + 140, null);
     }
-    this.falls(you, t, lands, kit.spark ? YOU_ASIDE : 0, ms, kit.cap);
+    this.falls(you, t, lands, kit.spark ? side * YOU_ASIDE : 0, ms, kit.cap);
     const open = whole ? ms : ms - (DIVE_MS - SHORT_MS);
     const torn = eased(open, 60, whole ? TEARS_MS.whole : TEARS_MS.short);
     if (torn < 1) {

@@ -92,9 +92,9 @@ describe('the rise', () => {
 describe('the spark', () => {
   it('is where it lies while that is on the screen, and at the edge that is its way when it is not', () => {
     expect(sparkAt({ x: 60, y: 40 }, SCREEN)).toEqual({ x: 60, y: 40 });
-    expect(sparkAt({ x: SCREEN.width / 2, y: 4_000 }, SCREEN)).toEqual({ x: SCREEN.width / 2, y: SCREEN.height - 9 });
+    expect(sparkAt({ x: SCREEN.width / 2, y: 4_000 }, SCREEN)).toEqual({ x: SCREEN.width / 2, y: SCREEN.height - 12 });
     const { x, y } = sparkAt({ x: 1e5, y: -1e5 }, SCREEN);
     expect(x).toBeGreaterThan(SCREEN.width / 2);
-    expect(y).toBe(9);
+    expect(y).toBe(12);
   });
 });
