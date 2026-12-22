@@ -4,7 +4,7 @@ import { onSkipPress } from '../cutscene/skipPresses';
 import type { SceneDescription } from '../dev/testDescribe';
 import { FilmPlayback, type Film, type FilmPainter } from '../film/film';
 import { FILMS, type FilmId, type FilmTold } from '../film/films';
-import { filmSheets } from '../film/filmSheets';
+import { filmIsReady, filmSheets } from '../film/filmSheets';
 import { LETTERBOX, setLine, write } from '../film/letters';
 import { bar, blank, ink, type Picture } from '../film/pixels';
 import { prefersReducedMotion } from '../ui/reducedMotion';
@@ -21,16 +21,18 @@ export interface FilmSceneData<Id extends FilmId = FilmId> {
   readonly film: Id;
   /** What this film is about, for one that asks. */
   readonly told?: FilmTold<Id>;
-  /** Where to go when it is over, whether it ended or was skipped. The scene is shut the moment this returns. */
-  readonly then: () => void;
+  /**
+   * Where to go when it is over, whether it ended or was skipped: handed the
+   * film's own scene, to start the next one from or to stop. Its last picture
+   * stands until one or the other has happened.
+   */
+  readonly then: (film: Phaser.Scene) => void;
 }
 
 const SCREEN = 'film-screen';
 const SKIP_SIZE = 12;
 /** The way out is said once the first shot has been seen, and not on top of it. */
 const SKIP_SHOWN_AFTER_MS = 900;
-/** A machine that takes this long over a frame is asked for every other one, and keeps up with its sounds. */
-const SLOW_PAINT_MS = 11;
 /** More than this between two frames is a page that was not being looked at. */
 const LONGEST_FRAME_MS = 250;
 
@@ -47,7 +49,6 @@ export class FilmScene extends Phaser.Scene {
   private handedOn = false;
   /** How long a frame takes to paint here, smoothed. */
   private paintMs = 0;
-  private rested = false;
 
   public constructor() {
     super('film');
@@ -59,11 +60,15 @@ export class FilmScene extends Phaser.Scene {
     this.playback = new FilmPlayback(this.film, prefersReducedMotion());
     this.handedOn = false;
     this.paintMs = 0;
-    this.rested = false;
   }
 
   public create(): void {
     this.cameras.main.setBackgroundColor('#000000');
+    // A picture still on its way is never waited for: the game goes on as if there were no film.
+    if (!filmIsReady(this.textures, this.film.needs)) {
+      this.handOn();
+      return;
+    }
     const skip = 'SKIP';
     this.skipLine = { text: skip, width: setLine(skip, SKIP_SIZE).width };
     this.openFor(this.scale.width, this.scale.height);
@@ -73,6 +78,7 @@ export class FilmScene extends Phaser.Scene {
       this.scale.off(Phaser.Scale.Events.RESIZE, relayout);
       this.textures.remove(SCREEN);
     });
+    void audioManager.loadCries(this.film.sounds.flatMap(({ species }) => species ?? []));
     onSkipPress(this, () => this.skip());
     this.show();
   }
@@ -85,16 +91,11 @@ export class FilmScene extends Phaser.Scene {
     // of the game is given: on a slow phone that one falls behind, and a film
     // twice as long as it is is twice as long in the way. A page come back to
     // from another tab goes on from where it was.
-    this.playback.advance(Math.min(this.game.loop.rawDelta, LONGEST_FRAME_MS)).forEach((effect) => audioManager.play(effect));
+    this.playback.advance(Math.min(this.game.loop.rawDelta, LONGEST_FRAME_MS)).forEach(({ effect, species }) => audioManager.play(effect, { species }));
     if (this.playback.finished) {
       this.handOn();
       return;
     }
-    if (this.paintMs > SLOW_PAINT_MS && !this.rested) {
-      this.rested = true;
-      return;
-    }
-    this.rested = false;
     this.show();
   }
 
@@ -114,10 +115,7 @@ export class FilmScene extends Phaser.Scene {
       return;
     }
     this.handedOn = true;
-    this.showing.then();
-    if (this.scene.isActive()) {
-      this.scene.stop();
-    }
+    this.showing.then(this);
   }
 
   /** The film got ready for a stage this size, and its own picture to paint on. */

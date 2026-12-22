@@ -3,8 +3,8 @@
  * browser, no build, a few seconds. A film is worked out from the time alone
  * (`src/game/film/film.ts`), so what this draws is what a player sees.
  *
- *   npx vite-node tools/film/frames.mts -- ship --at=0,600,1200,2400 --out=out/film
- *   npx vite-node tools/film/frames.mts -- ship --size=360x464 --every=200 --columns=6
+ *   npx vite-node tools/film/frames.mts -- robbery --at=0,600,1200,2400 --out=out/film
+ *   npx vite-node tools/film/frames.mts -- robbery --size=360x464 --every=200 --columns=6
  *
  * `--size` is in the game's own pixels: 400x240 is a laptop (the default),
  * 360x464 a tall phone, 374x282 a short one and 320x240 the smallest there is.
@@ -25,7 +25,7 @@ import { TILE_SOURCES } from '../../src/game/world/tileset/sheets';
 
 const args = process.argv.slice(2).filter((arg) => arg !== '--');
 const named = new Map(args.filter((arg) => arg.startsWith('--')).map((arg) => arg.slice(2).split('=') as [string, string?]));
-const id = args.find((arg) => !arg.startsWith('--')) ?? 'ship';
+const id = args.find((arg) => !arg.startsWith('--')) ?? 'robbery';
 const film = FILMS[id as keyof typeof FILMS];
 if (!film) {
   throw new Error(`No film called '${id}': ${Object.keys(FILMS).join(', ')}`);

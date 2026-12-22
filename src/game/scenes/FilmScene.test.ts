@@ -10,21 +10,20 @@ vi.mock('phaser', () => ({
 
 import { audioManager } from '../audio/AudioManager';
 import { FILM_ARMING_MS } from '../film/film';
-import { SHIP_REEL } from '../film/shipReel';
+import { ROBBERY } from '../film/robbery';
 import { FilmScene } from './FilmScene';
 
 type Listener = (event?: unknown) => void;
 
 /** The player, stood up on a stage of this size with a sheet for every picture. */
-function showing(width = 320, height = 240) {
+function showing(width = 320, height = 240, arrived = true) {
   const heard = new Map<string, Listener>();
   const ear = { on: (event: string, listener: Listener) => heard.set(event, listener), off: (event: string) => heard.delete(event) };
   const then = vi.fn();
-  const stop = vi.fn();
   const image = { setOrigin: () => image, destroy: vi.fn() };
   const made: { width: number; height: number }[] = [];
   const textures = {
-    exists: () => true,
+    exists: () => arrived,
     remove: vi.fn(),
     get: () => ({ getSourceImage: () => ({ width: 16, height: 16 }) }),
     createCanvas: (_key: string, w: number, h: number) => {
@@ -48,11 +47,10 @@ function showing(width = 320, height = 240) {
     scale,
     textures,
     add: { image: () => image },
-    scene: { isActive: () => true, stop },
   });
-  scene.init({ film: 'ship', then });
+  scene.init({ film: 'robbery', then });
   scene.create();
-  return { scene, frame, then, stop, heard, made, scale, press: (key: string, repeat = false) => heard.get('keydown')!({ key, repeat }) };
+  return { scene, frame, then, heard, made, scale, press: (key: string, repeat = false) => heard.get('keydown')!({ key, repeat }) };
 }
 
 describe('the film player', () => {
@@ -74,13 +72,21 @@ describe('the film player', () => {
   });
 
   it('plays a film to its end, sounds and all, and goes on once', () => {
-    const { frame, then, stop } = showing();
-    for (let ms = 0; ms <= SHIP_REEL.lengthMs + 200; ms += 100) {
+    const { scene, frame, then } = showing();
+    for (let ms = 0; ms <= ROBBERY.lengthMs + 200; ms += 100) {
       frame(100);
     }
-    expect(sounded).toEqual(SHIP_REEL.sounds.map(({ effect }) => effect));
+    expect(sounded).toEqual(ROBBERY.sounds.map(({ effect }) => effect));
     expect(then).toHaveBeenCalledTimes(1);
-    expect(stop).toHaveBeenCalledTimes(1);
+    expect(then, 'handed the scene, to go on from').toHaveBeenCalledWith(scene);
+  });
+
+  it('is left out, and the game goes on at once, when a picture it needs has not come', () => {
+    const { frame, then } = showing(320, 240, false);
+    expect(then).toHaveBeenCalledTimes(1);
+    frame(100);
+    expect(then).toHaveBeenCalledTimes(1);
+    expect(sounded).toEqual([]);
   });
 
   it('goes on the moment any key is pressed, and not for the press that started it, a held key, F or N', () => {
@@ -116,6 +122,6 @@ describe('the film player', () => {
     heard.get('resize')!();
     frame(100);
     expect(made).toEqual([{ width: 320, height: 240 }, { width: 360, height: 464 }]);
-    expect(scene.describeForTest()).toMatchObject({ busy: 'film', film: 'ship', ms: 350 });
+    expect(scene.describeForTest()).toMatchObject({ busy: 'film', film: 'robbery', ms: 350 });
   });
 });

@@ -12,7 +12,7 @@
 // error - when any of that does not happen, and photographs each step.
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
-import { GAME, SAVE_KEY, jumpIn, openHallPanel, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
+import { GAME, SAVE_KEY, jumpIn, openHallPanel, sceneIs, skipTheFilm, takePokemon, walkIntoBase } from './deploy.mjs';
 import { continueGame, nameTab, page } from './friendTabs.mjs';
 
 const args = process.argv.slice(2);
@@ -45,6 +45,7 @@ try {
   await olly.send('Page.navigate', { url: page(url) });
   await olly.waitFor(sceneIs('title'));
   await press(olly, 'Space');
+  await skipTheFilm(olly);
   await olly.waitFor(sceneIs('base'), { what: 'NEW GAME, straight into the harbour' });
   await olly.waitFor(`${GAME}.scene.getScene('base')?.takeStarterForDriver?.("bulbasaur") === true`);
   await olly.waitFor(`localStorage.getItem('${SAVE_KEY}') !== null`);

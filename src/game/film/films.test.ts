@@ -17,11 +17,12 @@ const film = {
 describe('a film being shown', () => {
   it('sounds each of its sounds once, as its moment goes by, and is over at its length', () => {
     const showing = new FilmPlayback(film);
-    expect(showing.advance(16)).toEqual(['confirm']);
-    expect(showing.advance(900)).toEqual([]);
-    expect(showing.advance(100)).toEqual(['cancel']);
+    const heard = (ms: number) => showing.advance(ms).map(({ effect }) => effect);
+    expect(heard(16)).toEqual(['confirm']);
+    expect(heard(900)).toEqual([]);
+    expect(heard(100)).toEqual(['cancel']);
     expect(showing.finished).toBe(false);
-    expect(showing.advance(1984)).toEqual(['confirm']);
+    expect(heard(1984)).toEqual(['confirm']);
     expect(showing.finished).toBe(true);
     expect(showing.ms).toBe(3000);
     expect(showing.advance(16), 'and nothing after it').toEqual([]);
@@ -29,7 +30,7 @@ describe('a film being shown', () => {
 
   it('leaves out the sounds of a stretch a stopped machine never showed, rather than sounding them all at once', () => {
     const showing = new FilmPlayback(film);
-    expect(showing.advance(2950)).toEqual(['confirm']);
+    expect(showing.advance(2950)).toEqual([{ atMs: 2900, effect: 'confirm' }]);
   });
 
   it('is ended by a press at any moment but the one that started it', () => {
@@ -64,6 +65,8 @@ describe('the rules a film is held to', () => {
     expect(checkFilm({ ...good, sounds: [...film.sounds].reverse() }).length).toBeGreaterThan(0);
     expect(checkFilm({ ...good, still: { atMs: 3001, holdMs: 1000 } })).toHaveLength(1);
     expect(checkFilm({ ...good, words: ['Grab it back!'] })).toHaveLength(1);
+    expect(checkFilm({ ...good, sounds: [{ atMs: 0, effect: 'cry' }] })).toHaveLength(1);
+    expect(checkFilm({ ...good, sounds: [{ atMs: 0, effect: 'cry', species: 25 }] })).toEqual([]);
   });
 });
 
