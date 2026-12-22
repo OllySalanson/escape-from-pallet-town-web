@@ -108,6 +108,8 @@ try {
     await wait(260);
     await readThrough();
   }
+  // On 1 HP again as the hunter comes: a first raid's team is put right on the way down, and a mashed fight at full health is won as often as not.
+  await page.evaluate(`(() => { for (const pokemon of ${WORLD}.party.pokemon) pokemon.currentHp = 1; })()`);
   const resultUp = `Boolean(document.querySelector('[data-continue]'))`;
   for (let i = 0; i < 300 && !(await page.evaluate(resultUp)); i += 1) {
     await press('Space');
