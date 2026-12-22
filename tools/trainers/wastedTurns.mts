@@ -9,7 +9,7 @@
  * fight is, and how many of the foe's turns were **wasted** - spent on a move
  * that did nothing ("won't go lower!", "doesn't affect") or on the same
  * makes-you-worse move twice running. Run it on both sides of a change to
- * `foeChoices` in `trainerAi.ts`. `--each` prints every fight of a kind.
+ * `movesWorthATurn` and `drawMove` in `trainerAi.ts`. `--each` prints every fight of a kind.
  *
  * `docs/screens/no-wasted-turns/` is what it said on 22 Dec 2026.
  */

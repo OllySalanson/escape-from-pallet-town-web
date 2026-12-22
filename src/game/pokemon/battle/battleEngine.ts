@@ -50,7 +50,7 @@ import {
   typeRefusesStatus,
 } from './status';
 import { getTypeEffectiveness } from './typeChart';
-import { chooseTrainerMove, isUselessMove, movesWorthATurn, type TrainerAi, type TrainerMoveChoice } from './trainerAi';
+import { chooseTrainerMove, drawMove, isUselessMove, movesWorthATurn, type TrainerAi, type TrainerMoveChoice } from './trainerAi';
 import type { TrainerFrontPicId } from './trainerFrontPics';
 import { WEATHER_MOVE_TURNS, WeatherId, weatherChipDamage } from './weather';
 import {
@@ -1020,11 +1020,9 @@ export const mustStruggle = (combatant: BattleCombatant): boolean =>
  * when it has nothing left to pay for.
  */
 export const chooseEnemyMove = (state: BattleState, ref: SlotRef, random: RandomSource): number | null => {
-  const worth = movesWorthATurn(state, ref);
-  if (worth.length === 0) {
-    return null;
-  }
-  return worth[Math.floor(clampRandom(random()) * worth.length)] ?? null;
+  const self = unitAt(state, ref);
+  const worth = self ? movesWorthATurn(state, ref).map((index) => ({ index, move: self.moves[index].base })) : [];
+  return worth.length > 0 ? drawMove(worth, self?.lastMove ?? null, random).index : null;
 };
 
 /**

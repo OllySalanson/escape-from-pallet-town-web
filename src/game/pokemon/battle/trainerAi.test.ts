@@ -9,6 +9,7 @@ import { getSpeciesById } from '../species';
 import { PrimaryStatus } from './status';
 import { WeatherId } from './weather';
 import {
+  chooseEnemyMove,
   createBattleState,
   createTrainerBattleState,
   resolveEnemyTurn,
@@ -136,10 +137,10 @@ describe("a gym trainer's AI (FireRed's own, ported)", () => {
     expect(picks(lastLow)).not.toContain('Self-Destruct');
   });
 
-  it('leaves every trainer not marked for it choosing at random, as before', () => {
+  it('leaves every trainer not marked for it choosing at random, among what does something', () => {
     const state = createTrainerBattleState(
       mon('poliwag', 15, ['Bubble']),
-      trainer([mon('staryu', 15, ['Water Gun', 'Tackle'])], null),
+      trainer([mon('staryu', 15, ['Water Gun', 'Tackle', 'Harden'])], null),
     );
     // What the enemy spent PP on is what it chose, whatever the move then did.
     const used = new Set<string>();
@@ -152,7 +153,7 @@ describe("a gym trainer's AI (FireRed's own, ported)", () => {
         }
       }
     }
-    expect(used).toEqual(new Set(['Water Gun', 'Tackle']));
+    expect(used).toEqual(new Set(['Tackle', 'Harden']));
   });
 });
 
@@ -195,6 +196,21 @@ describe('no foe wastes a turn', () => {
     }
   });
 
+  it('hits as often as it did when it could growl twice running: every move still comes up as often as every other', () => {
+    const { enemy, ...rest } = createBattleState(mon('bulbasaur', 8, ['Tackle']), diglett());
+    const rng = createSeededRng(7);
+    const used: Record<string, number> = {};
+    let last = enemy.lastMove;
+    for (let turn = 0; turn < 6000; turn += 1) {
+      const state = { ...rest, enemy: { ...enemy, lastMove: last } };
+      last = enemy.moves[chooseEnemyMove(state, slotRef('enemy', 0), () => rng.next())!].base;
+      used[last.name] = (used[last.name] ?? 0) + 1;
+    }
+    for (const name of ['Sand Attack', 'Growl', 'Scratch']) {
+      expect(used[name] / 6000, name).toBeCloseTo(1 / 3, 1);
+    }
+  });
+
   it('hits again and again if it likes, and may build itself up again', () => {
     const state = createBattleState(mon('bulbasaur', 8, ['Tackle']), mon('shellder', 8, ['Tackle', 'Withdraw']));
     for (const name of ['Tackle', 'Withdraw']) {
@@ -228,7 +244,7 @@ describe('no foe wastes a turn', () => {
   it('still takes its turn when there is nothing better: a foe that knows only LEER glares again', () => {
     const state = createBattleState(mon('bulbasaur', 8, ['Tackle']), mon('machop', 8, ['Leer']));
     const glared = { ...state, enemy: { ...state.enemy, lastMove: move('Leer') } };
-    expect(worth(glared)).toEqual(['Leer']);
+    expect(chooseEnemyMove(glared, slotRef('enemy', 0), () => 0.5)).toBe(0);
     expect(worth({ ...glared, player: { ...glared.player, statStages: { ...glared.player.statStages, defense: -6 } } })).toEqual(['Leer']);
     expect(worth({ ...state, enemy: { ...state.enemy, moves: [{ base: move('Leer'), pp: 0 }] } })).toEqual([]);
   });

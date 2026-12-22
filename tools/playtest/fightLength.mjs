@@ -128,6 +128,7 @@ try {
       await until(`${sceneIs('world')} && ${GAME}.scene.getScene('world').party?.pokemon?.length > 0`, 'the world again');
       const foes = await start(name, round);
       if (foes === null) throw new Error(`no ${name} on this raid`);
+      await until(`${sceneIs('battle')} && ${GAME}.scene.getScene('battle').state?.trainer?.name === ${JSON.stringify(name)}`, 'the fight');
       const spent = { typing: 0, reading: 0, choosing: 0, watching: 0 };
       const step = async (kind, ms = FRAME_MS) => {
         const frames = Math.max(1, Math.round(ms / FRAME_MS));

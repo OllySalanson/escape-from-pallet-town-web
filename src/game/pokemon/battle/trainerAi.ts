@@ -211,12 +211,9 @@ export const makesYouWorse = (move: MoveBase): boolean =>
 /**
  * The moves a foe may choose from this turn, by their places in its moveset:
  * what it can pay for, less any that would do nothing to anybody it could be
- * aimed at (`isUselessMove`) and the makes-you-worse move it used last.
- *
- * A Pokemon left with nothing else goes back to what it has, because a foe
- * that knows only Leer still has a turn to take: first a move it used last
- * turn, and only then one that does nothing. Empty means nothing can be paid
- * for, which is Struggle's turn.
+ * aimed at (`isUselessMove`). A Pokemon with nothing else goes back to what it
+ * has, because a foe that can only glare still has a turn to take. Empty means
+ * nothing can be paid for, which is Struggle's turn.
  */
 export function movesWorthATurn(state: BattleState, user: SlotRef): readonly number[] {
   const self = unitAt(state, user);
@@ -225,15 +222,41 @@ export function movesWorthATurn(state: BattleState, user: SlotRef): readonly num
   }
   const targets = engagedSlots(state, opposing(user.side));
   const payable = self.moves.flatMap((move, index) => (move.pp > 0 ? [index] : []));
-  const useful = payable.filter((index) => {
-    const move = self.moves[index].base;
-    return targets.length === 0 || targets.some((target) => !isUselessMove(state, user, move, target));
-  });
-  const fresh = useful.filter((index) => {
-    const move = self.moves[index].base;
-    return move !== self.lastMove || !makesYouWorse(move);
-  });
-  return [fresh, useful, payable].find((choices) => choices.length > 0) ?? [];
+  const useful = payable.filter(
+    (index) => targets.length === 0 || targets.some((target) => !isUselessMove(state, user, self.moves[index].base, target)),
+  );
+  return useful.length > 0 ? useful : payable;
+}
+
+/**
+ * One of several moves a foe would as soon use, at random, and never the same
+ * makes-you-worse move twice running.
+ *
+ * **It hits as often as it would with no such rule**, which is the half that
+ * matters: a foe that growled half its turns and may not growl twice would
+ * otherwise attack two turns in three, and the first fights of the game are
+ * won on the turns a foe spends growling (measured, 22 Dec 2026: THE APPLE
+ * CART's DODUO fell from beaten eight times in ten to six). So the move used
+ * last is left out of the hat whatever it was, and when an attack comes out of
+ * it any of its attacks may be the one, the last included. Over a fight every
+ * move still comes up as often as every other. A foe with one attack and one
+ * growl turns and turns about.
+ */
+export function drawMove<T extends { readonly move: MoveBase }>(
+  choices: readonly T[],
+  last: MoveBase | null,
+  random: RandomSource,
+): T {
+  const draw = (hat: readonly T[]): T => hat[Math.floor(Math.min(0.999999, Math.max(0, random())) * hat.length)];
+  const others = choices.filter((choice) => choice.move !== last);
+  if (others.length === 0 || others.length === choices.length) {
+    return draw(choices);
+  }
+  const drawn = draw(others);
+  if (makesYouWorse(drawn.move) || (last !== null && makesYouWorse(last))) {
+    return drawn;
+  }
+  return draw(choices.filter((choice) => !makesYouWorse(choice.move)));
 }
 
 /**
@@ -374,7 +397,7 @@ export function chooseTrainerMove(
   const foes = engagedSlots(state, opposing(user.side));
   const targets: readonly (SlotRef | undefined)[] = foes.length > 0 ? foes : [undefined];
   const firstTurn = (state.turnsPlayed ?? 0) === 0;
-  const scored: { readonly moveIndex: number; readonly target?: SlotRef; readonly score: number }[] = [];
+  const scored: { readonly moveIndex: number; readonly move: MoveBase; readonly target?: SlotRef; readonly score: number }[] = [];
   const worth = movesWorthATurn(state, user);
   self.moves.forEach((move, moveIndex) => {
     if (!worth.includes(moveIndex)) {
@@ -413,6 +436,7 @@ export function chooseTrainerMove(
       score += selfKoViability(state, user, base, target, random);
       scored.push({
         moveIndex,
+        move: base,
         ...(base.target === MoveTarget.Self || base.effects.weather !== undefined || target === undefined
           ? {}
           : { target }),
@@ -423,8 +447,15 @@ export function chooseTrainerMove(
   if (scored.length === 0) {
     return null;
   }
-  const top = Math.max(...scored.map((entry) => entry.score));
-  const best = scored.filter((entry) => entry.score === top);
-  const chosen = best.length === 1 ? best[0] : best[Math.floor(Math.min(0.999999, Math.max(0, random())) * best.length)];
+  const bestOf = (entries: typeof scored): typeof scored => {
+    const top = Math.max(...entries.map((entry) => entry.score));
+    return entries.filter((entry) => entry.score === top);
+  };
+  // The best there is, unless that is only what it used last to make the
+  // other side worse: then the next best.
+  const again = (entry: (typeof scored)[number]): boolean => entry.move === self.lastMove && makesYouWorse(entry.move);
+  const best = bestOf(scored);
+  const fresh = scored.filter((entry) => !again(entry));
+  const chosen = drawMove(best.every(again) && fresh.length > 0 ? bestOf(fresh) : best, self.lastMove, random);
   return { moveIndex: chosen.moveIndex, ...(chosen.target ? { target: chosen.target } : {}) };
 }
