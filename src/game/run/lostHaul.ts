@@ -81,7 +81,7 @@ export function lostHaulBag(haul: LostHaul, position: GridPosition, outFor?: Ite
 
 /** The haul's bag as the cache it is searched as, said to be the player's own. */
 export function lostHaulPoi(bag: TrainerBag): WorldPoi {
-  return { ...bagAsPoi(bag), description: 'Your things, where you fell last raid.' };
+  return { ...bagAsPoi(bag), description: 'Your things, where you fell last raid. Last chance!' };
 }
 
 /** What the result of a lost raid says under what waits where the player fell: the plan's own words. */

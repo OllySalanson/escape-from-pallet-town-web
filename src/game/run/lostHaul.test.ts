@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { haulLandingLine, LOST_HAUL_BAG_ID, LOST_HAUL_LABEL, lostHaulBag, lostHaulOf, lostHaulPoi, readLostHaul, waitingLine } from './lostHaul';
+import { haulLandingLine, LOST_HAUL_BAG_ID, LOST_HAUL_LABEL, LOST_HAUL_PIT_LINE, lostHaulBag, lostHaulOf, lostHaulPoi, readLostHaul, waitingLine } from './lostHaul';
 import { isBagId } from '../world/trainerBags';
 
 const AT = { x: 102, y: 174 };
@@ -55,7 +55,9 @@ describe('a lost haul kept one raid', () => {
       best: 'basic',
     });
     expect(isBagId(bag.id)).toBe(true);
-    expect(lostHaulPoi(bag).description).toMatch(/one raid/);
+    // That this raid is the only one is said at the rail and at the bag, in the same words.
+    expect(lostHaulPoi(bag).description).toMatch(/Last chance!$/);
+    expect(LOST_HAUL_PIT_LINE).toMatch(/LAST CHANCE!$/);
     expect(waitingLine('PIDGEY')).toBe('PIDGEY was waiting by your things!');
     // The thing a mission's raid is out for comes to light first.
     const keyHaul = { ...haul, items: [{ itemId: 'money' as const, quantity: 10 }, { itemId: 'bolthole-key' as const, quantity: 1 }] };
