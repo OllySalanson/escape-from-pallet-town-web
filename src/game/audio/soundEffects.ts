@@ -897,6 +897,7 @@ export const SOUND_EFFECTS = {
   },
   blueScan: {
     channel: 'hall',
+    ducksMusic: true,
     moment: "BLUE's POKéDEX reads its way along the ground to you",
     tones: [
       sq(784, 0.03, 0.04), sq(1047, 0.03, 0.04, 0.05),
@@ -920,6 +921,7 @@ export const SOUND_EFFECTS = {
   },
   lanceWings: {
     channel: 'hall',
+    ducksMusic: true,
     moment: 'The shadow of something with wings comes over LANCE and over you, and so does what it is the shadow of',
     tones: [
       held(sweep(noise(300, 0.3, 0.05), 1500)),

@@ -182,7 +182,7 @@ describe('the sound-effect vocabulary', () => {
       }
     }
     // Everybody in the stands, a hunter's own way in, and the radio.
-    for (const name of ['crowdRoar', 'crowdCheer', 'crowdClap', 'crowdGroan', 'standsOoh', 'standsGasp', 'applause', 'loreleiIce', 'brunoStamp', 'agathaShadow', 'oakRings'] as const) {
+    for (const name of ['crowdRoar', 'crowdCheer', 'crowdClap', 'crowdGroan', 'standsOoh', 'standsGasp', 'applause', 'loreleiIce', 'brunoStamp', 'agathaShadow', 'blueScan', 'lanceWings', 'oakRings'] as const) {
       expect(ducking).toContain(name);
     }
     // The rhythmic alerts would hold the music down for a whole chase.
