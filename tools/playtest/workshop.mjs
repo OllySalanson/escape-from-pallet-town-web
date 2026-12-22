@@ -3,9 +3,10 @@
 // come in (`src/game/base/workshopShown.ts`).
 //
 //   node tools/playtest/workshop.mjs <test-mode build url> <out-dir> [after|before]
-//        [--at=nothing,partway,ready,standing,all] [--sizes=1280x720,portrait,small] [--knocks]
+//        [--at=first,nothing,partway,ready,standing,all] [--sizes=1280x720,portrait,small] [--knocks]
 //
-// `--at` is the save it is stood at with: no part put by; some of four of them;
+// `--at` is the save it is stood at with: nobody has ever seen it, and his
+// slate is clean but for the one he means; no part put by; some of four of them;
 // the parts of RESCUE I; three machines standing and the BEACON's parts put by;
 // and all seven standing. `--sizes` is a window, or a phone of `phone.mjs`,
 // which is then played by touch alone. `--knocks` films BROCK coming over to a
@@ -32,6 +33,7 @@ const before = which === 'before';
 const knocking = args.includes('--knocks');
 const ALL = ['radio-mast', 'beacon', 'secure-locker-1', 'secure-locker-2', 'recovery-bay-1', 'recovery-bay-2', 'quarantine-ward'];
 const STAGES = {
+  first: { items: {}, built: [], unseen: true },
   nothing: { items: {}, built: [] },
   partway: { items: { 'radio-valve': 2, 'parts-crate': 1, 'linen-roll': 2, 'lamp-oil': 1 }, built: [] },
   ready: { items: { 'parts-crate': 5, 'radio-valve': 1 }, built: [] },
@@ -62,9 +64,9 @@ console.log(faults.length === 0 ? 'all as it should be' : `${faults.length} faul
 process.exitCode = faults.length === 0 || before ? 0 : 1;
 
 async function play(stage, size) {
-  const { items, built } = STAGES[stage];
+  const { items, built, unseen = false } = STAGES[stage];
   const { page, phone, frames, wait, real, base, shot, until, key, check, press, openBy, crossToTheButton } = await standInTheHall(browser, {
-    url, out, stage: 'twentieth', name: stage, size, faults, items, at: AT, room: 'brocks-workshop', save: { workshopUpgrades: built },
+    url, out, stage: 'twentieth', name: stage, size, faults, items, at: AT, room: 'brocks-workshop', save: { workshopUpgrades: built, workshopShown: !unseen },
   });
   await shot('1-his-room');
   await openBy('Space');
@@ -153,6 +155,22 @@ async function play(stage, size) {
   const opening = await seen();
   console.log(`     on ${first.chosen}: ${opening.name} | ${opening.does} | ${opening.says}`);
   fits(opening, 'as it opens');
+  if (unseen) {
+    check(opening.hung.length === 1 && opening.hung[0].id === 'secure-locker-1', `the first time there is only the one he means (${opening.hung.map(({ id }) => id)})`);
+    check(await page.evaluate(`getComputedStyle(document.querySelector('[data-machine]')).opacity === '0' && !document.querySelector('[data-mark]')`), 'and nothing on his slate behind it');
+    await act();
+    await frames(4);
+    check(await page.evaluate(sceneIs('workshop')), 'it cannot be built yet, and nobody goes anywhere');
+    if (phone) await press(...middle(opening.close));
+    else await key('Escape');
+    await until(`${sceneIs('base')} && !${sceneIs('workshop')}`, 'his room again');
+    await wait(600);
+    await openBy('Space');
+    await opened('his workshop the second time');
+    check((await seen()).hung.length === 7, 'the next time, all seven are up there');
+    await shot('3-the-next-time');
+    return;
+  }
   const wanted = { nothing: 'secure-locker-1', ready: 'secure-locker-1', standing: 'beacon' }[stage];
   if (wanted) check(first.chosen === wanted, `it opens on ${wanted} (${first.chosen})`);
 

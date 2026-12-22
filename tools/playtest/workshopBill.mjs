@@ -143,8 +143,8 @@ try {
   await sleep(800);
 
   // --- Brock ---------------------------------------------------------------
-  // Every mission home: before the first of them OAK takes a player to THE RAID ARENA, and this walks to BROCK.
-  await editSave(`(save) => { save.raidProgress = ${WHOLE_HARBOUR}(save.raidProgress); }`);
+  // Home from raids with every mission done: before that OAK takes a player to THE RAID ARENA, and this walks to BROCK.
+  await editSave(`(save) => { save.raidProgress = { ...${WHOLE_HARBOUR}(save.raidProgress), firstContractExtracted: true, raidRecord: { 'greystone-vale': { deployed: 20, extracted: 20, wiped: 0 } } }; }`);
   await editSave((save) => {
     save.stash.items['parts-crate'] = 4;
     save.stash.items['linen-roll'] = 4;

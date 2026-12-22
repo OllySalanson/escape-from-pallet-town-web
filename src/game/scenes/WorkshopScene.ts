@@ -28,6 +28,8 @@ export interface WorkshopSceneData {
   readonly you: string;
   /** The one it opens on, rather than the next he would build. */
   readonly build?: string;
+  /** Nobody has seen his workshop on this save before: the one he means, and nothing else to choose from. */
+  readonly firstTime?: boolean;
   /** Asked as the screen closes: out into the yard with it, to choose where it stands. */
   readonly places: (ask: PlacingAsk) => void;
 }
@@ -168,6 +170,7 @@ export class WorkshopScene extends Phaser.Scene implements ProvidesFeedbackConte
         room,
         shown,
         touch: touchPlay(),
+        ...(asked.firstTime ? { only: this.chosen } : {}),
         you: nearPicture(this, asked.you, getIdleFrame('right')),
         pictures: (id) => this.pictures(id),
       }),

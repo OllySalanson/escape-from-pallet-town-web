@@ -9714,6 +9714,11 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   box-shadow: none;
   outline: none;
 }
+/* The first time, his slate is clean: only the one between them, which the cursor is on all the same. */
+.pixel-ui .kit-room .works-hung.is-unseen {
+  opacity: 0;
+  pointer-events: none;
+}
 .pixel-ui .kit-room .works-hung > img {
   position: absolute;
   left: calc(50% - var(--u) * var(--w) / 2);

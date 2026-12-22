@@ -64,7 +64,7 @@ try {
   await page.waitFor(`localStorage.getItem('${SAVE_KEY}') !== null`, { what: 'the save' });
   const game = await page.evaluate(`localStorage.getItem('${SAVE_KEY}')`);
   /** In that room of the harbour, with four missions home and these parts put by. */
-  const goInto = async (room, parts) => {
+  const goInto = async (room, parts, extra = {}) => {
     const save = JSON.parse(game);
     Object.assign(save.raidProgress, {
       raidRecord: { 'greystone-vale': { deployed: 5, extracted: 5, wiped: 0 } },
@@ -75,6 +75,7 @@ try {
       firstWordsHeard: ['lab', 'stakes', 'benchCatch'],
       keysLearned: ['walk', 'look', 'rail'],
       errands: MISSION_LADDER.slice(0, 4).map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 0 })),
+      ...extra,
     });
     Object.assign(save.stash.items, { 'poke-ball': 10, potion: 5, ...parts });
     await page.evaluate(`localStorage.setItem('${SAVE_KEY}', ${JSON.stringify(JSON.stringify(save))})`);
@@ -83,15 +84,15 @@ try {
     await page.waitFor(`${sceneIs('base')} && ${BASE}.ready && !${BASE}.leaving`, { what: room, timeoutMs: 60_000 });
   };
 
-  // 1. BROCK, spoken to with nothing put by, and with some of it.
-  for (const [what, parts] of [['workshop', {}], ['workshop-part-way', { 'parts-crate': 2, 'linen-roll': 1 }]]) {
-    await goInto('brocks-workshop', parts);
+  // 1. BROCK, spoken to the first time with nothing put by, when his slate is clean but for the one he means, and again with some of it.
+  for (const [what, parts, hung] of [['workshop', {}, 1], ['workshop-part-way', { 'parts-crate': 2, 'linen-roll': 1 }, 7]]) {
+    await goInto('brocks-workshop', parts, { workshopShown: hung > 1 });
     await page.evaluate(`void ${BASE}.speakToKeeper(${BASE}.place.room.room, ${BASE}.place.room.room.screen)`);
     for (let guard = 0; guard < 40 && !(await page.evaluate(sceneIs('workshop'))); guard += 1) {
       await pad('.tp-ok', 'Space');
       await sleep(250);
     }
-    await page.waitFor(`document.querySelectorAll('[data-machine]').length === 7`, { what: "BROCK'S WORKSHOP" });
+    await page.waitFor(`document.querySelectorAll('[data-machine]').length === ${hung}`, { what: "BROCK'S WORKSHOP" });
     await sleep(800);
     await shot(what);
     const near = await page.evaluate(`({ chosen: ${GAME}.scene.getScene('workshop').describeForTest().chosen, marked: [...document.querySelectorAll('.is-looked-at')].map((each) => each.dataset.machine) })`);
@@ -139,11 +140,7 @@ try {
     w.rebuildMapInPlace(); return way; })()`);
   await sleep(400);
   await page.tap(way, 120);
-  await page.waitFor(`${WORLD}.describeForTest().search?.footer?.some((line) => line.includes('ALL'))`, { what: 'the search', timeoutMs: 30_000 }).catch(async (error) => {
-    await shot('no-search');
-    console.log(await page.evaluate(`JSON.stringify({ way: ${JSON.stringify(way)}, tile: ${WORLD}.currentTile, search: ${WORLD}.describeForTest().search ?? null, bag: ${WORLD}.runSession?.trainerBags?.['bag:new-phone'] ?? null, moment: ${WORLD}.describeForTest() })`));
-    throw error;
-  });
+  await page.waitFor(`${WORLD}.describeForTest().search?.footer?.some((line) => line.includes('take all'))`, { what: 'the search', timeoutMs: 30_000 });
   await sleep(2500);
   await shot('bag-open');
   const held = await page.evaluate(`JSON.stringify(${WORLD}.describeForTest().search)`);
