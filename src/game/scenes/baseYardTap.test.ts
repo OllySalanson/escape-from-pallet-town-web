@@ -14,7 +14,8 @@ vi.mock('phaser', () => ({
   },
 }));
 
-import type { GridPosition } from '../movement/gridMovement';
+import { audioManager } from '../audio/AudioManager';
+import { nextTileFromDirection, type Direction, type GridInputState, type GridPosition } from '../movement/gridMovement';
 import { BaseScene } from './BaseScene';
 
 // A local stood at (40,40) on open ground; the player four tiles below them.
@@ -27,6 +28,22 @@ interface YardStandIn {
   pointInYard(tile: GridPosition, byTouch?: boolean): void;
   tryInteract: () => void;
   isBlocked: (tile: GridPosition) => boolean;
+  followWalkPlan(input: GridInputState): GridInputState | null;
+}
+
+const NO_KEYS = { up: false, down: false, left: false, right: false };
+
+/** The walk asked for, walked a step at a time as the scene does it: whatever is in the way is walked into and not through. */
+function walkIt(scene: YardStandIn, meanwhile: (steps: number) => void = () => undefined): void {
+  for (let steps = 0; scene.walkPlan && steps < 60; steps += 1) {
+    meanwhile(steps);
+    const asked = scene.followWalkPlan(NO_KEYS);
+    const way = (['up', 'down', 'left', 'right'] as const).find((each: Direction) => asked?.[each]);
+    const next = way && nextTileFromDirection(scene.currentTile, way);
+    if (next && !scene.isBlocked(next)) {
+      scene.currentTile = next;
+    }
+  }
 }
 
 function yard(): YardStandIn & { talked: number } {
@@ -97,5 +114,39 @@ describe('a tap in the harbour yard', () => {
     scene.isBlocked = (tile: GridPosition) => tile.y < 44 || tile.y > 44 || tile.x < 38 || tile.x > 42;
     scene.pointInYard({ x: 40, y: 30 }, true);
     expect(scene.walkPlan).toBeNull();
+  });
+
+  it('goes round somebody who steps into the way, and still ends in front of whoever it was for', () => {
+    const scene = yard();
+    const crossing = { x: 40, y: 42 };
+    let before: GridPosition | null = null;
+    scene.pointInYard(LOCAL);
+    scene.isBlocked = (tile: GridPosition) => [LOCAL, crossing].some((each) => tile.x === each.x && tile.y === each.y);
+    let stoodStill = 0;
+    walkIt(scene, () => {
+      stoodStill += scene.currentTile === before ? 1 : 0;
+      before = scene.currentTile;
+    });
+    expect(stoodStill, 'frames spent going nowhere').toBe(0);
+    expect(Math.abs(scene.currentTile.x - LOCAL.x) + Math.abs(scene.currentTile.y - LOCAL.y), 'beside them').toBe(1);
+    expect(nextTileFromDirection(scene.currentTile, scene.facing as Direction)).toEqual(LOCAL);
+    expect(scene.talked).toBe(1);
+  });
+
+  it('stops where it is, and opens nothing, when there is no way left to get there', () => {
+    const denied = vi.spyOn(audioManager, 'play').mockReturnValue(true);
+    const scene = yard();
+    scene.pointInYard(LOCAL);
+    walkIt(scene, (steps) => {
+      if (steps === 1) {
+        // Off the map is solid in the yard itself, which is what ends the search.
+        scene.isBlocked = (tile: GridPosition) => tile.y < 43 || tile.y > 50 || tile.x < 30 || tile.x > 50;
+      }
+    });
+    expect(scene.currentTile).toEqual({ x: 40, y: 43 });
+    expect(scene.walkPlan).toBeNull();
+    expect(scene.talked).toBe(0);
+    expect(denied).toHaveBeenCalledWith('denied');
+    denied.mockRestore();
   });
 });
