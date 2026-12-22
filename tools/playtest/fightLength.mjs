@@ -102,11 +102,17 @@ try {
       textures.addCanvas = (key, ...rest) => add(textures.exists(key) ? key + '-' + (named += 1) : key, ...rest);
       textures.__numbered = true;
     }
+    // A lost fight ends the raid, and the next round wants it still going: the
+    // ending is noted instead of settled, and the world stood back up as it was.
+    window.__fightLost = false;
+    window.__raidAsItWas = { ...world.raidCarriage(), party: new world.party.constructor([new Pokemon(lead.base, ${level})]) };
+    ${GAME}.scene.getScene('battle').resolveRunWipe = () => { window.__fightLost = true; };
     world.scene.start('battle', { ...world.raidCarriage(), party, trainer, hunterBattle: false, weather: world.currentWeather() });
     return trainer.party.map((each) => each.base.name + ' ' + each.level).join(', ');
   })()`);
 
   const look = () => page.evaluate(`(() => {
+    if (window.__fightLost) return { over: true, lost: true };
     if (!${sceneIs('battle')}) return { over: true };
     const battle = ${GAME}.scene.getScene('battle');
     if (!battle.state) return { mode: 'starting' };
@@ -157,7 +163,10 @@ try {
       const total = () => Object.values(spent).reduce((sum, ms) => sum + ms, 0);
       while (total() < GIVE_UP_MS) {
         const seen = await look();
-        if (seen.over) break;
+        if (seen.over) {
+          if (seen.lost) await page.evaluate(`${GAME}.scene.getScene('battle').scene.start('world', window.__raidAsItWas)`);
+          break;
+        }
         last = seen;
         if (seen.line && seen.mode !== 'main' && seen.line !== lines.at(-1)?.text) {
           if (lines.length > 0 && !lines.at(-1).whole && seen.line.startsWith(lines.at(-1).text)) lines.at(-1).text = seen.line;
