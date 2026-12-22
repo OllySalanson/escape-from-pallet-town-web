@@ -164,6 +164,12 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
         currentTile: { x: doorstep.x + 2, y: doorstep.y + 4 },
         isBlocked: () => false,
         escortPlan: () => (way ? plan : null),
+        // The film of it comes first (`baseFilms.test.ts`), with nothing said until it is over.
+        theEnding: (then: () => void) => {
+          expect(said).toEqual([]);
+          went.push('the ending');
+          then();
+        },
         hearFirstWords: (id: string) => savedGame.raidProgress.firstWordsHeard.push(id),
         startCheer: (_show: unknown, words: { lines(): readonly string[]; then(): void }) => say(words.lines(), [], () => words.then()),
         say,
@@ -179,11 +185,11 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
     expect(shown.scene.escort).toMatchObject({ phase: 'walking', spot: doorstep });
     expect(shown.savedGame.raidProgress.firstWordsHeard).toEqual(['harbourAwake']);
     shown.scene.escort!.arrive();
-    expect(shown.went).toEqual([{ savedGame: shown.savedGame, room: CHOOSING_ROOM, throughDoor: true, escort: 'rail' }]);
+    expect(shown.went).toEqual(['the ending', { savedGame: shown.savedGame, room: CHOOSING_ROOM, throughDoor: true, escort: 'rail' }]);
 
     for (const { said, went } of [goesBack(['vale-gym-misty']), goesBack([], false)]) {
       expect(said).toEqual(HARBOUR_AWAKE_LINES);
-      expect(went).toEqual(['alone']);
+      expect(went).toEqual(['the ending', 'alone']);
     }
   });
 

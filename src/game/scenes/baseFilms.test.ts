@@ -152,3 +152,37 @@ describe('a piece of the harbour come home', () => {
     });
   });
 });
+
+describe('the ending', () => {
+  const ending = (pictures = true) => {
+    const stood = harbour(['medicine-bag'], pictures);
+    const postersPutUp = vi.fn();
+    const takenDown = vi.fn();
+    Object.assign(stood.scene, { posters: { destroy: takenDown }, partner: { figureTexture: 'follower-charmander' }, playerTexture: 'character', putThePostersUp: postersPutUp });
+    const theEnding = (stood.scene as unknown as { theEnding(then: () => void): void }).theEnding.bind(stood.scene);
+    return { ...stood, theEnding, postersPutUp, takenDown };
+  };
+
+  it('is seen once a save, with the player and whoever is with them in it, and the harbour has its own say after it', () => {
+    const { theEnding, launched, postersPutUp, takenDown } = ending();
+    const then = vi.fn();
+    theEnding(then);
+    expect(launched[0]).toMatchObject({ film: 'ending', told: { player: 'character', partner: { kind: 'player', textureKey: 'follower-charmander' } } });
+    expect(then, 'not while it plays').not.toHaveBeenCalled();
+    launched[0].then({ scene: { stop: () => undefined } } as never);
+    expect(then).toHaveBeenCalledTimes(1);
+    expect([takenDown.mock.calls.length, postersPutUp.mock.calls.length], 'and the posters are the town\'s now').toEqual([1, 1]);
+    theEnding(then);
+    expect(launched).toHaveLength(1);
+    expect(then).toHaveBeenCalledTimes(2);
+  });
+
+  it('holds nobody up when its pictures have not come', () => {
+    const { theEnding, launched, seen } = ending(false);
+    const then = vi.fn();
+    theEnding(then);
+    expect(launched).toHaveLength(0);
+    expect(then).toHaveBeenCalledTimes(1);
+    expect(seen, 'it is still there to be seen').toEqual([]);
+  });
+});

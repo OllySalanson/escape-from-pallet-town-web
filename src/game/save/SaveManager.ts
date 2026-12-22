@@ -32,6 +32,7 @@ import { honoursEarned, honoursWorn, isHonourId, readHonours, type HonourId } fr
 import { isWearableId } from '../look/wearables';
 import { getWorkshopUpgrade, takePayment, type PaymentCheck } from '../hub/workshop';
 import { BASE_FIXTURES, type FixturePlaces } from '../base/fixtures';
+import { endingSeen } from '../base/harbourAwake';
 import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted, hasLifted } from '../base/harbourCloud';
 import { missionTitle, withMissionPiecesEarned, withMissionsGiven } from '../base/bankMissions';
 import { readLostHaul, type LostHaul } from '../run/lostHaul';
@@ -1158,6 +1159,8 @@ export type SaveSummary =
        * (`ui/titleOvercast.ts`).
        */
       readonly piecesHome?: number;
+      /** They have seen the last of TEAM PLANET (`film/ending.ts`). */
+      readonly ended?: true;
       /** The partner's species, for the title screen to run beside the trainer. */
       readonly partner?: string;
       /** What the player wears, for the title screen's trainer; absent is the classic look. */
@@ -1244,7 +1247,7 @@ export class SaveManager {
       badges: wonBadges(game).length,
       raids: raidsDeployed(progress),
       ...(mission ? { mission } : {}),
-      ...(piecesHome < CLOUD_BANK_COUNT ? { piecesHome } : {}),
+      ...(endingSeen(progress) ? { ended: true } : { piecesHome }),
       ...(partner ? { partner: partner.pokemon.base.id } : {}),
       ...(progress.look ? { look: progress.look } : {}),
       ...(honoursWorn(progress).length > 0 ? { honours: honoursWorn(progress) } : {}),

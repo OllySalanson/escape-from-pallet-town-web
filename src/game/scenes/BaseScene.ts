@@ -422,7 +422,7 @@ import { SeaTelescopeView } from '../base/seaTelescopeView';
 import { landingJumpedFrom, landingToOpenOn, type LastLanding } from '../base/edgeShown';
 import { everyGymBeatenDue, everyGymBeatenLines, valeBadges } from '../base/everyGymBeaten';
 import { CheerView, everyGymBeatenShow, harbourAwakeShow, type CheerShow } from '../base/cheerView';
-import { HARBOUR_AWAKE_LINES, harbourAwakeDue } from '../base/harbourAwake';
+import { endingDue, endingSeen, HARBOUR_AWAKE_LINES, harbourAwakeDue } from '../base/harbourAwake';
 import { firstGymDue, GYM_TELESCOPE, gymOnTheGlass, OAK_TO_THE_TELESCOPE, OAK_WAITS_IN_THE_HALL } from '../base/firstGym';
 import { vaultOf } from '../hub/nextStep';
 import { seaHourAt, turnBehind } from '../base/seaTelescope';
@@ -2547,7 +2547,10 @@ export class BaseScene extends Phaser.Scene {
     } else if (!room && !this.visit && !isPlaytestRun() && harbourAwakeDue(this.savedGame.raidProgress)) {
       // The last of the harbour's cloud, for a player who was not out in the
       // yard when its last thing was handed over (a reload, or a room).
-      this.beginHarbourAwake();
+      this.theEnding(() => this.beginHarbourAwake());
+    } else if (!room && !this.visit && !isPlaytestRun() && endingDue(this.savedGame.raidProgress)) {
+      // Everything home before there was an ending to see.
+      this.theEnding(() => undefined);
     } else if (!room && !this.visit && mapsMovedNews(this.savedGame.raidProgress)) {
       this.hearFirstWords('moved');
       this.say(FIRST_WORDS.moved.lines, []);
@@ -5555,12 +5558,31 @@ export class BaseScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * The last thing taken is home and handed over: how TEAM PLANET lose, and
+   * everybody out (`film/ending.ts`), once a save; and then the harbour's own
+   * celebration, or whatever `then` is.
+   */
+  private theEnding(then: () => void): void {
+    const goOn = (): void => {
+      this.posters?.destroy();
+      this.posters = null;
+      this.putThePostersUp();
+      then();
+    };
+    const figure = this.partner?.figureTexture;
+    const partner = figure ? ({ kind: 'player', textureKey: figure } as const) : null;
+    if (!this.showFilm('ending', { progress: this.savedGame.raidProgress, player: this.playerTexture, name: houseName(), partner }, goOn, true)) {
+      then();
+    }
+  }
+
   /** TEAM PLANET's posters of the player, on the town's walls once they have been dropped (`base/wantedPosters.ts`): `arriving` ones go up as they look. */
   private putThePostersUp(arriving = false): void {
     if (this.place.room || this.visit || this.posters || !postersAreUp(this.savedGame.raidProgress)) {
       return;
     }
-    this.posters = new WantedPostersView(this, this.playerTexture, arriving && !this.still);
+    this.posters = new WantedPostersView(this, this.playerTexture, { arriving: arriving && !this.still, ours: endingSeen(this.savedGame.raidProgress) });
   }
 
   /** The poster of the player on this tile of wall, where there is one to be seen. */
@@ -6088,17 +6110,19 @@ export class BaseScene extends Phaser.Scene {
     if (harbourAwakeDue(this.savedGame.raidProgress)) {
       const [awake, lab] = HARBOUR_AWAKE_LINES;
       // And no gym beaten yet, he walks them to the telescope from it (`base/firstGym.ts`), his second line said on the way out.
-      this.beginHarbourAwake({
-        from: oak.tile,
-        lines: [awake],
-        then: () => {
-          if (firstGymDue(this.savedGame.raidProgress) && !this.visit) {
-            this.oakWalksYouToTheRail(escort, oak, { lines: [OAK_TO_THE_TELESCOPE], read: () => undefined, ifAlone: [lab] }, home);
-          } else {
-            this.say([lab], [oak.tile], home);
-          }
-        },
-      });
+      this.theEnding(() =>
+        this.beginHarbourAwake({
+          from: oak.tile,
+          lines: [awake],
+          then: () => {
+            if (firstGymDue(this.savedGame.raidProgress) && !this.visit) {
+              this.oakWalksYouToTheRail(escort, oak, { lines: [OAK_TO_THE_TELESCOPE], read: () => undefined, ifAlone: [lab] }, home);
+            } else {
+              this.say([lab], [oak.tile], home);
+            }
+          },
+        }),
+      );
       return;
     }
     const labAwake = hasLifted('lab', cloudBanksLifted(this.savedGame.raidProgress));
@@ -14182,7 +14206,7 @@ export class BaseScene extends Phaser.Scene {
       const goOn = ending
         ? (): void => {
             then();
-            this.beginHarbourAwake();
+            this.theEnding(() => this.beginHarbourAwake());
           }
         : then;
       // Walked home by Oak, it waits for his lab to wake (`joyWokeTheSquare`).
