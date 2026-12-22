@@ -52,7 +52,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'when'],
     names: 'THE GREY STONES',
     ringsOver: 'HIGH MOOR',
-    line: 'RUMOUR: At dusk the tall stone at THE GREY STONES on HIGH MOOR throws its shadow on something. Nobody agrees what.',
+    line: "RUMOUR: At dusk, one of THE GREY STONES on HIGH MOOR throws its shadow on something.",
   },
   {
     id: 'angler-red-one',
@@ -61,7 +61,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'bring'],
     names: 'THE TARN',
     ringsOver: 'GREYSTONE PEAKS',
-    line: 'There\'s a red one in THE TARN up in GREYSTONE PEAKS. Took my rod, my hat and my nerve. You\'d want a rod of your own.',
+    line: "There's a red one in THE TARN in GREYSTONE PEAKS. It took my rod. Bring your own.",
   },
   {
     id: 'sailor-tappers-sunday',
@@ -70,7 +70,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'when'],
     names: 'THE TAPPERS’ CAMP',
     ringsOver: 'PINE HOLLOW',
-    line: 'Ran a tapper out to PINE HOLLOW once. Said they never work a Sunday - leave something for whoever comes by THE TAPPERS\' CAMP.',
+    line: "No work on a Sunday at THE TAPPERS' CAMP in PINE HOLLOW. They leave something for callers.",
   },
   {
     id: 'spyglass-lost-fold',
@@ -88,7 +88,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'bring'],
     names: 'Greystone Caves B1F',
     ringsOver: 'TANGLEWOOD',
-    line: 'BILL: Old shells are my weakness! Somebody saw some in the sand on B1F of the GREYSTONE CAVES. You would need to dig: lead with a GROUND type, or pack a PICKAXE.',
+    line: "BILL: Old shells in the sand on B1F of the GREYSTONE CAVES! Lead with a GROUND type, or pack a PICKAXE.",
   },
   {
     id: 'board-cracked-crag',
@@ -106,7 +106,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'bring'],
     names: "SMUGGLERS' COVE",
     ringsOver: "SMUGGLERS' COVE",
-    line: "Old Rook in SMUGGLERS' COVE swears there's a chest under the sand there. Only ever found with the whole CHART, he says - torn in four, it was.",
+    line: "There's a chest under the sand in SMUGGLERS' COVE. You'd want the whole CHART, all four bits.",
   },
   {
     id: 'board-navvies-wager',
@@ -115,7 +115,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'bring'],
     names: 'THE NAVVIES’ CAMP',
     ringsOver: 'GREYSTONE PEAKS',
-    line: 'RUMOUR: The foreman at THE NAVVIES\' CAMP will wager anything against a Pokémon that leads with its fists.',
+    line: "RUMOUR: The foreman at THE NAVVIES' CAMP will bet anything against a Pokémon that leads with its fists.",
   },
   {
     id: 'clerk-sleeper',
@@ -125,7 +125,7 @@ export const RUMOURS: readonly Rumour[] = [
     names: 'THE BEE WOOD',
     ringsOver: 'PINE HOLLOW',
     // After her welcome, not before it, and with no name tag no other line of hers wears (the harbour critic tour).
-    line: "See that POKé FLUTE on the shelf? A woodsman swapped for one last year. Something huge sleeps in THE BEE WOOD in PINE HOLLOW, he said.",
+    line: "See that POKé FLUTE on the shelf? Something huge sleeps in THE BEE WOOD in PINE HOLLOW.",
   },
   {
     id: 'sailor-drowned-bell',
@@ -134,7 +134,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'when'],
     names: 'THE DROWNED TOWN',
     ringsOver: 'THE SUNKEN QUARTER',
-    line: "Ran a diver out to THE DROWNED TOWN once. Swore the old church bell answers a pull at LOW WATER - a minute in, and gone by two.",
+    line: "The church bell in THE DROWNED TOWN answers a pull at LOW WATER. A minute in, and gone by two.",
   },
   // The third wave: the Pokemon the vale has nowhere else (`secrets.ts`).
   {
@@ -144,7 +144,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'when'],
     names: 'THE LOST PICNIC',
     ringsOver: 'TANGLEWOOD',
-    line: 'RUMOUR: Nobody who stops at THE LOST PICNIC in TANGLEWOOD after dark gets home the same day. They are found asleep on their feet.',
+    line: "RUMOUR: Stop at THE LOST PICNIC in TANGLEWOOD after dark, and you fall asleep on your feet.",
   },
   {
     id: 'sailor-sticky-tongue',
@@ -153,7 +153,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'bring'],
     names: 'THE CIDER PRESS',
     ringsOver: 'ORCHARD TERRACES',
-    line: 'Took on cider at THE CIDER PRESS in ORCHARD TERRACES. Every barrel licked clean round the bung! Whatever does it comes out for a BERRY in your pack.',
+    line: "Something licks the barrels clean at THE CIDER PRESS in ORCHARD TERRACES. Pack a BERRY for it.",
   },
   {
     id: 'spyglass-silent-picket',
@@ -162,7 +162,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'bring'],
     names: 'THE POWER STATION',
     ringsOver: 'THE POWER STATION',
-    line: 'One picket outside THE POWER STATION has not shifted a foot in nine years. I have watched. They say he only stirs for a PSYCHIC type walking at your heel.',
+    line: "One picket outside THE POWER STATION never moves. They say he stirs for a PSYCHIC type at your heel.",
   },
   {
     id: 'bill-shadow-in-the-crypt',
@@ -171,7 +171,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'bring'],
     names: 'The Crypt',
     ringsOver: 'THE MOOR CHAPEL',
-    line: 'BILL: THE CRYPT under THE MOOR CHAPEL is the oldest room in the vale! A shadow on its floor belongs to nobody. Old books say it only follows a GHOST type.',
+    line: "BILL: A shadow in THE CRYPT under THE MOOR CHAPEL belongs to nobody! It only follows a GHOST type.",
   },
   // The fourth wave.
   {
@@ -181,7 +181,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'bring'],
     names: 'THE BUTTERFLY RIDE',
     ringsOver: 'TANGLEWOOD',
-    line: 'RUMOUR: The Bug Club swears a pink one comes down THE BUTTERFLY RIDE in TANGLEWOOD. Only ever to see its own kind: lead with a BUG.',
+    line: "RUMOUR: A pink one comes down THE BUTTERFLY RIDE in TANGLEWOOD to see its own kind. Lead with a BUG.",
   },
   {
     id: 'spyglass-eleventh-stone',
@@ -190,7 +190,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'bring'],
     names: 'THE LITTLE STONES',
     ringsOver: 'HIGH MOOR',
-    line: 'I have counted THE LITTLE STONES on HIGH MOOR through this glass every day for a year. Never the same twice. One of them only stirs for somebody up there ALONE.',
+    line: "THE LITTLE STONES on HIGH MOOR: I never count the same twice. One stirs if you go up ALONE.",
   },
   {
     id: 'angler-heron-that-is-not',
@@ -199,7 +199,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'bring'],
     names: 'THE WIDE WATER',
     ringsOver: 'THE CROSSING',
-    line: 'That heron on THE WIDE WATER at THE CROSSING has never once moved for me. They say it looks round at anybody who stands as STILL as it does.',
+    line: "That heron on THE WIDE WATER at THE CROSSING never moves. Stand as STILL as it does, and watch.",
   },
   {
     id: 'bill-light-that-answers',
@@ -208,7 +208,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'bring'],
     names: 'THE OLD LIGHT',
     ringsOver: 'GULL STRAND',
-    line: 'THE OLD LIGHT on GULL STRAND! Not lit in thirty years, and something under it still signals back. It wants its answer in the wrong colours: something SHINY in front.',
+    line: "Something under THE OLD LIGHT on GULL STRAND still signals! Lead with something SHINY.",
   },
   {
     id: 'sailor-kite-thief',
@@ -217,7 +217,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'bring'],
     names: 'WRACKERS’ SAND',
     ringsOver: 'GULL STRAND',
-    line: 'Ran a kite seller out to GULL STRAND once. He came back with no kites. Something on WRACKERS\' SAND takes them, and it will go for anything FLYING.',
+    line: "Something on WRACKERS' SAND at GULL STRAND steals kites. It goes for anything FLYING.",
   },
   {
     id: 'board-lapras-doll',
@@ -226,7 +226,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['where', 'bring'],
     names: 'THE DUCK HIDE',
     ringsOver: 'REEDMERE',
-    line: 'RUMOUR: The doll on the water at THE DUCK HIDE in REEDMERE is no doll. They say it only looks up at DRY boots: somebody who never set foot in the tall grass.',
+    line: "RUMOUR: The doll at THE DUCK HIDE in REEDMERE looks up at DRY boots. Stay out of the tall grass.",
   },
   // THE RUMOUR MILL's own slips: when and what to bring, where the harbour's
   // rumour about the same secret gives where and one of them. Two rumours from
@@ -238,7 +238,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['when', 'bring'],
     names: 'THE TARN',
     ringsOver: 'GREYSTONE PEAKS',
-    line: 'SLIP: Bring a ROD after DARK, and cast where the water is cold and black. Something red takes the line.',
+    line: "SLIP: Bring a ROD after DARK. Something red bites where the water is cold and black.",
   },
   {
     id: 'mill-cracked-crag',
@@ -247,7 +247,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['when', 'bring'],
     names: 'THE GOAT TRACK',
     ringsOver: 'GREYSTONE PEAKS',
-    line: 'SLIP: At DUSK a red crack glows in a boulder up in the peaks. Bring a POKéMON that knows ROCK SMASH.',
+    line: "SLIP: At DUSK a red crack glows up in the peaks. Bring a POKéMON that knows ROCK SMASH.",
   },
   {
     id: 'mill-drowned-bell',
@@ -256,7 +256,7 @@ export const RUMOURS: readonly Rumour[] = [
     gives: ['when', 'bring'],
     names: 'THE DROWNED TOWN',
     ringsOver: 'THE SUNKEN QUARTER',
-    line: "SLIP: A bell rope stands up out of the sea. Pull it at LOW WATER, a minute into a raid - and only once MISTY's CASCADE BADGE is yours.",
+    line: "SLIP: Pull the bell rope in the sea at LOW WATER, a minute in. First win MISTY's CASCADE BADGE.",
   },
 ];
 
