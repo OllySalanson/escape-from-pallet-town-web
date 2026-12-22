@@ -1,3 +1,5 @@
+import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS } from '../run/raidClock';
+
 /**
  * A new save's way into its first raid, which is the one thing it has come for.
  *
@@ -73,6 +75,29 @@ export function showsTheWayToTheArena(progress: FirstRaidProgress): boolean {
  */
 export function yardWayMarkDoor(nobodyCanFight: boolean, centerOpen: boolean): 'arena' | 'stash' {
   return nobodyCanFight && centerOpen ? 'stash' : 'arena';
+}
+
+/**
+ * Whether the raid this save is about to go on is one of its first two, which
+ * run on the short clock.
+ */
+export function isOpeningRaid(progress: FirstRaidProgress): boolean {
+  return isFirstRaid(progress) || isSecondRaid(progress);
+}
+
+/** The clock this save's next raid runs on, before Nurse Joy's healing is taken out of it. */
+export function raidClockFor(progress: FirstRaidProgress): number {
+  return isOpeningRaid(progress) ? OPENING_RAID_DURATION_MS : RAID_DURATION_MS;
+}
+
+/**
+ * How much longer the raid just landed in is than the one before it, on the
+ * one raid where the clock grows - the third, already counted as it lands
+ * (`SaveManager.recordDeployment`) - and nothing on any other. The clock winds
+ * up by it where the player can see (`ui/woundClock.ts`).
+ */
+export function clockGrownBy(progress: FirstRaidProgress, durationMs: number): number {
+  return raidsBegun(progress) === 3 ? Math.max(0, durationMs - OPENING_RAID_DURATION_MS) : 0;
 }
 
 /**

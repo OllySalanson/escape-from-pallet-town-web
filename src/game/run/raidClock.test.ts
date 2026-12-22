@@ -9,7 +9,7 @@ import {
   HUNTER_FLEE_PENALTY_CAP_MS,
   hunterFleePenaltyMs,
 } from './fleePenalty';
-import { RAID_DURATION_MS, formatElapsedClock, formatRaidClock, raidClockProgress } from './raidClock';
+import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS, formatElapsedClock, formatRaidClock, missionRideCalledMs, raidClockProgress } from './raidClock';
 import { FIRST_CONTRACT, RUN_GENERATION_BOUNDS, RUN_INSERTIONS } from './runGeneration';
 
 /** Tiles between two walkable tiles of one map, by breadth-first search. */
@@ -200,5 +200,20 @@ describe('raid clock readings', () => {
     expect(formatElapsedClock(RAID_DURATION_MS)).toBe('5:00');
     expect(formatElapsedClock(65_999)).toBe('1:05');
     expect(formatElapsedClock(-5_000)).toBe('0:00');
+  });
+});
+
+describe("a save's first two raids", () => {
+  it('have two and a half minutes, with half a minute over the slowest of five new players', () => {
+    expect(formatRaidClock(OPENING_RAID_DURATION_MS)).toBe('2:30');
+    // 2:02, the longest any of them was out on either raid (usability test, 15 Dec 2026).
+    expect(OPENING_RAID_DURATION_MS - 122_000).toBeGreaterThanOrEqual(25_000);
+  });
+
+  it("call a held mission's ride in at half a minute, where a full raid does at a minute", () => {
+    expect(missionRideCalledMs(OPENING_RAID_DURATION_MS)).toBe(30_000);
+    expect(missionRideCalledMs(RAID_DURATION_MS)).toBe(60_000);
+    // An explorer run's eight hours do not call it in any sooner.
+    expect(missionRideCalledMs(8 * 3_600_000)).toBe(60_000);
   });
 });

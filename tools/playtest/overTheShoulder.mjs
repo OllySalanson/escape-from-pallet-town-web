@@ -256,8 +256,8 @@ for (const stage of stages) {
         }
         if (!phone) for (let down = 1; down < first.rows.length; down += 1) await key('ArrowDown');
 
-        // Back out, with nothing spent, and up to it again.
-        if (stage !== 'first') {
+        // Back out, with nothing spent, and up to it again. On a first jump there is no way back: Oak has walked them here to go.
+        if (!first.ship) {
           await does('back');
           await until(`!${GAME}.scene.getScene('base').edge && !${GAME}.scene.getScene('base').targetTile && !${GAME}.scene.getScene('base').walkPlan`, 'the hall again');
           await wait(400);

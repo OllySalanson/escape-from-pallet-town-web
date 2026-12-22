@@ -4,6 +4,7 @@ import { STEP_DURATION_MS } from '../movement/stepClock';
 import { RAID_CONTRACTS } from '../objectives';
 import { JOB_WALK_ALLOWANCE, jobsForMap, standingJobWalk } from '../objectives/standingBoard';
 import { CHARMANDER, PokemonParty } from '../pokemon';
+import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS } from '../run/raidClock';
 import { frontDoorFor } from '../run/runGeneration';
 import { DEFAULT_RAID_PROGRESS, SaveManager, type RaidProgress, type RestoredGame, type StorageLike } from '../save/SaveManager';
 import { createStartingStash } from '../stash';
@@ -100,5 +101,14 @@ describe('what the next raid would be', () => {
     const waited = new RaidOutlook(game, now.skyStepped(1), at(12));
     expect([now.light, waited.light]).toEqual(['day', 'dusk']);
     expect(now.clockMs - waited.clockMs).toBe(60_000);
+  });
+
+  it("runs a save's first two raids on the short clock, with no sky to wait for", () => {
+    for (const [deployed, clockMs, skies] of [[0, OPENING_RAID_DURATION_MS, 1], [1, OPENING_RAID_DURATION_MS, 1], [2, RAID_DURATION_MS, 3]] as const) {
+      const game = gameWith({ raidRecord: { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } } });
+      // A sky picked in the hall by somebody who cannot wait for it changes nothing.
+      const outlook = new RaidOutlook(game, skies === 1 ? { sky: 'night' } : {}, at(12));
+      expect([outlook.clockMs, outlook.skies.length, outlook.waitingForSky, outlook.light], `after ${deployed}`).toEqual([clockMs, skies, false, 'day']);
+    }
   });
 });

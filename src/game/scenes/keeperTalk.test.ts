@@ -273,10 +273,11 @@ describe('Joy, at her counter', () => {
 
   /**
    * Charmander came home fainted beside a fit Pidgey: bringing it round is the
-   * one thing she charges for, and somebody can still raid without it.
+   * one thing she charges for, and somebody can still raid without it. Two raids
+   * in, for before either of a save's first two she charges nothing at all.
    */
-  const fainted = (freeHealTaken = true): SaveManager => {
-    const manager = saved(NOTHING_NEW, (stash) => {
+  const fainted = (freeHealTaken = true, deployed = 2): SaveManager => {
+    const manager = saved({ ...NOTHING_NEW, raidRecord: { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } } }, (stash) => {
       const [first] = stash.listPokemon();
       first.pokemon.takeDamage(first.pokemon.maxHp);
       stash.addPokemon(new Pokemon(PIDGEY, 6), 'pidgey-1');
@@ -335,6 +336,17 @@ describe('Joy, at her counter', () => {
     const after = manager.load()!;
     expect(after.pendingRecoveryMs).toBe(0);
     expect(after.freeHealDay).toBe(healDayOf(new Date()));
+  });
+
+  it('heals free before the second raid, and leaves the free heal of the day for a raid that would be charged', () => {
+    const manager = fainted(false, 1);
+    const joy = room(manager, [true]);
+    joy.speak('pokemon-centre', 'stash');
+    expect(joy.asked[0]).toBe("Shall I heal CHARMANDER? It's on the house!");
+    const after = manager.load()!;
+    expect(after.stash.listPokemon()[0].pokemon.isFainted).toBe(false);
+    expect(after.pendingRecoveryMs).toBe(0);
+    expect(after.freeHealDay).toBeUndefined();
   });
 
   it('asks a fit team too, and says so on YES', () => {

@@ -1001,6 +1001,19 @@ room or part of the harbour, sets the hour, starts a new day and opens any
 game, so a driver can click a `[data-board-row]` rather than walk.
 `playtestKit.mjs <url> <dir>` plays all of it and fails on a broken promise.
 
+## A half second, filmed
+
+`feel/clip.mjs <build> <out> --moment=landing` plays the game to one moment and
+films it at the speed a player sees it, 30ms a picture, by stepping the game's
+own clock: a busy machine makes the same film as an idle one. It prints what a
+step cost beside it. A moment is a file in `feel/moments/`, which gets the game
+there and says when to start. `--device=portrait` and `--device=small` film a
+phone (412x915, 375x667) and `--reduced` films a player who asked for less
+motion.
+
+`feel/loop.mjs <out> <before frames> <after frames>` lays two of them side by
+side as one loop, for a pull request.
+
 ## Any map, any ending
 
 A fresh save is offered one insertion, the Floodplain's front door. `deploy.mjs`
@@ -1401,6 +1414,8 @@ real touches through `Input.dispatchTouchEvent`. A step is `{ "tap": [x, y] }`,
 `{ "wait": ms }`, `{ "eval": "js" }` or `{ "shot": "name" }`; `emulateDevice`,
 `touchTap` and `centreOf` are exported for a driver of its own.
 `roomTaps.mjs <test-mode build url> <dir> [--device=iphone|small|narrow] [--only=room,room,raid] [--before]` plays every room of the base by finger alone: something in each tapped and wanted to answer, then its mat, staircase or arch tapped and wanted to let the player out, then the mat of a raid's POKéMON CENTER. The rooms are the doors' own and whatever their stairs lead to, so a new room is played without being named; it fails if one ignores a finger (`docs/screens/room-taps/`).
+
+`clockGrows.mjs <test-mode build url> <out dir> <name> [--phone=portrait|small]` plays the landing of a save's second raid and of its third, and pictures the third as its clock winds itself up from 2:30 to 5:00 (`docs/screens/clock-grows/`). It steps the loop, so every picture is of a known moment.
 
 `labelTaps.mjs <test-mode build url> <dir> [--device=iphone|small|narrow] [--before]` taps the keys the game draws on itself, by real touches on a phone: LOOK DOWN at THE RAID ARENA's rail, BACK on the coin telescope, "stop" and "leave" on POKéMON JUMP, and the ring of a second raid's landing. It fails if one does not do what it says (`docs/screens/label-taps/`). A phone must be emulated before the page opens: Phaser listens for touches only on a page that had them when it started, and a driver that turns them on later is ignored without a word.
 

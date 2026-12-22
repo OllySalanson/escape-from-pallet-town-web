@@ -73,7 +73,6 @@ import { missionRibbonMarkup } from '../ui/missionRibbon';
 import { PokemonParty, type PokemonBase } from '../pokemon';
 import { getSpeciesById } from '../pokemon/species';
 import { activeRunManager } from '../run';
-import { RAID_DURATION_MS } from '../run/raidClock';
 import {
   activeSaveSlot,
   isPlaytestRun,
@@ -144,7 +143,7 @@ import { hunterThreatFor, hunterThreatLine, type HunterThreat } from '../world/h
 import { hardHunterForRaid, hunterRival, rivalForRaid } from '../world/hunters';
 import { HUNTER_TIERS, hunterTeamFor } from '../world/hunter';
 import { isNightRaid } from '../world/nightRaids';
-import { waitableSkies, waitedSkyNote, WAIT_FOR_DARK_MS } from '../base/raidSky';
+import { waitedSkyNote, WAIT_FOR_DARK_MS } from '../base/raidSky';
 import { type WindowLight } from '../base/homeClock';
 import type { GridPosition } from '../movement/gridMovement';
 import { getWorldMap, type WorldMapId, worldMapIds, worldMapMaker, worldMapName } from '../worldMap';
@@ -201,7 +200,7 @@ import { pokedexOwned } from '../hub/pokedex';
 import { owesTheFirstCatch } from '../world/firstCatch';
 import { caughtLegends } from '../world/legends';
 import { awayOnRaid, createRaidInFlight, outOnRaidLine, raidHeartbeat } from '../run/raidInFlight';
-import { isFirstRaid, isSecondRaid } from '../hub/firstRaid';
+import { isFirstRaid, isSecondRaid, raidClockFor } from '../hub/firstRaid';
 import { hasRaidStake } from '../world/raidStake';
 import { JOB_WALK_ALLOWANCE, quickerLandingFor, rewardLine, standingJobWalk } from '../objectives/standingBoard';
 import { STEP_DURATION_MS } from '../movement/stepClock';
@@ -2362,7 +2361,7 @@ export class HubScene extends Phaser.Scene {
     if (this.waitingForSky) {
       return `${waitedSkyNote(this.raidLight)}. SPACE to go now instead.`;
     }
-    const waits = waitableSkies(now);
+    const waits = this.outlook.skies.filter((sky): sky is WindowLight => sky !== undefined);
     return waits.length === 0
       ? `${skyNote(now)}.`
       : `${skyNote(now)}. SPACE to wait on the rim for ${waits.map((sky) => (sky === 'night' ? 'full dark' : 'dusk')).join(' or ')}: some things in the vale only happen then, and it costs ${formatRecoveryClock(WAIT_FOR_DARK_MS)} of the raid clock.`;
@@ -3095,7 +3094,7 @@ export class HubScene extends Phaser.Scene {
       ...(this.pendingRecoveryMs > 0 ? [`${formatRecoveryClock(this.pendingRecoveryMs)} for Joy's healing`] : []),
       ...(wait ? [wait] : []),
     ];
-    return less.length === 0 ? `${have}.` : `${have}: ${formatRecoveryClock(RAID_DURATION_MS)}, less ${less.join(' and ')}.`;
+    return less.length === 0 ? `${have}.` : `${have}: ${formatRecoveryClock(raidClockFor(this.savedGame.raidProgress))}, less ${less.join(' and ')}.`;
   }
 
   /**

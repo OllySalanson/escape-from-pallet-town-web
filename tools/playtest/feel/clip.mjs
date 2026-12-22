@@ -1,0 +1,164 @@
+// Films one moment of feel at its real speed: the landing, a hit, a catch. The
+// loop is stepped, so a loaded machine only films slower, never a slower game:
+// two 15ms steps to a picture, which is a GIF's own three hundredths of a second.
+//
+//   node tools/playtest/feel/clip.mjs <test-mode pixels build dir> <out dir> --moment=<name>[,<name>] [--window=1280x720] [--device=portrait|small] [--reduced] [--set=<js>]
+//
+// Writes <moment>/00000.png ... and <moment>.json: how long each moment ran and
+// what one step of the game cost while it did (update and draw together, on
+// this machine's software WebGL). `--set` runs an expression in the page before
+// the moment, to try a timing without a build. `loop.mjs` lays two of these
+// side by side as the loop a pull request shows. A moment is a file in `moments/`
+// that gets the game to just before it and films it, so a new one touches no other.
+import { createServer } from 'node:http';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { launchBrowser, sleep } from '../browser.mjs';
+import { GAME, NO_RAID_RESUME, deploy, sceneIs } from '../deploy.mjs';
+
+const args = process.argv.slice(2);
+const [dist, out] = args.filter((arg) => !arg.startsWith('--'));
+const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+const names = (option('moment') ?? '').split(',').filter(Boolean);
+const known = readdirSync(new URL('./moments/', import.meta.url)).map((file) => file.replace(/\.mjs$/, ''));
+const unknown = names.filter((name) => !known.includes(name));
+if (!dist || !out || names.length === 0 || unknown.length > 0) {
+  console.error(`usage: clip.mjs <build dir> <out dir> --moment=<${known.join('|')}>${unknown.length ? ` (no moment ${unknown.join(', ')})` : ''}`);
+  process.exit(2);
+}
+const DEVICES = { portrait: { width: 412, height: 915 }, small: { width: 375, height: 667 } };
+const device = option('device');
+const [width, height] = (option('window') ?? '1280x720').split('x').map(Number);
+const window = DEVICES[device] ?? { width, height };
+const STEP_MS = 15;
+const STEPS_A_PICTURE = 2;
+
+const BASE = '/escape-from-pallet-town-web/';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.svg': 'image/svg+xml' };
+const server = createServer(async (request, response) => {
+  const path = decodeURIComponent(new URL(request.url, 'http://x').pathname);
+  try {
+    const relative = normalize((path.startsWith(BASE) ? path.slice(BASE.length) : path.slice(1)) || 'index.html');
+    const body = await readFile(join(dist, relative));
+    response.writeHead(200, { 'content-type': TYPES[extname(relative)] ?? 'application/octet-stream' });
+    response.end(body);
+  } catch {
+    response.writeHead(404).end();
+  }
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const url = `http://127.0.0.1:${server.address().port}/?testmode=pixels`;
+
+/**
+ * Phaser's tweens keep the wall clock whatever the loop is told, so a stepped
+ * film of one runs too fast or too slow. They are handed the step instead.
+ */
+const TWEENS_KEEP_STEP = `(() => { const scene = ${GAME}.scene.scenes.find((each) => each.tweens); const proto = Object.getPrototypeOf(scene.tweens); window.__feelStepMs = ${STEP_MS}; proto.getDelta = () => window.__feelStepMs; return true; })()`;
+
+const browser = await launchBrowser({ window, args: args.includes('--reduced') ? ['--force-prefers-reduced-motion'] : [] });
+let failed = false;
+try {
+  for (const name of names) {
+    const page = await browser.openPage('about:blank', { init: NO_RAID_RESUME });
+    if (DEVICES[device]) {
+      await page.send('Emulation.setDeviceMetricsOverride', { ...window, deviceScaleFactor: 1, mobile: true });
+      await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    }
+    await page.send('Page.navigate', { url });
+    await page.waitFor(sceneIs('title'), { timeoutMs: 90_000, what: 'the title' });
+    await page.evaluate('localStorage.clear()');
+    await page.send('Page.navigate', { url });
+    // Quick to get there, in long frames; the film itself is in short ones.
+    const wait = (ms) => page.evaluate(`${GAME}.stepFrames(${Math.max(1, Math.round(ms / 100))}, 100)`);
+    const until = async (expression, what = expression) => {
+      for (let guard = 0; guard < 900; guard += 1) {
+        if (await page.evaluate(expression)) return;
+        await wait(100);
+        await sleep(5);
+      }
+      throw new Error(`${name}: never saw ${what}`);
+    };
+    const press = async (code, after = 200) => {
+      await page.tap(code, 0);
+      await wait(after);
+    };
+    const click = (text) =>
+      until(
+        `(() => { const b = [...document.querySelectorAll('button')].find((b) => b.innerText.toLowerCase().includes(${JSON.stringify(text.toLowerCase())}) && !b.disabled); if (!b) return false; b.click(); return true; })()`,
+        `button "${text}"`,
+      );
+    const into = join(out, name);
+    rmSync(into, { recursive: true, force: true });
+    mkdirSync(into, { recursive: true });
+    let pictures = 0;
+    const costs = [];
+    const game = {
+      page, wait, until, press, click, sleep, GAME,
+      world: (expression) => page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world'); return ${expression}; })()`),
+      battle: (expression) => page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); return ${expression}; })()`),
+      deploy: (options = {}) => deploy(page, url, { press, click, until, wait, paused: true, ...options }),
+      sceneIs,
+      /** Films `ms` of the game, pressing `keys[at]` as that much of it has run. */
+      film: async (ms, keys = {}) => {
+        const due = Object.entries(keys).map(([at, code]) => ({ at: Number(at), code })).sort((a, b) => a.at - b.at);
+        for (let at = 0; at < ms; at += STEP_MS * STEPS_A_PICTURE) {
+          while (due.length > 0 && due[0].at <= at) {
+            const { code } = due.shift();
+            if (typeof code === 'function') await code();
+            else if (code.startsWith('+')) await page.keyDown(code.slice(1));
+            else if (code.startsWith('-')) await page.keyUp(code.slice(1));
+            else await page.tap(code, 0);
+          }
+          costs.push(await page.evaluate(`(() => { const from = performance.now(); ${GAME}.stepFrames(${STEPS_A_PICTURE}, ${STEP_MS}); return (performance.now() - from) / ${STEPS_A_PICTURE}; })()`));
+          await page.screenshot(join(into, `${String(pictures).padStart(5, '0')}.png`));
+          pictures += 1;
+        }
+      },
+      /**
+       * A wild fight up to its first command, every roll from there the one given
+       * (0.5: hits, no critical). Phaser names a text's texture by chance too, so
+       * a name it has already given is given a number, or the text is a picture gone.
+       */
+      fight: async (wild, roll = 0.5) => {
+        await page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world'); w.transitionToBattle({ wild: { shiny: false, ...${JSON.stringify(wild)} }, teachingBattle: false }); })()`);
+        await until(sceneIs('battle'), 'the fight');
+        for (let guard = 0; guard < 60 && (await page.evaluate(`${GAME}.scene.getScene('battle').mode`)) !== 'main'; guard += 1) await press('Space', 400);
+        await wait(1000);
+        await page.evaluate(`(() => {
+          const { textures } = ${GAME};
+          const add = textures.addCanvas.bind(textures);
+          let named = 0;
+          textures.addCanvas = (key, ...rest) => add(textures.exists(key) ? key + '-' + (named += 1) : key, ...rest);
+          Math.random = () => ${roll};
+        })()`);
+      },
+      set: option('set'),
+    };
+    try {
+      const ready = game.film;
+      game.film = async (...film) => {
+        if (pictures === 0) {
+          await page.evaluate(TWEENS_KEEP_STEP);
+          if (game.set) await page.evaluate(game.set);
+        }
+        return ready(...film);
+      };
+      await (await import(`./moments/${name}.mjs`)).default(game);
+      const sorted = [...costs].sort((a, b) => a - b);
+      const at = (share) => Number((sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] ?? 0).toFixed(2));
+      const report = { moment: name, window, ms: pictures * STEP_MS * STEPS_A_PICTURE, pictures, stepCostMs: { median: at(0.5), p95: at(0.95), worst: at(1) } };
+      writeFileSync(join(out, `${name}.json`), `${JSON.stringify(report, null, 2)}\n`);
+      console.log(JSON.stringify(report));
+    } catch (error) {
+      failed = true;
+      console.error(error.message);
+      await page.screenshot(join(out, `${name}-failed.png`)).catch(() => undefined);
+    }
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+process.exitCode = failed ? 1 : 0;

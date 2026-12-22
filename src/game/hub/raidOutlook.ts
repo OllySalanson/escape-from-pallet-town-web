@@ -6,11 +6,10 @@ import { isPlaytestRun, PLAYTEST_RAID_DURATION_MS } from '../dev/playtestMode';
 import { jobsForMap, type RaidContract } from '../objectives';
 import { jobFitsTheRaid, jobsTheChestCanFillFirst, jobsThatFitFirst } from '../objectives/standingBoard';
 import { getSpeciesById } from '../pokemon/species';
-import { RAID_DURATION_MS } from '../run/raidClock';
 import { requireInsertion, type RunInsertionId } from '../run/runGeneration';
 import { spareAtBase, type RestoredGame } from '../save/SaveManager';
 import { errandsInHand, errandsToLay, type Errand, type MissionErrand } from './errands';
-import { isFirstRaid } from './firstRaid';
+import { isFirstRaid, isOpeningRaid, raidClockFor } from './firstRaid';
 import { pokedexOwned } from './pokedex';
 import { aimChoiceOf, aimChoices, aimChosen, type AimMission, type RaidAim } from './raidAim';
 import { clampPendingRecoveryMs, raidClockAfterRecovery } from './recovery';
@@ -53,9 +52,9 @@ export class RaidOutlook {
 
   // -- the sky and the clock ----------------------------------------------------
 
-  /** Whether this raid waits on the rim for a darker sky, and can: an explorer run never waits. */
+  /** Whether this raid waits on the rim for a darker sky, and can. */
   public get waitingForSky(): boolean {
-    return !isPlaytestRun() && this.picks.sky !== undefined && waitableSkies(this.now()).includes(this.picks.sky);
+    return this.picks.sky !== undefined && this.darkerSkies.includes(this.picks.sky);
   }
 
   /** The sky a raid jumped now will have: the one waited for, else the player's own clock. */
@@ -78,12 +77,17 @@ export class RaidOutlook {
   public get clockMs(): number {
     return isPlaytestRun()
       ? PLAYTEST_RAID_DURATION_MS
-      : clockAfterWaiting(raidClockAfterRecovery(RAID_DURATION_MS, this.pendingRecoveryMs), this.waitingForSky);
+      : clockAfterWaiting(raidClockAfterRecovery(raidClockFor(this.game.raidProgress), this.pendingRecoveryMs), this.waitingForSky);
   }
 
   /** The skies there are to pick from: now, and each darker one that can be waited for. */
   public get skies(): readonly (WindowLight | undefined)[] {
-    return isPlaytestRun() ? [undefined] : [undefined, ...waitableSkies(this.now())];
+    return [undefined, ...this.darkerSkies];
+  }
+
+  /** The darker skies this raid can be held back for: none on a save's first two, whose short clock has no minute to spare, nor for an explorer. */
+  private get darkerSkies(): readonly WindowLight[] {
+    return isPlaytestRun() || isOpeningRaid(this.game.raidProgress) ? [] : waitableSkies(this.now());
   }
 
   /** The next sky along, picked. */
