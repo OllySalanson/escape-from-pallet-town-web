@@ -16177,7 +16177,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const opened = this.cacheOpenedUnderfoot();
     if (!opened) {
-      return this.openBagNeverOpenedUnderfoot();
+      return this.openWhatWasNeverOpenedUnderfoot(asked);
     }
     // The last raid's Pokemon waiting by its things come whenever the bag is
     // opened, and stood on is opened: they came only to a player facing it
@@ -16205,11 +16205,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * SPACE answering nothing, and a raid taken up on its tile did the same (the
    * softlock-picker pass, 6 Dec 2026). Opened here as the step would have
    * opened it. True when it was.
+   *
+   * A box or a landmark was the same, and is opened when it is `asked` for: run
+   * from MEOWTH, walk on to its hoard, beat it there, and SPACE did nothing on
+   * the BOLTHOLE KEY until the player stepped off and back (22 Dec 2026). Not
+   * while its guard is still there, who is what stands between them.
    */
-  private openBagNeverOpenedUnderfoot(): boolean {
+  private openWhatWasNeverOpenedUnderfoot(asked: boolean): boolean {
     const here = this.currentTile;
     const unopened = this.poisHere().some(
-      (poi) => poi.position.x === here.x && poi.position.y === here.y && isBagId(poi.id) && !this.activatedPoiIds.has(poi.id),
+      (poi) =>
+        poi.position.x === here.x &&
+        poi.position.y === here.y &&
+        !this.activatedPoiIds.has(poi.id) &&
+        (isBagId(poi.id) || (asked && !this.guardsHere().some((guard) => guard.guards.poiId === poi.id))),
     );
     if (!unopened) {
       return false;

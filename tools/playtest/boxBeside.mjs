@@ -4,7 +4,11 @@
 // nothing for twelve seconds. Walks up from the landing as anybody would, beats
 // it and presses OK as they did, with no other key: the box has to open.
 //
-//   node tools/playtest/boxBeside.mjs <test-mode build url> <out dir> [--phone=portrait|small]
+// --on runs from the MEOWTH every time until the player stands on the box
+// itself, and beats it there: OK pressed on the thing underfoot did nothing at
+// all until they stepped off and back (22 Dec 2026).
+//
+//   node tools/playtest/boxBeside.mjs <test-mode build url> <out dir> [--phone=portrait|small] [--on]
 import { mkdirSync } from 'node:fs';
 import { launchBrowser } from './browser.mjs';
 import { GAME, deploy, sceneIs } from './deploy.mjs';
@@ -13,8 +17,9 @@ import { DEVICES, emulateDevice } from './phone.mjs';
 const args = process.argv.slice(2);
 const [base, out] = args.filter((arg) => !arg.startsWith('--'));
 const name = args.find((arg) => arg.startsWith('--phone='))?.slice('--phone='.length);
+const standOnIt = args.includes('--on');
 const phone = name ? DEVICES[name] : undefined;
-if (!base || !out || (name && !phone)) throw new Error('usage: boxBeside.mjs <test-mode build url> <out dir> [--phone=portrait|small]');
+if (!base || !out || (name && !phone)) throw new Error('usage: boxBeside.mjs <test-mode build url> <out dir> [--phone=portrait|small] [--on]');
 mkdirSync(out, { recursive: true });
 const url = new URL(base);
 url.searchParams.set('testmode', 'pixels');
@@ -58,7 +63,7 @@ try {
   const picture = async (what) => {
     // Keys put the touch pad away: a finger brings it back for the picture.
     if (phone) await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
-    await page.screenshot(`${out}/${name ?? 'laptop'}-${what}.png`);
+    await page.screenshot(`${out}/${standOnIt ? 'on-' : ''}${name ?? 'laptop'}-${what}.png`);
   };
 
   await page.send('Page.navigate', { url: url.href });
@@ -74,7 +79,11 @@ try {
   for (let i = 0; i < 500 && (await page.evaluate(`${WORLD}.guardsHere().some((guard) => guard.species === 'meowth')`)); i += 1) {
     if (await page.evaluate(`${GAME}.scene.isActive('battle')`)) {
       fought += 1;
+      const at = await page.evaluate(`${WORLD}.currentTile`);
+      const run = standOnIt && fought < 40 && (at.x !== box.x || at.y !== box.y);
       for (let turn = 0; turn < 400 && (await page.evaluate(`${GAME}.scene.isActive('battle')`)); turn += 1) {
+        // The row that says RUN is chosen where the commands are up; anything else is OK.
+        if (run) await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); const seen = b.state && b.describeForTest(); const row = seen?.mode === 'main' ? seen.commands.findIndex((each) => /RUN/.test(each)) : -1; if (row >= 0) b.selectedCommand = row; })()`);
         await press('Space');
         await wait(300);
       }
@@ -101,8 +110,10 @@ try {
   await picture('it-is-right-there');
   await quiet();
   const stood = await page.evaluate(`({ ...${WORLD}.currentTile, facing: ${WORLD}.facing })`);
+  if (standOnIt && (stood.x !== box.x || stood.y !== box.y)) throw new Error('never stood on the box');
   console.log(`  stood ${stood.x - box.x} along and ${stood.y - box.y} down from the box, facing ${stood.facing}`);
 
+  const where = standOnIt ? 'they stood on' : 'beside them';
   const from = clock;
   let took = null;
   for (let i = 0; i < 24 && took === null; i += 1) {
@@ -112,7 +123,7 @@ try {
   }
   await wait(600);
   await picture('after-ok');
-  console.log(took === null ? 'FAIL OK never opened the box beside them, in twelve seconds' : `ok   OK opened the box beside them in ${took} ms`);
+  console.log(took === null ? `FAIL OK never opened the box ${where}, in twelve seconds` : `ok   OK opened the box ${where} in ${took} ms`);
   process.exitCode = took === null ? 1 : 0;
 } finally {
   await browser.close();
