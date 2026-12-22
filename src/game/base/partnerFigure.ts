@@ -431,13 +431,13 @@ export class PartnerFigure {
     return this.placeValue.out && this.sprite.visible ? this.texture : null;
   }
 
-  public leaveForJump(): { readonly x: number; readonly y: number; readonly texture: string; readonly species: FollowerSpeciesId } | null {
+  public leaveForJump(): { readonly x: number; readonly y: number; readonly texture: string; readonly frame: string | number; readonly species: FollowerSpeciesId } | null {
     if (!this.placeValue.out || !this.sprite.visible) {
       return null;
     }
     const at = { x: this.sprite.x, y: this.sprite.y };
     this.hideAt(this.placeValue.tile);
-    return { ...at, texture: this.texture, species: this.species };
+    return { ...at, texture: this.texture, frame: partnerFrame(this.placeValue.facing, 0), species: this.species };
   }
 
   /**
@@ -456,6 +456,16 @@ export class PartnerFigure {
     this.appearMs = place.out ? 0 : null;
     this.sprite.setVisible(place.out).setAlpha(0);
     this.draw();
+  }
+
+  /** Stands it somewhere out of a ball that opens there `inMs` from now: nothing of it until then, and white as it does. */
+  public comeOutOfItsBall(place: PartnerPlace, inMs: number): void {
+    this.standAt(place);
+    if (place.out) {
+      this.appearMs = null;
+      this.outOfBallMs = -inMs;
+      this.draw();
+    }
   }
 
   /** Where it is drawn while it trails behind its place, for the scene to see whether anybody has come onto that ground. */

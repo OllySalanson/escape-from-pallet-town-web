@@ -480,6 +480,7 @@ import { FarAir } from '../ui/FarAir';
 import { WAY_OPENS } from '../feel/wayOpens';
 import { WaysOpening } from '../world/wayOpening';
 import { HandedOver } from '../ui/HandedOver';
+import { TalkingFigure } from '../ui/TalkingFigure';
 import { farPlaceAt, type FarPlace } from '../world/farPlaces';
 import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
 import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/heelPuffs';
@@ -1547,6 +1548,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private seatedCaptions: Rect[] = [];
   private readonly reducedMotion = prefersReducedMotion();
+  /** Whoever is speaking, moving as they do (`feel/talking.ts`). */
+  private speaking: TalkingFigure | undefined;
   /**
    * What this step costs in game time. A walked tile is `STEP_DURATION_MS`; a
    * ledge hop covers three tiles and takes longer than one of them, which is
@@ -2946,6 +2949,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.lookUpAtTheirShip();
     this.bringTheBirdDown();
+    // After everything that draws a figure this frame.
+    this.speaking?.update(deltaMs, this.dialogBox, this.player);
   }
 
   /**
@@ -9113,6 +9118,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   private createDialogBox(): void {
+    this.speaking = new TalkingFigure(this, this.reducedMotion);
     this.dialogBox = new DialogBox(this, {
       ...speechBox(this.scale),
       // The same window the raid HUD and the map captions are drawn with, so the
@@ -10688,6 +10694,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     about: readonly GridPosition[],
     seen?: { readonly left: number; readonly top: number },
   ): void {
+    this.speaking?.with(about);
     if (about.length === 0 && !this.dialogRaised) {
       return;
     }
@@ -11138,6 +11145,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
 
+    // Whoever is stood there is who answers.
+    this.speaking?.with([targetTile]);
     if (entity?.kind === 'npc') {
       this.faceFigure(entity.id, OPPOSITE_DIRECTION[this.facing]);
     }

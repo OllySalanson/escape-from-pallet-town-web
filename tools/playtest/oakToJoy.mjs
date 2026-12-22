@@ -243,22 +243,18 @@ try {
     await until(`${BASE}.ready && ${BASE}.joysBagWaits === true`, 'her counter shown');
     check(await inBase(`b.yardWayMark !== null && !b.atJoysCounter`), 'inside, they walk up to her counter themselves, shown it by the floor arrow');
     await followTheWay(page, { base: inBase, advance: () => wait(50, 50) });
-    const handed = await nextLine('the bag handed over');
-    check(handed === 'You handed over the MEDICINE BAG.', `at her counter, the bag is handed over (${handed})`);
+    // Nothing is said of what is seen: the bag set down, them on her machine and off it again.
+    await until(`${BASE}.atJoysCounter`, 'the bag handed over');
     check((await saved()).raidProgress.errands?.find((errand) => errand.id === 'medicine-bag')?.status === 'completed', 'and the favour is done');
-    await press('Space');
-    await wait(900);
+    await wait(500);
     await shot('9-the-bag-on-her-counter', true);
-    const takes = await nextLine('Joy taking them for her machine');
-    check(/^JOY: "I'll take (CHARMANDER|your Pokémon) for a moment\."$/.test(takes), `she takes them for her machine (${takes})`);
-    await press('Space');
-    await wait(1200);
+    await until(`${BASE}.teamOnTheMachine`, 'them on her machine');
+    await wait(900);
     await shot('10-on-her-machine', true);
-    const done = await nextLine('Joy saying it is done');
+    const first = await nextLine('Joy with what is for them');
     const healed = await page.evaluate(`${BASE}.saveManager.load().stash.listPokemon().map((stored) => [stored.pokemon.currentHp, stored.pokemon.maxHp])`);
     check(healed.every(([hp, max]) => hp === max), `the team is healed, for nothing (${JSON.stringify(healed)}, home on ${hurt})`);
-    check(done === 'JOY: "We\'ve restored your Pokémon to full health."', `as FireRed's Joy says it (${done})`);
-    const given = [];
+    const given = [first];
     for (let i = 0; i < 4 && (await box()); i += 1) {
       await press('Space');
       await wait(2500);
