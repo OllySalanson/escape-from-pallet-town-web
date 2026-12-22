@@ -1,7 +1,7 @@
 // A rod cast into the water, and what takes it, until the fight begins.
 // `FACE=up|down|left|right` is the way the water is, `FAR=1` a pool one tile wide,
 // `BITES=0` nothing takes it, `SLOT=0.95` something rarer does, `ROD=old-rod` the other rod,
-// `CUTS_IN=1500` is a line that arrives unasked that long after the cast.
+// `CUTS_IN=1500` is a line that arrives unasked that long after the cast, and `BIKE=1` is from the saddle.
 const { FACE = 'right', ROD = 'good-rod' } = process.env;
 const FAR = Number(process.env.FAR ?? 3);
 const BITES = process.env.BITES !== '0';
@@ -39,6 +39,7 @@ export default async ({ page, deploy, world, press, wait, until, film, sceneIs }
   await until(sceneIs('world'), 'the raid again');
   await wait(900);
   for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 200);
+  if (process.env.BIKE === '1') await world(`(w.bag.add('bicycle', 1), w.setRiding(true), true)`);
   // The same cast and the same thing on the end of it every time: four dots, and what SLOT of the water's table is.
   await world(`(() => {
     const given = (name, draws) => {

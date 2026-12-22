@@ -154,8 +154,8 @@ export class TheCast {
     this.drawRod(pixels);
     float.setVisible(at !== null && !leap);
     if (at) {
-      if (now.float!.isUnder !== this.isUnder) {
-        this.isUnder = now.float!.isUnder;
+      if (now.float.isUnder !== this.isUnder) {
+        this.isUnder = now.float.isUnder;
         paintFloat(float.clear(), this.isUnder);
       }
       float.setPosition(corner.x + at.x, corner.y + at.y);
