@@ -69,8 +69,8 @@ describe('the compass on Greystone Vale walks the road out of Mill Square', () =
 });
 
 describe("the compass on the way to PINE HOLLOW's amber", () => {
-  // Two new phone players drifted east of the landing, and from there it led
-  // them through 50 squares of tall grass (22 Dec 2026).
+  // Two new phone players drifted into the trees south of the wood, and from
+  // there it led through 50 squares of tall grass (22 Dec 2026).
   it('leads round the wood from where a player drifts to, as it does from the landing', () => {
     const map = getWorldMap('greystone-vale', [...cloudOver(5)]);
     for (const from of [frontDoorFor('greystone-vale')!.position, { x: 200, y: 157 }]) {

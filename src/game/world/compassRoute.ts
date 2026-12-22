@@ -39,11 +39,11 @@ import { routeDistances, stepCostAt, type StepCosts } from './mapStructure';
  * What stepping onto tall grass costs the compass's walk, in plain steps.
  *
  * At 3 it changed its mind on a player who drifted: led round PINE HOLLOW from
- * the landing, but from twenty-five steps east of it straight through, 50
- * squares of tall grass on the way to mission 6's OLD AMBER, and both of two
- * new phone players went that way into three fights running (22 Dec 2026). At 4
- * it goes round from there too, and a walk on the ladder's other first eight
- * missions is the same to within a step or two.
+ * the landing, but from the trees south of it straight through, 50 squares of
+ * tall grass on the way to mission 6's OLD AMBER, and two new phone players went
+ * that way, each into three fights running (22 Dec 2026). From there 27 raids in 48
+ * led through 20 squares of grass or more. At 4 it is the 6 whose amber lies in
+ * that grass, and the ladder's other early missions walk as they did.
  */
 export const GRASS_STEP_COST = 4;
 
