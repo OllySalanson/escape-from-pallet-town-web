@@ -617,6 +617,9 @@ import type { PlanetFishing } from '../world/planetFishing';
 import { PLANET_FISHING_TEXTURE, PlanetFishingView } from '../world/planetFishingView';
 import { GRANNY_NAME, GRANNY_SAYS, PLANET_GRANNY_TEXTURE } from '../world/planetGranny';
 import { PlanetGrannyView } from '../world/planetGrannyView';
+import { posterSeat, posterSide } from '../world/planetTug';
+import { PLANET_TUG_TEXTURE, PlanetTugView } from '../world/planetTugView';
+import { wantedPosterTexture } from '../base/wantedPostersView';
 import { HOLE_AFTER, HOLE_SAYS, holeTiles, type PlanetHole } from '../world/planetHole';
 import { PLANET_HOLE_TEXTURE, PlanetHoleView } from '../world/planetHoleView';
 import { starSeat } from '../world/planetLaunch';
@@ -2026,6 +2029,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private planetGranny: PlanetGrannyView | undefined;
   /** The partner's smile at beating TEAM PLANET, kept until they are off the screen: it came up over VENUS's face as she came round. */
   private gladOnceTheyAreGone: PartnerJoyShown | undefined;
+  private planetTug: PlanetTugView | undefined;
   private standoffWatch: { readonly shading: readonly Phaser.GameObjects.GameObject[]; readonly caption: number } | undefined;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
@@ -2152,6 +2156,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetFishing = undefined;
     this.planetGranny = undefined;
     this.gladOnceTheyAreGone = undefined;
+    this.planetTug = undefined;
     this.planetCat = null;
     this.standoffWatch = undefined;
     this.reactions = null;
@@ -4803,13 +4808,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Whether TEAM PLANET are running by, in sight or still talking (`world/planetSightingView.ts`): the street hushes for them. */
   private planetHasTheStage(): boolean {
     const view = this.cameras?.main?.worldView;
-    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetHole?.playing === true || this.planetFishing?.playing === true || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
+    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetHole?.playing === true || this.planetTug?.playing === true || this.planetFishing?.playing === true || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
   }
 
   /** TEAM PLANET as they are drawn now, over what they took or running by with it: they are in no other list of who is about. */
   private planetFigures(): readonly (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] {
     const cat = this.planetCat && !this.planetCat.gone ? [this.planetCat.sprite] : [];
-    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetGranny?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...cat];
+    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetGranny?.sprites ?? []), ...(this.planetTug?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...cat];
   }
 
   /**
@@ -5340,7 +5345,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         encounter.design,
       );
       if (encounter.alongside) {
-        this.createFigure(alongsideId(encounter.trainer.id), encounter.alongside.position, encounter.facing, 'trainer', encounter.alongside.design);
+        this.createFigure(alongsideId(encounter.trainer.id), encounter.alongside.position, encounter.alongside.facing ?? encounter.facing, 'trainer', encounter.alongside.design);
       }
       this.createTrainerWatch(encounter);
       if (encounter.bossId === undefined && this.trainerBagGlints(encounter)) {
@@ -5581,6 +5586,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const thing = this.standoffThing();
     const beaten = this.defeatedTrainerIds.has(pair.trainer.id);
+    if (!beaten && thing && standoffOf(pair)?.tug && this.textures?.exists(PLANET_TUG_TEXTURE)) {
+      this.createPlanetTug(pair, pair.alongside.position, thing);
+      return;
+    }
     const seat = thing && catSeat(thing.position, (tile) => this.seenStandingOn(tile) && !(beaten && this.currentTile.x === tile.x && this.currentTile.y === tile.y), (tile) => isTallGrassInMap(this.currentMap, tile));
     const cat = thing && seat && this.textures?.exists(followerTextureKey('meowth')) ? new PlanetCat(this, seat, lookingAt(seat, thing.position)) : undefined;
     const asGranny = standoffOf(pair)?.disguise === 'granny' && this.textures?.exists(PLANET_GRANNY_TEXTURE) === true;
@@ -5611,6 +5620,59 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       dress: asGranny,
       still: this.reducedMotion,
     });
+  }
+
+  /** The two of them with an end each of the thing, and MEOWTH with the poster nobody is looking at (`world/planetTug.ts`). */
+  private createPlanetTug(pair: RunTrainerEncounter, his: GridPosition, thing: WorldLoot): void {
+    const stands = [pair.position, his] as const;
+    const seat = posterSeat(stands, thing.position, (tile) => this.seenStandingOn(tile), (tile) => isTallGrassInMap(this.currentMap, tile));
+    const cat = seat && this.textures.exists(followerTextureKey('meowth')) ? new PlanetCat(this, seat, 'down') : undefined;
+    this.planetCat = cat ?? null;
+    const ids = [pair.trainer.id, alongsideId(pair.trainer.id)];
+    this.planetTug = new PlanetTugView(this, {
+      stands,
+      facing: pair.facing,
+      who: [VENUS, PLUTO],
+      thing: thing.position,
+      people: () => ids.map((id) => this.npcSprites.get(id)),
+      lying: () => (this.collectedLootIds.has(thing.id) ? undefined : this.lootSprites.get(thing.id)),
+      cat,
+      poster: cat ? wantedPosterTexture(this.textures, 'far', this.walkingTexture()) : undefined,
+      posterSide: (tile) => posterSide(tile, thing.position, (beside) => this.seenStandingOn(beside)),
+      comingAt: () => this.comingAtMeowth(),
+      open: (tile) => !this.isBlocked(tile) && (tile.x !== thing.position.x || tile.y !== thing.position.y),
+      player: () => this.currentTile,
+      catWay: () => wayOff(this.collisionData, cat?.tile ?? thing.position, this.currentTile, (tile) => this.isBlocked(tile)),
+      raiseMark: (tile) => this.raiseMarkOver(tile),
+      onLetGo: () => !this.reducedMotion && this.cameras.main.shake(90, 0.003),
+      still: this.reducedMotion,
+    });
+  }
+
+  /** They pull until there is nothing to pull, and that is the end of them. */
+  private tendPlanetTug(tug: PlanetTugView, deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean, clear: () => BubbleBox[]): void {
+    const pair = this.standoffHere();
+    if (tug.waiting) {
+      const thing = this.standoffThing();
+      if (thing && this.collectedLootIds.has(thing.id)) {
+        tug.sackTaken();
+        if (quiet) {
+          session.planetSeen = true;
+          tug.letGo();
+        }
+      }
+    }
+    tug.update(deltaMs, quiet && pair !== undefined && seesThePlayer(pair.position, this.currentTile, viewTiles(view, TILE_SIZE)), view, clear);
+    if (tug.gone) {
+      for (const id of pair ? [pair.trainer.id, alongsideId(pair.trainer.id)] : []) {
+        this.npcSprites.get(id)?.destroy();
+        this.npcSprites.delete(id);
+        this.npcAppearances.delete(id);
+      }
+      tug.destroy();
+      this.planetTug = undefined;
+      this.planetCat = null;
+    }
   }
 
   /** The hole TEAM PLANET dug on this map, if this raid has one (`world/planetHole.ts`). */
@@ -5651,7 +5713,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     if (!session.planetSeen) {
-      this.planetCat?.scrabble(deltaMs, { x: hole.position.x + 1, y: hole.position.y + 1 }, [this.currentTile, this.targetTile], (tile) => !this.isBlocked(tile), this.reducedMotion);
+      this.planetCat?.scrabble(deltaMs, { x: hole.position.x + 1, y: hole.position.y + 1 }, this.comingAtMeowth(), (tile) => !this.isBlocked(tile), this.reducedMotion);
       const thing = this.standoffThing();
       if (quiet && thing && this.collectedLootIds.has(thing.id)) {
         session.planetSeen = true;
@@ -5740,6 +5802,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
       return;
     }
+    if (this.planetTug) {
+      this.tendPlanetTug(this.planetTug, deltaMs, session, view, quiet, clear);
+      return;
+    }
     if (this.planetHole || this.planetFishing) {
       // MEOWTH is with them, and theirs to move.
       return;
@@ -5758,10 +5824,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!thing) {
       return;
     }
-    cat?.scrabble(deltaMs, thing.position, [this.currentTile, this.targetTile], (tile) => !this.isBlocked(tile), this.reducedMotion);
+    cat?.scrabble(deltaMs, thing.position, this.comingAtMeowth(), (tile) => !this.isBlocked(tile), this.reducedMotion);
     if (quiet && this.collectedLootIds.has(thing.id)) {
       this.runFromTheStandoff(session, cat);
     }
+  }
+
+  /** Whoever MEOWTH hops out from under: the player, and whoever is behind them. */
+  private comingAtMeowth(): readonly (GridPosition | null | undefined)[] {
+    return [this.currentTile, this.targetTile, this.partner?.place.out ? this.partner.place.tile : undefined];
   }
 
   private runFromTheStandoff(session: ActiveRunSession, cat: PlanetCat | null | undefined): void {
@@ -13285,6 +13356,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.inDisguise(encounter)) {
       this.planetGranny?.comeInTwo();
     }
+    this.planetTug?.stop();
     const rest = encounter.introLines.filter((_, index) => index !== asked);
     if (rest.length > 0) {
       this.dialogBox.showMessages([...rest]);
@@ -14224,6 +14296,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetFishing = undefined;
     this.planetGranny?.destroy();
     this.planetGranny = undefined;
+    this.planetTug?.destroy();
+    this.planetTug = undefined;
     this.planetCat?.destroy();
     this.planetCat = null;
     this.standoffWatch = undefined;
