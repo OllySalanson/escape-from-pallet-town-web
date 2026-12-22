@@ -13,7 +13,11 @@ const DANGER_DARK_TEXTURE = 'danger-dark';
 export class DangerDark {
   private image: Phaser.GameObjects.Image | undefined;
 
-  constructor(private readonly scene: Phaser.Scene) {}
+  private readonly scene: Phaser.Scene;
+
+  constructor(scene: Phaser.Scene) {
+    this.scene = scene;
+  }
 
   render(dark: number, width: number, height: number): void {
     if (dark <= 0) {
