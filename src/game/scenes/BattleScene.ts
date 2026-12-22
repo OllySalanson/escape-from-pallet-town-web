@@ -4579,6 +4579,11 @@ export class BattleScene extends Phaser.Scene {
         if (!jumped && lasts === AWAY_MS && ms >= JUMPS_MS) {
           jumped = true;
           audioManager.play('ledgeHop');
+          // Its plate goes with it, back the way it came.
+          const plate = this.plateFor(ref);
+          if (plate) {
+            this.tweens.add({ targets: plate.container, x: FAINT_PLATE_SLIDE, alpha: 0, duration: 260, ease: 'Quad.in' });
+          }
         }
         return at(ms, room);
       }, (sprite) => sprite.setVisible(false));
@@ -4633,8 +4638,8 @@ export class BattleScene extends Phaser.Scene {
           .setTexture(now.facing ? front : away)
           .setScale(near * now.wide, near * now.tall)
           .setPosition(Math.round(spot.x + now.x), Math.round(spot.ground - now.up - (spot.ground - (now.facing ? turned : seat)) * now.near * now.tall))
-          // Over the plates, on its way over you, and never over the box.
-          .setDepth(now.near > 1.6 ? 7 : depth);
+          // Over the plates, once it has left its place, and never over the box.
+          .setDepth(now.near > (ref.side === 'player' ? 1.6 : 1.1) ? 7 : depth);
       },
       () => {
         sprite.setTexture(away).setScale(spot.scale).setPosition(spot.x, seat).setDepth(depth);

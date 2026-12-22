@@ -2,9 +2,9 @@
 const { HOW = 'away', WHO = 'Charmander', SKIPS } = process.env;
 
 export default async ({ sceneIs, until, press, wait, deploy, world, battle, holdRolls, film }) => {
-  await deploy({ raids: 3, missions: 2, level: 14, starter: WHO });
+  await deploy({ raids: 7, missions: 6, level: 14, starter: 'Charmander', ...(WHO === 'Charmander' ? {} : { team: [`${WHO.toLowerCase()}:14`], lead: WHO }) });
   for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 250);
-  const against = HOW === 'hunter' ? '{ trainer: w.hunterFight(w.hunterRival()), isHunter: true }' : "{ wild: { shiny: false, speciesId: 'rattata', level: 6 }, teachingBattle: false }";
+  const against = HOW === 'hunter' ? '{ trainer: w.hunterFight(w.hunterRival()), hunterBattle: true }' : "{ wild: { shiny: false, speciesId: 'rattata', level: 6 }, teachingBattle: false }";
   await world(`(() => { w.transitionToBattle(${against}); return 1; })()`);
   await until(sceneIs('battle'), 'the fight');
   for (let guard = 0; guard < 60 && (await battle('b.mode')) !== 'main'; guard += 1) await press('Space', 400);
