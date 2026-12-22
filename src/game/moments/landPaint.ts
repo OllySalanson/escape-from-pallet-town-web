@@ -1,5 +1,5 @@
 import type { WindowLight } from '../base/homeClock';
-import { HOURS, ink, inkOf, into, paintSkyInto, unit } from '../homeward/homewardInks';
+import { DITHER, HOURS, RIPPLES_ACROSS, RIPPLES_AWAY, ink, inkOf, into, layRipples, paintSkyInto, unit } from '../homeward/homewardInks';
 import type { Inked } from './inks';
 import type { StandingLand, StandingThing } from './landStanding';
 
@@ -124,6 +124,8 @@ export interface LandLook {
   /** The view is down behind somebody, so whatever is tall enough to hide them is left out. */
   readonly down?: boolean;
   readonly over?: GroundShadow | null;
+  /** How far into its drift the sea is, for a land with open water on it. */
+  readonly sea?: number;
 }
 
 /** Nothing nearer than this share of the way to what the view is on is drawn, and nothing this much further than it is. */
@@ -151,11 +153,15 @@ export class LandPainter {
   private readonly skyInks: Uint32Array;
   private readonly unders = new Map<Inked, number>();
   private inks: Uint32Array = new Uint32Array(0);
+  private readonly sky: WindowLight;
+  private ripples?: Uint8Array;
+  private wet?: Uint8Array;
 
   public constructor({ width, height }: Screen, land: StandingLand, sky: WindowLight) {
     this.width = width;
     this.height = height;
     this.land = land;
+    this.sky = sky;
     this.wide = land.floor.across * TILE;
     this.deep = land.floor.down * TILE;
     this.clear = Math.min(this.wide, this.deep) * MIST_SHARE;
@@ -168,6 +174,9 @@ export class LandPainter {
     this.inks = inks;
     this.paintSky(camera.horizon);
     this.paintFloor(camera);
+    if (look.sea !== undefined) {
+      this.paintSea(camera, look.sea);
+    }
     if (look.over) {
       this.paintShade(camera, look.over);
     }
@@ -242,6 +251,50 @@ export class LandPainter {
         const colour = atlas[(cells[(py >> 4) * across + (px >> 4)] << 8) | ((py & 15) << 4) | (px & 15)];
         const thick = px < clear || py < clear || px > wide - clear || py > deep - clear ? Math.max(haze, this.mist(fx, fy)) : haze;
         inks[at] = thick > 0 ? into(colour, low, thick) : colour;
+      }
+    }
+  }
+
+  /** Whether open water is seen at a pixel of the screen, as it was last painted. */
+  public isSea(x: number, y: number): boolean {
+    return x >= 0 && y >= 0 && x < this.width && y < this.height && this.wet?.[y * this.width + x] === 1;
+  }
+
+  /** The open water, wherever the ground has none of its own: the hour's sea, with its ripples drifting on it. */
+  private paintSea({ x, y, high, yaw, horizon, focal, back }: LandCamera, ms: number): void {
+    const { width, height, inks, wide, deep } = this;
+    const { cells, atlas, across, left, top } = this.land.floor;
+    this.ripples ??= layRipples();
+    this.wet ??= new Uint8Array(width * height);
+    const { ripples, wet } = this;
+    wet.fill(0);
+    const { sea, foam } = HOURS[this.sky];
+    const colours = sea.map(inkOf);
+    const crest = inkOf(foam);
+    const soft = into(colours[0], crest, 6);
+    const drift = ms / 90;
+    const cos = Math.cos(yaw);
+    const sin = Math.sin(yaw);
+    for (let row = Math.max(0, Math.ceil(horizon) + 1); row < height; row += 1) {
+      const away = (high * focal) / (row + 0.5 - horizon);
+      const step = away / focal;
+      let fx = x - left + away * sin - (width / 2 - 0.5) * step * cos;
+      let fy = y - top - away * cos - (width / 2 - 0.5) * step * sin;
+      // The further off, the paler, by how far down the screen it is.
+      const depth = unit((row - horizon) / (height - Math.max(0, horizon))) ** 0.55 * 2;
+      const shade = Math.min(1, Math.floor(depth));
+      const rippled = away - back < 1_500;
+      const foamed = away - back > 700 ? soft : crest;
+      for (let column = 0, at = row * width; column < width; column += 1, at += 1, fx += step * cos, fy += step * sin) {
+        const px = fx < 0 ? 0 : fx >= wide ? wide - 1 : fx | 0;
+        const py = fy < 0 ? 0 : fy >= deep ? deep - 1 : fy | 0;
+        if (atlas[(cells[(py >> 4) * across + (px >> 4)] << 8) | ((py & 15) << 4) | (px & 15)] !== 0) {
+          continue;
+        }
+        wet[at] = 1;
+        inks[at] =
+          rippled && ripples[((fy + drift) & (RIPPLES_AWAY - 1)) * RIPPLES_ACROSS + ((fx + drift * 0.4) & (RIPPLES_ACROSS - 1))] === 1 ? foamed
+          : colours[depth - shade > DITHER[(row & 3) * 4 + (column & 3)] ? shade + 1 : shade];
       }
     }
   }

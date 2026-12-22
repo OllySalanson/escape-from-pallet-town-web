@@ -323,6 +323,9 @@ import { wallMapPoster } from '../base/wallMap';
 import { fitPicture, type PaintedPicture } from '../world/minimap';
 import { mapPictureSize } from '../hub/dropIn';
 import {
+  followerTextureKey,
+  isFollowerSpecies,
+  partnerFrame,
   PARTNER_THROUGH_THE_DOOR_MS,
   arrivalPlace,
   throughTheDoorPlace,
@@ -421,6 +424,8 @@ import { HARBOUR_AWAKE_LINES, harbourAwakeDue } from '../base/harbourAwake';
 import { firstGymDue, GYM_TELESCOPE, gymOnTheGlass, OAK_TO_THE_TELESCOPE, OAK_WAITS_IN_THE_HALL } from '../base/firstGym';
 import { vaultOf } from '../hub/nextStep';
 import { seaHourAt, turnBehind } from '../base/seaTelescope';
+import { DockView } from '../moments/dockView';
+import { SITS_AFTER_MS, atTheEndOfThePier } from '../moments/theDock';
 import { wayInCards } from '../base/wayInCard';
 import { isNightRaid } from '../world/nightRaids';
 import { ArenaFurniture } from '../base/arenaFurniture';
@@ -1201,6 +1206,9 @@ export class BaseScene extends Phaser.Scene {
   private telescope: ValeOverviewView | null = null;
   /** Somebody's eye to THE POINT's coin telescope, out over the sea (`base/seaTelescopeView.ts`). */
   private seaGlass: SeaTelescopeView | null = null;
+  /** Sat on the end of the ferry pier (`moments/theDock.ts`), and how long they have stood there doing nothing: less than none once they have got up from it. */
+  private dock: DockView | null = null;
+  private pierMs = 0;
   /**
    * The yard's fireworks for an ending, while they are up: every gym in the
    * vale beaten (`base/everyGymBeaten.ts`), or the last of the harbour's cloud
@@ -2013,6 +2021,8 @@ export class BaseScene extends Phaser.Scene {
     this.arenaPanel = null;
     this.telescope = null;
     this.seaGlass = null;
+    this.dock = null;
+    this.pierMs = 0;
     this.cheer = null;
     this.cheerWords = null;
     this.cheerAfterTheLook = false;
@@ -2349,6 +2359,8 @@ export class BaseScene extends Phaser.Scene {
       this.namePrompt = null;
       this.seaGlass?.destroy();
       this.seaGlass = null;
+      this.dock?.destroy();
+      this.dock = null;
       this.cheer?.destroy();
       this.cheer = null;
       // Through a door the harbour hears where the player is again in a moment;
@@ -2779,6 +2791,17 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
 
+    if (this.dock) {
+      this.closePhrases();
+      if (!this.dock.update()) {
+        this.dock = null;
+        this.pierMs = Number.NEGATIVE_INFINITY;
+        this.spentPresses.spendHeld(this.directionKeys());
+        this.showMoment();
+      }
+      return;
+    }
+
     // At the edge, until they jump or step away: and as the view goes, the hall has its keys back.
     if (this.edge) {
       this.closePhrases();
@@ -3031,6 +3054,9 @@ export class BaseScene extends Phaser.Scene {
       this.facing = planned.facing;
       this.player.stop();
       this.player.setFrame(getIdleFrame(this.facing));
+      return;
+    }
+    if (this.sitsOnThePier(planned, input, deltaMs)) {
       return;
     }
     const round = this.roundTheStair(planned, input, carriedMs !== null, deltaMs);
@@ -3695,6 +3721,43 @@ export class BaseScene extends Phaser.Scene {
         return fresh;
       },
     });
+  }
+
+  /**
+   * At the end of the ferry pier (`moments/theDock.ts`), a push on off it is
+   * sitting down on it, and so is standing there a while doing nothing. Once
+   * they have got up, only another push sits them down again, till they have
+   * walked away from it.
+   */
+  private sitsOnThePier(planned: GridStepDecision, input: GridInputState, deltaMs: number): boolean {
+    if (this.place.room || !atTheEndOfThePier(this.currentTile)) {
+      this.pierMs = 0;
+      return false;
+    }
+    const pressed = input.up || input.down || input.left || input.right;
+    this.pierMs = pressed && this.pierMs > 0 ? 0 : this.pierMs + deltaMs;
+    const pushedOff = input.down && !planned.target;
+    if (this.still || this.leaving || !this.savedGame || !(pushedOff || this.pierMs >= SITS_AFTER_MS)) {
+      return false;
+    }
+    this.walkPlan = null;
+    this.facing = 'down';
+    this.standStill();
+    this.showHint('');
+    this.dock = new DockView(this, PORTAL_SIGN_DEPTH + 1, {
+      map: getBaseMapFor(this.savedGame.raidProgress),
+      tile: this.currentTile,
+      light: windowLight(new Date()),
+      you: { sprite: this.player, facing: this.facing, frame: (facing) => getIdleFrame(facing) },
+      team: teamOnTheBar(this.savedGame).flatMap(({ base, shiny }) => {
+        if (!isFollowerSpecies(base.id)) {
+          return [];
+        }
+        const own = followerTextureKey(base.id, shiny);
+        return [{ texture: this.textures.exists(own) ? own : followerTextureKey(base.id), frame: (facing: Direction, step: number) => partnerFrame(facing, step === 0 ? 0 : 1) }];
+      }),
+    });
+    return true;
   }
 
   /** For a playtest driver: the coin telescope's glass while it is up (`tools/playtest/seaTelescope.mjs`). */
