@@ -1300,6 +1300,20 @@ committed. They stand on the field while a hunter challenges, as FireRed's do
 | `trainers/lance.png` | `elite_four_lance` |
 | `trainers/giovanni.png` | `leader_giovanni` |
 
+### `trainers/blue-watching.png`, `trainers/blue-pokedex.png` - BLUE behind his Pokemon, and what he is reading
+
+- **What they are.** Eight pictures of BLUE for the whole of his fight, 64x64
+  each in a row: reading, reading by the light of it, looking up, gloating,
+  two of fumbling, hands in his hair, and pretending he was only warming up; and
+  his POKeDEX out of his hand, 16x16 each, a quarter turn at a time and then on
+  its back on the ground (`src/game/feel/blueWatches.ts`).
+- **Who made them.** The first is `trainers/blue.png` above, **ripped from a
+  commercial Pokemon game and accepted knowingly** on the same ruling, with his
+  face, his arms and what he holds drawn over for this game on 22 Dec 2026 by
+  `scripts/draw-blue-watching.mjs`, in that picture's own colours; the gloating
+  one is that picture unchanged. The POKeDEX is drawn by the same script, every
+  pixel, from no other picture. Edit the script and run it again; never the files.
+
 ### `wearables.png` - every piece THE HARBOUR BOUTIQUE sells
 
 **RIPPED FROM A COMMERCIAL POKEMON GAME, accepted knowingly**, on the same

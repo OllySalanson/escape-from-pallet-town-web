@@ -255,10 +255,8 @@ describe('the pixel-ui stylesheet', () => {
     // `.pixel-ui .px-window` sets the padding every window has, two classes
     // deep, and nearly everything else here is scoped through `:where()` and
     // weighs one. So a rule that pads a class the markup always draws as a
-    // window - `:where(.pixel-ui[data-room='tight']) .trader-standing` - loses
-    // to it and is simply never applied. That one sat dead for a whole release:
-    // Bill's standing kept a blank band under its strip at 320x240 and both of
-    // his lists lost their only whole row to it. The window classes are read off
+    // window loses to it and is simply never applied. One sat dead for a whole
+    // release, on the shop Bill had then. The window classes are read off
     // the markup, every class that stands beside `px-window` or is handed to
     // `pixelWindow` as its `className`.
     const windowClasses = new Set(
@@ -267,7 +265,7 @@ describe('the pixel-ui stylesheet', () => {
         ...[...source.matchAll(/pixelWindow\([\s\S]*?className: ['`]([^'`$]*)/g)].flatMap((match) => match[1].split(/\s+/)),
       ].filter((name) => /^[\w-]+$/.test(name) && name !== 'px-window')),
     );
-    expect([...windowClasses]).toEqual(expect.arrayContaining(['trader-standing', 'trader-shelf', 'objectives-panel']));
+    expect([...windowClasses]).toEqual(expect.arrayContaining(['move-chooser-known', 'extraction-ledger']));
     const dead = [...pixelUiRules.matchAll(/([^{}]+)\{([^}]*)\}/g)].flatMap(([, selectors, body]) => {
       if (!/(?:^|[\s;])padding(?:-top|-right|-bottom|-left)?\s*:/.test(body)) return [];
       return selectors.split(',').map((one) => one.trim()).filter((one) => {
@@ -693,33 +691,18 @@ describe('the shops and HELP on the wood floor', () => {
     return found[2];
   };
 
-  it.each(['.shop-pick .px-count > b', '.shop-head', '.shop-count', '.trader-rank'])('draws %s as a strip no floor remaps', (selector) => {
-    expect(body(`:where(.pixel-ui) ${selector}`)).toMatch(/background: var\(--bar\);\s*color: var\(--bar-text\);/);
-  });
-
-  it("draws a key's cap as ink lettered in white, and the key on a green button as white lettered in ink", () => {
+  it("draws a key's cap as ink lettered in white", () => {
     expect(body(':where(.pixel-ui) .cs-cap')).toMatch(/background: var\(--plate-ink\);\s*color: var\(--plate\);/);
-    expect(body(':where(.pixel-ui) .shop-key')).toMatch(/background: var\(--plate\);\s*color: var\(--plate-ink\);/);
   });
 
-  it('letters gold in ink: a price and a gold head strip', () => {
+  it('letters a price in ink on its gold', () => {
     expect(body(':where(.pixel-ui) .price-tag')).toContain('color: var(--plate-ink);');
-    expect(body(':where(.pixel-ui) .shop-head.is-gold')).toContain('color: var(--plate-ink);');
   });
 
   it('letters whatever is lit or washed on that floor in the ink of the plate it is', () => {
-    expect(body('.pixel-ui.wood-floor .px-body .trader-card:is(:focus, .is-secured)')).toContain('--ink: var(--raised-ink);');
     expect(body('.pixel-ui.wood-floor .px-body .part-tag')).toContain('color: var(--raised-ink);');
     expect(body('.pixel-ui.wood-floor .px-body .px-arming')).toContain('--ink: var(--raised-ink);');
     expect(body('.pixel-ui.wood-floor .px-body .px-arming .px-warning')).toContain('color: var(--wash-red-ink);');
-  });
-
-  // With no parts brought home Bill has no shelf for parts, and the shelf for
-  // money stood two cards tall over a black void the rest of its column (the
-  // first session's look, 9 Dec 2026).
-  it("stands Bill's shelf for money the whole height of its column when it is the only shelf", () => {
-    expect(body('.pixel-ui .trader-goods > .trader-shelf:only-child')).toMatch(/grid-row: 1 \/ -1;\s*align-self: stretch;/);
-    expect(body('.pixel-ui .trader-goods > .trader-table')).toContain('align-self: stretch;');
   });
 
   it('HELP and SETTINGS are both on it, and a switch that is on is lettered in white', async () => {
@@ -744,11 +727,6 @@ describe('a small window', () => {
     return found[2];
   };
   const small = ".pixel-ui:is([data-room='tight'], [data-short])";
-
-  it("gives Bill's two shelves half the height each, so the second is never pushed off the screen", () => {
-    expect(body(`${small} .trader-goods`)).toContain('grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);');
-    expect(body(`${small} .trader-standing > .room-pic`)).toContain('display: none;');
-  });
 
   it('keeps every card of HELP whole inside its pane, which scrolls', () => {
     expect(body(':where(.pixel-ui) .cs-help')).toContain('grid-auto-rows: max-content;');
@@ -831,7 +809,7 @@ describe('the last white screens on the wood floor', () => {
     // The swap of a last Pokémon, RAID WITH A FRIEND and the stats page: the hub and the stats scene have nothing under them.
     const wall = body('.pixel-ui.wood-floor .px-body:is(.starter-shell, .stats-layout, .stats-message-layout, .friend-layout)');
     expect(wall).toContain('background: repeating-linear-gradient(180deg, var(--paper-sunk) 0 calc(var(--u) * 15), var(--line) calc(var(--u) * 15) calc(var(--u) * 16));');
-    expect(await readFile(new URL('./game/scenes/HubScene.ts', import.meta.url), 'utf8')).toContain("const WOOD_FLOOR_VIEWS: readonly HubView[] = ['trader', 'daycare', 'trades', 'reselect', 'friend'];");
+    expect(await readFile(new URL('./game/scenes/HubScene.ts', import.meta.url), 'utf8')).toContain("const WOOD_FLOOR_VIEWS: readonly HubView[] = ['daycare', 'trades', 'reselect', 'friend'];");
     // And the starter under the cursor or the pointer is lit: lettered in the plate's ink.
     expect(body('.pixel-ui.wood-floor .px-body .starter-card:is(.is-selected, :hover)')).toContain('--ink: var(--raised-ink);');
   });
