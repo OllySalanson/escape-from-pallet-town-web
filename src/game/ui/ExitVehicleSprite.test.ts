@@ -121,7 +121,7 @@ describe('a ride that says no', () => {
 
   it('stands whole over the cloud in front of the player while it does, shaken, and waits again after', () => {
     const { sprite, away, seen } = waiting();
-    sprite.refuse(1_000, 900, false);
+    sprite.refuse(1_000, 900, { still: false, onIt: true });
     expect(seen.depth).toBeGreaterThan(RAID_CLOUD_DEPTH);
     sprite.update(1_400);
     expect(seen.alpha).toBe(1);
@@ -138,7 +138,7 @@ describe('a ride that says no', () => {
 
   it('comes in as it always does when it is called in the middle of saying no', () => {
     const { sprite, away, seen } = waiting();
-    sprite.refuse(1_000, 900, false);
+    sprite.refuse(1_000, 900, { still: false, onIt: true });
     sprite.setOpen(true);
     expect(seen.depth).toBe(2);
     expect(sprite.update(1_100, true)).toBe(true);

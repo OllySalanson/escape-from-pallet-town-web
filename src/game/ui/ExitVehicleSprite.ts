@@ -10,6 +10,7 @@ import {
   type ExitRide,
   type RidePicture,
   type RidePose,
+  type RideRefusal,
 } from '../world/exitVehicles';
 import { FIGURES_OVER_THE_CLOUD, RAID_CLOUD_DEPTH } from '../world/depths';
 
@@ -50,7 +51,7 @@ export class ExitVehicleSprite {
    */
   public readonly shaken = { x: 0, y: 0 };
   /** Since when it has been saying no, and for how long (`rideRefusing`). */
-  private refused: { readonly atMs: number; readonly lengthMs: number; readonly still: boolean } | undefined;
+  private refused: { readonly atMs: number; readonly lengthMs: number; readonly how: RideRefusal } | undefined;
 
   public constructor(
     scene: Phaser.Scene,
@@ -115,12 +116,12 @@ export class ExitVehicleSprite {
     this.settleDepth();
   }
 
-  /** Pulls up in front of the player to say no, for `lengthMs` (`rideRefusing`). */
-  public refuse(atMs: number, lengthMs: number, still: boolean): void {
+  /** Says no to the player, for `lengthMs`, where they can see it (`rideRefusing`). */
+  public refuse(atMs: number, lengthMs: number, how: RideRefusal): void {
     if (this.open) {
       return;
     }
-    this.refused = { atMs, lengthMs, still };
+    this.refused = { atMs, lengthMs, how };
     this.settleDepth();
   }
 
@@ -155,7 +156,7 @@ export class ExitVehicleSprite {
     }
     if (!this.open) {
       const no = this.refused;
-      this.pose(no ? rideRefusing(this.ride, nowMs - no.atMs, no.lengthMs, no.still) : rideLocked(this.ride, nowMs));
+      this.pose(no ? rideRefusing(this.ride, nowMs - no.atMs, no.lengthMs, no.how) : rideLocked(this.ride, nowMs));
       return false;
     }
     let cameIn = false;
