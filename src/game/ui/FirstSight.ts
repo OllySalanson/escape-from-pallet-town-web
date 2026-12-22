@@ -9,8 +9,9 @@ import { speaksBig } from './speechBox';
 const NAME_DEPTH = 93;
 /** The face at two and four times its own grid, and the size of one of its pixels then. */
 const SIZES = { small: { font: 25, grain: 2 }, big: { font: 50, grain: 4 } } as const;
-/** How far down the view its top is. */
+/** How far down the view its top is: on one line, and on two, which would come down on to the player's head from there. */
 const DOWN = 0.2;
+const DOWN_ON_TWO = 0.06;
 const ROOM_BESIDE = 12;
 
 interface Bit {
@@ -37,12 +38,21 @@ export class FirstSight {
     this.still = still;
     const { font, grain } = speaksBig(scene.scale.zoom) ? SIZES.big : SIZES.small;
     this.grain = grain;
-    const lines = inLines(FAR_PLACE_NAMES[place], font, scene.scale.width - ROOM_BESIDE * 2);
-    this.bits = bitsOf(lines, grain, NAMES_MADE_OF[place].inks);
     const middle = Math.floor(scene.scale.width / 2);
-    const width = Math.max(...lines.map((line) => line.width));
-    const height = lines.reduce((sum, line) => sum + line.height + grain * 4, -grain * 4);
-    const top = nameTop({ x: middle - width / 2, y: Math.round(scene.scale.height * DOWN), width, height }, inTheWay, grain * 3);
+    const seatOf = (lines: readonly Line[], down: number): { readonly wants: number; readonly top: number; readonly width: number } => {
+      const width = Math.max(...lines.map((line) => line.width));
+      const height = lines.reduce((sum, line) => sum + line.height + grain * 4, -grain * 4);
+      const wants = Math.round(scene.scale.height * down);
+      return { wants, top: nameTop({ x: middle - width / 2, y: wants, width, height }, inTheWay, grain * 3), width };
+    };
+    const name = FAR_PLACE_NAMES[place];
+    const whole = [setLine(name, font)];
+    const one = seatOf(whole, DOWN);
+    // On one line where there is room for it beside the corner, and on two where there is not.
+    const fits = one.top === one.wants && one.width <= scene.scale.width - ROOM_BESIDE * 2;
+    const lines = fits || !name.includes(' ') ? whole : onTwoLines(name, font);
+    const { top } = lines === whole ? one : seatOf(lines, DOWN_ON_TWO);
+    this.bits = bitsOf(lines, grain, NAMES_MADE_OF[place].inks);
     this.graphics = scene.add.graphics().setScrollFactor(0).setDepth(NAME_DEPTH).setPosition(middle, Math.round(top));
   }
 
@@ -86,12 +96,8 @@ export class FirstSight {
   }
 }
 
-/** The name on one line, or a word a line where it would not fit. */
-function inLines(name: string, font: number, wide: number): readonly Line[] {
-  const whole = setLine(name, font);
-  if (whole.width <= wide) {
-    return [whole];
-  }
+/** The name with its last word under the rest. */
+function onTwoLines(name: string, font: number): readonly Line[] {
   const words = name.split(' ');
   const last = words.pop()!;
   return [setLine(words.join(' '), font), setLine(last, font)];
