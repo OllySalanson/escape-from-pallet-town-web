@@ -196,7 +196,7 @@ try {
   await shot('5-disc-read');
   // It ends by itself after two seconds.
   await until(`!document.querySelector('.teach-moment-words')`, 'the moment to end by itself');
-  check(/learned ROCK TOMB/i.test(await statusLine()), `the pack says it after: ${await statusLine()}`);
+  check(!/learned ROCK TOMB/i.test(await statusLine()), `the pack does not say it again: ${await statusLine()}`);
   check((await bagCount('tm39-rock-tomb')) === 0, 'the TM is used up');
   await shot('6-after-the-moment');
   await closeBag();

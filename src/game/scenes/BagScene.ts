@@ -236,10 +236,10 @@ export class BagScene extends Phaser.Scene {
   private droppedLastOf?: string;
   /**
    * The moment a disc has just been read (`teachMomentScreen`): the move tried
-   * once, on you, for `TEACH_MOMENT_MS` or until any key. What the
-   * pack says afterwards waits in `said`.
+   * once, on you, for `TEACH_MOMENT_MS` or until any key. It is
+   * the whole saying: the pack says nothing of it afterwards.
    */
-  private moment?: TeachMomentView & { readonly said: string; readonly openedAt: number };
+  private moment?: TeachMomentView & { readonly openedAt: number };
   private momentTimers: Phaser.Time.TimerEvent[] = [];
   /**
    * The moment a stone has just evolved a Pokemon in the party
@@ -1710,7 +1710,7 @@ export class BagScene extends Phaser.Scene {
     this.hand = undefined;
     const machine = machineForItem(item);
     if (learned && machine) {
-      this.startMoment({ item, machine, pokemon: target }, message);
+      this.startMoment({ item, machine, pokemon: target });
       return;
     }
     this.status = message;
@@ -1723,8 +1723,8 @@ export class BagScene extends Phaser.Scene {
    * spends anything or costs the raid clock - the world is paused under the
    * pack - and any key cuts it short.
    */
-  private startMoment(view: TeachMomentView, said: string): void {
-    this.moment = { ...view, said, openedAt: this.time.now };
+  private startMoment(view: TeachMomentView): void {
+    this.moment = { ...view, openedAt: this.time.now };
     this.teachMoment = TeachMoment.of(this, view.machine, prefersReducedMotion());
     this.momentTimers = [
       // Drawn, it sounds for itself.
@@ -1744,7 +1744,8 @@ export class BagScene extends Phaser.Scene {
     this.moment = undefined;
     this.teachMoment?.destroy();
     this.teachMoment = null;
-    this.status = moment.said;
+    // Said again here it stood under whatever the cursor lands on once the disc is used up, as a stone's did.
+    this.status = undefined;
     const itemId = moment.item.id;
     this.render(this.bag.count(itemId) > 0 ? [`[data-item="${itemId}"]`] : []);
   }
