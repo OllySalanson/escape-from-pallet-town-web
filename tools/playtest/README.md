@@ -680,7 +680,7 @@ real speed, because BLUE's climb is tweened. `--before` plays the same raid and
 only photographs coming home, for a build from before the replay - failing on
 any of it, with a picture of each (`docs/screens/pit-replay/`).
 
-`wayHome.mjs <test-mode build url> [--missions=1,2,6] [--most=15] [--only=untouched|mashed] [--to-the-edge [--most-between=25]]`
+`wayHome.mjs <test-mode build url> [--missions=1,2,6] [--most=15] [--only=untouched|mashed] [--to-the-edge [--most-between=25]] [--with=itemId[:n],..]`
 times a mission home, from getting out to walking about: the ride home, the
 result, the hall, Oak's walk - or, from the fourth mission on, whoever is at the
 rail - and the film. `--to-the-edge` goes on to the pit's edge by the shortest
@@ -688,6 +688,8 @@ way, so it is all that stands between two raids, and fails if that is more than
 `--most-between` seconds beside the film. Each is played once with nobody
 pressing anything and once with SPACE ten times a second, in the game's own
 seconds, and it fails if there are more than `--most` seconds to watch untouched.
+`--with=money:1600` brings that home too, which the whole house roars at; and a
+press that opens the jump before whoever wanted the thing has it is a failure.
 `--shots=<folder>` keeps a picture of every second of it (`--shot-every=<ms>`),
 on a phone with `--device=portrait|small`.
 
