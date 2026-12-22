@@ -1368,7 +1368,7 @@ export class BaseScene extends Phaser.Scene {
    * getting there. `ground` marks a walk a finger asked for onto open ground,
    * which stops where it is if somebody steps into its way.
    */
-  private walkPlan: { readonly steps: Direction[]; readonly then: () => void; readonly ground?: true; readonly again?: () => void } | null = null;
+  private walkPlan: { readonly steps: Direction[]; readonly then: () => void; readonly ground?: true; readonly again?: () => void; readonly led?: true } | null = null;
   /** The ring on the ground where a tapped walk is going (`world/walkMarker.ts`), and the walk it marks. */
   private walkMarker: WalkMarker | null = null;
   private markedPlan: BaseScene['walkPlan'] = null;
@@ -6291,6 +6291,30 @@ export class BaseScene extends Phaser.Scene {
     this.showTheWayTo(BEFORE_JOY, 'up');
   }
 
+  /**
+   * Off out of her door with her bag still under their arm: she calls, and they
+   * walk it up to her counter, the keys resting. Walked out with, it went on being
+   * hers while the POLICEMAN sent them for the next thing, and OAK had gone (Olly,
+   * 22 Dec 2026: "you should be forced to ... only interact with the missions").
+   */
+  private joyCallsYouBack(): void {
+    this.standStill();
+    const at = this.place.room?.room.keeper?.position;
+    this.say([saidBy('JOY', COMES_AFTER_YOU)], at ? [at] : [], () =>
+      this.walkThen(
+        [BEFORE_JOY],
+        'up',
+        () => {
+          // Stepping onto it hands it over (`advanceStep`), and it is handed over once.
+          if (this.joysBagWaits) {
+            this.joyTakesItHere();
+          }
+        },
+        true,
+      ),
+    );
+  }
+
   /** Up to Joy's counter with her bag, or speaking to her with it: what happens there is said and played out by `handJoyHerBag`. */
   private joyTakesItHere(): void {
     this.joysBagWaits = false;
@@ -8364,7 +8388,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /** Plans the walk to the nearest of these tiles, then does this; the keys take over the moment one is pressed. */
-  private walkThen(goals: readonly GridPosition[], facing: Direction | null, then: () => void): void {
+  private walkThen(goals: readonly GridPosition[], facing: Direction | null, then: () => void, led = false): void {
     const key = (tile: GridPosition): string => `${tile.x},${tile.y}`;
     const wanted = new Set(goals.map(key));
     const came = new Map<string, { readonly from: GridPosition; readonly step: Direction } | null>([[key(this.currentTile), null]]);
@@ -8403,13 +8427,14 @@ export class BaseScene extends Phaser.Scene {
         }
         then();
       },
-      again: () => this.walkThen(goals, facing, then),
+      again: () => this.walkThen(goals, facing, then, led),
+      ...(led ? { led } : {}),
     };
   }
 
-  /** ESC calls off a walk the pointer asked for, and what it was on its way to open. The step under way finishes. */
+  /** ESC calls off a walk the pointer asked for, and what it was on its way to open. The step under way finishes. One they are led on is not theirs to call off. */
   private dropWalkPlanOnBack(): void {
-    if (this.walkPlan && this.keyPresses.justPressed(this.controls.back)) {
+    if (this.walkPlan && !this.walkPlan.led && this.keyPresses.justPressed(this.controls.back)) {
       this.walkPlan = null;
     }
   }
@@ -8424,7 +8449,7 @@ export class BaseScene extends Phaser.Scene {
     if (!plan) {
       return input;
     }
-    if (input.up || input.down || input.left || input.right) {
+    if (!plan.led && (input.up || input.down || input.left || input.right)) {
       this.walkPlan = null;
       return input;
     }
@@ -13681,6 +13706,10 @@ export class BaseScene extends Phaser.Scene {
   private leaveRoom(room: BaseRoom): void {
     if (this.choosing) {
       this.say([OAK_DONT_GO], [OAK_AT_THE_RAIL]);
+      return;
+    }
+    if (this.joysBagWaits && !isFreeRoam(this.savedGame.raidProgress)) {
+      this.joyCallsYouBack();
       return;
     }
     if (room.screen === 'arena') {
