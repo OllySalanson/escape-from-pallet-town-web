@@ -4517,11 +4517,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       (tile) => (isTallGrassInMap(this.currentMap, tile) ? (layers.ground.tiles[tile.y]?.[tile.x] ?? null) : null),
       resolveTile(tileset.materials.grass, 'fill'),
     );
-    const partner = this.partner?.standingTile();
     const near = (tile: GridPosition): boolean => Math.abs(tile.x - this.currentTile.x) <= 16 && Math.abs(tile.y - this.currentTile.y) <= 12;
     this.wading.update(this.time.now, [
       ...(this.player.visible ? [this.currentTile, ...(this.targetTile ? [this.targetTile] : [])] : []),
-      ...(partner ? [partner] : []),
+      ...(this.partner?.underfoot() ?? []),
       ...this.huntersOnTheMap().filter(near),
     ]);
   }
