@@ -5964,8 +5964,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: calc(var(--u) * 8);
-  padding: calc(var(--u) * 4) calc(var(--u) * 10);
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 4) calc(var(--u) * 8);
+  font-size: calc(var(--u) * 12.5);
+  line-height: calc(var(--u) * 12);
 }
 :where(.pixel-ui) .naming-asks {
   min-width: 0;

@@ -4386,6 +4386,8 @@ describe("a Pokemon's own cry", () => {
 
     it('is named where it stands: it turns round, hears every letter, and has jumped for its name before the picture goes dark', () => {
       const { scene, wild, fadeOut, friend } = namedWhereItStands();
+      // What the map says went into the pack, once it is back.
+      Object.assign(scene, { packedCatch: { speciesId: 'pidgey', name: 'PIDGEY', fillBefore: 0 } });
 
       expect(friend.listens).toHaveBeenCalledWith('pokemon-front-16', expect.any(Number));
       naming.opened[0].inTheBox?.heard(true);
@@ -4395,6 +4397,7 @@ describe("a Pokemon's own cry", () => {
       naming.opened[0].answer('Biscuit');
 
       expect(wild.name).toBe('Biscuit');
+      expect((scene as unknown as { packedCatch: { name: string } }).packedCatch.name).toBe('BISCUIT');
       expect(friend.lovesIt).toHaveBeenCalledTimes(1);
       expect(fadeOut).not.toHaveBeenCalled();
       expect((scene as unknown as { lovingIt: number }).lovingIt).toBeLessThanOrEqual(400);

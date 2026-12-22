@@ -11,10 +11,15 @@ import { type NamingView, namingCountLine, namingInTheBoxMarkup, namingScreenMar
  */
 export const NAMING_SCREEN_ARMING_MS = 350;
 
+/** A menu's letters, in its own pixels (`.menu-overlay.pixel-ui`). */
+const MENU_LETTERS = 12.5;
+
 /** Named where it stands, with the field it stands on in sight (`feel/hearsItsName.ts`). */
 export interface NamedInTheBox {
   /** The box what is said is said in, in the scene's own pixels, as it is now: a phone may turn. */
   readonly box: () => { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+  /** And the size of the letters it is said in, in the same pixels: it is typed in the same hand. */
+  readonly letters: () => number;
   /** A letter more, or one taken back. */
   readonly heard: (more: boolean) => void;
 }
@@ -67,10 +72,14 @@ export function openNamingScreen(
       const [canvas, page] = [scene.game.canvas.getBoundingClientRect(), overlay.root.getBoundingClientRect()];
       const pixel = canvas.width / scene.scale.width;
       const { x, y, width, height } = inTheBox.box();
-      form.style.left = `${canvas.left - page.left + x * pixel}px`;
+      // A phone's box runs off both sides of the picture, and what is typed in it may not.
+      const [left, right] = [Math.max(0, x), Math.min(scene.scale.width, x + width)];
+      form.style.left = `${canvas.left - page.left + left * pixel}px`;
       form.style.top = `${canvas.top - page.top + y * pixel}px`;
-      form.style.width = `${width * pixel}px`;
+      form.style.width = `${(right - left) * pixel}px`;
       form.style.height = `${height * pixel}px`;
+      // To the nearest half, so a frame's edges are even.
+      form.style.setProperty('--u', `${Math.max(1, Math.round((inTheBox.letters() * pixel * 2) / MENU_LETTERS) / 2)}px`);
     };
     lay();
     overlay.onMeasure = lay;

@@ -5763,6 +5763,10 @@ export class BattleScene extends Phaser.Scene {
       { pokemon: caught },
       (typed) => {
         caught.giveNickname(typed);
+        if (this.packedCatch) {
+          // Into the pack by the name it goes by now.
+          this.packedCatch = { ...this.packedCatch, name: caught.name.toUpperCase() };
+        }
         answered();
         if (friend && caught.nickname !== null) {
           this.lovesItsName(caught, friend);
@@ -5772,6 +5776,7 @@ export class BattleScene extends Phaser.Scene {
       },
       friend && {
         box: () => this.panelOnScreen,
+        letters: () => Number.parseInt(battleSpeech(this.speechStage).fontSize, 10),
         heard: (more) => {
           audioManager.play('select');
           friend.hears(more);
