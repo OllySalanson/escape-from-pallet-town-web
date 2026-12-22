@@ -34,6 +34,7 @@ import { holderEncounter, holderFacing } from '../world/heldThings';
 import { compassCosts, compassWalkOver } from '../world/compassRoute';
 import { isFishingWater } from '../world/fishing';
 import { PLANET_FISHING_ERRAND, fishingSeat, type PlanetFishing } from '../world/planetFishing';
+import { PLANET_BOUNCE_ERRAND, bounceSeat, type PlanetBounce } from '../world/planetBounce';
 import { PLANET_HOLE_ERRAND, holeSeat, type PlanetHole } from '../world/planetHole';
 import { PLANET_SCARECROWS_ERRAND, scarecrowSeat, type PlanetScarecrows } from '../world/planetScarecrows';
 import { planetStandoffFor, standoffEncounter, standoffSeat, type StandoffGround } from '../world/planetStandoff';
@@ -679,6 +680,8 @@ export interface RunPlan {
   readonly planetFishing?: PlanetFishing;
   /** Where TEAM PLANET are being scarecrows, on the raids out for GARDENER IVY's watering can (`world/planetScarecrows.ts`). */
   readonly planetScarecrows?: PlanetScarecrows;
+  /** Where TEAM PLANET have their net pegged out to bounce on, on the raids out for the Game Corner's coin case (`world/planetBounce.ts`). */
+  readonly planetBounce?: PlanetBounce;
   /**
    * The mission this raid is out for, when it laid its thing
    * (`RunOutfitting.guidedMission`): the compass goes to it - after the first
@@ -1179,6 +1182,8 @@ export function generateRunPlan(
   const standoffAt = standoff && (standoff.tug ? tugSeat(...theirGround()) : standoffSeat(...theirGround(), standoff.disguise !== undefined || standoff.net === true));
   // Or down a hole of their own beside it (`world/planetHole.ts`), on the same ground.
   const holeAt = outOnTheMap === PLANET_HOLE_ERRAND ? holeSeat(...theirGround()) : undefined;
+  // Or on a trampoline of their own beside it (`world/planetBounce.ts`).
+  const bounceAt = outOnTheMap === PLANET_BOUNCE_ERRAND ? bounceSeat(...theirGround()) : undefined;
   // Or gone fishing at the nearest water worth the name (`world/planetFishing.ts`).
   const fishingAt = outOnTheMap === PLANET_FISHING_ERRAND ? fishingSeat(laidGuided!.position, theirGround()[1], (tile) => isFishingWater(insertionMap, tile)) : undefined;
   // Or stood beside it with their arms out (`world/planetScarecrows.ts`).
@@ -1214,6 +1219,7 @@ export function generateRunPlan(
     ...(shimmer ? { shimmer } : {}),
     ...(omen ? { omen } : {}),
     ...(holeAt ? { planetHole: { mapId: insertion.mapId, ...holeAt } } : {}),
+    ...(bounceAt ? { planetBounce: { mapId: insertion.mapId, ...bounceAt } } : {}),
     ...(fishingAt ? { planetFishing: { mapId: insertion.mapId, ...fishingAt } } : {}),
     ...(crowsAt ? { planetScarecrows: { mapId: insertion.mapId, ...crowsAt } } : {}),
     ...(carriedContract ? { contract: carriedContract } : {}),

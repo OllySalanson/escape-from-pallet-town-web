@@ -638,6 +638,8 @@ import { posterSeat, posterSide } from '../world/planetTug';
 import { PLANET_TUG_TEXTURE, PlanetTugView } from '../world/planetTugView';
 import { wantedPosterTexture } from '../base/wantedPostersView';
 import { HOLE_AFTER, HOLE_SAYS, holeTiles, type PlanetHole } from '../world/planetHole';
+import { HONESTY_BOX, HONESTY_NOTE, bounceTiles, type PlanetBounce } from '../world/planetBounce';
+import { PlanetBounceView } from '../world/planetBounceView';
 import { PLANET_HOLE_TEXTURE, PlanetHoleView } from '../world/planetHoleView';
 import { CROWS_SAY, CROWS_WIDE, crowTiles, type PlanetScarecrows } from '../world/planetScarecrows';
 import { PLANET_SCARECROWS_TEXTURE, PlanetScarecrowsView } from '../world/planetScarecrowsView';
@@ -2075,6 +2077,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** The piece TEAM PLANET have in the air with them: nobody's to pick up until it is back (`world/planetBell.ts`). */
   private upInTheAir: string | undefined;
   private planetCrows: PlanetScarecrowsView | undefined;
+  private planetBounce: PlanetBounceView | undefined;
   private standoffWatch: { readonly shading: readonly Phaser.GameObjects.GameObject[]; readonly caption: number } | undefined;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
@@ -2206,6 +2209,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetNet = undefined;
     this.upInTheAir = undefined;
     this.planetCrows = undefined;
+    this.planetBounce = undefined;
     this.planetCat = null;
     this.standoffWatch = undefined;
     this.reactions = null;
@@ -4940,7 +4944,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Whether TEAM PLANET are running by, in sight or still talking (`world/planetSightingView.ts`): the street hushes for them. */
   private planetHasTheStage(): boolean {
     const view = this.cameras?.main?.worldView;
-    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetHole?.playing === true || this.planetTug?.playing === true || this.planetFishing?.playing === true || this.planetCrows?.playing === true || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
+    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetHole?.playing === true || this.planetTug?.playing === true || this.planetBounce?.playing === true || this.planetFishing?.playing === true || this.planetCrows?.playing === true || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
   }
 
   /**
@@ -4974,7 +4978,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** TEAM PLANET as they are drawn now, over what they took or running by with it: they are in no other list of who is about. */
   private planetFigures(): readonly (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] {
     const cat = this.planetCat && !this.planetCat.gone ? [this.planetCat.sprite] : [];
-    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetGranny?.sprites ?? []), ...(this.planetTug?.sprites ?? []), ...(this.planetNet?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...(this.planetCrows?.sprites ?? []), ...cat];
+    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetGranny?.sprites ?? []), ...(this.planetTug?.sprites ?? []), ...(this.planetNet?.sprites ?? []), ...(this.planetBounce?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...(this.planetCrows?.sprites ?? []), ...cat];
   }
 
   /**
@@ -5549,6 +5553,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.createPlanetHole();
     this.createPlanetFishing();
     this.createPlanetScarecrows();
+    this.createPlanetBounce();
     this.createGuardReaches();
 
     this.createHunterSprite();
@@ -5941,16 +5946,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return hole?.mapId === this.currentMap.id ? hole : undefined;
   }
 
+  /** The net TEAM PLANET bounce on, on this map, if this raid has it pegged out (`world/planetBounce.ts`). */
+  private bounceHere(): PlanetBounce | undefined {
+    const bounce = this.runSession?.plan?.planetBounce;
+    return bounce?.mapId === this.currentMap.id ? bounce : undefined;
+  }
+
   /** Where TEAM PLANET are being scarecrows on this map: nowhere, once this raid has found them out (`world/planetScarecrows.ts`). */
   private crowsHere(): PlanetScarecrows | undefined {
     const crows = this.runSession?.plan?.planetScarecrows;
     return crows?.mapId === this.currentMap.id && !this.runSession?.planetSeen ? crows : undefined;
   }
 
-  /** Ground of theirs that is walked round: the hole they dug, whether they are in it or not, or the two of them being scarecrows. */
+  /** Ground of theirs that is walked round: the hole they dug, or the net they bounce on, whether they are in it or not, or the two of them being scarecrows. */
   private theirGround(): readonly GridPosition[] {
-    const [hole, crows] = [this.holeHere(), this.crowsHere()];
-    return hole ? holeTiles(hole.position) : crows ? crowTiles(crows.position) : [];
+    const [hole, bounce, crows] = [this.holeHere(), this.bounceHere(), this.crowsHere()];
+    return hole ? holeTiles(hole.position) : bounce ? bounceTiles(bounce.position) : crows ? crowTiles(crows.position) : [];
   }
 
   private theirsToWalkRound(tile: GridPosition): boolean {
@@ -5978,6 +5989,32 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     });
   }
 
+  /** The two of them on their trampoline, or the trampoline. */
+  private createPlanetBounce(): void {
+    const session = this.runSession;
+    const bounce = this.bounceHere();
+    if (!session || !bounce || !this.textures?.exists(PLANET_NET_TEXTURE)) {
+      return;
+    }
+    const after = session.planetSeen === true;
+    const cat = !after && this.textures.exists(followerTextureKey('meowth')) ? new PlanetCat(this, bounce.cat, lookingAt(bounce.cat, bounce.position)) : undefined;
+    this.planetCat = cat ?? null;
+    this.planetBounce = new PlanetBounceView(this, {
+      bounce,
+      who: [VENUS, PLUTO],
+      after,
+      cat,
+      player: () => this.currentTile,
+      catWay: () => wayOff(this.collisionData, cat?.tile ?? bounce.cat, this.currentTile, (tile) => this.isBlocked(tile)),
+      comingAt: () => this.comingAtMeowth(),
+      open: (tile) => !this.isBlocked(tile),
+      star: () => starSeat(bounce.position, this.cameras.main.worldView),
+      raiseMark: (tile) => this.raiseMarkOver(tile),
+      onLetGo: () => !this.reducedMotion && this.cameras.main.shake(90, 0.003),
+      still: this.reducedMotion,
+    });
+  }
+
   private crowsSee({ position }: PlanetScarecrows): boolean {
     const view = this.cameras?.main?.worldView;
     return view !== undefined && [1, CROWS_WIDE - 1].some((along) => seesThePlayer({ x: position.x + along, y: position.y }, this.currentTile, viewTiles(view, TILE_SIZE)));
@@ -5999,6 +6036,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
     }
     this.planetCrows.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+  }
+
+  /** They bounce until somebody comes near enough to be seen, or has the case. */
+  private tendPlanetBounce(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
+    const bounce = this.bounceHere();
+    if (!this.planetBounce || !bounce) {
+      return;
+    }
+    if (this.planetBounce.waiting && quiet && !session.planetSeen) {
+      const thing = this.standoffThing();
+      if ((thing && this.collectedLootIds.has(thing.id)) || seesThePlayer(bounce.position, this.currentTile, viewTiles(view, TILE_SIZE))) {
+        session.planetSeen = true;
+        this.planetBounce.begin();
+      }
+    }
+    this.planetBounce.update(deltaMs, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
   }
 
   /** The hole and the two of them in it, or what is left of it once they have gone down it. */
@@ -6138,7 +6191,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.tendPlanetTug(this.planetTug, deltaMs, session, view, quiet, clear);
       return;
     }
-    if (this.planetHole || this.planetFishing || this.planetCrows) {
+    if (this.planetHole || this.planetFishing || this.planetBounce || this.planetCrows) {
       // MEOWTH is with them, and theirs to move.
       return;
     }
@@ -6242,6 +6295,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tendPlanetHole(deltaMs, session, view, quiet);
     this.tendPlanetFishing(deltaMs, session, view, quiet);
     this.tendPlanetScarecrows(deltaMs, session, view, quiet);
+    this.tendPlanetBounce(deltaMs, session, view, quiet);
     if (!planet) {
       return;
     }
@@ -11025,7 +11079,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     );
     const trainer = this.trainerStoodOn(targetTile);
     if (this.theirsToWalkRound(targetTile)) {
-      this.dialogBox.showMessages([...(this.crowsHere() ? CROWS_SAY : this.runSession?.planetSeen ? HOLE_AFTER : HOLE_SAYS)]);
+      this.dialogBox.showMessages([...(this.planetBounce?.says ?? (this.crowsHere() ? CROWS_SAY : this.runSession?.planetSeen ? HOLE_AFTER : HOLE_SAYS))]);
+      return;
+    }
+    if (entity?.kind === 'sign' && entity.dialogLines[0] === HONESTY_BOX && this.bounceHere() && this.runSession?.planetSeen) {
+      this.dialogBox.showMessages([HONESTY_BOX, HONESTY_NOTE]);
       return;
     }
     const race = this.raceHere();
@@ -14780,6 +14838,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.upInTheAir = undefined;
     this.planetCrows?.destroy();
     this.planetCrows = undefined;
+    this.planetBounce?.destroy();
+    this.planetBounce = undefined;
     this.planetCat?.destroy();
     this.planetCat = null;
     this.aceAtHeel?.sprite.destroy();
