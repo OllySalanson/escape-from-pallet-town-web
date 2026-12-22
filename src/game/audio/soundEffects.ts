@@ -572,7 +572,7 @@ export const SOUND_EFFECTS = {
     channel: 'hall',
     moment: 'A raid lost: up off the ground and away from the valley, with what was dropped left shining in it (`moments/theRise.ts`)',
     // The dive's own wind the other way: wide open as they go by, and closing as the valley gets small.
-    tones: [sweep(noise(2200, 1.1, 0.042), 380)],
+    tones: [held(sweep(noise(2200, 1.1, 0.042), 380))],
   },
   leftShining: {
     channel: 'world',
