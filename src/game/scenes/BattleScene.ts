@@ -6800,7 +6800,7 @@ export class BattleScene extends Phaser.Scene {
   /** The line that says what is wrong with one of them shows it on them too. */
   private sayWhatIsWrong(event: BattleEvent): void {
     const ailment = ailmentOn(event);
-    if (ailment && 'user' in event) {
+    if (ailment && 'user' in event && event.user) {
       this.signMs = 0;
       this.showAilment(slotRef(event.user, event.slot ?? 0), ailment);
     }
