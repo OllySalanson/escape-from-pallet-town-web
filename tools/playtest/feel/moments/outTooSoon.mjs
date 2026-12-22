@@ -3,7 +3,7 @@ import { SAVE_KEY } from '../../deploy.mjs';
 // A new player with their partner just chosen, who turns their back on the pit and
 // heads for THE RAID ARENA's great doors, out along the street and up to JOY, whose
 // MEDICINE BAG nobody has told them about (Olly, 22 Dec 2026). Films 16 seconds of
-// trying, and fails if they were ever let out.
+// trying, and fails unless they are walked back to the pit.
 const LONG_MS = 16_000;
 const READ_MS = 900;
 
@@ -39,7 +39,7 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
       for (const [way, dx, dy] of ways) { const n = { x: at.x + dx, y: at.y + dy }; if (seen.has(key(n)) || n.x < 0 || n.y < 0 || (b.isBlocked(n) && key(n) !== key(goal))) continue; seen.set(key(n), [way, key(at)]); queue.push(n); } }
     return -1; })()`;
   let out = false;
-  let tries = 0;
+  let fetched = false;
   let read = 0;
   const said = [];
   for (let at = 0; at < LONG_MS; at += 30) {
@@ -50,13 +50,14 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
       said.push(now.said);
       console.log(`${(at / 1000).toFixed(1)} s ${now.said}`);
     }
-    // Once they have been walked back to the pit, a new player looks at it.
-    if (tries === 0 || out) tries += (await base(goOut)) > 0 ? 1 : 0;
+    // Walked back to the pit, a new player looks at it.
+    fetched ||= await base('Boolean(b.upTheHall)');
+    if (!fetched) await base(goOut);
     read = now.said ? read + 30 : 0;
     await film(30, read >= READ_MS ? { 0: 'Space' } : {});
     if (read >= READ_MS) read = 0;
   }
   console.log(`they are ${JSON.stringify(await base('({ room: b.place.room?.room.id ?? null, at: b.currentTile, gateOpen: b.railGate ? Number(b.railGate.swing.toFixed(2)) : null })'))}`);
-  console.log(out ? 'FAIL: let out before there was anything out there for them' : 'PASS: walked back to the pit');
-  if (out) process.exitCode = 1;
+  console.log(out ? 'FAIL: let out before there was anything out there for them' : fetched ? 'PASS: walked back to the pit' : 'FAIL: neither let out nor walked back');
+  if (out || !fetched) process.exitCode = 1;
 };
