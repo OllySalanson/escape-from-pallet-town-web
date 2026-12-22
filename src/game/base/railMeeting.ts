@@ -27,6 +27,9 @@ import { CLOUD_BANK_COUNT, cloudBankIndex, cloudBanksEarned, cloudBanksLifted } 
  */
 export const MEET_AT_THE_RAIL = true;
 
+/** How long they are seen beside the player, with the thing over their head, before they speak. */
+export const MEET_HOP_MS = 300;
+
 /** The first piece of the harbour whose keeper comes to the rail with it earned: BROCK's, the fourth mission's. */
 const MEETS_FROM = cloudBankIndex('workshop');
 

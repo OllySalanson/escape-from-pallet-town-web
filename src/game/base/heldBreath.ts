@@ -10,15 +10,16 @@
  *
  * It asks no third press and any key cuts it short, because the two presses from
  * home to the fall are what going again costs. A save's first two jumps are held
- * long enough to be read (`breathTimes`). And it says everything only for a
- * team's first raids: after that it stops for one thing, a Pokémon that would not
- * come back or a pack that would be missed, and with neither there is no hold at
- * all, so when it does stop it means something. Phaser-free, so all of it can be
- * asked of a number.
+ * long enough to be read (`breathTimes`). And it is a save's first three only: from
+ * the fourth the same three words are read again at a jump that asks nothing (a
+ * new phone player, 22 Dec 2026), so there they are only in the rail's own question,
+ * where which plate somebody is on is the answer (`hub/firstRaid.ts`). The house
+ * still gets to its feet for a big bet. Phaser-free, so all of it can be asked of a
+ * number.
  */
 
-/** How many raids in a row a team has everything shown. */
-export const RAIDS_NAMED_IN_FULL = 3;
+/** How many of a save's jumps show what is going over with it. */
+export const JUMPS_SHOWN = 3;
 /**
  * The most lines the screen is asked to hold: AT RISK over a row of what is,
  * and SAFE over a row of what is not. Each row is pictures, one line however
@@ -103,32 +104,23 @@ const pokemonThing = ({ name, species }: { readonly name: string; readonly speci
   count: 1,
 });
 
-/**
- * What is shown at risk. On a team's first raids everything, whoever is most
- * at stake first; after that whoever is most at stake, else a pack worth more
- * than the one everybody is issued, else nothing - and nothing is no hold
- * (null). An empty list is a first raid with nothing to lose.
- */
-export function stakeThings(risk: AtRisk, raidsWithThisTeam: number): readonly StakeThing[] | null {
+/** What is shown at risk, whoever is most at stake first. */
+export function stakeThings(risk: AtRisk): readonly StakeThing[] {
   const pokemon = [...risk.pokemon].sort((one, other) => other.level - one.level).map(pokemonThing);
   const pack = risk.pack ? [{ name: risk.pack.name.toUpperCase(), picture: { icon: risk.pack.icon }, count: 1 }] : [];
-  if (raidsWithThisTeam <= RAIDS_NAMED_IN_FULL) {
-    return [...pokemon, ...pack, ...risk.items];
-  }
-  const hurts = [...pokemon, ...(risk.packIsBetter ? pack : [])];
-  return hurts.length === 0 ? null : [hurts[0]];
+  return [...pokemon, ...pack, ...risk.items];
 }
 
 /**
  * The stamp as it goes up: AT RISK over a row of what is, and SAFE over a row
- * of what is not. Nothing at all when there is nothing worth stopping for,
- * which is no hold.
+ * of what is not. Nothing at all, which is no hold, once the save has made
+ * `JUMPS_SHOWN` jumps before this one.
  */
-export function railStamps(risk: AtRisk, raidsWithThisTeam: number): readonly RailStamp[] {
-  const things = stakeThings(risk, raidsWithThisTeam);
-  if (things === null) {
+export function railStamps(risk: AtRisk, jumpsBefore: number): readonly RailStamp[] {
+  if (jumpsBefore >= JUMPS_SHOWN) {
     return [];
   }
+  const things = stakeThings(risk);
   const safe = risk.safe ?? [];
   return [
     ...(things.length === 0

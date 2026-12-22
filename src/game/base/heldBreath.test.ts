@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   BREATH_LISTENS_AFTER_MS,
   JUMPS_HELD_TO_READ,
+  JUMPS_SHOWN,
   MOST_LINES,
-  RAIDS_NAMED_IN_FULL,
   RAIL_STAMP_EDGE,
   betOf,
   breathTimes,
@@ -29,36 +29,30 @@ const team: AtRisk = {
   packIsBetter: true,
   items: [item('Potion', 2), item('Super Potion', 2)],
 };
-const names = (things: readonly StakeThing[] | null) => things?.map(({ name, count }) => (count > 1 ? `${name} ×${count}` : name)) ?? null;
+const names = (things: readonly StakeThing[]) => things.map(({ name, count }) => (count > 1 ? `${name} ×${count}` : name));
 
 describe('the held breath', () => {
-  it("shows everything at risk on a team's first raids, whoever is most at stake first, as pictures", () => {
-    for (let raids = 1; raids <= RAIDS_NAMED_IN_FULL; raids += 1) {
-      expect(names(stakeThings(team, raids))).toEqual(['CHARMELEON', 'PIDGEOTTO', 'RANGER PACK', 'POTION ×2', 'SUPER POTION ×2']);
-    }
-    expect(stakeThings(team, 1)!.map(({ picture }) => picture)).toEqual([
+  it("shows everything at risk on a save's first three jumps, whoever is most at stake first, as pictures", () => {
+    expect(names(stakeThings(team))).toEqual(['CHARMELEON', 'PIDGEOTTO', 'RANGER PACK', 'POTION ×2', 'SUPER POTION ×2']);
+    expect(stakeThings(team).map(({ picture }) => picture)).toEqual([
       { pokemon: 'charmeleon' },
       { pokemon: 'pidgeotto' },
       { icon: 'ranger-pack' },
       { icon: 'potion' },
       { icon: 'super-potion' },
     ]);
+    for (const jumpsBefore of [0, 1, 2]) {
+      expect(railStamps(team, jumpsBefore).map(({ text }) => text)).toEqual(['AT RISK', undefined]);
+    }
   });
 
-  it('after that shows only what would hurt, so it never drags at raid two hundred', () => {
-    expect(names(stakeThings(team, RAIDS_NAMED_IN_FULL + 1))).toEqual(['CHARMELEON']);
-    expect(names(stakeThings(team, 200))).toEqual(['CHARMELEON']);
-    expect(names(stakeThings({ ...team, pokemon: [] }, 200))).toEqual(['RANGER PACK']);
+  it('from the fourth jump on says nothing and stops for nothing, whatever is going over', () => {
+    for (const jumpsBefore of [JUMPS_SHOWN, 200]) {
+      expect(railStamps({ ...team, safe: [item('Pidgey', 1)] }, jumpsBefore)).toEqual([]);
+    }
   });
 
-  it('after that has nothing to show of the pack everybody is issued, or of a stack of Potions', () => {
-    const everyday: AtRisk = { pokemon: [], pack: { name: 'Raid Pack', icon: 'raid-pack' }, packIsBetter: false, items: [item('Potion', 3)] };
-    expect(names(stakeThings(everyday, RAIDS_NAMED_IN_FULL))).toEqual(['RAID PACK', 'POTION ×3']);
-    expect(stakeThings(everyday, RAIDS_NAMED_IN_FULL + 1)).toBeNull();
-    expect(stakeThings(everyday, 200)).toBeNull();
-  });
-
-  it("says so when there is nothing to lose, only on a team's first raids", () => {
+  it("says so when there is nothing to lose, only on a save's first jumps", () => {
     const nothing: AtRisk = { pokemon: [], pack: null, packIsBetter: false, items: [] };
     expect(railStamps(nothing, 1)).toEqual([{ kind: 'risk', text: 'NOTHING TO LOSE' }]);
     expect(railStamps(nothing, 200)).toEqual([]);
@@ -148,12 +142,6 @@ describe('the held breath', () => {
     });
   });
 
-  it('stops for nothing when nothing is worth stopping for, heading and all', () => {
-    expect(
-      railStamps({ pokemon: [], pack: { name: 'Raid Pack', icon: 'raid-pack' }, packIsBetter: false, items: [item('Potion', 3)], safe: [item('Pidgey', 1)] }, 200),
-    ).toEqual([]);
-  });
-
   it('shows whoever is most at stake first, by level', () => {
     const risked: AtRisk = {
       pokemon: [
@@ -164,8 +152,7 @@ describe('the held breath', () => {
       packIsBetter: false,
       items: [],
     };
-    expect(names(stakeThings(risked, 1))![0]).toBe('PIDGEOTTO');
-    expect(names(stakeThings(risked, 200))).toEqual(['PIDGEOTTO']);
+    expect(names(stakeThings(risked))).toEqual(['PIDGEOTTO', 'CHARMANDER']);
   });
 
   it('tells the house how big a bet it is', () => {
