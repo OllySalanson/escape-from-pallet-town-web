@@ -57,13 +57,18 @@ describe('what stands beside the early missions’ roads', () => {
     ['spearow', 165, 139],
     ['slowpoke', 161, 136],
     ['poliwag', 151, 153],
-    // A BEEDRILL stood here, and no BEEDRILL is young enough: a KAKUNA evolves at 10.
-    ['kakuna', 183, 170],
   ])('the road to BROCK’s CRATE’s %s hardly ever beats any starter at level 12', (species, x, y) => {
     const level = levelOf(species, x, y)!;
     expect(level).toBeGreaterThan(0);
     for (const starter of STARTERS) {
       expect(winRateAgainst(starter, 12, species, level), starter).toBeGreaterThanOrEqual(0.95);
     }
+  });
+
+  // No BEEDRILL is young enough, a KAKUNA evolving at 10, and a KAKUNA cannot hit back.
+  it('THE BEE GARDEN’s BEEDRILL is the Beekeeper’s, and stings nobody, as its sign says', () => {
+    const bee = file.pokemon?.find(({ species, x, y }) => species === 'beedrill' && x === 182 && y === 170);
+    expect(bee).toBeDefined();
+    expect(bee?.level).toBeUndefined();
   });
 });

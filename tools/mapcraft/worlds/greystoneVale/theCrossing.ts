@@ -315,7 +315,9 @@ export function theCrossing(): MapcraftResult {
         // fresh starter beats nineteen times in twenty (`guardsPlaced.test.ts`).
         { x: 11, y: 42, species: 'meowth', level: 3, guards: 'Meowth’s Hoard' },
         { x: 56, y: 43, species: 'weedle', level: 6, beat: { everyMs: 2100, roam: [[0, 1]] } },
-        { x: 55, y: 42, species: 'kakuna', level: 8 },
+        // The big one is the Beekeeper's, within reach of him, and the sign is as good
+        // as its word: it says its name and stings nobody.
+        { x: 54, y: 42, species: 'beedrill' },
         // The Wide Water.
         { x: 33, y: 43, species: 'psyduck', level: 5 },
         { x: 36, y: 44 - 2 + 1, species: 'farfetchd', level: 3, beat: { everyMs: 2400, roam: [[0, 1]] } },
