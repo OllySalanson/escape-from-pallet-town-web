@@ -103,6 +103,7 @@ try {
       const now = await page.evaluate(state());
       if (now.room === id) break;
       const key = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); if (!b.sys.isActive() || b.leaving || b.room) return null;
+        if (b.dialogBox?.visible) return 'Space';
         const goals = ${JSON.stringify(door)}; const c = b.collision, H = c.length, W = c[0].length, s = b.currentTile, idx = (x, y) => y * W + x;
         const at = (x, y) => goals.some((g) => g.x === x && g.y === y);
         const prev = new Map([[idx(s.x, s.y), null]]); const q = [[s.x, s.y]]; let found = null;

@@ -73,6 +73,7 @@ const walkOnto = async (goal, arrived = () => false) => {
   for (let guard = 0; guard < 90; guard += 1) {
     if (await arrived()) return;
     const key = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); if (!b.ready || b.leaving || b.targetTile) return 'wait';
+      if (b.dialogBox?.visible) return 'Space';
       const goal = ${JSON.stringify(goal)}, s = b.currentTile;
       if (s.x === goal.x && s.y === goal.y) return null;
       const W = b.collision[0].length, H = b.collision.length, id = (x, y) => y * W + x, prev = new Map([[id(s.x, s.y), null]]), q = [[s.x, s.y]];

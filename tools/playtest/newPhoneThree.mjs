@@ -88,7 +88,7 @@ try {
     await goInto('brocks-workshop', parts);
     await page.evaluate(`void ${BASE}.speakToKeeper(${BASE}.place.room.room, ${BASE}.place.room.room.screen)`);
     for (let guard = 0; guard < 40 && !(await page.evaluate(sceneIs('workshop'))); guard += 1) {
-      await page.tap('Space', 60);
+      await pad('.tp-ok', 'Space');
       await sleep(250);
     }
     await page.waitFor(`document.querySelectorAll('[data-machine]').length === 7`, { what: "BROCK'S WORKSHOP" });
@@ -113,7 +113,7 @@ try {
     const team = await page.evaluate(`(() => { const chip = document.querySelector('.tp-chip[data-key="KeyP"]'); const style = getComputedStyle(chip); return { open: chip.classList.contains('is-open'), extra: chip.classList.contains('is-extra'), word: style.color, on: style.backgroundColor }; })()`);
     check(team.open && team.extra && team.word !== team.on, `TEAM is lit, and its word is not its button's colour (${JSON.stringify(team)})`);
   }
-  await pad('.tp-back', 'Escape');
+  await pad('.kit-close', 'Escape');
   await page.waitFor(atTheEdge, { what: 'the edge again' });
 
   // 3. In the raid: a bag stood on and searched, and BACK.
