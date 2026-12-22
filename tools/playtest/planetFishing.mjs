@@ -75,7 +75,8 @@ try {
     if (!off) failures.push('nobody was ever towed off');
     await wait(200);
     await shoot('had');
-    if (boxes > 0) failures.push('something stopped the player on the way to the box');
+    // A raid come back to says so, in a box.
+    if (boxes > 0 && way !== 'reload') failures.push('something stopped the player on the way to the box');
     await readOn();
     const had = await world('[...b.collectedLootIds]');
     if (!had.includes('errand-tackle-box')) failures.push(`the box was not picked up: ${had.join(', ')}`);

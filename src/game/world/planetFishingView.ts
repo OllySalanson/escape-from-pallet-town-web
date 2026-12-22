@@ -94,7 +94,8 @@ export class PlanetFishingView {
     this.over = scene.add.graphics().setDepth(atRow(FIGURE_BAND, fishing.cat.y) + 0.0006);
     this.people = options.who.map((design) => scene.add.sprite(0, 0, getWorldCharacterAppearance('npc', design).textureKey, 0).setOrigin(0, 0));
     this.boots = BOOTS_FRAME.map((frame, who) => {
-      const at = this.holdsOnAt(who as 0 | 1);
+      // She jumps out of hers where she stood, and he is pulled out of his.
+      const at = who === 0 ? feet(fishing.her) : this.holdsOnAt(1);
       return scene.add
         .sprite(Math.round(at.x), Math.round(at.y), PLANET_FISHING_TEXTURE, frame)
         .setOrigin(0.5, 1)
@@ -196,7 +197,7 @@ export class PlanetFishingView {
       if (!gone) {
         person.setPosition(Math.round(at.x) - TILE_SIZE / 2, Math.round(at.y) - CHARACTER_FEET_PIXEL_Y - lift);
       }
-      this.boots[who].setVisible(ms !== null && ms >= TOWED_AT_MS);
+      this.boots[who].setVisible(ms !== null && ms >= (who === 0 ? HOLD_ON_AT_MS + HOLD_ON_MS : TOWED_AT_MS));
     }
     this.drawTheCatch(ms, towed, off);
   }
