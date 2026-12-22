@@ -11,7 +11,8 @@
  * Writes one picture of them all, `<film>-<size>.png`, `--zoom` times over, and
  * says how long a frame took, on this machine. `--loop=20` writes the whole film
  * as a moving picture of that many frames a second instead, `<film>-<size>.gif`
- * (it wants `ffmpeg`), which is what a pull request shows.
+ * (it wants `ffmpeg`), which is what a pull request shows. `--told='{"bank":4}'`
+ * tells it about a save other than a new one.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync } from 'node:fs';
@@ -21,6 +22,7 @@ import { readPng, writePng } from '../tileset/tileSheet.mjs';
 import { FILMS } from '../../src/game/film/films';
 import type { FilmSheet } from '../../src/game/film/film';
 import { blank, ink, lay, type Picture } from '../../src/game/film/pixels';
+import { DEFAULT_RAID_PROGRESS } from '../../src/game/save/SaveManager';
 import { TILE_SOURCES } from '../../src/game/world/tileset/sheets';
 
 const args = process.argv.slice(2).filter((arg) => arg !== '--');
@@ -74,7 +76,8 @@ function save(path: string, picture: Picture, times: number): void {
 }
 
 const opened = performance.now();
-const paint = film.open({ width, height, sheet }, undefined as never);
+const told = named.has('told') ? { progress: DEFAULT_RAID_PROGRESS, ...JSON.parse(named.get('told')!) } : undefined;
+const paint = film.open({ width, height, sheet }, told as never);
 const ready = performance.now() - opened;
 mkdirSync(out, { recursive: true });
 const gap = 4;

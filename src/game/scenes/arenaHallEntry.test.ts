@@ -61,6 +61,7 @@ describe('coming home to the cloud lifting', () => {
     const laid: unknown[][] = [];
     const hall = {
       fogLift: { elapsedMs: 100, steps: 0, of: 28, stepMs: 60, ms: 5_000, tile: { x: 1, y: 1 }, sign: { show: () => undefined, update: () => undefined, destroy: () => undefined }, heldMs, line: '+1%' } as object | null,
+      homecomingListensAfterMs: 200,
       crowdLookMs: 0,
       arena: { endFog: () => undefined, thinTheFog: () => undefined, liftTheRest: () => rest },
       portal: { refreshFloor: (...args: unknown[]) => laid.push(args) },

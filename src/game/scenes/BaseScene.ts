@@ -211,7 +211,7 @@ import {
   type HarbourPerson,
 } from '../base/harbourLife';
 import { HARBOUR_PLACES, harbourPlaceAt } from '../base/harbourPlaces';
-import { PlaceNameSign, SIGN_SLIDE_MS } from '../base/placeNameSign';
+import { PlaceNameSign } from '../base/placeNameSign';
 import { FloatingBoats } from '../base/floatingBoats';
 import { anglerLines, harbourBite, openWater, reeledInLines } from '../base/harbourFishing';
 import { spyglassLines } from '../base/spyglass';
@@ -440,6 +440,7 @@ import {
   FOG_LIFT_STEPS,
   steered,
   FOG_STEP_MS,
+  SHARE_SAID_FROM_MISSION,
   FOG_HOLD_MS,
   VALE_OPEN_HOLD_MS,
   VALE_OPEN_STEP_MS,
@@ -554,6 +555,7 @@ import { PhrasePicker } from '../ui/PhrasePicker';
 import { harbourRegulars, regularsClock, type RegularsWatcher } from '../base/harbourRegulars';
 import { requestedTestMode } from '../dev/testMode';
 import { THINGS_TAKEN } from '../base/planetHeist';
+import { FILM_ARMING_MS } from '../film/film';
 import { filmIsReady } from '../film/filmSheets';
 import { FILMS, type FilmId, type FilmTold } from '../film/films';
 import type { FilmSceneData } from './FilmScene';
@@ -1258,22 +1260,23 @@ export class BaseScene extends Phaser.Scene {
     /** A step of the portal's cloud rolling back off the vale: the house rises as it goes (`pitHeldCloud.ts`). */
     readonly opening: boolean;
     readonly sign: PlaceNameSign;
-    readonly line: string;
-    /** What waits in the ground the vale opened, carried on the board and stood on its spot in the pit (`HeldOpening.waiting`). */
+    /** What the board over it says, or null for none: the first homecomings show it and say nothing (`SHARE_SAID_FROM_MISSION`). */
+    readonly line: string | null;
+    /** What waits in the ground the vale opened, stood on its spot in the pit (`HeldOpening.waiting`). */
     readonly waiting: { readonly texture: string; readonly floorPixel: { readonly x: number; readonly y: number } } | null;
   } | null = null;
   /**
    * The last raid played back in the pit on coming home, once the cloud has
    * lifted off it (`world/raidMemory.ts` `replayAt`, drawn in the portal):
-   * from when it starts, and since coming home at all.
+   * from when it starts, and since coming home at all. `listensAfterMs` is how
+   * long a key does nothing to it. The first one a save is to have talked over
+   * waits as a film does (`FILM_ARMING_MS`), because a key pressed on the way
+   * in from the result - an ENTER or ESC still in the hand - cut it, and the
+   * save never saw it (the veteran hunt, 2 Dec 2026). No key cut it at all
+   * until a tired player pressed SPACE at it forty times in ten seconds (the
+   * non-gamer playtest, 22 Dec 2026).
    */
-  /**
-   * The pit playing the last raid back. `whole` is the first one a save is to
-   * have talked over (Oak names the red line, BLUE reads it): that one plays
-   * to its end, because a key pressed on the way in from the result - an ENTER
-   * or ESC still in the hand - cut it, and the save never saw it.
-   */
-  private replay: { elapsedMs: number; heldMs: number; readonly downAtMs: number; readonly whole: boolean } | null = null;
+  private replay: { elapsedMs: number; heldMs: number; readonly downAtMs: number; readonly listensAfterMs: number } | null = null;
   /** The replay played out and its last frame held in the portal while Oak names the red line in it (`afterTheReplay`). */
   private redLineHeld = false;
   /** How much longer the view stays turned to the crowd, on coming home. A key takes it back at once. */
@@ -4034,15 +4037,21 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * Whether a key cuts short the beat the player is watching: coming home to
-   * the cloud lifting and the raid played back - except the first replay played
-   * whole, which Oak and BLUE talk over. Everything else watched is a second or
+   * the cloud lifting and the raid played back, from the moment one would (a
+   * first replay's `listensAfterMs`). Everything else watched is a second or
    * so (a new game's first look is `OPENING_MS`), over before a SKIP could be read.
    */
   private get beatCanBeCut(): boolean {
     if (this.dialogBox.visible) {
       return false;
     }
-    return Boolean(this.fogLift ?? (this.replay && !this.replay.whole));
+    const held = this.fogLift ?? this.replay;
+    return Boolean(held && (this.homecomingListensAfterMs <= FOG_LISTENS_AFTER_MS || held.heldMs > this.homecomingListensAfterMs));
+  }
+
+  /** How long into coming home a key pressed on the way in is let go by, and does nothing. */
+  private get homecomingListensAfterMs(): number {
+    return this.replay?.listensAfterMs ?? FOG_LISTENS_AFTER_MS;
   }
 
   /**
@@ -4188,7 +4197,10 @@ export class BaseScene extends Phaser.Scene {
       opening,
       sign,
       heldMs: 0,
-      line: lifted.opened?.line ?? `+${lifted.gained}% OF ${worldMapName(this.arena!.mapId).toUpperCase()}`,
+      line:
+        cloudBanksEarned(this.savedGame.raidProgress) >= SHARE_SAID_FROM_MISSION && lifted.gained >= FOG_LIFT_LEAST_GAIN
+          ? `+${lifted.gained}% OF ${worldMapName(this.arena!.mapId).toUpperCase()} SEEN`
+          : null,
       waiting: lifted.opened?.waiting && lifted.waitsAt ? { texture: iconTextureKey(itemIconName(lifted.opened.waiting.itemId)), floorPixel: lifted.waitsAt } : null,
     };
   }
@@ -4209,7 +4221,12 @@ export class BaseScene extends Phaser.Scene {
     // and the portal goes down to the walk once the cloud is off it, or once it is open.
     const { raidProgress } = this.savedGame;
     const talkedOver = !hasHeard(raidProgress.firstWordsHeard, 'replay') && blueReadsTheRaid(raidProgress.raidMemory, this.arena.mapId) !== null;
-    this.replay = { elapsedMs: -this.crowdLookMs, heldMs: 0, downAtMs: this.fogLift ? this.fogLift.ms : PORTAL_OPEN_MS, whole: talkedOver };
+    this.replay = {
+      elapsedMs: -this.crowdLookMs,
+      heldMs: 0,
+      downAtMs: this.fogLift ? this.fogLift.ms : PORTAL_OPEN_MS,
+      listensAfterMs: talkedOver ? FILM_ARMING_MS : FOG_LISTENS_AFTER_MS,
+    };
   }
 
   /** Whether coming home still holds the view: the cloud lifting, or the raid being played back. */
@@ -4258,7 +4275,7 @@ export class BaseScene extends Phaser.Scene {
     }
     if (this.fogLift) {
       const cut = this.advanceFogLift(deltaMs);
-      if (cut && !this.replay?.whole) {
+      if (cut) {
         this.endReplay();
         return cut;
       }
@@ -4282,7 +4299,7 @@ export class BaseScene extends Phaser.Scene {
     this.arena?.playReplay(replay.elapsedMs >= replay.downAtMs ? walkMs : null);
     // The key that left the result screen is still on its way up as this starts.
     const cut =
-      !listening || replay.whole || replay.heldMs <= FOG_LISTENS_AFTER_MS ? null : this.isInteractionPressed() ? 'interact' : this.anyKeyPressed() ? 'other' : null;
+      !listening || replay.heldMs <= replay.listensAfterMs ? null : this.isInteractionPressed() ? 'interact' : this.anyKeyPressed() ? 'other' : null;
     if (cut) {
       this.endReplay();
       return cut;
@@ -7049,8 +7066,10 @@ export class BaseScene extends Phaser.Scene {
       // One board at a time: whatever the crowd was shown has had its moment.
       this.hallSign?.destroy();
       this.hallSign = null;
-      // Opening ground, the board stays up while the cloud rolls back, with what waits there on it and on its spot.
-      lift.sign.show(lift.line, lift.waiting?.texture ?? null, lift.opening ? lift.ms - 2 * SIGN_SLIDE_MS : undefined);
+      if (lift.line !== null) {
+        lift.sign.show(lift.line);
+      }
+      // What waits in the ground that opens comes out from under the cloud on its own spot.
       if (lift.waiting) {
         this.portal?.pinAt(lift.waiting.floorPixel, lift.waiting.texture);
       }
@@ -7074,7 +7093,7 @@ export class BaseScene extends Phaser.Scene {
     }
     // The key that left the result screen is still on its way up as this starts,
     // and is not a request to skip what it has just opened on.
-    const listening = lift.heldMs > FOG_LISTENS_AFTER_MS;
+    const listening = lift.heldMs > this.homecomingListensAfterMs;
     const cut = !listening ? null : this.isInteractionPressed() ? 'interact' : this.anyKeyPressed() ? 'other' : null;
     if (lift.elapsedMs >= lift.ms || cut) {
       // Cut short, the rest of the cloud goes at once, off the portal's floor as well as the pit's.
@@ -9948,6 +9967,9 @@ export class BaseScene extends Phaser.Scene {
    * ground: written before it was shown, a tab closed as it rolled lost the
    * moment every fresh player of 15 Dec 2026 named as the one the game made
    * sense at. Seen twice is better than never.
+   *
+   * It is a film now (`film/homecoming.ts`), and the breath is what a player who
+   * is shown none has in its place.
    */
   private breatheTheCloudIn(woke?: () => void): boolean {
     const cloud = this.cloud;
@@ -9961,8 +9983,25 @@ export class BaseScene extends Phaser.Scene {
       return false;
     }
     const banks = Array.from({ length: earned - lifted }, (_, index) => lifted + index);
+    const opened = (gone: readonly number[]): void => {
+      this.saveManager.recordCloudLifted(earned);
+      this.openTheCloud(Math.max(...gone) + 1);
+    };
     this.time.delayedCall(this.still ? 0 : 700, () => {
       if (this.cloud !== cloud) {
+        return;
+      }
+      const shown = this.showFilm('homecoming', { bank: banks[banks.length - 1], progress }, () =>
+        cloud.clear(banks, {
+          opened,
+          awake: (woken) => {
+            this.wakeTheCloudedPlace(woken);
+            woke?.();
+            this.afterTheLook();
+          },
+        }),
+      );
+      if (shown) {
         return;
       }
       audioManager.play('cloudBreath');
@@ -9971,10 +10010,7 @@ export class BaseScene extends Phaser.Scene {
       }
       const looked = this.lookAtTheCloud(banks[banks.length - 1]);
       cloud.breathe(banks, {
-        opened: (opened) => {
-          this.saveManager.recordCloudLifted(earned);
-          this.openTheCloud(Math.max(...opened) + 1);
-        },
+        opened,
         awake: (woken) => {
           this.wakeTheCloudedPlace(woken);
           woke?.();

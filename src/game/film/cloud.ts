@@ -1,4 +1,4 @@
-import { chance, DITHER, ink, lerp, smooth, type Picture } from './pixels';
+import { chance, clamp, DITHER, ink, lerp, smooth, type Picture } from './pixels';
 
 /**
  * The portal's cloud as a film pours it: soft lumps, lit from the top left and
@@ -13,11 +13,17 @@ import { chance, DITHER, ink, lerp, smooth, type Picture } from './pixels';
 const TILE = 256;
 const WRAP = TILE - 1;
 
-interface CloudTile {
-  /** How high the cloud stands here, and how brightly it is lit, each to its share of the whole. */
-  readonly height: Float32Array;
-  readonly light: Float32Array;
-}
+/** 1, in the whole numbers a pour is summed in. */
+const ONE_BITS = 12;
+const ONE = 1 << ONE_BITS;
+/** What a light is kept above nought by, so the two halves of a cell never touch. */
+const LIFT = 3 * ONE;
+/**
+ * How high the cloud stands here and how brightly it is lit, each to its share
+ * of the whole: the height in the top half of the number and the light, `LIFT`
+ * up, in the bottom, so one sum adds both.
+ */
+type CloudTile = Int32Array;
 
 /** Noise that meets itself at the tile's edges, as so many lumps across and half as much of twice as many, and so on. */
 function noise(firstLumps: number, octaves: number, salt: number): Float32Array {
@@ -63,7 +69,7 @@ function tile(lumps: number, octaves: number, salt: number, part: number, reach:
       light[at] = part * ((height[at] - above) * 2.3 + (height[at] - 0.5) * 1.35);
     }
   }
-  return { height: height.map((value) => value * part), light };
+  return Int32Array.from(height, (value, at) => (Math.round(value * part * ONE) << 16) | clamp(Math.round(light[at] * ONE) + LIFT, 0, 2 * LIFT));
 }
 
 let tiles: { readonly banks: CloudTile; readonly wisps: CloudTile } | null = null;
@@ -99,6 +105,16 @@ const FLATTENED = 1.35;
 /** How far apart the places are that a cover is asked about: what is between is between. */
 const ASK = 8;
 
+/** What the two tiles have to stand higher than before there is any cloud. */
+const GROUND = 1.02 * ONE;
+/** Under this there is no cloud at all, whatever the tiles say. */
+const BARE = 0.01 * 1.55 * ONE - GROUND;
+/** How deep its dithered edge is, and how deep it is as bright as it gets. */
+const EDGE = Math.round(0.14 * ONE);
+const DEEP = Math.round(0.4 * ONE);
+const LIGHT = Math.round(0.4 * ONE) - 2 * LIFT;
+const GRAINS = Int32Array.from(DITHER, (grain) => Math.round(grain * ONE));
+
 /** Reads a function of the screen once every `ASK` pixels each way, and answers every pixel out of that. */
 function sampled(width: number, height: number, ask: (x: number, y: number) => number): { readonly columns: number; readonly values: Float32Array } {
   const columns = Math.floor((width - 1) / ASK) + 2;
@@ -123,8 +139,17 @@ export function pour(to: Picture, { ms, cover, eye = { x: 0, y: 0 }, colours: gr
   const bankY = Math.round(eye.y * fine * FLATTENED + seconds * 2);
   const wispX = Math.round(eye.x * fine - seconds * 7);
   const wispY = Math.round(eye.y * fine * FLATTENED + seconds * 4);
-  // A whole screen of this is asked for on a phone, so it goes along in runs of
-  // `ASK` pixels: what is over them, and how warm they are, only climbs or falls.
+  const bankColumns = new Int32Array(width);
+  const wispColumns = new Int32Array(width);
+  for (let x = 0; x < width; x += 1) {
+    bankColumns[x] = (x * fine + bankX) & WRAP;
+    wispColumns[x] = (x * fine + wispX) & WRAP;
+  }
+  // A whole screen of this is asked for on a phone, so it is sums in whole
+  // numbers, `ONE` to 1, and it goes along in runs of `ASK` pixels: what is
+  // over them, and how warm they are, only climbs or falls.
+  const plain = Uint32Array.from(ground);
+  const lights = Uint32Array.from(other);
   for (let y = 0; y < height; y += 1) {
     const row = ((y / ASK) | 0) * covers.columns;
     const down = (y % ASK) / ASK;
@@ -133,28 +158,30 @@ export function pour(to: Picture, { ms, cover, eye = { x: 0, y: 0 }, colours: gr
     const wispRow = ((v + wispY) & WRAP) * TILE;
     const grains = (y & 7) << 3;
     for (let start = 0, cell = row; start < width; start += ASK, cell += 1) {
-      let over = between(covers, cell, down);
-      const overStep = (between(covers, cell + 1, down) - over) / ASK;
-      if (over <= 0.01 && over + overStep * ASK <= 0.01) {
+      const from = between(covers, cell, down);
+      const to = between(covers, cell + 1, down);
+      if (from <= 0.01 && to <= 0.01) {
         continue;
       }
-      let warm = heat ? between(heat, cell, down) : 0;
-      const warmStep = heat ? (between(heat, cell + 1, down) - warm) / ASK : 0;
+      let over = (from * 1.55 * ONE - GROUND) | 0;
+      const overStep = (((to - from) * 1.55 * ONE) / ASK) | 0;
+      let warm = heat ? (between(heat, cell, down) * ONE) | 0 : 0;
+      const warmStep = heat ? (((between(heat, cell + 1, down) - between(heat, cell, down)) * ONE) / ASK) | 0 : 0;
       const end = start + ASK < width ? start + ASK : width;
-      for (let x = start; x < end; x += 1, over += overStep, warm += warmStep) {
-        const bank = bankRow + ((x * fine + bankX) & WRAP);
-        const wisp = wispRow + ((x * fine + wispX) & WRAP);
-        const depth = over * 1.55 + banks.height[bank] + wisps.height[wisp] - 1.02;
-        if (depth <= 0 || over <= 0.01) {
+      for (let x = start, at = y * width + start; x < end; x += 1, at += 1, over += overStep, warm += warmStep) {
+        // Both tiles' heights are summed in the top half of this, and both their lights in the bottom.
+        const both = banks[bankRow + bankColumns[x]] + wisps[wispRow + wispColumns[x]];
+        const depth = over + (both >>> 16);
+        if (depth <= 0 || over <= BARE) {
           continue;
         }
-        const grain = DITHER[grains | (x & 7)];
+        const grain = GRAINS[grains | (x & 7)];
         // Its edge is dithered away, a hard edge still.
-        if (depth < 0.14 && grain * 0.14 > depth) {
+        if (depth < EDGE && grain * EDGE > depth * ONE) {
           continue;
         }
-        const light = (0.4 + banks.light[bank] + wisps.light[wisp] + (depth < 0.4 ? depth : 0.4) * 0.35) * 4 + grain;
-        data[y * width + x] = (warm > grain ? other : ground)[light < 0 ? 0 : light > 4 ? 4 : light | 0];
+        const light = ((LIGHT + (both & 0xffff) + (((depth < DEEP ? depth : DEEP) * 359) >> 10)) * 4 + grain) >> ONE_BITS;
+        data[at] = (warm > grain ? lights : plain)[light < 0 ? 0 : light > 4 ? 4 : light];
       }
     }
   }

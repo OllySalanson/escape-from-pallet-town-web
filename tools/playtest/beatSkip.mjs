@@ -4,10 +4,13 @@
 // (usability test, 12 Dec 2026). Plays a first raid a little way out and caught, as
 // `pitReplay.mjs` does, and home with the first replay already talked over, so the
 // one played is a key's to cut. A picture of each, and with --phone the same on an
-// upright phone in touch play, where the key is the pad's BACK. With --before it
-// takes the same pictures and checks nothing, for a build from before the change.
+// upright phone in touch play, where the key is the pad's BACK. With --first the
+// save has watched none yet: a press as it starts is let by, SKIP comes up, and one
+// press ends it (a tired player pressed SPACE at that one forty times, the
+// non-gamer playtest, 22 Dec 2026). With --before it takes the same pictures and
+// checks nothing, for a build from before the change.
 //
-//   node tools/playtest/beatSkip.mjs <test-mode build url> <out dir> [--port=N] [--phone] [--before]
+//   node tools/playtest/beatSkip.mjs <test-mode build url> <out dir> [--port=N] [--phone] [--first] [--before]
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser } from './browser.mjs';
 import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
@@ -17,9 +20,10 @@ const args = process.argv.slice(2);
 const [base, outDir] = args.filter((arg) => !arg.startsWith('--'));
 const port = args.find((arg) => arg.startsWith('--port='))?.slice('--port='.length);
 const before = args.includes('--before');
+const first = args.includes('--first');
 const phone = args.includes('--phone') ? { ...DEVICES.portrait, deviceScaleFactor: 2 } : null;
 if (!base || !outDir) {
-  throw new Error('usage: beatSkip.mjs <test-mode build url> <out dir> [--port=N] [--phone] [--before]');
+  throw new Error('usage: beatSkip.mjs <test-mode build url> <out dir> [--port=N] [--phone] [--first] [--before]');
 }
 mkdirSync(outDir, { recursive: true });
 const url = new URL(base);
@@ -114,14 +118,22 @@ try {
     throw new Error('the raid never ended');
   }
 
-  // --- 2. Home: the first replay already talked over, so a key cuts this one --
-  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = save.raidProgress; p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), 'replay'])]; p.cloudLifted = 0; p.cloudEarned = 1; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
+  // --- 2. Home: the first replay already talked over, unless --first asks for that one --
+  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = save.raidProgress; p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), ...(${first} ? [] : ['replay'])])]; p.cloudLifted = 0; p.cloudEarned = 1; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   await page.evaluate(`document.querySelector('[data-continue]').click()`);
   await until(`${GAME}.scene.isActive('base') && ${HALL}.ready`, 'the hall');
   await wait(1500);
   for (let i = 0; i < 8 && (await page.evaluate(`${HALL}.dialogBox.visible`)); i += 1) {
     await press('Space');
     await wait(400);
+  }
+  if (first) {
+    // The press still in the hand as it starts, let by with no SKIP up to promise otherwise.
+    const starting = await page.evaluate(SKIP);
+    await press('Space');
+    await wait(200);
+    check(await page.evaluate(`Boolean(${HALL}.replay)`), 'a press as it starts does not cut a first replay');
+    check(starting !== '[ESC] SKIP', 'and SKIP is not up until one would');
   }
   const walkAt = `(${HALL}.replay ? Math.round(${HALL}.replay.elapsedMs - ${HALL}.replay.downAtMs - 700) : null)`;
   for (let i = 0; i < 200 && ((await page.evaluate(walkAt)) ?? -1) < 1500; i += 1) {
@@ -130,9 +142,9 @@ try {
   }
   await shot('1-the-replay');
   check(await page.evaluate(`Boolean(${HALL}.replay) && ${SKIP} === '[ESC] SKIP'`), 'the replay draws [ESC] SKIP');
-  await press('Escape');
+  await press(first ? 'Space' : 'Escape');
   await wait(300);
-  check(await page.evaluate(`!${HALL}.replay && ${SKIP} !== '[ESC] SKIP'`), 'ESC cuts it, and SKIP goes with it');
+  check(await page.evaluate(`!${HALL}.replay && ${SKIP} !== '[ESC] SKIP'`), `${first ? 'one SPACE' : 'ESC'} cuts it, and SKIP goes with it`);
   await shot('2-cut');
 } finally {
   await browser.close();

@@ -1,0 +1,497 @@
+import { BASE_MAP_WIDTH, getBaseMapFor } from '../base/baseMap';
+import { BASE_TILESET } from '../base/baseTileset';
+import { CLOUD_BANKS, cloudBankIndexAt } from '../base/harbourCloud';
+import { findWindows, isPane, windowPanes } from '../base/litWindows';
+import { DEFAULT_RAID_PROGRESS, type RaidProgress } from '../save/SaveManager';
+import { DUSK_CLOUD, GOLD_CLOUD, pour } from './cloud';
+import { drawStars, duskSky } from './duskSky';
+import { shotInSteps, type Film, type FilmPainter, type FilmSetting, type FilmSheet, type Shot } from './film';
+import { standFollower, standPerson, stepping } from './figures';
+import { LETTERBOX, letterbox } from './letters';
+import { PIKACHU_SHEET, pikachuRiding, RING_SHEETS, ringLoad } from './loot';
+import { bar, blank, chance, clamp, DITHER, drawn, easeIn, easeOut, flash, glow, ink, lay, layTurned, lerp, share, shake, smooth, wash, type Picture } from './pixels';
+import { chunkOf, drawShip, holdsWith, RING_CHUNKS, ringChunk, sparkle, type Riding } from './planetShip';
+import { drawTiles, TILE } from './tiles';
+import { PINCHED_AT, pinchedLetter } from './titleShot';
+
+/**
+ * A piece of the town comes home, as often as one does. The cloud tears up off
+ * it and past the camera, back to the ship that let it go, and hits the ring so
+ * hard that a chunk snaps off; and what falls out of the chunk is the town's
+ * own light, which comes down on the place and lights it, a window at a time.
+ *
+ * It is the whole of why anybody raids, in four seconds and no words: what you
+ * carried home, the town has back, and TEAM PLANET has the less.
+ */
+
+/** The moments of it. */
+const TEARS = 160;
+const IN_THE_CLOUD = [520, 1020] as const;
+const OVER_IT = [980, 1400] as const;
+const SNAPS = 1860;
+/** The picture stands still for the blow. */
+const STRUCK_MS = 90;
+const FALLS_AFTER = [2300, 2720] as const;
+const LANDS_FROM = 2760;
+const LANDS_FOR = 760;
+
+export const HOMECOMING_MS = 4400;
+
+export interface HomecomingTold {
+  /** The place waking, by its order (`CLOUD_BANKS`). */
+  readonly bank: number;
+  /** The save, whose own town it is, with everything they have built in it. */
+  readonly progress: RaidProgress;
+}
+
+/** Whose PIKACHU it is: she is there when he is let go, with the last of it. */
+const GIRL_SHEET = { kind: 'person', design: 'little-girl' } as const satisfies FilmSheet;
+/** Where on THE PROMENADE's walk he comes down, in tiles, and when. */
+const PIKACHU_LANDS = { x: 107, y: 37, at: 3180 } as const;
+
+const SLATE = '#5a5a86';
+const EVENING = '#c3a4bc';
+const LAMP = ink('#ffb83c');
+const PANE = ink('#ffe07a');
+const PANE_HOT = ink('#fffbe0');
+const WHITE = ink('#fffaf0');
+const NIGHT = ink('#141026');
+const DEEP = ink('#1d1838');
+const GOLD = ['#7c5410', '#c89020', '#f8d030', '#fff4a8'].map(ink);
+/** How far above the place the camera comes in from as the light falls. */
+const COMES_DOWN = 44;
+/** How fast colour runs out from where a light lands, in pixels a millisecond. */
+const RUNS = 0.34;
+/** How long the bright edge of it takes to go by a pixel, at its longest. */
+const EDGE_MS = 60;
+
+/** The heads of its street lamps, and FOSSIL AVENUE's bowls of fire. */
+const LAMPS: ReadonlySet<number> = new Set([...(BASE_TILESET.props.promenadeLamp.brim?.tiles ?? []), ...(BASE_TILESET.props.fireBowl.brim?.tiles ?? [])]);
+
+interface Landing {
+  readonly x: number;
+  readonly y: number;
+  readonly at: number;
+  /** Whether it is a window or a lamp, which stays lit. */
+  readonly stays: boolean;
+}
+
+export const HOMECOMING: Film<HomecomingTold> = {
+  id: 'homecoming',
+  lengthMs: HOMECOMING_MS,
+  needs: [...BASE_TILESET.sources.map(({ textureKey }) => ({ kind: 'tiles', textureKey }) as const), ...RING_SHEETS, PIKACHU_SHEET, GIRL_SHEET],
+  sounds: [
+    { atMs: TEARS, effect: 'cloudBreath' },
+    { atMs: 1040, effect: 'diveWind' },
+    { atMs: SNAPS, effect: 'ringSnap' },
+    { atMs: FALLS_AFTER[0], effect: 'diveRush' },
+    { atMs: LANDS_FROM + 40, effect: 'lightsHome' },
+  ],
+  words: [],
+  endsIn: 'white',
+  still: { atMs: 4100, holdMs: 1500 },
+  open: (setting, told) => openHomecoming(setting, told ?? { bank: 0, progress: DEFAULT_RAID_PROGRESS }),
+};
+
+function openHomecoming(setting: FilmSetting, told: HomecomingTold): FilmPainter {
+  // All the first frame wants is the place under its cloud. The rest is got
+  // ready behind it, a little to a frame, while there is only cloud to see.
+  const place = placeOf(setting, told);
+  const ship = shotInSteps(shipInSteps(setting, told.bank));
+  return (screen, ms) => {
+    if (ms < IN_THE_CLOUD[1]) {
+      ship.prepare();
+      place.lights.prepare();
+      place.asItWas(screen, ms);
+    } else if (ms < FALLS_AFTER[1]) {
+      place.lights.prepare();
+      ship.paint(screen, ms);
+    } else {
+      place.lights.paint(screen, ms);
+    }
+    letterbox(screen, 1);
+    flash(screen, WHITE, easeIn(share(ms, HOMECOMING_MS - 170, HOMECOMING_MS)) * 0.9);
+  };
+}
+
+/** The ship over the clouds, near enough to see its ring break. */
+function* shipInSteps({ width, height, sheet }: FilmSetting, bank: number): Generator<void, FilmPainter> {
+  const upright = height > width;
+  const radius = Math.round(upright ? width * 0.42 : Math.min(height * 0.44, width * 0.3));
+  const last = bank === RING_CHUNKS - 1;
+  const chunk = chunkOf(bank);
+  const held = holdsWith(bank);
+  const left = holdsWith(bank + 1);
+  const load: readonly Riding[] = [...ringLoad(sheet, radius / 62, 26), { picture: pinchedLetter(), place: PINCHED_AT, scale: radius / 66 }, pikachuRiding(sheet, radius / 62)];
+  // Whatever chunk it is, it is coming round the front of the ship as it is hit.
+  const TURN_MS = 15_000;
+  const offset = ((((0.2 - chunk / RING_CHUNKS) % 1) + 1) % 1) * TURN_MS + TURN_MS - SNAPS;
+  yield;
+  const piece = ringChunk(chunk, radius, SNAPS + offset, load);
+  const middle = { x: Math.round(width * (upright ? 0.5 : 0.46)), y: Math.round(height * (upright ? 0.36 : 0.4)) };
+  const hit = { x: middle.x + piece.x, y: middle.y + piece.y };
+  yield;
+  const sky = duskSky(width, height);
+
+  const overTheClouds: FilmPainter = (screen, ms) => {
+    // The blow holds everything but its own light for a moment, and then the ship reels.
+    const struck = clamp(ms, 0, SNAPS) + Math.max(0, ms - SNAPS - STRUCK_MS);
+    const reel = shake(ms, SNAPS + STRUCK_MS, SNAPS + STRUCK_MS + 460, 7);
+    const since = Math.max(0, struck - SNAPS);
+    const rises = Math.round(lerp(-height * 0.5, 0, easeOut(share(ms, ...OVER_IT))));
+    const down = Math.round(easeIn(share(ms, FALLS_AFTER[0] - 120, FALLS_AFTER[1])) * height * 1.1);
+    lay(screen, sky, 0, 0);
+    drawStars(screen, ms, height * 0.5);
+    const y = middle.y - rises * 0.4 - down + Math.round(Math.sin(struck / 500) * 2);
+    const knocked = Math.round(Math.sin(clamp(since / 420) * Math.PI) * radius * 0.09);
+    const lit = since === 0 ? 1 : since < 420 ? (chance(Math.floor(since / 55), 71) > 0.5 ? 0.9 : 0.12) : 0.85;
+    // With the last of its ring gone there is nothing left to stay for: off it goes, and is a star.
+    const runs = last ? easeIn(share(ms, SNAPS + 330, FALLS_AFTER[0] + 90)) : 0;
+    const away = { x: width * 0.84, y: LETTERBOX + height * 0.13 };
+    const [sx, sy] = [lerp(middle.x + reel.x + knocked * 0.6, away.x, runs), lerp(y - knocked + reel.y, away.y, runs)];
+    if (runs === 1) {
+      twinkle(screen, away.x, away.y - down * 0.3, ms - FALLS_AFTER[0] - 90);
+    }
+    if (runs < 1) drawShip(screen, sx, sy, Math.max(2, Math.round((radius * (1 - runs)) / 6) * 6), { ms: struck + offset, lit, riding: load, evening: 0.9, holds: ms < SNAPS ? held : left });
+
+    // --- the place's cloud, up from under the picture and into the ring
+    const coming = easeIn(share(ms, OVER_IT[0], SNAPS));
+    const spent = share(ms, SNAPS + STRUCK_MS, SNAPS + 520);
+    const head = { x: lerp(width * 0.5, hit.x, smooth(coming)), y: lerp(height * 1.35, hit.y, coming) };
+    if (spent < 1) {
+      pour(screen, {
+        ms: ms * 2.2,
+        eye: { x: 0, y: coming * 420 + since * 0.5 },
+        fine: 1.25,
+        cover: (cx, cy) => {
+          const along = (cy - head.y) / (height * 1.35 - head.y + 1);
+          const middleOfIt = lerp(head.x, width * 0.5, clamp(along)) + Math.sin(cy / 34 + ms / 90) * 7;
+          const wide = lerp(15, 58, clamp(along)) * (1 + since / 240);
+          const burst = ms >= SNAPS ? clamp(1.2 - Math.hypot(cx - hit.x, cy - hit.y) / (18 + since * 0.24)) : 0;
+          return Math.max(cy < head.y - 14 ? 0 : clamp(1.35 - Math.abs(cx - middleOfIt) / wide), burst) * (1 - spent) * 1.05;
+        },
+        colours: DUSK_CLOUD,
+        lit: { colours: GOLD_CLOUD, amount: (cx, cy) => clamp(1.25 - Math.hypot(cx - hit.x, cy - hit.y) / 74) * (0.25 + coming * 0.6) },
+      });
+    }
+
+    // --- the chunk, and the light that was in it
+    if (ms >= SNAPS) {
+      const drop = since * 0.03 + (since * since) / 5200;
+      layTurned(screen, piece.picture, hit.x + reel.x + since * 0.022, hit.y + drop - down * 0.25 + reel.y, 1, Math.round((since / 900) * 14) * 0.07);
+      for (let index = 0; index < 90; index += 1) {
+        const turn = chance(index, 81) * Math.PI * 2;
+        const speed = 0.05 + chance(index, 82) * 0.2;
+        const px = hit.x + Math.cos(turn) * speed * since + since * 0.01;
+        const py = hit.y + Math.sin(turn) * speed * since * 0.8 + (since * since) / 5600 - down * 0.2;
+        const size = chance(index, 83) > 0.72 ? 3 : 2;
+        bar(screen, Math.round(px), Math.round(py), size, size === 3 && index % 2 ? 2 : size, GOLD[1 + Math.floor(chance(index + Math.floor(since / 70), 84) * 3)]);
+      }
+      glow(screen, hit.x, hit.y + drop - down * 0.25, 60, LAMP, 1.4 * (1 - share(ms, SNAPS + 200, SNAPS + 760)));
+      if (since < 300) {
+        // Two cracks of light out from the blow, one across the other.
+        const reach = 14 + since * 0.5;
+        for (let arm = 0; arm < 8; arm += 1) {
+          const turn = (arm / 8) * Math.PI * 2 + 0.3;
+          const from = since * 0.34;
+          for (let step = from; step < reach * (arm % 2 ? 1 : 1.7); step += 1) {
+            bar(screen, Math.round(hit.x + Math.cos(turn) * step), Math.round(hit.y + Math.sin(turn) * step), 2, 2, WHITE);
+          }
+        }
+      }
+    }
+    // The tops of the clouds the ship stands over, going by as the camera comes up and then drops.
+    pour(screen, {
+      ms: ms * 1.3,
+      eye: { x: 0, y: down * 1.4 - rises },
+      cover: (_cx, cy) => clamp((cy - (height * 0.84 - rises * 1.7 - down * 1.5)) / 46) * 1.02,
+      colours: DUSK_CLOUD,
+      lit: { colours: GOLD_CLOUD, amount: (cx, cy) => clamp(1 - Math.hypot(cx - hit.x, (cy - height * 0.86 + down) * 1.6) / 130) * (ms > SNAPS ? 0.9 : 0.35) },
+    });
+    flash(screen, WHITE, ms >= SNAPS && ms < SNAPS + STRUCK_MS ? 0.82 : 0.7 * (1 - share(ms, SNAPS + STRUCK_MS, SNAPS + STRUCK_MS + 180)) * (ms >= SNAPS ? 1 : 0));
+  };
+
+  yield;
+  // Its first frame costs a phone several of the ones after it.
+  overTheClouds(blank(width, height), IN_THE_CLOUD[1]);
+  return overTheClouds;
+}
+
+/** The place itself, off the harbour's own tiles: under its cloud, and then with its lights on. */
+function placeOf({ width, height, sheet }: FilmSetting, { bank, progress }: HomecomingTold): { readonly asItWas: FilmPainter; readonly lights: Shot } {
+  const { layers } = getBaseMapFor(progress);
+  const rows = layers.ground.tiles.length;
+  const tall = height + COMES_DOWN;
+  const heart = heartOf(bank, width, height);
+  const left = Math.round(clamp(heart.x - width / 2, 0, BASE_MAP_WIDTH * TILE - width));
+  const top = Math.round(clamp(heart.y - height / 2 - COMES_DOWN, 0, rows * TILE - tall));
+  const from = { left: Math.floor(left / TILE), top: Math.floor(top / TILE), width: Math.ceil(width / TILE) + 1, height: Math.ceil(tall / TILE) + 1 };
+  const cut = { x: left - from.left * TILE, y: top - from.top * TILE, width, height: tall };
+  /** Whether the ground under a pixel of the picture is still shut with this many home. */
+  const shut = (x: number, y: number, home: number): boolean => {
+    const at = cloudBankIndexAt({ x: Math.floor((x + left) / TILE), y: Math.floor((y + top) / TILE) });
+    return at !== null && at >= home;
+  };
+  const drawnOf = (names: readonly ('ground' | 'overlay' | 'detail' | 'canopy' | 'brim')[]): Picture => {
+    const picture = blank(width, tall);
+    lay(picture, drawTiles(sheet, BASE_TILESET.sources, names.map((name) => layers[name]), from), 0, 0, { cut });
+    return picture;
+  };
+  const dark: Picture = { ...blank(width, tall, NIGHT), solid: true };
+  lay(dark, drawnOf(['ground', 'overlay', 'detail', 'canopy', 'brim']), 0, 0);
+  const lit: Picture = { ...dark, data: dark.data.slice() };
+  wash(dark, SLATE);
+
+  /** How shut a place on the picture is with this many home, softly from tile to tile. */
+  const coverOf = (home: number): ((x: number, y: number) => number) => {
+    const across = from.width + 5;
+    const down = from.height + 5;
+    const tiles = Array.from({ length: across * down }, (_cell, at) => (shut(((at % across) - 2) * TILE - cut.x + 8, (Math.floor(at / across) - 2) * TILE - cut.y + 8, home) ? 1 : 0));
+    // Nothing about it says tiles: each is shared with the ones beside it, and the whole edge wanders.
+    const cells = Float32Array.from(tiles, (cell, at) => cell * 0.4 + 0.15 * [at - 1, at + 1, at - across, at + across].reduce((sum, beside) => sum + (tiles[beside] ?? cell), 0));
+    return (x, y) => {
+      const [wx, wy] = [x + left, y + top];
+      const u = clamp((x + cut.x - 8 + Math.sin(wy / 17) * 9 + Math.sin(wy / 7.3 + wx / 31) * 5) / TILE + 2, 0, across - 1.001);
+      const v = clamp((y + cut.y - 8 + Math.sin(wx / 21 + 1) * 8 + Math.sin(wx / 8.1 + wy / 27) * 5) / TILE + 2, 0, down - 1.001);
+      const at = Math.floor(v) * across + Math.floor(u);
+      return lerp(lerp(cells[at], cells[at + 1], u % 1), lerp(cells[at + across], cells[at + across + 1], u % 1), v % 1);
+    };
+  };
+  const before = coverOf(bank);
+  const after = coverOf(bank + 1);
+  const middle = { x: heart.x - left, y: heart.y - top - COMES_DOWN };
+
+  const asItWas: FilmPainter = (screen, ms) => {
+    const gust = shake(ms, TEARS, TEARS + 700, 3);
+    const eyeY = COMES_DOWN - Math.round(easeIn(share(ms, TEARS + 120, IN_THE_CLOUD[1])) * COMES_DOWN);
+    // Under itself, so the gust shows more of the place at its edges and not nothing.
+    lay(screen, dark, 0, -eyeY);
+    lay(screen, dark, gust.x, -eyeY + gust.y);
+    // It tears from the middle, and what has torn is that much nearer.
+    const torn = smooth(share(ms, TEARS, 840)) * Math.hypot(width, height) * 0.62;
+    const lifting = easeIn(share(ms, TEARS, IN_THE_CLOUD[1]));
+    pour(screen, {
+      ms,
+      eye: { x: left, y: top + eyeY },
+      cover: (x, y) => {
+        const out = Math.hypot(x - middle.x, (y - middle.y) * 1.2);
+        const hole = clamp((torn - out) / 34);
+        const rim = clamp(1 - Math.abs(out - torn) / 40) * (torn > 0 ? 0.35 : 0);
+        return Math.max(after(x, y + eyeY), before(x, y + eyeY) * (1 - hole) + rim * before(x, y + eyeY));
+      },
+      colours: DUSK_CLOUD,
+      lit: { colours: GOLD_CLOUD, amount: (x, y) => clamp(1 - Math.abs(Math.hypot(x - middle.x, (y - middle.y) * 1.2) - torn) / 30) * clamp(torn / 30) * 0.75 },
+    });
+    // Up past the camera it comes, bigger and faster, until there is nothing but cloud.
+    const past = share(ms, ...IN_THE_CLOUD);
+    if (past > 0) {
+      const shuts = easeIn(past) * 1.5;
+      pour(screen, {
+        ms: ms * 2,
+        eye: { x: left, y: -lifting * 1500 },
+        fine: lerp(1, 0.42, lifting),
+        cover: (x, y) => {
+          const out = Math.hypot(x - width / 2, y - height / 2) / Math.hypot(width / 2, height / 2);
+          return clamp(shuts - (1 - out) * 0.75 + (y / height) * 0.12) * 1.1;
+        },
+        colours: DUSK_CLOUD,
+        lit: { colours: GOLD_CLOUD, amount: (_x, y) => share(past, 0.5, 1) * clamp(1 - y / height) * 0.8 },
+      });
+    }
+  };
+
+  function* lightsInSteps(): Generator<void, FilmPainter> {
+  const buildings = drawnOf(['overlay', 'detail']);
+  yield;
+  const windows = findWindows(new Uint8Array(buildings.data.buffer), width, tall).filter(({ x, y }) => !shut(x, y, bank + 1));
+  yield;
+  wash(lit, EVENING);
+
+  // --- where the light comes down: on the windows, and here and there about the place
+  const lamps: { readonly x: number; readonly y: number }[] = [];
+  for (let row = 0; row < from.height; row += 1) {
+    for (let column = 0; column < from.width; column += 1) {
+      const [x, y] = [column * TILE - cut.x + 8, row * TILE - cut.y + 9];
+      if (LAMPS.has(layers.brim.tiles[from.top + row]?.[from.left + column] ?? -1) && !shut(x, y, bank + 1)) {
+        lamps.push({ x, y });
+      }
+    }
+  }
+  const homes = [...windows.map(({ x, y, width: across, height: down }) => ({ x: x + across / 2, y: y + down / 2 })), ...lamps];
+  const landings: Landing[] = homes.map((home, index) => ({ ...home, at: chance(index, 91), stays: true }));
+  for (let index = 0; index < 60 && landings.length < homes.length + 9; index += 1) {
+    const x = Math.round(width * (0.1 + chance(index, 92) * 0.8));
+    const y = Math.round(COMES_DOWN + height * (0.16 + chance(index, 93) * 0.68));
+    if (shut(x, y, bank) && !shut(x, y, bank + 1)) {
+      landings.push({ x, y, at: chance(index, 94), stays: false });
+    }
+  }
+  const lands = landings.sort((a, b) => a.at - b.at).map((landing, index) => ({ ...landing, at: (index / Math.max(1, landings.length - 1)) * LANDS_FOR }));
+
+  yield;
+  for (const { x, y } of lamps) {
+    glow(lit, x, y, 26, LAMP, 0.8);
+    glow(lit, x, y, 7, PANE_HOT, 1);
+  }
+  for (const window of windows) {
+    glow(lit, window.x + window.width / 2, window.y + window.height / 2, 24, LAMP, 0.62);
+    for (const pane of windowPanes(window)) {
+      for (let y = pane.y; y < pane.y + pane.height; y += 1) {
+        for (let x = pane.x; x < pane.x + pane.width; x += 1) {
+          const glass = buildings.data[y * width + x];
+          if (glass !== 0 && isPane(glass & 0xff, (glass >> 8) & 0xff, (glass >> 16) & 0xff)) {
+            lit.data[y * width + x] = y < pane.y + 2 ? PANE_HOT : PANE;
+          }
+        }
+      }
+    }
+  }
+
+  // When each pixel of the place has its colour back: as the nearest light's ring
+  // reaches it. Two pixels to a side is as fine as it need be, and a quarter of the work.
+  const across = Math.ceil(width / 2);
+  const wakes = new Float32Array(across * Math.ceil(tall / 2)).fill(Infinity);
+  for (const [index, { x, y, at }] of lands.entries()) {
+    if (index % 4 === 0) {
+      yield;
+    }
+    for (let py = 0, cell = 0; py < tall; py += 2) {
+      const dy = (py - y) * 1.2;
+      for (let px = 0; px < width; px += 2, cell += 1) {
+        const when = at + Math.sqrt((px - x) * (px - x) + dy * dy) / RUNS;
+        if (when < wakes[cell]) {
+          wakes[cell] = when;
+        }
+      }
+    }
+  }
+
+  // Most of the picture is all dark or all lit at any moment. For each stretch
+  // of eight pixels, when its first has its colour back and when its last has.
+  const stretches = Math.ceil(across / 4);
+  const first = new Float32Array(stretches * Math.ceil(tall / 2)).fill(Infinity);
+  const last = new Float32Array(first.length);
+  wakes.forEach((when, cell) => {
+    const stretch = Math.floor(cell / across) * stretches + ((cell % across) >> 2);
+    first[stretch] = Math.min(first[stretch], when);
+    last[stretch] = Math.max(last[stretch], when);
+  });
+
+  return (screen, ms) => {
+    const now = ms - LANDS_FROM;
+    const eyeY = Math.round(easeOut(share(ms, FALLS_AFTER[1], FALLS_AFTER[1] + 760)) * COMES_DOWN);
+    // Dark, and lit where the light has got to, with a bright edge as it goes.
+    for (let y = 0, at = 0; y < height; y += 1) {
+      let source = (y + eyeY) * width;
+      const halfway = ((y + eyeY) >> 1) * across;
+      const grains = (y & 7) << 3;
+      for (let start = 0, stretch = ((y + eyeY) >> 1) * stretches; start < width; start += 8, stretch += 1) {
+        const end = Math.min(width, start + 8);
+        const whole = now < first[stretch] ? dark.data : now >= last[stretch] + EDGE_MS ? lit.data : null;
+        if (whole) {
+          for (let x = start; x < end; x += 1, at += 1, source += 1) {
+            screen.data[at] = whole[source];
+          }
+          continue;
+        }
+        for (let x = start; x < end; x += 1, at += 1, source += 1) {
+          const woken = wakes[halfway + (x >> 1)];
+          const since = now - woken - DITHER[grains | (x & 7)] * 34;
+          screen.data[at] = since < 0 ? dark.data[source] : since < 26 && woken < LANDS_FOR + 200 ? GOLD[since < 12 ? 3 : 2] : lit.data[source];
+        }
+      }
+    }
+    pour(screen, { ms, eye: { x: left, y: top + eyeY }, cover: (x, y) => after(x, y + eyeY), colours: DUSK_CLOUD });
+    for (const [index, { x, y, at, stays }] of lands.entries()) {
+      const since = now - at;
+      const falls = 300 + chance(index, 96) * 120;
+      if (since < 0 && since > -falls) {
+        // A drop of gold with its own tail, straight down onto where it is wanted.
+        const gone = -since / falls;
+        const dropY = y - eyeY - gone * height * 0.95;
+        const dropX = x + gone * 16;
+        for (let tail = 0; tail < 9; tail += 1) {
+          bar(screen, Math.round(dropX + tail * 0.35), Math.round(dropY - tail * 3), tail < 3 ? 2 : 1, 3, GOLD[Math.max(0, 3 - Math.floor(tail / 2.5))]);
+        }
+        glow(screen, dropX, dropY, 12, LAMP, 0.8);
+      } else if (since >= 0 && since < 420) {
+        glow(screen, x, y - eyeY, 30, LAMP, (stays ? 1.5 : 1) * (1 - since / 420));
+        sparkle(screen, x, y - eyeY - 2, since);
+      }
+    }
+    if (bank === RING_CHUNKS - 1) {
+      togetherAgain(screen, sheet, { x: PIKACHU_LANDS.x * TILE + 8 - left, y: PIKACHU_LANDS.y * TILE + 13 - top - eyeY }, ms - PIKACHU_LANDS.at);
+    }
+    // The last of it, still coming down like embers over a place that is awake.
+    for (let index = 0; index < 26; index += 1) {
+      const born = chance(index, 97) * 900;
+      const age = now - born;
+      if (age > 0) {
+        const px = Math.round(chance(index, 98) * width + Math.sin(ms / 260 + index) * 4);
+        const py = Math.round(chance(index, 99) * height * 0.8 + age * 0.03);
+        if (chance(index + Math.floor(ms / 90), 95) > 0.4) {
+          bar(screen, px, py, 1, index % 3 === 0 ? 2 : 1, GOLD[2 + (index % 2)]);
+        }
+      }
+    }
+    flash(screen, DEEP, 0.85 * (1 - share(ms, FALLS_AFTER[1], FALLS_AFTER[1] + 120)));
+  };
+  }
+  return { asItWas, lights: shotInSteps(lightsInSteps()) };
+}
+
+/**
+ * The middle of a place, as the camera wants it: of its ground near enough to
+ * what there is to look at to be in the same picture.
+ */
+function heartOf(bank: number, width: number, height: number): { readonly x: number; readonly y: number } {
+  const { look, areas } = CLOUD_BANKS[bank];
+  const at = { x: look.x * TILE + TILE / 2, y: look.y * TILE };
+  let [x, y, tiles] = [0, 0, 0];
+  for (const area of areas) {
+    for (let row = area.y; row < area.y + area.height; row += 1) {
+      for (let column = area.x; column < area.x + area.width; column += 1) {
+        const [tileX, tileY] = [column * TILE + TILE / 2, row * TILE + TILE / 2];
+        if (Math.abs(tileX - at.x) < width * 0.4 && Math.abs(tileY - at.y) < height * 0.4) {
+          x += tileX;
+          y += tileY;
+          tiles += 1;
+        }
+      }
+    }
+  }
+  return { x: lerp(at.x, x / tiles, 0.6), y: lerp(at.y, y / tiles, 0.8) };
+}
+
+/** A ping of light, gone as soon as it is there. */
+function twinkle(to: Picture, x: number, y: number, ms: number): void {
+  const reach = Math.round(16 * Math.sin(clamp(ms / 330) * Math.PI));
+  bar(to, x - reach, y, reach * 2 + 1, 1, WHITE);
+  bar(to, x, y - reach, 1, reach * 2 + 1, WHITE);
+  bar(to, x - reach / 3, y - 1, (reach / 3) * 2 + 1, 3, WHITE);
+}
+
+/**
+ * The last thing off the ring is the little girl's PIKACHU, who was the first
+ * thing anybody saw go. He comes down with the light, and she is running before
+ * he lands. `ms` is from when he does.
+ */
+function togetherAgain(to: Picture, sheet: FilmSetting['sheet'], { x, y }: { readonly x: number; readonly y: number }, ms: number): void {
+  const pikachu = sheet(PIKACHU_SHEET);
+  const girl = sheet(GIRL_SHEET);
+  const falls = Math.max(0, -ms);
+  const bounce = ms > 0 && ms < 260 ? Math.sin((ms / 260) * Math.PI) * 7 : 0;
+  const reached = clamp((ms + 320) / 620);
+  const hop = ms > 340 ? Math.abs(Math.sin((ms - 340) / 105)) * 7 : 0;
+  standPerson(to, girl, x + lerp(-92, -17, reached), y, { facing: 'right', step: reached > 0 && reached < 1 ? stepping(ms + 1000, 60) : 0, up: hop });
+  standFollower(to, pikachu, x, y, { facing: ms < 0 ? 'down' : 'left', step: ms > 300 ? stepping(ms, 90) % 2 : 0, up: falls * 0.42 + bounce + (ms > 340 ? Math.abs(Math.sin((ms - 290) / 105)) * 6 : 0), shadow: falls < 300 });
+  if (falls > 0) {
+    glow(to, x, y - 12 - falls * 0.42, 26, LAMP, 1);
+  }
+  if (ms > 420) {
+    heartOver(to, x - 8, y - 30 - Math.min(7, (ms - 420) / 28));
+  }
+}
+
+const HEART = drawn(['.kk...kk.', 'kppk.kppk', 'kpwpkpppk', 'kpppppppk', '.kpppppk.', '..kpppk..', '...kpk...', '....k....'], { k: '#3a1428', p: '#f0609a', w: '#ffe4f0' });
+const heartOver = (to: Picture, x: number, y: number): void => lay(to, HEART, x - 4, y - 8);

@@ -1,3 +1,4 @@
+import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
 import { bar, blank, chance, clamp, dither, glow, ink, lay, layTurned, lerp, type Picture } from './pixels';
 
 /**
@@ -130,7 +131,23 @@ export interface ShipLook {
   readonly evening?: number;
   /** Without its ring, it is only a ball. */
   readonly ringed?: boolean;
+  /** Whether a chunk of the ring is still on it (`RING_CHUNKS` of them): all of it, unless something says. */
+  readonly holds?: (chunk: number) => boolean;
 }
+
+/** The ring is as many chunks as the harbour has places to bring back, and each one home snaps one off. */
+export const RING_CHUNKS = CLOUD_BANK_COUNT;
+/**
+ * Which goes first. The things missions bring home are each on theirs when it
+ * goes, the rest come from all round so it looks picked at, and the last one
+ * left is PIKACHU's.
+ */
+const SNAPS = [0, 2, 5, 7, 3, 10, 6, 13, 4, 11, 12, 1, 9, 8] as const;
+/** The chunk a place's coming home snaps off, and whether one is still there with this many home. */
+export const chunkOf = (bank: number): number => SNAPS[bank];
+export const holdsWith = (home: number) => (chunk: number): boolean => SNAPS.indexOf(chunk as (typeof SNAPS)[number]) >= home;
+/** The chunk a place on the ring, 0 to 1 round it, is on. */
+export const chunkAt = (place: number): number => ((Math.round(place * RING_CHUNKS) % RING_CHUNKS) + RING_CHUNKS) % RING_CHUNKS;
 
 /** Where a thing on the ring is, off the middle of the ship, and whether it is this side of the hull. */
 export function ridingAt(place: number, ms: number, radius: number, off = 0): { readonly x: number; readonly y: number; readonly near: boolean } {
@@ -144,12 +161,15 @@ export function ridingAt(place: number, ms: number, radius: number, off = 0): { 
  * it. Down each column of the screen the band is one run of pixels, so only
  * the band itself is ever looked at.
  */
-function drawRing(to: Picture, midX: number, midY: number, radius: number, near: boolean, ms: number): void {
+function drawRing(to: Picture, midX: number, midY: number, radius: number, near: boolean, ms: number, holds?: ShipLook['holds']): void {
   const reach = Math.ceil(RING_OUTER * radius);
   // Its own thickness, so it is a band of metal and not a sheet of paper.
   const thick = Math.max(1, Math.round(radius / 26));
   const gapped = radius > 14;
   const under = RING[near ? 1 : 0];
+  const turned = ms / TURN_MS;
+  // Snapped rather than cut: a chunk's end is a step in and a step out.
+  const held = (nx: number, ny: number, out: number): boolean => holds!(chunkAt(Math.atan2(ny, nx) / (Math.PI * 2) - turned + ((out * 11) & 1 ? 0.004 : -0.004)));
   for (let x = Math.max(0, midX - reach); x < Math.min(to.width, midX + reach); x += 1) {
     const nx = (x + 0.5 - midX) / radius;
     const outer = Math.sqrt(Math.max(0, RING_OUTER ** 2 - nx * nx));
@@ -164,7 +184,7 @@ function drawRing(to: Picture, midX: number, midY: number, radius: number, near:
     for (let y = from; y < foot + thick; y += 1) {
       const ny = (y + 0.5 - middle) / (FLAT * radius);
       const out = Math.sqrt(nx * nx + ny * ny);
-      const on = y < foot && !(gapped && out > RING_GAP[0] && out < RING_GAP[1]);
+      const on = y < foot && !(gapped && out > RING_GAP[0] && out < RING_GAP[1]) && (!holds || held(nx, ny, out));
       edge = on ? thick : edge - 1;
       if (edge < 0 || y < 0 || y >= to.height) {
         continue;
@@ -180,10 +200,10 @@ function drawRing(to: Picture, midX: number, midY: number, radius: number, near:
   }
 }
 
-function drawRiding(to: Picture, midX: number, midY: number, radius: number, near: boolean, { ms, riding = [] }: ShipLook): void {
+function drawRiding(to: Picture, midX: number, midY: number, radius: number, near: boolean, { ms, riding = [], holds }: ShipLook): void {
   for (const [index, thing] of riding.entries()) {
     const at = ridingAt(thing.place, ms, radius, thing.off);
-    if (at.near !== near) {
+    if (at.near !== near || (holds && !holds(chunkAt(thing.place)))) {
       continue;
     }
     const scale = thing.scale ?? 1;
@@ -200,7 +220,7 @@ export function drawShip(to: Picture, x: number, y: number, size: number, look: 
   const midY = Math.round(y);
   const { ms, lit = 1, evening = 1, ringed = true } = look;
   if (ringed) {
-    drawRing(to, midX, midY, radius, false, ms);
+    drawRing(to, midX, midY, radius, false, ms, look.holds);
   }
   drawRiding(to, midX, midY, radius, false, look);
   drawHull(to, midX, midY, radius, ms, lit, evening);
@@ -208,9 +228,25 @@ export function drawShip(to: Picture, x: number, y: number, size: number, look: 
     glow(to, midX, midY, Math.round(radius * 1.05), GOLD[2], lit * 0.34);
   }
   if (ringed) {
-    drawRing(to, midX, midY, radius, true, ms);
+    drawRing(to, midX, midY, radius, true, ms, look.holds);
   }
   drawRiding(to, midX, midY, radius, true, look);
+}
+
+/** A chunk of the ring by itself, as it is on a ship this size `ms` in, and where on that ship the middle of the picture is. */
+export function ringChunk(chunk: number, radius: number, ms: number, riding: readonly Riding[]): { readonly picture: Picture; readonly x: number; readonly y: number } {
+  const reach = Math.ceil(RING_OUTER * radius) + 24;
+  const whole = blank(reach * 2, reach * 2);
+  const holds = (each: number): boolean => each === chunk;
+  for (const near of [false, true]) {
+    drawRing(whole, reach, reach, radius, near, ms, holds);
+    drawRiding(whole, reach, reach, radius, near, { ms, riding, holds });
+  }
+  const at = ridingAt(chunk / RING_CHUNKS, ms, radius);
+  const size = Math.ceil(radius * 1.1);
+  const picture = blank(size, size);
+  lay(picture, whole, 0, 0, { cut: { x: Math.round(reach + at.x - size / 2), y: Math.round(reach + at.y - size / 2), width: size, height: size } });
+  return { picture, x: at.x, y: at.y };
 }
 
 /** What is chance about each plate of the hull: how dark it is, and what is on it. */
