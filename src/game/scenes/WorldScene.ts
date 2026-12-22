@@ -11,6 +11,9 @@ import { lookKey, readLook } from '../look/look';
 import { bikeTexture, lookHeadDrop, lookTexture, lookWalkKey } from '../look/lookTexture';
 import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
 import { LEAVE_TRY_PROMPT, currentTry, homeAfterRaid, tryClockLabel } from '../maker/tryIt';
+import { BADGES, type Badge } from '../base/badgeCase';
+import { BADGE_COMES_MS, BADGE_WON } from '../feel/badgeWon';
+import { BadgeWon } from '../ui/BadgeWon';
 import { fallFacing } from '../base/arenaDive';
 import { JUMP_CLOUD_TEXTURE, cloudSheet } from '../base/cloudSheet';
 import { clockLine, closeCallLine, newWalk, noteWalked, outLine } from '../world/raidMemory';
@@ -451,6 +454,7 @@ import {
   WATCH_SHADING_DEPTH,
   AREA_DARK_DEPTH,
   RAID_NAME_PLATE_DEPTH,
+  RAID_SPEECH_DEPTH,
   RAIN_DEPTH,
   ON_AIR_BEAM_DEPTH,
   RAID_CLOUD_DEPTH,
@@ -467,6 +471,8 @@ import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
 import { RARE_LIGHT, lightLeaking, lightRisen, rareBeingSearched, type LightNow, type RareTier } from '../feel/rareLight';
 import { RareLight } from '../ui/RareLight';
 import { HANDED_OVER, HELD_OVER_HEAD } from '../feel/handedOver';
+import { WAY_OPENS } from '../feel/wayOpens';
+import { WaysOpening } from '../world/wayOpening';
 import { HandedOver } from '../ui/HandedOver';
 import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
 import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/heelPuffs';
@@ -1473,6 +1479,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** What is held up over the player's head when the box comes to its line, and what is up there now with that line (`feel/handedOver.ts`). */
   private toHoldUp: { readonly itemId: ItemId; readonly line: string; readonly from: GridPosition | null }[] = [];
   private heldUp: { readonly shown: HandedOver; readonly line: string } | null = null;
+  /** The badges won in the fight just come back from, and the one held up now (`feel/badgeWon.ts`). */
+  private badgesToHoldUp: readonly Badge[] = [];
+  private badgeWon: BadgeWon | null = null;
+  private badgeComesMs = 0;
   /** The light a rare find comes up in (`feel/rareLight.ts`), and the find risen in it. */
   private rareLight: RareLight | null = null;
   private rareRisen: { readonly at: GridPosition; readonly tier: RareTier; readonly itemId: ItemId; ms: number } | null = null;
@@ -1561,6 +1571,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     | undefined;
   /** The doors standing open on this map (`feel/doorOpens.ts`), once somebody has been at one. */
   private openingDoors: OpeningDoors | undefined;
+  /** What shut a road won this raid, standing until it has been seen to go (`feel/wayOpens.ts`). */
+  private waysOpening: WaysOpening | undefined;
   /** The step up into a doorway, while the screen goes dark (`stepIntoTheDark`). */
   private doorStep: Phaser.Tweens.Tween | undefined;
   /** When this raid was last written down (`run/raidResume.ts`), by the page's clock. */
@@ -2146,6 +2158,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Its graphics went with the scene that started the fight.
     this.battleWipe = undefined;
     this.openingDoors = undefined;
+    this.waysOpening = undefined;
     this.doorStep = undefined;
     this.tappedWalk = null;
     // Its picture went with the last raid's scene.
@@ -2399,6 +2412,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.rareLight = null;
     this.toHoldUp = [];
     this.heldUp = null;
+    this.badgesToHoldUp = [];
+    this.badgeWon = null;
+    this.badgeComesMs = 0;
     this.rareRisen = null;
     this.rareLeaking = false;
     // The small birds and the dust with them.
@@ -2488,6 +2504,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.createEntities();
     this.letBagsFall();
     this.liftBeatenWatches();
+    this.standWonDoors();
     this.resumeHunterProximity();
     this.createPlayer();
     this.joinFriendRoom();
@@ -2681,12 +2698,38 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     const newlyBeaten = saveManager.recordDefeatedBosses(beatenThisRaid);
+    this.badgesToHoldUp = BADGES.filter(({ bossId }) => newlyBeaten.includes(bossId));
     return [
       ...gatesOpenedLines(
         WORLD_GATES.filter((gate) => gate.bossId !== undefined && newlyBeaten.includes(gate.bossId)),
       ),
       ...this.takeBossGear(newlyBeaten),
     ];
+  }
+
+  /**
+   * The badge of whoever was just beaten, over the player's head wherever they
+   * walk with it, and the roads it opened (`feel/badgeWon.ts`). The roads of a
+   * map drawn the old way are said in the box already (`gatesOpenedLines`).
+   */
+  private tendBadgeWon(deltaMs: number): void {
+    if (!this.badgeWon) {
+      const [badge, ...rest] = this.badgesToHoldUp ?? [];
+      if (!BADGE_WON || !badge || this.dialogBox.visible) {
+        return;
+      }
+      this.badgeComesMs += deltaMs;
+      if (this.badgeComesMs < BADGE_COMES_MS) {
+        return;
+      }
+      this.badgesToHoldUp = rest;
+      const roads = gatesForMap(this.currentMap.id).filter((gate) => gate.bossId === badge.bossId && !WORLD_GATES.includes(gate));
+      this.badgeWon = new BadgeWon(this, badge, roads.map(({ label }) => label), this.reducedMotion);
+      audioManager.play('itemObtained');
+    }
+    if (!this.badgeWon.update(deltaMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y + this.player.height - TILE_SIZE + 4 })) {
+      this.badgeWon = null;
+    }
   }
 
   /**
@@ -2830,7 +2873,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Last, so it is drawn where this frame's step has put the player.
     this.updatePartner(worldMs);
     this.drawWading();
+    this.tendBadgeWon(deltaMs);
     this.tendDoors(deltaMs);
+    this.tendWaysOpening(deltaMs);
     this.drawOnAirBeam();
     this.tendFigureGlints(deltaMs);
     this.hiddenGlints?.update(deltaMs);
@@ -4850,7 +4895,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.villageBubble = null;
       return;
     }
-    this.villageBubble ??= new SpeechBubble(this);
+    this.villageBubble ??= new SpeechBubble(this, RAID_SPEECH_DEPTH);
     this.villageBubble.say(saying.words);
     const bounds = sprite.getBounds();
     const tip = Math.round(bounds.top) + CALL_BUBBLE_DROP;
@@ -5423,6 +5468,31 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         speech: { voice: 'warning', tiles: [encounter.position, ...watched] },
       }),
     );
+  }
+
+  /**
+   * The sandbags of a road won this raid, still standing as far as the player
+   * has seen: the road is open under them, and they go when it is come to.
+   */
+  private standWonDoors(): void {
+    const session = this.runSession;
+    if (!WAY_OPENS || this.reducedMotion || !session || !this.textures) {
+      return;
+    }
+    const won = [...this.bossesBeatenThisRaid(), ...this.roomDoors()];
+    const open = this.openedDoorKeys();
+    for (const gate of gatesForMap(this.currentMap.id)) {
+      if (gate.bossId !== undefined && won.includes(gate.bossId) && isGateOpen(gate, open) && !session.waysSeenToOpen?.includes(gate.id)) {
+        (this.waysOpening ??= new WaysOpening(this, this.currentMap.tileset)).stand(gate);
+      }
+    }
+  }
+
+  private tendWaysOpening(deltaMs: number): void {
+    const seen = this.waysOpening?.update(deltaMs, this.currentTile, this.dialogBox.boxText.replace(/\s+/g, ' ')) ?? [];
+    if (seen.length > 0 && this.runSession) {
+      this.runSession.waysSeenToOpen = [...(this.runSession.waysSeenToOpen ?? []), ...seen];
+    }
   }
 
   /**
@@ -11606,6 +11676,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // state, with the player left standing exactly where they were.
     this.currentMap = this.mapFor(this.currentMap.id);
     this.rebuildMapInPlace();
+    // The scene test doubles have no textures, as they have no tween manager.
+    if (WAY_OPENS && !this.reducedMotion && this.textures) {
+      (this.waysOpening ??= new WaysOpening(this, this.currentMap.tileset)).fell(gate, lines[0]);
+    }
     return [...lines, fieldMoveOpenedLine(gate.label)];
   }
 
@@ -14329,12 +14403,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.createMap();
     this.createEntities();
     this.liftBeatenWatches();
+    this.standWonDoors();
     this.configureCamera();
   }
 
   private clearMap(): void {
     this.openingDoors?.clear();
     this.openingDoors = undefined;
+    this.waysOpening?.destroy();
+    this.waysOpening = undefined;
     this.reactions?.clear();
     this.chunkStream.clear();
     this.chunkAnchor = null;
