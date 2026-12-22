@@ -43,7 +43,8 @@ own ring. Her second line stamps the ribbon, as the harbour stamps a mission a k
 
 The compass has just turned green to the ride, with its spin and flash. Oak now says to follow it.
 A player already standing on the ride is not told to. From that moment the compass stays on the
-ride even for a save that still owes the catch (`WorldScene.rideCalledForHome`).
+ride even for a save that still owes the catch (since 22 Dec 2026 from the moment the ride is
+called, a minute left or not: `WorldScene.catchComesNext`).
 
 ## 3. The POLICEMAN, then back to the rail (already on `main`, #1802)
 
