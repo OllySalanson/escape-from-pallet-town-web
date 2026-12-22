@@ -12,7 +12,7 @@ export { partyStatusBadge } from '../pokemon/battle/status';
 import { isCurrency, itemAmountFor, itemCountTag } from '../items';
 import type { DialogFit } from '../ui/DialogBox';
 import { DIALOG_FONT_SIZE } from '../ui/screenType';
-import { BIG_SPEECH, speaksBig } from '../ui/speechBox';
+import { BIG_SPEECH, speaksBig, speechRow } from '../ui/speechBox';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH, baseCompositionOffset } from '../display/stage';
 
 export const BATTLE_SCREEN_WIDTH = 320;
@@ -291,6 +291,71 @@ export const mainCommandLayout = (index: number, count: number, asked = false, g
   return { x: button.x + BUTTON_INSET, y: button.y + Math.floor((button.height - 16) / 2), button };
 };
 
+/** What a fight's menu is asking: its commands, a list of moves or things, or a question's answers. */
+export type BigMenuKind = 'commands' | 'rows' | 'answers';
+
+/**
+ * A fight's menu on a phone, where a game pixel is too small to read
+ * `DIALOG_FONT_SIZE` by (`speaksBig`): its buttons and the one line with them
+ * set in `BIG_SPEECH`, across the whole of the panel's window. FIGHT and the
+ * four moves are the most read words in the game after what is said, and they
+ * stood nine dots tall in the middle of buttons forty deep (Olly, 22 Dec 2026,
+ * of the lettering on every screen). One line, never two: what is said of a
+ * move is cut to the news in it (`bigMoveLines`), and what a question asks to
+ * the question, because size and short lines are what is read.
+ */
+export interface BigMenuFit {
+  /** Each button, across the screen as the composition stands on it and down from the panel's top. */
+  readonly buttons: readonly MoveCommandLayout[];
+  /** Whether each is deep enough to be drawn as a button; else only the one under the cursor is, in gold. */
+  readonly framed: boolean;
+  /** The line over the buttons or under them. */
+  readonly line: { readonly x: number; readonly y: number; readonly width: number };
+}
+
+/** What the line takes of the panel: a row of `BIG_SPEECH`, and of a phone's on its side only its letters. */
+const BIG_LINE_ROOM = 24;
+const BIG_LINE_ROOM_TIGHT = 20;
+const BIG_LINE_TIGHT_UNDER = 84;
+/** A button is no deeper than a thumb, and drawn as one from here up. */
+const BIG_BUTTON_MOST = 48;
+const BIG_BUTTON_FRAMED_FROM = 22;
+
+export function bigMenuFit(
+  screen: { readonly width: number; readonly height: number },
+  count: number,
+  kind: BigMenuKind,
+  /** Whether the line is over the buttons, a question, rather than under a list's rows. */
+  asked = kind === 'answers',
+): BigMenuFit {
+  const frame = battlePanelFrame(screen);
+  const inside = { x: frame.x + 4, width: frame.width - 8, height: frame.height - 8 };
+  const tight = inside.height < BIG_LINE_TIGHT_UNDER;
+  const room = asked || kind === 'rows' ? (tight ? BIG_LINE_ROOM_TIGHT : BIG_LINE_ROOM) : 0;
+  const columns = kind === 'commands' ? mainCommandColumns(count) : 2;
+  const down = kind === 'answers' ? 1 : 2;
+  const pitch = Math.min(BIG_BUTTON_MOST, Math.floor((inside.height - room) / down));
+  const framed = pitch - BUTTON_GAP >= BIG_BUTTON_FRAMED_FROM;
+  const gap = framed ? BUTTON_GAP : 0;
+  const top = 4 + (asked ? room : 0);
+  const width = Math.floor((inside.width - BUTTON_GAP * (columns - 1)) / columns);
+  const lineTop = asked ? 4 : top + pitch * down;
+  const lineRoom = asked ? room : inside.height - pitch * down;
+  return {
+    buttons: Array.from({ length: count }, (_, index) => ({
+      x: inside.x + (index % columns) * (width + BUTTON_GAP),
+      y: top + Math.floor(index / columns) * pitch + gap / 2,
+      width,
+      height: pitch - gap,
+    })),
+    framed,
+    line: { x: inside.x + BUTTON_INSET, y: lineTop + Math.floor((lineRoom - speechRow(BIG_SPEECH)) / 2), width: inside.width - BUTTON_INSET * 2 },
+  };
+}
+
+/** How far a button's words stand in from its left edge. */
+export const BIG_BUTTON_INSET = BUTTON_INSET;
+
 /**
  * FireRed's `gText_WhatWillPkmnDo`, over a double battle's menu: each of the
  * player's two is asked in turn, and the menu has to say which one it is
@@ -414,6 +479,12 @@ export const ABOUT_TO_USE_DECLINE = ABOUT_TO_USE_OPTIONS.indexOf('NO');
 export const aboutToUseLine = (trainerName: string, pokemonName: string): string =>
   `${trainerName} is about to use ${pokemonName.toUpperCase()}.`;
 
+/** The same question where the fight speaks big (`bigMenuFit`), on its one line, then a shorter way of asking it. */
+export const aboutToUseBriefly = (pokemonName: string): readonly string[] => [
+  `${pokemonName.toUpperCase()} is next. Switch POKéMON?`,
+  `${pokemonName.toUpperCase()} is next. Switch?`,
+];
+
 /**
  * The question after a catch: FireRed's `sText_GiveNicknameCaptured`, on the
  * two lines FireRed breaks it over, asked in the panel the "about to use"
@@ -426,6 +497,7 @@ export const nicknameQuestionLines = (speciesName: string): readonly [string, st
   'Give a nickname to the',
   `captured ${speciesName.toUpperCase()}?`,
 ];
+export const nicknameBriefly = (speciesName: string): readonly string[] => [`Give ${speciesName.toUpperCase()} a nickname?`];
 export const NICKNAME_OPTIONS = ['YES', 'NO'] as const;
 export const NICKNAME_DECLINE = NICKNAME_OPTIONS.indexOf('NO');
 
@@ -437,6 +509,7 @@ export const NICKNAME_DECLINE = NICKNAME_OPTIONS.indexOf('NO');
  * `stake` is the room's own words for what a loss throws away.
  */
 export const yieldQuestionLines = (stake: string): readonly [string, string] => ['Yield the bout?', stake];
+export const yieldBriefly = (stake: string): readonly string[] => [`Yield the bout? ${stake}`, `Yield? ${stake}`, 'Yield the bout?'];
 export const YIELD_OPTIONS = ['YES', 'NO'] as const;
 export const YIELD_DECLINE = YIELD_OPTIONS.indexOf('NO');
 
@@ -451,6 +524,7 @@ export const letLegendGoQuestionLines = (name: string): readonly [string, string
   `Let ${name.toUpperCase()} go?`,
   'There is no second throw.',
 ];
+export const letLegendGoBriefly = (name: string): readonly string[] => [`Let ${name.toUpperCase()} go for good?`];
 export const LET_GO_OPTIONS = ['YES', 'NO'] as const;
 export const LET_GO_DECLINE = LET_GO_OPTIONS.indexOf('NO');
 
@@ -1001,6 +1075,23 @@ export const describeMoveGuidance = (
     effectiveness,
     ...refused,
   };
+};
+
+/**
+ * What is said of a move on a phone's one line (`bigMenuFit`), longest first:
+ * its type, its power and its PP, or, when it lands on this foe as anything but
+ * an ordinary hit, that and its PP. In a double battle whose move it is comes
+ * first, as `moveGuidanceFor` has it, and the PP gives way to it.
+ */
+export const bigMoveLines = (
+  guidance: MoveGuidance,
+  move: { readonly base: { readonly type: PokemonType; readonly pp: number }; readonly pp: number },
+  chooser?: string,
+): readonly string[] => {
+  const pp = `PP ${move.pp}/${move.base.pp}`;
+  const news = guidance.matchup.replace(/^vs [^:]*: /, '');
+  const lines = news ? [`${news} · ${pp}`, news] : [guidance.summary, `${move.base.type.toUpperCase()} · ${pp}`];
+  return chooser === undefined ? lines : [...lines.map((line) => `${chooser.toUpperCase()} · ${line}`), lines[1]];
 };
 
 /**
