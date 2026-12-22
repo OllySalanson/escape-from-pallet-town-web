@@ -319,6 +319,7 @@ import { CallerPlate } from '../ui/callerPlate';
 import { OakCall } from '../ui/oakCall';
 import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp } from '../base/missionStamp';
 import { missionTitle, type MissionTitle } from '../base/bankMissions';
+import { liftChaseOf } from '../world/liftChase';
 import { carriedBalls, usableBattleItems } from '../pokemon/battle/battleItems';
 import { wearOf } from '../pokemon/wear';
 import { Bag, CURRENCY_ITEM_ID, ITEMS, formatMoney, getItemById, isCurrency, type ItemDefinition, type ItemId } from '../items';
@@ -16883,6 +16884,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     new SaveManager().recordErrandFound(itemId);
     this.goOnAir();
     const called = this.missionRideHeld() === itemId ? this.callTheMissionRide(true) : null;
+    // A held mission's lift is heard as its ride is called; every other mission's is too (`world/liftChase.ts`).
+    if (this.runSession?.plan?.guidedMission?.itemId === itemId) {
+      this.runSession.liftHeard = true;
+    }
     // Oak's call is his own box: run on after the find, two voices shared one
     // (missions first-hour playtest, 6 Dec 2026).
     // Said as Oak's wireless says it ("Get it home."): "Walk out with it and
@@ -19138,7 +19143,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // search underfoot is not looked for on every frame of every raid.
     const liftHeard = session.liftHeard === true;
     const liftChaseCome = session.liftChaseCome === true;
-    const reading = liftHeard && !liftChaseCome && (this.dialogBox.visible || Boolean(this.search) || this.searchReopensUnderfoot());
+    // Lifted under a roof, the steps are counted from the door: nobody comes in after them, and nobody is stood on the step.
+    const reading =
+      liftHeard && !liftChaseCome && (this.dialogBox.visible || Boolean(this.search) || this.searchReopensUnderfoot() || this.ridePlace() !== 'outdoors');
     const steps = session.stepsTaken ?? 0;
     if (reading || (liftHeard && !this.liftReadAt)) {
       this.liftReadAt = { step: steps, ms: elapsedMs };
@@ -19150,10 +19157,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         reading,
         stepsSince: steps - (this.liftReadAt?.step ?? steps),
         msSince: elapsedMs - (this.liftReadAt?.ms ?? elapsedMs),
-      }) &&
-      this.ridePlace() === 'outdoors'
+      })
     ) {
-      session.liftChaseCome = this.sendHunterForPlayer(LIFT_CHASE_HEAD_START_MS, true);
+      const mission = session.plan?.guidedMission;
+      const chase = liftChaseOf(mission ? missionTitle({ id: mission.errandId })?.number ?? 1 : 1, mission?.inTheLostHaul !== undefined);
+      session.liftChaseCome = this.sendHunterForPlayer(chase.inSight ? LIFT_CHASE_HEAD_START_MS : chase.setsOffMs, chase.inSight, chase);
       // On a new save's first raid this is its one staged chase.
       session.stagedChaseCome = session.stagedChaseCome === true || (session.plan?.stagedChase === true && session.liftChaseCome);
     }
@@ -19182,7 +19190,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * that is settled: false only when there is nowhere for it to come from yet,
    * so it is asked again.
    */
-  private sendHunterForPlayer(headStartMs = 0, inSight = false): boolean {
+  private sendHunterForPlayer(headStartMs = 0, inSight = false, chase?: ChaseShape): boolean {
     const pack = this.hunterPackHere();
     if (!pack || !this.isHunterEligible()) {
       return true;
@@ -19205,7 +19213,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       : this.extractionPointsForCurrentMap()
           .filter((point) => this.isExtractionOpen(point))
           .map((point) => point.position);
-    const events = pack.comeFor(this.packWorld(), ways, headStartMs, inSight ? this.packSight() : undefined);
+    const events = pack.comeFor(this.packWorld(), ways, headStartMs, inSight ? this.packSight() : undefined, chase);
     events.forEach((event) => this.onPackEvent(event));
     return events.length > 0;
   }
