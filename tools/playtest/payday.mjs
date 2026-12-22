@@ -153,7 +153,11 @@ try {
     await wait(600);
     for (let guard = 0; guard < 60 && !(await page.evaluate(sceneIs('battle'))); guard += 1) {
       if (await world('b.dialogBox.visible')) await readOn();
-      else if (await world('Boolean(b.trainerPrompt)')) await press('Space');
+      else if (await world('Boolean(b.trainerPrompt)')) {
+        // It stands on BACK AWAY.
+        const chosen = await page.evaluate(`${GAME}.describe().scene.world.choice?.label ?? null`);
+        await press(chosen === 'CHALLENGE' ? 'Space' : 'ArrowUp');
+      }
       await wait(200);
     }
     if (!(await page.evaluate(sceneIs('battle')))) {
