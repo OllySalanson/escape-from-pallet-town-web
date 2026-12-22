@@ -1,6 +1,7 @@
 import { DeploymentFlow } from '../hub/deploymentFlow';
 import { DEFAULT_SECURE_PREFERENCE } from '../hub/secureAutofill';
 import { secureGrowthLeft } from '../hub/secureGrowth';
+import type { RaidPicks } from '../hub/raidOutlook';
 import { EMPTY_ARRANGEMENT } from '../items';
 import { availableContracts, FIRST_CONTRACT_ID, secureGrid, securePokemonLimit } from '../objectives';
 import { FIRST_CONTRACT, availableInsertionIds, runInsertions, type RunInsertion, type RunInsertionId } from '../run/runGeneration';
@@ -26,10 +27,14 @@ import type { WorldSceneData } from '../scenes/WorldScene';
 export interface ArenaKit {
   game: RestoredGame;
   readonly flow: DeploymentFlow;
+  /** The sky the raid waits for and what it is out for, as picked at the rail (`hub/raidOutlook.ts`). */
+  picks: RaidPicks;
   /** Back out of a panel, onto the tile it was opened from. */
   close(): void;
   /** Over the fence: the raid is committed to, and this is what it starts with. */
   jump(world: WorldSceneData): void;
+  /** Nobody goes over after all, and why. */
+  refused(line: string): void;
   /** Another pack was chosen at the rack: it is on the player's back at once. */
   dress(): void;
   /** A way in has come under the cursor: the pit shows it. */

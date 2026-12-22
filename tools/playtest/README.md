@@ -1063,8 +1063,7 @@ row in the loadout.
   raid N + 1: `--raids=4` is the first raid GIOVANNI, the hard hunter, keeps a
   district in (`hardHunterForRaid`). `hardHunter.mjs` plays that raid: it reads
   his patch, walks at him, and fights him with the best move or takes `--flee`
-  (`--seed=1` lays him at THE CROSSING; `--rim` photographs the final check
-  instead; `docs/screens/hard-hunter/`).
+  (`--seed=1` lays him at THE CROSSING; `docs/screens/hard-hunter/`).
 - `--missions=N` - a save with the ladder's first N missions home and handed
   over (`MISSION_LADDER`), so the next is in hand and the portal's cloud lies over
   the harbour and Greystone Vale as far as N has not lifted it
@@ -1213,8 +1212,8 @@ plain build asks a name on the title, which it answers LATER.
 `docs/screens/two-tab-raid/` is what it photographs.
 
 `rimRefusal.mjs <url> <out dir>` is two tabs on one save too: one raiding, the
-other pressing JUMP IN at the rim. It fails unless the refusal is on screen,
-with a size, and the card drops its help bar again once the line is taken down.
+other pressing JUMP at the pit's edge. It fails unless the box says why, with
+nothing of the jump left up behind it, and the edge can be stepped up to again.
 The friend drivers (`friendRaid`, `friendHunter`, `friendTalk`, `friendBoss`,
 `friendLoot`, `friendFollowers`, `knocking`) start from `friendTabs.mjs`;
 `friendLoot.mjs --keep-going` says each fault and plays on, to photograph an old
@@ -1272,6 +1271,8 @@ Shrinking a 3440-wide window straight to a phone left the headless page laid
 out for the wide one; take a phone picture in its own run.
 
 `clippedWords.mjs` is a helper, not a driver: `clippedWords(selector)` is an expression for `page.evaluate` that names every run of text inside the element that a box clipping its overflow cuts part-way across ("THE CLASSIC LO", "+22 AT BAS"). `boutique.mjs` and `rimCard.mjs` fail on what it names; a new screen's driver can ask it too (`docs/screens/cut-words/`).
+
+`overTheShoulder.mjs <test-mode build url> <dir> [--at=first,offer,third,twentieth,lone] [--sizes=1280x720,small,portrait,narrow] [--save=<save.json>] [--hour=13] [--quick] [--through] [--port=N]` plays the moment before a jump on a save that far on, or on somebody's own (`src/game/save/realSave.*.fixture.json`), at each window, by key or - on a phone - by finger alone: a mash of the press that opened it jumps nowhere, every way in, job and sky goes round and back, the way back is one step out of the gate, and a rested press lands on the way in chosen; `--through` films it on to the ground and holds that only the landing's own drop moves the raid's view (`docs/screens/over-the-shoulder/`). `deploy.mjs` has the pieces for any other driver: `atTheEdge`, `edgeShows`, `landOn` and `goOver`.
 
 `lookBubble.mjs <test-mode build dir> <dir> [--port=N] [--window=WxH] [--before] [--shots]` lands on Mill Square. From nine tiles it holds L, has every townsperson in reach say every one of their lines, and fails any bubble seated over a caption on the screen (`docs/screens/cut-words/`).
 

@@ -113,16 +113,6 @@ export function fallerAt(
 }
 
 /**
- * How many times over a falling figure is drawn: as it was on the rail until it has
- * dropped clear, then twice that, in one step, because this is the moment the whole
- * walk here was for and a figure the size of a thumbnail cannot carry it. Whole
- * pixels still, as FireRed stands a Pokémon at twice its size in a battle's intro.
- */
-export function fallerScale(fallingMs: number): 1 | 2 {
-  return fallingMs < FALLER_SETTLE_MS / 2 ? 1 : 2;
-}
-
-/**
  * The raid's hunter comes over the rail after them. It says what the hunter's
  * arrival is, with no words: the one on the far floor has jumped too, and goes past
  * them, so it is down there first. It comes in at the top of the screen once the

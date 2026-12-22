@@ -104,6 +104,13 @@ function frameMask(frame: Phaser.Textures.Frame): FrameMask | null {
   return mask;
 }
 
+/** How many clear rows a frame has over its first inked one: where a figure's head starts, whatever its frame's size. */
+export function inkTop(frame: Phaser.Textures.Frame): number {
+  const mask = frameMask(frame);
+  const first = mask?.opaque.indexOf(1) ?? -1;
+  return mask && first >= 0 ? Math.floor(first / mask.width) : 0;
+}
+
 /**
  * The silhouette of a sprite on the screen, as `view` shows it: null when it
  * is not drawn, or its frame cannot be read. `near` is the part of the screen

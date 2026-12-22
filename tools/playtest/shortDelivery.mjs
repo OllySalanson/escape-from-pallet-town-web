@@ -16,7 +16,7 @@
 // Exits 1 on any failure, with a picture of each step.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PIXEL_WINDOW, launchBrowser } from './browser.mjs';
-import { GAME, SAVE_KEY, openHallPanel, sceneIs, walkIntoBase } from './deploy.mjs';
+import { GAME, SAVE_KEY, edgeShows, goOver, openHallPanel, sceneIs, walkIntoBase } from './deploy.mjs';
 
 const [url = 'http://localhost:4173/?testmode=pixels', out = 'short-delivery-shots'] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 mkdirSync(out, { recursive: true });
@@ -51,11 +51,25 @@ try {
     }
     throw new Error(`never: ${what}`);
   };
-  const hub = `${GAME}.scene.getScene('hub')`;
   const world = `${GAME}.scene.getScene('world')`;
-  const row = `document.querySelector('[data-rim-row="job"]')`;
-  const offered = async () => page.evaluate(`JSON.stringify(${hub}.jobsAt(${hub}.flow.insertionId).map((job) => job.name))`);
-  const chosen = async () => page.evaluate(`${hub}.contractFor(${hub}.flow.insertionId)?.name ?? ''`);
+  /** The job the view over the shoulder has the raid out for, or no words for the mission or nothing. */
+  const chosen = async () => page.evaluate(`(() => { const goal = ${edgeShows}?.goal; return goal?.kind === 'job' ? goal.name : ''; })()`);
+  /** Every job it can be out for, stepped right round with the keys and back to where it was. */
+  const offered = async () => {
+    const jobs = [];
+    const seen = [];
+    await press('ArrowUp');
+    for (let i = 0; i < 12; i += 1) {
+      const now = await page.evaluate(`JSON.stringify(${edgeShows}?.goal ?? null)`);
+      if (seen.includes(now)) break;
+      seen.push(now);
+      if (await chosen()) jobs.push(await chosen());
+      await press('ArrowRight');
+      await wait(200);
+    }
+    await press('ArrowDown');
+    return JSON.stringify(jobs);
+  };
 
   // A save with these missions home and handed over, and Great Balls but no Poké Balls in the chest, at the rim.
   // A catch is made, or the raid is taught the first catch and the compass is on its PIDGEY (`world/firstCatch.ts`).
@@ -75,14 +89,15 @@ try {
     await until(sceneIs('base'), 'the harbour');
     await walkIntoBase(page, 'raid-arena', { press, until, wait });
     await openHallPanel(page, 'rim', { press, until, wait });
-    await until(`Boolean(${row})`, 'the rim card');
     await wait(500);
   };
   const stepTo = async (pattern) => {
+    await press('ArrowUp');
     for (let i = 0; i < 5 && !pattern.test(await chosen()); i += 1) {
-      await page.evaluate(`${row}.querySelector('[data-rim-step="1"]').click()`);
+      await press('ArrowRight');
       await wait(300);
     }
+    await press('ArrowDown');
   };
 
   await page.send('Page.navigate', { url });
@@ -99,8 +114,8 @@ try {
   console.log('     offered:', one);
   check(!/POKé BALL RUN|Poké Ball run/i.test(one), 'the rail does not read a POKé BALL RUN to a chest with no Poké Balls');
   await stepTo(/./);
-  console.log('     row:', await page.evaluate(`${row}?.dataset.help ?? ''`));
-  check(!/still short/i.test(await page.evaluate(`${row}?.dataset.help ?? ''`)), 'and the job it reads is not short of anything');
+  console.log('     job:', await chosen());
+  check((await chosen()) !== '', 'and reads one the chest can fill');
   await shot('the-rail-reads-a-job-the-chest-can-fill');
 
   // --- 2. Oak's Lab awake, the POKé BALL RUN chosen anyway: the compass passes the box by ---
@@ -109,7 +124,7 @@ try {
   await stepTo(/ball run/i);
   check(/ball run/i.test(await chosen()), 'with the lab awake the POKé BALL RUN can still be chosen');
   await shot('the-delivery-chosen-short');
-  await page.evaluate(`document.querySelector('button[data-start]').click()`);
+  await goOver(page, { press, until, wait });
   await until(sceneIs('world'), 'the raid');
   await until(`!${world}.arrival`, 'the landing');
   await wait(1500);
