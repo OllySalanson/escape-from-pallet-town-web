@@ -119,7 +119,7 @@ export class LookPainter {
       inks,
       camera,
       [...others, ...(entrance?.standing(ms) ?? []), ...(partner ? standing(partner, deep, Math.floor(ms / 230) % 2, { aside: -moved.aside, lift: moved.lift }) : []), ...standing(you, deep, 0, moved), ...standing(hunter, deep, 0, entrance?.them?.(ms))],
-      { down: deep, laid: entrance?.ground(ms) },
+      { down: deep, laid: entrance?.ground(ms), over: entrance?.shade?.(ms) },
     );
     if (!entrance) {
       this.closeIn(inks, down, ms);

@@ -19,9 +19,10 @@ export interface EdgePart {
   readonly towards: number | null;
 }
 
-/** The raid it is over: its light, and where on the screen whoever is bringing it is, if that is at the edge of it. Nothing there may hide them. */
+/** The raid it is over: its light, where on the screen you are, and where whoever is bringing it is, if that is at the edge of it. Nothing there may hide them. */
 export interface EdgeOver {
   readonly light: WindowLight;
+  readonly you: Spot;
   readonly walksOn: Spot | null;
 }
 

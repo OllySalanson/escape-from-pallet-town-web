@@ -79,6 +79,8 @@ interface Landing {
 export const HOMECOMING: Film<HomecomingTold> = {
   id: 'homecoming',
   lengthMs: HOMECOMING_MS,
+  // The harbour's own tune, and one more in it as they come down (`audio/music/tunes/home.ts`).
+  music: (told) => [{ atMs: LANDS_FROM, theme: 'home', state: { home: (told?.bank ?? 0) + 1 } }],
   needs: [...BASE_TILESET.sources.map(({ textureKey }) => ({ kind: 'tiles', textureKey }) as const), ...RING_SHEETS, PIKACHU_SHEET, GIRL_SHEET],
   sounds: [
     { atMs: TEARS, effect: 'cloudBreath' },

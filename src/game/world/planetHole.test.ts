@@ -23,6 +23,7 @@ import {
   inTheHole,
   starInTheHole,
 } from './planetHole';
+import { LEAVING_ORBIT, planetSightingFor } from './planetSightings';
 import { canBeWalkedRound, planetStandoffFor, type StandoffGround } from './planetStandoff';
 import { trainerStandsOn } from './trainerSight';
 import { playerLinks } from './sailing';
@@ -39,6 +40,8 @@ describe("TEAM PLANET down the hole they dug for the player (Olly, 22 Dec 2026: 
   it('is BILL’s amber, the sixth mission, which nobody is fought for', () => {
     expect(ladderErrand(6).id).toBe(PLANET_HOLE_ERRAND);
     expect(planetStandoffFor(PLANET_HOLE_ERRAND)).toBeUndefined();
+    // Where there is no room to dig they are met over it, and run: never nobody.
+    expect(planetSightingFor(PLANET_HOLE_ERRAND)?.says).toBe(LEAVING_ORBIT);
   });
 
   it('is beside the walk and never on it, near the thing and out of the grass where it can be', () => {

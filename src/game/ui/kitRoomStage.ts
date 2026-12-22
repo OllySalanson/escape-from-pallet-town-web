@@ -10,6 +10,41 @@ import { prefersReducedMotion } from './reducedMotion';
  */
 export const LOOK_MS = 110;
 
+/** Across, down, and when, in game pixels and milliseconds. */
+type Step = readonly [number, number, number];
+
+/** A board coming down on to its hooks. */
+const HANGING: readonly Step[] = [
+  [0, -20, 0],
+  [0, -20, 1],
+  [0, -13, 40],
+  [0, -5, 80],
+  [0, 3, 120],
+  [0, 1, 190],
+  [0, -1, 240],
+  [0, 0, 290],
+  [-1, 0, 350],
+  [0, 0, 430],
+  [1, 0, 510],
+  [0, 0, 590],
+  [0, 0, 700],
+];
+const HANG_MS = HANGING[HANGING.length - 1][2];
+const HANG_LANDS_MS = 120;
+/** Once the room itself has come up and been seen. */
+const HANG_AFTER_MS = 450;
+/** The little houses: up, and down again. */
+const HOPS: readonly Step[] = [
+  [0, 0, 0],
+  [0, -2, 40],
+  [0, -3, 100],
+  [0, -2, 180],
+  [0, 0, 230],
+  [0, 0, 420],
+];
+const HOP_MS = HOPS[HOPS.length - 1][2];
+const HOPPED_TIMES = 2;
+
 /** What is painted: how big, at how many CSS pixels to a game pixel. */
 export interface PaintedRoom {
   readonly unit: number;
@@ -28,6 +63,8 @@ export class KitRoomStage {
   private painted = '';
   private airValue: HTMLElement | undefined;
   private givePhoneBack: (() => void) | undefined;
+  /** When a board first began to come down, for as long as this screen is up. */
+  private hangingSince: number | undefined;
 
   /** What is in the air, over everything. */
   public get air(): HTMLElement | undefined {
@@ -84,6 +121,42 @@ export class KitRoomStage {
         fill: 'backwards',
       }),
     );
+  }
+
+  /**
+   * A board is hung from the rail for the first time (RESCUE's, `rescueBoard`):
+   * down out of the dark, a bounce and a sway on its hooks, and then the little
+   * house on it and the ones by whoever is safe already hop together, which is
+   * all that is said of what it is for. `lands` is it meeting its hooks. It is
+   * there to be pressed from the start.
+   */
+  public hangUp(root: HTMLElement | undefined, unit: number, board: string, lands: () => void): void {
+    const hung = root?.querySelector<HTMLElement>(board);
+    if (!root || !hung || typeof hung.animate !== 'function' || !screensMove() || prefersReducedMotion()) {
+      return;
+    }
+    // A screen is redrawn by replacing it, so a press while it is coming down goes on from where it had got to.
+    const now = performance.now();
+    if (this.hangingSince === undefined) {
+      setTimeout(() => root.isConnected && lands(), HANG_AFTER_MS + HANG_LANDS_MS);
+    }
+    this.hangingSince ??= now;
+    const gone = now - this.hangingSince;
+    const moves = (part: HTMLElement, steps: readonly Step[], timing: KeyframeAnimationOptions): void => {
+      const duration = steps[steps.length - 1][2];
+      part.animate(
+        steps.map(([x, y, ms], index) => ({ translate: `${x * unit}px ${y * unit}px`, offset: ms / duration, opacity: steps === HANGING && index === 0 ? 0 : 1, easing: 'steps(1, end)' })),
+        { ...timing, duration },
+      ).currentTime = gone;
+    };
+    if (gone >= HANG_AFTER_MS + HANG_MS + HOP_MS * HOPPED_TIMES) {
+      return;
+    }
+    moves(hung, HANGING, { delay: HANG_AFTER_MS, fill: 'backwards' });
+    const hops = { delay: HANG_AFTER_MS + HANG_MS, iterations: HOPPED_TIMES };
+    root.querySelectorAll<HTMLElement>(`${board} .item-icon, .team-one > .kit-house`).forEach((house) => moves(house, HOPS, hops));
+    // On a thing in the bag it is drawn on the thing's own corner.
+    root.querySelectorAll<HTMLElement>('.px-grid-block.is-safe').forEach((safe) => moves(safe, HOPS, { ...hops, pseudoElement: '::after' }));
   }
 
   /** It is worked with a finger on the things themselves, so on a phone it has all of it. */

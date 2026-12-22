@@ -372,7 +372,8 @@ async function connectPage(port, target, window, url, { save, init, project = fa
     },
     thaw: () => send('Page.setWebLifecycleState', { state: 'active' }),
     async screenshot(path) {
-      const { data } = await send('Page.captureScreenshot', { format: 'png' });
+      // A film is thousands of these: one asked for as a .jpg is a quarter of the time and a tenth of the size.
+      const { data } = await send('Page.captureScreenshot', path.endsWith('.jpg') ? { format: 'jpeg', quality: 92, optimizeForSpeed: true } : { format: 'png' });
       writeScreenshot(path, data);
     },
     /** The tab's id, for `reattachPage`. */

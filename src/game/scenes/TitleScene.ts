@@ -75,7 +75,7 @@ import { lookTexture, lookWalkKey } from '../look/lookTexture';
 import { isPartnerSpecies, partnerFrame, partnerTextureKey, PARTNER_FEET_PIXEL_Y, type PartnerSpeciesId } from '../base/partner';
 import type { SceneDescription } from '../dev/testDescribe';
 import type { FilmSceneData } from './FilmScene';
-import { requestedTestMode } from '../dev/testMode';
+import { filmsAreShown, requestedTestMode } from '../dev/testMode';
 import { windowLight } from '../base/homeClock';
 import { passThroughCloud } from '../ui/cloudPass';
 import { forgetPrebuiltExcept, prebuildPitFloor, prebuildStandingBoard, whenPrebuiltSettle } from '../world/prebuiltCompositions';
@@ -343,6 +343,10 @@ export class TitleScene extends Phaser.Scene {
     onKey('D', () => this.moveAcross(1));
     onKey('ESC', () => this.backOut());
     onKey(MUTE_KEY, () => audioManager.toggleMute());
+    // Asked for now, and heard with the first thing pressed. It goes on into
+    // whatever that starts: a film TEAM PLANET cut it short in, or the harbour.
+    void audioManager.startTheme('title');
+    void audioManager.prepareTheme('title').then(() => audioManager.prepareTheme('robbery'));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.naming?.destroy();
       this.naming = null;
@@ -355,7 +359,6 @@ export class TitleScene extends Phaser.Scene {
       this.events.off(Phaser.Scenes.Events.PAUSE, cover);
       this.events.off(Phaser.Scenes.Events.RESUME, uncover);
       keyboard?.removeAllListeners();
-      audioManager.stopTheme();
       if (this.logo && this.textures.exists(this.logo.key)) {
         this.textures.remove(this.logo.key);
       }
@@ -1271,7 +1274,7 @@ export class TitleScene extends Phaser.Scene {
     if (mode === 'new') {
       // A new game opens no doors, so a grid of the vale for the save's is no use to it.
       forgetPrebuiltExcept((opened) => opened.length === 0);
-      if (requestedTestMode() === 'off') {
+      if (filmsAreShown()) {
         // TEAM PLANET robs the town the player is looking at, from the very
         // picture on the screen (`film/robbery.ts`), and any key goes on. The
         // pit's floor is being painted meanwhile, so less of it is waited for after.
@@ -1379,7 +1382,6 @@ export class TitleScene extends Phaser.Scene {
 
   private async playStartAudio(): Promise<void> {
     await audioManager.activate();
-    void audioManager.startTheme('title');
     audioManager.play('confirm');
   }
 }

@@ -423,6 +423,7 @@ import type { BattleSceneData } from './BattleScene';
 import { PokemonParty } from '../pokemon';
 import type { DeploymentFlow } from '../hub/deploymentFlow';
 import { hunterRival, type OrdinaryHunterRival, type OrdinaryRivalId } from '../world/hunters';
+import { rescueBoard } from '../base/rescueShown';
 import { roomPeopleSeen } from '../base/roomPeople';
 import { CURRENCY_ITEM_ID as TRADER_CURRENCY_ITEM_ID, getItemById, isFoundOnly, isPack, type ItemId, type PackItemId } from '../items/items';
 import { FALLBACK_PACK_ID, STARTING_PACK_ID, bestPackIn, packSquares } from '../items/packs';
@@ -2011,6 +2012,7 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     this.savedGame = loaded;
+    this.playHome();
     // Phaser keeps one instance per scene key, so everything a previous visit
     // left behind is cleared here rather than guarded at each read.
     this.leaving = false;
@@ -4100,6 +4102,8 @@ export class BaseScene extends Phaser.Scene {
     if (!arena || this.jump) {
       return;
     }
+    // The held breath, the horn and the wind have it to themselves until the ground (`raidMusic.begin`).
+    audioManager.stopTheme();
     this.arenaPanel = null;
     this.scene.stop('hub');
     this.walkPlan = null;
@@ -4826,6 +4830,7 @@ export class BaseScene extends Phaser.Scene {
     const woken = (): void => {
       this.saveManager.recordCloudLifted(earned);
       this.savedGame = this.saveManager.load() ?? this.savedGame;
+      this.playHome();
       this.showTheBoss(broughtHome, then);
     };
     if (!this.showFilm('homecoming', { bank: earned - 1, progress: raidProgress }, woken)) {
@@ -5993,6 +5998,8 @@ export class BaseScene extends Phaser.Scene {
       const light = this.filmEndedIn === 'white' ? 255 : 0;
       this.cameras.main.fadeIn(FILM_BACK_MS, light, light, light);
       then();
+      // What the film brought home is in the tune from there on, and is not taken out of it while the cloud goes.
+      this.playHome(film === 'homecoming' ? cloudBanksEarned(this.savedGame.raidProgress) : undefined);
     });
     const data: FilmSceneData<Id> = {
       film,
@@ -6008,6 +6015,11 @@ export class BaseScene extends Phaser.Scene {
     this.scene.pause();
     this.scene.launch('film', data);
     return true;
+  }
+
+  /** The harbour's tune, in the yard and in every room of it: as many are playing as have come home (`audio/music/tunes/home.ts`). */
+  private playHome(home = cloudBanksLifted(this.savedGame.raidProgress)): void {
+    void audioManager.startTheme('home', { home });
   }
 
   /** Whether there is a film to show: a stepped test game has none, and neither has one whose pictures have not come. */
@@ -10650,6 +10662,7 @@ export class BaseScene extends Phaser.Scene {
     const last = banks[banks.length - 1];
     const opened = (gone: readonly number[]): void => {
       this.saveManager.recordCloudLifted(earned);
+      this.playHome(earned);
       this.openTheCloud(Math.max(...gone) + 1);
     };
     // Its name up and its people looking round, all of it is seen before the
@@ -12412,15 +12425,9 @@ export class BaseScene extends Phaser.Scene {
         giveOnTeam = give;
       },
       ...(this.kit ? { flow: this.kit.flow } : {}),
-      // Not from the edge of the pit, where the friend on the cap is already in
-      // the picture, nor at THE CHEST at home, which has no looking glass by it.
-      ...(this.kit && !this.edge && !chest
-        ? {
-            openRescue: () => {
-              thenRescue = true;
-            },
-          }
-        : {}),
+      ...this.rescueOnTheRail(chest, () => {
+        thenRescue = true;
+      }),
       ...(chest ? { chest } : {}),
     } satisfies ThingsSceneData);
   }
@@ -12477,18 +12484,28 @@ export class BaseScene extends Phaser.Scene {
       openSwap: () => {
         next = () => this.openHub({ savedGame: this.savedGame, view: 'reselect', from: this.place.room?.room.id, at: { ...this.currentTile } });
       },
-      // As BAG hangs it: not from the edge of the pit, nor at home.
-      ...(this.kit && !this.edge && !chest
-        ? {
-            openRescue: () => {
-              next = () => this.openHallPanel('locker');
-            },
-          }
-        : {}),
+      ...this.rescueOnTheRail(chest, () => {
+        next = () => this.openHallPanel('locker');
+      }),
       ...(this.kit ? { flow: this.kit.flow } : {}),
       ...(chest ? { chest } : {}),
       ...(give ? { give } : {}),
     } satisfies TeamSceneData);
+  }
+
+  /**
+   * RESCUE's board for BAG and TEAM to hang, and whether this is the first time
+   * it is there (`rescueBoard`), written down before it is seen. Not from the
+   * edge of the pit, where the friend on the cap is already in the picture, nor
+   * at THE CHEST at home, which has no looking glass by it.
+   */
+  private rescueOnTheRail(chest: boolean, openRescue: () => void): { readonly openRescue?: () => void; readonly rescueArrives?: boolean } {
+    const board = this.kit && !this.edge && !chest ? rescueBoard(this.savedGame) : 'away';
+    if (board === 'away') {
+      return {};
+    }
+    this.learnKey('rescue');
+    return { openRescue, rescueArrives: board === 'arrives' };
   }
 
   /**
@@ -13378,6 +13395,7 @@ export class BaseScene extends Phaser.Scene {
       // The menu and the game kept every key to themselves, so a key the
       // house saw go down before it paused never came back up here.
       this.input.keyboard?.resetKeys();
+      this.playHome();
       this.showMoment();
       // The console can change the player's name: the harbour hears it now,
       // not at the next door.
@@ -13394,6 +13412,8 @@ export class BaseScene extends Phaser.Scene {
       );
     });
     this.scene.pause();
+    // The games on it have sounds of their own, on a set in the corner of a bedroom.
+    audioManager.stopTheme();
     this.scene.launch('console', { pausedBase: true } satisfies ConsoleSceneData);
   }
 

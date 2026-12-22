@@ -3,7 +3,7 @@ import { SHARED_CHARACTER_TEXTURE } from '../world/characterPresentation';
 import { CALL_MS, CALL_SHEETS, CALL_SOUNDS, CALL_WORDS, openCurtainCall, type CallTold } from './curtainCall';
 import type { Film, FilmPainter } from './film';
 import { openOrbitShot, ORBIT_SHOT_MS, ORBIT_SOUNDS, ORBIT_WORDS } from './orbitShot';
-import { openSignShot, SIGN_SHEETS, SIGN_SHOT_MS, SIGN_SOUNDS, SIGN_WORDS } from './signShot';
+import { HITS, HOMES, openSignShot, SIGN_SHEETS, SIGN_SHOT_MS, SIGN_SOUNDS, SIGN_WORDS } from './signShot';
 
 /**
  * THE ENDING: the last thing taken has come home and been handed over, and
@@ -27,6 +27,12 @@ export const ENDING: Film<EndingTold> = {
     ...SIGN_SOUNDS,
     ...CALL_SOUNDS.map((sound) => ({ ...sound, atMs: CALL_FROM + sound.atMs })),
     ...ORBIT_SOUNDS.map((sound) => ({ ...sound, atMs: ORBIT_FROM + sound.atMs })),
+  ],
+  // Theirs until the letter hits them. Then nothing, and the harbour's from its first bar as the name is whole again.
+  music: () => [
+    { atMs: 0, theme: 'teamPlanet' },
+    { atMs: HITS, theme: null },
+    { atMs: HOMES[0], theme: 'ending' },
   ],
   words: [...SIGN_WORDS, ...CALL_WORDS, ...ORBIT_WORDS],
   endsIn: 'black',

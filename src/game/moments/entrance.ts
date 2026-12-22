@@ -2,7 +2,7 @@ import type { WindowLight } from '../base/homeClock';
 import type { SoundEffectName } from '../audio/soundEffects';
 import type { Inked } from './inks';
 import { layPlate, type HunterPlate } from './hunterPlate';
-import { eased, type GroundLaid, type LandFigure, type Screen, type Spot } from './landPaint';
+import { eased, type GroundLaid, type GroundShadow, type LandFigure, type Screen, type Spot } from './landPaint';
 
 /**
  * What every hunter's way in is made of (`hunterEntrance.ts`), and the beat they all
@@ -47,11 +47,19 @@ export interface LeftBehind extends Spot {
   readonly paint: (inks: Uint32Array, gone: number) => void;
 }
 
+/** Something still over the raid as the look ends: where its shadow is, which way it is going, and how far through its beat its wings are (`ui/WingsOver.ts`). */
+export interface FliesOn extends Spot {
+  readonly yaw: number;
+  readonly ms: number;
+}
+
 /** Something of a hunter's own in the look through their eyes. */
 export interface Entrance {
   /** What is on the ground by now, and what is standing on it. */
   readonly ground: (ms: number) => GroundLaid | readonly GroundLaid[] | null;
   readonly standing: (ms: number) => readonly LandFigure[];
+  /** The shadow of something over it all. */
+  readonly shade?: (ms: number) => GroundShadow | null;
   /** Where whoever it came for is by now, and where they are themselves. */
   readonly you: (ms: number) => Moved;
   readonly them?: (ms: number) => MovedAbout;
@@ -61,8 +69,8 @@ export interface Entrance {
   readonly unmarked?: number;
   /** What is heard, and when. */
   readonly sounds: readonly (readonly [number, SoundEffectName])[];
-  /** What is still on the ground once the raid's own map is back. */
-  readonly left: LeftBehind;
+  /** What is still on the ground once the raid's own map is back, or still over it. */
+  readonly left: LeftBehind | FliesOn;
 }
 
 export interface EntranceKit {

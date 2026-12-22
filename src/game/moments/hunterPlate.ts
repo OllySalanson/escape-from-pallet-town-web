@@ -39,6 +39,20 @@ export const HUNTER_PLATES: Readonly<Partial<Record<HunterRivalId, HunterPlate>>
     letters: { fill: ['#ffffff', '#f0e0ff', '#d0a8f8', '#a870e0'], rim: '#5c2898', depth: '#301058', edge: '#140424', depthPx: 3 },
     face: { x: 17, y: 5, width: 31, height: 33 },
   },
+  blue: {
+    band: ink(176, 24, 40),
+    light: ink(216, 48, 56),
+    line: ink(255, 255, 255),
+    letters: { fill: ['#ffffff', '#d8f0ff', '#90d0ff', '#50a0f8'], rim: '#1850b8', depth: '#0c2870', edge: '#081030', depthPx: 3 },
+    face: { x: 17, y: 5, width: 26, height: 33 },
+  },
+  lance: {
+    band: ink(24, 16, 32),
+    light: ink(48, 32, 60),
+    line: ink(232, 56, 64),
+    letters: { fill: ['#ffffff', '#ffe0d8', '#ff9080', '#e83840'], rim: '#901828', depth: '#480818', edge: '#140408', depthPx: 3 },
+    face: { x: 3, y: 2, width: 51, height: 33 },
+  },
 };
 
 /** How tall its band is, and all of it with their head over the top. */

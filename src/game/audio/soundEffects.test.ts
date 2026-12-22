@@ -171,15 +171,19 @@ describe('the sound-effect vocabulary', () => {
     }
   });
 
-  it('ducks the music only for a fanfare and the one-off alert stings', () => {
+  it('ducks the music for a fanfare, the one-off stings, the crowd and OAK, and for nothing that goes on', () => {
     const ducking = effects.filter(([, effect]) => ducksMusic(effect)).map(([name]) => name);
     for (const [name, effect] of effects) {
       if (effect.channel === 'fanfare') {
         expect(ducking, name).toContain(name);
       }
-      if (effect.channel === 'ui' || effect.channel === 'world' || effect.channel === 'hall' || effect.channel === 'heart' || effect.channel === 'battle') {
+      if (effect.channel === 'ui' || effect.channel === 'world' || effect.channel === 'heart' || effect.channel === 'battle') {
         expect(ducking, `${name} would duck the music on every step`).not.toContain(name);
       }
+    }
+    // Everybody in the stands, a hunter's own way in, and the radio.
+    for (const name of ['crowdRoar', 'crowdCheer', 'crowdClap', 'crowdGroan', 'standsOoh', 'standsGasp', 'applause', 'loreleiIce', 'brunoStamp', 'agathaShadow', 'blueScan', 'lanceWings', 'oakRings'] as const) {
+      expect(ducking).toContain(name);
     }
     // The rhythmic alerts would hold the music down for a whole chase.
     for (const name of ['hunterNear', 'clockUrgent', 'lowHp'] as const) {

@@ -1,8 +1,10 @@
 import type { HunterRivalId } from '../world/hunters';
 import { agathaEntrance } from './agathaShadow';
+import { blueEntrance } from './blueScan';
 import { brunoEntrance } from './brunoCracks';
 import type { CameraMoment } from './cameraMoments';
 import type { Entrance, EntranceKit } from './entrance';
+import { lanceEntrance } from './lanceWings';
 import { loreleiEntrance } from './loreleiIce';
 
 /**
@@ -22,4 +24,4 @@ import { loreleiEntrance } from './loreleiIce';
 
 /** The hunters with a way in of their own, each counted under their own name in what a save has seen (`cameraMoments.ts`). */
 export type OwnEntrance = Extract<HunterRivalId, CameraMoment>;
-export const HUNTER_ENTRANCES: Readonly<Record<OwnEntrance, (kit: EntranceKit) => Entrance>> = { lorelei: loreleiEntrance, bruno: brunoEntrance, agatha: agathaEntrance };
+export const HUNTER_ENTRANCES: Readonly<Record<OwnEntrance, (kit: EntranceKit) => Entrance>> = { lorelei: loreleiEntrance, bruno: brunoEntrance, agatha: agathaEntrance, blue: blueEntrance, lance: lanceEntrance };

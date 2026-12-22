@@ -118,11 +118,14 @@ way a player does rather than calling `.click()`: `keyDescription` gives Enter a
 
 `billShopClip.mjs <cdp port> <test-mode build url> <save.json> <out dir>` records a visit to Bill's cottage the same way - the room from the mat, a word with Bill, YES to his list and the cursor walked along it - as `frames/*.png` and `visit.json` (the boxes, the question, every card's words and how many carry a padlock); `encodeClip.mjs <out> <visit dir>...` lays such visits end to end as one looping `<out>.webm` and a poster (`docs/screens/bill-small-counter/`). `shopMoneyBuy.mjs <cdp port> <test-mode build url> <save.json> <out dir> [--shop=bill|boutique] [--window=800x600]` makes one buy at Bill's counter or THE HARBOUR BOUTIQUE and photographs the MONEY box rolling down a few frames at a time, logging its words and width at each (`docs/screens/bill-money-box/`).
 
-`firstRaid.mjs <test-mode build url> <dir> [--shots] [--catch [--greedy] [--late]] [--home [--again]] [--full-pack] [--window=WxH [--dpr=1.25] | --phone=portrait|iphone|small|narrow|landscape|narrow-landscape|ipad|ipad-landscape [--dpr=1] [--touch]] [--live]`
+`firstRaid.mjs <test-mode build url> <dir> [--shots] [--catch [--greedy] [--late]] [--home [--again]] [--full-pack] [--window=WxH [--dpr=1.25] | --phone=portrait|iphone|small|narrow|landscape|narrow-landscape|ipad|ipad-landscape [--dpr=1] [--touch]] [--film | --live]`
 plays a brand new save from the title until the first raid is the player's, as
 somebody who does not read, and prints every barrier in order with its presses and
 seconds. `--touch` on a phone makes every press a real touch on the pad's own button
-for it, and names any press the pad had no button for. `--catch` plays the first mission on - the Pidgey, the thing, the way out -
+for it, and names any press the pad had no button for. `--film` films it to be watched
+and heard, `?films` on the address so the game's own films are in it: thirty pictures a
+second in `<dir>/reel`, every box read before it is pressed on, and what the game asked
+of the sound in `<dir>/soundtrack.json`, which `tools/music/soundtrack.mjs` plays again. `--catch` plays the first mission on - the Pidgey, the thing, the way out -
 and `--home` on again through the pit's replay and Oak's walk round the harbour,
 out of Joy's Center by its mat and on to the POLICEMAN, until the player is their
 own again. `--again` goes on to the second raid as the same newcomer: back through
@@ -560,7 +563,7 @@ its log for two minutes of silence can tell a hang from a long stretch of play.
 On a phone a fight's row is tapped where it is on the glass, through the battle
 camera's scroll and zoom.
 
-`boxBeside.mjs <test-mode build url> <out dir> [--phone=portrait|small]` beats the MEOWTH and then presses OK and nothing else: the box it sat on,
+`boxBeside.mjs <test-mode build url> <out dir> [--phone=portrait|small] [--on]` beats the MEOWTH (with `--on`, only once it has been run from as far as the box, so the player stands on it) and then presses OK and nothing else: the box it sat on,
 two along and one down, has to open.
 
 `askedAtTheEdge.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small] [--first]` walks up to the gate with an EEVEE at base that has never
@@ -1404,7 +1407,7 @@ out for the wide one; take a phone picture in its own run.
 
 `team.mjs <test-mode build url> <dir> [after|before] [--at=lone,third,twentieth,rich] [--sizes=1280x720,portrait,small,landscape] [--hop]` stands at the bench in the Arena's kit room on a save that far on and chooses who comes, by key or - on a phone - by finger alone: everybody can be pressed, a fingertip big, with nobody's box over anybody else's; one press brings them along to the place they were drawn pale on and writes it down with nobody else at home moved, and the next sends them back to their own place; L puts them first; with the bench full they are held up over who they would go in for; somebody fainted will not come and the foot says why; E brings them up close; the lawn turns its pages; something is given and taken back; BAG and RESCUE are a press away; the garden at THE CHEST; and all of it there after a reload. `--hop` films somebody coming along (`docs/screens/team/`).
 
-`rescue.mjs <test-mode build url> <dir> [after|before] [--at=lone,third,twentieth,full] [--sizes=1280x720,portrait,small] [--hop]` stands at RESCUE in the Arena's kit room on a save that far on and chooses who comes home whatever happens, by key or - on a phone - by finger alone: everything to press is a fingertip big and on the screen, one press puts a friend up on the cap and it is written down, another takes its place, somebody too big slides off, a friend is dragged up and down, TEAM and BAG open and come back with the X and the big button still under the same thumb (and nothing in the frame of the three moved by a pixel, but on a phone on its side), and it is all there after a reload. `--hop` films a friend going up. A save's four are quickest as four of it side by side, one `--at` each (`docs/screens/rescue/`).
+`rescue.mjs <test-mode build url> <dir> [after|before] [--at=lone,second,third,twentieth,full] [--sizes=1280x720,portrait,small] [--hop]` stands at RESCUE in the Arena's kit room on a save that far on and chooses who comes home whatever happens, by key or - on a phone - by finger alone: everything to press is a fingertip big and on the screen, one press puts a friend up on the cap and it is written down, another takes its place, somebody too big slides off, a friend is dragged up and down, TEAM and BAG open and come back with the X and the big button still under the same thumb (and nothing in the frame of the three moved by a pixel, but on a phone on its side), and it is all there after a reload. `--at=lone` has no RESCUE to open, and `--at=second` photographs its board being hung up, a step at a time (`docs/screens/second-friend/`). `--hop` films a friend going up. The saves are quickest side by side, one `--at` each (`docs/screens/rescue/`).
 
 `workshop.mjs <test-mode build url> <dir> [after|before] [--at=nothing,partway,ready,standing,all] [--sizes=1280x720,portrait,small] [--knocks]` stands before BROCK'S PLANS in his room with that many parts and machines and opens his workshop, by key or - on a phone - by finger alone: all seven can be turned to, a fingertip big, over no other and with no word cut; one that cannot be built goes nowhere and spends nothing; one that can goes out into the yard, spends nothing until it is put down, and with BACK is come back to; it hangs in its colours after, with MOVE for its press; the way out is his room where they stood; and the X and the big button are where BAG has them. `--knocks` films BROCK coming over and knocking parts in (`docs/screens/workshop/`).
 

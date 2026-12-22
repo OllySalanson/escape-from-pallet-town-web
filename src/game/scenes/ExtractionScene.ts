@@ -226,6 +226,8 @@ export class ExtractionScene extends Phaser.Scene {
     if (!this.standInThePlace()) {
       this.cameras.main.fadeIn?.(200, 0, 0, 0);
     }
+    // Out, it has been playing since they were (`WorldScene.extractThrough`), and goes on.
+    void audioManager.startTheme(this.report.outcome === 'ESCAPED' ? 'gettingOut' : 'losing');
     this.overlay = new MenuOverlay(this, 'extraction-menu', (event) => this.handleKey(event));
     this.overlay.root.setAttribute('aria-label', 'Raid result');
     this.showReport(INPUT_LOCK_MS);
