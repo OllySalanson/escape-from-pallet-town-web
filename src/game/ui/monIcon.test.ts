@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { POKEMON_ICON_ORDER, POKEMON_ICON_SHEET } from '../pokemon/generated/pokemonIcons';
 import { decodePng } from '../testing/pngPixels';
-import { ICON_FIGURE, MON_ICON_TICKS, monIconCell, monIconPace, pixelItemTile, pixelMonIcon, pixelMonTile, pixelPartySlot, pixelStack } from './monIcon';
+import { ICON_FIGURE, MON_ICON_TICKS, monIconCell, monIconPace, pixelMonIcon, pixelMonTile, pixelStack, pixelStatusBadge } from './monIcon';
 
 describe('a Pokémon on a menu, as FireRed draws it', () => {
   it('flaps at FireRed’s pace for its health, and stands still fainted', () => {
@@ -55,13 +55,6 @@ describe('a tile in a grid of things', () => {
     expect(hurt).not.toContain('px-mon-level');
     expect(pixelMonTile({ ...mankey, currentHp: 0, isFainted: true }, { attributes: '' })).toContain('px-mon-tile is-fainted');
   });
-
-  it('is an item twice its size with how many on its corner, named for a reader', () => {
-    const tile = pixelItemTile({ id: 'potion', displayName: 'Potion' }, '×9', 'data-supply="potion"');
-    expect(tile).toContain('aria-label="Potion ×9"');
-    expect(tile).toContain('<span class="px-item-tile-count">×9</span>');
-    expect(tile).toContain('data-supply="potion"');
-  });
 });
 
 describe('a stack of a thing', () => {
@@ -113,24 +106,10 @@ describe('a figure shown by its own rows, where a whole frame has no room (the c
   });
 });
 
-describe('a party slot wears its status where the level stands, as FireRed\'s party does', () => {
-  const slot = (primaryStatus: 'poison' | null, isFainted = false, helps?: boolean) =>
-    pixelPartySlot(
-      { name: 'Pikachu', currentHp: isFainted ? 0 : 20, maxHp: 35, base: { id: 'pikachu' }, level: 15, shiny: false, isFainted, heldItemId: null, primaryStatus },
-      { attributes: '', helps },
-    );
-
-  it('shows PSN on purple in place of the level, and the level when well', () => {
-    expect(slot('poison')).toContain('<span class="px-status" style="--status:#8858a8">PSN</span>');
-    expect(slot('poison')).not.toContain('px-mon-level');
-    expect(slot(null)).toContain('px-mon-level');
-    expect(slot(null)).not.toContain('px-status');
-    expect(slot(null, true)).toContain('>FNT</span>');
-  });
-
-  it('is lit or dimmed only when an item is being given', () => {
-    expect(slot(null, false, true)).toContain('is-helped');
-    expect(slot(null, false, false)).toContain('is-unhelped');
-    expect(slot(null)).not.toMatch(/is-(un)?helped/);
+describe('a status is said where the level stands, as FireRed\'s party does', () => {
+  it('is PSN on purple, FNT for one down, and nothing for one that is well', () => {
+    expect(pixelStatusBadge({ isFainted: false, primaryStatus: 'poison' })).toBe('<span class="px-status" style="--status:#8858a8">PSN</span>');
+    expect(pixelStatusBadge({ isFainted: true, primaryStatus: null })).toContain('>FNT</span>');
+    expect(pixelStatusBadge({ isFainted: false, primaryStatus: null })).toBeNull();
   });
 });

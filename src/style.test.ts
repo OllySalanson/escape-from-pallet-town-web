@@ -223,7 +223,7 @@ describe('the pixel-ui stylesheet', () => {
   it('gives no scrolling pane a foot of its own, whatever else it is', () => {
     // `.px-scroll` sets `padding-bottom: 0` because a sticky MORE strip sticks
     // to the *content* edge: a pane with bottom padding draws the tops of the
-    // next line's letters in the gap under its own cue. The dossier re-added
+    // next line's letters in the gap under its own cue. A pane re-added
     // two pixels of it further down the file and had exactly that at 640x480.
     // Bill's shop pane did the same thing again, two pixels that showed a red
     // stub of the next line under his MORE strip. So every class the markup
@@ -240,7 +240,7 @@ describe('the pixel-ui stylesheet', () => {
         ),
       ),
     );
-    expect([...paneClasses]).toEqual(expect.arrayContaining(['px-list', 'px-detail', 'px-dossier']));
+    expect([...paneClasses]).toEqual(expect.arrayContaining(['px-list', 'px-mon-tiles']));
     const feet = [...pixelUiRules.matchAll(/([^{}]+)\{([^}]*)\}/g)].flatMap(([, selector, body]) => {
       const subjects = selector.split(',').map((one) => one.trim().split(/\s+/).at(-1) ?? '');
       const pane = [...paneClasses].find((name) =>
@@ -294,7 +294,6 @@ describe('the pixel-ui stylesheet', () => {
     const stat = /:where\(\.pixel-ui\) \.px-stat \{([^}]*)\}/.exec(pixelUiRules)?.[1] ?? '';
     // The number has what it needs and no less than its column: a way to the next level in the thousands ran out of the card.
     expect(stat).toMatch(/grid-template-columns:\s*calc\(var\(--u\) \* \d+\) minmax\(0, 1fr\) minmax\(calc\(var\(--u\) \* \d+\), auto\);/);
-    expect(pixelUiRules).toMatch(/:where\(\.pixel-ui\) \.px-stats \{/);
   });
 });
 
@@ -843,19 +842,10 @@ describe('the last white screens on the wood floor', () => {
   });
 
   it("letters the raid panels' lit and washed parts as plates", () => {
-    // A slot under the cursor, the leader's, one picked up, and the pack's tile under the cursor: the plate's ink.
-    const slots = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors.includes('.pixel-ui.wood-floor .px-body .px-party-slot:is(:focus, .is-lead, .is-holding)'));
-    expect(slots?.[1]).toContain('.pixel-ui.wood-floor .px-body .px-item-tile:is(:focus, .is-riding)');
-    expect(slots?.[2]).toContain('--ink: var(--raised-ink);');
     // A bar turned green carries coloured tags: a whole plate of the page's palette.
     const plates = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selectors]) => selectors.includes('.px-scroll[data-reads]:focus, .confirm-bar.teach-bar.is-armed'));
     expect(plates).toHaveLength(2);
     expect(plates[0][1]).toContain(':root');
-    // And an empty place is ruled in the floor's line, not in soft ink, which is pale on wood.
-    expect(body('.pixel-ui.wood-floor .px-body .px-party-slot.is-empty')).toContain('--edge: var(--line);');
-    // The leader's is a raised plate, so lit gold is the cursor's alone: washed
-    // gold, it was the cursor's own colour (the non-gamer pass, 6 Dec 2026).
-    expect(body('.pixel-ui.wood-floor .px-body .px-party-slot.is-lead:not(:focus, .is-holding)')).toContain('--fill: var(--paper-raised);');
   });
 
   it("letters the Trader's gold heading in ink", () => {

@@ -1,4 +1,4 @@
-import type { Direction } from '../movement/gridMovement';
+import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
 
 /**
  * Fishing was a float that was simply there, a row of dots, and a line saying
@@ -256,6 +256,25 @@ export type Room = Readonly<Record<Direction, number>>;
 /** Open water, and a bank on that side. */
 export const OPEN_WATER_PX = 16;
 export const BANK_PX = 1;
+
+export interface ComesDown {
+  /** How many tiles out. */
+  readonly far: number;
+  readonly tile: GridPosition;
+  readonly room: Room;
+}
+
+/** Where a float cast at `into`, the first of the water, comes down: as far out as there is water, up to `FARTHEST`. */
+export function comesDown(into: GridPosition, facing: Direction, isWater: (tile: GridPosition) => boolean): ComesDown {
+  const beyond = (from: GridPosition, way: Direction, by: number): GridPosition => ({ x: from.x + DIRECTION_DELTAS[way].x * by, y: from.y + DIRECTION_DELTAS[way].y * by });
+  let far = 1;
+  while (far < FARTHEST && isWater(beyond(into, facing, far))) {
+    far += 1;
+  }
+  const tile = beyond(into, facing, far - 1);
+  const roomTo = (way: Direction): number => (isWater(beyond(tile, way, 1)) ? OPEN_WATER_PX : BANK_PX);
+  return { far, tile, room: { up: roomTo('up'), down: roomTo('down'), left: roomTo('left'), right: roomTo('right') } };
+}
 
 const kept = (at: number, back: number, on: number): number => Math.max(-back, Math.min(on, at));
 

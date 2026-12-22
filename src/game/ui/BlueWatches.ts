@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import type { BlueWatching, FieldPlaces, Finder } from '../feel/blueWatches';
+import type { FieldSpots } from '../feel/iceField';
 import { SPOTTED_BOXES, SPOTTED_TALL, SPOTTED_WIDE } from '../world/spottedMark';
+import type { HunterInFight, HunterStands } from './hunterInFight';
 
 /** Every picture of him behind his Pokemon, and the POKeDEX out of his hand (`scripts/draw-blue-watching.mjs`). */
 export const BLUE_WATCHING_SHEET = { key: 'blue-watching', path: 'assets/trainers/blue-watching.png', size: 64 } as const;
@@ -19,22 +21,19 @@ const THICK = 3;
 /** How far over the middle of his picture the "!" sits, clear of his hair, in the pixels he is drawn in. */
 const MARK_OVER = 27;
 
-export interface BlueStands {
-  /** The middle of his picture, and the size he is drawn at: a trainer's own (`trainerPicSpot`). */
-  readonly x: number;
-  readonly y: number;
-  readonly scale: number;
-  /** The top of the screen, which on a tall phone is over the top of the field. */
-  readonly top: number;
-}
+/** What his finder is round: a Pokemon on its spot, whoever it is. */
+const roundThem = ({ yours, his }: FieldSpots): FieldPlaces => ({
+  yours: { x: yours.x, y: yours.ground - 34, wide: 44, tall: 30, ground: yours.ground - 4 },
+  his: { x: his.x, y: his.ground - 27, wide: 27, tall: 31, ground: his.ground + 6 },
+});
 
 /**
  * Draws BLUE through his fight (`feel/blueWatches.ts` says what he does), on the
  * time his scene hands it. It has him from when he has stepped back to when the
  * fight is over, and never touches anything that is not his.
  */
-export class BlueWatches {
-  public readonly watching: BlueWatching;
+export class BlueWatches implements HunterInFight {
+  private readonly watching: BlueWatching;
   private readonly him: Phaser.GameObjects.Image;
   private readonly loose: Phaser.GameObjects.Image;
   private readonly finder: Phaser.GameObjects.Graphics;
@@ -51,10 +50,10 @@ export class BlueWatches {
     }
   }
 
-  /** Where he stands and `places` are asked for every time: a phone turned in a fight has him somewhere else. */
-  public update(deltaMs: number, { x, y, scale, top }: BlueStands, places: FieldPlaces): void {
+  /** Where he stands is asked for every time: a phone turned in a fight has him somewhere else. */
+  public update(deltaMs: number, { x, y, scale, top, spots }: HunterStands): void {
     this.watching.update(deltaMs);
-    const { cell, hop, mark, loose, finder, red, fallen } = this.watching.seen(places);
+    const { cell, hop, mark, loose, finder, red, fallen } = this.watching.seen(roundThem(spots));
     this.him.setFrame(cell).setScale(scale).setPosition(x, Math.round(y - hop * scale)).setVisible(true);
     this.mark.setPosition(Math.round(x - SPOTTED_WIDE / 2), Math.max(top + 1, Math.round(y - MARK_OVER * scale - SPOTTED_TALL))).setVisible(mark);
     this.loose.setVisible(loose !== null);
@@ -65,6 +64,22 @@ export class BlueWatches {
     if (finder) {
       this.corners(finder, red ? RED : WHITE, fallen);
     }
+  }
+
+  public turned(turn: Parameters<BlueWatching['turned']>[0]): void {
+    this.watching.turned(turn);
+  }
+
+  public aims(lands: number): void {
+    this.watching.aims(lands);
+  }
+
+  public struck(): void {
+    this.watching.struck();
+  }
+
+  public answers(): void {
+    this.watching.pretends();
   }
 
   private corners({ x, y, wide, tall, ground }: Finder, ink: number, fallen: number): void {

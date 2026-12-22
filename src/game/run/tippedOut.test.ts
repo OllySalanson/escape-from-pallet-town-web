@@ -85,6 +85,8 @@ describe('what is tipped out of the bag', () => {
     expect(says({ trainers: 2, escapes: 2 }, [item('potion', 'Potion', 2)])).toBe('You got away from the hunter twice and beat 2 trainers.');
     expect(says({ trainers: 0, escapes: 3 }, [item('potion', 'Potion', 2)])).toBe('You got away from the hunter 3 times and used 2 POTIONS.');
     expect(says(undefined, [item('potion', 'Potion', 2), item('poke-ball', 'Poké Ball', 1)])).toBe('You used 3 things.');
+    // What a hunter was given is not a thing anybody used.
+    expect(out({ handedOver: [item('potion', 'Potion')], did: { trainers: 1, escapes: 0 } })?.raid.does).toBe('You handed over a POTION and beat a trainer.');
   });
 
   it('leads with how close it was, and with anything about the save before what was done', () => {

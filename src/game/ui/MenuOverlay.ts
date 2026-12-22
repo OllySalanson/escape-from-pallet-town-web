@@ -909,9 +909,7 @@ export class MenuOverlay {
         element.style.clipPath = `inset(0 0 ${element.getBoundingClientRect().bottom - top}px 0)`;
       }
       // A label over a column whose rows are all below the strip heads nothing
-      // there, even with the next column's rows still drawn beside it: the
-      // loadout's dossier ended on STATS beside the last move, with none of
-      // the stats under it. The strip stays where the other column needs it,
+      // there, even with the next column's rows still drawn beside it. The strip stays where the other column needs it,
       // and the label is left out of its own column. A row the fold has just
       // clipped away is gone as surely: Brock's pane at 800x600 kept PRICE
       // over an empty column once its first line was folded out.
@@ -1001,7 +999,7 @@ export function scrollTopCoverHeight(
 ): number {
   const line = pane.top + head;
   // Less than half a game pixel off a row's top is not a cut anybody can see.
-  // A list shrunk to make room for its dossier can be a screen pixel shorter
+  // A list shrunk to make room for what is under it can be a screen pixel shorter
   // than what is in it, so the cursor arriving on its first row scrolls it by
   // that one pixel - and read as a cut, the box strip at the top of the
   // Pokémon Center's list was hidden whole, Sort and Find and all.
@@ -1094,25 +1092,18 @@ export function moreLabel(entries: readonly { readonly bottom: number }[], fold:
 
 /**
  * What a scrolling pane's rows are: the things a cut must never go through the
- * middle of. A line of a dossier is one of them - the pane under a list of
- * Pokemon is made of single lines rather than of rows, and at the smallest
- * stage the fold ran through `Level 5 · 17/17 HP` and left its top half drawn
- * with no bottom edge. A shop's detail pane is the same kind of pane - its
- * label, its sentences and each line of its price - and the fold ran through
- * Bill's refusal the same way. A dossier's portrait and its types are one
- * block, because a dossier now grows into the room a list leaves and the fold
- * came to rest across the figure's middle. The map maker's side column is a
- * window of checks over the chosen thing's panel, and the fold went through
- * a check's last line and through the panel's heading (playtest 45). A stat
- * is a `dt` and a `dd` rather than a `small`, so the fold went through the
- * middle of a dossier's `Attack 7 Defense 16` line until each was named here.
- * The drop-in's facts (Wild, Fights, Doors...) are the same `dt` and `dd`, and
- * at the smallest stage the fold went through `Doors 5 held`. HELP's key
+ * middle of. A line of a shop's detail pane is one of them - its label, its
+ * sentences and each line of its price - because the pane is made of single
+ * lines rather than of rows, and the fold ran through Bill's refusal. The map
+ * maker's side column is a window of checks over the chosen thing's panel, and
+ * the fold went through a check's last line and through the panel's heading
+ * (playtest 45). The drop-in's facts (Wild, Fights, Doors...) are a `dt` and a
+ * `dd` each, and at the smallest stage the fold went through `Doors 5 held`. HELP's key
  * lines are list items (`.cs-key`), and at 1920x1080 the fold went through
  * the last of two cards' lines, their top halves drawn over the strip.
  */
 export const SCROLL_ROWS =
-  'button, .px-row, .px-item-tile, .px-subheading, .px-empty, p, .cs-key, .px-dossier-body :is(small, .px-stats > .px-stat), .dropin-facts > div, .px-dossier-figure, .shop-detail-body :is(.px-label, .px-wrap, .shop-price-list > div), .maker-side :is(.px-heading, .maker-check .px-wrap, .maker-check .px-note, .maker-field > span, .px-field)';
+  'button, .px-row, .px-item-tile, .px-subheading, .px-empty, p, .cs-key, .dropin-facts > div, .shop-detail-body :is(.px-label, .px-wrap, .shop-price-list > div), .maker-side :is(.px-heading, .maker-check .px-wrap, .maker-check .px-note, .maker-field > span, .px-field)';
 
 /**
  * The lines a run of wrapped copy is set in, top to bottom. A `.px-wrap`

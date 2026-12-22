@@ -60,6 +60,7 @@ function caught({ items = { potion: 3 }, errandId = 'oaks-parcel', enraged = fal
   const bag = new Bag();
   Object.entries(items).forEach(([id, count]) => bag.add(id, count));
   const written: Record<string, number>[] = [];
+  const handedOver = vi.fn();
   const key = () => ({ justDown: false });
   const controls = { interact: [key()], back: key(), left: key(), right: key(), up: key(), down: key(), a: key(), d: key(), w: key(), s: key() };
   const time = { now: 10_000 };
@@ -77,7 +78,7 @@ function caught({ items = { potion: 3 }, errandId = 'oaks-parcel', enraged = fal
     packWorld: () => ({ width: 60, height: 40, blocked: () => false, player: { x: 20, y: 20 }, heading: { x: 20, y: 20 } }),
     writeRaid: () => written.push(bag.toJSON() as Record<string, number>),
     runSession: {
-      manager: { isEnraged: enraged, snapshot: () => ({ foundItems: [] }) },
+      manager: { isEnraged: enraged, snapshot: () => ({ foundItems: [] }), registerHandedOver: handedOver },
       secureSlot: {},
       hunterTeams: { blue: {} },
       plan: { guidedMission: { errandId, itemId: errandId } },
@@ -90,7 +91,7 @@ function caught({ items = { potion: 3 }, errandId = 'oaks-parcel', enraged = fal
     (scene as unknown as { handleTrainerPromptInput(): void }).handleTrainerPromptInput();
     one.justDown = false;
   };
-  return { asked, fight, bag, hunter: hunters[0], pack, written, controls, press, time, scene };
+  return { asked, fight, bag, hunter: hunters[0], pack, written, handedOver, controls, press, time, scene };
 }
 
 describe('caught, and asked for something', () => {
@@ -136,12 +137,13 @@ describe('caught, and asked for something', () => {
   });
 
   it('hands it over on BACK: one of them gone, written down, and the hunter off with it', () => {
-    const { press, controls, time, fight, bag, hunter, pack, written } = caught();
+    const { press, controls, time, fight, bag, hunter, pack, written, handedOver } = caught();
     time.now += 400;
     press(controls.back);
     expect(fight).not.toHaveBeenCalled();
     expect(bag.count('potion')).toBe(2);
     expect(written).toEqual([expect.objectContaining({ potion: 2 })]);
+    expect(handedOver.mock.calls).toEqual([['potion']]);
     expect(hunter.mode).toBe('leaving');
     expect(pack.engagedId).toBeNull();
     expect(drawn.thrown).toEqual(['potion held up', 'potion thrown']);

@@ -236,6 +236,8 @@ export interface ExtractionReport {
    * out, so it is never counted as spent (playtest 43 B6).
    */
   readonly dropped: readonly ReportItem[];
+  /** What a hunter was given to go away, which nobody used either. Absent where nothing was. */
+  readonly handedOver?: readonly ReportItem[];
   /**
    * Every Pokemon that came home having learned something, most improved
    * first. Empty when the raid taught nobody anything, which is when the screen
@@ -573,6 +575,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     gambleVerdict: gambleVerdict(escaped, secured, stakes),
     ...(spent === undefined ? {} : { spent }),
     dropped: toReportItems(snapshot.droppedItems),
+    ...(snapshot.handedOver.length > 0 ? { handedOver: toReportItems(snapshot.handedOver) } : {}),
     progress,
     progressSummary: progressSummary(progress),
     ...(escaped ? { team: teamThatWalkedOut(snapshot) } : {}),
@@ -875,7 +878,7 @@ function suppliesSpent(snapshot: RunSnapshot, carriedOut: BagContents): ReportIt
   for (const { itemId, quantity } of [...(snapshot.loadout?.items ?? []), ...snapshot.foundItems]) {
     held.set(itemId, (held.get(itemId) ?? 0) + quantity);
   }
-  for (const { itemId, quantity } of snapshot.droppedItems) {
+  for (const { itemId, quantity } of [...snapshot.droppedItems, ...snapshot.handedOver]) {
     held.set(itemId, (held.get(itemId) ?? 0) - quantity);
   }
   return toReportItems(
