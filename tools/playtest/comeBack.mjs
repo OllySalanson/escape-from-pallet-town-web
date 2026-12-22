@@ -150,7 +150,7 @@ async function playedFrom(storagePath, outDir) {
     } else {
       await press('Space');
     }
-    await until(`(${sceneIs('base')} && ${BASE}.ready && !${BASE}.leaving) || (${sceneIs('world')} && ${WORLD}.describeForTest?.()) || ${sceneIs('battle')}`, 'the game come back to');
+    await until(`(${sceneIs('base')} && ${BASE}.ready && !${BASE}.leaving) || (${sceneIs('world')} && ${WORLD}.describeForTest?.()) || ${sceneIs('battle')} || ${sceneIs('film')}`, 'the game come back to');
   };
   const storageNow = () => page.evaluate(`Object.fromEntries(Object.keys(localStorage).map((key) => [key, localStorage.getItem(key)]))`);
   /** Where they stand and where Oak is: his walker, his figure at the rail, or him at his own cloud. */
@@ -177,7 +177,7 @@ async function playedFrom(storagePath, outDir) {
   const TALK = `(${sceneIs('world')} ? ${WORLD} : ${BASE}).dialogBox`;
   const BUSY = `(() => { if (${sceneIs('film')}) return true; if (${sceneIs('world')}) { const w = ${WORLD}; return Boolean(w.arrival || w.dialogBox.visible || w.trainerPrompt || w.describeForTest().busy); }
     const b = ${BASE}; if (!${sceneIs('base')} || !b.ready || b.leaving) return true;
-    return Boolean(b.dialogBox.visible || (b.escort && !(b.walkingWithOak?.())) || b.toJoysDoor || b.rivalAtTheRail || b.hallWalk || b.upTheHall || b.missionStamp || b.cloudLook || b.homecomingHeld || b.escortDue || b.oakGoesToHisShore || b.atJoysCounter || b.targetTile); })()`;
+    return Boolean(b.dialogBox.visible || b.cheer || (b.escort && !(b.walkingWithOak?.())) || b.toJoysDoor || b.rivalAtTheRail || b.hallWalk || b.upTheHall || b.missionStamp || b.cloudLook || b.homecomingHeld || b.escortDue || b.oakGoesToHisShore || b.atJoysCounter || b.targetTile); })()`;
 
   let closed = false;
   /** Everything said and every film shown since the tab was closed. */

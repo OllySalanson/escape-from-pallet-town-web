@@ -18,10 +18,13 @@ import { BANK_MISSIONS, keeperAtTheShore } from '../base/bankMissions';
 import { BASE_SPAWN } from '../base/baseMap';
 import { baseGame } from '../base/baseGames.testkit';
 import { doorNamed } from '../base/doors';
+import { OAK_TO_THE_TELESCOPE, OAK_WAITS_IN_THE_HALL } from '../base/firstGym';
+import { HARBOUR_AWAKE_LINES } from '../base/harbourAwake';
 import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
 import { BROCK_HOME, brockComeAndSee, JOY_HOME, OAK_FREE_TO_EXPLORE, OAK_TO_THE_DOOR, oakComeAndSee, oakTakesYou, oakTakesYouOn, saidBy } from '../base/oakEscort';
 import { ScriptedWalker } from '../base/scriptedWalker';
 import type { ErrandRecord } from '../hub/errands';
+import { FIRST_WORDS } from '../hub/firstWords';
 import type { ItemId } from '../items/items';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { PIDGEY, Pokemon } from '../pokemon';
@@ -225,6 +228,47 @@ describe('CONTINUE with Oak owed', () => {
     const ending = comeBackTo(awake, [], { cheer: {} });
     ending.scene.walkOnInTheYard({ continued: true });
     expect(ending.placed).toEqual([]);
+  });
+
+  // Closed on the last hand-over, or in the film after it, the street was empty and nothing came (a veteran, 22 Dec 2026, finding 10).
+  it('the last piece of the cloud gone and the ending not seen, he is beside them for it, and then for the telescope', () => {
+    const last = { cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT - 1, homeLayout: [], firstWordsHeard: [], errands: done(BANK_MISSIONS.length) };
+    const seen: string[] = [];
+    const ending = {
+      breatheTheCloudIn: () => true,
+      place: {},
+      theEnding: (then: () => void) => {
+        seen.push('the ending');
+        then();
+      },
+      startCheer: (_show: unknown, words: { lines(): readonly string[]; then?(): void }) => {
+        seen.push(...words.lines());
+        words.then?.();
+      },
+    };
+    const { scene, said, placed } = comeBackTo(last, [], ending);
+    scene.walkOnInTheYard({ continued: true });
+    expect(placed).toEqual([]);
+
+    scene.savedGame = { ...scene.savedGame, raidProgress: { ...scene.savedGame.raidProgress, cloudLifted: CLOUD_BANK_COUNT } };
+    scene.afterTheLook();
+    expect(placed).toEqual([theirSide]);
+    expect(seen).toEqual([]);
+    heSpeaks(scene);
+    expect(seen).toEqual(['the ending', HARBOUR_AWAKE_LINES[0]]);
+    expect(said).toEqual([OAK_TO_THE_TELESCOPE, '(off they go)']);
+
+    // With nowhere for him to stand it is still theirs, with him on the radio; and never on top of every gym beaten.
+    const alone = comeBackTo({ ...last, cloudLifted: CLOUD_BANK_COUNT }, [], { ...ending, breatheTheCloudIn: () => false, isBlocked: () => true });
+    seen.length = 0;
+    alone.scene.walkOnInTheYard({ continued: true });
+    expect(alone.placed).toEqual([]);
+    expect(seen).toEqual(['the ending', ...FIRST_WORDS.harbourAwake.lines, OAK_WAITS_IN_THE_HALL]);
+
+    const gyms = comeBackTo({ ...last, cloudLifted: CLOUD_BANK_COUNT }, [], { ...ending, breatheTheCloudIn: () => false, cheerAfterTheLook: true });
+    seen.length = 0;
+    gyms.scene.walkOnInTheYard({ continued: true });
+    expect([gyms.placed, seen]).toEqual([[], []]);
   });
 
   it('with a piece of the cloud still to go, that is watched first, and he is beside them once the view is back', () => {

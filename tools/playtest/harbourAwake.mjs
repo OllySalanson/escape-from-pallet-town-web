@@ -1,10 +1,11 @@
 // Plays the harbour's ending (`src/game/base/harbourAwake.ts`) for a player
-// who was not out in the yard when the last mission's thing was handed over -
-// a reload part way through Oak's last walk, or a hand-over in a room: a save
-// with every mission handed over and the whole cloud gone comes out into THE
-// HARBOUR's yard, the fourteen things rise, the fireworks go up and Oak comes
-// on the radio; after a reload, the same yard with none of it, because it is
-// shown once. Oak's own walk to the ending is `oaksTour.mjs --mission=14`.
+// who was not out in the yard when the last mission's thing was handed over,
+// as a hand-over in a room is: a save with every mission handed over and the
+// whole cloud gone walks out of JOY's into THE HARBOUR's yard, the fourteen
+// things rise, the fireworks go up and Oak comes on the radio; a second time
+// out, the same yard with none of it, because it is shown once. Oak's own walk
+// to the ending is `oaksTour.mjs --mission=14`, and a tab closed on the way to
+// it is `comeBack.mjs`: he is beside them for it.
 //
 //   node tools/playtest/harbourAwake.mjs <test-mode build url> <out dir>
 //
@@ -73,8 +74,8 @@ try {
     await page.send('Page.navigate', { url });
     await page.waitFor(sceneIs('title'), { timeoutMs: 60000 });
     await page.evaluate(`${GAME}.pauseLoop()`);
-    await press('Space');
-    await until(baseReady, 'the harbour again');
+    await page.evaluate(`void ${GAME}.scene.getScene('title').scene.start('base', { room: 'pokemon-centre', throughDoor: true })`);
+    await until(baseReady, "JOY's");
     await wait(500);
     for (let close = 0; close < 8 && (await box()); close += 1) {
       await press('Space');
@@ -126,10 +127,10 @@ try {
   if (moved.x === stood.x && moved.y === stood.y) fail('cannot walk after the celebration');
   await shoot('after-cheer-7-walking-on');
 
-  // Reloaded, it is not shown again.
+  // Out of the same door again, it is not shown again.
   await intoTheYard();
   await wait(1500);
-  if ((await cheer()) !== null) fail('shown again after a reload');
+  if ((await cheer()) !== null) fail('shown a second time');
   await shoot('after-reload-quiet-yard');
   console.log('ok');
 } finally {
