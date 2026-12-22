@@ -430,6 +430,7 @@ import { ARENA_RIM, RUNNER_AT_THE_RAIL, fenceBeside, isAtRim, landingBelow, rimT
 import { whatOakOwes, whereHeGoesOnTo } from '../base/comingBack';
 import { joyForTheFaintedPartner, type JoyFor } from '../base/faintedPartner';
 import { whereContinueOpens } from '../base/continueAtTheRail';
+import { atTheBallTaken, rivalStillToGoIn } from '../base/rivalGoesFirst';
 import {
   FOG_APPROACH_MS,
   FOG_LIFT_LEAST_GAIN,
@@ -905,6 +906,8 @@ export interface BaseSceneData {
   readonly choosing?: boolean;
   /** The ball just taken off that rail, so Oak hands it over and says what a raid is. */
   readonly chose?: StarterSpeciesId;
+  /** The partner BLUE has still to go in ahead of, where the page closed on him the last time (`base/rivalGoesFirst.ts`). */
+  readonly rivalDue?: StarterSpeciesId;
   /**
    * The hall's camera as it stood at YES, so the hall built again with the
    * partner in it comes back under the very same view (`partnerSendOut.ts`).
@@ -1813,8 +1816,10 @@ export class BaseScene extends Phaser.Scene {
   /**
    * The scene as it is to open: as asked, except that the title's CONTINUE on
    * a game whose next step is the jump opens at THE RAID ARENA's rail with Oak,
-   * and not out on FOSSIL AVENUE (`base/continueAtTheRail.ts`). Nothing of
-   * Oak's walks this page remembers is a game's that is picked up again.
+   * and not out on FOSSIL AVENUE (`base/continueAtTheRail.ts`). Closed before
+   * BLUE had been, it opens at the ball that was taken, for him to walk up again
+   * (`base/rivalGoesFirst.ts`). Nothing of Oak's walks this page remembers is a
+   * game's that is picked up again.
    */
   private whereItOpens(opened: BaseSceneData): BaseSceneData {
     if (opened.continued !== true) {
@@ -1828,7 +1833,8 @@ export class BaseScene extends Phaser.Scene {
     // The next want is given as the harbour opens, a moment from now: asked of the save as it will be.
     const progress = game && { ...game.raidProgress, errands: withMissionsGiven(game.raidProgress) };
     const landing = game && progress ? whereContinueOpens(progress, whatOakOwes({ ...game, raidProgress: progress }, isPlaytestRun())) : null;
-    return landing ? { ...opened, ...landing } : opened;
+    const rivalDue = landing && game ? rivalStillToGoIn(game) : null;
+    return landing ? { ...opened, ...landing, ...(rivalDue ? { at: atTheBallTaken(rivalDue), rivalDue } : {}) } : opened;
   }
 
   public create(opened: BaseSceneData = {}): void {
@@ -2426,6 +2432,9 @@ export class BaseScene extends Phaser.Scene {
     } else if (data.chose) {
       const chose = data.chose;
       this.sendOutPartner(chose, () => this.handOverPartner(chose, [OAK_AT_THE_RAIL]));
+    } else if (data.rivalDue) {
+      // Heard as he gets there: no box is up for him to wait behind.
+      this.rivalTakesHisBall(rivalStarterFor(data.rivalDue), () => undefined)();
     } else if (revived) {
       this.say([OAK_BROUGHT_THEM_ROUND], [OAK_AT_THE_RAIL]);
     } else if (abandoned) {
@@ -5848,16 +5857,22 @@ export class BaseScene extends Phaser.Scene {
     }
     const labAwake = hasLifted('lab', cloudBanksLifted(this.savedGame.raidProgress));
     const goodbye = oakGoodbye(this.savedGame.raidProgress, labAwake);
-    if (goodbye.explainsPosts) {
-      this.hearFirstWords('stakes');
-    }
+    // Heard once read, so a page that goes on them has his board say them (`readTheBoard`).
+    const read = (): void => {
+      if (goodbye.explainsPosts) {
+        this.hearFirstWords('stakes');
+      }
+    };
     // His lab still under the cloud, "To the rail!" is where they are both
     // going: he walks them back to it rather than going alone.
     if (labAwake || this.visit) {
-      this.say(goodbye.lines, [oak.tile], home);
+      this.say(goodbye.lines, [oak.tile], () => {
+        read();
+        home();
+      });
       return;
     }
-    this.oakWalksYouToTheRail(escort, oak, goodbye.lines, home);
+    this.oakWalksYouToTheRail(escort, oak, { lines: goodbye.lines, read }, home);
   }
 
   /**
@@ -5869,12 +5884,20 @@ export class BaseScene extends Phaser.Scene {
    * the runner (`oakLeadsYouUpTheHall`), and the jump is the player's to take
    * when they choose. With no clear way to the door he goes alone, as he did.
    */
-  private oakWalksYouToTheRail(escort: Escort, oak: ScriptedWalker, lines: readonly string[], alone: () => void): void {
+  private oakWalksYouToTheRail(
+    escort: Escort,
+    oak: ScriptedWalker,
+    goodbye: { readonly lines: readonly string[]; readonly read: () => void },
+    alone: () => void,
+  ): void {
     const door = doorNamed(CHOOSING_ROOM);
     const doorway = door?.tiles[Math.floor((door.tiles.length - 1) / 2)];
     const plan = doorway ? this.escortPlan(oak.tile, doorway, 'up') : null;
     if (!doorway || !plan || !sameTile(plan.front, { x: doorway.x, y: doorway.y + 1 })) {
-      this.say(lines, [oak.tile], alone);
+      this.say(goodbye.lines, [oak.tile], () => {
+        goodbye.read();
+        alone();
+      });
       return;
     }
     const toTheRail: Escort = {
@@ -5890,7 +5913,10 @@ export class BaseScene extends Phaser.Scene {
     this.escort = toTheRail;
     // Out in front of them as he says "To the rail!".
     this.oakStepsOutInFront(toTheRail, oak, plan);
-    this.say(lines, [oak.tile], () => this.setOffWithOak(toTheRail, oak, plan));
+    this.say(goodbye.lines, [oak.tile], () => {
+      goodbye.read();
+      this.setOffWithOak(toTheRail, oak, plan);
+    });
   }
 
   /** On THE RAID ARENA's doorstep with Oak: in they go together, as they came out of it. */
@@ -12743,7 +12769,10 @@ export class BaseScene extends Phaser.Scene {
     if (!path) {
       this.rivalBall?.destroy();
       this.rivalBall = null;
-      return then;
+      return () => {
+        this.saveManager.rivalHasGoneIn();
+        then();
+      };
     }
     const texture = this.textures.get(BASE_SHEET_SOURCE.source.textureKey);
     if (!texture.has('ball.one')) {
@@ -12792,6 +12821,8 @@ export class BaseScene extends Phaser.Scene {
     };
     const haveHisSay = (): void => {
       this.say([rivalTakesItLine(rival)], [stand], () => {
+        // Read: from here a tab closed is not a stranger in the raid (`base/rivalGoesFirst.ts`).
+        this.saveManager.rivalHasGoneIn();
         sprite.setFrame(worldCharacterIdleFrame(appearance, 'up'));
         audioManager.play('diveRush');
         // Up through the open gate, and off its edge into the pit.
@@ -13428,13 +13459,11 @@ export class BaseScene extends Phaser.Scene {
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
     // Oak says what his signposts are the first time his board pins THREE
-    // POSTS up, which it holds back until he has: heard once the box opens, as
-    // first words are (`labBoard.ts`, `oakBeforeHisBoard`). Then the board is
-    // looked at close, and nothing on it is read out (`corkBoard.ts`).
+    // POSTS up, which it holds back until he has: heard once they are read, so
+    // a page that goes in the middle is told again (`labBoard.ts`,
+    // `oakBeforeHisBoard`). Then the board is looked at close, and nothing on
+    // it is read out (`corkBoard.ts`).
     const posts = oakBeforeHisBoard(this.savedGame);
-    if (posts.length > 0) {
-      this.hearFirstWords('stakes');
-    }
     const words = [...lead, ...posts];
     // Shown by Oak at the rail, it is his board and not his lab's wall.
     const look = (): void => this.lookAtTheBoard(lead.length > 0 ? 'Professor Oak' : undefined);
@@ -13442,7 +13471,12 @@ export class BaseScene extends Phaser.Scene {
       look();
       return;
     }
-    this.say(words, about, look);
+    this.say(words, about, () => {
+      if (posts.length > 0) {
+        this.hearFirstWords('stakes');
+      }
+      look();
+    });
   }
 
   /** Oak's cork board up close: every job and favour a slip with a picture on it. */

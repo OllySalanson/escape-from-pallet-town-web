@@ -107,6 +107,8 @@ export class DialogBox extends Phaser.GameObjects.Container {
   /** Which box of the queue is up, and which line handed to `showMessages` each box is part of. */
   private lineIndex = 0;
   private lineOfBox: readonly number[] = [];
+  /** The lines handed to `showMessages`, as they were handed. */
+  private lines: readonly string[] = [];
   /** How many wrapped rows fit inside the frame, measured once. See `rowsPerBox`. */
   private rowsFitting: number | null = null;
   private indicatorElapsedMs = 0;
@@ -227,6 +229,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
       { charsPerSecond: this.charsPerSecond },
     );
     this.lineOfBox = boxes.map((box) => box.line);
+    this.lines = texts;
     this.onLineShown = onLineShown;
     this.lineIndex = 0;
     this.heldMs = 0;
@@ -343,6 +346,14 @@ export class DialogBox extends Phaser.GameObjects.Container {
   /** How many boxes of this talk are still to be read, the one showing included. */
   public get boxesLeft(): number {
     return this.visible ? Math.max(0, this.lineOfBox.length - this.lineIndex) : 0;
+  }
+
+  /**
+   * The lines of this talk not read to the end, each whole, the one in the box
+   * first: what a page that goes now cuts off (`run/cutOffTalk.ts`).
+   */
+  public get linesLeft(): readonly string[] {
+    return this.visible && this.typewriter && !this.typewriter.isDone ? this.lines.slice(this.lineOfBox[this.lineIndex] ?? 0) : [];
   }
 
   public get isCurrentMessageComplete(): boolean {

@@ -2,7 +2,7 @@
 
 A new save's first raid starts with a catch. The softlock hunt of 3 Dec 2026 closed the tab while the ball wobbled ("1..."), with BLUE already beaten. On CONTINUE the Pidgey was in the team, but the compass still said CATCH THE PIDGEY. It pointed at the square's other Pidgey, which is held back once a catch is made, so it led to an empty tile and said HERE there. It stayed that way until 0:30 was left, and then BLUE's last-stand team came at 0:00.
 
-The catch was only ever settled on the way back from its fight. A raid taken up after a reload comes back into the world by its own branch, so that step never ran. Now it runs on that branch too, without a word: whether Oak says "Got it!" again on taking the raid up is still to be decided.
+The catch was only ever settled on the way back from its fight. A raid taken up after a reload comes back into the world by its own branch, so that step never ran. Now it runs on that branch too. It was without a word until 22 Dec 2026, when the captain settled that a line of Oak's cut off is said again: `docs/screens/cut-off-line/`.
 
 | | Before | After |
 |---|---|---|

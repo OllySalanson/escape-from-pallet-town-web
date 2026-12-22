@@ -325,6 +325,7 @@ import {
   rewardPokemon,
   shortOfTheDropLine,
   type ContractMarker,
+  type RaidContract,
   type StandingBoardProgress,
 } from '../objectives';
 import { RunPhase } from '../run/RunManager';
@@ -478,6 +479,7 @@ import {
 } from './raidHud';
 import { createBattleReturnLocation, type ActiveRunSession, type RaidLocation } from '../run/RunSession';
 import type { PackedCatch, RaidCarriage } from '../run/raidCarriage';
+import { talkCutOff, wordsOf, type RaidCutOff, type WorldLine } from '../run/cutOffTalk';
 import type { BattleSceneData } from './BattleScene';
 import {
   bossEncounters,
@@ -765,24 +767,6 @@ type HuntRole = 'solo' | 'keeper' | 'follower';
 
 /** How often a room's keeper says the hunter again when nothing about it has changed. */
 const HUNTER_RESAY_MS = 3_000;
-
-/**
- * A line the world says unasked, and what goes with it: whether it is
- * FireRed's obtained-an-item beat - put up to its jingle (`itemObtained`), with
- * the prompt held back until the jingle has played, as FireRed's text waits
- * out its fanfare, so a key pressed through the lines before it is not also
- * pressed past it - the face of whoever is on a call over Oak's wireless
- * (`ui/callerPlate.ts`), and a mission given, its ribbon stamped as the line
- * goes up (`base/missionStamp.ts`).
- */
-type WorldLine =
-  | string
-  | {
-      readonly text: string;
-      readonly obtained?: true;
-      readonly caller?: CharacterDesignId;
-      readonly gives?: MissionTitle & { readonly icon: string };
-    };
 
 /** How long an obtained line is held before a key moves it on: its jingle, and never under a second. */
 const OBTAINED_HOLD_MS = Math.max(1_000, Math.ceil(soundEffectLength(SOUND_EFFECTS.itemObtained) * 1000));
@@ -1129,9 +1113,10 @@ interface ControlKeys {
 
 /**
  * What the world is started with. The hub supplies the carriage's deployment
- * half (party, bag, session); a battle hands back the whole of it.
+ * half (party, bag, session); a battle hands back the whole of it. A raid taken
+ * up after a reload brings what the page going cut short too (`RaidCutOff`).
  */
-export interface WorldSceneData extends Partial<RaidCarriage> {
+export interface WorldSceneData extends Partial<RaidCarriage>, RaidCutOff {
   readonly savedGame?: RestoredGame;
   /** The raid is starting with the player falling out of the cloud over its first tile (`world/raidArrival.ts`). */
   readonly droppedIn?: boolean;
@@ -1213,6 +1198,11 @@ function firstMissionKeeper(itemId: ItemId): { readonly words: FirstMissionKeepe
     words: { name: giverCalled(errand), design: errand.speaker, thing: errandThing(errand).toUpperCase(), place: errandPlace(errand) },
     mission: { ...title, icon: itemIconName(errand.itemId) },
   };
+}
+
+/** How the first raid's catch came out, once its fight is settled: the Pidgey caught, if it was. */
+interface FirstCatchSettled {
+  readonly pidgey: Pokemon | undefined;
 }
 
 /** A keeper's call as the box says it: each line on its caller's plate, the ribbon stamped on her giving word. */
@@ -1645,6 +1635,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * question the map has, and it owns the keyboard the same way.
    */
   private pendingGiftNickname: Pokemon | undefined;
+  /** The Pokemon whose name is being asked for or typed now. */
+  private beingNamed: Pokemon | undefined;
+  /** What a raid taken up goes on to say once a catch its reload left unnamed has been asked about. */
+  private saidAfterNaming: (() => readonly WorldLine[]) | undefined;
+  /** The lines `interrupt` put up last, with whoever is on the call and what they give (`cutOffNow`). */
+  private raised: readonly WorldLine[] = [];
+  /** The word this raid opened on, or was taken up on, if this page has said it (`cutOffNow`). */
+  private briefingSaid: readonly string[] = [];
   /**
    * The ride the player said NO to, with a job in hand it cannot carry
    * (`wrongRidePrompt`): they stand on it without being asked again, until
@@ -2035,6 +2033,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // next raid hands the keyboard to a dead panel.
     this.trainerPrompt = undefined;
     this.pendingGiftNickname = undefined;
+    this.beingNamed = undefined;
+    this.saidAfterNaming = undefined;
+    this.raised = [];
+    this.briefingSaid = [];
     this.declinedRide = undefined;
     this.isWarping = false;
     this.targetTile = null;
@@ -2308,7 +2310,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (data.droppedIn === true) {
       this.growTheClock();
     }
-    if (!this.arrival) {
+    // Taken up after a reload, the raid says where it stands first (`pickUpTheTalk`).
+    if (!this.arrival && data.resumed !== true) {
       this.showFirstDeploymentBriefing();
     }
     this.sayOnArrival(data, openedGates);
@@ -2360,7 +2363,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     this.raidWrittenAt = Date.now();
-    this.raidWritten = writeRaidResume(new SaveManager(), 'world', this.raidCarriage());
+    this.raidWritten = writeRaidResume(new SaveManager(), 'world', { ...this.raidCarriage(), ...this.cutOffNow() });
+  }
+
+  /**
+   * What the page going now would cut short, written down with the raid: the
+   * line of Oak's in the box and what was to follow it, and a Pokemon still
+   * without the answer to its nickname question. Nothing of a beat with people
+   * in it, which plays again from its start.
+   */
+  private cutOffNow(): RaidCutOff {
+    const unnamed = this.pendingGiftNickname ?? this.beingNamed;
+    const cutOff = this.cutscene
+      ? []
+      : [...talkCutOff(this.dialogBox.linesLeft, this.raised, this.briefingSaid), ...(this.saidAfterNaming?.() ?? [])];
+    return { ...(cutOff.length > 0 ? { cutOff } : {}), ...(unnamed ? { unnamed } : {}) };
   }
 
   /** Oak on the radio after a fight that left somebody worn out, until the pack is known (`world/fieldHealHint.ts`). */
@@ -8778,8 +8795,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // and the cast with it: a line that arrives unasked is read, not fished past.
     this.stopFishing();
     this.seatDialog(about);
+    this.raised = lines;
     this.dialogBox.showMessages(
-      lines.map((line) => (typeof line === 'string' ? line : line.text)),
+      lines.map(wordsOf),
       (index) => {
         const line = lines[index];
         const said = typeof line === 'string' ? undefined : line;
@@ -8838,6 +8856,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.missionStamp = null;
       },
       this.reducedMotion,
+      [...(this.raidHud?.instruments ?? [])],
     );
   }
 
@@ -9597,9 +9616,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * What the world says as it comes up: the doors a fight opened and a beaten
    * guard's bag, else - on a raid taken up after its page went - where it
-   * stands and the field heal if it is owed, else - back from a fight - Oak
-   * on the first catch or the field heal. One line at a time, so none
-   * replaces another.
+   * stands and whatever the page going cut short (`pickUpTheTalk`), else -
+   * back from a fight - Oak on the first catch or the field heal. One line at
+   * a time, so none replaces another.
    */
   private sayOnArrival(data: WorldSceneData, openedGates: readonly WorldLine[]): void {
     // What a beaten guard gave up is said by `update` once the box is free, so
@@ -9607,30 +9626,59 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // drop) never replaces it.
     const bagLines = this.bagLines;
     this.bagLines = [];
-    if (data.resumed) {
-      // A raid taken up after its page went, between the first catch's fight
-      // and the world coming back, never came back from that fight: settled
-      // only there, the catch was in the team while the compass said CATCH THE
-      // PIDGEY at an empty tile for the rest of the raid (the softlock hunt,
-      // 3 Dec 2026). Settled here without a word: whether Oak says the catch
-      // again on taking the raid up is still to be decided.
-      this.settleFirstCatch();
-    }
+    // A raid taken up after its page went, between the first catch's fight
+    // and the world coming back, never came back from that fight: settled
+    // only there, the catch was in the team while the compass said CATCH THE
+    // PIDGEY at an empty tile for the rest of the raid (the softlock hunt,
+    // 3 Dec 2026).
+    const catchSettled = data.resumed ? this.settleFirstCatch() : undefined;
     if (openedGates.length > 0 || bagLines.length > 0) {
       // Said on the return from the fight that won it, and raised as an
       // interruption so the key already held walks the player at the door.
       this.interrupt([...openedGates, ...bagLines]);
     } else if (data.resumed && this.runSession) {
-      // Oak's Potion line is owed by the team and the pack, not by the way
-      // back: taken up after a getaway or a catch at 4 HP, the raid walked on
-      // unwarned into the next fight (the reload hunt, 3 Dec 2026).
-      const heal = this.fieldHealLine();
-      this.interrupt([raidTakenUpLine(this.runSession.manager.snapshot().remainingMs), ...(heal === null ? [] : [heal])]);
-      // Raised by the raid on its first frame, as the briefing is, so as free.
-      this.openingBriefingOpen = true;
+      this.pickUpTheTalk(data, this.runSession, catchSettled);
     } else if (data.returnLocation !== undefined && !this.sayFirstCatchOutcome()) {
       this.sayFieldHealHint();
     }
+  }
+
+  /**
+   * A raid taken up after its page went says where it stands, and then goes on
+   * from the line that was cut off and no earlier (`run/cutOffTalk.ts`): Oak's
+   * word half read, or what he never got to say because the page went before
+   * the world came back from the fight or down out of the cloud. A tab closed
+   * on the first catch's nickname used to lose the question, "Let's get PIDGEY
+   * to JOY!", JOY on the line for her MEDICINE BAG and mission 1's ribbon,
+   * every word of why the raid was on (the veteran of 22 Dec 2026, finding 5;
+   * the captain's yes to saying a cut-off line again, 22 Dec 2026).
+   */
+  private pickUpTheTalk(data: WorldSceneData, session: ActiveRunSession, catchSettled: FirstCatchSettled | undefined): void {
+    const cutOff = data.cutOff ?? [];
+    const afterTheCatch = catchSettled ? this.firstCatchOutcome(catchSettled) : null;
+    // Still falling out of the cloud when the page went: the raid's first word is still to be said.
+    const briefing = this.landingBriefing() ?? [];
+    this.briefingSaid = [...cutOff.map(wordsOf), ...briefing];
+    // Oak's Potion line is owed by the team and the pack, not by the way
+    // back: taken up after a getaway or a catch at 4 HP, the raid walked on
+    // unwarned into the next fight (the reload hunt, 3 Dec 2026).
+    const heal = this.fieldHealLine();
+    const rest = (): readonly WorldLine[] => [...cutOff, ...(afterTheCatch?.() ?? []), ...briefing, ...(heal === null ? [] : [heal])];
+    // The way out he was naming is shown as he names it, as it was to be the first time (`glanceAtTheRide`).
+    const exit = session.missionRideCalled === true ? this.nearestExitCue() : undefined;
+    const call = exit && cutOff.map(wordsOf).find((words) => words.includes(`coming to ${exit.label.toUpperCase()}!`));
+    this.rideGlanceDue = exit && call ? { line: call, exit: exit.position } : undefined;
+    const stands = raidTakenUpLine(session.manager.snapshot().remainingMs);
+    if (data.unnamed && data.unnamed.nickname === null) {
+      // Named first, as a catch is, so Oak calls it by its name.
+      this.pendingGiftNickname = data.unnamed;
+      this.saidAfterNaming = rest;
+      this.interrupt([stands]);
+    } else {
+      this.interrupt([stands, ...rest()]);
+    }
+    // Raised by the raid on its first frame, as the briefing is, so as free.
+    this.openingBriefingOpen = true;
   }
 
   /**
@@ -9640,7 +9688,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * turns from the Pidgey. Answers what the fight left (the Pidgey caught, if
    * it was), or nothing when there was no catch to settle.
    */
-  private settleFirstCatch(): { readonly pidgey: Pokemon | undefined } | undefined {
+  private settleFirstCatch(): FirstCatchSettled | undefined {
     const session = this.runSession;
     const state = session?.firstCatch;
     if (!session || !state || state.answered) {
@@ -9669,10 +9717,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private sayFirstCatchOutcome(): boolean {
     const settled = this.settleFirstCatch();
-    if (!settled) {
+    const outcome = settled ? this.firstCatchOutcome(settled) : null;
+    if (!outcome) {
       return false;
     }
-    if (settled.pidgey) {
+    this.interrupt(outcome());
+    return true;
+  }
+
+  /**
+   * The lines `sayFirstCatchOutcome` says, or null when there is nothing to
+   * say of it. Worked out as they are said, because a catch may be given its
+   * nickname in between (`pickUpTheTalk`).
+   */
+  private firstCatchOutcome(settled: FirstCatchSettled): (() => readonly WorldLine[]) | null {
+    const { pidgey } = settled;
+    if (pidgey) {
       // Hurt from the fight, the pack's Potion is said straight after: the
       // hunter the catch sends is next, and it announces itself.
       const guided = this.guidedMissionThing();
@@ -9680,22 +9740,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const keeper = guided ? firstMissionKeeper(guided.itemId) : undefined;
       if (keeper) {
         // Out for the ladder's first mission, its keeper rings in and gives it.
-        this.interrupt(keeperOnTheLine(firstCatchCallsTheKeeperLines(settled.pidgey.name, keeper.words, after), keeper));
-        return true;
+        return () => keeperOnTheLine(firstCatchCallsTheKeeperLines(pidgey.name, keeper.words, after), keeper);
       }
-      this.interrupt(
-        guided
-          ? [...firstCatchCaughtForMissionLines(missionThingSaid(guided.itemId), after)]
-          : [...firstCatchCaughtLines(settled.pidgey.name, this.nearestExitCue()?.label, after)],
-      );
-      return true;
+      const exit = this.nearestExitCue()?.label;
+      return () => (guided ? firstCatchCaughtForMissionLines(missionThingSaid(guided.itemId), after) : firstCatchCaughtLines(pidgey.name, exit, after));
     }
     const another = this.firstCatchFigure();
     const next = afterAMissedCatch({ anotherStands: another !== undefined, ballInPack: carriedBalls(this.bag).length > 0 });
     if (next === 'again') {
       // A raid written down before the fight's ending was kept says what it always did.
-      this.interrupt([firstCatchAgainLine(this.runSession?.firstCatch?.knockedOut !== false)]);
-      return true;
+      const line = firstCatchAgainLine(this.runSession?.firstCatch?.knockedOut !== false);
+      return () => [line];
     }
     // No more catching to do on a raid out for the ladder's first mission: its
     // keeper rings in and gives it all the same, or the compass turned to a
@@ -9708,15 +9763,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // Nothing to throw at the other one: it is passed over as tried, so the
       // compass and the chip turn to the raid's own way.
       this.runSession.firstCatch.tried = [...this.runSession.firstCatch.tried, another.id];
-      this.interrupt(keeperCall(true) ?? [FIRST_CATCH_NO_BALL_LINE]);
-      return true;
+      const lines = keeperCall(true) ?? [FIRST_CATCH_NO_BALL_LINE];
+      return () => lines;
     }
     const call = next === 'done' ? keeperCall(false) : undefined;
-    if (call) {
-      this.interrupt(call);
-      return true;
-    }
-    return false;
+    return call ? () => call : null;
   }
 
   /**
@@ -11275,6 +11326,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   private showFirstDeploymentBriefing(): void {
+    const briefing = this.landingBriefing();
+    if (briefing === null) {
+      return;
+    }
+    this.openingBriefingOpen = true;
+    // Clear of the player, who is read against it: a landing by the map's
+    // bottom edge (THE STRAND) stands where the camera cannot centre them, and
+    // the box at the bottom hid them for the whole briefing. The camera's own
+    // scroll, because `startFollow` set it this frame and its `worldView` is
+    // only brought up to date when it is first drawn.
+    const camera = this.cameras.main;
+    this.seatDialog([this.currentTile], { left: camera.scrollX, top: camera.scrollY });
+    this.dialogBox.showMessages([...briefing]);
+  }
+
+  /** The word this raid opens on, once: null when there is none, or it has been said. */
+  private landingBriefing(): readonly string[] | null {
     const session = this.runSession;
     const contract = session?.plan?.contract;
     // A new save's first raid carries no job and is the one raid staged with a
@@ -11296,25 +11364,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           : ERRANDS.find((errand) => errand.id === mission.errandId)?.landing;
     const landing = catchAgain && !contract ? FIRST_CATCH_LANDING_LINES : missionLanding;
     if (!session || (!contract && !firstRaid && !landing) || session.firstDeploymentBriefingShown) {
-      return;
+      return null;
     }
     session.firstDeploymentBriefingShown = true;
-    this.openingBriefingOpen = true;
-    // Clear of the player, who is read against it: a landing by the map's
-    // bottom edge (THE STRAND) stands where the camera cannot centre them, and
-    // the box at the bottom hid them for the whole briefing. The camera's own
-    // scroll, because `startFollow` set it this frame and its `worldView` is
-    // only brought up to date when it is first drawn.
-    const camera = this.cameras.main;
-    this.seatDialog([this.currentTile], { left: camera.scrollX, top: camera.scrollY });
-    if (landing) {
-      this.dialogBox.showMessages([...landing]);
-      return;
-    }
-    if (!contract) {
-      this.dialogBox.showMessages([...(this.firstCatchFigure() ? FIRST_CATCH_LANDING_LINES : FIRST_RAID_BRIEFING)]);
-      return;
-    }
+    this.briefingSaid = landing ?? (contract ? this.contractBriefing(contract, catchAgain) : this.firstCatchFigure() ? FIRST_CATCH_LANDING_LINES : FIRST_RAID_BRIEFING);
+    return this.briefingSaid;
+  }
+
+  /** A job's own word as its raid lands: what it is, and what the pack is short of for it. */
+  private contractBriefing(contract: RaidContract, catchAgain: boolean): readonly string[] {
     // A contract that needs supplies out of the pack says so before the first
     // step, because arriving at the drop without them wastes the whole raid -
     // after the briefing, never instead of it, or the raid opens without saying
@@ -11325,12 +11383,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // it." followed by "Until you have them, the compass passes it by." told
     // the player two things about one compass (free-play hunt, 6 Dec 2026).
     const missing = missingCarryIn(contractCarryIn(contract), (itemId) => this.bag.count(itemId));
-    this.dialogBox.showMessages([
+    return [
       ...(catchAgain ? FIRST_CATCH_LANDING_LINES : []),
       ...(missing.length === 0
         ? [contract.deploymentBriefing]
         : [contract.deploymentBriefingShort ?? contract.deploymentBriefing, shortOfTheDropLine(missing)]),
-    ]);
+    ];
   }
 
   /**
@@ -11623,6 +11681,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private askGiftNickname(pokemon: Pokemon): void {
     this.pendingGiftNickname = undefined;
+    this.beingNamed = pokemon;
     const prompt = giftNicknamePrompt(pokemon.base.name);
     this.trainerPrompt = new ChoicePrompt(this, {
       x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
@@ -11646,13 +11705,25 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.trainerPrompt = undefined;
     if (!naming) {
       audioManager.play('cancel');
+      this.nameSettled();
       return;
     }
     this.scene.pause();
     openNamingScreen(this, { pokemon }, (typed) => {
       pokemon.giveNickname(typed);
       this.scene.resume();
+      this.nameSettled();
     });
+  }
+
+  /** The nickname question is over with: on with what a raid taken up was still to say. */
+  private nameSettled(): void {
+    this.beingNamed = undefined;
+    const lines = this.saidAfterNaming?.() ?? [];
+    this.saidAfterNaming = undefined;
+    if (lines.length > 0) {
+      this.interrupt(lines);
+    }
   }
 
   private resolveTrainerChallenge(encounter: RunTrainerEncounter, accepted: boolean): void {

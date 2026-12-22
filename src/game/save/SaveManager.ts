@@ -388,6 +388,15 @@ export interface RaidProgress {
    * (`recordHunterMet`). Absent is none.
    */
   readonly huntersMet?: readonly string[];
+  /**
+   * Whether BLUE has taken his partner from the rail and said his piece, in a
+   * new game's hand-over (`BaseScene.rivalTakesHisBall`): written as his line
+   * is read, so a tab closed while he walks up has him walk up again, and a
+   * newcomer never meets a stranger in the raid (the veteran of 22 Dec 2026,
+   * finding 6). Absent on every save from before that day; only asked of one
+   * that has never jumped.
+   */
+  readonly rivalWentIn?: boolean;
   /** Coins over the rail and what has been picked up for them (`base/pitCoins.ts`). Absent on a save that has tossed none. */
   readonly pit?: PitRecord;
   /** What the pit remembers of the raids that went down into it (`world/raidMemory.ts`). */
@@ -1822,6 +1831,15 @@ export class SaveManager {
       ...game,
       raidProgress: { ...game.raidProgress, races: { ...game.raidProgress.races, [courseId]: record } },
     });
+  }
+
+  /** Writes down that BLUE has taken his partner off the rail and gone in first (`RaidProgress.rivalWentIn`). */
+  public rivalHasGoneIn(): boolean {
+    const game = this.load();
+    if (!game || game.raidProgress.rivalWentIn === true) {
+      return false;
+    }
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, rivalWentIn: true } });
   }
 
   public watchArenaIntro(): boolean {
@@ -3909,6 +3927,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(Array.isArray(value.guardHoardsBanked) ? { guardHoardsBanked: uniqueStrings(value.guardHoardsBanked) } : {}),
     ...(value.battleLessonGiven === true ? { battleLessonGiven: true } : {}),
     ...(value.arenaIntroSeen === true ? { arenaIntroSeen: true } : {}),
+    ...(value.rivalWentIn === true ? { rivalWentIn: true } : {}),
     ...(readLandings(value.landings) ?? {}),
     ...(readRaces(value.races) ?? {}),
     ...(readPit(value.pit) ?? {}),
