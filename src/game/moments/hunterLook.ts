@@ -43,7 +43,7 @@ export function hunterLook(scene: Phaser.Scene, { place, tile, whole, hunter, yo
     hunter: standing(hunter),
     you: about,
     partner: partner && standing(partner),
-    others: standingAbout(scene, reader, about.foot, REACH * TILE, [hunter.sprite, you.sprite, partner?.sprite]),
+    others: standingAbout(scene, reader, place, about.foot, REACH * TILE, [hunter.sprite, you.sprite, partner?.sprite]),
   });
   return {
     lasts: lookMs(whole),
