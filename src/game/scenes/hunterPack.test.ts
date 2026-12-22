@@ -14,6 +14,7 @@ import { hunterTeamLeft, type HunterTeams } from '../run/hunterTeams';
 import { RunPhase } from '../run/RunManager';
 import { getWorldMap } from '../worldMap';
 import { DEFAULT_HUNTER_TUNING, HUNTER_SEARCH_MS, beginHunterDisengage, type HunterState } from '../world/hunter';
+import { liftChaseOf } from '../world/liftChase';
 import { HUNTER_ALERT_MS, HUNTER_COME_FOR_MS, HUNTER_IN_SIGHT_SET_OFF_MS, HunterPack, createHunterPack, isTouching, type PackHunter } from '../world/hunterPack';
 import { FIRST_RAID_CHASE_MS, LIFT_CHASE_HEAD_START_MS, LIFT_CHASE_STEPS, LIFT_CHASE_WAITS_MS } from '../world/firstCatch';
 import { hunterRival } from '../world/hunters';
@@ -101,6 +102,7 @@ function packBeside(mode: PackHunter['mode'], rival: Parameters<typeof createHun
       settlePackAfterFight(fromBattle: boolean): void;
       onPackEvent(event: { kind: string; hunter: PackHunter }): void;
       sendHunterForPlayer(): boolean;
+      liftIsHeard(itemId: string): void;
       advanceHunterPack(clockMs: number, elapsedMs: number): void;
       packShouter: PackHunter | null;
       currentTile: GridPosition;
@@ -323,6 +325,35 @@ describe('a mission\'s thing lifted', () => {
     setsOff(scene, 20_000);
     expect(hunter.mode).toBe('alerted');
     expect(scene.runSession.liftChaseCome).toBe(true);
+  });
+
+  // Missions 3 on had no ride waiting, so nobody was ever told: one hunter's
+  // fight in 310 raids that followed the compass (985 raids, 22 Dec 2026).
+  it('is heard on a mission with no ride waiting for it, and is that mission\'s own chase', () => {
+    const { scene, hunter } = ready(false);
+    Object.assign(scene.runSession, { plan: { ...(scene.runSession.plan as object), guidedMission: { errandId: 'tackle-box', itemId: 'tackle-box' } } });
+    scene.liftIsHeard('good-rod');
+    expect(scene.runSession.liftHeard).toBeFalsy();
+    scene.liftIsHeard('tackle-box');
+    expect(scene.runSession.liftHeard).toBe(true);
+    setsOff(scene, 20_000);
+    expect(hunter.mode).toBe('alerted');
+    expect(hunter.setsOffMs).toBe(liftChaseOf(5).setsOffMs);
+  });
+
+  it('counts a player\'s steps from the door when the thing was under a roof', () => {
+    const { scene, hunter } = ready(false);
+    scene.callTheMissionRide(true);
+    const under = { place: 'house' };
+    Object.assign(scene as object, { ridePlace: () => under.place });
+    setsOff(scene, 20_000);
+    setsOff(scene, 21_000);
+    expect(hunter.mode).toBe('waiting');
+    under.place = 'outdoors';
+    scene.advanceHunterPack(0, 21_100);
+    expect(hunter.mode).toBe('waiting');
+    setsOff(scene, 21_200);
+    expect(hunter.mode).toBe('alerted');
   });
 
   it('comes in the end for a player who stands where they lifted it', () => {

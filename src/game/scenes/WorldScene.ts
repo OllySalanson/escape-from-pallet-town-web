@@ -798,6 +798,7 @@ import {
   type PackEvent,
   type HunterMode,
   type PackHunter,
+  type ChaseShape,
   type PackSight,
   type PackWorld,
 } from '../world/hunterPack';
@@ -16884,16 +16885,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     new SaveManager().recordErrandFound(itemId);
     this.goOnAir();
     const called = this.missionRideHeld() === itemId ? this.callTheMissionRide(true) : null;
-    // A held mission's lift is heard as its ride is called; every other mission's is too (`world/liftChase.ts`).
-    if (this.runSession?.plan?.guidedMission?.itemId === itemId) {
-      this.runSession.liftHeard = true;
-    }
+    this.liftIsHeard(itemId);
     // Oak's call is his own box: run on after the find, two voices shared one
     // (missions first-hour playtest, 6 Dec 2026).
     // Said as Oak's wireless says it ("Get it home."): "Walk out with it and
     // the CAPTAIN gets it back." explained the raid rather than said it (the
     // AI-stank hunt, 7 Dec 2026).
     return called ? [found, called] : [`${found} Get ${errandIt(errand)} home to ${errandKeeperSaid(errand)}!`];
+  }
+
+  /** What this raid went down for, picked up, is heard on every mission and not only where a ride waits for it (`world/liftChase.ts`). */
+  private liftIsHeard(itemId: ItemId): void {
+    if (this.runSession?.plan?.guidedMission?.itemId === itemId) {
+      this.runSession.liftHeard = true;
+    }
   }
 
   /** What a held ride's caption says it waits for: the guided mission's thing, by its name. */
