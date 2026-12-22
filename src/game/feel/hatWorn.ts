@@ -30,7 +30,7 @@ const PUFF_MS = 420;
 export const HAT_CROWN = 5;
 
 /** `fall` is how far it has to come, from where it is held to where it sits on their head. */
-export function hatComesDown(fall: number): Doing {
+export function hatComesDown(fall: number) {
   const moves = (up: number): Place => {
     const share = fallen(up);
     return { x: Math.round(Math.sin(share * Math.PI * 3) * 6 * (1 - share)), y: Math.round(fall * share * share) };
@@ -53,7 +53,7 @@ export function hatComesDown(fall: number): Doing {
         }
       }
     },
-  };
+  } satisfies Doing;
 }
 
 const fallen = (up: number): number => Math.min(1, Math.max(0, (up - WAITS_MS) / FALLS_MS));
