@@ -14,10 +14,12 @@
 // build before a change and one after it play the same raid frame for frame
 // until the change shows.
 //
-//   node tools/playtest/huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=6] [--device=iphone [--dpr=1]] [--on] [--nearer]
+//   node tools/playtest/huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=6] [--device=iphone [--dpr=1]] [--on] [--nearer | --lifted]
 //
 // --nearer waits for the picture until that hunter is as near as the thing, or
 // nearer: where the compass turned for home until 22 Dec 2026.
+// --lifted waits for the hunter who heard the thing picked up instead: one step
+// at a time once it is in the pack, and the picture as they come.
 // --device is one of phone.mjs's DEVICES; without it the window is 1280x720.
 // --dpr=1 draws the phone's layout at one pixel to the point, to look for a
 // seed at a ninth of the cost before taking the picture at the phone's own.
@@ -34,7 +36,7 @@ const [url, out] = args.filter((arg) => !arg.startsWith('--'));
 const savePath = option('save');
 const device = option('device') ? DEVICES[option('device')] : null;
 if (!url || !out || !savePath || (option('device') && !device)) {
-  throw new Error('usage: huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone|...] [--on] [--nearer]');
+  throw new Error('usage: huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone|...] [--on] [--nearer | --lifted]');
 }
 const seed = Number(option('seed') ?? 6);
 const save = readFileSync(savePath, 'utf8');
@@ -62,6 +64,7 @@ const STANDING = `(() => {
     tile: { ...here },
     hunted: world.isHunted(),
     hunterSteps: world.hunterStepsAway(),
+    hunterAt: world.hunterPackHere?.()?.lead(here)?.position ?? null,
     thing: thing ? { ...thing } : null,
     got,
     toThing,
@@ -117,7 +120,7 @@ try {
   const say = (s) =>
     `at ${s.tile.x},${s.tile.y} with ${s.left}s left: compass ${s.out ? 'OUT' : 'on the thing'} (${s.cue ?? 'no words'}), ` +
     `the thing ${s.got ? 'in the pack' : s.toThing === null ? 'nowhere' : `${s.toThing} steps off at ${s.thing?.x},${s.thing?.y}`}, ` +
-    `the hunter ${s.hunterSteps === null ? 'after nobody' : `${s.hunterSteps} steps off`}, ` +
+    `the hunter ${s.hunterSteps === null ? 'after nobody' : `${s.hunterSteps} steps off${s.hunterAt ? ` at ${s.hunterAt.x},${s.hunterAt.y}` : ''}`}, ` +
     `the way out ${s.exit ? `${s.exit.label} at ${s.exit.x},${s.exit.y}` : 'none'}`;
   let pictured = false;
   let last = null;
@@ -126,7 +129,8 @@ try {
     if (standing) {
       last = standing;
       const nearer = standing.toThing !== null && standing.toThing >= 0 && standing.hunterSteps !== null && standing.hunterSteps <= standing.toThing;
-      if (standing.hunted && !pictured && (nearer || !flag('nearer'))) {
+      const waitedFor = flag('lifted') ? standing.got : nearer || !flag('nearer');
+      if (standing.hunted && !pictured && waitedFor) {
         console.log(`HUNTED ${say(standing)}`);
         if (device) {
           // Keys put the touch pad away; a touch on bare pad brings it back for the picture.
@@ -153,7 +157,7 @@ try {
       await hands.readThrough();
     } else {
       // Four steps at a time, as a player glances at the compass on the way.
-      await hands.walkTo({ label: 'way' }, { maxSteps: 4 });
+      await hands.walkTo({ label: 'way' }, { maxSteps: flag('lifted') && last?.got ? 1 : 4 });
     }
   }
   if (!pictured) {
