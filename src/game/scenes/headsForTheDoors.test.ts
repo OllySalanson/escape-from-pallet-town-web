@@ -50,6 +50,7 @@ interface Driven {
   mayGoAlone(escort: { short: boolean }): boolean;
   updateWalkers(deltaMs: number): void;
   escort: unknown;
+  startled: unknown;
   upTheHall: { trail: readonly GridPosition[] } | null;
   walkers: { tile: GridPosition }[];
 }
@@ -62,6 +63,7 @@ function hall(savedGame: RestoredGame, { at = AT_THE_DOORS, choosing = false, oa
   const collision = arenaCollision();
   collision[OAK_AT_THE_RAIL.y][OAK_AT_THE_RAIL.x] = true;
   const sprite = { x: 0, y: 0, visible: true, setOrigin: () => sprite, setPosition: () => sprite, setDepth: () => sprite, setFrame: () => sprite, setAlpha: () => sprite, setTint: () => sprite, setVisible: () => sprite, destroy: () => undefined };
+  const bubble = { fillStyle: () => bubble, fillRect: () => bubble, setDepth: () => bubble, setPosition: () => bubble, destroy: () => undefined };
   Object.assign(scene as object, {
     savedGame, choosing, collision,
     visit: null, escort: null, upTheHall: null, hallWalk: null, still: false, walkPlan: null, stepCarryMs: null, ledToTheGlass: false,
@@ -69,7 +71,7 @@ function hall(savedGame: RestoredGame, { at = AT_THE_DOORS, choosing = false, oa
     player: { x: 0, y: 0, stop: () => undefined, setFrame: () => undefined },
     figures: new Map(oak ? [['prof-oak', sprite]] : []),
     hallDoors: { open: false, swinging: false, push: () => { swung += 1; return true; } },
-    add: { sprite: () => sprite },
+    add: { sprite: () => sprite, graphics: () => bubble },
     isBlocked: (tile: GridPosition) => collision[tile.y]?.[tile.x] ?? true,
     showHint: () => undefined,
     showMoment: () => undefined,
@@ -91,7 +93,10 @@ describe("THE RAID ARENA's great doors, before anything is won", () => {
     // Pushed again while he is on his way, he is not two people.
     scene.pushTheDoors();
     expect(scene.walkers).toHaveLength(1);
+    // The "!" over them until he is there.
+    expect(scene.startled).toBeDefined();
     wait();
+    expect(scene.startled).toBeUndefined();
     expect(said).toEqual([saidBy('OAK', COMES_AFTER_YOU), OAK_OVER_YOU_GO]);
     expect(scene.escort).toBeNull();
     expect(scene.upTheHall?.trail.at(-1)).toEqual(RUNNER_AT_THE_RAIL);

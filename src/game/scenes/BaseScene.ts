@@ -3366,7 +3366,9 @@ export class BaseScene extends Phaser.Scene {
       const oak = ScriptedWalker.standing(this, OAK_DESIGN, OAK_AT_THE_RAIL, 'down', COMES_AFTER_YOU_STEP_MS);
       this.walkers.push(oak);
       this.turnToward(OAK_AT_THE_RAIL);
+      this.startle();
       oak.walk(way, () => {
+        this.caughtUp();
         oak.face(facingToward(oak.tile, this.currentTile));
         this.turnToward(oak.tile);
         this.say([OAK_OVER_YOU_GO], [oak.tile], () => {
@@ -11403,6 +11405,20 @@ export class BaseScene extends Phaser.Scene {
     return steps > this.nearestToThem + WALKS_PAST_STEPS && this.theyComeAfterYou(mission);
   }
 
+  /** Called after, and not yet caught up with: the "!" over the player, which their green mark gives way to (`settleHeadMark`). */
+  private startle(): void {
+    this.startled = drawEmoteBubble(this, 'exclaim').setPosition(
+      Math.round(this.player.x + TILE_SIZE / 2 - BUBBLE_WIDTH / 2),
+      Math.round(this.player.y + CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(this.playerTexture) - BUBBLE_HEIGHT),
+    );
+  }
+
+  /** Whoever called has caught up with them. */
+  private caughtUp(): void {
+    this.startled?.destroy();
+    this.startled = undefined;
+  }
+
   /**
    * "Hey! Wait!": whoever the player went past runs up to them and asks, as
    * FireRed's Oak runs after a player walking out of PALLET TOWN without him. So
@@ -11427,8 +11443,7 @@ export class BaseScene extends Phaser.Scene {
     const beside = this.besideThePlayer(true);
     const inTheHall = this.place.room !== null;
     const ask = (walker: ScriptedWalker | null): void => {
-      this.startled?.destroy();
-      this.startled = undefined;
+      this.caughtUp();
       if (walker) {
         this.turnToward(walker.tile);
         walker.face(facingToward(walker.tile, this.currentTile));
@@ -11451,10 +11466,7 @@ export class BaseScene extends Phaser.Scene {
         ask(null);
         return;
       }
-      this.startled = drawEmoteBubble(this, 'exclaim').setPosition(
-        Math.round(this.player.x + TILE_SIZE / 2 - BUBBLE_WIDTH / 2),
-        Math.round(this.player.y + CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(this.playerTexture) - BUBBLE_HEIGHT),
-      );
+      this.startle();
       const from = inTheHall ? ARENA_MAT : mission.shore;
       const way = this.theirWay(from, inTheHall ? 'up' : mission.facing, beside) ?? [beside];
       const seen = comesIntoSight(way, (tile) => this.onScreen(tile));
