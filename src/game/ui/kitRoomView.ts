@@ -39,6 +39,8 @@ export interface KitPress {
   readonly off?: boolean;
   /** A little picture before the word. */
   readonly picture?: string;
+  /** For one that is not to be pressed yet: how far it has filled with the green of one that is, 0 to 1. */
+  readonly filled?: number;
 }
 
 /** The X and the boards: B, P, H and ESC press them, and one that has the focus is pressed by ENTER like any button. */
@@ -93,8 +95,8 @@ export function kitRoomScreen(room: KitRoomFrame, { title, touch, boards, cell }
 export function kitFoot(name: string, does: string, presses: readonly KitPress[], touch: boolean): string {
   const buttons = presses
     .map(
-      ({ deed, key, word, quiet, off, picture }) =>
-        `<button type="button" class="kit-press${quiet ? ' is-quiet' : ''}" data-hand="${deed}" tabindex="-1"${off ? ' aria-disabled="true"' : ''}>${
+      ({ deed, key, word, quiet, off, picture, filled }) =>
+        `<button type="button" class="kit-press${quiet ? ' is-quiet' : ''}" data-hand="${deed}" tabindex="-1"${off ? ' aria-disabled="true"' : ''}${filled ? ` style="--filled:${Math.round(filled * 100)}%"` : ''}>${
           touch || off ? '' : `<kbd class="kit-cap">${key}</kbd>`
         }${picture ?? ''}<span>${word}</span></button>`,
     )

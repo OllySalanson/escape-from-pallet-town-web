@@ -1,6 +1,7 @@
 // What the three screens the player gets ready on - TEAM, BAG and RESCUE - are
 // stood at with: a save, a window or a phone, and the kit room of THE RAID
-// ARENA's hall. `rescue.mjs`, `bag.mjs` and `team.mjs` each open one of them from here.
+// ARENA's hall. `rescue.mjs`, `bag.mjs` and `team.mjs` each open one of them from here, and
+// `workshop.mjs` BROCK'S WORKSHOP from his room.
 import { GAME, MISSION_LADDER, SAVE_KEY, sceneIs } from './deploy.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
@@ -21,10 +22,10 @@ export const SAVES = {
  * A new page with a new game in it, the save of `stage` put in, stood in the
  * kit room with nothing left to be said - and the hands to play it with. The
  * loop is paused: everything moves by `frames`. `at` is the tile to stand on,
- * RESCUE's station unless it says otherwise, and `home` is who is kept besides
- * the team.
+ * RESCUE's station unless it says otherwise, `room` the room it is in, and `home`
+ * is who is kept besides the team.
  */
-export async function standInTheHall(browser, { url, out, stage, size, faults, items = {}, name: called = stage, at = { x: 45, y: 66 }, save = {}, home = [] }) {
+export async function standInTheHall(browser, { url, out, stage, size, faults, items = {}, name: called = stage, at = { x: 45, y: 66 }, room = 'raid-arena', save = {}, home = [] }) {
   const phone = DEVICES[size] ? { ...DEVICES[size], deviceScaleFactor: 2 } : null;
   const [width, height] = phone ? [phone.width, phone.height] : size.split('x').map(Number);
   const name = `${called}-${size}`;
@@ -76,7 +77,7 @@ export async function standInTheHall(browser, { url, out, stage, size, faults, i
     await wait(600);
     await key('Space');
     await until(`${sceneIs('base')} && ${GAME}.scene.getScene('base').ready`, 'the harbour');
-    await page.evaluate(`(${GAME}.scene.getScene('base').scene.restart({ room: 'raid-arena', at: ${JSON.stringify(at)}, facing: 'up' }), 0)`);
+    await page.evaluate(`(${GAME}.scene.getScene('base').scene.restart({ room: '${room}', at: ${JSON.stringify(at)}, facing: 'up' }), 0)`);
     await frames(4);
     const free = `(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && !b.boxQuestion && !b.dialogBox?.visible; })()`;
     for (let guard = 0; guard < 120 && !(await page.evaluate(free)); guard += 1) {

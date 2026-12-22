@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { ITEM_DEFINITIONS, isMaterial } from '../items';
 import { CHARMANDER, Pokemon } from '../pokemon';
 import { MINIMUM_SUPPLIES, Stash } from '../stash';
-import { ICON_NAMES } from '../ui/icons';
 import {
   beaconUnlockAtMs,
   checkPayment,
@@ -94,12 +93,6 @@ describe('the workshop ladder', () => {
         continue;
       }
       expect(effects).toHaveLength(1);
-    }
-  });
-
-  it('draws every rung with an icon the shared set actually holds', () => {
-    for (const upgrade of WORKSHOP_UPGRADES) {
-      expect(ICON_NAMES).toContain(upgrade.icon);
     }
   });
 

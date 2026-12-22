@@ -56,7 +56,8 @@ export function placingHint(placing: Placing): string {
 /** The caption over the build on show: what it is, where, and which of how many. */
 export function placingCaption(placing: Placing): string {
   const { fixture, index } = placing;
-  return `${fixture.name}\n${fixture.places[index].name}  ${index + 1} OF ${fixture.places.length}`;
+  const which = fixture.places.length > 1 ? `  ${index + 1} OF ${fixture.places.length}` : '';
+  return `${fixture.name}\n${fixture.places[index].name}${which}`;
 }
 
 /** What is said once it stands there. */
