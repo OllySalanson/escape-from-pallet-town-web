@@ -30,7 +30,7 @@ export interface WantedPoster {
   /** What somebody has added. */
   readonly says: string;
   /** Somebody has been at it with a pen. */
-  readonly moustache?: true;
+  readonly moustache?: boolean;
 }
 
 export const WANTED_POSTERS: readonly WantedPoster[] = [

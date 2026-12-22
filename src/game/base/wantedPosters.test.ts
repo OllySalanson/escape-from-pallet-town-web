@@ -9,13 +9,13 @@ import { HARBOUR_LANDMARKS, landmarkFaced } from './landmarks';
 import { missionsDone, POSTER_FALL_MS, posterDrop, posterOn, postersAreUp, TURN_AT, WANTED_POSTERS } from './wantedPosters';
 
 const errands = (count: number) =>
-  BANK_MISSIONS.slice(0, count).map(({ errand }) => ({ id: errand.id, status: 'completed' as const, told: true }));
+  BANK_MISSIONS.slice(0, count).map(({ errand }) => ({ id: errand.id, status: 'completed' as const, found: 1, lossesHeard: 1 }));
 
 describe("TEAM PLANET's posters of the player on the town's walls", () => {
   it('go up when half of the ring is home, and not a mission sooner', () => {
     expect(TURN_AT * 2).toBe(CLOUD_BANK_COUNT);
     for (let home = 0; home <= CLOUD_BANK_COUNT; home += 1) {
-      const progress = { errands: errands(home) } as Parameters<typeof missionsDone>[0];
+      const progress = { errands: errands(home) };
       expect(missionsDone(progress)).toBe(home);
       expect(postersAreUp(progress), `${home} home`).toBe(home >= TURN_AT);
     }

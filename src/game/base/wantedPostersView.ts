@@ -25,7 +25,11 @@ export class WantedPostersView {
     this.scene = scene;
     this.player = player;
     this.ms = arriving ? 0 : Number.POSITIVE_INFINITY;
-    this.up = WANTED_POSTERS.map((poster) => ({
+    // The nearest first, so that whoever is stood by one sees it land.
+    const { centerX, centerY } = scene.cameras.main.worldView;
+    const away = ({ at }: WantedPoster): number => Math.hypot(at.x * TILE_SIZE - centerX, at.y * TILE_SIZE - centerY);
+    const order = arriving ? [...WANTED_POSTERS].sort((a, b) => away(a) - away(b)) : WANTED_POSTERS;
+    this.up = order.map((poster) => ({
       poster,
       image: scene.add.image(0, 0, this.texture('far', poster)).setOrigin(0, 0).setDepth(DOOR_OPENING_DEPTH + 0.002),
       landed: !arriving,
