@@ -2,7 +2,7 @@ import type { Pixels } from '../homeward/homewardTown';
 import type { MapLayers } from '../world/tiles';
 import type { LatticeTiles, PropDefinition } from '../world/tileset/catalogue';
 import type { Material } from '../world/tileset/materials';
-import { laidOver, type Inked } from './inks';
+import { fadedInks, laidOver, type Inked } from './inks';
 
 /**
  * A stretch of a raid's own map stood up, to be looked over from the air or from
@@ -290,4 +290,22 @@ function cloudSquare(floor: FloorTiles, sheet: Inked, x: number, y: number): num
       into.set(sheet.inks.subarray(from, from + TILE), line * TILE);
     }
   });
+}
+
+/**
+ * The same land with this much of its colour gone, in sixteenths: a raid's own last
+ * seconds (`feel/lastSeconds.ts`), so that whoever is painted on it after is the only
+ * colour there is.
+ */
+export function greyLand({ floor, things }: StandingLand, greyed: number): StandingLand {
+  const known = new Map<Inked, Inked>();
+  const fade = (picture: Inked): Inked => {
+    let grey = known.get(picture);
+    if (!grey) {
+      grey = { ...picture, inks: fadedInks(picture.inks, greyed) };
+      known.set(picture, grey);
+    }
+    return grey;
+  };
+  return { floor: { ...floor, atlas: fadedInks(floor.atlas, greyed) }, things: things.map((each) => ({ ...each, picture: fade(each.picture) })) };
 }

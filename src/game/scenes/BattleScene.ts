@@ -1,7 +1,7 @@
 import { levelText } from '../pokemon/levelText';
 import { addKeyedLine } from '../ui/keyedLine';
 import type { Direction, GridPosition } from '../movement/gridMovement';
-import type { HarbourWash } from '../base/harbourLight';
+import { lightUnder, type HarbourWash } from '../base/harbourLight';
 import { chargeFight } from '../world/races';
 import { hunterCalled, type HunterRivalId } from '../world/hunters';
 import { fellLine } from '../world/raidMemory';
@@ -73,12 +73,14 @@ import { knockedOutLine, whatBeatYou } from '../pokemon/battle/whatBeatYou';
 import { statusAbbreviation, type StatusName } from '../pokemon/battle/status';
 import { canvasDips, dipCanvas } from '../ui/canvasDip';
 import { DialogBox } from '../ui/DialogBox';
+import { Evolves, type Shown } from '../ui/Evolves';
 import { allDownMs, putDownAt, putDownMs } from '../feel/putDown';
 import { BALL_THROW, BREAK_OUT_MS, FLIGHT_MS, THROW_MS, ballAt, breakingOut, brokenBits, drawnIn, openRing, throwGlow } from '../feel/ballThrow';
 import { flashScreen } from '../ui/screenFlash';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { BIG_HIT_BLOW, BLOWS, KNOCK_MS, KNOCK_WHITE_MS, SHOVED, blowOn, hurtRed, knockShare, lungeShare, redAgain, type BlowStrength } from '../feel/bigHitBlow';
 import { HitBurst } from '../feel/HitBurst';
+import { EVOLVES, EVOLVES_MS } from '../feel/evolves';
 import { DUST_OVER_MS, FALL_MS, LAST_FALL, SLOW_MS, fallDust, slowness, sunk, winsIt } from '../feel/lastFall';
 import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_MS, HitStop, blowSize } from '../feel/hitStop';
 import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, darkRoundThePool, lastWobbleLineMs, wobblePose } from '../feel/lastWobble';
@@ -100,7 +102,7 @@ import { HEALTH_BLOW, HEALTH_BLOW_MS, HEALTH_INK, healthBlow } from '../feel/hea
 import { EXP_INK, LEVEL_FLASH_MS, LEVEL_LIGHT_MS, LEVEL_UP, expFills, fillMs, levelLight, levelSpring, type ExpFill } from '../feel/levelUp';
 import { experienceProgress } from '../ui/pokemonSummary';
 import { RainOverlay } from '../ui/rainOverlay';
-import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, washedBackdrop, widenedBackdrop } from './battleBackdrop';
+import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, FOE_PLATFORM, HORIZON, openedToTheSky, SINGLE_FOE_PLATFORM, singleBattleBackdrop, washedBackdrop, widenedBackdrop } from './battleBackdrop';
 import { ICON_SIZE, iconTextureKey, itemIconName } from '../ui/icons';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
@@ -142,6 +144,7 @@ import { isSkipKey } from '../cutscene/skipPresses';
 import type { RaidMoment } from '../moments/raidMoment';
 import { goUp, type WayUp } from '../moments/riseView';
 import type { RaidFoe } from '../run/raidLog';
+import { paintSkyInto } from '../homeward/homewardInks';
 import { favoursInHand } from '../hub/errands';
 import { RunPhase } from '../run/RunManager';
 import { buildExtractionReport } from '../run/extractionReport';
@@ -271,6 +274,7 @@ import {
   moveGuidanceLayout,
   moveGuidanceFor,
   combatantSpot,
+  evolvingSpots,
   seatedSpriteY,
   combatantEntryX,
   trainerPicSpot,
@@ -377,7 +381,7 @@ const BAG_CARD_EDGE = 0xb98a00;
  * stop it. FireRed's own runs about eight seconds of sparkles; this has none
  * of them to watch, so it is the pulse and long enough to reach for a key.
  */
-const EVOLUTION_MS = 3200;
+const EVOLUTION_MS = EVOLVES_MS;
 /** One leg of the evolving sprite's pulse. */
 const EVOLUTION_PULSE_MS = 260;
 /**
@@ -759,6 +763,8 @@ export class BattleScene extends Phaser.Scene {
   private depth: BattleDepth = FLAT_BATTLE;
   /** The field, kept so a phone turned in a fight can draw it again deeper or flatter. */
   private backdrop: Phaser.GameObjects.Image | undefined;
+  /** The evening's or the night's own sky behind the field (`drawSky`); by day the sky is the field's art. */
+  private sky?: Phaser.GameObjects.Image;
   /** The buttons a tall screen draws its rows as (`rowButton`); empty on any other. */
   private rowButtons: Phaser.GameObjects.Graphics | undefined;
   private rowButtonRects: readonly { x: number; y: number; width: number; height: number }[] = [];
@@ -1144,6 +1150,8 @@ export class BattleScene extends Phaser.Scene {
    */
   private evolving: { readonly pokemon: PokemonInstance; readonly run: number; readonly since: number } | null = null;
   private evolutionRuns = 0;
+  /** The partner evolving, out in the middle of the dark (`feel/evolves.ts`), until it is back where it fought. */
+  private evolves: Evolves | undefined;
   /**
    * The party this won fight has set evolving and not yet seen through or been
    * stopped on, written down with the fight (`FightState.evolving`) so a
@@ -1357,6 +1365,7 @@ export class BattleScene extends Phaser.Scene {
     this.nicknameAnswered = false;
     // An evolution a wipe or an exit overtook belongs to the fight it was in.
     this.evolving = null;
+    this.evolves = undefined;
     this.evolutionsOwed = [];
     // A fight taken up after the turn that lost it opens on the Pokemon that
     // fell, only to be the wipe it already was.
@@ -1883,6 +1892,8 @@ export class BattleScene extends Phaser.Scene {
       if (this.commandContainer?.visible && (this.mode === 'main' || this.isRowListMode)) {
         this.showCommands();
       }
+    } else {
+      this.drawSky();
     }
     this.movePlatesToScreen();
     this.centreComposition();
@@ -1939,7 +1950,38 @@ export class BattleScene extends Phaser.Scene {
         (GRASS_BACKDROP_ART.width + BACKDROP_SIDE * 2) * across,
         (GRASS_BACKDROP_ART.height + BACKDROP_SKY + BACKDROP_FOOT + rows) * down,
       );
+    this.drawSky();
     this.centreComposition();
+  }
+
+  /**
+   * The sky the player walked in under, behind the field: the ride home's and
+   * the big shots' own (`paintSkyInto`), at the game's own pixels, from this
+   * screen's top to the horizon. A day's fight keeps the art's.
+   */
+  private drawSky(): void {
+    this.sky?.destroy();
+    this.sky = undefined;
+    const light = lightUnder(this.fight.wash ?? null);
+    if (light === 'day') {
+      return;
+    }
+    // Past every edge by more than the hardest hit shakes the field (`feel/bigHitBlow.ts`), and a row under the ground's first.
+    const over = 8;
+    const offset = battleCompositionOffset({ width: this.scale.width, height: this.scale.height });
+    const width = this.scale.width + over * 2;
+    const horizon = Math.ceil((HORIZON - this.deepRows) * (GRASS_BACKDROP_DEPTH / GRASS_BACKDROP_ART.height));
+    const height = horizon + offset.y + over + 1;
+    const key = `battle-sky-${light}-${width}x${height}`;
+    if (!this.textures.exists(key)) {
+      const inks = paintSkyInto(width, height, light);
+      this.textures
+        .createCanvas(key, width, height)
+        ?.getContext()
+        .putImageData(new ImageData(new Uint8ClampedArray(inks.buffer as ArrayBuffer), width, height), 0, 0);
+      (this.textures.get(key) as Phaser.Textures.CanvasTexture).refresh();
+    }
+    this.sky = this.add.image(-offset.x - over, -offset.y - over, key).setOrigin(0, 0).setDepth(-2);
   }
 
   /**
@@ -2220,7 +2262,8 @@ export class BattleScene extends Phaser.Scene {
     const art = { width, height, data: scratchContext.getImageData(0, 0, width, height).data };
     const field = double ? doubleBattleBackdrop(art) : singleBattleBackdrop(art);
     const widened = rows > 0 ? deepenedBackdrop(widenedBackdrop(field), rows, double ? FIELD_BEHIND : FIELD_BETWEEN) : widenedBackdrop(field);
-    const wide = wash ? washedBackdrop(widened, wash) : widened;
+    const platform = double ? FOE_PLATFORM.top : SINGLE_FOE_PLATFORM.top;
+    const wide = wash ? openedToTheSky(washedBackdrop(widened, wash), lightUnder(wash), platform, double ? rows : 0) : widened;
     const canvas = this.textures.createCanvas(key, wide.width, wide.height);
     if (!canvas) {
       return;
@@ -5979,6 +6022,11 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    // What it is now has been read: back to where it fought, while the next line begins.
+    if (this.evolves?.isDone) {
+      this.evolves.leaves();
+    }
+
     // The panel is holding a question about the Pokemon that is about to land.
     // Nothing advances until it is answered, exactly as nothing advances while
     // the move chooser is open.
@@ -6303,7 +6351,9 @@ export class BattleScene extends Phaser.Scene {
     this.evolving = { pokemon, run, since: this.time.now };
     const slot = playerSlotOf(this.state, pokemon);
     const sprite = slot ? this.standOnSpot(slot) : undefined;
-    if (sprite) {
+    if (EVOLVES) {
+      this.comesOutToEvolve(pokemon, slot, sprite);
+    } else if (sprite) {
       // FireRed's sprite turns to light and pulses between the two shapes.
       sprite.setTintFill(0xffffff);
       this.tweens.add({
@@ -6317,6 +6367,49 @@ export class BattleScene extends Phaser.Scene {
       });
     }
     this.time.delayedCall(EVOLUTION_MS, () => this.finishEvolution(run));
+  }
+
+  /**
+   * It leaves its place on the field for the middle of the dark, and is not
+   * drawn in both. One that is not out - it had its share of the experience
+   * from the bench - is seen as well, where there was nothing to see.
+   */
+  private comesOutToEvolve(pokemon: PokemonInstance, slot: SlotRef | null, sprite: Phaser.GameObjects.Image | undefined): void {
+    this.evolves?.destroy();
+    const { dexId } = pokemon.base;
+    const becomes = pokemon.levelEvolutionDue?.dexId ?? dexId;
+    const { stands, shadow } = evolvingSpots(this.fieldRise);
+    const shape = (kind: number): Shown => ({
+      texture: () => this.frontTexture(kind, pokemon.shiny),
+      y: seatedSpriteY(stands, 'enemy', kind),
+      shadowY: seatedSpriteY(shadow, 'enemy', kind),
+    });
+    if (pokemon.shiny) {
+      this.fetchPictures((['front', 'back'] as const).flatMap((side) => [dexId, becomes].map((kind) => ({ key: pokemonTextureKey(side, kind, true), path: pokemonSpritePath(side, kind, true) }))));
+    }
+    const home = slot && combatantSpot(slot.side, slot.slot, this.state.unitCount, this.fieldRise);
+    sprite?.setVisible(false);
+    this.evolves = new Evolves(
+      this,
+      slot && home ? { x: home.x, y: () => this.seatedY(slot), scale: home.scale, back: () => this.spriteTexture('player', pokemon) } : null,
+      { x: stands.x, y: stands.ground - 44, ground: stands.ground, scale: stands.scale, shadowScale: shadow.scale },
+      { was: shape(dexId), is: shape(becomes) },
+      prefersReducedMotion(),
+      () => {
+        this.evolves = undefined;
+        sprite?.setVisible(true);
+      },
+    );
+  }
+
+  /** A kind facing you, in a shiny's colours when it is one and they have arrived. */
+  private frontTexture(dexId: number, shiny: boolean): string {
+    const wanted = pokemonTextureKey('front', dexId, shiny);
+    if (this.textures.exists(wanted)) {
+      return wanted;
+    }
+    const own = pokemonTextureKey('front', dexId);
+    return this.textures.exists(own) ? own : UNSEEN_TEXTURE;
   }
 
   /** Puts the sprite back as it was and hands the panel back to the lines. */
@@ -6358,6 +6451,7 @@ export class BattleScene extends Phaser.Scene {
     });
     // Stopped is answered: it tries again at its next level, as FireRed's does.
     this.evolutionAnswered(pokemon);
+    this.evolves?.leaves();
     this.showNextCombatMessage();
   }
 
@@ -6379,6 +6473,7 @@ export class BattleScene extends Phaser.Scene {
     const result = pokemon.evolveByLevel();
     this.evolutionAnswered(pokemon);
     if (!result) {
+      this.evolves?.leaves();
       this.showNextCombatMessage();
       return;
     }
@@ -6405,6 +6500,8 @@ export class BattleScene extends Phaser.Scene {
       ...result.movesToChoose.flatMap((move) => moveOfferNotes(pokemon, move)),
     );
     this.showNextCombatMessage();
+    // It stands there as it is now for as long as its own line does.
+    this.evolves?.becomes();
   }
 
   /**

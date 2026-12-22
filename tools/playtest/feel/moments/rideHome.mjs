@@ -1,12 +1,14 @@
 // Out of a raid with a haul, from the last step on to the ride home to the
 // result. `RIDE=bike|boat|bird|minecart` is what is left by, `RAIDS=9` a player
 // who has seen it before, `MISSIONS=n` how much of the harbour is awake and
-// `HOUR=day|dusk|night` the raid's sky, `TEAM=pidgey,rattata` who else rides.
-const { RIDE = 'bike', RAIDS = '1', MISSIONS = '2', HOUR = '', TEAM = 'pidgey,rattata' } = process.env;
+// `HOUR=day|dusk|night` the raid's sky, `TEAM=pidgey,rattata` who else rides,
+// and `CARRIES=sun-hat` anything more in the pack.
+const { RIDE = 'bike', RAIDS = '1', MISSIONS = '2', HOUR = '', TEAM = 'pidgey,rattata', CARRIES = '' } = process.env;
 
 export default async ({ page, GAME, deploy, world, until, sceneIs, wait, film }) => {
   await deploy({ raids: Number(RAIDS), missions: Number(MISSIONS), level: 8, starter: 'Charmander', team: TEAM.split(',').filter(Boolean).map((each) => `${each}:7`) });
   await world(`(() => {
+    for (const id of ${JSON.stringify(CARRIES.split(',').filter(Boolean))}) w.bag.add(id, 1);
     const marker = w.extractionMarkers.find((each) => each.ride.ride.vehicle === ${JSON.stringify(RIDE)});
     const { plan } = w.runSession;
     if (${JSON.stringify(HOUR)}) Object.assign(plan, { night: ${JSON.stringify(HOUR)} === 'night', conditions: { ...plan.conditions, hour: ${JSON.stringify(HOUR)} } });

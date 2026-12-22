@@ -218,6 +218,8 @@ open the list and throw nothing (`docs/screens/ball-choice/`).
 with the churchyard's Gastly, a paralysed lead and a CHERI BERRY packed: each swap
 must bring the menu back on FIGHT, not POKéMON (`docs/screens/graveyard-battle/`).
 
+`fightSky.mjs <pixels build url> <dir> [--window=WxH | --phone=portrait|small] [--foes=a,b] [--double] [--film] [--live]` photographs the valley and then a fight there under the same sky; `TZ=` names the hour (`docs/screens/fight-sky/`).
+
 `battleField.mjs <test-mode build dir> <dir> [--port=N] [--windows=WxH,..] [--lead=species] [--foe=species] [--before]` serves a build, starts a wild fight at 800x600, 1213x869, 1280x800 and 1920x1080 and photographs the commands; it fails a player's back picture whose straight cut does not end on the panel's top edge (above it, it reads as sunk into its platform; more than 2.5 game pixels under it, as sunk into the panel), or a panel whose frame (`battlePanelFrame`) is not a few game pixels in from the canvas's left, right and foot with its paper filling it and the field round it (`docs/screens/battle-field/`, `docs/screens/battle-sprite-placement/`, `docs/screens/battle-panel-frame/`).
 
 `fightButtons.mjs <test-mode pixels build url> <dir> [--size=375x667@2] [--before]` measures every button of a wild fight on an upright phone - the commands, the moves, the balls - in CSS pixels as a finger finds them, presses a move and a ball near the foot of their buttons with real touches, opens the party over the fight and shuts it, and wants every button 40 pixels tall, the d-pad and OK where they stood in the raid, the picture in its place in every frame as the fight opens and shuts, and the raid its own size again after (`docs/screens/fight-buttons/`).
@@ -747,7 +749,7 @@ beats SORE LOSER RUFUS with a pack too full for the prize and checks the sums it
 checks they do not open themselves, meets mission 2's MEOWTH, waits over a nickname with an eye on the clock, and reads
 the title with a mission's thing home and not yet given back.
 
-`standingFight.mjs <test-mode build url> <out dir> [--species=farfetchd] [--at=164,171] [--insertion=ID] [--phone=portrait|small | --window=WxH]`
+`standingFight.mjs <test-mode build url> <out dir> [--species=farfetchd] [--at=164,171] [--level=8] [--insertion=ID] [--phone=portrait|small | --window=WxH]`
 walks up to a Pokemon standing in the vale and presses SPACE: it cries, and then it must fight as a wild one
 (THE WIDE WATER's FARFETCH'D by default, which only ever said its name until 22 Dec 2026).
 

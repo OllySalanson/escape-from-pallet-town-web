@@ -145,6 +145,8 @@ export interface ActiveRunSession {
   liftChaseCome?: boolean;
   /** This raid has been seen through a hunter's eyes, which is once (`moments/hunterEyes.ts`). */
   hunterLooked?: boolean;
+  /** BLUE's starter has been seen coming past 0:00, as he said it would, which is once (`WorldScene.seeHimKeepHisWord`). */
+  rivalAceCame?: boolean;
   /** When TEAM PLANET's ship goes over this raid, on its clock (`moments/shipOver.ts`): null for never, or not again. */
   shipAtMs?: number | null;
   /** The legendary birds that have come down on to their perches this raid, by who they are on the map (`moments/legendLands.ts`). */
@@ -232,6 +234,13 @@ export interface ActiveRunSession {
    * world rebuilt after a fight, or after a reload.
    */
   planetSeen?: boolean;
+  /**
+   * Where somebody beaten out of the thing they held has stayed, to be a sore
+   * loser about it (`feel/tantrum.ts`): beside the fight, which only the world
+   * rebuilt straight after it can tell. `from` is where he has his last say,
+   * before he stamps off there.
+   */
+  soreLoserAt?: { readonly mapId: WorldMapId; readonly x: number; readonly y: number; readonly from: GridPosition };
   /** What the townspeople have called out this raid, and when, so that nobody says it again a fight later (`world/villageCalls.ts`). */
   callsSaid?: Readonly<Record<string, number>>;
   /**
