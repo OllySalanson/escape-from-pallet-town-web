@@ -1599,7 +1599,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private aceFlight: { readonly from: { readonly x: number; readonly y: number }; readonly atMs: number; readonly durationMs: number } | null = null;
   /** The clock growing to the full raid, on the one landing where it does (`ui/woundClock.ts`); its start is null while there is something to read first. */
-  private clockGrows: { readonly gainMs: number; atMs: number | null; heard: boolean } | null = null;
+  private clockGrows: { readonly gainMs: number; atMs: number | null; heard: boolean } | undefined;
   private readonly lootSprites = new Map<string, Phaser.GameObjects.Image>();
   /** A rare find's caption, so picking it up takes the writing with it. */
   private readonly prizeLabels = new Map<string, WorldLabel>();
@@ -1999,7 +1999,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.progressRead = undefined;
     this.compassSwitchedAtMs = null;
     this.compassNeedle.hold(null);
-    this.clockGrows = null;
+    this.clockGrows = undefined;
     // The camera it moved was the last raid's: this one follows the player from its first frame.
     this.rideGlanceDue = undefined;
     this.rideGlance = undefined;
@@ -8238,7 +8238,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const ageMs = grows.atMs === null ? -1 : this.time.now - grows.atMs;
     if (ageMs >= CLOCK_WINDS_MS) {
-      this.clockGrows = null;
+      this.clockGrows = undefined;
       return null;
     }
     if (!grows.heard && ageMs >= (this.reducedMotion ? 0 : GIFT_LANDS_MS)) {
@@ -14661,7 +14661,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.openingBriefingOpen ||
       this.wireless !== undefined ||
       this.rideGlance !== undefined ||
-      this.clockGrows !== null ||
+      this.clockGrows !== undefined ||
       cutsceneRunning ||
       this.runSession.race?.phase === 'countdown'
         ? 0

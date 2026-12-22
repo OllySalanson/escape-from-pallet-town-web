@@ -249,7 +249,7 @@ describe('hunter disengagement wiring', () => {
     // cannot press through (`world/rideGlance.ts`). Nor is the clock while it
     // winds on to its first five minutes (`ui/woundClock.ts`).
     expect(clock.replace(/\s+/g, ' ')).toContain(
-      "this.pendingTrainerBattle || this.pendingWildBattle || this.battleWipe !== undefined || this.openingBriefingOpen || this.wireless !== undefined || this.rideGlance !== undefined || this.clockGrows !== null || cutsceneRunning || this.runSession.race?.phase === 'countdown' ? 0 : deltaMs;",
+      "this.pendingTrainerBattle || this.pendingWildBattle || this.battleWipe !== undefined || this.openingBriefingOpen || this.wireless !== undefined || this.rideGlance !== undefined || this.clockGrows !== undefined || cutsceneRunning || this.runSession.race?.phase === 'countdown' ? 0 : deltaMs;",
     );
     // A race's countdown is the world's own beat too (`world/races.ts`).
     // And the same rule for an authored beat: the raid is charged for time the

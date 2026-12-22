@@ -33,7 +33,7 @@ function landedOn(count: number, durationMs = RAID_DURATION_MS): Driven {
   vi.spyOn(SaveManager.prototype, 'load').mockReturnValue({ raidProgress } as unknown as RestoredGame);
   const scene = Object.create(WorldScene.prototype) as WorldScene;
   Object.assign(scene as object, {
-    clockGrows: null,
+    clockGrows: undefined,
     reducedMotion: false,
     arrival: {},
     cutscene: null,
