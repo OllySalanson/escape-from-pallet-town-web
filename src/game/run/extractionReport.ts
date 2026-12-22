@@ -17,6 +17,8 @@ import {
 } from '../items';
 import { experienceForLevel, type Pokemon } from '../pokemon';
 import { MAX_LEVEL } from '../pokemon/Pokemon';
+import type { GridPosition } from '../movement/gridMovement';
+import type { WorldMapId } from '../worldMap';
 import type { RunSnapshot } from './RunManager';
 import { hunterFleePenaltyMs } from './fleePenalty';
 import { survivingSecureItems } from './raidSettlement';
@@ -207,7 +209,7 @@ export interface ExtractionReport {
    * (`run/lostHaul.ts`), apart from `ledger`, which is then only what is gone
    * for good. Absent on a survived raid and on a loss that left nothing.
    */
-  readonly waiting?: ReportGroup;
+  readonly waiting?: ReportGroup & { readonly at?: { readonly mapId: WorldMapId; readonly tile: GridPosition } };
   readonly ledgerHeading: string;
   readonly ledgerEmptyText: string;
   readonly contract?: ReportContract;
@@ -346,7 +348,7 @@ export interface ExtractionReportInput {
    * over JOY's MEDICINE BAG and a PIDGEY that were waiting by the fountain
    * (missions first-hour playtest, 6 Dec 2026).
    */
-  readonly waiting?: { readonly pokemon: readonly Pokemon[]; readonly items: readonly Stack[] };
+  readonly waiting?: { readonly pokemon: readonly Pokemon[]; readonly items: readonly Stack[]; readonly at?: { readonly mapId: WorldMapId; readonly tile: GridPosition } };
   readonly contract?: ReportContract;
   /**
    * The part of `banked` a contract paid. It is in the ledger because the stash
@@ -409,9 +411,9 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
   const contractPaid = input.contractPaid ?? { pokemon: [], items: [] };
   // What a lost raid found waits where it fell, one raid (`run/lostHaul.ts`): it is not gone for good.
   const waitingSource = escaped ? undefined : input.waiting;
-  const waiting: ReportGroup | undefined =
+  const waiting: ExtractionReport['waiting'] =
     waitingSource && (waitingSource.pokemon.length > 0 || waitingSource.items.length > 0)
-      ? { pokemon: waitingSource.pokemon.map(toReportPokemon), items: toReportItems(waitingSource.items) }
+      ? { pokemon: waitingSource.pokemon.map(toReportPokemon), items: toReportItems(waitingSource.items), ...(waitingSource.at ? { at: waitingSource.at } : {}) }
       : undefined;
   const ledgerSource = escaped
     ? banked

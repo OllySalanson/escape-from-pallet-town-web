@@ -3,13 +3,14 @@
 // the bag picked up, the raid lost to the first raid's hunter, the haul in the
 // save where the player fell and glowing in the pit, the next raid jumped into
 // from the hall with the bag of the player's own things lying where they fell
-// and nothing laid twice, and the medicine bag taken back out of it. Fails on
-// any of it, with a picture of each.
+// and nothing laid twice, the bag pinned on THE MAP, and the medicine bag taken
+// back out of it. Fails on any of it, with a picture of each.
 //
-//   node tools/playtest/lostHaul.mjs <test-mode build url> <out dir> [--port=N]
+//   node tools/playtest/lostHaul.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|small]
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
-import { GAME, SAVE_KEY, deploy, jumpIn, sceneIs, walkIntoBase } from './deploy.mjs';
+import { GAME, SAVE_KEY, deploy, jumpIn, openHallPanel, sceneIs, walkIntoBase } from './deploy.mjs';
+import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
 const [base, outDir] = args.filter((arg) => !arg.startsWith('--'));
@@ -20,11 +21,16 @@ if (!base || !outDir) {
 mkdirSync(outDir, { recursive: true });
 const url = new URL(base);
 url.searchParams.set('testmode', 'pixels');
-const browser = port ? attachBrowser(Number(port), { window: PIXEL_WINDOW }) : await launchBrowser({ window: PIXEL_WINDOW });
+const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+const phone = option('phone') ? DEVICES[option('phone')] : undefined;
+const [width, height] = (option('window') ?? `${PIXEL_WINDOW.width}x${PIXEL_WINDOW.height}`).split('x').map(Number);
+const size = { window: phone ? { width: phone.width, height: phone.height } : { width, height } };
+const browser = port ? attachBrowser(Number(port), size) : await launchBrowser(size);
 const WORLD = `${GAME}.scene.getScene('world')`;
 const DESCRIBE = `${GAME}.describe()`;
 const HAUL_BAG = 'bag:lost-haul';
 const page = await browser.openPage('about:blank');
+if (phone) await emulateDevice(page, phone);
 const failures = [];
 const check = (ok, what) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
@@ -52,6 +58,8 @@ try {
     await wait(350);
   };
   const shot = async (name) => {
+    // Keys put the touch pad away: a finger brings it back for the picture.
+    if (phone) await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
     await page.screenshot(`${outDir}/${name}.png`);
     console.log(`     ${outDir}/${name}.png`);
   };
@@ -130,8 +138,8 @@ try {
   await shot('1-result');
 
   // --- 2. Home: the pit ------------------------------------------------------
-  await page.evaluate(`document.querySelector('[data-continue]').click()`);
-  await until(`${GAME}.scene.isActive('base') && ${GAME}.scene.getScene('base').ready`, 'the hall');
+  // The card takes no press for its first moment (`INPUT_LOCK_MS`), so it is pressed until it goes, as a player would.
+  await until(`(() => { document.querySelector('[data-continue]')?.click(); return ${GAME}.scene.isActive('base') && ${GAME}.scene.getScene('base').ready; })()`, 'the hall');
   await wait(1500);
   await readThrough();
   check((await saved()).lostHaul?.items?.length > 0, 'home, it is still waiting');
@@ -210,6 +218,10 @@ try {
   try {
     await walkIntoBase(page, 'raid-arena', { press, until, wait });
     await throughTheTelescope();
+    // Over their shoulder at the pit's edge, before the jump: the bag stands on the vale where it lies.
+    await openHallPanel(page, 'rim', { press, until, wait });
+    await wait(2500);
+    await shot('2c-the-edge');
     await jumpIn(page, { press, until, wait });
   } catch (error) {
     await shot('3-the-jump-refused');
@@ -230,6 +242,21 @@ try {
   }
   const twice = await page.evaluate(`${WORLD}.lootForCurrentMap().filter((each) => each.itemId === 'medicine-bag').length`);
   check(twice === 0, 'with the medicine bag not laid again in its own place');
+  // THE MAP, on M: the bag is on it, so the one raid it waits can be spent going back for it.
+  // It is painted off the page's own thread the first time, so what is waited for is the player's mark and not a time.
+  const openTheMap = async () => {
+    await press('KeyM');
+    for (let tries = 0; tries < 120 && !(await page.evaluate(`Boolean(document.querySelector('.chart-screen [data-chart-here]:not([hidden])'))`)); tries += 1) {
+      await new Promise((wake) => setTimeout(wake, 250));
+      await wait(100);
+    }
+  };
+  await openTheMap();
+  const pinned = `Boolean(document.querySelector('.chart-screen .chart-lost:not([hidden])'))`;
+  check(await page.evaluate(pinned), 'THE MAP shows where the bag lies');
+  await shot('3a-the-map');
+  await press('Escape');
+  await wait(400);
   await stepTo(bag);
   await wait(400);
   // Walked on to, a bag opens; stood beside (a figure on it, say), it is faced and asked for.
@@ -250,6 +277,12 @@ try {
   check(await page.evaluate(`${WORLD}.bag.count('medicine-bag') === 1`), 'and the medicine bag is taken back out of it');
   check(await page.evaluate(`${WORLD}.runSession.onAir === true`), 'which puts the raid on air');
   await shot('4-back-in-the-pack');
+  // SPACE takes each as it is found: the pin stands until the last of them is out.
+  await until(`${WORLD}.poisHere().filter((each) => each.id === '${HAUL_BAG}').every((each) => ${WORLD}.piecesLeftIn(each) === 0)`, 'the bag emptied');
+  await readThrough();
+  await openTheMap();
+  check(!(await page.evaluate(pinned)), 'and the bag, empty, is off THE MAP');
+  await shot('5-the-map-after');
 } finally {
   await browser.close();
 }

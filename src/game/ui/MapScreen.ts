@@ -93,6 +93,14 @@ export interface MapScreenView {
    * stands at the frame's edge, on the line towards it.
    */
   readonly goal?: { readonly tile: GridPosition; readonly out: boolean } | null;
+  /**
+   * Where the bag of what the last raid lost lies, while there is anything in
+   * it (`run/lostHaul.ts`): the player knows where they fell, so it is no more
+   * of a secret than the goal, and is held at the close view's edge as the goal
+   * is. The losing card showed ₽32 lying WHERE YOU FELL, and nothing on the one
+   * raid it waits said where that was (a newcomer, 22 Dec 2026).
+   */
+  readonly lost?: GridPosition | null;
 }
 
 /** A map's picture in colour and the same under fog, painted once a page: a map does not change while a page is open. */
@@ -190,8 +198,8 @@ export class MapScreen {
   private readonly standing: GridPosition | null;
   /** The coins on the chart, each beside the trainer it marks. */
   private readonly purses: readonly { readonly mark: PurseMark; readonly element: HTMLElement }[];
-  /** The compass's goal, pinned (`MapScreenView.goal`). */
-  private readonly goal: { readonly tile: GridPosition; readonly element: HTMLElement } | null;
+  /** The bag where they fell (`MapScreenView.lost`), and over it the compass's goal (`MapScreenView.goal`), pinned. */
+  private readonly pins: readonly { readonly tile: GridPosition; readonly element: HTMLElement }[];
   /** The picture as seen this opening, colour and fog together, ready to draw from. */
   private source: HTMLCanvasElement | null = null;
   /** For a place coming up: the map as it was, and when the moment began. */
@@ -254,19 +262,21 @@ export class MapScreen {
       frameOf.insertBefore(element, frameOf.querySelector('[data-chart-here]'));
       return { mark, element };
     });
-    const goal = view.goal && inChart(view.goal.tile) ? view.goal : null;
-    if (goal) {
+    // Over the coins, under the player's own mark.
+    const pin = (tile: GridPosition, className: string, said: string): { tile: GridPosition; element: HTMLElement } => {
       const element = document.createElement('span');
-      element.className = `chart-goal${goal.out ? ' is-out' : ''}`;
+      element.className = className;
       element.hidden = true;
       element.setAttribute('role', 'img');
-      element.setAttribute('aria-label', goal.out ? 'The way out' : 'Where the raid is going');
-      // Over the coins, under the player's own mark.
+      element.setAttribute('aria-label', said);
       frameOf.insertBefore(element, frameOf.querySelector('[data-chart-here]'));
-      this.goal = { tile: goal.tile, element };
-    } else {
-      this.goal = null;
-    }
+      return { tile, element };
+    };
+    const { goal, lost } = view;
+    this.pins = [
+      ...(lost && inChart(lost) ? [pin(lost, 'chart-lost', 'Your things, where you fell')] : []),
+      ...(goal && inChart(goal.tile) ? [pin(goal.tile, `chart-goal${goal.out ? ' is-out' : ''}`, goal.out ? 'The way out' : 'Where the raid is going')] : []),
+    ];
     this.canvas = this.overlay.root.querySelector<HTMLCanvasElement>('[data-chart-canvas]')!;
     this.frame = this.overlay.root.querySelector<HTMLElement>('[data-chart-frame]')!;
     this.here = this.overlay.root.querySelector<HTMLElement>('[data-chart-here]');
@@ -526,11 +536,11 @@ export class MapScreen {
       element.style.left = `${(place.left + (mark.tile.x - this.rect.x + 0.5) * place.tilePixels) / ratio}px`;
       element.style.top = `${(place.top + (mark.tile.y - this.rect.y + 0.5) * place.tilePixels) / ratio}px`;
     }
-    if (this.goal) {
+    for (const { tile, element } of this.pins) {
       // Off the close view, it is held at the frame's edge on the line from
       // the middle towards it, a pin's width in, so the way is still shown.
-      const atX = (place.left + (this.goal.tile.x - this.rect.x + 0.5) * place.tilePixels) / ratio;
-      const atY = (place.top + (this.goal.tile.y - this.rect.y + 0.5) * place.tilePixels) / ratio;
+      const atX = (place.left + (tile.x - this.rect.x + 0.5) * place.tilePixels) / ratio;
+      const atY = (place.top + (tile.y - this.rect.y + 0.5) * place.tilePixels) / ratio;
       const across = width / ratio;
       const down = height / ratio;
       const inset = unit * 6;
@@ -540,7 +550,6 @@ export class MapScreen {
         Math.abs(atX - midX) / Math.max(1, midX - inset),
         Math.abs(atY - midY) / Math.max(1, midY - inset),
       );
-      const element = this.goal.element;
       element.hidden = false;
       element.classList.toggle('is-edge', reach > 1);
       element.style.left = `${Math.round(midX + (atX - midX) / reach)}px`;

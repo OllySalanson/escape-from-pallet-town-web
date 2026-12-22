@@ -1,4 +1,5 @@
 import { publicAssetUrl } from '../publicAssetUrl';
+import type { ExitVehicle } from '../world/exitVehicles';
 
 /**
  * The one place a pixel icon is named. Every icon is a 16x16 PNG under
@@ -219,11 +220,25 @@ export const BRIEFING_ICONS = {
   home: 'home',
 } as const satisfies Record<string, string>;
 
+/**
+ * A raid's rides home as the compass and Oak's wireless show them
+ * (`scripts/draw-ride-icons.mjs`), each in the colours it stands on the map in.
+ * The bike was the Bicycle's own pink icon and the other three a house, and the
+ * ride followed there was a red motorbike (a non-gamer's playtest, 22 Dec 2026).
+ */
+export const RIDE_ICONS = {
+  bike: 'ride-bike',
+  boat: 'ride-boat',
+  minecart: 'ride-minecart',
+  bird: 'ride-bird',
+} as const satisfies Record<ExitVehicle, string>;
+
 /** Every icon file that has to exist, in one list so a test can check them. */
 export const ICON_NAMES: readonly string[] = [
   ...Object.values(ITEM_ICONS),
   ...Object.values(WORLD_ICONS),
   ...Object.values(BRIEFING_ICONS),
+  ...Object.values(RIDE_ICONS),
 ];
 
 /** The Phaser texture key for an icon, so the world and the loader agree. */

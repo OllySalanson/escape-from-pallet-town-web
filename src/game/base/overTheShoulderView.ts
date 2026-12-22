@@ -6,7 +6,7 @@ import type { Direction } from '../movement/gridMovement';
 import { getIdleFrame } from '../playerFrames';
 import { inkTop } from '../ui/figureSilhouette';
 import { GAME_FONT } from '../ui/gameFont';
-import { iconTextureKey } from '../ui/icons';
+import { iconTextureKey, WORLD_ICONS } from '../ui/icons';
 import { addKeyedLine, type KeyedLine } from '../ui/keyedLine';
 import type { Rect } from '../ui/labelPlacement';
 import { paintMissionRibbon, RIBBON_INKS } from '../ui/missionRibbonArt';
@@ -128,7 +128,7 @@ export class OverTheShoulderView {
   private pixels: { readonly from: HTMLCanvasElement; readonly data: ImageData } | null = null;
   private vale: { readonly image: Phaser.GameObjects.Image; readonly canvas: Phaser.Textures.CanvasTexture; readonly data: ImageData } | null = null;
   private painted = '';
-  /** The lights on the screen this frame, the chosen one's last. */
+  /** What a ribbon hangs clear of where it can, this frame: the bag of the last raid's things, then the lights, the chosen one's last. */
   private lights: Rect[] = [];
   /** TEAM PLANET's ship, out over the vale until somebody first jumps after it. */
   private ship: PlanetShipView | null = null;
@@ -179,7 +179,7 @@ export class OverTheShoulderView {
     this.clockText = text(SAYS_DEPTH + 0.1, CREAM_INK);
     this.roomText = text(SAYS_DEPTH + 0.1, CREAM_INK);
     this.skyIcon = fixed(scene.add.image(0, 0, iconTextureKey('sky-day')).setOrigin(0, 0), SAYS_DEPTH + 0.1);
-    this.lostIcon = fixed(scene.add.image(0, 0, iconTextureKey('raid-pack')).setOrigin(0.5, 1), MARKS_DEPTH + 0.1);
+    this.lostIcon = fixed(scene.add.image(0, 0, iconTextureKey(WORLD_ICONS.trainerBag)).setOrigin(0.5, 1), MARKS_DEPTH + 0.1);
     this.button = this.letterJump();
     this.lineUp();
     if (host.still) {
@@ -571,7 +571,9 @@ export class OverTheShoulderView {
     }
     const lost = this.shown.lostAt ? onTheScreen(camera, this.shown.lostAt) : null;
     if (lost && lost.x > 0 && lost.x < width) {
-      this.lostIcon.setVisible(true).setPosition(Math.round(lost.x), Math.round(lost.y));
+      const { width: wide, height: tall } = this.lostIcon.setVisible(true).setPosition(Math.round(lost.x), Math.round(lost.y));
+      // What a mission is out for can be lying in it, and the mission's own ribbon hung over the bag it is in.
+      this.lights.push({ x: Math.round(lost.x - wide / 2), y: Math.round(lost.y - tall), width: wide, height: tall });
     }
     // The one chosen last, over the rest.
     const chosen = this.place;

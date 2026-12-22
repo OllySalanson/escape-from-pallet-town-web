@@ -18,7 +18,7 @@ import { SaveManager } from '../save/SaveManager';
 import { levelText } from '../pokemon/levelText';
 import { formatElapsedClock, formatRaidClock } from '../run/raidClock';
 import { keepNamesWhole } from '../ui/keepNamesWhole';
-import { LOSS_WHERE, lossMoment, type LossMoment, type LossPile, type LossThing } from '../run/lossMoment';
+import { LOSS_STANDING, LOSS_WHERE, lossMoment, type LossMoment, type LossPile, type LossThing } from '../run/lossMoment';
 import { describeGroup, ledgerCount } from '../run/extractionReport';
 import type {
   ExtractionReport,
@@ -43,6 +43,9 @@ import { formatExperience } from '../ui/pokemonSummary';
 import { pixelCommitBar, pixelHpBar, pixelScreen, pixelShinyStar, pixelTag, pixelWindow } from '../ui/pixelUi';
 import { pixelMonIconForDex } from '../ui/monIcon';
 import { coverPicture } from '../display/coverPicture';
+import { chartSheetsFor } from '../ui/chartSheets';
+import { groundPatch, type PatchFrame } from '../world/groundPatch';
+import { getWorldMap } from '../worldMap';
 
 export interface ExtractionSceneData {
   readonly report: ExtractionReport;
@@ -442,9 +445,16 @@ export class ExtractionScene extends Phaser.Scene {
    * it as it ends.
    */
   private hookLoss(stage: HTMLElement): void {
-    fitMomentStage(stage);
+    const where = lossMoment(this.report)?.fell;
+    const fit = (): void => {
+      fitMomentStage(stage);
+      if (where) {
+        paintWhereTheyFell(stage, where);
+      }
+    };
+    fit();
     if (typeof ResizeObserver !== 'undefined') {
-      new ResizeObserver(() => fitMomentStage(stage)).observe(stage);
+      new ResizeObserver(fit).observe(stage);
     }
     const things = [...stage.querySelectorAll<HTMLElement>('[data-stow-thing]')];
     const cells = new Map([...stage.querySelectorAll<HTMLElement>('[data-land]')].map((cell) => [cell.dataset.land, cell]));
@@ -770,7 +780,8 @@ export class ExtractionScene extends Phaser.Scene {
    * The deed says it was lost, and beside the thing that beat them - the foe
    * that was out as the last fell, or the clock run out - the one line that
    * says how. Under it the team that came home stands beside THE CHEST,
-   * carried as the fight left them, and the raid's pack spills three ways:
+   * carried as the fight left them, all of them over the little house the pit's
+   * edge shows for whoever comes home whatever happens, and the raid's pack spills three ways:
    * what THE LOCKER held flies into the chest, what the raid found drops by
    * the bag they will find lying where they fell, and the rest falls out of
    * the pack grey, gone. Each place keeps a row of what went there, under it,
@@ -797,6 +808,8 @@ export class ExtractionScene extends Phaser.Scene {
         `${mate.name}, home${fainted ? ', fainted' : ''}`,
       )}"><img src="${publicAssetUrl(pokemonSpritePath('front', mate.dexId, mate.shiny === true))}" alt="" /></span>`;
     });
+    // One house under all of them: a house each ran into the next where a phone closes the line up.
+    const house = `<i class="moment-home loss-pile is-home loss-house"><i class="moment-home-cell loss-cell"><i class="moment-home-thing"><img src="${iconUrl(BRIEFING_ICONS.home)}" alt="" /></i></i></i>`;
     const drops = [loss.home, loss.waits, loss.gone].reduce((sum, pile) => sum + (pile ? pile.things.length + (pile.more > 0 ? 1 : 0) : 0), 0);
     const card = this.nextCard();
     const footer = this.momentFooterTitle();
@@ -807,7 +820,7 @@ export class ExtractionScene extends Phaser.Scene {
       hints: this.resultKeys(true),
       body: `<main class="px-body extraction-moment-layout"><section class="moment-stage is-loss${loss.timer ? ' is-clock-out' : ''}" data-moment-stage data-loss-stage style="--drops: ${drops}"><div class="moment-deed"><strong class="bold-moment-headline" data-moment-headline>${escapeHtml(
         loss.headline,
-      )}</strong>${beaten}</div><div class="moment-scene" style="--air: ${airOver(loss.team)}">${team.length > 0 ? `<div class="moment-team" data-moment-team>${team.join('')}</div>` : ''}${this.spillMarkup(loss)}</div><div class="moment-way">${
+      )}</strong>${beaten}</div><div class="moment-scene" style="--air: ${airOver(loss.team)}">${team.length > 0 ? `<div class="moment-team" style="--mates: ${team.length}" data-moment-team>${team.join('')}${house}</div>` : ''}${this.spillMarkup(loss)}</div><div class="moment-way">${
         card ? this.nextCardMarkup(card) : ''
       }<div class="moment-actions">${footer ? `<strong class="moment-warning">${escapeHtml(footer)}</strong>` : ''}<div class="moment-buttons"><button class="px-window px-button" data-full-report>${keycapMarkup(
         'Full report [L]',
@@ -820,7 +833,8 @@ export class ExtractionScene extends Phaser.Scene {
    * what THE LOCKER held, the bag lying where they fell to its right for what
    * waits a raid, and the pack's own foot for what is gone. Each thing flies
    * there from the pack in turn - home, then where they fell, then gone - and
-   * lands in the row under its place. A place nothing went to is not drawn.
+   * lands in the row under its place, but for a Pokémon caught and not kept,
+   * which lands standing by the bag. A place nothing went to is not drawn.
    */
   private spillMarkup(loss: LossMoment): string {
     const order: readonly ['home' | 'waits' | 'gone', LossPile | null][] = [
@@ -831,6 +845,8 @@ export class ExtractionScene extends Phaser.Scene {
     let at = 0;
     const flights: string[] = [];
     const rows = new Map<string, string>();
+    // Caught and not kept, they stand by the bag on the ground they are still on, not in a cell with the things.
+    const standing: string[] = [];
     for (const [where, pile] of order) {
       if (!pile) continue;
       const cells = [...pile.things.map((thing) => ({ thing, more: 0 })), ...(pile.more > 0 ? [{ thing: null, more: pile.more }] : [])].map(({ thing, more }) => {
@@ -838,9 +854,15 @@ export class ExtractionScene extends Phaser.Scene {
         at += 1;
         const picture = thing ? lossThingPicture(thing) : `<i>+${more}</i>`;
         flights.push(`<span class="moment-flight loss-flight is-${where}" aria-hidden="true" data-stow-thing data-lands="${index}" style="--at: ${index}">${thing ? `<i>${picture}</i>` : picture}</span>`);
+        if (where === 'waits' && loss.fell && thing?.kind === 'pokemon' && standing.length < LOSS_STANDING) {
+          standing.push(`<span class="loss-stands" data-land="${index}">${picture}</span>`);
+          return '';
+        }
         return `<span class="moment-home-cell loss-cell" data-land="${index}"><span class="moment-home-thing${thing ? '' : ' is-more'}">${picture}</span>${thing ? lossThingCount(thing) : ''}</span>`;
       });
-      rows.set(where, `<span class="moment-home loss-pile is-${where}" aria-hidden="true">${cells.join('')}</span>`);
+      if (cells.some((cell) => cell !== '')) {
+        rows.set(where, `<span class="moment-home loss-pile is-${where}" aria-hidden="true">${cells.join('')}</span>`);
+      }
     }
     const said = [
       loss.home ? `Home in THE CHEST: ${pileSaid(loss.home)}` : '',
@@ -852,7 +874,7 @@ export class ExtractionScene extends Phaser.Scene {
       `<span class="loss-place is-${where}"><span class="loss-picture">${picture}</span>${rows.get(where) ?? ''}${caption}</span>`;
     const chest = loss.home ? place('home', '<span class="moment-chest"></span><span class="moment-ring"></span>') : '';
     const fell = loss.waits
-      ? place('waits', `<span class="loss-fell"><img src="${iconUrl(WORLD_ICONS.trainerBag)}" alt="" /></span>`, `<span class="loss-where">${escapeHtml(LOSS_WHERE)}</span>`)
+      ? place('waits', `${loss.fell ? `<canvas class="loss-ground" data-fell-ground></canvas>` : ''}<span class="loss-fell"><img src="${iconUrl(WORLD_ICONS.trainerBag)}" alt="" />${standing.join('')}</span>`, `<span class="loss-where">${escapeHtml(LOSS_WHERE)}</span>`)
       : '';
     const pack = place(
       'gone',
@@ -1453,6 +1475,46 @@ function closeUpTheTeam(stage: HTMLElement): void {
     }
   }
   team.style.setProperty('--close', String(matesOverlap(room, mates)));
+}
+
+/** How far up from the foot of its picture the middle of the tile they fell on stands, in game pixels. */
+const FELL_TILE_UP = 20;
+
+/**
+ * Draws the very place the raid ended on the loss card, under the bag that lies
+ * there, once the map's own sheets are read. A place it cannot draw leaves the
+ * bag on the card as it was.
+ */
+function paintWhereTheyFell(stage: HTMLElement, fell: NonNullable<LossMoment['fell']>): void {
+  const canvas = stage.querySelector<HTMLCanvasElement>('[data-fell-ground]');
+  const context = canvas?.getContext?.('2d');
+  if (!canvas || !context) {
+    return;
+  }
+  // As much of the place as the card has room for, which a closed-up stage has less of.
+  const room = canvas.parentElement;
+  const unit = Number.parseFloat(getComputedStyle(stage).getPropertyValue('--u')) || 1;
+  const [width, height] = [Math.round((room?.clientWidth ?? 0) / unit), Math.round((room?.clientHeight ?? 0) / unit)];
+  const drawn = `${width}x${height}`;
+  if (width === 0 || height === 0 || canvas.dataset.fellGround === drawn) {
+    return;
+  }
+  canvas.dataset.fellGround = drawn;
+  const frame: PatchFrame = { width, height, middle: height - FELL_TILE_UP };
+  const map = getWorldMap(fell.mapId);
+  chartSheetsFor(map.tileset.sources).then(
+    (sheets) => {
+      if (canvas.dataset.fellGround !== drawn) {
+        return;
+      }
+      const ground = groundPatch(map.layers, sheets, fell.tile, frame);
+      canvas.width = ground.width;
+      canvas.height = ground.height;
+      context.putImageData(new ImageData(ground.data, ground.width, ground.height), 0, 0);
+      canvas.classList.add('is-drawn');
+    },
+    () => undefined,
+  );
 }
 
 /** What a stage too short for all of it gives up, in order, the loot last (`.moment-stage.is-tight` in `style.css`). */

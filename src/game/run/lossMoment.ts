@@ -1,5 +1,7 @@
 import { errandForItem } from '../hub/errands';
 import { STARTING_PACK_ID } from '../items/packs';
+import type { GridPosition } from '../movement/gridMovement';
+import type { WorldMapId } from '../worldMap';
 import type { ExtractionReport, ReportItem, ReportPokemon } from './extractionReport';
 
 /**
@@ -33,16 +35,18 @@ export interface LossMoment {
   readonly foe?: ReportPokemon;
   /** Lost to the clock rather than in a fight: the clock is what beat them, and it stands where the foe would. */
   readonly timer: boolean;
-  /** The Pokémon that came home - the partner, and any THE LOCKER held - carried as the fight left them. */
+  /** The Pokémon that came home - the partner, and any RESCUE held - carried as the fight left them. */
   readonly team: readonly ReportPokemon[];
   /** The pack the raid was carried in, by item id. */
   readonly packItemId: string;
   /** Whether the pack went down with the raid: it greys where it stands. */
   readonly packLost: boolean;
-  /** What THE LOCKER brought home, flying into THE CHEST; null when it held nothing. */
+  /** What RESCUE brought home, flying into THE CHEST; null when it held nothing. */
   readonly home: LossPile | null;
   /** What waits where the player fell, one raid (`lostHaul.ts`); null when nothing does. */
   readonly waits: LossPile | null;
+  /** The very place it waits, whose ground the card lays the bag on (`world/groundPatch.ts`); absent for a report that does not say. */
+  readonly fell?: { readonly mapId: WorldMapId; readonly tile: GridPosition };
   /** What is gone for good, falling grey out of the pack; null when nothing is. */
   readonly gone: LossPile | null;
 }
@@ -65,6 +69,9 @@ export interface LossPile {
  * phone held upright.
  */
 export const LOSS_PILE_SHOWN = 3;
+
+/** How many caught and not kept stand by the bag where they fell, one on each side of it; a third is in the row with the things. */
+export const LOSS_STANDING = 2;
 
 /**
  * The words under the bag lying where the player fell: the one place on the
@@ -124,6 +131,7 @@ export function lossMoment(report: ExtractionReport): LossMoment | null {
     home: pileOf(report.secured.items.map(itemThing)),
     // A Pokémon caught on the way before the things: it is somebody.
     waits: waiting ? pileOf([...waiting.pokemon.map(pokemonThing), ...waiting.items.map(itemThing)]) : null,
+    ...(waiting?.at ? { fell: waiting.at } : {}),
     gone: pileOf([...report.ledger.pokemon.map(pokemonThing), ...lostGear, ...report.ledger.items.map(itemThing)]),
   };
 }

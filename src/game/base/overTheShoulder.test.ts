@@ -218,6 +218,14 @@ describe("Oak's ribbon", () => {
     expect(lies(hangRibbon({ x: 144, y: 67 }, 1, size, screen, [plate, cap], 120, [...crowd, chosen]), chosen)).toBe(false);
   });
 
+  it('hangs clear of the bag of what the last raid lost, which a mission can be out for what is in', () => {
+    const chosen = { x: 128 - 5, y: 67 - 5, width: 11, height: 11 };
+    const bag = { x: 144 - 8, y: 67 - 16, width: 16, height: 16 };
+    const seat = hangRibbon({ x: 144, y: 67 }, 1, size, screen, [plate, cap], 120, [bag, chosen]);
+    expect(lies(seat, bag)).toBe(false);
+    expect(lies(seat, chosen)).toBe(false);
+  });
+
   it('stands at the edge to turn to for a place off the screen', () => {
     const left = hangRibbon(null, -1, size, screen, [plate, cap], 120);
     expect(left).toMatchObject({ pin: null, turn: -1 });

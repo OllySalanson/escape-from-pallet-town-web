@@ -1,3 +1,4 @@
+import type { Direction } from '../movement/gridMovement';
 import { CHART_CELLS } from '../world/chart';
 import type { PaintedPicture } from '../world/minimap';
 import { PIT_RIM, STONE_RAMP, acrossOval, dithered, scatter, stoneAt, type Oval } from './arenaHall';
@@ -152,6 +153,37 @@ export function replaySquare(
     return { left, top, width, height };
   }
   return whole;
+}
+
+/** How close behind the player's own figure the hunter's is ever drawn, in screen pixels: on top of them, neither could be told. */
+export const REPLAY_AT_THEIR_HEEL = 9;
+
+/** The way a walk is going where it has got to: along the last stretch of it that went anywhere, and down at its start. */
+export function headed(run: readonly PortalPoint[]): Direction {
+  const now = run[run.length - 1];
+  for (let index = run.length - 2; index >= 0; index -= 1) {
+    const across = now.x - run[index].x;
+    const down = now.y - run[index].y;
+    if (across !== 0 || down !== 0) {
+      return Math.abs(across) > Math.abs(down) ? (across > 0 ? 'right' : 'left') : down > 0 ? 'down' : 'up';
+    }
+  }
+  return 'down';
+}
+
+/**
+ * Where the hunter's figure stands on the replay for a player's figure at
+ * `player`: where its walk has got to, or as near as leaves both to be seen,
+ * on the side it came from.
+ */
+export function atTheirHeel(player: PortalPoint, chaser: PortalPoint): PortalPoint {
+  const away = { x: chaser.x - player.x, y: chaser.y - player.y };
+  const far = Math.hypot(away.x, away.y);
+  if (far >= REPLAY_AT_THEIR_HEEL) {
+    return chaser;
+  }
+  const out = far === 0 ? { x: -1, y: 0 } : { x: away.x / far, y: away.y / far };
+  return { x: Math.round(player.x + out.x * REPLAY_AT_THEIR_HEEL), y: Math.round(player.y + out.y * REPLAY_AT_THEIR_HEEL) };
 }
 
 /**

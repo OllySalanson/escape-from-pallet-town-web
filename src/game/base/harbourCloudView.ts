@@ -357,6 +357,32 @@ export class HarbourCloudView {
   }
 
   /**
+   * These banks' cloud has gone already, somewhere the player saw it go
+   * (`film/homecoming.ts`): the harbour is as a breath leaves it, at once and awake.
+   */
+  public clear(banks: readonly number[], callbacks: HarbourCloudCallbacks): void {
+    if (this.breath || banks.length === 0) {
+      return;
+    }
+    this.callbacks = callbacks;
+    callbacks.opened(banks);
+    this.showLifted(Math.max(...banks) + 1);
+    this.wake(banks);
+  }
+
+  /** The harbour's cloud painted afresh, for this many banks gone. */
+  private showLifted(lifted: number): void {
+    for (const layer of this.pictures.flatMap((picture) => picture.layers)) {
+      layer.image.destroy();
+      layer.wash?.destroy();
+    }
+    this.pictures = [];
+    this.lifted = lifted;
+    this.forgetOtherCounts(lifted);
+    this.draw(lifted);
+  }
+
+  /**
    * The banks still shut were painted against the cloud of the banks going,
    * where the edge between them is a ruled seam nobody sees. As those thinned,
    * the seam stood out as a square block of cloud, and only as the breath
@@ -538,20 +564,10 @@ export class HarbourCloudView {
     }
     if (breath.elapsedMs >= 300 + RIVER_SPAWN_MS + RIVER_TRAVEL_MS && progress >= 1) {
       breath.river?.destroy();
-      this.pictures.forEach((picture) =>
-        picture.layers.forEach((layer) => {
-          layer.image.destroy();
-          layer.wash?.destroy();
-        }),
-      );
-      this.pictures = [];
       this.breath = null;
       // The banks still shut were painted against open ground as it began
       // (`openTheSeams`): these are the same pictures, laid at their own depth.
-      const lifted = Math.max(...breath.banks) + 1;
-      this.lifted = lifted;
-      this.forgetOtherCounts(lifted);
-      this.draw(lifted);
+      this.showLifted(Math.max(...breath.banks) + 1);
       if (!this.freeze) {
         this.wake(breath.banks);
       }

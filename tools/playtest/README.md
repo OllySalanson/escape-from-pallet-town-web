@@ -667,6 +667,13 @@ real speed, because BLUE's climb is tweened. `--before` plays the same raid and
 only photographs coming home, for a build from before the replay - failing on
 any of it, with a picture of each (`docs/screens/pit-replay/`).
 
+`wayHome.mjs <test-mode build url> [--missions=1,2,6] [--most=15] [--only=untouched|mashed]`
+times a mission home, from getting out to walking about: the ride home, the
+result, the hall, Oak's walk and the film. Each is played once with nobody
+pressing anything and once with SPACE ten times a second, in the game's own
+seconds, and it fails if there are more than `--most` seconds to watch untouched.
+`--shots=<folder>` keeps a picture of every second of it.
+
 `beatSkip.mjs <test-mode build url> <dir> [--port=N] [--phone] [--before]` plays
 the same caught first raid home with the first replay already talked over, and
 checks that `[ESC] SKIP` stands in the corner while a key cuts the replay and
@@ -780,7 +787,7 @@ ride, the hoard opening again on its one or two pieces of furniture, and the wal
 home. Every line said is printed, each step is pictured in order, and it fails
 on any of them (`docs/screens/guided-ladder/mission-2/`). It then goes on through
 the result into THE RAID ARENA's hall and watches the pit roll the portal's cloud
-back off the vale under `GREYSTONE VALE IS OPEN`, each way in lit once the cloud
+back off the vale with no words over it, each way in lit once the cloud
 has gone off it (`docs/screens/guided-ladder/free-play/`). `--live` plays the
 same raid at real speed on a plain build, as `firstRaid.mjs --live` does; the save
 it seeds has no name, so on the live project it only watches the harbour.
@@ -1232,9 +1239,10 @@ into each refusal that fullness causes: the catch a fight has to make room for
 URL. It is the only driver that reaches any of them, because a full pack needs a
 vault that could fill it (`--stash`) and then a wild fight to be standing in.
 
-`staleTab.mjs <url> [--shot=path.png]` is two tabs on one save: the Pokemon
-Center left open in one while the other deploys a raid, then NEW BOX pressed in
-the stale one. It fails if the stale tab wrote over the raid the other recorded.
+`staleTab.mjs <url> [--shot=path.png]` is two tabs on one save: THE
+CHEST's POKéMON tab left open in one while the other deploys a raid, then ENTER
+pressed on the partner in the stale one. It fails if the stale tab wrote over the
+raid the other recorded, or did not say the partner is out on it.
 With `--title` it is the title left open while the other tab starts a game: NEW GAME
 pressed there (`--mouse` clicks it) must leave the save letter for letter, turn the
 menu to CONTINUE, and not go down as a button that was taken does.

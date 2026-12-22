@@ -74,9 +74,11 @@ export function raidClockView(
   }
   if (isEnraged) {
     // The raid clock is spent, but the grace period is the number that now
-    // decides whether the player gets out, so it is what the chip counts down.
+    // decides whether the player gets out, so it is what the chip counts down,
+    // and what to do about it is the word beside it. It said ENRAGED, which is
+    // what the hunters are: "Enraged? Me?" (a non-gamer's playtest, 22 Dec 2026).
     return {
-      label: `ENRAGED ${formatRaidClock(enrageGraceRemainingMs)}`,
+      label: `GET OUT ${formatRaidClock(enrageGraceRemainingMs)}`,
       tone: 'enraged',
       pulses: true,
     };

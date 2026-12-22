@@ -203,9 +203,15 @@ export const SOUND_EFFECTS = {
     moment: 'Walking into something solid',
     tones: [tri(110, 0.08, 0.05)],
   },
+  lastSteps: {
+    channel: 'world',
+    moment: "The player's own feet in the last ten seconds of a raid, louder as it runs out",
+    // A boot on hard ground: a thump, and the scuff a phone's speaker can say.
+    tones: [tri(130, 0.05, 0.09), noise(900, 0.03, 0.06), noise(420, 0.05, 0.05, 0.03)],
+  },
   grassRustle: {
     channel: 'world',
-    moment: 'A step enters tall grass - the only footstep, because it is the only ground with a risk on it',
+    moment: 'A step enters tall grass - the only footstep until the last ten seconds, because it is the only ground with a risk on it',
     tones: [noise(2600, 0.05, 0.045), noise(1800, 0.06, 0.035, 0.045)],
     // The step that enters the grass is often the step that finds something in it.
     yields: true,
@@ -548,6 +554,18 @@ export const SOUND_EFFECTS = {
     moment: "In a film: TEAM PLANET's light takes hold of something, and up it goes",
     // A wobbling climb, two voices not quite together: it is lifted, and it does not want to be.
     tones: [sweep(tri(262, 0.42, 0.07), 784), sweep(sq(266, 0.42, 0.03), 800), sq(1047, 0.05, 0.03, 0.36), sq(1319, 0.08, 0.03, 0.42)],
+  },
+  ringSnap: {
+    channel: 'world',
+    moment: "In a film: a chunk of the gold ring round TEAM PLANET's ship snaps off",
+    // Metal struck hard, and then the bits of it, ringing as they go.
+    tones: [noise(900, 0.09, 0.07), sweep(tri(220, 0.3, 0.09), 82), sq(1245, 0.06, 0.03, 0.02), sq(1480, 0.05, 0.026, 0.14), sq(1109, 0.05, 0.022, 0.22), sq(1397, 0.07, 0.018, 0.31), sq(988, 0.1, 0.014, 0.4)],
+  },
+  lightsHome: {
+    channel: 'world',
+    moment: 'In a film: the lights of a place brought home come on, one after another',
+    // Up a pentatonic, a window at a time: it is the town's own tune and nobody else's.
+    tones: [523, 587, 659, 784, 880, 1047].map((note, index) => tri(note, 0.13, 0.062, index * 0.075)),
   },
   landThud: {
     channel: 'world',
