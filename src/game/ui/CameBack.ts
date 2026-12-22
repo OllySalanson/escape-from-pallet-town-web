@@ -6,11 +6,13 @@ import { CHARACTER_FEET_PIXEL_Y, CHARACTER_FRAME_HEIGHT, getIdleFrame } from '..
 import { atRow, FIGURE_BAND } from '../world/depths';
 import { TILE_SIZE } from '../worldMap';
 import { FRIEND_MIDDLE_Y } from './NewFriend';
-import { walkingPicture, type Trader } from './TradedAcross';
+import { sendForColours, walkingPicture, type Trader } from './TradedAcross';
 
 const HEART = ['.#.#.', '#####', '.###.', '..#..'];
 const HEART_INK = 0xf0506e;
 const DUST_INK = 0xf4ecd4;
+/** Flat on your back you are this much nearer than you stood. */
+const NEARER_PX = 4;
 const SHADE_INK = 0x203018;
 
 export interface CameBackShown {
@@ -24,6 +26,7 @@ export interface CameBackShown {
 
 /** Draws a Pokemon coming home from THE DAY-CARE, over the fence and on to you (`feel/cameBack.ts`). */
 export class CameBack {
+  private readonly scene: Phaser.Scene;
   private readonly shown: CameBackShown;
   private readonly still: boolean;
   private readonly it: Phaser.GameObjects.Sprite;
@@ -36,6 +39,7 @@ export class CameBack {
   private offMs: number | null = null;
 
   public constructor(scene: Phaser.Scene, shown: CameBackShown, still: boolean) {
+    this.scene = scene;
     this.shown = shown;
     this.still = still;
     this.ms = still ? HEARS_MS : 0;
@@ -44,6 +48,7 @@ export class CameBack {
     this.you = scene.add.sprite(0, 0, shown.player.texture, getIdleFrame('down')).setDepth(this.depth + 0.0001).setVisible(false);
     this.it = scene.add.sprite(0, 0, walkingPicture(scene, shown.who), 0).setOrigin(0.5, FRIEND_MIDDLE_Y / PARTNER_FRAME);
     this.over = scene.add.graphics().setDepth(this.depth + 0.0004);
+    sendForColours(scene, shown.who);
     void audioManager.loadCries([shown.who.dexId]);
     this.draw();
   }
@@ -108,7 +113,7 @@ export class CameBack {
     if (now.it) {
       const { x, y, up, facing, pose, white, isOver } = now.it;
       this.it
-        .setFrame(partnerFrame(facing, pose))
+        .setTexture(walkingPicture(this.scene, this.shown.who), partnerFrame(facing, pose))
         .setPosition(x, y - (PARTNER_FEET_PIXEL_Y - FRIEND_MIDDLE_Y) - up)
         .setDepth(isOver ? this.depth + 0.0003 : atRow(FIGURE_BAND, y / TILE_SIZE - 1));
       if (white) {
@@ -126,8 +131,8 @@ export class CameBack {
     if (now.you.is === 'on your heels') {
       this.you.setAngle(0).setPosition(seat.you.x + now.you.x, seat.you.y - CHARACTER_FEET_PIXEL_Y + CHARACTER_FRAME_HEIGHT / 2);
     } else if (isDown) {
-      // On your back, your head to that side, and what is drawn of you in the middle of where you stood.
-      this.you.setAngle(seat.head * 90).setPosition(seat.you.x + now.you.x, seat.you.y - 8);
+      // On your back, your head to that side, in the middle of where you stood and in front of whoever is beside you.
+      this.you.setAngle(seat.head * 90).setPosition(seat.you.x + now.you.x, seat.you.y - 8 + NEARER_PX);
     }
     this.over.fillStyle(DUST_INK, 1);
     for (const { x, y, size } of now.dust) {

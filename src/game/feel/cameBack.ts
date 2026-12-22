@@ -53,7 +53,7 @@ export interface CameBackSeat {
   /** Where it stands in the pen, and where you stand: the middle of each, on the ground. */
   readonly from: Point;
   readonly you: Point;
-  /** Where along the way the fence is. */
+  /** Where the last of the grass is, inside the fence. */
   readonly fenceX: number;
   /** Which side your head goes. */
   readonly head: -1 | 1;
@@ -81,11 +81,8 @@ const poseAt = (ms: number, every: number): 0 | 1 => (Math.floor(ms / every) % 2
 const hop = (ms: number, long: number, high: number): number => (ms > 0 && ms < long ? Math.round(high * Math.sin((Math.PI * ms) / long)) : 0);
 const along = (from: number, to: number, share: number): number => Math.round(from + (to - from) * share);
 
-/** Where it leaves the ground: at the fence, on the straight way to you. */
-export function leapsFrom({ from, you, fenceX }: CameBackSeat): Point {
-  const share = from.x === you.x ? 0 : Math.max(0, Math.min(1, (from.x - fenceX) / (from.x - you.x)));
-  return { x: along(from.x, you.x, share), y: along(from.y, you.y, share) };
-}
+/** Where it leaves the ground: at the fence, straight along its own row, which nobody else in the pen is on. */
+export const leapsFrom = ({ from, fenceX }: CameBackSeat): Point => ({ x: Math.round(fenceX), y: from.y });
 
 /** Everything about it, `ms` after his first word, and `offMs` after the last of them was read. */
 export function cameBackAt(ms: number, seat: CameBackSeat, offMs: number | null = null): CameBackNow {
