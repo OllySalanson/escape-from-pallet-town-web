@@ -26,6 +26,7 @@ import { derbyClearedAfter, derbyScore, readDerbyCleared, type DerbyLevel } from
 import { EVERY_HUNTER, type OrdinaryRivalId } from '../world/hunters';
 import { COIN_PRICE, giftWaiting, type PitGift, type PitRecord } from '../base/pitCoins';
 import { readRaidMemory, remembering, type RaidChase, type RaidMarkKind, type RaidMemory, type RaidWalk } from '../world/raidMemory';
+import { STAYING_AWAY_MOST } from '../world/stayingAway';
 import { canWear, readLook, type DressedLook, type PlayerLook } from '../look/look';
 import { billFor, billLine, checkBill, ownedWearables, unownedIn } from '../look/wardrobe';
 import { honoursEarned, honoursWorn, isHonourId, readHonours, type HonourId } from '../look/gymHonours';
@@ -430,6 +431,8 @@ export interface RaidProgress {
   readonly pit?: PitRecord;
   /** What the pit remembers of the raids that went down into it (`world/raidMemory.ts`). */
   readonly raidMemory?: RaidMemory;
+  /** The Pokemon beaten by the road on the last raid, by entity id: not there on the next (`world/stayingAway.ts`). Absent is nobody. */
+  readonly stayingAway?: readonly string[];
   /** The last thirty raids: who and what went, came home and was lost (`run/raidLog.ts`). Absent is none. */
   readonly raidLog?: readonly RaidLogEntry[];
   /**
@@ -3165,7 +3168,8 @@ export class SaveManager {
     const restocked = Object.entries(after)
       .map(([itemId, quantity]) => ({ itemId, quantity: quantity - (afterLoss[itemId] ?? 0) }))
       .filter(({ quantity }) => quantity > 0);
-    const raidProgress = countShortRaid(withLog);
+    // Whoever the raid before beat by the road has been away for one: they are back.
+    const raidProgress = { ...countShortRaid(withLog), stayingAway: undefined };
     // And it has paid for nothing, as a raid out before the first hunter has:
     // what is owed - the heal booked against its clock, the ward's bed, Bill's
     // ration - is owed by the next raid that runs. Its length is not known
@@ -3202,6 +3206,8 @@ export class SaveManager {
           readonly ending: { readonly kind: RaidMarkKind; readonly line: string };
           /** The hunter after the player, for the pit's replay (`world/raidMemory.ts`). */
           readonly chased?: RaidChase;
+          /** Whoever was beaten by the road, to stay away for the next raid (`world/stayingAway.ts`). */
+          readonly beaten?: readonly string[];
         }
       | undefined = undefined,
     clockMs: number | undefined = undefined,
@@ -3216,7 +3222,12 @@ export class SaveManager {
       raidProgress = countShortRaid(raidProgress);
     }
     if (memory) {
-      raidProgress = { ...raidProgress, raidMemory: remembering(raidProgress.raidMemory, mapId, memory.walk, memory.ending, memory.chased) };
+      raidProgress = {
+        ...raidProgress,
+        raidMemory: remembering(raidProgress.raidMemory, mapId, memory.walk, memory.ending, memory.chased),
+        // This raid's in place of the last one's, so nobody is away for two.
+        stayingAway: memory.beaten?.length ? memory.beaten : undefined,
+      };
     }
     if (survey && survey.width > 0) {
       raidProgress = {
@@ -4121,6 +4132,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(Array.isArray(value.gymsMet) ? { gymsMet: uniqueStrings(value.gymsMet).filter((id) => gymOf(id) !== undefined) } : {}),
     ...(Array.isArray(value.huntersMet) ? { huntersMet: uniqueStrings(value.huntersMet).filter((id) => EVERY_HUNTER.some((rival) => rival.id === id)) } : {}),
     ...(value.raidMemory === undefined ? {} : { raidMemory: readRaidMemory(value.raidMemory) }),
+    ...(Array.isArray(value.stayingAway) ? { stayingAway: uniqueStrings(value.stayingAway).slice(0, STAYING_AWAY_MOST) } : {}),
     ...(readRaidLog(value.raidLog) === undefined ? {} : { raidLog: readRaidLog(value.raidLog) }),
     ...(typeof value.welcomedHomeFrom === 'string' ? { welcomedHomeFrom: value.welcomedHomeFrom } : {}),
     ...(taleToldFrom(value.arenaTaleTold) === undefined ? {} : { arenaTaleTold: taleToldFrom(value.arenaTaleTold) }),
