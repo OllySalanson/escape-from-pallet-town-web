@@ -5035,15 +5035,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.villageCall = advanceCalls(this.villageCall, {
       deltaMs,
       nowMs: this.runSession?.manager.snapshot().elapsedMs ?? 0,
-      // And nothing while TEAM PLANET are on the screen: "Baskets! Good baskets!"
-      // was stood on the pair as they ran off with the only look anybody gets
-      // at them (the newcomer of 22 Dec 2026, finding 13). And the whole street goes
-      // quiet the moment a hunter has seen the player, and stays so while they are
-      // after them or the clock is out: "Turnips! Get your turnips!" were the
-      // biggest words on the screen as BLUE came for somebody for the first time
-      // ever (the first ten minutes watched as one film, 22 Dec 2026).
-      frozen:
-        this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.landingBreathMs !== undefined || this.planetHasTheStage() || this.isHunted() || this.runSession?.manager.isEnraged === true,
+      frozen: this.streetHushed(),
       callers,
       random: Math.random,
       landing: this.landing,
@@ -5052,6 +5044,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.runSession && this.villageCall.said) {
       this.runSession.callsSaid = this.villageCall.said;
     }
+  }
+
+  /**
+   * Whether something bigger than the street has the player. Nothing is called while
+   * TEAM PLANET are on the screen: "Baskets! Good baskets!" was stood on the pair as they
+   * ran off with the only look anybody gets at them (the newcomer of 22 Dec 2026, finding
+   * 13). And the whole street goes quiet the moment a hunter has seen the player, and stays
+   * so while they are after them or the clock is out: "Turnips! Get your turnips!" were the
+   * biggest words on the screen as BLUE came for somebody for the first time ever (the
+   * first ten minutes watched as one film, 22 Dec 2026).
+   */
+  private streetHushed(): boolean {
+    return (
+      this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.landingBreathMs !== undefined || this.planetHasTheStage() || this.isHunted() || this.runSession?.manager.isEnraged === true
+    );
   }
 
   /** Whether TEAM PLANET are running by, in sight or still talking (`world/planetSightingView.ts`): the street hushes for them. */
@@ -5407,11 +5414,29 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         { width: this.scale.width, height: this.scale.height },
         () => ({ x: this.cameras.main.worldView.x, y: this.cameras.main.worldView.y }),
         RAID_BIRD_CROSSING_MS,
+        () => this.birdKeepsOff(),
       );
     }
     if ((this.currentArea()?.kind ?? 'outdoors') === 'outdoors') {
       this.bird?.update(deltaMs);
     }
+  }
+
+  /**
+   * Whether the bird waits. It is only a bird, and it flew right through the second the
+   * MEDICINE BAG is held up (22 Dec 2026): so none sets off that could still be in the air
+   * as the player gets to what the raid is out for, nor until the hunter that brings has
+   * come, nor over anything the street hushes for, nor in the last minute.
+   */
+  private birdKeepsOff(): boolean {
+    const session = this.runSession;
+    const thing = this.guidedMissionThing()?.position;
+    return (
+      this.streetHushed() ||
+      this.inTheLastMinute() ||
+      (session?.liftHeard === true && session.liftChaseCome !== true) ||
+      (thing !== undefined && Math.abs(thing.x - this.currentTile.x) + Math.abs(thing.y - this.currentTile.y) <= RAID_BIRD_CROSSING_MS / STEP_DURATION_MS)
+    );
   }
 
   /** Light out of a bag with something rare in it: a leak while it is being searched for, a beam as it comes to light. */
