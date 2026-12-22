@@ -55,6 +55,21 @@ export const TRADER_NAME = 'TRADER';
 /** His id among the people about THE HARBOUR (`base/harbourLife.ts`). */
 export const TRADER_ID = 'trader';
 
+/** Who went and who came, for the harbour to show (`feel/tradedAcross.ts`). */
+export interface TradeMade {
+  readonly gave: Traded;
+  readonly got: Traded;
+  /** Sent over and straight back, rather than swapped. */
+  readonly comesBack: boolean;
+  /** It is the one at the player's heel, which is not in two places while it is traded. */
+  readonly isPartner: boolean;
+}
+
+export interface Traded {
+  readonly speciesId: string;
+  readonly isShiny: boolean;
+}
+
 /** The kind a trade and back turns this one into, if trading is what evolves it. */
 export function tradeEvolution(speciesId: string): PokemonBase | undefined {
   const rule = EVOLUTIONS.find((candidate) => candidate.from === speciesId && candidate.trigger.kind === 'trade');
