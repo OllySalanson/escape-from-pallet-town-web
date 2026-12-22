@@ -11653,6 +11653,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         const landing = session.plan?.insertion.position;
         const figures = landing ? firstCatchFigures(this.currentMap.entities, landing).map(({ id }) => id) : [];
         const before = session.firstCatch?.tried ?? [];
+        // One may be knocked out, and OAK says to go gently. The next hangs on: a slow
+        // player who kept to FIGHT knocked out seven running, five and a half minutes of it (22 Dec 2026).
+        const hangsOn = this.outForAPidgey() && (session.firstCatch?.knockedOut === true || session.firstCatch?.hangsOn === true);
         // Nobody meets MISSION 1's PIDGEY with nothing to throw, whatever they packed.
         if (this.outForAPidgey() && carriedBalls(this.bag).length === 0) {
           this.bag.add('poke-ball', 1);
@@ -11665,6 +11668,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           caughtBefore: this.runSession.manager.snapshot().caughtPokemon.length,
           answered: false,
           caught: false,
+          ...(hangsOn ? { hangsOn: true as const } : {}),
         };
       }
     }
@@ -11673,7 +11677,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       speciesId: species,
       level,
       // The first raid's catch teaches itself (`world/firstCatch.ts`).
-      ...(firstCatch ? { lesson: 'catch' as const } : {}),
+      ...(firstCatch ? { lesson: 'catch' as const, ...(this.runSession?.firstCatch?.hangsOn ? { hangsOn: true as const } : {}) } : {}),
       // A legend is a boss you can keep: no ball until it is beaten, then one.
       ...(entity.legendary ? { legendary: true, legendMisses: this.legendMissesOf(species) } : {}),
       ...(secret?.reward?.kind === 'meet' && secret.reward.shiny ? { shiny: true } : {}),
@@ -11997,7 +12001,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return () => (guided ? firstCatchCaughtForMissionLines(missionThingSaid(guided.itemId)) : firstCatchCaughtLines(pidgey.name, exit));
     }
     const another = this.catchComesNext();
-    const next = afterAMissedCatch({ anotherStands: another !== undefined, ballInPack: carriedBalls(this.bag).length > 0 });
+    const next = afterAMissedCatch({
+      anotherStands: another !== undefined,
+      // MISSION 1's is met with one to throw, whatever is left in the pack (`meetPokemon`).
+      ballInPack: this.outForAPidgey() || carriedBalls(this.bag).length > 0,
+    });
     if (next === 'again') {
       // A raid written down before the fight's ending was kept says what it always did.
       const line = firstCatchAgainLine(this.runSession?.firstCatch?.knockedOut !== false);
