@@ -6073,7 +6073,7 @@ export class BattleScene extends Phaser.Scene {
       messages.push(
         ...result.levelsGained.map((level, index) => ({
           // FireRed's sText_PkmnGrewToLv.
-          message: `${grewAs.toUpperCase()} grew to LV. ${level}!`,
+          message: `${grewAs.toUpperCase()} grew to Lv ${level}!`,
           sound: 'levelUp' as const,
           ...(runs && standing ? { onShow: () => this.showLevelUp(standing.ref, pokemon, level, runs[index + 1]) } : {}),
         })),

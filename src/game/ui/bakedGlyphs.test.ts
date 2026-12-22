@@ -16,7 +16,7 @@ import {
 } from './bakedGlyphs';
 import { GAME_FONT } from './gameFont';
 import BAKED from './generated/orangeKidGlyphs.json';
-import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from './screenType';
+import { BIG_FONT_SIZE, CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from './screenType';
 
 const file = BAKED as unknown as BakedFile;
 const fontAt = (size: number): string => `${size}px ${GAME_FONT}`;
@@ -134,6 +134,8 @@ describe('the shipped lettering', () => {
       });
     }
     expect(unshipped).toEqual([]);
+    // An outdoor game's callout is one of two sizes on one line (`OutdoorGameScene.words_`), the bigger read by nothing above.
+    expect(BAKED_STROKES[Number.parseInt(BIG_FONT_SIZE, 10)]).toContain(3);
   });
 
   it('stands every capital and figure on the baseline at one height, at every size', () => {
