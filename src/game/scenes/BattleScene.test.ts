@@ -631,7 +631,7 @@ describe('BattleScene command presentation', () => {
     playOut();
     // Still said, every one of them; only the faint waits to be read again.
     expect(dialog.shownMessages.slice(3)).toEqual(dialog.shownMessages.slice(0, 3));
-    expect(passing.mock.calls.map(([line]) => line)).toEqual(dialog.shownMessages.slice(0, 2));
+    expect(passing.mock.calls.map((call: unknown[]) => call[0])).toEqual(dialog.shownMessages.slice(0, 2));
     expect(timers.filter(({ ms }) => ms === SAID_BLOW_MS)).toHaveLength(1);
     expect(timers.filter(({ ms }) => ms === SAID_LINE_MS)).toHaveLength(1);
   });
