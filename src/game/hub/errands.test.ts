@@ -370,6 +370,17 @@ describe('errands', () => {
     }
   });
 
+  // ₽1000 off the SHOPKEEPER and nothing for the three jobs after it left the
+  // next hat out of reach every time (the balance plan, 22 Dec 2026).
+  it('shares the shop’s first takings over four jobs, and the first of them buys a hat', () => {
+    const paid = ['pattern-book', 'watering-can', 'library-book', 'feed-sack'].map(
+      (id) => ERRANDS.find((errand) => errand.id === id)!.reward.items.find(({ itemId }) => itemId === 'money')?.quantity ?? 0,
+    );
+    expect(paid.every((money) => money > 0)).toBe(true);
+    expect(paid.reduce((sum, money) => sum + money, 0)).toBe(1000);
+    expect(paid[0]).toBeGreaterThanOrEqual(380);
+  });
+
   it('names the move on a gift disc in the capitals the battle says it in', () => {
     // FireRed's own "HM04 contains STRENGTH.", beside a battle's "learned
     // ROCK TOMB!": "Rock Tomb hurls boulders" and "HM01 is Cut." were the
