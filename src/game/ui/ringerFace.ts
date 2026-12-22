@@ -18,6 +18,15 @@ export function ringerFaceMarkup(): string {
   return `<span class="ringer-face" aria-hidden="true" style="--face-top:${top};--face-sheet:url('${publicAssetUrl(characterDesignAssetPath('prof-oak'))}')"></span>`;
 }
 
+/**
+ * Whether a lit key is somebody calling, and so wears their face: Oak's alone.
+ * PACK is lit by a hurt partner that wants what is in it
+ * (`WorldScene.medicineItWants`), and keeps its own picture.
+ */
+export function hasRinger(label: string): boolean {
+  return label === 'OAK';
+}
+
 /** The face's own size, in its pixels. */
 export const RINGER_FACE = 16;
 

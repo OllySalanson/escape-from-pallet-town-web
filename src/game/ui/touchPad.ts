@@ -4,7 +4,7 @@ import { sendKey, type KeyTarget } from '../input/syntheticKeys';
 import { asExtra, dimsTouchTray, givesUpTouchTray, hasTouchShortcuts, sameShortcuts, withMoment, type TouchShortcut } from '../input/touchShortcuts';
 import { helpLineKeys } from '../input/touchWords';
 import { screenKeyLines } from './menuWords';
-import { ringerFaceMarkup, ringerFaceUnit } from './ringerFace';
+import { hasRinger, ringerFaceMarkup, ringerFaceUnit } from './ringerFace';
 import { arrowRuns, bottomEdgeRuns, crossRuns, discRuns, iconRuns, outlineRuns, runsPath, topEdgeRuns, type PadIcon, type PixelRun } from './touchPadArt';
 
 /**
@@ -890,8 +890,8 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
             chip.dataset.key = shortcut.code;
           }
           chip.classList.toggle('is-open', screenUp && shortcut.code === openedBy);
-          // Ringing, it wears the face of whoever is calling beside its word.
-          const face = shortcut.ringing ? document.createElement('span') : null;
+          // Oak's, while he rings, wears his face beside its word.
+          const face = shortcut.ringing && hasRinger(shortcut.label) ? document.createElement('span') : null;
           if (face) {
             const chipSize = {
               width: Math.floor((box.width - gap * (columns - 1)) / columns),

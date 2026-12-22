@@ -57,6 +57,15 @@ describe('the controls bar', () => {
     expect(calm).toContain('radio-mast');
   });
 
+  it('leaves PACK its own picture while a hurt partner has it lit beside a ringing Oak', () => {
+    const markup = controlsBarMarkup([{ ...letterShortcut('O', 'OAK'), ringing: 'lit' }, { ...letterShortcut('B', 'PACK'), ringing: 'lit' }], []);
+    const pack = markup.slice(markup.indexOf('data-key="KeyB"'));
+    expect(markup.match(/is-ringing/g)).toHaveLength(2);
+    expect(markup.match(/ringer-face/g)).toHaveLength(1);
+    expect(pack).toContain('raid-pack');
+    expect(pack).not.toContain('ringer-face');
+  });
+
   it('shows the team as the party\'s icons, and pressing it is P', () => {
     const markup = controlsBarMarkup(yard, [squirtle, { ...squirtle, name: 'Pikachu', base: { id: 'pikachu' }, currentHp: 0, isFainted: true }]);
     expect(markup).toContain('class="cb-team" data-key="KeyP"');
@@ -135,8 +144,13 @@ describe('the key that rings, for the frame where no bar stands', () => {
   const raid = (ringing?: 'ring' | 'lit') => ({ touchShortcuts: () => [{ ...letterShortcut('O', 'OAK'), ...(ringing ? { ringing } : {}) }, letterShortcut('L', 'LOOK')] });
 
   it('is Oak\'s key while he rings, shaking and then lit', () => {
-    expect(ringingKey([running(raid('ring'))])).toEqual({ code: 'KeyO', ringing: 'ring' });
-    expect(ringingKey([running(raid('lit'))])).toEqual({ code: 'KeyO', ringing: 'lit' });
+    expect(ringingKey([running(raid('ring'))])).toEqual({ code: 'KeyO', label: 'OAK', ringing: 'ring' });
+    expect(ringingKey([running(raid('lit'))])).toEqual({ code: 'KeyO', label: 'OAK', ringing: 'lit' });
+  });
+
+  it('is PACK while a hurt partner wants what is in it, whatever Oak has to say', () => {
+    const both = { touchShortcuts: () => [{ ...letterShortcut('O', 'OAK'), ringing: 'lit' as const }, { ...letterShortcut('B', 'PACK'), ringing: 'lit' as const }] };
+    expect(ringingKey([running(both)])).toEqual({ code: 'KeyB', label: 'PACK', ringing: 'lit' });
   });
 
   it('is none while he has no news', () => {
