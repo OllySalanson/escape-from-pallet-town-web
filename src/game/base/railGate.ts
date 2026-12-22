@@ -5,7 +5,8 @@ import type { GridPosition } from '../movement/gridMovement';
  * the runner (the captain's pick of 22 Dec 2026). It is a Poké Ball split down
  * the middle, half on each leaf, between two great posts with a fire on each.
  * Coming up the runner to it, it swings open out over the pit, and the way in
- * is plain without a word: the carpet runs through the gate and off the edge.
+ * is plain: the carpet runs through the gate and off the edge, an arrow in it is
+ * lit, and through the first two raids `[SPACE] JUMP` is on the screen.
  *
  * It is never "not for you". The one time it stands shut to somebody walking up
  * to it is a new game with a partner still to choose, whose three Poké Balls
@@ -45,6 +46,9 @@ export const GATE_POSTS: readonly { readonly x: number; readonly y: number; read
   height: 24,
 }));
 
+/** How far from its middle the gate reaches, a post's own width past where it stands. */
+const GATE_POST_REACH = 40;
+
 /** How far below a post's fire its cap is: the brazier's own height. */
 export const GATE_FIRE_RISE = 5;
 
@@ -55,6 +59,12 @@ export function isGateTile(tile: GridPosition): boolean {
 /** Whether a tile is in the gate or straight in front of it, at the head of the runner. */
 export function beforeTheGate(tile: GridPosition): boolean {
   return isGateTile(tile) || isGateTile({ x: tile.x, y: tile.y - 1 });
+}
+
+/** Whether a point of the hall is on the gate as it is drawn, posts and all: a big thing in the way of the pit, and what a finger at the door goes for. */
+export function onTheGate(x: number, y: number): boolean {
+  const [{ height }] = GATE_POSTS;
+  return Math.abs(x - GATE_MIDDLE_X) <= GATE_POST_REACH && y >= GATE_FOOT_Y - height - GATE_FIRE_RISE && y < (GATEWAY.y + 1) * TILE;
 }
 
 /** How long the leaves take to swing, either way. */

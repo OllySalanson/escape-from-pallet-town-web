@@ -492,7 +492,7 @@ export async function startExplorerRun(page, { press, until }) {
  * that steps it, and so needs the `wait` that steps it (`walkIntoBase` refuses
  * a paused loop without one).
  */
-export async function deploy(page, url, { press, click, until, wait, paused = false, insertion, offered = false, explorer = false, carryOn = false, beaten = [], opened = [], completed = [], banked, raids, debt, hp, level, moves = [], starter = 'Bulbasaur', lead, team = [], stash = [], pack = [], secure = [], errands = [], owned = [], hunt = [], heard = [], told = [], missions }) {
+export async function deploy(page, url, { press, click, until, wait, paused = false, insertion, offered = false, explorer = false, carryOn = false, beaten = [], opened = [], completed = [], banked, raids, debt, hp, level, moves = [], starter = 'Bulbasaur', lead, team = [], stash = [], pack = [], secure = [], errands = [], owned = [], hunt = [], heard = [], told = [], missions, look = [] }) {
   // A minute, not `waitFor`'s fifteen seconds: on a machine other workers are
   // loading, the title of a freshly reloaded page takes ten to twenty seconds.
   const title = async () => { await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 }); if (paused) await page.evaluate(`${GAME}.pauseLoop()`); };
@@ -543,7 +543,7 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
     `window.__escapeFromPalletTownGame__.scene.getScene('base')?.takeStarterForDriver?.(${JSON.stringify(starter.toLowerCase())}) === true`,
     `the picker to offer ${starter}`,
   );
-  if (insertion || missions !== undefined || beaten.length > 0 || opened.length > 0 || completed.length > 0 || banked !== undefined || raids !== undefined || debt !== undefined || hp !== undefined || level !== undefined || team.length > 0 || stash.length > 0 || errands.length > 0 || owned.length > 0 || hunt.length > 0 || heard.length > 0 || told.length > 0) {
+  if (insertion || missions !== undefined || beaten.length > 0 || opened.length > 0 || completed.length > 0 || banked !== undefined || raids !== undefined || debt !== undefined || hp !== undefined || level !== undefined || team.length > 0 || stash.length > 0 || errands.length > 0 || owned.length > 0 || hunt.length > 0 || heard.length > 0 || told.length > 0 || look.length > 0) {
     await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'the game to write its save');
     // Every other map's front door is what banking the first contract pays, and a
     // drop-in point is offered to whoever has stood on it. The tool cannot tell
@@ -590,6 +590,8 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
       // \`--told=stakes\` is a save Oak has told what his signposts are, which is
       // what lets the board deal THREE POSTS (\`jobNames.mjs\`).
       if (${told.length > 0}) p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), ...${JSON.stringify(told)}])];
+      // \`look: ['red-cap', 'red-vest', ..]\` is dressed in those: a head, a top and trousers (\`look/wearables.ts\`).
+      if (${look.length === 3}) { const [head, top, legs] = ${JSON.stringify(look)}; p.look = { head, top, legs, body: null }; p.wardrobe = [head, top, legs]; }
       if (${JSON.stringify(offered ? null : (insertion ?? null))}) { p.firstContractExtracted = true; p.reachedInsertions = [...new Set([...p.reachedInsertions, ${JSON.stringify(insertion ?? '')}])]; }
       if (${hp !== undefined}) for (const stored of save.stash.pokemon) stored.pokemon.currentHp = Math.min(stored.pokemon.currentHp, ${Number(hp)});
       // --stash=itemId[:n],.. is a player who has banked supplies. The loadout

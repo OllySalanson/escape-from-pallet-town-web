@@ -63,6 +63,17 @@ describe('what Oak still owes a game come back to', () => {
     expect(whatOakOwes(saved({ cloudEarned: 3, cloudLifted: 3, homeLayout: [], errands: [...done(3), wanted(3)] }))).toBe('next-keeper');
   });
 
+  // A veteran closed the tab on "Come in. I'll show you." and Oak walked them past his door (22 Dec 2026, finding 4).
+  it("BROCK's crate home and his workshop not yet shown: in after him first, and then on to whoever is next", () => {
+    const home = BANK_MISSIONS.findIndex(({ bank }) => bank === 'workshop') + 1;
+    const progress = { cloudEarned: home, cloudLifted: home, homeLayout: [], errands: [...done(home), wanted(home)] };
+    expect(whatOakOwes(saved(progress))).toBe('workshop');
+    expect(whatOakOwes(saved({ ...progress, workshopShown: true }))).toBe('next-keeper');
+    // A save from before it was written down, already on its way to the next thing, is not taken back.
+    expect(whatOakOwes(saved({ ...progress, errands: withErrandTold(progress.errands, BANK_MISSIONS[home].errand.id) }))).toBeNull();
+    expect(whatOakOwes(saved({ ...progress, cloudEarned: home + 1, cloudLifted: home + 1, errands: [...done(home + 1), wanted(home + 1)] }))).toBe('next-keeper');
+  });
+
   it('nothing on a game whose first jump or first raid is still what is next, one lost and wanted again, or one with it all done', () => {
     expect(whatOakOwes(saved({ errands: [wanted(0)] }))).toBeNull();
     // Found once and lost with the raid: whoever wants it said so long ago, on a save that has no record of it.

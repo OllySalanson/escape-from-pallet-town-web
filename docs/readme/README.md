@@ -1,58 +1,38 @@
 # The front page's pictures
 
-Everything here is shown on the repository's front page ([README.md](../../README.md)), and all
-of it is the game: screenshots of the real game, and two pieces of art put together from the
-game's own parts. Nothing is drawn by hand, so all of it can be made again when the game changes.
+Everything here is shown on the repository's front page ([README.md](../../README.md)), and all of it is
+the game: its own screens filmed as they run, its own films, and one picture put together from its own
+parts. Nothing is drawn by hand, so all of it can be made again when the game changes. **A picture of a
+screen that no longer looks like that comes off the page, or is made again, in the change that changed it.**
 
-GitHub shows a README in a column 838 pixels wide on a desktop, so every picture is made to be shown
-800 wide: a game screen photographed at 800x512 is the stage at exactly 2x (`src/game/display/stage.ts`),
-and one photographed at 1600x1024 (or 1600x1000) is shown at half size, which is still a whole
-number of screen pixels to the game pixel and stays sharp on a high-density display too.
+GitHub shows a README in a column 838 pixels wide on a desktop, and a browser blurs pixel art it makes
+bigger itself, so every picture is saved at the size it is shown: two pixels to one of the game's at 800
+wide, or one to one at 400.
 
 | File | What it is | Made by |
 |---|---|---|
-| `hero.svg` | The animated banner: Millbrook, in Greystone Vale, drifting by at dusk, the title plate, the raid clock gone red, and Blue chasing the player along the bottom | `tools/readme/drawArt.mjs` |
-| `cast.png` | The four keepers of the base and the five rivals, off the sheets the game draws them from | `tools/readme/drawArt.mjs` |
-| `social-preview.png` | The picture a link to the repository unfurls as (1280x640, the banner's parts at four to one so the title survives a thumbnail). Not shown on the page: GitHub has no API for it, so it is uploaded by hand under Settings, General, Social preview. The same bytes go to `public/social-preview.png`, the published game's own link preview (`index.html`'s `og:image`) | `tools/readme/drawArt.mjs` |
-| `walk.webp` | A walk out of Mill Square in Millbrook, fifteen frames a second of game time, a straight run at a time, round any loot so no find stops it | `tools/playtest/readmeShots.mjs`, then ffmpeg |
-| `quarry.png` | The Quarry in Greystone Peaks, a moment into a raid (1600x1024) | `readmeShots.mjs --part=place --insertion=greystone-vale-the-quarry --window=1600x1024` |
-| `hunter.png`, `battle.png` | The hunters coming out in Millbrook, and a fight with Blue (1600x1024) | `readmeShots.mjs --window=1600x1024`; `battle.png` was taken with the one hunter a raid had before the pack, and `--battle` is what would ask for it again |
-| `harbour.png` | THE RAID ARENA from FOSSIL AVENUE, with every one of Brock's upgrades built, by day (1600x1024) | `harbourTour.mjs --built=all --clock=day --window=1600x1024 --at=readme:28:19`, its `readme.png`: standing on the runner a step below the colosseum's forecourt |
-| `brocks-workshop.png` | Inside Brock's Workshop, every bay built (800x512) | `readmeShots.mjs --part=base --rooms=brocks-workshop` |
-| `the-bench.png` | YOUR TEAM, which the red bench in the Raid Arena opens: three on the team, twenty-one more in the chest (800x512, so the layout a small window gets). The picture before it was of a panel over the hall, which the bench stopped being when it became YOUR TEAM | `teamShots.mjs <build url>?testmode=pixels <out> --window=800x512`, its `01-team.png` |
-| `the-rim.png` | The moment before a jump, over the player's shoulder: a save twenty raids in, by day, with six Pokémon at the edge and THE SHIP'S BELL on Oak's ribbon (1600x1024, shown at half) | `overTheShoulder.mjs <build url> <out> --at=twentieth --sizes=1600x1024 --quick`, its `twentieth-1600x1024-3-at-the-edge.png` |
-| `pack.png` | The pack opened mid-raid, beside the three Potions and three Poké Balls it went out with, with a few finds put in the raid's own bag first: a crate, a roll of linen, a valve, a Super Potion, a Thunder Stone and ₽40 (800x512). Retaken when the pack went onto the wood floor: the picture before it was of a look three redraws old | `readmeShots.mjs` |
-| `map-maker.png` | The map maker with the sample map open at 1X, on the wood floor (1600x1000) | `readmeShots.mjs --part=maker --window=1600x1000` |
-| `extracted.png` | A raid that got out: the stage it opens on (800x512) | `resultMoment.mjs <build dir> <out> --window=800x512`, its `job-800x512.png`: a raid on the vale ended there on the driver's own report of a job done |
-| `raid-lost.png` | A raid that was lost: its card, in the place you were lifted out of (800x512) | `LASTS=9000 node tools/playtest/feel/clip.mjs <build> <out> --moment=loseRaid --window=800x512`, its last picture |
+| `banner.png` | TEAM PLANET's ship over the evening with the harbour's own houses stood round its ring, and whoever is going after it on the hill | `tools/readme/art.mts` |
+| `social-preview.png` | The same picture for a thumbnail: fewer of the game's pixels, each of them four, 1280x640. GitHub shows it when a link to the repository is shared, and has no API for it, so it is uploaded by hand under Settings, General, Social preview. The same bytes are `public/stolen-town.png`, which the game's own link shows (`index.html`'s `og:image`). A chat app keeps a picture by its address, so a new picture there wants a new name | `tools/readme/art.mts` |
+| `trailer.webp` | Twenty seconds of the game with its story in five lines of the title's letters. The cuts are the list at the top of the program | `tools/readme/trailer.mts` |
+| `battle.png`, `harbour.png` | A fight, and a piece of the town coming back out of the cloud: a picture each out of two more filmed moments | `tools/readme/trailer.mts` |
 
 ## Making them again
 
-Photograph a test-mode **build**, never the dev server (`tools/playtest/README.md`, 'Memory'):
+The banner and the shared picture take a second and need nothing:
 
 ```bash
-SCRATCH=...            # somewhere of your own
-VITE_EPTW_TEST_MODE=1 npx vite build --outDir "$SCRATCH/dist"
-mkdir -p "$SCRATCH/root" && cp -r "$SCRATCH/dist" "$SCRATCH/root/escape-from-pallet-town-web"
-python3 -m http.server "$PORT" --directory "$SCRATCH/root" &
-export EPTW_CHROME_LIBS="$(tools/playtest/ensure-libs.sh "$SCRATCH/chrome-libs")"
-URL="http://localhost:$PORT/escape-from-pallet-town-web/"
-
-node tools/playtest/readmeShots.mjs "$URL" "$SCRATCH/shots"                        # 800x512, and the walk's frames
-node tools/playtest/readmeShots.mjs "$URL" "$SCRATCH/big" --window=1600x1024
-node tools/playtest/readmeShots.mjs "$URL" "$SCRATCH/big" --part=base --window=1600x1024
-node tools/playtest/readmeShots.mjs "$URL" "$SCRATCH/shots" --part=base --rooms=brocks-workshop
-node tools/playtest/readmeShots.mjs "$URL" "$SCRATCH/big" --part=maker --window=1600x1000
-node tools/playtest/readmeShots.mjs "$URL" "$SCRATCH/big" --part=place --insertion=greystone-vale-the-quarry --window=1600x1024
-
-# The walk, lossless, at the 15 frames a second it was photographed at.
-ffmpeg -framerate 15 -i "$SCRATCH/shots/frames/%03d.png" -c:v libwebp_anim -lossless 1 \
-  -compression_level 4 -loop 0 docs/readme/walk.webp
-
-# The banner, the cast and the link preview, set by the game's own text (so it needs the build too).
-npx vite-node tools/tileset/renderMap.mts -- greystone-vale "$SCRATCH/vale-band.png" 1 --crop=66,147,72,14
-node tools/readme/drawArt.mjs "$SCRATCH/vale-band.png" "$URL"
+npx vite-node tools/readme/art.mts
 ```
 
-Keep every file well under a megabyte; the walk is the heavy one (about 770KB), and is lossless
-WebP because a GIF of the same frames is several times the size.
+The trailer is cut from shots of the running game, filmed on GitHub's machines from a pushed branch
+([tools/playtest](../../tools/playtest/README.md), 'Filmed on GitHub's machine'), and from the story's own
+films, which it draws itself. It wants `ffmpeg`:
+
+```bash
+node tools/playtest/filmOnline.mjs tools/readme/trailerShots.sh "$SCRATCH/shots"
+npx vite-node tools/readme/trailer.mts -- "$SCRATCH/shots/after" --strip="$SCRATCH/strip.png"   # look at it first
+npx vite-node tools/readme/trailer.mts -- "$SCRATCH/shots/after" --write
+```
+
+Keep the trailer under three megabytes, or a phone waits for it. What costs is a screen that scrolls: every
+pixel of it is new in every picture.

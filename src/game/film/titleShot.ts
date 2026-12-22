@@ -1,5 +1,5 @@
 import { DUSK_BAND_HEIGHT, duskAlphaAt, TITLE_TOWN, townDrift, VIGNETTE_REACH, vignetteBands } from '../ui/titleScenery';
-import { LOGO_GAP, LOGO_PAD, logoAt, NAME_EDGE, NAME_SIZE, OVERLINE_FILL, OVERLINE_SIZE } from '../ui/titleLettering';
+import { LOGO_GAP, LOGO_PAD, logoAt, NAME_DEPTH_PX, NAME_EDGE, NAME_SIZE, OVERLINE_FILL, OVERLINE_SIZE } from '../ui/titleLettering';
 import { TITLE_TOWN_BAND } from '../ui/titleTown';
 import { standPerson, stepping } from './figures';
 import type { FilmPainter, FilmSetting, FilmSheet } from './film';
@@ -51,17 +51,49 @@ export const pinchedLetter = (): Picture => stampedWords('L', OVERLINE_SIZE, TIT
 /** Where on the ring it rides, between two of the six. */
 export const PINCHED_AT = 1 / 12;
 
-interface Letter {
+export interface Letter {
   readonly coats: Coats;
   readonly x: number;
 }
 
-/** `driftMs` is how long the title had been up: the town goes on from where it had got to. */
-export function openTitleShot({ width, height, sheet }: FilmSetting, driftMs: number): FilmPainter {
+/** The title as a film has it: the town drifting by under its dusk, and the name over it in its own letters, to be taken to pieces. */
+export interface Sign {
+  /** The town `ms` in. */
+  readonly street: (ms: number) => Picture;
+  /** ESCAPE FROM, and where it stands. */
+  readonly overline: { readonly picture: Picture; readonly x: number; readonly y: number };
+  readonly nameX: number;
+  readonly nameY: number;
+  readonly width: number;
+  readonly height: number;
+  /** PALLET TOWN's letters where they belong, and the N where it is not wanted. */
+  readonly letters: readonly Letter[];
+  readonly n: Letter;
+  /** Where the A and the L stand in PLANET TOWN, and how far everything past the N is shoved along to let it in. */
+  readonly aNow: number;
+  readonly lNow: number;
+  readonly shoved: number;
+}
+
+export interface LaidLetter {
+  readonly letter: Letter;
+  readonly x: number;
+  readonly y: number;
+  readonly turn?: number;
+  readonly scale?: number;
+}
+
+/** How crooked they hammered the N in. */
+export const N_LEANS = 0.15;
+/** And how far it stands up out of the line. */
+export const N_STANDS_UP = 2;
+
+/** `driftMs` is how long the title had been up: the town goes on from where it had got to, for `lengthMs`. */
+export function openSign({ width, height, sheet }: FilmSetting, driftMs: number, lengthMs: number): Sign {
   // --- the town, dusk and all, as the title lays it
   const span = Math.max(0, TITLE_TOWN_BAND.width * TILE - width);
   const start = Math.min(span, Math.max(0, Math.round(TITLE_TOWN_BAND.width * TILE * 0.42 - width / 2)));
-  const drifts = Array.from({ length: Math.ceil(TITLE_SHOT_MS / 60) + 2 }, (_step, index) => townDrift(driftMs + index * 60, span, start));
+  const drifts = Array.from({ length: Math.ceil(lengthMs / 60) + 2 }, (_step, index) => townDrift(driftMs + index * 60, span, start));
   const west = Math.floor(Math.min(...drifts) / TILE);
   const east = Math.ceil((Math.max(...drifts) + width) / TILE);
   const top = Math.floor((height - TITLE_TOWN.rows * TILE) / 2);
@@ -70,12 +102,6 @@ export function openTitleShot({ width, height, sheet }: FilmSetting, driftMs: nu
   const dark = duskOver(width, height);
   const street = blank(width, height);
   let laidAt = Number.NaN;
-  const layStreet = (drift: number): void => {
-    if (drift !== laidAt) {
-      laidAt = drift;
-      underDusk(street, town, drift - west * TILE, -top - firstRow * TILE, dark);
-    }
-  };
 
   // --- the name, as its own letters
   const before = setLine('PALLET TOWN', NAME_SIZE);
@@ -83,28 +109,79 @@ export function openTitleShot({ width, height, sheet }: FilmSetting, driftMs: nu
   const over = setLine('ESCAPE FROM', OVERLINE_SIZE);
   const logoWidth = Math.max(before.width, over.width) + LOGO_PAD * 2;
   const logo = logoAt(width, height, logoWidth);
-  const nameX = logo.x + Math.round((logoWidth - before.width) / 2);
-  const nameY = logo.y + LOGO_PAD + over.height + LOGO_GAP;
   const overline = blank(over.width + 4, over.height + 5);
   over.glyphs.forEach((glyph) => stampRound(overline, glyph.ink, 1 + glyph.x, 1 + glyph.y, ink(NAME_EDGE), 1, 1));
   over.glyphs.forEach((glyph) => lay(overline, glyph.ink, 1 + glyph.x, 1 + glyph.y, { colour: ink(OVERLINE_FILL) }));
-  const letters: Letter[] = before.glyphs.map((glyph) => ({ coats: coatsOf(glyph, before.height, TITLE_LETTERING), x: glyph.x }));
-  const [, , lost] = letters;
-  const n: Letter = { coats: coatsOf(after.glyphs[3], after.height, TITLE_LETTERING), x: after.glyphs[3].x };
-  const wide = (letter: Letter): number => letter.coats[0].width;
-  /** A letter by its middle, leaning, a coat at a time with whatever stands beside it. */
-  const layLetters = (screen: Picture, laid: readonly { readonly letter: Letter; readonly x: number; readonly y: number; readonly turn?: number; readonly scale?: number }[]): void => {
-    for (const coat of [0, 1, 2, 3] as const) {
-      for (const { letter, x, y, turn = 0, scale = 1 } of laid) {
-        const picture = letter.coats[coat];
-        if (turn === 0 && scale === 1) {
-          lay(screen, picture, x - STAMP_PAD, y - STAMP_PAD);
-        } else {
-          layTurned(screen, picture, x - STAMP_PAD + picture.width / 2, y - STAMP_PAD + picture.height / 2, scale, turn);
-        }
+
+  return {
+    street: (ms) => {
+      const drift = townDrift(driftMs + ms, span, start);
+      if (drift !== laidAt) {
+        laidAt = drift;
+        underDusk(street, town, drift - west * TILE, -top - firstRow * TILE, dark);
+      }
+      return street;
+    },
+    overline: { picture: overline, x: logo.x + Math.round((logoWidth - over.width) / 2) - 1, y: logo.y + LOGO_PAD - 1 },
+    nameX: logo.x + Math.round((logoWidth - before.width) / 2),
+    nameY: logo.y + LOGO_PAD + over.height + LOGO_GAP,
+    width: before.width,
+    height: before.height,
+    letters: before.glyphs.map((glyph) => ({ coats: coatsOf(glyph, before.height, TITLE_LETTERING), x: glyph.x })),
+    n: theirN(),
+    aNow: after.glyphs[2].x,
+    lNow: after.glyphs[1].x,
+    shoved: after.glyphs[4].x - before.glyphs[4].x,
+  };
+}
+
+/** The N they brought with them. */
+export function theirN(): Letter {
+  const { glyphs, height } = setLine('PLANET TOWN', NAME_SIZE);
+  return { coats: coatsOf(glyphs[3], height, TITLE_LETTERING), x: glyphs[3].x };
+}
+
+/** What the title's sign says while the town is still TEAM PLANET's, as they left it: laid out as the title lays its own, with which of its pixels are the letters' faces for the shine to run along. */
+export function planetLogo(): { readonly picture: Picture; readonly faces: Uint8Array; readonly name: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } } {
+  const line = setLine('PLANET TOWN', NAME_SIZE);
+  const over = setLine('ESCAPE FROM', OVERLINE_SIZE);
+  const width = Math.max(line.width, over.width) + LOGO_PAD * 2;
+  const name = { x: Math.round((width - line.width) / 2), y: LOGO_PAD + over.height + LOGO_GAP, width: line.width, height: line.height };
+  const picture = blank(width, name.y + name.height + NAME_DEPTH_PX + LOGO_PAD);
+  const laid = line.glyphs.map((glyph, index) => ({
+    letter: { coats: coatsOf(glyph, line.height, TITLE_LETTERING), x: glyph.x },
+    x: name.x + glyph.x,
+    y: name.y - (index === 3 ? N_STANDS_UP : 0),
+    turn: index === 3 ? N_LEANS : 0,
+  }));
+  layLetters(picture, laid);
+  const faces = blank(picture.width, picture.height);
+  layLetters(faces, laid.map(({ letter, ...at }) => ({ ...at, letter: { ...letter, coats: [letter.coats[3], letter.coats[3], letter.coats[3], letter.coats[3]] } })));
+  const overX = Math.round((width - over.width) / 2);
+  over.glyphs.forEach((glyph) => stampRound(picture, glyph.ink, overX + glyph.x, LOGO_PAD + glyph.y, ink(NAME_EDGE), 1, 1));
+  over.glyphs.forEach((glyph) => lay(picture, glyph.ink, overX + glyph.x, LOGO_PAD + glyph.y, { colour: ink(OVERLINE_FILL) }));
+  return { picture, faces: Uint8Array.from(faces.data, (pixel) => (pixel === 0 ? 0 : 1)), name };
+}
+
+/** Letters by their middles, leaning, a coat at a time with whatever stands beside them. */
+export function layLetters(screen: Picture, laid: readonly LaidLetter[]): void {
+  for (const coat of [0, 1, 2, 3] as const) {
+    for (const { letter, x, y, turn = 0, scale = 1 } of laid) {
+      const picture = letter.coats[coat];
+      if (turn === 0 && scale === 1) {
+        lay(screen, picture, x - STAMP_PAD, y - STAMP_PAD);
+      } else {
+        layTurned(screen, picture, x - STAMP_PAD + picture.width / 2, y - STAMP_PAD + picture.height / 2, scale, turn);
       }
     }
-  };
+  }
+}
+
+export function openTitleShot(setting: FilmSetting, driftMs: number): FilmPainter {
+  const { width, height, sheet } = setting;
+  const { street, overline, nameX, nameY, letters, n, aNow, lNow, shoved, ...before } = openSign(setting, driftMs, TITLE_SHOT_MS);
+  const [, , lost] = letters;
+  const wide = (letter: Letter): number => letter.coats[0].width;
 
   // --- who and what
   const him = sheet({ kind: 'person', design: 'planet-grunt' });
@@ -115,10 +192,6 @@ export function openTitleShot({ width, height, sheet }: FilmSetting, driftMs: nu
   const load = ringLoad(sheet, 0.62, 0);
   const pinched: Riding = { picture: pinchedLetter(), place: PINCHED_AT, scale: 0.8 };
   const takenTo = ridingAt(PINCHED_AT, L_TAKEN[1], radius);
-  const aNow = after.glyphs[2].x;
-  const lNow = after.glyphs[1].x;
-  /** Everything after the N is shoved along to let it in. */
-  const shoved = after.glyphs[4].x - before.glyphs[4].x;
   const headroom = nameY - 2;
   const heStands = { from: letters[1].x + 12, to: aNow + 12 };
   const sheStands = letters[7].x + 10;
@@ -151,11 +224,10 @@ export function openTitleShot({ width, height, sheet }: FilmSetting, driftMs: nu
       y: Math.round(lerp(lerp(arrives.y - radius * 2.9, arrives.y, come), moored.y, sunk)) + Math.round(Math.sin(ms / 420) * 1.6 * come),
     };
 
-    layStreet(townDrift(driftMs + ms, span, start));
     if (jolt.x !== 0 || jolt.y !== 0) {
       screen.data.fill(DUSK);
     }
-    lay(screen, { ...street, solid: true }, jolt.x, jolt.y);
+    lay(screen, { ...street(ms), solid: true }, jolt.x, jolt.y);
     // Its shadow goes over the town ahead of it, ring and all.
     shadowOf(screen, lerp(width * 1.25, width * 0.4, come), lerp(-20, moored.y, come) + sunk * radius * 0.55, radius * 1.3);
 
@@ -170,7 +242,7 @@ export function openTitleShot({ width, height, sheet }: FilmSetting, driftMs: nu
     });
 
     // --- the name
-    lay(screen, overline, logo.x + Math.round((logoWidth - over.width) / 2) - 1 + jolt.x, logo.y + LOGO_PAD - 1 + jolt.y);
+    lay(screen, overline.picture, overline.x + jolt.x, overline.y + jolt.y);
     const at = (x: number): number => nameX + x + jolt.x;
     const row = nameY + jolt.y;
     const flying = share(ms, ...A_FLIES);
@@ -193,7 +265,7 @@ export function openTitleShot({ width, height, sheet }: FilmSetting, driftMs: nu
       laid.push({ letter: spare, x: at(spare.x), y: row });
     }
     if (falls >= 1) {
-      laid.push({ letter: n, x: at(n.x), y: row - 2, turn: 0.15 + rocking });
+      laid.push({ letter: n, x: at(n.x), y: row - N_STANDS_UP, turn: N_LEANS + rocking });
     }
     layLetters(screen, laid);
     if (going > 0 && going < 1) {
@@ -206,7 +278,7 @@ export function openTitleShot({ width, height, sheet }: FilmSetting, driftMs: nu
     sparkle(screen, ship.x + takenTo.x, ship.y + takenTo.y, ms - L_TAKEN[1]);
     if (falls > 0 && falls < 1) {
       const j = easeIn(falls);
-      layLetters(screen, [{ letter: n, x: lerp(ship.x - 40, at(n.x), j), y: lerp(-60, row - 2, j), turn: lerp(-1.4, 0.15, j), scale: lerp(2, 1, j) }]);
+      layLetters(screen, [{ letter: n, x: lerp(ship.x - 40, at(n.x), j), y: lerp(-60, row - N_STANDS_UP, j), turn: lerp(-1.4, N_LEANS, j), scale: lerp(2, 1, j) }]);
     }
 
     // --- the pair on top of it
@@ -318,7 +390,7 @@ export function shadowOf(to: Picture, x: number, y: number, radius: number): voi
 }
 
 /** Dust knocked up where something landed `ms` ago. */
-function dust(to: Picture, x: number, y: number, ms: number, puffs: number, salt: number): void {
+export function dust(to: Picture, x: number, y: number, ms: number, puffs: number, salt: number): void {
   if (ms < 0 || ms > 460) {
     return;
   }

@@ -139,6 +139,22 @@ describe('the picture at the rail before the first jump', () => {
     expect(firstJumpPlates({ ...newSave, risked: [], packAtRisk: false }).map(({ kind }) => kind)).toEqual(['safe', 'home']);
   });
 
+  // "TAKE EEVEE?" over a SAFE plate of CHARMANDER and "+1" (a veteran, 22 Dec 2026).
+  it('puts whoever is asked about first on the plate they are on, so a full plate never leaves them out', () => {
+    const asked = {
+      ...newSave,
+      safePokemon: [
+        { id: 'charmander-1', name: 'Charmander', species: 'charmander' },
+        { id: 'eevee-1', name: 'Eevee', species: 'eevee' },
+      ],
+      homePokemon: [{ id: 'pidgey-1', name: 'Pidgey', species: 'pidgey' }],
+    };
+    const safe = (id?: string) => firstJumpPlates({ ...asked, asked: id })[0].things.map(({ name }) => name).slice(0, 2);
+    expect(safe('eevee-1')).toEqual(['EEVEE', 'CHARMANDER']);
+    expect(safe()).toEqual(['CHARMANDER', 'EEVEE']);
+    expect(safe('pidgey-1')).toEqual(['CHARMANDER', 'EEVEE']);
+  });
+
   const measures: KitMeasures = { inset: 3, gap: 3, between: 8, lead: 16, thing: (thing) => ('pokemon' in thing.picture ? 26 : 16) + (thing.count > 1 ? 13 : 0), more: () => 12 };
 
   it("lays a new save's kit in one row well inside the box, plates side by side", () => {

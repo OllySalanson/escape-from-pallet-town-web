@@ -21,7 +21,7 @@ lose a raid or two, and then:
 Choose **MAKE A MAP** on the title screen, build something, play it with **WALK IT** or **RAID IT**,
 and when the checklist is happy, press **Send it in**. Maps are sent from inside the game, not as
 pull requests: once one is approved it is added for everybody under **PLAYER MAPS**, with your name
-on it. More on that in the [README](README.md#draw-your-own-map).
+on it.
 
 ## Write some code
 
