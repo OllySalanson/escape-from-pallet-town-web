@@ -22,15 +22,19 @@ yours and throws you off it. It is still split when you are back in your own sho
 **After that you know who it is before you see him.** Two knuckles crack, the ground thuds twice, and with
 each thud broken rock comes in over the edge of the screen on the side he is on. It never stops you.
 
-| BRUNO is over there, on the left | BRUNO has seen you |
-| --- | --- |
-| ![](near-1280x720.png) | ![](seen-1280x720.png) |
+| BRUNO is over there, on the left | The same by night | BRUNO has seen you |
+| --- | --- | --- |
+| ![](near-1280x720.png) | ![](near-night-1280x720.png) | ![](seen-1280x720.png) |
 
-**At home** the card says whose MANKEY that was. "What beat you?" has some air above it now, whoever it was.
+**At home** the card says whose MANKEY that was, and so does getting out with BRUNO right behind you.
+"What beat you?" has some air above it now, whoever it was: it sat right up against
+[LORELEI's band](../card-after-1280x720.png).
 
 | Before | After |
 | --- | --- |
 | ![](card-before-1280x720.png) | ![](card-after-1280x720.png) |
+
+![](tail-1280x720.png)
 
 ## How they were made
 
