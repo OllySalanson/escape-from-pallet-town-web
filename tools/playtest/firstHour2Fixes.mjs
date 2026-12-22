@@ -68,7 +68,7 @@ try {
     await until(`${sceneIs('base')} && ${base}.ready`, 'the base again');
   };
   // Out twice and home twice, with the hall's first words heard, so nobody explains the room again.
-  const hasBeenOut = `save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } }; save.raidProgress.benchRaids = 9; save.raidProgress.arenaIntroSeen = true;
+  const hasBeenOut = `save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } }; save.raidProgress.arenaIntroSeen = true;
     save.raidProgress.firstWordsHeard = [...new Set([...(save.raidProgress.firstWordsHeard ?? []), 'loadout'])];`;
   // Every ball the vault holds thrown, which is how a catch-happy newcomer gets here.
   const noBalls = `for (const id of Object.keys(save.stash.items)) if (/ball$/.test(id)) delete save.stash.items[id];`;

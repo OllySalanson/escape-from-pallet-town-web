@@ -1,3 +1,4 @@
+import { onAButton } from '../ui/fireRedCaps';
 import { codeForHintKey } from './syntheticKeys';
 
 /**
@@ -94,7 +95,7 @@ export function shortcutsInHint(hint: string): TouchShortcut[] {
   for (const match of hint.matchAll(/\[([A-Z0-9])\]\[([A-Z0-9])\]\s+([^[\n]*?)(?=\s{2,}|\s*\[|\s*\n|\s*$)/g)) {
     const back = codeForHintKey(match[1]);
     const next = codeForHintKey(match[2]);
-    const label = match[3].trim();
+    const label = onAButton(match[3].trim());
     if (back && next && label) {
       found.push({ code: back, label: `< ${label}` }, { code: next, label: `${label} >` });
     }
@@ -102,7 +103,7 @@ export function shortcutsInHint(hint: string): TouchShortcut[] {
   const pattern = /(?<!\])\[([A-Z0-9]|TAB)\]\s+([^[\n]*?)(?=\s{2,}|\s+·\s|\s*\[|\s*\n|\s*$)/g;
   for (const match of hint.matchAll(pattern)) {
     const code = codeForHintKey(match[1]);
-    const label = match[2].trim();
+    const label = onAButton(match[2].trim());
     if (code && label) {
       found.push({ code, label });
     }
@@ -121,7 +122,7 @@ export function shortcutsInHint(hint: string): TouchShortcut[] {
  */
 export function spaceInHint(hint: string): TouchShortcut[] {
   const match = /\[SPACE\]\s+([^[\n]*?)(?=\s{2,}|\s+·\s|\s*\[|\s*\n|\s*$)/.exec(hint);
-  const label = match?.[1].trim();
+  const label = onAButton(match?.[1].trim() ?? '');
   return label ? [{ code: 'Space', label, extra: true }] : [];
 }
 

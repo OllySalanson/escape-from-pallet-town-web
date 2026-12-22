@@ -396,18 +396,18 @@ export function reedmere(): MapcraftResult {
       ],
       pokemon: [
         // The yard's Pidgey and the Hummock's Psyduck, as they were.
-        { x: 42, y: 7, species: 'pidgey', beat: { everyMs: 1500, roam: [[1, 0]] } },
+        { x: 42, y: 7, species: 'pidgey', level: 8, beat: { everyMs: 1500, roam: [[1, 0]] } },
         { x: 29, y: 13, species: 'psyduck', beat: { everyMs: 2700, roam: [[0, -1]] } },
         // What the reeds are full of, standing where a raid wading them meets it.
         { x: 24, y: 19, species: 'venonat', level: 8 },
         { x: 8, y: 14, species: 'oddish', level: 7 },
-        { x: 40, y: 18, species: 'venonat', beat: { everyMs: 2100, roam: [[0, 1]] } },
+        { x: 40, y: 18, species: 'venonat', level: 8, beat: { everyMs: 2100, roam: [[0, 1]] } },
         // Pond Boy's Poliwag, and the Drain's Slowpoke, who has not moved since the Drain was dug.
-        { x: 56, y: 11, species: 'poliwag', beat: { everyMs: 1900, roam: [[-1, 0]] } },
-        { x: 49, y: 16, species: 'slowpoke' },
+        { x: 56, y: 11, species: 'poliwag', level: 8, beat: { everyMs: 1900, roam: [[-1, 0]] } },
+        { x: 49, y: 16, species: 'slowpoke', level: 8 },
         // The frog pools.
         { x: 52, y: 28, species: 'poliwag', level: 8, beat: { everyMs: 1400, roam: [[0, 1]] } },
-        { x: 58, y: 27, species: 'poliwag', beat: { everyMs: 1700, roam: [[-1, 0], [-1, 1]] } },
+        { x: 58, y: 27, species: 'poliwag', level: 8, beat: { everyMs: 1700, roam: [[-1, 0], [-1, 1]] } },
         { x: 55, y: 28, species: 'poliwhirl', level: 11 },
         // The staithe's cat, who knows what is in the barrels.
         { x: 42, y: 27, species: 'meowth', beat: { everyMs: 1800, roam: [[1, 0]] } },
@@ -422,9 +422,9 @@ export function reedmere(): MapcraftResult {
         { x: 40, y: 54, species: 'diglett', beat: { everyMs: 1300, roam: [[-1, 0], [-2, 0]] } },
         { x: 38, y: 53, species: 'diglett', level: 8, beat: { everyMs: 1600, roam: [[1, 0]] } },
         // The real ducks on Tess's pond: a Farfetch'd on the bank, and she has counted.
-        { x: 22, y: 49, species: 'farfetchd', beat: { everyMs: 2600, roam: [[1, 0]] } },
+        { x: 22, y: 49, species: 'farfetchd', level: 8, beat: { everyMs: 2600, roam: [[1, 0]] } },
         // The withy beds' caterpillars.
-        { x: 4, y: 40, species: 'metapod' },
+        { x: 4, y: 40, species: 'metapod', level: 8 },
         { x: 10, y: 39, species: 'caterpie', level: 7, beat: { everyMs: 2400, roam: [[0, 1]] } },
         // A Bellsprout by the oak.
         { x: 52, y: 40, species: 'bellsprout', level: 8 },

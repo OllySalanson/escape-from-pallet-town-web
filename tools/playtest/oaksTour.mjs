@@ -40,9 +40,9 @@
 // workshop: up to his bench, the parts of his next build hop from his crate
 // into its chalked bay, his screen opens on it and is closed, and out of his
 // door Oak walks them on to the ANGLER, having come back to the rail from his
-// lab to meet them. Any mission up to
-// the fourteenth plays the same walk, read off the ladder (--mission=6 is
-// Bill's, on his one-tile quay). --mission=14 has nobody to walk on to: it is
+// lab to meet them. From the fourth to the thirteenth nobody is walked any more:
+// they wait at the rail (22 Dec 2026), and `wayHome.mjs` plays that, so here
+// those are only for a build from before it, with --before. --mission=14 has nobody to walk on to: it is
 // the harbour's ending, every mission's thing up over the player's head and
 // fireworks over the harbour, then Oak says it was the last of the cloud, and
 // walks them to THE RAID ARENA and up its hall to the telescope, which swings
@@ -113,6 +113,13 @@ const mission = Number(option('mission') ?? '1');
 // A build from before the tour went on: photograph what it does, and check nothing.
 const before = args.includes('--before');
 const ownWay = args.includes('--own-way');
+// His four goodbyes, one further on at every mission from the third (`OAK_GOODBYES`).
+const oakIsOff = [
+  /^OAK: "I'm off back to my lab\. Well done!"$/,
+  /^OAK: "I'm off! I left the kettle on\."$/,
+  /^OAK: "I'm off for a sit down\. Keep it up!"$/,
+  /^OAK: "I'm off to feed my POKéMON\. Good work!"$/,
+][Math.max(0, mission - 3) % 4];
 const reloadMidWalk = args.includes('--reload');
 // --name=ASH answers the name screen with a name rather than LATER (the local stand-in's, never sent anywhere).
 const typedName = option('name');
@@ -123,6 +130,10 @@ const names = args.includes('--names') || typedName !== undefined || live;
 // this one's walks told it (a mission 1 tour hears four): the tale goes on from there.
 const toldBefore = Number(option('told') ?? '0');
 const LADDER = MISSION_LADDER;
+// From the fourth mission to the last but one nobody is walked: whoever it is waits at the rail (`src/game/base/railMeeting.ts`).
+if (!before && mission > 3 && mission < LADDER.length) {
+  throw new Error(`mission ${mission} is met at the rail: wayHome.mjs --missions=${mission} --to-the-edge plays it, and --before here plays the walk of a build from before 22 Dec 2026`);
+}
 if (!base || !outDir || !(mission >= 1 && mission <= LADDER.length) || ((ownWay || reloadMidWalk) && mission < 3) || (ownWay && reloadMidWalk)) {
   throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--told=N] [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N] [--phone=portrait [--dpr=1]]');
 }
@@ -255,7 +266,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^OAK: "The BOLTHOLE KEY! Let's give it back\."$/,
     /^OAK: "OFFICER! Look what turned up\."$/,
     /^You handed over the BOLTHOLE KEY\.$/,
-    /^OAK: "Well\? Let's see it open!"$/,
+    /^OAK: "Well\? Let's see your house open!"$/,
     /^OAK: "In you go - it's yours!"$/,
     // Said as they come back out of the house to him, not before they go in;
     // his parcel waits for them at his lab's cloud.
@@ -269,7 +280,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
         /^OAK: "BROCK asking for help\? That's a first!"$/,
         /^BROCK: "TEAM PLANET took my tools! BROCK'S CRATE/,
         // His signposts wait until the crate is home: one job at a time.
-        /^OAK: "Back to my lab, then\. Well done!"$/,
+        /^OAK: "I'm off back to my lab\. Well done!"$/,
       ],
   4: [
     /^OAK: "You've got BROCK'S CRATE! Come on, this way!"$/,
@@ -277,17 +288,15 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     // His workshop awake, he takes them in to show them what he builds (the captain, 16 Dec 2026).
     /^BROCK: "Come in\. I'll show you\."$/,
     /^OAK: "Down to the cove! The ANGLER's waiting\."$/,
-    /^ANGLER: "The cloud came down/,
-    // His signposts, and where the job is pinned.
-    /^OAK: "Oh, and my SIGNPOSTS are up all over the vale!"$/,
-    /^OAK: "Touch each one, then come home\. That's THREE POSTS!"$/,
-    /^OAK: "That job's on my board in the lab\. Come and see me!"$/,
+    /^ANGLER: "TEAM PLANET pinched my TACKLE BOX/,
+    // His board, once and in one line.
+    /^OAK: "There's a job on my board too, whenever you like\."$/,
   ],
 }[mission] ?? (ownWay ? [/^OAK: "You've got .*! Come on, this way!"$/, /^OAK: "Off you go, then! I know the way\."$/] : [
   /^OAK: "You've got .*! Come on, this way!"$/,
   /^You handed over /,
   ...(mission < LADDER.length
-    ? [/^OAK: "(?!Back to my lab, then)[^"]*"$/, /^OAK: "Back to my lab, then\. Well done!"$/]
+    ? [/^OAK: "(?!I'm off)[^"]*"$/, oakIsOff]
     : [/^OAK: "That was the last of the cloud! The whole harbour, awake again\."$/, /^OAK: "And every one of them has you to thank\. (?:Now, to the telescope!|I'll be in my lab!)"$/]),
 ]);
 
@@ -374,8 +383,8 @@ try {
       // one raid the driver plays left the harbour showing a newcomer the way to the
       // arena, its red arrow at the screen's edge all through the walk (\`showsTheWayToTheArena\`).
       p.raidRecord = { 'greystone-vale': { deployed: ${mission}, extracted: ${mission}, wiped: 0 } };
-      // Past the third walk, Oak has said what his signposts are (\`oakGoodbye\`).
-      if (${mission} > 3) { p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), 'stakes'])]; }
+      // Past the fourth walk, Oak has said there is a job on his board (\`oakGoodbye\`).
+      if (${mission} > 4) { p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), 'oaksBoard'])]; }
       if (${toldBefore} > 0) p.arenaTaleTold = ${toldBefore};
       ladder.slice(0, ${mission - 1}).forEach((id) => { errand(id, 'completed'); delete save.stash.items[id]; });
       errand(ladder[${mission - 1}], 'started');

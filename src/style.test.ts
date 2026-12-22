@@ -512,6 +512,17 @@ describe("the map maker's zoom buttons", () => {
   });
 });
 
+describe("the touch tray's lit key", () => {
+  it('is lettered in ink whatever else it is: an extra one was cream on cream', () => {
+    // TEAM at the pit's edge, a new phone player, 22 Dec 2026.
+    const extra = stylesheet.indexOf('\n.tp-chip.is-extra {');
+    const both = /\n\.tp-chip\.is-extra\.is-open \{([^}]*)\}/.exec(stylesheet);
+    expect(both?.index).toBeGreaterThan(extra);
+    expect(both?.[1]).toMatch(/color: #221d1e;/);
+    expect(/\n\.tp-chip\.is-open \{([^}]*)\}/.exec(stylesheet)?.[1]).toMatch(/background: #fff1b8;[^]*color: #221d1e;/);
+  });
+});
+
 describe('a type tag', () => {
   /** WCAG 2.x relative luminance of a `#rrggbb` colour. */
   function luminance(hex: string): number {
@@ -715,7 +726,7 @@ describe('the shops and HELP on the wood floor', () => {
 
   it('letters whatever is lit or washed on that floor in the ink of the plate it is', () => {
     expect(body('.pixel-ui.wood-floor .px-body :is(.trader-card, .workshop-card):is(:focus, .is-secured)')).toContain('--ink: var(--raised-ink);');
-    expect(body('.pixel-ui.wood-floor .px-body :is(.part-tag, .workshop-cost):not(.is-short)')).toContain('color: var(--raised-ink);');
+    expect(body('.pixel-ui.wood-floor .px-body :is(.part-tag, .workshop-cost)')).toContain('color: var(--raised-ink);');
     expect(body('.pixel-ui.wood-floor .px-body .px-arming')).toContain('--ink: var(--raised-ink);');
     expect(body('.pixel-ui.wood-floor .px-body .px-arming .px-warning')).toContain('color: var(--wash-red-ink);');
   });

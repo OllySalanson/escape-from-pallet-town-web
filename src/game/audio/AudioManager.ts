@@ -720,6 +720,9 @@ export class AudioManager {
       const filter = context.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.setValueAtTime(tone.frequency, startTime);
+      if (tone.slideTo !== undefined) {
+        filter.frequency.exponentialRampToValueAtTime(tone.slideTo, endTime);
+      }
       noise.connect(filter).connect(envelope);
       source = noise;
     } else {

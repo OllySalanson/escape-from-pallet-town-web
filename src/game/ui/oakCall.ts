@@ -6,7 +6,8 @@ import { ICON_SIZE, iconTextureKey } from './icons';
 import type { Rect } from './labelPlacement';
 import { WIRELESS_PIN_SIZE, paintWirelessPin } from './oakWirelessArt';
 import { WINDOW_INK, WINDOW_PAPER, drawFramedWindow, toCssColor } from './pixelWindow';
-import { WIRELESS_WORDS_WIDTH } from './oakWirelessWords';
+import { WIRELESS_WORDS_WIDTH, oakSpeaksBig, wirelessLaidOut } from './oakWirelessWords';
+import { BIG_SPEECH, speaksBig } from './speechBox';
 import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from './screenType';
 
 /**
@@ -127,7 +128,7 @@ export interface OakLine {
   readonly name?: string;
   readonly tone?: 'red' | 'green';
   readonly picture: CompassPicture;
-  /** His line, laid out in its rows (`wirelessLaidOut`). */
+  /** His line, as he says it: `OakCall` lays it out in its rows. */
   readonly say: string;
 }
 
@@ -219,9 +220,25 @@ export class OakCall {
     this.line = line;
     this.ms = 0;
     this.stays = oakLineStaysMs(line.say);
-    this.wordsText.setText(line.say);
+    this.setWords(line);
     this.nameText.setText(line.name ?? '').setColor(line.tone ? toCssColor(NAME_INKS[line.tone]) : WINDOW_INK);
     this.draw();
+  }
+
+  /**
+   * His line in its rows: as wide as the set's window has them, or, on a
+   * phone, in the size everybody speaks there (`speechBox.ts`) and as wide as
+   * the plate can open.
+   */
+  private setWords(line: OakLine): void {
+    const { width, zoom } = this.scene.scale;
+    if (!speaksBig(zoom)) {
+      this.wordsText.setText(wirelessLaidOut(line.say));
+      return;
+    }
+    const beside = line.name === undefined ? ICON_SIZE + PICTURE_GAP : 0;
+    const room = width - OAK_CALL_MARGIN * 2 - OAK_CALL_SIZE - WORDS_GAP - beside - PAD_RIGHT;
+    this.wordsText.setFontSize(BIG_SPEECH).setWordWrapWidth(room).setText(oakSpeaksBig(line.say, room));
   }
 
   /** Sent away: it goes down as it does on its own. */

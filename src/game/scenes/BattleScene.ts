@@ -130,6 +130,9 @@ import type { SoundEffectName } from '../audio/soundEffects';
 import { getWorldMap } from '../worldMap';
 import { DEFAULT_RAID_PROGRESS, SaveManager, serializePokemon } from '../save/SaveManager';
 import { lostHaulOf } from '../run/lostHaul';
+import { isSkipKey } from '../cutscene/skipPresses';
+import type { RaidMoment } from '../moments/raidMoment';
+import { goUp, type WayUp } from '../moments/riseView';
 import type { RaidFoe } from '../run/raidLog';
 import { favoursInHand } from '../hub/errands';
 import { RunPhase } from '../run/RunManager';
@@ -167,6 +170,7 @@ import {
   carriedBalls,
   usableBattleItems,
 } from '../pokemon/battle/battleItems';
+import { heldTrainerId } from '../world/heldThings';
 import { prizeLeftLine, prizeLine, prizePaidBeforeLine } from '../world/prizeMoney';
 import { Bag, CURRENCY_ITEM_ID, formatMoney, heldItemName, type ItemDefinition, type ItemId } from '../items';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_WIDTH, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
@@ -174,13 +178,25 @@ import { WINDOW_INK, drawFramedWindow, drawPixelWindow } from '../ui/pixelWindow
 import { isFigureSpecies, pokemonIconFrames, POKEMON_ICON_TEXTURE } from '../world/pokemonFigures';
 import { UI } from '../ui/uiPalette';
 import { GAME_FONT } from '../ui/gameFont';
+import { BIG_SPEECH, speaksBig, speechRow } from '../ui/speechBox';
 import { CAPTION_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
 import { KeyPresses } from '../input/KeyPresses';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { fitToRaidOnceHome } from '../hub/recovery';
 import {
+  aboutToUseBriefly,
   BATTLE_PANEL,
   battlePanelFrame,
+  BIG_BUTTON_INSET,
+  bigMenuFit,
+  bigMoveLines,
+  CANCEL_HINT,
+  letLegendGoBriefly,
+  nicknameBriefly,
+  yieldBriefly,
+  type BigMenuFit,
+  type BigMenuKind,
+  battleSpeech,
   NO_BATTLE_ITEMS_MESSAGE,
   PARTY_COLUMNS,
   levelLabel,
@@ -335,6 +351,10 @@ const QUIET_BEAT_MS = 550;
 /** How long a Pokemon flashes white as a stat it raised again rises. */
 const QUIET_FLASH_MS = 120;
 const BAG_ICON_SIZE = 16;
+/** What a thing's count takes under its picture, on a card set big (`bigMenuFit`). */
+const BAG_COUNT_ROOM = 9;
+/** The room its picture takes there, with clear paper before the big letters of its name. */
+const BIG_ICON_ROOM = BAG_ICON_SIZE + 4;
 /** How far a bag card reaches left of its picture. */
 const BAG_CARD_PAD = 1;
 /** The chosen bag card's outline: gold, dark enough to hold on the gold wash. */
@@ -363,6 +383,8 @@ const BATTLE_FONT = GAME_FONT;
 const STARTING_POKE_BALLS = 5;
 /** Long enough for the wipe flash and shake to read before the result screen. */
 const RUN_RESULT_DELAY_MS = 700;
+/** What they are lifted out of a lost raid over (`moments/theRise.ts`): the whole of the fight. */
+const RISE_DEPTH = 1_000;
 /**
  * One leg of an attacker's lunge. It goes out and back twice, and the blow
  * lands as it reaches its target the second time, three legs after the line
@@ -470,6 +492,12 @@ export interface BattleSceneData extends Partial<RaidCarriage> {
    * absent by day, in a room and in any fight for sport.
    */
   wash?: HarbourWash | null;
+  /**
+   * The place the fight started in, to be seen from the air if the raid is lost
+   * in it (`moments/theRise.ts`). Absent indoors, for less motion, in any fight
+   * for sport and in one taken up after a reload.
+   */
+  wayUp?: WayUp;
   /**
    * This fight is being taken up after the page it was in went
    * (`run/raidResume.ts`): the other side as the last resolved turn left it,
@@ -712,6 +740,12 @@ export class BattleScene extends Phaser.Scene {
   /** The buttons a tall screen draws its rows as (`rowButton`); empty on any other. */
   private rowButtons: Phaser.GameObjects.Graphics | undefined;
   private rowButtonRects: readonly { x: number; y: number; width: number; height: number }[] = [];
+  /** Whether every row is drawn as a button, or only the one under the cursor (`bigMenuFit`). */
+  private rowButtonsFramed = true;
+  /** Where a phone's one big line stands with the buttons (`bigMenuFit`), while a menu set big is up. */
+  private bigLine: BigMenuFit['line'] | undefined;
+  /** Rows with no cursor beside them: a bag's cards set big, where the gold is the cursor. */
+  private cursorless = false;
   /** The rows the buttons were drawn for: any other panel since has none. */
   private rowButtonsFor: readonly Phaser.GameObjects.Text[] = [];
   /** Entrances still sliding in to their spots, on the scene's own clock (`slideOntoSpot`). */
@@ -825,6 +859,8 @@ export class BattleScene extends Phaser.Scene {
   private launchedFromWorld = false;
   /** The guard this fight is with (`world/guards.ts`), by its entity id, recorded met only once it is beaten or caught. */
   private guardId: string | null = null;
+  /** Whether the one Pokemon here is somebody's, with no trainer by it (`WildEncounter.whose`). */
+  private foeIsSomebodys = false;
   /** The standing Pokemon this fight is with (`WildEncounter.standing`), if it is one. */
   private standingId: string | null = null;
   private party!: PokemonParty;
@@ -964,6 +1000,9 @@ export class BattleScene extends Phaser.Scene {
   private readonly metThisFight = new Set<number>();
   private readonly activatedPoiIds = new Set<string>();
   private returnLocation: BattleSceneData['returnLocation'];
+  private wayUp: WayUp | undefined;
+  /** The raid is lost, and they are on their way up out of it. */
+  private goingUp: RaidMoment | undefined;
   private returnScene: BattleSceneData['returnScene'];
   private exhibition: BattleSceneData['exhibition'];
   /**
@@ -1221,6 +1260,8 @@ export class BattleScene extends Phaser.Scene {
     this.rivalAceShown = data.rivalAceShown === true;
     this.packedCatch = null;
     this.returnLocation = data.returnLocation;
+    this.wayUp = data.wayUp;
+    this.goingUp = undefined;
     this.returnScene = data.returnScene;
     this.exhibition = data.exhibition;
     setFightForShow(data.exhibition !== undefined);
@@ -1308,6 +1349,7 @@ export class BattleScene extends Phaser.Scene {
     this.launchedFromWorld = Boolean((data.wild || data.trainer) && data.party);
     this.guardId = data.wild?.guard ?? null;
     this.standingId = data.wild?.standing ?? null;
+    this.foeIsSomebodys = data.wild?.whose !== undefined;
     // The whole party rides on the state, so the engine counts the bench as it
     // counts a trainer's: the field emptying is not the battle lost while
     // somebody is left to send in.
@@ -1441,9 +1483,7 @@ export class BattleScene extends Phaser.Scene {
     const trainerOnField = this.trainerPic !== undefined;
     this.commandContainer = this.add.container(0, 0).setDepth(10);
     this.dialog = new DialogBox(this, {
-      ...BATTLE_PANEL,
-      frame: this.dialogFrame(),
-      padding: 12,
+      ...battleSpeech(this.speechStage),
       charsPerSecond: 55,
       indicatorText: 'SPACE ▼',
       // The last panel in the game still stretching a 32x32 texture. At 304x64
@@ -1459,7 +1499,6 @@ export class BattleScene extends Phaser.Scene {
       backgroundColor: UI.paper.value,
       textStyle: {
         fontFamily: BATTLE_FONT,
-        fontSize: DIALOG_FONT_SIZE,
         color: WINDOW_INK,
       },
       indicatorStyle: {
@@ -1567,6 +1606,7 @@ export class BattleScene extends Phaser.Scene {
               return combatant ? [combatant.pokemon.name] : [];
             }),
             trainerOnField,
+            data.wild?.whose,
           )),
       // The weather the fight is already in is said once, on the way in, in the
       // same words a move that brought it on would use. Nothing else announces
@@ -1616,6 +1656,10 @@ export class BattleScene extends Phaser.Scene {
   }
 
   public update(time: number, delta: number): void {
+    if (this.goingUp) {
+      this.goingUp.update();
+      return;
+    }
     // A race the player is in goes on while they fight: the racer does not stop
     // (`world/races.ts`), and the fight's own game time is what it costs.
     chargeFight(this.runSession?.race, delta, this.trainer === undefined);
@@ -2263,7 +2307,7 @@ export class BattleScene extends Phaser.Scene {
     const frame = this.add.graphics().setDepth(5);
     drawFramedWindow(frame, { x, y, width: layout.width, height: layout.height });
     container.add(frame);
-    const nameSize = layout.showsTyping ? CAPTION_FONT_SIZE : '14px';
+    const nameSize = layout.showsTyping ? CAPTION_FONT_SIZE : DIALOG_FONT_SIZE;
     const nameText = this.add
       .text(x + 9, y + layout.nameY, combatant.pokemon.name.toUpperCase(), {
         fontFamily: BATTLE_FONT,
@@ -2275,9 +2319,9 @@ export class BattleScene extends Phaser.Scene {
     const levelText = this.add
       // Set from the plate's right edge, so a level of any length ends where
       // the HP bar under it ends instead of starting at a guessed column.
-      .text(x + layout.width - 9, y + layout.nameY + 1, levelLabel(combatant.pokemon.level), {
+      .text(x + layout.width - 9, y + layout.nameY + (layout.showsTyping ? 1 : 0), levelLabel(combatant.pokemon.level), {
         fontFamily: BATTLE_FONT,
-        fontSize: layout.showsTyping ? CAPTION_FONT_SIZE : '13px',
+        fontSize: nameSize,
         color: '#202020',
       })
       .setOrigin(1, 0)
@@ -2299,7 +2343,7 @@ export class BattleScene extends Phaser.Scene {
     const hpLabel = this.add
       .text(x + layout.hpLabelX, y + layout.barY - 1, 'HP:', {
         fontFamily: BATTLE_FONT,
-        fontSize: '12px',
+        fontSize: CAPTION_FONT_SIZE,
         color: '#202020',
       })
       .setDepth(6);
@@ -2335,7 +2379,7 @@ export class BattleScene extends Phaser.Scene {
           `${combatant.currentHp}/${combatant.pokemon.maxHp}`,
           {
             fontFamily: BATTLE_FONT,
-            fontSize: layout.showsTyping ? CAPTION_FONT_SIZE : '13px',
+            fontSize: CAPTION_FONT_SIZE,
             color: '#202020',
           },
         )
@@ -2541,6 +2585,9 @@ export class BattleScene extends Phaser.Scene {
     this.pointedRow = undefined;
     this.commandContainer.removeAll(true);
     this.commandContainer.setVisible(true);
+    this.bagCardRects = [];
+    this.bigLine = undefined;
+    this.cursorless = false;
     if (this.mode === 'party') {
       this.commandContainer.add(this.createPartyBox());
       return;
@@ -2553,19 +2600,28 @@ export class BattleScene extends Phaser.Scene {
 
     if (this.mode === 'nickname') {
       this.commandContainer.add(
-        this.createQuestionBox(nicknameQuestionLines(this.state.enemy.pokemon.base.name), NICKNAME_OPTIONS),
+        this.createQuestionBox(
+          nicknameQuestionLines(this.state.enemy.pokemon.base.name),
+          NICKNAME_OPTIONS,
+          nicknameBriefly(this.state.enemy.pokemon.base.name),
+        ),
       );
       return;
     }
 
     if (this.mode === 'yield') {
-      this.commandContainer.add(this.createQuestionBox(yieldQuestionLines(this.exhibition?.stake ?? ''), YIELD_OPTIONS));
+      const stake = this.exhibition?.stake ?? '';
+      this.commandContainer.add(this.createQuestionBox(yieldQuestionLines(stake), YIELD_OPTIONS, yieldBriefly(stake)));
       return;
     }
 
     if (this.mode === 'let-go') {
       this.commandContainer.add(
-        this.createQuestionBox(letLegendGoQuestionLines(this.state.enemy.pokemon.name), LET_GO_OPTIONS),
+        this.createQuestionBox(
+          letLegendGoQuestionLines(this.state.enemy.pokemon.name),
+          LET_GO_OPTIONS,
+          letLegendGoBriefly(this.state.enemy.pokemon.name),
+        ),
       );
       return;
     }
@@ -2641,9 +2697,103 @@ export class BattleScene extends Phaser.Scene {
     return this.mode === 'moves' || this.mode === 'items' || this.mode === 'balls';
   }
 
+  /** Whether this screen's menus are set big (`bigMenuFit`), as what is said on it is. */
+  private get setsMenusBig(): boolean {
+    return speaksBig(this.scale?.zoom);
+  }
+
+  /**
+   * A panel's buttons and its one line, set big for a phone (`bigMenuFit`).
+   * `labels` are its rows, each its words or its words then shorter ways of
+   * saying them; `over` is a question the rows answer, and a list of moves or
+   * things has its line under them instead (`refreshMoveGuidance`).
+   */
+  private addBigMenu(
+    into: Phaser.GameObjects.Container,
+    kind: BigMenuKind,
+    labels: readonly (string | readonly string[])[],
+    { start = 0, over }: { readonly start?: number; readonly over?: string | readonly string[] } = {},
+  ): void {
+    const fit = bigMenuFit(this.screenSize, labels.length, kind, over !== undefined);
+    const words = (x: number, y: number, said: string, color: string, fontSize: string = BIG_SPEECH): Phaser.GameObjects.Text => {
+      const text = this.add.text(x, COMMAND_Y + y, said, { fontFamily: BATTLE_FONT, fontSize, color });
+      into.add(text);
+      return text;
+    };
+    this.rowButtons = this.add.graphics();
+    into.add(this.rowButtons);
+    this.rowButtonRects = fit.buttons.map((button) => ({ ...button, y: COMMAND_Y + button.y }));
+    this.rowButtonsFramed = fit.framed;
+    this.bigLine = fit.line;
+    if (over !== undefined) {
+      words(fit.line.x, fit.line.y, this.fitUnderRows(over), WINDOW_INK);
+    }
+    this.moveGuidanceTexts =
+      kind === 'rows'
+        ? [words(fit.line.x, fit.line.y, '', PANEL_GUIDANCE_INK), words(fit.line.x + fit.line.width, fit.line.y, '', PANEL_GUIDANCE_INK).setOrigin(1, 0)]
+        : [];
+    const bag = kind === 'rows' ? this.bagRowItems(start, labels.length) : undefined;
+    // A bag's card is lit gold round its own picture, and the cursor's column is the picture's.
+    this.cursorless = bag !== undefined;
+    const before = bag ? BIG_ICON_ROOM : this.cursorGutter(BIG_SPEECH);
+    this.commandTexts = labels.map((label, index) => {
+      const button = fit.buttons[index];
+      const ways = typeof label === 'string' ? [label] : label;
+      const left = button.x + BIG_BUTTON_INSET;
+      const middle = button.y + button.height / 2;
+      const item = bag?.[index];
+      let said = ways;
+      if (item !== undefined) {
+        // How many, small under its picture as the pack has it, where the button is deep enough for both.
+        const under = fit.framed;
+        const top = Math.floor(middle - (under ? BAG_ICON_SIZE + BAG_COUNT_ROOM : BAG_ICON_SIZE) / 2);
+        into.add(this.add.image(left + BAG_ICON_SIZE / 2, COMMAND_Y + top + BAG_ICON_SIZE / 2, iconTextureKey(itemIconName(item))));
+        if (under) {
+          const count = words(left, top + BAG_ICON_SIZE - 2, `×${this.bag.count(item)}`, WINDOW_INK, CAPTION_FONT_SIZE);
+          count.setX(left + Math.floor((BAG_ICON_SIZE - Math.ceil(count.width)) / 2));
+          said = ways.map((way) => way.replace(/ ×\d+$/, ''));
+        }
+      }
+      const room = button.width - BIG_BUTTON_INSET - before;
+      const refused = this.refusesLabel(ways[0]);
+      const text = words(
+        left + (item === undefined ? 0 : BIG_ICON_ROOM),
+        Math.floor(middle - speechRow(BIG_SPEECH) / 2),
+        said.find((way) => this.wordsWidth(way, BIG_SPEECH) <= room) ?? said[said.length - 1],
+        refused ? PANEL_REFUSAL_INK : WINDOW_INK,
+      );
+      if (refused) {
+        (this.refusedRows ??= new WeakSet()).add(text);
+      }
+      // The whole button takes a thumb, not only the words on it.
+      into.add(
+        this.add
+          .zone(button.x, COMMAND_Y + button.y, button.width, button.height)
+          .setOrigin(0, 0)
+          .setInteractive({ useHandCursor: true })
+          .on('pointerover', (pointer?: Phaser.Input.Pointer) => this.lightRow(text, start + index, pointer))
+          .on('pointerout', () => this.unlightRow())
+          .on('pointerdown', () => this.clickRow(start + index)),
+      );
+      return text;
+    });
+    this.rowButtonsFor = this.commandTexts;
+  }
+
   /** `start` is where the rows drawn begin in the whole list, for a row list's later pages. */
   private createCommandBox(labels: readonly string[], start = 0): void {
     this.commandContainer.add(this.createPanelFrame());
+    if (this.setsMenusBig) {
+      const asked = this.mode === 'main' && this.state.unitCount > 1 ? this.chooser()?.pokemon.name : undefined;
+      this.addBigMenu(
+        this.commandContainer,
+        this.isRowListMode ? 'rows' : 'commands',
+        // A spent move says so in its ink where its two dashes do not fit after its name.
+        labels.map((label) => [label, label.replace(/ --$/, '')]),
+        { start, over: asked === undefined ? undefined : whatWillLine(asked) },
+      );
+      return;
+    }
     this.moveGuidanceTexts = this.isRowListMode
       ? [0, 1].map((line) => {
           const layout = moveGuidanceLayout(line, this.screenDepth.grow);
@@ -2679,7 +2829,7 @@ export class BattleScene extends Phaser.Scene {
     if (bag) {
       this.bagCard = this.add.graphics();
       this.commandContainer.add(this.bagCard);
-      const gutter = this.cursorGutter('13px');
+      const gutter = this.cursorGutter(DIALOG_FONT_SIZE);
       this.bagCardRects = labels.map((_, index) => {
         const layout = moveCommandLayout(index, this.screenDepth.grow);
         // On a tall screen the card is the row's whole button (`rowButton`).
@@ -2711,7 +2861,7 @@ export class BattleScene extends Phaser.Scene {
         label,
         {
           fontFamily: BATTLE_FONT,
-          fontSize: this.isRowListMode ? '13px' : DIALOG_FONT_SIZE,
+          fontSize: DIALOG_FONT_SIZE,
           color: this.refusesLabel(label) ? PANEL_REFUSAL_INK : WINDOW_INK,
           ...(layout
             ? {
@@ -2742,6 +2892,7 @@ export class BattleScene extends Phaser.Scene {
       return text;
     });
     this.rowButtonRects = buttons;
+    this.rowButtonsFramed = true;
     this.rowButtonsFor = this.commandTexts;
   }
 
@@ -2761,6 +2912,9 @@ export class BattleScene extends Phaser.Scene {
     this.rowButtonRects.forEach((rect, index) => {
       // A bag row's card is its own gold (`drawBagCard`).
       const lit = index === cursor && this.bagCardRects.length === 0;
+      if (!lit && !this.rowButtonsFramed) {
+        return;
+      }
       drawPixelWindow(buttons, rect, lit ? { fill: UI.paperLit.value, border: BAG_CARD_EDGE } : { fill: UI.paper.value, border: UI.inkSoft.value });
     });
   }
@@ -2806,10 +2960,9 @@ export class BattleScene extends Phaser.Scene {
     return battlePanelFrame(this.screenSize);
   }
 
-  /** The panel's window as the dialogue box draws it, from the box's own corner at `BATTLE_PANEL`. */
-  private dialogFrame(): ReturnType<typeof battlePanelFrame> {
-    const frame = this.panelFrame;
-    return { ...frame, x: frame.x - BATTLE_PANEL.x, y: frame.y - BATTLE_PANEL.y };
+  /** The screen what is said is set for: its size, and how big the browser draws a pixel of it. */
+  private get speechStage(): Parameters<typeof battleSpeech>[0] {
+    return { ...this.screenSize, zoom: this.scale?.zoom };
   }
 
   /** Every panel frame up and the dialogue's, drawn again for the screen as it is now. */
@@ -2818,7 +2971,7 @@ export class BattleScene extends Phaser.Scene {
       frame.clear();
       drawFramedWindow(frame, this.panelFrame);
     }
-    this.dialog?.setFrame(this.dialogFrame());
+    this.dialog?.fit(battleSpeech(this.speechStage));
   }
 
   /** Takes the plates down under the party screen, which stands in their place. */
@@ -2857,22 +3010,21 @@ export class BattleScene extends Phaser.Scene {
     cover.fillRect(-MAX_STAGE_WIDTH, -MAX_UPRIGHT_STAGE_HEIGHT, MAX_STAGE_WIDTH * 3, MAX_UPRIGHT_STAGE_HEIGHT * 2);
     container.add(cover);
     container.add(this.createPanelFrame());
+    const prompt = partyPrompt({ item: this.pendingItem, forced: this.forcedReplacement, refusal: this.partyMessage });
+    const big = this.setsMenusBig;
+    this.bigLine = big ? bigMenuFit(this.screenSize, 0, 'answers').line : undefined;
+    const at = this.bigLine ?? partyPromptLayout;
     // Its key as a keycap, as every screen names one (`ui/keyedLine.ts`).
     container.add(
       addKeyedLine(
         this,
-        partyPromptLayout.x,
-        COMMAND_Y + partyPromptLayout.y,
-        this.fitCaption(
-          partyPrompt({
-            item: this.pendingItem,
-            forced: this.forcedReplacement,
-            refusal: this.partyMessage,
-          }),
-        ),
+        at.x,
+        COMMAND_Y + at.y,
+        // Set big, the way back gives way first: BACK is on the pad in front of them.
+        this.fitUnderRows(big ? [...prompt, ...prompt.map((said) => said.replace(`  ${CANCEL_HINT}`, ''))] : prompt),
         {
           fontFamily: BATTLE_FONT,
-          fontSize: CAPTION_FONT_SIZE,
+          fontSize: big ? BIG_SPEECH : CAPTION_FONT_SIZE,
           color: this.partyMessage ? PANEL_REFUSAL_INK : PANEL_GUIDANCE_INK,
           capFill: UI.ink.value,
           capInk: '#ffffff',
@@ -2984,6 +3136,18 @@ export class BattleScene extends Phaser.Scene {
   private createTargetBox(): Phaser.GameObjects.Container {
     const container = this.add.container(0, 0);
     container.add(this.createPanelFrame());
+    if (this.setsMenusBig) {
+      const foes = this.aimableTargets().map((ref) => unitAt(this.state, ref)!.pokemon);
+      this.addBigMenu(
+        container,
+        'answers',
+        foes.map(({ name, level }) => [formatTargetRow({ name, level }), name.toUpperCase()]),
+        { over: TARGET_PROMPT },
+      );
+      this.selectedCommand = Math.min(this.selectedCommand, this.commandTexts.length - 1);
+      this.updateSelection();
+      return container;
+    }
     container.add(
       this.add.text(targetPromptLayout.x, COMMAND_Y + targetPromptLayout.y, TARGET_PROMPT, {
         fontFamily: BATTLE_FONT,
@@ -3044,6 +3208,7 @@ export class BattleScene extends Phaser.Scene {
     return this.createQuestionBox(
       [aboutToUseLine(this.trainer?.name ?? '', this.aboutToUse ?? ''), ABOUT_TO_USE_QUESTION],
       ABOUT_TO_USE_OPTIONS,
+      aboutToUseBriefly(this.aboutToUse ?? ''),
     );
   }
 
@@ -3051,9 +3216,16 @@ export class BattleScene extends Phaser.Scene {
   private createQuestionBox(
     lines: readonly string[],
     options: readonly string[],
+    /** The question in one line, longest way first, for a phone (`bigMenuFit`). */
+    briefly: readonly string[],
   ): Phaser.GameObjects.Container {
     const container = this.add.container(0, 0);
     container.add(this.createPanelFrame());
+    if (this.setsMenusBig) {
+      this.addBigMenu(container, 'answers', options, { over: briefly });
+      this.updateSelection();
+      return container;
+    }
     lines.forEach((line, index) => {
       const layout = aboutToUsePromptLayout(index);
       container.add(
@@ -3422,6 +3594,10 @@ export class BattleScene extends Phaser.Scene {
       this.rowCursor = undefined;
       return;
     }
+    if (this.cursorless) {
+      this.rowCursor = undefined;
+      return;
+    }
     const fontSize = String(first.style.fontSize ?? DIALOG_FONT_SIZE);
     const gutter = this.cursorGutter(fontSize);
     for (const text of this.commandTexts) {
@@ -3452,9 +3628,24 @@ export class BattleScene extends Phaser.Scene {
     return fitCaption(text, (line) => this.captionWidth(line) <= CAPTION_LINE_WIDTH);
   }
 
-  /** How wide a caption line is drawn, measured on a text that is never shown. */
+  /** The line with a menu's rows, as wide as this screen lets it be, less whatever stands at its end. */
+  private fitUnderRows(text: string | readonly string[], atItsEnd = ''): string {
+    const line = this.bigLine;
+    if (!line) {
+      return this.fitCaption(text);
+    }
+    const room = line.width - (atItsEnd ? this.wordsWidth(atItsEnd, BIG_SPEECH) + 8 : 0);
+    return fitCaption(text, (said) => this.wordsWidth(said, BIG_SPEECH) <= room);
+  }
+
+  /** How wide a caption line is drawn. */
   private captionWidth(line: string): number {
-    const probe = this.add.text(0, 0, line, { fontFamily: BATTLE_FONT, fontSize: CAPTION_FONT_SIZE });
+    return this.wordsWidth(line, CAPTION_FONT_SIZE);
+  }
+
+  /** How wide words are drawn at a size, measured on a text that is never shown. */
+  private wordsWidth(words: string, fontSize: string): number {
+    const probe = this.add.text(0, 0, words, { fontFamily: BATTLE_FONT, fontSize });
     const width = Number.isFinite(probe.width) ? probe.width : 0;
     probe.destroy();
     return width;
@@ -3483,10 +3674,9 @@ export class BattleScene extends Phaser.Scene {
     const shown = this.pointedRow ?? this.selectedCommand;
     if (this.mode === 'items') {
       const item = usableBattleItems(this.bag)[shown];
-      this.moveGuidanceTexts[0]?.setText(this.fitCaption(item ? describeItemGuidance(item) : '')).setColor(PANEL_GUIDANCE_INK);
-      this.moveGuidanceTexts[1]
-        ?.setText(this.fitCaption(rowListPageNote(rowListPage(shown).page, usableBattleItems(this.bag).length)))
-        .setColor(PANEL_GUIDANCE_INK);
+      const page = rowListPageNote(rowListPage(shown).page, usableBattleItems(this.bag).length);
+      this.moveGuidanceTexts[0]?.setText(this.fitUnderRows(item ? describeItemGuidance(item) : '', page)).setColor(PANEL_GUIDANCE_INK);
+      this.moveGuidanceTexts[1]?.setText(page).setColor(PANEL_GUIDANCE_INK);
       return;
     }
     if (this.mode === 'balls') {
@@ -3501,12 +3691,9 @@ export class BattleScene extends Phaser.Scene {
             this.ballModifierFor(ball),
           )
         : undefined;
-      this.moveGuidanceTexts[0]
-        ?.setText(this.fitCaption(chance === undefined ? '' : describeBallGuidance(chance)))
-        .setColor(PANEL_GUIDANCE_INK);
-      this.moveGuidanceTexts[1]
-        ?.setText(this.fitCaption(rowListPageNote(rowListPage(shown).page, carriedBalls(this.bag).length)))
-        .setColor(PANEL_GUIDANCE_INK);
+      const page = rowListPageNote(rowListPage(shown).page, carriedBalls(this.bag).length);
+      this.moveGuidanceTexts[0]?.setText(this.fitUnderRows(chance === undefined ? '' : describeBallGuidance(chance), page)).setColor(PANEL_GUIDANCE_INK);
+      this.moveGuidanceTexts[1]?.setText(page).setColor(PANEL_GUIDANCE_INK);
       return;
     }
     if (this.mode !== 'moves') {
@@ -3529,6 +3716,12 @@ export class BattleScene extends Phaser.Scene {
       weightHg: against?.pokemon.base.weightHg,
       refusedBy: against ? abilityRefusing(against, move.base) : undefined,
     });
+    if (this.bigLine) {
+      this.moveGuidanceTexts[0]
+        ?.setText(this.fitUnderRows(bigMoveLines(guidance, move, this.state.unitCount > 1 ? chooser.pokemon.name : undefined)))
+        .setColor(guidance.matchup ? MATCHUP_COLORS[guidance.tone] : PANEL_GUIDANCE_INK);
+      return;
+    }
     this.moveGuidanceTexts[0]
       ?.setText(
         this.fitCaption([moveGuidanceFor(guidance.summary, { name: chooser.pokemon.name }, this.state.unitCount)]),
@@ -3889,9 +4082,9 @@ export class BattleScene extends Phaser.Scene {
     );
   }
 
-  /** Wild in a wild fight, Foe against anyone with a trainer - the hunter included. */
+  /** Wild in a wild fight, Foe against anyone with a trainer - the hunter included - or somebody else's (`WildEncounter.whose`). */
   private foeWord(): FoeWord {
-    return foeWordFor({ trainer: this.trainer !== undefined });
+    return foeWordFor({ trainer: this.trainer !== undefined || this.foeIsSomebodys });
   }
 
   private wildEscapeLabel(): string {
@@ -5736,16 +5929,27 @@ export class BattleScene extends Phaser.Scene {
     } else if (this.trainer && this.runSession) {
       (this.runSession.trainersPaid ??= []).push(this.trainer.id);
     }
-    let taken = prize;
-    if (!this.bag.wouldTakeFind(CURRENCY_ITEM_ID, taken)) {
+    const mostThatFits = (fits: (amount: number) => boolean): number => {
       let low = 0;
       let high = prize;
       while (low < high) {
         const mid = Math.ceil((low + high) / 2);
-        if (this.bag.wouldTakeFind(CURRENCY_ITEM_ID, mid)) low = mid;
+        if (fits(mid)) low = mid;
         else high = mid - 1;
       }
-      taken = low;
+      return low;
+    };
+    let taken = prize;
+    if (!this.bag.wouldTakeFind(CURRENCY_ITEM_ID, taken)) {
+      // What they hold is handed over next (`WorldScene.handOverHeldThing`), and
+      // the pack would put money down for it: left on the ground with the rest
+      // now, it is one sum rather than two.
+      const held = this.heldThingWon();
+      const besideIt = (amount: number): boolean => {
+        const both = [...(amount > 0 ? [{ itemId: CURRENCY_ITEM_ID, quantity: amount }] : []), ...(held ? [held] : [])];
+        return this.bag.fitsAll(both, []) || this.bag.tidyWouldFitAll(both, []);
+      };
+      taken = mostThatFits(held && besideIt(0) ? besideIt : (amount) => this.bag.wouldTakeFind(CURRENCY_ITEM_ID, amount));
     }
     if (taken > 0) {
       this.bag.takeFind(CURRENCY_ITEM_ID, taken);
@@ -5760,9 +5964,9 @@ export class BattleScene extends Phaser.Scene {
         manager.registerDroppedItem(CURRENCY_ITEM_ID, prize - taken);
       }
     }
-    const lines = taken > 0 ? [{ message: prizeLine(formatMoney(taken)) }] : [];
+    const won = { message: prizeLine(formatMoney(prize)) };
     if (taken === prize) {
-      return lines;
+      return [won];
     }
     if (this.runSession && this.returnLocation) {
       layDroppedPiece(
@@ -5773,7 +5977,14 @@ export class BattleScene extends Phaser.Scene {
         this.returnLocation.position,
       );
     }
-    return [...lines, { message: prizeLeftLine(taken > 0 ? formatMoney(taken) : '', formatMoney(prize - taken)) }];
+    return [won, { message: prizeLeftLine(formatMoney(prize - taken)) }];
+  }
+
+  /** What this trainer was holding, theirs to hand over now they are beaten (`world/heldThings.ts`). */
+  private heldThingWon(): { readonly itemId: ItemId; readonly quantity: number } | undefined {
+    const mapId = this.returnLocation?.mapId;
+    const laid = mapId ? (this.runSession?.plan?.loot[mapId] ?? []) : [];
+    return laid.find((piece) => piece.heldBy !== undefined && heldTrainerId(piece.id) === this.trainer?.id);
   }
 
   /**
@@ -7301,6 +7512,19 @@ export class BattleScene extends Phaser.Scene {
       saved,
       ...elsewhereFacts(settledElsewhere, session.raidId, new SaveManager()),
     });
+    if (this.wayUp && !settledElsewhere && this.scene.manager.keys.extraction) {
+      // Under the flash and the shake, in the time those always had to themselves.
+      const kept = wipe.securedItems.map(({ itemId }) => itemIconName(itemId));
+      this.goingUp = goUp(this, this.wayUp, { depth: RISE_DEPTH, left: lostHaul !== undefined, outOfTime: false, kept, leaves: () => this.scene.start('extraction', { report }) });
+      const hurried = (): void => this.goingUp?.hurry();
+      this.input.on('pointerdown', hurried);
+      this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
+        if (isSkipKey(event)) {
+          hurried();
+        }
+      });
+      return;
+    }
     this.time.delayedCall(RUN_RESULT_DELAY_MS, () => {
       if (this.scene.manager.keys.extraction) {
         this.scene.start('extraction', { report });

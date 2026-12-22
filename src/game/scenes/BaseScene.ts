@@ -64,6 +64,10 @@ import {
   starterQuestion,
 } from '../base/starterTable';
 import { StarterPreview } from '../ui/StarterPreview';
+import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArrives';
+import { PartnerArrival } from '../ui/PartnerArrival';
+import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER } from '../feel/handedOver';
+import { HandedOver, type Stack } from '../ui/HandedOver';
 import { SEND_OUT_OPEN_MS, sendOutPose, type Point } from '../base/partnerSendOut';
 import {
   ERRANDS,
@@ -124,10 +128,10 @@ import { LookAnswer } from '../ui/lookAnswer';
 import { GAME_FONT } from '../ui/gameFont';
 import { WINDOW_PAPER, WINDOW_INK, drawPixelWindow } from '../ui/pixelWindow';
 import { UI } from '../ui/uiPalette';
-import { BASE_STAGE_WIDTH } from '../display/stage';
 import { viewportSize } from '../display/viewport';
 import { HINT_MARGIN, HINT_PADDING_X, HINT_PADDING_Y } from '../ui/hintLine';
-import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
+import { CHIP_FONT_SIZE } from '../ui/screenType';
+import { speechBox, speechGround } from '../ui/speechBox';
 import {
   CANOPY_BAND,
   CAPTION_BAND,
@@ -247,6 +251,7 @@ import {
   hasLifted,
   isUnderCloud,
   type FigureAtTheCloud,
+  whereToSeeIt,
 } from '../base/harbourCloud';
 import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
 import { standingArt } from '../base/harbourCloudPaint';
@@ -256,6 +261,7 @@ import { WantedPostersView } from '../base/wantedPostersView';
 import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp, type StampedMission } from '../base/missionStamp';
 import { BoltholeDoor } from '../base/boltholeDoor';
 import { blueReadsTheRaid, oakSeesTheChase, pitPlaysTheRaidBack } from '../base/replayReading';
+import { MEET_HOP_MS, besideYouAtTheRail, whoMeetsYouAtTheRail } from '../base/railMeeting';
 import {
   ESCORT_STEP_MS,
   JOY_HOME,
@@ -698,6 +704,18 @@ let oakWaitsAtTheHouseDoor: GridPosition | null = null;
  */
 let oakWaitsFor: { readonly leg: 'on' | 'door'; readonly bank: BankMission['bank'] } | null = null;
 /**
+ * Where whoever wants the next thing stands at THE RAID ARENA's rail, having run
+ * over to say so (`base/railMeeting.ts`), so they are still there when BAG or TEAM
+ * hands the hall back. Forgotten out in the yard, where they are at their own shore.
+ */
+let standsAtTheRail: GridPosition | null = null;
+/**
+ * Where at the rail BROCK took the player from to see his workshop, and which way
+ * they faced: done there, that is where they are back to. Walked out of his door
+ * instead, it is forgotten and the harbour is theirs.
+ */
+let backToTheRail: { readonly at: GridPosition; readonly facing: Direction } | null = null;
+/**
  * Whether Joy has asked to heal a fainted partner since the last raid came home
  * or the game was opened: from then on it is the player's to leave them down,
  * and Oak at the rail walks nobody back to her (`BaseScene.oakTakesYouTo`).
@@ -718,8 +736,11 @@ let bestLapMs: number | null = null;
 const PIT_GIFT_WAIT_MS = 1200;
 /** How long a raid's fog lifts before a key can cut it short. */
 const FOG_LISTENS_AFTER_MS = 200;
-/** How long the camera takes to go to a bank of the harbour's cloud as it lifts, and to come back. */
+/** How long the camera takes to go to a place come home, and to come back: two milliseconds a pixel more than the least, and never more than the most. */
+const CLOUD_LOOK_LEAST_PAN_MS = 500;
 const CLOUD_LOOK_PAN_MS = 1_100;
+/** How much of the way there the camera is as the place wakes: near enough to see the first of it. */
+const CLOUD_LOOK_WAKES_AT = 0.7;
 /** How long it stays on the place once it is awake, its name up, before it comes back. */
 const CLOUD_LOOK_HOLD_MS = 1_600;
 /** How far behind Oak the view trails as it goes with him to his lab's cloud: the time it takes to close most of the gap. */
@@ -740,17 +761,7 @@ const WAVE_HINT = '[SPACE] WAVE';
 export const BOTTLE_HINT = '[SPACE] A BOTTLE';
 
 /** What the hint line says while the quick-phrase list is open. */
-const PHRASE_LIST_HINT = `[ARROWS] CHOOSE   [SPACE] SAY   [${ROOM_KEY_LETTERS.talk}] CLOSE`;
-/**
- * The raid's own width, so the base and the raid speak in one box. At 232 it
- * held 38 letters a row, and most of what the harbour says is longer than two
- * of those: Nurse Joy's hello took ten presses, cut mid-sentence ("I can heal
- * anyone hurt or fainted," / press / "and I always tell you...") and the
- * Porter's first box was three words (overnight critic, 25 Nov 2026).
- */
-const DIALOG_WIDTH = BASE_STAGE_WIDTH - 16;
-const DIALOG_HEIGHT = 56;
-const DIALOG_MARGIN = 8;
+const PHRASE_LIST_HINT = `[ARROWS] choose · [SPACE] say · [${ROOM_KEY_LETTERS.talk}] close`;
 const figureRect = (tile: GridPosition): Rect => ({
   x: tile.x * TILE_SIZE,
   y: tile.y * TILE_SIZE + PLAYER_SPRITE_Y_OFFSET + CHARACTER_HEAD_PIXEL_Y,
@@ -891,6 +902,13 @@ export interface BaseSceneData {
    * shows them what he builds, and his screen opens on it (`brockShowsYouRound`).
    */
   readonly brocksShow?: boolean;
+  /**
+   * At the rail still, the town's film over or back from BROCK's workshop
+   * (`base/railMeeting.ts`): whoever wants the next thing is there, and says so.
+   * The hall is built again for it, with what was paid in the bag and the next
+   * thing on the pit's floor, and comes up out of the light it was left in.
+   */
+  readonly nextAtTheRail?: 'white' | 'black';
   /** What the crowd made of the raid that has just ended, handed over by the result screen. */
   readonly raidMood?: CrowdMood;
   /** How close a raid out was, when it was, said on the board in front of the crowd. */
@@ -1226,11 +1244,12 @@ export class BaseScene extends Phaser.Scene {
   /** Oak, put off the same way on a game come back to: at the player's side once the view is back (`oakIsAtTheirSide`). */
   private oakAfterTheLook = false;
   /**
-   * The camera gone to watch a bank of THE HARBOUR's cloud lift, and where it
-   * left from, so it comes back to the player: the player is held while it is
-   * away, as they are while Oak walks them to Joy.
+   * The camera gone to watch a bank of THE HARBOUR's cloud lift, and what it
+   * went to see (nothing of its own, going with Oak), until it is back on the
+   * player: they are held while it is away, as they are while Oak walks them
+   * to Joy.
    */
-  private cloudLook: { readonly from: { readonly x: number; readonly y: number }; readonly offset: { readonly x: number; readonly y: number }; back: boolean } | null = null;
+  private cloudLook: { readonly to: { readonly x: number; readonly y: number } | null; readonly offset: { readonly x: number; readonly y: number }; back: boolean; readonly panMs: number } | null = null;
   /** The way in the player is stood over, or has under the cursor. */
   private aimed: RimLanding | null = null;
   /** The rail tile whose way in has had its say: a way in chosen from here stays chosen until a step is taken. */
@@ -1453,10 +1472,15 @@ export class BaseScene extends Phaser.Scene {
     readonly floorDepth: number;
     readonly ball: Phaser.GameObjects.Image;
     readonly burst: Phaser.GameObjects.Graphics;
+    readonly starter: StarterSpeciesId;
     readonly place: PartnerPlace;
     readonly greeting: PartnerEmote | null;
     readonly then: () => void;
   } | null = null;
+  /** What was last handed over, from one pair of hands to the other's and until it is put away (`feel/handedOver.ts`). */
+  private handed: HandedOver | null = null;
+  /** The new partner up in its light, from its ball opening until it is down at the player's heel (`feel/partnerArrives.ts`). */
+  private arrival: { readonly shown: PartnerArrival; readonly place: PartnerPlace; readonly greeting: PartnerEmote | null } | null = null;
   /**
    * From YES until the player's first step: the hall's view stays lifted for
    * the box along the foot, as it was while choosing, so the box Oak hands the
@@ -1492,6 +1516,14 @@ export class BaseScene extends Phaser.Scene {
   private followingIn: { readonly door: string; readonly oakWaits: GridPosition | null } | null = null;
   /** In through Brock's door after him with his crate home: his bench is walked up to, and he shows them his workshop there (`brockShowsYouRound`). */
   private brocksShowWaits = false;
+  /**
+   * Somebody is at the rail with something to say (`base/railMeeting.ts`), once
+   * whatever coming home holds the view for is done: whose thing has come `home`,
+   * or whoever wants the `next`.
+   */
+  private railMeeting: 'home' | 'next' | undefined = undefined;
+  /** What the last film left the screen (`showFilm`). */
+  private filmEndedIn: 'white' | 'black' = 'black';
   /** Brock's show playing at his bench, and nobody walks off mid-beat (`brockShows`). */
   private brocksShow: BrocksShow | null = null;
   /** In through her door after her with her bag: her counter is walked up to, and she takes it there (`joyTakesHerBag`). */
@@ -1878,6 +1910,8 @@ export class BaseScene extends Phaser.Scene {
     oakWaitsFor = null;
     oakWaitsOutside = null;
     oakWaitsAtTheHouseDoor = null;
+    standsAtTheRail = null;
+    backToTheRail = null;
     joyHasAsked = false;
     const game = this.saveManager.load() ?? opened.savedGame;
     // The next want is given as the harbour opens, a moment from now: asked of the save as it will be.
@@ -2010,6 +2044,8 @@ export class BaseScene extends Phaser.Scene {
     this.rivalAtTheRail = null;
     this.rivalBall = null;
     this.sendOut = null;
+    this.arrival = null;
+    this.handed = null;
     this.handingOver = false;
     this.partnerInBall = null;
     this.harbourMarks = new Map();
@@ -2062,6 +2098,7 @@ export class BaseScene extends Phaser.Scene {
     this.followingIn = null;
     this.joysBagWaits = false;
     this.brocksShowWaits = false;
+    this.forgetWhoStoodHere();
     this.brocksShow = null;
     this.atJoysCounter = false;
     this.counterBalls = [];
@@ -2315,7 +2352,8 @@ export class BaseScene extends Phaser.Scene {
     this.createCaptions();
     this.createDialogBox();
     this.createHint();
-    this.starterPreview = this.choosing ? new StarterPreview(this, { width: DIALOG_WIDTH, top: DIALOG_MARGIN }) : null;
+    const { width, margin: top } = speechBox(this.scale);
+    this.starterPreview = this.choosing ? new StarterPreview(this, { width, top }) : null;
     this.bindControls();
     // A direction still held from the step that came through the door is not
     // a step in here: it has to be let go and pressed again. That is what
@@ -2418,7 +2456,9 @@ export class BaseScene extends Phaser.Scene {
     });
     // Built again under the view it was left under, it is the same picture: nothing to
     // fade. Come in through the title's cloud, the cloud clearing is its fade.
-    if (!data.heldView && !cloudPassUp()) {
+    if (data.nextAtTheRail === 'white') {
+      this.cameras.main.fadeIn(FILM_BACK_MS, 255, 255, 255);
+    } else if (!data.heldView && !cloudPassUp()) {
       this.cameras.main.fadeIn(160, 0, 0, 0);
     }
     this.ready = true;
@@ -2454,7 +2494,8 @@ export class BaseScene extends Phaser.Scene {
     // Home from the first raid, Oak takes the player to Joy, and home with the
     // partner fainted, to her door (`base/oakEscort.ts`), once whatever coming
     // home holds the view for is done.
-    this.escortDue = this.arena !== null && !this.visit && !this.choosing && data.chose === undefined ? this.oakTakesYouTo(data) : null;
+    this.railMeeting = this.arena !== null && !this.choosing && data.chose === undefined ? this.whoIsAtTheRail(data) : undefined;
+    this.escortDue = this.arena !== null && !this.railMeeting && !this.visit && !this.choosing && data.chose === undefined ? this.oakTakesYouTo(data) : null;
     if (this.arena && data.arrival === 'raid') {
       // Every raid home asks a player who has no name yet, not only the first:
       // LATER only puts it off, so nobody stays nameless - and off every knock
@@ -2465,8 +2506,9 @@ export class BaseScene extends Phaser.Scene {
         this.hallSign ??= new PlaceNameSign(this, undefined, () => this.portal?.rimOnScreen() ?? null);
         this.hallSign.show(data.closeCall);
       }
-      this.beginFogLift();
-      this.beginReplay(data.raidMood !== 'groan');
+      const gotOut = data.raidMood !== 'groan';
+      this.beginFogLift(gotOut);
+      this.beginReplay(gotOut);
     }
     // Arriving in the harbour - off the title or off the boat, not out of a
     // door - it says its name, as a FireRed town does.
@@ -2585,6 +2627,8 @@ export class BaseScene extends Phaser.Scene {
       this.remindOfTheMission();
     }
     if (!room) {
+      standsAtTheRail = null;
+      backToTheRail = null;
       // The square's cloud waits for Joy's healing while she is the one to see,
       // and the house's for its key handed to the POLICEMAN (`base/oakEscort.ts`):
       // with Oak, out of the hall, he walks them to the keeper now, and back in
@@ -2674,6 +2718,12 @@ export class BaseScene extends Phaser.Scene {
       this.panelLean.settle(deltaMs);
     }
     this.updateWalkers(deltaMs);
+    if (this.arrival && !this.arrival.shown.update(deltaMs)) {
+      this.arrival = null;
+    }
+    if (this.handed && !this.handed.update(deltaMs)) {
+      this.handed = null;
+    }
     this.tendTheHallWalk();
     this.missionStamp?.update(deltaMs);
     this.posters?.update(deltaMs);
@@ -2789,7 +2839,7 @@ export class BaseScene extends Phaser.Scene {
     this.lookMs = advanceLookMs(this.lookMs, looked, deltaMs);
     this.dialogBox.update(deltaMs);
     // A box seated at the top takes the place's board down rather than cover half of it.
-    const talking = this.dialogBox.visible ? { x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT } : null;
+    const talking = this.dialogBox.visible ? speechGround(this.scale, this.dialogBox) : null;
     this.placeSign?.giveWayTo(talking);
     this.hallSign?.giveWayTo(talking);
     // And so does the quick-phrase list, which goes wide and short to keep off the player.
@@ -2924,6 +2974,18 @@ export class BaseScene extends Phaser.Scene {
       const to = this.escortDue;
       this.escortDue = null;
       this.oakTakesYouToJoy(to);
+      return;
+    }
+    // Home with somebody's thing, or back from BROCK's, and they are at the rail to be spoken to.
+    if (this.railMeeting && !this.leaving && this.crowdLookMs <= 0 && !this.nameDue) {
+      const about = this.railMeeting;
+      this.railMeeting = undefined;
+      this.metAtTheRail(about);
+      return;
+    }
+    // Shown his workshop, and his screen put down: back to the rail he took them from.
+    if (backToTheRail && this.place.room?.room.id === BROCK_HOME && !this.brocksShowWaits && !this.brocksShow && !this.leaving) {
+      this.backFromBrocks(backToTheRail);
       return;
     }
     // Walking up to Oak where he waits, the frame goes on to the player's own keys (`walkingWithOak`); walked by him, it does not.
@@ -3576,7 +3638,8 @@ export class BaseScene extends Phaser.Scene {
     // own limit, so the box is never sent up over the picture to keep off them.
     // And from YES until the first step, so the box the partner is handed over
     // in comes up where the question was rather than over the stands.
-    const band = this.choosing || this.handingOver ? DIALOG_HEIGHT + DIALOG_MARGIN * 2 : 0;
+    const box = speechBox(this.scale);
+    const band = this.choosing || this.handingOver ? box.height + box.margin * 2 : 0;
     const seen = { width: this.scale.width - cover.right, height: this.scale.height - cover.bottom };
     // The crowd and the rival are looked round at only as far as keeps the player on the screen.
     const stands =
@@ -4048,6 +4111,7 @@ export class BaseScene extends Phaser.Scene {
     // Over the edge from the view over their shoulder: it is up already, unless a jump came some other way.
     this.edge ??= this.standAtTheEdge();
     arena.hideTheMarks();
+    this.shoreKeeper?.bubble.setVisible(false);
     this.jump = {
       elapsedMs: 0,
       world,
@@ -4063,16 +4127,17 @@ export class BaseScene extends Phaser.Scene {
       this.jump.dive?.pursuedBy(hunterRival(hunter.rivalId));
     }
     const risk = this.stakesGoingOver();
-    const words = risk ? railStamps(risk, new SaveManager().load()?.raidProgress.benchRaids ?? 1) : [];
+    const words = risk ? railStamps(risk, raidsDeployed(this.savedGame.raidProgress)) : [];
     this.jump.bet = risk ? betOf(risk) : 'nothing';
     const lines = this.jump.dive?.stakesAre(words, feedbackTabOverGame(this.game?.canvas, this.scale?.gameSize)) ?? words.length;
     if (lines > 0) {
       this.jump.breath = { elapsedMs: 0, times: breathTimes(words.slice(0, lines), raidsDeployed(this.savedGame.raidProgress)), cut: false };
       arena.holdBreath(true);
-      const rising = moodOnTheRail(this.jump.bet);
-      if (rising) {
-        arena.crowdReacts(rising, this.figureMiddle());
-      }
+    }
+    // The house gets to its feet for a big bet whether or not it is spelt out.
+    const rising = moodOnTheRail(this.jump.bet);
+    if (rising) {
+      arena.crowdReacts(rising, this.figureMiddle());
     }
     this.playerHeadMark.setVisible(false);
   }
@@ -4301,16 +4366,18 @@ export class BaseScene extends Phaser.Scene {
   /**
    * Home from a raid: the cloud that was over whatever it walked is laid back
    * over it and taken away, with the view gone round to look. Any key cuts it
-   * short, and with nothing new to lift it is simply the hall.
+   * short, and with nothing new to lift it is simply the hall. After a way out
+   * only the vale opening is watched: a player with a thing in their hands and a
+   * town to see asked of the ring over the pit "What am I looking at?" (22 Dec 2026).
    */
-  private beginFogLift(): void {
+  private beginFogLift(gotOut: boolean): void {
     const lifted = this.arena?.liftFogFromLastRaid();
     if (!lifted) {
       return;
     }
     // A corner of new ground is not worth the view: it clears, and the rim is
     // there. The vale opening always is.
-    if (!lifted.opened && lifted.gained < FOG_LIFT_LEAST_GAIN) {
+    if (!lifted.opened && (gotOut || lifted.gained < FOG_LIFT_LEAST_GAIN)) {
       this.arena?.endFog();
       return;
     }
@@ -4343,11 +4410,11 @@ export class BaseScene extends Phaser.Scene {
    * Home from a raid, the pit plays it back (the first-hour plan's "the pit
    * replays the raid from above: Sam's route in yellow, and a red one a step
    * behind it all the way"), after the crowd's look and whatever cloud lifts off
-   * it. A raid that kept no times to play it by is not played, and nor is one that
-   * brought a piece of the harbour home, which has a film to come.
+   * it. A raid that kept no times to play it by is not played, and nor is one got
+   * out of (`pitPlaysTheRaidBack`).
    */
   private beginReplay(gotOut: boolean): void {
-    if (!this.arena?.hasReplay || !pitPlaysTheRaidBack(this.savedGame.raidProgress, gotOut)) {
+    if (!this.arena?.hasReplay || !pitPlaysTheRaidBack(gotOut)) {
       return;
     }
     this.arena.prepareReplay();
@@ -4586,9 +4653,10 @@ export class BaseScene extends Phaser.Scene {
       return oakWaitsAtTheRail(game);
     }
     const progress = game.raidProgress;
-    const meetsTheRaid = data.arrival === 'raid' && (oakShortTourDue(progress) || this.oakTakesYouTo(data) !== null);
+    const meetsTheRaid = data.arrival === 'raid' && !this.homeIsMetAtTheRail(data, game) && (oakShortTourDue(progress) || this.oakTakesYouTo(data) !== null);
     return (
       this.oakShowsTheFirstGym(data, game) ||
+      this.oakHasAWordAtTheRail(data, game) ||
       ((oakWaitsAtTheRail(game) || meetsTheRaid) && oakWaitsFor === null && !(oakTourDue(progress) && data.arrival !== 'raid'))
     );
   }
@@ -4628,6 +4696,162 @@ export class BaseScene extends Phaser.Scene {
       return null;
     }
     return joyForTheFaintedPartner(this.savedGame, isPlaytestRun());
+  }
+
+  /**
+   * Whoever's thing the raid brought home, met at the rail rather than walked out
+   * to (`base/railMeeting.ts`). Never with the partner fainted: Oak walks them to
+   * Joy, and the keeper is where they always were.
+   */
+  private homeIsMetAtTheRail(data: BaseSceneData, game: RestoredGame): BankMission | null {
+    return data.arrival === 'raid' && joyForTheFaintedPartner(game, isPlaytestRun()) === null ? whoMeetsYouAtTheRail(game.raidProgress) : null;
+  }
+
+  /**
+   * Whether Oak is at the rail with his one word about the job on his board still
+   * to say (`oakGoodbye`): said once a save, as he left the player at the end of a
+   * walk round, and where there is no walk round he has run over to say it.
+   */
+  private oakHasAWordAtTheRail(data: BaseSceneData, game: RestoredGame): boolean {
+    return data.nextAtTheRail !== undefined && oakGoodbye(game.raidProgress, true).hears !== undefined;
+  }
+
+  /** Stands whoever is at the rail as the hall is built, so they are there from its first frame, and says whether they are to be heard. */
+  private whoIsAtTheRail(data: BaseSceneData): 'home' | 'next' | undefined {
+    if (data.arrival === 'raid') {
+      standsAtTheRail = null;
+      const met = this.homeIsMetAtTheRail(data, this.savedGame);
+      return met && this.standAtTheRail(met) ? 'home' : undefined;
+    }
+    const next = data.nextAtTheRail || standsAtTheRail ? keeperAtTheShore(this.savedGame.raidProgress) : null;
+    return next && this.standAtTheRail(next) && data.nextAtTheRail ? 'next' : undefined;
+  }
+
+  /** Whoever stood here was drawn in the scene before this one: left, they would still hold the tile they had. */
+  private forgetWhoStoodHere(): void {
+    this.railMeeting = undefined;
+    this.filmEndedIn = 'black';
+    this.shoreKeeper = null;
+  }
+
+  /** Stands a keeper beside the player at the rail, where the last to stand there was if they can. Says whether there was a place free. */
+  private standAtTheRail(mission: BankMission): boolean {
+    this.dropShoreKeeper();
+    const free = (tile: GridPosition): boolean => !this.isBlocked(tile) && !this.someoneElseOn(tile);
+    const tile = standsAtTheRail && free(standsAtTheRail) ? standsAtTheRail : besideYouAtTheRail(this.currentTile, this.facing, free);
+    if (!tile) {
+      return false;
+    }
+    standsAtTheRail = { ...tile };
+    this.standTheKeeper({ ...mission, shore: tile, facing: facingToward(tile, this.currentTile) }, CANOPY_BAND + 0.15);
+    return true;
+  }
+
+  /**
+   * The player and whoever is beside them at the rail turn to each other, and
+   * they say it: the thing taken and the town waking, or what TEAM PLANET took.
+   * Nobody walks anywhere (`base/railMeeting.ts`).
+   */
+  private metAtTheRail(about: 'home' | 'next'): void {
+    const keeper = this.shoreKeeper;
+    if (!keeper) {
+      return;
+    }
+    const pit = this.facing;
+    this.standStill();
+    this.facing = facingToward(this.currentTile, keeper.mission.shore);
+    this.player.setFrame(getIdleFrame(this.facing));
+    const escort: Escort = { phase: 'talking', pause: null, oak: null, spot: null, arrive: () => undefined, mission: keeper.mission, joy: null };
+    this.escort = escort;
+    if (!this.still) {
+      this.hopFigure(keeper.sprite);
+    }
+    escort.pause = { leftMs: this.still ? 0 : MEET_HOP_MS, then: () => (about === 'home' ? this.takenAtTheRail(escort, pit) : this.askedAtTheRail(escort, pit)) };
+  }
+
+  /** Their thing handed over, in their own words, and the film of their piece of the town waking. */
+  private takenAtTheRail(escort: Escort, pit: Direction): void {
+    const { errand, shore } = escort.mission;
+    this.shoreKeeper?.bubble.setVisible(false);
+    const wakes = (): void => this.theTownWakes(errand.id, () => this.nextAtTheRail(escort, pit));
+    const beat = this.favourHere(errand.giver);
+    if (beat?.kind === 'thanks' && beat.errand.id === errand.id) {
+      this.sayFavour(beat, [shore], wakes, () => undefined, (line) => saidBy(errandSpeakerName(errand), line));
+    } else {
+      wakes();
+    }
+  }
+
+  /**
+   * The film of the town coming home, seen from the hall. Written down as woken
+   * once it is over, for the reason the yard's is (`breatheTheCloudIn`): seen
+   * twice is better than never. Shown no film, they hear the cloud go.
+   */
+  private theTownWakes(broughtHome: Errand['id'], then: () => void): void {
+    const { raidProgress } = this.savedGame;
+    const earned = cloudBanksEarned(raidProgress);
+    const woken = (): void => {
+      this.saveManager.recordCloudLifted(earned);
+      this.savedGame = this.saveManager.load() ?? this.savedGame;
+      this.showTheBoss(broughtHome, then);
+    };
+    if (!this.showFilm('homecoming', { bank: earned - 1, progress: raidProgress }, woken)) {
+      audioManager.play('cloudBreath');
+      woken();
+    }
+  }
+
+  /** The town woken: BROCK takes them to see what his crate is for, and anybody else has made way for whoever wants the next thing. */
+  private nextAtTheRail(escort: Escort, pit: Direction): void {
+    const at = { ...this.currentTile };
+    if (escort.mission.bank === 'workshop') {
+      this.say([brockComeAndSee()], [escort.mission.shore], () => {
+        backToTheRail = { at, facing: pit };
+        this.goTo({ savedGame: this.savedGame, room: BROCK_HOME, throughDoor: true, brocksShow: true }, 'interiorEnter');
+      });
+      return;
+    }
+    this.leaving = true;
+    this.partner?.tuckIn();
+    this.scene.start('base', { savedGame: this.savedGame, room: CHOOSING_ROOM, at, facing: pit, nextAtTheRail: this.filmEndedIn } satisfies BaseSceneData);
+  }
+
+  /**
+   * What TEAM PLANET took and where it is, in the words said at their own shore;
+   * and then the player is their own, facing the pit, as the ribbon comes down.
+   */
+  private askedAtTheRail(escort: Escort, pit: Direction): void {
+    const { errand, shore } = escort.mission;
+    const name = (errand.called ?? errand.name).toUpperCase();
+    const over = (): void => {
+      this.escort = null;
+      this.facing = pit;
+      this.player.setFrame(getIdleFrame(pit));
+      this.showMoment();
+      const title = missionTitle(errand);
+      if (title) {
+        this.putTheRibbonUp({ ...title, icon: itemIconName(errand.itemId) }, () => undefined);
+      }
+    };
+    this.say(errand.asks.map((line) => saidBy(name, line)), [shore], () => {
+      this.tellMission(errand.id);
+      const { lines, hears } = oakGoodbye(this.savedGame.raidProgress, true);
+      if (!hears) {
+        over();
+        return;
+      }
+      // Oak with the job on his board still to tell of, once a save (`oakHasAWordAtTheRail`).
+      this.say(lines, [OAK_AT_THE_RAIL], () => {
+        this.hearFirstWords(hears);
+        over();
+      });
+    });
+  }
+
+  /** Out of BROCK's workshop and back to the rail he took them from, where whoever wants the next thing has got to. */
+  private backFromBrocks({ at, facing }: { readonly at: GridPosition; readonly facing: Direction }): void {
+    backToTheRail = null;
+    this.goTo({ savedGame: this.savedGame, room: CHOOSING_ROOM, at, facing, nextAtTheRail: 'black' }, 'interiorLeave');
   }
 
   /**
@@ -5564,7 +5788,7 @@ export class BaseScene extends Phaser.Scene {
       }
     }
     escort.phase = 'breath';
-    if (!this.breatheTheCloudIn(() => this.joyWokeTheSquare(escort))) {
+    if (!this.breatheTheCloudIn(() => this.joyWokeTheSquare(escort, true))) {
       this.joyAndOakGoHome(escort);
     }
   }
@@ -5596,13 +5820,13 @@ export class BaseScene extends Phaser.Scene {
     }
   }
 
-  /** The square is awake: a moment to see it, then Joy goes home to it. */
-  private joyWokeTheSquare(escort: Escort): void {
+  /** The square is awake: a moment to see it, unless the camera has just been to look, then Joy goes home to it. */
+  private joyWokeTheSquare(escort: Escort, looked = false): void {
     if (this.escort !== escort) {
       return;
     }
     escort.phase = 'awake';
-    escort.pause = { leftMs: this.still ? 0 : ESCORT_AWAKE_MS, then: () => this.showTheBoss(escort.mission.errand.id, () => this.joyAndOakGoHome(escort)) };
+    escort.pause = { leftMs: this.still || looked ? 0 : ESCORT_AWAKE_MS, then: () => this.showTheBoss(escort.mission.errand.id, () => this.joyAndOakGoHome(escort)) };
   }
 
   /**
@@ -5712,7 +5936,7 @@ export class BaseScene extends Phaser.Scene {
   /** Reads one: it is held up over the box, face and all, for as long as the box is up. */
   private readPoster(poster: WantedPoster, target: GridPosition): void {
     this.say([poster.says], [target], () => this.posters?.putDown());
-    this.posters?.read(poster, { top: this.dialogBox.y, bottom: this.dialogBox.y + DIALOG_HEIGHT });
+    this.posters?.read(poster, { top: this.dialogBox.y, bottom: this.dialogBox.y + speechBox(this.scale).height });
   }
 
   /**
@@ -5731,7 +5955,8 @@ export class BaseScene extends Phaser.Scene {
       this.input.keyboard?.resetKeys();
       // The key that skipped it was spent on it, not on a step.
       this.spentPresses.spendHeld(this.directionKeys());
-      const light = FILMS[film].endsIn === 'white' ? 255 : 0;
+      this.filmEndedIn = FILMS[film].endsIn === 'white' ? 'white' : 'black';
+      const light = this.filmEndedIn === 'white' ? 255 : 0;
       this.cameras.main.fadeIn(FILM_BACK_MS, light, light, light);
       then();
     });
@@ -6006,6 +6231,23 @@ export class BaseScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * What is given goes across from whoever stands at `from`, to the player, or to
+   * the partner for what it is given to hold, and is held up until its words are
+   * read. For `them` it goes the other way, and is theirs.
+   */
+  private handAcross(stacks: readonly Stack[], from: GridPosition | undefined, who: 'player' | 'partner' | 'them' = 'player'): void {
+    if (!HANDED_OVER || !from || stacks.length === 0) {
+      return;
+    }
+    const hands = (tile: GridPosition): Point => ({ x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + 4 });
+    const partner = who === 'partner' && this.partner?.shown ? this.partner : null;
+    const [giver, taker] = who === 'them' ? [this.currentTile, from] : [from, partner?.place.tile ?? this.currentTile];
+    const to = hands(taker);
+    this.handed?.destroy();
+    this.handed = HandedOver.of(this, stacks, hands(giver), to, who === 'them' ? null : { x: to.x, y: to.y - (partner ? HELD_OVER_PARTNER : HELD_OVER_HEAD) }, this.still, () => partner?.hop());
+  }
+
   /** Joy behind her counter: her figure, turned to look one way. */
   private joyTurns(facing: Direction): void {
     const keeper = this.place.room?.room.keeper;
@@ -6124,6 +6366,7 @@ export class BaseScene extends Phaser.Scene {
         lines,
         [joy],
         () => {
+          this.handed?.putAway();
           this.giftTold();
           this.atJoysCounter = false;
           this.showMoment();
@@ -6131,6 +6374,7 @@ export class BaseScene extends Phaser.Scene {
         },
         (index) => {
           if (index === receivedAt) {
+            this.handAcross(reward?.items ?? [], joy, heldBy === undefined ? 'player' : 'partner');
             audioManager.play('itemObtained');
           }
         },
@@ -6259,10 +6503,10 @@ export class BaseScene extends Phaser.Scene {
     }
     const labAwake = hasLifted('lab', cloudBanksLifted(this.savedGame.raidProgress));
     const goodbye = oakGoodbye(this.savedGame.raidProgress, labAwake);
-    // Heard once read, so a page that goes on them has his board say them (`readTheBoard`).
+    // Heard once read, so a page that goes on it is told again.
     const read = (): void => {
-      if (goodbye.explainsPosts) {
-        this.hearFirstWords('stakes');
+      if (goodbye.hears) {
+        this.hearFirstWords(goodbye.hears);
       }
     };
     // His lab still under the cloud, "To the rail!" is where they are both
@@ -6876,7 +7120,7 @@ export class BaseScene extends Phaser.Scene {
     }
     const camera = this.cameras.main;
     this.standStill();
-    this.cloudLook = { from: { x: camera.midPoint.x, y: camera.midPoint.y }, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false };
+    this.cloudLook = { to: null, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false, panMs: CLOUD_LOOK_PAN_MS };
     camera.stopFollow();
     this.oakGoingHome = { oak, thought: this.thinkingOf(itemId, HARBOUR_CLOUD_DEPTH + 0.02), view: { x: camera.midPoint.x, y: camera.midPoint.y } };
     this.followOakHome(0);
@@ -8087,6 +8331,9 @@ export class BaseScene extends Phaser.Scene {
     }
     this.walkPlan = null;
     this.standStill();
+    // A ribbon still up from the rail has been read: this is what comes of it.
+    this.missionStamp?.destroy();
+    this.missionStamp = null;
     // The arrow still held from walking in is not a press on the view: it opened a row on.
     this.directionKeys().forEach((key) => this.keyPresses.justPressed(key));
     kit.game = this.savedGame;
@@ -9100,7 +9347,7 @@ export class BaseScene extends Phaser.Scene {
    * in charge of their feet.
    */
   private handleInspectInput(): void {
-    this.showHint('[ARROWS] LOOK ALONG   [SPACE] DONE');
+    this.showHint('[ARROWS] look along · [SPACE] done');
     const current = this.inspecting;
     if (!current) {
       return;
@@ -9543,17 +9790,13 @@ export class BaseScene extends Phaser.Scene {
 
   private createDialogBox(): void {
     this.dialogBox = new DialogBox(this, {
-      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-      width: DIALOG_WIDTH,
-      height: DIALOG_HEIGHT,
-      padding: 10,
+      ...speechBox(this.scale),
       // The same drawn window and the same face as the raid's dialogue, so the
       // base speaks in the game's one voice.
       // The pop-up window every question and list is drawn in too (`uiPalette.ts`).
       framedWindow: true,
       backgroundColor: UI.paper.value,
-      textStyle: { fontFamily: GAME_FONT, fontSize: DIALOG_FONT_SIZE, color: UI.ink.css },
+      textStyle: { fontFamily: GAME_FONT, color: UI.ink.css },
       indicatorStyle: { fontFamily: GAME_FONT, fontSize: '12px', color: UI.cursor.css },
     }).setScrollFactor(0, 0, true);
   }
@@ -9929,10 +10172,7 @@ export class BaseScene extends Phaser.Scene {
     if (!this.dialogBox) {
       return;
     }
-    this.dialogBox.setPosition(
-      Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-      this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-    );
+    this.dialogBox.fit(speechBox(this.scale));
     this.starterPreview?.place(this.scale.width);
     const hint = this.hintShown;
     const moment = this.momentLine;
@@ -9993,7 +10233,15 @@ export class BaseScene extends Phaser.Scene {
     }
     // The hall's camera is placed by hand, a whole pixel from a whole pixel
     // (`settleHallCamera`), because it leans as well as follows.
-    if (!this.place.room?.pit) {
+    if (this.cloudLook) {
+      // Away at a place that has come home: it stays there, still in the
+      // middle, and is not put back on the player. A phone's stage is measured
+      // again as the film gives it back, and as its address bar slides, and
+      // the building won was in the picture for a fifth of a second.
+      if (this.cloudLook.to && !this.cloudLook.back && !camera.panEffect.isRunning) {
+        camera.centerOn(this.cloudLook.to.x, this.cloudLook.to.y);
+      }
+    } else if (!this.place.room?.pit) {
       camera.startFollow(this.player, true);
       camera.setFollowOffset(FOLLOW_TILE.x, FOLLOW_TILE.y);
     }
@@ -10054,7 +10302,7 @@ export class BaseScene extends Phaser.Scene {
         ...(this.panelLean.covering > 0
           ? [this.screenOnWorld({ x: this.scale.width - this.panelLean.covering, y: 0, width: this.panelLean.covering, height: this.scale.height })]
           : []),
-        ...(this.dialogBox.visible ? [this.screenOnWorld({ x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT })] : []),
+        ...(this.dialogBox.visible ? [this.screenOnWorld(speechGround(this.scale, this.dialogBox))] : []),
         // And so is a question asked in its frame - a favour's YES or NOT
         // NOW, or a knock at the door - which is up while the box is down.
         ...[this.boxQuestion?.prompt, this.knockPrompt?.prompt]
@@ -10381,24 +10629,31 @@ export class BaseScene extends Phaser.Scene {
       return false;
     }
     const banks = Array.from({ length: earned - lifted }, (_, index) => lifted + index);
+    const last = banks[banks.length - 1];
     const opened = (gone: readonly number[]): void => {
       this.saveManager.recordCloudLifted(earned);
       this.openTheCloud(Math.max(...gone) + 1);
+    };
+    // Its name up and its people looking round, all of it is seen before the
+    // player is let go, or the next film cuts in: with BROCK's in the picture
+    // already, TEAM PLANET's was up under a second into its sparkle.
+    const awake = (woken: readonly number[]): void => {
+      if (!this.cloudLook) {
+        this.lookAtThePlace(last, woke !== undefined || this.oakAfterTheLook || this.cheerAfterTheLook);
+      }
+      this.wakeTheCloudedPlace(woken);
+      if (!this.cloudLook) {
+        woke?.();
+        this.afterTheLook();
+        return;
+      }
+      this.time.delayedCall(CLOUD_LOOK_HOLD_MS, () => this.lookBackFromTheCloud(woke));
     };
     this.time.delayedCall(this.still ? 0 : FILM_AFTER_LOADING_MS, () => {
       if (this.cloud !== cloud) {
         return;
       }
-      const shown = this.showFilm('homecoming', { bank: banks[banks.length - 1], progress }, () =>
-        cloud.clear(banks, {
-          opened,
-          awake: (woken) => {
-            this.wakeTheCloudedPlace(woken);
-            woke?.();
-            this.afterTheLook();
-          },
-        }),
-      );
+      const shown = this.showFilm('homecoming', { bank: last, progress }, () => cloud.clear(banks, { opened, awake }, this.lookAtThePlace(last) * CLOUD_LOOK_WAKES_AT));
       if (shown) {
         return;
       }
@@ -10406,57 +10661,56 @@ export class BaseScene extends Phaser.Scene {
       if (!this.still) {
         this.cameras.main.shake(900, 0.0025);
       }
-      const looked = this.lookAtTheCloud(banks[banks.length - 1]);
-      cloud.breathe(banks, {
-        opened,
-        awake: (woken) => {
-          this.wakeTheCloudedPlace(woken);
-          woke?.();
-          if (looked) {
-            this.time.delayedCall(this.still ? 0 : CLOUD_LOOK_HOLD_MS, () => this.lookBackFromTheCloud());
-          } else {
-            this.afterTheLook();
-          }
-        },
-      });
+      // Joy's own breath, the square's, is watched where it happens: from beside her.
+      if (!this.escort) {
+        this.lookAtThePlace(last);
+      }
+      cloud.breathe(banks, { opened, awake });
     });
     return true;
   }
 
   /**
-   * The camera goes to the place waking, if it is out of sight, so the player
-   * sees it open rather than reading its name in the corner. Answers whether it went.
+   * The camera goes to the place that has come home, if the whole of what
+   * stands there is not in the picture (`whereToSeeIt`), so the player sees
+   * what they won back rather than reading its name in the corner. Where it is,
+   * it is looked at from where the player stands if something waits on the
+   * look (`waitedOn`), and otherwise they walk on under its sparkle. Answers
+   * how long it takes to get there: nothing where it stays, and with less
+   * movement asked for, where it is there at once.
    */
-  private lookAtTheCloud(bank: number): boolean {
+  private lookAtThePlace(bank: number, waitedOn = false): number {
     const camera = this.cameras.main;
-    const look = CLOUD_BANKS[bank]?.look;
-    // Joy's own breath, the square's, is watched where it happens: from beside her.
-    if (!look || this.place.room || this.cloudLook || this.escort) {
-      return false;
+    if (this.place.room || this.cloudLook) {
+      return 0;
     }
-    const x = look.x * TILE_SIZE + TILE_SIZE / 2;
-    const y = look.y * TILE_SIZE + TILE_SIZE / 2;
-    if (this.onScreen(look, 3)) {
-      return false;
+    const { worldView: view } = camera;
+    const to = whereToSeeIt(bank, view, { x: 0, y: 0, width: this.place.width * TILE_SIZE, height: this.place.height * TILE_SIZE });
+    if (!to && !waitedOn) {
+      return 0;
     }
     this.standStill();
-    this.cloudLook = { from: { x: camera.midPoint.x, y: camera.midPoint.y }, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false };
+    const from = { x: camera.midPoint.x, y: camera.midPoint.y };
+    const panMs = to ? Math.min(CLOUD_LOOK_PAN_MS, CLOUD_LOOK_LEAST_PAN_MS + Math.hypot(to.x - from.x, to.y - from.y) * 2) : 0;
+    this.cloudLook = { to: to ?? from, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false, panMs };
     camera.stopFollow();
-    if (this.still) {
-      camera.centerOn(x, y);
-    } else {
-      camera.pan(x, y, CLOUD_LOOK_PAN_MS, 'Sine.easeInOut');
+    if (!to) {
+      return 0;
     }
-    return true;
+    if (this.still) {
+      camera.centerOn(to.x, to.y);
+      return 0;
+    }
+    camera.pan(to.x, to.y, panMs, 'Sine.easeInOut');
+    return panMs;
   }
 
-  /** Whether a tile of the yard is in the picture, this many tiles in from its edge. */
-  private onScreen(tile: GridPosition, margin = 0): boolean {
+  /** Whether a tile of the yard is in the picture. */
+  private onScreen(tile: GridPosition): boolean {
     const view = this.cameras.main.worldView;
     const x = (tile.x + 0.5) * TILE_SIZE;
     const y = (tile.y + 0.5) * TILE_SIZE;
-    const inset = margin * TILE_SIZE;
-    return x > view.x + inset && x < view.right - inset && y > view.y + inset && y < view.bottom - inset;
+    return x > view.x && x < view.right && y > view.y && y < view.bottom;
   }
 
   /** Back to the player from the place that woke, and the harbour is theirs again; `then` once the camera is home. */
@@ -10475,12 +10729,14 @@ export class BaseScene extends Phaser.Scene {
       this.afterTheLook();
       then?.();
     };
-    if (this.still) {
-      camera.centerOn(look.from.x, look.from.y);
+    // Where following them puts it, in the picture as it is now.
+    const to = { x: this.player.x - look.offset.x, y: this.player.y - look.offset.y };
+    if (this.still || look.panMs === 0) {
+      camera.centerOn(to.x, to.y);
       home();
       return;
     }
-    camera.pan(look.from.x, look.from.y, CLOUD_LOOK_PAN_MS, 'Sine.easeInOut', true, (_camera: Phaser.Cameras.Scene2D.Camera, progress: number) => {
+    camera.pan(to.x, to.y, look.panMs, 'Sine.easeInOut', true, (_camera: Phaser.Cameras.Scene2D.Camera, progress: number) => {
       if (progress >= 1) {
         home();
       }
@@ -10592,6 +10848,21 @@ export class BaseScene extends Phaser.Scene {
     if (!mission) {
       return;
     }
+    // Over the cloud, so it reads against it: the bubble is what they want, not where they are.
+    this.standTheKeeper(mission, HARBOUR_CLOUD_DEPTH + 0.02);
+    const { errand } = mission;
+    // Oak, while he is walking the player round: there is one of him, and he
+    // is beside them until he goes to stand there (`oakToHisShore`).
+    if (
+      errand.speaker === OAK_DESIGN &&
+      ((this.escort?.oak && !this.escort.oak.gone) || (this.toJoysDoor?.oak && !this.toJoysDoor.oak.gone) || this.oakAtTheHouseDoor || oakWaitsAtTheHouseDoor)
+    ) {
+      this.oakLeavesHisShore();
+    }
+  }
+
+  /** A mission's keeper stood on their `shore`, facing as it says, thinking of their thing. */
+  private standTheKeeper(mission: BankMission, bubbleDepth: number): void {
     const { shore, facing, errand } = mission;
     const appearance = getWorldCharacterAppearance('npc', errand.speaker);
     const sprite = this.add
@@ -10599,19 +10870,9 @@ export class BaseScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setTint(appearance.tint ?? NO_TINT)
       .setDepth(atRow(FIGURE_BAND, shore.y));
-    // Over the cloud, so it reads against it: the bubble is what they want, not where they are.
-    const bubble = this.thinkingOf(errand.itemId, HARBOUR_CLOUD_DEPTH + 0.02);
+    const bubble = this.thinkingOf(errand.itemId, bubbleDepth);
     this.seatThought(bubble, { x: sprite.x, y: sprite.y }, errand.speaker);
     this.shoreKeeper = { mission, sprite, bubble };
-    // Oak, while he is walking the player round: there is one of him, and he
-    // is beside them until he goes to stand there (`oakToHisShore`).
-    if (
-      errand.speaker === OAK_DESIGN &&
-      ((this.escort?.oak && !this.escort.oak.gone) || (this.toJoysDoor?.oak && !this.toJoysDoor.oak.gone) || this.oakAtTheHouseDoor || oakWaitsAtTheHouseDoor)
-    ) {
-      sprite.setVisible(false);
-      bubble.setVisible(false);
-    }
   }
 
   /**
@@ -10933,7 +11194,7 @@ export class BaseScene extends Phaser.Scene {
    * while no partner is out, so no way of healing it can forget to.
    */
   private partnerOutOfItsBall(greeting: PartnerEmote | null = 'happy'): void {
-    if (this.partner || this.leaving || this.jump || this.sendOut || this.partnerInBall) {
+    if (this.partner || this.leaving || this.jump || this.sendOut || this.arrival || this.partnerInBall) {
       return;
     }
     const partner = partnerOf(this.savedGame.stash);
@@ -11893,10 +12154,11 @@ export class BaseScene extends Phaser.Scene {
   ): void {
     this.afterSaid = then ?? null;
     this.talkingWithSomebody = about.length > 0;
+    const box = speechBox(this.scale);
     const seat = placeDialog({
       viewHeight: this.scale.height,
-      box: { x: this.dialogBox.x, width: DIALOG_WIDTH, height: DIALOG_HEIGHT },
-      margin: DIALOG_MARGIN,
+      box,
+      margin: box.margin,
       // The player is always one of the two in a conversation: the box keeps
       // clear of them as well as of whoever it is about, where each is drawn.
       about: [...about, this.currentTile].map((tile) => this.worldOnScreen(figureRect(tile))),
@@ -12789,11 +13051,7 @@ export class BaseScene extends Phaser.Scene {
     this.knockPrompt = {
       knock,
       prompt: new ChoicePrompt(this, {
-        x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
-        y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-        width: DIALOG_WIDTH,
-        height: DIALOG_HEIGHT,
-        padding: 10,
+        ...speechBox(this.scale),
         lines: [knockQuestion(knock.knockerName)],
         options: [LET_IN, NOT_NOW],
         selected: 1,
@@ -13310,6 +13568,7 @@ export class BaseScene extends Phaser.Scene {
       floorDepth: atRow(FIGURE_BAND, lands.y + 0.5),
       ball,
       burst: this.add.graphics().setDepth(atRow(FIGURE_BAND, lands.y + 1.5)),
+      starter,
       place: due.place,
       greeting: due.greeting,
       then,
@@ -13368,16 +13627,41 @@ export class BaseScene extends Phaser.Scene {
     if (pose.opened && !wasOpen) {
       audioManager.play('sendOut');
       const partner = partnerOf(this.savedGame.stash);
-      if (partner && !this.partner) {
+      if (partner && !this.partner && !this.partnerLeapsOut(out.starter, pose.middle, out.place, out.greeting)) {
         this.partner = new PartnerFigure(this, this.partnerHost(), partner, out.place, { greeting: out.greeting, outOfItsBall: true });
       }
     }
-    if (pose.done) {
+    if (pose.done || (this.arrival && out.elapsedMs >= SEND_OUT_OPEN_MS + LINE_AFTER_MS)) {
       out.ball.destroy();
       out.burst.destroy();
       this.sendOut = null;
       out.then();
     }
+  }
+
+  /** Out of its ball and up at the player, in its own light (`feel/partnerArrives.ts`). False where it is simply there. */
+  private partnerLeapsOut(starter: StarterSpeciesId, opened: Point, place: PartnerPlace, greeting: PartnerEmote | null): boolean {
+    const texture = `pokemon-front-${getStarterSpecies(starter).dexId}`;
+    if (!PARTNER_ARRIVES || this.still || !this.textures.exists(texture)) {
+      return false;
+    }
+    const ground = (): Point => {
+      const { x, y } = this.worldOnScreen({ x: opened.x, y: opened.y, width: 0, height: 0 });
+      return { x, y };
+    };
+    const box = speechBox(this.scale);
+    this.arrival = { shown: new PartnerArrival(this, starter, texture, box.height + box.margin * 2, ground), place, greeting };
+    return true;
+  }
+
+  /** Its line read, it drops to the player's heel, and is the one that follows them from there. */
+  private partnerDropsToHeel({ shown, place, greeting }: NonNullable<BaseScene['arrival']>): void {
+    const partner = partnerOf(this.savedGame.stash);
+    shown.sendDown();
+    if (!partner || this.partner) {
+      return;
+    }
+    this.partner = new PartnerFigure(this, this.partnerHost(), partner, place, { greeting, outOfItsBall: true, inMs: GOES_DOWN_MS });
   }
 
   /**
@@ -13402,7 +13686,12 @@ export class BaseScene extends Phaser.Scene {
     // met wanting a bag for no reason (the captain, 8 Dec 2026).
     // He sets off as the box goes up, so nobody stands waiting for him to walk once it is read.
     const hearHim = this.rivalTakesHisBall(rivalStarterFor(starter), () => undefined);
-    this.say([receivedLine(houseName(), species)], about, hearHim);
+    this.say([receivedLine(houseName(), species)], about, () => {
+      if (this.arrival) {
+        this.partnerDropsToHeel(this.arrival);
+      }
+      hearHim();
+    });
   }
 
   /**
@@ -14103,8 +14392,19 @@ export class BaseScene extends Phaser.Scene {
     // Oak's last reward is the Hauler frame: it goes straight on.
     this.dressPlayer();
     audioManager.play('itemObtained');
-    this.say(milestoneWords(given.milestone, given.owned, continuing).lines, about, () =>
-      this.oakGives(about, then, true),
+    this.say(
+      milestoneWords(given.milestone, given.owned, continuing).lines,
+      about,
+      () => {
+        this.handed?.putAway();
+        this.oakGives(about, then, true);
+      },
+      (index) => {
+        // "Here, take ...", after what he makes of the count.
+        if (index === (continuing ? 1 : 2)) {
+          this.handAcross(given.milestone.reward, about[0]);
+        }
+      },
     );
   }
 
@@ -14368,6 +14668,7 @@ export class BaseScene extends Phaser.Scene {
         : then;
       // Walked home by Oak, it waits for his lab to wake (`joyWokeTheSquare`).
       const after = (): void => {
+        this.handed?.putAway();
         this.giftTold();
         if (this.escort) {
           goOn();
@@ -14375,8 +14676,14 @@ export class BaseScene extends Phaser.Scene {
           this.showTheBoss(errand.id, goOn);
         }
       };
+      // The jingle and the thing itself on the line that names it, and not on what it is for after.
+      const receivedAt = lines.length - rewardLines(done.reward, (said) => said, done.heldBy).length;
       this.say(lines, about, after, (index) => {
-        if (index === lines.length - 1) {
+        if (index === 0) {
+          this.handAcross([{ itemId: errand.itemId, quantity: 1 }], about[0], 'them');
+        }
+        if (index === receivedAt) {
+          this.handAcross(done.reward.items, about[0], done.heldBy === undefined ? 'player' : 'partner');
           audioManager.play('itemObtained');
         }
       });
@@ -14426,13 +14733,10 @@ export class BaseScene extends Phaser.Scene {
       answer: answered,
       ...(keysArmingMs > 0 ? { keysFrom: this.time.now + keysArmingMs } : {}),
       prompt: new ChoicePrompt(this, {
-        x: this.dialogBox.x,
+        ...speechBox(this.scale),
         // With nothing asked the answers stand alone (`ChoicePrompt`): in the
         // foot of the screen's corner, wherever the last line was seated.
-        y: question || picture ? this.dialogBox.y : this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
-        width: DIALOG_WIDTH,
-        height: DIALOG_HEIGHT,
-        padding: 10,
+        ...(question || picture ? { y: this.dialogBox.y } : {}),
         lines: question ? [question] : [],
         options,
         picture,
@@ -15008,23 +15312,23 @@ function insideThePit(x: number, y: number): boolean {
 }
 
 /** Offered on the controls bar while somebody has more to say (`showTalkHint`). */
-const TALK_SKIP_HINT = '[ESC] SKIP';
+const TALK_SKIP_HINT = '[ESC] skip';
 /** Drawn while a watched beat can be cut short (`showBeatSkip`); any key does it, and ESC is the one named. */
-export const BEAT_SKIP_HINT = '[ESC] SKIP';
+export const BEAT_SKIP_HINT = '[ESC] skip';
 /**
  * On Oak's short walk, from the third mission on (`goYourOwnWay`). It said YOUR
  * OWN WAY, which a new phone player could make nothing of (22 Dec 2026).
  */
-const OWN_WAY_HINT = '[ESC] GO ALONE';
+const OWN_WAY_HINT = '[ESC] go alone';
 
 /** The longest walk to a way mark that is searched for, in tiles: the harbour corner to corner, and round the bay. */
 const WAY_MARK_WALK_LIMIT = 400;
 /** How often the free way mark is worked out again (`settleTheWayOn`): soon enough to follow a word said, seldom enough to cost nothing. */
 const WAY_ON_CHECK_MS = 200;
 /** What SPACE does at THE RAID ARENA's rail, from every stretch of it but the gate. */
-export const RAIL_HINT = '[SPACE] LOOK DOWN';
+export const RAIL_HINT = '[SPACE] look down';
 /** And in front of the gate, which is there to be jumped from: the look down's own word for its one press. */
-export const GATE_HINT = '[SPACE] JUMP';
+export const GATE_HINT = '[SPACE] jump';
 /** How long standing at the rail with nothing pressed is before what to do there is shown again, on every raid. */
 export const RAIL_STOOD_MS = 1500;
 /** How many jumps the rail's SPACE is drawn on the screen for at once, the second one included. */

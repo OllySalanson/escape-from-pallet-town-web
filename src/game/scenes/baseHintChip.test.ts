@@ -42,7 +42,7 @@ function talking(boxesLeft: number): { drawn: string; offered: string } {
 
 describe('the [ESC] SKIP key while somebody talks', () => {
   it('is offered on the controls bar and never written beside the box, as FireRed writes no key there', () => {
-    expect(talking(3)).toEqual({ drawn: '', offered: '[ESC] SKIP' });
+    expect(talking(3)).toEqual({ drawn: '', offered: '[ESC] skip' });
   });
 
   it('is not offered on the last box, where there is nothing left to skip', () => {

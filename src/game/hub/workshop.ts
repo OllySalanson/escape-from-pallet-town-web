@@ -399,6 +399,23 @@ export function workshopOffers(
   });
 }
 
+/**
+ * The build a player is nearest to: one the vault can pay for, or else the one
+ * with the fewest parts still to find, then the fewest kinds of part to look
+ * for, then the first on the ladder. With nothing found yet that is RESCUE I,
+ * four of one part, and the vale lays PARTS CRATES in twice as many places as
+ * any other. Undefined with nothing open.
+ */
+export function nearestBuild(offers: readonly WorkshopOffer[]): WorkshopOffer | undefined {
+  const toFind = (offer: WorkshopOffer): number => offer.suppliesShort.reduce((sum, { quantity }) => sum + quantity, 0);
+  return (
+    offers.find((offer) => offer.affordable) ??
+    offers
+      .filter((offer) => offer.state === 'open')
+      .sort((a, b) => toFind(a) - toFind(b) || a.suppliesShort.length - b.suppliesShort.length)[0]
+  );
+}
+
 export type PaymentRefusal = 'unknown-upgrade' | 'already-built' | 'locked' | 'supplies-short';
 
 export type PaymentCheck =

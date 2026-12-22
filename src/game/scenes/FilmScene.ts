@@ -5,9 +5,10 @@ import type { SceneDescription } from '../dev/testDescribe';
 import { FilmPlayback, type Film, type FilmPainter } from '../film/film';
 import { FILMS, type FilmId, type FilmTold } from '../film/films';
 import { filmIsReady, filmSheets } from '../film/filmSheets';
-import { LETTERBOX, setLine, write } from '../film/letters';
+import { LETTERBOX, setLine, speakBig, write } from '../film/letters';
 import { bar, blank, ink, type Picture } from '../film/pixels';
 import { prefersReducedMotion } from '../ui/reducedMotion';
+import { speaksBig } from '../ui/speechBox';
 
 /**
  * The film player: shows one film (`film/film.ts`) and goes on to `then`.
@@ -118,6 +119,7 @@ export class FilmScene extends Phaser.Scene {
 
   /** The film got ready for a stage this size, and its own picture to paint on. */
   private openFor(width: number, height: number): void {
+    speakBig(speaksBig(this.scale.zoom));
     this.screen = blank(width, height, ink('#000000'));
     this.pixels = new ImageData(new Uint8ClampedArray(this.screen.data.buffer as ArrayBuffer), width, height);
     this.image?.destroy();

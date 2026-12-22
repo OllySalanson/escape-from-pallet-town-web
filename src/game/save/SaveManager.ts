@@ -34,7 +34,7 @@ import { getWorkshopUpgrade, takePayment, type PaymentCheck } from '../hub/works
 import { BASE_FIXTURES, type FixturePlaces } from '../base/fixtures';
 import { endingSeen } from '../base/harbourAwake';
 import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted, hasLifted } from '../base/harbourCloud';
-import { missionTitle, withMissionPiecesEarned, withMissionsGiven } from '../base/bankMissions';
+import { BANK_MISSIONS, missionTitle, withMissionPiecesEarned, withMissionsGiven } from '../base/bankMissions';
 import { readLostHaul, type LostHaul } from '../run/lostHaul';
 import {
   applyRecovery,
@@ -671,8 +671,6 @@ export interface RaidProgress {
    * highest level not going on the next raid - so no version bump.
    */
   readonly garden?: readonly string[];
-  /** How many raids in a row that same team has gone down: the rail says less to a team it knows (`base/heldBreath.ts`). */
-  readonly benchRaids?: number;
   /** Raids that ended with no time on the clock to speak of, or abandoned: the Day-Care does not count them (`hub/dayCare.ts`). */
   readonly shortRaids?: number;
   /**
@@ -1250,7 +1248,12 @@ export class SaveManager {
     }
     const progress = game.raidProgress;
     const partner = game.stash.partner();
-    const inHand = nextMission(progress);
+    // The one whose thing is home and still in the player's hands is not over:
+    // the title said MISSION 2 with JOY's bag not yet given back (a veteran, 22 Dec 2026).
+    const toHandOver = BANK_MISSIONS.find(
+      ({ errand }) => errandRecord(progress.errands, errand.id)?.status === 'started' && game.stash.itemCount(errand.itemId) > 0,
+    );
+    const inHand = toHandOver ?? nextMission(progress);
     const mission = inHand && missionTitle(inHand.errand)?.number;
     const piecesHome = cloudBanksLifted(progress);
     return {
@@ -3179,11 +3182,8 @@ export class SaveManager {
     // raid out fainted was off the team once Nurse Joy healed it (tester 2's
     // release blocker 2, 22 Nov 2026).
     const team = withFaintedKept(game.raidProgress.lastBench ?? [], pokemonIds, game.stash);
-    const before = new Set(game.raidProgress.lastBench ?? []);
-    const sameTeam = before.size === team.length && team.every((id) => before.has(id));
-    const benchRaids = sameTeam ? (game.raidProgress.benchRaids ?? 0) + 1 : 1;
     const benchKnown = benchKnownWith(game, pokemonIds);
-    return this.save({ ...game, raidProgress: { ...game.raidProgress, lastBench: team, benchRaids, benchKnown } });
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, lastBench: team, benchKnown } });
   }
 
   /**
@@ -3265,9 +3265,7 @@ export class SaveManager {
   /**
    * The next raid's team, chosen outside the hall: YOUR TEAM on P
    * (`scenes/TeamScene.ts`). It writes the same `lastBench` the hall's bench
-   * opens on, so the bench holds who was chosen in the yard. No raid has gone
-   * with a team chosen here, so a new team starts its count of raids together
-   * again (`recordBench` makes it one at the door) and the same team keeps it.
+   * opens on, so the bench holds who was chosen in the yard.
    */
   public chooseBench(pokemonIds: readonly string[]): boolean {
     const game = this.load();
@@ -3280,12 +3278,7 @@ export class SaveManager {
     // Joy left them out, and healed they were no longer on the team (playtests
     // of 22 Nov 2026: a wiped partner was replaced by a Lv 5 Magikarp for good).
     const team = withFaintedKept(before, pokemonIds, game.stash);
-    const sameTeam = before.length === team.length && team.every((id) => before.includes(id));
-    const raidProgress: RaidProgress = { ...game.raidProgress, lastBench: team };
-    if (!sameTeam) {
-      delete (raidProgress as { benchRaids?: number }).benchRaids;
-    }
-    return this.save({ ...game, raidProgress });
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, lastBench: team } });
   }
 
   /**
@@ -4100,7 +4093,6 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(value.packFilled === undefined ? {} : { packFilled: bagContents(value.packFilled) }),
     ...(typeof value.packWorn === 'string' ? { packWorn: currentItemId(value.packWorn) } : {}),
     ...(value.garden === undefined ? {} : { garden: uniqueStrings(value.garden) }),
-    ...(Number.isInteger(value.benchRaids) && (value.benchRaids as number) > 0 ? { benchRaids: value.benchRaids as number } : {}),
     ...(Number.isInteger(value.shortRaids) && (value.shortRaids as number) > 0 ? { shortRaids: value.shortRaids as number } : {}),
     ...readCloud(value.cloudEarned, value.cloudLifted),
     ...(readLostHaul(value.lostHaul) ? { lostHaul: readLostHaul(value.lostHaul) } : {}),

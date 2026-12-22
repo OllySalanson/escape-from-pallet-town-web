@@ -92,35 +92,35 @@ function homeFromARaid(options: { pressed?: 'interact' | 'other'; lifting?: bool
  * warning.").
  */
 describe('coming home to the pit playing the raid back', () => {
-  it('is played of every raid but one that brought a piece of the harbour home, which has a film to come', () => {
-    const comesHome = (earned: number, lifted: number, gotOut: boolean) => {
+  it('is played of a raid that was lost, and never of one got out of', () => {
+    const comesHome = (gotOut: boolean) => {
       const { hall } = homeFromARaid();
       Object.assign(hall, { replay: null, standStill: () => undefined });
       Object.assign(hall.arena as object, { hasReplay: true, prepareReplay: () => undefined });
-      Object.assign(hall.savedGame.raidProgress, { cloudEarned: earned, cloudLifted: lifted });
       prototype.beginReplay.call(hall, gotOut as never);
       return hall.replay !== null;
     };
-    expect(comesHome(1, 0, true)).toBe(false);
-    expect(comesHome(1, 1, true)).toBe(true);
-    expect(comesHome(0, 0, false)).toBe(true);
-    // Lost with a thing still in hand from the raid before: nothing of this one is told anywhere else.
-    expect(comesHome(1, 0, false)).toBe(true);
+    expect(comesHome(true)).toBe(false);
+    expect(comesHome(false)).toBe(true);
   });
 
   it('watches the whole vale open for longer than a walk clearing, and THE CROSSING, which cannot be seen to, for no longer', () => {
-    const lastsFor = (opened: { waiting: null; whole: boolean } | null) => {
+    const liftOf = (opened: { waiting: null; whole: boolean } | null, gotOut = false) => {
       const { hall } = homeFromARaid();
       // The board it might put up is drawn on nothing.
       const drawn: object = new Proxy({}, { get: () => () => drawn });
       Object.assign(hall, { standStill: () => undefined, add: drawn });
       Object.assign(hall.arena as object, { liftFogFromLastRaid: () => ({ gained: 3, opened, waitsAt: null }) });
-      prototype.beginFogLift.call(hall);
-      return (hall.fogLift as { ms: number }).ms;
+      prototype.beginFogLift.call(hall, gotOut as never);
+      return hall.fogLift as { ms: number } | null;
     };
+    const lastsFor = (opened: { waiting: null; whole: boolean } | null) => liftOf(opened)?.ms;
     expect(lastsFor(null)).toBe(FOG_LIFT_MS);
     expect(lastsFor({ waiting: null, whole: false })).toBe(FOG_LIFT_MS);
     expect(lastsFor({ waiting: null, whole: true })).toBeGreaterThan(FOG_LIFT_MS);
+    // Got out, a walk's own cloud is just gone from the floor, and the vale opening is still watched.
+    expect(liftOf(null, true)).toBeNull();
+    expect(liftOf({ waiting: null, whole: true }, true)).not.toBeNull();
   });
 
   it('goes down to the walk once the portal is open, and only then starts it', () => {

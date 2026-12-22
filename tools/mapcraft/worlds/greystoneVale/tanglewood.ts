@@ -381,10 +381,10 @@ export function tanglewood(): MapcraftResult {
         { x: 2, y: 37, species: 'pidgey', beat: { everyMs: 1500, glances: ['right'] } },
         { x: 12, y: 24, species: 'caterpie', beat: { everyMs: 2300, roam: [[0, 1]] } },
         { x: 12, y: 10, species: 'paras', level: 8 },
-        { x: 13, y: 9, species: 'paras', beat: { everyMs: 2900, roam: [[0, 1]] } },
+        { x: 13, y: 9, species: 'paras', level: 8, beat: { everyMs: 2900, roam: [[0, 1]] } },
         // Mislaid's cat, who came in with somebody, and the village's Pidgey.
         { x: 36, y: 11, species: 'meowth' },
-        { x: 36, y: 17, species: 'pidgey', beat: { everyMs: 1500, roam: [[1, 0]] } },
+        { x: 36, y: 17, species: 'pidgey', level: 8, beat: { everyMs: 1500, roam: [[1, 0]] } },
         // The shrine's guest: it comes to the stones and nobody has said it may not.
         { x: 45, y: 30, species: 'clefairy', level: 9 },
         { x: 44, y: 31, species: 'oddish', level: 8, beat: { everyMs: 3100, roam: [[1, 0]] } },
@@ -408,7 +408,7 @@ export function tanglewood(): MapcraftResult {
         { x: 21, y: 51, species: 'weedle', level: 7 },
         // The oak.
         { x: 42, y: 50, species: 'pidgeotto', level: 12 },
-        { x: 45, y: 50, species: 'caterpie' },
+        { x: 45, y: 50, species: 'caterpie', level: 6 },
         { x: 6, y: 57, species: 'nidoran-f', beat: { everyMs: 1900, roam: [[0, 1]] } },
         { x: 2, y: 58, species: 'rattata', level: 6 },
         { x: 38, y: 60, species: 'rattata', beat: { everyMs: 1500, roam: [[0, -1]] } },

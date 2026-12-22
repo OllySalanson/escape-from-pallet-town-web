@@ -382,6 +382,13 @@ on a throttled line with the cache off and photographs the first load until the
 title is up, for what a friend on poor wifi sees before the game can draw
 (`docs/screens/slow-load/`).
 
+`fightLength.mjs <test-mode build url> <dir> [--trainers=HIKER PELL,SCOUT TAM] [--starter=] [--level=] [--partner=machop] [--foes=diglett:5] [--rounds=3 | --only=N] [--device=laptop|phone|small]`
+plays whole trainer fights as a newcomer does, best hit every turn and a POTION
+when hurt, and prints each one's turns, taps and seconds and where the seconds
+went: typing, reading, choosing or watching. The dice are seeded by the round, so
+two builds play the same fight; `--shoot=<words>` and `--shoot-turn=N` photograph
+it (`docs/screens/no-wasted-turns/`).
+
 `walkJudder.mjs <url> [--scene=base|world] [--fps=N]` holds a direction on a
 stepped loop and prints how far the player moved on each frame, failing if any
 frame of the walk is off the steady rate: a judder loses no game time, so a
@@ -673,12 +680,16 @@ real speed, because BLUE's climb is tweened. `--before` plays the same raid and
 only photographs coming home, for a build from before the replay - failing on
 any of it, with a picture of each (`docs/screens/pit-replay/`).
 
-`wayHome.mjs <test-mode build url> [--missions=1,2,6] [--most=15] [--only=untouched|mashed]`
+`wayHome.mjs <test-mode build url> [--missions=1,2,6] [--most=15] [--only=untouched|mashed] [--to-the-edge [--most-between=25]]`
 times a mission home, from getting out to walking about: the ride home, the
-result, the hall, Oak's walk and the film. Each is played once with nobody
+result, the hall, Oak's walk - or, from the fourth mission on, whoever is at the
+rail - and the film. `--to-the-edge` goes on to the pit's edge by the shortest
+way, so it is all that stands between two raids, and fails if that is more than
+`--most-between` seconds beside the film. Each is played once with nobody
 pressing anything and once with SPACE ten times a second, in the game's own
 seconds, and it fails if there are more than `--most` seconds to watch untouched.
-`--shots=<folder>` keeps a picture of every second of it.
+`--shots=<folder>` keeps a picture of every second of it (`--shot-every=<ms>`),
+on a phone with `--device=portrait|small`.
 
 `beatSkip.mjs <test-mode build url> <dir> [--port=N] [--phone] [--before]` plays
 the same caught first raid home with the first replay already talked over, and
@@ -694,6 +705,19 @@ free heal "on the house"); and the Gym Guide watching the player with the
 partner between them (the key is his). Every claim is checked; `--before` names
 the pictures for a build from before the fixes, where the claims fail
 (`docs/screens/fresh-player-beats/`).
+
+`sameLanding.mjs <test-mode build url> <out dir> [--raids=3,4,5,6] [--seeds=1,3] [--phone=portrait|small | --window=WxH]`
+lands at THE HERON HIDE raid after raid: the BURNER's WIFE must call something new each time, and the hide itself, searched
+on two raids, holds one small thing more on the first of them.
+
+`payday.mjs <test-mode build url> <out dir> [--part=payday|pile|meowth|name|title] [--phone=portrait|small | --window=WxH] [--seed=7]`
+beats SORE LOSER RUFUS with a pack too full for the prize and checks the sums it is told in, puts two things down and
+checks they do not open themselves, meets mission 2's MEOWTH, waits over a nickname with an eye on the clock, and reads
+the title with a mission's thing home and not yet given back.
+
+`standingFight.mjs <test-mode build url> <out dir> [--species=farfetchd] [--at=164,171] [--insertion=ID] [--phone=portrait|small | --window=WxH]`
+walks up to a Pokemon standing in the vale and presses SPACE: it cries, and then it must fight as a wild one
+(THE WIDE WATER's FARFETCH'D by default, which only ever said its name until 22 Dec 2026).
 
 `comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--walk-up] [--expect-oak] [--expect=<words>]... [--port=N]`
 comes back to any save as a player does: the storage seeded before the page
@@ -740,7 +764,9 @@ walks a save with every mission done into THE RAID ARENA's hall, and Oak takes i
 to the telescope and the first gym (`base/firstGym.ts`).
 
 `oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
-plays Oak's tour after a mission from a raid's result, with the mission's thing
+plays Oak's tour after a mission from a raid's result (missions 1 to 3 and the
+last; from 4 to 13 they wait at the rail and `wayHome.mjs` plays it, so those are
+only for an older build, with `--before`), with the mission's thing
 put in the vault there and the missions before it handed over (or, with
 `--tab`, in a tab another driver left in the hall with the thing home:
 `keyRaid.mjs --carry-on --port=N --stay` prints its tab, so the first session's
@@ -1412,6 +1438,14 @@ five `SPAN`s it was. `--raid` adds
 the three screens only reachable inside a raid, `--resize` drags one screen
 through every window size without reloading, and `--scrollbars` gives Chromium
 its scrollbars back so a pane's own track can be seen.
+
+`cameHome.mjs <url> <dir> [--phone=portrait|small|desktop] [--missions=1,2]` comes home with each
+mission's thing and says how much of the place won back was in the picture, and for how long
+(`docs/screens/won-back-in-view/`).
+
+`newPhoneThree.mjs <url> <dir> [--device=portrait|small|laptop]` plays three things a new
+phone player tripped on: BROCK's screen with nothing put by, TEAM at the pit while the team is
+up, and BACK over a bag being searched (`docs/screens/new-phone-three/`).
 
 `shopScreens.mjs <url> <dir> [--window=1600x900]` stands in front of a rung you
 can afford, one you cannot and one behind a door, and asks the screen the four

@@ -134,15 +134,15 @@ const useLabel = (item: ItemDefinition): string => {
     case 'currency':
       return 'Carry it home: Bill is the only one who takes it.';
     case 'rod':
-      return 'Face open water and press the interact key to cast it.';
+      return 'Face open water and press SPACE.';
     case 'pickaxe':
-      return 'Face the rubble over a buried exit and press the interact key.';
+      return 'Face the rubble over a buried exit and press SPACE.';
     case 'pack':
       return 'Carry it home: which pack is worn is chosen at base.';
     case 'lockpick':
-      return 'Face a locked crate and press the interact key to pick it.';
+      return 'Face a locked crate and press SPACE.';
     case 'key':
-      return 'Face its own locked gate and press the interact key.';
+      return 'Face its own locked gate and press SPACE.';
     case 'errand': {
       // The giver, named as the game names them (JOY, the POLICEMAN): "whoever
       // asked for it" sat under a description that names JOY (the phone tester,
