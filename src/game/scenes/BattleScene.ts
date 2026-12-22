@@ -98,6 +98,7 @@ import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
 import { moveChoiceMessage } from '../ui/moveChooser';
 import { MoveCategory, MoveTarget, type MoveBase } from '../pokemon/MoveBase';
+import { movePower } from '../pokemon/movePower';
 import { layDroppedPiece } from '../world/loot';
 import type { WildEncounter } from '../world/wildEncounters';
 import { legendFledLine, legendOneThrowLine, legendTooStrongLine, legendWear, legendWornLine } from '../world/legends';
@@ -1186,7 +1187,7 @@ export class BattleScene extends Phaser.Scene {
       moves: (this.chooser() ?? this.state.player).moves.map((move) => ({
         name: move.base.name,
         type: move.base.type,
-        power: move.base.power,
+        power: movePower(move.base, this.state.enemy.pokemon.base),
         pp: move.pp,
         maxPp: move.base.pp,
         // A status move deals no damage, so it is not 'NORMAL DAMAGE' either:
@@ -3745,6 +3746,7 @@ export class BattleScene extends Phaser.Scene {
     const guidance = describeMoveGuidance(move, {
       name: against?.pokemon.name ?? '',
       types: against ? getCombatantTypes(against) : [],
+      weightHg: against?.pokemon.base.weightHg,
       refusedBy: against ? abilityRefusing(against, move.base) : undefined,
     });
     if (this.bigLine) {

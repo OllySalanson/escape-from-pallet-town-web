@@ -1,5 +1,6 @@
 import type { MoveBase } from '../MoveBase';
 import { MoveCategory } from '../MoveBase';
+import { movePower } from '../movePower';
 import type { Pokemon } from '../Pokemon';
 import {
   type AbilityCarrier,
@@ -184,7 +185,7 @@ export const calculateDamage = (
     Math.floor(attack * abilityAttack * gearTypeBoost(attacker, move.type)) * abilityDefence,
   );
   const levelTerm = Math.floor((2 * attacker.level) / 5) + 2;
-  let damage = Math.floor(Math.floor(boostedAttack * move.power * levelTerm) / Math.max(1, defense) / 50);
+  let damage = Math.floor(Math.floor(boostedAttack * movePower(move, defender.base) * levelTerm) / Math.max(1, defense) / 50);
   if (move.category === MoveCategory.Physical && burnHalves(abilities?.attacker)) {
     damage = Math.floor(damage / 2);
   }

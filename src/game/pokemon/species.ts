@@ -27,11 +27,15 @@ import { SHIPPED_DEVIATIONS } from './shippedSpecies';
  * with the reason, and `speciesImport.test.ts` holds the floor under it: a
  * species can still field a damaging move at every level it can be met at.
  */
-const applyLearnset = (row: GeneratedSpecies): readonly LearnableMove[] =>
-  (SHIPPED_DEVIATIONS[row.id]?.learnset ?? row.learnset).flatMap((entry) => {
-    const move = MOVE_CATALOGUE[entry.move];
-    return move ? [{ level: entry.level, move }] : [];
-  });
+const applyLearnset = (row: GeneratedSpecies): readonly LearnableMove[] => {
+  const sooner = SHIPPED_DEVIATIONS[row.id]?.sooner ?? {};
+  return row.learnset
+    .flatMap((entry) => {
+      const move = MOVE_CATALOGUE[entry.move];
+      return move ? [{ level: sooner[entry.move] ?? entry.level, move }] : [];
+    })
+    .sort((left, right) => left.level - right.level);
+};
 
 /**
  * The first of the species' generation III ability slots this engine can
@@ -54,6 +58,7 @@ const build = (row: GeneratedSpecies): PokemonBase =>
     baseStats: row.baseStats,
     learnset: applyLearnset(row),
     catchRate: row.catchRate,
+    weightHg: row.weightHg,
     expYield: row.expYield,
     growthRate: row.growthRate,
   });
