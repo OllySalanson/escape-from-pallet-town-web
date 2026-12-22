@@ -13,7 +13,7 @@ import {
   oakTakesYouOn,
 } from '../base/oakEscort';
 import { oakSeesTheChase } from '../base/replayReading';
-import { oakOpeningLines } from '../base/starterTable';
+import { oakOpeningLines, rivalTakesItLine } from '../base/starterTable';
 import { catchLessonMessage, catchLessonOpening, trainerBeatenLine } from '../pokemon/battle/battleFlow';
 import { fieldHealHint } from '../world/fieldHealHint';
 import { FIRST_CATCH_LANDING_LINES, firstCatchCallsTheKeeperLines, missedCatchCallsTheKeeperLines } from '../world/firstCatch';
@@ -46,6 +46,7 @@ describe('the first two missions, eight words a box', () => {
   const boxes: readonly string[] = [
     // Mission 1: the rail.
     ...oakOpeningLines(),
+    rivalTakesItLine('squirtle'),
     ...FIRST_WORDS.lab.lines.map((line) => said('OAK', line)),
     // The first raid.
     ...FIRST_CATCH_LANDING_LINES,
