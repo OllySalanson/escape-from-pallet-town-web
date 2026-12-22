@@ -6,7 +6,6 @@ import { COMES_OUT_MS, EVOLVES_MS, evolvedAt, evolvingAt, GOES_BACK_MS, type Mot
 /** Over the whole field and everybody's plates, and under the words. */
 const DEPTH = 7;
 const DARK = 0x080818;
-const DARKEST = 0.96;
 /** The light on the dark behind it, from the outside in: how far out, and its ink. */
 const WALL = [
   { reach: 152, ink: 0x101028 },
@@ -91,7 +90,7 @@ export class Evolves {
     this.figure = scene.add.image(on.x, shapes.was.y, shapes.was.texture()).setDepth(DEPTH + 0.4);
     this.white = scene.add.image(on.x, shapes.was.y, shapes.was.texture()).setTintFill(0xffffff).setDepth(DEPTH + 0.5);
     this.light = scene.add.graphics().setDepth(DEPTH + 0.6);
-    this.dark.fillStyle(DARK, DARKEST).fillRect(-MAX_STAGE_WIDTH, -MAX_UPRIGHT_STAGE_HEIGHT, MAX_STAGE_WIDTH * 3, MAX_UPRIGHT_STAGE_HEIGHT * 3);
+    this.dark.fillStyle(DARK, 1).fillRect(-MAX_STAGE_WIDTH, -MAX_UPRIGHT_STAGE_HEIGHT, MAX_STAGE_WIDTH * 3, MAX_UPRIGHT_STAGE_HEIGHT * 3);
     this.drawWall();
     this.drawEvolving(0);
     this.runs(EVOLVES_MS, (ms) => this.drawEvolving(ms));

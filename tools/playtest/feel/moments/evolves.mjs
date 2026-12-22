@@ -17,7 +17,7 @@ export default async ({ deploy, fight, film, battle, press, wait }) => {
     return 'level ' + mine.level + ' ' + mine.name;
   })()`));
   // FIGHT, the first move, and every line up to the one that says so.
-  for (let at = 0; at < 240 && (await battle('b.mode')) !== 'evolving'; at += 1) await (at % 6 === 0 ? press('Space', 60) : wait(60));
+  for (let at = 0; at < 240 && (await battle('b.mode')) !== 'evolving'; at += 1) await (at % 18 === 0 ? press('Space', 60) : wait(60));
   if ((await battle('b.mode')) !== 'evolving') throw new Error('evolves: it never began to');
   await film(STOPS ? 4200 : 8600, STOPS ? { 1950: 'Escape' } : { 6300: 'Space', 6330: 'Space' });
 };

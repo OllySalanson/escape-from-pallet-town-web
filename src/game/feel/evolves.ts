@@ -78,8 +78,20 @@ const smooth = (share: number): number => {
   return held * held * (3 - 2 * held);
 };
 
-const MOTES = 26;
+const MOTES = 34;
+/** A streak of it, brightest at the front: how far behind each bit is, and how big. */
+const STREAK = [
+  { behind: 0.07, size: 1 },
+  { behind: 0.035, size: 2 },
+  { behind: 0, size: 3 },
+] as const;
 const MOTE_MS = 620;
+
+/** Anywhere from 0 to 1, and always the same for the same one: in step, they came in as the arms of a cross. */
+const scattered = (index: number): number => {
+  const roll = Math.sin((index + 1) * 127.1) * 43_758.5;
+  return roll - Math.floor(roll);
+};
 
 /** Light coming in from all round it, on a curve, thicker as it goes. */
 function drawnIn(ms: number): readonly Mote[] {
@@ -88,14 +100,17 @@ function drawnIn(ms: number): readonly Mote[] {
   }
   return Array.from({ length: MOTES }, (_mote, index) => index).flatMap((index) => {
     // Every other one waits until it is nearly done.
-    const from = COMES_OUT_MS + (index * MOTE_MS) / MOTES + (index % 2) * 900;
+    const from = COMES_OUT_MS + scattered(index) * MOTE_MS + (index % 2) * 900;
     if (ms < from) {
       return [];
     }
     const share = ((ms - from) % MOTE_MS) / MOTE_MS;
-    const angle = index * 2.4 + share * 1.5;
-    const far = 118 * (1 - share) ** 1.4;
-    return share > 0.92 ? [] : [{ x: Math.round(Math.cos(angle) * far), y: Math.round(Math.sin(angle) * far * 0.72), size: share < 0.45 ? 1 : 2 } as const];
+    return STREAK.flatMap(({ behind, size }) => {
+      const at = share - behind;
+      const angle = (index / MOTES) * Math.PI * 2 + at * 1.5;
+      const far = 150 * (1 - at) ** 1.4;
+      return at < 0 || share > 0.9 ? [] : [{ x: Math.round(Math.cos(angle) * far), y: Math.round(Math.sin(angle) * far * 0.72), size }];
+    });
   });
 }
 
@@ -162,7 +177,7 @@ export function evolvedAt(ms: number, still = false): EvolvedNow {
     turned: ms / 9_000,
     shadow: Math.min(1, ms / 500),
     motes: Array.from({ length: FALLING }, (_mote, index) => index).flatMap((index) => {
-      const from = index * 55;
+      const from = (index + 1) * 55;
       if (ms < from) {
         return [];
       }
