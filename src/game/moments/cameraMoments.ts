@@ -6,6 +6,13 @@
  */
 export const CAMERA_MOMENTS = ['dive', 'eyes'] as const;
 
+/**
+ * How long the camera is left alone between two of them, on the raid's clock. The
+ * fall into the raid is one, so a raid begins with a rest. A bird does not wait
+ * for it: it is found once, and it is there or it is not.
+ */
+export const CAMERA_RESTS_MS = 5_000;
+
 export type CameraMoment = (typeof CAMERA_MOMENTS)[number];
 
 export type MomentsSeen = Readonly<Partial<Record<CameraMoment, number>>>;
