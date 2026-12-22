@@ -22,7 +22,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
-import { GAME, MISSION_LADDER, atTheEdge, deploy, sceneIs } from './deploy.mjs';
+import { GAME, MISSION_LADDER, deploy, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const [base] = args.filter((arg) => !arg.startsWith('--'));
@@ -66,10 +66,10 @@ const NOW = `(() => {
   return { what: 'free', place: b.place.room?.room?.id ?? 'the yard' };
 })()`;
 
-/** A step at a time toward the pit's edge, for a player standing with nothing holding them: in at THE RAID ARENA's door, and up to the rail. */
+/** Sets a player standing with nothing holding them walking to the pit's edge: in at THE RAID ARENA's door, and up to the rail. True once they are there. */
 const WALK_ON = `(() => {
   const b = ${GAME}.scene.getScene('base');
-  if (!${GAME}.scene.isActive('base') || !b.ready || b.leaving || b.targetTile || b.walkPlan) return null;
+  if (!${GAME}.scene.isActive('base') || !b.ready || b.leaving || b.targetTile || b.walkPlan) return false;
   const inside = b.place.room?.room; const mat = inside?.mat;
   const goals = !inside ? b.doors.find((door) => door.id === 'raid-arena').tiles : inside.id === 'raid-arena' ? [{ x: mat.x, y: 0 }] : [mat];
   const key = (p) => p.x + ',' + p.y; const ways = [['up', 0, -1], ['down', 0, 1], ['left', -1, 0], ['right', 1, 0]];
@@ -82,7 +82,7 @@ const WALK_ON = `(() => {
   const steps = []; for (let k = key(end); seen.get(k); k = seen.get(k)[1]) steps.unshift(seen.get(k)[0]);
   if (steps.length === 0 && mat && key(mat) === key(b.currentTile) && inside.id !== 'raid-arena') steps.push('down');
   if (steps.length > 0) b.walkPlan = { steps, then: () => undefined };
-  return steps.length;
+  return steps.length === 0 && inside?.id === 'raid-arena';
 })()`;
 
 const browser = await launchBrowser({ window: { width: 1280, height: 720 } });
@@ -176,16 +176,19 @@ try {
         beats.at(-1).ms -= freeFor;
         if (beats.at(-1).ms <= 0) beats.pop();
         const from = beats.length;
-        for (let ms = 0; !(await page.evaluate(atTheEdge)); ms += STEP_MS) {
+        for (let ms = 0, there = false; !there; ms += STEP_MS) {
           if (ms > 60_000) throw new Error(`mission ${mission}, ${way}: never got back to the edge`);
           const now = await page.evaluate(NOW);
+          if (now.what === 'free' && (await page.evaluate(WALK_ON))) {
+            there = true;
+            break;
+          }
           const what = now.what === 'words' ? 'words' : 'the walk back to the edge';
           const last = beats.length > from ? beats[beats.length - 1] : null;
           if (last?.what === what && (last.said === now.said || now.said?.startsWith(last.said.trimEnd()))) Object.assign(last, { said: now.said, ms: last.ms + STEP_MS });
           else beats.push({ what, said: now.said, ms: STEP_MS });
           if (await page.evaluate(sceneIs('arenaIntro'))) await page.tap('Escape', 0);
           else if (now.what === 'words' && (now.waits || way === 'mashed')) await page.tap('Space', 0);
-          else if (now.what !== 'words') await page.evaluate(WALK_ON);
           await page.evaluate(`${GAME}.stepFrames(1, ${STEP_MS})`);
         }
         freeFor = 0;
