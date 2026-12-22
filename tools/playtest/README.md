@@ -560,6 +560,9 @@ its log for two minutes of silence can tell a hang from a long stretch of play.
 On a phone a fight's row is tapped where it is on the glass, through the battle
 camera's scroll and zoom.
 
+`boxBeside.mjs <test-mode build url> <out dir> [--phone=portrait|small]` beats the MEOWTH and then presses OK and nothing else: the box it sat on,
+two along and one down, has to open.
+
 `askedAtTheEdge.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small]` walks up to the gate with an EEVEE at base that has never
 been on a raid: "TAKE EEVEE" has to show them first on SAFE, and NOT NOW first AT HOME.
 
@@ -1123,7 +1126,8 @@ own clock: a busy machine makes the same film as an idle one. It prints what a
 step cost beside it. A moment is a file in `feel/moments/`, which gets the game
 there and says when to start. `--device=portrait` and `--device=small` film a
 phone (412x915, 375x667) and `--reduced` films a player who asked for less
-motion.
+motion. `--mash=150` is somebody tapping OK every so many ms all the way through, and
+prints how long the raid's big moment was up for and which of them the save calls seen.
 
 `feel/loop.mjs <out> <before frames> <after frames>` lays two of them side by
 side as one loop, for a pull request.

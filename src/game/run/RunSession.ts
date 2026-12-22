@@ -358,7 +358,8 @@ export interface ActiveRunSession {
    * FireRed's breather between wild fights (`world/encounterCooldown.ts`): the
    * steps that rolled since a step last started one, and the rate buff of the
    * rolls that found nothing. On the raid because a fight rebuilds the world
-   * and a trainer's fight must leave the count where it was.
+   * and a trainer's fight must leave the count where it was - but for a raid
+   * out for a mission, where any fight leaves the grass quiet (`MISSION_BREATHER`).
    */
   wildCooldown?: EncounterCooldownState;
   /**

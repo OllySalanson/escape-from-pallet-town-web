@@ -43,7 +43,7 @@ vi.mock('../ui/MoveChooserOverlay', () => ({
   },
 }));
 
-import { Bag } from '../items';
+import { Bag, RAID_BAG_GRID } from '../items';
 import { usableBattleItems } from '../pokemon/battle/battleItems';
 import {
   CHARMANDER,
@@ -981,7 +981,7 @@ describe('escaping the hunter', () => {
     const { scene } = createBattleSceneHarness({ hunterBattle: true, runSession });
     const fight = scene as unknown as { trainer: { party: Pokemon[] }; foesFought: Pokemon[]; state: { enemy: object }; fleeFromHunter(): void };
     const [lead] = fight.trainer.party;
-    runSession.hunterTeams = { blue: { best: false, party: fight.trainer.party, gotAway: false } };
+    runSession.hunterTeams = { blue: { late: false, party: fight.trainer.party, gotAway: false } };
     fight.foesFought = [...fight.trainer.party];
     fight.state = { ...fight.state, enemy: { ...fight.state.enemy, currentHp: 3 } };
     Object.assign(scene as object, { returnToWorld: vi.fn() });
@@ -989,7 +989,7 @@ describe('escaping the hunter', () => {
     fight.fleeFromHunter();
 
     expect(lead.currentHp).toBe(3);
-    expect(runSession.hunterTeams.blue).toEqual({ best: false, party: [lead], gotAway: true });
+    expect(runSession.hunterTeams.blue).toEqual({ late: false, party: [lead], gotAway: true });
   });
 
   it('hands the disengaged hunter back to the world so pursuit resumes from the fallback tile', () => {
@@ -3161,6 +3161,38 @@ describe('a catch the pack has no room for', () => {
   });
 
   /**
+   * A new phone player's first ball, with a pack they had filled on the way:
+   * "No room in the pack!", and a list of squares to free (22 Dec 2026).
+   */
+  it("never stops a save's very first catch, which walks out beside the player, and stops the next as ever", () => {
+    const manager = new RunManager();
+    const runSession = { ...createActiveRunSession(manager, {}, {}, [], []), plan: { catchLesson: true } as unknown as RunPlan };
+    manager.startRun({ party: [new Pokemon(CHARMANDER, 5)], items: [] }, { mapId: 'route-1', durationMs: 60_000 });
+    const bag = new Bag({ potion: 17, 'poke-ball': 2 }, RAID_BAG_GRID);
+    const throwAt = (level: number) => {
+      const { scene, dialog } = createBattleSceneHarness({ bag, runSession, wild: new Pokemon(PIDGEY, level) });
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const battle = scene as unknown as { mode: string; throwBall(index: number): void; onMessagesComplete(): void };
+      battle.throwBall(0);
+      for (let step = 0; step < 20 && battle.mode !== 'make-room' && manager.snapshot().caughtPokemon.length === 0; step += 1) {
+        battle.onMessagesComplete();
+      }
+      vi.restoreAllMocks();
+      return dialog.shownMessages;
+    };
+
+    expect(throwAt(2)).not.toContain('No room in the pack!');
+    expect(manager.snapshot().caughtPokemon).toHaveLength(1);
+    expect(manager.snapshot().walkingCatch).toBe(manager.snapshot().caughtPokemon[0]);
+    // Nothing was put down for it, and it takes no square.
+    expect(bag.count('potion')).toBe(17);
+    expect(bag.cargo).toEqual([]);
+
+    expect(throwAt(3)).toContain('No room in the pack!');
+    expect(bag.count('poke-ball')).toBe(1);
+  });
+
+  /**
    * KEEP THE PACK led the list and the cursor opened on it, so a steady press
    * called the catch off: Hana's MEOWTH (the usability re-test, 15 Dec 2026).
    * The kinds lead now, and the cursor opens on the one that makes the room
@@ -3778,7 +3810,7 @@ describe('a ball that opens', () => {
 
   it.each([
     [0, 'Oh, no! The POKéMON broke free!'],
-    [1, 'Aww! It appeared to be caught!'],
+    [1, 'Oh, no! The POKéMON broke free!'],
     [2, 'Aargh! Almost had it!'],
     [3, 'Shoot! It was so close, too!'],
   ])('after %i shakes says "%s"', (shakes, line) => {

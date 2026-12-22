@@ -3,6 +3,7 @@ import { RUN_INSERTIONS } from '../run/runGeneration';
 import { getWorldMap } from '../worldMap';
 import { CATCH_LESSON_LINE, CATCH_LESSON_SHARE, catchLessonMessage, catchLessonOpening } from '../pokemon/battle/battleFlow';
 import { getCatchChance } from '../pokemon/battle/battleEngine';
+import { Pokemon } from '../pokemon/Pokemon';
 import { getSpeciesById } from '../pokemon/species';
 import {
   afterAMissedCatch,
@@ -18,6 +19,7 @@ import {
   firstCatchFigures,
   FIRST_CATCH_LANDING_LINES,
   missedCatchCallsTheKeeperLines,
+  firstCatchWalks,
   offersTheFirstCatch,
   owesTheFirstCatch,
   rideHeldWords,
@@ -114,6 +116,20 @@ describe('a save that has still caught nothing', () => {
     expect(offersTheFirstCatch({ stagedChase: true })).toBe(true);
     expect(offersTheFirstCatch({})).toBe(false);
     expect(offersTheFirstCatch(undefined)).toBe(false);
+  });
+
+  it('walks its very first catch out if the pack is full, and no other', () => {
+    const carried = (caught: number, gifts = 0) => ({
+      caughtPokemon: Array.from({ length: caught + gifts }, () => new Pokemon(getSpeciesById('pidgey')!, 2)),
+      giftIds: Array.from({ length: gifts }, (_, index) => `gift-${index}`),
+      returnedPokemon: [],
+    });
+    expect(firstCatchWalks({ stagedChase: true }, carried(0))).toBe(true);
+    expect(firstCatchWalks({ catchLesson: true }, carried(0))).toBe(true);
+    // One handed over on the way was not caught.
+    expect(firstCatchWalks({ catchLesson: true }, carried(0, 1))).toBe(true);
+    expect(firstCatchWalks({ catchLesson: true }, carried(1))).toBe(false);
+    expect(firstCatchWalks({}, carried(0))).toBe(false);
   });
 });
 

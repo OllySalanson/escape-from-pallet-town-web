@@ -264,7 +264,7 @@ import { litFromAlpha, twinkleHeart, twinkleReach, twinkleRects } from '../world
 import { OMEN_SHADOW_SCALE, isOmenBird, omenRoost, omenShadowAt } from '../world/omens';
 import { pokemonTextureKey } from '../pokemon/pokemonSprites';
 import { encounterTableAt, stepRolls } from '../world/localEncounters';
-import { FRESH_COOLDOWN, rollStepEncounter } from '../world/encounterCooldown';
+import { FRESH_COOLDOWN, MISSION_BREATHER, rollStepEncounter } from '../world/encounterCooldown';
 import {
   REPEL_LINGERED_LINE,
   REPEL_WORE_OFF_LINE,
@@ -427,7 +427,7 @@ import { placeAt } from '../world/placeLooks';
 import { PRESS_ARROWS } from '../ui/pressArrows';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
 import { placeCaptions, placeDialog, seatedOver, type CaptionPlacement, type CaptionSurroundings, type Rect } from '../ui/labelPlacement';
-import { followerTextureKey, partnerFrame, partnerTextureKey, PARTNER_FRAME, arrivalPlace } from '../base/partner';
+import { followerTextureKey, isFollowerSpecies, partnerFrame, partnerTextureKey, PARTNER_FRAME, arrivalPlace } from '../base/partner';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { PartnerFigure, type PartnerHost } from '../base/partnerFigure';
 import { ShinyGlints, glintHeadStart } from '../base/shinyGlint';
@@ -619,6 +619,7 @@ import {
   type Guard,
 } from '../world/guards';
 import { handOverLine, heldTrainerId } from '../world/heldThings';
+import { AceAtHeel } from '../world/aceAtHeel';
 import { timeToNearlyWin } from '../world/planetBell';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
 import type { PlanetFishing } from '../world/planetFishing';
@@ -728,6 +729,7 @@ import { SearchPanel, type SearchPanelView } from '../ui/SearchPanel';
 import { PILE_TITLE, isPile, pileFooter, pileRows, pileToTake, piecesOnTile, type PilePiece } from '../world/groundPile';
 import { TAP_RUN_MS, TapRun } from '../input/tapRun';
 import { rideInReach } from '../world/rideReach';
+import { walkToWhatIsBeside } from '../world/besideYou';
 import { touchPlay } from '../input/touchPlay';
 import {
   isLandmarkWorked,
@@ -2041,6 +2043,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private planetPassAskedAt: string | undefined;
   /** Their MEOWTH at what the pair stand in front of, the pair beaten and in the air, and what is drawn of their watch (`world/planetStandoff.ts`). */
   private planetCat: PlanetCat | null = null;
+  /** BLUE's starter, running with him past 0:00 (`aceAtHeel.ts`). */
+  private aceAtHeel: AceAtHeel | undefined;
   private planetLaunch: PlanetLaunchView | undefined;
   private planetHole: PlanetHoleView | undefined;
   private planetFishing: PlanetFishingView | undefined;
@@ -2220,6 +2224,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The marks were destroyed with the scene; the hunters themselves ride the run session.
     this.packMarks.clear();
     this.packSearchMarks.clear();
+    this.aceAtHeel = undefined;
     this.hardHunterRing = null;
     this.hardHunterWarned = false;
     this.packShouter = null;
@@ -3101,9 +3106,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     session.hunterLooked = true;
     const whole = own !== null || (seen?.eyes ?? 0) < WHOLE_LOOKS;
-    if (whole) {
-      saves.sawMoment(own ?? 'eyes', own ? 1 : WHOLE_LOOKS);
-    }
     if (own) {
       (this.hunterSigned ??= new Map()).set(hunter.id, this.time.now);
       this.signsGiven.add(hunter.id);
@@ -3121,6 +3123,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         partner: partner && { sprite: partner.figure, facing: partner.place.facing, frame: (facing, step) => partnerFrame(facing, step === 0 ? 0 : 1) },
         first: own,
         open: (x, y) => this.collisionData[y]?.[x] === false,
+        seen: () => (whole ? saves.sawMoment(own ?? 'eyes', own ? 1 : WHOLE_LOOKS) : undefined),
         over: (entrance) => {
           if (entrance) {
             this.leftOnGround?.destroy();
@@ -3240,10 +3243,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!ship) {
       return;
     }
-    if (whole) {
-      saves.sawMoment('ship', WHOLE_SHIPS);
-    }
-    this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, ship);
+    this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, { ...ship, seen: () => (whole ? saves.sawMoment('ship', WHOLE_SHIPS) : undefined) });
   }
 
   /** Whether one of the legendary birds is near the player, on its perch or about to be. */
@@ -3314,10 +3314,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         lands();
         return;
       }
-      if (whole) {
-        saves.sawMoment('bird', WHOLE_LANDINGS);
-      }
-      this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, landing);
+      this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, { ...landing, seen: () => (whole ? saves.sawMoment('bird', WHOLE_LANDINGS) : undefined) });
       return;
     }
   }
@@ -10667,6 +10664,41 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
+   * OK with nothing in front of the player goes to the nearest thing that is
+   * plainly beside them, as a finger on it would (`world/besideYou.ts`). Not one
+   * that is hidden, which would give it away, in somebody's hands, or under a
+   * guard, who is walked up to on purpose.
+   */
+  private goToWhatIsBeside(): boolean {
+    if (!this.isLootAvailable()) {
+      return false;
+    }
+    const guarded = new Set(this.guardsHere().map((guard) => guard.guards.poiId));
+    const lying = this.lootForCurrentMap().filter(
+      (loot) => !loot.hidden && !this.collectedLootIds.has(loot.id) && !this.isStillHeld(loot),
+    );
+    const caches = this.poisHere().filter(
+      (poi) =>
+        !guarded.has(poi.id) &&
+        !isLandmarkWorked(poi.id, this.completedContracts) &&
+        (!this.activatedPoiIds.has(poi.id) || this.piecesLeftIn(poi) > 0),
+    );
+    const walk = walkToWhatIsBeside(
+      this.currentTile,
+      [...caches, ...lying].map((thing) => thing.position),
+      this.bounds,
+      (tile) => this.isBlocked(tile),
+    );
+    if (!walk) {
+      return false;
+    }
+    this.tappedWalk = { ...walk, answers: true, through: null, at: { ...this.currentTile }, replannedFrom: null };
+    this.walkMarker ??= new WalkMarker(this, this.reducedMotion);
+    this.walkMarker.headFor(walk.target);
+    return true;
+  }
+
+  /**
    * The input a tapped walk gives this frame: its next step, while no key is
    * down - any key calls it off and is answered instead. Once there, it faces
    * the thing and does what OK would, or stands on the ground tapped - or, at a
@@ -10828,6 +10860,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const ride = tapped ? undefined : this.rideInReach(targetTile);
       if (ride) {
         this.pressOnRide(ride);
+        return;
+      }
+      // Nor is anything in front: the thing at their corner, or a step off, is what they mean.
+      if (!tapped && !isFishingWater(this.currentMap, targetTile) && this.goToWhatIsBeside()) {
         return;
       }
       this.tryFishAt(targetTile);
@@ -14301,6 +14337,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Whatever beat was playing has been overtaken by the fight it was leading
     // to, so it lets go of the frame before the world is torn down.
     this.endCutscene();
+    // Any fight on a mission leaves the grass quiet after it (`world/encounterCooldown.ts`).
+    if (this.runSession?.plan?.guidedMission) {
+      this.runSession.wildCooldown = MISSION_BREATHER;
+    }
     // A room is told: a player in a fight is nobody's quarry and nobody's
     // keeper, and while it is the hunter's own fight the hunter holds still.
     const rooms = friendRoom();
@@ -14535,6 +14575,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.upInTheAir = undefined;
     this.planetCat?.destroy();
     this.planetCat = null;
+    this.aceAtHeel?.sprite.destroy();
+    this.aceAtHeel = undefined;
     this.standoffWatch = undefined;
     this.npcSprites.clear();
     this.npcAppearances.clear();
@@ -18851,15 +18893,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * The enrage sends one hunter, once, from the same walk off wherever the
    * player stands (`HunterPack.enrage`): the arrival sting, the red edges and
-   * the radio naming who - 'is back!' for a keeper beaten earlier.
+   * the radio naming who - 'is back!' for a keeper beaten earlier. On a new
+   * save's first raid it comes on to the screen instead, at the player's pace.
    */
   private sendHunterForEnrage(pack: HunterPack, world: PackWorld): void {
     const ways = this.extractionPointsForCurrentMap()
       .filter((point) => this.isExtractionOpen(point))
       .map((point) => point.position);
-    const sent = pack.enrage(world, ways);
+    const gently = this.runSession?.plan?.stagedChase === true;
+    const sent = pack.enrage(world, ways, {
+      sight: gently ? this.packSight() : undefined,
+      promised: this.rivalAceShown ? 'blue' : undefined,
+    });
     if (!sent) {
       return;
+    }
+    if (gently) {
+      this.onPackEvent({ kind: 'noticed', hunter: sent.hunter });
     }
     this.callOffTappedWalk();
     this.packShouter = sent.hunter;
@@ -18985,6 +19035,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         if (hard) {
           this.hardHunterRing?.setVisible(false);
         }
+        if (id === this.aceAtHeel?.hunterId) {
+          this.aceAtHeel.sprite.setVisible(false);
+        }
         continue;
       }
       if (!this.npcSprites.has(id)) {
@@ -18999,6 +19052,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (hard) {
         this.drawHardHunterRing(at);
       }
+      this.drawAceAtHeel(hunter);
       this.drawSearchMark(hunter, at);
       const marked = this.packMarks.get(id);
       if (marked) {
@@ -19012,6 +19066,25 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           this.placeSpottedMark(marked.mark, at.x, at.y, elapsed);
         }
       }
+    }
+  }
+
+  /**
+   * BLUE's starter at his heels, from the moment the clock runs out
+   * (`aceAtHeel.ts`). He keeps more than one patch of the vale, so it is with
+   * the BLUE who came for the player, and stays with him.
+   */
+  private drawAceAtHeel(hunter: PackHunter): void {
+    if (hunter.id === this.aceAtHeel?.hunterId) {
+      this.aceAtHeel.draw(hunter);
+      return;
+    }
+    const starter = this.runSession?.plan?.hunter?.rivalStarter;
+    if (hunter.rivalId !== 'blue' || starter === undefined || !isFollowerSpecies(starter) || !this.pastTime() || !this.textures?.exists(followerTextureKey(starter))) {
+      return;
+    }
+    if (!this.aceAtHeel && this.hunterPackHere()?.lead(this.currentTile) === hunter) {
+      this.aceAtHeel = new AceAtHeel(this, starter, hunter, (tile) => !this.isBlocked(tile));
     }
   }
 
@@ -19100,11 +19173,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * (`RunPlan.stagedChase`). There the enrage still sends the hunter, with the
    * one easy Pokemon the staged chase brings: left alone at 0:00, a newcomer's
    * very first raid was lost to BLUE's best team, a Lv 8 Squirtle against a Lv 5
-   * Charmander (the distracted player, 10 Dec 2026 playtest).
+   * Charmander (the distracted player, 10 Dec 2026 playtest). That one is his
+   * starter all the same (`pastTime`), because he has said it comes.
    */
   private bestTeamOut(): boolean {
-    const session = this.runSession;
-    return session?.manager.isEnraged === true && session.plan?.stagedChase !== true;
+    return this.pastTime() && this.runSession?.plan?.stagedChase !== true;
+  }
+
+  /** Whether the raid clock has run out, which is when BLUE's starter comes (`createHunterTrainer`). */
+  private pastTime(): boolean {
+    return this.runSession?.manager.isEnraged === true;
   }
 
   /**
@@ -19132,25 +19210,26 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private hunterFight(rival: HunterRival): TrainerBattle {
     const session = this.runSession!;
-    const best = this.bestTeamOut();
+    const pastTime = this.pastTime();
     const trainer = createHunterTrainer(
       session.manager.snapshot().elapsedMs,
-      best,
+      this.bestTeamOut(),
       { ...(session.plan?.hunter ?? DEFAULT_HUNTER_TUNING), rivalId: rival.id },
       this.hunterFaces(),
+      pastTime,
     );
-    const again = hunterTeamAgain(session.hunterTeams, rival.id, best);
+    const again = hunterTeamAgain(session.hunterTeams, rival.id, pastTime);
     return again ? { ...trainer, party: again } : trainer;
   }
 
   /** Caught: the fight is queued, their team is remembered from here on, and what they say as it starts comes back. */
   private hunterBringsTheFight(rival: HunterRival): readonly string[] {
     const session = this.runSession!;
-    const best = this.bestTeamOut();
-    const again = hunterTeamAgain(session.hunterTeams, rival.id, best) !== null;
+    const pastTime = this.pastTime();
+    const again = hunterTeamAgain(session.hunterTeams, rival.id, pastTime) !== null;
     const trainer = this.hunterFight(rival);
-    session.hunterTeams = { ...session.hunterTeams, [rival.id]: { best, party: trainer.party, gotAway: again } };
-    const introLines = caughtLines(rival, best, session.plan?.hunter?.rivalStarter, again);
+    session.hunterTeams = { ...session.hunterTeams, [rival.id]: { late: pastTime, party: trainer.party, gotAway: again } };
+    const introLines = caughtLines(rival, pastTime, session.plan?.hunter?.rivalStarter, again, this.bestTeamOut());
     this.pendingTrainerBattle = { trainer, introLines, isHunter: true };
     return introLines;
   }
@@ -19183,7 +19262,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private warnsOfAceNow(rival: HunterRival): boolean {
     const first = !this.rivalAceShown;
-    this.rivalAceShown ||= warnsOfAce(rival, this.bestTeamOut(), this.runSession!.plan?.hunter?.rivalStarter);
+    this.rivalAceShown ||= warnsOfAce(rival, this.pastTime(), this.runSession!.plan?.hunter?.rivalStarter);
     return first && this.rivalAceShown && !this.reducedMotion;
   }
 }
