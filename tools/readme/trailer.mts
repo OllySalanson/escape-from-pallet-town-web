@@ -2,30 +2,35 @@
  * Cuts the front page's trailer, `docs/readme/trailer.webp`: the shots
  * `trailerShots.sh` filmed of the running game, the story's own films drawn
  * straight from `src/game/film/`, a few words over them in the title's letters,
- * and the poster to end on.
+ * and the poster to end on. And takes the page's two still pictures from the
+ * same shots.
  *
- *   npx vite-node tools/readme/trailer.mts -- <shots dir> [--strip=<png>] [--to=<webp>]
+ *   npx vite-node tools/readme/trailer.mts -- <shots dir> [--strip=<png>] [--write]
  *
- * It wants `ffmpeg`. `--strip` lays a picture every half second of it out on one
- * sheet, for an eye that cannot watch it.
+ * It wants `ffmpeg`, and a minute or two for `--write`. `--strip` lays a picture
+ * every half second of it out on one sheet, for an eye that cannot watch it.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FilmPainter } from '../../src/game/film/film';
 import { FILMS } from '../../src/game/film/films';
 import { STAMP_PAD, stampedWords, TITLE_LETTERING } from '../../src/game/film/letters';
-import { bar, blank, flash, ink, lay, layTurned, type Picture } from '../../src/game/film/pixels';
+import { bar, blank, flash, ink, lay, type Picture } from '../../src/game/film/pixels';
 import { DEFAULT_RAID_PROGRESS } from '../../src/game/save/SaveManager';
 import { bigger, save, sheet } from '../film/sheets.mts';
 import { poster } from './poster.mts';
 
 const WIDTH = 400;
 const HEIGHT = 240;
-/** A picture every 60ms: every other one of a shot's. */
-const FRAME_MS = 60;
+/** `clip.mjs` takes a picture this often. */
 const SHOT_MS = 30;
+/**
+ * How long each of the trailer's stands, unless a cut says. Every one more is
+ * more to download, and a screen that scrolls is all new in every one of them.
+ */
+const FRAME_MS = 90;
 
 interface Cut {
   /** A shot by its name, one of the game's films by its, or the poster. */
@@ -34,28 +39,33 @@ interface Cut {
   readonly from: number;
   readonly lasts: number;
   readonly pace?: number;
+  readonly every?: number;
+  /** Closer in: the corner of what is shown of it, each of its pixels three where the rest have two. */
+  readonly close?: { readonly x: number; readonly y: number };
   /** Big words over it, a line under a line, from how far into the cut, and where their middle is down the screen. */
   readonly says?: { readonly lines: readonly string[]; readonly at?: number; readonly y: number };
 }
 
 /** The best two seconds of each. */
 const CUTS: readonly Cut[] = [
-  { of: 'film:robbery', from: 5850, lasts: 1500 },
-  { of: 'film:robbery', from: 9360, lasts: 1500, says: { lines: ['THEY STOLE', 'YOUR TOWN'], at: 180, y: 120 } },
-  { of: 'shot:dive', from: 600, lasts: 1020, says: { lines: ['SO JUMP IN'], y: 44 } },
-  { of: 'shot:dive', from: 2940, lasts: 3300 },
-  { of: 'shot:chase', from: 1500, lasts: 1920, says: { lines: ['DON\'T GET CAUGHT'], at: 120, y: 60 } },
-  { of: 'shot:chasedOut', from: 2100, lasts: 1980, says: { lines: ['BEAT THE CLOCK'], at: 120, y: 60 } },
+  { of: 'film:robbery', from: 5850, lasts: 1530 },
+  { of: 'film:robbery', from: 9590, lasts: 1530, says: { lines: ['THEY STOLE', 'YOUR TOWN'], at: 180, y: 120 } },
+  { of: 'shot:dive', from: 600, lasts: 990, says: { lines: ['SO JUMP IN'], y: 44 } },
+  { of: 'shot:dive', from: 2940, lasts: 3300, every: 60 },
+  { of: 'shot:chase', from: 1500, lasts: 1890, says: { lines: ["DON'T GET CAUGHT"], at: 90, y: 60 } },
+  { of: 'shot:chasedOut', from: 2100, lasts: 1980, close: { x: 134, y: 0 }, says: { lines: ['BEAT THE CLOCK'], at: 90, y: 84 } },
   { of: 'shot:rideHome', from: 900, lasts: 1980 },
   { of: 'film:homecoming', from: 60, lasts: 4260, pace: 1.2, says: { lines: ['WIN IT HOME'], at: 2900, y: 60 } },
-  { of: 'poster', from: 0, lasts: 1500 },
+  { of: 'poster', from: 0, lasts: 1530 },
 ];
+/** The two pictures under it: a moment of a shot each, one pixel to one of the game's. */
+const STILLS = { battle: { of: 'ember', at: 630 }, harbour: { of: 'streetWakes', at: 5520 } } as const;
 
 const args = process.argv.slice(2).filter((arg) => arg !== '--');
 const [shots] = args.filter((arg) => !arg.startsWith('--'));
 const option = (name: string): string | undefined => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 if (!shots) {
-  console.error('usage: trailer.mts <shots dir> [--strip=<png>] [--to=<webp>]');
+  console.error('usage: trailer.mts <shots dir> [--strip=<png>] [--write]');
   process.exit(2);
 }
 
@@ -89,11 +99,27 @@ function filmAt(name: string, ms: number): Picture {
 const end = poster({ width: WIDTH, height: HEIGHT, radius: 72, ship: { x: 212, y: 142 }, nameY: 12, hill: { x: 40, y: 204 }, roofs: 24 });
 const WHITE = ink('#fffaf0');
 
-function frameOf({ of, from, pace = 1, says }: Cut, ms: number): Picture {
+/** FireRed's colours are all in steps of eight. What is laid over them is put back on those steps, which nobody can see and is a fifth less to download. */
+const stepped = (picture: Picture): Picture => {
+  for (let at = 0; at < picture.data.length; at += 1) picture.data[at] = (picture.data[at] & 0xfff8f8f8) >>> 0;
+  return picture;
+};
+
+/** A picture of a cut at the size it is shown: 800 across, its words always two pixels to one. */
+function frameOf({ of, from, pace = 1, every = FRAME_MS, close, says }: Cut, ms: number): Picture {
   const [kind, name] = of.split(':');
   const at = from + ms * pace;
-  const picture = kind === 'shot' ? shotAt(name, at) : kind === 'film' ? filmAt(name, at) : { ...end, data: end.data.slice() };
-  if (kind === 'poster') flash(picture, WHITE, Math.max(0, 0.9 - ms / 260));
+  const small = kind === 'shot' ? shotAt(name, at) : kind === 'film' ? filmAt(name, at) : { ...end, data: end.data.slice() };
+  if (kind === 'poster') flash(small, WHITE, Math.max(0, 0.9 - ms / 260));
+  const shown = blank(WIDTH * 2, HEIGHT * 2);
+  if (close) {
+    const part = blank(Math.ceil((WIDTH * 2) / 3), (HEIGHT * 2) / 3);
+    lay(part, small, 0, 0, { cut: { ...close, width: Math.min(part.width, WIDTH - close.x), height: part.height } });
+    lay(shown, bigger(part, 3), 0, 0);
+  } else {
+    lay(shown, bigger(small, 2), 0, 0);
+  }
+  stepped(shown);
   if (says && ms * pace >= (says.at ?? 0)) {
     const since = ms - (says.at ?? 0) / pace;
     const words = says.lines.map((line) => stampedWords(line, 50, TITLE_LETTERING));
@@ -101,33 +127,49 @@ function frameOf({ of, from, pace = 1, says }: Cut, ms: number): Picture {
     words.forEach((word, index) => {
       const y = Math.round(says.y + (index - words.length / 2) * tall);
       // Twice its size for one picture, and then down hard: never drawn at a size between.
-      if (since < FRAME_MS) layTurned(picture, word, WIDTH / 2, y + word.height / 2, 2, 0);
-      else lay(picture, word, Math.round((WIDTH - word.width) / 2), y + (since < FRAME_MS * 2 ? 2 : 0));
+      const size = since < every ? 4 : 2;
+      const big = bigger(word, size);
+      lay(shown, big, Math.round(WIDTH - big.width / 2), Math.round(y * 2 + word.height - big.height / 2) + (since >= every && since < every * 2 ? 4 : 0));
     });
   }
-  return picture;
+  return shown;
 }
 
-const frames = CUTS.flatMap((cut) => Array.from({ length: Math.round(cut.lasts / (cut.pace ?? 1) / FRAME_MS) }, (_frame, index) => frameOf(cut, index * FRAME_MS)));
-console.log(`${frames.length} pictures, ${((frames.length * FRAME_MS) / 1000).toFixed(1)}s`);
+const frames = CUTS.flatMap((cut) => {
+  const every = cut.every ?? FRAME_MS;
+  return Array.from({ length: Math.round(cut.lasts / (cut.pace ?? 1) / every) }, (_frame, index) => ({ picture: frameOf(cut, index * every), every }));
+});
+const lasts = frames.reduce((sum, { every }) => sum + every, 0);
+console.log(`${frames.length} pictures, ${(lasts / 1000).toFixed(1)}s`);
 
 const strip = option('strip');
 if (strip) {
-  const each = Math.round(480 / FRAME_MS);
-  const picked = frames.filter((_frame, index) => index % each === 0);
-  const columns = 6;
-  const all = blank(columns * (WIDTH + 4), Math.ceil(picked.length / columns) * (HEIGHT + 4));
+  const picked: Picture[] = [];
+  let next = 0;
+  let now = 0;
+  for (const { picture, every } of frames) {
+    if (now >= next) {
+      picked.push(picture);
+      next += 500;
+    }
+    now += every;
+  }
+  const columns = 5;
+  const all = blank(columns * (WIDTH * 2 + 8), Math.ceil(picked.length / columns) * (HEIGHT * 2 + 8));
   bar(all, 0, 0, all.width, all.height, ink('#000000'));
-  picked.forEach((picture, index) => lay(all, picture, (index % columns) * (WIDTH + 4), Math.floor(index / columns) * (HEIGHT + 4)));
+  picked.forEach((picture, index) => lay(all, picture, (index % columns) * (WIDTH * 2 + 8), Math.floor(index / columns) * (HEIGHT * 2 + 8)));
   save(strip, all);
 }
 
-const to = option('to');
-if (to) {
-  // Two pixels to one of the game's, which is what the page shows it at: a browser that made it bigger itself would blur it.
-  const kept = option('frames');
-  const folder = kept ?? mkdtempSync(join(tmpdir(), 'trailer-'));
-  frames.forEach((picture, index) => save(join(folder, `${String(index).padStart(4, '0')}.png`), bigger(picture, 2)));
-  ffmpeg(['-framerate', String(1000 / FRAME_MS), '-i', join(folder, '%04d.png'), '-c:v', 'libwebp_anim', '-lossless', '1', '-compression_level', '6', '-loop', '0', to]);
+if (args.includes('--write')) {
+  for (const [name, { of, at }] of Object.entries(STILLS)) if (!option('to')) save(`docs/readme/${name}.png`, shotAt(of, at));
+  const folder = mkdtempSync(join(tmpdir(), 'trailer-'));
+  const list = frames.map(({ picture, every }, index) => {
+    const file = join(folder, `${index}.png`);
+    save(file, picture);
+    return `file '${file}'\nduration ${every / 1000}`;
+  });
+  writeFileSync(join(folder, 'list.txt'), `ffconcat version 1.0\n${list.join('\n')}\n`);
+  ffmpeg(['-f', 'concat', '-safe', '0', '-i', join(folder, 'list.txt'), '-fps_mode', 'passthrough', '-c:v', 'libwebp_anim', '-lossless', '1', '-compression_level', option('squeeze') ?? '6', '-quality', option('squeeze') ? '75' : '100', '-loop', '0', option('to') ?? 'docs/readme/trailer.webp']);
   rmSync(folder, { recursive: true });
 }
