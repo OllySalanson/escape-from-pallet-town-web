@@ -2,7 +2,7 @@
 // turns, taps and seconds, and where the seconds go.
 //
 //   node tools/playtest/fightLength.mjs <test-mode build url> <out dir> [--trainers=HIKER PELL,SCOUT TAM]
-//     [--starter=Bulbasaur] [--level=8] [--team=pidgey:3] [--rounds=3 | --only=N] [--potions=3] [--foes=diglett:5] [--device=phone|small|laptop]
+//     [--wild=meowth:3,...] [--starter=Bulbasaur] [--level=8] [--team=pidgey:3] [--rounds=3 | --only=N] [--potions=3] [--foes=diglett:5] [--device=phone|small|laptop]
 //     [--shoot=<words>] [--shoot-turn=N] [--lines]
 //
 // One raid is deployed and each fight is started from the world as walking up to
@@ -53,7 +53,8 @@ const only = Number(option('only', 0));
 const potions = Number(option('potions', 3));
 const words = option('shoot');
 const shootTurn = Number(option('shoot-turn', 0));
-const names = option('trainers', 'HIKER PELL').split(',');
+const wild = option('wild', '').split(',').filter(Boolean).map((each) => each.split(':'));
+const names = wild.length > 0 ? wild.map(([id, at]) => `WILD ${id.toUpperCase()} ${at}`) : option('trainers', 'HIKER PELL').split(',');
 mkdirSync(out, { recursive: true });
 
 const browser = await launchBrowser({ window: device });
@@ -86,8 +87,9 @@ try {
 
   const start = (name, round) => page.evaluate(`(() => {
     const world = ${GAME}.scene.getScene('world');
-    const met = world.trainerEncounters.find((each) => each.trainer.name === ${JSON.stringify(name)});
-    if (!met) return null;
+    const wild = ${JSON.stringify(wild[names.indexOf(name)] ?? null)};
+    const met = wild ? null : world.trainerEncounters.find((each) => each.trainer.name === ${JSON.stringify(name)});
+    if (!wild && !met) return null;
     const lead = world.party.pokemon[0];
     const Pokemon = lead.constructor;
     const bases = new Map(world.trainerEncounters.flatMap((each) => [...each.trainer.party, ...(each.firstContractParty ?? [])]).map((each) => [each.base.id, each.base]));
@@ -98,7 +100,7 @@ try {
     });
     const party = new world.party.constructor(fresh);
     const foes = ${JSON.stringify(foesAsked)}.map(([id, at]) => new Pokemon(bases.get(id), Number(at)));
-    const trainer = foes.length > 0 ? { ...met.trainer, party: foes } : met.trainer;
+    const trainer = wild ? undefined : foes.length > 0 ? { ...met.trainer, party: foes } : met.trainer;
     let state = ${(round + 1) * 7919} >>> 0;
     Math.random = () => {
       state = (state + 0x6d2b79f5) >>> 0;
@@ -120,8 +122,9 @@ try {
     window.__raidAsItWas = { ...world.raidCarriage(), party: new world.party.constructor([new Pokemon(lead.base, ${level})]) };
     ${GAME}.scene.getScene('battle').resolveRunWipe = () => { window.__fightLost = true; };
     const bag = new world.bag.constructor({ potion: ${potions} });
-    world.scene.start('battle', { ...world.raidCarriage(), party, bag, trainer, hunterBattle: false, weather: world.currentWeather() });
-    return trainer.party.map((each) => each.base.name + ' ' + each.level).join(', ');
+    const against = wild ? { wild: { speciesId: wild[0], level: Number(wild[1]), shiny: false }, teachingBattle: false } : { trainer };
+    world.scene.start('battle', { ...world.raidCarriage(), party, bag, ...against, hunterBattle: false, weather: world.currentWeather() });
+    return wild ? wild.join(' ') : trainer.party.map((each) => each.base.name + ' ' + each.level).join(', ');
   })()`);
 
   const look = () => page.evaluate(`(() => {
@@ -147,7 +150,7 @@ try {
       await until(`${sceneIs('world')} && ${GAME}.scene.getScene('world').party?.pokemon?.length > 0`, 'the world again');
       const foes = await start(name, round);
       if (foes === null) throw new Error(`no ${name} on this raid`);
-      await until(`${sceneIs('battle')} && ${GAME}.scene.getScene('battle').state?.trainer?.name === ${JSON.stringify(name)}`, 'the fight');
+      await until(`${sceneIs('battle')} && ${GAME}.scene.getScene('battle').state && (${wild.length > 0} || ${GAME}.scene.getScene('battle').state.trainer?.name === ${JSON.stringify(name)})`, 'the fight');
       const spent = { typing: 0, reading: 0, choosing: 0, watching: 0 };
       const step = async (kind, ms = FRAME_MS) => {
         const frames = Math.max(1, Math.round(ms / FRAME_MS));
