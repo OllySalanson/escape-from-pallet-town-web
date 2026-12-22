@@ -125,6 +125,8 @@ try {
   // Oak's lab still under the harbour's cloud, as on a first raid home, so he is at the rail.
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); save.raidProgress.cloudLifted = 0; save.raidProgress.cloudEarned = 1; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   if (before) {
+    // The card takes no press while it arrives, so a click then is one that never was.
+    await until(`document.querySelector('[data-continue]')?.disabled === false`, 'the way back');
     await page.evaluate(`document.querySelector('[data-continue]').click()`);
   } else {
     // Left as the veteran hunt left it (2 Dec 2026): the full report with L,

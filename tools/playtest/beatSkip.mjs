@@ -122,6 +122,8 @@ try {
 
   // --- 2. Home: the first replay already talked over, unless --first asks for that one --
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = save.raidProgress; p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), ...(${first} ? [] : ['replay'])])]; p.cloudLifted = 0; p.cloudEarned = 1; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
+  // The card takes no press while it arrives, so a click then is one that never was.
+  await until(`document.querySelector('[data-continue]')?.disabled === false`, 'the way back');
   await page.evaluate(`document.querySelector('[data-continue]').click()`);
   await until(`${GAME}.scene.isActive('base') && ${HALL}.ready`, 'the hall');
   await wait(1500);
