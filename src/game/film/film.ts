@@ -1,3 +1,5 @@
+import type { AudioTheme } from '../audio/AudioManager';
+import type { TuneState } from '../audio/music/score';
 import type { SoundEffectName } from '../audio/soundEffects';
 import type { Picture } from './pixels';
 
@@ -98,18 +100,44 @@ export interface FilmSound {
   readonly species?: number;
 }
 
+/** What the music does from a moment of a film on: whose tune it is, or nobody's. */
+export interface FilmMusic {
+  readonly atMs: number;
+  readonly theme: AudioTheme | null;
+  readonly state?: TuneState;
+}
+
+/** What is playing at a moment of a film, or undefined before it has had its say: whatever came in with it goes on. */
+export const musicAt = (music: readonly FilmMusic[], ms: number): FilmMusic | undefined => music.findLast(({ atMs }) => atMs <= ms);
+
+/** From one moment of a film to another. */
+export type Stretch = readonly [fromMs: number, toMs: number];
+
+/** What a film can leave on the screen for the game to come back up out of, and its colour. */
+export const COMES_BACK_FROM = {
+  black: [0, 0, 0],
+  white: [255, 255, 255],
+  /** The light of a town with its lamps lit. */
+  evening: [226, 160, 96],
+} as const satisfies Record<string, readonly [number, number, number]>;
+export type FilmEnd = keyof typeof COMES_BACK_FROM;
+
 export interface Film<Told = undefined> {
   readonly id: string;
   readonly lengthMs: number;
+  /** The stretches of it that are shown, in order, for one that is seen more than once. Not given, it is shown whole. */
+  readonly cut?: (told: Told) => readonly Stretch[];
   /** The end of the story, which is let run on to its credits. */
   readonly finale?: true;
   readonly sounds: readonly FilmSound[];
+  /** The music, in the order it changes; one with none leaves it as it finds it. Heard only with the music on. */
+  readonly music?: (told: Told) => readonly FilmMusic[];
   /** Every picture it asks for: a film whose pictures have not come is not waited for (`filmIsReady`). */
   readonly needs: readonly FilmSheet[];
   /** Every word said or shown in it, so they can be read without watching it. */
   readonly words: readonly string[];
   /** What its last frame is, for the game to come back up out of. */
-  readonly endsIn: 'black' | 'white' | 'picture';
+  readonly endsIn: FilmEnd | 'picture';
   /** The one frame a player who has asked for less movement is shown instead, and for how long. */
   readonly still: { readonly atMs: number; readonly holdMs: number };
   /** Gets its pictures ready, once, for a screen this size. `told` is what it is about: this save's own things. */
@@ -117,7 +145,7 @@ export interface Film<Told = undefined> {
 }
 
 /** What is wrong with a film, in words; nothing for a good one. */
-export function checkFilm(film: Omit<Film, 'open'>): readonly string[] {
+export function checkFilm(film: Omit<Film, 'open' | 'music' | 'cut'>): readonly string[] {
   const wrong: string[] = [];
   const cap = film.finale ? FINALE_CAP_MS : FILM_CAP_MS;
   if (film.lengthMs <= 0 || film.lengthMs > cap) {
@@ -153,18 +181,40 @@ const TOO_LATE_MS = 400;
 export class FilmPlayback {
   private readonly film: Pick<Film, 'lengthMs' | 'sounds' | 'still'>;
   private readonly stillOnly: boolean;
+  private readonly stretches: readonly Stretch[];
+  /** How long the whole showing is, and what is heard in it and when, on its own clock. */
+  private readonly lasts: number;
+  private readonly sounds: readonly { readonly at: number; readonly sound: FilmSound }[];
   private elapsed = 0;
   private sounded = 0;
   private over = false;
 
-  public constructor(film: Pick<Film, 'lengthMs' | 'sounds' | 'still'>, stillOnly = false) {
+  public constructor(film: Pick<Film, 'lengthMs' | 'sounds' | 'still'>, stillOnly = false, stretches: readonly Stretch[] = [[0, film.lengthMs]]) {
     this.film = film;
     this.stillOnly = stillOnly;
+    this.stretches = stretches;
+    let gone = 0;
+    this.sounds = stretches.flatMap(([from, to]) => {
+      const began = gone;
+      gone += to - from;
+      return film.sounds.filter(({ atMs }) => atMs >= from && atMs < to).map((sound) => ({ at: began + sound.atMs - from, sound }));
+    });
+    this.lasts = gone;
   }
 
   /** The moment of the film on the screen. */
   public get ms(): number {
-    return this.stillOnly ? this.film.still.atMs : Math.min(this.elapsed, this.film.lengthMs);
+    if (this.stillOnly) {
+      return this.film.still.atMs;
+    }
+    let left = this.elapsed;
+    for (const [from, to] of this.stretches) {
+      if (left < to - from) {
+        return from + left;
+      }
+      left -= to - from;
+    }
+    return this.stretches[this.stretches.length - 1][1];
   }
 
   public get finished(): boolean {
@@ -177,16 +227,16 @@ export class FilmPlayback {
       return [];
     }
     this.elapsed += Math.max(0, deltaMs);
-    if (this.elapsed >= (this.stillOnly ? this.film.still.holdMs : this.film.lengthMs)) {
+    if (this.elapsed >= (this.stillOnly ? this.film.still.holdMs : this.lasts)) {
       this.over = true;
     }
     if (this.stillOnly) {
       return [];
     }
     const heard: FilmSound[] = [];
-    while (this.sounded < this.film.sounds.length && this.film.sounds[this.sounded].atMs <= this.elapsed) {
-      const sound = this.film.sounds[this.sounded];
-      if (this.elapsed - sound.atMs <= TOO_LATE_MS) {
+    while (this.sounded < this.sounds.length && this.sounds[this.sounded].at <= this.elapsed) {
+      const { at, sound } = this.sounds[this.sounded];
+      if (this.elapsed - at <= TOO_LATE_MS) {
         heard.push(sound);
       }
       this.sounded += 1;

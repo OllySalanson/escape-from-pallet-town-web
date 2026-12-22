@@ -27,7 +27,7 @@ const LIGHT_ON = 3700;
 /** The N works loose, and then is not there any more. */
 const WORKS_LOOSE = 3950;
 const POPS = 4850;
-const HITS = 5070;
+export const HITS = 5070;
 /** Everything stands still for the blow. */
 const HELD_MS = 110;
 const THEY_GO = [5420, 6420] as const;
@@ -36,7 +36,7 @@ const THEY_SAY = [5560, 6420] as const;
 const L_FALLS = [5750, 6560] as const;
 const A_HOPS = [6640, 7060] as const;
 /** The name goes back up to where the title has it, and the light runs along it. */
-const HOMES = [7060, 7560] as const;
+export const HOMES = [7060, 7560] as const;
 const SHINES = [7420, 8250] as const;
 
 export const SIGN_SHOT_MS = 8500;

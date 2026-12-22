@@ -65,12 +65,13 @@ try {
   await until(`Boolean(document.querySelector('#screens .menu-overlay'))`, 'BAG', 15_000);
   await shot('3-things');
   if (process.env.PHONE_TOUR_PROBE) console.log(await page.evaluate(`(() => { const e = document.elementFromPoint(200, 30); return [e?.tagName, e?.id, e?.className, getComputedStyle(document.body).backgroundColor]; })()`));
-  await touch('.tp-back');
+  // BAG and TEAM are the whole phone, over the pad: the way out is their own X.
+  await touch('#screens .kit-close');
   await until(`!document.querySelector('#screens .menu-overlay')`, 'BAG to close', 15_000);
   await touchChip('TEAM');
   await until(`Boolean(document.querySelector('#screens .menu-overlay'))`, 'TEAM', 15_000);
   await shot('4-team');
-  await touch('.tp-back');
+  await touch('#screens .kit-close');
   await sleep(600);
 
   // A raid, deployed by the driver; then the pad again.

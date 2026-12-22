@@ -202,9 +202,20 @@ describe('the last raid’s things, on the map', () => {
     const underfoot = (asked: boolean) => (scene.openSearchUnderfoot as (asked: boolean) => boolean).call(scene, asked);
     expect(underfoot(false)).toBe(true);
     expect(opened).toEqual([here]);
-    // A landmark that is not a bag is worked by the step or faced, never by standing still.
-    Object.assign(scene, { poisHere: () => [{ id: 'sluice-wheel', position: here }] });
-    expect(underfoot(true)).toBe(false);
+    // A box or a landmark is opened by the step, faced or asked for, never by standing still.
+    Object.assign(scene, { poisHere: () => [{ id: 'hoard', position: here }] });
+    expect(underfoot(false)).toBe(false);
     expect(opened).toHaveLength(1);
+    // Not while its guard is there: run from MEOWTH on to its hoard, and MEOWTH still has it.
+    Object.assign(scene, { guardsHere: () => [{ guards: { poiId: 'hoard' } }] });
+    expect(underfoot(true)).toBe(false);
+    // Beaten there, OK did nothing on the BOLTHOLE KEY until the player stepped off and back (22 Dec 2026).
+    Object.assign(scene, { guardsHere: () => [] });
+    expect(underfoot(true)).toBe(true);
+    expect(opened).toEqual([here, here]);
+    // And one already opened is not opened twice.
+    Object.assign(scene, { activatedPoiIds: new Set(['hoard']), piecesLeftIn: () => 0 });
+    expect(underfoot(true)).toBe(false);
+    expect(opened).toHaveLength(2);
   });
 });

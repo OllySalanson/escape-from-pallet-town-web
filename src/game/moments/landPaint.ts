@@ -113,6 +113,8 @@ export interface LandFigure extends Spot {
   readonly picture: Inked;
   /** Seen whole however far off: never in the haze, with a shadow under them, and nothing that stands on the land drawn between them and the view. */
   readonly kept?: boolean;
+  /** In somebody's hand, so it has no shadow of its own. */
+  readonly held?: boolean;
   /** How far up off the ground they are, over their own shadow, in pixels of the map. */
   readonly lift?: number;
   /** Draws itself in its turn, from the furthest to the nearest, given where its feet are on the screen, and says how dark whatever is nearer than it is, in sixteenths. */
@@ -491,7 +493,7 @@ export class LandPainter {
         dark = thing.draws(at);
         continue;
       }
-      if (down && !('wide' in thing)) {
+      if (down && !('wide' in thing) && !thing.held) {
         this.shadow(at.x, at.y - (this.under(thing.picture) + 1) * at.scale, 7 * at.scale);
       }
       this.stand(thing.picture, at.x, at.y - ('lift' in thing ? (thing.lift ?? 0) * at.scale : 0), at.scale, { haze, dark, joined: 'wide' in thing });

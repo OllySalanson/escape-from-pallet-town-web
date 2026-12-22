@@ -27,9 +27,11 @@ const GAP_HALF = 34;
 const TURNS = [3280, 3900] as const;
 const EYES_OPEN = 3800;
 const SHUTS = [5080, 5500] as const;
-const EYES_GO = 5830;
+/** The cat's two and nothing else, for as long as a held breath: something big has happened, and nobody says a word. */
+const EYES_BLINK = [6160, 6260] as const;
+const EYES_GO = 6680;
 
-export const BOSS_MS = 6000;
+export const BOSS_MS = 6850;
 
 /** What the film is told: the icons still up there, for a ring that has lost what this save has brought home. */
 export interface BossTold {
@@ -47,6 +49,11 @@ export const BOSS: Film<BossTold> = {
     { atMs: 3950, effect: 'textAdvance' },
     { atMs: 5080, effect: 'barrierLifts' },
     { atMs: 5480, effect: 'landThud' },
+  ],
+  // Theirs, shut in with him.
+  music: () => [
+    { atMs: 0, theme: 'teamPlanet' },
+    { atMs: SHUTS[0], theme: null },
   ],
   words: LINES.map(({ said }) => said),
   endsIn: 'black',
@@ -97,7 +104,8 @@ function openBoss({ width, height, sheet }: FilmSetting, told: BossTold): FilmPa
     laySquashed(screen, seen, seat.x, y, Math.max(0.16, Math.abs(round)));
     flash(screen, DARK, share(ms, SHUTS[1] - 60, SHUTS[1] + 160));
     if (round < 0) {
-      const open = clamp((ms - EYES_OPEN) / 90) * (ms > 4640 && ms < 4730 ? 0 : 1);
+      const blinks = (ms > 4640 && ms < 4730) || (ms > EYES_BLINK[0] && ms < EYES_BLINK[1]);
+      const open = clamp((ms - EYES_OPEN) / 90) * (blinks ? 0 : 1);
       const gone = clamp((ms - EYES_GO) / 90);
       catsEyes(screen, seat.x - round * CAT_EYES.x, y + CAT_EYES.y, open * (1 - gone), ms > SHUTS[0]);
       // The ring on his own finger, as the light finds it.

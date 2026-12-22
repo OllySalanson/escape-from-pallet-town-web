@@ -1,6 +1,6 @@
 # Audio ducking
 
-Music is off by design (`SILENCE_BACKGROUND_THEMES`), so there is nothing to hear
+Music is off by design (`BACKGROUND_MUSIC`), so there is nothing to hear
 on the shipped game. The check was made in headless Chromium against a real
 `AudioContext`: a fresh `AudioManager` (imported from the dev server), an eight
 second tone on the music bus standing in for a theme, then a fanfare, reading

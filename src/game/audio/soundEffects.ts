@@ -64,8 +64,8 @@ export interface ToneEffect {
   readonly yields?: boolean;
   /**
    * Whether the music gives way while this sounds. A fanfare does by default -
-   * it is the last word on something - and the four alerts that are one-off
-   * stings opt in; the rhythmic ones (the hunter's footfall, the clock's
+   * it is the last word on something - and the alerts that are one-off stings,
+   * the crowd, a hunter's own way in and OAK's ring opt in; the rhythmic ones (the hunter's footfall, the clock's
    * beeps, low HP) must not, or the music would be ducked for the whole of a
    * chase. See `ducksMusic()` and `AudioManager.play()`.
    */
@@ -303,6 +303,7 @@ export const SOUND_EFFECTS = {
   },
   crowdRoar: {
     channel: 'hall',
+    ducksMusic: true,
     moment: 'The Raid Arena on its feet for a big haul, or a lap of honour: sounded a few times over, it swells',
     // Two bands of filtered noise rising together, with no pitch to them at all:
     // a lot of people, a long way up, rather than one thing happening.
@@ -311,6 +312,7 @@ export const SOUND_EFFECTS = {
   },
   crowdCheer: {
     channel: 'hall',
+    ducksMusic: true,
     moment: "The Raid Arena's crowd pleased: a good raid home, a wave back, a runner coming past",
     // The roar's top band alone, falling away: fewer people, less sure of it.
     tones: [held(sweep(noise(1900, 0.42, 0.021), 1300))],
@@ -318,6 +320,7 @@ export const SOUND_EFFECTS = {
   },
   crowdClap: {
     channel: 'hall',
+    ducksMusic: true,
     moment: "The Raid Arena's crowd being polite about a thin raid, and the end of any cheer",
     // Hands, unevenly: short ticks of high noise that are nearly but not quite in time.
     tones: [
@@ -333,6 +336,7 @@ export const SOUND_EFFECTS = {
   },
   crowdGroan: {
     channel: 'hall',
+    ducksMusic: true,
     moment: 'A raid lost: the whole of the Raid Arena lets its breath out',
     // Low and falling and the dullest noise there is, with a reed of sawtooth
     // under it so that it is a voice rather than the wind.
@@ -341,6 +345,7 @@ export const SOUND_EFFECTS = {
   },
   standsOoh: {
     channel: 'hall',
+    ducksMusic: true,
     moment: "The Raid Arena's stands heard on the radio as a raid lifts what it went down for: one long, rising ooh",
     // The crowd's noise, as narrow as a radio carries it, sliding up under a
     // soft vowel of two triangles a fifth apart: a lot of people impressed at once.
@@ -349,6 +354,7 @@ export const SOUND_EFFECTS = {
   },
   standsGasp: {
     channel: 'hall',
+    ducksMusic: true,
     moment: "The Raid Arena's stands heard on the radio drawing breath together: a hunter has the player in its sights",
     // A breath in through the whole house: high noise rising fast and cut short.
     tones: [held(sweep(noise(1200, 0.22, 0.012), 3200)), held(sweep(noise(700, 0.16, 0.006, 0.02), 1800))],
@@ -656,6 +662,7 @@ export const SOUND_EFFECTS = {
   },
   applause: {
     channel: 'hall',
+    ducksMusic: true,
     moment: 'In a film: the whole town clapping, as everybody in it takes a bow',
     // A great many hands and none of them in time, over the people they belong to.
     tones: [held(noise(1100, 1.7, 0.032)), ...Array.from({ length: 34 }, (_clap, index) => noise(2300 + ((index * 7) % 11) * 140, 0.034, 0.05 + ((index * 5) % 4) * 0.009, 0.01 + index * 0.047 + ((index * 3) % 5) * 0.007))],
@@ -819,6 +826,7 @@ export const SOUND_EFFECTS = {
   },
   loreleiIce: {
     channel: 'hall',
+    ducksMusic: true,
     moment: "LORELEI's ice runs along the ground to you, and bursts up round you",
     tones: [
       held(sweep(noise(500, 0.52, 0.032), 2600)),
@@ -843,6 +851,7 @@ export const SOUND_EFFECTS = {
   },
   brunoStamp: {
     channel: 'hall',
+    ducksMusic: true,
     moment: 'BRUNO jumps, lands, and the ground splits all the way to you and throws you off it',
     tones: [
       sweep(noise(700, 0.17, 0.025), 1900),
@@ -866,12 +875,58 @@ export const SOUND_EFFECTS = {
   },
   agathaShadow: {
     channel: 'hall',
+    ducksMusic: true,
     moment: "AGATHA goes down into her shadow, and it comes for you a tap of her stick at a time",
     tones: [
       ...[0, 0.26].flatMap((at) => [noise(2400, 0.016, 0.045, at), tri(740, 0.045, 0.085, at), sq(370, 0.03, 0.025, at), tri(165, 0.09, 0.035, at)]),
       // A breath drawn in, cut off as the light goes out; nothing; and then the third, with two notes in it that hate each other.
       held(sweep(noise(300, 0.4, 0.03, 0.02), 2200)),
       noise(3000, 0.05, 0.05, 0.52), sq(466, 0.1, 0.038, 0.52), sq(494, 0.1, 0.038, 0.52), sweep(tri(233, 0.45, 0.045, 0.52), 104), noise(500, 0.4, 0.045, 0.52),
+    ],
+  },
+  blueNear: {
+    channel: 'hunter',
+    ducksMusic: true,
+    moment: 'BLUE is near, seen or not: three notes whistled by somebody who has already won, and what he is holding going off',
+    tones: [
+      // A whistle is one pure note with breath round it, and he leans on the last of them.
+      tri(988, 0.08, 0.07), noise(3200, 0.05, 0.02), tri(1175, 0.08, 0.07, 0.1), noise(3400, 0.05, 0.02, 0.1),
+      sweep(tri(1480, 0.2, 0.075, 0.2), 1319), noise(3600, 0.1, 0.025, 0.2), sweep(tri(1319, 0.16, 0.06, 0.4), 988),
+      sq(1568, 0.04, 0.035, 0.62), sq(1568, 0.04, 0.035, 0.72),
+    ],
+  },
+  blueScan: {
+    channel: 'hall',
+    ducksMusic: true,
+    moment: "BLUE's POKéDEX reads its way along the ground to you",
+    tones: [
+      sq(784, 0.03, 0.04), sq(1047, 0.03, 0.04, 0.05),
+      // Up and up, in the small steps of a thing that counts.
+      ...Array.from({ length: 8 }, (_, step) => sq(440 + step * 90, 0.03, 0.03, 0.12 + step * 0.05)),
+      sweep(tri(330, 0.28, 0.05, 0.12), 990),
+    ],
+  },
+  lanceNear: {
+    channel: 'hunter',
+    ducksMusic: true,
+    moment: 'LANCE is near, seen or not: two slow beats of something with wings, the second right over you',
+    tones: [
+      // A beat is all the air there is pushed down at once, with a crack of the wing in it and a weight under it.
+      ...[0, 0.52].flatMap((at, nearer) => [
+        held(sweep(noise(1700 + nearer * 500, 0.24, 0.1, at), 480)), sweep(noise(900, 0.2, 0.03 + nearer * 0.03, at + 0.03), 400), noise(2800, 0.03, 0.03, at + 0.03),
+        tri(130, 0.2, 0.03, at + 0.04),
+      ]),
+      held(sweep(noise(900, 0.5, 0.06, 0.82), 300)),
+    ],
+  },
+  lanceWings: {
+    channel: 'hall',
+    ducksMusic: true,
+    moment: 'The shadow of something with wings comes over LANCE and over you, and so does what it is the shadow of',
+    tones: [
+      held(sweep(noise(300, 0.3, 0.05), 1500)),
+      // Right over whoever is looking: the two after it are `lanceNear`, over you.
+      held(sweep(noise(2000, 0.26, 0.1, 0.31), 420)), sweep(noise(900, 0.2, 0.05, 0.34), 400), noise(2800, 0.03, 0.03, 0.34), tri(130, 0.22, 0.035, 0.35),
     ],
   },
   heartbeat: {
@@ -904,6 +959,7 @@ export const SOUND_EFFECTS = {
     // (`WorldScene.hunterHasTheStage`) and the clock's own alert is half a
     // minute after the ring about the clock.
     channel: 'alert',
+    ducksMusic: true,
     moment: "Oak has news: the OAK key beside the game lights, and rings once (`objectives/oakRings.ts`)",
     // A telephone's two trills, high and thin so it sits over the hunters' low sting and is never mistaken for it.
     tones: [...run([1319, 1568, 1319, 1568], 0.045, 0.045, 0.05), ...run([1319, 1568, 1319, 1568], 0.045, 0.045, 0.05).map((tone) => ({ ...tone, delay: (tone.delay ?? 0) + 0.32 }))],

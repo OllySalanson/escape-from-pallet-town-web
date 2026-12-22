@@ -19,6 +19,8 @@ const PUMP_MS = 200;
 export const LAYER_FADE_S = 0.6;
 /** How quickly the old tune gets out of the way once its bar is done. */
 export const CHANGE_FADE_S = 0.12;
+/** And where the new one cuts in part way through a bar, over the front of it: a little longer, so it goes and is not chopped. */
+export const CUT_IN_FADE_S = 0.2;
 /** A start asked for now is scheduled this far ahead, so its first note is whole. */
 const LEAD_S = 0.06;
 
@@ -305,7 +307,7 @@ export class MusicPlayer {
       const bar = barSeconds(voice.tune);
       at = voice.startsAt + Math.ceil((at - voice.startsAt) / bar) * bar;
     }
-    this.end(voice, at, CHANGE_FADE_S);
+    this.end(voice, at, when === 'now' ? CUT_IN_FADE_S : CHANGE_FADE_S);
     return at;
   }
 

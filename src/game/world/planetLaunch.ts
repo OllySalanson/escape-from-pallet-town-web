@@ -52,7 +52,7 @@ export interface Flung {
   readonly behind: boolean;
 }
 
-const quarter = (ms: number, who: 0 | 1): 0 | 1 | 2 | 3 => ((Math.floor(Math.max(0, ms) / QUARTER_MS) * (who === 0 ? 1 : 3)) % 4) as 0 | 1 | 2 | 3;
+export const quarter = (ms: number, who: 0 | 1): 0 | 1 | 2 | 3 => ((Math.floor(Math.max(0, ms) / QUARTER_MS) * (who === 0 ? 1 : 3)) % 4) as 0 | 1 | 2 | 3;
 
 /** How long they take to be drawn on to their ring from where they stood. */
 const DRAWN_IN_MS = 240;
@@ -74,6 +74,16 @@ function onTheRing(share: number, from: Spot): Spot & { readonly behind: boolean
   const across = Math.cos(angle) * wide;
   const down = Math.sin(angle) * high;
   return { x: across, y: down + across * RING.tilt * share - RING_LIFT * share ** 1.4, behind: down < 0 };
+}
+
+/** `flown` of the way from where they left to where they are a star: off fast, and slower the further away they are, as anything going away looks. */
+export function goingAway(flown: number, left: Spot, end: Spot): Spot & { readonly as: FlungSize } {
+  const gone = 1 - (1 - flown) ** 2.6;
+  return {
+    x: Math.round(left.x + (end.x - left.x) * gone),
+    y: Math.round(left.y + (end.y - left.y) * gone),
+    as: flown < 0.1 ? 'closest' : flown < 0.22 ? 'close' : flown < 0.45 ? 'near' : flown < 0.74 ? 'further' : 'far',
+  };
 }
 
 /**
@@ -107,17 +117,7 @@ export function flungAt(ms: number, who: 0 | 1, from: Spot, star: Spot): Flung |
   const flown = (round - letGo) / AWAY_MS;
   const end = { x: star.x + (who === 0 ? 0 : HIS_STAR.x), y: star.y + (who === 0 ? 0 : HIS_STAR.y) };
   if (flown < 1) {
-    const left = onTheRing(who === 0 ? 1 : 1 + BEHIND_MS / ORBIT_MS / 2, from);
-    // Off fast, and slower the further away they are, as anything going away looks.
-    const gone = 1 - (1 - flown) ** 2.6;
-    return {
-      x: Math.round(left.x + (end.x - left.x) * gone),
-      y: Math.round(left.y + (end.y - left.y) * gone),
-      as: flown < 0.1 ? 'closest' : flown < 0.22 ? 'close' : flown < 0.45 ? 'near' : flown < 0.74 ? 'further' : 'far',
-      turn: quarter(round, who),
-      risen: 1,
-      behind: false,
-    };
+    return { ...goingAway(flown, onTheRing(who === 0 ? 1 : 1 + BEHIND_MS / ORBIT_MS / 2, from), end), turn: quarter(round, who), risen: 1, behind: false };
   }
   return round - letGo < AWAY_MS + STAR_MS ? { ...end, as: 'star', turn: 0, risen: 1, behind: false } : undefined;
 }

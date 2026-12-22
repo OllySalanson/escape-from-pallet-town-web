@@ -26,6 +26,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { launchBrowser, sleep } from '../browser.mjs';
 import { GAME, NO_RAID_RESUME, SAVE_KEY, deploy, sceneIs } from '../deploy.mjs';
+import { tweensKeepStep } from './steppedPage.mjs';
 
 const args = process.argv.slice(2);
 const [dist, out] = args.filter((arg) => !arg.startsWith('--'));
@@ -63,11 +64,7 @@ const server = createServer(async (request, response) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const url = `http://127.0.0.1:${server.address().port}/${live ? BASE.slice(1) : '?testmode=pixels'}`;
 
-/**
- * Phaser's tweens keep the wall clock whatever the loop is told, so a stepped
- * film of one runs too fast or too slow. They are handed the step instead.
- */
-const TWEENS_KEEP_STEP = `(() => { const scene = ${GAME}.scene.scenes.find((each) => each.tweens); const proto = Object.getPrototypeOf(scene.tweens); window.__feelStepMs = ${STEP_MS}; proto.getDelta = () => window.__feelStepMs; return true; })()`;
+const TWEENS_KEEP_STEP = tweensKeepStep(STEP_MS);
 
 /** Every sound the game asks for, for the film to be listened to afterwards (`tools/film/listen.mts --clip=`). */
 const KEEP_THE_SOUNDS = `(() => { const audio = window.__audio; if (!audio) return false; window.__clipSounds = []; const play = audio.play.bind(audio); audio.play = (name, options = {}) => { window.__clipSounds.push({ effect: name, ...options }); return play(name, options); }; return true; })()`;

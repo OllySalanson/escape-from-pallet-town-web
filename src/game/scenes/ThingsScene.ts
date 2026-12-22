@@ -71,6 +71,8 @@ export interface ThingsSceneData {
   readonly openTeam?: (give?: string) => void;
   /** Asked as the screen closes for RESCUE, which is the hall's: its board hangs here only when it can be. */
   readonly openRescue?: () => void;
+  /** RESCUE's board is there for the first time ever, and is hung up as the screen opens. */
+  readonly rescueArrives?: boolean;
   /** Opened at THE CHEST in THE BOLTHOLE rather than on B: what never leaves home is in it too. */
   readonly chest?: boolean;
 }
@@ -116,6 +118,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
   private title = 'Bag';
   private toTeam: ((give?: string) => void) | undefined;
   private toRescue: (() => void) | undefined;
+  private rescueArrives = false;
   private game_: RestoredGame | undefined;
   private flow: DeploymentFlow | undefined;
   private using: Using | null = null;
@@ -179,6 +182,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.hallFlow = data.flow;
     this.toTeam = data.openTeam;
     this.toRescue = data.openRescue;
+    this.rescueArrives = data.rescueArrives === true;
     this.atHome = data.chest === true;
     this.title = this.atHome ? 'Chest' : 'Bag';
     this.using = null;
@@ -684,6 +688,9 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.draw(markup, 'bag');
     const pack = flow.packItemId;
     this.stage.stand(root, room, `${this.roomFor}|${pack}`, (into) => paintBagRoom(into, room, pack));
+    if (this.rescueArrives) {
+      this.stage.hangUp(root, room.unit, '[data-rescue-open]', () => audioManager.play('doorShuts'));
+    }
     for (const key of this.landing) {
       root.querySelector(`[data-grid-piece="${key}"]`)?.classList.add('is-landing');
     }

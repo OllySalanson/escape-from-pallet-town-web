@@ -143,7 +143,7 @@ export class PlanetHoleView {
     this.draw();
     if (this.bubble && this.saying) {
       const { x, y } = WORDS[this.saying];
-      seatWords(this.bubble, { x: this.left + x - TILE_SIZE / 2, y: this.top + y - CHARACTER_HEAD_PIXEL_Y }, eye, clearOf);
+      seatWords(this.bubble, { x: this.left + x - TILE_SIZE / 2, y: this.top + y - CHARACTER_HEAD_PIXEL_Y }, eye, clearOf, this.top + HOLE_HIGH * TILE_SIZE + 2);
     }
   }
 
