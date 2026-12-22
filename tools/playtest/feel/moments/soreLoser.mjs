@@ -1,5 +1,7 @@
 // SORE LOSER RUFUS, beaten: the belt comes out of his hands, and what he does about it.
-// `ALREADY=1` is him later in the same raid, come back to; `LOOKS=5600` how long it is filmed for.
+// `ALREADY=1` is him later in the same raid, come back to; `LOOKS=5600` how long it is filmed for;
+// `AWAY=3` a fight he walked up for: he is beside the player, and not back at his post.
+const AWAY = Number(process.env.AWAY ?? 1);
 const ALREADY = process.env.ALREADY === '1';
 const LOOKS = Number(process.env.LOOKS ?? 6600);
 
@@ -17,12 +19,15 @@ export default async ({ page, deploy, world, press, wait, until, film, sceneIs }
     w.defeatedTrainerIds.add(id);
     if (${ALREADY}) { w.collectedLootIds.add(piece.id); w.bag.add(piece.itemId, 1); }
     const { x, y } = piece.position;
-    const beside = [[0, 1, 'up'], [-1, 0, 'right'], [1, 0, 'left'], [0, -1, 'down']].find(([dx, dy]) => w.collisionData[y + dy]?.[x + dx] === false);
+    const open = (dx, dy) => Array.from({ length: ${AWAY} }, (_each, step) => w.collisionData[y + dy * (step + 1)]?.[x + dx * (step + 1)]).every((shut) => shut === false);
+    const way = [[0, 1, 'up'], [-1, 0, 'right'], [1, 0, 'left'], [0, -1, 'down']].find(([dx, dy]) => open(dx, dy));
+    if (!way) return false;
+    const beside = [way[0] * ${AWAY}, way[1] * ${AWAY}, way[2]];
     const { returnLocation, ...rest } = w.raidCarriage();
     w.scene.start('world', { ...rest, returnLocation: { mapId: w.currentMap.id, position: { x: x + beside[0], y: y + beside[1] }, facing: beside[2] } });
     return true;
   })()`);
-  if (!beaten) throw new Error('soreLoser: nobody has the belt in this raid');
+  if (!beaten) throw new Error('soreLoser: nobody has the belt in this raid, or no room beside him');
   await until(sceneIs('world'), 'the raid again');
   if (ALREADY) {
     await wait(600);
