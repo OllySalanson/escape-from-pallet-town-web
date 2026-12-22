@@ -100,7 +100,7 @@ export function blueEntrance(kit: EntranceKit): Entrance {
   const scan = layScan(hunter, you, kit.open);
   const { long, whole } = scan;
   const [alongX, alongY] = [(you.x - hunter.x) / long, (you.y - hunter.y) / long];
-  const dex = { x: hunter.x - alongY * HELD.aside - alongX * 2, y: hunter.y + alongX * HELD.aside - alongY * 2, lift: HELD.lift, kept: true };
+  const dex = { x: hunter.x - alongY * HELD.aside - alongX * 2, y: hunter.y + alongX * HELD.aside - alongY * 2, lift: HELD.lift, kept: true, held: true };
   const reaches = (ms: number): number => (ms < SETS_OFF_MS ? -1 : ms < GETS_THERE_MS ? eased(ms, SETS_OFF_MS, GETS_THERE_MS) * long : long + unit((ms - GETS_THERE_MS) / 90) * (whole - long));
   return {
     ground: (ms) => scanOnGround(scan, reaches(ms)),
