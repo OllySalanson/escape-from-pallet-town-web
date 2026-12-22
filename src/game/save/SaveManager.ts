@@ -444,6 +444,12 @@ export interface RaidProgress {
    */
   readonly arenaTaleTold?: number;
   /**
+   * How many missions were home when the player last said LATER to YOUR NAME?
+   * (`../names/nameDue`), so it is not asked again on every trip home. Absent
+   * on a save that has never said it, which may be asked.
+   */
+  readonly nameLaterAt?: number;
+  /**
    * The first words already said (`../hub/firstWords`): Professor Oak and Nurse
    * Joy speak a few lines the first time each of their screens opens, once per
    * save. Recorded at the moment they are shown, as the battle lesson is.
@@ -2026,6 +2032,16 @@ export class SaveManager {
       return false;
     }
     return this.save({ ...game, raidProgress: { ...game.raidProgress, arenaTaleTold: taleToldFrom(told) } });
+  }
+
+  /**
+   * Writes down that the player said LATER to YOUR NAME? with this many
+   * missions home (`names/nameDue.ts`). Loads first, as every write from the
+   * harbour does.
+   */
+  public nameAskedLater(missions: number): boolean {
+    const game = this.load();
+    return game !== null && this.save({ ...game, raidProgress: { ...game.raidProgress, nameLaterAt: missions } });
   }
 
   /**
@@ -4068,6 +4084,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(readRaidLog(value.raidLog) === undefined ? {} : { raidLog: readRaidLog(value.raidLog) }),
     ...(typeof value.welcomedHomeFrom === 'string' ? { welcomedHomeFrom: value.welcomedHomeFrom } : {}),
     ...(taleToldFrom(value.arenaTaleTold) === undefined ? {} : { arenaTaleTold: taleToldFrom(value.arenaTaleTold) }),
+    ...(Number.isInteger(value.nameLaterAt) && (value.nameLaterAt as number) >= 0 ? { nameLaterAt: value.nameLaterAt as number } : {}),
     ...(Array.isArray(value.firstWordsHeard)
       ? { firstWordsHeard: uniqueStrings(value.firstWordsHeard).filter(isFirstWordsId) }
       : {}),

@@ -156,10 +156,10 @@ try {
   expectThat(await base(page, `b.place.room?.room?.id === 'pokemon-centre'`), 'behind her, in through its door');
   for (let i = 0; i < 40 && !(await base(page, `b.ready && b.joysBagWaits === true`)); i += 1) await step(page, 1);
   await follow();
-  for (let i = 0; i < 80 && !(await where(page)).line.startsWith('You handed over'); i += 1) await step(page, 1);
+  for (let i = 0; i < 80 && !(await base(page, 'b.atJoysCounter')); i += 1) await step(page, 1);
   await step(page, 20);
   await page.screenshot(join(out, '08-at-her-counter.png'));
-  expectThat((await where(page)).line === 'You handed over the MEDICINE BAG.', 'and at her counter the bag is handed over');
+  expectThat(await base(page, `b.savedGame.raidProgress.errands.some(({ id, status }) => id === 'medicine-bag' && status === 'completed')`), 'and at her counter the bag is handed over');
 
   // --- 4. The second breath ----------------------------------------------
   // Mission 2 home: the house's cloud waits for the POLICEMAN, as the square's

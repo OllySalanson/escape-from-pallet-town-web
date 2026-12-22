@@ -34,6 +34,12 @@ const SCREEN = 'film-screen';
 const SKIP_SIZE = 12;
 /** More than this between two frames is a page that was not being looked at. */
 const LONGEST_FRAME_MS = 250;
+/**
+ * The first frames carry the time it took to get the film ready, which is none
+ * of it: one that opens on a blow had the blow go by unseen.
+ */
+const OPENING_FRAMES = 2;
+const OPENING_FRAME_MS = 20;
 
 export class FilmScene extends Phaser.Scene {
   private showing!: FilmSceneData;
@@ -48,6 +54,7 @@ export class FilmScene extends Phaser.Scene {
   private image!: Phaser.GameObjects.Image;
   private skipLine!: { readonly text: string; readonly width: number };
   private handedOn = false;
+  private frames = 0;
   /** How long a frame takes to paint here, smoothed. */
   private paintMs = 0;
 
@@ -58,8 +65,9 @@ export class FilmScene extends Phaser.Scene {
   public init(data: FilmSceneData): void {
     this.showing = data;
     this.film = FILMS[data.film];
-    this.playback = new FilmPlayback(this.film, prefersReducedMotion());
+    this.playback = new FilmPlayback(this.film, prefersReducedMotion(), this.film.cut?.(data.told as never));
     this.handedOn = false;
+    this.frames = 0;
     this.paintMs = 0;
     this.music = this.film.music?.(data.told as never) ?? [];
     this.playing = undefined;
@@ -95,7 +103,9 @@ export class FilmScene extends Phaser.Scene {
     // of the game is given: on a slow phone that one falls behind, and a film
     // twice as long as it is is twice as long in the way. A page come back to
     // from another tab goes on from where it was.
-    this.playback.advance(Math.min(this.game.loop.rawDelta, LONGEST_FRAME_MS)).forEach(({ effect, species }) => audioManager.play(effect, { species }));
+    this.frames += 1;
+    const longest = this.frames <= OPENING_FRAMES ? OPENING_FRAME_MS : LONGEST_FRAME_MS;
+    this.playback.advance(Math.min(this.game.loop.rawDelta, longest)).forEach(({ effect, species }) => audioManager.play(effect, { species }));
     if (this.playback.finished) {
       this.handOn();
       return;

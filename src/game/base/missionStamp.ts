@@ -34,6 +34,8 @@ export const STAMP_WIND_UP_MS = 120;
 export const STAMP_HOLD_MS = 2_300;
 /** The same, with the place to read under it as well. */
 export const STAMP_HOLD_WITH_PLACE_MS = 3_000;
+/** Down for this long whatever the player does: the thump, and long enough to see whose thing it is. */
+export const STAMP_LEAST_MS = 600;
 /** Going back up off the top of the screen. */
 export const STAMP_LEAVE_MS = 240;
 /** The screen giving under it as it lands: how long, and how far. */
@@ -65,6 +67,13 @@ export function stampPose(ms: number, holdMs = STAMP_HOLD_MS): StampPose | null 
   const leaving = ms - STAMP_WIND_UP_MS - holdMs;
   return leaving < STAMP_LEAVE_MS ? { scale: 1, away: leaving / STAMP_LEAVE_MS } : null;
 }
+
+/**
+ * How long one rests that has been up `ms` when the player walks on: no longer.
+ * They have read it and they are off, and it stood over the first free steps of
+ * a new game for two seconds more (the judge of the first ten minutes, 22 Dec 2026).
+ */
+export const stampHoldOnceWalking = (ms: number, holdMs: number): number => Math.min(holdMs, Math.max(STAMP_LEAST_MS, ms - STAMP_WIND_UP_MS));
 
 /** The daylight between the ribbon's tail and what it stands clear of. */
 const STAMP_CLEARANCE = 4;
@@ -98,7 +107,7 @@ export class MissionStamp {
   private readonly height: number;
   /** How far the slip hangs below the ribbon. */
   private readonly hangs: number;
-  private readonly holdMs: number;
+  private holdMs: number;
   private readonly landed: () => void;
   private readonly done: () => void;
   private readonly still: boolean;
@@ -192,6 +201,11 @@ export class MissionStamp {
     if (this.gone) return;
     this.upMs += deltaMs;
     this.draw();
+  }
+
+  /** The player has walked on: it is on its way too. */
+  public letGo(): void {
+    this.holdMs = stampHoldOnceWalking(this.upMs, this.holdMs);
   }
 
   /** Taken off the screen at once, as the scene goes. */

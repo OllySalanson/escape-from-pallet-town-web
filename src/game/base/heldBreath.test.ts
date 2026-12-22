@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   BREATH_LISTENS_AFTER_MS,
+  JUMPS_BEFORE_SHOWN,
   JUMPS_HELD_TO_READ,
   JUMPS_SHOWN,
   MOST_LINES,
+  QUIET_BREATH_MS,
   RAIL_STAMP_EDGE,
   betOf,
   breathTimes,
@@ -32,7 +34,21 @@ const team: AtRisk = {
 const names = (things: readonly StakeThing[]) => things.map(({ name, count }) => (count > 1 ? `${name} ×${count}` : name));
 
 describe('the held breath', () => {
-  it("shows everything at risk on a save's first three jumps, whoever is most at stake first, as pictures", () => {
+  // The best picture in the game, and a list over it about three balls somebody
+  // had just been given (the judge of the first ten minutes, 22 Dec 2026).
+  it("says nothing at all on a save's very first jump, and holds the quiet for a second and a half", () => {
+    expect(railStamps({ ...team, safe: [item('Pidgey', 1)] }, 0)).toEqual([]);
+    const quiet = breathTimes([], 0);
+    expect(quiet).toEqual({ lines: [], overMs: QUIET_BREATH_MS });
+    expect(quiet.overMs).toBeGreaterThanOrEqual(1000);
+    expect(quiet.overMs).toBeLessThanOrEqual(2000);
+    expect(BREATH_LISTENS_AFTER_MS).toBeLessThan(quiet.overMs);
+    expect(wordsUpAt(quiet.overMs, quiet).count).toBe(0);
+    // Any other jump with nothing to say is not held up for it.
+    expect(breathTimes([], JUMPS_BEFORE_SHOWN + JUMPS_SHOWN).overMs).toBe(0);
+  });
+
+  it('shows everything at risk on the three jumps after it, whoever is most at stake first, as pictures', () => {
     expect(names(stakeThings(team))).toEqual(['CHARMELEON', 'PIDGEOTTO', 'RANGER PACK', 'POTION ×2', 'SUPER POTION ×2']);
     expect(stakeThings(team).map(({ picture }) => picture)).toEqual([
       { pokemon: 'charmeleon' },
@@ -41,13 +57,13 @@ describe('the held breath', () => {
       { icon: 'potion' },
       { icon: 'super-potion' },
     ]);
-    for (const jumpsBefore of [0, 1, 2]) {
+    for (const jumpsBefore of [1, 2, 3]) {
       expect(railStamps(team, jumpsBefore).map(({ text }) => text)).toEqual(['AT RISK', undefined]);
     }
   });
 
-  it('from the fourth jump on says nothing and stops for nothing, whatever is going over', () => {
-    for (const jumpsBefore of [JUMPS_SHOWN, 200]) {
+  it('from the fifth jump on says nothing and stops for nothing, whatever is going over', () => {
+    for (const jumpsBefore of [4, 200]) {
       expect(railStamps({ ...team, safe: [item('Pidgey', 1)] }, jumpsBefore)).toEqual([]);
     }
   });
@@ -63,15 +79,15 @@ describe('the held breath', () => {
    * rail; the breath stamped RAID PACK and SAFE: CHARMANDER (YOUR PARTNER) right
    * after the question showed the same things as pictures.
    */
-  it("is AT RISK over a row of pictures and SAFE over another, and a new save's first jump names no pack and no partner in words", () => {
-    const firstJump: AtRisk = {
+  it("is AT RISK over a row of pictures and SAFE over another, and a new save's jump names no pack and no partner in words", () => {
+    const newSave: AtRisk = {
       pokemon: [],
       pack: { name: 'Raid Pack', icon: 'raid-pack' },
       packIsBetter: false,
       items: [item('Poké Ball', 3)],
       safe: [{ name: 'CHARMANDER', picture: { pokemon: 'charmander' }, count: 1 }, item('Potion', 3)],
     };
-    const stamps = railStamps(firstJump, 1);
+    const stamps = railStamps(newSave, 1);
     expect(stamps.map(stakeWords)).toEqual(['AT RISK', 'RAID PACK, POKÉ BALL ×3', 'SAFE', 'CHARMANDER, POTION ×3']);
     expect(stamps.map(({ kind, text }) => [kind, text ?? 'pictures'])).toEqual([
       ['risk', 'AT RISK'],
@@ -173,7 +189,7 @@ describe('the held breath', () => {
     expect(over(1)).toBeLessThan(1000);
     expect(over(MOST_LINES)).toBeLessThan(2000);
     expect(BREATH_LISTENS_AFTER_MS).toBeLessThan(over(1));
-    for (const jumpsBefore of [0, 200]) {
+    for (const jumpsBefore of [1, 200]) {
       for (const count of [1, 3, MOST_LINES]) {
         const times = breathTimes(lines(count), jumpsBefore);
         expect(wordsUpAt(0, times).count).toBe(0);
@@ -191,10 +207,10 @@ describe('the held breath', () => {
 
   // "It had flashed past before I could read it": all four lines were up for
   // half a second, the newcomer's first jump and every one after (22 Dec 2026, finding 12).
-  it("is held long enough to read on a save's first two jumps, what could go before what could not, and then at its own pace", () => {
+  it('is held long enough to read on the first two jumps that show it, what could go before what could not, and then at its own pace', () => {
     const stamps = railStamps({ ...team, pokemon: [], safe: [item('Charmander', 1)] }, 1);
     expect(stamps.map(({ kind }) => kind)).toEqual(['risk', 'risk', 'safe', 'safe']);
-    for (let jumpsBefore = 0; jumpsBefore < JUMPS_HELD_TO_READ; jumpsBefore += 1) {
+    for (const jumpsBefore of [1, 2]) {
       const { lines: up, overMs } = breathTimes(stamps, jumpsBefore);
       // AT RISK is up two seconds and a half, on its own for the first of them, and the lot for well over one.
       expect(overMs - up[0]).toBeGreaterThanOrEqual(2500);
@@ -204,6 +220,6 @@ describe('the held breath', () => {
       expect(overMs).toBeLessThanOrEqual(3000);
     }
     expect(JUMPS_HELD_TO_READ).toBe(2);
-    expect(breathTimes(stamps, JUMPS_HELD_TO_READ).overMs).toBeLessThan(1500);
+    expect(breathTimes(stamps, 3).overMs).toBeLessThan(1500);
   });
 });
