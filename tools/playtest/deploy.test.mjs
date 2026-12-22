@@ -10,7 +10,8 @@
 // one it only changes when frames are stepped.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BANK_MISSIONS } from '../../src/game/base/bankMissions';
-import { MISSION_LADDER, startExplorerRun, walkIntoBase } from './deploy.mjs';
+import { harbourAwakeDue } from '../../src/game/base/harbourAwake';
+import { MISSION_LADDER, WHOLE_HARBOUR, startExplorerRun, walkIntoBase } from './deploy.mjs';
 
 /** Frames are 100ms, as the drivers' own `stepFrames` hands them. */
 const FRAME_MS = 100;
@@ -342,5 +343,14 @@ describe('starting the explorer run from the title', () => {
 describe("the drivers' mission ladder", () => {
   it("is the game's, in the order the cloud lifts", () => {
     expect(MISSION_LADDER).toEqual(BANK_MISSIONS.map((mission) => mission.errand.id));
+  });
+
+  // The party holds the keys while it plays: baseRooms walked at a door for its whole budget, and
+  // favourList's O opened nothing (22 Dec 2026).
+  it('makes a harbour that is awake with its party over, and keeps what the save had heard', () => {
+    const progress = (0, eval)(WHOLE_HARBOUR)({ errands: [], firstWordsHeard: ['lab'] });
+    expect(progress.firstWordsHeard).toEqual(['lab', 'harbourAwake']);
+    expect(harbourAwakeDue(progress)).toBe(false);
+    expect(harbourAwakeDue({ ...progress, firstWordsHeard: ['lab'] })).toBe(true);
   });
 });

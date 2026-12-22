@@ -13,7 +13,7 @@
 // `--port` drives a browser already running on that CDP port (`attachBrowser`).
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
-import { GAME, MISSION_LADDER, SAVE_KEY, sceneIs } from './deploy.mjs';
+import { GAME, SAVE_KEY, WHOLE_HARBOUR, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:5173/', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
@@ -108,12 +108,10 @@ try {
 
   // Every mission home, the cloud gone and Koga beaten: the favours left are
   // the yard's own two, whose things lie behind his doors (`errandOpen`).
-  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = save.raidProgress;
+  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = (save.raidProgress = ${WHOLE_HARBOUR}(save.raidProgress));
     p.raidRecord = { 'greystone-vale': { deployed: 20, extracted: 20, wiped: 0 } };
     p.standingContractsBanked = 1;
     p.defeatedBosses = [...(p.defeatedBosses ?? []), 'vale-gym-koga'];
-    p.cloudEarned = ${MISSION_LADDER.length}; p.cloudLifted = ${MISSION_LADDER.length};
-    p.errands = ${JSON.stringify(MISSION_LADDER)}.map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 1 }));
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   await reopen();
   await press('KeyO', 800);
@@ -123,7 +121,7 @@ try {
   expect(!/GOLD TEETH|SHIP.S LOG/i.test(await listText()), 'it never names a favour nobody has asked yet');
   await page.screenshot(`${out}/2-wants-a-word.png`);
   await press('ArrowDown');
-  expect(/WARDEN wants a word/i.test(await pane()), `the arrows read it: ${await pane()}`);
+  expect(/WARDEN FENWICK wants a word/i.test(await pane()), `the arrows read it: ${await pane()}`);
   await page.screenshot(`${out}/2-wants-a-word-down.png`);
   await press('KeyO', 600);
 
