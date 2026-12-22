@@ -23,8 +23,8 @@ export const AWAY_MS = 780;
 export const BEHIND_MS = 130;
 export const STAR_MS = 620;
 export const LETS_GO_AT_MS = WOBBLE_MS + ORBIT_MS;
-/** When their words come up where they went from: once they are clear of there, so the words are never over them. */
-export const WORDS_AT_MS = LETS_GO_AT_MS + BEHIND_MS + 330;
+/** When they are heard: as she is a star. Where they went up from, their words were over the player, who had not said it. */
+export const WORDS_AT_MS = LETS_GO_AT_MS + AWAY_MS;
 /** When the last of them is out of sight. */
 export const LAUNCHED_MS = LETS_GO_AT_MS + AWAY_MS + BEHIND_MS + STAR_MS;
 
@@ -125,6 +125,8 @@ export function flungAt(ms: number, who: 0 | 1, from: Spot, star: Spot): Flung |
 const STAR_POINTS = 11;
 /** From the middle of a star to the tail of what is said from it, clear of its points. */
 export const UNDER_A_STAR = STAR_POINTS + 2;
+/** The top of the tail of what they say, which hangs under their stars: `lower` for a third one, under his. */
+export const wordsUnder = (star: Spot, lower = 0): Spot => ({ x: star.x + Math.round(HIS_STAR.x / 2), y: star.y + HIS_STAR.y + UNDER_A_STAR + lower });
 /** The star one of them goes out as, `ms` after they do: how long its points are, in pixels. */
 export function starPoints(ms: number): number {
   const share = Math.max(0, ms) / STAR_MS;

@@ -224,7 +224,7 @@ import { HARBOUR_PLACES, harbourPlaceAt } from '../base/harbourPlaces';
 import { PlaceNameSign } from '../base/placeNameSign';
 import { FloatingBoats } from '../base/floatingBoats';
 import { anglerLines, harbourBite, openWater, reeledInLines } from '../base/harbourFishing';
-import { spyglassLines } from '../base/spyglass';
+import { sawThemGoOver, spyglassLines } from '../base/spyglass';
 import { seagallopLines } from '../base/seagallopLog';
 import { paintFloat } from '../world/fishingFloat';
 import { ALL_SPECIES, getSpeciesById } from '../pokemon/species';
@@ -11920,7 +11920,7 @@ export class BaseScene extends Phaser.Scene {
       // After dark the glass also catches something nobody can explain (`world/rumours.ts`).
       const light = windowLight(new Date());
       const sighting = light === 'night' ? this.hearRumour('spyglass') : undefined;
-      const sights = spyglassLines(light, spyglassLooks, isDawn(new Date()));
+      const sights = spyglassLines(light, spyglassLooks, isDawn(new Date()), sawThemGoOver(missionsDone(this.savedGame.raidProgress), this.savedGame.raidProgress.trainersPaid));
       this.say(sighting ? [...sights, sighting] : sights, [target]);
       spyglassLooks += 1;
       return;

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { GREYSTONE_VALE } from '../../../tools/mapcraft/worlds/greystoneVale/plan';
-import { SPYGLASS_SIGHTS, spyglassLines } from './spyglass';
+import { ladderErrand } from '../world/missionWalk';
+import { standoffTrainerId } from '../world/planetStandoff';
+import { SPYGLASS_SIGHTS, WENT_OVER, sawThemGoOver, spyglassLines } from './spyglass';
 
 /** Every name in the vale's plan, wherever it is, with the `reach` brief of the place that carries it. */
 function namedInPlan(): Map<string, string> {
@@ -53,5 +55,15 @@ describe("the captain's glass at dawn", () => {
     expect(dawn[0]).toContain('coming up');
     expect(dawn.join(' ')).not.toMatch(/wait for full dark|going down/i);
     expect(spyglassLines('dusk', 1)[1]).toContain('Wait for full dark');
+  });
+
+  it('has the captain see who went over, for as long as his bell is the last thing home (22 Dec 2026)', () => {
+    expect(ladderErrand(11).id).toBe('ships-bell');
+    const beaten = ['planet-brocks-crate', standoffTrainerId('ships-bell')];
+    expect([10, 11, 12].map((home) => sawThemGoOver(home, beaten))).toEqual([false, true, false]);
+    // Walked round, they never went anywhere with it.
+    expect(sawThemGoOver(11, ['planet-brocks-crate'])).toBe(false);
+    expect(sawThemGoOver(11)).toBe(false);
+    expect(spyglassLines('day', 0, false, true)).toEqual([spyglassLines('day', 0)[0], WENT_OVER]);
   });
 });
