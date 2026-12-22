@@ -37,7 +37,8 @@ try {
     const seen = () => world('({ seen: b.runSession.planetSeen === true, sprites: b.planetFishing.sprites.length })');
     const each = async (now) => {
       if (!now.at) return;
-      boxes += now.box ? 1 : 0;
+      // What OAK and the ground have to say on the way there is not theirs.
+      boxes += off && now.box && now.away > 0 ? 1 : 0;
       if (off || now.fight) return;
       const { seen: gone, sprites } = await seen();
       if (!gone) {

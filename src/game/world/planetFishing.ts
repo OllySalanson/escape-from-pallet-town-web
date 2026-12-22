@@ -10,8 +10,8 @@ import type { StandoffGround } from './planetStandoff';
  * MEOWTH is at the end of the boards with a rod, PLUTO is behind it and VENUS is
  * waiting to be impressed. Somebody comes, and the float goes under: something
  * three tiles long has it. PLUTO takes hold of MEOWTH and VENUS takes hold of
- * PLUTO, and all three are off up the river on their heels, leaving orbit. Her
- * hat stays, going round on the water.
+ * PLUTO, and all three are off up the river on their heels, leaving orbit. Their
+ * boots stay where they were stood.
  *
  * Nobody is fought and nothing is in the way: they are drawn and nothing else, as
  * on the first three missions (`planetSightings.ts`), and gone before anybody
@@ -89,7 +89,8 @@ export const SHADOW_AT_MS = 260;
 export const HOLD_ON_AT_MS = 620;
 export const HOLD_ON_MS = 220;
 export const TOWED_AT_MS = 1050;
-export const SHOUT_AT_MS = TOWED_AT_MS + 120;
+/** Once the last of them is past where it comes up, so the words are never over anybody. */
+export const SHOUT_AT_MS = TOWED_AT_MS + 480;
 /** How far out the float is, in pixels from the middle of MEOWTH's tile, and how far behind each is the next one holding on. */
 export const FLOAT_OUT = 34;
 export const BETWEEN = 11;
