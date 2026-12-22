@@ -5,8 +5,7 @@ jump falling past that same spark.
 
 Losing was a flash and then a brown card. Now you are lifted up off the ground where you fell, with your partner
 and everything THE LOCKER kept. The view climbs after you, up over the roofs. What you had found stays where it
-fell, shining, and gets smaller and smaller till the cloud shuts round it. The card stands in that very picture,
-with the spark still lit behind it.
+fell, shining, and gets smaller and smaller till the cloud shuts round it. The card stands in that very picture.
 
 The next time you jump, the cloud opens on that light, and you fall past it. So you know which way to go.
 
@@ -33,7 +32,7 @@ TRY AGAIN is on it from the start. It says BACK TO THE ARENA only when nobody yo
 
 ## Out of time
 
-| The valley goes black, and the spark is the last light in it |
+| The valley is already grey. It goes black, and the spark is the last colour and the last light in it |
 | --- |
 | ![](clock-1280x720.png) |
 

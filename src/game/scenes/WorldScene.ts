@@ -389,7 +389,7 @@ import { SHIP_KEEPS_OFF, SHIP_LEAVES_MS, SHIP_WAITS_MS, WHOLE_SHIPS, shipComesAt
 import { shipOverRaid } from '../moments/shipView';
 import { cloudBanksLifted } from '../base/harbourCloud';
 import { PARTNER_FALLS_FROM, THE_DIVE, WHOLE_DIVES, divePress } from '../moments/theDive';
-import { THE_RISE } from '../moments/theRise';
+import { KEEPS_ITS_COLOUR, THE_RISE } from '../moments/theRise';
 import type { RidesHome } from './RideHomeScene';
 import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
 import { ChoicePrompt, lastPromptAnswer } from '../ui/ChoicePrompt';
@@ -1265,7 +1265,7 @@ const GETAWAY_SEEN_MS = 1_200;
 const LOST_LOOK_MS = 420;
 const WAY_OUT_LIGHT_TEXTURE = 'way-out-light';
 /** How far round the player the ground keeps its colour in the last seconds. */
-const KEPT_ROUND_THE_PLAYER_PX = 56;
+const KEPT_ROUND_THE_PLAYER_PX = KEEPS_ITS_COLOUR;
 
 /**
  * The ladder's first mission's keeper, by its thing, as she rings in after the
@@ -17156,8 +17156,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       wayUp
         ? {
             delayMs: TIME_UP_RISE_MS,
-            goesUp: (leaves) =>
-              goUp(this, wayUp, { depth: ARRIVAL_CLOUD_DEPTH, left: lostHaul !== undefined, dark: true, kept: wipe.securedItems.map(({ itemId }) => itemIconName(itemId)), leaves }),
+            goesUp: (leaves) => {
+              // The grey of the last seconds is painted by it from here, so they go up out of it in their own colours.
+              this.colourDrain?.render(0, [], null);
+              const greyed = Math.round(colourGone(this.raidEnding) * 16);
+              return goUp(this, wayUp, { depth: ARRIVAL_CLOUD_DEPTH, left: lostHaul !== undefined, dark: true, greyed, kept: wipe.securedItems.map(({ itemId }) => itemIconName(itemId)), leaves });
+            },
           }
         : { delayMs: TIME_UP_FADE_MS + TIME_UP_BLACK_MS },
     );

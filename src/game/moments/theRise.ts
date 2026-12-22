@@ -16,8 +16,9 @@ import { TornCloud } from './tornCloud';
  * next dive comes down past that same spark (`goldSpark.ts`), so they have seen
  * where to go back to (Olly's go-ahead of 22 Dec 2026, after the dive).
  *
- * Out of time, the valley goes black instead, and the spark is the last light in
- * it: "fade to black if you don't make it" (the captain, 16 Dec 2026).
+ * Out of time, the valley is as grey as the last seconds left it (`feel/lastSeconds.ts`)
+ * and goes black instead, and the spark is the last colour and the last light in it:
+ * "fade to black if you don't make it" (the captain, 16 Dec 2026).
  *
  * Losing happens often, so a save sees the whole of it twice; after that, and
  * whenever nothing was left behind, it is over sooner than the wait it takes the
@@ -50,6 +51,8 @@ export const riseTimes = (whole: boolean): RiseTimes => (whole ? WHOLE : SHORT);
 /** How much of the cloud is still open round the spark as it ends, of the half-height of the screen. */
 const LEFT_OPEN = 0.86;
 const WIDE_OPEN = 2.7;
+/** How far round where they fell the ground keeps its colour, in pixels of the map: what the raid itself kept round them. */
+export const KEEPS_ITS_COLOUR = 56;
 /** How dark the valley is as the clock's loss ends, in sixteenths. */
 const DARKEST = 13;
 const BLACK = ink(8, 8, 16);
@@ -73,6 +76,8 @@ export interface RiseKit {
   readonly whole: boolean;
   /** Lost to the clock rather than in a fight. */
   readonly dark: boolean;
+  /** How much of the valley's colour had gone by then, in sixteenths. */
+  readonly greyed: number;
   readonly land: StandingLand;
   readonly sky: WindowLight;
   readonly cloud: Inked | null;
@@ -100,23 +105,26 @@ export class RisePainter {
   }
 
   /** Where on the screen they fell, this far in: where the spark is. */
-  public fellAt(ms: number): Spot {
+  public fellAt(ms: number): Spot & { readonly scale: number } {
     const { screen, you } = this.kit;
-    return this.painter.seen(this.camera(ms), you.foot) ?? { x: screen.width / 2, y: screen.height / 2 };
+    return this.painter.seen(this.camera(ms), you.foot) ?? { x: screen.width / 2, y: screen.height / 2, scale: 1 };
   }
 
   public paint(inks: Uint32Array, ms: number): void {
     const { painter, cloud } = this;
-    const { whole, dark, you, partner, cap, bag, others } = this.kit;
+    const { whole, dark, greyed, you, partner, cap, bag, others } = this.kit;
     const { lifts, shuts } = riseTimes(whole);
     painter.paint(inks, this.camera(ms), bag ? [...others, { ...you.foot, y: you.foot.y + 1 - this.hop(ms), picture: bag }] : others);
     const shut = eased(ms, ...shuts);
+    const fell = this.fellAt(ms);
+    if (greyed > 0) {
+      painter.drain(greyed, { x: fell.x, y: fell.y - 8 * fell.scale, radius: KEEPS_ITS_COLOUR * fell.scale });
+    }
     if (dark) {
       painter.wash(BLACK, Math.round(DARKEST * shut));
     } else if (shut > 0) {
       cloud?.paint(inks, WIDE_OPEN + (LEFT_OPEN - WIDE_OPEN) * shut, ms);
     }
-    const fell = this.fellAt(ms);
     if (bag) {
       // Off their feet, it is seen for what it is.
       paintSpark(painter, { x: fell.x, y: fell.y - 4 }, ms, eased(ms, (lifts[0] + lifts[1]) / 2, lifts[1] + 200));

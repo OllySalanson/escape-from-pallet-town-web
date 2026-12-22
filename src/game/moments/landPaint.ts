@@ -222,6 +222,26 @@ export class LandPainter {
     }
   }
 
+  /**
+   * The colour out of everything painted so far, in sixteenths, but for the ground
+   * round here: as the last seconds of a raid have it on its own map (`ui/ColourDrain.ts`).
+   */
+  public drain(gone: number, { x, y, radius }: Spot & { readonly radius: number }): void {
+    const { width, height, inks } = this;
+    for (let row = 0, at = 0; row < height; row += 1) {
+      const down = (row + 0.5 - y) ** 2;
+      for (let column = 0; column < width; column += 1, at += 1) {
+        const away = (column + 0.5 - x) ** 2 + down;
+        const amount = away >= radius * radius ? gone : Math.round((gone * Math.max(0, Math.round(((Math.sqrt(away) / radius) * 2 - 1) * 4))) / 4);
+        if (amount > 0) {
+          const colour = inks[at];
+          const grey = ((colour & 255) * 77 + ((colour >>> 8) & 255) * 150 + ((colour >>> 16) & 255) * 29) >>> 8;
+          inks[at] = into(colour, 0xff000000 | (grey << 16) | (grey << 8) | grey, amount);
+        }
+      }
+    }
+  }
+
   public dot(x: number, y: number, size: number, colour: number): void {
     const left = Math.max(0, Math.round(x));
     const right = Math.min(this.width, Math.round(x) + size);

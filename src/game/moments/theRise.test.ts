@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { sparkAt } from './goldSpark';
 import type { Inked } from './inks';
 import { standLandUp, type LandSource, type TileInks } from './landStanding';
-import { RisePainter, riseTimes, type RiseKit } from './theRise';
+import { KEEPS_ITS_COLOUR, RisePainter, riseTimes, type RiseKit } from './theRise';
 
 const SCREEN = { width: 160, height: 90 };
 const SIZE = 60;
@@ -24,7 +24,7 @@ const picture = (colour: number, width = 16, height = 32): Inked => ({ width, he
 
 function rise(more: Partial<RiseKit> = {}): RisePainter {
   return new RisePainter({
-    screen: SCREEN, whole: true, dark: false, sky: 'day', cloud: picture(0xfff0f0f0, 64, 64), land: standLandUp(VALLEY, 6, 6, 48, 48, TILES),
+    screen: SCREEN, whole: true, dark: false, greyed: 0, sky: 'day', cloud: picture(0xfff0f0f0, 64, 64), land: standLandUp(VALLEY, 6, 6, 48, 48, TILES),
     middle: { x: FOOT.x, y: FOOT.y - 8 }, you: { foot: FOOT, from: () => picture(YOU) }, partner: null, cap: null, kept: [], bag: picture(BAG, 10, 10), others: [], ...more,
   });
 }
@@ -77,6 +77,18 @@ describe('the rise', () => {
     const { lifts } = riseTimes(true);
     const during = painted(rise({ kept: [picture(KEPT, 12, 12)] }), lifts[0] + 300);
     expect(count(during, KEPT)).toBeGreaterThan(0);
+  });
+
+  it('keeps the grey the last seconds left, and they go up out of it in their own colours', () => {
+    const grey = (colour: number): boolean => Math.max(colour & 255, (colour >> 8) & 255, (colour >> 16) & 255) - Math.min(colour & 255, (colour >> 8) & 255, (colour >> 16) & 255) < 12;
+    const painter = rise({ dark: true, greyed: 15 });
+    const first = painted(painter, 0);
+    const { x, y } = painter.fellAt(0);
+    const row = Math.round(y - 8) * SCREEN.width;
+    expect(count(first, YOU)).toBe(16 * 32);
+    expect(grey(first[row + Math.round(x) + 14])).toBe(false);
+    expect(grey(first[row + Math.round(x) + KEEPS_ITS_COLOUR + 2])).toBe(true);
+    expect(count(painted(painter, 700), YOU)).toBeGreaterThan(16 * 32);
   });
 
   it('goes dark for the clock, with the spark the one bright thing in it', () => {

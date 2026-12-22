@@ -40,6 +40,8 @@ export interface RiseOptions {
   /** Whether what they found lies where they fell, for the next raid. */
   readonly left: boolean;
   readonly dark: boolean;
+  /** How much of the raid's colour had gone as it ended, in sixteenths (`feel/lastSeconds.ts`). */
+  readonly greyed?: number;
   /** The icons of what THE LOCKER kept. */
   readonly kept: readonly string[];
   /** Goes on to the losing card, which stands in the last picture of it (`ExtractionSceneData`), or on wood when there is none. */
@@ -50,7 +52,7 @@ export interface RiseOptions {
 export function goUp(
   scene: Phaser.Scene,
   { place, tile, middle, you, partner, cap, others }: WayUp,
-  { depth, left, dark, kept, leaves }: RiseOptions,
+  { depth, left, dark, greyed = 0, kept, leaves }: RiseOptions,
 ): RaidMoment {
   const saves = new SaveManager();
   const whole = left && (saves.load()?.raidProgress.momentsSeen?.rise ?? 0) < WHOLE_RISES;
@@ -64,6 +66,7 @@ export function goUp(
     screen: { width: scene.scale.width, height: scene.scale.height },
     whole,
     dark,
+    greyed,
     land: raidLand(reader, place, tile, RISE_REACH),
     sky: place.light,
     cloud: reader.inks(JUMP_CLOUD_TEXTURE),
