@@ -61,6 +61,7 @@ describe('a Pokemon standing on its own in the wild', () => {
     const at = (species: string, x: number, y: number) =>
       file.pokemon?.find((standing) => standing.species === species && standing.x === x && standing.y === y);
     expect(at('psyduck', 161, 171)?.level).toBeDefined();
-    expect(at('farfetchd', 164, 171)?.level).toBe(at('psyduck', 161, 171)?.level);
+    // Its own level, and not the PSYDUCK's: `roadsideBruisers.test.ts` says how old each may be.
+    expect(at('farfetchd', 164, 171)?.level).toBeDefined();
   });
 });
