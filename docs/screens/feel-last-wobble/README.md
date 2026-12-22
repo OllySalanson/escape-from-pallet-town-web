@@ -8,6 +8,10 @@ Throw a ball, and the third wobble slows right down. The field goes dark, all bu
 
 Before, all three wobbles were the same fifth of a second, so the one that decides it looked like the two before it.
 
+On a phone held upright, 412x915:
+
+![Five moments of the same wobble on a phone](phone.png)
+
 ## How these were made
 
 A test-mode build of `main` and one of this change, each filmed a step at a time so a slow machine makes the same film as a quick one, at real speed:
