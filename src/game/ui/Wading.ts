@@ -25,14 +25,18 @@ export class Wading {
   private flying: Patch[] = [];
   private turns = 0;
 
-  constructor(
-    private readonly scene: Phaser.Scene,
-    private readonly sources: readonly TileSource[],
-    /** The tall grass drawn at a tile, by its number in the map's sheets, or null where there is none. */
-    private readonly grassAt: (tile: GridPosition) => number | null,
-    /** The mown grass it grows out of: the colours of it are the gaps between the blades. */
-    private readonly bareTile: number,
-  ) {
+  private readonly scene: Phaser.Scene;
+  private readonly sources: readonly TileSource[];
+  /** The tall grass drawn at a tile, by its number in the map's sheets, or null where there is none. */
+  private readonly grassAt: (tile: GridPosition) => number | null;
+  /** The mown grass it grows out of: the colours of it are the gaps between the blades. */
+  private readonly bareTile: number;
+
+  constructor(scene: Phaser.Scene, sources: readonly TileSource[], grassAt: (tile: GridPosition) => number | null, bareTile: number) {
+    this.scene = scene;
+    this.sources = sources;
+    this.grassAt = grassAt;
+    this.bareTile = bareTile;
     this.bits = scene.add.graphics();
   }
 
