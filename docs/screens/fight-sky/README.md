@@ -2,7 +2,9 @@
 
 It is DUSK. The jump was orange, BLUE's big shot was orange, and the ride home will be purple and gold. Every fight in between was a bright noon field. Now the sun goes down over the fight as well, and a night fight has the stars out.
 
-![BLUE looks at the player across a road under an orange sky, runs over, and the fight opens under the same orange sky](whole.gif)
+Today's game is on the left, this change on the right.
+
+![Today's game on the left and this change on the right: BLUE spots the player under an orange sky, runs over and starts a fight. On the left the fight is at noon, on the right it is under the same sunset](whole.gif)
 
 | | Before | After |
 | --- | --- | --- |
