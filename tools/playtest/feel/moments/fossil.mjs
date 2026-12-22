@@ -18,13 +18,12 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
     save.raidProgress = ${WHOLE_HARBOUR}(save.raidProgress);
     save.raidProgress.fossil = { itemId: '${ITEM}', raidsAt: 3 };
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
-    ${GAME}.scene.getScene('base').scene.start('base', { room: 'oaks-lab', at: { x: 3, y: 4 }, facing: 'left' });
+    ${GAME}.scene.getScene('base').scene.start('base', { room: 'oaks-lab', at: { x: 1, y: 6 }, facing: 'up' });
     return 1;
   })()`);
-  await until(`(() => { const b = ${GAME}.scene.getScene('base'); return b.ready && b.place.room?.id === 'oaks-lab'; })()`, "OAK's lab");
+  await until(`(() => { const b = ${GAME}.scene.getScene('base'); return b.ready && b.place.room?.room.id === 'oaks-lab' && b.currentTile.x === 1 && b.currentTile.y === 6; })()`, "OAK's lab");
   await wait(1200);
   for (let i = 0; i < 12 && (await base('b.dialogBox.visible')); i += 1) await press('Space', 300);
-  await press('ArrowLeft', 300);
   await film(400);
   await film(SKIPS ? 3000 : 6000, { 0: 'Space', ...(SKIPS ? { 1500: 'Space' } : {}) });
   // Back to the lab, and the line that says where it went.
