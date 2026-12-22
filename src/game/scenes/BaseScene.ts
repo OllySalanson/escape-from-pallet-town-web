@@ -423,6 +423,7 @@ import type { BattleSceneData } from './BattleScene';
 import { PokemonParty } from '../pokemon';
 import type { DeploymentFlow } from '../hub/deploymentFlow';
 import { hunterRival, type OrdinaryHunterRival, type OrdinaryRivalId } from '../world/hunters';
+import { rescueBoard } from '../base/rescueShown';
 import { roomPeopleSeen } from '../base/roomPeople';
 import { CURRENCY_ITEM_ID as TRADER_CURRENCY_ITEM_ID, getItemById, isFoundOnly, isPack, type ItemId, type PackItemId } from '../items/items';
 import { FALLBACK_PACK_ID, STARTING_PACK_ID, bestPackIn, packSquares } from '../items/packs';
@@ -12424,15 +12425,9 @@ export class BaseScene extends Phaser.Scene {
         giveOnTeam = give;
       },
       ...(this.kit ? { flow: this.kit.flow } : {}),
-      // Not from the edge of the pit, where the friend on the cap is already in
-      // the picture, nor at THE CHEST at home, which has no looking glass by it.
-      ...(this.kit && !this.edge && !chest
-        ? {
-            openRescue: () => {
-              thenRescue = true;
-            },
-          }
-        : {}),
+      ...this.rescueOnTheRail(chest, () => {
+        thenRescue = true;
+      }),
       ...(chest ? { chest } : {}),
     } satisfies ThingsSceneData);
   }
@@ -12489,18 +12484,28 @@ export class BaseScene extends Phaser.Scene {
       openSwap: () => {
         next = () => this.openHub({ savedGame: this.savedGame, view: 'reselect', from: this.place.room?.room.id, at: { ...this.currentTile } });
       },
-      // As BAG hangs it: not from the edge of the pit, nor at home.
-      ...(this.kit && !this.edge && !chest
-        ? {
-            openRescue: () => {
-              next = () => this.openHallPanel('locker');
-            },
-          }
-        : {}),
+      ...this.rescueOnTheRail(chest, () => {
+        next = () => this.openHallPanel('locker');
+      }),
       ...(this.kit ? { flow: this.kit.flow } : {}),
       ...(chest ? { chest } : {}),
       ...(give ? { give } : {}),
     } satisfies TeamSceneData);
+  }
+
+  /**
+   * RESCUE's board for BAG and TEAM to hang, and whether this is the first time
+   * it is there (`rescueBoard`), written down before it is seen. Not from the
+   * edge of the pit, where the friend on the cap is already in the picture, nor
+   * at THE CHEST at home, which has no looking glass by it.
+   */
+  private rescueOnTheRail(chest: boolean, openRescue: () => void): { readonly openRescue?: () => void; readonly rescueArrives?: boolean } {
+    const board = this.kit && !this.edge && !chest ? rescueBoard(this.savedGame) : 'away';
+    if (board === 'away') {
+      return {};
+    }
+    this.learnKey('rescue');
+    return { openRescue, rescueArrives: board === 'arrives' };
   }
 
   /**

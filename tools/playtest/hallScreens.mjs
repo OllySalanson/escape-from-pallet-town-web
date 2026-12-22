@@ -10,9 +10,10 @@ export const FRAME_MS = 1000 / 60;
 export const FINGERTIP = 44;
 
 export const mon = (id, speciesId, level, hp = 9999, heldItemId = null) => ({ id, pokemon: { speciesId, level, currentHp: hp, xp: 0, moves: [], pendingMoves: [], primaryStatus: null, heldItemId } });
-/** A partner alone; two friends who have not evolved; six with one that is too big; six with THE SECOND LOCKER built. */
+/** A partner alone; the first friend there has ever been; two friends who have not evolved; six with one that is too big; six with THE SECOND LOCKER built. */
 export const SAVES = {
   lone: { raids: 2, missions: 2, team: [] },
+  second: { raids: 2, missions: 2, team: [mon('t-pidgey', 'pidgey', 6)], arrives: true },
   third: { raids: 2, missions: 2, team: [mon('t-pidgey', 'pidgey', 6), mon('t-meowth', 'meowth', 6)] },
   twentieth: { raids: 19, missions: 10, team: [mon('t-pidgeotto', 'pidgeotto', 22), mon('t-meowth', 'meowth', 19), mon('t-pikachu', 'pikachu', 21), mon('t-geodude', 'geodude', 20), mon('t-oddish', 'oddish', 17)] },
   full: { raids: 19, missions: 10, built: ['secure-locker-1', 'secure-locker-2'], team: [mon('t-onix', 'onix', 22), mon('t-meowth', 'meowth', 19), mon('t-gyarados', 'gyarados', 24), mon('t-geodude', 'geodude', 20), mon('t-ivysaur', 'ivysaur', 20)] },
@@ -97,7 +98,7 @@ export async function standInTheHall(browser, { url, out, stage, size, faults, i
   await until(`${GAME}.scene.getScene('base')?.takeStarterForDriver?.('squirtle') === true`, 'the starter');
   await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'the save');
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = save.raidProgress;
-    const { raids, missions, team, built } = ${JSON.stringify(SAVES[stage])};
+    const { raids, missions, team, built, arrives } = ${JSON.stringify(SAVES[stage])};
     const ladder = ${JSON.stringify(MISSION_LADDER)};
     p.cloudEarned = missions; p.cloudLifted = missions;
     p.errands = [...(p.errands ?? []).filter((e) => !ladder.slice(0, missions).includes(e.id)), ...ladder.slice(0, missions).map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 1 })), { id: ladder[missions], status: 'started', found: 0, lossesHeard: 0 }];
@@ -105,7 +106,7 @@ export async function standInTheHall(browser, { url, out, stage, size, faults, i
     p.firstContractExtracted = true;
     p.pokedexOwned = [7, 16, 52];
     p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), 'replay', 'rail', 'benchCatch', 'stakes'])];
-    p.keysLearned = [...new Set([...(p.keysLearned ?? []), 'walk', 'rail'])];
+    p.keysLearned = [...new Set([...(p.keysLearned ?? []), 'walk', 'rail', ...(team.length > 0 && !arrives ? ['rescue'] : [])])];
     if (built) p.workshopUpgrades = [...new Set([...(p.workshopUpgrades ?? []), ...built])];
     Object.assign(save.stash.items, { potion: 5, 'poke-ball': 6, antidote: 2, 'oran-berry': 2, ...${JSON.stringify(items)} });
     Object.assign(p, ${JSON.stringify(save)});

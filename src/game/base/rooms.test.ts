@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GridPosition } from '../movement/gridMovement';
 import { WORKSHOP_UPGRADES } from '../hub/workshop';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH } from '../display/stage';
+import { PIDGEY, Pokemon } from '../pokemon';
 import { TILE_SIZE } from '../worldMap';
 import { BASE_DOORS, PLACES_TO_GO } from './doors';
 import {
@@ -30,6 +31,7 @@ import {
   type BaseRoom,
 } from './rooms';
 import type { BaseKeeper } from './doors';
+import { ARENA_STATIONS } from './arenaHall';
 import { BAG_SEAT } from './joysCounter';
 import { BASE_PIECES } from './generated/basePieces';
 import { stepsFrom, stepsTo, servingTiles, walksToKeepers, BASE_STARTS } from './baseWalks';
@@ -237,6 +239,28 @@ describe("Brock's workshop, where the whole ladder can be seen", () => {
         ]);
         taken.set(key(tile), display.upgradeId);
       }
+    }
+  });
+
+  it("has RESCUE in the hall's looking glass once there is somebody besides the partner to choose", () => {
+    const opens = (game: ReturnType<typeof baseGame>) => buildRoom(room('raid-arena'), game).things.flatMap((thing) => (thing.opens === 'locker' ? [thing.name] : []));
+    const alone = baseGame();
+    alone.stash.listPokemon().slice(1).forEach(({ id }) => alone.stash.removePokemon(id));
+    expect(alone.stash.listPokemon().length).toBeLessThan(2);
+    expect(opens(alone)).toEqual([]);
+    const two = baseGame();
+    while (two.stash.listPokemon().length < 2) {
+      two.stash.addPokemon(new Pokemon(PIDGEY, 5), `friend-${two.stash.listPokemon().length}`);
+    }
+    expect(opens(two)).toEqual(['RESCUE']);
+    // Its name over the glass comes and goes with it: the wall is bare there, and nothing else in the hall is different.
+    const wall = (game: ReturnType<typeof baseGame>) => buildRoom(room('raid-arena'), game).layers.ground.tiles;
+    const [bare, named] = [wall(alone), wall(two)];
+    const changed = named.flatMap((row, y) => row.flatMap((tile, x) => (tile === bare[y][x] ? [] : [{ x, y }])));
+    const glass = ARENA_STATIONS.find(({ id }) => id === 'locker')!.tiles;
+    expect(changed.length).toBeGreaterThan(0);
+    for (const { x, y } of changed) {
+      expect(glass.some((tile) => Math.abs(tile.x - x) <= 1 && tile.y - y >= 1 && tile.y - y <= 3)).toBe(true);
     }
   });
 
