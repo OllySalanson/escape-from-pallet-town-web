@@ -32,6 +32,7 @@ function renderField(key, field) {
   if (edge) {
     lines.push(`LOOKING DOWN INTO THE PIT${edge.ready ? '' : ' (still coming round)'}: the way in is ${edge.place}${edge.ways.length > 1 ? `, 1 of ${edge.ways.length}` : ''}${edge.goal ? ` - for ${edge.goal.name}` : ''}${edge.clock ? ` - ${edge.sky} ${edge.clock}` : ''}`);
     lines.push(`STOOD WITH YOU: ${list(edge.team.map((m) => `${m.who}${m.onTheCap ? ' on your cap' : ''}${m.safe ? ' (a little house over it)' : ''}${m.hp === undefined ? '' : ' (hurt)'}`)) || 'nobody'}`);
+    if (edge.ship) lines.push("AHEAD: TEAM PLANET'S SHIP, over the clouds, with the town's things going round it");
     for (const said of [edge.warning, edge.room].filter(Boolean)) lines.push(`IT SAYS: "${said}"`);
     if (edge.ready) lines.push(`BUTTON: JUMP (Space)${edge.rows.length > 1 || edge.ways.length > 1 ? ` · gold arrows on ${edge.row} (ArrowLeft/ArrowRight change it${edge.rows.length > 1 ? ', ArrowUp for the next' : ''})` : ''}`);
   }

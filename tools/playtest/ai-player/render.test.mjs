@@ -132,9 +132,11 @@ describe("the pit's edge, over the player's shoulder", () => {
   it('says where, what for, who is stood there and which key goes', () => {
     const shown = hall();
     expect(shown).toContain("LOOKING DOWN INTO THE PIT: the way in is MILLBROOK, 1 of 2 - for BROCK'S CRATE");
-    expect(shown).toContain('STOOD WITH YOU: charmander (a little house over it), pidgey on your cap (a little house over it), meowth (hurt)');
+    expect(shown).toContain('STOOD WITH YOU: charmander (a little house over it); pidgey on your cap (a little house over it); meowth (hurt)');
     expect(shown).toContain('IT SAYS: "NO POKé BALLS"');
     expect(shown).toContain('BUTTON: JUMP (Space) · gold arrows on place');
+    expect(shown).not.toContain('SHIP');
+    expect(hall({ ship: true })).toContain("AHEAD: TEAM PLANET'S SHIP");
   });
 
   it('offers no button while the view is still coming round', () => {
