@@ -265,7 +265,9 @@ game.
   `rubble` a buried exit is drawn as, the two fishing rods `old-rod` and
   `good-rod`, the `lockpick`, the five keys `weir-key`, `paddock-key`,
   `forester-key`, `garden-key` and `market-key`, the `card-key`, and the `locked-gate` and
-  `locked-crate` a keyed exit and a locked cache are drawn as, the
+  `locked-crate` a keyed exit and a locked cache are drawn as, the four crates with
+  their lids up `supply-cache-ajar`, `supply-cache-open`, `locked-crate-ajar` and
+  `locked-crate-open`, the
   `bicycle`, and the `repel`; and the jump-in card's `raid-clock`, `sky-day`,
   `sky-dusk`, `sky-night` and `padlock`, and the `home` the first jump's
   question stands beside what stays at home (a red roof over cream walls),
@@ -408,6 +410,9 @@ game.
   label, a grey nozzle and a puff of mist off it. Teal rather than FireRed's
   colours so it is never taken for the purple `antidote` in the same pack.
   Original drawing, nothing cut.
+  `supply-cache-ajar`, `supply-cache-open`, `locked-crate-ajar` and `locked-crate-open` are
+  `scripts/draw-open-crate-icons.mjs`: the set's own two crates with the lid coming up and
+  tipped back, redrawn from their shut pictures' own colours. Original drawing, nothing cut.
   The `lockpick`, the five keys, the `card-key`, the `locked-gate` and the `locked-crate` are
   `scripts/draw-lock-icons.mjs`, on the set's own palette: a hooked steel pick
   on a bound violet grip; **one brass key drawn five times** (`#f1d27a`,

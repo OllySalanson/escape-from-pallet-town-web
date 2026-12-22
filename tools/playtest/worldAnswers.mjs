@@ -2,15 +2,25 @@
 // (`src/game/ui/reactions.ts`), a frame at a time, and fails one that puts a
 // box up, holds the player still or goes on too long.
 //
-//   node tools/playtest/worldAnswers.mjs <pixels test-mode build url> <out dir> [--only=minute,getaway,guard,short] [--phone] [--before] [--still] [--port=CDP port]
+//   node tools/playtest/worldAnswers.mjs <pixels test-mode build url> <out dir> [--only=minute,short,getaway,guard,berry,crate,lock,door,gate] [--phone] [--before] [--still] [--port=CDP port]
 //
 // Each is staged on Greystone Vale at midday on a save three raids in:
 //   minute   the clock run down to a minute left: it thumps, the compass goes
 //            round for the way out, and OUT BY 0:00! stands beside it;
+//   short    a second raid instead, 2:30 long with its ride at anchor: at a
+//            minute the clock is only yellow, and at half of one the ride comes
+//            in and it strikes;
 //   getaway  a hunter set beside the player, FLEE pressed: back on the map the
 //            price drops off the clock and the hunter stands under a "?";
 //   guard    the step in beside the GASTLY on the Sailors' Rest: it stamps,
-//            lunges, and the fight begins.
+//            lunges, and the fight begins;
+//   berry    an Oran Berry picked in the orchard: the tree shakes, the berry
+//            flies into the pack, and with no room for it, it shakes no;
+//   crate    the Village Pump's cache stepped onto: it hops, its lid comes up,
+//            and the search panel follows - or comes at once, pressed for;
+//   lock     the Strongroom's crate, with no Lockpick and then with one;
+//   door     the Bunker's shutter, with no Card Key and then with one;
+//   gate     the Service Gate, with no Card Key and then with one.
 // Every moment is written as a strip of stills and a looping picture,
 // `*-clip.png`, at the speed the game plays it. `--before` photographs a build
 // from before them and judges nothing. `--still` is reduced motion.
@@ -25,7 +35,7 @@ const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice
 const [base, out] = args.filter((arg) => !arg.startsWith('--'));
 if (!base || !out) throw new Error('usage: worldAnswers.mjs <pixels test-mode build url> <out dir> [--only=..] [--phone] [--before] [--still] [--port=N]');
 mkdirSync(out, { recursive: true });
-const only = (option('only') ?? 'minute,getaway,guard,short').split(',');
+const only = (option('only') ?? 'berry,crate,lock,door,gate,minute,getaway,guard,short').split(',');
 const phone = args.includes('--phone');
 const before = args.includes('--before');
 const still = args.includes('--still');
@@ -125,6 +135,120 @@ try {
   const corner = await part(phone ? [0.3, 0, 0.7, 0.3] : [0.62, 0, 0.38, 0.34]);
   const clock = () => page.evaluate(`(() => { const w = ${W}; const t = w.raidHud?.clockText?.text; return { says: Array.isArray(t) ? t.join(' ') : t, mode: w.raidCompassView?.()?.mode ?? null, leftMs: w.runSession.manager.snapshot().remainingMs }; })()`);
   const texts = () => page.evaluate(`${GAME}.describe().texts.map((t) => t.text)`);
+
+  /** Stands the player on a tile of the map, or of one of its places, with the camera and the dark as walking in would leave them. */
+  const stand = async (tile, area) => {
+    const at = area ? await page.evaluate(`(() => { const r = ${W}.currentMap.areas.find((a) => a.id === '${area}').rect; return { x: r.x + ${tile.x}, y: r.y + ${tile.y} }; })()`) : tile;
+    await putPlayer(at);
+    await page.evaluate(`(() => { const w = ${W}; w.search = null; w.rebuildMapInPlace(); w.lastFind = null; return 1; })()`);
+    await wait(1200);
+    await readPast();
+    return at;
+  };
+  const give = (item, count = 1) => page.evaluate(`${W}.bag.add('${item}', ${count})`);
+  const said = () => page.evaluate(`${W}.lastFind?.words ?? null`);
+  /** Presses `code` and films what answers, failing on a box. */
+  const answers = async (name, code, clip, count, stills) => {
+    await page.evaluate(`${W}.lastFind = null`);
+    const boxes = [];
+    const clockAt = (await clock()).leftMs;
+    await page.keyDown(code);
+    await film(name, clip, count, {
+      stills,
+      each: async (index) => {
+        if (index === 1) await page.keyUp(code);
+        const line = await box();
+        if (line && boxes.at(-1) !== line) boxes.push(line);
+      },
+    });
+    if (before) {
+      await wait(1500);
+      await shot(`${name}-box`);
+      for (let line = await box(), i = 0; line && i < 12; line = await box(), i += 1) {
+        if (boxes.at(-1) !== line) boxes.push(line);
+        await press('Space');
+        await wait(900);
+      }
+    }
+    check(boxes.length === 0, `${name}: no box comes up${boxes.length ? ` (it said ${JSON.stringify(boxes)})` : ''}`);
+    return { spentMs: clockAt - (await clock()).leftMs };
+  };
+  /** The part of the screen round the player, who is not in the middle of it where a small place stops the camera. */
+  const near = async () => {
+    const [x, y] = await page.evaluate(`(() => { const w = ${W}; const v = w.cameras.main.worldView; return [(w.player.x - v.x) / v.width, (w.player.y - v.y) / v.height]; })()`);
+    const [wide, tall] = phone ? [0.8, 0.6] : [0.4, 0.64];
+    const inside = (from, size) => Math.min(Math.max(from - size / 2, 0), 1 - size);
+    return part([inside(x, wide), inside(y, tall), wide, tall]);
+  };
+
+  if (only.includes('berry')) {
+    const tree = await page.evaluate(`${W}.currentMap.entities.find((e) => e.berry === 'oran' && !${W}.isBlocked({ x: e.position.x, y: e.position.y + 1 })).position`);
+    await stand({ x: tree.x, y: tree.y + 1 });
+    await press('ArrowUp');
+    const had = await page.evaluate(`${W}.bag.count('oran-berry')`);
+    await answers('berry', 'Space', await part([0, 0, 1, 1]), 26, { 2: 'shake', 6: 'flight', 18: 'packed' });
+    check((await page.evaluate(`${W}.bag.count('oran-berry')`)) === had + 1, 'the berry is in the pack');
+    const other = await page.evaluate(`${W}.currentMap.entities.find((e) => e.berry && !${W}.wasPicked(e.id) && !${W}.isBlocked({ x: e.position.x, y: e.position.y + 1 })).position`);
+    await stand({ x: other.x, y: other.y + 1 });
+    await press('ArrowUp');
+    await give('parts-crate', 1);
+    for (let i = 0; i < 60 && (await page.evaluate(`${W}.packFillNow() < 1`)); i += 1) await give('potion');
+    await answers('berry-full', 'Space', await near(), 30, { 4: 'no' });
+    check(before || /^NO ROOM FOR /.test((await said()) ?? ''), `a full pack says so (${JSON.stringify(await said())})`);
+    await page.evaluate(`${W}.bag.remove('potion', ${W}.bag.count('potion'))`);
+  }
+
+  if (only.includes('crate')) {
+    const crate = await page.evaluate(`${W}.poisHere().find((p) => p.label === 'VILLAGE PUMP').position`);
+    const from = await page.evaluate(`[[0, 1, 'ArrowUp'], [-1, 0, 'ArrowRight'], [1, 0, 'ArrowLeft'], [0, -1, 'ArrowDown']].map(([x, y, key]) => ({ x: ${crate.x} + x, y: ${crate.y} + y, key })).find((t) => !${W}.isBlocked(t))`);
+    await stand(from);
+    await answers('crate', from.key, await near(), 40, { 8: 'step', 12: 'hop', 14: 'lid', 18: 'open', 34: 'panel' });
+    check(await page.evaluate(`Boolean(${W}.search)`), 'and its search is on');
+    await shot('crate-whole');
+    await press('Escape');
+  }
+
+  if (only.includes('lock')) {
+    const at = await stand({ x: 26, y: 18 }, 'bunker-b4f');
+    const from = await page.evaluate(`[[0, 1, 'ArrowUp'], [-1, 0, 'ArrowRight'], [1, 0, 'ArrowLeft'], [0, -1, 'ArrowDown']].map(([x, y, key]) => ({ x: ${at.x} + x, y: ${at.y} + y, key })).find((t) => !${W}.isBlocked(t))`);
+    await page.evaluate(`${W}.bag.remove('lockpick', ${W}.bag.count('lockpick'))`);
+    await stand(from);
+    await answers('lock', from.key, await near(), 34, { 9: 'rattle', 13: 'no', 20: 'stands' });
+    await shot('lock-whole');
+    check(before || (await said()) === 'BILL TRADES LOCKPICKS', `the corner says who has one (${JSON.stringify(await said())})`);
+    await give('lockpick');
+    await stand(from);
+    await answers('picked', from.key, await near(), 40, { 9: 'turn', 12: 'snap', 18: 'open', 36: 'panel' });
+    check((await page.evaluate(`${W}.bag.count('lockpick')`)) === 0, 'the pick is spent');
+    check(await page.evaluate(`Boolean(${W}.search)`), 'and the crate is being searched');
+    await press('Escape');
+  }
+
+  if (only.includes('door')) {
+    await page.evaluate(`${W}.bag.remove('card-key', ${W}.bag.count('card-key'))`);
+    const at = await stand({ x: 5, y: 7 }, 'bunker-b1f');
+    await press('ArrowDown');
+    await answers('door', 'Space', await near(), 34, { 2: 'clank', 5: 'no', 20: 'stands' });
+    await shot('door-whole');
+    check(await page.evaluate(`${W}.isBlocked({ x: ${at.x}, y: ${at.y + 1} })`), 'the shutter stays shut');
+    await give('card-key');
+    await answers('door-open', 'Space', await near(), 34, { 4: 'nod' });
+    check(!(await page.evaluate(`${W}.isBlocked({ x: ${at.x}, y: ${at.y + 1} })`)), 'and opens to its card');
+  }
+
+  if (only.includes('gate')) {
+    await page.evaluate(`${W}.bag.remove('card-key', ${W}.bag.count('card-key'))`);
+    const gate = await page.evaluate(`${W}.barredExitsHere()[0].position`);
+    const from = await page.evaluate(`[[0, 1, 'ArrowUp'], [-1, 0, 'ArrowRight'], [1, 0, 'ArrowLeft'], [0, -1, 'ArrowDown']].map(([x, y, key]) => ({ x: ${gate.x} + x, y: ${gate.y} + y, key })).find((t) => !${W}.isBlocked(t))`);
+    await stand(from);
+    await press(from.key);
+    await answers('gate', 'Space', await near(), 34, { 2: 'clank', 5: 'no', 20: 'stands' });
+    await shot('gate-whole');
+    await give('card-key');
+    await answers('gate-open', 'Space', await near(), 60, { 4: 'nod', 30: 'ride' });
+    check(!(await page.evaluate(`${W}.isBlocked(${JSON.stringify(gate)})`)), 'the gate opens to its key');
+    check((await page.evaluate(`${W}.bag.count('card-key')`)) === 1, 'which is kept');
+  }
 
   if (only.includes('guard')) {
     const { guard } = await page.evaluate(`(() => { const e = ${W}.currentMap.entities.find((e) => e.guards?.name === 'Sailors’ Rest'); return { guard: e.position }; })()`);

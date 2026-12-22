@@ -134,6 +134,8 @@ try {
     page.evaluate(`${WORLD}.extractionPointsForCurrentMap().find((p) => p.label === ${JSON.stringify(label)}).position`);
   const crate = (label) =>
     page.evaluate(`${WORLD}.currentMap.pois.find((p) => p.label === ${JSON.stringify(label)}).position`);
+  /** What the corner said beside the picture of what opens it: these raise no box (`world/worldReactions.ts`). */
+  const corner = () => page.evaluate(`${WORLD}.lastFind?.words ?? null`);
   const count = (itemId) => page.evaluate(`${WORLD}.bag.count(${JSON.stringify(itemId)})`);
 
   // -- With nothing to open them ---------------------------------------------
@@ -144,20 +146,14 @@ try {
   await page.screenshot(`${outDir}/weir-gate-locked.png`);
   await press('Space');
   await wait(200);
-  const refused = await readAll();
-  check(
-    refused.join(' | ') ===
-      'WEIR GATE: the gate is locked… | No! It needs the Weir Key! | The Weir Key is a rare find, somewhere on this map.',
-    `no key: FireRed's words at a locked door, and where its key is found ("${refused.join(' | ')}")`,
-  );
+  check((await readAll()).length === 0 && (await corner()) === 'THE WEIR KEY IS ON THIS MAP', `no key: the gate shows its key and says where it is, with no box ("${await corner()}")`);
 
   const strongbox = await crate('KILN STRONGBOX');
   await standFacing(strongbox);
   await page.screenshot(`${outDir}/kiln-strongbox-locked.png`);
   await press('Space');
   await wait(200);
-  const locked = await readAll();
-  check(locked[0] === 'KILN STRONGBOX: the crate is locked…', `no pick: the crate is locked ("${locked[0]}")`);
+  check((await readAll()).length === 0 && (await corner()) === 'BILL TRADES LOCKPICKS', `no pick: the crate rattles and says who has one, with no box ("${await corner()}")`);
   check((await count('super-potion')) === 0, 'no pick: the crate paid nothing');
 
   // -- With the key, a Lockpick and a Pickaxe ---------------------------------
@@ -175,8 +171,7 @@ try {
   await standFacing(await crate('KILN STRONGBOX'));
   await press('Space');
   await wait(200);
-  const opened = await readAll();
-  check(opened[0] === 'The Lockpick turned the lock, and snapped in it.', `the pick opens the crate ("${opened[0]}")`);
+  check((await readAll()).length === 0 && (await corner()) === 'THE LOCKPICK SNAPPED', `the pick opens the crate, and snaps ("${await corner()}")`);
   check((await count('lockpick')) === 0, 'the pick is spent');
   check((await count('super-potion')) >= 1 && (await count('parts-crate')) === 1, 'the crate paid its cache');
 
@@ -185,14 +180,12 @@ try {
   await page.screenshot(`${outDir}/rockfall-buried.png`);
   await press('Space');
   await wait(200);
-  const dug = await readAll();
-  check(dug[0] === 'You swung the Pickaxe into the rubble and dug it out.', `the Pickaxe digs the rockfall ("${dug[0]}")`);
+  check((await readAll()).length === 0 && (await corner()) === 'ROCKFALL IS OPEN', `the Pickaxe digs the rockfall ("${await corner()}")`);
 
   await standFacing(gate);
   await press('Space');
   await wait(200);
-  const unlocked = await readAll();
-  check(unlocked[0] === 'Bingo! The Weir Key opened the gate!', `the key opens the gate ("${unlocked[0]}")`);
+  check((await readAll()).length === 0 && (await corner()) === 'WEIR GATE IS OPEN', `the key opens the gate ("${await corner()}")`);
   check((await count('weir-key')) === 1, 'the key is not used up');
   await wait(400);
   await page.screenshot(`${outDir}/weir-gate-open.png`);

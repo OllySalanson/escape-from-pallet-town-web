@@ -187,6 +187,21 @@ Ask these of every piece of work before you call it done.
    asset has its line in `public/assets/ASSET_PROVENANCE.md`.
 7. **Would FireRed draw it?** If FireRed would not show it, it needs a reason. If FireRed would,
    beat it.
+8. **Teach by playing, never by telling.** Olly, 3 Dec 2026, quoting advice he agrees with: "make
+   your tutorial a part of your game ... The only time you should have text on screen to explain
+   anything is to show what buttons to press ... If they have to look at a separate document outside
+   of the game ... then you failed." Before writing a line that explains a rule, a goal or a screen,
+   build the situation that makes the player do the thing once: put it in their path, point the
+   compass at it, have a person walk them there, light the button that works on it, and make the
+   first use safe. Words on screen are for four things only: the button to press; the name of
+   something the player can see or has stood in (never a place or a route they have not: say "east",
+   or show it, as he asked of "only goes home by Picker's Path"); what just happened; and a character
+   being a character. A box never covers the thing it is about, and a lesson is never read with the
+   raid clock running. Where the picture is already there (the "!" over the first Pidgey, the compass
+   turning green, HELD and TAKEN on the loss line-up), the sentence beside it is deleted, not
+   shortened. The check: play a new save pressing straight through every box unread, on a phone too.
+   If that player cannot catch the Pidgey, get out and get home, the level is wrong, not the wording.
+   Nothing is taught only in the README or on a help page.
 
 ## 4. Banned: lazy patterns this game already shipped
 
@@ -203,7 +218,8 @@ Each was built, shipped or shown, and Olly caught it. Look for them in your own 
    for the sake of filling them in?" (25 Nov). Words he could not read: "I don't understand what a
    contract is" (25 Nov), "ley lines ... What does that mean? No idea" (25 Nov), "I have no idea
    what two out means" (26 Nov). One box, then the moment (`docs/ai-feel/no-advice-lines.md`). A
-   thing that needs a glossary is the wrong word or the wrong thing.
+   thing that needs a glossary is the wrong word or the wrong thing. A line that teaches is a level
+   not yet built: point 8 of the bar.
 3. **Menus and interruptions instead of moments.** A keeper's mat that swapped the room for a dark
    blue spreadsheet; minigames that opened on a web form; Brock's build that only said the radio
    mast was in ("Why didn't that screen come up that we agreed on yesterday? And why is it just a

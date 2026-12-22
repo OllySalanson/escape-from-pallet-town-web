@@ -227,6 +227,7 @@ interface Driven {
   currentMap: WorldMapDefinition;
   runSession: ActiveRunSession;
   dialogBox: { visible: boolean };
+  lastFind: { words: string; icon: string } | null;
   isWarping: boolean;
   bag: Bag;
   isBlocked(tile: GridPosition): boolean;
@@ -321,22 +322,26 @@ describe('the spinner floor', () => {
 });
 
 describe('the shutter on B1F', () => {
-  it('stays shut without the Card Key, and says what it wants', () => {
+  it('stays shut without the Card Key, and shows what it wants with no box', () => {
+    shown.length = 0;
     const { driven } = dropIn({});
     driven.currentTile = at(driven, 'bunker-b1f', 5, 7);
     driven.facing = 'down';
     driven.tryInteract();
-    expect(shown.at(-1)!.join(' ')).toContain('It needs the Card Key!');
+    expect(shown).toEqual([]);
+    expect(driven.lastFind).toMatchObject({ words: 'THE CARD KEY IS ON THIS MAP', icon: 'card-key' });
     expect(driven.isBlocked(at(driven, 'bunker-b1f', 5, 8))).toBe(true);
     expect(driven.runSession.switchesThrown ?? []).toEqual([]);
   });
 
   it('opens to the Card Key for the rest of the raid, and keeps the card', () => {
+    shown.length = 0;
     const { driven } = dropIn({ 'card-key': 1 });
     driven.currentTile = at(driven, 'bunker-b1f', 6, 7);
     driven.facing = 'down';
     driven.tryInteract();
-    expect(shown.at(-1)!.join(' ')).toContain('Bingo! The Card Key opened the door!');
+    expect(shown).toEqual([]);
+    expect(driven.lastFind).toMatchObject({ words: 'THE DOOR IS OPEN', icon: 'card-key' });
     expect(driven.isBlocked(at(driven, 'bunker-b1f', 5, 8))).toBe(false);
     expect(driven.isBlocked(at(driven, 'bunker-b1f', 6, 9))).toBe(false);
     expect(driven.bag.count('card-key')).toBe(1);
