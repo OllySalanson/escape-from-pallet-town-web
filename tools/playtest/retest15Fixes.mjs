@@ -112,7 +112,6 @@ try {
   const base = `${GAME}.scene.getScene('base')`;
   const world = `${GAME}.scene.getScene('world')`;
   const battle = `${GAME}.scene.getScene('battle')`;
-  const things = '#screens .things-menu';
   const text = (selector) => page.evaluate(`document.querySelector(${JSON.stringify(selector)})?.innerText.replace(/\\s+/g, ' ').trim() ?? ''`);
   const boxText = () => page.evaluate(`(() => { const s = ${GAME}.scene.getScenes(true).find((each) => each.dialogBox?.visible); return s ? s.dialogBox.textObject.text.replace(/\\s+/g, ' ').trim() : ''; })()`);
   const title = async () => {

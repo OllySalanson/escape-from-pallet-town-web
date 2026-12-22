@@ -5,7 +5,12 @@
 // back, and how many words each screen put in front of the player. Fails if
 // the result never comes up, or the way back never leads to the harbour.
 //
-//   node tools/playtest/lossCard.mjs <test-mode build url> <out dir> [--port=N] [--phone=portrait|narrow|small] [--window=WxH] [--live] [--things]
+//   node tools/playtest/lossCard.mjs <test-mode build url> <out dir> [--port=N] [--phone=portrait|narrow|small] [--window=WxH] [--live] [--things] [--find]
+//
+// --things looks at B afterwards for everything the card says came home.
+// --find picks up the nearest thing one square big first, with one square left
+// empty at RESCUE, and fails unless that is what the empty square kept
+// (`src/game/run/firstLootKept.ts`).
 //
 // It steps the game's own loop (`stepFrames`) unless --live, which leaves the
 // game on its own clock and the driver pressing as a person would, a quarter
@@ -22,6 +27,7 @@ if (!base || !outDir) {
   throw new Error('usage: lossCard.mjs <test-mode build url> <out dir> [--port=N] [--phone=portrait] [--window=WxH] [--live]');
 }
 const live = args.includes('--live');
+const find = args.includes('--find');
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
 const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? `${PIXEL_WINDOW.width}x${PIXEL_WINDOW.height}`).split('x').map(Number);
@@ -110,11 +116,35 @@ try {
   await page.waitFor(sceneIs('title'), { timeoutMs: 60000 });
   await page.evaluate('localStorage.clear()');
   await page.send('Page.navigate', { url: url.toString() });
-  await deploy(page, url.toString(), { press, click, until, wait, paused: !live, errands: ['medicine-bag'], hp: 1 });
+  await deploy(page, url.toString(), { press, click, until, wait, paused: !live, errands: ['medicine-bag'], ...(find ? {} : { hp: 1 }) });
   await until(sceneIs('world'), 'the raid');
   await wait(1500);
   await readThrough();
-  const thing = await page.evaluate(`(() => { const l = ${WORLD}.lootForCurrentMap().find((each) => each.itemId === 'medicine-bag'); return l ? { x: l.position.x, y: l.position.y } : null; })()`);
+  const manager = `${WORLD}.runSession.manager`;
+  let found = null;
+  if (find) {
+    const small = ['potion', 'antidote', 'poke-ball', 'great-ball', 'oran-berry', 'cheri-berry', 'pecha-berry', 'repel', 'super-potion', 'money'];
+    const near = await page.evaluate(`(() => { const w = ${WORLD}; const at = w.currentTile; return w.lootForCurrentMap().filter((each) => ${JSON.stringify(small)}.includes(each.itemId)).map((each) => ({ itemId: each.itemId, x: each.position.x, y: each.position.y, far: Math.abs(each.position.x - at.x) + Math.abs(each.position.y - at.y) })).sort((a, b) => a.far - b.far).slice(0, 12); })()`);
+    const finds = () => page.evaluate(`${manager}.snapshot().foundItems?.map(({ itemId, quantity }) => ({ itemId, quantity })) ?? []`);
+    for (const each of near) {
+      for (let turn = 0; turn < 8 && (await finds()).length === 0; turn += 1) {
+        const at = await page.evaluate(`${WORLD}.currentTile`);
+        if (at?.x === each.x && at?.y === each.y) break;
+        await stepTo(each).catch((error) => console.log(`     ${error.message}`));
+        for (let i = 0; i < 80 && (await page.evaluate(`${GAME}.scene.isActive('battle')`)); i += 1) {
+          await press('Space');
+          await wait(400);
+        }
+        await readThrough();
+      }
+      [found = null] = await finds();
+      if (found) break;
+    }
+    check(found !== null, `something small is picked up (${found?.itemId ?? 'nothing'})`);
+    console.log(`     safe before it: ${await page.evaluate(`JSON.stringify(${manager}.snapshot().secureSlot.items)`)}`);
+    await page.evaluate(`${manager}.snapshot().party.forEach((each) => { each.currentHp = 1; })`);
+  }
+  const thing = find ? null : await page.evaluate(`(() => { const l = ${WORLD}.lootForCurrentMap().find((each) => each.itemId === 'medicine-bag'); return l ? { x: l.position.x, y: l.position.y } : null; })()`);
   if (thing) await stepTo(thing);
   await wait(300);
   await readThrough();
@@ -133,6 +163,11 @@ try {
   check(await page.evaluate(resultUp), 'the raid is lost, and its result comes up');
   // The report the screen was handed, so the card can be opened again on it without a raid (`--report` in cardFrames.mjs).
   writeFileSync(`${outDir}/report.json`, JSON.stringify(await page.evaluate(`${GAME}.scene.getScene('extraction').report`), null, 2));
+
+  if (found) {
+    const kept = await page.evaluate(`${GAME}.scene.getScene('extraction').report.secured?.items?.map(({ itemId, quantity }) => quantity + ' ' + itemId) ?? []`);
+    check(kept.some((each) => each.endsWith(` ${found.itemId}`)), `the empty square kept the first thing found, ${found.itemId} (safe: ${kept.join(', ')})`);
+  }
 
   // --- Every screen from there to the harbour ---------------------------------
   // A person reads what is in front of them, then presses: a second and a half
