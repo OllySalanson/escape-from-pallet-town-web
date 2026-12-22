@@ -771,7 +771,7 @@ walks one of the first missions up to its thing by the compass's own way and
 photographs TEAM PLANET seeing the player, dropping it and running, the player
 walking at them all through it (`docs/screens/planet-mission-1/`).
 
-`keyRaid.mjs <test-mode build url> <dir> [--port=N] [--window=WxH | --phone=portrait|narrow|small|landscape] [--lose] [--live] [--all]` plays the ladder's second
+`keyRaid.mjs <test-mode build url> <dir> [--port=N] [--window=WxH | --phone=portrait|narrow|small|landscape] [--lose | --flee] [--live] [--all]` plays the ladder's second
 mission, THE BOLTHOLE KEY, from the rim: THE HERON HIDE the one way into
 the vale it offers (pictured as `00-the-rim.png`), the landing there beside the
 hoard, Oak's word naming THE CROSSING and the hoard, the compass to MEOWTH'S HOARD, the hoard's caption naming the key,
@@ -794,6 +794,8 @@ fell. Then, with the team seen to, the next raid: still out for the key, the com
 to the bag where the player fell, the hoard not holding it twice, and the key taken
 back out of the bag calling the ride (`run/lostHaul.ts`). Standing out the clock,
 it is about eleven game minutes.
+`--flee` runs from the hunter once on the way home, checks that FLEE, the raid clock and the
+price falling off it are one number, and says what was left at the gate (`docs/screens/flee-short-clock/`).
 
 `freePlay.mjs <test-mode build url> <dir> [--port=N] [--phone=<device>]` is free play after the
 ladder's first two missions: a save with both handed over walks to the rim, and
