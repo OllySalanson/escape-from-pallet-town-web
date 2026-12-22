@@ -2,6 +2,7 @@ import { errandForItem } from '../hub/errands';
 import { STARTING_PACK_ID } from '../items/packs';
 import type { GridPosition } from '../movement/gridMovement';
 import type { WorldMapId } from '../worldMap';
+import type { HunterRivalId } from '../world/hunters';
 import type { ExtractionReport, ReportItem, ReportPokemon } from './extractionReport';
 
 /**
@@ -33,6 +34,8 @@ export interface LossMoment {
   readonly line: string;
   /** The Pokémon out when the last of the team fell, standing over the line; absent for the clock, or a report written before it was named. */
   readonly foe?: ReportPokemon;
+  /** The hunter whose it was: the card says who with their own plate (`moments/hunterEntrance.ts`), for one who has one. */
+  readonly hunter?: HunterRivalId;
   /** Lost to the clock rather than in a fight: the clock is what beat them, and it stands where the foe would. */
   readonly timer: boolean;
   /** The Pokémon that came home - the partner, and any RESCUE held - carried as the fight left them. */
@@ -124,6 +127,7 @@ export function lossMoment(report: ExtractionReport): LossMoment | null {
     headline: LOSS_HEADLINE[report.cause ?? 'defeated'],
     line: [badge ?? '', beaten].filter((part) => part !== '').join(' '),
     ...(!timer && report.foe ? { foe: report.foe } : {}),
+    ...(!timer && report.hunter ? { hunter: report.hunter } : {}),
     timer,
     team: [...(report.partner ? [report.partner] : []), ...report.secured.pokemon],
     packItemId: report.pack?.itemId ?? STARTING_PACK_ID,

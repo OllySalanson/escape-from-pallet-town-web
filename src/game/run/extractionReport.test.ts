@@ -65,6 +65,14 @@ describe('how close a raid out was', () => {
     expect(report('OUT WITH 0:05 LEFT').closeCall).toBe('OUT WITH 0:05 LEFT');
     expect(report().closeCall).toBeUndefined();
   });
+
+  it('knows whose face goes with it, and with a raid lost to them, but not with one the clock ended', () => {
+    const report = (ending: { outcome: 'ESCAPED' } | { outcome: 'WIPED'; cause: WipeCause }) =>
+      buildExtractionReport({ ...ending, snapshot: manager().snapshot(), durationMs: RAID_DURATION_MS, saved: true, hunter: 'lorelei' }).hunter;
+    expect(report({ outcome: 'ESCAPED' })).toBe('lorelei');
+    expect(report({ outcome: 'WIPED', cause: 'defeated' })).toBe('lorelei');
+    expect(report({ outcome: 'WIPED', cause: 'timer' })).toBeUndefined();
+  });
 });
 
 describe('extraction report after a survived raid', () => {

@@ -41,7 +41,7 @@ describe('YOUR NAME?', () => {
   });
 
   it("asks in FireRed's words, with one line of ten letters and OK, wherever it is asked", () => {
-    for (const where of ['first-raid', 'continue'] as const) {
+    for (const where of ['first-raid', 'continue', 'home', 'friend'] as const) {
       const markup = nameScreenMarkup({ where, value: '' });
       expect(markup).toContain(YOUR_NAME_TITLE);
       expect(markup).toContain(`maxlength="${PLAYER_NAME_MAX_LENGTH}"`);

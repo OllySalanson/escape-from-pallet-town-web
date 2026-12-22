@@ -100,7 +100,7 @@ export class TestLabScene extends Phaser.Scene {
    * thing heard is the thing being auditioned.
    */
   private renderSoundBoard(): void {
-    const channels: readonly SoundChannel[] = ['ui', 'world', 'hall', 'heart', 'alert', 'battle', 'cry', 'fanfare'];
+    const channels: readonly SoundChannel[] = ['ui', 'world', 'hall', 'heart', 'hunter', 'alert', 'battle', 'cry', 'fanfare'];
     const species = ALL_SPECIES.filter((base) => base.dexId >= 1 && base.dexId <= 151)
       .map(
         (base) =>
