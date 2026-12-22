@@ -13,7 +13,9 @@ import { HUNTER_WARNING_DISTANCE } from '../world/hunterWarning';
  *
  * It takes nothing from anybody: it is drawn under the chips and the box, the
  * middle of the screen stays clear, and it goes the moment the hunter loses the
- * player - a getaway is heard as the heart dying away. Reduced motion holds the
+ * player - a getaway is heard as the heart dying away. While somebody is talking
+ * it holds its breath: the dark stays and nothing beats, because a reader takes
+ * as long as they take and nobody is any nearer for it. Reduced motion holds the
  * dark at the hunter's distance and never beats it.
  *
  * Pure: `Heart` is handed the time and the distance. `DANGER_HEART` false is
@@ -62,8 +64,8 @@ export class Heart {
   private dark = 0;
   private squeezeMs = 0;
 
-  /** `stepsAway` is null while nobody is after the player, or has lost them. */
-  public advance(deltaMs: number, stepsAway: number | null, still = false): HeartNow {
+  /** `stepsAway` is null while nobody is after the player, or has lost them; `held` is a box up to be read. */
+  public advance(deltaMs: number, stepsAway: number | null, still = false, held = false): HeartNow {
     const near = stepsAway !== null && stepsAway <= HUNTER_WARNING_DISTANCE ? stepsAway : null;
     this.squeezeMs = Math.max(0, this.squeezeMs - deltaMs);
     let beat: number | null = null;
@@ -74,7 +76,7 @@ export class Heart {
     } else {
       const wanted = FAINTEST_DARK + (DARKEST - FAINTEST_DARK) * closeness(near);
       this.dark = this.dark < wanted ? Math.min(wanted, this.dark + deltaMs / DARK_IN_MS) : Math.max(wanted, this.dark - deltaMs / DARK_OUT_MS);
-      this.phase += deltaMs / beatMs(near);
+      this.phase += held ? 0 : deltaMs / beatMs(near);
       if (this.phase >= 1) {
         this.phase %= 1;
         this.squeezeMs = SQUEEZE_MS;

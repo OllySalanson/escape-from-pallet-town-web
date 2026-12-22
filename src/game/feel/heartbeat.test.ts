@@ -56,6 +56,21 @@ describe('the heart', () => {
     expect(last).toEqual({ beat: null, dark: 0, squeeze: 0 });
   });
 
+  it('holds its breath while somebody is talking, and goes on after', () => {
+    const { heart, last } = chase(1);
+    let beats = 0;
+    let now = last;
+    for (let at = 0; at < 5000; at += FRAME_MS) {
+      now = heart.advance(FRAME_MS, 1, false, true);
+      if (now.beat !== null) beats += 1;
+    }
+    expect(beats).toBe(0);
+    expect(now.squeeze).toBe(0);
+    expect(now.dark).toBeGreaterThan(0.5);
+    for (let at = 0; at < 1000 && beats === 0; at += FRAME_MS) beats += heart.advance(FRAME_MS, 1).beat === null ? 0 : 1;
+    expect(beats).toBe(1);
+  });
+
   it('holds still for a player who asked for less motion, and is still heard', () => {
     const heart = new Heart();
     const seen = new Set<number>();

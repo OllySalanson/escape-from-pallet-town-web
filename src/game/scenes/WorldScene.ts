@@ -4646,7 +4646,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const { x, y } = from;
     const { layers, terrain, tileset } = this.currentMap;
     const ground = terrain[y]?.[x];
-    if (!ground || !LOOSE_GROUND.has(ground)) {
+    // Tall grass has its own way of being run through (`drawWading`), and dust would lie over the blades.
+    if (!ground || !LOOSE_GROUND.has(ground) || (WADING && isTallGrassInMap(this.currentMap, from))) {
       return;
     }
     const tile = [layers.overlay, layers.ground].map((layer) => layer.tiles[y]?.[x] ?? -1).find((each) => each >= 0) ?? -1;
@@ -8640,7 +8641,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** The heart, one frame on: its beat heard, its dark drawn. Says how much of the beat is left, for the red rim to beat with. */
   private beatHeart(stepsAway: number | null, width: number): number {
     const now = this.time.now;
-    const beat = this.heart.advance(Math.max(0, now - this.heartAtMs), stepsAway, prefersReducedMotion());
+    const beat = this.heart.advance(Math.max(0, now - this.heartAtMs), stepsAway, prefersReducedMotion(), this.dialogBox?.visible === true);
     this.heartAtMs = now;
     if (beat.beat !== null) {
       audioManager.play('heartbeat', { loudness: beat.beat });
