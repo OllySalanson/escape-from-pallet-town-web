@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { GAME_FONT } from '../ui/gameFont';
 import { WINDOW_BORDER, WINDOW_PAPER, WINDOW_INK, drawPixelWindow } from '../ui/pixelWindow';
 import { CHIP_FONT_SIZE } from '../ui/screenType';
+import { BIG_SPEECH, speaksBig } from '../ui/speechBox';
 import { CANOPY_BAND } from '../world/depths';
 
 /**
@@ -9,11 +10,16 @@ import { CANOPY_BAND } from '../world/depths';
  * plate's own cream window and type, with the emote bubble's tail pointing
  * down at the speaker, drawn with the emotes over every figure and crown so
  * nobody walking past hides what was said. Its words are the screen's size
- * wherever the world is drawn larger (`harbourZoom.ts`), as a caption's are.
+ * wherever the world is drawn larger (`harbourZoom.ts`), as a caption's are,
+ * and on a phone the size everybody speaks there (`speechBox.ts`).
  */
 
 /** Pixels of cream either side of the words, inside the frame - the name plate's. */
 const PAD_X = 3;
+/** The same round words set big, how much longer the tail is then, and how much of a phone's screen a row of them may take. */
+const BIG_PAD_X = 6;
+const BIG_TAIL_MORE = 2;
+const BIG_ROW = 0.8;
 
 /** How far the tail hangs below the window. */
 export const SPEECH_TAIL = 2;
@@ -116,14 +122,25 @@ export class SpeechBubble {
   private readonly scene: Phaser.Scene;
   private readonly frame: Phaser.GameObjects.Graphics;
   private readonly text: Phaser.GameObjects.Text;
+  private readonly padX: number;
+  /** Rows of tail past `SPEECH_TAIL`'s, which stand in `ownHeight`. */
+  private readonly tailMore: number;
   private words = '';
   private placed: BubbleBox | null = null;
 
   public constructor(scene: Phaser.Scene) {
     this.scene = scene;
+    const big = speaksBig(scene.scale?.zoom);
+    this.padX = big ? BIG_PAD_X : PAD_X;
+    this.tailMore = big ? BIG_TAIL_MORE : 0;
     this.frame = scene.add.graphics().setDepth(SPEECH_DEPTH);
     this.text = scene.add
-      .text(0, 0, '', { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: WINDOW_INK })
+      .text(0, 0, '', {
+        fontFamily: GAME_FONT,
+        fontSize: big ? BIG_SPEECH : CHIP_FONT_SIZE,
+        color: WINDOW_INK,
+        ...(big ? { wordWrap: { width: Math.round(scene.scale.width * BIG_ROW) } } : {}),
+      })
       .setDepth(SPEECH_DEPTH + 0.0001);
   }
 
@@ -132,7 +149,7 @@ export class SpeechBubble {
     return 1 / (this.scene.cameras?.main?.zoom ?? 1);
   }
 
-  /** The window's size with these words in it, tail left out, in the world's pixels. */
+  /** The window's size with these words in it, but for the last `SPEECH_TAIL` rows of its tail, in the world's pixels. */
   public get width(): number {
     return this.ownWidth * this.unit;
   }
@@ -143,11 +160,11 @@ export class SpeechBubble {
 
   /** The window's size in its own pixels, which are the screen's. */
   private get ownWidth(): number {
-    return Math.ceil(this.text.width) + PAD_X * 2;
+    return Math.ceil(this.text.width) + this.padX * 2;
   }
 
   private get ownHeight(): number {
-    return Math.ceil(this.text.height) + 1;
+    return Math.ceil(this.text.height) + 1 + this.tailMore;
   }
 
   /** Says these words, redrawing the window only when they change. */
@@ -193,7 +210,7 @@ export class SpeechBubble {
     const unit = this.unit;
     const width = this.width;
     const x = bubbleSeat(centreX, tipY, width, this.height, placeWidth, [], unit).x;
-    const y = Math.round(tipY + SPEECH_TAIL * unit);
+    const y = Math.round(tipY + (SPEECH_TAIL + this.tailMore) * unit);
     this.seatAt(x, y, centreX, true);
     this.placed = { x, y: tipY, width, height: this.height + SPEECH_TAIL * unit };
     return this.placed;
@@ -202,7 +219,7 @@ export class SpeechBubble {
   private seatAt(x: number, y: number, centreX: number, under: boolean): void {
     const unit = this.unit;
     this.frame.setPosition(x, y).setScale(unit);
-    this.text.setPosition(x + PAD_X * unit, y).setScale(unit);
+    this.text.setPosition(x + this.padX * unit, y).setScale(unit);
     // The tail is drawn where the speaker is, wherever the window was slid to.
     const tail = Math.round((Math.round(centreX) - x) / unit);
     if (tail !== this.tailFrom || under !== this.under) {
@@ -230,8 +247,9 @@ export class SpeechBubble {
 
   private redraw(tail = this.tailAt): void {
     const width = this.ownWidth;
-    const height = this.ownHeight;
-    this.tailAt = Math.min(Math.max(tail, TAIL_INSET), width - 1 - TAIL_INSET);
+    const height = this.ownHeight - this.tailMore;
+    const inset = TAIL_INSET + this.tailMore;
+    this.tailAt = Math.min(Math.max(tail, inset), width - 1 - inset);
     const t = this.tailAt;
     const box = (colour: number, x: number, y: number, w: number, h: number): void => {
       this.frame.fillStyle(colour, 1).fillRect(x, y, w, h);
@@ -240,11 +258,18 @@ export class SpeechBubble {
     drawPixelWindow(this.frame, { x: 0, y: 0, width, height }, { fill: WINDOW_PAPER });
     // The emote bubble's tail (`drawEmoteBubble`), opened into the window: down
     // from its foot, or up from its top while it hangs under its speaker.
-    const [opening, row, tip] = this.under ? [0, -1, -2] : [height - 1, height, height + 1];
-    box(WINDOW_PAPER, t, opening, 1, 1);
-    box(WINDOW_BORDER, t - 1, row, 1, 1);
-    box(WINDOW_PAPER, t, row, 1, 1);
-    box(WINDOW_BORDER, t + 1, row, 1, 1);
-    box(WINDOW_BORDER, t, tip, 1, 1);
+    // A row at a time, a pixel narrower either side each, to the one of its tip.
+    const [opening, away] = this.under ? [0, -1] : [height - 1, 1];
+    const rows = SPEECH_TAIL + this.tailMore;
+    for (let out = 0; out < rows; out += 1) {
+      const y = opening + out * away;
+      const half = Math.min(rows - 2, rows - 1 - out);
+      box(WINDOW_PAPER, t - half, y, half * 2 + 1, 1);
+      if (out > 0) {
+        box(WINDOW_BORDER, t - half - 1, y, 1, 1);
+        box(WINDOW_BORDER, t + half + 1, y, 1, 1);
+      }
+    }
+    box(WINDOW_BORDER, t, opening + rows * away, 1, 1);
   }
 }

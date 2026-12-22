@@ -92,6 +92,8 @@ export const TOUCH_ANSWER_ROW = 24;
 const ANSWER_INSET = 4;
 /** The cursor's column, left of the words: the cursor, its shadow and two pixels of paper. */
 const CURSOR_COLUMN = LARGE_CURSOR_WIDTH + 3;
+/** And a little more paper after it where speech is set big, or its tip touches the first letter. */
+const BIG_CURSOR_GAP = 3;
 const ANSWER_COLUMN_GAP = 8;
 
 /**
@@ -150,7 +152,7 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     const answerRow = big ? BIG_ANSWER_ROW : touchPlay() ? TOUCH_ANSWER_ROW : ANSWER_ROW;
     this.answerRow = answerRow;
     this.cursorUnit = big ? 2 : 1;
-    const cursorColumn = CURSOR_COLUMN * this.cursorUnit;
+    const cursorColumn = CURSOR_COLUMN * this.cursorUnit + (big ? BIG_CURSOR_GAP : 0);
     this.onChoose = options.onChoose;
     this.questionLines = options.lines;
     this.selectedIndex = options.selected ?? 0;

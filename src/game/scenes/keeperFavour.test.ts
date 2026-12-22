@@ -144,6 +144,7 @@ function workshop(
         }),
     partnerAt: () => false,
     dialogBox: { x: 44, y: 176 },
+    scale: { width: 392, height: 240 },
     player: { stop: () => undefined, setFrame: () => undefined },
     showHint: () => undefined,
     spentPresses: { spendHeld: () => undefined },

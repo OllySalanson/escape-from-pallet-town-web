@@ -393,7 +393,6 @@ import type { RidesHome } from './RideHomeScene';
 import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
 import { ChoicePrompt, lastPromptAnswer } from '../ui/ChoicePrompt';
 import { OakWireless } from '../ui/OakWireless';
-import { wirelessLaidOut } from '../ui/oakWirelessWords';
 import { OAK_RING_AFTER_STING_MS, OAK_RING_SHAKE_MS, oakNewsDue, ringOpensOn, withRing, withRingAnswered } from '../objectives/oakRings';
 import {
   buildWireless,
@@ -11549,7 +11548,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         thing.figure === 'player'
           ? { face: { key: this.walkingTexture(), frame: getIdleFrame('down'), headY: CHARACTER_HEAD_PIXEL_Y } }
           : this.compassPicture(thing),
-      say: wirelessLaidOut(thing.say),
+      say: thing.say,
     });
     return true;
   }

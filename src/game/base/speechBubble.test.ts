@@ -65,12 +65,12 @@ describe('a speech bubble over the world, on the screen', () => {
  */
 describe('a speech bubble hung under its speaker', () => {
   /** A scene that keeps what is drawn: the frame's pixels, by row. */
-  const aScene = () => {
+  const aScene = (zoom = 3) => {
     const rects: { x: number; y: number }[] = [];
     const chain = <T extends object>(target: T): T => new Proxy(target, { get: (object, key) => (key in object ? object[key as keyof T] : () => chain(object)) });
     const frame = chain({ fillRect: (x: number, y: number) => { rects.push({ x, y }); return frame; }, clear: () => { rects.length = 0; return frame; } });
     const text = chain({ width: 40, height: 12 });
-    return { scene: { add: { graphics: () => frame, text: () => text }, cameras: { main: { zoom: 1 } } } as unknown as Phaser.Scene, rects };
+    return { scene: { add: { graphics: () => frame, text: () => text }, cameras: { main: { zoom: 1 } }, scale: { zoom, width: 374, height: 282 } } as unknown as Phaser.Scene, rects };
   };
 
   it('stands with its tail\'s tip on the speaker\'s feet and its window below, as wide as over their head', async () => {
@@ -87,5 +87,19 @@ describe('a speech bubble hung under its speaker', () => {
     expect(placed).toEqual(over);
     expect(Math.min(...rects.map((rect) => rect.y))).toBe(0);
     expect(Math.max(...rects.map((rect) => rect.y))).toBe(over.height - 1);
+  });
+
+  it('is big on a phone, its longer tail still on the speaker either way up', async () => {
+    const { SpeechBubble } = await import('./speechBubble');
+    const read = new SpeechBubble(aScene().scene).say('Hush!').wouldSit(100, 50, null);
+    const { scene, rects } = aScene(1);
+    const bubble = new SpeechBubble(scene).say('Hush!');
+    const over = bubble.place(100, 50, null);
+    expect(over.width).toBeGreaterThan(read.width);
+    expect(over.y + over.height - 1).toBe(50);
+    expect(over.y + Math.max(...rects.map((rect) => rect.y))).toBe(50);
+    const under = bubble.placeUnder(100, 80, null);
+    expect(under.y).toBe(80);
+    expect(Math.min(...rects.map((rect) => rect.y))).toBe(-SPEECH_TAIL - 2);
   });
 });
