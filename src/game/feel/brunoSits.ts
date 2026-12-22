@@ -7,10 +7,11 @@ import type { FightTurn } from './fightTurns';
  *
  * What a blow does to him is the answer to the press (`fightTurns.ts`):
  *
- *  - `ahead`: he opens one eye;
+ *  - `ahead`: he opens one eye, with a glint off it that can be seen from a phone;
  *  - `nearly`: both, and he is delighted. Up go his fists, and down, and the ground
  *    breaks all round the field;
- *  - `last`: the one that moves the mountain. He goes up with everything else;
+ *  - `last`: the one that moves the mountain. He goes up with everything else, arms
+ *    folded, and then up go his fists: he would not have missed it;
  *  - `behind` and `level`: his eyes shut again.
  *
  * Beaten, he bows to you, and stays down. Nothing waits for any of it, and only what is
@@ -32,6 +33,8 @@ export interface Seen {
   readonly up: number;
   /** And how far off it everything else on the grass is. */
   readonly hop: number;
+  /** How far each way the glint off his eye goes, in the field's pixels, and 0 for none. */
+  readonly glint: number;
   /** How much of the way out of the ground the stones round the field have come. */
   readonly stones: number;
 }
@@ -46,9 +49,14 @@ const RAISES_MS = 260;
 const THUMPS_MS = 420;
 const THUMP = 6;
 const STONES_MS = 110;
-/** How far the last one sends him, and for how long. */
-const MOUNTAIN = 18;
+/** When his eye has a glint in it, and how big it is as it comes and goes. */
+const GLINTS_MS = 160;
+const GLINT = [3, 6, 9, 7, 4, 2] as const;
+const GLINT_MS = 60;
+/** How far the last one sends him, and for how long: as far up as there is screen over him. */
+const MOUNTAIN = 14;
 const MOVED_MS = 460;
+const CHEERS_MS = 640;
 
 type Doing = 'sits' | 'eye' | 'thumps' | 'grins' | 'moved' | 'bows';
 
@@ -125,7 +133,11 @@ export class BrunoSitting {
   public seen(): Seen {
     const hop = this.still ? 0 : arc(this.hopMs, HOP_MS, this.hopHigh) + arc(this.hopMs - HOP_MS, AGAIN_MS, 1);
     const stones = this.stonesMs === null ? 0 : this.still ? 1 : Math.min(1, this.stonesMs / STONES_MS);
-    return { cell: this.cell(), up: this.doing === 'moved' && !this.still ? arc(this.ms, MOVED_MS, MOUNTAIN) : 0, hop, stones };
+    return { cell: this.cell(), glint: this.glint(), up: this.doing === 'moved' && !this.still ? arc(this.ms, MOVED_MS, MOUNTAIN) : 0, hop, stones };
+  }
+
+  private glint(): number {
+    return this.doing === 'eye' && !this.still && this.ms >= GLINTS_MS ? GLINT[Math.floor((this.ms - GLINTS_MS) / GLINT_MS)] ?? 0 : 0;
   }
 
   private go(doing: Doing): void {
@@ -153,8 +165,7 @@ export class BrunoSitting {
       case 'thumps':
         return this.ms < LOOKS_MS ? CELLS.grins : this.ms < LOOKS_MS + RAISES_MS ? CELLS.raises : CELLS.thumps;
       case 'moved':
-        // And he would not have missed it.
-        return this.ms < MOVED_MS ? CELLS.raises : this.ms < MOVED_MS + THUMPS_MS ? CELLS.thumps : CELLS.grins;
+        return this.ms >= MOVED_MS && this.ms < MOVED_MS + CHEERS_MS ? CELLS.raises : CELLS.grins;
       case 'bows':
         return CELLS.bows;
     }

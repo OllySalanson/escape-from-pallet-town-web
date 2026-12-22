@@ -36,7 +36,11 @@ describe('BRUNO, sitting', () => {
   it('opens one eye at the blow that puts you in front, and shuts it if you do not stay there', () => {
     const bruno = new BrunoSitting('level');
     bruno.turned('ahead');
-    expect(last(over(bruno, 2000)).cell).toBe(CELLS.eye);
+    const opens = over(bruno, 2000);
+    expect(opens.every(({ cell }) => cell === CELLS.eye)).toBe(true);
+    // And there is a glint off it, once.
+    expect(Math.max(...opens.map(({ glint }) => glint))).toBeGreaterThanOrEqual(8);
+    expect(last(opens).glint).toBe(0);
     bruno.turned('level');
     expect(last(over(bruno, 100)).cell).toBe(CELLS.sits);
   });
@@ -58,7 +62,10 @@ describe('BRUNO, sitting', () => {
     bruno.struck();
     bruno.turned('last');
     const seen = over(bruno, 1500);
-    expect(Math.max(...seen.map(({ up }) => up))).toBeGreaterThanOrEqual(15);
+    expect(Math.max(...seen.map(({ up }) => up))).toBeGreaterThanOrEqual(12);
+    // Arms folded all the way up and down, and then not.
+    expect(seen.filter(({ up }) => up > 0).every(({ cell }) => cell === CELLS.grins)).toBe(true);
+    expect(seen.some(({ cell }) => cell === CELLS.raises)).toBe(true);
     expect(last(seen).up).toBe(0);
     bruno.bows();
     bruno.turned('level');
@@ -70,7 +77,7 @@ describe('BRUNO, sitting', () => {
     for (const turn of ['ahead', 'nearly', 'last'] as const) {
       bruno.struck();
       bruno.turned(turn);
-      expect(over(bruno, 1500).every(({ up, hop }) => up === 0 && hop === 0)).toBe(true);
+      expect(over(bruno, 1500).every(({ up, hop, glint }) => up === 0 && hop === 0 && glint === 0)).toBe(true);
     }
   });
 

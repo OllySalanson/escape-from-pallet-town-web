@@ -11,8 +11,13 @@ export const BRUNO_UNMOVED_SHEET = { key: 'bruno-unmoved', path: 'assets/trainer
 /** Over the field, and lit when it goes dark for the last blow (1.9), but behind every Pokemon (2) and so under every plate. */
 const STONE_DEPTH = 1.91;
 const HIS_DEPTH = 1.92;
-/** He sits a little further back than anybody stands, so that he is seen over who is fighting for him. */
-const FURTHER_BACK = 9;
+/** His picture has air under him, and he sits on the edge of the grass, not over it. */
+const AIR = 5;
+/** Where the eye he opens is, from the middle of his picture, in its own pixels, and what comes off it. */
+const EYE = { x: 4.5, y: -10.5 } as const;
+const GLINT_DEPTH = 1.93;
+const GLINT = 0xffffff;
+const GLINT_EDGE = 0xf8e070;
 
 type Lies = readonly [picture: number, x: number, y: number];
 const PICTURES: readonly Inked[] = [...PEBBLES, SMALL, MIDDLING, TALL];
@@ -39,11 +44,13 @@ interface Stone {
 export class BrunoSits implements HunterInFight {
   private readonly sitting: BrunoSitting;
   private readonly him: Phaser.GameObjects.Image;
+  private readonly glint: Phaser.GameObjects.Graphics;
   private readonly stones: readonly Stone[];
 
   constructor(scene: Phaser.Scene, sitting: BrunoSitting) {
     this.sitting = sitting;
     this.him = scene.add.image(0, 0, BRUNO_UNMOVED_SHEET.key, 0).setDepth(HIS_DEPTH).setVisible(false);
+    this.glint = scene.add.graphics().setDepth(GLINT_DEPTH);
     PICTURES.forEach((picture, each) => {
       const key = `bruno-stone-${each}`;
       if (scene.textures.exists(key)) {
@@ -69,8 +76,9 @@ export class BrunoSits implements HunterInFight {
 
   public update(deltaMs: number, { x, y, scale, spots }: HunterStands): void {
     this.sitting.update(deltaMs);
-    const { cell, up, hop, stones } = this.sitting.seen();
-    this.him.setFrame(cell).setScale(scale).setPosition(x, Math.round(y) - FURTHER_BACK - up).setVisible(true);
+    const { cell, up, hop, stones, glint } = this.sitting.seen();
+    this.him.setFrame(cell).setScale(scale).setPosition(x, Math.round(y) + AIR - up).setVisible(true);
+    this.glints(Math.round(x + EYE.x * scale), Math.round(y + AIR + EYE.y * scale), glint);
     for (const { image, lies: [picture, awayX, awayY], yours, comes, light } of this.stones) {
       const spot = yours ? spots.yours : spots.his;
       const { width, height } = PICTURES[picture];
@@ -80,6 +88,25 @@ export class BrunoSits implements HunterInFight {
         // What is not out of the ground yet is not drawn: its foot stays where it is.
         image.setCrop(0, 0, width, out).setPosition(spot.x + awayX, spot.ground + awayY + (height - out) - Math.round(hop * (comes ? 0.4 : light)));
       }
+    }
+  }
+
+  /** A star of four points, this far each way. */
+  private glints(x: number, y: number, far: number): void {
+    this.glint.clear();
+    if (far === 0) {
+      return;
+    }
+    const fat = Math.floor(far / 3);
+    this.glint.fillStyle(GLINT_EDGE).fillRect(x - far, y, far * 2 + 1, 1).fillRect(x, y - far, 1, far * 2 + 1);
+    for (let row = -fat; row <= fat; row += 1) {
+      const wide = fat - Math.abs(row);
+      this.glint.fillRect(x - wide - 1, y + row, wide * 2 + 3, 1);
+    }
+    this.glint.fillStyle(GLINT).fillRect(x - far + 2, y, Math.max(1, far * 2 - 3), 1).fillRect(x, y - far + 2, 1, Math.max(1, far * 2 - 3));
+    for (let row = -fat; row <= fat; row += 1) {
+      const wide = fat - Math.abs(row);
+      this.glint.fillRect(x - wide, y + row, wide * 2 + 1, 1);
     }
   }
 
