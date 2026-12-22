@@ -11,8 +11,8 @@ import type { MoveBit } from './moveMotion';
  */
 export const HEAL_GLOW: boolean = true;
 
-const COUNT = 8;
-const GAP_MS = 55;
+const COUNT = 12;
+const GAP_MS = 45;
 const LIFE_MS = 380;
 export const HEAL_GLOW_MS = (COUNT - 1) * GAP_MS + LIFE_MS;
 
@@ -28,7 +28,7 @@ export function healBits(ms: number): readonly MoveBit[] {
     if (share >= 0 && share < 1) {
       // Round it as they climb, one side and then the other.
       const x = Math.round((index % 2 ? 1 : -1) * (6 + ((index * 7) % 15)) + Math.sin(share * 5 + index) * 2);
-      bits.push({ art: share < 0.2 || share > 0.7 ? 'mendSmall' : 'mend', frame: 0, x, y: Math.round(20 - (index % 3) * 5 - share * 26) });
+      bits.push({ art: share < 0.15 || share > 0.8 ? 'mendSmall' : share < 0.3 || share > 0.6 || index % 3 === 2 ? 'mend' : 'mendBig', frame: 0, x, y: Math.round(20 - (index % 3) * 5 - share * 26) });
     }
   }
   return bits;

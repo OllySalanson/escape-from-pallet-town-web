@@ -85,8 +85,8 @@ import { AILMENTS_SHOW, SIGN_EVERY_MS, ailmentBits, ailmentMs, ailmentOn } from 
 import { HEAL_GLOW, HEAL_GLOW_MS, healBits, isCure } from '../feel/healGlow';
 import { joyAfter } from '../feel/partnerJoy';
 import { CALL_BACK_MS, SEND_OUT, SEND_OUT_MS, comingOut, goingBack } from '../feel/sendOut';
-import { SIDESTEP, SIDESTEP_MS, sidestepAt } from '../feel/sidestep';
-import { LOWERED_INK, RAISED_INK, STAT_STREAKS, STREAKS_MS, streakStrength, streaksAt } from '../feel/statStreaks';
+import { SIDESTEP, SIDESTEP_MS, leftBehind, sidestepAt } from '../feel/sidestep';
+import { LOWERED_INKS, RAISED_INKS, STAT_STREAKS, STREAKS_MS, streakStrength, streaksAt } from '../feel/statStreaks';
 import { LOW_HEALTH, LOW_HEALTH_BEATS, isLow, lowBeat } from '../feel/lowHealth';
 import { HEALTH_BLOW, HEALTH_BLOW_MS, HEALTH_INK, healthBlow } from '../feel/healthBlow';
 import { EXP_INK, LEVEL_FLASH_MS, LEVEL_LIGHT_MS, LEVEL_UP, expFills, fillMs, levelLight, levelSpring, type ExpFill } from '../feel/levelUp';
@@ -6939,8 +6939,8 @@ export class BattleScene extends Phaser.Scene {
       onUpdate: (tween: Phaser.Tweens.Tween) => {
         const ms = tween.getValue() ?? STREAKS_MS;
         const now = this.displayed.get(plateKey(ref.side, ref.slot)) === shown ? streaksAt(ms, stages, sprite.height) : [];
-        now.forEach(({ top, rows }, index) => {
-          const band = (bands[index] ??= this.add.image(0, 0, sprite.texture.key).setTintFill(stages > 0 ? RAISED_INK : LOWERED_INK));
+        now.forEach(({ top, rows, part }, index) => {
+          const band = (bands[index] ??= this.add.image(0, 0, sprite.texture.key)).setTintFill((stages > 0 ? RAISED_INKS : LOWERED_INKS)[part]);
           band.setPosition(sprite.x, sprite.y).setOrigin(sprite.originX, sprite.originY).setScale(sprite.scaleX, sprite.scaleY);
           band.setDepth(sprite.depth + 0.0005).setCrop(0, top, sprite.width, rows).setAlpha(streakStrength(ms)).setVisible(true);
         });
@@ -6961,13 +6961,22 @@ export class BattleScene extends Phaser.Scene {
     const home = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise).x;
     const seat = this.seatedY(ref);
     const back = side === 'enemy' ? 1 : -1;
+    let left: Phaser.GameObjects.Image | undefined;
     this.tweens.add({
       targets: sprite,
       x: { from: home, to: home + 1, ease: (through: number) => back * sidestepAt(through * SIDESTEP_MS).x },
       y: { from: seat, to: seat - 1, ease: (through: number) => sidestepAt(through * SIDESTEP_MS).up },
       delay: Math.max(0, LUNGE_LANDS_MS - SIDESTEP_LEADS_MS),
       duration: SIDESTEP_MS,
-      onComplete: () => sprite.setPosition(home, seat),
+      onStart: () => {
+        left = this.add.image(home, seat, sprite.texture.key).setOrigin(sprite.originX, sprite.originY).setScale(sprite.scaleX, sprite.scaleY);
+        left.setDepth(sprite.depth - 0.0005);
+      },
+      onUpdate: (tween: Phaser.Tweens.Tween) => left?.setAlpha(leftBehind(tween.elapsed)),
+      onComplete: () => {
+        left?.destroy();
+        sprite.setPosition(home, seat);
+      },
     });
   }
 

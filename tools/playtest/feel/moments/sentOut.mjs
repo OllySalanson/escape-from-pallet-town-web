@@ -1,5 +1,5 @@
 // A trainer's first one beaten and the next sent out: whoever on this map has two or more, one at a time.
-export default async ({ page, sceneIs, until, press, wait, deploy, world, battle, film }) => {
+export default async ({ page, sceneIs, until, press, wait, deploy, world, battle, holdRolls, film }) => {
   await deploy({ raids: 3, missions: 2, level: 14, starter: 'Charmander' });
   const who = await world(`(() => {
     const met = w.trainerEncounters.find((each) => !w.defeatedTrainerIds.has(each.trainer.id) && each.trainer.party.length > 1 && (each.trainer.unitCount ?? 1) === 1);
@@ -12,8 +12,8 @@ export default async ({ page, sceneIs, until, press, wait, deploy, world, battle
   await until(sceneIs('battle'), 'the fight');
   for (let guard = 0; guard < 60 && (await battle('b.mode')) !== 'main'; guard += 1) await press('Space', 400);
   await wait(1000);
+  await holdRolls(0.5);
   await battle(`(() => {
-    Math.random = () => 0.5;
     const { enemy } = b.state;
     b.state = { ...b.state, enemy: { ...enemy, currentHp: 1 } };
     b.displayedHp.set('enemy0', 1);

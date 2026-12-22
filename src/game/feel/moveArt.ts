@@ -24,7 +24,7 @@ const INK: Readonly<Record<string, string>> = {
 export type MoveArtName =
   | 'flame' | 'blaze' | 'ember' | 'bubble' | 'bubbleSmall' | 'bubbleBig' | 'pop' | 'drop' | 'leaf' | 'leafFlat' | 'vine'
   | 'claws' | 'star' | 'chip' | 'needle' | 'venom' | 'gust' | 'grain' | 'thread' | 'bolt' | 'fork' | 'voice' | 'seed' | 'sprout' | 'glow'
-  | 'venomSmall' | 'venomBig' | 'spark' | 'zedSmall' | 'zed' | 'zedBig' | 'frostSmall' | 'frost' | 'bird' | 'mendSmall' | 'mend';
+  | 'venomSmall' | 'venomBig' | 'spark' | 'zedSmall' | 'zed' | 'zedBig' | 'frostSmall' | 'frost' | 'bird' | 'mendSmall' | 'mend' | 'mendBig';
 
 /** Each picture's frames, rows of letters; a dot is nothing. */
 export const MOVE_ART: Readonly<Record<MoveArtName, readonly (readonly string[])[]>> = {
@@ -79,6 +79,7 @@ export const MOVE_ART: Readonly<Record<MoveArtName, readonly (readonly string[])
   // Health coming back (`feel/healGlow.ts`).
   mendSmall: [['.G.', 'GwG', '.G.']],
   mend: [['...G...', '..GLG..', '.GLwLG.', 'GLwwwLG', '.GLwLG.', '..GLG..', '...G...']],
+  mendBig: [['.....G.....', '.....G.....', '....GLG....', '....GLG....', '..GGLwLGG..', 'GGLLwwwLLGG', '..GGLwLGG..', '....GLG....', '....GLG....', '.....G.....', '.....G.....']],
   bird: [['...kkk...', '..kyyyk..', '.kySyyyk.', 'ooyyyyyk.', '.kyyyywyk', '..kyyyyk.', '...kkkk..']],
 };
 

@@ -24,6 +24,14 @@ describe('a stat raised or lowered, seen on the Pokemon', () => {
     }
   });
 
+  it('is two inks a band, so it shows on a Pokemon of either colour', () => {
+    const bands = streaksAt(200, 1, ROWS);
+    expect(new Set(bands.map(({ part }) => part))).toEqual(new Set(['edge', 'core']));
+    const at = bands.findIndex(({ part }) => part === 'core');
+    expect(bands[at - 1]).toMatchObject({ part: 'edge' });
+    expect(bands[at - 1].rows).toBeGreaterThan(bands[at].rows);
+  });
+
   it('has more of them for two stages at once', () => {
     const most = (stages: number) => Math.max(...every(stages).map((bands) => bands.length));
     expect(most(2)).toBeGreaterThan(most(1));
