@@ -9,7 +9,7 @@
 //   node tools/playtest/lostHaul.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|small]
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
-import { GAME, SAVE_KEY, deploy, jumpIn, sceneIs, walkIntoBase } from './deploy.mjs';
+import { GAME, SAVE_KEY, deploy, jumpIn, openHallPanel, sceneIs, walkIntoBase } from './deploy.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -218,6 +218,10 @@ try {
   try {
     await walkIntoBase(page, 'raid-arena', { press, until, wait });
     await throughTheTelescope();
+    // Over their shoulder at the pit's edge, before the jump: the bag stands on the vale where it lies.
+    await openHallPanel(page, 'rim', { press, until, wait });
+    await wait(2500);
+    await shot('2c-the-edge');
     await jumpIn(page, { press, until, wait });
   } catch (error) {
     await shot('3-the-jump-refused');
