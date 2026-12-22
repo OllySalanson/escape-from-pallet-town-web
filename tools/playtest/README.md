@@ -1001,6 +1001,19 @@ room or part of the harbour, sets the hour, starts a new day and opens any
 game, so a driver can click a `[data-board-row]` rather than walk.
 `playtestKit.mjs <url> <dir>` plays all of it and fails on a broken promise.
 
+## A half second, filmed
+
+`feel/clip.mjs <build> <out> --moment=landing` plays the game to one moment and
+films it at the speed a player sees it, 30ms a picture, by stepping the game's
+own clock: a busy machine makes the same film as an idle one. It prints what a
+step cost beside it. A moment is a file in `feel/moments/`, which gets the game
+there and says when to start. `--device=portrait` and `--device=small` film a
+phone (412x915, 375x667) and `--reduced` films a player who asked for less
+motion.
+
+`feel/loop.mjs <out> <before frames> <after frames>` lays two of them side by
+side as one loop, for a pull request.
+
 ## Any map, any ending
 
 A fresh save is offered one insertion, the Floodplain's front door. `deploy.mjs`

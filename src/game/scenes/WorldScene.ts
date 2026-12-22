@@ -347,6 +347,7 @@ import { MapScreen, chartOfMap, warmChart } from '../ui/MapScreen';
 import { PanelLean, type SidePanelView } from '../ui/sidePanel';
 import { HunterEdgeGlow } from '../ui/HunterEdgeGlow';
 import { prefersReducedMotion } from '../ui/reducedMotion';
+import { LANDING_DROP, landingDrop, partnerDustAt } from '../feel/landingDrop';
 import { RainOverlay } from '../ui/rainOverlay';
 import { hunterWarningStrength } from '../world/hunterWarning';
 import { BATTLE_WIPE_MS, WIPE_INK, battleWipeFor, wipeFarthest, wipeFlashAlpha, wipeRing, wipeSquare, type BattleWipe } from '../world/battleWipe';
@@ -1257,6 +1258,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     tapped: boolean;
     landed: boolean;
     partnerLanded: boolean;
+    /** When the partner came down, for its own dust (`feel/landingDrop.ts`). */
+    partnerDownMs: number | null;
     readonly restY: number;
     /** Where the figure touches down, for the dust to go out from. */
     readonly ground: { readonly x: number; readonly y: number };
@@ -2629,6 +2632,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       tapped: false,
       landed: false,
       partnerLanded: false,
+      partnerDownMs: null,
       restY: this.player.y,
       ground,
     };
@@ -2651,7 +2655,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.player.setY(arrival.restY - pose.height + pose.crouch);
     // The camera is already where it is going to be: the figure falls into the
     // picture, rather than the picture being dragged after the figure.
-    this.cameras.main.setFollowOffset(0, pose.crouch - pose.height);
+    // Only the weight of the landing moves it, down and back (`feel/landingDrop.ts`).
+    const drop = LANDING_DROP && pose.sinceLanding !== null ? landingDrop(pose.sinceLanding) : 0;
+    this.cameras.main.setFollowOffset(0, pose.crouch - pose.height - drop);
     // Still turning over as it comes down, and facing the right way the moment it lands.
     this.player.setFrame(getIdleFrame(pose.landed ? this.facing : fallFacing(arrival.elapsedMs)));
     arrival.shadow.setScale(1 - (pose.height / ARRIVAL_FALL_HEIGHT) * 0.75);
@@ -2684,13 +2690,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tendFigureGlints(deltaMs);
     if (pose.partnerLanded && !arrival.partnerLanded) {
       arrival.partnerLanded = true;
+      arrival.partnerDownMs = arrival.elapsedMs;
       audioManager.play('ledgeHop');
+    }
+    if (LANDING_DROP && arrival.partnerDownMs !== null && this.partner?.shown) {
+      const { x, y } = this.partner.place.tile;
+      for (const puff of partnerDustAt(arrival.elapsedMs - arrival.partnerDownMs)) {
+        arrival.dust.fillStyle(puff.light ? DUST_LIGHT_INK : DUST_DARK_INK, 1);
+        arrival.dust.fillRect((x + 0.5) * TILE_SIZE + puff.x, (y + 1) * TILE_SIZE - 2 + puff.y, puff.size, puff.size);
+      }
     }
     arrival.cloud.setTilePosition(Math.round(arrival.elapsedMs / 4), Math.round(arrival.elapsedMs / 2));
     if (pose.landed && !arrival.landed) {
       arrival.landed = true;
       audioManager.play(clean ? 'landClean' : 'landThud');
-      this.cameras.main.shake(LANDING_SHAKE_MS, LANDING_SHAKE_PX / this.scale.height);
+      if (!LANDING_DROP) {
+        this.cameras.main.shake(LANDING_SHAKE_MS, LANDING_SHAKE_PX / this.scale.height);
+      }
     }
     if (arrival.elapsedMs >= Math.max(ARRIVAL_MS, ARRIVAL_CLOUD_MS)) {
       arrival.cloud.destroy();
