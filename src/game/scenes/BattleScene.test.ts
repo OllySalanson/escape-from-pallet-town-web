@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SHOWS_OFF_AFTER_MS } from '../feel/showsOff';
 import { BLOWS } from '../feel/bigHitBlow';
 import { HitStop } from '../feel/hitStop';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
@@ -2027,6 +2028,32 @@ describe('a level reached in the middle of a trainer battle', () => {
     ]);
     expect(played.mock.calls.filter(([name]) => name === 'moveLearned')).toHaveLength(1);
     played.mockRestore();
+  });
+
+  it('throws the move it has just learned at the patch the beaten one left, if its line is still up', () => {
+    const { scene, renderedTexts, dialog } = levellingBattle();
+    knockOutTheLead(scene, renderedTexts);
+    const played: unknown[] = [];
+    const later: { ms: number; run: () => void }[] = [];
+    const internals = scene as unknown as { onMessagesComplete(): void; time: unknown; movePictures: unknown };
+    internals.movePictures = { play: (look: string, lands: number, from: { x: number }, at: { x: number }) => played.push({ look, across: at.x > from.x, lands: lands > 0 }), also: () => undefined, still: () => undefined, update: () => undefined };
+    dialog.isCurrentMessageComplete = true;
+    for (let step = 0; step < 40 && dialog.shownMessages.at(-1) !== 'SQUIRTLE learned BUBBLE!'; step += 1) {
+      later.length = 0;
+      internals.time = { now: 0, delayedCall: (ms: number, run: () => void) => later.push({ ms, run }) };
+      internals.onMessagesComplete();
+    }
+
+    const shows = later.find(({ ms }) => ms === SHOWS_OFF_AFTER_MS);
+    expect(shows, 'asked for as its line goes up').toBeDefined();
+    expect(played, 'and not before the breath after it').toEqual([]);
+    shows!.run();
+    expect(played).toEqual([{ look: 'bubbles', across: true, lands: true }]);
+
+    // Read on before it has begun, it would be thrown at whoever is sent out next.
+    internals.onMessagesComplete();
+    shows!.run();
+    expect(played).toHaveLength(1);
   });
 
   it('offers the move it just said was learned, with the PP of the old moves untouched', () => {

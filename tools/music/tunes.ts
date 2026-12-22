@@ -23,6 +23,8 @@ export const ALL: readonly { id: string; make: () => Tune; melody: readonly stri
   { id: 'raid-end', make: raidTune, melody: ['breath'], state: { clock: 1, hunter: 0 } },
   { id: 'raid-hunted', make: raidTune, melody: ['breath'], state: { clock: 0.3, hunter: 1 } },
   { id: 'raid-planet', make: raidTune, melody: ['breath'], state: { clock: 0.2, hunter: 0, planet: 1 } },
+  { id: 'raid-carry', make: raidTune, melody: ['breath'], state: { clock: 0.3, carry: 1 } },
+  { id: 'raid-run', make: raidTune, melody: ['breath'], state: { clock: 0.3, hunter: 0.5, carry: 1 } },
   { id: 'raid-both', make: raidTune, melody: ['breath'], state: { clock: 1, hunter: 1 } },
   { id: 'fight', make: fightTune, melody: ['tune', 'tune on flute', 'tune low'], state: {} },
   { id: 'hunter-fight', make: hunterFightTune, melody: ['tune', 'tune breathing'], state: {} },
