@@ -2,7 +2,7 @@
 // with a picture on it, a rumour a torn scrap, and one line of Oak's under the
 // board about the slip the cursor is on. Fails a board that is read out in the
 // dialogue box, a slip with no map painted, a slip or a line cut off by the
-// screen, a line of more than two rows, and a board that does not give the
+// screen, a line of more than two rows (on a phone, one OK does not turn), and a board that does not give the
 // harbour back when it is put away.
 //
 //   node tools/playtest/corkBoard.mjs <test-mode build url> <out dir> [--port=N]
@@ -176,11 +176,12 @@ try {
       const says = [...root.querySelectorAll('.cork-says')].find((each) => !each.hidden);
       const line = says?.querySelector('.px-wrap');
       const unit = Number.parseFloat(getComputedStyle(root).getPropertyValue('--u'));
-      const rows = line ? Math.round(line.getBoundingClientRect().height / (12 * unit)) : 0;
+      const rows = line ? Math.round(line.getBoundingClientRect().height / parseFloat(getComputedStyle(line).lineHeight)) : 0;
+      const more = root.querySelector('.cork-more'); const at = says?.scrollTop ?? 0;
       const box = root.querySelector('.cork-talk').getBoundingClientRect();
       return { unit, title: root.querySelector('.px-title h1').innerText.replace(/\\s+/g, ' ').trim(),
         focus: document.activeElement?.dataset?.shows ?? document.activeElement?.className ?? null,
-        says: line?.innerText.replace(/\\s+/g, ' ').trim() ?? '', rows, boxHigh: Math.round(box.height / unit),
+        says: line?.innerText.replace(/\\s+/g, ' ').trim() ?? '', rows, more: Boolean(more && !more.hidden), at, boxHigh: Math.round(box.height / unit),
         saysCut: says ? box.bottom > root.querySelector('.px-help').getBoundingClientRect().top + 0.5 || says.getBoundingClientRect().bottom > box.bottom + 0.5 || (line?.scrollWidth ?? 0) > (line?.clientWidth ?? 0) + 1 : true,
         slips: [...root.querySelectorAll('.cork-slip')].map((slip) => { const r = slip.getBoundingClientRect(); const map = slip.querySelector('canvas.cork-map'); const name = slip.querySelector('.cork-name');
           return { id: slip.dataset.shows, row: slip.offsetTop, left: slip.offsetLeft, label: slip.getAttribute('aria-label'), favour: slip.classList.contains('is-favour'), scrap: slip.classList.contains('cork-scrap'),
@@ -214,6 +215,21 @@ try {
         if (seen.length <= 6) await page.screenshot(`${out}/board-${seen.length}.png`);
       }
       if (now.saysCut) faults.push(`Oak's line about ${now.focus} is cut off`);
+      // On a phone he talks two rows at a time: OK turns to the next two, and past the last to the first again.
+      if (phone && now.rows > 2) {
+        if (!now.more) faults.push(`nothing says there is more of Oak's line about ${now.focus}`);
+        let pages = 1;
+        for (let turned = now; turned.more && pages < 9; pages += 1) {
+          await ok();
+          const next = await read();
+          if (next.at <= turned.at) faults.push(`OK does not turn Oak's line about ${now.focus}`);
+          if (pages === 1) await page.screenshot(`${out}/board-${seen.length}-turned.png`);
+          turned = next;
+        }
+        if (pages < Math.ceil(now.rows / 2)) faults.push(`Oak's line about ${now.focus} is ${now.rows} rows and turned ${pages - 1} times`);
+        await ok();
+        if ((await read()).at > 0) faults.push(`Oak's line about ${now.focus} does not start again`);
+      }
       const shown = await page.evaluate(`(() => { const root = document.querySelector('.cork-menu'); const slip = root.querySelector('[data-shows="${slip.id}"]').getBoundingClientRect(); const pane = root.querySelector('.cork-pinned').getBoundingClientRect(); return slip.top >= pane.top - 0.5 && slip.bottom <= pane.bottom + 0.5; })()`);
       if (!shown) faults.push(`${slip.id} is under the cursor and not whole on the cork`);
       // A slip the cork has scrolled past, or one still under MORE, shows none of itself: no torn feet along the top, no pins along the foot.
@@ -255,8 +271,8 @@ try {
     }
     if (first.saysCut) faults.push("Oak's line is cut off");
     for (const each of seen) {
-      // A job or a favour is two rows at most; a rumour is said as it was heard, in three.
-      const most = each.focus?.startsWith('scrap-') ? 3 : 2;
+      // A job or a favour is two rows at most; a rumour is said as it was heard, in three. A phone's turn instead.
+      const most = phone ? 6 : each.focus?.startsWith('scrap-') ? 3 : 2;
       if (each.rows > most) faults.push(`Oak's line about ${each.focus} runs to ${each.rows} rows: "${each.says}"`);
       if (each.boxHigh !== first.boxHigh) faults.push(`Oak's box changed height on ${each.focus}: the board moved`);
       if (!each.says) faults.push(`Oak says nothing about ${each.focus}`);

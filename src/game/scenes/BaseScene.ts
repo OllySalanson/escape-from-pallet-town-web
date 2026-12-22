@@ -503,7 +503,7 @@ import { dueMilestone, milestoneWords, pokedexLookLines, pokedexOwned } from '..
 import { oakBeforeHisBoard } from '../base/labBoard';
 import { corkBoard } from '../base/corkBoard';
 import { openCorkBoard } from '../ui/CorkBoardOverlay';
-import { friendRoom, friendRoomsOffered } from '../raidRoom/friendRoom';
+import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom';
 import { abandonedRaidLines, awayOnRaid, boutHeartbeat, raidHeartbeat } from '../run/raidInFlight';
 import { retryUnsavedEnding, settleAtBase } from '../run/unsavedEnding';
 import { takenUpStart, takeUpRaid } from '../run/raidResume';
@@ -14176,10 +14176,28 @@ export class BaseScene extends Phaser.Scene {
     this.player.setFrame(getIdleFrame(this.facing));
     const held = friendRoom()?.room;
     const standing = { ...this.currentTile };
+    const signUp = (): void => this.openHub({ savedGame: this.savedGame, view: 'friend', from: room.id, at: standing });
     this.askInBox(held ? heldRoomQuestion(held.code) : FRIEND_BOARD_QUESTION, (yes) => {
-      if (yes) {
-        this.openHub({ savedGame: this.savedGame, view: 'friend', from: room.id, at: standing });
+      if (!yes || this.namePrompt) {
+        return;
       }
+      if (raidName()) {
+        signUp();
+        return;
+      }
+      // A friend has only a name to find you by, so the board asks for one
+      // itself: its screen had four sentences saying where to go and be asked
+      // (Olly, 22 Dec 2026, of the words on every screen).
+      this.standStill();
+      this.namePrompt = openNameScreen(this, { where: 'friend', service: nameService(), takenName: givenUpPlayerName() }, (end) => {
+        this.nameScreenEnded();
+        if (typeof end === 'object') {
+          this.takeTheName(end.name);
+          signUp();
+          return;
+        }
+        this.showMoment();
+      });
     });
   }
 

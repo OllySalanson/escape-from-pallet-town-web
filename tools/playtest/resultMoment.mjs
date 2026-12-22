@@ -154,7 +154,7 @@ const STAGE = `JSON.stringify((() => {
     filled: stage.querySelectorAll('.moment-home-cell.is-in').length,
     stowed: stage.classList.contains('is-stowed'),
     chest: stage.querySelector('.moment-chest') !== null,
-    fit: [...stage.classList].filter((name) => name.startsWith('is-tight') || name === 'is-small-deed').join(' '),
+    fit: [...stage.classList].filter((name) => name.startsWith('is-tight') || name === 'is-small-ribbon' || name === 'is-small-deed').join(' '),
     lidShut: Number.parseFloat(getComputedStyle(stage.querySelector('.moment-chest') ?? stage).backgroundPositionX) === 0,
   };
 })())`;
