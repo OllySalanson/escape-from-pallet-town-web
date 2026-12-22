@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { getBaseMapFor } from '../base/baseMap';
+import { BASE_TILESET } from '../base/baseTileset';
 import type { Direction } from '../movement/gridMovement';
 import type { Inked } from './inks';
 import { LandPainter } from './landPaint';
 import { standLandUp, type LandSource } from './landStanding';
-import { DockPainter, atTheEndOfThePier, dockCamera, type DockKit } from './theDock';
+import { DockPainter, atTheEndOfThePier, dockCamera, isOpenSea, type DockKit } from './theDock';
 import type { Standing } from './hunterEyes';
 
 const SCREEN = { width: 160, height: 90 };
@@ -46,6 +47,21 @@ describe('sat on the end of the pier', () => {
         expect(map.collision[out][x], `${x},${out}`).toBe(true);
       }
     }
+  });
+
+  it('has the harbour’s own planks under them, lying on the water, with the gate they went through still up', () => {
+    const map = getBaseMapFor({ workshopUpgrades: [], fixturePlaces: {} });
+    const { floor, things } = standLandUp(
+      { outdoors: { x: 0, y: 0, width: map.width, height: map.height }, layers: map.layers, terrain: map.terrain, planted: map.planted.map(({ x, y, name }) => ({ x, y, prop: BASE_TILESET.props[name] })), underTheWood: 1, sea: (x, y) => isOpenSea(map, x, y) },
+      8, 30, 40, 40, () => new Uint32Array(256).fill(0xff406080),
+    );
+    const bare = (x: number, y: number): boolean => floor.atlas[floor.cells[(y - 30) * 40 + x - 8] * 256] === 0;
+    for (let y = 48; y < 52; y += 1) {
+      expect([26, 27, 28, 29, 30].map((x) => bare(x, y)), `row ${y}`).toEqual([true, false, false, false, true]);
+    }
+    expect([27, 28, 29].map((x) => bare(x, 52))).toEqual([true, true, true]);
+    const over = things.filter((thing) => Math.abs(thing.x - 28.5 * 16) < thing.wide / 2 && thing.y + thing.deep / 2 > 44 * 16);
+    expect(over.map((thing) => (thing.y + thing.deep / 2) / 16)).toEqual([48]);
   });
 
   it('looks out to sea, with them in front of it and the sky over it', () => {

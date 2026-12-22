@@ -12,12 +12,10 @@ import { LandCanvas } from './landCanvas';
 import { standLandUp } from './landStanding';
 import { PixelReader } from './pixelReader';
 import { tileInks } from './raidLand';
-import { DockPainter, UP_MS } from './theDock';
+import { DockPainter, UP_MS, isOpenSea } from './theDock';
 
 /** How much of the harbour is stood up, in tiles each way. */
 const REACH = 26;
-/** The first row of the map the open sea is on: anything over it is a pond, or the shallows of a beach. */
-const SEA_FROM = 41;
 /** The ground where nothing is drawn. */
 const BARE = 0xff50_8848;
 
@@ -55,7 +53,7 @@ export class DockView {
           terrain: map.terrain,
           planted: map.planted.map(({ x, y, name }) => ({ x, y, prop: BASE_TILESET.props[name] })),
           underTheWood: BARE,
-          sea: (x, y) => y >= map.height || (y >= SEA_FROM && (x < 0 || x >= map.width || map.terrain[y][x] === 'water')),
+          sea: (x, y) => isOpenSea(map, x, y),
         },
         tile.x - REACH, tile.y - REACH, REACH * 2, REACH * 2,
         tileInks(reader, BASE_TILESET.sources, washFor(light)),
