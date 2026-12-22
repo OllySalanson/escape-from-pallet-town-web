@@ -63,6 +63,7 @@ import {
   BIKE_TEXTURE,
 } from '../world/bicycle';
 
+import { PLANET_LAUNCH_CELL, PLANET_LAUNCH_PATH, PLANET_LAUNCH_TEXTURE } from '../world/planetLaunchView';
 import { WEARABLES_ASSET_PATH, WEARABLES_TEXTURE } from '../look/lookTexture';
 import { ARENA_STILL_TEXTURES, arenaStillPath } from '../base/arenaStillArt';
 
@@ -124,6 +125,7 @@ export class BootScene extends Phaser.Scene {
     // TEAM PLANET's ship, and what they carry the town off in (`base/planetHeist.ts`).
     art.image(PLANET_SHIP_TEXTURE, PLANET_SHIP_PATH);
     art.image(PLANET_THINGS_TEXTURE, PLANET_THINGS_PATH);
+    art.spritesheet(PLANET_LAUNCH_TEXTURE, PLANET_LAUNCH_PATH, { frameWidth: PLANET_LAUNCH_CELL, frameHeight: PLANET_LAUNCH_CELL });
     // THE RAID ARENA's stands, and its pit's podium and rings of steps: the
     // same for every save, so painted once by a script rather than by the hall
     // as the player walks in (`base/arenaStillArt.ts`).

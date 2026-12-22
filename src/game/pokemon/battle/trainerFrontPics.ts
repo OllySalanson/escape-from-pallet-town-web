@@ -8,8 +8,11 @@
  * Each is pret's 64x64 picture in the palette the game loads for it, cut by
  * `scripts/cut-frlg-trainer-pics.mjs` (and credited in
  * `public/assets/ASSET_PROVENANCE.md`); a new one is a row there and here.
+ * TEAM PLANET's two (`world/planetStandoff.ts`) are this game's own, the pair of
+ * them as they challenge and as they are once beaten (`TrainerBattle.beatenPic`),
+ * drawn by `scripts/draw-planet-pair.mjs`.
  */
-export const TRAINER_FRONT_PIC_IDS = ['blue', 'lorelei', 'bruno', 'agatha', 'lance', 'giovanni'] as const;
+export const TRAINER_FRONT_PIC_IDS = ['blue', 'lorelei', 'bruno', 'agatha', 'lance', 'giovanni', 'planet-pair', 'planet-pair-beaten'] as const;
 
 export type TrainerFrontPicId = (typeof TRAINER_FRONT_PIC_IDS)[number];
 

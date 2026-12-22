@@ -1,5 +1,7 @@
-import type { GridPosition } from '../movement/gridMovement';
-import type { StepCosts } from './mapStructure';
+import { linkKey, type GridLinks, type GridPosition } from '../movement/gridMovement';
+import type { WorldMapDefinition } from '../worldMap';
+import { guardedTiles, outlevelsAFreshTeam } from './guards';
+import { routeDistances, stepCostAt, type StepCosts } from './mapStructure';
 
 /**
  * **The compass walks the road, not the grass.**
@@ -19,7 +21,7 @@ import type { StepCosts } from './mapStructure';
  * The shimmering patch is priced at `SHIMMER_STEP_COST`, so the compass never
  * leads onto it: it is gone for, never trodden on (`shimmer.ts`). So is the
  * ground a guard still standing above a fresh team's level holds, its tile and
- * its reach (`guards.ts`, `outlevelsAFreshTeam` in `standingBoard.ts`): the
+ * its reach (`guards.ts`, `outlevelsAFreshTeam`): the
  * compass leads round such a guard wherever there is a way round, and through
  * only where there is none (`WorldScene.routeCosts`; the mid-game look, 10 Dec
  * 2026, where it led a mission's team into a level 11 ONIX and under a level 9
@@ -67,4 +69,82 @@ export function compassStepCosts(
     }
   }
   return { width, costs };
+}
+
+/**
+ * What each tile of `map` costs the compass's walk as a raid starts, as
+ * `WorldScene.routeCosts` prices it: tall grass dearer, and the shimmering
+ * patch and the tile and reach of every guard above a fresh team's level
+ * (`outlevelsAFreshTeam`) never worth it while there is another way. A gentle
+ * guard is left on the road.
+ */
+export function compassCosts(map: WorldMapDefinition, shimmer?: GridPosition): StepCosts {
+  const guarded = guardedTiles(
+    map.entities.filter((entity) => outlevelsAFreshTeam(entity.wildLevel)),
+    (tile) => map.collision[tile.y]?.[tile.x] !== false,
+  );
+  return compassStepCosts(map.tallGrass, map.width, [...(shimmer ? [shimmer] : []), ...guarded]);
+}
+
+/**
+ * The compass's walk from `from` to `to` over `collision`: downhill on the
+ * field grown from `to` (`routeDistances`), keeping to the way it last went
+ * while that is still downhill, else north, east, south, west, as
+ * `aheadAlongWalk` steps it, and through the map's doorways. Where two ways
+ * tie it keeps straight on, as the walk ahead the scene reports does
+ * (`aheadOnWalk`, which the playtester walks); the needle, chosen afresh from
+ * each tile, can take the other, so a guard over one of two equal lanes is
+ * met here where a needle-follower might pass it by. Undefined if `to` cannot
+ * be walked to.
+ */
+export function compassWalkOver(
+  collision: readonly (readonly boolean[])[],
+  width: number,
+  from: GridPosition,
+  to: GridPosition,
+  costs: StepCosts,
+  links?: GridLinks,
+): GridPosition[] | undefined {
+  const field = routeDistances(collision, to, costs, links);
+  const value = (tile: GridPosition): number => field[tile.y]?.[tile.x] ?? -1;
+  if (value(from) < 0) {
+    return undefined;
+  }
+  const downhill = (here: GridPosition, next: GridPosition): boolean =>
+    value(next) >= 0 && value(next) === value(here) - stepCostAt(costs, next.x, next.y);
+  const ways: readonly GridPosition[] = [
+    { x: 0, y: -1 },
+    { x: 1, y: 0 },
+    { x: 0, y: 1 },
+    { x: -1, y: 0 },
+  ];
+  const tiles: GridPosition[] = [];
+  let here = from;
+  let heading: GridPosition | null = null;
+  while (value(here) > 0) {
+    let next: GridPosition | undefined;
+    const tries: readonly GridPosition[] = heading ? [heading, ...ways] : ways;
+    for (const way of tries) {
+      const tile = { x: here.x + way.x, y: here.y + way.y };
+      if (tile.x >= 0 && tile.x < width && downhill(here, tile)) {
+        next = tile;
+        heading = way;
+        break;
+      }
+    }
+    for (let direction = 0; next === undefined && links !== undefined && direction < 4; direction += 1) {
+      const linked = links.get(linkKey(here.y * width + here.x, direction));
+      const tile = linked === undefined ? undefined : { x: linked % width, y: Math.floor(linked / width) };
+      if (tile && downhill(here, tile)) {
+        next = tile;
+        heading = null;
+      }
+    }
+    if (next === undefined) {
+      return undefined;
+    }
+    tiles.push(next);
+    here = next;
+  }
+  return tiles;
 }

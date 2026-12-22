@@ -156,18 +156,21 @@ the typeface every battle line, HUD banner and field-guide heading is set in
   the old build's was 4. No attribution is required; the credit above is
   voluntary.
 
-### `battle/orange-kid-signs.ttf` - the three glyphs Orange Kid lacks
+### `battle/orange-kid-signs.otf` - the three signs Orange Kid lacks, and three figures of our own
 
 Orange Kid has no Pokedollar sign (U+20BD) and no female or male sign (U+2640,
-U+2642, in NIDORAN♀ and NIDORAN♂), so this is a three-glyph TrueType face drawn
-here by `scripts/draw-orange-kid-signs.mjs` and joined to the Orange Kid family
-for those characters alone by `unicode-range` in `src/style.css`. The Pokedollar
+U+2642, in NIDORAN♀ and NIDORAN♂), and its 6 and 9 read as its 0 and its 3 as
+its 8, so this is a six-glyph OpenType face drawn here by
+`scripts/draw-orange-kid-signs.mjs` and joined to the Orange Kid family for those
+characters alone by `unicode-range` in `src/style.css`. The Pokedollar
 is Orange Kid's own P, cell for cell on its grid, with the stem moved in a cell
 and two bars through it; the female and male signs are its O's ring on the same
-grid, with a cross under it and an arrow out of it. The vertical metrics are
-copied from Orange Kid's tables; the file is written by hand in the script, so
-it is byte-stable and has no other source. It was `battle/pokedollar.ttf`, the
-Pokedollar alone, until 9 Dec 2026. **Licence: CC0 1.0**, as the face it is drawn after is, and
+grid, with a cross under it and an arrow out of it; the 3, the 6 and the 9 are
+drawn new on that grid, no wider than the ones they stand in for. The vertical
+metrics, alignment zones and stem widths are copied from Orange Kid's tables;
+the file is written by hand in the script, so it is byte-stable and has no other
+source. It was `battle/pokedollar.ttf`, the Pokedollar alone, until 9 Dec 2026,
+and `battle/orange-kid-signs.ttf`, the three signs, until 22 Dec 2026. **Licence: CC0 1.0**, as the face it is drawn after is, and
 its name table says so.
 
 ### `src/game/ui/generated/orangeKidGlyphs.json` - the two faces above, cut to pixels
@@ -994,6 +997,19 @@ accepted knowingly.
 - **Licence.** This project's own work. The needle, the pins, the sweep and the
   lit key are painted at run time by the same painter and are no file; the pictures
   on its keys are the game's own icons and figures, which have their own entries.
+
+### `trainers/planet-pair.png`, `trainers/planet-pair-beaten.png`, `planet-launch.png` - VENUS and PLUTO in a fight, and after it
+
+- **What they are.** TEAM PLANET's two as they challenge the player and as they
+  are once beaten, 64x64 each, stood on the foe's side of the field as FireRed
+  stands a trainer (`src/game/pokemon/battle/trainerFrontPics.ts`); and the two
+  of them flung through the air at five sizes, from nearly in the player's face
+  to a speck, for when they are beaten on the map (`src/game/world/planetLaunch.ts`).
+- **Who made them.** Drawn for this game by `scripts/draw-planet-pair.mjs` on
+  22 Dec 2026: shapes shaded by that file and pixels set by hand in it. Nothing
+  is taken from any other source. They are the two of `characters/planet-grunt.png`
+  and `characters/planet-grunt-woman.png` below, in the same hats.
+- **Licence.** This project's own work.
 
 ### `characters/planet-grunt.png`, `characters/planet-grunt-woman.png`, `planet-ship.png`, `team-planet.png` - TEAM PLANET
 

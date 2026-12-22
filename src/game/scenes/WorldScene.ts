@@ -463,7 +463,7 @@ import { LAST_STEP, LastStep } from '../feel/lastStep';
 import { WADING } from '../feel/wading';
 import { Wading } from '../ui/Wading';
 import { resolveTile } from '../world/tileset/catalogue';
-import { SpeechBubble, bubbleSeat, offScreenSides, wholeOnScreen } from '../base/speechBubble';
+import { SpeechBubble, bubbleSeat, offScreenSides, wholeOnScreen, type BubbleBox } from '../base/speechBubble';
 import { advanceCalls, CALL_EVERY_MS, NO_CALL, quietByTheRide, type CallState } from '../world/villageCalls';
 import { TILE_ANIMATION_SOURCE, TileAnimator, type AnimatedLayer } from '../world/tileAnimation';
 import { nearestOpenExit, walkingStepsFrom } from '../world/nearestExit';
@@ -598,9 +598,13 @@ import {
   type Guard,
 } from '../world/guards';
 import { handOverLine, heldTrainerId } from '../world/heldThings';
-import { passDue, planetSightingFor, runPast, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
+import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
+import { starSeat } from '../world/planetLaunch';
+import { PlanetLaunchView } from '../world/planetLaunchView';
+import { LEAVING_ORBIT, RUN_STEP_MS, passDue, planetSightingFor, runPast, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
 import { PlanetPassView, PlanetSightingView } from '../world/planetSightingView';
-import { findWatchingTrainer, trainerSightTiles } from '../world/trainerSight';
+import { PLUTO, VENUS, alongsideId, isPlanetStandoff, standoffApproach } from '../world/planetStandoff';
+import { findWatchingTrainer, trainerSightTiles, trainerStandsOn } from '../world/trainerSight';
 import {
   spokenLineIndex,
   trainerChallengePrompt,
@@ -1990,6 +1994,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** And running by with it on the way there, with the steps left to it as they set off; and the tile a way for them was last looked for from. */
   private planetPass: { readonly view: PlanetPassView; readonly left: number } | undefined;
   private planetPassAskedAt: string | undefined;
+  /** Their MEOWTH at what the pair stand in front of, the pair beaten and in the air, and what is drawn of their watch (`world/planetStandoff.ts`). */
+  private planetCat: PlanetCat | null = null;
+  private planetLaunch: PlanetLaunchView | undefined;
+  private standoffWatch: { readonly shading: readonly Phaser.GameObjects.GameObject[]; readonly caption: number } | undefined;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
   private stoodAs = '';
@@ -2106,6 +2114,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planet = null;
     this.planetPass = undefined;
     this.planetPassAskedAt = undefined;
+    this.planetLaunch = undefined;
+    this.planetCat = null;
+    this.standoffWatch = undefined;
     this.reactions = null;
     this.searchPanelInMs = 0;
     this.refusedLootIds.clear();
@@ -2885,7 +2896,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       !this.search &&
       !this.mapScreen &&
       !this.wireless &&
-      !this.pendingHubTransition
+      !this.pendingHubTransition &&
+      // Nor TEAM PLANET's own ship over the two of them going up into orbit.
+      !this.planetHasTheStage()
     );
   }
 
@@ -4637,12 +4650,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Whether TEAM PLANET are running by, in sight or still talking (`world/planetSightingView.ts`): the street hushes for them. */
   private planetHasTheStage(): boolean {
     const view = this.cameras?.main?.worldView;
-    return this.planetPass !== undefined || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
+    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planet?.talking === true || (view !== undefined && this.planet?.inSight(view) === true);
   }
 
   /** TEAM PLANET as they are drawn now, over what they took or running by with it: they are in no other list of who is about. */
   private planetFigures(): readonly (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] {
-    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? [])];
+    const cat = this.planetCat && !this.planetCat.gone ? [this.planetCat.sprite] : [];
+    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...cat];
   }
 
   /**
@@ -5157,11 +5171,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         'trainer',
         encounter.design,
       );
+      if (encounter.alongside) {
+        this.createFigure(alongsideId(encounter.trainer.id), encounter.alongside.position, encounter.facing, 'trainer', encounter.alongside.design);
+      }
       this.createTrainerWatch(encounter);
       if (encounter.bossId === undefined && this.trainerBagGlints(encounter)) {
         this.createTrainerGlint(encounter);
       }
     }
+    this.createStandoff();
     this.createGuardReaches();
 
     this.createHunterSprite();
@@ -5183,7 +5201,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
 
+    const drawn = this.mapObjects.length;
     this.paintWatchShading(watched);
+    if (isPlanetStandoff(encounter)) {
+      // The one watch that can be let go of with nobody beaten (`tendStandoff`).
+      this.standoffWatch = { shading: this.mapObjects.slice(drawn), caption: this.worldLabels.length };
+    }
     this.watchedGround.push(...watched.map(tileRect));
 
     // The caption hangs on the trainer's blind side, so it never covers the
@@ -5333,7 +5356,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const thing = sighting && this.guidedMissionThing();
     const lootId = `errand-${sighting?.errandId}`;
     const icon = this.lootSprites.get(lootId);
-    if (!session || session.planetSeen || !sighting || !thing || (sighting.holds && !icon)) {
+    if (!session || session.planetSeen || !sighting || !thing || (sighting.holds && !icon) || this.standoffHere()) {
       return;
     }
     const standsOn = (tile: GridPosition): boolean => this.seenStandingOn(tile);
@@ -5349,14 +5372,147 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       sighting,
       stands,
       thing: sighting.holds && icon ? { icon, gleam: this.prizeGleams.get(lootId) } : undefined,
-      raiseMark: (tile) => {
-        const mark = this.add.graphics().setDepth(atRow(CANOPY_BAND, tile.y) + 0.1);
-        this.paintSpottedMark(mark);
-        this.placeSpottedMark(mark, tile.x, tile.y, Number.POSITIVE_INFINITY);
-        return mark;
-      },
+      raiseMark: (tile) => this.raiseMarkOver(tile),
       still: this.reducedMotion,
     });
+  }
+
+  /** TEAM PLANET's pair, if this raid stood them in the way on this map, beaten or not (`world/planetStandoff.ts`). */
+  private standoffHere(): RunTrainerEncounter | undefined {
+    return this.trainerEncounters?.find((encounter) => encounter.mapId === this.currentMap.id && isPlanetStandoff(encounter));
+  }
+
+  /** The thing TEAM PLANET's pair stand in front of: where it lies, taken or not. */
+  private standoffThing(): WorldLoot | undefined {
+    const errandId = this.runSession?.plan?.guidedMission?.errandId;
+    return this.lootForCurrentMap().find((piece) => piece.id === `errand-${errandId}`);
+  }
+
+  /**
+   * MEOWTH, at the thing while its people stand in the way of it; or, back from
+   * beating them, the pair of them going up in the air (`planetLaunch.ts`),
+   * once a raid and marked as it starts.
+   */
+  private createStandoff(): void {
+    const session = this.runSession;
+    const pair = this.standoffHere();
+    if (!session || !pair?.alongside || session.planetSeen || session.planetLaunched) {
+      return;
+    }
+    const thing = this.standoffThing();
+    const beaten = this.defeatedTrainerIds.has(pair.trainer.id);
+    const seat = thing && catSeat(thing.position, (tile) => this.seenStandingOn(tile) && !(beaten && this.currentTile.x === tile.x && this.currentTile.y === tile.y), (tile) => isTallGrassInMap(this.currentMap, tile));
+    const cat = thing && seat && this.textures?.exists(followerTextureKey('meowth')) ? new PlanetCat(this, seat, lookingAt(seat, thing.position)) : undefined;
+    if (!beaten) {
+      this.planetCat = cat ?? null;
+      return;
+    }
+    session.planetLaunched = true;
+    const { walks } = standoffApproach(pair, this.currentTile, (tile) => this.isBlocked(tile));
+    const stands = [walks[0].at(-1)!, walks[1].at(-1)!] as const;
+    this.planetLaunch = new PlanetLaunchView(this, {
+      who: [VENUS, PLUTO],
+      stands,
+      says: LEAVING_ORBIT,
+      star: () => starSeat(stands[0], this.cameras.main.worldView),
+      cat,
+      player: () => this.currentTile,
+      catWay: () => wayOff(this.collisionData, cat?.tile ?? stands[0], this.currentTile, (tile) => this.isBlocked(tile)),
+      onLetGo: () => this.jumpAsTheyGo(thing),
+      still: this.reducedMotion,
+    });
+  }
+
+  /** The ground feels them go: a shake, and the thing they stood over hops. */
+  private jumpAsTheyGo(thing: WorldLoot | undefined): void {
+    if (this.reducedMotion) {
+      return;
+    }
+    this.cameras.main.shake(90, 0.003);
+    const lying = thing && !this.collectedLootIds.has(thing.id) ? this.lootSprites.get(thing.id) : undefined;
+    if (lying) {
+      this.tweens?.add({ targets: lying, y: lying.y - 7, duration: 130, yoyo: true, ease: 'Quad.easeOut', onUpdate: () => lying.setY(Math.round(lying.y)) });
+    }
+  }
+
+  /**
+   * The pair while they stand there, and as they go: MEOWTH at the thing, and
+   * all three of them off at a run, never fought, if it is taken from behind
+   * their backs.
+   */
+  private tendStandoff(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
+    const clear = (): BubbleBox[] => [...this.callKeepsClear(), ...offScreenSides(view)];
+    if (this.planetLaunch) {
+      this.planetLaunch.update(deltaMs, view, clear);
+      if (this.planetLaunch.gone) {
+        this.planetLaunch.destroy();
+        this.planetLaunch = undefined;
+      }
+      return;
+    }
+    const cat = this.planetCat;
+    if (session.planetSeen) {
+      cat?.update(deltaMs);
+      if (cat?.gone) {
+        cat.destroy();
+        this.planetCat = null;
+      }
+      return;
+    }
+    // Asked every frame of every raid, so nothing is looked for unless they are stood there.
+    const thing = this.standoffWatch ? this.standoffThing() : undefined;
+    if (!thing) {
+      return;
+    }
+    cat?.scrabble(deltaMs, thing.position, [this.currentTile, this.targetTile], (tile) => !this.isBlocked(tile), this.reducedMotion);
+    if (quiet && this.collectedLootIds.has(thing.id)) {
+      this.runFromTheStandoff(session, cat);
+    }
+  }
+
+  private runFromTheStandoff(session: ActiveRunSession, cat: PlanetCat | null | undefined): void {
+    const pair = this.trainersForCurrentMap().find(isPlanetStandoff);
+    const sighting = planetSightingFor(session.plan?.guidedMission?.errandId);
+    if (!pair || !sighting) {
+      return;
+    }
+    session.planetSeen = true;
+    for (const id of [pair.trainer.id, alongsideId(pair.trainer.id)]) {
+      this.npcSprites.get(id)?.destroy();
+      this.npcSprites.delete(id);
+      this.npcAppearances.delete(id);
+    }
+    this.dropTrainerGlint(pair.trainer.id);
+    this.letGoOfTheStandoffsWatch(pair);
+    const stands = trainerStandsOn(pair);
+    this.planet = new PlanetSightingView(this, { sighting, stands, thing: undefined, raiseMark: (tile) => this.raiseMarkOver(tile), still: this.reducedMotion });
+    this.planet.seeThePlayer(
+      stands.map((stand) => facingToward(stand, this.currentTile)),
+      stands.map((stand) => wayOff(this.collisionData, stand, this.currentTile, (tile) => this.isBlocked(tile))),
+    );
+    cat?.walk(this.reducedMotion ? [] : wayOff(this.collisionData, cat.tile, this.currentTile, (tile) => this.isBlocked(tile)), RUN_STEP_MS, true);
+  }
+
+  /** The shaded ground and the name over it, gone with whoever watched it. */
+  private letGoOfTheStandoffsWatch(pair: RunTrainerEncounter): void {
+    const watch = this.standoffWatch;
+    this.standoffWatch = undefined;
+    if (!watch) {
+      return;
+    }
+    watch.shading.forEach((shade) => shade.destroy());
+    this.mapObjects = this.mapObjects.filter((object) => !watch.shading.includes(object));
+    this.worldLabels.splice(watch.caption, 1)[0]?.destroy();
+    const ground = trainerSightTiles(pair, (tile) => this.isSightBlocked(tile)).map(tileRect);
+    this.watchedGround = this.watchedGround.filter((rect) => !ground.some((tile) => tile.x === rect.x && tile.y === rect.y));
+  }
+
+  /** The "!" over somebody's head, up until whoever raised it takes it down. */
+  private raiseMarkOver(tile: GridPosition): Phaser.GameObjects.Graphics {
+    const mark = this.add.graphics().setDepth(atRow(CANOPY_BAND, tile.y) + 0.1);
+    this.paintSpottedMark(mark);
+    this.placeSpottedMark(mark, tile.x, tile.y, Number.POSITIVE_INFINITY);
+    return mark;
   }
 
   /** Ground a figure can be seen on: nobody and nothing on it, and no crown over it. */
@@ -5375,6 +5531,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const quiet = !this.dialogBox.visible && !this.isWarping && !this.cutscene && !this.mapScreen && !this.wireless;
     this.tendPlanetPass(deltaMs, session, view, quiet);
+    this.tendStandoff(deltaMs, session, view, quiet);
     if (!planet) {
       return;
     }
@@ -5685,7 +5842,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private dropBeatenTrainersBags(): void {
     for (const encounter of this.trainerEncounters) {
-      if (!this.defeatedTrainerIds.has(encounter.trainer.id)) {
+      // TEAM PLANET go up with everything they have on them (`planetLaunch.ts`).
+      if (!this.defeatedTrainerIds.has(encounter.trainer.id) || isPlanetStandoff(encounter)) {
         continue;
       }
       this.dropBag(this.bagOwnerOf(encounter), encounter.mapId, () => this.whereTrainerFell(encounter));
@@ -5833,7 +5991,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private trainerBagGlints(encounter: RunTrainerEncounter): boolean {
     const seed = this.runSession?.seed;
-    if (seed === undefined || !this.isLootAvailable()) {
+    if (seed === undefined || !this.isLootAvailable() || isPlanetStandoff(encounter)) {
       return false;
     }
     const best = rollBagContents(this.bagOwnerOf(encounter), seed)?.best;
@@ -6312,7 +6470,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private freshRaceLine(course: RaceCourse, knows: boolean): readonly GridPosition[] {
     const figures = [
       ...this.currentMap.entities.flatMap((entity) => [entity.position, ...(entity.idle?.roam ?? [])]),
-      ...this.trainersForCurrentMap().map((encounter) => encounter.position),
+      ...this.trainersForCurrentMap().flatMap(trainerStandsOn),
     ].filter((tile) => !(tile.x === course.racer.stands.x && tile.y === course.racer.stands.y));
     const ground = raceGround(this.currentMap, figures);
     const line = knows
@@ -8306,7 +8464,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const nobody =
       this.entitiesHolding(faced).length === 0 &&
-      !this.trainersForCurrentMap().some((trainer) => trainer.position.x === faced.x && trainer.position.y === faced.y);
+      this.trainerStoodOn(faced) === undefined;
     const underfoot = this.lootUnderfoot();
     if (underfoot && nobody) {
       return spaceHint(findName(underfoot.itemId, underfoot.quantity));
@@ -8616,10 +8774,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return [{ kind, tile: tileOf(at), ...(entity.pokemon ? { pokemon: entity.pokemon } : {}) }];
     });
     const trainers = this.trainersForCurrentMap()
-      .filter((encounter) => onScreen(encounter.position))
-      .map((encounter) => ({
+      .flatMap((encounter) => trainerStandsOn(encounter).map((stood) => ({ encounter, stood })))
+      .filter(({ stood }) => onScreen(stood))
+      .map(({ encounter, stood }) => ({
         name: encounter.trainer.name,
-        tile: tileOf(encounter.position),
+        tile: tileOf(stood),
         beaten: this.defeatedTrainerIds.has(encounter.trainer.id),
         ...(encounter.bossId ? { boss: encounter.bossId } : {}),
       }));
@@ -9856,7 +10015,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.lootForCurrentMap().some((loot) => on(loot.position) && !this.collectedLootIds.has(loot.id)) ||
       this.poisHere().some((poi) => on(poi.position) && !isLandmarkWorked(poi.id, this.completedContracts)) ||
       this.entitiesHolding(tile).length > 0 ||
-      this.trainersForCurrentMap().some((trainer) => on(trainer.position)) ||
+      this.trainerStoodOn(tile) !== undefined ||
       switchAt(this.switchesHere(), tile)?.kind === 'lever' ||
       this.atEmptyCounter(tile) ||
       (this.raceHere() !== null && this.racerStandsOn(tile))
@@ -10092,9 +10251,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const entity = this.currentMap.entities.find((candidate) =>
       this.entityHolds(candidate, targetTile),
     );
-    const trainer = this.trainersForCurrentMap().find(
-      (candidate) => candidate.position.x === targetTile.x && candidate.position.y === targetTile.y,
-    );
+    const trainer = this.trainerStoodOn(targetTile);
     const race = this.raceHere();
     if (!entity && !trainer && race && this.racerStandsOn(targetTile)) {
       if (race.race.phase === 'over') {
@@ -10137,6 +10294,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
     if (trainer) {
       this.faceFigure(trainer.trainer.id, OPPOSITE_DIRECTION[this.facing]);
+      this.faceFigure(alongsideId(trainer.trainer.id), OPPOSITE_DIRECTION[this.facing]);
       this.askForTrainerChallenge(trainer);
       return;
     }
@@ -12469,13 +12627,26 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       introLines: watcher.introLines,
       isHunter: false,
     };
+    const lines = [...lead, ...watcher.introLines];
+    if (watcher.alongside) {
+      // Whichever of the two has the player in their look comes up to them, and the other one with them.
+      const { caughtBy = 0, walks } = standoffApproach(watcher, tile, (candidate) => this.isBlocked(candidate));
+      const ids = [watcher.trainer.id, alongsideId(watcher.trainer.id)];
+      const [from, ...path] = walks[caughtBy];
+      const other = caughtBy === 0 ? 1 : 0;
+      const [otherFrom, ...otherPath] = walks[other];
+      this.playCutscene(
+        trainerApproachCutscene(ids[caughtBy], from, watcher.facing, tile, lines, { from, path, facing: watcher.facing }, { id: ids[other], from: otherFrom, path: otherPath }),
+      );
+      return true;
+    }
     this.playCutscene(
       trainerApproachCutscene(
         watcher.trainer.id,
         watcher.position,
         watcher.facing,
         tile,
-        [...lead, ...watcher.introLines],
+        lines,
         planTrainerApproach(watcher.position, watcher.facing, tile, watcher.sightRange ?? 0),
       ),
     );
@@ -12870,9 +13041,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.collisionData[tile.y][tile.x] ||
       this.barredExitAt(tile) !== undefined ||
       this.entitiesHolding(tile).length > 0 ||
-      this.trainersForCurrentMap().some(
-        (trainer) => trainer.position.x === tile.x && trainer.position.y === tile.y,
-      ) ||
+      this.trainerStoodOn(tile) !== undefined ||
       (this.isHunterOnCurrentMap() &&
         this.hunterState.position!.x === tile.x &&
         this.hunterState.position!.y === tile.y) ||
@@ -13751,6 +13920,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planet = null;
     this.planetPass?.view.destroy();
     this.planetPass = undefined;
+    this.planetLaunch?.destroy();
+    this.planetLaunch = undefined;
+    this.planetCat?.destroy();
+    this.planetCat = null;
+    this.standoffWatch = undefined;
     this.npcSprites.clear();
     this.npcAppearances.clear();
     this.birdsAloft = undefined;
@@ -15531,8 +15705,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         trainer.mapId === this.currentMap.id &&
         !this.defeatedTrainerIds.has(trainer.trainer.id) &&
         isChallenging(trainer, this.defeatedBosses) &&
-        !(trainer.bossId !== undefined && roomDoors.includes(trainer.bossId)),
+        !(trainer.bossId !== undefined && roomDoors.includes(trainer.bossId)) &&
+        // TEAM PLANET's pair, run off from what they stood over (`tendStandoff`).
+        !(this.runSession?.planetSeen === true && isPlanetStandoff(trainer)),
     );
+  }
+
+  /** The trainer stood on this tile, or with somebody alongside them who is. */
+  private trainerStoodOn(tile: GridPosition): RunTrainerEncounter | undefined {
+    return this.trainersForCurrentMap().find((trainer) => trainerStandsOn(trainer).some((stood) => stood.x === tile.x && stood.y === tile.y));
   }
 
   private lootForCurrentMap(): readonly WorldLoot[] {
@@ -17530,7 +17711,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     for (const entity of this.currentMap.entities) {
       this.entityHeldTiles(entity).forEach(stand);
     }
-    this.trainersForCurrentMap().forEach((trainer) => stand(trainer.position));
+    this.trainersForCurrentMap().flatMap(trainerStandsOn).forEach(stand);
     this.barredExitsHere()
       .filter((point) => !this.isExtractionOpen(point))
       .forEach((point) => stand(point.position));
@@ -17688,8 +17869,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           standing.add(tile.y * width + tile.x);
         }
       }
-      for (const trainer of this.trainersForCurrentMap()) {
-        standing.add(trainer.position.y * width + trainer.position.x);
+      for (const stood of this.trainersForCurrentMap().flatMap(trainerStandsOn)) {
+        standing.add(stood.y * width + stood.x);
       }
       for (const point of this.barredExitsHere()) {
         if (!this.isExtractionOpen(point)) {
@@ -17900,7 +18081,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const at = (held: GridPosition): boolean => held.x === front.x && held.y === front.y;
     return (
       this.currentMap.entities.some((entity) => this.entityHeldTiles(entity).some(at)) ||
-      this.trainersForCurrentMap().some((trainer) => at(trainer.position))
+      this.trainerStoodOn(front) !== undefined
     );
   }
 

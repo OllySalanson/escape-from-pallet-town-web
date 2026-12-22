@@ -10,7 +10,7 @@ Both kinds of Nidoran live in the first places a new game walks.
 - ♀ is the O's ring at five rows with a cross under it.
 - ♂ is the same ring at the foot of six cells, as wide as Orange Kid's A, with its arrow out of the top corner.
 
-The three signs share one face, `public/assets/battle/orange-kid-signs.ttf`, which was `pokedollar.ttf`. `scripts/draw-orange-kid-signs.mjs` draws it, and `unicode-range` in `src/style.css` joins it to the family. `node tools/pixelText/bakeGlyphs.mjs` baked the two new glyphs into the canvas lettering; every other glyph in that file is unchanged.
+The three signs share one face, `public/assets/battle/orange-kid-signs.otf`, which was `pokedollar.ttf`. `scripts/draw-orange-kid-signs.mjs` draws it, and `unicode-range` in `src/style.css` joins it to the family. `node tools/pixelText/bakeGlyphs.mjs` baked the two new glyphs into the canvas lettering; every other glyph in that file is unchanged.
 
 ## Pictures
 

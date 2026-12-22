@@ -29,7 +29,13 @@ export interface TrainerWatch {
    * mechanic has not been authored for yet.
    */
   readonly sightRange?: number;
+  /** Somebody stood beside them, looking the same way and as far (`planetStandoff.ts`). */
+  readonly alongside?: { readonly position: GridPosition };
 }
+
+/** Every tile a trainer stands on: their own, and that of whoever is alongside. */
+export const trainerStandsOn = (watch: Pick<TrainerWatch, 'position' | 'alongside'>): readonly GridPosition[] =>
+  watch.alongside ? [watch.position, watch.alongside.position] : [watch.position];
 
 /** True where the player cannot walk. Off-map must answer true. */
 export type BlockedTest = (tile: GridPosition) => boolean;
@@ -44,13 +50,15 @@ export type BlockedTest = (tile: GridPosition) => boolean;
 export function trainerSightTiles(watch: TrainerWatch, isBlocked: BlockedTest): GridPosition[] {
   const range = watch.sightRange ?? 0;
   const tiles: GridPosition[] = [];
-  let tile = watch.position;
-  for (let step = 0; step < range; step += 1) {
-    tile = nextTileFromDirection(tile, watch.facing);
-    if (isBlocked(tile)) {
-      break;
+  for (const from of trainerStandsOn(watch)) {
+    let tile = from;
+    for (let step = 0; step < range; step += 1) {
+      tile = nextTileFromDirection(tile, watch.facing);
+      if (isBlocked(tile)) {
+        break;
+      }
+      tiles.push(tile);
     }
-    tiles.push(tile);
   }
   return tiles;
 }

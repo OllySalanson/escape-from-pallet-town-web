@@ -72,16 +72,17 @@ describe('the Pokedollar', () => {
 
 /**
  * Orange Kid has no glyph for the sign, so the game ships its own face of the
- * signs it lacks in the same family. What matters is that it covers each sign,
- * is declared for those signs only, is fetched with the document, and does not
+ * signs it lacks in the same family, and of the three figures it draws too like
+ * others. What matters is that it covers each, is declared for those only, is fetched with the document, and does not
  * make a line with a price in it any taller than one without.
  */
 describe('the signs Orange Kid lacks', () => {
-  const fontFile = new URL('../../../public/assets/battle/orange-kid-signs.ttf', import.meta.url);
+  const fontFile = new URL('../../../public/assets/battle/orange-kid-signs.otf', import.meta.url);
   // The Pokedollar, and the female and male signs NIDORAN♀ and NIDORAN♂ are
   // named with: a borrowed ♂ stood thin and half the height of the N before it
   // (the first session's look, 9 Dec 2026).
-  const SIGNS = [0x20bd, 0x2640, 0x2642];
+  // The 3, the 6 and the 9 are `bakedGlyphs.test.ts`'s to judge.
+  const SIGNS = [0x33, 0x36, 0x39, 0x20bd, 0x2640, 0x2642];
 
   const tables = (font: Buffer): Map<string, Buffer> => {
     const count = font.readUInt16BE(4);
@@ -103,18 +104,19 @@ describe('the signs Orange Kid lacks', () => {
     const ends = Array.from({ length: segments }, (_, i) => format4.readUInt16BE(14 + i * 2));
     const starts = Array.from({ length: segments }, (_, i) => format4.readUInt16BE(16 + segments * 2 + i * 2));
     const deltas = Array.from({ length: segments }, (_, i) => format4.readInt16BE(16 + segments * 4 + i * 2));
-    // `head` says the offsets are long; each glyph's outline starts at its own.
-    expect(table.get('head')!.readInt16BE(50)).toBe(1);
-    const loca = table.get('loca')!;
-    const glyf = table.get('glyf')!;
+    // CFF outlines, as Orange Kid's are, so its hints can be carried too: each
+    // glyph's is a piece of the table's one index with this many pieces.
+    const outlines = table.get('CFF ')!;
+    const heading = Buffer.from([0, SIGNS.length + 1, 2, 0, 1]);
+    const start = outlines.indexOf(heading);
+    expect(start).toBeGreaterThan(0);
+    const offsetOf = (glyph: number): number => outlines.readUInt16BE(start + 3 + glyph * 2);
     const glyphIds = SIGNS.map((code) => {
       const segment = ends.findIndex((end, i) => starts[i] <= code && end >= code);
       expect(segment, code.toString(16)).toBeGreaterThanOrEqual(0);
       const glyph = (code + deltas[segment]) & 0xffff;
-      // It has contours: it is drawn, not a blank that would print a gap.
-      const from = loca.readUInt32BE(glyph * 4);
-      expect(loca.readUInt32BE(glyph * 4 + 4), code.toString(16)).toBeGreaterThan(from);
-      expect(glyf.readInt16BE(from), code.toString(16)).toBeGreaterThan(0);
+      // It has an outline: it is drawn, not a blank that would print a gap.
+      expect(offsetOf(glyph + 1) - offsetOf(glyph), code.toString(16)).toBeGreaterThan(20);
       return glyph;
     });
     expect(new Set(glyphIds).size).toBe(SIGNS.length);
@@ -131,9 +133,9 @@ describe('the signs Orange Kid lacks', () => {
       readFile(new URL('../../style.css', import.meta.url), 'utf8'),
       readFile(new URL('../../../index.html', import.meta.url), 'utf8'),
     ]);
-    const face = css.match(/@font-face\s*\{[^}]*orange-kid-signs\.ttf[^}]*\}/)?.[0] ?? '';
+    const face = css.match(/@font-face\s*\{[^}]*orange-kid-signs\.otf[^}]*\}/)?.[0] ?? '';
     expect(face).toContain("font-family: 'Orange Kid'");
-    expect(face).toContain('unicode-range: U+20BD, U+2640, U+2642;');
-    expect(html).toMatch(/rel="preload"[\s\S]*orange-kid-signs\.ttf/);
+    expect(face).toContain('unicode-range: U+33, U+36, U+39, U+20BD, U+2640, U+2642;');
+    expect(html).toMatch(/rel="preload"[\s\S]*orange-kid-signs\.otf/);
   });
 });

@@ -38,8 +38,11 @@ export interface PlanetSighting {
   readonly passes?: readonly string[];
 }
 
+/** What they shout as they go, from the first time anybody sees them to the last. */
+export const LEAVING_ORBIT = 'LEAVING ORBIT!';
+
 export const PLANET_SIGHTINGS: readonly PlanetSighting[] = [
-  { errandId: 'medicine-bag', who: ['planet-grunt'], holds: true, says: 'LEAVING ORBIT!' },
+  { errandId: 'medicine-bag', who: ['planet-grunt'], holds: true, says: LEAVING_ORBIT },
   // What they want, the once it is said out loud: everything.
   { errandId: 'bolthole-key', who: ['planet-grunt', 'planet-grunt-woman'], holds: false, says: 'This town first. Next, the PLANET!', overheard: true },
   // Somebody sent them. The boss is heard of here, a mission before anybody sees one.
@@ -52,6 +55,8 @@ export const PLANET_SIGHTINGS: readonly PlanetSighting[] = [
     says: 'Wait till THE BOSS hears!',
     passes: ['That kid again! RUN!', 'Still behind us?!'],
   },
+  // Fought for from here (`planetStandoff.ts`), and only met like this where the raid has no room to stand them in the way.
+  { errandId: 'brocks-crate', who: ['planet-grunt-woman', 'planet-grunt'], holds: true, says: LEAVING_ORBIT },
 ];
 
 export const planetSightingFor = (errandId: string | undefined): PlanetSighting | undefined =>
