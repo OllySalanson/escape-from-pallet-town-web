@@ -55,6 +55,8 @@ const TURNED: Running = { ...STOOD, facing: true, near: 1.25 };
 /** How near the smallest comes: any nearer and it is squares. */
 const NEAREST = 3.6;
 
+/** Never minus nothing. */
+const whole = (value: number): number => Math.round(value) || 0;
 const between = (ms: number, from: number, to: number): number => Math.min(1, Math.max(0, (ms - from) / (to - from)));
 const hop = (share: number, high: number): number => high * Math.sin(Math.PI * share);
 
@@ -62,10 +64,10 @@ const hop = (share: number, high: number): number => high * Math.sin(Math.PI * s
 function turnsRound(ms: number): Running {
   if (ms < DUCKS_MS) {
     const down = between(ms, 0, DUCKS_MS);
-    return { ...STOOD, up: Math.round(-16 * down), wide: 1 + 0.08 * down };
+    return { ...STOOD, up: whole(-16 * down), wide: 1 + 0.08 * down };
   }
   const risen = between(ms, DUCKS_MS, TURNED_MS);
-  return { ...TURNED, up: Math.round(hop(risen, 9)), wide: 1.14 - 0.14 * risen, tall: 0.7 + 0.3 * risen };
+  return { ...TURNED, up: whole(hop(risen, 9)), wide: 1.14 - 0.14 * risen, tall: 0.7 + 0.3 * risen };
 }
 
 /** What it runs in. */
@@ -89,14 +91,14 @@ export function runsAt(ms: number, { fills, sky }: Room = FIELD): Running {
   const jumpsFrom = TURNED.near + 0.3;
   if (ms < JUMPS_MS) {
     const come = between(ms, LOOKS_MS, JUMPS_MS);
-    return { ...TURNED, x: Math.round(18 * come), up: Math.round(-14 * come + 7 * Math.abs(Math.sin(come * Math.PI * 2))), near: TURNED.near + (jumpsFrom - TURNED.near) * come };
+    return { ...TURNED, x: whole(18 * come), up: whole(-14 * come + 7 * Math.abs(Math.sin(come * Math.PI * 2))), near: TURNED.near + (jumpsFrom - TURNED.near) * come };
   }
   if (ms < IN_YOUR_FACE_MS) {
     const jumps = between(ms, JUMPS_MS, IN_YOUR_FACE_MS);
-    return { ...TURNED, x: Math.round(18 + 52 * jumps), up: Math.round(-14 + 14 * jumps), near: jumpsFrom + (nearest - jumpsFrom) * jumps };
+    return { ...TURNED, x: whole(18 + 52 * jumps), up: whole(-14 + 14 * jumps), near: jumpsFrom + (nearest - jumpsFrom) * jumps };
   }
   const over = between(ms, IN_YOUR_FACE_MS, AWAY_MS);
-  return { ...TURNED, x: Math.round(70 + 12 * over), up: Math.round((260 + sky) * over ** 1.6), near: nearest * (1 + 0.4 * over) };
+  return { ...TURNED, x: whole(70 + 12 * over), up: whole((260 + sky) * over ** 1.6), near: nearest * (1 + 0.4 * over) };
 }
 
 /** From a hunter: all of the coming at you in the time the picture takes to go dark. */
@@ -109,13 +111,13 @@ export function caughtAt(ms: number): Running {
   }
   if (ms < CUT_OFF_MS) {
     const come = between(ms, LOOKS_MS - 60, CUT_OFF_MS);
-    return { ...TURNED, x: ms < LOOKS_MS - 60 ? Math.floor(ms / 45) % 2 : Math.round(-6 * come), near: TURNED.near + 0.1 * come };
+    return { ...TURNED, x: ms < LOOKS_MS - 60 ? Math.floor(ms / 45) % 2 : whole(-6 * come), near: TURNED.near + 0.1 * come };
   }
   if (ms < TURNS_BACK_MS) {
     const down = between(ms, CUT_OFF_MS, TURNS_BACK_MS);
-    return { ...TURNED, x: Math.round(-6 * (1 - down)), up: Math.round(-14 * down), near: TURNED.near + 0.1 * (1 - down), tall: 1 - 0.25 * down };
+    return { ...TURNED, x: whole(-6 * (1 - down)), up: whole(-14 * down), near: TURNED.near + 0.1 * (1 - down), tall: 1 - 0.25 * down };
   }
-  return ms >= CAUGHT_MS ? STOOD : { ...STOOD, up: Math.round(-16 * (1 - between(ms, TURNS_BACK_MS, CAUGHT_MS))) };
+  return ms >= CAUGHT_MS ? STOOD : { ...STOOD, up: whole(-16 * (1 - between(ms, TURNS_BACK_MS, CAUGHT_MS))) };
 }
 
 /** The wild one that will not have it: in close at a bound, and back to its place. */
@@ -123,5 +125,5 @@ export function cutsOffAt(ms: number): Running {
   const come = between(ms, LOOKS_MS - 110, CUT_OFF_MS);
   const back = between(ms, TURNS_BACK_MS - 40, CAUGHT_MS);
   const near = come * (1 - back * back * (3 - 2 * back));
-  return { ...STOOD, facing: true, x: Math.round(-104 * near), up: Math.round(-62 * near + hop(come < 1 ? come : back, come < 1 ? 34 : 12)), near: 1 + 0.55 * near };
+  return { ...STOOD, facing: true, x: whole(-104 * near), up: whole(-62 * near + hop(come < 1 ? come : back, come < 1 ? 34 : 12)), near: 1 + 0.55 * near };
 }
