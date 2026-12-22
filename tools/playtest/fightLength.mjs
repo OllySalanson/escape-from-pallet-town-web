@@ -21,7 +21,8 @@
 //
 // `--shoot=<words>` photographs the first line of each fight that has those words
 // in it, and `--shoot-turn=N` the first line of turn N, so a build that never says
-// the words still has a picture. `--only=N` plays round N alone. `--job=first` fields the teams a first job meets.
+// the words still has a picture. `--only=N` plays round N
+// alone, which is not the fight round N is after the ones before it. `--job=first` fields the teams a first job meets.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
