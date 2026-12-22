@@ -348,6 +348,7 @@ import { mapPictureSize } from '../hub/dropIn';
 import {
   followerTextureKey,
   isFollowerSpecies,
+  PARTNER_FRAME,
   partnerFrame,
   PARTNER_THROUGH_THE_DOOR_MS,
   arrivalPlace,
