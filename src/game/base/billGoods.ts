@@ -23,13 +23,13 @@ import type { Rect } from '../ui/labelPlacement';
  * stands out, never more than `ON_SHOW_AT_MOST` things, and nothing he keeps
  * back is shown at all. His everyday money goods first, then the trades the
  * player could strike now or has brought home a part for. Everything here is
- * derived from the counter, so the shelves and his list (`HubScene.traderView`)
- * always show the same few things.
+ * derived from the counter, so the shelves and his counter
+ * (`scenes/BillScene.ts`) always show the same few things.
  *
  * The deal is in `../hub/trader.ts`, what he says about it in `../hub/billTalk.ts`.
  */
 
-/** The most things on his counter at once, the shelves and the list alike. */
+/** The most things out at once, on the shelves and on his counter alike. */
 export const ON_SHOW_AT_MOST = 8;
 
 /** The row his shelves stand on, the one nearest the door: walked along from the row below it. */

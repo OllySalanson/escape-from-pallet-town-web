@@ -1,13 +1,10 @@
 // Plays the midgame bug hunt's finding 1 (11 Nov 2026) as a player meets it: a
 // double ENTER bought two off Bill's shelf, spent a PARTNER's ration and said
-// "Bought one". Both of his shelves are pressed twice, three frames apart, the
-// way a key bounce or an impatient finger does it:
-//
-//   1. the Potion on his cottage shelves, on the last line of what he says about
-//      it - the second press used to land on YES;
-//   2. the Potion row on his whole list (the PC), which used to buy on the press.
-//
-// Each is then bought once on purpose, to show the deal still goes through.
+// "Bought one". The Potion on his cottage shelves is pressed twice, three frames
+// apart, the way a key bounce or an impatient finger does it, on the last line of
+// what he says about it - the second press used to land on YES. It is then bought
+// once on purpose, to show the deal still goes through. His counter is
+// `billShop.mjs`'s, which presses twice there too.
 //
 //   node tools/playtest/billShelf.mjs <test-mode build url> <out dir> [--port=N] [--before]
 //
@@ -16,7 +13,7 @@
 // records what a build does, for photographing the fault on an older commit.
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
-import { GAME, SAVE_KEY, sceneIs, walkIntoBase } from './deploy.mjs';
+import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:5173/?testmode=pixels', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
@@ -136,7 +133,7 @@ try {
   if ((await base('b.facing')) !== 'up') await press('ArrowUp');
   await wait(300);
 
-  // 1. His shelf: read what he says, and press twice on the last line.
+  // His shelf: read what he says, and press twice on the last line.
   const start = await purse();
   await press('Space');
   await until(`${GAME}.scene.getScene('base').dialogBox.visible`, 'Bill on the Potion');
@@ -179,41 +176,6 @@ try {
     await readOut();
   }
 
-  // 2. His whole list: ENTER twice on the Potion row.
-  await walkIntoBase(page, 'bills-cottage', { press, until, wait, settleMs: 150 });
-  await until(sceneIs('hub'), 'his whole list');
-  await wait(500);
-  await page.evaluate(`document.querySelector('[data-buy="potion"]')?.focus()`);
-  await wait(100);
-  await shoot('3-list-on-potion');
-  const listStart = await purse();
-  await doublePress('Enter');
-  await shoot('4-list-after-double-enter');
-  const list = await purse();
-  const focused = await page.evaluate(`document.activeElement?.textContent?.trim() ?? ''`);
-  const status = await page.evaluate(`document.querySelector('.px-status-line')?.textContent ?? ''`);
-  console.log(`  list: ${JSON.stringify(listStart)} -> ${JSON.stringify(list)}; cursor on "${focused}"; status "${status}"`);
-  // The first ENTER asked and the second landed on NOT NOW, which puts the
-  // question down with the cursor back on the Potion.
-  expect('a double ENTER on the row buys nothing', list.money === listStart.money && list.potions === listStart.potions && list.ration === listStart.ration);
-  if (!before) {
-    expect('and the cursor is back on the Potion', /^Potion/.test(focused), focused);
-    await press('Enter');
-    await wait(300);
-    await shoot('4b-list-asks');
-    const asked = await page.evaluate(`document.activeElement?.textContent?.trim() ?? ''`);
-    expect('one ENTER asks, with the cursor on NOT NOW', /not now/i.test(asked), asked);
-    await press('ArrowRight');
-    await wait(100);
-    await shoot('5-list-on-buy');
-    await press('Enter');
-    await wait(400);
-    await shoot('6-list-bought-one');
-    const bought = await purse();
-    const said = await page.evaluate(`document.querySelector('.px-status-line')?.textContent ?? ''`);
-    console.log(`  list, BUY on purpose: ${JSON.stringify(bought)}; status "${said}"`);
-    expect('BUY on purpose buys exactly one, and says so', bought.money === list.money - 120 && bought.potions === list.potions + 1 && /Bought one/.test(said));
-  }
   expect('no page errors', errors === 0, String(errors));
   if (problems.length && !before) process.exitCode = 1;
   console.log(problems.length ? `${problems.length} not ok${before ? ' (recorded, --before)' : ''}` : 'ok');

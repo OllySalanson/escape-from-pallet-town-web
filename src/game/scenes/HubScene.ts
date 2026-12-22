@@ -9,7 +9,6 @@ import { audioManager } from '../audio/AudioManager';
 import type { DeploymentFlow } from '../hub';
 import {
   beaconUnlockAtMs,
-  checkBerth,
   hasBeacon,
   buildDropInBriefing,
   doorHolder,
@@ -17,29 +16,12 @@ import {
   doorPromise,
   stillToFind,
   type DropInBriefing,
-  TRADER_BERTH_PRICE,
-  traderBarterLimit,
-  traderBarterOffers,
-  traderStockLimit,
-  traderStockLimitReason,
-  traderStockOffers,
-  rationLeft,
-  moneyHeld,
-  berthSquares,
-  barterDetail as barterDetailOnOffer,
   type Deployment,
-  type TraderBarterOffer,
-  type TraderCounter,
-  type TraderStockOffer,
 } from '../hub';
 import {
   Bag,
-  CURRENCY_ITEM_ID,
-  formatMoney,
   ITEM_DEFINITIONS,
   getItemById,
-  itemAmountFor,
-  itemAmountsFor,
   type ItemDefinition,
 } from '../items';
 import { fromMouse } from '../ui/gridArranging';
@@ -66,7 +48,7 @@ import {
 } from '../run/runGeneration';
 import { objectivesForContract, type RaidContract } from '../objectives';
 import { deferPendingMoves, nextPendingMoveOffer } from '../hub/pendingMoves';
-import { raidsDeployed, SaveManager, spareAtBase, traderProgressOf, type RestoredGame } from '../save/SaveManager';
+import { raidsDeployed, SaveManager, spareAtBase, type RestoredGame } from '../save/SaveManager';
 import {
   searchPokemon,
   sortPokemon,
@@ -82,7 +64,6 @@ import {
   type Stash,
   type StashedPokemon,
 } from '../stash';
-import { iconMarkup, itemIcon } from '../ui/icons';
 import { hunterThreatFor, type HunterThreat } from '../world/hunterThreat';
 import { hardHunterForRaid, rivalForRaid } from '../world/hunters';
 import { isNightRaid } from '../world/nightRaids';
@@ -97,11 +78,6 @@ import { moveChoiceMessage } from '../ui/moveChooser';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { conditionLine } from '../ui/condition';
 import { levelText } from '../pokemon/levelText';
-import { drawRoomPicture, fitRoomPictures, roomPictureMarkup, watchRoomPictures } from '../ui/roomPicture';
-import { partTag, partTags, shopCardPane } from '../ui/shopCard';
-import { buildRoom, roomNamed, type BuiltRoom } from '../base/rooms';
-import { roomPosterPicture } from '../base/roomPosters';
-import { goodsOnShow } from '../base/billGoods';
 import {
   COLUMN_MEASURES,
   escapeAttribute,
@@ -112,12 +88,10 @@ import {
   pixelScreen,
   pixelTag,
   pixelWindow,
-  rollMoneyBox,
   takeDownPixelStatus,
 } from '../ui/pixelUi';
 import { starterCards } from '../ui/starterPicker';
 import { askedDealIndex, focusDirectionForKey, RELEASE_ARMING_MS } from '../ui/spatialFocus';
-import { clampCount, countKeyTarget, countSelector, COUNT_BIG_STEP, neighbourCountIndex } from '../ui/countSelector';
 import { errandLoot, errandPlace, errandThing, errandsInHand, errandForItem, oakRemindsOf } from '../hub/errands';
 import { pokedexOwned } from '../hub/pokedex';
 import { owesTheFirstCatch } from '../world/firstCatch';
@@ -135,7 +109,6 @@ import { isDawn } from '../base/homeClock';
 import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom';
 import { typedRoomCode } from '../raidRoom/roomCode';
 import { friendRoomView, friendStatusLine, type RoomMapChoice } from '../hub/friendRoomView';
-import { withArticle } from '../ui/article';
 
 
 export interface HubSceneData {
@@ -183,7 +156,7 @@ export interface HubSceneData {
 export type ArenaPanel = 'bench' | 'rack' | 'locker' | 'rim';
 
 /** Every base screen, and the hall's rim. */
-type HubView = Extract<ArenaPanel, 'rim'> | 'reselect' | 'trader' | 'wallmap' | 'daycare' | 'trades' | 'friend';
+type HubView = Extract<ArenaPanel, 'rim'> | 'reselect' | 'wallmap' | 'daycare' | 'trades' | 'friend';
 
 /**
  * The keepers' screens that stand on the wood floor (`wood-floor` in
@@ -194,7 +167,7 @@ type HubView = Extract<ArenaPanel, 'rim'> | 'reselect' | 'trader' | 'wallmap' | 
  * WITH A FRIEND, a white sheet of maps - or of one line asking for a name - on black. Oak's screens
  * and his map are not: they are drawn as his own.
  */
-const WOOD_FLOOR_VIEWS: readonly HubView[] = ['trader', 'daycare', 'trades', 'reselect', 'friend'];
+const WOOD_FLOOR_VIEWS: readonly HubView[] = ['daycare', 'trades', 'reselect', 'friend'];
 
 export { RIM_REFUSED_TITLE };
 
@@ -206,18 +179,6 @@ export { RIM_REFUSED_TITLE };
 const WALL_CARD_OVERHEAD = 2 + 9 + 3 + 2;
 /** The gap between two cards, which is the body's own (`.px-body` in style.css). */
 const WALL_CARD_GAP = 4;
-
-/** What `traderArmed` holds for the berth, which is the one deal with no id. */
-const BERTH_DEAL = 'berth';
-
-/**
- * What `traderArmed` holds for a shelf row: the item under a prefix of its
- * own, because an item id and a barter id are two namespaces and the one
- * armed field must never read one as the other.
- */
-function stockDeal(itemId: string): string {
-  return `stock:${itemId}`;
-}
 
 /** How often a held raid room is asked who is in it while the player gets ready. */
 const ROOM_TICK_MS = 250;
@@ -259,7 +220,7 @@ export class HubScene extends Phaser.Scene {
   /** What the hall handed over, when this is one of its panels. */
   private kit: ArenaKit | undefined;
   private overlay!: MenuOverlay;
-  private view: HubView = 'trader';
+  private view: HubView = 'wallmap';
   /** Which screen `render` last drew, so a redraw of it keeps its scroll. */
   private drawnScreen: string | undefined;
   /** The base door this screen was walked in through, if any - see `leaveToBase`. */
@@ -275,19 +236,8 @@ export class HubScene extends Phaser.Scene {
   private reselectStarterId: StarterSpeciesId = 'bulbasaur';
   /** A swap only runs from an explicit second click, so a misclick cannot delete a survivor. */
   private swapArmed = false;
-  /**
-   * The deal on the boat asked but not yet struck: a barter id, `BERTH_DEAL`,
-   * or a shelf row's `stockDeal`.
-   *
-   * Found goods, money and the trip's ration are all spent for good, so nothing
-   * at his counter goes through on one press. It is one at a time, because
-   * arming a second disarms the first.
-   */
-  private traderArmed: string | undefined;
   /** The Pokémon THE TRADER's list is asking about (`hub/trades.ts`), by stash id. */
   private tradeArmed: string | undefined;
-  /** Bill's card just dealt, which the cursor goes back to while it is still open. */
-  private traderLastDeal: string | undefined;
   /**
    * When the last irreversible deal was armed (`armRelease`), so a pointer
    * click that lands on its confirm button straight away can be told for the
@@ -316,8 +266,6 @@ export class HubScene extends Phaser.Scene {
    */
   private stashSort: StashSort = 'kept';
   private stashSearch = '';
-  /** How many Bill's counter is being asked for, by `buy:` or `barter:` and id. Never saved. */
-  private counterCounts = new Map<string, number>();
   /** The one text field on screen, if any: naming a box or searching. */
   private boxEditing: 'rename' | 'find' | undefined;
   /** The Pokemon picked up to be put in another box, by stash id. */
@@ -343,8 +291,6 @@ export class HubScene extends Phaser.Scene {
   }
 
   public init(data: HubSceneData = {}): void {
-    // Each visit to a screen starts its cursor afresh (`traderView`).
-    this.traderLastDeal = undefined;
     const loaded = this.saveManager.load() ?? data.kit?.game ?? data.savedGame;
     if (!loaded) {
       throw new Error('HubScene requires a saved game.');
@@ -356,7 +302,7 @@ export class HubScene extends Phaser.Scene {
     // The save wins over the payload for the *game*; the payload wins for which
     // room this is, because that is the door the player just walked through and
     // storage knows nothing about it.
-    this.view = data.view ?? 'trader';
+    this.view = data.view ?? 'wallmap';
     this.enteredFrom = data.from;
     this.enteredAt = data.at;
     this.straightOver = data.straightOver === true;
@@ -394,7 +340,6 @@ export class HubScene extends Phaser.Scene {
     }
     this.reselectStarterId = this.startingStarterId();
     this.swapArmed = false;
-    this.traderArmed = undefined;
     this.tradeArmed = undefined;
     this.wallMapInspect = undefined;
     this.deploying = false;
@@ -443,7 +388,6 @@ export class HubScene extends Phaser.Scene {
     // can say once the screen is laid out (`ui/mapPicture.ts`).
     this.overlay.onMeasure = (unit) => {
       fitMapPictures(this.overlay.root, unit, (key, step) => this.drawPicture(key, step));
-      fitRoomPictures(this.overlay.root, unit);
     };
     if (this.kit && (this.straightOver || this.movesOnly)) {
       // Nothing of its own is drawn, and the hall is seen through it.
@@ -639,7 +583,6 @@ export class HubScene extends Phaser.Scene {
     }
     this.view = view;
     this.swapArmed = false;
-    this.traderArmed = undefined;
     this.tradeArmed = undefined;
     this.wallMapInspect = undefined;
     if (view === 'reselect') {
@@ -706,18 +649,7 @@ export class HubScene extends Phaser.Scene {
    * player was choosing that one and may only have changed the count.
    */
   private putDealDown(): void {
-    const traded = this.traderArmed;
-    const row =
-      this.tradeArmed !== undefined
-        ? `[data-trade="${this.tradeArmed}"]`
-        : traded === undefined
-          ? undefined
-          : traded === BERTH_DEAL
-            ? '[data-berth]'
-            : traded.startsWith(stockDeal(''))
-              ? `[data-buy="${traded.slice(stockDeal('').length)}"]`
-              : `[data-barter="${traded}"]`;
-    this.traderArmed = undefined;
+    const row = this.tradeArmed === undefined ? undefined : `[data-trade="${this.tradeArmed}"]`;
     this.tradeArmed = undefined;
     this.render();
     if (row) {
@@ -1067,7 +999,7 @@ export class HubScene extends Phaser.Scene {
     // FireRed: it puts the question down and stays at the counter.
     if (
       event.key === 'Escape' &&
-      (this.swapArmed || this.traderArmed !== undefined || this.tradeArmed !== undefined)
+      (this.swapArmed || this.tradeArmed !== undefined)
     ) {
       event.preventDefault();
       audioManager.play('cancel');
@@ -1080,22 +1012,6 @@ export class HubScene extends Phaser.Scene {
     // itself back out into the yard.
     if (event.key === 'Escape') {
       event.preventDefault(); audioManager.play('cancel'); this.goBack(); return;
-    }
-    const group = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('.px-count');
-    if (group) {
-      const value = Number(group.dataset.countValue);
-      const min = Number(group.dataset.countMin);
-      const max = Number(group.dataset.countMax);
-      const target = countKeyTarget(event.key, event.shiftKey, value, min, max);
-      if (target !== undefined) {
-        event.preventDefault();
-        this.stepCount(group, target - value + (target === value && (event.key === 'ArrowRight' || event.key === 'PageUp') ? 1 : 0));
-        return;
-      }
-      if (this.stepToNeighbourCount(group, event.key)) {
-        event.preventDefault();
-        return;
-      }
     }
     // A deal being asked again is a YES/NO box, and the arrows stay in it.
     const answers = [...this.overlay.root.querySelectorAll<HTMLElement>('.px-arming .px-bar-actions button')];
@@ -1110,62 +1026,6 @@ export class HubScene extends Phaser.Scene {
   }
 
   /**
-   * Up or Down from a count selector to the next one of the same kind, in the
-   * list's reading order (`neighbourCountIndex`), landing on the same end of
-   * it - or on the other end, when that one is shut (a minus at nothing).
-   * False off either end of the list, so the ordinary cursor takes the key.
-   */
-  private stepToNeighbourCount(group: HTMLElement, key: string): boolean {
-    const kind = group.dataset.count?.split(':')[0];
-    const groups = [...document.querySelectorAll<HTMLElement>('.px-count')].filter(
-      (other) => other.dataset.count?.split(':')[0] === kind && other.offsetParent !== null,
-    );
-    const next = groups[neighbourCountIndex(key, groups.indexOf(group), groups.length) ?? -1];
-    if (!next) {
-      return false;
-    }
-    const dir = (document.activeElement as HTMLElement | null)?.dataset.countDir ?? '1';
-    const buttons = [...next.querySelectorAll<HTMLButtonElement>('button[data-count-dir]')].filter((button) => !button.disabled);
-    (buttons.find((button) => button.dataset.countDir === dir) ?? buttons[0])?.focus();
-    return true;
-  }
-
-  /**
-   * Moves one count selector by `delta`, wherever it stands. A selector's
-   * ceiling is already every real limit cut down, so a move that lands is
-   * accepted as asked and one that cannot go anywhere says why on the status
-   * line rather than doing nothing - the same words the plus carries when it
-   * is inert.
-   */
-  private stepCount(group: HTMLElement | null, delta: number): void {
-    if (!group) {
-      return;
-    }
-    const [kind, ...rest] = (group.dataset.count ?? '').split(':');
-    const id = rest.join(':');
-    const value = Number(group.dataset.countValue);
-    const min = Number(group.dataset.countMin);
-    const max = Number(group.dataset.countMax);
-    const target = clampCount(value + delta, min, max);
-    if (target === value) {
-      const step = group.querySelector<HTMLElement>(`[data-count-dir="${delta > 0 ? 1 : -1}"]`);
-      if (delta > 0) {
-        this.refuse(step?.dataset.help ?? 'That is as many as there is room for.');
-      } else if (delta < 0 && step?.dataset.help) {
-        this.refuse(step.dataset.help);
-      }
-      return;
-    }
-    if (kind === 'buy' || kind === 'barter') {
-      this.counterCounts.set(`${kind}:${id}`, target);
-      audioManager.play('select');
-    } else {
-      return;
-    }
-    this.render();
-  }
-
-  /**
    * Every room is headed with the name over the door the player walked through
    * (`base/doors.ts`), because the two being different is the one thing a
    * walkable base can get wrong that a lobby could not: a building captioned
@@ -1176,7 +1036,6 @@ export class HubScene extends Phaser.Scene {
 
   private get heading(): string {
     if (this.view === 'reselect') return 'Swap your partner';
-    if (this.view === 'trader') return 'Bill’s Cottage';
     if (this.view === 'wallmap') return this.wallMapInspect ? worldMapName(this.wallMapInspect) : 'The wall map';
     if (this.view === 'daycare') return 'Day-Care';
     if (this.view === 'trades') return 'The Trader';
@@ -1208,7 +1067,7 @@ export class HubScene extends Phaser.Scene {
 
   private render(): void {
     const root = this.overlay.root;
-    // Bill's shelf stands on the wood floor (`WOOD_FLOOR_VIEWS`).
+    // Some of them stand on the wood floor (`WOOD_FLOOR_VIEWS`).
     root.classList.toggle('wood-floor', WOOD_FLOOR_VIEWS.includes(this.view));
     // A redraw of the screen already showing keeps its lists where they were
     // scrolled (`MenuOverlay.redraw`); arriving at another screen starts it at
@@ -1237,10 +1096,6 @@ export class HubScene extends Phaser.Scene {
       aside:
         this.view === 'reselect'
             ? undefined
-            : // At Bill's counter the money is FireRed's MONEY box instead
-              // (`money` below), as a Poké Mart has it.
-              this.view === 'trader'
-                ? undefined
                 : this.view === 'wallmap'
                   ? this.wallMapAside()
                   // A friend's room is about a friend, not the chest: its count of
@@ -1255,10 +1110,6 @@ export class HubScene extends Phaser.Scene {
                     // "7 items" over three Potions and three Poké Balls read
                     // as a miscount (playtest 6).
                     : `${this.stashPokemon.length} Pokémon · ${this.stashItems.length} ${this.stashItems.length === 1 ? 'kind' : 'kinds'} of item`,
-      // The one fact every deal at Bill's counter turns on, in the top corner
-      // rather than a line inside a pane that scrolls away from the row being
-      // priced, and big enough to be read at a glance (the captain, 28 Nov 2026).
-      ...(this.view === 'trader' ? { money: moneyHeld(this.stash) } : {}),
       body: this.content(),
       hints: this.hints,
       status: this.status || undefined,
@@ -1267,24 +1118,6 @@ export class HubScene extends Phaser.Scene {
       this.overlay.redraw(markup);
     } else {
       root.innerHTML = markup;
-    }
-    // A keeper's room, as the yard draws it for this save (`ui/roomPicture.ts`).
-    root.querySelectorAll<HTMLCanvasElement>('canvas[data-room-picture]').forEach((canvas) => {
-      const built = this.builtRoom(canvas.dataset.roomPicture ?? '');
-      if (built) {
-        drawRoomPicture(
-          canvas,
-          built,
-          (key) => (this.textures.exists(key) ? (this.textures.get(key).getSourceImage() as CanvasImageSource) : undefined),
-          (index) => roomPosterPicture(this.savedGame, built.posters[index]),
-        );
-      }
-    });
-    // Once painted, so the floor it is framed in can be read off the room.
-    if (typeof getComputedStyle === 'function' && root.querySelector('.room-pic')) {
-      const unit = (): number => Number.parseFloat(getComputedStyle(root).getPropertyValue('--u')) || 0;
-      fitRoomPictures(root, unit());
-      watchRoomPictures(root, unit);
     }
     const on = (selector: string, handler: (button: HTMLButtonElement, event: MouseEvent) => void): void => {
       root.querySelectorAll<HTMLButtonElement>(selector).forEach((button) => {
@@ -1336,43 +1169,7 @@ export class HubScene extends Phaser.Scene {
     on('[data-swap-confirm]', (_button, event) => {
       if (!this.clickedTooSoon(event, '[data-swap-cancel]')) this.confirmSwap();
     });
-    // Money and the trip's ration are spent for good, so a shelf row asks
-    // before it buys, as the barters below do: a double ENTER on a Potion
-    // bought two and spent a TRUSTED save's whole ration while the status line
-    // said "Bought one" (the midgame bug hunt of 11 Nov 2026).
-    on('[data-buy]', (button) => rerender(() => { this.traderArmed = stockDeal(button.dataset.buy!); this.armRelease(); }));
-    on('[data-buy-confirm]', (button, event) => {
-      if (this.clickedTooSoon(event, '[data-deal-cancel]')) return;
-      const itemId = button.dataset.buyConfirm!;
-      const count = this.counterCounts.get(`buy:${itemId}`) ?? 1;
-      this.counterCounts.delete(`buy:${itemId}`);
-      this.traderArmed = undefined;
-      this.traderLastDeal = itemId;
-      this.dealAtCounter(() => this.saveManager.buyTraderStock(itemId, count));
-    });
-    // Found goods are gone for good, so the row asks before it takes them: the
-    // first press arms the deal and the second is a different button, with the
-    // cursor on the one that keeps them (`armedDeal`).
-    on('[data-barter]', (button) => rerender(() => { this.traderArmed = button.dataset.barter; this.armRelease(); }));
     on('[data-deal-cancel]', () => this.putDealDown());
-    on('[data-barter-confirm]', (button, event) => {
-      if (this.clickedTooSoon(event, '[data-deal-cancel]')) return;
-      const barterId = button.dataset.barterConfirm!;
-      const count = this.counterCounts.get(`barter:${barterId}`) ?? 1;
-      this.counterCounts.delete(`barter:${barterId}`);
-      this.traderArmed = undefined;
-      this.traderLastDeal = barterId;
-      this.dealAtCounter(() => this.saveManager.takeTraderBarter(barterId, count));
-    });
-    on('[data-count-dir]', (button, event) =>
-      this.stepCount(button.closest<HTMLElement>('.px-count'), Number(button.dataset.countDir) * (event.shiftKey ? COUNT_BIG_STEP : 1)),
-    );
-    on('[data-berth]', () => rerender(() => { this.traderArmed = BERTH_DEAL; this.armRelease(); }));
-    on('[data-berth-confirm]', (_button, event) => {
-      if (this.clickedTooSoon(event, '[data-deal-cancel]')) return;
-      this.traderArmed = undefined;
-      this.dealAtCounter(() => this.saveManager.buyTraderBerth());
-    });
     on('[data-refused]', (button) => this.setStatus(button.dataset.refused));
     on('[data-wall-map]', (button) =>
       rerender(() => {
@@ -1388,12 +1185,12 @@ export class HubScene extends Phaser.Scene {
     on('[data-day-care-leave]', (button, event) => {
       if (!fromMouse(event)) this.leaveAtDayCare(button.dataset.dayCareLeave!);
     });
-    // A trade of his is for good, so the row asks before it is made, as Bill's
-    // barters do: the first press arms it, and the second is a different button.
+    // A trade of his is for good, so the row asks before it is made: the first
+    // press arms it, and the second is a different button.
     // The chip that asked stays on the card, so the cursor would stay on it,
     // scrolled out of sight under the card's MORE, and a second press asked
     // again rather than reaching the bar (scenario loop, 23 Nov 2026). It goes
-    // to KEEP IT, where the shelf's and the barters' own questions leave it.
+    // to KEEP IT.
     on('[data-trade]', (button, event) => {
       // A mouse drags the Pokémon onto him instead (`hubDrop`).
       if (!fromMouse(event)) this.armTrade(button.dataset.trade!);
@@ -1421,35 +1218,8 @@ export class HubScene extends Phaser.Scene {
     return undefined;
   }
 
-  /** The room last built for a picture, and the save it was built from: built again only when the save is. */
-  private builtRooms: { readonly game: RestoredGame; readonly rooms: Map<string, BuiltRoom> } | undefined;
-
-  /** A room of the base as this save has it, for its keeper's screen to show. */
-  private builtRoom(id: string): BuiltRoom | undefined {
-    const room = roomNamed(id);
-    if (!room || !this.savedGame) {
-      return undefined;
-    }
-    if (this.builtRooms?.game !== this.savedGame) {
-      this.builtRooms = { game: this.savedGame, rooms: new Map() };
-    }
-    let built = this.builtRooms.rooms.get(id);
-    if (!built) {
-      built = buildRoom(room, this.savedGame);
-      this.builtRooms.rooms.set(id, built);
-    }
-    return built;
-  }
-
-  /** The markup for a keeper's room as a picture; painted once the screen is on the page. */
-  private roomPicture(id: string, label: string): string {
-    const built = this.builtRoom(id);
-    return built ? roomPictureMarkup(built, label) : '';
-  }
-
   private content(): string {
     if (this.view === 'reselect') return this.reselectView();
-    if (this.view === 'trader') return this.traderView();
     if (this.view === 'wallmap') return this.wallMapView();
     if (this.view === 'daycare') return this.dayCareView();
     if (this.view === 'trades') return this.tradesView();
@@ -2025,360 +1795,6 @@ export class HubScene extends Phaser.Scene {
    * it says how far along the base is so the card is a standing goal rather
    * than a door the player has to open to find out.
    */
-  /** What Bill is looking at: this save's vault, record and trip. */
-  private get traderCounter(): TraderCounter {
-    return {
-      stash: this.stash,
-      progress: traderProgressOf(this.savedGame.raidProgress),
-      rationUsed: this.savedGame.traderRationUsed,
-      berthPaid: this.savedGame.traderBerthPaid,
-    };
-  }
-
-  /**
-   * The boat: the two halves of what he does.
-   *
-   * They are two windows and never one list, because the whole design rests on
-   * the difference - the shelf is money and supplies and is rationed, the
-   * barter table is found goods for the things money may not buy. A player who
-   * cannot see which is which will read the screen as a shop.
-   */
-  private traderView(): string {
-    const counter = this.traderCounter;
-    // A small counter: only the few things on his shelves (`base/billGoods.ts`),
-    // and nothing he keeps back is shown at all, in the order they stand there.
-    const onShow = goodsOnShow(counter);
-    const stockOffers = traderStockOffers(counter);
-    const barterOffers = traderBarterOffers(counter);
-    const stock = onShow.flatMap((good) =>
-      good.kind === 'stock' ? stockOffers.filter((offer) => offer.item.itemId === good.itemId) : [],
-    );
-    const barters = onShow.flatMap((good) =>
-      good.kind === 'barter' ? barterOffers.filter((offer) => offer.barter.id === good.barterId) : [],
-    );
-    const berthOut = onShow.some((good) => good.kind === 'berth');
-    // Where the cursor lands on this screen - and nowhere, while a deal is
-    // asking: `refocus` takes the *first* `data-cursor-start` in the document,
-    // so a card still carrying one took the cursor off the armed question and
-    // the second press of the key that armed the deal bought a Poke Ball.
-    // After a deal, back on the card just dealt while it is still open: the
-    // cursor jumped to the first open card, once onto a barter for Lamp oil,
-    // where a second ENTER for another Poké Ball would have armed the swap
-    // (the harbour critic tour, 26 Nov 2026).
-    const dealtAgain =
-      this.traderLastDeal === undefined
-        ? undefined
-        : (stock.find((offer) => offer.refusal === undefined && offer.item.itemId === this.traderLastDeal) ??
-          barters.find((offer) => offer.refusal === undefined && offer.barter.id === this.traderLastDeal));
-    const first =
-      this.traderArmed !== undefined
-        ? undefined
-        : (dealtAgain ??
-          stock.find((offer) => offer.refusal === undefined) ??
-          barters.find((offer) => offer.refusal === undefined));
-    const firstId = first === undefined ? undefined : 'item' in first ? first.item.itemId : first.barter.id;
-    // The one card on the right answers for whichever card the cursor is on
-    // (`MenuOverlay.showDetailFor`): none of the card rows holds a pane, so the
-    // panes are swapped across the whole screen.
-    const shownId = this.traderArmed ?? firstId ?? stock[0]?.item.itemId;
-
-    const shelf = [
-      ...stock.map((offer) => this.stockCard(counter, offer, offer === first)),
-      ...(berthOut ? [this.berthCard(counter)] : []),
-    ].join('');
-    const shelfPane = pixelWindow(`<div class="trader-cards px-scroll">${shelf}</div>`, {
-      className: 'objectives-panel trader-shelf',
-      heading: 'For money',
-    });
-    const table = barters.map((offer) => this.barterCard(counter, offer, offer === first)).join('');
-    // The trades only once the player has brought home something he wants.
-    const tablePane =
-      barters.length === 0
-        ? ''
-        : pixelWindow(`<div class="trader-cards is-parts px-scroll">${table}</div>`, {
-            className: 'objectives-panel trader-table',
-            heading: 'For parts',
-          });
-    const details = [
-      ...stock.map((offer) => this.stockDetail(counter, offer, offer.item.itemId === shownId)),
-      ...(berthOut ? [this.berthDetail(counter, shownId === BERTH_DEAL)] : []),
-      ...barters.map((offer) => this.barterDetail(offer, offer.barter.id === shownId)),
-    ].join('');
-    const detailCard = `<section class="px-window trader-detail-card">${details}</section>`;
-    return `<main class="px-body trader-layout"><div class="trader-goods">${shelfPane}${tablePane}</div><div class="trader-side">${detailCard}${this.billCard()}</div></main>`;
-  }
-
-  /** Bill himself, in his room: the cottage as the yard draws it, and nothing else. */
-  private billCard(): string {
-    return `<section class="px-window trader-standing">${this.roomPicture('bills-cottage', 'Bill in his cottage')}</section>`;
-  }
-
-  /** A card on his shelf: the thing, big, its name, and its price on a gold tag. */
-  private stockCard(counter: TraderCounter, offer: TraderStockOffer, start: boolean): string {
-    const id = offer.item.itemId;
-    const name = this.itemName(id);
-    const limit = traderStockLimit(counter, offer.item);
-    const open = offer.refusal === undefined && limit > 0;
-    const count = open ? clampCount(this.counterCounts.get(`buy:${id}`) ?? 1, 1, limit) : 1;
-    const total = formatMoney(offer.item.price * count);
-    if (open && this.traderArmed === stockDeal(id)) {
-      const left = rationLeft(counter);
-      return this.armedDeal({
-        id,
-        icon: itemIcon(id, name),
-        name: count > 1 ? `${name} ×${count}` : name,
-        question: `Pay ${total} for ${count === 1 ? withArticle(name) : `${count} ${name}s`}?${offer.item.rationed && count === left ? " That's your last till you raid." : ''}`,
-        confirm: `data-buy-confirm="${id}"`,
-        confirmLabel: 'Buy',
-        confirmHelp: `Spends ${total} of your ${formatMoney(moneyHeld(this.stash))}.`,
-        tone: 'primary',
-      });
-    }
-    const short = offer.refusal === 'money-short' || moneyHeld(this.stash) < offer.item.price * count;
-    const price = `<span class="price-tag${open ? '' : ' is-off'}${short ? ' is-short' : ''}">${total}</span>`;
-    const art = `<span class="trader-art">${itemIcon(id, name)}</span>`;
-    const label = `<strong class="px-name">${name}${count > 1 ? ` ×${count}` : ''}</strong>`;
-    if (open) {
-      const ceiling = offer.item.rationed
-        ? limit === 1
-          ? "That's all till you raid"
-          : `Up to ${limit} till you raid`
-        : // "Buy 1 Poké Ball for ₽90. Your money covers 7." was a till receipt
-          // talking (the first-missions hunt, 6 Dec 2026).
-          limit === 1
-          ? "It's all you can afford"
-          : `You can afford ${limit}`;
-      const help = `Buy ${count === 1 ? withArticle(name) : itemAmountFor(id, count)} for ${total}. ${ceiling}.`;
-      // The card buys; how many is the < 1 > in the card on the right, a
-      // control of its own that Tab crosses to.
-      return `<div class="trader-slot"><button class="px-window px-card trader-card" data-buy="${id}" data-shows="${id}" data-help="${escapeAttribute(help)}"${start ? ' data-cursor-start' : ''}>${art}${label}${price}</button></div>`;
-    }
-    // Never `disabled`: the cursor has to reach a card to say why it is shut.
-    const wiring = `data-refused="${escapeAttribute(offer.message ?? '')}" aria-disabled="true" data-help="${escapeAttribute(offer.message ?? '')}"`;
-    const state = offer.refusal === 'money-short' ? 'is-short' : 'is-locked';
-    return `<div class="trader-slot"><button class="px-window px-card trader-card ${state}" ${wiring} data-shows="${id}">${art}${label}${price}</button></div>`;
-  }
-
-  /**
-   * The berth, at the end of his shelf: one more column of RESCUE, this raid
-   * only - the words that keep it apart from Brock's locker, which is the same
-   * column for good.
-   */
-  private berthCard(counter: TraderCounter): string {
-    const offer = checkBerth(counter);
-    const paid = offer.refusal === 'already-paid';
-    if (this.traderArmed === BERTH_DEAL) {
-      return this.armedDeal({
-        id: BERTH_DEAL,
-        icon: iconMarkup('supply-crate', 'Rescue shelf'),
-        name: 'Rescue shelf',
-        question: `Pay ${formatMoney(TRADER_BERTH_PRICE)} for one raid, used or not?`,
-        confirm: 'data-berth-confirm',
-        confirmLabel: 'Pay for it',
-        confirmHelp: `Spends ${formatMoney(TRADER_BERTH_PRICE)} on the coming raid.`,
-      });
-    }
-    const wiring = paid
-      ? `data-refused="${escapeAttribute(offer.message ?? '')}" aria-disabled="true" data-help="${escapeAttribute(offer.message ?? '')}"`
-      : offer.refusal === undefined
-        ? `data-berth data-help="${escapeAttribute('Two more squares in RESCUE for one raid. Brock builds them for good.')}"`
-        : `data-refused="${escapeAttribute(offer.message ?? '')}" aria-disabled="true" data-help="${escapeAttribute(offer.message ?? '')}"`;
-    const state = paid ? 'is-secured' : offer.refusal === undefined ? '' : offer.refusal === 'money-short' ? 'is-short' : 'is-locked';
-    const price = paid
-      ? pixelTag('Paid', 'secure', true)
-      : `<span class="price-tag${offer.refusal === undefined ? '' : ' is-off'}">${formatMoney(TRADER_BERTH_PRICE)}</span>`;
-    return `<div class="trader-slot"><button class="px-window px-card trader-card ${state}" ${wiring} data-shows="${BERTH_DEAL}"><span class="trader-art">${iconMarkup('supply-crate', 'Rescue shelf')}</span><strong class="px-name">Rescue shelf</strong><span class="trader-limit">This raid</span>${price}</button></div>`;
-  }
-
-  /** A card on his barter table: the thing, big, its name, and the parts it takes as tags. */
-  private barterCard(counter: TraderCounter, offer: TraderBarterOffer, start: boolean): string {
-    const { barter } = offer;
-    const taken = offer.refusal === 'already-taken';
-    const limit = traderBarterLimit(counter, barter);
-    const repeats = offer.refusal === undefined && !barter.once && limit > 1;
-    const count = repeats ? clampCount(this.counterCounts.get(`barter:${barter.id}`) ?? 1, 1, limit) : 1;
-    const takes = barter.takes.map((stack) => ({ ...stack, quantity: stack.quantity * count }));
-    if (this.traderArmed === barter.id) {
-      return this.armedDeal({
-        id: barter.id,
-        icon: iconMarkup(barter.icon, barter.name),
-        name: count > 1 ? `${barter.name} ×${count}` : barter.name,
-        question: `Hand over ${itemAmountsFor(takes)} for good?`,
-        confirm: `data-barter-confirm="${barter.id}"`,
-        confirmLabel: 'Hand it over',
-        confirmHelp: `Spends ${escapeAttribute(itemAmountsFor(takes))} for good.`,
-      });
-    }
-    const parts = taken
-      ? pixelTag('Traded', 'secure', true)
-      : `<span class="part-tags">${takes
-          .map(({ itemId, quantity }) => this.partTag(itemId, quantity, this.stash.itemCount(itemId)))
-          .join('')}</span>`;
-    const help = this.barterHelp(offer, count);
-    const wiring =
-      offer.refusal === undefined
-        ? `data-barter="${barter.id}" data-help="${escapeAttribute(help)}"`
-        : `data-refused="${escapeAttribute(offer.message ?? '')}" aria-disabled="true" data-help="${escapeAttribute(help)}"`;
-    const state = taken ? ' is-secured' : offer.refusal === undefined ? '' : offer.refusal === 'goods-short' ? ' is-short' : ' is-locked';
-    const card = `<button class="px-window px-card trader-card${state}" ${wiring} data-shows="${barter.id}"${start ? ' data-cursor-start' : ''}><span class="trader-art">${iconMarkup(barter.icon, barter.name)}</span><strong class="px-name">${barter.name}${count > 1 ? ` ×${count}` : ''}</strong>${parts}</button>`;
-    return `<div class="trader-slot">${card}</div>`;
-  }
-
-  /** What the help bar says on a barter's card, for how many of it. */
-  private barterHelp(offer: TraderBarterOffer, count: number): string {
-    const { barter } = offer;
-    const takes = barter.takes.map((stack) => ({ ...stack, quantity: stack.quantity * count }));
-    return offer.refusal === undefined
-      ? `Hand over ${itemAmountsFor(takes)} for ${count === 1 ? withArticle(barter.name) : `${count} ${barter.name}s`}.`
-      : offer.message ?? '';
-  }
-
-  /** One part a deal or a build takes, as a tag (`ui/shopCard.ts`). */
-  private partTag(itemId: string, quantity: number, held: number): string {
-    return partTag(itemIcon(itemId, this.itemName(itemId)), quantity, held);
-  }
-
-  /**
-   * The card on the right for a thing on his shelf: the thing big, how many
-   * (the < 1 > count, Left and Right as on every count), the money before and
-   * after, one line of what it does, and the key that buys it.
-   */
-  private stockDetail(counter: TraderCounter, offer: TraderStockOffer, shown: boolean): string {
-    const { item } = offer;
-    const held = moneyHeld(this.stash);
-    const limit = traderStockLimit(counter, item);
-    const open = offer.refusal === undefined && limit > 0;
-    const count = open ? clampCount(this.counterCounts.get(`buy:${item.itemId}`) ?? 1, 1, limit) : 1;
-    const cost = item.price * count;
-    const name = this.itemName(item.itemId);
-    const help = `Buy ${count === 1 ? withArticle(name) : itemAmountFor(item.itemId, count)} for ${formatMoney(cost)}.`;
-    // The count is a control in the card, so it carries the card's own
-    // `data-shows` and the cursor moving into it keeps this card up.
-    const pick = open
-      ? `<span class="shop-pick" data-shows="${item.itemId}">${countSelector({ kind: 'buy', id: item.itemId, label: name, value: count, min: 1, max: limit, help, limit: traderStockLimitReason(counter, item) })}</span>`
-      : '';
-    return shopCardPane({
-      id: item.itemId,
-      shown,
-      head: { title: name, note: `${formatMoney(item.price)} each`, tone: 'gold' },
-      art: itemIcon(item.itemId, name),
-      show: `<div class="shop-money">${pick}${this.moneyLine(held, cost)}</div>`,
-      line: getItemById(item.itemId)?.description ?? name,
-      ...(offer.refusal === undefined ? {} : { blocked: offer.message ?? '' }),
-      ...(open ? { go: { key: 'ENTER', label: count === 1 ? 'Buy one' : `Buy ${count}` } } : {}),
-    });
-  }
-
-  /** The purse before and after, as the number it will roll down to: ₽640 ▸ ₽550. */
-  private moneyLine(held: number, cost: number): string {
-    return `<p class="shop-roll">${itemIcon(CURRENCY_ITEM_ID, this.itemName(CURRENCY_ITEM_ID))}<span>${formatMoney(held)}</span><span class="shop-roll-to"><span class="shop-arrow"></span><strong class="${held < cost ? 'is-short' : ''}">${formatMoney(Math.max(0, held - cost))}</strong></span></p>`;
-  }
-
-  /** The locker shelf, whole: what it adds to the coming raid and the money it leaves. */
-  private berthDetail(counter: TraderCounter, shown: boolean): string {
-    const offer = checkBerth(counter);
-    const paid = offer.refusal === 'already-paid';
-    const squares = berthSquares(this.flow.secureGrid);
-    return shopCardPane({
-      id: BERTH_DEAL,
-      shown,
-      head: { title: 'Rescue shelf', note: paid ? 'Paid' : 'This raid', tone: 'gold' },
-      art: iconMarkup('supply-crate', 'Rescue shelf'),
-      show: paid ? '' : `<div class="shop-money">${this.moneyLine(moneyHeld(this.stash), TRADER_BERTH_PRICE)}</div>`,
-      line: `+${squares} safe squares, this raid.`,
-      ...(paid || offer.refusal === undefined ? {} : { blocked: offer.message ?? '' }),
-      ...(offer.refusal === undefined ? { go: { key: 'ENTER', label: 'Rent it' } } : {}),
-    });
-  }
-
-  /** The card on the right for a barter: the thing big, the parts it takes as tags, and the key. */
-  private barterDetail(offer: TraderBarterOffer, shown: boolean): string {
-    const { barter } = offer;
-    const taken = offer.refusal === 'already-taken';
-    const limit = traderBarterLimit(this.traderCounter, barter);
-    const repeats = offer.refusal === undefined && !barter.once && limit > 1;
-    const count = repeats ? clampCount(this.counterCounts.get(`barter:${barter.id}`) ?? 1, 1, limit) : 1;
-    const goods = barter.takes.map(({ itemId }) => this.itemName(itemId).toLowerCase()).join(' and ');
-    const pick = repeats
-      ? `<span class="shop-pick" data-shows="${barter.id}">${countSelector({ kind: 'barter', id: barter.id, label: barter.name, value: count, min: 1, max: limit, help: this.barterHelp(offer, count), limit: `Your ${goods} cover ${limit} at most.` })}</span>`
-      : '';
-    const parts = taken
-      ? ''
-      : partTags(
-          barter.takes.map(({ itemId, quantity }) => ({
-            icon: itemIcon(itemId, this.itemName(itemId)),
-            quantity: quantity * count,
-            held: this.stash.itemCount(itemId),
-          })),
-          'You hand over',
-        );
-    return shopCardPane({
-      id: barter.id,
-      shown,
-      head: { title: barter.name, note: taken ? 'Traded' : barter.once ? 'Only one' : 'For parts', tone: 'gold' },
-      art: iconMarkup(barter.icon, barter.name),
-      ...(pick ? { show: `<div class="shop-money">${pick}</div>` } : {}),
-      line: getItemById(barter.gives.itemId)?.description ?? barterDetailOnOffer(barter),
-      parts,
-      ...(taken || offer.refusal === undefined ? {} : { blocked: offer.message ?? '' }),
-      ...(offer.refusal === undefined ? { go: { key: 'ENTER', label: 'Trade' } } : {}),
-    });
-  }
-
-  /**
-   * A deal asked again before it is struck.
-   *
-   * Found goods and a berth are spent
-   * for good on one press, so each is asked twice, without a screen of its
-   * own: the row becomes the question and two buttons, with the cursor on the
-   * one that changes nothing - because the key that armed the deal is still
-   * under the player's finger, which is why `trainerChallengePrompt` opens on
-   * BACK AWAY. The shelf asks too: a Potion for Pokedollars is an ordinary
-   * purchase, but the money and the trip's ration are spent for good, and a
-   * shelf that bought on the press bought twice on a double ENTER. Its BUY is
-   * the plain primary button, because spending money is not a loss the way
-   * handing over found goods is.
-   */
-  private armedDeal(deal: {
-    readonly id: string;
-    readonly icon: string;
-    readonly name: string;
-    readonly question: string;
-    readonly confirm: string;
-    readonly confirmLabel: string;
-    readonly confirmHelp: string;
-    readonly tone?: 'danger' | 'primary';
-  }): string {
-    return `<div class="px-pair px-arming" data-shows="${deal.id}"><div class="px-row has-icon px-tall">${deal.icon}<span class="px-row-main"><strong class="px-name">${deal.name}</strong><small class="px-wrap px-warning">${deal.question}</small></span></div><div class="px-bar-actions"><button class="px-window px-button" data-deal-cancel data-cursor-start data-shows="${deal.id}" data-help="Nothing changes.">Not now</button><button class="px-window px-button is-${deal.tone ?? 'danger'}" ${deal.confirm} data-shows="${deal.id}" data-help="${deal.confirmHelp}">${deal.confirmLabel}</button></div></div>`;
-  }
-
-  /**
-   * One deal across the counter. Every path through it reloads the save the
-   * deal was struck against, because the vault it spends is the stored one and
-   * the screen is only a picture of it.
-   */
-  private dealAtCounter(deal: () => { readonly ok: boolean; readonly message: string }): void {
-    const before = moneyHeld(this.stash);
-    const result = deal();
-    let after = before;
-    if (result.ok) {
-      const reloaded = this.saveManager.load();
-      if (reloaded) {
-        const view = this.view;
-        this.applyLoadedGame(reloaded);
-        this.view = view;
-      }
-      after = moneyHeld(this.stash);
-      // Money over the counter is a coin's sound; parts handed over are a deal.
-      audioManager.play(after < before ? 'coinToss' : 'confirm');
-    } else {
-      audioManager.play('cancel');
-    }
-    this.setStatus(result.message);
-    if (after < before) {
-      rollMoneyBox(this.overlay?.root, before, after, (delay, run) => this.time.delayedCall(delay, run));
-    }
-  }
 
   private reselectView(): string {
     const spare = this.sparePartner;
@@ -2614,10 +2030,6 @@ export class HubScene extends Phaser.Scene {
   private reloadAfterFailedWrite(message: string): void {
     this.readTheGameAgain();
     this.refuse(message);
-  }
-
-  private itemName(itemId: string): string {
-    return ITEM_DEFINITIONS.find((item) => item.id === itemId)?.displayName ?? itemId;
   }
 
   /**

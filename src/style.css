@@ -8364,13 +8364,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui.wood-floor .px-body .part-tag {
   color: var(--raised-ink);
 }
-/* The same for a card on Bill's shelf: under the cursor it is lit, and one kept
-   safe is washed green. */
-.pixel-ui.wood-floor .px-body .trader-card:is(:focus, .is-secured) {
-  --ink: var(--raised-ink);
-  --ink-soft: var(--raised-ink-soft);
-  color: var(--ink);
-}
 /* What it takes: the gold strip's small word and a HAVE tag are written on
    gold and on a green wash, so in the plate's ink, not the floor's pale ones. */
 .pixel-ui.wood-floor .px-body .bq-takes.is-gold .px-heading small {
@@ -9857,6 +9850,114 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   }
 }
 
+/* --- BILL'S SHOP (`ui/billCounterScreen.ts`, `scenes/BillScene.ts`): his goods
+   on his counter with their prices, and him behind it with the one looked at
+   over his head, or held out over the player's bag (`.is-held-out`), where it
+   is cut off at the near lip as it falls in. --------------------------------- */
+.pixel-ui .kit-room .bill-money {
+  right: calc(var(--u) * 4);
+  top: calc(var(--u) * 4);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+  height: calc(var(--u) * 17);
+  margin: 0;
+  padding: 0 calc(var(--u) * 6) 0 calc(var(--u) * 3);
+  color: var(--kit-cream);
+  background: var(--kit-ink);
+  box-shadow:
+    inset 0 0 0 var(--u) var(--kit-ink),
+    inset 0 0 0 calc(var(--u) * 2) #5a4d3a;
+}
+.pixel-ui .kit-room .bill-money > b {
+  font-weight: 400;
+}
+.pixel-ui .kit-room.is-touch .bill-money {
+  right: calc(var(--u) * 3);
+  top: calc(var(--u) * 3);
+  height: calc(var(--u) * var(--tip));
+}
+.pixel-ui .kit-room .bill-him {
+  overflow: hidden;
+  pointer-events: none;
+}
+.pixel-ui .kit-room .bill-him > img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% * var(--poses));
+  height: 100%;
+  image-rendering: pixelated;
+}
+.pixel-ui .kit-room.is-held-out .bill-him > img {
+  left: -100%;
+}
+.pixel-ui .kit-room .bill-good,
+.pixel-ui .kit-room .bill-good:is(:focus, :hover) {
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+.pixel-ui .kit-room .bill-thing {
+  display: block;
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 16);
+}
+.pixel-ui .kit-room .bill-good > .bill-thing {
+  position: absolute;
+  left: calc(50% - var(--u) * 8);
+  top: calc(var(--u) * (var(--stands) - 16));
+}
+.pixel-ui .kit-room :is(.bill-thing, .bill-held) :is(.item-icon, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.pixel-ui .kit-room .bill-good.is-lifted > .bill-thing {
+  visibility: hidden;
+}
+.pixel-ui .kit-room .bill-good > .price-tag {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--u) * (var(--stands) + 2));
+  height: calc(var(--u) * 11);
+  margin: 0;
+  padding: 0 calc(var(--u) * 2);
+  line-height: calc(var(--u) * 11);
+  color: var(--kit-ink);
+  background: var(--kit-gold);
+  box-shadow: inset 0 0 0 var(--u) var(--kit-ink);
+  translate: -50% 0;
+}
+.pixel-ui .kit-room .bill-good > .price-tag.is-off {
+  color: #d8d0c8;
+  background: #6c6474;
+}
+.pixel-ui .kit-room .bill-near {
+  overflow: hidden;
+  cursor: pointer;
+}
+.pixel-ui .kit-room .bill-held {
+  position: absolute;
+  left: calc(50% - var(--u) * 16);
+  top: calc(var(--u) * var(--over-his-head));
+  width: calc(var(--u) * 32);
+  height: calc(var(--u) * 32);
+  transition: top 0.12s steps(4, end);
+}
+.pixel-ui .kit-room .bill-held.is-on-its-way {
+  visibility: hidden;
+}
+.pixel-ui .kit-room.is-held-out .bill-held {
+  top: calc(var(--u) * var(--over-the-bag));
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-ui .kit-room .bill-held {
+    transition: none;
+  }
+}
+
 /* --- THE POKéDEX (`ui/pokedexView.ts`, `scenes/PokedexScene.ts`) --------------
    All 151 as a grid of FireRed's party icons across the whole window: owned in
    colour, met as a silhouette, never met as an empty ball. Over it the count,
@@ -10425,136 +10526,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   align-items: center;
 }
 
-/* --- Bill's Cottage, as cards with price tags (`HubScene.traderView`) ------ *
-   The round-3 look: what he sells for money and what he swaps for parts as two
-   rows of cards - the thing big, its name, its price on a gold tag or its
-   parts as tags - and on the right one card that answers for the card the
-   cursor is on, over Bill in his own room with how far his trust has come. */
-:where(.pixel-ui) .trader-layout {
-  height: 100%;
-  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 140);
-  grid-template-rows: minmax(0, 1fr);
-}
-:where(.pixel-ui) .trader-goods,
-:where(.pixel-ui) .trader-side {
-  min-height: 0;
-  display: grid;
-  gap: calc(var(--u) * 4);
-}
-:where(.pixel-ui) .trader-goods {
-  grid-template-rows: auto minmax(0, 1fr);
-}
-/* The shelf for parts takes the rest of the column: as tall as its cards, it
-   left a dark band under it (the cynic's row 22). */
-.pixel-ui .trader-goods > .trader-table {
-  align-self: stretch;
-}
-/* And with nothing to trade for parts, the shelf for money is the column's
-   one shelf and takes the whole of it: two cards tall, it left the rest of
-   the column bare black beside Bill's card, in every window (the first
-   session's look, 9 Dec 2026). */
-.pixel-ui .trader-goods > .trader-shelf:only-child {
-  grid-row: 1 / -1;
-  align-self: stretch;
-}
-:where(.pixel-ui) .trader-side {
-  grid-template-rows: auto minmax(0, 1fr);
-}
-.pixel-ui .objectives-panel.trader-shelf,
-.pixel-ui .objectives-panel.trader-table {
-  min-height: 0;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-}
-:where(.pixel-ui) .trader-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 72), 1fr));
-  gap: calc(var(--u) * 4) calc(var(--u) * 3);
-  align-content: start;
-  padding: calc(var(--u) * 2) calc(var(--u) * 2) 0;
-}
-:where(.pixel-ui) .trader-cards > .px-arming {
-  grid-column: 1 / -1;
-}
-/* A small window: the shelf for money took the height it wanted and pushed
-   the shelf for parts off the screen, and Bill's room under the card was cut
-   through his name (800x600). There each shelf has half the height and
-   scrolls under its own MORE; a card is as tall as what is on it; and Bill's
-   standing is his name, his rank and his bar, without the picture of his room. */
-.pixel-ui:is([data-room='tight'], [data-short]) .trader-goods {
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .trader-side {
-  grid-template-rows: minmax(0, 1fr) auto;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .px-card.trader-card {
-  min-height: 0;
-  padding-top: calc(var(--u) * 2);
-  padding-bottom: calc(var(--u) * 2);
-  row-gap: var(--u);
-}
-/* ...and its thing at the icon's own size, so a card for money is whole in half the height. */
-.pixel-ui:is([data-room='tight'], [data-short]) .trader-art .item-icon,
-.pixel-ui:is([data-room='tight'], [data-short]) .trader-art .item-icon img {
-  width: calc(var(--u) * 16);
-  height: calc(var(--u) * 16);
-}
-/* ...and the shelf for parts in two wider columns: three to a row, HM06 ROCK
-   SMASH took two lines and its three parts two more, a card taller than the
-   shelf, and the MORE strip cut its parts through (visual hunt, 5 Dec 2026,
-   800x600). Two to a row, a name and its parts are a line each. */
-.pixel-ui:is([data-room='tight'][data-layout='sheet'], [data-short]) .trader-cards.is-parts {
-  grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 100), 1fr));
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .trader-standing {
-  grid-template-rows: auto;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .trader-standing > .room-pic {
-  display: none;
-}
-:where(.pixel-ui) .trader-slot {
-  display: grid;
-  gap: calc(var(--u) * 2);
-  justify-items: center;
-  /* The card as tall as its row: a card whose name and parts take more lines
-     (HM06 ROCK SMASH) stood taller than the two beside it, a ragged row of
-     cards on FOR PARTS at 1280x720 (the visual hunt, 6 Dec 2026). What is on
-     a card still stands at its top. */
-  align-content: stretch;
-  min-width: 0;
-}
-.pixel-ui .px-card.trader-card {
-  --pad-top: 3;
-  position: relative;
-  width: 100%;
-  min-height: calc(var(--u) * 84);
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  row-gap: calc(var(--u) * 2);
-  padding: calc(var(--u) * 4) calc(var(--u) * 2) calc(var(--u) * 3);
-  text-align: center;
-}
-.pixel-ui .px-card.trader-card > .px-name {
-  text-transform: uppercase;
-  white-space: normal;
-}
-:where(.pixel-ui) .trader-art .item-icon,
-:where(.pixel-ui) .trader-art .item-icon img {
-  width: calc(var(--u) * 32);
-  height: calc(var(--u) * 32);
-}
-.pixel-ui .px-card.trader-card:is(.is-locked, .is-short) {
-  --fill: var(--paper-sunk);
-  color: var(--ink-soft);
-}
-.pixel-ui .px-card.trader-card:is(.is-locked, .is-short) .trader-art {
-  filter: grayscale(1);
-  opacity: 0.55;
-}
-.pixel-ui .px-card.trader-card.is-secured {
-  --fill: var(--safe-wash);
-}
 /* A price is one tag shape: gold for money, white where it cannot be paid. */
 :where(.pixel-ui) .price-tag {
   margin-top: auto;
@@ -10565,24 +10536,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 :where(.pixel-ui) .price-tag.is-off {
   background: var(--paper);
-  color: var(--ink-soft);
-}
-:where(.pixel-ui) .trader-lock,
-:where(.pixel-ui) .trader-limit {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-  padding: 0 calc(var(--u) * 3);
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-/* Locked: the game's own padlock at its own size, in ink on a grey strip. */
-:where(.pixel-ui) .trader-lock {
-  background: var(--mist-2);
-  color: var(--ink);
-}
-:where(.pixel-ui) .trader-limit {
-  background: var(--paper-sunk);
   color: var(--ink-soft);
 }
 /* A part a deal or a build takes: its picture and how many, green where there
@@ -10607,274 +10560,13 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   white-space: nowrap;
 }
 /* A part the base is short of: a chip of what it has against what it takes,
-   "1 of 4" (the cynic's row 22; `ui/shopCard.ts` `partTag`). Grey with none of it, and filled with the
+   "1 of 4" (the cynic's row 22; `ui/partTag.ts`). Grey with none of it, and filled with the
    green of enough from its left as they come in (`partFill`). */
 :where(.pixel-ui) .part-tag.is-short {
   background: linear-gradient(90deg, var(--safe-wash) var(--have, 0%), var(--part-none) var(--have, 0%));
 }
 :where(.pixel-ui) .part-tag small {
   color: inherit;
-}
-
-/* The card on the right answers for the card the cursor is on: its colour
-   strip, the thing big, what it leaves you with, and the key that does it. */
-.pixel-ui .trader-detail-card {
-  min-height: 0;
-  display: grid;
-  align-content: start;
-  padding: calc(var(--u) * 4);
-}
-:where(.pixel-ui) .shop-card {
-  min-height: 0;
-  /* As wide as its column and no wider: Bill's card in his 140-pixel column
-     ran its head strip and its money line seven pixels past the frame (the
-     menu audit's B7). */
-  min-width: 0;
-  display: grid;
-  align-content: start;
-  gap: calc(var(--u) * 4);
-}
-:where(.pixel-ui) .shop-card[hidden] {
-  display: none;
-}
-:where(.pixel-ui) .shop-line {
-  margin: 0;
-}
-:where(.pixel-ui) .shop-parts {
-  display: grid;
-  gap: calc(var(--u) * 2);
-}
-:where(.pixel-ui) .shop-parts .part-tags {
-  justify-content: flex-start;
-  align-items: center;
-}
-/* How many, as the < 1 > of a count: the two ends drawn as arrows. */
-:where(.pixel-ui) .shop-pick .px-count {
-  gap: calc(var(--u) * 3);
-}
-.pixel-ui .shop-pick .px-step {
-  --fill: transparent;
-  --edge: transparent;
-  position: relative;
-  width: calc(var(--u) * 9);
-  height: calc(var(--u) * 12);
-  color: transparent;
-  box-shadow: none;
-}
-.pixel-ui .shop-pick .px-step::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: calc(var(--u) * 3);
-  height: calc(var(--u) * 5);
-  background: var(--ink);
-  mask: var(--px-cursor) center / 100% 100% no-repeat;
-  -webkit-mask: var(--px-cursor) center / 100% 100% no-repeat;
-}
-.pixel-ui .shop-pick .px-step[data-count-dir='-1']::after {
-  transform: scaleX(-1);
-}
-.pixel-ui .shop-pick .px-step[aria-disabled='true']::after {
-  background: var(--mist-2);
-}
-.pixel-ui .shop-pick .px-step:focus::after {
-  background: var(--cursor);
-}
-/* The shop card's blocks of ink lettered in white - a count, its head strip,
-   a key's cap - are drawn in what no floor remaps (`--bar`, `--bar-text`,
-   `--plate`, `--plate-ink`): on the wood floor `--ink` is white and `--paper`
-   is wood, and each of them came out a white block lettered in brown. */
-:where(.pixel-ui) .shop-pick .px-count > b {
-  min-width: calc(var(--u) * 12);
-  padding: 0 calc(var(--u) * 2);
-  background: var(--bar);
-  color: var(--bar-text);
-}
-:where(.pixel-ui) .shop-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--u) * 4);
-  height: calc(var(--u) * 14);
-  margin: calc(var(--u) * -3) calc(var(--u) * -3) 0;
-  padding: 0 calc(var(--u) * 3);
-  background: var(--bar);
-  color: var(--bar-text);
-  text-transform: uppercase;
-  white-space: nowrap;
-  overflow: hidden;
-}
-:where(.pixel-ui) .shop-head.is-gold {
-  background: var(--gold);
-  color: var(--plate-ink);
-}
-:where(.pixel-ui) .shop-head.is-green {
-  background: var(--go);
-  color: var(--bar-text);
-}
-:where(.pixel-ui) .shop-show {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 4);
-  min-width: 0;
-}
-:where(.pixel-ui) .shop-art .item-icon,
-:where(.pixel-ui) .shop-art .item-icon img {
-  width: calc(var(--u) * 48);
-  height: calc(var(--u) * 48);
-}
-:where(.pixel-ui) .shop-money {
-  display: grid;
-  gap: calc(var(--u) * 2);
-  justify-items: start;
-  min-width: 0;
-}
-:where(.pixel-ui) .shop-count {
-  padding: 0 calc(var(--u) * 3);
-  background: var(--bar);
-  color: var(--bar-text);
-}
-:where(.pixel-ui) .shop-roll {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-}
-/* What it comes to, kept with its arrow: where the column is too narrow for the
-   whole line, the arrow and the new sum go under the old one together. */
-:where(.pixel-ui) .shop-roll-to {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-  white-space: nowrap;
-}
-:where(.pixel-ui) .shop-roll strong.is-short {
-  color: var(--red-ink);
-}
-/* A drawn arrow: the face has none. */
-:where(.pixel-ui) .shop-arrow,
-:where(.pixel-ui) .trader-trust-to {
-  flex: none;
-  display: inline-block;
-  width: calc(var(--u) * 3);
-  height: calc(var(--u) * 5);
-  margin: 0 calc(var(--u) * 2);
-  background: var(--ink-soft);
-  mask: var(--px-cursor) center / 100% 100% no-repeat;
-  -webkit-mask: var(--px-cursor) center / 100% 100% no-repeat;
-}
-/* The key and what it does, drawn as the green button the key presses. */
-:where(.pixel-ui) .shop-go {
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--u) * 3);
-  height: calc(var(--u) * 14);
-  padding: 0 calc(var(--u) * 5) 0 calc(var(--u) * 2);
-  background: var(--go);
-  color: var(--bar-text);
-  text-transform: uppercase;
-  box-shadow:
-    0 0 0 var(--u) var(--line),
-    0 calc(var(--u) * 3) 0 0 var(--line);
-}
-:where(.pixel-ui) .shop-key {
-  padding: 0 calc(var(--u) * 2);
-  background: var(--plate);
-  color: var(--plate-ink);
-}
-
-/* Bill in his room, and his trust: one bar, a stretch a standing. */
-.pixel-ui .trader-standing {
-  min-height: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  padding: var(--u);
-}
-:where(.pixel-ui) .trader-trust {
-  display: grid;
-  gap: calc(var(--u) * 2);
-  padding: calc(var(--u) * 3) calc(var(--u) * 3) calc(var(--u) * 2);
-}
-:where(.pixel-ui) .trader-trust-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  text-transform: uppercase;
-}
-:where(.pixel-ui) .trader-rank {
-  padding: 0 calc(var(--u) * 3);
-  background: var(--bar);
-  color: var(--bar-text);
-  text-transform: uppercase;
-}
-:where(.pixel-ui) .trader-trust-bar {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--u);
-  height: calc(var(--u) * 6);
-  background: var(--line);
-  box-shadow: 0 0 0 var(--u) var(--line);
-}
-:where(.pixel-ui) .trader-trust-bar > i {
-  background: linear-gradient(90deg, var(--go) var(--fill), var(--paper-sunk) var(--fill));
-}
-:where(.pixel-ui) .trader-trust > small {
-  display: flex;
-  align-items: center;
-  text-transform: uppercase;
-}
-
-/* A keeper's room, as the yard draws it (`ui/roomPicture.ts`): whole, at the
-   largest whole-number scale that fits its box (`--rs`, `fitRoomPictures`),
-   centred on the game-pixel grid, standing on its window's own wood as a
-   model stands on a table: on the room's wall colour over its
-   floor's it was a small room on a flat sky and olive field (the cynic's row
-   22) - and never a black or white band. */
-:where(.pixel-ui) .room-pic {
-  --rs: 1;
-  position: relative;
-  min-height: calc(var(--u) * 64);
-  height: 100%;
-  overflow: hidden;
-  background: none;
-}
-:where(.pixel-ui) .room-pic-room {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: calc(var(--u) * var(--rw) * var(--rs));
-  height: calc(var(--u) * var(--rh) * var(--rs));
-}
-:where(.pixel-ui) .room-pic-room > canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-}
-:where(.pixel-ui) .room-pic-keeper {
-  position: absolute;
-  left: calc(var(--u) * var(--kx) * var(--rs));
-  top: calc(var(--u) * (var(--ky) + 16) * var(--rs));
-  transform: translateY(-100%);
-}
-.pixel-ui .room-pic-keeper .px-figure {
-  --figure-scale: var(--rs);
-  display: block;
-}
-.pixel-ui:is([data-shallow]) .shop-card {
-  gap: calc(var(--u) * 2);
-}
-/* And the card beside the room closes up, so the key that builds is whole. */
-.pixel-ui:is([data-room='tight'], [data-short]) .trader-detail-card {
-  padding: calc(var(--u) * 3);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .shop-card {
-  gap: calc(var(--u) * 2);
-}
-:where(.pixel-ui) .trader-cards {
-  grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 64), 1fr));
 }
 
 /* --- The controls bar under the game (`ui/controlsBar.ts`) ---------------- *
