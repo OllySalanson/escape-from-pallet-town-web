@@ -167,6 +167,9 @@ export interface Deployment {
   readonly secureArrangement: GridArrangement;
 }
 
+/** What goes before the reason nobody can jump (`DeploymentFlow.notReady`). */
+export const RIM_REFUSED_TITLE = 'Nobody can jump yet';
+
 /** What a save remembers about how the two containers were laid out. */
 export interface LoadoutArrangements {
   readonly bag: GridArrangement;

@@ -12,7 +12,7 @@
 // still all that a raid asks.
 import { mkdirSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
-import { GAME, sceneIs } from './deploy.mjs';
+import { GAME, atTheEdge, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -135,8 +135,7 @@ try {
   };
   const posedUp = () => base(`b.arena.posed.filter((each) => each.visible).length`);
   /**
-   * A save with a raid behind it, as the crowd's section leaves one: a new save's first raid goes
-   * straight over with no card (`hub/firstRaid.ts`), so a section played on its own starts from here.
+   * A save with a raid behind it, as the crowd's section leaves one, for a section played on its own.
    */
   const pastTheFirstRaid = async () => {
     const raids = await page.evaluate(`Object.values(JSON.parse(localStorage.getItem(${JSON.stringify(SAVE)})).raidProgress.raidRecord ?? {}).reduce((sum, each) => sum + each.deployed, 0)`);
@@ -179,8 +178,8 @@ try {
     for (let guard = 0; guard < 16 && (await base('b.dialogBox.visible')); guard += 1) {
       await press('Space', 500);
     }
-    await until(sceneIs('hub'), 'the rim');
-    expect('SPACE on the rim still looks down at once, whatever the crowd is doing', await page.evaluate(sceneIs('hub')));
+    await until(atTheEdge, 'the edge');
+    expect('SPACE on the rim still looks down at once, whatever the crowd is doing', await page.evaluate(atTheEdge));
     await step(400);
     await press('Escape', 500);
     await step(9000);
@@ -244,11 +243,9 @@ try {
     for (let guard = 0; guard < 16 && (await base('b.dialogBox.visible')); guard += 1) {
       await press('Space', 500);
     }
-    await until(sceneIs('hub'), 'the rim');
+    await until(atTheEdge, 'the edge');
     await step(500);
-    // The card opens off JUMP IN: the first ENTER puts the highlight on it (`HubScene.rimEnter`).
-    await press('Enter', 100);
-    await press('Enter', 100);
+    await press('Space', 100);
     for (let frame = 0; frame < 80 && !(await page.evaluate(sceneIs('world'))); frame += 1) {
       await page.keyDown('ArrowLeft');
       await step(100);
@@ -308,11 +305,9 @@ try {
       for (let guard = 0; guard < 16 && (await base('b.dialogBox.visible')); guard += 1) {
         await press('Space', 500);
       }
-      await until(sceneIs('hub'), 'the rim');
+      await until(atTheEdge, 'the edge');
       await step(500);
-      // The card opens off JUMP IN: the first ENTER puts the highlight on it (`HubScene.rimEnter`).
-      await press('Enter', 100);
-      await press('Enter', 100);
+      await press('Space', 100);
       await until(sceneIs('world'), 'the raid');
       for (let guard = 0; guard < 40 && (await world('Boolean(w.arrival)')); guard += 1) {
         await step(100);

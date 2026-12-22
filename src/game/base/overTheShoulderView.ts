@@ -69,9 +69,8 @@ const SCREEN_TEXTURE = 'over-the-shoulder';
 
 export interface EdgeHost {
   readonly scene: Phaser.Scene;
-  readonly playerTexture: string;
-  /** The row of the player's frame their head starts at. */
-  readonly headTop: number;
+  /** How the player is drawn, and the row of their frame their head starts at. */
+  you(): { readonly texture: string; readonly headTop: number };
   /** Whether they stand on the runner, in the gate, rather than along the rail. */
   readonly onTheCarpet: boolean;
   readonly touch: boolean;
@@ -121,6 +120,7 @@ export class OverTheShoulderView {
   private painted = '';
   private backs: Back[] = [];
   private teamKey = '';
+  private headTop = 0;
   private readonly sheetsAsked = new Set<string>();
   private gone = false;
   private readonly marks: Phaser.GameObjects.Graphics;
@@ -247,8 +247,10 @@ export class OverTheShoulderView {
 
   /** The player, whoever is on their cap and the rest beside them, as they stand now. */
   private lineUp(): void {
-    const { scene, playerTexture } = this.host;
-    const key = [playerTexture, ...this.shown.members.map((member) => `${this.sheetOf(member)}${member.rides ? '^' : ''}`)].join('|');
+    const { scene } = this.host;
+    const { texture, headTop } = this.host.you();
+    this.headTop = headTop;
+    const key = [texture, ...this.shown.members.map((member) => `${this.sheetOf(member)}${member.rides ? '^' : ''}`)].join('|');
     if (key === this.teamKey) {
       return;
     }
@@ -261,7 +263,7 @@ export class OverTheShoulderView {
     const beside = this.shown.members.filter(({ rides }) => !rides);
     const places = placesBeside(beside.length);
     this.backs = [
-      { image: make(playerTexture, getIdleFrame('up'), 1, PLAYER_DEPTH), kind: 'you', x: 0, order: 0, member: null, landed: true, gone: false },
+      { image: make(texture, getIdleFrame('up'), 1, PLAYER_DEPTH), kind: 'you', x: 0, order: 0, member: null, landed: true, gone: false },
       ...beside.map((member, order): Back => ({
         image: make(this.sheetOf(member), partnerFrame('up', 0), feet, TEAM_DEPTH - order * 0.01),
         kind: 'beside',
@@ -499,7 +501,7 @@ export class OverTheShoulderView {
       if (back.kind === 'you') {
         back.image.setPosition(Math.round(width / 2), stood + below);
       } else if (back.kind === 'rider') {
-        back.image.setPosition(Math.round(width / 2), youTop + (this.host.headTop + 5) * NEAR_SCALE + below).setFrame(partnerFrame(facing, breath));
+        back.image.setPosition(Math.round(width / 2), youTop + (this.headTop + 5) * NEAR_SCALE + below).setFrame(partnerFrame(facing, breath));
       } else {
         back.image.setPosition(Math.round(width / 2 + back.x), feet + 3 + below).setFrame(partnerFrame(facing, breath));
       }
@@ -594,6 +596,7 @@ export class OverTheShoulderView {
     }
     if (picking) {
       this.drawArrows(g, { x, y, width, height }, this.shown.goals > 1);
+      this.drawUp(g, { x, y, width, height }, 'goal');
     }
     this.ribbonText.setPosition(x + 5 + arrows, y + Math.round((height - this.ribbonText.height) / 2));
     this.touch('goal', { x, y, width, height }, this.shown.goals);
@@ -612,8 +615,10 @@ export class OverTheShoulderView {
     const more = this.shown.places.length > 1;
     this.placeText.setText(this.place.name);
     const wide = Math.ceil(this.placeText.width) + 12 + (more ? 22 : 0);
-    const rect = { x: Math.round((width - wide) / 2), y: 4, width: wide, height: 17 };
+    // A key goes up from here to what else there is to choose, so there is room over it for the arrow that says so.
+    const rect = { x: Math.round((width - wide) / 2), y: !this.host.touch && this.rows.length > 1 ? 7 : 4, width: wide, height: 17 };
     drawPixelWindow(g, rect, { fill: INK, border: GOLD });
+    this.drawUp(g, rect, 'place');
     this.placeText.setPosition(rect.x + 6 + (more ? 11 : 0), rect.y + Math.round((rect.height - this.placeText.height) / 2));
     if (more) {
       this.drawArrows(g, rect, this.rowShown === 'place');
@@ -741,6 +746,20 @@ export class OverTheShoulderView {
     arrow(g, rect.x + rect.width - 5 + nudge, middle, 1, live ? GOLD : GOLD_DIM);
   }
 
+  /** Over what LEFT and RIGHT are changing, while UP has something else on it: a finger has no UP to press. */
+  private drawUp(g: Phaser.GameObjects.Graphics, rect: Rect, row: EdgeRow): void {
+    if (this.host.touch || this.rowShown !== row || this.rows.at(-1) === row) {
+      return;
+    }
+    const x = rect.x + (rect.width >> 1);
+    const y = rect.y - 5 - (Math.floor(this.ms / 380) % 2);
+    g.fillStyle(INK, 1).fillRect(x - 4, y - 1, 9, 5);
+    g.fillStyle(GOLD, 1);
+    for (let at = 0; at < 3; at += 1) {
+      g.fillRect(x - at, y + at, at * 2 + 1, 1);
+    }
+  }
+
   // -- a pointer on it --------------------------------------------------------------------
 
   /** The team under a pointer: who comes is asked by pressing on them. */
@@ -782,7 +801,7 @@ export class OverTheShoulderView {
     return {
       ready: this.readyMs >= 0,
       place: this.place.name,
-      places: places.length,
+      ways: places.map(({ id }) => id),
       chosen,
       row: this.rowShown,
       rows: this.rows,

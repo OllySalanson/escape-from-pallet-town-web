@@ -11,7 +11,7 @@
 // older `main` it takes the same moments before the compass (its checks fail there).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
-import { GAME, SAVE_KEY, jumpIn, openHallPanel, sceneIs, walkIntoBase } from './deploy.mjs';
+import { GAME, SAVE_KEY, edgeShows, goOver, jumpIn, openHallPanel, sceneIs, walkIntoBase } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -153,11 +153,14 @@ try {
     await gameWith(`(save) => { ${hasBeenOut} save.raidProgress.standingContractsBanked = 6; }`);
     await walkIntoBase(page, 'raid-arena', { press, until, wait });
     await openHallPanel(page, 'rim', { press, until, wait });
-    await until(sceneIs('hub'), 'the card');
-    await page.evaluate(`(() => { const h = ${GAME}.scene.getScene('hub'); h.jobPick = h.rimJobChoices(h.flow.insertionId).at(-1); h.render(); })()`);
+    await press('ArrowUp');
+    for (let i = 0; i < 8 && (await page.evaluate(`${edgeShows}?.goal ?? null`)) !== null; i += 1) {
+      await press('ArrowRight');
+      await wait(200);
+    }
     await wait(300);
-    await shot('nojob-card');
-    await until(`(() => { const b = document.querySelector('button[data-start]'); if (!b) return false; b.click(); return true; })()`, 'the jump');
+    await shot('nojob-edge');
+    await goOver(page, { press, until, wait });
     await until(sceneIs('world'), 'the raid');
     await until(`!${world}.arrival`, 'the landing');
     await readThrough();

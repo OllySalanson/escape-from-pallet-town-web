@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARENA_FENCE, ARENA_MAT, ARENA_TORCHES, arenaCollision, isArenaFence } from './arenaHall';
-import { RUNNER_AT_THE_RAIL, fenceBeside, isAtRim } from './arenaRim';
+import { ARENA_RIM, RUNNER_AT_THE_RAIL, fenceBeside, isAtRim } from './arenaRim';
 import {
   GATEWAY,
   GATE_BOX,
@@ -8,6 +8,7 @@ import {
   GATE_MIDDLE_X,
   GATE_PASSABLE,
   GATE_SWING_MS,
+  beforeTheGate,
   gateSwing,
   gateTint,
   gateWantsOpen,
@@ -47,6 +48,15 @@ describe('the gate in the rail', () => {
       expect(isAtRim(tile), `${tile.x},${tile.y}`).toBe(true);
       expect(fenceBeside(tile), `${tile.x},${tile.y}`).toEqual({ x: tile.x, y: tile.y - 1 });
     }
+  });
+
+  it('knows who is before it: anybody in the gateway or a step short of it, and nobody else at the rail', () => {
+    for (const tile of gateTiles) {
+      expect(beforeTheGate(tile)).toBe(true);
+      expect(beforeTheGate({ x: tile.x, y: tile.y + 1 })).toBe(true);
+      expect(beforeTheGate({ x: tile.x, y: tile.y + 2 })).toBe(false);
+    }
+    expect(ARENA_RIM.filter((tile) => beforeTheGate(tile))).toHaveLength(GATEWAY.width * 2);
   });
 
   it('has a fire on each of its two posts', () => {

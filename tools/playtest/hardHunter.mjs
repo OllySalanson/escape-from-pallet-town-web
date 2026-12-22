@@ -3,7 +3,7 @@
 // the scene's own input, and either fights him or runs.
 //
 //   node tools/playtest/hardHunter.mjs <url of a test-mode build> <out dir> [--level=14] [--starter=Bulbasaur]
-//        [--flee] [--seed=N] [--want=PLACE] [--rim] [--attach=PORT] [--window=WxH]
+//        [--flee] [--seed=N] [--want=PLACE] [--attach=PORT] [--window=WxH]
 //
 // It prints where he stands, the moment his sting plays (`WorldScene.warnOfHardHunter`)
 // and how far off he was, what Oak's radio says about him, the fight's lead and
@@ -12,8 +12,7 @@
 // takes RUN the moment the fight opens (the hunter's escape never fails).
 // Wild fights on the way are run from. `--seed` pins the page's randomness as
 // `raid.mjs`'s does, so a raid lays him in the same patch again; `--want=THE CROSSING`
-// stops early when he is somewhere else, which is how a seed is found. `--rim`
-// photographs the final check's hunters tile before the jump and stops there.
+// stops early when he is somewhere else, which is how a seed is found.
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
 import { GAME, deploy, deployOptions, sceneIs } from './deploy.mjs';
@@ -109,23 +108,7 @@ const main = async () => {
   await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 });
   await page.evaluate(`(() => { localStorage.clear(); sessionStorage.clear(); })()`);
   await page.send('Page.reload', {});
-  // The final check, photographed before the jump: JUMP IN's click is held until the picture is taken.
-  // On every document, because deploy reloads the page once it has written the save.
-  if (flag('rim')) {
-    await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const click = HTMLElement.prototype.click; HTMLElement.prototype.click = function () {
-      if (this.matches?.('button[data-start]') && !window.__rimGo) { window.__rimReady = true; return; }
-      return click.call(this); }; })()` });
-  }
-  const rim = flag('rim') ? (async () => {
-    for (let guard = 0; guard < 2000 && !(await page.evaluate('window.__rimReady === true')); guard += 1) await new Promise((r) => setTimeout(r, 100));
-    await page.evaluate(`document.querySelector('[data-rim-tile="hunters"]')?.scrollIntoView({ block: 'center' })`);
-    await page.screenshot(`${outDir}/final-check.png`);
-    note(`final check, hunters tile: ${await page.evaluate(`(document.querySelector('[data-rim-tile="hunters"]')?.innerText ?? '').replace(/\\s+/g, ' ')`)}`);
-    await page.evaluate(`(() => { window.__rimGo = true; document.querySelector('button[data-start]')?.click(); })()`);
-  })() : Promise.resolve();
   await deploy(page, base, { press, click, until, wait, paused: true, ...deployOptions(args), raids: option('raids', '4'), level: option('level', '14') });
-  await rim;
-  if (flag('rim')) return;
   await until(sceneIs('world'));
   for (let i = 0; i < 12 && (await page.evaluate(`${world}.dialogBox.visible`)); i += 1) { await press('Space'); await wait(250); }
 

@@ -1,0 +1,173 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { RaidOutlook } from '../hub/raidOutlook';
+import { Bag } from '../items';
+import { CHARMANDER, PIDGEY, Pokemon, PokemonParty } from '../pokemon';
+import { getSpeciesById } from '../pokemon/species';
+import { frontDoorFor, requireInsertion } from '../run/runGeneration';
+import { DEFAULT_RAID_PROGRESS, SaveManager, type RaidProgress, type RestoredGame, type StorageLike } from '../save/SaveManager';
+import { createStartingStash } from '../stash';
+import { RETIRED_MAPS, retireMapsForTests } from '../world/mapRoster';
+import { flowForGame, type ArenaKit } from './arenaKit';
+import { edgeShown, edgeWays, type EdgeFloor } from './edgeShown';
+
+class MemoryStorage implements StorageLike {
+  private readonly values = new Map<string, string>();
+  public getItem(key: string): string | null {
+    return this.values.get(key) ?? null;
+  }
+  public setItem(key: string, value: string): void {
+    this.values.set(key, value);
+  }
+  public removeItem(key: string): void {
+    this.values.delete(key);
+  }
+}
+
+const NOON = new Date(2026, 11, 22, 12, 0);
+const MIDNIGHT = new Date(2026, 11, 22, 23, 30);
+
+/** A pixel a tile, a hundred in. */
+const VALE: EdgeFloor = { mapId: 'greystone-vale', point: ({ x, y }) => ({ x: 100 + x, y: 100 + y }) };
+
+const raided = (deployed: number): Partial<RaidProgress> => ({ raidRecord: { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } } });
+
+type Kit = Pick<ArenaKit, 'game' | 'flow' | 'picks'>;
+
+/** A kit as the hall opens it, on a save whose partner is a Charmander, with these others at base. */
+function kitOn(progress: Partial<RaidProgress>, others: readonly (readonly [string, Pokemon])[] = []): Kit {
+  const stash = createStartingStash(CHARMANDER);
+  for (const [id, pokemon] of others) {
+    stash.addPokemon(pokemon, id);
+  }
+  const saves = new SaveManager(new MemoryStorage());
+  saves.save({
+    party: new PokemonParty(),
+    mapId: 'pallet-town',
+    position: { x: 6, y: 8 },
+    bag: new Bag(),
+    stash,
+    starterSpeciesId: 'charmander',
+    raidProgress: { ...DEFAULT_RAID_PROGRESS, ...progress },
+  });
+  const game: RestoredGame = saves.load()!;
+  const flow = flowForGame(game);
+  flow.packSomebodyIfBenchEmpty();
+  flow.chooseInsertion(frontDoorFor('greystone-vale').id);
+  return { game, flow, picks: {} };
+}
+
+const species = (id: string) => getSpeciesById(id)!;
+
+describe('what is seen over the player\'s shoulder', () => {
+  beforeEach(() => retireMapsForTests(RETIRED_MAPS));
+  afterEach(() => retireMapsForTests([]));
+
+  it('is only who is going and where, on a first jump', () => {
+    const shown = edgeShown(kitOn({}), VALE, NOON);
+    expect(shown.members).toEqual([{ species: 'charmander', shiny: expect.any(Boolean) as boolean, rides: false, safe: true }]);
+    expect(shown.places).toHaveLength(1);
+    expect(shown.places[0].name).toBe(shown.places[0].name.toUpperCase());
+    expect(shown.goal).toEqual({ kind: 'none', name: '', at: null });
+    expect([shown.goals, shown.skies]).toEqual([1, 1]);
+    expect([shown.clock, shown.warning, shown.room, shown.lostAt]).toEqual([null, null, null, null]);
+    // Nothing to go back for: Oak has walked them here to jump.
+    expect(shown.canGoBack).toBe(false);
+  });
+
+  it('puts the light of every way in on the pit where it is on the map', () => {
+    const kit = kitOn(raided(4));
+    const shown = edgeShown(kit, VALE, NOON);
+    expect(shown.places.map(({ id }) => id)).toEqual(edgeWays(kit).map(({ id }) => id));
+    for (const { id, at } of shown.places) {
+      const { position } = requireInsertion(id as Parameters<typeof requireInsertion>[0]);
+      expect(at).toEqual({ x: 100 + position.x, y: 100 + position.y });
+    }
+    // Another map's floor has none of them on it.
+    expect(edgeShown(kit, { ...VALE, mapId: 'route-1' }, NOON).places.every(({ at }) => at === null)).toBe(true);
+  });
+
+  it('stands the partner first, the one in the safe place on the cap, and then the rest as they were picked', () => {
+    const kit = kitOn(raided(4), [
+      ['pidgey-1', new Pokemon(PIDGEY, 9)],
+      ['pidgeotto-1', new Pokemon(species('pidgeotto'), 20)],
+    ]);
+    for (const id of ['pidgeotto-1', 'pidgey-1']) {
+      if (!kit.flow.party.some((one) => one.id === id)) {
+        kit.flow.togglePokemon(id);
+      }
+    }
+    for (const stored of kit.flow.securedPokemon) {
+      kit.flow.toggleSecurePokemon(stored.id);
+    }
+    expect(edgeShown(kit, VALE, NOON).members.map((one) => [one.species, one.rides, one.safe])).toEqual([
+      ['charmander', false, true],
+      ['pidgeotto', false, false],
+      ['pidgey', false, false],
+    ]);
+
+    expect(kit.flow.toggleSecurePokemon('pidgey-1')).toBeFalsy();
+    expect(edgeShown(kit, VALE, NOON).members.map((one) => [one.species, one.rides, one.safe])).toEqual([
+      ['charmander', false, true],
+      ['pidgey', true, true],
+      ['pidgeotto', false, false],
+    ]);
+  });
+
+  it('shows how hurt somebody is, and only somebody who is', () => {
+    const hurt = new Pokemon(PIDGEY, 9);
+    hurt.currentHp = 1;
+    const kit = kitOn(raided(4), [['pidgey-1', hurt]]);
+    if (!kit.flow.party.some((one) => one.id === 'pidgey-1')) {
+      kit.flow.togglePokemon('pidgey-1');
+    }
+    const [partner, pidgey] = edgeShown(kit, VALE, NOON).members;
+    expect(partner.hurt).toBeUndefined();
+    expect(pidgey.hurt).toBeCloseTo(1 / hurt.maxHp);
+  });
+
+  it('offers the sky from the third raid, while a darker one is still to come, with the clock it costs', () => {
+    expect(edgeShown(kitOn(raided(1)), VALE, NOON).skies).toBe(1);
+    const day = edgeShown(kitOn(raided(2)), VALE, NOON);
+    expect([day.sky, day.skies]).toEqual(['day', 3]);
+    expect(day.clock?.short).toBe(false);
+    expect(edgeShown(kitOn(raided(2)), VALE, MIDNIGHT)).toMatchObject({ sky: 'night', skies: 1, clock: null });
+
+    const waiting = { ...kitOn(raided(2)), picks: { sky: 'night' } as const };
+    const dark = edgeShown(waiting, VALE, NOON);
+    expect(dark.sky).toBe('night');
+    expect(dark.clock?.words).not.toBe(day.clock?.words);
+  });
+
+  it('says what a raid is out for once there has been one, and goes through what else it could be', () => {
+    const kit = kitOn(raided(4));
+    const shown = edgeShown(kit, VALE, NOON);
+    const outlook = new RaidOutlook(kit.game, kit.picks, () => NOON);
+    expect(shown.goals).toBe(outlook.aimsAt(kit.flow.insertionId).length);
+    expect(shown.goals).toBeGreaterThan(1);
+
+    // All the way round is back to where it began, and nothing at all is one of them.
+    const seen: string[] = [];
+    for (let step = 0; step < shown.goals; step += 1) {
+      seen.push(edgeShown(kit, VALE, NOON).goal.kind);
+      kit.picks = new RaidOutlook(kit.game, kit.picks, () => NOON).aimStepped(kit.flow.insertionId, 1);
+    }
+    expect(seen).toContain('none');
+    expect(edgeShown(kit, VALE, NOON).goal).toEqual(shown.goal);
+  });
+
+  it('marks where the last raid fell, while its things wait there', () => {
+    const lostHaul = { mapId: 'greystone-vale', position: { x: 40, y: 50 }, items: [{ itemId: 'potion', quantity: 1 }], pokemon: [] } as unknown as RaidProgress['lostHaul'];
+    const kit = kitOn(raided(4));
+    const game = { ...kit.game, raidProgress: { ...kit.game.raidProgress, lostHaul } };
+    expect(edgeShown({ ...kit, game }, VALE, NOON).lostAt).toEqual({ x: 140, y: 150 });
+  });
+
+  it('warns of a pack with no ball in it, and never on a first raid', () => {
+    const kit = kitOn(raided(4));
+    for (let guard = 0; guard < 40 && kit.flow.packsABall; guard += 1) {
+      kit.flow.adjustItem('poke-ball', -1);
+    }
+    expect(kit.flow.packsABall).toBe(false);
+    expect(edgeShown(kit, VALE, NOON).warning).toBe('NO POKé BALLS');
+  });
+});

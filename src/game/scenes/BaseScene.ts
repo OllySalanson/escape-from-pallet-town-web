@@ -363,7 +363,7 @@ import {
   type FigureSpeciesId,
 } from '../world/pokemonFigures';
 import type { ConsoleSceneData } from './ConsoleScene';
-import type { HubScene, HubSceneData } from './HubScene';
+import type { HubSceneData } from './HubScene';
 import type { ArenaIntroSceneData } from './ArenaIntroScene';
 import { ARENA_DARK_BELOW, ARENA_DOOR_STEP, ARENA_MAT, ARENA_MAT_REACH, ARENA_STATIONS, ARENA_TELESCOPES, DOOR_OPENING, PIT_RIM, STATION_PLATE_RISE, acrossOval, arenaStationAt, arenaTelescopeAt, isOuterWall, isTunnel, railBeside, type ArenaStationId } from '../base/arenaHall';
 import { PEEK_AFTER_MS, PEEK_FIGURE_LEAN, drawnLean, hallFrame, hallViewAt, heldHallView, peekDepth, peekWay, withinReach, type HallView } from '../base/hallCamera';
@@ -373,6 +373,9 @@ import { colosseumCrowdLayer, crowdShare, crowdTakesTheView, lapLine, moodAsThey
 import { RAID_ARENA_CROWD_SHEET } from '../base/raidArenaSheet';
 import { doorsBar, doorsWelcome } from '../base/arenaDoors';
 import { ArenaDoorsView } from '../base/arenaDoorsView';
+import { AtTheEdge, type EdgePresses } from '../base/atTheEdge';
+import { STANDS_MS } from '../base/overTheShoulder';
+import { GATEWAY, beforeTheGate, isGateTile } from '../base/railGate';
 import { RailGateView } from '../base/railGateView';
 import {
   RIVAL_TILE,
@@ -415,7 +418,7 @@ import { seaHourAt, turnBehind } from '../base/seaTelescope';
 import { wayInCards } from '../base/wayInCard';
 import { isNightRaid } from '../world/nightRaids';
 import { ArenaFurniture } from '../base/arenaFurniture';
-import { MAX_RUN_PARTY } from '../hub/deploymentFlow';
+import { MAX_RUN_PARTY, RIM_REFUSED_TITLE } from '../hub/deploymentFlow';
 import { benchToKeep, flowForGame, heldRoomMapId, offeredInsertions, teamOnTheBar, type ArenaKit } from '../base/arenaKit';
 import { ArenaDiveView } from '../base/arenaDiveView';
 import { ArenaPortalView, PORTAL_SIGN_DEPTH } from '../base/arenaPortalView';
@@ -447,13 +450,14 @@ import {
 import { wallMapPicture } from '../base/wallMap';
 import { landingPlace, requireInsertion, runInsertion, type RunInsertionId } from '../run/runGeneration';
 import type { ArenaPanel } from './HubScene';
+import { nextPendingMoveOffer } from '../hub/pendingMoves';
 import type { WorldSceneData } from './WorldScene';
 import { getWorldMap, worldMapName, type WorldMapId } from '../worldMap';
 import { MapScreen, chartOfMap } from '../ui/MapScreen';
 import { homeChartMap, knownOnChart } from '../world/chartKnown';
 import { pursesOn } from '../world/purses';
 import { FIRST_WORDS, hasHeard, heldLandingNews, mapsMovedNews, namedLines, spokenLines, type FirstWordsId } from '../hub/firstWords';
-import { FIRST_JUMP_ANSWERS, firstJumpPlates, goesStraightOver, isFirstRaid, kitWords, showsTheWayToTheArena, yardWayMarkDoor } from '../hub/firstRaid';
+import { firstJumpPlates, isFirstRaid, kitWords, showsTheWayToTheArena, yardWayMarkDoor } from '../hub/firstRaid';
 import { benchOffer, benchOfferAnswers } from '../hub/benchOffer';
 import { centerOffer, healedLine, NOT_HEALED_LINE } from '../hub/centerCounter';
 import { brockFromTheMat } from '../hub/workshopTalk';
@@ -599,6 +603,11 @@ const FIGURE_HEIGHT = CHARACTER_FEET_PIXEL_Y - CHARACTER_HEAD_PIXEL_Y + 1;
 
 /** The rim tile this page last jumped from: where a raid's ending puts the player back. */
 let lastJumpedFrom: GridPosition | null = null;
+/** The way in this page last went by: chosen again when the hall is next walked into, while it is still one. */
+let lastLandedBy: RunInsertionId | null = null;
+/** What the keys do at the edge, for the controls bar (`base/atTheEdge.ts`). */
+const EDGE_HINT = '[SPACE] JUMP   [P] TEAM   [B] THINGS   [ESC] BACK';
+const NO_EDGE_PRESSES: EdgePresses = { left: false, right: false, up: false, down: false, jump: false, back: false, team: false, things: false };
 /**
  * The room whose keeper has a favour to say as the player comes back into it
  * from their screen (`BaseScene.oweFavour`): taken, and so forgotten, by the
@@ -1581,6 +1590,10 @@ export class BaseScene extends Phaser.Scene {
     if (this.telescope) {
       return asExtra(shortcutsInHint(this.telescope.padKeys()));
     }
+    // At the edge the pad's own OK jumps and its arrows choose; these are the rest of it.
+    if (this.edge) {
+      return asExtra([letterShortcut('P', 'TEAM'), letterShortcut('B', 'THINGS'), { code: 'Escape', label: 'BACK' }]);
+    }
     if (this.seaGlass) {
       return asExtra(shortcutsInHint(this.seaGlass.padKeys()));
     }
@@ -1676,6 +1689,8 @@ export class BaseScene extends Phaser.Scene {
       telescope: this.telescope?.describeForTest() ?? null,
       // THE POINT's coin telescope, while somebody is looking out to sea through it.
       seaTelescope: this.seaGlass?.describeForTest() ?? null,
+      // The view over their shoulder at the pit's edge, while they are about to jump.
+      edge: this.edge?.describeForTest() ?? null,
       // The yard's fireworks for every gym beaten, while they are up.
       cheer: this.cheer?.describeForTest() ?? null,
       // THE BOLTHOLE while it is being decorated: what is in hand, and why it will not go down.
@@ -3122,6 +3137,8 @@ export class BaseScene extends Phaser.Scene {
         flow.chooseInsertion(there.id);
       }
       friendRoom()?.atLab();
+    } else if (lastLandedBy !== null && offeredInsertions(game.raidProgress).some(({ id }) => id === lastLandedBy)) {
+      flow.chooseInsertion(lastLandedBy);
     }
     this.kit = {
       game,
@@ -7391,7 +7408,7 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     this.learnKey('rail');
-    if (hasAMoveToLearn(this.savedGame)) {
+    if (this.aMoveToLearn) {
       this.askTheMoves(() => this.lookDown());
       return;
     }
@@ -7441,8 +7458,7 @@ export class BaseScene extends Phaser.Scene {
     return new AtTheEdge({
       scene: this,
       kit,
-      playerTexture: this.playerTexture,
-      headTop: CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(this.playerTexture),
+      you: () => ({ texture: this.playerTexture, headTop: CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(this.playerTexture) }),
       onTheCarpet: isGateTile(this.currentTile),
       touch: touchPlay(),
       still: this.still,
@@ -7451,7 +7467,7 @@ export class BaseScene extends Phaser.Scene {
       floorPicture: () => arena.floorPicture(),
       jumps: () => this.openHallPanel('rim', true),
       stepsAway: () => this.stepBackFromTheEdge(),
-      team: () => this.openTeam(() => this.edge?.refresh()),
+      team: () => this.openTeam(),
       things: () => this.openThings(),
     });
   }
@@ -7505,6 +7521,13 @@ export class BaseScene extends Phaser.Scene {
     this.edge = null;
     audioManager.play('denied');
     this.say([line], []);
+  }
+
+  /** Whether somebody at base has a move waiting to be learned that was not put off (`hub/pendingMoves.ts`). */
+  private get aMoveToLearn(): boolean {
+    const away = awayOnRaid(this.savedGame);
+    const home = this.savedGame.stash.listPokemon().filter(({ id }) => !away.has(id));
+    return nextPendingMoveOffer(home, raidsDeployed(this.savedGame.raidProgress)) !== undefined;
   }
 
   /** The moves somebody at base could learn, asked one at a time on the screen for it (`HubScene`), and then on. */
@@ -9028,9 +9051,24 @@ export class BaseScene extends Phaser.Scene {
     return this.savedGame.raidProgress.keysLearned?.includes('rail') === true;
   }
 
-  /** Whether the rail's `[SPACE] LOOK DOWN` is drawn on the screen: until the save has looked down, and through its second raid's way in. */
+  /**
+   * Whether the rail's `[SPACE] LOOK DOWN` is drawn on the screen: at once until
+   * the save has looked down and through its second raid's way in, and from then
+   * on for anybody who has stood there a moment - a rail with nothing on it on
+   * the third jump left a phone player tapping about for what to press
+   * (22 Dec 2026). Never in front of the gate, where walking on is looking down
+   * and the arrow in it says so (`runnerShowsTheWay`).
+   */
   private railHintDrawn(): boolean {
-    return !this.railKeyLearned() || raidsDeployed(this.savedGame.raidProgress) < RAIL_HINT_DRAWN_THROUGH_RAIDS;
+    if (beforeTheGate(this.currentTile)) {
+      return false;
+    }
+    return !this.railKeyLearned() || raidsDeployed(this.savedGame.raidProgress) < RAIL_HINT_DRAWN_THROUGH_RAIDS || this.stoodAtTheRail;
+  }
+
+  /** Whether they have stood at the rail long enough to be wondering what to press. */
+  private get stoodAtTheRail(): boolean {
+    return this.railStandMs >= RAIL_STOOD_MS;
   }
 
   /**
@@ -10068,6 +10106,9 @@ export class BaseScene extends Phaser.Scene {
     this.stepCarryMs = tick.overflowMs;
     this.partner?.arrived();
     const room = this.place.room?.room;
+    if (this.arena) {
+      this.inTheGateMs = isGateTile(this.currentTile) ? 0 : null;
+    }
     if (room) {
       if (this.joysBagWaits && sameTile(this.currentTile, BEFORE_JOY)) {
         this.joyTakesItHere();
@@ -11335,6 +11376,7 @@ export class BaseScene extends Phaser.Scene {
         this.dressPlayer();
         this.sayStationNotes();
       }
+      this.edge?.refresh();
       this.showMoment();
       // P on the chest's THINGS, or a click on its POKéMON tab or its team,
       // goes on to the POKéMON tab.
@@ -11463,6 +11505,7 @@ export class BaseScene extends Phaser.Scene {
         // named the old team after YOUR TEAM closed (the harbour critic tour).
         this.sayStationNotes();
       }
+      this.edge?.refresh();
       this.showMoment();
       then?.();
     });
@@ -11641,22 +11684,28 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * A save yet to go on a raid is shown the way up the hall's runner to the
-   * rail, with no words (`base/wayMark.ts`). The yard's way mark is
-   * `settleTheWayOn`'s.
+   * The way up the hall's runner and through its gate, with no words
+   * (`base/wayMark.ts`): there from the start, lit when `runnerShowsTheWay`.
+   * The yard's way mark is `settleTheWayOn`'s.
    */
   private showTheWayToTheArena(): void {
-    if (this.choosing || this.visit || !showsTheWayToTheArena(this.savedGame.raidProgress)) {
+    if (this.choosing || this.visit || !this.arena) {
       return;
     }
-    if (this.arena) {
-      // Up the runner the first time, and the second as Oak leads them back to
-      // it: from then on the rail has its own words (`RAIL_HINT`).
-      if (!isFirstRaid(this.savedGame.raidProgress) && !this.ledToTheRail) {
-        return;
-      }
-      this.runnerWayMarks = new RunnerWayMarks(this, RUNNER_AT_THE_RAIL.y * TILE_SIZE + TILE_SIZE / 2, this.still);
-    }
+    this.runnerWayMarks ??= new RunnerWayMarks(this, GATEWAY.y * TILE_SIZE + TILE_SIZE / 2, this.still);
+  }
+
+  /**
+   * Whether the runner's arrows are lit: all the way up it the first time, and
+   * the second as Oak leads them back to it; and at any raid, the one in the
+   * gate for somebody stood a moment in front of it. Walking on through is
+   * looking down, so that is the whole of what the gate has to say.
+   */
+  private runnerShowsTheWay(): boolean {
+    const { raidProgress } = this.savedGame;
+    return isFirstRaid(raidProgress) || (this.ledToTheRail && showsTheWayToTheArena(raidProgress))
+      ? this.currentTile.x === ARENA_MAT.x
+      : this.stoodAtTheRail && beforeTheGate(this.currentTile);
   }
 
   /**
@@ -11756,7 +11805,7 @@ export class BaseScene extends Phaser.Scene {
     this.runnerWayMarks?.frame(
       this.wayMarkMs,
       this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2,
-      reading || this.arenaPanel !== null || this.telescope !== null || this.currentTile.x !== ARENA_MAT.x,
+      reading || this.arenaPanel !== null || this.telescope !== null || this.edge !== null || !this.runnerShowsTheWay(),
     );
   }
 
@@ -14186,7 +14235,9 @@ const WAY_MARK_WALK_LIMIT = 400;
 const WAY_ON_CHECK_MS = 200;
 /** What SPACE does at THE RAID ARENA's rail, from every stretch of it. */
 export const RAIL_HINT = '[SPACE] LOOK DOWN';
-/** How many jumps the rail's SPACE is drawn on the screen for, the second one included. */
+/** How long standing at the rail with nothing pressed is before what to do there is shown again, on every raid. */
+export const RAIL_STOOD_MS = 1500;
+/** How many jumps the rail's SPACE is drawn on the screen for at once, the second one included. */
 export const RAIL_HINT_DRAWN_THROUGH_RAIDS = 2;
 
 /** How far a ball on the rail rises off its ledge while it is looked at, in pixels: clear of the marker over the head of whoever faces it from below. */

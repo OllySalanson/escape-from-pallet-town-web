@@ -1,9 +1,9 @@
 // Free play after the ladder's first two missions (the guided-missions plan,
 // "Free play after mission 2"), as a player meets it at THE RAID ARENA's rim.
-// A save with Joy's bag and THE BOLTHOLE KEY handed over walks to the rim: the
-// card's FOR row is the mission in hand, OAK'S PARCEL, on Oak's red ribbon,
+// A save with Joy's bag and THE BOLTHOLE KEY handed over walks to the edge: what
+// the raid is for is the mission in hand, OAK'S PARCEL, on Oak's red ribbon,
 // followed by default, with the one job Oak reads at the rail (his lab, and
-// its cork board, are still under cloud) and nothing after it. The row is
+// its cork board, are still under cloud) and nothing after it. It is
 // stepped through all three, back to the mission, and the raid jumps: it is out
 // for the parcel, carries no job, the compass names the parcel and the ways
 // home are open. Then the same save with OAK'S PARCEL home: Oak's Lab is awake,
@@ -16,7 +16,7 @@
 // Exits 1 on any failure, with a picture of each step.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
-import { GAME, SAVE_KEY, openHallPanel, sceneIs, walkIntoBase } from './deploy.mjs';
+import { GAME, SAVE_KEY, edgeShows, goOver, openHallPanel, sceneIs, walkIntoBase } from './deploy.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -64,11 +64,22 @@ try {
     throw new Error(`never: ${what}`);
   };
   const title = () => page.waitFor(sceneIs('title'), { timeoutMs: 60_000 });
-  const hub = `${GAME}.scene.getScene('hub')`;
-  const row = `document.querySelector('[data-rim-row="job"]')`;
-  const rowWords = async () => (await page.evaluate(`(${row}?.innerText ?? '').replace(/\\s+/g, ' ').trim()`));
-  const rowHelp = async () => page.evaluate(`${row}?.dataset.help ?? ''`);
-  const choices = async () => page.evaluate(`${hub}.rimJobChoices(${hub}.flow.insertionId)`);
+  /** What the raid is for as the view over the shoulder shows it, or null for nothing at all. */
+  const goal = () => page.evaluate(`${edgeShows}?.goal ?? null`);
+  /** Everything it could be for, stepped right round with the keys and back to where it was. */
+  const choices = async () => {
+    const seen = [];
+    await press('ArrowUp');
+    for (let i = 0; i < 12; i += 1) {
+      const now = JSON.stringify(await goal());
+      if (seen.includes(now)) break;
+      seen.push(now);
+      await press('ArrowRight');
+      await wait(200);
+    }
+    await press('ArrowDown');
+    return seen.map((each) => JSON.parse(each));
+  };
 
   // A save with the missions home and handed over, and a catch made, at the rim: a
   // save that owns its partner alone still owes the first catch, and every raid of it
@@ -89,7 +100,6 @@ try {
     await until(sceneIs('base'), 'the harbour');
     await walkIntoBase(page, 'raid-arena', { press, until, wait });
     await openHallPanel(page, 'rim', { press, until, wait });
-    await until(`Boolean(${row})`, 'the rim card');
     await wait(500);
   };
 
@@ -105,30 +115,25 @@ try {
   await seededAt(2, ['medicine-bag', 'bolthole-key']);
   const first = await choices();
   console.log('     choices:', JSON.stringify(first));
-  check(first[0] === 'mission' && first.length === 3, 'the FOR row is the mission, the one job Oak reads at the rail, and nothing');
-  check(await page.evaluate(`Boolean(${row}?.querySelector('.mission-ribbon'))`), 'the mission is on Oak’s red ribbon');
-  const words = await rowWords();
-  console.log('     row:', words, '|', await rowHelp());
-  check(/^FOR/i.test(words) && /OAK.S PARCEL/i.test(words), 'it reads FOR OAK’S PARCEL');
-  check(/compass will lead you to it/i.test(await rowHelp()), 'and says the compass will lead you to it');
-  await shot('the-mission-on-the-rim');
+  check(first[0]?.kind === 'mission' && first[1]?.kind === 'job' && first[2] === null && first.length === 3, 'the raid can be for the mission, the one job Oak reads at the rail, and nothing');
+  check(/OAK.S PARCEL/i.test(first[0]?.name ?? ''), 'and the mission is OAK’S PARCEL');
+  await shot('the-mission-at-the-edge');
+  await press('ArrowUp');
   const stepOn = async () => {
-    await page.evaluate(`${row}.querySelector('[data-rim-step="1"]').click()`);
+    await press('ArrowRight');
     await wait(300);
   };
   await stepOn();
-  console.log('     row:', await rowWords());
-  check(!(await page.evaluate(`Boolean(${row}?.querySelector('.mission-ribbon'))`)) && (await page.evaluate(`${hub}.contractFor(${hub}.flow.insertionId) !== undefined`)), 'a step on is the job, carried instead');
+  check((await goal())?.kind === 'job', 'a step on is the job, carried instead');
   await shot('a-job-instead');
   await stepOn();
-  console.log('     row:', await rowWords());
-  check(/no job/i.test(await rowWords()) && (await page.evaluate(`${hub}.contractFor(${hub}.flow.insertionId) === undefined`)), 'another is nothing');
+  check((await goal()) === null, 'another is nothing');
   await shot('nothing');
   await stepOn();
-  check(await page.evaluate(`Boolean(${row}?.querySelector('.mission-ribbon'))`), 'and round again to the mission');
+  check((await goal())?.kind === 'mission', 'and round again to the mission');
 
-  // Over the fence, out for the parcel.
-  await page.evaluate(`document.querySelector('button[data-start]').click()`);
+  // Over the edge, out for the parcel.
+  await goOver(page, { press, until, wait });
   await until(sceneIs('world'), 'the raid');
   await until(`!${GAME}.scene.getScene('world').arrival`, 'the landing');
   await wait(1500);
@@ -150,9 +155,9 @@ try {
   // --- 2. The parcel home: Oak's Lab is awake, and the board's jobs are offered -----
   await seededAt(3, ['medicine-bag', 'bolthole-key', 'oaks-parcel']);
   const later = await choices();
-  console.log('     choices:', JSON.stringify(later), '|', await rowWords());
-  check(later[0] === 'mission' && later.length === 4, 'with Oak’s Lab awake, the row is the next mission, both of the board’s jobs, and nothing');
-  check(/BROCK.S CRATE/i.test(await rowWords()), 'and the next mission is BROCK’S CRATE');
+  console.log('     choices:', JSON.stringify(later));
+  check(later[0]?.kind === 'mission' && later.at(-1) === null && later.length === 4, 'with Oak’s Lab awake, the raid can be for the next mission, both of the board’s jobs, and nothing');
+  check(/BROCK.S CRATE/i.test(later[0]?.name ?? ''), 'and the next mission is BROCK’S CRATE');
   await shot('the-lab-awake');
 } catch (error) {
   failures.push(String(error?.stack ?? error));

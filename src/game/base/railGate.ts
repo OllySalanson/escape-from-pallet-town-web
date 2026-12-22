@@ -52,6 +52,11 @@ export function isGateTile(tile: GridPosition): boolean {
   return tile.y === GATEWAY.y && tile.x >= GATEWAY.x && tile.x < GATEWAY.x + GATEWAY.width;
 }
 
+/** Whether a tile is in the gate or straight in front of it, at the head of the runner. */
+export function beforeTheGate(tile: GridPosition): boolean {
+  return isGateTile(tile) || isGateTile({ x: tile.x, y: tile.y - 1 });
+}
+
 /** How long the leaves take to swing, either way. */
 export const GATE_SWING_MS = 420;
 /** How far through its swing the gate lets somebody by. */

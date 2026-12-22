@@ -19,8 +19,6 @@ import {
   hasBeacon,
   WORKSHOP_UPGRADES,
   workshopOffers,
-  clampPendingRecoveryMs,
-  raidClockAfterRecovery,
   spendableSupply,
   buildDropInBriefing,
   doorHolder,
@@ -65,9 +63,10 @@ import { fromMouse } from '../ui/gridArranging';
 import { MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
 import { ItemHoverHelp } from '../ui/itemHoverHelp';
 import { flowForGame, offeredInsertions, type ArenaKit } from '../base/arenaKit';
+import { RIM_REFUSED_TITLE } from '../hub/deploymentFlow';
 import { rivalStarterFor } from '../base/starterTable';
-import { missionTitle, missionToFollow } from '../base/bankMissions';
-import { cloudBankIndex, cloudBanksEarned } from '../base/harbourCloud';
+import { missionTitle } from '../base/bankMissions';
+import { cloudBanksEarned } from '../base/harbourCloud';
 import { aimChoiceOf, type RaidAim } from '../hub/raidAim';
 import { RaidOutlook, type MissionAt, type RaidPicks } from '../hub/raidOutlook';
 import { missionRibbonMarkup } from '../ui/missionRibbon';
@@ -94,7 +93,6 @@ import {
 } from '../run/runGeneration';
 import {
   contractCarryIn,
-  jobsForMap,
   formatStacks,
   missingCarryIn,
   objectivesForContract,
@@ -146,8 +144,8 @@ import { hunterThreatFor, hunterThreatLine, type HunterThreat } from '../world/h
 import { hardHunterForRaid, hunterRival, rivalForRaid } from '../world/hunters';
 import { HUNTER_TIERS, hunterTeamFor } from '../world/hunter';
 import { isNightRaid } from '../world/nightRaids';
-import { clockAfterWaiting, raidSky, waitableSkies, waitedSkyNote, WAIT_FOR_DARK_MS } from '../base/raidSky';
-import { windowLight, type WindowLight } from '../base/homeClock';
+import { waitableSkies, waitedSkyNote, WAIT_FOR_DARK_MS } from '../base/raidSky';
+import { type WindowLight } from '../base/homeClock';
 import type { GridPosition } from '../movement/gridMovement';
 import { getWorldMap, type WorldMapId, worldMapIds, worldMapMaker, worldMapName } from '../worldMap';
 import { packFacesOn } from '../world/mapHuntingGrounds';
@@ -193,12 +191,10 @@ import {
   errandPlace,
   errandThing,
   errandsInHand,
-  errandsToLay,
   errandForItem,
   errandRewardFor,
   missionWantedLine,
   oakRemindsOf,
-  type Errand,
   type MissionErrand,
 } from '../hub/errands';
 import { pokedexOwned } from '../hub/pokedex';
@@ -207,7 +203,7 @@ import { caughtLegends } from '../world/legends';
 import { awayOnRaid, createRaidInFlight, outOnRaidLine, raidHeartbeat } from '../run/raidInFlight';
 import { isFirstRaid, isSecondRaid } from '../hub/firstRaid';
 import { hasRaidStake } from '../world/raidStake';
-import { JOB_WALK_ALLOWANCE, jobsTheChestCanFillFirst, jobsThatFitFirst, quickerLandingFor, rewardLine, standingJobWalk } from '../objectives/standingBoard';
+import { JOB_WALK_ALLOWANCE, quickerLandingFor, rewardLine, standingJobWalk } from '../objectives/standingBoard';
 import { STEP_DURATION_MS } from '../movement/stepClock';
 import { joyRailLine } from '../hub/centerCounter';
 import { DAY_CARE_LEAST_RAID_MS, dayCareRefusal, leftLines, raidsCompleted } from '../hub/dayCare';
@@ -246,8 +242,13 @@ export interface HubSceneData {
    * screen beside the panel, and is told when the panel is done with.
    */
   readonly kit?: ArenaKit;
-  /** Over the fence at once, with the card never drawn: there is nothing on it to decide (`hub/firstRaid.ts`). */
+  /**
+   * Over the edge at once, with nothing drawn: everything was decided over the
+   * player's shoulder (`base/atTheEdge.ts`). What refuses it is said by the hall.
+   */
   readonly straightOver?: boolean;
+  /** Only the moves somebody at base could learn are asked, and the hall is told when they have been. */
+  readonly movesOnly?: boolean;
   /**
    * BROCK'S WORKSHOP's card the cursor starts on: the build Brock has just
    * talked about, or the chalked bay the player walked up to.
@@ -313,8 +314,7 @@ export function cardNameKept(name: string): string {
 }
 const PANEL_MIN_WIDTH = 320;
 const PANEL_SHARE = 0.56;
-/** The rim card's heading while nobody can go: what the card is saying, before where it would have gone. */
-export const RIM_REFUSED_TITLE = 'Nobody can jump yet';
+export { RIM_REFUSED_TITLE };
 
 /**
  * The rim card's DETAILS, while the card draws it: in a short card and in a
@@ -464,6 +464,7 @@ export class HubScene extends Phaser.Scene {
    * the key that started the raid used to start it again and throw.
    */
   private straightOver = false;
+  private movesOnly = false;
   /** What was picked for the raid out of the hall, where the hall keeps it itself (`ArenaKit.picks`). */
   private ownPicks: RaidPicks = {};
   /** Whether the browser is being asked if another window's raid is still there. */
@@ -523,6 +524,7 @@ export class HubScene extends Phaser.Scene {
     this.enteredFrom = data.from;
     this.enteredAt = data.at;
     this.straightOver = data.straightOver === true;
+    this.movesOnly = data.movesOnly === true;
     this.workshopStartsOn = data.build;
     this.ownPicks = {};
     this.rimCommitAt = Number.NEGATIVE_INFINITY;
@@ -621,7 +623,14 @@ export class HubScene extends Phaser.Scene {
         .querySelector('.rim-board')
         ?.classList.toggle('px-scroll', document.body.classList.contains('touch-play') && this.overlay.root.hasAttribute('data-rim-folded'));
     };
-    if (this.goOverIfThereIsNothingToRead()) {
+    if (this.kit && (this.straightOver || this.movesOnly)) {
+      // Nothing of its own is drawn, and the hall is seen through it.
+      this.overlay.root.style.visibility = 'hidden';
+      if (this.straightOver) {
+        this.startRun();
+      } else {
+        this.offerPendingMoves();
+      }
       return;
     }
     this.render();
@@ -643,15 +652,6 @@ export class HubScene extends Phaser.Scene {
     }
   }
 
-  /** Nothing to read and nothing to choose: over the fence, unless something refuses, and then the card is there to say what. */
-  private goOverIfThereIsNothingToRead(): boolean {
-    if (!this.straightOver) {
-      return false;
-    }
-    this.startRun();
-    return this.deploying;
-  }
-
   /**
    * A level-up that found four moves already known queues the new one on the
    * Pokemon instead of forgetting anything, and base is where the player is
@@ -665,6 +665,9 @@ export class HubScene extends Phaser.Scene {
     const away = awayOnRaid(this.savedGame);
     const waiting = nextPendingMoveOffer(this.stashPokemon.filter((stored) => !away.has(stored.id)), raids);
     if (!waiting) {
+      if (this.movesOnly) {
+        this.kit?.close();
+      }
       return;
     }
     const move = waiting.pokemon.pendingMoves[0];
@@ -3960,6 +3963,10 @@ export class HubScene extends Phaser.Scene {
 
   /** A status line that is the game saying no. */
   private refuse(message: string): void {
+    if (this.kit && this.straightOver) {
+      this.kit.refused(message);
+      return;
+    }
     audioManager.play('denied');
     this.setStatus(message);
   }
@@ -3977,6 +3984,10 @@ export class HubScene extends Phaser.Scene {
    * one, and all it removes is the line it was started for.
    */
   private setStatus(message: string | undefined): void {
+    // Over the hall with nothing of its own drawn, there is nowhere to show it.
+    if (this.movesOnly) {
+      return;
+    }
     this.statusTimer?.remove();
     this.statusTimer = undefined;
     this.status = message ?? '';

@@ -31,6 +31,7 @@ import { jobsForMap, noJobChoice, QUICKER_LANDING_MS, standingJobWalk } from '..
 import { formatRecoveryClock, healDayOf } from '../hub/recovery';
 import { STEP_DURATION_MS } from '../movement/stepClock';
 import type { ActiveRunSession } from '../run/RunSession';
+import type { RaidPicks } from '../hub/raidOutlook';
 import { createStartingStash, Stash, type StashedPokemon } from '../stash';
 import { retireMapsForTests, RETIRED_MAPS } from '../world/mapRoster';
 import {
@@ -292,6 +293,8 @@ describe('a panel over the hall', () => {
     const kit: ArenaKit = {
       game,
       flow: flowForGame(game),
+      picks: {},
+      refused: (line) => calls.push(`refused:${line}`),
       close: () => calls.push('close'),
       dress: () => calls.push('dress'),
       jump: (data) => {
@@ -437,7 +440,7 @@ describe('a panel over the hall', () => {
     const onRaid = (deployed: number) => {
       const { hub } = createHub({ ...DEFAULT_RAID_PROGRESS, raidRecord: { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } } });
       const game = (hub as unknown as { savedGame: RestoredGame }).savedGame;
-      const kit: ArenaKit = { game, flow: flowForGame(game), close: () => undefined, dress: () => undefined, jump: () => undefined, aim: () => undefined, team: () => undefined };
+      const kit: ArenaKit = { game, flow: flowForGame(game), picks: {}, refused: () => undefined, close: () => undefined, dress: () => undefined, jump: () => undefined, aim: () => undefined, team: () => undefined };
       kit.flow.togglePokemon('charmander-1');
       hub.init({ view: 'rim', kit });
       return hub as unknown as { content(): string; rimDetails: boolean };
@@ -684,20 +687,35 @@ describe('hub deployment route', () => {
     expect(activeRunManager.snapshot().mapId).toBe('floodplain-relay');
   });
 
-  it('goes over the fence as soon as it opens when there is nothing on the card to decide, and draws no card', () => {
-    const jump = vi.fn();
-    const { hub, start } = createHub();
-    hub.flow.togglePokemon('charmander-1');
-    readyToDeploy(hub);
-    const render = vi.spyOn(hub as unknown as { render: () => void }, 'render');
-    const scene = hub as unknown as { kit: unknown; straightOver: boolean; startRun: () => void; deploying: boolean };
-    scene.kit = { jump, flow: hub.flow };
-    scene.straightOver = true;
-    // What `create` does with it, past the overlay a test has no page for.
-    (HubScene.prototype as unknown as { goOverIfThereIsNothingToRead: () => boolean }).goOverIfThereIsNothingToRead.call(hub);
-    expect(jump).toHaveBeenCalledOnce();
-    expect(render).not.toHaveBeenCalled();
-    expect(start).not.toHaveBeenCalled();
+  describe('over the edge from the view over their shoulder', () => {
+    /** The screen as the hall opens it for a jump already decided: a kit, and nothing of its own drawn. */
+    const overTheShoulder = () => {
+      const made = createHub();
+      const jump = vi.fn();
+      const refused = vi.fn();
+      const render = vi.spyOn(made.hub as unknown as { render: () => void }, 'render');
+      Object.assign(made.hub, { kit: { jump, refused, picks: {}, flow: made.hub.flow }, straightOver: true });
+      return { ...made, jump, refused, render };
+    };
+
+    it('goes with what was chosen there, and draws no card', () => {
+      const { hub, start, jump, refused, render } = overTheShoulder();
+      hub.flow.togglePokemon('charmander-1');
+      readyToDeploy(hub);
+      hub.startRun();
+      expect(jump).toHaveBeenCalledOnce();
+      expect(refused).not.toHaveBeenCalled();
+      expect(render).not.toHaveBeenCalled();
+      expect(start).not.toHaveBeenCalled();
+    });
+
+    it('has the hall say why when nobody can, as this screen is not one that can be seen', () => {
+      const { hub, jump, refused, render } = overTheShoulder();
+      hub.startRun();
+      expect(jump).not.toHaveBeenCalled();
+      expect(refused).toHaveBeenCalledExactlyOnceWith("You haven't picked a team. Pick who comes at THE BENCH.");
+      expect(render).not.toHaveBeenCalled();
+    });
   });
 
   it('sends a save with a raid behind it into Floodplain Relay carrying a contract that lives there', () => {
@@ -831,7 +849,7 @@ describe('hub deployment route', () => {
         made.hub.render();
         return (made.hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
       };
-      return { ...made, rim, wait: (sky: string | undefined) => ((made.hub as unknown as { waitedSky: string | undefined }).waitedSky = sky) };
+      return { ...made, rim, wait: (sky: string | undefined) => ((made.hub as unknown as { ownPicks: RaidPicks }).ownPicks = { sky } as RaidPicks) };
     };
 
     it.each([

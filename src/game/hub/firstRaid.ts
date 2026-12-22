@@ -76,16 +76,6 @@ export function yardWayMarkDoor(nobodyCanFight: boolean, centerOpen: boolean): '
 }
 
 /**
- * Whether SPACE at the rail goes straight over, with no card: the first raid, with
- * one way in to choose from and nothing wrong with the raid being got ready. A
- * card that offered no choice and said nothing that could change the answer was a
- * press spent on reading what had just been decided.
- */
-export function goesStraightOver(firstRaid: boolean, waysIn: number, notReady: string | undefined, inARoom: boolean): boolean {
-  return firstRaid && waysIn <= 1 && notReady === undefined && !inARoom;
-}
-
-/**
  * What a new save is told as its first raid lands, in the dialogue box the
  * raids after it open with their job (`WorldScene.showFirstDeploymentBriefing`).
  * Nothing stands between the title and the fall, so this is the first time the
@@ -101,13 +91,11 @@ export const FIRST_RAID_BRIEFING: readonly string[] = [
 /**
  * What is going over the rail and what stays home, as a picture: asked at the
  * second jump, over the catch the player chose to bring along
- * (`hub/benchOffer.ts`). It was asked at the first, which goes straight over
- * with no card (`goesStraightOver`), from when the overnight critic was thrown
- * into the valley by one SPACE with, as far as he knew, nothing packed (problem
- * 5, 25 Nov 2026), until the first-session critic's round 1 (7 Dec 2026): a
- * newcomer who owned nothing yet was asked about losing it, and the cursor on
- * NOT YET bounced the SPACE they had just been taught back to the hall. The
- * first look down is the pit and one JUMP IN now (`FIRST_JUMP_ANSWERS`).
+ * (`hub/benchOffer.ts`). It was asked at the first too, from when the overnight
+ * critic was thrown into the valley by one SPACE with, as far as he knew,
+ * nothing packed (problem 5, 25 Nov 2026), until the team itself stood at the
+ * edge with the player, a little house over whoever comes home whatever happens
+ * (`base/overTheShoulder.ts`, 22 Dec 2026).
  *
  * It first asked in words - "CHARMANDER off the BENCH, 3 POKÉ BALLS off the
  * RACK, 3 POTIONS safe in the LOCKER" - and the
@@ -271,9 +259,3 @@ export function layKitPlates(plates: readonly KitPlate[], room: number, measures
     return laid;
   });
 }
-
-/**
- * The first look down's one answer: the pit is the picture, and BACK steps
- * away from the rail, so there is no NOT YET for a pressed SPACE to land on.
- */
-export const FIRST_JUMP_ANSWERS = ['JUMP IN'] as const;

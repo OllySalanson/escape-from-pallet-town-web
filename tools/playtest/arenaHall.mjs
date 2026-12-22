@@ -9,16 +9,17 @@
 // when spoken to, and opens no screen; the bench, the rack and the locker each
 // open a panel over the room and backing out of one stands the player where they
 // were; what was chosen stands on the furniture; the rim says which way in it is
-// over and looks down at it, its card opening off JUMP IN so a first Enter only
-// puts the highlight on it; the next goes over the fence, down through the cloud
-// and lands in the raid; a raid's ending comes home to the rim with the cloud
-// lifting off what it walked. `--tour` also stops at the compass points of the
+// over and looks down at it over the player's shoulder, ESC steps back, walking
+// on through the gate looks down again and YOUR TEAM opens off it and comes back
+// to it; SPACE goes over the edge, down through the cloud and lands in the raid;
+// a raid's ending comes home to the rim with the cloud lifting off what it
+// walked. `--tour` also stops at the compass points of the
 // ring, `--port=` drives a browser already running, and `--still` asks for
 // reduced motion: no dive, and the fires hold still. Exit code 1 is anything not
 // where it should be.
 import { mkdirSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
-import { GAME, sceneIs } from './deploy.mjs';
+import { GAME, atTheEdge, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -62,7 +63,6 @@ try {
     await step(FRAME_MS * 2);
   };
   const base = (expression) => page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); return ${expression}; })()`);
-  const hub = (expression) => page.evaluate(`(() => { const h = ${GAME}.scene.getScene('hub'); return ${expression}; })()`);
   const shot = (name) => page.screenshot(`${out}/${name}.png`);
 
   // A new game, straight to the harbour.
@@ -75,9 +75,8 @@ try {
   await step(200);
   await until(sceneIs('base'), 'the harbour');
   await step(1000);
-  // One raid behind it: a save's first raid goes over at the rail with nothing on
-  // the way (`hub/firstRaid.ts`), and what this plays is the hall a player gets
-  // ready in from then on - the marshal's word, the panels, the rim's card.
+  // One raid behind it: what this plays is the hall a player gets ready in from
+  // then on - the marshal's word, the panels, the way back from the edge.
   await page.evaluate(`(() => {
     const save = JSON.parse(localStorage.getItem(${JSON.stringify(SAVE)}));
     save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } };
@@ -242,30 +241,28 @@ try {
     await walkTo({ x: mat.x, y: 53 });
   }
 
-  // Looking down: the rim's card, straight away (`BaseScene.lookDown`).
+  // Looking down: over their shoulder, straight away (`BaseScene.lookDown`).
   await press('Space');
-  await until(sceneIs('hub'), 'the rim');
+  await until(atTheEdge, 'the edge');
   await step(900);
   await shot('8-looking-down');
-  expect('it is looking the plan over', (await hub('h.flow.step')) === 'confirm');
-  // The card opens off JUMP IN, on its first row, so a press meant for the
-  // rim never spends the raid (#1165, `HubScene.rimEnter`).
-  expect('the cursor opens on the landing, off the jump', await page.evaluate(`document.activeElement?.dataset.rimRow === 'landing'`));
   await press('Escape');
-  await step(500);
-  expect('ESC is back on the rim', await base(`b.currentTile.x === ${mat.x} && b.currentTile.y === 53 && !b.arenaPanel`));
-  await press('Space');
-  await until(sceneIs('hub'), 'the rim again');
+  await step(700);
+  expect('ESC is back at the rail', await base(`b.currentTile.x === ${mat.x} && b.currentTile.y === 53 && !b.edge && !b.arenaPanel`));
+  // Held up the runner, the carpet goes through the gate: walking on is looking down.
+  await press('ArrowUp');
+  await until(atTheEdge, 'the edge again');
+  expect('walking on through the gate is looking down', await base(`b.currentTile.y === 52`));
   await step(500);
 
-  // Over the fence: the first Enter puts the highlight on JUMP IN, the next goes
-  // - after a beat, as a press too soon after is a mash and only winks the ring
-  // (`RIM_MASH_MS`, measured on the wall clock).
-  await press('Enter');
-  await step(200);
-  expect('a first Enter only puts the highlight on JUMP IN', (await page.evaluate(`document.activeElement?.hasAttribute('data-start') === true`)) && (await page.evaluate(sceneIs('hub'))));
-  await new Promise((resolve) => setTimeout(resolve, 400));
-  await press('Enter');
+  // Over the edge: SPACE pressed again too soon is a mash and jumps nowhere
+  // (`base/overTheShoulder.ts` `pressJumps`), and once more after a rest goes.
+  await press('KeyP');
+  await until(sceneIs('team'), 'YOUR TEAM, off the edge');
+  await press('Escape');
+  await until(atTheEdge, 'the edge, back from YOUR TEAM');
+  await step(500);
+  await press('Space');
   if (still) {
     await until(sceneIs('world'), 'the raid');
     expect('with reduced motion it is a plain fade into the raid', !(await page.evaluate(`Boolean(${GAME}.scene.getScene('world').arrival)`)));

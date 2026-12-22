@@ -30,8 +30,33 @@ export const NO_RAID_RESUME = `(() => { const set = Storage.prototype.setItem; S
  */
 export const RIM_CARD_WORDS = `(() => { const card = document.querySelector('.rim-card'); if (!card) return ''; return [card.innerText, ...[...card.querySelectorAll('[data-help]')].map((each) => each.dataset.help)].join(' | '); })()`;
 export const sceneIs = (key) => `${GAME}?.scene.getScenes(true).some((s) => s.scene.key === '${key}')`;
-/** True from the moment a jump over the fence has begun until the raid is under way. */
+/** True from the moment a jump over the edge has begun until the raid is under way. */
 const GOING_OVER = `(() => { const scenes = ${GAME}.scene.getScenes(true).map((s) => s.scene.key); return scenes.includes('world') || Boolean(${GAME}.scene.getScene('base')?.jump); })()`;
+/** The view over the player's shoulder at the pit's edge, with JUMP up and listening (`base/atTheEdge.ts`). */
+export const atTheEdge = `(() => { const b = ${GAME}?.scene.getScene('base'); return b?.sys.isActive() === true && !b.jump && !b.arenaPanel && b.edge?.describeForTest().ready === true; })()`;
+/** What that view shows, as JSON: the way in, what it is for, the sky, the clock, a warning and the team (`OverTheShoulderView.describeForTest`). */
+export const edgeShows = `(${GAME}.scene.getScene('base')?.edge?.describeForTest() ?? null)`;
+/** Chooses a way in from the edge, true once it is the one chosen: the light on it pressed, wherever on the screen it is. */
+export const landOn = (insertion) =>
+  `(() => { const { edge, kit } = ${GAME}.scene.getScene('base'); const id = ${JSON.stringify(insertion)}; if (!edge || !kit) return false; if (kit.flow.insertionId === id) return true; if (!edge.describeForTest().ways.includes(id)) return false; edge.land(id); return kit.flow.insertionId === id; })()`;
+
+/**
+ * Over the edge from the view over the shoulder. SPACE is no jump inside
+ * 300ms of the press before it (`base/overTheShoulder.ts` `pressJumps`), so
+ * each is given a rest first, as a hand gives it.
+ */
+export async function goOver(page, { press, until, wait } = {}) {
+  const tap = press ?? ((code) => page.tap(code, 60));
+  const settle = wait ?? sleep;
+  for (let tries = 0; tries < 12 && !(await page.evaluate(GOING_OVER)); tries += 1) {
+    await settle(420);
+    if (await page.evaluate(atTheEdge)) {
+      await tap('Space');
+    }
+    await settle(120);
+  }
+  await (until ?? ((expression, what) => page.waitFor(expression, { what })))(GOING_OVER, 'the jump');
+}
 
 /**
  * An expression that puts a Pokemon in the raid party on the loadout and is
@@ -240,7 +265,8 @@ export async function walkIntoBase(page, door, options = {}) {
 /**
  * In THE RAID ARENA's hall, a walk to one of its panels and the key that opens
  * it: `bench`, `rack` or `locker` from the floor in front of it, `rim` from the
- * nearest tile with the fence beside it. Everything it reads off the scene, so a
+ * nearest tile with the fence beside it, which is the view over their shoulder
+ * with its JUMP up (`atTheEdge`). Everything it reads off the scene, so a
  * refurnished hall moves the walk with it. A panel already up is closed first.
  */
 export async function openHallPanel(page, panel, options = {}) {
@@ -255,13 +281,11 @@ export async function openHallPanel(page, panel, options = {}) {
       ? sceneIs('team')
       : panel === 'rack' || panel === 'locker'
         ? `${sceneIs('things')} && Boolean(document.querySelector('#screens .things-menu'))`
-        : `${sceneIs('hub')} && ${GAME}.scene.getScene('hub').view === ${JSON.stringify(panel)}`;
+        : panel === 'rim'
+          ? atTheEdge
+          : `${sceneIs('hub')} && ${GAME}.scene.getScene('hub').view === ${JSON.stringify(panel)}`;
   for (let guard = 0; guard < 160; guard += 1) {
     if (await page.evaluate(showing)) {
-      return;
-    }
-    // A first raid goes over at the rail with no card (\`hub/firstRaid.ts\`).
-    if (panel === 'rim' && (await page.evaluate(GOING_OVER))) {
       return;
     }
     if ((await page.evaluate(sceneIs('hub'))) || (await page.evaluate(sceneIs('team'))) || (await page.evaluate(sceneIs('things')))) {
@@ -270,10 +294,9 @@ export async function openHallPanel(page, panel, options = {}) {
       continue;
     }
     const move = await page.evaluate(
-      `(() => { const b = ${GAME}.scene.getScene('base'); if (!b.sys.isActive() || !b.ready || b.leaving || b.targetTile) return { wait: true };
+      `(() => { const b = ${GAME}.scene.getScene('base'); if (!b.sys.isActive() || !b.ready || b.leaving || b.targetTile || b.edge) return { wait: true };
         if (b.dialogBox.visible) return { key: 'Space' };
-        // A new save's first look down offers one JUMP IN (\`BaseScene.lookDown\`),
-        // which takes no OK for half a second: SPACE until it goes.
+        // A catch who has never been is offered a place first (\`BaseScene.lookDown\`).
         if (b.boxQuestion) return { key: b.boxQuestion.prompt.selected === 0 ? 'Space' : 'ArrowUp' };
         const panel = ${JSON.stringify(panel)};
         const station = b.arenaStations.find((each) => each.id === panel);
@@ -308,21 +331,10 @@ export async function openHallPanel(page, panel, options = {}) {
  */
 export async function jumpIn(page, { insertion, press, until, wait } = {}) {
   await openHallPanel(page, 'rim', { press, until, wait });
-  if (await page.evaluate(GOING_OVER)) {
-    await until(sceneIs('world'), 'the raid');
-    await until(`!${GAME}.scene.getScene('world').arrival`, 'the landing');
-    return;
-  }
   if (insertion) {
-    await until(
-      `(() => { const hub = ${GAME}.scene.getScene('hub'); const id = ${JSON.stringify(insertion)}; if (hub.flow.insertionId === id) return true; if (!hub.offeredWays.some(([way]) => way === id)) return false; hub.pointAtLanding(id); return true; })()`,
-      `the rim to offer "${insertion}"`,
-    );
+    await until(landOn(insertion), `the edge to offer "${insertion}"`);
   }
-  await until(
-    `(() => { const b = document.querySelector('button[data-start]'); if (!b) return false; b.click(); return true; })()`,
-    'the button that jumps',
-  );
+  await goOver(page, { press, until, wait });
   await until(sceneIs('world'), 'the raid');
   // The raid opens with the player falling out of the cloud, and nothing can be
   // pressed or read until they land (`world/raidArrival.ts`).

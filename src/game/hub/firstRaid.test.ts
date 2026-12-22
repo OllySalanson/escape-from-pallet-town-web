@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_JUMP_ANSWERS, WAY_MARK_RAIDS, firstJumpPlates, goesStraightOver, isFirstRaid, isSecondRaid, kitWords, layKitPlates, showsTheWayToTheArena, yardWayMarkDoor, type KitMeasures } from './firstRaid';
+import { WAY_MARK_RAIDS, firstJumpPlates, isFirstRaid, isSecondRaid, kitWords, layKitPlates, showsTheWayToTheArena, yardWayMarkDoor, type KitMeasures } from './firstRaid';
 import { buildContractBoard } from './contractBoard';
 import { DEFAULT_RAID_PROGRESS } from '../save/SaveManager';
 
@@ -20,14 +20,6 @@ describe('the way into a first raid', () => {
     expect(isSecondRaid(begun(1))).toBe(true);
     expect(isSecondRaid(begun(2))).toBe(false);
     expect(isSecondRaid({ raidRecord: { 'greystone-vale': { deployed: 1 }, 'route-1': { deployed: 1 } } })).toBe(false);
-  });
-
-  it('skips the card only when there is nothing on it to decide', () => {
-    expect(goesStraightOver(true, 1, undefined, false)).toBe(true);
-    expect(goesStraightOver(false, 1, undefined, false)).toBe(false);
-    expect(goesStraightOver(true, 2, undefined, false)).toBe(false);
-    expect(goesStraightOver(true, 1, 'Nobody is coming.', false)).toBe(false);
-    expect(goesStraightOver(true, 1, undefined, true)).toBe(false);
   });
 
   it('has no job on the board until it has gone out once, and then it has', () => {
@@ -112,10 +104,6 @@ describe('the picture at the rail before the first jump', () => {
       [[{ icon: 'poke-ball' }, 3]],
       [[{ icon: 'poke-ball' }, 2]],
     ]);
-  });
-
-  it('offers one answer at the first look down, and no NOT YET for a pressed SPACE to land on', () => {
-    expect(FIRST_JUMP_ANSWERS).toEqual(['JUMP IN']);
   });
 
   it('says the picture in words for whatever reads rather than looks, and never names a station', () => {

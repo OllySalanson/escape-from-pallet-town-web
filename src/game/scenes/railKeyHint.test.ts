@@ -15,7 +15,13 @@ vi.mock('phaser', () => ({
 }));
 
 import { isLearnableKey } from '../input/keyBindings';
-import { BaseScene, RAIL_HINT, RAIL_HINT_DRAWN_THROUGH_RAIDS } from './BaseScene';
+import type { GridPosition } from '../movement/gridMovement';
+import { ARENA_RIM, RUNNER_AT_THE_RAIL } from '../base/arenaRim';
+import { beforeTheGate } from '../base/railGate';
+import { BaseScene, RAIL_HINT, RAIL_HINT_DRAWN_THROUGH_RAIDS, RAIL_STOOD_MS } from './BaseScene';
+
+/** Somewhere along the rail that is not the gate. */
+const ALONG_THE_RAIL = ARENA_RIM.find((tile) => !beforeTheGate(tile))!;
 
 /**
  * The fresh-player playtest of 2 Dec 2026: a player whose first jump Oak had
@@ -23,12 +29,14 @@ import { BaseScene, RAIL_HINT, RAIL_HINT_DRAWN_THROUGH_RAIDS } from './BaseScene
  * said SPACE looks down into the pit - the harbour names no key on screen, and
  * the controls bar leaves SPACE to the touch pad's OK button.
  */
-function momentAtTheRail(keysLearned: readonly string[], deployed = 0, said: string = RAIL_HINT): { readonly said: string; readonly drawn: string } {
+function momentAtTheRail(keysLearned: readonly string[], deployed = 0, said: string = RAIL_HINT, stood: { readonly ms: number; readonly at: GridPosition } = { ms: 0, at: ALONG_THE_RAIL }): { readonly said: string; readonly drawn: string } {
   const scene = Object.create(BaseScene.prototype) as Record<string, unknown>;
   const showHint = vi.fn();
   Object.assign(scene, {
     choosing: false,
     place: {},
+    currentTile: stood.at,
+    railStandMs: stood.ms,
     savedGame: { raidProgress: { keysLearned, raidRecord: { 'greystone-vale': { deployed } } } },
     hintHere: () => said,
     showHint,
@@ -51,8 +59,23 @@ describe("SPACE at THE RAID ARENA's rail", () => {
     expect(momentAtTheRail(['walk', 'rail'], 1)).toEqual({ said: RAIL_HINT, drawn: RAIL_HINT });
   });
 
-  it('is left to the controls bar from the third, as every other SPACE in the harbour is', () => {
+  it('is left to the controls bar on the way up to the rail from the third, as every other SPACE in the harbour is', () => {
     expect(momentAtTheRail(['walk', 'rail'], 2)).toEqual({ said: RAIL_HINT, drawn: '' });
+  });
+
+  // The phone tester of 22 Dec 2026, finding 7: on the third jump the rail was
+  // bare, and they tapped about it to find out what to press.
+  it('is drawn again on any raid for somebody who has stood there a moment with nothing pressed', () => {
+    for (const deployed of [2, 3, 20]) {
+      expect(momentAtTheRail(['walk', 'rail'], deployed, RAIL_HINT, { ms: RAIL_STOOD_MS - 1, at: ALONG_THE_RAIL }).drawn).toBe('');
+      expect(momentAtTheRail(['walk', 'rail'], deployed, RAIL_HINT, { ms: RAIL_STOOD_MS, at: ALONG_THE_RAIL }).drawn).toBe(RAIL_HINT);
+    }
+  });
+
+  it('is never drawn in front of the gate, where walking on through is looking down', () => {
+    for (const deployed of [0, 1, 20]) {
+      expect(momentAtTheRail([], deployed, RAIL_HINT, { ms: 60_000, at: RUNNER_AT_THE_RAIL })).toEqual({ said: RAIL_HINT, drawn: '' });
+    }
   });
 
   it("draws only its own key when a coin's is offered beside it, which is found rather than advertised", () => {

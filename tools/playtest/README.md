@@ -992,8 +992,7 @@ row in the loadout.
   raid N + 1: `--raids=4` is the first raid GIOVANNI, the hard hunter, keeps a
   district in (`hardHunterForRaid`). `hardHunter.mjs` plays that raid: it reads
   his patch, walks at him, and fights him with the best move or takes `--flee`
-  (`--seed=1` lays him at THE CROSSING; `--rim` photographs the final check
-  instead; `docs/screens/hard-hunter/`).
+  (`--seed=1` lays him at THE CROSSING; `docs/screens/hard-hunter/`).
 - `--missions=N` - a save with the ladder's first N missions home and handed
   over (`MISSION_LADDER`), so the next is in hand and the portal's cloud lies over
   the harbour and Greystone Vale as far as N has not lifted it

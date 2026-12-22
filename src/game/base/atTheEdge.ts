@@ -25,9 +25,8 @@ import { OverTheShoulderView, type EdgeTarget } from './overTheShoulderView';
 export interface EdgeHall {
   readonly scene: Phaser.Scene;
   readonly kit: ArenaKit;
-  readonly playerTexture: string;
-  /** The row of the player's frame their head starts at. */
-  readonly headTop: number;
+  /** How the player is drawn, and the row of their frame their head starts at. */
+  you(): { readonly texture: string; readonly headTop: number };
   /** Whether they stand on the runner, in the gate, rather than along the rail. */
   readonly onTheCarpet: boolean;
   readonly touch: boolean;
@@ -63,9 +62,9 @@ export class AtTheEdge {
 
   public constructor(hall: EdgeHall) {
     this.hall = hall;
-    const { scene, playerTexture, headTop, onTheCarpet, touch, still, raids } = hall;
+    const { scene, onTheCarpet, touch, still, raids } = hall;
     this.view = new OverTheShoulderView(
-      { scene, playerTexture, headTop, onTheCarpet, touch, still, goesInMs: goesInMs(raids), floor: () => hall.floorPicture() },
+      { scene, you: () => hall.you(), onTheCarpet, touch, still, goesInMs: goesInMs(raids), floor: () => hall.floorPicture() },
       edgeShown(hall.kit, hall.floor()),
     );
   }
@@ -141,7 +140,7 @@ export class AtTheEdge {
     const next = rows[rows.indexOf(row) + by];
     if (next) {
       this.view.choose(next);
-      audioManager.play('menuMove');
+      audioManager.play('select');
     } else if (by < 0) {
       this.away();
     }

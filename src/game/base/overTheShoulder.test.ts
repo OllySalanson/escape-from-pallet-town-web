@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { HOP_MS, JUMP_MS, TURN_BACK_MS } from './arenaDive';
 import {
+  GOES_IN_AGAIN_MS,
+  GOES_IN_MS,
   LISTENS_AFTER_MS,
   MASHED_WITHIN_MS,
   SKIES,
+  edgeRows,
+  fallenAt,
+  goesInMs,
   hangRibbon,
-  onTheFloor,
+  hopsUpFrom,
+  leapsOut,
   onTheScreen,
   paintTheVale,
   placesBeside,
@@ -20,7 +27,8 @@ const SCREENS = [
   { width: 300, height: 226 },
   { width: 300, height: 360 },
 ];
-const VALE = { width: 384, height: 384 };
+/** A tile of the vale on the pit's floor, as `ArenaView.floorPixelOf` has it: a pixel a tile, in the middle of 1024. */
+const onTheFloor = (tile: { readonly x: number; readonly y: number }): { x: number; y: number } => ({ x: 320 + tile.x, y: 320 + tile.y });
 /** The four corners of the vale and its middle. */
 const PLACES = [{ x: 8, y: 8 }, { x: 375, y: 8 }, { x: 8, y: 375 }, { x: 375, y: 375 }, { x: 192, y: 192 }];
 
@@ -28,7 +36,7 @@ describe('the vale over the shoulder', () => {
   it('stands the way in chosen in the middle, above the team, wherever on the map it is', () => {
     for (const screen of SCREENS) {
       for (const tile of PLACES) {
-        const at = onTheFloor(tile, VALE);
+        const at = onTheFloor(tile);
         const seen = onTheScreen(shoulderCamera(at, 1, 0, screen), at);
         expect(seen).not.toBeNull();
         expect(seen!.x).toBeCloseTo(screen.width / 2, 5);
@@ -38,7 +46,7 @@ describe('the vale over the shoulder', () => {
   });
 
   it('keeps it there all the while the view comes up', () => {
-    const at = onTheFloor({ x: 96, y: 161 }, VALE);
+    const at = onTheFloor({ x: 96, y: 161 });
     for (let risen = 0; risen <= 1; risen += 0.1) {
       const seen = onTheScreen(shoulderCamera(at, risen, 0, SCREENS[0]), at);
       expect(seen!.y).toBeCloseTo(SCREENS[0].height * 0.37, 5);
@@ -46,7 +54,7 @@ describe('the vale over the shoulder', () => {
   });
 
   it('has what is north farther off and higher up the screen', () => {
-    const at = onTheFloor({ x: 192, y: 192 }, VALE);
+    const at = onTheFloor({ x: 192, y: 192 });
     const camera = shoulderCamera(at, 1, 0, SCREENS[0]);
     const north = onTheScreen(camera, { x: at.x, y: at.y - 60 })!;
     const south = onTheScreen(camera, { x: at.x, y: at.y + 20 })!;
@@ -56,7 +64,7 @@ describe('the vale over the shoulder', () => {
   });
 
   it('knows what is behind it, and which way to turn for it', () => {
-    const at = onTheFloor({ x: 192, y: 192 }, VALE);
+    const at = onTheFloor({ x: 192, y: 192 });
     const camera = shoulderCamera(at, 1, 0, SCREENS[0]);
     expect(onTheScreen(camera, { x: at.x, y: at.y + 300 })).toBeNull();
     expect(sideOf(camera, { x: at.x - 40, y: at.y + 300 })).toBe(-1);
@@ -75,7 +83,7 @@ describe('the vale over the shoulder', () => {
     const size = { width: 60, height: 36 };
     const floor = { width: 1024, height: 1024, data: new Uint8ClampedArray(1024 * 1024 * 4).fill(90) };
     const into = new Uint8ClampedArray(size.width * size.height * 4);
-    const camera = shoulderCamera(onTheFloor({ x: 0, y: 0 }, VALE), 1, 0, size);
+    const camera = shoulderCamera(onTheFloor({ x: 0, y: 0 }), 1, 0, size);
     paintTheVale(into, size, floor, camera, 'day');
     for (let at = 3; at < into.length; at += 4) {
       expect(into[at]).toBe(255);
@@ -88,18 +96,52 @@ describe('the vale over the shoulder', () => {
 });
 
 describe('a press on JUMP', () => {
-  it('is no jump until the view has been up a moment', () => {
-    expect(pressJumps(LISTENS_AFTER_MS - 1, Number.NEGATIVE_INFINITY)).toBe(false);
-    expect(pressJumps(LISTENS_AFTER_MS, Number.NEGATIVE_INFINITY)).toBe(true);
+  it('is no jump until JUMP has been there a moment', () => {
+    expect(pressJumps(-1, 5000)).toBe(false);
+    expect(pressJumps(LISTENS_AFTER_MS - 1, 5000)).toBe(false);
+    expect(pressJumps(LISTENS_AFTER_MS, 5000)).toBe(true);
   });
 
   it('is never one of a mash, however long it goes on, and a rest then a press is', () => {
-    let last = Number.NEGATIVE_INFINITY;
-    for (let now = 0; now < 5000; now += 180) {
-      expect(pressJumps(now, last)).toBe(false);
-      last = now;
+    for (let ready = 0; ready < 5000; ready += 180) {
+      expect(pressJumps(ready, 180)).toBe(false);
     }
-    expect(pressJumps(last + MASHED_WITHIN_MS, last)).toBe(true);
+    expect(pressJumps(5000, MASHED_WITHIN_MS)).toBe(true);
+  });
+});
+
+describe('what can be changed before a jump', () => {
+  it('is the way in, and what the raid is for and its sky only where there is something else to pick', () => {
+    expect(edgeRows(1, 1)).toEqual(['place']);
+    expect(edgeRows(3, 1)).toEqual(['place', 'goal']);
+    expect(edgeRows(1, 3)).toEqual(['place', 'sky']);
+    expect(edgeRows(2, 2)).toEqual(['place', 'goal', 'sky']);
+  });
+});
+
+describe('the team on its way up and over', () => {
+  it('hops up from under the sill and stands on it, one after another', () => {
+    expect(hopsUpFrom(0, 0)).toEqual({ below: 80, done: false });
+    expect(hopsUpFrom(200, 3).below).toBeGreaterThan(hopsUpFrom(200, 0).below);
+    expect(hopsUpFrom(5000, 6)).toEqual({ below: 0, done: true });
+  });
+
+  it('waits for the jump to wind up, and everybody is over well before the raid begins', () => {
+    expect(leapsOut(TURN_BACK_MS, 0)).toEqual({ share: 0, rise: 0 });
+    expect(leapsOut(TURN_BACK_MS + HOP_MS, 0).share).toBe(1);
+    expect(leapsOut(TURN_BACK_MS + HOP_MS, 5).share).toBeLessThan(1);
+    expect(leapsOut(TURN_BACK_MS + HOP_MS * 2, 6).share).toBe(1);
+  });
+
+  it('comes down on the vale only once the player has left the sill', () => {
+    expect(fallenAt(TURN_BACK_MS)).toBe(0);
+    expect(fallenAt(JUMP_MS)).toBe(1);
+  });
+
+  it('is quicker to look at for somebody who has jumped a few times', () => {
+    expect(goesInMs(0)).toBe(GOES_IN_MS);
+    expect(goesInMs(3)).toBe(GOES_IN_AGAIN_MS);
+    expect(GOES_IN_AGAIN_MS).toBeLessThan(GOES_IN_MS);
   });
 });
 

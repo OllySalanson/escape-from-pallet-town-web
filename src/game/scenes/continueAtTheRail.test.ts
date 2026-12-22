@@ -15,6 +15,7 @@ vi.mock('phaser', () => ({
 }));
 
 import { RUNNER_AT_THE_RAIL } from '../base/arenaRim';
+import { beforeTheGate, isGateTile } from '../base/railGate';
 import { buildRoom, roomNamed } from '../base/rooms';
 import { CHOOSING_ROOM } from '../base/starterTable';
 import type { GridPosition } from '../movement/gridMovement';
@@ -94,10 +95,14 @@ describe("CONTINUE on a game that chose its partner and never jumped", () => {
     expect(data).toMatchObject({ continued: true, room: CHOOSING_ROOM, at: RUNNER_AT_THE_RAIL, facing: 'up' });
   });
 
-  it('says SPACE LOOK DOWN there, drawn on the screen, as it did before the tab was closed', () => {
+  // It said SPACE LOOK DOWN there until the rail had a gate in it: the way on is
+  // through the gate in front of them now, and an arrow in it is all that says so.
+  it('stands them in front of the open gate, with an arrow in it and no words', () => {
     const { data, game } = openedOn(choseThenClosed, { continued: true });
 
-    expect(keysLineIn(game, data)).toEqual({ said: RAIL_HINT, drawn: RAIL_HINT });
+    expect(beforeTheGate(data.at as GridPosition)).toBe(true);
+    expect(isGateTile(data.at as GridPosition)).toBe(false);
+    expect(keysLineIn(game, data)).toEqual({ said: RAIL_HINT, drawn: '' });
   });
 
   const jumped = { ...choseThenClosed.raidProgress, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } };
