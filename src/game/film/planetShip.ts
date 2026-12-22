@@ -86,6 +86,9 @@ function hullOf(radius: number): Hull {
     letter: new Uint8Array(size * size),
   };
   const mask = logo(radius >= 40);
+  // On a small ship the ring is over its leg, and a P with no leg is a D: it
+  // stands higher the smaller the ship, a little at a time so it never hops.
+  const raised = clamp((40 - radius) / 16) * 0.2;
   for (let row = 0; row < size; row += 1) {
     const ny = (row + 0.5) / radius - 1;
     for (let column = 0; column < size; column += 1) {
@@ -101,7 +104,7 @@ function hullOf(radius: number): Hull {
       hull.latitude[at] = Math.asin(ny);
       hull.evening[at] = (out - 0.8) * 5 * clamp(ny * 0.9 + 0.35 - nx * 0.5);
       const u = Math.floor((nx / 0.56 + 1) * 32 + 2);
-      const v = Math.floor((ny / 0.56 + 1) * 32);
+      const v = Math.floor(((ny + raised) / 0.56 + 1) * 32);
       hull.letter[at] = near > 0.3 && u >= 0 && v >= 0 && u < LOGO && v < LOGO ? mask[v * LOGO + u] : 0;
     }
   }

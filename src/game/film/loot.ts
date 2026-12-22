@@ -1,4 +1,4 @@
-import { THINGS_TAKEN } from '../base/planetHeist';
+import { PIKACHU_TAKEN, THINGS_TAKEN } from '../base/planetHeist';
 import type { FilmSetting, FilmSheet } from './film';
 import { standFollower } from './figures';
 import { blank, chance, drawn, type Picture } from './pixels';
@@ -34,11 +34,10 @@ export function ringLoad(sheet: FilmSetting['sheet'], scale: number, strewn: num
   return [...small, ...things];
 }
 
-/** The little girl's PIKACHU as he rides the ring, looking out: across it from the pinched L, so he comes round the front. */
-const PIKACHU_RIDES = 7 / 12;
 export const PIKACHU_SHEET = { kind: 'follower', species: 'pikachu' } as const satisfies FilmSheet;
+/** The little girl's PIKACHU as he rides the ring, looking out, where the ship in the pit has him. */
 export function pikachuRiding(sheet: FilmSetting['sheet'], scale = 1): Riding {
   const held = blank(32, 32);
   standFollower(held, sheet(PIKACHU_SHEET), 16, 30, { shadow: false });
-  return { picture: held, place: PIKACHU_RIDES, scale };
+  return { picture: held, place: PIKACHU_TAKEN.place, scale };
 }

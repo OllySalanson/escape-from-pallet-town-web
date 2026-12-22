@@ -25,8 +25,8 @@ const LIFT = 3 * ONE;
  */
 type CloudTile = Int32Array;
 
-/** Noise that meets itself at the tile's edges, as so many lumps across and half as much of twice as many, and so on. */
-function noise(firstLumps: number, octaves: number, salt: number): Float32Array {
+/** Noise that meets itself at the tile's edges, as so many lumps across and half as much of twice as many, and so on: a size of lump a step. */
+function* noise(firstLumps: number, octaves: number, salt: number): Generator<void, Float32Array> {
   const sum = new Float32Array(TILE * TILE);
   let lumps = firstLumps;
   let strength = 1;
@@ -48,6 +48,7 @@ function noise(firstLumps: number, octaves: number, salt: number): Float32Array 
     }
     lumps *= 2;
     strength *= 0.52;
+    yield;
   }
   let low = Infinity;
   let high = -Infinity;
@@ -59,8 +60,8 @@ function noise(firstLumps: number, octaves: number, salt: number): Float32Array 
 }
 
 /** A tile of it, `part` of the whole height: lit where it is higher than what is up and to the left of it. */
-function tile(lumps: number, octaves: number, salt: number, part: number, reach: number): CloudTile {
-  const height = noise(lumps, octaves, salt);
+function* tile(lumps: number, octaves: number, salt: number, part: number, reach: number): Generator<void, CloudTile> {
+  const height = yield* noise(lumps, octaves, salt);
   const light = new Float32Array(TILE * TILE);
   for (let y = 0; y < TILE; y += 1) {
     for (let x = 0; x < TILE; x += 1) {
@@ -73,8 +74,29 @@ function tile(lumps: number, octaves: number, salt: number, part: number, reach:
 }
 
 let tiles: { readonly banks: CloudTile; readonly wisps: CloudTile } | null = null;
-/** Made the first time a film wants them, and kept. */
-const cloudTiles = (): NonNullable<typeof tiles> => (tiles ??= { banks: tile(3, 5, 11, 0.64, 6), wisps: tile(9, 4, 47, 0.36, 3) });
+/**
+ * What every pour of it looks up, got ready a sliver at a time for whoever has
+ * a frame to keep: made once, and kept.
+ */
+export function* cloudInSteps(): Generator<void, NonNullable<typeof tiles>> {
+  if (!tiles) {
+    const banks = yield* tile(3, 5, 11, 0.64, 6);
+    tiles = { banks, wisps: yield* tile(9, 4, 47, 0.36, 3) };
+  }
+  return tiles;
+}
+
+function cloudTiles(): NonNullable<typeof tiles> {
+  if (tiles) {
+    return tiles;
+  }
+  const steps = cloudInSteps();
+  let step = steps.next();
+  while (!step.done) {
+    step = steps.next();
+  }
+  return step.value;
+}
 
 /** Cloud from its darkest to its brightest. */
 export type CloudColours = readonly [number, number, number, number, number];
