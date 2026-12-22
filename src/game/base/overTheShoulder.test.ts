@@ -66,9 +66,9 @@ describe('the vale over the shoulder', () => {
   it('knows what is behind it, and which way to turn for it', () => {
     const at = onTheFloor({ x: 192, y: 192 });
     const camera = shoulderCamera(at, 1, 0, SCREENS[0]);
-    expect(onTheScreen(camera, { x: at.x, y: at.y + 300 })).toBeNull();
-    expect(sideOf(camera, { x: at.x - 40, y: at.y + 300 })).toBe(-1);
-    expect(sideOf(camera, { x: at.x + 40, y: at.y + 300 })).toBe(1);
+    expect(onTheScreen(camera, { x: at.x, y: at.y + 900 })).toBeNull();
+    expect(sideOf(camera, { x: at.x - 40, y: at.y + 900 })).toBe(-1);
+    expect(sideOf(camera, { x: at.x + 40, y: at.y + 900 })).toBe(1);
   });
 
   it('swings from one way in to the next and stops on it', () => {

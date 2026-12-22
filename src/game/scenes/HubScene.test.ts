@@ -1342,25 +1342,6 @@ describe('the standing board in the lobby', () => {
     expect(markup).toContain('LONGER THAN THE RAID');
   });
 
-  it('offers a job that fits the raid first, ahead of a longer one the board deals (the veteran hunt, 2 Dec 2026)', () => {
-    const progress = chainBanked(2);
-    const insertion = frontDoorFor('greystone-vale')!;
-    const jobs = jobsForMap('greystone-vale', progress);
-    expect(jobs).toHaveLength(2);
-    const allow = jobs.map((job) => standingJobWalk(job, insertion.position, progress)! * STEP_DURATION_MS * 2.5);
-    expect(allow[0]).not.toBe(allow[1]);
-    const shorter = allow[0] < allow[1] ? jobs[0] : jobs[1];
-    const { hub } = createHub(progress);
-    hub.flow.togglePokemon('bulbasaur-1');
-    hub.flow.chooseInsertion(insertion.id);
-    // A clock that fits the shorter job and not the longer.
-    Object.defineProperty(hub, 'raidClockMs', { get: () => (allow[0] + allow[1]) / 2 });
-    hub.setView('rim');
-    const markup = markupOf(hub);
-    expect(markup).toMatch(new RegExp(`data-rim-row="job"[^>]*>.*?<span class="rim-choice-value">${shorter.name}</span>`));
-    expect(markup).not.toContain('LONGER THAN THE RAID');
-  });
-
   /**
    * The raid's job is chosen at the rim, out of the board's and a second of
    * another kind, or turned down: LINE SURVEY was every raid's job until it

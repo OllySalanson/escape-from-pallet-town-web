@@ -27,7 +27,6 @@ import { SEE_THE_LIST_QUESTION, type BillGood } from '../hub/billTalk';
 import { healDayOf } from '../hub/recovery';
 import { DEFAULT_RAID_PROGRESS, SaveManager, type RaidProgress, type StorageLike } from '../save/SaveManager';
 import { createStartingStash, type Stash } from '../stash';
-import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -537,7 +536,8 @@ describe('at the rail', () => {
     const learned: string[] = [];
     const said: (readonly string[])[] = [];
     const asked: { question: string; options?: readonly string[]; says?: string; startsOn?: string; keysArmingMs?: number }[] = [];
-    const opened: unknown[][] = [];
+    const refused: string[] = [];
+    let atTheEdge = 0;
     const toggled: string[] = [];
     const left = [...answers];
     const scene = BaseScene.prototype as unknown as Record<string, unknown>;
@@ -608,79 +608,44 @@ describe('at the rail', () => {
       hearFirstWords: scene.hearFirstWords,
       noteBenchAsked: scene.noteBenchAsked,
       kitPicture: scene.kitPicture,
-      openHallPanel: (...panel: unknown[]) => opened.push(panel),
+      standAtTheEdge: () => {
+        atTheEdge += 1;
+        return null;
+      },
+      nobodyJumps: (line: string) => refused.push(line),
+      keepTheBench: () => undefined,
       // Looking down is learning SPACE at the rail (`railKeyHint.test.ts`).
       learnKey: (key: string) => learned.push(key),
     };
     (scene.lookDown as (this: typeof stand) => void).call(stand);
-    return { said, asked, opened, toggled, party, learned };
+    return { said, asked, atTheEdge, refused, toggled, party, learned };
   };
 
   /**
-   * The first look down is the pit and one JUMP IN. It asked with the cursor
-   * on NOT YET, and a newcomer who pressed the SPACE just taught was bounced
-   * back to the hall (first-session critic, round 1, 7 Dec 2026), so NOT YET
-   * went. The SAFE / AT RISK / AT HOME strip stands over JUMP IN all the same,
-   * no button of its own, because three of five fresh players jumped not
-   * knowing what a raid could cost (the usability test, 12 Dec 2026). The
-   * critic's problem 5 still holds: one SPACE at the rail is never the jump,
-   * the look is.
+   * Walking up to the pit is the whole of it: the view goes over their shoulder
+   * (`base/atTheEdge.ts`) with nothing said or asked first. The card that came
+   * up here went (Olly, 22 Dec 2026: "the jump card at the moment is just
+   * fucking terrible"), and that no key mashed through Oak's lines ever jumps
+   * is the view's own rule (`pressJumps`, `overTheShoulder.test.ts`).
    */
-  it('looks down at the first jump over the strip of what is safe and at risk, with one JUMP IN, and goes straight over on it', () => {
-    const { said, asked, opened } = lookDown(saved(NOTHING_NEW));
-    expect(said).toEqual([]);
-    expect(asked).toEqual([
-      {
-        question: '',
-        options: ['JUMP IN'],
-        says: 'SAFE: CHARMANDER, POTION ×3 · AT RISK: RAID PACK, POKÉ BALL ×3 · AT HOME: POKÉ BALL ×2',
-        keysArmingMs: RELEASE_ARMING_MS,
-      },
-    ]);
-    expect(opened).toEqual([['rim', true]]);
-  });
-
-  /**
-   * The first-hour playtest of 3 Dec 2026: OK tapped on through Oak's lines
-   * at the rail was the jump. JUMP IN takes no OK for `RELEASE_ARMING_MS`, so
-   * a tap meant for the last line is spent on nothing.
-   */
-  it('takes no OK on the first JUMP IN for a moment, so OK tapped on through Oak never jumps', () => {
-    const { asked } = lookDown(saved(NOTHING_NEW), undefined, [false]);
-    expect(asked.map(({ keysArmingMs }) => keysArmingMs)).toEqual([RELEASE_ARMING_MS]);
-  });
-
-  it('steps away from the rail on BACK, and asks the same next time', () => {
-    const first = lookDown(saved(NOTHING_NEW), undefined, [false]);
-    expect(first.opened).toEqual([]);
-    const again = lookDown(saved(NOTHING_NEW), undefined, [true]);
-    expect(again.asked).toEqual(first.asked);
-    expect(again.opened).toEqual([['rim', true]]);
-  });
-
-  it('learns SPACE at the rail by going over, never by BACK, so its hint stays on screen', () => {
-    expect(lookDown(saved(NOTHING_NEW), undefined, [false]).learned).toEqual([]);
-    expect(lookDown(saved(NOTHING_NEW), undefined, [true]).learned).toEqual(['rail']);
-  });
-
-  it('learns SPACE at the rail on every look down after the first raid', () => {
-    const { learned } = lookDown(saved({ ...NOTHING_NEW, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } }));
+  it.each([
+    ['the first jump', NOTHING_NEW],
+    ['every jump after it', { ...NOTHING_NEW, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } }],
+  ] as const)('goes over their shoulder for %s, with nothing said or asked', (_when, progress) => {
+    const { said, asked, atTheEdge, refused, learned } = lookDown(saved(progress));
+    expect([said, asked, refused]).toEqual([[], [], []]);
+    expect(atTheEdge).toBe(1);
     expect(learned).toEqual(['rail']);
   });
 
-  it('shows the card when something is wrong with the raid being got ready', () => {
-    const { asked, opened } = lookDown(saved(NOTHING_NEW), 'Nobody is coming.');
+  it('says in the hall why nobody can jump, and shows nothing to jump from', () => {
+    const { asked, atTheEdge, refused } = lookDown(saved(NOTHING_NEW), 'Nobody is coming.');
+    expect(refused).toEqual(['Nobody can jump yet: Nobody is coming.']);
     expect(asked).toEqual([]);
-    expect(opened).toEqual([['rim']]);
+    expect(atTheEdge).toBe(0);
   });
 
-  it('shows the card from the second raid on, and still says nothing over it', () => {
-    const { said, opened } = lookDown(saved({ ...NOTHING_NEW, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } }));
-    expect(said).toEqual([]);
-    expect(opened).toEqual([['rim']]);
-  });
-
-  it('offers a catch waiting at base to a lone Pokemon, once, before the card', () => {
+  it('offers a catch waiting at base to a lone Pokemon, once, before they look down', () => {
     const progress = { ...NOTHING_NEW, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } };
     const manager = saved(progress, (stash) => {
       stash.addPokemon(new Pokemon(PIDGEY, 3), 'pidgey-1');
@@ -693,7 +658,7 @@ describe('at the rail', () => {
     // menus hunt, 2 Dec 2026).
     expect(first.asked).toEqual([{ question: '', options: ['TAKE PIDGEY', 'NOT NOW'], says: 'SAFE: CHARMANDER, PIDGEY · AT RISK: RAID PACK, POKÉ BALL ×3, POTION ×3 · AT HOME: POKÉ BALL ×2' }]);
     expect(first.toggled).toEqual(['pidgey-1']);
-    expect(first.opened).toEqual([['rim']]);
+    expect(first.atTheEdge).toBe(1);
 
     const again = lookDown(manager);
     expect(again.said).toEqual([]);
@@ -718,7 +683,7 @@ describe('at the rail', () => {
     expect(first.said).toEqual([]);
     expect(first.asked.map(({ options }) => options)).toEqual([['TAKE EEVEE', 'NOT NOW']]);
     expect(first.toggled).toEqual([]);
-    expect(first.opened).toEqual([['rim']]);
+    expect(first.atTheEdge).toBe(1);
 
     // NOT NOW is an answer: it is not asked again.
     expect(lookDown(manager, undefined, [], 2).asked).toEqual([]);

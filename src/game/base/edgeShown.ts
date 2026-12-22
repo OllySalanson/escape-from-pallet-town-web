@@ -1,6 +1,7 @@
 import { isPlaytestRun } from '../dev/playtestMode';
 import { capRider } from '../hub/capRider';
 import { errandDistrict, errandThing } from '../hub/errands';
+import { isFirstRaid } from '../hub/firstRaid';
 import { isHurt } from '../hub/railWarning';
 import { RaidOutlook, type MissionAt } from '../hub/raidOutlook';
 import { formatRecoveryClock } from '../hub/recovery';
@@ -33,19 +34,23 @@ export interface EdgeFloor {
 
 type EdgeKit = Pick<ArenaKit, 'game' | 'flow' | 'picks'>;
 
-/** The ways in the view goes through, map by map and west to east: while a room is held, only those on its map. */
+/**
+ * The ways in the view goes through, map by map and west to east: while a room
+ * is held, only those on its map. A first raid goes where Oak has walked them,
+ * so a map a player made is not there to be gone to until the second.
+ */
 export function edgeWays(kit: EdgeKit): readonly RunInsertion[] {
-  const held = heldRoomMapId();
+  const held = heldRoomMapId() ?? (isFirstRaid(kit.game.raidProgress) ? requireInsertion(kit.flow.insertionId).mapId : null);
   return rimLandingOrder(offeredInsertions(kit.game.raidProgress).filter(({ mapId }) => !held || mapId === held));
 }
 
 export function edgeShown(kit: EdgeKit, floor: EdgeFloor, now: Date = new Date()): EdgeShown {
   const { game, flow, picks } = kit;
-  const raids = raidsDeployed(game.raidProgress);
+  const first = isFirstRaid(game.raidProgress);
   const chosen = flow.insertionId;
   const outlook = new RaidOutlook(game, picks, () => now);
   const point = (mapId: string, tile: GridPosition): Point | null => (mapId === floor.mapId ? floor.point(tile) : null);
-  const skies = raids >= SKY_FROM_RAIDS ? outlook.skies.length : 1;
+  const skies = !first && raidsDeployed(game.raidProgress) >= SKY_FROM_RAIDS ? outlook.skies.length : 1;
   const haul = game.raidProgress.lostHaul;
   return {
     mapId: floor.mapId,
@@ -53,8 +58,8 @@ export function edgeShown(kit: EdgeKit, floor: EdgeFloor, now: Date = new Date()
     places: edgeWays(kit).map((way) => ({ id: way.id, name: landingPlace(way).toUpperCase(), at: point(way.mapId, way.position) })),
     chosen,
     // A first raid is out for the raid itself.
-    goal: raids === 0 ? { kind: 'none', name: '', at: null } : goalOf(outlook, kit, floor),
-    goals: raids === 0 ? 1 : outlook.aimsAt(chosen).length,
+    goal: first ? { kind: 'none', name: '', at: null } : goalOf(outlook, kit, floor),
+    goals: first ? 1 : outlook.aimsAt(chosen).length,
     sky: outlook.light,
     skies,
     clock:
@@ -63,10 +68,10 @@ export function edgeShown(kit: EdgeKit, floor: EdgeFloor, now: Date = new Date()
         : null,
     // A job that takes longer than the raid has was taken by a friend who had
     // not done the sum (AI playtest, 23 Nov 2026), and is lost whatever is packed.
-    warning: raids === 0 ? null : outlook.jobTooLong(chosen) ? 'LONGER THAN THE RAID' : packWarning(flow),
+    warning: first ? null : outlook.jobTooLong(chosen) ? 'LONGER THAN THE RAID' : packWarning(flow),
     room: roomNote(),
     lostAt: haul ? point(haul.mapId, haul.position) : null,
-    canGoBack: raids > 0,
+    canGoBack: !first,
   };
 }
 

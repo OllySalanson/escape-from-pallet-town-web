@@ -79,7 +79,7 @@ export function swungTo(from: Point, to: Point, elapsedMs: number): Point {
 /** How far below their place somebody still is, hopping up on to the sill, and whether they are there. */
 export function hopsUpFrom(sinceMs: number, order: number): { readonly below: number; readonly done: boolean } {
   const share = unit((sinceMs - order * HOPS_UP_LAG_MS) / HOPS_UP_MS);
-  return { below: Math.round((1 - eased(share)) * 80 - Math.sin(share * Math.PI) * 18), done: share >= 1 };
+  return { below: Math.round((1 - eased(share)) * 80 - Math.sin(share * Math.PI) * 18) + 0, done: share >= 1 };
 }
 
 /** Somebody's hop off the sill, so long into a jump: how much of it is done and how high they are. The player is 0. */
@@ -320,7 +320,7 @@ const HANGS = 7;
 
 /**
  * Where Oak's ribbon hangs for a place: over it, else under it, else beside it,
- * the first that is clear of what must be read or seen (`clear`: the plate with
+ * else slid along to the side of what is in the way, the first that is clear of what must be read or seen (`clear`: the plate with
  * the way in's name, and whoever rides on the cap). A place off the screen has
  * it at that edge with an arrow to turn by.
  */
@@ -348,6 +348,13 @@ export function hangRibbon(
       { x: within(x - HANGS - TAILS - width), y: Math.round(y - height / 2) },
       { x: within(x + HANGS + TAILS), y: Math.round(y + HANGS) },
       { x: within(x - HANGS - TAILS - width), y: Math.round(y + HANGS) },
+      ...[Math.round(y - HANGS - height), Math.round(y + HANGS)].flatMap((row) =>
+        clear.flatMap((rect) => [
+          { x: within(rect.x - TAILS - width), y: row },
+          { x: within(rect.x + rect.width + TAILS), y: row },
+        ]),
+      ),
+      ...clear.map((rect) => ({ x: within(x - width / 2), y: rect.y - height - 2 })),
     ];
     const seat = seats.find((each) => free(each.x, each.y)) ?? seats[0];
     return { ...seat, y: Math.max(2, seat.y), pin: { x: Math.round(x), y: Math.round(y) }, turn: null };
