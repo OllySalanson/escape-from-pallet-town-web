@@ -175,7 +175,7 @@ try {
   const fainted = await page.evaluate(
     `(() => { const b = document.querySelector('.dc-tile[data-shows="rattata-1"]'); return b && { leave: b.hasAttribute('data-day-care-leave'), help: b.dataset.help }; })()`,
   );
-  if (!fainted || fainted.leave || !fainted.help.includes('Take it to the Pokémon Center first')) {
+  if (!fainted || fainted.leave || !fainted.help.includes('NURSE JOY can')) {
     throw new Error(`the fainted Rattata's row is ${JSON.stringify(fainted)}`);
   }
   console.log(`fainted: ${fainted.help}`);

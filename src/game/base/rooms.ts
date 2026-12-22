@@ -966,8 +966,8 @@ export function librarianLines(secretsOpen: boolean): readonly string[] {
     ...(golden
       ? [
           secretsOpen
-            ? `You've beaten MISTY, so ${golden.title} is unchained. Every nook you find gets written up in it.`
-            : `The golden one is ${golden.title}. I unchain it for whoever beats MISTY, the gym leader out on the coast.`,
+            ? `You've beaten MISTY! ${golden.title} is unchained. Every nook you find goes in it.`
+            : `The golden one is ${golden.title}. I unchain it for whoever beats MISTY.`,
         ]
       : []),
   ];
@@ -1189,7 +1189,7 @@ function drawChartRoom(room: BaseRoom, game: RestoredGame): Drawn {
         { x: SEA_CHEST_AT.x, y: SEA_CHEST_AT.y + 1 },
         { x: SEA_CHEST_AT.x + 1, y: SEA_CHEST_AT.y + 1 },
       ],
-      lines: ['The smugglers\' chest, open and empty but for straw and two coins nobody could be bothered with.'],
+      lines: ['The smugglers\' chest. Empty, but for straw and two coins nobody wanted.'],
     });
   }
   const people: RoomPerson[] = [{ id: MARLOW.id, design: MARLOW.design, tile: MARLOW_ROOM_TILE, facing: 'left' }];
@@ -1266,11 +1266,11 @@ export const CHART_TABLE_TILES: readonly GridPosition[] = Array.from(
 
 /** What BILL'S PC says now that everything is kept in THE CHEST at home. */
 export const BILLS_PC_LINES: readonly string[] = [
-  'BILL is on the screen. "I sent it all home! Your things and your Pokémon are in THE CHEST, downstairs in THE BOLTHOLE."',
+  'BILL is on the screen. "I sent it all home! It\'s in THE CHEST, in THE BOLTHOLE."',
 ];
 
 /** What MY PC upstairs says now that THE CHEST downstairs keeps everything. */
-export const MY_PC_LINES: readonly string[] = ['Your things and your Pokémon are in THE CHEST now, downstairs by the stairs.'];
+export const MY_PC_LINES: readonly string[] = ['Everything\'s in THE CHEST now, at the foot of the stairs.'];
 
 /** The PC beside Joy's counter: its foot is the wall a player at (11, 3) faces. */
 export const CENTER_PC: GridPosition = { x: 11, y: 2 };
@@ -2100,7 +2100,7 @@ function drawBoutique(room: BaseRoom): Drawn {
         { x: 0, y: 6 },
         { x: 1, y: 6 },
       ],
-      lines: ['A top hat and a captain’s cap under glass. Some things are only ever found out on a raid, the card says.'],
+      lines: ['A top hat and a captain’s cap under glass. FOUND ON RAIDS, says the card.'],
     },
   ];
   return { sketch, catalogue: BOUTIQUE, things, sprites: [] };
@@ -2237,7 +2237,7 @@ function drawBattleArena(room: BaseRoom, game: RestoredGame, now: Date): Drawn {
         { x: 8, y: 11 },
         { x: 8, y: 12 },
       ],
-      lines: ['Two stone fighters. A bout here costs nothing and risks nothing: everybody fights at the same level, and nobody is hurt.'],
+      lines: ['Two stone fighters. Everybody fights at the same level here, and nobody is hurt.'],
     },
   ];
   return {
@@ -2282,7 +2282,7 @@ function drawPrizeWindow(room: BaseRoom): Drawn {
       note: 'What tickets buy',
       tiles: [0, 1, 7, 8].flatMap((x) => [5, 6, 7].map((y) => ({ x, y }))),
       // The shelf sells discs, a flute and Pokémon for raids too (the harbour critic tour).
-      lines: ['Berries in jars, cushions, plants and mats. The good stuff - discs, a flute, a gold MAGIKARP - is behind the counter.'],
+      lines: ['Berries, cushions, plants and mats. The gold MAGIKARP is behind the counter.'],
     },
   ];
   return { sketch, catalogue: GAME_CORNER, things, sprites: [] };
@@ -2339,7 +2339,7 @@ function drawHome(room: BaseRoom, game: RestoredGame, now: Date): Drawn {
             note: 'It is October',
             tiles: [PUMPKIN_SPOT],
             lines: [
-              'A pumpkin with a face carved in it and a candle inside. It is October, and somebody here thinks that is funny.',
+              'A pumpkin with a face. It is October, and somebody here thinks that is funny.',
             ],
           },
         }
@@ -2352,7 +2352,7 @@ function drawHome(room: BaseRoom, game: RestoredGame, now: Date): Drawn {
               note: 'It is December',
               tiles: [FESTIVE_TREE_SPOT, { x: FESTIVE_TREE_SPOT.x, y: FESTIVE_TREE_SPOT.y + 1 }],
               lines: [
-                'A little tree for December, done up with baubles. There is a Poké Ball on top where the star should be.',
+                'A little tree for December. There is a POKé BALL where the star should be.',
               ],
             },
           }

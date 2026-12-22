@@ -106,8 +106,8 @@ export function anglerLines(lent: boolean, caught: readonly string[]): readonly 
   if (!lent) {
     return [
       'Nothing out here but MAGIKARP. Hundreds of them.',
-      'Here - borrow my rod. Face the water anywhere in the harbour and press SPACE to cast.',
-      'Off the end of the long pier and out on the breakwater it\'s deep. That\'s where the good ones bite.',
+      'Here - borrow my rod. Face the water and press SPACE to cast.',
+      'It\'s deep off the long pier and the breakwater. The good ones bite there.',
     ];
   }
   if (caught.length === 0) {
