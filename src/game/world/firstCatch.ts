@@ -1,4 +1,5 @@
 import type { GridPosition } from '../movement/gridMovement';
+import type { RunSnapshot } from '../run/RunManager';
 import type { CharacterDesignId } from './characterDesigns';
 import type { WorldEntity } from './npcs';
 
@@ -55,6 +56,22 @@ export function owesTheFirstCatch(
 /** Whether a raid's plan teaches the catch: the first raid always does, and so does any raid of a save that still owes it. */
 export function offersTheFirstCatch(plan: { readonly catchLesson?: boolean; readonly stagedChase?: boolean } | undefined): boolean {
   return plan?.catchLesson === true || plan?.stagedChase === true;
+}
+
+/**
+ * Whether what is caught now walks out beside the player if the pack has no
+ * room for it: a save's very first catch, and no other. A new phone player who
+ * had picked things up on the way threw their first ball and was told "No room
+ * in the pack!", with a list of squares to free, in the same minute as their
+ * first catch (22 Dec 2026). With room it rides in the pack as every catch
+ * does; the next one that does not fit is where packing is learnt. A Pokemon
+ * handed over, or come back from where it fell, was not caught.
+ */
+export function firstCatchWalks(
+  plan: { readonly catchLesson?: boolean; readonly stagedChase?: boolean } | undefined,
+  carried: Pick<RunSnapshot, 'caughtPokemon' | 'giftIds' | 'returnedPokemon'>,
+): boolean {
+  return offersTheFirstCatch(plan) && carried.caughtPokemon.length === carried.giftIds.length + carried.returnedPokemon.length;
 }
 
 /** How far from the landing a Pidgey may stand and still be the square's. */

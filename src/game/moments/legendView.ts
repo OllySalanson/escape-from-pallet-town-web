@@ -50,6 +50,7 @@ export function legendLanding(scene: Phaser.Scene, { place, tile, whole, you, pa
   let heard = false;
   return {
     lasts: legendMs(whole),
+    seenAtMs: legendLandsAt(whole),
     paint: (inks, ms, middle) => painter.paint(inks, ms, middle),
     sounds: (was, ms) => {
       if (!heard) {

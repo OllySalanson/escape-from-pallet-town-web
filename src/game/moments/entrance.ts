@@ -13,6 +13,8 @@ import { eased, type GroundLaid, type LandFigure, type Screen, type Spot } from 
 /** When whatever it is sets off, when it gets to you, and when their name goes again. */
 export const SETS_OFF_MS = 480;
 export const GETS_THERE_MS = 1_000;
+/** When their name is all the way across: anybody still watching has met them. */
+export const NAMED_MS = GETS_THERE_MS + 170;
 const NAME_GOES_MS = 1_560;
 /** How long the picture jumps for as it lands, how far, and how long each jump is. */
 const JOLT_MS = 132;
@@ -79,7 +81,7 @@ export interface EntranceKit {
 export function nameUp(inks: Uint32Array, { screen: { width, height }, name, face, plate }: EntranceKit, ms: number): void {
   const open = eased(ms, GETS_THERE_MS, GETS_THERE_MS + 70) * (1 - eased(ms, NAME_GOES_MS, NAME_GOES_MS + 90));
   if (open > 0) {
-    const comes = 1 - eased(ms, GETS_THERE_MS + 40, GETS_THERE_MS + 170);
+    const comes = 1 - eased(ms, GETS_THERE_MS + 40, NAMED_MS);
     layPlate({ width, height, data: inks }, name, face, plate, Math.round(height * 0.115), { open, out: Math.round(comes * width * 0.4 - (ms - GETS_THERE_MS) / 140), slide: Math.floor(ms / 9) });
   }
 }
