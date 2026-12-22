@@ -1,7 +1,7 @@
 import { DITHER, ink, unit } from '../homeward/homewardInks';
 import { ragged } from './entrance';
 import type { Screen } from './landPaint';
-import { EDGE_WAYS, shareTowards, wayFrom, type EdgePart } from './screenEdge';
+import { EDGE_WAYS, shareTowards, wayFrom, type EdgeOver, type EdgePart } from './screenEdge';
 
 /**
  * The dark coming in over the edge of the screen, with eyes in it: AGATHA's, over the
@@ -28,6 +28,9 @@ const STEPS = [0, 52, 100, 148, 190];
 const STEP = 26;
 /** With this much of it there all of it is, but for its eyes, which are shut. */
 export const EYES_SHUT = 11 / 12;
+
+/** How far round her there is none of it, and how far off it is all there again. */
+const [ROUND_HER, OPENS] = [15, 30];
 
 /** The left one of a pair, as rows of letters; the other is its reflection. */
 const BIG = ['r......', 'rrr....', 'rrrrr..', '.rrwwr.', '..rrwr.'];
@@ -82,21 +85,28 @@ function layDark(screen: Screen): Dark {
   return { screen, at: Uint32Array.from(at), deep: Uint8Array.from(deep), way: Uint8Array.from(way), eyes };
 }
 
-/** The dark and its eyes by themselves, on nothing, as much of it as the most that any of `parts` has. */
-export function eyesAlone(inks: Uint32Array, screen: Screen, ...parts: readonly EdgePart[]): void {
+/** The dark and its eyes by themselves, on nothing, as much of it as the most that any of `parts` has, and open round her as she comes out of it. */
+export function eyesAlone(inks: Uint32Array, screen: Screen, { walksOn }: Pick<EdgeOver, 'walksOn'>, ...parts: readonly EdgePart[]): void {
   inks.fill(0);
   const share = Array.from({ length: EDGE_WAYS }, (_, way) => Math.max(...parts.map((part) => shareTowards(way, part))));
   const { at, deep, way, eyes } = darkFor(screen);
   const colour = BLACK & 0xffffff;
   for (let each = 0; each < at.length; each += 1) {
-    const step = Math.min(STEPS.length - 1, Math.floor((share[way[each]] * (WHOLE + STEP) - deep[each]) / STEP));
+    let step = Math.min(STEPS.length - 1, Math.floor((share[way[each]] * (WHOLE + STEP) - deep[each]) / STEP));
+    if (walksOn && step > 0) {
+      const [offX, offY] = [(at[each] % screen.width) - walksOn.x, Math.floor(at[each] / screen.width) - walksOn.y];
+      if (Math.abs(offX) < OPENS && Math.abs(offY) < OPENS) {
+        step = Math.min(step, Math.floor((Math.hypot(offX, offY) - ROUND_HER) / 3));
+      }
+    }
     if (step > 0) {
       inks[at[each]] = (colour | (STEPS[step] << 24)) >>> 0;
     }
   }
   const shut = parts[0].grown === EYES_SHUT;
   for (const { x, y, way: towards, opens, big } of eyes) {
-    if (Math.min(1, share[towards]) >= opens && !shut) {
+    const hers = walksOn !== null && Math.abs(x - walksOn.x) < OPENS && Math.abs(y - walksOn.y) < ROUND_HER;
+    if (Math.min(1, share[towards]) >= opens && !shut && !hers) {
       const rows = big ? BIG : LITTLE;
       rows.forEach((row, down) => [...row].forEach((letter, along) => {
         if (letter !== '.') {

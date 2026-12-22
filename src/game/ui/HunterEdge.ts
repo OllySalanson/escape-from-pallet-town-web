@@ -3,8 +3,8 @@ import type { WindowLight } from '../base/homeClock';
 import { EYES_SHUT, darkFor, eyesAlone } from '../moments/agathaEyes';
 import { rocksAlone, rocksFor } from '../moments/brunoRocks';
 import { frostAlone, frostFor } from '../moments/frost';
-import { eased, type Screen } from '../moments/landPaint';
-import { wayFrom, type EdgePart } from '../moments/screenEdge';
+import { eased, type Screen, type Spot } from '../moments/landPaint';
+import { wayFrom, type EdgeOver, type EdgePart } from '../moments/screenEdge';
 import type { HunterEdgeKind } from '../world/hunterSigns';
 import { HUNTER_GLOW_DEPTH } from './HunterEdgeGlow';
 import { prefersReducedMotion } from './reducedMotion';
@@ -22,7 +22,7 @@ interface Edge {
   readonly coming: (ms: number) => number;
   /** And of the way through its being there, for one that is never still. */
   readonly staying?: (ms: number) => number;
-  readonly paint: (inks: Uint32Array, screen: Screen, light: WindowLight, ...parts: readonly EdgePart[]) => void;
+  readonly paint: (inks: Uint32Array, screen: Screen, over: EdgeOver, ...parts: readonly EdgePart[]) => void;
   /** Works out what it is made of. */
   readonly ready: (screen: Screen) => void;
 }
@@ -34,9 +34,17 @@ export const EDGES: Readonly<Record<HunterEdgeKind, Edge>> = {
   // Nearer with each of three taps (`agathaNear`), and then they blink, all of them at once.
   eyes: {
     comes: 570, stays: 1_600, goes: 700, coming: (ms) => [0, 260, 520].reduce((sum, tap) => sum + eased(ms, tap, tap + 50) / 3, 0),
-    staying: (ms) => ((ms > 420 && ms < 500) || (ms > 1_080 && ms < 1_150) ? EYES_SHUT : 1), paint: (inks, screen, _, ...parts) => eyesAlone(inks, screen, ...parts), ready: darkFor,
+    staying: (ms) => ((ms > 420 && ms < 500) || (ms > 1_080 && ms < 1_150) ? EYES_SHUT : 1), paint: eyesAlone, ready: darkFor,
   },
 };
+
+/** How near the edge of the screen somebody is for it to make way for them, and how far they go before it is painted again. */
+const NEAR = 52;
+const PACE = 6;
+export function walksOnAt(at: Spot | null, { width, height }: Screen): Spot | null {
+  const near = at && Math.min(at.x, at.y, width - at.x, height - at.y);
+  return at && near !== null && near > -PACE * 4 && near < NEAR ? { x: Math.round(at.x / PACE) * PACE, y: Math.round(at.y / PACE) * PACE } : null;
+}
 
 /** How much of it there is, this long after it began to come: 0 to 1, or null once it has gone. */
 export function edgeGrown({ comes, stays, goes, coming, staying }: Edge, ms: number, still: boolean): number | null {
@@ -71,6 +79,7 @@ export class HunterEdge {
   /** What was there already when it came again: it stays until that goes, so frost on the glass never jumps back. */
   private under: EdgePart | null = null;
   private painted = -1;
+  private walkedOn: Spot | null = null;
 
   public constructor(scene: Phaser.Scene, kind: HunterEdgeKind, light: WindowLight) {
     this.scene = scene;
@@ -98,20 +107,23 @@ export class HunterEdge {
     this.update(ms);
   }
 
-  public update(ms: number): void {
+  /** Whoever brings it is `at` here on the screen, and it is never in front of them. */
+  public update(ms: number, at: Spot | null = null): void {
     const grown = this.from && edgeGrown(this.edge, ms - this.from.ms, prefersReducedMotion());
     if (!this.from || grown === null) {
       this.clear();
       return;
     }
     const canvas = this.canvas();
-    if (!canvas || !this.pixels || grown === this.painted) {
+    const walksOn = walksOnAt(at, this.scene.scale);
+    if (!canvas || !this.pixels || (grown === this.painted && walksOn?.x === this.walkedOn?.x && walksOn?.y === this.walkedOn?.y)) {
       return;
     }
     this.painted = grown;
+    this.walkedOn = walksOn;
     const { edge, from: { ms: since, towards }, under } = this;
     const left = under && ms - since > edge.comes ? Math.min(under.grown, grown) : under?.grown;
-    edge.paint(new Uint32Array(this.pixels.data.buffer), this.scene.scale, this.light, { grown, towards }, ...(under && left ? [{ grown: left, towards: under.towards }] : []));
+    edge.paint(new Uint32Array(this.pixels.data.buffer), this.scene.scale, { light: this.light, walksOn }, { grown, towards }, ...(under && left ? [{ grown: left, towards: under.towards }] : []));
     canvas.context.putImageData(this.pixels, 0, 0);
     canvas.refresh();
   }

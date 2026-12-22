@@ -230,7 +230,7 @@ describe('AGATHA, who is already there', () => {
     const inks = new Uint32Array(400 * 240);
     const RED = 0xff4028f0;
     const eyes = (grown: number): number => {
-      eyesAlone(inks, { width: 400, height: 240 }, { grown, towards: null });
+      eyesAlone(inks, { width: 400, height: 240 }, { walksOn: null }, { grown, towards: null });
       return count(inks, RED);
     };
     const [one, two, three] = [1 / 3, 2 / 3, 1].map(eyes);
