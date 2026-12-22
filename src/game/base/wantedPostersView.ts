@@ -84,14 +84,23 @@ export class WantedPostersView {
     });
   }
 
-  /** One of the player in what they have on, made the first time it is wanted. */
+  /** One of the player in what they have on. */
   private texture(size: 'near' | 'far', { moustache = false }: WantedPoster): string {
-    const { textures } = this.scene;
-    const key = `wanted:${size}:${this.player}${moustache ? ':moustache' : ''}${this.ours ? ':here' : ''}`;
-    if (!textures.exists(key)) {
-      const sheet = filmSheets(textures)({ kind: 'player', textureKey: this.player });
-      pictureTexture(textures, key, (size === 'near' ? posterNear : posterFar)({ sheet: moustache ? moustached(sheet) : sheet, here: this.ours }));
-    }
-    return key;
+    return wantedPosterTexture(this.scene.textures, size, this.player, { moustache, ours: this.ours });
   }
+}
+
+/** A poster of whoever `player` is the sheet of, for a wall or a paw (`world/planetTugView.ts`), made the first time it is wanted. */
+export function wantedPosterTexture(
+  textures: Phaser.Textures.TextureManager,
+  size: 'near' | 'far',
+  player: string,
+  { moustache = false, ours = false }: { readonly moustache?: boolean; readonly ours?: boolean } = {},
+): string {
+  const key = `wanted:${size}:${player}${moustache ? ':moustache' : ''}${ours ? ':here' : ''}`;
+  if (!textures.exists(key)) {
+    const sheet = filmSheets(textures)({ kind: 'player', textureKey: player });
+    pictureTexture(textures, key, (size === 'near' ? posterNear : posterFar)({ sheet: moustache ? moustached(sheet) : sheet, here: ours }));
+  }
+  return key;
 }

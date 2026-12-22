@@ -81,21 +81,18 @@ export async function goOver(page, { press, until, wait } = {}) {
  * only Pokemon is packed by default (`DeploymentFlow.packLonePokemon`), and
  * clicking its row again would take it back out.
  */
-// A Pokémon on the bench is a slot (`.px-party-slot`), one at base a tile named
-// only in its `aria-label` (the menu overhaul's bench, since folded into YOUR TEAM);
-// a row of the old list carried its name in its text and `is-selected` when chosen.
 /**
- * A Pokemon on the bench, and one already going. YOUR TEAM is the bench since
- * #919: the team stands as `.team-stand` and the boxes are `.team-box-tile`,
- * both `[data-member]`; before it, every row was `button[data-pokemon]`, going
- * as `.px-party-slot` (or the old list's `.is-selected`).
+ * Somebody the player has, and one of them already going. TEAM is the bench:
+ * whoever is coming sits on it (`.is-coming`) and everybody else is on the lawn,
+ * and choosing one of them is a look - the foot has the press that moves them.
  */
-const BENCH_ROW = 'button[data-pokemon], [data-member]';
-const GOING = ['is-selected', 'px-party-slot', 'team-stand'];
-const going = `(b) => ${JSON.stringify(GOING)}.some((name) => b.classList.contains(name))`;
+const BENCH_ROW = '.team-one[data-mon]';
+const going = `(b) => b.classList.contains('is-coming')`;
+/** Chooses one and presses the foot's one button for them. */
+const moveThem = `(b) => { b.focus(); document.querySelector('.team-menu [data-hand="act"]:not([aria-disabled])')?.click(); }`;
 
 export const takePokemon = (name = null) =>
-  `(() => { const label = (b) => ((b.getAttribute('aria-label') ?? '') + ' ' + b.innerText).toLowerCase(); const rows = [...document.querySelectorAll(${JSON.stringify(BENCH_ROW)})].filter((b) => ${JSON.stringify(name?.toLowerCase() ?? null)} === null || label(b).includes(${JSON.stringify(name?.toLowerCase() ?? '')})); if (rows.length === 0) return false; if (rows.some(${going})) return true; const row = rows.find((b) => b.getAttribute('aria-disabled') !== 'true'); if (!row) return false; row.click(); return true; })()`;
+  `(() => { const wanted = ${JSON.stringify(name?.toLowerCase() ?? '')}; const rows = [...document.querySelectorAll(${JSON.stringify(BENCH_ROW)})].filter((b) => (b.getAttribute('aria-label') ?? '').toLowerCase().includes(wanted)); if (rows.length === 0) return false; if (rows.some(${going})) return true; const row = rows.find((b) => !b.classList.contains('is-fainted') && !b.classList.contains('is-away')); if (!row) return false; (${moveThem})(row); return true; })()`;
 
 /**
  * Walks the base to one of its keepers' doors, goes in, and speaks to the keeper.
@@ -290,15 +287,15 @@ export async function openHallPanel(page, panel, options = {}) {
   const until = options.until ?? ((expression, what) => page.waitFor(expression, { what }));
   const settle = options.wait ?? sleep;
   const settleMs = options.settleMs ?? 180;
-  // The bench is YOUR TEAM, the rack BAG and the looking glass RESCUE,
+  // The bench is TEAM, the rack BAG and the looking glass RESCUE,
   // on the hall's own choices (\`BaseScene.openHallPanel\`).
   const showing =
     panel === 'bench'
       ? sceneIs('team')
       : panel === 'rack'
-        ? `${sceneIs('things')} && Boolean(document.querySelector('#screens .bag-menu.is-bag'))`
+        ? `${sceneIs('things')} && Boolean(document.querySelector('#screens .bag-menu.is-kit'))`
         : panel === 'locker'
-          ? `Boolean(${GAME}.scene.getScene('base')?.rescue?.describeForTest().ready)`
+          ? `${sceneIs('rescue')} && Boolean(document.querySelector('#screens .rescue-menu.is-kit'))`
           : panel === 'rim'
             ? atTheEdge
             : `${sceneIs('hub')} && ${GAME}.scene.getScene('hub').view === ${JSON.stringify(panel)}`;
@@ -306,7 +303,7 @@ export async function openHallPanel(page, panel, options = {}) {
     if (await page.evaluate(showing)) {
       return;
     }
-    if ((await page.evaluate(sceneIs('hub'))) || (await page.evaluate(sceneIs('team'))) || (await page.evaluate(sceneIs('things')))) {
+    if ((await page.evaluate(sceneIs('hub'))) || (await page.evaluate(sceneIs('team'))) || (await page.evaluate(sceneIs('things'))) || (await page.evaluate(sceneIs('rescue')))) {
       await press('Escape');
       await settle(settleMs);
       continue;
@@ -315,7 +312,6 @@ export async function openHallPanel(page, panel, options = {}) {
       `(() => { const b = ${GAME}.scene.getScene('base'); if (!b.sys.isActive() || !b.ready || b.leaving || b.targetTile) return { wait: true };
         // Stood at the edge already: step back from it for anywhere else in the hall.
         if (b.edge) return ${JSON.stringify(panel)} !== 'rim' && b.edge.describeForTest().ready ? { key: 'Escape' } : { wait: true };
-        if (b.rescue) return ${JSON.stringify(panel)} !== 'locker' && b.rescue.describeForTest().ready ? { key: 'Escape' } : { wait: true };
         if (b.dialogBox.visible) return { key: 'Space' };
         // A catch who has never been is offered a place first (\`BaseScene.lookDown\`).
         if (b.boxQuestion) return { key: b.boxQuestion.prompt.selected === 0 ? 'Space' : 'ArrowUp' };
@@ -649,30 +645,20 @@ async function enterRaid(page, { press, click, until, wait, insertion, starter, 
   await walkIntoBase(page, 'raid-arena', { press, until, wait });
   // The first taken leads: --lead's, when one was asked for, with the starter after it.
   // The bench is never empty at the door - the partner is put on it
-  // (`DeploymentFlow.packSomebodyIfBenchEmpty`) - so whoever is on it steps
-  // off first, as a player changing who leads has them do.
+  // (`DeploymentFlow.packSomebodyIfBenchEmpty`) - so --lead's comes along and
+  // is then put in front, as a player changing who leads has them do.
   if (lead) {
-    await until(`document.querySelector(${JSON.stringify(BENCH_ROW)}) !== null`, 'the bench to list the vault');
-    for (let guard = 0; guard < 6; guard += 1) {
-      const stoodDown = await page.evaluate(
-        // A Pokemon on the bench is a slot now (\`.px-party-slot\`); \`is-selected\` was the old list's row.
-        `(() => { const b = [...document.querySelectorAll(${JSON.stringify(BENCH_ROW)})].find(${going}); if (!b) return false; b.click(); return true; })()`,
-      );
-      if (!stoodDown) {
-        break;
-      }
-      await sleep(150);
-    }
-    await until(takePokemon(lead), `${lead} leading the raid party`);
+    await until(takePokemon(lead), `${lead} in the raid party`);
+    await until(
+      `(() => { const all = [...document.querySelectorAll('.team-one.is-coming')]; const b = all.find((each) => (each.getAttribute('aria-label') ?? '').toLowerCase().includes(${JSON.stringify(lead.toLowerCase())})); if (!b) return false; if (b === all[0]) return true; b.focus(); document.querySelector('.team-menu [data-hand="first"]')?.click(); return false; })()`,
+      `${lead} leading the raid party`,
+    );
   }
   await until(takePokemon(starter), `${starter} in the raid party`);
-  // Everybody else the vault holds, so a `--team` deploys as a team. The rows
-  // carry the stash id they are for, and one already in the raid is a bench
-  // slot (or, before the menu overhaul, `is-selected`) - clicking it again
-  // would take it back out.
+  // Everybody else the vault holds, so a `--team` deploys as a team, while there is room on the bench.
   for (let guard = 0; guard < 6 && team.length > 0; guard += 1) {
     const added = await page.evaluate(
-      `(() => { const b = [...document.querySelectorAll(${JSON.stringify(BENCH_ROW)})].find((row) => !(${going})(row)); if (!b || b.getAttribute('aria-disabled') === 'true') return false; b.click(); return true; })()`,
+      `(() => { const all = [...document.querySelectorAll(${JSON.stringify(BENCH_ROW)})]; const b = all.find((row) => !(${going})(row) && !row.classList.contains('is-fainted')); if (!b || all.filter(${going}).length >= 6) return false; (${moveThem})(b); return true; })()`,
     );
     if (!added) {
       break;
@@ -709,32 +695,28 @@ async function enterRaid(page, { press, click, until, wait, insertion, starter, 
     await until(`!${sceneIs('things')}`, 'the hall again after BAG');
   }
   // --secure=species or --secure=bag has RESCUE keep a friend, or what heals in
-  // the bag, by the arrows and SPACE (`base/atRescue.ts`). Whatever room is
+  // the bag, by a press on it (`scenes/RescueScene.ts`). Whatever room is
   // left there keeps the first find that fits, which nobody chooses.
   if (secure.length > 0) {
     await openHallPanel(page, 'locker', { press, until, wait });
-    const rescue = () => page.evaluate(`${GAME}.scene.getScene('base').rescue.describeForTest()`);
-    const still = `(() => { const r = ${GAME}.scene.getScene('base').rescue?.describeForTest(); return Boolean(r?.ready) && !r.moving; })()`;
+    const rescue = () => page.evaluate(`${GAME}.scene.getScene('rescue').describeForTest()`);
     for (const who of secure) {
-      const id = who === 'bag' ? 'the-bag' : who;
-      for (let step = 0; step < 9 && (await rescue()).chosen !== id; step += 1) {
-        await press('ArrowRight');
-        await wait(120);
-      }
-      const isSafe = ({ bag, friends }) => (id === 'the-bag' ? Array.isArray(bag) : friends.some((each) => each.who === id && each.safe));
+      const isSafe = ({ bag, friends }) => (who === 'bag' ? bag.length > 0 : friends.some((each) => each.who === who && each.safe));
       const now = await rescue();
-      if (now.chosen !== id) {
-        throw new Error(`deploy: no ${who} at RESCUE to keep safe`);
-      }
       if (!isSafe(now)) {
-        await press('Space');
-        await wait(120);
-        await until(still, 'everybody at rest at RESCUE');
+        const id = who === 'bag' ? 'the-bag' : now.friends.find((each) => each.who === who)?.id;
+        if (!(await page.evaluate(`(() => { const b = document.querySelector('.rescue-menu [data-mon="${id}"]'); b?.focus(); return Boolean(b); })()`))) {
+          throw new Error(`deploy: no ${who} at RESCUE to keep safe`);
+        }
+        await press('Enter');
+        await until(`!${GAME}.scene.getScene('rescue').describeForTest().moving`, 'everybody at rest at RESCUE');
       }
       if (!isSafe(await rescue())) {
         throw new Error(`deploy: RESCUE would not keep ${who}`);
       }
     }
+    await press('Escape');
+    await until(`!${sceneIs('rescue')}`, 'the hall again after RESCUE');
   }
   // Where to drop in is chosen at the rim, by the id a row carries, because two
   // rows can share a map's name - and from there it is over the fence.

@@ -4,6 +4,7 @@ import { onTouchPlayChange, touchPlay } from '../input/touchPlay';
 import { touchWording } from '../input/touchWords';
 import { onAButton } from './fireRedCaps';
 import { keyStretches, keyedPieces, type KeyStretch } from './keycaps';
+import { BIG_SPEECH } from './speechBox';
 
 /**
  * A line naming its keys - `[SPACE] FISH`, `[SPACE] jump · [ESC] stop` - drawn
@@ -249,13 +250,16 @@ function drawKeyedLine(
   };
   // The outline round a line's words is in their width: its share of the gaps comes off them.
   const bleed = Math.floor((style.stroke?.thickness ?? 0) / 2);
+  // Letters twice as big stand twice as far from their cap's edge and from each other's words.
+  const scale = style.fontSize === BIG_SPEECH ? 2 : 1;
+  const pad = CAP_PAD * scale;
   const parts: { readonly object: Phaser.GameObjects.Text; readonly cap?: Phaser.GameObjects.Graphics; readonly inner?: number; readonly at: number }[] = [];
   let across = 0;
   let height = 0;
   const capsAt: number[] = [];
   const said = touchPlay() ? touchWording(line) : line;
   for (const token of tokensOf(said)) {
-    across += token.gap;
+    across += token.gap * scale;
     if (token.cap) {
       capsAt.push(across);
       const text = scene.add.text(0, 0, onAButton(token.said), { fontFamily: style.fontFamily, fontSize: style.fontSize, color: style.capInk });
@@ -263,7 +267,7 @@ function drawKeyedLine(
       // A number key's cap is one width whatever the digit, so a numbered list's words line up.
       const inner = /^\d$/.test(token.said) ? Math.max(Math.ceil(text.width), digitWidth(scene, style)) : Math.ceil(text.width);
       parts.push({ object: text, cap, inner, at: across });
-      across += inner + CAP_PAD * 2;
+      across += inner + pad * 2;
       height = Math.max(height, Math.ceil(text.height));
     } else {
       const text = scene.add.text(0, 0, token.said, textStyle);
@@ -285,13 +289,13 @@ function drawKeyedLine(
       const capTop = top + Math.round((height - capHeight) / 2);
       part.cap.fillStyle(style.capFill, 1);
       const inner = part.inner ?? Math.ceil(part.object.width);
-      part.cap.fillRect(left + part.at, capTop, inner + CAP_PAD * 2, capHeight);
+      part.cap.fillRect(left + part.at, capTop, inner + pad * 2, capHeight);
       container.add(part.cap);
       // Its letters in the cap's middle: a line with no outline is no taller
       // than a cap's letters, so the cap is clamped to the line and a pixel's
       // drop stood its letters a pixel below the words beside it (the visual
       // hunt, 5 Dec 2026, on THE COIN TELESCOPE's bar).
-      part.object.setPosition(left + part.at + CAP_PAD + Math.floor((inner - Math.ceil(part.object.width)) / 2), capTop + Math.round((capHeight - Math.ceil(part.object.height)) / 2));
+      part.object.setPosition(left + part.at + pad + Math.floor((inner - Math.ceil(part.object.width)) / 2), capTop + Math.round((capHeight - Math.ceil(part.object.height)) / 2));
     } else {
       part.object.setPosition(left + part.at, top);
     }

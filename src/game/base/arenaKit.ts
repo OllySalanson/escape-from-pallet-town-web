@@ -125,7 +125,7 @@ export function teamOnTheBar(game: RestoredGame, hall?: Pick<DeploymentFlow, 'pa
   return withFaintedKept(game.raidProgress.lastBench ?? [], going, game.stash).flatMap((id) => held.get(id) ?? []);
 }
 
-/** Nobody chosen yet is somebody going, as YOUR TEAM and the hall stand it. */
+/** Nobody chosen yet is somebody going, as TEAM and the hall stand it. */
 function benchOrSomebody(flow: DeploymentFlow): DeploymentFlow {
   flow.packSomebodyIfBenchEmpty();
   return flow;

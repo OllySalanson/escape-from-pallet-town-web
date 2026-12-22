@@ -48,27 +48,34 @@ export interface KitRoom {
   readonly glows?: readonly { readonly x: number; readonly y: number }[];
   /** The middles of the drapes, where they are not either side of the arch. */
   readonly drapes?: readonly number[];
+  /** The red runner comes out of the arch, unless there is a bench by it to come to (`teamRoomArt.ts`). */
+  readonly runner?: boolean;
 }
 
 const between = (value: number, least: number, most: number): number => Math.round(Math.max(least, Math.min(most, value)));
 
+/** The row the rail runs along, the same in every room of it. */
+const RAIL = 4;
+
 /**
  * Where everything in it stands, on a screen this big with `over` pixels along
  * the top taken by what hangs there and `under` along the foot by what is said.
+ * `inFront` is the floor asked for in front of the player's feet, for a row of
+ * others to stand on.
  */
-export function kitRoom(width: number, height: number, over: number, under: number): KitRoom {
+export function kitRoom(width: number, height: number, over: number, under: number, inFront = 0): KitRoom {
   const middle = Math.round(width / 2);
   const floor = height - under;
   const room = floor - over;
   const front = floor - 7;
   // Room between them for the bag, or it hides the player's legs.
-  const stood = front - between(room * 0.13, 34, 58);
+  const stood = front - Math.max(inFront, between(room * 0.13, 34, 58));
   const wallFoot = stood - between(room * 0.16, 30, 62);
-  // A phone held upright has far more wall: the arch is wider and taller there, and the rail and its boards with it.
+  // A phone held upright has far more wall: the arch is wider and taller there.
   const half = between(width * 0.14 + (room - 186) * 0.05, 46, 64);
   const top = Math.max(over + 7, wallFoot - between(room * 0.64, 88, 246));
-  const rail = Math.max(over + 1, top - 2);
-  const apart = between(width * 0.41, 132, 164);
+  // On an upright phone the fires stand at the very edges of it, and the drapes have no wall to hang on.
+  const apart = Math.min(between(width * 0.41, 132, 164), middle - 12);
   const fire = wallFoot - 34;
   return {
     width,
@@ -78,8 +85,9 @@ export function kitRoom(width: number, height: number, over: number, under: numb
     stood,
     front,
     arch: { half, top, spring: top + half },
-    rail,
+    rail: RAIL,
     torches: [-1, 1].map((side) => ({ x: middle + side * apart, y: fire })),
+    ...(width < 300 ? { drapes: [] } : {}),
   };
 }
 
@@ -183,7 +191,9 @@ export function paintKitRoom(into: Uint8ClampedArray, room: KitRoom): void {
   }
   if (room.arch.half > 0) {
     paintArch(room, put);
-    paintRunner(room, put);
+    if (room.runner !== false) {
+      paintRunner(room, put);
+    }
   }
   paintRail(room, put);
   for (const at of room.drapes ?? [-1, 1].map((side) => middle + side * (room.arch.half + 32))) {
@@ -243,7 +253,8 @@ function paintRunner(room: KitRoom, put: Put): void {
 export const runnerHalf = (room: KitRoom, y: number): number => 24 + ((y - room.wallFoot) / Math.max(1, room.height - room.wallFoot)) * 30;
 
 function paintRail({ width, rail, arch, middle }: KitRoom, put: Put): void {
-  const clear = arch.half > 0 ? arch.half + 12 : 0;
+  // It stops either side of an arch, and goes over one it hangs clear of.
+  const clear = arch.half > 0 && rail > arch.top - 14 ? arch.half + 12 : 0;
   for (let x = 0; x < width; x += 1) {
     if (Math.abs(x - middle) < clear) {
       continue;

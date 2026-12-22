@@ -24,6 +24,14 @@ describe('battleEventSound', () => {
     });
   });
 
+  it('gives Low Kick a sound of its own, and a miss none', () => {
+    expect(battleEventSound(used({ move: 'Low Kick', damage: 6, category: MoveCategory.Physical, target: 'enemy' }))).toEqual({
+      name: 'lowKick',
+      at: 'impact',
+    });
+    expect(battleEventSound(used({ move: 'Low Kick' }))).toBeNull();
+  });
+
   it('gives a status move its own sound, with its line', () => {
     expect(battleEventSound(used({ damage: 0, category: MoveCategory.Status, target: 'enemy' }))).toEqual({
       name: 'statusMove',

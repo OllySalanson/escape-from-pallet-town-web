@@ -3,7 +3,7 @@
 //
 //   TZ=Asia/Tokyo node tools/playtest/planetSighting.mjs <pixels build url> <out dir>
 //        [--mission=1] [--window=1280x720 | --phone=portrait|small] [--at=0,100,...] [--before] [--seed=7]
-//        [--by] [--landing=greystone-vale-stepping-stones]
+//        [--by] [--hunted[=lorelei]] [--landing=greystone-vale-stepping-stones]
 //
 // The raid is walked the compass's own way, on paused and stepped frames, and
 // anything said on the way is read. The clock starts at the frame they see the
@@ -15,7 +15,9 @@
 // `--by` is mission 3's chase: the clock starts as they first run by with the
 // parcel, and the raid is then walked on to them over it, saying each time they
 // run by. With `--before` its pictures are of the same walk, ten steps in.
-// `--landing` is which way in.
+// `--landing` is which way in. `--hunted` has a hunter come up behind the player as
+// they come on the screen, so it is the hunter they run from: the walk stands still
+// for it, and the clock starts as the hunter turns round.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
@@ -32,6 +34,7 @@ if (!url) {
 const mission = Number(option('mission') ?? '1');
 const before = args.includes('--before');
 const by = args.includes('--by');
+const hunted = args.includes('--hunted') ? 'lorelei' : option('hunted');
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? '1280x720').split('x').map(Number);
 const marks = (option('at') ?? '0,120,260,360,480,700,900,1100,1400,1800,2400').split(',').map(Number);
@@ -113,6 +116,7 @@ try {
   };
   let now = await look();
   let shown = false;
+  const trail = [];
   for (let guard = 0; guard < 4000 && !(before && by ? now.steps >= 10 : before ? now.away <= 6 : by ? now.by : now.seen); guard += 1) {
     if (now.fight) throw new Error('a fight began on the way: run it again');
     if (now.box) await readOn();
@@ -121,9 +125,22 @@ try {
       shown = true;
       await shoot('coming');
     }
+    if (hunted && !before && now.there && now.away <= 9) break;
+    if (now.at && (trail.at(-1)?.x !== now.at.x || trail.at(-1)?.y !== now.at.y)) trail.push(now.at);
     await frames(3);
     now = await look();
     if (now.away === 0) throw new Error('walked on to the thing, and nobody ever saw the player');
+  }
+  if (hunted && !before) {
+    await hold(null);
+    await wait(400);
+    // Up the way the player came, four steps behind them, and nobody else about.
+    const back = trail.at(-4);
+    const facing = Math.abs(now.at.x - back.x) >= Math.abs(now.at.y - back.y) ? (now.at.x > back.x ? 'right' : 'left') : now.at.y > back.y ? 'down' : 'up';
+    await world(`(() => {
+      const pack = b.hunterPackHere(), hunter = pack.hunters[0];
+      pack.hunters.splice(1); pack.cameOut = true; b.lookedUpMs = -1e6;
+      Object.assign(hunter, { rivalId: ${JSON.stringify(hunted)}, mode: 'patrol', position: ${JSON.stringify(back)}, facing: ${JSON.stringify(facing)}, timerMs: 0, from: undefined }); b.drawHunterPack(); return 1; })()`);
   }
   console.log(`seen from ${now.away.toFixed(1)} tiles off, at ${now.at.x},${now.at.y}; the thing is at ${goal.x},${goal.y}`);
   let ms = 0;
@@ -165,7 +182,7 @@ try {
     await wait(700);
     await shoot('over-it');
   }
-  if (!before && !by && marks.at(-1) >= 2000 && now.away > 3 && stops === 0) failures.push(`the walk was stopped ${now.away.toFixed(1)} tiles short`);
+  if (!before && !by && !hunted && marks.at(-1) >= 2000 && now.away > 3 && stops === 0) failures.push(`the walk was stopped ${now.away.toFixed(1)} tiles short`);
 } finally {
   await browser.close();
 }

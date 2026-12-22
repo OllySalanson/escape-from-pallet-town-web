@@ -53,10 +53,20 @@ vi.mock('../ui/MenuOverlay', () => ({
   pokemonAvatar: () => '',
 }));
 
+vi.mock('../analytics/playCounter', async (original) => ({ ...(await original<object>()), countPlay: vi.fn() }));
+
+/** A plate is painted on a canvas, which nothing here has: whoever has one is `plates`. */
+const plates = new Map<string, string>();
+vi.mock('../ui/hunterPlateArt', () => ({ hunterPlateUrl: (_scene: unknown, who: string) => plates.get(who) ?? null, hunterSticker: () => null }));
+
+import { countPlay } from '../analytics/playCounter';
+import { baseGame } from '../base/baseGames.testkit';
 import { Bag } from '../items';
 import { BULBASAUR, CHARMANDER, Pokemon } from '../pokemon';
 import { RunManager } from '../run/RunManager';
 import { buildExtractionReport, type ExtractionReport } from '../run/extractionReport';
+import { unreadResult } from '../run/resultKept';
+import { SaveManager } from '../save/SaveManager';
 import { ExtractionScene, haulGap, matesOverlap, momentFitSteps, takeFitStep } from './ExtractionScene';
 import { POKEMON_ICON_ORDER, POKEMON_ICON_SHEET } from '../pokemon/generated/pokemonIcons';
 import { decodePng } from '../testing/pngPixels';
@@ -298,6 +308,33 @@ function open(report: ExtractionReport, full = false): Harness {
   return { scene, root: overlayRoots[overlayRoots.length - 1], start, advance };
 }
 
+describe('a card nobody has put away', () => {
+  // Closed on the card, or on the way up to it, the game opened at the harbour with the pack gone and nothing said (22 Dec 2026).
+  it('is kept from when it is drawn until it is left, and a card come back to is not counted twice', () => {
+    const values = new Map<string, string>();
+    Object.assign(window, { localStorage: { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => void values.set(key, value), removeItem: (key: string) => void values.delete(key) } });
+    const game = baseGame();
+    const side = { pokemon: [], items: {} };
+    new SaveManager().save({ ...game, raidProgress: { ...game.raidProgress, raidLog: [{ at: '2026-12-22T10:00:00.000Z', mapId: 'greystone-vale', ending: 'fainted', took: side, home: side, lost: side }] } });
+    const report = defeatReport();
+    vi.mocked(countPlay).mockClear();
+
+    open(report);
+    expect(countPlay).toHaveBeenCalledTimes(1);
+    const kept = unreadResult(new SaveManager());
+    expect(kept).toEqual(report);
+
+    const { scene, start, advance } = createScene();
+    scene.init({ report: kept!, again: true });
+    scene.create();
+    expect(countPlay).toHaveBeenCalledTimes(1);
+    advance(READ_MS);
+    press('Enter');
+    expect(start).toHaveBeenCalledWith('base', expect.objectContaining({ arrival: 'raid' }));
+    expect(unreadResult(new SaveManager())).toBeNull();
+  });
+});
+
 describe('the result screen on a defeat', () => {
   // The launch morning's MISSING 2 (11 Dec 2026): a lost raid was three pages
   // of line-up and a page of fourteen sentences. It is one card now.
@@ -375,6 +412,22 @@ describe('the result screen on a defeat', () => {
 
     expect(root.html).toMatch(/class="loss-foe"[^>]*aria-label="Squirtle, which beat you"><img src="[^"]*\/assets\/pokemon\/front\/7\.png"/);
     expect(root.html).toContain('What beat you? BUBBLE hit you twice.');
+  });
+
+  it('says whose it was with the plate they had the first time they saw the player, and the line on its own for a hunter with none', () => {
+    const report: ExtractionReport = {
+      ...defeatReport(),
+      beatenBy: "Knocked out by SHELLDER's ICE BEAM.",
+      foe: { name: 'Shellder', dexId: 90, level: 6, currentHp: 20, maxHp: 22 },
+      hunter: 'lorelei',
+    };
+    expect(open(report).root.html).not.toContain('loss-plate');
+
+    plates.set('lorelei', 'data:plate');
+    const { root } = open(report);
+    plates.clear();
+    expect(root.html).toMatch(/class="loss-beaten is-hunter"><img class="loss-plate" src="data:plate" alt="LORELEI" \/><span class="loss-foe"/);
+    expect(root.html).toContain('What beat you? Knocked out by');
   });
 
   /** The player arrives pressing SPACE, as they read the faint off the battle screen. */
@@ -609,7 +662,7 @@ describe('the result screen across raids', () => {
     expect(full.html).toContain('class="px-window extraction-verdict px-plate px-tone-primary"');
   });
 
-  it('carries one that fainted on the way home grey, as YOUR TEAM draws it, and stands the rest as they are', () => {
+  it('carries one that fainted on the way home grey, and stands the rest as they are', () => {
     // The second session's look, 9 Dec 2026: CHARMANDER fainted in mission 4's
     // last fight and stood on the stage in full colour while Oak said it needed JOY.
     const fainted = new Pokemon(CHARMANDER, 12);
@@ -629,12 +682,11 @@ describe('the result screen across raids', () => {
 
     expect(html).toMatch(/class="moment-mate is-fainted" style="--at: 0; [^"]*" role="img" aria-label="Charmander, level 12, fainted"/);
     expect(html).toMatch(/class="moment-mate" style="--at: 1; [^"]*" role="img" aria-label="Bulbasaur, level 10"/);
-    // Grey and faded, by the same two properties as a fainted one in YOUR TEAM.
+    // Grey and faded.
     const css = readFileSync('src/style.css', 'utf8');
     const rule = (selector: string) => css.slice(css.indexOf(selector)).split('}')[0];
     for (const declaration of ['filter: grayscale(1);', 'opacity: 0.6;']) {
       expect(rule(':where(.pixel-ui) .moment-mate.is-fainted img {')).toContain(declaration);
-      expect(rule(':where(.pixel-ui) .team-stand.is-fainted .px-portrait img {')).toContain(declaration);
     }
   });
 

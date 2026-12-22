@@ -14,14 +14,17 @@ import { districtAt } from './districts';
 import { forANewcomer } from './firstRaidWildlife';
 import { MAP_FILE_HABITATS } from './mapFile';
 import { atNight, districtTableFor } from './nightRaids';
+import { missionWalk, straightLandings } from './missionWalk';
 import { builtInFileMap } from './playerMaps';
 import {
   hasShimmer,
+  homewardSeats,
   layShimmer,
   RARE_SHARE,
   rarestOf,
   rollShimmerShiny,
   SHIMMER_CLEAR_OF_FIGURES,
+  SHIMMER_CLEAR_OF_THE_THING,
   SHIMMER_LEAST_WALK,
   SHIMMER_LEVELS_OVER,
   SHIMMER_MOST_WALK,
@@ -213,6 +216,45 @@ describe('where the shimmering grass may lie', () => {
     expect(layShimmer(seats, () => undefined, rng)).toBeUndefined();
     const tied = { speciesIds: ['chansey', 'pinsir', 'scyther'], level: 18 };
     expect(layShimmer(seats, () => tied, { int: (_low: number, high: number) => (high === 0xffff ? 5 : 0) })?.speciesId).toBe('scyther');
+  });
+});
+
+describe('where a mission lays its patch (a veteran and a new player out in a minute, 22 Dec 2026)', () => {
+  // Open grass forty wide and thirty deep: in along the top, the thing at 20,4, and home down column 20.
+  const tallGrass = Array.from({ length: 30 }, () => Array.from({ length: 40 }, () => true));
+  const steps = Array.from({ length: 30 }, () => Int32Array.from({ length: 40 }, () => SHIMMER_LEAST_WALK));
+  const there = Array.from({ length: 21 }, (_, x) => ({ x, y: 4 }));
+  const home = Array.from({ length: 22 }, (_, step) => ({ x: 20, y: 4 + step }));
+  const seats = homewardSeats({ tallGrass }, steps, new Set(['22,20']), { there, home });
+
+  it('is in sight of the way home, off it and off the way there, and not beside the thing', () => {
+    expect(seats.length).toBeGreaterThan(50);
+    for (const seat of seats) {
+      expect(home.some((step) => Math.abs(step.x - seat.x) <= SHIMMER_OFF_TRAIL.across && Math.abs(step.y - seat.y) <= SHIMMER_OFF_TRAIL.down)).toBe(true);
+      expect(Math.min(...[...there, ...home].map((step) => Math.abs(step.x - seat.x) + Math.abs(step.y - seat.y)))).toBeGreaterThanOrEqual(SHIMMER_OFF_TRAIL.least);
+      expect(Math.max(Math.abs(seat.x - 20), Math.abs(seat.y - 4))).toBeGreaterThan(SHIMMER_CLEAR_OF_THE_THING);
+    }
+    expect(seats).not.toContainEqual({ x: 22, y: 20 });
+  });
+
+  it('is clear of anybody standing about, on ground the raid can walk to, and nowhere with no grass by the way', () => {
+    const figure = { x: 23, y: 18 };
+    const clear = homewardSeats({ tallGrass }, steps, new Set(), { there, home }, [figure]);
+    expect(clear.some((seat) => Math.max(Math.abs(seat.x - figure.x), Math.abs(seat.y - figure.y)) <= SHIMMER_CLEAR_OF_FIGURES)).toBe(false);
+    expect(homewardSeats({ tallGrass }, steps.map((row) => row.map(() => -1)), new Set(), { there, home })).toEqual([]);
+    expect(homewardSeats({ tallGrass: tallGrass.map((row) => row.map(() => false)) }, steps, new Set(), { there, home })).toEqual([]);
+  });
+
+  it('is seen on the way home from most missions’ things on the vale, where it was on hardly any', () => {
+    const inSight = [3, 5, 7, 13].flatMap((mission) =>
+      [1, 2, 3].map((seed) => {
+        const walk = missionWalk(mission, straightLandings(mission)[0], seed * 7919)!;
+        const patch = walk.plan.shimmer!.position;
+        const had = walk.tiles.findIndex((tile) => tile.x === walk.thing.x && tile.y === walk.thing.y);
+        return walk.tiles.slice(had).some((tile) => Math.abs(tile.x - patch.x) <= SHIMMER_OFF_TRAIL.across && Math.abs(tile.y - patch.y) <= SHIMMER_OFF_TRAIL.down);
+      }),
+    );
+    expect(inSight.filter(Boolean).length).toBeGreaterThanOrEqual(10);
   });
 });
 

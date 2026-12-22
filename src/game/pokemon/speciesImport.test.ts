@@ -79,8 +79,11 @@ describe('the imported roster', () => {
    *   than a fight.
    * - **Butterfree from 18 and Weepinbell from 19** are FireRed's own order:
    *   four status moves learnt in a row push the one attack out, exactly as
-   *   the cartridge builds a wild one. **Jigglypuff below 9** knows Sing and
-   *   Defense Curl, and FireRed teaches its Pound at 9.
+   *   the cartridge builds a wild one.
+   *
+   * Nothing a player can catch on the first five missions is on it but a
+   * Magikarp, whose Splash is the joke: Cubone, Ekans and Jigglypuff came off it
+   * by `SHIPPED_DEVIATIONS`, and Machop by Low Kick (22 Dec 2026).
    */
   it('names every species that cannot hurt anything, and at which levels', () => {
     const toothless: string[] = [];
@@ -111,15 +114,9 @@ describe('the imported roster', () => {
       'bellsprout 19-22',
       'butterfree 18-27',
       'clefairy 37-44',
-      'cubone 1-8',
       'dratini 1-14',
-      'ekans 1-7',
       'gloom 18-23',
-      'jigglypuff 1-8',
       'kakuna 1-60',
-      'machamp 1-12',
-      'machoke 1-12',
-      'machop 1-12',
       'magikarp 1-14',
       'metapod 1-60',
       'mr-mime 1-4',
@@ -132,13 +129,11 @@ describe('the imported roster', () => {
     for (const row of GENERATED_SPECIES) {
       const played = SPECIES_BY_ID[row.id].learnset.map((entry) => entry.move.name);
       const canon = row.learnset.filter((entry) => MOVE_CATALOGUE[entry.move]);
-      // Every canon entry the catalogue holds is taught, unless the species is
-      // one of the seventeen that authored its own list.
-      if (!SHIPPED_DEVIATIONS[row.id]?.learnset) {
-        expect(played).toHaveLength(canon.length);
-      }
-      for (const entry of SHIPPED_DEVIATIONS[row.id]?.learnset ?? []) {
-        expect(MOVE_CATALOGUE[entry.move], `${row.id} is authored with ${entry.move}`).toBeDefined();
+      // Every canon entry the catalogue holds is taught, and one taught sooner
+      // is one of them.
+      expect(played).toHaveLength(canon.length);
+      for (const move of Object.keys(SHIPPED_DEVIATIONS[row.id]?.sooner ?? {})) {
+        expect(canon.map((entry) => entry.move), `${row.id} is taught ${move} sooner`).toContain(move);
       }
     }
   });
@@ -250,9 +245,7 @@ describe('what the game decided, against what canon says', () => {
       }
     }
 
-    const declared = Object.entries(SHIPPED_DEVIATIONS).flatMap(([id, deviation]) =>
-      deviation.learnset ? [`${id}.learnset`] : [],
-    );
+    const declared = Object.keys(SHIPPED_DEVIATIONS).map((id) => `${id}.learnset`);
     expect(differs.sort()).toEqual(declared.sort());
   });
 

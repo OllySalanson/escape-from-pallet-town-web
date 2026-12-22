@@ -604,8 +604,8 @@ describe('deployment flow', () => {
   });
 
   it('says a fainted Pokemon stays home, and says it of the only one too', () => {
-    expect(faintedRefusal('CHARMANDER')).toBe("CHARMANDER has fainted and can't fight. Joy can revive it.");
-    expect(faintedRefusal('CHARMANDER', true)).toBe("CHARMANDER has fainted, and it's your only Pokémon. Joy can revive it.");
+    expect(faintedRefusal('CHARMANDER')).toBe("CHARMANDER has fainted. JOY can revive it.");
+    expect(faintedRefusal('CHARMANDER', true)).toBe("CHARMANDER has fainted, and it's your only POKéMON. JOY can revive it.");
   });
 
   it('never packs a fainted Pokemon, which could only be lost, even beside one that can fight', () => {
@@ -614,7 +614,7 @@ describe('deployment flow', () => {
     fainted.takeDamage(fainted.maxHp);
 
     expect(flow.togglePokemon('charmander-1')).toBe(
-      `${fainted.name.toUpperCase()} has fainted and can't fight. Joy can revive it.`,
+      `${fainted.name.toUpperCase()} has fainted. JOY can revive it.`,
     );
     expect(flow.togglePokemon('bulbasaur-1')).toBeUndefined();
 
@@ -1436,7 +1436,7 @@ describe('medicine packed by default', () => {
 });
 
 /**
- * YOUR TEAM's L: one of the team put in front, without taking everybody off and
+ * TEAM's L: one of the team put in front, without taking everybody off and
  * putting them back in order (the 20 Nov AI playtest, #25, #136).
  */
 describe('choosing who leads', () => {

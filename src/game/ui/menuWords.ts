@@ -6,9 +6,9 @@ import { PIXEL_STATUS_SELECTOR } from './pixelUi';
  * The menu screens say their keys the touch pad's way too, while it is up:
  * the DOM twin of `installTouchWording`, which covers every word drawn on the
  * canvas. A screen writes its markup as it always has; this watches the menu
- * layer and rewords each piece of text as it arrives - a help line's "X drop"
- * is "[DROP]", the word on the tray's button (`input/touchWords.ts`), and
- * "ESC back" is "BACK" - so no screen has to know about touch.
+ * layer and rewords each piece of text as it arrives - a help line's "ESC
+ * back" is "BACK", and its "X drop" goes, because the tray's own DROP says it
+ * (`input/touchWords.ts`) - so no screen has to know about touch.
  *
  * What each piece of text said before it was reworded is kept, so stopping
  * touch play puts the keyboard's words back. Text being typed is never
@@ -23,28 +23,28 @@ const UNTOUCHED = 'script, style, textarea, input, [contenteditable="true"]';
  * own, and the letters on THE HARBOUR BOUTIQUE's pager, which are arrows to a
  * thumb (`pagerButton`). HELP's caps are the keyboard's list, and stay.
  */
-export const KEYCAPS = '.px-keycap, .things-cap, .cs-setting-keys .cs-cap, .bq-step-key';
+export const KEYCAPS = '.px-keycap, .cs-setting-keys .cs-cap, .bq-step-key';
 
 /**
  * A screen's keys named in a sentence by their tray words: "X drops one
- * Potion." is "[DROP] drops one Potion.", and FEEDBACK's "TAB takes you on to
- * TALK and the buttons." is "[BUTTONS] takes you on...", because a phone has
+ * Potion." is "DROP drops one Potion.", and FEEDBACK's "TAB takes you on to
+ * TALK and the buttons." is "BUTTONS takes you on...", because a phone has
  * no TAB and the tray's button is what a thumb presses (the phone hunt, 5 Dec 2026).
  */
 export function namingTrayKeys(sentence: string, keys: readonly { readonly code: string; readonly label: string }[]): string {
   return sentence.replace(/(^|[\s.(])(TAB|[A-Z])(?= [a-z])/g, (match, before: string, name: string) => {
     const code = name === 'TAB' ? 'Tab' : `Key${name}`;
     const key = keys.find((each) => each.code === code);
-    return key ? `${before}[${key.label}]` : match;
+    return key ? `${before}${key.label}` : match;
   });
 }
 
 /**
  * Where a sentence names one of the screen's letter keys - "X drops one
  * Potion." - to be said by its tray word: the help for the control the cursor
- * is on, and the status line a press leaves beside it. YOUR TEAM says "Pidgey
+ * is on, and the status line a press leaves beside it. TEAM says "Pidgey
  * is going. ENTER leaves it at home, L puts it in front." in both, and the
- * help line said [LEAD] to a phone while the status line, the one a tap
+ * help line said LEAD to a phone while the status line, the one a tap
  * leaves up, said L, a key a phone has none of (the phone hunt, 9 Dec 2026).
  */
 const SENTENCE_LINES = `[data-help-text], ${PIXEL_STATUS_SELECTOR}`;
@@ -60,7 +60,7 @@ export function sentenceTrayKeys(line: Element | null): readonly { readonly code
 /**
  * The lines a screen names its own keys on, as written for a keyboard: the
  * keys line that never goes (`data-keys`, `pixelScreen`) and a help line's own
- * default (`data-help-default`, which YOUR TEAM keeps its LEAD on). The touch
+ * default (`data-help-default`, which TEAM keeps its LEAD on). The touch
  * pad's tray offers the letter keys they name (`helpLineKeys`). Only the
  * last screen's: the one on top.
  */
@@ -184,7 +184,7 @@ export function watchMenuWords(layer: HTMLElement, playing: () => boolean): Menu
       if (mutation.type === 'characterData') {
         rewordUnder(mutation.target);
       } else if (mutation.type === 'attributes') {
-        // A keys line rewritten in place (YOUR TEAM's L, which it offers only
+        // A keys line rewritten in place (TEAM's L, which it offers only
         // on a Pokémon that is not the lead) changes which keys the sentences
         // beside it name by their tray words, and the status line a tap left
         // was said against the line before: "L puts it in front." under a

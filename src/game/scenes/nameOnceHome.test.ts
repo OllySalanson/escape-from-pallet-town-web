@@ -15,9 +15,11 @@ vi.mock('phaser', () => ({
 }));
 
 const opened: string[] = [];
+let answerTheName: ((end: { readonly name: string } | 'later') => void) | undefined;
 vi.mock('../ui/PlayerNameOverlay', () => ({
-  openNameScreen: (_scene: unknown, options: { readonly where: string }) => {
+  openNameScreen: (_scene: unknown, options: { readonly where: string }, onDone: typeof answerTheName) => {
     opened.push(options.where);
+    answerTheName = onDone;
     return { destroy: () => undefined };
   },
 }));
@@ -104,5 +106,43 @@ describe('the name asked once a first raid is home', () => {
     frame();
     expect(opened).toEqual(['first-raid']);
     expect(hall.nameDue).toBe(false);
+  });
+});
+
+describe('the board for raiding with a friend, read by somebody with no name yet', () => {
+  const atTheBoard = () => {
+    opened.length = 0;
+    const views: unknown[] = [];
+    const named: string[] = [];
+    const hall = {
+      facing: 'up',
+      currentTile: { x: 4, y: 5 },
+      savedGame: {},
+      namePrompt: null as object | null,
+      player: { stop: () => undefined, setFrame: () => undefined },
+      askInBox: (_question: string, answer: (yes: boolean) => void) => answer(true),
+      standStill: () => undefined,
+      nameScreenEnded: () => { hall.namePrompt = null; },
+      takeTheName: (name: string) => named.push(name),
+      showMoment: () => undefined,
+      openHub: (data: { readonly view: string }) => views.push(data.view),
+    };
+    (prototype.askAtTheFriendBoard as (this: unknown, room: { readonly id: string }) => void).call(hall, { id: 'raid-arena' });
+    return { views, named };
+  };
+
+  it('asks for one there and then, and goes on to the sign-up once it has it (Olly, 22 Dec 2026: the words on every screen)', () => {
+    const { views, named } = atTheBoard();
+    expect(opened).toEqual(['friend']);
+    expect(views).toEqual([]);
+    answerTheName?.({ name: 'MATE' });
+    expect(named).toEqual(['MATE']);
+    expect(views).toEqual(['friend']);
+  });
+
+  it('opens nothing for LATER: there is nothing on it to choose without a name', () => {
+    const { views } = atTheBoard();
+    answerTheName?.('later');
+    expect(views).toEqual([]);
   });
 });

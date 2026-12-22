@@ -25,10 +25,6 @@ const LINES: Readonly<Record<string, string>> = {
   'Any key': 'Tap anywhere',
   // The raid's pause plate (`world/windowPause.ts`): any touch plays on.
   'Click or press any key to play on.': 'Tap anywhere to play on.',
-  // YOUR TEAM's empty chest (`ui/teamView.ts`'s EMPTY_CHEST): only a mouse is
-  // dragged (`ui/menuDrag.ts`), and a tap on one standing leaves it at home
-  // (the phone hunt, 5 Dec 2026).
-  'Everybody is going. Drag one here to leave it at home.': 'Everybody is going. Tap one to leave it at home.',
   // MAKE A MAP's note under its tools (`maker/makerView.ts`'s MOUSE_NOTE): a
   // finger draws on the map as a mouse does, and a phone has none of the keys
   // (the phone hunt, 6 Dec 2026).
@@ -57,7 +53,7 @@ const KEYBOARD_ONLY_SENTENCES: readonly RegExp[] = [/ (?:Key: [A-Za-z]+|Ctrl\+[A
 /**
  * A key a keyboard has besides the one a sentence names, which a phone has no
  * key for: THE HARBOUR BOUTIQUE's "Q or Page Up does the same." is, to a
- * thumb, "[< SHELF] does the same." (the phone hunt, 6 Dec 2026).
+ * thumb, "< SHELF does the same." (the phone hunt, 6 Dec 2026).
  */
 const KEYBOARD_ONLY_ALTERNATIVES: readonly RegExp[] = [/ or Page (?:Up|Down)\b/g];
 
@@ -257,7 +253,13 @@ export function helpLineKeys(line: string): TouchShortcut[] {
   return keys;
 }
 
-/** A menu's help line as the pad would say it: each key it names by its tray word, the rest in the pad's words. */
+/**
+ * A menu's help line as the pad would say it: the pad's own keys, in its own
+ * words. A key the tray has is not said at all, because its button stands right
+ * under the line with the same word on it: the raid's result read "OK back to
+ * the Arena · [FULL REPORT]" above a FULL REPORT button, and THE HARBOUR
+ * BOUTIQUE spent half its line on two of them (Olly, 22 Dec 2026: cut first).
+ */
 export function touchHelpLine(line: string): string {
   return line
     .split(' · ')
@@ -265,14 +267,7 @@ export function touchHelpLine(line: string): string {
       if (KEY_CHORD.test(part.trim())) {
         return [];
       }
-      const found = helpKeys(part);
-      if (found === 'back') {
-        return [];
-      }
-      if (found.length === 2) {
-        return [`[${found[0].label} >]`];
-      }
-      return [found.length === 1 ? `[${found[0].label}]` : touchWording(part)];
+      return helpKeys(part).length > 0 ? [] : [touchWording(part)];
     })
     .join(' · ');
 }

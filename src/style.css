@@ -132,20 +132,6 @@ body {
     opacity: 0;
   }
 }
-/* THE CHEST: a thing over a Pokémon it cannot go to shakes; a Pokémon given something hops. */
-@keyframes chest-no {
-  50% {
-    translate: var(--u) 0;
-  }
-}
-@keyframes chest-hop {
-  40% {
-    translate: 0 calc(var(--u) * -6);
-  }
-  70% {
-    translate: 0 var(--u);
-  }
-}
 /* BAG: a thing that has just landed, the pale one where the next would lie, and the arrow on to the rest of the chest. */
 @keyframes bag-lands {
   from {
@@ -160,9 +146,21 @@ body {
     opacity: 0.65;
   }
 }
-@keyframes bag-more {
+@keyframes kit-more {
   to {
     transform: translateX(var(--u));
+  }
+}
+/* TEAM: the one the cursor is on, up and down as FireRed's party does it. */
+@keyframes team-bob {
+  to {
+    translate: 0 calc(var(--u) * -2);
+  }
+}
+/* RESCUE's torches: along the strip of the hall's own flames. */
+@keyframes rescue-burns {
+  to {
+    background-position-x: calc(var(--u) * -11 * var(--frames));
   }
 }
 /* The red arrow over the thing the cursor is on, bobbing. */
@@ -1624,6 +1622,14 @@ body.touch-play .pixel-ui .moment-buttons .px-button {
   display: grid;
   place-items: center;
 }
+/* What is waiting to go in the raid's pack, by finger (`BagScene.findsWindow`). */
+body.touch-play .pixel-ui .finds-window > .px-item-tiles {
+  grid-template-columns: repeat(auto-fill, max(calc(var(--u) * 34), round(up, 44px, calc(var(--u) * 2))));
+}
+body.touch-play .pixel-ui .finds-window .px-item-tile {
+  width: 100%;
+  min-height: round(up, 44px, calc(var(--u) * 2));
+}
 /* SETTINGS by finger: each setting a fingertip tall. At
    a phone's game pixel they were 14 CSS pixels, a third of a thumb, stacked
    one on another with the screen's room for three times the list left empty
@@ -1715,6 +1721,29 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-phone-tab {
    them: three rows of them took a sixth of a phone's map. */
 body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+/* On a phone Oak talks at his board as everybody on a map does there
+   (`ui/speechBox.ts`): twice the size, two rows at a time, and OK turns to the
+   next two (`CorkBoardOverlay.turnTheTalk`). Each two rows are a column of
+   their own, so a turn never says a row twice and no tail of the row before
+   shows; the mark that says there is more stands under the words, never on one. */
+body.touch-play .pixel-ui[data-room='tight'] .cork-talk {
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  margin-top: calc(var(--u) * 4);
+  padding: calc(var(--u) * 2) calc(var(--u) * 8) calc(var(--u) * 11);
+}
+body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
+  height: calc(var(--u) * 56);
+  columns: 1;
+  column-gap: 0;
+  column-fill: auto;
+  orphans: 1;
+  widows: 1;
+  font-size: calc(var(--u) * 25);
+  line-height: calc(var(--u) * 27);
+  overflow: hidden;
 }
 /* A key the touch pad has no button for, on a phone: gone, its button's words say it (`ui/menuWords.ts`). */
 [data-touch-gone] {
@@ -2167,13 +2196,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   }
 }
 
-/* The chosen thing's red arrow bobs (`.team-stand:focus::before`). Outside the
-   Pixel UI block, whose every rule is scoped to a screen. */
-@keyframes px-bob {
-  50% {
-    transform: translateY(var(--u));
-  }
-}
 
 /* THE TRADER's two arrows slide a pixel each way (`.tr-arrows`). */
 @keyframes tr-slide {
@@ -2537,7 +2559,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   background: var(--paper);
   color: var(--ink);
 }
-/* The team in the pill (YOUR TEAM's 6 OF 6): every figure whole at half its
+/* The team in the pill (6 OF 6): every figure whole at half its
    size, the rows it stands in exactly the pill's twelve - at full size the pill
    cut ten rows off the top and bottom of every one, and their feet with them
    (the captain, 1 Dec 2026). */
@@ -2799,14 +2821,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui:is(.wood-floor, .dex-floor) .px-body .result-tile:not(.is-lost)::after {
   background: var(--raised-ink);
 }
-/* Said again where it is a button that is the plate: a button's own colour is
-   its parent's unless a rule this heavy says otherwise. */
-.pixel-ui:is(.wood-floor, .dex-floor) .px-body :is(.chest-mon, .chest-slot, .chest-key) {
-  color: var(--ink);
-}
-.pixel-ui:is(.wood-floor, .dex-floor) .px-body .chest-gift {
-  color: var(--ink-soft);
-}
 /* A card is boards: a seam every sixteen pixels down it. A control is one
    plate, and a plate of paper is paper. */
 .pixel-ui.wood-floor .px-body .px-window {
@@ -2847,14 +2861,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 /* A raised thing that cannot be pressed is sunk again, in the floor's soft ink. */
 .pixel-ui:is(.wood-floor, .dex-floor) .px-body .px-button:is(:disabled, [aria-disabled='true']) {
   --ink-soft: var(--floor-ink-soft);
-}
-/* A card washed green or red - a thing held over a Pokémon it would or would
-   not go to - is a plate for as long as it is. */
-.pixel-ui:is(.wood-floor, .dex-floor) .px-body .chest-card:is(.is-gift-yes, .is-gift-no) {
-  --ink: var(--raised-ink);
-  --ink-soft: var(--raised-ink-soft);
-  --stat-fill: var(--raised-ink);
-  color: var(--ink);
 }
 /* A plate of paper on the wood floor: a sentence, a question, and whatever is
    lit or washed with words on it - the row under the cursor, a row chosen.
@@ -4451,6 +4457,24 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   transform: skewX(-12deg);
   box-shadow: calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--plate);
 }
+/* Out with a hunter who has a plate of their own (`ui/hunterPlateArt.ts`): it is in
+   their colours, with their head over the top of it. */
+:where(.pixel-ui) .moment-sticker.is-hunter {
+  position: relative;
+  margin-top: calc(var(--u) * 6);
+  padding-left: calc(var(--u) * 36);
+  background: var(--band);
+  color: var(--line);
+}
+:where(.pixel-ui) .moment-sticker.is-hunter img {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--u) * 6);
+  width: calc(var(--u) * 26);
+  height: calc(var(--u) * 22);
+  transform: skewX(12deg);
+  image-rendering: pixelated;
+}
 /* The pack and the chest on the left, the team on the right, all standing on
    one line. */
 :where(.pixel-ui) .moment-scene {
@@ -4582,7 +4606,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   height: 100%;
   background: #4a86c8;
 }
-/* Carried home fainted: grey, as YOUR TEAM draws one (`.team-stand.is-fainted`). */
+/* Carried home fainted: grey, as TEAM draws one. */
 :where(.pixel-ui) .moment-mate.is-fainted img {
   filter: grayscale(1);
   opacity: 0.6;
@@ -4660,8 +4684,18 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   font-size: calc(var(--u) * 25);
   line-height: calc(var(--u) * 24);
   color: var(--paper-lit);
-  /* The digits never shove the plate about as they count. */
+  /* The digits never shove the plate about as they count: it is as wide from
+     the first as the sum it ends on. The stage was fitted round a ₽0, and a
+     ₽260 then pushed the clock on to a row of its own and JOB DONE! up under
+     the title bar on a small phone (22 Dec 2026). */
+  display: inline-grid;
   font-variant-numeric: tabular-nums;
+}
+:where(.pixel-ui) .bold-moment-money::after {
+  content: attr(data-money-ends);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
 :where(.pixel-ui) .moment-stat.is-clock.is-close {
   background: var(--red);
@@ -4799,7 +4833,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 /* A stage too short for all of it gives way in four steps, the loot last:
    first it closes up and writes the next thing's name in one size of letter;
    then it draws what is in the chest at the world's own size; then it says
-   less; then it draws the deed at the game pixel (`fitMomentStage`). */
+   less; then it draws a mission's ribbon at the game pixel, and only after
+   that the headline, the one big thing on it (`fitMomentStage`). */
 :where(.pixel-ui) .moment-stage.is-tight,
 :where(.pixel-ui) .moment-stage.is-tight .moment-stats {
   gap: calc(var(--u) * 2);
@@ -4832,9 +4867,9 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .moment-stage.is-tightest .moment-next-where {
   display: none;
 }
-/* And last, the deed comes down to the game pixel: its headline in the one
-   size of letter, and a mission's ribbon at the size it has on the rim. At
-   800x600, a mission home over a catch - PIDGEY CAUGHT! over JOY'S MEDICINE
+/* And last, the deed comes down to the game pixel: a mission's ribbon first,
+   at the size it has on the rim, and then its headline in the one size of
+   letter. At 800x600, a mission home over a catch - PIDGEY CAUGHT! over JOY'S MEDICINE
    BAG - stood the stage 78 pixels over its window, and the headline and the
    ribbon's top were scrolled out of sight under its title (the tutorial pass,
    6 Dec 2026). */
@@ -4842,7 +4877,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   font-size: inherit;
   line-height: inherit;
 }
-.pixel-ui .moment-stage.is-small-deed .moment-mission {
+.pixel-ui .moment-stage.is-small-ribbon .moment-mission {
   --u: var(--px);
 }
 /* Before its pictures are drawn the stage holds still, then plays in order:
@@ -4949,6 +4984,33 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   text-align: left;
   text-wrap: balance;
 }
+/* Lost to a hunter: their plate, from the look they first got of you, right
+   across the stage (`ui/hunterPlateArt.ts`), whose POKéMON it was standing on it,
+   and the line under. */
+:where(.pixel-ui) .loss-beaten.is-hunter {
+  position: relative;
+  flex-direction: column;
+  gap: calc(var(--u) * 3);
+  padding-top: calc(var(--u) * 67);
+}
+:where(.pixel-ui) .loss-beaten.is-hunter .moment-line {
+  text-align: center;
+}
+:where(.pixel-ui) .loss-plate {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: calc(var(--u) * 640);
+  height: calc(var(--u) * 67);
+  max-width: none;
+  margin-left: calc(var(--u) * -320);
+  image-rendering: pixelated;
+}
+:where(.pixel-ui) .loss-beaten.is-hunter .loss-foe {
+  position: absolute;
+  top: calc(var(--u) * 1);
+  left: calc(50% + var(--u) * 86);
+}
 /* The foe stands as it stood in the fight, as big as the team: its feet on
    the line its picture's own empty rows put them on (`frontPicSeat`). */
 :where(.pixel-ui) .loss-foe {
@@ -4963,6 +5025,9 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   height: calc(var(--u) * 64);
   max-width: none;
   image-rendering: pixelated;
+}
+:where(.pixel-ui) .loss-beaten.is-hunter .loss-foe img {
+  margin-top: calc(var(--u) * var(--drop, 0));
 }
 :where(.pixel-ui) .loss-clock {
   flex: none;
@@ -5147,6 +5212,22 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   grid-area: 1 / 1 / 3 / 2;
   align-self: center;
 }
+/* A hunter's plate is too wide to have a headline beside it, so it comes down on to
+   the plate's own top, over their name and clear of their face. */
+:where(.pixel-ui) .moment-stage.is-loss.is-beside .moment-deed:has(.is-hunter) {
+  grid-template-columns: auto;
+  justify-items: center;
+  gap: 0;
+  text-align: center;
+}
+:where(.pixel-ui) .moment-stage.is-loss.is-beside .loss-beaten.is-hunter {
+  display: flex;
+  margin-top: calc(var(--u) * -12);
+  margin-bottom: calc(var(--u) * 4);
+}
+:where(.pixel-ui) .moment-stage.is-loss.is-closed-in .is-hunter .loss-foe {
+  top: calc(var(--u) * (1 + var(--head, 0)));
+}
 :where(.pixel-ui) .moment-stage.is-loss.is-beside .bold-moment-headline {
   grid-area: 1 / 2;
   align-self: end;
@@ -5154,6 +5235,10 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .moment-stage.is-loss.is-beside .moment-line {
   grid-area: 2 / 2;
   align-self: start;
+}
+:where(.pixel-ui) .moment-stage.is-loss.is-beside .moment-deed:has(.is-hunter) .bold-moment-headline {
+  grid-area: auto;
+  z-index: 1;
 }
 /* Closed up, a place is as wide as three of the smaller cells. */
 :where(.pixel-ui) .moment-stage.is-tighter .loss-spill {
@@ -8267,7 +8352,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   opacity: 0.45;
 }
 .pixel-ui .boutique-card > strong {
-  text-transform: none;
+  text-transform: uppercase;
 }
 /* On the wood floor (`BoutiqueScene`) a shelf is boards and a card on it a
    board of its own; the card under the cursor that is on in the mirror, and a
@@ -8291,9 +8376,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   color: var(--wash-red-ink);
 }
 /* A Pokémon's tile under the cursor is lit, one chosen is washed green, one in
-   hand (YOUR TEAM's swap) is washed red, and the plate a Pokémon on a stage stands over is lit under the cursor: plates. */
-.pixel-ui.wood-floor .px-body .px-mon-tile:is(:focus, .is-selected, .is-in-hand),
-.pixel-ui.wood-floor .px-body .team-stand:focus .team-plate {
+   hand is washed red: plates. */
+.pixel-ui.wood-floor .px-body .px-mon-tile:is(:focus, .is-selected, .is-in-hand) {
   --ink: var(--raised-ink);
   --ink-soft: var(--raised-ink-soft);
   color: var(--ink);
@@ -8391,7 +8475,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   gap: 0;
 }
 
-/* A grid of Pokémon as FireRed's PC box draws one: YOUR TEAM's boxes and Bill's
+/* A grid of Pokémon as FireRed's PC box draws one: THE DAY-CARE's and Bill's
    PC. */
 :where(.pixel-ui) .px-mon-tiles {
   display: grid;
@@ -8405,7 +8489,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   align-content: start;
   /* The pane only ever rests on a row's top: a tile is a tall row, and resting
      between two left one cut at each end, which the scroll cues then hid
-     whole - a blank band where the boxes were (YOUR TEAM after ENTER). */
+     whole - a blank band where the boxes were (after ENTER). */
   scroll-snap-type: y mandatory;
 }
 :where(.pixel-ui) .px-mon-tiles > .px-mon-tile {
@@ -8580,7 +8664,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   margin-top: calc(var(--u) * 4);
 }
 
-/* A grid of Pokémon tiles (YOUR TEAM, the Day-Care, the Trader): the find
+/* A grid of Pokémon tiles (the Day-Care, the Trader): the find
    bar stands across the whole grid, and one out on a raid in another window is
    dim until that raid ends. */
 :where(.pixel-ui) .px-mon-tiles > .box-bar,
@@ -8693,6 +8777,17 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
    (the menu audit's B2). The list above is what scrolls instead. */
 .pixel-ui .pack-window {
   grid-template-rows: auto auto auto;
+}
+/* What the room is being made for, beside the squares (`BagScene.findsWindow`):
+   dark until it would go in, so each thing put down is seen to buy something. */
+.pixel-ui .finds-window > .px-item-tiles {
+  grid-template-columns: repeat(auto-fill, calc(var(--u) * 34));
+}
+.pixel-ui .finds-window .px-item-tile {
+  width: calc(var(--u) * 34);
+}
+.pixel-ui .finds-window .px-item-tile.no-room > .item-icon {
+  filter: brightness(0.35);
 }
 /* The pack's partner: its icon and its name on one line. */
 :where(.pixel-ui) .px-row.pack-partner {
@@ -9063,38 +9158,38 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
    chest under it (Olly, 22 Dec 2026). The room is painted (`base/bagRoomArt.ts`)
    a game pixel to the pixel; everything here is laid over it in the same
    pixels, `--u` being the room's own while it is up, and `--cell` a square. */
-.menu-overlay.pixel-ui.bag-menu.is-bag {
+.menu-overlay.pixel-ui.is-kit {
   background: #100c12;
-  --bag-ink: #221d1e;
-  --bag-gold: #f0c454;
-  --bag-cream: #f8f7dd;
+  --kit-ink: #221d1e;
+  --kit-gold: #f0c454;
+  --kit-cream: #f8f7dd;
   --px-tiny-house: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%23221d1e' d='M1 0h9v1h-9zM0 1h1v9h-1zM10 1h1v9h-1zM1 10h9v1h-9z'/%3E%3Cpath fill='%23ffffff' d='M1 1h9v9h-9z'/%3E%3Cpath fill='%23c83828' d='M5 1h1v1h-1zM4 2h3v1h-3zM3 3h5v1h-5zM2 4h7v1h-7z'/%3E%3Cpath fill='%23e8d0a0' d='M3 5h5v4h-5z'/%3E%3Cpath fill='%23905838' d='M5 6h2v3h-2z'/%3E%3C/svg%3E");
 }
-.pixel-ui .bag-painted,
-.pixel-ui .bag-room,
-.pixel-ui .bag-air {
+.pixel-ui .kit-painted,
+.pixel-ui .kit-room,
+.pixel-ui .kit-air {
   position: absolute;
   left: 0;
   top: 0;
 }
-.pixel-ui .bag-painted {
+.pixel-ui .kit-painted {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
-.pixel-ui .bag-air {
+.pixel-ui .kit-air {
   z-index: 5;
   pointer-events: none;
 }
-.pixel-ui .bag-room > * {
+.pixel-ui .kit-room > * {
   position: absolute;
 }
-.pixel-ui .bag-room :is(.bag-sign, .bag-board, .bag-press, .bag-name) {
+.pixel-ui .kit-room :is(.kit-sign, .kit-board, .kit-press, .kit-name) {
   text-transform: uppercase;
   white-space: nowrap;
 }
 
 /* What the place is, over the bag; and the others hung from the rail beside it. */
-.pixel-ui .bag-room .bag-sign {
+.pixel-ui .kit-room .kit-sign {
   left: calc(var(--u) * var(--left));
   top: calc(var(--u) * 4);
   z-index: 1;
@@ -9102,13 +9197,13 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   height: calc(var(--u) * 17);
   line-height: calc(var(--u) * 17);
   text-align: center;
-  color: var(--bag-cream);
+  color: var(--kit-cream);
   background: #a81828;
   box-shadow:
-    inset 0 0 0 var(--u) var(--bag-ink),
-    inset 0 0 0 calc(var(--u) * 2) var(--bag-gold);
+    inset 0 0 0 var(--u) var(--kit-ink),
+    inset 0 0 0 calc(var(--u) * 2) var(--kit-gold);
 }
-.pixel-ui .bag-room .bag-board {
+.pixel-ui .kit-room .kit-board {
   top: calc(var(--u) * 9);
   display: flex;
   align-items: center;
@@ -9122,26 +9217,26 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
     linear-gradient(#b98250, #b98250) var(--u) var(--u) / calc(100% - var(--u) * 2) var(--u) no-repeat,
     linear-gradient(#5c3a22, #5c3a22) var(--u) calc(100% - var(--u)) / calc(100% - var(--u) * 2) var(--u) no-repeat,
     #8a5a34;
-  box-shadow: inset 0 0 0 var(--u) var(--bag-ink);
+  box-shadow: inset 0 0 0 var(--u) var(--kit-ink);
 }
-.pixel-ui .bag-room .bag-board.is-left {
+.pixel-ui .kit-room .kit-board.is-left {
   left: calc(var(--u) * 30);
 }
-.pixel-ui .bag-room .bag-board.is-right {
+.pixel-ui .kit-room .kit-board.is-right {
   right: calc(var(--u) * 12);
 }
 /* The two gold hooks it hangs by. */
-.pixel-ui .bag-room .bag-board::before {
+.pixel-ui .kit-room .kit-board::before {
   content: '';
   position: absolute;
   left: calc(var(--u) * 7);
   right: calc(var(--u) * 7);
   bottom: 100%;
   height: calc(var(--u) * 4);
-  border: solid var(--bag-gold);
+  border: solid var(--kit-gold);
   border-width: 0 var(--u);
 }
-.pixel-ui .bag-room .bag-cap {
+.pixel-ui .kit-room .kit-cap {
   display: inline-grid;
   place-items: center;
   min-width: calc(var(--u) * 10);
@@ -9149,60 +9244,60 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   padding: 0 calc(var(--u) * 2);
   font: inherit;
   text-shadow: none;
-  color: #5c3a22;
-  background: var(--bag-cream);
+  color: var(--kit-cream);
+  background: var(--kit-ink);
 }
-.pixel-ui .bag-room .bag-close {
+.pixel-ui .kit-room .kit-close {
   left: calc(var(--u) * 4);
   top: calc(var(--u) * 4);
   width: calc(var(--u) * 17);
   height: calc(var(--u) * 17);
-  background: var(--bag-ink);
+  background: var(--kit-ink);
   box-shadow:
-    inset 0 0 0 var(--u) var(--bag-ink),
+    inset 0 0 0 var(--u) var(--kit-ink),
     inset 0 0 0 calc(var(--u) * 2) #5a4d3a;
 }
-.pixel-ui .bag-room .bag-close::before {
+.pixel-ui .kit-room .kit-close::before {
   content: '';
   position: absolute;
   inset: 0;
   margin: auto;
   width: calc(var(--u) * 7);
   height: calc(var(--u) * 7);
-  background: var(--bag-cream);
+  background: var(--kit-cream);
   mask: var(--px-close) center / 100% 100% no-repeat;
   -webkit-mask: var(--px-close) center / 100% 100% no-repeat;
 }
 
 /* The squares, each `--cell` across, on the ones painted. */
-.pixel-ui .bag-room .px-grid {
+.pixel-ui .kit-room .px-grid {
   position: absolute;
   inset: 0;
   display: block;
   padding: 0;
   background: none;
 }
-.pixel-ui .bag-room .px-grid > * {
+.pixel-ui .kit-room .px-grid > * {
   position: absolute;
   inset: 0;
   grid-template-columns: repeat(var(--cols), calc(var(--u) * var(--cell)));
   grid-template-rows: repeat(var(--rows), calc(var(--u) * var(--cell)));
   gap: 0;
 }
-.pixel-ui .bag-room .px-grid-cells > i {
+.pixel-ui .kit-room .px-grid-cells > i {
   background: none;
   box-shadow: none;
 }
-.pixel-ui.bag-menu .bag-room .px-grid button.px-grid-block,
-.pixel-ui.bag-menu .bag-room .px-grid button.px-grid-block:focus {
+.pixel-ui.bag-menu .kit-room .px-grid button.px-grid-block,
+.pixel-ui.bag-menu .kit-room .px-grid button.px-grid-block:focus {
   background: none;
   box-shadow: none;
 }
-.pixel-ui.bag-menu .bag-room .px-grid.is-arranging button.px-grid-block:focus:not(.is-carried)::after {
+.pixel-ui.bag-menu .kit-room .px-grid.is-arranging button.px-grid-block:focus:not(.is-carried)::after {
   content: none;
 }
 /* What a thing lies on: how many squares it takes is seen before it is counted. */
-.pixel-ui .bag-room .px-grid-block::before {
+.pixel-ui .kit-room .px-grid-block::before {
   content: '';
   position: absolute;
   inset: var(--u);
@@ -9211,26 +9306,26 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
     inset 0 var(--u) 0 rgb(255 232 200 / 12%),
     inset 0 calc(var(--u) * -1) 0 rgb(0 0 0 / 16%);
 }
-.pixel-ui .bag-room .item-icon {
+.pixel-ui .kit-room .item-icon {
   position: relative;
 }
-.pixel-ui .bag-room .item-icon img {
+.pixel-ui .kit-room .item-icon img {
   filter: drop-shadow(0 var(--u) 0 rgb(12 6 10 / 55%));
 }
-.pixel-ui .bag-room :is(.px-grid-block, .px-grid-ghost, .bag-pale).is-big > .item-icon,
-.pixel-ui .bag-flying.is-big > .item-icon {
+.pixel-ui .kit-room :is(.px-grid-block, .px-grid-ghost, .bag-pale).is-big > .item-icon,
+.pixel-ui .kit-flying.is-big > .item-icon {
   transform: scale(2);
 }
-.pixel-ui .bag-room :is(.px-grid-block, .px-grid-ghost, .bag-pale).is-turned > .item-icon,
-.pixel-ui .bag-flying.is-turned > .item-icon {
+.pixel-ui .kit-room :is(.px-grid-block, .px-grid-ghost, .bag-pale).is-turned > .item-icon,
+.pixel-ui .kit-flying.is-turned > .item-icon {
   transform: rotate(90deg);
 }
-.pixel-ui .bag-room :is(.px-grid-block, .px-grid-ghost, .bag-pale).is-big.is-turned > .item-icon,
-.pixel-ui .bag-flying.is-big.is-turned > .item-icon {
+.pixel-ui .kit-room :is(.px-grid-block, .px-grid-ghost, .bag-pale).is-big.is-turned > .item-icon,
+.pixel-ui .kit-flying.is-big.is-turned > .item-icon {
   transform: scale(2) rotate(90deg);
 }
 /* How many, clear of the picture: its number outlined where the square has room for it. */
-.pixel-ui .bag-room :is(.px-grid-block, .px-grid-ghost) > b {
+.pixel-ui .kit-room :is(.px-grid-block, .px-grid-ghost) > b {
   right: calc(var(--u) * 2);
   bottom: 0;
   padding: 0;
@@ -9238,12 +9333,12 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   color: #ffffff;
   background: none;
   text-shadow:
-    var(--u) 0 0 var(--bag-ink),
-    calc(var(--u) * -1) 0 0 var(--bag-ink),
-    0 var(--u) 0 var(--bag-ink),
-    0 calc(var(--u) * -1) 0 var(--bag-ink),
-    var(--u) var(--u) 0 var(--bag-ink),
-    calc(var(--u) * -1) var(--u) 0 var(--bag-ink);
+    var(--u) 0 0 var(--kit-ink),
+    calc(var(--u) * -1) 0 0 var(--kit-ink),
+    0 var(--u) 0 var(--kit-ink),
+    0 calc(var(--u) * -1) 0 var(--kit-ink),
+    var(--u) var(--u) 0 var(--kit-ink),
+    calc(var(--u) * -1) var(--u) 0 var(--kit-ink);
 }
 .pixel-ui .bag-things .px-grid-block:has(> b) > .item-icon {
   left: calc(var(--u) * -1);
@@ -9260,11 +9355,11 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui .bag-squares .px-grid-block.is-landing > * {
   visibility: hidden;
 }
-.pixel-ui .bag-room .px-grid-block.is-landed > .item-icon img {
+.pixel-ui .kit-room .px-grid-block.is-landed > .item-icon img {
   animation: bag-lands 0.14s steps(3, end);
 }
 /* Home whatever happens, as at RESCUE: on its corner, the picture moved over for it. */
-.pixel-ui.bag-menu .bag-room .px-grid button.px-grid-block.is-safe:not(.is-carried):is(*, :focus)::after {
+.pixel-ui.bag-menu .kit-room .px-grid button.px-grid-block.is-safe:not(.is-carried):is(*, :focus)::after {
   content: '';
   position: absolute;
   inset: auto;
@@ -9274,17 +9369,17 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   height: calc(var(--u) * 11);
   background: var(--px-tiny-house) 0 0 / 100% 100% no-repeat;
 }
-.pixel-ui .bag-room .px-grid-block.is-safe.is-small > .item-icon {
+.pixel-ui .kit-room .px-grid-block.is-safe.is-small > .item-icon {
   left: calc(var(--u) * 3);
   top: var(--u);
 }
 /* The one thing the foot is about: RESCUE's gold corners, and it is lifted to be looked at. */
-.pixel-ui .bag-room .px-grid-block.is-looked-at {
+.pixel-ui .kit-room .px-grid-block.is-looked-at {
   z-index: 2;
 }
-.pixel-ui .bag-room .px-grid-block.is-looked-at::before {
+.pixel-ui .kit-room .px-grid-block.is-looked-at::before {
   inset: calc(var(--u) * -1);
-  --corner: linear-gradient(var(--bag-gold), var(--bag-gold));
+  --corner: linear-gradient(var(--kit-gold), var(--kit-gold));
   background:
     var(--corner) 0 0 / calc(var(--u) * 6) calc(var(--u) * 2),
     var(--corner) 0 0 / calc(var(--u) * 2) calc(var(--u) * 6),
@@ -9298,7 +9393,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   background-repeat: no-repeat;
   box-shadow: none;
 }
-.pixel-ui .bag-room .px-grid-block.is-looked-at:not(.is-gone) > .item-icon img {
+.pixel-ui .kit-room .px-grid-block.is-looked-at:not(.is-gone) > .item-icon img {
   translate: 0 calc(var(--u) * -1);
   filter: drop-shadow(0 calc(var(--u) * 2) 0 rgb(12 6 10 / 55%));
 }
@@ -9320,104 +9415,104 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   opacity: 0.55;
 }
 /* A thing being dragged: under the pointer, and pale where it would land. */
-.pixel-ui .bag-room .px-grid-block.is-carried {
+.pixel-ui .kit-room .px-grid-block.is-carried {
   opacity: 0.35;
 }
-.pixel-ui .bag-room .px-grid-ghost {
+.pixel-ui .kit-room .px-grid-ghost {
   background: rgb(127 220 182 / 28%);
   box-shadow: inset 0 0 0 var(--u) #7fdcb6;
 }
-.pixel-ui .bag-room .px-grid-ghost > .item-icon {
+.pixel-ui .kit-room .px-grid-ghost > .item-icon {
   opacity: 0.6;
 }
-.pixel-ui .bag-room .px-grid-ghost.is-bad {
+.pixel-ui .kit-room .px-grid-ghost.is-bad {
   background: rgb(200 40 60 / 38%);
   box-shadow: inset 0 0 0 calc(var(--u) * 2) #e84858;
 }
-.pixel-ui .bag-room .px-grid-ghost.is-foreign > b {
+.pixel-ui .kit-room .px-grid-ghost.is-foreign > b {
   position: absolute;
   font-weight: 400;
 }
-.pixel-ui .bag-room .px-grid-ghost.is-away,
+.pixel-ui .kit-room .px-grid-ghost.is-away,
 .pixel-ui .bag-things > .px-grid-blocks > .px-grid-ghost:not(.is-foreign) {
   display: none;
 }
-.pixel-ui .bag-room .px-grid.is-drop-target {
+.pixel-ui .kit-room .px-grid.is-drop-target {
   box-shadow: 0 0 0 calc(var(--u) * 2) #7fdcb6;
 }
-.pixel-ui .bag-flying {
+.pixel-ui .kit-flying {
   position: absolute;
   left: 0;
   top: 0;
   width: 0;
   height: 0;
 }
-.pixel-ui .bag-flying > .item-icon {
+.pixel-ui .kit-flying > .item-icon {
   position: absolute;
   left: calc(var(--u) * -8);
   top: calc(var(--u) * -8);
 }
-.pixel-ui .bag-flying > .item-icon img {
+.pixel-ui .kit-flying > .item-icon img {
   filter: drop-shadow(0 calc(var(--u) * 3) 0 rgb(12 6 10 / 45%));
 }
 /* On to the rest of the chest. */
-.pixel-ui .bag-room .bag-more {
+.pixel-ui .kit-room .kit-more {
   position: absolute;
   right: 0;
   bottom: 0;
   width: calc(var(--u) * var(--cell));
   height: calc(var(--u) * var(--cell));
 }
-.pixel-ui .bag-room .bag-more::before {
+.pixel-ui .kit-room .kit-more::before {
   content: '';
   position: absolute;
   inset: 0;
   margin: auto;
   width: calc(var(--u) * 6);
   height: calc(var(--u) * 10);
-  background: var(--bag-gold);
+  background: var(--kit-gold);
   mask: var(--px-cursor) center / 100% 100% no-repeat;
   -webkit-mask: var(--px-cursor) center / 100% 100% no-repeat;
-  animation: bag-more 0.9s steps(2, jump-none) infinite alternate;
+  animation: kit-more 0.9s steps(2, jump-none) infinite alternate;
 }
-.pixel-ui .bag-room .bag-more:is(:focus, :hover) {
+.pixel-ui .kit-room .kit-more:is(:focus, :hover) {
   background: rgb(255 232 200 / 20%);
-  box-shadow: inset 0 0 0 var(--u) var(--bag-gold);
+  box-shadow: inset 0 0 0 var(--u) var(--kit-gold);
 }
 
 /* Along the foot: what it is, what it does, and the one press for it. */
-.pixel-ui .bag-room .bag-foot {
+.pixel-ui .kit-room .kit-foot {
   display: grid;
-  grid-template-columns: calc(var(--u) * 216) calc(var(--u) * 100);
+  grid-template-columns: calc(var(--u) * 216) calc(var(--u) * 112);
   justify-content: center;
   align-items: stretch;
   gap: calc(var(--u) * 4);
 }
-.pixel-ui .bag-room .bag-said {
+.pixel-ui .kit-room .kit-said {
   min-width: 0;
   padding: calc(var(--u) * 3) calc(var(--u) * 7) 0;
-  color: var(--bag-cream);
-  background: var(--bag-ink);
+  color: var(--kit-cream);
+  background: var(--kit-ink);
   box-shadow:
-    inset 0 0 0 var(--u) var(--bag-ink),
-    inset 0 0 0 calc(var(--u) * 2) var(--bag-gold);
+    inset 0 0 0 var(--u) var(--kit-ink),
+    inset 0 0 0 calc(var(--u) * 2) var(--kit-gold);
 }
-.pixel-ui .bag-room .bag-name {
+.pixel-ui .kit-room .kit-name {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 4);
   overflow: hidden;
 }
-.pixel-ui .bag-room .bag-name small {
-  color: var(--bag-gold);
+.pixel-ui .kit-room .kit-name small {
+  color: var(--kit-gold);
 }
-.pixel-ui .bag-room .bag-house {
+.pixel-ui .kit-room .kit-house {
   flex: none;
   width: calc(var(--u) * 11);
   height: calc(var(--u) * 11);
   background: var(--px-tiny-house) 0 0 / 100% 100% no-repeat;
 }
-.pixel-ui .bag-room .bag-does {
+.pixel-ui .kit-room .kit-does {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
@@ -9428,17 +9523,22 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   padding-bottom: calc(var(--u) * 2);
   color: #c8bfae;
 }
-.pixel-ui .bag-room .bag-does > .px-status-line {
+.pixel-ui .kit-room .kit-does > .px-status-line {
   color: #ffb0a0;
 }
-.pixel-ui .bag-room .bag-presses {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
+/* The big one always in the same place, and the quiet ones side by side under it. */
+.pixel-ui .kit-room .kit-presses {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  align-content: start;
+  justify-items: start;
   gap: calc(var(--u) * 2);
+  padding-top: calc(var(--u) * 2);
 }
-.pixel-ui .bag-room .bag-press {
+.pixel-ui .kit-room .kit-press:not(.is-quiet) {
+  grid-column: 1 / -1;
+}
+.pixel-ui .kit-room .kit-press {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 4);
@@ -9450,23 +9550,16 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
     linear-gradient(#7fdcb6, #7fdcb6) var(--u) var(--u) / calc(100% - var(--u) * 2) var(--u) no-repeat,
     linear-gradient(#24735a, #24735a) var(--u) calc(100% - var(--u)) / calc(100% - var(--u) * 2) var(--u) no-repeat,
     #3aa57d;
-  box-shadow: inset 0 0 0 var(--u) var(--bag-ink);
+  box-shadow: inset 0 0 0 var(--u) var(--kit-ink);
 }
-.pixel-ui .bag-room .bag-press .bag-cap {
-  color: #24735a;
-  background: #ffffff;
-}
-.pixel-ui .bag-room .bag-press:active:not([aria-disabled]) {
+.pixel-ui .kit-room .kit-press:active:not([aria-disabled]) {
   translate: 0 var(--u);
 }
-.pixel-ui .bag-room .bag-press.is-quiet {
+.pixel-ui .kit-room .kit-press.is-quiet {
   text-shadow: none;
   background: #5c4030;
 }
-.pixel-ui .bag-room .bag-press.is-quiet .bag-cap {
-  color: #5c4030;
-}
-.pixel-ui .bag-room .bag-press[aria-disabled] {
+.pixel-ui .kit-room .kit-press[aria-disabled] {
   padding: 0 calc(var(--u) * 8);
   color: #d8d0c8;
   text-shadow: none;
@@ -9474,198 +9567,389 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 /* A finger's: everything a fingertip across, and on an upright phone the
    button under the words the whole way along. */
-.pixel-ui .bag-room.is-touch .bag-close {
+.pixel-ui .kit-room.is-touch .kit-close {
   left: calc(var(--u) * 3);
   top: calc(var(--u) * 3);
   width: calc(var(--u) * var(--tip));
   height: calc(var(--u) * var(--tip));
 }
-.pixel-ui .bag-room.is-touch .bag-board {
+.pixel-ui .kit-room.is-touch .kit-board {
   top: calc(var(--u) * 5);
   height: calc(var(--u) * var(--tip));
 }
-.pixel-ui .bag-room.is-touch .bag-board::before {
+.pixel-ui .kit-room.is-touch .kit-board::before {
   height: var(--u);
 }
-.pixel-ui .bag-room.is-touch .bag-board.is-left {
+.pixel-ui .kit-room.is-touch .kit-board.is-left {
   left: calc(var(--u) * (var(--tip) + 5));
 }
-.pixel-ui .bag-room.is-touch .bag-board.is-right {
+.pixel-ui .kit-room.is-touch .kit-board.is-right {
   right: calc(var(--u) * 3);
 }
-.pixel-ui .bag-room.is-touch .bag-press {
+.pixel-ui .kit-room.is-touch .kit-press {
   justify-content: center;
   min-width: calc(var(--u) * var(--tip));
   height: calc(var(--u) * var(--tip));
 }
-.pixel-ui .bag-room.is-stacked .bag-foot {
+/* On its side its buttons stand in one row. */
+.pixel-ui .kit-room.is-touch .kit-foot {
+  grid-template-columns: minmax(0, calc(var(--u) * 216)) calc(var(--u) * 170);
+}
+.pixel-ui .kit-room.is-touch .kit-presses {
+  display: flex;
+  align-items: center;
+  padding-top: 0;
+}
+.pixel-ui .kit-room.is-stacked .kit-foot {
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 3);
 }
-.pixel-ui .bag-room.is-stacked .bag-said {
+.pixel-ui .kit-room.is-stacked .kit-said {
   flex: 1;
 }
-.pixel-ui .bag-room.is-stacked .bag-presses {
+.pixel-ui .kit-room.is-stacked .kit-presses {
   flex: none;
-  flex-direction: row;
   height: calc(var(--u) * var(--tip));
 }
-.pixel-ui .bag-room.is-stacked .bag-press:not(.is-quiet) {
+.pixel-ui .kit-room.is-stacked .kit-press:not(.is-quiet) {
   flex: 1;
 }
 @media (prefers-reduced-motion: reduce) {
   .pixel-ui .bag-pale,
-  .pixel-ui .bag-room .bag-more::before,
-  .pixel-ui .bag-room .px-grid-block.is-landed > .item-icon img {
+  .pixel-ui .kit-room .kit-more::before,
+  .pixel-ui .kit-room .px-grid-block.is-landed > .item-icon img {
     animation: none;
   }
 }
 
-/* --- The things beside THE CHEST's Pokémon (`scenes/ChestPokemonScene.ts`): a
-   square is 32 game pixels and an icon is drawn at twice its size in it, so
-   nothing is resampled. */
-.pixel-ui.things-menu,
-:where(.pixel-ui) .moment-home {
-  --sq: 32;
-  --px-house: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%231d6c2e' d='M4 0h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM2 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM7 3h1v1h-1zM0 4h9v1h-9zM1 5h1v4h-1zM7 5h1v4h-1zM2 8h5v1h-5zM4 6h1v2h-1z'/%3E%3Cpath fill='%23d7f5dc' d='M4 1h1v1h-1zM3 2h3v1h-3zM2 3h5v1h-5zM2 5h2v3h-2zM5 5h2v3h-2zM4 5h1v1h-1z'/%3E%3C/svg%3E");
-  --px-rosette: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 10' shape-rendering='crispEdges'%3E%3Cpath fill='%231d6c2e' d='M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v3h-1zM8 2h1v3h-1zM1 5h1v1h-1zM7 5h1v1h-1zM2 6h5v1h-5zM2 7h2v1h-2zM5 7h2v1h-2zM1 8h2v1h-2zM6 8h2v1h-2zM1 9h1v1h-1zM7 9h1v1h-1z'/%3E%3Cpath fill='%232f9e46' d='M2 1h5v1h-5zM1 2h1v3h-1zM7 2h1v3h-1zM2 5h5v1h-5z'/%3E%3Cpath fill='%23ffc823' d='M2 2h5v3h-5z'/%3E%3C/svg%3E");
+/* --- TEAM (`ui/teamView.ts`, `scenes/TeamScene.ts`): whoever is coming on the
+   bench, everybody else on the lawn (Olly, 22 Dec 2026). Each stands with the
+   middle of their feet on `--x`, `--y`, and is pressed anywhere in the box
+   round them, which nobody else's is over; their picture goes past it. */
+.pixel-ui .kit-room :is(.team-one, .team-seat, .team-more, .team-mark) {
+  left: calc(var(--u) * (var(--x) - var(--wide) / 2));
+  top: calc(var(--u) * (var(--y) - var(--tall)));
+  width: calc(var(--u) * var(--wide));
+  height: calc(var(--u) * (var(--tall) + var(--under)));
 }
-
-/* The squares, bigger than the raid's, and an icon at twice its size in each. */
-.pixel-ui.things-menu .px-grid > * {
-  grid-template-columns: repeat(var(--cols), calc(var(--u) * var(--sq)));
-  grid-template-rows: repeat(var(--rows), calc(var(--u) * var(--sq)));
+.pixel-ui .kit-room .team-one,
+.pixel-ui .kit-room .team-one:is(:focus, :hover, .is-drag-target) {
+  background: none;
+  box-shadow: none;
+  outline: none;
 }
-.pixel-ui.things-menu :is(.px-grid-block, .px-grid-ghost) > .item-icon {
-  transform: scale(2);
-}
-/* A window too small for the big squares keeps the raid's own size. */
-.pixel-ui.things-menu[data-room='tight'] {
-  --sq: 16;
-}
-.pixel-ui.things-menu[data-room='tight'] :is(.px-grid-block, .px-grid-ghost) > .item-icon {
-  transform: none;
-}
-.pixel-ui.things-menu[data-room='tight'] :is(.px-grid-block, .px-grid-ghost).is-turned > .item-icon {
-  transform: rotate(90deg);
-}
-.pixel-ui.things-menu :is(.px-grid-block, .px-grid-ghost).is-turned > .item-icon {
-  transform: scale(2) rotate(90deg);
-}
-.pixel-ui.things-menu :is(.px-grid-block, .px-grid-ghost).is-big > .item-icon {
-  transform: scale(4);
-}
-.pixel-ui.things-menu :is(.px-grid-block, .px-grid-ghost).is-big.is-turned > .item-icon {
-  transform: scale(4) rotate(90deg);
-}
-.pixel-ui.things-menu[data-room='tight'] :is(.px-grid-block, .px-grid-ghost).is-big > .item-icon {
-  transform: scale(2);
-}
-.pixel-ui.things-menu[data-room='tight'] :is(.px-grid-block, .px-grid-ghost).is-big.is-turned > .item-icon {
-  transform: scale(2) rotate(90deg);
-}
-.pixel-ui.things-menu .px-grid-cells > i {
-  background: var(--paper-sunk);
-}
-.pixel-ui.things-menu .px-grid-block {
-  background: var(--paper-raised);
-  box-shadow: var(--raised);
-}
-/* How many, on the block's own corner: white on the frame's line. */
-.pixel-ui.things-menu :is(.px-grid-block, .px-grid-ghost) > b {
-  right: var(--u);
-  bottom: var(--u);
-  padding: 0 calc(var(--u) * 2);
-  background: var(--bar);
-  color: var(--bar-text);
-  line-height: calc(var(--u) * 11);
-}
-/* A tight window's square is sixteen pixels, and "×2" in the menu's one text
-   size covered nearly all of it: on a phone held upright the chest's Poké
-   Balls were a count with no ball (visual hunt, 5 Dec 2026). There the count
-   is the number alone, tucked into the corner, as the raid's pack has it. */
-.pixel-ui.things-menu[data-room='tight'] :is(.px-grid-block, .px-grid-ghost) > b {
-  right: 0;
-  bottom: 0;
-  padding: 0 var(--u);
-  line-height: calc(var(--u) * 9);
-}
-
-/* The thing the cursor is on: its pieces are raised plates, so gold all round
-   (the red arrow over it is every arranged container's). */
-.pixel-ui.things-menu .px-grid button.px-grid-block:focus {
-  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--gold);
-}
-/* A pack carried onto the raid pack: it is worn, so the whole pack is what changes. */
-.pixel-ui.things-menu .px-grid.is-drop-target {
-  box-shadow: 0 0 0 calc(var(--u) * 2) var(--gold);
-}
-.pixel-ui.things-menu .px-grid-ghost {
-  background: var(--gold-wash);
-}
-/* A thing carried over the other container stands on the squares it would
-   land on there (the captain, 12 Dec 2026: "the yellow squares within the raid
-   pack become yellow squares within the chest and vice versa"), drawn in them,
-   with the count the square will hold once it lands: let go on the chest's own
-   pile, the pile's new count. Its ghost at home is hidden meanwhile, so there
-   is one ghost, where the pointer is. */
-.pixel-ui.things-menu .px-grid-ghost.is-foreign {
-  display: grid;
-  place-items: center;
-  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--gold);
-}
-.pixel-ui.things-menu .px-grid-ghost.is-foreign > .item-icon {
-  opacity: 0.8;
-}
-.pixel-ui.things-menu .px-grid-ghost.is-foreign > b {
+.pixel-ui .kit-room .team-one > * {
   position: absolute;
-  font-weight: 400;
+  pointer-events: none;
 }
-.pixel-ui.things-menu .px-grid-ghost.is-foreign.is-bad {
-  background: var(--risk-wash);
-  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--red);
+.pixel-ui .kit-room .team-one > .px-portrait {
+  left: 50%;
+  bottom: calc(var(--u) * (var(--under) - var(--sink)));
+  margin-left: calc(var(--u) * -32);
 }
-.pixel-ui.things-menu .px-grid-ghost.is-foreign.is-bad > .item-icon {
-  filter: grayscale(1);
-  opacity: 0.5;
-}
-.pixel-ui.things-menu .px-grid-ghost.is-away {
-  display: none;
-}
-
-:where(.pixel-ui) .things-side-name {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 3);
-}
-
-/* THE CHEST, shut (`scripts/draw-storage-chest.mjs`): where storage is kept, at the head of its grid. */
-:where(.pixel-ui) .things-chest {
-  flex: none;
-  display: inline-block;
-  width: calc(var(--u) * 16);
-  height: calc(var(--u) * 12);
-  margin: calc(var(--u) * -1) 0;
-  background: url('/assets/storage-chest.png') 0 0 / 200% 100% no-repeat;
+.pixel-ui :is(.kit-room, .kit-air) .px-portrait img {
+  width: 100%;
+  height: 100%;
+  transform: none;
   image-rendering: pixelated;
 }
-
-/* A pane of squares says it has more below on a strip under it rather than
-   over its last row, and its top edge hides nothing: a thing let go on THE
-   CHEST's bottom row grew it a row, the MORE strip was raised over the row it
-   had just landed on, and scrolling up and down hid and showed it again (the
-   captain, 12 Dec 2026; `markSquaresPane` in MenuOverlay.ts). Its room is
-   always kept, blank while nothing is below, so the pane is one height however
-   much the squares hold and wherever they are scrolled to. */
-:where(.pixel-ui) .things-cap {
-  display: inline-grid;
+/* Their shadow, on the grass and gone while they are in the air. */
+.pixel-ui .kit-room .team-one.is-home::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * (var(--under) - 3));
+  width: calc(var(--u) * 30);
+  height: calc(var(--u) * 6);
+  margin-left: calc(var(--u) * -15);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 6' shape-rendering='crispEdges'%3E%3Cpath fill='%230c2818' fill-opacity='.42' d='M9 0h12v1h-12zM4 1h22v1h-22zM1 2h28v2h-28zM4 4h22v1h-22zM9 5h12v1h-12z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+/* At their feet: that they are safe on one side, and what they hold on the other. */
+.pixel-ui .kit-room .team-one > .kit-house {
+  left: calc(var(--u) * 3);
+  bottom: calc(var(--u) * 3);
+}
+.pixel-ui .kit-room .team-one > .team-holds {
+  right: calc(var(--u) * 1);
+  bottom: calc(var(--u) * 1);
+}
+.pixel-ui .kit-room .team-one > .px-hp {
+  left: 50%;
+  bottom: calc(var(--u) * -1);
+  transform: translateX(-50%);
+}
+.pixel-ui .kit-room .team-one > .team-flower {
+  left: calc(var(--u) * 3);
+  bottom: calc(var(--u) * 3);
+}
+.pixel-ui .kit-room .team-flower {
+  flex: none;
+  width: calc(var(--u) * 9);
+  height: calc(var(--u) * 11);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges'%3E%3Cpath fill='%23221d1e' d='M3 0h3v1h-3zM2 1h1v1h-1zM6 1h1v1h-1zM1 2h1v1h-1zM7 2h1v1h-1zM0 3h1v3h-1zM8 3h1v3h-1zM1 6h1v1h-1zM7 6h1v1h-1zM2 7h1v1h-1zM6 7h1v1h-1zM3 8h1v3h-1zM5 8h1v3h-1z'/%3E%3Cpath fill='%23f8f7dd' d='M3 1h3v2h-3zM1 3h2v3h-2zM6 3h2v3h-2zM3 6h3v2h-3zM2 2h1v1h-1zM6 2h1v1h-1zM2 6h1v1h-1zM6 6h1v1h-1z'/%3E%3Cpath fill='%23f0c454' d='M3 3h3v3h-3z'/%3E%3Cpath fill='%2358a048' d='M4 8h1v3h-1z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.pixel-ui .kit-room .team-one:is(.is-fainted, .is-away) > .px-portrait img {
+  filter: grayscale(1) brightness(0.8);
+}
+.pixel-ui .kit-room .team-one.is-looked-at:not(.is-fainted, .is-away, .is-lifted) > .px-portrait {
+  animation: team-bob 0.8s steps(2, jump-none) infinite alternate;
+}
+/* Held up, to go in for one of the bench. */
+.pixel-ui .kit-room .team-one.is-lifted > .px-portrait {
+  translate: 0 calc(var(--u) * -7);
+}
+.pixel-ui .kit-room .team-one:is(.is-landing, .is-sat-on) > *,
+.pixel-ui .kit-room .team-one.is-landing::before {
+  visibility: hidden;
+}
+.pixel-ui .kit-room .team-one.is-landed > .px-portrait {
+  animation: bag-lands 0.14s steps(3, end);
+}
+/* Round the one the foot is about: RESCUE's gold corners, over whoever stands in front of them. */
+.pixel-ui .kit-room .team-mark,
+.pixel-ui .kit-room :is(.team-one, .team-seat, .rescue-you).is-drag-over {
+  --corner: linear-gradient(var(--kit-gold), var(--kit-gold));
+  background:
+    var(--corner) 0 0 / calc(var(--u) * 6) calc(var(--u) * 2),
+    var(--corner) 0 0 / calc(var(--u) * 2) calc(var(--u) * 6),
+    var(--corner) 100% 0 / calc(var(--u) * 6) calc(var(--u) * 2),
+    var(--corner) 100% 0 / calc(var(--u) * 2) calc(var(--u) * 6),
+    var(--corner) 0 100% / calc(var(--u) * 6) calc(var(--u) * 2),
+    var(--corner) 0 100% / calc(var(--u) * 2) calc(var(--u) * 6),
+    var(--corner) 100% 100% / calc(var(--u) * 6) calc(var(--u) * 2),
+    var(--corner) 100% 100% / calc(var(--u) * 2) calc(var(--u) * 6);
+  background-repeat: no-repeat;
+}
+.pixel-ui .kit-room .team-mark {
+  z-index: 2;
+  pointer-events: none;
+  /* So the gold of it is seen on the gold place too. */
+  filter: drop-shadow(var(--u) var(--u) 0 var(--kit-ink));
+}
+.pixel-ui .kit-room .team-mark[hidden] {
+  display: none;
+}
+/* What is held up over them, for them to have or to go in for them: in a
+   bubble, as RESCUE's little house is. */
+.pixel-ui .kit-room .team-hand {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * (var(--under) + var(--head) + 4));
+  display: grid;
   place-items: center;
-  min-width: calc(var(--u) * 12);
+  width: calc(var(--u) * 32);
+  height: calc(var(--u) * 28);
+  margin-left: calc(var(--u) * -16);
+  background: #cfe4f4;
+  box-shadow:
+    inset 0 0 0 var(--u) var(--kit-ink),
+    0 var(--u) 0 var(--kit-ink);
+  animation: team-bob 0.5s steps(2, jump-none) infinite alternate;
+}
+.pixel-ui .kit-room .team-hand::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - var(--u) * 3);
+  top: 100%;
+  width: calc(var(--u) * 6);
+  height: calc(var(--u) * 4);
+  background:
+    linear-gradient(#cfe4f4, #cfe4f4) 50% 0 / calc(var(--u) * 4) calc(var(--u) * 1) no-repeat,
+    linear-gradient(#cfe4f4, #cfe4f4) 50% var(--u) / calc(var(--u) * 2) calc(var(--u) * 1) no-repeat,
+    linear-gradient(var(--kit-ink), var(--kit-ink)) 50% 0 / calc(var(--u) * 6) calc(var(--u) * 2) no-repeat,
+    linear-gradient(var(--kit-ink), var(--kit-ink)) 50% calc(var(--u) * 2) / calc(var(--u) * 4) calc(var(--u) * 1) no-repeat;
+}
+/* The one the cursor is on, pale on the place one press would sit them on. */
+.pixel-ui .kit-room .team-seat > .team-pale {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * (var(--under) - var(--sink)));
+  margin-left: calc(var(--u) * -32);
+  pointer-events: none;
+  animation: bag-pale 1.1s steps(2, jump-none) infinite alternate;
+}
+.pixel-ui .kit-room .team-pale > .px-portrait {
+  opacity: 0.55;
+}
+.pixel-ui .kit-room:has(.is-drag-source) .team-pale {
+  visibility: hidden;
+}
+/* On to the rest of the lawn: BAG's arrow, as tall as they are. */
+.pixel-ui .kit-room .team-more {
+  right: auto;
+  bottom: auto;
+}
+.pixel-ui .kit-room .team-more::before {
+  width: calc(var(--u) * 12);
+  height: calc(var(--u) * 20);
+}
+.pixel-ui .kit-room .team-more:is(:focus, :hover) {
+  background: none;
+  box-shadow: none;
+}
+.pixel-ui .kit-room .team-more:is(:focus, :hover)::before {
+  background: var(--kit-cream);
+}
+/* A mouse carrying one of them: where they can be let go. */
+.pixel-ui .kit-room :is(.team-seat, .team-lawn, .rescue-you).is-drag-target {
+  outline: none;
+}
+.pixel-ui .kit-room .team-lawn.is-drag-target.is-drag-over {
+  background: none;
+  box-shadow: inset 0 0 0 calc(var(--u) * 2) #7fdcb6;
+}
+.pixel-ui .kit-flying > .px-portrait {
+  position: absolute;
+  left: calc(var(--u) * -32);
+  top: calc(var(--u) * -32);
+}
+/* The foot: how they are in one line, and the presses in two. */
+.pixel-ui .kit-room .kit-name small {
+  text-transform: none;
+}
+.pixel-ui .kit-room .team-how {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 4);
+  height: calc(var(--u) * 15);
+  margin-top: calc(var(--u) * 4);
+}
+/* E: they come up close. */
+.pixel-ui .kit-room .team-look {
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background: rgb(16 12 18 / 72%);
+}
+.pixel-ui .kit-room:has(.team-look) .kit-close {
+  z-index: 4;
+}
+.pixel-ui .kit-room .team-look-card {
+  display: grid;
+  grid-template-columns: auto calc(var(--u) * 156);
+  align-items: center;
+  gap: calc(var(--u) * 6) calc(var(--u) * 10);
+  padding: calc(var(--u) * 10);
+  color: var(--kit-cream);
+  background: var(--kit-ink);
+  box-shadow:
+    inset 0 0 0 var(--u) var(--kit-ink),
+    inset 0 0 0 calc(var(--u) * 2) var(--kit-gold);
+  --paper-sunk: #40383a;
+  --line: #5a4d3a;
+  --stat-fill: var(--kit-gold);
+}
+.pixel-ui .kit-room .team-look-who {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 3);
+}
+.pixel-ui .kit-room .team-look.is-big .px-portrait {
+  width: calc(var(--u) * 128);
+  height: calc(var(--u) * 128);
+}
+.pixel-ui .kit-room :is(.team-look-types, .team-look-held) {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 4);
+}
+.pixel-ui .kit-room .team-look-figures {
+  display: grid;
+  gap: calc(var(--u) * 3);
+}
+.pixel-ui .kit-room .team-look-card > .kit-presses {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: center;
+  padding-top: 0;
+}
+.pixel-ui .kit-room.is-stacked .team-look-card {
+  grid-template-columns: calc(var(--u) * 156);
+  justify-items: center;
+}
+.pixel-ui .kit-room.is-stacked .team-look-figures {
+  width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-ui .kit-room .team-one > .px-portrait,
+  .pixel-ui .kit-room .team-pale,
+  .pixel-ui .kit-room .team-hand {
+    animation: none;
+  }
+}
+
+/* --- RESCUE (`ui/rescueScreen.ts`, `scenes/RescueScene.ts`): the player with
+   the friend on their cap who comes home whatever happens, and the others stood
+   round them as TEAM stands them (Olly, 22 Dec 2026). ------------------------ */
+.pixel-ui .kit-room .rescue-you {
+  left: calc(var(--u) * (var(--x) - var(--wide) / 2));
+  top: calc(var(--u) * (var(--y) + var(--foot) - var(--tall)));
+  width: calc(var(--u) * var(--wide));
+  height: calc(var(--u) * var(--tall));
+}
+.pixel-ui .kit-room .rescue-you::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - var(--u) * 19);
+  bottom: calc(var(--u) * (var(--foot) - 4));
+  width: calc(var(--u) * 38);
+  height: calc(var(--u) * 8);
+  background: rgb(8 4 8 / 45%);
+  clip-path: polygon(25% 0, 75% 0, 75% 12.5%, 92% 12.5%, 92% 25%, 100% 25%, 100% 75%, 92% 75%, 92% 87.5%, 75% 87.5%, 75% 100%, 25% 100%, 25% 87.5%, 8% 87.5%, 8% 75%, 0 75%, 0 25%, 8% 25%, 8% 12.5%, 25% 12.5%);
+}
+.pixel-ui .kit-room .rescue-you > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.pixel-ui .kit-room .team-one > .rescue-near {
+  left: 50%;
+  bottom: calc(var(--u) * (var(--under) - var(--foot)));
+  width: calc(var(--u) * 48);
+  height: calc(var(--u) * 48);
+  margin-left: calc(var(--u) * -24);
+  image-rendering: pixelated;
+}
+/* Stood to the left of the player they look across at them, as those on the right do already. */
+.pixel-ui :is(.kit-room, .kit-air) .px-portrait.is-turned img {
+  transform: scaleX(-1);
+}
+.pixel-ui .kit-room .rescue-fire {
+  left: calc(var(--u) * (var(--x) - 5));
+  top: calc(var(--u) * (var(--y) - 12));
+  width: calc(var(--u) * 11);
+  height: calc(var(--u) * 15);
+  background-size: calc(var(--u) * 11 * var(--frames)) 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: rescue-burns calc((0.11s + var(--beat) * 0.013s) * var(--frames)) steps(var(--frames)) infinite;
+}
+.pixel-ui .kit-room .rescue-fate {
+  color: #ffb0a0;
+}
+.pixel-ui .kit-room .rescue-fate.is-safe {
+  color: #7fdcb6;
+}
+.pixel-ui .kit-room .rescue-kept {
+  display: inline-flex;
+  align-items: center;
+  margin-left: calc(var(--u) * 5);
+  vertical-align: middle;
+}
+.pixel-ui .kit-room .rescue-kept .item-icon,
+.pixel-ui .kit-room .rescue-kept img {
+  width: calc(var(--u) * 12);
   height: calc(var(--u) * 12);
-  padding: 0 calc(var(--u) * 2);
-  background: var(--bar);
-  color: var(--bar-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-ui .kit-room .rescue-fire {
+    animation: none;
+  }
 }
 
 /* --- THE POKéDEX (`ui/pokedexView.ts`, `scenes/PokedexScene.ts`) --------------
@@ -10802,13 +11086,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui:is([data-shallow]) .shop-card {
   gap: calc(var(--u) * 2);
 }
-/* And THE CHEST's Pokémon card gives up its NEXT LV, so its keys stand inside it. */
-.pixel-ui:is([data-shallow]) .chest-card-figures > .px-stat:last-of-type {
-  display: none;
-}
-.pixel-ui:is([data-shallow]) .chest-card-foot {
-  margin-top: var(--u);
-}
 /* And the card beside the room closes up, so the key that builds is whole. */
 .pixel-ui:is([data-room='tight'], [data-short]) :is(.trader-detail-card, .workshop-info) {
   padding: calc(var(--u) * 3);
@@ -11377,7 +11654,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 /* A level is "Lv 8" wherever it stands, a capitals heading included
    (`pokemon/levelText.ts`; the cynic's row 10: LV8, Lv8, Lv 5 and a bare 16
    on one screen). */
-.pixel-ui :is(.px-level, .px-mon-level, .team-card-level, .team-plate-level, .team-box-level, .dc-tile-level, .chest-mon-lv, .moment-grew) {
+.pixel-ui :is(.px-level, .px-mon-level, .team-plate-level, .dc-tile-level, .moment-grew) {
   text-transform: none;
 }
 
@@ -11403,18 +11680,9 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   background: var(--px-rosette) center / 100% 100% no-repeat;
 }
 
-/* --- YOUR TEAM on the battle field's own grass (`ui/teamView.ts`) --------- *
-   The team stands big on platforms cut from the battle's backdrop
-   (`scripts/cut-battle-platform.mjs`), the backdrop's sky and grass bands
-   stretched across the stage from one column of it; the card for the one under
-   the cursor stands at the right, and the boxes run along the bottom. */
-:where(.pixel-ui) .team-layout {
-  grid-template-rows: minmax(calc(var(--u) * 132), 1fr) auto;
-  padding: 0;
-  gap: 0;
-  min-height: 0;
-  height: 100%;
-}
+/* --- The battle field's own grass, for two to stand on (`hub/tradesView.ts`) --- *
+   Platforms cut from the battle's backdrop (`scripts/cut-battle-platform.mjs`),
+   its sky and grass bands stretched across the stage from one column of it. */
 :where(.pixel-ui) .team-stage {
   position: relative;
   min-height: 0;
@@ -11426,64 +11694,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   background-color: #40e8f8;
   image-rendering: pixelated;
 }
-/* The field the team stands in: the stage less the card's side, so the card
-   covers nobody. Where each one stands in it - a cell of its own, in one to
-   three rows - and how big, is worked out once the stage is measured
-   (`ui/teamStage.ts`), which writes the grid's columns, each stand's place,
-   the zoom (`--team-zoom`, screen pixels to a sprite's pixel, and
-   `--team-art`, the length of one sprite's pixel) and the platform's width (`--team-platform`, in the platform's own pixels). The
-   field keeps three at its head for the chosen one's lift and three at its
-   foot for the plates' shade. */
-:where(.pixel-ui) .team-line {
-  --team-zoom: 2;
-  --team-art: var(--u);
-  --team-platform: 130;
-  position: absolute;
-  top: 0;
-  left: calc(var(--u) * 4);
-  right: calc(var(--u) * 184);
-  bottom: 0;
-  display: grid;
-  justify-content: center;
-  align-content: end;
-  padding: calc(var(--u) * 3) 0;
-}
-/* A cell: its plate along the foot, its platform's front rim under the
-   plate's top, and its Pokémon's feet on the platform as a fight stands them
-   (`PLATE_OVER_PLATFORM`, `FOOT_ART`). */
-:where(.pixel-ui) .team-stand {
-  position: relative;
-  min-width: 0;
-  height: 100%;
-  display: block;
-  padding: 0;
-  overflow: visible;
-}
-:where(.pixel-ui) .team-stand:hover:not(:focus) {
-  /* Pointing at one lights its plate; the stand's own box is a cell of sky
-     and drew as a faint frame over the stage (bug B4, 28 Nov 2026). */
-  box-shadow: none;
-}
-/* The battle's platform, cut to its width by keeping as many of its columns
-   from each end: its middle is the same grass all the way along. */
-:where(.pixel-ui) .team-mound {
-  position: absolute;
-  left: calc(50% - var(--team-art) * var(--team-platform) / 2);
-  bottom: calc(var(--u) * 6);
-  width: calc(var(--team-art) * var(--team-platform));
-  height: calc(var(--team-art) * 42);
-  display: flex;
-}
-:where(.pixel-ui) .team-mound::before,
-:where(.pixel-ui) .team-mound::after {
-  content: '';
-  flex: 1 1 0;
-  background: url('/assets/battle/platform.png') left top / calc(var(--team-art) * 131) 100% no-repeat;
-  image-rendering: pixelated;
-}
-:where(.pixel-ui) .team-mound::after {
-  background-position: right top;
-}
 /* THE TRADER's two stand on the platform whole (`hub/tradesView.ts`). */
 :where(.pixel-ui) .team-platform {
   position: absolute;
@@ -11493,23 +11703,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   height: calc(var(--u) * 84);
   max-width: none;
   transform: translateX(-50%);
-}
-.pixel-ui .team-stand .px-portrait {
-  position: absolute;
-  z-index: 1;
-  left: calc(50% - var(--team-art) * 32);
-  bottom: calc(var(--u) * 6 + var(--team-art) * 17);
-  width: calc(var(--team-art) * 64);
-  height: calc(var(--team-art) * 64);
-  margin: 0;
-  overflow: visible;
-}
-.pixel-ui .team-stand .px-portrait img {
-  transform: scale(var(--team-zoom));
-}
-:where(.pixel-ui) .team-stand.is-fainted .px-portrait img {
-  filter: grayscale(1);
-  opacity: 0.6;
 }
 :where(.pixel-ui) .team-plate {
   position: absolute;
@@ -11529,101 +11722,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 :where(.pixel-ui) .team-plate-level {
   color: var(--ink-soft);
-}
-/* What a plate says when its cell is narrow: its name and level, or its name
-   (and the partner's rosette) alone. The card says the rest. */
-:where(.pixel-ui) .team-line[data-plates='level'] .team-plate > .px-hp,
-:where(.pixel-ui) .team-line[data-plates='name'] .team-plate > :is(.team-plate-level, .team-plate-lead, .px-hp) {
-  display: none;
-}
-/* The squeeze: the name alone, cut to its cell. */
-:where(.pixel-ui) .team-line[data-plates='cut'] .team-plate > :is(.team-plate-level, .team-plate-lead, .px-hp) {
-  display: none;
-}
-:where(.pixel-ui) .team-line:is([data-plates='name'], [data-plates='cut']) .team-plate {
-  gap: var(--u);
-  padding: 0 calc(var(--u) * 2);
-}
-:where(.pixel-ui) .team-line[data-plates='cut'] .team-plate {
-  max-width: 100%;
-}
-:where(.pixel-ui) .team-line[data-plates='cut'] .team-plate-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pixel-ui .team-stand:focus {
-  z-index: 2;
-  outline: none;
-}
-.pixel-ui .team-stand:focus .team-plate,
-:where(.pixel-ui[data-pointer='previews']) .team-stand:hover .team-plate {
-  background: var(--paper-lit);
-  box-shadow: 0 0 0 var(--u) var(--gold-ink), 0 0 0 calc(var(--u) * 2) var(--gold), 0 calc(var(--u) * 3) 0 0 var(--shade);
-}
-/* The chosen one is lifted, with the red arrow bobbing over its plate. */
-.pixel-ui .team-stand:focus .px-portrait {
-  transform: translateY(calc(var(--u) * -3));
-}
-.pixel-ui .team-stand:focus::before {
-  content: '';
-  position: absolute;
-  z-index: 3;
-  bottom: calc(var(--u) * 17);
-  left: calc(50% - var(--u) * 4);
-  width: calc(var(--u) * 7);
-  height: calc(var(--u) * 4);
-  background: var(--red);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  animation: px-bob 0.8s steps(2) infinite;
-}
-:where(.pixel-ui) .team-cards {
-  position: absolute;
-  top: calc(var(--u) * 6);
-  right: calc(var(--u) * 4);
-  /* Wide enough for two of the longest moves side by side (THUNDER WAVE beside
-     QUICK ATTACK): at 156 four moves were three rows, and the card ran out of
-     the foot of the stage. */
-  width: calc(var(--u) * 176);
-  /* Over whoever stands nearest: a mound is wider than its place, and the last
-     one's ran in under the card's edge and over its words (the first letters
-     of NEXT LV and of a move were grass). */
-  z-index: 3;
-}
-:where(.pixel-ui) .team-cards .team-moves {
-  display: grid;
-  grid-template-columns: repeat(2, max-content);
-}
-.pixel-ui .team-card {
-  display: grid;
-  gap: calc(var(--u) * 2);
-  padding-top: calc(var(--u) * 4);
-}
-:where(.pixel-ui) .team-card[hidden] {
-  display: none;
-}
-:where(.pixel-ui) .team-card .px-heading > span:first-child {
-  gap: calc(var(--u) * 3);
-  /* The level is whole or it is not drawn, as the strip's note is: a name and
-     a level wider than the strip wrap, and the level drops to the line the
-     strip clips. Cut at the strip's edge instead, a level-100 BUTTERFREE read
-     "Lv 10" on THE CHEST's card at 360x740 (the phone hunt, 6 Dec 2026). Its
-     tile and the help line still say its level. */
-  flex-wrap: wrap;
-  align-content: flex-start;
-  row-gap: 0;
-  min-width: 0;
-}
-:where(.pixel-ui) .team-card .px-heading > span:first-child > :is(.px-name, .team-card-level) {
-  display: flex;
-  align-items: center;
-  height: calc(var(--u) * 14);
-}
-:where(.pixel-ui) .team-card .px-heading .px-type {
-  margin: 0;
-}
-:where(.pixel-ui) .team-card-level {
-  color: var(--bar-muted);
 }
 :where(.pixel-ui) .px-stat {
   display: grid;
@@ -11666,214 +11764,16 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .team-moves .px-type {
   margin: 0;
 }
-:where(.pixel-ui) .team-card-foot {
-  display: flex;
-  /* Where it is, and what the keys do to it: on one line when they fit, the
-     keys under it when they do not (two keys did not, and made the card wider
-     than its frame). */
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--u) * 2) calc(var(--u) * 4);
-  margin-top: calc(var(--u) * 2);
-}
-:where(.pixel-ui) .team-card-where {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: calc(var(--u) * 2);
-  color: var(--ink-soft);
-}
-/* Where it is, as a chip: going on the next raid in the go colour, in the
-   chest on the chest's sunk paper. */
-:where(.pixel-ui) .team-card-place {
-  padding: 0 calc(var(--u) * 3);
-  text-transform: uppercase;
-}
-:where(.pixel-ui) .team-card-place.is-going {
-  background: var(--go);
-  color: var(--bar-text);
-}
-:where(.pixel-ui) .team-card-place.is-home {
-  background: var(--paper-sunk);
-  color: var(--ink);
-}
-:where(.pixel-ui) .team-card-holding {
-  text-transform: uppercase;
-}
-:where(.pixel-ui) .team-card-held {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-  max-width: 100%;
-  white-space: nowrap;
-}
-/* A name too long for the card ends in a cut, never past its frame. */
-:where(.pixel-ui) .team-card-held-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-:where(.pixel-ui) .team-keys {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--u) * 2) calc(var(--u) * 3);
-}
-:where(.pixel-ui) .team-key {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--u) * 3);
-  height: calc(var(--u) * 14);
-  padding: 0 calc(var(--u) * 4) 0 var(--u);
-  background: var(--paper);
-  box-shadow: 0 0 0 var(--u) var(--line);
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-:where(.pixel-ui) .team-key.is-go {
-  background: var(--go);
-  color: var(--bar-text);
-}
-:where(.pixel-ui) .team-key.is-go .px-keycap {
-  background: var(--plate);
-  color: var(--plate-ink);
-}
-:where(.pixel-ui) .team-swap-mark {
-  flex: none;
-  width: calc(var(--u) * 7);
-  height: calc(var(--u) * 7);
-  margin-left: calc(var(--u) * 3);
-  background: currentColor;
-  mask: var(--px-swap) center / 100% 100% no-repeat;
-  -webkit-mask: var(--px-swap) center / 100% 100% no-repeat;
-}
-/* One in the chest in hand (ENTER or a tap with the team full), red as a thing
-   in the hand is on the raid's PARTY, and every one standing lit as a drag
-   lights a place that takes it. */
-.pixel-ui .px-mon-tile.team-box-tile.is-in-hand {
-  --edge: var(--red);
-  background-color: var(--risk-wash);
-}
-.pixel-ui .team-stand.is-swap-target {
-  outline: calc(var(--u) * 1) dashed var(--go);
-  outline-offset: calc(var(--u) * -1);
-}
-:where(.pixel-ui) .team-key.is-off {
-  background: var(--paper-sunk);
-  color: var(--ink-soft);
-  padding-left: calc(var(--u) * 4);
-}
-/* Flush under the stage and against the frame, as the stage is: set in by
-   four, it left a sliver of the harbour showing round it (the veteran hunt of
-   2 Dec 2026). */
-:where(.pixel-ui) .team-boxes {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, auto);
-  margin: 0;
-}
-:where(.pixel-ui) .team-boxes .px-mon-tiles {
-  /* One row and the MORE strip under it, until the screen is measured and
-     `fitChestList` (`ui/chestList.ts`) sets it to as many whole rows as fit -
-     for everybody who could be in it, so it is one height whoever is going. */
-  max-height: calc(var(--u) * (58 + 13));
-  /* The named tiles' columns with no tile in it too, so the rows it is
-     planned for are counted the same when everybody is going. */
-  grid-template-columns: repeat(auto-fill, calc(var(--u) * 58));
-  /* Out to the window's frame each side: the MORE strip is a plank of flat
-     fill, and set in by the window's padding it stopped four pixels short of
-     each side, where the window's own seam ran on two pixels below its rule. */
-  margin-inline: calc(var(--u) * -3);
-  /* The width its MORE strip is measured by, below. */
-  container-type: inline-size;
-}
-/* The MORE strip goes from edge to edge of the pane, as on every other list: a
-   generated grid item spans only the tracks, which stand centred, so it stopped
-   a part-tile short of each side, and the window's own plank seam showed there
-   two pixels below its rule (YOUR TEAM at 1280x720, the visual hunt, 6 Dec 2026). */
-:where(.pixel-ui) .team-boxes .px-mon-tiles[data-more]::after {
-  box-sizing: border-box;
-  justify-self: center;
-  width: 100cqi;
-}
-/* Everybody going: the chest's room is still there, a row of it, ruled round
-   as the place one is dragged back to, and lit as any target while one is. */
-:where(.pixel-ui) .team-boxes .team-chest-room {
-  grid-column: 1 / -1;
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  height: calc(var(--u) * 54);
-  margin: calc(var(--u) * 2);
-  padding: 0 calc(var(--u) * 8);
-  border: var(--u) dashed var(--ink-soft);
-  color: var(--ink-soft);
-  text-align: center;
-  scroll-snap-align: start;
-}
-.pixel-ui .team-boxes .team-chest-room.is-drag-target {
-  border-color: var(--go);
-  outline: none;
-}
-.pixel-ui .team-boxes .team-chest-room.is-drag-target.is-drag-over {
-  border: calc(var(--u) * 2) solid var(--go);
-  background-color: var(--safe-wash);
-  color: var(--ink);
-}
-/* The MORE strip's own band at the list's foot, while the list goes on below:
-   scrolled to the end, the last row rests on it rather than under a cut. */
-:where(.pixel-ui) .team-boxes .chest-list-foot {
-  display: none;
-  grid-column: 1 / -1;
-  height: calc(var(--u) * 13);
-}
-:where(.pixel-ui) .team-boxes .px-mon-tiles[data-overflows] > .chest-list-foot {
-  display: block;
-}
-/* Find in the heading's row, between IN THE CHEST and the count. */
-:where(.pixel-ui) .team-boxes > .px-heading > .picker-find {
-  position: static;
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: calc(var(--u) * 140);
-  margin: 0 0 0 auto;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-}
-/* As tall as the heading's band: the capitals are seven and a half pixels, and
-   in a field twelve tall they ran over its shaded foot (visual hunt, 5 Dec
-   2026). A field centres its line, so padding lifts the words clear of it. */
-.pixel-ui .team-boxes > .px-heading .px-field {
-  height: calc(var(--u) * 14);
-  padding: 0 calc(var(--u) * 4) calc(var(--u) * 1);
-  line-height: calc(var(--u) * 13);
-  text-transform: none;
-}
-:where(.pixel-ui) .team-box-tile .px-mon-tile-line {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-transform: uppercase;
-}
-:where(.pixel-ui) .team-box-level {
-  color: var(--ink-soft);
-}
-:where(.pixel-ui) .team-plate-lead {
-  padding: 0 calc(var(--u) * 2);
-  background: var(--gold);
-  color: var(--ink);
-}
-/* A tile that names its Pokémon under the icon - YOUR TEAM's boxes - is wide
+/* A tile that names its Pokémon under the icon is wide
    enough for the widest of the 151 names and tall enough for its level under
    it. The partner's rosette stands on its corner, clear of the name. (Fifty-two
    was not enough for KANGASKHAN, which lost its N; fifty-eight not for
    CHARMANDER, 59.7 game pixels, which lost the leg of its R - the veteran hunt
    of 2 Dec 2026. `tools/playtest/chestNames.mjs` measures every name in one.) */
-:where(.pixel-ui) .px-mon-tiles:has(> .team-box-tile, > .dc-tile, > .is-named) {
+:where(.pixel-ui) .px-mon-tiles:has(> .dc-tile, > .is-named) {
   grid-template-columns: repeat(auto-fill, calc(var(--u) * 62));
 }
-.pixel-ui .px-mon-tile:is(.team-box-tile, .dc-tile, .is-named) {
+.pixel-ui .px-mon-tile:is(.dc-tile, .is-named) {
   position: relative;
   width: calc(var(--u) * 62);
   height: calc(var(--u) * 58);
@@ -11882,88 +11782,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   position: absolute;
   top: calc(var(--u) * 2);
   left: calc(var(--u) * 2);
-}
-
-/* YOUR TEAM in a small window (800x600: a body of 368 by 206 game pixels). A
-   stage over a list had 100 of them for a card that needs 110 and six
-   Pokémon at twice their size. There the team's field is the left of the
-   screen, laid out as any field is (`ui/teamStage.ts`), and the card stands
-   over the chest's list on the right. */
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout {
-  /* The card's 176 and nothing over: three abreast at the art's size want 200. */
-  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 176);
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas:
-    'line cards'
-    'line boxes';
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout > .team-stage {
-  display: contents;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-line {
-  grid-area: line;
-  position: relative;
-  inset: auto;
-  min-height: 0;
-  overflow: hidden;
-  background: url('/assets/battle/field-bands.png') left bottom / 100% calc(var(--u) * 258) no-repeat;
-  background-color: #40e8f8;
-  image-rendering: pixelated;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-cards {
-  grid-area: cards;
-  position: static;
-  width: auto;
-}
-/* The card there: the five numbers two abreast under the HP and its bar, what
-   it holds beside its speed, its moves. Where it is, is where it stands. */
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--u) calc(var(--u) * 8);
-  padding-top: calc(var(--u) * 2);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card > :is(.px-heading, .team-moves),
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card > .px-stat:first-of-type {
-  grid-column: 1 / -1;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card > .px-stat:not(:first-of-type) {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card > .px-stat:not(:first-of-type) > .px-stat-bar,
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card > .px-stat:last-of-type,
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card .team-card-place,
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card .team-keys,
-/* Beside SPEED, the held thing's picture and name say it: the word HOLDING
-   pushed LEFTOVERS off the card on a phone (the menus hunt, 2 Dec 2026). */
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card .team-card-holding {
-  display: none;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card > .team-card-foot {
-  order: 1;
-  margin-top: 0;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card > .team-moves {
-  order: 2;
-  margin-top: 0;
-  /* Two rows of moves however many it knows, so the card is one height and
-     the chest under it never shrinks for a Pokémon with three moves. */
-  min-height: calc(var(--u) * (12 + 2 + 12));
-  align-content: start;
-}
-/* And the chest's list under it: FIND and one row of tiles, without its heading. */
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-boxes {
-  grid-area: boxes;
-  grid-template-rows: auto minmax(0, 1fr);
-  min-height: 0;
-  margin: 0;
-}
-/* Only where FIND stands in its place: an empty chest has no find field, and
-   with its name gone the strip was a bare "0" over the dashed room. */
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-boxes > .px-heading:has(> .picker-find) > span {
-  display: none;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-boxes .px-mon-tiles {
-  max-height: none;
 }
 
 /* --- THE DAY-CARE in his own pen (`hub/dayCareView.ts`) ----------------- *
@@ -12680,388 +12498,14 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .boutique-shelves[data-low] .boutique-card .look-figure {
   --figure-scale: 1;
 }
-
-/* THE CHEST's two tabs, THINGS and POKéMON, in the title bar after its name
-   (`chestTabs` in `ui/chestPokemonView.ts`): the one you are on is lit paper,
-   the other a word on the bar, each with the key that goes there. */
-:where(.pixel-ui) .px-title:has(.chest-tabs) h1 {
-  flex: none;
-}
-:where(.pixel-ui) .chest-tabs {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 3);
-  margin-right: auto;
-}
-:where(.pixel-ui) .chest-tab {
-  appearance: none;
-  border: 0;
-  margin: 0;
-  font: inherit;
-  text-transform: uppercase;
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 3);
-  height: calc(var(--u) * 14);
-  padding: 0 calc(var(--u) * 4) 0 calc(var(--u) * 2);
-  color: var(--bar-muted);
-  background: transparent;
-  cursor: pointer;
-}
-:where(.pixel-ui) .chest-tab .things-cap {
-  margin: 0;
-  background: var(--bar-muted);
-  color: var(--ink);
-}
-:where(.pixel-ui) .chest-tab.is-here {
-  background: var(--paper);
-  color: var(--ink);
-  cursor: default;
-}
-:where(.pixel-ui) .chest-tab.is-here .things-cap {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-/* THE CHEST's POKéMON tab (`ui/chestPokemonView.ts`): the grid on the left with
-   the garden under it, the next raid and the card on the right. */
-:where(.pixel-ui) .chest-mons-layout {
-  position: relative;
-  height: 100%;
-  min-height: 0;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'team garden'
-    'mons card'
-    'mons give';
-  column-gap: calc(var(--u) * 3);
-  row-gap: calc(var(--u) * 6);
-}
-.pixel-ui .chest-mons-layout > .chest-mons {
-  grid-area: mons;
-  min-height: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr);
-}
-:where(.pixel-ui) .px-title-aside:has(.things-chest) {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 3);
-}
-.pixel-ui .chest-mons-layout > .chest-team {
-  grid-area: team;
-}
-.pixel-ui .chest-mons-layout > .chest-cards {
-  grid-area: card;
-  min-height: 0;
-  display: grid;
-}
-.pixel-ui .chest-mons-layout > .chest-garden {
-  grid-area: garden;
-}
-.pixel-ui .chest-mons-layout > .chest-give {
-  grid-area: give;
-}
-/* A small window (800x600) has about 368 game pixels across and 206 down, and
-   the grid's four took 270 of them: the card beside it was too narrow for its
-   own numbers, and its keys stood under the screen's foot. There the grid is
-   three across, the garden goes under it, and the card has the height of the
-   next raid and the grid together. */
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-mons-layout {
-  grid-template-areas:
-    'team card'
-    'mons card'
-    'garden give';
-  row-gap: calc(var(--u) * 2);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-mon-grid {
-  grid-template-columns: repeat(3, calc(var(--u) * 65));
-}
-/* A row of the grid is 67 tall and the MORE strip 12 over its foot: the two
-   rows of six give up their own padding so the pane has the 79, and the row
-   under the cursor is whole above the strip. */
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-mons-layout > .px-window > .px-heading {
-  margin-bottom: calc(var(--u) * 2);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-slots {
-  padding: 0 var(--u);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-mons-layout > :is(.chest-team, .chest-garden) > .px-heading {
-  margin-bottom: var(--u);
-}
-/* The card there is what choosing needs and no more. Its picture is the square
-   the cursor is on, two columns to the left. Its numbers stand two abreast
-   under the HP and its bar, with what it holds beside them; its moves; and
-   its buttons under them: four moves with long names take four rows, and all
-   of it is inside. A window as shallow as 1920x1080's (`data-shallow`) has the
-   width for the whole card but not the height: there its seven rows of numbers
-   and its moves took 125 game pixels of the 123 it had, and its buttons stood
-   on its foot (the chest card hunt, 2 Dec 2026), so it closes up the same way. */
-/* Its top closes up as YOUR TEAM's card does in a small window: the two it
-   gives are what four moves on two rows need at 1920x1080. */
-.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card {
-  padding-top: calc(var(--u) * 2);
-}
-.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-body {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-auto-flow: row dense;
-  gap: var(--u) calc(var(--u) * 6);
-}
-.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-figures {
-  display: contents;
-}
-.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-figures > .px-stat:first-of-type,
-.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-figures > .team-moves {
-  grid-column: 1 / -1;
-}
-.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-figures > .px-stat:not(:first-of-type) {
-  order: 1;
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-/* NEXT LV's figure is a fraction, 39/44 at level 5 and 1,234/1,500 later: in
-   half the card its label broke over two lines, NEXT above LV, at 390x844 (the
-   phone pass, 6 Dec 2026, on JOY's LEFTOVERS being given). It has the card's
-   width, as HP does, and the HOLDING square fills the half it leaves beside
-   SPEED (the body packs dense), so the card is no taller. */
-.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-figures > .px-stat:last-of-type {
-  grid-column: 1 / -1;
-}
-/* Its buttons stay: they are how the screen is used, and the card left a
-   third of itself empty under the moves without them (800x600, the cynic's
-   row 30). Its bars and its picture are what go (and NEXT LV, in a window as
-   shallow as this, above). */
-.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-figures > .px-stat:not(:first-of-type) > .px-stat-bar,
-.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-side > .px-portrait {
-  display: none;
-}
-.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-foot {
-  order: 4;
-  grid-column: 1 / -1;
-  margin-top: var(--u);
-}
-/* On a phone held upright the card is a narrow column beside the grid, too
-   narrow for two figures a row: ATTACK ran into its number and DEFENSE and
-   NEXT LV into theirs at 360x740 and 412x915 (the phone hunt, 6 Dec 2026),
-   where the card is 6.9em and 7.2em wide; at 375x667 it is 8em and two fit. There each
-   figure has a row. Measured in the card's own text, so it holds at every scale. */
-:where(.pixel-ui) .chest-card {
-  container: chest-card / inline-size;
-}
-@container chest-card (width < 8em) {
-  .pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-/* Two figures a row hold two digits each and no more: at 375x667 a level-100
-   MEWTWO's ATTACK ran into its 225 and SP. ATK broke over two lines (the
-   phone hunt, 6 Dec 2026). A Pokémon with a three-digit figure gets a row a
-   figure in any card too narrow for "DEFENSE 185" twice, and if that leaves
-   no room for its buttons they go (`fitChestCard`): its numbers are what the
-   card is for, and every button is a key on the keys line and the pad. */
-@container chest-card (width < 11em) {
-  .pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-body.has-long-figures {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-side {
-  order: 2;
-  justify-items: start;
-  align-content: center;
-}
-.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-figures > .team-moves {
-  order: 3;
-  margin-top: 0;
-}
-/* And a card with still more than its window holds - four long moves, three
-   rows of them, at 800x600 - gives up its buttons rather than standing them on
-   its foot and under TO GIVE (`fitChestCard`): every one of them is a key on
-   the keys line and a key on the pad, and its numbers are what it is there for. */
-:where(.pixel-ui) .chest-card[data-crowded] .chest-card-foot {
-  display: none;
-}
-/* What there is to give is one row of squares there, and the rest is scrolled to. */
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-gifts {
-  max-height: calc(var(--u) * 34);
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-:where(.pixel-ui) .chest-mon-scroll {
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-/* Four of the bag's squares a Pokémon, on the bag's own ink lines. */
-:where(.pixel-ui) .chest-mon-grid {
-  display: grid;
-  grid-template-columns: repeat(4, calc(var(--u) * 65));
-  grid-auto-rows: calc(var(--u) * 65);
-  gap: var(--u);
-  padding: var(--u);
-  background: var(--line);
-  justify-content: start;
-}
-:where(.pixel-ui) .chest-mon {
-  appearance: none;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  font: inherit;
-  color: var(--ink);
-  position: relative;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: var(--paper-raised);
-  box-shadow: var(--raised);
-  cursor: grab;
-}
-:where(.pixel-ui) .chest-mon * {
-  pointer-events: none;
-}
-:where(.pixel-ui) .chest-mon .px-portrait {
-  position: absolute;
-  inset: 0 0 auto 0;
-  margin: 0 auto;
-  transform: translateY(calc(var(--u) * -4));
-}
-:where(.pixel-ui) .chest-mon.is-team {
-  background: var(--gold-wash);
-}
-:where(.pixel-ui) .chest-mon.is-garden {
-  background: var(--safe-wash);
-}
-:where(.pixel-ui) .chest-mon.is-away,
-:where(.pixel-ui) .chest-mon.is-fainted {
-  background: var(--paper-sunk);
-}
-:where(.pixel-ui) .chest-mon.is-away .px-portrait {
-  opacity: 0.45;
-}
-:where(.pixel-ui) .chest-mon:focus-visible,
-:where(.pixel-ui) .chest-mon:focus {
-  outline: none;
-  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--cursor);
-}
-/* The level and the health stand on a plate of the tile's own colour, over the
-   picture: a Kangaskhan, a Gyarados or a Tentacruel fills its square to the
-   foot, and drawn straight onto it "Lv30" could not be read (the cynic's menu
-   teardown, 28 Nov 2026, row 5; `tools/playtest/chestTiles.mjs`). */
-/* The plate stands a pixel clear of the bar under it: at 4 it sat over the
-   bar's top two pixels and "Lv 5" read as written on the bar (the menus and
-   battles hunt, 2 Dec 2026, z-pk-tile). The bar is 4 tall from 2 up. */
-:where(.pixel-ui) .chest-mon-lv {
-  position: absolute;
-  z-index: 1;
-  left: var(--u);
-  bottom: calc(var(--u) * 7);
-  padding: var(--u) calc(var(--u) * 2) 0;
-  line-height: 1;
-  background: inherit;
-}
-:where(.pixel-ui) .chest-mon > .px-hp {
-  position: absolute;
-  z-index: 1;
-  left: calc(var(--u) * 3);
-  bottom: calc(var(--u) * 2);
-}
-:where(.pixel-ui) .chest-mon-marks {
-  position: absolute;
-  top: calc(var(--u) * 2);
-  right: calc(var(--u) * 2);
-  display: grid;
-  gap: var(--u);
-  justify-items: end;
-}
-:where(.pixel-ui) .chest-mark {
-  display: block;
-  width: calc(var(--u) * 9);
-  height: calc(var(--u) * 9);
-  background: center / 100% 100% no-repeat;
-}
-:where(.pixel-ui) .chest-mark.is-team {
-  background-image: var(--px-ball);
-}
-:where(.pixel-ui) .chest-mark.is-garden {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%231d6c2e' d='M1 1h1v8h-1zM4 1h1v8h-1zM7 1h1v8h-1zM0 3h9v1h-9zM0 6h9v1h-9z'/%3E%3Cpath fill='%2339b553' d='M1 0h1v1h-1zM4 0h1v1h-1zM7 0h1v1h-1z'/%3E%3C/svg%3E");
-}
-:where(.pixel-ui) .chest-mark.is-held {
-  width: calc(var(--u) * 16);
-  height: calc(var(--u) * 16);
-}
-/* An empty place in the grid: four of the bag's empty squares. */
-:where(.pixel-ui) .chest-mon-gap {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--u);
-}
-:where(.pixel-ui) .chest-mon-gap > i {
-  background: var(--paper-sunk);
-  box-shadow: var(--sunk);
-}
-/* THE NEXT RAID's six and the GARDEN's six: a bag square each, the party icon in it. */
-:where(.pixel-ui) .chest-slots {
-  display: flex;
-  gap: calc(var(--u) * 3);
-  padding: var(--u);
-}
-:where(.pixel-ui) .chest-slot {
-  appearance: none;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  font: inherit;
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: calc(var(--u) * 33);
-  height: calc(var(--u) * 33);
-  background: var(--paper-lit);
-  box-shadow: inset 0 0 0 var(--u) var(--line);
-  cursor: grab;
-}
-:where(.pixel-ui) .chest-garden .chest-slot {
-  background: var(--safe-wash);
-}
-:where(.pixel-ui) .chest-slot.is-free {
-  background: var(--paper-sunk);
-  box-shadow: var(--sunk);
-}
-:where(.pixel-ui) .chest-slot .px-mon-icon {
-  margin: 0;
-}
-:where(.pixel-ui) .chest-slot .px-rosette {
-  position: absolute;
-  right: var(--u);
-  bottom: var(--u);
-}
-:where(.pixel-ui) .chest-slot:focus {
-  outline: none;
-  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--cursor);
-}
 /* A place a carried Pokémon would go if let go here. */
 :where(.pixel-ui) [data-drop].is-drop {
   outline: calc(var(--u) * 2) solid var(--go);
   outline-offset: calc(var(--u) * -1);
 }
-:where(.pixel-ui) [data-drop].is-drop .chest-slot.is-free {
-  background: var(--safe-wash);
-}
 .pixel-ui.is-carrying,
 .pixel-ui.is-carrying * {
   cursor: grabbing;
-}
-/* The Pokémon on the pointer, as big as in the grid. */
-.pixel-ui .chest-ghost {
-  position: fixed;
-  z-index: 5;
-  pointer-events: none;
-  transform: translate(-50%, -60%) scale(var(--zoom, 2));
-  opacity: 0.9;
-}
-.pixel-ui .chest-ghost img {
-  display: block;
-  image-rendering: pixelated;
 }
 /* --- The one mouse rule's drag, on every menu (`ui/menuDrag.ts`) -----------
    The thing on the pointer is its own picture at the size it is drawn; where it
@@ -13137,9 +12581,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 /* And its no is a frame too, never the whole stage faded: at half opacity the
    harbour behind the menu showed through it, and the places on it that would
    take the one carried were greyed with it (the captain, 1 Dec 2026). */
-/* YOUR TEAM's line of stands is the stage's floor too, and faded with it the
-   stands that would take the one carried read as greyed out. */
-.pixel-ui :is(.dc-stage, .tr-stage, .team-stage, .team-line).is-drag-refused {
+.pixel-ui :is(.dc-stage, .tr-stage, .team-stage).is-drag-refused {
   opacity: 1;
   filter: none;
 }
@@ -13150,249 +12592,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   z-index: 4;
   pointer-events: none;
   box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--ink-soft);
-}
-/* The card: its picture and what it holds beside its figures, its keys along the foot. */
-:where(.pixel-ui) .chest-card {
-  align-content: start;
-}
-:where(.pixel-ui) .chest-card-body {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: calc(var(--u) * 6);
-}
-:where(.pixel-ui) .chest-card-side {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: calc(var(--u) * 3);
-}
-:where(.pixel-ui) .chest-held {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 3);
-}
-:where(.pixel-ui) .chest-held-square {
-  display: grid;
-  place-items: center;
-  width: calc(var(--u) * 20);
-  height: calc(var(--u) * 20);
-  background: var(--paper-sunk);
-  box-shadow: inset 0 0 0 var(--u) var(--line), var(--sunk);
-}
-:where(.pixel-ui) .chest-card-figures {
-  display: grid;
-  align-content: start;
-  min-width: 0;
-}
-/* A thing to give, answered in the card's place as FireRed's bag answers for
-   the thing under its cursor: its picture big in a sunk square, and what it does. */
-:where(.pixel-ui) .chest-gift-card-body {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  column-gap: calc(var(--u) * 6);
-}
-:where(.pixel-ui) .chest-gift-card-icon {
-  display: grid;
-  place-items: center;
-  width: calc(var(--u) * 40);
-  height: calc(var(--u) * 40);
-  background: var(--paper-sunk);
-  box-shadow: inset 0 0 0 var(--u) var(--line), var(--sunk);
-}
-:where(.pixel-ui) .chest-gift-card-icon > .item-icon {
-  transform: scale(2);
-}
-:where(.pixel-ui) .chest-gift-card-words {
-  margin: 0;
-  color: var(--ink);
-  white-space: normal;
-}
-:where(.pixel-ui) .chest-card-foot {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 3);
-  margin-top: calc(var(--u) * 4);
-}
-:where(.pixel-ui) .chest-keys {
-  display: flex;
-  gap: calc(var(--u) * 3);
-  flex-wrap: wrap;
-}
-:where(.pixel-ui) .chest-key {
-  appearance: none;
-  border: 0;
-  margin: 0;
-  font: inherit;
-  text-transform: uppercase;
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-  /* A plate one line tall, and two when its words need them: in the card's
-     narrow column on a phone, OK GIVE LEFTOVERS - what JOY's last line sends a
-     new player to do - broke over two lines inside a plate one line tall, GIVE
-     standing out over its top (the phone hunt, 7 Dec 2026). */
-  min-height: calc(var(--u) * 13);
-  padding: 0 calc(var(--u) * 3) 0 0;
-  background: var(--paper-raised);
-  box-shadow: var(--raised);
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-}
-:where(.pixel-ui) .chest-key .things-cap {
-  flex: none;
-  margin: 0;
-}
-/* Its cap is its left edge, so a key whose cap touch play has taken
-   (`data-touch-gone`: G, T and C have no button on the pad) keeps the same
-   margin on that side as on its right: GARDEN, TAKE LEFTOVERS and CHANGE
-   PARTNER touched their plate's left edge on a phone. */
-:where(.pixel-ui) .chest-key:has(> .things-cap[data-touch-gone]) {
-  padding-left: calc(var(--u) * 3);
-}
-:where(.pixel-ui) .chest-key.is-on {
-  background: var(--safe-wash);
-}
-
-/* TO GIVE: THE CHEST's berries, held things, stones and discs, a bag square each. */
-:where(.pixel-ui) .chest-gifts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--u);
-  padding: var(--u);
-  background: var(--line);
-  justify-self: start;
-}
-:where(.pixel-ui) .chest-gifts > .px-empty {
-  background: var(--paper);
-  margin: 0;
-  padding: calc(var(--u) * 2);
-}
-:where(.pixel-ui) .chest-gift {
-  appearance: none;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  font: inherit;
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: calc(var(--u) * 32);
-  height: calc(var(--u) * 32);
-  background: var(--gold-wash);
-  color: var(--ink-soft);
-  cursor: grab;
-}
-:where(.pixel-ui) .chest-gift * {
-  pointer-events: none;
-}
-:where(.pixel-ui) .chest-gift > .item-icon {
-  transform: scale(2);
-}
-/* The count in its own square's corner, on a plate of the square's colour and
-   over every icon: each square's icon is drawn twice its size, and the next
-   square's covered the count of the one before it (the cynic, row 5). */
-:where(.pixel-ui) .chest-gift > b {
-  position: absolute;
-  z-index: 1;
-  right: 0;
-  bottom: 0;
-  padding: 0 var(--u);
-  font-weight: 400;
-  line-height: calc(var(--u) * 9);
-  background: inherit;
-}
-:where(.pixel-ui) .chest-gift:focus {
-  outline: none;
-  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--cursor);
-}
-/* Chosen with a click or ENTER, waiting for a Pokémon: it lifts. */
-:where(.pixel-ui) .chest-gift.is-armed {
-  background: var(--safe-wash);
-  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--go);
-}
-:where(.pixel-ui) .chest-gift.is-armed > .item-icon {
-  transform: scale(2) translateY(calc(var(--u) * -2));
-}
-:where(.pixel-ui) .chest-held-square {
-  appearance: none;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  font: inherit;
-}
-:where(.pixel-ui) button.chest-held-square {
-  cursor: grab;
-}
-:where(.pixel-ui) button.chest-held-square * {
-  pointer-events: none;
-}
-/* A thing to give being carried: the card's Holding square opens for it, a
-   dashed gold ring where it would land, so the drop has a place to aim at. */
-:where(.pixel-ui).is-giving .chest-card:not([hidden]) .chest-held-square:not(button) {
-  box-shadow: inset 0 0 0 var(--u) var(--line), var(--sunk);
-  outline: var(--u) dashed var(--gold);
-  outline-offset: calc(var(--u) * -3);
-}
-/* A thing carried over a Pokémon: green where it would go, red and shaking where it would not. */
-:where(.pixel-ui) :is(.chest-mon, .chest-slot, .chest-card).is-gift-yes {
-  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--go);
-  background: var(--safe-wash);
-}
-:where(.pixel-ui) :is(.chest-mon, .chest-slot, .chest-card).is-gift-no {
-  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--red);
-  background: var(--risk-wash);
-  animation: chest-no 0.24s steps(2) infinite;
-}
-/* Given something: the Pokémon hops where it stands. */
-:where(.pixel-ui) .chest-mon.is-given .px-portrait {
-  animation: chest-hop 0.4s steps(4);
-}
-.pixel-ui .chest-ghost.is-thing {
-  transform: translate(-50%, -50%) scale(calc(var(--zoom, 2) * 2));
-}
-/* FireRed's two-button question, over the tab. */
-:where(.pixel-ui) .chest-ask {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  display: grid;
-  place-items: center;
-  background: #12101166;
-}
-.pixel-ui .chest-ask-window {
-  display: grid;
-  justify-items: center;
-  gap: calc(var(--u) * 6);
-  padding: calc(var(--u) * 8) calc(var(--u) * 10);
-  min-width: calc(var(--u) * 190);
-}
-:where(.pixel-ui) .chest-ask-pics {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 6);
-}
-:where(.pixel-ui) .chest-ask-pics > .item-icon {
-  transform: scale(2);
-  margin: 0 calc(var(--u) * 8);
-}
-:where(.pixel-ui) .chest-ask-arrow {
-  width: calc(var(--u) * 4);
-  height: calc(var(--u) * 8);
-  background: var(--px-cursor) center / 100% 100% no-repeat;
-}
-:where(.pixel-ui) .chest-ask-words {
-  margin: 0;
-  text-transform: uppercase;
-  text-align: center;
-}
-:where(.pixel-ui) .chest-ask-buttons {
-  display: flex;
-  gap: calc(var(--u) * 6);
-}
-:where(.pixel-ui) .chest-ask-buttons .px-button {
-  min-width: calc(var(--u) * 50);
 }
 
 /* --- Oak's cork board, up close ------------------------------------------ *
@@ -13799,6 +12998,16 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   margin: 0;
   padding: 0;
   box-shadow: none;
+}
+.pixel-ui .cork-more {
+  position: absolute;
+  right: calc(var(--u) * 6);
+  bottom: calc(var(--u) * 1);
+  background: var(--plate);
+  color: var(--red);
+}
+.pixel-ui .cork-more[hidden] {
+  display: none;
 }
 
 /* --- A job banked: stamped DONE ------------------------------------------ *

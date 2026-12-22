@@ -78,14 +78,14 @@ try {
       await sleep(250);
     }
   };
-  const thingsUp = `${sceneIs('things')} && Boolean(document.querySelector('#screens .bag-menu.is-bag'))`;
+  const thingsUp = `${sceneIs('things')} && Boolean(document.querySelector('#screens .bag-menu.is-kit'))`;
   const open = async () => {
     await touch(chip('BAG'), 'the BAG key');
     await until(thingsUp, 'BAG');
     await wait(400);
   };
   const shut = async () => {
-    await touch(`document.querySelector('.bag-close')`, 'the X');
+    await touch(`document.querySelector('.kit-close')`, 'the X');
     await until(`!${sceneIs('things')} && ${yard}`, 'the harbour again');
     await wait(300);
     await padSettles();

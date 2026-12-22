@@ -32,7 +32,7 @@ interface PartySceneData {
  *
  * FireRed's party menu: six slots two abreast, the lead's in gold, an empty
  * one a dim Poké Ball, each icon flapping at its health's pace with what it
- * holds on its corner (`ui/monIcon.ts`, the slot YOUR TEAM uses), and
+ * holds on its corner (`ui/monIcon.ts`, the slot TEAM uses), and
  * everything else about the one under the cursor - portrait, types, condition,
  * experience, stats, moves and what can be done to it - is the dossier under
  * the list (`ui/pokemonDossier.ts`, shared with the lobby so the two cannot
@@ -126,10 +126,10 @@ export class PartyScene extends Phaser.Scene {
     const status = this.status;
     this.status = undefined;
     root.innerHTML = pixelScreen({
-      // YOUR TEAM, as the P key that opens it says TEAM and the harbour's own
-      // P screen is YOUR TEAM: titled PARTY, the raid's was the one screen that
-      // called the team something else (the AI-stank hunt, 9 Dec 2026).
-      title: 'Your team',
+      // TEAM, as the P key that opens it says and the harbour's own P screen is
+      // headed: titled PARTY, the raid's was the one screen that called the team
+      // something else (the AI-stank hunt, 9 Dec 2026).
+      title: 'Team',
       close: { attribute: 'data-close' },
       aside: CLOCK_STOPPED,
       body: this.body(),
@@ -172,7 +172,7 @@ export class PartyScene extends Phaser.Scene {
       .join('');
     // FireRed's party: six slots, the lead's in gold, an empty one a dim Poké
     // Ball, each icon flapping at its health's pace with what it holds on its
-    // corner (`pixelPartySlot`, the same slot as YOUR TEAM's). The dossier under
+    // corner (`pixelPartySlot`, the same slot as TEAM's). The dossier under
     // them answers for the one under the cursor.
     return `<main class="px-body raid-party-layout">${pixelWindow(
       `${this.party.pokemon.length > 0 ? `<div class="px-party-slots">${slots}</div>` : '<p class="px-empty">Nobody is deployed.</p>'}${this.gearStrip()}${details}`,

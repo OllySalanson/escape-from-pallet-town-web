@@ -153,7 +153,7 @@ describe('evolution stones', () => {
       expect(readers.length, stoneId).toBeGreaterThan(0);
       for (const reader of readers) {
         // Nidorina and Nidorino are named together as the Nidoran lines.
-        const named = reader.startsWith('Nidor') ? 'Nidoran' : reader;
+        const named = (reader.startsWith('Nidor') ? 'Nidoran' : reader).toUpperCase();
         expect(description, `${stoneId} leaves out ${reader}`).toContain(named);
       }
     }

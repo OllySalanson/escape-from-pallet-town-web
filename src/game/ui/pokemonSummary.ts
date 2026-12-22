@@ -1,6 +1,7 @@
-import { MoveCategory, experienceForLevel } from '../pokemon';
+import { experienceForLevel } from '../pokemon';
 import type { GrowthRate } from '../pokemon/generated/speciesCatalogue';
 import type { MoveBase } from '../pokemon';
+import { powerWords } from '../pokemon/movePower';
 
 /**
  * The two questions a Pokemon's summary screen answers, worked out once.
@@ -118,14 +119,10 @@ export function moveSummary(move: {
   readonly pp: number;
 }): MoveSummary {
   const { base } = move;
-  const power =
-    base.category === MoveCategory.Status || base.power <= 0
-      ? 'NO DAMAGE'
-      : `POWER ${base.power}`;
   return {
     name: base.name,
     type: base.type,
-    detail: `${base.type.toUpperCase()} · ${power} · ACCURACY ${base.accuracy} · PP ${move.pp}/${base.pp}`,
+    detail: `${base.type.toUpperCase()} · ${powerWords(base)} · ACCURACY ${base.accuracy} · PP ${move.pp}/${base.pp}`,
     description: base.description || 'No description on record.',
     pp: move.pp,
     maxPp: base.pp,

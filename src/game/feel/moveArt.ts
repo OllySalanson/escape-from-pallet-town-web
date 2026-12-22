@@ -24,7 +24,7 @@ const INK: Readonly<Record<string, string>> = {
 export type MoveArtName =
   | 'flame' | 'blaze' | 'ember' | 'bubble' | 'bubbleSmall' | 'bubbleBig' | 'pop' | 'drop' | 'leaf' | 'leafFlat' | 'vine'
   | 'claws' | 'star' | 'chip' | 'needle' | 'venom' | 'gust' | 'grain' | 'thread' | 'bolt' | 'fork' | 'voice' | 'seed' | 'sprout' | 'glow'
-  | 'venomSmall' | 'venomBig' | 'spark' | 'zedSmall' | 'zed' | 'zedBig' | 'frostSmall' | 'frost' | 'bird' | 'mendSmall' | 'mend' | 'mendBig';
+  | 'foot' | 'venomSmall' | 'venomBig' | 'spark' | 'zedSmall' | 'zed' | 'zedBig' | 'frostSmall' | 'frost' | 'bird' | 'mendSmall' | 'mend' | 'mendBig';
 
 /** Each picture's frames, rows of letters; a dot is nothing. */
 export const MOVE_ART: Readonly<Record<MoveArtName, readonly (readonly string[])[]>> = {
@@ -50,6 +50,8 @@ export const MOVE_ART: Readonly<Record<MoveArtName, readonly (readonly string[])
   claws: [claws(0.35), claws(0.7), claws(1), claws(1, 0.45)],
   star: [star(7, 3), star(12, 5.5), star(13, 7, true)],
   chip: [['.y.', 'ywy', '.y.']],
+  // A bare foot, toes first, side on: Low Kick's.
+  foot: [['....UUUU.......', '...UtttuU......', '...UtttuU......', '...UtttuU......', '...UtttuUUU....', '..UttttttuuUUU.', '.UtttttttttwtwU', '.UttttttttttUtU', '.UuttuuutttuUuU', '..UUUUUUUUUUUU.']],
   needle: [['........ww.', '.....wwwpP.', '..wwwpppP..', 'wwpppPP....', '.PPPP......']],
   venom: [['..P..', '.PpP.', 'PpwpP', 'PpppP', '.PPP.']],
   gust: [['....wwwwww....', '..wwsssssww...', '.wss......ww..', 'ws..........w.', 's............s'], ['.....wwww.....', '...wwsssww....', '..ws.....sw...', '..s........w..', '............s.']],

@@ -23,8 +23,11 @@
  *
  * `heart` is the player's own while a hunter is close: under everything else,
  * cutting nothing and cut by nothing, or a chase would drop a beat at every step.
+ *
+ * `hunter` is the one sound that is only one hunter's, so that who it is is heard
+ * out under the sting that says somebody has seen you.
  */
-export type SoundChannel = 'ui' | 'world' | 'hall' | 'heart' | 'battle' | 'alert' | 'fanfare' | 'cry';
+export type SoundChannel = 'ui' | 'world' | 'hall' | 'heart' | 'hunter' | 'battle' | 'alert' | 'fanfare' | 'cry';
 
 export type SoundWave = 'square' | 'triangle' | 'sawtooth' | 'noise';
 
@@ -790,6 +793,28 @@ export const SOUND_EFFECTS = {
     moment: 'The hunter closes to within a few tiles',
     tones: [tri(82, 0.09, 0.09), tri(82, 0.12, 0.075, 0.14)],
   },
+  loreleiNear: {
+    channel: 'hunter',
+    ducksMusic: true,
+    moment: 'LORELEI is near, seen or not: ice creaking as it takes a weight, and a note that falls',
+    // The sting that somebody has seen you goes up, B to E. This has the same E, in glass, and falls from it to B flat.
+    tones: [
+      ...[0, 0.03, 0.065, 0.105, 0.155, 0.215, 0.29].map((at, tick) => noise(3400 - tick * 220, 0.026, 0.07, at)),
+      tri(1319, 0.5, 0.042, 0.2),
+      // Two of them a shade apart, which is what makes it shiver.
+      tri(932, 0.8, 0.034, 0.5), tri(939, 0.8, 0.026, 0.5),
+    ],
+  },
+  loreleiIce: {
+    channel: 'hall',
+    moment: "LORELEI's ice runs along the ground to you, and bursts up round you",
+    tones: [
+      held(sweep(noise(500, 0.52, 0.032), 2600)),
+      ...[0, 0.1, 0.185, 0.26, 0.32, 0.37, 0.415, 0.455, 0.49].map((at, tick) => noise(3000 + tick * 200, 0.028, 0.035 + tick * 0.004, at)),
+      noise(5200, 0.14, 0.04, 0.52), noise(1500, 0.24, 0.05, 0.52), tri(98, 0.2, 0.06, 0.52),
+      ...run([932, 1109, 1319, 1568], 0.09, 0.022, 0.035, 'triangle').map((tone) => ({ ...tone, delay: (tone.delay ?? 0) + 0.54 })),
+    ],
+  },
   heartbeat: {
     channel: 'heart',
     moment: "The player's heart while a hunter is close: faster and louder the nearer it is",
@@ -857,6 +882,12 @@ export const SOUND_EFFECTS = {
     channel: 'battle',
     moment: 'A physical move lands',
     tones: [noise(1200, 0.07, 0.07), saw(180, 0.05, 0.07), sq(90, 0.1, 0.06, 0.025)],
+  },
+  lowKick: {
+    channel: 'battle',
+    moment: 'A Low Kick takes the legs from under somebody',
+    // A foot scuffing along the ground, the knock of it on a shin, and a bump as they come down.
+    tones: [noise(900, 0.09, 0.06), saw(220, 0.04, 0.07, 0.06), sweep(sq(165, 0.1, 0.06, 0.09), 82), noise(500, 0.07, 0.06, 0.16)],
   },
   hitSpecial: {
     channel: 'battle',

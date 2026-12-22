@@ -87,7 +87,7 @@ describe('the foot', () => {
   });
 
   it('names no key to a finger, and is empty over nothing', () => {
-    expect(foot('potion', 'chest', { touch: true })).not.toContain('bag-cap');
+    expect(foot('potion', 'chest', { touch: true })).not.toContain('kit-cap');
     expect(bagFoot(undefined, 'chest', { touch: false })).toBe('');
   });
 
