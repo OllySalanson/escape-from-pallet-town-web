@@ -19,7 +19,7 @@ export function isFirstRaid(progress: FirstRaidProgress): boolean {
   return raidsBegun(progress) === 0 && (progress.completedContracts?.length ?? 0) === 0 && (progress.standingContractsBanked ?? 0) === 0;
 }
 
-/** What `isFirstRaid` reads off a save. */
+/** What `isFirstRaid` and `showsTheWayToTheArena` read off a save. */
 export interface FirstRaidProgress {
   readonly raidRecord?: Readonly<Record<string, { readonly deployed: number }>>;
   readonly completedContracts?: readonly string[];
@@ -46,13 +46,14 @@ function raidsBegun(progress: FirstRaidProgress): number {
  * one up: two new players on phones who had each lost one were given MISSION 3
  * and then nothing, and one walked about for over a minute after MISSION 4 as
  * well (22 Dec 2026; `docs/screens/arrow-to-the-rail/`). However often they lose,
- * a mission still out in the vale is still what they are here for.
+ * a mission still out in the vale is still what they are here for. A game with
+ * no missions to count, the sandbox's, is shown it to its first raid.
  */
 export const WAY_MARK_MISSIONS = 6;
 
 /** Whether the harbour still shows the way to THE RAID ARENA, with no words. */
-export function showsTheWayToTheArena(progress: Parameters<typeof cloudBanksLifted>[0]): boolean {
-  return cloudBanksLifted(progress) < WAY_MARK_MISSIONS;
+export function showsTheWayToTheArena(progress: FirstRaidProgress & Parameters<typeof cloudBanksLifted>[0]): boolean {
+  return isFirstRaid(progress) || cloudBanksLifted(progress) < WAY_MARK_MISSIONS;
 }
 
 /**

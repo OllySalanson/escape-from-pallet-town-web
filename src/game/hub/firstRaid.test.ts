@@ -79,12 +79,14 @@ describe("the yard's way mark to THE RAID ARENA", () => {
     }
   });
 
-  it('goes once the sixth is home, and never shows to a save with no cloud', () => {
+  it('goes once the sixth is home, and after the first raid of a game with no cloud', () => {
     expect(WAY_MARK_MISSIONS).toBe(6);
     expect(showsTheWayToTheArena(raided(6, { cloudEarned: 6, cloudLifted: 6 }))).toBe(false);
     // Its piece of the cloud still to be watched lifting, it is not handed over yet.
     expect(showsTheWayToTheArena(raided(6, { cloudEarned: 6, cloudLifted: 5 }))).toBe(true);
-    expect(showsTheWayToTheArena(raided(0, { cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT }))).toBe(false);
+    const noCloud = { cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT };
+    expect(showsTheWayToTheArena(raided(0, noCloud))).toBe(true);
+    expect(showsTheWayToTheArena(raided(1, noCloud))).toBe(false);
   });
 
   it('points at Joy\u2019s door while nobody can fight and her Center is open, and at the Arena otherwise', () => {
