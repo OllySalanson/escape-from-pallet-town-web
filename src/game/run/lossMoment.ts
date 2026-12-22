@@ -50,10 +50,10 @@ export interface LossMoment {
   /** What RESCUE brought home, flying into THE CHEST; null when it held nothing. */
   readonly home: LossPile | null;
   /**
-   * The mission whose thing RESCUE brought home, its ribbon stamped HOME under
-   * the chest it is in. Lost a raid with JOY's MEDICINE BAG kept, a player
-   * read only that it was lost, and was thanked for it at her door as though
-   * it had been won (a new player, 12, 22 Dec 2026).
+   * The mission whose thing RESCUE brought home, its ribbon stamped HOME.
+   * Lost a raid with JOY's MEDICINE BAG kept, a player read only that it was
+   * lost, and was thanked for it at her door as though it had been won (a new
+   * player, 12, 22 Dec 2026).
    */
   readonly mission?: ReportMission;
   /** What waits where the player fell, one raid (`lostHaul.ts`); null when nothing does. */

@@ -13,7 +13,7 @@
 // (`src/game/run/firstLootKept.ts`).
 //
 // --home sets out with nothing safe, so RESCUE has room for the bag, and fails
-// unless the card stamps its mission HOME under the chest it came home in.
+// unless the card stamps its mission HOME, clear of everything else on it.
 //
 // It steps the game's own loop (`stepFrames`) unless --live, which leaves the
 // game on its own clock and the driver pressing as a person would, a quarter
@@ -214,24 +214,42 @@ try {
     check(buttons.boxes.length > 0 && buttons.boxes.every((box) => box.height >= 40), "every button on the card is a fingertip tall (40 CSS pixels) by touch");
     await shot('card-by-touch');
   }
-  const mission = await page.evaluate(`(() => {
-    const drawn = document.querySelector('.is-home .loss-mission');
+  /** The mission's ribbon as it is drawn: what it says, whether it is stamped and seen, and what it stands on. */
+  const missionDrawn = () => page.evaluate(`(() => {
+    const drawn = document.querySelector('.moment-way .loss-mission');
+    const stamp = drawn?.querySelector('[data-mission-stamp].is-struck');
     const box = (each) => { const r = each?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom } : null; };
     const stage = box(document.querySelector('[data-loss-stage]'));
-    const parts = [drawn, drawn?.querySelector('.ink-stamp-art')].map(box);
+    const parts = [drawn?.querySelector('.mission-ribbon'), drawn?.querySelector('.ink-stamp-art')].map(box);
     return {
       home: (${GAME}.scene.getScene('extraction').report.missionsHome ?? []).map((each) => each.title),
       said: drawn?.querySelector('.mission-ribbon-name')?.textContent ?? null,
-      struck: Boolean(drawn?.querySelector('[data-mission-stamp].is-struck')),
-      within: parts.every((each) => each && each.left >= stage.left && each.right <= stage.right && each.bottom <= stage.bottom),
-      over: [...document.querySelectorAll('.loss-place:not(.is-home) .loss-picture > *, .loss-place:not(.is-home) .loss-pile, .loss-where, .moment-mate, .loss-house, .moment-next, .moment-buttons')]
+      struck: Boolean(stamp) && getComputedStyle(stamp).opacity === '1' && getComputedStyle(drawn).opacity === '1',
+      within: parts.every((each) => each && each.left >= stage.left && each.right <= stage.right && each.top >= stage.top && each.bottom <= stage.bottom),
+      over: [...document.querySelectorAll('.loss-picture > *, .loss-pile, .loss-where, .moment-mate, .moment-next, .moment-buttons')]
         .filter((each) => parts.some((part) => { const r = box(each); return part && r.right > r.left && part.left < r.right && r.left < part.right && part.top < r.bottom && r.top < part.bottom; }))
         .map((each) => each.className),
     };
   })()`);
-  if (home) check(mission.home.length > 0, `the mission's thing came home (${mission.home.join(', ') || 'none'})`);
-  check((mission.said ?? undefined) === mission.home[0] && mission.struck === mission.home.length > 0, `the card stamps the mission home (${mission.said ?? 'nothing said'})`);
-  if (mission.said) check(mission.within && mission.over.length === 0, `its ribbon is on the card and over nothing else (${mission.over.join('; ') || 'clear'})`);
+  const checkMission = async (which) => {
+    const mission = await missionDrawn();
+    if (home) check(mission.home.length > 0, `${which}: the mission's thing came home (${mission.home.join(', ') || 'none'})`);
+    check((mission.said ?? undefined) === mission.home[0] && mission.struck === mission.home.length > 0, `${which}: the card stamps the mission home (${mission.said ?? 'nothing said'})`);
+    if (mission.said) check(mission.within && mission.over.length === 0, `${which}: its ribbon is on the card and over nothing else (${mission.over.join('; ') || 'clear'})`);
+  };
+  await checkMission('the card');
+  if (home) {
+    // And the fullest card there is: the longest name on a ribbon, more in the chest, and more waiting where they fell.
+    await page.evaluate(`(() => { const s = ${GAME}.scene.getScene('extraction'); const r = JSON.parse(JSON.stringify(s.report));
+      s.scene.start('extraction', { again: true, report: { ...r, missionsHome: [{ number: 12, title: "ANGLER'S TACKLE BOX", itemId: 'tackle-box' }],
+        secured: { pokemon: [], items: [{ itemId: 'tackle-box', label: 'Tackle Box', quantity: 1 }, { itemId: 'potion', label: 'Potion', quantity: 3 }] },
+        waiting: { pokemon: [{ name: 'Pidgey', dexId: 16, level: 3, currentHp: 5, maxHp: 15 }], items: [{ itemId: 'great-ball', label: 'Great Ball', quantity: 2 }, { itemId: 'money', label: 'Money', quantity: 192 }], at: { mapId: 'greystone-vale', tile: { x: 138, y: 161 } } } } }); })()`);
+    await wait(4000);
+    if (!live) await sleep(4000);
+    await until(`Boolean(document.querySelector('[data-continue]')) && !document.querySelector('[data-continue]').disabled`, 'the fullest card');
+    await shot('fullest');
+    await checkMission('the fullest card');
+  }
   const words = screens.reduce((sum, screen) => sum + screen.words, 0);
   console.log(`     ${screens.length} screens, ${presses} presses to the way back, ${words} words in all`);
   check(await page.evaluate(`Boolean(document.querySelector('[data-continue]'))`), 'the way back is on screen');

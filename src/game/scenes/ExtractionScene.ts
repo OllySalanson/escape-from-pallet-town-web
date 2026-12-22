@@ -750,7 +750,13 @@ export class ExtractionScene extends Phaser.Scene {
     return `<span class="moment-mission">${missionRibbonMarkup(mission, 'full')}<span class="job-stamp moment-mission-stamp${this.locked ? '' : ' is-struck'}" data-mission-stamp>${inkStampMarkup('HOME')}</span></span>`;
   }
 
-  /** A mission home from a raid that was lost, under the chest its thing is in: its ribbon a line high, and the same stamp. */
+  /**
+   * A mission home from a raid that was lost: its ribbon a line high, and the
+   * same stamp, in the corner the next mission's slip stands in. That corner is
+   * always free for it - nothing is next until its thing is handed over
+   * (`nextStepCard`) - and under the chest it cost a phone 375 pixels wide the
+   * line that says who beat them at the size it is read at.
+   */
   private lossMissionMarkup(mission: ReportMission): string {
     return `<span class="loss-mission">${missionRibbonMarkup(mission)}<span class="job-stamp loss-mission-stamp${this.locked ? '' : ' is-struck'}" data-mission-stamp>${inkStampMarkup('HOME')}</span></span>`;
   }
@@ -842,7 +848,7 @@ export class ExtractionScene extends Phaser.Scene {
       body: `<main class="px-body extraction-moment-layout"><section class="moment-stage is-loss${loss.timer ? ' is-clock-out' : ''}" data-moment-stage data-loss-stage style="--drops: ${drops}"><div class="moment-deed"><strong class="bold-moment-headline" data-moment-headline>${escapeHtml(
         loss.headline,
       )}</strong>${beaten}</div><div class="moment-scene" style="--air: ${airOver(loss.team)}">${team.length > 0 ? `<div class="moment-team" style="--mates: ${team.length}" data-moment-team>${team.join('')}${house}</div>` : ''}${this.spillMarkup(loss)}</div><div class="moment-way">${
-        card ? this.nextCardMarkup(card) : ''
+        loss.mission ? this.lossMissionMarkup(loss.mission) : card ? this.nextCardMarkup(card) : ''
       }<div class="moment-actions">${footer ? `<strong class="moment-warning">${escapeHtml(footer)}</strong>` : ''}<div class="moment-buttons"><button class="px-window px-button" data-full-report>${keycapMarkup(
         'Full report [L]',
       )}</button><button class="px-window px-button is-primary" data-continue>Back to the Arena</button></div></div></div></section></main>`,
@@ -887,16 +893,13 @@ export class ExtractionScene extends Phaser.Scene {
     }
     const said = [
       loss.home ? `Home in THE CHEST: ${pileSaid(loss.home)}` : '',
-      loss.mission ? `Mission ${loss.mission.number}, ${loss.mission.title}, home` : '',
       loss.waits ? `Waiting where you fell, one raid: ${pileSaid(loss.waits)}` : '',
       loss.gone ? `Gone for good: ${pileSaid(loss.gone)}` : '',
       loss.packLost ? 'Your pack went down with the raid' : '',
     ].filter((part) => part !== '');
     const place = (where: string, picture: string, caption = ''): string =>
       `<span class="loss-place is-${where}"><span class="loss-picture">${picture}</span>${rows.get(where) ?? ''}${caption}</span>`;
-    const chest = loss.home
-      ? place('home', '<span class="moment-chest"></span><span class="moment-ring"></span>', loss.mission ? this.lossMissionMarkup(loss.mission) : '')
-      : '';
+    const chest = loss.home ? place('home', '<span class="moment-chest"></span><span class="moment-ring"></span>') : '';
     const fell = loss.waits
       ? place('waits', `${loss.fell ? `<canvas class="loss-ground" data-fell-ground></canvas>` : ''}<span class="loss-fell"><img src="${iconUrl(WORLD_ICONS.trainerBag)}" alt="" />${standing.join('')}</span>`, `<span class="loss-where">${escapeHtml(LOSS_WHERE)}</span>`)
       : '';
