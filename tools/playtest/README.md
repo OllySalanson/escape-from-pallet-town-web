@@ -1454,8 +1454,15 @@ the raid's result screen straight from the title on a report it makes (walked ou
 with a haul, lost, and settled in another window), photographs each and prints the
 glance measure: a raid played to its end only to photograph its last screen is minutes
 of a loaded box. A raid that got out opens on its stage, so its full report is opened
-from there with L, as a player opens it. It fails a banked job whose DONE stamp is not
-down and whole in its row, and a list whose first entry - a row or a tile - is under MORE.
+from there with L, as a player opens it. It fails a list whose first entry - a row or a
+tile - is under MORE.
+
+`tippedOut.mjs <test-mode build url> <dir> [after|before] [--at=first,good,big,bare,last]
+[--sizes=1280x720,portrait,small] [--moves]` plays that full report, the bag tipped out on
+the floor of THE RAID ARENA, on reports it makes: everything on the screen and clear of
+everything else, a fingertip big on a phone, what somebody asked for stamped, every thing
+and everybody reached by the arrows and named in the foot, and one press on from anywhere.
+`--moves` photographs the bag landing and the things coming out of it.
 
 `menuShots.mjs <url> <dir> [--window=1920x950] [--raid] [--resize] [--scrollbars]`
 photographs every DOM screen at a real window size and prints, per scrolling
