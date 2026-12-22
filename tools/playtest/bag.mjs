@@ -68,28 +68,8 @@ process.exitCode = faults.length === 0 || before ? 0 : 1;
 async function play(stage, size) {
   const asked = flight ? `${url}${url.includes('?') ? '&' : '?'}menumotion` : url;
   const hall = await standInTheHall(browser, { url: asked, out, stage: SAVES[stage] ? stage : 'twentieth', size, faults, items: CHESTS[stage], name: stage });
-  const { page, phone, frames, wait, shot, until, key, check, press, toTheStation } = hall;
-  // A driver's key takes a phone out of touch play, and a finger on the pad's own BAG puts it back.
-  const openIt = async () => {
-    if (!phone) {
-      await key('KeyB');
-      return;
-    }
-    const chipAt = () => page.evaluate(`(() => { const el = [...document.querySelectorAll('.touch-pad [data-key="KeyB"]')].find((each) => each.offsetParent !== null); const r = el?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()`);
-    // The pad lays itself out again as a screen gives the phone back: pressed once it has come to rest.
-    let chip = null;
-    for (let still = 0, guard = 0; still < 3 && guard < 40; guard += 1) {
-      const now = await chipAt();
-      still = now && String(now) === String(chip) ? still + 1 : 0;
-      chip = now;
-      await page.evaluate('new Promise((done) => setTimeout(done, 80))');
-      await frames(1);
-    }
-    if (!chip) throw new Error('no BAG on the pad');
-    await press(...chip);
-    await frames(3);
-  };
-  await openIt();
+  const { page, phone, frames, wait, shot, until, key, check, press, openBy, toTheStation } = hall;
+  await openBy('KeyB');
   if (before) {
     await until(sceneIs('things'), 'the old screen');
     await wait(900);
@@ -265,7 +245,7 @@ async function play(stage, size) {
   else await key('Escape');
   await until(`!${sceneIs('team')}`, 'the hall again');
   await wait(300);
-  await openIt();
+  await openBy('KeyB');
   await until(settled, 'BAG again');
   await board('[data-rescue-open]');
   await until(`Boolean(document.querySelector('.rescue-menu .kit-room .team-one'))`, 'RESCUE');
@@ -274,7 +254,7 @@ async function play(stage, size) {
   check(true, 'TEAM and RESCUE are a press away');
 
   await toTheStation();
-  await openIt();
+  await openBy('KeyB');
   await until(settled, 'BAG after a reload');
   now = await seen();
   check(now.bag.map(({ key: at }) => at).join() === packed, 'and what was packed is there after a reload');

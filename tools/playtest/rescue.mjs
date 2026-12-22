@@ -52,9 +52,9 @@ console.log(faults.length === 0 ? 'all as it should be' : `${faults.length} faul
 process.exitCode = faults.length === 0 || before ? 0 : 1;
 
 async function play(stage, size) {
-  const { page, phone, name, frames, wait, base, shot, until, key, check, press, toTheStation } = await standInTheHall(browser, { url, out, stage, size, faults });
+  const { page, phone, name, frames, wait, real, base, shot, until, key, check, press, openBy, toTheStation } = await standInTheHall(browser, { url, out, stage, size, faults });
   await shot('1-the-station');
-  await key('Space');
+  await openBy('Space');
   if (before) {
     await wait(900);
     await shot('2-opened');
@@ -62,7 +62,6 @@ async function play(stage, size) {
   }
 
   const settled = `Boolean(document.querySelector('.rescue-menu .kit-room .team-one'))`;
-  const real = (ms) => page.evaluate(`new Promise((done) => setTimeout(done, ${ms}))`);
   const rescue = () => page.evaluate(`${GAME}.scene.getScene('rescue').describeForTest()`);
   const rests = async () => {
     await until(`!${GAME}.scene.getScene('rescue').describeForTest().moving`, 'everybody at rest');
@@ -211,9 +210,19 @@ async function play(stage, size) {
     await wait(200);
     await shot(`8-${scene}`);
     const now = await seen();
-    for (const part of ['close', 'left', 'right', 'foot', 'big']) {
-      const moved = Math.max(Math.abs(now[part].x - frame[part].x) * (part === 'right' ? 0 : 1), Math.abs(now[part].y - frame[part].y), Math.abs(now[part].tall - frame[part].tall));
-      check(moved <= 1.5, `${scene}: the ${part} is where RESCUE has it${moved > 1.5 ? ` (${JSON.stringify(frame[part])} is ${JSON.stringify(now[part])})` : ''}`);
+    // The X and the big button stay under the thumb that pressed them, whichever of the three it goes to.
+    for (const part of ['close', 'big']) {
+      const [x, y] = middle(frame[part]);
+      const here = now[part];
+      const off = Math.max(here.x - x, x - here.x - here.wide, here.y - y, y - here.y - here.tall, 0);
+      check(off === 0, `${scene}: the ${part} is under the same thumb${off ? ` (${JSON.stringify(frame[part])} is ${JSON.stringify(here)})` : ''}`);
+    }
+    // And on a laptop, or a phone tall enough, nothing in the frame of them moves by a pixel.
+    if (size !== 'landscape' && !(size === 'small' && scene === 'team')) {
+      for (const part of ['close', 'left', 'right', 'foot', 'big']) {
+        const moved = Math.max(part === 'right' ? 0 : Math.abs(now[part].x - frame[part].x), Math.abs(now[part].y - frame[part].y), Math.abs(now[part].tall - frame[part].tall));
+        check(moved <= 1.5, `${scene}: the ${part} is where RESCUE has it${moved > 1.5 ? ` (${JSON.stringify(frame[part])} is ${JSON.stringify(now[part])})` : ''}`);
+      }
     }
   }
   await until(settled, 'RESCUE again');
@@ -229,7 +238,7 @@ async function play(stage, size) {
   check(await base('b.currentTile.x === 45 && b.currentTile.y === 66 && b.cameras.main.zoom === 1'), 'the way back is where they stood');
 
   await toTheStation();
-  await key('Space');
+  await openBy('Space');
   await until(settled, 'RESCUE after a reload');
   const after = await safeNow();
   check(chosen.every((each) => after.includes(each)), `and after a reload they are safe still (${chosen}; now ${after})`);

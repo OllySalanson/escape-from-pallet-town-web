@@ -157,6 +157,12 @@ body {
     translate: 0 calc(var(--u) * -2);
   }
 }
+/* RESCUE's torches: along the strip of the hall's own flames. */
+@keyframes rescue-burns {
+  to {
+    background-position-x: calc(var(--u) * -11 * var(--frames));
+  }
+}
 /* The red arrow over the thing the cursor is on, bobbing. */
 @keyframes things-bob {
   from {
@@ -9575,7 +9581,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 /* Round the one the foot is about: RESCUE's gold corners, over whoever stands in front of them. */
 .pixel-ui .kit-room .team-mark,
-.pixel-ui .kit-room :is(.team-one, .team-seat).is-drag-over {
+.pixel-ui .kit-room :is(.team-one, .team-seat, .rescue-you).is-drag-over {
   --corner: linear-gradient(var(--kit-gold), var(--kit-gold));
   background:
     var(--corner) 0 0 / calc(var(--u) * 6) calc(var(--u) * 2),
@@ -9659,7 +9665,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   background: var(--kit-cream);
 }
 /* A mouse carrying one of them: where they can be let go. */
-.pixel-ui .kit-room :is(.team-seat, .team-lawn).is-drag-target {
+.pixel-ui .kit-room :is(.team-seat, .team-lawn, .rescue-you).is-drag-target {
   outline: none;
 }
 .pixel-ui .kit-room .team-lawn.is-drag-target.is-drag-over {
@@ -9773,12 +9779,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   height: 100%;
   image-rendering: pixelated;
 }
-.pixel-ui .kit-room .rescue-you.is-drag-target {
-  outline: none;
-}
-.pixel-ui .kit-room .rescue-you.is-drag-target.is-drag-over > img {
-  filter: brightness(1.2);
-}
 .pixel-ui .kit-room .team-one > .rescue-near {
   left: 50%;
   bottom: calc(var(--u) * (var(--under) - var(--foot)));
@@ -9801,11 +9801,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   image-rendering: pixelated;
   pointer-events: none;
   animation: rescue-burns calc((0.11s + var(--beat) * 0.013s) * var(--frames)) steps(var(--frames)) infinite;
-}
-@keyframes rescue-burns {
-  to {
-    background-position-x: calc(var(--u) * -11 * var(--frames));
-  }
 }
 .pixel-ui .kit-room .rescue-fate {
   color: #ffb0a0;

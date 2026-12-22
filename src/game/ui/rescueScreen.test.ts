@@ -8,7 +8,7 @@ import { paleRider, rescueFoot, rescueScreen } from './rescueScreen';
 
 function flowOf(...team: readonly string[]): DeploymentFlow {
   const stash = new Stash();
-  team.forEach((species, index) => stash.addPokemon(new Pokemon(getSpeciesById(species)!, species === 'snorlax' ? 30 : 9 - index), species));
+  team.forEach((species, index) => stash.addPokemon(new Pokemon(getSpeciesById(species)!, species === 'pidgeotto' ? 20 : 9 - index), species));
   stash.adoptPartner(team[0]);
   stash.addItem('potion', 3);
   const flow = new DeploymentFlow(stash);
@@ -29,7 +29,8 @@ const drawn = (flow: DeploymentFlow, touch = false): string => {
     fire: { src: 'data:,', frames: 6 },
   });
 };
-const text = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+/** What is written there: a picture's own first letter stands only until it has loaded. */
+const text = (html: string): string => html.replace(/<span aria-hidden="true">.<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
 describe('RESCUE (Olly, 22 Dec 2026)', () => {
   it('says nothing on the picture but its own name and the other two', () => {
@@ -61,25 +62,25 @@ describe('RESCUE (Olly, 22 Dec 2026)', () => {
 });
 
 describe("RESCUE's foot", () => {
-  const flow = flowOf('squirtle', 'pidgey', 'snorlax');
+  const flow = flowOf('squirtle', 'pidgey', 'pidgeotto');
 
   it('is a name, what becomes of them, and one press', () => {
-    expect(text(rescueFoot(rescueShown(flow), 'pidgey', false))).toBe('PIDGEY Lv 8 Safe ENTER Hop down');
-    expect(text(rescueFoot(rescueShown(flow), 'snorlax', false))).toBe('SNORLAX Lv 30 At risk Too big');
-    expect(text(rescueFoot(rescueShown(flow), 'squirtle', true))).toBe('SQUIRTLE Lv 9 Safe Always safe');
+    expect(text(rescueFoot(rescueShown(flow), 'pidgey', false))).toBe('Pidgey Lv 8 Safe ENTER Hop down');
+    expect(text(rescueFoot(rescueShown(flow), 'pidgeotto', false))).toBe('Pidgeotto Lv 20 At risk Too big');
+    expect(text(rescueFoot(rescueShown(flow), 'squirtle', true))).toBe('Squirtle Lv 9 Safe Always safe');
   });
 
   it('greys the press there is nothing in', () => {
-    expect(rescueFoot(rescueShown(flow), 'snorlax', false)).toContain('aria-disabled');
+    expect(rescueFoot(rescueShown(flow), 'pidgeotto', false)).toContain('aria-disabled');
     expect(rescueFoot(rescueShown(flow), 'pidgey', false)).not.toContain('aria-disabled');
   });
 
   it('shows the one chosen pale on the cap when nobody is up there', () => {
-    const both = flowOf('squirtle', 'pidgey', 'snorlax');
+    const both = flowOf('squirtle', 'pidgey', 'pidgeotto');
     expect(paleRider(rescueShown(both), 'pidgey')).toBeUndefined();
     both.rescueFriend('pidgey');
     expect(paleRider(rescueShown(both), 'pidgey')?.id).toBe('pidgey');
-    expect(paleRider(rescueShown(both), 'snorlax')).toBeUndefined();
+    expect(paleRider(rescueShown(both), 'pidgeotto')).toBeUndefined();
     expect(paleRider(rescueShown(both), THE_BAG)).toBeUndefined();
   });
 });

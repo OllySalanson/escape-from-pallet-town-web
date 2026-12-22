@@ -11,6 +11,7 @@ const SMALL = { width: 375, height: 607, ratio: 2, world: 2, touch: true, friend
 const EVERY: Readonly<Record<string, RescueRoomAsk>> = {
   laptop: LAPTOP,
   'a full HD screen': { ...LAPTOP, width: 1920, height: 1080, world: 4 },
+  'a window as narrow as a phone': { ...LAPTOP, width: 412, height: 855, ratio: 2, world: 2 },
   'a small window': { ...LAPTOP, width: 640, height: 480, world: 1 },
   'a tall phone': TALL,
   'a small phone': SMALL,
@@ -45,7 +46,7 @@ describe('where everybody stands at RESCUE', () => {
   );
 
   it('has its foot where BAG and TEAM have theirs, so a thumb on the big button need not move', () => {
-    for (const ask of [LAPTOP, TALL]) {
+    for (const ask of [LAPTOP, TALL, SMALL]) {
       const { unit, foot } = rescueRoom(ask);
       for (const other of [teamRoom({ ...ask, others: 3 }), bagRoom({ ...ask, pack: { width: 5, height: 4 }, kinds: 12 })]) {
         expect({ unit: other.unit, foot: other.foot }).toEqual({ unit, foot });

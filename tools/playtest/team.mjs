@@ -68,27 +68,7 @@ process.exitCode = faults.length === 0 || before ? 0 : 1;
 async function play(stage, size) {
   const asked = hopping ? `${url}${url.includes('?') ? '&' : '?'}menumotion` : url;
   const hall = await standInTheHall(browser, { url: asked, out, stage: SAVES[stage] ? stage : 'twentieth', size, faults, items: ITEMS, name: stage, home: AT_HOME[stage] });
-  const { page, phone, frames, wait, shot, until, key, check, press, toTheStation } = hall;
-  const real = (ms) => page.evaluate(`new Promise((done) => setTimeout(done, ${ms}))`);
-  // A driver's key takes a phone out of touch play, and a finger on the pad's own key puts it back.
-  const openBy = async (code) => {
-    if (!phone) {
-      await key(code);
-      return;
-    }
-    const chipAt = () => page.evaluate(`(() => { const el = [...document.querySelectorAll('.touch-pad [data-key="${code}"]')].find((each) => each.offsetParent !== null); const r = el?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()`);
-    let chip = null;
-    for (let still = 0, guard = 0; still < 3 && guard < 40; guard += 1) {
-      const now = await chipAt();
-      still = now && String(now) === String(chip) ? still + 1 : 0;
-      chip = now;
-      await real(80);
-      await frames(1);
-    }
-    if (!chip) throw new Error(`no ${code} on the pad`);
-    await press(...chip);
-    await frames(3);
-  };
+  const { page, phone, frames, wait, real, shot, until, key, check, press, openBy, toTheStation } = hall;
   await openBy('KeyP');
   if (before) {
     await until(sceneIs('team'), 'the old screen');

@@ -48,18 +48,19 @@ export interface RescueRoom {
 
 /** The player is drawn three times the harbour's size (`ui/fineFigure.ts`): the top of their hair is this far over their feet. */
 export const HAIR = 72;
-/** Room for somebody on top of it, under the red sign. */
-const RIDER = 54;
+/** Room for the tallest who can sit on top of it, a SNORLAX, under the red sign. */
+const RIDER = 50;
 const SIGN_FOOT = 22;
-/** From one row of them to the next: closest, and as they stand with room to. */
-const ROW = { least: 50, most: 60 } as const;
+/** From one row of them to the next: roomy, then as close as a small phone has them. */
+const ROWS = [50, 44, 38] as const;
+const ROW_MOST = 60;
 /** From the player to the nearest of them, and from the edge of the screen to the last. */
 const NEAREST = { least: 50, most: 60 } as const;
 const FROM_EDGE = 28;
 const MOST_APART = 56;
 const EDGE = 5;
 
-function fitted(ask: RescueRoomAsk, unit: number): RescueRoom | null {
+function fitted(ask: RescueRoomAsk, unit: number, between: number): RescueRoom | null {
   const width = Math.floor(ask.width / unit / 2) * 2;
   const height = Math.floor(ask.height / unit);
   const tip = ask.touch ? Math.ceil(FINGERTIP / unit - 0.01) : 17;
@@ -78,7 +79,7 @@ function fitted(ask: RescueRoomAsk, unit: number): RescueRoom | null {
     return null;
   }
   const rows = Math.ceil(deep / across);
-  const inFront = (rows - 1) * ROW.least;
+  const inFront = (rows - 1) * between;
   const kit = kitRoom(width, height, over, height - floor, inFront);
   if (kit.stood - HAIR - RIDER < SIGN_FOOT) {
     return null;
@@ -86,7 +87,7 @@ function fitted(ask: RescueRoomAsk, unit: number): RescueRoom | null {
 
   const room = Math.min(MOST_APART, across > 1 ? (reach - NEAREST.least) / (across - 1) : MOST_APART);
   const nearest = Math.max(NEAREST.least, Math.min(NEAREST.most, reach - room * (across - 1)));
-  const step = rows > 1 ? Math.min(ROW.most, (kit.front - kit.stood) / (rows - 1)) : 0;
+  const step = rows > 1 ? Math.min(ROW_MOST, (kit.front - kit.stood) / (rows - 1)) : 0;
   const stands = Array.from({ length: ask.friends }, (_, order): Stand => {
     const out = Math.floor(order / 2);
     const [column, row] = [out % across, Math.floor(out / across)];
@@ -95,7 +96,7 @@ function fitted(ask: RescueRoomAsk, unit: number): RescueRoom | null {
     return {
       x: Math.round(width / 2 + (order % 2 === 0 ? -1 : 1) * (nearest + room * column)),
       y: Math.round(kit.stood + 3 + row * step + forward),
-      tall: rows > 1 ? ROW.least - UNDERFOOT : 54,
+      tall: rows > 1 ? between - UNDERFOOT : 54,
     };
   });
   const wide = Math.floor(Math.min(room, (nearest - 22) * 2) / 2) * 2 - 2;
@@ -106,13 +107,15 @@ function fitted(ask: RescueRoomAsk, unit: number): RescueRoom | null {
 export function rescueRoom(ask: RescueRoomAsk): RescueRoom {
   const most = Math.max(1, Math.round((ask.touch ? Math.ceil(2 * ask.ratio - 0.01) / ask.ratio : Math.max(1, ask.world)) * ask.ratio));
   for (let device = most; device >= 1; device -= 1) {
-    const room = fitted(ask, device / ask.ratio);
-    if (room) {
-      return room;
+    for (const row of ROWS) {
+      const room = fitted(ask, device / ask.ratio, row);
+      if (room) {
+        return room;
+      }
     }
   }
   // A window smaller than any the game is played in still gets a room rather than nothing.
-  const room = fitted({ ...ask, width: 400, height: 240, touch: false }, 1);
+  const room = fitted({ ...ask, width: 400, height: 240, touch: false }, 1, ROWS[0]);
   if (!room) {
     throw new Error('RESCUE has no room at any size.');
   }

@@ -36,7 +36,7 @@ interface RescueInternals {
 /** RESCUE with these going, the first of them the partner. */
 function rescueOf(...team: readonly string[]): { scene: RescueInternals; flow: DeploymentFlow; keeps: ReturnType<typeof vi.fn>; openTeam: ReturnType<typeof vi.fn>; openBag: ReturnType<typeof vi.fn> } {
   const stash = new Stash();
-  team.forEach((species) => stash.addPokemon(new Pokemon(getSpeciesById(species)!, species === 'snorlax' ? 30 : 8), species));
+  team.forEach((species, index) => stash.addPokemon(new Pokemon(getSpeciesById(species)!, species === 'pidgeotto' ? 20 : 9 - index), species));
   stash.adoptPartner(team[0]);
   stash.addItem('potion', 3);
   const flow = new DeploymentFlow(stash);
@@ -88,9 +88,9 @@ describe('one press on RESCUE', () => {
   });
 
   it('changes and writes nothing for the partner, or somebody too big', () => {
-    const { scene, flow, keeps } = rescueOf('squirtle', 'pidgey', 'snorlax');
+    const { scene, flow, keeps } = rescueOf('squirtle', 'pidgey', 'pidgeotto');
     press(scene, 'Enter', 'squirtle');
-    press(scene, 'Enter', 'snorlax');
+    press(scene, 'Enter', 'pidgeotto');
     expect(riding(flow)).toBe('pidgey');
     expect(keeps).not.toHaveBeenCalled();
   });

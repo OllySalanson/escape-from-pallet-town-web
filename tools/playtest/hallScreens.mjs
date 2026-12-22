@@ -128,5 +128,26 @@ export async function standInTheHall(browser, { url, out, stage, size, faults, i
     }
     await frames(1);
   };
-  return { page, phone, name, frames, wait, base, shot, until, key, check, press, toTheStation };
+  const real = (ms) => page.evaluate(`new Promise((done) => setTimeout(done, ${ms}))`);
+  /** Opens something by its key - on a phone by a finger on the pad's own, because a driver's key takes a phone out of touch play. */
+  const openBy = async (code) => {
+    if (!phone) {
+      await key(code);
+      return;
+    }
+    const at = () => page.evaluate(`(() => { const el = [...document.querySelectorAll('.touch-pad [data-key="${code}"]')].find((each) => each.offsetParent !== null); const r = el?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()`);
+    // The pad lays itself out again as a screen gives the phone back: pressed once it has come to rest.
+    let chip = null;
+    for (let still = 0, guard = 0; still < 3 && guard < 40; guard += 1) {
+      const now = await at();
+      still = now && String(now) === String(chip) ? still + 1 : 0;
+      chip = now;
+      await real(80);
+      await frames(1);
+    }
+    if (!chip) throw new Error(`no ${code} on the pad`);
+    await press(...chip);
+    await frames(3);
+  };
+  return { page, phone, name, frames, wait, real, base, shot, until, key, check, press, openBy, toTheStation };
 }
