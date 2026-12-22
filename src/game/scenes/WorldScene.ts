@@ -603,13 +603,15 @@ import { handOverLine, heldTrainerId } from '../world/heldThings';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
 import type { PlanetFishing } from '../world/planetFishing';
 import { PLANET_FISHING_TEXTURE, PlanetFishingView } from '../world/planetFishingView';
+import { GRANNY_NAME, GRANNY_SAYS, PLANET_GRANNY_TEXTURE } from '../world/planetGranny';
+import { PlanetGrannyView } from '../world/planetGrannyView';
 import { HOLE_AFTER, HOLE_SAYS, holeTiles, type PlanetHole } from '../world/planetHole';
 import { PLANET_HOLE_TEXTURE, PlanetHoleView } from '../world/planetHoleView';
 import { starSeat } from '../world/planetLaunch';
 import { PlanetLaunchView } from '../world/planetLaunchView';
 import { LEAVING_ORBIT, RUN_STEP_MS, passDue, planetSightingFor, runPast, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
 import { PlanetPassView, PlanetSightingView } from '../world/planetSightingView';
-import { PLUTO, VENUS, alongsideId, isPlanetStandoff, standoffApproach } from '../world/planetStandoff';
+import { PLUTO, VENUS, alongsideId, isPlanetStandoff, standoffApproach, standoffOf } from '../world/planetStandoff';
 import { findWatchingTrainer, trainerSightTiles, trainerStandsOn } from '../world/trainerSight';
 import {
   spokenLineIndex,
@@ -1999,6 +2001,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private planetLaunch: PlanetLaunchView | undefined;
   private planetHole: PlanetHoleView | undefined;
   private planetFishing: PlanetFishingView | undefined;
+  private planetGranny: PlanetGrannyView | undefined;
   private standoffWatch: { readonly shading: readonly Phaser.GameObjects.GameObject[]; readonly caption: number } | undefined;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
@@ -2119,6 +2122,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetLaunch = undefined;
     this.planetHole = undefined;
     this.planetFishing = undefined;
+    this.planetGranny = undefined;
     this.planetCat = null;
     this.standoffWatch = undefined;
     this.reactions = null;
@@ -4665,7 +4669,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** TEAM PLANET as they are drawn now, over what they took or running by with it: they are in no other list of who is about. */
   private planetFigures(): readonly (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] {
     const cat = this.planetCat && !this.planetCat.gone ? [this.planetCat.sprite] : [];
-    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...cat];
+    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetGranny?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...cat];
   }
 
   /**
@@ -5244,7 +5248,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         // The third line is the price the shading cannot show: this fight has no
         // exit, and the player has to know that before the step into the lane,
         // not from inside the battle.
-        text: trainerWatchCaption(encounter.trainer.name, encounter.facing),
+        text: trainerWatchCaption(this.namedOnSight(encounter), encounter.facing),
         tone: LABEL_TONES.watch,
         depth: atRow(CAPTION_BAND, encounter.position.y),
         placement,
@@ -5408,6 +5412,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return this.trainerEncounters?.find((encounter) => encounter.mapId === this.currentMap.id && isPlanetStandoff(encounter));
   }
 
+  /** Whether these are TEAM PLANET's two and have not been found out yet (`world/planetGranny.ts`). */
+  private inDisguise(encounter: RunTrainerEncounter): boolean {
+    return standoffOf(encounter)?.disguise !== undefined;
+  }
+
+  /** What a trainer is called by somebody who has only seen them. */
+  private namedOnSight(encounter: RunTrainerEncounter): string {
+    return this.inDisguise(encounter) ? GRANNY_NAME : encounter.trainer.name;
+  }
+
   /** The thing TEAM PLANET's pair stand in front of: where it lies, taken or not. */
   private standoffThing(): WorldLoot | undefined {
     const errandId = this.runSession?.plan?.guidedMission?.errandId;
@@ -5429,8 +5443,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const beaten = this.defeatedTrainerIds.has(pair.trainer.id);
     const seat = thing && catSeat(thing.position, (tile) => this.seenStandingOn(tile) && !(beaten && this.currentTile.x === tile.x && this.currentTile.y === tile.y), (tile) => isTallGrassInMap(this.currentMap, tile));
     const cat = thing && seat && this.textures?.exists(followerTextureKey('meowth')) ? new PlanetCat(this, seat, lookingAt(seat, thing.position)) : undefined;
+    const asGranny = standoffOf(pair)?.disguise === 'granny' && this.textures?.exists(PLANET_GRANNY_TEXTURE) === true;
     if (!beaten) {
       this.planetCat = cat ?? null;
+      if (asGranny) {
+        const ids = [pair.trainer.id, alongsideId(pair.trainer.id)];
+        this.planetGranny = new PlanetGrannyView(this, {
+          stands: [pair.position, pair.alongside.position],
+          people: () => [...ids.flatMap((id) => this.npcSprites.get(id) ?? []), ...(this.planet?.sprites ?? [])],
+          still: this.reducedMotion,
+        });
+      }
       return;
     }
     session.planetLaunched = true;
@@ -5445,6 +5468,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       player: () => this.currentTile,
       catWay: () => wayOff(this.collisionData, cat?.tile ?? stands[0], this.currentTile, (tile) => this.isBlocked(tile)),
       onLetGo: () => this.jumpAsTheyGo(thing),
+      dress: asGranny,
       still: this.reducedMotion,
     });
   }
@@ -5559,6 +5583,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private tendStandoff(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
     const clear = (): BubbleBox[] => [...this.callKeepsClear(), ...offScreenSides(view)];
+    this.planetGranny?.update(deltaMs);
+    if (this.planetGranny?.gone) {
+      this.planetGranny.destroy();
+      this.planetGranny = undefined;
+    }
     if (this.planetLaunch) {
       this.planetLaunch.update(deltaMs, view, clear);
       if (this.planetLaunch.gone) {
@@ -5611,7 +5640,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       stands.map((stand) => facingToward(stand, this.currentTile)),
       stands.map((stand) => wayOff(this.collisionData, stand, this.currentTile, (tile) => this.isBlocked(tile))),
     );
-    cat?.walk(this.reducedMotion ? [] : wayOff(this.collisionData, cat.tile, this.currentTile, (tile) => this.isBlocked(tile)), RUN_STEP_MS, true);
+    const after = (): void => cat?.walk(this.reducedMotion ? [] : wayOff(this.collisionData, cat.tile, this.currentTile, (tile) => this.isBlocked(tile)), RUN_STEP_MS, true);
+    if (cat && this.planetGranny) {
+      this.planetGranny.comeInTwo({ cat, then: after });
+    } else {
+      this.planetGranny?.comeInTwo();
+      after();
+    }
   }
 
   /** The shaded ground and the name over it, gone with whoever watched it. */
@@ -12729,6 +12764,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     this.dropTrainerGlint(watcher.trainer.id);
+    if (isPlanetStandoff(watcher)) {
+      this.planetGranny?.comeInTwo();
+    }
     this.pendingTrainerBattle = {
       trainer: watcher.trainer,
       introLines: watcher.introLines,
@@ -12977,7 +13015,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * and what is added is the sentence before it.
    */
   private askForTrainerChallenge(encounter: RunTrainerEncounter): void {
-    const prompt = trainerChallengePrompt(encounter.trainer.name, encounter.introLines[spokenLineIndex(encounter.introLines)]);
+    const prompt = trainerChallengePrompt(this.namedOnSight(encounter), this.inDisguise(encounter) ? GRANNY_SAYS : encounter.introLines[spokenLineIndex(encounter.introLines)]);
     this.trainerPrompt = new ChoicePrompt(this, {
       ...speechBox(this.scale),
       lines: prompt.lines,
@@ -13090,7 +13128,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       isHunter: false,
     };
     // The spoken line was the question; the rest is said before the fight.
-    const asked = spokenLineIndex(encounter.introLines);
+    const asked = this.inDisguise(encounter) ? -1 : spokenLineIndex(encounter.introLines);
+    if (this.inDisguise(encounter)) {
+      this.planetGranny?.comeInTwo();
+    }
     const rest = encounter.introLines.filter((_, index) => index !== asked);
     if (rest.length > 0) {
       this.dialogBox.showMessages([...rest]);
@@ -14026,6 +14067,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetHole = undefined;
     this.planetFishing?.destroy();
     this.planetFishing = undefined;
+    this.planetGranny?.destroy();
+    this.planetGranny = undefined;
     this.planetCat?.destroy();
     this.planetCat = null;
     this.standoffWatch = undefined;

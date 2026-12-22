@@ -7,11 +7,15 @@ import { TILE_SIZE } from '../worldMap';
 import { characterDesignTextureKey, type CastCharacterDesignId } from './characterDesigns';
 import { CANOPY_BAND, FIGURE_BAND, MARKER_BAND, atRow } from './depths';
 import { lookingAt, type PlanetCat } from './planetCat';
+import { GRANNY_FRAMES, PLANET_GRANNY_CELL, PLANET_GRANNY_TEXTURE, dressFalling } from './planetGranny';
 import {
   BEHIND_MS,
   CAT_GOES_AT_MS,
   CAT_LOOKS_AT_MS,
   CAT_STEP_MS,
+  DRESSED_CAT_GOES_AT_MS,
+  DRESS_FALLS_AT_MS,
+  DRESS_LANDS_AT_MS,
   LAUNCHED_MS,
   LETS_GO_AT_MS,
   WOBBLE_MS,
@@ -33,7 +37,7 @@ export const PLANET_LAUNCH_PATH = 'assets/planet-launch.png';
 export const PLANET_LAUNCH_CELL = 48;
 const SIZES: readonly FlungSize[] = ['closest', 'close', 'near', 'further', 'far'];
 /** Over every crown on the map and under what is written on the screen. */
-const IN_THE_AIR = CANOPY_BAND + 0.09;
+export const IN_THE_AIR = CANOPY_BAND + 0.09;
 /** The middle of somebody stood on a tile is this far over the middle of it. */
 const BODY_LIFT = 4;
 const GOLD = 0xf8d030;
@@ -76,6 +80,8 @@ export interface PlanetLaunchOptions {
   readonly cat: PlanetCat | undefined;
   readonly player: () => GridPosition;
   readonly catWay: () => readonly GridPosition[];
+  /** They came as one old lady, and the dress went up before they did: it comes down on MEOWTH (`planetGranny.ts`). */
+  readonly dress: boolean;
   /** As they are let go of: what it does to everything else. */
   readonly onLetGo: () => void;
   /** The browser asks for reduced motion: they are two stars, and gone. */
@@ -93,6 +99,7 @@ export class PlanetLaunchView {
   /** The middle of the ground between them, up at the height of their middles. */
   private readonly middle: Spot;
   private readonly from: readonly [Spot, Spot];
+  private readonly dress: Phaser.GameObjects.Sprite | undefined;
   private star: Spot | null = null;
   private bubble: SpeechBubble | null = null;
   private ms = 0;
@@ -115,6 +122,7 @@ export class PlanetLaunchView {
     this.flung = options.who.map((_design, who) =>
       scene.add.sprite(0, 0, PLANET_LAUNCH_TEXTURE, who * SIZES.length).setOrigin(0.5, 0.5).setDepth(IN_THE_AIR).setVisible(false),
     );
+    this.dress = options.dress && options.cat ? scene.add.sprite(0, 0, PLANET_GRANNY_TEXTURE, GRANNY_FRAMES.dress).setOrigin(0.5, 1).setDepth(IN_THE_AIR).setVisible(false) : undefined;
     this.draw();
   }
 
@@ -126,7 +134,7 @@ export class PlanetLaunchView {
 
   /** Whether the street hushes for them. */
   public get playing(): boolean {
-    return this.ms < LAUNCHED_MS || this.bubble !== null;
+    return this.ms < (this.dress ? DRESSED_CAT_GOES_AT_MS : LAUNCHED_MS) || this.bubble !== null;
   }
 
   public get gone(): boolean {
@@ -228,18 +236,34 @@ export class PlanetLaunchView {
     if (!cat) {
       return;
     }
-    if (passes(CAT_GOES_AT_MS)) {
+    const goesAt = this.dress ? DRESSED_CAT_GOES_AT_MS : CAT_GOES_AT_MS;
+    if (this.dress) {
+      this.dropTheDress(this.dress, cat, passes);
+    }
+    if (passes(goesAt)) {
       cat.walk(still ? [] : catWay(), CAT_STEP_MS, true);
-    } else if (this.ms < CAT_GOES_AT_MS) {
-      cat.look(this.ms >= CAT_LOOKS_AT_MS ? lookingAt(cat.tile, player()) : this.ms >= LETS_GO_AT_MS ? 'up' : lookingAt(cat.tile, stands[0]));
+    } else if (this.ms < goesAt) {
+      cat.look(this.dress && this.ms >= DRESS_FALLS_AT_MS + 500 && this.ms < DRESS_LANDS_AT_MS ? 'up' : this.ms >= CAT_LOOKS_AT_MS ? lookingAt(cat.tile, player()) : this.ms >= LETS_GO_AT_MS ? 'up' : lookingAt(cat.tile, stands[0]));
     }
     cat.update(deltaMs);
+  }
+
+  /** What went up comes down: side to side out of the top of the screen, and over MEOWTH. */
+  private dropTheDress(dress: Phaser.GameObjects.Sprite, cat: PlanetCat, passes: (at: number) => boolean): void {
+    if (passes(DRESS_LANDS_AT_MS)) {
+      audioManager.play('grassRustle');
+      cat.putOn();
+    }
+    const [x, y] = [(cat.tile.x + 0.5) * TILE_SIZE, (cat.tile.y + 1) * TILE_SIZE];
+    const at = dressFalling(this.ms - DRESS_FALLS_AT_MS, y - this.scene.cameras.main.worldView.top + PLANET_GRANNY_CELL);
+    dress.setVisible(!this.options.still && this.ms >= DRESS_FALLS_AT_MS && !at.landed).setPosition(Math.round(x + at.x), Math.round(y + at.y));
   }
 
   public destroy(): void {
     this.bubble?.destroy();
     this.bubble = null;
     this.options.cat?.destroy();
+    this.dress?.destroy();
     for (const thing of [...this.people, ...this.flung, this.ground, this.air]) {
       thing.destroy();
     }

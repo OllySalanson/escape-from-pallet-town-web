@@ -3,6 +3,7 @@ import { PARTNER_FEET_PIXEL_Y, PARTNER_FRAME, followerTextureKey, partnerFrame }
 import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
 import { TILE_SIZE } from '../worldMap';
 import { FIGURE_BAND, atRow } from './depths';
+import { GRANNY_FRAMES, PLANET_GRANNY_CELL, PLANET_GRANNY_TEXTURE } from './planetGranny';
 
 /** Scrabbling at whatever it is after: two swipes and a breath. */
 const SWIPES: readonly (0 | 1)[] = [1, 0, 1, 0, 0, 0, 0, 0];
@@ -35,6 +36,8 @@ export class PlanetCat {
   private walkedMs = 0;
   private fades = false;
   private busyMs = 0;
+  /** In the dress they made out of the pattern book (`planetGranny.ts`). */
+  private dressed = false;
 
   public constructor(scene: Phaser.Scene, at: GridPosition, facing: Direction) {
     this.at = at;
@@ -57,6 +60,15 @@ export class PlanetCat {
   public look(facing: Direction): void {
     if (!this.walking && !this.gone) {
       this.draw(this.at, facing, 0);
+    }
+  }
+
+  /** The dress has come down on it, and it is an old lady with a tail. */
+  public putOn(): void {
+    if (!this.gone && this.sprite.scene.textures.exists(PLANET_GRANNY_TEXTURE)) {
+      this.dressed = true;
+      this.sprite.setTexture(PLANET_GRANNY_TEXTURE);
+      this.draw(this.at, 'left', 0);
     }
   }
 
@@ -131,6 +143,14 @@ export class PlanetCat {
   }
 
   private draw(at: { readonly x: number; readonly y: number }, facing: Direction, pose: 0 | 1): void {
+    if (this.dressed) {
+      this.sprite
+        .setPosition(Math.round((at.x + 0.5) * TILE_SIZE) - PLANET_GRANNY_CELL / 2, Math.round((at.y + 1) * TILE_SIZE) - PLANET_GRANNY_CELL)
+        .setFrame(this.walking ? GRANNY_FRAMES.catOff[Math.floor(this.walkedMs / 90) % 2] : GRANNY_FRAMES.catSat)
+        .setFlipX(facing === 'right')
+        .setDepth(atRow(FIGURE_BAND, at.y));
+      return;
+    }
     this.sprite
       .setPosition(Math.round(at.x * TILE_SIZE + (TILE_SIZE - PARTNER_FRAME) / 2), Math.round(at.y * TILE_SIZE + TILE_SIZE - PARTNER_FEET_PIXEL_Y))
       .setFrame(partnerFrame(facing, pose))

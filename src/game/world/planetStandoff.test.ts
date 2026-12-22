@@ -33,6 +33,7 @@ const brock = planetStandoffFor('brocks-crate')!;
 describe("TEAM PLANET stood between the player and what they took (Olly, 22 Dec 2026: 'start implementing Team Planet')", () => {
   it('is fought from BROCK’S crate on, the fourth mission, and says in few words who it is', () => {
     expect(PLANET_STANDOFFS[0].errandId).toBe(ladderErrand(4).id);
+    expect(PLANET_STANDOFFS[1]).toMatchObject({ errandId: ladderErrand(7).id, disguise: 'granny' });
     for (const { errandId, says } of PLANET_STANDOFFS) {
       expect(says.join(' ')).toMatch(/VENUS.*PLUTO/);
       expect(says.length).toBeLessThanOrEqual(2);
@@ -60,6 +61,17 @@ describe("TEAM PLANET stood between the player and what they took (Olly, 22 Dec 
   it('stands them out of the tall grass where it can, so they are seen whole', () => {
     const rows = Array.from({ length: 14 }, (_each, y) => (y >= 3 && y <= 4 ? '"""""""""' : '.........'));
     expect(field(rows).inGrass(standoffSeat(up(4, 12, 1), field(rows))!.lead)).toBe(false);
+  });
+
+  it('stands them in a row across the screen for a disguise, whichever way they look', () => {
+    const open = field(Array.from({ length: 14 }, () => '..............'));
+    const along = (from: number, to: number): GridPosition[] => Array.from({ length: Math.abs(to - from) + 1 }, (_each, at) => ({ x: from + Math.sign(to - from) * at, y: 6 }));
+    for (const [walk, facing, behind] of [[along(12, 1), 'right', -1], [along(1, 12), 'left', 1]] as const) {
+      const row = standoffSeat(walk, open, true)!;
+      expect(row.facing).toBe(facing);
+      expect(row.alongside).toEqual({ x: row.lead.x + behind, y: row.lead.y });
+    }
+    expect(standoffSeat(up(4, 12, 1), open, true)!.alongside.y).toBe(standoffSeat(up(4, 12, 1), open, true)!.lead.y);
   });
 
   const seat = { lead: { x: 5, y: 5 }, alongside: { x: 4, y: 5 }, facing: 'down' } as const;
@@ -104,7 +116,9 @@ describe("TEAM PLANET stood between the player and what they took (Olly, 22 Dec 
     expect(catSeat({ x: 3, y: 0 }, ground.open, ground.inGrass)).toEqual({ x: 2, y: 0 });
   });
 
-  it('is beaten by any starter: whole, near enough always; with half its health gone and one Potion, always', () => {
+  // The least anybody could come with, on whichever mission: a first partner, never trained.
+  it.each(PLANET_STANDOFFS.map((standoff) => [standoff.errandId, standoff] as const))('for %s, is beaten by any starter: whole, near enough always; with half its health gone and one Potion, always', (_errandId, standoff) => {
+    const { trainer } = standoffEncounter(standoff, 'greystone-vale', seat);
     for (const starter of ['bulbasaur', 'charmander', 'squirtle']) {
       const whole = partyOf(starter, [starter, 5]);
       const tired: MeasuredParty = {
@@ -115,19 +129,19 @@ describe("TEAM PLANET stood between the player and what they took (Olly, 22 Dec 
           return party;
         },
       };
-      expect(trainerMeasure(whole, pair.trainer, 200, 0x7011, null, 0).winRate, starter).toBeGreaterThan(0.98);
-      expect(trainerMeasure(tired, pair.trainer, 200, 0x7011, null, 0).winRate, `${starter}, tired`).toBeGreaterThan(0.85);
-      expect(trainerMeasure(tired, pair.trainer, 200, 0x7011, null, 1).winRate, `${starter}, tired, a Potion`).toBeGreaterThan(0.98);
+      expect(trainerMeasure(whole, trainer, 200, 0x7011, null, 0).winRate, starter).toBeGreaterThan(0.98);
+      expect(trainerMeasure(tired, trainer, 200, 0x7011, null, 0).winRate, `${starter}, tired`).toBeGreaterThan(0.85);
+      expect(trainerMeasure(tired, trainer, 200, 0x7011, null, 1).winRate, `${starter}, tired, a Potion`).toBeGreaterThan(0.98);
     }
   });
 
-  it('is in the way on the raids the game lays for BROCK’S crate, seen by whoever follows the compass, and on nothing that was there', () => {
+  it.each([4, 7])('is in the way on the raids the game lays for mission %i, seen by whoever follows the compass, and on nothing that was there', (mission) => {
     const faults: string[] = [];
     let raids = 0;
     let stood = 0;
-    for (const landing of straightLandings(4)) {
+    for (const landing of straightLandings(mission)) {
       for (let seed = 1; seed <= 6; seed += 1) {
-        const raid = missionRaid(4, landing, seed);
+        const raid = missionRaid(mission, landing, seed);
         if (!raid) {
           continue;
         }
@@ -160,7 +174,7 @@ describe("TEAM PLANET stood between the player and what they took (Olly, 22 Dec 
   }, 60_000);
 
   it('is on no raid out for anything else', () => {
-    for (const number of [3, 5]) {
+    for (const number of [3, 5, 6, 8]) {
       const raid = missionRaid(number, straightLandings(number)[0], 1);
       expect(raid?.plan.trainers.some(isPlanetStandoff), `mission ${number}`).toBe(false);
     }
