@@ -139,6 +139,7 @@ import { pokedexOwned } from '../hub/pokedex';
 import { owesTheFirstCatch } from '../world/firstCatch';
 import { caughtLegends } from '../world/legends';
 import { awayOnRaid, createRaidInFlight, outOnRaidLine, raidHeartbeat } from '../run/raidInFlight';
+import { writeFallResume } from '../run/raidResume';
 import { isFirstRaid, isSecondRaid } from '../hub/firstRaid';
 import { hasRaidStake } from '../world/raidStake';
 import { dayCareRefusal, leftLines, raidsCompleted } from '../hub/dayCare';
@@ -1125,6 +1126,9 @@ export class HubScene extends Phaser.Scene {
       ),
       runSession,
     };
+    // The raid is out from here, so it is written down from here: a page that
+    // goes on the way down comes back to the landing, never to a lost raid.
+    writeFallResume(this.saveManager, world);
     // From the rim it is the player who goes: over the fence and down.
     if (this.kit) {
       this.kit.jump(world);
