@@ -242,16 +242,16 @@ export function stormcrown(): MapcraftResult {
         { x: 52, y: 43, species: 'rhyhorn', level: 13 },
         // The mountain's own in the storm: something electric on every shelf.
         { x: 26, y: 28, species: 'pikachu', level: 14, beat: { everyMs: 1250, roam: [[1, 0]] } },
-        { x: 7, y: 32, species: 'voltorb' },
-        { x: 28, y: 13, species: 'psyduck' },
+        { x: 7, y: 32, species: 'voltorb', level: 14 },
+        { x: 28, y: 13, species: 'psyduck', level: 14 },
         { x: 19, y: 10, species: 'fearow', level: 15 },
-        { x: 36, y: 46, species: 'geodude', beat: { everyMs: 1550, roam: [[1, 0]] } },
-        { x: 45, y: 43, species: 'mankey', beat: { everyMs: 1050, roam: [[-1, 0]] } },
+        { x: 36, y: 46, species: 'geodude', level: 14, beat: { everyMs: 1550, roam: [[1, 0]] } },
+        { x: 45, y: 43, species: 'mankey', level: 14, beat: { everyMs: 1050, roam: [[-1, 0]] } },
         { x: 21, y: 58, species: 'machop', beat: { everyMs: 1850, roam: [[1, 0]] } },
         { x: 37, y: 59, species: 'geodude', level: 13 },
-        { x: 42, y: 15, species: 'spearow' },
-        { x: 55, y: 57, species: 'sandshrew' }, // at the gully's foot, where the scree comes down
-        { x: 15, y: 26, species: 'primeape' },
+        { x: 42, y: 15, species: 'spearow', level: 14 },
+        { x: 55, y: 57, species: 'sandshrew', level: 14 }, // at the gully's foot, where the scree comes down
+        { x: 15, y: 26, species: 'primeape', level: 15 },
         { x: 7, y: 42, species: 'geodude', level: 14 },
         { x: 55, y: 44, species: 'graveler', level: 15 },
         { x: 43, y: 10, species: 'pidgeotto', beat: { everyMs: 1950, roam: [[-1, 0]] } },

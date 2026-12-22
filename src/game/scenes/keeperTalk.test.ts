@@ -422,11 +422,11 @@ describe('Brock, from the mat', () => {
     expect(brock.went).toEqual([]);
   });
 
-  it('with nothing he can afford, still opens the screen on what is next', () => {
+  it('with nothing he can afford, still opens the screen on what they are nearest to', () => {
     const brock = room(saved());
     brock.speak('brocks-workshop', 'workshop');
     expect(brock.said).toEqual([KEEPER_GREETINGS.workshop]);
-    expect(brock.opened).toEqual([expect.objectContaining({ view: 'workshop', build: 'radio-mast' })]);
+    expect(brock.opened).toEqual([expect.objectContaining({ view: 'workshop', build: 'secure-locker-1' })]);
   });
 });
 

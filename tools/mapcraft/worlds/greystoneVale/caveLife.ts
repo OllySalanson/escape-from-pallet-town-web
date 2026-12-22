@@ -136,16 +136,16 @@ export function caveLife(): CaveLife {
       // THE DIGGINGS: the west sand room on 1F, turned over by the diggers
       // that live in it - the Pokemon TM28 Dig is for.
       { area: F1, x: 10, y: 17, species: 'diglett', level: 8 },
-      { area: F1, x: 13, y: 19, species: 'sandshrew' },
+      { area: F1, x: 13, y: 19, species: 'sandshrew', level: 8 },
       // THE FALLEN STAR: Clefairy round the crater, one that will fight.
       { area: B1, x: 42, y: 13, species: 'clefairy', level: 9 },
-      { area: B1, x: 45, y: 10, species: 'clefairy' },
+      { area: B1, x: 45, y: 10, species: 'clefairy', level: 9 },
       // The sand room in the middle of B1F, where the mushrooms grow.
       { area: B1, x: 28, y: 21, species: 'paras', level: 8 },
       // The Echo Hall's roost.
       { area: B2, x: 25, y: 7, species: 'zubat', level: 9 },
-      { area: B2, x: 21, y: 6, species: 'zubat' },
-      { area: B2, x: 28, y: 8, species: 'zubat' },
+      { area: B2, x: 21, y: 6, species: 'zubat', level: 9 },
+      { area: B2, x: 28, y: 8, species: 'zubat', level: 9 },
       { area: B2, x: 13, y: 36, species: 'sandshrew', level: 8 },
       { area: B2, x: 32, y: 36, species: 'diglett', level: 8 },
       // The Sleeper.
@@ -257,7 +257,7 @@ export function deepLife(): CaveLife {
     ],
     pokemon: [
       { area: B5, x: 25, y: 33, species: 'golbat', level: 14 },
-      { area: B5, x: 22, y: 31, species: 'zubat' },
+      { area: B5, x: 22, y: 31, species: 'zubat', level: 12 },
       { area: B5, x: 14, y: 44, species: 'geodude', level: 11 },
       { area: B5, x: 38, y: 41, species: 'zubat', level: 12 },
     ],

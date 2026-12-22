@@ -55,6 +55,7 @@ function standingOnThePile(room: number, pieces: readonly WorldLoot[] = [GREAT_B
     up: key(), down: key(), left: key(), right: key(),
     w: key(), a: key(), s: key(), d: key(),
     interact: [key()],
+    back: key(),
     phrases: [key(), key(), key(), key(), key(), key()],
   };
   let left = room;
