@@ -796,6 +796,24 @@ export const SOUND_EFFECTS = {
     // float going in, which is the sound the dots that follow are waiting on.
     tones: [noise(4200, 0.09, 0.05), sweep(tri(523, 0.08, 0.06, 0.09), 262)],
   },
+  castOut: {
+    channel: 'world',
+    moment: 'The line goes out over the water as the rod comes forward (`feel/theCast.ts`)',
+    // The line through the air, falling as it goes away from you.
+    tones: [sweep(noise(5200, 0.16, 0.05), 1800)],
+  },
+  floatLands: {
+    channel: 'world',
+    moment: 'The float comes down on the water at the end of its line (`feel/theCast.ts`)',
+    // One low plop, and the drop that goes up after it.
+    tones: [sweep(tri(494, 0.08, 0.06), 247), sweep(tri(659, 0.05, 0.05, 0.12), 784)],
+  },
+  fishLeaps: {
+    channel: 'world',
+    moment: 'What is on the line leaps out of the water, and goes back in (`feel/theCast.ts`)',
+    // Water thrown up as it comes out, and the slap of it going back.
+    tones: [sweep(noise(2600, 0.14, 0.05), 5200), sweep(noise(3400, 0.2, 0.06, 0.58), 900), sweep(tri(330, 0.1, 0.055, 0.58), 131)],
+  },
   fishBite: {
     channel: 'world',
     moment: 'Something takes the float under - a Pokemon is on the hook',

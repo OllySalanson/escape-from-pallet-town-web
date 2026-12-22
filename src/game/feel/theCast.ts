@@ -42,7 +42,9 @@ const NOSE_MS = 170;
 export const LEAPS_AFTER_MS = 460;
 export const LEAPS_EVERY_MS = 1_900;
 export const LEAP_MS = 620;
-const LEAP_PX = 25;
+const LEAP_PX = 27;
+const LEAPS_ACROSS_PX = 20;
+const LEAP_TURNS = 55;
 const DRAGS_PX = 9;
 const DRAGS_MS = 950;
 /** Wound in, with nothing on it. */
@@ -67,8 +69,8 @@ export interface CastNow {
   readonly rings: readonly Ring[];
   /** Water thrown up, from where the float is. */
   readonly drops: readonly Point[];
-  /** What is on the line, out of the water: how far up, and how far round it has turned, in quarters of a circle from nose up. */
-  readonly leap: { readonly up: number; readonly aside: number; readonly turn: number } | null;
+  /** What is on the line, out of the water: which way it leaps, and how far through it is, 0 to 1. */
+  readonly leap: { readonly way: 'left' | 'right'; readonly through: number; readonly aside: number } | null;
 }
 
 const held = (share: number): number => Math.max(0, Math.min(1, share));
@@ -79,6 +81,11 @@ export function landsAt(far: number): number {
   return LETS_GO_MS + FLIGHT_MS + FLIGHT_EACH_MS * far;
 }
 
+const scattered = (index: number): number => {
+  const roll = Math.sin((index + 1) * 127.1) * 43_758.5;
+  return roll - Math.floor(roll);
+};
+
 /** A splash: drops up and out, and down again. */
 function splash(ms: number, count: number, high: number): readonly Point[] {
   const share = ms / 380;
@@ -86,10 +93,11 @@ function splash(ms: number, count: number, high: number): readonly Point[] {
     return [];
   }
   return Array.from({ length: count }, (_drop, index) => {
-    const way = count === 1 ? 0 : (index / (count - 1)) * 2 - 1;
-    // The ones in the middle go highest.
-    const rise = high * (1 - 0.55 * Math.abs(way));
-    return { x: Math.round(way * (3 + 9 * share)), y: -Math.round(4 * rise * share * (1 - share)) };
+    // The same ones every time, and no two alike: evenly spread they went up as a neat little arch.
+    const [across, strong] = [scattered(index), scattered(index + 40)];
+    const way = ((index + across) / count) * 2 - 1;
+    const rise = high * (0.35 + 0.65 * strong) * (1 - 0.35 * Math.abs(way));
+    return { x: Math.round(way * (3 + 10 * share)), y: -Math.round(4 * rise * share * (1 - share)) };
   });
 }
 
@@ -150,7 +158,8 @@ export function onTheHook(ms: number, still = false): CastNow {
     slack: 0,
     rings: [...ringOf(ms % 420, dragged(ms - (ms % 420))), ...ringOf((ms % 420) + 210, dragged(ms - (ms % 420) - 210))],
     drops: ms < LEAPS_AFTER_MS ? splash(ms, 7, 10) : isOut ? splash(leaping, 11, 20) : splash(leaping - LEAP_MS, 9, 13),
-    leap: isOut ? { up: Math.round(LEAP_PX * 4 * share * (1 - share)), aside: from + Math.round((share - 0.5) * 10), turn: share * 2 } : null,
+    // Every other one the other way.
+    leap: isOut ? { way: Math.floor((ms - LEAPS_AFTER_MS) / LEAPS_EVERY_MS) % 2 === 0 ? 'left' : 'right', through: share, aside: from } : null,
   };
 }
 
@@ -228,6 +237,28 @@ export function lineAt(tip: Point, float: Point, slack: number): readonly Point[
 /** Where the float is, from the same corner, cast from `tip` to `lands` and dragged along `facing`'s bank. */
 export function floatAt(facing: Direction, tip: Point, lands: Point, float: NonNullable<CastNow['float']>): Point {
   const on = between(tip, lands, float.out);
-  const isAcross = facing === 'left' || facing === 'right';
-  return { x: Math.round(on.x + (isAcross ? 0 : float.aside)), y: Math.round(on.y + float.up + (isAcross ? float.aside * 0.6 : 0)) };
+  const by = along(facing, float.aside);
+  return { x: Math.round(on.x + by.x), y: Math.round(on.y + float.up + by.y) };
+}
+
+/** `aside` pixels along the bank `facing` looks out from: up and down the screen when they look across it, and less of it. */
+export function along(facing: Direction, aside: number): Point {
+  return facing === 'left' || facing === 'right' ? { x: 0, y: Math.round(aside * 0.6) } : { x: aside, y: 0 };
+}
+
+export interface Leaping extends Point {
+  /** How far round it is, in degrees: nose up as it comes out and nose down as it goes in. */
+  readonly angle: number;
+}
+
+/** Where the middle of what has leapt is. Towards you it keeps low, or it would be over your own face. */
+export function leapAt(facing: Direction, lands: Point, leap: NonNullable<CastNow['leap']>): Leaping {
+  const by = along(facing, leap.aside);
+  const way = leap.way === 'right' ? 1 : -1;
+  const high = facing === 'down' ? LEAP_PX * 0.55 : LEAP_PX;
+  return {
+    x: Math.round(lands.x + by.x + way * (leap.through - 0.5) * LEAPS_ACROSS_PX),
+    y: Math.round(lands.y + by.y + 5 - high * 4 * leap.through * (1 - leap.through)),
+    angle: Math.round(way * (leap.through * 2 - 1) * LEAP_TURNS),
+  };
 }
