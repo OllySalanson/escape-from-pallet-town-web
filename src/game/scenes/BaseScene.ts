@@ -5559,7 +5559,7 @@ export class BaseScene extends Phaser.Scene {
       }
     }
     escort.phase = 'breath';
-    if (!this.breatheTheCloudIn((looked) => this.joyWokeTheSquare(escort, looked))) {
+    if (!this.breatheTheCloudIn(() => this.joyWokeTheSquare(escort, true))) {
       this.joyAndOakGoHome(escort);
     }
   }
@@ -10345,7 +10345,7 @@ export class BaseScene extends Phaser.Scene {
    * It is a film now (`film/homecoming.ts`), and the breath is what a player who
    * is shown none has in its place.
    */
-  private breatheTheCloudIn(woke?: (looked: boolean) => void): boolean {
+  private breatheTheCloudIn(woke?: () => void): boolean {
     const cloud = this.cloud;
     if (!cloud || this.visit) {
       return false;
@@ -10362,18 +10362,20 @@ export class BaseScene extends Phaser.Scene {
       this.saveManager.recordCloudLifted(earned);
       this.openTheCloud(Math.max(...gone) + 1);
     };
-    // Its name up and its people looking round, all of it is seen before the player is let go.
+    // Its name up and its people looking round, all of it is seen before the
+    // player is let go, or the next film cuts in: with BROCK's in the picture
+    // already, TEAM PLANET's was on the screen before it had sparkled once.
     const awake = (woken: readonly number[]): void => {
       if (!this.cloudLook) {
-        this.lookAtThePlace(last);
+        this.lookAtThePlace(last, woke !== undefined || this.oakAfterTheLook || this.cheerAfterTheLook);
       }
       this.wakeTheCloudedPlace(woken);
       if (!this.cloudLook) {
-        woke?.(false);
+        woke?.();
         this.afterTheLook();
         return;
       }
-      this.time.delayedCall(CLOUD_LOOK_HOLD_MS, () => this.lookBackFromTheCloud(() => woke?.(true)));
+      this.time.delayedCall(CLOUD_LOOK_HOLD_MS, () => this.lookBackFromTheCloud(woke));
     };
     this.time.delayedCall(this.still ? 0 : FILM_AFTER_LOADING_MS, () => {
       if (this.cloud !== cloud) {
@@ -10399,25 +10401,30 @@ export class BaseScene extends Phaser.Scene {
   /**
    * The camera goes to the place that has come home, if the whole of what
    * stands there is not in the picture (`whereToSeeIt`), so the player sees
-   * what they won back rather than reading its name in the corner. Answers how
-   * long it takes to get there: nothing where it stays, and with less movement
-   * asked for, where it is there at once.
+   * what they won back rather than reading its name in the corner. Where it is,
+   * it is looked at from where the player stands if something waits on the
+   * look (`waitedOn`), and otherwise they walk on under its sparkle. Answers
+   * how long it takes to get there: nothing where it stays, and with less
+   * movement asked for, where it is there at once.
    */
-  private lookAtThePlace(bank: number): number {
+  private lookAtThePlace(bank: number, waitedOn = false): number {
     const camera = this.cameras.main;
     if (this.place.room || this.cloudLook) {
       return 0;
     }
     const { worldView: view } = camera;
     const to = whereToSeeIt(bank, view, { x: 0, y: 0, width: this.place.width * TILE_SIZE, height: this.place.height * TILE_SIZE });
-    if (!to) {
+    if (!to && !waitedOn) {
       return 0;
     }
     this.standStill();
     const from = { x: camera.midPoint.x, y: camera.midPoint.y };
-    const panMs = Math.min(CLOUD_LOOK_PAN_MS, CLOUD_LOOK_LEAST_PAN_MS + Math.hypot(to.x - from.x, to.y - from.y) * 2);
-    this.cloudLook = { to, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false, panMs };
+    const panMs = to ? Math.min(CLOUD_LOOK_PAN_MS, CLOUD_LOOK_LEAST_PAN_MS + Math.hypot(to.x - from.x, to.y - from.y) * 2) : 0;
+    this.cloudLook = { to: to ?? from, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false, panMs };
     camera.stopFollow();
+    if (!to) {
+      return 0;
+    }
     if (this.still) {
       camera.centerOn(to.x, to.y);
       return 0;
@@ -10452,7 +10459,7 @@ export class BaseScene extends Phaser.Scene {
     };
     // Where following them puts it, in the picture as it is now.
     const to = { x: this.player.x - look.offset.x, y: this.player.y - look.offset.y };
-    if (this.still) {
+    if (this.still || look.panMs === 0) {
       camera.centerOn(to.x, to.y);
       home();
       return;

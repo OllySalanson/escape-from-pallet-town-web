@@ -170,7 +170,38 @@ describe('a piece of the harbour come home', () => {
     pans[1].arrived();
     expect(said.filter((each) => each === 'back on the player')).toHaveLength(1);
     expect(said.slice(-2)).toEqual(['back on the player', 'theirs again']);
-    expect(woke).toHaveBeenCalledExactlyOnceWith(true);
+    expect(woke).toHaveBeenCalledOnce();
+  });
+
+  it('is looked at from where they stand when it is all in the picture, with somebody or a film waiting to go on', () => {
+    // BROCK's, on a tall phone and a laptop: TEAM PLANET's film came up over it as it began to sparkle.
+    const seen = (waits: boolean) => {
+      const { scene, breathe, launched, said } = clouded(2, 1);
+      const { stands } = CLOUD_BANKS[1];
+      const middle = { x: (stands.x + stands.width / 2) * 16, y: (stands.y + stands.height / 2) * 16 };
+      const camera = {
+        worldView: { x: middle.x - 200, y: middle.y - 120, width: 400, height: 240 },
+        midPoint: middle,
+        followOffset: { x: -8, y: -12 },
+        stopFollow: () => said.push('leaves the player'),
+        startFollow: () => said.push('back on the player'),
+        setFollowOffset: () => undefined,
+        centerOn: () => undefined,
+        fadeIn: () => undefined,
+        pan: () => said.push('slides'),
+      };
+      const held: (() => void)[] = [];
+      Object.assign(scene, { cameras: { main: camera }, place: { room: null, width: BASE_MAP_WIDTH, height: BASE_MAP_HEIGHT }, still: false, standStill: () => undefined, oakAfterTheLook: false });
+      delete (scene).lookAtThePlace;
+      breathe(undefined as never);
+      Object.assign(scene, { oakAfterTheLook: waits, time: { delayedCall: (_ms: number, then: () => void) => held.push(then) } });
+      launched[0].then({ scene: { stop: () => undefined } } as never);
+      const before = [...said];
+      held.forEach((then) => then());
+      return { before, after: said.slice(before.length) };
+    };
+    expect(seen(false).before, 'nothing waits: theirs at once, under its sparkle').toEqual(['written down 2', 'open 2', 'awake 1', 'theirs again']);
+    expect(seen(true)).toEqual({ before: ['written down 2', 'open 2', 'leaves the player', 'awake 1'], after: ['back on the player', 'theirs again'] });
   });
 
   it('is still looked at when the stage is measured again, as a phone has it the moment the film is over', () => {

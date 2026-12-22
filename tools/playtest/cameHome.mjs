@@ -2,7 +2,7 @@
 // of it in the picture before the player is let go (`whereToSeeIt` in
 // `src/game/base/harbourCloud.ts`)?
 //
-//   node tools/playtest/cameHome.mjs <pixels build url> <out dir> [--phone=portrait|small] [--missions=1,2,...] [--clip=2] [--before]
+//   node tools/playtest/cameHome.mjs <pixels build url> <out dir> [--phone=portrait|small|desktop] [--missions=1,2,...] [--clip=2] [--before]
 //
 // For each mission a save with its thing home is come back to with CONTINUE.
 // OAK's walk and every box on it are played, the film of the piece coming home
@@ -110,7 +110,7 @@ try {
     await until(`!${sceneIs('film')} && ${BASE}.scene.isActive()`, 'the harbour after it', 60);
 
     const [x, y, width, height] = STANDS[mission - 1].map((tiles) => tiles * TILE);
-    const look = () => page.evaluate(`(() => { const b = ${BASE}; const v = b.cameras.main.worldView; const across = Math.min(${x + width}, v.right) - Math.max(${x}, v.x); const down = Math.min(${y + height}, v.bottom) - Math.max(${y}, v.y); return { seen: Math.max(0, across) * Math.max(0, down) / ${width * height}, view: [Math.round(v.x), Math.round(v.y)], away: Boolean(b.cloudLook), sparkles: Boolean(b.cloud?.sparkle), waking: Boolean(b.cloud?.waking), player: b.player.x > v.x && b.player.x + 16 < v.right && b.player.y > v.y && b.player.y + 16 < v.bottom }; })()`);
+    const look = () => page.evaluate(`(() => { const b = ${BASE}; const v = b.cameras.main.worldView; const across = Math.min(${x + width}, v.right) - Math.max(${x}, v.x); const down = Math.min(${y + height}, v.bottom) - Math.max(${y}, v.y); const film = ${sceneIs('film')}; return { film, seen: film ? 0 : Math.max(0, across) * Math.max(0, down) / ${width * height}, view: [Math.round(v.x), Math.round(v.y)], away: Boolean(b.cloudLook), sparkles: Boolean(b.cloud?.sparkle), waking: Boolean(b.cloud?.waking), player: b.player.x > v.x && b.player.x + 16 < v.right && b.player.y > v.y && b.player.y + 16 < v.bottom }; })()`);
     const name = `${String(mission).padStart(2, '0')}-${thing}`;
     const clip = clips.includes(mission) ? join(out, name) : null;
     if (clip) mkdirSync(clip, { recursive: true });
@@ -124,12 +124,12 @@ try {
       if (clip) await shoot(join(clip, `${String(at / FRAME_MS).padStart(4, '0')}.png`));
       await step(FRAME_MS);
       last = await look();
-      if (last.seen > 0.97 && last.sparkles) wholeMs += FRAME_MS;
+      if (last.seen > 0.97 && last.sparkles && !last.film) wholeMs += FRAME_MS;
       if (last.sparkles && last.seen > best.seen + 0.01) {
         best = last;
         await shoot(join(out, `${name}-b.png`));
       }
-      done = last.away || last.waking || last.sparkles ? 0 : done + 1;
+      done = !last.film && (last.away || last.waking || last.sparkles) ? 0 : done + 1;
     }
     await shoot(join(out, `${name}-c.png`));
     console.log(`${name}: ${Math.round(first.seen * 100)}% of it in the picture as the film ends, ${Math.round(Math.max(0, best.seen) * 100)}% as it sparkles, all of it for ${wholeMs}ms, given back after ${at}ms${last.player ? '' : ' WITHOUT THE PLAYER'}`);
