@@ -30,7 +30,7 @@ const [before, live] = [flag('before'), flag('live')];
 const marks = (option('at') ?? '0,300,700,1100,1400,1600,1750,2000,2300,2500,3000,3700,4400').split(',').map(Number);
 
 const failures = [];
-const { page, goal, frames, wait, press, until, world, battle, shoot, look, hold, readOn, fight, walkTo, reload, close } = await planetRaid({ ...raid, mission });
+const { page, goal, frames, wait, press, until, world, battle, shoot, look, hold, readOn, fight, walkTo, reload, atRealSpeed, close } = await planetRaid({ ...raid, mission });
 try {
   const pair = await world(`(() => { const at = b.trainersForCurrentMap().find((each) => each.trainer.id.startsWith('planet-'));
     return at ? { id: at.trainer.id, stands: [at.position, at.alongside.position], facing: at.facing } : null; })()`);
@@ -142,22 +142,7 @@ try {
     } else {
       await until(`${sceneIs('world')} && Boolean(${GAME}.scene.getScene('world').planetLaunch)`, 'the pair going up');
       if (live) {
-        // As a player's own machine plays it, nothing stepped: how long it takes, and what drawing it costs.
-        const run = await page.evaluate(`new Promise((done) => {
-          const b = ${GAME}.scene.getScene('world'), show = b.planetLaunch, real = show.update.bind(show), costs = [], gaps = [];
-          show.update = (...all) => { const from = performance.now(); real(...all); costs.push(performance.now() - from); };
-          const began = performance.now();
-          let last = began;
-          const each = (now) => {
-            gaps.push(now - last);
-            last = now;
-            if (show.playing && now - began < 20000) requestAnimationFrame(each);
-            else { ${GAME}.pauseLoop(); costs.sort((a, c) => a - c); gaps.sort((a, c) => a - c); done({ tookMs: Math.round(now - began), over: !show.playing, frames: gaps.length, usualGapMs: +gaps[gaps.length >> 1].toFixed(1), usualCostMs: +costs[costs.length >> 1].toFixed(2), dearestCostMs: +costs.at(-1).toFixed(2) }); }
-          };
-          ${GAME}.resumeLoop();
-          requestAnimationFrame(each);
-        })`);
-        console.log(`at real speed: ${JSON.stringify(run)}`);
+        const run = await atRealSpeed('planetLaunch');
         if (!run.over) failures.push('they never finished going at real speed');
       }
       let ms = 0;

@@ -199,7 +199,31 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
       await until(`${sceneIs('world')} && !${GAME}.scene.getScene('world').arrival`, 'the raid again');
       await wait(600);
     };
-    return { page, goal, frames, wait, press, until, world, battle, shoot, look, hold, readOn, fight, walkTo, reload, close: () => browser.close() };
+    /**
+     * As a player's own machine plays it, nothing stepped: the raid's `view` of TEAM
+     * PLANET from it starting to play to it being over, how long that takes and what
+     * drawing it costs. The loop is stopped again after.
+     */
+    const atRealSpeed = async (view) => {
+      const run = await page.evaluate(`new Promise((done) => {
+        const b = ${GAME}.scene.getScene('world'), show = b.${view}, real = show.update.bind(show), costs = [], gaps = [];
+        show.update = (...all) => { const from = performance.now(); real(...all); if (show.playing) costs.push(performance.now() - from); };
+        const asked = performance.now();
+        let last = asked, began = show.playing ? asked : 0;
+        const each = (now) => {
+          if (show.playing) began ||= now;
+          if (began) gaps.push(now - last);
+          last = now;
+          if ((!began || show.playing) && now - asked < 25000) requestAnimationFrame(each);
+          else { ${GAME}.pauseLoop(); costs.sort((a, c) => a - c); gaps.sort((a, c) => a - c); done({ tookMs: Math.round(now - began), over: began > 0 && !show.playing, frames: gaps.length, usualGapMs: +(gaps[gaps.length >> 1] ?? 0).toFixed(1), usualCostMs: +(costs[costs.length >> 1] ?? 0).toFixed(2), dearestCostMs: +(costs.at(-1) ?? 0).toFixed(2) }); }
+        };
+        ${GAME}.resumeLoop();
+        requestAnimationFrame(each);
+      })`);
+      console.log(`at real speed: ${JSON.stringify(run)}`);
+      return run;
+    };
+    return { page, goal, frames, wait, press, until, world, battle, shoot, look, hold, readOn, fight, walkTo, reload, atRealSpeed, close: () => browser.close() };
   } catch (error) {
     await browser.close();
     throw error;

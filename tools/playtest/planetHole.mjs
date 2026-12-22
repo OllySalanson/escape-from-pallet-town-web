@@ -3,7 +3,7 @@
 //
 //   TZ=Asia/Tokyo node tools/playtest/planetHole.mjs <pixels build url> <out dir>
 //        [--way=take|leave|reload] [--seed=5] [--level=12] [--at=0,300,...]
-//        [--window=1280x720 | --phone=portrait|small] [--before] [--logic] [--still]
+//        [--window=1280x720 | --phone=portrait|small] [--before] [--logic] [--still] [--live]
 //
 // `take` walks the compass's way to the amber, looks at them as they come on the
 // screen and from beside the edge, speaks to them, tries to walk in after them,
@@ -11,15 +11,16 @@
 // milliseconds; then looks down the hole again. `leave` takes the amber and walks
 // straight on, as somebody who does not watch does: nothing may stop them. `reload`
 // closes the page in the middle of it and opens it again: it must not happen twice.
-// `--before` is for a build without them, and `--still` a player who asks for less motion.
+// `--before` is for a build without them, `--still` a player who asks for less motion, and
+// `--live` lets them go down it at real speed and says what each frame of it costs to draw.
 import { GAME } from './deploy.mjs';
 import { KEY, STEP, planetArgs, planetRaid } from './planetRaid.mjs';
 
-const { option, flag, raid } = planetArgs('planetHole.mjs <pixels build url> <out dir> [--way=take|leave|reload] [--seed=5] [--level=12] [--at=0,300,...] [--window=WxH | --phone=portrait|small] [--before] [--logic] [--still]');
+const { option, flag, raid } = planetArgs('planetHole.mjs <pixels build url> <out dir> [--way=take|leave|reload] [--seed=5] [--level=12] [--at=0,300,...] [--window=WxH | --phone=portrait|small] [--before] [--logic] [--still] [--live]');
 const way = option('way') ?? 'take';
 const marks = (option('at') ?? '0,300,900,1600,1950,2150,2400,2700,2900,3100,3500,4200,4850,5000,5600').split(',').map(Number);
 const failures = [];
-const { page, goal, wait, press, world, shoot, look, hold, readOn, walkTo, reload, close } = await planetRaid({ ...raid, mission: 6 });
+const { page, goal, wait, press, world, shoot, look, hold, readOn, walkTo, reload, atRealSpeed, close } = await planetRaid({ ...raid, mission: 6 });
 try {
   const hole = await world('b.runSession.plan.planetHole ?? null');
   console.log(`the amber is at ${goal.x},${goal.y}; ${hole ? `the hole is at ${hole.position.x},${hole.position.y} and MEOWTH at ${hole.cat.x},${hole.cat.y}` : 'there is no hole'}`);
@@ -90,8 +91,9 @@ try {
       await wait(5000);
       await shoot('walked-off-after');
     } else {
+      if (flag('live') && !(await atRealSpeed('planetHole')).over) failures.push('they never finished going at real speed');
       let ms = 0;
-      for (const mark of marks) {
+      for (const mark of flag('live') ? [0] : marks) {
         if (way === 'reload' && mark > 2200) break;
         if (mark > ms) await wait(mark - ms);
         ms = mark;
