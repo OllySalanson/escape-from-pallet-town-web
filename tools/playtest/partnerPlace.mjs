@@ -108,8 +108,8 @@ try {
   await until(sceneIs('bag'), 'the pack');
   await wait(300);
   await shot('raid-pack');
-  const place = await text('.partner-place-window');
-  check('the raid pack shows the partner in its own place', /CHARMELEON/i.test(place) && /never takes it/.test(place), place);
+  const safe = await page.evaluate(`Boolean(document.querySelector('.bag-menu [data-member="0"] .kit-house'))`);
+  check('the partner sits by the bag under its little house', safe, String(safe));
   await press('Escape');
   await until(`!${sceneIs('bag')}`, 'the pack closed');
 

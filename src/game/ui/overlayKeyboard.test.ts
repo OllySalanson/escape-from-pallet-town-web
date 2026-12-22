@@ -582,8 +582,8 @@ describe('what closes an overlay', () => {
 
 describe('every mid-raid overlay closes on the key the HUD says opened it', () => {
   it.each([
-    ['PartyScene', "isOverlayDismissKey(event, 'p')"],
-    ['BagScene', "isOverlayDismissKey(event, 'b')"],
+    // PACK and TEAM are the two halves of one screen.
+    ['BagScene', "isOverlayDismissKey(event, 'b', 'p')"],
   ])('%s', async (scene, expected) => {
     const source = await readFile(new URL(`../scenes/${scene}.ts`, import.meta.url), 'utf8');
     expect(source).toContain(expected);

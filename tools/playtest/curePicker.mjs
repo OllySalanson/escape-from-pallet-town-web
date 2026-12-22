@@ -1,9 +1,9 @@
 // Photographs who the raid PACK's medicine is for (`scenes/BagScene.ts`): a
 // party of three, the lead hurt, the second poisoned and the third fine. Then:
 //
-//   - ENTER on the Antidote: the poisoned one wears PSN and is the one lit,
-//     the other two are dimmed, and the cursor opens on it;
-//   - ENTER on the Potion: the hurt one is lit with its HP, the full ones dim.
+//   - ENTER on the Antidote: the poisoned one wears its mark, the other two
+//     stand back in the shade, and the cursor opens on it;
+//   - ENTER on the Potion: the hurt one stays in the light, the full ones do not.
 //
 // The captain, 3 Dec 2026, on a phone: "I just clicked on an antidote to use it
 // when I was in my pack, but it didn't tell me which Pokemon was poisoned."
@@ -95,9 +95,8 @@ try {
   const slots = () =>
     page.evaluate(`JSON.stringify([...document.querySelectorAll('${PANEL} [data-target]')].map((slot) => ({
       who: slot.dataset.target,
-      badge: slot.querySelector('.px-status')?.textContent ?? '',
-      helps: slot.classList.contains('is-helped'),
-      dim: slot.classList.contains('is-unhelped'),
+      marked: slot.querySelector('.pack-status, .px-status') !== null,
+      dim: slot.classList.contains('is-no'),
       focused: document.activeElement === slot,
     })))`).then(JSON.parse);
 
@@ -107,9 +106,9 @@ try {
   console.log(`antidote: ${JSON.stringify(antidote)}`);
   if (!before) {
     const poisoned = antidote.find((slot) => slot.who === '1');
-    if (poisoned?.badge !== 'PSN') fail('the poisoned one wears no PSN');
-    if (!poisoned.helps || !poisoned.focused) fail('the poisoned one is not lit and chosen');
-    if (antidote.some((slot) => slot.who !== '1' && (!slot.dim || slot.badge))) fail('a well one is not dimmed, or wears a badge');
+    if (!poisoned?.marked) fail('the poisoned one wears no mark');
+    if (poisoned.dim || !poisoned.focused) fail('the poisoned one is in the shade, or not chosen');
+    if (antidote.some((slot) => slot.who !== '1' && (!slot.dim || slot.marked))) fail('a well one is not in the shade, or wears a mark');
   }
   await press('Escape', 500);
 
@@ -118,8 +117,8 @@ try {
   const potion = await slots();
   console.log(`potion: ${JSON.stringify(potion)}`);
   if (!before) {
-    if (!potion[0]?.helps || potion.slice(1).some((slot) => !slot.dim)) fail('the Potion lights the wrong ones');
-    if (potion[1]?.badge !== 'PSN') fail('the poisoned one lost its badge on the Potion list');
+    if (potion[0]?.dim || potion.slice(1).some((slot) => !slot.dim)) fail('the Potion is offered to the wrong ones');
+    if (!potion[1]?.marked) fail('the poisoned one lost its mark under the Potion');
   }
   console.log(`curePicker: done${before ? ' (before)' : ', every check passed'}`);
 } finally {

@@ -30,8 +30,6 @@ export interface PackDownAsk {
   readonly pack: GridSize;
   /** How many are on the raid. */
   readonly team: number;
-  /** How many things lie on the ground here, waiting for room. */
-  readonly finds: number;
 }
 
 /** Everything but `unit` is in game pixels. */
@@ -48,11 +46,10 @@ export interface PackDown {
   readonly places: readonly Stand[];
   /** One place across. */
   readonly pitch: number;
-  /** What lies on the ground in front of the bag, in squares; null where there is no room to lie. */
-  readonly ground: Box | null;
-  /** How many lie along the ground, and in how many rows. */
+  /** The row on the ground up against the front of the bag, for what lies there; it is always kept, so a thing put down changes nothing's size. */
+  readonly ground: Box;
+  /** How many lie along it. */
   readonly columns: number;
-  readonly rows: number;
   /** All that is lit: everybody, the bag and what lies in front of it. */
   readonly light: Box;
   readonly foot: Box;
@@ -74,8 +71,10 @@ const PITCH = 45;
 const LEAST_PITCH = 40;
 /** Its side pocket, and a little air. */
 const POCKET = 5;
-/** Air between the bag and what lies in front of it. */
-const LIES = 6;
+/** How far up the bag's front what lies there comes, short of its squares. */
+const LEANS = BAG.foot;
+/** The most a second row stands further back again, where the screen is tall enough to let them out of each other's way. */
+const EASE = 26;
 
 interface Stood {
   /** Everybody's feet, from the middle of the bag's top edge. */
@@ -101,7 +100,7 @@ function behind(team: number, width: number, tip: number, row: number, along: nu
       x: Math.round(from * pitch),
       // Round it, not in a line behind it: whoever is in the middle stands back a little.
       y: -HANDLE - back * row - (inRow > 2 && Math.abs(from) < 1 ? 4 : 0),
-      tall: rows > 1 && back === 0 ? row - UNDERFOOT - 6 : HEAD - 6,
+      tall: rows > 1 && back === 0 ? Math.min(row - UNDERFOOT, HEAD) - 6 : HEAD - 6,
     };
   });
   return { feet, over: HEAD + HANDLE + (rows - 1) * row, pitch };
@@ -128,11 +127,10 @@ interface Way {
   readonly row: number;
   /** How many stand abreast behind the bag. */
   readonly along: number;
-  /** Rows kept in front of the bag for what lies there. */
-  readonly rows: number;
 }
 
-function fitted(ask: PackDownAsk, unit: number, { around, row, along, rows }: Way): PackDown | null {
+function fitted(ask: PackDownAsk, unit: number, way: Way, eased = false): PackDown | null {
+  const { around, row, along } = way;
   const width = Math.floor(ask.width / unit / 2) * 2;
   const height = Math.floor(ask.height / unit);
   const tip = ask.touch ? Math.ceil(FINGERTIP / unit - 0.01) : 0;
@@ -146,14 +144,18 @@ function fitted(ask: PackDownAsk, unit: number, { around, row, along, rows }: Wa
   if (!team || size.width > width - 4) {
     return null;
   }
-  const columns = Math.min(9, Math.floor((width - EDGE * 2) / cell));
-  const lying = rows > 0 ? rows * cell + LIES : 0;
+  // Somebody stood beside the bag has their feet where the row would go on to.
+  const columns = Math.min(9, Math.floor((around === 'behind' ? width - EDGE * 2 : size.width) / cell));
+  const lying = cell - LEANS;
   // The X and the clock have the corners, and nobody stands under them.
-  const corners = ask.touch ? cell + 5 : 22;
+  const corners = ask.touch ? cell + 4 : 22;
   const top = around === 'behind' || (around === 'round' && ask.team > 4) ? corners : Math.min(corners, 12);
-  const slack = foot.y - 5 - top - (team.over + size.height + lying);
+  const slack = foot.y - 2 - top - (team.over + size.height + lying);
   if (slack < 0) {
     return null;
+  }
+  if (around === 'behind' && ask.team > along && slack > 8 && !eased) {
+    return fitted(ask, unit, { ...way, row: row + Math.min(EASE, Math.floor(slack / 2)) }, true);
   }
   const bag: Box = { ...size, x: Math.round((width - size.width) / 2), y: top + team.over + Math.round(slack * 0.55) };
   const middle = bag.x + size.width / 2;
@@ -170,9 +172,8 @@ function fitted(ask: PackDownAsk, unit: number, { around, row, along, rows }: Wa
     squares: { x: bag.x + BAG.side, y: bag.y + BAG.top, ...squares },
     places,
     pitch: team.pitch,
-    ground: rows > 0 ? { x: Math.round((width - columns * cell) / 2), y: bag.y + size.height + LIES, width: columns * cell, height: rows * cell } : null,
+    ground: { x: Math.round((width - columns * cell) / 2), y: bag.y + size.height - LEANS, width: columns * cell, height: cell },
     columns,
-    rows,
     light: { x: Math.round(middle - reach), y: head, width: Math.round(reach * 2), height: front - head },
     foot,
     stackedFoot,
@@ -180,42 +181,22 @@ function fitted(ask: PackDownAsk, unit: number, { around, row, along, rows }: Wa
   };
 }
 
-/**
- * Where everything stands, at the biggest whole pixel it all fits at: round the
- * bag, beside it, or on an upright phone behind it. A row is kept in front of
- * it for what is put down, where that makes nothing smaller.
- */
+/** Where everything stands, at the biggest whole pixel it all fits at: round the bag, beside it, or on an upright phone behind it. */
 export function packDown(ask: PackDownAsk): PackDown {
   const most = Math.max(1, Math.round((ask.touch ? Math.ceil(2 * ask.ratio - 0.01) / ask.ratio : Math.max(1, ask.world)) * ask.ratio));
   const arounds: readonly Way['around'][] = ask.height > ask.width ? ['behind', 'round', 'beside'] : ['round', 'beside', 'behind'];
-  const inRows = (rows: number, unit: number): PackDown | null => {
+  for (let device = most; device >= 1; device -= 1) {
     for (const [row, along] of [[ROWS[0], 3], [ROWS[1], 3], [ROWS[1], 6]] as const) {
       for (const around of arounds) {
-        const room = fitted(ask, unit, { around, row, along, rows });
+        const room = fitted(ask, device / ask.ratio, { around, row, along });
         if (room) {
           return room;
         }
       }
     }
-    return null;
-  };
-  for (const all of [true, false]) {
-    for (let device = most; device >= 1; device -= 1) {
-      const unit = device / ask.ratio;
-      if (all && unit < 0.99) {
-        break;
-      }
-      const along = Math.min(9, Math.floor((Math.floor(ask.width / unit) - EDGE * 2) / Math.max(SQUARE, ask.touch ? Math.ceil(FINGERTIP / unit - 0.01) : 0)));
-      const wants = Math.max(1, Math.ceil(ask.finds / Math.max(1, along)));
-      // One row, with an arrow on to the rest of it, only where not even the smallest has room for them all.
-      const room = inRows(all ? wants : 1, unit) ?? (ask.finds === 0 ? inRows(0, unit) : null);
-      if (room) {
-        return room;
-      }
-    }
   }
   // A window smaller than any the game is played in still gets a bag rather than nothing.
-  const room = fitted({ ...ask, width: 480, height: 400, touch: false }, 1, { around: 'round', row: ROWS[0], along: 3, rows: 1 });
+  const room = fitted({ ...ask, width: 480, height: 400, touch: false }, 1, { around: 'round', row: ROWS[0], along: 3 });
   if (!room) {
     throw new Error('The pack has no room at any size.');
   }
@@ -311,11 +292,17 @@ export function paintPackDown(into: Uint8ClampedArray, room: PackDown, tile?: Gr
     into[at + 1] *= 0.48;
     into[at + 2] *= 0.56;
   };
-  // The bag's weight on the ground.
-  for (let y = bag.y + 12; y < bag.y + bag.height + 6; y += 1) {
-    const corner = y >= bag.y + bag.height + 3 ? (y - bag.y - bag.height - 2) * 3 : 0;
-    for (let x = bag.x - 4 + corner; x < bag.x + bag.width + 9 - corner; x += 1) {
-      darken(x, y, 0.85);
+  // The bag's weight on the ground: its own shape, down and to the right of it, as the light is from the top left.
+  const under = new Uint8Array(width * height);
+  paintPack({ ...room, rail: null }, clothOf(undefined), (x, y) => {
+    if (x >= 0 && y >= 0 && x < width && y < height) {
+      under[y * width + x] = 1;
+    }
+  });
+  const shaded = (x: number, y: number, by: number): boolean => x >= by && y >= by && under[(y - by) * width + x - by] === 1;
+  for (let y = bag.y; y < Math.min(height, bag.y + bag.height + 8); y += 1) {
+    for (let x = bag.x; x < Math.min(width, bag.x + bag.width + 14); x += 1) {
+      darken(x, y, shaded(x, y, 4) ? 1 : shaded(x, y, 6) ? 0.5 : 0);
     }
   }
   // Whoever goes out first stands in a ring of gold, as they have the gold place on TEAM's bench.

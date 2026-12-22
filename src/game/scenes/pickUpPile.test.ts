@@ -27,6 +27,7 @@ import { SEARCH_TAP_WORDS } from '../world/cacheSearch';
 import { PILE_TITLE } from '../world/groundPile';
 import type { WorldLoot } from '../world/loot';
 import { SpentPresses } from '../world/spentPresses';
+import type { BagFinds } from './BagScene';
 import { WorldScene } from './WorldScene';
 
 const AT = { x: 40, y: 30 };
@@ -42,6 +43,7 @@ interface Driven {
   handleSearchInput(): boolean;
   searchForTest(search: NonNullable<Driven['search']>): { readonly title: string; readonly rows: readonly string[]; readonly footer: readonly string[] };
   listenForSearchDrag(): void;
+  findsUnderThePack(): BagFinds;
 }
 
 /**
@@ -91,7 +93,6 @@ function standingOnThePile(room: number, pieces: readonly WorldLoot[] = [GREAT_B
     renderSearch: vi.fn(),
     interrupt: vi.fn(),
     dialogBox: { visible: false },
-    panelLeanValue: { covering: 0 },
     scene: { isActive: () => true },
   });
   const driven = scene as unknown as Driven;
@@ -174,6 +175,43 @@ describe('two or more things on one tile', () => {
     scene.searchShutAt = { ...AT };
     expect(scene.openSearchUnderfoot()).toBe(false);
     expect(scene.openSearchUnderfoot(true)).toBe(true);
+  });
+});
+
+/**
+ * The pack put down on a tile has in front of it whatever lies there, whether
+ * or not a search was opened first (Olly, 22 Dec 2026): what was put down out
+ * of it is seen to lie there, and one press has it back.
+ */
+describe('what lies in front of the pack', () => {
+  const lying = (finds: BagFinds): readonly string[] => finds.left().map(({ itemId, quantity }) => `${itemId} ${quantity}`);
+  const potion = (id: number): WorldLoot => ({ id: `dropped/${id}-potion`, itemId: 'potion', quantity: 1, position: AT }) as WorldLoot;
+
+  it('is everything on the tile, a row to a kind, taken a kind at a time', () => {
+    const { scene, taken } = standingOnThePile(3, [potion(1), POKE_BALL, potion(2)]);
+    const finds = scene.findsUnderThePack();
+    expect(finds.title).toBe(PILE_TITLE);
+    expect(lying(finds)).toEqual(['potion 2', 'poke-ball 1']);
+    const [potions, balls] = finds.left();
+    expect(finds.take(potions.row)).toBe('taken');
+    expect(taken).toEqual(['potion', 'potion']);
+    // The last thing had back is no reason to shut the bag.
+    expect(finds.take(balls.row)).toBe('taken');
+    expect(lying(finds)).toEqual([]);
+  });
+
+  it('is refused where there is no room, and a kind keeps its row', () => {
+    const { scene } = standingOnThePile(0, [potion(1), POKE_BALL]);
+    const finds = scene.findsUnderThePack();
+    const [, ball] = finds.left();
+    expect(finds.take(ball.row)).toBe('refused');
+    expect(finds.left()[1]).toEqual(ball);
+  });
+
+  it('is listed once where a search of the pile is open already', () => {
+    const { scene } = standingOnThePile(2);
+    scene.openSearchUnderfoot();
+    expect(lying(scene.findsUnderThePack())).toEqual(['great-ball 1', 'poke-ball 1']);
   });
 });
 

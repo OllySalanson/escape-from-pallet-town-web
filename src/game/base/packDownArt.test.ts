@@ -4,7 +4,7 @@ import { GROUND_TILE, groundRoundHere, packDown, paintPackDown, type PackDownAsk
 import { UNDERFOOT } from './teamRoomArt';
 
 const PACKS = [{ width: 4, height: 3 }, { width: 6, height: 3 }, { width: 6, height: 5 }];
-const LAPTOP: PackDownAsk = { width: 1280, height: 720, ratio: 1, world: 3, touch: false, pack: PACKS[1], team: 1, finds: 0 };
+const LAPTOP: PackDownAsk = { width: 1280, height: 720, ratio: 1, world: 3, touch: false, pack: PACKS[1], team: 1 };
 /** 412x915 and 375x667 with the browser's bar and the home bar off them, the smallest phone there is, and one on its side. */
 const TALL = { ...LAPTOP, width: 412, height: 855, ratio: 2.625, world: 2, touch: true };
 const SMALL = { ...TALL, width: 375, height: 607, ratio: 2 };
@@ -19,7 +19,7 @@ const WINDOWS: Readonly<Record<string, PackDownAsk>> = {
   'a phone on its side': SIDEWAYS,
 };
 const EVERY = Object.entries(WINDOWS).flatMap(([name, ask]) =>
-  PACKS.flatMap((pack) => [1, 2, 3, 4, 5, 6].flatMap((team) => [0, 3, 9].map((finds) => [`${name}, a pack of ${pack.width}x${pack.height}, ${team} on the raid, ${finds} on the ground`, { ...ask, pack, team, finds }] as const))),
+  PACKS.flatMap((pack) => [1, 2, 3, 4, 5, 6].map((team) => [`${name}, a pack of ${pack.width}x${pack.height}, ${team} on the raid`, { ...ask, pack, team }] as const)),
 );
 
 const inside = (inner: Box, outer: Box): boolean =>
@@ -36,7 +36,7 @@ describe('the pack put down on a raid', () => {
       const presses: readonly (readonly [string, Box])[] = [
         ['the squares', room.squares],
         ['the foot', room.foot],
-        ...(room.ground ? [['the ground', room.ground] as const] : []),
+        ['the ground', room.ground],
         ...room.places.map(({ x, y, tall }, at) => [`place ${at}`, { x: x - wide / 2, y: y - tall, width: wide, height: tall + UNDERFOOT }] as const),
       ];
       if (room.places.length !== ask.team || room.width * room.unit > ask.width || room.height * room.unit > ask.height) {
@@ -63,12 +63,22 @@ describe('the pack put down on a raid', () => {
     }
   });
 
-  it('has room in front of the bag for everything that lies there, in every window but the smallest phone', () => {
-    for (const [name, ask] of EVERY.filter(([, { finds }]) => finds > 0)) {
-      const { ground, rows, columns } = packDown(ask);
-      expect(ground, name).not.toBeNull();
-      expect(rows * columns, name).toBeGreaterThanOrEqual(name.startsWith('the smallest phone') ? 1 : ask.finds);
+  it('always keeps a row up against the front of the bag, so a thing put down makes nothing else smaller', () => {
+    // The first film of it, 22 Dec 2026: one POKé BALL put down took the whole picture from three times to twice its size.
+    for (const [name, ask] of EVERY) {
+      const { ground, squares, columns, cell } = packDown(ask);
+      expect(ground.y, name).toBeGreaterThanOrEqual(squares.y + squares.height);
+      expect(ground.height, name).toBe(cell);
+      expect(columns, name).toBeGreaterThanOrEqual(4);
     }
+  });
+
+  it('stands the back row clear of the front one where a phone is tall enough', () => {
+    const back = (ask: PackDownAsk): number => {
+      const { bag, places } = packDown({ ...ask, team: 6 });
+      return bag.y - places[3].y;
+    };
+    expect(back(TALL)).toBeGreaterThan(back(SMALL) + 20);
   });
 
   it('is drawn as big as the raid is on a laptop, with six of them and the pack most are wearing', () => {

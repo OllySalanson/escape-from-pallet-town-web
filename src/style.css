@@ -9266,6 +9266,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .kit-room.is-stacked .kit-press:not(.is-quiet) {
   flex: 1;
 }
+/* With no big one, the quiet ones are where they always are. */
+.pixel-ui .kit-room.is-stacked .kit-press.is-quiet:first-child {
+  margin-left: auto;
+}
 @media (prefers-reduced-motion: reduce) {
   .pixel-ui .bag-pale,
   .pixel-ui .kit-room .kit-more::before,
@@ -9378,8 +9382,15 @@ body.touch-play .menu-overlay.pixel-ui.is-kit.raid-pack {
   right: auto;
   bottom: auto;
 }
-/* A mouse carrying a thing out of the bag: it can be let go on the ground. */
-.pixel-ui .kit-room .pack-ground.is-drag-over {
+/* A mouse carrying a thing out of the bag: it can be let go anywhere on the ground, and the row it will lie in lights. */
+.pixel-ui .kit-room .pack-ground {
+  position: absolute;
+  inset: 0;
+}
+.pixel-ui .kit-room .pack-ground > i {
+  position: absolute;
+}
+.pixel-ui .kit-room .pack-ground.is-drag-over > i {
   box-shadow: inset 0 0 0 calc(var(--u) * 2) #7fdcb6;
 }
 /* A Pokémon riding home in it, in the squares it takes. */

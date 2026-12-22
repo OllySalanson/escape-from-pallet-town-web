@@ -9,11 +9,12 @@
 //     closer; the key that opened it shuts it.
 //
 // Six on the raid and a full pack, one of them caught and riding home in it;
-// `--alone` is a first raid, a partner and what a new save is given. `--before`
+// `--alone` is a first raid, a partner and what a new save is given. `--grass`
+// walks off the town square on to the nearest long grass first. `--before`
 // photographs a build from before 22 Dec 2026, which had a panel for each.
 //
 //   node tools/playtest/packDown.mjs <test-mode build url> <out dir>
-//     [--window=WxH | --device=portrait] [--alone] [--insertion=id] [--before]
+//     [--window=WxH | --device=portrait] [--alone] [--insertion=id] [--grass] [--before]
 import { mkdirSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
@@ -66,6 +67,8 @@ const count = (itemId) => page.evaluate(`${world}.bag.count(${JSON.stringify(ite
 const health = () => page.evaluate(`${world}.party.pokemon.map((p) => p.currentHp).join(',')`);
 const order = () => page.evaluate(`${world}.party.pokemon.map((p) => p.name).join(',')`);
 const clock = () => page.evaluate(`${world}.runSession.manager.remainingMs()`);
+/** Where every hunter is, and what it is about: they stand still while it is open, as the clock does. */
+const hunters = () => page.evaluate(`JSON.stringify((${world}.hunterPackHere()?.hunters ?? []).map((h) => [h.id, h.position, h.mode, h.stepMs, h.timerMs]))`);
 const cursor = () => page.evaluate(`JSON.stringify({ ...document.activeElement?.dataset })`);
 const foot = () => page.evaluate(`document.querySelector('${PACK} [data-hand-card]')?.innerText.replace(/\\s+/g, ' ') ?? ''`);
 
@@ -91,6 +94,21 @@ try {
   for (let box = 0; box < 20 && (await page.evaluate(`${world}.dialogBox.visible`)); box += 1) {
     await press('Space', 500);
   }
+  if (args.includes('--grass')) {
+    // The nearest open ground that is not what they landed on.
+    const off = await page.evaluate(`(() => { const w = ${world}; const { x: ox, y: oy } = w.currentTile; const [under, overlay] = [w.currentMap.layers.ground.tiles, w.currentMap.layers.overlay.tiles];
+      const ground = under.map((row, y) => row.map((tile, x) => ((overlay[y]?.[x] ?? -1) >= 0 ? overlay[y][x] : tile)));
+      const open = (x, y) => [-2, -1, 0, 1, 2].every((dy) => [-2, -1, 0, 1, 2].every((dx) => w.collisionData[y + dy]?.[x + dx] === false && ground[y + dy][x + dx] === ground[y][x]));
+      let best = null;
+      for (let y = oy - 40; y <= oy + 40; y += 1) for (let x = ox - 40; x <= ox + 40; x += 1) {
+        const away = Math.hypot(x - ox, y - oy);
+        if (ground[y]?.[x] !== undefined && ground[y][x] !== ground[oy][ox] && (!best || away < best.away) && open(x, y)) best = { x, y, away };
+      }
+      if (best) { const up = w.player.y - oy * 16; w.currentTile = { x: best.x, y: best.y }; w.setPlayerPosition(best.x * 16, best.y * 16 + up); }
+      return best; })()`);
+    if (!off) fail('no other ground near the landing');
+    await sleep(900);
+  }
   // A raid a few fights in: two of them hurt, one poisoned, one down - and, with a team, one caught and riding home.
   await page.evaluate(`(() => { const party = ${world}.party.pokemon;
     party[0].currentHp = Math.ceil(party[0].maxHp * ${alone ? 0.4 : 0.8});
@@ -111,11 +129,11 @@ try {
     await shot('team');
   } else {
     // By finger or by key, and how many presses it was.
-    const PAD = '.controls-bar [data-key="KeyB"], [data-touch-key="KeyB"], [data-key="KeyB"]';
+    const pad = (code) => `.controls-bar [data-key="${code}"], [data-touch-key="${code}"], [data-key="${code}"]`;
     const wasHealth = await health();
     let presses = 0;
-    if (phone && (await centreOf(page, PAD))) {
-      await tap(PAD, 900);
+    if (phone && (await centreOf(page, pad('KeyB')))) {
+      await tap(pad('KeyB'), 900);
     } else {
       await press('KeyB', 900);
       if (phone) await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
@@ -123,6 +141,7 @@ try {
     presses += 1;
     await until(`Boolean(document.querySelector('${PACK} [data-pack-ground], ${PACK} .bag-pack'))`, 'the bag on the ground');
     const down = await clock();
+    const hunted = await hunters();
     await shot('pack');
     console.log(`opened on ${await cursor()} - ${await foot()}`);
     await (phone ? tap(`${PACK} [data-item="potion"]`) : press('Enter'));
@@ -139,6 +158,7 @@ try {
     if (nowHealth === wasHealth) fail(`the POTION went nowhere: ${wasHealth}`);
     console.log(`a POTION in ${presses} presses: ${wasHealth} -> ${nowHealth}`);
     if ((await clock()) !== down) fail('the raid clock ran');
+    if ((await hunters()) !== hunted) fail('a hunter moved');
 
     // Put down, and had back.
     const thing = 'poke-ball';
@@ -167,10 +187,13 @@ try {
     }
 
     // The team, by its own key.
-    await press('Escape', 600);
-    if (await page.evaluate(sceneIs('bag'))) fail('ESC did not shut it');
-    await press('KeyP', 900);
-    if (phone) await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
+    await (phone ? tap(`${PACK} [data-close]`, 700) : press('Escape', 600));
+    if (await page.evaluate(sceneIs('bag'))) fail(`${phone ? 'the X' : 'ESC'} did not shut it`);
+    const openTeam = async () => {
+      if (phone && (await centreOf(page, pad('KeyP')))) await tap(pad('KeyP'), 900);
+      else await press('KeyP', 900);
+    };
+    await openTeam();
     await shot('team');
     console.log(`P opened on ${await cursor()} - ${await foot()}`);
     if (!alone) {
@@ -191,9 +214,9 @@ try {
     }
     await (phone ? tap(`${PACK} [data-hand="act"], ${PACK} [data-hand="look"]`) : press(alone ? 'Enter' : 'KeyE'));
     await shot('look');
-    await press('Escape');
-    await press('KeyP', 700);
-    if (await page.evaluate(sceneIs('bag'))) fail('P did not shut it');
+    await (phone ? tap(`${PACK} [data-close]`) : press('Escape'));
+    await (phone ? tap(`${PACK} [data-close]`, 700) : press('KeyP', 700));
+    if (await page.evaluate(sceneIs('bag'))) fail(`${phone ? 'the X' : 'P'} did not shut it`);
     const shut = await clock();
     console.log(`the clock: ${Math.round(stoppedAt)} -> ${Math.round(down)} open -> ${Math.round(shut)} shut`);
   }

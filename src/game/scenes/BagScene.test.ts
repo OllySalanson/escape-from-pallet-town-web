@@ -1,362 +1,415 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.stubGlobal('requestAnimationFrame', () => 0);
+vi.stubGlobal('HTMLElement', class {});
 
 vi.mock('phaser', () => ({
   default: {
     Scene: class {},
-    Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } },
+    Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy', PAUSE: 'pause', RESUME: 'resume' } },
   },
 }));
 
-import { audioManager } from '../audio/AudioManager';
-import { Bag } from '../items';
-import { getSpeciesById, Pokemon, PokemonParty } from '../pokemon';
-import { BagScene, packKeys } from './BagScene';
+const played: string[] = [];
+vi.mock('../audio/AudioManager', () => ({
+  audioManager: { play: (name: string) => played.push(name), loadCries: () => Promise.resolve() },
+}));
 
-interface BagInternals {
-  usingItemId?: string;
-  time: { now: number; delayedCall: ReturnType<typeof vi.fn> };
-  menuOverlay: { root: { innerHTML: string } };
-  giveTo(index: number): void;
-  pressItem(itemId: string): void;
-  choosePupil(index: number): void;
-  teachPupil(): void;
-  handleKey(event: Partial<KeyboardEvent>): void;
-}
+import { Bag, type ItemId } from '../items';
+import { getSpeciesById, Pokemon } from '../pokemon';
+import { PrimaryStatus } from '../pokemon/battle/status';
+import { lying, openPack } from './raidPack.testkit';
+
+const mon = (species: string, level: number, hp?: number): Pokemon => {
+  const pokemon = new Pokemon(getSpeciesById(species)!, level);
+  if (hp !== undefined) {
+    pokemon.currentHp = hp;
+  }
+  return pokemon;
+};
+
+beforeEach(() => {
+  played.length = 0;
+});
 
 /**
- * The characters bug hunt (11 Nov 2026) found a stone used at home evolving
- * with only a status line the next press wiped; the raid's pack did the same.
- * Both now hold the evolution on screen until it has been seen.
+ * Firstmate's bar for it (22 Dec 2026): "the screen people open most and in the
+ * most danger, so it has to be as quick as the list was: the same number of
+ * presses to use a potion". B, ENTER, ENTER; on a phone PACK, tap, tap.
  */
-describe('a stone used from the raid pack', () => {
-  it('holds the evolution on screen through the presses straight after it', () => {
-    const pikachu = new Pokemon(getSpeciesById('pikachu')!, 12);
-    const bag = new Bag({ 'thunder-stone': 1 });
-    const scene = Object.create(BagScene.prototype) as BagInternals;
-    Object.assign(scene as unknown as Record<string, unknown>, {
-      bag,
-      party: new PokemonParty([pikachu]),
-      onItemUsed: vi.fn(),
-      time: { now: 0, delayedCall: vi.fn() },
-      menuOverlay: {
-        root: { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [], addEventListener: () => undefined },
-        refocus: vi.fn(),
-        keepCursorIn: vi.fn(),
-      },
-    });
-    scene.usingItemId = 'thunder-stone';
+describe('a POTION in a hurry', () => {
+  it('is ENTER twice once the bag is down, in whoever is hurt', () => {
+    const hurt = mon('pidgey', 9, 4);
+    const pack = openPack(new Bag({ 'poke-ball': 3, potion: 2 }), [mon('charmander', 9), hurt]);
+    expect(pack.cursor()).toBe('item:potion');
+    pack.press('Enter');
+    expect(pack.cursor()).toBe('member:1');
+    expect(pack.scope()).toBe('[data-target]');
+    pack.press('Enter');
+    expect(hurt.currentHp).toBeGreaterThan(4);
+    expect(played).toEqual(['select', 'heal']);
+    expect(pack.used).toHaveBeenCalled();
+    // The next one, for whoever is next.
+    expect(pack.cursor()).toBe('item:potion');
+  });
 
-    scene.giveTo(0);
+  it('is two taps by finger', () => {
+    const hurt = mon('pidgey', 9, 4);
+    const pack = openPack(new Bag({ potion: 1 }), [mon('charmander', 9), hurt]);
+    pack.tap('[data-item="potion"]');
+    pack.tap('[data-member="1"]');
+    expect(hurt.currentHp).toBeGreaterThan(4);
+  });
 
-    expect(pikachu.base.id).toBe('raichu');
-    expect(bag.count('thunder-stone')).toBe(0);
-    const moment = scene.menuOverlay.root.innerHTML;
-    expect(moment).toContain('data-evolve-moment');
-    expect(moment).toContain('Congratulations! Your Pikachu evolved into Raichu!');
-    scene.handleKey({ key: 'Enter', repeat: true, preventDefault: vi.fn() });
-    scene.handleKey({ key: 'Enter', repeat: false, preventDefault: vi.fn() });
-    expect(scene.menuOverlay.root.innerHTML).toContain('data-evolve-moment');
+  it('looks before it uses, where a finger taps a thing the cursor is not on', () => {
+    const pack = openPack(new Bag({ potion: 1, antidote: 1 }), [mon('pidgey', 9, 4)]);
+    pack.tap('[data-item="antidote"]');
+    expect(pack.foot()).toContain('ANTIDOTE');
+    expect(pack.scene.usingItemId).toBeUndefined();
+    pack.tap('[data-item="potion"]');
+    pack.tap('[data-item="potion"]');
+    expect(pack.scene.usingItemId).toBe('potion');
+  });
+
+  it('is put down again by ESC, and stays with the thing that was held up', () => {
+    const pack = openPack(new Bag({ potion: 1 }), [mon('pidgey', 9, 4)]);
+    pack.press('Enter');
+    pack.press('Escape');
+    expect(pack.scene.usingItemId).toBeUndefined();
+    expect(pack.cursor()).toBe('item:potion');
+    expect(pack.scene.close).not.toHaveBeenCalled();
+    pack.press('Escape');
+    expect(pack.scene.close).toHaveBeenCalledOnce();
+  });
+
+  it('is refused at once where nobody is hurt, and spends nothing', () => {
+    const bag = new Bag({ potion: 1 });
+    const pack = openPack(bag, [mon('pidgey', 9)]);
+    expect(pack.foot()).toContain('Not needed');
+    pack.press('Enter');
+    expect(pack.scene.usingItemId).toBeUndefined();
+    expect(played).toEqual(['denied']);
+    expect(bag.count('potion')).toBe(1);
+  });
+
+  it('stays held up when it is offered to somebody it is no use to', () => {
+    const [well, hurt] = [mon('charmander', 9), mon('pidgey', 9, 4)];
+    const bag = new Bag({ potion: 1 });
+    const pack = openPack(bag, [well, hurt]);
+    pack.press('Enter');
+    pack.goTo('[data-target="0"]');
+    expect(pack.foot()).toContain('Full HP');
+    pack.press('Enter');
+    expect(bag.count('potion')).toBe(1);
+    expect(pack.scene.usingItemId).toBe('potion');
   });
 });
 
 /**
- * The playtest of PRs 490-508 (11 Nov 2026) found two quick ENTERs on a stone
- * at home evolving the first Pokémon on a list nobody saw; the raid pack's
- * recipient list is the same shape. The second press of a double-tap gives
- * nothing to anybody.
+ * The overnight tests found two quick presses giving away what one had only
+ * asked about, once to a Pokémon on a list nobody saw. The second press of a
+ * double-tap gives nothing to anybody.
  */
-describe('a double press in the raid pack', () => {
-  function packWith(bag: Bag, ...party: Pokemon[]): BagInternals {
-    const scene = Object.create(BagScene.prototype) as BagInternals;
-    Object.assign(scene as unknown as Record<string, unknown>, {
-      bag,
-      party: new PokemonParty(party),
-      onItemUsed: vi.fn(),
-      time: { now: 0, delayedCall: vi.fn() },
-      menuOverlay: {
-        root: { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [], addEventListener: () => undefined },
-        refocus: vi.fn(),
-        keepCursorIn: vi.fn(),
-        focus: vi.fn(),
-      },
-    });
-    return scene;
-  }
-
-  it('opens the list of who it is for and evolves nobody on the second press', () => {
-    const eevee = new Pokemon(getSpeciesById('eevee')!, 20);
-    const pikachu = new Pokemon(getSpeciesById('pikachu')!, 20);
+describe('the second press of a double-tap', () => {
+  it('evolves nobody', () => {
+    const [eevee, pikachu] = [mon('eevee', 20), mon('pikachu', 20)];
     const bag = new Bag({ 'thunder-stone': 1 });
-    const scene = packWith(bag, eevee, pikachu);
-    scene.time.now = 1_000;
-    scene.pressItem('thunder-stone');
-    scene.time.now = 1_080;
-    scene.giveTo(0);
-
+    const pack = openPack(bag, [eevee, pikachu]);
+    pack.press('Enter');
+    pack.press('Enter', 80);
     expect(eevee.base.id).toBe('eevee');
     expect(bag.count('thunder-stone')).toBe(1);
-    expect(scene.usingItemId).toBe('thunder-stone');
-
-    scene.time.now = 1_600;
-    scene.giveTo(1);
+    pack.goTo('[data-target="1"]');
+    pack.press('Enter');
     expect(pikachu.base.id).toBe('raichu');
     expect(bag.count('thunder-stone')).toBe(0);
   });
 
   it('reads no disc on the press straight after the pupil was chosen', () => {
-    const pikachu = new Pokemon(getSpeciesById('pikachu')!, 5);
     const bag = new Bag({ 'tm23-iron-tail': 1 });
-    const scene = packWith(bag, pikachu);
-    scene.time.now = 1_000;
-    scene.pressItem('tm23-iron-tail');
-    scene.time.now = 1_600;
-    scene.choosePupil(0);
-    scene.time.now = 1_680;
-    scene.teachPupil();
+    const pack = openPack(bag, [mon('pikachu', 5)]);
+    pack.press('Enter');
+    // Out of the bag and into the menus' own screen, which has its own cursor.
+    expect(pack.scope()).toBeNull();
+    pack.scene.time.now += 600;
+    pack.root.querySelector('[data-pupil="0"]')!.onclick!();
+    pack.scene.time.now += 80;
+    pack.root.querySelector('[data-teach]')!.onclick!();
     expect(bag.count('tm23-iron-tail')).toBe(1);
-
-    scene.time.now = 2_200;
-    scene.teachPupil();
+    pack.scene.time.now += 600;
+    pack.root.querySelector('[data-teach]')!.onclick!();
     expect(bag.count('tm23-iron-tail')).toBe(0);
   });
 });
 
-/**
- * A Repel is sprayed straight from its row, as FireRed's is used from the bag:
- * there is nobody to choose. The raid says whether it took (`world/repel.ts`),
- * and only a spray that took spends one - a second press while it works is
- * refused and keeps the can.
- */
-describe('a Repel sprayed from the raid pack', () => {
-  function packWithRepel(spray: ReturnType<typeof vi.fn>): BagInternals & { bag: Bag } {
-    const scene = Object.create(BagScene.prototype) as BagInternals & { bag: Bag };
-    Object.assign(scene as unknown as Record<string, unknown>, {
-      bag: new Bag({ repel: 2 }),
-      party: new PokemonParty([new Pokemon(getSpeciesById('pikachu')!, 12)]),
-      onItemUsed: vi.fn(),
-      repel: { spray },
-      time: { now: 0, delayedCall: vi.fn() },
-      menuOverlay: {
-        root: { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [], addEventListener: () => undefined },
-        refocus: vi.fn(),
-        keepCursorIn: vi.fn(),
-        focus: vi.fn(),
-      },
-    });
-    return scene;
-  }
+/** A stone's evolution was a line the next press wiped (the characters bug hunt, 11 Nov 2026). */
+describe('a stone', () => {
+  it('holds the evolution on screen through the presses straight after it', () => {
+    const pikachu = mon('pikachu', 12);
+    const pack = openPack(new Bag({ 'thunder-stone': 1 }), [pikachu]);
+    pack.press('Enter');
+    pack.press('Enter');
+    expect(pikachu.base.id).toBe('raichu');
+    expect(pack.root.innerHTML).toContain('data-evolve-moment');
+    expect(pack.root.innerHTML).toContain('Congratulations! Your Pikachu evolved into Raichu!');
+    pack.press('Enter', 10);
+    expect(pack.root.innerHTML).toContain('data-evolve-moment');
+  });
+});
 
-  it('sprays on the row’s own press, spends one, and says what it keeps away', () => {
+/** Done there and then, with nobody to choose, and the raid says whether it took (`world/repel.ts`). */
+describe('a REPEL', () => {
+  it('is sprayed by its own press, spends one, and says so', () => {
     const spray = vi.fn(() => ({ used: true, message: 'Used the Repel.' }));
-    const scene = packWithRepel(spray);
-
-    scene.pressItem('repel');
-
+    const bag = new Bag({ repel: 2 });
+    const pack = openPack(bag, [mon('pikachu', 12)], { repel: { spray } });
+    pack.press('Enter');
     expect(spray).toHaveBeenCalledWith(expect.objectContaining({ id: 'repel' }));
-    expect(scene.bag.count('repel')).toBe(1);
-    expect(scene.menuOverlay.root.innerHTML).toContain('Used the Repel.');
-    expect(scene.usingItemId).toBeUndefined();
+    expect(bag.count('repel')).toBe(1);
+    expect(pack.foot()).toContain('Used the Repel.');
   });
 
   it('keeps the can when the raid refuses it', () => {
-    const scene = packWithRepel(vi.fn(() => ({ used: false, message: 'But the effects of a Repel lingered from earlier.' })));
-
-    scene.pressItem('repel');
-
-    expect(scene.bag.count('repel')).toBe(2);
-    expect(scene.menuOverlay.root.innerHTML).toContain('But the effects of a Repel lingered from earlier.');
+    const bag = new Bag({ repel: 2 });
+    const pack = openPack(bag, [mon('pikachu', 12)], { repel: { spray: () => ({ used: false, message: 'But the effects of a Repel lingered from earlier.' }) } });
+    pack.press('Enter');
+    expect(bag.count('repel')).toBe(2);
+    expect(pack.foot()).toContain('But the effects of a Repel lingered from earlier.');
   });
 });
 
-/**
- * The phone hunt, 9 Dec 2026: the raid pack's help said "R turns it" on every
- * square, and a phone has no R - its pad offers a screen's letter keys off the
- * keys line, which named none. JOY's MEDICINE BAG (1x2) could be turned only
- * by TIDY, which throws the player's own layout away.
- */
-describe('turning a thing in the raid pack', () => {
-  function packOf(bag: Bag): BagInternals & { render(): void } {
-    const scene = Object.create(BagScene.prototype) as BagInternals & { render(): void };
-    Object.assign(scene as unknown as Record<string, unknown>, {
-      bag,
-      party: new PokemonParty([new Pokemon(getSpeciesById('squirtle')!, 5)]),
-      onItemUsed: vi.fn(),
-      time: { now: 0, delayedCall: vi.fn() },
-      menuOverlay: {
-        root: { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener: () => undefined },
-        refocus: vi.fn(),
-        keepCursorIn: vi.fn(),
-        focus: vi.fn(),
-      },
-    });
-    scene.render();
-    return scene;
-  }
-  const keysLine = (html: string) => /data-keys="([^"]*)"/.exec(html)?.[1];
-  const pieceHelp = (html: string, piece: string) => new RegExp(`data-grid-piece="${piece}"[^>]*data-help="([^"]*)"`).exec(html)?.[1];
+describe('a thing that is spent somewhere else', () => {
+  it.each([
+    ['old-rod', 'Face open water'],
+    ['pickaxe', 'Face the rubble'],
+    ['ranger-pack', 'worn from base'],
+    ['lockpick', 'locked crate'],
+    ['card-key', 'locked gate'],
+    ['oaks-parcel', 'Carry it home'],
+    ['pika-cushion', 'THE BOLTHOLE'],
+    ['poke-ball', 'Thrown in a fight'],
+  ] as const)('%s says where along the foot, offers no press for it, and shakes its head at ENTER', (itemId, where) => {
+    const pack = openPack(new Bag({ [itemId]: 1 }), [mon('rattata', 10, 3)]);
+    expect(pack.foot()).toContain(where);
+    expect(pack.foot()).not.toContain('ENTER');
+    pack.press('Enter');
+    expect(pack.scene.usingItemId).toBeUndefined();
+    expect(played).toEqual(['denied']);
+  });
+});
 
-  // The first-hour test, 12 Dec 2026: with JOY's MEDICINE BAG in a first
-  // raid's pack the line named all five keys wherever the cursor was, and at
-  // 1280x720 it ran past the panel's edge as "ESC ..." for four players of five.
-  it('names R on the keys line, and so TURN on the pad, only on a thing that turns', () => {
-    expect(packKeys({ drops: true, turns: false })).toBe('ARROWS move · ENTER use · X drop · ESC back');
-    expect(packKeys({ drops: true, turns: true })).toBe('ARROWS move · ENTER use · R turn · ESC back');
-    expect(packKeys({ drops: false, turns: true })).toBe('ARROWS move · ENTER use · R turn · ESC back');
-    expect(packKeys({ drops: false, turns: false })).toBe('ARROWS move · ENTER use · ESC back');
+/** The two halves are one place, and each key shuts what it opened. */
+describe('B and P', () => {
+  it('open it on the things and on the team, and shut it again', () => {
+    for (const [at, key, first] of [['bag', 'b', 'item:antidote'], ['team', 'p', 'member:0']] as const) {
+      const pack = openPack(new Bag({ antidote: 1 }), [mon('pidgey', 9)], { at });
+      expect(pack.cursor()).toBe(first);
+      pack.press(key);
+      expect(pack.scene.close).toHaveBeenCalledOnce();
+    }
   });
 
-  it('never names more than one letter, so the line fits the side panel at 1280x720', () => {
-    // 220 of the panel's units are the line's at every size (232 less 6 a side,
-    // `style.css`); the five-key line took 229. A line is never longer than the
-    // longest of these, measured whole in the window at 1280x720
-    // (`tools/playtest/packKeysFit.mjs`).
-    for (const drops of [false, true]) {
-      for (const turns of [false, true]) {
-        expect(packKeys({ drops, turns }).split(' · ')).toHaveLength(drops || turns ? 4 : 3);
+  it('go over to the other half rather than out', () => {
+    const pack = openPack(new Bag({ antidote: 1 }), [mon('pidgey', 9)], { at: 'bag' });
+    pack.press('p');
+    expect(pack.scene.close).not.toHaveBeenCalled();
+    expect(pack.cursor()).toBe('member:0');
+    pack.press('p');
+    expect(pack.scene.close).toHaveBeenCalledOnce();
+  });
+
+  it('do nothing while the key that opened it is still held', () => {
+    const pack = openPack(new Bag({ antidote: 1 }), [mon('pidgey', 9)]);
+    pack.scene.handleKey({ key: 'b', repeat: true, preventDefault: vi.fn() });
+    expect(pack.scene.close).not.toHaveBeenCalled();
+  });
+
+  it('have somebody to stand on with an empty bag', () => {
+    expect(openPack(new Bag(), [mon('pidgey', 9)]).cursor()).toBe('member:0');
+  });
+});
+
+describe('who goes first', () => {
+  const three = (): readonly Pokemon[] => [mon('pidgey', 5), mon('rattata', 6), mon('oddish', 7)];
+
+  it('is whoever is pressed: they trade places with the one who was, and nobody else moves', () => {
+    for (const how of ['key', 'finger', 'mouse'] as const) {
+      const team = three();
+      const pack = openPack(new Bag(), team, { at: 'team' });
+      if (how === 'key') {
+        pack.goTo('[data-member="2"]');
+        pack.press('Enter');
+      } else if (how === 'finger') {
+        pack.tap('[data-member="2"]');
+        pack.tap('[data-member="2"]');
+      } else {
+        // A mouse has looked at them by resting there.
+        pack.root.querySelector('[data-member="2"]')!.onclick!();
       }
+      expect((pack.scene as unknown as { party: { pokemon: Pokemon[] } }).party.pokemon, how).toEqual([team[2], team[1], team[0]]);
+      expect(pack.cursor()).toBe('member:0');
+      expect(pack.used).toHaveBeenCalled();
     }
   });
 
-  it('names on a tile the letter its keys line names: R on a thing that turns, X on the rest', () => {
-    const html = packOf(new Bag({ potion: 2, 'medicine-bag': 1 })).menuOverlay.root.innerHTML;
-    const tileHelp = (item: string) => new RegExp(`data-item="${item}"[^>]*data-help="([^"]*)"`).exec(html)?.[1];
-    expect(tileHelp('medicine-bag')).toMatch(/ R turns it\.$/);
-    expect(tileHelp('potion')).toMatch(/ X drops one Potion\.$/);
+  it('is nobody who has fainted', () => {
+    const team = [mon('pidgey', 5), mon('rattata', 6, 0)];
+    const pack = openPack(new Bag(), team, { at: 'team' });
+    pack.goTo('[data-member="1"]');
+    expect(pack.foot()).toContain('Fainted');
+    pack.press('Enter');
+    expect((pack.scene as unknown as { party: { pokemon: Pokemon[] } }).party.pokemon).toEqual(team);
+    expect(pack.scene.dropAnswer({ kind: 'member', id: '1' }, { kind: 'member', id: '0' })).toEqual({ ok: false });
+    expect(pack.scene.dropAnswer({ kind: 'member', id: '0' }, { kind: 'member', id: '1' })).toEqual({ ok: false });
   });
 
-  it('draws the line with no letter keys before anything is under the cursor', () => {
-    expect(keysLine(packOf(new Bag({ potion: 2, 'medicine-bag': 1 })).menuOverlay.root.innerHTML)).toBe('ARROWS move · ENTER use · ESC back');
-  });
-
-  it('says R turns it on a piece that turns, and not on a square', () => {
-    const html = packOf(new Bag({ potion: 2, 'medicine-bag': 1 })).menuOverlay.root.innerHTML;
-    expect(pieceHelp(html, 'item:0:medicine-bag')).toBe('ENTER picks this up and puts it down · arrows carry it · R turns it · ESC puts it back.');
-    expect(pieceHelp(html, 'item:0:potion')).toBe('ENTER picks this up and puts it down · arrows carry it · ESC puts it back.');
+  it('looks closer at the one who is first already, and at anybody by E', () => {
+    const pack = openPack(new Bag(), three(), { at: 'team' });
+    pack.press('Enter');
+    expect(pack.root.querySelector('[data-look]')).not.toBeNull();
+    pack.press('ArrowRight');
+    expect(pack.cursor()).toBe('member:1');
+    expect(pack.scene.looking).toBe(true);
+    pack.press('Escape');
+    expect(pack.root.querySelector('[data-look]')).toBeNull();
+    expect(pack.scene.close).not.toHaveBeenCalled();
+    pack.press('e');
+    expect(pack.scene.looking).toBe(true);
   });
 });
 
-/**
- * The card under the raid pack's list answers for the thing the cursor is on,
- * and a piece in the squares is a thing too: with the MEDICINE BAG in hand
- * the card stayed on the Potion first in the list, and its DROP ONE (X) was a
- * dead key there (the phone hunt, 9 Dec 2026).
- */
-describe("the raid pack's card for a piece in the squares", () => {
-  class StandIn {
-    public readonly dataset: Record<string, string>;
-    public constructor(dataset: Record<string, string>) {
-      this.dataset = dataset;
-    }
-    public closest(selector: string): StandIn | null {
-      return selector === '[data-grid-piece][data-shows]' ? this : null;
-    }
-  }
+/** Fills every square of a pack, so nothing more goes in however it is laid out. */
+function fullPack(): Bag {
+  const bag = new Bag();
+  while (bag.add('parts-crate', 1));
+  while (bag.add('potion', 1));
+  expect(bag.takeFind('leftovers', 1)).toBe('refused');
+  return bag;
+}
 
-  function packOf(bag: Bag, held = false): BagInternals & { render(): void; onItemDropped: ReturnType<typeof vi.fn> } {
-    const scene = Object.create(BagScene.prototype) as BagInternals & { render(): void; onItemDropped: ReturnType<typeof vi.fn> };
-    Object.assign(scene as unknown as Record<string, unknown>, {
-      bag,
-      party: new PokemonParty([new Pokemon(getSpeciesById('squirtle')!, 5)]),
-      onItemUsed: vi.fn(),
-      onItemDropped: vi.fn(),
-      time: { now: 0, delayedCall: vi.fn() },
-      arrangingValue: { held: held ? { owner: 'pack', ref: { kind: 'item', itemId: 'potion', index: 0 } } : undefined, handleKey: () => false, ghostFor: () => undefined, attach: () => undefined },
-      menuOverlay: {
-        root: { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener: () => undefined, contains: () => true },
-        refocus: vi.fn(),
-        keepCursorIn: vi.fn(),
-        focus: vi.fn(),
-        moveCursor: () => false,
-      },
-    });
-    scene.render();
-    return scene;
-  }
-  const pressX = (scene: BagInternals, on: StandIn) => {
-    vi.stubGlobal('HTMLElement', StandIn);
-    vi.stubGlobal('document', { activeElement: on });
-    try {
-      scene.handleKey({ key: 'x', repeat: false, ctrlKey: false, metaKey: false, altKey: false, preventDefault: vi.fn() });
-    } finally {
-      vi.unstubAllGlobals();
-      vi.stubGlobal('requestAnimationFrame', () => 0);
-    }
-  };
-
-  it('is the card of the kind a piece is, which the cursor on it shows', () => {
-    const html = packOf(new Bag({ potion: 2, 'medicine-bag': 1 })).menuOverlay.root.innerHTML;
-    expect(/data-grid-piece="item:0:medicine-bag"[^>]*data-shows="medicine-bag"/.test(html)).toBe(true);
-    expect(/data-grid-piece="item:0:potion"[^>]*data-shows="potion"/.test(html)).toBe(true);
-    expect(html).toContain('data-shown-by="medicine-bag"');
+describe('a piece of gear', () => {
+  it('is given from the bag, to whoever has nothing to hold first', () => {
+    const [holding, free] = [mon('pidgey', 5), mon('rattata', 5)];
+    holding.giveHeldItem('quick-claw');
+    const bag = new Bag({ leftovers: 1 });
+    const pack = openPack(bag, [holding, free]);
+    pack.press('Enter');
+    expect(pack.cursor()).toBe('member:1');
+    pack.press('Enter');
+    expect(free.heldItemId).toBe('leftovers');
+    expect(bag.count('leftovers')).toBe(0);
   });
 
-  it('drops one of the piece the cursor is on with X, as its card says', () => {
-    const bag = new Bag({ potion: 2, 'medicine-bag': 1 });
-    const scene = packOf(bag);
-    pressX(scene, new StandIn({ gridPiece: 'item:0:potion', shows: 'potion' }));
+  it('is taken back by T, up close', () => {
+    const pidgey = mon('pidgey', 5);
+    pidgey.giveHeldItem('leftovers');
+    const bag = new Bag();
+    const pack = openPack(bag, [pidgey], { at: 'team' });
+    pack.press('Enter');
+    pack.press('t');
+    expect(pidgey.heldItemId).toBeNull();
+    expect(bag.count('leftovers')).toBe(1);
+  });
+
+  it('stays on its holder when the bag has no room to take it back', () => {
+    // Playtests 25 G1 and 29 B3: TAKE into a full pack destroyed the gear.
+    const pidgey = mon('pidgey', 5);
+    pidgey.giveHeldItem('leftovers');
+    const bag = fullPack();
+    const before = bag.toJSON();
+    const pack = openPack(bag, [pidgey], { at: 'team' });
+    pack.press('Enter');
+    pack.press('t');
+    expect(pidgey.heldItemId).toBe('leftovers');
+    expect(bag.toJSON()).toEqual(before);
+    expect(pack.foot()).toContain('No room in the bag for the LEFTOVERS.');
+  });
+
+  it('swaps in a full bag without losing the piece that comes off', () => {
+    const pidgey = mon('pidgey', 5);
+    pidgey.giveHeldItem('leftovers');
+    const bag = fullPack();
+    bag.remove('potion', 1);
+    expect(bag.add('quick-claw', 1)).toBe(true);
+    const pack = openPack(bag, [pidgey]);
+    pack.goTo('[data-item="quick-claw"]');
+    pack.press('Enter');
+    pack.press('Enter');
+    expect(pidgey.heldItemId).toBe('quick-claw');
+    expect(bag.count('quick-claw')).toBe(0);
+    expect(bag.count('leftovers')).toBe(1);
+  });
+});
+
+describe('putting a thing down', () => {
+  it('is X, one at a time, and the raid is told', () => {
+    const bag = new Bag({ potion: 3 });
+    const pack = openPack(bag, [mon('rattata', 10)]);
+    pack.press('x');
+    pack.press('x');
     expect(bag.count('potion')).toBe(1);
-    expect(scene.onItemDropped).toHaveBeenCalledWith('potion', 1);
+    expect(pack.dropped.mock.calls).toEqual([['potion', 1], ['potion', 1]]);
   });
 
-  it('drops nothing while a piece is in the hand, and says so', () => {
-    const played = vi.spyOn(audioManager, 'play').mockImplementation(() => false);
-    const bag = new Bag({ potion: 2, 'medicine-bag': 1 });
-    const scene = packOf(bag, true);
-    pressX(scene, new StandIn({ gridPiece: 'item:0:medicine-bag', shows: 'medicine-bag' }));
-    expect(bag.count('medicine-bag')).toBe(1);
-    expect(bag.count('potion')).toBe(2);
-    expect(scene.onItemDropped).not.toHaveBeenCalled();
-    expect(played).toHaveBeenCalledWith('denied');
-    played.mockRestore();
+  it('is the bundle that frees a square for money, and the foot says how much', () => {
+    const bag = new Bag({ money: 300, potion: 1 });
+    const pack = openPack(bag, [mon('rattata', 10)]);
+    pack.goTo('[data-item="money"]');
+    expect(pack.foot()).toContain('Drop ₽50');
+    pack.press('x');
+    expect(bag.count('money')).toBe(250);
+    expect(pack.dropped).toHaveBeenCalledWith('money', 50);
+  });
+
+  it('does nothing more once the last of a thing has gone, until the cursor is moved', () => {
+    // The overnight retest's key masher (23 Nov 2026): the cursor landed on the money, and the next X put down every Pokédollar.
+    const bag = new Bag({ potion: 1, money: 35 });
+    const pack = openPack(bag, [mon('rattata', 10, 3)]);
+    pack.press('x');
+    expect(bag.count('potion')).toBe(0);
+    pack.goTo('[data-item="money"]');
+    pack.press('x');
+    expect(bag.count('money')).toBe(35);
+    expect(pack.foot()).toContain('That was the last POTION.');
+    // Pointed at by a finger, it goes.
+    pack.tap('[data-item="money"]');
+    pack.press('x');
+    expect(bag.count('money')).toBe(0);
+  });
+
+  it('is letting go of it over the ground, for a mouse: as many as were carried', () => {
+    const bag = new Bag({ money: 300 });
+    const pack = openPack(bag, [mon('rattata', 10)]);
+    const ground = pack.root.querySelector('[data-pack-ground]')!;
+    expect(pack.scene.letGoOver({ kind: 'item', itemId: 'money', index: 0 }, ground)).toBe(true);
+    expect(pack.dropped).toHaveBeenCalledWith('money', 250);
   });
 });
 
-/**
- * The usability test of 12 Dec 2026: on USE POTION ON, Leo pressed Down from
- * PIDGEY's card, the cursor went into the pack's squares, and ENTER there
- * picked up a Great Ball. Three tries, and PIDGEY was left at 7/13. While the
- * pack asks who gets an item, the keys walk the cards and nothing else.
- */
-describe('the cursor while the pack asks who gets an item', () => {
-  function packWith(bag: Bag, ...party: Pokemon[]): BagInternals & { menuOverlay: { keepCursorIn: ReturnType<typeof vi.fn> } } {
-    const scene = Object.create(BagScene.prototype) as BagInternals & { menuOverlay: { keepCursorIn: ReturnType<typeof vi.fn> } };
-    Object.assign(scene as unknown as Record<string, unknown>, {
-      bag,
-      party: new PokemonParty(party),
-      onItemUsed: vi.fn(),
-      time: { now: 0, delayedCall: vi.fn() },
-      menuOverlay: {
-        root: { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener: () => undefined },
-        refocus: vi.fn(),
-        focus: vi.fn(),
-        keepCursorIn: vi.fn(),
-      },
-    });
-    return scene;
-  }
-  const lastScope = (scene: { menuOverlay: { keepCursorIn: ReturnType<typeof vi.fn> } }): unknown => scene.menuOverlay.keepCursorIn.mock.lastCall?.[0] as unknown;
-
-  it('keeps the keys on the cards for a Potion, and lets them go again on the way back', () => {
-    const charmander = new Pokemon(getSpeciesById('charmander')!, 5);
-    const pidgey = new Pokemon(getSpeciesById('pidgey')!, 2);
-    pidgey.currentHp = 7;
-    const scene = packWith(new Bag({ potion: 2, 'great-ball': 1 }), charmander, pidgey);
-
-    scene.pressItem('potion');
-    expect(scene.menuOverlay.root.innerHTML).toContain('data-target="1"');
-    expect(lastScope(scene)).toBe('[data-target]');
-
-    (scene as unknown as { stopUsing(): void }).stopUsing();
-    expect(scene.usingItemId).toBeUndefined();
-    expect(lastScope(scene)).toBeNull();
+describe('a mouse letting a thing go over somebody', () => {
+  it('gives it, or says why not and keeps it', () => {
+    const [well, hurt] = [mon('charmander', 9), mon('pidgey', 9, 4)];
+    const bag = new Bag({ potion: 2 });
+    const pack = openPack(bag, [well, hurt]);
+    pack.scene.letGoOver({ kind: 'item', itemId: 'potion', index: 0 }, pack.root.querySelector('[data-member="0"]')!);
+    expect(bag.count('potion')).toBe(2);
+    expect(pack.foot()).toContain("It won't have any effect.");
+    pack.scene.letGoOver({ kind: 'item', itemId: 'potion', index: 0 }, pack.root.querySelector('[data-member="1"]')!);
+    expect(bag.count('potion')).toBe(1);
+    expect(hurt.currentHp).toBeGreaterThan(4);
   });
 
-  it('leaves the teaching screen, which has no pack beside it, to its own cursor', () => {
-    const scene = packWith(new Bag({ 'tm23-iron-tail': 1 }), new Pokemon(getSpeciesById('pikachu')!, 5));
-    scene.pressItem('tm23-iron-tail');
-    expect(lastScope(scene)).toBeNull();
+  it('only asks, with a disc: reading one cannot be undone', () => {
+    const bag = new Bag({ 'tm23-iron-tail': 1 });
+    const pack = openPack(bag, [mon('pikachu', 5)]);
+    pack.scene.letGoOver({ kind: 'item', itemId: 'tm23-iron-tail', index: 0 }, pack.root.querySelector('[data-member="0"]')!);
+    expect(pack.root.querySelector('[data-teach]')).not.toBeNull();
+    expect(bag.count('tm23-iron-tail')).toBe(1);
+  });
+
+  it('leaves a ball where it was', () => {
+    const pack = openPack(new Bag({ 'poke-ball': 1 }), [mon('pikachu', 5)]);
+    expect(pack.scene.letGoOver({ kind: 'item', itemId: 'poke-ball', index: 0 }, pack.root.querySelector('[data-member="0"]')!)).toBe(false);
   });
 });
 
@@ -365,87 +418,60 @@ describe('the cursor while the pack asks who gets an item', () => {
  * and its panel stood over the list of what that was: "The pack opens on top of
  * the list you are making room for" (a player of many hours, 22 Dec 2026).
  */
-describe('the pack opened over what it is making room for', () => {
-  interface Finding extends BagInternals {
-    render(): void;
-    takeFind(row: number): void;
-    dropOne(itemId: string): void;
-    dropAnswer(source: { kind: string; id: string }, target: { kind: string; id: string }): unknown;
-    status?: string;
-    close: ReturnType<typeof vi.fn>;
-  }
-
-  function packOver(bag: Bag, take: (row: number) => 'taken' | 'refused' | 'over', left: () => readonly { row: number; itemId: 'potion' | 'poke-ball'; quantity: number }[]): Finding {
-    const partner = new Pokemon(getSpeciesById('squirtle')!, 8);
-    const scene = Object.create(BagScene.prototype) as Finding;
-    Object.assign(scene as unknown as Record<string, unknown>, {
-      bag,
-      party: new PokemonParty([partner]),
-      partner,
-      finds: { title: "MEOWTH'S HOARD", left, take },
-      onItemUsed: vi.fn(),
-      close: vi.fn(),
-      time: { now: 0, delayedCall: vi.fn() },
-      menuOverlay: {
-        root: { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [], addEventListener: () => undefined },
-        refocus: vi.fn(),
-        keepCursorIn: vi.fn(),
-      },
-    });
-    return scene;
-  }
-  const tile = (html: string): string => /<button class="px-item-tile[^>]*data-take="2"[^>]*>/.exec(html)?.[0] ?? '';
-
-  it('draws what is left beside the squares, dark until it would go in', () => {
+describe('what lies in front of the bag', () => {
+  it('is dark until it would go in, and lights as room is made', () => {
     // A pack of two squares, and both of them full.
-    const bag = new Bag({ antidote: 2 }, { width: 2, height: 1 });
-    const scene = packOver(bag, () => 'refused', () => [{ row: 2, itemId: 'poke-ball', quantity: 3 }]);
-    scene.render();
-
-    expect(scene.menuOverlay.root.innerHTML).toContain("MEOWTH'S HOARD");
-    expect(scene.menuOverlay.root.innerHTML).toContain('×3');
-    expect(scene.menuOverlay.root.innerHTML).not.toContain('pack-partner');
-    expect(tile(scene.menuOverlay.root.innerHTML)).toContain('no-room');
-    expect(scene.dropAnswer({ kind: 'find', id: '2' }, { kind: 'pack', id: 'squares' })).toMatchObject({ ok: false });
-
-    scene.dropOne('antidote');
-    expect(tile(scene.menuOverlay.root.innerHTML)).not.toBe('');
-    expect(tile(scene.menuOverlay.root.innerHTML)).not.toContain('no-room');
-    expect(scene.dropAnswer({ kind: 'find', id: '2' }, { kind: 'pack', id: 'squares' })).toEqual({ ok: true });
+    const pack = openPack(new Bag({ antidote: 2 }, { width: 2, height: 1 }), [mon('squirtle', 8)], { finds: lying([{ row: 2, itemId: 'poke-ball', quantity: 3 }]) });
+    const ball = (): string => pack.root.querySelector('[data-take="2"]')?.attributes.get('class') ?? '';
+    expect(ball()).toContain('no-room');
+    expect(pack.root.innerHTML).toContain('<b>3</b>');
+    expect(pack.scene.dropAnswer({ kind: 'find', id: '2' }, { kind: 'pack', id: 'squares' })).toEqual({ ok: false });
+    pack.press('x');
+    expect(ball()).not.toContain('no-room');
+    expect(pack.scene.dropAnswer({ kind: 'find', id: '2' }, { kind: 'pack', id: 'squares' })).toEqual({ ok: true });
   });
 
-  it('takes one there and stays open, and is the partner’s again once nothing is left', () => {
-    let left = 1;
-    const scene = packOver(
-      new Bag(),
-      () => {
-        left -= 1;
-        return 'taken';
-      },
-      () => (left > 0 ? [{ row: 2, itemId: 'potion', quantity: left }] : []),
-    );
-    scene.render();
-    scene.takeFind(2);
-
-    expect(scene.close).not.toHaveBeenCalled();
-    expect(scene.menuOverlay.root.innerHTML).not.toContain("MEOWTH'S HOARD");
-    expect(scene.menuOverlay.root.innerHTML).toContain('pack-partner');
+  it('goes in at one press, and the bag stays open', () => {
+    const things = [{ row: 2, itemId: 'potion' as ItemId, quantity: 1 }];
+    const pack = openPack(new Bag(), [mon('squirtle', 8)], {
+      finds: { title: 'ON THE GROUND', left: () => things, take: () => { things.pop(); return 'taken'; } },
+    });
+    pack.tap('[data-take="2"]');
+    expect(pack.root.querySelector('[data-take]')).toBeNull();
+    expect(pack.scene.close).not.toHaveBeenCalled();
   });
 
   it('says so when it will not go in, and shuts when the world has the last word', () => {
     let answer: 'refused' | 'over' = 'refused';
-    const scene = packOver(new Bag(), () => answer, () => [{ row: 2, itemId: 'potion', quantity: 1 }]);
-    scene.render();
-    scene.takeFind(2);
-    expect(scene.menuOverlay.root.innerHTML).toContain('No room for the POTION yet.');
-    expect(scene.close).not.toHaveBeenCalled();
-
+    const pack = openPack(new Bag(), [mon('squirtle', 8)], { finds: lying([{ row: 2, itemId: 'potion', quantity: 1 }], () => answer) });
+    pack.goTo('[data-take="2"]');
+    pack.press('Enter');
+    expect(pack.foot()).toContain('No room for the POTION yet.');
+    expect(pack.scene.close).not.toHaveBeenCalled();
     answer = 'over';
-    scene.takeFind(2);
-    expect(scene.close).toHaveBeenCalledOnce();
+    pack.press('Enter');
+    expect(pack.scene.close).toHaveBeenCalledOnce();
+  });
+});
+
+describe('what is on the ground', () => {
+  it('shows whoever is hurt, poisoned, holding something and coming home, on them', () => {
+    const [partner, hurt] = [mon('squirtle', 8), mon('pidgey', 5, 3)];
+    hurt.primaryStatus = PrimaryStatus.Poison;
+    hurt.giveHeldItem('leftovers');
+    const { root } = openPack(new Bag({ potion: 1 }), [partner, hurt], { partner, clock: '4:10' });
+    const on = (index: number): string => new RegExp(`data-member="${index}".*?</button>`, 's').exec(root.innerHTML)?.[0] ?? '';
+    expect(on(0)).toContain('kit-house');
+    expect(on(0)).not.toContain('px-hp');
+    expect(on(1)).toContain('px-hp');
+    expect(on(1)).toContain('pack-status');
+    expect(on(1)).toContain('team-holds');
+    expect(root.querySelector('[role="timer"]')?.attributes.get('aria-label')).toBe('Raid clock stopped at 4:10');
   });
 
-  it('names ENTER for what it does there', () => {
-    expect(packKeys({ drops: false, turns: false, takes: true })).toBe('ARROWS move · ENTER take · ESC back');
+  it('is one stop for the cursor a kind, however many squares it has', () => {
+    const { root } = openPack(new Bag({ potion: 3, antidote: 1 }), [mon('squirtle', 8)]);
+    expect(root.querySelectorAll('[data-item="potion"]')).toHaveLength(1);
+    expect(root.querySelectorAll('[data-grid-piece]')).toHaveLength(4);
   });
 });

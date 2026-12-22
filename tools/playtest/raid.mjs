@@ -530,7 +530,7 @@ try {
   }
 
   // --arrange lays the pack out by hand in the middle of the raid, with the
-  // arrow keys and nothing else, and reports what the save was left holding
+  // mouse, and reports what the save was left holding
   // when the raid ended. It is the only thing that plays the whole of the
   // promise a laid-out pack makes (`items/gridArrange.ts`): arranged in the
   // field, carried through every fight, and still that way next time.
@@ -547,21 +547,27 @@ try {
         `[...document.querySelectorAll('[data-grid="pack"] [data-grid-piece]')].map((b) => b.dataset.gridPiece + '@' + b.style.gridColumn + '/' + b.style.gridRow).sort().join(' | ')`,
       );
     note(`pack as packed: ${await layout()}`);
-    // The cursor is put on a block the way an arrow key would put it there,
-    // and everything after it is a real key: take, carry, put down.
-    if (!(await page.evaluate(`(() => { const b = document.querySelector('[data-grid="pack"] [data-grid-piece]'); if (!b) return false; b.focus(); return true; })()`))) {
+    // The first piece in it, carried by a real mouse to the last free square.
+    const carry = await page.evaluate(`(() => {
+      const grid = document.querySelector('[data-grid="pack"]');
+      const pieces = [...grid.querySelectorAll('[data-grid-piece]')].map((b) => b.getBoundingClientRect());
+      const middle = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+      const free = [...grid.querySelectorAll('.px-grid-cells > i')].map((cell) => middle(cell.getBoundingClientRect())).filter((c) => !pieces.some((r) => c.x > r.left && c.x < r.right && c.y > r.top && c.y < r.bottom));
+      return pieces.length && free.length ? { from: middle(pieces[0]), to: free.pop() } : null;
+    })()`);
+    if (!carry) {
       note('nothing in the pack to arrange');
       await press('KeyB');
       return;
     }
-    await press('Enter');
-    for (let step = 0; step < 6; step += 1) {
-      await press('ArrowRight');
-    }
-    for (let step = 0; step < 3; step += 1) {
-      await press('ArrowDown');
-    }
-    await press('Enter');
+    const mouse = (type, at) => page.send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, pointerType: 'mouse' });
+    await mouse('mousePressed', carry.from);
+    await wait(80);
+    await mouse('mouseMoved', { x: carry.from.x + 12, y: carry.from.y + 12 });
+    await wait(80);
+    await mouse('mouseMoved', carry.to);
+    await wait(120);
+    await mouse('mouseReleased', carry.to);
     await wait(200);
     note(`pack as arranged: ${await layout()}`);
     await press('KeyB');

@@ -1,5 +1,5 @@
 // A held berry and a weather disc, played the way a player meets them: a Chesto
-// Berry given on the raid's team screen, TM11 Sunny Day read out of the raid
+// Berry given out of the raid's pack, TM11 Sunny Day read out of the raid
 // pack, then a wild Oddish that knows nothing but Sleep Powder. The berry has
 // to wake its holder by itself, on the turn it was put to sleep, and the plate
 // has to stop naming it; Sunny Day has to put harsh sunlight over the field.
@@ -78,16 +78,18 @@ try {
     await wait(300);
   }
 
-  // -- The berry, given on the team screen -----------------------------------
-  await press('KeyP');
-  await until(`document.querySelectorAll('.menu-overlay').length > 0`, 'the team screen');
+  // -- The berry, given out of the bag ---------------------------------------
+  await press('KeyB');
+  await until(`Boolean(document.querySelector('.bag-menu [data-item="chesto-berry"]'))`, 'the pack');
   await wait(300);
-  await clickFirst('[data-gear-give="chesto-berry"]', 'a Give Chesto Berry chip');
+  await clickFirst('[data-item="chesto-berry"]', 'the Chesto Berry');
+  await wait(600);
+  await clickFirst('[data-target="0"]', 'the lead to hold it');
   await wait(300);
   const held = await page.evaluate(`${WORLD}.party.pokemon[0].heldItemId`);
   check(held === 'chesto-berry', `the lead holds the berry it was given (${held})`);
   await page.screenshot(`${outDir}/1-team-holding-chesto.png`);
-  await clickFirst('[data-close]', 'the team screen to close');
+  await press('Escape');
   await until(`document.querySelectorAll('.menu-overlay').length === 0`, 'the world back');
 
   // -- The disc, read out of the pack ----------------------------------------
@@ -95,8 +97,8 @@ try {
   await until(`document.querySelectorAll('.menu-overlay').length > 0`, 'the pack');
   await wait(200);
   await until(
-    `(() => { const r = [...document.querySelectorAll('[data-item]')].find((r) => r.innerText.toLowerCase().includes('tm11')); if (!r) return false; r.click(); return true; })()`,
-    'the TM11 row',
+    `(() => { const r = [...document.querySelectorAll('[data-item]')].find((r) => r.dataset.item === 'tm11-sunny-day'); if (!r) return false; r.click(); return true; })()`,
+    'TM11',
   );
   await wait(200);
   await clickFirst('[data-pupil]:not([aria-disabled])', 'somebody who can read TM11');

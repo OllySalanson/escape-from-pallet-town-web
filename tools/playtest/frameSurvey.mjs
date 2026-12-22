@@ -168,7 +168,7 @@ try {
       // Each change of screen measured from the press to a second after it,
       // where the longest frame is the stutter a player sees.
       const settle = (ms) => async () => sleep(ms);
-      for (const [key, name] of [['KeyB', 'bag'], ['KeyP', 'party'], ['KeyM', 'map'], ['KeyO', 'wireless']]) {
+      for (const [key, name] of [['KeyB', 'bag'], ['KeyP', 'team'], ['KeyM', 'map'], ['KeyO', 'wireless']]) {
         await measure(`open ${name}`, async () => { await press(key); await sleep(1500); });
         await measure(`close ${name}`, async () => { await press('Escape'); await sleep(1500); });
         await sleep(500);

@@ -251,20 +251,13 @@ function oneMarkup(pokemon: Pokemon, index: number, view: PackDownScreen): strin
 }
 
 /** Nothing put down lies dead straight. */
-const LIES = [0, 2, -1, 1, -2] as const;
+const LIES = [0, 2, 1, 2, 0] as const;
 
-function groundMarkup({ room, ground, groundName, turnsGround }: PackDownScreen): string {
+function groundMarkup({ room, ground, turnsGround }: PackDownScreen): string {
   const box = room.ground;
-  if (!box) {
-    return '';
-  }
   const places = ground.length + (turnsGround ? 1 : 0);
-  const at = (index: number): string => {
-    const row = Math.floor(index / room.columns);
-    const along = Math.min(room.columns, places - row * room.columns);
-    const x = box.x + Math.round((box.width - along * room.cell) / 2) + (index % room.columns) * room.cell;
-    return boxAt({ x, y: box.y + row * room.cell + LIES[index % LIES.length], width: room.cell, height: room.cell });
-  };
+  const at = (index: number): string =>
+    boxAt({ x: box.x + Math.round((box.width - places * room.cell) / 2) + index * room.cell, y: box.y + LIES[index % LIES.length], width: room.cell, height: room.cell });
   const things = ground
     .map(
       ({ row, item, quantity, fits }, index) =>
@@ -272,12 +265,14 @@ function groundMarkup({ room, ground, groundName, turnsGround }: PackDownScreen)
     )
     .join('');
   const more = turnsGround ? `<button type="button" class="kit-more pack-more" data-ground-page aria-label="More" style="${at(places - 1)};--cell:${room.cell}"></button>` : '';
-  return `<section class="pack-ground" data-pack-ground role="group" aria-label="${escapeAttribute(groundName ?? 'The ground')}" style="${boxAt(box)}"></section>${things}${more}`;
+  return things + more;
 }
 
 /** The whole screen: the X and the clock that has stopped, the bag, who is round it, what lies in front of it, and the foot to be written in. */
 export function packDownScreen(view: PackDownScreen): string {
-  const { room, touch, team, clock } = view;
+  const { room, touch, team, clock, groundName } = view;
+  // All the floor there is behind everybody, for a mouse to let a thing go on.
+  const floor = `<section class="pack-ground" data-pack-ground role="group" aria-label="${escapeAttribute(groundName ?? 'The ground')}"><i style="${boxAt(room.ground)}"></i></section>`;
   // Whoever stands further back is behind whoever does not.
   const ones = team
     .slice(0, room.places.length)
@@ -289,7 +284,7 @@ export function packDownScreen(view: PackDownScreen): string {
   return kitRoomScreen(
     room,
     { touch, cell: room.cell, boards: [] },
-    `${stopped}${ones}${packGrid(view)}${groundMarkup(view)}<div class="team-mark" data-mark hidden></div>`,
+    `${floor}${stopped}${ones}${packGrid(view)}${groundMarkup(view)}<div class="team-mark" data-mark hidden></div>`,
   );
 }
 
@@ -371,10 +366,11 @@ export function oneFoot(pokemon: Pokemon, { index, giving, touch, said }: PackFo
     : index === 0
       ? [look('ENTER', false)]
       : [pokemon.isFainted ? { deed: 'act', key: 'ENTER', word: 'Fainted', off: true } : { deed: 'act', key: 'ENTER', word: 'Go first' }, look('E', true)];
-  const health = `<span class="pack-health">${pokemon.currentHp}/${pokemon.maxHp}</span>`;
+  // Their bar is under them; what sort they are matters to who goes first, and to nobody holding out a POTION.
+  const how = `<span class="team-how"><span class="pack-health">${pokemon.currentHp}/${pokemon.maxHp} HP</span>${giving ? '' : pokemonTypeBadges(pokemon)}</span>`;
   return kitFoot(
     `${pixelPokemonName(pokemon)} <small>${levelText(pokemon.level)}</small>`,
-    said === undefined ? `<span class="team-how">${pixelHpBar(pokemon.currentHp, pokemon.maxHp)}${health}${pokemonTypeBadges(pokemon)}</span>` : kitSaid(said),
+    said === undefined ? how : kitSaid(said),
     presses,
     touch,
   );

@@ -7,7 +7,6 @@ import {
   footprintOf,
   getHeldItem,
   isCurrency,
-  itemCountTag,
   ItemCategory,
   ITEMS,
   lastBlockOf,
@@ -253,8 +252,7 @@ export class BagScene extends Phaser.Scene {
   /** The room as it was last laid out, and for what: laid out again when either changes. */
   private room?: PackDown;
   private roomFor = '';
-  /** The most that has lain on the ground while it has been open, so taking one thing never moves the rest. */
-  private groundMost = 0;
+  /** Which of what lies there is shown, where more does than the row has room for. */
   private groundPage = 0;
   /** The ground and the bag are drawn, rather than a list or a moment. */
   private onTheGround = false;
@@ -342,7 +340,6 @@ export class BagScene extends Phaser.Scene {
     this.looking = false;
     this.room = undefined;
     this.roomFor = '';
-    this.groundMost = 0;
     this.groundPage = 0;
     this.onTheGround = false;
     this.healed = undefined;
@@ -665,15 +662,14 @@ export class BagScene extends Phaser.Scene {
       touchPlay(),
       this.bag.layout().size,
       this.party.pokemon.length,
-      this.groundMost,
     ]);
   }
 
   private layOutRoom(): PackDown {
     const asked = this.roomAsked();
     if (!this.room || asked !== this.roomFor) {
-      const [width, height, ratio, world, touch, pack, team, finds] = JSON.parse(asked) as [number, number, number, number, boolean, { width: number; height: number }, number, number];
-      this.room = packDown({ width, height, ratio, world, touch, pack, team, finds });
+      const [width, height, ratio, world, touch, pack, team] = JSON.parse(asked) as [number, number, number, number, boolean, { width: number; height: number }, number];
+      this.room = packDown({ width, height, ratio, world, touch, pack, team });
       this.roomFor = asked;
     }
     return this.room;
@@ -707,12 +703,11 @@ export class BagScene extends Phaser.Scene {
     const overlay = this.menuOverlay!;
     const { root } = overlay;
     const things = this.groundThings();
-    this.groundMost = Math.max(this.groundMost ?? 0, things.length);
     this.stage.takePhone(true);
     this.onTheGround = true;
     const room = this.layOutRoom();
-    const places = room.columns * room.rows;
-    const each = things.length > places ? Math.max(1, places - 1) : Math.max(1, places);
+    const places = room.columns;
+    const each = things.length > places ? places - 1 : places;
     this.groundPage = Math.min(this.groundPage ?? 0, Math.max(0, Math.ceil(things.length / each) - 1));
     const using = this.usingItem;
     root.innerHTML = packDownScreen({
@@ -731,7 +726,7 @@ export class BagScene extends Phaser.Scene {
     });
     const { packItemId, groundTile } = this;
     this.stage.stand(
-      root as HTMLElement,
+      root,
       room,
       this.roomFor,
       (into) => paintPackDown(into, room, groundTile),
@@ -783,7 +778,7 @@ export class BagScene extends Phaser.Scene {
     const overlay = this.menuOverlay!;
     const { root } = overlay;
     this.onTheGround = false;
-    this.stage.leave(root as HTMLElement);
+    this.stage.leave(root);
     overlay.keepCursorIn(null);
     if (this.moment || this.evolving) {
       root.innerHTML = pixelScreen({
@@ -834,7 +829,7 @@ export class BagScene extends Phaser.Scene {
 
   private turnGround(): void {
     this.groundPage += 1;
-    const places = (this.room?.columns ?? 1) * (this.room?.rows ?? 1);
+    const places = this.room?.columns ?? 1;
     if (this.groundPage * Math.max(1, places - 1) >= this.groundThings().length) {
       this.groundPage = 0;
     }
@@ -1374,9 +1369,6 @@ export class BagScene extends Phaser.Scene {
     audioManager.play('menuClose');
     this.onItemDropped?.(item.id, quantity);
     this.onItemUsed();
-    if (!this.room?.ground) {
-      this.status = `Put down ${isCurrency(item.id) ? itemCountTag(item.id, quantity) : `the ${thingName(item)}`}.`;
-    }
     this.render([`[data-item="${item.id}"]`]);
     this.lands(item.id, from, this.menuOverlay?.root.querySelector<HTMLElement>(`[data-take][data-kind="${item.id}"]`) ?? null);
   }

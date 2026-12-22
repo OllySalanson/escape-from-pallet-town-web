@@ -796,9 +796,8 @@ describe('the last white screens on the wood floor', () => {
     ['scenes/ConsoleScene', 'console-menu pixel-ui wood-floor'],
     ['ui/FavourListOverlay', 'favour-menu side-panel is-hugging pixel-ui wood-floor'],
     ['ui/KnockOverlay', 'knock-menu side-panel is-hugging pixel-ui wood-floor'],
-    // The raid's own panels, which the menu audit never opens.
-    ['scenes/BagScene', 'bag-menu side-panel is-hugging pixel-ui wood-floor'],
-    ['scenes/PartyScene', 'party-menu side-panel pixel-ui wood-floor'],
+    // The raid's own pack, whose lists the menu audit never opens.
+    ['scenes/BagScene', 'bag-menu raid-pack pixel-ui wood-floor'],
   ])('%s is made on it', async (file, classes) => {
     expect(await readFile(new URL(`./game/${file}.ts`, import.meta.url), 'utf8')).toContain(`'${classes}'`);
   });
