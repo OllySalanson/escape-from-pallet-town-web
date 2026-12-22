@@ -15,7 +15,7 @@ const vaultHolding = (items: Readonly<Record<string, number>>) => {
 describe('Brock on a rung', () => {
   it('says what it does and what it takes, and names the build his screen opens on', () => {
     const quote = brockQuoteFor(vaultHolding({ 'parts-crate': 4 }), [], 'secure-locker-1');
-    expect(quote.lines[0]).toBe('RESCUE I. Two more squares in RESCUE.');
+    expect(quote.lines[0]).toBe('RESCUE I. RESCUE can keep a POKéMON that has evolved once.');
     expect(quote.lines[1]).toBe("That takes 4 PARTS CRATES, and you've got it.");
     expect(quote.upgradeId).toBe('secure-locker-1');
     expect(Object.keys(quote)).toEqual(['lines', 'upgradeId']);

@@ -21,7 +21,8 @@ describe('TEAM PLANET at both ends of the feed sack (mission 10, 22 Dec 2026)', 
     const done = Array.from({ length: 9 }, (_each, at) => ({ id: ladderErrand(at + 1).id, status: 'completed' as const, found: 1, lossesHeard: 0 }));
     expect(postersAreUp({ errands: done })).toBe(true);
     // And on every mission before the posters, nobody of theirs has a word about whose face it is.
-    for (const standoff of PLANET_STANDOFFS.filter(({ tug }) => !tug)) {
+    const strangers = Array.from({ length: 7 }, (_each, at) => ladderErrand(at + 1).id);
+    for (const standoff of PLANET_STANDOFFS.filter(({ errandId }) => strangers.includes(errandId))) {
       expect(standoff.says.join(' ')).not.toMatch(/kid|poster/i);
     }
   });

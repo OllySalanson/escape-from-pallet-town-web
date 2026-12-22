@@ -240,6 +240,8 @@ export interface ActiveRunSession {
   planetPassed?: readonly number[];
   /** Whether TEAM PLANET, beaten, have gone up in the air (`world/planetLaunch.ts`): once a raid, whatever the world is rebuilt for. */
   planetLaunched?: boolean;
+  /** Where their net came down (`world/planetNet.ts`), which is where it lies for the rest of the raid. */
+  planetNetAt?: { readonly x: number; readonly y: number };
   /**
    * Whether this raid has lifted what it went down for - its stake, a prize,
    * or a thing somebody at home is waiting on - and so is on air: the pit's

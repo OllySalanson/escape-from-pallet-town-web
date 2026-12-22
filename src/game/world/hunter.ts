@@ -456,15 +456,22 @@ export function hunterTeamFor(
  * ordinary rungs he leads Eevee, because a typed lead against a lone starter
  * is a starter's lottery (`hunter.test.ts`), and a loss to him must come from
  * staying late.
+ *
+ * `pastTime` is that the clock has run out, and `isEnraged` that the best team
+ * comes for it. They part on one raid only, a new save's first, where the
+ * starter comes as he said it would but on the ordinary rung: he promised
+ * "Stay past 0:00 and meet SQUIRTLE!", its face sat by the clock for two
+ * minutes, and at 0:00 he sent the EEVEE again (two new players, 22 Dec 2026).
  */
 export const createHunterTrainer = (
   elapsedMs: number,
   isEnraged: boolean,
   tuning: HunterTuning = DEFAULT_HUNTER_TUNING,
   opponents: readonly HunterOpponent[] = [],
+  pastTime: boolean = isEnraged,
 ): TrainerBattle => {
   const rival = hunterRival(tuning.rivalId);
-  const ace = isEnraged && rival.id === 'blue' ? tuning.rivalStarter : undefined;
+  const ace = pastTime && rival.id === 'blue' ? tuning.rivalStarter : undefined;
   return {
     id: HUNTER_ID,
     name: rival.name,

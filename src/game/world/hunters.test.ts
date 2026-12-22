@@ -150,6 +150,8 @@ describe('the five hunters', () => {
     expect(first).toBe(blue.caught[0]);
     expect(second).toBe(`BLUE: "Stay past 0:00 and meet CHARMANDER!"`);
     expect(caughtLines(blue, true, 'charmander')).toBe(blue.lateCaught);
+    // On a new save's first raid the starter comes alone, so no best team is promised.
+    expect(caughtLines(blue, true, 'charmander', false, false)).toEqual([blue.lateCaught[1]]);
     expect(caughtLines(blue, false)).toBe(blue.caught);
     const other = HUNTER_RIVALS.find((rival) => rival.id !== 'blue')!;
     expect(caughtLines(other, false, 'charmander')).toBe(other.caught);

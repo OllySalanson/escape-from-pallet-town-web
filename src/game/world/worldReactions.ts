@@ -16,7 +16,7 @@ import {
   type CratePose,
 } from '../ui/reactions';
 import { prefersReducedMotion } from '../ui/reducedMotion';
-import { CANOPY_BAND, FIGURE_BAND, atRow } from './depths';
+import { FIGURE_BAND, atRow, overTheTrees } from './depths';
 import { DUST_MS, dustAt } from './raidArrival';
 
 /**
@@ -231,7 +231,7 @@ export class WorldReactions {
 
   /** A thing's picture on the card the "!" and the "?" are drawn on, wide enough for it, its tail on `over`. */
   private card(pictured: Pictured, over: Above): { stand(dx: number, dy: number): void; remove(): void } {
-    const depth = atRow(CANOPY_BAND, over.row) + 0.1;
+    const depth = overTheTrees(over.row, 0.1);
     const left = Math.round(over.x - CARD_SIZE / 2);
     const top = Math.round(over.y - CARD_SIZE - 2);
     const paper = this.scene.add.graphics().setDepth(depth);
@@ -276,7 +276,7 @@ export class WorldReactions {
         .image(x, y, iconTextureKey(icon))
         .setOrigin(0, 0)
         .setCrop(from, 0, half, ICON_SIZE)
-        .setDepth(atRow(CANOPY_BAND, at.row) + 0.1),
+        .setDepth(overTheTrees(at.row, 0.1)),
     );
     return {
       stand: (sinceSnapMs, still) => {

@@ -154,6 +154,7 @@ function workshop(
     leaving: false,
     visit: null,
     openHub: (payload: { view: string }) => opened.push(payload.view),
+    openWorkshop: () => opened.push('workshop'),
     say: (lines: readonly string[], _about: unknown, then?: () => void, onLine?: (index: number) => void) => {
       said.push([...lines]);
       afterSaid = then ?? null;

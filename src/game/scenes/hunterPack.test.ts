@@ -387,10 +387,39 @@ describe('the pack in the scene', () => {
     first.scene.runSession.plan = { stagedChase: true, hunter: { ...DEFAULT_HUNTER_TUNING, spawnDelayMs: 40_000 }, insertion: { mapId: 'floodplain-relay', position: { x: 1, y: 1 } } };
     first.scene.party = new PokemonParty([new Pokemon(CHARMANDER, 5), new Pokemon(CHARMANDER, 4)]);
     expect(first.scene.tryStartHunterBattle()).toBe(true);
-    expect(first.scene.pendingTrainerBattle?.introLines).toEqual(hunterRival('lorelei').caught);
+    // Out of time is said, a best team is not.
+    expect(first.scene.pendingTrainerBattle?.introLines).toEqual([hunterRival('lorelei').lateCaught[1]]);
     // One Pokemon, at the level the chase brings before 0:00, against the strongest.
     expect(first.scene.pendingTrainerBattle?.trainer.party).toHaveLength(1);
     expect(first.scene.pendingTrainerBattle?.trainer.party[0].level).toBeLessThan(late.scene.pendingTrainerBattle!.trainer.party[0].level);
+  });
+
+  /**
+   * "Stay past 0:00 and meet SQUIRTLE!", its face by the clock for two minutes,
+   * and at 0:00 the same EEVEE, level 2, and the same words said again though
+   * it was past 0:00 (two new players, 22 Dec 2026).
+   */
+  it("brings the starter BLUE promised at 0:00 on a new save's first raid too, alone, on the easy rung, and does not promise it again", () => {
+    const plan = { stagedChase: true, hunter: { ...DEFAULT_HUNTER_TUNING, rivalId: 'blue' as const, rivalStarter: 'squirtle', spawnDelayMs: 40_000 }, insertion: { mapId: 'floodplain-relay', position: { x: 1, y: 1 } } };
+    const met = packBeside('chase', 'blue');
+    met.scene.runSession.plan = plan;
+    met.scene.party = new PokemonParty([new Pokemon(CHARMANDER, 5), new Pokemon(CHARMANDER, 4)]);
+    expect(met.scene.tryStartHunterBattle()).toBe(true);
+    expect(met.scene.pendingTrainerBattle?.introLines[1]).toContain('SQUIRTLE');
+    const eevee = met.scene.pendingTrainerBattle!.trainer.party[0];
+    expect(eevee.base.id).toBe('eevee');
+
+    // Got away from, and met again once the clock has run out: not the EEVEE again.
+    const late = packBeside('chase', 'blue');
+    late.scene.runSession.plan = plan;
+    late.scene.party = met.scene.party;
+    const session = late.scene.runSession as { hunterTeams?: HunterTeams };
+    session.hunterTeams = hunterTeamLeft((met.scene.runSession as { hunterTeams?: HunterTeams }).hunterTeams, [eevee]);
+    late.scene.runSession.manager.isEnraged = true;
+    expect(late.scene.tryStartHunterBattle()).toBe(true);
+    const fight = late.scene.pendingTrainerBattle!;
+    expect(fight.trainer.party.map((each) => [each.base.id, each.level])).toEqual([['squirtle', eevee.level]]);
+    expect(fight.introLines).toEqual([hunterRival('blue').lateCaught[1]]);
   });
 
   /**

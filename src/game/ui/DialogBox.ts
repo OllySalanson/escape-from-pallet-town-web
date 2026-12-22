@@ -348,6 +348,23 @@ export class DialogBox extends Phaser.GameObjects.Container {
   }
 
   /**
+   * A line that asks nothing of the player: whole at once, with no prompt,
+   * because whoever put it up moves it on. A press still moves it on sooner. A
+   * line that takes more than one box is read like any other, and the answer is
+   * no: moving it on would put up a second box nobody asked for a key over.
+   */
+  public showPassing(text: string): boolean {
+    this.showMessages([text]);
+    if (this.lineOfBox.length > 1) {
+      return false;
+    }
+    this.skip();
+    this.prompting = false;
+    this.showPrompt(false);
+    return true;
+  }
+
+  /**
    * Holds the line up now for `ms` before any key can move it on: the prompt
    * stays hidden and `isCurrentMessageComplete` answers no until it has passed.
    * It is FireRed's obtained-an-item beat - the text box waits out the jingle

@@ -149,7 +149,7 @@ export interface LandLook {
   /** The view is down behind somebody, so whatever is tall enough to hide them is left out. */
   readonly down?: boolean;
   readonly over?: GroundShadow | null;
-  readonly laid?: GroundLaid | null;
+  readonly laid?: GroundLaid | readonly GroundLaid[] | null;
   /** How far into its drift the sea is, for a land with open water on it. */
   readonly sea?: number;
 }
@@ -217,7 +217,9 @@ export class LandPainter {
       this.paintSea(camera, look.sea);
     }
     if (look.laid) {
-      this.paintLaid(camera, look.laid);
+      for (const laid of [look.laid].flat()) {
+        this.paintLaid(camera, laid);
+      }
     }
     if (look.over) {
       this.paintShade(camera, look.over);

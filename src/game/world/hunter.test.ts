@@ -581,6 +581,23 @@ describe('hunterTeamFor', () => {
     expect(createHunterTrainer(RAID_DURATION_MS, true, { ...blue, rivalId: 'lorelei' }, party).party[0].base.id).toBe('shellder');
   });
 
+  /**
+   * A new save's first raid past 0:00: he promised it, so it comes, and gently -
+   * two levels under and knowing no move of its own type yet.
+   */
+  it("sends that starter as easy as the EEVEE it stands in for when the best team stays at home", () => {
+    for (const rivalStarter of ['bulbasaur', 'charmander', 'squirtle']) {
+      const blue = { ...DEFAULT_HUNTER_TUNING, rivalId: 'blue' as const, rivalStarter };
+      for (const level of [5, 6, 7, 8]) {
+        const party = [{ level, isFainted: false }];
+        const sent = createHunterTrainer(RAID_DURATION_MS, false, blue, party, true).party;
+        expect(sent.map((each) => [each.base.id, each.level])).toEqual([[rivalStarter, createHunterTrainer(RAID_DURATION_MS, false, blue, party).party[0].level]]);
+        expect(sent[0].level).toBeLessThanOrEqual(Math.max(2, level - 2));
+        expect(sent[0].moves.every((move) => move.base.type === PokemonType.Normal)).toBe(true);
+      }
+    }
+  });
+
   it("is no starter's lottery: every lone starter beats every rival's last rung", () => {
     const FLOOR = 0.6;
     const lastRung = HUNTER_TIERS[HUNTER_TIERS.length - 1];

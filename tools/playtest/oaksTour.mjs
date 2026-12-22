@@ -433,9 +433,9 @@ try {
   };
   for (let i = 0; i < 2400; i += 1) {
     // His screen, opened on the build he showed them: pictured, and closed with BACK.
-    if (!before && mission === 4 && !brocksScreen && (await page.evaluate(sceneIs('hub')))) {
+    if (!before && mission === 4 && !brocksScreen && (await page.evaluate(sceneIs('workshop')))) {
       await wait(800);
-      brocksScreen = await page.evaluate(`({ named: String(document.activeElement?.querySelector('.px-name')?.textContent ?? '').replace(/\\s+/g, ' ').trim() })`);
+      brocksScreen = await page.evaluate(`({ named: String(document.querySelector('.workshop-menu .kit-name')?.textContent ?? '').replace(/\\s+/g, ' ').trim() })`);
       console.log(`     his screen, on: ${brocksScreen.named}`);
       await shot('his-workshop-screen', true);
       await press('Escape');

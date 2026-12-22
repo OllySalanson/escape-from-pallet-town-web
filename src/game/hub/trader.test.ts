@@ -651,3 +651,18 @@ describe('the stones on the counter', () => {
     }
   });
 });
+
+describe('what a deal says of itself', () => {
+  it('never repeats the item’s own line in the detail of the deal for it', () => {
+    const sentences = (text: string): readonly string[] =>
+      text
+        .split(/(?<=\.)\s+/)
+        .map((sentence) => sentence.trim().toLowerCase())
+        .filter(Boolean);
+    for (const barter of TRADER_BARTERS) {
+      for (const sentence of sentences(getItemById(barter.gives.itemId)?.description ?? '')) {
+        expect(sentences(barter.detail)).not.toContain(sentence);
+      }
+    }
+  });
+});
