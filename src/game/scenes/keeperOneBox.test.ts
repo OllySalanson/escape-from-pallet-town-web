@@ -297,7 +297,7 @@ describe("a keeper's favour waits until what they keep is done with", () => {
       const { log, speak } = visit(manager, answer);
       speak(roomNamed('oaks-lab')!);
       const question = log.findIndex((said) => said.kind === 'question');
-      const favour = log.findIndex((said) => said.kind === 'box' && said.text.includes("OAK'S PARCEL"));
+      const favour = log.findIndex((said) => said.kind === 'box' && said.text.includes('The custom POKé BALL I ordered!'));
       expect(question).toBe(1);
       expect(favour).toBeGreaterThan(question);
     }
