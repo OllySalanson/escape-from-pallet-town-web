@@ -8,14 +8,13 @@ import { builtInFileMap } from './playerMaps';
  * the first ten missions). MILLBROOK's TAUROS and the one at the foot of HIGH
  * MOOR stand by the road to OAK's PARCEL, and took 72 of the 143 raids it lost;
  * with those two beaten, the moor's SPEAROW, CLEFAIRY, PIDGEY and GEODUDE took
- * 29 of the next 50. The BEEDRILL stands by the landing for BROCK's CRATE and
- * won 10 of its 13 fights. The partner is the one a player who fights brings:
- * level 8 to 10 for the parcel, already hurt by the road up, and 12 for the crate.
+ * 29 of the next 50. THE CROSSING's stand by the roads to the BOLTHOLE KEY and to
+ * BROCK's CRATE, which a player who fights still lost one time in three: the
+ * PSYDUCK won 5 of its 15 fights, and the BEEDRILL 4 of 19. The partner is the one
+ * that player brings: level 7 for the key, 8 to 10 for the parcel, already hurt by
+ * the road up, and 12 for the crate.
  */
 const STARTERS = ['bulbasaur', 'charmander', 'squirtle'] as const;
-/** The BEEDRILL's level is the youngest FireRed has: a KAKUNA evolves at 10. */
-const KAKUNA_EVOLVES = 10;
-
 const { file } = builtInFileMap('greystone-vale')!;
 
 /** The level of the one of its kind standing on this tile. */
@@ -39,7 +38,32 @@ describe('what stands beside the early missions’ roads', () => {
     }
   });
 
-  it('the BEEDRILL by the landing for BROCK’s CRATE is the youngest there can be', () => {
-    expect(levelOf('beedrill', 183, 170)).toBe(KAKUNA_EVOLVES);
+  it.each([
+    ['ponyta', 140, 165],
+    ['psyduck', 161, 171],
+    // HYPNOSIS comes at level 7, and with it a CHARMANDER of level 7 hardly ever wins.
+    ['poliwag', 153, 174],
+  ])('the road to the BOLTHOLE KEY’s %s hardly ever beats any starter at level 7', (species, x, y) => {
+    const level = levelOf(species, x, y)!;
+    expect(level).toBeGreaterThan(0);
+    for (const starter of STARTERS) {
+      expect(winRateAgainst(starter, 7, species, level), starter).toBeGreaterThanOrEqual(0.95);
+    }
+  });
+
+  it.each([
+    // PECK from the first, which is what a BULBASAUR likes least.
+    ['farfetchd', 164, 171],
+    ['spearow', 165, 139],
+    ['slowpoke', 161, 136],
+    ['poliwag', 151, 153],
+    // A BEEDRILL stood here, and no BEEDRILL is young enough: a KAKUNA evolves at 10.
+    ['kakuna', 183, 170],
+  ])('the road to BROCK’s CRATE’s %s hardly ever beats any starter at level 12', (species, x, y) => {
+    const level = levelOf(species, x, y)!;
+    expect(level).toBeGreaterThan(0);
+    for (const starter of STARTERS) {
+      expect(winRateAgainst(starter, 12, species, level), starter).toBeGreaterThanOrEqual(0.95);
+    }
   });
 });

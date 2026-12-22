@@ -19180,7 +19180,7 @@
    "x": 140,
    "y": 165,
    "species": "ponyta",
-   "level": 8,
+   "level": 5,
    "beat": {
     "everyMs": 2700,
     "roam": [
@@ -19210,7 +19210,7 @@
    "x": 151,
    "y": 153,
    "species": "poliwag",
-   "level": 8,
+   "level": 5,
    "beat": {
     "everyMs": 2100,
     "roam": [
@@ -19225,7 +19225,7 @@
    "x": 161,
    "y": 136,
    "species": "slowpoke",
-   "level": 9
+   "level": 7
   },
   {
    "x": 175,
@@ -19255,7 +19255,7 @@
    "x": 165,
    "y": 139,
    "species": "spearow",
-   "level": 8
+   "level": 4
   },
   {
    "x": 172,
@@ -19376,20 +19376,20 @@
   {
    "x": 183,
    "y": 170,
-   "species": "beedrill",
-   "level": 10
+   "species": "kakuna",
+   "level": 8
   },
   {
    "x": 161,
    "y": 171,
    "species": "psyduck",
-   "level": 8
+   "level": 5
   },
   {
    "x": 164,
    "y": 171,
    "species": "farfetchd",
-   "level": 8,
+   "level": 3,
    "beat": {
     "everyMs": 2400,
     "roam": [
@@ -19404,7 +19404,7 @@
    "x": 153,
    "y": 174,
    "species": "poliwag",
-   "level": 7,
+   "level": 3,
    "beat": {
     "everyMs": 1800,
     "roam": [
