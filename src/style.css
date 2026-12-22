@@ -4943,6 +4943,33 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   text-align: left;
   text-wrap: balance;
 }
+/* Lost to a hunter: their plate, from the look they first got of you, right
+   across the stage (`ui/hunterPlateArt.ts`), whose POKéMON it was standing on it,
+   and the line under. */
+:where(.pixel-ui) .loss-beaten.is-hunter {
+  position: relative;
+  flex-direction: column;
+  gap: calc(var(--u) * 3);
+  padding-top: calc(var(--u) * 67);
+}
+:where(.pixel-ui) .loss-beaten.is-hunter .moment-line {
+  text-align: center;
+}
+:where(.pixel-ui) .loss-plate {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: calc(var(--u) * 640);
+  height: calc(var(--u) * 67);
+  max-width: none;
+  margin-left: calc(var(--u) * -320);
+  image-rendering: pixelated;
+}
+:where(.pixel-ui) .loss-beaten.is-hunter .loss-foe {
+  position: absolute;
+  top: calc(var(--u) * 1);
+  left: calc(50% + var(--u) * 86);
+}
 /* The foe stands as it stood in the fight, as big as the team: its feet on
    the line its picture's own empty rows put them on (`frontPicSeat`). */
 :where(.pixel-ui) .loss-foe {
@@ -5141,6 +5168,21 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   grid-area: 1 / 1 / 3 / 2;
   align-self: center;
 }
+/* A hunter's plate is too wide to have a headline beside it, so it comes down on to
+   the plate's own top, over their name and clear of their face. */
+:where(.pixel-ui) .moment-stage.is-loss.is-beside .moment-deed:has(.is-hunter) {
+  grid-template-columns: auto;
+  justify-items: center;
+  gap: 0;
+  text-align: center;
+}
+:where(.pixel-ui) .moment-stage.is-loss.is-beside .loss-beaten.is-hunter {
+  display: flex;
+  margin-top: calc(var(--u) * -8);
+}
+:where(.pixel-ui) .moment-stage.is-loss.is-closed-in .is-hunter .loss-foe {
+  top: calc(var(--u) * (1 + var(--head, 0)));
+}
 :where(.pixel-ui) .moment-stage.is-loss.is-beside .bold-moment-headline {
   grid-area: 1 / 2;
   align-self: end;
@@ -5148,6 +5190,10 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .moment-stage.is-loss.is-beside .moment-line {
   grid-area: 2 / 2;
   align-self: start;
+}
+:where(.pixel-ui) .moment-stage.is-loss.is-beside .moment-deed:has(.is-hunter) .bold-moment-headline {
+  grid-area: auto;
+  z-index: 1;
 }
 /* Closed up, a place is as wide as three of the smaller cells. */
 :where(.pixel-ui) .moment-stage.is-tighter .loss-spill {

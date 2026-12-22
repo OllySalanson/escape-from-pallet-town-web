@@ -6,6 +6,7 @@ import {
   dropHeight,
   dropShare,
   HELD_HEIGHT,
+  HUNTER_SEEN_WITHIN,
   PASS_AGAIN_AFTER,
   PASS_LEAST_LEFT,
   PASS_SEEN_STEPS,
@@ -19,6 +20,7 @@ import {
   runPast,
   RUNS_BEHIND,
   SEEN_WITHIN,
+  seesAHunter,
   seesThePlayer,
   standsOutFrom,
   standsRound,
@@ -60,6 +62,28 @@ describe('TEAM PLANET over what they took (the captain, 22 Dec 2026)', () => {
     expect(seesThePlayer({ x: 16, y: 7 }, player, phone)).toBe(true);
     // Off the top of the screen, however near.
     expect(seesThePlayer({ x: 12, y: 0 }, { x: 12, y: 5 }, { left: 0, top: 0, right: 24, bottom: 14 })).toBe(false);
+  });
+
+  // "Is that one with them?" - a new player caught by LORELEI four times, 22 Dec 2026.
+  it('sees a hunter from further off than the player, and only one the player can see too', () => {
+    const laptop = { left: 0, top: 0, right: 24, bottom: 14 };
+    const stand = { x: 12, y: 7 };
+    expect(HUNTER_SEEN_WITHIN).toBeGreaterThan(SEEN_WITHIN);
+    expect(seesAHunter(stand, { x: 12 + HUNTER_SEEN_WITHIN, y: 7 }, laptop)).toBe(true);
+    expect(seesAHunter(stand, { x: 13 + HUNTER_SEEN_WITHIN, y: 7 }, { ...laptop, right: 40 })).toBe(false);
+    // Near, and off the bottom of the screen: running from nobody.
+    expect(seesAHunter(stand, { x: 12, y: 15 }, laptop)).toBe(false);
+    expect(seesAHunter({ x: 12, y: 15 }, stand, laptop)).toBe(false);
+  });
+
+  it('runs from the hunter, and never through the player', () => {
+    // One lane, the hunter at one end of it and the player four along the other way.
+    const lane = [Array.from({ length: 40 }, () => false)];
+    const [hunter, stand, player] = [{ x: 2, y: 0 }, { x: 10, y: 0 }, { x: 14, y: 0 }];
+    const clear = wayOff(lane, stand, hunter, nobody);
+    expect(clear.at(-1)!.x).toBe(10 + RUN_STEPS);
+    const kept = wayOff(lane, stand, hunter, (tile) => tile.x === player.x);
+    expect(kept.some(({ x }) => x >= player.x)).toBe(false);
   });
 
   it('drops it at once, with one bounce, and is away before anybody walking at them could be there', () => {

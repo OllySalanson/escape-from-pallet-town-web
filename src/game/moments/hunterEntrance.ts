@@ -5,8 +5,10 @@ import { ink, unit } from '../homeward/homewardInks';
 import type { HunterRivalId } from '../world/hunters';
 import type { CameraMoment } from './cameraMoments';
 import { frostFor, layFrost } from './frost';
-import type { Inked } from './inks';
+import { cutInked, type Inked } from './inks';
 import { eased, type GroundLaid, type LandFigure, type Screen, type Spot } from './landPaint';
+import type { PixelReader } from './pixelReader';
+import { trainerFrontPicTextureKey } from '../pokemon/battle/trainerFrontPics';
 import { crystalsUp, iceOnGround, layIce, type IceRun } from './loreleiIce';
 
 /**
@@ -54,16 +56,25 @@ export const HUNTER_PLATES: Readonly<Partial<Record<HunterRivalId, HunterPlate>>
   },
 };
 
-const BAND_TALL = 52;
+/** How tall its band is, and all of it with their head over the top. */
+export const PLATE_BAND = 52;
+export const PLATE_TALL = 67;
 const NAME_SIZE = 50;
 /** Their face is twice the size it is in its picture, as their back is in the look. */
 const FACE_TIMES = 2;
 const FACE_GAP = 8;
 
-/** Lays somebody's plate across a picture, its band `open` of the way open and what is on it still `out` pixels off to either side. */
-export function layPlate(to: Picture, name: string, face: Inked, plate: HunterPlate, top: number, { open = 1, out = 0, slide = 0 } = {}): void {
-  const tall = Math.round(BAND_TALL * open);
-  const from = top + Math.round((BAND_TALL - tall) / 2);
+/** As much of their picture in a fight as their plate shows, or null with none of it here to read. */
+export function plateFace(reader: Pick<PixelReader, 'cell'>, who: HunterRivalId): Inked | null {
+  const face = HUNTER_PLATES[who]?.face;
+  const picture = face && reader.cell(trainerFrontPicTextureKey(who));
+  return picture ? cutInked(picture, null, face.x, face.y, face.width, face.height) : null;
+}
+
+/** Lays somebody's plate across a picture, its band `open` of the way open, what is on it still `out` pixels off to either side, and all of that `aside` to the left. */
+export function layPlate(to: Picture, name: string, face: Inked, plate: HunterPlate, top: number, { open = 1, out = 0, slide = 0, aside = 0 } = {}): void {
+  const tall = Math.round(PLATE_BAND * open);
+  const from = top + Math.round((PLATE_BAND - tall) / 2);
   for (let y = 0; y < tall; y += 1) {
     const row = (from + y) * to.width;
     if (from + y < 0 || from + y >= to.height) {
@@ -83,9 +94,9 @@ export function layPlate(to: Picture, name: string, face: Inked, plate: HunterPl
   }
   const words = stampedWords(name, NAME_SIZE, plate.letters);
   const faceWide = face.width * FACE_TIMES;
-  const left = Math.round((to.width - faceWide - FACE_GAP - words.width) / 2);
-  lay(to, twice(face), left - out, top + BAND_TALL - 1 - face.height * FACE_TIMES);
-  lay(to, words, left + faceWide + FACE_GAP + out, top + Math.round((BAND_TALL - words.height) / 2));
+  const left = Math.round((to.width - faceWide - FACE_GAP - words.width) / 2) - aside;
+  lay(to, twice(face), left - out, top + PLATE_BAND - 1 - face.height * FACE_TIMES);
+  lay(to, words, left + faceWide + FACE_GAP + out, top + Math.round((PLATE_BAND - words.height) / 2));
 }
 
 const doubled = new WeakMap<Inked, Picture>();

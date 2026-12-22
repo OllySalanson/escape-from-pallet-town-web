@@ -1,11 +1,9 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import type { Direction, GridPosition } from '../movement/gridMovement';
-import { trainerFrontPicTextureKey } from '../pokemon/battle/trainerFrontPics';
 import { hunterRival } from '../world/hunters';
-import { HUNTER_ENTRANCES, HUNTER_PLATES, type Entrance, type OwnEntrance } from './hunterEntrance';
+import { HUNTER_ENTRANCES, HUNTER_PLATES, plateFace, type Entrance, type OwnEntrance } from './hunterEntrance';
 import { LookPainter, heartBeats, lookMs, type Standing } from './hunterEyes';
-import { cutInked } from './inks';
 import type { Screen, Spot } from './landPaint';
 import { PixelReader } from './pixelReader';
 import { raidLand, standingAbout, type RaidPlace } from './raidLand';
@@ -45,12 +43,8 @@ export const standingAs = (reader: PixelReader, { sprite, facing, frame }: Seen)
 
 function entranceOf(reader: PixelReader, screen: Screen, who: OwnEntrance, hunter: Spot, you: Spot, open: (x: number, y: number) => boolean): Entrance | null {
   const plate = HUNTER_PLATES[who];
-  const picture = reader.cell(trainerFrontPicTextureKey(who));
-  if (!plate || !picture) {
-    return null;
-  }
-  const { x, y, width, height } = plate.face;
-  return HUNTER_ENTRANCES[who]({ screen, name: hunterRival(who).name, face: cutInked(picture, null, x, y, width, height), plate, hunter, you, open });
+  const face = plateFace(reader, who);
+  return plate && face ? HUNTER_ENTRANCES[who]({ screen, name: hunterRival(who).name, face, plate, hunter, you, open }) : null;
 }
 
 /** The view through a hunter's eyes (`hunterEyes.ts`), over the raid as it stands. */

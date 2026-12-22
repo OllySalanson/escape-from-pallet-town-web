@@ -23,9 +23,10 @@ interface Loss {
   readonly waiting?: { readonly pokemon: readonly Pokemon[]; readonly items: readonly ItemStack[]; readonly at: { readonly mapId: 'greystone-vale'; readonly tile: { readonly x: number; readonly y: number } } };
   readonly foe?: Pokemon;
   readonly beatenBy?: string;
+  readonly hunter?: 'lorelei';
 }
 
-function lost({ party, items, secure = {}, cause, waiting, foe, beatenBy }: Loss) {
+function lost({ party, items, secure = {}, cause, waiting, foe, beatenBy, hunter }: Loss) {
   const manager = new RunManager();
   manager.startRun({ party: [...party], items: [...items], packItemId: 'raid-pack' }, { mapId: 'greystone-vale', durationMs: 300_000, secureGrid: { width: 6, height: 3 } }, secure);
   manager.tick(cause === 'timer' ? 300_000 : 43_000);
@@ -43,6 +44,7 @@ function lost({ party, items, secure = {}, cause, waiting, foe, beatenBy }: Loss
     ...(waiting ? { waiting } : {}),
     ...(foe ? { foe, lostTo: 'trainer' as const } : {}),
     ...(beatenBy ? { beatenBy } : {}),
+    ...(hunter ? { hunter } : {}),
     restocked: [{ itemId: 'satchel', quantity: 1 }],
     fitToRaid: false,
     saved: true,
@@ -75,6 +77,17 @@ const reports = {
     waiting: { pokemon: [], items: [{ itemId: 'medicine-bag', quantity: 1 }, { itemId: 'money', quantity: 32 }], at: BY_THE_FOUNTAIN },
     foe: new Pokemon(SPECIES_BY_ID.eevee, 6),
     beatenBy: "Knocked out by EEVEE's TACKLE.",
+  }),
+  // The same raid lost to a hunter with a plate of their own.
+  hunter: lost({
+    party: [bulbasaur],
+    items: [{ itemId: 'potion', quantity: 2 }, { itemId: 'poke-ball', quantity: 3 }],
+    secure: { partner: bulbasaur, items: [{ itemId: 'potion', quantity: 2 }] },
+    cause: 'defeated',
+    waiting: { pokemon: [], items: [{ itemId: 'medicine-bag', quantity: 1 }, { itemId: 'money', quantity: 32 }], at: BY_THE_FOUNTAIN },
+    foe: new Pokemon(SPECIES_BY_ID.shellder, 6),
+    beatenBy: "Knocked out by SHELLDER's ICE BEAM.",
+    hunter: 'lorelei',
   }),
   clock: (() => {
     const squirtle = new Pokemon(SQUIRTLE, 9);

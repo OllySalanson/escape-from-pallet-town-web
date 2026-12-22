@@ -120,8 +120,8 @@ export class PlanetSightingView {
     return this.seen && !this.bubble && this.figures.every((figure) => figure.gone);
   }
 
-  /** They have seen the player: each looks at them, and will run its own way. */
-  public seeThePlayer(looks: readonly Direction[], ways: readonly (readonly GridPosition[])[]): void {
+  /** They have seen the player, or a hunter: each looks at who it is, and will run its own way. */
+  public seeSomebody(looks: readonly Direction[], ways: readonly (readonly GridPosition[])[]): void {
     this.seenMs = 0;
     this.ways = ways;
     this.figures.forEach((figure, index) => figure.face(looks[index]));

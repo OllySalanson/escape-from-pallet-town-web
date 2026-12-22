@@ -609,7 +609,7 @@ import { HOLE_AFTER, HOLE_SAYS, holeTiles, type PlanetHole } from '../world/plan
 import { PLANET_HOLE_TEXTURE, PlanetHoleView } from '../world/planetHoleView';
 import { starSeat } from '../world/planetLaunch';
 import { PlanetLaunchView } from '../world/planetLaunchView';
-import { LEAVING_ORBIT, RUN_STEP_MS, passDue, planetSightingFor, runPast, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
+import { LEAVING_ORBIT, RUN_STEP_MS, passDue, planetSightingFor, runPast, seesAHunter, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
 import { PlanetPassView, PlanetSightingView } from '../world/planetSightingView';
 import { PLUTO, VENUS, alongsideId, isPlanetStandoff, standoffApproach } from '../world/planetStandoff';
 import { findWatchingTrainer, trainerSightTiles, trainerStandsOn } from '../world/trainerSight';
@@ -5628,7 +5628,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.letGoOfTheStandoffsWatch(pair);
     const stands = trainerStandsOn(pair);
     this.planet = new PlanetSightingView(this, { sighting, stands, thing: undefined, raiseMark: (tile) => this.raiseMarkOver(tile), still: this.reducedMotion });
-    this.planet.seeThePlayer(
+    this.planet.seeSomebody(
       stands.map((stand) => facingToward(stand, this.currentTile)),
       stands.map((stand) => wayOff(this.collisionData, stand, this.currentTile, (tile) => this.isBlocked(tile))),
     );
@@ -5678,11 +5678,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!planet) {
       return;
     }
-    if (!planet.seen && quiet && planet.stands.some((stand) => seesThePlayer(stand, this.currentTile, viewTiles(view, TILE_SIZE)))) {
+    const from = !planet.seen && quiet ? this.whoTheySee(planet.stands, viewTiles(view, TILE_SIZE)) : undefined;
+    if (from) {
       session.planetSeen = true;
-      planet.seeThePlayer(
-        planet.stands.map((stand) => facingToward(stand, this.currentTile)),
-        planet.stands.map((stand) => wayOff(this.collisionData, stand, this.currentTile, (tile) => this.isBlocked(tile))),
+      planet.seeSomebody(
+        planet.stands.map((stand) => facingToward(stand, from)),
+        planet.stands.map((stand) => wayOff(this.collisionData, stand, from, (tile) => this.isBlocked(tile) || (tile.x === this.currentTile.x && tile.y === this.currentTile.y))),
       );
     }
     planet.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
@@ -5690,6 +5691,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       planet.destroy();
       this.planet = null;
     }
+  }
+
+  /** Who sends them off: a hunter before the player, whichever is nearer, for a hunter is worse. */
+  private whoTheySee(stands: readonly GridPosition[], view: ReturnType<typeof viewTiles>): GridPosition | undefined {
+    const hunter = (this.hunterPackHere()?.hunters ?? []).find(
+      (each) => isAbroad(each) && this.npcSprites.get(each.id)?.visible === true && stands.some((stand) => seesAHunter(stand, each.position, view)),
+    );
+    return hunter?.position ?? (stands.some((stand) => seesThePlayer(stand, this.currentTile, view)) ? this.currentTile : undefined);
   }
 
   /**

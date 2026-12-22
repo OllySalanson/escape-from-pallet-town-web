@@ -34,6 +34,7 @@ import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { frontPicSeat } from './battlePresentation';
 import { BRIEFING_ICONS, iconMarkup, iconUrl, itemIcon, itemIconName, objectiveIcon, WORLD_ICONS } from '../ui/icons';
 import { missionRibbonMarkup } from '../ui/missionRibbon';
+import { hunterPlateUrl } from '../ui/hunterPlateArt';
 import { inkStampMarkup } from '../ui/inkStamp';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { READING_PANES } from '../ui/menuFocus';
@@ -45,6 +46,7 @@ import { pixelMonIconForDex } from '../ui/monIcon';
 import { coverPicture } from '../display/coverPicture';
 import { chartSheetsFor } from '../ui/chartSheets';
 import { groundPatch, type PatchFrame } from '../world/groundPatch';
+import { hunterRival } from '../world/hunters';
 import { getWorldMap } from '../worldMap';
 
 export interface ExtractionSceneData {
@@ -801,7 +803,10 @@ export class ExtractionScene extends Phaser.Scene {
           )}" alt="" /></span>`
         : '';
     const line = loss.line ? `<span class="px-wrap moment-line">${escapeHtml(keepNamesWhole(loss.line))}</span>` : '';
-    const beaten = culprit || line ? `<span class="loss-beaten">${culprit}${line}</span>` : '';
+    // Lost to a hunter, it is whose POKéMON that was: the plate they had the first time they saw you, with it standing on it.
+    const plate = loss.hunter && hunterPlateUrl(this, loss.hunter);
+    const theirs = plate && loss.hunter ? `<img class="loss-plate" src="${plate}" alt="${escapeHtml(hunterRival(loss.hunter).name)}" />` : '';
+    const beaten = culprit || line ? `<span class="loss-beaten${theirs ? ' is-hunter' : ''}">${theirs}${culprit}${line}</span>` : '';
     const team = loss.team.map((mate, index) => {
       const fainted = mate.currentHp <= 0;
       return `<span class="moment-mate${fainted ? ' is-fainted' : ''}" style="--at: ${index}; ${seatOf(mate.dexId)}" role="img" aria-label="${escapeHtml(
