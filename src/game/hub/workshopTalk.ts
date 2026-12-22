@@ -1,5 +1,5 @@
 import { itemAmountsSaid } from '../items';
-import { workshopOffers, type WorkshopOffer, type WorkshopVault } from './workshop';
+import { nearestBuild, workshopOffers, type WorkshopOffer, type WorkshopVault } from './workshop';
 
 /**
  * Brock in his workshop: what he says about the next build, in the room's own
@@ -77,11 +77,10 @@ export function brockQuoteFor(vault: WorkshopVault, builtIds: readonly string[],
 /**
  * The key on the mat: the next thing he would build. What this vault can pay for
  * before what it cannot, because a player who has walked in with the goods should
- * find the screen open on what they can build; whatever is still chalk after that
- * is one step along the screen's row.
+ * find the screen open on what they can build; then the one they are nearest to
+ * (`nearestBuild`), and the rest is a step along the screen's row.
  */
 export function brockFromTheMat(vault: WorkshopVault, builtIds: readonly string[]): BrockQuote {
-  const offers = workshopOffers(vault, builtIds);
-  const next = offers.find((offer) => offer.affordable) ?? offers.find((offer) => offer.state === 'open');
+  const next = nearestBuild(workshopOffers(vault, builtIds));
   return next ? brockQuote(next) : { lines: [LADDER_BUILT_LINE] };
 }
