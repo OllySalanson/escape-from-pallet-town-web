@@ -462,6 +462,7 @@ import type { WorldSceneData } from './WorldScene';
 import { getWorldMap, worldMapName, type WorldMapId } from '../worldMap';
 import { MapScreen, chartOfMap } from '../ui/MapScreen';
 import { homeChartMap, knownOnChart } from '../world/chartKnown';
+import { chartTileOf } from '../world/chart';
 import { pursesOn } from '../world/purses';
 import { FIRST_WORDS, hasHeard, heldLandingNews, mapsMovedNews, namedLines, spokenLines, type FirstWordsId } from '../hub/firstWords';
 import { firstJumpPlates, isFirstRaid, kitWords, showsTheWayToTheArena, yardWayMarkDoor } from '../hub/firstRaid';
@@ -11856,6 +11857,7 @@ export class BaseScene extends Phaser.Scene {
         isKnown,
         standing: null,
         purses: pursesOn(mapId, game.raidProgress.trainersPaid ?? [], isKnown),
+        lost: game.raidProgress.lostHaul?.mapId === mapId ? chartTileOf(map, game.raidProgress.lostHaul.position) : null,
       },
       () => {
         this.mapScreen = null;

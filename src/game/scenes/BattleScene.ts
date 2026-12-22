@@ -6620,7 +6620,7 @@ export class BattleScene extends Phaser.Scene {
       favoursInHand: favoursInHand(new SaveManager().load()?.raidProgress),
       lost: { pokemon: result.lostPokemon, items: wipe.destroyedItems },
       // What of it waits where the fight was, one raid: the haul this raid wrote.
-      ...(lostHaul && !settledElsewhere ? { waiting: { pokemon: caughtAndLost, items: lostHaul.items } } : {}),
+      ...(lostHaul && !settledElsewhere ? { waiting: { pokemon: caughtAndLost, items: lostHaul.items, at: { mapId: lostHaul.mapId, tile: lostHaul.position } } } : {}),
       carriedOut,
       // A keeper beaten earlier in the raid stays beaten, and their badge won.
       bossesBeaten: bossesBeatenOnRaid(

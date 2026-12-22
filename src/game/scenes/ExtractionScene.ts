@@ -43,6 +43,9 @@ import { formatExperience } from '../ui/pokemonSummary';
 import { pixelCommitBar, pixelHpBar, pixelScreen, pixelShinyStar, pixelTag, pixelWindow } from '../ui/pixelUi';
 import { pixelMonIconForDex } from '../ui/monIcon';
 import { coverPicture } from '../display/coverPicture';
+import { chartSheetsFor } from '../ui/chartSheets';
+import { groundPatch, type PatchFrame } from '../world/groundPatch';
+import { getWorldMap } from '../worldMap';
 
 export interface ExtractionSceneData {
   readonly report: ExtractionReport;
@@ -442,9 +445,16 @@ export class ExtractionScene extends Phaser.Scene {
    * it as it ends.
    */
   private hookLoss(stage: HTMLElement): void {
-    fitMomentStage(stage);
+    const where = lossMoment(this.report)?.fell;
+    const fit = (): void => {
+      fitMomentStage(stage);
+      if (where) {
+        paintWhereTheyFell(stage, where);
+      }
+    };
+    fit();
     if (typeof ResizeObserver !== 'undefined') {
-      new ResizeObserver(() => fitMomentStage(stage)).observe(stage);
+      new ResizeObserver(fit).observe(stage);
     }
     const things = [...stage.querySelectorAll<HTMLElement>('[data-stow-thing]')];
     const cells = new Map([...stage.querySelectorAll<HTMLElement>('[data-land]')].map((cell) => [cell.dataset.land, cell]));
@@ -852,7 +862,7 @@ export class ExtractionScene extends Phaser.Scene {
       `<span class="loss-place is-${where}"><span class="loss-picture">${picture}</span>${rows.get(where) ?? ''}${caption}</span>`;
     const chest = loss.home ? place('home', '<span class="moment-chest"></span><span class="moment-ring"></span>') : '';
     const fell = loss.waits
-      ? place('waits', `<span class="loss-fell"><img src="${iconUrl(WORLD_ICONS.trainerBag)}" alt="" /></span>`, `<span class="loss-where">${escapeHtml(LOSS_WHERE)}</span>`)
+      ? place('waits', `${loss.fell ? `<canvas class="loss-ground" data-fell-ground></canvas>` : ''}<span class="loss-fell"><img src="${iconUrl(WORLD_ICONS.trainerBag)}" alt="" /></span>`, `<span class="loss-where">${escapeHtml(LOSS_WHERE)}</span>`)
       : '';
     const pack = place(
       'gone',
@@ -1453,6 +1463,46 @@ function closeUpTheTeam(stage: HTMLElement): void {
     }
   }
   team.style.setProperty('--close', String(matesOverlap(room, mates)));
+}
+
+/** How far up from the foot of its picture the middle of the tile they fell on stands, in game pixels. */
+const FELL_TILE_UP = 20;
+
+/**
+ * Draws the very place the raid ended on the loss card, under the bag that lies
+ * there, once the map's own sheets are read. A place it cannot draw leaves the
+ * bag on the card as it was.
+ */
+function paintWhereTheyFell(stage: HTMLElement, fell: NonNullable<LossMoment['fell']>): void {
+  const canvas = stage.querySelector<HTMLCanvasElement>('[data-fell-ground]');
+  const context = canvas?.getContext?.('2d');
+  if (!canvas || !context) {
+    return;
+  }
+  // As much of the place as the card has room for, which a closed-up stage has less of.
+  const room = canvas.parentElement;
+  const unit = Number.parseFloat(getComputedStyle(stage).getPropertyValue('--u')) || 1;
+  const [width, height] = [Math.round((room?.clientWidth ?? 0) / unit), Math.round((room?.clientHeight ?? 0) / unit)];
+  const drawn = `${width}x${height}`;
+  if (width === 0 || height === 0 || canvas.dataset.fellGround === drawn) {
+    return;
+  }
+  canvas.dataset.fellGround = drawn;
+  const frame: PatchFrame = { width, height, middle: height - FELL_TILE_UP };
+  const map = getWorldMap(fell.mapId);
+  chartSheetsFor(map.tileset.sources).then(
+    (sheets) => {
+      if (canvas.dataset.fellGround !== drawn) {
+        return;
+      }
+      const ground = groundPatch(map.layers, sheets, fell.tile, frame);
+      canvas.width = ground.width;
+      canvas.height = ground.height;
+      context.putImageData(new ImageData(ground.data, ground.width, ground.height), 0, 0);
+      canvas.classList.add('is-drawn');
+    },
+    () => undefined,
+  );
 }
 
 /** What a stage too short for all of it gives up, in order, the loot last (`.moment-stage.is-tight` in `style.css`). */

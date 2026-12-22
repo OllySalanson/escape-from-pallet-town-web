@@ -22,6 +22,8 @@ interface WipeOptions {
   readonly caughtWait?: boolean;
   /** Things the raid found that wait where it fell, beside its catches. */
   readonly waitingItems?: readonly ItemStack[];
+  /** Where it fell, as the haul it wrote says. */
+  readonly fellAt?: { readonly mapId: 'greystone-vale'; readonly tile: { readonly x: number; readonly y: number } };
   /** The other side's Pokémon out as the last of the team fell. */
   readonly foe?: Pokemon;
   /** What beat the player, as `whatBeatYou` reads it off the fight. */
@@ -84,7 +86,7 @@ function wipedReport(
     ...(options.beatenBy ? { beatenBy: options.beatenBy } : {}),
     ...(options.restocked ? { restocked: options.restocked } : {}),
     ...(options.caughtWait || options.waitingItems
-      ? { waiting: { pokemon: options.caughtWait ? (options.caught ?? []) : [], items: options.waitingItems ?? [] } }
+      ? { waiting: { pokemon: options.caughtWait ? (options.caught ?? []) : [], items: options.waitingItems ?? [], ...(options.fellAt ? { at: options.fellAt } : {}) } }
       : {}),
     saved: true,
   });
@@ -262,5 +264,18 @@ describe('a pile with more than its row holds', () => {
     const waits = card(report).waits!;
     expect(drawn(waits.things)[0]).toBe('bolthole-key x1');
     expect(waits.more).toBe(2);
+  });
+});
+
+describe('the ground the bag lies on', () => {
+  const fellAt = { mapId: 'greystone-vale', tile: { x: 94, y: 163 } } as const;
+
+  it('is the place the raid fell, while anything waits there', () => {
+    const report = wipedReport([new Pokemon(CHARMANDER, 5)], [], { waitingItems: [{ itemId: 'money', quantity: 32 }], fellAt });
+    expect(lossMoment(report)?.fell).toEqual(fellAt);
+  });
+
+  it('is not drawn when nothing waits', () => {
+    expect(lossMoment(wipedReport([new Pokemon(CHARMANDER, 5)]))?.fell).toBeUndefined();
   });
 });
