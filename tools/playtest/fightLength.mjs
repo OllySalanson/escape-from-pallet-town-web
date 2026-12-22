@@ -2,7 +2,7 @@
 // turns, taps and seconds, and where the seconds go.
 //
 //   node tools/playtest/fightLength.mjs <test-mode build url> <out dir> [--trainers=HIKER PELL,SCOUT TAM]
-//     [--starter=Bulbasaur] [--level=8] [--team=pidgey:3] [--rounds=3 | --only=N] [--potions=3] [--job=first] [--device=phone|small|laptop]
+//     [--starter=Bulbasaur] [--level=8] [--team=pidgey:3] [--rounds=3 | --only=N] [--potions=3] [--foes=diglett:5] [--device=phone|small|laptop]
 //     [--shoot=<words>] [--shoot-turn=N] [--lines]
 //
 // One raid is deployed and each fight is started from the world as walking up to
@@ -22,7 +22,9 @@
 // `--shoot=<words>` photographs the first line of each fight that has those words
 // in it, and `--shoot-turn=N` the first line of turn N, so a build that never says
 // the words still has a picture. `--only=N` plays round N
-// alone, which is not the fight round N is after the ones before it. `--job=first` fields the teams a first job meets.
+// alone, which is not the fight round N is after the ones before it. `--foes=` gives
+// the trainer another team, which is how the softer one of a first job is timed: the
+// raid keeps only the team it fields.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
@@ -42,6 +44,7 @@ const device = DEVICES[deviceName];
 const starter = option('starter', 'Bulbasaur');
 const level = Number(option('level', 8));
 const team = option('team', '').split(',').filter(Boolean).map((each) => each.split(':'));
+const foesAsked = option('foes', '').split(',').filter(Boolean).map((each) => each.split(':'));
 const rounds = Number(option('rounds', 3));
 const only = Number(option('only', 0));
 const potions = Number(option('potions', 3));
@@ -91,7 +94,8 @@ try {
       return new Pokemon(bases.get(id), Number(at));
     });
     const party = new world.party.constructor(fresh);
-    const trainer = ${option('job') === 'first'} && met.firstContractParty ? { ...met.trainer, party: met.firstContractParty } : met.trainer;
+    const foes = ${JSON.stringify(foesAsked)}.map(([id, at]) => new Pokemon(bases.get(id), Number(at)));
+    const trainer = foes.length > 0 ? { ...met.trainer, party: foes } : met.trainer;
     let state = ${(round + 1) * 7919} >>> 0;
     Math.random = () => {
       state = (state + 0x6d2b79f5) >>> 0;
