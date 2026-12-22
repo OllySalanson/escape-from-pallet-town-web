@@ -219,7 +219,8 @@ hole - and the town wakes up a piece at a time: Joy's Center first (Oak marches 
 to her, she spots her bag, and in you all go to her counter to get your partner patched up), then
 your own front door, then the quay where Oak and Brock live (Oak waits at the rail till then, and
 isn't shy about it), the docks, the green, the long pier, the Battle Arena, the Game Corner, and
-finally the whole bay. After that, Oak meets you at the rail with a "Come and see!" and walks you
+finally the whole bay. Each time, there's one thing fewer riding on the ring of TEAM PLANET's ship
+down the pit, until there's no ship down there at all. After that, Oak meets you at the rail with a "Come and see!" and walks you
 round to hand it over, and on to whoever wants something next - or press ESC and go your own way.
 Six buildings, four of them kept by people you'll recognise, and each one is a thing you can do:
 

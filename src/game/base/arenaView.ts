@@ -118,8 +118,8 @@ import { PLAYER_BANNER_AT, PLAYER_BANNER_SIZE, paintPlayerBanner } from './arena
 import { COINS_TO_WAKE_THE_EYES, COIN_PLINK_MS, coinAt } from './pitCoins';
 import { HALO_FRAME, HALO_SIZES, floorLight, haloSize, mistLeft, paintLandingHalos, sixteenthsTint, stoneLight } from './pitGlow';
 import { PitGlowView } from './pitGlowView';
+import { shipIsDown } from './planetHeist';
 import { PlanetHeistView } from './planetHeistView';
-import { isFirstRaid } from '../hub/firstRaid';
 
 /**
  * THE RAID ARENA's pit and its fires, as the scene draws them: everything in
@@ -602,7 +602,7 @@ export class ArenaView {
   } | null = null;
 
   private readonly still: boolean;
-  /** TEAM PLANET's ship, down there until the first jump goes after it (`planetHeist.ts`). */
+  /** TEAM PLANET's ship, down there until the last thing they took is home (`planetHeist.ts`). */
   private readonly heist: PlanetHeistView | null;
 
   public constructor(scene: Phaser.Scene, game: RestoredGame, still: boolean, mapId: WorldMapId, landings: readonly RimLanding[]) {
@@ -645,7 +645,8 @@ export class ArenaView {
     this.newestMark = scene.add.graphics().setDepth(MEMORY_DEPTH + 0.0001);
     this.haulGlow = scene.add.graphics().setDepth(MEMORY_DEPTH + 0.0002);
     this.drawMemory();
-    this.heist = isFirstRaid(game.raidProgress) ? new PlanetHeistView(scene, still) : null;
+    const missionsHome = cloudBanksEarned(game.raidProgress);
+    this.heist = shipIsDown(missionsHome) ? new PlanetHeistView(scene, still, missionsHome) : null;
 
     // The podium, the rings and the stands are the boot's pictures (`arenaStillArt.ts`),
     // painted here only where a scene has not loaded them.

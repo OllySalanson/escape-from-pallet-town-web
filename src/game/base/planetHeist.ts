@@ -1,5 +1,7 @@
 import type { CharacterDesignId } from '../world/characterDesigns';
 import { PIT_MAP_CENTRE } from './arenaHall';
+import { BANK_MISSIONS } from './bankMissions';
+import { CLOUD_BANK_COUNT } from './harbourCloud';
 import { OPENING_MS, openingShare } from './hallOpening';
 import { ballTile, RAIL_BALLS } from './starterTable';
 
@@ -17,7 +19,9 @@ import { ballTile, RAIL_BALLS } from './starterTable';
  *
  * It plays over the hall's first look (`hallOpening.ts`) and never holds a key:
  * Oak speaks when he always did, and the pair are over the rail while he does.
- * The ship stays, far down, until the first jump: it is where the player is going.
+ * The ship stays, far down, for as long as they have anything: it is where the
+ * player is going, and every mission's thing home is one the fewer on its ring
+ * (`stillTaken`).
  *
  * Phaser-free, so all of it can be asked of a number; `planetHeistView.ts` draws it.
  */
@@ -50,11 +54,12 @@ const TAKEN_FROM = { x: 118, y: 0, size: 8 } as const;
 
 /**
  * The town's things on the ship's ring, in the order they stand round it, each
- * by its icon near to and by its own small picture far off. The first four are
- * what the first missions bring home. The ring is only this list: with nothing
- * in it the ship flies with a plain gold ring, and nothing else here changes.
+ * by its icon near to and by its own small picture far off, and by how many
+ * missions are home once it is (`home`): the first four are what the first
+ * missions bring home, the bell the S.S. Anne's, and the ball everything else,
+ * so it is the last to go.
  */
-export const THINGS_TAKEN: readonly { readonly icon: string; readonly small: Cut }[] = [
+export const THINGS_TAKEN: readonly { readonly icon: string; readonly small: Cut; readonly home: number }[] = [
   'medicine-bag',
   'bolthole-key',
   'oaks-parcel',
@@ -64,7 +69,14 @@ export const THINGS_TAKEN: readonly { readonly icon: string; readonly small: Cut
 ].map((icon, index) => ({
   icon,
   small: { x: TAKEN_FROM.x + index * TAKEN_FROM.size, y: TAKEN_FROM.y, width: TAKEN_FROM.size, height: TAKEN_FROM.size },
+  home: BANK_MISSIONS.findIndex(({ errand }) => errand.itemId === icon) + 1 || CLOUD_BANK_COUNT,
 }));
+
+/** Whether a thing is on the ring yet with this many missions home: what was brought back leaves a gap where it rode. */
+export const stillTaken = (thing: { readonly home: number }, missionsHome: number): boolean => missionsHome < thing.home;
+
+/** Whether their ship is down the pit at all: until the last of what they took is home. */
+export const shipIsDown = (missionsHome: number): boolean => missionsHome < CLOUD_BANK_COUNT;
 
 /** Once round, unhurried. */
 const RING_TURN_MS = 9000;

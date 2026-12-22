@@ -16,6 +16,7 @@ import {
   robberAt,
   shipAt,
   shipBob,
+  stillTaken,
   THINGS_TAKEN,
   thingOnRing,
 } from './planetHeist';
@@ -40,23 +41,25 @@ export class PlanetHeistView {
   private readonly ship: Phaser.GameObjects.Container;
   private readonly hull: Phaser.GameObjects.Image;
   private readonly ring: { readonly back: Phaser.GameObjects.Image; readonly front: Phaser.GameObjects.Image };
-  /** The town's things on the ring, each as its icon and as the small picture of it far off. */
-  private readonly things: readonly { readonly near: Phaser.GameObjects.Image; readonly far: Phaser.GameObjects.Image }[];
+  /** The town's things still on the ring, each at its place round it, as its icon and as the small picture of it far off. */
+  private readonly things: readonly { readonly place: number; readonly near: Phaser.GameObjects.Image; readonly far: Phaser.GameObjects.Image }[];
   private pair: readonly { readonly figure: Phaser.GameObjects.Sprite; readonly sack: Phaser.GameObjects.Image; vaulted: boolean }[] = [];
   /** How far into their getaway, or null for a ship already down. */
   private heistMs: number | null = null;
   /** The first look has just said how far in it is, so the frame's own time is not added to it. */
   private told = false;
 
-  /** The ship, down already: a new game's first look has them seen going (`reach`). */
-  public constructor(scene: Phaser.Scene, still: boolean) {
+  /** The ship, down already, with what is not home yet on its ring: a new game's first look has them seen going (`reach`). */
+  public constructor(scene: Phaser.Scene, still: boolean, missionsHome: number) {
     this.scene = scene;
     this.still = still;
     this.cut(scene);
     const image = (texture: string, frame?: string): Phaser.GameObjects.Image => scene.add.image(0, 0, texture, frame).setOrigin(0.5, 0.5);
     this.ring = { back: image(PLANET_SHIP_TEXTURE, 'near.back'), front: image(PLANET_SHIP_TEXTURE, 'near.front') };
     this.hull = image(PLANET_SHIP_TEXTURE, 'near.hull');
-    this.things = THINGS_TAKEN.map(({ icon }) => ({ near: image(iconTextureKey(icon)), far: image(PLANET_THINGS_TEXTURE, icon) }));
+    this.things = THINGS_TAKEN.flatMap((thing, place) =>
+      stillTaken(thing, missionsHome) ? [{ place, near: image(iconTextureKey(thing.icon)), far: image(PLANET_THINGS_TEXTURE, thing.icon) }] : [],
+    );
     this.ship = scene.add
       .container(0, 0, [this.ring.back, this.hull, this.ring.front, ...this.things.flatMap(({ near, far }) => [near, far])])
       .setDepth(SHIP_DEPTH);
@@ -113,8 +116,8 @@ export class PlanetHeistView {
     this.ring.back.setFrame(`${pose.size}.back`);
     this.hull.setFrame(`${pose.size}.hull`);
     this.ring.front.setFrame(`${pose.size}.front`);
-    this.things.forEach((thing, index) => {
-      const at = thingOnRing(index, ringMs, pose.size);
+    this.things.forEach((thing) => {
+      const at = thingOnRing(thing.place, ringMs, pose.size);
       for (const size of ['near', 'far'] as const) {
         thing[size].setVisible(size === pose.size);
       }
