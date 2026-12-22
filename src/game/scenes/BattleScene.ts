@@ -71,6 +71,7 @@ import { whatBeatYou } from '../pokemon/battle/whatBeatYou';
 import { statusAbbreviation } from '../pokemon/battle/status';
 import { canvasDips, dipCanvas } from '../ui/canvasDip';
 import { DialogBox } from '../ui/DialogBox';
+import { BALL_THROW, BREAK_OUT_MS, FLIGHT_MS, THROW_MS, ballAt, breakingOut, brokenBits, drawnIn, openRing, throwGlow } from '../feel/ballThrow';
 import { flashScreen } from '../ui/screenFlash';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { BIG_HIT_BLOW, BLOWS, KNOCK_MS, KNOCK_WHITE_MS, SHOVED, blowOn, hurtRed, knockShare, lungeShare, redAgain, type BlowStrength } from '../feel/bigHitBlow';
@@ -359,6 +360,9 @@ const LUNGE_LEG_MS = 140;
 const LUNGE_LANDS_MS = LUNGE_LEG_MS * 3;
 /** The whole of it, out and back twice. */
 const LUNGE_MS = LUNGE_LEG_MS * 4;
+/** The light a ball opens in, and the red half of one. */
+const BALL_LIGHT = 0xfff4f0;
+const BALL_RED = 0xe84848;
 /** How long a Pokemon takes to slide in to its spot at the start of a fight. */
 const ENTRANCE_SLIDE_MS = 650;
 /** How far a fainting Pokemon sinks below its spot as it fades out. */
@@ -844,6 +848,8 @@ export class BattleScene extends Phaser.Scene {
     readonly stars: readonly Phaser.GameObjects.Image[];
     clicked: boolean;
   } | undefined;
+  /** The light a ball opens in, and what a broken one leaves (`feel/ballThrow.ts`). */
+  private ballLight: Phaser.GameObjects.Graphics | undefined;
   /**
    * The rain over the field (`ui/rainOverlay.ts`), and the weather the screen
    * is showing: the engine resolves a turn before it is read, so the rain
@@ -1144,6 +1150,7 @@ export class BattleScene extends Phaser.Scene {
     this.struggleLines = new Map();
     this.ballSprite = undefined;
     this.lastWobble = undefined;
+    this.ballLight = undefined;
     this.thrownBallId = undefined;
     this.victoryRewardsGranted = false;
     this.party = data.party ?? new PokemonParty([new Pokemon(CHARMANDER, 10)]);
@@ -1814,6 +1821,10 @@ export class BattleScene extends Phaser.Scene {
       .image(from.x, from.y, iconTextureKey(itemIconName(this.thrownBallId ?? 'poke-ball')))
       .setDepth(3);
     this.ballSprite = ball;
+    if (BALL_THROW && !prefersReducedMotion()) {
+      this.throwBallOpen(ball, from, to);
+      return;
+    }
     this.tweens.addCounter({
       from: 0,
       to: 1,
@@ -1916,6 +1927,98 @@ export class BattleScene extends Phaser.Scene {
     this.ballSprite?.setPosition(wobble.rest.x, wobble.rest.y).setAngle(0);
     wobble.dark.destroy();
     wobble.stars.forEach((star) => star.destroy());
+  }
+
+  /**
+   * The ball thrown at the Pokémon itself, opening there, taking it in and
+   * dropping to `feet` (`feel/ballThrow.ts`). A foe that has already broken out,
+   * read quickly, is left alone.
+   */
+  private throwBallOpen(ball: Phaser.GameObjects.Image, hand: { readonly x: number; readonly y: number }, feet: { readonly x: number; readonly y: number }): void {
+    const ref = slotRef('enemy', 0);
+    const { scale } = combatantSpot('enemy', 0, this.state.unitCount, this.fieldRise);
+    const seat = this.seatedY(ref);
+    const middle = { x: feet.x, y: Math.round(seat) };
+    const glow = this.ballGlow();
+    let opened = false;
+    this.tweens.addCounter({
+      from: 0,
+      to: THROW_MS,
+      duration: THROW_MS,
+      onUpdate: (tween: Phaser.Tweens.Tween) => {
+        if (this.ballSprite !== ball) {
+          return;
+        }
+        const ms = tween.getValue() ?? THROW_MS;
+        const now = ballAt(ms, hand, middle, feet);
+        ball.setPosition(now.x, now.y).setAngle(now.angle);
+        glow.clear();
+        glow.fillStyle(BALL_LIGHT, 0.55);
+        for (let behind = 1; behind <= 4 && ms < FLIGHT_MS; behind += 1) {
+          const was = ballAt(ms - behind * 26, hand, middle, feet);
+          glow.fillRect(was.x - 1, was.y - 1, behind < 3 ? 3 : 2, behind < 3 ? 3 : 2);
+        }
+        const ring = openRing(ms);
+        if (ring !== null) {
+          glow.lineStyle(2, BALL_LIGHT, 0.9).strokeCircle(middle.x, middle.y, ring);
+        }
+        glow.fillStyle(BALL_LIGHT, 0.95);
+        throwGlow(ms).forEach(({ x, y, size }) => glow.fillRect(middle.x + x, middle.y + y, size, size));
+        const taken = drawnIn(ms);
+        const foe = this.spriteFor(ref);
+        if (!taken || !foe) {
+          return;
+        }
+        if (!opened) {
+          opened = true;
+          audioManager.play('ballOpen');
+          foe.setTintFill(BALL_LIGHT);
+        }
+        foe.setScale(Math.max(0.02, scale * taken.size)).setY(seat + (middle.y - seat) * taken.along);
+        if (taken.size <= 0) {
+          foe.setAlpha(0);
+        }
+      },
+    });
+  }
+
+  /** Out of the ball in light, with what was the ball going either way. */
+  private breakOut(sprite: Phaser.GameObjects.Image): void {
+    const spot = combatantSpot('enemy', 0, this.state.unitCount, this.fieldRise);
+    const glow = this.ballGlow();
+    const middle = { x: sprite.x, y: spot.ground - 14 };
+    const shown = this.displayed.get(plateKey('enemy', 0));
+    sprite.setScale(spot.scale * breakingOut(0).size).setTintFill(BALL_LIGHT);
+    this.tweens.addCounter({
+      from: 0,
+      to: BREAK_OUT_MS,
+      duration: BREAK_OUT_MS,
+      onUpdate: (tween: Phaser.Tweens.Tween) => {
+        const ms = tween.getValue() ?? BREAK_OUT_MS;
+        // Another ball thrown, or another Pokémon standing there: this one's coming out is over.
+        if (this.ballSprite || this.displayed.get(plateKey('enemy', 0)) !== shown) {
+          return;
+        }
+        glow.clear();
+        brokenBits(ms).forEach(({ x, y, size }, index) => glow.fillStyle(index % 4 === 0 ? BALL_RED : BALL_LIGHT, 1).fillRect(middle.x + x, middle.y + y, size, size));
+        const out = breakingOut(ms);
+        sprite.setScale(spot.scale * out.size);
+        if (!out.lit) {
+          sprite.clearTint();
+        }
+      },
+      onComplete: () => {
+        if (!this.ballSprite && this.displayed.get(plateKey('enemy', 0)) === shown) {
+          glow.clear();
+          sprite.clearTint().setScale(spot.scale);
+        }
+      },
+    });
+  }
+
+  private ballGlow(): Phaser.GameObjects.Graphics {
+    this.ballLight ??= this.add.graphics().setDepth(3.1);
+    return this.ballLight.clear();
   }
 
   /**
@@ -6152,7 +6255,10 @@ export class BattleScene extends Phaser.Scene {
       this.ballSprite?.destroy();
       this.ballSprite = undefined;
       const enemy = slotRef('enemy', 0);
-      this.standOnSpot(enemy)?.setScale(combatantSpot('enemy', 0, this.state.unitCount, this.fieldRise).scale);
+      const out = this.standOnSpot(enemy)?.setScale(combatantSpot('enemy', 0, this.state.unitCount, this.fieldRise).scale);
+      if (BALL_THROW && out && !prefersReducedMotion()) {
+        this.breakOut(out);
+      }
       return;
     }
 
