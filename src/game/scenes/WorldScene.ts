@@ -9647,9 +9647,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   public touchShortcuts(): readonly TouchShortcut[] {
     // A box that is only words is taken down by PACK, TEAM and MAP, which then
-    // open (`openPastTheBox`); under one something waits on, and under a beat
-    // or a cast, they are dead. OAK and LOOK answer under anything.
-    const held = Boolean(this.dialogBox?.visible || this.cutscene || this.fishing) && !this.boxIsOnlyWords();
+    // open (`openPastTheBox`); under one something waits on, and under a beat,
+    // a cast or a question, they are dead. OAK and LOOK answer under anything.
+    const held = Boolean(this.dialogBox?.visible || this.cutscene || this.fishing || this.trainerPrompt) && !this.boxIsOnlyWords();
     // PACK shakes and is lit while the one at the player's heel wants what is in it (`medicineItWants`).
     const wanting = this.wantedMedicineAtMs === undefined ? undefined : this.time.now - this.wantedMedicineAtMs < OAK_RING_SHAKE_MS ? ('ring' as const) : ('lit' as const);
     // Oak's key is lit while a ring of his is unanswered, and shakes for the second it rings.
@@ -13084,7 +13084,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * without a word. Null with nowhere to point, and while anything is being read.
    */
   private raidCompassView(): CompassView | null {
-    const hidden = this.cutscene !== undefined || this.isWarping || this.runSession?.manager.phase !== RunPhase.InRun;
+    const hidden = this.cutscene !== undefined || this.trainerPrompt !== undefined || this.isWarping || this.runSession?.manager.phase !== RunPhase.InRun;
     const mark = hidden ? null : this.raidWay().mark;
     if (!mark) {
       return null;
@@ -18044,12 +18044,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (session.lastStand === 'lost' || isPlaytestRun()) {
       return false;
     }
-    // A line still up, a beat playing or a fight on its way is finished first,
+    // A line still up, a question, a beat playing or a fight on its way is finished first,
     // and then the hunter comes: refused here, the clock ended the raid on its
     // timer screen instead, and a box left open was enough to stand through
     // 0:15 with nobody sent (night raid critic, 26 Nov 2026). The clock has
     // run out, so nothing is lost by waiting.
-    if (this.cutscene || this.dialogBox.visible || this.pendingTrainerBattle || this.pendingWildBattle || this.isWarping) {
+    if (this.cutscene || this.dialogBox.visible || this.trainerPrompt || this.pendingTrainerBattle || this.pendingWildBattle || this.isWarping) {
       return true;
     }
     const pack = this.hunterPackHere();
@@ -18689,6 +18689,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The grey valley with their bag in it has nothing playing over it: what lost has to say comes with the card.
     raidMusic.leave();
     audioManager.stopTheme();
+    // A question nobody answered goes with the raid it was asked in.
+    this.trainerPrompt?.destroy();
+    this.trainerPrompt = undefined;
+    this.askedFor?.destroy();
+    this.askedFor = null;
     const settledElsewhere = !new SaveManager().ownsRaid(this.runSession.raidId);
     const carriedOut = this.bag.toJSON();
     const result = this.runSession.manager.resolveWipe(undefined, carriedOut);
