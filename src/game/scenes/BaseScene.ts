@@ -894,6 +894,8 @@ export interface BaseSceneData {
    * is with Oak beside them while he still owes them a walk (`base/comingBack.ts`).
    */
   readonly continued?: boolean;
+  /** GIVE UP RAID on the title, answered yes: the raid still out is lost, where it stands (`run/raidResume.ts`). */
+  readonly givesUpRaid?: boolean;
   /** A new game, with nothing written yet: this is Oak at THE RAID ARENA's rail with all three balls on it (`base/starterTable.ts`). */
   readonly choosing?: boolean;
   /** The ball just taken off that rail, so Oak hands it over and says what a raid is. */
@@ -1846,7 +1848,8 @@ export class BaseScene extends Phaser.Scene {
       const taken = takeUpRaid(this.saveManager, (raidId) => raidHeartbeat.liveElsewhere(raidId));
       if (taken) {
         this.leaving = true;
-        const start = takenUpStart(taken);
+        // Given up from the title, it is taken up only to be lost, as any raid is.
+        const start = takenUpStart(taken, data.givesUpRaid === true);
         this.scene.start(start.key, start.data);
         return;
       }

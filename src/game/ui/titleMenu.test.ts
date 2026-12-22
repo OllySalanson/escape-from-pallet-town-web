@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SaveSummary } from '../save/SaveManager';
 import {
   eraseMenu,
+  giveUpMenu,
   layoutTitleMenu,
   moveTitleChoice,
   moveTitleChoiceAcross,
@@ -89,6 +90,33 @@ describe('the title menu', () => {
     expect(menu.initial).toBe('keep');
     expect(menu.choices.map((choice) => choice.id)).toEqual(['keep', 'erase']);
     expect(menu.question).toMatch(/ERASE/);
+  });
+
+  it('offers a raid still out to be given up beside NEW GAME, and says on CONTINUE that it goes back into it', () => {
+    const menu = titleMenu(GAME, false, true);
+
+    expect(menu.initial).toBe('continue');
+    expect(menu.choices.map((choice) => choice.id)).toEqual(['continue', 'new', 'give-up-raid', 'maker', 'playtest']);
+    expect(menu.choices[0].detail).toBe('2 BADGES · RAID STILL ON');
+    // Half a row is not room for ERASES THE SAVE with air round it.
+    expect(menu.choices[1].detail).toBe('ERASES SAVE');
+    // Never under the cursor by the arrow that goes down the menu: it is asked for sideways.
+    expect(moveTitleChoice(menu, 'continue', 1)).toBe('new');
+    expect(moveTitleChoiceAcross(menu, 'new', 1)).toBe('give-up-raid');
+    // No raid out, or no game to have one in, is the menu it always was.
+    expect(titleMenu(GAME, false, false)).toEqual(titleMenu(GAME));
+    expect(titleMenu(BROKEN, false, true)).toEqual(titleMenu(BROKEN));
+    expect(titleMenu(NONE, false, true)).toEqual(titleMenu(NONE));
+  });
+
+  it('asks once before a raid is given up, starting on keeping it, and says what it costs', () => {
+    const menu = giveUpMenu();
+
+    expect(menu.question).toBe('GIVE UP YOUR RAID?');
+    expect(menu.initial).toBe('keep-raid');
+    expect(menu.choices.map((choice) => choice.id)).toEqual(['keep-raid', 'give-up']);
+    expect(menu.choices[1].detail).toBe('COSTS THE SAME AS LOSING IT');
+    expect(titleHint(menu, menu.initial)).toBe('[ESC] KEEPS IT');
   });
 
   it('moves the cursor up and down by rows, over enabled choices only, and stops at the ends', () => {
@@ -184,8 +212,10 @@ describe('the title menu layout', () => {
       titleMenu(NONE),
       titleMenu(NONE, true),
       titleMenu(GAME),
+      titleMenu(GAME, false, true),
       titleMenu(BROKEN),
       eraseMenu(),
+      giveUpMenu(),
       playtestMenu(),
       sandboxMenu(),
     ];

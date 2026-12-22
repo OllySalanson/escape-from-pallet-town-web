@@ -50,7 +50,7 @@ export function raidEnding(report: { readonly outcome: string; readonly cause?: 
   if (report.outcome === 'ESCAPED') {
     return 'extracted';
   }
-  return report.cause === 'timer' ? 'clock' : 'wiped';
+  return report.cause === 'timer' ? 'clock' : report.cause === 'given-up' ? 'abandoned' : 'wiped';
 }
 
 /** A moment as it is sent: the database's own three fields. */

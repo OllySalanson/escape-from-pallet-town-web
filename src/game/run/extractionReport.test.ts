@@ -733,7 +733,7 @@ describe('extraction report after a lost raid', () => {
   });
 
   it('says what beat you in the fight a raid was lost in, and only then', () => {
-    const report = (cause: 'defeated' | 'timer') => {
+    const report = (cause: WipeCause) => {
       const manager = startedRun({ party: [new Pokemon(CHARMANDER, 5)], items: [] });
       const result = manager.resolveWipe();
       return buildExtractionReport({
@@ -748,6 +748,28 @@ describe('extraction report after a lost raid', () => {
     };
     expect(report('defeated').beatenBy).toBe('Rain and Swift Swim: HORSEA moved first 6 times.');
     expect(report('timer').beatenBy).toBeUndefined();
+    expect(report('given-up').beatenBy).toBeUndefined();
+  });
+
+  it('says of a raid given up from the title that it was, and accounts for it as any lost raid', () => {
+    const report = (cause: WipeCause) => {
+      const manager = startedRun({ party: [new Pokemon(CHARMANDER, 5)], items: [{ itemId: 'potion', quantity: 3 }] });
+      const result = manager.resolveWipe();
+      return buildExtractionReport({
+        outcome: 'WIPED',
+        cause,
+        snapshot: manager.snapshot(),
+        durationMs: RAID_DURATION_MS,
+        lost: { pokemon: result.lostPokemon, items: result.lostItems },
+        carriedOut: { potion: 3 },
+        saved: true,
+      });
+    };
+    const givenUp = report('given-up');
+    const clock = report('timer');
+    expect(givenUp.headline).toBe('You gave the raid up.');
+    expect(givenUp.summary).toBe(clock.summary);
+    expect({ ...givenUp, cause: clock.cause, headline: clock.headline }).toEqual(clock);
   });
 
   // First-hour critic, 3 Dec 2026, finding 3: every wipe of the evening fell

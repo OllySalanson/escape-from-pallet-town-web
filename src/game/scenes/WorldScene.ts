@@ -1122,6 +1122,8 @@ export interface WorldSceneData extends Partial<RaidCarriage>, RaidCutOff {
   readonly droppedIn?: boolean;
   /** The raid is being taken up where it stood after the page it was in went (`run/raidResume.ts`). */
   readonly resumed?: boolean;
+  /** Taken up only to be lost: given up from the title (`takenUpStart`). */
+  readonly givenUp?: boolean;
   /**
    * Taken up from what a fight wrote as it ended, before the world came back
    * from it (`TakenUpRaid.fightOver`): that fight is settled now. Any other
@@ -2313,6 +2315,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Taken up after a reload, the raid says where it stands first (`pickUpTheTalk`).
     if (!this.arrival && data.resumed !== true) {
       this.showFirstDeploymentBriefing();
+    }
+    if (data.givenUp) {
+      // Given up from the title: seen once more, going into the black.
+      this.resolveExpiredRun('given-up');
+      return;
     }
     this.sayOnArrival(data, openedGates);
     // Written down from its first frame here, and from then on as it is played,
@@ -15534,7 +15541,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
   }
 
-  private resolveExpiredRun(): void {
+  /**
+   * The raid lost where the player stands: out of time, or given up from the
+   * title (`ui/titleMenu.ts` `giveUpMenu`), which is this very same loss - the
+   * pack, what is in THE LOCKER, the haul left waiting where they were - so
+   * that giving up is never cheaper than losing, nor dearer.
+   */
+  private resolveExpiredRun(cause: 'timer' | 'given-up' = 'timer'): void {
     if (!this.runSession || this.pendingHubTransition) {
       return;
     }
@@ -15548,7 +15561,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // clock is left up, at ENRAGED 0:00, to go into the black with the world
     // that ran out of it; the scene's shutdown takes it down.
     this.cameras.main.fadeOut(TIME_UP_FADE_MS, 0, 0, 0);
-    audioManager.play('clockExpired');
+    if (cause === 'timer') {
+      audioManager.play('clockExpired');
+    }
     const carriedOut = this.bag.toJSON();
     // The pack the clock ran out on is what divides the loss: only a secured
     // supply still in it comes home, and only what is still in it was lost with
@@ -15581,7 +15596,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         session.packItemId,
         session.raidId,
         // How it ended, and how much clock it had used, for the raid log (`run/raidLog.ts`).
-        'clock',
+        cause === 'timer' ? 'clock' : 'walked-away',
         snapshot.elapsedMs,
         lostHaul,
       );
@@ -15595,7 +15610,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.showRunResult(
       buildExtractionReport({
         outcome: 'WIPED',
-        cause: 'timer',
+        cause,
         ...elsewhereFacts(settledElsewhere, session.raidId, new SaveManager()),
         ...(this.runSession?.plan?.contract
           ? { contract: wipedContractReport(this.runSession.plan.contract, this.progressAfterRaid()) }

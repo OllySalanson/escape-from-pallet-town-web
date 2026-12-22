@@ -29,6 +29,11 @@ import type { SaveSummary } from '../save/SaveManager';
  * one row are what make room for both. Neither carries a detail line: the hint
  * under the menu says what each does while the cursor is on it.
  *
+ * A save with a raid still out says so on CONTINUE, which goes back down into
+ * it, and offers the other thing to do with one beside NEW GAME: GIVE UP RAID.
+ * It is asked once, in plain words, from the answer that keeps it, and it costs
+ * what a lost raid costs because it is one (`WorldScene.resolveExpiredRun`).
+ *
  * Pure, like `raidHud.ts`, so the wording and the layout are held by tests that
  * never open a canvas; `TitleScene` only draws what it is handed.
  */
@@ -38,6 +43,9 @@ export type TitleChoiceId =
   | 'new'
   | 'keep'
   | 'erase'
+  | 'give-up-raid'
+  | 'keep-raid'
+  | 'give-up'
   | 'maker'
   | 'playtest'
   | 'resume-playtest'
@@ -81,12 +89,13 @@ const plural = (count: number, one: string, many: string): string => `${count} $
  * week, and told somebody back after days away nothing of what they had been
  * doing (the launch look, 11 Dec 2026).
  */
-export function saveDetail(summary: Exclude<SaveSummary, { kind: 'none' }>): string {
+export function saveDetail(summary: Exclude<SaveSummary, { kind: 'none' }>, raidOut = false): string {
   if (summary.kind === 'unreadable') {
     return 'SAVE UNREADABLE';
   }
   const doing = summary.mission ? `MISSION ${summary.mission}` : plural(summary.badges, 'BADGE', 'BADGES');
-  return `${summary.pokemon} POKÉMON · ${doing}`;
+  // A raid still out is where CONTINUE goes, so it is said in place of the count.
+  return raidOut ? `${doing} · RAID STILL ON` : `${summary.pokemon} POKÉMON · ${doing}`;
 }
 
 /**
@@ -98,20 +107,26 @@ export function saveDetail(summary: Exclude<SaveSummary, { kind: 'none' }>): str
  */
 export const RESTART_NOTICE = 'OAK: WELCOME BACK! THE GAME HAS STARTED OVER.';
 
-/** The title's menu; `restarted` when the reset took this device's game and it has none yet. */
-export function titleMenu(summary: SaveSummary, restarted = false): TitleMenu {
+/**
+ * The title's menu; `restarted` when the reset took this device's game and it
+ * has none yet, `raidOut` when the save has a raid out that no other window is
+ * playing.
+ */
+export function titleMenu(summary: SaveSummary, restarted = false, raidOut = false): TitleMenu {
   const canContinue = summary.kind === 'game';
+  const givesUp = canContinue && raidOut;
   return {
     ...(restarted && summary.kind === 'none' ? { notice: RESTART_NOTICE } : {}),
     initial: canContinue ? 'continue' : 'new',
     choices: [
-      ...(summary.kind === 'none' ? [] : [{ id: 'continue', label: 'CONTINUE', detail: saveDetail(summary), enabled: canContinue } as const]),
+      ...(summary.kind === 'none' ? [] : [{ id: 'continue', label: 'CONTINUE', detail: saveDetail(summary, givesUp), enabled: canContinue } as const]),
       {
         id: 'new',
         label: 'NEW GAME',
-        ...(summary.kind === 'none' ? {} : { detail: summary.kind === 'unreadable' ? 'REPLACES THE SAVE' : 'ERASES THE SAVE' }),
+        ...(summary.kind === 'none' ? {} : { detail: summary.kind === 'unreadable' ? 'REPLACES THE SAVE' : givesUp ? 'ERASES SAVE' : 'ERASES THE SAVE' }),
         enabled: true,
       },
+      ...(givesUp ? [{ id: 'give-up-raid', label: 'GIVE UP RAID', detail: 'COUNTS AS LOST', enabled: true, beside: true } as const] : []),
       { id: 'maker', label: 'MAKE A MAP', enabled: true },
       { id: 'playtest', label: 'EXPLORE', enabled: true, beside: true },
     ],
@@ -126,6 +141,18 @@ export function eraseMenu(): TitleMenu {
     choices: [
       { id: 'keep', label: 'KEEP MY GAME', enabled: true },
       { id: 'erase', label: 'ERASE AND START OVER', enabled: true },
+    ],
+  };
+}
+
+/** What giving a raid up asks, once, from the answer that keeps it. */
+export function giveUpMenu(): TitleMenu {
+  return {
+    question: 'GIVE UP YOUR RAID?',
+    initial: 'keep-raid',
+    choices: [
+      { id: 'keep-raid', label: 'KEEP MY RAID', enabled: true },
+      { id: 'give-up', label: 'GIVE IT UP', detail: 'COSTS THE SAME AS LOSING IT', enabled: true },
     ],
   };
 }
@@ -196,7 +223,7 @@ export function titleHint(menu: TitleMenu, choice: TitleChoiceId): string {
     return 'DRAW YOUR OWN RAID MAP';
   }
   if (menu.question) {
-    return menu.choices[0].id === 'keep' ? '[ESC] KEEPS IT' : '[ESC] GOES BACK';
+    return menu.choices[0].id === 'keep' || menu.choices[0].id === 'keep-raid' ? '[ESC] KEEPS IT' : '[ESC] GOES BACK';
   }
   return TITLE_KEYS;
 }

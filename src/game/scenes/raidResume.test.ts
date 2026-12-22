@@ -318,6 +318,72 @@ describe('a raid taken up after the page it was in went', () => {
   });
 });
 
+interface LosingWorld {
+  resolveExpiredRun(cause?: 'timer' | 'given-up'): void;
+}
+
+/** A raid with things found in it, taken up and lost where it stood: what the save holds after, and what its card is told. */
+function lostAs(cause: 'timer' | 'given-up') {
+  // The raid taken up is a copy, so the page that deployed the last one still has it out.
+  if (activeRunManager.phase === RunPhase.InRun) {
+    activeRunManager.resolveEscape();
+  }
+  const storage = new MemoryStorage();
+  seedSave(storage);
+  const raid = deploy(storage);
+  raid.bag.add('super-potion', 2);
+  raid.party.pokemon[0].takeDamage(3);
+  writeRaidResume(new SaveManager(storage), 'battle', raid, { foes: [] });
+  const start = takenUpStart(takeUpRaid(new SaveManager(storage), nobodyElse)!, cause === 'given-up');
+  vi.stubGlobal('window', { localStorage: storage, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+  const showRunResult = vi.fn();
+  const world = Object.create(WorldScene.prototype) as LosingWorld;
+  Object.assign(world as object, {
+    ...start.data,
+    currentMap: { id: 'greystone-vale' },
+    currentTile: { x: 9, y: 9 },
+    pendingHubTransition: false,
+    cameras: { main: { fadeOut: vi.fn() } },
+    recordRaid: vi.fn(),
+    bossesBeatenThisRaid: () => [],
+    showRunResult,
+  });
+  world.resolveExpiredRun(cause);
+  const saved = JSON.parse(storage.getItem(SAVE_KEY)!) as { raidProgress: { raidLog: { ending: string }[] } };
+  const [entry] = saved.raidProgress.raidLog;
+  return { start, saved, entry, report: showRunResult.mock.calls[0][0] as { headline: string; cause?: string }, storage };
+}
+
+describe('a raid given up from the title', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date('2026-12-22T12:00:00Z'), toFake: ['Date'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    raidHeartbeat.stop();
+  });
+
+  it('starts the world to be lost in, even from the middle of a fight', () => {
+    const { start } = lostAs('given-up');
+    expect(start.key).toBe('world');
+    expect(start.data).toMatchObject({ resumed: true, givenUp: true });
+  });
+
+  it('costs exactly what the same raid costs lost: the save is the same but for how it says the raid ended', () => {
+    const givenUp = lostAs('given-up');
+    const lost = lostAs('timer');
+    expect(givenUp.entry.ending).toBe('walked-away');
+    expect(lost.entry.ending).toBe('clock');
+    const settled = ({ saved }: ReturnType<typeof lostAs>) => JSON.parse(JSON.stringify(saved, (key, value: unknown) => (key === 'ending' ? undefined : value))) as unknown;
+    expect(settled(givenUp)).toEqual(settled(lost));
+    expect(new SaveManager(givenUp.storage).raidInFlightId()).toBeNull();
+    expect(givenUp.report.headline).toBe('You gave the raid up.');
+    expect({ ...givenUp.report, cause: 'timer', headline: lost.report.headline }).toEqual(lost.report);
+  });
+});
+
 interface ArrivingWorld {
   sayOnArrival(data: { resumed?: boolean; returnLocation?: RaidCarriage['returnLocation'] } & RaidCutOff, openedGates: readonly string[]): void;
   nameSettled(): void;

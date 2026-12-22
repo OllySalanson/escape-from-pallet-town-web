@@ -47,7 +47,7 @@ interface Stack {
 export type ExtractionOutcome = 'ESCAPED' | 'WIPED';
 
 /** Why a lost raid ended, which changes the headline but not the accounting. */
-export type WipeCause = 'defeated' | 'timer';
+export type WipeCause = 'defeated' | 'timer' | 'given-up';
 
 /** How much a successful raid was actually worth, used to grade the headline. */
 export type HaulTier = 'empty' | 'thin' | 'solid' | 'loaded';
@@ -703,6 +703,9 @@ function wipeHeadline(cause: WipeCause | undefined, secured: ReportGroup, partne
   if (cause === 'timer') {
     return 'The clock ran out with you still inside.';
   }
+  if (cause === 'given-up') {
+    return 'You gave the raid up.';
+  }
   return isEmptyGroup(secured) && partner === undefined ? 'You went down with everything on you.' : 'You went down.';
 }
 
@@ -737,7 +740,7 @@ function wipeSummary(
   // The headline already says the clock ran out ("The clock ran out with you
   // still inside."), and "Time ran out." under it said it twice in a row (the
   // later-missions hunt, 6 Dec 2026).
-  const opening = cause === 'timer' ? '' : 'The raid ended where you fell.';
+  const opening = cause === 'timer' || cause === 'given-up' ? '' : 'The raid ended where you fell.';
   // Said whichever way the rest went, because it is the one thing a FireRed
   // player fears for and the one thing no wipe can touch.
   // A fainted partner did not come home "with you": it was carried, as one come

@@ -12,6 +12,7 @@ import { drawFramedWindow, drawMenuCursor, WINDOW_BORDER, WINDOW_INK } from '../
 import { UI } from '../ui/uiPalette';
 import {
   eraseMenu,
+  giveUpMenu,
   layoutTitleMenu,
   moveTitleChoice,
   moveTitleChoiceAcross,
@@ -38,6 +39,7 @@ import {
   townDrift,
   vignetteBands,
 } from '../ui/titleScenery';
+import { raidHeartbeat } from '../run/raidInFlight';
 import { forgetPlaytestRequest, isPlaytestRequest, setActiveSaveSlot } from '../dev/playtestMode';
 import { giveUpPlayerName, givenUpPlayerName, loadPlayerName } from '../console/playerName';
 import { nameService, type NameService } from '../names/nameService';
@@ -296,8 +298,9 @@ export class TitleScene extends Phaser.Scene {
       return;
     }
     this.restarted = owesResetNotice(this.summary.kind !== 'none');
-    this.menu = titleMenu(this.summary, this.restarted);
+    this.menu = this.menuNow();
     this.choice = this.menu.initial;
+    this.askWhetherTheRaidIsLeft();
     this.bornAt = this.time.now;
     this.still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
     // Your own partner runs at your heel; a new player sees one of the three
@@ -965,14 +968,39 @@ export class TitleScene extends Phaser.Scene {
     }
   }
 
-  /** Escape on either second question is the answer that changes nothing. */
+  /** The menu as the save stands now: a raid still out can be given up, unless another window is playing it. */
+  private menuNow(): TitleMenu {
+    const raid = this.summary.kind === 'game' ? this.summary.raidOut : undefined;
+    return titleMenu(this.summary, this.restarted, raid !== undefined && !raidHeartbeat.liveElsewhere(raid));
+  }
+
+  /**
+   * A tab closed a moment ago still reads as one playing its raid, by its last
+   * pulse: the browser is asked whether it is really there, and the raid is
+   * offered to be given up once it says not.
+   */
+  private askWhetherTheRaidIsLeft(): void {
+    const raid = this.summary.kind === 'game' ? this.summary.raidOut : undefined;
+    if (raid === undefined || !raidHeartbeat.liveElsewhere(raid)) {
+      return;
+    }
+    const sitting = this.sitting;
+    void raidHeartbeat.stillLiveElsewhere(raid).then((live) => {
+      if (live || sitting !== this.sitting || this.hasStarted || this.menu.question) {
+        return;
+      }
+      this.showMenu(this.menuNow(), this.choice);
+    });
+  }
+
+  /** Escape on a second question is the answer that changes nothing. */
   private backOut(): void {
     if (this.hasStarted || this.keepingName || !this.menu.question) {
       return;
     }
     const asking = this.menu.choices[0]?.id;
     // Each question backs out to the row that asked it.
-    this.showMenu(titleMenu(this.summary, this.restarted), asking === 'keep' ? 'new' : 'playtest');
+    this.showMenu(this.menuNow(), asking === 'keep' ? 'new' : asking === 'keep-raid' ? 'give-up-raid' : 'playtest');
   }
 
   private showMenu(menu: TitleMenu, choice: TitleChoiceId): void {
@@ -1015,7 +1043,13 @@ export class TitleScene extends Phaser.Scene {
         const menu = sandboxMenu();
         this.showMenu(menu, menu.initial);
       }
-    } else if (this.choice === 'keep' || this.choice === 'back') {
+    } else if (this.choice === 'give-up-raid') {
+      void audioManager.playWaking('confirm');
+      const menu = giveUpMenu();
+      this.showMenu(menu, menu.initial);
+    } else if (this.choice === 'give-up') {
+      this.startGame('give-up');
+    } else if (this.choice === 'keep' || this.choice === 'keep-raid' || this.choice === 'back') {
       this.backOut();
     } else if (this.choice === 'resume-playtest' || this.choice === 'fresh-playtest') {
       this.startGame(this.choice);
@@ -1033,11 +1067,13 @@ export class TitleScene extends Phaser.Scene {
   private menuWentStale(): boolean {
     const summary = this.saveManager.describe();
     const playtestSummary = this.playtestSaveManager.describe();
-    const stale = summary.kind !== this.summary.kind || playtestSummary.kind !== this.playtestSummary.kind;
+    const raidOf = (each: SaveSummary): string | undefined => (each.kind === 'game' ? each.raidOut : undefined);
+    const stale =
+      summary.kind !== this.summary.kind || playtestSummary.kind !== this.playtestSummary.kind || raidOf(summary) !== raidOf(this.summary);
     this.summary = summary;
     this.playtestSummary = playtestSummary;
     if (stale) {
-      const menu = titleMenu(summary, this.restarted);
+      const menu = this.menuNow();
       this.showMenu(menu, menu.initial);
     }
     return stale;
@@ -1061,7 +1097,7 @@ export class TitleScene extends Phaser.Scene {
     });
   }
 
-  private startGame(mode: 'continue' | 'new' | 'resume-playtest' | 'fresh-playtest'): void {
+  private startGame(mode: 'continue' | 'give-up' | 'new' | 'resume-playtest' | 'fresh-playtest'): void {
     if (this.hasStarted || this.naming || this.keepingName) {
       return;
     }
@@ -1072,7 +1108,7 @@ export class TitleScene extends Phaser.Scene {
     // check names against - a test that did not ask for one - nobody is asked
     // here.
     const service = nameService();
-    if (service && (mode === 'continue' || mode === 'new')) {
+    if (service && (mode === 'continue' || mode === 'give-up' || mode === 'new')) {
       const name = loadPlayerName();
       if (name !== null) {
         this.keepName(service, name, mode);
@@ -1092,11 +1128,11 @@ export class TitleScene extends Phaser.Scene {
    * because this is a calm moment - the harbour itself only ever watches, as a
    * bot check that has to ask holds every key and once held a player mid-walk
    * for two minutes (the harbour bug hunt of 10 Nov 2026). A name somebody else
-   * has is given up and asked again here, on CONTINUE; a new game goes on
-   * nameless, to be asked as its raid comes home. No answer is no harm: the
+   * has is given up and asked again here, on CONTINUE; a new game, or a raid
+   * given up, goes on nameless, to be asked as its raid comes home. No answer is no harm: the
    * game starts, the harbour watches, and the next CONTINUE asks again.
    */
-  private keepName(service: NameService, name: string, mode: 'continue' | 'new'): void {
+  private keepName(service: NameService, name: string, mode: 'continue' | 'give-up' | 'new'): void {
     this.keepingName = true;
     const sitting = this.sitting;
     const hint = this.promptText;
@@ -1144,7 +1180,7 @@ export class TitleScene extends Phaser.Scene {
     this.menuShown(false);
   }
 
-  private beginGame(mode: 'continue' | 'new' | 'resume-playtest' | 'fresh-playtest'): void {
+  private beginGame(mode: 'continue' | 'give-up' | 'new' | 'resume-playtest' | 'fresh-playtest'): void {
     if (this.hasStarted) {
       return;
     }
@@ -1184,8 +1220,8 @@ export class TitleScene extends Phaser.Scene {
         const savedGame = this.loadOrCreateGame();
         // The harbour works out where a game is picked up: a game that has
         // never jumped, at THE RAID ARENA's rail (`base/continueAtTheRail.ts`).
-        this.scene.start(savedGame ? 'base' : 'starter', savedGame ? { savedGame, continued: true } : undefined);
-      }, mode === 'continue' ? 'board' : 'floor');
+        this.scene.start(savedGame ? 'base' : 'starter', savedGame ? { savedGame, continued: true, ...(mode === 'give-up' ? { givesUpRaid: true } : {}) } : undefined);
+      }, mode === 'new' ? 'floor' : 'board');
     });
   }
 

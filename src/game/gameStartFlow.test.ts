@@ -60,7 +60,7 @@ import { StarterScene } from './scenes/StarterScene';
 import { TitleScene } from './scenes/TitleScene';
 import { SaveManager } from './save/SaveManager';
 import { startNewGame } from './save/newGame';
-import { titleMenu } from './ui/titleMenu';
+import { titleMenu, type TitleMenu } from './ui/titleMenu';
 import { createStartingStash, Stash } from './stash';
 import { WorldScene } from './scenes/WorldScene';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH } from './display/stage';
@@ -436,5 +436,43 @@ describe('game start flow', () => {
     expect(scene).toBe('base');
     expect(data.continued).toBe(true);
     expect(data.savedGame).toBeDefined();
+  });
+
+  it('gives a raid still out up only once it has been asked and answered yes', () => {
+    const summary = { kind: 'game', pokemon: 2, badges: 0, raids: 1, raidOut: 'raid-1' } as const;
+    const startGame = vi.fn();
+    const title = Object.create(TitleScene.prototype) as TitleScene;
+    const stand = title as unknown as { choice: string; menu: TitleMenu; chooseSelected(): void };
+    Object.assign(title as unknown as Record<string, unknown>, {
+      saveManager: { describe: () => summary },
+      playtestSaveManager: { describe: () => ({ kind: 'none' }) },
+      summary,
+      playtestSummary: { kind: 'none' },
+      menu: titleMenu(summary, false, true),
+      choice: 'give-up-raid',
+      hasStarted: false,
+      redraw: vi.fn(),
+      pressPlate: vi.fn(),
+      startGame,
+      showMenu(menu: TitleMenu, choice: string) {
+        stand.menu = menu;
+        stand.choice = choice;
+      },
+    });
+
+    stand.chooseSelected();
+    expect(stand.menu.question).toBe('GIVE UP YOUR RAID?');
+    expect(stand.choice).toBe('keep-raid');
+
+    // The same key again keeps the raid, and is back where it was asked from.
+    stand.chooseSelected();
+    expect(stand.menu.question).toBeUndefined();
+    expect(stand.choice).toBe('give-up-raid');
+    expect(startGame).not.toHaveBeenCalled();
+
+    stand.chooseSelected();
+    stand.choice = 'give-up';
+    stand.chooseSelected();
+    expect(startGame.mock.calls).toEqual([['give-up']]);
   });
 });
