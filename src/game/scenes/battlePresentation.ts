@@ -1805,19 +1805,18 @@ export const tryingToLearnLines = (name: string, move: string): readonly [string
 ];
 
 /**
- * What the battle says once a move has been forgotten for a new one, in
+ * What the battle says once a move has been forgotten for a new one: two of
  * FireRed's own four boxes (`BattleScript_ForgotAndLearnedNewMove`:
- * `sText_123Poof`, `sText_PkmnForgotMove`, `sText_AndEllipsis`,
- * `sText_PkmnLearnedMove`, pret/pokefirered), rather than one line of our own.
+ * `sText_PkmnForgotMove`, `sText_PkmnLearnedMove`, pret/pokefirered). The
+ * other two, "1, 2, and... Poof!" and "And...", are seen now rather than read
+ * (`ui/MoveChooserOverlay.ts`).
  */
 export const forgotAndLearnedLines = (
   name: string,
   forgotten: string,
   learned: string,
-): readonly [string, string, string, string] => [
-  '1, 2, and... ... ... Poof!',
+): readonly [string, string] => [
   `${name.toUpperCase()} forgot ${forgotten.toUpperCase()}.`,
-  'And...',
   `${name.toUpperCase()} learned ${learned.toUpperCase()}!`,
 ];
 

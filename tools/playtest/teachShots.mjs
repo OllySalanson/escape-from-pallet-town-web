@@ -12,6 +12,7 @@
 import { mkdirSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';
 import { GAME, deploy, sceneIs } from './deploy.mjs';
+import { forgetMove } from './forgetMove.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
@@ -140,11 +141,10 @@ try {
   if (flag('hover-check') && chooserBefore !== (await focused())) {
     throw new Error('the pointer moved the chooser cursor');
   }
-  await page.evaluate(`document.querySelector('[data-forget="0"]').click()`);
-  await wait(300);
-  console.log(`marked: cursor on ${await focused()}, bar: ${await page.evaluate(`document.querySelector('.move-chooser-actions strong')?.textContent`)}`);
-  await shot('6-forget-marked');
-  await page.evaluate(`document.querySelector('[data-forget-confirm]').click()`);
+  await forgetMove(page, 0, async () => {
+    console.log(`changed about: cursor on ${await focused()}, foot: ${await page.evaluate(`document.querySelector('.learn-room .kit-said')?.innerText`)}`);
+    await shot('6-forget-marked');
+  });
   await wait(400);
   console.log(`bag says: ${await page.evaluate(`document.querySelector('.px-status-line')?.textContent ?? ''`)}`);
   await shot('7-learned');

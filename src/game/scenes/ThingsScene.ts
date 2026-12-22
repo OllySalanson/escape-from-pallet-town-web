@@ -1233,7 +1233,6 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
         canDefer: false,
         source: `${machine.number} ${move.name}`,
         spendsSource: !machine.reusable,
-        beside: true,
       },
       (choice) => {
         if (choice.kind !== 'forget') {

@@ -1672,7 +1672,7 @@ export class BagScene extends Phaser.Scene {
       return;
     }
     const source = `${outcome.machine.number} ${outcome.move.name}`;
-    openMoveChooser(this, { pokemon: target, incoming: outcome.move, canDefer: false, source, spendsSource: !outcome.machine.reusable, beside: true }, (choice) => {
+    openMoveChooser(this, { pokemon: target, incoming: outcome.move, canDefer: false, source, spendsSource: !outcome.machine.reusable }, (choice) => {
       const result = target.resolvePendingMove(
         outcome.move,
         choice.kind === 'forget' ? choice.index : null,
@@ -1685,7 +1685,7 @@ export class BagScene extends Phaser.Scene {
         forgotten !== null && !outcome.machine.reusable,
         moveChoiceMessage(target.name, outcome.move, forgotten),
       );
-    });
+    }, { ground: this.groundTile });
   }
 
   /**

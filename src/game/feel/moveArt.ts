@@ -4,7 +4,7 @@
  * at a time, a letter a colour, on the Pokemon's own pixel grid - one dark
  * edge, one body, one light, lit from the top left as FireRed's are.
  */
-const INK: Readonly<Record<string, string>> = {
+export const MOVE_INK: Readonly<Record<string, string>> = {
   // Fire, its edge to its heart.
   r: '#c03018', o: '#f07828', y: '#f8d048', w: '#fffce8',
   // Water.
@@ -165,7 +165,7 @@ export function paintMoveArt(paint: (x: number, y: number, ink: string) => void)
   for (const [name, frames] of Object.entries(MOVE_ART)) {
     frames.forEach((rows, frame) => {
       const cell = cells.get(`${name}-${frame}`)!;
-      rows.forEach((row, dy) => [...row].forEach((letter, dx) => letter !== '.' && paint(cell.x + dx, cell.y + dy, INK[letter])));
+      rows.forEach((row, dy) => [...row].forEach((letter, dx) => letter !== '.' && paint(cell.x + dx, cell.y + dy, MOVE_INK[letter])));
     });
   }
 }

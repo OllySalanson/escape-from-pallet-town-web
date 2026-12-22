@@ -15,6 +15,7 @@
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { GAME, deploy, sceneIs } from './deploy.mjs';
+import { asksToForget, forgetMove } from './forgetMove.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.split('=')[1];
@@ -184,10 +185,8 @@ try {
   await wait(600);
   await page.evaluate(`document.querySelector('[data-teach]').click()`);
   await until(`Boolean(document.querySelector('.teach-moment')) || Boolean(document.querySelector('[data-forget]'))`, 'the moment or the chooser');
-  if (await page.evaluate(`Boolean(document.querySelector('[data-forget]'))`)) {
-    await page.evaluate(`document.querySelector('[data-forget="0"]').click()`);
-    await wait(300);
-    await page.evaluate(`document.querySelector('[data-forget-confirm]').click()`);
+  if (await asksToForget(page)) {
+    await forgetMove(page);
     await until(`Boolean(document.querySelector('.teach-moment'))`, 'the moment');
   }
   await wait(1050);

@@ -1,27 +1,22 @@
 /**
  * The choice a full moveset forces: forget one of four to learn a fifth, or do
- * not learn it. Phaser-free, so wording and structure are testable; the DOM
- * half is `MoveChooserOverlay`.
+ * not learn it (Olly, 22 Dec 2026: a place with somebody in it, never a page of
+ * rows). Whoever is learning it stands in the middle with the four they know
+ * floating round their head and the new one over it (`base/learnRoomArt.ts`),
+ * and whichever is looked at, they do. The words and the shapes only, so they
+ * are tested without a browser; `ui/MoveChooserOverlay.ts` answers a hand.
  *
  * It is written against a Pokemon and a move rather than against a level-up, so
- * anything that offers a move (a TM, a tutor) asks the same question with the
- * same screen. `Pokemon.resolvePendingMove` is the rule it ends in.
+ * anything that offers a move (a TM, a tutor) asks the same question in the
+ * same place. `Pokemon.resolvePendingMove` is the rule it ends in.
  */
+import { BUBBLE, NAMED, type LearnRoom } from '../base/learnRoomArt';
 import type { MoveBase, Pokemon } from '../pokemon';
 import { powerWords } from '../pokemon/movePower';
+import { kitFoot, kitRoomScreen, type KitPress } from './kitRoomView';
 import { dragSource, dropTarget } from './menuDrag';
-import {
-  COLUMN_MEASURES,
-  escapeAttribute,
-  pixelColumns,
-  pixelCommitBar,
-  pixelPortrait,
-  pixelScreen,
-  pixelShinyStar,
-  pixelTag,
-  pixelTypeBadge,
-  pixelWindow,
-} from './pixelUi';
+import { escapeAttribute, pixelPortrait, pixelTypeBadge } from './pixelUi';
+import { standAt } from './teamView';
 
 export type MoveChoice =
   | { readonly kind: 'forget'; readonly index: number }
@@ -38,29 +33,24 @@ export interface MoveChooserView {
   readonly source?: string;
   /** Whether that source is used up once the move is learned - a TM is, an HM is not. */
   readonly spendsSource?: boolean;
-  /** Whether it is asked in a side panel, over one (`ui/sidePanel.ts`). */
-  readonly beside?: boolean;
 }
 
-const escapeHtml = (value: string): string =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** One of the five: the one over their head, or one of the four by its place. */
+export type MoveSpot = 'new' | number;
+
+/** What has been done so far: which is looked at, and which of the four has changed places with the new one. */
+export interface MoveChooserState {
+  readonly pointed: MoveSpot;
+  readonly swapped: number | null;
+}
+
+export const OPENS_ON: MoveChooserState = { pointed: 'new', swapped: null };
 
 // FireRed's own words, POWER and ACCURACY, and no PHYSICAL or SPECIAL, which
 // FireRed never shows (in generation III the type decides it): POW, ACC and the
 // category were a spec sheet's (the first-hour words pass, 2 Dec 2026).
 export const moveFacts = (move: MoveBase, pp?: number): string =>
   `${powerWords(move)} · ACCURACY ${move.accuracy} · PP ${pp ?? move.pp}/${move.pp}`;
-
-/**
- * One move as a card: its name and type on the first line, what kind of move
- * it is and its numbers on the second, and its own sentence under them - so
- * the move being learned and the four it could replace are compared on the
- * same terms, side by side, rather than as a line of numbers each.
- */
-const moveCard = (move: MoveBase, facts: string, attributes: string, tag = '', marked = false): string =>
-  `<button class="px-row move-card${marked ? ' is-forgetting' : ''}" ${attributes}><span class="px-row-main"><span class="px-row-line"><strong class="px-name">${escapeHtml(move.name.toUpperCase())}</strong>${pixelTypeBadge(move.type)}${tag}</span><small>${facts}</small>${
-    move.description ? `<small class="px-wrap move-card-words">${escapeHtml(move.description)}</small>` : ''
-  }</span></button>`;
 
 /** What the battle says after the choice, so the loss is never silent. */
 export function moveChoiceMessage(
@@ -74,90 +64,65 @@ export function moveChoiceMessage(
     : `${who} did not learn ${incoming.name.toUpperCase()}.`;
 }
 
-/** Whether the source is spent, said once, where the commit is. */
-const sourceLine = (view: MoveChooserView): string =>
-  view.source === undefined
-    ? ''
-    : view.spendsSource
-      ? ` ${escapeHtml(view.source)} is used up once it's learned.`
-      : ` ${escapeHtml(view.source)} isn't used up.`;
+/** Which move floats at one of the five places now, and whether it is the new one or the one on its way out. */
+export interface MoveShown {
+  readonly move: MoveBase;
+  readonly isNew: boolean;
+  readonly leaves: boolean;
+}
 
-/**
- * The whole chooser. `chosen` is the move the player has picked to forget and
- * not yet confirmed: picking one marks it and asks, and only the bar's own
- * FORGET button forgets anything - the question FireRed asks too, and the one
- * that makes a pointer resting on the wrong row cost nothing.
- */
-export function moveChooserMarkup(view: MoveChooserView, chosen: number | null = null): string {
-  const pokemon = view.pokemon;
-  const name = pokemon.name.toUpperCase();
-  const incoming = view.incoming;
-  const learning = incoming.name.toUpperCase();
-  const forgetting = chosen === null ? undefined : pokemon.moves[chosen];
-  const declineHelp = `Keep all four moves, and skip ${learning}.`;
-  const rows = pokemon.moves
-    .map((move, index) => {
-      const picked = index === chosen;
-      const help = picked
-        ? `${move.base.name.toUpperCase()} is marked to forget. Confirm with the button at the bottom, or pick another move.`
-        : `Mark ${move.base.name.toUpperCase()} to forget. ${move.base.description || 'No description on record.'}`;
-      return moveCard(
-        move.base,
-        moveFacts(move.base, move.pp),
-        `data-forget="${index}"${picked ? ' aria-pressed="true"' : ''} ${dropTarget('move', index)} data-help="${escapeAttribute(help)}"`,
-        picked ? pixelTag('Forget', 'risk') : '',
-        picked,
-      );
-    })
-    .join('');
-  const who = `<span class="px-row-line"><strong class="px-name">${escapeHtml(name)}</strong>${pokemon.shiny ? pixelShinyStar() : ''}<small>Lv ${pokemon.level} · ${pokemon.moves.length} of 4 moves known</small></span>`;
-  // A mouse drags the new move onto the one it would replace (`ui/menuDrag.ts`).
-  const newMove = moveCard(incoming, moveFacts(incoming), `aria-disabled="true" ${dragSource('move', 'new')} data-help="The move being learned."`, pixelTag('New', 'good'));
-  const later = view.canDefer
-    ? `<button class="px-window px-button" data-later data-help="Ask again after your next raid. Nothing changes until you choose.">Decide later</button>`
-    : '';
-  const decline = `<button class="px-window px-button${forgetting ? '' : ' is-primary'}" data-decline data-help="${escapeAttribute(declineHelp)}">Don't learn ${escapeHtml(learning)}</button>`;
-  const bar = forgetting
-    ? pixelCommitBar({
-        title: `Forget ${escapeHtml(forgetting.base.name.toUpperCase())} and learn ${escapeHtml(learning)}?`,
-        className: 'move-chooser-actions is-armed',
-        lines: [
-          `<p class="px-wrap">${escapeHtml(name)} forgets ${escapeHtml(forgetting.base.name.toUpperCase())} for good.${sourceLine(view)}</p>`,
-        ],
-        actions: `${later}${decline}<button class="px-window px-button is-primary" data-forget-confirm data-help="${escapeAttribute(
-          `Forget ${forgetting.base.name.toUpperCase()} and learn ${learning} in its place.`,
-        )}">Forget ${escapeHtml(forgetting.base.name.toUpperCase())}</button>`,
-      })
-    : pixelCommitBar({
-        title: 'Nothing is lost until you confirm',
-        className: 'move-chooser-actions',
-        lines: [
-          `<p class="px-wrap">Pick the move ${escapeHtml(learning)} should replace, or keep all four.${sourceLine(view)}</p>`,
-        ],
-        actions: `${later}${decline}`,
-      });
-  const body = `<main class="px-body move-chooser">${pixelWindow(
-    `<div class="move-chooser-new-body">${pixelPortrait(pokemon.base.dexId, pokemon.name, pokemon.shiny)}<div class="move-chooser-learning">${who}<div class="px-list">${newMove}</div></div></div>`,
-    {
-      className: 'move-chooser-new px-tone-primary',
-      heading: `${escapeHtml(name)} wants to learn ${escapeHtml(learning)}`,
-      note: view.source ? `from ${escapeHtml(view.source)}` : undefined,
-      tag: 'div',
-    },
-  )}${pixelWindow(`<div class="px-list px-scroll" ${pixelColumns(COLUMN_MEASURES.move, { maximum: 4 })}>${rows}</div>`, {
-    className: 'move-chooser-known',
-    heading: `Forget which move?`,
-    note: 'pick one, then confirm',
-    tag: 'div',
-  })}${bar}</main>`;
-  return pixelScreen({
-    title: 'Learn a move',
-    place: escapeHtml(name),
-    body,
-    hints: forgetting
-      ? 'ENTER forget it · ESC pick again'
-      : view.canDefer
-        ? 'ARROWS move · ENTER mark it · ESC decide later'
-        : "ARROWS move · ENTER mark it · ESC don't learn it",
-  });
+export function shownAt({ pokemon, incoming }: MoveChooserView, swapped: number | null, spot: MoveSpot): MoveShown {
+  if (spot === 'new') {
+    return swapped === null ? { move: incoming, isNew: true, leaves: false } : { move: pokemon.moves[swapped].base, isNew: false, leaves: true };
+  }
+  return spot === swapped ? { move: incoming, isNew: true, leaves: false } : { move: pokemon.moves[spot].base, isNew: false, leaves: false };
+}
+
+/** The button at one of the five places: `[data-incoming]`, or `[data-forget="2"]`. */
+export const spotSelector = (spot: MoveSpot): string => (spot === 'new' ? '[data-incoming]' : `[data-forget="${spot}"]`);
+
+/** What is said of one who cannot see it. */
+export const spokenMove = ({ move, isNew, leaves }: MoveShown): string => `${move.name}${isNew ? ', new' : leaves ? ', to be forgotten' : ''}`;
+
+/** The foot: whichever is looked at, and the one press for it. */
+export function moveChooserFoot(view: MoveChooserView, { pointed, swapped }: MoveChooserState, touch: boolean): string {
+  const { canDefer, pokemon, source, spendsSource } = view;
+  // With two of them changed places it is about the one that goes.
+  const { move } = shownAt(view, swapped, swapped === null ? pointed : 'new');
+  const name = `<b>${escapeAttribute(move.name.toUpperCase())}</b>${pixelTypeBadge(move.type)}`;
+  if (swapped !== null) {
+    const spent = source && spendsSource ? ` ${escapeAttribute(source.toUpperCase())} is used up.` : '';
+    return kitFoot(name, `${escapeAttribute(pokemon.name.toUpperCase())} forgets it for good.${spent}`, [
+      { deed: 'forget', key: 'ENTER', word: 'Forget', undoes: true },
+      { deed: 'back', key: 'ESC', word: 'Put back', quiet: true },
+    ], touch);
+  }
+  const facts = [move.power > 0 ? powerWords(move) : '', move.accuracy > 0 && move.accuracy < 100 && !move.alwaysHits ? `ACCURACY ${move.accuracy}` : ''];
+  const does = `${facts.filter(Boolean).map((fact) => `<b class="learn-fact">${fact}</b> `).join('')}${escapeAttribute(move.description)}`;
+  const no = (press: Pick<KitPress, 'key'> & Partial<KitPress>): KitPress => ({ deed: 'decline', word: "Don't learn", ...press });
+  const presses: readonly KitPress[] =
+    pointed !== 'new'
+      ? [{ deed: 'swap', key: 'ENTER', word: 'Swap' }]
+      : canDefer
+        ? [{ deed: 'later', key: 'ENTER', word: 'Later', undoes: true }, no({ key: 'X', quiet: true })]
+        : [no({ key: 'ENTER', undoes: true })];
+  return kitFoot(name, does, presses, touch);
+}
+
+function moveMarkup(shown: MoveShown, spot: MoveSpot, place: { readonly x: number; readonly y: number }, looked: boolean): string {
+  const attributes = spot === 'new' ? `data-incoming ${dragSource('move', 'new')}` : `data-forget="${spot}" ${dropTarget('move', spot)}`;
+  const classes = ['learn-move', looked ? 'is-looked-at' : '', shown.isNew ? 'is-new' : '', shown.leaves ? 'is-leaving' : ''].filter(Boolean).join(' ');
+  return `<button type="button" class="${classes}" ${attributes} aria-label="${escapeAttribute(spokenMove(shown))}" style="--x:${place.x};--y:${place.y}"><i class="learn-shine"></i><img class="learn-bubble" alt="" draggable="false" /><span>${escapeAttribute(shown.move.name.toUpperCase())}</span></button>`;
+}
+
+/** The whole of it: them, the five moves round them, and the foot. */
+export function moveChooserMarkup(room: LearnRoom, view: MoveChooserView, state: MoveChooserState, touch: boolean): string {
+  const { pokemon } = view;
+  const at = (spot: MoveSpot): string => moveMarkup(shownAt(view, state.swapped, spot), spot, spot === 'new' ? room.incoming : room.places[spot], state.pointed === spot);
+  const { dexId } = pokemon.base;
+  return kitRoomScreen(
+    room,
+    { touch, boards: [], closes: false, foot: moveChooserFoot(view, state, touch) },
+    `<div class="learn-moves" style="--bubble:${BUBBLE};--named:${NAMED}"><div class="team-one is-home learn-who" style="${standAt(room.stand, 64, dexId)}">${pixelPortrait(dexId, pokemon.name, pokemon.shiny)}</div>${pokemon.moves.map((_move, index) => at(index)).join('')}${at('new')}</div><canvas class="learn-air" width="${room.width}" height="${room.height}" aria-hidden="true"></canvas>`,
+  );
 }

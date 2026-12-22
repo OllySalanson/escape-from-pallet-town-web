@@ -1276,6 +1276,11 @@ export const SOUND_EFFECTS = {
     moment: 'A Pokemon evolving: it is itself again for an instant',
     tones: [tri(523, 0.12, 0.075), sq(784, 0.1, 0.03, 0.03)],
   },
+  moveForgotten: {
+    channel: 'battle',
+    moment: '1, 2, and... poof: a move is forgotten',
+    tones: [sweep(tri(294, 0.1, 0.06), 1175), noise(2600, 0.14, 0.05, 0.06), sweep(tri(1175, 0.2, 0.035, 0.09), 587)],
+  },
   moveLearned: {
     channel: 'fanfare',
     moment: 'A new move is learned',

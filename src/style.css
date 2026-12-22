@@ -2244,7 +2244,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
    of paper standing on the wood floor (`.px-plate` and the row under the
    cursor, below) is this palette again, whatever the floor round it remapped. */
 .pixel-ui .px-plate,
-.pixel-ui:is(.wood-floor, .dex-floor) .px-body :is(button.px-row:focus, .px-row.is-secured, .px-row.teach-pupil.is-selected, .px-chip:focus, .px-step:focus, .px-scroll[data-reads]:focus, .move-chooser-new .px-row.move-card, button.px-row.move-card.is-forgetting, .confirm-bar.teach-bar.is-armed, .confirm-bar.move-chooser-actions.is-armed),
+.pixel-ui:is(.wood-floor, .dex-floor) .px-body :is(button.px-row:focus, .px-row.is-secured, .px-row.teach-pupil.is-selected, .px-chip:focus, .px-step:focus, .px-scroll[data-reads]:focus, .confirm-bar.teach-bar.is-armed),
 :root {
   /* The menus' palette (`src/game/ui/uiPalette.ts`): a Poke Ball, opened. Five
      colours, one job each (the captain, 25 Nov 2026: "It must be the new way of
@@ -2895,7 +2895,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
    lit or washed with words on it - the row under the cursor, a row chosen.
    Its palette is the page's own again: the rule that names `:root` names it. */
 .pixel-ui .px-plate,
-.pixel-ui:is(.wood-floor, .dex-floor) .px-body :is(button.px-row:focus, .px-row.is-secured, .px-row.teach-pupil.is-selected, .px-chip:focus, .px-step:focus, .px-scroll[data-reads]:focus, .move-chooser-new .px-row.move-card, button.px-row.move-card.is-forgetting, .confirm-bar.teach-bar.is-armed, .confirm-bar.move-chooser-actions.is-armed) {
+.pixel-ui:is(.wood-floor, .dex-floor) .px-body :is(button.px-row:focus, .px-row.is-secured, .px-row.teach-pupil.is-selected, .px-chip:focus, .px-step:focus, .px-scroll[data-reads]:focus, .confirm-bar.teach-bar.is-armed) {
   color: var(--ink);
 }
 /* What kind of card it is, said by its heading strip's colour, never by a tint
@@ -5900,33 +5900,27 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .px-row.teach-pupil:is(.is-cannot, .is-knows) .teach-outcome {
   color: var(--ink-soft);
 }
-:where(.pixel-ui) .confirm-bar.teach-bar.is-armed,
-:where(.pixel-ui) .confirm-bar.move-chooser-actions.is-armed {
+:where(.pixel-ui) .confirm-bar.teach-bar.is-armed {
   --fill: var(--safe-wash);
 }
 /* At the smallest stage the words are the screen: the portraits go, a card's
    moves run on as a line rather than a column, and what is said twice - the
-   condition, the disc's fate, the name over the new move - is said once. */
+   condition, the disc's fate - is said once. */
 :where(.pixel-ui[data-room='tight']) .teach-pupil > .px-portrait,
-:where(.pixel-ui[data-room='tight']) .move-chooser-new-body > .px-portrait,
 :where(.pixel-ui[data-room='tight']) .teach-disc-fate,
-:where(.pixel-ui[data-room='tight']) .move-chooser-learning > .px-row-line,
 /* The bar's own sentence, before anyone is chosen: the help bar under it says
    the same of whichever card the cursor is on. */
-:where(.pixel-ui[data-room='tight']) .teach-bar:not(.is-armed) > .px-wrap,
-:where(.pixel-ui[data-room='tight']) .move-chooser-actions:not(.is-armed) > .px-wrap {
+:where(.pixel-ui[data-room='tight']) .teach-bar:not(.is-armed) > .px-wrap {
   display: none;
 }
 /* Heavier than `.px-row small`, which shows every line of a row. */
-:where(.pixel-ui[data-room='tight']) .teach-pupil small.teach-pupil-condition,
-:where(.pixel-ui[data-room='tight']) .move-chooser-known small.move-card-words {
+:where(.pixel-ui[data-room='tight']) .teach-pupil small.teach-pupil-condition {
   display: none;
 }
 :where(.pixel-ui[data-room='tight']) .teach-moves {
   gap: var(--u) calc(var(--u) * 6);
   margin: var(--u) 0;
 }
-:where(.pixel-ui[data-room='tight']) .move-chooser-new-body,
 :where(.pixel-ui[data-room='tight']) .teach-disc {
   padding-top: var(--u);
   padding-bottom: var(--u);
@@ -6079,71 +6073,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
     animation: none;
     opacity: 1;
   }
-}
-
-/* --- The move chooser ---------------------------------------------------- *
-   Who is learning and the move they want across the top, the four they know
-   as cards across the width under it - each with its own sentence, so they
-   are compared on the terms the new one is shown on - and the bar at the foot,
-   which only asks once a move is marked. */
-:where(.pixel-ui) .move-chooser {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, auto) auto;
-  height: 100%;
-}
-/* Over a fight the four take whatever room is left, so the bar stands at the
-   foot: sized to them, on a tall phone the bar stood halfway down with a band
-   of the battle under it, behind the veil, between it and the screen's own
-   help (the phone hunt, 6 Dec 2026). Beside the map, as a disc read in a raid
-   opens it, it stays sized to them and leaves the map showing, as the
-   teaching screen does. */
-.pixel-ui.move-chooser-menu:not(.side-panel) .move-chooser {
-  grid-template-rows: auto minmax(0, 1fr) auto;
-}
-:where(.pixel-ui) .move-chooser > .px-window:not(.confirm-bar) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-}
-:where(.pixel-ui) .move-chooser > .move-chooser-known {
-  min-height: 0;
-}
-:where(.pixel-ui) .move-chooser-new-body {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: calc(var(--u) * 6);
-  padding: calc(var(--u) * 2) calc(var(--u) * 3);
-}
-:where(.pixel-ui) .move-chooser-learning {
-  min-width: 0;
-  display: grid;
-  align-content: start;
-  gap: calc(var(--u) * 2);
-}
-.pixel-ui .px-row.move-card {
-  align-items: start;
-  padding-top: calc(var(--u) * 3);
-  padding-bottom: calc(var(--u) * 3);
-  background: var(--paper-sunk);
-}
-.pixel-ui .move-chooser-new .px-row.move-card {
-  background: var(--paper-lit);
-}
-.pixel-ui button.px-row.move-card:focus {
-  background: var(--paper-lit);
-}
-.pixel-ui button.px-row.move-card.is-forgetting,
-.pixel-ui button.px-row.move-card.is-forgetting:focus {
-  background: var(--risk-wash);
-  box-shadow: inset 0 0 0 var(--u) var(--red);
-}
-:where(.pixel-ui) .move-card .px-row-line > .px-tag {
-  margin-left: auto;
-}
-:where(.pixel-ui) .move-card-words {
-  margin-top: var(--u);
-  color: var(--ink);
 }
 
 /* --- The naming screen -------------------------------------------------- *
@@ -8255,9 +8184,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 /* The raid's own panels (the pack, the party): a slot under the cursor, the
    leader's, one picked up, and the thing under the cursor in the pack are lit
-   or washed, so plates. (The move being learned, one marked to forget and a
-   bar turned green to ask carry coloured tags, and are whole plates of the
-   page's palette: the rule that names `:root`.) */
+   or washed, so plates. (A bar turned green to ask carries coloured tags, and is
+   a whole plate of the page's palette: the rule that names `:root`.) */
 .pixel-ui.wood-floor .px-body .px-party-slot:is(:focus, .is-lead, .is-holding),
 .pixel-ui.wood-floor .px-body .px-item-tile:is(:focus, .is-riding) {
   --ink: var(--raised-ink);
@@ -9759,6 +9687,152 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   color: var(--kit-gold);
   -webkit-text-stroke: calc(var(--u) * 2) var(--kit-ink);
   paint-order: stroke fill;
+}
+
+/* --- Four moves and a fifth (`ui/moveChooser.ts`, `ui/MoveChooserOverlay.ts`):
+   whoever is learning it in a pool of light, the four they know round their
+   head and the new one over it (Olly, 22 Dec 2026). The fight, the raid or the
+   room is still there round the light; a phone is ground from edge to edge. */
+.menu-overlay.pixel-ui.is-kit.learn-room {
+  background: rgb(16 12 18 / 58%);
+}
+.menu-overlay.pixel-ui.is-kit.learn-room:has(.kit-room.is-touch) {
+  background: #100c12;
+}
+.pixel-ui .kit-room .learn-moves > * {
+  position: absolute;
+}
+.pixel-ui .kit-room .learn-move {
+  left: calc(var(--u) * (var(--x) - var(--bubble) / 2));
+  top: calc(var(--u) * (var(--y) - var(--bubble) / 2));
+  width: calc(var(--u) * var(--bubble));
+  height: calc(var(--u) * (var(--bubble) + var(--named)));
+}
+.pixel-ui .kit-room .learn-move,
+.pixel-ui .kit-room .learn-move:is(:focus, :hover, .is-drag-target) {
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+.pixel-ui .kit-room .learn-move > * {
+  position: absolute;
+  pointer-events: none;
+}
+.pixel-ui .kit-room .learn-bubble,
+.menu-drag-ghost > .learn-bubble {
+  image-rendering: pixelated;
+}
+.pixel-ui .kit-room .learn-bubble {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: calc(var(--u) * var(--bubble));
+}
+/* They float, no two of them together. */
+.pixel-ui .kit-room .learn-move > :is(.learn-bubble, .learn-shine) {
+  animation: learn-floats 1.4s steps(2, jump-none) infinite alternate;
+}
+.pixel-ui .kit-room .learn-move:nth-child(2n) > :is(.learn-bubble, .learn-shine) {
+  animation-delay: -0.5s;
+}
+.pixel-ui .kit-room .learn-move:nth-child(3n) > :is(.learn-bubble, .learn-shine) {
+  animation-delay: -0.9s;
+}
+@keyframes learn-floats {
+  to {
+    translate: 0 calc(var(--u) * -1);
+  }
+}
+.pixel-ui .kit-room .learn-move > span {
+  left: 50%;
+  top: calc(var(--u) * var(--bubble));
+  translate: -50% 0;
+  white-space: nowrap;
+  line-height: calc(var(--u) * var(--named));
+  color: var(--kit-cream);
+  -webkit-text-stroke: calc(var(--u) * 2) var(--kit-ink);
+  paint-order: stroke fill;
+}
+.pixel-ui .kit-room .learn-move.is-looked-at > span {
+  color: var(--kit-gold);
+}
+.pixel-ui .kit-room .learn-shine {
+  display: none;
+  left: calc(var(--u) * -8);
+  top: calc(var(--u) * -8);
+  width: calc(var(--u) * (var(--bubble) + 16));
+  height: calc(var(--u) * (var(--bubble) + 16));
+  background-size: 200% 100%;
+  image-rendering: pixelated;
+}
+.pixel-ui .kit-room .learn-move.is-new > .learn-shine {
+  display: block;
+  animation: learn-shines 0.9s steps(2, jump-none) infinite;
+}
+@keyframes learn-shines {
+  to {
+    background-position: 100% 0;
+  }
+}
+/* The one on its way out has gone grey, and trembles. */
+.pixel-ui .kit-room .learn-move.is-leaving > .learn-bubble {
+  filter: grayscale(1) brightness(0.86);
+  animation: learn-trembles 0.16s steps(2, jump-none) infinite alternate;
+}
+.pixel-ui .kit-room .learn-move.is-leaving > span {
+  color: #c8bfae;
+}
+@keyframes learn-trembles {
+  to {
+    translate: var(--u) 0;
+  }
+}
+/* A mouse carrying the new one: what it is held over grows its corners. */
+.pixel-ui .kit-room .learn-move.is-drag-source > * {
+  visibility: hidden;
+}
+.pixel-ui .kit-room .learn-move.is-drag-over > .learn-bubble {
+  filter: brightness(1.12);
+  translate: 0 calc(var(--u) * -3);
+  animation: none;
+}
+.pixel-ui .kit-room .learn-air {
+  z-index: 2;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+.pixel-ui.learn-room .kit-room .kit-name > b {
+  font-weight: 400;
+}
+.pixel-ui.learn-room .kit-room .learn-fact {
+  font-weight: 400;
+  color: var(--kit-gold);
+}
+.pixel-ui.learn-room .kit-room .kit-foot {
+  grid-template-columns: minmax(0, calc(var(--u) * 238)) calc(var(--u) * 106);
+}
+.pixel-ui.learn-room .kit-room.is-touch .kit-foot {
+  grid-template-columns: minmax(0, calc(var(--u) * 238)) calc(var(--u) * 130);
+}
+/* An upright phone's foot has a third line, and the width for it. */
+.pixel-ui.learn-room .kit-room.is-stacked .kit-said {
+  padding-right: calc(var(--u) * 5);
+  padding-left: calc(var(--u) * 5);
+}
+.pixel-ui.learn-room .kit-room.is-stacked .kit-does {
+  -webkit-line-clamp: 3;
+}
+.pixel-ui.learn-room.is-over .kit-foot {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-ui .kit-room .learn-move > * {
+    animation: none !important;
+  }
 }
 
 /* --- RESCUE (`ui/rescueScreen.ts`, `scenes/RescueScene.ts`): the player with

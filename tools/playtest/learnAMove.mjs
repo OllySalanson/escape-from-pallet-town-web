@@ -14,7 +14,7 @@
 // `--before` only photographs a build from before 22 Dec 2026, a page of rows.
 //
 //   node tools/playtest/learnAMove.mjs <test-mode build url> <out dir>
-//     [--window=WxH | --device=portrait] [--machine] [--before]
+//     [--window=WxH | --device=portrait|small|landscape] [--machine] [--before]
 import { mkdirSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
@@ -70,6 +70,128 @@ const check = (ok, what, detail = '') => {
 const who = machine ? 'seel' : 'pikachu';
 const moves = () => page.evaluate(`${world}.party.pokemon.find((p) => p.base.id === '${who}').moves.map((m) => m.base.name).join(', ')`);
 
+const LOOK = `(() => {
+  const at = (el) => (el?.dataset.forget === undefined ? 'new' : Number(el.dataset.forget));
+  const all = [...document.querySelectorAll('.learn-move')];
+  return {
+    up: all.length === 5,
+    looked: at(document.querySelector('.learn-move.is-looked-at')),
+    cursor: document.activeElement?.closest('.learn-move') ? at(document.activeElement) : null,
+    changed: all.filter((el) => el.classList.contains('is-new') && el.dataset.forget !== undefined).map(at)[0] ?? null,
+    names: all.map((el) => el.innerText.trim()),
+    foot: document.querySelector('.learn-room .kit-said')?.innerText.replace(/\\s+/g, ' ') ?? '',
+    presses: [...document.querySelectorAll('.learn-room [data-hand]')].map((el) => el.dataset.hand).join(','),
+  };
+})()`;
+const look = () => page.evaluate(LOOK);
+const spot = (index) => `[data-forget="${index}"]`;
+
+/** Everything on the glass, with room for a fingertip, its words whole and no smaller than FULL REPORT's. */
+const FITS = `(() => {
+  const faults = [];
+  const boxOf = (el) => el.getBoundingClientRect();
+  for (const el of document.querySelectorAll('.learn-move, .learn-move > span, .learn-room [data-hand], .learn-who, .learn-room .kit-said')) {
+    const box = boxOf(el);
+    const name = el.className || el.textContent;
+    if (box.left < -0.5 || box.top < -0.5 || box.right > innerWidth + 0.5 || box.bottom > innerHeight + 0.5) faults.push(name + ' is off the glass');
+    if (${Boolean(phone)} && el.matches('button') && Math.min(box.width, box.height) < 43.5) faults.push(name + ' is ' + Math.round(box.width) + 'x' + Math.round(box.height));
+  }
+  for (const el of document.querySelectorAll('.learn-room .kit-does, .learn-room .kit-name')) {
+    if (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) faults.push('cut off: ' + el.innerText);
+  }
+  const presses = [...document.querySelectorAll('.learn-room [data-hand]')].map(boxOf);
+  if (presses.some((a, at) => presses.slice(at + 1).some((b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5))) faults.push('one button is over another');
+  return { faults, letters: getComputedStyle(document.querySelector('.learn-room .kit-does')).fontSize };
+})()`;
+const fits = async (when) => {
+  const { faults, letters } = await page.evaluate(FITS);
+  check(faults.length === 0, `${when}, all of it is on the glass and whole`, [...faults, `letters ${letters}`].join('; '));
+};
+
+/** Looks at one of them: a finger's tap, or the arrows till the cursor is there. */
+const lookAt = async (index) => {
+  if (phone) {
+    await tap(index === 'new' ? '[data-incoming]' : spot(index));
+    return;
+  }
+  const keys = ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowUp', 'ArrowRight'];
+  for (const key of keys) {
+    if ((await look()).looked === index) return;
+    await press(key, 300);
+  }
+};
+/** The big button along the foot, by finger or by key. */
+const big = async (deed) => (phone ? tap(`[data-hand="${deed}"]`, 600) : press('Enter', 600));
+
+/** The question as it is now, all the way to the answer. */
+async function answer() {
+  const had = await moves();
+  let now = await look();
+  check(now.up && now.looked === 'new', 'it opens on the new one, with the four round them', now.foot);
+  check(now.presses.startsWith('decline'), 'and the one press there forgets nothing', now.presses);
+  await fits('as it opens');
+
+  if (!phone) {
+    // Hurrying past the lines of the fight: none of these is an answer.
+    for (let index = 0; index < 8; index += 1) await press('Space', 120);
+    now = await look();
+    check(now.up && (await moves()) === had, 'eight presses on the run answer nothing', now.foot);
+    await sleep(500);
+    const seen = [];
+    for (const key of ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowUp']) {
+      await press(key, 260);
+      seen.push((await look()).looked);
+    }
+    check(new Set(seen).size >= 3, 'the arrows go round them', seen.join(' '));
+  }
+  for (const index of [0, 1, 2, 3]) {
+    await lookAt(index);
+    now = await look();
+    check(now.looked === index && now.presses === 'swap', `move ${index} is looked at, and may be swapped`, now.foot);
+    await fits(`looking at ${now.names[index]}`);
+  }
+  await lookAt(1);
+  await shot('looks-at-an-old-one');
+  await big('swap');
+  now = await look();
+  check(now.changed === 1 && now.presses === 'forget,back' && (await moves()) === had, 'the first press only changes the two about', now.foot);
+  await fits('with two changed about');
+  await shot('changed-about');
+
+  await lookAt(2);
+  now = await look();
+  check(now.changed === null && now.looked === 2, 'looking at another puts them back');
+  if (phone) {
+    await tap(spot(2));
+    now = await look();
+    check(now.changed === 2, 'a second tap on one swaps it');
+    await tap(spot(2));
+    check((await look()).changed === null && (await moves()) === had, 'and a third puts it back: a tap never forgets');
+    await lookAt(1);
+    await big('swap');
+  } else {
+    await big('swap');
+    await press('Escape', 500);
+    now = await look();
+    check(now.changed === null && now.looked === 2 && now.up, 'ESC puts them back');
+    await press('Escape', 500);
+    now = await look();
+    check(now.looked === 'new' && now.up, 'and ESC again goes back to the new one', now.foot);
+    await lookAt(1);
+    await big('swap');
+  }
+  now = await look();
+  check(now.changed === 1, 'changed about again', now.foot);
+  await big('forget');
+  await until(`!(${ASKS})`, 'the question to go');
+  await sleep(700);
+  await shot('forgotten');
+  const has = await moves();
+  const [wanted, gone] = machine ? ['Ice Beam', had.split(', ')[1]] : ['Quick Attack', had.split(', ')[1]];
+  check(has.includes(wanted) && !has.includes(gone), `${gone} is forgotten for ${wanted}, in its own place`, has);
+  check(has.split(', ')[1] === wanted, 'and the other three are where they were', has);
+}
+
 try {
   if (phone) await emulateDevice(page, phone);
   await page.send('Page.navigate', { url: url.href });
@@ -117,8 +239,8 @@ try {
     }
   }
   await until(ASKS, 'which move to forget');
-  // Past the beat it takes no press in, and out of whatever arrived.
-  await sleep(900);
+  // Past the beat it takes no press in, and whatever arrived has.
+  await sleep(1000);
   await shot('asks');
   if (before) {
     await page.evaluate(`document.querySelector('[data-forget="1"]').click()`);
@@ -127,6 +249,8 @@ try {
     await page.evaluate(`document.querySelector('[data-forget-confirm]').click()`);
     await sleep(600);
     await shot('after');
+  } else {
+    await answer();
   }
 } finally {
   await browser.close();
