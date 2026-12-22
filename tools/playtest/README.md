@@ -815,7 +815,7 @@ square comes out white and the partner never shines.
 walks a save with every mission done into THE RAID ARENA's hall, and Oak takes it
 to the telescope and the first gym (`base/firstGym.ts`).
 
-`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--run | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
+`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
 plays Oak's tour after a mission from a raid's result (missions 1 to 3 and the
 last; from 4 to 13 they wait at the rail and `wayHome.mjs` plays it, so those are
 only for an older build, with `--before`), with the mission's thing
@@ -831,18 +831,15 @@ every walk (`oak-a-step-ahead` pictures it once). Oak walks them on every walk
 of his (`docs/agents/harbour.md`): the driver holds an arrow against each frame
 of it and fails a step that was not onto the trail's next tile, and prints and
 pictures each line of his tale of THE RAID ARENA as it comes up over his head
-(`oak-tells-N`), failing a line said twice, out of order, not saved, or a first
-mission whose four walks do not end on why they jump; `--told=N` seeds a save
+(`oak-tells-N`), failing a line said twice, out of order or not saved; `--told=N` seeds a save
 that has heard N lines, as the missions before this one's walks told them; mission 2 is the key handed to the POLICEMAN,
-the house waking, its door going up, in and out, Oak saying the harbour is theirs
-as the camera looks along the cloud to his lab, and walked up to at his lab's
-cloud, his parcel said and MISSION 3's ribbon stamped. From
+the house waking, its door going up, in and out, Oak saying to come and find him,
+and walked up to at his lab's cloud, his parcel said and MISSION 3's ribbon stamped. From
 mission 3 on it is his short walk ("Come on, this way!"): to the keeper, the piece
 waking, on to the next keeper with the next ribbon stamped, and Oak home to his
 lab (with `--mission=4`, Brock first leads them into his workshop, shows the parts
 of his next build hopping into its chalked bay and opens his screen on it, and the
-driver fails a tour that never went in, `docs/screens/brock-shows-his-workshop/`); `--run` presses ESC on the walk out and checks that Oak and they run it, with
-everything else as it was, and `--reload` reloads the page out in the yard
+driver fails a tour that never went in, `docs/screens/brock-shows-his-workshop/`); `--reload` reloads the page out in the yard
 with Oak and presses CONTINUE, and checks he is waiting by the keeper with the
 floor arrow on their spot and the cloud still owed
 (`docs/screens/short-walk-reload/`). Every line said is printed and pictured, eight
@@ -1486,8 +1483,8 @@ through every window size without reloading, and `--scrollbars` gives Chromium
 its scrollbars back so a pane's own track can be seen.
 
 `cameHome.mjs <url> <dir> [--phone=portrait|small|desktop] [--missions=1,2]` comes home with each
-mission's thing and says how much of the place won back was in the picture, and for how long
-(`docs/screens/won-back-in-view/`).
+mission's thing and says how much of the place won back was in the picture as they got their
+feet back, and fails where the view leaves the player (`docs/screens/feet-at-once/`).
 
 `newPhoneThree.mjs <url> <dir> [--device=portrait|small|laptop]` plays three things a new
 phone player tripped on: BROCK's screen with nothing put by, TEAM at the pit while the team is

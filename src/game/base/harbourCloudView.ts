@@ -183,7 +183,6 @@ export class HarbourCloudView {
   private wobbleMs = 0;
   private sparkle: { graphics: Phaser.GameObjects.Graphics; points: { x: number; y: number; at: number }[]; ageMs: number } | null = null;
   /** A place whose cloud is off it, and how long until it wakes. */
-  private waking: { readonly banks: readonly number[]; leftMs: number } | null = null;
   private callbacks: HarbourCloudCallbacks | null = null;
   private readonly standing: StandingInTheSpill | null;
 
@@ -213,7 +212,7 @@ export class HarbourCloudView {
 
   /** Whether a breath or the frozen square is still going. */
   public get busy(): boolean {
-    return this.breath !== null || this.freeze !== null || this.waking !== null;
+    return this.breath !== null || this.freeze !== null;
   }
 
   /** The two layers of a bank's cloud: on its own tiles, and spilt out over open ground round whatever stands in it. */
@@ -360,21 +359,16 @@ export class HarbourCloudView {
 
   /**
    * These banks' cloud has gone already, somewhere the player saw it go
-   * (`film/homecoming.ts`): the harbour is as a breath leaves it, at once, and
-   * awake `wakesAfterMs` later: as the camera gets there, if it has to go.
+   * (`film/homecoming.ts`): the harbour is as a breath leaves it, at once, and awake.
    */
-  public clear(banks: readonly number[], callbacks: HarbourCloudCallbacks, wakesAfterMs = 0): void {
-    if (this.breath || this.waking || banks.length === 0) {
+  public clear(banks: readonly number[], callbacks: HarbourCloudCallbacks): void {
+    if (this.breath || banks.length === 0) {
       return;
     }
     this.callbacks = callbacks;
     callbacks.opened(banks);
     this.showLifted(Math.max(...banks) + 1);
-    if (wakesAfterMs > 0) {
-      this.waking = { banks, leftMs: wakesAfterMs };
-    } else {
-      this.wake(banks);
-    }
+    this.wake(banks);
   }
 
   /** The harbour's cloud painted afresh, for this many banks gone. */
@@ -476,20 +470,7 @@ export class HarbourCloudView {
     this.updateWobble(deltaMs);
     this.updateBreath(deltaMs);
     this.updateFlash(deltaMs);
-    this.updateWaking(deltaMs);
     this.updateSparkle(deltaMs);
-  }
-
-  private updateWaking(deltaMs: number): void {
-    const waking = this.waking;
-    if (!waking) {
-      return;
-    }
-    waking.leftMs -= deltaMs;
-    if (waking.leftMs <= 0) {
-      this.waking = null;
-      this.wake(waking.banks);
-    }
   }
 
   private updateWobble(deltaMs: number): void {

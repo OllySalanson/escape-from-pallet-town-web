@@ -79,10 +79,12 @@ export function taleToldFrom(value: unknown): number | undefined {
 export class WalkingTale {
   private toldValue: number;
   private showing: { readonly line: string; leftMs: number } | null = null;
-  private breathMs = TALE_BREATH_MS;
+  private breathMs: number;
 
-  public constructor(told: number) {
+  /** `running`, there is no breath before the first line: he is telling it as he sets off, or a run is over before it fits. */
+  public constructor(told: number, running = false) {
     this.toldValue = Math.min(Math.max(told, 0), ARENA_TALE.length);
+    this.breathMs = running ? 0 : TALE_BREATH_MS;
   }
 
   /** How many lines of the tale have been begun, on this walk and before it. */
