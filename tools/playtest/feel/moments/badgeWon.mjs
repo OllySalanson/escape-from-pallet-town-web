@@ -17,6 +17,5 @@ export default async ({ deploy, world, press, wait, until, film, sceneIs }) => {
   })()`);
   if (!beat) throw new Error('badgeWon: nobody holds the first gym');
   await until(sceneIs('world'), 'the gym again');
-  await until(`globalThis.__escapeFromPalletTownGame__.scene.getScene('world').dialogBox?.visible`, 'the first line');
-  await film(6000, { 2400: 'Space', 5100: 'Space' });
+  await film(5700, { 1500: '+ArrowDown', 1620: '-ArrowDown', 2700: '+ArrowRight', 2820: '-ArrowRight' });
 };

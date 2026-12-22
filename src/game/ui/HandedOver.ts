@@ -15,6 +15,7 @@ const SHINE = [
 ] as const;
 const RAYS = 8;
 const RAY_HALF = 0.2;
+const NOWHERE: Place = { x: 0, y: 0 };
 
 export interface Stack {
   readonly itemId: ItemId;
@@ -63,17 +64,17 @@ export class HandedOver {
     this.readAt ??= this.ms;
   }
 
-  /** False once it is put away, and nothing of this is left. */
-  update(deltaMs: number): boolean {
+  /** False once it is put away, and nothing of this is left. `by` moves all of it, for hands that are walking. */
+  update(deltaMs: number, by: Place = NOWHERE): boolean {
     const was = this.ms;
     this.ms += deltaMs;
     if (!this.still && was < ACROSS_MS && this.ms >= ACROSS_MS) {
       this.caught();
     }
-    return this.draw();
+    return this.draw(by);
   }
 
-  private draw(): boolean {
+  private draw(by: Place = NOWHERE): boolean {
     const now = handedAt(this.handing, this.ms, this.readAt, this.still);
     if (!now) {
       this.destroy();
@@ -83,10 +84,10 @@ export class HandedOver {
       const image = this.images[index];
       image.setVisible(thing !== null);
       if (thing) {
-        image.setPosition(thing.x, thing.y).setScale(thing.size * this.scale);
+        image.setPosition(thing.x + by.x, thing.y + by.y).setScale(thing.size * this.scale);
       }
     });
-    this.shine.clear();
+    this.shine.clear().setPosition(by.x, by.y);
     if (now.shine) {
       const { x, y, reach, strength, turn } = now.shine;
       for (const { ink, alpha, wide, far } of SHINE) {
@@ -98,7 +99,7 @@ export class HandedOver {
         }
       }
     }
-    this.glints.clear();
+    this.glints.clear().setPosition(by.x, by.y);
     for (const { x, y, size } of now.glints) {
       if (size === 3) {
         // A star of five, with its edge so it reads over a pale floor.
