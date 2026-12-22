@@ -405,6 +405,11 @@ game.
   `037335f`): the dusky red frame `#b46262` with its pale highlight `#f6acac`,
   grey rims `#b4b4b4` and hubs `#626262`. Original drawing in FireRed's
   colours, not a cut of its pixels.
+  The `ride-bike`, `ride-boat`, `ride-minecart` and `ride-bird` are
+  `scripts/draw-ride-icons.mjs`: a raid's four ways home as the compass and
+  Oak's wireless show them, drawn by hand at 16x16 on the set's own outline, in
+  colours near those of the ride standing on the map (`exit-vehicles.png`,
+  `rides/pidgeot.png`). Original drawing, not a cut of either sheet's pixels.
   The `repel` is `scripts/draw-repel-icon.mjs`: drawn by hand at 16x16 on the
   set's own palette, a spray can (`#2c6c78`, `#48a4b0`, `#9cdce0`) with a white
   label, a grey nozzle and a puff of mist off it. Teal rather than FireRed's
