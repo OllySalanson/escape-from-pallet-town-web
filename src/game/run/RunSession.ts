@@ -144,6 +144,8 @@ export interface ActiveRunSession {
   liftChaseCome?: boolean;
   /** This raid has been seen through a hunter's eyes, which is once (`moments/hunterEyes.ts`). */
   hunterLooked?: boolean;
+  /** When TEAM PLANET's ship goes over this raid, on its clock (`moments/shipOver.ts`): null for never, or not again. */
+  shipAtMs?: number | null;
   /**
    * The ride home has been called on a guided mission's raid (`RunPlan.guidedMission`):
    * its thing was picked up, or the clock came down to a minute. Until then

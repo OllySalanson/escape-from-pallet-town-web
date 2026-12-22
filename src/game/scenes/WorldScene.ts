@@ -380,6 +380,9 @@ import { HUNTER_EYES, LOOKS_AS_FAR_AS, WHOLE_LOOKS } from '../moments/hunterEyes
 import { hunterLook } from '../moments/hunterLook';
 import { standsUp, type RaidPlace } from '../moments/raidLand';
 import { RaidMoment } from '../moments/raidMoment';
+import { SHIP_LEAVES_MS, SHIP_WAITS_MS, WHOLE_SHIPS, shipComesAt } from '../moments/shipOver';
+import { shipOverRaid } from '../moments/shipView';
+import { cloudBanksLifted } from '../base/harbourCloud';
 import { PARTNER_FALLS_FROM, THE_DIVE, WHOLE_DIVES, divePress } from '../moments/theDive';
 import type { RidesHome } from './RideHomeScene';
 import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
@@ -737,6 +740,7 @@ import {
   HARD_HUNTER_WARN_STEPS,
   rivalsForGrounds,
   type PackEvent,
+  type HunterMode,
   type PackHunter,
   type PackSight,
   type PackWorld,
@@ -1215,6 +1219,8 @@ const LANDING_RING_RIPE_INK = 0xf0c454;
 const LANDING_RING_SHADE = 0x101018;
 /** How long the board says a clean landing is one, while the raid gets going. */
 const LANDING_PLATE_MS = 1500;
+/** A hunter doing any of these has the player on their mind, and nobody looks at the sky. */
+const SEEN_BY: ReadonlySet<HunterMode> = new Set(['alerted', 'chase', 'search', 'stunned']);
 const ARRIVAL_CLOUD_DEPTH = 100000;
 /** The wipe into a fight goes over everything the raid draws, the cloud of a landing included. */
 const BATTLE_WIPE_DEPTH = ARRIVAL_CLOUD_DEPTH + 10;
@@ -2754,6 +2760,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.eyesDue) {
       this.lookThroughTheirEyes();
     }
+    this.lookUpAtTheirShip();
   }
 
   /**
@@ -2916,6 +2923,51 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         },
       }),
     );
+  }
+
+  /**
+   * TEAM PLANET's ship going over (`moments/shipOver.ts`), on the few raids it
+   * does and once in each: from its time on the raid's clock, the first moment
+   * nobody is after the player and nothing else has the screen.
+   */
+  private lookUpAtTheirShip(): void {
+    const session = this.runSession;
+    if (!session || session.shipAtMs === null) {
+      return;
+    }
+    if (session.shipAtMs === undefined) {
+      const held = new SaveManager().load()?.raidProgress;
+      session.shipAtMs = held && session.plan ? shipComesAt(session.plan.seed, raidsDeployed(held), cloudBanksLifted(held), session.plan.omen?.atMs) : null;
+      return;
+    }
+    const { elapsedMs, remainingMs, isEnraged } = session.manager.snapshot();
+    if (elapsedMs < session.shipAtMs || !this.mayLookUp() || !this.cameraHasRested() || (this.targetTile && elapsedMs < session.shipAtMs + SHIP_WAITS_MS) || (this.hunterPackHere()?.hunters ?? []).some(({ mode }) => SEEN_BY.has(mode))) {
+      return;
+    }
+    session.shipAtMs = null;
+    // It never comes over a raid that is running out.
+    if (isEnraged || remainingMs < SHIP_LEAVES_MS) {
+      return;
+    }
+    const saves = new SaveManager();
+    const held = saves.load()?.raidProgress;
+    const whole = (held?.momentsSeen?.ship ?? 0) < WHOLE_SHIPS;
+    const partner = this.partner?.place.out ? this.partner : null;
+    const ship = shipOverRaid(this, {
+      place: this.placeToStandUp(),
+      tile: this.currentTile,
+      whole,
+      you: { sprite: this.player, facing: this.facing, frame: (facing) => this.playerIdleFrame(facing) },
+      partner: partner && { sprite: partner.figure, facing: partner.place.facing, frame: (facing, step) => partnerFrame(facing, step === 0 ? 0 : 1) },
+      home: held ? cloudBanksLifted(held) : 0,
+    });
+    if (!ship) {
+      return;
+    }
+    if (whole) {
+      saves.sawMoment('ship', WHOLE_SHIPS);
+    }
+    this.moment = new RaidMoment(this, ARRIVAL_CLOUD_DEPTH, ship);
   }
 
   /** The cloud a landing with no dive opens under, over the raid's own chips too: the first thing seen is not a clock. */

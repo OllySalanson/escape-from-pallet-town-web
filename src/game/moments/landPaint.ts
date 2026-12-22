@@ -58,6 +58,22 @@ export const behind = (who: Spot, yaw: number, { width, height }: Screen, more: 
   x: who.x, y: who.y, yaw, size: 3, row: height * 0.94, tilt: 0.5, back: (width * FOCAL_SHARE) / 3, ...more,
 });
 
+/** When somebody looks up: from when, how far the ground goes down the screen as they do, and how near the view is to them. */
+export interface LookingUp {
+  readonly from: number;
+  readonly length: number;
+  readonly up: number;
+}
+
+/** Down behind the player and up at the sky, and back: the camera, how much of the way down it is and how much of the way up they look. */
+export function lookingUp(ms: number, { from, length, up }: LookingUp, middle: Spot, you: Spot, screen: Screen): { readonly camera: LandCamera; readonly down: number; readonly up: number } {
+  const down = Math.min(eased(ms, from, from + 600), 1 - eased(ms, length - 420, length));
+  const lift = eased(ms, from + 250, from + 850) * (1 - eased(ms, length - 560, length - 160));
+  const to = behind(you, 0, screen, { size: 2, back: (screen.width * FOCAL_SHARE) / 2, tilt: 0.4, row: screen.height * 0.8 });
+  const camera = cameraFor(viewBetween(mapView(middle, screen), to, down));
+  return { camera: { ...camera, horizon: camera.horizon + lift * screen.height * up }, down, up: lift };
+}
+
 /** The map as the raid draws it, with this point of it in the middle of the screen. */
 export const mapView = (middle: Spot, { height }: Screen): LandView => ({ x: middle.x, y: middle.y, yaw: 0, size: 1, row: height / 2, tilt: 1, back: FAR });
 
@@ -94,10 +110,20 @@ export interface LandFigure extends Spot {
   readonly kept?: boolean;
 }
 
+/** The shadow of something big going over: where its middle is on the ground, how far it reaches across and along, and which way it is going. */
+export interface GroundShadow extends Spot {
+  readonly wide: number;
+  readonly deep: number;
+  readonly yaw: number;
+  /** What it is, from under it: whether this much across and along it, -1 to 1, is dark. */
+  readonly shape: (across: number, along: number) => boolean;
+}
+
 /** How a view is painted, over and above its land and who is on it. */
 export interface LandLook {
   /** The view is down behind somebody, so whatever is tall enough to hide them is left out. */
   readonly down?: boolean;
+  readonly over?: GroundShadow | null;
 }
 
 /** Nothing nearer than this share of the way to what the view is on is drawn, and nothing this much further than it is. */
@@ -142,6 +168,9 @@ export class LandPainter {
     this.inks = inks;
     this.paintSky(camera.horizon);
     this.paintFloor(camera);
+    if (look.over) {
+      this.paintShade(camera, look.over);
+    }
     this.paintThings(camera, figures, look.down === true);
   }
 
@@ -213,6 +242,28 @@ export class LandPainter {
         const colour = atlas[(cells[(py >> 4) * across + (px >> 4)] << 8) | ((py & 15) << 4) | (px & 15)];
         const thick = px < clear || py < clear || px > wide - clear || py > deep - clear ? Math.max(haze, this.mist(fx, fy)) : haze;
         inks[at] = thick > 0 ? into(colour, low, thick) : colour;
+      }
+    }
+  }
+
+  /** A shadow over the ground, under whatever stands on it. */
+  private paintShade({ x, y, high, yaw, horizon, focal }: LandCamera, { x: midX, y: midY, wide, deep, yaw: turned, shape }: GroundShadow): void {
+    const { width, height, inks } = this;
+    // A pixel's step over the ground, as steps across and along the shadow.
+    const cos = Math.cos(yaw - turned);
+    const sin = Math.sin(yaw - turned);
+    const [turnCos, turnSin] = [Math.cos(turned), Math.sin(turned)];
+    const [dx, dy] = [x - midX, y - midY];
+    const [offAcross, offAlong] = [dx * turnCos + dy * turnSin, dy * turnCos - dx * turnSin];
+    for (let row = Math.max(0, Math.ceil(horizon) + 1); row < height; row += 1) {
+      const away = (high * focal) / (row + 0.5 - horizon);
+      const step = away / focal;
+      let across = (offAcross + away * sin - (width / 2 - 0.5) * step * cos) / wide;
+      let along = (offAlong - away * cos - (width / 2 - 0.5) * step * sin) / deep;
+      for (let at = row * width; at < (row + 1) * width; at += 1, across += (step * cos) / wide, along += (step * sin) / deep) {
+        if (across > -1 && across < 1 && along > -1 && along < 1 && shape(across, along)) {
+          inks[at] = into(inks[at], SHADOW, 7);
+        }
       }
     }
   }
