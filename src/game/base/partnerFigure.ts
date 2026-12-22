@@ -9,6 +9,7 @@ import { wearOf, type Wear } from '../pokemon/wear';
 import { PLAYER_MARKER_DEPTH } from '../world/characterPresentation';
 import { CANOPY_BAND, FIGURE_BAND, atRow } from '../world/depths';
 import type { Rect } from '../ui/labelPlacement';
+import { JOY_AFTER_MS, type PartnerJoyShown } from '../feel/partnerJoy';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { THOUGHT_HEIGHT, THOUGHT_WIDTH, thoughtBubble } from '../ui/thoughtBubble';
 import { TILE_SIZE } from '../worldMap';
@@ -198,7 +199,9 @@ export class PartnerFigure {
   /** The bubble it greets the player with once it is in view. */
   private greeting: PartnerEmote | null;
   /** Whether it greets with the hop and without the chirp. */
-  private readonly quietGreeting: boolean;
+  private quietGreeting: boolean;
+  /** How long the map has been back since a fight it is glad of. */
+  private gladMs: number | null = null;
   private veiled = false;
   private outOfSight = false;
   /** A shiny one's glints, over its shiny colours (`shinyGlint.ts`). */
@@ -500,6 +503,16 @@ export class PartnerFigure {
     audioManager.play('partnerHappy');
   }
 
+  /** A fight has been won beside it (`feel/partnerJoy.ts`): once the map is back it says so, unless it is down. */
+  public gladOf({ emote, quiet }: PartnerJoyShown): void {
+    if (this.pokemon.isFainted) {
+      return;
+    }
+    this.greeting = emote;
+    this.quietGreeting = quiet;
+    this.gladMs = 0;
+  }
+
   /** Whether a caption is seated under it: it goes faint so the writing reads through it. */
   /** Drawn elsewhere for now (the portal stands it on its edge, `arenaPortalView.ts`), so not here as well. */
   public setOutOfSight(away: boolean): void {
@@ -538,12 +551,12 @@ export class PartnerFigure {
    * player stands about, its bubble, and where it is drawn.
    */
   /** The hello it was made with, once it is there to be seen: a hop for a happy one, and its bubble. */
-  private greet(): void {
+  private greet(hops = true): void {
     if (!this.greeting) {
       return;
     }
     // Glad all the same, but in no state to jump about.
-    if ((this.greeting === 'heart' || this.greeting === 'happy') && this.wear === 'fine') {
+    if ((this.greeting === 'heart' || this.greeting === 'happy') && this.wear === 'fine' && hops) {
       if (this.quietGreeting) {
         this.hopMs = 0;
       } else {
@@ -583,6 +596,17 @@ export class PartnerFigure {
       if (this.outOfBallMs >= OUT_OF_BALL_MS) {
         this.outOfBallMs = null;
         this.greet();
+      }
+    }
+    if (this.gladMs !== null) {
+      this.gladMs += deltaMs;
+      if (this.gladMs >= JOY_AFTER_MS) {
+        this.gladMs = null;
+        // To the player it won with, unless they are off already.
+        if (this.step === null) {
+          this.lookAtPlayer();
+        }
+        this.greet(!this.still);
       }
     }
     if (this.healMs !== null) {

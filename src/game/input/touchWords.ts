@@ -71,10 +71,10 @@ const HEADING_KEY = / · Tab$/;
 const KEY_CHORD = /^CTRL\+/i;
 
 /**
- * The letters of the keys that open a screen by name - YOUR THINGS on B, YOUR
+ * The letters of the keys that open a screen by name - BAG on B, YOUR
  * TEAM on P, the favours, THE MAP, the Pokédex, the house's DECORATE - which a
- * sentence names in an aside: "in YOUR THINGS (B at base)", "from
- * YOUR THINGS (B) anywhere at base", "Open your PACK (B)". To a thumb the
+ * sentence names in an aside: "in BAG (B at base)", "from
+ * BAG (B) anywhere at base", "Open your PACK (B)". To a thumb the
  * aside is a letter there is no key for, and the tray's button is the screen's
  * own name, so it goes. LOOK is the same, though it opens nothing: the
  * harbour board's "Hold L" was a key a phone has none of, while the tray's

@@ -77,7 +77,9 @@ import {
   giftUntoldLines,
   harbourGiver,
   oakRemindsOf,
+  errandPlace,
   saidWhereItIs,
+  waitsWhereYouFell,
   thingHandedOver,
   withErrandAsked,
   type AskedErrand,
@@ -251,7 +253,7 @@ import { standingArt } from '../base/harbourCloudPaint';
 import { BANK_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionOfBank, missionOpen, missionTitle, missionWantedBy, withMissionsGiven, type BankMission } from '../base/bankMissions';
 import { bossFilmOwed, missionsDone, posterOn, postersAreUp, type WantedPoster } from '../base/wantedPosters';
 import { WantedPostersView } from '../base/wantedPostersView';
-import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp } from '../base/missionStamp';
+import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp, type StampedMission } from '../base/missionStamp';
 import { BoltholeDoor } from '../base/boltholeDoor';
 import { blueReadsTheRaid, oakSeesTheChase, pitPlaysTheRaidBack } from '../base/replayReading';
 import {
@@ -444,7 +446,7 @@ import { flashScreen } from '../ui/screenFlash';
 import { BREATH_LISTENS_AFTER_MS, betOf, breathTimes, railStamps, wordsUpAt, type AtRisk, type BreathTimes, type RailBet, type StakeThing } from '../base/heldBreath';
 import { STANDS_HEIGHT, STANDS_ORIGIN, STANDS_WIDTH } from '../base/arenaStands';
 import { ARENA_RIM, RUNNER_AT_THE_RAIL, fenceBeside, isAtRim, landingBelow, rimTileOver, type RimLanding } from '../base/arenaRim';
-import { whatOakOwes, whereHeGoesOnTo } from '../base/comingBack';
+import { missionToRemindOf, whatOakOwes, whereHeGoesOnTo } from '../base/comingBack';
 import { joyForTheFaintedPartner, type JoyFor } from '../base/faintedPartner';
 import { whereContinueOpens } from '../base/continueAtTheRail';
 import { atTheBallTaken, rivalStillToGoIn } from '../base/rivalGoesFirst';
@@ -636,7 +638,7 @@ let lastJumpedFrom: GridPosition | null = null;
 /** The way in this page last went by, and what for: what the hall next opens on (`landingToOpenOn`). */
 let lastLandedBy: LastLanding | null = null;
 /** What the keys do at the edge, for the controls bar (`base/atTheEdge.ts`). */
-const EDGE_HINT = '[SPACE] JUMP   [P] TEAM   [B] THINGS   [ESC] BACK';
+const EDGE_HINT = '[SPACE] JUMP   [P] TEAM   [B] BAG   [ESC] BACK';
 /** And at RESCUE (`base/atRescue.ts`). */
 const RESCUE_HINT = '[SPACE] KEEP SAFE   [P] TEAM   [B] BAG   [ESC] BACK';
 const NO_EDGE_PRESSES: EdgePresses = { left: false, right: false, up: false, down: false, jump: false, back: false, team: false, things: false };
@@ -964,7 +966,7 @@ interface BaseControls {
   readonly back: Phaser.Input.Keyboard.Key;
   /** O: the favours list (`hub/favourList.ts`), on the key Oak's wireless is on in a raid. */
   readonly favours: Phaser.Input.Keyboard.Key;
-  /** B: YOUR THINGS (`scenes/ThingsScene.ts`), on the key the raid's pack is on. */
+  /** B: BAG (`scenes/ThingsScene.ts`), on the key the raid's pack is on. */
   readonly things: Phaser.Input.Keyboard.Key;
   /** P: YOUR TEAM (`scenes/TeamScene.ts`), on the key the raid's party is on. */
   readonly team: Phaser.Input.Keyboard.Key;
@@ -1646,7 +1648,7 @@ export class BaseScene extends Phaser.Scene {
     // At the edge the pad's own OK jumps and its arrows choose, and at RESCUE it
     // is OK that puts a friend up; these are the rest of either.
     if (this.closeUp) {
-      return asExtra([letterShortcut('P', 'TEAM'), letterShortcut('B', 'THINGS'), { code: 'Escape', label: 'BACK' }]);
+      return asExtra([letterShortcut('P', 'TEAM'), letterShortcut('B', 'BAG'), { code: 'Escape', label: 'BACK' }]);
     }
     if (this.seaGlass) {
       return asExtra(shortcutsInHint(this.seaGlass.padKeys()));
@@ -2504,9 +2506,10 @@ export class BaseScene extends Phaser.Scene {
       // Closed on the box that said what came back for a thing: said now, and then the way on.
       this.tellTheGift(gift, () => {
         if (room) {
+          this.remindOfTheMission();
           return;
         }
-        this.theEndIfItHasCome();
+        this.theEndIfItHasCome(true);
         this.walkOnInTheYard(data);
       });
     } else if (data.dojoBout && dojoRun) {
@@ -2551,7 +2554,7 @@ export class BaseScene extends Phaser.Scene {
       } else {
         this.beginCheer();
       }
-    } else if (this.theEndIfItHasCome()) {
+    } else if (this.theEndIfItHasCome(data.continued)) {
       // It has the yard to itself.
     } else if (!room && !this.visit && mapsMovedNews(this.savedGame.raidProgress)) {
       this.hearFirstWords('moved');
@@ -2576,6 +2579,10 @@ export class BaseScene extends Phaser.Scene {
     const doneHere = room?.id === BROCK_HOME ? !data.brocksShow : room?.id === JOY_HOME && data.said !== undefined;
     if (doneHere && oakWaitsOutside?.door === room?.id) {
       this.showTheWayOutToOak();
+    }
+    if (room && data.continued === true && gift.length === 0) {
+      // In the hall by the rail, where the first two missions' games are come back to (`base/continueAtTheRail.ts`).
+      this.remindOfTheMission();
     }
     if (!room) {
       // The square's cloud waits for Joy's healing while she is the one to see,
@@ -3879,7 +3886,7 @@ export class BaseScene extends Phaser.Scene {
       this.openTeam();
       return;
     }
-    // The rack is YOUR THINGS, on the hall's own choices: one screen for what
+    // The rack is BAG, on the hall's own choices: one screen for what
     // the next raid carries, wherever it is asked (the pack flow of 26 Nov 2026).
     if (view === 'rack') {
       this.walkPlan = null;
@@ -3921,7 +3928,7 @@ export class BaseScene extends Phaser.Scene {
       this.saveManager.chooseBench(changed);
     }
     // The pack, for the same reason: the rack is built afresh from the save too.
-    this.saveManager.choosePack(flow.packToKeep, flow.leftOut, flow.packedForYou);
+    this.saveManager.choosePack(flow.packToKeep, flow.leftOut, flow.packedForYou, flow.packWorn);
   }
 
   /** Back from a panel: what was chosen in it now stands in the room. */
@@ -4093,8 +4100,7 @@ export class BaseScene extends Phaser.Scene {
       riskedPokemon: flow.riskedPokemon.map(member),
       packAtRisk,
       packIcon: itemIconName(packId ?? FALLBACK_PACK_ID),
-      // Room kept for what might be found is not a thing going over.
-      secured: flow.securedItems.filter(({ itemId }) => !isFoundOnly(itemId)),
+      secured: flow.securedItems,
       risked: flow.riskedItems,
       homePokemon: stash.listPokemon().filter(({ id }) => !going.has(id)).map(member),
       home: Object.entries(stash.listItems())
@@ -4136,7 +4142,7 @@ export class BaseScene extends Phaser.Scene {
       safe: [
         ...(partner === undefined ? [] : [member(partner)]),
         ...flow.securedPokemon.map(member),
-        ...biggestFirst(flow.securedItems.filter(({ itemId }) => !isFoundOnly(itemId))).map(stack),
+        ...biggestFirst(flow.securedItems).map(stack),
       ],
     };
   }
@@ -4368,7 +4374,7 @@ export class BaseScene extends Phaser.Scene {
    * walk and Joy's, BLUE at the rail, the partner out of its ball, the camera
    * away at a part of the harbour waking, the harbour's last cheer, a door or
    * the bed going dark. Every frame of one ends before the yard's lists are
-   * read (`updateWalking`), so THINGS, TEAM and the rest stood lit on the pad
+   * read (`updateWalking`), so BAG, TEAM and the rest stood lit on the pad
    * all through Oak's walks and a finger on them opened nothing (the phone
    * hunt, 8 Dec 2026).
    */
@@ -4833,13 +4839,18 @@ export class BaseScene extends Phaser.Scene {
    * to take the player (`whatOakOwes`): he is standing right beside them, says
    * so, and walks them on from there. In to Joy with her bag still in their
    * hands or the partner fainted, to THE BOLTHOLE's door, on to whoever wants
-   * the next thing, to the telescope and the first gym - or nowhere, when the next thing is his own. He used to be left where the walk
+   * the next thing, to the telescope and the first gym - or nowhere, when the next thing is his own, or it is the end of it all
+   * and he is there to see it with them. He used to be left where the walk
    * was going, up to 29 steps away and off the screen, or was nowhere at all
    * (Olly, 22 Dec 2026: "oak can go beside the player on continue").
    */
   private oakIsAtTheirSide(): void {
     // The harbour's ending playing as they come back is its own moment, and says where he is waiting.
     const owes = this.visit || this.cheer ? null : whatOakOwes(this.savedGame, isPlaytestRun());
+    if (owes === null) {
+      this.remindOfTheMission();
+      return;
+    }
     if (owes === 'joy-at-the-shore') {
       this.walkToJoy(false, true, true);
       return;
@@ -4847,8 +4858,16 @@ export class BaseScene extends Phaser.Scene {
     const at = this.besideThePlayer(true);
     const bank = owes === 'joys-counter' || owes === 'joys-door' ? 'center' : owes === 'house' ? 'bolthole' : this.shoreKeeper?.mission.bank;
     // The missions all done, the walk to the first gym carries the last of them.
-    const mission = owes === 'first-gym' ? BANK_MISSIONS[BANK_MISSIONS.length - 1] : BANK_MISSIONS.find((each) => each.bank === bank);
-    if (owes === null || !at || !mission) {
+    const mission = owes === 'first-gym' || owes === 'the-end' ? BANK_MISSIONS[BANK_MISSIONS.length - 1] : BANK_MISSIONS.find((each) => each.bank === bank);
+    if (owes === 'the-end' && this.cheerAfterTheLook) {
+      // Two big moments never at once: after every gym beaten, it is there the next time they are out here.
+      return;
+    }
+    if (owes === 'the-end' && !at) {
+      this.theEndIfItHasCome();
+      return;
+    }
+    if (!at || !mission) {
       return;
     }
     if (owes === 'own-want' && !hasHeard(this.savedGame.raidProgress.firstWordsHeard, 'freeToExplore')) {
@@ -4885,6 +4904,8 @@ export class BaseScene extends Phaser.Scene {
         }
       } else if (owes === 'house') {
         this.oakToTheDoor(escort, oak);
+      } else if (owes === 'the-end') {
+        this.oakGoesBack(escort, oak);
       } else if (owes === 'own-want') {
         this.oakSaysHisOwn(escort, oak);
       } else if (owes === 'first-gym') {
@@ -5635,14 +5656,18 @@ export class BaseScene extends Phaser.Scene {
    * Out in the yard with everything home and the end of it not seen: for a
    * player who was not out here when the last thing was handed over (a reload,
    * or a room), or who had it all home before there was an ending. Says whether
-   * there was one to show.
+   * there was one to show. With the harbour's celebration still to come, a game
+   * `continued` has Oak beside them for it, as he is for whoever stays
+   * (`oakIsAtTheirSide`).
    */
-  private theEndIfItHasCome(): boolean {
+  private theEndIfItHasCome(continued = false): boolean {
     if (this.place.room || this.visit || isPlaytestRun()) {
       return false;
     }
     if (harbourAwakeDue(this.savedGame.raidProgress)) {
-      this.theEnding(() => this.beginHarbourAwake());
+      if (!continued) {
+        this.theEnding(() => this.beginHarbourAwake());
+      }
       return true;
     }
     if (endingDue(this.savedGame.raidProgress)) {
@@ -6605,10 +6630,37 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     escort.phase = 'stamp';
+    this.putTheRibbonUp({ ...title, icon: itemIconName(escort.mission.errand.itemId) }, then);
+  }
+
+  /**
+   * A game come back to with a mission in hand and nobody to walk them
+   * anywhere: its ribbon comes down again, with where its thing is on a slip
+   * under it, and goes on its own. It holds nobody up: they can walk off under
+   * it. They came back alone, facing away, with no word of what they had been
+   * doing, five times out of five (the veteran of 22 Dec 2026, finding 11).
+   */
+  private remindOfTheMission(): void {
+    const { raidProgress } = this.savedGame;
+    const mission = this.visit || isPlaytestRun() ? null : missionToRemindOf(raidProgress);
+    const title = mission && missionTitle(mission.errand);
+    if (!mission || !title) {
+      return;
+    }
+    const place = waitsWhereYouFell(mission.errand, raidProgress) ? 'WHERE YOU FELL' : errandPlace(mission.errand);
+    // From out of the title's cloud, and never over something begun since.
+    this.time.delayedCall(this.still ? 0 : FILM_AFTER_LOADING_MS, () => {
+      if (!this.leaving && !this.dialogBox.visible && !this.escort && !this.missionStamp) {
+        this.putTheRibbonUp({ ...title, icon: itemIconName(mission.errand.itemId), place }, () => undefined);
+      }
+    });
+  }
+
+  private putTheRibbonUp(mission: StampedMission, then: () => void): void {
     this.missionStamp?.destroy();
     this.missionStamp = new MissionStamp(
       this,
-      { ...title, icon: itemIconName(escort.mission.errand.itemId) },
+      mission,
       () => {
         audioManager.play('missionGiven');
         if (!this.still) {
@@ -8122,7 +8174,7 @@ export class BaseScene extends Phaser.Scene {
     });
   }
 
-  /** Who comes home whatever happens, written down as YOUR THINGS writes it. */
+  /** Who comes home whatever happens, written down as BAG writes it. */
   private keepTheRescue(flow: DeploymentFlow): void {
     this.saveManager.recordContainerArrangements(flow.bagArrangement, flow.secureArrangement);
     this.saveManager.recordSecurePreference(flow.securePreference);
@@ -10384,9 +10436,7 @@ export class BaseScene extends Phaser.Scene {
     }
     const x = look.x * TILE_SIZE + TILE_SIZE / 2;
     const y = look.y * TILE_SIZE + TILE_SIZE / 2;
-    const view = camera.worldView;
-    const margin = TILE_SIZE * 3;
-    if (x > view.x + margin && x < view.right - margin && y > view.y + margin && y < view.bottom - margin) {
+    if (this.onScreen(look, 3)) {
       return false;
     }
     this.standStill();
@@ -10398,6 +10448,15 @@ export class BaseScene extends Phaser.Scene {
       camera.pan(x, y, CLOUD_LOOK_PAN_MS, 'Sine.easeInOut');
     }
     return true;
+  }
+
+  /** Whether a tile of the yard is in the picture, this many tiles in from its edge. */
+  private onScreen(tile: GridPosition, margin = 0): boolean {
+    const view = this.cameras.main.worldView;
+    const x = (tile.x + 0.5) * TILE_SIZE;
+    const y = (tile.y + 0.5) * TILE_SIZE;
+    const inset = margin * TILE_SIZE;
+    return x > view.x + inset && x < view.right - inset && y > view.y + inset && y < view.bottom - inset;
   }
 
   /** Back to the player from the place that woke, and the harbour is theirs again; `then` once the camera is home. */
@@ -10492,10 +10551,17 @@ export class BaseScene extends Phaser.Scene {
     this.markHarbourGivers(life);
   }
 
-  /** The place has woken: its name goes up, everybody in it looks round, and it rings. */
+  /**
+   * The place has woken: its name goes up, everybody in it looks round, and it
+   * rings. Its name is a sign for where they are looking, so not over a player
+   * stood somewhere else who was shown it in a film: THE PROMENADE was up over
+   * FOSSIL AVENUE (the veteran of 22 Dec 2026, finding 10).
+   */
   private wakeTheCloudedPlace(banks: readonly number[]): void {
-    const last = banks[banks.length - 1];
-    this.placeSign?.show(CLOUD_BANKS[last].name);
+    const { name, look } = CLOUD_BANKS[banks[banks.length - 1]];
+    if (this.escort || this.cloudLook || this.onScreen(look)) {
+      this.placeSign?.show(name);
+    }
     audioManager.play('cloudFlash');
     for (const figure of this.harbourLifeOutOfTheCloud()) {
       const home = harbourBeatTiles(figure)[0];
@@ -11976,15 +12042,9 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * YOUR THINGS (`scenes/ThingsScene.ts`): storage and the next raid's pack, a
-   * side panel over the paused harbour, anywhere in it. In the hall it shows the
-   * pack the rack has out. Coming back, the save is read again, because a disc
-   * or a stone may have been used.
-   */
-  /**
-   * THE CHEST in THE BOLTHOLE: its lid thrown back for a moment, then the
-   * things it holds, on the screen B opens anywhere, headed with the chest.
-   * The lid shuts again as the screen closes.
+   * THE CHEST in THE BOLTHOLE: its lid thrown back for a moment, then what it
+   * holds, on the screen B opens anywhere, what never leaves home as well. The
+   * lid shuts again as the screen closes.
    */
   private openChest(): void {
     if (this.leaving || this.choosing || this.chestOpening) {
@@ -11998,11 +12058,17 @@ export class BaseScene extends Phaser.Scene {
     this.chestImage?.setFrame(STORAGE_CHEST_SHEET.open);
     this.time.delayedCall(CHEST_LID_MS, () => {
       this.chestOpening = false;
-      this.openThings(undefined, true);
+      this.openThings(true);
     });
   }
 
-  private openThings(start?: ThingsSceneData['start'], chest = false): void {
+  /**
+   * BAG (`scenes/ThingsScene.ts`): the pack hung open over the chest, on B
+   * anywhere in the harbour, at the hall's rack and off RESCUE's board. In the
+   * hall it is the pack the rack has out. Coming back, the save is read again,
+   * because a disc or a stone may have been used.
+   */
+  private openThings(chest = false): void {
     if (this.leaving || this.choosing) {
       return;
     }
@@ -12025,16 +12091,18 @@ export class BaseScene extends Phaser.Scene {
       }
       this.closeUp?.refresh();
       this.showMoment();
-      // P on the chest's THINGS, or a click on its POKéMON tab or its team,
-      // goes on to the POKéMON tab.
+      // P on the bag, or its TEAM board, goes on to TEAM; its other board to
+      // RESCUE, which is still there under it when it was opened from there.
       if (thenTeam) {
         this.time.delayedCall(0, () => this.openChestPokemon(chest, giveOnTeam));
+      } else if (thenRescue && !this.rescue) {
+        this.time.delayedCall(0, () => this.openHallPanel('locker'));
       }
     });
     let thenTeam = false;
-    // U on a piece of gear: the POKÉMON tab opens with it in hand.
+    let thenRescue = false;
+    // U on a piece of gear: TEAM opens with it in hand.
     let giveOnTeam: string | undefined;
-    const pit = Boolean(this.place.room?.pit);
     this.scene.pause();
     this.scene.launch('things', {
       pausedBase: true,
@@ -12043,26 +12111,23 @@ export class BaseScene extends Phaser.Scene {
         giveOnTeam = give;
       },
       ...(this.kit ? { flow: this.kit.flow } : {}),
-      ...(start ? { start } : {}),
-      ...(chest ? { chest } : {}),
-      view: {
-        covers: (gamePixels) => this.panelLean.setCover(pit ? 0 : gamePixels),
-        frame: (deltaMs) => {
-          if (!pit) {
-            this.panelLean.settle(deltaMs);
-            // Paused under the panel, the harbour seats no captions of its own:
-            // seated here, a name is never left half under the column.
-            this.containWorldLabels();
+      // Not from the edge of the pit, where the friend on the cap is already in
+      // the picture, nor at THE CHEST at home, which has no looking glass by it.
+      ...(this.kit && !this.edge && !chest
+        ? {
+            openRescue: () => {
+              thenRescue = true;
+            },
           }
-        },
-      },
+        : {}),
+      ...(chest ? { chest } : {}),
     } satisfies ThingsSceneData);
   }
 
   /**
    * THE CHEST's POKéMON tab (`scenes/ChestPokemonScene.ts`): every Pokémon in
    * one grid, the next raid's team and the garden, a side panel over the paused
-   * harbour. B or its THINGS tab goes back to the chest's things. Opened at the
+   * harbour. B or its BAG tab goes back to the bag. Opened at the
    * chest, the lid stays up while either tab is open.
    */
   private openChestPokemon(chest: boolean, give?: string): void {
@@ -12091,7 +12156,7 @@ export class BaseScene extends Phaser.Scene {
       }
       this.showMoment();
       if (thenThings) {
-        this.time.delayedCall(0, () => this.openThings(undefined, chest));
+        this.time.delayedCall(0, () => this.openThings(chest));
       }
       // The partner swap BILL'S PC used to offer: on the hub's own screen for it.
       if (thenSwap) {
@@ -12120,6 +12185,8 @@ export class BaseScene extends Phaser.Scene {
         frame: (deltaMs) => {
           if (!pit) {
             this.panelLean.settle(deltaMs);
+            // Paused under the panel, the harbour seats no captions of its own:
+            // seated here, a name is never left half under the column.
             this.containWorldLabels();
           }
         },

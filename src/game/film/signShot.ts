@@ -43,14 +43,17 @@ export const SIGN_SHOT_MS = 8500;
 export const SIGN_WORDS = ['At least we took the L!', '???: Then take the WHOLE TOWN.', 'LEAVING ORBIT!'] as const;
 export const SIGN_SHEETS: readonly FilmSheet[] = TITLE_SHEETS;
 export const SIGN_SOUNDS = [
+  { atMs: 120, effect: 'planetHums' },
   { atMs: SHE_SAYS[0], effect: 'textAdvance' },
+  { atMs: 1660, effect: 'planetHums' },
   { atMs: HE_SAYS[0], effect: 'textAdvance' },
+  { atMs: 3180, effect: 'planetHums' },
   { atMs: LIGHT_ON - 60, effect: 'planetLights' },
   { atMs: LIGHT_ON + 250, effect: 'planetBeam' },
   { atMs: POPS, effect: 'ledgeHop' },
   { atMs: HITS, effect: 'ringSnap' },
   { atMs: HITS + HELD_MS + 60, effect: 'landThud' },
-  { atMs: THEY_GO[0], effect: 'diveRush' },
+  { atMs: THEY_GO[0], effect: 'leavingOrbit' },
   { atMs: L_FALLS[1], effect: 'landThud' },
   { atMs: A_HOPS[0], effect: 'ledgeHop' },
   { atMs: A_HOPS[1], effect: 'landThud' },

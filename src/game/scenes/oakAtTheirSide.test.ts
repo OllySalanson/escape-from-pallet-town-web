@@ -18,10 +18,13 @@ import { BANK_MISSIONS, keeperAtTheShore } from '../base/bankMissions';
 import { BASE_SPAWN } from '../base/baseMap';
 import { baseGame } from '../base/baseGames.testkit';
 import { doorNamed } from '../base/doors';
+import { OAK_TO_THE_TELESCOPE, OAK_WAITS_IN_THE_HALL } from '../base/firstGym';
+import { HARBOUR_AWAKE_LINES } from '../base/harbourAwake';
 import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
 import { BROCK_HOME, brockComeAndSee, JOY_HOME, OAK_FREE_TO_EXPLORE, OAK_TO_THE_DOOR, oakComeAndSee, oakTakesYou, oakTakesYouOn, saidBy } from '../base/oakEscort';
 import { ScriptedWalker } from '../base/scriptedWalker';
 import type { ErrandRecord } from '../hub/errands';
+import { FIRST_WORDS } from '../hub/firstWords';
 import type { ItemId } from '../items/items';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { PIDGEY, Pokemon } from '../pokemon';
@@ -115,6 +118,10 @@ function comeBackTo(progress: Partial<RaidProgress>, holding: readonly ItemId[] 
       said.push(...lines);
       then?.();
     },
+    // Its ribbon again, for a mission in hand that nobody has a word to add to.
+    leaving: false,
+    missionStamp: null,
+    putTheRibbonUp: () => undefined,
     stampTheMission: (escort: { mission: (typeof BANK_MISSIONS)[number] }, then: () => void) => {
       stamped.push(escort.mission.errand.id);
       then();
@@ -225,6 +232,47 @@ describe('CONTINUE with Oak owed', () => {
     const ending = comeBackTo(awake, [], { cheer: {} });
     ending.scene.walkOnInTheYard({ continued: true });
     expect(ending.placed).toEqual([]);
+  });
+
+  // Closed on the last hand-over, or in the film after it, the street was empty and nothing came (a veteran, 22 Dec 2026, finding 10).
+  it('the last piece of the cloud gone and the ending not seen, he is beside them for it, and then for the telescope', () => {
+    const last = { cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT - 1, homeLayout: [], firstWordsHeard: [], errands: done(BANK_MISSIONS.length) };
+    const seen: string[] = [];
+    const ending = {
+      breatheTheCloudIn: () => true,
+      place: {},
+      theEnding: (then: () => void) => {
+        seen.push('the ending');
+        then();
+      },
+      startCheer: (_show: unknown, words: { lines(): readonly string[]; then?(): void }) => {
+        seen.push(...words.lines());
+        words.then?.();
+      },
+    };
+    const { scene, said, placed } = comeBackTo(last, [], ending);
+    scene.walkOnInTheYard({ continued: true });
+    expect(placed).toEqual([]);
+
+    scene.savedGame = { ...scene.savedGame, raidProgress: { ...scene.savedGame.raidProgress, cloudLifted: CLOUD_BANK_COUNT } };
+    scene.afterTheLook();
+    expect(placed).toEqual([theirSide]);
+    expect(seen).toEqual([]);
+    heSpeaks(scene);
+    expect(seen).toEqual(['the ending', HARBOUR_AWAKE_LINES[0]]);
+    expect(said).toEqual([OAK_TO_THE_TELESCOPE, '(off they go)']);
+
+    // With nowhere for him to stand it is still theirs, with him on the radio; and never on top of every gym beaten.
+    const alone = comeBackTo({ ...last, cloudLifted: CLOUD_BANK_COUNT }, [], { ...ending, breatheTheCloudIn: () => false, isBlocked: () => true });
+    seen.length = 0;
+    alone.scene.walkOnInTheYard({ continued: true });
+    expect(alone.placed).toEqual([]);
+    expect(seen).toEqual(['the ending', ...FIRST_WORDS.harbourAwake.lines, OAK_WAITS_IN_THE_HALL]);
+
+    const gyms = comeBackTo({ ...last, cloudLifted: CLOUD_BANK_COUNT }, [], { ...ending, breatheTheCloudIn: () => false, cheerAfterTheLook: true });
+    seen.length = 0;
+    gyms.scene.walkOnInTheYard({ continued: true });
+    expect([gyms.placed, seen]).toEqual([[], []]);
   });
 
   it('with a piece of the cloud still to go, that is watched first, and he is beside them once the view is back', () => {
@@ -457,5 +505,63 @@ describe('closed part way through', () => {
     opened!([1]);
     expect(saves.load()!.raidProgress.cloudLifted).toBe(2);
     expect(openTheCloud).toHaveBeenCalledWith(2);
+  });
+});
+
+// Five tabs closed with a mission in hand, five times alone, facing away, with no word of what it was (a veteran, 22 Dec 2026, finding 11).
+describe('CONTINUE with a mission in hand and nobody to walk them anywhere', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const inHand = (index: number): Partial<RaidProgress> => ({
+    cloudEarned: index,
+    cloudLifted: index,
+    homeLayout: [],
+    workshopShown: true,
+    filmsSeen: ['robbery', 'boss', 'turn'],
+    errands: [...done(index), { ...wanted(index), told: true }],
+  });
+  /** The ribbon asked for, and nothing drawn. */
+  const cameBackTo = (progress: Partial<RaidProgress>, fields: Record<string, unknown> = {}) => {
+    const up: { number: number; title: string; place?: string }[] = [];
+    const back = comeBackTo(progress, [], { putTheRibbonUp: (mission: (typeof up)[number]) => up.push(mission), ...fields });
+    return { ...back, up };
+  };
+
+  it("has the mission's ribbon come down with the place under it, and not a box to press", () => {
+    const bell = BANK_MISSIONS.findIndex(({ errand }) => errand.id === 'ships-bell');
+    const { scene, said, up } = cameBackTo(inHand(bell));
+
+    scene.walkOnInTheYard({ continued: true });
+
+    expect(up).toEqual([expect.objectContaining({ number: bell + 1, title: "THE SHIP'S BELL", place: 'GULL STRAND' })]);
+    expect(said).toEqual([]);
+    expect(scene.escort).toBeNull();
+  });
+
+  it('says where they fell instead, when the last raid lost it there', () => {
+    const bell = BANK_MISSIONS.findIndex(({ errand }) => errand.id === 'ships-bell');
+    const { errand } = BANK_MISSIONS[bell];
+    const lostHaul = { mapId: errand.mapId, position: { x: 5, y: 5 }, items: [{ itemId: errand.itemId, quantity: 1 }] } as unknown as RaidProgress['lostHaul'];
+    const { scene, up } = cameBackTo(inHand(bell));
+    Object.assign(scene.savedGame.raidProgress, { lostHaul });
+
+    scene.walkOnInTheYard({ continued: true });
+
+    expect(up[0]?.place).toBe('WHERE YOU FELL');
+  });
+
+  it('is not said to a player who only walked out of a room, nor over a box, nor where Oak comes himself', () => {
+    const walkedOut = cameBackTo(inHand(10));
+    walkedOut.scene.walkOnInTheYard({});
+    expect(walkedOut.up).toEqual([]);
+
+    const reading = cameBackTo(inHand(10), { dialogBox: { visible: true } });
+    reading.scene.walkOnInTheYard({ continued: true });
+    expect(reading.up).toEqual([]);
+
+    const unheard = cameBackTo({ ...inHand(10), errands: [...done(10), wanted(10)] });
+    unheard.scene.walkOnInTheYard({ continued: true });
+    expect(unheard.up).toEqual([]);
+    expect(unheard.scene.escort).not.toBeNull();
   });
 });

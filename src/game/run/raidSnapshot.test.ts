@@ -65,6 +65,7 @@ function raidUnderWay(): RaidCarriage {
     hunterState: createHunterState(),
     rivalAceShown: true,
     packedCatch: { speciesId: 'meowth', name: 'MEOWTH', fillBefore: 0.5 },
+    joy: { emote: 'heart', quiet: true },
     returnLocation: { mapId: 'greystone-vale', position: { x: 10, y: 12 }, facing: 'left' },
   };
 }

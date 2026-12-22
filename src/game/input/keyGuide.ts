@@ -43,7 +43,7 @@ export const KEY_GUIDE: readonly KeyGuideGroup[] = [
     title: 'In the harbour',
     keys: [
       key(LIBRARY_CONTROLS.team, 'Your team'),
-      key(LIBRARY_CONTROLS.pack, 'Your things'),
+      key(LIBRARY_CONTROLS.pack, 'Your bag'),
       key(POKEDEX_KEY, 'Pokédex'),
       key(LIBRARY_CONTROLS.map, 'The map'),
       key(LIBRARY_CONTROLS.oak, 'Favours'),

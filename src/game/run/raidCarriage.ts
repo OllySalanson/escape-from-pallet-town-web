@@ -1,3 +1,4 @@
+import type { PartnerJoyShown } from '../feel/partnerJoy';
 import type { Bag } from '../items';
 import type { Pokemon, PokemonParty } from '../pokemon';
 import type { HunterState } from '../world/hunter';
@@ -78,6 +79,8 @@ export interface RaidCarriage {
    * to hand a fight.
    */
   readonly packedCatch: PackedCatch | null;
+  /** How glad the partner is of the way this fight ended (`feel/partnerJoy.ts`). Null after one not won, and always from the world. */
+  readonly joy: PartnerJoyShown | null;
   /** The exact tile and facing the world puts the player back on. */
   readonly returnLocation: RaidLocation | undefined;
 }
@@ -109,6 +112,7 @@ export const RAID_CARRIAGE_KEYS = [
   'hunterState',
   'rivalAceShown',
   'packedCatch',
+  'joy',
   'returnLocation',
 ] as const satisfies readonly (keyof RaidCarriage)[];
 

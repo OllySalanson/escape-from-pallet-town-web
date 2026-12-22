@@ -77,6 +77,8 @@ export function trainerApproachCutscene(
   player: GridPosition,
   lines: readonly string[],
   approach: TrainerApproach | null,
+  /** Somebody who comes at the player with them (`planetStandoff.ts`), on a walk of their own, setting off as they do. */
+  alongside?: { readonly id: string; readonly from: GridPosition; readonly path: readonly GridPosition[] },
 ): Cutscene {
   const path = approach?.path ?? [];
   const arrival = path[path.length - 1] ?? trainer;
@@ -88,6 +90,7 @@ export function trainerApproachCutscene(
     actors: {
       [PLAYER_ACTOR]: { ...player, facing: OPPOSITE[facing] },
       [trainerId]: { ...trainer, facing },
+      ...(alongside ? { [alongside.id]: { ...alongside.from, facing } } : {}),
     },
     actions: [
       // The player turns first: being caught is looking up at whoever caught you.
@@ -96,6 +99,9 @@ export function trainerApproachCutscene(
       marked
         ? { kind: 'emote', actor: trainerId, emote: 'spotted', durationMs: APPROACH_ALERT_MS }
         : { kind: 'wait', durationMs: APPROACH_ALERT_MS },
+      ...(alongside && alongside.path.length > 0
+        ? [{ kind: 'move', actor: alongside.id, path: alongside.path, stepMs: APPROACH_STEP_MS, waitForCompletion: false } as CutsceneAction]
+        : []),
       ...(path.length > 0
         ? [{ kind: 'move', actor: trainerId, path, stepMs: APPROACH_STEP_MS } as CutsceneAction]
         : []),

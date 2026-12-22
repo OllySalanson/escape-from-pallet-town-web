@@ -201,6 +201,8 @@ export interface TrainerBattle {
    * Absent, the fight opens with their Pokemon already standing there.
    */
   readonly frontPic?: TrainerFrontPicId;
+  /** Their picture once beaten, back on the field as they say so (`defeatText`), as FireRed brings a trainer back to. */
+  readonly beatenPic?: TrainerFrontPicId;
   readonly defeatText?: string;
   readonly prize?: string;
   /**

@@ -63,6 +63,9 @@ interface Voice {
 /** Two requests for the same effect closer together than this are one event. */
 export const RETRIGGER_GUARD_S = 0.05;
 const CUT_TIME_CONSTANT_S = 0.005;
+/** The shares of a held tone's length it takes to come up and to go (`SoundTone.holds`). */
+export const HELD_COMES = 0.15;
+export const HELD_GOES = 0.3;
 /** How far ahead of the audio clock a cursor blip is scheduled. See `play()`. */
 export const UI_LEAD_S = 0.04;
 const PLAY_LOG_LIMIT = 64;
@@ -699,8 +702,14 @@ export class AudioManager {
     const endTime = startTime + tone.duration;
     const envelope = context.createGain();
     envelope.gain.setValueAtTime(0.0001, startTime);
-    envelope.gain.exponentialRampToValueAtTime(tone.volume, startTime + 0.01);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, endTime);
+    if (tone.holds) {
+      envelope.gain.linearRampToValueAtTime(tone.volume, startTime + tone.duration * HELD_COMES);
+      envelope.gain.setValueAtTime(tone.volume, endTime - tone.duration * HELD_GOES);
+      envelope.gain.linearRampToValueAtTime(0.0001, endTime);
+    } else {
+      envelope.gain.exponentialRampToValueAtTime(tone.volume, startTime + 0.01);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, endTime);
+    }
     envelope.connect(voice.gain);
 
     let source: AudioScheduledSourceNode;

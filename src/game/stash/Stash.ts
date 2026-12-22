@@ -5,7 +5,6 @@ import {
   fitsInGrid,
   getItemById,
   isHeldItemId,
-  isFoundOnly,
   isPack,
   STARTING_PACK_ID,
   type BagContents,
@@ -750,12 +749,12 @@ export class Stash {
       securedItems.set(itemId, Math.max(0, (securedItems.get(itemId) ?? 0) - protectedQuantity));
       this.removeItem(itemId, quantity - protectedQuantity);
     }
-    // A material, and the money beside it, are found rather than brought, so
-    // the loop above never met either: the container reserved room for the kind
-    // and the caller has already cut that room to what was still in the pack,
-    // which is the only place this stash learns it.
+    // What is over was found rather than brought: the first of it that fitted
+    // an empty square (`run/firstLootKept.ts`). The caller has already cut the
+    // slot to what was still in the pack, which is the only place this stash
+    // learns it.
     for (const [itemId, quantity] of securedItems) {
-      if (isFoundOnly(itemId) && !broughtItems.some((item) => item.itemId === itemId) && quantity > 0) {
+      if (quantity > 0) {
         this.addItem(itemId, quantity);
       }
     }

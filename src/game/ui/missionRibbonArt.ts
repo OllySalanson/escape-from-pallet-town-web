@@ -44,6 +44,26 @@ export function paintMissionRibbon(paint: WirelessPaint, x: number, y: number, w
   paint(x + 2, y + height - 3, RIBBON_INKS.shadow, width - 4, 1);
 }
 
+/** The slip that hangs from a ribbon with a place on it: its paper, and the red pushpin at its left (`favour-pin.png`'s own pixels). */
+const SLIP_PAPER = 0xfff4d8;
+const SLIP_SHADE = 0xe0c890;
+/** The place's name on it. */
+export const SLIP_INK = '#3a0c10';
+export const PLACE_PIN = { width: 7, height: 10 } as const;
+const PLACE_PIN_INKS: Readonly<Record<string, number>> = { o: 0x3a0c10, r: 0xe83a28, R: 0xa01818, W: 0xffc0b0, s: 0x9098a8 };
+const PLACE_PIN_ROWS = ['..ooo..', '.orrro.', 'orWrrRo', 'orWrrRo', 'orrrRRo', '.oRRRo.', '..oso..', '...s...', '...s...', '...o...'] as const;
+
+/** A paper slip for a place, its outer edge at (x, y), its pin `inset` pixels in from its left. */
+export function paintPlaceSlip(paint: WirelessPaint, x: number, y: number, width: number, height: number, inset: number): void {
+  paint(x, y, RIBBON_INKS.ink, width, height);
+  paint(x + 1, y + 1, SLIP_PAPER, width - 2, height - 2);
+  paint(x + 1, y + height - 2, SLIP_SHADE, width - 2, 1);
+  const top = y + Math.floor((height - PLACE_PIN.height) / 2);
+  PLACE_PIN_ROWS.forEach((row, dy) => [...row].forEach((mark, dx) => {
+    if (mark !== '.') paint(x + inset + dx, top + dy, PLACE_PIN_INKS[mark]);
+  }));
+}
+
 /** One forked tail, its notch cut from the outer end: drawn pointing left, or mirrored to point right. */
 function paintTail(paint: WirelessPaint, x: number, y: number, width: number, height: number, right: boolean): void {
   const inner = height - 2;

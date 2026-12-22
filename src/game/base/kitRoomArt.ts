@@ -44,6 +44,10 @@ export interface KitRoom {
   readonly rail: number;
   /** The standing torches: the middle of each, and the row its fire sits on. */
   readonly torches: readonly { readonly x: number; readonly y: number }[];
+  /** Light with nothing in sight to throw it: another stretch of the same wall, past the torches (`bagRoomArt.ts`). */
+  readonly glows?: readonly { readonly x: number; readonly y: number }[];
+  /** The middles of the drapes, where they are not either side of the arch. */
+  readonly drapes?: readonly number[];
 }
 
 const between = (value: number, least: number, most: number): number => Math.round(Math.max(least, Math.min(most, value)));
@@ -92,7 +96,7 @@ export function inTheArch({ arch, middle, wallFoot }: KitRoom, x: number, y: num
 /** How lit the room is at a point, 0 to 1: a pool round each torch, and the day coming in through the arch. */
 function lightAt(room: KitRoom, x: number, y: number): { readonly fire: number; readonly day: number } {
   let fire = 0;
-  for (const torch of room.torches) {
+  for (const torch of [...room.torches, ...(room.glows ?? [])]) {
     // A pool lies flatter on the floor than it stands on the wall.
     const dy = y > room.wallFoot ? (y - room.wallFoot) * 1.5 + (room.wallFoot - torch.y) * 0.55 : y - torch.y;
     fire = Math.max(fire, 1 - Math.hypot(x - torch.x, dy) / 128);
@@ -177,11 +181,13 @@ export function paintKitRoom(into: Uint8ClampedArray, room: KitRoom): void {
       }
     }
   }
-  paintArch(room, put);
-  paintRunner(room, put);
+  if (room.arch.half > 0) {
+    paintArch(room, put);
+    paintRunner(room, put);
+  }
   paintRail(room, put);
-  for (const side of [-1, 1] as const) {
-    paintDrape(room, middle + side * (room.arch.half + 32), put);
+  for (const at of room.drapes ?? [-1, 1].map((side) => middle + side * (room.arch.half + 32))) {
+    paintDrape(room, at, put);
   }
   room.torches.forEach((torch) => paintTorchStand(room, torch, put));
 }
@@ -237,7 +243,7 @@ function paintRunner(room: KitRoom, put: Put): void {
 export const runnerHalf = (room: KitRoom, y: number): number => 24 + ((y - room.wallFoot) / Math.max(1, room.height - room.wallFoot)) * 30;
 
 function paintRail({ width, rail, arch, middle }: KitRoom, put: Put): void {
-  const clear = arch.half + 12;
+  const clear = arch.half > 0 ? arch.half + 12 : 0;
   for (let x = 0; x < width; x += 1) {
     if (Math.abs(x - middle) < clear) {
       continue;

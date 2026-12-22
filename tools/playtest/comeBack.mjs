@@ -25,7 +25,7 @@
 //                card that says so, and then the harbour it comes home to.
 // --walk-out     out of a room the walk ends in, once nothing more is said there.
 // --walk-up      up to the counter or the bench, left at the door of a room with nothing said.
-// --expect=T     fails unless a box says T, or film:<id> is shown, after the tab was closed
+// --expect=T     fails unless a box says T, film:<id> is shown or ribbon:<words> comes down, after the tab was closed
 //                (from the start, with no --close-at). Any number of them.
 // --expect-oak   fails unless Oak is standing beside the player as they land.
 //
@@ -150,7 +150,7 @@ async function playedFrom(storagePath, outDir) {
     } else {
       await press('Space');
     }
-    await until(`(${sceneIs('base')} && ${BASE}.ready && !${BASE}.leaving) || (${sceneIs('world')} && ${WORLD}.describeForTest?.()) || ${sceneIs('battle')}`, 'the game come back to');
+    await until(`(${sceneIs('base')} && ${BASE}.ready && !${BASE}.leaving) || (${sceneIs('world')} && ${WORLD}.describeForTest?.()) || ${sceneIs('battle')} || ${sceneIs('film')}`, 'the game come back to');
   };
   const storageNow = () => page.evaluate(`Object.fromEntries(Object.keys(localStorage).map((key) => [key, localStorage.getItem(key)]))`);
   /** Where they stand and where Oak is: his walker, his figure at the rail, or him at his own cloud. */
@@ -177,7 +177,7 @@ async function playedFrom(storagePath, outDir) {
   const TALK = `(${sceneIs('world')} ? ${WORLD} : ${BASE}).dialogBox`;
   const BUSY = `(() => { if (${sceneIs('film')}) return true; if (${sceneIs('world')}) { const w = ${WORLD}; return Boolean(w.arrival || w.dialogBox.visible || w.trainerPrompt || w.describeForTest().busy); }
     const b = ${BASE}; if (!${sceneIs('base')} || !b.ready || b.leaving) return true;
-    return Boolean(b.dialogBox.visible || (b.escort && !(b.walkingWithOak?.())) || b.toJoysDoor || b.rivalAtTheRail || b.hallWalk || b.upTheHall || b.missionStamp || b.cloudLook || b.homecomingHeld || b.escortDue || b.oakGoesToHisShore || b.atJoysCounter || b.targetTile); })()`;
+    return Boolean(b.dialogBox.visible || b.cheer || (b.escort && !(b.walkingWithOak?.())) || b.toJoysDoor || b.rivalAtTheRail || b.hallWalk || b.upTheHall || b.missionStamp || b.cloudLook || b.homecomingHeld || b.escortDue || b.oakGoesToHisShore || b.atJoysCounter || b.targetTile); })()`;
 
   let closed = false;
   /** Everything said and every film shown since the tab was closed. */
@@ -282,6 +282,12 @@ async function playedFrom(storagePath, outDir) {
       await step(600);
       quietMs = 0;
       continue;
+    }
+    const ribbon = !now.scene && (await page.evaluate(`${BASE}.missionStamp?.says ?? null`));
+    if (ribbon && !met.includes(`ribbon:${ribbon}`)) {
+      met.push(`ribbon:${ribbon}`);
+      await step(300);
+      console.log(`ribbon:${ribbon}\n     ${await shoot('ribbon')}`);
     }
     const busy = await page.evaluate(BUSY);
     quietMs = busy ? 0 : quietMs + 200;

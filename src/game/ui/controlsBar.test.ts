@@ -7,7 +7,7 @@ import { BAR_FIT_STEPS, BAR_MIN_FIT_UNIT, controlsBarMarkup, keycapOf, menuOverT
 const yard = [
   letterShortcut('L', 'LOOK'),
   letterShortcut('O', 'FAVOURS'),
-  letterShortcut('B', 'THINGS'),
+  letterShortcut('B', 'BAG'),
   letterShortcut('P', 'TEAM'),
   letterShortcut('X', 'DEX'),
   letterShortcut('M', 'MAP'),
@@ -20,7 +20,7 @@ describe('the controls bar', () => {
   it('stands the team in the middle, the screen\'s other keys either side of it', () => {
     const { before, after, team } = splitRoundTeam(yard);
     expect(team?.code).toBe('KeyP');
-    expect(before.map((key) => key.label)).toEqual(['LOOK', 'FAVOURS', 'THINGS']);
+    expect(before.map((key) => key.label)).toEqual(['LOOK', 'FAVOURS', 'BAG']);
     expect(after.map((key) => key.label)).toEqual(['DEX', 'MAP', 'SAY']);
   });
 

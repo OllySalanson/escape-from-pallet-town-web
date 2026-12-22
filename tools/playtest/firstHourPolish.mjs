@@ -91,7 +91,7 @@ try {
   console.log(`the bar at minute one: ${bar.join(' · ')}`);
   await page.screenshot(`${out}/${when}-1-bar-minute-one.png`);
   if (!before) {
-    expect('the bar offers LOOK, THINGS and TEAM', ['LOOK', 'THINGS', 'TEAM'].every((word) => bar.includes(word)), bar.join(' '));
+    expect('the bar offers LOOK, BAG and TEAM', ['LOOK', 'BAG', 'TEAM'].every((word) => bar.includes(word)), bar.join(' '));
     expect('and no FAVOURS, DEX, MAP or SAY with nothing behind them', !['FAVOURS', 'DEX', 'MAP', 'SAY'].some((word) => bar.includes(word)), bar.join(' '));
   }
 

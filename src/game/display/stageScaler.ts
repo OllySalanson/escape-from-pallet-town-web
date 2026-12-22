@@ -4,6 +4,7 @@ import { type StageSize } from './stage';
 import { RING } from './stageFrame';
 import { computeTouchLayout, type Rect, type SafeInsets, type TouchLayout } from './touchLayout';
 import { viewportSize } from './viewport';
+import { onWholePhoneChange, wholePhoneTaken } from './wholePhone';
 
 /**
  * Keeps the running game's screen matched to the browser window.
@@ -176,6 +177,9 @@ export function watchViewport(game: ScalableGame, touch?: TouchFit, parentId = '
     const height = placement?.gameViewportHeight ?? fullHeight;
     const stage = applyStage(game, parent(), width, height, ratio, layout ? { stage: layout.stage, box: layout.canvas } : undefined);
     applyMenuStage(menuLayer(), width, height, ratio, layout?.menus);
+    if (layout && wholePhoneTaken()) {
+      coverTheGlass(menuLayer(), layout.glass);
+    }
     touch?.place(layout);
     const box = parent()?.getBoundingClientRect();
     const canvas = box ? { x: box.left, y: box.top, width: stage.width * stage.zoom, height: stage.height * stage.zoom } : null;
@@ -213,9 +217,19 @@ export function watchViewport(game: ScalableGame, touch?: TouchFit, parentId = '
   window.addEventListener('resize', update);
   const stopRatio = watchPixelRatio(update);
   const stopTouch = touch?.onChange(update);
+  const stopWhole = onWholePhoneChange(update);
   return () => {
     window.removeEventListener('resize', update);
     stopRatio();
     stopTouch?.();
+    stopWhole();
   };
+}
+
+/** The menu layer to the very edges: a screen that has taken the phone paints all of it. */
+function coverTheGlass(layer: HTMLElement, glass: Rect): void {
+  layer.style.left = `${glass.x}px`;
+  layer.style.top = `${glass.y}px`;
+  layer.style.width = `${glass.width}px`;
+  layer.style.height = `${glass.height}px`;
 }

@@ -49,6 +49,8 @@ export interface TouchLayout {
   readonly stage: StageSize;
   /** The room the menu layer is fitted in. */
   readonly menus: Rect;
+  /** The room it has while a screen has put the pad away (`wholePhone.ts`): all of it, under the page's own buttons upright. */
+  readonly glass: Rect;
   /** The d-pad's square: the whole square answers a thumb, not only the cross. */
   readonly dpad: Rect;
   /** OK and BACK. */
@@ -63,7 +65,7 @@ export interface TouchLayout {
   readonly trayColumns: number;
   /**
    * The rows the tray across an upright phone was given: two, or more where a
-   * screen names more keys than two rows hold (YOUR THINGS' OUT, LOCK and its
+   * screen names more keys than two rows hold (BAG's OUT, LOCK and its
    * pockets) and the phone has the room above them, or fewer in a fight on a
    * short phone (`LOW_STAGE_HEIGHT`). On its side, two.
    */
@@ -268,6 +270,7 @@ function portrait(width: number, height: number, ratio: number, insets: SafeInse
     stage: canvas.stage,
     // A menu covers the game it was opened over, on the gutter everything else stands on.
     menus: rect(insets.left + menuGutter, roomTop, width - insets.left - insets.right - menuGutter * 2, tray.y - PAD.gap / 2 - roomTop),
+    glass: rect(insets.left, roomTop, width - insets.left - insets.right, height - insets.bottom - roomTop),
     dpad,
     buttons,
     trays: [tray],
@@ -339,6 +342,7 @@ function landscape(width: number, height: number, ratio: number, insets: SafeIns
     // The column the game stands in, the whole height: a menu may cover the
     // game, and the pad's columns either side stay clear to work it.
     menus: rect(canvas.x, 0, canvas.width, height),
+    glass: rect(insets.left, insets.top, width - insets.left - insets.right, height - insets.top - insets.bottom),
     dpad,
     buttons,
     trays: [

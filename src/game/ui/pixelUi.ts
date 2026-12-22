@@ -466,7 +466,7 @@ export interface PixelGridOptions {
   readonly cargoBody?: (placement: GridCargoPlacement) => string;
   /** Extra classes for a cargo block: the stash dims what the pocket tab leaves out. */
   readonly cargoClass?: (placement: GridCargoPlacement) => string;
-  /** Extra classes for an item block, by its place in the packing: YOUR THINGS lines the ones the locker keeps. */
+  /** Extra classes for an item block, by its place in the packing: BAG puts the house on the ones RESCUE brings home. */
   readonly blockClass?: (placement: GridPacking['placements'][number], index: number) => string;
   /**
    * Each item block owns its kind's detail pane (`data-shows`, `MenuOverlay`),

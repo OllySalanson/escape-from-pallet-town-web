@@ -276,7 +276,7 @@ describe('errands', () => {
     ]);
     // The partner already holding something: into the vault, and where they are given.
     const lines = errandLines({ kind: 'thanks', errand: joy }, joy.reward, named);
-    expect(lines.slice(-2)).toEqual(['You received LEFTOVERS.', 'JOY: "Pick a holder in YOUR THINGS (B)."']);
+    expect(lines.slice(-2)).toEqual(['You received LEFTOVERS.', 'JOY: "Pick a holder on your TEAM (P)."']);
     for (const errand of ERRANDS.filter((each) => each.id !== 'medicine-bag')) {
       expect(errand.reward.putOnThePartner, errand.id).toBeUndefined();
     }

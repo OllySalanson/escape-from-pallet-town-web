@@ -22,9 +22,11 @@ import { CLOUD_BANK_COUNT, cloudBanksLifted } from './harbourCloud';
  *
  * Once per save, as every first word is (`'harbourAwake'`, heard the moment it
  * starts, so a reload never plays it twice). It plays where Oak's last walk
- * ends, with him there to say it; and for a player who went their own way off
- * that walk, or reloaded part way through it, the first time they are out in
- * the yard after the last thing is handed over, with Oak on the radio.
+ * ends, with him there to say it; so it does for a player who closed the game
+ * on the way to it, him beside them on CONTINUE once the last cloud has gone
+ * (`whatOakOwes`'s 'the-end', `comingBack.ts`); and for one who went their own
+ * way off that walk, the first time they are out in the yard after the last
+ * thing is handed over, with Oak on the radio.
  *
  * And it is not where the goals stop: with no gym beaten yet, Oak walks them on
  * from it to THE RAID ARENA's telescope and the first gym (`firstGym.ts`).

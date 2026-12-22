@@ -165,7 +165,7 @@ export const BEACH_BOTTLE: GridPosition = { x: 109, y: 43 };
 /** What is said as the bottle is picked up off the sand. */
 export const BOTTLE_FOUND_LINES: readonly string[] = [
   'Something glints at the tide line: a bottle, corked and sealed with wax.',
-  'There is a chart rolled up inside it! You put the BOTTLED CHART in YOUR THINGS.',
+  'There is a chart rolled up inside it! You put the BOTTLED CHART in THE CHEST.',
   'It is torn, and old. Somebody at THE GREAT LIBRARY would know what it is.',
 ];
 

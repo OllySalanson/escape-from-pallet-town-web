@@ -1,4 +1,5 @@
 import { guardedTiles } from '../world/guards';
+import { trainerSightTiles, trainerStandsOn } from '../world/trainerSight';
 import type { WildEncounterTable } from '../pokemon/encounters';
 import { Pokemon } from '../pokemon';
 import { Move } from '../pokemon/Move';
@@ -30,6 +31,8 @@ import { isStakeTrail, type WorldLoot } from '../world/loot';
 import { hasRaidStake, layStakePastTheThing, layStakeTrail, stakeGround, stakeRoute, type StakeGround } from '../world/raidStake';
 import { FIRST_RAID_CHASE_MS, firstCatchFigures } from '../world/firstCatch';
 import { holderEncounter, holderFacing } from '../world/heldThings';
+import { compassCosts, compassWalkOver } from '../world/compassRoute';
+import { planetStandoffFor, standoffEncounter, standoffSeat, type StandoffGround } from '../world/planetStandoff';
 import { hasShimmer, layShimmer, rarestOf, shimmerFor, shimmerSeats, type Shimmer } from '../world/shimmer';
 import { hasOmens, layOmen, type Omen } from '../world/omens';
 import {
@@ -1132,6 +1135,20 @@ export function generateRunPlan(
         : [],
     ),
   );
+  // And TEAM PLANET stand in the way of what they took, if this is a mission they are fought
+  // on and the ground round it has room (`world/planetStandoff.ts`). Nothing is rolled for
+  // them either, and nothing is moved: they take tiles nothing has.
+  const standoff = laidGuided && (loot[insertion.mapId] ?? []).includes(laidGuided) ? planetStandoffFor(outfitting.guidedMission?.errandId) : undefined;
+  const standoffAt =
+    standoff &&
+    laidGuided &&
+    standoffSeat(
+      compassWalkOver(insertionMap.collision, insertionMap.width, insertion.position, laidGuided.position, compassCosts(insertionMap, shimmer?.position), playerLinks(insertionMap)) ?? [],
+      standoffGround(insertionMap, isReachable.steps, trainers, loot[insertion.mapId] ?? []),
+    );
+  if (standoff && standoffAt) {
+    holders.push(standoffEncounter(standoff, insertion.mapId, standoffAt));
+  }
   const keptGuided = kept.find((each) => each.errand.id === guidedLoot);
   // A thing the last raid lost is in its bag where the player fell, searched as a cache is.
   const waitingGuided = outfitting.guidedMission?.inTheLostHaul;
@@ -1278,7 +1295,7 @@ export function withRoomLoot(
 ): RunPlan {
   const mapId = plan.insertion.mapId;
   const taken = new Set<string>([
-    ...plan.trainers.filter((trainer) => trainer.mapId === mapId).map((trainer) => tileKey(trainer.position)),
+    ...plan.trainers.filter((trainer) => trainer.mapId === mapId).flatMap(trainerStandsOn).map(tileKey),
     ...plan.extractionPoints.filter((point) => point.mapId === mapId).map((point) => tileKey(point.position)),
     ...(plan.contract?.mapId === mapId ? plan.contract.markers.map((marker) => tileKey(marker.position)) : []),
     // The shimmering grass is this player's own patch, and nothing lies in it.
@@ -2001,6 +2018,39 @@ function openAllRound(map: WorldMapDefinition, tile: GridPosition): boolean {
     }
   }
   return true;
+}
+
+/**
+ * The ground TEAM PLANET could stand in the way on: walked to from the landing, with
+ * no trainer, no guard's reach, nobody walking about and nothing lying there.
+ */
+function standoffGround(
+  map: WorldMapDefinition,
+  fromLanding: readonly Int32Array[],
+  trainers: readonly RunTrainerEncounter[],
+  laid: readonly WorldLoot[],
+): StandoffGround {
+  const standing = standingMask(map);
+  const key = (tile: GridPosition): string => `${tile.x},${tile.y}`;
+  const isWall = (tile: GridPosition): boolean => map.collision[tile.y]?.[tile.x] !== false;
+  const taken = new Set([
+    ...map.entities.flatMap((entity) => [entity.position, ...(entity.idle?.roam ?? [])]),
+    ...guardedTiles(map.entities, isWall),
+    ...map.pois.map((poi) => poi.position),
+    ...extractionPointsOn(map.id).map((point) => point.position),
+    ...trainers.filter((trainer) => trainer.mapId === map.id).flatMap((trainer) => [trainer.position, ...trainerSightTiles(trainer, isWall)]),
+    ...laid.map((piece) => piece.position),
+  ].map(key));
+  // Going round them is never through a guard: on two raids it was, past the quarry's ONIX (22 Dec 2026).
+  const others = trainers.filter((trainer) => trainer.mapId === map.id).flatMap(trainerStandsOn);
+  const keptOff = new Set([...map.entities.map((entity) => entity.position), ...guardedTiles(map.entities, isWall), ...others].map(key));
+  return {
+    open: (tile) =>
+      tile.x >= 0 && tile.y >= 0 && tile.x < map.width && tile.y < map.height &&
+      standing[tile.y * map.width + tile.x] === 1 && (fromLanding[tile.y]?.[tile.x] ?? -1) >= 0 && !taken.has(key(tile)),
+    walked: (tile) => !isWall(tile) && !keptOff.has(key(tile)),
+    inGrass: (tile) => isTallGrassInMap(map, tile),
+  };
 }
 
 function standingGround(map: WorldMapDefinition): readonly StandingTile[] {
