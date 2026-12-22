@@ -23,6 +23,12 @@ export interface WorkshopScreen {
   readonly shown: WorkshopShown;
   /** Played by finger: nothing is said of keys. */
   readonly touch: boolean;
+  /**
+   * The first time they are shown it, the one he means: it stands between them
+   * and his slate is clean behind it, so there is one machine to look at, one
+   * thing it does and one part it needs. The others are up there the next time.
+   */
+  readonly only?: string;
   /** The player as they look, turned to BROCK. */
   readonly you: NearPicture;
   readonly pictures: (id: string) => MachinePictures;
@@ -31,11 +37,11 @@ export interface WorkshopScreen {
 const placed = (left: number, top: number, width: number, height: number): string => boxAt({ x: left, y: top, width, height });
 
 /** One machine on the slate: its box is what is pressed, and it stands on the foot of it. */
-function hungMarkup(machine: MachineShown, { box, by }: HungMachine, pictures: MachinePictures): string {
+function hungMarkup(machine: MachineShown, { box, by }: HungMachine, pictures: MachinePictures, unseen: boolean): string {
   const [width, height] = [pictures.width / by, pictures.height / by];
   const src = machine.state === 'built' ? (by === 2 ? pictures.smallColour : pictures.colour) : by === 2 ? pictures.smallChalk : pictures.chalk;
   const spoken = `${machine.name}, ${{ built: 'built', ready: 'ready to build', short: 'parts still to find', waits: `after ${machine.after ?? 'another'}` }[machine.state]}`;
-  return `<button type="button" class="works-hung is-${machine.state}" data-machine="${escapeAttribute(machine.id)}" aria-label="${escapeAttribute(spoken)}" style="${boxAt(box)}"><img src="${src}" alt="" style="--w:${width};--h:${height}"></button>`;
+  return `<button type="button" class="works-hung is-${machine.state}${unseen ? ' is-unseen' : ''}" data-machine="${escapeAttribute(machine.id)}" aria-label="${escapeAttribute(spoken)}" style="${boxAt(box)}"><img src="${src}" alt="" style="--w:${width};--h:${height}"></button>`;
 }
 
 /** The gold corners round a machine on the slate, close about the drawing itself. */
@@ -48,17 +54,18 @@ const figure = ({ src, width, height, foot }: NearPicture, x: number, y: number)
   `<span class="rescue-you works-who" style="--x:${x};--y:${y};--wide:${width};--tall:${height};--foot:${foot}"><img src="${src}" alt=""></span>`;
 
 /** The whole screen: the slate, the player, and room for the chosen machine with BROCK at it and its parts. */
-export function workshopScreen({ room, shown, touch, you, pictures }: WorkshopScreen): string {
+export function workshopScreen({ room, shown, touch, only, you, pictures }: WorkshopScreen): string {
   const hung = room.hung
+    .filter(({ id }) => only === undefined || id === only)
     .map((each) => {
       const machine = shown.machines.find(({ id }) => id === each.id);
-      return machine ? hungMarkup(machine, each, pictures(each.id)) : '';
+      return machine ? hungMarkup(machine, each, pictures(each.id), only !== undefined) : '';
     })
     .join('');
   return kitRoomScreen(
     room,
     { title: 'Brock’s Workshop', touch, boards: [] },
-    `${hung}<div class="works-mark" data-mark></div><div class="works-near" data-near></div>${figure(you, room.middle - room.apart, room.stood)}<div class="works-floor" data-parts style="--x:${room.middle};--y:${room.parts}"></div>`,
+    `${hung}${only === undefined ? '<div class="works-mark" data-mark></div>' : ''}<div class="works-near" data-near></div>${figure(you, room.middle - room.apart, room.stood)}<div class="works-floor" data-parts style="--x:${room.middle};--y:${room.parts}"></div>`,
   );
 }
 

@@ -168,12 +168,13 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
   // Oak's, named, because he is the one at the rail: it was THE MARSHAL's,
   // who is nowhere in the hall, so the box had nobody saying it, and told a
   // player standing at base that their catch was "waiting at base" (missions
-  // first-hour playtest, 6 Dec 2026).
+  // first-hour playtest, 6 Dec 2026). Two what, he says too: "Bring two" was
+  // read as a riddle by somebody who had never played (22 Dec 2026).
   benchCatch: {
     speaker: 'prof-oak',
     name: 'Professor Oak',
     says: 'OAK',
-    lines: ["Bring two: one faint won't end it!"],
+    lines: ["Bring two POKéMON, in case one faints!"],
   },
   // Stood beside the clock for a few seconds, once, the first time any raid
   // reaches a minute left (`WorldScene.strikeTheMinute`): the one thing the

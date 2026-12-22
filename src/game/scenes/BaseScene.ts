@@ -15,6 +15,7 @@ import {
   type GridStepDecision,
 } from '../movement/gridMovement';
 import { KeyPresses } from '../input/KeyPresses';
+import { PressedAgain } from '../input/pressedAgain';
 import { PressLatch } from '../input/pressLatch';
 import { STEP_DURATION_MS, advanceStepClock } from '../movement/stepClock';
 import { activeSaveSlot, isPlaytestRun, PLAYTEST_RUN_DIVISOR } from '../dev/playtestMode';
@@ -1404,6 +1405,8 @@ export class BaseScene extends Phaser.Scene {
   private boxClicked = false;
   /** The taps that went on what is being said, so the one just past the last box is not a walk. */
   private tapRun = new TapRun();
+  /** What OK was last answered with, so that tapping it away does not ask for it again (`input/pressedAgain.ts`). */
+  private sameWords = new PressedAgain();
   /** The "!" over a keeper who has something to say about their favour. */
   private keeperMark: Phaser.GameObjects.Graphics | null = null;
   /** There is a partner to choose at the rail, and no game in storage yet (`base/starterTable.ts`). */
@@ -2062,6 +2065,7 @@ export class BaseScene extends Phaser.Scene {
     this.afterSaid = null;
     this.boxClicked = false;
     this.tapRun = new TapRun();
+    this.sameWords = new PressedAgain();
     this.doorTold = false;
     this.doorLayout = undefined;
     this.visit = null;
@@ -2941,6 +2945,7 @@ export class BaseScene extends Phaser.Scene {
     }
 
     if (this.boxQuestion) {
+      this.sameWords.stillUp(this.time.now);
       const { prompt, answer, keysFrom = 0 } = this.boxQuestion;
       // ESC is NOT NOW, as B is NO on FireRed's YES/NO box.
       this.steerPrompt(prompt, () => answer(false), this.time.now >= keysFrom);
@@ -2953,6 +2958,7 @@ export class BaseScene extends Phaser.Scene {
     }
 
     if (this.dialogBox.visible) {
+      this.sameWords.stillUp(this.time.now);
       // What the step ended on is being read, and that is not what the key asked for.
       this.listAskedMidStep = null;
       this.showTalkHint();
@@ -3072,7 +3078,7 @@ export class BaseScene extends Phaser.Scene {
     this.showMoment();
 
     if (this.isInteractionPressed()) {
-      this.tryInteract();
+      this.pressOk();
       return;
     }
 
@@ -12104,6 +12110,26 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
+   * OK, pressed standing about: whatever is in front of the player, but not the
+   * words they have only just put away from this very place. Tapped through, JOY
+   * said hello fourteen times on her mat and the partner went on for twenty
+   * boxes, with no way to tell what was holding them (`input/pressedAgain.ts`).
+   */
+  private pressOk(): void {
+    const { x, y } = this.currentTile;
+    const spot = `${this.place.room?.room.id ?? 'yard'}:${x},${y}:${this.facing}`;
+    if (this.sameWords.isFor(spot, this.time.now)) {
+      return;
+    }
+    this.tryInteract();
+    if (this.dialogBox.visible || this.boxQuestion) {
+      this.sameWords.answered(spot);
+    } else {
+      this.sameWords.forget();
+    }
+  }
+
+  /**
    * The same two-beat rule the raid's dialogue has: the first press finishes
    * the line being typed, the second moves on. The press that answers a box is
    * spent on answering it, so a direction key still held when it closes does
@@ -14249,9 +14275,7 @@ export class BaseScene extends Phaser.Scene {
     if (this.leaving) {
       return;
     }
-    if (this.saveManager.workshopHasBeenShown()) {
-      this.freshGame();
-    }
+    const firstTime = this.saveManager.workshopHasBeenShown() && this.freshGame().raidProgress.workshopUpgrades.length === 0;
     this.player.stop();
     this.showHint('');
     audioManager.play('menuOpen');
@@ -14279,6 +14303,7 @@ export class BaseScene extends Phaser.Scene {
       // The pack is off their back while they are in with him.
       you: lookTexture(this, readLook(this.savedGame.raidProgress.look), null, this.wornHonours()),
       ...(upgradeId === undefined ? {} : { build: upgradeId }),
+      ...(firstTime ? { firstTime } : {}),
       places: (ask) => {
         placing = ask;
       },

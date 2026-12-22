@@ -563,8 +563,8 @@ camera's scroll and zoom.
 `boxBeside.mjs <test-mode build url> <out dir> [--phone=portrait|small]` beats the MEOWTH and then presses OK and nothing else: the box it sat on,
 two along and one down, has to open.
 
-`askedAtTheEdge.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small]` walks up to the gate with an EEVEE at base that has never
-been on a raid: "TAKE EEVEE" has to show them first on SAFE, and NOT NOW first AT HOME.
+`askedAtTheEdge.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small] [--first]` walks up to the gate with an EEVEE at base that has never
+been on a raid: "TAKE EEVEE" has to show them first on SAFE, and NOT NOW first AT HOME. `--first` is the first offer of all, with OAK's line of why.
 
 `arrowToTheRail.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small] [--before]` is a new player who has lost a raid, with MISSION 3
 just said: it wanders to the fountain, waits ten seconds, and follows the arrow up FOSSIL AVENUE and into the hall, failing wherever none is up or
@@ -689,6 +689,11 @@ and going back over the rail, once. It plays what comes after the replay at
 real speed, because BLUE's climb is tweened. `--before` plays the same raid and
 only photographs coming home, for a build from before the replay - failing on
 any of it, with a picture of each (`docs/screens/pit-replay/`).
+
+`pressedAgain.mjs <test-mode build url> <out dir> [--only=joy|partner] [--phone=portrait|small]`
+taps OK five times a second for a minute on JOY's mat and then with nothing in
+front but the partner, and counts the boxes that come up: fails if either starts
+over, or if OK pressed once more a moment later is not answered.
 
 `wayHome.mjs <test-mode build url> [--missions=1,2,6] [--most=15] [--only=untouched|mashed] [--to-the-edge [--most-between=25]] [--with=itemId[:n],..]`
 times a mission home, from getting out to walking about: the ride home, the

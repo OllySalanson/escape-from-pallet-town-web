@@ -120,8 +120,8 @@ export function teamScreen(view: TeamScreen): string {
       title: 'Team',
       touch,
       boards: [
-        ...(view.bag ? [{ side: 'left', attribute: 'data-bag-open', key: touch ? null : 'B', word: 'Bag', icon: itemIcon('raid-pack') } as const] : []),
-        ...(view.rescue ? [{ side: 'right', attribute: 'data-rescue-open', key: touch ? null : 'H', word: 'Rescue', icon: iconMarkup('home', '') } as const] : []),
+        ...(view.rescue ? [{ side: 'left', attribute: 'data-rescue-open', key: touch ? null : 'H', word: 'Rescue', icon: iconMarkup('home', '') } as const] : []),
+        ...(view.bag ? [{ side: 'right', attribute: 'data-bag-open', key: touch ? null : 'B', word: 'Bag', icon: itemIcon('raid-pack') } as const] : []),
       ],
     },
     `<div class="team-lawn" data-lawn ${dropTarget('lawn', 'all')} style="${boxAt(room.lawn)}"></div>${seats}${ones}${more}<div class="team-mark" data-mark hidden></div>`,
@@ -175,7 +175,7 @@ export function teamPresses(one: TeamOne, options: TeamFootOptions): readonly Ki
   }
   if (seat !== null) {
     return [
-      coming > 1 ? { deed: 'act', key: 'ENTER', word: 'Stay home' } : { deed: 'act', key: 'ENTER', word: 'Coming', off: true },
+      coming > 1 ? { deed: 'act', key: 'ENTER', word: 'Stay home', undoes: true } : { deed: 'act', key: 'ENTER', word: 'Coming', off: true },
       ...(seat > 0 ? [{ deed: 'first', key: 'L', word: 'Go first', quiet: true }] : []),
       look,
     ];
