@@ -1147,6 +1147,8 @@ export type SaveSummary =
        * (`nextMission`): what CONTINUE goes back to, said under it.
        */
       readonly mission?: number;
+      /** The raid still out that can be gone back into, by its id: where CONTINUE goes, and what the title can give up. */
+      readonly raidOut?: string;
       /** The partner's species, for the title screen to run beside the trainer. */
       readonly partner?: string;
       /** What the player wears, for the title screen's trainer; absent is the classic look. */
@@ -1235,6 +1237,7 @@ export class SaveManager {
       ...(partner ? { partner: partner.pokemon.base.id } : {}),
       ...(progress.look ? { look: progress.look } : {}),
       ...(honoursWorn(progress).length > 0 ? { honours: honoursWorn(progress) } : {}),
+      ...(game.raidInFlight && this.readRaidResume() ? { raidOut: game.raidInFlight.id } : {}),
       ...(!game.raidInFlight && isStandingBoardOpen(progress.completedContracts)
         ? { board: standingBoardProgressOf(progress) }
         : {}),
@@ -3505,7 +3508,7 @@ export class SaveManager {
     condition: readonly RaidCondition[] = [],
     packItemId?: string,
     raidId?: string,
-    ending: 'clock' | 'fainted' = 'fainted',
+    ending: Exclude<RaidLogEnding, 'out'> = 'fainted',
     elapsedMs?: number,
     /** What the raid had found, left where the player fell for the next raid (`run/lostHaul.ts`). */
     lostHaul?: LostHaul,

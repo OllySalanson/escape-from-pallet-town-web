@@ -4,7 +4,7 @@ import { Bag, type ItemId } from '../items';
 import { CHARMANDER, PIDGEY, Pokemon, SPECIES_BY_ID, SQUIRTLE } from '../pokemon';
 import { RunManager, type ItemStack } from './RunManager';
 import { LOSS_HEADLINE, LOSS_PILE_SHOWN, lossMoment, type LossMoment, type LossThing } from './lossMoment';
-import { buildExtractionReport, type ExtractionReport } from './extractionReport';
+import { buildExtractionReport, type ExtractionReport, type WipeCause } from './extractionReport';
 import { buildWipeSettlement } from './raidSettlement';
 
 const DURATION_MS = 300_000;
@@ -14,7 +14,7 @@ interface WipeOptions {
   /** Which of the party is the partner, in its own place beside the container. */
   readonly partnerIndex?: number;
   readonly securedItems?: readonly ItemStack[];
-  readonly cause?: 'defeated' | 'timer';
+  readonly cause?: WipeCause;
   /** Pokemon the raid caught before it was lost. */
   readonly caught?: readonly Pokemon[];
   readonly secureFilledForYou?: boolean;
@@ -124,6 +124,12 @@ describe('the card a lost raid opens on', () => {
     const loss = card(wipedReport([new Pokemon(SQUIRTLE, 9)], [], { cause: 'timer', partnerIndex: 0, foe: new Pokemon(PIDGEY, 3), beatenBy: 'x' }));
     expect(loss.headline).toBe(LOSS_HEADLINE.timer);
     expect(loss.timer).toBe(true);
+    // Given up from the title, nothing beat them and the clock was not out.
+    const givenUp = card(wipedReport([new Pokemon(SQUIRTLE, 9)], [], { cause: 'given-up', partnerIndex: 0 }));
+    expect(givenUp.headline).toBe('YOU GAVE IT UP.');
+    expect(givenUp.line).toBe('');
+    expect(givenUp.timer).toBe(false);
+    expect(givenUp.foe).toBeUndefined();
     expect(loss.foe).toBeUndefined();
     expect(loss.line).toBe('');
   });

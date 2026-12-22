@@ -74,7 +74,7 @@ export const LOSS_PILE_SHOWN = 3;
 export const LOSS_WHERE = 'Where you fell';
 
 /** The headline over a loss in a fight, and over one lost to the clock. */
-export const LOSS_HEADLINE = { defeated: 'YOU WENT DOWN.', timer: 'THE CLOCK RAN OUT.' } as const;
+export const LOSS_HEADLINE = { defeated: 'YOU WENT DOWN.', timer: 'THE CLOCK RAN OUT.', 'given-up': 'YOU GAVE IT UP.' } as const;
 
 const itemThing = (item: ReportItem): LossThing => ({ kind: 'item', itemId: item.itemId, quantity: item.quantity, label: item.label });
 
@@ -114,7 +114,7 @@ export function lossMoment(report: ExtractionReport): LossMoment | null {
   const badge = report.badgesWon?.[0]?.replace(/!.*/, '!');
   const beaten = !timer && report.beatenBy ? `What beat you? ${report.beatenBy}` : '';
   return {
-    headline: timer ? LOSS_HEADLINE.timer : LOSS_HEADLINE.defeated,
+    headline: LOSS_HEADLINE[report.cause ?? 'defeated'],
     line: [badge ?? '', beaten].filter((part) => part !== '').join(' '),
     ...(!timer && report.foe ? { foe: report.foe } : {}),
     timer,
