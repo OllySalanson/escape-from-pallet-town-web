@@ -247,7 +247,7 @@ export class SeaTelescopeView {
     this.page = add.graphics();
     this.dials = add.graphics();
     this.glassLayer.add([this.iris, this.sights, this.page, this.dials, this.bar]);
-    for (const words of [keyHint('ARROWS', 'MOVE'), keyHint(TELESCOPE_KEY_LETTERS.closer, 'ZOOM'), keyHint('ESC', 'BACK')]) {
+    for (const words of [keyHint('ARROWS', 'move'), keyHint(TELESCOPE_KEY_LETTERS.closer, 'zoom'), keyHint('ESC', 'back')]) {
       // Each key a keycap, as every keys line in the game is drawn: typed as
       // "[ARROWS] MOVE" it read as nothing else on screen did (the visual hunt, 5 Dec 2026).
       const chip = addKeyedLine(this.scene, 0, 0, words, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: WINDOW_INK, capFill: 0x202030, capInk: '#f8f8f8' });
@@ -276,7 +276,7 @@ export class SeaTelescopeView {
 
   /** What the touch pad offers while the glass is up: ZOOM. OK and BACK are the pad's own. */
   public padKeys(): string {
-    return keyHint(TELESCOPE_KEY_LETTERS.closer, 'ZOOM');
+    return keyHint(TELESCOPE_KEY_LETTERS.closer, 'zoom');
   }
 
   public update(deltaMs: number, keys: SeaTelescopeKeys): void {

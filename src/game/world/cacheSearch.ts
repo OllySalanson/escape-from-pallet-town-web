@@ -294,7 +294,7 @@ export const SEARCH_RESEATED = 'YOUR PACK RE-PACKED ITSELF';
  * The captain, 1 Dec 2026: "it brings up one, two, three to pick things up.
  * But I obviously can't press those on a mobile."
  */
-export const SEARCH_TAP_WORDS = 'TAP ONE TO TAKE';
+export const SEARCH_TAP_WORDS = 'Tap one to take';
 
 /**
  * The keys that take what can be taken now: the numbers of those rows (by
@@ -302,22 +302,21 @@ export const SEARCH_TAP_WORDS = 'TAP ONE TO TAKE';
  * all of it. Shared by a
  * cache's search and a pile on the ground (`groundPile.ts`).
  *
- * Played by touch the two are parted by a dot. A keyboard's line has a keycap
- * at the head of each to part them, but a phone draws the line as one text
- * (`ui/keyedLine.ts`), and MEOWTH'S HOARD read "TAP ONE TO TAKE [OK] ALL" as
- * one sentence (missions first-hour playtest on a phone, 6 Dec 2026).
+ * The two are parted by a dot, as every keys line is: MEOWTH'S HOARD read
+ * "TAP ONE TO TAKE [OK] ALL" as one sentence on a phone (missions first-hour
+ * playtest, 6 Dec 2026).
  */
 export function searchTakeKeys(takeable: readonly number[], touch: boolean): string {
   const numbers = takeable.filter((index) => index < SEARCH_ROWS).map((index) => index + 1);
   const take =
     numbers.length === 0
       ? []
-      : [touch ? SEARCH_TAP_WORDS : keyHint(numbers.length === 1 ? `${numbers[0]}` : `${numbers[0]}-${numbers[numbers.length - 1]}`, 'TAKE')];
-  return [...take, keyHint('SPACE', 'ALL')].join(touch ? ' · ' : ' ');
+      : [touch ? SEARCH_TAP_WORDS : keyHint(numbers.length === 1 ? `${numbers[0]}` : `${numbers[0]}-${numbers[numbers.length - 1]}`, 'take')];
+  return [...take, keyHint('SPACE', 'take all')].join(' · ');
 }
 
 /** How a search is left, which is walking away, so nobody has to learn a key to stop searching. */
-export const SEARCH_LEAVE_LINE = 'WALK AWAY TO LEAVE';
+export const SEARCH_LEAVE_LINE = 'Walk away to leave';
 
 /**
  * The panel's last lines: why a key was just refused, if one was, then the

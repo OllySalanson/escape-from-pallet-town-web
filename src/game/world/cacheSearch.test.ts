@@ -156,7 +156,7 @@ describe('a cache opened and left', () => {
       ['1', 'ORAN BERRY', undefined, [0]],
       ['2', 'LOCKPICK x2 - RARE FIND', 'rare', [1, 2]],
     ]);
-    expect(searchFooter(whole, pair, false, null)[0]).toBe('[1-2] TAKE [SPACE] ALL');
+    expect(searchFooter(whole, pair, false, null)[0]).toBe('[1-2] take · [SPACE] take all');
     // The count goes up as the rest of it comes to light, and the prize is named the moment it does.
     const firstOfPair = { searchedMs: SEARCH_OPEN_MS + pieceSearchMs(pair[0]) + pieceSearchMs(pair[1]), taken: [] };
     expect(searchRows(firstOfPair, pair)[1]).toMatchObject({ text: 'LOCKPICK - RARE FIND', takes: [1] });

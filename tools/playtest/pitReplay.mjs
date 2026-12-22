@@ -177,7 +177,7 @@ try {
         if (shots[taken][1] === '5-the-red-one') {
           const walking = await page.evaluate(`(() => { const w = ${HALL}.portal?.walkers; return w ? [w.player, w.chaser].map((f) => (f?.visible ? f.texture.key : null)) : null; })()`);
           check(walking?.every(Boolean), `the player's own figure walks the gold line and the hunter's the red one (${JSON.stringify(walking)})`);
-          check(await page.evaluate(`${HALL}.hintShown === '[ESC] SKIP'`), 'and [ESC] SKIP is up: a key cuts the first one too');
+          check(await page.evaluate(`${HALL}.hintShown === '[ESC] skip'`), 'and [ESC] SKIP is up: a key cuts the first one too');
         }
         await shot(shots[taken][1]);
         taken += 1;
