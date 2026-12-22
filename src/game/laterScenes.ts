@@ -44,6 +44,7 @@ export const LATER_SCENE_KEYS = [
   'dig',
   'fishing-derby',
   'library-book',
+  'ride-home',
   'extraction',
   'mapmaker',
   'stats',

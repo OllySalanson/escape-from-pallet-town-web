@@ -361,6 +361,9 @@ import { BATTLE_WIPE_MS, WIPE_INK, battleWipeFor, wipeFarthest, wipeFlashAlpha, 
 import { WorldLabel, type WorldLabelSpec, type WorldLabelTone } from '../ui/WorldLabel';
 import { ExitVehicleSprite } from '../ui/ExitVehicleSprite';
 import { RIDE_NOUNS, rideOnMap, type ExitVehicle } from '../world/exitVehicles';
+import { ABOARD_MS } from '../homeward/rideHome';
+import { ridingHome } from '../homeward/ridingHome';
+import type { RidesHome } from './RideHomeScene';
 import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
 import { ChoicePrompt, lastPromptAnswer } from '../ui/ChoicePrompt';
 import { OakWireless } from '../ui/OakWireless';
@@ -15008,6 +15011,39 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.partner = null;
   }
 
+  /**
+   * The ride home a raid got out of goes by (`homeward/rideHome.ts`), or null
+   * where there is none: a map maker's try, whose player goes back to their map;
+   * a raid another tab settled, which brings nothing home; and with less motion
+   * asked for, where the result comes as it always did.
+   */
+  private ridesHome(point: ExtractionPoint, settledElsewhere: boolean): RidesHome | null {
+    const marker = this.extractionMarkers.find((candidate) => candidate.point.label === point.label);
+    const session = this.runSession;
+    if (!marker || !session || settledElsewhere || currentTry() || prefersReducedMotion() || !this.scene.manager.keys['ride-home']) {
+      return null;
+    }
+    const { vehicle } = marker.ride.ride;
+    const pedals = vehicle === 'bike';
+    const texture = pedals ? this.ridingTexture() : this.walkingTexture();
+    const snapshot = session.manager.snapshot();
+    return {
+      ride: vehicle,
+      sky: raidLight(session.plan),
+      you: {
+        texture,
+        frames: pedals ? getWalkFrames('up', BIKE_SHEET_COLUMNS) : [getIdleFrame('up')],
+        headTop: CHARACTER_HEAD_PIXEL_Y + (pedals ? BIKE_HEAD_DROP : lookHeadDrop(texture)),
+      },
+      ...ridingHome({
+        party: snapshot.loadout?.party ?? [],
+        ...(session.partner ? { partner: session.partner } : {}),
+        secured: session.secureSlot.pokemon ?? [],
+        caught: snapshot.caughtPokemon,
+      }),
+    };
+  }
+
   private extractThrough(point: ExtractionPoint): void {
     if (!this.runSession) {
       return;
@@ -15153,6 +15189,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         saved: contractResult.saved,
         ...elsewhereFacts(settledElsewhere, raidId, new SaveManager()),
       }),
+      { home: this.ridesHome(point, settledElsewhere) },
     );
   }
 
@@ -15173,9 +15210,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * Hands a finished raid to the result screen. The world is left standing for a
    * beat first, which is the only reason this is delayed: the extraction flash
    * and the wipe shake have to land on the map they happened on, and a raid the
-   * clock ran out on has its fade to black to finish.
+   * clock ran out on has its fade to black to finish. One that got out goes by
+   * way of `home`, the ride there, which it leaves on sooner.
    */
-  private showRunResult(report: ExtractionReport, delayMs: number = RUN_RESULT_DELAY_MS): void {
+  private showRunResult(report: ExtractionReport, { home = null, delayMs = home ? ABOARD_MS : RUN_RESULT_DELAY_MS }: { readonly home?: RidesHome | null; readonly delayMs?: number } = {}): void {
     // The clock can expire while a sign is still on screen. Retiring the dialogue
     // here stops its next advance from completing into the old hub hand-off and
     // skipping the result the raid just earned.
@@ -15186,7 +15224,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (this.scene.manager.keys.extraction) {
         // A raid that got out takes the place with it (`handOverWithThePlace`).
         if (report.outcome === 'ESCAPED') {
-          this.handOverWithThePlace(report);
+          this.handOverWithThePlace(report, home);
           return;
         }
         this.scene.start('extraction', { report });
@@ -15209,17 +15247,29 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * render loop that is stopped never answers, so the hand-over does not wait
    * on it for long, and goes without the place rather than not at all.
    */
-  private handOverWithThePlace(report: ExtractionReport): void {
+  private handOverWithThePlace(report: ExtractionReport, home: RidesHome | null = null): void {
     let handed = false;
     const hand = (place?: HTMLImageElement): void => {
       if (handed) {
         return;
       }
       handed = true;
-      this.scene.start('extraction', place ? { report, place } : { report });
+      const shown = place ? { report, place } : { report };
+      if (home) {
+        this.scene.start('ride-home', { ...home, ...shown });
+      } else {
+        this.scene.start('extraction', shown);
+      }
     };
     try {
-      this.cameras.main.ignore(this.children.list.filter((child) => (child as { scrollFactorX?: number }).scrollFactorX === 0));
+      // The night's wash and the rain are pinned to the screen too, under all of that, and they are the place: without
+      // them a raid that got out by night turned to broad day as it was left, with the crowns of its trees still dark.
+      this.cameras.main.ignore(
+        this.children.list.filter((child) => {
+          const { scrollFactorX, depth = 0 } = child as { scrollFactorX?: number; depth?: number };
+          return scrollFactorX === 0 && depth > RAIN_DEPTH;
+        }),
+      );
       // Nor the beam: it is the stands watching a raid that is over, and a
       // column of light over the line-up it no longer stands on.
       if (this.onAirBeam) {
@@ -16063,7 +16113,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         restocked,
         saved,
       }),
-      TIME_UP_FADE_MS + TIME_UP_BLACK_MS,
+      { delayMs: TIME_UP_FADE_MS + TIME_UP_BLACK_MS },
     );
   }
 
