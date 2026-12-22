@@ -47,16 +47,17 @@ describe('a placed trainer id', () => {
 
 /**
  * The fresh critic, 25 Nov 2026: five floors down the caves was the same fight
- * as the road. A trainer stands two levels higher a floor below ground.
+ * as the road. A trainer stands one level higher the first floor below ground,
+ * and two for each floor after it.
  */
 describe('a placed trainer below ground', () => {
-  it('stands two levels higher a floor down, and no higher on the surface', () => {
+  it('stands one level higher a floor down and two for each floor after it, and no higher on the surface', () => {
     expect(trainerDepthLevels(undefined)).toBe(0);
     expect(trainerDepthLevels('greystone-caves-1f')).toBe(0);
     expect(trainerDepthLevels('falls-cave')).toBe(0);
-    expect(trainerDepthLevels('greystone-caves-b1f')).toBe(TRAINER_LEVELS_PER_FLOOR_DOWN);
-    expect(trainerDepthLevels('greystone-caves-b5f')).toBe(5 * TRAINER_LEVELS_PER_FLOOR_DOWN);
-    expect(trainerDepthLevels('bunker-b4f')).toBe(4 * TRAINER_LEVELS_PER_FLOOR_DOWN);
+    expect(trainerDepthLevels('greystone-caves-b1f')).toBe(1);
+    expect(trainerDepthLevels('greystone-caves-b5f')).toBe(1 + 4 * TRAINER_LEVELS_PER_FLOOR_DOWN);
+    expect(trainerDepthLevels('bunker-b4f')).toBe(1 + 3 * TRAINER_LEVELS_PER_FLOOR_DOWN);
   });
 
   it('fields its measured team at that height, moves and kinds unchanged', () => {

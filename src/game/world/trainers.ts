@@ -681,8 +681,10 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // (Bulbasaur/Charmander/Squirtle) once every species fought with
       // FireRed's own learnset - a Bellsprout's Vine Whip is twice over on a
       // Squirtle that has nothing but Tackle and Bubble until 13. The fen's own
-      // Psyduck in its place, behind the Venonat, is 86/95/80%.
-      [new Pokemon(getSpeciesById('venonat')!, 7), new Pokemon(PSYDUCK, 8)],
+      // Psyduck in its place, behind the Venonat, is 86/95/80%. The Psyduck is a
+      // level down since foes stopped wasting turns (22 Dec 2026): a starter with
+      // only its first move wins 96/98/98 of a hundred, from 53/89/81.
+      [new Pokemon(getSpeciesById('venonat')!, 7), new Pokemon(PSYDUCK, 7)],
       'Road is yours. Mind the drains - they are deeper than they look.',
     ),
   },
@@ -1000,7 +1002,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     fixedPosition: true,
     design: 'old-man',
     introLines: ['You came a long way for a cold kiln.', 'Earn the road out.'],
-    firstContractParty: [new Pokemon(getSpeciesById('zubat')!, 5)],
+    firstContractParty: [new Pokemon(getSpeciesById('zubat')!, 4)],
     trainer: createTrainer(
       'route-collier-osk',
       'COLLIER OSK',
