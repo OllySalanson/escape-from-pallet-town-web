@@ -75,7 +75,7 @@ import type { ExtractionReport } from '../run/extractionReport';
 import { heldTrainerId } from '../world/heldThings';
 import { HUNTER_SEARCH_MS, createHunterState } from '../world/hunter';
 import { SaveManager } from '../save/SaveManager';
-import { BALL_THROWN_LINE_MS, BattleScene, CATCH_SHAKE_LINE_MS, UNSEEN_TEXTURE } from './BattleScene';
+import { BALL_THROWN_LINE_MS, BattleScene, CATCH_SHAKE_LINE_MS, SAID_BLOW_MS, SAID_LINE_MS, UNSEEN_TEXTURE } from './BattleScene';
 import { combatantSpot, partySlotLayout, PARTY_SLOT, seatedSpriteY } from './battlePresentation';
 import { iconTextureKey, itemIconName } from '../ui/icons';
 import { audioManager } from '../audio/AudioManager';
@@ -238,6 +238,10 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
       if (messages.length > 0) {
         lineShown?.(0);
       }
+    }),
+    showPassing: vi.fn((message: string) => {
+      dialog.showMessage(message);
+      return true;
     }),
     advance: vi.fn(),
     holdWithNote: vi.fn(),
@@ -593,6 +597,43 @@ describe('BattleScene command presentation', () => {
     playOut([{ type: 'used-move', user: 'enemy', name: 'Shellder', move: 'Tackle', target: 'player', damage: 3 }]);
     playOut([{ type: 'used-move', user: 'enemy', name: 'Shellder', move: 'Tackle', target: 'player', damage: 3 }]);
     expect(read()).toBe(4);
+  });
+
+  it('waits for a line to be read once a fight, and moves on by itself when it says the same again', () => {
+    // A new phone player, 22 Dec 2026: 250 taps through one roadside fight, most
+    // of them on "It's not very effective..." and the two TACKLEs beside it.
+    const { scene, dialog } = createBattleSceneHarness({ authoredTrainer: true });
+    Object.assign(scene as object, { commandTexts: [] });
+    const timers: { ms: number; run: () => void }[] = [];
+    Object.assign(scene as object, { time: { now: 0, delayedCall: (ms: number, run: () => void) => timers.push({ ms, run }) } });
+    const internals = scene as unknown as {
+      showCombatEvents(events: readonly BattleEvent[]): void;
+      onMessagesComplete(): void;
+      isPresentingCombatEvents: boolean;
+    };
+    const passing = (dialog as unknown as { showPassing: ReturnType<typeof vi.fn> }).showPassing;
+    const turn: readonly BattleEvent[] = [
+      { type: 'used-move', user: 'player', name: 'Bulbasaur', move: 'Tackle', target: 'enemy', damage: 2 },
+      { type: 'effectiveness', multiplier: 0.5 },
+      { type: 'fainted', user: 'enemy', name: 'Geodude' },
+    ];
+    const playOut = (): void => {
+      internals.showCombatEvents(turn);
+      for (let presses = 0; internals.isPresentingCombatEvents && presses < 10; presses += 1) {
+        internals.onMessagesComplete();
+      }
+    };
+
+    playOut();
+    expect(passing).not.toHaveBeenCalled();
+    expect(timers.filter(({ ms }) => ms === SAID_LINE_MS || ms === SAID_BLOW_MS)).toHaveLength(0);
+
+    playOut();
+    // Still said, every one of them; only the faint waits to be read again.
+    expect(dialog.shownMessages.slice(3)).toEqual(dialog.shownMessages.slice(0, 3));
+    expect(passing.mock.calls.map(([line]) => line)).toEqual(dialog.shownMessages.slice(0, 2));
+    expect(timers.filter(({ ms }) => ms === SAID_BLOW_MS)).toHaveLength(1);
+    expect(timers.filter(({ ms }) => ms === SAID_LINE_MS)).toHaveLength(1);
   });
 
   it('tells test mode the HP the plate shows, which falls with the line that says so', () => {
