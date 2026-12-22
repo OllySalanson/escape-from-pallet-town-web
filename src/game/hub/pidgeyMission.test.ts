@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { withJoysMission } from '../base/bankMissions';
+import { keeperAtTheShore, missionOpen, withJoysMission, withMissionsGiven } from '../base/bankMissions';
 import { Bag } from '../items';
 import { Pokemon, PokemonParty } from '../pokemon';
 import { CHARMANDER, PIDGEY } from '../pokemon/species';
-import { DEFAULT_RAID_PROGRESS, SaveManager, type StorageLike } from '../save/SaveManager';
+import { DEFAULT_RAID_PROGRESS, SaveManager, type RaidProgress, type StorageLike } from '../save/SaveManager';
 import { createStartingStash } from '../stash';
+import { FIRST_CATCH_LANDING_LINES, FIRST_CATCH_STILL_OWED_LINE, firstCatchAgainLine, gotPidgeyWords } from '../world/firstCatch';
+import { favourEntries } from './favourList';
 import { JOYS_MISSION, PIDGEY_DEX, isPidgeyRaid, isTheFrightRaid, pidgeyStep, type PidgeyProgress } from './pidgeyMission';
 
 class MemoryStorage implements StorageLike {
@@ -57,6 +59,32 @@ describe('a save from before MISSION 1 was a PIDGEY', () => {
       expect(pidgeyStep({ ...jumped(2), errands: [bag] })).toBeNull();
     }
     expect(pidgeyStep({ ...jumped(2), cloudEarned: 1 })).toBeNull();
+  });
+});
+
+/** Five of the ways a tester got ahead of the story on the old opening (22 Dec 2026). */
+describe('nobody has heard of JOY or her bag until she has run in', () => {
+  const NOTHING_HELD = (): number => 0;
+  const given = (progress: Partial<RaidProgress>): RaidProgress => {
+    const before = { ...DEFAULT_RAID_PROGRESS, ...progress };
+    return { ...before, errands: withMissionsGiven(before) };
+  };
+
+  it.each([
+    ['a new game', {}],
+    ['one begun before the PIDGEY came first', { errands: [wanted] }],
+    ['a raid given up, with no PIDGEY home', jumped(1)],
+    ['home with the PIDGEY, before she is through the door', { ...jumped(1), pokedexOwned: [4, PIDGEY_DEX] }],
+  ] as readonly (readonly [string, Partial<RaidProgress>])[])('%s: not in the list, not at the edge of the cloud, not in hand', (_when, before) => {
+    const progress = given(before);
+    expect(favourEntries(progress, NOTHING_HELD, 1).map(({ errand }) => errand.id)).not.toContain(JOYS_MISSION);
+    expect(keeperAtTheShore(progress)).toBeNull();
+    expect(missionOpen(progress)).toBeUndefined();
+  });
+
+  it('OAK says neither of them out there', () => {
+    const said = [...FIRST_CATCH_LANDING_LINES, FIRST_CATCH_STILL_OWED_LINE, firstCatchAgainLine(true), firstCatchAgainLine(false), gotPidgeyWords('Pidgey')];
+    expect(said.join(' ')).not.toMatch(/JOY|BAG/);
   });
 });
 
