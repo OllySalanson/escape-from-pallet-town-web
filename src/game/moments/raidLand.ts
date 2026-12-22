@@ -97,9 +97,10 @@ function tileInks(reader: PixelReader, map: WorldMapDefinition, wash: ReturnType
 /**
  * Everybody and everything on the map near here with a picture of its own - the
  * townsfolk, the crates, the signs - as they stand now, but for whoever `besides`
- * names. The raid draws them over its night, so they are never in its shade.
+ * names and whoever the portal's cloud still has. The raid draws them over its
+ * night, so they are never in its shade.
  */
-export function standingAbout(scene: Phaser.Scene, reader: PixelReader, near: Spot, reach: number, besides: readonly unknown[]): LandFigure[] {
+export function standingAbout(scene: Phaser.Scene, reader: PixelReader, { clouded }: RaidPlace, near: Spot, reach: number, besides: readonly unknown[]): LandFigure[] {
   const pictures = new Map<string, Inked | null>();
   return (scene.children.list as unknown as readonly Phaser.GameObjects.Image[]).flatMap((each) => {
     if ((each.type !== 'Image' && each.type !== 'Sprite') || besides.includes(each) || !each.visible || each.alpha < 0.6 || each.scrollFactorX !== 1) {
@@ -110,7 +111,7 @@ export function standingAbout(scene: Phaser.Scene, reader: PixelReader, near: Sp
     }
     const x = each.x + each.displayWidth * (0.5 - each.originX);
     const y = each.y + each.displayHeight * (1 - each.originY);
-    if (Math.abs(x - near.x) > reach || Math.abs(y - near.y) > reach) {
+    if (Math.abs(x - near.x) > reach || Math.abs(y - near.y) > reach || clouded?.({ x: Math.floor(x / TILE), y: Math.floor((y - 1) / TILE) })) {
       return [];
     }
     const name = `${each.texture.key} ${each.frame.name} ${each.flipX}`;
