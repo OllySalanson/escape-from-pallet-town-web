@@ -48,7 +48,8 @@ export function blueReadsTheRaid(memory: RaidMemory | undefined, mapId: WorldMap
  * all the way."', said as "The red's him" or "That gasp was him": a newcomer
  * home from mission 1 could not tell that "him" was BLUE, nor that the red
  * dashes were his trail (the first-hour tester, through the AI-stank hunt,
- * 7 Dec 2026). A hunter the player beat after its last
+ * 7 Dec 2026). It named the red trail until the hunter's own figure walked it,
+ * which says whose it is (22 Dec 2026). A hunter the player beat after its last
  * step was not behind them all the way, and Oak says so: the first-hour
  * playtest of 2 Dec 2026 beat LORELEI and was told she had been a step behind
  * all the way. Null where nobody was after the player.
@@ -60,5 +61,5 @@ export function oakSeesTheChase(memory: RaidMemory | undefined): string | null {
   }
   const rival = [...HUNTER_RIVALS, GIOVANNI].find((each) => each.id === chase.by);
   const who = rival === undefined ? 'A hunter' : rival.name;
-  return `OAK: "${who}'s red trail: ${chase.beaten === true ? 'caught up, and lost!' : 'right behind you.'}"`;
+  return `OAK: "${who} ${chase.beaten === true ? 'caught up, and lost!' : 'was right behind you!'}"`;
 }

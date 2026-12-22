@@ -240,3 +240,38 @@ describe('somebody’s lost thing, and a full pack', () => {
     expect(said).toEqual([line]);
   });
 });
+
+/**
+ * A non-gamer's playtest, 22 Dec 2026: "You found a POKé BALL!" stood across
+ * the way to the bike for seven of a raid's last forty seconds.
+ */
+describe('a hidden find walked over', () => {
+  function found(remainingMs: number, isEnraged = false) {
+    const popped: string[] = [];
+    const scene = Object.create(WorldScene.prototype) as WorldScene;
+    Object.assign(scene as object, {
+      collectedLootIds: new Set<string>(),
+      refusedLootIds: new Set<string>(),
+      isLootAvailable: () => true,
+      bag: new Bag(),
+      packReseated: false,
+      runSession: { manager: { registerFoundItem: () => undefined, remainingMs: () => remainingMs, isEnraged } },
+      cameras: { main: { flash: () => undefined } },
+      takeLootMarksOff: () => undefined,
+      isHunted: () => false,
+      popFind: (itemId: string) => popped.push(itemId),
+    });
+    const ball = { id: 'hidden-ball', itemId: 'poke-ball', quantity: 1, position: AT, hidden: true } as WorldLoot;
+    const said = (scene as unknown as { collectLootHere(loot: WorldLoot, stepped: boolean): readonly string[] | null }).collectLootHere(ball, true);
+    return { said, popped };
+  }
+
+  it('is a box to read while there is time to read it', () => {
+    expect(found(61_000)).toEqual({ said: ['You found a POKé BALL!'], popped: [] });
+  });
+
+  it('goes into the pack without one in the last minute, and once the clock has run out', () => {
+    expect(found(60_000)).toEqual({ said: [], popped: ['poke-ball'] });
+    expect(found(0, true)).toEqual({ said: [], popped: ['poke-ball'] });
+  });
+});

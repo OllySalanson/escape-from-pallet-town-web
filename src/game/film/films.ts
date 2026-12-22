@@ -1,11 +1,13 @@
 import { BOSS } from './boss';
 import type { Film } from './film';
+import { HOMECOMING } from './homecoming';
 import { ROBBERY } from './robbery';
 
 /** Every film there is, by its name. */
 export const FILMS = {
   robbery: ROBBERY,
   boss: BOSS,
+  homecoming: HOMECOMING,
 } as const;
 
 export type FilmId = keyof typeof FILMS;

@@ -14,6 +14,10 @@ vi.mock('phaser', () => ({
   },
 }));
 
+import { CLOUD_BANKS } from '../base/harbourCloud';
+import { missionOfBank } from '../base/bankMissions';
+import { chunkAt, chunkOf, holdsWith, RING_CHUNKS } from '../film/planetShip';
+import { THINGS_TAKEN } from '../base/planetHeist';
 import { BaseScene } from './BaseScene';
 import type { FilmSceneData } from './FilmScene';
 
@@ -79,5 +83,72 @@ describe('the boss, seen once', () => {
     show('medicine-bag', then);
     expect(launched).toHaveLength(0);
     expect(then).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a piece of the harbour come home', () => {
+  /** The same, with the cloud over it and this much earned and lifted. */
+  function clouded(earned: number, lifted: number, pictures = true) {
+    const stood = harbour([], pictures);
+    const cleared: (readonly number[])[] = [];
+    const breathed: (readonly number[])[] = [];
+    const said: string[] = [];
+    const cloud = {
+      clear: (banks: readonly number[], { opened, awake }: { opened: (banks: readonly number[]) => void; awake: (banks: readonly number[]) => void }) => {
+        cleared.push(banks);
+        opened(banks);
+        awake(banks);
+      },
+      breathe: (banks: readonly number[]) => breathed.push(banks),
+    };
+    Object.assign((stood.scene.savedGame as { raidProgress: object }).raidProgress, { cloudEarned: earned, cloudLifted: lifted });
+    Object.assign(stood.scene, {
+      cloud,
+      time: { delayedCall: (_ms: number, then: () => void) => then() },
+      openTheCloud: (open: number) => said.push(`open ${open}`),
+      wakeTheCloudedPlace: (banks: readonly number[]) => said.push(`awake ${banks.join()}`),
+      afterTheLook: () => said.push('theirs again'),
+      lookAtTheCloud: () => false,
+      still: true,
+    });
+    (stood.scene.saveManager as Record<string, unknown>).recordCloudLifted = (count: number) => said.push(`written down ${count}`);
+    const breathe = (woke: () => void): boolean => (stood.scene as unknown as { breatheTheCloudIn(woke: () => void): boolean }).breatheTheCloudIn(woke);
+    return { ...stood, cleared, breathed, said, breathe };
+  }
+
+  it('is a film in place of the breath, every time there is one, and the harbour is awake when it is over', () => {
+    const { breathe, launched, cleared, breathed, said } = clouded(3, 2);
+    const woke = vi.fn();
+    expect(breathe(woke)).toBe(true);
+    expect(launched).toHaveLength(1);
+    expect(launched[0]).toMatchObject({ film: 'homecoming', told: { bank: 2 } });
+    expect(said, 'written down once it has been seen, and not before').toEqual([]);
+    launched[0].then({ scene: { stop: () => undefined } } as never);
+    expect(cleared).toEqual([[2]]);
+    expect(breathed, 'not a second one on top of it').toEqual([]);
+    expect(said).toEqual(['written down 3', 'open 3', 'awake 2', 'theirs again']);
+    expect(woke).toHaveBeenCalledTimes(1);
+    breathe(woke);
+    expect(launched, 'and the next piece home has its own').toHaveLength(2);
+  });
+
+  it('is the breath as it was when its pictures have not come', () => {
+    const { breathe, launched, breathed } = clouded(1, 0, false);
+    breathe(() => undefined);
+    expect(launched).toHaveLength(0);
+    expect(breathed).toEqual([[0]]);
+  });
+
+  it('snaps off one chunk of the ring for each place, and the one its own thing is riding on', () => {
+    expect(RING_CHUNKS).toBe(CLOUD_BANKS.length);
+    expect(new Set(CLOUD_BANKS.map((_bank, index) => chunkOf(index))).size).toBe(RING_CHUNKS);
+    CLOUD_BANKS.forEach((_bank, index) => {
+      const riding = THINGS_TAKEN.findIndex(({ icon }) => icon === missionOfBank(index)?.errand.itemId);
+      if (riding >= 0) {
+        expect(chunkAt(riding / THINGS_TAKEN.length), missionOfBank(index)!.errand.id).toBe(chunkOf(index));
+      }
+      expect(holdsWith(index)(chunkOf(index)), 'there until it is home').toBe(true);
+      expect(holdsWith(index + 1)(chunkOf(index))).toBe(false);
+    });
   });
 });

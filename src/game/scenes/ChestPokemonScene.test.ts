@@ -16,6 +16,7 @@ vi.mock('../audio/AudioManager', () => ({
 
 import { Bag } from '../items';
 import { getSpeciesById, Pokemon, PokemonParty } from '../pokemon';
+import { createRaidInFlight } from '../run/raidInFlight';
 import { SaveManager } from '../save/SaveManager';
 import { Stash } from '../stash';
 import { ChestPokemonScene } from './ChestPokemonScene';
@@ -28,6 +29,8 @@ class MemoryStorage {
 }
 
 interface ChestInternals {
+  readonly saveManager: SaveManager;
+  toggleTeam(id: string): void;
   overlay: { root: { innerHTML: string } };
   reload(): void;
   render(): void;
@@ -77,5 +80,19 @@ describe('a thing in hand on the POKÉMON tab', () => {
     expect(scene.overlay.root.innerHTML).toContain('LEFTOVERS: to which POKÉMON?');
     scene.disarm();
     expect(scene.overlay.root.innerHTML).not.toContain('to which POKÉMON?');
+  });
+});
+
+// Two windows on one game, 22 Dec 2026: this tab left open while the other one
+// went out with the partner. The raid was safe, but ENTER on the partner said
+// "Somebody has to go, so it stays.", which is not why it would not move.
+describe('the POKÉMON tab left open while another window goes on a raid', () => {
+  it('says the partner is out on it, and leaves the raid in the save', () => {
+    const scene = chestWithLeftovers();
+    expect(scene.saveManager.recordRaidInFlight(createRaidInFlight('greystone-vale', [], [], undefined, ['home-1']))).toBe(true);
+    const raid = scene.saveManager.raidInFlightId();
+    scene.toggleTeam('home-1');
+    expect(scene.overlay.root.innerHTML).toContain('SQUIRTLE is out on a raid in your other window. Finish it there first.');
+    expect(scene.saveManager.raidInFlightId()).toBe(raid);
   });
 });

@@ -347,6 +347,8 @@ describe('closed part way through', () => {
     const { scene, saves } = comeBackTo({ cloudEarned: 2, cloudLifted: 1, errands: [...done(2), wanted(2)] });
     delete (scene as { breatheTheCloudIn?: unknown }).breatheTheCloudIn;
     Object.assign(scene as object, {
+      // No film's pictures here, so it is the breath and not the film in its place (`baseFilms.test.ts`).
+      textures: { exists: () => false },
       cloud: { breathe: (_banks: readonly number[], calls: { opened: typeof opened }) => (opened = calls.opened) },
       time: { delayedCall: (_ms: number, then: () => void) => then() },
       lookAtTheCloud: () => false,

@@ -348,7 +348,12 @@ export const ERRANDS: readonly Errand[] = [
       // The place said once, in the last line - the one said again from where
       // the player fell - never one place two ways in two boxes back to back (the
       // AI-stank hunt, 7 Dec 2026).
-      'Our MEDICINE BAG went out on a call and never came home.',
+      // Who has it is said by whoever they robbed, in their own words, for every
+      // thing TEAM PLANET took (22 Dec 2026): eight keepers and the item cards
+      // still told the stories from before there were robbers, so the bell on
+      // their ship's ring had been "lost in a squall". Three things were never
+      // theirs to take: BILL's amber, the hermit's book and RUFUS's belt.
+      'TEAM PLANET took our MEDICINE BAG!',
       "It's lying out there somewhere in MILLBROOK.",
     ],
     thanks: ['Our MEDICINE BAG! Thank you so much - everything is still in it.'],
@@ -585,7 +590,7 @@ export const ERRANDS: readonly Errand[] = [
     mapId: 'greystone-vale',
     place: 'THE LAST HOUSE',
     oakOnward: "The SHOPKEEPER can't sew a stitch. Come on!",
-    asks: ['Our PATTERN BOOK! Every look we sew is pinned in it.', 'It was left at THE LAST HOUSE.'],
+    asks: ['TEAM PLANET took our PATTERN BOOK! Every look is in it.', 'They left it at THE LAST HOUSE.'],
     // It pays money: "Take this. It's our first sale!" called the shop paying
     // you a sale (the first-missions hunt, 6 Dec 2026).
     // Thanked in their own words: eleven of the fourteen keepers opened on the
@@ -633,7 +638,7 @@ export const ERRANDS: readonly Errand[] = [
     mapId: 'greystone-vale',
     place: 'THE DROVERS’ REST',
     oakOnward: "The DAY-CARE MAN's little ones are hungry!",
-    asks: ["My FEED SACK fell off the drovers' cart!", "Somewhere by THE DROVERS' REST. It's a heavy one!"],
+    asks: ["TEAM PLANET tipped my FEED SACK off the drovers' cart!", "Somewhere by THE DROVERS' REST. It's a heavy one!"],
     // Two keepers echoed each other's thanks: "will drink tonight" after "will eat
     // tonight", and "Have it!" after the READER's (6 Dec 2026).
     thanks: ['The little ones will eat tonight, thanks to you.', "One of them dug this up. It's yours!"],
@@ -655,7 +660,7 @@ export const ERRANDS: readonly Errand[] = [
     mapId: 'greystone-vale',
     place: 'THE ANGLERS’ STAGE',
     oakOnward: "Down to the cove! The ANGLER's waiting.",
-    asks: ['The cloud came down, and I left my TACKLE BOX behind!', "On the boards at THE ANGLERS' STAGE, last I saw."],
+    asks: ['TEAM PLANET pinched my TACKLE BOX, lures and all!', "On the boards at THE ANGLERS' STAGE, last I saw."],
     thanks: ["Back in business! The fish won't know what hit 'em.", 'Have my GOOD ROD. It finds the bigger bites.'],
     lost: ['My tackle box, gone again? Well, the fish will keep.', "Back to THE ANGLERS' STAGE, then. Mind the loose boards!"],
     // FireRed's Good Rod comes from a fisherman too, in Fuchsia.
@@ -676,7 +681,7 @@ export const ERRANDS: readonly Errand[] = [
     mapId: 'greystone-vale',
     place: 'THE KITCHEN GARDEN',
     oakOnward: "The GARDENER's beds are parched. Over here!",
-    asks: ["My WATERING CAN's still out under all that cloud.", 'I left it by the beans at THE KITCHEN GARDEN.'],
+    asks: ["My WATERING CAN's still out under TEAM PLANET's cloud.", 'I left it by the beans at THE KITCHEN GARDEN.'],
     thanks: ['The library beds have been gasping for this!', 'Here, three SITRUS BERRIES off my own bush.'],
     lost: ['Lost my can? Never mind. The rain will do for now.', 'Look by the beans at THE KITCHEN GARDEN.'],
     reward: {
@@ -698,9 +703,9 @@ export const ERRANDS: readonly Errand[] = [
     oakOnward: 'The DOCK WORKER has a heavy job going!',
     // The ship as every box names her, THE S.S. ANNE, and her bell by the name
     // it is carried home under (the AI-stank hunt, 7 Dec 2026).
-    asks: ["The S.S. ANNE lost her SHIP'S BELL in a squall. It washed ashore.", "It's on GULL STRAND, and heavy."],
+    asks: ["TEAM PLANET took the S.S. ANNE's SHIP'S BELL!", 'Too heavy for them! They dropped it on GULL STRAND.'],
     thanks: ["Her bell! Polish her up, and she'll ring again.", 'Take these GREAT BALLS. The captain had a crate going spare.'],
-    lost: ['Overboard twice? That bell was never lucky.', "The tide'll have it back at GULL STRAND."],
+    lost: ['You dropped it too? That bell was never lucky.', "The tide'll have it back at GULL STRAND."],
     reward: {
       items: [{ itemId: 'great-ball', quantity: 5 }],
       received: 'You received five GREAT BALLS.',
@@ -755,8 +760,8 @@ export const ERRANDS: readonly Errand[] = [
     mapId: 'greystone-vale',
     place: 'THE HONESTY BOX',
     oakOnward: "The GAME CORNER's ATTENDANT needs us. Hurry!",
-    asks: ['Somebody walked off with our COIN CASE!', 'Last seen at THE HONESTY BOX, of all places!'],
-    thanks: ['Ha! The thief never even opened it.', 'Here, a share of what was in it, for your trouble.'],
+    asks: ['TEAM PLANET walked off with our COIN CASE!', 'Last seen at THE HONESTY BOX, of all places!'],
+    thanks: ['Ha! They never even opened it.', 'Here, a share of what was in it, for your trouble.'],
     lost: ['The case went missing again? Coins do roll away.', 'Try THE HONESTY BOX. It always ends up there.'],
     reward: {
       items: [{ itemId: 'money', quantity: 1500 }],
@@ -780,7 +785,7 @@ export const ERRANDS: readonly Errand[] = [
     // The picnic said once, where it is: it was "left her SUN HAT at the
     // picnic, ..." and then "She thinks it was at THE LOST PICNIC." (the
     // AI-stank hunt, 7 Dec 2026).
-    asks: ['My girl dropped her SUN HAT running from the cloud.', "She thinks it's still at THE LOST PICNIC."],
+    asks: ['My girl dropped her SUN HAT running from TEAM PLANET.', "She thinks it's still at THE LOST PICNIC."],
     thanks: ["Her hat! She'll be over the moon.", 'She wants you to have her PIKA CUSHION. Go on.'],
     lost: ["The hat's gone again? She'll cry, but she'll live.", 'Somebody will find it at THE LOST PICNIC.'],
     reward: {

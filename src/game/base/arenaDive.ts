@@ -274,3 +274,11 @@ export const VALE_OPEN_HOLD_MS = 1200;
 
 /** How much of a map, in whole percent, a raid must have walked for the view to go and watch the cloud lift. */
 export const FOG_LIFT_LEAST_GAIN = 1;
+/**
+ * From how many missions home the board over the pit says how much more of the
+ * vale a raid has seen. Before that coming home is shown and not told: a
+ * percent of a place nobody has explained was read by a player who had
+ * finished the opening as "I still don't know what that is" (the non-gamer
+ * playtest, 22 Dec 2026).
+ */
+export const SHARE_SAID_FROM_MISSION = 3;

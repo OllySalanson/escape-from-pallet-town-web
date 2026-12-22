@@ -751,9 +751,14 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     return this.game_?.stash.listPokemon().find((stored) => stored.id === id)?.pokemon.name ?? 'That Pokémon';
   }
 
-  /** In or out of the next raid's team, written as the bench. */
+  /**
+   * In or out of the next raid's team, written as the bench. Who is out on a
+   * raid is asked of the save as it stands: asked of this screen's own copy, a
+   * raid begun in another window was not on it, and the partner out on it was
+   * "Somebody has to go, so it stays." (`tools/playtest/staleTab.mjs`).
+   */
   private toggleTeam(id: string, want?: boolean): void {
-    const game = this.game_;
+    const game = this.saveManager.load() ?? this.game_;
     const flow = this.flow;
     if (!game || !flow) {
       return;

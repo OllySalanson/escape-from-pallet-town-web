@@ -8,6 +8,7 @@ import {
   facingTowards,
   giveWay,
   holdingStill,
+  waitingBeside,
   watching,
   createIdleFigures,
   idleBeatTiles,
@@ -295,6 +296,33 @@ describe('a townsperson walked into', () => {
   it('is left alone with nowhere of their beat to go, or when somebody else was walked into', () => {
     expect(giveWay(standing(), { x: 88, y: 162 }, () => false, () => 0)[0]).toEqual(standing()[0]);
     expect(giveWay(standing(), { x: 89, y: 162 }, anywhere, () => 0)[0]).toEqual(standing()[0]);
+  });
+});
+
+/**
+ * The ODDISH in MILLBROOK's garden hopped between its spots, so SPACE often met
+ * empty grass (a non-gamer's playtest, 22 Dec 2026).
+ */
+describe('a standing Pokemon the player has walked up to', () => {
+  const oddish = townsperson({ id: 'garden-oddish', pokemon: 'oddish', facing: 'down', idle: { roam: [{ x: 4, y: 5 }], beatMs: 1000 } });
+  const beside = { x: 3, y: 4 };
+  const frame = (figures: IdleFigure[], ids: readonly string[]): IdleFigure[] =>
+    waitingBeside(figures, advanceIdleFigures(figures, { deltaMs: 100, frozen: false, isTileFree: anywhere, random: () => 0 }), ids, beside);
+
+  it('stands still and looks at them for as long as they are beside it', () => {
+    let figures = due(oddish);
+    for (let at = 0; at < 100; at += 1) figures = frame(figures, ['garden-oddish']);
+    expect(figures[0]).toMatchObject({ position: { x: 4, y: 4 }, facing: 'left', walk: null });
+  });
+
+  it('is back on its beat when they walk off', () => {
+    expect(frame(frame(due(oddish), ['garden-oddish']), [])[0].walk).not.toBeNull();
+  });
+
+  it('still steps aside once it is told to', () => {
+    let figures = giveWay(due(oddish), { x: 4, y: 4 }, anywhere, () => 0);
+    for (let at = 0; at < 10; at += 1) figures = frame(figures, ['garden-oddish']);
+    expect(figures[0]).toMatchObject({ position: { x: 4, y: 5 }, walk: null });
   });
 });
 

@@ -96,7 +96,7 @@ describe('what puts a raid on air', () => {
       isLootAvailable: () => true,
       bag: new Bag(),
       packReseated: false,
-      runSession: { manager: { registerFoundItem: () => undefined } },
+      runSession: { manager: { registerFoundItem: () => undefined, remainingMs: () => 240_000, isEnraged: false } },
       putDownHere: () => undefined,
       goOnAir: () => {
         lifted = true;

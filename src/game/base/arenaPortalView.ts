@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { Direction } from '../movement/gridMovement';
-import { getIdleFrame } from '../playerFrames';
+import { CHARACTER_FEET_PIXEL_Y, CHARACTER_FRAME_HEIGHT, getIdleFrame, getWalkFrames } from '../playerFrames';
 import { GAME_FONT } from '../ui/gameFont';
 import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { drawPixelWindow } from '../ui/pixelWindow';
@@ -14,7 +14,9 @@ import {
   PORTAL_DIM,
   PORTAL_OPEN_MS,
   aimHopAt,
+  atTheirHeel,
   cutPortalFloor,
+  headed,
   paintPortalRing,
   portalFloorSquare,
   portalOpenPose,
@@ -53,18 +55,21 @@ const PLATE_DEPTH = PORTAL_DEPTH + 5;
 const REPLAY_DEPTH = FLOOR_DEPTH + 0.5;
 /**
  * The replay as the plan's film drew it: the player's walk a pair of pale gold
- * pixels every few along it and its walker a gold square, the hunter's after
- * it a red dash every few, a row lower so both show where they share a road,
- * and its walker a red square - each mark with dark under it, so all of it
- * reads on grass, path, sea and fog.
+ * pixels every few along it, the hunter's after it a red dash every few, a row
+ * lower so both show where they share a road - each mark with dark under it, so
+ * all of it reads on grass, path, sea and fog. Out in front of each walks the
+ * figure whose walk it is: they were a gold square and a red one, and a player
+ * home for the first time saw a dark circle drawing lines (the non-gamer
+ * playtest, 22 Dec 2026). A hunter nobody can name is still the red square.
  */
 const REPLAY_SHADE = 0x202028;
 const ROUTE_DOT = 0xfff0a0;
-const ROUTE_HEAD = 0xffd030;
 const ROUTE_EVERY = 5;
 const CHASE_DASH = 0xe04040;
 const CHASE_HEAD = 0xe03030;
 const CHASE_EVERY = 9;
+/** How long each picture of a figure's stride is held while the replay walks it. */
+const REPLAY_STRIDE_MS = 130;
 /** How long the close view of a raid takes to come up over the pit's floor once the portal is down to it. */
 const CLOSE_UP_MS = 260;
 
@@ -114,9 +119,16 @@ export interface PortalSource {
   /**
    * The last raid played back on the floor, as far as the replay has got
    * (`world/raidMemory.ts` `replayAt`): the player's walk and the hunter's after
-   * them, each in floor pixels, the last of each where its walker is now.
+   * them, each in floor pixels, the last of each where its walker is now, and
+   * whether both are there.
    */
-  readonly replay?: () => { readonly route: readonly (readonly PortalPoint[])[]; readonly chase: readonly (readonly PortalPoint[])[] } | null;
+  readonly replay?: () => {
+    readonly route: readonly (readonly PortalPoint[])[];
+    readonly chase: readonly (readonly PortalPoint[])[];
+    readonly done: boolean;
+  } | null;
+  /** Who was after the player on the raid played back, as they are drawn walking, or null where nobody can be named. */
+  readonly chaser?: () => { readonly texture: string; readonly sheetColumns: number } | null;
   /**
    * The floor the last raid is played back on while it is: the whole of its
    * walk and the hunter's, and the map's own pixels, in floor pixels, for the
@@ -171,6 +183,8 @@ export class ArenaPortalView {
   private pin: { readonly floorPixel: PortalPoint; readonly image: Phaser.GameObjects.Image } | null = null;
   /** The last raid played back on the floor while it is (`PortalSource.replay`). */
   private replayLayer: Phaser.GameObjects.Graphics | null = null;
+  /** The player and the hunter after them, walking their own walks on the floor while the raid is played back. */
+  private walkers: { player: Phaser.GameObjects.Image | null; chaser: Phaser.GameObjects.Image | null } = { player: null, chaser: null };
   private readonly plate: Phaser.GameObjects.Graphics;
   private readonly plateText: Phaser.GameObjects.Text;
   private plateName = '';
@@ -447,12 +461,12 @@ export class ArenaPortalView {
   /**
    * The last raid played back on the floor (`PortalSource.replay`): its walk in
    * gold and the hunter's after it in red, as far as the replay has got, each
-   * led by where its walker is now. Only what falls inside the hole is drawn.
+   * with whoever walked it out in front. Only what falls inside the hole is drawn.
    */
   private drawReplay(floorPoint: (at: PortalPoint) => PortalPoint, shape: PortalShape, shown: number): void {
     const replay = this.source?.replay?.() ?? null;
     if (!replay || !this.square) {
-      this.replayLayer?.clear().setVisible(false);
+      this.putAwayTheReplay();
       return;
     }
     const layer = (this.replayLayer ??= this.scene.add.graphics().setScrollFactor(0).setDepth(REPLAY_DEPTH));
@@ -485,14 +499,12 @@ export class ArenaPortalView {
         });
       }
     };
-    const head = (runs: readonly (readonly PortalPoint[])[], ink: number): void => {
-      const now = runs[runs.length - 1]?.[runs[runs.length - 1].length - 1];
+    // Where a walk has got to, and the way it is going.
+    const head = (runs: readonly (readonly PortalPoint[])[]): { readonly at: PortalPoint; readonly facing: Direction } | null => {
+      const run = runs[runs.length - 1] ?? [];
+      const now = run[run.length - 1];
       const at = now ? portalAt(now) : null;
-      if (at && inHole(at)) {
-        const { x, y } = floorPoint(at);
-        layer.fillStyle(REPLAY_SHADE, 1).fillRect(x - 3, y - 3, 6, 6);
-        layer.fillStyle(ink, 1).fillRect(x - 2, y - 2, 4, 4);
-      }
+      return at && inHole(at) ? { at: floorPoint(at), facing: headed(run) } : null;
     };
     along(replay.route, ROUTE_EVERY, ({ x, y }) => {
       layer.fillStyle(REPLAY_SHADE, 1).fillRect(x - 1, y + 1, 2, 1);
@@ -502,9 +514,50 @@ export class ArenaPortalView {
       layer.fillStyle(REPLAY_SHADE, 1).fillRect(x - 1, y + 3, 2, 1);
       layer.fillStyle(CHASE_DASH, 1).fillRect(x - 1, y + 2, 2, 1);
     });
-    // The hunter's walker last: where it is on the player's, it has caught them.
-    head(replay.route, ROUTE_HEAD);
-    head(replay.chase, CHASE_HEAD);
+    const player = head(replay.route);
+    const chaser = head(replay.chase);
+    const chasing = this.source?.chaser?.() ?? null;
+    // Stood still once they are there, for as long as they are talked about.
+    const stride = this.still || replay.done ? null : Math.floor(this.lightMs / REPLAY_STRIDE_MS);
+    if (this.opening) {
+      this.walkers.player = this.walk(this.walkers.player, player, { texture: this.opening.playerTexture }, stride, shown);
+    }
+    // Never on top of the player's figure: caught, it stands at their heel, on the side it came from.
+    const heel = player && chaser ? atTheirHeel(player.at, chaser.at) : (chaser?.at ?? null);
+    this.walkers.chaser = this.walk(this.walkers.chaser, chasing && chaser && heel ? { at: heel, facing: chaser.facing } : null, chasing, stride, shown);
+    if (!chasing && heel) {
+      layer.fillStyle(REPLAY_SHADE, 1).fillRect(heel.x - 3, heel.y - 3, 6, 6);
+      layer.fillStyle(CHASE_HEAD, 1).fillRect(heel.x - 2, heel.y - 2, 4, 4);
+    }
+  }
+
+  /** A figure of the replay stood where its walk has got to, a stride on, or put away where it has nowhere to stand. */
+  private walk(
+    figure: Phaser.GameObjects.Image | null,
+    stands: { readonly at: PortalPoint; readonly facing: Direction } | null,
+    look: { readonly texture: string; readonly sheetColumns?: number } | null,
+    stride: number | null,
+    shown: number,
+  ): Phaser.GameObjects.Image | null {
+    if (!stands || !look) {
+      figure?.setVisible(false);
+      return figure;
+    }
+    const frames = stride === null ? [getIdleFrame(stands.facing, look.sheetColumns)] : getWalkFrames(stands.facing, look.sheetColumns);
+    // Stood on its feet at the middle of the tile, and the one lower down the map in front.
+    const image = figure ?? this.scene.add.image(0, 0, look.texture).setOrigin(0.5, CHARACTER_FEET_PIXEL_Y / CHARACTER_FRAME_HEIGHT).setScrollFactor(0);
+    return image
+      .setTexture(look.texture, frames[(stride ?? 0) % frames.length])
+      .setPosition(stands.at.x, stands.at.y + 3)
+      .setDepth(REPLAY_DEPTH + 0.1 + stands.at.y / 10_000)
+      .setAlpha(shown)
+      .setVisible(true);
+  }
+
+  private putAwayTheReplay(): void {
+    this.replayLayer?.clear().setVisible(false);
+    this.walkers.player?.setVisible(false);
+    this.walkers.chaser?.setVisible(false);
   }
 
   private shut(): void {
@@ -521,7 +574,7 @@ export class ArenaPortalView {
     this.look?.setVisible(false);
     this.lights.forEach((light) => light.image.setVisible(false));
     this.pin?.image.setVisible(false);
-    this.replayLayer?.clear().setVisible(false);
+    this.putAwayTheReplay();
     this.player?.setVisible(false);
     this.partner?.setVisible(false);
     this.plate.setVisible(false);
@@ -536,6 +589,8 @@ export class ArenaPortalView {
     this.lights.forEach((light) => light.image.destroy());
     this.pin?.image.destroy();
     this.replayLayer?.destroy();
+    this.walkers.player?.destroy();
+    this.walkers.chaser?.destroy();
     this.player?.destroy();
     this.partner?.destroy();
     this.plate.destroy();
