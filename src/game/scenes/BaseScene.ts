@@ -1330,7 +1330,7 @@ export class BaseScene extends Phaser.Scene {
    * getting there. `ground` marks a walk a finger asked for onto open ground,
    * which stops where it is if somebody steps into its way.
    */
-  private walkPlan: { readonly steps: Direction[]; readonly then: () => void; readonly ground?: true } | null = null;
+  private walkPlan: { readonly steps: Direction[]; readonly then: () => void; readonly ground?: true; readonly again?: () => void } | null = null;
   /** The ring on the ground where a tapped walk is going (`world/walkMarker.ts`), and the walk it marks. */
   private walkMarker: WalkMarker | null = null;
   private markedPlan: BaseScene['walkPlan'] = null;
@@ -7717,6 +7717,7 @@ export class BaseScene extends Phaser.Scene {
         }
         then();
       },
+      again: () => this.walkThen(goals, facing, then),
     };
   }
 
@@ -7751,6 +7752,14 @@ export class BaseScene extends Phaser.Scene {
     if (plan.ground && this.isBlocked(nextTileFromDirection(this.currentTile, step))) {
       this.walkPlan = null;
       return input;
+    }
+    // And a walk to a door or to somebody goes round them, from here: the step
+    // was spent on walking into them, and all the rest of it came out a tile to
+    // one side, with nothing in front of the player to open.
+    if (plan.again && this.isBlocked(nextTileFromDirection(this.currentTile, step))) {
+      this.walkPlan = null;
+      plan.again();
+      return this.followWalkPlan(input);
     }
     return { up: step === 'up', down: step === 'down', left: step === 'left', right: step === 'right' };
   }
