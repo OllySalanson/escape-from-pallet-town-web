@@ -27,11 +27,11 @@ const FASTEST_BEAT_MS = 430;
 /** How loud a beat is there, as a share of the sound's own loudness. */
 const FAINTEST_BEAT = 0.4;
 /** How dark the edge is there, and how much darker a beat makes it. */
-const FAINTEST_DARK = 0.35;
+const FAINTEST_DARK = 0.45;
 const DARKEST = 0.85;
 const BEAT_DARK = 0.15;
 /** How long the dark takes to come all the way in, and to go. */
-const DARK_IN_MS = 900;
+const DARK_IN_MS = 500;
 const DARK_OUT_MS = 500;
 /** How long one beat's squeeze takes to let go: less than the quickest beat, so each is let go of before the next. */
 const SQUEEZE_MS = 380;
@@ -84,11 +84,11 @@ export class Heart {
 }
 
 /** How far in from the screen's edge the dark reaches, as a share of the way to the middle. */
-const DARK_REACH = 0.62;
+const DARK_REACH = 0.57;
 /** The most of the picture it ever covers, at the very corner. */
-const CORNER_ALPHA = 0.72;
+const CORNER_ALPHA = 0.82;
 /** The steps it is drawn in, dithered from one to the next as FireRed's darks are. */
-const DARK_STEPS = 6;
+const DARK_STEPS = 8;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5] as const;
 
 /**

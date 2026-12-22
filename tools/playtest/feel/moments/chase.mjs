@@ -1,24 +1,35 @@
-// A hunter comes in sight, closes on a player standing still, then the player runs for it.
+// A hunter comes at a player standing still, who runs for it with them close behind, down a long straight run.
 export default async ({ deploy, world, press, wait, film }) => {
   await deploy({ raids: 4, missions: 3, level: 12, starter: 'Charmander' });
   for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 250);
-  await wait(600);
-  await world('(() => { w.runSession.stepsTaken = 99; w.sendHunterForPlayer(0, true); return 1; })()');
-  for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 100);
-  // Away from it, down whichever way has the longest clear run.
-  const run = await world(`(() => {
-    const t = w.currentTile, h = w.hunterPackHere()?.lead(t)?.position ?? t;
-    const ways = [['ArrowUp', 0, -1], ['ArrowDown', 0, 1], ['ArrowLeft', -1, 0], ['ArrowRight', 1, 0]].map(([key, dx, dy]) => {
+  const from = await world(`(() => {
+    const free = (x, y) => w.collisionData[y]?.[x] === false && !w.currentMap.tallGrass[y]?.[x];
+    const at = w.currentTile, runs = [];
+    for (let y = at.y - 60; y <= at.y + 60; y += 1) for (let x = at.x - 60; x <= at.x + 60; x += 1) {
       let clear = 0;
-      while (clear < 9 && w.collisionData[t.y + dy * (clear + 1)]?.[t.x + dx * (clear + 1)] === false) clear += 1;
-      const towards = Math.sign(h.x - t.x) === dx && dx !== 0 && Math.abs(h.x - t.x) >= Math.abs(h.y - t.y) || Math.sign(h.y - t.y) === dy && dy !== 0 && Math.abs(h.y - t.y) > Math.abs(h.x - t.x);
-      return { key, clear: towards ? -1 : clear };
-    });
-    return ways.sort((a, b) => b.clear - a.clear)[0].key;
+      while (clear < 36 && free(x + clear, y) && !w.poisHere().some((p) => p.position.x === x + clear && p.position.y === y)) clear += 1;
+      if (clear === 36) runs.push({ x: x + 7, y, far: Math.abs(x - at.x) + Math.abs(y - at.y) });
+    }
+    return runs.sort((a, b) => a.far - b.far)[0];
+  })()`);
+  await world(`(() => {
+    const { returnLocation, ...rest } = w.raidCarriage();
+    w.scene.start('world', { ...rest, returnLocation: { mapId: w.currentMap.id, position: { x: ${from.x}, y: ${from.y} }, facing: 'left' } });
+    return 1;
+  })()`);
+  await wait(500);
+  for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 100);
+  await world('(() => { w.tryWildEncounter = () => false; w.runSession.stepsTaken = 99; w.sendHunterForPlayer(0, true); return 1; })()');
+  for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 100);
+  // From behind, along the same ground, whichever way they were coming.
+  await world(`(() => {
+    const hunter = w.hunterPackHere().lead(w.currentTile) ?? w.hunterPackHere().hunters[0];
+    Object.assign(hunter, { position: { x: ${from.x} - 7, y: ${from.y} }, step: null });
+    return 1;
   })()`);
   const said = [];
   const note = async () => said.push(await world('w.hunterStepsAway()'));
-  await film(6000, { 500: note, 1500: note, 2400: `+${run}`, 2500: note, 3500: note, 4500: note, 5500: note });
-  await film(30, { 0: `-${run}` });
-  console.log(`ran ${run}; steps away at each second:`, said.join(' '));
+  await film(5400, { 0: note, 600: note, 780: '+ArrowRight', 1200: note, 1800: note, 2400: note, 3600: note, 4800: note });
+  await film(30, { 0: '-ArrowRight' });
+  console.log(`from ${from.x},${from.y}; steps away:`, said.join(' '));
 };

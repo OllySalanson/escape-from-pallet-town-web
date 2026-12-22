@@ -75,6 +75,6 @@ describe('the dark at the edge', () => {
     const corner = darkAt(0, 0, width, height);
     expect(corner).toBeGreaterThan(darkAt(width / 2, 2, width, height));
     // The map is still there under it.
-    expect(corner).toBeLessThan(200);
+    expect(corner).toBeLessThan(215);
   });
 });
