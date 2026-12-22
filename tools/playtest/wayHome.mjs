@@ -11,24 +11,30 @@
 // is watched and what is walked or said are added up apart. Fails if a mission
 // home is more to watch, untouched, than --most seconds.
 //
-//   node tools/playtest/wayHome.mjs <test-mode build url> [--missions=1,2,6] [--most=15] [--only=untouched|mashed] [--shots=<folder>]
+// `--to-the-edge` goes on from there to the pit's edge, by the shortest way and
+// without a pause, so it is the whole of what stands between two raids; and
+// fails if that is more than --most-between seconds.
+//
+//   node tools/playtest/wayHome.mjs <test-mode build url> [--missions=1,2,6] [--most=15] [--only=untouched|mashed] [--to-the-edge [--most-between=25]] [--shots=<folder>]
 //
 // `--shots` keeps a picture of every second of it, up to the end of the film:
 // <folder>/<mission>-<way>-<second>.png.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
-import { GAME, MISSION_LADDER, deploy, sceneIs } from './deploy.mjs';
+import { GAME, MISSION_LADDER, atTheEdge, deploy, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const [base] = args.filter((arg) => !arg.startsWith('--'));
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 if (!base) {
-  throw new Error('usage: wayHome.mjs <test-mode build url> [--missions=1,2,6] [--most=15] [--only=untouched|mashed] [--shots=<folder>]');
+  throw new Error('usage: wayHome.mjs <test-mode build url> [--missions=1,2,6] [--most=15] [--only=untouched|mashed] [--to-the-edge [--most-between=25]] [--shots=<folder>]');
 }
 const missions = (option('missions') ?? '1,2,6').split(',').map(Number);
 const most = Number(option('most') ?? '15');
 const ways = ['untouched', 'mashed'].filter((way) => !option('only') || option('only') === way);
+const toTheEdge = args.includes('--to-the-edge');
+const mostBetween = Number(option('most-between') ?? 'Infinity');
 const shots = option('shots');
 if (shots) mkdirSync(shots, { recursive: true });
 const url = new URL(base);
@@ -58,6 +64,25 @@ const NOW = `(() => {
   if (b.arenaPanel || b.edge) return { what: 'the jump, opened by a press' };
   if (b.watchingABeat || b.escortDue || b.targetTile) return { what: 'a walk with OAK' };
   return { what: 'free', place: b.place.room?.room?.id ?? 'the yard' };
+})()`;
+
+/** A step at a time toward the pit's edge, for a player standing with nothing holding them: in at THE RAID ARENA's door, and up to the rail. */
+const WALK_ON = `(() => {
+  const b = ${GAME}.scene.getScene('base');
+  if (!${GAME}.scene.isActive('base') || !b.ready || b.leaving || b.targetTile || b.walkPlan) return null;
+  const inside = b.place.room?.room; const mat = inside?.mat;
+  const goals = !inside ? b.doors.find((door) => door.id === 'raid-arena').tiles : inside.id === 'raid-arena' ? [{ x: mat.x, y: 0 }] : [mat];
+  const key = (p) => p.x + ',' + p.y; const ways = [['up', 0, -1], ['down', 0, 1], ['left', -1, 0], ['right', 1, 0]];
+  const seen = new Map([[key(b.currentTile), null]]); const queue = [b.currentTile]; let end = null; let near = Infinity;
+  while (queue.length) {
+    const at = queue.shift(); const off = Math.min(...goals.map((goal) => Math.abs(goal.x - at.x) + Math.abs(goal.y - at.y)));
+    if (off < near) { near = off; end = at; }
+    for (const [way, dx, dy] of ways) { const n = { x: at.x + dx, y: at.y + dy }; if (seen.has(key(n)) || n.y < 0 || n.x < 0 || (b.isBlocked(n) && !goals.some((goal) => key(goal) === key(n)))) continue; seen.set(key(n), [way, key(at)]); queue.push(n); }
+  }
+  const steps = []; for (let k = key(end); seen.get(k); k = seen.get(k)[1]) steps.unshift(seen.get(k)[0]);
+  if (steps.length === 0 && mat && key(mat) === key(b.currentTile) && inside.id !== 'raid-arena') steps.push('down');
+  if (steps.length > 0) b.walkPlan = { steps, then: () => undefined };
+  return steps.length;
 })()`;
 
 const browser = await launchBrowser({ window: { width: 1280, height: 720 } });
@@ -147,6 +172,24 @@ try {
         }
         await page.evaluate(`${GAME}.stepFrames(1, ${STEP_MS})`);
       }
+      if (toTheEdge) {
+        beats.at(-1).ms -= freeFor;
+        if (beats.at(-1).ms <= 0) beats.pop();
+        const from = beats.length;
+        for (let ms = 0; !(await page.evaluate(atTheEdge)); ms += STEP_MS) {
+          if (ms > 60_000) throw new Error(`mission ${mission}, ${way}: never got back to the edge`);
+          const now = await page.evaluate(NOW);
+          const what = now.what === 'words' ? 'words' : 'the walk back to the edge';
+          const last = beats.length > from ? beats[beats.length - 1] : null;
+          if (last?.what === what && (last.said === now.said || now.said?.startsWith(last.said.trimEnd()))) Object.assign(last, { said: now.said, ms: last.ms + STEP_MS });
+          else beats.push({ what, said: now.said, ms: STEP_MS });
+          if (await page.evaluate(sceneIs('arenaIntro'))) await page.tap('Escape', 0);
+          else if (now.what === 'words' && (now.waits || way === 'mashed')) await page.tap('Space', 0);
+          else if (now.what !== 'words') await page.evaluate(WALK_ON);
+          await page.evaluate(`${GAME}.stepFrames(1, ${STEP_MS})`);
+        }
+        freeFor = 0;
+      }
       const seconds = (ms) => `${(ms / 1000).toFixed(1)}s`;
       const watched = beats.filter((beat) => WATCHED.has(beat.what)).reduce((sum, beat) => sum + beat.ms, 0);
       const whole = beats.reduce((sum, beat) => sum + beat.ms, 0) - freeFor;
@@ -154,6 +197,12 @@ try {
       console.log(`\nMISSION ${mission} home (${thing}), ${way === 'mashed' ? `SPACE pressed ${presses} times` : `nobody pressing: ${waited} things waited for a press`}`);
       for (const beat of beats) console.log(`  ${seconds(beat.ms).padStart(6)}  ${beat.what}${beat.said ? `: ${beat.said}` : ''}`);
       console.log(`  watched ${seconds(watched)}; out to the film's end ${seconds(toTheFilm)}; out to walking about ${seconds(whole)}`);
+      if (toTheEdge) {
+        const between = beats.reduce((sum, beat) => sum + beat.ms, 0);
+        const film = beats.filter((beat) => beat.what === 'the film').reduce((sum, beat) => sum + beat.ms, 0);
+        console.log(`  between two raids ${seconds(between)}: the film ${seconds(film)}, and ${seconds(between - film)} of everything else`);
+        if (way === 'untouched' && between - film > mostBetween * 1000) tooLong.push(`mission ${mission}: ${seconds(between - film)} between two raids beside the film`);
+      }
       if (!filmed) throw new Error(`mission ${mission}, ${way}: no film came`);
       if (way === 'untouched' && watched > most * 1000) tooLong.push(`mission ${mission}: ${seconds(watched)} to watch`);
       await page.close();
@@ -163,6 +212,6 @@ try {
   await browser.close();
 }
 if (tooLong.length > 0) {
-  console.error(`more than ${most}s: ${tooLong.join('; ')}`);
+  console.error(`too long: ${tooLong.join('; ')}`);
   process.exitCode = 1;
 }
