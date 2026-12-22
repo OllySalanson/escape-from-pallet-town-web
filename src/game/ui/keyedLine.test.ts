@@ -96,7 +96,7 @@ describe('a line naming its keys', () => {
   afterEach(() => resetTouchPlay());
 
   /**
-   * The phone hunt, 5 Dec 2026: on the touch pad the line is one text, and its
+   * The phone hunt, 5 Dec 2026: on the touch pad the line was one text, and its
    * container was never sized, so it was none high. POKéMON JUMP's plate stacks
    * its lines by their heights, and on a phone its "[who plays]" stood under
    * the plate, through the bar running down to the start.
@@ -120,10 +120,10 @@ describe('a line naming its keys', () => {
   // counted when none came.
   it('ends at its last cap when nothing comes after it, and keeps the gap before words that do', () => {
     setTouchPlay(false);
-    // 'PRESS ' is six, and the cap its five letters and two pixels each side.
-    expect(addKeyedLine(measuringScene(), 0, 0, 'PRESS [SPACE]', STYLE).width).toBe(6 + 5 + 4);
-    // Words after the cap: its two clear pixels stand before them.
-    expect(addKeyedLine(measuringScene(), 0, 0, 'PRESS [SPACE] NOW', STYLE).width).toBe(6 + 5 + 4 + 2 + 4);
+    // 'PRESS' is five and its gap four, and the cap its five letters and two pixels each side.
+    expect(addKeyedLine(measuringScene(), 0, 0, 'PRESS [SPACE]', STYLE).width).toBe(5 + 4 + 5 + 4);
+    // Words after the cap stand as far from it as the words before it do.
+    expect(addKeyedLine(measuringScene(), 0, 0, 'PRESS [SPACE] NOW', STYLE).width).toBe(5 + 4 + 5 + 4 + 4 + 3);
   });
 
   // The phone hunt, 6 Dec 2026: POKéMON JUMP was up when a touch started touch
@@ -133,22 +133,50 @@ describe('a line naming its keys', () => {
     setTouchPlay(false);
     const line = addKeyedLine(measuringScene(), 0, 0, '[SPACE] jump · [ESC] stop', STYLE, [0.5, 0]);
     const parts = () => (line.container as unknown as { list: { text?: string }[] }).list.filter((part) => part.text !== undefined).map((part) => part.text);
-    expect(parts()).toEqual(['SPACE', ' jump · ', 'ESC', ' stop']);
+    expect(parts()).toEqual(['SPACE', 'jump', '·', 'ESC', 'stop']);
     const capped = line.width;
 
     setTouchPlay(true);
-    expect(parts()).toEqual(['[SPACE] jump · [ESC] stop']);
-    expect(line.width).toBe('[SPACE] jump · [ESC] stop'.length);
+    expect(parts()).toEqual(['OK', 'jump', '·', 'BACK', 'stop']);
+    expect(line.width).toBe(capped - 'SPACE'.length + 'OK'.length - 'ESC'.length + 'BACK'.length);
     expect(line.container.width).toBe(line.width);
 
     setTouchPlay(false);
-    expect(parts()).toEqual(['SPACE', ' jump · ', 'ESC', ' stop']);
+    expect(parts()).toEqual(['SPACE', 'jump', '·', 'ESC', 'stop']);
     expect(line.width).toBe(capped);
 
     // Gone from the scene, it is never drawn again.
     (line.container as unknown as { destroy(): void }).destroy();
     setTouchPlay(true);
-    expect(parts()).toEqual(['SPACE', ' jump · ', 'ESC', ' stop']);
+    expect(parts()).toEqual(['SPACE', 'jump', '·', 'ESC', 'stop']);
+  });
+
+  // Olly, 22 Dec 2026, of the lettering on every screen: a cap stood off its
+  // own words and the dot leaned on them, "SPACE  jump·ESC".
+  it('spaces a line evenly, whatever it was typed with: words close to their own cap, the dot halfway between two keys', () => {
+    setTouchPlay(false);
+    const drawn = (line: string): { text: string; from: number; to: number }[] =>
+      (addKeyedLine(measuringScene(), 0, 0, line, STYLE).container as unknown as { list: { text?: string; x: number; width: number }[] }).list
+        .filter((part) => part.text !== undefined)
+        .map((part) => ({ text: part.text!, from: part.x, to: part.x + part.width }));
+    const [space, jump, dot, esc, stop] = drawn('[SPACE] jump · [ESC] stop');
+    // A cap's two pixels of paper stand between its letters and its edge.
+    const close = jump.from - space.to - 2;
+    expect(stop.from - esc.to - 2).toBe(close);
+    expect(dot.from - jump.to).toBe(esc.from - 2 - dot.to);
+    expect(dot.from - jump.to).toBeGreaterThan(close);
+    // Two keys with no dot between them stand further apart still.
+    const [, turn, x] = drawn('[R] turn   [X] put away');
+    expect(x.from - 2 - turn.to).toBeGreaterThan(dot.from - jump.to);
+  });
+
+  it("caps the pad's own buttons, and says a letter key by the word on its button", () => {
+    setTouchPlay(true);
+    const said = (line: string) => (addKeyedLine(measuringScene(), 0, 0, line, STYLE).container as unknown as { list: { text?: string }[] }).list.flatMap((part) => part.text ?? []);
+    expect(said('[ARROWS] choose · [SPACE] select')).toEqual(['D-PAD', 'choose', '·', 'OK', 'select']);
+    expect(said('[SPACE] again · [TAB] who plays · [ESC] leave')).toEqual(['OK', 'again', '·', 'WHO PLAYS', '·', 'BACK', 'leave']);
+    expect(said('[ESC] back')).toEqual(['BACK']);
+    expect(said('[Q][E] box')).toEqual(['< BOX >']);
   });
 
   // THE COIN TELESCOPE's bar, 5 Dec 2026: words with no outline are no taller
@@ -169,7 +197,7 @@ describe('a line naming its keys', () => {
     const scene = measuringScene('1');
     const wordsAt = (line: string): number => {
       const drawn = addKeyedLine(scene, 0, 0, line, STYLE).container as unknown as { list: { text?: string; x: number }[] };
-      return drawn.list.find((part) => part.text === ' THING')!.x;
+      return drawn.list.find((part) => part.text === 'THING')!.x;
     };
     expect(wordsAt('[1] THING')).toBe(wordsAt('[2] THING'));
     expect(wordsAt('[1] THING')).toBe(wordsAt('[4] THING'));

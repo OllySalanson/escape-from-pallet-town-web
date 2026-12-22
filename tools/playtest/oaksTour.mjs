@@ -113,6 +113,13 @@ const mission = Number(option('mission') ?? '1');
 // A build from before the tour went on: photograph what it does, and check nothing.
 const before = args.includes('--before');
 const ownWay = args.includes('--own-way');
+// His four goodbyes, one further on at every mission from the third (`OAK_GOODBYES`).
+const oakIsOff = [
+  /^OAK: "I'm off back to my lab\. Well done!"$/,
+  /^OAK: "I'm off! I left the kettle on\."$/,
+  /^OAK: "I'm off for a sit down\. Keep it up!"$/,
+  /^OAK: "I'm off to feed my POKéMON\. Good work!"$/,
+][Math.max(0, mission - 3) % 4];
 const reloadMidWalk = args.includes('--reload');
 // --name=ASH answers the name screen with a name rather than LATER (the local stand-in's, never sent anywhere).
 const typedName = option('name');
@@ -285,7 +292,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
   /^OAK: "You've got .*! Come on, this way!"$/,
   /^You handed over /,
   ...(mission < LADDER.length
-    ? [/^OAK: "(?!I'm off back to my lab)[^"]*"$/, /^OAK: "I'm off back to my lab\. Well done!"$/]
+    ? [/^OAK: "(?!I'm off)[^"]*"$/, oakIsOff]
     : [/^OAK: "That was the last of the cloud! The whole harbour, awake again\."$/, /^OAK: "And every one of them has you to thank\. (?:Now, to the telescope!|I'll be in my lab!)"$/]),
 ]);
 

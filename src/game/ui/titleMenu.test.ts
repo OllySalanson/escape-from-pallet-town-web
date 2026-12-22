@@ -126,7 +126,7 @@ describe('the title menu', () => {
     expect(menu.initial).toBe('keep-raid');
     expect(menu.choices.map((choice) => choice.id)).toEqual(['keep-raid', 'give-up']);
     expect(menu.choices[1].detail).toBe('COSTS THE SAME AS LOSING IT');
-    expect(titleHint(menu, menu.initial)).toBe('[ESC] KEEPS IT');
+    expect(titleHint(menu, menu.initial)).toBe('[ESC] keeps it');
   });
 
   it('moves the cursor up and down by rows, over enabled choices only, and stops at the ends', () => {
@@ -176,11 +176,11 @@ describe('the title menu', () => {
   it('promises the saved game is untouched, where the promise fits', () => {
     const menu = titleMenu(GAME);
 
-    expect(titleHint(menu, 'playtest')).toMatch(/UNTOUCHED/);
-    expect(titleHint(menu, 'maker')).toBe('DRAW YOUR OWN RAID MAP');
-    expect(titleHint(menu, 'continue')).toBe('[ARROWS] CHOOSE · [SPACE] SELECT');
-    expect(titleHint(eraseMenu(), 'keep')).toBe('[ESC] KEEPS IT');
-    expect(titleHint(playtestMenu(), 'resume-playtest')).toBe('[ESC] GOES BACK');
+    expect(titleHint(menu, 'playtest')).toMatch(/untouched/);
+    expect(titleHint(menu, 'maker')).toBe('Draw your own raid map.');
+    expect(titleHint(menu, 'continue')).toBe('[ARROWS] choose · [SPACE] select');
+    expect(titleHint(eraseMenu(), 'keep')).toBe('[ESC] keeps it');
+    expect(titleHint(playtestMenu(), 'resume-playtest')).toBe('[ESC] goes back');
   });
 
   it('says what the explorer run is before a browser that has never played one starts it, starting on BACK', () => {
@@ -190,8 +190,8 @@ describe('the title menu', () => {
     expect(menu.question).toMatch(/NOT THE GAME/);
     expect(menu.initial).toBe('back');
     expect(menu.choices.map((choice) => choice.id)).toEqual(['fresh-playtest', 'back']);
-    expect(titleHint(menu, 'fresh-playtest')).toBe('LV 99 TEAM · WHOLE MAP OPEN · NOTHING COUNTS');
-    expect(titleHint(menu, 'back')).toBe('[ARROWS] CHOOSE · [SPACE] SELECT');
+    expect(titleHint(menu, 'fresh-playtest')).toBe('A Lv 99 team, the whole map, and nothing counts.');
+    expect(titleHint(menu, 'back')).toBe('[ARROWS] choose · [SPACE] select');
   });
 
   it('asks which explorer run, starting on the one already going', () => {

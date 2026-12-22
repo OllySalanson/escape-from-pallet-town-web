@@ -76,6 +76,9 @@ export function lookingUp(ms: number, { from, length, up, yaw = 0 }: LookingUp, 
   return { camera: { ...camera, horizon: camera.horizon + lift * screen.height * up }, down, up: lift };
 }
 
+/** Which way one point of the map is from another, as a view looks (0 is up the map, turning right), and the nearest way to turn to face it. */
+export const wayTo = (from: Spot, to: Spot): number => Math.atan2(to.x - from.x, from.y - to.y);
+
 /** The map as the raid draws it, with this point of it in the middle of the screen. */
 export const mapView = (middle: Spot, { height }: Screen): LandView => ({ x: middle.x, y: middle.y, yaw: 0, size: 1, row: height / 2, tilt: 1, back: FAR });
 
@@ -248,11 +251,45 @@ export class LandPainter {
     }
   }
 
+  /**
+   * The colour out of everything painted so far, in sixteenths, but for the ground
+   * round here: as the last seconds of a raid have it on its own map (`ui/ColourDrain.ts`).
+   */
+  public drain(gone: number, { x, y, radius }: Spot & { readonly radius: number }): void {
+    const { width, height, inks } = this;
+    for (let row = 0, at = 0; row < height; row += 1) {
+      const down = (row + 0.5 - y) ** 2;
+      for (let column = 0; column < width; column += 1, at += 1) {
+        const away = (column + 0.5 - x) ** 2 + down;
+        const amount = away >= radius * radius ? gone : Math.round((gone * Math.max(0, Math.round(((Math.sqrt(away) / radius) * 2 - 1) * 4))) / 4);
+        if (amount > 0) {
+          const colour = inks[at];
+          const grey = ((colour & 255) * 77 + ((colour >>> 8) & 255) * 150 + ((colour >>> 16) & 255) * 29) >>> 8;
+          inks[at] = into(colour, 0xff000000 | (grey << 16) | (grey << 8) | grey, amount);
+        }
+      }
+    }
+  }
+
   public dot(x: number, y: number, size: number, colour: number): void {
     const left = Math.max(0, Math.round(x));
     const right = Math.min(this.width, Math.round(x) + size);
     for (let row = Math.max(0, Math.round(y)); right > left && row < Math.min(this.height, Math.round(y) + size); row += 1) {
       this.inks.fill(colour, row * this.width + left, row * this.width + right);
+    }
+  }
+
+  /** A light round a point of the screen, in rings, `strength` 0 to 1. */
+  public glow(x: number, y: number, reach: number, colour: number, strength: number): void {
+    const { width, height, inks } = this;
+    for (let row = Math.max(0, Math.floor(y - reach)); row < Math.min(height, y + reach); row += 1) {
+      for (let column = Math.max(0, Math.floor(x - reach)); column < Math.min(width, x + reach); column += 1) {
+        const near = (1 - Math.hypot(column - x, row - y) / reach) * strength + (DITHER[(row & 3) * 4 + (column & 3)] - 0.5) * 0.16;
+        if (near > 0.06) {
+          const at = row * width + column;
+          inks[at] = into(inks[at], colour, near > 0.5 ? 9 : near > 0.28 ? 6 : 3);
+        }
+      }
     }
   }
 

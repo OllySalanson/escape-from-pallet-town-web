@@ -571,6 +571,18 @@ export const SOUND_EFFECTS = {
     // higher air coming in over it as the fall gathers.
     tones: [held(noise(420, 1.6, 0.05)), held(noise(1200, 1.35, 0.035, 0.25)), held(noise(2800, 0.95, 0.024, 0.65))],
   },
+  liftedAway: {
+    channel: 'hall',
+    moment: 'A raid lost: up off the ground and away from the valley, with what was dropped left shining in it (`moments/theRise.ts`)',
+    // The dive's own wind the other way: wide open as they go by, and closing as the valley gets small.
+    tones: [held(sweep(noise(2200, 1.1, 0.042), 380))],
+  },
+  leftShining: {
+    channel: 'world',
+    moment: 'A raid lost: the bag they dropped is a spark in the valley, and the next raid can go back for it (`moments/theRise.ts`)',
+    // The ride home's bell, higher and further off, and not come to rest: there is something still to do.
+    tones: [tri(988, 0.05, 0.05), tri(1480, 0.4, 0.046, 0.06)],
+  },
   planetLooms: {
     channel: 'hall',
     moment: "TEAM PLANET's ship comes down over the town in a film, or goes over a raid (`moments/shipOver.ts`)",
@@ -788,9 +800,9 @@ export const SOUND_EFFECTS = {
     // The sting that somebody has seen you goes up, B to E. This has the same E, in glass, and falls from it to B flat.
     tones: [
       ...[0, 0.03, 0.065, 0.105, 0.155, 0.215, 0.29].map((at, tick) => noise(3400 - tick * 220, 0.026, 0.07, at)),
-      tri(1319, 0.5, 0.038, 0.2), tri(2637, 0.3, 0.011, 0.2),
+      tri(1319, 0.5, 0.042, 0.2),
       // Two of them a shade apart, which is what makes it shiver.
-      tri(932, 0.8, 0.034, 0.5), tri(939, 0.8, 0.026, 0.5), tri(1865, 0.45, 0.009, 0.5),
+      tri(932, 0.8, 0.034, 0.5), tri(939, 0.8, 0.026, 0.5),
     ],
   },
   loreleiIce: {
@@ -798,9 +810,9 @@ export const SOUND_EFFECTS = {
     moment: "LORELEI's ice runs along the ground to you, and bursts up round you",
     tones: [
       held(sweep(noise(500, 0.52, 0.032), 2600)),
-      ...[0, 0.1, 0.185, 0.26, 0.32, 0.37, 0.415, 0.455, 0.49].map((at, tick) => noise(3000 + tick * 200, 0.035, 0.035 + tick * 0.004, at)),
-      noise(5200, 0.14, 0.055, 0.52), noise(1500, 0.24, 0.07, 0.52), tri(98, 0.2, 0.08, 0.52),
-      ...run([1319, 1568, 1865, 2217], 0.09, 0.022, 0.035, 'triangle').map((tone) => ({ ...tone, delay: (tone.delay ?? 0) + 0.54 })),
+      ...[0, 0.1, 0.185, 0.26, 0.32, 0.37, 0.415, 0.455, 0.49].map((at, tick) => noise(3000 + tick * 200, 0.028, 0.035 + tick * 0.004, at)),
+      noise(5200, 0.14, 0.04, 0.52), noise(1500, 0.24, 0.05, 0.52), tri(98, 0.2, 0.06, 0.52),
+      ...run([932, 1109, 1319, 1568], 0.09, 0.022, 0.035, 'triangle').map((tone) => ({ ...tone, delay: (tone.delay ?? 0) + 0.54 })),
     ],
   },
   heartbeat: {

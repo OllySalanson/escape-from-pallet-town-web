@@ -4,6 +4,7 @@ import { ICON_SIZE } from './icons';
 import { RIBBON_EDGE, RIBBON_TAIL_REACH } from './missionRibbonArt';
 import { WIRELESS_PIN_SIZE, WIRELESS_WINDOW } from './oakWirelessArt';
 import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from './screenType';
+import { BIG_SPEECH } from './speechBox';
 
 /**
  * The room the wireless's paper window has for words (`ui/OakWireless.ts`),
@@ -45,12 +46,12 @@ export function wirelessTextWidth(text: string, fontSize: string = DIALOG_FONT_S
 }
 
 /** How many rows a line takes at a width, wrapped at its spaces as a canvas line is. */
-export function wirelessRows(say: string, width: number): number {
-  const space = wirelessTextWidth(' ');
+export function wirelessRows(say: string, width: number, fontSize: string = DIALOG_FONT_SIZE): number {
+  const space = wirelessTextWidth(' ', fontSize);
   let rows = 1;
   let left = width;
   for (const word of say.split(' ')) {
-    const wide = wirelessTextWidth(word);
+    const wide = wirelessTextWidth(word, fontSize);
     if (wide + space > left && left < width) {
       rows += 1;
       left = width;
@@ -83,14 +84,29 @@ export function wirelessSays(ways: readonly string[], besideTeam = false): strin
  * to do about it, with no empty row left under them.
  */
 export function wirelessLaidOut(say: string, besideTeam = false): string {
-  const width = besideTeam ? WIRELESS_WORDS_WIDTH - WIRELESS_TEAM_WIDTH : WIRELESS_WORDS_WIDTH;
-  if (wirelessRows(say, width) > WIRELESS_ROWS) {
+  return laidOut(say, besideTeam ? WIRELESS_WORDS_WIDTH - WIRELESS_TEAM_WIDTH : WIRELESS_WORDS_WIDTH, DIALOG_FONT_SIZE);
+}
+
+/**
+ * Oak's line on a phone, where people speak in `BIG_SPEECH` (`speechBox.ts`):
+ * laid out as the window's is, and in a third row when two do not hold it. The
+ * words are never made smaller to fit: whoever cannot read them small is who
+ * they are big for.
+ */
+export function oakSpeaksBig(say: string, width: number): string {
+  return laidOut(say, width, BIG_SPEECH);
+}
+
+function laidOut(say: string, width: number, fontSize: string): string {
+  const rowsAt = (text: string): number => wirelessRows(text, width, fontSize);
+  const widthOf = (text: string): number => wirelessTextWidth(text, fontSize);
+  if (rowsAt(say) > WIRELESS_ROWS) {
     return say;
   }
   const words = say.split(' ');
   const cutAfter = (count: number): readonly [string, string] => [words.slice(0, count).join(' '), words.slice(count).join(' ')];
-  const whole = ([top, bottom]: readonly [string, string]): boolean => wirelessTextWidth(top) <= width && wirelessTextWidth(bottom) <= width;
-  const uneven = ([top, bottom]: readonly [string, string]): number => Math.abs(wirelessTextWidth(top) - wirelessTextWidth(bottom));
+  const whole = ([top, bottom]: readonly [string, string]): boolean => widthOf(top) <= width && widthOf(bottom) <= width;
+  const uneven = ([top, bottom]: readonly [string, string]): number => Math.abs(widthOf(top) - widthOf(bottom));
   const bySentence = words
     .slice(0, -1)
     .flatMap((word, index) => (/[.!?]$/.test(word) ? [cutAfter(index + 1)] : []))
@@ -99,12 +115,12 @@ export function wirelessLaidOut(say: string, besideTeam = false): string {
   if (bySentence) {
     return bySentence.join('\n');
   }
-  if (wirelessRows(say, width) < WIRELESS_ROWS) {
+  if (rowsAt(say) < WIRELESS_ROWS) {
     return say;
   }
   // Where the canvas breaks it: as many words as the first row holds.
   let held = 1;
-  while (held < words.length - 1 && wirelessTextWidth(words.slice(0, held + 1).join(' ')) <= width) {
+  while (held < words.length - 1 && widthOf(words.slice(0, held + 1).join(' ')) <= width) {
     held += 1;
   }
   const alone = words.length - held === 1 && held > 1;
@@ -134,4 +150,9 @@ export function wirelessStepsLabel(
     WIRELESS_TOP_GAP;
   const unit = steps === 1 ? 'step' : 'steps';
   return [`${steps} ${unit} away`, `${steps} ${unit}`].find((label) => taken + wirelessTextWidth(label, CHIP_FONT_SIZE) <= WIRELESS_WORDS_WIDTH) ?? '';
+}
+
+/** How far, on a line of its own (`OakWireless` on a phone): nothing where there is no way to walk it. */
+export function wirelessFarLabel(steps: number | undefined): string {
+  return steps === undefined ? '' : `${steps} ${steps === 1 ? 'step' : 'steps'} away`;
 }

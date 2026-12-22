@@ -240,8 +240,8 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
   // The non-gamer pass, 6 Dec 2026: the first screen of a new game said to
   // walk up to a ball and named no key to walk with.
   it('are walked up to by a line that names the keys for walking and for taking one', () => {
-    expect(CHOOSING_HINT).toMatch(/^\[ARROWS\] WALK /);
-    expect(CHOOSING_HINT).toMatch(/PRESS \[SPACE\]$/);
+    expect(CHOOSING_HINT).toMatch(/^\[ARROWS\] walk /);
+    expect(CHOOSING_HINT).toMatch(/press \[SPACE\]$/);
   });
 
   it('are said over in boxes that hold, whatever the player is called', () => {

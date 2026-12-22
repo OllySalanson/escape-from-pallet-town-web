@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Inked } from './inks';
 import { standLandUp, type LandSource } from './landStanding';
-import { LegendPainter, birdDoes, legendLandsAt, legendMs, legendShadow, wayTo, type LegendKit } from './legendLands';
+import { wayTo } from './landPaint';
+import { LegendPainter, birdDoes, legendLandsAt, legendMs, legendShadow, type LegendKit } from './legendLands';
 
 const SCREEN = { width: 160, height: 90 };
 const SIZE = 64;

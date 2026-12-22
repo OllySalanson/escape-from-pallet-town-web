@@ -4,6 +4,7 @@ import { GAME_FONT } from './gameFont';
 import { CHIP_FONT_SIZE, CLOCK_FONT_SIZE, DIALOG_FONT_SIZE } from './screenType';
 import { overlaps, type Rect } from './labelPlacement';
 import { UI } from './uiPalette';
+import { speaksBig } from './speechBox';
 import { PLACE_BOARD_PADDING, drawPlaceBoard } from './placeBoard';
 import type { PlacePlate, RaidClockTone, RaidClockView, RivalAceView } from '../scenes/raidHud';
 import { POKEMON_ICON_SIZE, POKEMON_ICON_TEXTURE, isFigureSpecies, pokemonIconFrames } from '../world/pokemonFigures';
@@ -52,25 +53,19 @@ const WINDOW_BORDER = UI.frameLine.value;
 const EDGE_MARGIN = 4;
 
 /**
- * The fewest CSS pixels one of the clock's or the compass's own pixels is
- * drawn across. On a phone the game's pixel is one CSS pixel (held upright) or
- * a little more (on its side), so the compass was seventeen of them - under
- * three millimetres, smaller than a grain of rice - and the clock's figures not
- * much taller (the launch morning's call, 11 Dec 2026). A desktop's is two or
- * more, where both always read.
- */
-export const INSTRUMENT_MIN_CSS_PIXEL = 2;
-
-/**
  * How many times over the clock and the compass are drawn - the corner's
  * instrument - on a stage drawn `stageZoom` CSS pixels a game pixel: twice
- * wherever a game pixel is smaller than `INSTRUMENT_MIN_CSS_PIXEL`, else once.
+ * wherever a game pixel is smaller than `READABLE_ZOOM`, else once. On a phone
+ * a game pixel is one CSS pixel (held upright) or a little more (on its side),
+ * so the compass was seventeen of them - under three millimetres, smaller than a
+ * grain of rice - and the clock's figures not much taller (the launch morning's
+ * call, 11 Dec 2026).
  * Only the instrument: the map is drawn as it always was, so a hunter is seen
  * coming from as far off as before, and the left column's chips keep the size
  * the harbour's own board and lines have on the same phone.
  */
 export function instrumentScale(stageZoom: number | undefined): number {
-  return stageZoom !== undefined && stageZoom > 0 && stageZoom < INSTRUMENT_MIN_CSS_PIXEL ? 2 : 1;
+  return speaksBig(stageZoom) ? 2 : 1;
 }
 
 /**
@@ -640,26 +635,29 @@ export class RaidHud {
     this.giftText?.setVisible(false);
   }
 
+  /**
+   * Left up over a raid that has run out of time, whatever is drawn over the
+   * world from this depth on, and gone into the dark with it: the clock at
+   * GET OUT 0:00 is the last thing it ever says (`moments/theRise.ts`).
+   */
+  public goesDark(over: number, [from, to]: readonly [from: number, to: number]): void {
+    const pieces = this.pieces();
+    pieces.forEach((piece) => piece.setDepth(over + piece.depth));
+    this.scene.tweens.add({ targets: pieces, alpha: 0, delay: from, duration: to - from });
+  }
+
   public destroy(): void {
-    this.frames.destroy();
-    this.instrument.destroy();
-    this.boardFrame.destroy();
-    this.clockText.destroy();
-    this.placeText.destroy();
-    this.weatherText.destroy();
-    this.friendText.destroy();
-    this.raceText.destroy();
-    this.standsText.destroy();
-    this.foundText.destroy();
-    this.priceText?.destroy();
-    this.clockWordsText?.destroy();
-    this.giftText?.destroy();
-    this.foundPicture?.destroy();
-    this.jarRoom?.destroy();
-    this.jarFill?.destroy();
-    this.foundFlyer?.destroy();
-    this.compassPicture?.destroy();
-    this.acePicture?.destroy();
+    this.pieces().forEach((piece) => piece.destroy());
+  }
+
+  /** Everything of it there is to draw so far. */
+  private pieces(): (Phaser.GameObjects.Graphics | Phaser.GameObjects.Text | Phaser.GameObjects.Image)[] {
+    return [
+      this.frames, this.instrument, this.boardFrame,
+      this.clockText, this.placeText, this.weatherText, this.friendText, this.raceText, this.standsText, this.foundText,
+      this.priceText, this.clockWordsText, this.giftText,
+      this.foundPicture, this.jarRoom, this.jarFill, this.foundFlyer, this.compassPicture, this.acePicture,
+    ].filter((piece) => piece !== undefined);
   }
 
   /**

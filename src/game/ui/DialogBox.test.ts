@@ -37,6 +37,16 @@ class FakeText {
   public getWrappedText(value: string = this.text): string[] {
     return wrap(value);
   }
+  public fontSize = '';
+  public setFontSize(value: string): this {
+    this.fontSize = value;
+    return this;
+  }
+  public wordWrapWidth = 0;
+  public setWordWrapWidth(value: number): this {
+    this.wordWrapWidth = value;
+    return this;
+  }
   public setOrigin(): this {
     return this;
   }
@@ -71,6 +81,9 @@ vi.mock('phaser', () => ({
         }
         public setVisible(value: boolean): this {
           this.visible = value;
+          return this;
+        }
+        public setPosition(): this {
           return this;
         }
       },
@@ -172,6 +185,41 @@ describe('DialogBox', () => {
     expect(box.linesLeft).toEqual(['Last.']);
     read();
     expect(box.linesLeft).toEqual([]);
+  });
+
+  it('fits another screen in the middle of a talk: its words at that size, and the same words up', () => {
+    const { box, shown, read } = baseBox();
+    const words = (box as unknown as { textObject: FakeText }).textObject;
+    box.showMessages(['First.', 'You lie down in your own bed.', 'Last.']);
+    read();
+    box.update(200);
+    const typed = shown();
+    expect(typed.length).toBeGreaterThan(2);
+
+    box.fit({ x: 4, y: 8, width: 366, height: 80, padding: 8, paddingHorizontal: 10, fontSize: '25px', promptInset: 4 });
+    expect(words.fontSize).toBe('25px');
+    expect(words.wordWrapWidth).toBe(346);
+    // Typed on from where it was, not said again.
+    expect(shown().length).toBeGreaterThanOrEqual(typed.length - 1);
+    expect(box.boxText).toBe('You lie down in your own bed.');
+    expect(box.linesLeft).toEqual(['You lie down in your own bed.', 'Last.']);
+    expect(read()).toBe(true);
+    box.skip();
+    expect(shown()).toBe('Last.');
+    expect(read()).toBe(false);
+  });
+
+  it('reads a line again from its start where the new box shares it out another way', () => {
+    const { box, shown } = baseBox();
+    const long = 'KANTO TONIGHT: BLUE, grandson of PROFESSOR OAK, tells our reporter he is never far behind.';
+    box.showMessages([long]);
+    box.skip();
+    box.advance();
+    box.skip();
+    // Room for every row of it: one box, and all of it.
+    box.fit({ x: 0, y: 0, width: 232, height: 200, padding: 10, fontSize: '14px' });
+    expect(shown()).toBe(long);
+    expect(box.boxesLeft).toBe(1);
   });
 
   it('puts a line that fits up whole, in one box', () => {
