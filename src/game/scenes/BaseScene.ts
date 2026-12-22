@@ -72,6 +72,7 @@ import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArr
 import { PartnerArrival } from '../ui/PartnerArrival';
 import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER } from '../feel/handedOver';
 import { HAT_WORN, SUN_HAT } from '../feel/hatWorn';
+import { CAME_BACK, headGoes } from '../feel/cameBack';
 import { comesOutAt, HELD_HIGHER, heldUp, looksAt, NEW_FRIEND, turnsTo } from '../feel/newFriend';
 import { FRIEND_MIDDLE_Y, NewFriend } from '../ui/NewFriend';
 import { handsOut, looksBetween, standsBeside } from '../feel/tradedAcross';
@@ -384,7 +385,7 @@ import {
   type PartnerHost,
 } from '../base/partnerFigure';
 import { WAVE_SHOWN_MS } from '../harbour/harbourLink';
-import { DAY_CARE_KEEPER, PEN_HOME, PEN_RESIDENTS, nextPenTile } from '../base/dayCarePen';
+import { DAY_CARE_KEEPER, DAY_CARE_PEN, PEN_HOME, PEN_RESIDENTS, nextPenTile } from '../base/dayCarePen';
 import {
   checkOnLines,
   DAY_CARE_OFFER_LINES,
@@ -572,6 +573,7 @@ import { openKnockScreen, type LetIn } from '../ui/KnockOverlay';
 import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
 import { ChoicePrompt, lastPromptAnswer, type ChoicePicture, type ChoicePromptOptions } from '../ui/ChoicePrompt';
 import { drawKitPlates } from '../ui/kitPlates';
+import { CameBack } from '../ui/CameBack';
 import { openFavourList } from '../ui/FavourListOverlay';
 import {
   PLAYTEST_BOARD_NAME,
@@ -982,6 +984,8 @@ export interface BaseSceneData {
   readonly saidBy?: GridPosition;
   /** A trade just made, seen to be made while `said` is read (`feel/tradedAcross.ts`). */
   readonly traded?: TradeMade;
+  /** Taken back from THE DAY-CARE, and seen to come while `said` is read (`feel/cameBack.ts`). */
+  readonly cameBack?: Pick<TradeMade['got'], 'speciesId' | 'isShiny'>;
   /**
    * Opened by the title's CONTINUE: the game is picked up where it was left,
    * which for a game whose next step is the jump is at THE RAID ARENA's rail
@@ -1529,6 +1533,7 @@ export class BaseScene extends Phaser.Scene {
   /** A Pokemon somebody is giving away, out of its ball beside them. */
   private newFriend: NewFriend | undefined;
   private tradedAcross: TradedAcross | undefined;
+  private cameBack: CameBack | undefined;
   /** The partner going on JOY's machine and coming off it, while her counter has the player (`feel/joysBall.ts`). */
   private joysBall: JoysBall | null = null;
   /** Whether Joy has the team, so nobody healed is let out before she hands them back. */
@@ -2121,6 +2126,7 @@ export class BaseScene extends Phaser.Scene {
     this.arrival = null;
     this.handed = null;
     this.newFriend = undefined;
+    this.cameBack = undefined;
     this.tradedAcross = undefined;
     this.joysBall = null;
     this.teamOnTheMachine = false;
@@ -2677,6 +2683,8 @@ export class BaseScene extends Phaser.Scene {
       const speaker = room ? room.keeper?.position : (data.saidBy ?? DAY_CARE_KEEPER.position);
       if (data.traded && speaker) {
         this.sayTraded(data.said, speaker, data.traded, turnsToYou);
+      } else if (data.cameBack && speaker) {
+        this.sayCameBack(data.said, speaker, data.cameBack, turnsToYou);
       } else {
         this.say(data.said, speaker ? [speaker] : [], turnsToYou);
       }
@@ -2824,6 +2832,9 @@ export class BaseScene extends Phaser.Scene {
     }
     this.newFriend?.update(deltaMs);
     this.tradedAcross?.update(deltaMs);
+    if (this.cameBack?.update(deltaMs) === false) {
+      this.cameBack = undefined;
+    }
     if (this.theCast && !this.theCast.update(deltaMs)) {
       this.theCast = undefined;
     }
@@ -6737,6 +6748,60 @@ export class BaseScene extends Phaser.Scene {
         ball: { texture: BASE_SHEET_SOURCE.source.textureKey, frame: this.ballFrame() },
         tile,
         seat: { ground: { x: tile.x * TILE_SIZE, y: tile.y * TILE_SIZE }, hands: handsOut(him, tile, TILE_SIZE), ...looksBetween(tile, him, you), comesBack },
+      },
+      this.still,
+    );
+  }
+
+  /** One taken back from THE DAY-CARE, over the fence and on to you as he says so (`feel/cameBack.ts`). */
+  private sayCameBack(said: readonly string[], him: GridPosition, back: NonNullable<BaseSceneData['cameBack']>, then?: () => void): void {
+    this.comesOverTheFence(him, back);
+    this.say(
+      said,
+      [him],
+      () => {
+        this.cameBack?.letsYouUp();
+        then?.();
+      },
+      (index) => {
+        if (index > 0) {
+          this.cameBack?.lands();
+        }
+      },
+    );
+  }
+
+  private comesOverTheFence(him: GridPosition, { speciesId, isShiny }: NonNullable<BaseSceneData['cameBack']>): void {
+    const species = getSpeciesById(speciesId);
+    if (!CAME_BACK || !species || !isFollowerSpecies(species.id) || !this.textures.exists(followerTextureKey(species.id))) {
+      return;
+    }
+    const you = this.currentTile;
+    const isOpen = (tile: GridPosition): boolean => !this.isBlocked(tile) && !this.someoneElseOn(tile);
+    // Standing by you and nobody knocked over, with less motion asked for.
+    const from = this.still ? standsBeside(you, him, isOpen) : PEN_HOME;
+    if (!from) {
+      return;
+    }
+    const onTheGround = (tile: GridPosition) => ({ x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: (tile.y + 1) * TILE_SIZE });
+    this.cameBack = new CameBack(
+      this,
+      {
+        who: { species: species.id, dexId: species.dexId, isShiny },
+        seat: {
+          from: onTheGround(from),
+          you: onTheGround(you),
+          fenceX: (you.x < DAY_CARE_PEN.x ? DAY_CARE_PEN.x + 0.5 : DAY_CARE_PEN.x + DAY_CARE_PEN.width - 0.5) * TILE_SIZE,
+          head: headGoes(you, PEN_HOME.x, isOpen),
+        },
+        player: {
+          texture: this.playerTexture,
+          setVisible: (visible) => {
+            this.player.setVisible(visible);
+            this.playerHeadMark.setVisible(visible);
+          },
+        },
+        onLanding: () => this.partner?.hop(),
       },
       this.still,
     );
@@ -15567,6 +15632,7 @@ export class BaseScene extends Phaser.Scene {
             savedGame: this.saveManager.load() ?? this.savedGame,
             at: { ...this.currentTile },
             said: takenBackReport(taken),
+            cameBack: { speciesId: stay.pokemon.base.id, isShiny: stay.pokemon.shiny },
           },
           'interiorLeave',
         );
