@@ -1567,7 +1567,7 @@ function fitMomentStage(stage: HTMLElement): void {
   const loss = stage.hasAttribute('data-loss-stage');
   const wideEnough = (): boolean => {
     const scene = stage.querySelector<HTMLElement>('.moment-scene');
-    return !loss || !scene || scene.scrollWidth <= scene.clientWidth + 1;
+    return !loss || !scene || standsInItsRow(scene.getBoundingClientRect(), [...scene.children, ...scene.querySelectorAll('.moment-mate')].map((part) => part.getBoundingClientRect()));
   };
   stage.classList.remove(...LOSS_FIT_STEPS, ...MOMENT_FIT_STEPS, LOSS_STACKED);
   const steps = momentFitSteps(loss);
@@ -1596,6 +1596,16 @@ function fitMomentStage(stage: HTMLElement): void {
       closeUpTheTeam(stage);
     }
   }
+}
+
+/**
+ * Whether everything in a row stands inside it, to the pixel. Asked of the parts,
+ * as the height is: the row's `scrollWidth` counts the dark band drawn behind it
+ * too, which runs far past both edges, so a loss standing in the place it was lost
+ * in never fitted and was drawn as small as it goes in the widest window.
+ */
+export function standsInItsRow(row: Readonly<Record<'left' | 'right', number>>, parts: readonly Readonly<Record<'left' | 'right', number>>[]): boolean {
+  return parts.every((part) => part.left >= row.left - 1 && part.right <= row.right + 1);
 }
 
 /** A lost raid's scene with the team on a row of its own over the places (`.moment-stage.is-stacked`). */
