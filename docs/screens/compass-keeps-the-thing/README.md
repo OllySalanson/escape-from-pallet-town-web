@@ -15,4 +15,4 @@ Each picture is the same raid at the same second, before on the left and after o
   see it from where you stand, and the compass used to point you away from it.
 
 How to make them again: `tools/playtest/huntedMission.mjs` with `--nearer`, `--seed=9` for the laptop
-and `--seed=1 --device=iphone` for the phones (`tools/playtest/README.md`).
+and `--seed=1` with `--device=portrait` and `--device=small` for the phones (`tools/playtest/README.md`).
