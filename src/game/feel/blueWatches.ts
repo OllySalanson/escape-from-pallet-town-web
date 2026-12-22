@@ -11,7 +11,9 @@ import type { FightTurn } from './fightTurns';
  * What a blow does to him is the answer to the press (`fightTurns.ts`):
  *
  *  - an ordinary one, nothing: the finder jumps, and he reads on;
- *  - `ahead`: he looks up. It is the first time he has looked at you;
+ *  - `ahead`: he looks up. It is the first time he has looked at you. From there he
+ *    keeps going back to the POKeDEX, because it must be wrong, and an ordinary one
+ *    has him jump and look it up again;
  *  - `nearly`: he fumbles the POKeDEX, and what it sees goes flying round the field
  *    with it, and ends up round his own Pokemon;
  *  - `last`: he drops it, and the corners of the finder drop too;
@@ -66,6 +68,10 @@ export interface FieldPlaces {
 /** He starts at being hurt, and that is a hop and a mark. */
 const START_MS = 150;
 const MARK_MS = 620;
+/** Up, he goes back to it now and then, and at once when he is hit: it says he is winning. */
+const CHECKS_MS = 1500;
+const CHECKS_FOR_MS = 430;
+const FLINCH_MS = 110;
 /** The finder is as tight as it goes when the blow lands, and red for the last of it. */
 const TIGHT = 0.72;
 const RED_MS = 90;
@@ -190,8 +196,15 @@ export class BlueWatching {
         const lit = !this.still && PAGE_LIT_MS.some(([from, to]) => page >= from && page < to);
         return { cell: lit ? CELLS.readsLit : CELLS.reads, hop: 0, mark: false };
       }
-      case 'looks':
-        return { cell: CELLS.looks, hop: starts, mark: this.ms < MARK_MS };
+      case 'looks': {
+        const mark = this.ms < MARK_MS;
+        if (this.still || mark) {
+          return { cell: CELLS.looks, hop: starts, mark };
+        }
+        const flinch = this.jumpedMs < FLINCH_MS ? step(3 * Math.sin((this.jumpedMs / FLINCH_MS) * Math.PI)) : 0;
+        const checks = (this.jumpedMs >= FLINCH_MS && this.jumpedMs < FLINCH_MS + CHECKS_FOR_MS) || (this.ms - MARK_MS) % CHECKS_MS >= CHECKS_MS - CHECKS_FOR_MS;
+        return { cell: checks ? CELLS.reads : CELLS.looks, hop: flinch, mark };
+      }
       case 'gloats':
         // He laughs: three small ones.
         return { cell: CELLS.gloats, hop: !this.still && this.ms < 480 && this.ms % 160 < 80 ? 1 : 0, mark: false };

@@ -449,6 +449,8 @@ const GRASS_BACKDROP_ART = { x: 0, y: 1, width: 255, height: 143 } as const;
  * top is at 174.
  */
 const GRASS_BACKDROP_DEPTH = 180;
+/** How much further along the sky is looked at from when BLUE is under it (`BattleScene.drawSky`). */
+const SKY_ALONG = 240;
 /** The rain over the field: over the Pokemon (2), the sparkle and the ball (3), under the plates (5). */
 const BATTLE_RAIN_DEPTH = 4;
 /** The backdrop carried to the screen's edges, made at run time from the art (`widenedBackdrop`). */
@@ -1985,7 +1987,9 @@ export class BattleScene extends Phaser.Scene {
     // Past every edge by more than the hardest hit shakes the field (`feel/bigHitBlow.ts`), and a row under the ground's first.
     const over = 8;
     const offset = battleCompositionOffset({ width: this.scale.width, height: this.scale.height });
-    const width = this.scale.width + over * 2;
+    // Somebody who stands there for the whole fight does not have a cloud sat on his head: his sky is wider, and seen from further along.
+    const along = this.blueStays() ? SKY_ALONG : 0;
+    const width = this.scale.width + over * 2 + along;
     const horizon = Math.ceil((HORIZON - this.deepRows) * (GRASS_BACKDROP_DEPTH / GRASS_BACKDROP_ART.height));
     const height = horizon + offset.y + over + 1;
     const key = `battle-sky-${light}-${width}x${height}`;
@@ -1997,7 +2001,7 @@ export class BattleScene extends Phaser.Scene {
         .putImageData(new ImageData(new Uint8ClampedArray(inks.buffer as ArrayBuffer), width, height), 0, 0);
       (this.textures.get(key) as Phaser.Textures.CanvasTexture).refresh();
     }
-    this.sky = this.add.image(-offset.x - over, -offset.y - over, key).setOrigin(0, 0).setDepth(-2);
+    this.sky = this.add.image(-offset.x - over - along, -offset.y - over, key).setOrigin(0, 0).setDepth(-2);
   }
 
   /**
@@ -2448,7 +2452,7 @@ export class BattleScene extends Phaser.Scene {
     const [yours, his] = (['player', 'enemy'] as const).map((side) => combatantSpot(side, 0, this.state.unitCount, this.fieldRise));
     return {
       yours: { x: yours.x, y: yours.ground - 34, wide: 44, tall: 30, ground: yours.ground - 4 },
-      his: { x: his.x, y: his.ground - 24, wide: 34, tall: 28, ground: his.ground + 6 },
+      his: { x: his.x, y: his.ground - 27, wide: 27, tall: 31, ground: his.ground + 6 },
     };
   }
 

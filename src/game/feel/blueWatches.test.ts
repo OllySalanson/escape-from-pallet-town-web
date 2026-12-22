@@ -9,7 +9,7 @@ import { BlueWatching, CELLS, DROPPED_CELL, FUMBLE_MS, STANDS_X, type FieldPlace
 
 const PLACES: FieldPlaces = {
   yours: { x: 81, y: 141, wide: 44, tall: 30, ground: 171 },
-  his: { x: 245, y: 66, wide: 34, tall: 28, ground: 96 },
+  his: { x: 245, y: 63, wide: 27, tall: 31, ground: 96 },
 };
 /** What is seen of him at the end of this many frames. */
 const after = (blue: BlueWatching, ms: number, frame = 16) => {
@@ -46,6 +46,18 @@ describe('BLUE behind his Pokemon', () => {
     expect(after(blue, 900)).toMatchObject({ cell: CELLS.looks, mark: false, hop: 0, finder: null });
   });
 
+  it('jumps at an ordinary hit from there and looks it up again, and keeps going back to it by himself', () => {
+    const blue = new BlueWatching('level');
+    blue.turned('ahead');
+    after(blue, 900);
+    blue.struck();
+    expect(after(blue, 50).hop).toBeGreaterThan(0);
+    expect(after(blue, 200)).toMatchObject({ cell: CELLS.reads, hop: 0, mark: false, finder: null });
+    expect(after(blue, 400).cell).toBe(CELLS.looks);
+    const cells = new Set(Array.from({ length: 40 }, () => after(blue, 100).cell));
+    expect(cells).toEqual(new Set([CELLS.reads, CELLS.looks]));
+  });
+
   it('fumbles it at the one that nearly does it, and ends up reading his own', () => {
     const blue = new BlueWatching('level');
     blue.turned('ahead');
@@ -59,7 +71,7 @@ describe('BLUE behind his Pokemon', () => {
       expect(seen.finder).not.toBeNull();
     }
     expect(hands).toEqual(new Set([CELLS.handUp, CELLS.handDown]));
-    expect(after(blue, 1500)).toMatchObject({ cell: CELLS.looks, loose: null, finder: PLACES.his, red: false });
+    expect(after(blue, 1000)).toMatchObject({ cell: CELLS.looks, loose: null, finder: PLACES.his, red: false });
   });
 
   it('drops it at the last one, and it stays on the ground while he pretends', () => {
@@ -97,6 +109,8 @@ describe('BLUE behind his Pokemon', () => {
     // The reading one's hand is 19 pixels from his middle, and his elbow the other way is 10.
     expect(STANDS_X + 10 * scale).toBeLessThanOrEqual(BASE_STAGE_WIDTH);
     expect(STANDS_X - 19 * scale).toBeGreaterThan(245);
+    // And the finder round his own does not reach what is in his hand.
+    expect(PLACES.his.x + PLACES.his.wide).toBeLessThan(STANDS_X - 19 * scale);
   });
 
   it('ships a picture for each of them, and his fumble sounds as long as it lasts', () => {

@@ -142,7 +142,8 @@ function looks() {
   const him = copy(HIM);
   over(him, 16, 24, ['_______', '_______', '________', '_______', '_______', '_______', '_______', '_________', '_________']);
   over(him, 27, 16, ['.kk...kk.', 'khhd.dhhk', 'khagggahk', 'khhgggddk'.replace('ddk', 'hhk')]);
-  over(him, 29, 21, ['kg.gg.', '.dkke.', '.dkk..']);
+  // An "o" of a mouth, and a chin under it.
+  over(him, 29, 20, ['gggggd', 'ggaagd', 'kgaad.', '.dggd.']);
   over(him, 13, 23, DEX);
   over(him, 20, 26, ['.kkk.', 'kgggk', 'kgddk', 'kgggk', 'kddk.', '.kk..']);
   return him;

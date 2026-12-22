@@ -3,7 +3,7 @@
 //
 //   node tools/playtest/fightLength.mjs <test-mode build url> <out dir> [--trainers=HIKER PELL,SCOUT TAM]
 //     [--wild=meowth:3,...] [--starter=Bulbasaur] [--level=8] [--team=pidgey:3] [--rounds=3 | --only=N] [--potions=3] [--foes=diglett:5] [--device=phone|small|laptop]
-//     [--hunter=blue] [--film] [--read=ms] [--shoot=<words>] [--shoot-turn=N] [--lines]
+//     [--hunter=blue] [--film] [--still] [--read=ms] [--shoot=<words>] [--shoot-turn=N] [--lines]
 //
 // One raid is deployed and each fight is started from the world as walking up to
 // the trainer starts it, with a fresh team at the level asked for and a new
@@ -73,6 +73,7 @@ try {
     await page.send('Emulation.setDeviceMetricsOverride', { ...device, deviceScaleFactor: 1, mobile: true });
     await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
   }
+  if (args.includes('--still')) await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await page.send('Page.navigate', { url });
   await page.waitFor(sceneIs('title'), { timeoutMs: 90_000, what: 'the title' });
   const wait = (ms) => page.evaluate(`${GAME}.stepFrames(${Math.max(1, Math.round(ms / 100))}, 100)`);
